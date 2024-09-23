@@ -8,11 +8,14 @@
     "serve": {
       "executor": "@nx/js:node",
       "defaultConfiguration": "development",
-      "dependsOn": ["build"],
+      "dependsOn": [
+        "build"
+      ],
       "options": {
         "buildTarget": "back:build",
         "runBuildTargetDependencies": false
       },
+      "envFile": ".env",
       "configurations": {
         "development": {
           "buildTarget": "back:build:development"

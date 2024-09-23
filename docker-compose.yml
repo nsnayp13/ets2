@@ -1,0 +1,22 @@
+version: '3.7'
+services:
+
+  postgres:
+    image: postgres
+    container_name: ets_postgres
+    restart: always
+    networks:
+      - app
+    ports:
+      - ${CFG_DB_PORT}:5432
+    environment:
+      POSTGRES_USER: ${CFG_DB_USERNAME}
+      POSTGRES_PASSWORD: ${CFG_DB_USERPASS}
+      POSTGRES_DB: ${CFG_DB_DATABASE}
+    volumes:
+      - ./docker-volumes/postgres/:/var/lib/postgresql/
+
+networks:
+  app:
+    driver: bridge
+

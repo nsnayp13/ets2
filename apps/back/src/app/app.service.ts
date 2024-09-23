@@ -1,8 +1,17 @@
-import { Injectable } from '@nestjs/common';
+import {Injectable} from '@nestjs/common';
+import {InjectQueue} from "@nestjs/bullmq";
+import {Queue} from "bullmq";
 
 @Injectable()
 export class AppService {
-  getData(): { message: string } {
-    return { message: 'Hello API' };
+
+
+  constructor(@InjectQueue('TELEGRAM') private queue: Queue) {
   }
+
+
+  async sendMessageToTg() {
+    return await this.queue.add('sendMessage', {message: 'Привет пиздюк'}, {removeOnComplete: true})
+  }
+
 }

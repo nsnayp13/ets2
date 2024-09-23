@@ -1,0 +1,37 @@
+{
+  "name": "migrations",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "lib/migrations/src",
+  "projectType": "library",
+  "tags": [],
+  "// targets": "to see all targets run: nx show project migrations --web",
+  "targets": {
+    "up": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "npx mikro-orm migration:up"
+        ],
+        "envFile": ".env"
+      }
+    },
+    "create": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "npx mikro-orm migration:create"
+        ],
+        "envFile": ".env"
+      }
+    },
+    "ls": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "npx mikro-orm migration:list"
+        ],
+        "envFile": ".env"
+      }
+    }
+  }
+}

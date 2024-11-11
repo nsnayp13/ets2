@@ -22,7 +22,7 @@ module.exports = {
   deploy: {
     production: {
       key: '/home/ns/.ssh/id_rsa.pub',
-      user: 'ns',
+      user: 'api',
       host: '10.0.20.156',
       port: '22',
       ref: 'origin/main',

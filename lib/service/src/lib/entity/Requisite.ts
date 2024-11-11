@@ -40,11 +40,10 @@ export class Requisite {
   @Property({length: 30, nullable: true})
   kpp ?: string;
 
-  @Unique({name: 'requisite_idx_code_1c'})
-  @Property({fieldName: 'code_1c', columnType: 'bpchar', length: 8})
+  @Property({fieldName: 'code_1c', length: 8})
   code1c!
     :
-    unknown;
+    string;
 
   @Property({length: 255, nullable: true})
   firstName ?: string;

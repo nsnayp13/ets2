@@ -9,51 +9,51 @@ import {
   Property,
   Ref,
 } from '@mikro-orm/core';
-import { Address } from './Address';
-import { Branch } from './Branch';
-import { Customer } from './Customer';
-import { DOrderStatus } from './DOrderStatus';
-import { Item } from './Item';
+import {Address} from './Address';
+import {Branch} from './Branch';
+import {Customer} from './Customer';
+import {DOrderStatus} from './DOrderStatus';
+import {Item} from './Item';
 
-@Entity({ schema: 'ordr' })
+@Entity({schema: 'ordr'})
 export class Order {
   [OptionalProps]?: 'branch' | 'createdIn1c';
 
-  @PrimaryKey({ columnType: 'int8' })
-  id!: string;
+  @PrimaryKey({columnType: 'int8'})
+  id!: number;
 
-  @ManyToOne({ entity: () => DOrderStatus, nullable: true })
+  @ManyToOne({entity: () => DOrderStatus, nullable: true})
   status?: DOrderStatus;
 
-  @Property({ length: 6, nullable: true, defaultRaw: 'now()' })
+  @Property({length: 6, nullable: true, defaultRaw: 'now()'})
   dc?: Date;
 
-  @Index({ name: 'order_idx' })
-  @Property({ length: 6, nullable: true, defaultRaw: 'now()' })
+  @Index({name: 'order_idx'})
+  @Property({length: 6, nullable: true, defaultRaw: 'now()'})
   dm?: Date;
 
-  @Property({ length: 6, nullable: true })
+  @Property({length: 6, nullable: true})
   dt?: Date;
 
-  @ManyToOne({ entity: () => Customer, nullable: false, ref: true })
-  customer: Ref<Customer>;
+  @ManyToOne({entity: () => Customer, nullable: false})
+  customer: Customer;
 
-  @ManyToOne({ entity: () => Address, nullable: true })
+  @ManyToOne({entity: () => Address, nullable: true})
   address?: Address;
 
-  @Property({ columnType: 'text', nullable: true })
+  @Property({columnType: 'text', nullable: true})
   comment?: string;
 
-  @ManyToOne({ entity: () => Branch, defaultRaw: '1' })
+  @ManyToOne({entity: () => Branch, defaultRaw: '1'})
   branch!: Branch;
 
-  @Property({ columnType: 'int8', nullable: true })
+  @Property({columnType: 'int8', nullable: true})
   parentId?: string;
 
-  @Property({ columnType: 'int8', nullable: true })
+  @Property({columnType: 'int8', nullable: true})
   companyId?: string;
 
-  @Property({ fieldName: 'created_in_1c', default: false })
+  @Property({fieldName: 'created_in_1c', default: false})
   createdIn1c: boolean = false;
 
   @OneToMany(() => Item, (i: Item) => i.order)

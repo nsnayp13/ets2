@@ -29,6 +29,22 @@ export class YadirectService {
     }, {populate: ['product.brand']});
   }
 
+  async getAdsByFilterYa(): Promise<YaDirectAds[]> {
+    const ids = await this.em.execute(`select distinct on(ya.id)  ya.id  from offer_stock_mv  o
+        left join prdt.product p on p.id = o.product_id
+        left join prdt.product cr on  case when o.group_id<0 then cr.id = p.id else cr.cross_group_id = p.cross_group_id end
+        left join ya_direct_ads ya on ya.product_id = cr.id
+
+        where ya.id is not null and price>=1500 and offer_product_count<4 and offer_cross_count<10`)
+
+    return this.em.getRepository(YaDirectAds).find({
+      id: {$in: ids.map(i => i.id)},
+      adId: {$ne: null},
+      handStopped: false
+    }, {populate: ['product.brand']});
+
+  }
+
 
   adsChangeActiveTpl(method: 'suspend' | 'resume', ids: number[]) {
     return {

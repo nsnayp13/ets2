@@ -60,3 +60,11 @@
 // export * from './RefundRequestStatus';
 // export * from './CompanyDepartmentAddReport';
 export * from './Product';
+export * from './Order';
+export * from './Item';
+export * from './User';
+export * from './Requisite';
+export * from './Customer';
+export * from './CompanyDepartment'
+export * from './CompanyDepartmentAccount'
+export * from './CompanyDepartmentContractor'

@@ -1,18 +1,22 @@
 import {ConfigFileOptions, Modes} from "@odata2ts/odata2ts";
+import {EmitModes} from "@odata2ts/odata2ts/lib/OptionModel";
 
 const config = {
   mode: Modes.models,
-  skipEditableModels: false,
-  skipIdModels: false,
-  skipOperations: false,
+  skipComments: true,
+  skipEditableModels: true,
+  skipIdModels: true,
+  skipOperations: true,
+  enablePrimitivePropertyServices: true,
+  editMode: EmitModes.ts,
   services: {
     trippin: {
       source: "odata.xml",
       output: "odata",
-      filter: {
-        include: ["Catalog_Контрагенты"]
-      }
+
     }
   }
 }
+
+
 export default config;

@@ -34,11 +34,10 @@ export class Item {
 
   @ManyToOne({
     entity: () => Offer, nullable:
-      true, index:
-      'item_idx_offer_id', ref:
-      true
+      false, index:
+      'item_idx_offer_id'
   })
-  offer ?: Ref<Offer>;
+  offer: Offer;
 
   @ManyToOne({
     entity: () => Customer, index:
@@ -64,7 +63,7 @@ export class Item {
   @Property({columnType: 'float8', nullable: false})
   price
     :
-    string;
+    number;
 
   @Property({length: 6, nullable: true})
   hitDc ?: Date;

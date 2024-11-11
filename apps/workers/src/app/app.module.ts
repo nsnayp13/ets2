@@ -10,7 +10,8 @@ import {CronService} from "./cron.service";
 import {ScheduleModule} from "@nestjs/schedule";
 import {MikroOrmModule} from "@mikro-orm/nestjs";
 import {microOrmConfigProd} from "@ets/db-config";
-import {ProductService, YadirectService} from "@ets/service";
+import {BitrixService, CustomerService, OdataService, ProductService, YadirectService} from "@ets/service";
+import {BitrixProcessor} from "./bitrix.processor";
 
 @Module({
   imports: [
@@ -28,11 +29,14 @@ import {ProductService, YadirectService} from "@ets/service";
     BullModule.registerQueue({
       name: BULL_QUEUES.YADIRECT,
     }),
+    BullModule.registerQueue({
+      name: BULL_QUEUES.BITRIX,
+    }),
     HttpModule,
     ScheduleModule.forRoot()
   ],
   controllers: [AppController],
-  providers: [AppService, OrderProcessor, YaDirectProcessor, CronService, ProductService, YadirectService, HttpModule],
+  providers: [AppService, OrderProcessor, YaDirectProcessor, BitrixProcessor, CronService, ProductService, YadirectService, HttpModule, OdataService, CustomerService, BitrixService],
 })
 export class AppModule {
 }

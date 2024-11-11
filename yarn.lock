@@ -2186,6 +2186,22 @@
   resolved "https://registry.yarnpkg.com/@odata2ts/odata-core/-/odata-core-0.6.0.tgz#e28cd4e78d99a39f27a8cc72cb26bcaa9155e731"
   integrity sha512-aIJy4tLkpHuypQ8ju9jdbC3BI4OCmooDY4F+OlIE/9ewz85sN+51t31BZHcCyCRN+nkzweyxXb/Lm4kUnJfR6Q==
 
+"@odata2ts/odata-query-builder@^0.18.0":
+  version "0.18.0"
+  resolved "https://registry.yarnpkg.com/@odata2ts/odata-query-builder/-/odata-query-builder-0.18.0.tgz#94ada773c2f2c0e491a214c0a6ae4ec8ed8b7872"
+  integrity sha512-iYrSuhBsCMQ7ZbEHOX/yNi4OFsDr+gJxZxqrnfhc6h9x2jPDTw8MutVN6EKSJJdtG9DTDLsr/AVe1TEJyNgiMQ==
+  dependencies:
+    "@odata2ts/odata-query-objects" "^0.25.0"
+
+"@odata2ts/odata-query-objects@^0.25.0":
+  version "0.25.0"
+  resolved "https://registry.yarnpkg.com/@odata2ts/odata-query-objects/-/odata-query-objects-0.25.0.tgz#8985a48743aa1a65e3881066ca8b9e63f1f93781"
+  integrity sha512-/PbCvl0uswJBnnvu107n0IxT3gA5LkPPQ0pGCll5JECi2s3amIM233Rm0DErnE/WD4mo8Cg/RZ0oVzDSXvwXAA==
+  dependencies:
+    "@odata2ts/converter-api" "^0.2.2"
+    "@odata2ts/http-client-api" "^0.6.2"
+    "@odata2ts/odata-core" "^0.6.0"
+
 "@odata2ts/odata2ts@^0.38.1":
   version "0.38.1"
   resolved "https://registry.yarnpkg.com/@odata2ts/odata2ts/-/odata2ts-0.38.1.tgz#319872bb3919f85a35949214f33865ce428528a3"

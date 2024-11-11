@@ -20,6 +20,7 @@
     "@nestjs/platform-express": "^10.0.2",
     "@nestjs/schedule": "^4.1.0",
     "@nestjs/swagger": "^7.4.0",
+    "@odata2ts/odata-query-builder": "^0.18.0",
     "axios": "^1.6.0",
     "bull": "^4.16.1",
     "bullmq": "^5.12.11",

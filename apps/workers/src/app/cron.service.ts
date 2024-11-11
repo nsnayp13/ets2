@@ -1,17 +1,17 @@
-import {Injectable, Logger, OnApplicationBootstrap} from "@nestjs/common";
+import {Inject, Injectable, Logger, OnApplicationBootstrap} from "@nestjs/common";
 import {
-  EntityManager,
-  EntityRepository,
-  GetRepository,
-  PostgreSqlDriver,
-  SqlEntityRepository
+  EntityManager
 } from "@mikro-orm/postgresql";
-import {ProductShortName, Product, ProductService, YadirectService, YaDirectAds} from '@ets/service'
+import {ProductService, YadirectService, YaDirectAds} from '@ets/service'
 import {CreateRequestContext} from "@mikro-orm/postgresql";
-import {CronExpression, Cron} from "@nestjs/schedule";
+
 import {InjectQueue} from "@nestjs/bullmq";
 import {Queue} from "bullmq";
 import {BULL_QUEUES} from "@ets/config";
+
+import {HttpService} from "@nestjs/axios";
+import {Cron, CronExpression} from "@nestjs/schedule";
+
 
 @Injectable()
 export class CronService implements OnApplicationBootstrap {
@@ -23,10 +23,11 @@ export class CronService implements OnApplicationBootstrap {
     private em: EntityManager,
     private productService: ProductService,
     private yadirectService: YadirectService,
-    @InjectQueue(BULL_QUEUES.YADIRECT) private yadirectQueue: Queue
+    @InjectQueue(BULL_QUEUES.YADIRECT) private yadirectQueue: Queue,
+    private httpService: HttpService,
+    // @Inject() private odataQB: odataQB<Catalog_ВидыЦен>
   ) {
   }
-
 
   async updateKeywords() {
 
@@ -88,23 +89,23 @@ export class CronService implements OnApplicationBootstrap {
     // Получить продукты и их кросы в наличии. - productId пока только МСК
     // получить все объявления
     const ads = await this.yadirectService.getAds();
-    const productsActive = await this.productService.getProductsActive(187);
-    const crosses = await this.productService.getCrosses(productsActive);
+    const adsNeedBeActive = await this.yadirectService.getAdsByFilterYa();
+
+    //const productsActive = await this.productService.getProductsActive(187);
+    //const crosses = await this.productService.getCrosses(productsActive);
 
 
     const adsIdsToResume = []
     const adsIdsToSuspend = [];
 
     ads.map(ad => {
-      const cross = crosses.find(cross => cross.id === ad.product.id);
+      const found = adsNeedBeActive.find(adNeed => adNeed.id === ad.id);
 
-      if (cross && !ad.active && adsIdsToResume.length < 10000) {
+      if (found && !ad.active && adsIdsToResume.length < 10000) {
         adsIdsToResume.push(ad.adId)
-      } else if (!cross && ad.active && adsIdsToSuspend.length < 10000) {
+      } else if (!found && ad.active && adsIdsToSuspend.length < 10000) {
         adsIdsToSuspend.push(ad.adId)
       }
-
-
     })
 
     if (adsIdsToSuspend.length > 0) {
@@ -119,57 +120,83 @@ export class CronService implements OnApplicationBootstrap {
   }
 
 
-  async go(comInd = 9) {
+  async go(comInd = 0) {
     let companyIds: number[] = [
-      114183954,
-      114183956,
-      114183958,
-      114183959,
-      114183961,
-      114183963,
-      114183964,
-      114183966,
-      114183967,
-      114183970,
-      114183971,
-      114183972,
-      114183973,
-      114183974,
-      114183976,
-      114183977,
-      114183978,
-      114183979,
-      114183980,
-      114183981,
-      114183982,
-      114183984,
-      114183988,
-      114183990,
-      114183992,
-      114183994,
-      114183995,
-      114184000,
-      114184002,
-      114184003,
-      114184004,
-      114184005,
-      114184006,
-      114184007,
-      114184009,
-      114184010,
-      114184011,
-      114184012,
-      114184014,
-      114184015,
-      114184016,
-      114184018,
-      114184019,
-      114184020,
-      114184021,
-      114184023,
-      114184024,
-      114184025,
-      114184028
+      // 114183954,
+      // 114183956,
+      // 114183958,
+      // 114183959,
+      // 114183961,
+      // 114183963,
+      // 114183964,
+      // 114183966,
+      // 114183967,
+      // 114183970,
+      // 114183971,
+      // 114183972,
+      // 114183973,
+      // 114183974,
+      // 114183976,
+      // 114183977,
+      // 114183978,
+      // 114183979,
+      // 114183980,
+      // 114183981,
+      // 114183982,
+      // 114183984,
+      // 114183988,
+      // 114183990,
+      // 114183992,
+      // 114183994,
+      // 114183995,
+      // 114184000,
+      // 114184002,
+      // 114184003,
+      // 114184004,
+      // 114184005,
+      // 114184006,
+      // 114184007,
+      // 114184009,
+      // 114184010,
+      // 114184011,
+      // 114184012,
+      // 114184014,
+      // 114184015,
+      // 114184016,
+      // 114184018,
+      // 114184019,
+      // 114184020,
+      // 114184021,
+      // 114184023,
+      // 114184024,
+      // 114184025,
+      // 114184028,
+      //NEW
+      114714744,
+      114714745,
+      114714746,
+      114714747,
+      114714748,
+      114714749,
+      114714750,
+      114714751,
+      114714752,
+      114714753,
+      114714754,
+      114714755,
+      114714756,
+      114714758,
+      114714759,
+      114714760,
+      114714763,
+      114714766,
+      114714767,
+      114714769,
+      114714770,
+      114714772,
+      114714773
+
+
     ]
 
 
@@ -289,7 +316,10 @@ export class CronService implements OnApplicationBootstrap {
       ads = await rep.find({companyId}, {populate: ['product.brand', 'product.productShortName']});
 
 
-      if (ads[0].keywordsIds.length == 1) {
+      ads = ads.filter(ad => ad.product.oem.length >= 7)
+
+
+      if (ads.length > 0 && ads[0].keywordsIds.length == 1) {
 
         const ret = await (this.yadirectService.postCreateItem(
           this.yadirectService.getKeysTpl(ads.map(ad => {
@@ -318,6 +348,10 @@ export class CronService implements OnApplicationBootstrap {
       }
 
     } catch (e) {
+
+      this.logger.debug(e)
+
+      this.logger.debug(e.message);
       await timeout(1800 * 1000);
       return await this.go(comInd)
     }
@@ -327,7 +361,38 @@ export class CronService implements OnApplicationBootstrap {
 
   @CreateRequestContext()
   async onApplicationBootstrap(): Promise<any> {
+    return
+    await this.go(0)
 
+    // const pages: number[] = []
+    // for (let i = 0; i < 23; i++) {
+    //   pages.push(i)
+    // }
+    // let companyIds = [];
+    //
+    // for await (const i of pages) {
+    //
+    //   const data = this.yadirectService.getAddCompanyTpl([this.yadirectService.getCompanyTpl(`Кросы склад #${i + 1 + 49}`, '2024-10-03')])
+    //   const res = await this.yadirectService.postCreateItem(data, 'campaigns');
+    //
+    //   this.logger.debug(res.data)
+    //
+    //   const ids = res.data.result.AddResults.map(i => i.Id)
+    //   companyIds = [...companyIds, ...ids]
+    //
+    //
+    // }
+    // this.logger.debug(companyIds)
+
+
+    return;
+
+    //const res = await this.odataQB.select(['Ref_Key', 'Идентификатор', 'ЕТС_КодПрайса']).sendGet()
+    //this.logger.debug(res.data)
+
+    // const builder = createQueryBuilderV4("people", Catalog_Контрагенты);
+
+    // const a = new ODataQueryBuilder('Catalog_Контрагенты', Catalog_Контрагенты)
 
     return
 

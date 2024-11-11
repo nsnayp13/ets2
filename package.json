@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
+    "pm2": "node ./node_modules/pm2/bin/pm2",
     "deploy": "yarn pm2 deploy production",
     "start:prod": "yarn pm2 startOrRestart ecosystem.config.js --env production",
     "gen-odata": "odata2ts"

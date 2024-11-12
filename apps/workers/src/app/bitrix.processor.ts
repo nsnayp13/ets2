@@ -13,13 +13,21 @@ export class BitrixProcessor extends WorkerHost {
     super();
   }
 
+
   async process(job: Job, token: string | undefined): Promise<any> {
+
+    const formatPhoneNumber = (str: string) => {
+      return str.charAt(0) === '8' ? '7' + str.slice(1) : str;
+    }
+
 
     this.logger.debug('start bx')
     if (job.name === 'yaDirectCall' || job.name === 'requestCallback') {
 
       let contactId = null;
-      const phoneNumber = job.data.phoneNumber;
+      const phoneNumber = formatPhoneNumber(job.data.phoneNumber.toString());
+
+
       const contacts = (await this.bitrixService.contactFind({
         "filter": {
           "PHONE": phoneNumber

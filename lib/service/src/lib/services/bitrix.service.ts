@@ -10,6 +10,16 @@ export class BitrixService {
   constructor(private httpService: HttpService) {
   }
 
+  async contactCreate(fields: any) {
+    const url = this.url + 'crm.contact.add';
+    return (await firstValueFrom(this.httpService.post(url, {...fields}))).data
+  }
+
+  async contactFind(fields: any) {
+    const url = this.url + 'crm.contact.list';
+    return (await firstValueFrom(this.httpService.post(url, {...fields}))).data
+  }
+
   async createLead(fields: any) {
     const url = this.url + 'crm.lead.add';
     this.logger.debug(url)

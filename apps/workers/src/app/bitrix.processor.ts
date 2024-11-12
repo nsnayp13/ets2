@@ -18,47 +18,42 @@ export class BitrixProcessor extends WorkerHost {
     this.logger.debug('start bx')
     if (job.name === 'yaDirectCall' || job.name === 'requestCallback') {
 
+      let contactId = null;
+      const phoneNumber = job.data.phoneNumber;
+      const contacts = (await this.bitrixService.contactFind({
+        "filter": {
+          "PHONE": phoneNumber
+        }, "select": ["ID"]
+      })).result;
+      if (contacts.length > 0) {
+        contactId = contacts[0].ID
+      } else {
+        contactId = (await this.bitrixService.contactCreate({
+          "fields": {
+            "PHONE": [
+              {
+                "VALUE": phoneNumber,
+                "VALUE_TYPE": "WORK"
+              }
+            ],
+
+          }
+        })).result
+      }
 
       const title = job.name === 'yaDirectCall' ? 'Звонок Яндекс.Директ' : 'Запрос обратного звонка с сайта'
 
-      const res = await this.bitrixService.createLead({
+      const res1 = await this.bitrixService.createDeal({
         "fields": {
           "TITLE": title,
+          "STATUS_ID": "C1:NEW",
+          "CATEGORY_ID": 1,
           "OPENED": "Y",
-          "PHONE": [
-            {
-              "VALUE": job.data.phoneNumber,
-              "VALUE_TYPE": "WORK"
-            }
-          ],
-
+          "CONTACT_ID": contactId,
         }
       })
 
-      // const res1 = await this.bitrixService.createDeal({
-      //   "fields": {
-      //     "TITLE": "Звонок Яндекс.Директ",
-      //
-      //     "STATUS_ID": "C1:NEW",
-      //     "CATEGORY_ID": 1,
-      //     "OPENED": "Y",
-      //     "LEAD_ID": res.result,
-      //
-      //     "PHONE": [
-      //       {
-      //         "VALUE": job.data.phoneNumber,
-      //         "VALUE_TYPE": "WORK"
-      //       }
-      //     ],
-      //
-      //   }
-      // })
-
-      // const leadId = res.result;
-
-
-      //this.logger.debug(JSON.stringify(res))
-      return res;
+      return res1;
 
     }
 

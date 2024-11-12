@@ -5,7 +5,7 @@ module.exports = {
       namespace: 'workers',
       script: './dist/apps/workers/main.js',
       watch: false,
-      max_memory_restart: '550M',
+      max_memory_restart: '1024M',
       error_file: './log/error-workers.log',
       out_file: './log/workers.log',
       log_date_format: 'YYYY-MM-DD HH:mm Z',

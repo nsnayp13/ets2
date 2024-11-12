@@ -28,7 +28,9 @@ module.exports = {
       ref: 'origin/main',
       repo: 'https://gitlab.com/nikaglichev/ets.git',
       path: '/home/api/ets',
-      "post-deploy": "yarn start:prod"
+      //"post-deploy": "yarn start:prod",
+      'post-deploy': 'cd /home/api/ets && yarn install && yarn build && yarn start:prod',
+      // && echo ns13101992 | sudo -S  docker-compose up -d && echo ns13101992 | sudo -S  docker restart nginx
     }
   },
 };

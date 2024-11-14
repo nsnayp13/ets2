@@ -23,11 +23,8 @@ export class BitrixProcessor extends WorkerHost {
 
     this.logger.debug('start bx')
     if (job.name === 'yaDirectCall' || job.name === 'requestCallback') {
-
       let contactId = null;
       const phoneNumber = formatPhoneNumber(job.data.phoneNumber.toString());
-
-
       const contacts = (await this.bitrixService.contactFind({
         "filter": {
           "PHONE": phoneNumber

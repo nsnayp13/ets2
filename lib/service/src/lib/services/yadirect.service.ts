@@ -35,7 +35,7 @@ export class YadirectService {
         left join prdt.product cr on  case when o.group_id<0 then cr.id = p.id else cr.cross_group_id = p.cross_group_id end
         left join ya_direct_ads ya on ya.product_id = cr.id
 
-        where ya.id is not null and price>=1500 and offer_product_count<4 and offer_cross_count<10`)
+        where ya.id is not null and price>=1500 and offer_product_count<4 and offer_cross_count<15`)
 
     return this.em.getRepository(YaDirectAds).find({
       id: {$in: ids.map(i => i.id)},

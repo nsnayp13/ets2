@@ -1,4 +1,4 @@
-import {Entity, ManyToOne, PrimaryKey, Property, Ref} from '@mikro-orm/core';
+import {Entity, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
 import {CallProvider} from './CallProvider';
 import {User} from './User';
 

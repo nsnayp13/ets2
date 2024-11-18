@@ -2,10 +2,11 @@ import {Module} from '@nestjs/common';
 import {AppController} from './app.controller';
 import {AppService} from './app.service';
 import {microOrmConfigProd} from "@ets/db-config";
-import {Service} from "@ets/service";
+import {Service, UserService} from "@ets/service";
 import {BullModule} from "@nestjs/bullmq";
 import {RedisConfig} from "@ets/config";
 import {MikroOrmModule} from "@mikro-orm/nestjs";
+import {UserController} from "./user/user.controller";
 
 @Module({
   imports: [
@@ -21,8 +22,8 @@ import {MikroOrmModule} from "@mikro-orm/nestjs";
       name: "TELEGRAM",
     }),
   ],
-  controllers: [AppController],
-  providers: [Service, AppService],
+  controllers: [AppController, UserController],
+  providers: [Service, AppService, UserService],
 })
 export class AppModule {
 }

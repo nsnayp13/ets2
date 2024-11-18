@@ -3,9 +3,10 @@ import {Customer} from './Customer';
 import {Department} from './Department';
 import {Division} from './Division';
 import {Partner} from './Partner';
+import {UserFields} from "@ets/types";
 
 @Entity({schema: 'mngr'})
-export class User {
+export class User implements UserFields {
   [OptionalProps]?: 'active' | 'showInListManager' | 'showInMonitor';
 
   @PrimaryKey()
@@ -21,24 +22,22 @@ export class User {
   customer ?: Ref<Customer>;
 
   @Property({length: 30, nullable: true})
-  name ?: string;
+  name: string | null;
 
   @ManyToOne({entity: () => Partner, nullable: true, ref: true})
   partner ?: Ref<Partner>;
 
   @Property({length: 30, nullable: true})
-  secondName ?: string;
+  secondName: string | null;
 
   @Property({length: 30, nullable: true})
-  lastName ?: string;
+  lastName: string | null;
 
   @Property({length: 50, nullable: true})
-  position ?: string;
+  position: string | null;
 
   @Property({default: true})
-  active
-    :
-    boolean = true;
+  active: boolean = true;
 
   @ManyToOne({entity: () => Department, nullable: true, ref: true})
   department ?: Ref<Department>;

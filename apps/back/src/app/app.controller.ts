@@ -14,7 +14,7 @@ import {InjectEntityManager} from "@mikro-orm/nestjs";
 export class AppController {
   constructor(private readonly service: Service,
               private appService: AppService,
-              @InjectEntityManager('db11') private readonly em11: EntityManager,
+              //@InjectEntityManager('db11') private readonly em11: EntityManager,
               private em: EntityManager
   ) {
   }
@@ -26,7 +26,7 @@ export class AppController {
 
   @Get('test')
   test() {
-    return this.em11.getRepository(Product).find({}, {limit: 1});
+    return this.em.getRepository(Product).find({}, {limit: 1});
   }
 
 

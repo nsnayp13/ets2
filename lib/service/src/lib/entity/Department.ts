@@ -1,6 +1,6 @@
 import {Entity, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
 import {Partner} from './Partner';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'mngr'})
 export class Department {
@@ -18,10 +18,10 @@ export class Department {
   parent ?: Department;
 
   @ManyToOne({
-    entity: () => User, nullable:
+    entity: () => UserEntity, nullable:
       true
   })
-  headUser ?: User;
+  headUser ?: UserEntity;
 
   @ManyToOne({
     entity: () => Partner, nullable:

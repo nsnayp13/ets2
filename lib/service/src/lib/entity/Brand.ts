@@ -1,5 +1,5 @@
 import {Entity, Index, ManyToOne, OptionalProps, PrimaryKey, Property, Ref, Unique} from '@mikro-orm/core';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'prdt'})
 // @Index({ name: 'brand_idx', properties: ['markDeletion', 'treated'] })
@@ -50,12 +50,12 @@ export class Brand {
   markDeletion: boolean = false;
 
   @ManyToOne({
-    entity: () => User,
+    entity: () => UserEntity,
 
 
     nullable: true,
     index: 'brand_idx2',
     ref: true,
   })
-  user?: Ref<User>;
+  user?: Ref<UserEntity>;
 }

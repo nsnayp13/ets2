@@ -1,6 +1,6 @@
 import {Entity, Index, ManyToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
 import {Module} from './Module';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity()
 export class ObjectHistory {
@@ -21,14 +21,14 @@ export class ObjectHistory {
   @Property({columnType: 'text', nullable: true})
   value?: string;
 
-@ManyToOne({entity: () => User,, index:
+@ManyToOne({entity: () => UserEntity,, index:
   'object_history_idx3'
 }
 
 )
 user!
 :
-User;
+UserEntity;
 
 @Index({name: 'object_history_idx4'})
 @Property({length: 6, defaultRaw: 'now()'})

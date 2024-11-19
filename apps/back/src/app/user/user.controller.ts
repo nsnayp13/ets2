@@ -1,7 +1,9 @@
-import {ApiResponse, ApiTags} from "@nestjs/swagger";
-import {Controller, Get} from "@nestjs/common";
-import {UserDto} from "@ets/types";
+import {ApiParam, ApiResponse, ApiTags} from "@nestjs/swagger";
+import {Body, Controller, Get, Param, Post} from "@nestjs/common";
+
 import {UserService} from "@ets/service";
+import {UserCreateDto, UserDto} from "@ets/dto";
+import {UserID} from "@ets/types";
 
 @ApiTags('users')
 @Controller('users')
@@ -18,12 +20,46 @@ export class UserController {
     isArray: true
   })
   @Get()
-  async usersGet(): Promise<Array<UserDto>> {
+  async users(): Promise<Array<UserDto>> {
     return (await this.userService.findAll()).map(user => ({
+      id: user.id,
       name: user.name,
       lastName: user.lastName,
       active: user.active
     }))
   }
+
+  @ApiResponse({
+    status: 200,
+    description: 'Сотрудник по id',
+    type: UserDto,
+  })
+  @ApiParam({
+    name: 'id',
+    type: Number, // или UserID, если тип это именно ID
+    description: 'ID пользователя',
+  })
+  @Get('/:id')
+  async user(@Param() params: UserID): Promise<UserDto> {
+    const user = (await this.userService.findOne(params.id))
+    return {
+      id: user.id,
+      name: user.name,
+      lastName: user.lastName,
+      active: user.active
+    }
+  }
+
+
+  @ApiResponse({
+    status: 200,
+    description: 'Создать сотрудника',
+    type: UserDto,
+  })
+  @Post()
+  async userCreate(@Body() body: UserCreateDto): Promise<UserDto> {
+    return {...body, ...{id: 0}}
+  }
+
 
 }

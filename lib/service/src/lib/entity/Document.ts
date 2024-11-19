@@ -3,7 +3,7 @@ import {CompanyDepartment} from './CompanyDepartment';
 import {DocumentType} from './DocumentType';
 import {Partner} from './Partner';
 import {Requisite} from './Requisite';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 import {Warehouse_Public as Warehouse} from './Warehouse_public';
 
 @Entity()
@@ -32,12 +32,12 @@ export class Document {
   @Property()
   posted!: boolean;
 
-@ManyToOne({entity: () => User,, nullable:
+@ManyToOne({entity: () => UserEntity,, nullable:
   true
 }
 
 )
-user ? : User;
+user ? : UserEntity;
 
 @Property({columnType: 'numeric', nullable: true})
 sumDoc ? : string;

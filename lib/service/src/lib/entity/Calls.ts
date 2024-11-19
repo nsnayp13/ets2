@@ -1,62 +1,62 @@
-import { Entity, Index, ManyToOne, PrimaryKey, Property, Ref } from '@mikro-orm/core';
-import { CompanyDepartment } from './CompanyDepartment';
-import { User } from './User';
+import {Entity, Index, ManyToOne, PrimaryKey, Property, Ref} from '@mikro-orm/core';
+import {CompanyDepartment} from './CompanyDepartment';
+import {UserEntity} from './UserEntity';
 
-@Entity({ schema: 'cstmr', tableName: 'calls' })
+@Entity({schema: 'cstmr', tableName: 'calls'})
 export class Call {
-  @Property({ nullable: true })
+  @Property({nullable: true})
   bitrixUserId?: number;
 
-  @Index({ name: 'calls_idx_number' })
-  @Property({ columnType: 'int8', nullable: true })
+  @Index({name: 'calls_idx_number'})
+  @Property({columnType: 'int8', nullable: true})
   phoneNumber?: string;
 
-  @Index({ name: 'calls_idx_dc' })
-  @Property({ length: 6, nullable: true })
+  @Index({name: 'calls_idx_dc'})
+  @Property({length: 6, nullable: true})
   dc?: Date;
 
-  @Property({ nullable: true })
+  @Property({nullable: true})
   incoming?: boolean;
 
-  @Property({ nullable: true })
+  @Property({nullable: true})
   temp?: boolean;
 
-  @Property({ nullable: true })
+  @Property({nullable: true})
   duration?: number;
 
-  @Property({ nullable: true })
+  @Property({nullable: true})
   status?: number;
 
-  @Property({ nullable: true })
+  @Property({nullable: true})
   statusCode?: number;
 
-  @Property({ nullable: true })
+  @Property({nullable: true})
   providerId?: number;
 
-  @Property({ columnType: 'text', nullable: true })
+  @Property({columnType: 'text', nullable: true})
   linkRecord?: string;
 
-  @Property({ nullable: true })
+  @Property({nullable: true})
   idOld?: number;
 
-  @Property({ nullable: true })
+  @Property({nullable: true})
   ext?: number;
 
-  @PrimaryKey({ columnType: 'int8' })
+  @PrimaryKey({columnType: 'int8'})
   id!: string;
 
-  @Property({ nullable: true, default: true })
+  @Property({nullable: true, default: true})
   recordFetched?: boolean = true;
 
-  @ManyToOne({ entity: () => User, nullable: true, ref: true })
-  user?: Ref<User>;
+  @ManyToOne({entity: () => UserEntity, nullable: true, ref: true})
+  user?: Ref<UserEntity>;
 
-  @Property({ nullable: true })
+  @Property({nullable: true})
   beelineRecordId?: number;
 
-  @Property({ columnType: 'text', nullable: true })
+  @Property({columnType: 'text', nullable: true})
   params?: string;
 
-  @ManyToOne({ entity: () => CompanyDepartment, nullable: true, ref: true })
+  @ManyToOne({entity: () => CompanyDepartment, nullable: true, ref: true})
   companyDepartment?: Ref<CompanyDepartment>;
 }

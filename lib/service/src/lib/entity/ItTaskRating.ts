@@ -1,18 +1,18 @@
-import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
-import { ItTask } from './ItTask';
-import { User } from './User';
+import {Entity, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
+import {ItTask} from './ItTask';
+import {UserEntity} from './UserEntity';
 
-@Entity({ schema: 'mngr' })
+@Entity({schema: 'mngr'})
 export class ItTaskRating {
-  @PrimaryKey({ columnType: 'int8' })
+  @PrimaryKey({columnType: 'int8'})
   id!: string;
 
-  @ManyToOne({ entity: () => User, nullable: true })
-  user?: User;
+  @ManyToOne({entity: () => UserEntity, nullable: true})
+  user?: UserEntity;
 
-  @Property({ nullable: true })
+  @Property({nullable: true})
   rating?: number;
 
-  @ManyToOne({ entity: () => ItTask, nullable: true })
+  @ManyToOne({entity: () => ItTask, nullable: true})
   task?: ItTask;
 }

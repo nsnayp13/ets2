@@ -3,10 +3,10 @@ import {Customer} from './Customer';
 import {Department} from './Department';
 import {Division} from './Division';
 import {Partner} from './Partner';
-import {UserFields} from "@ets/types";
+import {User} from "@ets/types";
 
-@Entity({schema: 'mngr'})
-export class User implements UserFields {
+@Entity({schema: 'mngr', tableName: 'user'})
+export class UserEntity implements User {
   [OptionalProps]?: 'active' | 'showInListManager' | 'showInMonitor';
 
   @PrimaryKey()

@@ -1,7 +1,7 @@
 import {Entity, ManyToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
 import {AddressData} from './AddressData';
 import {CompanyDepartment} from './CompanyDepartment';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'cstmr'})
 export class CompanyDepartmentAddressHistory {
@@ -16,8 +16,8 @@ export class CompanyDepartmentAddressHistory {
   @ManyToOne({entity: () => AddressData,})
   address!: AddressData;
 
-  @ManyToOne({entity: () => User,})
-  user!: User;
+  @ManyToOne({entity: () => UserEntity,})
+  user!: UserEntity;
 
   @Property({length: 6, defaultRaw: 'now()'})
   dateCreate!: Date;

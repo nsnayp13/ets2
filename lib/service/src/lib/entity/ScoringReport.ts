@@ -1,6 +1,6 @@
 import {Entity, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
 import {Company} from './Company';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'mngr'})
 export class ScoringReport {
@@ -10,8 +10,8 @@ export class ScoringReport {
   @ManyToOne({entity: () => Company, nullable: true})
   company?: Company;
 
-  @ManyToOne({entity: () => User, nullable: true})
-  manager?: User;
+  @ManyToOne({entity: () => UserEntity, nullable: true})
+  manager?: UserEntity;
 
   @Property({length: 6, nullable: true})
   date?: Date;

@@ -2,7 +2,7 @@ import {Entity, ManyToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm
 import {DCurrency} from './DCurrency';
 import {OrderSupplierStatus} from './OrderSupplierStatus';
 import {Supplier_Public} from './Supplier_public';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity()
 export class OrderSupplier {
@@ -17,8 +17,8 @@ export class OrderSupplier {
   @ManyToOne({entity: () => Supplier_Public,})
   supplier!: Supplier_Public;
 
-  @ManyToOne({entity: () => User, nullable: true})
-  user?: User;
+  @ManyToOne({entity: () => UserEntity, nullable: true})
+  user?: UserEntity;
 
   @ManyToOne({entity: () => DCurrency, fieldName: 'currency', default: 'RUB'})
   currency!: DCurrency;

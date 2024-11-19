@@ -1,7 +1,7 @@
 import {Entity, Index, ManyToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
 import {CompanyDepartment} from './CompanyDepartment';
 import {Requisite} from './Requisite';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'cstmr'})
 export class CompanyDepartmentContractorHistory {
@@ -21,8 +21,8 @@ export class CompanyDepartmentContractorHistory {
   @ManyToOne({entity: () => Requisite,})
   contractor!: Requisite;
 
-  @ManyToOne({entity: () => User,})
-  user!: User;
+  @ManyToOne({entity: () => UserEntity,})
+  user!: UserEntity;
 
   @Index({name: 'company_department_contractor_history_idx1'})
   @Property({defaultRaw: 'now()'})

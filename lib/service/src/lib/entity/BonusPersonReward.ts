@@ -1,7 +1,7 @@
 import {Entity, ManyToOne, OptionalProps, PrimaryKey, Property, Ref} from '@mikro-orm/core';
 import {BonusPerson} from './BonusPerson';
 import {BonusRewardType} from './BonusRewardType';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity()
 export class BonusPersonReward {
@@ -22,8 +22,8 @@ export class BonusPersonReward {
   @Property({columnType: 'text'})
   title!: string;
 
-  @ManyToOne({entity: () => User, nullable: true, ref: true})
-  user?: Ref<User>;
+  @ManyToOne({entity: () => UserEntity, nullable: true, ref: true})
+  user?: Ref<UserEntity>;
 
   @Property({length: 6, defaultRaw: 'now()'})
   dateCreate!: Date;

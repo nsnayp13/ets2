@@ -1,7 +1,7 @@
 import {Injectable} from "@nestjs/common";
 
 import {EntityManager, wrap} from "@mikro-orm/postgresql";
-import {CompanyDepartment, CompanyDepartmentAccount, Customer, User, Requisite} from "../entity";
+import {CompanyDepartment, CompanyDepartmentAccount, Customer, UserEntity, Requisite} from "../entity";
 
 @Injectable()
 export class CustomerService {
@@ -20,7 +20,7 @@ export class CustomerService {
     return null;
   }
 
-  async findUserResponsible(account: Customer): Promise<User | null> {
+  async findUserResponsible(account: Customer): Promise<UserEntity | null> {
     const comDep = await this.findCompanyDepartment(account);
     const user = await comDep?.responsible?.load();
     return user ? user : null;

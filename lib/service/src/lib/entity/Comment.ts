@@ -1,7 +1,7 @@
 import {Entity, ManyToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
 import {Company} from './Company';
 import {Customer} from './Customer';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'cstmr'})
 export class Comment {
@@ -13,8 +13,8 @@ export class Comment {
   @Property({columnType: 'text', nullable: true})
   comment?: string;
 
-  @ManyToOne({entity: () => User, nullable: true})
-  user?: User;
+  @ManyToOne({entity: () => UserEntity, nullable: true})
+  user?: UserEntity;
 
   @ManyToOne({entity: () => Customer, nullable: true})
   customer?: Customer;

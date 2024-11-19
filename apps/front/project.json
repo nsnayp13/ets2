@@ -16,12 +16,7 @@
         "polyfills": ["zone.js"],
         "tsConfig": "apps/front/tsconfig.app.json",
         "inlineStyleLanguage": "scss",
-        "assets": [
-          {
-            "glob": "**/*",
-            "input": "apps/front/public"
-          }
-        ],
+        "assets": ["apps/front/src/favicon.ico", "apps/front/src/assets"],
         "styles": ["apps/front/src/styles.scss"],
         "scripts": [],
         "server": "apps/front/src/main.server.ts",

@@ -5,6 +5,20 @@ import {UserService} from "@ets/service";
 import {UserCreateDto, UserDto} from "@ets/dto";
 import {UserID} from "@ets/types";
 
+
+type A = {
+  a: string
+}
+
+type B = {
+  a: string
+}
+
+
+const test = (): A => {
+  return {a: 1} as B
+}
+
 @ApiTags('users')
 @Controller('users')
 export class UserController {
@@ -12,6 +26,7 @@ export class UserController {
 
   constructor(private userService: UserService) {
   }
+
 
   @ApiResponse({
     status: 200,

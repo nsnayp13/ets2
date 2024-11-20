@@ -1,14 +1,15 @@
 import {Entity, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
 import {CallProvider} from './CallProvider';
 import {UserEntity} from './UserEntity';
+import { UserExt } from '@ets/types';
 
-@Entity({schema: 'mngr'})
-export class UserExt {
+@Entity({schema: 'mngr', tableName: 'user_ext'})
+export class UserExtEntity implements UserExt {
   @PrimaryKey()
   id!: number;
 
   @ManyToOne({entity: () => UserEntity, nullable: false})
-  user: UserEntity;
+  user: UserExtEntity;
 
   @ManyToOne({entity: () => CallProvider, nullable: false})
   provider: CallProvider;

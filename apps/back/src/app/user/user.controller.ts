@@ -15,9 +15,9 @@ type B = {
 }
 
 
-const test = (): A => {
-  return {a: 1} as B
-}
+// const test = (): A => {
+//   return {a: 1} as B
+// }
 
 @ApiTags('users')
 @Controller('users')

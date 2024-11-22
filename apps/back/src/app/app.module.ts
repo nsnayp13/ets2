@@ -2,12 +2,13 @@ import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { microOrmConfigProd } from '@ets/db-config';
-import { Service, UserExtService, UserService } from '@ets/service';
+import { CallProviderService, Service, UserExtService, UserService } from '@ets/service';
 import { BullModule } from '@nestjs/bullmq';
 import { RedisConfig } from '@ets/config';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { UserController } from './user/user.controller';
 import { UserExtController } from './user-ext/user-ext.controller';
+import { CallProviderController } from './call-provider/call-provider.controller';
 
 @Module({
   imports: [
@@ -21,9 +22,14 @@ import { UserExtController } from './user-ext/user-ext.controller';
     }),
     BullModule.registerQueue({
       name: 'TELEGRAM',
-    })
+    }),
   ],
-  controllers: [AppController, UserController, UserExtController],
-  providers: [Service, AppService, UserService, UserExtService],
+  controllers: [
+    AppController,
+    UserController,
+    UserExtController,
+    CallProviderController,
+  ],
+  providers: [Service, AppService, UserService, UserExtService, CallProviderService],
 })
 export class AppModule {}

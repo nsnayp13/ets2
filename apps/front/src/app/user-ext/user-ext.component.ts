@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 import { Store } from '@ngrx/store';
 import { DxDataGridModule } from 'devextreme-angular';
 import { loadUserExts } from './store/user-ext.actions';
-import { selectUser } from './store/user-ext.selectors';
+import { loadUsers } from '../components/user/store/user.actions';
 
 
 @Component({
@@ -17,6 +17,7 @@ import { selectUser } from './store/user-ext.selectors';
 })
 export class UserExtComponent implements OnInit {
   // userExts$: Observable<UserExt[]>;
+  // users$: Observable<User[]>;
   userExts$: Observable<any>;
   users$: Observable<any>;
 
@@ -26,45 +27,32 @@ export class UserExtComponent implements OnInit {
   constructor(
     private store: Store<{ userExts: UserExt[] }>,
     private storeUser: Store<{ users: User[] }>,
-
-    // private userExtFrontService: UserExtFrontService
+    // private callProviderService: CallProviderService,
   ) {
-    // this.userExts$ = store.select((state) => state.userExts);
     this.userExts$ = store.select((state) => state.userExts);
-    this.users$ = storeUser.select(selectUser);
-    // this.userExts$ = store.select(selectUserExt);
+    this.users$ = storeUser.select((state) => state.users);
   }
 
   ngOnInit() {
-    // this.store.dispatch(UserExtActions.loadUserExts());
     this.store.dispatch(loadUserExts());
+    this.storeUser.dispatch(loadUsers());
 
-    // this.userExts$
-    //   .pipe()
-    //   .subscribe(value => {
-    //   console.log('loadUserExts value', value);
-    // })
+    this.userExts$
+      .pipe()
+      .subscribe(value => {
+        // console.log('loadUserExts value', value);
+    })
 
     this.users$
       .pipe()
       .subscribe(value => {
-      console.log('loadUsers value', value);
+        console.log('loadUsers value', value);
     })
 
-    // this.userExtFrontService.getUsers().subscribe((data) => {
-    //   this.users = data;
-    //   this.dataSource = this.createDataSource(data); // Создание источника данных для вашего grid
-    // });
+    // this.callProviderService.getCallProviders().subscribe(providers => {
+    //   console.log('providers', providers);
+    // })
   }
-
-  // createDataSource(users: any[]): any[] {
-  //   // Пример создания источника данных
-  //   return users.map(user => ({
-  //     id: user.id,
-  //     userId: user.id, // Поле для отображения в grid
-  //     // другие поля...
-  //   }));
-  // }
 
   addUser() {}
 

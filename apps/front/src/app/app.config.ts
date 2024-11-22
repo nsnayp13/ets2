@@ -7,6 +7,8 @@ import { provideStore } from '@ngrx/store';
 import { provideEffects } from '@ngrx/effects';
 import { UserExtEffects } from './user-ext/store/user-ext.effects';
 import { userExtReducer } from './user-ext/store/user-ext.reducer';
+import { userReducer } from './components/user/store/user.reducer';
+import { UserEffects } from './components/user/store/user.effects';
 
 
 export const appConfig: ApplicationConfig = {
@@ -14,10 +16,9 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(),
     provideStore({
       userExts: userExtReducer,
-      users: userExtReducer,
+      users: userReducer,
     }),
-    provideEffects(UserExtEffects),
-    // provideEffects([UserExtEffects]),
+    provideEffects([UserEffects, UserExtEffects]),
     provideClientHydration(),
     provideRouter(appRoutes),
   ],

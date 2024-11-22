@@ -3,15 +3,23 @@
   [dataSource]="(userExts$ | async)?.userExts"
   [showBorders]="true"
 >
-  <dxi-column dataField="user.name" caption="Name"></dxi-column>
-  <dxo-lookup
-    [dataSource]="users"
-    displayExpr="name"
-    valueExpr="id">
-  </dxo-lookup>
-  <dxi-column dataField="user.lastname" caption="Last Name"></dxi-column>
+  <dxo-editing mode="row" [allowUpdating]="true" [allowAdding]="true"></dxo-editing>
+  <dxi-column dataField="user.id" caption="Name">
+    <dxo-lookup
+      [dataSource]="(users$ | async)?.users"
+      displayExpr="name"
+      valueExpr="id">
+    </dxo-lookup>
+  </dxi-column>
+  <dxi-column dataField="user.id" caption="Last Name">
+    <dxo-lookup
+      [dataSource]="(users$ | async)?.users"
+      displayExpr="lastName"
+      valueExpr="id">
+    </dxo-lookup>
+  </dxi-column>
   <dxi-column dataField="ext" caption="Extension"></dxi-column>
-  <dxi-column dataField="provider.name" caption="Provider Name"></dxi-column>
+  <dxi-column dataField="provider.id" caption="Provider Name"></dxi-column>
 
 <!--  <dxi-column type="buttons">-->
 <!--    <dxi-button name="edit" (click)="editUser()"></dxi-button>-->

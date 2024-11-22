@@ -16,6 +16,7 @@ export class UserService {
 
   async findOne(id: ID<UserID>): Promise<UserEntity> {
     return this.em.getRepository(UserEntity).findOne(id);
+
   }
 
 }

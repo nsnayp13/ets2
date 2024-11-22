@@ -1,0 +1,22 @@
+
+<dx-data-grid
+  [dataSource]="(userExts$ | async)?.userExts"
+  [showBorders]="true"
+>
+  <dxi-column dataField="user.name" caption="Name"></dxi-column>
+  <dxo-lookup
+    [dataSource]="users"
+    displayExpr="name"
+    valueExpr="id">
+  </dxo-lookup>
+  <dxi-column dataField="user.lastname" caption="Last Name"></dxi-column>
+  <dxi-column dataField="ext" caption="Extension"></dxi-column>
+  <dxi-column dataField="provider.name" caption="Provider Name"></dxi-column>
+
+<!--  <dxi-column type="buttons">-->
+<!--    <dxi-button name="edit" (click)="editUser()"></dxi-button>-->
+<!--    <dxi-button name="delete" (click)="deleteUser()"></dxi-button>-->
+<!--  </dxi-column>-->
+</dx-data-grid>
+
+<button (click)="addUser()">Add User</button>

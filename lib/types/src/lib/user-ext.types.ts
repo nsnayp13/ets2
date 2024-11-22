@@ -9,3 +9,5 @@ export type UserExtFields = {
 export type UserExtID = { id: IDNumber }
 
 export type UserExt = UserExtID & UserExtFields
+
+

@@ -1,6 +1,6 @@
 import { createReducer, on } from '@ngrx/store';
+import * as CallProviderActions from './call-provider.action';
 import { CallProvider } from '@ets/types';
-import { CallProviderActions } from './call-provider.action';
 
 export interface State {
   callProviders: CallProvider[];
@@ -12,23 +12,22 @@ export const initialState: State = {
 
 export const callProviderReducer = createReducer(
   initialState,
-  // on(CallProviderActions.loadCallProvidersSuccess, (state, { callProviders }) => ({
-  //   ...state,
-  //   callProviders,
-  // })),
+  on(CallProviderActions.loadCallProvidersSuccess, (state, { callProviders }) => ({
+    ...state,
+    callProviders,
+  })),
   // on(CallProviderActions.addCallProvider, (state, { callProvider }) => ({
   //   ...state,
   //   callProviders: [...state.callProviders, callProvider],
   // })),
   // on(CallProviderActions.updateCallProvider, (state, { callProvider }) => ({
   //   ...state,
-  //   callProviders: state.CallProviders.map((ue) =>
-  //     ue.id === CallProvider.id ? callProvider : ue
+  //   callProviders: state.callProviders.map((value) =>
+  //     value.id === callProvider.id ? callProvider : value
   //   ),
   // })),
   // on(CallProviderActions.deleteCallProvider, (state, { id }) => ({
   //   ...state,
-  //   callProviders: state.callProviders.filter((ue) => ue.id !== id),
+  //   callProviders: state.callProviders.filter((value) => value.id !== id),
   // })),
 );
-

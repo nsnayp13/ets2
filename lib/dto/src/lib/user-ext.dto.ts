@@ -18,7 +18,7 @@ export class CreateUserExtDto {
 
   @IsString()
   @IsNotEmpty()
-  @ApiProperty({example: 'ivanov@mail.ru'})
+  @ApiProperty({example: '1'})
   ext: string;
 }
 

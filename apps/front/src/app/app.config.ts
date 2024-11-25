@@ -19,7 +19,7 @@ export const appConfig: ApplicationConfig = {
     provideStore({
       userExts: userExtReducer,
       users: userReducer,
-      callProvider: callProviderReducer,
+      callProviders: callProviderReducer,
     }),
     provideEffects([UserEffects, UserExtEffects, CallProviderEffects]),
     provideClientHydration(),

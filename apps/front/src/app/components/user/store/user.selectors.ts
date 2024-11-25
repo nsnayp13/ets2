@@ -1,7 +1,7 @@
-import { User, UserExt } from '@ets/types';
+import { User } from '@ets/types';
 
 type UserSelectors = {
-  userExt: UserExt[]
+  user: User[]
 }
 
 export const selectUser = (state: any) => state ?? []

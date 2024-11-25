@@ -1,5 +1,5 @@
 import { createAction, props } from '@ngrx/store';
-import { User, UserExt } from '@ets/types';
+import { UserExt } from '@ets/types';
 
 export enum UserExtActions {
   loadUserExts = 'LOAD_USEREXT',

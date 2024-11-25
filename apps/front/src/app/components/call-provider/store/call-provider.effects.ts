@@ -14,7 +14,7 @@ export class CallProviderEffects {
       ofType(CallProviderActions.loadCallProviders),
       mergeMap(() =>
         this.http.get<CallProvider[]>('http://localhost:3000/api/call-provider').pipe(
-          tap(value => { console.log('Effects CallProvider', value) }),
+          // tap(value => { console.log('Effects CallProvider', value) }),
           map(callProviders => loadCallProvidersSuccess({ callProviders }))
         )
       )

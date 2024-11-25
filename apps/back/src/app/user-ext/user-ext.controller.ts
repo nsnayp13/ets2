@@ -1,8 +1,8 @@
 import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserExtService } from '@ets/service';
-import { CreateUserExtDto, UpdateUserExtDto, UserDto } from '@ets/dto';
-import { UserID } from '@ets/types';
+import { CreateUserExtDto, UpdateUserExtDto, UserCreateDto, UserDto } from '@ets/dto';
+import { UserExt, UserID } from '@ets/types';
 
 @ApiTags('UserExt')
 @Controller('user-ext')
@@ -17,11 +17,15 @@ export class UserExtController {
     type: CreateUserExtDto,
   })
   @Post()
-  create(@Body() createUserDto: CreateUserExtDto) {
-    const newUser = { id: Date.now().toString(), ...createUserDto };
-    this.users.push(newUser);
-    return newUser;
+  async create(@Body() createUserExtDto: CreateUserExtDto) {
+    console.log("createUserExtDto", createUserExtDto);
+    // return {...createUserExtDto, ...{id: 0}}
   }
+
+  // @Post()
+  // async userCreate(@Body() body: UserCreateDto): Promise<UserDto> {
+  //   return {...body, ...{id: 0}}
+  // }
 
   @ApiResponse({
     status: 200,

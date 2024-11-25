@@ -19,23 +19,22 @@ export class UserExtComponent implements OnInit {
   // userExts$: Observable<UserExt[]>;
   // users$: Observable<User[]>;
   // callProviders$: Observable<CallProvider[]>;
+
   userExts$: Observable<any>;
   users$: Observable<any>;
   callProviders$: Observable<any>;
 
   users: any[] = [];
-  dataSource: any[] = [];
 
   constructor(
     private store: Store<{ userExts: UserExt[] }>,
     private storeUser: Store<{ users: User[] }>,
-    private storeCallProvider: Store<{ callProvider: CallProvider[] }>
-    // private storeCallProvider: Store<{ callProvider: CallProvider[] }>
+    private storeCallProvider: Store<{ callProviders: CallProvider[] }>
   )
   {
     this.userExts$ = store.select((state) => state.userExts);
     this.users$ = storeUser.select((state) => state.users);
-    this.callProviders$ = storeCallProvider.select((state) => state.callProvider);
+    this.callProviders$ = storeCallProvider.select((state) => state.callProviders);
   }
 
   ngOnInit() {
@@ -43,24 +42,12 @@ export class UserExtComponent implements OnInit {
     this.storeUser.dispatch(loadUsers());
     this.storeCallProvider.dispatch(loadCallProviders());
 
-    this.userExts$.pipe().subscribe((value) => {
-       console.log('loadUserExts value', value);
-    });
-
-    this.users$.pipe().subscribe((value) => {
-      console.log('loadUsers value', value);
-    });
-
-    this.callProviders$.pipe().subscribe((value) => {
-      console.log('loadCallProviders value', value);
-    });
-
-    // this.providerService.getProviders().subscribe(providers => {
-    //   console.log('providers', providers);
-    // })
+    this.userExts$.pipe().subscribe();
+    this.users$.pipe().subscribe();
+    this.callProviders$.pipe().subscribe();
   }
 
-  addUser() {}
+  addUser(user: UserExt) {}
 
   editUser(user: UserExt) {}
 

@@ -16,18 +16,18 @@ export const userExtReducer = createReducer(
     ...state,
     userExts,
   })),
-  on(UserExtActions.addUserExt, (state, { userExt }) => ({
-    ...state,
-    userExts: [...state.userExts, userExt],
-  })),
-  on(UserExtActions.updateUserExt, (state, { userExt }) => ({
-    ...state,
-    userExts: state.userExts.map((ue) =>
-      ue.id === userExt.id ? userExt : ue
-    ),
-  })),
-  on(UserExtActions.deleteUserExt, (state, { id }) => ({
-    ...state,
-    userExts: state.userExts.filter((ue) => ue.id !== id),
-  })),
+  // on(UserExtActions.addUserExt, (state, { userExt }) => ({
+  //   ...state,
+  //   userExts: [...state.userExts, userExt],
+  // })),
+  // on(UserExtActions.updateUserExt, (state, { userExt }) => ({
+  //   ...state,
+  //   userExts: state.userExts.map((ue) =>
+  //     ue.id === userExt.id ? userExt : ue
+  //   ),
+  // })),
+  // on(UserExtActions.deleteUserExt, (state, { id }) => ({
+  //   ...state,
+  //   userExts: state.userExts.filter((ue) => ue.id !== id),
+  // })),
 );

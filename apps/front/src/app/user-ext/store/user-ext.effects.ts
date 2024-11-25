@@ -14,7 +14,7 @@ export class UserExtEffects {
       ofType(UserExtActions.loadUserExts),
       mergeMap(() =>
         this.http.get<UserExt[]>('http://localhost:3000/api/user-ext').pipe(
-          tap(value => { console.log('Effects Ext', value) }),
+          // tap(value => { console.log('Effects Ext', value) }),
           map(userExts => UserExtActions.loadUserExtsSuccess({ userExts }))
         )
       )

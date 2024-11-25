@@ -4,7 +4,9 @@ import { CallProvider } from '../entity/CallProvider';
 
 @Injectable()
 export class CallProviderService {
-  constructor(private readonly em: EntityManager) {
+  constructor(
+    private readonly em: EntityManager,
+  ) {
   }
 
   async findAll(): Promise<CallProvider[]> {

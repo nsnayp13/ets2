@@ -14,7 +14,7 @@ export class UserEffects {
       ofType(UserActions.loadUsers),
       mergeMap(() =>
         this.http.get<User[]>('http://localhost:3000/api/users').pipe(
-          // tap(value => { console.log('Effects User', value) }),
+          tap(value => { console.log('Effects User', value) }),
           map(users => loadUsersSuccess({ users }))
         )
       )

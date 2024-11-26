@@ -1,9 +1,9 @@
 import { IDNumber } from './id.types';
 
 export type UserExtFields = {
-  user: UserExtID,
-  provider?: UserExtID,
-  ext?: string
+  userId?: UserExtID,
+  providerId?: UserExtID,
+  ext: string
 }
 
 export type UserExtID = { id: IDNumber }

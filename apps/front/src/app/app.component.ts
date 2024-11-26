@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { UserExtComponent } from './user-ext/user-ext.component';
+import { UserExtComponent } from './components/user-ext/user-ext.component';
 
 @Component({
   standalone: true,

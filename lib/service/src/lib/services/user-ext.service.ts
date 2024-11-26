@@ -10,6 +10,8 @@ export class UserExtService {
   }
 
   async findAll(): Promise<UserExtEntity[]> {
+    console.log('UserExtEntity', UserExtEntity);
+
     return this.em.getRepository(UserExtEntity).findAll();
   }
 

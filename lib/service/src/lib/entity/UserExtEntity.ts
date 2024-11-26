@@ -4,6 +4,7 @@ import {UserEntity} from './UserEntity';
 import { UserExt } from '@ets/types';
 
 @Entity({schema: 'mngr', tableName: 'user_ext'})
+
 export class UserExtEntity implements UserExt {
   @PrimaryKey()
   id!: number;

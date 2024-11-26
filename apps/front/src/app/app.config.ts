@@ -5,12 +5,12 @@ import { provideClientHydration } from '@angular/platform-browser';
 import { provideHttpClient } from '@angular/common/http';
 import { provideStore } from '@ngrx/store';
 import { provideEffects } from '@ngrx/effects';
-import { UserExtEffects } from './user-ext/store/user-ext.effects';
-import { userExtReducer } from './user-ext/store/user-ext.reducer';
 import { userReducer } from './components/user/store/user.reducer';
 import { UserEffects } from './components/user/store/user.effects';
 import { callProviderReducer } from './components/call-provider/store/call-provider.reducer';
 import { CallProviderEffects } from './components/call-provider/store/call-provider.effects';
+import { userExtReducer } from './components/user-ext/store/user-ext.reducer';
+import { UserExtEffects } from './components/user-ext/store/user-ext.effects';
 
 
 export const appConfig: ApplicationConfig = {

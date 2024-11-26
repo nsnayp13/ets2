@@ -1,8 +1,8 @@
-import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Put } from '@nestjs/common';
-import { ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post } from '@nestjs/common';
+import { ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserExtService } from '@ets/service';
-import { CreateUserExtDto, UpdateUserExtDto, UserCreateDto, UserDto } from '@ets/dto';
-import { UserExt, UserID } from '@ets/types';
+import { CreateUserExtDto, UpdateUserExtDto, UserExtDto } from '@ets/dto';
+
 
 @ApiTags('UserExt')
 @Controller('user-ext')
@@ -14,84 +14,76 @@ export class UserExtController {
   @ApiResponse({
     status: 201,
     description: 'Создать сотрудника',
-    type: CreateUserExtDto,
+    type: UserExtDto,
   })
   @Post()
-  async create(@Body() createUserExtDto: CreateUserExtDto) {
-    console.log("createUserExtDto", createUserExtDto);
-    // return {...createUserExtDto, ...{id: 0}}
+  async create(@Body() body: CreateUserExtDto) {
+    console.log("createUserExtDto", body);
+    // return {...body, ...{id: 0}}
   }
-
-  // @Post()
-  // async userCreate(@Body() body: UserCreateDto): Promise<UserDto> {
-  //   return {...body, ...{id: 0}}
-  // }
 
   @ApiResponse({
     status: 200,
     description: 'Сотрудники',
-    type: CreateUserExtDto,
+    type: UserExtDto,
     isArray: true
   })
   @Get()
   async findAll() {
-    return (await this.userExtService.findAll()).map(user => ({
-      id: user.id,
-      user: user.user,
-      provider: user.provider,
-      ext: user.ext
-    }))
-    // return this.users;
+    (await this.userExtService.findAll()).map(value => console.log("value v", value));
+    return (await this.userExtService.findAll())
+      .map(user => ({
+        id: user.id,
+        userId: user.user.id,
+        providerId: user.provider.id,
+        ext: user.ext
+      }));
   }
 
-  @ApiResponse({
-    status: 200,
-    description: 'Сотрудник по id',
-    type: CreateUserExtDto,
-  })
-  @ApiParam({
-    name: 'id',
-    type: Number, // или UserID, если тип это именно ID
-    description: 'ID пользователя',
-  })
-  @Get('/:id')
-  async user(@Param() params: UserID): Promise<CreateUserExtDto> {
-    const user = (await this.userExtService.findOne(params.id))
-    return {
-      id: user.id,
-      user: user.user,
-      provider: user.provider,
-      ext: user.ext
-    }
-  }
+  // @ApiResponse({
+  //   status: 200,
+  //   description: 'Сотрудник по id',
+  //   type: CreateUserExtDto,
+  // })
+  // @ApiParam({
+  //   name: 'id',
+  //   type: Number, // или UserID, если тип это именно ID
+  //   description: 'ID пользователя',
+  // })
+  // @Get('/:id')
+  // async user(@Param() params: UserExtID): Promise<UserExtDto> {
+  //   const userExt = (await this.userExtService.findOne(params.id))
+  //   return {
+  //     id: userExt.id,
+  //     userId: userExt.user.id,
+  //     providerId: userExt.provider.id,
+  //     ext: userExt.ext
+  //   }
+  // }
 
-  @ApiResponse({
-    status: 201,
-    description: 'Обновить сотрудника',
-    type: UpdateUserExtDto,
-  })
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserExtDto) {
-    const userIndex = this.users.findIndex(user => user.id === id);
-    if (userIndex === -1) {
-      throw new NotFoundException(`User with ID ${id} not found`);
-    }
-    this.users[userIndex] = { ...this.users[userIndex], ...updateUserDto };
-    return this.users[userIndex];
-  }
+  // @ApiResponse({
+  //   status: 201,
+  //   description: 'Обновить сотрудника',
+  //   type: UpdateUserExtDto,
+  // })
+  // @Patch(':id')
+  // update(@Param('id') id: UserExtID, @Body() updateUserDto: UpdateUserExtDto) {
+  //   const userIndex = this.users.findIndex(user => user.id === id);
+  //   if (userIndex === -1) {
+  //     throw new NotFoundException(`User with ID ${id} not found`);
+  //   }
+  //   this.users[userIndex] = { ...this.users[userIndex], ...updateUserDto };
+  //   return this.users[userIndex];
+  // }
 
-  @ApiResponse({
-      status: 201,
-      description: 'Удалить сотрудника',
-      type: UpdateUserExtDto,
-    })
-    @Delete(':id')
-    remove(@Param('id') id: string) {
-      const userIndex = this.users.findIndex(user => user.id === id);
-      if (userIndex === -1) {
-        throw new NotFoundException(`User with ID ${id} not found`);
-      }
-      const deletedUser = this.users.splice(userIndex, 1);
-      return deletedUser;
-    }
+  // @ApiResponse({
+  //   status: 201,
+  //   description: 'Удалить сотрудника',
+  //   type: UpdateUserExtDto,
+  // })
+  // @Delete(':id')
+  // remove(@Param('id') id: UserExtID): UserExtID {
+  //   return this.userExtService.remove(id);
+  // }
+
 }

@@ -1,17 +1,23 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, WritableSignal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { User, UserExt, CallProvider } from '@ets/types';
 import { Observable } from 'rxjs';
 import { Store } from '@ngrx/store';
-import { DxDataGridModule } from 'devextreme-angular';
+import { DxButtonModule, DxCheckBoxModule, DxDataGridModule, DxSelectBoxModule } from 'devextreme-angular';
 import { loadUserExts } from './store/user-ext.actions';
-import { loadUsers } from '../components/user/store/user.actions';
-import { loadCallProviders } from '../components/call-provider/store/call-provider.action';
+import { loadUsers } from '../user/store/user.actions';
+import { loadCallProviders } from '../call-provider/store/call-provider.action';
 
 @Component({
   selector: 'app-user-ext',
   standalone: true,
-  imports: [CommonModule, DxDataGridModule],
+  imports: [
+    CommonModule,
+    DxDataGridModule,
+    DxButtonModule,
+    DxSelectBoxModule,
+    DxCheckBoxModule,
+  ],
   templateUrl: './user-ext.component.html',
   styleUrl: './user-ext.component.css',
 })
@@ -25,16 +31,18 @@ export class UserExtComponent implements OnInit {
   callProviders$: Observable<any>;
 
   users: any[] = [];
+  // searchText: string | WritableSignal<string> | undefined = undefined;
 
   constructor(
     private store: Store<{ userExts: UserExt[] }>,
     private storeUser: Store<{ users: User[] }>,
     private storeCallProvider: Store<{ callProviders: CallProvider[] }>
-  )
-  {
+  ) {
     this.userExts$ = store.select((state) => state.userExts);
     this.users$ = storeUser.select((state) => state.users);
-    this.callProviders$ = storeCallProvider.select((state) => state.callProviders);
+    this.callProviders$ = storeCallProvider.select(
+      (state) => state.callProviders
+    );
   }
 
   ngOnInit() {
@@ -47,11 +55,27 @@ export class UserExtComponent implements OnInit {
     this.callProviders$.pipe().subscribe();
   }
 
-  addUser(user: UserExt) {}
+  addUser(user: UserExt) {
+    console.log('addUser', user);
+  }
 
-  editUser(user: UserExt) {}
+  editUser(user: UserExt) {
+    console.log('editUser', user);
+  }
 
   deleteUser(id: number) {
+    console.log('deleteUser', id);
     //this.store.dispatch(UserExtActions.deleteUserExt({ id }));
+  }
+
+  customDisplayExpr(data: any): any {
+    if (data) {
+      return data.lastName + ' ' + data.name;
+    }
+    return '';
+  }
+
+  addRow() {
+    console.log('addRow');
   }
 }

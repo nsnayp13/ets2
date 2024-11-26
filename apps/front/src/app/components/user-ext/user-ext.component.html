@@ -1,0 +1,54 @@
+
+<ng-container>
+  @if((userExts$ | async)?.userExts; as userExts) {
+      <button (click)="addRow()">Добавить запись</button>
+      <dx-data-grid
+        [dataSource]="userExts"
+        [showBorders]="true"
+        [editing]="{ mode: 'row', allowUpdating: true}"
+      >
+        <dxo-search-panel
+          [visible]="true"
+          [width]="240"
+          placeholder="Search..."
+        ></dxo-search-panel>
+
+        <dxo-scrolling
+          mode="infinite"
+          [useNative]="false">
+        </dxo-scrolling>
+
+        <dxo-editing
+          mode="row"
+          [allowUpdating]="true"
+          [allowAdding]="true"
+          [allowDeleting]="true"
+          [confirmDelete]="true"
+        ></dxo-editing>
+        <dxi-column dataField="user.id" caption="Name">
+          <dxo-lookup
+            [dataSource]="(users$ | async)?.users"
+            [displayExpr]="customDisplayExpr"
+            valueExpr="id">
+          </dxo-lookup>
+        </dxi-column>
+        <dxi-column dataField="ext" caption="Extension"></dxi-column>
+        <dxi-column dataField="provider.id" caption="Provider Name">
+          <dxo-lookup
+            [dataSource]="(callProviders$ | async)?.callProviders"
+            displayExpr="name"
+            valueExpr="id">
+          </dxo-lookup>
+        </dxi-column>
+
+        <dxi-column type="buttons">
+          <dxi-button name="edit" (click)="editUser(userExts)"></dxi-button>
+          <dxi-button name="delete" (click)="deleteUser(userExts.id)"></dxi-button>
+        </dxi-column>
+      </dx-data-grid>
+  }
+</ng-container>
+
+
+
+

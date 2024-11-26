@@ -1,37 +1,42 @@
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
-
 import {ApiProperty} from "@nestjs/swagger";
-import { UserExtID } from '@ets/types';
+import { UserExt, UserExtFields, UserExtID } from '@ets/types';
 
-export class CreateUserExtDto {
-  id: number;
-
-  @IsString()
-  @IsNotEmpty()
+export class CreateUserExtDto implements UserExtFields  {
   @ApiProperty({example: 'Иванов'})
-  user: UserExtID;
+  userId: UserExtID;
 
-  @IsString()
-  @IsNotEmpty()
   @ApiProperty({example: 'ivanov@mail.ru'})
-  provider: UserExtID;
+  providerId: UserExtID;
 
-  @IsString()
-  @IsNotEmpty()
   @ApiProperty({example: '1'})
   ext: string;
 }
 
-export class UpdateUserExtDto {
-  @IsString()
-  @IsOptional()
+export class UpdateUserExtDto implements UserExtFields {
   @ApiProperty({example: 'Иванов'})
-  name?: string;
+  userId: UserExtID;
 
-  @IsString()
-  @IsOptional()
   @ApiProperty({example: 'ivanov@mail.ru'})
-  email?: string;
+  providerId: UserExtID;
+
+  @ApiProperty({example: '1'})
+  ext: string;
+}
+
+
+export class UserExtDto extends CreateUserExtDto implements UserExt {
+
+  @ApiProperty({example: 1})
+  id: number;
+
+  // @ApiProperty({example: 'Иванов'})
+  // userId: UserExtID;
+  //
+  // @ApiProperty({example: 'ivanov@mail.ru'})
+  // providerId: UserExtID;
+  //
+  // @ApiProperty({example: '1'})
+  // ext: string;
 }
 
 

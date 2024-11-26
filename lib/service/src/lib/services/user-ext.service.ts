@@ -10,12 +10,12 @@ export class UserExtService {
   }
 
   async findAll(): Promise<UserExtEntity[]> {
-    console.log('UserExtEntity', UserExtEntity);
-
     return this.em.getRepository(UserExtEntity).findAll();
   }
 
   async findOne(id: ID<UserExtID>): Promise<UserExtEntity> {
+    console.log('findOne service', id);
+
     return this.em.getRepository(UserExtEntity).findOne(id);
   }
 }

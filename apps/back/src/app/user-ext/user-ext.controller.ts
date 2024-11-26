@@ -1,7 +1,8 @@
 import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post } from '@nestjs/common';
-import { ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserExtService } from '@ets/service';
 import { CreateUserExtDto, UpdateUserExtDto, UserExtDto } from '@ets/dto';
+import { UserExtID } from '@ets/types';
 
 
 @ApiTags('UserExt')
@@ -29,8 +30,8 @@ export class UserExtController {
     isArray: true
   })
   @Get()
-  async findAll() {
-    (await this.userExtService.findAll()).map(value => console.log("value v", value));
+  async findAll() { // : Promise<UserExtDto>
+    // (await this.userExtService.findAll()).map(value => console.log("value v", value));
     return (await this.userExtService.findAll())
       .map(user => ({
         id: user.id,
@@ -40,26 +41,29 @@ export class UserExtController {
       }));
   }
 
-  // @ApiResponse({
-  //   status: 200,
-  //   description: 'Сотрудник по id',
-  //   type: CreateUserExtDto,
-  // })
-  // @ApiParam({
-  //   name: 'id',
-  //   type: Number, // или UserID, если тип это именно ID
-  //   description: 'ID пользователя',
-  // })
-  // @Get('/:id')
-  // async user(@Param() params: UserExtID): Promise<UserExtDto> {
-  //   const userExt = (await this.userExtService.findOne(params.id))
-  //   return {
-  //     id: userExt.id,
-  //     userId: userExt.user.id,
-  //     providerId: userExt.provider.id,
-  //     ext: userExt.ext
-  //   }
-  // }
+  @ApiResponse({
+    status: 200,
+    description: 'Сотрудник по id',
+    type: UserExtDto,
+  })
+  @ApiParam({
+    name: 'id',
+    type: Number, // или UserID, если тип это именно ID
+    description: 'ID пользователя',
+  })
+  @Get('/:id')
+  async user(@Param() params: UserExtID){ //: Promise<UserExtDto>
+    const userExt = (await this.userExtService.findOne(params.id))
+
+    // console.log('userExt', userExt);
+
+    return {
+      id: userExt.id,
+      userId: userExt.user.id,
+      providerId: userExt.provider.id,
+      ext: userExt.ext
+    }
+  }
 
   // @ApiResponse({
   //   status: 201,

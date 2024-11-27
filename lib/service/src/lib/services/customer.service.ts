@@ -9,14 +9,14 @@ export class CustomerService {
   }
 
   async findCompanyDepartment(account: Customer): Promise<CompanyDepartment | null> {
-    const comDepAccountRepo = this.em.getRepository(CompanyDepartmentAccount);
-    const linkAccount = await comDepAccountRepo.findOne(
-      {account},
-      {populate: ['companyDepartment.company', 'companyDepartment.responsible.customer']},
-    );
-    if (linkAccount) {
-      return await linkAccount.companyDepartment.load();
-    }
+    // const comDepAccountRepo = this.em.getRepository(CompanyDepartmentAccount);
+    // const linkAccount = await comDepAccountRepo.findOne(
+    //   {account},
+    //   {populate: ['companyDepartment.company', 'companyDepartment.responsible.customer']},
+    // );
+    // if (linkAccount) {
+    //   return await linkAccount.companyDepartment.load();
+    // }
     return null;
   }
 

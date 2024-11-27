@@ -2,10 +2,10 @@ import {ApiProperty} from "@nestjs/swagger";
 import { UserExt, UserExtFields, UserExtID } from '@ets/types';
 
 export class CreateUserExtDto implements UserExtFields  {
-  @ApiProperty({example: 'Иванов'})
+  @ApiProperty({example: '1'})
   userId: UserExtID;
 
-  @ApiProperty({example: 'ivanov@mail.ru'})
+  @ApiProperty({example: '1'})
   providerId: UserExtID;
 
   @ApiProperty({example: '1'})
@@ -13,10 +13,10 @@ export class CreateUserExtDto implements UserExtFields  {
 }
 
 export class UpdateUserExtDto implements UserExtFields {
-  @ApiProperty({example: 'Иванов'})
+  @ApiProperty({example: '1'})
   userId: UserExtID;
 
-  @ApiProperty({example: 'ivanov@mail.ru'})
+  @ApiProperty({example: '1'})
   providerId: UserExtID;
 
   @ApiProperty({example: '1'})

@@ -1,5 +1,5 @@
 import {Entity, Index, ManyToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'prdt'})
 export class AlternativeGroup {
@@ -17,8 +17,8 @@ export class AlternativeGroup {
   @Property({defaultRaw: 'now()'})
   dateChange!: Date;
 
-  @ManyToOne({entity: () => User, nullable: true})
-  user?: User;
+  @ManyToOne({entity: () => UserEntity, nullable: true})
+  user?: UserEntity;
 
   @Index({name: 'alternative_group_idx'})
   @Property({default: false})

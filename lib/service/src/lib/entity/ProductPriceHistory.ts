@@ -2,7 +2,7 @@ import {Entity, ManyToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm
 import {InformationSource} from './InformationSource';
 import {Product} from './Product';
 import {ProductPriceType} from './ProductPriceType';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity()
 export class ProductPriceHistory {
@@ -11,10 +11,10 @@ export class ProductPriceHistory {
   @PrimaryKey({columnType: 'int8'})
   id!: string;
 
-  @ManyToOne({entity: () => Product, })
+  @ManyToOne({entity: () => Product,})
   product!: Product;
 
-  @ManyToOne({entity: () => ProductPriceType, })
+  @ManyToOne({entity: () => ProductPriceType,})
   productPriceType!: ProductPriceType;
 
   @Property({columnType: 'numeric', nullable: true})
@@ -23,8 +23,8 @@ export class ProductPriceHistory {
   @Property({defaultRaw: 'now()'})
   dateChange!: Date;
 
-  @ManyToOne({entity: () => User, nullable: true})
-  user?: User;
+  @ManyToOne({entity: () => UserEntity, nullable: true})
+  user?: UserEntity;
 
   @ManyToOne({entity: () => InformationSource, nullable: true})
   informationSource?: InformationSource;

@@ -1,5 +1,5 @@
 import {Entity, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'app'})
 export class NumHist {
@@ -12,10 +12,10 @@ export class NumHist {
   @Property({length: 6, nullable: true})
   date?: Date;
 
-@ManyToOne({entity: () => User,, nullable:
+@ManyToOne({entity: () => UserEntity,, nullable:
   true
 }
 
 )
-user ? : User;
+user ? : UserEntity;
 }

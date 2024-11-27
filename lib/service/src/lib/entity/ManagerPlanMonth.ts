@@ -1,5 +1,5 @@
 import {Entity, Index, ManyToOne, PrimaryKey, Property, Unique} from '@mikro-orm/core';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'mngr'})
 @Unique({name: 'manager_plan_month_idx2', properties: ['user', 'period']})
@@ -7,14 +7,14 @@ export class ManagerPlanMonth {
   @PrimaryKey()
   id!: number;
 
-@ManyToOne({entity: () => User,, index:
+@ManyToOne({entity: () => UserEntity,, index:
   'manager_plan_month_idx'
 }
 
 )
 user!
 :
-User;
+UserEntity;
 
 @Property()
 isFixed!

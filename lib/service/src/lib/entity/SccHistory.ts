@@ -1,7 +1,7 @@
 import {Entity, Index, ManyToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
 import {Product} from './Product';
 import {SccType} from './SccType';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'prdt'})
 export class SccHistory {
@@ -35,10 +35,10 @@ dateChange!
 :
 Date;
 
-@ManyToOne({entity: () => User,, nullable:
+@ManyToOne({entity: () => UserEntity,, nullable:
 true
 })
-user ? : User;
+user ? : UserEntity;
 
 @Property({columnType: 'text', nullable: true})
 comment ? : string;

@@ -2,7 +2,7 @@ import {Entity, ManyToOne, OptionalProps, PrimaryKey, Property, Unique} from '@m
 import {DCurrency} from './DCurrency';
 import {Product} from './Product';
 import {ProductPriceType} from './ProductPriceType';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity()
 @Unique({name: 'product_price_idx', properties: ['productPriceType', 'product']})
@@ -36,10 +36,10 @@ dateChange!
 :
 Date;
 
-@ManyToOne({entity: () => User,, nullable:
+@ManyToOne({entity: () => UserEntity,, nullable:
 true
 })
-user ? : User;
+user ? : UserEntity;
 
 @ManyToOne({
   entity: () => DCurrency,

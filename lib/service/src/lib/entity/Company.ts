@@ -13,7 +13,7 @@ import {CompanyDealPeriodicity} from './CompanyDealPeriodicity';
 import {CompanyDepartment} from './CompanyDepartment';
 import {CompanyStatus} from './CompanyStatus';
 import {StatusDebt} from './StatusDebt';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'cstmr'})
 export class Company {
@@ -69,8 +69,8 @@ export class Company {
   code1c?: string;
 
   /** @deprecated */
-  @ManyToOne({entity: () => User, nullable: true, index: 'company_idx', ref: true})
-  responsible?: Ref<User>;
+  @ManyToOne({entity: () => UserEntity, nullable: true, index: 'company_idx', ref: true})
+  responsible?: Ref<UserEntity>;
 
   @Property({default: false})
   markDel: boolean = false;

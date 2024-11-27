@@ -1,6 +1,6 @@
 import {Entity, ManyToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
 import {Component} from './Component';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'membership'})
 export class ComponentUser {
@@ -12,8 +12,8 @@ export class ComponentUser {
   @ManyToOne({entity: () => Component,})
   component!: Component;
 
-  @ManyToOne({entity: () => User,})
-  user!: User;
+  @ManyToOne({entity: () => UserEntity,})
+  user!: UserEntity;
 
   @Property({default: false})
   read: boolean = false;

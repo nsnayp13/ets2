@@ -1,7 +1,7 @@
 import {Entity, ManyToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
 import {InformationSource} from './InformationSource';
 import {Product} from './Product';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 import {Warehouse_Public as Warehouse} from './Warehouse_public';
 
 @Entity({tableName: 'minqty_history'})
@@ -28,8 +28,8 @@ dateChange!
 :
 Date;
 
-@ManyToOne({entity: () => User, nullable: true})
-user ? : User;
+@ManyToOne({entity: () => UserEntity, nullable: true})
+user ? : UserEntity;
 
 @ManyToOne({entity: () => Warehouse,})
 warehouse!

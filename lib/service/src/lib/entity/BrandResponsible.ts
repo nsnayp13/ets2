@@ -1,6 +1,6 @@
 import {Entity, ManyToOne, PrimaryKey} from '@mikro-orm/core';
 import {Brand} from './Brand';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'prdt'})
 export class BrandResponsible {
@@ -10,6 +10,6 @@ export class BrandResponsible {
   @ManyToOne({entity: () => Brand,})
   brandMain!: Brand;
 
-  @ManyToOne({entity: () => User,})
-  user!: User;
+  @ManyToOne({entity: () => UserEntity,})
+  user!: UserEntity;
 }

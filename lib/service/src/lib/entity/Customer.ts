@@ -6,7 +6,7 @@ import {DDiscountType} from './DDiscountType';
 import {MinOrderSum} from './MinOrderSum';
 import {Partner} from './Partner';
 import {Region} from './Region';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'cstmr'})
 export class Customer {
@@ -117,8 +117,8 @@ export class Customer {
   @Property({nullable: true})
   bxManagerId?: number;
 
-  @ManyToOne({entity: () => User, nullable: true, ref: true})
-  user?: Ref<User>;
+  @ManyToOne({entity: () => UserEntity, nullable: true, ref: true})
+  user?: Ref<UserEntity>;
 
   @Property({nullable: true, default: false})
   isPrivatePerson?: boolean = false;

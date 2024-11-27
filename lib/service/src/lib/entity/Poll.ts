@@ -1,14 +1,14 @@
-import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
-import { User } from './User';
+import {Entity, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
+import {UserEntity} from './UserEntity';
 
-@Entity({ schema: 'mngr' })
+@Entity({schema: 'mngr'})
 export class Poll {
   @PrimaryKey()
   id!: number;
 
-  @ManyToOne({ entity: () => User, nullable: true, index: 'fki_poll_fk_user' })
-  user?: User;
+  @ManyToOne({entity: () => UserEntity, nullable: true, index: 'fki_poll_fk_user'})
+  user?: UserEntity;
 
-  @Property({ length: 6, nullable: true, defaultRaw: 'now()' })
+  @Property({length: 6, nullable: true, defaultRaw: 'now()'})
   dc?: Date;
 }

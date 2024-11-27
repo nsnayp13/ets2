@@ -1,6 +1,6 @@
 import {Entity, ManyToOne, OptionalProps, PrimaryKey, Property, Ref} from '@mikro-orm/core';
 import {TaskEntityType} from './TaskEntityType';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'mngr'})
 export class Task {
@@ -22,22 +22,22 @@ export class Task {
   dateClose?: Date;
 
   @ManyToOne({
-      entity: () => User, nullable:
+      entity: () => UserEntity, nullable:
         true
       ,
       ref: true
     }
   )
-  owner ?: Ref<User>;
+  owner ?: Ref<UserEntity>;
 
   @ManyToOne({
-    entity: () => User, nullable:
+    entity: () => UserEntity, nullable:
       true, ref:
       true
   })
   user!
     :
-    Ref<User>;
+    Ref<UserEntity>;
 
   @ManyToOne({
     entity: () => TaskEntityType, nullable:

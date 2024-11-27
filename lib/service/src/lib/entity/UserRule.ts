@@ -1,16 +1,16 @@
-import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
-import { Rule } from './Rule';
-import { User } from './User';
+import {Entity, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
+import {Rule} from './Rule';
+import {UserEntity} from './UserEntity';
 
-@Entity({ schema: 'membership' })
+@Entity({schema: 'membership'})
 export class UserRule {
   @PrimaryKey()
   id!: number;
 
-  @ManyToOne({ entity: () => User })
-  user!: User;
+  @ManyToOne({entity: () => UserEntity})
+  user!: UserEntity;
 
-  @ManyToOne({ entity: () => Rule })
+  @ManyToOne({entity: () => Rule})
   rule!: Rule;
 
   @Property()

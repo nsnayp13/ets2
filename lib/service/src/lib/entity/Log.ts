@@ -2,7 +2,7 @@ import {Entity, ManyToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm
 import {Company} from './Company';
 import {Customer} from './Customer';
 import {LogSourceChange} from './LogSourceChange';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'cstmr'})
 export class Log {
@@ -14,14 +14,14 @@ export class Log {
   @Property({length: 100, nullable: true})
   key?: string;
 
-@ManyToOne({entity: () => User,, nullable:
+@ManyToOne({entity: () => UserEntity,, nullable:
   true
 ,
   index: 'log_idx'
 }
 
 )
-user ? : User;
+user ? : UserEntity;
 
 @Property({length: 300, nullable: true})
 valueFrom ? : string;

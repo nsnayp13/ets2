@@ -1,6 +1,6 @@
 import {Entity, ManyToOne, OneToOne, PrimaryKey, Property, Ref} from '@mikro-orm/core';
 import {CompanyDepartment} from './CompanyDepartment';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'cstmr'})
 export class CompanyDepartmentAddReport {
@@ -13,8 +13,8 @@ export class CompanyDepartmentAddReport {
   @PrimaryKey({columnType: 'int8'})
   cityId!: number;
 
-  @ManyToOne({entity: () => User,})
-  user!: User;
+  @ManyToOne({entity: () => UserEntity,})
+  user!: UserEntity;
 
   @OneToOne({entity: () => CompanyDepartment, inversedBy: 'companyDepartmentAddReport'})
   companyDepartment!: CompanyDepartment;

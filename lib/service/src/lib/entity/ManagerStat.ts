@@ -1,5 +1,5 @@
 import {Entity, Index, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'reports'})
 @Index({name: 'manager_stat_dc_manager', properties: ['dateCreate', 'manager']})
@@ -16,6 +16,6 @@ export class ManagerStat {
   @Property()
   hitSum!: number;
 
-  @ManyToOne({entity: () => User,})
-  manager!: User;
+  @ManyToOne({entity: () => UserEntity,})
+  manager!: UserEntity;
 }

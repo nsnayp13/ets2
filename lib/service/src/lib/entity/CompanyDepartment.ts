@@ -18,7 +18,7 @@ import {CompanyDepartmentStatDay} from './CompanyDepartmentStatDay';
 import {CompanyDepartmentTypeService} from './CompanyDepartmentTypeService';
 import {CompanyStatus} from './CompanyStatus';
 import {Partner} from './Partner';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 import {ChallengeTravelParticipant} from './ChallengeTravelParticipant';
 import {CompanyDepartmentAddReport} from './CompanyDepartmentAddReport';
 
@@ -45,13 +45,13 @@ export class CompanyDepartment {
   department!: Ref<Partner>;
 
   @ManyToOne({
-      entity: () => User, nullable:
+      entity: () => UserEntity, nullable:
         true
       ,
       ref: true
     }
   )
-  responsible ?: Ref<User>;
+  responsible ?: Ref<UserEntity>;
 
   @PrimaryKey({columnType: 'int8'})
   id!

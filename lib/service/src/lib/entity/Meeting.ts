@@ -1,7 +1,7 @@
 import {Entity, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
 import {AddressData} from './AddressData';
 import {CompanyDepartment} from './CompanyDepartment';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'cstmr'})
 export class Meeting {
@@ -14,8 +14,8 @@ export class Meeting {
   @ManyToOne({entity: () => AddressData,})
   address!: AddressData;
 
-  @ManyToOne({entity: () => User,})
-  user!: User;
+  @ManyToOne({entity: () => UserEntity,})
+  user!: UserEntity;
 
   @Property({columnType: 'text', nullable: true})
   text1?: string;

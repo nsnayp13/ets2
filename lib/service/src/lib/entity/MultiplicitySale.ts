@@ -1,7 +1,7 @@
 import {Entity, ManyToOne, OptionalProps, PrimaryKey, Property, Unique} from '@mikro-orm/core';
 import {MultiplicitySaleTemplate} from './MultiplicitySaleTemplate';
 import {Product} from './Product';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'prdt'})
 @Unique({name: 'multiplicity_sale_idx', properties: ['multiplicitySaleTemplate', 'product']})
@@ -23,8 +23,8 @@ multiplicitySaleTemplate!
 :
 MultiplicitySaleTemplate;
 
-@ManyToOne({entity: () => User, nullable: true})
-user ? : User;
+@ManyToOne({entity: () => UserEntity, nullable: true})
+user ? : UserEntity;
 
 @Property({defaultRaw: 'now()'})
 dateChange!

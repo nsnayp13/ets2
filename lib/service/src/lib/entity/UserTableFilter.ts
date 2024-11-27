@@ -1,5 +1,5 @@
 import {Entity, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'mngr'})
 export class UserTableFilter {
@@ -9,8 +9,8 @@ export class UserTableFilter {
   @Property({length: 6})
   dateCreate!: Date;
 
-  @ManyToOne({entity: () => User,})
-  user!: User;
+  @ManyToOne({entity: () => UserEntity,})
+  user!: UserEntity;
 
   @Property()
   tableName!: string;

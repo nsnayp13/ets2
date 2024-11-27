@@ -1,12 +1,12 @@
 import {Entity, OneToOne, OptionalProps, Property} from '@mikro-orm/core';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity()
 export class ManagerSales {
   [OptionalProps]?: 'canRecieveCall' | 'planFromCompany' | 'showInMonitor' | 'showInMp' | 'visibleInContacts';
 
-  @OneToOne({entity: () => User, primary: true})
-  user!: User;
+  @OneToOne({entity: () => UserEntity, primary: true})
+  user!: UserEntity;
 
   @Property({nullable: true})
   reanimated?: number;

@@ -17,6 +17,7 @@
     "paths": {
       "@ets/config": ["lib/config/src/index.ts"],
       "@ets/db-config": ["lib/db-config/src/index.ts"],
+      "@ets/dto": ["lib/dto/src/index.ts"],
       "@ets/migrations": ["lib/migrations/src/index.ts"],
       "@ets/service": ["lib/service/src/index.ts"],
       "@ets/types": ["lib/types/src/index.ts"]

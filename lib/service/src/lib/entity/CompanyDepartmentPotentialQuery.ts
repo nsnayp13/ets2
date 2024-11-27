@@ -1,6 +1,6 @@
 import {Entity, ManyToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
 import {CompanyDepartment} from './CompanyDepartment';
-import {User} from './User';
+import {UserEntity} from './UserEntity';
 
 @Entity({schema: 'cstmr'})
 export class CompanyDepartmentPotentialQuery {
@@ -15,8 +15,8 @@ export class CompanyDepartmentPotentialQuery {
   @Property()
   value!: number;
 
-  @ManyToOne({entity: () => User,})
-  user!: User;
+  @ManyToOne({entity: () => UserEntity,})
+  user!: UserEntity;
 
   @Property({length: 6, defaultRaw: 'now()'})
   dateCreate!: Date;
@@ -24,12 +24,12 @@ export class CompanyDepartmentPotentialQuery {
   @Property({nullable: true})
   accepted?: boolean;
 
-@ManyToOne({entity: () => User,, nullable:
+@ManyToOne({entity: () => UserEntity,, nullable:
   true
 }
 
 )
-acceptedUser ? : User;
+acceptedUser ? : UserEntity;
 
 @Property({length: 6, nullable: true})
 acceptedDate ? : Date;

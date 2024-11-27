@@ -21,6 +21,9 @@ export class UserExtController {
   async create(@Body() body: any) {
     console.log("createUserExtDto", body);
     // return {...body, ...{id: 0}}
+
+    console.log('body', body);
+
     this.userExtService.createUserExt(body);
   }
 
@@ -33,6 +36,9 @@ export class UserExtController {
   @Get()
   async findAll() { // : Promise<UserExtDto>
     // (await this.userExtService.findAll()).map(value => console.log("value v", value));
+
+    console.log('findAll');
+
     return (await this.userExtService.findAll())
       .map(user => ({
         id: user.id,
@@ -56,6 +62,8 @@ export class UserExtController {
   async user(@Param() params: UserExtID){ //: Promise<UserExtDto>
     const userExt = (await this.userExtService.findOne(params.id))
 
+    console.log('userExt', userExt);
+
     return {
       id: userExt.id,
       userId: userExt.user.id,
@@ -74,6 +82,9 @@ export class UserExtController {
     @Param('id') id: ID<UserExtID>,
     @Body() updateUserExtDto: UpdateUserExtDto
   ) {
+
+    console.log("update", updateUserExtDto);
+
     return this.userExtService.updateUserExt(id, updateUserExtDto);
   }
 
@@ -83,7 +94,12 @@ export class UserExtController {
     type: UpdateUserExtDto,
   })
   @Delete(':id')
-  delete(@Param('id') id: ID<UserExtID>): Promise<boolean> {
+  delete(
+    @Param('id') id: ID<UserExtID>
+  ): Promise<boolean> {
+
+    console.log("delete", id);
+
     return this.userExtService.deleteUserExt(id);
   }
 }

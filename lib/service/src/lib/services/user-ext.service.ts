@@ -17,11 +17,9 @@ export class UserExtService {
   }
 
   async createUserExt(userExt: UserExt): Promise<any> {
-    // const userExtCreate = this.em.create(UserExtEntity, userExt);
-    // await this.em.persistAndFlush(userExt);
-    // return userExtCreate;
-
-    return 1;
+    const userExtCreate = this.em.create(UserExtEntity, userExt);
+    await this.em.persistAndFlush(userExt);
+    return userExtCreate;
   }
 
   async updateUserExt(
@@ -33,7 +31,7 @@ export class UserExtService {
       return null;
     }
 
-    // await this.em.persistAndFlush(userExt);
+    await this.em.persistAndFlush(userExt);
     return userExt;
   }
 
@@ -43,7 +41,7 @@ export class UserExtService {
       return false;
     }
 
-    // await this.em.removeAndFlush(userExt);
+    await this.em.removeAndFlush(userExt);
     return true;
   }
 }

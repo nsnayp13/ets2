@@ -18,13 +18,18 @@ export class UserExtController {
     type: UserExtDto,
   })
   @Post()
-  async create(@Body() body: any) {
+  async create(@Body() body: UserExtDto) {
     console.log("createUserExtDto", body);
     // return {...body, ...{id: 0}}
 
     console.log('body', body);
 
-    this.userExtService.createUserExt(body);
+    const userExt = await this.userExtService.createUserExt(body);
+
+    return {
+      id: userExt.id,
+      ext: userExt.ext,
+    }
   }
 
   @ApiResponse({

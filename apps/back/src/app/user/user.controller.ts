@@ -14,19 +14,15 @@ type B = {
   a: string
 }
 
-
-const test = (): A => {
-  return {a: 1} as B
-}
+// const test = (): A => {
+//   return {a: 1} as B
+// }
 
 @ApiTags('users')
 @Controller('users')
 export class UserController {
 
-
-  constructor(private userService: UserService) {
-  }
-
+  constructor(private userService: UserService) {}
 
   @ApiResponse({
     status: 200,

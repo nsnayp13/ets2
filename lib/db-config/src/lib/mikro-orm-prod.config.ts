@@ -2,6 +2,7 @@ import {ReflectMetadataProvider} from '@mikro-orm/core';
 import {PostgreSqlDriver} from '@mikro-orm/postgresql';
 import {Product, ProductShortName, YaDirectAds} from '@ets/service';
 import {MikroOrmModuleSyncOptions} from "@mikro-orm/nestjs";
+import { UserExtEntity } from '../../../service/src/lib/entity';
 
 
 export const microOrmConfigProd: MikroOrmModuleSyncOptions = {
@@ -12,7 +13,7 @@ export const microOrmConfigProd: MikroOrmModuleSyncOptions = {
   user: 'postgres',
   password: 'Ec5bD2k',
   dbName: 'etsgroup',
-  entities: [Product, ProductShortName, YaDirectAds],
+  entities: [Product, ProductShortName, YaDirectAds, UserExtEntity],
   forceUtcTimezone: true,
   timezone: '+03:00',
   pool: {

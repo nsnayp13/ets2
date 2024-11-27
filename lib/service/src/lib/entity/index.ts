@@ -63,6 +63,7 @@ export * from './Product';
 export * from './Order';
 export * from './Item';
 export * from './UserEntity';
+export * from './UserExtEntity';
 export * from './Requisite';
 export * from './Customer';
 export * from './CompanyDepartment'

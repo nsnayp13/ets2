@@ -1,0 +1,24 @@
+import { Injectable } from '@angular/core';
+import { Actions, createEffect, ofType } from '@ngrx/effects';
+import { HttpClient } from '@angular/common/http';
+import { map, mergeMap, tap } from 'rxjs/operators';
+import * as UserExtActions from './user-ext.actions';
+import { UserExt } from '@ets/types';
+
+@Injectable()
+export class UserExtEffects {
+  constructor(private actions$: Actions, private http: HttpClient) {}
+
+  loadUserExts$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(UserExtActions.loadUserExts),
+      mergeMap(() =>
+        this.http.get<UserExt[]>('http://localhost:3000/api/user-ext').pipe(
+          // tap(value => { console.log('Effects Ext', value) }),
+          map(userExts => UserExtActions.loadUserExtsSuccess({ userExts }))
+        )
+      )
+    )
+  )
+
+}

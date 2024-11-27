@@ -1,7 +1,12 @@
 САМОЕ ВАЖНОЕ ПОМЕНЯТЬ LOCAL_ROOT_PATH в .env
 
 DEVELOPMENT
-Для nx executor например который связан с бд нужно указывать envfile
+
+
+
+
+Локально поднять базу posgres
+docker-compose up -d
 
 Миграции
 yarn nx create migrations
@@ -12,3 +17,19 @@ yarn nx up migrations
 
 /lib/types хранит чистые используемы всеми apps
 /lib/dto декорируемые сваггером dto наследованные от /lib/types
+
+Структура проекта
+apps/* - приложения
+apps/front - angular сайта
+apps/back - nestjs + swagger
+apps/workers - воркеры заданий (bullmq, rabbitmq)
+
+lib/* - подключаемые библиотеки конфигов, типов, все что может шариться между apps
+lib/types - общие интерфейсы для подключения в apps (response types)
+lib/dto - классы dto наследуемые от типов из lib/types для swagger
+
+
+Style Guide
+Общие типы именуются как название модели например User. Если имеют id всегда составной тип type User = UserFields & UserId
+Если модель отражает сущность в бд, то всегда вытаскивать первичный ключ ввиде отдельного типа, например UserId
+Entity, DTO наследуются от базовых типов lib/types, например UserEntity extends User

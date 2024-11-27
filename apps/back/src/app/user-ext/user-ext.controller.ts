@@ -56,8 +56,6 @@ export class UserExtController {
   async user(@Param() params: UserExtID){ //: Promise<UserExtDto>
     const userExt = (await this.userExtService.findOne(params.id))
 
-    // console.log('userExt', userExt);
-
     return {
       id: userExt.id,
       userId: userExt.user.id,
@@ -88,5 +86,4 @@ export class UserExtController {
   delete(@Param('id') id: ID<UserExtID>): Promise<boolean> {
     return this.userExtService.deleteUserExt(id);
   }
-
 }

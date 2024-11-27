@@ -13,8 +13,6 @@ export class UserExtService {
   }
 
   async findOne(id: ID<UserExtID>): Promise<UserExtEntity> {
-    console.log('findOne service', id);
-
     return this.em.getRepository(UserExtEntity).findOne(id);
   }
 
@@ -22,6 +20,7 @@ export class UserExtService {
     // const userExtCreate = this.em.create(UserExtEntity, userExt);
     // await this.em.persistAndFlush(userExt);
     // return userExtCreate;
+
     return 1;
   }
 
@@ -33,13 +32,6 @@ export class UserExtService {
     if (!userExt) {
       return null;
     }
-
-    // if (username) {
-    //   userExt.username = username;
-    // }
-    // if (email) {
-    //   userExt.email = email;
-    // }
 
     // await this.em.persistAndFlush(userExt);
     return userExt;

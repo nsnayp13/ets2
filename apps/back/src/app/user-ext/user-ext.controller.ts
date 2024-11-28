@@ -1,7 +1,7 @@
-import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserExtService } from '@ets/service';
-import { UpdateUserExtDto, UserExtDto } from '@ets/dto';
+import { CreateUserExtDto, UpdateUserExtDto, UserExtDto } from '@ets/dto';
 import { ID, UserExtID } from '@ets/types';
 
 
@@ -14,27 +14,25 @@ export class UserExtController {
 
   @ApiResponse({
     status: 201,
-    description: 'Создать сотрудника',
-    type: UserExtDto,
+    description: 'Создать ext сотрудника',
+    type: CreateUserExtDto,
   })
   @Post()
-  async create(@Body() body: UserExtDto) {
-    console.log("createUserExtDto", body);
-    // return {...body, ...{id: 0}}
-
-    console.log('body', body);
-
-    const userExt = await this.userExtService.createUserExt(body);
+  async create(
+    @Body() createUserExtDto: CreateUserExtDto
+  ) {
+     const userExt = await this.userExtService.createUserExt(createUserExtDto);
 
     return {
-      id: userExt.id,
+      userId: userExt.user.id,
+      providerId: userExt.provider.id,
       ext: userExt.ext,
     }
   }
 
   @ApiResponse({
     status: 200,
-    description: 'Сотрудники',
+    description: 'ext Сотрудники',
     type: UserExtDto,
     isArray: true
   })
@@ -55,7 +53,7 @@ export class UserExtController {
 
   @ApiResponse({
     status: 200,
-    description: 'Сотрудник по id',
+    description: 'ext Сотрудник по id',
     type: UserExtDto,
   })
   @ApiParam({
@@ -79,7 +77,7 @@ export class UserExtController {
 
   @ApiResponse({
     status: 201,
-    description: 'Обновить сотрудника',
+    description: 'Обновить ext сотрудника',
     type: UpdateUserExtDto,
   })
   @Put(':id')
@@ -95,7 +93,7 @@ export class UserExtController {
 
   @ApiResponse({
     status: 201,
-    description: 'Удалить сотрудника',
+    description: 'Удалить ext сотрудника',
     type: UpdateUserExtDto,
   })
   @Delete(':id')

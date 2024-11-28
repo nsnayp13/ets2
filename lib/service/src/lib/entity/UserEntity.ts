@@ -18,22 +18,22 @@ export class UserEntity implements User {
   // customer ?: Ref<Customer>;
 
   @Property({length: 30, nullable: true})
-  name: string | null;
+  name?: string | null;
 
   // @ManyToOne({entity: () => Partner, nullable: true, ref: true})
   // partner ?: Ref<Partner>;
 
   @Property({length: 30, nullable: true})
-  secondName: string | null;
+  secondName?: string | null;
 
   @Property({length: 30, nullable: true})
-  lastName: string | null;
+  lastName?: string | null;
 
   // @Property({length: 50, nullable: true})
   // position: string | null;
 
   @Property({default: true})
-  active: boolean = true;
+  active?: boolean = true;
   //
   // @ManyToOne({entity: () => Department, nullable: true, ref: true})
   // department ?: Ref<Department>;

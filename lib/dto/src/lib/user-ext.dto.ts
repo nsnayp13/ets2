@@ -3,7 +3,7 @@ import { UserExt, UserExtFields, UserExtID } from '@ets/types';
 
 export class CreateUserExtDto implements UserExtFields  {
   @ApiProperty({example: '1'})
-  userId: UserExtID;
+  userId: number;
 
   @ApiProperty({example: '1'})
   providerId: UserExtID;
@@ -14,7 +14,7 @@ export class CreateUserExtDto implements UserExtFields  {
 
 export class UpdateUserExtDto implements UserExtFields {
   @ApiProperty({example: '1'})
-  userId: UserExtID;
+  userId: number;
 
   @ApiProperty({example: '1'})
   providerId: UserExtID;

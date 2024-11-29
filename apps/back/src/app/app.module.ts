@@ -15,6 +15,8 @@ import {CallProviderService} from "./service/call-provider/call-provider.service
 import {UserExtEntity} from "./service/user-ext/user-ext.entity";
 import {UserEntity} from "./service/user/user.entity";
 import {CallProviderEntity} from "./service/call-provider/call-provider.entity";
+import {UserMapper} from "./service/user/user.mapper";
+import {UserExtMapper} from "./service/user-ext/user-ext.mapper";
 
 @Module({
   imports: [
@@ -36,7 +38,7 @@ import {CallProviderEntity} from "./service/call-provider/call-provider.entity";
     UserExtController,
     CallProviderController,
   ],
-  providers: [AppService, UserService, UserExtService, CallProviderService],
+  providers: [AppService, UserService, UserExtService, CallProviderService, UserMapper, UserExtMapper],
 })
 export class AppModule {
 }

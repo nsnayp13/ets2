@@ -4,6 +4,7 @@ import {Body, Controller, Get, Param, Post} from "@nestjs/common";
 import {UserService} from "@ets/service";
 import {UserCreateDto, UserDto} from "@ets/dto";
 import {UserID} from "@ets/types";
+import {UserEntity} from "../../../../../lib/service/src/lib/entity";
 
 
 type A = {
@@ -69,7 +70,14 @@ export class UserController {
   })
   @Post()
   async userCreate(@Body() body: UserCreateDto): Promise<UserDto> {
-    return {...body, ...{id: 0}}
+   this.userService
+    const user = await this.userService.create(body);
+    return {
+      id: user.id,
+      name: user.name,
+      lastName: user.lastName,
+      active: user.active
+    }
   }
 
 

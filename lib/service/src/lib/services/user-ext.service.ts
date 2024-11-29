@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { ID, UserExt, UserExtID } from '@ets/types';
+import { ID, UserExtFields, UserExtID } from '@ets/types';
 import { UserExtEntity } from '../entity';
 
 
@@ -16,12 +16,17 @@ export class UserExtService {
     return this.em.getRepository(UserExtEntity).findOne(id);
   }
 
-  async createUserExt(userExt: UserExt): Promise<any> {
-    // const userExtCreate = this.em.create(UserExtEntity, userExt);
-    // await this.em.persistAndFlush(userExt);
-    // return userExtCreate;
 
-    return 1;
+  async createUserExt(UserExtFields: UserExtFields): Promise<UserExtEntity> {
+    const UserExtEnt = new UserExtEntity();
+
+    UserExtEnt.user.id = UserExtFields.userId
+    UserExtEnt.provider = UserExtFields.providerId;
+    UserExtEnt.ext = UserExtFields.ext;
+
+    await this.em.persistAndFlush(UserExtEnt);
+
+    return UserExtEnt;
   }
 
   async updateUserExt(
@@ -33,7 +38,7 @@ export class UserExtService {
       return null;
     }
 
-    // await this.em.persistAndFlush(userExt);
+    await this.em.persistAndFlush(userExt);
     return userExt;
   }
 
@@ -43,7 +48,7 @@ export class UserExtService {
       return false;
     }
 
-    // await this.em.removeAndFlush(userExt);
+    await this.em.removeAndFlush(userExt);
     return true;
   }
 }

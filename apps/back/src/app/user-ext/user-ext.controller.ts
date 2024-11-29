@@ -1,7 +1,7 @@
-import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserExtService } from '@ets/service';
-import { UpdateUserExtDto, UserExtDto } from '@ets/dto';
+import { CreateUserExtDto, UpdateUserExtDto, UserExtDto } from '@ets/dto';
 import { ID, UserExtID } from '@ets/types';
 
 
@@ -14,25 +14,34 @@ export class UserExtController {
 
   @ApiResponse({
     status: 201,
-    description: 'Создать сотрудника',
-    type: UserExtDto,
+    description: 'Создать ext сотрудника',
+    type: CreateUserExtDto,
   })
   @Post()
-  async create(@Body() body: any) {
-    console.log("createUserExtDto", body);
-    // return {...body, ...{id: 0}}
-    this.userExtService.createUserExt(body);
+  async create(
+    @Body() createUserExtDto: CreateUserExtDto
+  ) {
+     const userExt = await this.userExtService.createUserExt(createUserExtDto);
+
+    return {
+      userId: userExt.user.id,
+      providerId: userExt.provider.id,
+      ext: userExt.ext,
+    }
   }
 
   @ApiResponse({
     status: 200,
-    description: 'Сотрудники',
+    description: 'ext Сотрудники',
     type: UserExtDto,
     isArray: true
   })
   @Get()
   async findAll() { // : Promise<UserExtDto>
     // (await this.userExtService.findAll()).map(value => console.log("value v", value));
+
+    console.log('findAll');
+
     return (await this.userExtService.findAll())
       .map(user => ({
         id: user.id,
@@ -44,7 +53,7 @@ export class UserExtController {
 
   @ApiResponse({
     status: 200,
-    description: 'Сотрудник по id',
+    description: 'ext Сотрудник по id',
     type: UserExtDto,
   })
   @ApiParam({
@@ -56,6 +65,8 @@ export class UserExtController {
   async user(@Param() params: UserExtID){ //: Promise<UserExtDto>
     const userExt = (await this.userExtService.findOne(params.id))
 
+    console.log('userExt', userExt);
+
     return {
       id: userExt.id,
       userId: userExt.user.id,
@@ -66,7 +77,7 @@ export class UserExtController {
 
   @ApiResponse({
     status: 201,
-    description: 'Обновить сотрудника',
+    description: 'Обновить ext сотрудника',
     type: UpdateUserExtDto,
   })
   @Put(':id')
@@ -74,16 +85,24 @@ export class UserExtController {
     @Param('id') id: ID<UserExtID>,
     @Body() updateUserExtDto: UpdateUserExtDto
   ) {
+
+    console.log("update", updateUserExtDto);
+
     return this.userExtService.updateUserExt(id, updateUserExtDto);
   }
 
   @ApiResponse({
     status: 201,
-    description: 'Удалить сотрудника',
+    description: 'Удалить ext сотрудника',
     type: UpdateUserExtDto,
   })
   @Delete(':id')
-  delete(@Param('id') id: ID<UserExtID>): Promise<boolean> {
+  delete(
+    @Param('id') id: ID<UserExtID>
+  ): Promise<boolean> {
+
+    console.log("delete", id);
+
     return this.userExtService.deleteUserExt(id);
   }
 }

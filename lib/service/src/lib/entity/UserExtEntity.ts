@@ -10,7 +10,7 @@ export class UserExtEntity implements UserExt {
   id!: number;
 
   @ManyToOne({entity: () => UserEntity, nullable: false})
-  user: UserExtEntity;
+  user: UserEntity;
 
   @ManyToOne({entity: () => CallProvider, nullable: false})
   provider: CallProvider;

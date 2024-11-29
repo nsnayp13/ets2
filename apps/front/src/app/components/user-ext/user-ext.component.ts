@@ -1,6 +1,6 @@
 import { Component, OnInit, WritableSignal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { User, UserExt, CallProvider } from '@ets/types';
+import { UserResponse, UserExtResponse, CallProviderResponse } from '@ets/types';
 import { Observable } from 'rxjs';
 import { Store } from '@ngrx/store';
 import { DxButtonModule, DxCheckBoxModule, DxDataGridModule, DxSelectBoxModule } from 'devextreme-angular';
@@ -34,9 +34,9 @@ export class UserExtComponent implements OnInit {
   // searchText: string | WritableSignal<string> | undefined = undefined;
 
   constructor(
-    private store: Store<{ userExts: UserExt[] }>,
-    private storeUser: Store<{ users: User[] }>,
-    private storeCallProvider: Store<{ callProviders: CallProvider[] }>
+    private store: Store<{ userExts: UserExtResponse[] }>,
+    private storeUser: Store<{ users: UserResponse[] }>,
+    private storeCallProvider: Store<{ callProviders: CallProviderResponse[] }>
   ) {
     this.userExts$ = store.select((state) => state.userExts);
     this.users$ = storeUser.select((state) => state.users);
@@ -55,11 +55,11 @@ export class UserExtComponent implements OnInit {
     this.callProviders$.pipe().subscribe();
   }
 
-  addUser(user: UserExt) {
+  addUser(user: UserExtResponse) {
     console.log('addUser', user);
   }
 
-  editUser(user: UserExt) {
+  editUser(user: UserExtResponse) {
     console.log('editUser', user);
   }
 

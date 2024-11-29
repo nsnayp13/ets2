@@ -1,9 +1,9 @@
 import { createReducer, on } from '@ngrx/store';
 import * as UserActions from './user.actions';
-import { User } from '@ets/types';
+import { UserResponse } from '@ets/types';
 
 export interface State {
-  users: User[];
+  users: UserResponse[];
 }
 
 export const initialState: State = {

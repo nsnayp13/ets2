@@ -1,5 +1,5 @@
 import { createAction, props } from '@ngrx/store';
-import { UserExt } from '@ets/types';
+import { UserExtResponse } from '@ets/types';
 
 export enum UserExtActions {
   loadUserExts = 'LOAD_USEREXT',
@@ -9,17 +9,17 @@ export const loadUserExts = createAction(UserExtActions.loadUserExts);
 
 export const loadUserExtsSuccess = createAction(
   '[UserExt] Load UserExts Success',
-  props<{ userExts: UserExt[] }>()
+  props<{ userExts: UserExtResponse[] }>()
 );
 
 export const addUserExt = createAction(
   '[UserExt] Add UserExt',
-  props<{ userExt: UserExt }>()
+  props<{ userExt: UserExtResponse }>()
 );
 
 export const updateUserExt = createAction(
   '[UserExt] Update UserExt',
-  props<{ userExt: UserExt }>()
+  props<{ userExt: UserExtResponse }>()
 );
 
 export const deleteUserExt = createAction(

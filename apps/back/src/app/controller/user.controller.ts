@@ -1,29 +1,15 @@
 import {ApiParam, ApiResponse, ApiTags} from "@nestjs/swagger";
 import {Body, Controller, Get, Param, Post} from "@nestjs/common";
-
-import {UserService} from "@ets/service";
-import {UserCreateDto, UserDto} from "@ets/dto";
-import {UserID} from "@ets/types";
-import {UserEntity} from "../../../../../lib/service/src/lib/entity";
-
-
-type A = {
-  a: string
-}
-
-type B = {
-  a: string
-}
-
-// const test = (): A => {
-//   return {a: 1} as B
-// }
+import {UserMapper} from "../service/user/user.mapper";
+import {UserDto, UserCreateDto} from "../service/user/user.dto";
+import {UserService} from "../service/user/user.service";
 
 @ApiTags('users')
 @Controller('users')
 export class UserController {
 
-  constructor(private userService: UserService) {}
+  constructor(private userService: UserService, private userMapper: UserMapper) {
+  }
 
   @ApiResponse({
     status: 200,
@@ -33,12 +19,7 @@ export class UserController {
   })
   @Get()
   async users(): Promise<Array<UserDto>> {
-    return (await this.userService.findAll()).map(user => ({
-      id: user.id,
-      name: user.name,
-      lastName: user.lastName,
-      active: user.active
-    }))
+    return (await this.userService.findAll()).map(user => this.userMapper.entityToResponse(user))
   }
 
   @ApiResponse({
@@ -52,32 +33,21 @@ export class UserController {
     description: 'ID пользователя',
   })
   @Get('/:id')
-  async user(@Param() params: UserID): Promise<UserDto> {
+  async user(@Param() params: Pick<UserDto, 'id'>): Promise<UserDto> {
     const user = (await this.userService.findOne(params.id))
-    return {
-      id: user.id,
-      name: user.name,
-      lastName: user.lastName,
-      active: user.active
-    }
+    return this.userMapper.entityToResponse(user)
   }
 
 
   @ApiResponse({
     status: 201,
     description: 'Создать сотрудника',
-    type: UserDto,
   })
   @Post()
   async userCreate(@Body() body: UserCreateDto): Promise<UserDto> {
-   this.userService
+    this.userService
     const user = await this.userService.create(body);
-    return {
-      id: user.id,
-      name: user.name,
-      lastName: user.lastName,
-      active: user.active
-    }
+    return this.userMapper.entityToResponse(user)
   }
 
 

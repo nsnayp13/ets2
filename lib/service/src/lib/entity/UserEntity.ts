@@ -1,8 +1,8 @@
 import {Entity, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
-import {User} from "@ets/types";
+
 
 @Entity({schema: 'mngr', tableName: 'user'})
-export class UserEntity implements User {
+export class UserEntity {
   [OptionalProps]?: 'active' | 'showInListManager' | 'showInMonitor';
 
   @PrimaryKey()

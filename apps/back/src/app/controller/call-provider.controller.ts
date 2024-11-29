@@ -1,12 +1,13 @@
-import { Controller, Get } from '@nestjs/common';
-import { ApiResponse, ApiTags } from '@nestjs/swagger';
-import { CallProviderService } from '@ets/service';
-import { CreateCallProviderDto } from '@ets/dto';
+import {Controller, Get} from '@nestjs/common';
+import {ApiResponse, ApiTags} from '@nestjs/swagger';
+import {CallProviderService} from "../service/call-provider/call-provider.service";
+import {CreateCallProviderDto} from "../service/call-provider/call-provider.dto";
 
 @ApiTags('call-provider')
 @Controller('call-provider')
 export class CallProviderController {
-  constructor(private callProviderService: CallProviderService) {}
+  constructor(private callProviderService: CallProviderService) {
+  }
 
 
   @ApiResponse({

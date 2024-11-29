@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ID, UserExtFields, UserExtID } from '@ets/types';
 import { UserExtEntity } from '../entity';
@@ -16,27 +16,33 @@ export class UserExtService {
     return this.em.getRepository(UserExtEntity).findOne(id);
   }
 
+  async createUserExt(userExtFields: UserExtFields): Promise<UserExtEntity> {
+    const userExtEntity = new UserExtEntity();
 
-  async createUserExt(UserExtFields: UserExtFields): Promise<UserExtEntity> {
-    const UserExtEnt = new UserExtEntity();
+    userExtEntity.user = {
+      id: userExtFields.userId
+    };
+    userExtEntity.provider = userExtFields.providerId;
+    userExtEntity.ext = userExtFields.ext;
 
-    UserExtEnt.user.id = UserExtFields.userId
-    UserExtEnt.provider = UserExtFields.providerId;
-    UserExtEnt.ext = UserExtFields.ext;
+    await this.em.persistAndFlush(userExtEntity);
 
-    await this.em.persistAndFlush(UserExtEnt);
-
-    return UserExtEnt;
+    return userExtEntity;
   }
 
   async updateUserExt(
     id: ID<UserExtID>,
-    UserExtEntity
+    updateUserExtDto
   ): Promise<UserExtEntity | null> {
     const userExt = await this.findOne(id);
+
     if (!userExt) {
-      return null;
+      throw new HttpException('UserExt does not exist', HttpStatus.NOT_FOUND);
     }
+
+    userExt.user = updateUserExtDto.userId;
+    userExt.provider = updateUserExtDto.providerId;
+    userExt.ext = updateUserExtDto.ext;
 
     await this.em.persistAndFlush(userExt);
     return userExt;

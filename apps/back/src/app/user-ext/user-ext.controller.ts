@@ -21,7 +21,7 @@ export class UserExtController {
   async create(
     @Body() createUserExtDto: CreateUserExtDto
   ) {
-     const userExt = await this.userExtService.createUserExt(createUserExtDto);
+    const userExt = await this.userExtService.createUserExt(createUserExtDto);
 
     return {
       userId: userExt.user.id,
@@ -79,6 +79,11 @@ export class UserExtController {
     status: 201,
     description: 'Обновить ext сотрудника',
     type: UpdateUserExtDto,
+  })
+  @ApiParam({
+    name: 'id',
+    type: Number, // или UserID, если тип это именно ID
+    description: 'ID пользователя',
   })
   @Put(':id')
   update(

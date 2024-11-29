@@ -2,19 +2,25 @@ import {Module} from '@nestjs/common';
 import {AppController} from './app.controller';
 import {AppService} from './app.service';
 import {microOrmConfigDev} from "@ets/db-config";
-import {CallProviderService, Service, UserExtService, UserService} from "@ets/service";
+
 import {BullModule} from "@nestjs/bullmq";
 import {RedisConfig} from "@ets/config";
 import {MikroOrmModule} from "@mikro-orm/nestjs";
-import {UserController} from "./user/user.controller";
-import {CallProviderController} from "./call-provider/call-provider.controller";
-import {UserExtController} from "./user-ext/user-ext.controller";
+import {UserController} from "./controller/user.controller";
+import {CallProviderController} from "./controller/call-provider.controller";
+import {UserExtController} from "./controller/user-ext.controller";
+import {UserService} from "./service/user/user.service";
+import {UserExtService} from "./service/user-ext/user-ext.service";
+import {CallProviderService} from "./service/call-provider/call-provider.service";
+import {UserExtEntity} from "./service/user-ext/user-ext.entity";
+import {UserEntity} from "./service/user/user.entity";
+import {CallProviderEntity} from "./service/call-provider/call-provider.entity";
 
 @Module({
   imports: [
-    //MikroOrmModule.forRoot({...microOrmConfigDb11, ...{registerRequestContext: false, contextName: 'db11'}}),
     MikroOrmModule.forRoot({...microOrmConfigDev,}),
-    // MikroOrmModule.forMiddleware(),
+    MikroOrmModule.forFeature([UserExtEntity, UserEntity, CallProviderEntity]),
+
     BullModule.forRoot({
       connection: {
         ...RedisConfig,
@@ -30,6 +36,7 @@ import {UserExtController} from "./user-ext/user-ext.controller";
     UserExtController,
     CallProviderController,
   ],
-  providers: [Service, AppService, UserService, UserExtService, CallProviderService],
+  providers: [AppService, UserService, UserExtService, CallProviderService],
 })
-export class AppModule {}
+export class AppModule {
+}

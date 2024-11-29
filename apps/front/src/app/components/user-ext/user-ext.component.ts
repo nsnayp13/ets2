@@ -7,6 +7,11 @@ import { DxButtonModule, DxCheckBoxModule, DxDataGridModule, DxSelectBoxModule }
 import { loadUserExts } from './store/user-ext.actions';
 import { loadUsers } from '../user/store/user.actions';
 import { loadCallProviders } from '../call-provider/store/call-provider.action';
+import { DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
+import DevExpress from 'devextreme';
+import Guid = DevExpress.data.Guid;
+
+type FirstArgument<T> = T extends (...args: any) => any ? Parameters<T>[0]: never;
 
 @Component({
   selector: 'app-user-ext',
@@ -50,9 +55,9 @@ export class UserExtComponent implements OnInit {
     this.storeUser.dispatch(loadUsers());
     this.storeCallProvider.dispatch(loadCallProviders());
 
-    this.userExts$.pipe().subscribe();
-    this.users$.pipe().subscribe();
-    this.callProviders$.pipe().subscribe();
+    this.userExts$.pipe().subscribe(console.log);
+    this.users$.pipe().subscribe(console.log);
+    this.callProviders$.pipe().subscribe(console.log);
   }
 
   addUser(user: UserExtResponse) {
@@ -78,4 +83,47 @@ export class UserExtComponent implements OnInit {
   addRow() {
     console.log('addRow');
   }
+
+  logEvent(message: string) {
+    console.log("type event", message);
+  }
+
+  newRowPosition: DxDataGridTypes.NewRowPosition = 'viewportTop';
+
+  scrollingMode: DxDataGridTypes.DataGridScrollMode = 'standard';
+
+  changes = [];
+
+  editRowKey = null;
+
+  newRowPositionOptions: DxDataGridTypes.NewRowPosition[] = ['first', 'last', 'pageTop', 'pageBottom', 'viewportTop', 'viewportBottom'];
+
+  scrollingModeOptions: DxDataGridTypes.DataGridScrollMode[] = ['standard', 'virtual'];
+
+
+  onAddButtonClick = ({ row }: DxDataGridTypes.ColumnButtonClickEvent) => {
+    console.log('onAddButtonClick', row);
+
+    // const key = new Guid().toString();
+    // this.changes = [{
+    //   key,
+    //   type: 'insert',
+    //   insertAfterKey: row.key,
+    // }];
+    // this.editRowKey = key;
+  };
+
+  isAddButtonVisible({ row }: FirstArgument<DxDataGridTypes.ColumnButton['visible']>) {
+    console.log('isAddButtonVisible', row);
+    // return !row.isEditing;
+  }
+
+  async onRowInserted(e: DxDataGridTypes.RowInsertedEvent) {
+    console.log('onRowInserted', e);
+
+    // await e.component.navigateToRow(e.key);
+  }
+
+
+
 }

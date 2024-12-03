@@ -4,7 +4,7 @@
     <dx-load-panel [position]="loadPanelPosition" [visible]="isLoading"></dx-load-panel>
     <dx-data-grid
       id="gridContainer"
-      keyExpr="id"
+      [keyExpr]="'id'"
       [dataSource]="userExts"
       [showBorders]="true"
       [repaintChangesOnly]="true"
@@ -25,7 +25,7 @@
         <dxo-form labelLocation="top"></dxo-form>
         <dxo-popup [showTitle]="true" title="Row in the editing state"></dxo-popup>
       </dxo-editing>
-
+      <dxi-column dataField="id" caption="id"></dxi-column>
       <dxi-column dataField="userId" caption="User Name">
         <dxo-lookup
           [dataSource]="(users$ | async)?.users"

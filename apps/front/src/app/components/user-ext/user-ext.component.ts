@@ -10,10 +10,12 @@ import {
   DxLoadPanelModule,
   DxSelectBoxModule
 } from 'devextreme-angular';
-import { loadUserExts } from './store/user-ext.actions';
+import { addUserExt, deleteUserExt, loadUserExts, updateUserExt } from './store/user-ext.actions';
 import { loadUsers } from '../user/store/user.actions';
 import { loadCallProviders } from '../call-provider/store/call-provider.action';
 import { DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
+// import DevExpress from 'devextreme';
+// import CustomStore = DevExpress.data.CustomStore;
 
 
 @Component({
@@ -34,6 +36,7 @@ export class UserExtComponent implements OnInit {
   // userExts$: Observable<UserExt[]>;
   // users$: Observable<User[]>;
   // callProviders$: Observable<CallProvider[]>;
+  // dataSource: CustomStore;
 
   userExts$: Observable<any>;
   users$: Observable<any>;
@@ -54,6 +57,8 @@ export class UserExtComponent implements OnInit {
     this.callProviders$ = storeCallProvider.select(
       (state) => state.callProviders
     );
+
+    // this.dataSource = new CustomStore();
   }
 
   ngOnInit() {
@@ -61,9 +66,9 @@ export class UserExtComponent implements OnInit {
     this.storeUser.dispatch(loadUsers());
     this.storeCallProvider.dispatch(loadCallProviders());
 
-    this.userExts$.pipe().subscribe(console.log);
-    this.users$.pipe().subscribe(console.log);
-    this.callProviders$.pipe().subscribe(console.log);
+    this.userExts$.pipe().subscribe();
+    this.users$.pipe().subscribe();
+    this.callProviders$.pipe().subscribe();
   }
 
   customDisplayExpr(data: any): any {
@@ -77,12 +82,25 @@ export class UserExtComponent implements OnInit {
   onSaving(e: DxDataGridTypes.SavingEvent) {
     const change = e.changes[0];
 
-    console.log('Данные сохранены')
+    console.log('Данные сохранены', e)
 
-    if (change) {
+     if (change) {
       e.cancel = true;
       e.promise = this.processSaving(change);
-    }
+     }
+  }
+
+  addUser(newUserExt: UserExtResponse) {
+    // const newUserExt: UserExtResponse = { id: Math.random(), userId: 1, ext: '999', providerId: 1 };
+    this.store.dispatch(addUserExt({ userExt: newUserExt }));
+  }
+
+  updateUser(userExt: UserExtResponse) {
+    this.store.dispatch(updateUserExt({ userExt }));
+  }
+
+  deleteUser(id: number) {
+    this.store.dispatch(deleteUserExt({ id }));
   }
 
   async processSaving(change: any) {
@@ -91,12 +109,21 @@ export class UserExtComponent implements OnInit {
     try {
       if(change.type == "insert") {
         console.log('insert');
+
+        if(change.data) {
+          this.addUser(change.data)
+        }
       }
       if(change.type == "remove") {
-        console.log('remove');
+        console.log('remove', change);
+        this.deleteUser(change.key)
       }
       if(change.type == "update") {
-        console.log('update');
+        console.log('update', change);
+
+        if(change.data) {
+          this.updateUser(change.data)
+        }
       }
 
       this.editRowKey = null;
@@ -104,6 +131,7 @@ export class UserExtComponent implements OnInit {
     } finally {
       this.isLoading = false;
     }
+
   }
 
 

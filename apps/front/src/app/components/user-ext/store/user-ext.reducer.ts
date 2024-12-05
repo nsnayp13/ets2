@@ -1,6 +1,7 @@
 import { createReducer, on } from '@ngrx/store';
 import * as UserExtActions from './user-ext.actions';
 import { UserExtResponse } from '@ets/types';
+import { updateUserExt } from './user-ext.actions';
 
 export interface State {
   userExts: UserExtResponse[];
@@ -20,7 +21,7 @@ export const userExtReducer = createReducer(
     ...state,
     userExts: [...state.userExts, userExt],
   })),
-  on(UserExtActions.updateUserExt, (state, { userExt }) => ({
+  on(updateUserExt, (state, { userExt }) => ({
     ...state,
     userExts: state.userExts.map((ue) =>
       ue.id === userExt.id ? userExt : ue

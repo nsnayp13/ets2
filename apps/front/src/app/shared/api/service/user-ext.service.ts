@@ -19,8 +19,8 @@ export class UserExtService {
     return this.http.post<UserExtResponse>(this.apiUrl, userExt);
   }
 
-  update(userExt: UserExtResponse): Observable<UserExtResponse> {
-    return this.http.put<UserExtResponse>(`${this.apiUrl}/${userExt.id}`, userExt);
+  update(userExt: any): Observable<UserExtResponse> {
+    return this.http.put<any>(`${this.apiUrl}/${userExt.key}`, userExt.data);
   }
 
   delete(id: number): Observable<void> {

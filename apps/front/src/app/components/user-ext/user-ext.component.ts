@@ -1,7 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component, OnInit
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { UserResponse, UserExtResponse, CallProviderResponse } from '@ets/types';
-import { Observable } from 'rxjs';
+import { BehaviorSubject, Observable } from 'rxjs';
 import { Store } from '@ngrx/store';
 import {
   DxButtonModule,
@@ -15,7 +19,14 @@ import { loadUsers } from '../user/store/user.actions';
 import { loadCallProviders } from '../call-provider/store/call-provider.action';
 import { DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
 // import DevExpress from 'devextreme';
+// import applyChanges = DevExpress.data.applyChanges;
+// import DevExpress from 'devextreme';
+// import applyChanges = DevExpress.data.applyChanges;
+// import { ComponentStore } from '@ngrx/component-store';
+// import DevExpress from 'devextreme';
 // import CustomStore = DevExpress.data.CustomStore;
+
+import applyChanges from 'devextreme/data/apply_changes';
 
 
 @Component({
@@ -31,6 +42,7 @@ import { DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
   ],
   templateUrl: './user-ext.component.html',
   styleUrl: './user-ext.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserExtComponent implements OnInit {
   // userExts$: Observable<UserExt[]>;
@@ -51,12 +63,11 @@ export class UserExtComponent implements OnInit {
     private store: Store<{ userExts: UserExtResponse[] }>,
     private storeUser: Store<{ users: UserResponse[] }>,
     private storeCallProvider: Store<{ callProviders: CallProviderResponse[] }>,
-  ) {
+    private cd: ChangeDetectorRef,
+) {
     this.userExts$ = store.select((state) => state.userExts);
     this.users$ = storeUser.select((state) => state.users);
-    this.callProviders$ = storeCallProvider.select(
-      (state) => state.callProviders
-    );
+    this.callProviders$ = storeCallProvider.select((state) => state.callProviders);
 
     // this.dataSource = new CustomStore();
   }
@@ -96,7 +107,19 @@ export class UserExtComponent implements OnInit {
   }
 
   updateUser(userExt: UserExtResponse) {
+    console.log('userExt', userExt);
+
     this.store.dispatch(updateUserExt({ userExt }));
+
+    // this.store.selectSignal()
+
+    setTimeout(() => {
+      console.log('Обновить таблицу');
+      // this.cd.markForCheck();
+      this.cd.detectChanges();
+    }, 3000)
+
+    // this.dataGrid.instance.saveEditData();
   }
 
   deleteUser(id: number) {
@@ -108,7 +131,7 @@ export class UserExtComponent implements OnInit {
 
     try {
       if(change.type == "insert") {
-        console.log('insert');
+        console.log('insert', change.data, change.id);
 
         if(change.data) {
           this.addUser(change.data)
@@ -121,18 +144,33 @@ export class UserExtComponent implements OnInit {
       if(change.type == "update") {
         console.log('update', change);
 
+        // const dataUpdate = change.data.map((userExt: any) => {
+        //   userExt.id = userExt.key;
+        // })
+        // console.log('update', dataUpdate);
+
         if(change.data) {
-          this.updateUser(change.data)
+          this.updateUser(change);
+
+        applyChanges([{data: {id: 18,
+            providerId: 1,
+            ext: "2346",
+            userId: 1,}
+          }], [change.data]);
+
+        // console.log('userExtList', userExtList);
+
+          // applyChanges([12], [change]);
         }
+        // this.cd.detectChanges();
+        // this.cd.markForCheck();
       }
 
       this.editRowKey = null;
-      // this.changes = [];
+      this.changes = [];
     } finally {
       this.isLoading = false;
     }
-
   }
-
 
 }

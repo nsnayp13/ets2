@@ -1,6 +1,9 @@
 
 <ng-container>
   @if((userExts$ | async)?.userExts; as userExts) {
+
+    <div>{{ (userExts$ | async)?.userExts[0] | json }}</div>
+
     <dx-load-panel [position]="loadPanelPosition" [visible]="isLoading"></dx-load-panel>
     <dx-data-grid
       id="gridContainer"

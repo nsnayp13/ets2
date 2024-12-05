@@ -4,7 +4,6 @@ import { HttpClient } from '@angular/common/http';
 import { catchError, map, mergeMap, tap } from 'rxjs/operators';
 import * as UserExtActions from './user-ext.actions';
 import { UserExtResponse } from '@ets/types';
-import { addUserExt } from './user-ext.actions';
 import { of } from 'rxjs';
 import { UserExtService } from '../../../shared/api/service/user-ext.service';
 
@@ -46,7 +45,9 @@ export class UserExtEffects {
       ofType(UserExtActions.updateUserExt),
       mergeMap(action =>
         this.userExtService.update(action.userExt).pipe(
-          tap(value => { console.log('Effects updateUser$', value) }),
+          tap(value => {
+            console.log('Effects updateUser$', value)
+          }),
           map(userExt => UserExtActions.updateUserExtSuccess({ userExt })),
           catchError(error => of(UserExtActions.updateUserExtFailure({ error })))
         )

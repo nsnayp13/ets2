@@ -31,6 +31,8 @@ import {CompanyEntity} from "./service/entity/company.entity";
 import {ContactEntity} from "./service/entity/contact.entity";
 import {ContactPhoneEntity} from "./service/entity/contact-phone.entity";
 import {PartnerEntity} from "./service/entity/partner.entity";
+import {JwtModule} from "@nestjs/jwt";
+import {JWT_SECRET} from "./const/jwt.secret";
 
 @Module({
   imports: [
@@ -44,6 +46,11 @@ import {PartnerEntity} from "./service/entity/partner.entity";
     }),
     BullModule.registerQueue({
       name: 'TELEGRAM',
+    }),
+    JwtModule.register({
+      global: true,
+      secret: JWT_SECRET,
+      signOptions: {expiresIn: '1h'},
     }),
   ],
   controllers: [

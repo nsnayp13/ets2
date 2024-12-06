@@ -1,6 +1,7 @@
-import {Controller, Get, NotFoundException, Param} from '@nestjs/common';
-import {ApiParam, ApiResponse, ApiTags} from '@nestjs/swagger';
+import {Controller, Get, Param, UseGuards} from '@nestjs/common';
+import {ApiBearerAuth, ApiParam, ApiResponse, ApiTags} from '@nestjs/swagger';
 import {ContractorService} from "../service/client/contractor.service";
+import {AuthGuard} from "../guards/auth.guard";
 
 
 @ApiTags('1C')
@@ -10,6 +11,7 @@ export class Ka1cController {
     private contractorService: ContractorService
   ) {
   }
+
 
   @ApiResponse({
     status: 200,
@@ -22,6 +24,8 @@ export class Ka1cController {
     type: String, // или UserID, если тип это именно ID
     description: 'uuid 1c контрагента',
   })
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard)
   @Get('contractor/:uid1c/address')
   async address(@Param() params: { uid1c: 'string' }): Promise<string[]> {
     const contractor = await this.contractorService.findOne({uid1c: params.uid1c});
@@ -30,6 +34,7 @@ export class Ka1cController {
   }
 
 
+  @ApiBearerAuth()
   @ApiResponse({
     status: 200,
     description: 'Поиск номеров телефонов клиентов по коду контрагента',
@@ -41,6 +46,7 @@ export class Ka1cController {
     type: String, // или UserID, если тип это именно ID
     description: 'uuid 1c контрагента',
   })
+  @UseGuards(AuthGuard)
   @Get('contractor/:uid1c/contact')
   async phone(@Param() params: { uid1c: 'string' }): Promise<string[]> {
     const contractor = await this.contractorService.findOne({uid1c: params.uid1c});

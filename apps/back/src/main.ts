@@ -5,14 +5,27 @@
 
 import {Logger} from '@nestjs/common';
 import {NestFactory} from '@nestjs/core';
-
+import basicAuth from "express-basic-auth";
 import {AppModule} from './app/app.module';
 import {DocumentBuilder, SwaggerModule} from "@nestjs/swagger";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+
   const globalPrefix = 'api';
   app.setGlobalPrefix(globalPrefix);
+
+  app.use(
+    // Paths you want to protect with basic auth
+    "/api/swagger*",
+    basicAuth({
+      challenge: true,
+      users: {
+        sadmin: "Idhf4374",
+      },
+    })
+  );
 
 
   const config = new DocumentBuilder()

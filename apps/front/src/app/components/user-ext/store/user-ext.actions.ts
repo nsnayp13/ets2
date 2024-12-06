@@ -37,7 +37,7 @@ export const addUserExtFailure = createAction(
 
 export const updateUserExt = createAction(
   UserExtActions.updateUserExt,
-  props<{ userExt: UserExtResponse }>()
+  props<{ id: number, userExt: UserExtResponse }>()
 );
 export const updateUserExtSuccess = createAction(
   UserExtActions.updateUserExtSuccess, props<{ userExt: UserExtResponse }>()

@@ -21,7 +21,6 @@ export class UserController {
   async users(): Promise<Array<UserDto>> {
     return (await this.userService.findAll()).map(user => this.userMapper.entityToResponse(user))
   }
-
   @ApiResponse({
     status: 200,
     description: 'Сотрудник по id',

@@ -44,7 +44,7 @@ export class UserExtEffects {
     this.actions$.pipe(
       ofType(UserExtActions.updateUserExt),
       mergeMap(action =>
-        this.userExtService.update(action.userExt).pipe(
+        this.userExtService.update(action.id, action.userExt).pipe(
           tap(value => {
             console.log('Effects updateUser$', value)
           }),

@@ -21,10 +21,10 @@ export const userExtReducer = createReducer(
     ...state,
     userExts: [...state.userExts, userExt],
   })),
-  on(updateUserExt, (state, { userExt }) => ({
+  on(updateUserExt, (state, {id, userExt }) => ({
     ...state,
     userExts: state.userExts.map((ue) =>
-      ue.id === userExt.id ? userExt : ue
+      ue.id === id ? Object.assign({}, ue, userExt, { id: id }) : ue
     ),
   })),
   on(UserExtActions.deleteUserExt, (state, { id }) => ({

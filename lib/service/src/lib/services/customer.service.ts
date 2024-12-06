@@ -9,7 +9,7 @@ export class CustomerService {
   }
 
   async findCompanyDepartment(account: Customer): Promise<CompanyDepartment | null> {
-    // const comDepAccountRepo = this.em.getRepository(CompanyDepartmentAccount);
+    // const comDepAccountRepo = this.em.getRepository(ClientAccountEntity);
     // const linkAccount = await comDepAccountRepo.findOne(
     //   {account},
     //   {populate: ['companyDepartment.company', 'companyDepartment.responsible.customer']},

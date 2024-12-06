@@ -1,0 +1,134 @@
+import {
+  Collection,
+  Entity,
+  OneToMany,
+  PrimaryKey, Property,
+
+} from '@mikro-orm/core';
+import {ClientContractorEntity} from './client-contractor.entity';
+
+@Entity({schema: 'cstmr', tableName: 'requisite'})
+export class ContractorEntity {
+
+  @PrimaryKey()
+  id!: number;
+
+  // @Property({length: 255, nullable: true})
+  // title?: string;
+  //
+  // @ManyToOne({
+  //     entity: () => RequisiteType, index: 'requisite_idx1', ref: true
+  //   }
+  // )
+  // requisiteType!
+  //   :
+  //   Ref<RequisiteType>;
+  //
+  // @Property({length: 20, nullable: true})
+  // inn ?: string;
+  //
+  // @Property({length: 30, nullable: true})
+  // kpp ?: string;
+  //
+
+  /* @deprecated */
+  @Property({fieldName: 'code_1c', length: 8})
+  code1c!: string;
+
+
+  @Property({length: 100, nullable: true, fieldName: 'idrref_1c', columnType: 'uuid'})
+  uid1c: string | null;
+
+  // @Property({length: 255, nullable: true})
+  // firstName ?: string;
+  //
+  // @Property({length: 255, nullable: true})
+  // secondName ?: string;
+  //
+  // @Property({length: 255, nullable: true})
+  // lastName ?: string;
+  //
+  // /**
+  //  * @deprecated
+  //  */
+  // @ManyToOne({
+  //   entity: () => CompanyEntity, defaultRaw:
+  //     '37072', index:
+  //     'requisite_idx'
+  // })
+  // company!
+  //   :
+  //   CompanyEntity;
+  //
+  // /**
+  //  * @deprecated
+  //  */
+  // @Property({nullable: true})
+  // bxId ?: number;
+  //
+  // /**
+  //  * @deprecated
+  //  */
+  // @Property({nullable: true})
+  // city ?: string;
+  //
+  // /**
+  //  * @deprecated
+  //  */
+  // @Property({nullable: true})
+  // region ?: string;
+  //
+  // /**
+  //  * @deprecated
+  //  */
+  // @Property({nullable: true})
+  // address ?: string;
+  //
+  // @Property({default: false})
+  // isArchivePdz
+  //   :
+  //   boolean = false;
+  //
+  // @Property({columnType: 'text', nullable: true})
+  // debtComment ?: string;
+  //
+  // @ManyToOne({entity: () => StatusDebt, nullable: true})
+  // statusDebt ?: StatusDebt;
+  //
+  // @Property({columnType: 'int8', nullable: true})
+  // version ?: string;
+  //
+  // @Property({nullable: true})
+  // fullName ?: string;
+  //
+  // @Property({length: 10, nullable: true})
+  // okpo ?: string;
+  //
+  // @Property({length: 4, nullable: true})
+  // imns ?: string;
+  //
+  // /**
+  //  * @deprecated
+  //  */
+  // @ManyToOne({
+  //   entity: () => Requisite, nullable:
+  //     true
+  // })
+  // main ?: Requisite;
+  //
+  // @Index({name: 'requisite_idx2'})
+  // @Property({defaultRaw: 'now()'})
+  // dm!
+  //   :
+  //   Date;
+  //
+  // @Unique({name: 'requisite_idrref_1c_key'})
+  // @Property({fieldName: 'idrref_1c', columnType: 'uuid', nullable: true})
+  // idrref1c ?: string;
+
+  @OneToMany(() => ClientContractorEntity, (companyDepartmentContractor) => companyDepartmentContractor.contractor)
+  clientContractors = new Collection<ClientContractorEntity>(this);
+
+  // @OneToMany(() => Realization, (realization) => realization.contractor)
+  // realizations = new Collection<Realization>(this);
+}

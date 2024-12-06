@@ -17,11 +17,25 @@ import {UserEntity} from "./service/user/user.entity";
 import {CallProviderEntity} from "./service/call-provider/call-provider.entity";
 import {UserMapper} from "./service/user/user.mapper";
 import {UserExtMapper} from "./service/user-ext/user-ext.mapper";
+import {Ka1cController} from "./controller/ka1c.controller";
+import {ClientService} from "./service/client/client.service";
+import {ContractorService} from "./service/client/contractor.service";
+import {ClientEntity} from "./service/entity/client.entity";
+import {AddressEntity} from "./service/entity/address.entity";
+import {ContractorEntity} from "./service/entity/contractor.entity";
+import {ClientAddressEntity} from "./service/entity/client-address.entity";
+import {ClientContractorEntity} from "./service/entity/client-contractor.entity";
+import {ClientContactEntity} from "./service/entity/client-contact.entity";
+import {ClientAccountEntity} from "./service/entity/client-account.entity";
+import {CompanyEntity} from "./service/entity/company.entity";
+import {ContactEntity} from "./service/entity/contact.entity";
+import {ContactPhoneEntity} from "./service/entity/contact-phone.entity";
+import {PartnerEntity} from "./service/entity/partner.entity";
 
 @Module({
   imports: [
     MikroOrmModule.forRoot({...microOrmConfigDev,}),
-    MikroOrmModule.forFeature([UserExtEntity, UserEntity, CallProviderEntity]),
+    MikroOrmModule.forFeature([CallProviderEntity, UserEntity, UserExtEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity, ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity, ContactPhoneEntity, PartnerEntity]),
 
     BullModule.forRoot({
       connection: {
@@ -37,8 +51,9 @@ import {UserExtMapper} from "./service/user-ext/user-ext.mapper";
     UserController,
     UserExtController,
     CallProviderController,
+    Ka1cController
   ],
-  providers: [AppService, UserService, UserExtService, CallProviderService, UserMapper, UserExtMapper],
+  providers: [AppService, UserService, UserExtService, CallProviderService, UserMapper, UserExtMapper, ClientService, ContractorService],
 })
 export class AppModule {
 }

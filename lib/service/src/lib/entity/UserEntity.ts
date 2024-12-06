@@ -20,8 +20,8 @@ export class UserEntity {
   @Property({length: 30, nullable: true})
   name?: string | null;
 
-  // @ManyToOne({entity: () => Partner, nullable: true, ref: true})
-  // partner ?: Ref<Partner>;
+  // @ManyToOne({entity: () => PartnerEntity, nullable: true, ref: true})
+  // partner ?: Ref<PartnerEntity>;
 
   @Property({length: 30, nullable: true})
   secondName?: string | null;

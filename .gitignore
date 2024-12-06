@@ -44,3 +44,4 @@ dist
 ./docker-volumes
 
 .angular
+.prod.env

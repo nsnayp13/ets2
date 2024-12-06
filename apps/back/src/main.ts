@@ -16,7 +16,7 @@ async function bootstrap() {
 
 
   const config = new DocumentBuilder()
-    .setTitle('Cats example')
+    .setTitle('ETS API')
     .setDescription('The cats API description')
     .setVersion('1.0')
     // .addTag('cats')

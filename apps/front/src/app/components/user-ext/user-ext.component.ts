@@ -43,11 +43,13 @@ export class UserExtComponent implements OnInit {
   private userExtUpdate: UserExtResponse | undefined;
   private userExtOld: UserExtResponse | undefined;
 
+  private userExtLastId: number | undefined;
+  private userExtAdd: UserExtResponse | undefined;
+
   userExts$: Observable<UserExtsState>;
   users$: Observable<UsersState>;
   callProviders$: Observable<CallProvidersState>;
 
-  changes: any = [];
   editRowKey?: null = null;
   isLoading = false;
   loadPanelPosition = { of: '#gridContainer' };
@@ -89,7 +91,13 @@ export class UserExtComponent implements OnInit {
   }
 
   addUser(newUserExt: UserExtResponse) {
-    this.store.dispatch(addUserExt({ userExt: newUserExt }));
+    this.userExts$
+      .subscribe((userExtData) => {
+        this.userExtLastId = Math.max(...userExtData.userExts.map(ue => ue.id!))+1;
+      });
+
+    this.userExtAdd = Object.assign({}, newUserExt, {id: this.userExtLastId});
+    this.store.dispatch(addUserExt({ userExt: this.userExtAdd }));
   }
 
   updateUser(id: number, userExt: UserExtResponse) {
@@ -126,9 +134,14 @@ export class UserExtComponent implements OnInit {
       }
 
       this.editRowKey = null;
-      this.changes = [];
     } finally {
       this.isLoading = false;
+    }
+  }
+
+  onEditorPreparing(e: any) {
+    if(e.parentType === "dataRow" && e.dataField === "id") {
+      e.editorOptions.disabled = (typeof e.row?.data.StateID !== "number");
     }
   }
 }

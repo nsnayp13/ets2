@@ -9,6 +9,7 @@
       [showBorders]="true"
       [repaintChangesOnly]="true"
       (onSaving)="onSaving($event)"
+      (onEditorPreparing)="onEditorPreparing($event)"
     >
       <dxo-search-panel
         [visible]="true"
@@ -19,13 +20,18 @@
         [allowAdding]="true"
         [allowDeleting]="true"
         [allowUpdating]="true"
-        [(changes)]="changes"
         [(editRowKey)]="editRowKey"
         mode="popup">
         <dxo-form labelLocation="top"></dxo-form>
-        <dxo-popup [showTitle]="true" title="Row in the editing state"></dxo-popup>
+        <dxo-popup [showTitle]="true" title="Добавить нового пользователя"></dxo-popup>
       </dxo-editing>
-      <dxi-column dataField="id" caption="id"></dxi-column>
+      <dxi-column
+        dataField="id"
+        caption="Id"
+        [sortIndex]="1"
+        sortOrder="asc"
+        [width]="50"
+      ></dxi-column>
       <dxi-column dataField="userId" caption="User Name">
         <dxo-lookup
           [dataSource]="(users$ | async)?.users"
@@ -43,7 +49,7 @@
       </dxi-column>
 
       <dxo-load-panel [enabled]="true"></dxo-load-panel>
-      <dxo-scrolling mode="infinity"></dxo-scrolling>
+      <dxo-scrolling mode="infinite"></dxo-scrolling>
     </dx-data-grid>
   }
 </ng-container>

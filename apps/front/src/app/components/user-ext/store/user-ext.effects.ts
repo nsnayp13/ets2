@@ -20,7 +20,6 @@ export class UserExtEffects {
       ofType(UserExtActions.loadUserExts),
       mergeMap(() =>
         this.http.get<UserExtResponse[]>('http://localhost:3000/api/user-ext').pipe(
-          // tap(value => { console.log('Effects Ext', value) }),
           map(userExts => UserExtActions.loadUserExtsSuccess({ userExts }))
         )
       )
@@ -32,7 +31,6 @@ export class UserExtEffects {
       ofType(UserExtActions.addUserExt),
       mergeMap(action =>
         this.userExtService.add(action.userExt).pipe(
-          tap(value => { console.log('Effects addUser$', value) }),
           map(userExt => UserExtActions.addUserExtSuccess({ userExt })),
           catchError(error => of(UserExtActions.addUserExtFailure({ error })))
         )
@@ -45,9 +43,6 @@ export class UserExtEffects {
       ofType(UserExtActions.updateUserExt),
       mergeMap(action =>
         this.userExtService.update(action.id, action.userExt).pipe(
-          tap(value => {
-            console.log('Effects updateUser$', value)
-          }),
           map(userExt => UserExtActions.updateUserExtSuccess({ userExt })),
           catchError(error => of(UserExtActions.updateUserExtFailure({ error })))
         )
@@ -60,7 +55,6 @@ export class UserExtEffects {
       ofType(UserExtActions.deleteUserExt),
       mergeMap(action =>
         this.userExtService.delete(action.id).pipe(
-          tap(value => { console.log('Effects deleteUser$', value) }),
           map(() => UserExtActions.deleteUserExtSuccess({ id: action.id })),
           catchError(error => of(UserExtActions.deleteUserExtFailure({ error })))
         )

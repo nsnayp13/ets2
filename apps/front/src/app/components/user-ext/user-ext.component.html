@@ -1,9 +1,6 @@
 
 <ng-container>
   @if((userExts$ | async)?.userExts; as userExts) {
-
-    <div>{{ (userExts$ | async)?.userExts[0] | json }}</div>
-
     <dx-load-panel [position]="loadPanelPosition" [visible]="isLoading"></dx-load-panel>
     <dx-data-grid
       id="gridContainer"
@@ -47,7 +44,6 @@
 
       <dxo-load-panel [enabled]="true"></dxo-load-panel>
       <dxo-scrolling mode="infinity"></dxo-scrolling>
-<!--      <dxo-sorting mode="none"></dxo-sorting>-->
     </dx-data-grid>
   }
 </ng-container>

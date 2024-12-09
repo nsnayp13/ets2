@@ -3,8 +3,13 @@ import {
   Component, OnInit
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { UserResponse, UserExtResponse, CallProviderResponse } from '@ets/types';
-import { BehaviorSubject, Observable } from 'rxjs';
+import {
+  UserExtResponse,
+  UserExtsState,
+  UsersState,
+  CallProvidersState, ChangeData, ICustomDisplayExpr
+} from '@ets/types';
+import { Observable } from 'rxjs';
 import { Store } from '@ngrx/store';
 import {
   DxButtonModule,
@@ -35,14 +40,12 @@ import { DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserExtComponent implements OnInit {
-  // userExts$: Observable<UserExt[]>;
-  // users$: Observable<User[]>;
-  // callProviders$: Observable<CallProvider[]>;
-  // dataSource: CustomStore;
+  private userExtUpdate: UserExtResponse | undefined;
+  private userExtOld: UserExtResponse | undefined;
 
-  userExts$: Observable<any>;
-  users$: Observable<any>;
-  callProviders$: Observable<any>;
+  userExts$: Observable<UserExtsState>;
+  users$: Observable<UsersState>;
+  callProviders$: Observable<CallProvidersState>;
 
   changes: any = [];
   editRowKey?: null = null;
@@ -50,10 +53,10 @@ export class UserExtComponent implements OnInit {
   loadPanelPosition = { of: '#gridContainer' };
 
   constructor(
-    private store: Store<{ userExts: UserExtResponse[] }>,
-    private storeUser: Store<{ users: UserResponse[] }>,
-    private storeCallProvider: Store<{ callProviders: CallProviderResponse[] }>,
-) {
+    private store: Store<{ userExts: UserExtsState }>,
+    private storeUser: Store<{ users: UsersState }>,
+    private storeCallProvider: Store<{ callProviders: CallProvidersState }>,
+  ) {
     this.userExts$ = store.select((state) => state.userExts);
     this.users$ = storeUser.select((state) => state.users);
     this.callProviders$ = storeCallProvider.select((state) => state.callProviders);
@@ -69,7 +72,7 @@ export class UserExtComponent implements OnInit {
     this.callProviders$.pipe().subscribe();
   }
 
-  customDisplayExpr(data: any): any {
+  customDisplayExpr(data: ICustomDisplayExpr): string {
     if (data) {
       return data.lastName + ' ' + data.name;
     }
@@ -78,8 +81,7 @@ export class UserExtComponent implements OnInit {
   }
 
   onSaving(e: DxDataGridTypes.SavingEvent) {
-    const change = e.changes[0];
-
+    const change: ChangeData = e.changes[0];
      if (change) {
       e.cancel = true;
       e.promise = this.processSaving(change);
@@ -91,14 +93,21 @@ export class UserExtComponent implements OnInit {
   }
 
   updateUser(id: number, userExt: UserExtResponse) {
-    this.store.dispatch(updateUserExt({ id, userExt }));
+
+    this.userExts$
+      .subscribe((userExtData) => {
+        this.userExtOld = userExtData.userExts.find((ue) => ue.id === id);
+      });
+
+    this.userExtUpdate = Object.assign({}, this.userExtOld, userExt);
+    this.store.dispatch(updateUserExt({ id, userExt: this.userExtUpdate }));
   }
 
   deleteUser(id: number) {
     this.store.dispatch(deleteUserExt({ id }));
   }
 
-  async processSaving(change: any) {
+  async processSaving(change: ChangeData) {
     this.isLoading = true;
 
     try {
@@ -111,8 +120,6 @@ export class UserExtComponent implements OnInit {
         this.deleteUser(change.key)
       }
       if(change.type == "update") {
-        console.log('update', change);
-
         if(change.data) {
           this.updateUser(change.key, change.data);
         }
@@ -124,5 +131,4 @@ export class UserExtComponent implements OnInit {
       this.isLoading = false;
     }
   }
-
 }

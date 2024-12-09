@@ -2,5 +2,10 @@ export type UserResponse = {
   id: number,
   name: string,
   lastName: string,
-  active: boolean
+  active: boolean,
+}
+
+export type UsersState = {
+  id?: number;
+  users: UserResponse[]
 }

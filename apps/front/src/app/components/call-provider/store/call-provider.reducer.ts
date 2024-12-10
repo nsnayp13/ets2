@@ -1,9 +1,9 @@
 import { createReducer, on } from '@ngrx/store';
 import * as CallProviderActions from './call-provider.action';
-import { CallProvider } from '@ets/types';
+import { CallProviderResponse } from '@ets/types';
 
 export interface State {
-  callProviders: CallProvider[];
+  callProviders: CallProviderResponse[];
 }
 
 export const initialState: State = {

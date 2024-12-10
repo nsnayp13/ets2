@@ -9,8 +9,7 @@ import {CreateUserExtDto, UpdateUserExtDto, UserExtDto} from "../service/user-ex
 @Controller('user-ext')
 export class UserExtController {
 
-  constructor(private userExtService: UserExtService, private userExtMapper: UserExtMapper) {
-  }
+  constructor(private userExtService: UserExtService, private userExtMapper: UserExtMapper) {}
 
   @ApiResponse({
     status: 201,
@@ -63,7 +62,7 @@ export class UserExtController {
     @Param('id') id: number,
     @Body() updateUserExtDto: UpdateUserExtDto
   ) {
-    const userExt = this.userExtService.update(id, updateUserExtDto);
+    return this.userExtService.update(id, updateUserExtDto)
   }
 
   @ApiResponse({

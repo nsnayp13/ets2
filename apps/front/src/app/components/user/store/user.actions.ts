@@ -1,5 +1,5 @@
 import { createAction, props } from '@ngrx/store';
-import { User } from '@ets/types';
+import { UserResponse } from '@ets/types';
 
 export enum UserActions {
   loadUsers = 'LOAD_USER',
@@ -10,17 +10,17 @@ export const loadUsers = createAction(UserActions.loadUsers);
 
 export const loadUsersSuccess = createAction(
   UserActions.loadUsersSuccess,
-  props<{ users: User[] }>()
+  props<{ users: UserResponse[] }>()
 );
 
 export const addUser = createAction(
   '[User] Add User',
-  props<{ user: User }>()
+  props<{ user: UserResponse }>()
 );
 
 export const updateUser = createAction(
   '[User] Update User',
-  props<{ user: User }>()
+  props<{ user: UserResponse }>()
 );
 
 export const deleteUser = createAction(

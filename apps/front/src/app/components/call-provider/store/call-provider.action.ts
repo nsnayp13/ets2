@@ -1,5 +1,5 @@
 import { createAction, props } from '@ngrx/store';
-import { CallProvider } from '@ets/types';
+import { CallProviderResponse } from '@ets/types';
 
 
 export enum CallProviderActions {
@@ -10,17 +10,17 @@ export const loadCallProviders = createAction(CallProviderActions.loadCallProvid
 
 export const loadCallProvidersSuccess = createAction(
   '[CallProvider] Load CallProvider Success',
-  props<{ callProviders: CallProvider[] }>()
+  props<{ callProviders: CallProviderResponse[] }>()
 );
 
 export const addCallProvider = createAction(
   '[CallProvider] Add CallProvider',
-  props<{ CallProvider: CallProvider }>()
+  props<{ CallProvider: CallProviderResponse }>()
 );
 
 export const updateCallProvider = createAction(
   '[CallProvider] Update CallProvider',
-  props<{ callProvider: CallProvider }>()
+  props<{ callProvider: CallProviderResponse }>()
 );
 
 export const deleteCallProvider = createAction(

@@ -1,6 +1,6 @@
 import {Entity, PrimaryKey, Property} from '@mikro-orm/core';
 
-@Entity({schema: 'cstmr'})
+@Entity({schema: 'cstmr', tableName: 'call_provider'})
 export class CallProviderEntity {
   @PrimaryKey()
   id!: number;

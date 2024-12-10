@@ -1,4 +1,4 @@
-import { ApplicationConfig } from '@angular/core';
+import { ApplicationConfig, isDevMode } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { appRoutes } from './app.routes';
 import { provideClientHydration } from '@angular/platform-browser';
@@ -11,6 +11,7 @@ import { callProviderReducer } from './components/call-provider/store/call-provi
 import { CallProviderEffects } from './components/call-provider/store/call-provider.effects';
 import { userExtReducer } from './components/user-ext/store/user-ext.reducer';
 import { UserExtEffects } from './components/user-ext/store/user-ext.effects';
+import { provideStoreDevtools } from '@ngrx/store-devtools';
 
 
 export const appConfig: ApplicationConfig = {
@@ -24,5 +25,13 @@ export const appConfig: ApplicationConfig = {
     provideEffects([UserEffects, UserExtEffects, CallProviderEffects]),
     provideClientHydration(),
     provideRouter(appRoutes),
+    provideStoreDevtools({
+      maxAge: 25, // Retains last 25 states
+      logOnly: !isDevMode(), // Restrict extension to log-only mode
+      autoPause: true, // Pauses recording actions and state changes when the extension window is not open
+      trace: false, //  If set to true, will include stack trace for every dispatched action, so you can see it in trace tab jumping directly to that part of code
+      traceLimit: 75, // maximum stack trace frames to be stored (in case trace option was provided as true)
+      connectInZone: true // If set to true, the connection is established within the Angular zone
+    })
   ],
 };

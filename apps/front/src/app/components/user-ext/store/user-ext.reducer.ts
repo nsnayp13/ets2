@@ -1,9 +1,10 @@
 import { createReducer, on } from '@ngrx/store';
 import * as UserExtActions from './user-ext.actions';
-import { UserExt } from '@ets/types';
+import { UserExtResponse } from '@ets/types';
+import { updateUserExt } from './user-ext.actions';
 
 export interface State {
-  userExts: UserExt[];
+  userExts: UserExtResponse[];
 }
 
 export const initialState: State = {
@@ -16,18 +17,18 @@ export const userExtReducer = createReducer(
     ...state,
     userExts,
   })),
-  // on(UserExtActions.addUserExt, (state, { userExt }) => ({
-  //   ...state,
-  //   userExts: [...state.userExts, userExt],
-  // })),
-  // on(UserExtActions.updateUserExt, (state, { userExt }) => ({
-  //   ...state,
-  //   userExts: state.userExts.map((ue) =>
-  //     ue.id === userExt.id ? userExt : ue
-  //   ),
-  // })),
-  // on(UserExtActions.deleteUserExt, (state, { id }) => ({
-  //   ...state,
-  //   userExts: state.userExts.filter((ue) => ue.id !== id),
-  // })),
+  on(UserExtActions.addUserExt, (state, { userExt }) => ({
+    ...state,
+    userExts: [...state.userExts, userExt],
+  })),
+  on(updateUserExt, (state, {id, userExt }) => ({
+    ...state,
+    userExts: state.userExts.map((ue) =>
+      ue.id === id ? Object.assign({}, ue, userExt, { id: id }) : ue
+    ),
+  })),
+  on(UserExtActions.deleteUserExt, (state, { id }) => ({
+    ...state,
+    userExts: state.userExts.filter((ue) => ue.id !== id),
+  })),
 );

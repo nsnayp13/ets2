@@ -4,7 +4,7 @@ import {ClientAccountEntity} from './client-account.entity';
 @Entity({schema: 'cstmr', tableName: 'customer'})
 export class AccountEntity {
   @PrimaryKey({columnType: 'int8'})
-  id!: string;
+  id!: number;
 
   @Property({length: 6, nullable: true, defaultRaw: 'now()', fieldName: 'dc'})
   dateCreate?: Date = new Date();

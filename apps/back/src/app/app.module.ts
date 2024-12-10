@@ -33,11 +33,21 @@ import {ContactPhoneEntity} from "./service/entity/contact-phone.entity";
 import {PartnerEntity} from "./service/entity/partner.entity";
 import {JwtModule} from "@nestjs/jwt";
 import {JWT_SECRET} from "./const/jwt.secret";
+import {ProductController} from "./controller/product.controller";
+import {ProductEntity} from "./service/testEntity/product.entity";
+import {OfferEntity} from "./service/testEntity/offer.entity";
+import {BrandEntity} from "./service/testEntity/brand.entity";
+import {PartnerMapEntity} from "./service/testEntity/partner-map.entity";
+import {DiscountBrandEntity} from "./service/entity/discount-brand.entity";
+import {AccountEntity} from "./service/entity/account.entity";
 
 @Module({
   imports: [
     MikroOrmModule.forRoot({...microOrmConfigDev,}),
-    MikroOrmModule.forFeature([CallProviderEntity, UserEntity, UserExtEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity, ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity, ContactPhoneEntity, PartnerEntity]),
+    MikroOrmModule.forFeature([CallProviderEntity,
+      UserEntity, UserExtEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity,
+      ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity,
+      ContactPhoneEntity, BrandEntity, PartnerEntity, ProductEntity, OfferEntity, PartnerMapEntity, DiscountBrandEntity, AccountEntity]),
 
     BullModule.forRoot({
       connection: {
@@ -58,7 +68,8 @@ import {JWT_SECRET} from "./const/jwt.secret";
     UserController,
     UserExtController,
     CallProviderController,
-    Ka1cController
+    Ka1cController,
+    ProductController
   ],
   providers: [AppService, UserService, UserExtService, CallProviderService, UserMapper, UserExtMapper, ClientService, ContractorService],
 })

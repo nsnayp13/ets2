@@ -18,6 +18,12 @@ import {ContactPhoneEntity} from "../../../../apps/back/src/app/service/entity/c
 import {PartnerEntity} from "../../../../apps/back/src/app/service/entity/partner.entity";
 import {CallProviderEntity} from "../../../../apps/back/src/app/service/call-provider/call-provider.entity";
 import * as fs from "fs";
+import {BrandEntity} from "../../../../apps/back/src/app/service/testEntity/brand.entity";
+import {ProductEntity} from "../../../../apps/back/src/app/service/testEntity/product.entity";
+import {OfferEntity} from "../../../../apps/back/src/app/service/testEntity/offer.entity";
+import {PartnerMapEntity} from "../../../../apps/back/src/app/service/testEntity/partner-map.entity";
+import {DiscountBrandEntity} from "../../../../apps/back/src/app/service/entity/discount-brand.entity";
+import {AccountEntity} from "../../../../apps/back/src/app/service/entity/account.entity";
 
 let envPath = process.env.LOCAL_ROOT_PATH ? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env') : '.prod.env';
 if (!fs.existsSync(envPath)) {
@@ -37,7 +43,7 @@ export const microOrmConfigDev: Options = {
   user: process.env.CFG_DB_USERNAME,
   password: process.env.CFG_DB_PASSWORD,
   dbName: process.env.CFG_DB_DATABASE,
-  entities: [UserEntity, UserExtEntity, CallProviderEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity, ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity, ContactPhoneEntity, PartnerEntity],
+  entities: [UserEntity, UserExtEntity, DiscountBrandEntity, AccountEntity, CallProviderEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity, ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity, ContactPhoneEntity, PartnerEntity, BrandEntity, ProductEntity, OfferEntity, PartnerMapEntity],
   forceUtcTimezone: true,
   timezone: '+03:00',
   pool: {

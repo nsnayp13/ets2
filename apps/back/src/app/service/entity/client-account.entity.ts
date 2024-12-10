@@ -10,6 +10,6 @@ export class ClientAccountEntity {
   @ManyToOne({entity: () => ClientEntity, nullable: false, fieldName: 'company_department_id'})
   client!: ClientEntity;
 
-  @OneToOne({entity: () => AccountEntity, nullable: false, inversedBy: 'clientAccount', fieldName: 'customer_id'})
+  @OneToOne({entity: () => AccountEntity, nullable: false, inversedBy: 'clientAccount', fieldName: 'account_id'})
   account!: AccountEntity;
 }

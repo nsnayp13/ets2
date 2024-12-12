@@ -1,29 +1,37 @@
-::ng-deep #gridContainer {
-  height: 600px;
-}
+:host {
+  .button {
+    margin-top: 10px;
+    display: flex;
+    gap: 8px;
+  }
 
-.options {
-  padding: 20px;
-  margin-top: 20px;
-  background-color: rgba(191, 191, 191, 0.15);
-}
+  ::ng-deep #gridContainer {
+    height: 600px;
+  }
 
-.caption {
-  margin-bottom: 10px;
-  font-weight: 500;
-  font-size: 18px;
-}
+  .options {
+    padding: 20px;
+    margin-top: 20px;
+    background-color: rgba(191, 191, 191, 0.15);
+  }
 
-.option {
-  margin-bottom: 10px;
-}
+  .caption {
+    margin-bottom: 10px;
+    font-weight: 500;
+    font-size: 18px;
+  }
 
-.option > span {
-  position: relative;
-  margin-right: 10px;
-}
+  .option {
+    margin-bottom: 10px;
+  }
 
-::ng-deep .option > div {
-  display: inline-block;
-  font-weight: bold;
+  .option > span {
+    position: relative;
+    margin-right: 10px;
+  }
+
+  ::ng-deep .option > div {
+    display: inline-block;
+    font-weight: bold;
+  }
 }

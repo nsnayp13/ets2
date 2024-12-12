@@ -8,8 +8,6 @@ import {CreateCallProviderDto} from "../service/call-provider/call-provider.dto"
 export class CallProviderController {
   constructor(private callProviderService: CallProviderService) {
   }
-
-
   @ApiResponse({
     status: 200,
     description: 'Провайдеры',

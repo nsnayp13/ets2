@@ -2763,6 +2763,13 @@
     "@ngrx/operators" "17.0.0-beta.0"
     tslib "^2.0.0"
 
+"@ngrx/data@^18.1.1":
+  version "18.1.1"
+  resolved "https://registry.yarnpkg.com/@ngrx/data/-/data-18.1.1.tgz#b28a677ca835480fe21b9ad7f7f856cb0c1f7155"
+  integrity sha512-OtOFLHtlLnLGP4cZJxJ83XFzsCK2naNwf7W+qh1avK6ULQL/nFZETYv8KohugLis4nwHS6vxwDEBkLQKauoKLw==
+  dependencies:
+    tslib "^2.0.0"
+
 "@ngrx/effects@~17.0.0":
   version "17.0.1"
   resolved "https://registry.yarnpkg.com/@ngrx/effects/-/effects-17.0.1.tgz#daee09529cd93c916de7bb331017f15369df45b5"

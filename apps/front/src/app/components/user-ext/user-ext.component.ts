@@ -97,7 +97,6 @@ export class UserExtComponent implements OnInit {
     });
 
     this.userExtAdd = Object.assign({}, newUserExt, { id: this.userExtLastId });
-
     this.userExtDataService.add(this.userExtAdd);
   }
 
@@ -107,10 +106,6 @@ export class UserExtComponent implements OnInit {
     });
 
     this.userExtUpdate = Object.assign({}, this.userExtOld, userExt);
-
-    console.log('userExtUpdate', this.userExtUpdate);
-    console.log('userExt', userExt);
-
     this.userExtDataService.update(this.userExtUpdate);
   }
 

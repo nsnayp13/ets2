@@ -10,13 +10,6 @@ import { DefaultDataService, HttpUrlGenerator, Logger } from '@ngrx/data';
 export class UserExtService extends DefaultDataService<any> {
   private apiUrl = 'http://localhost:3000/api/user-ext';
 
-  // constructor(
-  //   private http: HttpClient,
-  //   // serviceElementsFactory: EntityCollectionServiceElementsFactory
-  // ) {
-  //   // super('UserExt', serviceElementsFactory);
-  // }
-
   constructor(
     http: HttpClient,
     httpUrlGenerator: HttpUrlGenerator,

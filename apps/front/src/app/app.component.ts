@@ -1,8 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { UserExtComponent } from './components/user-ext/user-ext.component';
-import { DefaultDataServiceConfig } from '@ngrx/data';
-import { defaultDataServiceConfig } from './components/user-ext/user-ext.entity-metadata';
 
 @Component({
   standalone: true,

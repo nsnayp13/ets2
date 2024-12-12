@@ -34,7 +34,7 @@
       ></dxi-column>
       <dxi-column dataField="userId" caption="User Name">
         <dxo-lookup
-          [dataSource]="(users$ | async)?.users"
+          [dataSource]="(userDataEntities$ | async)"
           [displayExpr]="customDisplayExpr"
           valueExpr="id">
         </dxo-lookup>
@@ -42,7 +42,7 @@
       <dxi-column dataField="ext" caption="Extension"></dxi-column>
       <dxi-column dataField="providerId" caption="Provider Name">
         <dxo-lookup
-          [dataSource]="(callProviders$ | async)?.callProviders"
+          [dataSource]="(callProviderDataEntities$ | async)"
           displayExpr="name"
           valueExpr="id">
         </dxo-lookup>
@@ -53,34 +53,6 @@
     </dx-data-grid>
   }
 </ng-container>
-
-<div>
-  <h3>Все</h3>
-  <div></div>
-</div>
-
-<div class="button">
-  <button (click)="getAllUsersData()">getAll</button>
-  <button (click)="addUserData({
-    id: 61,
-    ext: 'rtts',
-    userId: 1,
-    providerId: 1
-  })">Add</button>
-  <button (click)="updateUserData({
-    id: 61,
-    ext: 'rttsOk',
-    userId: 1,
-    providerId: 1
-  })">update</button>
-  <button (click)="deleteUserData({
-    id: 61,
-    ext: 'rtts',
-    userId: 1,
-    providerId: 1
-  })">delete</button>
-</div>
-
 
 
 

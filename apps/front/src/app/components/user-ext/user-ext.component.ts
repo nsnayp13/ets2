@@ -4,13 +4,9 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-  UserExtResponse,
-  UserExtsState,
-  UsersState,
-  CallProvidersState, ChangeData, ICustomDisplayExpr
+  UserExtResponse, ChangeData, ICustomDisplayExpr
 } from '@ets/types';
 import { Observable } from 'rxjs';
-import { Store } from '@ngrx/store';
 import {
   DxButtonModule,
   DxCheckBoxModule,
@@ -18,9 +14,6 @@ import {
   DxLoadPanelModule,
   DxSelectBoxModule
 } from 'devextreme-angular';
-import { addUserExt, deleteUserExt, loadUserExts, updateUserExt } from './store/user-ext.actions';
-import { loadUsers } from '../user/store/user.actions';
-import { loadCallProviders } from '../call-provider/store/call-provider.action';
 import { DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
 import { EntityCollectionService, EntityServices } from '@ngrx/data';
 import { UserExtDataService } from './user-ext-data.service';
@@ -42,8 +35,6 @@ import { UserExtDataService } from './user-ext-data.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserExtComponent implements OnInit {
-  // public userExtAll;
-
   private userExtUpdate: UserExtResponse | undefined;
   private userExtOld: UserExtResponse | undefined;
 
@@ -51,57 +42,36 @@ export class UserExtComponent implements OnInit {
   private userExtAdd: UserExtResponse | undefined;
 
   private loading$: Observable<boolean> | undefined;
-  userExtDataEntities$: Observable<any> | undefined;
-  // userExtsDataService: EntityCollectionService<any>;
+  userExtDataEntities$!: Observable<any>;
+  userDataEntities$!: Observable<any>;
+  callProviderDataEntities$!: Observable<any>;
 
-  public userExts$: Observable<UserExtsState>;
-  public users$: Observable<UsersState>;
-  public callProviders$: Observable<CallProvidersState>;
+  userDataService: EntityCollectionService<any>;
+  callProviderDataService: EntityCollectionService<any>;
 
   public editRowKey?: null = null;
   public isLoading = false;
   public loadPanelPosition = { of: '#gridContainer' };
 
   constructor(
-    private store: Store<{ userExts: UserExtsState }>,
-    private storeUser: Store<{ users: UsersState }>,
-    private storeCallProvider: Store<{ callProviders: CallProvidersState }>,
     private userExtDataService: UserExtDataService,
 
     private entityServices: EntityServices
   ) {
-    this.userExts$ = store.select((state) => state.userExts);
-    this.users$ = storeUser.select((state) => state.users);
-    this.callProviders$ = storeCallProvider.select(
-      (state) => state.callProviders
-    );
-
-    // Это как дубль с сервисом EntityCollectionServiceBase
-    // Может так проще чтобы не создавать отдельно сервис для новых сущностей
-    // this.userExtsDataService = entityServices.getEntityCollectionService('UserExt');
+    this.userDataService = entityServices.getEntityCollectionService('User');
+    this.callProviderDataService =
+      entityServices.getEntityCollectionService('CallProvider');
   }
 
   ngOnInit() {
-    this.store.dispatch(loadUserExts());
-    this.storeUser.dispatch(loadUsers());
-    this.storeCallProvider.dispatch(loadCallProviders());
-
-    this.userExts$.pipe().subscribe();
-    this.users$.pipe().subscribe();
-    this.callProviders$.pipe().subscribe();
-
-    this.userExtDataService.getAll().subscribe((allUser) => {
-      console.log('allUser', allUser);
-    });
-
     this.userExtDataEntities$ = this.userExtDataService.entities$;
+    this.userDataEntities$ = this.userDataService.entities$;
+    this.callProviderDataEntities$ = this.callProviderDataService.entities$;
     this.loading$ = this.userExtDataService.loading$;
 
-    this.userExtDataEntities$.subscribe((ve) => {
-      console.log('entities$ ve', ve);
-    });
-
-    this.getAllUsersData();
+    this.getUsersData();
+    this.getUsersExtData();
+    this.getCallProviderData();
   }
 
   public customDisplayExpr(data: ICustomDisplayExpr): string {
@@ -121,32 +91,31 @@ export class UserExtComponent implements OnInit {
   }
 
   private addUser(newUserExt: UserExtResponse) {
-    this.userExts$.subscribe((userExtData) => {
+    this.userExtDataEntities$.subscribe((userExtData) => {
       this.userExtLastId =
-        Math.max(...userExtData.userExts.map((ue) => ue.id!)) + 1;
+        Math.max(...userExtData.map((ue: any) => ue.id!)) + 1;
     });
 
     this.userExtAdd = Object.assign({}, newUserExt, { id: this.userExtLastId });
-    this.store.dispatch(addUserExt({ userExt: this.userExtAdd }));
 
-    // this.userExtDataService.add(this.userExtAdd);
+    this.userExtDataService.add(this.userExtAdd);
   }
 
   private updateUser(id: number, userExt: UserExtResponse) {
-    this.userExts$.subscribe((userExtData) => {
-      this.userExtOld = userExtData.userExts.find((ue) => ue.id === id);
+    this.userExtDataEntities$.subscribe((userExtData) => {
+      this.userExtOld = userExtData.find((ue: any) => ue.id === id);
     });
 
     this.userExtUpdate = Object.assign({}, this.userExtOld, userExt);
-    this.store.dispatch(updateUserExt({ id, userExt: this.userExtUpdate }));
 
-    // this.userExtDataService.update(userExt);
-    // this.userExtDataService.updateOneInCache(userExt);
+    console.log('userExtUpdate', this.userExtUpdate);
+    console.log('userExt', userExt);
+
+    this.userExtDataService.update(this.userExtUpdate);
   }
 
   private deleteUser(id: number) {
-    this.store.dispatch(deleteUserExt({ id }));
-    // this.userExtDataService.delete(id);
+    this.userExtDataService.delete(id);
   }
 
   private async processSaving(change: ChangeData) {
@@ -179,21 +148,15 @@ export class UserExtComponent implements OnInit {
     }
   }
 
-  getAllUsersData() {
+  getUsersData() {
+    this.userDataService.getAll();
+  }
+
+  getUsersExtData() {
     this.userExtDataService.getAll();
   }
 
-  addUserData(userExt: any) {
-    this.userExtDataService.add(userExt);
-  }
-
-  updateUserData(userExt: any) {
-    console.log('userExt.id', userExt);
-    this.userExtDataService.update(userExt);
-    this.userExtDataService.updateOneInCache(userExt);
-  }
-
-  deleteUserData(userExt: any) {
-    this.userExtDataService.delete(userExt.id);
+  getCallProviderData() {
+    this.callProviderDataService.getAll();
   }
 }

@@ -2,8 +2,8 @@ import { DefaultDataServiceConfig, EntityMetadataMap } from '@ngrx/data';
 
 
 const entityMetadata: EntityMetadataMap = {
-  Hero: {},
   User: {},
+  CallProvider: {},
   UserExt: {
     entityDispatcherOptions: {}
   }
@@ -25,6 +25,14 @@ export const defaultDataServiceConfig: DefaultDataServiceConfig = {
     UserExt: {
       entityResourceUrl: 'http://localhost:3000/api/user-ext/',
       collectionResourceUrl: 'http://localhost:3000/api/user-ext/'
+    },
+    User: {
+      entityResourceUrl: 'http://localhost:3000/api/users/',
+      collectionResourceUrl: 'http://localhost:3000/api/users/'
+    },
+    CallProvider: {
+      entityResourceUrl: 'http://localhost:3000/api/call-provider/',
+      collectionResourceUrl: 'http://localhost:3000/api/call-provider/'
     }
   }
 };

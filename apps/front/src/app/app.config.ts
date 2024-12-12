@@ -5,22 +5,30 @@ import { provideClientHydration } from '@angular/platform-browser';
 import { provideHttpClient } from '@angular/common/http';
 import { provideStore } from '@ngrx/store';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
-import { provideEntityData, withEffects } from '@ngrx/data';
-import { entityConfig } from './components/user-ext/user-ext.entity-metadata';
+import { DefaultDataServiceConfig, provideEntityData, withEffects } from '@ngrx/data';
+import { defaultDataServiceConfig, entityConfig } from './components/user-ext/user-ext.entity-metadata';
+import { provideEffects } from '@ngrx/effects';
+import { UserEffects } from './components/user/store/user.effects';
+import { UserExtEffects } from './components/user-ext/store/user-ext.effects';
+import { CallProviderEffects } from './components/call-provider/store/call-provider.effects';
+import { callProviderReducer } from './components/call-provider/store/call-provider.reducer';
+import { userReducer } from './components/user/store/user.reducer';
+import { userExtReducer } from './components/user-ext/store/user-ext.reducer';
 
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    { provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },
     provideHttpClient(),
     provideStore({
-      // userExts: userExtReducer,
-      // users: userReducer,
-      // callProviders: callProviderReducer,
+      userExts: userExtReducer,
+      users: userReducer,
+      callProviders: callProviderReducer,
     }),
-    // provideEffects([UserEffects, UserExtEffects, CallProviderEffects]),
+    provideEffects([UserEffects, UserExtEffects, CallProviderEffects]),
     provideClientHydration(),
     provideRouter(appRoutes),
-    provideEntityData(entityConfig, withEffects()),
+    provideEntityData(entityConfig, withEffects()), // withEffects()
     provideStoreDevtools({
       maxAge: 25, // Retains last 25 states
       logOnly: !isDevMode(), // Restrict extension to log-only mode

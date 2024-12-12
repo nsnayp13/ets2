@@ -8,7 +8,6 @@ import {
 export class UserExtDataService extends EntityCollectionServiceBase<any> {
   // EntityCollectionServiceBase для получения записей из entityCache
 
-  // TODO: нужен ли?
   constructor(serviceElementsFactory: EntityCollectionServiceElementsFactory) {
     super('UserExt', serviceElementsFactory);
   }

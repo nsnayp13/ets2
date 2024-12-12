@@ -1,69 +1,84 @@
 
-<!--<ng-container>-->
-<!--  @if((userExts$ | async)?.userExts; as userExts) {-->
-<!--    <dx-load-panel [position]="loadPanelPosition" [visible]="isLoading"></dx-load-panel>-->
-<!--    <dx-data-grid-->
-<!--      id="gridContainer"-->
-<!--      [keyExpr]="'id'"-->
-<!--      [dataSource]="userExts"-->
-<!--      [showBorders]="true"-->
-<!--      [repaintChangesOnly]="true"-->
-<!--      (onSaving)="onSaving($event)"-->
-<!--      (onEditorPreparing)="onEditorPreparing($event)"-->
-<!--    >-->
-<!--      <dxo-search-panel-->
-<!--        [visible]="true"-->
-<!--        [width]="240"-->
-<!--        placeholder="Search..."-->
-<!--      ></dxo-search-panel>-->
-<!--      <dxo-editing-->
-<!--        [allowAdding]="true"-->
-<!--        [allowDeleting]="true"-->
-<!--        [allowUpdating]="true"-->
-<!--        [(editRowKey)]="editRowKey"-->
-<!--        mode="popup">-->
-<!--        <dxo-form labelLocation="top"></dxo-form>-->
-<!--        <dxo-popup [showTitle]="true" title="Добавить нового пользователя"></dxo-popup>-->
-<!--      </dxo-editing>-->
-<!--      <dxi-column-->
-<!--        dataField="id"-->
-<!--        caption="Id"-->
-<!--        [sortIndex]="1"-->
-<!--        sortOrder="asc"-->
-<!--        [width]="50"-->
-<!--      ></dxi-column>-->
-<!--      <dxi-column dataField="userId" caption="User Name">-->
-<!--        <dxo-lookup-->
-<!--          [dataSource]="(users$ | async)?.users"-->
-<!--          [displayExpr]="customDisplayExpr"-->
-<!--          valueExpr="id">-->
-<!--        </dxo-lookup>-->
-<!--      </dxi-column>-->
-<!--      <dxi-column dataField="ext" caption="Extension"></dxi-column>-->
-<!--      <dxi-column dataField="providerId" caption="Provider Name">-->
-<!--        <dxo-lookup-->
-<!--          [dataSource]="(callProviders$ | async)?.callProviders"-->
-<!--          displayExpr="name"-->
-<!--          valueExpr="id">-->
-<!--        </dxo-lookup>-->
-<!--      </dxi-column>-->
+<ng-container>
+  @if((userExtDataEntities$ | async); as userExts) {
+    <dx-load-panel [position]="loadPanelPosition" [visible]="isLoading"></dx-load-panel>
+    <dx-data-grid
+      id="gridContainer"
+      [keyExpr]="'id'"
+      [dataSource]="userExts"
+      [showBorders]="true"
+      [repaintChangesOnly]="true"
+      (onSaving)="onSaving($event)"
+      (onEditorPreparing)="onEditorPreparing($event)"
+    >
+      <dxo-search-panel
+        [visible]="true"
+        [width]="240"
+        placeholder="Search..."
+      ></dxo-search-panel>
+      <dxo-editing
+        [allowAdding]="true"
+        [allowDeleting]="true"
+        [allowUpdating]="true"
+        [(editRowKey)]="editRowKey"
+        mode="popup">
+        <dxo-form labelLocation="top"></dxo-form>
+        <dxo-popup [showTitle]="true" title="Добавить нового пользователя"></dxo-popup>
+      </dxo-editing>
+      <dxi-column
+        dataField="id"
+        caption="Id"
+        [sortIndex]="1"
+        sortOrder="asc"
+        [width]="50"
+      ></dxi-column>
+      <dxi-column dataField="userId" caption="User Name">
+        <dxo-lookup
+          [dataSource]="(users$ | async)?.users"
+          [displayExpr]="customDisplayExpr"
+          valueExpr="id">
+        </dxo-lookup>
+      </dxi-column>
+      <dxi-column dataField="ext" caption="Extension"></dxi-column>
+      <dxi-column dataField="providerId" caption="Provider Name">
+        <dxo-lookup
+          [dataSource]="(callProviders$ | async)?.callProviders"
+          displayExpr="name"
+          valueExpr="id">
+        </dxo-lookup>
+      </dxi-column>
 
-<!--      <dxo-load-panel [enabled]="true"></dxo-load-panel>-->
-<!--      <dxo-scrolling mode="infinite"></dxo-scrolling>-->
-<!--    </dx-data-grid>-->
-<!--  }-->
-<!--</ng-container>-->
+      <dxo-load-panel [enabled]="true"></dxo-load-panel>
+      <dxo-scrolling mode="infinite"></dxo-scrolling>
+    </dx-data-grid>
+  }
+</ng-container>
+
+<div>
+  <h3>Все</h3>
+  <div></div>
+</div>
 
 <div class="button">
-  <button (click)="getAllUsersData()">update</button>
+  <button (click)="getAllUsersData()">getAll</button>
   <button (click)="addUserData({
-    id: 58,
-    ext: 'rtt',
+    id: 61,
+    ext: 'rtts',
     userId: 1,
     providerId: 1
   })">Add</button>
-  <button (click)="updateUserData(38)">update</button>
-  <button (click)="deleteUserData(52)">delete</button>
+  <button (click)="updateUserData({
+    id: 61,
+    ext: 'rttsOk',
+    userId: 1,
+    providerId: 1
+  })">update</button>
+  <button (click)="deleteUserData({
+    id: 61,
+    ext: 'rtts',
+    userId: 1,
+    providerId: 1
+  })">delete</button>
 </div>
 
 

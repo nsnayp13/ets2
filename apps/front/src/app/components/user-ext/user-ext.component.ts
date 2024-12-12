@@ -22,7 +22,6 @@ import { addUserExt, deleteUserExt, loadUserExts, updateUserExt } from './store/
 import { loadUsers } from '../user/store/user.actions';
 import { loadCallProviders } from '../call-provider/store/call-provider.action';
 import { DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
-import { UserExtService } from '../../shared/api/service/user-ext.service';
 import { EntityCollectionService, EntityServices } from '@ngrx/data';
 import { UserExtDataService } from './user-ext-data.service';
 
@@ -43,16 +42,17 @@ import { UserExtDataService } from './user-ext-data.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserExtComponent implements OnInit {
+  // public userExtAll;
+
   private userExtUpdate: UserExtResponse | undefined;
   private userExtOld: UserExtResponse | undefined;
 
   private userExtLastId: number | undefined;
   private userExtAdd: UserExtResponse | undefined;
 
-  private loading$: Observable<boolean>;
-
-  userExtsData$: Observable<any> | undefined;
-  userExtsDataService: EntityCollectionService<any>;
+  private loading$: Observable<boolean> | undefined;
+  userExtDataEntities$: Observable<any> | undefined;
+  // userExtsDataService: EntityCollectionService<any>;
 
   public userExts$: Observable<UserExtsState>;
   public users$: Observable<UsersState>;
@@ -76,13 +76,9 @@ export class UserExtComponent implements OnInit {
       (state) => state.callProviders
     );
 
-    this.userExtsData$ = userExtDataService.entities$;
-    this.loading$ = userExtDataService.loading$;
-
     // Это как дубль с сервисом EntityCollectionServiceBase
-    this.userExtsDataService = entityServices.getEntityCollectionService('UserExt');
-
-    this.getAllUsersData();
+    // Может так проще чтобы не создавать отдельно сервис для новых сущностей
+    // this.userExtsDataService = entityServices.getEntityCollectionService('UserExt');
   }
 
   ngOnInit() {
@@ -94,14 +90,19 @@ export class UserExtComponent implements OnInit {
     this.users$.pipe().subscribe();
     this.callProviders$.pipe().subscribe();
 
-    // this.userExtsDataService.getWithQuery('userId=1');
+    this.userExtDataService.getAll().subscribe((allUser) => {
+      console.log('allUser', allUser);
+    });
 
-    this.userExtsDataService.getAll().subscribe(value => {
-      console.log('userExtsDataService get all ', value)
-    })
+    this.userExtDataEntities$ = this.userExtDataService.entities$;
+    this.loading$ = this.userExtDataService.loading$;
 
+    this.userExtDataEntities$.subscribe((ve) => {
+      console.log('entities$ ve', ve);
+    });
+
+    this.getAllUsersData();
   }
-
 
   public customDisplayExpr(data: ICustomDisplayExpr): string {
     if (data) {
@@ -127,6 +128,8 @@ export class UserExtComponent implements OnInit {
 
     this.userExtAdd = Object.assign({}, newUserExt, { id: this.userExtLastId });
     this.store.dispatch(addUserExt({ userExt: this.userExtAdd }));
+
+    // this.userExtDataService.add(this.userExtAdd);
   }
 
   private updateUser(id: number, userExt: UserExtResponse) {
@@ -136,10 +139,14 @@ export class UserExtComponent implements OnInit {
 
     this.userExtUpdate = Object.assign({}, this.userExtOld, userExt);
     this.store.dispatch(updateUserExt({ id, userExt: this.userExtUpdate }));
+
+    // this.userExtDataService.update(userExt);
+    // this.userExtDataService.updateOneInCache(userExt);
   }
 
   private deleteUser(id: number) {
     this.store.dispatch(deleteUserExt({ id }));
+    // this.userExtDataService.delete(id);
   }
 
   private async processSaving(change: ChangeData) {
@@ -173,18 +180,20 @@ export class UserExtComponent implements OnInit {
   }
 
   getAllUsersData() {
-    this.userExtsDataService.getAll();
+    this.userExtDataService.getAll();
   }
 
   addUserData(userExt: any) {
-    this.userExtsDataService.add(userExt);
-  }
-
-  deleteUserData(userExt: any) {
-    this.userExtsDataService.delete(userExt.id);
+    this.userExtDataService.add(userExt);
   }
 
   updateUserData(userExt: any) {
-    this.userExtsDataService.update(userExt);
+    console.log('userExt.id', userExt);
+    this.userExtDataService.update(userExt);
+    this.userExtDataService.updateOneInCache(userExt);
+  }
+
+  deleteUserData(userExt: any) {
+    this.userExtDataService.delete(userExt.id);
   }
 }

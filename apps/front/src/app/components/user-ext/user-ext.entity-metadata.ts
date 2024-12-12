@@ -1,11 +1,11 @@
 import { DefaultDataServiceConfig, EntityMetadataMap } from '@ngrx/data';
 
+
 const entityMetadata: EntityMetadataMap = {
+  Hero: {},
   User: {},
   UserExt: {
-    entityDispatcherOptions: {
-      // Опции для настройки поведения диспетчера
-    }
+    entityDispatcherOptions: {}
   }
 };
 
@@ -16,12 +16,15 @@ export const entityConfig = {
   pluralNames,
 };
 
+
+// ToDo: Настроить env
+// ToDo: Настроить базовый путь по умолчанию для Store
 export const defaultDataServiceConfig: DefaultDataServiceConfig = {
   root: 'http://localhost:3000/api/',
   entityHttpResourceUrls: {
-    FooBar: {
-      entityResourceUrl: 'http://localhost:3000/api/user-ext',
-      collectionResourceUrl: 'http://localhost:3000/api/user-ext'
+    UserExt: {
+      entityResourceUrl: 'http://localhost:3000/api/user-ext/',
+      collectionResourceUrl: 'http://localhost:3000/api/user-ext/'
     }
   }
 };

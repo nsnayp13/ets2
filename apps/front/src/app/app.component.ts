@@ -10,9 +10,6 @@ import { defaultDataServiceConfig } from './components/user-ext/user-ext.entity-
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
-  providers: [
-    { provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig }
-  ],
 })
 export class AppComponent {
   title = 'front';

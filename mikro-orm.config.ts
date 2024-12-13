@@ -1,4 +1,4 @@
-import { TSMigrationGenerator } from '@mikro-orm/migrations';
+import {TSMigrationGenerator} from '@mikro-orm/migrations';
 import microOrmConfigDev from "./lib/db-config/src/lib/mikro-orm-dev.config";
 
 const microOrmConfig = microOrmConfigDev
@@ -16,4 +16,5 @@ microOrmConfig.migrations = {
   emit: 'ts', // migration_old generation mode
   generator: TSMigrationGenerator, // migration_old generator, e.g. to allow custom formatting
 }
-export default  microOrmConfig
+export default microOrmConfig
+

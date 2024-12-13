@@ -5,8 +5,32 @@ import * as process from "process";
 import * as dotenv from 'dotenv'
 import * as path from "path";
 import {UserEntity, UserExtEntity} from "../../../service/src/lib/entity";
+import {ContractorEntity} from "../../../../apps/back/src/app/service/entity/contractor.entity";
+import {ClientEntity} from "../../../../apps/back/src/app/service/entity/client.entity";
+import {AddressEntity} from "../../../../apps/back/src/app/service/entity/address.entity";
+import {ClientAddressEntity} from "../../../../apps/back/src/app/service/entity/client-address.entity";
+import {ClientContractorEntity} from "../../../../apps/back/src/app/service/entity/client-contractor.entity";
+import {ClientContactEntity} from "../../../../apps/back/src/app/service/entity/client-contact.entity";
+import {ClientAccountEntity} from "../../../../apps/back/src/app/service/entity/client-account.entity";
+import {CompanyEntity} from "../../../../apps/back/src/app/service/entity/company.entity";
+import {ContactEntity} from "../../../../apps/back/src/app/service/entity/contact.entity";
+import {ContactPhoneEntity} from "../../../../apps/back/src/app/service/entity/contact-phone.entity";
+import {PartnerEntity} from "../../../../apps/back/src/app/service/entity/partner.entity";
+import {CallProviderEntity} from "../../../../apps/back/src/app/service/call-provider/call-provider.entity";
+import * as fs from "fs";
+import {BrandEntity} from "../../../../apps/back/src/app/service/testEntity/brand.entity";
+import {ProductEntity} from "../../../../apps/back/src/app/service/testEntity/product.entity";
+import {OfferEntity} from "../../../../apps/back/src/app/service/testEntity/offer.entity";
+import {PartnerMapEntity} from "../../../../apps/back/src/app/service/testEntity/partner-map.entity";
+import {DiscountBrandEntity} from "../../../../apps/back/src/app/service/entity/discount-brand.entity";
+import {AccountEntity} from "../../../../apps/back/src/app/service/entity/account.entity";
+import {ProductShortName, YaDirectAds} from "@ets/service";
 
-const envPath = process.env.LOCAL_ROOT_PATH ? path.join(process.env.LOCAL_ROOT_PATH, '.env') : '.env';
+let envPath = process.env.LOCAL_ROOT_PATH ? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env') : '.prod.env';
+if (!fs.existsSync(envPath)) {
+  envPath = process.env.LOCAL_ROOT_PATH ? path.join(process.env.LOCAL_ROOT_PATH, '.env') : '.env';
+}
+
 dotenv.config({path: envPath, override: true});
 
 console.log(envPath);
@@ -20,7 +44,7 @@ export const microOrmConfigDev: Options = {
   user: process.env.CFG_DB_USERNAME,
   password: process.env.CFG_DB_PASSWORD,
   dbName: process.env.CFG_DB_DATABASE,
-  entities: [UserEntity, UserExtEntity],
+  entities: [UserEntity, UserExtEntity, YaDirectAds, ProductShortName, DiscountBrandEntity, AccountEntity, CallProviderEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity, ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity, ContactPhoneEntity, PartnerEntity, BrandEntity, ProductEntity, OfferEntity, PartnerMapEntity],
   forceUtcTimezone: true,
   timezone: '+03:00',
   pool: {

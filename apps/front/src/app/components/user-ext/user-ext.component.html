@@ -38,14 +38,18 @@
           [displayExpr]="customDisplayExpr"
           valueExpr="id">
         </dxo-lookup>
+        <dxi-validation-rule type="required"></dxi-validation-rule>
       </dxi-column>
-      <dxi-column dataField="ext" caption="Extension"></dxi-column>
+      <dxi-column dataField="ext" caption="Extension">
+        <dxi-validation-rule type="required"></dxi-validation-rule>
+      </dxi-column>
       <dxi-column dataField="providerId" caption="Provider Name">
         <dxo-lookup
           [dataSource]="(callProviderDataEntities$ | async)"
           displayExpr="name"
           valueExpr="id">
         </dxo-lookup>
+        <dxi-validation-rule type="required"></dxi-validation-rule>
       </dxi-column>
 
       <dxo-load-panel [enabled]="true"></dxo-load-panel>

@@ -8,12 +8,6 @@ import { provideStoreDevtools } from '@ngrx/store-devtools';
 import { DefaultDataServiceConfig, provideEntityData, withEffects } from '@ngrx/data';
 import { defaultDataServiceConfig, entityConfig } from './components/user-ext/user-ext.entity-metadata';
 import { provideEffects } from '@ngrx/effects';
-import { UserEffects } from './components/user/store/user.effects';
-import { UserExtEffects } from './components/user-ext/store/user-ext.effects';
-import { CallProviderEffects } from './components/call-provider/store/call-provider.effects';
-import { callProviderReducer } from './components/call-provider/store/call-provider.reducer';
-import { userReducer } from './components/user/store/user.reducer';
-import { userExtReducer } from './components/user-ext/store/user-ext.reducer';
 
 
 export const appConfig: ApplicationConfig = {
@@ -21,11 +15,12 @@ export const appConfig: ApplicationConfig = {
     { provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },
     provideHttpClient(),
     provideStore({
-      userExts: userExtReducer,
-      users: userReducer,
-      callProviders: callProviderReducer,
+      // userExts: userExtReducer,
+      // users: userReducer,
+      // callProviders: callProviderReducer,
     }),
-    provideEffects([UserEffects, UserExtEffects, CallProviderEffects]),
+    // provideEffects([UserEffects, UserExtEffects, CallProviderEffects]),
+    provideEffects(),
     provideClientHydration(),
     provideRouter(appRoutes),
     provideEntityData(entityConfig, withEffects()), // withEffects()

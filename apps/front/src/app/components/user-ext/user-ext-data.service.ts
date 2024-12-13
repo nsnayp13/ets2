@@ -3,10 +3,10 @@ import {
   EntityCollectionServiceBase,
   EntityCollectionServiceElementsFactory
 } from '@ngrx/data';
+import { UserExtResponse } from '@ets/types';
 
 @Injectable({ providedIn: 'root' })
-export class UserExtDataService extends EntityCollectionServiceBase<any> {
-  // EntityCollectionServiceBase для получения записей из entityCache
+export class UserExtDataService extends EntityCollectionServiceBase<UserExtResponse> {
 
   constructor(serviceElementsFactory: EntityCollectionServiceElementsFactory) {
     super('UserExt', serviceElementsFactory);

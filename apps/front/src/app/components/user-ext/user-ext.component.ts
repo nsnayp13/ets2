@@ -4,7 +4,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-  UserExtResponse, ChangeData, ICustomDisplayExpr
+  UserExtResponse, ChangeData, ICustomDisplayExpr, UserResponse, CallProviderResponse
 } from '@ets/types';
 import { Observable } from 'rxjs';
 import {
@@ -15,9 +15,10 @@ import {
   DxSelectBoxModule
 } from 'devextreme-angular';
 import { DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
-import { EntityCollectionService, EntityServices } from '@ngrx/data';
 import { UserExtDataService } from './user-ext-data.service';
-
+import { UsersServiceFacade } from '../../core/facades/users-service.facade';
+import { CallProviderServiceFacade } from '../../core/facades/call-provider-service.facade';
+import { IEditorPreparing } from './user-ext.interface';
 
 @Component({
   selector: 'app-user-ext',
@@ -42,12 +43,10 @@ export class UserExtComponent implements OnInit {
   private userExtAdd: UserExtResponse | undefined;
 
   private loading$: Observable<boolean> | undefined;
-  userExtDataEntities$!: Observable<any>;
-  userDataEntities$!: Observable<any>;
-  callProviderDataEntities$!: Observable<any>;
 
-  userDataService: EntityCollectionService<any>;
-  callProviderDataService: EntityCollectionService<any>;
+  public userExtDataEntities$!: Observable<UserExtResponse[]>;
+  public userDataEntities$!: Observable<UserResponse[]>;
+  public callProviderDataEntities$!: Observable<CallProviderResponse[]>;
 
   public editRowKey?: null = null;
   public isLoading = false;
@@ -55,23 +54,21 @@ export class UserExtComponent implements OnInit {
 
   constructor(
     private userExtDataService: UserExtDataService,
-
-    private entityServices: EntityServices
-  ) {
-    this.userDataService = entityServices.getEntityCollectionService('User');
-    this.callProviderDataService =
-      entityServices.getEntityCollectionService('CallProvider');
-  }
+    private usersServiceFacade: UsersServiceFacade,
+    private callProviderServiceFacade: CallProviderServiceFacade
+  ) {}
 
   ngOnInit() {
     this.userExtDataEntities$ = this.userExtDataService.entities$;
-    this.userDataEntities$ = this.userDataService.entities$;
-    this.callProviderDataEntities$ = this.callProviderDataService.entities$;
+    this.userDataEntities$ = this.usersServiceFacade.userDataEntities$;
+    this.callProviderDataEntities$ = this.callProviderServiceFacade.callProviderDataEntities$;
+
     this.loading$ = this.userExtDataService.loading$;
 
-    this.getUsersData();
     this.getUsersExtData();
-    this.getCallProviderData();
+
+    this.getUsers();
+    this.callProviders();
   }
 
   public customDisplayExpr(data: ICustomDisplayExpr): string {
@@ -93,7 +90,7 @@ export class UserExtComponent implements OnInit {
   private addUser(newUserExt: UserExtResponse) {
     this.userExtDataEntities$.subscribe((userExtData) => {
       this.userExtLastId =
-        Math.max(...userExtData.map((ue: any) => ue.id!)) + 1;
+        Math.max(...userExtData.map((ue: UserExtResponse) => ue.id!)) + 1;
     });
 
     this.userExtAdd = Object.assign({}, newUserExt, { id: this.userExtLastId });
@@ -102,7 +99,7 @@ export class UserExtComponent implements OnInit {
 
   private updateUser(id: number, userExt: UserExtResponse) {
     this.userExtDataEntities$.subscribe((userExtData) => {
-      this.userExtOld = userExtData.find((ue: any) => ue.id === id);
+      this.userExtOld = userExtData.find((ue: UserExtResponse) => ue.id === id);
     });
 
     this.userExtUpdate = Object.assign({}, this.userExtOld, userExt);
@@ -111,6 +108,18 @@ export class UserExtComponent implements OnInit {
 
   private deleteUser(id: number) {
     this.userExtDataService.delete(id);
+  }
+
+  private getUsersExtData() {
+    this.userExtDataService.getAll();
+  }
+
+  public getUsers() {
+    this.usersServiceFacade.getUsersData()
+  }
+
+  public callProviders() {
+    this.callProviderServiceFacade.getCallProviderData()
   }
 
   private async processSaving(change: ChangeData) {
@@ -141,17 +150,5 @@ export class UserExtComponent implements OnInit {
     if (e.parentType === 'dataRow' && e.dataField === 'id') {
       e.editorOptions.disabled = typeof e.row?.data.StateID !== 'number';
     }
-  }
-
-  getUsersData() {
-    this.userDataService.getAll();
-  }
-
-  getUsersExtData() {
-    this.userExtDataService.getAll();
-  }
-
-  getCallProviderData() {
-    this.callProviderDataService.getAll();
   }
 }

@@ -22,11 +22,11 @@ export class UserExtService {
     return this.http.post<UserExtResponse>(this.apiUrl, userExt);
   }
 
-  update(id: any, userExt: any): Observable<UserExtResponse> {
+  update(id: number, userExt: UserExtResponse): Observable<UserExtResponse> {
     return this.http.put<UserExtResponse>(`${this.apiUrl}/${id}`, userExt);
   }
 
-  delete(id: number): Observable<any> {
+  delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 }

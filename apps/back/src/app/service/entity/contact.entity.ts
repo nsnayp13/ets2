@@ -26,6 +26,10 @@ export class ContactEntity {
   @Property({length: 100, nullable: true})
   lastName: string | null;
 
+  /* @description используется, чтобы показать в архиве внутрик карточки клиента */
+  @Property({default: true})
+  enabled: boolean = true;
+
 
   // @ManyToOne({ entity: () => CompanyEntity, nullable: true, index: 'contactPersonCompanyIdx' })
   // company?: Ref<CompanyEntity>;
@@ -56,8 +60,7 @@ export class ContactEntity {
   // @Property({ columnType: 'int2', nullable: true })
   // remindBefore?: number;
   // /**@deprecated  bonus*/
-  // @Property({ default: true })
-  // enabled: boolean = true;
+
 
   @OneToOne({entity: () => ClientContactEntity, mappedBy: 'contact'})
   clientContact?: ClientContactEntity;

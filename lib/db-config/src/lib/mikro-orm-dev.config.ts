@@ -24,6 +24,7 @@ import {OfferEntity} from "../../../../apps/back/src/app/service/testEntity/offe
 import {PartnerMapEntity} from "../../../../apps/back/src/app/service/testEntity/partner-map.entity";
 import {DiscountBrandEntity} from "../../../../apps/back/src/app/service/entity/discount-brand.entity";
 import {AccountEntity} from "../../../../apps/back/src/app/service/entity/account.entity";
+import {ProductShortName, YaDirectAds} from "@ets/service";
 
 let envPath = process.env.LOCAL_ROOT_PATH ? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env') : '.prod.env';
 if (!fs.existsSync(envPath)) {
@@ -43,7 +44,7 @@ export const microOrmConfigDev: Options = {
   user: process.env.CFG_DB_USERNAME,
   password: process.env.CFG_DB_PASSWORD,
   dbName: process.env.CFG_DB_DATABASE,
-  entities: [UserEntity, UserExtEntity, DiscountBrandEntity, AccountEntity, CallProviderEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity, ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity, ContactPhoneEntity, PartnerEntity, BrandEntity, ProductEntity, OfferEntity, PartnerMapEntity],
+  entities: [UserEntity, UserExtEntity, YaDirectAds, ProductShortName, DiscountBrandEntity, AccountEntity, CallProviderEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity, ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity, ContactPhoneEntity, PartnerEntity, BrandEntity, ProductEntity, OfferEntity, PartnerMapEntity],
   forceUtcTimezone: true,
   timezone: '+03:00',
   pool: {

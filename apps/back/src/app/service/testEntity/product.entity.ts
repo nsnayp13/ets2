@@ -13,6 +13,7 @@ import {ProductTypeEntity} from "./product-type.entity";
 import {BrandEntity} from "./brand.entity";
 import {CrossGroupEntity} from "./cross-group.entity";
 import {PriceListEntity} from "./price-list.entity";
+import {ProductShortName, YaDirectAds} from "@ets/service";
 
 @Entity({schema: 'prdt', tableName: 'product'})
 export class ProductEntity {
@@ -42,6 +43,8 @@ export class ProductEntity {
   })
   crossGroup: CrossGroupEntity | null;
 
+  @Property({length: 50, nullable: true, fieldName: 'cross_group_old'})
+  crossGroupIdOld: number | null;
 
   //
   // @Index({name: 'product_idx_name'})
@@ -134,4 +137,11 @@ export class ProductEntity {
   //
   // @OneToOne(() => ProductShortName, {mappedBy: 'product'})
   // productShortName: ProductShortName;
+
+  @OneToOne(() => YaDirectAds, {mappedBy: 'product'})
+  yaDirectAd: YaDirectAds;
+
+  @OneToOne(() => ProductShortName, {mappedBy: 'product'})
+  productShortName: ProductShortName;
+
 }

@@ -1,14 +1,9 @@
 import {
-
   Entity,
-
   ManyToOne,
-
   PrimaryKey,
   Property,
-
 } from '@mikro-orm/core';
-// import {Item} from './Item';
 import {PriceListEntity} from './price-list.entity';
 import {ProductEntity} from './product.entity';
 

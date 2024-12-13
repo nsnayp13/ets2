@@ -82,7 +82,7 @@ export class CronService implements OnApplicationBootstrap {
   }
 
 
-  @Cron(CronExpression.EVERY_3_HOURS)
+  @Cron(CronExpression.EVERY_10_MINUTES)
   @CreateRequestContext()
   async setActive() {
     await this.em.execute('REFRESH MATERIALIZED VIEW public.offer_stock_mv');

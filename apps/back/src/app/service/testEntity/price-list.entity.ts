@@ -110,6 +110,7 @@ export class PriceListEntity {
   // @Property({length: 8, nullable: true})
   // warehouseCode?: string;
 
+  /* @deprecated */
   @ManyToOne({entity: () => MultiplicitySaleTemplateEntity, defaultRaw: '1'})
   multiplicitySaleTemplate!: MultiplicitySaleTemplateEntity;
 

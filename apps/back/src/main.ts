@@ -3,7 +3,7 @@
  * This is only a minimal backend to get started.
  */
 
-import {Logger} from '@nestjs/common';
+import {Logger, ValidationPipe} from '@nestjs/common';
 import {NestFactory} from '@nestjs/core';
 import basicAuth from "express-basic-auth";
 import {AppModule} from './app/app.module';
@@ -16,6 +16,8 @@ async function bootstrap() {
 
   const globalPrefix = 'api';
   app.setGlobalPrefix(globalPrefix);
+
+  app.useGlobalPipes(new ValidationPipe({whitelist: true, transform: true}));
 
   app.use(
     // Paths you want to protect with basic auth

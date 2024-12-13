@@ -40,7 +40,7 @@ export class ContractorService {
   async getContactsHasPhones(contractor: ContractorEntity): Promise<ContactEntity[]> {
     return this.contactRepo.find({
       clientContact: {
-        contact: {phones: {$ne: null}},
+        contact: {enabled: true, phones: {$ne: null}},
         client: {clientContractors: {contractor}}
       }
     }, {populate: ['phones']})

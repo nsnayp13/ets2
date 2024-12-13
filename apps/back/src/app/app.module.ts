@@ -40,6 +40,10 @@ import {BrandEntity} from "./service/testEntity/brand.entity";
 import {PartnerMapEntity} from "./service/testEntity/partner-map.entity";
 import {DiscountBrandEntity} from "./service/entity/discount-brand.entity";
 import {AccountEntity} from "./service/entity/account.entity";
+import {ProductService} from "./service/product/product.service";
+import {OfferQb} from "./service/offer/offer-qb.service";
+import {OfferService} from "./service/offer/offer.service";
+import {OfferController} from "./controller/offer.controller";
 
 @Module({
   imports: [
@@ -69,9 +73,10 @@ import {AccountEntity} from "./service/entity/account.entity";
     UserExtController,
     CallProviderController,
     Ka1cController,
-    ProductController
+    ProductController,
+    OfferController
   ],
-  providers: [AppService, UserService, UserExtService, CallProviderService, UserMapper, UserExtMapper, ClientService, ContractorService],
+  providers: [AppService, ProductService, UserService, UserExtService, CallProviderService, UserMapper, UserExtMapper, ClientService, ContractorService, OfferQb, OfferService],
 })
 export class AppModule {
 }

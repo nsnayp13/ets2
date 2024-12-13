@@ -19,7 +19,5 @@ export class UsersServiceFacade {
 
   public getUsersData() {
     this.userDataService.getAll();
-    console.log('this.userDataEntities$', this.userDataEntities$);
-    console.log('this.userDataService.getAll()', this.userDataService.getAll());
   }
 }

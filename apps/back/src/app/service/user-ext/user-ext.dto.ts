@@ -1,14 +1,18 @@
 import {ApiProperty} from "@nestjs/swagger";
 import {UserExtResponse} from '@ets/types';
+import { IsNumber, IsString } from 'class-validator';
 
 export class CreateUserExtDto implements Omit<UserExtResponse, 'id'> {
   @ApiProperty({example: '1'})
+  @IsNumber()
   userId: number;
 
   @ApiProperty({example: '1'})
+  @IsNumber()
   providerId: number;
 
   @ApiProperty({example: '1'})
+  @IsString()
   ext: string;
 }
 

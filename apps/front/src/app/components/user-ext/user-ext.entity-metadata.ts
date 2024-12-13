@@ -17,8 +17,6 @@ export const entityConfig = {
   pluralNames,
 };
 
-console.log('environment.apiUrl', environment.apiUrl);
-
 export const defaultDataServiceConfig: DefaultDataServiceConfig = {
   root: environment.apiUrl,
   entityHttpResourceUrls: {

@@ -1,8 +1,8 @@
 import {Entity, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
-import {User} from "@ets/types";
+
 
 @Entity({schema: 'mngr', tableName: 'user'})
-export class UserEntity implements User {
+export class UserEntity {
   [OptionalProps]?: 'active' | 'showInListManager' | 'showInMonitor';
 
   @PrimaryKey()
@@ -18,22 +18,22 @@ export class UserEntity implements User {
   // customer ?: Ref<Customer>;
 
   @Property({length: 30, nullable: true})
-  name: string | null;
+  name?: string | null;
 
-  // @ManyToOne({entity: () => Partner, nullable: true, ref: true})
-  // partner ?: Ref<Partner>;
-
-  @Property({length: 30, nullable: true})
-  secondName: string | null;
+  // @ManyToOne({entity: () => PartnerEntity, nullable: true, ref: true})
+  // partner ?: Ref<PartnerEntity>;
 
   @Property({length: 30, nullable: true})
-  lastName: string | null;
+  secondName?: string | null;
+
+  @Property({length: 30, nullable: true})
+  lastName?: string | null;
 
   // @Property({length: 50, nullable: true})
   // position: string | null;
 
   @Property({default: true})
-  active: boolean = true;
+  active?: boolean = true;
   //
   // @ManyToOne({entity: () => Department, nullable: true, ref: true})
   // department ?: Ref<Department>;

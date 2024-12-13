@@ -6,9 +6,9 @@
 // export * from './Item';
 // export * from './Customer';
 // // export * from './User';
-// export * from './CompanyDepartment';
-// export * from './CompanyDepartmentAccount';
-// export * from './Company';
+// export * from './ClientEntity';
+// export * from './ClientAccountEntity';
+// export * from './CompanyEntity';
 // export * from './Brand';
 // // export * from './Customer';
 // export * from './CompanyStatus';
@@ -32,11 +32,11 @@
 // export * from './CallProvider';
 // export * from './UserExt';
 // export * from './CallStatus';
-// export * from './ContactPerson';
-// export * from './ContactPersonPhone';
-// export * from './CompanyDepartmentContactPerson';
+// export * from './ContactEntity';
+// export * from './ContactPhoneEntity';
+// export * from './ClientContactEntity';
 // export * from './CompanyDepartmentUserRate';
-// export * from './Partner';
+// export * from './PartnerEntity';
 // export * from './Loyalty';
 // export * from './LoyaltyProduct';
 // export * from './LoyaltyProductParam';
@@ -63,7 +63,7 @@ export * from './Product';
 export * from './Order';
 export * from './Item';
 export * from './UserEntity';
-export * from './UserExtEntity';
+export * from '../../../../../apps/back/src/app/service/user-ext/user-ext.entity';
 export * from './Requisite';
 export * from './Customer';
 export * from './CompanyDepartment'

@@ -1,11 +1,11 @@
-import {ID, IDNumber} from "./id.types";
-
-export type UserFields = {
+export type UserResponse = {
+  id: number,
   name: string,
   lastName: string,
-  active: boolean
+  active: boolean,
 }
 
-export type UserID = { id: IDNumber }
-
-export type User = UserID & UserFields
+export type UsersState = {
+  id?: number;
+  users: UserResponse[]
+}

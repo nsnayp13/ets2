@@ -9,13 +9,14 @@ import {YaDirectProcessor} from "./ya-direct.processor";
 import {CronService} from "./cron.service";
 import {ScheduleModule} from "@nestjs/schedule";
 import {MikroOrmModule} from "@mikro-orm/nestjs";
-import {microOrmConfigProd} from "@ets/db-config";
+
 import {BitrixService, CustomerService, OdataService, ProductService, YadirectService} from "@ets/service";
 import {BitrixProcessor} from "./bitrix.processor";
+import mikroOrmDevConfig from "../../../../lib/db-config/src/lib/mikro-orm-dev.config";
 
 @Module({
   imports: [
-    MikroOrmModule.forRoot(microOrmConfigProd),
+    MikroOrmModule.forRoot(mikroOrmDevConfig),
     BullModule.forRoot({
       connection: {
         ...RedisConfig,

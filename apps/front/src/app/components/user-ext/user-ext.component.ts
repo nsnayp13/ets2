@@ -1,12 +1,24 @@
-import { Component, OnInit, WritableSignal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component, OnInit
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { User, UserExt, CallProvider } from '@ets/types';
+import {
+  UserExtResponse, ChangeData, ICustomDisplayExpr, UserResponse, CallProviderResponse
+} from '@ets/types';
 import { Observable } from 'rxjs';
-import { Store } from '@ngrx/store';
-import { DxButtonModule, DxCheckBoxModule, DxDataGridModule, DxSelectBoxModule } from 'devextreme-angular';
-import { loadUserExts } from './store/user-ext.actions';
-import { loadUsers } from '../user/store/user.actions';
-import { loadCallProviders } from '../call-provider/store/call-provider.action';
+import {
+  DxButtonModule,
+  DxCheckBoxModule,
+  DxDataGridModule,
+  DxLoadPanelModule,
+  DxSelectBoxModule
+} from 'devextreme-angular';
+import { DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
+import { UserExtDataService } from './user-ext-data.service';
+import { UsersServiceFacade } from '../../core/facades/users-service.facade';
+import { CallProviderServiceFacade } from '../../core/facades/call-provider-service.facade';
+import { IEditorPreparing } from './user-ext.interface';
 
 @Component({
   selector: 'app-user-ext',
@@ -17,65 +29,126 @@ import { loadCallProviders } from '../call-provider/store/call-provider.action';
     DxButtonModule,
     DxSelectBoxModule,
     DxCheckBoxModule,
+    DxLoadPanelModule,
   ],
   templateUrl: './user-ext.component.html',
   styleUrl: './user-ext.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserExtComponent implements OnInit {
-  // userExts$: Observable<UserExt[]>;
-  // users$: Observable<User[]>;
-  // callProviders$: Observable<CallProvider[]>;
+  private userExtUpdate: UserExtResponse | undefined;
+  private userExtOld: UserExtResponse | undefined;
 
-  userExts$: Observable<any>;
-  users$: Observable<any>;
-  callProviders$: Observable<any>;
+  private userExtLastId: number | undefined;
+  private userExtAdd: UserExtResponse | undefined;
 
-  users: any[] = [];
-  // searchText: string | WritableSignal<string> | undefined = undefined;
+  private loading$: Observable<boolean> | undefined;
+
+  public userExtDataEntities$!: Observable<UserExtResponse[]>;
+  public userDataEntities$!: Observable<UserResponse[]>;
+  public callProviderDataEntities$!: Observable<CallProviderResponse[]>;
+
+  public editRowKey?: null = null;
+  public isLoading = false;
+  public loadPanelPosition = { of: '#gridContainer' };
 
   constructor(
-    private store: Store<{ userExts: UserExt[] }>,
-    private storeUser: Store<{ users: User[] }>,
-    private storeCallProvider: Store<{ callProviders: CallProvider[] }>
-  ) {
-    this.userExts$ = store.select((state) => state.userExts);
-    this.users$ = storeUser.select((state) => state.users);
-    this.callProviders$ = storeCallProvider.select(
-      (state) => state.callProviders
-    );
-  }
+    private userExtDataService: UserExtDataService,
+    private usersServiceFacade: UsersServiceFacade,
+    private callProviderServiceFacade: CallProviderServiceFacade
+  ) {}
 
   ngOnInit() {
-    this.store.dispatch(loadUserExts());
-    this.storeUser.dispatch(loadUsers());
-    this.storeCallProvider.dispatch(loadCallProviders());
+    this.userExtDataEntities$ = this.userExtDataService.entities$;
+    this.userDataEntities$ = this.usersServiceFacade.userDataEntities$;
+    this.callProviderDataEntities$ = this.callProviderServiceFacade.callProviderDataEntities$;
 
-    this.userExts$.pipe().subscribe();
-    this.users$.pipe().subscribe();
-    this.callProviders$.pipe().subscribe();
+    this.loading$ = this.userExtDataService.loading$;
+
+    this.getUsersExtData();
+
+    this.getUsers();
+    this.callProviders();
   }
 
-  addUser(user: UserExt) {
-    console.log('addUser', user);
-  }
-
-  editUser(user: UserExt) {
-    console.log('editUser', user);
-  }
-
-  deleteUser(id: number) {
-    console.log('deleteUser', id);
-    //this.store.dispatch(UserExtActions.deleteUserExt({ id }));
-  }
-
-  customDisplayExpr(data: any): any {
+  public customDisplayExpr(data: ICustomDisplayExpr): string {
     if (data) {
       return data.lastName + ' ' + data.name;
     }
+
     return '';
   }
 
-  addRow() {
-    console.log('addRow');
+  public onSaving(e: DxDataGridTypes.SavingEvent) {
+    const change: ChangeData = e.changes[0];
+    if (change) {
+      e.cancel = true;
+      e.promise = this.processSaving(change);
+    }
+  }
+
+  private addUser(newUserExt: UserExtResponse) {
+    this.userExtDataEntities$.subscribe((userExtData) => {
+      this.userExtLastId =
+        Math.max(...userExtData.map((ue: UserExtResponse) => ue.id!)) + 1;
+    });
+
+    this.userExtAdd = Object.assign({}, newUserExt, { id: this.userExtLastId });
+    this.userExtDataService.add(this.userExtAdd);
+  }
+
+  private updateUser(id: number, userExt: UserExtResponse) {
+    this.userExtDataEntities$.subscribe((userExtData) => {
+      this.userExtOld = userExtData.find((ue: UserExtResponse) => ue.id === id);
+    });
+
+    this.userExtUpdate = Object.assign({}, this.userExtOld, userExt);
+    this.userExtDataService.update(this.userExtUpdate);
+  }
+
+  private deleteUser(id: number) {
+    this.userExtDataService.delete(id);
+  }
+
+  private getUsersExtData() {
+    this.userExtDataService.getAll();
+  }
+
+  public getUsers() {
+    this.usersServiceFacade.getUsersData()
+  }
+
+  public callProviders() {
+    this.callProviderServiceFacade.getCallProviderData()
+  }
+
+  private async processSaving(change: ChangeData) {
+    this.isLoading = true;
+
+    try {
+      if (change.type == 'insert') {
+        if (change.data) {
+          this.addUser(change.data);
+        }
+      }
+      if (change.type == 'remove') {
+        this.deleteUser(change.key);
+      }
+      if (change.type == 'update') {
+        if (change.data) {
+          this.updateUser(change.key, change.data);
+        }
+      }
+
+      this.editRowKey = null;
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
+  public onEditorPreparing(e: any) {
+    if (e.parentType === 'dataRow' && e.dataField === 'id') {
+      e.editorOptions.disabled = typeof e.row?.data.StateID !== 'number';
+    }
   }
 }

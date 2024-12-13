@@ -1,0 +1,147 @@
+import {
+  Collection,
+  Entity,
+  Index, ManyToOne, OneToMany, OneToOne,
+  PrimaryKey,
+  Property,
+} from '@mikro-orm/core';
+
+// import {ProductShortName, YaDirectAds} from "../entity_new";
+import {OfferEntity} from "./offer.entity";
+
+import {ProductTypeEntity} from "./product-type.entity";
+import {BrandEntity} from "./brand.entity";
+import {CrossGroupEntity} from "./cross-group.entity";
+import {PriceListEntity} from "./price-list.entity";
+import {ProductShortName, YaDirectAds} from "@ets/service";
+
+@Entity({schema: 'prdt', tableName: 'product'})
+export class ProductEntity {
+
+
+  @PrimaryKey({columnType: 'bigint'})
+  id!: number;
+
+  @Property({length: 6, defaultRaw: 'now()', fieldName: 'dc'})
+  dateCreate!: Date;
+
+
+  @Index({name: 'product_idx_oem'})
+  @Property({length: 50, nullable: false})
+  oem: string;
+
+  @ManyToOne({entity: () => BrandEntity, nullable: false})
+  brand: BrandEntity;
+
+  @OneToMany(() => OfferEntity, (offer) => offer.product)
+  offers = new Collection<OfferEntity>(this);
+
+
+  @ManyToOne({
+    entity: () => CrossGroupEntity,
+    nullable: true,
+  })
+  crossGroup: CrossGroupEntity | null;
+
+  @Property({length: 50, nullable: true, fieldName: 'cross_group_old'})
+  crossGroupIdOld: number | null;
+
+  //
+  // @Index({name: 'product_idx_name'})
+  // @Property({length: 255, nullable: true})
+  // name?: string;
+  //
+  // @Index({name: 'idx_product_cross_group'})
+  // @Property({columnType: 'int8', nullable: true})
+  // crossGroupOld?: string;
+  //
+
+  //
+  // @Index({name: 'product_idx_weight'})
+  // @Property({columnType: 'numeric', nullable: true})
+  // weight?: string;
+  //
+  // @Index({name: 'product_idx'})
+  // @Property({default: false})
+  // makeDel: boolean = false;
+  //
+  // @Unique({name: 'product_idx1'})
+  // @Property({nullable: true})
+  // idAllNum?: number;
+  //
+  // @Property({length: 255, nullable: true})
+  // vendorNumber?: string;
+  //
+  // @Property({nullable: true})
+  // qtp?: number;
+  //
+  // // @Index({ name: 'product_idx_code_1c' })
+  // // @Property({ fieldName: 'code_1c', length: 8, nullable: true })
+  // // code1c?: string;
+  //
+  // @Property({fieldName: 'name_1c', length: 255, nullable: true})
+  // name1c?: string;
+  //
+  // @ManyToOne({
+  //   entity: () => ProductGroup,
+  //
+  //   //
+  //   nullable: true,
+  //   index: 'product_idx2',
+  //   ref: true,
+  // })
+  // productGroup?: Ref<ProductGroup>;
+  //
+  @ManyToOne({
+    entity: () => ProductTypeEntity,
+    defaultRaw: '5',
+    nullable: false
+  })
+  productType: ProductTypeEntity;
+  //
+  // @Property({columnType: 'text', nullable: true})
+  // comment?: string;
+  //
+  // @Property({nullable: true})
+  // nameEn?: string;
+  //
+  // @OneToMany(() => Kit, (kit) => kit.part)
+  // kitProducts = new Collection<Kit>(this);
+  //
+
+  //
+  // @OneToMany(() => ProductSpecialGroup, (group) => group.product)
+  // specialGroups = new Collection<ProductSpecialGroup>(this);
+  //
+  // // @OneToOne({ entity: () => LoyaltyProductParam,  ref: true })
+  // // loyaltyProductParam!: Ref<LoyaltyProductParam>;
+  //
+  // @OneToMany(() => LoyaltyProductOffer, (loyaltyOffers) => loyaltyOffers.product)
+  // loyaltyOffers = new Collection<LoyaltyProductOffer>(this);
+  //
+  // @OneToMany(() => RealizationProduct, (rp) => rp.product)
+  // realizationProduct = new Collection<RealizationProduct>(this);
+  //
+  // @OneToMany(() => LoyaltyRealization, (lr) => lr.product)
+  // loyaltyRealizations = new Collection<LoyaltyRealization>(this);
+  //
+  // // @OneToMany(() => Kit, (kit) => kit.part)
+  // // kitsProducts = new Collection<Kit>(this);
+  //
+  // // @OneToOne({ entity: () => KitMain,  primary: true })
+  // // kit: KitMain;
+
+
+  // @OneToOne(() => YaDirectAds, {mappedBy: 'product'})
+  // yaDirectAd: YaDirectAds;
+  //
+  // @OneToOne(() => ProductShortName, {mappedBy: 'product'})
+  // productShortName: ProductShortName;
+
+  @OneToOne(() => YaDirectAds, {mappedBy: 'product'})
+  yaDirectAd: YaDirectAds;
+
+  @OneToOne(() => ProductShortName, {mappedBy: 'product'})
+  productShortName: ProductShortName;
+
+}

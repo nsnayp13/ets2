@@ -22,7 +22,7 @@ export class BitrixProcessor extends WorkerHost {
 
 
     this.logger.debug('start bx')
-    if (job.name === 'yaDirectCall' || job.name === 'requestCallback') {
+    if (job.name === 'yaDirectCall' || job.name === 'requestCallback' || job.name === 'unknownPhone') {
       let contactId = null;
       const phoneNumber = formatPhoneNumber(job.data.phoneNumber.toString());
       const contacts = (await this.bitrixService.contactFind({
@@ -46,7 +46,15 @@ export class BitrixProcessor extends WorkerHost {
         })).result
       }
 
-      const title = job.name === 'yaDirectCall' ? 'Звонок Яндекс.Директ' : 'Запрос обратного звонка с сайта'
+
+      let title = ''
+      if (job.name === 'yaDirectCall') {
+        title = 'Звонок Яндекс.Директ'
+      } else if (job.name === 'requestCallback') {
+        title = 'Запрос обратного звонка с сайта'
+      } else if (job.name === 'unknownPhone') {
+        title = 'Звонок без контакта в админке'
+      }
 
       const res1 = await this.bitrixService.createDeal({
         "fields": {

@@ -1,0 +1,161 @@
+import {Entity, OneToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
+import {ClientAccountEntity} from './client-account.entity';
+
+@Entity({schema: 'cstmr', tableName: 'customer'})
+export class AccountEntity {
+  @PrimaryKey({columnType: 'int8'})
+  id!: number;
+
+  @Property({length: 6, nullable: true, defaultRaw: 'now()', fieldName: 'dc'})
+  dateCreate?: Date = new Date();
+
+  // @Property({length: 6, nullable: true, defaultRaw: 'now()'})
+  // dm?: Date;
+
+  // @ManyToOne({entity: () => CompanyEntity, nullable: true, index: 'customer_idx', ref: true})
+  // company?: Ref<CompanyEntity>;
+
+  // @Property({length: 150, nullable: true})
+  // name?: string;
+  //
+  // @Property({length: 150, nullable: true})
+  // secondName?: string;
+  //
+  // @Property({length: 150, nullable: true})
+  // lastName?: string;
+  //
+  // @Property({length: 150, nullable: true})
+  // email?: string;
+  //
+  // @Property({columnType: 'int8', nullable: true})
+  // phone?: string;
+  //
+  // @Property({columnType: 'int2', nullable: true})
+  // maxQueryCount?: number;
+  //
+  // @Property({columnType: 'int2', nullable: true})
+  // queryByDay?: number;
+  //
+  // @Property({length: 6, nullable: true})
+  // lastQueryDt?: Date;
+  //
+  // @ManyToOne({entity: () => DDiscountType, fieldName: 'discount_type', nullable: true, ref: true})
+  // discountType?: Ref<DDiscountType>;
+  //
+  // @Property({nullable: true})
+  // active?: boolean;
+  //
+  // @Property({length: 100, nullable: true})
+  // login?: string;
+  //
+  // @Property({length: 50, nullable: true})
+  // password?: string;
+  //
+  // @Property({columnType: 'inet', nullable: true})
+  // ip?: unknown;
+  //
+  // @Property({length: 6, nullable: true})
+  // dl?: Date;
+  //
+  // @Property({columnType: 'date', nullable: true})
+  // de?: string;
+  //
+  // @Property({default: false})
+  // smartPrice: boolean = false;
+  //
+  // @ManyToOne({entity: () => City, nullable: true, ref: true})
+  // city?: Ref<City>;
+  //
+  // @ManyToOne({entity: () => Region, nullable: true, ref: true})
+  // region?: Ref<Region>;
+  //
+  // @Property({columnType: 'numeric', nullable: true})
+  // lat?: string;
+  //
+  // @Property({columnType: 'numeric', nullable: true})
+  // lon?: string;
+  //
+  // @Property({columnType: 'int8', nullable: true})
+  // phoneWork?: string;
+  //
+  // @Property({columnType: 'text', nullable: true})
+  // address?: string;
+  //
+  // @Property({columnType: 'json', nullable: true})
+  // info?: string;
+  //
+  // @Property({columnType: 'numeric', nullable: true})
+  // apm?: string;
+  //
+  // @ManyToOne({entity: () => PartnerEntity, defaultRaw: '1', index: 'customer_idx_branch', ref: true})
+  // branch!: Ref<PartnerEntity>;
+  //
+  // @Property({nullable: true})
+  // deliveryFree?: boolean;
+  //
+  // @Property({nullable: true})
+  // df?: boolean;
+  //
+  // @Property({nullable: true})
+  // bxId?: number;
+  //
+  // @Property({nullable: true})
+  // visible?: boolean;
+  //
+  // @Property({columnType: 'int8', nullable: true})
+  // bxLeadId?: string;
+  //
+  // @Property({nullable: true})
+  // bxManagerId?: number;
+  //
+  // @ManyToOne({entity: () => UserEntity, nullable: true, ref: true})
+  // user?: Ref<UserEntity>;
+  //
+  // @Property({nullable: true, default: false})
+  // isPrivatePerson?: boolean = false;
+  //
+  // @Property({nullable: true})
+  // defaultRequisiteId?: number;
+  //
+  // @Property({nullable: true})
+  // miheevCold?: boolean;
+  //
+  // @Property({nullable: true})
+  // utmSource?: string;
+  //
+  // @Property({nullable: true})
+  // statusCustomerId?: number;
+  //
+  // @Property({length: 6, nullable: true})
+  // dateAccept?: Date;
+  //
+  // @Property({nullable: true, default: false})
+  // creditSiteEnabled?: boolean = false;
+  //
+  // @Property({nullable: true, default: false})
+  // minOrderLimit?: boolean = false;
+  //
+  // @Property({default: false})
+  // apiEnabled: boolean = false;
+  //
+  // @Property({columnType: 'int2', nullable: true, default: 50})
+  // maxCatalogHit?: number = 50;
+  //
+  // @Property({nullable: true, default: false})
+  // hideCheap?: boolean = false;
+  //
+  // @Property({nullable: true, default: 5000})
+  // hideCheapValue?: number = 5000;
+  //
+  // @Property({default: false})
+  // complexEnabled: boolean = false;
+  //
+  // @ManyToOne({entity: () => MinOrderSum, nullable: true, ref: true})
+  // minOrderSum?: Ref<MinOrderSum>;
+  //
+  // @Property({default: true})
+  // enabled: boolean = true;
+
+  @OneToOne({entity: () => ClientAccountEntity, mappedBy: 'account'})
+  clientAccount?: ClientAccountEntity;
+}

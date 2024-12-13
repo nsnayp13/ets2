@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { map, mergeMap, tap } from 'rxjs/operators';
 import { UserResponse } from '@ets/types';
 import { loadUsersSuccess, UserActions } from './user.actions';
+import { environment } from '../../../../environments/environment';
 
 @Injectable()
 export class UserEffects {
@@ -13,7 +14,7 @@ export class UserEffects {
     this.actions$.pipe(
       ofType(UserActions.loadUsers),
       mergeMap(() =>
-        this.http.get<UserResponse[]>('http://localhost:3000/api/users').pipe(
+        this.http.get<UserResponse[]>(`${environment.apiUrl}/users`).pipe(
           // tap(value => { console.log('Effects User', value) }),
           map(users => loadUsersSuccess({ users }))
         )

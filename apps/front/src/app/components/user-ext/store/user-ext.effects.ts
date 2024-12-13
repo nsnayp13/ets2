@@ -6,6 +6,7 @@ import * as UserExtActions from './user-ext.actions';
 import { UserExtResponse } from '@ets/types';
 import { of } from 'rxjs';
 import { UserExtService } from '../../../shared/api/service/user-ext.service';
+import { environment } from '../../../../environments/environment';
 
 @Injectable()
 export class UserExtEffects {
@@ -19,7 +20,7 @@ export class UserExtEffects {
     this.actions$.pipe(
       ofType(UserExtActions.loadUserExts),
       mergeMap(() =>
-        this.http.get<UserExtResponse[]>('http://localhost:3000/api/user-ext').pipe(
+        this.http.get<UserExtResponse[]>(`${environment.apiUrl}/user-ext`).pipe(
           map(userExts => UserExtActions.loadUserExtsSuccess({ userExts }))
         )
       )

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { HttpClient } from '@angular/common/http';
 import { CreateCallProviderDto } from '@ets/dto';
+import { environment } from '../../../../environments/environment';
 
 @Injectable()
 export class ProviderService {
@@ -8,7 +9,7 @@ export class ProviderService {
 
   public getProviders() {
     return this.http.get<CreateCallProviderDto>(
-      `http://localhost:3000/api/call-provider`
+      `${environment.apiUrl}/call-provider`
     );
   }
 }

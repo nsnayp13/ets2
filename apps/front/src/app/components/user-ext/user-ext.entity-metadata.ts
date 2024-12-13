@@ -1,4 +1,5 @@
 import { DefaultDataServiceConfig, EntityMetadataMap } from '@ngrx/data';
+import { environment } from '../../../environments/environment';
 
 
 const entityMetadata: EntityMetadataMap = {
@@ -16,23 +17,21 @@ export const entityConfig = {
   pluralNames,
 };
 
-
-// ToDo: Настроить env
-// ToDo: Настроить базовый путь по умолчанию для Store
 export const defaultDataServiceConfig: DefaultDataServiceConfig = {
-  root: 'http://localhost:3000/api/',
+  // root: 'http://localhost:3000/api/',
+  root: environment.apiUrl,
   entityHttpResourceUrls: {
     UserExt: {
-      entityResourceUrl: 'http://localhost:3000/api/user-ext/',
-      collectionResourceUrl: 'http://localhost:3000/api/user-ext/'
+      entityResourceUrl: `${environment.apiUrl}/user-ext/`,
+      collectionResourceUrl: `${environment.apiUrl}/user-ext/`,
     },
     User: {
-      entityResourceUrl: 'http://localhost:3000/api/users/',
-      collectionResourceUrl: 'http://localhost:3000/api/users/'
+      entityResourceUrl: `${environment.apiUrl}/users/`,
+      collectionResourceUrl: `${environment.apiUrl}/users/`,
     },
     CallProvider: {
-      entityResourceUrl: 'http://localhost:3000/api/call-provider/',
-      collectionResourceUrl: 'http://localhost:3000/api/call-provider/'
-    }
-  }
+      entityResourceUrl: `${environment.apiUrl}/call-provider/`,
+      collectionResourceUrl: `${environment.apiUrl}/call-provider/`,
+    },
+  },
 };

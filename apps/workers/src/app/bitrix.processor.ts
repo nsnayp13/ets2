@@ -56,17 +56,22 @@ export class BitrixProcessor extends WorkerHost {
         title = 'Звонок без контакта в админке'
       }
 
-      const res1 = await this.bitrixService.createDeal({
-        "fields": {
-          "TITLE": title,
-          "STATUS_ID": "C1:NEW",
-          "CATEGORY_ID": 1,
-          "OPENED": "Y",
-          "CONTACT_ID": contactId,
-        }
-      })
+      if (contacts.length > 0 && job.name === 'unknownPhone') {
+        return 'already exist'
+      } else {
+        const res1 = await this.bitrixService.createDeal({
+          "fields": {
+            "TITLE": title,
+            "STATUS_ID": "C1:NEW",
+            "CATEGORY_ID": 1,
+            "OPENED": "Y",
+            "CONTACT_ID": contactId,
+          }
+        })
 
-      return res1;
+        return res1;
+      }
+
 
     }
 

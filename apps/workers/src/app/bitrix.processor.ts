@@ -53,7 +53,7 @@ export class BitrixProcessor extends WorkerHost {
       } else if (job.name === 'requestCallback') {
         title = 'Запрос обратного звонка с сайта'
       } else if (job.name === 'unknownPhone') {
-        title = 'Звонок без контакта в админке'
+        title = `Звонок ${job.data.incoming === true ? `входящий` : `исходящий`} без контакта в админке`
       }
 
       const res1 = await this.bitrixService.createDeal({

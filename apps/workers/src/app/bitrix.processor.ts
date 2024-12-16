@@ -53,20 +53,26 @@ export class BitrixProcessor extends WorkerHost {
       } else if (job.name === 'requestCallback') {
         title = 'Запрос обратного звонка с сайта'
       } else if (job.name === 'unknownPhone') {
-        title = `Звонок ${job.data.incoming === true ? `входящий` : `исходящий`} без контакта в админке`
+        title = `Звонок (${job.data.incoming === true ? `входящий` : `исходящий`}) без контакта в админке`
       }
 
-      const res1 = await this.bitrixService.createDeal({
-        "fields": {
-          "TITLE": title,
-          "STATUS_ID": "C1:NEW",
-          "CATEGORY_ID": 1,
-          "OPENED": "Y",
-          "CONTACT_ID": contactId,
-        }
-      })
 
-      return res1;
+      if (contacts.length > 0 && job.name === 'unknownPhone') {
+        return 'Already exist'
+      } else {
+        const res1 = await this.bitrixService.createDeal({
+          "fields": {
+            "TITLE": title,
+            "STATUS_ID": "C1:NEW",
+            "CATEGORY_ID": 1,
+            "OPENED": "Y",
+            "CONTACT_ID": contactId,
+          }
+        })
+
+        return res1;
+      }
+
 
     }
 

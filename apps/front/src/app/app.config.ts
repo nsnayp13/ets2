@@ -14,12 +14,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     { provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },
     provideHttpClient(withFetch()),
-    provideStore({
-      // userExts: userExtReducer,
-      // users: userReducer,
-      // callProviders: callProviderReducer,
-    }),
-    // provideEffects([UserEffects, UserExtEffects, CallProviderEffects]),
+    provideStore({}),
     provideEffects(),
     provideClientHydration(),
     provideRouter(appRoutes),

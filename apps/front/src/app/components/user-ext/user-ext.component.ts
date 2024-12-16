@@ -1,6 +1,6 @@
 import {
   ChangeDetectionStrategy,
-  Component, OnInit
+  Component, ComponentFactoryResolver, OnInit, ViewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -36,6 +36,9 @@ import { IEditorPreparing } from './user-ext.interface';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserExtComponent implements OnInit {
+  value: any = null;
+
+
   private userExtUpdate: UserExtResponse | undefined;
   private userExtOld: UserExtResponse | undefined;
 
@@ -55,7 +58,9 @@ export class UserExtComponent implements OnInit {
   constructor(
     private userExtDataService: UserExtDataService,
     private usersServiceFacade: UsersServiceFacade,
-    private callProviderServiceFacade: CallProviderServiceFacade
+    private callProviderServiceFacade: CallProviderServiceFacade,
+
+    private componentFactoryResolver: ComponentFactoryResolver
   ) {}
 
   ngOnInit() {
@@ -151,4 +156,5 @@ export class UserExtComponent implements OnInit {
       e.editorOptions.disabled = typeof e.row?.data.StateID !== 'number';
     }
   }
+
 }

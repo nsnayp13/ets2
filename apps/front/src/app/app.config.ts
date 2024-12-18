@@ -18,7 +18,7 @@ export const appConfig: ApplicationConfig = {
     provideEffects(),
     provideClientHydration(),
     provideRouter(appRoutes),
-    provideEntityData(entityConfig, withEffects()), // withEffects()
+    provideEntityData(entityConfig, withEffects()),
     provideStoreDevtools({
       maxAge: 25, // Retains last 25 states
       logOnly: !isDevMode(), // Restrict extension to log-only mode

@@ -1,6 +1,13 @@
-import { AfterViewInit, Component, ComponentFactoryResolver, OnInit, ViewChild, ViewContainerRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { UserExtComponent } from '../user-ext/user-ext.component';
+import {
+  AfterViewInit,
+  Component,
+  ComponentFactoryResolver,
+  Inject,
+  OnInit, PLATFORM_ID,
+  ViewChild,
+  ViewContainerRef
+} from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 
 @Component({
   selector: 'app-start',
@@ -9,29 +16,37 @@ import { UserExtComponent } from '../user-ext/user-ext.component';
   templateUrl: './start.component.html',
   styleUrl: './start.component.css',
 })
-export class StartComponent implements AfterViewInit {
+export class StartComponent implements AfterViewInit, OnInit {
   @ViewChild('table', { read: ViewContainerRef }) table!: ViewContainerRef;
+
+  isBrowser: boolean | undefined;
+  isServer: boolean | undefined;
 
   constructor(
     private componentFactoryResolver: ComponentFactoryResolver,
-  ) {}
+    @Inject(PLATFORM_ID) platformId: any) {
+    this.isBrowser = isPlatformBrowser(platformId);
+  }
+
+  ngOnInit() {
+    console.log('isBrowser', this.isBrowser);
+  }
 
   ngAfterViewInit() {
-    if (typeof window !== 'undefined') {
+    if(this.isBrowser) {
       this.loadTableUserExt();
     }
   }
 
-  public loadTableUserExt() {
+  async loadTableUserExt() {
+    const dynamicImportUserExt = await import('../user-ext/user-ext.component');
+
     const userExtComponent =
-      this.componentFactoryResolver.resolveComponentFactory(UserExtComponent);
+      this.componentFactoryResolver.resolveComponentFactory(
+        dynamicImportUserExt.UserExtComponent
+      );
 
     this.table?.clear();
-    const userExtComponentRef =
-      this.table?.createComponent(userExtComponent);
-
-    (<UserExtComponent>(
-      userExtComponentRef?.instance
-    ))
+    const userExtComponentRef = this.table?.createComponent(userExtComponent);
   }
 }

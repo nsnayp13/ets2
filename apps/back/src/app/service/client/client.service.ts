@@ -31,4 +31,27 @@ export class ClientService {
   }
 
 
+  /* Возвращает список клиентов, которые не покупали (реализации) за период, */
+  async findUnsaledPeriod(period: { start: Date, end: Date }) {
+    return this.clientRepo.find({
+      clientContractors: {
+        contractor: {
+          realizations: {
+
+            $or: [
+              {period: {$lte: period.start, $gte: period.end}},
+              {id: null}
+            ],
+
+            period: {$gte: period.end},
+
+            // id: null,
+            // period: {$gte: period.start, $lte: period.end}
+          }
+        }
+      }
+    })
+  }
+
+
 }

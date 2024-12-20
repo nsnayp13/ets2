@@ -11,6 +11,7 @@ import {DiscountBrandEntity} from "../service/entity/discount-brand.entity";
 import {AccountEntity} from "../service/entity/account.entity";
 import {ProductService} from "../service/product/product.service";
 import {OfferService} from "../service/offer/offer.service";
+import {ClientService} from "../service/client/client.service";
 
 
 export type ProductFind = {
@@ -41,7 +42,21 @@ export class ProductController {
     @InjectRepository(AccountEntity) private accountRepo: EntityRepository<AccountEntity>,
     private productService: ProductService,
     private offerService: OfferService,
+    private clientService: ClientService,
   ) {
+  }
+
+
+  @ApiResponse({
+    status: 200,
+    description: 'findUnsaled',
+    type: String,
+    isArray: true
+  })
+
+  @Get('findUnsaled')
+  async findUnsaled(@Param() params: { article: string }): Promise<any> {
+    return this.clientService.findUnsaledPeriod({start: new Date('2024-08-01'), end: new Date('2024-12-01')})
   }
 
 

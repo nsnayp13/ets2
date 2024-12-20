@@ -6,6 +6,7 @@ import {
 
 } from '@mikro-orm/core';
 import {ClientContractorEntity} from './client-contractor.entity';
+import {RealizationEntity} from "../testEntity/realization.entity";
 
 @Entity({schema: 'cstmr', tableName: 'requisite'})
 export class ContractorEntity {
@@ -129,6 +130,6 @@ export class ContractorEntity {
   @OneToMany(() => ClientContractorEntity, (companyDepartmentContractor) => companyDepartmentContractor.contractor)
   clientContractors = new Collection<ClientContractorEntity>(this);
 
-  // @OneToMany(() => Realization, (realization) => realization.contractor)
-  // realizations = new Collection<Realization>(this);
+  @OneToMany(() => RealizationEntity, (realization) => realization.contractor)
+  realizations = new Collection<RealizationEntity>(this);
 }

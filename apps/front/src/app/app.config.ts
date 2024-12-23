@@ -2,7 +2,7 @@ import { ApplicationConfig, isDevMode } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { appRoutes } from './app.routes';
 import { provideClientHydration } from '@angular/platform-browser';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withFetch } from '@angular/common/http';
 import { provideStore } from '@ngrx/store';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
 import { DefaultDataServiceConfig, provideEntityData, withEffects } from '@ngrx/data';
@@ -13,17 +13,12 @@ import { provideEffects } from '@ngrx/effects';
 export const appConfig: ApplicationConfig = {
   providers: [
     { provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },
-    provideHttpClient(),
-    provideStore({
-      // userExts: userExtReducer,
-      // users: userReducer,
-      // callProviders: callProviderReducer,
-    }),
-    // provideEffects([UserEffects, UserExtEffects, CallProviderEffects]),
+    provideHttpClient(withFetch()),
+    provideStore({}),
     provideEffects(),
     provideClientHydration(),
     provideRouter(appRoutes),
-    provideEntityData(entityConfig, withEffects()), // withEffects()
+    provideEntityData(entityConfig, withEffects()),
     provideStoreDevtools({
       maxAge: 25, // Retains last 25 states
       logOnly: !isDevMode(), // Restrict extension to log-only mode

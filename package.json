@@ -7,6 +7,8 @@
     "nx": "node ./node_modules/nx/bin/nx",
     "deploy": "yarn pm2 deploy production",
     "build": "nx run-many -t build -p workers back telegram",
+    "build:stats": "nx build front --stats-json",
+    "analysis-bundle": "esbuild-visualizer --metadata dist\\apps\\front\\stats.json",
     "start:prod": "yarn pm2 startOrRestart ecosystem.config.js --env production",
     "gen-odata": "odata2ts"
   },
@@ -97,6 +99,7 @@
     "@typescript-eslint/eslint-plugin": "^7.16.0",
     "@typescript-eslint/parser": "^7.16.0",
     "@typescript-eslint/utils": "^7.16.0",
+    "esbuild-visualizer": "^0.6.0",
     "eslint": "~8.57.0",
     "eslint-config-prettier": "^9.0.0",
     "jasmine-marbles": "~0.9.1",

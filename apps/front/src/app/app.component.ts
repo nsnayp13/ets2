@@ -1,10 +1,10 @@
 import { Component } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { UserExtComponent } from './components/user-ext/user-ext.component';
+import { StartComponent } from './components/start/start.component';
 
 @Component({
   standalone: true,
-  imports: [RouterModule, UserExtComponent],
+  imports: [RouterModule, StartComponent],
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',

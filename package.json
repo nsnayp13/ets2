@@ -7,13 +7,15 @@
     "nx": "node ./node_modules/nx/bin/nx",
     "deploy": "yarn pm2 deploy production",
     "build": "nx run-many -t build -p workers back telegram",
-    "build:stats": "nx build front --stats-json",
-    "analysis-bundle": "esbuild-visualizer --metadata dist\\apps\\front\\stats.json",
     "start:prod": "yarn pm2 startOrRestart ecosystem.config.js --env production",
     "gen-odata": "odata2ts",
     "build:ssr": "ng build --prod && ng run front:server:production",
-    "back:nest": "node dist/apps/back/main.js -p 3002",
-    "front:server:ssr": "node dist/apps/front/server/server.mjs"
+    "b:front": "nx build front --configuration production",
+    "b:back": "nx build back",
+    "start:front:dist": "node dist/apps/front/server/server.mjs",
+    "start:back:dist": "node dist/apps/back/main.js",
+    "build:stats": "nx build front --stats-json",
+    "analysis-bundle": "esbuild-visualizer --metadata dist\\apps\\front\\stats.json"
   },
   "private": true,
   "dependencies": {

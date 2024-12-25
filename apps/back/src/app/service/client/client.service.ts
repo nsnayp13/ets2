@@ -4,6 +4,7 @@ import {InjectRepository} from "@mikro-orm/nestjs";
 import {ClientEntity} from "../entity/client.entity";
 import {AddressEntity} from "../entity/address.entity";
 import {ContractorEntity} from "../entity/contractor.entity";
+import {ClientQb} from "./client.qb";
 
 @Injectable()
 export class ClientService {
@@ -11,6 +12,7 @@ export class ClientService {
     private readonly em: EntityManager,
     @InjectRepository(ClientEntity) private clientRepo: EntityRepository<ClientEntity>,
     @InjectRepository(AddressEntity) private addressRepo: EntityRepository<AddressEntity>,
+    private clientQb: ClientQb
   ) {
   }
 
@@ -32,26 +34,18 @@ export class ClientService {
 
 
   /* Возвращает список клиентов, которые не покупали (реализации) за период, */
-  async findUnsaledPeriod(period: { start: Date, end: Date }) {
-    return this.clientRepo.find({
-      clientContractors: {
-        contractor: {
-          realizations: {
+  async noRealizationPeriod(period: { start: Date, end: Date }) {
 
-            $or: [
-              {period: {$lte: period.start, $gte: period.end}},
-              {id: null}
-            ],
+    const qb = this.clientQb.create().noRealizationPeriod(period)
+    return qb.getResult()
 
-            period: {$gte: period.end},
-
-            // id: null,
-            // period: {$gte: period.start, $lte: period.end}
-          }
-        }
-      }
-    })
   }
 
+  async hasRealizationPeriod(period: { start: Date, end: Date }) {
+
+    const qb = this.clientQb.create().hasRealizationPeriod(period)
+    return qb.getResult()
+
+  }
 
 }

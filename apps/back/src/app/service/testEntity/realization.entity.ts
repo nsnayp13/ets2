@@ -35,7 +35,7 @@ export class RealizationEntity {
 
   // @swaggerProperty({type: 'string', required: true})
   @Property({columnType: 'numeric'})
-  debit!: string;
+  debit!: number;
 
   // @swaggerProperty({type: 'boolean', required: true})
 
@@ -44,7 +44,7 @@ export class RealizationEntity {
 
   // @swaggerProperty({type: 'string', required: true})
   @PrimaryKey({columnType: 'int8'})
-  id!: string;
+  id!: number;
 
 
   @Property({length: 255})

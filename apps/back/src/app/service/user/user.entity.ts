@@ -1,4 +1,6 @@
-import {Entity, PrimaryKey, Property} from '@mikro-orm/core';
+import {Collection, Entity, OneToMany, PrimaryKey, Property} from '@mikro-orm/core';
+import {RealizationProductEntity} from "../testEntity/realization-product.entity";
+import {CallEntity} from "../testEntity/call.entity";
 
 @Entity({schema: 'mngr', tableName: 'user'})
 
@@ -17,4 +19,7 @@ export class UserEntity {
 
   @Property({default: true})
   active?: boolean = true;
+
+  @OneToMany(() => CallEntity, (product) => product.user)
+  calls = new Collection<CallEntity>(this);
 }

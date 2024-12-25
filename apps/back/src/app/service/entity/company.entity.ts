@@ -17,7 +17,7 @@ export class CompanyEntity {
 
 
   @PrimaryKey({columnType: 'int8'})
-  id!: string;
+  id!: number;
 
   @Property({length: 6, nullable: false, defaultRaw: 'now()', fieldName: 'dc'})
   dateCreate: Date = new Date();

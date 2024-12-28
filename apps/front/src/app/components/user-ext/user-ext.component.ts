@@ -1,6 +1,6 @@
 import {
   ChangeDetectionStrategy,
-  Component, ComponentFactoryResolver, OnInit
+  Component, ComponentFactoryResolver, CUSTOM_ELEMENTS_SCHEMA, OnInit
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -35,6 +35,7 @@ import { IEditorPreparing } from './user-ext.interface';
   styleUrl: './user-ext.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {ngSkipHydration: 'true'},
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class UserExtComponent implements OnInit {
   value: any = null;

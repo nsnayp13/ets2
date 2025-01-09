@@ -19,12 +19,33 @@ export class LazyLoadingScriptService {
     script.type = 'text/javascript';
     script.src = url;
     script.onload = () => {
-      this._loadedLibraries[url].next('good');
+      this._loadedLibraries[url].next('connect script');
       this._loadedLibraries[url].complete();
     };
 
     this.document.body.appendChild(script);
 
     return this._loadedLibraries[url].asObservable();
+  }
+
+  loadCSS(href: string): Observable<any> {
+    if (this._loadedLibraries[href]) {
+      return this._loadedLibraries[href].asObservable();
+    }
+
+    this._loadedLibraries[href] = new ReplaySubject();
+
+    const style = this.document.createElement('link');
+    style.type = 'text/css';
+    style.href = href;
+    style.rel = "stylesheet";
+    style.onload = () => {
+      this._loadedLibraries[href].next('connect style');
+      this._loadedLibraries[href].complete();
+    };
+
+    this.document.body.appendChild(style);
+
+    return this._loadedLibraries[href].asObservable();
   }
 }

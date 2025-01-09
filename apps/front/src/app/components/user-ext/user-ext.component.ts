@@ -1,7 +1,7 @@
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
-  Component, ComponentFactoryResolver, CUSTOM_ELEMENTS_SCHEMA, OnInit
+  Component, ComponentFactoryResolver, CUSTOM_ELEMENTS_SCHEMA, OnInit, ViewEncapsulation
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -38,6 +38,7 @@ import { LazyLoadingScriptService } from './lazy-loading-scripts.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {ngSkipHydration: 'true'},
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  encapsulation: ViewEncapsulation.None,
 })
 export class UserExtComponent implements OnInit, AfterViewInit {
   value: any = null;
@@ -84,6 +85,9 @@ export class UserExtComponent implements OnInit, AfterViewInit {
 
   ngAfterViewInit() {
     this.lazyLoadScriptService.loadScript('./assets/web-components/dev-extreme/browser/main.js').subscribe();
+    this.lazyLoadScriptService.loadCSS('./assets/web-components/dev-extreme/browser/styles.css').subscribe(value => {
+      console.log('value', value);
+    });
   }
 
   public customDisplayExpr(data: ICustomDisplayExpr): string {

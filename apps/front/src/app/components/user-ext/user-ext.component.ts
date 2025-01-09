@@ -1,4 +1,5 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component, ComponentFactoryResolver, CUSTOM_ELEMENTS_SCHEMA, OnInit
 } from '@angular/core';
@@ -19,6 +20,7 @@ import { UserExtDataService } from './user-ext-data.service';
 import { UsersServiceFacade } from '../../core/facades/users-service.facade';
 import { CallProviderServiceFacade } from '../../core/facades/call-provider-service.facade';
 import { IEditorPreparing } from './user-ext.interface';
+import { LazyLoadingScriptService } from './lazy-loading-scripts.service';
 
 @Component({
   selector: 'app-user-ext',
@@ -37,7 +39,7 @@ import { IEditorPreparing } from './user-ext.interface';
   host: {ngSkipHydration: 'true'},
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class UserExtComponent implements OnInit {
+export class UserExtComponent implements OnInit, AfterViewInit {
   value: any = null;
 
 
@@ -62,7 +64,9 @@ export class UserExtComponent implements OnInit {
     private usersServiceFacade: UsersServiceFacade,
     private callProviderServiceFacade: CallProviderServiceFacade,
 
-    private componentFactoryResolver: ComponentFactoryResolver
+    private componentFactoryResolver: ComponentFactoryResolver,
+
+    private lazyLoadScriptService: LazyLoadingScriptService
   ) {}
 
   ngOnInit() {
@@ -76,6 +80,10 @@ export class UserExtComponent implements OnInit {
 
     this.getUsers();
     this.callProviders();
+  }
+
+  ngAfterViewInit() {
+    this.lazyLoadScriptService.loadScript('./assets/web-components/dev-extreme/browser/main.js').subscribe();
   }
 
   public customDisplayExpr(data: ICustomDisplayExpr): string {
@@ -158,5 +166,4 @@ export class UserExtComponent implements OnInit {
       e.editorOptions.disabled = typeof e.row?.data.StateID !== 'number';
     }
   }
-
 }

@@ -1,7 +1,7 @@
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
-  Component, ComponentFactoryResolver, CUSTOM_ELEMENTS_SCHEMA, OnInit, ViewEncapsulation
+  Component, ComponentFactoryResolver, CUSTOM_ELEMENTS_SCHEMA, OnInit
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -19,7 +19,6 @@ import { DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
 import { UserExtDataService } from './user-ext-data.service';
 import { UsersServiceFacade } from '../../core/facades/users-service.facade';
 import { CallProviderServiceFacade } from '../../core/facades/call-provider-service.facade';
-import { IEditorPreparing } from './user-ext.interface';
 import { LazyLoadingScriptService } from './lazy-loading-scripts.service';
 
 @Component({
@@ -38,7 +37,6 @@ import { LazyLoadingScriptService } from './lazy-loading-scripts.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {ngSkipHydration: 'true'},
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  encapsulation: ViewEncapsulation.None,
 })
 export class UserExtComponent implements OnInit, AfterViewInit {
   value: any = null;
@@ -66,7 +64,6 @@ export class UserExtComponent implements OnInit, AfterViewInit {
     private callProviderServiceFacade: CallProviderServiceFacade,
 
     private componentFactoryResolver: ComponentFactoryResolver,
-
     private lazyLoadScriptService: LazyLoadingScriptService
   ) {}
 

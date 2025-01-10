@@ -5,7 +5,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-  UserExtResponse, ChangeData, ICustomDisplayExpr, UserResponse, CallProviderResponse
+  UserExtResponse, ChangeData, UserResponse, CallProviderResponse
 } from '@ets/types';
 import { Observable } from 'rxjs';
 import {
@@ -15,7 +15,6 @@ import {
   DxLoadPanelModule,
   DxSelectBoxModule
 } from 'devextreme-angular';
-import { DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
 import { UserExtDataService } from './user-ext-data.service';
 import { UsersServiceFacade } from '../../core/facades/users-service.facade';
 import { CallProviderServiceFacade } from '../../core/facades/call-provider-service.facade';
@@ -82,21 +81,13 @@ export class UserExtComponent implements OnInit, AfterViewInit {
 
   ngAfterViewInit() {
     this.lazyLoadScriptService.loadScript('./assets/web-components/dev-extreme/browser/main.js').subscribe();
-    this.lazyLoadScriptService.loadCSS('./assets/web-components/dev-extreme/browser/styles.css').subscribe(value => {
-      console.log('value', value);
-    });
+    this.lazyLoadScriptService.loadCSS('./assets/web-components/dev-extreme/browser/styles.css').subscribe();
   }
 
-  public customDisplayExpr(data: ICustomDisplayExpr): string {
-    if (data) {
-      return data.lastName + ' ' + data.name;
-    }
-
-    return '';
-  }
-
-  public onSaving(e: DxDataGridTypes.SavingEvent) {
-    const change: ChangeData = e.changes[0];
+  // DxDataGridTypes.SavingEvent
+  // ISavingEventExt
+  public onSaving(e: any) {
+    const change: ChangeData = e?.detail!.changes[0];
     if (change) {
       e.cancel = true;
       e.promise = this.processSaving(change);
@@ -159,12 +150,6 @@ export class UserExtComponent implements OnInit, AfterViewInit {
       this.editRowKey = null;
     } finally {
       this.isLoading = false;
-    }
-  }
-
-  public onEditorPreparing(e: any) {
-    if (e.parentType === 'dataRow' && e.dataField === 'id') {
-      e.editorOptions.disabled = typeof e.row?.data.StateID !== 'number';
     }
   }
 }

@@ -25,7 +25,6 @@
           "apps/front/src/assets"
         ],
         "styles": [
-          "node_modules/devextreme/dist/css/dx.light.css",
           "apps/front/src/styles.scss"
         ],
         "scripts": [],

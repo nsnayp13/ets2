@@ -32,7 +32,7 @@ import { LazyLoadingScriptService } from './lazy-loading-scripts.service';
     DxLoadPanelModule,
   ],
   templateUrl: './user-ext.component.html',
-  styleUrl: './user-ext.component.css',
+  styleUrl: './user-ext.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {ngSkipHydration: 'true'},
   schemas: [CUSTOM_ELEMENTS_SCHEMA],

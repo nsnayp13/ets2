@@ -19,7 +19,8 @@
     "lint:f": "nx lint front",
     "lint:b": "nx lint back",
     "prettier:fix:all": "prettier --write .",
-    "prettier:fix": "prettier --write"
+    "prettier:fix": "prettier --write",
+    "lint-styles": "npx stylelint \"{apps,libs}/**/*.{css,less,sass,scss,sss}\"\n"
   },
   "private": true,
   "dependencies": {

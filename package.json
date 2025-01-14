@@ -20,7 +20,8 @@
     "lint:b": "nx lint back",
     "prettier:fix:all": "prettier --write .",
     "prettier:fix": "prettier --write",
-    "lint-styles": "npx stylelint \"{apps,libs}/**/*.{css,less,sass,scss,sss}\"\n"
+    "lint-styles": "npx stylelint \"{apps,libs}/**/*.{css,less,sass,scss,sss}\"\n",
+    "pwa:front": "http-server dist/apps/front/browser"
   },
   "private": true,
   "dependencies": {
@@ -32,7 +33,9 @@
     "@angular/platform-browser": "~17.0.0",
     "@angular/platform-browser-dynamic": "~17.0.0",
     "@angular/platform-server": "~17.0.0",
+    "@angular/pwa": "17.3.11",
     "@angular/router": "~17.0.0",
+    "@angular/service-worker": "~17.0.0",
     "@angular/ssr": "~17.0.0",
     "@html-eslint/eslint-plugin": "^0.32.0",
     "@html-eslint/parser": "^0.32.0",

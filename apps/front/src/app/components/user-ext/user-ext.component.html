@@ -1,6 +1,5 @@
 <div>
   @if((userExtDataEntities$ | async); as userExts) {
-
     <dev-extreme
       [userexts]="userExts"
       [userdata]="(userDataEntities$ | async)"
@@ -8,10 +7,6 @@
       (saving)="onSaving($event)"
     ></dev-extreme>
   }
-
-  <div>
-    <span>123</span>
-  </div>
 </div>
 
 

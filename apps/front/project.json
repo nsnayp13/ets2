@@ -22,7 +22,8 @@
         "inlineStyleLanguage": "scss",
         "assets": [
           "apps/front/src/favicon.ico",
-          "apps/front/src/assets"
+          "apps/front/src/assets",
+          "apps/front/src/manifest.webmanifest"
         ],
         "styles": [
           "apps/front/src/styles.scss"
@@ -54,7 +55,8 @@
               "maximumError": "4kb"
             }
           ],
-          "outputHashing": "all"
+          "outputHashing": "all",
+          "serviceWorker": "apps/front/ngsw-config.json"
         },
         "development": {
           "optimization": false,

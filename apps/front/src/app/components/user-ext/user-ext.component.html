@@ -1,65 +1,6 @@
-<!--<ng-container>-->
-<!--  @if((userExtDataEntities$ | async); as userExts) {-->
-<!--    <dx-load-panel [position]="loadPanelPosition" [visible]="isLoading"></dx-load-panel>-->
-<!--    <dx-data-grid-->
-<!--      id="gridContainer"-->
-<!--      [keyExpr]="'id'"-->
-<!--      [dataSource]="userExts"-->
-<!--      [showBorders]="true"-->
-<!--      [repaintChangesOnly]="true"-->
-<!--      (onSaving)="onSaving($event)"-->
-<!--      (onEditorPreparing)="onEditorPreparing($event)"-->
-<!--    >-->
-<!--      <dxo-search-panel-->
-<!--        [visible]="true"-->
-<!--        [width]="240"-->
-<!--        placeholder="Search..."-->
-<!--      ></dxo-search-panel>-->
-<!--      <dxo-editing-->
-<!--        [allowAdding]="true"-->
-<!--        [allowDeleting]="true"-->
-<!--        [allowUpdating]="true"-->
-<!--        [(editRowKey)]="editRowKey"-->
-<!--        mode="popup">-->
-<!--        <dxo-form labelLocation="top"></dxo-form>-->
-<!--        <dxo-popup [showTitle]="true" title="Добавить нового пользователя"></dxo-popup>-->
-<!--      </dxo-editing>-->
-<!--      <dxi-column-->
-<!--        dataField="id"-->
-<!--        caption="Id"-->
-<!--        [sortIndex]="1"-->
-<!--        sortOrder="asc"-->
-<!--        [width]="50"-->
-<!--      ></dxi-column>-->
-<!--      <dxi-column dataField="userId" caption="User Name">-->
-<!--        <dxo-lookup-->
-<!--          [dataSource]="(userDataEntities$ | async)"-->
-<!--          [displayExpr]="customDisplayExpr"-->
-<!--          valueExpr="id">-->
-<!--        </dxo-lookup>-->
-<!--        <dxi-validation-rule type="required"></dxi-validation-rule>-->
-<!--      </dxi-column>-->
-<!--      <dxi-column dataField="ext" caption="Extension">-->
-<!--        <dxi-validation-rule type="required"></dxi-validation-rule>-->
-<!--      </dxi-column>-->
-<!--      <dxi-column dataField="providerId" caption="Provider Name">-->
-<!--        <dxo-lookup-->
-<!--          [dataSource]="(callProviderDataEntities$ | async)"-->
-<!--          displayExpr="name"-->
-<!--          valueExpr="id">-->
-<!--        </dxo-lookup>-->
-<!--        <dxi-validation-rule type="required"></dxi-validation-rule>-->
-<!--      </dxi-column>-->
-
-<!--      <dxo-load-panel [enabled]="true"></dxo-load-panel>-->
-<!--      <dxo-scrolling mode="infinite"></dxo-scrolling>-->
-<!--    </dx-data-grid>-->
-<!--  }-->
-<!--</ng-container>-->
-
-
-<ng-container>
+<div>
   @if((userExtDataEntities$ | async); as userExts) {
+
     <dev-extreme
       [userexts]="userExts"
       [userdata]="(userDataEntities$ | async)"
@@ -67,7 +8,10 @@
       (saving)="onSaving($event)"
     ></dev-extreme>
   }
-</ng-container>
 
+  <div>
+    <span>123</span>
+  </div>
+</div>
 
 

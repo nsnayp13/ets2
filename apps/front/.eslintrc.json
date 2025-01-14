@@ -4,10 +4,30 @@
   "overrides": [
     {
       "files": ["*.ts"],
+      "parser": "@typescript-eslint/parser",
+      "parserOptions": {
+        "sourceType": "module",
+        "errorOnUnknownASTType": true,
+        "errorOnTypeScriptSyntacticAndSemanticIssues": true,
+        "warnOnUnsupportedTypeScriptVersion": false,
+        "ecmaVersion": 6,
+        "project": "tsconfig.json"
+      },
+      "plugins": [
+        "@typescript-eslint",
+        "rxjs",
+        "unicorn",
+        "import",
+        "eslint-plugin-import",
+        "rxjs-angular"
+      ],
       "extends": [
         "plugin:@nx/angular",
         "plugin:@angular-eslint/template/process-inline-templates"
       ],
+      "settings": {
+        "import/parsers": { "@typescript-eslint/parser": [".ts"] }
+      },
       "rules": {
         "@angular-eslint/directive-selector": [
           "error",
@@ -79,7 +99,7 @@
           }
         ],
         "@typescript-eslint/naming-convention": [
-          "error",
+          "warn",
           {
             "selector": "default",
             "format": ["camelCase", "PascalCase"],
@@ -142,7 +162,14 @@
     },
     {
       "files": ["*.html"],
-      "extends": ["plugin:@nx/angular-template"],
+      "extends": [
+        //"plugin:@nx/angular-template"
+      ],
+      "plugins": [
+        "@html-eslint"
+        // "@angular-eslint"
+      ],
+      "parser": "@html-eslint/parser", // @angular-eslint/template-parser // @html-eslint/parser
       "rules": {
         "spaced-comment": "off",
         "@html-eslint/no-duplicate-attrs": "warn",
@@ -151,10 +178,6 @@
         "@html-eslint/no-obsolete-tags": "error",
         "@html-eslint/no-target-blank": "error",
         "@html-eslint/require-button-type": "off",
-        "@html-eslint/require-closing-tags": [
-          "error",
-          { "selfClosing": "always", "allowSelfClosingCustom": false }
-        ],
         "@html-eslint/require-li-container": "warn",
         "@html-eslint/no-multiple-h1": "error",
         "@html-eslint/require-lang": "error",

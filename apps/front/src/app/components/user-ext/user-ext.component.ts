@@ -82,6 +82,9 @@ export class UserExtComponent implements OnInit, AfterViewInit {
   ngAfterViewInit() {
     this.lazyLoadScriptService.loadScript('./assets/web-components/dev-extreme/browser/main.js').subscribe();
     this.lazyLoadScriptService.loadCSS('./assets/web-components/dev-extreme/browser/styles.css').subscribe();
+
+    this.lazyLoadScriptService.loadScript('./assets/web-components/ets-dex-popup/browser/main.js').subscribe();
+    this.lazyLoadScriptService.loadCSS('./assets/web-components/ets-dex-popup/browser/styles.css').subscribe();
   }
 
   // DxDataGridTypes.SavingEvent

@@ -107,6 +107,7 @@ export class ProductController {
       const ClientRealsSet = new Set()
       data.push({
         userId: u.id,
+        fullName: `${u.lastName} ${u.name}`,
         calls: calls.map(call => ({
           id: call.id,
           dateCreate: call.dc,
@@ -140,6 +141,7 @@ export class ProductController {
       item.clientCalledOutgoingTotal = item.calls.filter(call => !call.incoming).length;
       item.clientCalledOutgoingToSaleTotal = item.calls.filter(call => !call.incoming).filter(i => item.reals.find(r => r.client === i.client)).length;
       item.clientsCallToSaleTotal = item.calls.filter(i => item.reals.find(r => r.client === i.client)).length;
+      item.clientsSaleWithoutCalls = item.clientsSaleTotal - item.clientsCallToSaleTotal;
     })
 
 

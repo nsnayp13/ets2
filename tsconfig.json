@@ -1,27 +1,28 @@
 {
-  "compileOnSave": false,
-  "compilerOptions": {
-    "rootDir": ".",
-    "sourceMap": true,
-    "declaration": false,
-    "moduleResolution": "node",
-    "emitDecoratorMetadata": true,
-    "experimentalDecorators": true,
-    "importHelpers": true,
-    "target": "es2015",
-    "module": "esnext",
-    "lib": ["es2020", "dom"],
-    "skipLibCheck": true,
-    "skipDefaultLibCheck": true,
-    "baseUrl": ".",
-    "paths": {
-      "@ets/config": ["lib/config/src/index.ts"],
-      "@ets/db-config": ["lib/db-config/src/index.ts"],
-      "@ets/dto": ["lib/dto/src/index.ts"],
-      "@ets/migrations": ["lib/migrations/src/index.ts"],
-      "@ets/service": ["lib/service/src/index.ts"],
-      "@ets/types": ["lib/types/src/index.ts"]
-    }
-  },
-  "exclude": ["node_modules", "tmp"]
+	"compileOnSave": false,
+	"compilerOptions": {
+		"rootDir": ".",
+		"sourceMap": true,
+		"declaration": false,
+		"esModuleInterop": true,
+		"moduleResolution": "node",
+		"emitDecoratorMetadata": true,
+		"experimentalDecorators": true,
+		"importHelpers": true,
+		"target": "es2015",
+		"module": "esnext",
+		"lib": ["es2020", "dom"],
+		"skipLibCheck": true,
+		"skipDefaultLibCheck": true,
+		"baseUrl": ".",
+		"paths": {
+			"@ets/config": ["lib/config/src/index.ts"],
+			"@ets/db-config": ["lib/db-config/src/index.ts"],
+			"@ets/dto": ["lib/dto/src/index.ts"],
+			"@ets/migrations": ["lib/migrations/src/index.ts"],
+			"@ets/service": ["lib/service/src/index.ts"],
+			"@ets/types": ["lib/types/src/index.ts"]
+		}
+	},
+	"exclude": ["node_modules", "tmp"]
 }

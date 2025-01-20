@@ -21,21 +21,20 @@ import { CallProviderServiceFacade } from '../../core/facades/call-provider-serv
 import { LazyLoadingScriptService } from './lazy-loading-scripts.service';
 
 @Component({
-  selector: 'app-user-ext',
-  standalone: true,
-  imports: [
-    CommonModule,
-    DxDataGridModule,
-    DxButtonModule,
-    DxSelectBoxModule,
-    DxCheckBoxModule,
-    DxLoadPanelModule,
-  ],
-  templateUrl: './user-ext.component.html',
-  styleUrl: './user-ext.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {ngSkipHydration: 'true'},
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+    selector: 'app-user-ext',
+    imports: [
+        CommonModule,
+        DxDataGridModule,
+        DxButtonModule,
+        DxSelectBoxModule,
+        DxCheckBoxModule,
+        DxLoadPanelModule,
+    ],
+    templateUrl: './user-ext.component.html',
+    styleUrl: './user-ext.component.scss',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: { ngSkipHydration: 'true' },
+    schemas: [CUSTOM_ELEMENTS_SCHEMA]
 })
 export class UserExtComponent implements OnInit, AfterViewInit {
   value: any = null;

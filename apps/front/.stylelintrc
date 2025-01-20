@@ -1,0 +1,16 @@
+{
+  "extends": [
+    "stylelint-config-standard",
+    "stylelint-config-idiomatic-order"
+  ],
+  "ignoreFiles": [
+    "./src/assets/web-components/**/*.css"
+  ],
+  "rules": {
+    "declaration-property-value-no-unknown": true,
+    "order/properties-alphabetical-order": null,
+    "selector-class-pattern": "^([a-z][a-z0-9]*)(-_[a-z0-9]+)*$",
+  }
+}
+
+

@@ -8,6 +8,12 @@ import {NestFactory} from '@nestjs/core';
 import basicAuth from "express-basic-auth";
 import {AppModule} from './app/app.module';
 import {DocumentBuilder, SwaggerModule} from "@nestjs/swagger";
+import * as dotenv from 'dotenv';
+
+const envFile = process.env.NODE_ENV === 'production' ? '.prod.env' : '.env';
+dotenv.config({ path: envFile });
+
+console.log('envFile', envFile);
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -30,6 +36,8 @@ async function bootstrap() {
     })
   );
 
+  console.log('process.env.PORT', process.env.PORT);
+  // console.log('environment.port', environment.PORT);
 
   const config = new DocumentBuilder()
     .setTitle('ETS API')
@@ -40,8 +48,8 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('swagger', app, document, {useGlobalPrefix: true});
 
-
   const port = process.env.PORT || 3000;
+
   await app.listen(port);
   Logger.log(
     `🚀 Application is running on: http://localhost:${port}/${globalPrefix}`

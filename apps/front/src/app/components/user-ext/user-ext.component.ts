@@ -1,10 +1,11 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
-  Component, OnInit
+  Component, ComponentFactoryResolver, CUSTOM_ELEMENTS_SCHEMA, OnInit
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-  UserExtResponse, ChangeData, ICustomDisplayExpr, UserResponse, CallProviderResponse
+  UserExtResponse, ChangeData, UserResponse, CallProviderResponse
 } from '@ets/types';
 import { Observable } from 'rxjs';
 import {
@@ -14,11 +15,10 @@ import {
   DxLoadPanelModule,
   DxSelectBoxModule
 } from 'devextreme-angular';
-import { DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
 import { UserExtDataService } from './user-ext-data.service';
 import { UsersServiceFacade } from '../../core/facades/users-service.facade';
 import { CallProviderServiceFacade } from '../../core/facades/call-provider-service.facade';
-import { IEditorPreparing } from './user-ext.interface';
+import { LazyLoadingScriptService } from './lazy-loading-scripts.service';
 
 @Component({
   selector: 'app-user-ext',
@@ -32,10 +32,15 @@ import { IEditorPreparing } from './user-ext.interface';
     DxLoadPanelModule,
   ],
   templateUrl: './user-ext.component.html',
-  styleUrl: './user-ext.component.css',
+  styleUrl: './user-ext.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {ngSkipHydration: 'true'},
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class UserExtComponent implements OnInit {
+export class UserExtComponent implements OnInit, AfterViewInit {
+  value: any = null;
+
+
   private userExtUpdate: UserExtResponse | undefined;
   private userExtOld: UserExtResponse | undefined;
 
@@ -55,7 +60,10 @@ export class UserExtComponent implements OnInit {
   constructor(
     private userExtDataService: UserExtDataService,
     private usersServiceFacade: UsersServiceFacade,
-    private callProviderServiceFacade: CallProviderServiceFacade
+    private callProviderServiceFacade: CallProviderServiceFacade,
+
+    private componentFactoryResolver: ComponentFactoryResolver,
+    private lazyLoadScriptService: LazyLoadingScriptService
   ) {}
 
   ngOnInit() {
@@ -71,16 +79,18 @@ export class UserExtComponent implements OnInit {
     this.callProviders();
   }
 
-  public customDisplayExpr(data: ICustomDisplayExpr): string {
-    if (data) {
-      return data.lastName + ' ' + data.name;
-    }
+  ngAfterViewInit() {
+    this.lazyLoadScriptService.loadScript('./assets/web-components/dev-extreme/browser/main.js').subscribe();
+    this.lazyLoadScriptService.loadCSS('./assets/web-components/dev-extreme/browser/styles.css').subscribe();
 
-    return '';
+    this.lazyLoadScriptService.loadScript('./assets/web-components/ets-dex-popup/browser/main.js').subscribe();
+    this.lazyLoadScriptService.loadCSS('./assets/web-components/ets-dex-popup/browser/styles.css').subscribe();
   }
 
-  public onSaving(e: DxDataGridTypes.SavingEvent) {
-    const change: ChangeData = e.changes[0];
+  // DxDataGridTypes.SavingEvent
+  // ISavingEventExt
+  public onSaving(e: any) {
+    const change: ChangeData = e?.detail!.changes[0];
     if (change) {
       e.cancel = true;
       e.promise = this.processSaving(change);
@@ -143,12 +153,6 @@ export class UserExtComponent implements OnInit {
       this.editRowKey = null;
     } finally {
       this.isLoading = false;
-    }
-  }
-
-  public onEditorPreparing(e: any) {
-    if (e.parentType === 'dataRow' && e.dataField === 'id') {
-      e.editorOptions.disabled = typeof e.row?.data.StateID !== 'number';
     }
   }
 }

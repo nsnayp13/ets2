@@ -19,140 +19,141 @@ import { UserExtDataService } from './user-ext-data.service';
 import { UsersServiceFacade } from '../../core/facades/users-service.facade';
 import { CallProviderServiceFacade } from '../../core/facades/call-provider-service.facade';
 import { LazyLoadingScriptService } from './lazy-loading-scripts.service';
+import { CardModule } from 'primeng/card';
 
 @Component({
-  selector: 'app-user-ext',
-  standalone: true,
-  imports: [
-    CommonModule,
-    DxDataGridModule,
-    DxButtonModule,
-    DxSelectBoxModule,
-    DxCheckBoxModule,
-    DxLoadPanelModule,
-  ],
-  templateUrl: './user-ext.component.html',
-  styleUrl: './user-ext.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {ngSkipHydration: 'true'},
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+	selector: 'app-user-ext',
+	standalone: true,
+	imports: [
+		CommonModule,
+		DxDataGridModule,
+		DxButtonModule,
+		DxSelectBoxModule,
+		DxCheckBoxModule,
+		DxLoadPanelModule,
+		CardModule,
+	],
+	templateUrl: './user-ext.component.html',
+	styleUrl: './user-ext.component.scss',
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	host: { ngSkipHydration: 'true' },
+	schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class UserExtComponent implements OnInit, AfterViewInit {
-  value: any = null;
+	value: any = null;
 
+	private userExtUpdate: UserExtResponse | undefined;
+	private userExtOld: UserExtResponse | undefined;
 
-  private userExtUpdate: UserExtResponse | undefined;
-  private userExtOld: UserExtResponse | undefined;
+	private userExtLastId: number | undefined;
+	private userExtAdd: UserExtResponse | undefined;
 
-  private userExtLastId: number | undefined;
-  private userExtAdd: UserExtResponse | undefined;
+	private loading$: Observable<boolean> | undefined;
 
-  private loading$: Observable<boolean> | undefined;
+	public userExtDataEntities$!: Observable<UserExtResponse[]>;
+	public userDataEntities$!: Observable<UserResponse[]>;
+	public callProviderDataEntities$!: Observable<CallProviderResponse[]>;
 
-  public userExtDataEntities$!: Observable<UserExtResponse[]>;
-  public userDataEntities$!: Observable<UserResponse[]>;
-  public callProviderDataEntities$!: Observable<CallProviderResponse[]>;
+	public editRowKey?: null = null;
+	public isLoading = false;
+	public loadPanelPosition = { of: '#gridContainer' };
 
-  public editRowKey?: null = null;
-  public isLoading = false;
-  public loadPanelPosition = { of: '#gridContainer' };
+	constructor(
+		private userExtDataService: UserExtDataService,
+		private usersServiceFacade: UsersServiceFacade,
+		private callProviderServiceFacade: CallProviderServiceFacade,
 
-  constructor(
-    private userExtDataService: UserExtDataService,
-    private usersServiceFacade: UsersServiceFacade,
-    private callProviderServiceFacade: CallProviderServiceFacade,
+		private componentFactoryResolver: ComponentFactoryResolver,
+		private lazyLoadScriptService: LazyLoadingScriptService,
+	) {}
 
-    private componentFactoryResolver: ComponentFactoryResolver,
-    private lazyLoadScriptService: LazyLoadingScriptService
-  ) {}
+	ngOnInit() {
+		this.userExtDataEntities$ = this.userExtDataService.entities$;
+		this.userDataEntities$ = this.usersServiceFacade.userDataEntities$;
+		this.callProviderDataEntities$ = this.callProviderServiceFacade.callProviderDataEntities$;
 
-  ngOnInit() {
-    this.userExtDataEntities$ = this.userExtDataService.entities$;
-    this.userDataEntities$ = this.usersServiceFacade.userDataEntities$;
-    this.callProviderDataEntities$ = this.callProviderServiceFacade.callProviderDataEntities$;
+		this.loading$ = this.userExtDataService.loading$;
 
-    this.loading$ = this.userExtDataService.loading$;
+		this.getUsersExtData();
 
-    this.getUsersExtData();
+		this.getUsers();
+		this.callProviders();
+	}
 
-    this.getUsers();
-    this.callProviders();
-  }
+	ngAfterViewInit() {
+		this.lazyLoadScriptService
+			.loadScript('./assets/web-components/dev-extreme/browser/main.js')
+			.subscribe();
+		this.lazyLoadScriptService
+			.loadCSS('./assets/web-components/dev-extreme/browser/styles.css')
+			.subscribe();
+	}
 
-  ngAfterViewInit() {
-    this.lazyLoadScriptService.loadScript('./assets/web-components/dev-extreme/browser/main.js').subscribe();
-    this.lazyLoadScriptService.loadCSS('./assets/web-components/dev-extreme/browser/styles.css').subscribe();
+	// DxDataGridTypes.SavingEvent
+	// ISavingEventExt
+	public onSaving(e: any) {
+		const change: ChangeData = e?.detail!.changes[0];
+		if (change) {
+			e.cancel = true;
+			e.promise = this.processSaving(change);
+		}
+	}
 
-    this.lazyLoadScriptService.loadScript('./assets/web-components/ets-dex-popup/browser/main.js').subscribe();
-    this.lazyLoadScriptService.loadCSS('./assets/web-components/ets-dex-popup/browser/styles.css').subscribe();
-  }
+	private addUser(newUserExt: UserExtResponse) {
+		this.userExtDataEntities$.subscribe(userExtData => {
+			this.userExtLastId = Math.max(...userExtData.map((ue: UserExtResponse) => ue.id!)) + 1;
+		});
 
-  // DxDataGridTypes.SavingEvent
-  // ISavingEventExt
-  public onSaving(e: any) {
-    const change: ChangeData = e?.detail!.changes[0];
-    if (change) {
-      e.cancel = true;
-      e.promise = this.processSaving(change);
-    }
-  }
+		this.userExtAdd = Object.assign({}, newUserExt, { id: this.userExtLastId });
+		this.userExtDataService.add(this.userExtAdd);
+	}
 
-  private addUser(newUserExt: UserExtResponse) {
-    this.userExtDataEntities$.subscribe((userExtData) => {
-      this.userExtLastId =
-        Math.max(...userExtData.map((ue: UserExtResponse) => ue.id!)) + 1;
-    });
+	private updateUser(id: number, userExt: UserExtResponse) {
+		this.userExtDataEntities$.subscribe(userExtData => {
+			this.userExtOld = userExtData.find((ue: UserExtResponse) => ue.id === id);
+		});
 
-    this.userExtAdd = Object.assign({}, newUserExt, { id: this.userExtLastId });
-    this.userExtDataService.add(this.userExtAdd);
-  }
+		this.userExtUpdate = Object.assign({}, this.userExtOld, userExt);
+		this.userExtDataService.update(this.userExtUpdate);
+	}
 
-  private updateUser(id: number, userExt: UserExtResponse) {
-    this.userExtDataEntities$.subscribe((userExtData) => {
-      this.userExtOld = userExtData.find((ue: UserExtResponse) => ue.id === id);
-    });
+	private deleteUser(id: number) {
+		this.userExtDataService.delete(id);
+	}
 
-    this.userExtUpdate = Object.assign({}, this.userExtOld, userExt);
-    this.userExtDataService.update(this.userExtUpdate);
-  }
+	private getUsersExtData() {
+		this.userExtDataService.getAll();
+	}
 
-  private deleteUser(id: number) {
-    this.userExtDataService.delete(id);
-  }
+	public getUsers() {
+		this.usersServiceFacade.getUsersData();
+	}
 
-  private getUsersExtData() {
-    this.userExtDataService.getAll();
-  }
+	public callProviders() {
+		this.callProviderServiceFacade.getCallProviderData();
+	}
 
-  public getUsers() {
-    this.usersServiceFacade.getUsersData()
-  }
+	private async processSaving(change: ChangeData) {
+		this.isLoading = true;
 
-  public callProviders() {
-    this.callProviderServiceFacade.getCallProviderData()
-  }
+		try {
+			if (change.type == 'insert') {
+				if (change.data) {
+					this.addUser(change.data);
+				}
+			}
+			if (change.type == 'remove') {
+				this.deleteUser(change.key);
+			}
+			if (change.type == 'update') {
+				if (change.data) {
+					this.updateUser(change.key, change.data);
+				}
+			}
 
-  private async processSaving(change: ChangeData) {
-    this.isLoading = true;
-
-    try {
-      if (change.type == 'insert') {
-        if (change.data) {
-          this.addUser(change.data);
-        }
-      }
-      if (change.type == 'remove') {
-        this.deleteUser(change.key);
-      }
-      if (change.type == 'update') {
-        if (change.data) {
-          this.updateUser(change.key, change.data);
-        }
-      }
-
-      this.editRowKey = null;
-    } finally {
-      this.isLoading = false;
-    }
-  }
+			this.editRowKey = null;
+		} finally {
+			this.isLoading = false;
+		}
+	}
 }

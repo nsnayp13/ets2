@@ -2,7 +2,6 @@ import {Module} from '@nestjs/common';
 import {AppController} from './app.controller';
 import {AppService} from './app.service';
 import {microOrmConfigDev} from "@ets/db-config";
-
 import {BullModule} from "@nestjs/bullmq";
 import {RedisConfig} from "@ets/config";
 import {MikroOrmModule} from "@mikro-orm/nestjs";
@@ -44,6 +43,7 @@ import {ProductService} from "./service/product/product.service";
 import {OfferQb} from "./service/offer/offer-qb.service";
 import {OfferService} from "./service/offer/offer.service";
 import {OfferController} from "./controller/offer.controller";
+import {CallController} from "./controller/call.controller";
 
 @Module({
   imports: [
@@ -61,6 +61,9 @@ import {OfferController} from "./controller/offer.controller";
     BullModule.registerQueue({
       name: 'TELEGRAM',
     }),
+    BullModule.registerQueue({
+      name: 'CALL'
+    }),
     JwtModule.register({
       global: true,
       secret: JWT_SECRET,
@@ -74,7 +77,8 @@ import {OfferController} from "./controller/offer.controller";
     CallProviderController,
     Ka1cController,
     ProductController,
-    OfferController
+    OfferController,
+    CallController
   ],
   providers: [AppService, ProductService, UserService, UserExtService, CallProviderService, UserMapper, UserExtMapper, ClientService, ContractorService, OfferQb, OfferService],
 })

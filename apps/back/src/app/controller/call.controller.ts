@@ -7,13 +7,13 @@ import {Queue} from "bullmq";
 @Controller('call')
 export class CallController {
   constructor(
-    @InjectQueue('ets-call') private callQ: Queue
+    @InjectQueue('CALL') private callQ: Queue
   ) {
   }
 
   @Get('mango')
   async mango(@Query() query: any) {
-    this.callQ.add('mango-event', query)
+    return this.callQ.add('mango-event', query)
     return true
   }
 }

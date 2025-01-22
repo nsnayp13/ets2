@@ -11,6 +11,9 @@ export class UserCreateDto implements Omit<UserResponse, 'id'> {
 
   @ApiProperty({example: 'true'})
   active: boolean;
+
+  @ApiProperty({example: '1', required: false})
+  headId?: number;
 }
 
 export class UserUpdateDto extends UserCreateDto implements Omit<UserResponse, 'id'> {

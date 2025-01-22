@@ -1,4 +1,6 @@
-import {Entity, PrimaryKey, Property} from '@mikro-orm/core';
+import {DepartmentEntity} from "../entity/department.entity";
+import {Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property} from "@mikro-orm/core";
+
 
 @Entity({schema: 'mngr', tableName: 'user'})
 
@@ -17,4 +19,11 @@ export class UserEntity {
 
   @Property({default: true})
   active?: boolean = true;
+
+  @OneToMany(() => DepartmentEntity, (department) => department.userHead)
+  departmentsHead = new Collection<DepartmentEntity>(this);
+
+  @ManyToOne({entity: () => DepartmentEntity, nullable: true, fieldName: 'department_id'})
+  department: DepartmentEntity | null;
+
 }

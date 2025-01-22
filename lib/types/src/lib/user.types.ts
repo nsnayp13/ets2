@@ -3,6 +3,7 @@ export type UserResponse = {
   name: string,
   lastName: string,
   active: boolean,
+  headId?: number | null
 }
 
 export type UsersState = {

@@ -13,6 +13,10 @@ export class UserService {
   ) {
   }
 
+  getRepo() {
+    return this.userRepo
+  }
+
   async findAll(): Promise<UserEntity[]> {
     return this.userRepo.findAll();
   }

@@ -44,6 +44,7 @@ import {OfferQb} from "./service/offer/offer-qb.service";
 import {OfferService} from "./service/offer/offer.service";
 import {OfferController} from "./controller/offer.controller";
 import {CallController} from "./controller/call.controller";
+import {DepartmentEntity} from "./service/entity/department.entity";
 
 @Module({
   imports: [
@@ -51,7 +52,7 @@ import {CallController} from "./controller/call.controller";
     MikroOrmModule.forFeature([CallProviderEntity,
       UserEntity, UserExtEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity,
       ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity,
-      ContactPhoneEntity, BrandEntity, PartnerEntity, ProductEntity, OfferEntity, PartnerMapEntity, DiscountBrandEntity, AccountEntity]),
+      ContactPhoneEntity, BrandEntity, PartnerEntity, ProductEntity, OfferEntity, PartnerMapEntity, DiscountBrandEntity, AccountEntity, DepartmentEntity]),
 
     BullModule.forRoot({
       connection: {

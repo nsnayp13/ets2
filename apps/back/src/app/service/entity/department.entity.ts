@@ -24,8 +24,8 @@ export class DepartmentEntity {
   userHead: UserEntity | null;
 
 
-  @OneToMany(() => UserEntity, (user) => user.department)
-  users = new Collection<UserEntity>(this);
+  // @OneToMany(() => UserEntity, (user) => user.department)
+  // users = new Collection<UserEntity>(this);
 
 
   // @ManyToOne({

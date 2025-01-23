@@ -45,9 +45,20 @@ import {OfferService} from "./service/offer/offer.service";
 import {OfferController} from "./controller/offer.controller";
 import {CallController} from "./controller/call.controller";
 import {DepartmentEntity} from "./service/entity/department.entity";
+import {PassportModule} from "@nestjs/passport";
+import {JwtStrategy} from "./service/jwt/jwt.strategy";
+import {jwtConstants} from "./service/jwt/constants";
+import {AuthController} from "./controller/auth.controller";
+import {AuthService} from "./service/jwt/auth.service";
+import {JwtService} from "./service/jwt/jwt.service";
 
 @Module({
   imports: [
+    PassportModule,
+    JwtModule.register({
+      secret: jwtConstants.secret,
+      signOptions: {expiresIn: '3d'},
+    }),
     MikroOrmModule.forRoot({...microOrmConfigDev,}),
     MikroOrmModule.forFeature([CallProviderEntity,
       UserEntity, UserExtEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity,
@@ -68,10 +79,11 @@ import {DepartmentEntity} from "./service/entity/department.entity";
     JwtModule.register({
       global: true,
       secret: JWT_SECRET,
-      signOptions: {expiresIn: '1h'},
+      signOptions: {expiresIn: '10m'},
     }),
   ],
   controllers: [
+    AuthController,
     AppController,
     UserController,
     UserExtController,
@@ -79,9 +91,10 @@ import {DepartmentEntity} from "./service/entity/department.entity";
     Ka1cController,
     ProductController,
     OfferController,
-    CallController
+    CallController,
+
   ],
-  providers: [AppService, ProductService, UserService, UserExtService, CallProviderService, UserMapper, UserExtMapper, ClientService, ContractorService, OfferQb, OfferService],
+  providers: [AuthService, JwtService, JwtStrategy, AppService, ProductService, UserService, UserExtService, CallProviderService, UserMapper, UserExtMapper, ClientService, ContractorService, OfferQb, OfferService],
 })
 export class AppModule {
 }

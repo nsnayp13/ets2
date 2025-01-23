@@ -1,4 +1,4 @@
-import {Entity, OneToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
+import {Entity, OneToOne, PrimaryKey, Property} from '@mikro-orm/core';
 import {ClientAccountEntity} from './client-account.entity';
 
 @Entity({schema: 'cstmr', tableName: 'customer'})
@@ -8,6 +8,15 @@ export class AccountEntity {
 
   @Property({length: 6, nullable: true, defaultRaw: 'now()', fieldName: 'dc'})
   dateCreate?: Date = new Date();
+
+  @Property({length: 150, nullable: true})
+  email: string | null;
+
+  @Property({nullable: true, fieldName: 'password_hash'})
+  password: string | null;
+
+  @Property({columnType: 'int8', nullable: true})
+  phone: number | null;
 
   // @Property({length: 6, nullable: true, defaultRaw: 'now()'})
   // dm?: Date;
@@ -24,8 +33,7 @@ export class AccountEntity {
   // @Property({length: 150, nullable: true})
   // lastName?: string;
   //
-  // @Property({length: 150, nullable: true})
-  // email?: string;
+
   //
   // @Property({columnType: 'int8', nullable: true})
   // phone?: string;

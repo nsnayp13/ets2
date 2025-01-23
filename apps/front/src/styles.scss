@@ -1,1 +1,9 @@
 /* You can add global styles to this file, and also import other style files */
+
+@import 'apps/front/src/styles/colors.scss';
+@import './assets/scss/app.scss';
+@import 'apps/front/src/assets/fonts/font-сondensed.css';
+
+body {
+  color: black
+}

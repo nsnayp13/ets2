@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 
 @Component({
-  selector: 'app-registration',
+  selector: 'ets-registration',
   standalone: true,
   imports: [],
   templateUrl: './registration.component.html',

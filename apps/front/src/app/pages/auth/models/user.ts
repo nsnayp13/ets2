@@ -7,4 +7,5 @@ export interface IUser {
 	username: string;
 	role: Role;
 	token?: string;
+  jwtToken?: string;
 }

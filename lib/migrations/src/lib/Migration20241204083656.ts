@@ -9,5 +9,4 @@ export class Migration20241204083656 extends Migration {
   override async down(): Promise<void> {
     this.addSql(`alter table "cstmr"."requisite" drop column "code_1c";`);
   }
-
 }

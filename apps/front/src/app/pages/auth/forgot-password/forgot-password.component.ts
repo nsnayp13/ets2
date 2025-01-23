@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 
 @Component({
-  selector: 'app-forgot-password',
+  selector: 'ets-forgot-password',
   standalone: true,
   imports: [],
   templateUrl: './forgot-password.component.html',

@@ -29,6 +29,7 @@
         "import/parsers": { "@typescript-eslint/parser": [".ts"] }
       },
       "rules": {
+        "import/prefer-default-export": "off",
         "@angular-eslint/directive-selector": [
           "error",
           {

@@ -29,6 +29,9 @@
           "apps/front/src/styles.scss",
           "node_modules/primeflex/primeflex.scss"
         ],
+        "stylePreprocessorOptions": {
+          "includePaths": ["apps/front/src/styles"]
+        },
         "scripts": [],
         "server": "apps/front/src/main.server.ts",
         "prerender": true,

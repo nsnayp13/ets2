@@ -1,6 +1,0 @@
-node_modules
-
-# Angular - front
-
-apps/front/src/assets/web-components
-apps/front/src/test-setup.ts

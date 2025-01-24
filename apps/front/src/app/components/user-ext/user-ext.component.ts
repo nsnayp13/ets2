@@ -3,38 +3,24 @@ import {
   ChangeDetectionStrategy,
   Component, ComponentFactoryResolver, CUSTOM_ELEMENTS_SCHEMA, OnInit
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {AsyncPipe, CommonModule} from '@angular/common';
 import {
   UserExtResponse, ChangeData, UserResponse, CallProviderResponse
 } from '@ets/types';
-import { Observable } from 'rxjs';
-import {
-  DxButtonModule,
-  DxCheckBoxModule,
-  DxDataGridModule,
-  DxLoadPanelModule,
-  DxSelectBoxModule
-} from 'devextreme-angular';
-import { UserExtDataService } from './user-ext-data.service';
-import { UsersServiceFacade } from '../../core/facades/users-service.facade';
-import { CallProviderServiceFacade } from '../../core/facades/call-provider-service.facade';
-import { LazyLoadingScriptService } from './lazy-loading-scripts.service';
+import {Observable} from 'rxjs';
+import {UserExtDataService} from './user-ext-data.service';
+import {UsersServiceFacade} from '../../core/facades/users-service.facade';
+import {CallProviderServiceFacade} from '../../core/facades/call-provider-service.facade';
+import {LazyLoadingScriptService} from './lazy-loading-scripts.service';
 
 @Component({
-    selector: 'app-user-ext',
-    imports: [
-        CommonModule,
-        DxDataGridModule,
-        DxButtonModule,
-        DxSelectBoxModule,
-        DxCheckBoxModule,
-        DxLoadPanelModule,
-    ],
-    templateUrl: './user-ext.component.html',
-    styleUrl: './user-ext.component.scss',
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    host: { ngSkipHydration: 'true' },
-    schemas: [CUSTOM_ELEMENTS_SCHEMA]
+  selector: 'app-user-ext',
+  imports: [AsyncPipe],
+  templateUrl: './user-ext.component.html',
+  styleUrl: './user-ext.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {ngSkipHydration: 'true'},
+  schemas: [CUSTOM_ELEMENTS_SCHEMA]
 })
 export class UserExtComponent implements OnInit, AfterViewInit {
   value: any = null;
@@ -54,16 +40,16 @@ export class UserExtComponent implements OnInit, AfterViewInit {
 
   public editRowKey?: null = null;
   public isLoading = false;
-  public loadPanelPosition = { of: '#gridContainer' };
+  public loadPanelPosition = {of: '#gridContainer'};
 
   constructor(
     private userExtDataService: UserExtDataService,
     private usersServiceFacade: UsersServiceFacade,
     private callProviderServiceFacade: CallProviderServiceFacade,
-
     private componentFactoryResolver: ComponentFactoryResolver,
     private lazyLoadScriptService: LazyLoadingScriptService
-  ) {}
+  ) {
+  }
 
   ngOnInit() {
     this.userExtDataEntities$ = this.userExtDataService.entities$;
@@ -102,7 +88,7 @@ export class UserExtComponent implements OnInit, AfterViewInit {
         Math.max(...userExtData.map((ue: UserExtResponse) => ue.id!)) + 1;
     });
 
-    this.userExtAdd = Object.assign({}, newUserExt, { id: this.userExtLastId });
+    this.userExtAdd = Object.assign({}, newUserExt, {id: this.userExtLastId});
     this.userExtDataService.add(this.userExtAdd);
   }
 

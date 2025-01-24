@@ -1,9 +1,15 @@
 {
-  "extends": ["../../.eslintrc.json"],
-  "ignorePatterns": ["!**/*"],
+  "extends": [
+    "../../.eslintrc.json"
+  ],
+  "ignorePatterns": [
+    "!**/*"
+  ],
   "overrides": [
     {
-      "files": ["*.ts"],
+      "files": [
+        "*.ts"
+      ],
       "parser": "@typescript-eslint/parser",
       "parserOptions": {
         "sourceType": "module",
@@ -11,7 +17,7 @@
         "errorOnTypeScriptSyntacticAndSemanticIssues": true,
         "warnOnUnsupportedTypeScriptVersion": false,
         "ecmaVersion": 6,
-        "project": "tsconfig.json"
+        "project": "tsconfig.app.json"
       },
       "plugins": [
         "@typescript-eslint",
@@ -26,7 +32,11 @@
         "plugin:@angular-eslint/template/process-inline-templates"
       ],
       "settings": {
-        "import/parsers": { "@typescript-eslint/parser": [".ts"] }
+        "import/parsers": {
+          "@typescript-eslint/parser": [
+            ".ts"
+          ]
+        }
       },
       "rules": {
         "@angular-eslint/directive-selector": [
@@ -49,29 +59,107 @@
         "@typescript-eslint/lines-between-class-members": [
           "error",
           "always",
-          { "exceptAfterSingleLine": true, "exceptAfterOverload": true }
+          {
+            "exceptAfterSingleLine": true,
+            "exceptAfterOverload": true
+          }
         ],
         "padding-line-between-statements": "off",
         "@typescript-eslint/padding-line-between-statements": [
           "error",
-          { "blankLine": "always", "prev": "*", "next": "block" },
-          { "blankLine": "always", "prev": "block", "next": "*" },
-          { "blankLine": "always", "prev": "*", "next": "block-like" },
-          { "blankLine": "always", "prev": "block-like", "next": "*" },
-          { "blankLine": "always", "prev": "*", "next": "return" },
-          { "blankLine": "always", "prev": "directive", "next": "*" },
-          { "blankLine": "always", "prev": "*", "next": ["interface", "type"] },
-          { "blankLine": "always", "prev": ["const", "let", "var"], "next": "*" },
+          {
+            "blankLine": "always",
+            "prev": "*",
+            "next": "block"
+          },
+          {
+            "blankLine": "always",
+            "prev": "block",
+            "next": "*"
+          },
+          {
+            "blankLine": "always",
+            "prev": "*",
+            "next": "block-like"
+          },
+          {
+            "blankLine": "always",
+            "prev": "block-like",
+            "next": "*"
+          },
+          {
+            "blankLine": "always",
+            "prev": "*",
+            "next": "return"
+          },
+          {
+            "blankLine": "always",
+            "prev": "directive",
+            "next": "*"
+          },
+          {
+            "blankLine": "always",
+            "prev": "*",
+            "next": [
+              "interface",
+              "type"
+            ]
+          },
+          {
+            "blankLine": "always",
+            "prev": [
+              "const",
+              "let",
+              "var"
+            ],
+            "next": "*"
+          },
           {
             "blankLine": "any",
-            "prev": ["const", "let", "var", "export"],
-            "next": ["const", "let", "var", "export"]
+            "prev": [
+              "const",
+              "let",
+              "var",
+              "export"
+            ],
+            "next": [
+              "const",
+              "let",
+              "var",
+              "export"
+            ]
           },
-          { "blankLine": "any", "prev": "*", "next": ["case", "default"] },
-          { "blankLine": "any", "prev": ["case", "default"], "next": "*" },
-          { "blankLine": "any", "prev": "*", "next": "class" },
-          { "blankLine": "any", "prev": "class", "next": "*" },
-          { "blankLine": "any", "prev": "directive", "next": "directive" }
+          {
+            "blankLine": "any",
+            "prev": "*",
+            "next": [
+              "case",
+              "default"
+            ]
+          },
+          {
+            "blankLine": "any",
+            "prev": [
+              "case",
+              "default"
+            ],
+            "next": "*"
+          },
+          {
+            "blankLine": "any",
+            "prev": "*",
+            "next": "class"
+          },
+          {
+            "blankLine": "any",
+            "prev": "class",
+            "next": "*"
+          },
+          {
+            "blankLine": "any",
+            "prev": "directive",
+            "next": "directive"
+          }
         ],
         "rxjs/no-compat": "error",
         "rxjs/no-connectable": "error",
@@ -80,9 +168,14 @@
         "rxjs-angular/prefer-takeuntil": [
           "error",
           {
-            "alias": ["untilDestroyed"],
+            "alias": [
+              "untilDestroyed"
+            ],
             "checkComplete": true,
-            "checkDecorators": ["Component", "UntilDestroy"],
+            "checkDecorators": [
+              "Component",
+              "UntilDestroy"
+            ],
             "checkDestroy": false
           }
         ],
@@ -102,23 +195,36 @@
           "warn",
           {
             "selector": "default",
-            "format": ["camelCase", "PascalCase"],
+            "format": [
+              "camelCase",
+              "PascalCase"
+            ],
             "leadingUnderscore": "allow",
             "trailingUnderscore": "allow"
           },
           {
             "selector": "variable",
-            "format": ["camelCase", "PascalCase", "UPPER_CASE"],
+            "format": [
+              "camelCase",
+              "PascalCase",
+              "UPPER_CASE"
+            ],
             "leadingUnderscore": "allow",
             "trailingUnderscore": "allow"
           },
           {
             "selector": "typeLike",
-            "format": ["PascalCase", "UPPER_CASE"]
+            "format": [
+              "PascalCase",
+              "UPPER_CASE"
+            ]
           },
           {
             "selector": "property",
-            "format": ["camelCase", "PascalCase"]
+            "format": [
+              "camelCase",
+              "PascalCase"
+            ]
           },
           {
             "selector": [
@@ -132,11 +238,15 @@
               "enumMember"
             ],
             "format": null,
-            "modifiers": ["requiresQuotes"]
+            "modifiers": [
+              "requiresQuotes"
+            ]
           },
           {
             "selector": "interface",
-            "format": ["PascalCase"],
+            "format": [
+              "PascalCase"
+            ],
             "custom": {
               "regex": "^I[A-Z]",
               "match": true
@@ -156,12 +266,16 @@
           }
         ],
         "no-shadow": "off",
-        "@typescript-eslint/no-shadow": ["warn"],
+        "@typescript-eslint/no-shadow": [
+          "warn"
+        ],
         "@typescript-eslint/no-explicit-any": "off"
       }
     },
     {
-      "files": ["*.html"],
+      "files": [
+        "*.html"
+      ],
       "extends": [
         //"plugin:@nx/angular-template"
       ],
@@ -169,7 +283,8 @@
         "@html-eslint"
         // "@angular-eslint"
       ],
-      "parser": "@html-eslint/parser", // @angular-eslint/template-parser // @html-eslint/parser
+      "parser": "@html-eslint/parser",
+      // @angular-eslint/template-parser // @html-eslint/parser
       "rules": {
         "spaced-comment": "off",
         "@html-eslint/no-duplicate-attrs": "warn",
@@ -190,9 +305,17 @@
         "@html-eslint/require-frame-title": "error",
         "@html-eslint/require-img-alt": "error",
         "@html-eslint/require-meta-viewport": "error",
-        "@html-eslint/id-naming-convention": ["warn", "kebab-case"],
+        "@html-eslint/id-naming-convention": [
+          "warn",
+          "kebab-case"
+        ],
         "@html-eslint/element-newline": "error",
-        "@html-eslint/no-extra-spacing-attrs": ["error", { "enforceBeforeSelfClose": true }],
+        "@html-eslint/no-extra-spacing-attrs": [
+          "error",
+          {
+            "enforceBeforeSelfClose": true
+          }
+        ],
         "@html-eslint/no-multiple-empty-lines": "error",
         "@html-eslint/no-trailing-spaces": "error",
         "@html-eslint/quotes": "error"

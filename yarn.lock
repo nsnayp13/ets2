@@ -14164,10 +14164,10 @@ typescript-eslint@^8.13.0:
     "@typescript-eslint/parser" "8.21.0"
     "@typescript-eslint/utils" "8.21.0"
 
-typescript@^5.6.1-rc:
-  version "5.6.1-rc"
-  resolved "https://registry.yarnpkg.com/typescript/-/typescript-5.6.1-rc.tgz#d5e4d7d8170174fed607b74cc32aba3d77018e02"
-  integrity sha512-E3b2+1zEFu84jB0YQi9BORDjz9+jGbwwy1Zi3G0LUNw7a7cePUrHMRNy8aPh53nXpkFGVHSxIZo5vKTfYaFiBQ==
+typescript@^5.7.0-beta:
+  version "5.7.0-beta"
+  resolved "https://registry.yarnpkg.com/typescript/-/typescript-5.7.0-beta.tgz#aa00db901d281b09d9456e6a281d8df4a2de77ab"
+  integrity sha512-opDlmEnzKdl082N5piLS43lsyugg0aORdv+XnNzMv5yP5VtBWuZhFDxU8lizmhW+PEFa/fZiShYRBxKsrkTDMQ==
 
 typescript@~5.6.2:
   version "5.6.3"

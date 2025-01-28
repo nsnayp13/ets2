@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { microOrmConfigDev } from '@ets/db-config';
+
 import { BullModule } from '@nestjs/bullmq';
 import { RedisConfig } from '@ets/config';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
@@ -51,6 +52,10 @@ import { jwtConstants } from './service/jwt/constants';
 import { AuthController } from './controller/auth.controller';
 import { AuthService } from './service/jwt/auth.service';
 import { JwtService } from './service/jwt/jwt.service';
+import { ClientQb } from './service/client/client.qb';
+import { RealizationEntity } from './service/testEntity/realization.entity';
+import { RealizationProductEntity } from './service/testEntity/realization-product.entity';
+import { CallEntity } from './service/entity/call.entity';
 
 @Module({
 	imports: [
@@ -74,6 +79,7 @@ import { JwtService } from './service/jwt/jwt.service';
 			CompanyEntity,
 			ContactEntity,
 			ContactPhoneEntity,
+			DepartmentEntity,
 			BrandEntity,
 			PartnerEntity,
 			ProductEntity,
@@ -81,7 +87,9 @@ import { JwtService } from './service/jwt/jwt.service';
 			PartnerMapEntity,
 			DiscountBrandEntity,
 			AccountEntity,
-			DepartmentEntity,
+			RealizationEntity,
+			RealizationProductEntity,
+			CallEntity,
 		]),
 
 		BullModule.forRoot({
@@ -98,7 +106,7 @@ import { JwtService } from './service/jwt/jwt.service';
 		JwtModule.register({
 			global: true,
 			secret: JWT_SECRET,
-			signOptions: { expiresIn: '10m' },
+			signOptions: { expiresIn: '1h' },
 		}),
 	],
 	controllers: [
@@ -126,6 +134,7 @@ import { JwtService } from './service/jwt/jwt.service';
 		ClientService,
 		ContractorService,
 		OfferQb,
+		ClientQb,
 		OfferService,
 	],
 })

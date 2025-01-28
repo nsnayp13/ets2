@@ -1,10 +1,9 @@
-import {Controller} from '@nestjs/common';
-import {Automapper} from "./automapper";
-
+import { Controller } from '@nestjs/common';
+import { Automapper } from './automapper';
 
 @Controller('app')
 export class AppController {
-  constructor() {
-    const a = new Automapper()
-  }
+	constructor() {
+		const a = new Automapper();
+	}
 }

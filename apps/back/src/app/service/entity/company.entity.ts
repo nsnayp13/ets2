@@ -1,121 +1,119 @@
 import {
-  Collection,
-  Entity,
-  Index,
-  ManyToOne,
-  OneToMany,
-  PrimaryKey,
-  Property,
-  Ref,
+	Collection,
+	Entity,
+	Index,
+	ManyToOne,
+	OneToMany,
+	PrimaryKey,
+	Property,
+	Ref,
 } from '@mikro-orm/core';
 
-import {ClientEntity} from './client.entity';
-import {UserEntity} from "../user/user.entity";
+import { ClientEntity } from './client.entity';
+import { UserEntity } from '../user/user.entity';
 
-@Entity({schema: 'cstmr', tableName: 'company'})
+@Entity({ schema: 'cstmr', tableName: 'company' })
 export class CompanyEntity {
+	@PrimaryKey({ columnType: 'int8' })
+	id!: string;
 
+	@Property({ length: 6, nullable: false, defaultRaw: 'now()', fieldName: 'dc' })
+	dateCreate: Date = new Date();
+	//
+	// @Property({length: 6, nullable: true, defaultRaw: 'now()'})
+	// dm?: Date;
 
-  @PrimaryKey({columnType: 'int8'})
-  id!: string;
+	@Property({ length: 250, nullable: true })
+	name?: string;
 
-  @Property({length: 6, nullable: false, defaultRaw: 'now()', fieldName: 'dc'})
-  dateCreate: Date = new Date();
-  //
-  // @Property({length: 6, nullable: true, defaultRaw: 'now()'})
-  // dm?: Date;
+	// @Property({columnType: 'int8', nullable: true})
+	// inn?: string;
 
-  @Property({length: 250, nullable: true})
-  name?: string;
+	// @Property({columnType: 'int8', nullable: true})
+	// kpp?: string;
 
-  // @Property({columnType: 'int8', nullable: true})
-  // inn?: string;
+	// @Property({nullable: true, default: 100})
+	// maxQueryCount?: number = 100;
 
-  // @Property({columnType: 'int8', nullable: true})
-  // kpp?: string;
+	// @Property({nullable: true})
+	// queryByDay?: number;
 
-  // @Property({nullable: true, default: 100})
-  // maxQueryCount?: number = 100;
+	// @Property({length: 6, nullable: true})
+	// lastQueryDt?: Date;
 
-  // @Property({nullable: true})
-  // queryByDay?: number;
+	// @Property({nullable: true})
+	// discountCol?: number;
 
-  // @Property({length: 6, nullable: true})
-  // lastQueryDt?: Date;
+	@Property({ default: true })
+	active = true;
 
-  // @Property({nullable: true})
-  // discountCol?: number;
+	// @Property({columnType: 'bpchar', length: 9, nullable: true})
+	// bik?: unknown;
 
-  @Property({default: true})
-  active: boolean = true;
+	// @Property({length: 250, nullable: true})
+	// bank?: string;
 
-  // @Property({columnType: 'bpchar', length: 9, nullable: true})
-  // bik?: unknown;
+	// @Property({length: 50, nullable: true})
+	// account?: string;
 
-  // @Property({length: 250, nullable: true})
-  // bank?: string;
+	// @Property({nullable: true})
+	// bxId?: number;
 
-  // @Property({length: 50, nullable: true})
-  // account?: string;
+	@Property({ fieldName: 'code_1c', length: 8, nullable: true })
+	code1c?: string;
 
-  // @Property({nullable: true})
-  // bxId?: number;
+	/** @deprecated */
+	// @ManyToOne({entity: () => UserEntity})
+	// responsible: UserEntity;
 
-  @Property({fieldName: 'code_1c', length: 8, nullable: true})
-  code1c?: string;
+	// @Property({default: false})
+	// markDel: boolean = false;
 
-  /** @deprecated */
-    // @ManyToOne({entity: () => UserEntity})
-    // responsible: UserEntity;
+	// @ManyToOne({entity: () => CompanyDealPeriodicity, nullable: true, ref: true})
+	// companyDealPeriodicity?: Ref<CompanyDealPeriodicity>;
 
-    // @Property({default: false})
-    // markDel: boolean = false;
+	@OneToMany(() => ClientEntity, companyDepartment => companyDepartment.company)
+	client = new Collection<ClientEntity>(this);
 
-    // @ManyToOne({entity: () => CompanyDealPeriodicity, nullable: true, ref: true})
-    // companyDealPeriodicity?: Ref<CompanyDealPeriodicity>;
+	// @ManyToOne({
+	//   entity: () => CompanyStatus,
+	//
+	//
+	//   defaultRaw: '3',
+	//   ref: true,
+	// })
+	// companyStatus!: Ref<CompanyStatus>;
 
-  @OneToMany(() => ClientEntity, (companyDepartment) => companyDepartment.company)
-  client = new Collection<ClientEntity>(this);
+	// @Property({columnType: 'text', nullable: true})
+	// comment?: string;
+	//
+	// @Property({columnType: 'text', nullable: true})
+	// description?: string;
+	//
+	// @Property({columnType: 'int8', nullable: true})
+	// potential?: string;
+	//
+	// @Property({default: false})
+	// potentialLocked: boolean = false;
+	//
+	// @Property({nullable: true})
+	// attrLocked?: boolean;
 
-  // @ManyToOne({
-  //   entity: () => CompanyStatus,
-  //
-  //
-  //   defaultRaw: '3',
-  //   ref: true,
-  // })
-  // companyStatus!: Ref<CompanyStatus>;
+	// @ManyToOne({
+	//   entity: () => StatusDebt,
+	//
+	//
+	//   nullable: true,
+	//   ref: true,
+	// })
+	// statusDebt?: Ref<StatusDebt>;
 
-  // @Property({columnType: 'text', nullable: true})
-  // comment?: string;
-  //
-  // @Property({columnType: 'text', nullable: true})
-  // description?: string;
-  //
-  // @Property({columnType: 'int8', nullable: true})
-  // potential?: string;
-  //
-  // @Property({default: false})
-  // potentialLocked: boolean = false;
-  //
-  // @Property({nullable: true})
-  // attrLocked?: boolean;
-
-  // @ManyToOne({
-  //   entity: () => StatusDebt,
-  //
-  //
-  //   nullable: true,
-  //   ref: true,
-  // })
-  // statusDebt?: Ref<StatusDebt>;
-
-  // @Property({columnType: 'text', nullable: true})
-  // debtComment?: string;
-  //
-  // @Property({length: 2, nullable: true})
-  // abcString?: string;
-  //
-  // @Property({columnType: 'text', nullable: true})
-  // statusBrakComment?: string;
+	// @Property({columnType: 'text', nullable: true})
+	// debtComment?: string;
+	//
+	// @Property({length: 2, nullable: true})
+	// abcString?: string;
+	//
+	// @Property({columnType: 'text', nullable: true})
+	// statusBrakComment?: string;
 }

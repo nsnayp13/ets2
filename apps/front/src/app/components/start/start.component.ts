@@ -10,11 +10,10 @@ import {
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 
 @Component({
-  selector: 'app-start',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './start.component.html',
-  styleUrl: './start.component.css',
+    selector: 'app-start',
+    imports: [CommonModule],
+    templateUrl: './start.component.html',
+    styleUrl: './start.component.css'
 })
 export class StartComponent implements AfterViewInit, OnInit {
   @ViewChild('table', { read: ViewContainerRef }) table!: ViewContainerRef;

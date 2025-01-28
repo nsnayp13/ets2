@@ -1,47 +1,45 @@
-import {Entity, Index, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
+import { Entity, Index, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 
-@Entity({schema: 'prdt', tableName: 'brand'})
+@Entity({ schema: 'prdt', tableName: 'brand' })
 export class BrandEntity {
+	@PrimaryKey({ columnType: 'int8' })
+	id!: number;
 
+	@Property({ length: 6, defaultRaw: 'now()', fieldName: 'dc' })
+	dateCreate!: Date;
 
-  @PrimaryKey({columnType: 'int8'})
-  id!: number;
+	@Property({ length: 100, nullable: false })
+	code: string;
 
-  @Property({length: 6, defaultRaw: 'now()', fieldName: 'dc'})
-  dateCreate!: Date;
+	@Property({ length: 150, nullable: false })
+	name: string;
 
-  @Property({length: 100, nullable: false})
-  code: string;
+	@ManyToOne({ entity: () => BrandEntity, nullable: false, fieldName: 'main_id' })
+	mainBrand: BrandEntity;
 
-  @Property({length: 150, nullable: false})
-  name: string;
+	//
+	// @Property({fieldName: 'code_1c', length: 8, nullable: true})
+	// code1c?: string;
 
-  @ManyToOne({entity: () => BrandEntity, nullable: false, fieldName: 'main_id'})
-  mainBrand: BrandEntity;
+	// @Property({length: 100, nullable: true})
+	// shortName?: string;
 
-  //
-  // @Property({fieldName: 'code_1c', length: 8, nullable: true})
-  // code1c?: string;
+	// @Property({default: false})
+	// directContract: boolean = false;
 
-  // @Property({length: 100, nullable: true})
-  // shortName?: string;
+	@Property({ default: false })
+	treated = false;
 
-  // @Property({default: false})
-  // directContract: boolean = false;
+	@Property({ default: false, nullable: false })
+	markDeletion = false;
 
-  @Property({default: false})
-  treated: boolean = false;
-
-  @Property({default: false, nullable: false})
-  markDeletion: boolean = false;
-
-  // @ManyToOne({
-  //   entity: () => UserEntity,
-  //
-  //
-  //   nullable: true,
-  //   index: 'brand_idx2',
-  //   ref: true,
-  // })
-  // user?: Ref<UserEntity>;
+	// @ManyToOne({
+	//   entity: () => UserEntity,
+	//
+	//
+	//   nullable: true,
+	//   index: 'brand_idx2',
+	//   ref: true,
+	// })
+	// user?: Ref<UserEntity>;
 }

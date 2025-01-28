@@ -45,3 +45,4 @@ dist
 
 .angular
 .prod.env
+.1prod.env

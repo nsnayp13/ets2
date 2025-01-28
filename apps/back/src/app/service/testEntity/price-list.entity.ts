@@ -1,123 +1,117 @@
-import {Entity, ManyToOne, PrimaryKey, Property, Unique} from '@mikro-orm/core';
+import { Entity, ManyToOne, PrimaryKey, Property, Unique } from '@mikro-orm/core';
 
-import {PriceStatusEntity} from './price-status.entity';
+import { PriceStatusEntity } from './price-status.entity';
 
+import { PriceTypeEntity } from './price-type.entity';
+import { MultiplicitySaleTemplateEntity } from './multiplicity-sale-template.entity';
+import { PartnerEntity } from '../entity/partner.entity';
 
-import {PriceTypeEntity} from './price-type.entity';
-import {MultiplicitySaleTemplateEntity} from "./multiplicity-sale-template.entity";
-import {PartnerEntity} from "../entity/partner.entity";
-
-
-@Entity({schema: 'prdt', tableName: 'price'})
+@Entity({ schema: 'prdt', tableName: 'price' })
 export class PriceListEntity {
+	@PrimaryKey({ columnType: 'int8' })
+	id!: number;
 
+	@Property({ length: 6, nullable: true, defaultRaw: 'now()', fieldName: 'dc' })
+	dateCreate?: Date;
 
-  @PrimaryKey({columnType: 'int8'})
-  id!: number;
+	// @Property({length: 6, nullable: true, defaultRaw: 'now()'})
+	// dm?: Date;
 
-  @Property({length: 6, nullable: true, defaultRaw: 'now()', fieldName: 'dc'})
-  dateCreate?: Date;
+	@Property({ length: 6, nullable: false, default: 'Nw', fieldName: 'status' })
+	status!: string;
 
-  // @Property({length: 6, nullable: true, defaultRaw: 'now()'})
-  // dm?: Date;
+	// @ManyToOne({entity: () => Supplier, nullable: true})
+	// supplier?: Supplier;
 
-  @Property({length: 6, nullable: false, default: 'Nw', fieldName: 'status'})
-  status!: string;
+	// @ManyToOne({entity: () => Location, nullable: true})
+	// location?: Location;
 
+	// @ManyToOne({entity: () => DCurrency, fieldName: 'currency_id', index: 'price_idx_currency'})
+	// currencyId!: DCurrency;
 
-  // @ManyToOne({entity: () => Supplier, nullable: true})
-  // supplier?: Supplier;
+	// @Property({length: 6, nullable: true})
+	// recalcDate?: Date;
 
-  // @ManyToOne({entity: () => Location, nullable: true})
-  // location?: Location;
+	@Property({ columnType: 'int2', nullable: true })
+	deliveryDays: number | null;
 
-  // @ManyToOne({entity: () => DCurrency, fieldName: 'currency_id', index: 'price_idx_currency'})
-  // currencyId!: DCurrency;
+	@Property({ columnType: 'numeric', defaultRaw: '1', nullable: false })
+	coef: number | null;
 
-  // @Property({length: 6, nullable: true})
-  // recalcDate?: Date;
+	@Property({ length: 150, nullable: false })
+	name: string;
 
-  @Property({columnType: 'int2', nullable: true})
-  deliveryDays: number | null;
+	// @Property({fieldName: 'code_1c', length: 50, nullable: true})
+	// code1c?: string;
 
-  @Property({columnType: 'numeric', defaultRaw: '1', nullable: false})
-  coef: number | null;
+	// @Property({columnType: 'int2', default: 999})
+	// updateDays: number = 999;
 
+	@Property({ nullable: true })
+	trusted?: boolean;
 
-  @Property({length: 150, nullable: false})
-  name: string;
+	// @Property({columnType: 'text', nullable: true})
+	// uploadParams?: string;
+	//
+	// @Property({columnType: 'json', nullable: true})
+	// json?: any;
 
-  // @Property({fieldName: 'code_1c', length: 50, nullable: true})
-  // code1c?: string;
+	// @Property({nullable: true})
+	// partnerId?: number;
 
-  // @Property({columnType: 'int2', default: 999})
-  // updateDays: number = 999;
+	@ManyToOne({ entity: () => PartnerEntity, nullable: false, fieldName: 'partner_id' })
+	department!: PartnerEntity;
 
-  @Property({nullable: true})
-  trusted?: boolean;
+	// @Property({length: 10, nullable: true})
+	// priceCode1c?: string;
 
-  // @Property({columnType: 'text', nullable: true})
-  // uploadParams?: string;
-  //
-  // @Property({columnType: 'json', nullable: true})
-  // json?: any;
+	@ManyToOne({ entity: () => PriceTypeEntity, fieldName: 'type', nullable: false })
+	type: PriceTypeEntity;
 
-  // @Property({nullable: true})
-  // partnerId?: number;
+	// @Property({columnType: 'numeric', nullable: true})
+	// currencyValue?: string;
+	//
+	// @Property({columnType: 'numeric', nullable: true})
+	// coefAd?: string;
+	//
+	// @Property({nullable: true})
+	// shipmentPerc?: number;
+	//
+	// @Property({nullable: true})
+	// expirPerc?: number;
+	//
+	// @Property({nullable: true})
+	// expirPeriod?: number;
 
-  @ManyToOne({entity: () => PartnerEntity, nullable: false, fieldName: 'partner_id'})
-  department!: PartnerEntity;
+	@Property({ columnType: 'int2', nullable: true, default: 100 })
+	deliveryProb?: number = 100;
 
-  // @Property({length: 10, nullable: true})
-  // priceCode1c?: string;
+	@Property({ nullable: true, default: 5 })
+	deliveryProbId?: number = 5;
 
-  @ManyToOne({entity: () => PriceTypeEntity, fieldName: 'type', nullable: false})
-  type: PriceTypeEntity;
+	// @ManyToOne({entity: () => Company, nullable: true})
+	// company?: Company;
 
-  // @Property({columnType: 'numeric', nullable: true})
-  // currencyValue?: string;
-  //
-  // @Property({columnType: 'numeric', nullable: true})
-  // coefAd?: string;
-  //
-  // @Property({nullable: true})
-  // shipmentPerc?: number;
-  //
-  // @Property({nullable: true})
-  // expirPerc?: number;
-  //
-  // @Property({nullable: true})
-  // expirPeriod?: number;
+	// @Property({default: false})
+	// reserveOn: boolean = false;
 
-  @Property({columnType: 'int2', nullable: true, default: 100})
-  deliveryProb?: number = 100;
+	// @Property({default: false})
+	// queryStock: boolean = false;
 
-  @Property({nullable: true, default: 5})
-  deliveryProbId?: number = 5;
+	@Property({ columnType: 'numeric', nullable: true })
+	minSum?: string;
 
-  // @ManyToOne({entity: () => Company, nullable: true})
-  // company?: Company;
+	// @Property({length: 8, nullable: true})
+	// warehouseCode?: string;
 
-  // @Property({default: false})
-  // reserveOn: boolean = false;
+	/* @deprecated */
+	@ManyToOne({ entity: () => MultiplicitySaleTemplateEntity, defaultRaw: '1' })
+	multiplicitySaleTemplate!: MultiplicitySaleTemplateEntity;
 
-  // @Property({default: false})
-  // queryStock: boolean = false;
-
-  @Property({columnType: 'numeric', nullable: true})
-  minSum?: string;
-
-  // @Property({length: 8, nullable: true})
-  // warehouseCode?: string;
-
-  /* @deprecated */
-  @ManyToOne({entity: () => MultiplicitySaleTemplateEntity, defaultRaw: '1'})
-  multiplicitySaleTemplate!: MultiplicitySaleTemplateEntity;
-
-  // @ManyToOne({
-  //     entity: () => Warehouse, nullable:
-  //       true
-  //   }
-  // )
-  // warehouse ?: Warehouse;
+	// @ManyToOne({
+	//     entity: () => Warehouse, nullable:
+	//       true
+	//   }
+	// )
+	// warehouse ?: Warehouse;
 }

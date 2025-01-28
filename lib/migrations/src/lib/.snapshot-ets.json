@@ -1,6 +1,9 @@
 {
   "namespaces": [
     "cstmr",
+    "prdt",
+    "ordr",
+    "public",
     "partner",
     "mngr"
   ],
@@ -27,6 +30,35 @@
           "length": 6,
           "default": "now()",
           "mappedType": "datetime"
+        },
+        "email": {
+          "name": "email",
+          "type": "varchar(150)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 150,
+          "mappedType": "string"
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 255,
+          "mappedType": "string"
+        },
+        "phone": {
+          "name": "phone",
+          "type": "int8",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "bigint"
         }
       },
       "name": "customer",
@@ -811,6 +843,109 @@
       "columns": {
         "id": {
           "name": "id",
+          "type": "int8",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "dc": {
+          "name": "dc",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 6,
+          "default": "now()",
+          "mappedType": "datetime"
+        },
+        "code": {
+          "name": "code",
+          "type": "varchar(100)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 100,
+          "mappedType": "string"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(150)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 150,
+          "mappedType": "string"
+        },
+        "main_id": {
+          "name": "main_id",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "treated": {
+          "name": "treated",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
+        },
+        "mark_deletion": {
+          "name": "mark_deletion",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
+        }
+      },
+      "name": "brand",
+      "schema": "prdt",
+      "indexes": [
+        {
+          "keyName": "brand_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "brand_main_id_foreign": {
+          "constraintName": "brand_main_id_foreign",
+          "columnNames": [
+            "main_id"
+          ],
+          "localTableName": "prdt.brand",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "prdt.brand",
+          "updateRule": "cascade"
+        }
+      },
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
           "type": "serial",
           "unsigned": false,
           "autoincrement": true,
@@ -829,11 +964,11 @@
           "mappedType": "string"
         }
       },
-      "name": "call_provider_entity",
+      "name": "call_provider",
       "schema": "cstmr",
       "indexes": [
         {
-          "keyName": "call_provider_entity_pkey",
+          "keyName": "call_provider_pkey",
           "columnNames": [
             "id"
           ],
@@ -958,6 +1093,16 @@
           "nullable": true,
           "length": 100,
           "mappedType": "string"
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "true",
+          "mappedType": "boolean"
         }
       },
       "name": "contact_person",
@@ -989,8 +1134,8 @@
           "nullable": false,
           "mappedType": "integer"
         },
-        "contact_id": {
-          "name": "contact_id",
+        "contact_person_id": {
+          "name": "contact_person_id",
           "type": "int",
           "unsigned": false,
           "autoincrement": false,
@@ -1034,10 +1179,10 @@
       ],
       "checks": [],
       "foreignKeys": {
-        "contact_person_phone_contact_id_foreign": {
-          "constraintName": "contact_person_phone_contact_id_foreign",
+        "contact_person_phone_contact_person_id_foreign": {
+          "constraintName": "contact_person_phone_contact_person_id_foreign",
           "columnNames": [
-            "contact_id"
+            "contact_person_id"
           ],
           "localTableName": "cstmr.contact_person_phone",
           "referencedColumnNames": [
@@ -1069,6 +1214,16 @@
           "nullable": false,
           "length": 8,
           "mappedType": "string"
+        },
+        "idrref_1c": {
+          "name": "idrref_1c",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 100,
+          "mappedType": "uuid"
         }
       },
       "name": "requisite",
@@ -1076,6 +1231,341 @@
       "indexes": [
         {
           "keyName": "requisite_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {},
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int8",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "dc": {
+          "name": "dc",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 6,
+          "mappedType": "datetime"
+        }
+      },
+      "name": "cross_group",
+      "schema": "prdt",
+      "indexes": [
+        {
+          "keyName": "cross_group_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {},
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(80)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 80,
+          "mappedType": "string"
+        },
+        "coef": {
+          "name": "coef",
+          "type": "float8",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "double"
+        },
+        "s": {
+          "name": "s",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        }
+      },
+      "name": "_d_discount_type",
+      "schema": "ordr",
+      "indexes": [
+        {
+          "keyName": "_d_discount_type_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {},
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "brand_id": {
+          "name": "brand_id",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "discount_type_id": {
+          "name": "discount_type_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
+        },
+        "discount_type_new_id": {
+          "name": "discount_type_new_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        }
+      },
+      "name": "discount_by_brand",
+      "schema": "cstmr",
+      "indexes": [
+        {
+          "keyName": "discount_by_brand_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "discount_by_brand_customer_id_foreign": {
+          "constraintName": "discount_by_brand_customer_id_foreign",
+          "columnNames": [
+            "customer_id"
+          ],
+          "localTableName": "cstmr.discount_by_brand",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "cstmr.customer",
+          "updateRule": "cascade"
+        },
+        "discount_by_brand_brand_id_foreign": {
+          "constraintName": "discount_by_brand_brand_id_foreign",
+          "columnNames": [
+            "brand_id"
+          ],
+          "localTableName": "cstmr.discount_by_brand",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "prdt.brand",
+          "updateRule": "cascade"
+        },
+        "discount_by_brand_discount_type_id_foreign": {
+          "constraintName": "discount_by_brand_discount_type_id_foreign",
+          "columnNames": [
+            "discount_type_id"
+          ],
+          "localTableName": "cstmr.discount_by_brand",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "ordr._d_discount_type",
+          "updateRule": "cascade"
+        },
+        "discount_by_brand_discount_type_new_id_foreign": {
+          "constraintName": "discount_by_brand_discount_type_new_id_foreign",
+          "columnNames": [
+            "discount_type_new_id"
+          ],
+          "localTableName": "cstmr.discount_by_brand",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "ordr._d_discount_type",
+          "deleteRule": "set null",
+          "updateRule": "cascade"
+        }
+      },
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "token": {
+          "name": "token",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 255,
+          "mappedType": "string"
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "bigint"
+        }
+      },
+      "name": "jwt-refresh-token",
+      "schema": "public",
+      "indexes": [
+        {
+          "keyName": "jwt-refresh-token_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "jwt-refresh-token_account_id_foreign": {
+          "constraintName": "jwt-refresh-token_account_id_foreign",
+          "columnNames": [
+            "account_id"
+          ],
+          "localTableName": "public.jwt-refresh-token",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "cstmr.customer",
+          "updateRule": "cascade"
+        }
+      },
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 255,
+          "mappedType": "string"
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "text"
+        }
+      },
+      "name": "multiplicity_sale_template",
+      "schema": "prdt",
+      "indexes": [
+        {
+          "keyName": "multiplicity_sale_template_pkey",
           "columnNames": [
             "id"
           ],
@@ -1219,6 +1709,741 @@
           "nullable": false,
           "mappedType": "integer"
         },
+        "partner_id_from": {
+          "name": "partner_id_from",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "partner_id_to": {
+          "name": "partner_id_to",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "srok": {
+          "name": "srok",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "coef": {
+          "name": "coef",
+          "type": "float8",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "1",
+          "mappedType": "double"
+        },
+        "air_timeframe": {
+          "name": "air_timeframe",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "air_price": {
+          "name": "air_price",
+          "type": "int2",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "smallint"
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "true",
+          "mappedType": "boolean"
+        },
+        "air_active": {
+          "name": "air_active",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
+        }
+      },
+      "name": "partner_map",
+      "schema": "partner",
+      "indexes": [
+        {
+          "keyName": "partner_map_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "partner_map_partner_id_from_foreign": {
+          "constraintName": "partner_map_partner_id_from_foreign",
+          "columnNames": [
+            "partner_id_from"
+          ],
+          "localTableName": "partner.partner_map",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "partner.partner",
+          "updateRule": "cascade"
+        },
+        "partner_map_partner_id_to_foreign": {
+          "constraintName": "partner_map_partner_id_to_foreign",
+          "columnNames": [
+            "partner_id_to"
+          ],
+          "localTableName": "partner.partner_map",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "partner.partner",
+          "updateRule": "cascade"
+        }
+      },
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 255,
+          "mappedType": "string"
+        }
+      },
+      "name": "price_type",
+      "schema": "prdt",
+      "indexes": [
+        {
+          "keyName": "price_type_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {},
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int8",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "dc": {
+          "name": "dc",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 6,
+          "default": "now()",
+          "mappedType": "datetime"
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 6,
+          "default": "'Nw'",
+          "mappedType": "string"
+        },
+        "delivery_days": {
+          "name": "delivery_days",
+          "type": "int2",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "smallint"
+        },
+        "coef": {
+          "name": "coef",
+          "type": "numeric",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "1",
+          "mappedType": "decimal"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(150)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 150,
+          "mappedType": "string"
+        },
+        "trusted": {
+          "name": "trusted",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "boolean"
+        },
+        "partner_id": {
+          "name": "partner_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "type": {
+          "name": "type",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "delivery_prob": {
+          "name": "delivery_prob",
+          "type": "int2",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "default": "100",
+          "mappedType": "smallint"
+        },
+        "delivery_prob_id": {
+          "name": "delivery_prob_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "default": "5",
+          "mappedType": "integer"
+        },
+        "min_sum": {
+          "name": "min_sum",
+          "type": "numeric",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "decimal"
+        },
+        "multiplicity_sale_template_id": {
+          "name": "multiplicity_sale_template_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "1",
+          "mappedType": "integer"
+        }
+      },
+      "name": "price",
+      "schema": "prdt",
+      "indexes": [
+        {
+          "keyName": "price_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "price_partner_id_foreign": {
+          "constraintName": "price_partner_id_foreign",
+          "columnNames": [
+            "partner_id"
+          ],
+          "localTableName": "prdt.price",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "partner.partner",
+          "updateRule": "cascade"
+        },
+        "price_type_foreign": {
+          "constraintName": "price_type_foreign",
+          "columnNames": [
+            "type"
+          ],
+          "localTableName": "prdt.price",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "prdt.price_type",
+          "updateRule": "cascade"
+        },
+        "price_multiplicity_sale_template_id_foreign": {
+          "constraintName": "price_multiplicity_sale_template_id_foreign",
+          "columnNames": [
+            "multiplicity_sale_template_id"
+          ],
+          "localTableName": "prdt.price",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "prdt.multiplicity_sale_template",
+          "updateRule": "cascade"
+        }
+      },
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int2",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "smallint"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(100)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 100,
+          "mappedType": "string"
+        }
+      },
+      "name": "product_type",
+      "schema": "prdt",
+      "indexes": [
+        {
+          "keyName": "product_type_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {},
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "dc": {
+          "name": "dc",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 6,
+          "default": "now()",
+          "mappedType": "datetime"
+        },
+        "oem": {
+          "name": "oem",
+          "type": "varchar(50)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 50,
+          "mappedType": "string"
+        },
+        "brand_id": {
+          "name": "brand_id",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "cross_group_id": {
+          "name": "cross_group_id",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "bigint"
+        },
+        "cross_group_old": {
+          "name": "cross_group_old",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 50,
+          "mappedType": "integer"
+        },
+        "product_type_id": {
+          "name": "product_type_id",
+          "type": "smallint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "5",
+          "mappedType": "smallint"
+        }
+      },
+      "name": "product",
+      "schema": "prdt",
+      "indexes": [
+        {
+          "columnNames": [
+            "oem"
+          ],
+          "composite": false,
+          "keyName": "product_idx_oem",
+          "constraint": false,
+          "primary": false,
+          "unique": false
+        },
+        {
+          "keyName": "product_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "product_brand_id_foreign": {
+          "constraintName": "product_brand_id_foreign",
+          "columnNames": [
+            "brand_id"
+          ],
+          "localTableName": "prdt.product",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "prdt.brand",
+          "updateRule": "cascade"
+        },
+        "product_cross_group_id_foreign": {
+          "constraintName": "product_cross_group_id_foreign",
+          "columnNames": [
+            "cross_group_id"
+          ],
+          "localTableName": "prdt.product",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "prdt.cross_group",
+          "deleteRule": "set null",
+          "updateRule": "cascade"
+        },
+        "product_product_type_id_foreign": {
+          "constraintName": "product_product_type_id_foreign",
+          "columnNames": [
+            "product_type_id"
+          ],
+          "localTableName": "prdt.product",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "prdt.product_type",
+          "updateRule": "cascade"
+        }
+      },
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "product_id": {
+          "name": "product_id",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(150)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 150,
+          "mappedType": "string"
+        }
+      },
+      "name": "product_short_name",
+      "schema": "public",
+      "indexes": [
+        {
+          "keyName": "product_short_name_pkey",
+          "columnNames": [
+            "product_id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "product_short_name_product_id_foreign": {
+          "constraintName": "product_short_name_product_id_foreign",
+          "columnNames": [
+            "product_id"
+          ],
+          "localTableName": "public.product_short_name",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "prdt.product",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
+        }
+      },
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int8",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "dc": {
+          "name": "dc",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 6,
+          "default": "now()",
+          "mappedType": "datetime"
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "price_id": {
+          "name": "price_id",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "price": {
+          "name": "price",
+          "type": "numeric",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "decimal"
+        },
+        "rest": {
+          "name": "rest",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "is_actual": {
+          "name": "is_actual",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "true",
+          "mappedType": "boolean"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 255,
+          "mappedType": "string"
+        },
+        "weight": {
+          "name": "weight",
+          "type": "numeric",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "decimal"
+        },
+        "min_price": {
+          "name": "min_price",
+          "type": "numeric",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "decimal"
+        },
+        "mult_qty_sale": {
+          "name": "mult_qty_sale",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "1",
+          "mappedType": "integer"
+        }
+      },
+      "name": "offer",
+      "schema": "prdt",
+      "indexes": [
+        {
+          "keyName": "offer_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "offer_product_id_foreign": {
+          "constraintName": "offer_product_id_foreign",
+          "columnNames": [
+            "product_id"
+          ],
+          "localTableName": "prdt.offer",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "prdt.product",
+          "updateRule": "cascade"
+        },
+        "offer_price_id_foreign": {
+          "constraintName": "offer_price_id_foreign",
+          "columnNames": [
+            "price_id"
+          ],
+          "localTableName": "prdt.offer",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "prdt.price",
+          "updateRule": "cascade"
+        }
+      },
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "integer"
+        },
         "name": {
           "name": "name",
           "type": "varchar(30)",
@@ -1276,6 +2501,69 @@
       ],
       "checks": [],
       "foreignKeys": {},
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar(100)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 100,
+          "mappedType": "string"
+        },
+        "head_user_id": {
+          "name": "head_user_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        }
+      },
+      "name": "department",
+      "schema": "mngr",
+      "indexes": [
+        {
+          "keyName": "department_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "department_head_user_id_foreign": {
+          "constraintName": "department_head_user_id_foreign",
+          "columnNames": [
+            "head_user_id"
+          ],
+          "localTableName": "mngr.department",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "mngr.user",
+          "deleteRule": "set null",
+          "updateRule": "cascade"
+        }
+      },
       "nativeEnums": {}
     },
     {
@@ -1392,8 +2680,8 @@
           "nullable": false,
           "mappedType": "bigint"
         },
-        "company_department_contractor_id": {
-          "name": "company_department_contractor_id",
+        "contractor_id": {
+          "name": "contractor_id",
           "type": "int",
           "unsigned": false,
           "autoincrement": false,
@@ -1430,10 +2718,10 @@
           "referencedTableName": "cstmr.company_department",
           "updateRule": "cascade"
         },
-        "company_department_contractor_company_department_ee8d8_foreign": {
-          "constraintName": "company_department_contractor_company_department_ee8d8_foreign",
+        "company_department_contractor_contractor_id_foreign": {
+          "constraintName": "company_department_contractor_contractor_id_foreign",
           "columnNames": [
-            "company_department_contractor_id"
+            "contractor_id"
           ],
           "localTableName": "cstmr.company_department_contractor",
           "referencedColumnNames": [
@@ -1548,8 +2836,8 @@
           "nullable": false,
           "mappedType": "bigint"
         },
-        "company_department_address_id": {
-          "name": "company_department_address_id",
+        "address_id": {
+          "name": "address_id",
           "type": "bigint",
           "unsigned": false,
           "autoincrement": false,
@@ -1563,10 +2851,10 @@
       "indexes": [
         {
           "columnNames": [
-            "company_department_address_id"
+            "address_id"
           ],
           "composite": false,
-          "keyName": "company_department_address_company_department_address_id_unique",
+          "keyName": "company_department_address_address_id_unique",
           "constraint": true,
           "primary": false,
           "unique": true
@@ -1596,10 +2884,10 @@
           "referencedTableName": "cstmr.company_department",
           "updateRule": "cascade"
         },
-        "company_department_address_company_department_ad_c37e9_foreign": {
-          "constraintName": "company_department_address_company_department_ad_c37e9_foreign",
+        "company_department_address_address_id_foreign": {
+          "constraintName": "company_department_address_address_id_foreign",
           "columnNames": [
-            "company_department_address_id"
+            "address_id"
           ],
           "localTableName": "cstmr.company_department_address",
           "referencedColumnNames": [
@@ -1631,8 +2919,8 @@
           "nullable": false,
           "mappedType": "bigint"
         },
-        "customer_id": {
-          "name": "customer_id",
+        "account_id": {
+          "name": "account_id",
           "type": "bigint",
           "unsigned": false,
           "autoincrement": false,
@@ -1646,10 +2934,10 @@
       "indexes": [
         {
           "columnNames": [
-            "customer_id"
+            "account_id"
           ],
           "composite": false,
-          "keyName": "company_department_account_customer_id_unique",
+          "keyName": "company_department_account_account_id_unique",
           "constraint": true,
           "primary": false,
           "unique": true
@@ -1679,16 +2967,237 @@
           "referencedTableName": "cstmr.company_department",
           "updateRule": "cascade"
         },
-        "company_department_account_customer_id_foreign": {
-          "constraintName": "company_department_account_customer_id_foreign",
+        "company_department_account_account_id_foreign": {
+          "constraintName": "company_department_account_account_id_foreign",
           "columnNames": [
-            "customer_id"
+            "account_id"
           ],
           "localTableName": "cstmr.company_department_account",
           "referencedColumnNames": [
             "id"
           ],
           "referencedTableName": "cstmr.customer",
+          "updateRule": "cascade"
+        }
+      },
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int8",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "bitrix_user_id": {
+          "name": "bitrix_user_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "phone_number": {
+          "name": "phone_number",
+          "type": "int8",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "bigint"
+        },
+        "dc": {
+          "name": "dc",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 6,
+          "mappedType": "datetime"
+        },
+        "incoming": {
+          "name": "incoming",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "boolean"
+        },
+        "temp": {
+          "name": "temp",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "boolean"
+        },
+        "duration": {
+          "name": "duration",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "status": {
+          "name": "status",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "status_code": {
+          "name": "status_code",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "link_record": {
+          "name": "link_record",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "text"
+        },
+        "id_old": {
+          "name": "id_old",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "ext": {
+          "name": "ext",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "record_fetched": {
+          "name": "record_fetched",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "default": "true",
+          "mappedType": "boolean"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "beeline_record_id": {
+          "name": "beeline_record_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "params": {
+          "name": "params",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "text"
+        },
+        "company_department_id": {
+          "name": "company_department_id",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "bigint"
+        },
+        "utm": {
+          "name": "utm",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "text"
+        }
+      },
+      "name": "calls",
+      "schema": "cstmr",
+      "indexes": [
+        {
+          "keyName": "calls_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "calls_user_id_foreign": {
+          "constraintName": "calls_user_id_foreign",
+          "columnNames": [
+            "user_id"
+          ],
+          "localTableName": "cstmr.calls",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "mngr.user",
+          "deleteRule": "set null",
+          "updateRule": "cascade"
+        },
+        "calls_company_department_id_foreign": {
+          "constraintName": "calls_company_department_id_foreign",
+          "columnNames": [
+            "company_department_id"
+          ],
+          "localTableName": "cstmr.calls",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "cstmr.company_department",
+          "deleteRule": "set null",
           "updateRule": "cascade"
         }
       },
@@ -1771,7 +3280,134 @@
           "referencedColumnNames": [
             "id"
           ],
-          "referencedTableName": "cstmr.call_provider_entity",
+          "referencedTableName": "cstmr.call_provider",
+          "updateRule": "cascade"
+        }
+      },
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "partner_id": {
+          "name": "partner_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "group_id": {
+          "name": "group_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "ad_id": {
+          "name": "ad_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "keywords_ids": {
+          "name": "keywords_ids",
+          "type": "text[]",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "array"
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
+        },
+        "hand_stopped": {
+          "name": "hand_stopped",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
+        }
+      },
+      "name": "ya_direct_ads",
+      "schema": "public",
+      "indexes": [
+        {
+          "columnNames": [
+            "product_id"
+          ],
+          "composite": false,
+          "keyName": "ya_direct_ads_product_id_unique",
+          "constraint": true,
+          "primary": false,
+          "unique": true
+        },
+        {
+          "keyName": "ya_direct_ads_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "ya_direct_ads_product_id_foreign": {
+          "constraintName": "ya_direct_ads_product_id_foreign",
+          "columnNames": [
+            "product_id"
+          ],
+          "localTableName": "public.ya_direct_ads",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "prdt.product",
           "updateRule": "cascade"
         }
       },

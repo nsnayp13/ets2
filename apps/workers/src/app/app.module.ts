@@ -13,6 +13,7 @@ import {MikroOrmModule} from "@mikro-orm/nestjs";
 import {BitrixService, CustomerService, OdataService, ProductService, YadirectService} from "@ets/service";
 import {BitrixProcessor} from "./bitrix.processor";
 import mikroOrmDevConfig from "../../../../lib/db-config/src/lib/mikro-orm-dev.config";
+import {CallProcessor} from "./call.processor";
 
 @Module({
   imports: [
@@ -37,7 +38,7 @@ import mikroOrmDevConfig from "../../../../lib/db-config/src/lib/mikro-orm-dev.c
     ScheduleModule.forRoot()
   ],
   controllers: [AppController],
-  providers: [AppService, OrderProcessor, YaDirectProcessor, BitrixProcessor, CronService, ProductService, YadirectService, HttpModule, OdataService, CustomerService, BitrixService],
+  providers: [CallProcessor, AppService, OrderProcessor, YaDirectProcessor, BitrixProcessor, CronService, ProductService, YadirectService, HttpModule, OdataService, CustomerService, BitrixService],
 })
 export class AppModule {
 }

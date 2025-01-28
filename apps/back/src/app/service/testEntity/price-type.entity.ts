@@ -1,10 +1,10 @@
-import {Entity, PrimaryKey, Property} from '@mikro-orm/core';
+import { Entity, PrimaryKey, Property } from '@mikro-orm/core';
 
-@Entity({schema: 'prdt', tableName: 'price_type'})
+@Entity({ schema: 'prdt', tableName: 'price_type' })
 export class PriceTypeEntity {
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @Property({length: 255, nullable: true})
-  name: string | null;
+	@Property({ length: 255, nullable: true })
+	name: string | null;
 }

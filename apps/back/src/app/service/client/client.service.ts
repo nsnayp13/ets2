@@ -1,34 +1,31 @@
-import {Injectable, NotFoundException} from '@nestjs/common';
-import {EntityManager, EntityRepository} from '@mikro-orm/postgresql';
-import {InjectRepository} from "@mikro-orm/nestjs";
-import {ClientEntity} from "../entity/client.entity";
-import {AddressEntity} from "../entity/address.entity";
-import {ContractorEntity} from "../entity/contractor.entity";
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
+import { InjectRepository } from '@mikro-orm/nestjs';
+import { ClientEntity } from '../entity/client.entity';
+import { AddressEntity } from '../entity/address.entity';
+import { ContractorEntity } from '../entity/contractor.entity';
 
 @Injectable()
 export class ClientService {
-  constructor(
-    private readonly em: EntityManager,
-    @InjectRepository(ClientEntity) private clientRepo: EntityRepository<ClientEntity>,
-    @InjectRepository(AddressEntity) private addressRepo: EntityRepository<AddressEntity>,
-  ) {
-  }
+	constructor(
+		private readonly em: EntityManager,
+		@InjectRepository(ClientEntity) private clientRepo: EntityRepository<ClientEntity>,
+		@InjectRepository(AddressEntity) private addressRepo: EntityRepository<AddressEntity>,
+	) {}
 
-  getRepo(): EntityRepository<ClientEntity> {
-    return this.clientRepo
-  }
+	getRepo(): EntityRepository<ClientEntity> {
+		return this.clientRepo;
+	}
 
-  async findOne(id: number): Promise<ClientEntity> {
-    const client = await this.clientRepo.findOne(id);
-    if (!client) {
-      throw new NotFoundException(`client by id ${id} not found`)
-    }
-    return client
-  }
+	async findOne(id: number): Promise<ClientEntity> {
+		const client = await this.clientRepo.findOne(id);
+		if (!client) {
+			throw new NotFoundException(`client by id ${id} not found`);
+		}
+		return client;
+	}
 
-  async getAddresses(client: ClientEntity): Promise<AddressEntity[]> {
-    return this.addressRepo.find({clientAddress: {client}})
-  }
-
-
+	async getAddresses(client: ClientEntity): Promise<AddressEntity[]> {
+		return this.addressRepo.find({ clientAddress: { client } });
+	}
 }

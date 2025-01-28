@@ -1,4 +1,4 @@
 export type JwtPayloadType = {
-  id: number,
-  email: string
-}
+	id: number;
+	email: string;
+};

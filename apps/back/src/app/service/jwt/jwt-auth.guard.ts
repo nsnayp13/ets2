@@ -1,9 +1,5 @@
-import {
-  ExecutionContext,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
-import {AuthGuard} from '@nestjs/passport';
+import { ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 
 // export const AuthGuardFabric = (required: boolean = false) => {
 //   @Injectable()
@@ -23,17 +19,16 @@ import {AuthGuard} from '@nestjs/passport';
 //   return JwtAuthGuard;
 // };
 
-
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('required-jwt') {
-  canActivate(context: ExecutionContext) {
-    return super.canActivate(context);
-  }
+	canActivate(context: ExecutionContext) {
+		return super.canActivate(context);
+	}
 
-  handleRequest(err, user, info) {
-    if (err || (!user)) {
-      throw err || new UnauthorizedException();
-    }
-    return user;
-  }
+	handleRequest(err, user, info) {
+		if (err || !user) {
+			throw err || new UnauthorizedException();
+		}
+		return user;
+	}
 }

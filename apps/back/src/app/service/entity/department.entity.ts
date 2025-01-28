@@ -1,36 +1,33 @@
-import {Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property} from '@mikro-orm/core';
-import {UserEntity} from "../user/user.entity";
+import { Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
+import { UserEntity } from '../user/user.entity';
 // import {LoadStrategy} from "@mikro-orm/core";
 
 // import {Partner} from './Partner';
 
-
-@Entity({schema: 'mngr', tableName: 'department'})
+@Entity({ schema: 'mngr', tableName: 'department' })
 export class DepartmentEntity {
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @Property({length: 100, nullable: true})
-  title: string | null;
+	@Property({ length: 100, nullable: true })
+	title: string | null;
 
-  // @ManyToOne({
-  //     entity: () => DepartmentEntity, nullable:
-  //       true
-  //   }
-  // )
-  // parent: DepartmentEntity | null;
+	// @ManyToOne({
+	//     entity: () => DepartmentEntity, nullable:
+	//       true
+	//   }
+	// )
+	// parent: DepartmentEntity | null;
 
-  @ManyToOne({entity: () => UserEntity, nullable: true, fieldName: 'head_user_id'})
-  userHead: UserEntity | null;
+	@ManyToOne({ entity: () => UserEntity, nullable: true, fieldName: 'head_user_id' })
+	userHead: UserEntity | null;
 
+	// @OneToMany(() => UserEntity, (user) => user.department)
+	// users = new Collection<UserEntity>(this);
 
-  // @OneToMany(() => UserEntity, (user) => user.department)
-  // users = new Collection<UserEntity>(this);
-
-
-  // @ManyToOne({
-  //   entity: () => Partner, nullable:
-  //     true
-  // })
-  // partner ?: Partner;
+	// @ManyToOne({
+	//   entity: () => Partner, nullable:
+	//     true
+	// })
+	// partner ?: Partner;
 }

@@ -1,56 +1,53 @@
-import {Injectable, NotFoundException} from '@nestjs/common';
-import {EntityManager, EntityRepository} from '@mikro-orm/postgresql';
-import {InjectRepository} from "@mikro-orm/nestjs";
-import {UserCreateDto, UserUpdateDto} from "./user.dto";
-import {UserEntity} from "./user.entity";
-
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
+import { InjectRepository } from '@mikro-orm/nestjs';
+import { UserCreateDto, UserUpdateDto } from './user.dto';
+import { UserEntity } from './user.entity';
 
 @Injectable()
 export class UserService {
-  constructor(
-    private readonly em: EntityManager,
-    @InjectRepository(UserEntity) private userRepo: EntityRepository<UserEntity>,
-  ) {
-  }
+	constructor(
+		private readonly em: EntityManager,
+		@InjectRepository(UserEntity) private userRepo: EntityRepository<UserEntity>,
+	) {}
 
-  getRepo() {
-    return this.userRepo
-  }
+	getRepo() {
+		return this.userRepo;
+	}
 
-  async findAll(): Promise<UserEntity[]> {
-    return this.userRepo.findAll();
-  }
+	async findAll(): Promise<UserEntity[]> {
+		return this.userRepo.findAll();
+	}
 
-  async findOne(id: number): Promise<UserEntity> {
-    return this.userRepo.findOne(id);
-  }
+	async findOne(id: number): Promise<UserEntity> {
+		return this.userRepo.findOne(id);
+	}
 
+	async create(dto: UserCreateDto): Promise<UserEntity> {
+		const user = this.userRepo.create({
+			name: dto.name,
+			lastName: dto.lastName,
+			active: dto.active,
+		});
+		await this.em.persistAndFlush(user);
+		return user;
+	}
 
-  async create(dto: UserCreateDto): Promise<UserEntity> {
-    const user = this.userRepo.create({
-      name: dto.name,
-      lastName: dto.lastName,
-      active: dto.active
-    })
-    await this.em.persistAndFlush(user);
-    return user
-  }
+	async update(id: number, dto: UserUpdateDto): Promise<UserEntity> {
+		const user = await this.findOne(id);
+		if (!user) {
+			throw new NotFoundException(`user with id ${id} not found`);
+		}
+		await this.em.persistAndFlush(user);
+		return user;
+	}
 
-  async update(id: number, dto: UserUpdateDto): Promise<UserEntity> {
-    const user = await this.findOne(id);
-    if (!user) {
-      throw new NotFoundException(`user with id ${id} not found`)
-    }
-    await this.em.persistAndFlush(user);
-    return user;
-  }
-
-  async delete(id: number): Promise<boolean> {
-    const user = await this.findOne(id);
-    if (!user) {
-      throw new NotFoundException(`user with id ${id} not found`)
-    }
-    await this.em.removeAndFlush(user);
-    return true;
-  }
+	async delete(id: number): Promise<boolean> {
+		const user = await this.findOne(id);
+		if (!user) {
+			throw new NotFoundException(`user with id ${id} not found`);
+		}
+		await this.em.removeAndFlush(user);
+		return true;
+	}
 }

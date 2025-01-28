@@ -1,0 +1,11 @@
+<div>text</div>
+<a *ngIf="href; else text" [href]="href">
+	<ets-button size="small">
+		<ng-content></ng-content>
+	</ets-button>
+</a>
+<ng-template #text>
+	<ets-caption size="1">
+		<ng-content></ng-content>
+	</ets-caption>
+</ng-template>

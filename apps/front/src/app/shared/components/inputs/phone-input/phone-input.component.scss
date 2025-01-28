@@ -1,0 +1,185 @@
+@use 'apps/front/src/styles/colors.scss' as *;
+
+input {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 44px 0 82px;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid $island-outline;
+  background-color: $island;
+  outline: none;
+  font-family: 'Inter', serif;
+  font-size: 14px;
+  line-height: 17px;
+  letter-spacing: -0.01em;
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+}
+
+.input {
+  position: relative;
+
+  ets-icon {
+    position: absolute;
+    // right: 36px;
+    top: 5px;
+    cursor: pointer;
+  }
+}
+
+input.large ~ ets-icon {
+  top: 20px;
+}
+
+input.small ~ ets-icon {
+  top: 12px;
+}
+
+input::placeholder {
+  color: $lite-text;
+}
+
+input:focus {
+  border-color: $additional-outline;
+}
+
+input.medium {
+  height: 42px;
+  font-weight: 400;
+  font-size: 18px;
+}
+
+input.large {
+  height: 52px;
+  font-weight: 600;
+  font-size: 18px;
+}
+
+input.small {
+  height: 36px;
+  font-weight: 400;
+  font-size: 14px;
+}
+
+input.error {
+  border: 1px solid $error;
+  background-color: $lite-error;
+}
+
+input.error:focus {
+  border: 1px solid $additional-outline;
+  background-color: $island;
+}
+
+ets-caption {
+  color: $lite-text;
+}
+
+ets-caption.error {
+  color: $error;
+}
+
+
+.input-wrapper {
+  display: flex;
+  flex-direction: column;
+  max-width: 400px;
+  margin: auto;
+}
+
+.input-group {
+  display: flex;
+  align-items: center;
+}
+
+.input-container {
+  flex-grow: 1;
+}
+
+.input-field {
+  position: relative; /* Устанавливаем позиционирование для родителя */
+}
+
+.input-prefix {
+  position: absolute; /* Абсолютное позиционирование для блока */
+  left: 3px; /* Отступ от левого края */
+  top: 50%; /* Центрирование по вертикали */
+  transform: translateY(-50%); /* Центрирование по вертикали */
+  background-color: #f0f0f0; /* Цвет фона для блока */
+  padding: 8px; /* Отступы */
+  border-radius: 8px; /* Скругление углов */
+  z-index: 1;
+  cursor: pointer;
+
+  .container {
+    display: flex;
+    gap: 4px;
+
+    .flag {
+      width: 22px;
+    }
+    .arrow {
+       transform: rotate(91deg);
+    }
+  }
+}
+
+.input-element {
+  width: calc(100% - 40px); /* Учитываем ширину блока слева */
+  padding: 10px; /* Отступы внутри input */
+  padding-left: 40px; /* Отступ слева для текста, чтобы не перекрывался с блоком */
+  border: 1px solid #ccc; /* Рамка */
+  border-radius: 4px; /* Скругление углов */
+}
+
+.mask-example {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #aaa;
+}
+
+.mask-selector {
+  margin-left: 10px;
+}
+
+.selector selectors {
+  padding: 10px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+}
+
+
+
+
+
+.dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.dropdown-content {
+  position: absolute;
+  background-color: #f9f9f9;
+  min-width: 160px;
+  box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+  z-index: 1;
+}
+
+.dropdown-content div {
+  color: black;
+  padding: 12px 16px;
+  text-decoration: none;
+  display: block;
+  cursor: pointer;
+}
+
+.dropdown-content div:hover {
+  background-color: #f1f1f1;
+}

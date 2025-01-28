@@ -1,0 +1,17 @@
+<ets-card class="login" radius="8px">
+  <div class="login-header">
+    <ets-icon height="30" name="iconLogo" class="logo-icon"></ets-icon>
+    <ets-headline size="h2" weight="semi-bold">Авторизация</ets-headline>
+  </div>
+  <form class="login-form" [formGroup]="loginForm">
+    <fieldset class="login-form-inputs">
+      <ets-input size="small" formControlName="login" placeholder="Логин" error="{{ loginForm.getError('unauthorized') }}"></ets-input>
+      <ets-password size="small" formControlName="password" placeholder="Пароль" error="{{ loginForm.getError('unauthorized') }}"></ets-password>
+      <div class="registration">
+        <ets-caption [routerLink]="['/auth/registration']">Зарегистрироваться</ets-caption>
+        <ets-caption [routerLink]="['/auth/forgot-password']">Изменить пароль</ets-caption>
+      </div>
+    </fieldset>
+    <ets-button size="small" type="primary" (click)="onSubmit()" [disabled]="loading">Войти</ets-button>
+  </form>
+</ets-card>

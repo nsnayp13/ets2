@@ -1,7 +1,13 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { CardComponent } from '@app/shared/components/card/card.component';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
-import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+	FormBuilder,
+	FormControl,
+	FormGroup,
+	ReactiveFormsModule,
+	Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthenticationService } from '@app/core/services/authentication.service';
 import { IconComponent } from '@app/shared/components/icon/icon.component';
@@ -9,7 +15,6 @@ import { HeadlineComponent } from '@app/shared/components/typography/headline/he
 import { ButtonComponent } from '@app/shared/components/buttons/button/button.component';
 import { InputComponent } from '@app/shared/components/inputs/input/input.component';
 import { PasswordComponent } from '@app/shared/components/inputs/password/password.component';
-import { LinkComponent } from '@app/shared/components/link/link.component';
 import { CaptionComponent } from '@app/shared/components/typography/caption/caption.component';
 
 @UntilDestroy()
@@ -25,7 +30,6 @@ import { CaptionComponent } from '@app/shared/components/typography/caption/capt
 		InputComponent,
 		PasswordComponent,
 		RouterLink,
-		LinkComponent,
 		CaptionComponent,
 	],
 	templateUrl: './sign-in.component.html',

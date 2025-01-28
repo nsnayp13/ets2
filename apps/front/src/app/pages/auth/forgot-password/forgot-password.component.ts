@@ -5,7 +5,6 @@ import { CardComponent } from '@app/shared/components/card/card.component';
 import { HeadlineComponent } from '@app/shared/components/typography/headline/headline.component';
 import { IconComponent } from '@app/shared/components/icon/icon.component';
 import { InputComponent } from '@app/shared/components/inputs/input/input.component';
-import { PasswordComponent } from '@app/shared/components/inputs/password/password.component';
 import {
 	FormBuilder,
 	FormControl,
@@ -27,7 +26,6 @@ import { untilDestroyed } from '@ngneat/until-destroy';
 		HeadlineComponent,
 		IconComponent,
 		InputComponent,
-		PasswordComponent,
 		ReactiveFormsModule,
 		RouterLink,
 	],

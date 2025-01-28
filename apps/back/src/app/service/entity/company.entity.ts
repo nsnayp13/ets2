@@ -10,12 +10,12 @@ import {
 } from '@mikro-orm/core';
 
 import { ClientEntity } from './client.entity';
-import { UserEntity } from '../user/user.entity';
+//import {UserEntity} from "../user/user.entity";
 
 @Entity({ schema: 'cstmr', tableName: 'company' })
 export class CompanyEntity {
 	@PrimaryKey({ columnType: 'int8' })
-	id!: string;
+	id!: number;
 
 	@Property({ length: 6, nullable: false, defaultRaw: 'now()', fieldName: 'dc' })
 	dateCreate: Date = new Date();

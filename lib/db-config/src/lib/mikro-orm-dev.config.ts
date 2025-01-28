@@ -48,7 +48,7 @@ export const microOrmConfigDev: Options = {
   user: process.env.CFG_DB_USERNAME,
   password: process.env.CFG_DB_PASSWORD,
   dbName: process.env.CFG_DB_DATABASE,
-  entities: [CallEntity, JwtRefreshTokenEntity, UserEntity, DepartmentEntity, UserExtEntity, YaDirectAds, ProductShortName, DiscountBrandEntity, AccountEntity, CallProviderEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity, ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity, ContactPhoneEntity, PartnerEntity, BrandEntity, ProductEntity, OfferEntity, PartnerMapEntity],
+  entities: [CallEntity, JwtRefreshTokenEntity, DepartmentEntity, UserEntity, UserExtEntity, YaDirectAds, ProductShortName, DiscountBrandEntity, AccountEntity, CallProviderEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity, ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity, ContactPhoneEntity, PartnerEntity, BrandEntity, ProductEntity, OfferEntity, PartnerMapEntity],
   forceUtcTimezone: true,
   timezone: '+03:00',
   pool: {

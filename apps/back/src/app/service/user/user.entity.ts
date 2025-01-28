@@ -1,5 +1,6 @@
+import {Collection, Entity, OneToMany, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
+import {CallEntity} from "../testEntity/call.entity";
 import { DepartmentEntity } from '../entity/department.entity';
-import { Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
 
 @Entity({ schema: 'mngr', tableName: 'user' })
 export class UserEntity {
@@ -15,12 +16,15 @@ export class UserEntity {
 	@Property({ length: 30, nullable: true })
 	lastName?: string | null;
 
-	@Property({ default: true })
-	active?: boolean = true;
+  @Property({default: true})
+  active?: boolean = true;
+  @OneToMany(() => DepartmentEntity, department => department.userHead)
+  departmentsHead = new Collection<DepartmentEntity>(this);
 
-	@OneToMany(() => DepartmentEntity, department => department.userHead)
-	departmentsHead = new Collection<DepartmentEntity>(this);
+  @ManyToOne({ entity: () => DepartmentEntity, nullable: true, fieldName: 'department_id' })
+  department: DepartmentEntity | null;
 
-	@ManyToOne({ entity: () => DepartmentEntity, nullable: true, fieldName: 'department_id' })
-	department: DepartmentEntity | null;
+
+  @OneToMany(() => CallEntity, (product) => product.user)
+  calls = new Collection<CallEntity>(this);
 }

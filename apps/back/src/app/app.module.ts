@@ -1,48 +1,49 @@
-import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { microOrmConfigDev } from '@ets/db-config';
-import { BullModule } from '@nestjs/bullmq';
-import { RedisConfig } from '@ets/config';
-import { MikroOrmModule } from '@mikro-orm/nestjs';
-import { UserController } from './controller/user.controller';
-import { CallProviderController } from './controller/call-provider.controller';
-import { UserExtController } from './controller/user-ext.controller';
-import { UserService } from './service/user/user.service';
-import { UserExtService } from './service/user-ext/user-ext.service';
-import { CallProviderService } from './service/call-provider/call-provider.service';
-import { UserExtEntity } from './service/user-ext/user-ext.entity';
-import { UserEntity } from './service/user/user.entity';
-import { CallProviderEntity } from './service/call-provider/call-provider.entity';
-import { UserMapper } from './service/user/user.mapper';
-import { UserExtMapper } from './service/user-ext/user-ext.mapper';
-import { Ka1cController } from './controller/ka1c.controller';
-import { ClientService } from './service/client/client.service';
-import { ContractorService } from './service/client/contractor.service';
-import { ClientEntity } from './service/entity/client.entity';
-import { AddressEntity } from './service/entity/address.entity';
-import { ContractorEntity } from './service/entity/contractor.entity';
-import { ClientAddressEntity } from './service/entity/client-address.entity';
-import { ClientContractorEntity } from './service/entity/client-contractor.entity';
-import { ClientContactEntity } from './service/entity/client-contact.entity';
-import { ClientAccountEntity } from './service/entity/client-account.entity';
-import { CompanyEntity } from './service/entity/company.entity';
-import { ContactEntity } from './service/entity/contact.entity';
-import { ContactPhoneEntity } from './service/entity/contact-phone.entity';
-import { PartnerEntity } from './service/entity/partner.entity';
-import { JwtModule } from '@nestjs/jwt';
-import { JWT_SECRET } from './const/jwt.secret';
-import { ProductController } from './controller/product.controller';
-import { ProductEntity } from './service/testEntity/product.entity';
-import { OfferEntity } from './service/testEntity/offer.entity';
-import { BrandEntity } from './service/testEntity/brand.entity';
-import { PartnerMapEntity } from './service/testEntity/partner-map.entity';
-import { DiscountBrandEntity } from './service/entity/discount-brand.entity';
-import { AccountEntity } from './service/entity/account.entity';
-import { ProductService } from './service/product/product.service';
-import { OfferQb } from './service/offer/offer-qb.service';
-import { OfferService } from './service/offer/offer.service';
-import { OfferController } from './controller/offer.controller';
+import {Module} from '@nestjs/common';
+import {AppController} from './app.controller';
+import {AppService} from './app.service';
+import {microOrmConfigDev} from "@ets/db-config";
+
+import {BullModule} from "@nestjs/bullmq";
+import {RedisConfig} from "@ets/config";
+import {MikroOrmModule} from "@mikro-orm/nestjs";
+import {UserController} from "./controller/user.controller";
+import {CallProviderController} from "./controller/call-provider.controller";
+import {UserExtController} from "./controller/user-ext.controller";
+import {UserService} from "./service/user/user.service";
+import {UserExtService} from "./service/user-ext/user-ext.service";
+import {CallProviderService} from "./service/call-provider/call-provider.service";
+import {UserExtEntity} from "./service/user-ext/user-ext.entity";
+import {UserEntity} from "./service/user/user.entity";
+import {CallProviderEntity} from "./service/call-provider/call-provider.entity";
+import {UserMapper} from "./service/user/user.mapper";
+import {UserExtMapper} from "./service/user-ext/user-ext.mapper";
+import {Ka1cController} from "./controller/ka1c.controller";
+import {ClientService} from "./service/client/client.service";
+import {ContractorService} from "./service/client/contractor.service";
+import {ClientEntity} from "./service/entity/client.entity";
+import {AddressEntity} from "./service/entity/address.entity";
+import {ContractorEntity} from "./service/entity/contractor.entity";
+import {ClientAddressEntity} from "./service/entity/client-address.entity";
+import {ClientContractorEntity} from "./service/entity/client-contractor.entity";
+import {ClientContactEntity} from "./service/entity/client-contact.entity";
+import {ClientAccountEntity} from "./service/entity/client-account.entity";
+import {CompanyEntity} from "./service/entity/company.entity";
+import {ContactEntity} from "./service/entity/contact.entity";
+import {ContactPhoneEntity} from "./service/entity/contact-phone.entity";
+import {PartnerEntity} from "./service/entity/partner.entity";
+import {JwtModule} from "@nestjs/jwt";
+import {JWT_SECRET} from "./const/jwt.secret";
+import {ProductController} from "./controller/product.controller";
+import {ProductEntity} from "./service/testEntity/product.entity";
+import {OfferEntity} from "./service/testEntity/offer.entity";
+import {BrandEntity} from "./service/testEntity/brand.entity";
+import {PartnerMapEntity} from "./service/testEntity/partner-map.entity";
+import {DiscountBrandEntity} from "./service/entity/discount-brand.entity";
+import {AccountEntity} from "./service/entity/account.entity";
+import {ProductService} from "./service/product/product.service";
+import {OfferQb} from "./service/offer/offer-qb.service";
+import {OfferService} from "./service/offer/offer.service";
+import {OfferController} from "./controller/offer.controller";
 import { CallController } from './controller/call.controller';
 import { DepartmentEntity } from './service/entity/department.entity';
 import { PassportModule } from '@nestjs/passport';
@@ -52,81 +53,49 @@ import { AuthController } from './controller/auth.controller';
 import { AuthService } from './service/jwt/auth.service';
 import { JwtService } from './service/jwt/jwt.service';
 
-@Module({
-	imports: [
-		PassportModule,
-		JwtModule.register({
-			secret: jwtConstants.secret,
-			signOptions: { expiresIn: '3d' },
-		}),
-		MikroOrmModule.forRoot({ ...microOrmConfigDev }),
-		MikroOrmModule.forFeature([
-			CallProviderEntity,
-			UserEntity,
-			UserExtEntity,
-			ContractorEntity,
-			ClientEntity,
-			AddressEntity,
-			ClientAddressEntity,
-			ClientContractorEntity,
-			ClientContactEntity,
-			ClientAccountEntity,
-			CompanyEntity,
-			ContactEntity,
-			ContactPhoneEntity,
-			BrandEntity,
-			PartnerEntity,
-			ProductEntity,
-			OfferEntity,
-			PartnerMapEntity,
-			DiscountBrandEntity,
-			AccountEntity,
-			DepartmentEntity,
-		]),
 
-		BullModule.forRoot({
-			connection: {
-				...RedisConfig,
-			},
-		}),
-		BullModule.registerQueue({
-			name: 'TELEGRAM',
-		}),
-		BullModule.registerQueue({
-			name: 'CALL',
-		}),
-		JwtModule.register({
-			global: true,
-			secret: JWT_SECRET,
-			signOptions: { expiresIn: '10m' },
-		}),
-	],
-	controllers: [
-		AuthController,
-		AppController,
-		UserController,
-		UserExtController,
-		CallProviderController,
-		Ka1cController,
-		ProductController,
-		OfferController,
-		CallController,
-	],
-	providers: [
-		AuthService,
-		JwtService,
-		JwtStrategy,
-		AppService,
-		ProductService,
-		UserService,
-		UserExtService,
-		CallProviderService,
-		UserMapper,
-		UserExtMapper,
-		ClientService,
-		ContractorService,
-		OfferQb,
-		OfferService,
-	],
+@Module({
+  imports: [
+    PassportModule,
+    JwtModule.register({
+      secret: jwtConstants.secret,
+      signOptions: { expiresIn: '3d' },
+    }),
+    MikroOrmModule.forRoot({...microOrmConfigDev,}),
+    MikroOrmModule.forFeature([CallProviderEntity,
+      UserEntity, UserExtEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity,
+      ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity,
+      ContactPhoneEntity,DepartmentEntity, BrandEntity, PartnerEntity, ProductEntity, OfferEntity, PartnerMapEntity, DiscountBrandEntity, AccountEntity]),
+
+    BullModule.forRoot({
+      connection: {
+        ...RedisConfig,
+      },
+    }),
+    BullModule.registerQueue({
+      name: 'TELEGRAM',
+    }),
+    BullModule.registerQueue({
+      name: 'CALL',
+    }),
+    JwtModule.register({
+      global: true,
+      secret: JWT_SECRET,
+      signOptions: {expiresIn: '1h'},
+    }),
+  ],
+  controllers: [
+    AppController,
+    UserController,
+    UserExtController,
+    CallProviderController,
+    Ka1cController,
+    ProductController,
+    OfferController,CallController
+  ],
+  providers: [AuthService,
+    JwtService,
+    JwtStrategy,AppService, ProductService, UserService, UserExtService, CallProviderService, UserMapper, UserExtMapper, ClientService, ContractorService, OfferQb, OfferService],
 })
-export class AppModule {}
+export class AppModule {
+}

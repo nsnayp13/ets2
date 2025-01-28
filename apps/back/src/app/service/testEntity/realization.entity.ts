@@ -1,84 +1,77 @@
 import {
-  Collection,
-  Entity,
-  Index,
-  ManyToOne,
-  OneToMany,
-  OptionalProps,
-  PrimaryKey,
-  Property,
-  Ref,
-
+	Collection,
+	Entity,
+	Index,
+	ManyToOne,
+	OneToMany,
+	OptionalProps,
+	PrimaryKey,
+	Property,
+	Ref,
 } from '@mikro-orm/core';
 // import {swaggerClass, swaggerProperty} from 'koa-swagger-decorator';
 
-import {RealizationProductEntity} from './realization-product.entity';
-import {PartnerEntity} from "../entity/partner.entity";
-import {ContractorEntity} from "../entity/contractor.entity";
-
+import { RealizationProductEntity } from './realization-product.entity';
+import { PartnerEntity } from '../entity/partner.entity';
+import { ContractorEntity } from '../entity/contractor.entity';
 
 // @swaggerClass()
-@Entity({schema: 'ordr', tableName: 'realization'})
-
+@Entity({ schema: 'ordr', tableName: 'realization' })
 export class RealizationEntity {
+	// @swaggerProperty({type: 'string', required: true})
+	// @Index({name: 'realization_idx1'})
+	// @Property({columnType: 'bpchar', length: 8})
+	// contractorCode!: unknown;
 
+	// @swaggerProperty({type: 'string', required: true})
 
-  // @swaggerProperty({type: 'string', required: true})
-  // @Index({name: 'realization_idx1'})
-  // @Property({columnType: 'bpchar', length: 8})
-  // contractorCode!: unknown;
+	@Property({ length: 6 })
+	period!: Date;
 
-  // @swaggerProperty({type: 'string', required: true})
+	// @swaggerProperty({type: 'string', required: true})
+	@Property({ columnType: 'numeric' })
+	debit!: number;
 
-  @Property({length: 6})
-  period!: Date;
+	// @swaggerProperty({type: 'boolean', required: true})
 
-  // @swaggerProperty({type: 'string', required: true})
-  @Property({columnType: 'numeric'})
-  debit!: number;
+	@Property()
+	isPaid!: boolean;
 
-  // @swaggerProperty({type: 'boolean', required: true})
+	// @swaggerProperty({type: 'string', required: true})
+	@PrimaryKey({ columnType: 'int8' })
+	id!: number;
 
-  @Property()
-  isPaid!: boolean;
+	@Property({ length: 255 })
+	businessTrans!: string;
 
-  // @swaggerProperty({type: 'string', required: true})
-  @PrimaryKey({columnType: 'int8'})
-  id!: number;
+	@ManyToOne({ entity: () => PartnerEntity, nullable: false })
+	partner: PartnerEntity;
 
+	// @swaggerProperty({type: 'string', required: true})
+	// @Index({name: 'realization_idx3'})
+	@Property({ nullable: true })
+	datePayment?: Date;
 
-  @Property({length: 255})
-  businessTrans!: string;
+	// @swaggerProperty({type: 'string', required: true})
+	@Property({ length: 250, nullable: true })
+	docName?: string;
 
-  @ManyToOne({entity: () => PartnerEntity, nullable: false})
-  partner: PartnerEntity;
+	// @swaggerProperty({type: 'string', required: true})
+	@Property({ nullable: true })
+	authorId?: number;
 
-// @swaggerProperty({type: 'string', required: true})
-// @Index({name: 'realization_idx3'})
-  @Property({nullable: true})
-  datePayment ?: Date;
+	// @swaggerProperty({type: 'boolean', required: true})
+	//   @Property({default: false})
+	//   invoiceReceived
+	//     :
+	//     boolean = false;
 
-// @swaggerProperty({type: 'string', required: true})
-  @Property({length: 250, nullable: true})
-  docName ?: string;
+	@ManyToOne({ entity: () => ContractorEntity, fieldName: 'contractor_id' })
+	contractor: ContractorEntity;
 
-// @swaggerProperty({type: 'string', required: true})
-  @Property({nullable: true})
-  authorId ?: number;
+	@OneToMany(() => RealizationProductEntity, product => product.realization)
+	realizationProducts = new Collection<RealizationProductEntity>(this);
 
-// @swaggerProperty({type: 'boolean', required: true})
-//   @Property({default: false})
-//   invoiceReceived
-//     :
-//     boolean = false;
-
-
-  @ManyToOne({entity: () => ContractorEntity, fieldName: 'contractor_id'})
-  contractor: ContractorEntity;
-
-  @OneToMany(() => RealizationProductEntity, (product) => product.realization)
-  realizationProducts = new Collection<RealizationProductEntity>(this);
-
-// @Formula('sum(debit)')
-// sum?: number;
+	// @Formula('sum(debit)')
+	// sum?: number;
 }

@@ -1,0 +1,42 @@
+<div class="dropdown">
+  <ets-caption size="1">{{ label }}</ets-caption>
+
+  <div class="input">
+    <div class="input-prefix" (click)="toggleDropdown(); changeMask()">
+      <div class="container">
+        <div class="flag">
+          <ets-icon name="iconRuFlag"></ets-icon>
+        </div>
+        <div class="code">+7</div>
+        <div class="arrow"> > </div>
+      </div>
+    </div>
+    <input [type]="type"
+           [placeholder]="placeholder"
+           [value]="value"
+           [disabled]="disabled"
+           [maxLength]="maxlength"
+           (input)="onChange($any($event.target).value)"
+           (blur)="onTouched()"
+           class="{{ error ? size + ' error' : size }}"
+           [attr.inputmode]="'numeric'"
+           type="text"
+           [mask]="mask"
+           [showMaskTyped]="mask !== ''"
+           #input
+    />
+    <ets-icon *ngIf="input.value && !disabled" height="12" name="close"
+              (click)="input.value = ''; onChange('')"></ets-icon>
+
+  </div>
+  <ets-caption class="error">{{ error }}</ets-caption>
+
+  <div *ngIf="isOpen" class="dropdown-content">
+    <div *ngFor="let option of options" (click)="selectOption(option)">
+      {{ option }}
+    </div>
+
+<!--    <ng-content></ng-content>-->
+
+  </div>
+</div>

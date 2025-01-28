@@ -1,1 +1,9 @@
-/* You can add global styles to this file, and also import other style files */
+@use 'apps/front/src/styles/colors.scss';
+@use './assets/scss/app.scss';
+@use './assets/fonts/font-сondensed.scss';
+@use "primeflex/primeflex.scss" as *;
+
+
+body {
+  color: black
+}

@@ -2,7 +2,7 @@
   "name": "front",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "prefix": "app",
+  "prefix": "ets",
   "sourceRoot": "apps/front/src",
   "tags": [],
   "targets": {
@@ -26,8 +26,11 @@
           "apps/front/src/manifest.webmanifest"
         ],
         "styles": [
-          "apps/front/src/styles.scss"
+          "apps/front/src/styles.scss",
         ],
+        "stylePreprocessorOptions": {
+          "includePaths": ["apps/front/src/styles"]
+        },
         "scripts": [],
         "server": "apps/front/src/main.server.ts",
         "prerender": true,

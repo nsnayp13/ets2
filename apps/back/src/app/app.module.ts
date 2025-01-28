@@ -56,6 +56,8 @@ import { ClientQb } from './service/client/client.qb';
 import { RealizationEntity } from './service/testEntity/realization.entity';
 import { RealizationProductEntity } from './service/testEntity/realization-product.entity';
 import { CallEntity } from './service/entity/call.entity';
+import { ClientResponsibleMonthHistoryService } from './service/client/client-responsible-month-history.service';
+import { ClientResponsibleMonthHistoryEntity } from './service/client/client-responsible-month-history.entity';
 
 @Module({
 	imports: [
@@ -90,6 +92,7 @@ import { CallEntity } from './service/entity/call.entity';
 			RealizationEntity,
 			RealizationProductEntity,
 			CallEntity,
+			ClientResponsibleMonthHistoryEntity,
 		]),
 
 		BullModule.forRoot({
@@ -136,6 +139,7 @@ import { CallEntity } from './service/entity/call.entity';
 		OfferQb,
 		ClientQb,
 		OfferService,
+		ClientResponsibleMonthHistoryService,
 	],
 })
 export class AppModule {}

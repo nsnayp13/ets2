@@ -2,6 +2,7 @@ import { Collection, Entity, OneToMany, ManyToOne, PrimaryKey, Property } from '
 
 import { DepartmentEntity } from '../entity/department.entity';
 import { CallEntity } from '../entity/call.entity';
+import { ClientResponsibleMonthHistoryEntity } from '../client/client-responsible-month-history.entity';
 
 @Entity({ schema: 'mngr', tableName: 'user' })
 export class UserEntity {
@@ -28,4 +29,7 @@ export class UserEntity {
 
 	@OneToMany(() => CallEntity, product => product.user)
 	calls = new Collection<CallEntity>(this);
+
+	@OneToMany(() => ClientResponsibleMonthHistoryEntity, product => product.user)
+	clientResponsibleMonthHistory = new Collection<ClientResponsibleMonthHistoryEntity>(this);
 }

@@ -12,13 +12,21 @@ import {
 } from './components/user-ext/user-ext.entity-metadata';
 import { provideEffects } from '@ngrx/effects';
 import { provideServiceWorker } from '@angular/service-worker';
-import { provideEnvironmentNgxMask } from 'ngx-mask';
+import { IConfig, provideEnvironmentNgxMask } from 'ngx-mask';
+
+const maskConfig: Partial<IConfig> = {
+	showMaskTyped: true, // Показывать маску при вводе
+	clearIfNotMatch: true, // Очищать поле, если ввод не соответствует маске
+	validation: true, // Включить валидацию
+	thousandSeparator: ' ', // Разделитель тысяч
+	decimalMarker: '.', // Разделитель десятичных
+};
 
 export const appConfig: ApplicationConfig = {
 	providers: [
 		{ provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },
 		provideHttpClient(withFetch()),
-		provideEnvironmentNgxMask(), // maskConfig
+		provideEnvironmentNgxMask(maskConfig), // maskConfig
 		provideStore({}),
 		provideEffects(),
 		provideClientHydration(),

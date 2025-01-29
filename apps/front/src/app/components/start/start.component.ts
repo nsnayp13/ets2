@@ -1,51 +1,56 @@
 import {
-  AfterViewInit,
-  Component,
-  ComponentFactoryResolver,
-  Inject,
-  OnInit, PLATFORM_ID,
-  ViewChild,
-  ViewContainerRef
+	AfterViewInit,
+	Component,
+	ComponentFactoryResolver,
+	Inject,
+	OnInit,
+	PLATFORM_ID,
+	ViewChild,
+	ViewContainerRef,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { LocalStorageService } from '@app/core/services/local-storage.service';
 
 @Component({
-    selector: 'app-start',
-    imports: [CommonModule],
-    templateUrl: './start.component.html',
-    styleUrl: './start.component.css'
+	selector: 'app-start',
+	imports: [CommonModule],
+	templateUrl: './start.component.html',
+	styleUrl: './start.component.css',
 })
 export class StartComponent implements AfterViewInit, OnInit {
-  @ViewChild('table', { read: ViewContainerRef }) table!: ViewContainerRef;
+	@ViewChild('table', { read: ViewContainerRef }) table!: ViewContainerRef;
 
-  isBrowser: boolean | undefined;
-  isServer: boolean | undefined;
+	isBrowser: boolean | undefined;
+	isServer: boolean | undefined;
 
-  constructor(
-    private componentFactoryResolver: ComponentFactoryResolver,
-    @Inject(PLATFORM_ID) platformId: any) {
-    this.isBrowser = isPlatformBrowser(platformId);
-  }
+	constructor(
+		private componentFactoryResolver: ComponentFactoryResolver,
+		@Inject(PLATFORM_ID) platformId: any,
+		private readonly localStorageService: LocalStorageService,
+	) {
+		this.isBrowser = isPlatformBrowser(platformId);
 
-  ngOnInit() {
-    console.log('isBrowser', this.isBrowser);
-  }
+		console.log("getItem('user') start", this.localStorageService.getItem('user'));
+	}
 
-  ngAfterViewInit() {
-    if(this.isBrowser) {
-      this.loadTableUserExt();
-    }
-  }
+	ngOnInit() {
+		console.log('isBrowser', this.isBrowser);
+	}
 
-  async loadTableUserExt() {
-    const dynamicImportUserExt = await import('../user-ext/user-ext.component');
+	ngAfterViewInit() {
+		if (this.isBrowser) {
+			this.loadTableUserExt();
+		}
+	}
 
-    const userExtComponent =
-      this.componentFactoryResolver.resolveComponentFactory(
-        dynamicImportUserExt.UserExtComponent
-      );
+	async loadTableUserExt() {
+		const dynamicImportUserExt = await import('../user-ext/user-ext.component');
 
-    this.table?.clear();
-    const userExtComponentRef = this.table?.createComponent(userExtComponent);
-  }
+		const userExtComponent = this.componentFactoryResolver.resolveComponentFactory(
+			dynamicImportUserExt.UserExtComponent,
+		);
+
+		this.table?.clear();
+		const userExtComponentRef = this.table?.createComponent(userExtComponent);
+	}
 }

@@ -1,11 +1,13 @@
 import { Role } from './role';
 
 export interface IUser {
-	id: number;
-	firstName: string;
-	lastName: string;
-	username: string;
-	role: Role;
+	id?: number;
+	name?: string;
+	lastName?: string;
+	email: string;
+	active?: true;
+	headId?: 1;
+	role?: Role;
 	token?: string;
-  jwtToken?: string;
+	jwtToken?: string;
 }

@@ -20,7 +20,8 @@
 		"prettier:fix:all": "prettier --write .",
 		"prettier:fix": "prettier --write",
 		"lint-styles": "npx stylelint \"{apps,libs}/**/*.{css,less,sass,scss,sss}\"\n",
-		"pwa:front": "http-server dist/apps/front/browser"
+		"pwa:front": "http-server dist/apps/front/browser",
+		"story": " nx storybook front"
 	},
 	"private": true,
 	"dependencies": {

@@ -21,6 +21,7 @@
            class="{{ error ? size + ' error' : size }}"
            [attr.inputmode]="'numeric'"
            type="text"
+           [validation]="true"
            [mask]="mask"
            [showMaskTyped]="mask !== ''"
            #input

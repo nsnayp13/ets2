@@ -56,9 +56,15 @@ import { ClientQb } from './service/client/client.qb';
 import { RealizationEntity } from './service/testEntity/realization.entity';
 import { RealizationProductEntity } from './service/testEntity/realization-product.entity';
 import { CallEntity } from './service/entity/call.entity';
+import { ClientResponsibleMonthHistoryService } from './service/client/client-responsible-month-history.service';
+import { ClientResponsibleMonthHistoryEntity } from './service/client/client-responsible-month-history.entity';
+import { ScheduleModule } from '@nestjs/schedule';
+import { ClientController } from './controller/client.controller';
+import { MeetingEntity } from './service/client/meeting.entity';
 
 @Module({
 	imports: [
+		ScheduleModule.forRoot(),
 		PassportModule,
 		JwtModule.register({
 			secret: jwtConstants.secret,
@@ -90,6 +96,8 @@ import { CallEntity } from './service/entity/call.entity';
 			RealizationEntity,
 			RealizationProductEntity,
 			CallEntity,
+			ClientResponsibleMonthHistoryEntity,
+			MeetingEntity,
 		]),
 
 		BullModule.forRoot({
@@ -119,6 +127,7 @@ import { CallEntity } from './service/entity/call.entity';
 		ProductController,
 		OfferController,
 		CallController,
+		ClientController,
 	],
 	providers: [
 		AuthService,
@@ -136,6 +145,7 @@ import { CallEntity } from './service/entity/call.entity';
 		OfferQb,
 		ClientQb,
 		OfferService,
+		ClientResponsibleMonthHistoryService,
 	],
 })
 export class AppModule {}

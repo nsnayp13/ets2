@@ -4,7 +4,6 @@ import {PostgreSqlDriver} from '@mikro-orm/postgresql';
 import * as process from "process";
 import * as dotenv from 'dotenv'
 import * as path from "path";
-import {UserEntity, UserExtEntity} from "../../../service/src/lib/entity";
 import {ContractorEntity} from "../../../../apps/back/src/app/service/entity/contractor.entity";
 import {ClientEntity} from "../../../../apps/back/src/app/service/entity/client.entity";
 import {AddressEntity} from "../../../../apps/back/src/app/service/entity/address.entity";
@@ -32,6 +31,8 @@ import {
   ClientResponsibleMonthHistoryEntity
 } from "../../../../apps/back/src/app/service/client/client-responsible-month-history.entity";
 import {MeetingEntity} from "../../../../apps/back/src/app/service/client/meeting.entity";
+import {UserEntity} from "../../../../apps/back/src/app/service/user/user.entity";
+import {UserExtEntity} from "../../../../apps/back/src/app/service/user-ext/user-ext.entity";
 
 
 let envPath = process.env.LOCAL_ROOT_PATH ? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env') : '.prod.env';

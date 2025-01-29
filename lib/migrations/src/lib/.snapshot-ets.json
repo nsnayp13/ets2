@@ -2780,6 +2780,15 @@
           "nullable": false,
           "default": "true",
           "mappedType": "boolean"
+        },
+        "department_id": {
+          "name": "department_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
         }
       },
       "name": "user",
@@ -2797,7 +2806,21 @@
         }
       ],
       "checks": [],
-      "foreignKeys": {},
+      "foreignKeys": {
+        "user_department_id_foreign": {
+          "constraintName": "user_department_id_foreign",
+          "columnNames": [
+            "department_id"
+          ],
+          "localTableName": "mngr.user",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "mngr.department",
+          "deleteRule": "set null",
+          "updateRule": "cascade"
+        }
+      },
       "nativeEnums": {}
     },
     {
@@ -2900,6 +2923,15 @@
           "primary": false,
           "nullable": false,
           "mappedType": "integer"
+        },
+        "potential": {
+          "name": "potential",
+          "type": "int8",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "bigint"
         }
       },
       "name": "company_department",
@@ -2968,8 +3000,81 @@
           "nullable": false,
           "mappedType": "integer"
         },
-        "period": {
-          "name": "period",
+        "company_department_id": {
+          "name": "company_department_id",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "address_id": {
+          "name": "address_id",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "text1": {
+          "name": "text1",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "text"
+        },
+        "text2": {
+          "name": "text2",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "text"
+        },
+        "text3": {
+          "name": "text3",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "text"
+        },
+        "date": {
+          "name": "date",
+          "type": "date",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 0,
+          "mappedType": "date"
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "text"
+        },
+        "date_create": {
+          "name": "date_create",
           "type": "timestamptz(6)",
           "unsigned": false,
           "autoincrement": false,
@@ -2977,6 +3082,119 @@
           "nullable": false,
           "length": 6,
           "mappedType": "datetime"
+        },
+        "potential": {
+          "name": "potential",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "wirksam": {
+          "name": "wirksam",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "aggregate_id": {
+          "name": "aggregate_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "aggregate": {
+          "name": "aggregate",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        }
+      },
+      "name": "meeting",
+      "schema": "cstmr",
+      "indexes": [
+        {
+          "keyName": "meeting_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "meeting_company_department_id_foreign": {
+          "constraintName": "meeting_company_department_id_foreign",
+          "columnNames": [
+            "company_department_id"
+          ],
+          "localTableName": "cstmr.meeting",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "cstmr.company_department",
+          "updateRule": "cascade"
+        },
+        "meeting_address_id_foreign": {
+          "constraintName": "meeting_address_id_foreign",
+          "columnNames": [
+            "address_id"
+          ],
+          "localTableName": "cstmr.meeting",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "cstmr.address_data",
+          "updateRule": "cascade"
+        },
+        "meeting_user_id_foreign": {
+          "constraintName": "meeting_user_id_foreign",
+          "columnNames": [
+            "user_id"
+          ],
+          "localTableName": "cstmr.meeting",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "mngr.user",
+          "updateRule": "cascade"
+        }
+      },
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "period": {
+          "name": "period",
+          "type": "date",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 0,
+          "mappedType": "date"
         },
         "user_id": {
           "name": "user_id",
@@ -3031,6 +3249,86 @@
             "client_id"
           ],
           "localTableName": "public.client_responsible_month_history_entity",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "cstmr.company_department",
+          "updateRule": "cascade"
+        }
+      },
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int8",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "info": {
+          "name": "info",
+          "type": "json",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "json"
+        },
+        "company_department_id": {
+          "name": "company_department_id",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
+        "percent": {
+          "name": "percent",
+          "type": "int2",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "smallint"
+        }
+      },
+      "name": "company_department_info",
+      "schema": "cstmr",
+      "indexes": [
+        {
+          "columnNames": [
+            "company_department_id"
+          ],
+          "composite": false,
+          "keyName": "company_department_info_company_department_id_unique",
+          "constraint": true,
+          "primary": false,
+          "unique": true
+        },
+        {
+          "keyName": "company_department_info_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "company_department_info_company_department_id_foreign": {
+          "constraintName": "company_department_info_company_department_id_foreign",
+          "columnNames": [
+            "company_department_id"
+          ],
+          "localTableName": "cstmr.company_department_info",
           "referencedColumnNames": [
             "id"
           ],

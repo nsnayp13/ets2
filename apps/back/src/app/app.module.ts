@@ -58,9 +58,11 @@ import { RealizationProductEntity } from './service/testEntity/realization-produ
 import { CallEntity } from './service/entity/call.entity';
 import { ClientResponsibleMonthHistoryService } from './service/client/client-responsible-month-history.service';
 import { ClientResponsibleMonthHistoryEntity } from './service/client/client-responsible-month-history.entity';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
 	imports: [
+		ScheduleModule.forRoot(),
 		PassportModule,
 		JwtModule.register({
 			secret: jwtConstants.secret,

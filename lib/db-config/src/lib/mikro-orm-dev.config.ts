@@ -28,6 +28,9 @@ import {ProductShortName, YaDirectAds} from "@ets/service";
 import {DepartmentEntity} from "../../../../apps/back/src/app/service/entity/department.entity";
 import {JwtRefreshTokenEntity} from "../../../../apps/back/src/app/service/jwt/jwt-refresh-token.entity";
 import {CallEntity} from "../../../../apps/back/src/app/service/entity/call.entity";
+import {
+  ClientResponsibleMonthHistoryEntity
+} from "../../../../apps/back/src/app/service/client/client-responsible-month-history.entity";
 
 
 let envPath = process.env.LOCAL_ROOT_PATH ? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env') : '.prod.env';
@@ -48,7 +51,7 @@ export const microOrmConfigDev: Options = {
   user: process.env.CFG_DB_USERNAME,
   password: process.env.CFG_DB_PASSWORD,
   dbName: process.env.CFG_DB_DATABASE,
-  entities: [CallEntity, JwtRefreshTokenEntity, DepartmentEntity, UserEntity, UserExtEntity, YaDirectAds, ProductShortName, DiscountBrandEntity, AccountEntity, CallProviderEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity, ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity, ContactPhoneEntity, PartnerEntity, BrandEntity, ProductEntity, OfferEntity, PartnerMapEntity],
+  entities: [CallEntity, JwtRefreshTokenEntity, DepartmentEntity, UserEntity, UserExtEntity, YaDirectAds, ProductShortName, DiscountBrandEntity, AccountEntity, CallProviderEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity, ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity, ContactPhoneEntity, PartnerEntity, BrandEntity, ProductEntity, OfferEntity, PartnerMapEntity, ClientResponsibleMonthHistoryEntity],
   forceUtcTimezone: true,
   timezone: '+03:00',
   pool: {

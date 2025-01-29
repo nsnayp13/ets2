@@ -59,6 +59,8 @@ import { CallEntity } from './service/entity/call.entity';
 import { ClientResponsibleMonthHistoryService } from './service/client/client-responsible-month-history.service';
 import { ClientResponsibleMonthHistoryEntity } from './service/client/client-responsible-month-history.entity';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ClientController } from './controller/client.controller';
+import { MeetingEntity } from './service/client/meeting.entity';
 
 @Module({
 	imports: [
@@ -95,6 +97,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 			RealizationProductEntity,
 			CallEntity,
 			ClientResponsibleMonthHistoryEntity,
+			MeetingEntity,
 		]),
 
 		BullModule.forRoot({
@@ -124,6 +127,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 		ProductController,
 		OfferController,
 		CallController,
+		ClientController,
 	],
 	providers: [
 		AuthService,

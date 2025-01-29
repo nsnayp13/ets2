@@ -12,7 +12,7 @@ export class ClientResponsibleMonthHistoryEntity {
 	@PrimaryKey()
 	id!: number;
 
-	@Property({ length: 6, nullable: false })
+	@Property({ length: 6, nullable: false, type: 'date' })
 	period: Date;
 
 	@ManyToOne({ entity: () => UserEntity, nullable: false })

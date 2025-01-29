@@ -1,10 +1,14 @@
 import { Controller, Get } from '@nestjs/common';
-import { ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { CallProviderService } from '../service/call-provider/call-provider.service';
-import { CreateCallProviderDto } from '../service/call-provider/call-provider.dto';
+import { ApiTags } from '@nestjs/swagger';
+import { ClientService } from '../service/client/client.service';
 
 @ApiTags('client')
 @Controller('client')
 export class ClientController {
-	constructor(private callProviderService: CallProviderService) {}
+	constructor(private clientService: ClientService) {}
+
+	@Get('test')
+	async test() {
+		return this.clientService.reportClientsTest();
+	}
 }

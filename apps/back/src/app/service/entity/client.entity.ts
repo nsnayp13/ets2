@@ -1,4 +1,12 @@
-import { Collection, Entity, ManyToOne, OneToMany, PrimaryKey } from '@mikro-orm/core';
+import {
+	Collection,
+	Entity,
+	ManyToOne,
+	OneToMany,
+	OneToOne,
+	PrimaryKey,
+	Property,
+} from '@mikro-orm/core';
 import { CompanyEntity } from './company.entity';
 import { ClientAccountEntity } from './client-account.entity';
 import { ClientContactEntity } from './client-contact.entity';
@@ -6,6 +14,7 @@ import { ClientContractorEntity } from './client-contractor.entity';
 
 import { PartnerEntity } from './partner.entity';
 import { UserEntity } from '../user/user.entity';
+import { ClientInfoEntity } from '../client/client-info.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'company_department' })
 export class ClientEntity {
@@ -21,8 +30,11 @@ export class ClientEntity {
 	@ManyToOne({ entity: () => UserEntity, nullable: false })
 	responsible!: UserEntity;
 
-	// @Property({columnType: 'int8', nullable: true})
-	// potential ?: number;
+	@OneToOne({ entity: () => ClientInfoEntity, mappedBy: 'client' })
+	info: ClientInfoEntity;
+
+	@Property({ columnType: 'int8', nullable: true })
+	potential: number | null;
 	//
 	// @ManyToOne({entity: () => CompanyStatus, defaultRaw: '1', ref: true})
 	// companyStatus!

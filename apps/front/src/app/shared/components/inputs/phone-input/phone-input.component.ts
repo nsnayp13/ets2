@@ -3,12 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, FormsModule, NgControl } from '@angular/forms';
 import { CaptionComponent } from '@app/shared/components/typography/caption/caption.component';
 import { IconComponent } from '@app/shared/components/icon/icon.component';
-import { NgxMaskDirective } from 'ngx-mask';
+
+// import { NgxMaskDirective } from 'ngx-mask';
 
 @Component({
 	selector: 'ets-phone-input',
 	standalone: true,
-	imports: [CommonModule, FormsModule, CaptionComponent, IconComponent, NgxMaskDirective],
+	imports: [CommonModule, FormsModule, CaptionComponent, IconComponent],
 	templateUrl: './phone-input.component.html',
 	styleUrl: './phone-input.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

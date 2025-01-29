@@ -14,11 +14,15 @@ import { provideEffects } from '@ngrx/effects';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideEnvironmentNgxMask } from 'ngx-mask';
 
+const maskConfig: Partial<any> = {
+	validation: false,
+};
+
 export const appConfig: ApplicationConfig = {
 	providers: [
 		{ provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },
 		provideHttpClient(withFetch()),
-		provideEnvironmentNgxMask(), // maskConfig
+		provideEnvironmentNgxMask(maskConfig), // maskConfig
 		provideStore({}),
 		provideEffects(),
 		provideClientHydration(),

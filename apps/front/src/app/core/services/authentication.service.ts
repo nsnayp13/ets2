@@ -119,21 +119,25 @@ export class AuthenticationService {
 
 	refreshToken() {
 		const refreshToken = localStorage.getItem('refresh_token'); // Получаем refresh token
-		const accessToken = localStorage.getItem('access_token'); // Получаем refresh token
+		// const accessToken = localStorage.getItem('access_token'); // Получаем refresh token
 
 		if (!refreshToken) {
 			throw new Error('No refresh token found');
 		}
 
+		// const tokenWithoutQuotes = refreshToken?.replace(/^"|"$/g, ''); // Удаляем кавычки, если они есть
+		//
 		// const headers = new HttpHeaders({
-		// 	Authorization: `Bearer ${accessToken}`, // Передаем refresh token в заголовке
+		// 	Authorization: `Bearer ${'Жопа'}`, // Передаем refresh token в заголовке
 		// });
+
+		// console.log('обновление refreshToken:', headers);
 
 		return this.http.post<any>(`${environment.apiUrl}/auth/refresh_token`, {}, {}).pipe(
 			map(user => {
 				this.userSubject.next(user);
 				console.log('user.refreshToken', user.refreshToken);
-				this.localStorageService.setItem('refresh_token', user.refreshToken);
+				// this.localStorageService.setItem('refresh_token', user.refreshToken);
 				this.startRefreshTokenTimer();
 
 				return user;
@@ -146,7 +150,7 @@ export class AuthenticationService {
 
 		const expires = new Date(exp ?? 0 * 1000);
 		// const timeout = expires.getTime() - Date.now() - 60 * 1000;
-		const timeout = 10000;
+		const timeout = 5000;
 
 		this.refreshTokenTimeout = setTimeout(() => this.refreshToken().subscribe(), timeout);
 	}

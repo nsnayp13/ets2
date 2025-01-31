@@ -1,9 +1,10 @@
-import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserExtMapper } from '../service/user-ext/user-ext.mapper';
 import { UserExtResponse } from '@ets/types';
 import { UserExtService } from '../service/user-ext/user-ext.service';
 import { CreateUserExtDto, UpdateUserExtDto, UserExtDto } from '../service/user-ext/user-ext.dto';
+import { JwtAuthGuard } from '../service/jwt/jwt-auth.guard';
 
 @ApiTags('UserExt')
 @Controller('user-ext')
@@ -24,6 +25,7 @@ export class UserExtController {
 		return this.userExtMapper.entityToResponse(userExt);
 	}
 
+	@UseGuards(JwtAuthGuard)
 	@ApiResponse({
 		status: 200,
 		description: 'ext Сотрудники',

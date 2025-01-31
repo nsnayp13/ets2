@@ -8,6 +8,11 @@ export interface IUser {
 	active?: true;
 	headId?: 1;
 	role?: Role;
+}
+
+export interface IUserToken {
+	id?: number;
+	email: string;
+	exp?: string;
 	token?: string;
-	jwtToken?: string;
 }

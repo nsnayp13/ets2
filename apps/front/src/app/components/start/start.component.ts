@@ -3,38 +3,39 @@ import {
 	Component,
 	ComponentFactoryResolver,
 	Inject,
-	OnInit,
 	PLATFORM_ID,
 	ViewChild,
 	ViewContainerRef,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { LocalStorageService } from '@app/core/services/local-storage.service';
+import { ButtonComponent } from '@app/shared/components/buttons/button/button.component';
+import { UntilDestroy } from '@ngneat/until-destroy';
+import { Router } from '@angular/router';
 
+@UntilDestroy()
 @Component({
 	selector: 'app-start',
-	imports: [CommonModule],
+	imports: [CommonModule, ButtonComponent],
 	templateUrl: './start.component.html',
 	styleUrl: './start.component.css',
 })
-export class StartComponent implements AfterViewInit, OnInit {
+export class StartComponent implements AfterViewInit {
 	@ViewChild('table', { read: ViewContainerRef }) table!: ViewContainerRef;
 
 	isBrowser: boolean | undefined;
-	isServer: boolean | undefined;
+
+	public loading = false;
 
 	constructor(
 		private componentFactoryResolver: ComponentFactoryResolver,
 		@Inject(PLATFORM_ID) platformId: any,
 		private readonly localStorageService: LocalStorageService,
+		private readonly router: Router,
 	) {
 		this.isBrowser = isPlatformBrowser(platformId);
 
-		console.log("getItem('user') start", this.localStorageService.getItem('user'));
-	}
-
-	ngOnInit() {
-		console.log('isBrowser', this.isBrowser);
+		this.loading = true;
 	}
 
 	ngAfterViewInit() {

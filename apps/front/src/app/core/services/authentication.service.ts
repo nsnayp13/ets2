@@ -2,21 +2,33 @@ import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { BehaviorSubject, map, Observable } from 'rxjs';
-import { IUser } from '@auth/models/user';
+import { IUser, IUserToken } from '@auth/models/user';
 import { environment } from '@environments/environment';
 import { LocalStorageService } from '@app/core/services/local-storage.service';
+import { ProfileService } from '@app/core/services/user-profile.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthenticationService {
-	// private readonly userSubject: BehaviorSubject<IUser> = new BehaviorSubject<IUser>(
-	// 	JSON.parse(this.localStorageService.getItem('user')!),
-	// );
+	private readonly userSubject: BehaviorSubject<IUser | null> = new BehaviorSubject<IUser | null>(
+		this.getUserFromLocalStorage(),
+	);
 
-	private readonly userSubject: BehaviorSubject<IUser> = new BehaviorSubject<IUser>({
-		email: 'grut',
-	});
+	private getUserFromLocalStorage(): IUser | null {
+		const userData: any = this.localStorageService.getItem('user');
+
+		if (userData) {
+			try {
+				return JSON.parse(userData);
+			} catch (e) {
+				console.error('Error parsing user data from localStorage:', e);
+				this.localStorageService.removeItem('user'); // Удаляем невалидные данные
+			}
+		}
+		return null;
+	}
 
 	public user$: Observable<IUser | null> = this.userSubject.asObservable();
+
 	private refreshTokenTimeout: any | undefined;
 
 	private readonly headers = new HttpHeaders()
@@ -32,12 +44,21 @@ export class AuthenticationService {
 		private readonly router: Router,
 		private readonly http: HttpClient,
 		private readonly localStorageService: LocalStorageService,
-	) {
-		console.log("getItem('user')", this.localStorageService.getItem('user'));
+		private profileService: ProfileService,
+	) {}
+
+	public get userValue(): IUserToken | null {
+		return this.userSubject.value;
 	}
 
-	public get userValue(): IUser {
-		return this.userSubject.value;
+	private decodeToken(token: string): IUserToken | null {
+		try {
+			const payload = JSON.parse(atob(token.split('.')[1]));
+			return { id: payload.id, email: payload.email, exp: payload.exp };
+		} catch (e) {
+			console.error('Error decoding token:', e);
+			return null;
+		}
 	}
 
 	public login(email: string, password: string) {
@@ -55,22 +76,25 @@ export class AuthenticationService {
 			)
 			.pipe(
 				map(user => {
-					console.log('user', user);
+					const tokenInfo = this.decodeToken(user.accessToken); // decode token
 
-					// store user details and jwt token in local storage to keep user logged in between page refreshes
-					const jwtToken = JSON.parse(atob(user.accessToken.split('.')[1]));
+					if (tokenInfo?.id) {
+						this.localStorageService.setItem(
+							'user',
+							JSON.stringify({
+								id: tokenInfo.id,
+								email: tokenInfo.email,
+							}),
+						);
 
-					localStorage.setItem(
-						'user',
-						JSON.stringify({
-							id: jwtToken.id,
-							email: jwtToken.email,
-						}),
-					);
+						this.localStorageService.setItem('refresh_token', user.refreshToken);
+						this.localStorageService.setItem('access_token', user.accessToken);
 
-					console.log('item', localStorage.getItem('user'));
-
-					this.userSubject.next(user);
+						this.userSubject.next(tokenInfo);
+						this.profileService.add(tokenInfo);
+					} else {
+						throw 'Нет id в token';
+					}
 
 					this.startRefreshTokenTimer();
 
@@ -89,29 +113,42 @@ export class AuthenticationService {
 		this.userSubject.next(null as unknown as IUser);
 		this.localStorageService.clear();
 		this.stopRefreshTokenTimer();
-		this.router.navigate(['/auth/signin']);
+		this.profileService.clearCache(); // Очищаем кэш профиля
+		this.router.navigate(['/auth/sign-in']);
 	}
 
 	refreshToken() {
-		return this.http
-			.post<any>(`${environment.apiUrl}/auth/refresh_token`, {}, { withCredentials: true })
-			.pipe(
-				map(user => {
-					this.userSubject.next(user);
-					this.startRefreshTokenTimer();
+		const refreshToken = localStorage.getItem('refresh_token'); // Получаем refresh token
+		const accessToken = localStorage.getItem('access_token'); // Получаем refresh token
 
-					return user;
-				}),
-			);
+		if (!refreshToken) {
+			throw new Error('No refresh token found');
+		}
+
+		// const headers = new HttpHeaders({
+		// 	Authorization: `Bearer ${accessToken}`, // Передаем refresh token в заголовке
+		// });
+
+		return this.http.post<any>(`${environment.apiUrl}/auth/refresh_token`, {}, {}).pipe(
+			map(user => {
+				this.userSubject.next(user);
+				console.log('user.refreshToken', user.refreshToken);
+				this.localStorageService.setItem('refresh_token', user.refreshToken);
+				this.startRefreshTokenTimer();
+
+				return user;
+			}),
+		);
 	}
 
 	private startRefreshTokenTimer() {
-		const jwtToken = JSON.parse(atob(this.userValue.jwtToken!.split('.')[1]));
-		const expires = new Date(jwtToken.exp * 1000);
-		const timeout = expires.getTime() - Date.now() - 60 * 1000;
+		const exp = this.userValue?.exp; // decode token
+
+		const expires = new Date(exp ?? 0 * 1000);
+		// const timeout = expires.getTime() - Date.now() - 60 * 1000;
+		const timeout = 10000;
 
 		this.refreshTokenTimeout = setTimeout(() => this.refreshToken().subscribe(), timeout);
-		console.log('startRefreshTokenTimer', this.refreshTokenTimeout);
 	}
 
 	private stopRefreshTokenTimer() {

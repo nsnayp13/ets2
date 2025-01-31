@@ -1,28 +1,16 @@
-import { Injectable } from '@angular/core';
-import { HttpRequest, HttpHandler, HttpEvent, HttpInterceptor } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { AuthenticationService } from '@app/core/services/authentication.service';
-import { environment } from '@environments/environment';
+import { HttpInterceptorFn } from '@angular/common/http';
 
-@Injectable()
-export class JwtInterceptor implements HttpInterceptor {
-	public constructor(private readonly authenticationService: AuthenticationService) {}
+export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
+	const refreshToken = localStorage.getItem('refresh_token');
 
-	public intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-		// add auth header with jwt if user is logged in and request is to services url
-		const user = this.authenticationService.userValue;
-		const isLoggedIn = user?.token;
-		const isApiUrl = request.url.startsWith(environment.apiUrl);
+	if (refreshToken) {
+		const tokenWithoutQuotes = refreshToken?.replace(/^"|"$/g, ''); // Удаляем кавычки, если они есть
 
-		if (isLoggedIn && isApiUrl) {
-			request = request.clone({
-				setHeaders: {
-					Authorization: `Bearer ${user.token}`,
-				},
-				withCredentials: false,
-			});
-		}
-
-		return next.handle(request);
+		const cloned = req.clone({
+			headers: req.headers.set('Authorization', `Bearer ${tokenWithoutQuotes}`),
+		});
+		return next(cloned);
 	}
-}
+
+	return next(req);
+};

@@ -2,7 +2,7 @@ import { ApplicationConfig, isDevMode } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { appRoutes } from './app.routes';
 import { provideClientHydration } from '@angular/platform-browser';
-import { provideHttpClient, withFetch } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideStore } from '@ngrx/store';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
 import { DefaultDataServiceConfig, provideEntityData, withEffects } from '@ngrx/data';
@@ -13,6 +13,7 @@ import {
 import { provideEffects } from '@ngrx/effects';
 import { provideServiceWorker } from '@angular/service-worker';
 import { IConfig, provideEnvironmentNgxMask } from 'ngx-mask';
+import { jwtInterceptor } from '@app/core/interceptors/jwt.interceptor';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -25,7 +26,7 @@ const maskConfig: Partial<IConfig> = {
 export const appConfig: ApplicationConfig = {
 	providers: [
 		{ provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },
-		provideHttpClient(withFetch()),
+		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor])),
 		provideEnvironmentNgxMask(maskConfig), // maskConfig
 		provideStore({}),
 		provideEffects(),

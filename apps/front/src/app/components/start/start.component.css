@@ -1,5 +1,6 @@
 :host {
-  button {
+  .load-table {
+    width: 200px;
     margin-top: 20px;
   }
 }

@@ -9,30 +9,28 @@ export class LocalStorageService {
 	private readonly storageSub = new BehaviorSubject<string | null>(null);
 	public storage$: Observable<string | null> = this.storageSub.asObservable();
 
-  private isBrowser: boolean;
+	private isBrowser: boolean;
 
-  public constructor(
-    @Inject(PLATFORM_ID) platformId: any
-  ) {
-    this.isBrowser = isPlatformBrowser(platformId);
-  }
+	public constructor(@Inject(PLATFORM_ID) platformId: any) {
+		this.isBrowser = isPlatformBrowser(platformId);
+	}
 
 	public setItem(key: string, value: any): void {
 		try {
-			localStorage.setItem(key, JSON.stringify(value));
-			this.storageSub.next('changed');
+			if (value) {
+				localStorage.setItem(key, JSON.stringify(value));
+				this.storageSub.next('changed');
+			}
 		} catch (e) {
 			console.error('Error saving to localStorage', e);
 		}
 	}
 
 	public getItem<T>(key: string): T | null {
-
-    const item = this.isBrowser ? localStorage.getItem(key) : null;
+		const item = this.isBrowser ? localStorage.getItem(key) : null;
 
 		try {
-      return item ? JSON.parse(item) : null;
-
+			return item ? JSON.parse(item) : null;
 		} catch (e) {
 			console.error('Error getting data from localStorage', e);
 

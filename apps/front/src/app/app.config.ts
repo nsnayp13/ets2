@@ -14,6 +14,7 @@ import { provideEffects } from '@ngrx/effects';
 import { provideServiceWorker } from '@angular/service-worker';
 import { IConfig, provideEnvironmentNgxMask } from 'ngx-mask';
 import { jwtInterceptor } from '@app/core/interceptors/jwt.interceptor';
+import { JWT_OPTIONS, JwtHelperService } from '@auth0/angular-jwt';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -26,6 +27,8 @@ const maskConfig: Partial<IConfig> = {
 export const appConfig: ApplicationConfig = {
 	providers: [
 		{ provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },
+		{ provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
+		JwtHelperService,
 		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor])),
 		provideEnvironmentNgxMask(maskConfig), // maskConfig
 		provideStore({}),

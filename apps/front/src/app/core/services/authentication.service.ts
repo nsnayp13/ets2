@@ -1,14 +1,18 @@
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { BehaviorSubject, map, Observable } from 'rxjs';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { BehaviorSubject, map, Observable, throwError } from 'rxjs';
 import { IUser, IUserToken } from '@auth/models/user';
 import { environment } from '@environments/environment';
 import { LocalStorageService } from '@app/core/services/local-storage.service';
-import { ProfileService } from '@app/core/services/user-profile.service';
+import { JwtHelperService } from '@auth0/angular-jwt';
+import { catchError } from 'rxjs/operators';
 
 @Injectable({ providedIn: 'root' })
 export class AuthenticationService {
+	private readonly ACCESS_TOKEN_KEY = 'access_token';
+	private readonly REFRESH_TOKEN_KEY = 'refresh_token';
+
 	private readonly userSubject: BehaviorSubject<IUser | null> = new BehaviorSubject<IUser | null>(
 		this.getUserFromLocalStorage(),
 	);
@@ -20,7 +24,6 @@ export class AuthenticationService {
 			try {
 				return JSON.parse(userData);
 			} catch (e) {
-				console.error('Error parsing user data from localStorage:', e);
 				this.localStorageService.removeItem('user'); // Удаляем невалидные данные
 			}
 		}
@@ -35,16 +38,11 @@ export class AuthenticationService {
 		.set('Accept', 'application/json')
 		.set('Content-Type', 'application/json');
 
-	private readonly params = new HttpParams({ fromString: `ReturnUrl=${environment.apiUrl}` }).set(
-		'ReturnUrl',
-		environment.apiUrl,
-	);
-
 	public constructor(
 		private readonly router: Router,
 		private readonly http: HttpClient,
 		private readonly localStorageService: LocalStorageService,
-		private profileService: ProfileService,
+		private jwtHelper: JwtHelperService,
 	) {}
 
 	public get userValue(): IUserToken | null {
@@ -69,7 +67,6 @@ export class AuthenticationService {
 				{
 					headers: this.headers,
 					observe: 'body',
-					params: this.params,
 					responseType: 'json',
 					reportProgress: true,
 				},
@@ -87,11 +84,10 @@ export class AuthenticationService {
 							}),
 						);
 
-						this.localStorageService.setItem('refresh_token', user.refreshToken);
-						this.localStorageService.setItem('access_token', user.accessToken);
+						this.localStorageService.setItem(this.REFRESH_TOKEN_KEY, user.refreshToken);
+						this.localStorageService.setItem(this.ACCESS_TOKEN_KEY, user.accessToken);
 
 						this.userSubject.next(tokenInfo);
-						this.profileService.add(tokenInfo);
 					} else {
 						throw 'Нет id в token';
 					}
@@ -103,61 +99,76 @@ export class AuthenticationService {
 			);
 	}
 
-	public enterUnderFriendlyAccount(userId: number, returnUrl: string) {
-		console.log('userId returnUrl', userId, returnUrl);
-	}
-
 	public logout() {
-		// remove user from local storage to log user out
-		localStorage.removeItem('user');
 		this.userSubject.next(null as unknown as IUser);
 		this.localStorageService.clear();
 		this.stopRefreshTokenTimer();
-		this.profileService.clearCache(); // Очищаем кэш профиля
 		this.router.navigate(['/auth/sign-in']);
 	}
 
+	// Сохранение токенов
+	public saveTokens(accessToken: string, refreshToken: string): void {
+		this.localStorageService.setItem(this.ACCESS_TOKEN_KEY, accessToken);
+		this.localStorageService.setItem(this.REFRESH_TOKEN_KEY, refreshToken);
+	}
+
 	refreshToken() {
-		const refreshToken = localStorage.getItem('refresh_token'); // Получаем refresh token
-		// const accessToken = localStorage.getItem('access_token'); // Получаем refresh token
+		const refreshToken = this.localStorageService.getItem(this.REFRESH_TOKEN_KEY); // Получаем refresh token
 
 		if (!refreshToken) {
-			throw new Error('No refresh token found');
+			this.logout();
+			throw new Error('No refresh token found (');
 		}
-
-		// const tokenWithoutQuotes = refreshToken?.replace(/^"|"$/g, ''); // Удаляем кавычки, если они есть
-		//
-		// const headers = new HttpHeaders({
-		// 	Authorization: `Bearer ${'Жопа'}`, // Передаем refresh token в заголовке
-		// });
-
-		// console.log('обновление refreshToken:', headers);
 
 		return this.http.post<any>(`${environment.apiUrl}/auth/refresh_token`, {}, {}).pipe(
 			map(user => {
 				this.userSubject.next(user);
-				console.log('user.refreshToken', user.refreshToken);
-				// this.localStorageService.setItem('refresh_token', user.refreshToken);
+
+				if (!user.accessToken) {
+					throw new Error('No access token found (');
+				}
+
+				this.saveTokens(user.accessToken, user.refreshToken);
 				this.startRefreshTokenTimer();
 
 				return user;
 			}),
+			catchError(error => {
+				this.logout();
+				return throwError(error);
+			}),
 		);
 	}
 
+	getRefreshToken() {
+		return this.localStorageService.getItem('REFRESH_TOKEN_KEY'); // Получаем refresh token
+	}
+
+	getAccessToken() {
+		return this.localStorageService.getItem('ACCESS_TOKEN_KEY'); // Получаем refresh token
+	}
+
 	private startRefreshTokenTimer() {
-		const exp = this.userValue?.exp; // decode token
+		if (this.userValue?.exp) {
+			const exp = this.userValue?.exp; // decode token
+			const expires = new Date(exp ?? 0 * 1000);
+			const timeout = expires.getTime() - Date.now() - 60 * 1000;
 
-		const expires = new Date(exp ?? 0 * 1000);
-		// const timeout = expires.getTime() - Date.now() - 60 * 1000;
-		const timeout = 5000;
+			this.refreshTokenTimeout = setTimeout(() => this.refreshToken().subscribe(), timeout);
+		}
+	}
 
-		this.refreshTokenTimeout = setTimeout(() => this.refreshToken().subscribe(), timeout);
+	isRefreshTokenExpired(): any {
+		const refreshToken: any = this.getRefreshToken();
+
+		if (!refreshToken) {
+			return true;
+		}
+
+		return this.jwtHelper.isTokenExpired(refreshToken); // Проверяем истечение срока действия
 	}
 
 	private stopRefreshTokenTimer() {
-		console.log('stopRefreshTokenTimer', this.refreshTokenTimeout);
-
 		clearTimeout(this.refreshTokenTimeout);
 	}
 }

@@ -61,6 +61,8 @@ import { ClientResponsibleMonthHistoryEntity } from './service/client/client-res
 import { ScheduleModule } from '@nestjs/schedule';
 import { ClientController } from './controller/client.controller';
 import { MeetingEntity } from './service/client/meeting.entity';
+import { AvitoService } from './service/avito/avito.service';
+import { AvitoAdsEntity } from './service/avito/avito-ads.entity';
 import { CacheModule } from '@nestjs/cache-manager';
 import { ClientResponsibleReportEntity } from './service/client/client-responsible-report/client-responsible-report.entity';
 
@@ -101,6 +103,7 @@ import { ClientResponsibleReportEntity } from './service/client/client-responsib
 			ClientResponsibleMonthHistoryEntity,
 			MeetingEntity,
 			ClientResponsibleReportEntity,
+			AvitoAdsEntity,
 		]),
 
 		BullModule.forRoot({
@@ -150,6 +153,7 @@ import { ClientResponsibleReportEntity } from './service/client/client-responsib
 		ClientQb,
 		OfferService,
 		ClientResponsibleMonthHistoryService,
+		AvitoService,
 	],
 })
 export class AppModule {}

@@ -119,7 +119,7 @@ o left join avito_ads a on a.product_id = o.product_id and a.department_id = o.d
 where a.id is not null
 ),
 enableAds as (
-update avito_ads  set active = true, price = x.price
+update avito_ads  set active = true, price = x.price * 1.1
 from hasAds as x
 where x.product_id = avito_ads.product_id and x.department_id = avito_ads.department_id
 ),

@@ -1,5 +1,6 @@
 import {
 	Collection,
+	DeferMode,
 	Entity,
 	Index,
 	ManyToOne,
@@ -15,7 +16,6 @@ import { OfferEntity } from './offer.entity';
 import { ProductTypeEntity } from './product-type.entity';
 import { BrandEntity } from './brand.entity';
 import { CrossGroupEntity } from './cross-group.entity';
-import { PriceListEntity } from './price-list.entity';
 import { ProductShortName, YaDirectAds } from '@ets/service';
 
 @Entity({ schema: 'prdt', tableName: 'product' })
@@ -136,9 +136,12 @@ export class ProductEntity {
 	// @OneToOne(() => ProductShortName, {mappedBy: 'product'})
 	// productShortName: ProductShortName;
 
-	@OneToOne(() => YaDirectAds, { mappedBy: 'product' })
+	@OneToOne(() => YaDirectAds, { mappedBy: 'product', deferMode: DeferMode.INITIALLY_DEFERRED })
 	yaDirectAd: YaDirectAds;
 
-	@OneToOne(() => ProductShortName, { mappedBy: 'product' })
+	@OneToOne(() => ProductShortName, {
+		mappedBy: 'product',
+		deferMode: DeferMode.INITIALLY_DEFERRED,
+	})
 	productShortName: ProductShortName;
 }

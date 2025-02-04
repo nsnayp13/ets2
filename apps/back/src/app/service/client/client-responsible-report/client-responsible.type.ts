@@ -1,0 +1,20 @@
+export type ClientResponsibleReportFields = {
+	userId: number;
+	clientsNow: number | null;
+	clientsNew: number | null;
+	clientsFDM: number | null;
+	clientsNewWithPotential: number | null;
+	callsClientsNew: number | null;
+	callsClientsFDM: number | null;
+	realizationClientsNew: number | null;
+	realizationClientsNewSum: number | null;
+	potentialPositive: number | null;
+	potentialNegative: number | null;
+	potentialFDM: number | null;
+	potentialNow: number | null;
+	potentialDiff: number | null;
+	clientsNowUnfilled: number | null;
+	potentialFill: number | null;
+	margin: number | null;
+	meetings: number | null;
+};

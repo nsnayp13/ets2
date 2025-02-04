@@ -2,7 +2,7 @@ import { ApplicationConfig, isDevMode } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { appRoutes } from './app.routes';
 import { provideClientHydration } from '@angular/platform-browser';
-import { provideHttpClient, withFetch } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideStore } from '@ngrx/store';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
 import { DefaultDataServiceConfig, provideEntityData, withEffects } from '@ngrx/data';
@@ -12,13 +12,25 @@ import {
 } from './components/user-ext/user-ext.entity-metadata';
 import { provideEffects } from '@ngrx/effects';
 import { provideServiceWorker } from '@angular/service-worker';
-import { provideEnvironmentNgxMask } from 'ngx-mask';
+import { IConfig, provideEnvironmentNgxMask } from 'ngx-mask';
+import { jwtInterceptor } from '@app/core/interceptors/jwt.interceptor';
+import { JWT_OPTIONS, JwtHelperService } from '@auth0/angular-jwt';
+
+const maskConfig: Partial<IConfig> = {
+	showMaskTyped: true, // Показывать маску при вводе
+	clearIfNotMatch: true, // Очищать поле, если ввод не соответствует маске
+	validation: true, // Включить валидацию
+	thousandSeparator: ' ', // Разделитель тысяч
+	decimalMarker: '.', // Разделитель десятичных
+};
 
 export const appConfig: ApplicationConfig = {
 	providers: [
 		{ provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },
-		provideHttpClient(withFetch()),
-		provideEnvironmentNgxMask(), // maskConfig
+		{ provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
+		JwtHelperService,
+		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor])),
+		provideEnvironmentNgxMask(maskConfig), // maskConfig
 		provideStore({}),
 		provideEffects(),
 		provideClientHydration(),

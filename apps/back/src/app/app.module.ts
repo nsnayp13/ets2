@@ -56,9 +56,19 @@ import { ClientQb } from './service/client/client.qb';
 import { RealizationEntity } from './service/testEntity/realization.entity';
 import { RealizationProductEntity } from './service/testEntity/realization-product.entity';
 import { CallEntity } from './service/entity/call.entity';
+import { ClientResponsibleMonthHistoryService } from './service/client/client-responsible-report/client-responsible-month-history.service';
+import { ClientResponsibleMonthHistoryEntity } from './service/client/client-responsible-report/client-responsible-month-history.entity';
+import { ScheduleModule } from '@nestjs/schedule';
+import { ClientController } from './controller/client.controller';
+import { MeetingEntity } from './service/client/meeting.entity';
+import { AvitoService } from './service/avito/avito.service';
+import { AvitoAdsEntity } from './service/avito/avito-ads.entity';
+import { CacheModule } from '@nestjs/cache-manager';
+import { ClientResponsibleReportEntity } from './service/client/client-responsible-report/client-responsible-report.entity';
 
 @Module({
 	imports: [
+		ScheduleModule.forRoot(),
 		PassportModule,
 		JwtModule.register({
 			secret: jwtConstants.secret,
@@ -90,6 +100,10 @@ import { CallEntity } from './service/entity/call.entity';
 			RealizationEntity,
 			RealizationProductEntity,
 			CallEntity,
+			ClientResponsibleMonthHistoryEntity,
+			MeetingEntity,
+			ClientResponsibleReportEntity,
+			AvitoAdsEntity,
 		]),
 
 		BullModule.forRoot({
@@ -108,6 +122,7 @@ import { CallEntity } from './service/entity/call.entity';
 			secret: JWT_SECRET,
 			signOptions: { expiresIn: '1h' },
 		}),
+		CacheModule.register(),
 	],
 	controllers: [
 		AuthController,
@@ -119,6 +134,7 @@ import { CallEntity } from './service/entity/call.entity';
 		ProductController,
 		OfferController,
 		CallController,
+		ClientController,
 	],
 	providers: [
 		AuthService,
@@ -136,6 +152,8 @@ import { CallEntity } from './service/entity/call.entity';
 		OfferQb,
 		ClientQb,
 		OfferService,
+		ClientResponsibleMonthHistoryService,
+		AvitoService,
 	],
 })
 export class AppModule {}

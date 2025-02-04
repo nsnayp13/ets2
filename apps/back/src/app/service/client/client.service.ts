@@ -3,8 +3,12 @@ import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { ClientEntity } from '../entity/client.entity';
 import { AddressEntity } from '../entity/address.entity';
-import { ContractorEntity } from '../entity/contractor.entity';
+
 import { ClientQb } from './client.qb';
+import { UserEntity } from '../user/user.entity';
+import { ClientResponsibleMonthHistoryEntity } from './client-responsible-report/client-responsible-month-history.entity';
+import { CallEntity } from '../entity/call.entity';
+import { MeetingEntity } from './meeting.entity';
 
 @Injectable()
 export class ClientService {
@@ -12,6 +16,8 @@ export class ClientService {
 		private readonly em: EntityManager,
 		@InjectRepository(ClientEntity) private clientRepo: EntityRepository<ClientEntity>,
 		@InjectRepository(AddressEntity) private addressRepo: EntityRepository<AddressEntity>,
+		@InjectRepository(ClientResponsibleMonthHistoryEntity)
+		private clientResponsibleRepo: EntityRepository<ClientResponsibleMonthHistoryEntity>,
 		private clientQb: ClientQb,
 	) {}
 
@@ -40,5 +46,72 @@ export class ClientService {
 	async hasRealizationPeriod(period: { start: Date; end: Date }) {
 		const qb = this.clientQb.create().hasRealizationPeriod(period);
 		return qb.getResult();
+	}
+
+	async currentByUser(user: UserEntity): Promise<ClientEntity[]> {
+		return this.clientRepo.find(
+			{
+				responsible: user,
+			},
+			{ populate: ['info'] },
+		);
+	}
+
+	async firstDayMonthByUserHistory(
+		user: UserEntity,
+	): Promise<ClientResponsibleMonthHistoryEntity[]> {
+		const now = new Date();
+		const startDate = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
+		return await this.clientResponsibleRepo.find(
+			{
+				user,
+				period: startDate,
+			},
+			{ populate: ['client'] },
+		);
+	}
+
+	async firstDayMonthByUser(user: UserEntity): Promise<ClientEntity[]> {
+		const now = new Date();
+		const startDate = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
+		return (
+			await this.clientResponsibleRepo.find(
+				{
+					user,
+					period: startDate,
+				},
+				{ populate: ['client'] },
+			)
+		).map(row => row.client);
+	}
+
+	async newByUser(user: UserEntity): Promise<ClientEntity[]> {
+		const clientsAtFirstDayMonth = await this.firstDayMonthByUser(user);
+		const clientsNow = await this.currentByUser(user);
+		const clientsNew = clientsNow.filter(
+			c => !clientsAtFirstDayMonth.find(c1 => c1.id === c.id),
+		);
+
+		return clientsNew;
+	}
+
+	async callsByClients(
+		clients: ClientEntity[],
+		user: UserEntity,
+		period: Date,
+	): Promise<CallEntity[]> {
+		return this.em
+			.getRepository(CallEntity)
+			.find({ user, dateCreate: { $gte: period }, client: { $in: clients } });
+	}
+
+	async meetingsByClients(
+		clients: ClientEntity[],
+		user: UserEntity,
+		period: Date,
+	): Promise<MeetingEntity[]> {
+		return this.em
+			.getRepository(MeetingEntity)
+			.find({ user, dateCreate: { $gte: period }, client: { $in: clients } });
 	}
 }

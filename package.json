@@ -37,6 +37,7 @@
 		"@angular/router": "~19.0.0",
 		"@angular/service-worker": "19.1.1",
 		"@angular/ssr": "~19.0.0",
+		"@auth0/angular-jwt": "^5.2.0",
 		"@mikro-orm/cli": "^6.3.7",
 		"@mikro-orm/core": "^6.3.7",
 		"@mikro-orm/migrations": "^6.3.7",

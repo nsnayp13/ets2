@@ -55,7 +55,6 @@ export class PhoneInputComponent {
 	});
 
 	changeMask() {
-		console.log('changeMask');
 		this.mask = '00000||00000-0000';
 	}
 

@@ -44,6 +44,7 @@ export class SignInComponent {
 
 	public loading = false;
 
+	public login: string | null | undefined;
 	public passwordVisible = false;
 	public password?: string;
 
@@ -79,8 +80,6 @@ export class SignInComponent {
 			.pipe(untilDestroyed(this))
 			.subscribe({
 				next: () => {
-					// const returnUrl = this.route.snapshot.queryParams || '/';
-
 					setTimeout(() => {
 						this.router.navigateByUrl('/');
 					}, 0);

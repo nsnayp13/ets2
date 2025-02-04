@@ -61,6 +61,7 @@ import { ClientResponsibleMonthHistoryEntity } from './service/client/client-res
 import { ScheduleModule } from '@nestjs/schedule';
 import { ClientController } from './controller/client.controller';
 import { MeetingEntity } from './service/client/meeting.entity';
+import { CacheModule } from '@nestjs/cache-manager';
 
 @Module({
 	imports: [
@@ -116,6 +117,7 @@ import { MeetingEntity } from './service/client/meeting.entity';
 			secret: JWT_SECRET,
 			signOptions: { expiresIn: '1h' },
 		}),
+		CacheModule.register(),
 	],
 	controllers: [
 		AuthController,

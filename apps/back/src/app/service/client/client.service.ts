@@ -11,6 +11,7 @@ import { CallEntity } from '../entity/call.entity';
 import { MeetingEntity } from './meeting.entity';
 
 import { RealizationEntity } from '../testEntity/realization.entity';
+import { ClientResponsibleReportResponse } from './clientResponsibleReportResponse.dto';
 
 @Injectable()
 export class ClientService {
@@ -87,9 +88,9 @@ export class ClientService {
 		).map(row => row.client);
 	}
 
-	async reportClientsTest() {
+	async clientResponsibleReport(): Promise<ClientResponsibleReportResponse[]> {
 		const users = await this.em.getRepository(UserEntity).find({ active: true });
-		const res = [];
+		const res: ClientResponsibleReportResponse[] = [];
 		const now = new Date();
 		const startDate = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
 
@@ -178,7 +179,7 @@ export class ClientService {
 					100,
 			});
 		}
-		return res;
+		return res.filter(i => i.clientsNow > 0);
 	}
 
 	async newByUser(user: UserEntity): Promise<ClientEntity[]> {

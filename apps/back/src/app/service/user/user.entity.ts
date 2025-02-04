@@ -2,7 +2,7 @@ import { Collection, Entity, OneToMany, ManyToOne, PrimaryKey, Property } from '
 
 import { DepartmentEntity } from '../entity/department.entity';
 import { CallEntity } from '../entity/call.entity';
-import { ClientResponsibleMonthHistoryEntity } from '../client/client-responsible-month-history.entity';
+import { ClientResponsibleMonthHistoryEntity } from '../client/client-responsible-report/client-responsible-month-history.entity';
 
 @Entity({ schema: 'mngr', tableName: 'user' })
 export class UserEntity {

@@ -29,10 +29,13 @@ import {JwtRefreshTokenEntity} from "../../../../apps/back/src/app/service/jwt/j
 import {CallEntity} from "../../../../apps/back/src/app/service/entity/call.entity";
 import {
   ClientResponsibleMonthHistoryEntity
-} from "../../../../apps/back/src/app/service/client/client-responsible-month-history.entity";
+} from "../../../../apps/back/src/app/service/client/client-responsible-report/client-responsible-month-history.entity";
 import {MeetingEntity} from "../../../../apps/back/src/app/service/client/meeting.entity";
 import {UserEntity} from "../../../../apps/back/src/app/service/user/user.entity";
 import {UserExtEntity} from "../../../../apps/back/src/app/service/user-ext/user-ext.entity";
+import {
+  ClientResponsibleReportEntity
+} from "../../../../apps/back/src/app/service/client/client-responsible-report/client-responsible-report.entity";
 
 
 let envPath = process.env.LOCAL_ROOT_PATH ? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env') : '.prod.env';
@@ -53,7 +56,7 @@ export const microOrmConfigDev: Options = {
   user: process.env.CFG_DB_USERNAME,
   password: process.env.CFG_DB_PASSWORD,
   dbName: process.env.CFG_DB_DATABASE,
-  entities: [CallEntity, JwtRefreshTokenEntity, DepartmentEntity, UserEntity, UserExtEntity, YaDirectAds, ProductShortName, DiscountBrandEntity, AccountEntity, CallProviderEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity, ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity, ContactPhoneEntity, PartnerEntity, BrandEntity, ProductEntity, OfferEntity, PartnerMapEntity, ClientResponsibleMonthHistoryEntity, MeetingEntity],
+  entities: [CallEntity, JwtRefreshTokenEntity, DepartmentEntity, UserEntity, UserExtEntity, YaDirectAds, ProductShortName, DiscountBrandEntity, AccountEntity, CallProviderEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity, ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity, ContactPhoneEntity, PartnerEntity, BrandEntity, ProductEntity, OfferEntity, PartnerMapEntity, ClientResponsibleMonthHistoryEntity, MeetingEntity, ClientResponsibleReportEntity],
   forceUtcTimezone: true,
   timezone: '+03:00',
   pool: {

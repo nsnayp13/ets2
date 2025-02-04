@@ -44,4 +44,17 @@ export class ProductService {
 		}
 		return this.productRepo.find({ crossGroup: { products: product } }, { ...options });
 	}
+
+	async reportOffersOur() {
+		const res = await this.em.getConnection().execute(`select *
+                                                       from offer_stock_mv`);
+
+		return res.map((i, index) => {
+			i.id = index + 1;
+			i.departmentIds = i.department_ids.split(',').map((s: any) => s);
+			i.department_ids = i.department_ids.split(',').map((s: any) => '+' + s + '+');
+
+			return i;
+		});
+	}
 }

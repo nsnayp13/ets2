@@ -1,6 +1,6 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
-import { UserEntity } from '../user/user.entity';
-import { ClientEntity } from '../entity/client.entity';
+import { UserEntity } from '../../user/user.entity';
+import { ClientEntity } from '../../entity/client.entity';
 
 /**
  * @descriton
@@ -20,4 +20,7 @@ export class ClientResponsibleMonthHistoryEntity {
 
 	@ManyToOne({ entity: () => ClientEntity, nullable: false })
 	client: ClientEntity;
+
+	@Property({ nullable: true, columnType: 'int' })
+	potential: number | null;
 }

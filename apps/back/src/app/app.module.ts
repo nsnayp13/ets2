@@ -56,11 +56,15 @@ import { ClientQb } from './service/client/client.qb';
 import { RealizationEntity } from './service/testEntity/realization.entity';
 import { RealizationProductEntity } from './service/testEntity/realization-product.entity';
 import { CallEntity } from './service/entity/call.entity';
-import { ClientResponsibleMonthHistoryService } from './service/client/client-responsible-month-history.service';
-import { ClientResponsibleMonthHistoryEntity } from './service/client/client-responsible-month-history.entity';
+import { ClientResponsibleMonthHistoryService } from './service/client/client-responsible-report/client-responsible-month-history.service';
+import { ClientResponsibleMonthHistoryEntity } from './service/client/client-responsible-report/client-responsible-month-history.entity';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ClientController } from './controller/client.controller';
 import { MeetingEntity } from './service/client/meeting.entity';
+import { AvitoService } from './service/avito/avito.service';
+import { AvitoAdsEntity } from './service/avito/avito-ads.entity';
+import { CacheModule } from '@nestjs/cache-manager';
+import { ClientResponsibleReportEntity } from './service/client/client-responsible-report/client-responsible-report.entity';
 
 @Module({
 	imports: [
@@ -98,6 +102,8 @@ import { MeetingEntity } from './service/client/meeting.entity';
 			CallEntity,
 			ClientResponsibleMonthHistoryEntity,
 			MeetingEntity,
+			ClientResponsibleReportEntity,
+			AvitoAdsEntity,
 		]),
 
 		BullModule.forRoot({
@@ -116,6 +122,7 @@ import { MeetingEntity } from './service/client/meeting.entity';
 			secret: JWT_SECRET,
 			signOptions: { expiresIn: '1h' },
 		}),
+		CacheModule.register(),
 	],
 	controllers: [
 		AuthController,
@@ -146,6 +153,7 @@ import { MeetingEntity } from './service/client/meeting.entity';
 		ClientQb,
 		OfferService,
 		ClientResponsibleMonthHistoryService,
+		AvitoService,
 	],
 })
 export class AppModule {}

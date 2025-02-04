@@ -16,12 +16,16 @@ export class ClientResponsibleMonthHistoryService {
 	@CreateRequestContext()
 	async getData() {
 		const clients = await this.clientRepo.findAll();
+		const period = new Date();
+		period.setMonth(period.getHours() + 3);
+		//const period = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
 
 		for await (const client of clients) {
 			const model = new ClientResponsibleMonthHistoryEntity();
 			model.client = client;
 			model.user = client.responsible;
-			model.period = new Date();
+			model.period = period;
+			model.potential = client.potential;
 			this.em.persist(model);
 		}
 		await this.em.flush();

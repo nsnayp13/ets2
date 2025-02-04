@@ -3213,6 +3213,15 @@
           "primary": false,
           "nullable": false,
           "mappedType": "bigint"
+        },
+        "potential": {
+          "name": "potential",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
         }
       },
       "name": "client_responsible_month_history_entity",

@@ -20,4 +20,7 @@ export class ClientResponsibleMonthHistoryEntity {
 
 	@ManyToOne({ entity: () => ClientEntity, nullable: false })
 	client: ClientEntity;
+
+	@Property({ nullable: true, columnType: 'int' })
+	potential: number | null;
 }

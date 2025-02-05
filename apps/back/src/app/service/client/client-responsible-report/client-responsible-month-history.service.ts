@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { CreateRequestContext, EntityManager, EntityRepository } from '@mikro-orm/postgresql';
+import {
+	CreateRequestContext,
+	EntityManager,
+	EntityRepository,
+	FilterQuery,
+} from '@mikro-orm/postgresql';
 import { ClientEntity } from '../../entity/client.entity';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { ClientResponsibleMonthHistoryEntity } from './client-responsible-month-history.entity';
@@ -95,11 +100,12 @@ export class ClientResponsibleMonthHistoryService {
 		await this.em.flush();
 	}
 
-	async report(): Promise<ClientResponsibleReportResponseDto[]> {
-		const now = new Date();
-		const period = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
-
-		return (await this.reportRepo.find({ period }, { populate: ['user'] })).map(i => ({
+	async report(period: Date | null = null): Promise<ClientResponsibleReportResponseDto[]> {
+		const filter: FilterQuery<ClientResponsibleReportEntity> = {};
+		if (period) {
+			filter.period = period;
+		}
+		return (await this.reportRepo.find({ ...filter }, { populate: ['user'] })).map(i => ({
 			...i,
 			...{ user: `${i.user.lastName} ${i.user.name}`, userId: i.user.id },
 		}));

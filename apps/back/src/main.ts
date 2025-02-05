@@ -9,6 +9,7 @@ import basicAuth from 'express-basic-auth';
 import { AppModule } from './app/app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as dotenv from 'dotenv';
+//import { writeFileSync } from 'fs';
 
 const envFile = process.env.NODE_ENV === 'production' ? '.prod.env' : '.env';
 dotenv.config({ path: envFile });
@@ -47,6 +48,7 @@ async function bootstrap() {
 		.build();
 	const document = SwaggerModule.createDocument(app, config);
 	SwaggerModule.setup('swagger', app, document, { useGlobalPrefix: true });
+	//writeFileSync('./apps/back/swagger.json', JSON.stringify(document, null, 2));
 
 	const port = process.env.PORT || 3000;
 

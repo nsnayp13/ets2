@@ -1,8 +1,6 @@
-import { Controller, Get, UseInterceptors } from '@nestjs/common';
-import { ApiResponse, ApiTags } from '@nestjs/swagger';
-import { ClientService } from '../service/client/client.service';
+import { Controller, Get, Query } from '@nestjs/common';
+import { ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ClientResponsibleReportResponseDto } from '../service/client/client-responsible-report/client-responsible-report-response.dto';
-import { CacheInterceptor, CacheTTL } from '@nestjs/cache-manager';
 import { ClientResponsibleMonthHistoryService } from '../service/client/client-responsible-report/client-responsible-month-history.service';
 
 @ApiTags('client')
@@ -19,10 +17,18 @@ export class ClientController {
 		type: ClientResponsibleReportResponseDto,
 		isArray: true,
 	})
+	@ApiQuery({
+		name: 'period',
+		example: '2025-02-01',
+		required: false,
+		type: Date,
+		description: 'Первое число месяца',
+	})
 	// @CacheTTL(1000 * 60 * 30)
 	// @UseInterceptors(CacheInterceptor)
 	@Get('reportResponsible')
-	async test(): Promise<ClientResponsibleReportResponseDto[]> {
-		return this.clientResponsibleMonthHistoryService.report();
+	async test(@Query() query: { period: Date }): Promise<ClientResponsibleReportResponseDto[]> {
+		// console.log(period);
+		return this.clientResponsibleMonthHistoryService.report(query.period);
 	}
 }

@@ -13,6 +13,7 @@ import { UserExtDataService } from './user-ext-data.service';
 import { UsersServiceFacade } from '@app/core/facades/users-service.facade';
 import { CallProviderServiceFacade } from '@app/core/facades/call-provider-service.facade';
 import { LazyLoadingScriptService } from './lazy-loading-scripts.service';
+import { SwUpdate } from '@angular/service-worker';
 
 @Component({
 	selector: 'app-user-ext',
@@ -48,7 +49,14 @@ export class UserExtComponent implements OnInit, AfterViewInit {
 		private callProviderServiceFacade: CallProviderServiceFacade,
 		private componentFactoryResolver: ComponentFactoryResolver,
 		private lazyLoadScriptService: LazyLoadingScriptService,
-	) {}
+		private swUpdate: SwUpdate,
+	) {
+		if (this.swUpdate.isEnabled) {
+			this.swUpdate.versionUpdates.subscribe(() => {
+				// console.log('Доступна новая версия приложения. Обновить?');
+			});
+		}
+	}
 
 	ngOnInit() {
 		this.userExtDataEntities$ = this.userExtDataService.entities$;

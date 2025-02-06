@@ -18,7 +18,21 @@ console.log('envFile', envFile);
 async function bootstrap() {
 	const app = await NestFactory.create(AppModule);
 
-	app.enableCors();
+	app.enableCors({ credentials: true, origin: 'http://localhost:4200' });
+
+	app.use((req, res, next) => {
+		res.header('Access-Control-Allow-Origin', 'http://localhost:4200');
+		res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+		res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+		res.header('Access-Control-Allow-Credentials', 'true');
+
+		// Обработка preflight запроса
+		if (req.method === 'OPTIONS') {
+			return res.status(200).end();
+		}
+
+		next();
+	});
 
 	const globalPrefix = 'api';
 	app.setGlobalPrefix(globalPrefix);

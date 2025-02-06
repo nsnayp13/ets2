@@ -61,6 +61,7 @@ export class UserExtComponent implements OnInit, AfterViewInit {
 	ngOnInit() {
 		this.userExtDataEntities$ = this.userExtDataService.entities$;
 		this.userDataEntities$ = this.usersServiceFacade.userDataEntities$;
+
 		this.callProviderDataEntities$ = this.callProviderServiceFacade.callProviderDataEntities$;
 
 		this.loading$ = this.userExtDataService.loading$;

@@ -21,7 +21,8 @@
 		"prettier:fix": "prettier --write",
 		"lint-styles": "npx stylelint \"{apps,libs}/**/*.{css,less,sass,scss,sss}\"\n",
 		"pwa:front": "http-server dist/apps/front/browser",
-		"story": " nx storybook front"
+		"story": " nx storybook front",
+		"openapi-gen-app": "ng-openapi-gen --input apps/back/swagger.json --output apps/common/models/app"
 	},
 	"private": true,
 	"dependencies": {

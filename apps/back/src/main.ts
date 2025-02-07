@@ -19,20 +19,17 @@ console.log('envFile', envFile);
 async function bootstrap() {
 	const app = await NestFactory.create(AppModule);
 
-	const allowedOrigins = [
-		'http://localhost:4200',
-		'https://etsgroup.ru',
-		'https://old.etsgroup.ru',
-		'https://api.etsgroup.ru',
-	];
+	// const allowedOrigins = ['*'];
 
-	app.enableCors({ credentials: true, origin: allowedOrigins });
+	//app.enableCors({ credentials: true, origin: allowedOrigins });
 
 	app.use((req, res, next) => {
-		const origin = req.headers.origin;
-		if (allowedOrigins.includes(origin)) {
-			res.header('Access-Control-Allow-Origin', origin);
-		}
+		// const origin = req.headers.origin;
+		// if (allowedOrigins.includes(origin)) {
+		// 	res.header('Access-Control-Allow-Origin', origin);
+		// }
+
+		res.header('Access-Control-Allow-Origin', '*');
 
 		res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
 		res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');

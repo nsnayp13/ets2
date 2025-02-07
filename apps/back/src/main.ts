@@ -23,6 +23,7 @@ async function bootstrap() {
 		'http://localhost:4200',
 		'https://etsgroup.ru',
 		'https://old.etsgroup.ru',
+		'https://api.etsgroup.ru',
 	];
 
 	app.enableCors({ credentials: true, origin: allowedOrigins });

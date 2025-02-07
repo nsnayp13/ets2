@@ -60,7 +60,7 @@ export class AvitoService implements OnApplicationBootstrap {
 
 	private token!: string;
 
-	@Cron(CronExpression.EVERY_DAY_AT_6AM)
+	//@Cron(CronExpression.EVERY_DAY_AT_6AM)
 	@CreateRequestContext()
 	async uploadFile() {
 		const departmentAddresses = [
@@ -456,7 +456,7 @@ where a.id is not null and a.active = true
 	}
 
 	//
-	@Cron(CronExpression.EVERY_DAY_AT_1PM)
+	//@Cron(CronExpression.EVERY_DAY_AT_1PM)
 	@CreateRequestContext()
 	async avitoCheckLoad() {
 		// const redisService = container.resolve(RedisService);

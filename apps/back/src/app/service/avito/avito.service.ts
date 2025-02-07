@@ -119,7 +119,7 @@ o left join avito_ads a on a.product_id = o.product_id and a.department_id = o.d
 where a.id is not null
 ),
 enableAds as (
-update avito_ads  set active = true, price = x.price * 1.1
+update avito_ads  set active = true, price = x.price
 from hasAds as x
 where x.product_id = avito_ads.product_id and x.department_id = avito_ads.department_id
 ),
@@ -260,7 +260,7 @@ where a.id is not null and a.active = true
 					AvitoStatus: '',
 					ContactPhone: phone as string,
 					Category: 'Запчасти и аксессуары',
-					Price: ads.price,
+					Price: (+ads.price * 1.15).toString(),
 					Description: description,
 					TypeID: '',
 					SparePartType: 'Трансмиссия',
@@ -284,6 +284,8 @@ where a.id is not null and a.active = true
 			.join('\n');
 		fs.writeFileSync('/mnt/3data-nas/callrecords/media/avito/avitoLoad.csv', csvBody, 'utf-8');
 
+		await this.loadFile();
+		this.logger.debug(`end`);
 		return true;
 	}
 
@@ -407,6 +409,7 @@ where a.id is not null and a.active = true
 			},
 		});
 		this.logger.debug(JSON.stringify(res.json()));
+		this.logger.debug(`end`);
 		return;
 	}
 
@@ -453,7 +456,7 @@ where a.id is not null and a.active = true
 	}
 
 	//
-	@Cron(CronExpression.EVERY_DAY_AT_6PM)
+	@Cron(CronExpression.EVERY_DAY_AT_1PM)
 	@CreateRequestContext()
 	async avitoCheckLoad() {
 		// const redisService = container.resolve(RedisService);
@@ -504,7 +507,7 @@ where a.id is not null and a.active = true
 				// 	'utf-8',
 				// );
 			}
-
+			this.logger.debug(`end`);
 			return uploadItems;
 		}
 		return false;

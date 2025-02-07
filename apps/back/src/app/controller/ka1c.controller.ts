@@ -25,7 +25,7 @@ export class Ka1cController {
 	async address(@Param() params: { uid1c: 'string' }): Promise<string[]> {
 		const contractor = await this.contractorService.findOne({ uid1c: params.uid1c });
 		const addresses = await this.contractorService.getAddresses(contractor);
-		return addresses.map(address => address.addressString ?? address.addressCustom);
+		return addresses.map(address => address.addressCustom ?? address.addressString);
 	}
 
 	@ApiBearerAuth()

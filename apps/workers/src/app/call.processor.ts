@@ -30,8 +30,9 @@ export class CallProcessor extends WorkerHost {
   async mangoEventProcess(job: Job) {
     const {callerNumber, utmSource, utmMedium, city} = job.data;
     let {dateStart} = job.data;
-    dateStart = new Date(dateStart);
-    dateStart.setHours(dateStart.getHours() - 4);
+    dateStart = new Date(dateStart)
+    const dateAfter = new Date(dateStart);
+    dateAfter.setHours(dateStart.getHours() - 4);
     const call = await this.em.getRepository(CallEntity).findOne({
       phoneNumber: callerNumber,
       dateCreate: {$gte: dateStart},
@@ -44,10 +45,12 @@ export class CallProcessor extends WorkerHost {
       await this.em.persistAndFlush(call);
 
       // Поиск лида, если нет, то создаем лид
-      const existLead = this.em.getRepository(LeadEntity).findOne({phone: callerNumber});
+      const existLead = await this.em.getRepository(LeadEntity).findOne({phone: callerNumber});
       if (!existLead) {
+
         const lead = await this.leadService.create({
-          userId: 1,
+
+          userId: (call?.user?.id ?? 5),
           status: LEAD_STATUS.NEW,
           utm: utm,
           phone: callerNumber,

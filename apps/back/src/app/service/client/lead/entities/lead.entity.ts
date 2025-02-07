@@ -7,8 +7,8 @@ export class LeadEntity {
 	@PrimaryKey()
 	id!: number;
 
-	@Property({ length: 6, nullable: false })
-	dateCreate: Date;
+	@Property({ length: 6, nullable: false, default: 'now()' })
+	dateCreate: Date = new Date();
 
 	@Property({ columnType: 'text', nullable: true })
 	utm: string | null;

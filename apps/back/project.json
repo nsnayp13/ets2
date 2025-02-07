@@ -25,5 +25,24 @@
         }
       }
     }
+  },
+  "generators": {
+    "@nx/nest:resource": {
+      "crud": true
+    },
+    "@nx/nest:controller": {
+      "directory": "controllers",
+      "flat": true
+    },
+    "@nx/nest:service": {
+      "directory": "services",
+      "flat": true
+    },
+    "@nx/nest:class": {
+      "type": "dto",
+      "decorators": [
+        "@nestjs/swagger#ApiProperty"
+      ]
+    }
   }
 }

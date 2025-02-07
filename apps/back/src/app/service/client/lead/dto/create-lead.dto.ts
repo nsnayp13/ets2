@@ -3,10 +3,6 @@ import { IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
 import { LEAD_STATUS } from '../entities/lead-status.enum';
 
 export class CreateLeadDto {
-	@ApiProperty({ example: '2024-02-06T12:00:00Z', description: 'Дата создания' })
-	@IsNotEmpty()
-	dateCreate: Date;
-
 	@ApiProperty({ example: 'utm_source=google', description: 'UTM метка', required: false })
 	@IsOptional()
 	@IsString()

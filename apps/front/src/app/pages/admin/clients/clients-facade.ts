@@ -1,7 +1,7 @@
 import { Observable } from 'rxjs';
 import { Injectable } from '@angular/core';
 import { EntityCollectionService, EntityServices } from '@ngrx/data';
-import { ClientResponsibleReportResponseDto } from 'apps/common/models/app/models/client-responsible-report-response-dto';
+import { ClientResponsibleReportResponseDto } from '../../../../../../common/back/models/app/models/client-responsible-report-response-dto';
 
 @Injectable({
 	providedIn: 'root',

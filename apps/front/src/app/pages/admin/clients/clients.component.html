@@ -1,12 +1,11 @@
+<h1>Клиенты</h1>
+
 <div>
   @if((clientsData | async); as clients) {
-    {{ clients | json }}
-
     <dev-extreme
-      [userexts]="clients"
+      [data]="clients"
+      [columns]="columnsData"
       (saving)="onSaving($event)"
     ></dev-extreme>
   }
 </div>
-
-<div>Клиенты</div>

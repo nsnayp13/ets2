@@ -1,12 +1,13 @@
+<h1>Расширенные пользователи</h1>
+
 <div>
   @if((userExtDataEntities$ | async); as userExts) {
     <dev-extreme
-      [userexts]="userExts"
-      [userdata]="(userDataEntities$ | async)"
-      [callproviderdata]="(callProviderDataEntities$ | async)"
+      [data]="userExts"
       (saving)="onSaving($event)"
     ></dev-extreme>
   }
 </div>
 
-
+<!--      [userdata]="(userDataEntities$ | async)"-->
+<!--      [callproviderdata]="(callProviderDataEntities$ | async)"-->

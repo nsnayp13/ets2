@@ -15,6 +15,9 @@ import { ClientService } from '../client.service';
 import { RealizationEntity } from '../../testEntity/realization.entity';
 import { ClientResponsibleReportFields } from './client-responsible.type';
 import { ClientResponsibleReportResponseDto } from './client-responsible-report-response.dto';
+import { UpdateLeadDto } from '../lead/dto/update-lead.dto';
+import { LeadEntity } from '../lead/entities/lead.entity';
+import { UpdateClientResponsibleDto } from './update-client-responsible.dto';
 
 @Injectable()
 export class ClientResponsibleMonthHistoryService {
@@ -98,6 +101,21 @@ export class ClientResponsibleMonthHistoryService {
 		}
 
 		await this.em.flush();
+	}
+
+	findOne() {
+		this.clientRepo.findOne({});
+	}
+
+	async update(
+		id: number,
+		dto: UpdateClientResponsibleDto,
+	): Promise<ClientResponsibleReportEntity | null> {
+		const entity = await this.reportRepo.findOne({ id });
+		if (!entity) return null;
+		this.reportRepo.assign(entity, dto);
+		await this.reportRepo.getEntityManager().persistAndFlush(entity);
+		return entity;
 	}
 
 	async report(period: Date | null = null): Promise<ClientResponsibleReportResponseDto[]> {

@@ -37,6 +37,7 @@ import {
   ClientResponsibleReportEntity
 } from "../../../../apps/back/src/app/service/client/client-responsible-report/client-responsible-report.entity";
 import {AvitoAdsEntity} from "../../../../apps/back/src/app/service/avito/avito-ads.entity";
+import {LeadEntity} from "../../../../apps/back/src/app/service/client/lead/entities/lead.entity";
 
 
 let envPath = process.env.LOCAL_ROOT_PATH ? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env') : '.prod.env';
@@ -57,7 +58,7 @@ export const microOrmConfigDev: Options = {
   user: process.env.CFG_DB_USERNAME,
   password: process.env.CFG_DB_PASSWORD,
   dbName: process.env.CFG_DB_DATABASE,
-  entities: [CallEntity, JwtRefreshTokenEntity, DepartmentEntity, UserEntity, UserExtEntity, YaDirectAds, ProductShortName, DiscountBrandEntity, AccountEntity, CallProviderEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity, ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity, ContactPhoneEntity, PartnerEntity, BrandEntity, ProductEntity, OfferEntity, PartnerMapEntity, ClientResponsibleMonthHistoryEntity, MeetingEntity, ClientResponsibleReportEntity, AvitoAdsEntity],
+  entities: [CallEntity, JwtRefreshTokenEntity, DepartmentEntity, UserEntity, UserExtEntity, YaDirectAds, ProductShortName, DiscountBrandEntity, AccountEntity, CallProviderEntity, ContractorEntity, ClientEntity, AddressEntity, ClientAddressEntity, ClientContractorEntity, ClientContactEntity, ClientAccountEntity, CompanyEntity, ContactEntity, ContactPhoneEntity, PartnerEntity, BrandEntity, ProductEntity, OfferEntity, PartnerMapEntity, ClientResponsibleMonthHistoryEntity, MeetingEntity, ClientResponsibleReportEntity, AvitoAdsEntity, LeadEntity],
   forceUtcTimezone: true,
   timezone: '+03:00',
   pool: {

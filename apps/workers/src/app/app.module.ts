@@ -14,10 +14,15 @@ import {BitrixService, CustomerService, OdataService, ProductService, YadirectSe
 import {BitrixProcessor} from "./bitrix.processor";
 import mikroOrmDevConfig from "../../../../lib/db-config/src/lib/mikro-orm-dev.config";
 import {CallProcessor} from "./call.processor";
+import {LeadService} from "../../../back/src/app/service/client/lead/lead.service";
+import {LeadEntity} from "../../../back/src/app/service/client/lead/entities/lead.entity";
+
 
 @Module({
   imports: [
     MikroOrmModule.forRoot(mikroOrmDevConfig),
+    MikroOrmModule.forFeature([
+      LeadEntity]),
     BullModule.forRoot({
       connection: {
         ...RedisConfig,
@@ -38,7 +43,7 @@ import {CallProcessor} from "./call.processor";
     ScheduleModule.forRoot()
   ],
   controllers: [AppController],
-  providers: [CallProcessor, AppService, OrderProcessor, YaDirectProcessor, BitrixProcessor, CronService, ProductService, YadirectService, HttpModule, OdataService, CustomerService, BitrixService],
+  providers: [CallProcessor, AppService, OrderProcessor, YaDirectProcessor, BitrixProcessor, CronService, ProductService, YadirectService, HttpModule, OdataService, CustomerService, BitrixService, LeadService],
 })
 export class AppModule {
 }

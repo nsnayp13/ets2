@@ -65,6 +65,8 @@ import { AvitoService } from './service/avito/avito.service';
 import { AvitoAdsEntity } from './service/avito/avito-ads.entity';
 import { CacheModule } from '@nestjs/cache-manager';
 import { ClientResponsibleReportEntity } from './service/client/client-responsible-report/client-responsible-report.entity';
+import { LeadModule } from './service/client/lead/lead.module';
+import { LeadEntity } from './service/client/lead/entities/lead.entity';
 
 @Module({
 	imports: [
@@ -104,6 +106,7 @@ import { ClientResponsibleReportEntity } from './service/client/client-responsib
 			MeetingEntity,
 			ClientResponsibleReportEntity,
 			AvitoAdsEntity,
+			LeadEntity,
 		]),
 
 		BullModule.forRoot({
@@ -123,6 +126,7 @@ import { ClientResponsibleReportEntity } from './service/client/client-responsib
 			signOptions: { expiresIn: '1h' },
 		}),
 		CacheModule.register(),
+		LeadModule,
 	],
 	controllers: [
 		AuthController,
@@ -154,6 +158,7 @@ import { ClientResponsibleReportEntity } from './service/client/client-responsib
 		OfferService,
 		ClientResponsibleMonthHistoryService,
 		AvitoService,
+		LeadModule,
 	],
 })
 export class AppModule {}

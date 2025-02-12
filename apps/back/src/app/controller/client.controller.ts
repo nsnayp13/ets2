@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ClientResponsibleReportResponseDto } from '../service/client/client-responsible-report/client-responsible-report-response.dto';
 import { ClientResponsibleMonthHistoryService } from '../service/client/client-responsible-report/client-responsible-month-history.service';
@@ -39,7 +39,7 @@ export class ClientController {
 		return this.clientResponsibleMonthHistoryService.report(query.period);
 	}
 
-	@Patch('reportResponsible/:id')
+	@Put('reportResponsible/:id')
 	@ApiOperation({ summary: 'Обновить плановые показатели' })
 	updateClientReport(@Param('id') id: number, @Body() updateDto: UpdateClientResponsibleDto) {
 		return this.clientResponsibleMonthHistoryService.update(id, updateDto);

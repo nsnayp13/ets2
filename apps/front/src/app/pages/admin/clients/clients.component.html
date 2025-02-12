@@ -1,0 +1,10 @@
+<h1>Клиенты</h1>
+<div class="dev-extreme">
+    <dev-extreme
+      [data]="clientsData | async"
+      (saving)="onSaving($event)"
+      [typePreparing]="typePreparing"
+      (dateSelected)="onDateSelected($event)"
+    ></dev-extreme>
+</div>
+<!--[data]="clients"-->

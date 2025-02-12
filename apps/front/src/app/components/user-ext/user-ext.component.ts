@@ -13,6 +13,7 @@ import { UserExtDataService } from './user-ext-data.service';
 import { UsersServiceFacade } from '@app/core/facades/users-service.facade';
 import { CallProviderServiceFacade } from '@app/core/facades/call-provider-service.facade';
 import { LazyLoadingScriptService } from './lazy-loading-scripts.service';
+import { SwUpdate } from '@angular/service-worker';
 
 @Component({
 	selector: 'app-user-ext',
@@ -48,11 +49,19 @@ export class UserExtComponent implements OnInit, AfterViewInit {
 		private callProviderServiceFacade: CallProviderServiceFacade,
 		private componentFactoryResolver: ComponentFactoryResolver,
 		private lazyLoadScriptService: LazyLoadingScriptService,
-	) {}
+		private swUpdate: SwUpdate,
+	) {
+		if (this.swUpdate.isEnabled) {
+			this.swUpdate.versionUpdates.subscribe(() => {
+				// console.log('Доступна новая версия приложения. Обновить?');
+			});
+		}
+	}
 
 	ngOnInit() {
 		this.userExtDataEntities$ = this.userExtDataService.entities$;
 		this.userDataEntities$ = this.usersServiceFacade.userDataEntities$;
+
 		this.callProviderDataEntities$ = this.callProviderServiceFacade.callProviderDataEntities$;
 
 		this.loading$ = this.userExtDataService.loading$;
@@ -69,13 +78,6 @@ export class UserExtComponent implements OnInit, AfterViewInit {
 			.subscribe();
 		this.lazyLoadScriptService
 			.loadCSS('./assets/web-components/dev-extreme/browser/styles.css')
-			.subscribe();
-
-		this.lazyLoadScriptService
-			.loadScript('./assets/web-components/ets-dex-popup/browser/main.js')
-			.subscribe();
-		this.lazyLoadScriptService
-			.loadCSS('./assets/web-components/ets-dex-popup/browser/styles.css')
 			.subscribe();
 	}
 
@@ -145,5 +147,9 @@ export class UserExtComponent implements OnInit, AfterViewInit {
 		} finally {
 			this.isLoading = false;
 		}
+	}
+
+	onRowUpdating($event: any) {
+		console.log('onRowUpdating');
 	}
 }

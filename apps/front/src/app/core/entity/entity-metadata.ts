@@ -8,9 +8,10 @@ const entityMetadata: EntityMetadataMap = {
 	UserExt: {
 		entityDispatcherOptions: {},
 	},
+	Client: {},
 };
 
-const pluralNames = { UserExt: 'UserExt' };
+const pluralNames = { UserExt: 'UserExt', Client: 'Client' };
 
 export const entityConfig = {
 	entityMetadata,
@@ -35,6 +36,10 @@ export const defaultDataServiceConfig: DefaultDataServiceConfig = {
 		CallProvider: {
 			entityResourceUrl: `${environment.apiUrl}/call-provider/`,
 			collectionResourceUrl: `${environment.apiUrl}/call-provider/`,
+		},
+		Client: {
+			entityResourceUrl: `${environment.apiUrl}/client/reportResponsible/`,
+			collectionResourceUrl: `${environment.apiUrl}/client/reportResponsible/`,
 		},
 	},
 };

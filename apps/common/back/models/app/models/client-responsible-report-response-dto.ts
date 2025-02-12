@@ -73,6 +73,7 @@ export interface ClientResponsibleReportResponseDto {
    * ПЛАН. Количество текущих клиентов с незаполненной на 100% карточкой
    */
   clientsNowUnfilledPlan: number;
+  id: number;
 
   /**
    * Процент наценки по реализациям по "текущим" клиентам

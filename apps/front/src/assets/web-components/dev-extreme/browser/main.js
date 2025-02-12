@@ -515,7 +515,7 @@ Arguments: ` +
 					g
 				);
 			}
-			var Bd = /\d/,
+			var Wd = /\d/,
 				ln = /\d\d/,
 				Hg = /\d{3}/,
 				yl = /\d{4}/,
@@ -524,7 +524,7 @@ Arguments: ` +
 				bh = /\d\d\d\d?/,
 				bl = /\d\d\d\d\d\d?/,
 				Ol = /\d{1,3}/,
-				Hd = /\d{1,4}/,
+				zd = /\d{1,4}/,
 				Ao = /[+-]?\d{1,6}/,
 				Ji = /\d+/,
 				Sn = /[+-]?\d+/,
@@ -533,7 +533,7 @@ Arguments: ` +
 				RJ = /[+-]?\d+(\.\d{1,3})?/,
 				Oh =
 					/[0-9]{0,256}['a-z\u00A0-\u05FF\u0700-\uD7FF\uF900-\uFDCF\uFDF0-\uFF07\uFF10-\uFFEF]{1,256}|[\u0600-\u06FF\/]{1,256}(\s*?[\u0600-\u06FF]{1,256}){1,2}/i,
-				Wd = /^[1-9]\d?/,
+				Gd = /^[1-9]\d?/,
 				Xy = /^([1-9]\d|\d)/,
 				zg;
 			zg = {};
@@ -617,7 +617,7 @@ Arguments: ` +
 				re(0, ['YYYYYY', 6, !0], 0, 'year'),
 				Se('Y', Sn),
 				Se('YY', It, ln),
-				Se('YYYY', Hd, yl),
+				Se('YYYY', zd, yl),
 				Se('YYYYY', Ao, Dl),
 				Se('YYYYYY', Ao, Dl),
 				jt(['YYYYY', 'YYYYYY'], dn),
@@ -636,11 +636,11 @@ Arguments: ` +
 			e.parseTwoDigitYear = function (h) {
 				return vt(h) + (vt(h) > 68 ? 1900 : 2e3);
 			};
-			var vF = zd('FullYear', !0);
+			var vF = $d('FullYear', !0);
 			function VJ() {
 				return Gg(this.year());
 			}
-			function zd(h, g) {
+			function $d(h, g) {
 				return function (C) {
 					return C != null
 						? (CF(this, h, C), e.updateOffset(this, g), this)
@@ -736,7 +736,7 @@ Arguments: ` +
 				re('MMMM', 0, 0, function (h) {
 					return this.localeData().months(this, h);
 				}),
-				Se('M', It, Wd),
+				Se('M', It, Gd),
 				Se('MM', It, ln),
 				Se('MMM', function (h, g) {
 					return g.monthsShortRegex(h);
@@ -976,9 +976,9 @@ Arguments: ` +
 			}
 			re('w', ['ww', 2], 'wo', 'week'),
 				re('W', ['WW', 2], 'Wo', 'isoWeek'),
-				Se('w', It, Wd),
+				Se('w', It, Gd),
 				Se('ww', It, ln),
-				Se('W', It, Wd),
+				Se('W', It, Gd),
 				Se('WW', It, ln),
 				Sh(['w', 'ww', 'W', 'WW'], function (h, g, C, D) {
 					g[D.substr(0, 1)] = vt(h);
@@ -1280,8 +1280,8 @@ Arguments: ` +
 			Se('a', IF),
 				Se('A', IF),
 				Se('H', It, Xy),
-				Se('h', It, Wd),
-				Se('k', It, Wd),
+				Se('h', It, Gd),
+				Se('k', It, Gd),
 				Se('HH', It, ln),
 				Se('hh', It, ln),
 				Se('kk', It, ln),
@@ -1327,7 +1327,7 @@ Arguments: ` +
 				return (h + '').toLowerCase().charAt(0) === 'p';
 			}
 			var S9 = /[ap]\.?m?\.?/i,
-				w9 = zd('Hours', !0);
+				w9 = $d('Hours', !0);
 			function E9(h, g, C) {
 				return h > 11 ? (C ? 'pm' : 'PM') : C ? 'am' : 'AM';
 			}
@@ -1651,7 +1651,7 @@ Arguments: ` +
 					h._d = new Date(h._i + (h._useUTC ? ' UTC' : ''));
 				},
 			);
-			function Gd(h, g, C) {
+			function jd(h, g, C) {
 				return h ?? g ?? C;
 			}
 			function j9(h) {
@@ -1672,7 +1672,7 @@ Arguments: ` +
 						w = j9(h),
 							h._w && h._a[Ro] == null && h._a[Ds] == null && U9(h),
 							h._dayOfYear != null &&
-								((U = Gd(h._a[dn], w[dn])),
+								((U = jd(h._a[dn], w[dn])),
 								(h._dayOfYear > wh(U) || h._dayOfYear === 0) &&
 									(_(h)._overflowDayOfYear = !0),
 								(C = Ih(U, 0, h._dayOfYear)),
@@ -1703,15 +1703,15 @@ Arguments: ` +
 					g.GG != null || g.W != null || g.E != null
 						? ((P = 1),
 							(U = 4),
-							(C = Gd(g.GG, h._a[dn], Th(ti(), 1, 4).year)),
-							(D = Gd(g.W, 1)),
-							(w = Gd(g.E, 1)),
+							(C = jd(g.GG, h._a[dn], Th(ti(), 1, 4).year)),
+							(D = jd(g.W, 1)),
+							(w = jd(g.E, 1)),
 							(w < 1 || w > 7) && (Xe = !0))
 						: ((P = h._locale._week.dow),
 							(U = h._locale._week.doy),
 							(xt = Th(ti(), P, U)),
-							(C = Gd(g.gg, h._a[dn], xt.year)),
-							(D = Gd(g.w, xt.week)),
+							(C = jd(g.gg, h._a[dn], xt.year)),
+							(D = jd(g.w, xt.week)),
 							g.d != null
 								? ((w = g.d), (w < 0 || w > 6) && (Xe = !0))
 								: g.e != null
@@ -2479,10 +2479,10 @@ Arguments: ` +
 				return this._locale;
 			}
 			var Jg = 1e3,
-				$d = 60 * Jg,
-				Xg = 60 * $d,
+				Ud = 60 * Jg,
+				Xg = 60 * Ud,
 				jF = (365 * 400 + 97) * 24 * Xg;
-			function jd(h, g) {
+			function Kd(h, g) {
 				return ((h % g) + g) % g;
 			}
 			function UF(h, g, C) {
@@ -2519,13 +2519,13 @@ Arguments: ` +
 						break;
 					case 'hour':
 						(g = this._d.valueOf()),
-							(g -= jd(g + (this._isUTC ? 0 : this.utcOffset() * $d), Xg));
+							(g -= Kd(g + (this._isUTC ? 0 : this.utcOffset() * Ud), Xg));
 						break;
 					case 'minute':
-						(g = this._d.valueOf()), (g -= jd(g, $d));
+						(g = this._d.valueOf()), (g -= Kd(g, Ud));
 						break;
 					case 'second':
-						(g = this._d.valueOf()), (g -= jd(g, Jg));
+						(g = this._d.valueOf()), (g -= Kd(g, Jg));
 						break;
 				}
 				return this._d.setTime(g), e.updateOffset(this, !0), this;
@@ -2561,13 +2561,13 @@ Arguments: ` +
 						break;
 					case 'hour':
 						(g = this._d.valueOf()),
-							(g += Xg - jd(g + (this._isUTC ? 0 : this.utcOffset() * $d), Xg) - 1);
+							(g += Xg - Kd(g + (this._isUTC ? 0 : this.utcOffset() * Ud), Xg) - 1);
 						break;
 					case 'minute':
-						(g = this._d.valueOf()), (g += $d - jd(g, $d) - 1);
+						(g = this._d.valueOf()), (g += Ud - Kd(g, Ud) - 1);
 						break;
 					case 'second':
-						(g = this._d.valueOf()), (g += Jg - jd(g, Jg) - 1);
+						(g = this._d.valueOf()), (g += Jg - Kd(g, Jg) - 1);
 						break;
 				}
 				return this._d.setTime(g), e.updateOffset(this, !0), this;
@@ -2844,8 +2844,8 @@ Arguments: ` +
 				Se('g', Sn),
 				Se('GG', It, ln),
 				Se('gg', It, ln),
-				Se('GGGG', Hd, yl),
-				Se('gggg', Hd, yl),
+				Se('GGGG', zd, yl),
+				Se('gggg', zd, yl),
 				Se('GGGGG', Ao, Dl),
 				Se('ggggg', Ao, Dl),
 				Sh(['gggg', 'ggggg', 'GGGG', 'GGGGG'], function (h, g, C, D) {
@@ -2898,7 +2898,7 @@ Arguments: ` +
 				);
 			}
 			re('Q', 0, 'Qo', 'quarter'),
-				Se('Q', Bd),
+				Se('Q', Wd),
 				jt('Q', function (h, g) {
 					g[Ds] = (vt(h) - 1) * 3;
 				});
@@ -2908,7 +2908,7 @@ Arguments: ` +
 					: this.month((h - 1) * 3 + (this.month() % 3));
 			}
 			re('D', ['DD', 2], 'Do', 'date'),
-				Se('D', It, Wd),
+				Se('D', It, Gd),
 				Se('DD', It, ln),
 				Se('Do', function (h, g) {
 					return h
@@ -2919,7 +2919,7 @@ Arguments: ` +
 				jt('Do', function (h, g) {
 					g[Ro] = vt(h.match(It)[0]);
 				});
-			var YF = zd('Date', !0);
+			var YF = $d('Date', !0);
 			re('DDD', ['DDDD', 3], 'DDDo', 'dayOfYear'),
 				Se('DDD', Ol),
 				Se('DDDD', Hg),
@@ -2934,9 +2934,9 @@ Arguments: ` +
 				return h == null ? g : this.add(h - g, 'd');
 			}
 			re('m', ['mm', 2], 0, 'minute'), Se('m', It, Xy), Se('mm', It, ln), jt(['m', 'mm'], Xr);
-			var SZ = zd('Minutes', !1);
+			var SZ = $d('Minutes', !1);
 			re('s', ['ss', 2], 0, 'second'), Se('s', It, Xy), Se('ss', It, ln), jt(['s', 'ss'], bs);
-			var wZ = zd('Seconds', !1);
+			var wZ = $d('Seconds', !1);
 			re('S', 0, 0, function () {
 				return ~~(this.millisecond() / 100);
 			}),
@@ -2962,7 +2962,7 @@ Arguments: ` +
 				re(0, ['SSSSSSSSS', 9], 0, function () {
 					return this.millisecond() * 1e6;
 				}),
-				Se('S', Ol, Bd),
+				Se('S', Ol, Wd),
 				Se('SS', Ol, ln),
 				Se('SSS', Ol, Hg);
 			var xa, JF;
@@ -2971,7 +2971,7 @@ Arguments: ` +
 				g[Sl] = vt(('0.' + h) * 1e3);
 			}
 			for (xa = 'S'; xa.length <= 9; xa += 'S') jt(xa, EZ);
-			(JF = zd('Milliseconds', !1)), re('z', 0, 0, 'zoneAbbr'), re('zz', 0, 0, 'zoneName');
+			(JF = $d('Milliseconds', !1)), re('z', 0, 0, 'zoneAbbr'), re('zz', 0, 0, 'zoneName');
 			function IZ() {
 				return this._isUTC ? 'UTC' : '';
 			}
@@ -3335,7 +3335,7 @@ Arguments: ` +
 				return xr(this.days() / 7);
 			}
 			var Is = Math.round,
-				Ud = { ss: 44, s: 45, m: 45, h: 22, d: 26, w: null, M: 11 };
+				qd = { ss: 44, s: 45, m: 45, h: 22, d: 26, w: null, M: 11 };
 			function aQ(h, g, C, D, w) {
 				return w.relativeTime(g || 1, !!C, h, D);
 			}
@@ -3373,23 +3373,23 @@ Arguments: ` +
 				return h === void 0 ? Is : typeof h == 'function' ? ((Is = h), !0) : !1;
 			}
 			function uQ(h, g) {
-				return Ud[h] === void 0
+				return qd[h] === void 0
 					? !1
 					: g === void 0
-						? Ud[h]
-						: ((Ud[h] = g), h === 's' && (Ud.ss = g - 1), !0);
+						? qd[h]
+						: ((qd[h] = g), h === 's' && (qd.ss = g - 1), !0);
 			}
 			function cQ(h, g) {
 				if (!this.isValid()) return this.localeData().invalidDate();
 				var C = !1,
-					D = Ud,
+					D = qd,
 					w,
 					P;
 				return (
 					typeof h == 'object' && ((g = h), (h = !1)),
 					typeof h == 'boolean' && (C = h),
 					typeof g == 'object' &&
-						((D = Object.assign({}, Ud, g)),
+						((D = Object.assign({}, qd, g)),
 						g.s != null && g.ss == null && (D.ss = g.s - 1)),
 					(w = this.localeData()),
 					(P = lQ(this, !C, D, w)),
@@ -3398,7 +3398,7 @@ Arguments: ` +
 				);
 			}
 			var mD = Math.abs;
-			function Kd(h) {
+			function Yd(h) {
 				return (h > 0) - (h < 0) || +h;
 			}
 			function em() {
@@ -3424,9 +3424,9 @@ Arguments: ` +
 						(C %= 12),
 						(U = h ? h.toFixed(3).replace(/\.?0+$/, '') : ''),
 						(Xe = be < 0 ? '-' : ''),
-						(xt = Kd(this._months) !== Kd(be) ? '-' : ''),
-						(wn = Kd(this._days) !== Kd(be) ? '-' : ''),
-						(Ts = Kd(this._milliseconds) !== Kd(be) ? '-' : ''),
+						(xt = Yd(this._months) !== Yd(be) ? '-' : ''),
+						(wn = Yd(this._days) !== Yd(be) ? '-' : ''),
+						(Ts = Yd(this._milliseconds) !== Yd(be) ? '-' : ''),
 						Xe +
 							'P' +
 							(P ? xt + P + 'Y' : '') +
@@ -3752,19 +3752,19 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		useDeprecatedSynchronousErrorHandling: !1,
 		useDeprecatedNextContext: !1,
 	};
-	var qd = {
+	var Jd = {
 		setTimeout(i, e, ...t) {
-			let { delegate: n } = qd;
+			let { delegate: n } = Jd;
 			return n?.setTimeout ? n.setTimeout(i, e, ...t) : setTimeout(i, e, ...t);
 		},
 		clearTimeout(i) {
-			let { delegate: e } = qd;
+			let { delegate: e } = Jd;
 			return (e?.clearTimeout || clearTimeout)(i);
 		},
 		delegate: void 0,
 	};
 	function sm(i) {
-		qd.setTimeout(() => {
+		Jd.setTimeout(() => {
 			let { onUnhandledError: e } = eo;
 			if (e) e(i);
 			else throw i;
@@ -3782,7 +3782,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		return { kind: i, value: e, error: t };
 	}
 	var Il = null;
-	function Yd(i) {
+	function Xd(i) {
 		if (eo.useDeprecatedSynchronousErrorHandling) {
 			let e = !Il;
 			if ((e && (Il = { errorThrown: !1, error: null }), i(), e)) {
@@ -3801,7 +3801,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 					e ? ((this.destination = e), om(e) && e.add(this)) : (this.destination = TQ);
 			}
 			static create(e, t, n) {
-				return new Jd(e, t, n);
+				return new Zd(e, t, n);
 			}
 			next(e) {
 				this.isStopped ? wD(mP(e), this) : this._next(e);
@@ -3871,7 +3871,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 					}
 			}
 		},
-		Jd = class extends Tl {
+		Zd = class extends Tl {
 			constructor(e, t, n) {
 				super();
 				let r;
@@ -3900,10 +3900,10 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 	}
 	function wD(i, e) {
 		let { onStoppedNotification: t } = eo;
-		t && qd.setTimeout(() => t(i, e));
+		t && Jd.setTimeout(() => t(i, e));
 	}
 	var TQ = { closed: !0, next: bD, error: IQ, complete: bD };
-	var Xd = (typeof Symbol == 'function' && Symbol.observable) || '@@observable';
+	var Qd = (typeof Symbol == 'function' && Symbol.observable) || '@@observable';
 	function lm(i) {
 		return i;
 	}
@@ -3926,9 +3926,9 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 				return (n.source = this), (n.operator = t), n;
 			}
 			subscribe(t, n, r) {
-				let o = AQ(t) ? t : new Jd(t, n, r);
+				let o = AQ(t) ? t : new Zd(t, n, r);
 				return (
-					Yd(() => {
+					Xd(() => {
 						let { operator: s, source: a } = this;
 						o.add(s ? s.call(o, a) : a ? this._subscribe(o) : this._trySubscribe(o));
 					}),
@@ -3946,7 +3946,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 				return (
 					(n = CP(n)),
 					new n((r, o) => {
-						let s = new Jd({
+						let s = new Zd({
 							next: a => {
 								try {
 									t(a);
@@ -3965,7 +3965,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 				var n;
 				return (n = this.source) === null || n === void 0 ? void 0 : n.subscribe(t);
 			}
-			[Xd]() {
+			[Qd]() {
 				return this;
 			}
 			pipe(...t) {
@@ -4089,7 +4089,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 					if (this.closed) throw new xP();
 				}
 				next(t) {
-					Yd(() => {
+					Xd(() => {
 						if ((this._throwIfClosed(), !this.isStopped)) {
 							this.currentObservers ||
 								(this.currentObservers = Array.from(this.observers));
@@ -4098,7 +4098,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 					});
 				}
 				error(t) {
-					Yd(() => {
+					Xd(() => {
 						if ((this._throwIfClosed(), !this.isStopped)) {
 							(this.hasError = this.isStopped = !0), (this.thrownError = t);
 							let { observers: n } = this;
@@ -4107,7 +4107,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 					});
 				}
 				complete() {
-					Yd(() => {
+					Xd(() => {
 						if ((this._throwIfClosed(), !this.isStopped)) {
 							this.isStopped = !0;
 							let { observers: t } = this;
@@ -4402,7 +4402,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		return Mt(i?.then);
 	}
 	function hm(i) {
-		return Mt(i[Xd]);
+		return Mt(i[Qd]);
 	}
 	function pm(i) {
 		return Symbol.asyncIterator && Mt(i?.[Symbol.asyncIterator]);
@@ -4450,7 +4450,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 	}
 	function PQ(i) {
 		return new Xi(e => {
-			let t = i[Xd]();
+			let t = i[Qd]();
 			if (Mt(t.subscribe)) return t.subscribe(e);
 			throw new TypeError('Provided object does not correctly implement Symbol.observable');
 		});
@@ -4904,17 +4904,17 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		QQ = /\n/gm,
 		e7 = '\u0275',
 		jP = '__source',
-		iu;
+		ru;
 	function t7() {
-		return iu;
+		return ru;
 	}
-	function Zd(i) {
-		let e = iu;
-		return (iu = i), e;
+	function eu(i) {
+		let e = ru;
+		return (ru = i), e;
 	}
 	function i7(i, e = yt.Default) {
-		if (iu === void 0) throw new St(-203, !1);
-		return iu === null ? Ik(i, void 0, e) : iu.get(i, e & yt.Optional ? null : void 0, e);
+		if (ru === void 0) throw new St(-203, !1);
+		return ru === null ? Ik(i, void 0, e) : ru.get(i, e & yt.Optional ? null : void 0, e);
 	}
 	function Lt(i, e = yt.Default) {
 		return (Ek() || i7)(En(i), e);
@@ -4995,7 +4995,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 	}
 	var Mk = Tk(Dk('Optional'), 8);
 	var s7 = Tk(Dk('SkipSelf'), 4);
-	function ru(i, e) {
+	function su(i, e) {
 		let t = i.hasOwnProperty(Mm);
 		return t ? i[Mm] : null;
 	}
@@ -5025,7 +5025,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		for (let n = 0; n < i; n++) t.push(e);
 		return t;
 	}
-	var ou = {},
+	var au = {},
 		io = [],
 		Bh = new Yt(''),
 		Rk = new Yt('', -1),
@@ -5050,14 +5050,14 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 				i
 			);
 		})(Bo || {}),
-		su = (function (i) {
+		lu = (function (i) {
 			return (
 				(i[(i.None = 0)] = 'None'),
 				(i[(i.SignalBased = 1)] = 'SignalBased'),
 				(i[(i.HasDecoratorInputTransform = 2)] = 'HasDecoratorInputTransform'),
 				i
 			);
-		})(su || {});
+		})(lu || {});
 	function u7(i, e, t) {
 		let n = i.length;
 		for (;;) {
@@ -5353,7 +5353,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		});
 	}
 	function O7(i) {
-		return au(i) || Lk(i);
+		return du(i) || Lk(i);
 	}
 	function S7(i) {
 		return i !== null;
@@ -5371,20 +5371,20 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		}));
 	}
 	function qP(i, e) {
-		if (i == null) return ou;
+		if (i == null) return au;
 		let t = {};
 		for (let n in i)
 			if (i.hasOwnProperty(n)) {
 				let r = i[n],
 					o,
 					s,
-					a = su.None;
+					a = lu.None;
 				Array.isArray(r) ? ((a = r[0]), (o = r[1]), (s = r[2] ?? o)) : ((o = r), (s = r)),
-					e ? ((t[o] = a !== su.None ? [n, a] : n), (e[o] = s)) : (t[o] = n);
+					e ? ((t[o] = a !== lu.None ? [n, a] : n), (e[o] = s)) : (t[o] = n);
 			}
 		return t;
 	}
-	function au(i) {
+	function du(i) {
 		return i[jQ] || null;
 	}
 	function Lk(i) {
@@ -5394,7 +5394,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		return i[KQ] || null;
 	}
 	function w7(i) {
-		let e = au(i) || Lk(i) || Vk(i);
+		let e = du(i) || Lk(i) || Vk(i);
 		return e !== null ? e.standalone : !1;
 	}
 	function E7(i) {
@@ -5409,7 +5409,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 			contentQueries: i.contentQueries || null,
 			declaredInputs: e,
 			inputTransforms: null,
-			inputConfig: i.inputs || ou,
+			inputConfig: i.inputs || au,
 			exportAs: i.exportAs || null,
 			standalone: i.standalone === !0,
 			signals: i.signals === !0,
@@ -5489,7 +5489,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		if (((i = En(i)), !i)) return !1;
 		let r = null,
 			o = zP(i),
-			s = !o && au(i);
+			s = !o && du(i);
 		if (!o && !s) {
 			let l = i.ngModule;
 			if (((o = zP(l)), o)) r = l;
@@ -5518,7 +5518,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 				d !== void 0 && Wk(d, e);
 			}
 			if (!a) {
-				let d = ru(r) || (() => new r());
+				let d = su(r) || (() => new r());
 				e({ provide: r, useFactory: d, deps: io }, r),
 					e({ provide: Fk, useValue: r, multi: !0 }, r),
 					e({ provide: Bh, useValue: () => Lt(r), multi: !0 }, r);
@@ -5546,7 +5546,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 	function F7(i) {
 		return !!(i && i.useFactory);
 	}
-	function lu(i) {
+	function uu(i) {
 		return typeof i == 'function';
 	}
 	function P7(i) {
@@ -5574,8 +5574,8 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 					(this._onDestroyHooks = []),
 					(this._destroyed = !1),
 					XD(e, s => this.processProvider(s)),
-					this.records.set(Rk, Qd(void 0, this)),
-					r.has('environment') && this.records.set(ba, Qd(void 0, this));
+					this.records.set(Rk, tu(void 0, this)),
+					r.has('environment') && this.records.set(ba, tu(void 0, this));
 				let o = this.records.get(Ym);
 				o != null && typeof o.value == 'string' && this.scopes.add(o.value),
 					(this.injectorDefTypes = new Set(this.get(Fk, io, yt.Self)));
@@ -5604,27 +5604,27 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 			}
 			runInContext(e) {
 				this.assertNotDestroyed();
-				let t = Zd(this),
+				let t = eu(this),
 					n = No(void 0),
 					r;
 				try {
 					return e();
 				} finally {
-					Zd(t), No(n);
+					eu(t), No(n);
 				}
 			}
 			get(e, t = Vh, n = yt.Default) {
 				if ((this.assertNotDestroyed(), e.hasOwnProperty($P))) return e[$P](this);
 				n = qm(n);
 				let r,
-					o = Zd(this),
+					o = eu(this),
 					s = No(void 0);
 				try {
 					if (!(n & yt.SkipSelf)) {
 						let l = this.records.get(e);
 						if (l === void 0) {
 							let d = H7(e) && F0(e);
-							d && this.injectableDefInScope(d) ? (l = Qd(JD(e), Om)) : (l = null),
+							d && this.injectableDefInScope(d) ? (l = tu(JD(e), Om)) : (l = null),
 								this.records.set(e, l);
 						}
 						if (l != null) return this.hydrate(e, l);
@@ -5637,19 +5637,19 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 						return r7(a, e, 'R3InjectorError', this.source);
 					} else throw a;
 				} finally {
-					No(s), Zd(o);
+					No(s), eu(o);
 				}
 			}
 			resolveInjectorInitializers() {
 				let e = Nt(null),
-					t = Zd(this),
+					t = eu(this),
 					n = No(void 0),
 					r;
 				try {
 					let o = this.get(Bh, io, yt.Self);
 					for (let s of o) s();
 				} finally {
-					Zd(t), No(n), Nt(e);
+					eu(t), No(n), Nt(e);
 				}
 			}
 			toString() {
@@ -5663,12 +5663,12 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 			}
 			processProvider(e) {
 				e = En(e);
-				let t = lu(e) ? e : En(e && e.provide),
+				let t = uu(e) ? e : En(e && e.provide),
 					n = L7(e);
-				if (!lu(e) && e.multi === !0) {
+				if (!uu(e) && e.multi === !0) {
 					let r = this.records.get(t);
 					r ||
-						((r = Qd(void 0, Om, !0)),
+						((r = tu(void 0, Om, !0)),
 						(r.factory = () => KD(r.multi)),
 						this.records.set(t, r)),
 						(t = e),
@@ -5705,7 +5705,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		};
 	function JD(i) {
 		let e = F0(i),
-			t = e !== null ? e.factory : ru(i);
+			t = e !== null ? e.factory : su(i);
 		if (t !== null) return t;
 		if (i instanceof Yt) throw new St(204, !1);
 		if (i instanceof Function) return N7(i);
@@ -5717,28 +5717,28 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		return t !== null ? () => t.factory(i) : () => new i();
 	}
 	function L7(i) {
-		if (zk(i)) return Qd(void 0, i.useValue);
+		if (zk(i)) return tu(void 0, i.useValue);
 		{
 			let e = Gk(i);
-			return Qd(e, Om);
+			return tu(e, Om);
 		}
 	}
 	function Gk(i, e, t) {
 		let n;
-		if (lu(i)) {
+		if (uu(i)) {
 			let r = En(i);
-			return ru(r) || JD(r);
+			return su(r) || JD(r);
 		} else if (zk(i)) n = () => En(i.useValue);
 		else if (F7(i)) n = () => i.useFactory(...KD(i.deps || []));
 		else if (R7(i)) n = () => Lt(En(i.useExisting));
 		else {
 			let r = En(i && (i.useClass || i.provide));
 			if (V7(i)) n = () => new r(...KD(i.deps));
-			else return ru(r) || JD(r);
+			else return su(r) || JD(r);
 		}
 		return n;
 	}
-	function Qd(i, e, t = !1) {
+	function tu(i, e, t = !1) {
 		return { factory: i, value: e, multi: t ? [] : void 0 };
 	}
 	function V7(i) {
@@ -5768,7 +5768,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		Wh = 6,
 		zh = 7,
 		Ho = 8,
-		du = 9,
+		cu = 9,
 		Wo = 10,
 		In = 11,
 		Gh = 12,
@@ -5776,7 +5776,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		Jh = 14,
 		oo = 15,
 		Xh = 16,
-		eu = 17,
+		iu = 17,
 		Ms = 18,
 		Jm = 19,
 		$k = 20,
@@ -5787,7 +5787,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		jk = 1;
 	var Nl = 7,
 		km = 8,
-		uu = 9,
+		hu = 9,
 		rr = 10,
 		B0 = (function (i) {
 			return (
@@ -5840,18 +5840,18 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 			e = i?.current;
 		if (e) {
 			let t = i.previous;
-			if (t === ou) i.previous = e;
+			if (t === au) i.previous = e;
 			else for (let n in e) t[n] = e[n];
 			(i.current = null), this.ngOnChanges(e);
 		}
 	}
 	function j7(i, e, t, n, r) {
 		let o = this.declaredInputs[n],
-			s = Xk(i) || U7(i, { previous: ou, current: null }),
+			s = Xk(i) || U7(i, { previous: au, current: null }),
 			a = s.current || (s.current = {}),
 			l = s.previous,
 			d = l[o];
-		(a[o] = new $h(d && d.currentValue, t, l === ou)), qk(i, e, r, t);
+		(a[o] = new $h(d && d.currentValue, t, l === au)), qk(i, e, r, t);
 	}
 	var Jk = '__ngSimpleChanges__';
 	function Xk(i) {
@@ -5897,7 +5897,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		return e == null ? null : i[e];
 	}
 	function Qk(i) {
-		i[eu] = 0;
+		i[iu] = 0;
 	}
 	function Q7(i) {
 		i[Ye] & 1024 || ((i[Ye] |= 1024), H0(i) && jh(i));
@@ -5958,10 +5958,10 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 	function sr() {
 		return Ot.lFrame.tView;
 	}
-	function pu(i) {
+	function Gl(i) {
 		return (Ot.lFrame.contextLView = i), i[Ho];
 	}
-	function fu(i) {
+	function $l(i) {
 		return (Ot.lFrame.contextLView = null), i;
 	}
 	function $n() {
@@ -6144,7 +6144,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		(t & 3) === e && ((t &= 16383), (t += 1), (i[Ye] = t));
 	}
 	function _N(i, e, t, n) {
-		let r = n !== void 0 ? i[eu] & 65535 : 0,
+		let r = n !== void 0 ? i[iu] & 65535 : 0,
 			o = n ?? -1,
 			s = e.length - 1,
 			a = 0;
@@ -6152,8 +6152,8 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 			if (typeof e[l + 1] == 'number') {
 				if (((a = e[l]), n != null && a >= n)) break;
 			} else
-				e[l] < 0 && (i[eu] += 65536),
-					(a < o || o == -1) && (_ee(i, t, e, l), (i[eu] = (i[eu] & 4294901760) + l + 2)),
+				e[l] < 0 && (i[iu] += 65536),
+					(a < o || o == -1) && (_ee(i, t, e, l), (i[iu] = (i[iu] & 4294901760) + l + 2)),
 					l++;
 	}
 	function QP(i, e) {
@@ -6171,10 +6171,10 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 			s = r ? -t[n] : t[n],
 			a = i[s];
 		r
-			? i[Ye] >> 14 < i[eu] >> 16 && (i[Ye] & 3) === e && ((i[Ye] += 16384), QP(a, o))
+			? i[Ye] >> 14 < i[iu] >> 16 && (i[Ye] & 3) === e && ((i[Ye] += 16384), QP(a, o))
 			: QP(a, o);
 	}
-	var nu = -1,
+	var ou = -1,
 		Vl = class {
 			constructor(e, t, n) {
 				(this.factory = e),
@@ -6193,7 +6193,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		return (i.flags & 16) !== 0;
 	}
 	function vN(i) {
-		return i !== nu;
+		return i !== ou;
 	}
 	function Nm(i) {
 		return i & 32767;
@@ -6257,10 +6257,10 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 			n = null,
 			r = e;
 		for (; r !== null; ) {
-			if (((n = wN(r)), n === null)) return nu;
+			if (((n = wN(r)), n === null)) return ou;
 			if ((t++, (r = r[Jh]), n.injectorIndex !== -1)) return n.injectorIndex | (t << 16);
 		}
-		return nu;
+		return ou;
 	}
 	function t0(i, e, t) {
 		Oee(i, e, t);
@@ -6271,7 +6271,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 	}
 	function bN(i, e, t, n) {
 		if ((t & yt.Optional && n === void 0 && (n = null), !(t & (yt.Self | yt.Host)))) {
-			let r = i[du],
+			let r = i[cu],
 				o = No(void 0);
 			try {
 				return r ? r.get(e, n, t & yt.Optional) : Ik(e, n, t & yt.Optional);
@@ -6306,12 +6306,12 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		} else if (typeof o == 'number') {
 			let s = null,
 				a = yN(i, e),
-				l = nu,
+				l = ou,
 				d = n & yt.Host ? e[oo][or] : null;
 			for (
 				(a === -1 || n & yt.SkipSelf) &&
 				((l = a === -1 ? U0(i, e) : e[a + 8]),
-				l === nu || !ik(n, !1) ? (a = -1) : ((s = e[lt]), (a = Nm(l)), (e = Lm(l, e))));
+				l === ou || !ik(n, !1) ? (a = -1) : ((s = e[lt]), (a = Nm(l)), (e = Lm(l, e))));
 				a !== -1;
 
 			) {
@@ -6321,7 +6321,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 					if (c !== Vo) return c;
 				}
 				(l = e[a + 8]),
-					l !== nu && ik(n, e[lt].data[a + 8] === d) && tk(o, a, e)
+					l !== ou && ik(n, e[lt].data[a + 8] === d) && tk(o, a, e)
 						? ((s = u), (a = Nm(l)), (e = Lm(l, e)))
 						: (a = -1);
 			}
@@ -6418,7 +6418,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 					let e = i0(En(i));
 					return e && e();
 				}
-			: ru(i);
+			: su(i);
 	}
 	function Iee(i, e, t, n, r) {
 		let o = i,
@@ -6572,13 +6572,13 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 			setTimeout(i, void 0, e);
 		};
 	}
-	var en = r0;
+	var Zi = r0;
 	function Pee() {
 		return this._results[Symbol.iterator]();
 	}
 	var o0 = class i {
 		get changes() {
-			return (this._changes ??= new en());
+			return (this._changes ??= new Zi());
 		}
 		constructor(e = !1) {
 			(this._emitDistinctChangesOnly = e),
@@ -6659,7 +6659,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		MN.delete(i[Jm]);
 	}
 	var rk = '__ngContext__';
-	function cu(i, e) {
+	function pu(i, e) {
 		Rl(e) ? ((i[rk] = e[Jm]), Lee(e)) : (i[rk] = e);
 	}
 	function AN(i) {
@@ -6753,14 +6753,14 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 	}
 	var LN = !1,
 		jee = new Yt('', { providedIn: 'root', factory: () => LN });
-	var Gl = (function (i) {
+	var jl = (function (i) {
 			return (i[(i.Important = 1)] = 'Important'), (i[(i.DashCase = 2)] = 'DashCase'), i;
-		})(Gl || {}),
+		})(jl || {}),
 		Uee;
 	function X0(i, e) {
 		return Uee(i, e);
 	}
-	function tu(i, e, t, n, r) {
+	function nu(i, e, t, n, r) {
 		if (n != null) {
 			let o,
 				s = !1;
@@ -6819,12 +6819,12 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		a !== null && a.insertView(i), ZD(e), (e[Ye] |= 128);
 	}
 	function Xee(i, e) {
-		let t = i[uu],
+		let t = i[hu],
 			r = e[tn][tn][oo];
-		e[oo] !== r && (i[Ye] |= B0.HasTransplantedViews), t === null ? (i[uu] = [e]) : t.push(e);
+		e[oo] !== r && (i[Ye] |= B0.HasTransplantedViews), t === null ? (i[hu] = [e]) : t.push(e);
 	}
 	function HN(i, e) {
-		let t = i[uu],
+		let t = i[hu],
 			n = t.indexOf(e);
 		t.splice(n, 1);
 	}
@@ -7023,14 +7023,14 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		for (; t != null; ) {
 			let a = n[t.index],
 				l = t.type;
-			if ((s && e === 0 && (a && cu(As(a), n), (t.flags |= 2)), (t.flags & 32) !== 32))
-				if (l & 8) Q0(i, e, t.child, n, r, o, !1), tu(e, i, r, a, o);
+			if ((s && e === 0 && (a && pu(As(a), n), (t.flags |= 2)), (t.flags & 32) !== 32))
+				if (l & 8) Q0(i, e, t.child, n, r, o, !1), nu(e, i, r, a, o);
 				else if (l & 32) {
 					let d = X0(t, n),
 						u;
-					for (; (u = d()); ) tu(e, i, r, u, o);
-					tu(e, i, r, a, o);
-				} else l & 16 ? UN(i, e, n, t, r, o) : tu(e, i, r, a, o);
+					for (; (u = d()); ) nu(e, i, r, u, o);
+					nu(e, i, r, a, o);
+				} else l & 16 ? UN(i, e, n, t, r, o) : nu(e, i, r, a, o);
 			t = s ? t.projectionNext : t.next;
 		}
 	}
@@ -7050,7 +7050,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		if (Array.isArray(l))
 			for (let d = 0; d < l.length; d++) {
 				let u = l[d];
-				tu(e, i, r, u, o);
+				nu(e, i, r, u, o);
 			}
 		else {
 			let d = l,
@@ -7061,7 +7061,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 	function lte(i, e, t, n, r) {
 		let o = t[Nl],
 			s = As(t);
-		o !== s && tu(e, i, n, o, r);
+		o !== s && nu(e, i, n, o, r);
 		for (let a = rr; a < t.length; a++) {
 			let l = t[a];
 			Qm(l[lt], l, i, e, n, o);
@@ -7078,7 +7078,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		n !== null && qD(i, e, n), r !== null && KN(i, e, r), o !== null && dte(i, e, o);
 	}
 	var eb = {};
-	function $l(i = 1) {
+	function Ul(i = 1) {
 		YN(sr(), Jt(), pN() + i, !1);
 	}
 	function YN(i, e, t, n) {
@@ -7102,9 +7102,9 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		let s = Nt(null);
 		try {
 			let a = null;
-			r & su.SignalBased && (a = e[n][vD]),
+			r & lu.SignalBased && (a = e[n][vD]),
 				a !== null && a.transformFn !== void 0 && (o = a.transformFn(o)),
-				r & su.HasDecoratorInputTransform && (o = i.inputTransforms[n].call(e, o)),
+				r & lu.HasDecoratorInputTransform && (o = i.inputTransforms[n].call(e, o)),
 				i.setInput !== null ? i.setInput(e, a, o, t, n) : qk(e, a, n, o);
 		} finally {
 			Nt(s);
@@ -7141,7 +7141,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 			(c[Ho] = t),
 			(c[Wo] = s || (i && i[Wo])),
 			(c[In] = a || (i && i[In])),
-			(c[du] = l || (i && i[du]) || null),
+			(c[cu] = l || (i && i[cu]) || null),
 			(c[or] = o),
 			(c[Jm] = Nee()),
 			(c[Wh] = u),
@@ -7345,7 +7345,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 			if (s === void 0) continue;
 			n ??= {};
 			let a,
-				l = su.None;
+				l = lu.None;
 			Array.isArray(s) ? ((a = s[0]), (l = s[1])) : (a = s);
 			let d = o;
 			if (r !== null) {
@@ -7477,12 +7477,12 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 	function wte(i, e, t, n) {
 		let r = t.directiveStart,
 			o = t.directiveEnd;
-		Xm(t) && Fte(e, t, i.data[r + t.componentOffset]), i.firstCreatePass || Vm(t, e), cu(n, e);
+		Xm(t) && Fte(e, t, i.data[r + t.componentOffset]), i.firstCreatePass || Vm(t, e), pu(n, e);
 		let s = t.initialInputs;
 		for (let a = r; a < o; a++) {
 			let l = i.data[a],
 				d = Bl(e, i, a, t);
-			if ((cu(d, e), s !== null && Pte(e, a - r, d, l, t, s), Oa(l))) {
+			if ((pu(d, e), s !== null && Pte(e, a - r, d, l, t, s), Oa(l))) {
 				let u = Sa(t.index, e);
 				u[Ho] = Bl(e, i, a, t);
 			}
@@ -7554,7 +7554,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 	}
 	function Rte(i, e, t, n, r) {
 		i.data[n] = r;
-		let o = r.factory || (r.factory = ru(r.type, !0)),
+		let o = r.factory || (r.factory = su(r.type, !0)),
 			s = new Vl(o, Oa(r), ve);
 		(i.blueprint[n] = s), (t[n] = s), Ote(i, e, n, XN(i, t, r.hostVars, eb), r);
 	}
@@ -7644,7 +7644,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		return i.cleanup || (i.cleanup = []);
 	}
 	function lL(i, e) {
-		let t = i[du],
+		let t = i[cu],
 			n = t ? t.get(Rs, null) : null;
 		n && n.handleError(e);
 	}
@@ -7663,7 +7663,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 			n = t[lt];
 		Vte(n, t);
 		let r = t[Fs];
-		r !== null && t[Wh] === null && (t[Wh] = J0(r, t[du])), rb(n, t, t[Ho]);
+		r !== null && t[Wh] === null && (t[Wh] = J0(r, t[cu])), rb(n, t, t[Ho]);
 	}
 	function Vte(i, e) {
 		for (let t = e.length; t < i.blueprint.length; t++) e.push(i.blueprint[t]);
@@ -7867,7 +7867,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 	function Jte(i) {
 		for (let e = AN(i); e !== null; e = RN(e)) {
 			if (!(e[Ye] & B0.HasTransplantedViews)) continue;
-			let t = e[uu];
+			let t = e[hu];
 			for (let n = 0; n < t.length; n++) {
 				let r = t[n],
 					o = r[tn];
@@ -8094,10 +8094,10 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 					((this.hasPendingMacrotasks = !1),
 					(this.hasPendingMicrotasks = !1),
 					(this.isStable = !0),
-					(this.onUnstable = new en(!1)),
-					(this.onMicrotaskEmpty = new en(!1)),
-					(this.onStable = new en(!1)),
-					(this.onError = new en(!1)),
+					(this.onUnstable = new Zi(!1)),
+					(this.onMicrotaskEmpty = new Zi(!1)),
+					(this.onStable = new Zi(!1)),
+					(this.onError = new Zi(!1)),
 					typeof Zone > 'u')
 				)
 					throw new St(908, !1);
@@ -8278,7 +8278,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 			super(), (this.ngModule = e);
 		}
 		resolveComponentFactory(e) {
-			let t = au(e);
+			let t = du(e);
 			return new zm(t, this.ngModule);
 		}
 	};
@@ -8430,7 +8430,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		let a = r[lt];
 		fie(n, i, e, s);
 		let l = null;
-		e !== null && (l = J0(e, r[du]));
+		e !== null && (l = J0(e, r[cu]));
 		let d = o.rendererFactory.createRenderer(e, t),
 			u = 16;
 		t.signals ? (u = 4096) : t.onPush && (u = 64);
@@ -8449,9 +8449,9 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		for (let u = 0; u < t.length; u++) {
 			let c = s.directiveStart + u,
 				f = Bl(r, a, c, s);
-			cu(f, r);
+			pu(f, r);
 		}
-		rL(a, r, s), l && cu(l, r);
+		rL(a, r, s), l && pu(l, r);
 		let d = Bl(r, a, s.directiveStart + s.componentOffset, s);
 		if (((i[Ho] = r[Ho] = d), o !== null)) for (let u of o) u(d, e);
 		return QN(a, s, r), d;
@@ -8534,13 +8534,13 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 						(r = _.projectableNodes),
 						(o = _.environmentInjector || _.ngModuleRef);
 				}
-				let l = s ? e : new zm(au(e)),
+				let l = s ? e : new zm(du(e)),
 					d = n || this.parentInjector;
 				if (!o && l.ngModule == null) {
 					let b = (s ? d : this.parentInjector).get(ba, null);
 					b && (o = b);
 				}
-				let u = au(l.componentType ?? {}),
+				let u = du(l.componentType ?? {}),
 					c = uk(this._lContainer, u?.id ?? null),
 					f = c?.firstChild ?? null,
 					m = l.create(d, r, f, o);
@@ -8810,8 +8810,8 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 						let f = u[c];
 						f[Xh] === f[tn] && O0(f[lt], f, d, n);
 					}
-					if (u[uu] !== null) {
-						let c = u[uu];
+					if (u[hu] !== null) {
+						let c = u[hu];
 						for (let f = 0; f < c.length; f++) {
 							let m = c[f];
 							O0(m[lt], m, d, n);
@@ -8946,7 +8946,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		}
 	}
 	function bm(i) {
-		return i === ou ? {} : i === io ? [] : i;
+		return i === au ? {} : i === io ? [] : i;
 	}
 	function Vie(i, e) {
 		let t = i.viewQuery;
@@ -8972,14 +8972,14 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 				})
 			: (i.hostBindings = e);
 	}
-	var hu = class {};
-	var $m = class extends hu {
+	var fu = class {};
+	var $m = class extends fu {
 		constructor(e) {
 			super(), (this.componentFactoryResolver = new _0(this)), (this.instance = null);
 			let t = new Pm(
 				[
 					...e.providers,
-					{ provide: hu, useValue: this },
+					{ provide: fu, useValue: this },
 					{ provide: mu, useValue: this.componentFactoryResolver },
 				],
 				e.parent || V0(),
@@ -9101,7 +9101,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 			z0(l, !0),
 			qN(a, d, l),
 			!Uie(l) && fee() && ote(o, r, d, l),
-			tee() === 0 && cu(d, r),
+			tee() === 0 && pu(d, r),
 			iee(),
 			u && (hte(o, r, l), QN(o, l, r)),
 			n !== null && pte(r, l),
@@ -9304,12 +9304,12 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 			let o = sr(),
 				s = Jt(),
 				a = $n(),
-				l = lu(i) ? i : En(i.provide),
+				l = uu(i) ? i : En(i.provide),
 				d = Gk(i),
 				u = a.providerIndexes & 1048575,
 				c = a.directiveStart,
 				f = a.providerIndexes >> 20;
-			if (lu(i) || !i.multi) {
+			if (uu(i) || !i.multi) {
 				let m = new Vl(d, r, ve),
 					_ = GD(l, e, r ? u : u + f, c);
 				_ === -1
@@ -9347,7 +9347,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 		}
 	}
 	function zD(i, e, t, n) {
-		let r = lu(e),
+		let r = uu(e),
 			o = P7(e);
 		if (r || o) {
 			let l = (o ? En(e.useClass) : e).prototype.ngOnDestroy;
@@ -9558,7 +9558,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 				let s;
 				r ? (s = t) : (s = this._injector.get(mu).resolveComponentFactory(t)),
 					this.componentTypes.push(s.componentType);
-				let a = ane(s) ? void 0 : this._injector.get(hu),
+				let a = ane(s) ? void 0 : this._injector.get(fu),
 					l = n || s.selector,
 					d = s.create(Zh.NULL, [], l, a),
 					u = d.location.nativeElement,
@@ -10668,12 +10668,12 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 				e.classList.remove(t);
 			}
 			setStyle(e, t, n, r) {
-				r & (Gl.DashCase | Gl.Important)
-					? e.style.setProperty(t, n, r & Gl.Important ? 'important' : '')
+				r & (jl.DashCase | jl.Important)
+					? e.style.setProperty(t, n, r & jl.Important ? 'important' : '')
 					: (e.style[t] = n);
 			}
 			removeStyle(e, t, n) {
-				n & Gl.DashCase ? e.style.removeProperty(t) : (e.style[t] = '');
+				n & jl.DashCase ? e.style.removeProperty(t) : (e.style[t] = '');
 			}
 			setProperty(e, t, n) {
 				e != null && (e[t] = n);
@@ -12170,12 +12170,12 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 							if (rt === Hn[Sn])
 								return vr ? z.call(nt, rt, Gt, Cr) : z.apply(this, arguments);
 					}
-					let Bd = Cr ? (typeof Cr == 'boolean' ? !0 : Cr.capture) : !1,
+					let Wd = Cr ? (typeof Cr == 'boolean' ? !0 : Cr.capture) : !1,
 						ln = Cr && typeof Cr == 'object' ? Cr.once : !1,
 						Hg = Zone.current,
 						yl = Or[rt];
 					yl || (hV(rt, se), (yl = Or[rt]));
-					let Dl = yl[Bd ? ks : Ns],
+					let Dl = yl[Wd ? ks : Ns],
 						It = nt[Dl],
 						bh = !1;
 					if (It) {
@@ -12185,13 +12185,13 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 					} else It = nt[Dl] = [];
 					let bl,
 						Ol = nt.constructor.name,
-						Hd = dV[Ol];
-					Hd && (bl = Hd[rt]),
+						zd = dV[Ol];
+					zd && (bl = zd[rt]),
 						bl || (bl = Ol + ce + (se ? se(rt) : rt)),
 						(ge.options = Cr),
 						ln && (ge.options.once = !1),
 						(ge.target = nt),
-						(ge.capture = Bd),
+						(ge.capture = Wd),
 						(ge.eventName = rt),
 						(ge.isExisting = bh);
 					let Ao = Y ? fre : void 0;
@@ -12209,7 +12209,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 						ln && (ge.options.once = !0),
 						(!Su && typeof Ji.options == 'boolean') || (Ji.options = Cr),
 						(Ji.target = nt),
-						(Ji.capture = Bd),
+						(Ji.capture = Wd),
 						(Ji.eventName = rt),
 						at && (Ji.originalDelegate = Gt),
 						it ? It.unshift(Ji) : It.push(Ji),
@@ -13380,7 +13380,7 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 				{ top: n, right: r, bottom: o, left: t }
 			);
 		};
-	function Zi(i) {
+	function Qi(i) {
 		for (var e = arguments.length, t = new Array(e > 1 ? e - 1 : 0), n = 1; n < e; n++)
 			t[n - 1] = arguments[n];
 		return V(i)
@@ -13417,11 +13417,11 @@ ${t.map((n, r) => `${r + 1}) ${n.toString()}`).join(`
 			return (l = l.slice(1)), o(d, r(d, l));
 		}
 		function r(l, d) {
-			return (d = [t.ERROR_MESSAGES[l]].concat(d)), Zi.apply(this, d).replace(/\.*\s*?$/, '');
+			return (d = [t.ERROR_MESSAGES[l]].concat(d)), Qi.apply(this, d).replace(/\.*\s*?$/, '');
 		}
 		function o(l, d) {
 			var u = l != null && l.startsWith('W') ? 'warning' : 'error';
-			return Zi.apply(this, [
+			return Qi.apply(this, [
 				`{0} - {1}.
 
 For additional information on this {2} message, see: {3}`,
@@ -14562,17 +14562,17 @@ Interoperability between different versions of the products listed herein cannot
 	var cp = new Ma();
 	var loe = typeof window < 'u',
 		te = () => loe,
-		jl = te() ? window : void 0;
-	jl || ((jl = {}), (jl.window = jl));
-	var ee = () => jl;
-	var Gb = i => te() && i in jl,
+		Kl = te() ? window : void 0;
+	Kl || ((Kl = {}), (Kl.window = Kl));
+	var ee = () => Kl;
+	var Gb = i => te() && i in Kl,
 		hp = i => (i < 768 ? 'xs' : i < 992 ? 'sm' : i < 1200 ? 'md' : 'lg'),
 		b_ = i => {
 			var e = i || hp,
 				t = F.getDocumentElement().clientWidth;
 			return e(t);
 		},
-		Hs = () => (te() ? jl.navigator : { userAgent: '' });
+		Hs = () => (te() ? Kl.navigator : { userAgent: '' });
 	var doe = ['pageX', 'pageY', 'screenX', 'screenY', 'clientX', 'clientY'],
 		uoe = function (i, e) {
 			if ((e[i] && !e.touches) || !e.touches) return e[i];
@@ -15043,14 +15043,14 @@ Interoperability between different versions of the products listed herein cannot
 		Yb = y.triggerHandler,
 		zVe = y.Event;
 	var fp = new WeakMap(),
-		Ul,
+		ql,
 		boe = new Ma(),
 		KV = function () {},
 		Ooe = function () {},
 		Soe = function (i) {
-			boe.fire(i), (Ul = i);
-			var e = Ul.cleanData;
-			Ul.cleanData = function (t) {
+			boe.fire(i), (ql = i);
+			var e = ql.cleanData;
+			ql.cleanData = function (t) {
 				KV(t);
 				var n = e.call(this, t);
 				return Ooe(t), n;
@@ -15082,18 +15082,18 @@ Interoperability between different versions of the products listed herein cannot
 		},
 	});
 	function ot() {
-		return Ul.data.apply(this, arguments);
+		return ql.data.apply(this, arguments);
 	}
 	function qV(i) {
 		KV = i;
 	}
 	function Ra(i, e) {
-		return Ul.removeData.call(this, i, e);
+		return ql.removeData.call(this, i, e);
 	}
 	function Fa(i, e) {
 		if (F.isElementNode(i)) {
 			var t = i.getElementsByTagName('*');
-			Ul.cleanData(t), e && Ul.cleanData([i]);
+			ql.cleanData(t), e && ql.cleanData([i]);
 		}
 	}
 	var YV = function (i) {
@@ -16263,7 +16263,7 @@ Interoperability between different versions of the products listed herein cannot
 				this.events[e] = t;
 			}
 			getEmitter(e) {
-				return this.events[e] || (this.events[e] = new en()), this.events[e];
+				return this.events[e] || (this.events[e] = new Zi()), this.events[e];
 			}
 		},
 		fO = class {
@@ -16281,7 +16281,7 @@ Interoperability between different versions of the products listed herein cannot
 			}
 			createEmitters(e) {
 				e.forEach(t => {
-					this.component[t.emit] = new en();
+					this.component[t.emit] = new Zi();
 				});
 			}
 		};
@@ -16375,7 +16375,7 @@ Interoperability between different versions of the products listed herein cannot
 				}
 				_createEventEmitters(t) {
 					t.forEach(n => {
-						this[n.emit] = new en();
+						this[n.emit] = new Zi();
 					});
 				}
 				_getOption(t) {
@@ -16480,7 +16480,7 @@ Interoperability between different versions of the products listed herein cannot
 				}
 			}
 		},
-		Kl = (() => {
+		Yl = (() => {
 			class i extends vB {
 				setHost(t, n) {
 					super.setHost(t, n), (this._host[this._optionPath] = this._initialOptions);
@@ -16589,7 +16589,7 @@ Interoperability between different versions of the products listed herein cannot
 						(this.platformId = a),
 						(this._initialOptions = {}),
 						(this._optionsToUpdate = {}),
-						(this.optionChangedHandlers = new en()),
+						(this.optionChangedHandlers = new Zi()),
 						(this.isLinked = !0),
 						(this.changedOptions = {}),
 						(this.removedNestedComponents = []),
@@ -17048,7 +17048,7 @@ Interoperability between different versions of the products listed herein cannot
 	var SO = {};
 	xQ(SO, {
 		animation: () => G_,
-		inputType: () => Yl,
+		inputType: () => Xl,
 		nativeScrolling: () => Pr,
 		pointerEvents: () => LB,
 		styleProp: () => lo,
@@ -17150,7 +17150,7 @@ Interoperability between different versions of the products listed herein cannot
 			return i;
 		};
 	var gse = Ci.add,
-		ql = Te(),
+		Jl = Te(),
 		MB = p(),
 		ur = (function () {
 			var i;
@@ -17160,7 +17160,7 @@ Interoperability between different versions of the products listed herein cannot
 				MB = t;
 				var n = !!t.length,
 					r = ur();
-				(i = n ? t : p('body')), ql.fire(n ? ur() : p(), r);
+				(i = n ? t : p('body')), Jl.fire(n ? ur() : p(), r);
 			};
 		})();
 	gse(function () {
@@ -17411,7 +17411,7 @@ Interoperability between different versions of the products listed herein cannot
 		W_ = new DO(),
 		FB = ur();
 	FB && W_.attachCssClasses(FB);
-	ql.add((i, e) => {
+	Jl.add((i, e) => {
 		W_.detachCssClasses(e), W_.attachCssClasses(i);
 	});
 	var j = W_;
@@ -17430,7 +17430,7 @@ Interoperability between different versions of the products listed herein cannot
 				t = i === 'ios' || i === 'android' || e;
 			return t;
 		},
-		Yl = function (i) {
+		Xl = function (i) {
 			if (i === 'text') return !0;
 			var e = F.createElement('input');
 			try {
@@ -18617,12 +18617,12 @@ Interoperability between different versions of the products listed herein cannot
 			)
 				if (r.get(a) === o.get(a)) return r.get(a);
 		};
-	var Jl = i => {
+	var Zl = i => {
 			var e = v(i) && (i.nodeType || bi(i)) ? p(i) : p('<div>').html(i).contents();
 			return (
 				e.length === 1 &&
 					(e.is('script')
-						? (e = Jl(e.html().trim()))
+						? (e = Zl(e.html().trim()))
 						: e.is('table') && (e = e.children('tbody').contents())),
 				e
 			);
@@ -18994,7 +18994,7 @@ Interoperability between different versions of the products listed herein cannot
 	Rp.resetObserver = function () {
 		KO.reset();
 	};
-	var Xl = Rp;
+	var Ql = Rp;
 	var Dae = {
 			dxpointerdown: 'touchstart mousedown',
 			dxpointermove: 'touchmove mousemove',
@@ -19007,7 +19007,7 @@ Interoperability between different versions of the products listed herein cannot
 		},
 		b1 = !1,
 		bae = function () {
-			b1 || (Xl.activate(), (b1 = !0));
+			b1 || (Ql.activate(), (b1 = !0));
 		},
 		qO = $u.inherit({
 			EVENT_LOCK_TIMEOUT: 100,
@@ -19031,7 +19031,7 @@ Interoperability between different versions of the products listed herein cannot
 				}
 			},
 			_fireEvent: function (i) {
-				var e = kr(i.originalEvent) ? Xl.normalize : Ap.normalize;
+				var e = kr(i.originalEvent) ? Ql.normalize : Ap.normalize;
 				return this.callBase(x(e(i.originalEvent), i));
 			},
 			dispose: function () {
@@ -19042,12 +19042,12 @@ Interoperability between different versions of the products listed herein cannot
 			},
 		});
 	qO.map = Dae;
-	qO.resetObserver = Xl.resetObserver;
+	qO.resetObserver = Ql.resetObserver;
 	var YO = qO;
 	var Oae = (i, e) => {
 			var { tablet: t, phone: n } = e,
 				r = wae();
-			return r || (i.touch && !(t || n) ? YO : i.touch ? Ap : Xl);
+			return r || (i.touch && !(t || n) ? YO : i.touch ? Ap : Ql);
 		},
 		O1 = Oae(SO, j.real());
 	O(O1.map, (i, e) => {
@@ -19065,7 +19065,7 @@ Interoperability between different versions of the products listed herein cannot
 	};
 	function wae() {
 		var i = $e().pointerEventStrategy;
-		return { 'mouse-and-touch': YO, touch: Ap, mouse: Xl }[i];
+		return { 'mouse-and-touch': YO, touch: Ap, mouse: Ql }[i];
 	}
 	var xe = Sae;
 	var Eae = Ee.inherit({
@@ -20510,7 +20510,7 @@ Interoperability between different versions of the products listed herein cannot
 	function Ku(i) {
 		return i && V(i.then);
 	}
-	function Ql(i) {
+	function td(i) {
 		return new I().resolve(i).promise();
 	}
 	function Hp(i, e) {
@@ -20519,7 +20519,7 @@ Interoperability between different versions of the products listed herein cannot
 	function J1(i) {
 		throw Rt.Error('E4012', i);
 	}
-	function Zl(i) {
+	function ed(i) {
 		function e(t) {
 			var n = t[0],
 				r = t[1];
@@ -20539,7 +20539,7 @@ Interoperability between different versions of the products listed herein cannot
 		return (
 			Hp(aS, t),
 			(n = t.apply(i, [e])),
-			Array.isArray(n) ? (n = Ql(n)) : n == null ? (n = Ql([])) : Ku(n) || J1(aS),
+			Array.isArray(n) ? (n = td(n)) : n == null ? (n = td([])) : Ku(n) || J1(aS),
 			Ut(n)
 		);
 	}
@@ -20549,14 +20549,14 @@ Interoperability between different versions of the products listed herein cannot
 		if (!V(t)) throw Rt.Error('E4021');
 		return (
 			(n = t.apply(i, [e])),
-			Ku(n) || ((n = Number(n)), isFinite(n) || J1(q1), (n = Ql(n))),
+			Ku(n) || ((n = Number(n)), isFinite(n) || J1(q1), (n = td(n))),
 			Ut(n)
 		);
 	}
 	function Zae(i, e, t) {
 		var n = i._byKeyFunc,
 			r;
-		return Hp(Y1, n), (r = n.apply(i, [e, t])), Ku(r) || (r = Ql(r)), Ut(r);
+		return Hp(Y1, n), (r = n.apply(i, [e, t])), Ku(r) || (r = td(r)), Ut(r);
 	}
 	function Z1(i, e, t, n) {
 		if (e.__rawData) n(e.__rawData);
@@ -20572,7 +20572,7 @@ Interoperability between different versions of the products listed herein cannot
 					})
 					.fail(o => {
 						var s,
-							a = Zl(i);
+							a = ed(i);
 						(s = e._errorHandler) === null || s === void 0 || s.call(e, o), a(o);
 					});
 		}
@@ -20661,7 +20661,7 @@ Interoperability between different versions of the products listed herein cannot
 								.done(function (t) {
 									e.resolve(Number(t));
 								})
-								.fail(Zl(e)),
+								.fail(ed(e)),
 							(e = this._addFailHandlers(e))),
 					e.promise()
 				);
@@ -20678,7 +20678,7 @@ Interoperability between different versions of the products listed herein cannot
 								.done(function (t, n) {
 									e.resolve(t, n);
 								})
-								.fail(Zl(e)),
+								.fail(ed(e)),
 							(e = this._addFailHandlers(e))),
 					e.promise()
 				);
@@ -20692,7 +20692,7 @@ Interoperability between different versions of the products listed herein cannot
 								.done(function (n) {
 									t.resolve(n);
 								})
-								.fail(Zl(t)),
+								.fail(ed(t)),
 					t.promise()
 				);
 			},
@@ -20707,14 +20707,14 @@ Interoperability between different versions of the products listed herein cannot
 				return (
 					Hp($1, t),
 					(n = t.apply(e, [i])),
-					Ku(n) || (n = Ql(n)),
+					Ku(n) || (n = td(n)),
 					Ut(n)
 						.done(function (o) {
 							$e().useLegacyStoreResult
 								? r.resolve(i, o)
 								: r.resolve(o || i, e.keyOf(o));
 						})
-						.fail(Zl(r)),
+						.fail(ed(r)),
 					r.promise()
 				);
 			},
@@ -20725,12 +20725,12 @@ Interoperability between different versions of the products listed herein cannot
 				return (
 					Hp(j1, t),
 					(n = t.apply(this, [i, e])),
-					Ku(n) || (n = Ql(n)),
+					Ku(n) || (n = td(n)),
 					Ut(n)
 						.done(function (o) {
 							$e().useLegacyStoreResult ? r.resolve(i, e) : r.resolve(o || e, i);
 						})
-						.fail(Zl(r)),
+						.fail(ed(r)),
 					r.promise()
 				);
 			},
@@ -20741,17 +20741,17 @@ Interoperability between different versions of the products listed herein cannot
 				return (
 					Hp(U1, e),
 					(t = e.apply(this, [i])),
-					Ku(t) || (t = Ql()),
+					Ku(t) || (t = td()),
 					Ut(t)
 						.done(function () {
 							n.resolve(i);
 						})
-						.fail(Zl(n)),
+						.fail(ed(n)),
 					n.promise()
 				);
 			},
 		}),
-		ed = ele;
+		id = ele;
 	function lS(i) {
 		var e = [],
 			t = !1;
@@ -20977,7 +20977,7 @@ Interoperability between different versions of the products listed herein cannot
 						(e[this] = i[this]), delete i[this];
 					},
 				),
-				new ed(e)
+				new id(e)
 			);
 		},
 		ale = i => {
@@ -20985,7 +20985,7 @@ Interoperability between different versions of the products listed herein cannot
 			return delete i.type, Ks.create(e, i);
 		},
 		lle = (i, e) =>
-			new ed({
+			new id({
 				load: () => cO.sendRequest({ url: i, dataType: 'json' }),
 				loadMode: e?.fromUrlLoadMode,
 			}),
@@ -21238,7 +21238,7 @@ Interoperability between different versions of the products listed herein cannot
 				delete o.refresh,
 				delete o.pageIndex,
 				delete o.searchString,
-				(i === n || (r instanceof ed && !r._byKeyViaLoad())
+				(i === n || (r instanceof id && !r._byKeyViaLoad())
 					? r.byKey(e, o)
 					: ((o.take = 1), (o.filter = o.filter ? [o.filter, [i, e]] : [i, e]), r.load(o))
 				)
@@ -21802,7 +21802,7 @@ Interoperability between different versions of the products listed herein cannot
 				return r && t.set(n, r - 1), !r;
 			});
 		},
-		td = function (i, e, t, n) {
+		nd = function (i, e, t, n) {
 			var r = {},
 				{ useLegacyVisibleIndex: o } = $e(),
 				s = 0,
@@ -22597,7 +22597,7 @@ Interoperability between different versions of the products listed herein cannot
 	function pS() {
 		return lv;
 	}
-	dH('default', { compile: i => Jl(i), render: (i, e, t) => i.clone() });
+	dH('default', { compile: i => Zl(i), render: (i, e, t) => i.clone() });
 	uH('default');
 	var dv = class extends An {
 		constructor(e) {
@@ -22673,7 +22673,7 @@ Interoperability between different versions of the products listed herein cannot
 				e
 			);
 		},
-		fH = i => (typeof i == 'string' ? Jl(i) : i),
+		fH = i => (typeof i == 'string' ? Zl(i) : i),
 		fS = i => (bi(i) && i[0]) || i,
 		gH = i => new dv(i),
 		cle = (i, e, t, n) => {
@@ -23987,7 +23987,7 @@ Interoperability between different versions of the products listed herein cannot
 							arguments.length === 1 && Array.isArray(arguments[0])
 								? arguments[0].slice(0)
 								: Array.prototype.slice.call(arguments, 0);
-						return n.unshift(t), Zi.apply(this, n);
+						return n.unshift(t), Qi.apply(this, n);
 					};
 			},
 			format: function (i) {
@@ -24533,7 +24533,7 @@ Interoperability between different versions of the products listed herein cannot
 			super(), (this._render = e);
 		}
 		_renderCore(e) {
-			return Jl(this._render(e));
+			return Zl(this._render(e));
 		}
 	};
 	var wle = 3,
@@ -27728,11 +27728,11 @@ Interoperability between different versions of the products listed herein cannot
 			},
 		});
 	var ic = dW;
-	var id = Te();
+	var rd = Te();
 	var gW = ee(),
 		Ede = Ci.add,
 		Ide = ur,
-		Tde = ql,
+		Tde = Jl,
 		$p = new I(),
 		mW = 'link[rel=dx-theme]',
 		Mde = 'data-theme',
@@ -27767,7 +27767,7 @@ Interoperability between different versions of the products listed herein cannot
 			n = !0;
 		Ua = i;
 		function r() {
-			(Ua = null), clearInterval(t), (n = !0), id.fire(), id.empty(), $p.resolve();
+			(Ua = null), clearInterval(t), (n = !0), rd.fire(), rd.empty(), $p.resolve();
 		}
 		if (pW() || !cW) r();
 		else {
@@ -27841,10 +27841,10 @@ Interoperability between different versions of the products listed herein cannot
 		var e = i._autoInit,
 			t = i.loadCallback,
 			n;
-		if (((hr = Fde(i.theme || hr)), hr && (n = Ys[hr]), t && id.add(t), n))
+		if (((hr = Fde(i.theme || hr)), hr && (n = Ys[hr]), t && rd.add(t), n))
 			qS.attr('href', Ys[hr].url),
-				(id.has() || $p.state() !== 'resolved' || i._forceTimeout) && hW(hr);
-		else if (e) te() && hW(_W), id.fire(), id.empty();
+				(rd.has() || $p.state() !== 'resolved' || i._forceTimeout) && hW(hr);
+		else if (e) te() && hW(_W), rd.fire(), rd.empty();
 		else throw fe.Error('E0021', hr);
 		$p.done(() => CW(H_(), hr));
 	}
@@ -30020,7 +30020,7 @@ Interoperability between different versions of the products listed herein cannot
 		);
 	})();
 	var Yde = (() => {
-		class i extends Kl {
+		class i extends Yl {
 			get accessKey() {
 				return this._getOption('accessKey');
 			}
@@ -30525,7 +30525,7 @@ Interoperability between different versions of the products listed herein cannot
 		);
 	})();
 	var wW = (() => {
-			class i extends Kl {
+			class i extends Yl {
 				constructor(t, n) {
 					super(),
 						this._createEventEmitters([
@@ -30936,7 +30936,7 @@ Interoperability between different versions of the products listed herein cannot
 		);
 	})();
 	var Zde = (() => {
-		class i extends Kl {
+		class i extends Yl {
 			get accessKey() {
 				return this._getOption('accessKey');
 			}
@@ -31408,7 +31408,7 @@ Interoperability between different versions of the products listed herein cannot
 		);
 	})();
 	var IW = (() => {
-			class i extends Kl {
+			class i extends Yl {
 				constructor(t, n) {
 					super(),
 						t.setNestedOption(this),
@@ -31759,7 +31759,7 @@ Interoperability between different versions of the products listed herein cannot
 		);
 	})();
 	var Qde = (() => {
-		class i extends Kl {
+		class i extends Yl {
 			get columnRenderingMode() {
 				return this._getOption('columnRenderingMode');
 			}
@@ -31890,7 +31890,7 @@ Interoperability between different versions of the products listed herein cannot
 			);
 		})();
 	var AW = (() => {
-			class i extends Kl {
+			class i extends Yl {
 				constructor(t, n) {
 					super(),
 						this._createEventEmitters([{ emit: 'textChange' }]),
@@ -33636,7 +33636,7 @@ Interoperability between different versions of the products listed herein cannot
 				return this._eventsStrategy.off(i, e), this;
 			},
 		}),
-		nd = {
+		od = {
 			groups: [],
 			getGroupConfig(i) {
 				var e = gi(this.groups, t => t.group === i);
@@ -33733,7 +33733,7 @@ Interoperability between different versions of the products listed herein cannot
 			_synchronizeGroupValidationInfo(i, e) {
 				var t;
 				if (i) {
-					var n = nd.getGroupConfig(i._validationGroup);
+					var n = od.getGroupConfig(i._validationGroup);
 					n._updateBrokenRules.call(n, {
 						validator: i,
 						brokenRules: (t = e.brokenRules) !== null && t !== void 0 ? t : [],
@@ -33811,11 +33811,11 @@ Interoperability between different versions of the products listed herein cannot
 				);
 			},
 			registerValidatorInGroup(i, e) {
-				var t = nd.addGroup(i);
+				var t = od.addGroup(i);
 				t.registerValidator.call(t, e);
 			},
 			removeRegisteredValidator(i, e) {
-				var t = nd.getGroupConfig(i);
+				var t = od.getGroupConfig(i);
 				if (t) {
 					t.removeRegisteredValidator.call(t, e);
 					var n = t.validators,
@@ -33871,18 +33871,18 @@ Interoperability between different versions of the products listed herein cannot
 				return {};
 			},
 			validateGroup(i) {
-				var e = nd.getGroupConfig(i);
+				var e = od.getGroupConfig(i);
 				if (!e) throw Re.Error('E0110');
 				return e.validate();
 			},
 			resetGroup(i) {
-				var e = nd.getGroupConfig(i);
+				var e = od.getGroupConfig(i);
 				if (!e) throw Re.Error('E0110');
 				return e.reset();
 			},
 		};
-	nd.initGroups();
-	var qi = nd;
+	od.initGroups();
+	var qi = od;
 	var wi = qi;
 	var Zp = Array.isArray;
 	function kv(i) {
@@ -34164,16 +34164,16 @@ Interoperability between different versions of the products listed herein cannot
 	function sf(i) {
 		return Qp(i) || kv(i) ? of(i, null) : Zp(i) ? Cn(i, 0, null) : i.flags & 16384 ? Yi(i) : i;
 	}
-	var rd = 'http://www.w3.org/1999/xlink',
+	var sd = 'http://www.w3.org/1999/xlink',
 		aE = 'http://www.w3.org/XML/1998/namespace',
 		XW = {
-			'xlink:actuate': rd,
-			'xlink:arcrole': rd,
-			'xlink:href': rd,
-			'xlink:role': rd,
-			'xlink:show': rd,
-			'xlink:title': rd,
-			'xlink:type': rd,
+			'xlink:actuate': sd,
+			'xlink:arcrole': sd,
+			'xlink:href': sd,
+			'xlink:role': sd,
+			'xlink:show': sd,
+			'xlink:title': sd,
+			'xlink:type': sd,
 			'xml:base': aE,
 			'xml:lang': aE,
 			'xml:space': aE,
@@ -34312,7 +34312,7 @@ Interoperability between different versions of the products listed herein cannot
 			t
 		);
 	}
-	function od(i, e, t) {
+	function ad(i, e, t) {
 		var n = '$' + e,
 			r = i[n];
 		if (r) {
@@ -34331,7 +34331,7 @@ Interoperability between different versions of the products listed herein cannot
 	}
 	mz.wrapped = !0;
 	function $ue(i, e) {
-		gE(e.type) ? (od(i, 'change', Gue), od(i, 'click', mz)) : od(i, 'input', zue);
+		gE(e.type) ? (ad(i, 'change', Gue), ad(i, 'click', mz)) : ad(i, 'input', zue);
 	}
 	function mE(i, e) {
 		var t = i.type,
@@ -34370,7 +34370,7 @@ Interoperability between different versions of the products listed herein cannot
 	}
 	var Uue = af('onChange', _z);
 	function Kue(i) {
-		od(i, 'change', Uue);
+		ad(i, 'change', Uue);
 	}
 	function _z(i, e, t, n) {
 		var r = !!i.multiple;
@@ -34388,7 +34388,7 @@ Interoperability between different versions of the products listed herein cannot
 	var que = af('onInput', vz),
 		Yue = af('onChange');
 	function Jue(i, e) {
-		od(i, 'input', que), e.onChange && od(i, 'change', Yue);
+		ad(i, 'input', que), e.onChange && ad(i, 'change', Yue);
 	}
 	function vz(i, e, t) {
 		var n = i.value,
@@ -34477,7 +34477,7 @@ Interoperability between different versions of the products listed herein cannot
 			if (sz(e, t)) return;
 			t = Zue(t);
 		}
-		od(n, hE(i), t);
+		ad(n, hE(i), t);
 	}
 	function ece(i, e, t) {
 		if (_t(e)) {
@@ -34634,7 +34634,7 @@ Interoperability between different versions of the products listed herein cannot
 		var s = i.children,
 			a = i.childFlags;
 		a & 12 && s.length === 0 && ((a = i.childFlags = 2), (s = i.children = Vv())),
-			a === 2 ? Wi(s, t, e, n, r, o) : sd(s, t, e, n, r, o);
+			a === 2 ? Wi(s, t, e, n, r, o) : ld(s, t, e, n, r, o);
 	}
 	function Dz(i, e, t) {
 		var n = (i.dom = document.createTextNode(i.children));
@@ -34653,11 +34653,11 @@ Interoperability between different versions of the products listed herein cannot
 			var f = n && i.type !== 'foreignObject';
 			d === 2
 				? (c.flags & 16384 && (i.children = c = Yi(c)), Wi(c, u, t, f, null, o))
-				: (d === 8 || d === 4) && sd(c, u, t, f, null, o);
+				: (d === 8 || d === 4) && ld(c, u, t, f, null, o);
 		}
 		Pn(e) || pE(e, u, r), Pn(a) || _E(i, s, a, u, n), vc(i.ref, u, o);
 	}
-	function sd(i, e, t, n, r, o) {
+	function ld(i, e, t, n, r, o) {
 		for (var s = 0; s < i.length; ++s) {
 			var a = i[s];
 			a.flags & 16384 && (i[s] = a = Yi(a)), Wi(a, e, t, n, r, o);
@@ -34795,7 +34795,7 @@ Interoperability between different versions of the products listed herein cannot
 		Y !== N && (Nv(Y), vc(N, s, o));
 	}
 	function fce(i, e, t, n, r, o) {
-		Xs(i), sd(e, t, n, r, Zn(i, !0), o), rf(i, t);
+		Xs(i), ld(e, t, n, r, Zn(i, !0), o), rf(i, t);
 	}
 	function DE(i, e, t, n, r, o, s, a, l, d) {
 		switch (i) {
@@ -34826,7 +34826,7 @@ Interoperability between different versions of the products listed herein cannot
 						Jp(r, n);
 						break;
 					default:
-						sd(n, r, o, s, a, d);
+						ld(n, r, o, s, a, d);
 						break;
 				}
 				break;
@@ -34842,7 +34842,7 @@ Interoperability between different versions of the products listed herein cannot
 						Rv(r);
 						break;
 					default:
-						Rv(r), sd(n, r, o, s, a, d);
+						Rv(r), ld(n, r, o, s, a, d);
 						break;
 				}
 				break;
@@ -34861,7 +34861,7 @@ Interoperability between different versions of the products listed herein cannot
 						var u = t.length | 0,
 							c = n.length | 0;
 						u === 0
-							? c > 0 && sd(n, r, o, s, a, d)
+							? c > 0 && ld(n, r, o, s, a, d)
 							: c === 0
 								? Fv(r, l, t)
 								: e === 8 && i === 8
@@ -35034,7 +35034,7 @@ Interoperability between different versions of the products listed herein cannot
 					} else $ || Co(m, l);
 				else $ || Co(m, l);
 		}
-		if ($) Fv(l, c, i), sd(e, l, t, d, u, f);
+		if ($) Fv(l, c, i), ld(e, l, t, d, u, f);
 		else if (ie) {
 			var he = Dce(W);
 			for (a = he.length - 1, S = Y - 1; S >= 0; S--)
@@ -35100,7 +35100,7 @@ Interoperability between different versions of the products listed herein cannot
 			Qt(t) && t(),
 			Qt(_c.renderComplete) && _c.renderComplete(o, e);
 	}
-	function ad(i, e, t, n) {
+	function dd(i, e, t, n) {
 		t === void 0 && (t = null), n === void 0 && (n = Hi), Oce(i, e, t, n);
 	}
 	var Pv = [],
@@ -35165,7 +35165,7 @@ Interoperability between different versions of the products listed herein cannot
 				(tf.v = !1);
 		} else (i.state = i.$PS), (i.$PS = null);
 	}
-	var ld = function (e, t) {
+	var ud = function (e, t) {
 		(this.state = null),
 			(this.$BR = !1),
 			(this.$BS = !0),
@@ -35181,13 +35181,13 @@ Interoperability between different versions of the products listed herein cannot
 			(this.props = e || Hi),
 			(this.context = t || Hi);
 	};
-	ld.prototype.forceUpdate = function (e) {
+	ud.prototype.forceUpdate = function (e) {
 		this.$UN || Oz(this, {}, e, !0);
 	};
-	ld.prototype.setState = function (e, t) {
+	ud.prototype.setState = function (e, t) {
 		this.$UN || this.$BS || Oz(this, e, t, !1);
 	};
-	ld.prototype.render = function (e, t, n) {
+	ud.prototype.render = function (e, t, n) {
 		return null;
 	};
 	var Qo = {
@@ -35210,7 +35210,7 @@ Interoperability between different versions of the products listed herein cannot
 				r = Object.keys(e);
 			return n.length !== r.length ? !1 : !n.some(s => i[s] !== e[s]);
 		},
-		ai = class extends ld {
+		ai = class extends ud {
 			constructor() {
 				super(...arguments), (this._pendingContext = this.context);
 			}
@@ -35303,7 +35303,7 @@ Interoperability between different versions of the products listed herein cannot
 			return {
 				id: e,
 				defaultValue: i,
-				Provider: class extends ld {
+				Provider: class extends ud {
 					getChildContext() {
 						return Object.assign(Object.assign({}, this.context), {
 							[e]: this.props.value || i,
@@ -35343,7 +35343,7 @@ Interoperability between different versions of the products listed herein cannot
 	function Iz(i) {
 		return typeof i == 'function';
 	}
-	function dd(i) {
+	function cd(i) {
 		return i === null;
 	}
 	function Tz(i) {
@@ -35396,11 +35396,11 @@ Interoperability between different versions of the products listed herein cannot
 			d = i.flags;
 		if (s !== 1) {
 			if (s === 2)
-				dd(t)
+				cd(t)
 					? Wi(a, e, n, r, null, o)
 					: ((t = lf(a, e, t, n, r, o)), (t = t ? t.nextSibling : null));
 			else if (s === 16)
-				dd(t)
+				cd(t)
 					? e.appendChild(document.createTextNode(a))
 					: e.childNodes.length !== 1 || t.nodeType !== 3
 						? (e.textContent = a)
@@ -35410,7 +35410,7 @@ Interoperability between different versions of the products listed herein cannot
 				let u = !1;
 				for (let c = 0, f = a.length; c < f; ++c) {
 					let m = a[c];
-					dd(t) || (u && (m.flags & 16) > 0)
+					cd(t) || (u && (m.flags & 16) > 0)
 						? Wi(m, e, n, r, t, o)
 						: ((t = lf(m, e, t, n, r, o)), (t = t ? t.nextSibling : null)),
 						(u = (m.flags & 16) > 0);
@@ -35421,7 +35421,7 @@ Interoperability between different versions of the products listed herein cannot
 				for (; t; ) (u = t.nextSibling), e.removeChild(t), (t = u);
 			}
 		} else
-			!dd(e.firstChild) &&
+			!cd(e.firstChild) &&
 				!Ace(e, l) &&
 				((e.textContent = ''), d & 448 && (e.defaultValue = ''));
 	}
@@ -35436,7 +35436,7 @@ Interoperability between different versions of the products listed herein cannot
 				? (CE(i, null, n, r, null, o), e.replaceChild(i.dom, t))
 				: ((i.dom = t),
 					Mz(i, t, t.firstChild, n, r, o),
-					dd(s) || _E(i, l, s, t, r),
+					cd(s) || _E(i, l, s, t, r),
 					wz(a)
 						? t.className !== '' && t.removeAttribute('class')
 						: r
@@ -35476,7 +35476,7 @@ Interoperability between different versions of the products listed herein cannot
 	}
 	function Rz(i, e, t) {
 		let n = e.firstChild;
-		if (dd(n)) ad(i, e, t);
+		if (cd(n)) dd(i, e, t);
 		else {
 			let r = [];
 			for (Ez(i) || (n = lf(i, e, n, {}, !1, r)); n && (n = n.nextSibling); )
@@ -35555,7 +35555,7 @@ Interoperability between different versions of the products listed herein cannot
 	};
 	function kz(i, e, t) {
 		setTimeout(() => {
-			ad(Cc(i, e), Lce(e));
+			dd(Cc(i, e), Lce(e));
 		}, 0);
 	}
 	var Nz = (i, e, t) => {
@@ -35615,14 +35615,14 @@ Interoperability between different versions of the products listed herein cannot
 				var t = i.nextSibling;
 				Fa(i),
 					(e.$V = i.$V),
-					ad(null, e),
+					dd(null, e),
 					e.insertBefore(i, t),
 					(i.innerHTML = ''),
 					delete e.$V;
 			}
 			delete i.$V;
 		},
-		ud = pi({
+		hd = pi({
 			createElement: (i, e) => Cc(i, e),
 			remove: Lz,
 			onAfterRender: () => {
@@ -35632,7 +35632,7 @@ Interoperability between different versions of the products listed herein cannot
 				Qo.lock();
 			},
 			render: (i, e, t, n) => {
-				if (n) ad(Cc(i, e), t);
+				if (n) dd(Cc(i, e), t);
 				else {
 					var { parentNode: r } = t,
 						o = t?.nextSibling,
@@ -35823,11 +35823,11 @@ Interoperability between different versions of the products listed herein cannot
 				}
 				_renderWrapper(t) {
 					var n = this.$element()[0];
-					this._isNodeReplaced || ud.onPreRender(),
-						ud.render(this._viewComponent, t, n, this._isNodeReplaced),
+					this._isNodeReplaced || hd.onPreRender(),
+						hd.render(this._viewComponent, t, n, this._isNodeReplaced),
 						this._isNodeReplaced ||
 							((this._isNodeReplaced = !0),
-							ud.onAfterRender(),
+							hd.onAfterRender(),
 							(this._shouldRaiseContentReady = !0)),
 						this._shouldRaiseContentReady &&
 							(this._fireContentReady(), (this._shouldRaiseContentReady = !1));
@@ -35837,7 +35837,7 @@ Interoperability between different versions of the products listed herein cannot
 				}
 				_render() {}
 				_removeWidget() {
-					ud.remove(this.$element()[0]);
+					hd.remove(this.$element()[0]);
 				}
 				_dispose() {
 					this._removeWidget(), super._dispose();
@@ -36030,7 +36030,7 @@ Interoperability between different versions of the products listed herein cannot
 				}
 				_extractDefaultSlot() {
 					return this.option('_hasAnonymousTemplateContent')
-						? ud.createElement(df, {
+						? hd.createElement(df, {
 								template: this._getTemplate(
 									this._templateManager.anonymousTemplateName,
 								),
@@ -36043,7 +36043,7 @@ Interoperability between different versions of the products listed herein cannot
 					if (t) {
 						var n = this._getTemplate(t);
 						if (!(J(n) && n === 'dx-renovation-template-mock'))
-							return r => ud.createElement(df, Bz(r, n));
+							return r => hd.createElement(df, Bz(r, n));
 					}
 				}
 				_wrapKeyDownHandler(t) {
@@ -37447,7 +37447,7 @@ Interoperability between different versions of the products listed herein cannot
 			{ device: () => Vt(Zt()), options: { useInkRipple: !0 } },
 		]),
 		hG = i => i && (i.defaultProps ? e => ei(Ue(2, i, A({}, e))) : i),
-		cd = class extends zr {
+		pd = class extends zr {
 			constructor(e) {
 				super(e),
 					(this.state = {}),
@@ -37617,17 +37617,17 @@ Interoperability between different versions of the products listed herein cannot
 				});
 			}
 		};
-	cd.defaultProps = Object.create(
+	pd.defaultProps = Object.create(
 		Object.prototype,
 		A(Object.getOwnPropertyDescriptors(Ihe), Object.getOwnPropertyDescriptors(A({}, go(fG)))),
 	);
 	var pG = [];
 	function gG(i) {
 		pG.push(i),
-			(cd.defaultProps = Object.create(
+			(pd.defaultProps = Object.create(
 				Object.prototype,
 				A(
-					Object.getOwnPropertyDescriptors(cd.defaultProps),
+					Object.getOwnPropertyDescriptors(pd.defaultProps),
 					Object.getOwnPropertyDescriptors(go(fG)),
 					Object.getOwnPropertyDescriptors(go(pG)),
 				),
@@ -37692,7 +37692,7 @@ Interoperability between different versions of the products listed herein cannot
 			};
 		}
 		get _viewComponent() {
-			return cd;
+			return pd;
 		}
 	};
 	ae('dxButton', wc);
@@ -38503,7 +38503,7 @@ Interoperability between different versions of the products listed herein cannot
 		SG = i => Ya.length && Ya[Ya.length - 1] === i;
 	var Zhe = Ci.add,
 		Tc = ee(),
-		EG = ql,
+		EG = Jl,
 		Qhe = 'dx-overlay',
 		epe = 'dx-overlay-wrapper',
 		tpe = 'dx-overlay-content',
@@ -43396,13 +43396,13 @@ Interoperability between different versions of the products listed herein cannot
 		}
 		return t;
 	}
-	var hd = 'vertical',
+	var fd = 'vertical',
 		gC = 'horizontal',
 		mC = 'both';
 	var _C = 'dx-scrollable-content';
 	function f$(i, e, t, n, r) {
 		var o = A({ top: 0, left: 0, right: 0, bottom: 0 }, r),
-			s = e === hd,
+			s = e === fd,
 			a = s ? 'top' : 'left',
 			l = s ? 'bottom' : 'right',
 			d = s ? 'height' : 'width',
@@ -43756,15 +43756,15 @@ Interoperability between different versions of the products listed herein cannot
 		});
 	ae(rs, gI);
 	var kc = gI;
-	var pd = 'dx-scrollview',
-		Ufe = ''.concat(pd, '-content'),
-		Kfe = ''.concat(pd, '-top-pocket'),
-		qfe = ''.concat(pd, '-bottom-pocket'),
-		Yfe = ''.concat(pd, '-pull-down'),
-		mI = ''.concat(pd, '-scrollbottom'),
+	var gd = 'dx-scrollview',
+		Ufe = ''.concat(gd, '-content'),
+		Kfe = ''.concat(gd, '-top-pocket'),
+		qfe = ''.concat(gd, '-bottom-pocket'),
+		Yfe = ''.concat(gd, '-pull-down'),
+		mI = ''.concat(gd, '-scrollbottom'),
 		Jfe = ''.concat(mI, '-indicator'),
 		Xfe = ''.concat(mI, '-text'),
-		Zfe = ''.concat(pd, '-loadpanel'),
+		Zfe = ''.concat(gd, '-loadpanel'),
 		Qfe = { pullDown: r$, swipeDown: a$, simulated: p$ },
 		ege = !te(),
 		tge = {
@@ -43816,7 +43816,7 @@ Interoperability between different versions of the products listed herein cannot
 						},
 						_initScrollableMarkup() {
 							this.callBase(),
-								this.$element().addClass(pd),
+								this.$element().addClass(gd),
 								this._initContent(),
 								this._initTopPocket(),
 								this._initBottomPocket(),
@@ -44940,7 +44940,7 @@ Interoperability between different versions of the products listed herein cannot
 		E$ = function (i) {
 			return (i.group << xI) + i.item;
 		},
-		fd = function (i) {
+		md = function (i) {
 			return { group: i >> xI, item: i & Age };
 		},
 		Rge = ec.inherit({
@@ -44982,7 +44982,7 @@ Interoperability between different versions of the products listed herein cannot
 				return i;
 			},
 			deleteItemAtIndex(i) {
-				var e = fd(i),
+				var e = md(i),
 					t = this._collectionWidget.option('items')[e.group].items;
 				t.splice(e.item, 1);
 			},
@@ -45046,8 +45046,8 @@ Interoperability between different versions of the products listed herein cannot
 			},
 			moveItemAtIndexToIndex(i, e) {
 				var t = this._collectionWidget.option('items'),
-					n = fd(i),
-					r = fd(e),
+					n = md(i),
+					r = md(e),
 					o = t[n.group].items,
 					s = t[r.group].items,
 					a = o[n.item];
@@ -45065,13 +45065,13 @@ Interoperability between different versions of the products listed herein cannot
 					: -1;
 			},
 			_normalizeItemIndex: i => E$(i),
-			_denormalizeItemIndex: i => fd(i),
+			_denormalizeItemIndex: i => md(i),
 			_getItemByNormalizedIndex(i) {
-				var e = fd(i),
+				var e = md(i),
 					t = this._groupElements().eq(e.group);
 				return this._groupItemElements(t).eq(e.item);
 			},
-			_itemsFromSameParent: (i, e) => fd(i).group === fd(e).group,
+			_itemsFromSameParent: (i, e) => md(i).group === md(e).group,
 		}),
 		I$ = Rge;
 	var Fge = 'dx-list-item-selected',
@@ -49489,16 +49489,16 @@ Interoperability between different versions of the products listed herein cannot
 		}
 	}
 	var O_e = function (i, e) {
-			var t = gd.getDatesInterval(i, e, 'day'),
+			var t = _d.getDatesInterval(i, e, 'day'),
 				n = new Date(i);
 			return t >= 6 && (n = new Date(n.setDate(n.getDate() + 7))), n;
 		},
 		S_e = function (i, e, t, n) {
 			return (
 				n === 'date' &&
-					((e = e && gd.correctDateWithUnitBeginning(e, 'day')),
-					(t = t && gd.correctDateWithUnitBeginning(t, 'day')),
-					(i = i && gd.correctDateWithUnitBeginning(i, 'day'))),
+					((e = e && _d.correctDateWithUnitBeginning(e, 'day')),
+					(t = t && _d.correctDateWithUnitBeginning(t, 'day')),
+					(i = i && _d.correctDateWithUnitBeginning(i, 'day'))),
 				Aj(i, e, t) === i
 			);
 		},
@@ -49558,7 +49558,7 @@ Interoperability between different versions of the products listed herein cannot
 			var i = typeof Intl < 'u';
 			return i ? Intl.DateTimeFormat().resolvedOptions().timeZone : null;
 		},
-		gd = {
+		_d = {
 			dateUnitIntervals: bf,
 			convertMillisecondsToDateUnits: xj,
 			dateToMilliseconds: i_e,
@@ -49614,10 +49614,10 @@ Interoperability between different versions of the products listed herein cannot
 			createDateWithFullYear: fr,
 			getMachineTimezoneName: R_e,
 		};
-	gd.sameView = function (i, e, t) {
-		return gd[Ws('same ' + i)](e, t);
+	_d.sameView = function (i, e, t) {
+		return _d[Ws('same ' + i)](e, t);
 	};
-	var ne = gd;
+	var ne = _d;
 	var Pj = {
 			aliceblue: 'f0f8ff',
 			antiquewhite: 'faebd7',
@@ -50868,7 +50868,7 @@ Interoperability between different versions of the products listed herein cannot
 	};
 	var vve = /[\u200E\u200F]/g,
 		Cve = /[\u202F]/g,
-		md = i => e => {
+		vd = i => e => {
 			if (!i.timeZoneName) {
 				var t = e.getFullYear(),
 					n = String(t).length < 3,
@@ -50954,12 +50954,12 @@ Interoperability between different versions of the products listed herein cannot
 		Qj = {
 			standalone: function (i, e) {
 				var t = new Date(1999, i, 13, 1),
-					n = md({ month: e })(t);
+					n = vd({ month: e })(t);
 				return n;
 			},
 			format: function (i, e) {
 				var t = new Date(0, i, 13, 1),
-					n = HI(md({ day: 'numeric', month: e })(t)),
+					n = HI(vd({ day: 'numeric', month: e })(t)),
 					r = n.split(' ').filter(o => o.indexOf('13') < 0);
 				return r.length === 1
 					? r[0]
@@ -50984,7 +50984,7 @@ Interoperability between different versions of the products listed herein cannot
 			getDayNames: function (i) {
 				var e = (t =>
 					Array.apply(null, new Array(7)).map((n, r) =>
-						md({ weekday: t })(new Date(0, 0, r)),
+						vd({ weekday: t })(new Date(0, 0, r)),
 					))(
 					{ wide: 'long', abbreviated: 'short', short: 'narrow', narrow: 'narrow' }[
 						i || 'wide'
@@ -50993,7 +50993,7 @@ Interoperability between different versions of the products listed herein cannot
 				return e;
 			},
 			getPeriodNames: function () {
-				var i = md({ hour: 'numeric', hour12: !0 });
+				var i = vd({ hour: 'numeric', hour12: !0 });
 				return [1, 13].map(e => {
 					var t = BI(1),
 						n = i(new Date(0, 0, 1, e)).split(t);
@@ -51007,11 +51007,11 @@ Interoperability between different versions of the products listed herein cannot
 					if (!e) return i;
 					typeof e != 'function' && !e.formatter && (e = e.type || e);
 					var t = bve(e);
-					if (t) return md(t)(i);
+					if (t) return vd(t)(i);
 					var n = typeof e;
 					return e.formatter || n === 'function' || n === 'string'
 						? this.callBase.apply(this, arguments)
-						: md(e)(i);
+						: vd(e)(i);
 				}
 			},
 			parse: function (i, e) {
@@ -51089,7 +51089,7 @@ Interoperability between different versions of the products listed herein cannot
 				if (typeof i == 'string') return this.callBase(i);
 				var e = x({}, WI[i.toLowerCase()]),
 					t = new Date(2001, 2, 4, 5, 6, 7),
-					n = md(e)(t);
+					n = vd(e)(t);
 				return (
 					(n = jC(n)),
 					[
@@ -51594,7 +51594,7 @@ Interoperability between different versions of the products listed herein cannot
 		})();
 	ae('dxBox', oU);
 	var sU = oU;
-	var _d = sU;
+	var Cd = sU;
 	var If = 'dx-buttongroup',
 		Pve = ''.concat(If, '-wrapper'),
 		lU = ''.concat(If, '-item'),
@@ -52873,7 +52873,7 @@ Interoperability between different versions of the products listed herein cannot
 		xCe = 'dxDateValueKey',
 		TU = k(ja, 'dxCalendar'),
 		Gc = { month: 3, year: 2, decade: 1, century: 0 },
-		Qi = { MONTH: 'month', YEAR: 'year', DECADE: 'decade', CENTURY: 'century' },
+		en = { MONTH: 'month', YEAR: 'year', DECADE: 'decade', CENTURY: 'century' },
 		yCe = { SingleSelection: _U, MultipleSelection: fU, RangeSelection: mU },
 		MU = rn.inherit({
 			_activeStateUnit: '.'.concat(cCe),
@@ -52888,9 +52888,9 @@ Interoperability between different versions of the products listed herein cannot
 					max: new Date(3e3, 0),
 					firstDayOfWeek: void 0,
 					viewsCount: 1,
-					zoomLevel: Qi.MONTH,
-					maxZoomLevel: Qi.MONTH,
-					minZoomLevel: Qi.CENTURY,
+					zoomLevel: en.MONTH,
+					maxZoomLevel: en.MONTH,
+					minZoomLevel: en.CENTURY,
 					selectionMode: 'single',
 					selectWeekOnClick: !0,
 					showTodayButton: !1,
@@ -53011,16 +53011,16 @@ Interoperability between different versions of the products listed herein cannot
 			},
 			_shiftDate(i, e, t, n) {
 				switch (i) {
-					case Qi.MONTH:
+					case en.MONTH:
 						e.setDate(e.getDate() + t * n);
 						break;
-					case Qi.YEAR:
+					case en.YEAR:
 						e.setMonth(e.getMonth() + t * n);
 						break;
-					case Qi.DECADE:
+					case en.DECADE:
 						e.setFullYear(e.getFullYear() + t * n);
 						break;
-					case Qi.CENTURY:
+					case en.CENTURY:
 						e.setFullYear(e.getFullYear() + 10 * t * n);
 				}
 			},
@@ -53060,30 +53060,30 @@ Interoperability between different versions of the products listed herein cannot
 			},
 			_areDatesInSameView(i, e, t) {
 				switch (i) {
-					case Qi.MONTH:
+					case en.MONTH:
 						return e.getMonth() === t.getMonth();
-					case Qi.YEAR:
+					case en.YEAR:
 						return e.getYear() === t.getYear();
-					case Qi.DECADE:
+					case en.DECADE:
 						return parseInt(e.getYear() / 10) === parseInt(t.getYear() / 10);
-					case Qi.CENTURY:
+					case en.CENTURY:
 						return parseInt(e.getYear() / 100) === parseInt(t.getYear() / 100);
 				}
 			},
 			_areDatesInNeighborView(i, e, t) {
 				switch (i) {
-					case Qi.MONTH:
+					case en.MONTH:
 						return (
 							(n = e.getMonth()),
 							(r = t.getMonth()),
 							(o = Math.abs(n - r)),
 							Math.min(o, 12 - o) <= 1
 						);
-					case Qi.YEAR:
+					case en.YEAR:
 						return Math.abs(e.getYear() - t.getYear()) <= 1;
-					case Qi.DECADE:
+					case en.DECADE:
 						return Math.abs(e.getYear() - t.getYear()) <= 10;
-					case Qi.CENTURY:
+					case en.CENTURY:
 						return Math.abs(e.getYear() - t.getYear()) <= 100;
 				}
 				var n, r, o;
@@ -53262,13 +53262,13 @@ Interoperability between different versions of the products listed herein cannot
 			},
 			_getViewsOffset(i, e) {
 				var t = this.option('zoomLevel');
-				if (t === Qi.MONTH) return this._getMonthsOffset(i, e);
+				if (t === en.MONTH) return this._getMonthsOffset(i, e);
 				var n;
 				switch (t) {
-					case Qi.CENTURY:
+					case en.CENTURY:
 						n = 100;
 						break;
-					case Qi.DECADE:
+					case en.DECADE:
 						n = 10;
 						break;
 					default:
@@ -55044,7 +55044,7 @@ Interoperability between different versions of the products listed herein cannot
 				return Oc.aria;
 			},
 		},
-		vd = class extends zr {
+		xd = class extends zr {
 			constructor(e) {
 				super(e),
 					(this.editorRef = Bt()),
@@ -55160,14 +55160,14 @@ Interoperability between different versions of the products listed herein cannot
 			return (t[o] = r), t;
 		}, {});
 	}
-	vd.defaultProps = qCe;
+	xd.defaultProps = qCe;
 	var UU = [];
 	function KU(i) {
 		UU.push(i),
-			(vd.defaultProps = Object.create(
+			(xd.defaultProps = Object.create(
 				Object.prototype,
 				A(
-					Object.getOwnPropertyDescriptors(vd.defaultProps),
+					Object.getOwnPropertyDescriptors(xd.defaultProps),
 					Object.getOwnPropertyDescriptors(YCe(go(UU))),
 				),
 			));
@@ -55232,7 +55232,7 @@ Interoperability between different versions of the products listed herein cannot
 			};
 		}
 		get _viewComponent() {
-			return vd;
+			return xd;
 		}
 	};
 	ae('dxCheckBox', Uc);
@@ -56099,7 +56099,7 @@ Interoperability between different versions of the products listed herein cannot
 				}
 			},
 		}),
-		Cd = fxe;
+		yd = fxe;
 	var gxe = 'dx-numberbox-spin',
 		mxe = 'dx-numberbox-spin-container',
 		_xe = 'dx-numberbox-spin-touch-friendly',
@@ -56111,8 +56111,8 @@ Interoperability between different versions of the products listed herein cannot
 					s = n._createAction(a => n._spinButtonsPointerDownHandler(a));
 				y.off(t, r),
 					y.on(t, r, a => s({ event: a })),
-					Cd.getInstance(o.eq(0)).option('onChange', a => n._spinUpChangeHandler(a)),
-					Cd.getInstance(o.eq(1)).option('onChange', a => n._spinDownChangeHandler(a));
+					yd.getInstance(o.eq(0)).option('onChange', a => n._spinUpChangeHandler(a)),
+					yd.getInstance(o.eq(1)).option('onChange', a => n._spinDownChangeHandler(a));
 			}
 			_create() {
 				var { editor: e } = this,
@@ -56122,8 +56122,8 @@ Interoperability between different versions of the products listed herein cannot
 					o = this._getOptions();
 				return (
 					this._addToContainer(t),
-					e._createComponent(n, Cd, x({ direction: 'up' }, o)),
-					e._createComponent(r, Cd, x({ direction: 'down' }, o)),
+					e._createComponent(n, yd, x({ direction: 'up' }, o)),
+					e._createComponent(r, yd, x({ direction: 'down' }, o)),
 					this._legacyRender(e.$element(), this._isTouchFriendly(), o.visible),
 					{ instance: t, $element: t }
 				);
@@ -56153,8 +56153,8 @@ Interoperability between different versions of the products listed herein cannot
 						o = this._isVisible(),
 						s = this._isTouchFriendly(),
 						a = n.children(),
-						l = Cd.getInstance(a.eq(0)),
-						d = Cd.getInstance(a.eq(1)),
+						l = yd.getInstance(a.eq(0)),
+						d = yd.getInstance(a.eq(1)),
 						u = this._getOptions();
 					l.option(u), d.option(u), this._legacyRender(r, s, o);
 				}
@@ -57256,7 +57256,7 @@ Interoperability between different versions of the products listed herein cannot
 		}),
 		g2 = Ixe;
 	var Yc = 'expanded',
-		xd = 'selected',
+		Dd = 'selected',
 		Txe = 'disabled';
 	bo.setEditorClass(Za);
 	var Mxe = Ee.inherit({
@@ -57303,7 +57303,7 @@ Interoperability between different versions of the products listed herein cannot
 			_updateSelection() {
 				this.options.recursiveSelection &&
 					(this._setChildrenSelection(), this._setParentSelection()),
-					(this._selectedNodesKeys = this._updateNodesKeysArray(xd));
+					(this._selectedNodesKeys = this._updateNodesKeysArray(Dd));
 			},
 			_updateExpansion(i) {
 				this.options.recursiveExpansion &&
@@ -57351,7 +57351,7 @@ Interoperability between different versions of the products listed herein cannot
 						t.internalFields.parentKey !== i.options.rootValue &&
 						i._iterateParents(t, r => {
 							var o = i._calculateSelectedState(r);
-							i._setFieldState(r, xd, o);
+							i._setFieldState(r, Dd, o);
 						});
 				});
 			},
@@ -57418,7 +57418,7 @@ Interoperability between different versions of the products listed herein cannot
 			_toggleChildrenSelection(i, e) {
 				var t = this;
 				this._iterateChildren(i, !0, n => {
-					t._isNodeVisible(n) && t._setFieldState(n, xd, e);
+					t._isNodeVisible(n) && t._setFieldState(n, Dd, e);
 				});
 			},
 			_setFieldState(i, e, t) {
@@ -57529,12 +57529,12 @@ Interoperability between different versions of the products listed herein cannot
 						t || n ? this._initialDataStructure : this._dataStructure,
 						i,
 					);
-				this._setFieldState(r, xd, e),
+				this._setFieldState(r, Dd, e),
 					this.options.recursiveSelection &&
 						!t &&
 						(e ? this._setChildrenSelection() : this._toggleChildrenSelection(r, e),
 						this._setParentSelection()),
-					(this._selectedNodesKeys = this._updateNodesKeysArray(xd));
+					(this._selectedNodesKeys = this._updateNodesKeysArray(Dd));
 			},
 			_isSingleModeUnselect(i) {
 				return !this.options.multipleSelection && !i;
@@ -57551,9 +57551,9 @@ Interoperability between different versions of the products listed herein cannot
 							? this._initialDataStructure
 							: this._dataStructure;
 					O(n, (r, o) => {
-						e._isNodeVisible(o) && e._setFieldState(o, xd, i);
+						e._isNodeVisible(o) && e._setFieldState(o, Dd, i);
 					}),
-						(e._selectedNodesKeys = e._updateNodesKeysArray(xd)),
+						(e._selectedNodesKeys = e._updateNodesKeysArray(Dd)),
 						!i && e.options.selectionRequired && e.toggleSelection(t, !0);
 				}
 			},
@@ -59700,7 +59700,7 @@ Interoperability between different versions of the products listed herein cannot
 				e[i.summaryType];
 			return tK(i.value, {
 				format: i.valueFormat,
-				getDisplayFormat: n => (t ? Zi(t, n, i.columnCaption) : n),
+				getDisplayFormat: n => (t ? Qi(t, n, i.columnCaption) : n),
 				customizeText: i.customizeText,
 			});
 		},
@@ -61476,7 +61476,7 @@ Interoperability between different versions of the products listed herein cannot
 				return e.filterOperations === e.defaultFilterOperations && RT(o), o;
 			}
 		},
-		yd = function i(e, t, n, r) {
+		bd = function i(e, t, n, r) {
 			var o = [];
 			return (
 				t &&
@@ -61656,7 +61656,7 @@ Interoperability between different versions of the products listed herein cannot
 				});
 		},
 		NT = function (i, e) {
-			td(i._columns, 'groupIndex', e, t => {
+			nd(i._columns, 'groupIndex', e, t => {
 				var { grouped: n } = t;
 				return delete t.grouped, n;
 			});
@@ -61665,7 +61665,7 @@ Interoperability between different versions of the products listed herein cannot
 			O(i._columns, (t, n) => {
 				v(n.sortIndex) && !jf(n.sortOrder) && delete n.sortIndex;
 			}),
-				td(i._columns, 'sortIndex', e, t => !v(t.groupIndex) && jf(t.sortOrder));
+				nd(i._columns, 'sortIndex', e, t => !v(t.groupIndex) && jf(t.sortOrder));
 		},
 		_De = function (i, e) {
 			for (
@@ -61682,7 +61682,7 @@ Interoperability between different versions of the products listed herein cannot
 				var l = al(a, r.columnParentByIndex);
 				l.length ? o.push(t) : n.push(t);
 			}
-			td(o, 'visibleIndex', e), td(n, 'visibleIndex', e);
+			nd(o, 'visibleIndex', e), nd(n, 'visibleIndex', e);
 		},
 		cx = function (i, e, t) {
 			var n = X(e) ? e.rowIndex : null,
@@ -61759,7 +61759,7 @@ Interoperability between different versions of the products listed herein cannot
 						f(n, _) < 0 &&
 						((l = Uf(i, _.added)), c(l, _), o.push(l), _.added.columns && (m = !0));
 				}
-				m && (CK(i), (o = yd(i, o))), Dd(i, o);
+				m && (CK(i), (o = bd(i, o))), Od(i, o);
 			}
 		},
 		ll = function (i, e) {
@@ -61768,7 +61768,7 @@ Interoperability between different versions of the products listed herein cannot
 		Kf = function (i) {
 			i.resetColumnsCache();
 		};
-	function Dd(i, e) {
+	function Od(i, e) {
 		(i._previousColumns = i._columns), (i._columns = e), Kf(i), i.updateColumnDataTypes();
 	}
 	var So = function (i, e, t, n) {
@@ -62036,11 +62036,11 @@ Interoperability between different versions of the products listed herein cannot
 					(this._columns = this._columns || []),
 					(this._isColumnsFromOptions = !!t),
 					this._isColumnsFromOptions
-						? (Dd(this, t ? yd(this, t) : []), VT(this))
-						: Dd(
+						? (Od(this, t ? bd(this, t) : []), VT(this))
+						: Od(
 								this,
 								this._columnsUserState
-									? yd(this, this._columnsUserState)
+									? bd(this, this._columnsUserState)
 									: this._columns,
 							),
 					yK(this),
@@ -62190,7 +62190,7 @@ Interoperability between different versions of the products listed herein cannot
 						if (!this._isColumnsFromOptions) {
 							var o = vK(this, e);
 							o.length &&
-								(Dd(this, o),
+								(Od(this, o),
 								(this._dataSourceColumnsCount = this._columns.length),
 								VT(this));
 						}
@@ -62835,7 +62835,7 @@ Interoperability between different versions of the products listed herein cannot
 				var t = this.option('customizeColumns');
 				if (t) {
 					var n = e.some(r => X(r.ownerBand));
-					n && ll(this), t(e), Dd(this, yd(this, e));
+					n && ll(this), t(e), Od(this, bd(this, e));
 				}
 			}
 			updateColumns(e, t, n) {
@@ -62922,7 +62922,7 @@ Interoperability between different versions of the products listed herein cannot
 						O(a, (E, T) => {
 							V(T.selector) || r._columns.push(T.selector);
 						}),
-						Dd(r, yd(r, r._columns))),
+						Od(r, bd(r, r._columns))),
 						(_ || (!d && !r._hasUserState)) &&
 							(b || S) &&
 							(s(r._columns, l, 'groupIndex'),
@@ -63009,7 +63009,7 @@ Interoperability between different versions of the products listed herein cannot
 				var t = Uf(this, e),
 					n = this._columns.length;
 				this._columns.push(t),
-					t.isBand && ((this._columns = yd(this, this._columns)), (t = this._columns[n])),
+					t.isBand && ((this._columns = bd(this, this._columns)), (t = this._columns[n])),
 					(t.added = e),
 					ll(this, t),
 					this.updateColumns(this._dataSource),
@@ -64248,7 +64248,7 @@ Interoperability between different versions of the products listed herein cannot
 				return e instanceof Xo;
 			}
 			isCustomStore(e) {
-				return (e = e || this.store()), e instanceof ed;
+				return (e = e || this.store()), e instanceof id;
 			}
 			_createDataSourceAdapter(e) {
 				var t = this.option('remoteOperations'),
@@ -68727,7 +68727,7 @@ Interoperability between different versions of the products listed herein cannot
 	var D4 = 'dx-editor-cell',
 		F0e = 'dx-row',
 		y4 = 'dx-selection',
-		bd = 'dx-select-checkbox',
+		Sd = 'dx-select-checkbox',
 		P0e = 'dx-select-checkboxes-hidden',
 		b4 = 'dx-command-select',
 		k0e = 'dx-selection-disabled',
@@ -69218,7 +69218,7 @@ Interoperability between different versions of the products listed herein cannot
 				}
 				_updateSelectAllValue() {
 					var e = this.element(),
-						t = e && e.find('.'.concat(bd));
+						t = e && e.find('.'.concat(Sd));
 					if (e && t.length && this.option('selection.mode') === 'multiple') {
 						var n = this._selectionController.isSelectAll(),
 							r = n !== !1,
@@ -69240,7 +69240,7 @@ Interoperability between different versions of the products listed herein cannot
 				_renderSelectAllCheckBox(e, t) {
 					var n = this,
 						r = n._dataController.isEmpty(),
-						o = p('<div>').appendTo(e).addClass(bd);
+						o = p('<div>').appendTo(e).addClass(Sd);
 					return (
 						n.setAria('label', M.format('dxDataGrid-ariaSelectAll'), o),
 						n._editorFactoryController.createEditor(
@@ -69286,8 +69286,8 @@ Interoperability between different versions of the products listed herein cannot
 						we,
 						this.createAction(t => {
 							var { event: n } = t;
-							p(n.target).closest('.'.concat(bd)).length ||
-								y.trigger(p(n.currentTarget).children('.'.concat(bd)), we),
+							p(n.target).closest('.'.concat(Sd)).length ||
+								y.trigger(p(n.currentTarget).children('.'.concat(Sd)), we),
 								n.preventDefault();
 						}),
 					);
@@ -69303,7 +69303,7 @@ Interoperability between different versions of the products listed herein cannot
 						: B.setEmptyText(e);
 				}
 				_renderSelectCheckBox(e, t) {
-					var n = p('<div>').addClass(bd).appendTo(e);
+					var n = p('<div>').addClass(Sd).appendTo(e);
 					return (
 						this.setAria('label', M.format('dxDataGrid-ariaSelectRow'), n),
 						this._editorFactoryController.createEditor(
@@ -69336,7 +69336,7 @@ Interoperability between different versions of the products listed herein cannot
 								this._selectionController.changeItemSelection(r, {
 									shift: n.shiftKey,
 								}),
-								p(n.target).closest('.'.concat(bd)).length &&
+								p(n.target).closest('.'.concat(Sd)).length &&
 									this._dataController.updateItems({
 										changeType: 'updateSelection',
 										itemIndexes: [r],
@@ -69359,7 +69359,7 @@ Interoperability between different versions of the products listed herein cannot
 										var { isSelected: d } = e.items[a];
 										l
 											.toggleClass(y4, d === void 0 ? !1 : d)
-											.find('.'.concat(bd))
+											.find('.'.concat(Sd))
 											.dxCheckBox('option', 'value', d),
 											t.setAria('selected', d, l);
 									}
@@ -70735,7 +70735,7 @@ Interoperability between different versions of the products listed herein cannot
 					{ scrollDirection: t, rtlEnabled: n } = this.option(),
 					r = { top: 0, left: 0 },
 					o = fC(_C, i);
-				if (t !== hd) {
+				if (t !== fd) {
 					var s = p(e.container()).get(0);
 					r.left = n ? o.left + i.offsetWidth - s.clientWidth : o.left;
 				}
@@ -74320,7 +74320,7 @@ Interoperability between different versions of the products listed herein cannot
 						baseSize: 'auto',
 						template: this._renderField.bind(this),
 					}),
-					this._createComponent(i, _d, {
+					this._createComponent(i, Cd, {
 						height: '100%',
 						width: '100%',
 						direction: 'col',
@@ -74379,7 +74379,7 @@ Interoperability between different versions of the products listed herein cannot
 					this._createHourBox(i),
 					this._createMinuteBox(),
 					i && this._createFormat12Box(),
-					this._createComponent(p('<div>').addClass(gOe), _d, {
+					this._createComponent(p('<div>').addClass(gOe), Cd, {
 						direction: 'row',
 						align: 'center',
 						crossAlign: 'center',
@@ -74599,7 +74599,7 @@ Interoperability between different versions of the products listed herein cannot
 			renderPopupContent() {
 				this.callBase(), (this._currentAdaptiveMode = this._isShrinkView());
 				var i = this._getPopup().$content();
-				this._box = this.dateBox._createComponent(p('<div>').appendTo(i), _d, {
+				this._box = this.dateBox._createComponent(p('<div>').appendTo(i), Cd, {
 					direction: 'row',
 					crossAlign: 'stretch',
 					items: this._getBoxItems(),
@@ -74654,13 +74654,13 @@ Interoperability between different versions of the products listed herein cannot
 			(this.DIRECTION_HORIZONTAL = 'horizontal'),
 				(this.DIRECTION_VERTICAL = 'vertical'),
 				(this.DIRECTION_BOTH = 'both'),
-				(this.direction = e ?? hd);
+				(this.direction = e ?? fd);
 		}
 		get isHorizontal() {
 			return this.direction === gC || this.direction === mC;
 		}
 		get isVertical() {
-			return this.direction === hd || this.direction === mC;
+			return this.direction === fd || this.direction === mC;
 		}
 		get isBoth() {
 			return this.direction === mC;
@@ -75177,7 +75177,7 @@ Interoperability between different versions of the products listed herein cannot
 			},
 			_renderWidget() {
 				if (
-					(Yl(this.dateBox.option('mode')) && this.dateBox._isNativeType()) ||
+					(Xl(this.dateBox.option('mode')) && this.dateBox._isNativeType()) ||
 					this.dateBox.option('readOnly')
 				) {
 					this._widget && (this._widget.$element().remove(), (this._widget = null));
@@ -75400,7 +75400,7 @@ Interoperability between different versions of the products listed herein cannot
 				var i = this.dateBox.option('type');
 				return (
 					Ct.SUPPORTED_FORMATS.includes(i)
-						? i === 'datetime' && !Yl(i) && (i = 'datetime-local')
+						? i === 'datetime' && !Xl(i) && (i = 'datetime-local')
 						: (i = 'date'),
 					i
 				);
@@ -75722,7 +75722,7 @@ Interoperability between different versions of the products listed herein cannot
 				}
 				return t;
 			},
-			_getFormatByMode: i => (Yl(i) ? null : Ct.FORMATS_MAP[i]),
+			_getFormatByMode: i => (Xl(i) ? null : Ct.FORMATS_MAP[i]),
 			_valueChangeEventHandler(i) {
 				var { text: e, type: t, validationError: n } = this.option(),
 					r = this.dateOption('value');
@@ -76967,13 +76967,13 @@ Interoperability between different versions of the products listed herein cannot
 	q.registerModule('editorFactory', zq);
 	var Nx = ee(),
 		gSe = { text: 'OK', onClick: () => !0 },
-		Od = 'dx-dialog',
-		mSe = ''.concat(Od, '-wrapper'),
-		_Se = ''.concat(Od, '-root'),
-		vSe = ''.concat(Od, '-content'),
-		CSe = ''.concat(Od, '-message'),
-		xSe = ''.concat(Od, '-buttons'),
-		ySe = ''.concat(Od, '-button'),
+		wd = 'dx-dialog',
+		mSe = ''.concat(wd, '-wrapper'),
+		_Se = ''.concat(wd, '-root'),
+		vSe = ''.concat(wd, '-content'),
+		CSe = ''.concat(wd, '-message'),
+		xSe = ''.concat(wd, '-buttons'),
+		ySe = ''.concat(wd, '-button'),
 		Gq = 'dx-button',
 		DSe = () => (Kt() ? { stylingMode: 'contained', type: 'default' } : {}),
 		bSe = () => (Kt() ? { stylingMode: 'outlined', type: 'default' } : {}),
@@ -76981,7 +76981,7 @@ Interoperability between different versions of the products listed herein cannot
 			var e,
 				t = I();
 			i = i || {};
-			var n = p('<div>').addClass(Od).appendTo(ur()),
+			var n = p('<div>').addClass(wd).appendTo(ur()),
 				r = 'message' in i,
 				o = 'messageHtml' in i;
 			r && fe.log('W1013');
@@ -77096,7 +77096,7 @@ Interoperability between different versions of the products listed herein cannot
 		wo = 'dx-row',
 		jq = 'dx-cell-modified',
 		VM = 'dx-selection',
-		Sd = 'edit-form',
+		Ed = 'edit-form',
 		Yr = 'insert',
 		Eo = 'remove',
 		ah = 'editing.popup',
@@ -77208,7 +77208,7 @@ Interoperability between different versions of the products listed herein cannot
 		},
 		O3 = () => ''.concat(qM).concat(new je()),
 		S3 = i => typeof i == 'string' && i.startsWith(qM) && i.length === qM.length + SSe,
-		wd = (i, e) => {
+		Id = (i, e) => {
 			var t = -1;
 			return (
 				i.some((n, r) => {
@@ -77452,12 +77452,12 @@ Interoperability between different versions of the products listed herein cannot
 					r = (e.column.buttons || []).slice();
 				return (
 					n
-						? ((t = wd(r, 'edit')),
+						? ((t = Id(r, 'edit')),
 							t >= 0 &&
-								(wd(r, 'save') < 0 && r.splice(t + 1, 0, 'save'),
-								wd(r, 'cancel') < 0 && r.splice(wd(r, 'save') + 1, 0, 'cancel')),
-							(t = wd(r, 'delete')),
-							t >= 0 && wd(r, 'undelete') < 0 && r.splice(t + 1, 0, 'undelete'))
+								(Id(r, 'save') < 0 && r.splice(t + 1, 0, 'save'),
+								Id(r, 'cancel') < 0 && r.splice(Id(r, 'save') + 1, 0, 'cancel')),
+							(t = Id(r, 'delete')),
+							t >= 0 && Id(r, 'undelete') < 0 && r.splice(t + 1, 0, 'undelete'))
 						: (r = c3.slice()),
 					r.map(o => this._getButtonConfig(o, e))
 				);
@@ -78991,7 +78991,7 @@ Interoperability between different versions of the products listed herein cannot
 					super._rowClick.apply(this, arguments);
 				}
 				_rowClick(e) {
-					var t = p(e.rowElement).hasClass(this.addWidgetPrefix(Sd));
+					var t = p(e.rowElement).hasClass(this.addWidgetPrefix(Ed));
 					(e.event[Vx] = this.component),
 						!this._editCellByClick(e, 'click') &&
 							!t &&
@@ -79251,7 +79251,7 @@ Interoperability between different versions of the products listed herein cannot
 						r &&
 							(t.addClass(KM),
 							t.removeClass(VM),
-							e.rowType === 'detail' && t.addClass(this.addWidgetPrefix(Sd)));
+							e.rowType === 'detail' && t.addClass(this.addWidgetPrefix(Ed)));
 					}
 					return t;
 				}
@@ -79466,7 +79466,7 @@ Interoperability between different versions of the products listed herein cannot
 						);
 					x(n, this._rootBoxConfig(n.items)),
 						(this._$root = p('<div>').appendTo(this._itemContainer())),
-						this._createComponent(this._$root, _d, n);
+						this._createComponent(this._$root, Cd, n);
 				}
 			},
 			_rootBoxConfig(i) {
@@ -80301,7 +80301,7 @@ Interoperability between different versions of the products listed herein cannot
 			if (f)
 				if (u.validationRules) Be = u.validationRules;
 				else {
-					var kt = Zi(N, Pe || '');
+					var kt = Qi(N, Pe || '');
 					Be = u.isRequired ? [{ type: 'required', message: kt }] : null;
 				}
 			Array.isArray(Be) &&
@@ -80637,7 +80637,7 @@ Interoperability between different versions of the products listed herein cannot
 				}
 			},
 			_sortItems() {
-				td(this._items, 'visibleIndex'), this._sortIndexes();
+				nd(this._items, 'visibleIndex'), this._sortIndexes();
 			},
 			_sortIndexes() {
 				this._items.sort((i, e) => {
@@ -81695,7 +81695,7 @@ Interoperability between different versions of the products listed herein cannot
 		_A = { horizontal: 'horizontal', vertical: 'vertical' },
 		Yx = { top: 'top', right: 'right', bottom: 'bottom', left: 'left' },
 		RY = { horizontal: 'horizontal', vertical: 'vertical' },
-		Ed = { top: 'top', end: 'end', bottom: 'bottom', start: 'start' },
+		Td = { top: 'top', end: 'end', bottom: 'bottom', start: 'start' },
 		FY = { primary: 'primary', secondary: 'secondary' },
 		vA = ic.inherit({
 			_activeStateUnit: '.'.concat(DY),
@@ -81707,7 +81707,7 @@ Interoperability between different versions of the products listed herein cannot
 					scrollingEnabled: !0,
 					selectionMode: 'single',
 					orientation: _A.horizontal,
-					iconPosition: Ed.start,
+					iconPosition: Td.start,
 					stylingMode: FY.primary,
 					activeStateEnabled: !0,
 					selectionRequired: !1,
@@ -81733,11 +81733,11 @@ Interoperability between different versions of the products listed herein cannot
 					},
 					{
 						device: () => Kt(i),
-						options: { iconPosition: Ed.top, stylingMode: FY.secondary },
+						options: { iconPosition: Td.top, stylingMode: FY.secondary },
 					},
 					{
 						device: () => Vt(i),
-						options: { useInkRipple: !0, selectOnFocus: !1, iconPosition: Ed.top },
+						options: { useInkRipple: !0, selectOnFocus: !1, iconPosition: Td.top },
 					},
 				]);
 			},
@@ -82046,13 +82046,13 @@ Interoperability between different versions of the products listed herein cannot
 			_getTabsIconPositionClass() {
 				var i = this.option('iconPosition');
 				switch (i) {
-					case Ed.top:
+					case Td.top:
 						return gg.top;
-					case Ed.end:
+					case Td.end:
 						return gg.end;
-					case Ed.bottom:
+					case Td.bottom:
 						return gg.bottom;
-					case Ed.start:
+					case Td.start:
 					default:
 						return gg.start;
 				}
@@ -82185,7 +82185,7 @@ Interoperability between different versions of the products listed herein cannot
 			bottom: 'dx-tabpanel-tabs-position-bottom',
 			left: 'dx-tabpanel-tabs-position-left',
 		},
-		Id = { top: 'top', right: 'right', bottom: 'bottom', left: 'left' },
+		Md = { top: 'top', right: 'right', bottom: 'bottom', left: 'left' },
 		Xwe = { top: 'bottom', right: 'left', bottom: 'top', left: 'right' },
 		NY = { horizontal: 'horizontal', vertical: 'vertical' },
 		LY = { top: 'top', end: 'end', bottom: 'bottom', start: 'start' },
@@ -82198,7 +82198,7 @@ Interoperability between different versions of the products listed herein cannot
 					showNavButtons: !1,
 					scrollByContent: !0,
 					scrollingEnabled: !0,
-					tabsPosition: Id.top,
+					tabsPosition: Md.top,
 					iconPosition: LY.start,
 					stylingMode: VY.primary,
 					onTitleClick: null,
@@ -82346,18 +82346,18 @@ Interoperability between different versions of the products listed herein cannot
 			},
 			_getTabsOrientation() {
 				var { tabsPosition: i } = this.option();
-				return [Id.right, Id.left].includes(i) ? NY.vertical : NY.horizontal;
+				return [Md.right, Md.left].includes(i) ? NY.vertical : NY.horizontal;
 			},
 			_getTabPanelTabsPositionClass() {
 				var i = this.option('tabsPosition');
 				switch (i) {
-					case Id.right:
+					case Md.right:
 						return hh.right;
-					case Id.bottom:
+					case Md.bottom:
 						return hh.bottom;
-					case Id.left:
+					case Md.left:
 						return hh.left;
-					case Id.top:
+					case Md.top:
 					default:
 						return hh.top;
 				}
@@ -82533,7 +82533,7 @@ Interoperability between different versions of the products listed herein cannot
 					Zx(i.title) === e ||
 					(i.itemType === 'group' && Zx(i.caption) === e)
 				: !1,
-		Td = (i, e) => ''.concat(i, '.').concat(e),
+		Ad = (i, e) => ''.concat(i, '.').concat(e),
 		yA = i => {
 			var e = i.split('.');
 			return e[e.length - 1].replace(/\[\d+]/, '');
@@ -82620,7 +82620,7 @@ Interoperability between different versions of the products listed herein cannot
 				if (e) {
 					var { optionName: t, item: n, value: r } = this._options,
 						o = this._itemsRunTimeInfo.findItemIndexByItem(n);
-					if (o >= 0) return e.option(Td('items['.concat(o, ']'), t), r), !0;
+					if (o >= 0) return e.option(Ad('items['.concat(o, ']'), t), r), !0;
 				}
 				return !1;
 			}
@@ -83336,10 +83336,10 @@ Interoperability between different versions of the products listed herein cannot
 						l = this._getItemPath(t.slice(0, a)),
 						d = this._itemsRunTimeInfo.findGroupOrTabLayoutManagerByPath(l);
 					if (d) {
-						var u = Td(t[a], n);
+						var u = Ad(t[a], n);
 						if (n === 'editorType' && d.option(u) !== e) return !1;
 						if (n === 'visible') {
-							var c = this.option(Td(l, 'items'));
+							var c = this.option(Ad(l, 'items'));
 							if (c && c.length) {
 								var f = d.option('items');
 								c.forEach((m, _) => {
@@ -83358,7 +83358,7 @@ Interoperability between different versions of the products listed herein cannot
 				return (
 					this.beginUpdate(),
 					O(e, (n, r) => {
-						if (((t = this._tryChangeLayoutManagerItemOption(Td(i, n), r)), !t))
+						if (((t = this._tryChangeLayoutManagerItemOption(Ad(i, n), r)), !t))
 							return !1;
 					}),
 					this.endUpdate(),
@@ -83602,7 +83602,7 @@ Interoperability between different versions of the products listed herein cannot
 						case 3:
 							var s = this._tryCreateItemOptionAction(e, r, t, r[e], o);
 							this._changeItemOption(r, e, t);
-							var a = Td(o, e);
+							var a = Ad(o, e);
 							!this._tryExecuteItemOptionAction(s) &&
 								!this._tryChangeLayoutManagerItemOption(a, t) &&
 								this.option('items', n);
@@ -87859,11 +87859,11 @@ Interoperability between different versions of the products listed herein cannot
 			}
 		},
 		uy = BA;
-	var Md = 'dx-menu',
-		LEe = ''.concat(Md, '-vertical'),
-		D5 = ''.concat(Md, '-horizontal'),
-		zA = ''.concat(Md, '-item'),
-		b5 = ''.concat(Md, '-items-container'),
+	var Rd = 'dx-menu',
+		LEe = ''.concat(Rd, '-vertical'),
+		D5 = ''.concat(Rd, '-horizontal'),
+		zA = ''.concat(Rd, '-item'),
+		b5 = ''.concat(Rd, '-items-container'),
 		HA = ''.concat(zA, '-expanded'),
 		cy = 'dx-context-menu',
 		WA = ''.concat(cy, '-container-border'),
@@ -87872,8 +87872,8 @@ Interoperability between different versions of the products listed herein cannot
 		HEe = 'dx-state-disabled',
 		O5 = 'dx-state-hover',
 		WEe = 'dx-state-active',
-		hy = ''.concat(Md, '-adaptive-mode'),
-		S5 = ''.concat(Md, '-hamburger-button'),
+		hy = ''.concat(Rd, '-adaptive-mode'),
+		S5 = ''.concat(Rd, '-hamburger-button'),
 		zEe = ''.concat(hy, '-overlay-wrapper'),
 		GEe = 'up',
 		$Ee = 'down',
@@ -88020,7 +88020,7 @@ Interoperability between different versions of the products listed herein cannot
 			}
 			_initMarkup() {
 				(this._visibleSubmenu = null),
-					this.$element().addClass(Md),
+					this.$element().addClass(Rd),
 					super._initMarkup(),
 					this._addCustomCssClass(this.$element()),
 					this.setAria('role', 'menubar');
@@ -88566,7 +88566,7 @@ Interoperability between different versions of the products listed herein cannot
 		YEe = 'filter-range-end',
 		T5 = 'dx-menu',
 		M5 = 'dx-editor-with-menu',
-		Ad = 'dx-editor-container',
+		Fd = 'dx-editor-container',
 		JA = 'dx-editor-cell',
 		JEe = 'dx-filter-menu',
 		XEe = 'dx-apply-button',
@@ -88706,13 +88706,13 @@ Interoperability between different versions of the products listed herein cannot
 								)) !== null && t !== void 0
 									? t
 									: p()),
-							(o = r.find('.'.concat(Ad)).first()),
+							(o = r.find('.'.concat(Fd)).first()),
 							n.filterValue || n.bufferedFilterValue)
 						) {
 							this._updateEditorValue(d, o);
 							var u = r.find('.'.concat(this.addWidgetPrefix(fy))).data('dxOverlay');
 							u &&
-								((s = u.$content().find('.'.concat(Ad))),
+								((s = u.$content().find('.'.concat(Fd))),
 								this._updateEditorValue(d, s.first()),
 								this._updateEditorValue(d, s.last())),
 								(!u || !u.option('visible')) &&
@@ -88775,7 +88775,7 @@ Interoperability between different versions of the products listed herein cannot
 						contentTemplate(l) {
 							var d,
 								u = p('<div>')
-									.addClass(''.concat(Ad, ' ').concat(n.addWidgetPrefix(gy)))
+									.addClass(''.concat(Fd, ' ').concat(n.addWidgetPrefix(gy)))
 									.appendTo(l);
 							return (
 								(t = n._columnsController.columnOption(t.index)),
@@ -88792,7 +88792,7 @@ Interoperability between different versions of the products listed herein cannot
 										y.trigger(f, 'focus'));
 								}),
 								(u = p('<div>')
-									.addClass(''.concat(Ad, ' ').concat(n.addWidgetPrefix(YEe)))
+									.addClass(''.concat(Fd, ' ').concat(n.addWidgetPrefix(YEe)))
 									.appendTo(l)),
 								(d = n._getEditorOptions(u, t)),
 								(d.sharedData = r),
@@ -88808,7 +88808,7 @@ Interoperability between different versions of the products listed herein cannot
 							);
 						},
 						onShown(l) {
-							var d = l.component.$content().find('.'.concat(Ad)).first();
+							var d = l.component.$content().find('.'.concat(Fd)).first();
 							y.trigger(d.find(yg), 'focus');
 						},
 						onHidden() {
@@ -88865,7 +88865,7 @@ Interoperability between different versions of the products listed herein cannot
 						this.setAria('label', M.format('dxDataGrid-ariaFilterCell'), r),
 						r.addClass(JA);
 					var o = p('<div>').appendTo(r),
-						s = p('<div>').addClass(Ad).appendTo(o);
+						s = p('<div>').addClass(Fd).appendTo(o);
 					if (vs(this, n) === 'between') this._renderFilterRangeContent(r, n);
 					else {
 						var a = this._getEditorOptions(s, n);
@@ -88939,7 +88939,7 @@ Interoperability between different versions of the products listed herein cannot
 				}
 				_renderFilterRangeContent(e, t) {
 					var n = this,
-						r = e.find('.'.concat(Ad)).first();
+						r = e.find('.'.concat(Fd)).first();
 					r.empty();
 					var o = p('<div>').addClass(UA).attr('tabindex', this.option('tabIndex'));
 					y.on(o, 'focusin', () => {
@@ -90241,25 +90241,25 @@ Interoperability between different versions of the products listed herein cannot
 		var t = i.format || SIe[i.dataType];
 		return UC.format(e, t);
 	}
-	function Rd(i) {
+	function Pd(i) {
 		return i && i.length > 1 && i[0] === '!' && !Ei(i);
 	}
 	function pa(i) {
-		return Rd(i) ? i[1] : i;
+		return Pd(i) ? i[1] : i;
 	}
 	function RIe(i, e) {
-		return Rd(i) ? (i[1] = e) : (i = e), i;
+		return Pd(i) ? (i[1] = e) : (i = e), i;
 	}
 	function FIe(i, e) {
 		(function (t) {
 			return t.indexOf('!') !== -1;
 		})(e)
-			? Rd(i) ||
+			? Pd(i) ||
 				(function (t) {
 					var n = t.slice(0);
 					(t.length = 0), t.push('!', n);
 				})(i)
-			: Rd(i) &&
+			: Pd(i) &&
 				(function (t) {
 					var n = pa(t);
 					(t.length = 0), [].push.apply(t, n);
@@ -90419,12 +90419,12 @@ Interoperability between different versions of the products listed herein cannot
 				? ((i = x(!0, [], i)),
 					Ei(i)
 						? rR(vy(i, e), t)
-						: Rd(i)
+						: Pd(i)
 							? [
 									'!',
 									Ei(i[1])
 										? rR(vy(i[1], e), t)
-										: Rd(i[1])
+										: Pd(i[1])
 											? rR(yy(i[1], e), t)
 											: $5(i[1], e, t),
 								]
@@ -90460,7 +90460,7 @@ Interoperability between different versions of the products listed herein cannot
 	}
 	function ha(i, e, t, n) {
 		if (!v(i)) return null;
-		if (Rd(i)) {
+		if (Pd(i)) {
 			var r = ha(i[1], e, t, n);
 			return ['!', r];
 		}
@@ -90472,14 +90472,14 @@ Interoperability between different versions of the products listed herein cannot
 				: Ei(o[d]) && ((a = j5(o[d], e, t, n)), a && (s.length && s.push(l), s.push(a)));
 		return s.length === 1 && (s = s[0]), s.length ? s : null;
 	}
-	function Fd(i) {
+	function kd(i) {
 		var e = pa(i),
 			t;
 		if (e.length === 0) return null;
 		var n = [];
 		for (t = 0; t < e.length; t++)
 			if (Mo(e[t])) {
-				var r = Fd(e[t]);
+				var r = kd(e[t]);
 				r ? (e[t] = r) : n.push(e[t]);
 			} else Ei(e[t]) && (VIe(e[t]) || n.push(e[t]));
 		for (t = 0; t < n.length; t++) xy(e, n[t]);
@@ -90964,7 +90964,7 @@ Interoperability between different versions of the products listed herein cannot
 								o = p8(n);
 							r && mh(r, t), o && mh(o, t);
 						}),
-					Fd(t)
+					kd(t)
 				);
 			}
 			syncFilterRow(e, t) {
@@ -91210,7 +91210,7 @@ Interoperability between different versions of the products listed herein cannot
 			getFilterExpression() {
 				var e = this._getNormalizedFields(),
 					t = x(!0, [], this._model);
-				return ha(Fd(t), e, this._customOperations, O8);
+				return ha(kd(t), e, this._customOperations, O8);
 			}
 			_getNormalizedFields() {
 				return i8(this.option('fields'));
@@ -91218,8 +91218,8 @@ Interoperability between different versions of the products listed herein cannot
 			_updateFilter() {
 				this._disableInvalidateForValue = !0;
 				var e = x(!0, [], this._model),
-					t = Fd(e),
-					n = Fd(this._getModel(this.option('value')));
+					t = kd(e),
+					n = kd(this._getModel(this.option('value')));
 				JSON.stringify(n) !== JSON.stringify(t) && this.option('value', t),
 					(this._disableInvalidateForValue = !1),
 					this._fireContentReadyAction();
@@ -92713,7 +92713,7 @@ Interoperability between different versions of the products listed herein cannot
 				}
 				get text() {
 					var { pageCount: t, pageIndex: n, totalCount: r } = this.props;
-					return Zi(this.infoText, (n + 1).toString(), t.toString(), r.toString());
+					return Qi(this.infoText, (n + 1).toString(), t.toString(), r.toString());
 				}
 				get restAttributes() {
 					var t = this.props,
@@ -92732,7 +92732,7 @@ Interoperability between different versions of the products listed herein cannot
 			}
 			return (i.defaultProps = STe), i;
 		})();
-	var Pd = Wv(void 0);
+	var Nd = Wv(void 0);
 	var wTe = ['children', 'className', 'label', 'onClick', 'selected', 'tabIndex'],
 		ETe = i => {
 			var {
@@ -92756,7 +92756,7 @@ Interoperability between different versions of the products listed herein cannot
 			);
 		},
 		ITe = { className: '', label: '', tabIndex: 0, selected: !1 },
-		kd = (() => {
+		Ld = (() => {
 			class i extends Ai {
 				constructor(t) {
 					super(t),
@@ -92766,7 +92766,7 @@ Interoperability between different versions of the products listed herein cannot
 						(this.subscribeToClick = this.subscribeToClick.bind(this));
 				}
 				get keyboardContext() {
-					return this.context[Pd.id] ? this.context[Pd.id] : Pd.defaultValue;
+					return this.context[Nd.id] ? this.context[Nd.id] : Nd.defaultValue;
 				}
 				createEffects() {
 					return [
@@ -92827,7 +92827,7 @@ Interoperability between different versions of the products listed herein cannot
 				props: { onClick: n, selected: r },
 				value: o,
 			} = i;
-			return Ue(2, kd, { className: e, label: t, onClick: n, selected: r, children: o });
+			return Ue(2, Ld, { className: e, label: t, onClick: n, selected: r, children: o });
 		},
 		ATe = { index: 0, selected: !1, className: j8 },
 		My = (() => {
@@ -92836,7 +92836,7 @@ Interoperability between different versions of the products listed herein cannot
 					super(t), (this.state = {});
 				}
 				get label() {
-					return Zi(M.getFormatter('dxPager-page'), this.value);
+					return Qi(M.getFormatter('dxPager-page'), this.value);
 				}
 				get value() {
 					return this.props.index + 1;
@@ -92879,7 +92879,7 @@ Interoperability between different versions of the products listed herein cannot
 				});
 			return Cn(t, 0);
 		},
-		Nd = 4;
+		Vd = 4;
 	function Y8(i, e, t) {
 		return i === 1 ? 'high' : i + e === t - 1 ? 'low' : 'both';
 	}
@@ -92946,13 +92946,13 @@ Interoperability between different versions of the products listed herein cannot
 					n === o[0]
 						? (r = n - 1)
 						: n === o[o.length - 1]
-							? (r = n + 2 - Nd)
-							: n < Nd
+							? (r = n + 2 - Vd)
+							: n < Vd
 								? (r = 1)
-								: n >= t - Nd
-									? (r = t - Nd - 1)
+								: n >= t - Vd
+									? (r = t - Vd - 1)
 									: (r = n - 1);
-					var s = Nd,
+					var s = Vd,
 						a = Y8(r, s, t),
 						l = J8(r, s, t, a),
 						{ pageIndexes: d } = l,
@@ -92961,7 +92961,7 @@ Interoperability between different versions of the products listed herein cannot
 				}
 				isSlidingWindowMode() {
 					var { maxPagesCount: t, pageCount: n } = this.props;
-					return n <= Nd || n <= t;
+					return n <= Vd || n <= t;
 				}
 				onPageClick(t) {
 					this.props.pageIndexChange(t);
@@ -92971,7 +92971,7 @@ Interoperability between different versions of the products listed herein cannot
 					if (this.isSlidingWindowMode()) return J8(0, t, t, 'none').pageIndexes;
 					if (this.canReuseSlidingWindow(t, this.props.pageIndex)) {
 						var { slidingWindowIndexes: n } = this.slidingWindowState,
-							r = Y8(n[0], Nd, t);
+							r = Y8(n[0], Vd, t);
 						return X8(n, t, r).pageIndexes;
 					}
 					return this.generatePageIndexes();
@@ -93346,7 +93346,7 @@ Interoperability between different versions of the products listed herein cannot
 			return Cn(
 				[
 					u &&
-						Ue(2, kd, {
+						Ue(2, Ld, {
 							label: XTe(),
 							className: n.className,
 							tabIndex: n.tabIndex,
@@ -93367,7 +93367,7 @@ Interoperability between different versions of the products listed herein cannot
 							pagesCountText: l,
 						}),
 					d &&
-						Ue(2, kd, {
+						Ue(2, Ld, {
 							label: JTe(),
 							className: e.className,
 							tabIndex: e.tabIndex,
@@ -93768,7 +93768,7 @@ Interoperability between different versions of the products listed herein cannot
 			return Cn(
 				e.map(t => {
 					var { className: n, click: r, label: o, text: s } = t;
-					return Ue(2, kd, { className: n, label: o, onClick: r, children: s }, s);
+					return Ue(2, Ld, { className: n, label: o, onClick: r, children: s }, s);
 				}),
 				0,
 			);
@@ -93798,7 +93798,7 @@ Interoperability between different versions of the products listed herein cannot
 									return {
 										className: d,
 										click: this.onPageSizeChange(a),
-										label: Zi(
+										label: Qi(
 											M.getFormatter('dxPager-pageSize'),
 											a || M.getFormatter('dxPager-pageSizesAllText'),
 										),
@@ -94060,7 +94060,7 @@ Interoperability between different versions of the products listed herein cannot
 					return [new et(this.setRootElementRef, [])];
 				}
 				getChildContext() {
-					return A({}, this.context, { [Pd.id]: this.keyboardAction || Pd.defaultValue });
+					return A({}, this.context, { [Nd.id]: this.keyboardAction || Nd.defaultValue });
 				}
 				setRootElementRef() {
 					var { rootElementRef: t } = this.props;
@@ -97208,7 +97208,7 @@ Interoperability between different versions of the products listed herein cannot
 				var t = e && e.get(0);
 				return (
 					t &&
-					(t.style.display === 'none' || (Wy(e) && !e.hasClass(this.addWidgetPrefix(Sd))))
+					(t.style.display === 'none' || (Wy(e) && !e.hasClass(this.addWidgetPrefix(Ed))))
 				);
 			}
 			_allowEditingOnEnterKey() {
@@ -97256,7 +97256,7 @@ Interoperability between different versions of the products listed herein cannot
 				);
 			}
 			_isInsideEditForm(e) {
-				var t = p(e).closest('.'.concat(this.addWidgetPrefix(Sd)));
+				var t = p(e).closest('.'.concat(this.addWidgetPrefix(Ed)));
 				return t.length && this.elementIsInsideGrid(t);
 			}
 			_isMasterDetailCell(e) {
@@ -98419,14 +98419,14 @@ Interoperability between different versions of the products listed herein cannot
 		J6 = 'dx-col-fixed',
 		cAe = 'dx-fixed-columns',
 		nF = 'dx-pointer-events-none',
-		Ld = 'transparent',
+		Bd = 'transparent',
 		X6 = 'dx-group-row',
 		hAe = 'dx-master-detail-row',
 		ga = function (i) {
 			var e = -1;
 			return (
 				O(i, (t, n) => {
-					if (n.command === Ld) return (e = t), !1;
+					if (n.command === Bd) return (e = t), !1;
 				}),
 				e
 			);
@@ -98435,7 +98435,7 @@ Interoperability between different versions of the products listed herein cannot
 			var n = 0;
 			if (i && e && t)
 				for (var r = 0; r < i.length; r++)
-					i[r].command === Ld ? (n += i[r].colspan) : (e[n] < t[r] && (e[n] = t[r]), n++);
+					i[r].command === Bd ? (n += i[r].colspan) : (e[n] < t[r] && (e[n] = t[r]), n++);
 			return e;
 		},
 		rF = i =>
@@ -98450,7 +98450,7 @@ Interoperability between different versions of the products listed herein cannot
 							J6,
 							!!(
 								this._isFixedTableRendering &&
-								(e.fixed || (e.command && e.command !== Ld))
+								(e.fixed || (e.command && e.command !== Bd))
 							),
 						);
 				}
@@ -98585,7 +98585,7 @@ Interoperability between different versions of the products listed herein cannot
 						var o = t.row.cells || [];
 						(r = r.slice()), (t.row.cells = r);
 						for (var s = 0; s < o.length; s++) {
-							if (o[s].column && o[s].column.command === Ld) {
+							if (o[s].column && o[s].column.command === Bd) {
 								n = (o[s].column.colspan || 1) - 1;
 								continue;
 							}
@@ -98604,7 +98604,7 @@ Interoperability between different versions of the products listed herein cannot
 					(this._isFixedTableRendering || r === 'filter') &&
 						((s = this.getFixedColumns()), (l = ga(s)), (a = s[l - 1])),
 						this._isFixedTableRendering
-							? n === Ld &&
+							? n === Bd &&
 								(o
 									.addClass(nF)
 									.toggleClass(q6, l === 0 || (a && a.command === 'expand'))
@@ -98686,7 +98686,7 @@ Interoperability between different versions of the products listed herein cannot
 							e.addClass('dx-hidden-cell');
 						}
 					}
-					s.command !== Ld && super._renderCellContent.apply(this, arguments);
+					s.command !== Bd && super._renderCellContent.apply(this, arguments);
 				}
 				_getCellElementsCore(e) {
 					var t = super._getCellElementsCore.apply(this, arguments),
@@ -98700,7 +98700,7 @@ Interoperability between different versions of the products listed herein cannot
 							else {
 								var d = o[a];
 								if (d)
-									if (d.command === Ld)
+									if (d.command === Bd)
 										s.eq(a).hasClass(dAe) && (t[a] = l || t[a]);
 									else {
 										var u = this._columnsController.getVisibleIndexByColumn(
@@ -99373,7 +99373,7 @@ Interoperability between different versions of the products listed herein cannot
 		oF = [tJ, iJ, yAe],
 		DAe = 'dxDataGridAdaptivity',
 		ma = 'adaptiveHidden',
-		Vd = 'detailAdaptive',
+		Hd = 'detailAdaptive',
 		uF = 'dx-field-item-content',
 		bAe = 'dx-item-modified',
 		Lg = 'hidden-column',
@@ -99988,7 +99988,7 @@ Interoperability between different versions of the products listed herein cannot
 				_getCellTemplate(e) {
 					var t = this,
 						{ column: n } = e;
-					return e.rowType === Vd && n.command === 'detail'
+					return e.rowType === Hd && n.command === 'detail'
 						? function (r, o) {
 								t._adaptiveColumnsController.createFormByHiddenColumns(p(r), o);
 							}
@@ -99998,7 +99998,7 @@ Interoperability between different versions of the products listed herein cannot
 					var t = super._createRow.apply(this, arguments);
 					return (
 						e &&
-							e.rowType === Vd &&
+							e.rowType === Hd &&
 							e.key === this._dataController.adaptiveExpandedKey() &&
 							t.addClass(SAe),
 						t
@@ -100024,13 +100024,13 @@ Interoperability between different versions of the products listed herein cannot
 				}
 				_cellPrepared(e, t) {
 					super._cellPrepared.apply(this, arguments),
-						t.row.rowType !== Vd &&
+						t.row.rowType !== Hd &&
 							t.column.visibleWidth === ma &&
 							e.addClass(this.addWidgetPrefix(Lg));
 				}
 				getCell(e, t) {
 					var n = this._dataController.items()[e?.rowIndex];
-					if (n?.rowType === Vd) {
+					if (n?.rowType === Hd) {
 						var r = this._adaptiveColumnsController.getAdaptiveDetailItems();
 						return super.getCell(e, t, r);
 					}
@@ -100038,7 +100038,7 @@ Interoperability between different versions of the products listed herein cannot
 				}
 				_getCellElement(e, t) {
 					var n = this._dataController.items()[e];
-					return n && n.rowType === Vd
+					return n && n.rowType === Hd
 						? this._adaptiveColumnsController.getItemContentByColumnIndex(t)
 						: super._getCellElement.apply(this, arguments);
 				}
@@ -100186,7 +100186,7 @@ Interoperability between different versions of the products listed herein cannot
 					var t = super._getRowIndicesForCascadeUpdating.apply(this, arguments);
 					return (
 						this._adaptiveColumnsController.isAdaptiveDetailRowExpanded(e.key) &&
-							t.push(e.rowType === Vd ? e.rowIndex - 1 : e.rowIndex + 1),
+							t.push(e.rowType === Hd ? e.rowIndex - 1 : e.rowIndex + 1),
 						t
 					);
 				}
@@ -100227,7 +100227,7 @@ Interoperability between different versions of the products listed herein cannot
 						var s = e[r];
 						e.splice(r + 1, 0, {
 							visible: !0,
-							rowType: Vd,
+							rowType: Hd,
 							key: s.key,
 							data: s.data,
 							node: s.node,
@@ -101819,7 +101819,7 @@ Interoperability between different versions of the products listed herein cannot
 							s === 'xlsx' && ((a = 'Excel'), (l = aRe)),
 								s === 'pdf' && (l = dRe),
 								o.push({
-									text: Zi(n.exportAll, a),
+									text: Qi(n.exportAll, a),
 									icon: l,
 									onClick: () => {
 										this._exportController.exportTo(!1, s);
@@ -101827,7 +101827,7 @@ Interoperability between different versions of the products listed herein cannot
 								}),
 								t.allowExportSelectedData &&
 									o.push({
-										text: Zi(n.exportSelectedRows, a),
+										text: Qi(n.exportSelectedRows, a),
 										icon: d,
 										onClick: () => {
 											this._exportController.exportTo(!0, s);
@@ -105329,10 +105329,11 @@ Interoperability between different versions of the products listed herein cannot
 				data;
 				columns;
 				typePreparing;
-				saving = new en();
-				rowUpdating = new en();
-				editorPreparing = new en();
-				dateSelected = new en();
+				saving = new Zi();
+				rowUpdating = new Zi();
+				editorPreparing = new Zi();
+				dateSelected = new Zi();
+				dgInstance = new Zi();
 				dates = [];
 				constructor() {
 					this.dates = this.generateDates();
@@ -105387,6 +105388,9 @@ Interoperability between different versions of the products listed herein cannot
 				onDateChange(t) {
 					(this.selectedDate = t), this.dateSelected.emit(t);
 				}
+				onDxInstance(t) {
+					this.dgInstance.emit(t);
+				}
 				static ɵfac = function (n) {
 					return new (n || i)();
 				};
@@ -105410,6 +105414,7 @@ Interoperability between different versions of the products listed herein cannot
 						rowUpdating: 'rowUpdating',
 						editorPreparing: 'editorPreparing',
 						dateSelected: 'dateSelected',
+						dgInstance: 'dgInstance',
 					},
 					standalone: !0,
 					features: [AL],
@@ -105427,6 +105432,7 @@ Interoperability between different versions of the products listed herein cannot
 							'onSaving',
 							'onEditorPreparing',
 							'onRowUpdating',
+							'onInitialized',
 							'keyExpr',
 							'dataSource',
 							'showBorders',
@@ -105457,21 +105463,23 @@ Interoperability between different versions of the products listed herein cannot
 							let o = wL();
 							vu(0, 'div', 1)(1, 'div', 2)(2, 'dx-select-box', 3),
 								xu('onValueChanged', function (a) {
-									return pu(o), fu(r.onDateChange(a.value));
+									return Gl(o), $l(r.onDateChange(a.value));
 								}),
 								Cu()(),
 								vu(3, 'dx-data-grid', 4, 0),
 								xu('onSaving', function (a) {
-									return pu(o), fu(r.onSaving(a));
+									return Gl(o), $l(r.onSaving(a));
 								})('onEditorPreparing', function (a) {
-									return pu(o), fu(r.onEditorPreparing(a));
+									return Gl(o), $l(r.onEditorPreparing(a));
 								})('onRowUpdating', function (a) {
-									return pu(o), fu(r.onRowUpdating(a));
+									return Gl(o), $l(r.onRowUpdating(a));
+								})('onInitialized', function (a) {
+									return Gl(o), $l(r.onDxInstance(a));
 								}),
 								Qh(5, 'dxo-search-panel', 5),
 								vu(6, 'dxo-editing', 6),
 								ub('editRowKeyChange', function (a) {
-									return pu(o), TL(r.editRowKey, a) || (r.editRowKey = a), fu(a);
+									return Gl(o), TL(r.editRowKey, a) || (r.editRowKey = a), $l(a);
 								}),
 								Qh(7, 'dxo-form', 7)(8, 'dxo-popup', 8),
 								Cu(),
@@ -105479,21 +105487,21 @@ Interoperability between different versions of the products listed herein cannot
 								Cu()();
 						}
 						n & 2 &&
-							($l(2),
+							(Ul(2),
 							wa('items', r.dates)('placeholder', r.selectedDate),
-							$l(),
+							Ul(),
 							wa('keyExpr', 'id')('dataSource', r.data)('showBorders', !0)(
 								'repaintChangesOnly',
 								!0,
 							)('editing', RL(15, FRe)),
-							$l(2),
+							Ul(2),
 							wa('visible', !0)('width', 240),
-							$l(),
+							Ul(),
 							wa('allowAdding', !0)('allowDeleting', !0)('allowUpdating', !0),
 							db('editRowKey', r.editRowKey),
-							$l(2),
+							Ul(2),
 							wa('showTitle', !0),
-							$l(),
+							Ul(),
 							wa('enabled', !0));
 					},
 					dependencies: [gF, fF, wW, EW, TW, IW, MW, AW, mF, Jy],

@@ -1,10 +1,18 @@
-import { AfterViewInit, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import {
+	AfterViewInit,
+	ChangeDetectionStrategy,
+	ChangeDetectorRef,
+	Component,
+	CUSTOM_ELEMENTS_SCHEMA,
+	OnInit,
+} from '@angular/core';
+import { Observable } from 'rxjs';
 import { ClientsFacade } from '@app/pages/admin/clients/clients-facade';
 import { AsyncPipe } from '@angular/common';
 import { LazyLoadingScriptService } from '@app/components/user-ext/lazy-loading-scripts.service';
 import { ClientResponsibleReportResponseDto } from '../../../../../../common/back/models/app/models/client-responsible-report-response-dto';
 import { ChangeData } from '@ets/types';
+import moment from 'moment';
 
 @Component({
 	selector: 'ets-clients',
@@ -12,6 +20,7 @@ import { ChangeData } from '@ets/types';
 	templateUrl: './clients.component.html',
 	styleUrl: './clients.component.scss',
 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
+	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: { ngSkipHydration: 'true' },
 })
 export class ClientsComponent implements OnInit, AfterViewInit {
@@ -21,18 +30,19 @@ export class ClientsComponent implements OnInit, AfterViewInit {
 	private isLoading = false;
 	private editRowKey?: null = null;
 	public typePreparing: Array<string> = ['Plan'];
-	private selectedDateFromDataBox: string | null = null; // Переменная для хранения даты
 	currentDate: object | undefined;
 
 	constructor(
 		private clientsFacade: ClientsFacade,
 		private lazyLoadScriptService: LazyLoadingScriptService,
+		public cd: ChangeDetectorRef,
 	) {}
 
 	ngOnInit() {
-		this.clients = this.clientsFacade.getClientsData();
+		// this.clients = this.clientsFacade.getClientsData();
 		this.clientsData = this.clientsFacade.getClientsDataEntities();
-		this.onDateSelected(this.getCurrentDate());
+
+		this.loadClientsData(this.getCurrentMonth());
 	}
 
 	ngAfterViewInit() {
@@ -46,6 +56,9 @@ export class ClientsComponent implements OnInit, AfterViewInit {
 
 	onSaving(e: any) {
 		const change: ChangeData = e?.detail!.changes[0];
+
+		console.log('change', change);
+
 		if (change) {
 			e.cancel = true;
 			e.promise = this.processSaving(change);
@@ -68,34 +81,45 @@ export class ClientsComponent implements OnInit, AfterViewInit {
 		}
 	}
 
-	getCurrentDate(): object {
-		const date = new Date();
-		const year = date.getFullYear();
-		const month = ('0' + (date.getMonth() + 1)).slice(-2); // Добавляем ведущий ноль
-		const day = ('0' + date.getDate()).slice(-2); // Добавляем ведущий ноль
+	getCurrentMonth() {
+		const now = new Date(); // Текущая дата
+		const year = now.getFullYear(); // Год (например, 2025)
+		const month = (now.getMonth() + 1).toString().padStart(2, '0'); // Месяц (от 01 до 12)
 		return {
-			detail: `${year}-${month}-${day}`,
+			detail: `${year}-${month}-01`,
 		};
 	}
 
-	formatDate(dateString: string): string {
-		const date = new Date(dateString);
-		const year = date.getFullYear();
-		const month = ('0' + (date.getMonth() + 1)).slice(-2); // добавляем ведущий ноль
-		const day = ('0' + date.getDate()).slice(-2); // добавляем ведущий ноль
-		return `${year}-${month}-${day}`;
+	loadClientsData(selectedDate: any) {
+		if (selectedDate.detail) {
+			this.clientsData = this.clientsFacade.getOrdersByDate(selectedDate.detail);
+		}
+
+		this.cd.detectChanges();
+
+		//
+		// this.clientsData = this.clientsFacade.getClientsDataEntities().pipe(
+		// 	map((clients: ClientResponsibleReportResponseDto[]) =>
+		// 		clients.filter(client => {
+		// 			const clientMonth = this.formatDateToMonth(client.period); // Форматируем дату клиента
+		// 			const selectedMonth = this.formatDateToMonth(selectedDate.detail); // Форматируем выбранную дату
+		//
+		// 			console.log('clientMonth', clientMonth);
+		// 			console.log('selectedMonth', selectedMonth);
+		// 			return clientMonth === selectedMonth; // Сравниваем месяцы
+		// 		}),
+		// 	),
+		// );
+
+		// this.clientsFacade.getOrdersByDate(date.detail);
 	}
 
-	onDateSelected(date: any): void {
-		// Получаем всех клиентов и фильтруем по полю period
-		this.clientsData = this.clientsFacade.getClientsDataEntities().pipe(
-			map(
-				(clients: ClientResponsibleReportResponseDto[]) =>
-					clients.filter(client => this.formatDate(client.period) === date.detail), // замените date.detail на нужное значение
-			),
-		);
+	// Метод для форматирования даты до YYYY-MM
+	formatDateToMonth(dateString: string): string {
+		return moment(dateString).format('YYYY-MM'); // Используем moment.js
+	}
 
-		// this.clientsData = this.clientsFacade.getOrdersByDate(date.detail);
-		// this.clientsFacade.getOrdersByDate(date.detail);
+	getDgInstance($event: any) {
+		console.log('$event getDgInstance', $event);
 	}
 }

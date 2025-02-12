@@ -38,7 +38,7 @@ export class ClientsFacade {
 	updateClient(key: number, data: Partial<ClientResponsibleReportResponseDto>) {
 		this.clientDataService.getAll().subscribe(clientData => {
 			this.clientOld = clientData.find(
-				(ue: ClientResponsibleReportResponseDto) => ue.userId === key,
+				(ue: ClientResponsibleReportResponseDto) => ue.id === key,
 			);
 
 			if (this.clientOld) {

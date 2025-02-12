@@ -15,6 +15,7 @@ import { ProductService } from './services/product.service';
 import { OfferService } from './services/offer.service';
 import { CallService } from './services/call.service';
 import { ClientService } from './services/client.service';
+import { LeadService } from './services/lead.service';
 
 /**
  * Module that provides all services and configuration.
@@ -33,6 +34,7 @@ import { ClientService } from './services/client.service';
     OfferService,
     CallService,
     ClientService,
+    LeadService,
     ApiConfiguration
   ],
 })

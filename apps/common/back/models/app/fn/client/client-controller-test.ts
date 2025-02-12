@@ -8,30 +8,23 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { ClientResponsibleReportResponseDto } from '../../models/client-responsible-report-response-dto';
 
 export interface ClientControllerTest$Params {
-
-/**
- * Первое число месяца
- */
-  period?: string;
 }
 
-export function clientControllerTest(http: HttpClient, rootUrl: string, params?: ClientControllerTest$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<ClientResponsibleReportResponseDto>>> {
+export function clientControllerTest(http: HttpClient, rootUrl: string, params?: ClientControllerTest$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
   const rb = new RequestBuilder(rootUrl, clientControllerTest.PATH, 'get');
   if (params) {
-    rb.query('period', params.period, {});
   }
 
   return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
+    rb.build({ responseType: 'text', accept: '*/*', context })
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Array<ClientResponsibleReportResponseDto>>;
+      return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
     })
   );
 }
 
-clientControllerTest.PATH = '/api/client/reportResponsible';
+clientControllerTest.PATH = '/api/client/test';

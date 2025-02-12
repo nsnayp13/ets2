@@ -4,10 +4,13 @@
 
 export { ClientResponsibleReportResponseDto } from './models/client-responsible-report-response-dto';
 export { CreateCallProviderDto } from './models/create-call-provider-dto';
+export { CreateLeadDto } from './models/create-lead-dto';
 export { CreateUserExtDto } from './models/create-user-ext-dto';
 export { OfferFilterDto } from './models/offer-filter-dto';
 export { SignInDto } from './models/sign-in-dto';
 export { SignUpDto } from './models/sign-up-dto';
+export { UpdateClientResponsibleDto } from './models/update-client-responsible-dto';
+export { UpdateLeadDto } from './models/update-lead-dto';
 export { UpdateUserExtDto } from './models/update-user-ext-dto';
 export { UserCreateDto } from './models/user-create-dto';
 export { UserDto } from './models/user-dto';

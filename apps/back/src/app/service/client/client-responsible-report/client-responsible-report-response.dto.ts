@@ -3,6 +3,9 @@ import { ClientResponsibleReportFields } from './client-responsible.type';
 
 @ApiResponse({ description: 'Responsible Report' })
 export class ClientResponsibleReportResponseDto implements ClientResponsibleReportFields {
+	@ApiProperty()
+	id: number;
+
 	@ApiProperty({ description: 'Дата начала периода' })
 	period: Date;
 

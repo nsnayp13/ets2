@@ -1,0 +1,1326 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/auth/signin": {
+      "post": {
+        "operationId": "AuthController_signin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Логопас",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Токен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Авторизация не пройдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Исключение в переданных данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/signup": {
+      "post": {
+        "operationId": "AuthController_signup",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Данные для регистрации",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/refresh_token": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/users": {
+      "get": {
+        "operationId": "UserController_users",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Сотрудники",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "users"
+        ]
+      },
+      "post": {
+        "operationId": "UserController_userCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Создать сотрудника"
+          }
+        },
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/{id}": {
+      "get": {
+        "operationId": "UserController_user",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID пользователя",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Сотрудник по id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/user-ext": {
+      "post": {
+        "operationId": "UserExtController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserExtDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Создать ext сотрудника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateUserExtDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "UserExt"
+        ]
+      },
+      "get": {
+        "operationId": "UserExtController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "ext Сотрудники",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserExtDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "UserExt"
+        ]
+      }
+    },
+    "/api/user-ext/{id}": {
+      "get": {
+        "operationId": "UserExtController_user",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID пользователя",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ext Сотрудник по id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserExtDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "UserExt"
+        ]
+      },
+      "put": {
+        "operationId": "UserExtController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserExtDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Обновить ext сотрудника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateUserExtDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "UserExt"
+        ]
+      },
+      "delete": {
+        "operationId": "UserExtController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Удалить ext сотрудника"
+          }
+        },
+        "tags": [
+          "UserExt"
+        ]
+      }
+    },
+    "/api/call-provider": {
+      "get": {
+        "operationId": "CallProviderController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Провайдеры",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CreateCallProviderDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "call-provider"
+        ]
+      }
+    },
+    "/api/1c/contractor/{uid1c}/address": {
+      "get": {
+        "operationId": "Ka1cController_address",
+        "parameters": [
+          {
+            "name": "uid1c",
+            "required": true,
+            "in": "path",
+            "description": "uuid 1c контрагента",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Поиск адресов клиентов по коду контрагента",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "1C"
+        ]
+      }
+    },
+    "/api/1c/contractor/{uid1c}/contact": {
+      "get": {
+        "operationId": "Ka1cController_phone",
+        "parameters": [
+          {
+            "name": "uid1c",
+            "required": true,
+            "in": "path",
+            "description": "uuid 1c контрагента",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Поиск номеров телефонов клиентов по коду контрагента",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "1C"
+        ]
+      }
+    },
+    "/api/product/findUnsaled": {
+      "get": {
+        "operationId": "ProductController_findUnsaled",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "findUnsaled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "product"
+        ]
+      }
+    },
+    "/api/product/product/find/{article}": {
+      "get": {
+        "operationId": "ProductController_address",
+        "parameters": [
+          {
+            "name": "article",
+            "required": true,
+            "in": "path",
+            "description": "Артикул товара (oem)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Поиск товаров по артикулу (oem)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "product"
+        ]
+      }
+    },
+    "/api/offer/filter": {
+      "post": {
+        "operationId": "OfferController_filter",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Фильтр",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferFilterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Поиск предложений по фильтру",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "offer"
+        ]
+      }
+    },
+    "/api/call/mango": {
+      "get": {
+        "operationId": "CallController_mango",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "call"
+        ]
+      }
+    },
+    "/api/client/reportResponsible": {
+      "get": {
+        "operationId": "ClientController_reportResponsible",
+        "parameters": [
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "description": "Первое число месяца",
+            "schema": {
+              "format": "date-time",
+              "example": "2025-02-01",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Основные показатели менеджеров помесячно. В ответе клиенты: \"Новые\" (New) - клиенты за которых сотрудник стал ответственнен с 1 числа текущего месяца на текущий момент. \"Старые\" (FDM) - клиенты за которых сотрудник был ответственнен на 1 число текущего месяца. \"Текущие\" (Now) - клиенты за которых сотрудник ответственнен на текущий момент. Данные закешированы на 1 час",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClientResponsibleReportResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "client"
+        ]
+      }
+    },
+    "/api/client/reportResponsible/{id}": {
+      "put": {
+        "operationId": "ClientController_updateClientReport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateClientResponsibleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Обновить плановые показатели",
+        "tags": [
+          "client"
+        ]
+      }
+    },
+    "/api/client/test": {
+      "get": {
+        "operationId": "ClientController_test",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "client"
+        ]
+      }
+    },
+    "/api/client/test2": {
+      "get": {
+        "operationId": "ClientController_test2",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "client"
+        ]
+      }
+    },
+    "/api/client/test3": {
+      "get": {
+        "operationId": "ClientController_test3",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "client"
+        ]
+      }
+    },
+    "/api/lead": {
+      "post": {
+        "operationId": "LeadController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLeadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Создать лид",
+        "tags": [
+          "Lead"
+        ]
+      },
+      "get": {
+        "operationId": "LeadController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Получить все лиды",
+        "tags": [
+          "Lead"
+        ]
+      }
+    },
+    "/api/lead/{id}": {
+      "get": {
+        "operationId": "LeadController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Получить лид по ID",
+        "tags": [
+          "Lead"
+        ]
+      },
+      "patch": {
+        "operationId": "LeadController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLeadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Обновить лид",
+        "tags": [
+          "Lead"
+        ]
+      },
+      "delete": {
+        "operationId": "LeadController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Удалить лид",
+        "tags": [
+          "Lead"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "ETS API",
+    "description": "The cats API description",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "SignInDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "test@etsgroup.ru",
+            "description": "email"
+          },
+          "password": {
+            "type": "string",
+            "example": "PassWord12",
+            "description": "password"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "SignUpDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "test@etsgroup.ru",
+            "description": "email"
+          },
+          "password": {
+            "type": "string",
+            "example": "PassWord12",
+            "description": "password"
+          },
+          "phone": {
+            "type": "number",
+            "example": "9997771122",
+            "description": "phone"
+          },
+          "departmentId": {
+            "type": "number",
+            "example": "1",
+            "description": "Id подразделения"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "phone",
+          "departmentId"
+        ]
+      },
+      "UserDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Иван"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Иванов"
+          },
+          "active": {
+            "type": "boolean",
+            "example": "true"
+          },
+          "headId": {
+            "type": "number",
+            "example": "1"
+          },
+          "id": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "name",
+          "lastName",
+          "active",
+          "id"
+        ]
+      },
+      "UserCreateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Иван"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Иванов"
+          },
+          "active": {
+            "type": "boolean",
+            "example": "true"
+          },
+          "headId": {
+            "type": "number",
+            "example": "1"
+          }
+        },
+        "required": [
+          "name",
+          "lastName",
+          "active"
+        ]
+      },
+      "CreateUserExtDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "number",
+            "example": "1"
+          },
+          "providerId": {
+            "type": "number",
+            "example": "1"
+          },
+          "ext": {
+            "type": "string",
+            "example": "1"
+          }
+        },
+        "required": [
+          "userId",
+          "providerId",
+          "ext"
+        ]
+      },
+      "UserExtDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "number",
+            "example": "1"
+          },
+          "providerId": {
+            "type": "number",
+            "example": "1"
+          },
+          "ext": {
+            "type": "string",
+            "example": "1"
+          },
+          "id": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "userId",
+          "providerId",
+          "ext",
+          "id"
+        ]
+      },
+      "UpdateUserExtDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "number",
+            "example": "1"
+          },
+          "providerId": {
+            "type": "number",
+            "example": "1"
+          },
+          "ext": {
+            "type": "string",
+            "example": "1"
+          }
+        },
+        "required": [
+          "userId",
+          "providerId",
+          "ext"
+        ]
+      },
+      "CreateCallProviderDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Провайдер"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "OfferFilterDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "Массив offerId"
+          },
+          "productIds": {
+            "type": "number",
+            "example": [
+              1778
+            ],
+            "description": "Массив productId"
+          },
+          "crossGroupIdOld": {
+            "type": "number",
+            "example": -1568002,
+            "description": "crossGroupId old"
+          },
+          "inSale": {
+            "type": "boolean",
+            "example": true,
+            "description": "Если параметр указан, то игнорирует priceListActive"
+          }
+        }
+      },
+      "ClientResponsibleReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "period": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Дата начала периода"
+          },
+          "userId": {
+            "type": "number",
+            "description": "id пользователя"
+          },
+          "user": {
+            "type": "string",
+            "description": "Фамилия Имя пользователя"
+          },
+          "clientsNow": {
+            "type": "number",
+            "description": "Кол-во клиентов за которое сотрудник ответственен на текущий момент"
+          },
+          "clientsNew": {
+            "type": "number",
+            "description": "Кол-во \"новых\" клиентов"
+          },
+          "clientsFDM": {
+            "type": "number",
+            "description": "Кол-во \"старых\" клиентов"
+          },
+          "clientsNewWithPotential": {
+            "type": "number",
+            "description": "Кол-во \"новых\" клиентов с установленным потенциалом на текущий момент"
+          },
+          "meetings": {
+            "type": "number",
+            "description": "Кол-во встреч по \"текущим\" клиентам этого сотрудника"
+          },
+          "callsClientsNew": {
+            "type": "number",
+            "description": "Кол-во \"новых\" клиентов с звонками от этого сотрудника в текущем месяце"
+          },
+          "callsClientsFDM": {
+            "type": "number",
+            "description": "Кол-во \"старых\" клиентов с звонками от этого сотрудника в текущем месяце на текущий момент"
+          },
+          "realizationClientsNew": {
+            "type": "number",
+            "description": "Кол-во \"новых\" клиентов с реализациями в текущем месяце на текущий момент"
+          },
+          "realizationClientsNewSum": {
+            "type": "number",
+            "description": "Сумма реализаций по \"новым\" клиентам"
+          },
+          "potentialPositive": {
+            "type": "number",
+            "description": "Сумма общего увелечения потенциала всех (и убывших) клиентов менеджера на данный момент"
+          },
+          "potentialNegative": {
+            "type": "number",
+            "description": "Сумма общего уменьшения потенциала всех (и убывших) клиентов менеджера на данный момент"
+          },
+          "potentialFDM": {
+            "type": "number",
+            "description": "Сумма всех потенциалов \"старых\" клиентов"
+          },
+          "potentialNow": {
+            "type": "number",
+            "description": "Сумма всех потенциалов \"текущих\" клиентов"
+          },
+          "potentialDiff": {
+            "type": "number",
+            "description": "Разница потенциалов с начала месяц. Текущие - старые"
+          },
+          "clientsNowUnfilled": {
+            "type": "number",
+            "description": "Количество текущих клиентов с незаполненной на 100% карточкой"
+          },
+          "potentialFill": {
+            "type": "number",
+            "description": "Процент соответствия потенциалов к суммам реализаций по \"текущим\" клиентам"
+          },
+          "margin": {
+            "type": "number",
+            "description": "Процент наценки по реализациям по \"текущим\" клиентам"
+          },
+          "clientsNowPlan": {
+            "type": "number",
+            "description": "ПЛАН. Кол-во клиентов за которое сотрудник ответственен на текущий момент"
+          },
+          "clientsNewPlan": {
+            "type": "number",
+            "description": "ПЛАН. Кол-во \"новых\" клиентов"
+          },
+          "clientsFDMPlan": {
+            "type": "number",
+            "description": "ПЛАН. Кол-во \"старых\" клиентов"
+          },
+          "clientsNewWithPotentialPlan": {
+            "type": "number",
+            "description": "ПЛАН. Кол-во \"новых\" клиентов с установленным потенциалом на текущий момент"
+          },
+          "meetingsPlan": {
+            "type": "number",
+            "description": "ПЛАН. Кол-во встреч по \"текущим\" клиентам этого сотрудника"
+          },
+          "callsClientsNewPlan": {
+            "type": "number",
+            "description": "ПЛАН. Кол-во \"новых\" клиентов с звонками от этого сотрудника в текущем месяце"
+          },
+          "callsClientsFDMPlan": {
+            "type": "number",
+            "description": "ПЛАН. Кол-во \"старых\" клиентов с звонками от этого сотрудника в текущем месяце на текущий момент"
+          },
+          "realizationClientsNewPlan": {
+            "type": "number",
+            "description": "ПЛАН. Кол-во \"новых\" клиентов с реализациями в текущем месяце на текущий момент"
+          },
+          "realizationClientsNewSumPlan": {
+            "type": "number",
+            "description": "ПЛАН. Сумма реализаций по \"новым\" клиентам"
+          },
+          "potentialPositivePlan": {
+            "type": "number",
+            "description": "ПЛАН. Сумма общего увелечения потенциала всех (и убывших) клиентов менеджера на данный момент"
+          },
+          "potentialNegativePlan": {
+            "type": "number",
+            "description": "ПЛАН. Сумма общего уменьшения потенциала всех (и убывших) клиентов менеджера на данный момент"
+          },
+          "potentialFDMPlan": {
+            "type": "number",
+            "description": "ПЛАН. Сумма всех потенциалов \"старых\" клиентов"
+          },
+          "potentialNowPlan": {
+            "type": "number",
+            "description": "ПЛАН. Сумма всех потенциалов \"текущих\" клиентов"
+          },
+          "potentialDiffPlan": {
+            "type": "number",
+            "description": "ПЛАН. Разница потенциалов с начала месяц. Текущие - старые"
+          },
+          "clientsNowUnfilledPlan": {
+            "type": "number",
+            "description": "ПЛАН. Количество текущих клиентов с незаполненной на 100% карточкой"
+          },
+          "potentialFillPlan": {
+            "type": "number",
+            "description": "ПЛАН. Процент соответствия потенциалов к суммам реализаций по \"текущим\" клиентам"
+          },
+          "marginPlan": {
+            "type": "number",
+            "description": "ПЛАН. Процент наценки по реализациям по \"текущим\" клиентам"
+          }
+        },
+        "required": [
+          "id",
+          "period",
+          "userId",
+          "user",
+          "clientsNow",
+          "clientsNew",
+          "clientsFDM",
+          "clientsNewWithPotential",
+          "meetings",
+          "callsClientsNew",
+          "callsClientsFDM",
+          "realizationClientsNew",
+          "realizationClientsNewSum",
+          "potentialPositive",
+          "potentialNegative",
+          "potentialFDM",
+          "potentialNow",
+          "potentialDiff",
+          "clientsNowUnfilled",
+          "potentialFill",
+          "margin",
+          "clientsNowPlan",
+          "clientsNewPlan",
+          "clientsFDMPlan",
+          "clientsNewWithPotentialPlan",
+          "meetingsPlan",
+          "callsClientsNewPlan",
+          "callsClientsFDMPlan",
+          "realizationClientsNewPlan",
+          "realizationClientsNewSumPlan",
+          "potentialPositivePlan",
+          "potentialNegativePlan",
+          "potentialFDMPlan",
+          "potentialNowPlan",
+          "potentialDiffPlan",
+          "clientsNowUnfilledPlan",
+          "potentialFillPlan",
+          "marginPlan"
+        ]
+      },
+      "UpdateClientResponsibleDto": {
+        "type": "object",
+        "properties": {
+          "clientsNowPlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          },
+          "clientsNewPlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          },
+          "clientsFDMPlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          },
+          "clientsNewWithPotentialPlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          },
+          "meetingsPlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          },
+          "callsClientsNewPlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          },
+          "callsClientsFDMPlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          },
+          "realizationClientsNewPlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          },
+          "realizationClientsNewSumPlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          },
+          "potentialPositivePlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          },
+          "potentialNegativePlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          },
+          "potentialFDMPlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          },
+          "potentialNowPlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          },
+          "potentialDiffPlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          },
+          "clientsNowUnfilledPlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          },
+          "potentialFillPlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          },
+          "marginPlan": {
+            "type": "number",
+            "example": 1,
+            "description": ""
+          }
+        }
+      },
+      "CreateLeadDto": {
+        "type": "object",
+        "properties": {
+          "utm": {
+            "type": "string",
+            "example": "utm_source=google",
+            "description": "UTM метка"
+          },
+          "region": {
+            "type": "string",
+            "example": "Москва",
+            "description": "Регион"
+          },
+          "phone": {
+            "type": "number",
+            "example": 79991234567,
+            "description": "Телефон"
+          },
+          "userId": {
+            "type": "number",
+            "example": 1,
+            "description": "ID пользователя"
+          },
+          "description": {
+            "type": "string",
+            "example": "Описание лида",
+            "description": "Описание"
+          },
+          "status": {
+            "type": "object",
+            "example": "new",
+            "description": "Статус лида"
+          }
+        },
+        "required": [
+          "phone",
+          "userId"
+        ]
+      },
+      "UpdateLeadDto": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  }
+}

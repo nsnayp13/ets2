@@ -1,6 +1,23 @@
 module.exports = {
   apps: [
     {
+      name: 'front-server',
+      namespace: 'front',
+      script: './dist/apps/front/server/server.mjs',
+      watch: false,
+      max_memory_restart: '250M',
+      error_file: './log/error-front-server.log',
+      out_file: './log/front-server.log',
+      log_date_format: 'YYYY-MM-DD HH:mm Z',
+      time: true,
+      env: {
+        NODE_ENV: 'development',
+      },
+      env_production: {
+        NODE_ENV: 'production',
+      },
+    },
+    {
       name: 'workers',
       namespace: 'workers',
       script: './dist/apps/workers/main.js',

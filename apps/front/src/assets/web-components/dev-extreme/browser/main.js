@@ -105335,14 +105335,16 @@ Interoperability between different versions of the products listed herein cannot
 				dateSelected = new en();
 				dates = [];
 				constructor() {
-					this.generateDates();
+					this.dates = this.generateDates();
 				}
 				generateDates() {
-					let t = (0, TJ.default)();
-					for (let n = -6; n <= 1; n++) {
-						let r = t.clone().add(n, 'days').format('YYYY-MM-DD');
-						this.dates.push(r);
+					let t = [],
+						n = (0, TJ.default)().startOf('month');
+					for (let r = -6; r <= 1; r++) {
+						let o = n.clone().add(r, 'months').format('YYYY-MM-DD');
+						t.push(o);
 					}
+					return t;
 				}
 				ngOnInit() {
 					this.selectedDate = this.dates[6] || null;

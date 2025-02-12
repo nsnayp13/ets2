@@ -1,11 +1,10 @@
 <h1>Клиенты</h1>
-
-<div>
-  @if((clientsData | async); as clients) {
+<div class="dev-extreme">
     <dev-extreme
-      [data]="clients"
-      [columns]="columnsData"
+      [data]="clientsData | async"
       (saving)="onSaving($event)"
+      [typePreparing]="typePreparing"
+      (dateSelected)="onDateSelected($event)"
     ></dev-extreme>
-  }
 </div>
+<!--[data]="clients"-->

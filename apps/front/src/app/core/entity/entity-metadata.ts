@@ -38,8 +38,8 @@ export const defaultDataServiceConfig: DefaultDataServiceConfig = {
 			collectionResourceUrl: `${environment.apiUrl}/call-provider/`,
 		},
 		Client: {
-			entityResourceUrl: `${environment.apiUrl}/client/reportResponsible`,
-			collectionResourceUrl: `${environment.apiUrl}/client/reportResponsible`,
+			entityResourceUrl: `${environment.apiUrl}/client/reportResponsible/`,
+			collectionResourceUrl: `${environment.apiUrl}/client/reportResponsible/`,
 		},
 	},
 };

@@ -148,4 +148,8 @@ export class UserExtComponent implements OnInit, AfterViewInit {
 			this.isLoading = false;
 		}
 	}
+
+	onRowUpdating($event: any) {
+		console.log('onRowUpdating');
+	}
 }

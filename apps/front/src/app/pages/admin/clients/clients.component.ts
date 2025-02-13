@@ -1,7 +1,6 @@
 import {
 	AfterViewInit,
 	ChangeDetectionStrategy,
-	ChangeDetectorRef,
 	Component,
 	CUSTOM_ELEMENTS_SCHEMA,
 	OnInit,
@@ -12,16 +11,16 @@ import { AsyncPipe } from '@angular/common';
 import { LazyLoadingScriptService } from '@app/components/user-ext/lazy-loading-scripts.service';
 import { ClientResponsibleReportResponseDto } from '../../../../../../common/back/models/app/models/client-responsible-report-response-dto';
 import { ChangeData } from '@ets/types';
-import moment from 'moment';
 
 @Component({
-	selector: 'ets-clients',
-	imports: [AsyncPipe],
-	templateUrl: './clients.component.html',
-	styleUrl: './clients.component.scss',
-	schemas: [CUSTOM_ELEMENTS_SCHEMA],
-	changeDetection: ChangeDetectionStrategy.OnPush,
-	host: { ngSkipHydration: 'true' },
+  selector: 'ets-clients',
+  imports: [AsyncPipe],
+  templateUrl: './clients.component.html',
+  styleUrl: './clients.component.scss',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { ngSkipHydration: 'true' },
+  standalone: true
 })
 export class ClientsComponent implements OnInit, AfterViewInit {
 	public clients: Observable<ClientResponsibleReportResponseDto[]> | undefined;
@@ -35,15 +34,12 @@ export class ClientsComponent implements OnInit, AfterViewInit {
 	constructor(
 		private clientsFacade: ClientsFacade,
 		private lazyLoadScriptService: LazyLoadingScriptService,
-		public cd: ChangeDetectorRef,
 	) {}
 
 	ngOnInit() {
-		// this.clients = this.clientsFacade.getClientsData();
-		this.clientsData = this.clientsFacade.getClientsDataEntities();
-
-		this.loadClientsData(this.getCurrentMonth());
-	}
+	  this.clientsFacade.getClientsByDate(this.getCurrentMonth().detail);
+    this.clientsData = this.clientsFacade.clients$;
+  }
 
 	ngAfterViewInit() {
 		this.lazyLoadScriptService
@@ -56,8 +52,6 @@ export class ClientsComponent implements OnInit, AfterViewInit {
 
 	onSaving(e: any) {
 		const change: ChangeData = e?.detail!.changes[0];
-
-		console.log('change', change);
 
 		if (change) {
 			e.cancel = true;
@@ -82,44 +76,23 @@ export class ClientsComponent implements OnInit, AfterViewInit {
 	}
 
 	getCurrentMonth() {
-		const now = new Date(); // Текущая дата
-		const year = now.getFullYear(); // Год (например, 2025)
-		const month = (now.getMonth() + 1).toString().padStart(2, '0'); // Месяц (от 01 до 12)
+		const now = new Date();
+		const year = now.getFullYear();
+		const month = (now.getMonth() + 1).toString().padStart(2, '0');
 		return {
 			detail: `${year}-${month}-01`,
 		};
 	}
 
 	loadClientsData(selectedDate: any) {
-		if (selectedDate.detail) {
-			this.clientsData = this.clientsFacade.getOrdersByDate(selectedDate.detail);
-		}
+    console.log('selectedDate', selectedDate);
 
-		this.cd.detectChanges();
-
-		//
-		// this.clientsData = this.clientsFacade.getClientsDataEntities().pipe(
-		// 	map((clients: ClientResponsibleReportResponseDto[]) =>
-		// 		clients.filter(client => {
-		// 			const clientMonth = this.formatDateToMonth(client.period); // Форматируем дату клиента
-		// 			const selectedMonth = this.formatDateToMonth(selectedDate.detail); // Форматируем выбранную дату
-		//
-		// 			console.log('clientMonth', clientMonth);
-		// 			console.log('selectedMonth', selectedMonth);
-		// 			return clientMonth === selectedMonth; // Сравниваем месяцы
-		// 		}),
-		// 	),
-		// );
-
-		// this.clientsFacade.getOrdersByDate(date.detail);
-	}
-
-	// Метод для форматирования даты до YYYY-MM
-	formatDateToMonth(dateString: string): string {
-		return moment(dateString).format('YYYY-MM'); // Используем moment.js
+    if (selectedDate.detail) {
+      this.clientsFacade.getClientsByDate(selectedDate.detail);
+    }
 	}
 
 	getDgInstance($event: any) {
-		console.log('$event getDgInstance', $event);
+		console.log('getDgInstance', $event);
 	}
 }

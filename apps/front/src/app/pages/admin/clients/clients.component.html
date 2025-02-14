@@ -1,8 +1,8 @@
 <h1>Клиенты</h1>
 <div class="dev-extreme">
-  @defer {
+  @if((clientsData | async); as clients) {
     <dev-extreme
-
+      [data]="clients"
       (saving)="onSaving($event)"
       [typePreparing]="typePreparing"
       (dateSelected)="loadClientsData($event)"

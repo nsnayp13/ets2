@@ -7,39 +7,34 @@ import {
 } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ClientsFacade } from '@app/pages/admin/clients/clients-facade';
-import { AsyncPipe } from '@angular/common';
 import { LazyLoadingScriptService } from '@app/components/user-ext/lazy-loading-scripts.service';
 import { ClientResponsibleReportResponseDto } from '../../../../../../common/back/models/app/models/client-responsible-report-response-dto';
-import { ChangeData } from '@ets/types';
+import { DxInstancesClientsFacadeService } from '@app/pages/admin/clients/dx-instances-clients-facade.service';
+import { AsyncPipe, NgIf } from '@angular/common';
 
 @Component({
-  selector: 'ets-clients',
-  imports: [AsyncPipe],
-  templateUrl: './clients.component.html',
-  styleUrl: './clients.component.scss',
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { ngSkipHydration: 'true' },
-  standalone: true
+	selector: 'ets-clients',
+	imports: [AsyncPipe, NgIf],
+	templateUrl: './clients.component.html',
+	styleUrl: './clients.component.scss',
+	schemas: [CUSTOM_ELEMENTS_SCHEMA],
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	host: { ngSkipHydration: 'true' },
+	standalone: true,
 })
 export class ClientsComponent implements OnInit, AfterViewInit {
 	public clients: Observable<ClientResponsibleReportResponseDto[]> | undefined;
 	public clientsData: Observable<ClientResponsibleReportResponseDto[]> | undefined;
 
-	private isLoading = false;
-	private editRowKey?: null = null;
-	public typePreparing: Array<string> = ['Plan'];
-	currentDate: object | undefined;
-
 	constructor(
 		private clientsFacade: ClientsFacade,
 		private lazyLoadScriptService: LazyLoadingScriptService,
+		private dxInstancesClientsFacade: DxInstancesClientsFacadeService,
 	) {}
 
 	ngOnInit() {
-	  this.clientsFacade.getClientsByDate(this.getCurrentMonth().detail);
-    this.clientsData = this.clientsFacade.clients$;
-  }
+		this.clientsData = this.clientsFacade.clients$;
+	}
 
 	ngAfterViewInit() {
 		this.lazyLoadScriptService
@@ -50,49 +45,15 @@ export class ClientsComponent implements OnInit, AfterViewInit {
 			.subscribe();
 	}
 
-	onSaving(e: any) {
-		const change: ChangeData = e?.detail!.changes[0];
-
-		if (change) {
-			e.cancel = true;
-			e.promise = this.processSaving(change);
-		}
+	dgInstance($event: any) {
+		setTimeout(() => {
+			this.dxInstancesClientsFacade.configureGrid($event, this.clientsData);
+		}, 100);
 	}
 
-	private async processSaving(change: any) {
-		this.isLoading = true;
-
-		try {
-			if (change.type == 'update') {
-				if (change.data) {
-					this.clientsFacade.updateClient(change.key, change.data);
-				}
-			}
-
-			this.editRowKey = null;
-		} finally {
-			this.isLoading = false;
-		}
-	}
-
-	getCurrentMonth() {
-		const now = new Date();
-		const year = now.getFullYear();
-		const month = (now.getMonth() + 1).toString().padStart(2, '0');
-		return {
-			detail: `${year}-${month}-01`,
-		};
-	}
-
-	loadClientsData(selectedDate: any) {
-    console.log('selectedDate', selectedDate);
-
-    if (selectedDate.detail) {
-      this.clientsFacade.getClientsByDate(selectedDate.detail);
-    }
-	}
-
-	getDgInstance($event: any) {
-		console.log('getDgInstance', $event);
+	sbInstance($event: any) {
+		setTimeout(() => {
+			this.dxInstancesClientsFacade.configureSelectBox($event);
+		});
 	}
 }

@@ -63,7 +63,6 @@ export class PhoneInputComponent {
 	}
 
 	selectOption(option: string) {
-		console.log('Selected option:', option);
 		this.isOpen = false; // Закрываем dropdown после выбора
 	}
 

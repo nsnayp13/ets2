@@ -1,19 +1,19 @@
-DEVELOPMENT
+# DEVELOPMENT
 
-Локально поднять базу postgres
+### Локально поднять базу postgres
 docker-compose up -d
 
-Миграции
+### Миграции
 yarn nx create migrations
 yarn nx up migrations
 
-Запуск на проде
+### Запуск на проде
 Каждый билд в зависимости от того где он размещен рядом должен иметь файл .env
 
 /lib/types хранит чистые используемы всеми apps
 /lib/dto декорируемые сваггером dto наследованные от /lib/types
 
-Структура проекта
+### Структура проекта
 apps/* - приложения
 apps/front - angular сайта
 apps/back - nestjs + swagger
@@ -23,7 +23,11 @@ lib/* - подключаемые библиотеки конфигов, типо
 lib/types - общие интерфейсы для подключения в apps (response types)
 lib/dto - классы dto наследуемые от типов из lib/types для swagger
 
-Style Guide
+# Guide
 Общие типы именуются как название модели например User. Если имеют id всегда составной тип type User = UserFields & UserId
 Если модель отражает сущность в бд, то всегда вытаскивать первичный ключ ввиде отдельного типа, например UserId
 Entity, DTO наследуются от базовых типов lib/types, например UserEntity extends lib/types/User
+
+
+### Angular DataGrid API
+https://js.devexpress.com/Angular/Documentation/ApiReference/UI_Components/dxDataGrid/

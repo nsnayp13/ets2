@@ -1,10 +1,18 @@
 <h1>Клиенты</h1>
 <div class="dev-extreme">
+  <div *ngIf="clientsData | async">
+
+    <div class="select-box">
+      <dev-extreme
+        [type]="'SelectBox'"
+        (selectBoxInstance)="sbInstance($event)"
+      ></dev-extreme>
+    </div>
+
     <dev-extreme
-      [data]="clientsData | async"
-      (saving)="onSaving($event)"
-      [typePreparing]="typePreparing"
-      (dateSelected)="loadClientsData($event)"
-      (dgInstance)="getDgInstance($event)"
+      (dgInstance)="dgInstance($event)"
     ></dev-extreme>
+  </div>
 </div>
+
+

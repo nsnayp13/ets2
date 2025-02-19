@@ -1,10 +1,9 @@
 <h1>Расширенные пользователи</h1>
 
 <div>
-  @if((userExtDataEntities$ | async); as userExts) {
+  @if(userExtData | async) {
     <dev-extreme
-      [data]="userExts"
-      (saving)="onSaving($event)"
+      (dgInstance)="dgInstance($event)"
     ></dev-extreme>
   }
 </div>

@@ -7,10 +7,10 @@ import {
 } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ClientsFacade } from '@app/pages/admin/clients/clients-facade';
-import { LazyLoadingScriptService } from '@app/components/user-ext/lazy-loading-scripts.service';
 import { ClientResponsibleReportResponseDto } from '../../../../../../common/back/models/app/models/client-responsible-report-response-dto';
 import { DxInstancesClientsFacadeService } from '@app/pages/admin/clients/dx-instances-clients-facade.service';
 import { AsyncPipe, NgIf } from '@angular/common';
+import { LazyLoadingScriptService } from '@app/pages/user-ext/lazy-loading-scripts.service';
 
 @Component({
 	selector: 'ets-clients',

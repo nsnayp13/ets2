@@ -5,9 +5,7 @@ const entityMetadata: EntityMetadataMap = {
 	User: {},
 	Profile: {},
 	CallProvider: {},
-	UserExt: {
-		entityDispatcherOptions: {},
-	},
+	UserExt: {},
 	Client: {},
 };
 

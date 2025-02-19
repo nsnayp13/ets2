@@ -161,6 +161,11 @@ export class AuthenticationService {
 	isRefreshTokenExpired(): any {
 		const refreshToken: any = this.getRefreshToken();
 
+		console.log(
+			'Проверяем истечение срока действия - jwtHelper.isTokenExpired(refreshToken)',
+			this.jwtHelper.isTokenExpired(refreshToken),
+		);
+
 		if (!refreshToken) {
 			return true;
 		}

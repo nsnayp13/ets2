@@ -10,9 +10,10 @@ export class ClientsFacade {
 	private clientDataService: EntityCollectionService<ClientResponsibleReportResponseDto>;
 	public clients$: Observable<ClientResponsibleReportResponseDto[]>;
 
-	constructor(private entityServices: EntityServices) {
+	constructor(entityServices: EntityServices) {
 		this.clientDataService = entityServices.getEntityCollectionService('Client');
 		this.clients$ = this.clientDataService.entities$;
+
 		this.getClientsByDate(this.getCurrentMonth().detail);
 	}
 

@@ -17,7 +17,7 @@ export const appRoutes: Route[] = [
 			{
 				path: '',
 				loadComponent: () =>
-					import('./components/start/start.component').then(m => m.StartComponent),
+					import('./pages/start/start.component').then(m => m.StartComponent),
 			},
 		],
 	},

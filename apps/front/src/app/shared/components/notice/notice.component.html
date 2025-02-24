@@ -1,8 +1,8 @@
 <div class="notice {{ type }}">
 	<span *ngIf="isLabeled" class="icon"></span>
 	<div class="message">
-		<ets-text *ngIf="title" size="1" weight="semi-bold">{{ title }}</ets-text>
-		<ets-text *ngIf="text" size="1" weight="medium">{{ text }}</ets-text>
+		<ets-text *ngIf="title" [size]="size" weight="semi-bold">{{ title }}</ets-text>
+		<ets-text *ngIf="text" [size]="size" weight="medium">{{ text }}</ets-text>
 	</div>
 	<ets-icon *ngIf="isLabeled" height="12" name="close" (click)="closeNotice()"></ets-icon>
 </div>

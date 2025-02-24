@@ -1,17 +1,64 @@
 <ets-card class="login" radius="8px">
-  <div class="login-header">
-    <ets-icon height="30" name="iconLogo" class="logo-icon"></ets-icon>
-    <ets-headline size="h2" weight="semi-bold">Авторизация</ets-headline>
-  </div>
-  <form class="login-form" [formGroup]="loginForm">
-    <fieldset class="login-form-inputs">
-      <ets-input size="small" formControlName="login" placeholder="Логин" error="{{ loginForm.getError('unauthorized') }}"></ets-input>
-      <ets-password size="small" formControlName="password" placeholder="Пароль" error="{{ loginForm.getError('unauthorized') }}"></ets-password>
-      <div class="registration">
+    <div class="login-header">
+      <ets-icon height="30" name="iconLogo" class="logo-icon"></ets-icon>
+      <ets-headline size="h2" weight="semi-bold">Авторизация</ets-headline>
+    </div>
+
+    <form class="login-form" [formGroup]="loginForm">
+      <fieldset class="login-form-inputs">
+        <ets-input
+          size="small"
+          formControlName="login"
+          placeholder="Логин"
+          (focusInput)="onFocusLogin($event)"
+          (blurInput)="onBlur($event)"
+          [hasError]="hasErrorEmail"
+        >
+        </ets-input>
+
+          <ets-password
+            size="small"
+            formControlName="password"
+            placeholder="Пароль"
+            (focusInput)="onFocusPassword($event)"
+            (blurInput)="onBlur($event)"
+            [hasError]="hasErrorPassword"
+          >
+          </ets-password>
+        </fieldset>
+
+      <div class="pt-2 flex flex-col gap-2">
+        <!-- Ошибка email -->
+        <ng-container
+          *ngIf="isFocusedEmail && (login?.dirty || login?.touched) && login?.invalid">
+          <ets-notice *ngIf="login?.errors?.['required']" type="error" size="3" text="Email обязательное поле"></ets-notice>
+          <ets-notice *ngIf="login?.errors?.['email']" type="error" size="3" text="Некорректный email"></ets-notice>
+        </ng-container>
+
+        <!-- Ошибка password -->
+        <ng-container
+          *ngIf="isFocusedPassword && (password?.dirty || password?.touched) && password?.invalid"
+        >
+          <ets-notice *ngIf="password?.errors?.['required']" type="error" size="3" text="Пароль обязательное поле"></ets-notice>
+          <ets-notice *ngIf="password?.errors?.['minlength']" type="error" size="3" text="Минимум 8 символов"></ets-notice>
+        </ng-container>
+
+        <ets-notice *ngIf="loginForm.getError('unauthorized')" type="error" size="3" [text]="loginForm.getError('unauthorized')"></ets-notice>
+      </div>
+
+      <ets-button class="pt-2"
+                  size="small"
+                  type="secondary"
+                  (click)="onSubmit()"
+                  [disabled]="(isFocusedEmail! && (login?.dirty || login?.touched!) && login?.invalid!) || (isFocusedPassword! && (password?.dirty || password?.touched!) && password?.invalid!)"
+      >Войти</ets-button>
+
+      <div class="registration pt-2 justify-center">
         <ets-caption [routerLink]="['/auth/registration']">Зарегистрироваться</ets-caption>
         <ets-caption [routerLink]="['/auth/forgot-password']">Изменить пароль</ets-caption>
       </div>
-    </fieldset>
-    <ets-button size="small" type="primary" (click)="onSubmit()" [disabled]="loading">Войти</ets-button>
-  </form>
-</ets-card>
+    </form>
+
+  </ets-card>
+
+

@@ -1,4 +1,5 @@
 <ets-caption size="1">{{ label }}</ets-caption>
+
 <div class="input">
   <input [type]="type"
          [placeholder]="placeholder"
@@ -6,8 +7,10 @@
          [disabled]="disabled"
          [maxLength]="maxlength"
          (input)="onChange($any($event.target).value)"
-         (blur)="onTouched()"
+         (blur)="onBlur($event)"
+         (focus)="onFocus($event)"
          class="{{ error ? size + ' error' : size }}"
+         [ngClass]="{'invalid-input': hasError}"
          #input
   />
   <ets-icon *ngIf="input.value && !disabled" height="12" name="close" (click)="input.value = ''; onChange('')"></ets-icon>

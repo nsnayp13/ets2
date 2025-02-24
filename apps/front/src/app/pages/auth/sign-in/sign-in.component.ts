@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
 import { CardComponent } from '@app/shared/components/card/card.component';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import {
@@ -16,6 +16,8 @@ import { ButtonComponent } from '@app/shared/components/buttons/button/button.co
 import { InputComponent } from '@app/shared/components/inputs/input/input.component';
 import { PasswordComponent } from '@app/shared/components/inputs/password/password.component';
 import { CaptionComponent } from '@app/shared/components/typography/caption/caption.component';
+import { NgIf } from '@angular/common';
+import { NoticeComponent } from '@app/shared/components/notice/notice.component';
 
 @UntilDestroy()
 @Component({
@@ -31,22 +33,25 @@ import { CaptionComponent } from '@app/shared/components/typography/caption/capt
 		PasswordComponent,
 		RouterLink,
 		CaptionComponent,
+		NgIf,
+		NoticeComponent,
 	],
 	templateUrl: './sign-in.component.html',
 	styleUrl: './sign-in.component.scss',
 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class SignInComponent {
+export class SignInComponent implements OnInit {
 	protected loginForm!: FormGroup<{
 		password: FormControl<string | null>;
 		login: FormControl<string | null>;
 	}>;
 
+	public authChecked = false;
 	public loading = false;
-
-	public login: string | null | undefined;
-	public passwordVisible = false;
-	public password?: string;
+	public isFocusedEmail = false;
+	public isFocusedPassword = false;
+	public hasErrorEmail = false;
+	public hasErrorPassword = false;
 
 	public constructor(
 		private readonly formBuilder: FormBuilder,
@@ -57,9 +62,21 @@ export class SignInComponent {
 
 	public ngOnInit() {
 		this.loginForm = new FormGroup({
-			login: new FormControl<string>('', [Validators.required]),
-			password: new FormControl<string>('', Validators.required),
+			login: new FormControl<string>('', [Validators.required, Validators.email]),
+			password: new FormControl<string>('', [Validators.required, Validators.minLength(8)]),
 		});
+
+		this.loginForm.valueChanges.pipe(untilDestroyed(this)).subscribe(value => {
+			this.checkErrors();
+		});
+	}
+
+	get login() {
+		return this.loginForm.get('login');
+	}
+
+	get password() {
+		return this.loginForm.get('password');
 	}
 
 	public getControl(name: string) {
@@ -80,9 +97,8 @@ export class SignInComponent {
 			.pipe(untilDestroyed(this))
 			.subscribe({
 				next: () => {
-					setTimeout(() => {
-						this.router.navigateByUrl('/');
-					}, 0);
+					this.authChecked = true;
+					this.router.navigateByUrl('/');
 				},
 				error: (err: unknown) => {
 					this.loading = false;
@@ -90,5 +106,43 @@ export class SignInComponent {
 					this.loginForm.setErrors({ unauthorized: 'Неверный логин или пароль' });
 				},
 			});
+	}
+
+	onFocusLogin(e: any) {
+		this.isFocusedEmail = true;
+	}
+
+	onFocusPassword(e: any) {
+		this.isFocusedPassword = true;
+	}
+
+	// Клик вне input
+	onBlur(e: any) {
+		// this.isFocusedEmail = false;
+		// this.isFocusedPassword = false;
+	}
+
+	checkErrors(fieldName?: string) {
+		if (!fieldName || fieldName === 'email') this.hasErrorEmail = false;
+		if (!fieldName || fieldName === 'password') this.hasErrorPassword = false;
+
+		if (fieldName) {
+			const control = this.loginForm.get(fieldName);
+			if (control && (control.dirty || control.touched) && control.errors) {
+				console.log(`Ошибки в поле ${fieldName}:`, control.errors);
+
+				if (fieldName === 'login') this.hasErrorEmail = true;
+				if (fieldName === 'password') this.hasErrorPassword = true;
+			}
+		} else {
+			for (const [field, control] of Object.entries(this.loginForm.controls)) {
+				if ((control.dirty || control.touched) && control.errors) {
+					console.log(`Ошибки в поле ${field}:`, control.errors);
+
+					if (field === 'login') this.hasErrorEmail = true;
+					if (field === 'password') this.hasErrorPassword = true;
+				}
+			}
+		}
 	}
 }

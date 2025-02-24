@@ -13,10 +13,11 @@ import { LazyLoadingScriptService } from './lazy-loading-scripts.service';
 import { SwUpdate } from '@angular/service-worker';
 import { UserExtFacade } from '@app/pages/user-ext/user-ext-facade';
 import { DxInstancesUserExtFacadeService } from '@app/pages/user-ext/dx-instances-user-ext-facade.service';
+import { HeadlineComponent } from '@app/shared/components/typography/headline/headline.component';
 
 @Component({
 	selector: 'app-user-ext',
-	imports: [AsyncPipe],
+	imports: [AsyncPipe, HeadlineComponent],
 	templateUrl: './user-ext.component.html',
 	styleUrl: './user-ext.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,3 +1,14 @@
 @use 'variables';
 // @user 'fonts';
 @use 'reset';
+
+@use 'apps/front/src/styles/colors.scss' as *;
+@use 'apps/front/src/assets/scss/_variables.scss' as *;
+
+body {
+  // font-family: $font-family-inter;
+  background-color: $gray;
+  // color: $main;
+}
+
+

@@ -9,14 +9,13 @@ import {
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { LocalStorageService } from '@app/core/services/local-storage.service';
-import { ButtonComponent } from '@app/shared/components/buttons/button/button.component';
 import { UntilDestroy } from '@ngneat/until-destroy';
 import { Router } from '@angular/router';
 
 @UntilDestroy()
 @Component({
 	selector: 'app-start',
-	imports: [CommonModule, ButtonComponent],
+	imports: [CommonModule],
 	templateUrl: './start.component.html',
 	styleUrl: './start.component.css',
 })

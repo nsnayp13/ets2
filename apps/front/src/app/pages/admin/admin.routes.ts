@@ -5,4 +5,11 @@ export const adminRoutes: Route[] = [
 		path: 'clients',
 		loadComponent: () => import('./clients/clients.component').then(m => m.ClientsComponent),
 	},
+	{
+		path: 'business-activity',
+		loadComponent: () =>
+			import('./business-activity/business-activity.component').then(
+				m => m.BusinessActivityComponent,
+			),
+	},
 ];

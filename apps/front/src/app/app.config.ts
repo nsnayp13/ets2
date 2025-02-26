@@ -1,4 +1,4 @@
-import { ApplicationConfig, isDevMode } from '@angular/core';
+import { ApplicationConfig, importProvidersFrom, isDevMode } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { appRoutes } from './app.routes';
 import { provideClientHydration } from '@angular/platform-browser';
@@ -18,6 +18,8 @@ import { IConfig, provideEnvironmentNgxMask } from 'ngx-mask';
 import { jwtInterceptor } from '@app/core/interceptors/jwt.interceptor';
 import { JWT_OPTIONS, JwtHelperService } from '@auth0/angular-jwt';
 import { CustomHttpUrlGeneratorService } from '@app/core/entity/custom-http-url-generator.service';
+import { provideAnimations } from '@angular/platform-browser/animations';
+import { ChevronDown, ChevronRight, LucideAngularModule } from 'lucide-angular';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -52,5 +54,7 @@ export const appConfig: ApplicationConfig = {
 			enabled: !isDevMode(),
 			registrationStrategy: 'registerWhenStable:30000',
 		}),
+		provideAnimations(),
+		importProvidersFrom(LucideAngularModule.pick({ ChevronRight, ChevronDown })),
 	],
 };

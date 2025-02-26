@@ -10,6 +10,9 @@ import { UsersFacadeService } from '@app/core/facades/users-facade.service';
 })
 export class UserExtFacade {
 	private userExtDataService: EntityCollectionService<UserExtResponse>;
+	/**
+	 * Для работы с потоком локального кэша
+	 */
 	public userExt$: Observable<UserExtResponse[]>;
 
 	private userExtUpdate: UserExtResponse | undefined;
@@ -31,8 +34,8 @@ export class UserExtFacade {
 		private usersServiceFacade: UsersFacadeService,
 	) {
 		this.userExtDataService = entityServices.getEntityCollectionService('UserExt');
-		this.userExt$ = this.userExtDataService.entities$; // Поток локального кэша
-		this.userExtDataService.getAll(); // Запрашивает данные с сервера и заполняет кэш
+		this.userExt$ = this.userExtDataService.entities$;
+		this.userExtDataService.getAll();
 
 		this.userData$ = this.usersServiceFacade.userDataEntities$;
 		this.usersServiceFacade.getUsersData();

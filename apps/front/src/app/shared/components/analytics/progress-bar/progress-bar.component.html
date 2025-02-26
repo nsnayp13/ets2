@@ -1,0 +1,15 @@
+<div class="relative pt-1">
+  <div class="flex mb-2 items-center justify-between">
+    <span class="text-xs font-semibold inline-block py-1 px-2 uppercase">{{ name }}</span>
+  </div>
+  <div class="flex mb-2 items-center justify-between">
+    <div class="relative pt-1 w-full">
+      <!-- Контейнер для прогресса -->
+      <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden flex">
+        <div class="h-full" [ngClass]="greenColor" [style.width]="greenWidth"></div>
+        <div class="h-full" [ngClass]="redColor" [style.width]="redWidth"></div>
+        <div class="h-full" [ngClass]="yellowColor" [style.width]="yellowWidth"></div>
+      </div>
+    </div>
+  </div>
+</div>

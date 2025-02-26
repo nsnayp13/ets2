@@ -11,13 +11,13 @@
     <!--
         Можно просто получить колличество
     -->
-    <ng-container *ngFor="let itemCalls of processedData.calls; let i = index">
+    <ng-container *ngFor="let itemCalls of processedData; let i = index">
       <ets-card class="flex-none w-[49%]">
         <div class="w-full flex">
           <img src="https://i.pinimg.com/550x/3a/2a/18/3a2a18d5bf13819ea4ce27414fcd7e16.jpg" alt="Avatar" class="w-20 h-20 rounded-full object-cover">
 
           <div class="ml-4 flex-1">
-            <ets-headline size="h3">Имя пользователя</ets-headline>
+            <ets-headline size="h3">{{itemCalls.user}}</ets-headline>
 
             <!-- Прогресс-бар -->
             <ets-progress-bar
@@ -25,7 +25,7 @@
               greenColor="bg-green-500"
               redColor="bg-pink-500"
               yellowColor="bg-yellow-500"
-              name="Продуктивность"
+              name=""
             >
             </ets-progress-bar>
 
@@ -46,28 +46,29 @@
               </div>
             </div>
 
-            <div [@slideToggle]="isTableOpen ? 'open' : 'closed'" class="mt-3 rounded-md">
-              <div class="mt-4">
+            <div [@slideToggle]="isTableOpen ? 'open' : 'closed'" class="mt-3 ">
+              {{itemCalls.callsOff}} {{itemCalls.callsOffProgress}}
+              <div class="mt-4 rounded-md border border-green-500">
                 <ets-table
-                  [data]="processedData.calls[i]"
+                  [data]="itemCalls.calls"
                   [columns]="columnsCalls"
                   [rowNames]="rowCalls"
                   [rowNameColumn]="rowNameColumnCalls"
                 ></ets-table>
               </div>
-
-              <div class="mt-4">
+              {{itemCalls.fillsOff|json}} {{itemCalls.fillsOffProgress}}
+              <div class="mt-4 border border-pink-500">
                 <ets-table
-                  [data]="processedData.fills[i]"
+                  [data]="itemCalls.fills"
                   [columns]="columnsFills"
                   [rowNames]="rowFills"
                   [rowNameColumn]="rowNameColumnFills"
                 ></ets-table>
               </div>
-
-              <div class="mt-4">
+              {{itemCalls.sellsOff|json}} {{itemCalls.sellsOffProgress}}
+              <div class="mt-4 border border-yellow-500">
                 <ets-table
-                  [data]="processedData.sells[i]"
+                  [data]="itemCalls.sells"
                   [columns]="columnsSells"
                   [rowNames]="rowSells"
                   [rowNameColumn]="rowNameColumnSells"

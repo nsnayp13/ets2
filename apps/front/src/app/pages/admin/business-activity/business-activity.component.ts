@@ -63,12 +63,12 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 		{
 			key: 'off',
 			header: 'Откл',
-      format: (value: number) => {
-        if (isNaN(value) || !isFinite(value)) {
-          return '—'; // Возвращаем прочерк, если значение NaN или Infinity
-        }
-        return `${value}%`; // Возвращаем отформатированное значение
-      },
+			format: (value: number) => {
+				if (isNaN(value) || !isFinite(value)) {
+					return '—'; // Возвращаем прочерк, если значение NaN или Infinity
+				}
+				return `${value}%`; // Возвращаем отформатированное значение
+			},
 		},
 	];
 
@@ -78,12 +78,12 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 		{
 			key: 'off',
 			header: 'Откл',
-      format: (value: number) => {
-        if (isNaN(value) || !isFinite(value)) {
-          return '—'; // Возвращаем прочерк, если значение NaN или Infinity
-        }
-        return `${value}%`; // Возвращаем отформатированное значение
-      },
+			format: (value: number) => {
+				if (isNaN(value) || !isFinite(value)) {
+					return '—'; // Возвращаем прочерк, если значение NaN или Infinity
+				}
+				return `${value}%`; // Возвращаем отформатированное значение
+			},
 		},
 	];
 
@@ -93,12 +93,12 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 		{
 			key: 'off',
 			header: 'Откл',
-      format: (value: number) => {
-        if (isNaN(value) || !isFinite(value)) {
-          return '—'; // Возвращаем прочерк, если значение NaN или Infinity
-        }
-        return `${value}%`; // Возвращаем отформатированное значение
-      }, // Форматирование показателя
+			format: (value: number) => {
+				if (isNaN(value) || !isFinite(value)) {
+					return '—'; // Возвращаем прочерк, если значение NaN или Infinity
+				}
+				return `${value}%`; // Возвращаем отформатированное значение
+			}, // Форматирование показателя
 		},
 	];
 
@@ -150,81 +150,202 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 
 	processData(
 		rawData: {
-			clientsNow: number;
-			clientsNowPlan: number;
+			clientsNew: number;
+			clientsNewPlan: number;
 			callsClientsFDM: number;
 			callsClientsFDMPlan: number;
 			meetings: number;
 			meetingsPlan: number;
 			potentialPositive: number;
 			potentialPositivePlan: number;
-      potentialNegative: number;
-      potentialNegativePlan: number;
-      potentialFill: number;
-      potentialFillPlan: number;
-      clientsNowUnfilled: number;
-      clientsNowUnfilledPlan: number;
-      realizationClientsNew: number;
-      realizationClientsNewPlan: number;
-      realizationClientsNewSum: number;
-      realizationClientsNewSumPlan: number;
-      margin: number;
-      marginPlan: number;
+			potentialNegative: number;
+			potentialNegativePlan: number;
+			potentialFill: number;
+			potentialFillPlan: number;
+			clientsNowUnfilled: number;
+			clientsNowUnfilledPlan: number;
+			realizationClientsNew: number;
+			realizationClientsNewPlan: number;
+			realizationClientsNewSum: number;
+			realizationClientsNewSumPlan: number;
+			margin: number;
+			marginPlan: number;
+			user: string;
 		}[],
 	) {
+		const calculateTableOff = (rows: { off: number; plan: number | null }[]) => {
+			const rowsPlanFilled = rows.filter((i: any) => i.plan > 0);
+			const off = rowsPlanFilled.reduce((total, item) => (total += item.off), 0);
+			return off / rowsPlanFilled.length;
+		};
+
 		return new Observable<any>(observer => {
-			observer.next({
-				calls: rawData.map(item => [
-					{
-						plan: item.clientsNowPlan,
-						fact: item.clientsNow,
-						off: item.clientsNow/item.clientsNowPlan*100
-					},
-					{
-						plan: item.callsClientsFDMPlan,
-						fact: item.callsClientsFDM,
-						off: item.callsClientsFDM/item.callsClientsFDMPlan*100
-					},
-					{ plan: item.meetingsPlan,
-            fact: item.meetings,
-            off: item.meetings/item.meetingsPlan*100 },
-				]),
-				fills: rawData.map(item => [
-					{
-						plan: item.potentialPositivePlan,
-						fact: item.potentialPositive,
-						off: item.potentialPositive/item.potentialPositivePlan*100
-					},
-					{
-						plan: item.potentialNegativePlan,
-						fact: item.potentialNegative,
-						off: item.potentialNegative/item.potentialNegativePlan*100
-					},
-					{ plan: item.potentialFillPlan,
-            fact: item.potentialFill,
-            off: item.potentialFill/item.potentialFillPlan*100 },
-					{ plan: item.clientsNowUnfilledPlan,
-            fact: item.clientsNowUnfilled,
-            off: item.clientsNowUnfilled/item.clientsNowUnfilledPlan*100
-          },
-				]),
-				sells: rawData.map(item => [
-					{
-						plan: item.realizationClientsNewPlan,
-						fact: item.realizationClientsNew,
-						off: item.realizationClientsNew/item.realizationClientsNewPlan*100,
-					},
-					{
-						plan: item.realizationClientsNewSumPlan,
-						fact: item.realizationClientsNewSum,
-						off: item.realizationClientsNewSum/item.realizationClientsNewSumPlan*100,
-					},
-					{ plan: item.marginPlan,
-            fact: item.margin,
-            off: item.margin/item.marginPlan*100
-          },
-				]),
-			});
+			let data = [...rawData];
+
+			data = data.map(item => ({
+				...item,
+				...{
+					calls: [
+						{
+							plan: item.clientsNewPlan,
+							fact: item.clientsNew,
+							off: Math.round((item.clientsNew / item.clientsNewPlan) * 100),
+						},
+						{
+							plan: item.callsClientsFDMPlan,
+							fact: item.callsClientsFDM,
+							off: Math.round(
+								(item.callsClientsFDM / item.callsClientsFDMPlan) * 100,
+							),
+						},
+						{
+							plan: item.meetingsPlan,
+							fact: item.meetings,
+							off: Math.round((item.meetings / item.meetingsPlan) * 100),
+						},
+					],
+					fills: [
+						{
+							plan: item.potentialPositivePlan,
+							fact: item.potentialPositive,
+							off: Math.round(
+								(item.potentialPositive / item.potentialPositivePlan) * 100,
+							),
+						},
+						{
+							plan: item.potentialNegativePlan,
+							fact: item.potentialNegative,
+							off: Math.round(
+								(item.potentialNegative / item.potentialNegativePlan) * 100,
+							),
+						},
+						{
+							plan: item.potentialFillPlan,
+							fact: item.potentialFill,
+							off: Math.round((item.potentialFill / item.potentialFillPlan) * 100),
+						},
+						{
+							plan: item.clientsNowUnfilledPlan,
+							fact: item.clientsNowUnfilled,
+							off: Math.round(
+								(item.clientsNowUnfilled / item.clientsNowUnfilledPlan) * 100,
+							),
+						},
+					],
+					sells: [
+						{
+							plan: item.realizationClientsNewPlan,
+							fact: item.realizationClientsNew,
+							off: Math.round(
+								(item.realizationClientsNew / item.realizationClientsNewPlan) * 100,
+							),
+						},
+						{
+							plan: item.realizationClientsNewSumPlan,
+							fact: item.realizationClientsNewSum,
+							off: Math.round(
+								(item.realizationClientsNewSum /
+									item.realizationClientsNewSumPlan) *
+									100,
+							),
+						},
+						{
+							plan: item.marginPlan,
+							fact: item.margin,
+							off: Math.round((item.margin / item.marginPlan) * 100),
+						},
+					],
+				},
+			}));
+
+			data = data.map(item => ({
+				...item,
+				...{
+					callsOff: calculateTableOff((item as any).calls),
+					fillsOff: calculateTableOff((item as any).fills),
+					sellsOff: calculateTableOff((item as any).sells),
+				},
+			}));
+			data = data.map((item: any) => ({
+				...item,
+				...{
+					callsOffProgress: Math.round((item.callsOff / 300) * 100),
+					fillsOffProgress: Math.round((item.fillsOff / 300) * 100),
+					sellsOffProgress: Math.round((item.sellsOff / 300) * 100),
+				},
+			}));
+
+			observer.next(data);
+
+			// observer.next({
+			// 	calls: rawData.map(item => [
+			// 		{
+			// 			plan: item.clientsNewPlan,
+			// 			fact: item.clientsNew,
+			// 			off: Math.round((item.clientsNew / item.clientsNewPlan) * 100),
+			// 		},
+			// 		{
+			// 			plan: item.callsClientsFDMPlan,
+			// 			fact: item.callsClientsFDM,
+			// 			off: Math.round((item.callsClientsFDM / item.callsClientsFDMPlan) * 100),
+			// 		},
+			// 		{
+			// 			plan: item.meetingsPlan,
+			// 			fact: item.meetings,
+			// 			off: Math.round((item.meetings / item.meetingsPlan) * 100),
+			// 		},
+			// 	]),
+			// 	fills: rawData.map(item => [
+			// 		{
+			// 			plan: item.potentialPositivePlan,
+			// 			fact: item.potentialPositive,
+			// 			off: Math.round(
+			// 				(item.potentialPositive / item.potentialPositivePlan) * 100,
+			// 			),
+			// 		},
+			// 		{
+			// 			plan: item.potentialNegativePlan,
+			// 			fact: item.potentialNegative,
+			// 			off: Math.round(
+			// 				(item.potentialNegative / item.potentialNegativePlan) * 100,
+			// 			),
+			// 		},
+			// 		{
+			// 			plan: item.potentialFillPlan,
+			// 			fact: item.potentialFill,
+			// 			off: Math.round((item.potentialFill / item.potentialFillPlan) * 100),
+			// 		},
+			// 		{
+			// 			plan: item.clientsNowUnfilledPlan,
+			// 			fact: item.clientsNowUnfilled,
+			// 			off: Math.round(
+			// 				(item.clientsNowUnfilled / item.clientsNowUnfilledPlan) * 100,
+			// 			),
+			// 		},
+			// 	]),
+			// 	sells: rawData.map(item => [
+			// 		{
+			// 			plan: item.realizationClientsNewPlan,
+			// 			fact: item.realizationClientsNew,
+			// 			off: Math.round(
+			// 				(item.realizationClientsNew / item.realizationClientsNewPlan) * 100,
+			// 			),
+			// 		},
+			// 		{
+			// 			plan: item.realizationClientsNewSumPlan,
+			// 			fact: item.realizationClientsNewSum,
+			// 			off: Math.round(
+			// 				(item.realizationClientsNewSum / item.realizationClientsNewSumPlan) *
+			// 					100,
+			// 			),
+			// 		},
+			// 		{
+			// 			plan: item.marginPlan,
+			// 			fact: item.margin,
+			// 			off: Math.round((item.margin / item.marginPlan) * 100),
+			// 		},
+			// 	]),
+			// });
 		});
 	}
 

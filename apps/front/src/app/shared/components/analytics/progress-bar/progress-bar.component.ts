@@ -1,31 +1,31 @@
-import { ChangeDetectionStrategy, Component, Input, OnChanges } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {ChangeDetectionStrategy, Component, Input, OnChanges} from '@angular/core';
+import {CommonModule} from '@angular/common';
 
 @Component({
-	selector: 'ets-progress-bar',
-	imports: [CommonModule],
-	templateUrl: './progress-bar.component.html',
-	styleUrl: './progress-bar.component.scss',
-	changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'ets-progress-bar',
+  imports: [CommonModule],
+  templateUrl: './progress-bar.component.html',
+  styleUrl: './progress-bar.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProgressBarComponent implements OnChanges {
-  @Input() name: string = 'Прогресс бар'; // Название
-  @Input() width: string = '100%'; // Общая ширина
+  @Input() name = 'Прогресс бар'; // Название
+  @Input() width = '100%'; // Общая ширина
 
   // Значения для каждой зоны
-  @Input() greenValue: number = 20;
-  @Input() yellowValue: number = 7;
-  @Input() redValue: number = 33;
+  @Input() greenValue = 20;
+  @Input() yellowValue = 7;
+  @Input() redValue = 33;
 
   // Ширина каждой полоски (в процентах от всей ширины)
-  greenWidth: string = '33%';
-  yellowWidth: string = '33%';
-  redWidth: string = '33%';
+  greenWidth = '33%';
+  yellowWidth = '33%';
+  redWidth = '33%';
 
   // Цвета
-  @Input() greenColor: string = 'bg-green-500';
-  @Input() yellowColor: string = 'bg-yellow-500';
-  @Input() redColor: string = 'bg-red-500';
+  @Input() greenColor = 'bg-green-300';
+  @Input() yellowColor = 'bg-yellow-300';
+  @Input() redColor = 'bg-red-300';
 
   ngOnChanges() {
     this.validateWidths();
@@ -33,7 +33,7 @@ export class ProgressBarComponent implements OnChanges {
 
   private validateWidths() {
     // Ограничиваем каждую полосу максимумом 33% и суммарную ширину до 100%
-    const total = this.greenValue + this.yellowValue + this.redValue;
+    const total = 300//this.greenValue + this.yellowValue + this.redValue;
     let remainingWidth = 100;
 
     // Вычисляем ширину для каждой полоски с учетом пропорций
@@ -47,7 +47,7 @@ export class ProgressBarComponent implements OnChanges {
   }
 
   private calculateWidth(value: number, total: number, remainingWidth: number): string {
-    const maxWidth = Math.min(33, remainingWidth); // Максимальная ширина для каждой полоски
+    const maxWidth = Math.min(33.3, remainingWidth); // Максимальная ширина для каждой полоски
     const width = (value / total) * 100; // Пропорциональная ширина
     // return `${Math.min(width, maxWidth)}%`;
     return width > 0 ? `${Math.min(width, maxWidth)}%` : '20px'; // Минимум 5px

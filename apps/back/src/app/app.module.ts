@@ -67,9 +67,11 @@ import { CacheModule } from '@nestjs/cache-manager';
 import { ClientResponsibleReportEntity } from './service/client/client-responsible-report/client-responsible-report.entity';
 import { LeadModule } from './service/client/lead/lead.module';
 import { LeadEntity } from './service/client/lead/entities/lead.entity';
+import { HttpModule } from '@nestjs/axios';
 
 @Module({
 	imports: [
+		HttpModule,
 		ScheduleModule.forRoot(),
 		PassportModule,
 		JwtModule.register({

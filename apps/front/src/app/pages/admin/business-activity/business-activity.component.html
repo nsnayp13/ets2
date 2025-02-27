@@ -1,54 +1,46 @@
 <ets-headline>Деловая активность</ets-headline>
-<div class="mt-6 w-52">
-  <label for="date" class="block text-sm font-medium text-gray-700">Выберите дату</label>
-  <select id="date" [(ngModel)]="selectedDate" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
-    <option *ngFor="let date of dates" [value]="date">{{ date }}</option>
-  </select>
-</div>
+<!--<div class="mt-6 w-52">-->
+<!--  <label for="date" class="block text-sm font-medium text-gray-700">Выберите дату</label>-->
+<!--  <select id="date" [(ngModel)]="selectedDate" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">-->
+<!--    <option *ngFor="let date of dates" [value]="date">{{ date }}</option>-->
+<!--  </select>-->
+<!--</div>-->
 
-<div class="w-full flex gap-8 flex-wrap pt-4">
+<div class="grid grid-cols-2 gap-2 pt-4 items-start auto-rows-min">
   <ng-container *ngIf="processedData$ | async as processedData">
     <!--
-        Можно просто получить колличество
+        Можно просто получить количество
     -->
     <ng-container *ngFor="let itemCalls of processedData; let i = index">
-      <ets-card class="flex-none w-[49%]">
-        <div class="w-full flex">
-
+      <ets-card class="w-full">
+        <div class="w-full flex items-start justify-center">
           <ets-avatar [src]="'https://i.pinimg.com/550x/3a/2a/18/3a2a18d5bf13819ea4ce27414fcd7e.jpg'" [size]="'l'"></ets-avatar>
 
           <div class="ml-4 flex-1">
             <ets-headline size="h3">{{itemCalls.user}}</ets-headline>
 
-            <!-- Прогресс-бар -->
             <ets-progress-bar
-              [progress]="progressValue"
-              greenColor="bg-green-500"
-              redColor="bg-pink-500"
-              yellowColor="bg-yellow-500"
-              name=""
-            >
+              [name]="''"
+              [width]="'80%'"
+              [greenValue]="itemCalls.callsOff" [greenWidth]="itemCalls.callsOffProgres"
+              [redValue]="itemCalls.fillsOff" [redWidth]="itemCalls.fillsOffProgress"
+              [yellowValue]="itemCalls.sellsOff" [yellowWidth]="itemCalls.sellsOffProgress">
             </ets-progress-bar>
 
-            <div (click)="toggleTable()" class="mt-3 flex items-center gap-2">
+            <div (click)="toggleItem(itemCalls)" class="mt-3 flex items-center gap-2">
               <span>Подробнее</span>
               <div class="w-8 h-8 flex items-center justify-center bg-gray-200 rounded-full">
                 <lucide-icon
-                  *ngIf="!isTableOpen"
                   name="ChevronRight"
-                  [@rotateIcon]="isTableOpen ? 'open' : 'closed'">
-                </lucide-icon>
-
-                <lucide-icon
-                  *ngIf="isTableOpen"
-                  name="ChevronRight"
-                  [@rotateIcon]="isTableOpen ? 'open' : 'closed'">
+                  [@rotateIcon]="itemCalls.isOpen ? 'open' : 'closed'">
                 </lucide-icon>
               </div>
             </div>
 
-            <div [@slideToggle]="isTableOpen ? 'open' : 'closed'" class="mt-3 ">
-              {{itemCalls.callsOff}} {{itemCalls.callsOffProgress}}
+            <div [@slideToggle]="itemCalls.isOpen ? 'open' : 'closed'" class="mt-3">
+
+              <div class="hidden">{{itemCalls.callsOff}} {{itemCalls.callsOffProgress}}</div>
+
               <div class="mt-4 rounded-md border border-green-500">
                 <ets-table
                   [data]="itemCalls.calls"
@@ -57,7 +49,9 @@
                   [rowNameColumn]="rowNameColumnCalls"
                 ></ets-table>
               </div>
-              {{itemCalls.fillsOff|json}} {{itemCalls.fillsOffProgress}}
+
+              <div class="hidden">{{itemCalls.fillsOff|json}} {{itemCalls.fillsOffProgress}}</div>
+
               <div class="mt-4 border border-pink-500">
                 <ets-table
                   [data]="itemCalls.fills"
@@ -66,7 +60,9 @@
                   [rowNameColumn]="rowNameColumnFills"
                 ></ets-table>
               </div>
-              {{itemCalls.sellsOff|json}} {{itemCalls.sellsOffProgress}}
+
+              <div class="hidden">{{itemCalls.sellsOff|json}} {{itemCalls.sellsOffProgress}}</div>
+
               <div class="mt-4 border border-yellow-500">
                 <ets-table
                   [data]="itemCalls.sells"

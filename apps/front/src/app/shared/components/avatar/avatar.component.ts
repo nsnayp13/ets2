@@ -16,8 +16,8 @@ export class AvatarComponent {
 	@Input() public size: 'xs' | 's' | 'm' | 'l' = 'xs';
 	@Input() public isSquare = true;
 
-	private width = 28;
-	private height = 28;
+	public width = 28;
+	public height = 28;
 
 	protected noImage = false;
 
@@ -57,7 +57,7 @@ export class AvatarComponent {
 	//   }
 	// }
 
-	protected onImageError() {
+	protected onImageErrors() {
 		this.noImage = true;
 	}
 }

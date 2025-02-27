@@ -1,0 +1,14 @@
+<ng-container *ngIf="noImage; else noAvatar">
+  <img
+    [src]="imageSrc"
+    [ngStyle]="avatarStyle"
+    class="rounded-full object-cover border border-gray-300 shadow-sm"
+    alt="avatar"
+    (error)="onImageError()"
+  />
+</ng-container>
+
+<ng-template #noAvatar>
+  <lucide-icon name="ChevronRight"></lucide-icon>
+</ng-template>
+

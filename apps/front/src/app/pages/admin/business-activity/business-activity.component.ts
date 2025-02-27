@@ -17,6 +17,7 @@ import { HeadlineComponent } from '@app/shared/components/typography/headline/he
 import { CardComponent } from '@app/shared/components/card/card.component';
 import { ProgressBarComponent } from '@app/shared/components/analytics/progress-bar/progress-bar.component';
 import { FormsModule } from '@angular/forms';
+import { AvatarComponent } from '@app/shared/components/avatar/avatar.component';
 
 @Component({
 	selector: 'ets-business-activity',
@@ -28,6 +29,7 @@ import { FormsModule } from '@angular/forms';
 		CardComponent,
 		ProgressBarComponent,
 		FormsModule,
+		AvatarComponent,
 	],
 	templateUrl: './business-activity.component.html',
 	styleUrl: './business-activity.component.scss',

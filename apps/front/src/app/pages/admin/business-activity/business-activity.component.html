@@ -14,7 +14,8 @@
     <ng-container *ngFor="let itemCalls of processedData; let i = index">
       <ets-card class="flex-none w-[49%]">
         <div class="w-full flex">
-          <img src="https://i.pinimg.com/550x/3a/2a/18/3a2a18d5bf13819ea4ce27414fcd7e16.jpg" alt="Avatar" class="w-20 h-20 rounded-full object-cover">
+
+          <ets-avatar [src]="'https://i.pinimg.com/550x/3a/2a/18/3a2a18d5bf13819ea4ce27414fcd7e.jpg'" [size]="'l'"></ets-avatar>
 
           <div class="ml-4 flex-1">
             <ets-headline size="h3">{{itemCalls.user}}</ets-headline>

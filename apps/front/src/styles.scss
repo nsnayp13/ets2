@@ -1,9 +1,12 @@
 @use 'apps/front/src/styles/colors.scss';
 @use './assets/scss/app.scss';
 @use './assets/fonts/font-сondensed.scss';
-@use "primeflex/primeflex.scss" as *;
+// @use 'primeflex/primeflex.scss' as *;
 
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 body {
-  color: black
+	// color: black
 }

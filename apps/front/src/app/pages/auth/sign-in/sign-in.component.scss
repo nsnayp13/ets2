@@ -1,13 +1,19 @@
 @use "apps/front/src/styles/colors.scss" as *;
 
+
 :host {
   width: 100vw;
   height: 100vh;
   display: flex;
   justify-content: center;
   align-items: center;
-  background: center url("../../../../assets/images/background/red_drawing.png");
 }
+
+.auth-background {
+  background-size: cover;
+  transition: background 0.5s ease-in-out;
+}
+
 
 .logo-icon {
   ::ng-deep svg g {
@@ -40,10 +46,10 @@
     flex-direction: column;
     justify-content: space-between;
 
-    .login-form-inputs {
+    .login-form-inputs{
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 8px;
     }
 
     .registration {

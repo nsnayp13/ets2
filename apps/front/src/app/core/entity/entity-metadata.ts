@@ -5,10 +5,9 @@ const entityMetadata: EntityMetadataMap = {
 	User: {},
 	Profile: {},
 	CallProvider: {},
-	UserExt: {
-		entityDispatcherOptions: {},
-	},
+	UserExt: {},
 	Client: {},
+	BusinessActivity: {},
 };
 
 const pluralNames = { UserExt: 'UserExt', Client: 'Client' };
@@ -40,6 +39,10 @@ export const defaultDataServiceConfig: DefaultDataServiceConfig = {
 		Client: {
 			entityResourceUrl: `${environment.apiUrl}/client/reportResponsible/`,
 			collectionResourceUrl: `${environment.apiUrl}/client/reportResponsible/`,
+		},
+		BusinessActivity: {
+			entityResourceUrl: `${environment.apiUrlETS}/client/reportResponsible/`,
+			collectionResourceUrl: `${environment.apiUrlETS}/client/reportResponsible/`,
 		},
 	},
 };

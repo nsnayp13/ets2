@@ -21,6 +21,9 @@ export class NoticeComponent {
 	public title: string | undefined;
 
 	@Input()
+	public size: '1' | '2' | '3' | '4' = '2';
+
+	@Input()
 	public text: string | undefined;
 
 	@Output() public close = new EventEmitter<any>();

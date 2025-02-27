@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, Input, Optional, Self } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	EventEmitter,
+	Input,
+	Optional,
+	Output,
+	Self,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NgControl } from '@angular/forms';
 import { CaptionComponent } from '@app/shared/components/typography/caption/caption.component';
@@ -18,9 +26,13 @@ export class PasswordComponent {
 	@Input() public label: string | undefined;
 	@Input() public placeholder: string = '';
 	@Input() public error: string | undefined;
+	@Input() hasError = false;
 
 	public type: 'text' | 'password' = 'password';
 	public value: any = '';
+
+	@Output() public focusInput = new EventEmitter<any>();
+	@Output() public blurInput = new EventEmitter<any>();
 
 	public constructor(
 		// Retrieve the dependency only from the local injector,
@@ -74,5 +86,13 @@ export class PasswordComponent {
 
 	public onChangeVisibility() {
 		this.type = this.type === 'text' ? 'password' : 'text';
+	}
+
+	protected onFocus(e: any) {
+		this.focusInput.emit(e);
+	}
+
+	public onBlur(e: any) {
+		this.blurInput.emit(e);
 	}
 }

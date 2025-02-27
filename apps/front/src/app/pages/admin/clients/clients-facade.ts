@@ -7,48 +7,32 @@ import { ClientResponsibleReportResponseDto } from '../../../../../../common/bac
 	providedIn: 'root',
 })
 export class ClientsFacade {
-	public clientDataEntities$!: Observable<ClientResponsibleReportResponseDto[]>;
 	private clientDataService: EntityCollectionService<ClientResponsibleReportResponseDto>;
+	public clients$: Observable<ClientResponsibleReportResponseDto[]>;
 
-	private clientUpdate: any;
-	private clientOld: any | undefined;
-
-	constructor(private entityServices: EntityServices) {
+	constructor(entityServices: EntityServices) {
 		this.clientDataService = entityServices.getEntityCollectionService('Client');
-		this.clientDataEntities$ = this.clientDataService.entities$;
+		this.clients$ = this.clientDataService.entities$;
+
+		this.getClientsByDate(this.getCurrentMonth().detail);
 	}
 
-	public getClientsData() {
-		return this.clientDataService.getAll();
+	updateClient(key: number, data: Partial<ClientResponsibleReportResponseDto>): void {
+		const clientUpdate = { id: key, ...data };
+		this.clientDataService.update(clientUpdate);
 	}
 
-	public getClientsDataEntities() {
-		return this.clientDataEntities$;
+	getCurrentMonth() {
+		const now = new Date();
+		const year = now.getFullYear();
+		const month = (now.getMonth() + 1).toString().padStart(2, '0');
+		return {
+			detail: `${year}-${month}-01`,
+		};
 	}
 
-	// updateClient(key: number, data: Partial<ClientResponsibleReportResponseDto>) {
-	// 	this.clientDataEntities$.subscribe(clientData => {
-	// 		this.clientOld = clientData.find((ue: any) => ue.userId === key);
-	// 	});
-	//
-	// 	this.clientUpdate = Object.assign({}, this.clientOld, data);
-	// 	this.clientDataService.update(this.clientUpdate);
-	// }
-
-	updateClient(key: number, data: Partial<ClientResponsibleReportResponseDto>) {
-		this.clientDataService.getAll().subscribe(clientData => {
-			this.clientOld = clientData.find(
-				(ue: ClientResponsibleReportResponseDto) => ue.id === key,
-			);
-
-			if (this.clientOld) {
-				this.clientUpdate = { ...this.clientOld, ...data };
-				this.clientDataService.update(this.clientUpdate);
-			}
-		});
-	}
-
-	getOrdersByDate(date: any): Observable<any> {
-		return this.clientDataService.getWithQuery({ period: date });
+	getClientsByDate(date: string) {
+		this.clientDataService.clearCache();
+		this.clientDataService.getWithQuery({ period: date }).subscribe();
 	}
 }

@@ -1,73 +1,78 @@
 <ets-headline>Деловая активность</ets-headline>
-<!--<div class="mt-6 w-52">-->
-<!--  <label for="date" class="block text-sm font-medium text-gray-700">Выберите дату</label>-->
-<!--  <select id="date" [(ngModel)]="selectedDate" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">-->
-<!--    <option *ngFor="let date of dates" [value]="date">{{ date }}</option>-->
-<!--  </select>-->
-<!--</div>-->
 
-<div class="grid grid-cols-2 gap-2 pt-4 items-start auto-rows-min">
-  <ng-container *ngIf="processedData$ | async as processedData">
-    <!--
-        Можно просто получить количество
-    -->
-    <ng-container *ngFor="let itemCalls of processedData; let i = index">
+<div>
+  <ets-select-data-picker
+    [dates]="generateDates"
+    [selectedDate]="currentMonth.detail"
+    (dateChange)="onDateSelected($event)">
+  </ets-select-data-picker>
+</div>
+
+<ng-container *ngIf="processedData$ | async as processedData">
+  <ng-container *ngIf="processedData && processedData.length > 0; else loadingTemplate">
+  <div class="grid grid-cols-2 gap-2 pt-4 items-start auto-rows-min">
+
+    <ng-container *ngFor="let itemPD of processedData; let i = index">
       <ets-card class="w-full">
         <div class="w-full flex items-start justify-center">
           <ets-avatar [src]="'https://i.pinimg.com/550x/3a/2a/18/3a2a18d5bf13819ea4ce27414fcd7e.jpg'" [size]="'l'"></ets-avatar>
 
           <div class="ml-4 flex-1">
-            <ets-headline size="h3">{{itemCalls.user}}</ets-headline>
+            <ets-headline size="h3">{{itemPD.user}}</ets-headline>
 
             <ets-progress-bar
               [name]="''"
-              [width]="'80%'"
-              [greenValue]="itemCalls.callsOff" [greenWidth]="itemCalls.callsOffProgres"
-              [redValue]="itemCalls.fillsOff" [redWidth]="itemCalls.fillsOffProgress"
-              [yellowValue]="itemCalls.sellsOff" [yellowWidth]="itemCalls.sellsOffProgress">
+              [width]="'100%'"
+              [greenValue]="itemPD.callsOff" [greenWidth]="itemPD.callsOffProgres"
+              [redValue]="itemPD.fillsOff" [redWidth]="itemPD.fillsOffProgress"
+              [yellowValue]="itemPD.sellsOff" [yellowWidth]="itemPD.sellsOffProgress">
             </ets-progress-bar>
 
-            <div (click)="toggleItem(itemCalls)" class="mt-3 flex items-center gap-2">
+            <div (click)="toggleItem(itemPD)" class="mt-3 flex items-center gap-2">
               <span>Подробнее</span>
-              <div class="w-8 h-8 flex items-center justify-center bg-gray-200 rounded-full">
+              <div class="w-6 h-6 flex items-center justify-center bg-gray-200 rounded-full">
                 <lucide-icon
+                  class="w-4 h-4"
                   name="ChevronRight"
-                  [@rotateIcon]="itemCalls.isOpen ? 'open' : 'closed'">
+                  [@rotateIcon]="itemPD.isOpen ? 'open' : 'closed'">
                 </lucide-icon>
               </div>
             </div>
 
-            <div [@slideToggle]="itemCalls.isOpen ? 'open' : 'closed'" class="mt-3">
+            <div [@slideToggle]="itemPD.isOpen ? 'open' : 'closed'" class="mt-3">
 
-              <div class="hidden">{{itemCalls.callsOff}} {{itemCalls.callsOffProgress}}</div>
+              <div class="hidden">{{itemPD.callsOff}} {{itemPD.callsOffProgress}}</div>
 
-              <div class="mt-4 rounded-md border border-green-500">
+              <div class="mt-4">
                 <ets-table
-                  [data]="itemCalls.calls"
+                  [data]="itemPD.calls"
                   [columns]="columnsCalls"
                   [rowNames]="rowCalls"
+                  [colorBorder]="'border-green-500'"
                   [rowNameColumn]="rowNameColumnCalls"
                 ></ets-table>
               </div>
 
-              <div class="hidden">{{itemCalls.fillsOff|json}} {{itemCalls.fillsOffProgress}}</div>
+              <div class="hidden">{{itemPD.fillsOff|json}} {{itemPD.fillsOffProgress}}</div>
 
-              <div class="mt-4 border border-pink-500">
+              <div class="mt-4">
                 <ets-table
-                  [data]="itemCalls.fills"
+                  [data]="itemPD.fills"
                   [columns]="columnsFills"
                   [rowNames]="rowFills"
+                  [colorBorder]="'border-red-500'"
                   [rowNameColumn]="rowNameColumnFills"
                 ></ets-table>
               </div>
 
-              <div class="hidden">{{itemCalls.sellsOff|json}} {{itemCalls.sellsOffProgress}}</div>
+              <div class="hidden">{{itemPD.sellsOff|json}} {{itemPD.sellsOffProgress}}</div>
 
-              <div class="mt-4 border border-yellow-500">
+              <div class="mt-4">
                 <ets-table
-                  [data]="itemCalls.sells"
+                  [data]="itemPD.sells"
                   [columns]="columnsSells"
                   [rowNames]="rowSells"
+                  [colorBorder]="'border-yellow-500'"
                   [rowNameColumn]="rowNameColumnSells"
                 ></ets-table>
               </div>
@@ -77,6 +82,17 @@
         </div>
       </ets-card>
     </ng-container>
-
+  </div>
   </ng-container>
-</div>
+</ng-container>
+
+<ng-template #loadingTemplate>
+  <ets-empty-data>
+    <ets-headline size="h3" class="m-b-15">No Data</ets-headline>
+    <div class="placeholder-subtitle">
+      <ets-text size="3">Выберите другую дату</ets-text>
+    </div>
+  </ets-empty-data>
+</ng-template>
+
+

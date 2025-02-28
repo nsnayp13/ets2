@@ -1,5 +1,7 @@
 <div class="overflow-x-auto">
-  <table class="min-w-full bg-white border border-gray-200">
+    <table [ngClass]="['min-w-full', 'bg-white', 'rounded-lg', 'border', borderClass]">
+<!--      <table class="min-w-full border-collapse rounded-t-lg border-2 border-blue-500">-->
+
     <thead>
     <tr>
       <!-- Заголовок колонки с названиями строк -->

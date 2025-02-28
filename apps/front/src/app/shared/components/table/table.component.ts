@@ -2,11 +2,6 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TableColumn } from '@app/shared/components/table/table.types';
 
-export enum TableState {
-	Loading,
-	Empty,
-	Full,
-}
 
 @Component({
 	selector: 'ets-table',
@@ -20,8 +15,9 @@ export class TableComponent {
 	 * Данные для отображения в таблице.
 	 */
 	@Input() data: any[] = [];
+  @Input() colorBorder = ''; // Начальный цвет (можно задать по умолчанию)
 
-	/**
+  /**
 	 * Конфигурация колонок.
 	 */
 	@Input() columns: TableColumn[] = [];
@@ -62,5 +58,9 @@ export class TableComponent {
     return {
       width: column.width || 'auto', // Используем указанную ширину или 'auto'
     };
+  }
+
+  get borderClass() {
+    return `${this.colorBorder}`;
   }
 }

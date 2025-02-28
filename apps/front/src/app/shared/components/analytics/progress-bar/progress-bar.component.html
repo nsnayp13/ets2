@@ -11,26 +11,21 @@
          [ngClass]="greenColor"
          [style.width]="greenWidth"
          *ngIf="greenValue > 0">  <!-- Добавляем условие для отображения только если значение больше 0 -->
-      <span class="absolute inset-0 flex items-center justify-center">
-    {{ getRoundedValue(greenValue) }}%
-  </span>
+      <span class="absolute inset-0 flex items-center justify-center">{{ getRoundedValue(greenValue) }}%</span>
     </div>
-
     <!-- Красная зона -->
-    <div class="h-full flex items-center justify-center relative"
-         [ngClass]="yellowColor"
-         [style.width]="yellowWidth"
-         *ngIf="yellowValue > 0">  <!-- Добавляем условие для отображения только если значение больше 0 -->
-      <span class="absolute inset-0 flex items-center justify-center"> {{ getRoundedValue(yellowValue) }}%</span>
-    </div>
-
-    <!-- Желтая зона -->
     <div class="h-full flex items-center justify-center relative"
          [ngClass]="redColor"
          [style.width]="redWidth"
          *ngIf="redValue > 0">  <!-- Добавляем условие для отображения только если значение больше 0 -->
       <span class="absolute inset-0 flex items-center justify-center">{{ getRoundedValue(redValue) }}%</span>
     </div>
-
+    <!-- Желтая зона -->
+    <div class="h-full flex items-center justify-center relative"
+         [ngClass]="yellowColor"
+         [style.width]="yellowWidth"
+         *ngIf="yellowValue > 0">  <!-- Добавляем условие для отображения только если значение больше 0 -->
+      <span class="absolute inset-0 flex items-center justify-center">{{ getRoundedValue(yellowValue) }}%</span>
+    </div>
   </div>
 </div>

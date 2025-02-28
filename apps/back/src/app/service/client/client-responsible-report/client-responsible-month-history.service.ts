@@ -192,6 +192,7 @@ export class ClientResponsibleMonthHistoryService {
 
 			res.push({
 				userId: user.id,
+				userCustomerId: user.customerId,
 				// userFullName: `${user.lastName} ${user.name}`,
 				clientsNow: clientsNow.length,
 				clientsNew: clientsNew.length,

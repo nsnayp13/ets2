@@ -177,6 +177,7 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
             marginPlan: number;
             user: string;
             clientsNow: number;
+            userCustomerId: number;
         }[],
     ) {
         const calculateTableOff = (rows: { off: number; plan: number | null }[]) => {

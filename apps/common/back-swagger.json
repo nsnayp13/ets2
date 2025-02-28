@@ -97,20 +97,6 @@
         ]
       }
     },
-    "/api/users/{id}/profile.jpg": {
-      "get": {
-        "operationId": "UserController_photo",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "users"
-        ]
-      }
-    },
     "/api/users": {
       "get": {
         "operationId": "UserController_users",

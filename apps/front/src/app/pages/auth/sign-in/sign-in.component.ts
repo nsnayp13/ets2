@@ -129,16 +129,12 @@ export class SignInComponent implements OnInit {
 		if (fieldName) {
 			const control = this.loginForm.get(fieldName);
 			if (control && (control.dirty || control.touched) && control.errors) {
-				console.log(`Ошибки в поле ${fieldName}:`, control.errors);
-
 				if (fieldName === 'login') this.hasErrorEmail = true;
 				if (fieldName === 'password') this.hasErrorPassword = true;
 			}
 		} else {
 			for (const [field, control] of Object.entries(this.loginForm.controls)) {
 				if ((control.dirty || control.touched) && control.errors) {
-					console.log(`Ошибки в поле ${field}:`, control.errors);
-
 					if (field === 'login') this.hasErrorEmail = true;
 					if (field === 'password') this.hasErrorPassword = true;
 				}

@@ -21,8 +21,8 @@ export class UserEntity {
 	@Property({ default: true })
 	active?: boolean = true;
 
-	@Property()
-	customerId: number;
+	@Property({ nullable: true })
+	customerId: number | null;
 
 	@OneToMany(() => DepartmentEntity, department => department.userHead)
 	departmentsHead = new Collection<DepartmentEntity>(this);

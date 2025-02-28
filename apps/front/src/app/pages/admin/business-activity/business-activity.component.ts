@@ -59,7 +59,7 @@ import { NumberFormatPipe } from '@app/shared/pipe/number-format.pipe';
 })
 export class BusinessActivityComponent implements OnInit, AfterViewInit {
 	public businessActivity: Observable<any[]> | undefined;
-	processedData$: Observable<any> | undefined; // Observable для хранения обработанных данных
+	processedData$: Observable<any> | undefined;
 
 	public businessActivityData: Observable<any[]> | undefined;
 	public progressValue = 50; // Начальное значение
@@ -69,8 +69,8 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 	dates: string[] = ['2024-02-25', '2024-02-26', '2024-02-27', '2024-02-28'];
 
 	columnsCalls: TableColumn[] = [
-		{ key: 'plan', header: 'План', width: '100px' },
-		{ key: 'fact', header: 'Факт' },
+		{ key: 'plan', header: 'План', width: '120px' },
+		{ key: 'fact', header: 'Факт', width: '120px' },
 		{
 			key: 'off',
 			header: 'Откл',
@@ -80,12 +80,13 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 				}
 				return `${value}%`; // Возвращаем отформатированное значение
 			},
-		},
+      width: '120px'
+    },
 	];
 
 	columnsFills: TableColumn[] = [
-		{ key: 'plan', header: 'План', width: '100px' },
-		{ key: 'fact', header: 'Факт' },
+		{ key: 'plan', header: 'План', width: '120px' },
+		{ key: 'fact', header: 'Факт', width: '120px' },
 		{
 			key: 'off',
 			header: 'Откл',
@@ -95,12 +96,13 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 				}
 				return `${value}%`; // Возвращаем отформатированное значение
 			},
+      width: '120px'
 		},
 	];
 
 	columnsSells: TableColumn[] = [
-		{ key: 'plan', header: 'План', width: '100px' },
-		{ key: 'fact', header: 'Факт' },
+		{ key: 'plan', header: 'План', width: '120px' },
+		{ key: 'fact', header: 'Факт', width: '120px' },
 		{
 			key: 'off',
 			header: 'Откл',
@@ -110,6 +112,7 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 				}
 				return `${value}%`; // Возвращаем отформатированное значение
 			}, // Форматирование показателя
+      width: '120px'
 		},
 	];
 

@@ -17,6 +17,7 @@ export class TableComponent {
 	 */
 	@Input() data: any[] = [];
 	@Input() colorBorder = ''; // Начальный цвет (можно задать по умолчанию)
+  @Input() numberColumnsFormat: string[] = []; // Поля, к которым применяется numberFormat
 
 	/**
 	 * Конфигурация колонок.
@@ -63,5 +64,9 @@ export class TableComponent {
 
 	get borderClass() {
 		return `${this.colorBorder}`;
+	}
+
+	isNumberColumn(column: any): boolean {
+		return this.numberColumnsFormat.includes(column);
 	}
 }

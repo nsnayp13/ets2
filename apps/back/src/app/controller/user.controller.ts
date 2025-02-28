@@ -35,19 +35,23 @@ export class UserController {
 	//   return this.userMapper.entityToResponse(user)
 	// }
 
-	@Get('/:id/profile.jpg')
-	async photo(@Res() res: Response, @Param() params: Pick<UserDto, 'id'>): Promise<any> {
-		const user = await this.userService.findOne(params.id);
-
-		const imageUrl = `http://old.etsgroup.ru/img/${user.customerId ?? 2}.jpg`;
-
-		const response = await firstValueFrom(
-			this.httpService.get(imageUrl, { responseType: 'stream' }),
-		);
-		res.setHeader('Content-Type', response.headers['content-type']);
-		res.setHeader('Content-Length', response.headers['content-length']);
-		response.data.pipe(res);
-	}
+	// @Get('/:id/profile.jpg')
+	// async photo(@Res() res: Response, @Param() params: Pick<UserDto, 'id'>): Promise<any> {
+	// 	const user = await this.userService.findOne(params.id);
+	//
+	// 	const imageUrl = `http://old.etsgroup.ru/img/${user.customerId ?? 2}.jpg`;
+	//
+	// 	try {
+	// 		const response = await firstValueFrom(
+	// 			this.httpService.get(imageUrl, { responseType: 'stream' }),
+	// 		);
+	// 		res.setHeader('Content-Type', response.headers['content-type']);
+	// 		res.setHeader('Content-Length', response.headers['content-length']);
+	// 		response.data.pipe(res);
+	// 	} catch (err) {
+	// 		return res.status(404).send({});
+	// 	}
+	// }
 
 	@ApiResponse({
 		status: 200,

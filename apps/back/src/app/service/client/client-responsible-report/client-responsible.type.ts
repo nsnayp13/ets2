@@ -17,4 +17,5 @@ export type ClientResponsibleReportFields = {
 	potentialFill: number | null;
 	margin: number | null;
 	meetings: number | null;
+	userCustomerId?: number | null;
 };

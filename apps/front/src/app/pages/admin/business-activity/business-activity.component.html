@@ -15,6 +15,8 @@
     <ng-container *ngFor="let itemPD of processedData; let i = index">
       <ets-card class="w-full">
         <div class="w-full flex items-start justify-center">
+
+          <div class="w-20 h-20 rounded-full aspect-square" style="background: url(https://old.etsgroup.ru/img/{{itemCalls.userCustomerId}}.jpg); background-size:cover"></div>
           <ets-avatar [src]="'https://i.pinimg.com/550x/3a/2a/18/3a2a18d5bf13819ea4ce27414fcd7e.jpg'" [size]="'l'"></ets-avatar>
 
           <div class="ml-4 flex-1">
@@ -37,6 +39,7 @@
                   [@rotateIcon]="itemPD.isOpen ? 'open' : 'closed'">
                 </lucide-icon>
               </div>
+
             </div>
 
             <div [@slideToggle]="itemPD.isOpen ? 'open' : 'closed'" class="mt-3">

@@ -125,7 +125,11 @@ export class ClientResponsibleMonthHistoryService {
 		}
 		return (await this.reportRepo.find({ ...filter }, { populate: ['user'] })).map(i => ({
 			...i,
-			...{ user: `${i.user.lastName} ${i.user.name}`, userId: i.user.id },
+			...{
+				user: `${i.user.lastName} ${i.user.name}`,
+				userId: i.user.id,
+				userCustomerId: i.user.customerId,
+			},
 		}));
 	}
 
@@ -192,6 +196,7 @@ export class ClientResponsibleMonthHistoryService {
 
 			res.push({
 				userId: user.id,
+				userCustomerId: user.customerId,
 				// userFullName: `${user.lastName} ${user.name}`,
 				clientsNow: clientsNow.length,
 				clientsNew: clientsNew.length,

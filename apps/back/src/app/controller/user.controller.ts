@@ -41,12 +41,16 @@ export class UserController {
 
 		const imageUrl = `http://old.etsgroup.ru/img/${user.customerId ?? 2}.jpg`;
 
-		const response = await firstValueFrom(
-			this.httpService.get(imageUrl, { responseType: 'stream' }),
-		);
-		res.setHeader('Content-Type', response.headers['content-type']);
-		res.setHeader('Content-Length', response.headers['content-length']);
-		response.data.pipe(res);
+		try {
+			const response = await firstValueFrom(
+				this.httpService.get(imageUrl, { responseType: 'stream' }),
+			);
+			res.setHeader('Content-Type', response.headers['content-type']);
+			res.setHeader('Content-Length', response.headers['content-length']);
+			response.data.pipe(res);
+		} catch (err) {
+			return res.status(404).send({});
+		}
 	}
 
 	@ApiResponse({

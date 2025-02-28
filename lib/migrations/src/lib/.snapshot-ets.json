@@ -2881,6 +2881,15 @@
           "default": "true",
           "mappedType": "boolean"
         },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
         "department_id": {
           "name": "department_id",
           "type": "int",
@@ -2942,6 +2951,7 @@
           "primary": false,
           "nullable": false,
           "length": 6,
+          "default": "'now()'",
           "mappedType": "datetime"
         },
         "utm": {

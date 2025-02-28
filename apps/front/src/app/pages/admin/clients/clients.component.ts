@@ -15,7 +15,7 @@ import { HeadlineComponent } from '@app/shared/components/typography/headline/he
 
 @Component({
 	selector: 'ets-clients',
-	imports: [AsyncPipe, NgIf, HeadlineComponent],
+	imports: [AsyncPipe, NgIf],
 	templateUrl: './clients.component.html',
 	styleUrl: './clients.component.scss',
 	schemas: [CUSTOM_ELEMENTS_SCHEMA],

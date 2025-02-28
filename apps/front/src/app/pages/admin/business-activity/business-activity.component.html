@@ -3,84 +3,73 @@
 <div>
   <ets-select-data-picker
     [dates]="generateDates"
-    [selectedDate]="currentMonth.detail"
+    [placeholder]="currentMonth.detail"
     (dateChange)="onDateSelected($event)">
   </ets-select-data-picker>
 </div>
 
-<ng-container *ngIf="processedData$ | async as processedData">
-  <ng-container *ngIf="processedData && processedData.length > 0; else loadingTemplate">
-  <div class="grid grid-cols-2 gap-2 pt-4 items-start auto-rows-min">
+<div class="grid grid-cols-2 gap-4 pt-4 items-start auto-rows-min">
+  <ng-container *ngIf="processedData$ | async as processedData">
 
-    <ng-container *ngFor="let itemPD of processedData; let i = index">
+    <ng-container *ngFor="let itemCalls of processedData; let i = index">
       <ets-card class="w-full">
         <div class="w-full flex items-start justify-center">
 
           <div class="w-20 h-20 rounded-full aspect-square" style="background: url(https://old.etsgroup.ru/img/{{itemCalls.userCustomerId}}.jpg); background-size:cover"></div>
-          <ets-avatar [src]="'https://i.pinimg.com/550x/3a/2a/18/3a2a18d5bf13819ea4ce27414fcd7e.jpg'" [size]="'l'"></ets-avatar>
+          <div class="ml-4 flex-1 gap-3 flex flex-col">
 
-          <div class="ml-4 flex-1">
-            <ets-headline size="h3">{{itemPD.user}}</ets-headline>
+            <ets-headline size="h3">{{ itemCalls.user }}</ets-headline>
 
-            <ets-progress-bar
-              [name]="''"
-              [width]="'100%'"
-              [greenValue]="itemPD.callsOff" [greenWidth]="itemPD.callsOffProgres"
-              [redValue]="itemPD.fillsOff" [redWidth]="itemPD.fillsOffProgress"
-              [yellowValue]="itemPD.sellsOff" [yellowWidth]="itemPD.sellsOffProgress">
-            </ets-progress-bar>
-
-            <div (click)="toggleItem(itemPD)" class="mt-3 flex items-center gap-2">
-              <span>Подробнее</span>
-              <div class="w-6 h-6 flex items-center justify-center bg-gray-200 rounded-full">
-                <lucide-icon
-                  class="w-4 h-4"
-                  name="ChevronRight"
-                  [@rotateIcon]="itemPD.isOpen ? 'open' : 'closed'">
-                </lucide-icon>
+            <div class="flex flex-row w-full gap-1 justify-between align-middle">
+              <ets-progress-bar
+                class="w-full"
+                [name]="''"
+                [width]="'80%'"
+                [greenValue]="itemCalls.callsOff" [greenWidth]="itemCalls.callsOffProgress"
+                [redValue]="itemCalls.fillsOff" [redWidth]="itemCalls.fillsOffProgress"
+                [yellowValue]="itemCalls.sellsOff" [yellowWidth]="itemCalls.sellsOffProgress">
+              </ets-progress-bar>
+              <div (click)="toggleItem(itemCalls)" class=" flex items-center gap-2">
+                <div class="w-7 h-7 flex items-center justify-center bg-gray-200 rounded-full">
+                  <lucide-icon
+                    name="ChevronRight"
+                    [@rotateIcon]="itemCalls.isOpen ? 'open' : 'closed'">
+                  </lucide-icon>
+                </div>
               </div>
-
             </div>
 
-            <div [@slideToggle]="itemPD.isOpen ? 'open' : 'closed'" class="mt-3">
-
-              <div class="hidden">{{itemPD.callsOff}} {{itemPD.callsOffProgress}}</div>
-
+            <div [@slideToggle]="itemCalls.isOpen ? 'open' : 'closed'" >
+              <div class="hidden">{{ itemCalls.callsOff }} {{ itemCalls.callsOffProgress }}</div>
               <div class="mt-4 rounded-md border border-green-500">
                 <ets-table
-                  [data]="itemPD.calls"
+                  [data]="itemCalls.calls"
                   [columns]="columnsCalls"
                   [rowNames]="rowCalls"
-                  [colorBorder]="'border-green-500'"
                   [rowNameColumn]="rowNameColumnCalls"
                 ></ets-table>
-                <!--                <div class="text-right px-2 bg-green-500 text-white">{{ itemCallsitemPD.callsOff }}%</div>-->
+                <!--                <div class="text-right px-2 bg-green-500 text-white">{{ itemCalls.callsOff }}%</div>-->
               </div>
-
-              <div class="hidden">{{itemPD.fillsOff|json}} {{itemPD.fillsOffProgress}}</div>
-
-              <div class="mt-4">
+              <div class="hidden">{{ itemCalls.fillsOff|json }} {{ itemCalls.fillsOffProgress }}</div>
+              <div class="mt-4 border border-red-500">
                 <ets-table
-                  [data]="itemPD.fills"
+                  [data]="itemCalls.fills"
                   [columns]="columnsFills"
                   [rowNames]="rowFills"
-                  [colorBorder]="'border-red-500'"
                   [rowNameColumn]="rowNameColumnFills"
                 ></ets-table>
-                <!--                <div class="text-right px-2 bg-red-500 text-white">{{ itemPD.fillsOff }}%</div>-->
+                <!--                <div class="text-right px-2 bg-red-500 text-white">{{ itemCalls.fillsOff }}%</div>-->
               </div>
-
-              <div class="hidden">{{itemPD.sellsOff|json}} {{itemPD.sellsOffProgress}}</div>
+              <div class="hidden">{{ itemCalls.sellsOff|json }} {{ itemCalls.sellsOffProgress }}</div>
 
               <div class="mt-4 border border-yellow-500">
                 <ets-table
-                  [data]="itemPD.sells"
+                  [data]="itemCalls.sells"
                   [columns]="columnsSells"
                   [rowNames]="rowSells"
-                  [colorBorder]="'border-yellow-500'"
                   [rowNameColumn]="rowNameColumnSells"
                 ></ets-table>
-                <!--                <div class="text-right px-2 bg-yellow-500 text-white">{{ itemPD.sellsOff }}%</div>-->
+                <!--                <div class="text-right px-2 bg-yellow-500 text-white">{{ itemCalls.sellsOff }}%</div>-->
               </div>
 
             </div>
@@ -88,17 +77,20 @@
         </div>
       </ets-card>
     </ng-container>
-  </div>
-  </ng-container>
-</ng-container>
 
-<ng-template #loadingTemplate>
-  <ets-empty-data>
-    <ets-headline size="h3" class="m-b-15">No Data</ets-headline>
-    <div class="placeholder-subtitle">
-      <ets-text size="3">Выберите другую дату</ets-text>
-    </div>
-  </ets-empty-data>
-</ng-template>
+  </ng-container>
+
+  <ng-template #loadingTemplate>
+    <ets-empty-data>
+      <ets-headline size="h3" class="m-b-15">No Data</ets-headline>
+      <div class="placeholder-subtitle">
+        <ets-text size="3">Выберите другую дату</ets-text>
+      </div>
+    </ets-empty-data>
+  </ng-template>
+</div>
+
+
+
 
 

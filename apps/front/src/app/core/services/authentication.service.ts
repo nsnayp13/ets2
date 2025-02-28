@@ -143,30 +143,10 @@ export class AuthenticationService {
 	}
 
 	getRefreshToken() {
-		console.log(
-			'getRefreshToken token old',
-			this.localStorageService.getItem('REFRESH_TOKEN_KEY'),
-		);
-
-		console.log(
-			'getRefreshToken token',
-			this.localStorageService.getItem(this.REFRESH_TOKEN_KEY),
-		);
-
 		return this.localStorageService.getItem(this.REFRESH_TOKEN_KEY); // Получаем refresh token
 	}
 
 	getAccessToken() {
-		console.log(
-			'getAccessToken token old',
-			this.localStorageService.getItem('ACCESS_TOKEN_KEY'),
-		);
-
-		console.log(
-			'getAccessToken token',
-			this.localStorageService.getItem(this.ACCESS_TOKEN_KEY),
-		);
-
 		return this.localStorageService.getItem(this.ACCESS_TOKEN_KEY); // Получаем refresh token
 	}
 

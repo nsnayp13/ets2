@@ -6,5 +6,7 @@
   >
     <option selected disabled hidden>{{ placeholder }}</option>
     <option *ngFor="let date of dates" [value]="date">{{ date }}</option>
+
+    <ng-content></ng-content>
   </select>
 </div>

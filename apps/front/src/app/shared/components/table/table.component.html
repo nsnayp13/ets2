@@ -33,7 +33,12 @@
         [ngStyle]="getColumnStyles(column)"
         class="px-2 py-1 whitespace-nowrap text-sm text-gray-900 text-right"
       >
-        {{ getValue(row, column) | numberFormat }}
+        <ng-container *ngIf="isNumberColumn(column.key); else normalText">
+          {{ getValue(row, column) | numberFormat }}
+        </ng-container>
+        <ng-template #normalText>
+          {{ getValue(row, column) }}
+        </ng-template>
       </td>
     </tr>
     </tbody>

@@ -114,4 +114,10 @@ export class ClientService {
 			.getRepository(MeetingEntity)
 			.find({ user, dateCreate: { $gte: period }, client: { $in: clients } });
 	}
+
+	clientsWithCalls(clients: ClientEntity[], user: UserEntity, period: Date) {
+		return this.em
+			.getRepository(ClientEntity)
+			.find({ $in: clients, calls: { user: user, dateCreate: { $gte: period } } });
+	}
 }

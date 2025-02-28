@@ -1,9 +1,12 @@
 import { ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Res } from '@nestjs/common';
 import { UserMapper } from '../service/user/user.mapper';
 import { UserDto, UserCreateDto } from '../service/user/user.dto';
 import { UserService } from '../service/user/user.service';
 import { UserEntity } from '../service/user/user.entity';
+import { HttpService } from '@nestjs/axios';
+import { firstValueFrom } from 'rxjs';
+import { Response } from 'express';
 
 @ApiTags('users')
 @Controller('users')
@@ -11,6 +14,7 @@ export class UserController {
 	constructor(
 		private userService: UserService,
 		private userMapper: UserMapper,
+		private httpService: HttpService,
 	) {}
 
 	// @ApiResponse({
@@ -30,6 +34,20 @@ export class UserController {
 	//   const users = await this.userService.getRepo().findAll({populate:['department.userHead']})
 	//   return this.userMapper.entityToResponse(user)
 	// }
+
+	@Get('/:id/profile.jpg')
+	async photo(@Res() res: Response, @Param() params: Pick<UserDto, 'id'>): Promise<any> {
+		const user = await this.userService.findOne(params.id);
+
+		const imageUrl = `http://old.etsgroup.ru/img/${user.customerId ?? 2}.jpg`;
+
+		const response = await firstValueFrom(
+			this.httpService.get(imageUrl, { responseType: 'stream' }),
+		);
+		res.setHeader('Content-Type', response.headers['content-type']);
+		res.setHeader('Content-Length', response.headers['content-length']);
+		response.data.pipe(res);
+	}
 
 	@ApiResponse({
 		status: 200,

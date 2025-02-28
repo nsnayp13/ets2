@@ -1,9 +1,9 @@
 import {
-	AfterViewInit,
-	ChangeDetectionStrategy,
-	Component,
-	CUSTOM_ELEMENTS_SCHEMA,
-	OnInit,
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  OnInit,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LazyLoadingScriptService } from '@app/pages/user-ext/lazy-loading-scripts.service';
@@ -19,6 +19,7 @@ import { ProgressBarComponent } from '@app/shared/components/analytics/progress-
 import { FormsModule } from '@angular/forms';
 import { AvatarComponent } from '@app/shared/components/avatar/avatar.component';
 import moment from 'moment/moment';
+import {environment} from "@environments/environment";
 import { SelectDataPickerComponent } from '@app/shared/components/select-data-picker/select-data-picker.component';
 import { EmptyDataComponent } from '@app/shared/components/empty-data/empty-data.component';
 import { TextComponent } from '@app/shared/components/typography/text/text.component';
@@ -180,6 +181,7 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 			margin: number;
 			marginPlan: number;
 			user: string;
+			clientsNow: number;
 		}[],
 	) {
 		const calculateTableOff = (rows: { off: number; plan: number | null }[]) => {
@@ -195,7 +197,22 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 			const off = rowsPlanFilled.reduce((total, item) => total + (item.off || 0), 0);
 
 			// Возвращаем результат, округленный до 2 знаков после запятой
-			return off / rowsPlanFilled.length || 0;
+			return Math.round(off / rowsPlanFilled.length) || 0;
+		};
+
+		const breakpointPercent = 130;
+
+		const calcRowOff = (plan: number, fact: number) => {
+			if (plan !== 0) {
+				let percent = Math.round((fact / plan) * 100);
+				percent = percent > breakpointPercent ? breakpointPercent : percent;
+				return percent;
+			}
+			return '-';
+		};
+
+		const calcMarginOff = (fact: number) => {
+			return calcRowOff(40, fact);
 		};
 
 		return new Observable<any>(observer => {
@@ -203,127 +220,71 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 
 			data = data.map(item => ({
 				...item,
+
 				...{
 					calls: [
 						{
 							plan: item.clientsNewPlan,
 							fact: item.clientsNew,
-							off:
-								item.clientsNew && item.clientsNewPlan && item.clientsNewPlan !== 0
-									? Math.round((item.clientsNew / item.clientsNewPlan) * 100)
-									: '-',
+							off: calcRowOff(item.clientsNewPlan, item.clientsNew),
 						},
 						{
 							plan: item.callsClientsFDMPlan,
 							fact: item.callsClientsFDM,
-							off:
-								item.callsClientsFDM &&
-								item.callsClientsFDMPlan &&
-								item.callsClientsFDMPlan !== 0
-									? Math.round(
-											(item.callsClientsFDM / item.callsClientsFDMPlan) * 100,
-										)
-									: '-',
+							off: calcRowOff(item.callsClientsFDMPlan, item.callsClientsFDM),
 						},
 						{
 							plan: item.meetingsPlan,
 							fact: item.meetings,
-							off:
-								item.meetings && item.meetingsPlan && item.meetingsPlan !== 0
-									? Math.round((item.meetings / item.meetingsPlan) * 100)
-									: '-',
+							off: calcRowOff(item.meetingsPlan, item.meetings),
 						},
 					],
 					fills: [
 						{
 							plan: item.potentialPositivePlan,
 							fact: item.potentialPositive,
-							off:
-								item.potentialPositive &&
-								item.potentialPositivePlan &&
-								item.potentialPositivePlan !== 0
-									? Math.round(
-											(item.potentialPositive / item.potentialPositivePlan) *
-												100,
-										)
-									: '-',
+							off: calcRowOff(item.potentialPositivePlan, item.potentialPositive),
 						},
 						{
 							plan: item.potentialNegativePlan,
 							fact: item.potentialNegative,
-							off:
-								item.potentialNegative &&
-								item.potentialNegativePlan &&
-								item.potentialNegativePlan !== 0
-									? Math.round(
-											(item.potentialNegative / item.potentialNegativePlan) *
-												100,
-										)
-									: '-',
+							off: item.potentialNegative === 0 ? 100 : 0,
 						},
 						{
 							plan: item.potentialFillPlan,
 							fact: item.potentialFill,
-							off:
-								item.potentialFill &&
-								item.potentialFillPlan &&
-								item.potentialFillPlan !== 0
-									? Math.round(
-											(item.potentialFill / item.potentialFillPlan) * 100,
-										)
-									: '-',
+							off: calcRowOff(item.potentialFillPlan, item.potentialFill),
 						},
 						{
-							plan: item.clientsNowUnfilledPlan,
-							fact: item.clientsNowUnfilled,
-							off:
-								item.clientsNowUnfilled &&
-								item.clientsNowUnfilledPlan &&
-								item.clientsNowUnfilledPlan !== 0
-									? Math.round(
-											(item.clientsNowUnfilled /
-												item.clientsNowUnfilledPlan) *
-												100,
-										)
-									: '-',
+							plan: item.clientsNow,
+							fact: item.clientsNow - item.clientsNowUnfilled,
+							off: calcRowOff(
+								item.clientsNow,
+								item.clientsNow - item.clientsNowUnfilled,
+							),
 						},
 					],
 					sells: [
 						{
 							plan: item.realizationClientsNewPlan,
 							fact: item.realizationClientsNew,
-							off:
-								item.realizationClientsNew &&
-								item.realizationClientsNewPlan &&
-								item.realizationClientsNewPlan !== 0
-									? Math.round(
-											(item.realizationClientsNew /
-												item.realizationClientsNewPlan) *
-												100,
-										)
-									: '-',
+							off: calcRowOff(
+								item.realizationClientsNewPlan,
+								item.realizationClientsNew,
+							),
 						},
 						{
 							plan: item.realizationClientsNewSumPlan,
 							fact: item.realizationClientsNewSum,
-							off:
-								item.realizationClientsNewSum &&
-								item.realizationClientsNewSumPlan &&
-								item.realizationClientsNewSumPlan !== 0
-									? Math.round(
-											(item.realizationClientsNewSum /
-												item.realizationClientsNewSumPlan) *
-												100,
-										)
-									: '-',
+							off: calcRowOff(
+								item.realizationClientsNewSumPlan,
+								item.realizationClientsNewSum,
+							),
 						},
 						{
-							plan: item.marginPlan,
+							plan: 40,
 							fact: item.margin,
-							off:
-								item.margin && item.marginPlan && item.marginPlan !== 0
-									? Math.round((item.margin / item.marginPlan) * 100)
-									: '-',
+							off: calcMarginOff(item.margin),
 						},
 					],
 				},

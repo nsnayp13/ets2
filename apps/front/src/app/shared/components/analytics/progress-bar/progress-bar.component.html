@@ -1,31 +1,42 @@
-<div class="relative pt-1 w-full" [style.width]="width">
-  <div class="flex mb-2 items-center justify-between">
-    <span class="text-xs font-semibold inline-block py-1 px-2 uppercase">
-      {{ name }}
-    </span>
-  </div>
+<div class="relative pt-1 w-full">
+  <!--  <div class="flex mb-2 items-center justify-between">-->
+  <!--    <span class="text-xs font-semibold inline-block py-1 px-2 uppercase">-->
+  <!--      {{ name }}-->
+  <!--    </span>-->
+  <!--  </div>-->
 
-  <div class="relative w-full bg-gray-200 rounded-md h-6 overflow-hidden flex text-white text-xs font-semibold">
+  <div class="relative w-full bg-gray-200 rounded-md h-6 overflow-hidden flex  text-xs font-semibold">
     <!-- Зеленая зона -->
     <div class="h-full flex items-center justify-center relative"
          [ngClass]="greenColor"
          [style.width]="greenWidth"
          *ngIf="greenValue > 0">  <!-- Добавляем условие для отображения только если значение больше 0 -->
-      <span class="absolute inset-0 flex items-center justify-center">{{ getRoundedValue(greenValue) }}%</span>
+      <span class="absolute inset-0 flex items-center justify-center  z-10 ml-4  text-nowrap">
+    {{ getRoundedValue(greenValue) }}%
+  </span>
     </div>
-    <!-- Красная зона -->
+
+
+    <!-- Желтая зона -->
     <div class="h-full flex items-center justify-center relative"
          [ngClass]="redColor"
          [style.width]="redWidth"
          *ngIf="redValue > 0">  <!-- Добавляем условие для отображения только если значение больше 0 -->
-      <span class="absolute inset-0 flex items-center justify-center">{{ getRoundedValue(redValue) }}%</span>
+      <span
+        class="absolute inset-0 flex items-center justify-center z-10 ml-4 text-nowrap">{{ getRoundedValue(redValue) }}
+        %</span>
     </div>
-    <!-- Желтая зона -->
+
+
+    <!-- Красная зона -->
     <div class="h-full flex items-center justify-center relative"
          [ngClass]="yellowColor"
          [style.width]="yellowWidth"
          *ngIf="yellowValue > 0">  <!-- Добавляем условие для отображения только если значение больше 0 -->
-      <span class="absolute inset-0 flex items-center justify-center">{{ getRoundedValue(yellowValue) }}%</span>
+      <span
+        class="absolute inset-0 flex items-center justify-center  z-10 ml-4  text-nowrap"> {{ getRoundedValue(yellowValue) }}
+        %</span>
     </div>
+
   </div>
 </div>

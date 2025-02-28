@@ -43,7 +43,7 @@
 
               <div class="hidden">{{itemPD.callsOff}} {{itemPD.callsOffProgress}}</div>
 
-              <div class="mt-4">
+              <div class="mt-4 rounded-md border border-green-500">
                 <ets-table
                   [data]="itemPD.calls"
                   [columns]="columnsCalls"
@@ -51,6 +51,7 @@
                   [colorBorder]="'border-green-500'"
                   [rowNameColumn]="rowNameColumnCalls"
                 ></ets-table>
+                <!--                <div class="text-right px-2 bg-green-500 text-white">{{ itemCallsitemPD.callsOff }}%</div>-->
               </div>
 
               <div class="hidden">{{itemPD.fillsOff|json}} {{itemPD.fillsOffProgress}}</div>
@@ -63,11 +64,12 @@
                   [colorBorder]="'border-red-500'"
                   [rowNameColumn]="rowNameColumnFills"
                 ></ets-table>
+                <!--                <div class="text-right px-2 bg-red-500 text-white">{{ itemPD.fillsOff }}%</div>-->
               </div>
 
               <div class="hidden">{{itemPD.sellsOff|json}} {{itemPD.sellsOffProgress}}</div>
 
-              <div class="mt-4">
+              <div class="mt-4 border border-yellow-500">
                 <ets-table
                   [data]="itemPD.sells"
                   [columns]="columnsSells"
@@ -75,6 +77,7 @@
                   [colorBorder]="'border-yellow-500'"
                   [rowNameColumn]="rowNameColumnSells"
                 ></ets-table>
+                <!--                <div class="text-right px-2 bg-yellow-500 text-white">{{ itemPD.sellsOff }}%</div>-->
               </div>
 
             </div>

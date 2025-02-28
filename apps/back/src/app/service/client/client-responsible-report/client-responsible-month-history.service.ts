@@ -200,10 +200,10 @@ export class ClientResponsibleMonthHistoryService {
 				meetings: (await this.clientService.meetingsByClients(clientsNow, user, startDate))
 					.length,
 				callsClientsNew: (
-					await this.clientService.callsByClients(clientsNew, user, startDate)
+					await this.clientService.clientsWithCalls(clientsNew, user, startDate)
 				).length,
 				callsClientsFDM: (
-					await this.clientService.callsByClients(clientsFDM, user, startDate)
+					await this.clientService.clientsWithCalls(clientsFDM, user, startDate)
 				).length,
 				realizationClientsNew: realizationClientsNew.length,
 				realizationClientsNewSum: realizationClientsNew.reduce(

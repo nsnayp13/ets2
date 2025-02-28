@@ -15,6 +15,7 @@ import { ClientContractorEntity } from './client-contractor.entity';
 import { PartnerEntity } from './partner.entity';
 import { UserEntity } from '../user/user.entity';
 import { ClientInfoEntity } from '../client/client-info.entity';
+import { CallEntity } from './call.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'company_department' })
 export class ClientEntity {
@@ -75,6 +76,9 @@ export class ClientEntity {
 		companyDepartmentContact => companyDepartmentContact.client,
 	)
 	clientContacts = new Collection<ClientContactEntity>(this);
+
+	@OneToMany(() => CallEntity, entity => entity.client)
+	calls = new Collection<CallEntity>(this);
 
 	// @OneToMany(() => CompanyDepartmentStatDay, (stat) => stat.companyDepartment)
 	// stats = new Collection<CompanyDepartmentStatDay>(this);

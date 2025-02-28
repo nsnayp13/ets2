@@ -1,4 +1,4 @@
-import { Component, HostBinding, Input} from '@angular/core';
+import { Component, HostBinding, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
@@ -9,11 +9,11 @@ import { CommonModule } from '@angular/common';
 	styleUrl: './card.component.scss',
 })
 export class CardComponent {
-  @HostBinding('style.padding')
-  @Input()
-  public padding = '32px';
+	@HostBinding('style.padding')
+	@Input()
+	public padding = '16px';
 
-  @HostBinding('style.border-radius')
-  @Input()
-  public radius = '16px';
+	@HostBinding('style.border-radius')
+	@Input()
+	public radius = '8px';
 }

@@ -125,7 +125,11 @@ export class ClientResponsibleMonthHistoryService {
 		}
 		return (await this.reportRepo.find({ ...filter }, { populate: ['user'] })).map(i => ({
 			...i,
-			...{ user: `${i.user.lastName} ${i.user.name}`, userId: i.user.id },
+			...{
+				user: `${i.user.lastName} ${i.user.name}`,
+				userId: i.user.id,
+				userCustomerId: i.user.customerId,
+			},
 		}));
 	}
 
@@ -192,6 +196,7 @@ export class ClientResponsibleMonthHistoryService {
 
 			res.push({
 				userId: user.id,
+				userCustomerId: user.customerId,
 				// userFullName: `${user.lastName} ${user.name}`,
 				clientsNow: clientsNow.length,
 				clientsNew: clientsNew.length,
@@ -200,10 +205,10 @@ export class ClientResponsibleMonthHistoryService {
 				meetings: (await this.clientService.meetingsByClients(clientsNow, user, startDate))
 					.length,
 				callsClientsNew: (
-					await this.clientService.callsByClients(clientsNew, user, startDate)
+					await this.clientService.clientsWithCalls(clientsNew, user, startDate)
 				).length,
 				callsClientsFDM: (
-					await this.clientService.callsByClients(clientsFDM, user, startDate)
+					await this.clientService.clientsWithCalls(clientsFDM, user, startDate)
 				).length,
 				realizationClientsNew: realizationClientsNew.length,
 				realizationClientsNewSum: realizationClientsNew.reduce(

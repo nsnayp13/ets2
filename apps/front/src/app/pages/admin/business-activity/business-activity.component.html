@@ -1,0 +1,94 @@
+<ets-headline>Деловая активность</ets-headline>
+<!--<div class="mt-6 w-52">-->
+<!--  <label for="date" class="block text-sm font-medium text-gray-700">Выберите дату</label>-->
+<!--  <select id="date" [(ngModel)]="selectedDate" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">-->
+<!--    <option *ngFor="let date of dates" [value]="date">{{ date }}</option>-->
+<!--  </select>-->
+<!--</div>-->
+
+<div class="grid grid-cols-3 gap-4 pt-4 items-start auto-rows-min px-4 ">
+  <ng-container *ngIf="processedData$ | async as processedData">
+    <!--
+        Можно просто получить количество
+    -->
+    <ng-container *ngFor="let itemCalls of processedData; let i = index">
+      <ets-card class="w-full">
+        <div class="w-full flex items-start justify-center">
+
+          <div class="w-20 h-20 rounded-full aspect-square" style="background: url(https://old.etsgroup.ru/img/{{itemCalls.userCustomerId}}.jpg); background-size:cover"></div>
+
+          <div class="ml-4 flex-1 gap-3 flex flex-col">
+
+
+            <ets-headline size="h3">{{ itemCalls.user }}</ets-headline>
+
+            <div class="flex flex-row w-full gap-1 justify-between align-middle">
+
+
+              <ets-progress-bar
+                class="w-full"
+                [name]="''"
+                [width]="'80%'"
+                [greenValue]="itemCalls.callsOff" [greenWidth]="itemCalls.callsOffProgress"
+                [redValue]="itemCalls.fillsOff" [redWidth]="itemCalls.fillsOffProgress"
+                [yellowValue]="itemCalls.sellsOff" [yellowWidth]="itemCalls.sellsOffProgress">
+              </ets-progress-bar>
+
+              <div (click)="toggleItem(itemCalls)" class=" flex items-center gap-2">
+
+                <div class="w-7 h-7 flex items-center justify-center bg-gray-200 rounded-full">
+                  <lucide-icon
+                    name="ChevronRight"
+                    [@rotateIcon]="itemCalls.isOpen ? 'open' : 'closed'">
+                  </lucide-icon>
+                </div>
+              </div>
+
+            </div>
+
+            <div [@slideToggle]="itemCalls.isOpen ? 'open' : 'closed'" >
+
+              <div class="hidden">{{ itemCalls.callsOff }} {{ itemCalls.callsOffProgress }}</div>
+
+              <div class="mt-4 rounded-md border border-green-500">
+                <ets-table
+                  [data]="itemCalls.calls"
+                  [columns]="columnsCalls"
+                  [rowNames]="rowCalls"
+                  [rowNameColumn]="rowNameColumnCalls"
+                ></ets-table>
+                <!--                <div class="text-right px-2 bg-green-500 text-white">{{ itemCalls.callsOff }}%</div>-->
+              </div>
+
+              <div class="hidden">{{ itemCalls.fillsOff|json }} {{ itemCalls.fillsOffProgress }}</div>
+
+              <div class="mt-4 border border-red-500">
+                <ets-table
+                  [data]="itemCalls.fills"
+                  [columns]="columnsFills"
+                  [rowNames]="rowFills"
+                  [rowNameColumn]="rowNameColumnFills"
+                ></ets-table>
+                <!--                <div class="text-right px-2 bg-red-500 text-white">{{ itemCalls.fillsOff }}%</div>-->
+              </div>
+
+              <div class="hidden">{{ itemCalls.sellsOff|json }} {{ itemCalls.sellsOffProgress }}</div>
+
+              <div class="mt-4 border border-yellow-500">
+                <ets-table
+                  [data]="itemCalls.sells"
+                  [columns]="columnsSells"
+                  [rowNames]="rowSells"
+                  [rowNameColumn]="rowNameColumnSells"
+                ></ets-table>
+                <!--                <div class="text-right px-2 bg-yellow-500 text-white">{{ itemCalls.sellsOff }}%</div>-->
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </ets-card>
+    </ng-container>
+
+  </ng-container>
+</div>

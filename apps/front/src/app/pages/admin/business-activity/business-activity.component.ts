@@ -25,6 +25,8 @@ import { EmptyDataComponent } from '@app/shared/components/empty-data/empty-data
 import { TextComponent } from '@app/shared/components/typography/text/text.component';
 import { AvatarComponent } from '@app/shared/components/avatar/avatar.component';
 import { NumberFormatPipe } from '@app/shared/pipe/number-format.pipe';
+import 'moment/locale/ru'; // Импортируем локализацию
+
 
 @Component({
 	selector: 'ets-business-activity',
@@ -329,13 +331,14 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 	}
 
 	get generateDates(): string[] {
-		const dates: string[] = []; // Массив для хранения дат
-		const currentDate = moment().startOf('month'); // Текущая дата с днем 01
+		moment.locale('ru'); // Устанавливаем язык
 
-		// Генерация дат от -6 месяцев до +1 месяца
+		const dates: string[] = [];
+		const currentDate = moment().startOf('month');
+
 		for (let i = -6; i <= 1; i++) {
-			const date = currentDate.clone().add(i, 'months').format('YYYY-MM-DD'); // Добавляем i месяцев и форматируем
-			dates.push(date); // Добавляем дату в массив
+			const date = currentDate.clone().add(i, 'months').format('MMMM YYYY');
+			dates.push(date);
 		}
 
 		return dates;

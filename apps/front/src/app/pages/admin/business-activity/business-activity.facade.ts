@@ -1,6 +1,7 @@
 import { Observable } from 'rxjs';
 import { Injectable } from '@angular/core';
 import { EntityCollectionService, EntityServices } from '@ngrx/data';
+import moment from 'moment';
 
 @Injectable({
 	providedIn: 'root',
@@ -28,14 +29,19 @@ export class BusinessActivityFacade {
 	getCurrentMonth() {
 		const now = new Date();
 		const year = now.getFullYear();
-		const month = (now.getMonth() + 1).toString().padStart(2, '0');
+		const monthName = now.toLocaleString('ru-RU', { month: 'long' }); // Полное название месяца (March)
+
 		return {
-			detail: `${year}-${month}-01`,
+			detail: `${monthName} ${year}`, // "March 2025"
 		};
+	}
+
+	formatDate(date: string) {
+    return moment(date, 'MMMM YYYY').format('YYYY-MM-DD');
 	}
 
 	getClientsByDate(date: string) {
 		this.businessActivityDataService.clearCache();
-		this.businessActivityDataService.getWithQuery({ period: date }).subscribe();
+		this.businessActivityDataService.getWithQuery({ period: this.formatDate(date) }).subscribe();
 	}
 }

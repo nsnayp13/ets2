@@ -1,6 +1,6 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { ProductEntity } from '../testEntity/product.entity';
-import { PartnerEntity } from '../entity/partner.entity';
+import { AvitoLocationsEntity } from './avito-locations.entity';
 
 @Entity({ tableName: 'avito_ads' })
 export class AvitoAdsEntity {
@@ -10,8 +10,8 @@ export class AvitoAdsEntity {
 	@ManyToOne({ entity: () => ProductEntity, nullable: false })
 	product: ProductEntity;
 
-	@ManyToOne({ entity: () => PartnerEntity, nullable: false })
-	department: PartnerEntity;
+	@ManyToOne({ entity: () => AvitoLocationsEntity, nullable: false })
+	location: AvitoLocationsEntity;
 
 	@Property({ columnType: 'int8' })
 	avitoId: number | null;

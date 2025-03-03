@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {LazyLoadingScriptService} from '@app/pages/user-ext/lazy-loading-scripts.service';
-import {Observable, switchMap, tap} from 'rxjs';
+import {Observable, switchMap} from 'rxjs';
 import {animate, state, style, transition, trigger} from '@angular/animations';
 import {LucideAngularModule} from 'lucide-angular';
 import {BusinessActivityFacade} from '@app/pages/admin/business-activity/business-activity.facade';
@@ -19,13 +19,10 @@ import {ProgressBarComponent} from '@app/shared/components/analytics/progress-ba
 import {FormsModule} from '@angular/forms';
 
 import moment from 'moment/moment';
-import {environment} from "@environments/environment";
 import { SelectDataPickerComponent } from '@app/shared/components/select-data-picker/select-data-picker.component';
 import { EmptyDataComponent } from '@app/shared/components/empty-data/empty-data.component';
 import { TextComponent } from '@app/shared/components/typography/text/text.component';
-import { AvatarComponent } from '@app/shared/components/avatar/avatar.component';
-import { NumberFormatPipe } from '@app/shared/pipe/number-format.pipe';
-import 'moment/locale/ru'; // Импортируем локализацию
+import 'moment/locale/ru';
 
 
 @Component({
@@ -65,10 +62,6 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 
 	public businessActivityData: Observable<any[]> | undefined;
 	public progressValue = 50; // Начальное значение
-	// public isTableOpen = false;
-
-	selectedDate = '';
-	dates: string[] = ['2024-02-25', '2024-02-26', '2024-02-27', '2024-02-28'];
 
 	columnsCalls: TableColumn[] = [
 		{ key: 'plan', header: 'План', width: '120px' },
@@ -78,9 +71,9 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 			header: 'Откл',
 			format: (value: number) => {
 				if (isNaN(value) || !isFinite(value)) {
-					return '—'; // Возвращаем прочерк, если значение NaN или Infinity
+					return '—';
 				}
-				return `${value}%`; // Возвращаем отформатированное значение
+				return `${value}%`;
 			},
       width: '120px'
     },
@@ -94,9 +87,9 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 			header: 'Откл',
 			format: (value: number) => {
 				if (isNaN(value) || !isFinite(value)) {
-					return '—'; // Возвращаем прочерк, если значение NaN или Infinity
+					return '—';
 				}
-				return `${value}%`; // Возвращаем отформатированное значение
+				return `${value}%`;
 			},
       width: '120px'
 		},
@@ -110,10 +103,10 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 			header: 'Откл',
 			format: (value: number) => {
 				if (isNaN(value) || !isFinite(value)) {
-					return '—'; // Возвращаем прочерк, если значение NaN или Infinity
+					return '—';
 				}
-				return `${value}%`; // Возвращаем отформатированное значение
-			}, // Форматирование показателя
+				return `${value}%`;
+			},
       width: '120px'
 		},
 	];
@@ -331,7 +324,7 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 	}
 
 	get generateDates(): string[] {
-		moment.locale('ru'); // Устанавливаем язык
+		moment.locale('ru');
 
 		const dates: string[] = [];
 		const currentDate = moment().startOf('month');

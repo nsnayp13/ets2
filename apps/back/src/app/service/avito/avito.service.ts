@@ -174,6 +174,8 @@ export class AvitoService implements OnApplicationBootstrap {
 
         ❗Указана Оптовая цена на данный товар, при закупке от 100 000 рублей. При покупке на меньшую сумму, цена будет Розничная - назовет Вам менеджер при общении в чате или по телефону.
 
+        Обращаем Ваше внимание, что данный товар может временно отсутствовать на складе из-за высокой покупательской активности. В таком случае мы  гарантируем доставку позиции по цене, зафиксированной на момент  оформления вашего заказа. О сроках поставки такого товара, Вас своевременно  проинформирует менеджер.
+
         ⭐ Работать с нами надежно и выгодно! ⭐
         ✔️Быстрая обработка заказов
         ✔️Консультирование клиентов и индивидуальный подход
@@ -213,7 +215,7 @@ export class AvitoService implements OnApplicationBootstrap {
 				price = +ads.price * 1.05;
 			}
 			const newAds: AVITO_ADS_EXT = {
-				ets: null,
+				ets: ads.type,
 				AvitoId: ads.avito_id > 0 ? ads.avito_id : '',
 				Id: `${ads.product_id}_${ads.location_id}`,
 				Originality: '',
@@ -235,7 +237,7 @@ export class AvitoService implements OnApplicationBootstrap {
 				AvitoStatus: '',
 				ContactPhone: '74952152355' as string,
 				Category: 'Запчасти и аксессуары',
-				Price: price.toString(),
+				Price: Math.round(price).toString(),
 				Description: description,
 				TypeID: '',
 				SparePartType: 'Трансмиссия',
@@ -257,9 +259,8 @@ export class AvitoService implements OnApplicationBootstrap {
 					.join(','),
 			)
 			.join('\n');
-		// fs.writeFileSync('/mnt/3data-nas/callrecords/media/avito/avitoLoad.csv', csvBody, 'utf-8');
-
-		fs.writeFileSync('/home/ns/avitoLoad111111.csv', csvBody, 'utf-8');
+		fs.writeFileSync('/mnt/3data-nas/callrecords/media/avito/avitoLoad.csv', csvBody, 'utf-8');
+		//fs.writeFileSync('/Users/nsnayp/avitoLoad111111.csv', csvBody, 'utf-8');
 
 		//await this.loadFile();
 		this.logger.debug(`end`);

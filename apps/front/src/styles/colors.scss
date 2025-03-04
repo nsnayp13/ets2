@@ -1,28 +1,31 @@
-$main: #ed002b;
-$main-outline: #f3002c;
+@use 'apps/front/src/assets/scss/_pallete.scss' as *;
 
-$additional: #CBD7FF;
-$additional-outline: #A4B8FF;
+$main: $red-light;
+$main-outline: $red;
 
-$island: #FFFFFF;
-$island-outline: #E4E8EA;
+$additional: $blue-light;
+$additional-outline: $blue;
 
-$background: #F4F5F6;
+$island: $gray-light;
+$island-outline: $gray;
 
+// $background: $gray-more-light;
+$background: $gray-more-light;
 $white: #FFFFFF;
+$black: $black-light;
 
-$text: #0E0F10;
+$text: $black;
 
-$lite-text: #6D7885;
-$bg-icon: #F2F3F8;
+$lite-text: $gray;
+$bg-icon: $gray-light;
 
-$ok: #BDDCA9;
-$error: #ff6f6f;
-$warning: #FCE590;
+$ok: $green;
+$error: $red;
+$warning: $yellow;
 
-$lite-ok: #E1F4D5;
-$lite-error: #FFE8E9;
-$lite-warning: #FAF5C7;
+$lite-ok: $green-light;
+$lite-error: $red-light;
+$lite-warning: $yellow-light;
 
-$border-table: #F0F0F0;
+$border-table: $gray-light;
 

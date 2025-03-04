@@ -4,7 +4,7 @@ input {
   position: relative;
   display: flex;
   align-items: center;
-  padding: 0 44px 0 82px;
+  padding: 0 44px 0 100px;
   width: 100%;
   border-radius: 8px;
   border: 1px solid $island-outline;
@@ -102,17 +102,17 @@ lib-caption.error {
 }
 
 .input-field {
-  position: relative; /* Устанавливаем позиционирование для родителя */
+  position: relative;
 }
 
 .input-prefix {
-  position: absolute; /* Абсолютное позиционирование для блока */
-  left: 3px; /* Отступ от левого края */
-  top: 50%; /* Центрирование по вертикали */
-  transform: translateY(-50%); /* Центрирование по вертикали */
-  background-color: #f0f0f0; /* Цвет фона для блока */
-  padding: 8px; /* Отступы */
-  border-radius: 8px; /* Скругление углов */
+  position: absolute;
+  left: 1px;
+  top: 50%;
+  transform: translateY(-50%);
+  background-color: #f0f0f0;
+  padding: 5px;
+  border-radius: 8px;
   z-index: 1;
   cursor: pointer;
 

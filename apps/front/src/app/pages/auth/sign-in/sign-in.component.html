@@ -4,7 +4,7 @@
       <lib-headline size="h2" weight="semi-bold">Авторизация</lib-headline>
     </div>
 
-    <form class="login-form" [formGroup]="loginForm">
+    <form class="login-form flex gap-2" [formGroup]="loginForm">
       <fieldset class="login-form-inputs">
         <lib-input
           size="small"
@@ -27,7 +27,7 @@
         </lib-password>
         </fieldset>
 
-      <div class="pt-2 flex flex-col gap-2">
+      <ng-container class="flex flex-col gap-2">
         <!-- Ошибка email -->
         <ng-container
           *ngIf="isFocusedEmail && (login?.dirty || login?.touched) && login?.invalid">
@@ -44,16 +44,18 @@
         </ng-container>
 
         <lib-notice *ngIf="loginForm.getError('unauthorized')" type="error" size="3" [text]="loginForm.getError('unauthorized')"></lib-notice>
-      </div>
+      </ng-container>
 
-      <lib-button class="pt-2"
-                  size="small"
-                  type="secondary"
-                  (click)="onSubmit()"
-                  [disabled]="(isFocusedEmail! && (login?.dirty || login?.touched!) && login?.invalid!) || (isFocusedPassword! && (password?.dirty || password?.touched!) && password?.invalid!)"
-      >Войти</lib-button>
+      <lib-button
+        class="flex justify-center"
+        label="Войти"
+        color="blue"
+        size="md"
+        (buttonClicked)="onSubmit()"
+        [disabled]="(isFocusedEmail! && (login?.dirty || login?.touched!) && login?.invalid!) || (isFocusedPassword! && (password?.dirty || password?.touched!) && password?.invalid!)"
+      ></lib-button>
 
-      <div class="registration pt-2 justify-center">
+      <div class="registration justify-center">
         <lib-caption [routerLink]="['/auth/registration']">Зарегистрироваться</lib-caption>
         <lib-caption [routerLink]="['/auth/forgot-password']">Изменить пароль</lib-caption>
       </div>

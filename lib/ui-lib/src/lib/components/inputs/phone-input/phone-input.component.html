@@ -2,15 +2,47 @@
   <lib-caption size="1">{{ label }}</lib-caption>
 
   <div class="input">
-    <div class="input-prefix" (click)="toggleDropdown(); changeMask()">
-      <div class="container">
-        <div class="flag">
-          <lib-icon name="iconRuFlag"></lib-icon>
-        </div>
-        <div class="code">+7</div>
-        <div class="arrow"> > </div>
+<!--    <div-->
+<!--      class="input-prefix flex items-center gap-4 p-3 border rounded-lg w-fit cursor-pointer"-->
+<!--      (click)="toggleDropdown(); changeMask()">-->
+
+<!--&lt;!&ndash;      <div class="container flex items-center gap-4">&ndash;&gt;-->
+<!--        &lt;!&ndash; Флаг &ndash;&gt;-->
+<!--        <div class="flag flex items-center">-->
+<!--          <lib-icon name="iconRuFlag" class="h-6 w-6"></lib-icon>-->
+<!--        </div>-->
+
+<!--        &lt;!&ndash; Код страны &ndash;&gt;-->
+<!--      <div class="code text-lg font-medium">+7</div>-->
+
+<!--      &lt;!&ndash; Стрелка &ndash;&gt;-->
+<!--      <div class="arrow flex items-center text-gray-500 text-lg">-->
+<!--        &#x25BC; &lt;!&ndash; ▼ Unicode-символ стрелки вниз &ndash;&gt;-->
+<!--      </div>-->
+<!--&lt;!&ndash;      </div>&ndash;&gt;-->
+
+<!--    </div>-->
+
+  <div>
+    <div class="input-prefix flex items-center gap-2 p-3 border rounded-lg w-fit cursor-pointer"
+         (click)="toggleDropdown(); changeMask()">
+      <!-- Флаг -->
+      <div class="flag flex items-center">
+        <img src="https://flagcdn.com/w40/ru.png" alt="Flag" class="h-6 w-6 rounded-full">
+      </div>
+
+      <!-- Код страны -->
+      <div class="code text-lg font-medium">+7</div>
+
+      <!-- Стрелка -->
+      <div class="arrow flex items-center text-gray-500 text-lg">
+        &#x25BC; <!-- ▼ Unicode-символ стрелки вниз -->
       </div>
     </div>
+  </div>
+
+
+
     <input [type]="type"
            [placeholder]="placeholder"
            [value]="value"

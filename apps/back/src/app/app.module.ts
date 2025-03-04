@@ -68,6 +68,7 @@ import { ClientResponsibleReportEntity } from './service/client/client-responsib
 import { LeadModule } from './service/client/lead/lead.module';
 import { LeadEntity } from './service/client/lead/entities/lead.entity';
 import { HttpModule } from '@nestjs/axios';
+import { AvitoLocationsEntity } from './service/avito/avito-locations.entity';
 
 @Module({
 	imports: [
@@ -109,6 +110,7 @@ import { HttpModule } from '@nestjs/axios';
 			ClientResponsibleReportEntity,
 			AvitoAdsEntity,
 			LeadEntity,
+			AvitoLocationsEntity,
 		]),
 
 		BullModule.forRoot({

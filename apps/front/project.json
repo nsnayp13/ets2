@@ -104,7 +104,7 @@
 			"executor": "@storybook/angular:start-storybook",
 			"options": {
 				"port": 4400,
-				"configDir": "apps/front/.storybook",
+				"configDir": "lib/ui-lib/.storybook",
 				"browserTarget": "front:build",
 				"compodoc": false
 			},
@@ -119,7 +119,7 @@
 			"outputs": ["{options.outputDir}"],
 			"options": {
 				"outputDir": "dist/storybook/front",
-				"configDir": "apps/front/.storybook",
+				"configDir": "lib/ui-lib/.storybook",
 				"browserTarget": "front:build",
 				"compodoc": false
 			},

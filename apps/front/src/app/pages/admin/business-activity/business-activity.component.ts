@@ -11,17 +11,17 @@ import {Observable, switchMap} from 'rxjs';
 import {animate, state, style, transition, trigger} from '@angular/animations';
 import {LucideAngularModule} from 'lucide-angular';
 import {BusinessActivityFacade} from '@app/pages/admin/business-activity/business-activity.facade';
-import {TableColumn} from '@app/shared/components/table/table.types';
-import {TableComponent} from '@app/shared/components/table/table.component';
-import {HeadlineComponent} from '@app/shared/components/typography/headline/headline.component';
-import {CardComponent} from '@app/shared/components/card/card.component';
-import {ProgressBarComponent} from '@app/shared/components/analytics/progress-bar/progress-bar.component';
+import {TableColumn} from '@ui/components/table/table.types';
+import {TableComponent} from '@ui/components/table/table.component';
+import {HeadlineComponent} from '@ui/components/typography/headline/headline.component';
+import {CardComponent} from '@ui/components/card/card.component';
+import {ProgressBarComponent} from '@ui/components/analytics/progress-bar/progress-bar.component';
 import {FormsModule} from '@angular/forms';
 
 import moment from 'moment/moment';
-import { SelectDataPickerComponent } from '@app/shared/components/select-data-picker/select-data-picker.component';
-import { EmptyDataComponent } from '@app/shared/components/empty-data/empty-data.component';
-import { TextComponent } from '@app/shared/components/typography/text/text.component';
+import { SelectDataPickerComponent } from '@ui/components/select-data-picker/select-data-picker.component';
+import { EmptyDataComponent } from '@ui/components/empty-data/empty-data.component';
+import { TextComponent } from '@ui/components/typography/text/text.component';
 import 'moment/locale/ru';
 
 

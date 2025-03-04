@@ -1,10 +1,10 @@
 import { Component } from '@angular/core';
-import { ButtonComponent } from '@app/shared/components/buttons/button/button.component';
-import { CaptionComponent } from '@app/shared/components/typography/caption/caption.component';
-import { CardComponent } from '@app/shared/components/card/card.component';
-import { HeadlineComponent } from '@app/shared/components/typography/headline/headline.component';
-import { IconComponent } from '@app/shared/components/icon/icon.component';
-import { InputComponent } from '@app/shared/components/inputs/input/input.component';
+import { ButtonComponent } from '@ui/components/buttons/button/button.component';
+import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
+import { CardComponent } from '@ui/components/card/card.component';
+import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
+import { IconComponent } from '@ui/components/icon/icon.component';
+import { InputComponent } from '@ui/components/inputs/input/input.component';
 import {
 	FormBuilder,
 	FormControl,

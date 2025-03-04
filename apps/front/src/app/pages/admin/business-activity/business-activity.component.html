@@ -1,34 +1,35 @@
-<ets-headline>Деловая активность</ets-headline>
+<lib-headline>Деловая активность</lib-headline>
 
 <div>
-  <ets-select-data-picker
+  <lib-select-data-picker
     [dates]="generateDates"
     [placeholder]="currentMonth.detail"
-    (dateChange)="onDateSelected($event)">
-  </ets-select-data-picker>
+    (dateChange)="onDateSelected($event)"
+  >
+  </lib-select-data-picker>
 </div>
 
   <ng-container *ngIf="processedData$ | async as processedData">
     <ng-container *ngIf="processedData.length > 0; else loadingTemplate">
       <div class="grid grid-cols-2 gap-4 pt-4 items-start auto-rows-min">
         <ng-container *ngFor="let itemCalls of processedData; let i = index">
-        <ets-card class="w-full">
+        <lib-card class="w-full">
           <div class="w-full flex items-start justify-center">
 
             <div class="w-20 h-20 rounded-full aspect-square" style="background: url(https://old.etsgroup.ru/img/{{itemCalls.userCustomerId}}.jpg); background-size:cover"></div>
             <div class="ml-4 flex-1 gap-3 flex flex-col">
 
-              <ets-headline size="h3">{{ itemCalls.user }}</ets-headline>
+              <lib-headline size="h3">{{ itemCalls.user }}</lib-headline>
 
               <div class="flex flex-row w-full gap-1 justify-between align-middle">
-                <ets-progress-bar
+                <lib-progress-bar
                   class="w-full"
                   [name]="''"
                   [width]="'80%'"
                   [greenValue]="itemCalls.callsOff" [greenWidth]="itemCalls.callsOffProgress"
                   [redValue]="itemCalls.fillsOff" [redWidth]="itemCalls.fillsOffProgress"
                   [yellowValue]="itemCalls.sellsOff" [yellowWidth]="itemCalls.sellsOffProgress">
-                </ets-progress-bar>
+                </lib-progress-bar>
                 <div (click)="toggleItem(itemCalls)" class=" flex items-center gap-2">
                   <div class="w-7 h-7 flex items-center justify-center bg-gray-200 rounded-full">
                     <lucide-icon
@@ -42,55 +43,55 @@
               <div [@slideToggle]="itemCalls.isOpen ? 'open' : 'closed'" >
                 <div class="hidden">{{ itemCalls.callsOff }} {{ itemCalls.callsOffProgress }}</div>
                 <div class="mt-4 rounded-md border border-green-500">
-                  <ets-table
+                  <lib-table
                     [data]="itemCalls.calls"
                     [columns]="columnsCalls"
                     [numberColumnsFormat]="['plan','fact']"
                     [rowNames]="rowCalls"
                     [rowNameColumn]="rowNameColumnCalls"
-                  ></ets-table>
+                  ></lib-table>
                   <!--                <div class="text-right px-2 bg-green-500 text-white">{{ itemCalls.callsOff }}%</div>-->
                 </div>
                 <div class="hidden">{{ itemCalls.fillsOff|json }} {{ itemCalls.fillsOffProgress }}</div>
                 <div class="mt-4 border border-red-500">
-                  <ets-table
+                  <lib-table
                     [data]="itemCalls.fills"
                     [columns]="columnsFills"
                     [numberColumnsFormat]="['plan','fact']"
                     [rowNames]="rowFills"
                     [rowNameColumn]="rowNameColumnFills"
-                  ></ets-table>
+                  ></lib-table>
                   <!--                <div class="text-right px-2 bg-red-500 text-white">{{ itemCalls.fillsOff }}%</div>-->
                 </div>
                 <div class="hidden">{{ itemCalls.sellsOff|json }} {{ itemCalls.sellsOffProgress }}</div>
 
                 <div class="mt-4 border border-yellow-500">
-                  <ets-table
+                  <lib-table
                     [data]="itemCalls.sells"
                     [columns]="columnsSells"
                     [numberColumnsFormat]="['plan','fact']"
                     [rowNames]="rowSells"
                     [rowNameColumn]="rowNameColumnSells"
-                  ></ets-table>
+                  ></lib-table>
                   <!--                <div class="text-right px-2 bg-yellow-500 text-white">{{ itemCalls.sellsOff }}%</div>-->
                 </div>
 
               </div>
             </div>
           </div>
-        </ets-card>
+        </lib-card>
       </ng-container>
       </div>
     </ng-container>
   </ng-container>
 
 <ng-template #loadingTemplate>
-  <ets-empty-data>
-    <ets-headline size="h3" class="m-b-15">Нет данных</ets-headline>
+  <lib-empty-data>
+    <lib-headline size="h3" class="m-b-15">Нет данных</lib-headline>
     <div class="placeholder-subtitle">
-      <ets-text size="3">Выберите другую дату</ets-text>
+      <lib-text size="3">Выберите другую дату</lib-text>
     </div>
-  </ets-empty-data>
+  </lib-empty-data>
 </ng-template>
 
 

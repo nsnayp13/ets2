@@ -11,7 +11,7 @@ import { ClientResponsibleReportResponseDto } from '../../../../../../common/bac
 import { DxInstancesClientsFacadeService } from '@app/pages/admin/clients/dx-instances-clients-facade.service';
 import { AsyncPipe, NgIf } from '@angular/common';
 import { LazyLoadingScriptService } from '@app/pages/user-ext/lazy-loading-scripts.service';
-import { HeadlineComponent } from '@app/shared/components/typography/headline/headline.component';
+import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 
 @Component({
 	selector: 'ets-clients',

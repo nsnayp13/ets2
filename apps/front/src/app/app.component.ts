@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { NotificationToastComponent } from '@app/shared/components/notification-toast/notification-toast.component';
+import { NotificationToastComponent } from '@ui/components/notification-toast/notification-toast.component';
 
 @Component({
 	standalone: true,

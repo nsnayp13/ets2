@@ -1,12 +1,12 @@
-<ets-card class="login" radius="8px">
+<lib-card class="login" radius="8px">
     <div class="login-header">
-      <ets-icon height="30" name="iconLogo" class="logo-icon"></ets-icon>
-      <ets-headline size="h2" weight="semi-bold">Авторизация</ets-headline>
+      <lib-icon height="30" name="iconLogo" class="logo-icon"></lib-icon>
+      <lib-headline size="h2" weight="semi-bold">Авторизация</lib-headline>
     </div>
 
     <form class="login-form" [formGroup]="loginForm">
       <fieldset class="login-form-inputs">
-        <ets-input
+        <lib-input
           size="small"
           formControlName="login"
           placeholder="Логин"
@@ -14,9 +14,9 @@
           (blurInput)="onBlur($event)"
           [hasError]="hasErrorEmail"
         >
-        </ets-input>
+        </lib-input>
 
-          <ets-password
+          <lib-password
             size="small"
             formControlName="password"
             placeholder="Пароль"
@@ -24,41 +24,41 @@
             (blurInput)="onBlur($event)"
             [hasError]="hasErrorPassword"
           >
-          </ets-password>
+          </lib-password>
         </fieldset>
 
       <div class="pt-2 flex flex-col gap-2">
         <!-- Ошибка email -->
         <ng-container
           *ngIf="isFocusedEmail && (login?.dirty || login?.touched) && login?.invalid">
-          <ets-notice *ngIf="login?.errors?.['required']" type="error" size="3" text="Email обязательное поле"></ets-notice>
-          <ets-notice *ngIf="login?.errors?.['email']" type="error" size="3" text="Некорректный email"></ets-notice>
+          <lib-notice *ngIf="login?.errors?.['required']" type="error" size="3" text="Email обязательное поле"></lib-notice>
+          <lib-notice *ngIf="login?.errors?.['email']" type="error" size="3" text="Некорректный email"></lib-notice>
         </ng-container>
 
         <!-- Ошибка password -->
         <ng-container
           *ngIf="isFocusedPassword && (password?.dirty || password?.touched) && password?.invalid"
         >
-          <ets-notice *ngIf="password?.errors?.['required']" type="error" size="3" text="Пароль обязательное поле"></ets-notice>
-          <ets-notice *ngIf="password?.errors?.['minlength']" type="error" size="3" text="Минимум 8 символов"></ets-notice>
+          <lib-notice *ngIf="password?.errors?.['required']" type="error" size="3" text="Пароль обязательное поле"></lib-notice>
+          <lib-notice *ngIf="password?.errors?.['minlength']" type="error" size="3" text="Минимум 8 символов"></lib-notice>
         </ng-container>
 
-        <ets-notice *ngIf="loginForm.getError('unauthorized')" type="error" size="3" [text]="loginForm.getError('unauthorized')"></ets-notice>
+        <lib-notice *ngIf="loginForm.getError('unauthorized')" type="error" size="3" [text]="loginForm.getError('unauthorized')"></lib-notice>
       </div>
 
-      <ets-button class="pt-2"
+      <lib-button class="pt-2"
                   size="small"
                   type="secondary"
                   (click)="onSubmit()"
                   [disabled]="(isFocusedEmail! && (login?.dirty || login?.touched!) && login?.invalid!) || (isFocusedPassword! && (password?.dirty || password?.touched!) && password?.invalid!)"
-      >Войти</ets-button>
+      >Войти</lib-button>
 
       <div class="registration pt-2 justify-center">
-        <ets-caption [routerLink]="['/auth/registration']">Зарегистрироваться</ets-caption>
-        <ets-caption [routerLink]="['/auth/forgot-password']">Изменить пароль</ets-caption>
+        <lib-caption [routerLink]="['/auth/registration']">Зарегистрироваться</lib-caption>
+        <lib-caption [routerLink]="['/auth/forgot-password']">Изменить пароль</lib-caption>
       </div>
     </form>
 
-  </ets-card>
+  </lib-card>
 
 

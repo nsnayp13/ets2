@@ -1,0 +1,54 @@
+@use 'apps/front/src/styles/colors.scss' as *;
+
+:host {
+	width: 100%;
+}
+
+.notice {
+	display: flex;
+	gap: 11px;
+	width: 100%;
+	padding: 8px 32px 8px 12px;
+	border-radius: 10px;
+	border: 1px solid;
+	position: relative;
+
+	.icon {
+		font-size: 24px;
+	}
+
+	.message {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		border: none !important;
+		flex-grow: 1;
+
+		::ng-deep p.medium {
+			opacity: 70% !important;
+		}
+
+	}
+
+	lib-icon {
+		cursor: pointer;
+		position: absolute;
+		right: 12px;
+		top: 12px;
+	}
+}
+
+.error {
+	border-color: $error;
+	background-color: $lite-error;
+}
+
+.warning {
+	border-color: $warning;
+	background-color: $lite-warning;
+}
+
+.ok {
+	border-color: $ok;
+	background-color: $lite-ok;
+}

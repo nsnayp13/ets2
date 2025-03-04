@@ -1,0 +1,18 @@
+<lib-caption size="1">{{ label }}</lib-caption>
+
+<div class="input">
+  <input [type]="type"
+         [placeholder]="placeholder"
+         [value]="value"
+         [disabled]="disabled"
+         [maxLength]="maxlength"
+         (input)="onChange($any($event.target).value)"
+         (blur)="onBlur($event)"
+         (focus)="onFocus($event)"
+         class="{{ error ? size + ' error' : size }}"
+         [ngClass]="{'invalid-input': hasError}"
+         #input
+  />
+  <lib-icon *ngIf="input.value && !disabled" height="12" name="close" (click)="input.value = ''; onChange('')"></lib-icon>
+</div>
+<lib-caption class="error">{{ error }}</lib-caption>

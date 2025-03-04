@@ -1,0 +1,9 @@
+<lib-caption *ngIf="label" size="1">{{ label }}</lib-caption>
+<select (change)="onClick($event.currentTarget)"
+        [ngClass]="error ? size + ' error' : size"
+>
+  <option value="" disabled selected hidden>{{ label }}</option>
+  <ng-content></ng-content>
+</select>
+<lib-caption class="error">{{ error }}</lib-caption>
+

@@ -1,0 +1,23 @@
+<lib-caption size="1">{{ label }}</lib-caption>
+<div class="input">
+  <input type="text"
+         [attr.value]="value"
+         [placeholder]="placeholder"
+         [value]="selectedItem?.name || ''"
+         [disabled]="disabled"
+         (input)="onChange($any($event.target).value)"
+         class="{{ error ? size + ' error' : size }}"
+         #input
+  />
+  <div class="search-result" *ngIf="found.length">
+    <div class="separator"></div>
+    <lib-caption class="search-result-item" *ngFor="let item of found"
+                (click)="
+			clear ? input.value = '' : input.value = item.name!;
+			found = [];
+			select.emit(item);
+		">{{ item.name }}</lib-caption>
+  </div>
+</div>
+<lib-caption class="error">{{ error }}</lib-caption>
+<div *ngIf="found.length" class="overflow" (click)="found = []"></div>

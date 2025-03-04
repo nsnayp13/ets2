@@ -1,9 +1,0 @@
-<ets-caption *ngIf="label" size="1">{{ label }}</ets-caption>
-<select (change)="onClick($event.currentTarget)"
-        [ngClass]="error ? size + ' error' : size"
->
-  <option value="" disabled selected hidden>{{ label }}</option>
-  <ng-content></ng-content>
-</select>
-<ets-caption class="error">{{ error }}</ets-caption>
-

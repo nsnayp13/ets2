@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, Input, Optional, Self } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, FormsModule, NgControl } from '@angular/forms';
-import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
-import { IconComponent } from '@ui/components/icon/icon.component';
 
 import { NgxMaskDirective } from 'ngx-mask';
+import { CaptionComponent } from '../../typography/caption/caption.component';
+import { IconComponent } from '../../icon/icon.component';
 
 @Component({
 	selector: 'lib-phone-input',

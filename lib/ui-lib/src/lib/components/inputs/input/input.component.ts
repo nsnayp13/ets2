@@ -9,13 +9,13 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NgControl } from '@angular/forms';
-import { IconComponent } from '@ui/components/icon/icon.component';
-import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
+import { IconComponent } from '../../icon/icon.component';
+import { CaptionComponent } from '../../typography/caption/caption.component';
 
 @Component({
 	selector: 'lib-input',
 	standalone: true,
-	imports: [CommonModule, IconComponent, CaptionComponent],
+	imports: [CommonModule, IconComponent, CaptionComponent, CaptionComponent],
 	templateUrl: './input.component.html',
 	styleUrl: './input.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

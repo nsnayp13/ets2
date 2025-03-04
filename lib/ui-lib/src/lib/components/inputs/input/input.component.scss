@@ -50,16 +50,19 @@ input:focus {
 input.medium {
   height: 41px;
   font-weight: 400;
+  background: $white;
 }
 
 input.large {
   height: 52px;
   font-weight: 600;
+  background: $white;
 }
 
 input.small {
   height: 36px;
   font-weight: 400;
+  background: $white;
 }
 
 input.error {

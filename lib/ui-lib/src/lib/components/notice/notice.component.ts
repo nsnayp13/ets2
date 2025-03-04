@@ -1,6 +1,6 @@
 import { booleanAttribute, Component, EventEmitter, Input, Output } from '@angular/core';
-import { TextComponent } from '@ui/components/typography/text/text.component';
-import { IconComponent } from '@ui/components/icon/icon.component';
+import { TextComponent } from '../typography/text/text.component';
+import { IconComponent } from '../icon/icon.component';
 import { NgIf } from '@angular/common';
 
 @Component({

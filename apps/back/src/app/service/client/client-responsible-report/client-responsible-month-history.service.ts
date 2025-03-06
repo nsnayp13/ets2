@@ -156,6 +156,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			found.realizationClientsNewPlan = a.realizationClientsNewPlan;
 			found.potentialPositivePlan = a.potentialPositivePlan;
 			found.realizationClientsNewSumPlan = a.realizationClientsNewSumPlan;
+			found.clientsNowUnfilledPlan = item.clientsNow;
 
 			this.em.persist(found);
 		}

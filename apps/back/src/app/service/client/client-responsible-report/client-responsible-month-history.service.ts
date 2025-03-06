@@ -145,7 +145,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			found.potentialFDM = item.potentialFDM;
 			found.potentialNow = item.potentialNow;
 			found.potentialDiff = item.potentialDiff;
-			found.clientsNowUnfilled = item.clientsNowUnfilled;
+			found.clientsNowUnfilled = item.clientsNow - item.clientsNowUnfilled;
 			found.potentialFill = item.potentialFill;
 			found.margin = item.margin;
 			found.meetings = item.meetings;

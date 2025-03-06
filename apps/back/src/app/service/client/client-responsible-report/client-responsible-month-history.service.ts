@@ -116,7 +116,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 		};
 
 		const plans = await this.managerService.getPlans(
-			`${period.getFullYear()}-${period.getMonth()}-01`,
+			`${period.getFullYear()}-${(period.getMonth() + 1).toString().padStart(2, '0')}-01`,
 		);
 		// this.logger.debug(plans);
 		const data = await this.clientResponsibleReport();
@@ -150,7 +150,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			found.margin = item.margin;
 			found.meetings = item.meetings;
 
-			found.callsClientsFDMPlan = item.callsClientsFDM;
+			found.callsClientsFDMPlan = item.clientsFDM;
 			found.marginPlan = 40;
 			found.clientsNewPlan = a.clientsNewPlan;
 			found.realizationClientsNewPlan = a.realizationClientsNewPlan;
@@ -194,7 +194,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			const l = keys
 				.map(k => (item[k + 'Plan'] > 0 ? item[k + 'Off'] : null))
 				.filter(i => i !== null);
-			return Math.round(l.reduce((item, acc) => (acc += item), 0) / l.length);
+			return Math.round(l.reduce((acc, item) => (acc += item), 0) / l.length);
 		};
 
 		let items = await this.reportRepo.find({ ...filter }, { populate: ['user'] });
@@ -216,9 +216,9 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 							i.realizationClientsNewSum,
 						),
 						potentialPositiveOff: perc(i.potentialPositivePlan, i.potentialPositive),
-						potentialNegativeOff: perc(i.potentialNegativePlan, i.potentialNegative),
+						potentialNegativeOff: i.potentialNegative === 0 ? 100 : 0,
 						clientsNowUnfilledOff: perc(i.clientsNowUnfilledPlan, i.clientsNowUnfilled),
-						potentialFillOff: perc(i.potentialFillPlan, i.potentialFill),
+						potentialFillOff: i.potentialFillPlan,
 						marginOff: perc(i.marginPlan, i.margin),
 
 						user: `${i.user.lastName} ${i.user.name}`,
@@ -348,7 +348,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 									100,
 							)
 						: 0,
-				margin: realSum > 0 ? (realSum / costSum) * 100 - 100 : 0,
+				margin: Math.round(realSum > 0 ? (realSum / costSum) * 100 - 100 : 0),
 			});
 		}
 		return res.filter(i => i.clientsNow > 0);

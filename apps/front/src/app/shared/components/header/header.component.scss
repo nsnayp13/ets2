@@ -1,0 +1,7 @@
+@use "apps/front/src/styles/colors.scss" as *;
+
+.logo-icon {
+  ::ng-deep svg g {
+    fill: $main-outline;
+  }
+}

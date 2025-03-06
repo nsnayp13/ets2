@@ -1,0 +1,48 @@
+<header
+  class="fixed top-0 left-0 w-full z-50 transition-all duration-300"
+  [ngClass]="{ 'bg-white shadow-lg': isScrolled, 'bg-transparent': !isScrolled }"
+>
+
+  <div class="container custom-container">
+    <!-- Логотип -->
+    <div class="flex items-center gap-2">
+      <lib-icon height="80" name="iconLogo" class="logo-icon"></lib-icon>
+
+      <lib-caption
+        class="w-36 hidden md:flex max-w-md"
+        [textSize]="'text-[9px]'"
+        [textColor]="'text-black-500'">
+        ЗАПЧАСТИ ДЛЯ ГРУЗОВОЙ И СПЕЦИАЛИЗИРОВАННОЙ ТЕХНИКИ
+      </lib-caption>
+    </div>
+
+    <!-- Поиск (десктоп) -->
+    <div class="hidden md:flex w-full max-w-md">
+      <input type="text" placeholder="Поиск..." class="w-full border rounded-lg px-4 py-2 focus:ring focus:ring-blue-100">
+    </div>
+
+    <!-- Кнопка профиля -->
+    <div>
+      <button class="flex items-center gap-2 bg-gray-100 p-2 rounded-lg hover:bg-gray-500">
+        <img src="https://via.placeholder.com/32" alt="Profile" class="h-8 w-8 rounded-full">
+        <span class="hidden md:inline">Профиль</span>
+      </button>
+    </div>
+
+    <!-- Бургер-меню (мобильные) -->
+    <button class="md:hidden flex flex-col justify-between w-8 h-6" (click)="toggleMenu()">
+      <span class="block bg-black-500 h-1 w-full transition-transform duration-100" [ngClass]="{ 'rotate-45 translate-y-2.5': isMenuOpen }"></span>
+      <span class="block bg-black-500 h-1 w-full transition-opacity duration-100" [ngClass]="{ 'opacity-0': isMenuOpen }"></span>
+      <span class="block bg-black-500 h-1 w-full transition-transform duration-100" [ngClass]="{ '-rotate-45 -translate-y-2.5': isMenuOpen }"></span>
+    </button>
+
+  </div>
+
+  <div class="container custom-container">
+    <ets-menu
+      [open]="isMenuOpen"
+      [menuItems]="menuItems"
+    ></ets-menu>
+  </div>
+
+</header>

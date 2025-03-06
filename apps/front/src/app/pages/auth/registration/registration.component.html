@@ -5,7 +5,7 @@
 		<lib-caption>Укажите реальные данные, на почту мы отправим ваш пароль. Телефон останется только у нас
 		</lib-caption>
 	</div>
-	<form class="login-form" [formGroup]="loginForm">
+	<form class="login-form flex gap-2" [formGroup]="loginForm">
 		<fieldset class="login-form-inputs">
 			<lib-input size="small" formControlName="login" placeholder="Email"
                  error="{{ loginForm.getError('unauthorized') }}"></lib-input>
@@ -14,15 +14,24 @@
 						error="{{ loginForm.getError('unauthorized') }}"></lib-select>
 
 			<lib-phone-input size="medium"></lib-phone-input>
-
-			<div class="registration">
-				<lib-caption [routerLink]="['/auth/sign-in']">Я уже зарегистрирован</lib-caption>
-				<lib-caption [routerLink]="['/auth/forgot-password']">Изменить пароль</lib-caption>
-			</div>
 		</fieldset>
-		<lib-button size="small" type="primary" (click)="onSubmit()" [disabled]="loading">Зарегистрироваться
-		</lib-button>
+
+    <lib-button
+      class="flex justify-center"
+      label="Зарегистрироваться"
+      color="blue"
+      size="md"
+      (buttonClicked)="onSubmit()"
+      [disabled]="false"
+    ></lib-button>
+
+    <div class="registration justify-center">
+      <lib-caption [routerLink]="['/auth/sign-in']">Я уже зарегистрирован</lib-caption>
+      <lib-caption [routerLink]="['/auth/forgot-password']">Изменить пароль</lib-caption>
+    </div>
+
 	</form>
+
 </lib-card>
 
 

@@ -1,13 +1,13 @@
 <button
-  [class]="
-    'bg-' + color + '-500 ' +
+  [ngClass]="
+	'bg-' + color + '-100 ' +
     'text-white ' +
     'font-bold ' +
     'p-2 ' +
     'py-' + (size === 'sm' ? '1' : size === 'lg' ? '3' : '2') + ' ' +
     'px-' + (size === 'sm' ? '2' : size === 'lg' ? '6' : '4') + ' ' +
     'rounded ' +
-    'hover:bg-' + color + '-700 ' +
+    'hover:bg-' + color + '-500 ' +
     'focus:outline-none ' +
     'focus:ring-2 ' +
     'flex justify-center mx-auto ' +
@@ -19,3 +19,9 @@
   {{ label }}
   <ng-content></ng-content>
 </button>
+
+{{ color }}
+<!--<div [ngClass]="'bg-' + color + '-100'">-->
+<div [ngClass]="'bg-amber-100 p-2'">
+	Content
+</div>

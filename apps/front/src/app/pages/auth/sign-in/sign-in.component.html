@@ -49,7 +49,7 @@
       <lib-button
         class="flex justify-center"
         label="Войти"
-        color="blue"
+        [color]="'green'"
         size="md"
         (buttonClicked)="onSubmit()"
         [disabled]="(isFocusedEmail! && (login?.dirty || login?.touched!) && login?.invalid!) || (isFocusedPassword! && (password?.dirty || password?.touched!) && password?.invalid!)"

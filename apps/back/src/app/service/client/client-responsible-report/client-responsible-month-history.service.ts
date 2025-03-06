@@ -219,7 +219,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 						potentialPositiveOff: perc(i.potentialPositivePlan, i.potentialPositive),
 						potentialNegativeOff: i.potentialNegative === 0 ? 100 : 0,
 						clientsNowUnfilledOff: perc(i.clientsNowUnfilledPlan, i.clientsNowUnfilled),
-						potentialFillOff: i.potentialFillPlan,
+						potentialFillOff: i.potentialFill,
 						marginOff: perc(i.marginPlan, i.margin),
 
 						user: `${i.user.lastName} ${i.user.name}`,

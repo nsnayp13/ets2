@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import {
 	CreateRequestContext,
@@ -18,9 +18,12 @@ import { ClientResponsibleReportResponseDto } from './client-responsible-report-
 import { UpdateLeadDto } from '../lead/dto/update-lead.dto';
 import { LeadEntity } from '../lead/entities/lead.entity';
 import { UpdateClientResponsibleDto } from './update-client-responsible.dto';
+import { ManagerService } from '../../user/manager.service';
 
 @Injectable()
-export class ClientResponsibleMonthHistoryService {
+export class ClientResponsibleMonthHistoryService implements OnApplicationBootstrap {
+	private logger = new Logger(ClientResponsibleMonthHistoryService.name);
+
 	constructor(
 		private em: EntityManager,
 		@InjectRepository(ClientEntity) private clientRepo: EntityRepository<ClientEntity>,
@@ -28,14 +31,17 @@ export class ClientResponsibleMonthHistoryService {
 		@InjectRepository(ClientResponsibleReportEntity)
 		private reportRepo: EntityRepository<ClientResponsibleReportEntity>,
 		private clientService: ClientService,
+		private managerService: ManagerService,
 	) {}
 
 	@Cron(CronExpression.EVERY_1ST_DAY_OF_MONTH_AT_MIDNIGHT)
 	@CreateRequestContext()
 	async getData() {
+		const now = new Date();
+		const period = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
+
 		const clients = await this.clientRepo.findAll();
-		const period = new Date();
-		period.setMonth(period.getHours() + 3);
+
 		//const period = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
 
 		for await (const client of clients) {
@@ -52,9 +58,9 @@ export class ClientResponsibleMonthHistoryService {
 	@Cron(CronExpression.EVERY_1ST_DAY_OF_MONTH_AT_MIDNIGHT)
 	@CreateRequestContext()
 	async addPlans() {
+		const now = new Date();
+		const period = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
 		const users = await this.userRepo.find({ active: true });
-		const period = new Date();
-		period.setMonth(period.getHours() + 3);
 
 		for await (const user of users) {
 			const model = new ClientResponsibleReportEntity();
@@ -65,15 +71,62 @@ export class ClientResponsibleMonthHistoryService {
 		await this.em.flush();
 	}
 
+	onApplicationBootstrap(): any {
+		this.updateReports();
+	}
+
 	@Cron(CronExpression.EVERY_HOUR)
 	@CreateRequestContext()
 	async updateReports() {
 		const now = new Date();
 		const period = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
 
+		const getCl = (plan: number) => {
+			let clientsNewPlan = 40;
+			let realizationClientsNewPlan = 8;
+			if (plan >= 6000000 && plan < 9000000) {
+				clientsNewPlan = 25;
+				realizationClientsNewPlan = 5;
+			} else if (plan >= 9000000 && plan < 10000000) {
+				clientsNewPlan = 20;
+				realizationClientsNewPlan = 4;
+			} else if (plan >= 10000000 && plan < 13000000) {
+				clientsNewPlan = 15;
+				realizationClientsNewPlan = 3;
+			} else if (plan >= 13000000 && plan < 15000000) {
+				clientsNewPlan = 10;
+				realizationClientsNewPlan = 2;
+			} else if (plan >= 15000000 && plan < 18000000) {
+				clientsNewPlan = 5;
+				realizationClientsNewPlan = 2;
+			} else if (plan >= 18000000 && plan < 12000000) {
+				clientsNewPlan = 5;
+				realizationClientsNewPlan = 1;
+			} else if (plan >= 20000000) {
+				clientsNewPlan = 3;
+				realizationClientsNewPlan = 1;
+			}
+
+			return {
+				clientsNewPlan,
+				potentialPositivePlan: clientsNewPlan * 100000,
+				realizationClientsNewPlan,
+				realizationClientsNewSumPlan: realizationClientsNewPlan * 100000,
+			};
+		};
+
+		const plans = await this.managerService.getPlans(
+			`${period.getFullYear()}-${period.getMonth()}-01`,
+		);
+		// this.logger.debug(plans);
 		const data = await this.clientResponsibleReport();
 
 		for await (const item of data) {
+			const plan = plans.find(i => i.user_id === item.userId);
+			const a = getCl(plan ? plan?.plan : 0);
+
+			// this.logger.debug(item.userId, plan);
+
 			const found = await this.reportRepo.findOneOrFail({
 				user: item.userId,
 				period: period,
@@ -97,10 +150,18 @@ export class ClientResponsibleMonthHistoryService {
 			found.margin = item.margin;
 			found.meetings = item.meetings;
 
+			found.callsClientsFDMPlan = item.callsClientsFDM;
+			found.marginPlan = 40;
+			found.clientsNewPlan = a.clientsNewPlan;
+			found.realizationClientsNewPlan = a.realizationClientsNewPlan;
+			found.potentialPositivePlan = a.potentialPositivePlan;
+			found.realizationClientsNewSumPlan = a.realizationClientsNewSumPlan;
+
 			this.em.persist(found);
 		}
 
 		await this.em.flush();
+		// this.logger.debug('END');
 	}
 
 	findOne() {
@@ -123,14 +184,70 @@ export class ClientResponsibleMonthHistoryService {
 		if (period) {
 			filter.period = period;
 		}
-		return (await this.reportRepo.find({ ...filter }, { populate: ['user'] })).map(i => ({
-			...i,
-			...{
-				user: `${i.user.lastName} ${i.user.name}`,
-				userId: i.user.id,
-				userCustomerId: i.user.customerId,
-			},
-		}));
+
+		const perc = (plan: number, fact: number) => {
+			const p = plan > 0 ? Math.round((fact / plan) * 100) : 0;
+			return p < 130 ? p : 130;
+		};
+
+		const percTable = (keys: string[], item: any) => {
+			const l = keys
+				.map(k => (item[k + 'Plan'] > 0 ? item[k + 'Off'] : null))
+				.filter(i => i !== null);
+			return Math.round(l.reduce((item, acc) => (acc += item), 0) / l.length);
+		};
+
+		let items = await this.reportRepo.find({ ...filter }, { populate: ['user'] });
+
+		return items
+			.map(i => {
+				(i as any) = {
+					...i,
+					...{
+						callsClientsFDMOff: perc(i.callsClientsFDMPlan, i.callsClientsFDM),
+						clientsNewOff: perc(i.clientsNewPlan, i.clientsNew),
+						meetingsOff: perc(i.meetingsPlan, i.meetings),
+						realizationClientsNewOff: perc(
+							i.realizationClientsNewPlan,
+							i.realizationClientsNew,
+						),
+						realizationClientsNewSumOff: perc(
+							i.realizationClientsNewSumPlan,
+							i.realizationClientsNewSum,
+						),
+						potentialPositiveOff: perc(i.potentialPositivePlan, i.potentialPositive),
+						potentialNegativeOff: perc(i.potentialNegativePlan, i.potentialNegative),
+						clientsNowUnfilledOff: perc(i.clientsNowUnfilledPlan, i.clientsNowUnfilled),
+						potentialFillOff: perc(i.potentialFillPlan, i.potentialFill),
+						marginOff: perc(i.marginPlan, i.margin),
+
+						user: `${i.user.lastName} ${i.user.name}`,
+						userId: i.user.id,
+						userCustomerId: i.user.customerId,
+					},
+				};
+				(i as any) = {
+					...i,
+					...{
+						callsOff: percTable(['clientsNew', 'callsClientsFDM', 'meetings'], i),
+						fillsOff: percTable(
+							['potentialPositive', 'potentialNegative', 'potentialFill', 'margin'],
+							i,
+						),
+						sellsOff: percTable(
+							[
+								'realizationClientsNew',
+								'realizationClientsNewSum',
+								'meetings',
+								'margin',
+							],
+							i,
+						),
+					},
+				};
+				return i as unknown as ClientResponsibleReportResponseDto;
+			})
+			.filter(i => i.clientsNow > 0);
 	}
 
 	async clientResponsibleReport(): Promise<ClientResponsibleReportFields[]> {
@@ -231,7 +348,7 @@ export class ClientResponsibleMonthHistoryService {
 									100,
 							)
 						: 0,
-				margin: realSum > 0 ? (costSum / realSum) * 100 : 0,
+				margin: realSum > 0 ? (realSum / costSum) * 100 - 100 : 0,
 			});
 		}
 		return res.filter(i => i.clientsNow > 0);

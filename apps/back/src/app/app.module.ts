@@ -69,6 +69,7 @@ import { LeadModule } from './service/client/lead/lead.module';
 import { LeadEntity } from './service/client/lead/entities/lead.entity';
 import { HttpModule } from '@nestjs/axios';
 import { AvitoLocationsEntity } from './service/avito/avito-locations.entity';
+import { ManagerService } from './service/user/manager.service';
 
 @Module({
 	imports: [
@@ -163,6 +164,7 @@ import { AvitoLocationsEntity } from './service/avito/avito-locations.entity';
 		ClientResponsibleMonthHistoryService,
 		AvitoService,
 		LeadModule,
+		ManagerService,
 	],
 })
 export class AppModule {}

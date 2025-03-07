@@ -1018,6 +1018,10 @@
             "type": "number",
             "description": "Кол-во \"новых\" клиентов"
           },
+          "clientsNewOff": {
+            "type": "number",
+            "description": "Выполнение плана"
+          },
           "clientsFDM": {
             "type": "number",
             "description": "Кол-во \"старых\" клиентов"
@@ -1030,6 +1034,10 @@
             "type": "number",
             "description": "Кол-во встреч по \"текущим\" клиентам этого сотрудника"
           },
+          "meetingsOff": {
+            "type": "number",
+            "description": "Выполнение плана"
+          },
           "callsClientsNew": {
             "type": "number",
             "description": "Кол-во \"новых\" клиентов с звонками от этого сотрудника в текущем месяце"
@@ -1038,21 +1046,41 @@
             "type": "number",
             "description": "Кол-во \"старых\" клиентов с звонками от этого сотрудника в текущем месяце на текущий момент"
           },
+          "callsClientsFDMOff": {
+            "type": "number",
+            "description": "Выполнение плана"
+          },
           "realizationClientsNew": {
             "type": "number",
             "description": "Кол-во \"новых\" клиентов с реализациями в текущем месяце на текущий момент"
+          },
+          "realizationClientsNewOff": {
+            "type": "number",
+            "description": "Выполнение плана"
           },
           "realizationClientsNewSum": {
             "type": "number",
             "description": "Сумма реализаций по \"новым\" клиентам"
           },
+          "realizationClientsNewSumOff": {
+            "type": "number",
+            "description": "Выполнение плана"
+          },
           "potentialPositive": {
             "type": "number",
             "description": "Сумма общего увелечения потенциала всех (и убывших) клиентов менеджера на данный момент"
           },
+          "potentialPositiveOff": {
+            "type": "number",
+            "description": "Выполнение плана"
+          },
           "potentialNegative": {
             "type": "number",
             "description": "Сумма общего уменьшения потенциала всех (и убывших) клиентов менеджера на данный момент"
+          },
+          "potentialNegativeOff": {
+            "type": "number",
+            "description": "Выполнение плана"
           },
           "potentialFDM": {
             "type": "number",
@@ -1070,13 +1098,25 @@
             "type": "number",
             "description": "Количество текущих клиентов с незаполненной на 100% карточкой"
           },
+          "clientsNowUnfilledOff": {
+            "type": "number",
+            "description": "Выполнение плана"
+          },
           "potentialFill": {
             "type": "number",
             "description": "Процент соответствия потенциалов к суммам реализаций по \"текущим\" клиентам"
           },
+          "potentialFillOff": {
+            "type": "number",
+            "description": "Выполнение плана"
+          },
           "margin": {
             "type": "number",
             "description": "Процент наценки по реализациям по \"текущим\" клиентам"
+          },
+          "marginOff": {
+            "type": "number",
+            "description": "Выполнение плана"
           },
           "clientsNowPlan": {
             "type": "number",
@@ -1145,6 +1185,18 @@
           "marginPlan": {
             "type": "number",
             "description": "ПЛАН. Процент наценки по реализациям по \"текущим\" клиентам"
+          },
+          "callsOff": {
+            "type": "number",
+            "description": "ЭТО ПЛОХО"
+          },
+          "fillsOff": {
+            "type": "number",
+            "description": "ЭТО ПЛОХО"
+          },
+          "sellsOff": {
+            "type": "number",
+            "description": "ЭТО ПЛОХО"
           }
         },
         "required": [
@@ -1154,21 +1206,31 @@
           "user",
           "clientsNow",
           "clientsNew",
+          "clientsNewOff",
           "clientsFDM",
           "clientsNewWithPotential",
           "meetings",
+          "meetingsOff",
           "callsClientsNew",
           "callsClientsFDM",
+          "callsClientsFDMOff",
           "realizationClientsNew",
+          "realizationClientsNewOff",
           "realizationClientsNewSum",
+          "realizationClientsNewSumOff",
           "potentialPositive",
+          "potentialPositiveOff",
           "potentialNegative",
+          "potentialNegativeOff",
           "potentialFDM",
           "potentialNow",
           "potentialDiff",
           "clientsNowUnfilled",
+          "clientsNowUnfilledOff",
           "potentialFill",
+          "potentialFillOff",
           "margin",
+          "marginOff",
           "clientsNowPlan",
           "clientsNewPlan",
           "clientsFDMPlan",
@@ -1185,7 +1247,10 @@
           "potentialDiffPlan",
           "clientsNowUnfilledPlan",
           "potentialFillPlan",
-          "marginPlan"
+          "marginPlan",
+          "callsOff",
+          "fillsOff",
+          "sellsOff"
         ]
       },
       "UpdateClientResponsibleDto": {

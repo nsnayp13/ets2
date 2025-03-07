@@ -1,6 +1,6 @@
 <lib-card class="login" radius="8px">
     <div class="login-header">
-      <lib-icon height="30" name="iconLogo" class="logo-icon"></lib-icon>
+      <lib-icon height="30" name="logo" class="logo-icon"></lib-icon>
       <lib-headline size="h2" weight="semi-bold">Авторизация</lib-headline>
     </div>
 
@@ -28,6 +28,7 @@
         </fieldset>
 
       <ng-container class="flex flex-col gap-2">
+
         <!-- Ошибка email -->
         <ng-container
           *ngIf="isFocusedEmail && (login?.dirty || login?.touched) && login?.invalid">
@@ -48,12 +49,10 @@
 
       <lib-button
         class="flex justify-center"
-        label="Войти"
-        [color]="'green'"
-        size="md"
+        size="md" type="primary"
         (buttonClicked)="onSubmit()"
         [disabled]="(isFocusedEmail! && (login?.dirty || login?.touched!) && login?.invalid!) || (isFocusedPassword! && (password?.dirty || password?.touched!) && password?.invalid!)"
-      ></lib-button>
+      >Войти</lib-button>
 
       <div class="registration justify-center">
         <lib-caption [routerLink]="['/auth/registration']">Зарегистрироваться</lib-caption>

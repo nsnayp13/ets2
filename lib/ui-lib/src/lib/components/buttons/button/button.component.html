@@ -1,27 +1,16 @@
 <button
-  [ngClass]="
-	'bg-' + color + '-100 ' +
-    'text-white ' +
-    'font-bold ' +
-    'p-2 ' +
-    'py-' + (size === 'sm' ? '1' : size === 'lg' ? '3' : '2') + ' ' +
-    'px-' + (size === 'sm' ? '2' : size === 'lg' ? '6' : '4') + ' ' +
-    'rounded ' +
-    'hover:bg-' + color + '-500 ' +
-    'focus:outline-none ' +
-    'focus:ring-2 ' +
-    'flex justify-center mx-auto ' +
-    (disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer')
-  "
-  [disabled]="disabled"
+  [ngClass]="{
+    'btn': true,
+    'btn-sm': size === 'sm',
+    'btn-md': size === 'md',
+    'btn-lg': size === 'lg',
+    'btn-primary': type === 'primary',
+    'btn-secondary': type === 'secondary',
+    'btn-danger': type === 'danger',
+    'opacity-50 cursor-not-allowed': disabled
+  }"
   (click)="handleClick()"
->
-  {{ label }}
+  [disabled]="disabled">
   <ng-content></ng-content>
 </button>
 
-{{ color }}
-<!--<div [ngClass]="'bg-' + color + '-100'">-->
-<div [ngClass]="'bg-amber-100 p-2'">
-	Content
-</div>

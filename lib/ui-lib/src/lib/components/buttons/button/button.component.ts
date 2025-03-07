@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
@@ -7,13 +7,11 @@ import { CommonModule } from '@angular/common';
 	imports: [CommonModule],
 	templateUrl: './button.component.html',
 	styleUrl: './button.component.scss',
-	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ButtonComponent {
-  @Input() label = 'Button';
-  @Input() color = 'blue';        // Цвет кнопки (по умолчанию синий)
-  @Input() size = 'md';           // Размер кнопки (по умолчанию средний)
-  @Input() disabled = false;     // Состояние кнопки (по умолчанию не отключена)
+  @Input() size: 'sm' | 'md' | 'lg' = 'md'; // Размер кнопки
+  @Input() type: 'primary' | 'secondary' | 'danger' = 'primary'; // Тип кнопки
+  @Input() disabled = false; // Состояние кнопки (disabled)
 
   @Output() buttonClicked = new EventEmitter<string>();
 

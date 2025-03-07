@@ -16,29 +16,33 @@ export class HeaderComponent {
 	isMenuOpen = false; // Управление состоянием бургер-меню
 	isScrolled = false; // Проверка прокрутки страницы
 
-	// Открытие и закрытие бургер-меню
 	toggleMenu() {
 		this.isMenuOpen = !this.isMenuOpen;
 	}
 
-	// Слушаем скролл окна
 	@HostListener('window:scroll', [])
 	onWindowScroll() {
 		this.isScrolled = window.scrollY > 50;
 	}
 
-	menuItems = [
-		{ label: 'Главная', link: '/' },
-		{ label: 'О нас', link: '/about' },
-		{
-			label: 'Услуги!',
-			link: '/services',
-			submenu: [
-				{ label: 'Веб-разработка', link: '/services/web' },
-				{ label: 'Маркетинг', link: '/services/marketing' },
-				{ label: 'Дизайн', link: '/services/design' },
-			],
-		},
-		{ label: 'Контакты', link: '/contact' },
-	];
+	// menuItems = [
+	// 	{ label: 'Главная', link: '/' },
+	// 	{ label: 'О нас', link: '/about' },
+	// 	{
+	// 		label: 'Услуги!',
+	// 		link: '/services',
+	// 		submenu: [
+	// 			{ label: 'Веб-разработка', link: '/services/web' },
+	// 			{ label: 'Маркетинг', link: '/services/marketing' },
+	// 			{ label: 'Дизайн', link: '/services/design' },
+	// 		],
+	// 	},
+	// 	{ label: 'Контакты', link: '/contact' },
+	// ];
+
+  menuItems = [
+    { label: 'Главная', link: '/' },
+    { label: 'Клиенты', link: '/admin/clients' },
+    { label: 'Деловая активность', link: '/admin/business-activity' },
+  ];
 }

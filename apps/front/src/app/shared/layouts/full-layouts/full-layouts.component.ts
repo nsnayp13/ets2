@@ -1,11 +1,30 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, HostListener, OnInit } from '@angular/core';
+import { ActivatedRoute, RouterOutlet } from '@angular/router';
 import { MenuComponent } from '@app/shared/components/menu/menu.component';
+import { NgIf } from '@angular/common';
 
 @Component({
 	selector: 'ets-full-layouts',
-	imports: [RouterOutlet, MenuComponent],
+	imports: [RouterOutlet, MenuComponent, NgIf],
 	templateUrl: './full-layouts.component.html',
 	styleUrl: './full-layouts.component.scss',
 })
-export class FullLayoutsComponent {}
+export class FullLayoutsComponent implements OnInit {
+	isMenuOpen = false;
+
+	menuItems = [
+		{ label: 'Главная', link: '/' },
+		{ label: 'Клиенты', link: '/admin/clients' },
+		{ label: 'Деловая активность', link: '/admin/business-activity' },
+	];
+
+	public showMenu = true;
+
+	constructor(private route: ActivatedRoute) {}
+
+	ngOnInit() {
+		this.route.queryParams.subscribe(params => {
+      this.showMenu = params['fullScreen'] !== 'true';
+		});
+	}
+}

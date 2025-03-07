@@ -19,7 +19,7 @@ import { jwtInterceptor } from '@app/core/interceptors/jwt.interceptor';
 import { JWT_OPTIONS, JwtHelperService } from '@auth0/angular-jwt';
 import { CustomHttpUrlGeneratorService } from '@app/core/entity/custom-http-url-generator.service';
 import { provideAnimations } from '@angular/platform-browser/animations';
-import { ChevronDown, ChevronRight, LucideAngularModule, User } from 'lucide-angular';
+import { ChevronDown, ChevronRight, ImageOff, LucideAngularModule, User } from 'lucide-angular';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -55,6 +55,6 @@ export const appConfig: ApplicationConfig = {
 			registrationStrategy: 'registerWhenStable:30000',
 		}),
 		provideAnimations(),
-		importProvidersFrom(LucideAngularModule.pick({ ChevronRight, ChevronDown, User })),
+		importProvidersFrom(LucideAngularModule.pick({ ChevronRight, ChevronDown, User, ImageOff })),
 	],
 };

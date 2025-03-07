@@ -7,10 +7,6 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-	// color: black
-}
-
 .custom-container {
   @apply mx-auto flex items-center justify-between p-2;
 }

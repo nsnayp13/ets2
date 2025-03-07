@@ -3,6 +3,7 @@ const { join } = require('path');
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  mode: 'jit',
 	content: [
 		join(__dirname, 'src/**/!(*.stories|*.spec).{ts,html}'),
 		...createGlobPatternsForDependencies(__dirname),
@@ -49,12 +50,12 @@ module.exports = {
           500: '#BCC1C8',  // Переопределяем основной серо-голубой
           900: '#A0A4AA',  // Переопределяем темный серо-голубой
         },
-	    spacing: {
-		  '2.5': '0.625rem', // Значение для translate-y-2.5
-	    },
-	    translate: {
-		  '2.5': '0.625rem',  // Значение для translate-y-2.5
-	  	},
+        spacing: {
+        '2.5': '0.625rem', // Значение для translate-y-2.5
+        },
+        translate: {
+        '2.5': '0.625rem',  // Значение для translate-y-2.5
+        },
       },
     },
   },

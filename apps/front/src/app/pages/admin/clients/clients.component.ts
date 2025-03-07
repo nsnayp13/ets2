@@ -12,10 +12,12 @@ import { DxInstancesClientsFacadeService } from '@app/pages/admin/clients/dx-ins
 import { AsyncPipe, NgIf } from '@angular/common';
 import { LazyLoadingScriptService } from '@app/pages/user-ext/lazy-loading-scripts.service';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
+import { TextComponent } from '@ui/components/typography/text/text.component';
+import { ImgComponent } from '@ui/components/img/img.component';
 
 @Component({
 	selector: 'ets-clients',
-	imports: [AsyncPipe, NgIf],
+	imports: [AsyncPipe, NgIf, TextComponent, ImgComponent],
 	templateUrl: './clients.component.html',
 	styleUrl: './clients.component.scss',
 	schemas: [CUSTOM_ELEMENTS_SCHEMA],

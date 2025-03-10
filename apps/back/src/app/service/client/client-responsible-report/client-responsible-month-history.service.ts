@@ -72,7 +72,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 	}
 
 	onApplicationBootstrap(): any {
-		this.updateReports();
+		//this.updateReports();
 	}
 
 	@Cron(CronExpression.EVERY_HOUR)
@@ -198,7 +198,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			return Math.round(l.reduce((acc, item) => (acc += item), 0) / l.length);
 		};
 
-		let items = await this.reportRepo.find({ ...filter }, { populate: ['user'] });
+		const items = await this.reportRepo.find({ ...filter }, { populate: ['user'] });
 
 		return items
 			.map(i => {

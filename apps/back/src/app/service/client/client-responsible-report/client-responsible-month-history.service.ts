@@ -152,6 +152,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 
 			found.callsClientsFDMPlan = item.clientsFDM;
 			found.marginPlan = 40;
+			found.potentialFillPlan = 50;
 			found.clientsNewPlan = a.clientsNewPlan;
 			found.realizationClientsNewPlan = a.realizationClientsNewPlan;
 			found.potentialPositivePlan = a.potentialPositivePlan;
@@ -219,8 +220,8 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 						potentialPositiveOff: perc(i.potentialPositivePlan, i.potentialPositive),
 						potentialNegativeOff: i.potentialNegative === 0 ? 100 : 0,
 						clientsNowUnfilledOff: perc(i.clientsNowUnfilledPlan, i.clientsNowUnfilled),
-						potentialFillOff: i.potentialFill,
-						marginOff: perc(i.marginPlan, i.margin),
+						potentialFillOff: perc(i.marginPlan, i.margin),
+						marginOff: perc(i.potentialFillPlan, i.potentialFill),
 
 						user: `${i.user.lastName} ${i.user.name}`,
 						userId: i.user.id,

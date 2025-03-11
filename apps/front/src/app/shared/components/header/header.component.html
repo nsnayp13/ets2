@@ -23,10 +23,64 @@
 
     <!-- Кнопка профиля -->
     <div>
-      <button class="flex items-center gap-2 bg-gray-100 p-2 rounded-lg hover:bg-gray-500">
-        <img src="https://via.placeholder.com/32" alt="Profile" class="h-8 w-8 rounded-full">
-        <span class="hidden md:inline">Профиль</span>
-      </button>
+
+      <div class="flex w-full gap-2">
+
+<!--        <lib-card padding="0">-->
+
+<!--           Первый блок -->
+<!--          <div class="flex flex-col gap-2 p-2 rounded-md shadow">-->
+<!--            <span class="rounded">Уровень цен:</span>-->
+<!--            <lib-tag size="xs" [bgColor]="'bg-gray-900'">Опт</lib-tag>-->
+<!--          </div>-->
+
+<!--        </lib-card>-->
+
+        <lib-tag size="xs" [bgColor]="'bg-gray-900'" class="cursor-help">
+          <lib-tooltip text="Уровень цен" size="sm" bgColor="bg-slate-900">Опт</lib-tooltip>
+        </lib-tag>
+
+
+
+        <lib-card padding="0" class="flex items-center">
+          <!-- Второй блок (Корзина, Цена, Количество) -->
+          <div class="flex items-center gap-2 justify-center mx-2">
+            <!-- Иконка корзины -->
+            <lucide-icon class="w-4 h-4 text-blue-900 cursor-pointer" name="shopping-cart"></lucide-icon>
+            <!-- Цена -->
+            <span class="">{{ price | currency }}</span>
+            <!-- Количество -->
+            <div class="flex items-center gap-2">
+              <span class="">{{ quantity }}</span>
+            </div>
+          </div>
+        </lib-card>
+
+        <lib-card padding="0">
+          <!-- Третий блок (Почта и Стрелка) -->
+          <div class="relative flex justify-end items-center">
+            <!-- Почта -->
+            <span class="text-gray-900" [truncateText]="10" [fullText]="userEmail"></span>
+
+
+            <!-- Кнопка со стрелкой -->
+            <button (click)="togglePopup()" class="ml-2 p-2 rounded">
+              <lucide-icon class="w-5 h-5" name="chevron-down"></lucide-icon>
+            </button>
+
+            <lib-card *ngIf="isPopupOpen">
+              <!-- Popup -->
+              <div class="absolute top-full right-0 mt-2 w-48 rounded p-2">
+                <p class="text-gray-500 cursor-pointer hover:bg-gray-100 p-2">Настройки профиля</p>
+                <p class="text-gray-500 cursor-pointer hover:bg-gray-100 p-2">Выход</p>
+              </div>
+            </lib-card>
+
+          </div>
+        </lib-card>
+
+      </div>
+
     </div>
 
     <!-- Бургер-меню (мобильные) -->

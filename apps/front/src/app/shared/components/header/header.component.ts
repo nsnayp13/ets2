@@ -8,7 +8,6 @@ import { LucideAngularModule } from 'lucide-angular';
 import { TagComponent } from '@ui/components/tag/tag.component';
 import { CardComponent } from '@ui/components/card/card.component';
 import { TooltipComponent } from '@ui/components/tooltip/tooltip.component';
-import { AvatarComponent } from '@ui/components/avatar/avatar.component';
 import { TruncateTextDirective } from '@app/shared/directives/truncate-text.directive';
 
 

@@ -3,10 +3,11 @@ import { NgClass } from '@angular/common';
 import { MenuComponent } from '@app/shared/components/menu/menu.component';
 import { IconComponent } from '@ui/components/icon/icon.component';
 import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
+import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-history.component';
 
 @Component({
 	selector: 'ets-header',
-	imports: [NgClass, MenuComponent, IconComponent, CaptionComponent,],
+	imports: [NgClass, MenuComponent, IconComponent, CaptionComponent, SearchInputHistoryComponent],
 	templateUrl: './header.component.html',
 	styleUrl: './header.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -14,7 +15,7 @@ import { CaptionComponent } from '@ui/components/typography/caption/caption.comp
 })
 export class HeaderComponent {
 	isMenuOpen = false; // Управление состоянием бургер-меню
-	isScrolled = false; // Проверка прокрутки страницы
+	isScrolled = false;
 
 	toggleMenu() {
 		this.isMenuOpen = !this.isMenuOpen;
@@ -40,9 +41,9 @@ export class HeaderComponent {
 	// 	{ label: 'Контакты', link: '/contact' },
 	// ];
 
-  menuItems = [
-    { label: 'Главная', link: '/' },
-    { label: 'Клиенты', link: '/admin/clients' },
-    { label: 'Деловая активность', link: '/admin/business-activity' },
-  ];
+	menuItems = [
+		{ label: 'Главная', link: '/' },
+		{ label: 'Клиенты', link: '/admin/clients' },
+		{ label: 'Деловая активность', link: '/admin/business-activity' },
+	];
 }

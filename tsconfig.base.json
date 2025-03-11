@@ -17,11 +17,11 @@
 		"paths": {
 			"@app/*": ["apps/front/src/app/*"],
 			"@auth/*": ["apps/front/src/app/pages/auth/*"],
-			"@ui/*": ["lib/ui-lib/src/lib/*"],
 			"@ets/service": ["lib/service/src/index.ts"],
 			"@ets/types": ["lib/types/src/index.ts"],
 			"@form/*": ["apps/front/src/app/shared/form/*"],
-			"@src/*": ["apps/front/src/*"]
+			"@src/*": ["apps/front/src/*"],
+			"@ui/*": ["lib/ui-lib/src/lib/*"]
 		}
 	},
 	"exclude": ["node_modules", "tmp"]

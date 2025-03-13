@@ -1,4 +1,4 @@
-import { Component, HostBinding, Input } from '@angular/core';
+import { Component, ElementRef, HostBinding, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
@@ -9,6 +9,8 @@ import { CommonModule } from '@angular/common';
 	styleUrl: './card.component.scss',
 })
 export class CardComponent {
+  constructor(public el: ElementRef) { }
+
 	@HostBinding('style.padding')
 	@Input()
 	public padding = '16px';

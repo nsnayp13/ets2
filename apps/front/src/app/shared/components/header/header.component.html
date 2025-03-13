@@ -3,7 +3,7 @@
   [ngClass]="{ 'bg-white shadow-lg': isScrolled, 'bg-transparent': !isScrolled }"
 >
 
-  <div class="container custom-container">
+  <div class="container custom-container relative">
     <!-- Логотип -->
     <div class="flex items-center gap-2">
       <lib-icon height="60" name="logo" class="logo-icon"></lib-icon>
@@ -25,63 +25,98 @@
     <div>
 
       <div class="flex w-full gap-2">
-
-<!--        <lib-card padding="0">-->
-
-<!--           Первый блок -->
-<!--          <div class="flex flex-col gap-2 p-2 rounded-md shadow">-->
-<!--            <span class="rounded">Уровень цен:</span>-->
-<!--            <lib-tag size="xs" [bgColor]="'bg-gray-900'">Опт</lib-tag>-->
-<!--          </div>-->
-
-<!--        </lib-card>-->
-
-        <lib-tag size="xs" [bgColor]="'bg-gray-900'" class="cursor-help">
-          <lib-tooltip text="Уровень цен" size="sm" bgColor="bg-slate-900">Опт</lib-tooltip>
+        <lib-tag size="xs" [bgColor]="'bg-gray-500'" class="cursor-help">
+          <lib-tooltip
+            text="Уровень цен"
+            size="sm"
+            bgColor="bg-blue-100"
+            status="base"
+            position="bottom">Опт</lib-tooltip>
         </lib-tag>
 
-
-
         <lib-card padding="0" class="flex items-center">
-          <!-- Второй блок (Корзина, Цена, Количество) -->
           <div class="flex items-center gap-2 justify-center mx-2">
-            <!-- Иконка корзины -->
-            <lucide-icon class="w-4 h-4 text-blue-900 cursor-pointer" name="shopping-cart"></lucide-icon>
-            <!-- Цена -->
-            <span class="">{{ price | currency }}</span>
-            <!-- Количество -->
+            <lucide-icon class="w-4 h-4 text-blue-900" name="shopping-cart"></lucide-icon>
+            <span class="cursor-pointer bg-gray-100 p-1 rounded-md items-center justify-center">
+              {{ price | currency: 'RUB'  : 'symbol-narrow' : '1.1-1'}}
+            </span>
             <div class="flex items-center gap-2">
-              <span class="">{{ quantity }}</span>
+              <span class="cursor-default">{{ quantity }} </span>
             </div>
           </div>
         </lib-card>
 
         <lib-card padding="0">
           <!-- Третий блок (Почта и Стрелка) -->
-          <div class="relative flex justify-end items-center">
+          <div class="flex justify-end items-center p-2 cursor-pointer" #buttonRef (click)="togglePopup()">
             <!-- Почта -->
-            <span class="text-gray-900" [truncateText]="10" [fullText]="userEmail"></span>
-
-
+            <span class="text-blue-500" [truncateText]="10" [fullText]="userEmail"></span>
+            <span class="text-blue-500 ml-2">| +20%</span>
             <!-- Кнопка со стрелкой -->
-            <button (click)="togglePopup()" class="ml-2 p-2 rounded">
-              <lucide-icon class="w-5 h-5" name="chevron-down"></lucide-icon>
+            <button class="ml-2 rounded">
+              <lucide-icon class="w-4 h-4" name="chevron-down"></lucide-icon>
             </button>
-
-            <lib-card *ngIf="isPopupOpen">
-              <!-- Popup -->
-              <div class="absolute top-full right-0 mt-2 w-48 rounded p-2">
-                <p class="text-gray-500 cursor-pointer hover:bg-gray-100 p-2">Настройки профиля</p>
-                <p class="text-gray-500 cursor-pointer hover:bg-gray-100 p-2">Выход</p>
-              </div>
-            </lib-card>
-
           </div>
         </lib-card>
 
       </div>
 
     </div>
+
+    <ng-container *ngIf="isPopupOpen">
+      <lib-card #popupMenu class="absolute w-full top-[4.2rem] rounded z-10 shadow-md" padding="8px">
+        <div class="flex-[4] w-full">
+
+          <div class="columns-1 sm:columns-2 gap-2 max-h-64 overflow-auto w-[80%]">
+            <div *ngFor="let item of menuItemsPopup" class="break-inside-avoid flex items-center gap-2 mb-2">
+              <lucide-icon [name]="item.icon" class="w-4 h-4 text-black-500"></lucide-icon>
+              <span class="font-semibold text-blue-500 cursor-pointer" [routerLink]="item.url">{{ item.label }}</span>
+            </div>
+          </div>
+
+        </div>
+        <div class="flex-[4]">
+          <div class="flex flex-col gap-4">
+            <div class="flex items-center gap-2">
+
+              <lib-select
+                label="Выбор наценки"
+                size="md"
+                [data]="markup"
+                placeholder="Выберите наценку"
+                (selectionChange)="onMarkupChange($event)"
+                class="w-48"
+              ></lib-select>
+
+            </div>
+            <div class="flex items-center gap-2">
+
+              <lib-search-input
+                label="Выбор клиента"
+                size="md"
+                placeholder="Поиск по названию, инн, email и тд"
+                [items]="categories"
+                [clear]="true"
+                (select)="onCategorySelect($event)"
+                class="w-full"
+              >
+
+                <ng-template let-item>
+                  <div class="flex items-center gap-2 p-1 hover:bg-gray-100 cursor-pointer">
+                    <span class="flex-[0]">182</span>
+                    <span class="flex-[5]">{{ item.name }}</span>
+                    <span class="flex-[3]">sintima_likinomail.ru</span>
+                    <span class="flex-[2]">нет доступа</span>
+                    <span class="cursor-pointer underline hover:text-blue-900 flex-[1]">выбрать</span>
+                  </div>
+                </ng-template>
+              </lib-search-input>
+
+            </div>
+          </div>
+        </div>
+      </lib-card>
+    </ng-container>
 
     <!-- Бургер-меню (мобильные) -->
     <button class="md:hidden flex flex-col justify-between w-8 h-6" (click)="toggleMenu()">
@@ -100,3 +135,6 @@
   </div>
 
 </header>
+
+
+

@@ -1,44 +1,23 @@
-@use 'apps/front/src/styles/colors.scss' as *;
-
-:host {
-  width: 100%;
+.select-base {
+  @apply block w-full border rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500;
 }
 
-select {
-  display: flex;
-  align-items: center;
-  padding: 5px 12px;
-  width: 100%;
-  border-radius: 8px;
-  border: 1px solid $island-outline;
-  background-color: $island;
-  outline: none;
-  font-family: 'Inter', serif;
-  font-size: 14px;
-  line-height: 17px;
-  letter-spacing: -0.01em;
-  height: 41px;
-
-  ::ng-deep option {
-    display: flex;
-    flex-direction: column;
-  }
+.sm {
+  @apply p-1 text-sm;
 }
 
-lib-caption {
-  color: $lite-text;
+.md {
+  @apply p-2 text-base;
 }
 
-select.error {
-  border: 1px solid #EE1C25;
-  background-color: #FF9196;
+.lg {
+  @apply p-3 text-lg;
 }
 
-select.small {
-  height: 36px;
-  background-color: $white;
+.select-wrapper {
+  @apply mt-2 w-full;
 }
 
-lib-caption.error {
-  color: $error;
+.error-text {
+  @apply text-red-500 text-xs mt-1;
 }

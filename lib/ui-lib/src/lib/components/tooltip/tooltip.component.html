@@ -1,12 +1,21 @@
 <div class="relative inline-block group">
-  <ng-content></ng-content>
+
+  <div class="flex items-center gap-2">
+    <lucide-icon *ngIf="status === 'error'" name="alert-circle" class="icon text-red-500"></lucide-icon>
+    <lucide-icon *ngIf="status === 'warning'" name="help-circle" class="icon text-yellow-500"></lucide-icon>
+    <lucide-icon *ngIf="status === 'base'" name="help-circle" class="icon text-gray-100"></lucide-icon>
+    <lucide-icon *ngIf="status === 'success'" name="check-circle" class="icon text-green-500"></lucide-icon>
+    <span><ng-content></ng-content></span>
+  </div>
 
   <div [ngClass]="[
         'tooltip',
         bgColor,
-        size === 'sm' ? 'text-xs px-2 py-1' : size === 'lg' ? 'text-lg px-4 py-2' : 'text-sm px-3 py-1'
+        size === 'sm' ? 'text-xs px-2 py-1' : size === 'lg' ? 'text-lg px-4 py-2' : 'text-sm px-3 py-1',
+        positionClass
       ]"
        [class.show]="isVisible">
-    {{ text }}
+
+    <span>{{ text }}</span>
   </div>
 </div>

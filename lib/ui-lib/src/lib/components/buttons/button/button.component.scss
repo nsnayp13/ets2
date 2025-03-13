@@ -1,92 +1,28 @@
-@use 'apps/front/src/styles/colors.scss' as *;
-
-:host {
-  //display: flex;
-  //align-items: center;
-  //justify-content: center;
+.btn {
+  @apply font-bold px-4 py-2 rounded-md focus:outline-none focus:ring-2 transition-all duration-300;
 }
 
-button {
-//  display: flex;
-//  width: 100%;
-//  align-items: center;
-//  justify-content: center;
-//  border-width: 1px;
-//  border-style: solid;
-//  height: 52px;
-//  border-radius: 8px;
-//  font-family: 'Condensed', serif;
-//  font-weight: 600;
-//  cursor: pointer;
-//  -webkit-transition: background-color 200ms linear;
-//  -ms-transition: background-color 200ms linear;
-//  transition: background-color 200ms linear;
+.btn-sm {
+  @apply text-sm py-1 px-2;
 }
 
-button.large {
-  //height: 52px;
-  //padding: 15px 24px;
-  //font-size: 16px;
-  //line-height: 19px;
+.btn-md {
+  @apply text-base py-2 px-4;
 }
 
-button.medium {
-  //height: 44px;
-  //padding: 11px 20px;
-  //font-size: 16px;
-  //line-height: 19px;
+.btn-lg {
+  @apply text-lg py-3 px-6;
 }
 
-button.small {
-  //height: 36px;
-  //padding: 8px 13px;
-  //font-size: 13px;
-  //line-height: 19px;
+/* Типы кнопок */
+.btn-primary {
+  @apply bg-blue-100 text-white hover:bg-blue-500 focus:ring-blue-500;
 }
 
-button.primary {
-  //background-color: $main;
-  //border-color:  $main-outline;
-  //color: $white;
+.btn-secondary {
+  @apply bg-gray-100 text-white hover:bg-gray-500 focus:ring-gray-500;
 }
 
-button.secondary {
-  //background-color: $additional;
-  //border-color:  $additional-outline;
-  //color: $white;
-}
-
-button.muted {
-  //background-color: #F2F3F7;
-  //border-color:  #E4E8EA;
-  //color: $lite-text;
-}
-
-button.tertiary {
-  //background-color: $island;
-  //border-color: $island;
-  //color: $text;
-}
-
-button.usually {
-  //background-color: $island;
-  //border-color: $text;
-  //color: $text;
-}
-
-button.quaternary {
-  //border: none;
-  //background-color: transparent;
-  //color: $text;
-}
-
-button.outline {
-  //background-color: transparent;
-  //border-color: $lite-text;
-  //color: $lite-text;
-}
-
-button:disabled {
-  //opacity: 50%;
-  //cursor: not-allowed;
+.btn-danger {
+  @apply bg-red-100 text-white hover:bg-red-500 focus:ring-red-500;
 }

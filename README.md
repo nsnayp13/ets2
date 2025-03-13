@@ -31,3 +31,6 @@ Entity, DTO наследуются от базовых типов lib/types, н�
 
 ### Angular DataGrid API
 https://js.devexpress.com/Angular/Documentation/ApiReference/UI_Components/dxDataGrid/
+
+### Tailwind-kit
+https://www.tailwind-kit.com/started

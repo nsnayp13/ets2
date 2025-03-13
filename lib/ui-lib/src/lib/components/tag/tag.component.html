@@ -1,0 +1,10 @@
+<span [ngClass]="[
+  'inline-flex items-center rounded-md font-medium',
+  size === 'xs' ? 'text-xs px-2 py-0.5' :
+  size === 'sm' ? 'text-sm px-3 py-1' :
+  size === 'md' ? 'text-base px-4 py-1.5' :
+  'text-lg px-5 py-2',
+  bgColor
+]">
+  <ng-content></ng-content>
+</span>

@@ -1,9 +1,14 @@
-<lib-caption *ngIf="label" size="1">{{ label }}</lib-caption>
-<select (change)="onClick($event.currentTarget)"
-        [ngClass]="error ? size + ' error' : size"
->
-  <option value="" disabled selected hidden>{{ label }}</option>
-  <ng-content></ng-content>
-</select>
-<lib-caption class="error">{{ error }}</lib-caption>
+<lib-caption *ngIf="label" size="xs">{{ label }}</lib-caption>
 
+<div class="select-wrapper">
+  <select
+    id="custom-select"
+    [ngClass]="['select-base', size]"
+    (change)="onDataChange($event)"
+  >
+    <option selected disabled hidden>{{ placeholder }}</option>
+    <option *ngFor="let item of data" [value]="item.value">{{ item.label }}</option>
+    <ng-content></ng-content>
+  </select>
+</div>
+<lib-caption *ngIf="error" class="error-text">{{ error }}</lib-caption>

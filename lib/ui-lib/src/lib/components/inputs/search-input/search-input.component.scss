@@ -1,117 +1,43 @@
-@use 'apps/front/src/styles/colors.scss' as *;
+.input-container {
+  @apply relative w-full mt-2;
+}
 
 input {
-  display: flex;
-  align-items: center;
-  padding: 0 20px;
-  width: 100%;
-  border-radius: 8px;
-  border: 1px solid $island-outline;
-  background-color: $island;
-  outline: none;
-  font-family: 'Inter', serif;
-  font-size: 14px;
-  line-height: 17px;
-  letter-spacing: -0.01em;
+  @apply block w-full border rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 transition;
 }
 
-.input {
-  position: relative;
-
-  lib-icon {
-    position: absolute;
-    right: 8px;
-    top: 16px;
-    cursor: pointer;
-
-    ::ng-deep path {
-      stroke: $main !important;
-      fill-opacity: 0;
-    }
-  }
-
-  .search-result {
-    position: absolute;
-    width: 100%;
-    left: 0;
-    top: 90%;
-    background-color: $island;
-    max-height: 162px;
-    overflow-y: auto;
-    border: 1px solid $island-outline;
-    border-radius: 0 0 8px 8px;
-    border-top: none;
-    z-index: 9999;
-    display: flex;
-    flex-direction: column;
-
-    .separator {
-      position: sticky;
-      height: 3px;
-      top: 0;
-      border-bottom: 1px solid $island-outline;
-    }
-
-    .search-result-item {
-      padding: 12px 20px;
-      cursor: pointer;
-    }
-
-    .search-result-item:hover {
-      background-color: #F2F3F7;
-    }
-  }
+.sm {
+  @apply p-1 text-sm;
 }
 
-input.large ~ lib-icon {
-  top: 20px;
+.md {
+  @apply p-2 text-base;
 }
 
-input.small ~ lib-icon {
-  top: 10px;
+.lg {
+  @apply p-3 text-lg;
 }
 
-input::placeholder {
-  color: $lite-text;
+.error {
+  @apply border-red-500 focus:ring-red-500 focus:border-red-500;
 }
 
-input:focus {
-  border-color: $additional-outline;
+.search-result {
+  @apply absolute left-0 w-full bg-white border border-gray-300 rounded-md mt-1 shadow-lg z-10;
 }
 
-input.small {
-  height: 32px;
-  font-weight: 400;
+.search-result-item {
+  @apply block px-4 py-2 text-gray-500 cursor-pointer hover:bg-gray-100;
 }
 
-input.medium {
-  height: 41px;
-  font-weight: 400;
+.separator {
+  @apply h-px bg-gray-100;
 }
 
-input.large {
-  height: 52px;
-  font-weight: 600;
+.error-text {
+  @apply text-red-500 text-xs mt-1;
 }
 
-input.error {
-  border: 1px solid $error;
-  background-color: $lite-error;
-}
-
-lib-caption {
-  color: $lite-text;
-}
-
-lib-caption.error {
-  color: $error;
-}
-
-.overflow {
-  top: 0;
-  left: 0;
-  position: fixed;
-  width: 100vw;
-  height: 100vh;
-  z-index: 999;
+.overlay {
+  @apply fixed inset-0 bg-transparent;
 }

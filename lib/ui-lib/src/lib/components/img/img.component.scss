@@ -1,0 +1,12 @@
+.img-container {
+  @apply flex items-center justify-center overflow-hidden bg-gray-200 rounded-lg;
+}
+
+.img {
+  @apply object-cover w-full h-full;
+}
+
+.img-placeholder {
+  @apply flex items-center justify-center w-full h-full text-gray-500 text-sm;
+}
+

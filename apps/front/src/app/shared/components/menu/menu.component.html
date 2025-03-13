@@ -1,0 +1,44 @@
+<!-- Основное вертикальное меню (Desktop) -->
+
+<nav class="space-x-4 md:flex hidden md:space-x-4">
+  <div *ngFor="let item of menuItems" class="relative group">
+    <a [routerLink]="item.link || '#'"
+       class="px-2 py-0 text-black-900 font-medium hover:text-blue-500 transition">
+      {{ item.label }}
+    </a>
+    <div *ngIf="item.submenu" class="absolute left-0 top-full mt-2 bg-white shadow-lg rounded-lg w-48 overflow-hidden opacity-0 group-hover:opacity-100 invisible group-hover:visible transition-all duration-300 ease-in-out">
+      <a *ngFor="let sub of item.submenu" [routerLink]="sub.link"
+         class="block px-2 py-0 text-black-500-900 hover:bg-blue-900 hover:text-white transition">
+        {{ sub.label }}
+      </a>
+    </div>
+  </div>
+</nav>
+
+<!-- Мобильное вертикальное меню -->
+<div *ngIf="open" class="md: fixed top-0 left-0 w-64 h-full bg-white shadow-lg transition-transform duration-300 ease-in-out">
+  <div class="flex flex-col space-y-2 p-4">
+    <div *ngFor="let item of menuItems; let i = index">
+      <div class="flex justify-between items-center">
+        <!-- Основной пункт меню -->
+        <a [routerLink]="item.link || '#'"
+           class="block text-md font-medium text-black-500 hover:text-primary-500 transition">
+          {{ item.label }}
+        </a>
+
+        <!-- Кнопка для раскрытия подменю -->
+        <button *ngIf="item.submenu" (click)="toggleSubmenu(i)" class="ml-2">
+          <span [ngClass]="expandedItems[i] ? 'rotate-45' : ''" class="transition-transform duration-300">+</span>
+        </button>
+      </div>
+
+      <!-- Подменю (Мобильное) -->
+      <div *ngIf="item.submenu && expandedItems[i]" class="pl-4 mt-2 space-y-1">
+        <a *ngFor="let sub of item.submenu" [routerLink]="sub.link"
+           class="block px-4 py-2 text-gray-900 hover:bg-primary-100 hover:text-primary-900 transition">
+          {{ sub.label }}
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

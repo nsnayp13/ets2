@@ -9,26 +9,13 @@ import { CommonModule } from '@angular/common';
 	styleUrl: './button.component.scss',
 })
 export class ButtonComponent {
-  // @Input() public type:
-  //   | 'primary'
-  //   | 'secondary'
-  //   | 'muted'
-  //   | 'tertiary'
-  //   | 'quaternary'
-  //   | 'usually'
-  //   | 'outline' = 'primary';
+  @Input() size: 'sm' | 'md' | 'lg' = 'md'; // Размер кнопки
+  @Input() type: 'primary' | 'secondary' | 'danger' = 'primary'; // Тип кнопки
+  @Input() disabled = false; // Состояние кнопки (disabled)
 
-  // @Input() public size: 'large' | 'medium' | 'small' = 'medium';
-
-  // Входные параметры для компонента
-  @Input() label: string = 'Button';      // Текст на кнопке
-  @Input() color: string = 'blue';        // Цвет кнопки (по умолчанию синий)
-  @Input() size: string = 'md';           // Размер кнопки (по умолчанию средний)
-  @Input() disabled: boolean = false;     // Состояние кнопки (по умолчанию не отключена)
-
-  @Output() buttonClicked = new EventEmitter<string>(); // Создаем событие
+  @Output() buttonClicked = new EventEmitter<string>();
 
   handleClick() {
-    this.buttonClicked.emit(); // Отправляем событие
+    this.buttonClicked.emit();
   }
 }

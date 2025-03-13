@@ -21,9 +21,7 @@ import { Router } from '@angular/router';
 })
 export class StartComponent implements AfterViewInit {
 	@ViewChild('table', { read: ViewContainerRef }) table!: ViewContainerRef;
-
 	isBrowser: boolean | undefined;
-
 	public loading = false;
 
 	constructor(

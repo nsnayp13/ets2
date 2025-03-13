@@ -33,19 +33,19 @@ class IFilterOption {}
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SearchInputComponent {
-  @Input() label: string = ''; // Название поля
-  @Input() size: 'sm' | 'md' | 'lg' = 'md'; // Размер поля
+  @Input() label: string = '';
+  @Input() size: 'sm' | 'md' | 'lg' = 'md';
   @Input() value: string = ''; // Начальное значение
-  @Input() placeholder: string = 'Поиск...'; // Плейсхолдер
+  @Input() placeholder: string = 'Поиск...';
   @Input() error: string = ''; // Текст ошибки
   @Input() disabled: boolean = false; // Отключение поля
   @Input() clear: boolean = false; // Очистка после выбора
   @Input() items: SearchItem[] = []; // Массив объектов для поиска
-  @Output() select = new EventEmitter<SearchItem>(); // Событие выбора
+  @Output() select = new EventEmitter<SearchItem>();
 
   @ViewChild('searchContainer') searchContainer!: ElementRef;
 
-  found: SearchItem[] = []; // Найденные элементы
+  found: SearchItem[] = [];
   selectedItem?: SearchItem;
 
   onChange(event: Event) {
@@ -85,13 +85,6 @@ export class SearchInputComponent {
 
   @ContentChild(TemplateRef) customTemplate!: TemplateRef<any>;
   @ViewChild('input') inputRef!: ElementRef;
-
-  // found: any[] = [];
-  //
-  // onChange(event: Event) {
-  //   const value = (event.target as HTMLInputElement).value.toLowerCase();
-  //   this.found = this.items.filter(item => item.name.toLowerCase().includes(value));
-  // }
 
   clearResults() {
     this.found = [];

@@ -1,6 +1,5 @@
 <div #searchContainer class="relative w-full max-w-md">
   <div class="relative">
-    <!-- Поле ввода с иконками -->
     <input
       type="text"
       [formControl]="searchControl"
@@ -9,7 +8,6 @@
       (keydown.enter)="performSearch()"
     />
 
-    <!-- Иконка истории (слева) -->
     <div class="absolute left-2 top-1/2 transform -translate-y-1/2 flex items-center h-full">
       <lucide-icon
         class="w-5 h-5 text-gray-500 cursor-pointer hover:text-gray-900 hover:scale-100 transform transition-all duration-200"
@@ -18,7 +16,6 @@
       </lucide-icon>
     </div>
 
-    <!-- Иконка поиска (справа) -->
     <div class="absolute right-2 top-1/2 transform -translate-y-1/2 flex items-center h-full">
       <lucide-icon
         class="w-5 h-5 text-gray-500 cursor-pointer hover:text-blue-900 hover:scale-105 transform transition-all duration-200"
@@ -28,7 +25,6 @@
     </div>
   </div>
 
-  <!-- Выпадающий список -->
   <ul *ngIf="showSearch"
       class="absolute left-0 right-0 w-full mt-1 pt-1 pb-1 bg-white border rounded shadow z-10">
     <li *ngFor="let result of searchResults"
@@ -48,7 +44,6 @@
     </li>
   </ul>
 
-  <!-- История поиска -->
   <ul *ngIf="showHistory"
       class="absolute left-0 right-0 w-full mt-1 pt-1 pb-1 bg-white border rounded shadow z-10">
     <li *ngFor="let item of searchHistory" (click)="selectHistory(item)"

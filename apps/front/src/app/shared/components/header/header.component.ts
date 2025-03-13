@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, HostListener, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, ViewChild } from '@angular/core';
 import { CurrencyPipe, NgClass, NgForOf, NgIf } from '@angular/common';
 import { MenuComponent } from '@app/shared/components/menu/menu.component';
 import { IconComponent } from '@ui/components/icon/icon.component';
@@ -12,7 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { SelectComponent } from '@ui/components/select/select.component';
 import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-histor/search-input-history.component';
 import { SearchInputComponent } from '@ui/components/inputs/search-input/search-input.component';
-import { RouterLink, ɵEmptyOutletComponent } from '@angular/router';
+import { RouterLink } from '@angular/router';
 
 
 @Component({
@@ -41,7 +41,7 @@ import { RouterLink, ɵEmptyOutletComponent } from '@angular/router';
 	changeDetection: ChangeDetectionStrategy.Default,
 	standalone: true,
 })
-export class HeaderComponent implements AfterViewInit {
+export class HeaderComponent {
 	@ViewChild('popupMenu', { static: false }) popupMenu!: CardComponent;
 	@ViewChild('buttonRef', { static: false }) buttonRef: ElementRef | undefined;
 
@@ -55,13 +55,6 @@ export class HeaderComponent implements AfterViewInit {
 	@HostListener('window:scroll', [])
 	onWindowScroll() {
 		this.isScrolled = window.scrollY > 50;
-	}
-
-	ngAfterViewInit() {
-		setTimeout(() => {
-			// Ждем рендеринга
-			console.log('popupMenu:', this.popupMenu);
-		});
 	}
 
 	// menuItems = [

@@ -1,12 +1,13 @@
-import { Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { CommonModule } from '@angular/common';
 
 @Component({
 	selector: 'lib-headline',
+	imports: [CommonModule],
 	templateUrl: './headline.component.html',
-	styleUrls: ['./headline.component.scss'],
-	standalone: true,
+	styleUrl: './headline.component.scss',
+	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeadlineComponent {
-	@Input() public size: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' = 'h1';
-	@Input() public weight: 'semi-bold' | 'medium' = 'semi-bold';
+  @Input() level: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' = 'h2';
 }

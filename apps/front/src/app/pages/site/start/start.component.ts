@@ -11,11 +11,12 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { LocalStorageService } from '@app/core/services/local-storage.service';
 import { UntilDestroy } from '@ngneat/until-destroy';
 import { Router } from '@angular/router';
+import { ImgComponent } from '@ui/components/img/img.component';
 
 @UntilDestroy()
 @Component({
 	selector: 'app-start',
-	imports: [CommonModule],
+	imports: [CommonModule, ImgComponent],
 	templateUrl: './start.component.html',
 	styleUrl: './start.component.css',
 })
@@ -42,7 +43,8 @@ export class StartComponent implements AfterViewInit {
 	}
 
 	async loadTableUserExt() {
-		const dynamicImportUserExt = await import('../user-ext/user-ext.component');
+		// const dynamicImportUserExt = await import('../../admin/user-ext/user-ext.component.ts');
+		const dynamicImportUserExt = await import('../../admin/user-ext/user-ext.component');
 
 		const userExtComponent = this.componentFactoryResolver.resolveComponentFactory(
 			dynamicImportUserExt.UserExtComponent,

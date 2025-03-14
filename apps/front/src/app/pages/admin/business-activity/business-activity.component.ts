@@ -6,7 +6,6 @@ import {
   OnInit,
 } from '@angular/core';
 import {CommonModule} from '@angular/common';
-import {LazyLoadingScriptService} from '@app/pages/user-ext/lazy-loading-scripts.service';
 import {Observable, switchMap} from 'rxjs';
 import {animate, state, style, transition, trigger} from '@angular/animations';
 import {LucideAngularModule} from 'lucide-angular';
@@ -23,6 +22,7 @@ import { SelectDataPickerComponent } from '@ui/components/select-data-picker/sel
 import { EmptyDataComponent } from '@ui/components/empty-data/empty-data.component';
 import { TextComponent } from '@ui/components/typography/text/text.component';
 import 'moment/locale/ru';
+import { LazyLoadingScriptService } from '@app/pages/admin/user-ext/lazy-loading-scripts.service';
 
 
 @Component({

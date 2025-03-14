@@ -10,10 +10,9 @@ import { ClientsFacade } from '@app/pages/admin/clients/clients-facade';
 import { ClientResponsibleReportResponseDto } from '../../../../../../common/back/models/app/models/client-responsible-report-response-dto';
 import { DxInstancesClientsFacadeService } from '@app/pages/admin/clients/dx-instances-clients-facade.service';
 import { AsyncPipe, NgIf } from '@angular/common';
-import { LazyLoadingScriptService } from '@app/pages/user-ext/lazy-loading-scripts.service';
-import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { TextComponent } from '@ui/components/typography/text/text.component';
 import { ImgComponent } from '@ui/components/img/img.component';
+import { LazyLoadingScriptService } from '@app/pages/admin/user-ext/lazy-loading-scripts.service';
 
 @Component({
 	selector: 'ets-clients',

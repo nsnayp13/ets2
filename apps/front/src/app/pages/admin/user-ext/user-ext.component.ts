@@ -11,11 +11,11 @@ import { UserExtResponse } from '@ets/types';
 import { Observable } from 'rxjs';
 import { LazyLoadingScriptService } from './lazy-loading-scripts.service';
 import { SwUpdate } from '@angular/service-worker';
-import { UserExtFacade } from '@app/pages/user-ext/user-ext-facade';
-import { DxInstancesUserExtFacadeService } from '@app/pages/user-ext/dx-instances-user-ext-facade.service';
 import {
   HeadlineComponent
 } from 'lib/ui-lib/src/lib/components/typography/headline/headline.component';
+import { UserExtFacade } from '@app/pages/admin/user-ext/user-ext-facade';
+import { DxInstancesUserExtFacadeService } from '@app/pages/admin/user-ext/dx-instances-user-ext-facade.service';
 
 @Component({
 	selector: 'app-user-ext',

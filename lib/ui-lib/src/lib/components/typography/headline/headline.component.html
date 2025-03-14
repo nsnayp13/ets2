@@ -1,3 +1,8 @@
-<h1 class="weight-{{ weight }} size-{{ size }}">
-	<ng-content></ng-content>
-</h1>
+<ng-container [ngSwitch]="level">
+  <h1 *ngSwitchCase="'h1'" class="headline h1"><ng-content></ng-content></h1>
+  <h2 *ngSwitchCase="'h2'" class="headline h2"><ng-content></ng-content></h2>
+  <h3 *ngSwitchCase="'h3'" class="headline h3"><ng-content></ng-content></h3>
+  <h4 *ngSwitchCase="'h4'" class="headline h4"><ng-content></ng-content></h4>
+  <h5 *ngSwitchCase="'h5'" class="headline h5"><ng-content></ng-content></h5>
+  <h6 *ngSwitchCase="'h6'" class="headline h6"><ng-content></ng-content></h6>
+</ng-container>

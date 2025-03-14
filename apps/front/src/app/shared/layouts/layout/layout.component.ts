@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { HeaderComponent } from '@app/shared/components/header/header.component';
+import { fadeAnimation } from '@app/pages/site/animations';
 
 @Component({
 	selector: 'ets-new-layout',
@@ -10,5 +11,6 @@ import { HeaderComponent } from '@app/shared/components/header/header.component'
 	templateUrl: './layout.component.html',
 	styleUrls: ['./layout.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
+  animations: [fadeAnimation]
 })
 export class LayoutComponent {}

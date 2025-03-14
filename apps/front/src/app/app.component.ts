@@ -8,7 +8,7 @@ import { SearchPopupComponent } from '@ui/components/search-popup/search-popup.c
 	imports: [RouterModule, NotificationToastComponent, SearchPopupComponent],
 	selector: 'app-root',
 	templateUrl: './app.component.html',
-	styleUrl: './app.component.scss',
+	styleUrl: './app.component.scss'
 })
 export class AppComponent {
 	title = 'front';

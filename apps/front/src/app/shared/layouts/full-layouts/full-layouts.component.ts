@@ -13,7 +13,7 @@ export class FullLayoutsComponent implements OnInit {
 	isMenuOpen = false;
 
 	menuItems = [
-		{ label: 'Главная', link: '/' },
+		{ label: 'Главная', link: '/admin' },
 		{ label: 'Клиенты', link: '/admin/clients' },
 		{ label: 'Деловая активность', link: '/admin/business-activity' },
 	];

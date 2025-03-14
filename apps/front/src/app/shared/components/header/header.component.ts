@@ -74,7 +74,7 @@ export class HeaderComponent {
 
 	menuItems = [
 		{ label: 'Главная', link: '/' },
-		{ label: 'Бренды', link: '/brand' },
+		{ label: 'Бренды', link: '/brands' },
 		{ label: 'Доставка', link: '/brand' },
 		{ label: 'Контакты', link: '/brand' },
 		{ label: 'Новости', link: '/brand' },

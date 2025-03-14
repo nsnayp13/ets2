@@ -16,10 +16,10 @@ export class ImgComponent {
 	@Input() alt: string = 'Изображение'; // Альтернативный текст
 	@Input() width?: string;
 	@Input() height?: string;
-	@Input() full: boolean = false; // Растягивать на 100%
+	@Input() full: boolean = true; // Растягивать на 100%
 	@Input() aspectRatio?: string; // Пропорции, например, '16/9'
 
-	isError: boolean = false; // Флаг ошибки загрузки
+	isError: boolean = false;
 
 	onError() {
 		this.isError = true;

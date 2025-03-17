@@ -235,16 +235,16 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 					...{
 						callsOff: percTable(['clientsNew', 'callsClientsFDM', 'meetings'], i),
 						fillsOff: percTable(
-							['potentialPositive', 'potentialNegative', 'potentialFill', 'margin'],
+							[
+								'potentialPositive',
+								'potentialNegative',
+								'potentialFill',
+								'clientsNowUnfilled',
+							],
 							i,
 						),
 						sellsOff: percTable(
-							[
-								'realizationClientsNew',
-								'realizationClientsNewSum',
-								'meetings',
-								'margin',
-							],
+							['realizationClientsNew', 'realizationClientsNewSum', 'margin'],
 							i,
 						),
 					},
@@ -276,6 +276,16 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				},
 				period: { $gte: startDate },
 			});
+
+			const сlientsNewRealization = await this.em.getRepository(ClientEntity).find({
+				$in: clientsNew,
+				clientContractors: {
+					contractor: {
+						realizations: { period: { $gte: startDate } },
+					},
+				},
+			});
+
 			const realizationClientsNow = await this.em.getRepository(RealizationEntity).find(
 				{
 					contractor: {
@@ -335,7 +345,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 					callsClientsFDM: (
 						await this.clientService.clientsWithCalls(clientsFDM, user, startDate)
 					).length,
-					realizationClientsNew: realizationClientsNew.length,
+					realizationClientsNew: сlientsNewRealization.length,
 					realizationClientsNewSum: realizationClientsNew.reduce(
 						(a, b) => (a = a + b.debit),
 						0,

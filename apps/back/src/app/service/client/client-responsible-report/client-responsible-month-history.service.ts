@@ -99,7 +99,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			} else if (plan >= 15000000 && plan < 18000000) {
 				clientsNewPlan = 5;
 				realizationClientsNewPlan = 2;
-			} else if (plan >= 18000000 && plan < 12000000) {
+			} else if (plan >= 18000000 && plan < 20000000) {
 				clientsNewPlan = 5;
 				realizationClientsNewPlan = 1;
 			} else if (plan >= 20000000) {
@@ -127,39 +127,41 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 
 			// this.logger.debug(item.userId, plan);
 
-			const found = await this.reportRepo.findOneOrFail({
+			const found = await this.reportRepo.findOne({
 				user: item.userId,
 				period: period,
 			});
 
-			found.clientsNow = item.clientsNow;
-			found.clientsNew = item.clientsNew;
-			found.clientsFDM = item.clientsFDM;
-			found.clientsNewWithPotential = item.clientsNewWithPotential;
-			found.callsClientsNew = item.callsClientsNew;
-			found.callsClientsFDM = item.callsClientsFDM;
-			found.realizationClientsNew = item.realizationClientsNew;
-			found.realizationClientsNewSum = item.realizationClientsNewSum;
-			found.potentialPositive = item.potentialPositive;
-			found.potentialNegative = item.potentialNegative;
-			found.potentialFDM = item.potentialFDM;
-			found.potentialNow = item.potentialNow;
-			found.potentialDiff = item.potentialDiff;
-			found.clientsNowUnfilled = item.clientsNow - item.clientsNowUnfilled;
-			found.potentialFill = item.potentialFill;
-			found.margin = item.margin;
-			found.meetings = item.meetings;
+			if (found) {
+				found.clientsNow = item.clientsNow;
+				found.clientsNew = item.clientsNew;
+				found.clientsFDM = item.clientsFDM;
+				found.clientsNewWithPotential = item.clientsNewWithPotential;
+				found.callsClientsNew = item.callsClientsNew;
+				found.callsClientsFDM = item.callsClientsFDM;
+				found.realizationClientsNew = item.realizationClientsNew;
+				found.realizationClientsNewSum = item.realizationClientsNewSum;
+				found.potentialPositive = item.potentialPositive;
+				found.potentialNegative = item.potentialNegative;
+				found.potentialFDM = item.potentialFDM;
+				found.potentialNow = item.potentialNow;
+				found.potentialDiff = item.potentialDiff;
+				found.clientsNowUnfilled = item.clientsNow - item.clientsNowUnfilled;
+				found.potentialFill = item.potentialFill;
+				found.margin = item.margin;
+				found.meetings = item.meetings;
 
-			found.callsClientsFDMPlan = item.clientsFDM;
-			found.marginPlan = 40;
-			found.potentialFillPlan = 50;
-			found.clientsNewPlan = a.clientsNewPlan;
-			found.realizationClientsNewPlan = a.realizationClientsNewPlan;
-			found.potentialPositivePlan = a.potentialPositivePlan;
-			found.realizationClientsNewSumPlan = a.realizationClientsNewSumPlan;
-			found.clientsNowUnfilledPlan = item.clientsNow;
+				found.callsClientsFDMPlan = item.clientsFDM;
+				found.marginPlan = 40;
+				found.potentialFillPlan = 50;
+				found.clientsNewPlan = a.clientsNewPlan;
+				found.realizationClientsNewPlan = a.realizationClientsNewPlan;
+				found.potentialPositivePlan = a.potentialPositivePlan;
+				found.realizationClientsNewSumPlan = a.realizationClientsNewSumPlan;
+				found.clientsNowUnfilledPlan = item.clientsNow;
 
-			this.em.persist(found);
+				this.em.persist(found);
+			}
 		}
 
 		await this.em.flush();

@@ -60,7 +60,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 	async addPlans() {
 		const now = new Date();
 		const period = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
-		const users = await this.userRepo.find({ active: true });
+		const users = await this.userRepo.find({ active: true, departmentsHead: null });
 
 		for await (const user of users) {
 			const model = new ClientResponsibleReportEntity();
@@ -99,7 +99,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			} else if (plan >= 15000000 && plan < 18000000) {
 				clientsNewPlan = 5;
 				realizationClientsNewPlan = 2;
-			} else if (plan >= 18000000 && plan < 12000000) {
+			} else if (plan >= 18000000 && plan < 20000000) {
 				clientsNewPlan = 5;
 				realizationClientsNewPlan = 1;
 			} else if (plan >= 20000000) {
@@ -127,39 +127,41 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 
 			// this.logger.debug(item.userId, plan);
 
-			const found = await this.reportRepo.findOneOrFail({
+			const found = await this.reportRepo.findOne({
 				user: item.userId,
 				period: period,
 			});
 
-			found.clientsNow = item.clientsNow;
-			found.clientsNew = item.clientsNew;
-			found.clientsFDM = item.clientsFDM;
-			found.clientsNewWithPotential = item.clientsNewWithPotential;
-			found.callsClientsNew = item.callsClientsNew;
-			found.callsClientsFDM = item.callsClientsFDM;
-			found.realizationClientsNew = item.realizationClientsNew;
-			found.realizationClientsNewSum = item.realizationClientsNewSum;
-			found.potentialPositive = item.potentialPositive;
-			found.potentialNegative = item.potentialNegative;
-			found.potentialFDM = item.potentialFDM;
-			found.potentialNow = item.potentialNow;
-			found.potentialDiff = item.potentialDiff;
-			found.clientsNowUnfilled = item.clientsNow - item.clientsNowUnfilled;
-			found.potentialFill = item.potentialFill;
-			found.margin = item.margin;
-			found.meetings = item.meetings;
+			if (found) {
+				found.clientsNow = item.clientsNow;
+				found.clientsNew = item.clientsNew;
+				found.clientsFDM = item.clientsFDM;
+				found.clientsNewWithPotential = item.clientsNewWithPotential;
+				found.callsClientsNew = item.callsClientsNew;
+				found.callsClientsFDM = item.callsClientsFDM;
+				found.realizationClientsNew = item.realizationClientsNew;
+				found.realizationClientsNewSum = item.realizationClientsNewSum;
+				found.potentialPositive = item.potentialPositive;
+				found.potentialNegative = item.potentialNegative;
+				found.potentialFDM = item.potentialFDM;
+				found.potentialNow = item.potentialNow;
+				found.potentialDiff = item.potentialDiff;
+				found.clientsNowUnfilled = item.clientsNow - item.clientsNowUnfilled;
+				found.potentialFill = item.potentialFill;
+				found.margin = item.margin;
+				found.meetings = item.meetings;
 
-			found.callsClientsFDMPlan = item.clientsFDM;
-			found.marginPlan = 40;
-			found.potentialFillPlan = 50;
-			found.clientsNewPlan = a.clientsNewPlan;
-			found.realizationClientsNewPlan = a.realizationClientsNewPlan;
-			found.potentialPositivePlan = a.potentialPositivePlan;
-			found.realizationClientsNewSumPlan = a.realizationClientsNewSumPlan;
-			found.clientsNowUnfilledPlan = item.clientsNow;
+				found.callsClientsFDMPlan = item.clientsFDM;
+				found.marginPlan = 40;
+				found.potentialFillPlan = 50;
+				found.clientsNewPlan = a.clientsNewPlan;
+				found.realizationClientsNewPlan = a.realizationClientsNewPlan;
+				found.potentialPositivePlan = a.potentialPositivePlan;
+				found.realizationClientsNewSumPlan = a.realizationClientsNewSumPlan;
+				found.clientsNowUnfilledPlan = item.clientsNow;
 
-			this.em.persist(found);
+				this.em.persist(found);
+			}
 		}
 
 		await this.em.flush();
@@ -253,7 +255,9 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 	}
 
 	async clientResponsibleReport(): Promise<ClientResponsibleReportFields[]> {
-		const users = await this.em.getRepository(UserEntity).find({ active: true });
+		const users = await this.em
+			.getRepository(UserEntity)
+			.find({ active: true }, { populate: ['departmentsHead'] });
 		const res: ClientResponsibleReportFields[] = [];
 		const now = new Date();
 		const startDate = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
@@ -313,45 +317,48 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 					0,
 				) ?? 0;
 
-			res.push({
-				userId: user.id,
-				userCustomerId: user.customerId,
-				// userFullName: `${user.lastName} ${user.name}`,
-				clientsNow: clientsNow.length,
-				clientsNew: clientsNew.length,
-				clientsFDM: clientsFDM.length,
-				clientsNewWithPotential: clientsNew.filter(c => c.potential > 0).length,
-				meetings: (await this.clientService.meetingsByClients(clientsNow, user, startDate))
-					.length,
-				callsClientsNew: (
-					await this.clientService.clientsWithCalls(clientsNew, user, startDate)
-				).length,
-				callsClientsFDM: (
-					await this.clientService.clientsWithCalls(clientsFDM, user, startDate)
-				).length,
-				realizationClientsNew: realizationClientsNew.length,
-				realizationClientsNewSum: realizationClientsNew.reduce(
-					(a, b) => (a = a + b.debit),
-					0,
-				),
-				potentialPositive,
-				potentialNegative,
-				potentialFDM,
-				potentialNow,
-				potentialDiff: potentialNow - potentialFDM,
-				clientsNowUnfilled:
-					clientsNow.filter(client => !client?.info || client?.info?.percent < 100)
-						.length ?? 0,
-				potentialFill:
-					potentialNow > 0
-						? Math.round(
-								(realizationClientsNow.reduce((a, b) => (a = a + b.debit), 0) /
-									potentialNow) *
-									100,
-							)
-						: 0,
-				margin: Math.round(realSum > 0 ? (realSum / costSum) * 100 - 100 : 0),
-			});
+			if (user?.departmentsHead?.length === 0) {
+				res.push({
+					userId: user.id,
+					userCustomerId: user.customerId,
+					// userFullName: `${user.lastName} ${user.name}`,
+					clientsNow: clientsNow.length,
+					clientsNew: clientsNew.length,
+					clientsFDM: clientsFDM.length,
+					clientsNewWithPotential: clientsNew.filter(c => c.potential > 0).length,
+					meetings: (
+						await this.clientService.meetingsByClients(clientsNow, user, startDate)
+					).length,
+					callsClientsNew: (
+						await this.clientService.clientsWithCalls(clientsNew, user, startDate)
+					).length,
+					callsClientsFDM: (
+						await this.clientService.clientsWithCalls(clientsFDM, user, startDate)
+					).length,
+					realizationClientsNew: realizationClientsNew.length,
+					realizationClientsNewSum: realizationClientsNew.reduce(
+						(a, b) => (a = a + b.debit),
+						0,
+					),
+					potentialPositive,
+					potentialNegative,
+					potentialFDM,
+					potentialNow,
+					potentialDiff: potentialNow - potentialFDM,
+					clientsNowUnfilled:
+						clientsNow.filter(client => !client?.info || client?.info?.percent < 100)
+							.length ?? 0,
+					potentialFill:
+						potentialNow > 0
+							? Math.round(
+									(realizationClientsNow.reduce((a, b) => (a = a + b.debit), 0) /
+										potentialNow) *
+										100,
+								)
+							: 0,
+					margin: Math.round(realSum > 0 ? (realSum / costSum) * 100 - 100 : 0),
+				});
+			}
 		}
 		return res.filter(i => i.clientsNow > 0);
 	}

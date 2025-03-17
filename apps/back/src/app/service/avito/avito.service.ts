@@ -213,6 +213,8 @@ export class AvitoService implements OnApplicationBootstrap {
 				price = +ads.price * 1.05;
 			} else if (ads.type === 'partum') {
 				price = +ads.price * 1.05;
+			} else if (ads.type === 'unmarketable') {
+				price = +ads.price;
 			}
 			const newAds: AVITO_ADS_EXT = {
 				ets: ads.type,
@@ -444,32 +446,54 @@ export class AvitoService implements OnApplicationBootstrap {
 
 		const ads = await this.em
 			.getRepository(AvitoAdsEntity)
-			.findAll({ populate: ['product.brand', 'location'] });
+			.find(
+				{ location: { $in: [1, 1000, 1001, 1002] } },
+				{ populate: ['product.brand', 'location'] },
+			);
 
 		const lastUpload = await this.avitoLastUpload();
 
-		this.logger.debug(`lastUpload: ${lastUpload.id}`);
+		this.logger.debug(`lastUpload: ${JSON.stringify(lastUpload)}`);
 
 		if (lastUpload.status === 'processing') {
 			return false;
 		} else if (lastUpload.status === 'success' || lastUpload.status === 'success_warning') {
+			// this.logger.debug(`lastUpload: ${JSON.stringify(lastUpload)}`);
+
 			const uploadItems = await this.getUploadItems(
 				token,
 				lastUpload.id,
-				ads.map(i => `${i.product.id}_${i.location.id}`),
+				ads.map(i => {
+					//this.logger.debug(`${i?.id} ${i?.product.id}_${i?.location?.id}`);
+					return `${i.product.id}_${i.location.id}`;
+				}),
 			);
 
 			if (uploadItems.length > 10) {
 				for await (const i of uploadItems) {
-					const foundAds = ads.find(
+					const foundAdsIndex = ads.findIndex(
 						s => `${s.product.id}_${s.location.id}` === i.ad_id.toString(),
 					);
-					if (foundAds && i.avito_id) {
+
+					if (foundAdsIndex >= 0 && i.avito_id) {
+						const foundAds = ads[foundAdsIndex];
 						foundAds.avitoId = i.avito_id;
 						this.em.persist(foundAds);
-					} else {
+						ads.splice(foundAdsIndex, 1);
+					} else if (foundAdsIndex < 0 && i.avito_id) {
+						const ids = i.ad_id.split('_');
+						const adsNew = new AvitoAdsEntity();
+						adsNew.avitoId = i.avito_id;
+						adsNew.price = i.price;
+						adsNew.location = ids[1];
+						adsNew.product = ids[0];
+						adsNew.active = true;
+						this.em.persist(adsNew);
+
 						// this.logger.debug(`not found  ${i.ad_id} ${i.avito_id}`);
 						// this.logger.debug(`not found  ${JSON.stringify(i)}`);
+					} else {
+						this.logger.debug(`no avito_id  ${JSON.stringify(i)}`);
 					}
 				}
 

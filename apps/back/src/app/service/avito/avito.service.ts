@@ -264,7 +264,7 @@ export class AvitoService implements OnApplicationBootstrap {
 		fs.writeFileSync('/mnt/3data-nas/callrecords/media/avito/avitoLoad.csv', csvBody, 'utf-8');
 		//fs.writeFileSync('/Users/nsnayp/avitoLoad111111.csv', csvBody, 'utf-8');
 
-		//await this.loadFile();
+		await this.loadFile();
 		this.logger.debug(`end`);
 		return true;
 	}

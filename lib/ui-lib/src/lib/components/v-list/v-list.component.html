@@ -1,0 +1,13 @@
+<ul class="list-container" [ngClass]="{
+      'text-left': alignment === 'left',
+      'text-center': alignment === 'center',
+      'text-right': alignment === 'right'
+    }">
+  <li *ngFor="let item of items" [ngClass]="{
+      'text-sm': size === 'sm',
+      'text-md': size === 'md',
+      'text-lg': size === 'lg'
+    }">
+    {{ item }}
+  </li>
+</ul>

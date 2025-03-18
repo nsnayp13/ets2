@@ -1,6 +1,6 @@
 <lib-headline>Поставщики</lib-headline>
 
-<div class="grid grid-cols-5 gap-4">
+<div class="grid grid-cols-5 gap-4 mt-2">
 
   <lib-card *ngFor="let brand of brands" class="flex justify-center p-2">
     <div>
@@ -8,8 +8,6 @@
 
       <a [href]="brand.link">
         <lib-img [src]="brand.image"></lib-img>
-        <lib-caption class="my-2">{{ brand.name }}</lib-caption>
-
       </a>
       <div class="flex gap-2 mt-2">
         <lib-tag>О бренде</lib-tag>

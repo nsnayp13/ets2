@@ -4,3 +4,17 @@
     margin-top: 20px;
   }
 }
+
+.slide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  background-color: #4a90e2;
+  color: white;
+  font-size: 20px;
+  border-radius: 10px;
+}
+
+
+

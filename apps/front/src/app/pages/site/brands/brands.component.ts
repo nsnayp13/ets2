@@ -14,7 +14,6 @@ import { ActivatedRoute } from '@angular/router';
 		CardComponent,
 		TagComponent,
 		ImgComponent,
-		CaptionComponent,
 		HeadlineComponent,
 	],
 	templateUrl: './brands.component.html',

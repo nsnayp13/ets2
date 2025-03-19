@@ -3,11 +3,12 @@
       'text-center': alignment === 'center',
       'text-right': alignment === 'right'
     }">
-  <li *ngFor="let item of items" [ngClass]="{
+  <li *ngFor="let item of items" class="flex items-center" [ngClass]="{
       'text-sm': size === 'sm',
       'text-md': size === 'md',
       'text-lg': size === 'lg'
     }">
-    {{ item }}
+    <lib-img *ngIf="item.imgSrc" [src]="item.imgSrc" class="w-5 h-5 mr-5"></lib-img>
+    {{ item.name }}
   </li>
 </ul>

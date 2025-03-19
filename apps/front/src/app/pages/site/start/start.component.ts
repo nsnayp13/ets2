@@ -14,24 +14,23 @@ import { Router } from '@angular/router';
 import { ImgComponent } from '@ui/components/img/img.component';
 import { CarouselModule } from 'ngx-owl-carousel-o';
 import { animate, style, transition, trigger } from '@angular/animations';
+import { TBannerComponent } from '@ui/components/t-banner/t-banner.component';
 
 @UntilDestroy()
 @Component({
 	selector: 'app-start',
-	imports: [CommonModule, ImgComponent, CarouselModule],
+	imports: [CommonModule, ImgComponent, CarouselModule, TBannerComponent],
 	templateUrl: './start.component.html',
 	styleUrl: './start.component.css',
-  animations: [
-    trigger('slideAnimation', [
-      transition(':enter', [
-        style({ opacity: 0 }),
-        animate('500ms ease-out', style({ opacity: 1}))
-      ]),
-      transition(':leave', [
-        animate('500ms ease-in', style({ opacity: 0 }))
-      ])
-    ])
-  ]
+	animations: [
+		trigger('slideAnimation', [
+			transition(':enter', [
+				style({ opacity: 0 }),
+				animate('500ms ease-out', style({ opacity: 1 })),
+			]),
+			transition(':leave', [animate('500ms ease-in', style({ opacity: 0 }))]),
+		]),
+	],
 })
 export class StartComponent implements AfterViewInit {
 	@ViewChild('table', { read: ViewContainerRef }) table!: ViewContainerRef;
@@ -66,32 +65,4 @@ export class StartComponent implements AfterViewInit {
 		this.table?.clear();
 		const userExtComponentRef = this.table?.createComponent(userExtComponent);
 	}
-
-	items = ['Слайд 1', 'Слайд 2', 'Слайд 3', 'Слайд 4'];
-
-  customOptions = {
-    items: 1,
-    loop: true,
-    margin: 10,
-    nav: false,
-    dots: false,
-    autoWidth: true,
-    autoHeight: true, // Автоматическая высота
-    autoplay: true,  // Автопрокрутка
-    autoplayTimeout: 3000, // Задержка 3 секунды
-    smartSpeed: 1000, // Плавный переход
-    animateOut: 'fadeOut',  // Анимация исчезновения
-    animateIn: 'fadeIn',    // Анимация появления
-  };
-
-  currentIndex = 0;
-
-  nextSlide() {
-    this.currentIndex = (this.currentIndex + 1) % this.items.length;
-  }
-
-  prevSlide() {
-    this.currentIndex = (this.currentIndex - 1 + this.items.length) % this.items.length;
-  }
-
 }

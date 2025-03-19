@@ -1,27 +1,27 @@
-<div class="container custom-container relative mt-4 px-4">
+<div class="container mx-auto flex items-center justify-between py-2 relative mt-4 px-4">
   <div class="bg-black-500 w-full rounded-md">
     <div class="flex gap-4">
       <div class="w-1/6 p-2 text-white text-center">
         <div class="w-64">
-          <lib-headline level="h3" class="text-white text-left">Информация</lib-headline>
-          <lib-v-list [items]="['Доставка', 'Поставщики', 'Спецпредложение']" size="md" alignment="left"></lib-v-list>
+          <lib-headline level="h4" color="text-white" class="text-white text-left">Информация</lib-headline>
+          <lib-v-list [items]="[{name: 'Доставка'}, {name: 'Поставщики'}, {name: 'Спецпредложение'}]" size="md" alignment="left"></lib-v-list>
         </div>
       </div>
       <div class="w-1/6 p-2 text-white text-center">
         <div class="w-64">
-          <lib-headline level="h3" class="text-white text-left">Продукция</lib-headline>
-          <lib-v-list [items]="['КПП ZF', 'КПП SCANIA', 'КПП VOLVO']" size="md" alignment="left"></lib-v-list>
+          <lib-headline level="h4" color="text-white" class="text-white text-left">Продукция</lib-headline>
+          <lib-v-list [items]="[{name: 'КПП ZF'}, {name: 'КПП SCANIA'}, {name: 'КПП VOLVO'}]" size="md" alignment="left"></lib-v-list>
         </div>
       </div>
       <div class="w-1/6 p-2 text-white text-center">
         <div class="w-full">
-          <lib-headline level="h3" class="text-white text-left">Ремонт</lib-headline>
-          <lib-v-list [items]="['Ремонт КПП', 'Ремонт редукторов', 'Выполненные работы']" size="md" alignment="left"></lib-v-list>
+          <lib-headline level="h4" color="text-white" class="text-white text-left">Ремонт</lib-headline>
+          <lib-v-list [items]="[{name: 'Ремонт КПП'}, {name: 'Ремонт редукторов'}, {name: 'Выполненные работы'}]" size="md" alignment="left"></lib-v-list>
         </div>
       </div>
       <div class="flex-1 p-2 text-white text-center">
         <div class="w-100">
-          <lib-headline level="h3" class="text-white text-left">Контакты</lib-headline>
+          <lib-headline level="h4" color="text-white" class="text-white text-left">Контакты</lib-headline>
 
           <lib-text color="white" class="text-left block mt-2">
             <div class="flex items-start gap-1">

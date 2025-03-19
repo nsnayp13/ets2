@@ -9,12 +9,8 @@ import { NgClass } from '@angular/common';
 	imports: [NgClass],
 })
 export class CaptionComponent {
-	// @Input() public size: '1' | '2' = '1';
-	// @Input() public weight: 'semi-bold' | 'medium' | 'regular' = 'medium';
-	// @Input() public color: 'black' | 'gray' = 'black';
-
-	// Входные параметры для размера текста, жирности и цвета
-	@Input() textSize: string = 'text-base'; // По умолчанию "text-base"
-	@Input() fontWeight: string = 'font-normal'; // По умолчанию "font-normal"
-	@Input() textColor: string = 'text-black'; // По умолчанию "text-black"
+	@Input() textSize: string = 'text-base';
+	@Input() fontWeight: 'font-normal' | 'font-semibold' | 'font-bold' = 'font-normal';
+  @Input() align: 'text-left' | 'text-center' | 'text-right' = 'text-left';
+  @Input() textColor: string = 'text-black';
 }

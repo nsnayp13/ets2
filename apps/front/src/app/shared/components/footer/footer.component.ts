@@ -4,7 +4,6 @@ import { HeadlineComponent } from '@ui/components/typography/headline/headline.c
 import { VListComponent } from '@ui/components/v-list/v-list.component';
 import { TextComponent } from '@ui/components/typography/text/text.component';
 import { LucideAngularModule } from 'lucide-angular';
-import { IconComponent } from '@ui/components/icon/icon.component';
 
 @Component({
 	selector: 'ets-footer',

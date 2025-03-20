@@ -17,5 +17,5 @@ export class CardComponent {
 
 	@HostBinding('style.border-radius')
 	@Input()
-	public radius = '8px';
+	public radius = '4px';
 }

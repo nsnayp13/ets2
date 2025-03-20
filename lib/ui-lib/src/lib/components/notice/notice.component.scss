@@ -9,7 +9,7 @@
 	gap: 11px;
 	width: 100%;
 	padding: 8px 32px 8px 12px;
-	border-radius: 10px;
+	@apply rounded-sm;
 	border: 1px solid;
 	position: relative;
 

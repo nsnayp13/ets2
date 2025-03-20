@@ -45,9 +45,9 @@ export class BrandsComponent implements OnInit {
     animateIn: 'fadeIn',
     responsive: {
       0: { items: 1, autoWidth: false },
-      200: { items: 2, autoWidth: false },
-      400: { items: 3, autoWidth: false },
-      600: { items: 4, autoWidth: false },
+      360: { items: 1, autoWidth: false },
+      400: { items: 2, autoWidth: false },
+      600: { items: 3, autoWidth: false },
     }
   };
 }

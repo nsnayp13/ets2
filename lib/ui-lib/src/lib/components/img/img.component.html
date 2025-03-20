@@ -10,7 +10,7 @@
   <figure class="relative transition-all duration-300 cursor-pointer filter grayscale-[0.3] hover:grayscale-0">
     <a href="#">
       <img
-        class="rounded-lg img"
+        class="rounded-sm img"
         *ngIf="!isError; else placeholder"
         [src]="src"
         [alt]="alt"
@@ -27,7 +27,7 @@
   </figure>
 
   <ng-template #placeholder>
-    <div class="flex justify-center items-center w-full h-full bg-gray-200 border border-dashed border-gray-400 rounded-lg">
+    <div class="flex justify-center items-center w-full h-full bg-gray-200 border border-dashed border-gray-400 rounded-sm">
       <lib-icon [height]="height" [width]="width" name="noImage" [full]="full"></lib-icon>
     </div>
   </ng-template>

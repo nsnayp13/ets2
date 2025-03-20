@@ -34,29 +34,6 @@ export class AvatarComponent {
 		};
 	}
 
-	// get avatarStyle(): any {
-	//   switch (this.size) {
-	//     case 'l':
-	//       this.width = this.isSquare ? 76 : 72;
-	//       this.height = this.isSquare ? 76 : 96;
-	//
-	//       return;
-	//     case 'm':
-	//       this.width = this.isSquare ? 56 : 58;
-	//       this.height = this.isSquare ? 56 : 77;
-	//
-	//       return;
-	//     case 's':
-	//       this.width = this.isSquare ? 38 : 44;
-	//       this.height = this.isSquare ? 38 : 59;
-	//
-	//       return;
-	//     case 'xs':
-	//       this.width = this.isSquare ? 28 : 28;
-	//       this.height = this.isSquare ? 28 : 36;
-	//   }
-	// }
-
 	protected onImageErrors() {
 		this.noImage = true;
 	}

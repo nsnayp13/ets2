@@ -1,11 +1,11 @@
 import {
-	AfterViewInit,
-	ChangeDetectionStrategy,
-	ChangeDetectorRef,
-	Component,
-	HostListener,
-	Input,
-	ViewChild,
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  HostListener,
+  Input, TemplateRef,
+  ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CarouselModule, CarouselComponent } from 'ngx-owl-carousel-o';
@@ -23,10 +23,11 @@ export class TBannerComponent implements AfterViewInit {
 
   @Input() images: { src: string; alt?: string }[] = [];
   @Input() customOptions: any = {};
-  @Input() minWidthUpdate = 768; // Значение по умолчанию (например, 768px) для обновления карусели
+  @Input() minWidthForUpdate = 768; // Значение по умолчанию (например, 768px) для обновления карусели
+  @Input() items: any[] = [];
+  @Input() itemTemplate!: TemplateRef<any>;
 
   currentIndex = 0;
-
 
   @ViewChild('owlCarousel') owlCarousel!: CarouselComponent;
 
@@ -38,7 +39,7 @@ export class TBannerComponent implements AfterViewInit {
 
   @HostListener('window:resize', ['$event'])
   onResize(): void {
-    if (window.innerWidth <= this.minWidthUpdate) {
+    if (window.innerWidth <= this.minWidthForUpdate) {
       this.refreshCarousel();
     }
   }
@@ -51,13 +52,5 @@ export class TBannerComponent implements AfterViewInit {
       this.carouselVisible = true;
       this.cdr.detectChanges();
     }, 0);
-  }
-
-  nextSlide() {
-    // this.currentIndex = (this.currentIndex + 1) % this.items.length;
-  }
-
-  prevSlide() {
-    // this.currentIndex = (this.currentIndex - 1 + this.items.length) % this.items.length;
   }
 }

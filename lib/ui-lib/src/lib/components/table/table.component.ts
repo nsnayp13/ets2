@@ -16,7 +16,7 @@ export class TableComponent {
 	 * Данные для отображения в таблице.
 	 */
 	@Input() data: any[] = [];
-	@Input() colorBorder = ''; // Начальный цвет (можно задать по умолчанию)
+	@Input() colorBorder = '';
   @Input() numberColumnsFormat: string[] = []; // Поля, к которым применяется numberFormat
 
 	/**

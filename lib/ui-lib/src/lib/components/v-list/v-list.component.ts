@@ -15,7 +15,7 @@ interface IItem {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VListComponent {
-	@Input() items: IItem[] = []; // Принимает массив строк
+	@Input() items: IItem[] = [];
 	@Input() size: 'sm' | 'md' | 'lg' = 'md'; // Размер текста
-	@Input() alignment: 'left' | 'center' | 'right' = 'left'; // Добавлен параметр
+	@Input() alignment: 'left' | 'center' | 'right' = 'left';
 }

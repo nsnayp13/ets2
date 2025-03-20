@@ -1,7 +1,8 @@
-  <owl-carousel-o *ngIf="carouselVisible && minWidthUpdate" [options]="customOptions" class="carousel min-h-[150px]">
-    <ng-container *ngFor="let img of images">
+ <owl-carousel-o *ngIf="carouselVisible && minWidthForUpdate" [options]="customOptions" class="carousel min-h-[150px]">
+    <ng-container *ngFor="let item of items">
       <ng-template carouselSlide>
-        <img [src]="img.src" [alt]="img.alt || 'Image'" class="w-full sm:w-3/4 md:w-1/2 lg:w-1/3 xl:w-1/4 mx-auto h-auto min-h-[150px] rounded-md">
+        <ng-container *ngTemplateOutlet="itemTemplate; context: {$implicit: item}"></ng-container>
       </ng-template>
+
     </ng-container>
   </owl-carousel-o>

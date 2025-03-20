@@ -23,13 +23,13 @@ export class MenuComponent implements OnInit {
 	isMenuVisible = true;
 
 	lastScrollY = 0;
-	screenWidth = window.innerWidth; // Отслеживаем ширину экрана
+	screenWidth = window.innerWidth;
 
 	ngOnInit() {
 		console.log('menuItems', this.menuItems);
-	}
+    console.log('Открытые пункты', this.expandedItems);
+  }
 
-	// Закрываем меню при изменении размера экрана
 	@HostListener('window:resize', ['$event'])
 	onResize(event: any) {
 		this.screenWidth = event.target.innerWidth;
@@ -39,7 +39,6 @@ export class MenuComponent implements OnInit {
 		}
 	}
 
-	// Отслеживание скролла (плавающее меню)
 	@HostListener('window:scroll', [])
 	onWindowScroll() {
 		const currentScrollY = window.scrollY;
@@ -49,7 +48,6 @@ export class MenuComponent implements OnInit {
 
 	expandedItems: { [key: string]: boolean } = {}; // Храним состояние открытых пунктов
 
-	// Переключение подменю на мобильных
 	toggleSubmenu(index: number) {
 		this.expandedItems[index] = !this.expandedItems[index];
 	}

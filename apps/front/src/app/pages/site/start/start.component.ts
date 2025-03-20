@@ -102,7 +102,7 @@ export class StartComponent implements AfterViewInit {
   carouselOptionsBrands = {
     items: 1,
     loop: true,
-    margin: 2,
+    margin: 8,
     nav: false,
     dots: false,
     autoplay: true,

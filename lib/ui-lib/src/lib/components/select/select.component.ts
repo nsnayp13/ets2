@@ -19,7 +19,7 @@ interface SelectOption {
 export class SelectComponent {
   @Input() label: string = '';
   @Input() size: 'sm' | 'md' | 'lg' = 'md';
-  @Input() data: SelectOption[] = []; // Массив объектов с value и label
+  @Input() data: SelectOption[] = [];
 
   @Input() placeholder: string = 'Выберите вариант';
   @Input() error: string = '';

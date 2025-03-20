@@ -18,7 +18,7 @@ export const appRoutes: Route[] = [
       {
         path: '',
         loadChildren: () => import('./pages/site/site.routes').then(m => m.siteRoutes),
-      },
+      }
 		],
 	},
 	{

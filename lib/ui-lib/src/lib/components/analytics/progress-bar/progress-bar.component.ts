@@ -9,7 +9,7 @@ import {CommonModule} from '@angular/common';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProgressBarComponent implements OnChanges {
-  @Input() name = 'Прогресс бар'; // Название
+  @Input() name = 'Прогресс бар';
   @Input() width = '100%'; // Общая ширина
 
   // Значения для каждой зоны
@@ -22,7 +22,6 @@ export class ProgressBarComponent implements OnChanges {
   yellowWidth = '33%';
   redWidth = '33%';
 
-  // Цвета
   @Input() greenColor = 'bg-green-300';
   @Input() yellowColor = 'bg-yellow-300';
   @Input() redColor = 'bg-red-300';
@@ -51,7 +50,6 @@ export class ProgressBarComponent implements OnChanges {
     const width = (value / total) * 100; // Пропорциональная ширина
     // return `${Math.min(width, maxWidth)}%`;
     return width > 0 ? `${Math.min(width, maxWidth)}%` : '20px'; // Минимум 5px
-
   }
 
   getRoundedValue(value: number): string {

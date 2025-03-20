@@ -7,6 +7,11 @@
 @tailwind components;
 @tailwind utilities;
 
-.custom-container {
-  @apply mx-auto flex items-center justify-between py-2
+.content {@apply bg-white rounded-md shadow-md w-full;}
+.row {@apply flex flex-wrap justify-center w-full px-2 sm:px-0;}
+.col {@apply w-full md:w-10/12 lg:w-10/12;}
+
+body {
+  font-family: 'Condensed', serif;
+  letter-spacing: -0.01em;
 }

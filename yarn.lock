@@ -12528,6 +12528,13 @@ ngx-mask@^17.0.0:
   dependencies:
     tslib "^2.3.0"
 
+ngx-owl-carousel-o@^19.0.0:
+  version "19.0.0"
+  resolved "https://registry.yarnpkg.com/ngx-owl-carousel-o/-/ngx-owl-carousel-o-19.0.0.tgz#393e0affcc2ca1d2010a67ca61ff64cadbf03df3"
+  integrity sha512-LZt5j6Fyl0UbnETk8OK93YoqA6PlYI17+bEPuZJ3MC33ExCMxb24sTwMHDK3eUGb7ysBx4/hhgaLr0BCKnjlxA==
+  dependencies:
+    tslib "^2.3.0"
+
 no-case@^3.0.4:
   version "3.0.4"
   resolved "https://registry.yarnpkg.com/no-case/-/no-case-3.0.4.tgz#d361fd5c9800f558551a8369fc0dcd4662b6124d"

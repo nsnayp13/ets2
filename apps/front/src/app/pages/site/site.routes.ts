@@ -15,4 +15,28 @@ export const siteRoutes: Route[] = [
 			),
       resolve: { brands: BrandsResolver },
 	},
+  {
+    path: 'contacts',
+    loadComponent: () =>
+      import('./contacts/contacts.component').then(
+        m => m.ContactsComponent,
+      ),
+    resolve: { brands: BrandsResolver },
+  },
+  {
+    path: 'provider',
+    loadComponent: () =>
+      import('./provider/provider.component').then(
+        m => m.ProviderComponent,
+      ),
+    resolve: { brands: BrandsResolver },
+  },
+  {
+    path: 'remont',
+    loadComponent: () =>
+      import('./remont/remont.component').then(
+        m => m.RemontComponent,
+      ),
+    resolve: { brands: BrandsResolver },
+  },
 ];

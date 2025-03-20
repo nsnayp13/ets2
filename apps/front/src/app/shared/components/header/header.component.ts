@@ -76,12 +76,12 @@ export class HeaderComponent {
 		{ label: 'Главная', link: '/' },
 		{ label: 'Бренды', link: '/brands' },
 		{ label: 'Доставка', link: '/brand' },
-		{ label: 'Контакты', link: '/brand' },
+		{ label: 'Контакты', link: '/contacts' },
 		{ label: 'Новости', link: '/brand' },
 		{ label: 'Акции', link: '/brand' },
 		{ label: 'Заявки', link: '/brand' },
-		{ label: 'Ремонт КПП', link: '/brand' },
-		{ label: 'Партнерам', link: '/brand' },
+		{ label: 'Ремонт КПП', link: '/remont' },
+		{ label: 'Партнерам', link: '/provider' },
 		{ label: 'Админ панель', link: '/admin' },
 	];
 

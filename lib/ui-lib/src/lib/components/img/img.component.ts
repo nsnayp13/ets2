@@ -13,7 +13,7 @@ import { CaptionComponent } from '@ui/components/typography/caption/caption.comp
 })
 export class ImgComponent {
 	@Input() src: string = '';
-	@Input() alt: string = 'Изображение'; // Альтернативный текст
+	@Input() alt: string = 'Изображение';
 	@Input() width?: string;
 	@Input() height?: string;
 	@Input() full: boolean = true; // Растягивать на 100%

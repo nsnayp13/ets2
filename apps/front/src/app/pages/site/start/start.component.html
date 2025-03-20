@@ -1,10 +1,30 @@
 
-<div class="carousel">
-	<lib-t-banner></lib-t-banner>
+<div class="carousel hidden sm:block">
+	<lib-t-banner
+		[images]="imageBanner"
+		[customOptions]="carouselOptionsBanner">
+	</lib-t-banner>
 </div>
 
 <div class="banner mt-2">
-  <lib-img [src]="'https://old.etsgroup.ru/assets/img/ets.jpg'"></lib-img>
+  <lib-img [src]="'https://old.etsgroup.ru/assets/img/ets.jpg'" height="250px"></lib-img>
+</div>
+
+<div class="grid-cols-auto brands">
+	@for (imageBrand of imageBrands; track imageBrand.src) {
+		<div class="brands__item brands__item--small">
+			<lib-img [src]="imageBrand.src"></lib-img>
+		</div>
+	}
+</div>
+
+<div class="block sm:hidden w-full overflow-hidden mt-2">
+	<div class="carousel">
+		<lib-t-banner
+			[images]="imageBrands"
+			[customOptions]="carouselOptionsBrands">
+		</lib-t-banner>
+	</div>
 </div>
 
 <div class="w-full">

@@ -45,7 +45,7 @@ export class RemontComponent {
 		{
 			name:
 				'Бесплатная доставка снятого агрегата от клиента до нашего сервиса и\n' +
-				'          обратноа',
+				'          обратно',
 			imgSrc: 'https://siteapi.etsgroup.ru/media/images/site/remont/294868.png',
 		},
 		{

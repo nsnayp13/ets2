@@ -15,13 +15,13 @@
       </lib-caption>
     </div>
 
-    <div class="hidden md:flex w-full max-w-md">
+    <div class="md:flex w-full max-w-md px-2 xl:px-0">
       <lib-search-input-history></lib-search-input-history>
     </div>
 
     <div>
 
-      <div class="flex w-full gap-2">
+      <div class="hidden md:flex w-full gap-2">
         <lib-tag size="xs" [bgColor]="'bg-gray-500'" class="cursor-help">
           <lib-tooltip
             text="Уровень цен"
@@ -31,7 +31,7 @@
             position="bottom">Опт</lib-tooltip>
         </lib-tag>
 
-        <lib-card padding="0" class="flex items-center">
+        <lib-card padding="0" class="hidden md:flex items-center">
           <div class="flex items-center gap-2 justify-center mx-2">
             <lucide-icon class="w-4 h-4 text-blue-900" name="shopping-cart"></lucide-icon>
             <span class="cursor-pointer bg-gray-100 p-1 rounded-md items-center justify-center">
@@ -43,8 +43,8 @@
           </div>
         </lib-card>
 
-        <lib-card padding="0">
-          <div class="flex justify-end items-center p-2 cursor-pointer" #buttonRef (click)="togglePopup()">
+        <lib-card class="hidden sm:flex" padding="0">
+          <div class="hidden md:flex justify-end items-center p-2 cursor-pointer" #buttonRef (click)="togglePopup()">
             <span class="text-blue-500" [truncateText]="10" [fullText]="userEmail"></span>
             <span class="text-blue-500 ml-2">| +20%</span>
             <button class="ml-2 rounded">

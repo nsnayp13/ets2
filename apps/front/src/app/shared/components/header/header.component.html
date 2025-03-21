@@ -3,7 +3,7 @@
   [ngClass]="{ 'bg-white shadow-lg': isScrolled, 'bg-transparent': !isScrolled }"
 >
 
-  <div class="container mx-auto flex items-center justify-between py-2 relative px-4">
+  <div class="container mx-auto flex items-center justify-between py-2 relative px-4 sm:px-0">
     <div class="flex items-center gap-2">
       <lib-icon height="60" name="logo" class="logo-icon"></lib-icon>
 
@@ -58,7 +58,7 @@
     </div>
 
     <ng-container *ngIf="isPopupOpen">
-      <lib-card #popupMenu class="absolute w-full top-[4.2rem] rounded z-10 shadow-md" padding="8px">
+      <lib-card #popupMenu class="absolute w-full top-[4.2rem] rounded z-10 shadow-md">
         <div class="flex-[4] w-full">
 
           <div class="columns-1 sm:columns-2 gap-2 max-h-64 overflow-auto w-[80%]">

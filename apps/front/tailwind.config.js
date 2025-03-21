@@ -1,5 +1,6 @@
 const { createGlobPatternsForDependencies } = require('@nx/angular/tailwind');
 const { join } = require('path');
+const plugin = require('tailwindcss/plugin');
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
@@ -68,5 +69,14 @@ module.exports = {
       }
     },
   },
-	plugins: [],
+	plugins: [
+    require('tailwind-scrollbar')({ nocompatible: true }), // Плагин для скроллбара
+    plugin(function ({ addUtilities }) {
+      addUtilities({
+        '.scrollbar-rounded-md::-webkit-scrollbar-thumb': {
+          'border-radius': '8px', // Скругленный скроллбар
+        },
+      }, { variants: ['responsive'] });
+    }),
+  ],
 };

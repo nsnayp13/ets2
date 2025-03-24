@@ -7,9 +7,15 @@
 @tailwind components;
 @tailwind utilities;
 
-.content {@apply bg-white rounded-md shadow-md w-full;}
+.content {@apply bg-white rounded-sm shadow-md w-full;}
 .row {@apply flex flex-wrap justify-center w-full px-2 sm:px-0;}
 .col {@apply w-full md:w-10/12 lg:w-10/12;}
+
+@layer utilities {
+  .scrollbar-rounded-md::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+  }
+}
 
 body {
   font-family: 'Condensed', serif;

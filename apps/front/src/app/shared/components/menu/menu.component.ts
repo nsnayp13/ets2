@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, HostListener, Input, OnInit } from '@angular/core';
 import { NgClass, NgForOf, NgIf } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 
 @Component({
 	selector: 'ets-menu',
-	imports: [NgClass, RouterLink, NgIf, NgForOf],
+	imports: [NgClass, RouterLink, NgIf, NgForOf, RouterLinkActive],
 	templateUrl: './menu.component.html',
 	styleUrl: './menu.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,8 +27,7 @@ export class MenuComponent implements OnInit {
 
 	ngOnInit() {
 		console.log('menuItems', this.menuItems);
-    console.log('Открытые пункты', this.expandedItems);
-  }
+	}
 
 	@HostListener('window:resize', ['$event'])
 	onResize(event: any) {

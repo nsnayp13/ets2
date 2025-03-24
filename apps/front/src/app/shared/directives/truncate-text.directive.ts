@@ -34,7 +34,7 @@ export class TruncateTextDirective implements OnChanges {
       this.renderer.addClass(this.tooltip, 'text-xs');
       this.renderer.addClass(this.tooltip, 'px-3');
       this.renderer.addClass(this.tooltip, 'py-1');
-      this.renderer.addClass(this.tooltip, 'rounded-md');
+      this.renderer.addClass(this.tooltip, 'rounded-sm');
       this.renderer.addClass(this.tooltip, 'whitespace-nowrap');
       this.renderer.addClass(this.tooltip, 'z-50');
       this.renderer.addClass(this.tooltip, 'top-full');

@@ -49,3 +49,6 @@ dist
 
 
 storybook-static
+
+# web component
+apps/dev-extreme/node_modules

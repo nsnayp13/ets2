@@ -24,6 +24,14 @@ export const siteRoutes: Route[] = [
     resolve: { brands: BrandsResolver },
   },
   {
+    path: 'delivery',
+    loadComponent: () =>
+      import('./delivery/delivery.component').then(
+        m => m.DeliveryComponent,
+      ),
+    resolve: { brands: BrandsResolver },
+  },
+  {
     path: 'provider',
     loadComponent: () =>
       import('./provider/provider.component').then(

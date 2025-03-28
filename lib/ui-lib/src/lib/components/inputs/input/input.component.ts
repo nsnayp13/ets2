@@ -36,11 +36,7 @@ export class InputComponent {
 	@Output() public blurInput = new EventEmitter<any>();
 
 	public constructor(
-		// Retrieve the dependency only from the local injector,
-		// not from parent or ancestors.
 		@Self()
-		// We want to be able to use the component without a form,
-		// so we mark the dependency as optional.
 		@Optional()
 		private readonly ngControl: NgControl,
 	) {

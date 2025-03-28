@@ -57,33 +57,16 @@ export class HeaderComponent {
 		this.isScrolled = window.scrollY > 50;
 	}
 
-	// menuItems = [
-	// 	{ label: 'Главная', link: '/' },
-	// 	{ label: 'О нас', link: '/about' },
-	// 	{
-	// 		label: 'Услуги!',
-	// 		link: '/services',
-	// 		submenu: [
-	// 			{ label: 'Веб-разработка', link: '/services/web' },
-	// 			{ label: 'Маркетинг', link: '/services/marketing' },
-	// 			{ label: 'Дизайн', link: '/services/design' },
-	// 		],
-	// 	},
-	// 	{ label: 'Контакты', link: '/contact' },
-	// ];
-
 	menuItems = [
 		{ label: 'Главная', link: '/' },
 		{ label: 'Бренды', link: '/brands' },
-		{ label: 'Доставка', link: '/brand' },
-		{ label: 'Контакты', link: '/brand' },
-		{ label: 'Новости', link: '/brand' },
-		{ label: 'Акции', link: '/brand' },
-		{ label: 'Заявки', link: '/brand' },
-		{ label: 'Ремонт КПП', link: '/brand' },
-		{ label: 'Партнерам', link: '/brand' },
+		{ label: 'Доставка', link: '/delivery' },
+		{ label: 'Контакты', link: '/contacts' },
+		{ label: 'Ремонт КПП', link: '/remont' },
+		{ label: 'Партнерам', link: '/provider' },
 		{ label: 'Админ панель', link: '/admin' },
-	];
+	]
+  // submenu: [] для 2-гс уровня
 
 	price = 10000;
 	quantity = 1;

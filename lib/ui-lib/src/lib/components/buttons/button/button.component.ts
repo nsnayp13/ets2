@@ -9,9 +9,9 @@ import { CommonModule } from '@angular/common';
 	styleUrl: './button.component.scss',
 })
 export class ButtonComponent {
-  @Input() size: 'sm' | 'md' | 'lg' = 'md'; // Размер кнопки
-  @Input() type: 'primary' | 'secondary' | 'danger' = 'primary'; // Тип кнопки
-  @Input() disabled = false; // Состояние кнопки (disabled)
+  @Input() size: 'sm' | 'md' | 'lg' = 'md';
+  @Input() type: 'primary' | 'secondary' | 'danger' = 'primary';
+  @Input() disabled = false;
 
   @Output() buttonClicked = new EventEmitter<string>();
 

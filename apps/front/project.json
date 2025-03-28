@@ -21,7 +21,11 @@
 					"apps/front/src/assets",
 					"apps/front/src/manifest.webmanifest"
 				],
-				"styles": ["apps/front/src/styles.scss"],
+				"styles": [
+          "node_modules/ngx-owl-carousel-o/lib/styles/prebuilt-themes/owl.carousel.min.css",
+          "node_modules/ngx-owl-carousel-o/lib/styles/prebuilt-themes/owl.theme.default.min.css",
+          "apps/front/src/styles.scss"
+        ],
 				"stylePreprocessorOptions": {
 					"includePaths": ["apps/front/src/styles"]
 				},

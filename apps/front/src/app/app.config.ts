@@ -18,12 +18,13 @@ import { IConfig, provideEnvironmentNgxMask } from 'ngx-mask';
 import { jwtInterceptor } from '@app/core/interceptors/jwt.interceptor';
 import { JWT_OPTIONS, JwtHelperService } from '@auth0/angular-jwt';
 import { CustomHttpUrlGeneratorService } from '@app/core/entity/custom-http-url-generator.service';
-import { provideAnimations, provideNoopAnimations } from '@angular/platform-browser/animations';
-import { ChevronDown, ChevronRight, LucideAngularModule, User, Search, History, ShoppingCart,
-         CircleHelp, AlertCircle, HelpCircle, FileText, Contact, Gift, LogOut, FileUser,
-          SlidersHorizontal, MonitorCog, ChartNoAxesCombined, BookText, ListTodo
-        } from 'lucide-angular';
-import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+import { provideAnimations,  } from '@angular/platform-browser/animations';
+import {
+  ChevronDown, ChevronRight, LucideAngularModule, User, Search, History, ShoppingCart,
+  CircleHelp, AlertCircle, HelpCircle, FileText, Contact, Gift, LogOut, FileUser,
+  SlidersHorizontal, MonitorCog, ChartNoAxesCombined, BookText, ListTodo, Warehouse, Phone, CalendarClock,
+  MapPinHouse, ChevronUp,
+} from 'lucide-angular';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -59,9 +60,10 @@ export const appConfig: ApplicationConfig = {
 			registrationStrategy: 'registerWhenStable:30000',
 		}),
 		provideAnimations(),
-		importProvidersFrom(LucideAngularModule.pick({ ChevronRight, ChevronDown, User, Search, History,
+    importProvidersFrom(LucideAngularModule.pick({ ChevronRight, ChevronDown, ChevronUp, User, Search, History,
       ShoppingCart, CircleHelp, HelpCircle, AlertCircle, FileText, Contact, Gift, LogOut, FileUser,
-      SlidersHorizontal, MonitorCog, ChartNoAxesCombined, BookText, ListTodo
+      SlidersHorizontal, MonitorCog, ChartNoAxesCombined, BookText, ListTodo, CalendarClock, Phone, Warehouse,
+      MapPinHouse
     })),
 	],
 };

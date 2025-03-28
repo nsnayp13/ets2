@@ -10,4 +10,7 @@ import { CommonModule } from '@angular/common';
 })
 export class HeadlineComponent {
   @Input() level: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' = 'h2';
+  @Input() align: 'text-left' | 'text-center' | 'text-right' = 'text-left';
+  @Input() color: string = 'text-black-500';
+  @Input() caps: 'uppercase' | 'lowercase' | 'capitalize' = 'uppercase';
 }

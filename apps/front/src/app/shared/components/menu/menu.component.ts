@@ -1,16 +1,16 @@
-import { ChangeDetectionStrategy, Component, HostListener, Input, OnInit } from '@angular/core';
-import { NgClass, NgForOf, NgIf } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, HostListener, Inject, Input, OnInit, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser, NgClass, NgForOf, NgIf } from '@angular/common';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 
 @Component({
 	selector: 'ets-menu',
-	imports: [NgClass, RouterLink, NgIf, NgForOf],
+	imports: [NgClass, RouterLink, NgIf, NgForOf, RouterLinkActive],
 	templateUrl: './menu.component.html',
 	styleUrl: './menu.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
-export class MenuComponent implements OnInit {
+export class MenuComponent {
 	@Input() open: boolean | undefined;
 
 	@Input() menuItems: {
@@ -23,23 +23,27 @@ export class MenuComponent implements OnInit {
 	isMenuVisible = true;
 
 	lastScrollY = 0;
-	screenWidth = window.innerWidth; // Отслеживаем ширину экрана
+	isBrowser: boolean = false;
 
-	ngOnInit() {
-		console.log('menuItems', this.menuItems);
+  screenWidth: number | undefined;
+
+	constructor(@Inject(PLATFORM_ID) private platformId: any) {
+    this.isBrowser = isPlatformBrowser(this.platformId);
+
+    if (this.isBrowser) {
+      this.screenWidth = window.innerWidth;
+    }
+
 	}
 
-	// Закрываем меню при изменении размера экрана
 	@HostListener('window:resize', ['$event'])
 	onResize(event: any) {
 		this.screenWidth = event.target.innerWidth;
-		if (this.screenWidth >= 768) {
-			// Закрываем меню при расширении экрана на Desktop
+		if (this.screenWidth! >= 768) {
 			this.isMenuOpen = false;
 		}
 	}
 
-	// Отслеживание скролла (плавающее меню)
 	@HostListener('window:scroll', [])
 	onWindowScroll() {
 		const currentScrollY = window.scrollY;
@@ -49,7 +53,6 @@ export class MenuComponent implements OnInit {
 
 	expandedItems: { [key: string]: boolean } = {}; // Храним состояние открытых пунктов
 
-	// Переключение подменю на мобильных
 	toggleSubmenu(index: number) {
 		this.expandedItems[index] = !this.expandedItems[index];
 	}

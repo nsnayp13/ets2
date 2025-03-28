@@ -10,12 +10,12 @@ import { FormsModule } from '@angular/forms';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SelectDataPickerComponent {
-	@Input() dates: string[] = []; // Массив доступных дат
+	@Input() dates: string[] = [];
   @Input() placeholder = '';
-  @Output() dateChange = new EventEmitter<string>(); // Событие при выборе даты
+  @Output() dateChange = new EventEmitter<string>();
 
 	onDateChange(event: Event) {
 		const target = event.target as HTMLSelectElement;
-		this.dateChange.emit(target.value); // Отправляем новую дату родителю
+		this.dateChange.emit(target.value);
 	}
 }

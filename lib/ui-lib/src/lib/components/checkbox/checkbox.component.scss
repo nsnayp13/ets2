@@ -1,0 +1,18 @@
+.custom-checkbox {
+  @apply appearance-none bg-white border border-gray-100 rounded-md
+  checked:bg-blue-500 checked:border-transparent focus:outline-none
+  flex items-center justify-center transition-all;
+}
+
+.custom-checkbox::after {
+  content: "✓";
+  @apply text-white text-sm font-bold opacity-0 transition-opacity;
+}
+
+.custom-checkbox:checked::after {
+  @apply opacity-100;
+}
+
+.label-text {
+  @apply font-normal text-gray-900 dark:text-white;
+}

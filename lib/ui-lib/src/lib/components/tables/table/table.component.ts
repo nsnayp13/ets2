@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TableColumn } from '@ui/components/table/table.types';
 import { NumberFormatPipe } from '@app/shared/pipe/number-format.pipe';
+import { TableColumn } from '@ui/components/tables/table/table.types';
 
 
 @Component({
@@ -16,7 +16,7 @@ export class TableComponent {
 	 * Данные для отображения в таблице.
 	 */
 	@Input() data: any[] = [];
-	@Input() colorBorder = ''; // Начальный цвет (можно задать по умолчанию)
+	@Input() colorBorder = '';
   @Input() numberColumnsFormat: string[] = []; // Поля, к которым применяется numberFormat
 
 	/**

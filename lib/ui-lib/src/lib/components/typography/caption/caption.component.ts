@@ -12,5 +12,5 @@ export class CaptionComponent {
 	@Input() textSize: string = 'text-base';
 	@Input() fontWeight: 'font-normal' | 'font-semibold' | 'font-bold' = 'font-normal';
   @Input() align: 'text-left' | 'text-center' | 'text-right' = 'text-left';
-  @Input() textColor: string = 'text-black';
+  @Input() color: string = 'text-black';
 }

@@ -5,8 +5,8 @@ import { TextComponent } from '@ui/components/typography/text/text.component';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { VListComponent } from '@ui/components/v-list/v-list.component';
 import { HrComponent } from '@ui/components/hr/hr.component';
-import { TBannerComponent } from '@ui/components/t-banner/t-banner.component';
 import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
+import { SliderComponent } from '@ui/components/slider/slider.component';
 
 @Component({
 	selector: 'ets-remont',
@@ -17,8 +17,8 @@ import { CaptionComponent } from '@ui/components/typography/caption/caption.comp
 		HeadlineComponent,
 		VListComponent,
 		HrComponent,
-		TBannerComponent,
 		CaptionComponent,
+		SliderComponent,
 	],
 	templateUrl: './remont.component.html',
 	styleUrl: './remont.component.scss',

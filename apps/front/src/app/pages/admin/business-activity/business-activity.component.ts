@@ -10,8 +10,6 @@ import {Observable, switchMap} from 'rxjs';
 import {animate, state, style, transition, trigger} from '@angular/animations';
 import {LucideAngularModule} from 'lucide-angular';
 import {BusinessActivityFacade} from '@app/pages/admin/business-activity/business-activity.facade';
-import {TableColumn} from '@ui/components/table/table.types';
-import {TableComponent} from '@ui/components/table/table.component';
 import {HeadlineComponent} from '@ui/components/typography/headline/headline.component';
 import {CardComponent} from '@ui/components/card/card.component';
 import {ProgressBarComponent} from '@ui/components/analytics/progress-bar/progress-bar.component';
@@ -23,6 +21,8 @@ import { EmptyDataComponent } from '@ui/components/empty-data/empty-data.compone
 import { TextComponent } from '@ui/components/typography/text/text.component';
 import 'moment/locale/ru';
 import { LazyLoadingScriptService } from '@app/pages/admin/user-ext/lazy-loading-scripts.service';
+import { TableColumn } from '@ui/components/tables/table/table.types';
+import { TableComponent } from '@ui/components/tables/table/table.component';
 
 
 @Component({

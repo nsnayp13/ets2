@@ -1,0 +1,79 @@
+<lib-tabs>
+  @for (location of locations; track $index) {
+
+    <ng-template #tab>{{ location.city }}</ng-template>
+
+    <ng-template #tabContent>
+
+      <div class="manager">
+
+        <div class="grid-cols-auto managers">
+
+          @for(contact of location.contacts; track $index) {
+            <lib-card>
+              индекс - {{ $index }}
+
+              <div>
+                <div>
+                  <img [src]="contact.photo" [alt]="'Image'" class="w-full sm:w-3/4 md:w-1/2 lg:w-1/3 xl:w-1/4 mx-auto h-auto min-h-[150px] rounded-sm">
+                </div>
+                <div>
+                  <span>{{ contact.name }}</span>
+                  <span>{{ contact.phone }}</span>
+                </div>
+              </div>
+              <div>Телефон</div>
+              <div>Email</div>
+
+            </lib-card>
+          }
+
+        </div>
+
+        <div class="carousel block sm:hidden w-full overflow-hidden mt-2">
+          <lib-slider [items]="managers" [itemTemplate]="brandTemplate" [customOptions]="carouselOptions()"></lib-slider>
+
+          <ng-template #brandTemplate let-img>
+            <lib-card>
+              <div>
+                <div>
+                  <img [src]="img.src" [alt]="img.alt || 'Image'" class="w-full sm:w-3/4 md:w-1/2 lg:w-1/3 xl:w-1/4 mx-auto h-auto min-h-[150px] rounded-sm">
+                </div>
+                <div>
+                  <span>FIO</span>
+                  <span>Должность</span>
+                </div>
+              </div>
+              <div>Телефон</div>
+              <div>Email</div>
+
+            </lib-card>
+          </ng-template>
+          </div>
+      </div>
+
+
+      <div class="map relative">
+
+        <!-- Контактный блок с черным фоном -->
+        <div class="static sm:absolute top-0 right-[16%] h-full bg-black-900 text-white p-4 flex items-center justify-center z-1 pointer-events-none touch-none">
+          <div style="user-select: text" class="text-center">
+            <h2 class="text-2xl font-bold">Контакты</h2>
+            <p>{{ location.address.street }}</p>
+            <p>{{ location.address.schedule }}</p>
+
+            @for (contact of location.contacts; track $index) {
+              <div class="flex items-center space-x-2 h-4">
+                <img [src]="contact.photo" alt="{{ contact.name }}" class="w-10 h-10 rounded-full">
+                <span>{{ contact.name }} ({{ contact.phone }})</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <iframe [src]="sanitizeUrl(location.mapLinks)" width="100%" height="250px" style="border:0;" allowfullscreen loading="lazy"></iframe>
+
+      </div>
+    </ng-template>
+  }
+</lib-tabs>

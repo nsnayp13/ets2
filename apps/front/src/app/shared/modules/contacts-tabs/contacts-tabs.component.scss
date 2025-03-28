@@ -1,0 +1,29 @@
+.hidden {
+  display: none;
+}
+
+.pointer-events-none {
+  pointer-events: all;
+  user-select: text;
+  touch-action: none;
+}
+
+.touch-none {
+  touch-action: none;
+}
+
+.managers {
+  @apply hidden sm:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 w-full mt-2;
+}
+
+.managers__item {
+  @apply flex items-center justify-center;
+}
+
+.grid-cols-auto {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.carousel {
+  @apply rounded-sm overflow-hidden
+}

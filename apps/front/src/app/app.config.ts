@@ -60,7 +60,7 @@ export const appConfig: ApplicationConfig = {
 			registrationStrategy: 'registerWhenStable:30000',
 		}),
 		provideAnimations(),
-		importProvidersFrom(LucideAngularModule.pick({ ChevronRight, ChevronDown, ChevronUp, User, Search, History,
+    importProvidersFrom(LucideAngularModule.pick({ ChevronRight, ChevronDown, ChevronUp, User, Search, History,
       ShoppingCart, CircleHelp, HelpCircle, AlertCircle, FileText, Contact, Gift, LogOut, FileUser,
       SlidersHorizontal, MonitorCog, ChartNoAxesCombined, BookText, ListTodo, CalendarClock, Phone, Warehouse,
       MapPinHouse

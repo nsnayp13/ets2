@@ -1,0 +1,9 @@
+<swiper-container
+  [attr.customOptions]="customOptions"
+>
+  <ng-container *ngFor="let item of items;">
+    <swiper-slide [attr.id]="item._id">
+      <ng-container *ngTemplateOutlet="itemTemplate; context: { $implicit: item }"></ng-container>
+    </swiper-slide>
+  </ng-container>
+</swiper-container>

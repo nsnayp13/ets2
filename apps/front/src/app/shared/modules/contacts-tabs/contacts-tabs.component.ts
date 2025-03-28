@@ -3,9 +3,9 @@ import { CommonModule } from '@angular/common';
 import { TabsComponent } from '@ui/components/tabs/tabs.component';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ILocation } from '@app/shared/modules/contacts-tabs/contacts-tabs.interface';
-import { SliderComponent } from '@ui/components/slider/slider.component';
 import { CardComponent } from '@ui/components/card/card.component';
 import { of } from 'rxjs';
+import { SliderComponent } from '@ui/components/sliders/slider/slider.component';
 
 @Component({
 	selector: 'ets-contacts-tabs',

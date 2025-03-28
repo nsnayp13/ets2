@@ -5,7 +5,7 @@ import { TagComponent } from '@ui/components/tag/tag.component';
 import { ImgComponent } from '@ui/components/img/img.component';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { ActivatedRoute } from '@angular/router';
-import { SliderComponent } from '@ui/components/slider/slider.component';
+import { SliderComponent } from '@ui/components/sliders/slider/slider.component';
 
 @Component({
 	selector: 'ets-brands',

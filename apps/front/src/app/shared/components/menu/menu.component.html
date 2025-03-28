@@ -1,6 +1,6 @@
 <!-- Основное вертикальное меню (Desktop) -->
 
-<nav class="space-x-4 md:flex hidden md:space-x-4 pl-2">
+<nav class="space-x-4 md:flex hidden md:space-x-4">
   <div *ngFor="let item of menuItems" class="relative group">
     <a [routerLink]="item.link || '#'"
        routerLinkActive="active"

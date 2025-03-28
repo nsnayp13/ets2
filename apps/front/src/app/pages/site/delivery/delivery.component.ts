@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { TextComponent } from '@ui/components/typography/text/text.component';
 import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
-import { SliderComponent } from '@ui/components/slider/slider.component';
+import { SliderComponent } from '@ui/components/sliders/slider/slider.component';
 
 @Component({
 	selector: 'ets-delivery',

@@ -1,26 +1,24 @@
 import {
-	AfterViewInit,
-	Component,
-	ComponentFactoryResolver,
-	Inject,
-	PLATFORM_ID,
-	ViewChild,
-	ViewContainerRef,
+  AfterViewInit,
+  Component,
+  ComponentFactoryResolver,
+  Inject,
+  PLATFORM_ID,
+  ViewChild,
+  ViewContainerRef,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { LocalStorageService } from '@app/core/services/local-storage.service';
 import { UntilDestroy } from '@ngneat/until-destroy';
-import { Router } from '@angular/router';
 import { ImgComponent } from '@ui/components/img/img.component';
 import { CarouselModule } from 'ngx-owl-carousel-o';
 import { animate, style, transition, trigger } from '@angular/animations';
-import { TBannerComponent } from '@ui/components/t-banner/t-banner.component';
-import { DivTableComponent } from '@ui/components/div-table/div-table.component';
+import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component';
+
 
 @UntilDestroy()
 @Component({
 	selector: 'app-start',
-	imports: [CommonModule, ImgComponent, CarouselModule, TBannerComponent],
+	imports: [CommonModule, ImgComponent, CarouselModule, SwiperComponent],
 	templateUrl: './start.component.html',
 	styleUrl: './start.component.css',
 	animations: [
@@ -41,8 +39,6 @@ export class StartComponent implements AfterViewInit {
 	constructor(
 		private componentFactoryResolver: ComponentFactoryResolver,
 		@Inject(PLATFORM_ID) platformId: any,
-		private readonly localStorageService: LocalStorageService,
-		private readonly router: Router,
 	) {
 		this.isBrowser = isPlatformBrowser(platformId);
 
@@ -69,14 +65,17 @@ export class StartComponent implements AfterViewInit {
 
 	imageBanner = [
 		{
+			id: '1',
 			src: 'https://siteapi.etsgroup.ru/media/images/site/%D0%91%D0%B0%D0%BD%D0%B5%D1%80%20%D0%9A%D0%9F%D0%9F_3%20(3).jpg',
 			alt: 'kpp',
 		},
 		{
+			id: '2',
 			src: 'https://siteapi.etsgroup.ru/media/images/site/%D0%91%D0%B0%D0%BD%D0%B5%D1%80_3%20%D0%BF%D0%BE%D0%B7%D0%B8%D1%86%D0%B8%D0%B8.jpg?r=1',
 			alt: 'gift',
 		},
 		{
+			id: '3',
 			src: 'https://siteapi.etsgroup.ru/media/images/site/%D0%91%D0%B0%D0%BD%D0%B5%D1%80_%D0%B1%D0%BE%D0%BD%D1%83%D1%81%D0%BD%D0%B0%D1%8F%2030.jpg',
 			alt: 'sale',
 		},
@@ -100,7 +99,7 @@ export class StartComponent implements AfterViewInit {
 		nav: false,
 		dots: false,
 		autoplay: true,
-		autoplayTimeout: 3000, // Задержка 3 секунды
+		autoplayTimeout: 6000, // Задержка 3 секунды
 		smartSpeed: 1000,
 		animateOut: 'fadeOut',
 		animateIn: 'fadeIn',
@@ -108,6 +107,12 @@ export class StartComponent implements AfterViewInit {
 			0: { items: 1, autoWidth: false },
 		},
 	};
+
+  swiperOptionsBrands = {
+    slidesPerView: 3, // ← camelCase формат
+    spaceBetween: 30,
+    navigation: true
+  };
 
 	carouselOptionsBrands = {
 		items: 1,

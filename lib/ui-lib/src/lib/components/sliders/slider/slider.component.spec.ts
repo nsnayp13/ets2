@@ -1,16 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { TBannerComponent } from './t-banner.component';
+import { SliderComponent } from './slider.component';
 
-describe('TBannerComponent', () => {
-	let component: TBannerComponent;
-	let fixture: ComponentFixture<TBannerComponent>;
+describe('SliderComponent', () => {
+	let component: SliderComponent;
+	let fixture: ComponentFixture<SliderComponent>;
 
 	beforeEach(async () => {
 		await TestBed.configureTestingModule({
-			imports: [TBannerComponent],
+			imports: [SliderComponent],
 		}).compileComponents();
 
-		fixture = TestBed.createComponent(TBannerComponent);
+		fixture = TestBed.createComponent(SliderComponent);
 		component = fixture.componentInstance;
 		fixture.detectChanges();
 	});

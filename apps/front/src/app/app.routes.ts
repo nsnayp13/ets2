@@ -1,8 +1,6 @@
 import { Route } from '@angular/router';
 import { LayoutComponent } from '@app/shared/layouts/layout/layout.component';
-import { AuthGuard } from '@app/core/guards/auth.guard';
 import { FullLayoutsComponent } from '@app/shared/layouts/full-layouts/full-layouts.component';
-import { siteRoutes } from '@app/pages/site/site.routes';
 
 export const appRoutes: Route[] = [
 	{ path: '', pathMatch: 'full', redirectTo: '' },
@@ -13,7 +11,7 @@ export const appRoutes: Route[] = [
 	{
 		path: '',
 		component: LayoutComponent,
-		canActivate: [AuthGuard],
+		// canActivate: [AuthGuard],
 		children: [
       {
         path: '',
@@ -35,7 +33,7 @@ export const appRoutes: Route[] = [
 	{
 		path: '',
 		component: LayoutComponent,
-		canActivate: [AuthGuard],
+		// canActivate: [AuthGuard],
 		children: [
 			{
 				path: 'not-permission',

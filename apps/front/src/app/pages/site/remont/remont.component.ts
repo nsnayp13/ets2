@@ -6,7 +6,7 @@ import { HeadlineComponent } from '@ui/components/typography/headline/headline.c
 import { VListComponent } from '@ui/components/v-list/v-list.component';
 import { HrComponent } from '@ui/components/hr/hr.component';
 import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
-import { SliderComponent } from '@ui/components/slider/slider.component';
+import { SliderComponent } from '@ui/components/sliders/slider/slider.component';
 
 @Component({
 	selector: 'ets-remont',

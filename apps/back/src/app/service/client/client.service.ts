@@ -95,6 +95,16 @@ export class ClientService {
 		return clientsNew;
 	}
 
+	async removeByUser(user: UserEntity): Promise<ClientEntity[]> {
+		const clientsAtFirstDayMonth = await this.firstDayMonthByUser(user);
+		const clientsNow = await this.currentByUser(user);
+		const clientsRemoved = clientsAtFirstDayMonth.filter(
+			c => !clientsNow.find(c1 => c1.id === c.id),
+		);
+
+		return clientsRemoved;
+	}
+
 	async callsByClients(
 		clients: ClientEntity[],
 		user: UserEntity,

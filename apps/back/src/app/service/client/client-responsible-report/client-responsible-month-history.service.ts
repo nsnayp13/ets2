@@ -267,6 +267,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			const clientsNew = await this.clientService.newByUser(user);
 			const clientsFDM = await this.clientService.firstDayMonthByUser(user);
 			const clientsAll = [...clientsFDM, ...clientsNew];
+			const clientsRemoved = await this.clientService.removeByUser(user);
 
 			const clientsHistory = await this.clientService.firstDayMonthByUserHistory(user);
 
@@ -307,13 +308,22 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				return a;
 			}, 0);
 
-			const potentialNegative = clientsAll.reduce((a, client) => {
+			let potentialNegative = clientsAll.reduce((a, client) => {
 				const potentialWas =
 					clientsHistory.find(h => h.client.id === client.id)?.potential ?? 0;
 				const diff = potentialWas - client.potential;
-				a = a + (diff > 0 ? diff : 0);
+				a = a + (diff < 0 ? +diff : 0);
 				return a;
 			}, 0);
+
+			potentialNegative =
+				potentialNegative +
+				clientsRemoved.reduce((a, client) => {
+					const potentialWas =
+						clientsHistory.find(h => h.client.id === client.id)?.potential ?? 0;
+					a = a + (potentialWas > 0 ? potentialWas : 0);
+					return a;
+				}, 0);
 
 			const costSum =
 				realizationClientsNow.reduce(

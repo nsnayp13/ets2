@@ -1,12 +1,15 @@
 import {
-	ChangeDetectionStrategy,
-	Component,
-	CUSTOM_ELEMENTS_SCHEMA,
-	Input,
-	OnInit,
-	TemplateRef,
+  afterNextRender, AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA, ElementRef, HostListener,
+  Input,
+  TemplateRef, ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import Swiper from 'swiper';
+import { register } from 'swiper/element/bundle';
+import { SwiperOptions } from 'swiper/types';
 
 @Component({
 	selector: 'lib-swiper',
@@ -14,22 +17,55 @@ import { CommonModule } from '@angular/common';
 	templateUrl: './swiper.component.html',
 	styleUrl: './swiper.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA]
+	schemas: [CUSTOM_ELEMENTS_SCHEMA],
+	standalone: true,
 })
-export class SwiperComponent implements OnInit {
-  @Input() items: any[] = [];
-  @Input() itemTemplate!: TemplateRef<any>;
-  @Input() customOptions: any = {
-    slidesPerView: 4,    // ← camelCase формат
-    spaceBetween: 30,
-    navigation: true
-  };
+export class SwiperComponent implements AfterViewInit {
+	@Input() items: any[] = [];
+	@Input() itemTemplate!: TemplateRef<any>;
+	@Input() options: Record<string, any> = {};
+	@Input() customOptions: SwiperOptions | undefined;
+	@Input() centeredSlideContent: boolean = true;
 
-  ngOnInit() {
-    console.log('customOptions', this.customOptions);
-  }
+	@ViewChild('swiperRef')
+	swiperRef: ElementRef | undefined;
 
-  trackById(index: number, item: any): string {
-    return item._id || index.toString();
-  }
+	@ViewChild(SwiperComponent) swiperComponent?: SwiperComponent;
+	swiper?: Swiper;
+
+	constructor(private el: ElementRef) {
+		afterNextRender(() =>
+			setTimeout(() => {
+				register();
+				Object.assign(this.swiperRef?.nativeElement, this.customOptions);
+				this.swiper = this.swiperRef?.nativeElement.swiper;
+			}, 100),
+		);
+	}
+
+	trackById(index: number, item: any): string {
+		return item._id || index.toString();
+	}
+
+	ngAfterViewInit() {
+		this.updateSwiper();
+	}
+
+	@HostListener('window:resize', ['$event'])
+	onResize() {
+		console.log('onResize swipe');
+		this.updateSwiper();
+	}
+
+	updateSwiper() {
+		setTimeout(() => {
+			console.log('updateSwiper this.swiperComponent', this.swiperComponent);
+			this.swiperComponent?.swiper?.update();
+
+			if (this.swiperComponent) {
+				console.log('swiperComponent.swiper.updateSwiper');
+				this.swiperComponent?.swiper?.update();
+			}
+		}, 100);
+	}
 }

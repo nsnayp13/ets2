@@ -28,7 +28,6 @@ export class BrandsComponent implements OnInit {
 
 	ngOnInit() {
 		this.brands = this.route.snapshot.data['brands'];
-		console.log('this.brands', this.brands);
 	}
 
 	carouselOptionsBrands = {

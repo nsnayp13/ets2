@@ -11,7 +11,6 @@ import { LucideAngularModule } from 'lucide-angular';
 		CommonModule,
 		HeadlineComponent,
 		VListComponent,
-		TextComponent,
 		LucideAngularModule,
 	],
 	templateUrl: './footer.component.html',

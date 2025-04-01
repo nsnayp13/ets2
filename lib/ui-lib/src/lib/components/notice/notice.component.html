@@ -1,7 +1,7 @@
 <div class="notice {{ type }}">
 	<span *ngIf="isLabeled" class="icon"></span>
+
 	<div class="message">
-		<lib-text *ngIf="title" [size]="size" weight="semi-bold">{{ title }}</lib-text>
 		<lib-text *ngIf="text" [size]="size" weight="medium">{{ text }}</lib-text>
 	</div>
 	<lib-icon *ngIf="isLabeled" height="12" name="close" (click)="closeNotice()"></lib-icon>

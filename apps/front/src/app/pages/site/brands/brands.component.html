@@ -18,11 +18,11 @@
 
 <div class="block sm:hidden w-full overflow-hidden mt-2">
   <div class="carousel">
-    <lib-t-banner
+    <lib-slider
       [items]="brands"
       [customOptions]="carouselOptionsBrands"
       [itemTemplate]="brandTemplate">
-    </lib-t-banner>
+    </lib-slider>
 
     <ng-template #brandTemplate let-img>
       <lib-card class="brands__item p-2">

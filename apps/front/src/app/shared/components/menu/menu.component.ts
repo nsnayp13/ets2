@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, HostListener, Input, OnInit } from '@angular/core';
-import { NgClass, NgForOf, NgIf } from '@angular/common';
+import { ChangeDetectionStrategy, Component, HostListener, Inject, Input, OnInit, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser, NgClass, NgForOf, NgIf } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
 @Component({
@@ -10,7 +10,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
-export class MenuComponent implements OnInit {
+export class MenuComponent {
 	@Input() open: boolean | undefined;
 
 	@Input() menuItems: {
@@ -23,17 +23,23 @@ export class MenuComponent implements OnInit {
 	isMenuVisible = true;
 
 	lastScrollY = 0;
-	screenWidth = window.innerWidth;
+	isBrowser: boolean = false;
 
-	ngOnInit() {
-		console.log('menuItems', this.menuItems);
+  screenWidth: number | undefined;
+
+	constructor(@Inject(PLATFORM_ID) private platformId: any) {
+    this.isBrowser = isPlatformBrowser(this.platformId);
+
+    if (this.isBrowser) {
+      this.screenWidth = window.innerWidth;
+    }
+
 	}
 
 	@HostListener('window:resize', ['$event'])
 	onResize(event: any) {
 		this.screenWidth = event.target.innerWidth;
-		if (this.screenWidth >= 768) {
-			// Закрываем меню при расширении экрана на Desktop
+		if (this.screenWidth! >= 768) {
 			this.isMenuOpen = false;
 		}
 	}

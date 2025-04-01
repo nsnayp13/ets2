@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TableColumn } from '@ui/components/table/table.types';
 import { NumberFormatPipe } from '@app/shared/pipe/number-format.pipe';
+import { TableColumn } from '@ui/components/tables/table/table.types';
 
 
 @Component({

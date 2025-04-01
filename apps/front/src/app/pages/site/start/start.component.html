@@ -1,32 +1,34 @@
 
-<div class="carousel hidden sm:block rounded-sm overflow-hidden">
-	<lib-t-banner [items]="imageBanner" [itemTemplate]="bannerTemplate" [customOptions]="carouselOptionsBanner"></lib-t-banner>
+<!--<div class="carousel hidden sm:block rounded-sm overflow-hidden">-->
+<!--	<lib-slider [items]="imageBanner" [itemTemplate]="bannerTemplate" [customOptions]="carouselOptionsBanner"></lib-slider>-->
 
-	<ng-template #bannerTemplate let-img>
-		<img [src]="img.src" [alt]="img.alt || 'Image'" class="w-full sm:w-3/4 md:w-1/2 lg:w-1/3 xl:w-1/4 mx-auto h-auto min-h-[150px] rounded-sm">
-	</ng-template>
-
-</div>
+<!--	<ng-template #bannerTemplate let-img>-->
+<!--		<img [src]="img.src" [alt]="img.alt || 'Image'" class="w-full sm:w-3/4 md:w-1/2 lg:w-1/3 xl:w-1/4 mx-auto h-auto min-h-[150px] rounded-sm">-->
+<!--	</ng-template>-->
+<!--</div>-->
 
 <div class="banner mt-2">
   <lib-img [src]="'https://old.etsgroup.ru/assets/img/ets.jpg'" height="250px"></lib-img>
 </div>
 
 <div class="grid-cols-auto brands">
-	@for (imageBrand of imageBrands; track imageBrand.src) {
+	@for (imageBrand of imageBrands; track $index) {
 		<div class="brands__item brands__item--small">
 			<lib-img [src]="imageBrand.src"></lib-img>
 		</div>
 	}
 </div>
 
-<div class="block sm:hidden w-full overflow-hidden mt-2">
+<div class="block md:hidden w-full overflow-hidden mt-2">
 	<div class="carousel">
-		<lib-t-banner [items]="imageBrands" [itemTemplate]="brandTemplate" [customOptions]="carouselOptionsBrands"></lib-t-banner>
-
-		<ng-template #brandTemplate let-img>
-			<img [src]="img.src" [alt]="img.alt || 'Image'" class="w-full sm:w-3/4 md:w-1/2 lg:w-1/3 xl:w-1/4 mx-auto h-auto min-h-[150px] rounded-sm">
-		</ng-template>
+  <lib-swiper [items]="imageBrands"
+              [itemTemplate]="brandTemplate"
+              [customOptions]="swiperOptionsBrands"
+              [centeredSlideContent]="true"
+  ></lib-swiper>
+  <ng-template #brandTemplate let-img>
+    <img [src]="img.src" [alt]="img.alt || 'Image'" class="min-h-[150px] rounded-sm">
+  </ng-template>
 	</div>
 </div>
 
@@ -37,3 +39,8 @@
 
 <!--  <lib-button (click)="loadTableUserExt()" class="load-table" type="secondary" size="medium">Add Table</lib-button>-->
 </div>
+
+<!--<div>-->
+<!--	<ets-contacts-tabs></ets-contacts-tabs>-->
+<!--</div>-->
+

@@ -3,8 +3,8 @@ import { CommonModule } from '@angular/common';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { HrComponent } from '@ui/components/hr/hr.component';
 import { ImgComponent } from '@ui/components/img/img.component';
-import { TBannerComponent } from '@ui/components/t-banner/t-banner.component';
 import { TextComponent } from '@ui/components/typography/text/text.component';
+import { SliderComponent } from '@ui/components/sliders/slider/slider.component';
 
 @Component({
 	selector: 'ets-provider',
@@ -13,8 +13,8 @@ import { TextComponent } from '@ui/components/typography/text/text.component';
 		HeadlineComponent,
 		HrComponent,
 		ImgComponent,
-		TBannerComponent,
 		TextComponent,
+		SliderComponent,
 	],
 	templateUrl: './provider.component.html',
 	styleUrl: './provider.component.scss',

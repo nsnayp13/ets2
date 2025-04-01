@@ -1,0 +1,10 @@
+<owl-carousel-o (translated)="onSlideChange()" *ngIf="carouselVisible && minWidthForUpdate" [options]="customOptions" class="carousel min-h-[150px]">
+    @for (item of items; track $index) {
+    <ng-template carouselSlide>
+      <div [id]="item._id">{{ item._id }}</div>
+      <ng-container *ngTemplateOutlet="itemTemplate; context: {$implicit: item}"></ng-container>
+    </ng-template>
+    }
+</owl-carousel-o>
+
+

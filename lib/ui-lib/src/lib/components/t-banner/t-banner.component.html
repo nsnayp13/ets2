@@ -1,8 +1,0 @@
- <owl-carousel-o *ngIf="carouselVisible && minWidthForUpdate" [options]="customOptions" class="carousel min-h-[150px]">
-    <ng-container *ngFor="let item of items">
-      <ng-template carouselSlide>
-        <ng-container *ngTemplateOutlet="itemTemplate; context: {$implicit: item}"></ng-container>
-      </ng-template>
-
-    </ng-container>
-  </owl-carousel-o>

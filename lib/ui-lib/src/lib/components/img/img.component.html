@@ -7,18 +7,32 @@
   ]"
 >
 
-  <figure class="relative transition-all duration-300 cursor-pointer filter grayscale-[0.3] hover:grayscale-0">
-    <a href="#">
-      <img
-        class="rounded-sm img"
-        *ngIf="!isError; else placeholder"
-        [src]="src"
-        [alt]="alt"
-        [style.width]="width"
-        [style.height]="height"
-        (error)="onError()"
-      >
-    </a>
+  <figure class="relative transition-all duration-300 filter grayscale-[0.3] hover:grayscale-0">
+    <ng-container *ngIf="!isError; else placeholder">
+      <ng-container *ngIf="isEtsImgBox; else noIsEtsImgBox">
+          <img
+            class="rounded-sm img text-start"
+            [src]="src"
+            [alt]="alt"
+            [style.width]="width"
+            etsImgbox modalSize="large"
+            [style.height]="height"
+            (error)="onError()"
+          >
+      </ng-container>
+
+      <ng-template #noIsEtsImgBox>
+          <img
+            class="rounded-sm img"
+            [src]="src"
+            [alt]="alt"
+            [style.width]="width"
+            [style.height]="height"
+            (error)="onError()"
+          >
+      </ng-template>
+    </ng-container>
+
     <figcaption class="absolute px-4 text-lg text-white bottom-6">
       <lib-caption>
         <ng-content></ng-content>

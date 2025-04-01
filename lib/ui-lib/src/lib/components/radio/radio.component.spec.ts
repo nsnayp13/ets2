@@ -1,16 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { TBannerComponent } from './t-banner.component';
+import { RadioComponent } from './radio.component';
 
-describe('TBannerComponent', () => {
-	let component: TBannerComponent;
-	let fixture: ComponentFixture<TBannerComponent>;
+describe('RadioComponent', () => {
+	let component: RadioComponent;
+	let fixture: ComponentFixture<RadioComponent>;
 
 	beforeEach(async () => {
 		await TestBed.configureTestingModule({
-			imports: [TBannerComponent],
+			imports: [RadioComponent],
 		}).compileComponents();
 
-		fixture = TestBed.createComponent(TBannerComponent);
+		fixture = TestBed.createComponent(RadioComponent);
 		component = fixture.componentInstance;
 		fixture.detectChanges();
 	});

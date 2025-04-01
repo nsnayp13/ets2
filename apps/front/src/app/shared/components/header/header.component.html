@@ -10,7 +10,7 @@
       <lib-caption
         class="w-36 hidden md:flex max-w-md"
         [textSize]="'text-[9px]'"
-        [textColor]="'text-black-500'">
+        [color]="'text-black-500'">
         ЗАПЧАСТИ ДЛЯ ГРУЗОВОЙ И СПЕЦИАЛИЗИРОВАННОЙ ТЕХНИКИ
       </lib-caption>
     </div>
@@ -58,13 +58,13 @@
     </div>
 
     <ng-container *ngIf="isPopupOpen">
-      <lib-card #popupMenu class="absolute w-full top-[4.2rem] rounded z-10 shadow-md">
+      <lib-card #popupMenu class="absolute w-full top-[4.2rem] rounded z-10 shadow-md" [color]="'bg-white'">
         <div class="flex-[4] w-full">
 
           <div class="columns-1 sm:columns-2 gap-2 max-h-64 overflow-auto w-[80%]">
             <div *ngFor="let item of menuItemsPopup" class="break-inside-avoid flex items-center gap-2 mb-2">
               <lucide-icon [name]="item.icon" class="w-4 h-4 text-black-500"></lucide-icon>
-              <span class="font-semibold text-blue-500 cursor-pointer" [routerLink]="item.url">{{ item.label }}</span>
+              <span class="text-blue-100 cursor-pointer" [routerLink]="item.url">{{ item.label }}</span>
             </div>
           </div>
 

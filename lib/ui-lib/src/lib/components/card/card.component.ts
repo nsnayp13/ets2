@@ -18,4 +18,7 @@ export class CardComponent {
 	@HostBinding('style.border-radius')
 	@Input()
 	public radius = '4px';
+
+  @HostBinding('class')
+  @Input() color = 'bg-slate-500'; // Значение по умолчанию
 }

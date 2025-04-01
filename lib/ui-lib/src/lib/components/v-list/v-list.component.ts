@@ -13,6 +13,7 @@ interface IItem {
 	templateUrl: './v-list.component.html',
 	styleUrl: './v-list.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: true
 })
 export class VListComponent {
 	@Input() items: IItem[] = [];

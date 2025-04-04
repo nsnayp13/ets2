@@ -68,7 +68,5 @@ export class SliderComponent implements OnInit, AfterViewInit {
     this.refreshCarousel();
   }
 
-  onSlideChange() {
-    console.log('onSlideChange');
-  }
+  onSlideChange() {}
 }

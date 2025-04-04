@@ -13,7 +13,7 @@ export class CardComponent {
 
 	@HostBinding('style.padding')
 	@Input()
-	public padding = '16px';
+	public padding = '12px';
 
 	@HostBinding('style.border-radius')
 	@Input()

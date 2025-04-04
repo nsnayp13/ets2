@@ -1,14 +1,7 @@
 <p [ngClass]="[
-  size === 'text-' + size ? 'text-[16px] leading-[22px]' :
-  size === 'text-' + size ? 'text-[14px] leading-[20px]' :
-  size === 'text-' + size ? 'text-[13px] leading-[18px]' :
-  'text-[10px] leading-[11px]',
-
-  weight === 'semi-bold' ? 'font-semibold' :
-  weight === 'medium' ? 'font-medium' :
-  'font-normal',
-
-  color === 'gray' ? 'text-gray-500' : 'text-black'
+  getSizeClass(size),
+  getWeightClass(weight),
+  getColorClass(color)
 ]">
   <ng-content></ng-content>
 </p>

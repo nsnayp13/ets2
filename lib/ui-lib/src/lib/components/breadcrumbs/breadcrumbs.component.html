@@ -1,0 +1,13 @@
+<nav class="breadcrumbs">
+  <ul class="flex items-center space-x-2">
+    <li *ngFor="let crumb of crumbs; let last = last" class="breadcrumb-item">
+      <a *ngIf="crumb.link && !last" [routerLink]="crumb.link" class="breadcrumb-link">
+        {{ crumb.label }}
+      </a>
+      <span *ngIf="!crumb.link || last" class="breadcrumb-text">
+        {{ crumb.label }}
+      </span>
+      <lucide-icon *ngIf="!last" name="chevron-right" class="breadcrumb-icon"></lucide-icon>
+    </li>
+  </ul>
+</nav>

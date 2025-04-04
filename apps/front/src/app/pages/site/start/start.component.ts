@@ -14,12 +14,23 @@ import { CarouselModule } from 'ngx-owl-carousel-o';
 import { animate, style, transition, trigger } from '@angular/animations';
 import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component';
 import { SwiperOptions } from 'swiper/types';
+import { ContactsTabsComponent } from '@app/shared/modules/contacts-tabs/contacts-tabs.component';
+import { SliderComponent } from '@ui/components/sliders/slider/slider.component';
+import { ModalComponent } from '@ui/components/modals/modal/modal.component';
 
 
 @UntilDestroy()
 @Component({
 	selector: 'app-start',
-	imports: [CommonModule, ImgComponent, CarouselModule, SwiperComponent],
+	imports: [
+		CommonModule,
+		ImgComponent,
+		CarouselModule,
+		SwiperComponent,
+		ContactsTabsComponent,
+		SliderComponent,
+		ModalComponent,
+	],
 	templateUrl: './start.component.html',
 	styleUrl: './start.component.css',
 	animations: [
@@ -114,29 +125,38 @@ export class StartComponent implements AfterViewInit {
 		},
 	};
 
-  swiperOptionsBrands: SwiperOptions = {
-    slidesPerView: 1,
-    spaceBetween: 10,
-    pagination: {
-      clickable: true,
-    },
-    breakpoints: {
-      "@0.00": {
-        slidesPerView: 1,
-        spaceBetween: 10,
-      },
-      "@0.75": {
-        slidesPerView: 2,
-        spaceBetween: 20,
-      },
-      "@1.00": {
-        slidesPerView: 3,
-        spaceBetween: 40,
-      },
-      "@1.50": {
-        slidesPerView: 4,
-        spaceBetween: 50,
-      },
-    },
+	swiperOptionsBrands: SwiperOptions = {
+		slidesPerView: 1,
+		spaceBetween: 10,
+		pagination: {
+			clickable: true,
+		},
+		breakpoints: {
+			'@0.00': {
+				slidesPerView: 1,
+				spaceBetween: 10,
+			},
+			'@0.75': {
+				slidesPerView: 2,
+				spaceBetween: 20,
+			},
+			'@1.00': {
+				slidesPerView: 3,
+				spaceBetween: 40,
+			},
+			'@1.50': {
+				slidesPerView: 4,
+				spaceBetween: 50,
+			},
+		},
+	};
+
+  // Для тестирования
+  modalOpen = false;
+
+  handleSave() {}
+  openModal() {
+    this.modalOpen = true;
   }
+
 }

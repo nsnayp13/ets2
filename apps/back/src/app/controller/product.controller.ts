@@ -13,7 +13,7 @@ import { ProductService } from '../service/product/product.service';
 import { OfferService } from '../service/offer/offer.service';
 import { ClientService } from '../service/client/client.service';
 import { UserEntity } from '../service/user/user.entity';
-import { RealizationEntity } from '../service/testEntity/realization.entity';
+import { RealizationEntity } from '../service/realization/realization.entity';
 import { CallEntity } from '../service/entity/call.entity';
 
 export type ProductFind = {

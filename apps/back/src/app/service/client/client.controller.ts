@@ -1,12 +1,14 @@
-import { Body, Controller, Get, Param, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { ClientResponsibleReportResponseDto } from '../service/client/client-responsible-report/client-responsible-report-response.dto';
-import { ClientResponsibleMonthHistoryService } from '../service/client/client-responsible-report/client-responsible-month-history.service';
-import { ClientService } from '../service/client/client.service';
-import { AvitoService } from '../service/avito/avito.service';
-import { UpdateClientResponsibleDto } from '../service/client/client-responsible-report/update-client-responsible.dto';
+import { ClientResponsibleReportResponseDto } from './client-responsible-report/client-responsible-report-response.dto';
+import { ClientResponsibleMonthHistoryService } from './client-responsible-report/client-responsible-month-history.service';
+import { ClientService } from './client.service';
+import { AvitoService } from '../avito/avito.service';
+import { UpdateClientResponsibleDto } from './client-responsible-report/update-client-responsible.dto';
+import { ContractorFilterDto } from './contractor/contractor-filter.dto';
+import { ClientFilterDto } from './client-filter.dto';
 
-@ApiTags('client')
+@ApiTags('Client')
 @Controller('client')
 export class ClientController {
 	constructor(
@@ -43,6 +45,17 @@ export class ClientController {
 	@ApiOperation({ summary: 'Обновить плановые показатели' })
 	updateClientReport(@Param('id') id: number, @Body() updateDto: UpdateClientResponsibleDto) {
 		return this.clientResponsibleMonthHistoryService.update(id, updateDto);
+	}
+
+	@ApiResponse({
+		status: 200,
+		description: 'filter',
+		type: 'array',
+		isArray: true,
+	})
+	@Post('filter')
+	async filter(@Body() filter: ClientFilterDto): Promise<any> {
+		return await this.clientService.filter(filter);
 	}
 
 	@Get('test')

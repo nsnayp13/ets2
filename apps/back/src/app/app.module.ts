@@ -19,7 +19,7 @@ import { UserMapper } from './service/user/user.mapper';
 import { UserExtMapper } from './service/user-ext/user-ext.mapper';
 import { Ka1cController } from './controller/ka1c.controller';
 import { ClientService } from './service/client/client.service';
-import { ContractorService } from './service/client/contractor.service';
+import { ContractorService } from './service/client/contractor/contractor.service';
 import { ClientEntity } from './service/entity/client.entity';
 import { AddressEntity } from './service/entity/address.entity';
 import { ContractorEntity } from './service/entity/contractor.entity';
@@ -53,13 +53,13 @@ import { AuthController } from './controller/auth.controller';
 import { AuthService } from './service/jwt/auth.service';
 import { JwtService } from './service/jwt/jwt.service';
 import { ClientQb } from './service/client/client.qb';
-import { RealizationEntity } from './service/testEntity/realization.entity';
-import { RealizationProductEntity } from './service/testEntity/realization-product.entity';
+import { RealizationEntity } from './service/realization/realization.entity';
+import { RealizationProductEntity } from './service/realization-product/realization-product.entity';
 import { CallEntity } from './service/entity/call.entity';
 import { ClientResponsibleMonthHistoryService } from './service/client/client-responsible-report/client-responsible-month-history.service';
 import { ClientResponsibleMonthHistoryEntity } from './service/client/client-responsible-report/client-responsible-month-history.entity';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ClientController } from './controller/client.controller';
+import { ClientController } from './service/client/client.controller';
 import { MeetingEntity } from './service/client/meeting.entity';
 import { AvitoService } from './service/avito/avito.service';
 import { AvitoAdsEntity } from './service/avito/avito-ads.entity';
@@ -70,6 +70,10 @@ import { LeadEntity } from './service/client/lead/entities/lead.entity';
 import { HttpModule } from '@nestjs/axios';
 import { AvitoLocationsEntity } from './service/avito/avito-locations.entity';
 import { ManagerService } from './service/user/manager.service';
+import { RealizationController } from './service/realization/realization.controller';
+// import { RealizationQB } from './service/realization/realization.qb';
+import { RealizationService } from './service/realization/realization.service';
+import { ContractorController } from './service/client/contractor/contractor.controller';
 
 @Module({
 	imports: [
@@ -112,6 +116,7 @@ import { ManagerService } from './service/user/manager.service';
 			AvitoAdsEntity,
 			LeadEntity,
 			AvitoLocationsEntity,
+			RealizationEntity,
 		]),
 
 		BullModule.forRoot({
@@ -144,6 +149,8 @@ import { ManagerService } from './service/user/manager.service';
 		OfferController,
 		CallController,
 		ClientController,
+		RealizationController,
+		ContractorController,
 	],
 	providers: [
 		AuthService,
@@ -165,6 +172,8 @@ import { ManagerService } from './service/user/manager.service';
 		AvitoService,
 		LeadModule,
 		ManagerService,
+		RealizationService,
+		// RealizationQB,
 	],
 })
 export class AppModule {}

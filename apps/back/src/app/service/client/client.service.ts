@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
+import { EntityManager, EntityRepository, raw } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { ClientEntity } from '../entity/client.entity';
 import { AddressEntity } from '../entity/address.entity';
@@ -9,6 +9,11 @@ import { UserEntity } from '../user/user.entity';
 import { ClientResponsibleMonthHistoryEntity } from './client-responsible-report/client-responsible-month-history.entity';
 import { CallEntity } from '../entity/call.entity';
 import { MeetingEntity } from './meeting.entity';
+import { ContractorFilterDto } from './contractor/contractor-filter.dto';
+import { ContractorEntity } from '../entity/contractor.entity';
+import { RealizationEntity } from '../realization/realization.entity';
+import { RealizationService } from '../realization/realization.service';
+import { ClientFilterDto } from './client-filter.dto';
 
 @Injectable()
 export class ClientService {
@@ -19,6 +24,7 @@ export class ClientService {
 		@InjectRepository(ClientResponsibleMonthHistoryEntity)
 		private clientResponsibleRepo: EntityRepository<ClientResponsibleMonthHistoryEntity>,
 		private clientQb: ClientQb,
+		private realizationService: RealizationService,
 	) {}
 
 	getRepo(): EntityRepository<ClientEntity> {
@@ -129,5 +135,39 @@ export class ClientService {
 		return this.em
 			.getRepository(ClientEntity)
 			.find({ $in: clients, calls: { user: user, dateCreate: { $gte: period } } });
+	}
+
+	async filter(filter: ClientFilterDto): Promise<ClientEntity[]> {
+		const qb = this.em.createQueryBuilder(ClientEntity, 'client');
+
+		if (filter.id) {
+			qb.andWhere({ id: filter.id });
+		}
+
+		if (filter.withSale) {
+			const realQb = this.realizationService.getFilterQuery(filter.withSale);
+			qb.andWhere({ clientContractors: { contractor: { realizations: realQb } } });
+		}
+
+		if (filter.withoutSale) {
+			const realQb = this.realizationService.getFilterQuery(filter.withoutSale);
+			qb.andWhere(
+				raw([
+					`not exists (${this.em
+						.createQueryBuilder(RealizationEntity)
+						.where({
+							...{
+								contractor: {
+									clientContractors: { client: { id: raw('client.id') } },
+								},
+								...(realQb as any),
+							},
+						})
+						.getKnexQuery()})`,
+				]),
+			);
+		}
+
+		return qb.execute();
 	}
 }

@@ -558,7 +558,7 @@
           }
         },
         "tags": [
-          "client"
+          "Client"
         ]
       }
     },
@@ -592,7 +592,41 @@
         },
         "summary": "Обновить плановые показатели",
         "tags": [
-          "client"
+          "Client"
+        ]
+      }
+    },
+    "/api/client/filter": {
+      "post": {
+        "operationId": "ClientController_filter",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientFilterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Client"
         ]
       }
     },
@@ -606,7 +640,7 @@
           }
         },
         "tags": [
-          "client"
+          "Client"
         ]
       }
     },
@@ -620,7 +654,7 @@
           }
         },
         "tags": [
-          "client"
+          "Client"
         ]
       }
     },
@@ -634,7 +668,41 @@
           }
         },
         "tags": [
-          "client"
+          "Client"
+        ]
+      }
+    },
+    "/api/contractor/filter": {
+      "post": {
+        "operationId": "ContractorController_filter",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContractorFilterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Contractor"
         ]
       }
     },
@@ -1340,6 +1408,108 @@
             "type": "number",
             "example": 1,
             "description": ""
+          }
+        }
+      },
+      "RealizationFilterDto": {
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "ID товаров"
+          },
+          "brandIds": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "ID брендов"
+          },
+          "departmentIds": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "ID подразделений"
+          },
+          "authorIds": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "ID авторов документов"
+          },
+          "period": {
+            "description": "Период фильтрации",
+            "example": [
+              "2025-02-01",
+              "2025-02-28"
+            ],
+            "type": "array",
+            "items": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ClientFilterDto": {
+        "type": "object",
+        "properties": {
+          "withSale": {
+            "description": "Фильтр для клиентов, которые покупали товары",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealizationFilterDto"
+              }
+            ]
+          },
+          "withoutSale": {
+            "description": "Фильтр для клиентов, которые НЕ покупали товары",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealizationFilterDto"
+              }
+            ]
+          },
+          "id": {
+            "type": "number",
+            "example": 1,
+            "description": "ID"
+          }
+        }
+      },
+      "ContractorFilterDto": {
+        "type": "object",
+        "properties": {
+          "withSale": {
+            "description": "Фильтр для клиентов, которые покупали товары",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealizationFilterDto"
+              }
+            ]
+          },
+          "withoutSale": {
+            "description": "Фильтр для клиентов, которые НЕ покупали товары",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealizationFilterDto"
+              }
+            ]
+          },
+          "id": {
+            "type": "number",
+            "example": 1,
+            "description": "ID"
+          },
+          "inn": {
+            "type": "string",
+            "example": "516891881911",
+            "description": "ИНН"
           }
         }
       },

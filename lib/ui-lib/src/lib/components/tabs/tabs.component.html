@@ -1,6 +1,5 @@
 <div class="text-sm font-medium text-center text-gray-500 border-b border-gray-200">
   <ul class="flex flex-wrap -mb-px">
-    <!-- Заголовки вкладок -->
     <li *ngFor="let template of tabTemplates; let i = index" class="mr-2">
       <a href="#"
          (click)="setActiveTab(i, $event)"
@@ -9,6 +8,7 @@
            'text-blue-600 border-blue-600': activeTabIndex === i,
            'hover:text-gray-600 hover:border-gray-300 border-transparent': activeTabIndex !== i
          }">
+
         <!-- Заголовок вкладки -->
         <ng-template [ngTemplateOutlet]="template"></ng-template>
       </a>
@@ -16,8 +16,7 @@
   </ul>
 </div>
 
-<!-- Контент вкладок -->
-<div class="p-4">
+<div class="pt-4">
   <ng-container *ngFor="let content of tabContents; let i = index">
     <ng-container *ngIf="activeTabIndex === i">
       <ng-template [ngTemplateOutlet]="content"></ng-template>

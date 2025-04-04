@@ -53,13 +53,11 @@ export class SwiperComponent implements AfterViewInit {
 
 	@HostListener('window:resize', ['$event'])
 	onResize() {
-		console.log('onResize swipe');
 		this.updateSwiper();
 	}
 
 	updateSwiper() {
 		setTimeout(() => {
-			console.log('updateSwiper this.swiperComponent', this.swiperComponent);
 			this.swiperComponent?.swiper?.update();
 
 			if (this.swiperComponent) {

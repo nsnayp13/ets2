@@ -1,24 +1,15 @@
-import { EntityManager, FilterQuery } from '@mikro-orm/postgresql';
+import { EntityManager, QBFilterQuery, raw } from '@mikro-orm/postgresql';
 import { RealizationEntity } from './realization.entity';
-// import { RealizationQB } from './realization.qb';
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { RealizationFilterDto } from './realization-filter.dto';
+import { RealizationSummaryFilterDto } from './realization-summary-filter.dto';
 
 @Injectable()
 export class RealizationService {
 	constructor(private em: EntityManager) {}
 
-	// async findByFilter(filter: RealizationFilterDto): Promise<RealizationEntity[]> {
-	// 	const qb = new RealizationQB(this.em).create();
-	//
-	// 	const q = qb.findByParams(filter).qb;
-	//
-	// 	const realizations = await q.execute();
-	// 	return realizations;
-	// }
-
-	getFilterQuery(filter: RealizationFilterDto): FilterQuery<RealizationEntity> {
-		const q: FilterQuery<RealizationEntity> = {};
+	getFilterQuery(filter: RealizationFilterDto): QBFilterQuery<RealizationEntity> {
+		const q: QBFilterQuery<RealizationEntity> = {};
 
 		if (filter.productIds) {
 			q.realizationProducts = { product: { id: { $in: filter.productIds } } };
@@ -33,5 +24,38 @@ export class RealizationService {
 		}
 
 		return q;
+	}
+
+	async filter(filter: RealizationFilterDto) {
+		const qb = this.em.createQueryBuilder(RealizationEntity);
+		qb.where(this.getFilterQuery(filter));
+		return await qb.getResult();
+	}
+
+	async summary(filter: RealizationSummaryFilterDto) {
+		const qb = this.em.createQueryBuilder(RealizationEntity, 'real');
+
+		qb.leftJoin('realizationProducts', 'rp')
+			.leftJoin('rp.product', 'product')
+			.leftJoin('product.brand', 'brand');
+
+		let groupRaw!: string;
+		if (filter.groupBy === 'authorId') {
+			groupRaw = 'real.authorId';
+		} else if (filter.groupBy === 'brandId') {
+			groupRaw = 'brand.id';
+		} else if (filter.groupBy === 'productId') {
+			groupRaw = 'product.id';
+		}
+
+		if (!groupRaw) {
+			throw new NotFoundException(`Значение поля groupBy "${filter.groupBy}" нет в списке`);
+		}
+
+		qb.where(this.getFilterQuery(filter));
+		return await qb
+			.select([`${groupRaw} as ${filter.groupBy}`, raw('sum(rp.sum::int)')])
+			.groupBy([groupRaw])
+			.execute();
 	}
 }

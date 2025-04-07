@@ -168,6 +168,42 @@ export class ClientService {
 			);
 		}
 
-		return qb.execute();
+		return qb.getResult();
+	}
+
+	async filterSaleSum(filter: ClientFilterDto): Promise<ClientEntity[]> {
+		const qb = this.em.createQueryBuilder(ClientEntity, 'client');
+
+		if (filter.id) {
+			qb.andWhere({ id: filter.id });
+		}
+
+		if (filter.withSale) {
+			const realQb = this.realizationService.getFilterQuery(filter.withSale);
+			qb.andWhere({ clientContractors: { contractor: { realizations: realQb } } })
+				.addSelect(['id', raw('sum(r2.sum)')])
+				.groupBy('id');
+		}
+
+		if (filter.withoutSale) {
+			const realQb = this.realizationService.getFilterQuery(filter.withoutSale);
+			qb.andWhere(
+				raw([
+					`not exists (${this.em
+						.createQueryBuilder(RealizationEntity)
+						.where({
+							...{
+								contractor: {
+									clientContractors: { client: { id: raw('client.id') } },
+								},
+								...(realQb as any),
+							},
+						})
+						.getKnexQuery()})`,
+				]),
+			);
+		}
+
+		return qb.getResult();
 	}
 }

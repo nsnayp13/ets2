@@ -672,6 +672,74 @@
         ]
       }
     },
+    "/api/realization/filter": {
+      "post": {
+        "operationId": "RealizationController_filter",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RealizationFilterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Realization"
+        ]
+      }
+    },
+    "/api/realization/summary": {
+      "post": {
+        "operationId": "RealizationController_filter2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RealizationSummaryFilterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Realization"
+        ]
+      }
+    },
     "/api/contractor/filter": {
       "post": {
         "operationId": "ContractorController_filter",
@@ -1479,6 +1547,56 @@
             "type": "number",
             "example": 1,
             "description": "ID"
+          }
+        }
+      },
+      "RealizationSummaryFilterDto": {
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "ID товаров"
+          },
+          "brandIds": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "ID брендов"
+          },
+          "departmentIds": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "ID подразделений"
+          },
+          "authorIds": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "ID авторов документов"
+          },
+          "period": {
+            "description": "Период фильтрации",
+            "example": [
+              "2025-02-01",
+              "2025-02-28"
+            ],
+            "type": "array",
+            "items": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          "groupBy": {
+            "type": "string",
+            "description": "Группировка по полю",
+            "example": "authorId"
           }
         }
       },

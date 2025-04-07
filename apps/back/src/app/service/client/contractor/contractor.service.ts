@@ -100,7 +100,7 @@ export class ContractorService {
 			);
 		}
 
-		return qb.execute();
+		return qb.getResult();
 
 		// const qb2 = this.em.createQueryBuilder(ContractorEntity, 'contractor');
 		// qb2.where({ id: { $in: idsSum.map(i => i.id) } });

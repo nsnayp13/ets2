@@ -1,6 +1,6 @@
 import { Controller, Get, Param, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { ContractorService } from '../service/client/contractor.service';
+import { ContractorService } from '../service/client/contractor/contractor.service';
 import { AuthGuard } from '../guards/auth.guard';
 
 @ApiTags('1C')

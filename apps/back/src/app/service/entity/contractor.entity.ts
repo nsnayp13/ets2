@@ -1,6 +1,6 @@
 import { Collection, Entity, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
 import { ClientContractorEntity } from './client-contractor.entity';
-import { RealizationEntity } from '../testEntity/realization.entity';
+import { RealizationEntity } from '../realization/realization.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'requisite' })
 export class ContractorEntity {
@@ -18,8 +18,8 @@ export class ContractorEntity {
 	//   :
 	//   Ref<RequisiteType>;
 	//
-	// @Property({length: 20, nullable: true})
-	// inn ?: string;
+	@Property({ length: 20, nullable: true })
+	inn?: string;
 	//
 	// @Property({length: 30, nullable: true})
 	// kpp ?: string;

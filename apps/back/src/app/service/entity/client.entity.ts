@@ -12,7 +12,7 @@ import { ClientAccountEntity } from './client-account.entity';
 import { ClientContactEntity } from './client-contact.entity';
 import { ClientContractorEntity } from './client-contractor.entity';
 
-import { PartnerEntity } from './partner.entity';
+import { PartnerEntity } from '../department/partner.entity';
 import { UserEntity } from '../user/user.entity';
 import { ClientInfoEntity } from '../client/client-info.entity';
 import { CallEntity } from './call.entity';

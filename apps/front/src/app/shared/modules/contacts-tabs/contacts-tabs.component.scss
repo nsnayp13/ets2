@@ -21,9 +21,17 @@
 }
 
 .grid-cols-auto {
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
 }
 
 .carousel {
   @apply rounded-sm overflow-hidden
+}
+
+.img {
+  @apply w-[100px];
+}
+
+.top-block {
+  @apply flex gap-2;
 }

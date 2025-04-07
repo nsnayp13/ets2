@@ -1,15 +1,7 @@
-import {
-	Entity,
-	ManyToOne,
-	OptionalProps,
-	PrimaryKey,
-	Property,
-	Ref,
-	Unique,
-} from '@mikro-orm/core';
+import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 
-import { RealizationEntity } from './realization.entity';
-import { ProductEntity } from './product.entity';
+import { RealizationEntity } from '../realization/realization.entity';
+import { ProductEntity } from '../testEntity/product.entity';
 
 @Entity({ schema: 'ordr', tableName: 'realization_product' })
 export class RealizationProductEntity {

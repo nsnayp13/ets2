@@ -17,7 +17,7 @@
 }
 
 .brands {
-  @apply hidden sm:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 w-full mt-2;
+  @apply hidden md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 w-full mt-6;
 }
 
 .brands__item {
@@ -29,7 +29,6 @@
 }
 
 .carousel {
-  @apply rounded-sm overflow-hidden
+  @apply rounded-sm overflow-hidden;
 }
-
 

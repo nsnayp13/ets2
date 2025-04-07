@@ -13,12 +13,24 @@ import { ImgComponent } from '@ui/components/img/img.component';
 import { CarouselModule } from 'ngx-owl-carousel-o';
 import { animate, style, transition, trigger } from '@angular/animations';
 import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component';
+import { SwiperOptions } from 'swiper/types';
+import { ContactsTabsComponent } from '@app/shared/modules/contacts-tabs/contacts-tabs.component';
+import { SliderComponent } from '@ui/components/sliders/slider/slider.component';
+import { ModalComponent } from '@ui/components/modals/modal/modal.component';
 
 
 @UntilDestroy()
 @Component({
 	selector: 'app-start',
-	imports: [CommonModule, ImgComponent, CarouselModule, SwiperComponent],
+	imports: [
+		CommonModule,
+		ImgComponent,
+		CarouselModule,
+		SwiperComponent,
+		ContactsTabsComponent,
+		SliderComponent,
+		ModalComponent,
+	],
 	templateUrl: './start.component.html',
 	styleUrl: './start.component.css',
 	animations: [
@@ -91,6 +103,11 @@ export class StartComponent implements AfterViewInit {
 		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg7.png', alt: 'brand' },
 		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg8.png', alt: 'brand' },
 		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg9.png', alt: 'brand' },
+		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg9.png', alt: 'brand' },
+		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg9.png', alt: 'brand' },
+		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg9.png', alt: 'brand' },
+		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg9.png', alt: 'brand' },
+		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg9.png', alt: 'brand' },
 	];
 
 	carouselOptionsBanner = {
@@ -108,29 +125,38 @@ export class StartComponent implements AfterViewInit {
 		},
 	};
 
-  swiperOptionsBrands = {
-    slidesPerView: 3, // ← camelCase формат
-    spaceBetween: 30,
-    navigation: true
-  };
-
-	carouselOptionsBrands = {
-		items: 1,
-		loop: true,
-		margin: 8,
-		nav: false,
-		dots: false,
-		autoplay: true,
-		autoplayTimeout: 3000, // Задержка 3 секунды
-		responsiveRefreshRate: 200,
-		smartSpeed: 1000,
-		animateOut: 'fadeOut',
-		animateIn: 'fadeIn',
-		responsive: {
-			0: { items: 2, autoWidth: false },
-			400: { items: 3, autoWidth: false },
-			600: { items: 6, autoWidth: false },
-			1000: { items: 9, autoWidth: false },
+	swiperOptionsBrands: SwiperOptions = {
+		slidesPerView: 1,
+		spaceBetween: 10,
+		pagination: {
+			clickable: true,
+		},
+		breakpoints: {
+			'@0.00': {
+				slidesPerView: 1,
+				spaceBetween: 10,
+			},
+			'@0.75': {
+				slidesPerView: 2,
+				spaceBetween: 20,
+			},
+			'@1.00': {
+				slidesPerView: 3,
+				spaceBetween: 40,
+			},
+			'@1.50': {
+				slidesPerView: 4,
+				spaceBetween: 50,
+			},
 		},
 	};
+
+  // Для тестирования
+  modalOpen = false;
+
+  handleSave() {}
+  openModal() {
+    this.modalOpen = true;
+  }
+
 }

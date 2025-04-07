@@ -12,7 +12,7 @@ import { ClientResponsibleMonthHistoryEntity } from './client-responsible-month-
 import { UserEntity } from '../../user/user.entity';
 import { ClientResponsibleReportEntity } from './client-responsible-report.entity';
 import { ClientService } from '../client.service';
-import { RealizationEntity } from '../../testEntity/realization.entity';
+import { RealizationEntity } from '../../realization/realization.entity';
 import { ClientResponsibleReportFields } from './client-responsible.type';
 import { ClientResponsibleReportResponseDto } from './client-responsible-report-response.dto';
 import { UpdateLeadDto } from '../lead/dto/update-lead.dto';

@@ -23,7 +23,7 @@ import {
   ChevronDown, ChevronRight, LucideAngularModule, User, Search, History, ShoppingCart,
   CircleHelp, AlertCircle, HelpCircle, FileText, Contact, Gift, LogOut, FileUser,
   SlidersHorizontal, MonitorCog, ChartNoAxesCombined, BookText, ListTodo, Warehouse, Phone, CalendarClock,
-  MapPinHouse, ChevronUp,
+  MapPinHouse, ChevronUp, Mail, Home, ChevronLeft, Settings, X,
 } from 'lucide-angular';
 
 const maskConfig: Partial<IConfig> = {
@@ -60,9 +60,9 @@ export const appConfig: ApplicationConfig = {
 			registrationStrategy: 'registerWhenStable:30000',
 		}),
 		provideAnimations(),
-    importProvidersFrom(LucideAngularModule.pick({ ChevronRight, ChevronDown, ChevronUp, User, Search, History,
-      ShoppingCart, CircleHelp, HelpCircle, AlertCircle, FileText, Contact, Gift, LogOut, FileUser,
-      SlidersHorizontal, MonitorCog, ChartNoAxesCombined, BookText, ListTodo, CalendarClock, Phone, Warehouse,
+    importProvidersFrom(LucideAngularModule.pick({ ChevronRight, ChevronLeft, ChevronDown, ChevronUp, User, Search, History,
+      ShoppingCart, CircleHelp, HelpCircle, AlertCircle, FileText, Contact, Gift, LogOut, FileUser, Home, Settings, X,
+      SlidersHorizontal, MonitorCog, ChartNoAxesCombined, BookText, ListTodo, CalendarClock, Phone, Mail, Warehouse,
       MapPinHouse
     })),
 	],

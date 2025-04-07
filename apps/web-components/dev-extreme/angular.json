@@ -15,9 +15,10 @@
       "prefix": "app",
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:application",
+          "builder": "@angular-builders/custom-esbuild:application",
           "options": {
-            "outputPath": "dist/dev-extreme",
+            "plugins": ["./esbuild/plugins.ts"],
+            "outputPath": "dist/ets-dex-table",
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
@@ -53,10 +54,10 @@
           "defaultConfiguration": "production"
         },
         "serve": {
+          "builder": "@angular-builders/custom-esbuild:dev-server",
           "options": {
             "port": 4201
           },
-          "builder": "@angular-devkit/build-angular:dev-server",
           "configurations": {
             "production": {
               "buildTarget": "dev-extreme:build:production"

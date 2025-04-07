@@ -3,7 +3,8 @@ export type UserResponse = {
   name: string,
   lastName: string,
   active: boolean,
-  headId?: number | null
+  headId?: number | null,
+  partnerId?: number | null,
 }
 
 export type UsersState = {

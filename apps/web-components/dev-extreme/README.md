@@ -1,3 +1,12 @@
+## Для создания нового веб компонента Original
+
+Поменять название в "outputPath": "dist/dev-extreme" - для названия компонента
+Определить компонент в customElements.define() в main.ts - собрать нужный компонент
+
+Чтобы собирались стили
+"node_modules/devextreme/dist/css/dx.light.css",
+"src/styles.scss"
+
 # Creating Web Components in Angular 17 with Angular Elements
 
 Web components offer a powerful way to build reusable components that work seamlessly across different frameworks and

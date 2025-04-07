@@ -988,13 +988,17 @@
             "type": "boolean",
             "example": "true"
           },
+          "id": {
+            "type": "number",
+            "example": 1
+          },
           "headId": {
             "type": "number",
             "example": "1"
           },
-          "id": {
+          "partnerId": {
             "type": "number",
-            "example": 1
+            "example": "1"
           }
         },
         "required": [
@@ -1018,10 +1022,6 @@
           "active": {
             "type": "boolean",
             "example": "true"
-          },
-          "headId": {
-            "type": "number",
-            "example": "1"
           }
         },
         "required": [

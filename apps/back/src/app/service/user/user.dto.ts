@@ -10,9 +10,6 @@ export class UserCreateDto implements Omit<UserResponse, 'id'> {
 
 	@ApiProperty({ example: 'true' })
 	active: boolean;
-
-	@ApiProperty({ example: '1', required: false })
-	headId?: number;
 }
 
 export class UserUpdateDto extends UserCreateDto implements Omit<UserResponse, 'id'> {}
@@ -20,4 +17,10 @@ export class UserUpdateDto extends UserCreateDto implements Omit<UserResponse, '
 export class UserDto extends UserCreateDto implements UserResponse {
 	@ApiProperty({ example: 1 })
 	id: number;
+
+	@ApiProperty({ example: '1', required: false })
+	headId?: number;
+
+	@ApiProperty({ example: '1', required: false })
+	partnerId?: number;
 }

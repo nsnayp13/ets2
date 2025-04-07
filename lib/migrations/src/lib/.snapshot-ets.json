@@ -1,9 +1,9 @@
 {
   "namespaces": [
     "cstmr",
+    "public",
     "prdt",
     "ordr",
-    "public",
     "partner",
     "mngr"
   ],
@@ -850,6 +850,46 @@
           "nullable": false,
           "mappedType": "bigint"
         },
+        "name": {
+          "name": "name",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 255,
+          "mappedType": "string"
+        }
+      },
+      "name": "avito_locations",
+      "schema": "public",
+      "indexes": [
+        {
+          "keyName": "avito_locations_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {},
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int8",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "bigint"
+        },
         "dc": {
           "name": "dc",
           "type": "timestamptz(6)",
@@ -1204,6 +1244,16 @@
           "primary": true,
           "nullable": false,
           "mappedType": "integer"
+        },
+        "inn": {
+          "name": "inn",
+          "type": "varchar(20)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 20,
+          "mappedType": "string"
         },
         "code_1c": {
           "name": "code_1c",
@@ -2453,14 +2503,14 @@
           "nullable": false,
           "mappedType": "bigint"
         },
-        "department_id": {
-          "name": "department_id",
-          "type": "int",
+        "location_id": {
+          "name": "location_id",
+          "type": "bigint",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "mappedType": "integer"
+          "mappedType": "bigint"
         },
         "avito_id": {
           "name": "avito_id",
@@ -2518,16 +2568,16 @@
           "referencedTableName": "prdt.product",
           "updateRule": "cascade"
         },
-        "avito_ads_department_id_foreign": {
-          "constraintName": "avito_ads_department_id_foreign",
+        "avito_ads_location_id_foreign": {
+          "constraintName": "avito_ads_location_id_foreign",
           "columnNames": [
-            "department_id"
+            "location_id"
           ],
           "localTableName": "public.avito_ads",
           "referencedColumnNames": [
             "id"
           ],
-          "referencedTableName": "partner.partner",
+          "referencedTableName": "public.avito_locations",
           "updateRule": "cascade"
         }
       },
@@ -2898,6 +2948,15 @@
           "primary": false,
           "nullable": true,
           "mappedType": "integer"
+        },
+        "partner_id": {
+          "name": "partner_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
         }
       },
       "name": "user",
@@ -2926,6 +2985,19 @@
             "id"
           ],
           "referencedTableName": "mngr.department",
+          "deleteRule": "set null",
+          "updateRule": "cascade"
+        },
+        "user_partner_id_foreign": {
+          "constraintName": "user_partner_id_foreign",
+          "columnNames": [
+            "partner_id"
+          ],
+          "localTableName": "mngr.user",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "partner.partner",
           "deleteRule": "set null",
           "updateRule": "cascade"
         }

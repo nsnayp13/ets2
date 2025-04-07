@@ -11,6 +11,8 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { clientControllerFilter } from '../fn/client/client-controller-filter';
+import { ClientControllerFilter$Params } from '../fn/client/client-controller-filter';
 import { clientControllerReportResponsible } from '../fn/client/client-controller-report-responsible';
 import { ClientControllerReportResponsible$Params } from '../fn/client/client-controller-report-responsible';
 import { clientControllerTest } from '../fn/client/client-controller-test';
@@ -84,6 +86,39 @@ export class ClientService extends BaseService {
   clientControllerUpdateClientReport(params: ClientControllerUpdateClientReport$Params, context?: HttpContext): Observable<void> {
     return this.clientControllerUpdateClientReport$Response(params, context).pipe(
       map((r: StrictHttpResponse<void>): void => r.body)
+    );
+  }
+
+  /** Path part for operation `clientControllerFilter()` */
+  static readonly ClientControllerFilterPath = '/api/client/filter';
+
+  /**
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `clientControllerFilter()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  clientControllerFilter$Response(params: ClientControllerFilter$Params, context?: HttpContext): Observable<StrictHttpResponse<{
+[key: string]: any;
+}>> {
+    return clientControllerFilter(this.http, this.rootUrl, params, context);
+  }
+
+  /**
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `clientControllerFilter$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  clientControllerFilter(params: ClientControllerFilter$Params, context?: HttpContext): Observable<{
+[key: string]: any;
+}> {
+    return this.clientControllerFilter$Response(params, context).pipe(
+      map((r: StrictHttpResponse<{
+[key: string]: any;
+}>): {
+[key: string]: any;
+} => r.body)
     );
   }
 

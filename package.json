@@ -25,7 +25,6 @@
     "pwa:front": "http-server dist/apps/front/browser",
     "web-comp:dxgrid": "cd apps/web-components/dev-extreme/ && ng serve",
     "story": " nx storybook front",
-    "openapi-gen-app-old": "ng-openapi-gen --input apps/back/swagger.json --output apps/common/back/models/app",
     "openapi-gen-app": "ng-openapi-gen --input apps/common/back-swagger.json --output apps/common/back/models/app"
   },
   "private": true,

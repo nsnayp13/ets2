@@ -10,6 +10,11 @@ export interface ClientResponsibleReportResponseDto {
   callsClientsFDM: number;
 
   /**
+   * Выполнение плана
+   */
+  callsClientsFDMOff: number;
+
+  /**
    * ПЛАН. Кол-во "старых" клиентов с звонками от этого сотрудника в текущем месяце на текущий момент
    */
   callsClientsFDMPlan: number;
@@ -25,6 +30,11 @@ export interface ClientResponsibleReportResponseDto {
   callsClientsNewPlan: number;
 
   /**
+   * ЭТО ПЛОХО
+   */
+  callsOff: number;
+
+  /**
    * Кол-во "старых" клиентов
    */
   clientsFDM: number;
@@ -38,6 +48,11 @@ export interface ClientResponsibleReportResponseDto {
    * Кол-во "новых" клиентов
    */
   clientsNew: number;
+
+  /**
+   * Выполнение плана
+   */
+  clientsNewOff: number;
 
   /**
    * ПЛАН. Кол-во "новых" клиентов
@@ -70,15 +85,30 @@ export interface ClientResponsibleReportResponseDto {
   clientsNowUnfilled: number;
 
   /**
+   * Выполнение плана
+   */
+  clientsNowUnfilledOff: number;
+
+  /**
    * ПЛАН. Количество текущих клиентов с незаполненной на 100% карточкой
    */
   clientsNowUnfilledPlan: number;
+
+  /**
+   * ЭТО ПЛОХО
+   */
+  fillsOff: number;
   id: number;
 
   /**
    * Процент наценки по реализациям по "текущим" клиентам
    */
   margin: number;
+
+  /**
+   * Выполнение плана
+   */
+  marginOff: number;
 
   /**
    * ПЛАН. Процент наценки по реализациям по "текущим" клиентам
@@ -89,6 +119,11 @@ export interface ClientResponsibleReportResponseDto {
    * Кол-во встреч по "текущим" клиентам этого сотрудника
    */
   meetings: number;
+
+  /**
+   * Выполнение плана
+   */
+  meetingsOff: number;
 
   /**
    * ПЛАН. Кол-во встреч по "текущим" клиентам этого сотрудника
@@ -126,6 +161,11 @@ export interface ClientResponsibleReportResponseDto {
   potentialFill: number;
 
   /**
+   * Выполнение плана
+   */
+  potentialFillOff: number;
+
+  /**
    * ПЛАН. Процент соответствия потенциалов к суммам реализаций по "текущим" клиентам
    */
   potentialFillPlan: number;
@@ -134,6 +174,11 @@ export interface ClientResponsibleReportResponseDto {
    * Сумма общего уменьшения потенциала всех (и убывших) клиентов менеджера на данный момент
    */
   potentialNegative: number;
+
+  /**
+   * Выполнение плана
+   */
+  potentialNegativeOff: number;
 
   /**
    * ПЛАН. Сумма общего уменьшения потенциала всех (и убывших) клиентов менеджера на данный момент
@@ -156,6 +201,11 @@ export interface ClientResponsibleReportResponseDto {
   potentialPositive: number;
 
   /**
+   * Выполнение плана
+   */
+  potentialPositiveOff: number;
+
+  /**
    * ПЛАН. Сумма общего увелечения потенциала всех (и убывших) клиентов менеджера на данный момент
    */
   potentialPositivePlan: number;
@@ -164,6 +214,11 @@ export interface ClientResponsibleReportResponseDto {
    * Кол-во "новых" клиентов с реализациями в текущем месяце на текущий момент
    */
   realizationClientsNew: number;
+
+  /**
+   * Выполнение плана
+   */
+  realizationClientsNewOff: number;
 
   /**
    * ПЛАН. Кол-во "новых" клиентов с реализациями в текущем месяце на текущий момент
@@ -176,9 +231,19 @@ export interface ClientResponsibleReportResponseDto {
   realizationClientsNewSum: number;
 
   /**
+   * Выполнение плана
+   */
+  realizationClientsNewSumOff: number;
+
+  /**
    * ПЛАН. Сумма реализаций по "новым" клиентам
    */
   realizationClientsNewSumPlan: number;
+
+  /**
+   * ЭТО ПЛОХО
+   */
+  sellsOff: number;
 
   /**
    * Фамилия Имя пользователя

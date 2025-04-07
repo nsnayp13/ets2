@@ -62,7 +62,9 @@ export class UserController {
 	@Get()
 	async users(): Promise<Array<UserDto>> {
 		return (
-			await this.userService.getRepo().findAll({ populate: ['department.userHead'] })
+			await this.userService
+				.getRepo()
+				.findAll({ populate: ['department.userHead', 'partner'] })
 		).map(user => this.userMapper.entityToResponse(user));
 	}
 
@@ -80,7 +82,7 @@ export class UserController {
 	async user(@Param() params: Pick<UserDto, 'id'>): Promise<UserDto> {
 		const user = await this.userService
 			.getRepo()
-			.findOne(params.id, { populate: ['department.userHead'] });
+			.findOne(params.id, { populate: ['department.userHead', 'partner'] });
 		return this.userMapper.entityToResponse(user);
 	}
 

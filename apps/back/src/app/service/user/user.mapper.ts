@@ -14,6 +14,7 @@ export class UserMapper {
 			lastName: entity.lastName,
 			name: entity.name,
 			headId: entity?.department?.userHead?.id,
+			partnerId: entity?.partner?.id,
 		};
 	}
 }

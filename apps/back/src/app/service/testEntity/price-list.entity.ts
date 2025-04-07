@@ -4,7 +4,7 @@ import { PriceStatusEntity } from './price-status.entity';
 
 import { PriceTypeEntity } from './price-type.entity';
 import { MultiplicitySaleTemplateEntity } from './multiplicity-sale-template.entity';
-import { PartnerEntity } from '../entity/partner.entity';
+import { PartnerEntity } from '../department/partner.entity';
 
 @Entity({ schema: 'prdt', tableName: 'price' })
 export class PriceListEntity {

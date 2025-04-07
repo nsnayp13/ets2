@@ -2,7 +2,7 @@ import { Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property } from '
 // import {swaggerClass, swaggerProperty} from 'koa-swagger-decorator';
 
 import { RealizationProductEntity } from '../realization-product/realization-product.entity';
-import { PartnerEntity } from '../entity/partner.entity';
+import { PartnerEntity } from '../department/partner.entity';
 import { ContractorEntity } from '../entity/contractor.entity';
 
 // @swaggerClass()

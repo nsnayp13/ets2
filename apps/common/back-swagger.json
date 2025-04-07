@@ -774,6 +774,21 @@
         ]
       }
     },
+    "/api/department": {
+      "get": {
+        "operationId": "DepartmentController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Получить все подразделения",
+        "tags": [
+          "Department (Partner)"
+        ]
+      }
+    },
     "/api/lead": {
       "post": {
         "operationId": "LeadController_create",

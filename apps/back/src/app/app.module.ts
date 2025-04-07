@@ -30,7 +30,7 @@ import { ClientAccountEntity } from './service/entity/client-account.entity';
 import { CompanyEntity } from './service/entity/company.entity';
 import { ContactEntity } from './service/entity/contact.entity';
 import { ContactPhoneEntity } from './service/entity/contact-phone.entity';
-import { PartnerEntity } from './service/entity/partner.entity';
+import { PartnerEntity } from './service/department/partner.entity';
 import { JwtModule } from '@nestjs/jwt';
 import { JWT_SECRET } from './const/jwt.secret';
 import { ProductController } from './controller/product.controller';
@@ -74,6 +74,8 @@ import { RealizationController } from './service/realization/realization.control
 // import { RealizationQB } from './service/realization/realization.qb';
 import { RealizationService } from './service/realization/realization.service';
 import { ContractorController } from './service/client/contractor/contractor.controller';
+import { DepartmentController } from './service/department/department.controller';
+import { DepartmentService } from './service/department/department.service';
 
 @Module({
 	imports: [
@@ -151,6 +153,7 @@ import { ContractorController } from './service/client/contractor/contractor.con
 		ClientController,
 		RealizationController,
 		ContractorController,
+		DepartmentController,
 	],
 	providers: [
 		AuthService,
@@ -173,6 +176,7 @@ import { ContractorController } from './service/client/contractor/contractor.con
 		LeadModule,
 		ManagerService,
 		RealizationService,
+		DepartmentService,
 		// RealizationQB,
 	],
 })

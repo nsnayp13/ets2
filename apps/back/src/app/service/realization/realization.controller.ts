@@ -12,8 +12,10 @@ export class RealizationController {
 	@ApiResponse({
 		status: 200,
 		description: 'filter',
-		type: 'array',
-		isArray: true,
+		schema: {
+			type: 'object',
+			additionalProperties: true,
+		},
 	})
 	@Post('filter')
 	async filter(@Body() filter: RealizationFilterDto): Promise<any> {
@@ -23,8 +25,10 @@ export class RealizationController {
 	@ApiResponse({
 		status: 200,
 		description: 'filter',
-		type: 'array',
-		isArray: true,
+		schema: {
+			type: 'object',
+			additionalProperties: true,
+		},
 	})
 	@Post('summary')
 	async filter2(@Body() filter: RealizationSummaryFilterDto): Promise<any> {

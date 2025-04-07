@@ -14,8 +14,10 @@ export class ContractorController {
 	@ApiResponse({
 		status: 200,
 		description: 'filter',
-		type: 'array',
-		isArray: true,
+		schema: {
+			type: 'object',
+			additionalProperties: true,
+		},
 	})
 	@Post('filter')
 	async filter(@Body() filter: ContractorFilterDto): Promise<any> {

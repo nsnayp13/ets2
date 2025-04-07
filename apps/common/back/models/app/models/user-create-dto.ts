@@ -4,7 +4,6 @@
 
 export interface UserCreateDto {
   active: boolean;
-  headId?: number;
   lastName: string;
   name: string;
 }

@@ -15,6 +15,9 @@ import { ProductService } from './services/product.service';
 import { OfferService } from './services/offer.service';
 import { CallService } from './services/call.service';
 import { ClientService } from './services/client.service';
+import { RealizationService } from './services/realization.service';
+import { ContractorService } from './services/contractor.service';
+import { DepartmentPartnerService } from './services/department-partner.service';
 import { LeadService } from './services/lead.service';
 
 /**
@@ -34,6 +37,9 @@ import { LeadService } from './services/lead.service';
     OfferService,
     CallService,
     ClientService,
+    RealizationService,
+    ContractorService,
+    DepartmentPartnerService,
     LeadService,
     ApiConfiguration
   ],

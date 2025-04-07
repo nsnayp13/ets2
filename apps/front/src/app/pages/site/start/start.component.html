@@ -43,21 +43,3 @@
 	<ets-contacts-tabs></ets-contacts-tabs>
 </div>
 
-<!-- Тестирование модального окна -->
-<lib-modal
-  [isOpen]="modalOpen"
-  [title]="'Редактирование профиля'"
-  [position]="'left'"
-  [closable]="true"
-  [saveText]="'Сохранить'"
-  [cancelText]="'Отмена'"
-  (save)="handleSave()"
-  (close)="modalOpen = false"
->
-  <p class="text-sm text-gray-700">Ваш контент здесь...</p>
-</lib-modal>
-
-<button (click)="openModal()" class="bg-blue-500 text-white px-4 py-2 rounded">
-  Открыть модалку
-</button>
-

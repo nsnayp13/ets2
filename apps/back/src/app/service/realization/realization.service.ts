@@ -41,7 +41,7 @@ export class RealizationService {
 
 		let groupRaw!: string;
 		if (filter.groupBy === 'authorId') {
-			groupRaw = 'real.authorId';
+			groupRaw = 'real.author_id';
 		} else if (filter.groupBy === 'brandId') {
 			groupRaw = 'brand.id';
 		} else if (filter.groupBy === 'productId') {

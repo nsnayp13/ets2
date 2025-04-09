@@ -38,6 +38,10 @@ import {
 } from '../../../../apps/back/src/app/service/client/client-responsible-report/client-responsible-report.entity';
 import {AvitoAdsEntity} from '../../../../apps/back/src/app/service/avito/avito-ads.entity';
 import {LeadEntity} from '../../../../apps/back/src/app/service/client/lead/entities/lead.entity';
+import {RealizationEntity} from "../../../../apps/back/src/app/service/realization/realization.entity";
+import {
+  RealizationProductEntity
+} from "../../../../apps/back/src/app/service/realization-product/realization-product.entity";
 
 let envPath = process.env.LOCAL_ROOT_PATH
   ? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env')
@@ -90,6 +94,8 @@ export const microOrmConfigDev: Options = {
     ClientResponsibleReportEntity,
     AvitoAdsEntity,
     LeadEntity,
+    RealizationEntity,
+    RealizationProductEntity,
   ],
   forceUtcTimezone: true,
   timezone: '+03:00',

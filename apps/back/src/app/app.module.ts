@@ -118,7 +118,6 @@ import { DepartmentService } from './service/department/department.service';
 			AvitoAdsEntity,
 			LeadEntity,
 			AvitoLocationsEntity,
-			RealizationEntity,
 		]),
 
 		BullModule.forRoot({

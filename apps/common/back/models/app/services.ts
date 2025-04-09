@@ -11,4 +11,7 @@ export { ProductService } from './services/product.service';
 export { OfferService } from './services/offer.service';
 export { CallService } from './services/call.service';
 export { ClientService } from './services/client.service';
+export { RealizationService } from './services/realization.service';
+export { ContractorService } from './services/contractor.service';
+export { DepartmentPartnerService } from './services/department-partner.service';
 export { LeadService } from './services/lead.service';

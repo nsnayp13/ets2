@@ -8,4 +8,5 @@ export interface UserDto {
   id: number;
   lastName: string;
   name: string;
+  partnerId?: number;
 }

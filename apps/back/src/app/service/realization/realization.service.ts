@@ -35,7 +35,8 @@ export class RealizationService {
 	async summary(filter: RealizationSummaryFilterDto) {
 		const qb = this.em.createQueryBuilder(RealizationEntity, 'real');
 
-		qb.leftJoin('realizationProducts', 'rp')
+		qb.leftJoin('partner', 'partner')
+			.leftJoin('realizationProducts', 'rp')
 			.leftJoin('rp.product', 'product')
 			.leftJoin('product.brand', 'brand');
 
@@ -47,7 +48,7 @@ export class RealizationService {
 		} else if (filter.groupBy === 'productId') {
 			groupRaw = 'product.id';
 		} else if (filter.groupBy === 'departmentId') {
-			groupRaw = 'real.department_id';
+			groupRaw = 'partner.id';
 		}
 
 		if (!groupRaw) {

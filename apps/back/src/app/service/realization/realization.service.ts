@@ -47,7 +47,7 @@ export class RealizationService {
 		} else if (filter.groupBy === 'productId') {
 			groupRaw = 'product.id';
 		} else if (filter.groupBy === 'departmentId') {
-			groupRaw = 'real.departmentId';
+			groupRaw = 'real.department_id';
 		}
 
 		if (!groupRaw) {

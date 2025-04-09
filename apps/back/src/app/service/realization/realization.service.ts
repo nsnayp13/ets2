@@ -46,6 +46,8 @@ export class RealizationService {
 			groupRaw = 'brand.id';
 		} else if (filter.groupBy === 'productId') {
 			groupRaw = 'product.id';
+		} else if (filter.groupBy === 'departmentId') {
+			groupRaw = 'real.departmentId';
 		}
 
 		if (!groupRaw) {

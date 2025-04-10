@@ -9,8 +9,7 @@ import {
 	DefaultDataServiceConfig,
 	HttpUrlGenerator,
 	provideEntityData,
-	withEffects,
-} from '@ngrx/data';
+	withEffects} from '@ngrx/data';
 import { defaultDataServiceConfig, entityConfig } from './core/entity/entity-metadata';
 import { provideEffects } from '@ngrx/effects';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -25,6 +24,9 @@ import {
   SlidersHorizontal, MonitorCog, ChartNoAxesCombined, BookText, ListTodo, Warehouse, Phone, CalendarClock,
   MapPinHouse, ChevronUp, Mail, Home, ChevronLeft, Settings, X,
 } from 'lucide-angular';
+import {
+  contactrxDefaultDataServiceConfig, contactrxEntityConfig
+} from '@app/components/customs/contactrx/ngrx-data/contactrx-entity-metadata';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -37,6 +39,7 @@ const maskConfig: Partial<IConfig> = {
 export const appConfig: ApplicationConfig = {
 	providers: [
 		{ provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },
+		{ provide: DefaultDataServiceConfig, useValue: contactrxDefaultDataServiceConfig },
 		{ provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
 		JwtHelperService,
 		{ provide: HttpUrlGenerator, useClass: CustomHttpUrlGeneratorService },
@@ -46,7 +49,9 @@ export const appConfig: ApplicationConfig = {
 		provideEffects(),
 		provideClientHydration(),
 		provideRouter(appRoutes),
-		provideEntityData(entityConfig, withEffects()),
+		provideEntityData(
+      entityConfig,
+      withEffects()),
 		provideStoreDevtools({
 			maxAge: 25, // Retains last 25 states
 			logOnly: !isDevMode(), // Restrict extension to log-only mode

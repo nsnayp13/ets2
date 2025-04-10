@@ -28,6 +28,10 @@ lib/dto - классы dto наследуемые от типов из lib/types
 Если модель отражает сущность в бд, то всегда вытаскивать первичный ключ ввиде отдельного типа, например UserId
 Entity, DTO наследуются от базовых типов lib/types, например UserEntity extends lib/types/User
 
+## Кастомная генерация
+### Пример шаблона
+nx generate name_generator --name=name_components
+
 
 ### Angular DataGrid API
 https://js.devexpress.com/Angular/Documentation/ApiReference/UI_Components/dxDataGrid/

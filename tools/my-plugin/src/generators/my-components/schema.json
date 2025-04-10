@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/schema",
+  "title": "component",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Имя файла"
+    }
+  },
+  "required": ["name"]
+}

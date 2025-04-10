@@ -6,7 +6,7 @@ const contactrxEntityMetadata: EntityMetadataMap = {
 };
 
 export const contactrxEntityConfig = {
-  EntityMetadata: contactrxEntityMetadata,
+  entityMetadata: contactrxEntityMetadata,
 };
 
 export const contactrxDefaultDataServiceConfig: DefaultDataServiceConfig = {

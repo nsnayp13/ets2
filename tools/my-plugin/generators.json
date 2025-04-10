@@ -1,0 +1,9 @@
+{
+	"generators": {
+		"my-components": {
+			"factory": "./src/generators/my-components/generator",
+			"schema": "./src/generators/my-components/schema.json",
+			"description": "Создание кастомного компонента"
+		}
+	}
+}

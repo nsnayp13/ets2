@@ -1,15 +1,15 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsOptional, IsString } from 'class-validator';
+import { IsArray, IsOptional } from 'class-validator';
 import { RealizationFilterDto } from './realization-filter.dto';
 
 export class RealizationSummaryFilterDto extends RealizationFilterDto {
 	@ApiProperty({
-		description: 'Группировка по полю',
+		example: ['day', 'departmentId'],
+		type: 'string',
+		description: 'Поля для группировки',
 		required: false,
-		type: String,
-		example: 'authorId',
 	})
 	@IsOptional()
-	@IsString()
-	groupBy: string;
+	@IsArray()
+	groupBy?: string[];
 }

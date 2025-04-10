@@ -40,25 +40,59 @@ export class RealizationService {
 			.leftJoin('rp.product', 'product')
 			.leftJoin('product.brand', 'brand');
 
-		let groupRaw!: string;
-		if (filter.groupBy === 'authorId') {
-			groupRaw = 'real.author_id';
-		} else if (filter.groupBy === 'brandId') {
-			groupRaw = 'brand.id';
-		} else if (filter.groupBy === 'productId') {
-			groupRaw = 'product.id';
-		} else if (filter.groupBy === 'departmentId') {
-			groupRaw = 'partner.id';
-		}
+		const groupBy = [];
 
-		if (!groupRaw) {
-			throw new NotFoundException(`Значение поля groupBy "${filter.groupBy}" нет в списке`);
+		if (filter?.groupBy) {
+			if (filter.groupBy.includes('authorId')) {
+				qb.addSelect('real.author_id as authorId');
+				groupBy.push('real.author_id');
+			}
+			if (filter.groupBy.includes('brandId')) {
+				qb.addSelect('brand.id as brandId');
+				groupBy.push('brand.id');
+			}
+			if (filter.groupBy.includes('productId')) {
+				qb.addSelect('product.id as productId');
+				groupBy.push('product.id');
+			}
+			if (filter.groupBy.includes('departmentId')) {
+				qb.addSelect('partner.id as departmentId');
+				groupBy.push('partner.id');
+			}
+			if (filter.groupBy.includes('day')) {
+				qb.addSelect(raw(`real.period::date as day`));
+				groupBy.push(raw('real.period::date'));
+				//.orderBy(raw('0 asc'));
+			}
+			if (filter.groupBy.includes('month')) {
+				qb.addSelect(raw(`date_trunc('month',real.period)::date as month`));
+				groupBy.push(raw(`date_trunc('month',real.period)::date`));
+				//.orderBy(raw('0 asc'));
+			}
+			if (filter.groupBy.includes('year')) {
+				qb.addSelect(raw(`date_trunc('year',real.period)::date as year`));
+				groupBy.push(raw(`date_trunc('year',real.period)::date`));
+				//.orderBy(raw('0 asc'));
+			}
+			if (groupBy.length > 0) {
+				qb.groupBy(groupBy);
+			}
 		}
 
 		qb.where(this.getFilterQuery(filter));
-		return await qb
-			.select([`${groupRaw} as ${filter.groupBy}`, raw('sum(rp.sum::int)')])
-			.groupBy([groupRaw])
-			.execute();
+		return (
+			await qb
+				.addSelect(raw('sum(rp.sum::int)'))
+				.addSelect(raw('sum(rp.cost_sum::int) as costsum'))
+				.addSelect(
+					raw(
+						'((sum(rp.sum::float) - sum(rp.cost_sum::float))/sum(rp.cost_sum::float)*100) as margin',
+					),
+				)
+				.execute()
+		).map((i: any) => ({
+			...i,
+			...{ sum: +i.sum, costsum: +i.costsum, margin: Math.round(+i.margin) },
+		}));
 	}
 }

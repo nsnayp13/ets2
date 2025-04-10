@@ -49,8 +49,11 @@ export const appConfig: ApplicationConfig = {
 		provideEffects(),
 		provideClientHydration(),
 		provideRouter(appRoutes),
-		provideEntityData(
+    provideEntityData(
       entityConfig,
+      withEffects()),
+    provideEntityData(
+      contactrxEntityConfig,
       withEffects()),
 		provideStoreDevtools({
 			maxAge: 25, // Retains last 25 states

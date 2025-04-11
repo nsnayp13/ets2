@@ -5,8 +5,11 @@ const contactrxEntityMetadata: EntityMetadataMap = {
 	Contactrx: {},
 };
 
+const pluralNames = {};
+
 export const contactrxEntityConfig = {
-  entityMetadata: contactrxEntityMetadata,
+	entityMetadata: contactrxEntityMetadata,
+	pluralNames,
 };
 
 export const contactrxDefaultDataServiceConfig: DefaultDataServiceConfig = {

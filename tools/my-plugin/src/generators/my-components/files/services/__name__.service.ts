@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { of } from 'rxjs';
 import { delay } from 'rxjs/operators';
-import { I<%= fileName.charAt(0).toUpperCase() + fileName.slice(1) %>Entity } from './<%= fileName %>.model';
+import { I<%= fileName.charAt(0).toUpperCase() + fileName.slice(1) %>Entity } from '../<%= fileName %>.model';
 
 @Injectable({ providedIn: 'root' })
 export class <%= className %>Service {

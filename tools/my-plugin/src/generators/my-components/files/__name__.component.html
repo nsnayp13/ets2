@@ -4,10 +4,16 @@
   </div>
 
   <div>
-    <ul>
-<!--      @if (data$) {-->
-<!--        <li *ngFor="let item of data$ | async">{{ item.title }}</li>-->
-<!--      }-->
+    <ul *ngIf="data$ | async as data">
+      <li *ngIf="data.length > 0; else noItems">
+        <ng-container *ngFor="let item of data">
+          {{ item }}
+        </ng-container>
+      </li>
     </ul>
+
+    <ng-template #noItems>
+      <li>Нет данных (нужно настроить endpoints)</li>
+    </ng-template>
   </div>
 </div>

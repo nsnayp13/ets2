@@ -21,6 +21,9 @@ export class ContactrxFacade {
 
 	public getContactrxData() {
 		this.contactrxDataService.getAll();
+
+		console.log('this.contactrxDataService', this.contactrxDataService);
+		console.log('this.contactrxDataEntities$', this.contactrxDataEntities$);
 	}
 
 	// Добавить тип

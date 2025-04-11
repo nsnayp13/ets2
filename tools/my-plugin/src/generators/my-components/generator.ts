@@ -6,20 +6,33 @@ import {
     names,
 } from '@nx/devkit';
 
-export default async function (tree: Tree, schema: { name: string }) {
-  // const outputPath = joinPathFragments('libs', schema.name);
+interface ISchema {
+  name: string,
+  nameEndpoint: string,
+  crud: string,
+}
+
+export default async function (tree: Tree, schema: ISchema) {
   const outputPath = joinPathFragments('apps/front/src/app/components/customs', schema.name);
+
+  // Получение утилит именования
   const nameUtils = names(schema.name);
 
+  // Собираем все параметры для шаблона
+  const templateOptions = {
+    ...schema,
+    ...nameUtils, // dasherized, camelized, classified и т.д.
+    tmpl: '' // Необходимо для правильной работы шаблонов
+  };
+
+  // Генерация файлов с учётом всех параметров
   generateFiles(
     tree,
     joinPathFragments(__dirname, './files'),
     outputPath,
-    {
-      ...schema,
-      ...nameUtils, // <-- dasherized, camelized, classified и т.д.
-    }
+    templateOptions
   );
 
+  // Применяем форматирование файлов
   await formatFiles(tree);
 }

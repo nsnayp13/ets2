@@ -1602,8 +1602,11 @@
           },
           "groupBy": {
             "type": "string",
-            "description": "Группировка по полю",
-            "example": "authorId"
+            "example": [
+              "day",
+              "departmentId"
+            ],
+            "description": "Поля для группировки"
           }
         }
       },

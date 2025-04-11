@@ -8,6 +8,7 @@ import {CreateRequestContext} from "@mikro-orm/core";
 import {EntityManager} from "@mikro-orm/postgresql";
 import {RealizationService} from 'apps/back/src/app/service/realization/realization.service';
 import {DepartmentService} from "../../../back/src/app/service/department/department.service";
+import {UserTgEntity} from "../../../back/src/app/service/user/user-tg.entity";
 
 
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
@@ -154,16 +155,33 @@ ${res.map(r => `<i>${departments.find(d => d.id === r.departmentId)?.title}</i>\
   async handleStart(@Ctx() ctx: TelegrafContext) {
 
     const telegramId = ctx.chat.id;
-    const key = (ctx as any)?.payload;
-
-    this.telegramService.bot.telegram.setMyCommands(
-      [
-        {command: '/sales', description: 'Отчет по реализациям'},
-      ],
-      {scope: {chat_id: 836258689, type: 'chat'}})
+    const token = (ctx as any)?.payload;
 
 
-    if (!key) {
+    if (token) {
+
+
+      const tgUser = await this.em.getRepository(UserTgEntity).findOne({token});
+
+      if (!tgUser) {
+        ctx.reply('Токен неверный')
+        return
+      }
+
+
+      if (tgUser.tgid) {
+        ctx.reply('Токен уже авторизован у другого аккаунта')
+        return
+      }
+
+      this.telegramService.bot.telegram.setMyCommands(
+        [
+          {command: '/sales', description: 'Отчет по реализациям'},
+        ],
+        {scope: {chat_id: telegramId, type: 'chat'}})
+
+      tgUser.tgid = telegramId.toString();
+      await this.em.persistAndFlush(tgUser);
 
 
       return

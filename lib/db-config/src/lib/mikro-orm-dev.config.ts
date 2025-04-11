@@ -42,6 +42,7 @@ import {RealizationEntity} from "../../../../apps/back/src/app/service/realizati
 import {
   RealizationProductEntity
 } from "../../../../apps/back/src/app/service/realization-product/realization-product.entity";
+import {UserTgEntity} from "../../../../apps/back/src/app/service/user/user-tg.entity";
 
 let envPath = process.env.LOCAL_ROOT_PATH
   ? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env')
@@ -96,6 +97,7 @@ export const microOrmConfigDev: Options = {
     LeadEntity,
     RealizationEntity,
     RealizationProductEntity,
+    UserTgEntity
   ],
   forceUtcTimezone: true,
   timezone: '+03:00',

@@ -4,6 +4,11 @@
 			"factory": "./src/generators/my-components/generator",
 			"schema": "./src/generators/my-components/schema.json",
 			"description": "Создание кастомного компонента"
+		},
+		"my-generator": {
+			"factory": "./src/generators/my-generator/generator",
+			"schema": "./src/generators/my-generator/schema.json",
+			"description": "my-generator generator"
 		}
 	}
 }

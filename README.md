@@ -28,8 +28,13 @@ lib/dto - классы dto наследуемые от типов из lib/types
 Если модель отражает сущность в бд, то всегда вытаскивать первичный ключ ввиде отдельного типа, например UserId
 Entity, DTO наследуются от базовых типов lib/types, например UserEntity extends lib/types/User
 
-## Кастомная генерация
-### Пример шаблона
+## Кастомная генерация файлов и кода (аналог schematics)
+
+### Создание нового генератора
+nx generate @nx/plugin:generator name-generator --project=name-plugin
+! 2 пункт рабочий
+
+### Пример шаблона для buid файлов и папок
 nx generate name_generator --name=name_components
 
 

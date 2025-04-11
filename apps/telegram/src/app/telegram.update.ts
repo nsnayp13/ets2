@@ -194,7 +194,7 @@ ${res.map(r => `<u>${departments.find(d => d.id === r.departmentId)?.title}</u>\
         return
       }
 
-      this.telegramService.bot.telegram.setMyCommands(
+      await this.telegramService.bot.telegram.setMyCommands(
         [
           {command: '/sales', description: 'Отчет по реализациям'},
         ],

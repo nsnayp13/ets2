@@ -58,19 +58,27 @@ export class TelegramUpdate {
 
   @Command('sales')
   async salesCommand(@Ctx() ctx: TelegrafContext) {
-    await ctx.reply(`Выберите период`, {
-      reply_markup:
-        {
-          inline_keyboard: [
-            [
-              {text: 'Сегодня', callback_data: 'sales_today'},
-              {text: 'Вчера', callback_data: 'sales_yesterday'},
-              {text: months[new Date().getMonth()], callback_data: 'sales_this_month'},
-              {text: new Date().getFullYear().toString(), callback_data: 'sales_this_year'},
+    const telegramId = ctx.chat.id;
+    const tgUser = await this.em.getRepository(UserTgEntity).findOne({tgid: telegramId.toString()}, {populate: ['user']});
+
+    if (tgUser && tgUser.user.active === true) {
+
+      await ctx.reply(`Выберите период`, {
+        reply_markup:
+          {
+            inline_keyboard: [
+              [
+                {text: 'Сегодня', callback_data: 'sales_today'},
+                {text: 'Вчера', callback_data: 'sales_yesterday'},
+                {text: months[new Date().getMonth()], callback_data: 'sales_this_month'},
+                {text: new Date().getFullYear().toString(), callback_data: 'sales_this_year'},
+              ],
             ],
-          ],
-        }
-    })
+          }
+      })
+    } else {
+      await ctx.reply(`Доступ ограничен`)
+    }
   }
 
 

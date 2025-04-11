@@ -1,18 +1,7 @@
 <%= name %>
 
 ## Компонент с ngrx data и фасадами 
-## После генерации 
-
-### в name-entity-metadata.ts
-
-поменять имя endpoint
-
-entityHttpResourceUrls: {
-  Name: {
-    entityResourceUrl: `${environment.apiUrl}/name/`,
-    collectionResourceUrl: `${environment.apiUrl}/name/`,
-  },
-},
+## После генерации
 
 ### в app.config
 
@@ -22,6 +11,8 @@ entityHttpResourceUrls: {
 provideEntityData(nameEntityConfig, withEffects())
 или настроить provide в нужном месте
 
+## Параметры
+--nameEndpoint : имя endpoints в name-entity-metadata.ts
 
 Добавить типизацию
 

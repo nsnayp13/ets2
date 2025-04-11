@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { of } from 'rxjs';
 import { delay } from 'rxjs/operators';
-import { IContactrxEntity } from './contactrx.model';
+import { IContactrxEntity } from '../contactrx.model';
 
 @Injectable({ providedIn: 'root' })
 export class ContactrxService {

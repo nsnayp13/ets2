@@ -22,6 +22,9 @@ export class <%= className %>Facade {
 
   public get<%= className %>Data() {
     this.<%= name %>DataService.getAll();
+
+    console.log("this.<%= name %>DataService", this.<%= name %>DataService)
+    console.log("this.<%= name %>DataEntities$", this.<%= name %>DataEntities$)
   }
 
   // Добавить тип

@@ -6,6 +6,16 @@
     "name": {
       "type": "string",
       "description": "Имя файла"
+    },
+    "nameEndpoint": {
+      "type": "string",
+      "description": "Имя Endpoint entity-metadata"
+    },
+    "crud": {
+      "type": "boolean",
+      "description": "Добавление crud методов",
+      "enum": [true, false],
+      "default": true
     }
   },
   "required": ["name"]

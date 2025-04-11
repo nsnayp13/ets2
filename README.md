@@ -34,9 +34,9 @@ Entity, DTO наследуются от базовых типов lib/types, н�
 nx generate @nx/plugin:generator name-generator --project=name-plugin
 ! 2 пункт рабочий
 
-### Пример шаблона для buid файлов и папок
-nx generate name_generator --name=name_components
-
+### Пример шаблона для build файлов и папок
+nx g my-components --name=name --nameEndpoint=name_endpoint
+описание параметров см в генераторах в schema.json 
 
 ### Angular DataGrid API
 https://js.devexpress.com/Angular/Documentation/ApiReference/UI_Components/dxDataGrid/

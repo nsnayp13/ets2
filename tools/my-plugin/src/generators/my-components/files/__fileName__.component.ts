@@ -19,5 +19,7 @@ export class <%= className %>Component {
   ngOnInit() {
     this.facade.get<%= className %>Data();
     console.log('из компонента getAll', this.facade.get<%= className %>Data());
+
+    console.log('nameEndpoint: <%= nameEndpoint %>');
   }
 }

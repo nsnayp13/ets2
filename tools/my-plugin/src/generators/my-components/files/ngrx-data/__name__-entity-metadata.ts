@@ -16,8 +16,8 @@ export const <%= name %>DefaultDataServiceConfig: DefaultDataServiceConfig = {
   root: environment.apiUrl,
   entityHttpResourceUrls: {
     <%= className %>: {
-      entityResourceUrl: `${environment.apiUrl}/<%= name %>/`,
-      collectionResourceUrl: `${environment.apiUrl}/<%= name %>/`,
+      entityResourceUrl: `${environment.apiUrl}/<%= nameEndpoint %>/`,
+      collectionResourceUrl: `${environment.apiUrl}/<%= nameEndpoint %>/`,
     }
   },
 };

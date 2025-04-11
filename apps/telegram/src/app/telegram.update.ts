@@ -57,6 +57,7 @@ export class TelegramUpdate {
   }
 
   @Command('sales')
+  @CreateRequestContext()
   async salesCommand(@Ctx() ctx: TelegrafContext) {
     const telegramId = ctx.chat.id;
     const tgUser = await this.em.getRepository(UserTgEntity).findOne({tgid: telegramId.toString()}, {populate: ['user']});

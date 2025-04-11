@@ -178,5 +178,6 @@ import { DepartmentService } from './service/department/department.service';
 		DepartmentService,
 		// RealizationQB,
 	],
+	exports: [UserService, RealizationService, DepartmentService],
 })
 export class AppModule {}

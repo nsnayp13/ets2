@@ -96,8 +96,21 @@ export class TelegramUpdate {
 
   }
 
-  async sales(periodType: string, messageId: number, telegramId: number) {
+  day(date) {
+    return new Date(date).toISOString().split('T')[0];
+  }
 
+  utc(date: Date) {
+    return new Date(Date.UTC(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds()
+    ));
+  }
+
+
+  async sales(periodType: string, messageId: number, telegramId: number) {
 
     let period: [Date, Date] = [new Date(), new Date()]
     if (periodType === 'today') {
@@ -105,29 +118,30 @@ export class TelegramUpdate {
       tomorrow.setDate(tomorrow.getDate() + 1);
       tomorrow.setHours(0, 0, 0, 0);
 
-      const today = new Date();
-      tomorrow.setHours(0, 0, 0, 0);
+      const today = (new Date());
+      today.setHours(0, 0, 0, 0);
 
-      period = [today, tomorrow];
+      period = [this.utc(today), this.utc(tomorrow)];
     } else if (periodType === 'yesterday') {
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
+      yesterday.setHours(0, 0, 0, 0);
 
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      period = [yesterday, today];
+      period = [this.utc(yesterday), this.utc(today)];
     } else if (periodType === 'this_month') {
       const startDate = new Date();
-      startDate.setDate(0);
+      startDate.setDate(1);
       startDate.setHours(0, 0, 0, 0);
-      period = [startDate, new Date()];
+      period = [this.utc(startDate), this.utc(new Date())];
     } else if (periodType === 'this_year') {
       const startDate = new Date();
-      startDate.setMonth(0, 0);
+      startDate.setMonth(0, 1);
       startDate.setHours(0, 0, 0, 0);
 
-      period = [startDate, new Date()];
+      period = [this.utc(startDate), this.utc(new Date())];
     }
 
     const res: any[] = await this.realService.summary({
@@ -143,9 +157,15 @@ export class TelegramUpdate {
 
     const departments: any[] = await this.departmentService.findAll()
 
+    let title = ''
+    if (periodType === 'today' || periodType === 'yesterday') {
+      title = `<b>Отчет по реализациям ${this.day(period[0])}</b>`
+    } else {
+      title = `<b>Отчет по реализациям ${this.day(period[0])} - ${this.day(period[1])}</b>`
+    }
 
-    await this.telegramService.bot.telegram.editMessageText(telegramId, messageId, undefined, `<b>Отчет по реализациям на 11 Апреля 25г</b>\n\nЕТС\nСумма: ${numberFormat(res2[0].sum)}. Наценка: ${res2[0].margin}%\n
-${res.map(r => `<i>${departments.find(d => d.id === r.departmentId)?.title}</i>\nСумма: ${numberFormat(r.sum)}. Наценка: ${r.margin}%`).join('\n\n')}
+    await this.telegramService.bot.telegram.editMessageText(telegramId, messageId, undefined, `${title}\n\n<u>Компания</u>\nСумма: ${numberFormat(res2[0].sum)} ₽. Наценка: ${res2[0].margin}%\n
+${res.map(r => `<u>${departments.find(d => d.id === r.departmentId)?.title}</u>\nСумма: ${numberFormat(r.sum)} ₽. Наценка: ${r.margin}%`).join('\n\n')}
       `, {parse_mode: 'HTML'});
   }
 

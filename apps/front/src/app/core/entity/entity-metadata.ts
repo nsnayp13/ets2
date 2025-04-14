@@ -43,6 +43,6 @@ export const defaultDataServiceConfig: DefaultDataServiceConfig = {
     BusinessActivity: {
       entityResourceUrl: `${environment.apiUrl}/client/reportResponsible/`,
       collectionResourceUrl: `${environment.apiUrl}/client/reportResponsible/`,
-    }
+    },
   },
 };

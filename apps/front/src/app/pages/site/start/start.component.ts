@@ -29,6 +29,7 @@ import { ModalComponent } from '@ui/components/modals/modal/modal.component';
 		SwiperComponent,
 		ContactsTabsComponent,
 		SliderComponent,
+		ModalComponent,
 	],
 	templateUrl: './start.component.html',
 	styleUrl: './start.component.css',
@@ -150,11 +151,12 @@ export class StartComponent implements AfterViewInit {
 		},
 	};
 
-	// Для тестирования
-	modalOpen = false;
+  // Для тестирования
+  modalOpen = false;
 
-	handleSave() {}
-	openModal() {
-		this.modalOpen = true;
-	}
+  handleSave() {}
+  openModal() {
+    this.modalOpen = true;
+  }
+
 }

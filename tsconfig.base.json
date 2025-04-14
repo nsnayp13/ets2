@@ -17,10 +17,7 @@
 		"paths": {
 			"@app/*": ["apps/front/src/app/*"],
 			"@auth/*": ["apps/front/src/app/pages/auth/*"],
-			"@ets/custom-plugin": ["custom-plugin/src/index.ts"],
-			"@ets/my-plugin": ["tools/my-plugin/src/index.ts"],
 			"@ets/service": ["lib/service/src/index.ts"],
-			"@ets/testmycomp": ["libs/testmycomp/src/index.ts"],
 			"@ets/types": ["lib/types/src/index.ts"],
 			"@form/*": ["apps/front/src/app/shared/form/*"],
 			"@src/*": ["apps/front/src/*"],

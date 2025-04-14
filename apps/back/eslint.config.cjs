@@ -1,3 +1,17 @@
+// const nx = require('@nx/eslint-plugin');
+// const baseConfig = require('../../eslint.config.cjs');
+//
+// module.exports = [
+//   ...baseConfig,
+//   {ignores: ['**/dist', '**/node_modules', "**/src/**/*"]},
+//   {
+//
+//     files: ['**/*.ts'],
+//     rules: {},
+//   },
+// ];
+//
+
 // eslint.config.cjs
 const eslint = require('@eslint/js');
 const typescriptESLint = require('@typescript-eslint/eslint-plugin');
@@ -20,7 +34,11 @@ module.exports = [
 				project: 'tsconfig.json',
 			},
 		},
+		plugins: {
+			nestjs: nestjsPlugin,
+		},
 		rules: {
+			'nestjs/use-validation-pipe': 'error',
 			'@typescript-eslint/no-explicit-any': 'off',
 			'prettier/prettier': 'error',
 			...typescriptESLint.configs.recommended.rules,

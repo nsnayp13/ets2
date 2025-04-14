@@ -23,10 +23,9 @@
     "prettier:fix": "prettier --write",
     "lint-styles": "npx stylelint \"{apps,libs}/**/*.{css,less,sass,scss,sss}\"\n",
     "pwa:front": "http-server dist/apps/front/browser",
-    "start:web-comp:dxgrid": "cd apps/web-components/dev-extreme/ && ng serve",
-    "start:story": "nx storybook front",
-    "generate:openapi-gen-app:models": "ng-openapi-gen --input apps/common/back-swagger.json --output apps/common/back/models/app",
-    "create:custom_angular_comp:rxjs-services": "nx g component-full --name=name_componet --nameEndpoint=name_endpoint"
+    "web-comp:dxgrid": "cd apps/web-components/dev-extreme/ && ng serve",
+    "story": " nx storybook front",
+    "openapi-gen-app": "ng-openapi-gen --input apps/common/back-swagger.json --output apps/common/back/models/app"
   },
   "private": true,
   "dependencies": {
@@ -66,8 +65,6 @@
     "@ngrx/entity": "~19.0.0",
     "@ngrx/router-store": "~19.0.0",
     "@ngrx/store": "~19.0.0",
-    "@nrwl/nx-plugin": "^19.8.4",
-    "@nx/devkit": "19.8.4",
     "@odata2ts/odata-query-builder": "^0.18.0",
     "@typescript-eslint/parser": "^8.22.0",
     "angular-eslint": "^19.0.2",
@@ -125,7 +122,6 @@
     "@nx/js": "20.3.2",
     "@nx/nest": "20.3.2",
     "@nx/node": "20.3.2",
-    "@nx/plugin": "19.8.4",
     "@nx/storybook": "20.3.2",
     "@nx/web": "20.3.2",
     "@nx/webpack": "20.3.2",
@@ -140,7 +136,6 @@
     "@storybook/test-runner": "^0.19.0",
     "@storybook/testing-library": "^0.2.2",
     "@swc-node/register": "~1.9.1",
-    "@swc/cli": "~0.3.12",
     "@swc/core": "~1.5.7",
     "@swc/helpers": "~0.5.11",
     "@types/express": "5.0.0",

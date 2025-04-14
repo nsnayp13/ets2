@@ -3,13 +3,14 @@ import {
     formatFiles,
     generateFiles,
     joinPathFragments,
-    names,
+    names
 } from '@nx/devkit';
 
 interface ISchema {
   name: string,
   nameEndpoint: string,
-  crud: string,
+  crud: true,
+  withEffects?: boolean
 }
 
 export default async function (tree: Tree, schema: ISchema) {
@@ -17,12 +18,14 @@ export default async function (tree: Tree, schema: ISchema) {
 
   // Получение утилит именования
   const nameUtils = names(schema.name);
+  const className = nameUtils.className;
 
   // Собираем все параметры для шаблона
   const templateOptions = {
     ...schema,
     ...nameUtils, // dasherized, camelized, classified и т.д.
-    tmpl: '' // Необходимо для правильной работы шаблонов
+    tmpl: '', // Необходимо для правильной работы шаблонов
+    effectsEnabled: schema.withEffects ?? true,
   };
 
   // Генерация файлов с учётом всех параметров

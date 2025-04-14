@@ -2,14 +2,15 @@ import { ApplicationConfig, importProvidersFrom, isDevMode } from '@angular/core
 import { provideRouter } from '@angular/router';
 import { appRoutes } from './app.routes';
 import { provideClientHydration } from '@angular/platform-browser';
-import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideStore } from '@ngrx/store';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
 import {
 	DefaultDataServiceConfig,
 	HttpUrlGenerator,
 	provideEntityData,
-	withEffects} from '@ngrx/data';
+	withEffects,
+} from '@ngrx/data';
 import { defaultDataServiceConfig, entityConfig } from './core/entity/entity-metadata';
 import { provideEffects } from '@ngrx/effects';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -17,16 +18,40 @@ import { IConfig, provideEnvironmentNgxMask } from 'ngx-mask';
 import { jwtInterceptor } from '@app/core/interceptors/jwt.interceptor';
 import { JWT_OPTIONS, JwtHelperService } from '@auth0/angular-jwt';
 import { CustomHttpUrlGeneratorService } from '@app/core/entity/custom-http-url-generator.service';
-import { provideAnimations,  } from '@angular/platform-browser/animations';
+import { provideAnimations } from '@angular/platform-browser/animations';
 import {
-  ChevronDown, ChevronRight, LucideAngularModule, User, Search, History, ShoppingCart,
-  CircleHelp, AlertCircle, HelpCircle, FileText, Contact, Gift, LogOut, FileUser,
-  SlidersHorizontal, MonitorCog, ChartNoAxesCombined, BookText, ListTodo, Warehouse, Phone, CalendarClock,
-  MapPinHouse, ChevronUp, Mail, Home, ChevronLeft, Settings, X,
+	ChevronDown,
+	ChevronRight,
+	LucideAngularModule,
+	User,
+	Search,
+	History,
+	ShoppingCart,
+	CircleHelp,
+	AlertCircle,
+	HelpCircle,
+	FileText,
+	Contact,
+	Gift,
+	LogOut,
+	FileUser,
+	SlidersHorizontal,
+	MonitorCog,
+	ChartNoAxesCombined,
+	BookText,
+	ListTodo,
+	Warehouse,
+	Phone,
+	CalendarClock,
+	MapPinHouse,
+	ChevronUp,
+	Mail,
+	Home,
+	ChevronLeft,
+	Settings,
+	X,
 } from 'lucide-angular';
-import {
-  contactrxDefaultDataServiceConfig, contactrxEntityConfig
-} from '@app/components/customs/contactrx/ngrx-data/contactrx-entity-metadata';
+import { provideContactrx } from '@app/components/customs/contactrx/ngrx-data/contactrx-entity-metadata';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -39,22 +64,17 @@ const maskConfig: Partial<IConfig> = {
 export const appConfig: ApplicationConfig = {
 	providers: [
 		{ provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },
-		{ provide: DefaultDataServiceConfig, useValue: contactrxDefaultDataServiceConfig },
 		{ provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
 		JwtHelperService,
 		{ provide: HttpUrlGenerator, useClass: CustomHttpUrlGeneratorService },
-		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor])),
+		provideHttpClient(withInterceptors([jwtInterceptor])),
 		provideEnvironmentNgxMask(maskConfig), // maskConfig
 		provideStore({}),
 		provideEffects(),
+    provideContactrx,
 		provideClientHydration(),
 		provideRouter(appRoutes),
-    provideEntityData(
-      entityConfig,
-      withEffects()),
-    provideEntityData(
-      contactrxEntityConfig,
-      withEffects()),
+		provideEntityData(entityConfig, withEffects()),
 		provideStoreDevtools({
 			maxAge: 25, // Retains last 25 states
 			logOnly: !isDevMode(), // Restrict extension to log-only mode
@@ -68,10 +88,38 @@ export const appConfig: ApplicationConfig = {
 			registrationStrategy: 'registerWhenStable:30000',
 		}),
 		provideAnimations(),
-    importProvidersFrom(LucideAngularModule.pick({ ChevronRight, ChevronLeft, ChevronDown, ChevronUp, User, Search, History,
-      ShoppingCart, CircleHelp, HelpCircle, AlertCircle, FileText, Contact, Gift, LogOut, FileUser, Home, Settings, X,
-      SlidersHorizontal, MonitorCog, ChartNoAxesCombined, BookText, ListTodo, CalendarClock, Phone, Mail, Warehouse,
-      MapPinHouse
-    })),
+		importProvidersFrom(
+			LucideAngularModule.pick({
+				ChevronRight,
+				ChevronLeft,
+				ChevronDown,
+				ChevronUp,
+				User,
+				Search,
+				History,
+				ShoppingCart,
+				CircleHelp,
+				HelpCircle,
+				AlertCircle,
+				FileText,
+				Contact,
+				Gift,
+				LogOut,
+				FileUser,
+				Home,
+				Settings,
+				X,
+				SlidersHorizontal,
+				MonitorCog,
+				ChartNoAxesCombined,
+				BookText,
+				ListTodo,
+				CalendarClock,
+				Phone,
+				Mail,
+				Warehouse,
+				MapPinHouse,
+			}),
+		),
 	],
 };

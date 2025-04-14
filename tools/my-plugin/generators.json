@@ -9,6 +9,11 @@
 			"factory": "./src/generators/my-generator/generator",
 			"schema": "./src/generators/my-generator/schema.json",
 			"description": "my-generator generator"
+		},
+		"component-full": {
+			"factory": "./src/generators/component-full/generator",
+			"schema": "./src/generators/component-full/schema.json",
+			"description": "component-full generator"
 		}
 	}
 }

@@ -71,7 +71,6 @@ export const appConfig: ApplicationConfig = {
 		provideEnvironmentNgxMask(maskConfig), // maskConfig
 		provideStore({}),
 		provideEffects(),
-    provideContactrx,
 		provideClientHydration(),
 		provideRouter(appRoutes),
 		provideEntityData(entityConfig, withEffects()),
@@ -87,6 +86,7 @@ export const appConfig: ApplicationConfig = {
 			enabled: !isDevMode(),
 			registrationStrategy: 'registerWhenStable:30000',
 		}),
+    provideContactrx,
 		provideAnimations(),
 		importProvidersFrom(
 			LucideAngularModule.pick({

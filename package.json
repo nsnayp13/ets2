@@ -26,7 +26,7 @@
     "start:web-comp:dxgrid": "cd apps/web-components/dev-extreme/ && ng serve",
     "start:story": "nx storybook front",
     "generate:openapi-gen-app:models": "ng-openapi-gen --input apps/common/back-swagger.json --output apps/common/back/models/app",
-    "create:custom_angular_comp": "nx g my-components --name=name_components"
+    "create:custom_angular_comp:rxjs-services": "nx g component-full --name=name_componet --nameEndpoint=name_endpoint"
   },
   "private": true,
   "dependencies": {

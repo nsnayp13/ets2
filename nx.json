@@ -57,6 +57,11 @@
 		},
 		"build-storybook": {
 			"cache": true
+		},
+		"@nx/js:tsc": {
+			"cache": true,
+			"dependsOn": ["^build"],
+			"inputs": ["production", "^production"]
 		}
 	},
 	"generators": {
@@ -64,7 +69,10 @@
 			"e2eTestRunner": "none",
 			"linter": "eslint",
 			"style": "scss",
-			"unitTestRunner": "jest"
+			"unitTestRunner": "jest",
+      "angular-component": {
+        "collection": "./tools/generators/angular-component"
+      }
 		},
 		"@nx/angular:component": {
 			"style": "scss",

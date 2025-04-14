@@ -1,11 +1,11 @@
-import {DefaultDataServiceConfig, EntityMetadataMap} from '@ngrx/data';
+import {DefaultDataServiceConfig, EntityMetadataMap, provideEntityData, withEffects} from '@ngrx/data';
 import {environment} from '@environments/environment';
 
-const <%= name %>EntityMetadata: EntityMetadataMap = {
+export const <%= name %>EntityMetadata: EntityMetadataMap = {
   <%= className %>: {},
 };
 
-const pluralNames = {};
+export const pluralNames = {};
 
 export const <%= name %>EntityConfig = {
   entityMetadata: <%= name %>EntityMetadata,
@@ -21,3 +21,14 @@ export const <%= name %>DefaultDataServiceConfig: DefaultDataServiceConfig = {
     }
   },
 };
+
+// --- Главный экспорт в app.config
+export const provide<%= className %> = [
+    provideEntityData(
+        <%= name %>EntityConfig<% if (effectsEnabled) { %>, withEffects()<% } %>
+  ),
+  {
+    provide: DefaultDataServiceConfig,
+        useValue: <%= name %>DefaultDataServiceConfig
+  }
+];

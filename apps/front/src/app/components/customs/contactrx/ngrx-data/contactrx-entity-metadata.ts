@@ -1,11 +1,16 @@
-import { DefaultDataServiceConfig, EntityMetadataMap } from '@ngrx/data';
+import {
+	DefaultDataServiceConfig,
+	EntityMetadataMap,
+	provideEntityData,
+	withEffects,
+} from '@ngrx/data';
 import { environment } from '@environments/environment';
 
-const contactrxEntityMetadata: EntityMetadataMap = {
+export const contactrxEntityMetadata: EntityMetadataMap = {
 	Contactrx: {},
 };
 
-const pluralNames = {};
+export const pluralNames = {};
 
 export const contactrxEntityConfig = {
 	entityMetadata: contactrxEntityMetadata,
@@ -21,3 +26,12 @@ export const contactrxDefaultDataServiceConfig: DefaultDataServiceConfig = {
 		},
 	},
 };
+
+// --- Главный экспорт в app.config
+export const provideContactrx = [
+	provideEntityData(contactrxEntityConfig, withEffects()),
+	{
+		provide: DefaultDataServiceConfig,
+		useValue: contactrxDefaultDataServiceConfig,
+	},
+];

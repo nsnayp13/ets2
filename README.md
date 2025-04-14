@@ -36,7 +36,8 @@ nx generate @nx/plugin:generator name-generator --project=name-plugin
 
 ### Пример шаблона для build файлов и папок
 nx g my-components --name=name --nameEndpoint=name_endpoint
-описание параметров см в генераторах в schema.json 
+описание параметров см в генераторах в schema.json
+
 
 ### Angular DataGrid API
 https://js.devexpress.com/Angular/Documentation/ApiReference/UI_Components/dxDataGrid/

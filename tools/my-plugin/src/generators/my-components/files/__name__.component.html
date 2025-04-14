@@ -1,19 +1,21 @@
 <div class="<%= fileName %>-component">
   <div>
-    <p><%= className %></p>
+    <p class="font-bold text-lg mb-2"><%= className %></p>
   </div>
 
   <div>
-    <ul *ngIf="data$ | async as data">
-      <li *ngIf="data.length > 0; else noItems">
-        <ng-container *ngFor="let item of data">
-          {{ item }}
-        </ng-container>
-      </li>
-    </ul>
+    <ng-container *ngIf="data$ | async as data">
+      <ng-container *ngIf="data.length > 0; else noItems">
+        <ul>
+          <li *ngFor="let entry of data[0] | keyvalue">
+            <strong>{{ entry.key }}:</strong> {{ entry.value }}
+          </li>
+        </ul>
+      </ng-container>
+    </ng-container>
 
     <ng-template #noItems>
-      <li>Нет данных (нужно настроить endpoints)</li>
+      <li>Нет данных</li>
     </ng-template>
   </div>
 </div>

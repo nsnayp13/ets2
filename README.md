@@ -35,7 +35,8 @@ nx generate @nx/plugin:generator name-generator --project=name-plugin
 ! 2 пункт рабочий
 
 ### Пример шаблона для build файлов и папок
-nx g my-components --name=name --nameEndpoint=name_endpoint
+nx g name_generator --name=name_componet --nameEndpoint=name_endpoint
+nx g component-full --name=contactrx --nameEndpoint=department
 описание параметров см в генераторах в schema.json
 
 

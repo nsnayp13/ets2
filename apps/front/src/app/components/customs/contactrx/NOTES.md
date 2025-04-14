@@ -17,6 +17,5 @@ provideEntityData(nameEntityConfig, withEffects())
 --nameEndpoint : имя endpoints в name-entity-metadata.ts
 
 Добавить типизацию
-
-! Реализовать добавление типов который генерирует swagger
+! Реализовать добавление типов которые генерирует swagger
 npm run generate:openapi-gen-app

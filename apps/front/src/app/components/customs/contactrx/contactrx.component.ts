@@ -18,8 +18,5 @@ export class ContactrxComponent {
 
 	ngOnInit() {
 		this.facade.getContactrxData();
-		console.log('из компонента getAll', this.facade.getContactrxData());
-
-		console.log('nameEndpoint: department');
 	}
 }

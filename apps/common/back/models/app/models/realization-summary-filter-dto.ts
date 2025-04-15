@@ -20,7 +20,7 @@ export interface RealizationSummaryFilterDto {
   departmentIds?: number;
 
   /**
-   * Группировка по полю
+   * Поля для группировки
    */
   groupBy?: string;
 

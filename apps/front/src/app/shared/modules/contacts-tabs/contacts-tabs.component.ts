@@ -9,6 +9,7 @@ import { SwiperOptions } from 'swiper/types';
 import { LucideAngularModule } from 'lucide-angular';
 import { ButtonComponent } from '@ui/components/buttons/button/button.component';
 import { ImgComponent } from '@ui/components/img/img.component';
+import { ContactrxComponent } from '@app/components/customs/contactrx/contactrx.component';
 
 
 @Component({
@@ -21,6 +22,7 @@ import { ImgComponent } from '@ui/components/img/img.component';
 		LucideAngularModule,
 		ButtonComponent,
 		ImgComponent,
+		ContactrxComponent,
 	],
 	templateUrl: './contacts-tabs.component.html',
 	styleUrl: './contacts-tabs.component.scss',
@@ -44,45 +46,44 @@ export class ContactsTabsComponent {
 				email: 'test@email.com',
 				schedule: 'Пн-Пт: 9:00 - 19:00, Сб-Вс: 10:00 - 18:00',
 			},
-      managers: [
-        { name: 'Алексей Лобанов',
-          src: 'https://old.etsgroup.ru/img/7777.jpg',
-          phone: '+7 (495) 555-55-55',
-          email: 'test@email.com',
-
-        },
-        { name: 'Владимир Пикулёв',
-          src: 'https://old.etsgroup.ru/img/10951.jpg',
-          phone: '+7 (495) 555-55-55',
-          email: 'test@email.com',
-
-        },
-        {
-          name: 'Денис Александров',
-          src: 'https://old.etsgroup.ru/img/10053.jpg',
-          phone: '+7 (495) 555-55-55',
-          email: 'test@email.com',
-
-        },
-        {
-          name: 'Евгений Авраменко',
-          src: 'https://old.etsgroup.ru/img/16909.jpg',
-          phone: '+7 (495) 555-55-55',
-          email: 'test@email.com',
-        },
-        {
-          name: 'Алексей Лобанов', src: 'https://old.etsgroup.ru/img/7777.jpg',
-          phone: '+7 (495) 555-55-55',
-          email: 'test@email.com',
-        },
-        {
-          name: 'Алексей Лобанов',
-          phone: '+7 (495) 555-55-55',
-          email: 'test@email.com',
-          src: 'https://old.etsgroup.ru/img/7777.jpg',
-
-        },
-      ],
+			managers: [
+				{
+					name: 'Алексей Лобанов',
+					src: 'https://old.etsgroup.ru/img/7777.jpg',
+					phone: '+7 (495) 555-55-55',
+					email: 'test@email.com',
+				},
+				{
+					name: 'Владимир Пикулёв',
+					src: 'https://old.etsgroup.ru/img/10951.jpg',
+					phone: '+7 (495) 555-55-55',
+					email: 'test@email.com',
+				},
+				{
+					name: 'Денис Александров',
+					src: 'https://old.etsgroup.ru/img/10053.jpg',
+					phone: '+7 (495) 555-55-55',
+					email: 'test@email.com',
+				},
+				{
+					name: 'Евгений Авраменко',
+					src: 'https://old.etsgroup.ru/img/16909.jpg',
+					phone: '+7 (495) 555-55-55',
+					email: 'test@email.com',
+				},
+				{
+					name: 'Алексей Лобанов',
+					src: 'https://old.etsgroup.ru/img/7777.jpg',
+					phone: '+7 (495) 555-55-55',
+					email: 'test@email.com',
+				},
+				{
+					name: 'Алексей Лобанов',
+					phone: '+7 (495) 555-55-55',
+					email: 'test@email.com',
+					src: 'https://old.etsgroup.ru/img/7777.jpg',
+				},
+			],
 			mapLinks: 'https://yandex.ru/map-widget/v1/-/CKRvAJZ~',
 		},
 		{
@@ -93,22 +94,21 @@ export class ContactsTabsComponent {
 				email: 'test@email.com',
 				schedule: 'Пн-Пт: 8:00 - 20:00, Сб-Вс: 9:00 - 19:00',
 			},
-      managers: [
-        { name: 'Алексей Лобанов 2',
-          src: 'https://old.etsgroup.ru/img/7777.jpg',
-          phone: '+7 (495) 555-55-55',
-          email: 'test@email.com',
-
-        },
-        { name: 'Владимир Пикулёв 2',
-          src: 'https://old.etsgroup.ru/img/10951.jpg',
-          phone: '+7 (495) 555-55-55',
-          email: 'test@email.com',
-
-        }
-      ],
-      mapLinks:
-				'https://yandex.ru/map-widget/v1/-/CCUUA0cZ~C',
+			managers: [
+				{
+					name: 'Алексей Лобанов 2',
+					src: 'https://old.etsgroup.ru/img/7777.jpg',
+					phone: '+7 (495) 555-55-55',
+					email: 'test@email.com',
+				},
+				{
+					name: 'Владимир Пикулёв 2',
+					src: 'https://old.etsgroup.ru/img/10951.jpg',
+					phone: '+7 (495) 555-55-55',
+					email: 'test@email.com',
+				},
+			],
+			mapLinks: 'https://yandex.ru/map-widget/v1/-/CCUUA0cZ~C',
 		},
 	];
 
@@ -137,45 +137,42 @@ export class ContactsTabsComponent {
 	}
 
 	public managers: any = [
-		{ name: 'Алексей Лобанов',
-      photo: 'https://old.etsgroup.ru/img/7777.jpg',
-      phone: '+7 (495) 555-55-55',
-      email: 'test@email.com',
-
-    },
-		{ name: 'Владимир Пикулёв',
-      photo: 'https://old.etsgroup.ru/img/10951.jpg',
-      phone: '+7 (495) 555-55-55',
-      email: 'test@email.com',
-
-    },
 		{
-      name: 'Денис Александров',
-      photo: 'https://old.etsgroup.ru/img/10053.jpg',
-      phone: '+7 (495) 555-55-55',
-      email: 'test@email.com',
-
-    },
+			name: 'Алексей Лобанов',
+			photo: 'https://old.etsgroup.ru/img/7777.jpg',
+			phone: '+7 (495) 555-55-55',
+			email: 'test@email.com',
+		},
 		{
-      name: 'Евгений Авраменко',
-      photo: 'https://old.etsgroup.ru/img/16909.jpg',
-      phone: '+7 (495) 555-55-55',
-      email: 'test@email.com',
-
-    },
+			name: 'Владимир Пикулёв',
+			photo: 'https://old.etsgroup.ru/img/10951.jpg',
+			phone: '+7 (495) 555-55-55',
+			email: 'test@email.com',
+		},
 		{
-      name: 'Алексей Лобанов', photo: 'https://old.etsgroup.ru/img/7777.jpg',
-      phone: '+7 (495) 555-55-55',
-      email: 'test@email.com',
-
-    },
+			name: 'Денис Александров',
+			photo: 'https://old.etsgroup.ru/img/10053.jpg',
+			phone: '+7 (495) 555-55-55',
+			email: 'test@email.com',
+		},
 		{
-      name: 'Алексей Лобанов',
-      phone: '+7 (495) 555-55-55',
-      email: 'test@email.com',
-      photo: 'https://old.etsgroup.ru/img/7777.jpg',
-
-    },
+			name: 'Евгений Авраменко',
+			photo: 'https://old.etsgroup.ru/img/16909.jpg',
+			phone: '+7 (495) 555-55-55',
+			email: 'test@email.com',
+		},
+		{
+			name: 'Алексей Лобанов',
+			photo: 'https://old.etsgroup.ru/img/7777.jpg',
+			phone: '+7 (495) 555-55-55',
+			email: 'test@email.com',
+		},
+		{
+			name: 'Алексей Лобанов',
+			phone: '+7 (495) 555-55-55',
+			email: 'test@email.com',
+			photo: 'https://old.etsgroup.ru/img/7777.jpg',
+		},
 	];
 
 	carouselOptions(): any {

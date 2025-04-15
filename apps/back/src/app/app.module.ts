@@ -76,6 +76,7 @@ import { RealizationService } from './service/realization/realization.service';
 import { ContractorController } from './service/client/contractor/contractor.controller';
 import { DepartmentController } from './service/department/department.controller';
 import { DepartmentService } from './service/department/department.service';
+import { PlanReportService } from './service/report/plan-report.service';
 
 @Module({
 	imports: [
@@ -176,8 +177,15 @@ import { DepartmentService } from './service/department/department.service';
 		ManagerService,
 		RealizationService,
 		DepartmentService,
+		PlanReportService,
 		// RealizationQB,
 	],
-	exports: [UserService, RealizationService, DepartmentService],
+	exports: [
+		UserService,
+		RealizationService,
+		DepartmentService,
+		ClientResponsibleMonthHistoryService,
+		PlanReportService,
+	],
 })
 export class AppModule {}

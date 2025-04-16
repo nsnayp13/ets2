@@ -1205,6 +1205,10 @@
             "type": "number",
             "description": "Сумма реализаций по \"новым\" клиентам"
           },
+          "realizationClientsNowSum": {
+            "type": "number",
+            "description": "Сумма реализаций по \"всем\" клиентам"
+          },
           "realizationClientsNewSumOff": {
             "type": "number",
             "description": "Выполнение плана"
@@ -1329,6 +1333,10 @@
             "type": "number",
             "description": "ПЛАН. Процент наценки по реализациям по \"текущим\" клиентам"
           },
+          "plan": {
+            "type": "number",
+            "description": "ПЛАН суммы реализаций"
+          },
           "callsOff": {
             "type": "number",
             "description": "ЭТО ПЛОХО"
@@ -1360,6 +1368,7 @@
           "realizationClientsNew",
           "realizationClientsNewOff",
           "realizationClientsNewSum",
+          "realizationClientsNowSum",
           "realizationClientsNewSumOff",
           "potentialPositive",
           "potentialPositiveOff",
@@ -1391,6 +1400,7 @@
           "clientsNowUnfilledPlan",
           "potentialFillPlan",
           "marginPlan",
+          "plan",
           "callsOff",
           "fillsOff",
           "sellsOff"

@@ -1,0 +1,13 @@
+# codegen.yml
+schema:
+  - "apps/common/back.gql"  # URL вашего NestJS-сервера
+
+generates: # Обязательный раздел!
+  ./apps/common/back-gql/graphql.ts: # Куда сохранять типы
+    plugins:
+      - "typescript"               # Генерирует базовые TS-типы
+      - "typescript-operations"    # Типы для операций (запросов/мутаций)
+      - "typescript-apollo-angular" # Генерация Angular-сервисов
+    config:
+      addExplicitOverride: true
+      serviceName: "Gql"       # Префикс для сервисов (например, GraphQLUsersService)

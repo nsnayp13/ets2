@@ -1,5 +1,11 @@
 <div class="contacts"></div>
 
+
+<div *ngFor="let partner of partners$ | async">
+  <h3>{{ partner.title }}</h3>
+  <p>{{ partner.warehouseCode }}</p>
+</div>
+
 <div class="mt-2">
   <ets-contacts-tabs [data]="data$ | async"></ets-contacts-tabs>
 </div>

@@ -6,6 +6,7 @@ export class LoadContactsUseCase {
 	constructor(private service: ContactsService) {}
 
 	execute() {
-		return this.service.getData();
+		// return this.service.getData();
+		return this.service.getPartners();
 	}
 }

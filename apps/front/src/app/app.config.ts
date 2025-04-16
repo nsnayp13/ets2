@@ -1,4 +1,4 @@
-import { ApplicationConfig, importProvidersFrom, isDevMode } from '@angular/core';
+import { ApplicationConfig, importProvidersFrom, inject, isDevMode } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { appRoutes } from './app.routes';
 import { provideClientHydration } from '@angular/platform-browser';
@@ -52,6 +52,10 @@ import {
 	X,
 } from 'lucide-angular';
 import { provideContacts } from '@app/pages/site/contacts/ngrx-data/contacts-entity-metadata';
+import { provideApollo } from 'apollo-angular';
+import { HttpLink } from 'apollo-angular/http';
+import { InMemoryCache } from '@apollo/client';
+import { environment } from '@environments/environment';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -68,6 +72,16 @@ export const appConfig: ApplicationConfig = {
 		JwtHelperService,
 		{ provide: HttpUrlGenerator, useClass: CustomHttpUrlGeneratorService },
 		provideHttpClient(withInterceptors([jwtInterceptor])),
+    provideApollo(() => {
+      const httpLink = inject(HttpLink);
+
+      return {
+        cache: new InMemoryCache(),
+        link: httpLink.create({
+          uri: 'http://localhost:3000/graphql',
+        }),
+      };
+    }),
 		provideEnvironmentNgxMask(maskConfig), // maskConfig
 		provideStore({}),
 		provideEffects(),

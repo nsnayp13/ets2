@@ -15,12 +15,20 @@ import { ContactsTabsComponent } from '@app/shared/modules/contacts-tabs/contact
 export class ContactsComponent {
 	data$ = this.facade.contactsDataEntities$;
 
-	constructor(private facade: ContactsFacade) {}
+  readonly partners$ = this.partnerFacade.getPartners$(); //graphql
+
+
+  constructor(
+    private facade: ContactsFacade,
+    private partnerFacade: ContactsFacade
+  ) {}
 
 	ngOnInit() {
 		this.facade.getContactsData();
 		console.log('из компонента getAll', this.facade.getContactsData());
 
 		console.log('nameEndpoint: department');
+
+    this.partnerFacade.loadPartners();
 	}
 }

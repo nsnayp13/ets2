@@ -1,0 +1,25 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+type Mutation {
+  deletePartner(id: Int!): Boolean!
+}
+
+type Partner {
+  address: String
+  email: String
+  id: ID!
+  map: String
+  shortName: String
+  telephone: String
+  timezone: Int
+  title: String
+  warehouseCode: String
+  workTime: String
+}
+
+type Query {
+  partner(id: Int!): Partner!
+  partners: [Partner!]!
+}

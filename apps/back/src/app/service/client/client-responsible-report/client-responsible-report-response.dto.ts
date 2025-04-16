@@ -77,6 +77,9 @@ export class ClientResponsibleReportResponseDto implements ClientResponsibleRepo
 	@ApiProperty({ description: 'Сумма реализаций по "новым" клиентам' })
 	realizationClientsNewSum: number | null;
 
+	@ApiProperty({ description: 'Сумма реализаций по "всем" клиентам' })
+	realizationClientsNowSum: number | null;
+
 	@ApiProperty({
 		description: 'Выполнение плана',
 	})
@@ -217,6 +220,9 @@ export class ClientResponsibleReportResponseDto implements ClientResponsibleRepo
 
 	@ApiProperty({ description: 'ПЛАН. Процент наценки по реализациям по "текущим" клиентам' })
 	marginPlan: number | null;
+
+	@ApiProperty({ description: 'ПЛАН суммы реализаций' })
+	plan: number | null;
 
 	@ApiProperty({
 		description: 'ЭТО ПЛОХО',

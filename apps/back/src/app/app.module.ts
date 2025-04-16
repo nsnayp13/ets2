@@ -76,6 +76,12 @@ import { RealizationService } from './service/realization/realization.service';
 import { ContractorController } from './service/client/contractor/contractor.controller';
 import { DepartmentController } from './service/department/department.controller';
 import { DepartmentService } from './service/department/department.service';
+import { PlanReportService } from './service/report/plan-report.service';
+import { GraphQLModule } from '@nestjs/graphql';
+import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import { join } from 'path';
+import { PartnerResolver } from './service/department/partner.resolver';
+import { MikroORM, RequestContext } from '@mikro-orm/core';
 
 @Module({
 	imports: [
@@ -119,6 +125,27 @@ import { DepartmentService } from './service/department/department.service';
 			LeadEntity,
 			AvitoLocationsEntity,
 		]),
+		GraphQLModule.forRoot<ApolloDriverConfig>({
+			driver: ApolloDriver,
+			autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
+			sortSchema: true,
+		}),
+
+		// GraphQLModule.forRootAsync({
+		// 	driver: ApolloDriver,
+		// 	imports: [MikroOrmModule],
+		// 	useFactory: async (orm: MikroORM) => ({
+		// 		driver: ApolloDriver,
+		// 		autoSchemaFile: join(process.cwd(), 'apps/common/back-graphql-schema.gql'),
+		// 		playground: true,
+		// 		context: ({ req }) => {
+		// 			// Оборачиваем запрос через RequestContext, создавая новый em для запроса
+		// 			RequestContext.create(orm.em, () => {});
+		// 			return { req, orm };
+		// 		},
+		// 	}),
+		// 	inject: [MikroORM],
+		// }),
 
 		BullModule.forRoot({
 			connection: {
@@ -176,8 +203,16 @@ import { DepartmentService } from './service/department/department.service';
 		ManagerService,
 		RealizationService,
 		DepartmentService,
+		PlanReportService,
+		PartnerResolver,
 		// RealizationQB,
 	],
-	exports: [UserService, RealizationService, DepartmentService],
+	exports: [
+		UserService,
+		RealizationService,
+		DepartmentService,
+		ClientResponsibleMonthHistoryService,
+		PlanReportService,
+	],
 })
 export class AppModule {}

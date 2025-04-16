@@ -60,18 +60,28 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 	async addPlans() {
 		const now = new Date();
 		const period = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
-		const users = await this.userRepo.find({ active: true, departmentsHead: null });
+		const users = await this.userRepo.find({
+			active: true,
+			department: { parent: { id: { $in: [3, 15] } } },
+		});
 
 		for await (const user of users) {
-			const model = new ClientResponsibleReportEntity();
-			model.user = user;
-			model.period = period;
-			this.em.persist(model);
+			const exist = await this.em
+				.getRepository(ClientResponsibleReportEntity)
+				.findOne({ period, user });
+
+			if (!exist) {
+				const model = new ClientResponsibleReportEntity();
+				model.user = user;
+				model.period = period;
+				this.em.persist(model);
+			}
 		}
 		await this.em.flush();
 	}
 
 	onApplicationBootstrap(): any {
+		//this.addPlans();
 		//this.updateReports();
 	}
 
@@ -141,6 +151,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				found.callsClientsFDM = item.callsClientsFDM;
 				found.realizationClientsNew = item.realizationClientsNew;
 				found.realizationClientsNewSum = item.realizationClientsNewSum;
+				found.realizationClientsNowSum = item.realizationClientsNowSum;
 				found.potentialPositive = item.potentialPositive;
 				found.potentialNegative = item.potentialNegative;
 				found.potentialFDM = item.potentialFDM;
@@ -159,6 +170,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				found.potentialPositivePlan = a.potentialPositivePlan;
 				found.realizationClientsNewSumPlan = a.realizationClientsNewSumPlan;
 				found.clientsNowUnfilledPlan = item.clientsNow;
+				found.plan = plan ? plan?.plan : 0;
 
 				this.em.persist(found);
 			}
@@ -202,8 +214,12 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 		};
 
 		const items = await this.reportRepo.find({ ...filter }, { populate: ['user'] });
+		const users = await this.userRepo.find({
+			department: { parent: { id: { $in: [3, 15] } } },
+		});
 
 		return items
+			.filter(i => users.find(u => u.id === i.user.id))
 			.map(i => {
 				(i as any) = {
 					...i,
@@ -250,8 +266,8 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 					},
 				};
 				return i as unknown as ClientResponsibleReportResponseDto;
-			})
-			.filter(i => i.clientsNow > 0);
+			});
+		//.filter(i => i.clientsNow > 0);
 	}
 
 	async clientResponsibleReport(): Promise<ClientResponsibleReportFields[]> {
@@ -337,48 +353,51 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 					0,
 				) ?? 0;
 
-			if (user?.departmentsHead?.length === 0) {
-				res.push({
-					userId: user.id,
-					userCustomerId: user.customerId,
-					// userFullName: `${user.lastName} ${user.name}`,
-					clientsNow: clientsNow.length,
-					clientsNew: clientsNew.length,
-					clientsFDM: clientsFDM.length,
-					clientsNewWithPotential: clientsNew.filter(c => c.potential > 0).length,
-					meetings: (
-						await this.clientService.meetingsByClients(clientsNow, user, startDate)
-					).length,
-					callsClientsNew: (
-						await this.clientService.clientsWithCalls(clientsNew, user, startDate)
-					).length,
-					callsClientsFDM: (
-						await this.clientService.clientsWithCalls(clientsFDM, user, startDate)
-					).length,
-					realizationClientsNew: сlientsNewRealization.length,
-					realizationClientsNewSum: realizationClientsNew.reduce(
-						(a, b) => (a = a + b.debit),
-						0,
-					),
-					potentialPositive,
-					potentialNegative,
-					potentialFDM,
-					potentialNow,
-					potentialDiff: potentialNow - potentialFDM,
-					clientsNowUnfilled:
-						clientsNow.filter(client => !client?.info || client?.info?.percent < 100)
-							.length ?? 0,
-					potentialFill:
-						potentialNow > 0
-							? Math.round(
-									(realizationClientsNow.reduce((a, b) => (a = a + b.debit), 0) /
-										potentialNow) *
-										100,
-								)
-							: 0,
-					margin: Math.round(realSum > 0 ? (realSum / costSum) * 100 - 100 : 0),
-				});
-			}
+			//if (user?.departmentsHead?.length === 0) {
+			res.push({
+				userId: user.id,
+				userCustomerId: user.customerId,
+				// userFullName: `${user.lastName} ${user.name}`,
+				clientsNow: clientsNow.length,
+				clientsNew: clientsNew.length,
+				clientsFDM: clientsFDM.length,
+				clientsNewWithPotential: clientsNew.filter(c => c.potential > 0).length,
+				meetings: (await this.clientService.meetingsByClients(clientsNow, user, startDate))
+					.length,
+				callsClientsNew: (
+					await this.clientService.clientsWithCalls(clientsNew, user, startDate)
+				).length,
+				callsClientsFDM: (
+					await this.clientService.clientsWithCalls(clientsFDM, user, startDate)
+				).length,
+				realizationClientsNew: сlientsNewRealization.length,
+				realizationClientsNewSum: realizationClientsNew.reduce(
+					(a, b) => (a = a + b.debit),
+					0,
+				),
+				realizationClientsNowSum: realizationClientsNow.reduce(
+					(a, b) => (a = a + b.debit),
+					0,
+				),
+				potentialPositive,
+				potentialNegative,
+				potentialFDM,
+				potentialNow,
+				potentialDiff: potentialNow - potentialFDM,
+				clientsNowUnfilled:
+					clientsNow.filter(client => !client?.info || client?.info?.percent < 100)
+						.length ?? 0,
+				potentialFill:
+					potentialNow > 0
+						? Math.round(
+								(realizationClientsNow.reduce((a, b) => (a = a + b.debit), 0) /
+									potentialNow) *
+									100,
+							)
+						: 0,
+				margin: Math.round(realSum > 0 ? (realSum / costSum) * 100 - 100 : 0),
+			});
+			//}
 		}
 		return res.filter(i => i.clientsNow > 0);
 	}

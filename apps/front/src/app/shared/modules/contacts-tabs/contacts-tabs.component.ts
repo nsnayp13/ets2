@@ -8,7 +8,6 @@ import { ButtonComponent } from '@ui/components/buttons/button/button.component'
 import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component';
 import { CardComponent } from '@ui/components/card/card.component';
 import { ImgComponent } from '@ui/components/img/img.component';
-import { SrcPipe } from '@app/shared/pipe/src.pipe';
 
 @Component({
 	selector: 'ets-contacts-tabs',
@@ -20,7 +19,6 @@ import { SrcPipe } from '@app/shared/pipe/src.pipe';
 		SwiperComponent,
 		CardComponent,
 		ImgComponent,
-		SrcPipe,
 	],
 	templateUrl: './contacts-tabs.component.html',
 	styleUrl: './contacts-tabs.component.scss',

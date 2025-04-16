@@ -51,7 +51,7 @@ import {
 	Settings,
 	X,
 } from 'lucide-angular';
-import { provideContactrx } from '@app/components/customs/contactrx/ngrx-data/contactrx-entity-metadata';
+import { provideContacts } from '@app/pages/site/contacts/ngrx-data/contacts-entity-metadata';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -86,7 +86,7 @@ export const appConfig: ApplicationConfig = {
 			enabled: !isDevMode(),
 			registrationStrategy: 'registerWhenStable:30000',
 		}),
-    provideContactrx,
+    provideContacts,
 		provideAnimations(),
 		importProvidersFrom(
 			LucideAngularModule.pick({

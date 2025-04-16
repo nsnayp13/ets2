@@ -1,15 +1,15 @@
 import { Injectable } from '@angular/core';
 import { EntityCollectionServiceBase, EntityCollectionServiceElementsFactory } from '@ngrx/data';
 // import { EntityMetadataMap } from '@ngrx/data';
-// import { ContactrxResponse } from '@ets/types';
+// import { ContactsResponse } from '@ets/types';
 
-interface ContactrxResponse {
+interface ContactsResponse {
 	[key: string]: any;
 }
 
 @Injectable({ providedIn: 'root' })
-export class ContactrxDataService extends EntityCollectionServiceBase<Partial<ContactrxResponse>> {
+export class ContactsDataService extends EntityCollectionServiceBase<Partial<ContactsResponse>> {
 	constructor(serviceElementsFactory: EntityCollectionServiceElementsFactory) {
-		super('Contactrx', serviceElementsFactory);
+		super('Contacts', serviceElementsFactory);
 	}
 }

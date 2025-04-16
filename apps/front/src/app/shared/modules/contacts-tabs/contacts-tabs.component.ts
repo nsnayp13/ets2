@@ -1,43 +1,43 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TabsComponent } from '@ui/components/tabs/tabs.component';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { ILocation } from '@app/shared/modules/contacts-tabs/contacts-tabs.interface';
-import { CardComponent } from '@ui/components/card/card.component';
-import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component';
 import { SwiperOptions } from 'swiper/types';
 import { LucideAngularModule } from 'lucide-angular';
 import { ButtonComponent } from '@ui/components/buttons/button/button.component';
+import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component';
+import { CardComponent } from '@ui/components/card/card.component';
 import { ImgComponent } from '@ui/components/img/img.component';
-import { ContactrxComponent } from '@app/components/customs/contactrx/contactrx.component';
-
+import { SrcPipe } from '@app/shared/pipe/src.pipe';
 
 @Component({
 	selector: 'ets-contacts-tabs',
 	imports: [
 		CommonModule,
 		TabsComponent,
-		CardComponent,
-		SwiperComponent,
 		LucideAngularModule,
 		ButtonComponent,
+		SwiperComponent,
+		CardComponent,
 		ImgComponent,
-		ContactrxComponent,
+		SrcPipe,
 	],
 	templateUrl: './contacts-tabs.component.html',
 	styleUrl: './contacts-tabs.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContactsTabsComponent {
+	@Input() data!: any | undefined;
 	public carouselOptionsBrands: any;
 
 	constructor(private sanitizer: DomSanitizer) {
 		this.checkScreenSize();
 	}
 
-	locations: ILocation[] = [
+	// ILocation[]
+	locations: any = [
 		{
-			city: 'Новосибирск',
+			title: 'Город',
 			address: {
 				street: 'ул. Ленина, 10',
 				warehouse: 'ул.пушкина, 101111',
@@ -87,7 +87,7 @@ export class ContactsTabsComponent {
 			mapLinks: 'https://yandex.ru/map-widget/v1/-/CKRvAJZ~',
 		},
 		{
-			city: 'Москва',
+			title: 'Москва',
 			address: {
 				street: 'ул. Арбат, 20',
 				phone: '+7 (495) 555-55-55',
@@ -122,6 +122,8 @@ export class ContactsTabsComponent {
 	ngOnInit() {
 		window.addEventListener('resize', this.checkScreenSize.bind(this));
 		this.carouselOptions();
+
+		console.log('data', this.data);
 	}
 
 	ngOnDestroy() {

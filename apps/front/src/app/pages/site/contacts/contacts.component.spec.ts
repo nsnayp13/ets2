@@ -1,21 +1,9 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { render } from '@testing-library/angular';
 import { ContactsComponent } from './contacts.component';
 
 describe('ContactsComponent', () => {
-	let component: ContactsComponent;
-	let fixture: ComponentFixture<ContactsComponent>;
-
-	beforeEach(async () => {
-		await TestBed.configureTestingModule({
-			imports: [ContactsComponent],
-		}).compileComponents();
-
-		fixture = TestBed.createComponent(ContactsComponent);
-		component = fixture.componentInstance;
-		fixture.detectChanges();
-	});
-
-	it('should create', () => {
-		expect(component).toBeTruthy();
+	it('должен создаваться', async () => {
+		const result = await render(ContactsComponent);
+		expect(result.container).toBeTruthy();
 	});
 });

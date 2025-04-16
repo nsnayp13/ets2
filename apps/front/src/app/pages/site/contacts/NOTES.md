@@ -1,4 +1,4 @@
-contactrx
+contacts
 
 ## Компонент с ngrx data и фасадами
 

@@ -36,7 +36,8 @@ export class <%= className %>Facade {
 
   // Получение данных из qraphql
   load<%= className %>() {
-    this.getAll<%= className %>.execute().subscribe((<%= className %>) => {
+    // Заменить Any
+    this.getAll<%= className %>.execute().subscribe(((<%= className %>): any) => {
       this.<%= className %>$.next(<%= className %>);
     });
   }

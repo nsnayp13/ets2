@@ -12,7 +12,8 @@ export class ContactsCompUseCase {
 	}
 
 	execute() {
-		console.log('execute getContactsComp', this.service.getContactsComp());
+		console.log('use case execute getContactsComp', this.service.getContactsComp());
+		this.service.getContactsComp()
 		return this.service.getContactsComp();
 	}
 

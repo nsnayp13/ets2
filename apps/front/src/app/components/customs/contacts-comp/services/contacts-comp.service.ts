@@ -17,12 +17,15 @@ export class ContactsCompService {
 		return this.apollo.watchQuery({ query: GET_CONTACTSCOMP }).valueChanges;
 	}
 
+	// .valueChanges.pipe(map(result => result.data.ContactsComp));
 	getContactsComp() {
+		console.log('не выполняется')
+
 		return this.apollo
 			.watchQuery<{ ContactsComp: Partner[] }>({
 				query: GET_CONTACTSCOMP,
 			})
-			.valueChanges.pipe(map(result => result.data.ContactsComp));
+			.valueChanges.pipe(map(result => console.log('result', result) ));
 	}
 
 	create(input: any) {

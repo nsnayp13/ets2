@@ -35,7 +35,7 @@ export class ContactsCompFacade {
 
 	// Получение данных из qraphql
 	loadContactsComp() {
-		this.getAllContactsComp.execute().subscribe(ContactsComp => {
+		this.getAllContactsComp.execute().subscribe((ContactsComp: any) => {
 			console.log('loadContactsComp - ContactsComp', ContactsComp);
 
 			this.ContactsComp$.next(ContactsComp);

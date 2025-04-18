@@ -29,9 +29,6 @@ export class ContactsFacade {
 
 	public getContactsData() {
 		this.contactsDataService.getAll();
-
-		console.log('this.contactsDataService', this.contactsDataService);
-		console.log('this.contactsDataEntities$', this.contactsDataEntities$);
 	}
 
 	// Добавить тип

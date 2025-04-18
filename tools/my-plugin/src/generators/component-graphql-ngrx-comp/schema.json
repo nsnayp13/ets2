@@ -1,0 +1,22 @@
+{
+	"$schema": "https://json-schema.org/schema",
+	"$id": "ComponentGraphqlNgrxComp",
+	"title": "",
+	"type": "object",
+	"properties": {
+		"name": {
+			"type": "string",
+			"description": "",
+			"$default": {
+				"$source": "argv",
+				"index": 0
+			},
+			"x-prompt": "What name would you like to use?"
+		},
+    "nameEntity": {
+      "type": "string",
+      "description": "Имя entity graphql"
+    }
+	},
+	"required": ["name"]
+}

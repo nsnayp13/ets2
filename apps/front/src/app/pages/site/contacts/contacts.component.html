@@ -1,6 +1,9 @@
 <div class="contacts"></div>
 
+<ets-contacts-comp></ets-contacts-comp>
 
+<div class="mt-6"></div>
+<div>Тест данные из appolo</div>
 <div *ngFor="let partner of partners$ | async">
   <h3>{{ partner.title }}</h3>
   <p>{{ partner.warehouseCode }}</p>

@@ -2,7 +2,7 @@ import { ApplicationConfig, importProvidersFrom, isDevMode } from '@angular/core
 import { provideRouter } from '@angular/router';
 import { appRoutes } from './app.routes';
 import { provideClientHydration } from '@angular/platform-browser';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideStore } from '@ngrx/store';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
 import {
@@ -51,7 +51,6 @@ import {
 	Settings,
 	X,
 } from 'lucide-angular';
-import { provideContactrx } from '@app/components/customs/contactrx/ngrx-data/contactrx-entity-metadata';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -67,7 +66,7 @@ export const appConfig: ApplicationConfig = {
 		{ provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
 		JwtHelperService,
 		{ provide: HttpUrlGenerator, useClass: CustomHttpUrlGeneratorService },
-		provideHttpClient(withInterceptors([jwtInterceptor])),
+		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor])),
 		provideEnvironmentNgxMask(maskConfig), // maskConfig
 		provideStore({}),
 		provideEffects(),
@@ -86,7 +85,6 @@ export const appConfig: ApplicationConfig = {
 			enabled: !isDevMode(),
 			registrationStrategy: 'registerWhenStable:30000',
 		}),
-    provideContactrx,
 		provideAnimations(),
 		importProvidersFrom(
 			LucideAngularModule.pick({

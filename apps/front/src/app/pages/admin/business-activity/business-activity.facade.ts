@@ -7,7 +7,7 @@ import moment from 'moment';
 	providedIn: 'root',
 })
 export class BusinessActivityFacade {
-	/** Управление потом данных из кеша */
+	/** Управление потоком данных из кеша */
 	private businessActivityDataService: EntityCollectionService<any>;
 	/** Данные из кеша */
 	public businessActivity$: Observable<any[]>;

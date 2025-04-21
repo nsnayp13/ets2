@@ -21,6 +21,9 @@ export class <%= className %>Component {
   readonly <%= className %>$ = this.facade.get<%= className %>$(); //graphql
 
   ngOnInit() {
-    this.facade.load();
+    this.facade.load(); // загружаем данные из стора
+    this.facade.load<%= className %>(); // загружаем данные из потока
+
+    this.<%= className %>$.subscribe((<%= className %>: any) => { console.log('<%= className %>$ component', <%= className %>)})
   }
 }

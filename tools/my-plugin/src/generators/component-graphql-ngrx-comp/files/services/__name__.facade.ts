@@ -15,9 +15,9 @@ export class <%= className %>Facade {
   constructor(
     private store: <%= className %>Store,
     private getAll<%= className %>: <%= className %>UseCase
-) {}
+  ) {}
 
-  // Работа со стором
+  // Работа со стором компонета
   load() {
     this.store.load();
   }
@@ -37,7 +37,9 @@ export class <%= className %>Facade {
   // Получение данных из qraphql
   load<%= className %>() {
     // Заменить Any
-    this.getAll<%= className %>.execute().subscribe(((<%= className %>): any) => {
+    this.getAll<%= className %>.execute().subscribe((<%= className %>: any) => {
+      console.log('load<%= className %> facade', <%= className %>);
+
       this.<%= className %>$.next(<%= className %>);
     });
   }

@@ -1,0 +1,29 @@
+<div class="Comp-component">
+	<div>
+		<p class="font-bold text-lg mb-2">Comp</p>
+	</div>
+
+	<div>
+		<ng-container *ngIf="Comp$ | async as data">
+			<ng-container *ngIf="data.length > 0; else noItems">
+				<ul>
+					<li *ngFor="let entry of data[0] | keyvalue">
+						<strong>{{ entry.key }}:</strong>
+						{{ entry.value }}
+					</li>
+				</ul>
+			</ng-container>
+		</ng-container>
+
+		<ng-template #noItems>
+			<li>Нет данных</li>
+		</ng-template>
+	</div>
+
+	<div>
+		<div *ngFor="let data2 of Comp$ | async">
+			<h3>{{ data2.title }}</h3>
+			<p>{{ data2.warehouseCode }}</p>
+		</div>
+	</div>
+</div>

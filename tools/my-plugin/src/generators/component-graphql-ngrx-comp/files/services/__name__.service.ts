@@ -20,10 +20,13 @@ export class <%= className %>Service {
 
   get<%= className %>() {
     return this.apollo
-      .watchQuery<{ <%= className %>: Partner[] }>({
+      .watchQuery<{ <%= nameQuery %>: Partner[] }>({
         query: GET_<%= className.toUpperCase() %>,
       })
-      .valueChanges.pipe(map((result) => result.data.<%= className %>));
+      .valueChanges.pipe(map((result) => {
+        console.log('GraphQL result service', result.data.<%= nameQuery %>);
+        return result.data.<%= nameQuery %>
+      }));
   }
 
   create(input: any) {

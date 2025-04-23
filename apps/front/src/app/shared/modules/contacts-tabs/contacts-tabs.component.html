@@ -1,24 +1,31 @@
+<!--<lib-tabs [data]="data">-->
+<!--	<ng-template #tab let-item>-->
+<!--		{{ item.title }}-->
+<!--	</ng-template>-->
 
-<!--// Вывод данных из стора-->
-<ets-contactrx></ets-contactrx>
+<!--	<ng-template #tabContent let-item>-->
+<!--		<div>-->
+<!--			<h3>{{ item.title }}</h3>-->
+<!--			<p>{{ item.address }}</p>-->
+<!--			<p>{{ item.warehouseCode }}</p>-->
+<!--		</div>-->
+<!--	</ng-template>-->
+<!--</lib-tabs>-->
 
-<lib-tabs>
-  @for (location of locations; track $index) {
+<lib-tabs [data]="data">
+    <ng-template #tab let-item>{{ item.title }}</ng-template>
+    <ng-template #tabContent let-item>
 
-    <ng-template #tab>{{ location.city }}</ng-template>
-
-    <ng-template #tabContent>
       <div class="flex">
         <div class="managers">
 
-          @for(contact of location.managers; track $index) {
-            <lib-card padding="8px" class="w-full">
+			  <lib-card padding="8px" class="w-full">
               <div class="top-block">
                 <div class="img">
-                  <img [src]="contact.src" [alt]="'Image'" class="rounded-sm">
+                  <img [src]="item.src" [alt]="'Image'" class="rounded-sm">
                 </div>
                 <div class="fio">
-                  <span>{{ contact.name }}</span>
+                  <span>{{ item.title }}</span>
                 </div>
               </div>
 
@@ -27,24 +34,24 @@
                   <lucide-icon
                     name="Phone" class="w-4 h-4">
                   </lucide-icon>
-                  <span class="ml-1 text-blue-500">{{ contact.phone }}</span>
+                  <span class="ml-1 text-blue-500">{{ item.telephone }}</span>
                 </div>
                 <div class="flex items-center">
                   <lucide-icon
                     name="Mail" class="w-4 h-4">
                   </lucide-icon>
-                  <span class="ml-1 text-blue-500">{{ contact.email }}</span>
+                  <span class="ml-1 text-blue-500">{{ item.email }}</span>
                 </div>
               </div>
 
             </lib-card>
-          }
+
 
         </div>
 
         <div class="carousel block sm:hidden w-full overflow-hidden mt-2">
 
-          <lib-swiper [items]="location.managers"
+          <lib-swiper [items]="item.managers"
                       [itemTemplate]="brandTemplate"
                       [customOptions]="swiperOptionsBrands"
                       [centeredSlideContent]="true"
@@ -74,7 +81,7 @@
         <div class="static sm:absolute top-0 right-[12%] h-full bg-black-900 text-white p-4 z-1 pointer-events-none touch-none">
           <div style="user-select: text">
             <p>
-              <span>Aдрес:</span><span class="ml-2">{{ location.address.street }}</span>
+              <span>Aдрес:</span><span class="ml-2">{{ item.address }}</span>
               <span class="block mb-4">
                 <a href="https://yandex.ru/navi/-/CDRcqRNC">
                   <lib-button>
@@ -84,19 +91,19 @@
               </span>
             </p>
             <p>
-              <span>Cклад:</span><span class="ml-2">{{ location.address.warehouse }}</span>
+              <span>Cклад:</span><span class="ml-2">{{ item.warehouseCode }}</span>
             </p>
             <p>
-              <span>Офис:</span><span class="ml-2">{{ location.address.office }}</span>
+              <span>Офис:</span><span class="ml-2">{{ item.address }}</span>
             </p>
             <p>
-              <span>Тел./факс:</span><span class="ml-2">{{ location.address.phone }}</span>
+              <span>Тел./факс:</span><span class="ml-2">{{ item.telephone }}</span>
             </p>
             <p>
-              <span>E-mail:</span><span class="ml-2">{{ location.address.email }}</span>
+              <span>E-mail:</span><span class="ml-2">{{ item.email }}</span>
             </p>
             <p>
-              <span>Время работы:</span><span class="ml-2">{{ location.address.schedule }}</span>
+              <span>Время работы:</span><span class="ml-2">{{ item.workTime }}</span>
               <span class="block mt-4">
                 <lib-img src="https://siteapi.etsgroup.ru/img/qr/1.jpg" width="120px"></lib-img>
               </span>
@@ -104,9 +111,12 @@
           </div>
         </div>
 
-        <iframe [src]="sanitizeUrl(location.mapLinks)" width="100%" height="450px" style="border:0;" allowfullscreen loading="lazy"></iframe>
+<!--	  {{ item.map | src }}-->
+<!--		  <iframe [src]="item.map | src" width="100%" height="450px" style="border:0;" allowfullscreen loading="lazy"></iframe>-->
+
+<!--        <iframe [src]="sanitizeUrl(item.mapLinks)" width="100%" height="450px" style="border:0;" allowfullscreen loading="lazy"></iframe>-->
 
       </div>
     </ng-template>
-  }
+
 </lib-tabs>

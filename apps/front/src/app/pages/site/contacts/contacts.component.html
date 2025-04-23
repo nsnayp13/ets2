@@ -1,17 +1,38 @@
-<div class="contacts"></div>
+<div class="Contacts-component">
 
-<!--<ets-contacts-comp></ets-contacts-comp>-->
-<ets-contacts-comp2></ets-contacts-comp2>
+<!--	<ets-contacts-sig></ets-contacts-sig>-->
 
-<!--<div class="mt-6"></div>-->
-<!--<div>Тест данные из appolo</div>-->
-<!--<div *ngFor="let partner of partners$ | async">-->
-<!--  <h3>{{ partner.title }}</h3>-->
-<!--  <p>{{ partner.warehouseCode }}</p>-->
-<!--</div>-->
+	<div>Выше сигналы</div>
 
-<!--<div class="mt-2">-->
-<!--  <ets-contacts-tabs [data]="data$ | async"></ets-contacts-tabs>-->
-<!--</div>-->
+	<div>
+		<p class="font-bold text-lg mb-2">Contacts</p>
+	</div>
 
+	<div>
+		<ng-container *ngIf="Contacts$ | async as data">
+			<ng-container *ngIf="data.length > 0; else noItems">
+				<ul>
+					<li *ngFor="let entry of data[0] | keyvalue">
+						<strong>{{ entry.key }}:</strong>
+						{{ entry.value }}
+					</li>
+				</ul>
+			</ng-container>
+		</ng-container>
 
+		<ng-template #noItems>
+			<li>Нет данных</li>
+		</ng-template>
+	</div>
+
+	<div>
+		<div *ngFor="let data2 of Contacts$ | async">
+			<h3>{{ data2.title }}</h3>
+			<p>{{ data2.warehouseCode }}</p>
+		</div>
+	</div>
+</div>
+
+<div class="mt-2">
+  <ets-contacts-tabs [data]="Contacts$ | async"></ets-contacts-tabs>
+</div>

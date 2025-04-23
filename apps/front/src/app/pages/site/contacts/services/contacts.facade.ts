@@ -1,48 +1,48 @@
-import { BehaviorSubject, Observable } from 'rxjs';
 import { Injectable } from '@angular/core';
-import { EntityCollectionService, EntityServices } from '@ngrx/data';
-import { Partner } from '../../../../../../../common/back-gql/graphql';
-import { LoadContactsUseCase } from '@app/pages/site/contacts/services/contacts.use-case';
-// import { ContactsResponse } from '@ets/types'; // Добавить тип
+import { ContactsStore } from '../contacts.store';
+import { BehaviorSubject } from 'rxjs';
+import { ContactsUseCase } from './contacts.use-case';
+import { Partner } from '../../../../../../../../apps/common/back-gql/graphql';
 
-interface ContactsResponse {
-	[key: string]: any;
-}
-
-@Injectable({
-	providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class ContactsFacade {
-	public contactsDataEntities$!: Observable<Partial<ContactsResponse[]>>;
-	private contactsDataService: EntityCollectionService<Partial<ContactsResponse>>;
+	readonly items$ = this.store.items$;
+	readonly loading$ = this.store.loading$;
 
-  private readonly partners$ = new BehaviorSubject<Partner[]>([]);
+	private readonly Contacts$ = new BehaviorSubject<Partner[]>([]);
 
+	constructor(
+		private store: ContactsStore,
+		private getAllContacts: ContactsUseCase,
+	) {}
 
-  constructor(
-    entityServices: EntityServices,
-    private getAllPartners: LoadContactsUseCase
-  ) {
-		this.contactsDataService = entityServices.getEntityCollectionService('Contacts');
-		this.contactsDataEntities$ = this.contactsDataService.entities$;
+	// Работа со стором компонета
+	load() {
+		this.store.load();
 	}
 
-	public getContactsData() {
-		this.contactsDataService.getAll();
+	create(input: any) {
+		this.store.add(input);
 	}
 
-	// Добавить тип
-	// public add(entity: any) {
-	//   this.contactsDataService.add(entity);
-	// }
+	update(id: string, input: any) {
+		this.store.update({ id, input });
+	}
 
-  loadPartners() {
-    this.getAllPartners.execute().subscribe((partners) => {
-      this.partners$.next(partners);
-    });
-  }
+	delete(id: string) {
+		this.store.remove(id);
+	}
 
-  getPartners$() {
-    return this.partners$.asObservable();
-  }
+	// Получение данных из qraphql
+	loadContacts() {
+		this.getAllContacts.execute().subscribe((Contacts: Partner[]) => {
+			console.log('loadContacts facade', Contacts);
+
+			this.Contacts$.next(Contacts);
+		});
+	}
+
+	getContacts$() {
+		return this.Contacts$.asObservable();
+	}
 }

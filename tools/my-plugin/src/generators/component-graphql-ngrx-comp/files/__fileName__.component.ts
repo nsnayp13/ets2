@@ -24,6 +24,6 @@ export class <%= className %>Component {
     this.facade.load(); // загружаем данные из стора
     this.facade.load<%= className %>(); // загружаем данные из потока
 
-    this.<%= className %>$.subscribe((<%= className %>: any) => { console.log('<%= className %>$ component', <%= className %>)})
+    /*this.<%= className %>$.subscribe((<%= className %>: <%= nameType %>[]) => { console.log('<%= className %>$ component', <%= className %>)})*/
   }
 }

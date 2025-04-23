@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { <%= className %>Store } from '../<%= fileName %>.store';
 import { BehaviorSubject } from 'rxjs';
 import { <%= className %>UseCase } from './<%= fileName %>.use-case';
-import { Partner } from '../../../../../../../../apps/common/back-gql/graphql';
+import { <%= nameType %> } from '../../../../../../../../apps/common/back-gql/graphql';
 
 
 @Injectable({ providedIn: 'root' })
@@ -10,7 +10,7 @@ export class <%= className %>Facade {
   readonly items$ = this.store.items$;
   readonly loading$ = this.store.loading$;
 
-  private readonly <%= className %>$ = new BehaviorSubject<Partner[]>([]);
+  private readonly <%= className %>$ = new BehaviorSubject<<%= nameType %>[]>([]);
 
   constructor(
     private store: <%= className %>Store,
@@ -36,8 +36,7 @@ export class <%= className %>Facade {
 
   // Получение данных из qraphql
   load<%= className %>() {
-    // Заменить Any
-    this.getAll<%= className %>.execute().subscribe((<%= className %>: any) => {
+    this.getAll<%= className %>.execute().subscribe((<%= className %>: <%= nameType %>[]) => {
       console.log('load<%= className %> facade', <%= className %>);
 
       this.<%= className %>$.next(<%= className %>);

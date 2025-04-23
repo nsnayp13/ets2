@@ -20,8 +20,8 @@
     },
     "nameType": {
       "type": "string",
-      "description": "Имя запроса типа из graphql",
-      "x-prompt": "Введите имя запроса из graphql"
+      "description": "Имя типа из graphql",
+      "x-prompt": "Введите имя типа из graphql"
     },
     "nameEntity": {
       "type": "string",

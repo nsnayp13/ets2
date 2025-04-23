@@ -1,30 +1,44 @@
 import { Injectable } from '@angular/core';
-import { map, of } from 'rxjs';
-import { delay } from 'rxjs/operators';
-import { IContactsEntity } from '../contacts.model';
 import { Apollo } from 'apollo-angular';
-import { GET_PARTNERS } from '@app/pages/site/contacts/partners.graphql';
-import { Partner } from '../../../../../../../common/back-gql/graphql';
+import {
+	GET_CONTACTS,
+	CREATE_CONTACTS,
+	UPDATE_CONTACTS,
+	DELETE_CONTACTS,
+} from '../contacts.graphql';
+import { Partner } from '../../../../../../../../apps/common/back-gql/graphql';
+import { map } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class ContactsService {
+	constructor(private apollo: Apollo) {}
 
-  constructor(private apollo: Apollo) {}
-
-	getData() {
-		const data: IContactsEntity[] = [
-			{ id: '1', title: 'One' },
-			{ id: '2', title: 'Two' },
-		];
-		return of(data).pipe(delay(500)); // эмуляция запроса
+	getAll() {
+		return this.apollo.watchQuery({ query: GET_CONTACTS }).valueChanges;
 	}
 
-  getPartners() {
-    return this.apollo
-      .watchQuery<{ partners: Partner[] }>({
-        query: GET_PARTNERS,
-      })
-      .valueChanges.pipe(map((result) => result.data.partners));
-  }
+	getContacts() {
+		return this.apollo
+			.watchQuery<{ partners: Partner[] }>({
+				query: GET_CONTACTS,
+			})
+			.valueChanges.pipe(
+				map(result => {
+					console.log('GraphQL result service', result.data.partners);
+					return result.data.partners;
+				}),
+			);
+	}
 
+	create(input: any) {
+		return this.apollo.mutate({ mutation: CREATE_CONTACTS, variables: { input } });
+	}
+
+	update(id: string, input: any) {
+		return this.apollo.mutate({ mutation: UPDATE_CONTACTS, variables: { id, input } });
+	}
+
+	delete(id: string) {
+		return this.apollo.mutate({ mutation: DELETE_CONTACTS, variables: { id } });
+	}
 }

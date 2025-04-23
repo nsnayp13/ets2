@@ -2,7 +2,7 @@ import { gql } from 'apollo-angular';
 
 export const GET_<%= className.toUpperCase() %> = gql`
   query {
-    partners {
+    <%= nameQuery %> {
       id
       title
     }

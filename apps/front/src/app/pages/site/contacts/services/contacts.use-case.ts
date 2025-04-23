@@ -1,12 +1,27 @@
 import { Injectable } from '@angular/core';
-import { ContactsService } from '../services/contacts.service';
+import { ContactsService } from './contacts.service';
 
-@Injectable({ providedIn: 'root' })
-export class LoadContactsUseCase {
+@Injectable()
+export class ContactsUseCase {
 	constructor(private service: ContactsService) {}
 
+	load() {
+		return this.service.getAll();
+	}
+
 	execute() {
-		// return this.service.getData();
-		return this.service.getPartners();
+		return this.service.getContacts();
+	}
+
+	create(input: any) {
+		return this.service.create(input);
+	}
+
+	update(id: string, input: any) {
+		return this.service.update(id, input);
+	}
+
+	delete(id: string) {
+		return this.service.delete(id);
 	}
 }

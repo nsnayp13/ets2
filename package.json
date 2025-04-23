@@ -27,8 +27,8 @@
     "start:story": "nx storybook front",
     "generate:openapi-gen-app:models": "ng-openapi-gen --input apps/common/back-swagger.json --output apps/common/back/models/app",
     "create:cust_ang_comp:ngrx-data+s": "nx g component-ngrx-data --name=name_componet --nameEndpoint=name_endpoint",
-    "create:cust_ang_comp:graph+signals+s": "nx g component-graphql-signals --name=name_componet --nameEndpoint=name_endpoint",
-    "create:cust_ang_comp:graph+ng-comp+s": "nx g component-graphql-ngrx-comp --name=name_componet --nameQuery=name_query",
+    "create:cust_ang_comp:graph+signals+s": "nx g component-graphql-signals --name=name_componet --nameQuery=name_query",
+    "create:cust_ang_comp:graph+ngrx-comp+s": "nx g component-graphql-ngrx-comp --name=name_componet --nameQuery=name_query",
     "generate:back-gql": "npx graphql-codegen --config apps/back/gql-gen.yml"
   },
   "private": true,

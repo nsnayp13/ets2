@@ -36,8 +36,6 @@ export class ContactsFacade {
 	// Получение данных из qraphql
 	loadContacts() {
 		this.getAllContacts.execute().subscribe((Contacts: Partner[]) => {
-			console.log('loadContacts facade', Contacts);
-
 			this.Contacts$.next(Contacts);
 		});
 	}

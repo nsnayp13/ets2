@@ -24,7 +24,5 @@ export class ContactsComponent {
 	ngOnInit() {
 		this.facade.load(); // загружаем данные из стора
 		this.facade.loadContacts(); // загружаем данные из потока
-
-		/*this.Contacts$.subscribe((Contacts: Partner[]) => { console.log('Contacts$ component', Contacts)})*/
 	}
 }

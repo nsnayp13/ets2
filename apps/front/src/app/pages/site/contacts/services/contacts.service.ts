@@ -1,10 +1,10 @@
 import { Injectable } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import {
-	GET_CONTACTS,
 	CREATE_CONTACTS,
-	UPDATE_CONTACTS,
 	DELETE_CONTACTS,
+	GET_CONTACTS,
+	UPDATE_CONTACTS,
 } from '../contacts.graphql';
 import { Partner } from '../../../../../../../../apps/common/back-gql/graphql';
 import { map } from 'rxjs';
@@ -24,7 +24,6 @@ export class ContactsService {
 			})
 			.valueChanges.pipe(
 				map(result => {
-					console.log('GraphQL result service', result.data.partners);
 					return result.data.partners;
 				}),
 			);

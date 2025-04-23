@@ -2,6 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import { <%= className %>Store } from '../<%= fileName %>.store';
 import { <%= className %>UseCase } from './<%= fileName %>.use-case';
 import { <%= nameType %> } from '../../../../../../../../apps/common/back-gql/graphql';
+import { BehaviorSubject } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class <%= className %>Facade {
@@ -14,8 +15,11 @@ export class <%= className %>Facade {
   readonly items = this.store.items;
   readonly loading = this.store.loading;
 
+  private readonly <%= className %>$ = new BehaviorSubject<<%= nameType %>[]>([]);
+
+
   // Локальный сигнал для получения данных напрямую
-private readonly <%= className %> = signal<<%= nameType %>[]>([]);
+  private readonly <%= className %> = signal<<%= nameType %>[]>([]);
 
   // Доступ к сигналу
   readonly <%= className %>Signal = computed(() => this.<%= className %>()); // только для чтения
@@ -30,18 +34,31 @@ private readonly <%= className %> = signal<<%= nameType %>[]>([]);
   }
 
   update(id: string, input: any) {
-    this.store.update({ id, input });
+    this.store.update(id, input); // было { id, input }
   }
 
   delete(id: string) {
     this.store.remove(id);
   }
 
-  // Получение данных из GraphQL
+  // Получение данных из stora
+  // load<%= className %>() {
+  //   this.getAll<%= className %>.execute().subscribe((data: <%= nameType %>[]) => {
+  //     console.log('load<%= className %> facade', data);
+  //     this.<%= className %>.set(data);
+  //   });
+  // }
+
+  // Получение данных из qraphql
   load<%= className %>() {
-    this.getAll<%= className %>.execute().subscribe((data: <%= nameType %>[]) => {
-      console.log('load<%= className %> facade', data);
-      this.<%= className %>.set(data);
+    this.getAll<%= className %>.execute().subscribe((<%= className %>: <%= nameType %>[]) => {
+      console.log('load<%= className %> facade', <%= className %>);
+
+      this.<%= className %>$.next(<%= className %>);
     });
+  }
+
+  get<%= className %>$() {
+    return this.<%= className %>$.asObservable();
   }
 }

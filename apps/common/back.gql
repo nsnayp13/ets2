@@ -22,4 +22,10 @@ type Partner {
 type Query {
   partner(id: Int!): Partner!
   partners: [Partner!]!
+  users: [User!]!
+}
+
+type User {
+  id: Int!
+  name: String!
 }

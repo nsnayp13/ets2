@@ -37,7 +37,8 @@ Entity, DTO наследуются от базовых типов lib/types, н�
 
 ### Создание нового генератора
 
-nx generate @nx/plugin:generator name-generator --project=name-plugin
+nx generate @nx/plugin:generator name-generator --project=my-plugin
+
 выбираем 2 пункт рабочий
 
 ### Пример шаблона для build файлов и папок

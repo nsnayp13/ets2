@@ -7,7 +7,13 @@ export class UserResolver {
 	constructor(private userService: UserService) {}
 
 	@Query(() => [User])
-	users() {
+	async users() {
+		// console.log('resolver', this.userService.findAllMidW());
+
+		const users = await this.userService.findAllMidW();
+		console.log('resolver', users);
+
 		return this.userService.findAllMidW();
+		// return this.userService.findAll();
 	}
 }

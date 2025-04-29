@@ -5,7 +5,7 @@ export const GET_USERS = gql`
 		users {
 			id
 			name
-			second_name
+			secondName
 			last_name
 			active
 			department_id

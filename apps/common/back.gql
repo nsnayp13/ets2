@@ -26,6 +26,12 @@ type Query {
 }
 
 type User {
+  active: Boolean
+  customerId: Float
+  departmentId: Float
   id: Int!
+  lastName: String
   name: String!
+  partnerId: Float
+  secondName: String
 }

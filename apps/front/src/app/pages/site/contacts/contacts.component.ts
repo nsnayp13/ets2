@@ -1,10 +1,11 @@
 // __fileName__.component.ts
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { ContactsFacade } from './services/contacts.facade';
 import { ContactsUseCase } from './services/contacts.use-case';
 import { ContactsStore } from './contacts.store';
 import { CommonModule } from '@angular/common';
-import { ContactsTabsComponent } from '@app/shared/modules/contacts-tabs/contacts-tabs.component';
+import { ContactsTabsComponent } from '../../../shared/modules/contacts-tabs/contacts-tabs.component';
+import { PartnerGraphqlService } from '../../../core/graphql/users/users.graphql';
 
 @Component({
 	selector: 'ets-contacts',
@@ -15,8 +16,9 @@ import { ContactsTabsComponent } from '@app/shared/modules/contacts-tabs/contact
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
-export class ContactsComponent {
+export class ContactsComponent implements OnInit {
 	readonly facade = inject(ContactsFacade);
+	readonly partnerGraphqlService = inject(PartnerGraphqlService);
 	readonly items$ = this.facade.items$;
 	readonly Contacts$ = this.facade.getContacts$(); //graphql
 
@@ -25,6 +27,10 @@ export class ContactsComponent {
 
 		this.facade.items$.subscribe(contacts => {
 			console.log('contacts', contacts);
+		});
+
+		this.partnerGraphqlService.getUsers().subscribe(users => {
+			console.log('users from apollo', users);
 		});
 
 		this.facade.load(); // загружаем данные из стора

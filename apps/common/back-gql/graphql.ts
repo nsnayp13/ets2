@@ -1,64 +1,65 @@
-import { gql } from 'apollo-angular';
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
 export type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 export type MakeOptional<T, K extends keyof T> = Omit<T, K> & { [SubKey in K]?: Maybe<T[SubKey]> };
 export type MakeMaybe<T, K extends keyof T> = Omit<T, K> & { [SubKey in K]: Maybe<T[SubKey]> };
-export type MakeEmpty<T extends { [key: string]: unknown }, K extends keyof T> = { [_ in K]?: never };
-export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+export type MakeEmpty<T extends { [key: string]: unknown }, K extends keyof T> = {
+	[_ in K]?: never;
+};
+export type Incremental<T> =
+	| T
+	| { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
-  ID: { input: string; output: string; }
-  String: { input: string; output: string; }
-  Boolean: { input: boolean; output: boolean; }
-  Int: { input: number; output: number; }
-  Float: { input: number; output: number; }
+	ID: { input: string; output: string };
+	String: { input: string; output: string };
+	Boolean: { input: boolean; output: boolean };
+	Int: { input: number; output: number };
+	Float: { input: number; output: number };
 };
 
 export type Mutation = {
-  __typename?: 'Mutation';
-  deletePartner: Scalars['Boolean']['output'];
+	__typename?: 'Mutation';
+	deletePartner: Scalars['Boolean']['output'];
 };
 
-
 export type MutationDeletePartnerArgs = {
-  id: Scalars['Int']['input'];
+	id: Scalars['Int']['input'];
 };
 
 export type Partner = {
-  __typename?: 'Partner';
-  address?: Maybe<Scalars['String']['output']>;
-  email?: Maybe<Scalars['String']['output']>;
-  id: Scalars['ID']['output'];
-  map?: Maybe<Scalars['String']['output']>;
-  shortName?: Maybe<Scalars['String']['output']>;
-  telephone?: Maybe<Scalars['String']['output']>;
-  timezone?: Maybe<Scalars['Int']['output']>;
-  title?: Maybe<Scalars['String']['output']>;
-  warehouseCode?: Maybe<Scalars['String']['output']>;
-  workTime?: Maybe<Scalars['String']['output']>;
+	__typename?: 'Partner';
+	address?: Maybe<Scalars['String']['output']>;
+	email?: Maybe<Scalars['String']['output']>;
+	id: Scalars['ID']['output'];
+	map?: Maybe<Scalars['String']['output']>;
+	shortName?: Maybe<Scalars['String']['output']>;
+	telephone?: Maybe<Scalars['String']['output']>;
+	timezone?: Maybe<Scalars['Int']['output']>;
+	title?: Maybe<Scalars['String']['output']>;
+	warehouseCode?: Maybe<Scalars['String']['output']>;
+	workTime?: Maybe<Scalars['String']['output']>;
 };
 
 export type Query = {
-  __typename?: 'Query';
-  partner: Partner;
-  partners: Array<Partner>;
-  users: Array<User>;
+	__typename?: 'Query';
+	partner: Partner;
+	partners: Array<Partner>;
+	users: Array<User>;
 };
 
-
 export type QueryPartnerArgs = {
-  id: Scalars['Int']['input'];
+	id: Scalars['Int']['input'];
 };
 
 export type User = {
-  __typename?: 'User';
-  active?: Maybe<Scalars['Boolean']['output']>;
-  customer_id?: Maybe<Scalars['Float']['output']>;
-  department_id?: Maybe<Scalars['Float']['output']>;
-  id: Scalars['Int']['output'];
-  last_name?: Maybe<Scalars['String']['output']>;
-  name: Scalars['String']['output'];
-  partner_id?: Maybe<Scalars['Float']['output']>;
-  secondName?: Maybe<Scalars['String']['output']>;
+	__typename?: 'User';
+	active?: Maybe<Scalars['Boolean']['output']>;
+	customerId?: Maybe<Scalars['Float']['output']>;
+	departmentId?: Maybe<Scalars['Float']['output']>;
+	id: Scalars['Int']['output'];
+	lastName?: Maybe<Scalars['String']['output']>;
+	name: Scalars['String']['output'];
+	partnerId?: Maybe<Scalars['Float']['output']>;
+	secondName?: Maybe<Scalars['String']['output']>;
 };

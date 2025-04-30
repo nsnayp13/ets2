@@ -6,11 +6,11 @@ export const GET_USERS = gql`
 			id
 			name
 			secondName
-			last_name
+			lastName
 			active
-			department_id
-			customer_id
-			partner_id
+			departmentId
+			customerId
+			partnerId
 		}
 	}
 `;

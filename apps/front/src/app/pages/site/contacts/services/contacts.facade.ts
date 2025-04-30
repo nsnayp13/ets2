@@ -1,46 +1,57 @@
-import { Injectable } from '@angular/core';
-import { ContactsStore } from '../contacts.store';
-import { BehaviorSubject } from 'rxjs';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { ContactsUseCase } from './contacts.use-case';
-import { Partner } from '../../../../../../../../apps/common/back-gql/graphql';
+import { Partner, User } from '../../../../../../../../apps/common/back-gql/graphql';
+import { PartnerGraphqlService } from '../../../../core/graphql/users/users.graphql';
 
 @Injectable({ providedIn: 'root' })
 export class ContactsFacade {
-	readonly items$ = this.store.items$;
-	readonly loading$ = this.store.loading$;
+	// Signals
+	private readonly users = signal<User[]>([]);
+	private readonly partners = signal<Partner[]>([]);
 
-	private readonly Contacts$ = new BehaviorSubject<Partner[]>([]);
+	readonly users$ = computed(() => this.users());
+	readonly partners$ = computed(() => this.partners());
 
-	constructor(
-		private store: ContactsStore,
-		private getAllContacts: ContactsUseCase,
-	) {}
+	readonly partnerGraphqlService = inject(PartnerGraphqlService);
 
-	// Работа со стором компонета
-	load() {
-		this.store.load();
-	}
+	constructor(private getAllContacts: ContactsUseCase) {
+		// Автоматически загружаем данные при создании фасада
+		this.loadContacts();
+		this.loadUsers();
 
-	create(input: any) {
-		this.store.add(input);
-	}
-
-	update(id: string, input: any) {
-		this.store.update({ id, input });
-	}
-
-	delete(id: string) {
-		this.store.remove(id);
-	}
-
-	// Получение данных из qraphql
-	loadContacts() {
-		this.getAllContacts.execute().subscribe((Contacts: Partner[]) => {
-			this.Contacts$.next(Contacts);
+		// Эффект для логов, будет срабатывать каждый раз, когда usersWithPartners изменится
+		effect(() => {
+			console.log('Users with partners', this.usersWithPartners());
 		});
 	}
 
-	getContacts$() {
-		return this.Contacts$.asObservable();
+	private loadContacts() {
+		this.getAllContacts.execute().subscribe((contacts: Partner[]) => {
+			console.log('Contacts', contacts);
+			this.partners.set(contacts);
+		});
 	}
+
+	private loadUsers() {
+		this.partnerGraphqlService.getUsers().subscribe((result: any) => {
+			const users = result.data?.users ?? [];
+			console.log('users from apollo', users);
+			this.users.set(users);
+		});
+	}
+
+	readonly usersWithPartners = computed(() => {
+		const partnersMap = new Map(this.partners().map(p => [String(p.id), p]));
+
+		return this.users()
+			.map(user => {
+				const partner =
+					user.partnerId !== undefined
+						? partnersMap.get(String(user.partnerId))
+						: undefined;
+
+				return partner ? { ...user, partner } : null;
+			})
+			.filter((u): u is User & { partner: Partner } => u !== null);
+	});
 }

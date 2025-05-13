@@ -21,7 +21,12 @@ async function bootstrap() {
 
 	const allowedOrigins = ['*'];
 
-	app.enableCors({ credentials: false, origin: allowedOrigins });
+	app.enableCors({
+		credentials: false,
+		origin: allowedOrigins,
+		methods: 'GET, POST, PUT, DELETE, OPTIONS',
+		allowedHeaders: 'Content-Type, Authorization',
+	});
 
 	// app.use((req, res, next) => {
 	// 	// const origin = req.headers.origin;

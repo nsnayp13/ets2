@@ -1,3 +1,4 @@
+/** переписать на Apollo */
 import { Observable } from 'rxjs';
 import { Injectable } from '@angular/core';
 import { EntityCollectionService, EntityServices } from '@ngrx/data';
@@ -37,11 +38,13 @@ export class BusinessActivityFacade {
 	}
 
 	formatDate(date: string) {
-    return moment(date, 'MMMM YYYY').format('YYYY-MM-DD');
+		return moment(date, 'MMMM YYYY').format('YYYY-MM-DD');
 	}
 
 	getClientsByDate(date: string) {
 		this.businessActivityDataService.clearCache();
-		this.businessActivityDataService.getWithQuery({ period: this.formatDate(date) }).subscribe();
+		this.businessActivityDataService
+			.getWithQuery({ period: this.formatDate(date) })
+			.subscribe();
 	}
 }

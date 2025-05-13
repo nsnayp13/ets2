@@ -8,7 +8,7 @@ interface ISchema {
 }
 
 export default async function (tree: Tree, schema: ISchema) {
-	const outputPath = joinPathFragments('apps/front/src/app/components/customs', schema.name);
+	const outputPath = joinPathFragments('apps/front/src/app/components/generates', schema.name);
 
 	// Получение утилит именования
 	const nameUtils = names(schema.name);

@@ -1,7 +1,7 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { ContactsUseCase } from './contacts.use-case';
-import { Partner, User } from '../../../../../../../../apps/common/back-gql/graphql';
-import { PartnerGraphqlService } from '../../../../core/graphql/users/users.graphql';
+import { Partner, User } from '../../../../../../../common/back-gql/graphql';
+import { UsersGraphqlService } from '../../../../core/graphql/users/users.graphql';
 
 @Injectable({ providedIn: 'root' })
 export class ContactsFacade {
@@ -12,7 +12,7 @@ export class ContactsFacade {
 	readonly users$ = computed(() => this.users());
 	readonly partners$ = computed(() => this.partners());
 
-	readonly partnerGraphqlService = inject(PartnerGraphqlService);
+	readonly usersGraphqlService = inject(UsersGraphqlService);
 
 	constructor(private getAllContacts: ContactsUseCase) {
 		// Автоматически загружаем данные при создании фасада
@@ -33,7 +33,7 @@ export class ContactsFacade {
 	}
 
 	private loadUsers() {
-		this.partnerGraphqlService.getUsers().subscribe((result: any) => {
+		this.usersGraphqlService.getUsers().subscribe((result: any) => {
 			const users = result.data?.users ?? [];
 			console.log('users from apollo', users);
 			this.users.set(users);

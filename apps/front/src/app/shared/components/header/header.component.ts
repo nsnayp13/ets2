@@ -1,19 +1,24 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, ViewChild } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	ElementRef,
+	HostListener,
+	ViewChild,
+} from '@angular/core';
 import { CurrencyPipe, NgClass, NgForOf, NgIf } from '@angular/common';
-import { MenuComponent } from '@app/shared/components/menu/menu.component';
+import { MenuComponent } from '../menu/menu.component';
 import { IconComponent } from '@ui/components/icon/icon.component';
 import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
 import { LucideAngularModule } from 'lucide-angular';
 import { TagComponent } from '@ui/components/tag/tag.component';
 import { CardComponent } from '@ui/components/card/card.component';
 import { TooltipComponent } from '@ui/components/tooltip/tooltip.component';
-import { TruncateTextDirective } from '@app/shared/directives/truncate-text.directive';
+import { TruncateTextDirective } from '../../directives/truncate-text.directive';
 import { FormsModule } from '@angular/forms';
 import { SelectComponent } from '@ui/components/select/select.component';
 import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-histor/search-input-history.component';
 import { SearchInputComponent } from '@ui/components/inputs/search-input/search-input.component';
 import { RouterLink } from '@angular/router';
-
 
 @Component({
 	selector: 'ets-header',
@@ -38,7 +43,7 @@ import { RouterLink } from '@angular/router';
 	],
 	templateUrl: './header.component.html',
 	styleUrl: './header.component.scss',
-	changeDetection: ChangeDetectionStrategy.Default,
+	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
 export class HeaderComponent {
@@ -65,8 +70,8 @@ export class HeaderComponent {
 		{ label: 'Ремонт КПП', link: '/remont' },
 		{ label: 'Партнерам', link: '/provider' },
 		{ label: 'Админ панель', link: '/admin' },
-	]
-  // submenu: [] для 2-гс уровня
+	];
+	// submenu: [] для 2-гс уровня
 
 	price = 10000;
 	quantity = 1;

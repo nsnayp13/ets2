@@ -53,3 +53,9 @@ https://js.devexpress.com/Angular/Documentation/ApiReference/UI_Components/dxDat
 ### Tailwind-kit
 
 https://www.tailwind-kit.com/started
+
+### Дока по работе с состояниями в devtools для SignalStore(s)
+
+https://ngrx-toolkit.angulararchitects.io/docs/with-devtools
+Расширения не активируются во время инициализации приложения (как это происходит с @ngrx/store).
+Нужно открыть Devtools и выбрать вкладку "NgRx Signal Store", чтобы активировать их.

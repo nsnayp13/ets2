@@ -19,7 +19,7 @@ console.log('envFile', envFile);
 async function bootstrap() {
 	const app = await NestFactory.create(AppModule);
 
-	const allowedOrigins = ['*'];
+	const allowedOrigins = ['https://etsgroup.ru', 'http://localhost'];
 
 	app.enableCors({
 		credentials: false,

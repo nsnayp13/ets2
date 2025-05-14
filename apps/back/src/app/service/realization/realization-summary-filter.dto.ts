@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsArray, IsOptional } from 'class-validator';
 import { RealizationFilterDto } from './realization-filter.dto';
+import { GroupBy } from './realization-filter.output';
 
 export class RealizationSummaryFilterDto extends RealizationFilterDto {
 	@ApiProperty({
@@ -11,5 +12,5 @@ export class RealizationSummaryFilterDto extends RealizationFilterDto {
 	})
 	@IsOptional()
 	@IsArray()
-	groupBy?: string[];
+	groupBy?: GroupBy[];
 }

@@ -1,6 +1,7 @@
 import { UserService } from '../user/user.service';
 import { Injectable } from '@nestjs/common';
 import { RealizationService } from '../realization/realization.service';
+import { GroupBy } from '../realization/realization-filter.output';
 
 @Injectable()
 export class PlanReportService {
@@ -113,7 +114,7 @@ export class PlanReportService {
 		const users = await this.userService.getRepo().findAll({ populate: ['department'] });
 		const salesByAuthor = await this.realService.summary({
 			period: [new Date('2025-01-01'), new Date()],
-			groupBy: ['authorId'],
+			groupBy: [GroupBy.AUTHOR],
 		});
 
 		items = items

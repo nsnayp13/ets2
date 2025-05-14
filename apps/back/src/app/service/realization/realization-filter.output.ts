@@ -6,6 +6,11 @@ export enum GroupBy {
 	CUSTOMER = 'customerId',
 	AUTHOR = 'authorId',
 	MONTH = 'month',
+	BRAND = 'brandId',
+	PRODUCT = 'productId',
+	DEPARTMENT = 'departmentId',
+	DAY = 'day',
+	YEAR = 'year',
 }
 
 registerEnumType(GroupBy, {

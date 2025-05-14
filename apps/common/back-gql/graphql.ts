@@ -56,10 +56,14 @@ export type User = {
   active?: Maybe<Scalars['Boolean']['output']>;
   customerId?: Maybe<Scalars['Float']['output']>;
   departmentId?: Maybe<Scalars['Float']['output']>;
+  email?: Maybe<Scalars['String']['output']>;
   id: Scalars['Int']['output'];
   lastName?: Maybe<Scalars['String']['output']>;
   name: Scalars['String']['output'];
   partner?: Maybe<Partner>;
   partnerId?: Maybe<Scalars['Float']['output']>;
+  phoneWork?: Maybe<Scalars['String']['output']>;
   secondName?: Maybe<Scalars['String']['output']>;
+  showInListManager?: Maybe<Scalars['Boolean']['output']>;
+  showInMonitor?: Maybe<Scalars['Boolean']['output']>;
 };

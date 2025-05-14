@@ -1,5 +1,4 @@
-import {gql} from 'apollo-angular';
-
+import { gql } from 'apollo-angular';
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
 export type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
@@ -44,9 +43,23 @@ export type Query = {
   __typename?: 'Query';
   partner: Partner;
   partners: Array<Partner>;
+  users: Array<User>;
 };
 
 
 export type QueryPartnerArgs = {
   id: Scalars['Int']['input'];
+};
+
+export type User = {
+  __typename?: 'User';
+  active?: Maybe<Scalars['Boolean']['output']>;
+  customerId?: Maybe<Scalars['Float']['output']>;
+  departmentId?: Maybe<Scalars['Float']['output']>;
+  id: Scalars['Int']['output'];
+  lastName?: Maybe<Scalars['String']['output']>;
+  name: Scalars['String']['output'];
+  partner?: Maybe<Partner>;
+  partnerId?: Maybe<Scalars['Float']['output']>;
+  secondName?: Maybe<Scalars['String']['output']>;
 };

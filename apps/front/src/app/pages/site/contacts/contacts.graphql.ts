@@ -4,7 +4,14 @@ export const GET_CONTACTS = gql`
 	query {
 		partners {
 			id
+			address
+			email
+			map
+			shortName
+			telephone
 			title
+			warehouseCode
+			workTime
 		}
 	}
 `;

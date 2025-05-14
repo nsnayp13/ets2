@@ -1,28 +1,31 @@
-// __fileName__.component.ts
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ContactsFacade } from './services/contacts.facade';
+import { ChangeDetectionStrategy, Component, effect, inject, OnInit } from '@angular/core';
 import { ContactsUseCase } from './services/contacts.use-case';
-import { ContactsStore } from './contacts.store';
 import { CommonModule } from '@angular/common';
-import { ContactsTabsComponent } from '@app/shared/modules/contacts-tabs/contacts-tabs.component';
-import { ContactsSigComponent } from '@app/components/customs/contacts-sig/contacts-sig.component';
+import { ContactsStore } from './services/contacts.signal-store';
+import { ContactsTabsComponent } from '../../../shared/modules/contacts-tabs/contacts-tabs.component';
 
 @Component({
 	selector: 'ets-contacts',
-	imports: [CommonModule, ContactsTabsComponent, ContactsSigComponent],
-	providers: [ContactsStore, ContactsFacade, ContactsUseCase],
+	imports: [CommonModule, ContactsTabsComponent],
+	providers: [ContactsUseCase],
 	templateUrl: './contacts.component.html',
 	styleUrls: ['./contacts.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
-export class ContactsComponent {
-	readonly facade = inject(ContactsFacade);
-	readonly items$ = this.facade.items$;
-	readonly Contacts$ = this.facade.getContacts$(); //graphql
+export class ContactsComponent implements OnInit {
+	store = inject(ContactsStore);
+
+	users = this.store.users;
+	partnersWithUsers = this.store.partnersWithUsers;
+
+	constructor() {
+		effect(() => {
+			console.log('Users with partners:', this.partnersWithUsers());
+		});
+	}
 
 	ngOnInit() {
-		this.facade.load(); // загружаем данные из стора
-		this.facade.loadContacts(); // загружаем данные из потока
+		this.store.loadAll();
 	}
 }

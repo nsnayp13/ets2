@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
-import { DxGridOptions } from '@app/core/interfaces/dev-extreme';
+import { DxGridOptions } from '../../../shared/interfaces/dev-extreme';
 import { tap } from 'rxjs';
-import { UserExtFacade } from '@app/pages/admin/user-ext/user-ext-facade';
+import { UserExtFacade } from './user-ext-facade';
 
 @Injectable({
 	providedIn: 'root',

@@ -1,11 +1,11 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { microOrmConfigDev } from '@ets/db-config';
 
 import { BullModule } from '@nestjs/bullmq';
 import { RedisConfig } from '@ets/config';
-import { MikroOrmModule } from '@mikro-orm/nestjs';
+import { MikroOrmMiddleware, MikroOrmModule } from '@mikro-orm/nestjs';
 import { UserController } from './controller/user.controller';
 import { CallProviderController } from './controller/call-provider.controller';
 import { UserExtController } from './controller/user-ext.controller';
@@ -81,7 +81,7 @@ import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { join } from 'path';
 import { PartnerResolver } from './service/department/partner.resolver';
-import { MikroORM, RequestContext } from '@mikro-orm/core';
+import { UserResolver } from './service/user/user.resolver';
 
 @Module({
 	imports: [
@@ -205,6 +205,7 @@ import { MikroORM, RequestContext } from '@mikro-orm/core';
 		DepartmentService,
 		PlanReportService,
 		PartnerResolver,
+		UserResolver,
 		// RealizationQB,
 	],
 	exports: [
@@ -215,4 +216,8 @@ import { MikroORM, RequestContext } from '@mikro-orm/core';
 		PlanReportService,
 	],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+	configure(consumer: MiddlewareConsumer) {
+		consumer.apply(MikroOrmMiddleware).forRoutes('*');
+	}
+}

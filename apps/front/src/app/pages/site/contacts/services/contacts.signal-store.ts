@@ -1,9 +1,16 @@
 import { computed, inject } from '@angular/core';
-import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import {
+	patchState,
+	signalStore,
+	withComputed,
+	withHooks,
+	withMethods,
+	withState,
+} from '@ngrx/signals';
 import { Partner, User } from '../../../../../../../common/back-gql/graphql';
 import { updateState, withDevtools } from '@angular-architects/ngrx-toolkit';
-import { UsersGraphqlService } from '../../../../core/graphql/users/users.graphql';
 import { ContactsUseCase } from './contacts.use-case';
+import { UsersGraphqlService } from '../../../../shared/graphql/users/users.graphql';
 
 interface ContactsState {
 	users: User[];
@@ -54,7 +61,7 @@ export const ContactsStore = signalStore(
 
 		return {
 			loadUsers() {
-				// patchState(store, { loading: true });
+				patchState(store, { loading: true });
 
 				usersGraphqlService.getUsers().subscribe({
 					next: (result: any) => {
@@ -94,4 +101,10 @@ export const ContactsStore = signalStore(
 			},
 		};
 	}),
+
+	withHooks(store => ({
+		onInit: () => {
+			store.loadAll();
+		},
+	})),
 );

@@ -10,7 +10,9 @@ export const GET_USERS = gql`
 			active
 			departmentId
 			customerId
-			partnerId
+			partner {
+				id
+			}
 		}
 	}
 `;

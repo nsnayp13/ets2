@@ -23,12 +23,27 @@ export const ContactsStore = signalStore(
 	withDevtools('ContactsStore'),
 
 	withComputed(({ users, partners }) => ({
-		usersWithPartners: computed(() => {
-			const partnersMap = new Map(partners().map(p => [p.id, p]));
+		partnersWithUsers: computed(() => {
+			const userList = users();
+			const partnerList = partners();
 
-			return users().map(user => ({
-				...user,
-				partner: user.partnerId ? partnersMap.get(user.partnerId.toString()) : undefined,
+			const usersByPartnerId = userList
+				.filter(user => !!user.partner?.id)
+				.reduce((map, user) => {
+					const key = Number(user.partner?.id);
+
+					if (!map.has(key)) {
+						map.set(key, []);
+					}
+
+					map.get(key)!.push(user);
+					return map;
+				}, new Map<number, typeof userList>());
+
+			// Добавляем к партнёрам список пользователей
+			return partnerList.map(partner => ({
+				...partner,
+				users: usersByPartnerId.get(Number(partner.id)) ?? [],
 			}));
 		}),
 	})),

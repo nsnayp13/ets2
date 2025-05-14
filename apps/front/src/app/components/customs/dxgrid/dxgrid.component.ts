@@ -25,10 +25,6 @@ export class DxgridComponent implements OnInit {
 		this.facade.load(); // Загружаем из стора
 		this.facade.loadDxgrid(); // загружаем данные из потока
 
-		// console.log("items$", this.items$);
-		// console.log("Dxgrid$", this.Dxgrid$);
-		console.log('DxgridSignal$', this.DxgridSignal$);
-
 		// Partner
 		this.Dxgrid$.subscribe((value_Dxgrid: any) => {
 			console.log('Dxgrid$ component', value_Dxgrid);

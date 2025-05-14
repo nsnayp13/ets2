@@ -1,10 +1,14 @@
 import {
-  afterNextRender, AfterViewInit,
-  ChangeDetectionStrategy,
-  Component,
-  CUSTOM_ELEMENTS_SCHEMA, ElementRef, HostListener,
-  Input,
-  TemplateRef, ViewChild,
+	afterNextRender,
+	AfterViewInit,
+	ChangeDetectionStrategy,
+	Component,
+	CUSTOM_ELEMENTS_SCHEMA,
+	ElementRef,
+	HostListener,
+	Input,
+	TemplateRef,
+	ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import Swiper from 'swiper';
@@ -25,7 +29,7 @@ export class SwiperComponent implements AfterViewInit {
 	@Input() itemTemplate!: TemplateRef<any>;
 	@Input() options: Record<string, any> = {};
 	@Input() customOptions: SwiperOptions | undefined;
-	@Input() centeredSlideContent: boolean = true;
+	@Input() centeredSlideContent = true;
 
 	@ViewChild('swiperRef')
 	swiperRef: ElementRef | undefined;
@@ -61,7 +65,6 @@ export class SwiperComponent implements AfterViewInit {
 			this.swiperComponent?.swiper?.update();
 
 			if (this.swiperComponent) {
-				console.log('swiperComponent.swiper.updateSwiper');
 				this.swiperComponent?.swiper?.update();
 			}
 		}, 100);

@@ -1,4 +1,5 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
+import { Partner } from '../department/partner.model';
 
 @ObjectType()
 export class User {
@@ -25,4 +26,7 @@ export class User {
 
 	@Field({ nullable: true })
 	partnerId?: number;
+
+	@Field(() => Partner, { nullable: true })
+	partner?: Partner;
 }

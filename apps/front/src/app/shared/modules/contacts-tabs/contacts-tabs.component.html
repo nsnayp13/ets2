@@ -1,47 +1,52 @@
 <lib-tabs [data]="data">
+
   <ng-template #tab let-item>{{ item.title }}</ng-template>
   <ng-template #tabContent let-item>
 
     <div class="flex">
       <div class="managers">
 
-        <lib-card padding="8px" class="w-full">
-          <div class="top-block">
-            <div class="img">
-              <img [src]="item.src" [alt]="'Image'" class="rounded-sm">
+        @for (manager of item.users; track $index) {
+          <lib-card padding="8px" class="w-full">
+            <div class="top-block">
+              <div class="img">
+                <img [src]="item.src" [alt]="'Image Менеджер'" class="rounded-sm">
+              </div>
+              <div class="fio">
+                <span>{{ manager.name }}</span>
+              </div>
             </div>
-            <div class="fio">
-              <span>{{ item.title }}</span>
-            </div>
-          </div>
 
-          <div class="contact mt-2">
-            <div class="flex items-center">
-              <lucide-icon
-                name="Phone" class="w-4 h-4">
-              </lucide-icon>
-              <span class="ml-1 text-blue-500">{{ item.telephone }}</span>
+            <div class="contact mt-2">
+              <div class="flex items-center">
+                <lucide-icon
+                  name="Phone" class="w-4 h-4">
+                </lucide-icon>
+                <span class="ml-1 text-blue-500">{{ manager.telephone }}</span>
+              </div>
+              <div class="flex items-center">
+                <lucide-icon
+                  name="Mail" class="w-4 h-4">
+                </lucide-icon>
+                <span class="ml-1 text-blue-500">{{ manager.email }}</span>
+              </div>
             </div>
-            <div class="flex items-center">
-              <lucide-icon
-                name="Mail" class="w-4 h-4">
-              </lucide-icon>
-              <span class="ml-1 text-blue-500">{{ item.email }}</span>
-            </div>
-          </div>
 
-        </lib-card>
-
+          </lib-card>
+        }
 
       </div>
 
       <div class="carousel block sm:hidden w-full overflow-hidden mt-2">
 
-        <lib-swiper [items]="item.managers"
+        <!--        @for (manager of item; track $index) {}-->
+
+        <lib-swiper [items]="item.users"
                     [itemTemplate]="brandTemplate"
                     [customOptions]="swiperOptionsBrands"
                     [centeredSlideContent]="true"
         ></lib-swiper>
+
 
         <ng-template #brandTemplate let-manager>
           <lib-card>

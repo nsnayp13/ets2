@@ -120,8 +120,6 @@ export class ContactsTabsComponent {
 	ngOnInit() {
 		window.addEventListener('resize', this.checkScreenSize.bind(this));
 		this.carouselOptions();
-
-		console.log('data', this.data);
 	}
 
 	ngOnDestroy() {
@@ -225,6 +223,3 @@ export class ContactsTabsComponent {
 		},
 	};
 }
-
-
-

@@ -131,7 +131,6 @@ export class HeaderComponent {
 
 		if (this.popupMenu && this.popupMenu.el && this.popupMenu.el.nativeElement) {
 			if (!this.popupMenu.el.nativeElement.contains(event.target)) {
-				console.log('Закрываем окно');
 				this.isPopupOpen = false;
 			}
 		}

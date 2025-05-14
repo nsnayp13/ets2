@@ -19,15 +19,13 @@ export class ContactsFacade {
 		this.loadContacts();
 		this.loadUsers();
 
-		// Эффект для логов, будет срабатывать каждый раз, когда usersWithPartners изменится
 		effect(() => {
-			console.log('Users with partners', this.usersWithPartners());
+			console.log('Users with partners', this.partnersWithUsers());
 		});
 	}
 
 	private loadContacts() {
 		this.getAllContacts.execute().subscribe((contacts: Partner[]) => {
-			console.log('Contacts', contacts);
 			this.partners.set(contacts);
 		});
 	}
@@ -35,12 +33,11 @@ export class ContactsFacade {
 	private loadUsers() {
 		this.usersGraphqlService.getUsers().subscribe((result: any) => {
 			const users = result.data?.users ?? [];
-			console.log('users from apollo', users);
 			this.users.set(users);
 		});
 	}
 
-	readonly usersWithPartners = computed(() => {
+	readonly partnersWithUsers = computed(() => {
 		const partnersMap = new Map(this.partners().map(p => [String(p.id), p]));
 
 		return this.users()

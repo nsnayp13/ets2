@@ -1,13 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
-import { ContactsFacade } from './services/contacts.facade';
+import { ChangeDetectionStrategy, Component, effect, inject, OnInit } from '@angular/core';
 import { ContactsUseCase } from './services/contacts.use-case';
 import { CommonModule } from '@angular/common';
 import { ContactsStore } from './services/contacts.signal-store';
+import { ContactsTabsComponent } from '../../../shared/modules/contacts-tabs/contacts-tabs.component';
 
 @Component({
 	selector: 'ets-contacts',
-	imports: [CommonModule],
-	providers: [ContactsFacade, ContactsUseCase],
+	imports: [CommonModule, ContactsTabsComponent],
+	providers: [ContactsUseCase],
 	templateUrl: './contacts.component.html',
 	styleUrls: ['./contacts.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -17,9 +17,15 @@ export class ContactsComponent implements OnInit {
 	store = inject(ContactsStore);
 
 	users = this.store.users;
-	usersWithPartners = this.store.usersWithPartners;
+	partnersWithUsers = this.store.partnersWithUsers;
+
+	constructor() {
+		effect(() => {
+			console.log('Users with partners:', this.partnersWithUsers());
+		});
+	}
 
 	ngOnInit() {
-		this.store.loadAll(); // так срабатывает эффект и данные подтягиваются
+		this.store.loadAll();
 	}
 }

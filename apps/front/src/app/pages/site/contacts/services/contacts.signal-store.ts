@@ -2,8 +2,8 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { Partner, User } from '../../../../../../../common/back-gql/graphql';
 import { updateState, withDevtools } from '@angular-architects/ngrx-toolkit';
-import { UsersGraphqlService } from '../../../../core/graphql/users/users.graphql';
 import { ContactsUseCase } from './contacts.use-case';
+import { UsersGraphqlService } from '../../../../shared/graphql/users/users.graphql';
 
 interface ContactsState {
 	users: User[];

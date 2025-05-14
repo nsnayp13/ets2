@@ -3,7 +3,7 @@ import { Injectable } from '@angular/core';
 import { GET_USERS } from './users.query';
 
 @Injectable({ providedIn: 'root' })
-export class PartnerGraphqlService {
+export class UsersGraphqlService {
 	constructor(private apollo: Apollo) {}
 
 	getUsers() {

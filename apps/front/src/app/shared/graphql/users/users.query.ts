@@ -11,6 +11,13 @@ export const GET_USERS = gql`
 			departmentId
 			customerId
 			partnerId
+			phoneWork
+			email
+			showInListManager
+			showInMonitor
+			partner {
+				id
+			}
 		}
 	}
 `;

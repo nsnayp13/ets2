@@ -22,4 +22,17 @@ type Partner {
 type Query {
   partner(id: Int!): Partner!
   partners: [Partner!]!
+  users: [User!]!
+}
+
+type User {
+  active: Boolean
+  customerId: Float
+  departmentId: Float
+  id: Int!
+  lastName: String
+  name: String!
+  partner: Partner
+  partnerId: Float
+  secondName: String
 }

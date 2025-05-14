@@ -1,3 +1,4 @@
+/** удалить так как исп Apollo */
 import { DefaultHttpUrlGenerator } from '@ngrx/data';
 import { Injectable } from '@angular/core';
 

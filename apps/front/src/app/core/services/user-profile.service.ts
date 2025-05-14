@@ -1,6 +1,7 @@
+/** переписать на Apollo */
 import { Injectable } from '@angular/core';
 import { EntityCollectionServiceBase, EntityCollectionServiceElementsFactory } from '@ngrx/data';
-import { IUser } from '@auth/models/user';
+import { IUser } from '../../pages/auth/models/user';
 
 @Injectable({
 	providedIn: 'root',

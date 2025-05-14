@@ -1,4 +1,4 @@
-import { Entity, PrimaryKey, Property, Unique } from '@mikro-orm/core';
+import { Entity, PrimaryKey, Property } from '@mikro-orm/core';
 
 // import { Price } from './Price';
 
@@ -10,7 +10,6 @@ export class PartnerEntity {
 	@Property({ length: 300, nullable: true })
 	title?: string;
 
-	//
 	// @Property({fieldName: 'c1_id', length: 25, nullable: true})
 	// c1Id?: string;
 

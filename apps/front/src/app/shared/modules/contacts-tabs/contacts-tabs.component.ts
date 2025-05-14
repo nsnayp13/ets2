@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TabsComponent } from '@ui/components/tabs/tabs.component';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -8,6 +8,7 @@ import { ButtonComponent } from '@ui/components/buttons/button/button.component'
 import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component';
 import { CardComponent } from '@ui/components/card/card.component';
 import { ImgComponent } from '@ui/components/img/img.component';
+import { GlobalService } from '../../../../../../common/global-service';
 
 @Component({
 	selector: 'ets-contacts-tabs',
@@ -24,91 +25,17 @@ import { ImgComponent } from '@ui/components/img/img.component';
 	styleUrl: './contacts-tabs.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ContactsTabsComponent {
+export class ContactsTabsComponent implements OnInit, OnDestroy {
 	@Input() data!: any | undefined;
 	public carouselOptionsBrands: any;
+	public userUrlImg: string = this.globalService.userImg;
 
-	constructor(private sanitizer: DomSanitizer) {
+	constructor(
+		public globalService: GlobalService,
+		private sanitizer: DomSanitizer,
+	) {
 		this.checkScreenSize();
 	}
-
-	// ILocation[]
-	locations: any = [
-		{
-			title: 'Город',
-			address: {
-				street: 'ул. Ленина, 10',
-				warehouse: 'ул.пушкина, 101111',
-				office: 'ул.пушкина, 101111',
-				phone: '+7 (495) 555-55-55',
-				email: 'test@email.com',
-				schedule: 'Пн-Пт: 9:00 - 19:00, Сб-Вс: 10:00 - 18:00',
-			},
-			managers: [
-				{
-					name: 'Алексей Лобанов',
-					src: 'https://old.etsgroup.ru/img/7777.jpg',
-					phone: '+7 (495) 555-55-55',
-					email: 'test@email.com',
-				},
-				{
-					name: 'Владимир Пикулёв',
-					src: 'https://old.etsgroup.ru/img/10951.jpg',
-					phone: '+7 (495) 555-55-55',
-					email: 'test@email.com',
-				},
-				{
-					name: 'Денис Александров',
-					src: 'https://old.etsgroup.ru/img/10053.jpg',
-					phone: '+7 (495) 555-55-55',
-					email: 'test@email.com',
-				},
-				{
-					name: 'Евгений Авраменко',
-					src: 'https://old.etsgroup.ru/img/16909.jpg',
-					phone: '+7 (495) 555-55-55',
-					email: 'test@email.com',
-				},
-				{
-					name: 'Алексей Лобанов',
-					src: 'https://old.etsgroup.ru/img/7777.jpg',
-					phone: '+7 (495) 555-55-55',
-					email: 'test@email.com',
-				},
-				{
-					name: 'Алексей Лобанов',
-					phone: '+7 (495) 555-55-55',
-					email: 'test@email.com',
-					src: 'https://old.etsgroup.ru/img/7777.jpg',
-				},
-			],
-			mapLinks: 'https://yandex.ru/map-widget/v1/-/CKRvAJZ~',
-		},
-		{
-			title: 'Москва',
-			address: {
-				street: 'ул. Арбат, 20',
-				phone: '+7 (495) 555-55-55',
-				email: 'test@email.com',
-				schedule: 'Пн-Пт: 8:00 - 20:00, Сб-Вс: 9:00 - 19:00',
-			},
-			managers: [
-				{
-					name: 'Алексей Лобанов 2',
-					src: 'https://old.etsgroup.ru/img/7777.jpg',
-					phone: '+7 (495) 555-55-55',
-					email: 'test@email.com',
-				},
-				{
-					name: 'Владимир Пикулёв 2',
-					src: 'https://old.etsgroup.ru/img/10951.jpg',
-					phone: '+7 (495) 555-55-55',
-					email: 'test@email.com',
-				},
-			],
-			mapLinks: 'https://yandex.ru/map-widget/v1/-/CCUUA0cZ~C',
-		},
-	];
 
 	sanitizeUrl(url: string): SafeResourceUrl {
 		return this.sanitizer.bypassSecurityTrustResourceUrl(url);
@@ -120,8 +47,6 @@ export class ContactsTabsComponent {
 	ngOnInit() {
 		window.addEventListener('resize', this.checkScreenSize.bind(this));
 		this.carouselOptions();
-
-		console.log('data', this.data);
 	}
 
 	ngOnDestroy() {
@@ -136,67 +61,28 @@ export class ContactsTabsComponent {
 		this.isContactVisible = !this.isContactVisible;
 	}
 
-	public managers: any = [
-		{
-			name: 'Алексей Лобанов',
-			photo: 'https://old.etsgroup.ru/img/7777.jpg',
-			phone: '+7 (495) 555-55-55',
-			email: 'test@email.com',
-		},
-		{
-			name: 'Владимир Пикулёв',
-			photo: 'https://old.etsgroup.ru/img/10951.jpg',
-			phone: '+7 (495) 555-55-55',
-			email: 'test@email.com',
-		},
-		{
-			name: 'Денис Александров',
-			photo: 'https://old.etsgroup.ru/img/10053.jpg',
-			phone: '+7 (495) 555-55-55',
-			email: 'test@email.com',
-		},
-		{
-			name: 'Евгений Авраменко',
-			photo: 'https://old.etsgroup.ru/img/16909.jpg',
-			phone: '+7 (495) 555-55-55',
-			email: 'test@email.com',
-		},
-		{
-			name: 'Алексей Лобанов',
-			photo: 'https://old.etsgroup.ru/img/7777.jpg',
-			phone: '+7 (495) 555-55-55',
-			email: 'test@email.com',
-		},
-		{
-			name: 'Алексей Лобанов',
-			phone: '+7 (495) 555-55-55',
-			email: 'test@email.com',
-			photo: 'https://old.etsgroup.ru/img/7777.jpg',
-		},
-	];
-
 	carouselOptions(): any {
-		if (this.managers.length > 0) {
-			return (this.carouselOptionsBrands = {
-				items: 8,
-				loop: true,
-				margin: 12,
-				nav: false,
-				dots: false,
-				autoplay: true,
-				autoplayTimeout: 3000,
-				responsiveRefreshRate: 200,
-				smartSpeed: 1000,
-				animateOut: 'fadeOut',
-				animateIn: 'fadeIn',
-				responsive: {
-					0: { items: 1, autoWidth: false },
-					360: { items: 1, autoWidth: false },
-					400: { items: 2, autoWidth: false },
-					600: { items: 3, autoWidth: false },
-				},
-			});
-		}
+		// if (this.managers.length > 0) {
+		return (this.carouselOptionsBrands = {
+			items: 8,
+			loop: true,
+			margin: 12,
+			nav: false,
+			dots: false,
+			autoplay: true,
+			autoplayTimeout: 3000,
+			responsiveRefreshRate: 200,
+			smartSpeed: 1000,
+			animateOut: 'fadeOut',
+			animateIn: 'fadeIn',
+			responsive: {
+				0: { items: 1, autoWidth: false },
+				360: { items: 1, autoWidth: false },
+				400: { items: 2, autoWidth: false },
+				600: { items: 3, autoWidth: false },
+			},
+		});
+		// }
 	}
 
 	swiperOptionsBrands: SwiperOptions = {
@@ -225,6 +111,3 @@ export class ContactsTabsComponent {
 		},
 	};
 }
-
-
-

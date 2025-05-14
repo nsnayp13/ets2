@@ -4,12 +4,14 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository } from '@mikro-orm/postgresql';
 
 import { PartnerEntity } from './partner.entity';
+import { MikroORM } from '@mikro-orm/core';
 
 @Injectable()
 export class DepartmentService {
 	constructor(
 		@InjectRepository(PartnerEntity)
 		private readonly departmentRepository: EntityRepository<PartnerEntity>,
+		private readonly orm: MikroORM,
 	) {}
 
 	getRepo() {
@@ -23,6 +25,13 @@ export class DepartmentService {
 	async findAll(): Promise<PartnerEntity[]> {
 		return this.departmentRepository.findAll();
 	}
+
+	// async findAllUser(): Promise<PartnerEntity[]> {
+	// 	const em = this.orm.em.fork(); // Создаём новый EntityManager для запроса
+	// 	const partners = await em.find(Partner, {}); // Получаем всех партнеров
+	// 	await em.populate(partners, ['user']); // Загружаем связанные данные "user" для каждого партнера
+	// 	return partners;
+	// }
 
 	async delete(id: number): Promise<boolean> {
 		const partner = await this.departmentRepository.findOne(id);

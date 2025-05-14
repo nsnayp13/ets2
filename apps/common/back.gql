@@ -29,10 +29,14 @@ type User {
   active: Boolean
   customerId: Float
   departmentId: Float
+  email: String
   id: Int!
   lastName: String
   name: String!
   partner: Partner
   partnerId: Float
+  phoneWork: String
   secondName: String
+  showInListManager: Boolean
+  showInMonitor: Boolean
 }

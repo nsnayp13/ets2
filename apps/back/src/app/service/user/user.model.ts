@@ -1,5 +1,6 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { Partner } from '../department/partner.model';
+import { Property } from '@mikro-orm/core';
 
 @ObjectType()
 export class User {
@@ -29,4 +30,16 @@ export class User {
 
 	@Field(() => Partner, { nullable: true })
 	partner?: Partner;
+
+	@Field({ nullable: true })
+	email?: string;
+
+	@Field({ nullable: true })
+	phoneWork?: string;
+
+	@Field({ nullable: true })
+	showInListManager?: boolean;
+
+	@Field({ nullable: true })
+	showInMonitor?: boolean;
 }

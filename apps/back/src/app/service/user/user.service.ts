@@ -21,12 +21,6 @@ export class UserService {
 		return this.userRepo.findAll();
 	}
 
-	async findAllMidW(): Promise<UserEntity[]> {
-		const em = this.orm.em.fork(); // Создаём новый EntityManager для текущего запроса
-
-		return em.find(UserEntity, {});
-	}
-
 	async findOne(id: number): Promise<UserEntity> {
 		return this.userRepo.findOne(id);
 	}

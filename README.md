@@ -1,19 +1,23 @@
 # DEVELOPMENT
 
 ### Локально поднять базу postgres
+
 docker-compose up -d
 
 ### Миграции
+
 yarn nx create migrations
 yarn nx up migrations
 
 ### Запуск на проде
+
 Каждый билд в зависимости от того где он размещен рядом должен иметь файл .env
 
 /lib/types хранит чистые используемы всеми apps
 /lib/dto декорируемые сваггером dto наследованные от /lib/types
 
 ### Структура проекта
+
 apps/* - приложения
 apps/front - angular сайта
 apps/back - nestjs + swagger
@@ -24,6 +28,7 @@ lib/types - общие интерфейсы для подключения в app
 lib/dto - классы dto наследуемые от типов из lib/types для swagger
 
 # Guide
+
 Общие типы именуются как название модели например User. Если имеют id всегда составной тип type User = UserFields & UserId
 Если модель отражает сущность в бд, то всегда вытаскивать первичный ключ ввиде отдельного типа, например UserId
 Entity, DTO наследуются от базовых типов lib/types, например UserEntity extends lib/types/User
@@ -31,17 +36,19 @@ Entity, DTO наследуются от базовых типов lib/types, н�
 ## Кастомная генерация файлов и кода (аналог schematics)
 
 ### Создание нового генератора
+
 nx generate @nx/plugin:generator name-generator --project=name-plugin
-! 2 пункт рабочий
+выбираем 2 пункт рабочий
 
 ### Пример шаблона для build файлов и папок
-nx g name_generator --name=name_componet --nameEndpoint=name_endpoint
-nx g component-full --name=contactrx --nameEndpoint=department
-описание параметров см в генераторах в schema.json
 
+nx g name_generator --name=name_componet --nameEndpoint=name_endpoint
+nx g component-graphql-signals --name=partner-test --nameQuery=partners --nameType=Partner
 
 ### Angular DataGrid API
+
 https://js.devexpress.com/Angular/Documentation/ApiReference/UI_Components/dxDataGrid/
 
 ### Tailwind-kit
+
 https://www.tailwind-kit.com/started

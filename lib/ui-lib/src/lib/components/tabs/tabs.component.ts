@@ -1,9 +1,8 @@
 import {
-  AfterContentInit,
   ChangeDetectionStrategy,
-  Component,
-  ContentChildren,
-  QueryList, TemplateRef,
+  Component, ContentChild,
+  Input,
+  TemplateRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -14,17 +13,13 @@ import { CommonModule } from '@angular/common';
 	styleUrl: './tabs.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TabsComponent implements AfterContentInit {
-  @ContentChildren('tab', { read: TemplateRef }) tabTemplates!: QueryList<TemplateRef<any>>;
-  @ContentChildren('tabContent') tabContents!: QueryList<TemplateRef<any>>;
+export class TabsComponent {
+  @Input() data: any[] = [];  // Инициализация пустым массивом, чтобы избежать ошибки undefined
+
+  @ContentChild('tab', { read: TemplateRef }) tabTemplate!: TemplateRef<any>;
+  @ContentChild('tabContent', { read: TemplateRef }) tabContentTemplate!: TemplateRef<any>;
 
   activeTabIndex: number = 0;
-
-  ngAfterContentInit() {
-    if (!this.tabTemplates || !this.tabContents) {
-      console.warn('Не переданы шаблоны вкладок или контента для вкладок.');
-    }
-  }
 
   setActiveTab(index: number, event?: Event) {
     event?.preventDefault();

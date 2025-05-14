@@ -1,8 +1,8 @@
-import { ApplicationConfig, importProvidersFrom, isDevMode } from '@angular/core';
+import { ApplicationConfig, importProvidersFrom, inject, isDevMode } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { appRoutes } from './app.routes';
 import { provideClientHydration } from '@angular/platform-browser';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideStore } from '@ngrx/store';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
 import {
@@ -51,7 +51,9 @@ import {
 	Settings,
 	X,
 } from 'lucide-angular';
-import { provideContactrx } from '@app/components/customs/contactrx/ngrx-data/contactrx-entity-metadata';
+import { provideApollo } from 'apollo-angular';
+import { HttpLink } from 'apollo-angular/http';
+import { InMemoryCache } from '@apollo/client';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -67,7 +69,17 @@ export const appConfig: ApplicationConfig = {
 		{ provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
 		JwtHelperService,
 		{ provide: HttpUrlGenerator, useClass: CustomHttpUrlGeneratorService },
-		provideHttpClient(withInterceptors([jwtInterceptor])),
+		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor])),
+    provideApollo(() => {
+      const httpLink = inject(HttpLink);
+
+      return {
+        cache: new InMemoryCache(),
+        link: httpLink.create({
+          uri: 'http://localhost:3000/graphql',
+        }),
+      };
+    }),
 		provideEnvironmentNgxMask(maskConfig), // maskConfig
 		provideStore({}),
 		provideEffects(),
@@ -79,14 +91,15 @@ export const appConfig: ApplicationConfig = {
 			logOnly: !isDevMode(), // Restrict extension to log-only mode
 			autoPause: true, // Pauses recording actions and state changes when the extension window is not open
 			trace: false, //  If set to true, will include stack trace for every dispatched action, so you can see it in trace tab jumping directly to that part of code
-			traceLimit: 75, // maximum stack trace frames to be stored (in case trace option was provided as true)
+			traceLimit: 75, // maximum stack trace
+
+      // frames to be stored (in case trace option was provided as true)
 			connectInZone: true, // If set to true, the connection is established within the Angular zone
 		}),
 		provideServiceWorker('ngsw-worker.js', {
 			enabled: !isDevMode(),
 			registrationStrategy: 'registerWhenStable:30000',
 		}),
-    provideContactrx,
 		provideAnimations(),
 		importProvidersFrom(
 			LucideAngularModule.pick({

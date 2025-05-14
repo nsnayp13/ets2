@@ -1,0 +1,28 @@
+{
+	"$schema": "https://json-schema.org/schema",
+	"$id": "ComponentGraphqlSignals",
+	"title": "",
+	"type": "object",
+	"properties": {
+		"name": {
+			"type": "string",
+			"description": "",
+			"$default": {
+				"$source": "argv",
+				"index": 0
+			},
+			"x-prompt": "Введите имя компонента"
+		},
+    "nameQuery": {
+      "type": "string",
+      "description": "Имя запроса graphql",
+      "x-prompt": "Введите имя запроса из graphql"
+    },
+    "nameType": {
+      "type": "string",
+      "description": "Имя типа из graphql",
+      "x-prompt": "Введите имя типа/интерфейса из graphql"
+    }
+  },
+	"required": ["name"]
+}

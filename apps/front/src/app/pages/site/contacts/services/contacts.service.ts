@@ -1,11 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Apollo } from 'apollo-angular';
-import {
-	CREATE_CONTACTS,
-	DELETE_CONTACTS,
-	GET_CONTACTS,
-	UPDATE_CONTACTS,
-} from '../contacts.graphql';
+import { GET_CONTACTS } from '../contacts.graphql';
 import { Partner } from '../../../../../../../../apps/common/back-gql/graphql';
 import { map } from 'rxjs';
 
@@ -27,17 +22,5 @@ export class ContactsService {
 					return result.data.partners;
 				}),
 			);
-	}
-
-	create(input: any) {
-		return this.apollo.mutate({ mutation: CREATE_CONTACTS, variables: { input } });
-	}
-
-	update(id: string, input: any) {
-		return this.apollo.mutate({ mutation: UPDATE_CONTACTS, variables: { id, input } });
-	}
-
-	delete(id: string) {
-		return this.apollo.mutate({ mutation: DELETE_CONTACTS, variables: { id } });
 	}
 }

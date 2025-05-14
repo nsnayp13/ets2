@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { ContactsService } from './contacts.service';
 
-@Injectable({ providedIn: 'root' }) // ✅ Это обязательно для DI
+@Injectable({ providedIn: 'root' })
 export class ContactsUseCase {
 	constructor(private service: ContactsService) {}
 
@@ -11,17 +11,5 @@ export class ContactsUseCase {
 
 	execute() {
 		return this.service.getContacts();
-	}
-
-	create(input: any) {
-		return this.service.create(input);
-	}
-
-	update(id: string, input: any) {
-		return this.service.update(id, input);
-	}
-
-	delete(id: string) {
-		return this.service.delete(id);
 	}
 }

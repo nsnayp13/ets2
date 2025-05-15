@@ -1,11 +1,12 @@
 import {
-  AfterViewInit,
-  Component,
-  ComponentFactoryResolver,
-  Inject,
-  PLATFORM_ID,
-  ViewChild,
-  ViewContainerRef,
+	AfterViewInit,
+	Component,
+	ComponentFactoryResolver,
+	inject,
+	Inject,
+	PLATFORM_ID,
+	ViewChild,
+	ViewContainerRef,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { UntilDestroy } from '@ngneat/until-destroy';
@@ -14,10 +15,9 @@ import { CarouselModule } from 'ngx-owl-carousel-o';
 import { animate, style, transition, trigger } from '@angular/animations';
 import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component';
 import { SwiperOptions } from 'swiper/types';
-import { ContactsTabsComponent } from '@app/shared/modules/contacts-tabs/contacts-tabs.component';
+import { ContactsTabsComponent } from '../../../shared/modules/contacts-tabs/contacts-tabs.component';
 import { SliderComponent } from '@ui/components/sliders/slider/slider.component';
-import { ModalComponent } from '@ui/components/modals/modal/modal.component';
-
+import { ContactsStore } from '../contacts/services/contacts.signal-store';
 
 @UntilDestroy()
 @Component({
@@ -46,6 +46,11 @@ export class StartComponent implements AfterViewInit {
 	@ViewChild('table', { read: ViewContainerRef }) table!: ViewContainerRef;
 	isBrowser: boolean | undefined;
 	public loading = false;
+
+	store = inject(ContactsStore);
+
+	users = this.store.users;
+	partnersWithUsers = this.store.partnersWithUsers;
 
 	constructor(
 		private componentFactoryResolver: ComponentFactoryResolver,
@@ -154,6 +159,7 @@ export class StartComponent implements AfterViewInit {
 	modalOpen = false;
 
 	handleSave() {}
+
 	openModal() {
 		this.modalOpen = true;
 	}

@@ -20,6 +20,10 @@
   @apply flex items-center justify-center;
 }
 
+.contacts {
+  @apply text-xs;
+}
+
 .grid-cols-auto {
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
 }
@@ -33,5 +37,5 @@
 }
 
 .top-block {
-  @apply flex gap-2;
+  @apply flex gap-2 text-sm;
 }

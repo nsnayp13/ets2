@@ -10,26 +10,27 @@
   <figure class="relative transition-all duration-300 filter grayscale-[0.3] hover:grayscale-0">
     <ng-container *ngIf="!isError; else placeholder">
       <ng-container *ngIf="isEtsImgBox; else noIsEtsImgBox">
-          <img
-            class="rounded-sm img text-start"
-            [src]="src"
-            [alt]="alt"
-            [style.width]="width"
-            etsImgbox modalSize="large"
-            [style.height]="height"
-            (error)="onError()"
-          >
+        <img
+          class="rounded-sm img text-start"
+          [src]="src"
+          [alt]="alt"
+          [style.width]="width"
+          etsImgbox modalSize="large"
+          [style.height]="height"
+          (error)="onError()"
+        >
       </ng-container>
 
       <ng-template #noIsEtsImgBox>
-          <img
-            class="rounded-sm img"
-            [src]="src"
-            [alt]="alt"
-            [style.width]="width"
-            [style.height]="height"
-            (error)="onError()"
-          >
+        <img
+          class="rounded-sm img"
+          [src]="src"
+          [alt]="alt"
+          [style.width]="width"
+          [style.height]="height"
+          [style.object-fit]="objectFit"
+          (error)="onError()"
+        >
       </ng-template>
     </ng-container>
 
@@ -41,7 +42,8 @@
   </figure>
 
   <ng-template #placeholder>
-    <div class="flex justify-center items-center w-full h-full bg-gray-200 border border-dashed border-gray-400 rounded-sm">
+    <div
+      class="flex justify-center items-center w-full h-full bg-gray-200 border border-dashed border-gray-400 rounded-sm">
       <lib-icon [height]="height" [width]="width" name="noImage" [full]="full"></lib-icon>
     </div>
   </ng-template>

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, HostListener, Inject, Input, OnInit, PLATFORM_ID } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	HostListener,
+	Inject,
+	Input,
+	PLATFORM_ID,
+} from '@angular/core';
 import { isPlatformBrowser, NgClass, NgForOf, NgIf } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
@@ -23,17 +30,16 @@ export class MenuComponent {
 	isMenuVisible = true;
 
 	lastScrollY = 0;
-	isBrowser: boolean = false;
+	isBrowser = false;
 
-  screenWidth: number | undefined;
+	screenWidth: number | undefined;
 
 	constructor(@Inject(PLATFORM_ID) private platformId: any) {
-    this.isBrowser = isPlatformBrowser(this.platformId);
+		this.isBrowser = isPlatformBrowser(this.platformId);
 
-    if (this.isBrowser) {
-      this.screenWidth = window.innerWidth;
-    }
-
+		if (this.isBrowser) {
+			this.screenWidth = window.innerWidth;
+		}
 	}
 
 	@HostListener('window:resize', ['$event'])

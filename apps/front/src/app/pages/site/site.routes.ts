@@ -35,4 +35,33 @@ export const siteRoutes: Route[] = [
 		path: 'basket',
 		loadComponent: () => import('./basket/basket.component').then(m => m.BasketComponent),
 	},
+	{
+		path: 'orders',
+		loadComponent: () =>
+			import('./orders-page/orders-page.component').then(m => m.OrdersPageComponent),
+	},
+	{
+		path: 'cart',
+		loadComponent: () =>
+			import('./cart-page/cart-page.component').then(m => m.CartPageComponent),
+	},
+	{
+		path: 'api',
+		loadComponent: () => import('./api-page/api-page.component').then(m => m.ApiPageComponent),
+	},
+	{
+		path: 'loyalty',
+		loadComponent: () =>
+			import('./loyalty-page/loyalty-page.component').then(m => m.LoyaltyPageComponent),
+	},
+	{
+		path: 'refund',
+		loadComponent: () =>
+			import('./refund-page/refund-page.component').then(m => m.RefundPageComponent),
+	},
+	{
+		path: 'tasktable',
+		loadComponent: () =>
+			import('./tasktable-page/tasktable-page.component').then(m => m.TasktablePageComponent),
+	},
 ];

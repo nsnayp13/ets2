@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { NgClass, NgIf } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
-import { IconComponent } from '@ui/components/icon/icon.component';
-import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
+import { IconComponent } from '../icon/icon.component';
+import { CaptionComponent } from '../typography/caption/caption.component';
 import { ImgboxDirective } from '@app/shared/directives/imgbox.directive';
 
 @Component({
@@ -14,14 +14,14 @@ import { ImgboxDirective } from '@app/shared/directives/imgbox.directive';
 	standalone: true,
 })
 export class ImgComponent {
-	@Input() src: string = '';
-	@Input() alt: string = 'Изображение';
+	@Input() src = '';
+	@Input() alt = 'Изображение';
 	@Input() width?: string;
 	@Input() height?: string;
-	@Input() full: boolean = true; // Растягивать на 100%
+	@Input() full = true; // Растягивать на 100%
 	@Input() aspectRatio?: string; // Пропорции, например, '16/9'
-
-	isError: boolean = false;
+	@Input() objectFit?: string;
+	isError = false;
 	@Input() isEtsImgBox!: boolean;
 
 	onError() {

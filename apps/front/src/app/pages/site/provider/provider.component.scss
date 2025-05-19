@@ -5,3 +5,7 @@
 .email-item:last-child {
   @apply border-none
 }
+
+.email-item a:hover {
+  text-decoration: underline;
+}

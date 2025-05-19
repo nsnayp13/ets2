@@ -2,8 +2,33 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
 type Mutation {
   deletePartner(id: Int!): Boolean!
+}
+
+type Order {
+  comment: String
+  dateCreate: DateTime!
+  id: Int!
+  items: [OrderItem!]
+  sum: Float
+}
+
+type OrderItem {
+  brand: String
+  id: Int!
+  name: String
+  oem: String
+  offerId: Float
+  price: Float
+  priceId: Float
+  productId: Float
+  qty: Float
 }
 
 type Partner {
@@ -20,6 +45,7 @@ type Partner {
 }
 
 type Query {
+  orders: [Order!]!
   partner(id: Int!): Partner!
   partners: [Partner!]!
   users: [User!]!

@@ -1,6 +1,6 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
-import { PriceListEntity } from './price-list.entity';
-import { ProductEntity } from './product.entity';
+import { PriceListEntity } from '../testEntity/price-list.entity';
+import { ProductEntity } from '../testEntity/product.entity';
 
 // import {HitOffer} from './HitOffer';
 

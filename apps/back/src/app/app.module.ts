@@ -35,7 +35,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { JWT_SECRET } from './const/jwt.secret';
 import { ProductController } from './controller/product.controller';
 import { ProductEntity } from './service/testEntity/product.entity';
-import { OfferEntity } from './service/testEntity/offer.entity';
+import { OfferEntity } from './service/offer/offer.entity';
 import { BrandEntity } from './service/testEntity/brand.entity';
 import { PartnerMapEntity } from './service/testEntity/partner-map.entity';
 import { DiscountBrandEntity } from './service/entity/discount-brand.entity';
@@ -82,6 +82,10 @@ import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { join } from 'path';
 import { PartnerResolver } from './service/department/partner.resolver';
 import { UserResolver } from './service/user/user.resolver';
+import { OrderResolver } from './service/order/order.resolver';
+import { OrderService } from './service/order/order.service';
+import { OrderEntity } from './service/order/order.entity';
+import { ItemEntity } from './service/order/item.entity';
 
 @Module({
 	imports: [
@@ -124,6 +128,8 @@ import { UserResolver } from './service/user/user.resolver';
 			AvitoAdsEntity,
 			LeadEntity,
 			AvitoLocationsEntity,
+			OrderEntity,
+			ItemEntity,
 		]),
 		GraphQLModule.forRoot<ApolloDriverConfig>({
 			driver: ApolloDriver,
@@ -207,6 +213,8 @@ import { UserResolver } from './service/user/user.resolver';
 		PartnerResolver,
 		UserResolver,
 		// RealizationQB,
+		OrderResolver,
+		OrderService,
 	],
 	exports: [
 		UserService,

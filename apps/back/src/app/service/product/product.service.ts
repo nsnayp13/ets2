@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager, EntityRepository, FindOptions } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
-import { OfferEntity } from '../testEntity/offer.entity';
+import { OfferEntity } from '../offer/offer.entity';
 import { ProductEntity } from '../testEntity/product.entity';
 import { PartnerMapEntity } from '../testEntity/partner-map.entity';
 import { DiscountBrandEntity } from '../entity/discount-brand.entity';

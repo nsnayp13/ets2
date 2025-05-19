@@ -19,7 +19,7 @@ import {CallProviderEntity} from '../../../../apps/back/src/app/service/call-pro
 import * as fs from 'fs';
 import {BrandEntity} from '../../../../apps/back/src/app/service/testEntity/brand.entity';
 import {ProductEntity} from '../../../../apps/back/src/app/service/testEntity/product.entity';
-import {OfferEntity} from '../../../../apps/back/src/app/service/testEntity/offer.entity';
+import {OfferEntity} from '../../../../apps/back/src/app/service/offer/offer.entity';
 import {PartnerMapEntity} from '../../../../apps/back/src/app/service/testEntity/partner-map.entity';
 import {DiscountBrandEntity} from '../../../../apps/back/src/app/service/entity/discount-brand.entity';
 import {AccountEntity} from '../../../../apps/back/src/app/service/entity/account.entity';
@@ -43,6 +43,8 @@ import {
   RealizationProductEntity
 } from "../../../../apps/back/src/app/service/realization-product/realization-product.entity";
 import {UserTgEntity} from "../../../../apps/back/src/app/service/user/user-tg.entity";
+import {OrderEntity} from "../../../../apps/back/src/app/service/order/order.entity";
+import {ItemEntity} from "../../../../apps/back/src/app/service/order/item.entity";
 
 let envPath = process.env.LOCAL_ROOT_PATH
   ? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env')
@@ -97,7 +99,9 @@ export const microOrmConfigDev: Options = {
     LeadEntity,
     RealizationEntity,
     RealizationProductEntity,
-    UserTgEntity
+    UserTgEntity,
+    OrderEntity,
+    ItemEntity
   ],
   forceUtcTimezone: true,
   timezone: '+03:00',

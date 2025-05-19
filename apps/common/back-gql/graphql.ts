@@ -13,6 +13,8 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
+  /** A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format. */
+  DateTime: { input: any; output: any; }
 };
 
 export type Mutation = {
@@ -23,6 +25,28 @@ export type Mutation = {
 
 export type MutationDeletePartnerArgs = {
   id: Scalars['Int']['input'];
+};
+
+export type Order = {
+  __typename?: 'Order';
+  comment?: Maybe<Scalars['String']['output']>;
+  dateCreate: Scalars['DateTime']['output'];
+  id: Scalars['Int']['output'];
+  items?: Maybe<Array<OrderItem>>;
+  sum?: Maybe<Scalars['Float']['output']>;
+};
+
+export type OrderItem = {
+  __typename?: 'OrderItem';
+  brand?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+  offerId?: Maybe<Scalars['Float']['output']>;
+  price?: Maybe<Scalars['Float']['output']>;
+  priceId?: Maybe<Scalars['Float']['output']>;
+  productId?: Maybe<Scalars['Float']['output']>;
+  qty?: Maybe<Scalars['Float']['output']>;
 };
 
 export type Partner = {
@@ -41,6 +65,7 @@ export type Partner = {
 
 export type Query = {
   __typename?: 'Query';
+  orders: Array<Order>;
   partner: Partner;
   partners: Array<Partner>;
   users: Array<User>;

@@ -5,7 +5,7 @@ import { InjectEntityManager, InjectRepository } from '@mikro-orm/nestjs';
 import { ClientEntity } from '../service/entity/client.entity';
 import { EntityRepository, EntityManager, raw } from '@mikro-orm/postgresql';
 import { ProductEntity } from '../service/testEntity/product.entity';
-import { OfferEntity } from '../service/testEntity/offer.entity';
+import { OfferEntity } from '../service/offer/offer.entity';
 import { PartnerMapEntity } from '../service/testEntity/partner-map.entity';
 import { DiscountBrandEntity } from '../service/entity/discount-brand.entity';
 import { AccountEntity } from '../service/entity/account.entity';

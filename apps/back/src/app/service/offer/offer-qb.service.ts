@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager, QBFilterQuery, QueryBuilder } from '@mikro-orm/postgresql';
-import { OfferEntity } from '../testEntity/offer.entity';
+import { OfferEntity } from './offer.entity';
 import { OfferFilterType } from './offer-filter.type';
 
 @Injectable()

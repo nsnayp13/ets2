@@ -11,7 +11,7 @@ import {
 } from '@mikro-orm/core';
 
 // import {ProductShortName, YaDirectAds} from "../entity_new";
-import { OfferEntity } from './offer.entity';
+import { OfferEntity } from '../offer/offer.entity';
 
 import { ProductTypeEntity } from './product-type.entity';
 import { BrandEntity } from './brand.entity';

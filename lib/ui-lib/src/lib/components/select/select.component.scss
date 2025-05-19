@@ -21,3 +21,11 @@
 .error-text {
   @apply text-red-500 text-xs mt-1;
 }
+
+.custom-select {
+  @apply text-gray-700;
+}
+
+.custom-select option[disabled][selected] {
+  color: gray;
+}

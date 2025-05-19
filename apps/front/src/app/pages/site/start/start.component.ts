@@ -107,11 +107,6 @@ export class StartComponent implements AfterViewInit {
 		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg7.png', alt: 'brand' },
 		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg8.png', alt: 'brand' },
 		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg9.png', alt: 'brand' },
-		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg9.png', alt: 'brand' },
-		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg9.png', alt: 'brand' },
-		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg9.png', alt: 'brand' },
-		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg9.png', alt: 'brand' },
-		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg9.png', alt: 'brand' },
 	];
 
 	carouselOptionsBanner = {

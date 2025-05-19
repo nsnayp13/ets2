@@ -9,6 +9,7 @@ import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component'
 import { CardComponent } from '@ui/components/card/card.component';
 import { ImgComponent } from '@ui/components/img/img.component';
 import { GlobalService } from '../../../../../../common/global-service';
+import { SrcPipe } from '@app/shared/pipe/src.pipe';
 
 @Component({
 	selector: 'ets-contacts-tabs',
@@ -20,6 +21,7 @@ import { GlobalService } from '../../../../../../common/global-service';
 		SwiperComponent,
 		CardComponent,
 		ImgComponent,
+		SrcPipe,
 	],
 	templateUrl: './contacts-tabs.component.html',
 	styleUrl: './contacts-tabs.component.scss',

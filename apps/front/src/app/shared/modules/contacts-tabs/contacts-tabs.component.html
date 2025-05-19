@@ -126,11 +126,17 @@
             </p>
           </div>
         </div>
-        <!--	  {{ item.map | src }}-->
+        <!--        {{ item.map | src | json }}-->
+        <!--        {{ item.map | json }}-->
         <!--		  <iframe [src]="item.map | src" width="100%" height="450px" style="border:0;" allowfullscreen loading="lazy"></iframe>-->
 
-        <iframe [src]="sanitizeUrl(item.map)" width="100%" height="450px" style="border:0;" allowfullscreen
-                loading="lazy"></iframe>
+        <!--        <iframe [src]="sanitizeUrl(item.map)" width="100%" height="450px" style="border:0;" allowfullscreen-->
+        <!--                loading="lazy"></iframe>-->
+
+        <iframe
+          [src]="sanitizeUrl('https://api-maps.yandex.ru/services/constructor/1.0/js/?um=constructor%3A14b8835e1d6f729861d27283d3961e03adbe7b04eb73a243e5f52fd12ddb5036&amp;width=100%&amp;height=512&amp;lang=ru_RU&amp;scroll=true')"
+          width="100%" height="450px" style="border:0;" allowfullscreen
+          loading="lazy"></iframe>
 
       </div>
     }

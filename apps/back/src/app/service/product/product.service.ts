@@ -22,6 +22,13 @@ export class ProductService {
 		private offerQb: OfferQb,
 	) {}
 
+	async searchByOem(oem: string): Promise<ProductEntity[]> {
+		return this.productRepo.find({
+			oem: oem.replace(/[^\p{L}\p{N}]/gu, ''),
+			brand: { id: { $not: 19010 }, treated: true, markDeletion: false },
+		});
+	}
+
 	async offersActualByProduct(product: ProductEntity) {
 		const crosses = await this.crosses(product);
 		const qb = this.offerQb.filter({

@@ -12,7 +12,7 @@ export class AccountEntity {
 	@Property({ length: 150, nullable: true })
 	email: string | null;
 
-	@Property({ nullable: true, fieldName: 'password_hash' })
+	@Property({ nullable: true, fieldName: 'password' })
 	password: string | null;
 
 	@Property({ columnType: 'int8', nullable: true })

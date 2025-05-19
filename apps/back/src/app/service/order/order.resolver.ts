@@ -6,6 +6,7 @@ import { Order } from './order.model';
 import { AuthGuard } from '../../guards/auth.guard';
 import { NotFoundException, UseGuards } from '@nestjs/common';
 import { UserService } from '../user/user.service';
+import { AccountEntity } from '../entity/account.entity';
 
 @Resolver(() => Order)
 @UseGuards(AuthGuard)
@@ -21,14 +22,14 @@ export class OrderResolver {
 	async orders(
 		@Context() ctx: { req: { user: { email: string; id: number } } },
 	): Promise<Order[]> {
-		const user = await this.userService.getRepo().findOne(ctx.req.user.id);
+		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id);
 
-		if (!user.customerId) {
-			throw new NotFoundException(`User ${user.id} has empty customerId`);
+		if (!account) {
+			throw new NotFoundException(`Account with id ${ctx.req.user.id} not found`);
 		}
 
 		const orders = await this.orderService.getRepo().find(
-			{ account: { id: user.customerId } },
+			{ account },
 			{
 				populate: ['items.offer.product.brand'],
 				limit: 10,

@@ -92,10 +92,6 @@ import { ItemEntity } from './service/order/item.entity';
 		HttpModule,
 		ScheduleModule.forRoot(),
 		PassportModule,
-		JwtModule.register({
-			secret: jwtConstants.secret,
-			signOptions: { expiresIn: '3d' },
-		}),
 		MikroOrmModule.forRoot({ ...microOrmConfigDev }),
 		MikroOrmModule.forFeature([
 			CallProviderEntity,

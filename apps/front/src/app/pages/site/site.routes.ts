@@ -1,5 +1,6 @@
 import { Route } from '@angular/router';
 import { BrandsResolver } from './brands/brands.resolver';
+import { AuthGuard } from '../../core/guards/auth.guard';
 
 export const siteRoutes: Route[] = [
 	{
@@ -37,6 +38,7 @@ export const siteRoutes: Route[] = [
 	},
 	{
 		path: 'orders',
+		canActivate: [AuthGuard],
 		loadComponent: () =>
 			import('./orders-page/orders-page.component').then(m => m.OrdersPageComponent),
 	},

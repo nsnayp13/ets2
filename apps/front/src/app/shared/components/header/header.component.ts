@@ -18,7 +18,8 @@ import { FormsModule } from '@angular/forms';
 import { SelectComponent } from '@ui/components/select/select.component';
 import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-histor/search-input-history.component';
 import { SearchInputComponent } from '@ui/components/inputs/search-input/search-input.component';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { LocalStorageService } from '../../../core/services/local-storage.service';
 
 @Component({
 	selector: 'ets-header',
@@ -53,6 +54,11 @@ export class HeaderComponent {
 	isMenuOpen = false; // Управление состоянием бургер-меню
 	isScrolled = false;
 
+	constructor(
+		private localStorage: LocalStorageService,
+		private router: Router,
+	) {}
+
 	toggleMenu() {
 		this.isMenuOpen = !this.isMenuOpen;
 	}
@@ -83,8 +89,8 @@ export class HeaderComponent {
 	}
 
 	menuItemsPopup = [
-		{ url: '/order', label: 'Мои заказы', icon: 'file-text' },
-		{ url: '/car', label: 'Мои корзины', icon: 'shopping-cart' },
+		{ url: '/orders', label: 'Мои заказы', icon: 'file-text' },
+		{ url: '/cart', label: 'Мои корзины', icon: 'shopping-cart' },
 		{ url: '/contacts', label: 'Контакты', icon: 'contact' },
 		{ url: '/back', label: 'Возврат', icon: 'search' },
 		{ url: '/api', label: 'API', icon: 'file-text' },
@@ -134,5 +140,13 @@ export class HeaderComponent {
 				this.isPopupOpen = false;
 			}
 		}
+	}
+
+	logout(): void {
+		this.localStorage.clear();
+
+		this.router.navigate(['/auth/sign-in']).then(() => {
+			console.log('Навигация на /login завершена');
+		});
 	}
 }

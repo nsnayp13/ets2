@@ -2,9 +2,9 @@ import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { BehaviorSubject, map, Observable, throwError } from 'rxjs';
-import { IUser, IUserToken } from '@auth/models/user';
+import { IUser, IUserToken } from '../../pages/auth/models/user';
 import { environment } from '@environments/environment';
-import { LocalStorageService } from '@app/core/services/local-storage.service';
+import { LocalStorageService } from './local-storage.service';
 import { JwtHelperService } from '@auth0/angular-jwt';
 import { catchError } from 'rxjs/operators';
 
@@ -180,12 +180,12 @@ export class AuthenticationService {
 		clearTimeout(this.refreshTokenTimeout);
 	}
 
-	checkAuthStatus(): Promise<void> {
+	async checkAuthStatus(): Promise<boolean> {
 		return new Promise(resolve => {
 			const token = this.localStorageService.getItem(this.ACCESS_TOKEN_KEY);
-
-			this.isAuthenticated$.next(!!token);
-			resolve(); // Сообщаем, что проверка завершена
+			const isAuth = !!token;
+			this.isAuthenticated$.next(isAuth);
+			resolve(isAuth);
 		});
 	}
 

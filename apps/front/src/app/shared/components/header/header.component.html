@@ -69,8 +69,8 @@
               <span class="text-blue-100 cursor-pointer" [routerLink]="item.url">{{ item.label }}</span>
             </div>
           </div>
-
         </div>
+
         <div class="flex-[4]">
           <div class="flex flex-col gap-4">
             <div class="flex items-center gap-2">
@@ -122,6 +122,8 @@
       <span class="block bg-black-500 h-1 w-full transition-transform duration-100"
             [ngClass]="{ '-rotate-45 -translate-y-2.5': isMenuOpen }"></span>
     </button>
+
+    <div (click)="logout()" class="cursor-pointer text-blue-500">Выйти</div>
 
   </div>
 

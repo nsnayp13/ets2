@@ -22,7 +22,7 @@ export class OfferController {
 	async filter(@Body() filter: OfferFilterDto): Promise<any> {
 		const offers = await this.offerService.filter(filter);
 		if (offers.length > 0) {
-			return this.offerService.getCalculatedOffers(offers);
+			//return this.offerService.getCalculatedOffers(offers);
 		}
 		return [];
 	}

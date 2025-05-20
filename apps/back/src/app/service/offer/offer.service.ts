@@ -35,9 +35,9 @@ export class OfferService {
 		return offers;
 	}
 
-	async getCalculatedOffers(offers: OfferEntity[]) {
+	async getCalculatedOffers(offers: OfferEntity[], acc: AccountEntity) {
 		const partnerMaps = await this.partnerMapRepo.findAll({ populate: ['to', 'from'] });
-		const account = await this.accountRepo.findOneOrFail(4225, {
+		const account = await this.accountRepo.findOneOrFail(acc.id, {
 			populate: ['clientAccount.client.department'],
 		});
 		const accountDiscounts = await this.discountBrandRepo.find(
@@ -58,7 +58,7 @@ export class OfferService {
 				productId: o.product.id,
 				name: o.name,
 				brand: o.product.brand.code,
-				crossGroupId: o.product.crossGroup.id,
+				crossGroupId: o.product?.crossGroup?.id,
 				price: o.price,
 				priceCalculated:
 					o.price * (vector?.coef ?? 1) * (discountBrand?.discount?.coef ?? 1),

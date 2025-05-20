@@ -86,6 +86,7 @@ import { OrderResolver } from './service/order/order.resolver';
 import { OrderService } from './service/order/order.service';
 import { OrderEntity } from './service/order/order.entity';
 import { ItemEntity } from './service/order/item.entity';
+import { ProductResolver } from './service/product/product.resolver';
 
 @Module({
 	imports: [
@@ -211,6 +212,7 @@ import { ItemEntity } from './service/order/item.entity';
 		// RealizationQB,
 		OrderResolver,
 		OrderService,
+		ProductResolver,
 	],
 	exports: [
 		UserService,

@@ -44,10 +44,26 @@ type Partner {
   workTime: String
 }
 
+type ProductSearch {
+  brand: String
+  crossInPartner: Boolean!
+  crossInStock: Boolean!
+  department: Float
+  hitId: Float!
+  hitKey: String
+  id: Float!
+  name: String
+  oem: String
+  productInPartner: Boolean!
+  productInStock: Boolean!
+  total: Float
+}
+
 type Query {
   orders: [Order!]!
   partner(id: Int!): Partner!
   partners: [Partner!]!
+  productSearch(query: String!): [ProductSearch!]!
   users: [User!]!
 }
 

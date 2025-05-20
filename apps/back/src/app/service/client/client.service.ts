@@ -14,6 +14,8 @@ import { ContractorEntity } from '../entity/contractor.entity';
 import { RealizationEntity } from '../realization/realization.entity';
 import { RealizationService } from '../realization/realization.service';
 import { ClientFilterDto } from './client-filter.dto';
+import { AccountEntity } from '../entity/account.entity';
+import { PartnerEntity } from '../department/partner.entity';
 
 @Injectable()
 export class ClientService {
@@ -37,6 +39,30 @@ export class ClientService {
 			throw new NotFoundException(`client by id ${id} not found`);
 		}
 		return client;
+	}
+
+	async getClientByAccount(account: AccountEntity): Promise<ClientEntity> {
+		return this.clientRepo.findOne(
+			{ clientAccounts: { account } },
+			{
+				populate: ['department', 'responsible'],
+			},
+		);
+	}
+
+	async getDepartmentByAccount(account: AccountEntity): Promise<PartnerEntity> {
+		const client = await this.getClientByAccount(account);
+		if (client) {
+			return client.department;
+		}
+		return null;
+	}
+
+	async getResponsibleByAccount(account: AccountEntity): Promise<UserEntity> {
+		const client = await this.getClientByAccount(account);
+		if (client) {
+			return client.responsible;
+		}
 	}
 
 	async getAddresses(client: ClientEntity): Promise<AddressEntity[]> {

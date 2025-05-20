@@ -1,21 +1,21 @@
-import { Field, Int, ObjectType } from '@nestjs/graphql';
+import { Field, ObjectType } from '@nestjs/graphql';
 
 @ObjectType()
-export class ProductFind {
-	@Field(() => Int)
+export class ProductSearch {
+	@Field(() => Number)
 	id: number;
 
 	@Field()
-	availCrossOnStore?: boolean;
+	crossInStock?: boolean;
 
 	@Field()
-	availCrossPartner?: boolean;
+	crossInPartner?: boolean;
 
 	@Field()
-	availSelfOnStore?: boolean;
+	productInStock?: boolean;
 
 	@Field()
-	availSelfPartner?: boolean;
+	productInPartner?: boolean;
 
 	@Field({ nullable: true })
 	name?: string;
@@ -25,6 +25,9 @@ export class ProductFind {
 
 	@Field({ nullable: true })
 	oem?: string;
+
+	@Field(() => Number)
+	hitId: number;
 
 	@Field({ nullable: true })
 	hitKey?: string;

@@ -4,7 +4,6 @@ import { NotificationToastComponent } from '@ui/components/notification-toast/no
 import { SearchPopupComponent } from '@ui/components/search-popup/search-popup.component';
 import { PreloadComponent } from './shared/components/preload/preload.component';
 import { NgIf } from '@angular/common';
-import { AuthenticationService } from './core/services/authentication.service';
 
 @Component({
 	standalone: true,
@@ -24,20 +23,13 @@ export class AppComponent {
 
 	loading = signal(false);
 
-	constructor(
-		private router: Router,
-		private authenticationService: AuthenticationService,
-	) {
+	constructor(private router: Router) {
 		this.router.events.subscribe(event => {
 			if (event instanceof RouteConfigLoadStart) {
 				this.loading.set(true);
 			} else if (event instanceof RouteConfigLoadEnd) {
 				this.loading.set(false);
 			}
-		});
-
-		this.authenticationService.checkAuthStatus().then(isAuth => {
-			console.log('auth checkAuthStatus', isAuth);
 		});
 	}
 }

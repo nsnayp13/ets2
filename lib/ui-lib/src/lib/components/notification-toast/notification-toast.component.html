@@ -2,7 +2,6 @@
   <lib-notice
     *ngFor="let toast of (toasts$ | async)"
     [type]="toast.type" [isLabeled]="true"
-    [title]="toast.type"
     [text]="toast.message"
     (close)="deleteToast(toast.id)">
   </lib-notice>

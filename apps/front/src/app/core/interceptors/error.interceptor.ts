@@ -26,6 +26,13 @@ export const errorInterceptor: HttpInterceptorFn = (
 						'error',
 					);
 				}
+
+				if (err.status === 0) {
+					notificationToastService.addToast(
+						Notifications.SERVER_ERROR_NOTIFICATION_TEXT || 'Ошибка сервера',
+						'error',
+					);
+				}
 			}
 
 			const error =

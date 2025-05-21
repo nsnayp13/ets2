@@ -5,30 +5,21 @@ import {
 	HttpInterceptorFn,
 	HttpRequest,
 } from '@angular/common/http';
-import { AuthenticationService } from '@app/core/services/authentication.service';
-import { Observable, switchMap, throwError } from 'rxjs';
+import { AuthenticationService } from '../services/authentication.service';
+import { Observable, switchMap, tap, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { inject, PLATFORM_ID } from '@angular/core';
 import { environment } from '@environments/environment';
 import { isPlatformBrowser } from '@angular/common';
 
 export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEvent<any>> => {
+	// Удалить код для Apollo
+
 	const platformId = inject(PLATFORM_ID);
 	const isBrowser = isPlatformBrowser(platformId);
 
 	const refreshToken = isBrowser ? localStorage.getItem('refresh_token') : null;
 	const accessToken = isBrowser ? localStorage.getItem('access_token') : null;
-
-	// const refreshToken = localStorage.getItem('refresh_token');
-	// const accessToken = localStorage.getItem('access_token');
-
-	// console.log('refreshToken', refreshToken);
-	// console.log('accessToken', accessToken);
-
-	// const refreshToken =
-	// 	'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJ0ZXN0QGV0c2dyb3VwLnJ1IiwiaWF0IjoxNzM4NzY0MjI2LCJleHAiOjE3Mzg3Njc4MjZ9.MEu4qjE8yx7mPjJ-hjWrtpJwO38y_rdPRcBiWx6PCZc';
-	// const accessToken =
-	// 	'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJ0ZXN0QGV0c2dyb3VwLnJ1IiwiaWF0IjoxNzM4NzY0MjI2LCJleHAiOjE3Mzg3NjQ4MjZ9.WLUVPNMd6YyRX1fc_R1q1pJ6Toz9c7e61-zn5BzQfh4';
 
 	const authService = inject(AuthenticationService);
 
@@ -41,6 +32,9 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEve
 	}
 
 	return next(req).pipe(
+		tap({
+			error: error => console.error('Ошибка от сервера:', error),
+		}),
 		catchError(error => {
 			if (error instanceof HttpErrorResponse && error.status === 401) {
 				return handle401Error(req, next, authService);

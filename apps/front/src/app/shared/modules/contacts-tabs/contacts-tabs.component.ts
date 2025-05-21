@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, OnInit, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TabsComponent } from '@ui/components/tabs/tabs.component';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -9,7 +9,6 @@ import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component'
 import { CardComponent } from '@ui/components/card/card.component';
 import { ImgComponent } from '@ui/components/img/img.component';
 import { GlobalService } from '../../../../../../common/global-service';
-import { SrcPipe } from '@app/shared/pipe/src.pipe';
 
 @Component({
 	selector: 'ets-contacts-tabs',
@@ -21,7 +20,6 @@ import { SrcPipe } from '@app/shared/pipe/src.pipe';
 		SwiperComponent,
 		CardComponent,
 		ImgComponent,
-		SrcPipe,
 	],
 	templateUrl: './contacts-tabs.component.html',
 	styleUrl: './contacts-tabs.component.scss',

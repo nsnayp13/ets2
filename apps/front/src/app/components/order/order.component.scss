@@ -1,0 +1,23 @@
+.order {
+  @apply bg-white p-4 rounded-xl shadow hover:shadow-md transition-all;
+}
+
+.order-info {
+  @apply flex flex-row justify-start gap-4;
+}
+
+.order-image {
+  @apply w-16 h-16 object-cover rounded-lg;
+}
+
+.order-info {
+  @apply flex flex-col;
+}
+
+.order-name {
+  @apply text-lg font-semibold text-gray-800;
+}
+
+.order-sum {
+  @apply text-sm text-gray-500;
+}

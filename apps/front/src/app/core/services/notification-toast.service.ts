@@ -18,7 +18,6 @@ export class NotificationToastService {
 
 	public addToast(message: string, type: ToastType): void {
 		const id = parseInt(Math.random().toString(10).slice(2), 10);
-
 		this.NotificationsStorage.next([...this.NotificationsStorage.value, { id, message, type }]);
 
 		setTimeout(() => {

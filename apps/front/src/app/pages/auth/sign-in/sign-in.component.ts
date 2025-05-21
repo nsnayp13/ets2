@@ -9,7 +9,7 @@ import {
 	Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthenticationService } from '@app/core/services/authentication.service';
+import { AuthenticationService } from '../../../core/services/authentication.service';
 import { IconComponent } from '@ui/components/icon/icon.component';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { ButtonComponent } from '@ui/components/buttons/button/button.component';
@@ -18,7 +18,8 @@ import { CaptionComponent } from '@ui/components/typography/caption/caption.comp
 import { NgIf } from '@angular/common';
 import { NoticeComponent } from '@ui/components/notice/notice.component';
 import { InputComponent } from '@ui/components/inputs/input/input.component';
-
+import { Notifications } from '../../../core/constants/notifications.constants';
+import { NotificationToastService } from '../../../core/services/notification-toast.service';
 
 @UntilDestroy()
 @Component({
@@ -60,6 +61,7 @@ export class SignInComponent implements OnInit {
 		private readonly route: ActivatedRoute,
 		private readonly router: Router,
 		private readonly authenticationService: AuthenticationService,
+		private readonly notificationToastService: NotificationToastService,
 	) {}
 
 	public ngOnInit() {
@@ -100,7 +102,13 @@ export class SignInComponent implements OnInit {
 			.subscribe({
 				next: () => {
 					this.authChecked = true;
+
 					this.router.navigateByUrl('/');
+
+					this.notificationToastService.addToast(
+						Notifications.OK_NOTIFICATION_TEXT || 'ОК',
+						'ok',
+					);
 				},
 				error: (err: unknown) => {
 					this.loading = false;

@@ -1,8 +1,18 @@
 <div class="notice {{ type }}">
-	<span *ngIf="isLabeled" class="icon"></span>
+  <span *ngIf="isLabeled" class="icon">
+      <lucide-icon *ngIf="type === 'error'" name="circle-alert" class="icon text-red-500"></lucide-icon>
+      <lucide-icon *ngIf="type === 'warning'" name="help-circle" class="icon text-yellow-500"></lucide-icon>
+      <lucide-icon *ngIf="type === 'base'" name="like" class="icon text-gray-100"></lucide-icon>
+      <lucide-icon *ngIf="type === 'ok'" name="check-circle" class="icon text-green-500"></lucide-icon>
+  </span>
 
-	<div class="message">
-		<lib-text *ngIf="text" [size]="size" weight="medium">{{ text }}</lib-text>
-	</div>
-	<lib-icon *ngIf="isLabeled" height="12" name="close" (click)="closeNotice()"></lib-icon>
+  <div class="title" *ngIf="title">
+    <lib-text *ngIf="text" [size]="size" weight="medium">{{ title }}</lib-text>
+  </div>
+
+  <div class="message" *ngIf="text">
+    <lib-text *ngIf="text" [size]="size" weight="medium">{{ text }}</lib-text>
+  </div>
+
+  <lib-icon *ngIf="isLabeled" height="12" name="close" (click)="closeNotice()"></lib-icon>
 </div>

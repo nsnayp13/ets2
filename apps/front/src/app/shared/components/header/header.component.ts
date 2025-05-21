@@ -145,8 +145,6 @@ export class HeaderComponent {
 	logout(): void {
 		this.localStorage.clear();
 
-		this.router.navigate(['/auth/sign-in']).then(() => {
-			console.log('Навигация на /login завершена');
-		});
+		this.router.navigate(['/auth/sign-in']).then();
 	}
 }

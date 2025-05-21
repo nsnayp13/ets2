@@ -26,6 +26,7 @@ export function createApollo(): ApolloClientOptions<any> {
 			for (const err of graphQLErrors) {
 				const extensions = err.extensions as Record<string, any> | undefined;
 				const status = extensions?.['status'] || extensions?.['code'];
+
 				if (status === 401 || status === 'UNAUTHENTICATED') {
 					authService.logout();
 				}

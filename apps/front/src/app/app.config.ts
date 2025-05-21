@@ -28,6 +28,7 @@ import {
 	ChevronLeft,
 	ChevronRight,
 	ChevronUp,
+	CircleAlert,
 	CircleHelp,
 	Contact,
 	FileText,
@@ -53,6 +54,7 @@ import {
 } from 'lucide-angular';
 import { provideApollo } from 'apollo-angular';
 import { createApollo } from './apollo.config';
+import { errorInterceptor } from './core/interceptors/error.interceptor';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -68,7 +70,7 @@ export const appConfig: ApplicationConfig = {
 		{ provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
 		JwtHelperService,
 		{ provide: HttpUrlGenerator, useClass: CustomHttpUrlGeneratorService },
-		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor])),
+		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor, errorInterceptor])),
 		provideApollo(createApollo),
 		provideEnvironmentNgxMask(maskConfig), // maskConfig
 		provideStore({}),
@@ -102,6 +104,7 @@ export const appConfig: ApplicationConfig = {
 				History,
 				ShoppingCart,
 				CircleHelp,
+				CircleAlert,
 				HelpCircle,
 				AlertCircle,
 				FileText,

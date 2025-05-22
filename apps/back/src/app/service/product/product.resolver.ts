@@ -5,11 +5,8 @@ import { AuthGuard } from '../../guards/auth.guard';
 import { NotFoundException, UseGuards } from '@nestjs/common';
 import { ProductService } from './product.service';
 import { ProductSearch } from './product-search.model';
-import { UserService } from '../user/user.service';
 import { AccountEntity } from '../entity/account.entity';
-import { ClientService } from '../client/client.service';
 import { OfferService } from '../offer/offer.service';
-import { OfferQb } from '../offer/offer.qb';
 
 @Resolver(() => ProductSearch)
 @UseGuards(AuthGuard)
@@ -17,10 +14,7 @@ export class ProductResolver {
 	constructor(
 		private readonly em: EntityManager,
 		private productService: ProductService,
-		private userService: UserService,
-		private clientService: ClientService,
 		private offerService: OfferService,
-		private offerQb: OfferQb,
 	) {}
 
 	@Query(() => [ProductSearch])
@@ -43,7 +37,6 @@ export class ProductResolver {
 		const res: ProductSearch[] = [];
 
 		for await (const product of productsByOem) {
-			console.log(product);
 			res.push({
 				productInStock:
 					(

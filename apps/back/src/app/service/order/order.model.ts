@@ -1,4 +1,4 @@
-import { Field, Int, ObjectType } from '@nestjs/graphql';
+import { Field, GraphQLISODateTime, Int, ObjectType } from '@nestjs/graphql';
 
 import { OrderItem } from './order-item.model';
 
@@ -7,7 +7,7 @@ export class Order {
 	@Field(() => Int)
 	id: number;
 
-	@Field()
+	@Field(() => GraphQLISODateTime)
 	dateCreate?: Date;
 
 	@Field({ nullable: true })

@@ -10,7 +10,7 @@ export class OrderEntity {
 	// @ManyToOne({entity: () => DOrderStatus, nullable: true})
 	// status?: DOrderStatus;
 
-	@Property({ length: 6, nullable: true, defaultRaw: 'now()' })
+	@Property({ length: 6, nullable: true, defaultRaw: 'now()', fieldName: 'dc' })
 	dateCreate?: Date;
 
 	// @Index({name: 'order_idx'})

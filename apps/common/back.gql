@@ -47,7 +47,7 @@ type Partner {
 type ProductHitHistory {
   brand: String
   dateCreate: DateTime!
-  id: String!
+  id: Float!
   name: String
   oem: String
   productId: Float

@@ -5,8 +5,8 @@ import { UserEntity } from '../user/user.entity';
 
 @Entity({ schema: 'hstry', tableName: 'hit' })
 export class HitEntity {
-	@PrimaryKey({ columnType: 'int8' })
-	id!: string;
+	@PrimaryKey()
+	id!: number;
 
 	@Property({ length: 300, nullable: true })
 	text: string | null;

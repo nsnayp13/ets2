@@ -2,8 +2,8 @@ import { Field, GraphQLISODateTime, ObjectType } from '@nestjs/graphql';
 
 @ObjectType()
 export class ProductHitHistory {
-	@Field(() => String)
-	id: string;
+	@Field(() => Number)
+	id: number;
 
 	@Field({ nullable: true })
 	name?: string;

@@ -67,7 +67,7 @@ export type ProductHitHistory = {
   __typename?: 'ProductHitHistory';
   brand?: Maybe<Scalars['String']['output']>;
   dateCreate: Scalars['DateTime']['output'];
-  id: Scalars['String']['output'];
+  id: Scalars['Float']['output'];
   name?: Maybe<Scalars['String']['output']>;
   oem?: Maybe<Scalars['String']['output']>;
   productId?: Maybe<Scalars['Float']['output']>;

@@ -1,13 +1,3 @@
-<div class="carousel hidden sm:block rounded-sm overflow-hidden">
-  <lib-slider [items]="imageBanner" [itemTemplate]="bannerTemplate"
-              [customOptions]="carouselOptionsBanner"></lib-slider>
-
-  <ng-template #bannerTemplate let-img>
-    <img [src]="img.src" [alt]="img.alt || 'Image'"
-         class="w-full sm:w-3/4 md:w-1/2 lg:w-1/3 xl:w-1/4 mx-auto h-auto min-h-[150px] rounded-sm">
-  </ng-template>
-</div>
-
 <div class="banner mt-2">
   <lib-img [src]="'https://old.etsgroup.ru/assets/img/ets.jpg'" height="390px"></lib-img>
 </div>

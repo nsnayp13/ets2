@@ -7,7 +7,15 @@ export const GET_ORDERS = gql`
 			sum
 			comment
 			items {
+				brand
 				id
+				name
+				oem
+				offerId
+				price
+				priceId
+				productId
+				qty
 			}
 		}
 	}

@@ -5,8 +5,9 @@ import { OfferEntity } from './offer.entity';
 import { PartnerMapEntity } from '../testEntity/partner-map.entity';
 import { DiscountBrandEntity } from '../entity/discount-brand.entity';
 import { AccountEntity } from '../entity/account.entity';
-import { OfferQb } from '../offer/offer-qb.service';
+import { OfferQb } from '../offer/offer.qb';
 import { OfferFilterType } from './offer-filter.type';
+import { OfferCalculatedType } from './offer-calculated.type';
 
 @Injectable()
 export class OfferService {
@@ -20,9 +21,21 @@ export class OfferService {
 		private offerQb: OfferQb,
 	) {}
 
-	async filter(filter: OfferFilterType): Promise<OfferEntity[]> {
+	/**
+	 * @description @description Поиск `OfferEntity`
+	 * @return ids `number[]`
+	 * */
+	async filterIds(filter: OfferFilterType): Promise<number[]> {
 		const offerQb = this.offerQb.create();
 		const offerIds = (await offerQb.filter(filter).select('id')).map(o => o.id);
+		return offerIds;
+	}
+
+	/**
+	 * @description @description Поиск OfferEntity
+	 * */
+	async filter(filter: OfferFilterType): Promise<OfferEntity[]> {
+		const offerIds = await this.filterIds(filter);
 		const offers = await this.offerRepo.find(
 			{
 				id: { $in: offerIds },
@@ -31,11 +44,13 @@ export class OfferService {
 				populate: ['product.brand', 'priceList.department'],
 			},
 		);
-		console.log(offers[0]);
 		return offers;
 	}
 
-	async getCalculatedOffers(offers: OfferEntity[], acc: AccountEntity) {
+	async getCalculatedOffers(
+		offers: OfferEntity[],
+		acc: AccountEntity,
+	): Promise<OfferCalculatedType[]> {
 		const partnerMaps = await this.partnerMapRepo.findAll({ populate: ['to', 'from'] });
 		const account = await this.accountRepo.findOneOrFail(acc.id, {
 			populate: ['clientAccount.client.department'],

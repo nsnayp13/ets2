@@ -6,7 +6,7 @@ import { ProductEntity } from '../testEntity/product.entity';
 import { PartnerMapEntity } from '../testEntity/partner-map.entity';
 import { DiscountBrandEntity } from '../entity/discount-brand.entity';
 import { AccountEntity } from '../entity/account.entity';
-import { OfferQb } from '../offer/offer-qb.service';
+import { OfferQb } from '../offer/offer.qb';
 
 @Injectable()
 export class ProductService {
@@ -23,10 +23,13 @@ export class ProductService {
 	) {}
 
 	async searchByOem(oem: string): Promise<ProductEntity[]> {
-		return this.productRepo.find({
-			oem: oem.replace(/[^\p{L}\p{N}]/gu, ''),
-			brand: { id: { $ne: 19010 }, treated: true, markDeletion: false },
-		});
+		return this.productRepo.find(
+			{
+				oem: oem.replace(/[^\p{L}\p{N}]/gu, ''),
+				brand: { id: { $ne: 19010 }, treated: true, markDeletion: false },
+			},
+			{ populate: ['crossGroup'] },
+		);
 	}
 
 	async offersActualByProduct(product: ProductEntity) {

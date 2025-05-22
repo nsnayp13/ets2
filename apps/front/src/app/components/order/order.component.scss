@@ -1,17 +1,17 @@
 .order {
-  @apply bg-white p-4 rounded-xl shadow hover:shadow-md transition-all;
+  @apply bg-white p-4 rounded-md shadow hover:shadow-md transition-all;
 }
 
 .order-info {
-  @apply flex flex-row justify-start gap-4;
+  @apply flex flex-row justify-between gap-4;
+}
+
+.order-title {
+  @apply flex justify-between w-full;
 }
 
 .order-image {
   @apply w-16 h-16 object-cover rounded-lg;
-}
-
-.order-info {
-  @apply flex flex-col;
 }
 
 .order-name {
@@ -19,5 +19,5 @@
 }
 
 .order-sum {
-  @apply text-sm text-gray-500;
+  @apply font-bold;
 }

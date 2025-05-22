@@ -25,7 +25,7 @@ export class ProductService {
 	async searchByOem(oem: string): Promise<ProductEntity[]> {
 		return this.productRepo.find({
 			oem: oem.replace(/[^\p{L}\p{N}]/gu, ''),
-			brand: { id: { $not: 19010 }, treated: true, markDeletion: false },
+			brand: { id: { $ne: 19010 }, treated: true, markDeletion: false },
 		});
 	}
 

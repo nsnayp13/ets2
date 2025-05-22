@@ -45,6 +45,7 @@ import {
 import {UserTgEntity} from "../../../../apps/back/src/app/service/user/user-tg.entity";
 import {OrderEntity} from "../../../../apps/back/src/app/service/order/order.entity";
 import {ItemEntity} from "../../../../apps/back/src/app/service/order/item.entity";
+import {HitEntity} from "../../../../apps/back/src/app/service/hit/hit.entity";
 
 let envPath = process.env.LOCAL_ROOT_PATH
   ? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env')
@@ -101,7 +102,8 @@ export const microOrmConfigDev: Options = {
     RealizationProductEntity,
     UserTgEntity,
     OrderEntity,
-    ItemEntity
+    ItemEntity,
+    HitEntity
   ],
   forceUtcTimezone: true,
   timezone: '+03:00',

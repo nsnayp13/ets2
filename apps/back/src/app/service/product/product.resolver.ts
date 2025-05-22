@@ -1,4 +1,4 @@
-import { Args, Context, Query, Resolver } from '@nestjs/graphql';
+import { Args, Context, Field, GraphQLISODateTime, Query, Resolver } from '@nestjs/graphql';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { AuthGuard } from '../../guards/auth.guard';
@@ -7,6 +7,8 @@ import { ProductService } from './product.service';
 import { ProductSearch } from './product-search.model';
 import { AccountEntity } from '../entity/account.entity';
 import { OfferService } from '../offer/offer.service';
+import { ProductHitHistory } from './product-hit-history.model';
+import { HitService } from '../hit/hit.service';
 
 @Resolver(() => ProductSearch)
 @UseGuards(AuthGuard)
@@ -15,7 +17,32 @@ export class ProductResolver {
 		private readonly em: EntityManager,
 		private productService: ProductService,
 		private offerService: OfferService,
+		private hitService: HitService,
 	) {}
+
+	@Query(() => [ProductHitHistory])
+	@CreateRequestContext()
+	async productHitHistory(
+		@Context() ctx: { req: { user: { email: string; id: number } } },
+	): Promise<ProductHitHistory[]> {
+		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id);
+		const hits = await this.hitService.getRepo().find(
+			{ account, product: { $ne: null } },
+			{
+				limit: 10,
+				orderBy: { id: 'desc' },
+				populate: ['product.brand'],
+			},
+		);
+		return hits.map<ProductHitHistory>(hit => ({
+			id: hit.id,
+			name: hit.product.name,
+			brand: hit.product.brand.code,
+			oem: hit.product.oem,
+			productId: hit.product.id,
+			dateCreate: hit.dateCreate,
+		}));
+	}
 
 	@Query(() => [ProductSearch])
 	@CreateRequestContext()

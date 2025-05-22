@@ -63,6 +63,16 @@ export type Partner = {
   workTime?: Maybe<Scalars['String']['output']>;
 };
 
+export type ProductHitHistory = {
+  __typename?: 'ProductHitHistory';
+  brand?: Maybe<Scalars['String']['output']>;
+  dateCreate: Scalars['DateTime']['output'];
+  id: Scalars['String']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+  productId?: Maybe<Scalars['Float']['output']>;
+};
+
 export type ProductSearch = {
   __typename?: 'ProductSearch';
   brand?: Maybe<Scalars['String']['output']>;
@@ -84,6 +94,7 @@ export type Query = {
   orders: Array<Order>;
   partner: Partner;
   partners: Array<Partner>;
+  productHitHistory: Array<ProductHitHistory>;
   productSearch: Array<ProductSearch>;
   users: Array<User>;
 };

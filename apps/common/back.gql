@@ -44,6 +44,15 @@ type Partner {
   workTime: String
 }
 
+type ProductHitHistory {
+  brand: String
+  dateCreate: DateTime!
+  id: String!
+  name: String
+  oem: String
+  productId: Float
+}
+
 type ProductSearch {
   brand: String
   crossInPartner: Boolean!
@@ -63,6 +72,7 @@ type Query {
   orders: [Order!]!
   partner(id: Int!): Partner!
   partners: [Partner!]!
+  productHitHistory: [ProductHitHistory!]!
   productSearch(query: String!): [ProductSearch!]!
   users: [User!]!
 }

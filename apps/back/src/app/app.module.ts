@@ -86,6 +86,8 @@ import { OrderService } from './service/order/order.service';
 import { OrderEntity } from './service/order/order.entity';
 import { ItemEntity } from './service/order/item.entity';
 import { ProductResolver } from './service/product/product.resolver';
+import { HitService } from './service/hit/hit.service';
+import { HitEntity } from './service/hit/hit.entity';
 
 @Module({
 	imports: [
@@ -126,6 +128,7 @@ import { ProductResolver } from './service/product/product.resolver';
 			AvitoLocationsEntity,
 			OrderEntity,
 			ItemEntity,
+			HitEntity,
 		]),
 		GraphQLModule.forRoot<ApolloDriverConfig>({
 			driver: ApolloDriver,
@@ -212,6 +215,7 @@ import { ProductResolver } from './service/product/product.resolver';
 		OrderResolver,
 		OrderService,
 		ProductResolver,
+		HitService,
 	],
 	exports: [
 		UserService,

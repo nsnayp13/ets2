@@ -86,6 +86,15 @@ import { OrderService } from './service/order/order.service';
 import { OrderEntity } from './service/order/order.entity';
 import { ItemEntity } from './service/order/item.entity';
 import { ProductResolver } from './service/product/product.resolver';
+import { HitService } from './service/hit/hit.service';
+import { HitEntity } from './service/hit/hit.entity';
+import { RightsService } from './service/rights/rights.service';
+import { ComponentEntity } from './service/rights/component.entity';
+import { RoleEntity } from './service/rights/role.entity';
+import { ComponentUserEntity } from './service/rights/component-user.entity';
+import { ComponentRoleEntity } from './service/rights/component-role.entity';
+import { ModuleEntity } from './service/rights/module.entity';
+import { ProfileResolver } from './service/profile/profile.resolver';
 
 @Module({
 	imports: [
@@ -126,6 +135,12 @@ import { ProductResolver } from './service/product/product.resolver';
 			AvitoLocationsEntity,
 			OrderEntity,
 			ItemEntity,
+			HitEntity,
+			ComponentEntity,
+			RoleEntity,
+			ComponentUserEntity,
+			ComponentRoleEntity,
+			ModuleEntity,
 		]),
 		GraphQLModule.forRoot<ApolloDriverConfig>({
 			driver: ApolloDriver,
@@ -212,6 +227,9 @@ import { ProductResolver } from './service/product/product.resolver';
 		OrderResolver,
 		OrderService,
 		ProductResolver,
+		HitService,
+		RightsService,
+		ProfileResolver,
 	],
 	exports: [
 		UserService,

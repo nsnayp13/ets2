@@ -17,6 +17,12 @@ export type Scalars = {
   DateTime: { input: any; output: any; }
 };
 
+export type ComponentRightModel = {
+  __typename?: 'ComponentRightModel';
+  id: Scalars['Int']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+};
+
 export type Mutation = {
   __typename?: 'Mutation';
   deletePartner: Scalars['Boolean']['output'];
@@ -63,6 +69,16 @@ export type Partner = {
   workTime?: Maybe<Scalars['String']['output']>;
 };
 
+export type ProductHitHistory = {
+  __typename?: 'ProductHitHistory';
+  brand?: Maybe<Scalars['String']['output']>;
+  dateCreate: Scalars['DateTime']['output'];
+  id: Scalars['Float']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+  productId?: Maybe<Scalars['Float']['output']>;
+};
+
 export type ProductSearch = {
   __typename?: 'ProductSearch';
   brand?: Maybe<Scalars['String']['output']>;
@@ -76,7 +92,14 @@ export type ProductSearch = {
   oem?: Maybe<Scalars['String']['output']>;
   productInPartner: Scalars['Boolean']['output'];
   productInStock: Scalars['Boolean']['output'];
+  stockType?: Maybe<StockType>;
   total?: Maybe<Scalars['Float']['output']>;
+};
+
+export type ProfileModel = {
+  __typename?: 'ProfileModel';
+  componentRights?: Maybe<Array<ComponentRightModel>>;
+  id: Scalars['Int']['output'];
 };
 
 export type Query = {
@@ -84,7 +107,9 @@ export type Query = {
   orders: Array<Order>;
   partner: Partner;
   partners: Array<Partner>;
+  productHitHistory: Array<ProductHitHistory>;
   productSearch: Array<ProductSearch>;
+  profile: ProfileModel;
   users: Array<User>;
 };
 
@@ -97,6 +122,15 @@ export type QueryPartnerArgs = {
 export type QueryProductSearchArgs = {
   query: Scalars['String']['input'];
 };
+
+/** Тип наличия товара */
+export enum StockType {
+  CrossInPartner = 'CROSS_IN_PARTNER',
+  CrossInStock = 'CROSS_IN_STOCK',
+  NoOne = 'NO_ONE',
+  ProductInPartner = 'PRODUCT_IN_PARTNER',
+  ProductInStock = 'PRODUCT_IN_STOCK'
+}
 
 export type User = {
   __typename?: 'User';

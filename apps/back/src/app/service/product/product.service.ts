@@ -38,8 +38,8 @@ export class ProductService {
 			productIds: crosses.map(c => c.id),
 			inSale: true,
 		});
-		qb.select('id');
-		return qb.getResult();
+		qb.qb.select('id');
+		return qb.qb.getResult();
 	}
 
 	async crosses(

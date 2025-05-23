@@ -4,11 +4,11 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { AuthGuard } from '../../guards/auth.guard';
 import { NotFoundException, UseGuards } from '@nestjs/common';
 import { ProductService } from './product.service';
-import { ProductSearch } from './product-search.model';
-import { UserService } from '../user/user.service';
+import { ProductSearch, StockType } from './product-search.model';
 import { AccountEntity } from '../entity/account.entity';
-import { ClientService } from '../client/client.service';
 import { OfferService } from '../offer/offer.service';
+import { ProductHitHistory } from './product-hit-history.model';
+import { HitService } from '../hit/hit.service';
 import { OfferQb } from '../offer/offer.qb';
 
 @Resolver(() => ProductSearch)
@@ -17,11 +17,34 @@ export class ProductResolver {
 	constructor(
 		private readonly em: EntityManager,
 		private productService: ProductService,
-		private userService: UserService,
-		private clientService: ClientService,
 		private offerService: OfferService,
+		private hitService: HitService,
 		private offerQb: OfferQb,
 	) {}
+
+	@Query(() => [ProductHitHistory])
+	@CreateRequestContext()
+	async productHitHistory(
+		@Context() ctx: { req: { user: { email: string; id: number } } },
+	): Promise<ProductHitHistory[]> {
+		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id);
+		const hits = await this.hitService.getRepo().find(
+			{ account, product: { $ne: null } },
+			{
+				limit: 10,
+				orderBy: { id: 'desc' },
+				populate: ['product.brand'],
+			},
+		);
+		return hits.map<ProductHitHistory>(hit => ({
+			id: hit.id,
+			name: hit.product.name,
+			brand: hit.product.brand.code,
+			oem: hit.product.oem,
+			productId: hit.product.id,
+			dateCreate: hit.dateCreate,
+		}));
+	}
 
 	@Query(() => [ProductSearch])
 	@CreateRequestContext()
@@ -43,85 +66,98 @@ export class ProductResolver {
 		const res: ProductSearch[] = [];
 
 		for await (const product of productsByOem) {
-			console.log(product);
+			let stockType: StockType = StockType.NO_ONE;
+
+			const productInStock = await this.offerQb
+				.create()
+				.filter({
+					productIds: [product.id],
+					inSale: true,
+					departmentToIds: [account.clientAccount.client.department.id],
+					inStock: true,
+				})
+				.qb.select('id')
+				.count();
+
+			if (productInStock) {
+				stockType = StockType.PRODUCT_IN_STOCK;
+			}
+
+			const productInPartner = await this.offerQb
+				.create()
+				.filter({
+					productIds: [product.id],
+					inSale: true,
+					departmentToIds: [account.clientAccount.client.department.id],
+					inPartner: true,
+				})
+				.qb.select('id')
+				.count();
+
+			if (productInPartner && stockType === StockType.NO_ONE) {
+				stockType = StockType.PRODUCT_IN_PARTNER;
+			}
+
+			const crossInStock =
+				product.crossGroup &&
+				(await this.offerQb
+					.create()
+					.filter({
+						excludeProductIds: [product.id],
+						crossGroupId: product.crossGroup?.id,
+						inSale: true,
+						departmentToIds: [account.clientAccount.client.department.id],
+						inStock: true,
+					})
+					.qb.select('id')
+					.count())
+					? true
+					: false;
+
+			if (crossInStock && stockType === StockType.NO_ONE) {
+				stockType = StockType.CROSS_IN_STOCK;
+			}
+
+			const crossInPartner =
+				product.crossGroup &&
+				(await this.offerQb
+					.create()
+					.filter({
+						excludeProductIds: [product.id],
+						crossGroupId: product.crossGroup?.id,
+						inSale: true,
+						departmentToIds: [account.clientAccount.client.department.id],
+						inPartner: true,
+					})
+					.qb.select('id')
+					.count())
+					? true
+					: false;
+
+			if (crossInStock && stockType === StockType.NO_ONE) {
+				stockType = StockType.CROSS_IN_PARTNER;
+			}
+
 			res.push({
-				productInStock:
-					(
-						await this.offerService.filterIds({
-							productIds: [product.id],
-							inSale: true,
-							departmentToIds: [account.clientAccount.client.department.id],
-							inStock: true,
-						})
-					).length > 0,
-				productInPartner:
-					(
-						await this.offerService.filterIds({
-							productIds: [product.id],
-							inSale: true,
-							departmentToIds: [account.clientAccount.client.department.id],
-							inPartner: true,
-						})
-					).length > 0,
-				crossInStock:
-					product.crossGroup?.id &&
-					(
-						await this.offerService.filterIds({
-							excludeProductIds: [product.id],
-							crossGroupId: product.crossGroup?.id,
-							inSale: true,
-							departmentToIds: [account.clientAccount.client.department.id],
-							inStock: true,
-						})
-					).length > 0
-						? true
-						: false,
-				crossInPartner:
-					product.crossGroup?.id &&
-					(
-						await this.offerService.filterIds({
-							excludeProductIds: [product.id],
-							crossGroupId: product.crossGroup?.id,
-							inSale: true,
-							departmentToIds: [account.clientAccount.client.department.id],
-							inPartner: true,
-						})
-					).length > 0
-						? true
-						: false,
-				// productInStock: offersCalculated.find(
-				// 	i =>
-				// 		i.inSale &&
-				// 		i.rest > 0 &&
-				// 		i.priceCalculated > 0 &&
-				// 		i.productId === product.id &&
-				// 		i.srok === 0,
-				// )
-				// 	? true
-				// 	: false,
-				// productInPartner: offersCalculated.find(
-				// 	i =>
-				// 		i.inSale &&
-				// 		i.rest > 0 &&
-				// 		i.priceCalculated > 0 &&
-				// 		i.productId === product.id &&
-				// 		i.srok > 0,
-				// )
-				// 	? true
-				// 	: false,
+				productInStock: productInStock > 0,
+				productInPartner: productInPartner > 0,
+				crossInStock: crossInStock,
+				crossInPartner: crossInPartner,
 				brand: product.brand.code,
-				// department: 0,
 				hitKey: 'Qwe123',
 				hitId: 123,
 				id: product.id,
 				name: product.name,
 				oem: product.oem,
-				total: (
-					await this.offerService.filterIds({
+				stockType,
+				total: await this.offerQb
+					.create()
+					.filter({
 						productIds: [product.id],
 						inSale: true,
 					})
-				).length,
+					.qb.select('id')
+					.count(),
 			});
 		}
 

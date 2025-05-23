@@ -1,4 +1,17 @@
-import { Field, ObjectType } from '@nestjs/graphql';
+import { Field, ObjectType, registerEnumType } from '@nestjs/graphql';
+
+export enum StockType {
+	PRODUCT_IN_STOCK = 1,
+	PRODUCT_IN_PARTNER = 2,
+	CROSS_IN_STOCK = 3,
+	CROSS_IN_PARTNER = 4,
+	NO_ONE = 5,
+}
+
+registerEnumType(StockType, {
+	name: 'StockType', // Имя типа в GraphQL-схеме
+	description: 'Тип наличия товара', // Опциональное описание
+});
 
 @ObjectType()
 export class ProductSearch {
@@ -37,4 +50,7 @@ export class ProductSearch {
 
 	@Field({ nullable: true })
 	department?: number;
+
+	@Field(() => StockType, { nullable: true })
+	stockType?: StockType;
 }

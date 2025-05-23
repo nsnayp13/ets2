@@ -16,20 +16,12 @@ import { animate, style, transition, trigger } from '@angular/animations';
 import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component';
 import { SwiperOptions } from 'swiper/types';
 import { ContactsTabsComponent } from '../../../shared/modules/contacts-tabs/contacts-tabs.component';
-import { SliderComponent } from '@ui/components/sliders/slider/slider.component';
 import { ContactsStore } from '../contacts/services/contacts.signal-store';
 
 @UntilDestroy()
 @Component({
 	selector: 'app-start',
-	imports: [
-		CommonModule,
-		ImgComponent,
-		CarouselModule,
-		SwiperComponent,
-		ContactsTabsComponent,
-		SliderComponent,
-	],
+	imports: [CommonModule, ImgComponent, CarouselModule, SwiperComponent, ContactsTabsComponent],
 	templateUrl: './start.component.html',
 	styleUrl: './start.component.css',
 	animations: [

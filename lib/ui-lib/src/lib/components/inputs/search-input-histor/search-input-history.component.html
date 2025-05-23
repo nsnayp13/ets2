@@ -36,10 +36,10 @@
             name="search"
           ></lucide-icon>
         </div>
-        <span class="text-blue-100 font-semibold">{{ result.serial }}</span>
-        <span class="text-blue-100 font-semibold">{{ result.name }}</span>
-        <span class="flex-grow" [truncateText]="23" [fullText]="result.description"></span>
-        <lib-tag size="xs" bgColor="bg-blue-500 text-white">{{ result.available }}</lib-tag>
+        <span class="text-blue-100 font-semibold">{{ result.oem }}</span>
+        <span class="text-blue-100 font-semibold">{{ result.brand }}</span>
+        <span class="flex-grow" [truncateText]="23" [fullText]="result.name"></span>
+        <lib-tag size="xs" bgColor="bg-blue-500 text-white">{{ result.productInStock }}</lib-tag>
       </div>
     </li>
   </ul>

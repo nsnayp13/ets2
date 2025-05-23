@@ -1,9 +1,22 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, ViewChild } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	ChangeDetectorRef,
+	Component,
+	ElementRef,
+	EventEmitter,
+	HostListener,
+	Input,
+	OnChanges,
+	Output,
+	SimpleChanges,
+	ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
-import { TagComponent } from '@ui/components/tag/tag.component';
+import { TagComponent } from '../../tag/tag.component';
 import { TruncateTextDirective } from '@app/shared/directives/truncate-text.directive';
+import { ProductSearch } from '../../../../../../../apps/common/back-gql/graphql';
 
 @Component({
 	selector: 'lib-search-input-history',
@@ -18,62 +31,53 @@ import { TruncateTextDirective } from '@app/shared/directives/truncate-text.dire
 	styleUrl: './search-input-history.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SearchInputHistoryComponent {
+export class SearchInputHistoryComponent implements OnChanges {
 	searchControl = new FormControl('');
-	searchResults: any = [];
+	searchResults: ProductSearch[] = [];
 	searchHistory: string[] = [];
 	showSearch = false; // Флаг отображения выпадающего списка
 	showHistory = false; // Флаг отображения выпадающего списка
 
-	public data: any = [
-		{
-			id: 2,
-			serial: 1212,
-			name: 'NGK ',
-			description: 'Свеча зажигания',
-			available: 'Под заказ',
-		},
-		{
-			id: 3,
-			serial: 1212,
-			name: 'NGK 2',
-			description: 'Свеча зажигания 2',
-			available: 'Под заказ',
-		},
-		{ id: 4, serial: 1212, name: 'MERITOR ', description: '', available: 'Под заказ' },
-		{
-			id: 7,
-			serial: 1212,
-			name: 'NORD YADA ',
-			description:
-				'Поставка заказа в указанный срок возможна при >1000р Лампа 12V W1.2W W2x4.6d бесцокольная NORD YADA',
-			available: 'Под заказ',
-		},
-	];
-
 	@ViewChild('searchContainer') searchContainer!: ElementRef;
 
-	constructor() {}
+	@Input() searchValues: ProductSearch[] = []; // или конкретный тип, например: Search[]
+	@Output() searchProduct = new EventEmitter<unknown>();
+
+	ngOnChanges(changes: SimpleChanges): void {
+		if (changes['searchValues']) {
+			this.searchResults = changes['searchValues'].currentValue;
+		}
+	}
+
+	constructor(private changeDetection: ChangeDetectorRef) {}
 
 	/**
 	 * Выполняет поиск по введенному значению
 	 */
 	performSearch() {
-    this.hideDropdown('history')
+		this.hideDropdown('history');
+
+		const searchValue = this.searchControl.value;
+
+		if (searchValue) {
+			this.searchProduct.emit(String(searchValue));
+			this.searchProduct.emit();
+		}
 
 		const query = this.searchControl.value?.trim().toLowerCase();
 
-		if (query && query.length > 2) {
-			this.searchResults = this.data.filter((item: any) =>
-				Object.values(item).some(value => value?.toString().toLowerCase().includes(query)),
-			);
-
-			this.addToHistory(query);
-			this.showSearch = this.searchResults.length > 0; // Показываем список, если есть результаты
-		} else {
-			this.searchResults = [];
-			this.showSearch = false;
+		if (this.searchResults) {
+			if (query && query.length > 2) {
+				this.showSearch = this.searchResults.length > 0; // Показываем список, если есть результаты
+			} else {
+				this.searchResults = [];
+				this.showSearch = false;
+			}
 		}
+
+		setTimeout(() => {
+			this.changeDetection.detectChanges();
+		}, 1000);
 	}
 
 	/**
@@ -100,8 +104,8 @@ export class SearchInputHistoryComponent {
 	 * Открывает или закрывает историю поиска
 	 */
 	openHistory() {
-    this.hideDropdown('search');
-    this.showHistory = this.searchResults.length > 0;
+		this.hideDropdown('search');
+		this.showHistory = this.searchResults.length > 0;
 	}
 
 	/**

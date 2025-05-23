@@ -3,6 +3,7 @@ import {
 	Component,
 	ElementRef,
 	HostListener,
+	inject,
 	ViewChild,
 } from '@angular/core';
 import { CurrencyPipe, NgClass, NgForOf, NgIf } from '@angular/common';
@@ -20,6 +21,8 @@ import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-
 import { SearchInputComponent } from '@ui/components/inputs/search-input/search-input.component';
 import { Router, RouterLink } from '@angular/router';
 import { LocalStorageService } from '../../../core/services/local-storage.service';
+import { SearchHeaderService } from './services/search-header.service';
+import { ProductSearch } from '../../../../../../common/back-gql/graphql';
 
 @Component({
 	selector: 'ets-header',
@@ -51,8 +54,14 @@ export class HeaderComponent {
 	@ViewChild('popupMenu', { static: false }) popupMenu!: CardComponent;
 	@ViewChild('buttonRef', { static: false }) buttonRef: ElementRef | undefined;
 
+	// @Input() search = '';
+
+	public productSearchResult!: ProductSearch[];
+
 	isMenuOpen = false; // Управление состоянием бургер-меню
 	isScrolled = false;
+
+	store = inject(SearchHeaderService);
 
 	constructor(
 		private localStorage: LocalStorageService,
@@ -146,5 +155,13 @@ export class HeaderComponent {
 		this.localStorage.clear();
 
 		this.router.navigate(['/auth/sign-in']).then();
+	}
+
+	searchProduct($event: any) {
+		if ($event) {
+			this.store.getProductSearch($event).subscribe((value: ProductSearch[]) => {
+				this.productSearchResult = value;
+			});
+		}
 	}
 }

@@ -4,7 +4,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { AuthGuard } from '../../guards/auth.guard';
 import { NotFoundException, UseGuards } from '@nestjs/common';
 import { ProductService } from './product.service';
-import { ProductSearch } from './product-search.model';
+import { ProductSearch, StockType } from './product-search.model';
 import { AccountEntity } from '../entity/account.entity';
 import { OfferService } from '../offer/offer.service';
 import { ProductHitHistory } from './product-hit-history.model';
@@ -66,6 +66,8 @@ export class ProductResolver {
 		const res: ProductSearch[] = [];
 
 		for await (const product of productsByOem) {
+			let stockType: StockType = StockType.NO_ONE;
+
 			const productInStock = await this.offerQb
 				.create()
 				.filter({
@@ -77,6 +79,10 @@ export class ProductResolver {
 				.qb.select('id')
 				.count();
 
+			if (productInStock) {
+				stockType = StockType.PRODUCT_IN_STOCK;
+			}
+
 			const productInPartner = await this.offerQb
 				.create()
 				.filter({
@@ -87,6 +93,11 @@ export class ProductResolver {
 				})
 				.qb.select('id')
 				.count();
+
+			if (productInPartner && stockType === StockType.NO_ONE) {
+				stockType = StockType.PRODUCT_IN_PARTNER;
+			}
+
 			const crossInStock =
 				product.crossGroup &&
 				(await this.offerQb
@@ -102,6 +113,11 @@ export class ProductResolver {
 					.count())
 					? true
 					: false;
+
+			if (crossInStock && stockType === StockType.NO_ONE) {
+				stockType = StockType.CROSS_IN_STOCK;
+			}
+
 			const crossInPartner =
 				product.crossGroup &&
 				(await this.offerQb
@@ -118,6 +134,10 @@ export class ProductResolver {
 					? true
 					: false;
 
+			if (crossInStock && stockType === StockType.NO_ONE) {
+				stockType = StockType.CROSS_IN_PARTNER;
+			}
+
 			res.push({
 				productInStock: productInStock > 0,
 				productInPartner: productInPartner > 0,
@@ -129,6 +149,7 @@ export class ProductResolver {
 				id: product.id,
 				name: product.name,
 				oem: product.oem,
+				stockType,
 				total: await this.offerQb
 					.create()
 					.filter({

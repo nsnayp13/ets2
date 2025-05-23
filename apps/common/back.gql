@@ -70,6 +70,7 @@ type ProductSearch {
   oem: String
   productInPartner: Boolean!
   productInStock: Boolean!
+  stockType: StockType
   total: Float
 }
 
@@ -86,6 +87,15 @@ type Query {
   productSearch(query: String!): [ProductSearch!]!
   profile: ProfileModel!
   users: [User!]!
+}
+
+"""Тип наличия товара"""
+enum StockType {
+  CROSS_IN_PARTNER
+  CROSS_IN_STOCK
+  NO_ONE
+  PRODUCT_IN_PARTNER
+  PRODUCT_IN_STOCK
 }
 
 type User {

@@ -92,6 +92,7 @@ export type ProductSearch = {
   oem?: Maybe<Scalars['String']['output']>;
   productInPartner: Scalars['Boolean']['output'];
   productInStock: Scalars['Boolean']['output'];
+  stockType?: Maybe<StockType>;
   total?: Maybe<Scalars['Float']['output']>;
 };
 
@@ -121,6 +122,15 @@ export type QueryPartnerArgs = {
 export type QueryProductSearchArgs = {
   query: Scalars['String']['input'];
 };
+
+/** Тип наличия товара */
+export enum StockType {
+  CrossInPartner = 'CROSS_IN_PARTNER',
+  CrossInStock = 'CROSS_IN_STOCK',
+  NoOne = 'NO_ONE',
+  ProductInPartner = 'PRODUCT_IN_PARTNER',
+  ProductInStock = 'PRODUCT_IN_STOCK'
+}
 
 export type User = {
   __typename?: 'User';

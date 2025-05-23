@@ -27,7 +27,7 @@ export class OfferService {
 	 * */
 	async filterIds(filter: OfferFilterType): Promise<number[]> {
 		const offerQb = this.offerQb.create();
-		const offerIds = (await offerQb.filter(filter).select('id')).map(o => o.id);
+		const offerIds = (await offerQb.filter(filter).qb.select('id')).map(o => o.id);
 		return offerIds;
 	}
 

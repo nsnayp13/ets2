@@ -9,6 +9,7 @@ import { AccountEntity } from '../entity/account.entity';
 import { OfferService } from '../offer/offer.service';
 import { ProductHitHistory } from './product-hit-history.model';
 import { HitService } from '../hit/hit.service';
+import { OfferQb } from '../offer/offer.qb';
 
 @Resolver(() => ProductSearch)
 @UseGuards(AuthGuard)
@@ -18,6 +19,7 @@ export class ProductResolver {
 		private productService: ProductService,
 		private offerService: OfferService,
 		private hitService: HitService,
+		private offerQb: OfferQb,
 	) {}
 
 	@Query(() => [ProductHitHistory])
@@ -64,84 +66,77 @@ export class ProductResolver {
 		const res: ProductSearch[] = [];
 
 		for await (const product of productsByOem) {
+			const productInStock = await this.offerQb
+				.create()
+				.filter({
+					productIds: [product.id],
+					inSale: true,
+					departmentToIds: [account.clientAccount.client.department.id],
+					inStock: true,
+				})
+				.qb.select('id')
+				.count();
+
+			const productInPartner = await this.offerQb
+				.create()
+				.filter({
+					productIds: [product.id],
+					inSale: true,
+					departmentToIds: [account.clientAccount.client.department.id],
+					inPartner: true,
+				})
+				.qb.select('id')
+				.count();
+			const crossInStock =
+				product.crossGroup &&
+				(await this.offerQb
+					.create()
+					.filter({
+						excludeProductIds: [product.id],
+						crossGroupId: product.crossGroup?.id,
+						inSale: true,
+						departmentToIds: [account.clientAccount.client.department.id],
+						inStock: true,
+					})
+					.qb.select('id')
+					.count())
+					? true
+					: false;
+			const crossInPartner =
+				product.crossGroup &&
+				(await this.offerQb
+					.create()
+					.filter({
+						excludeProductIds: [product.id],
+						crossGroupId: product.crossGroup?.id,
+						inSale: true,
+						departmentToIds: [account.clientAccount.client.department.id],
+						inPartner: true,
+					})
+					.qb.select('id')
+					.count())
+					? true
+					: false;
+
 			res.push({
-				productInStock:
-					(
-						await this.offerService.filterIds({
-							productIds: [product.id],
-							inSale: true,
-							departmentToIds: [account.clientAccount.client.department.id],
-							inStock: true,
-						})
-					).length > 0,
-				productInPartner:
-					(
-						await this.offerService.filterIds({
-							productIds: [product.id],
-							inSale: true,
-							departmentToIds: [account.clientAccount.client.department.id],
-							inPartner: true,
-						})
-					).length > 0,
-				crossInStock:
-					product.crossGroup?.id &&
-					(
-						await this.offerService.filterIds({
-							excludeProductIds: [product.id],
-							crossGroupId: product.crossGroup?.id,
-							inSale: true,
-							departmentToIds: [account.clientAccount.client.department.id],
-							inStock: true,
-						})
-					).length > 0
-						? true
-						: false,
-				crossInPartner:
-					product.crossGroup?.id &&
-					(
-						await this.offerService.filterIds({
-							excludeProductIds: [product.id],
-							crossGroupId: product.crossGroup?.id,
-							inSale: true,
-							departmentToIds: [account.clientAccount.client.department.id],
-							inPartner: true,
-						})
-					).length > 0
-						? true
-						: false,
-				// productInStock: offersCalculated.find(
-				// 	i =>
-				// 		i.inSale &&
-				// 		i.rest > 0 &&
-				// 		i.priceCalculated > 0 &&
-				// 		i.productId === product.id &&
-				// 		i.srok === 0,
-				// )
-				// 	? true
-				// 	: false,
-				// productInPartner: offersCalculated.find(
-				// 	i =>
-				// 		i.inSale &&
-				// 		i.rest > 0 &&
-				// 		i.priceCalculated > 0 &&
-				// 		i.productId === product.id &&
-				// 		i.srok > 0,
-				// )
-				// 	? true
-				// 	: false,
+				productInStock: productInStock > 0,
+				productInPartner: productInPartner > 0,
+				crossInStock: crossInStock,
+				crossInPartner: crossInPartner,
 				brand: product.brand.code,
-				// department: 0,
 				hitKey: 'Qwe123',
 				hitId: 123,
 				id: product.id,
 				name: product.name,
 				oem: product.oem,
-				total: (
-					await this.offerService.filterIds({
+				total: await this.offerQb
+					.create()
+					.filter({
 						productIds: [product.id],
 						inSale: true,
 					})
-				).length,
+					.qb.select('id')
+					.count(),
 			});
 		}
 

@@ -9,7 +9,7 @@ export class OfferQb {
 
 	constructor(private readonly em: EntityManager) {}
 
-	create() {
+	create(): OfferQb {
 		this.qb = this.em.createQueryBuilder(OfferEntity);
 		return this;
 	}
@@ -17,7 +17,7 @@ export class OfferQb {
 	/**
 	 * @description Поиск по `OfferEntity`
 	 * */
-	filter(filter: OfferFilterType) {
+	filter(filter: OfferFilterType): OfferQb {
 		const where: QBFilterQuery<OfferEntity> = {} as QBFilterQuery<OfferEntity>;
 		if (filter.ids && filter.ids.length > 0) {
 			where.id = { $in: filter.ids };
@@ -88,6 +88,6 @@ export class OfferQb {
 
 		this.qb.where({ ...where });
 
-		return this.qb;
+		return this;
 	}
 }

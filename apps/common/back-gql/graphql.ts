@@ -17,6 +17,12 @@ export type Scalars = {
   DateTime: { input: any; output: any; }
 };
 
+export type ComponentRightModel = {
+  __typename?: 'ComponentRightModel';
+  id: Scalars['Int']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+};
+
 export type Mutation = {
   __typename?: 'Mutation';
   deletePartner: Scalars['Boolean']['output'];
@@ -89,6 +95,12 @@ export type ProductSearch = {
   total?: Maybe<Scalars['Float']['output']>;
 };
 
+export type ProfileModel = {
+  __typename?: 'ProfileModel';
+  componentRights?: Maybe<Array<ComponentRightModel>>;
+  id: Scalars['Int']['output'];
+};
+
 export type Query = {
   __typename?: 'Query';
   orders: Array<Order>;
@@ -96,6 +108,7 @@ export type Query = {
   partners: Array<Partner>;
   productHitHistory: Array<ProductHitHistory>;
   productSearch: Array<ProductSearch>;
+  profile: ProfileModel;
   users: Array<User>;
 };
 

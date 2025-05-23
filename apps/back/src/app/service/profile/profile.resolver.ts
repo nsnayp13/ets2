@@ -29,17 +29,16 @@ export class ProfileResolver {
 		}
 		const user = await this.em.getRepository(UserEntity).findOne({ customerId: account.id });
 
-		if (!user) {
-			throw new NotFoundException(`User with accountId ${account.id} not found`);
-		}
-		const components = await this.rightsService.getComponentsByUser(user);
+		const profile: ProfileModel = { id: user.id };
 
-		return {
-			id: user.id,
-			componentRights: components.map<ComponentRightModel>(c => ({
+		if (user) {
+			const components = await this.rightsService.getComponentsByUser(user);
+			profile.componentRights = components.map<ComponentRightModel>(c => ({
 				id: c.id,
 				name: c.name,
-			})),
-		};
+			}));
+		}
+
+		return profile;
 	}
 }

@@ -16,7 +16,11 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
 import { TagComponent } from '../../tag/tag.component';
 import { TruncateTextDirective } from '@app/shared/directives/truncate-text.directive';
-import { ProductSearch } from '../../../../../../../apps/common/back-gql/graphql';
+import {
+	ProductHitHistory,
+	ProductSearch,
+} from '../../../../../../../apps/common/back-gql/graphql';
+import { BehaviorSubject, Observable } from 'rxjs';
 
 @Component({
 	selector: 'lib-search-input-history',
@@ -33,23 +37,36 @@ import { ProductSearch } from '../../../../../../../apps/common/back-gql/graphql
 })
 export class SearchInputHistoryComponent implements OnChanges {
 	searchControl = new FormControl('');
-	searchResults: ProductSearch[] = [];
-	searchHistory: string[] = [];
+
+	searchResults$ = new BehaviorSubject<ProductSearch[]>([]);
+	searchHistoryResults$ = new BehaviorSubject<ProductHitHistory[]>([]);
+
 	showSearch = false; // Флаг отображения выпадающего списка
 	showHistory = false; // Флаг отображения выпадающего списка
 
 	@ViewChild('searchContainer') searchContainer!: ElementRef;
 
-	@Input() searchValues: ProductSearch[] = []; // или конкретный тип, например: Search[]
+	@Input() searchValues$!: Observable<ProductSearch[]>;
 	@Output() searchProduct = new EventEmitter<unknown>();
 
+	@Input() searchHistoryValues$!: Observable<ProductHitHistory[]>;
+	@Output() searchHistoryProduct = new EventEmitter<unknown>();
+
+	constructor(private cdr: ChangeDetectorRef) {}
+
 	ngOnChanges(changes: SimpleChanges): void {
-		if (changes['searchValues']) {
-			this.searchResults = changes['searchValues'].currentValue;
+		if (changes['searchHistoryValues$']?.currentValue) {
+			changes['searchHistoryValues$']?.currentValue.subscribe((value: any) => {
+				this.searchHistoryResults$.next(value || []);
+			});
+		}
+
+		if (changes['searchValues$'] && changes['searchValues$'].currentValue) {
+			changes['searchValues$']?.currentValue.subscribe((value: any) => {
+				this.searchResults$.next(value || []);
+			});
 		}
 	}
-
-	constructor(private changeDetection: ChangeDetectorRef) {}
 
 	/**
 	 * Выполняет поиск по введенному значению
@@ -62,50 +79,29 @@ export class SearchInputHistoryComponent implements OnChanges {
 		if (searchValue) {
 			this.searchProduct.emit(String(searchValue));
 			this.searchProduct.emit();
-		}
 
-		const query = this.searchControl.value?.trim().toLowerCase();
-
-		if (this.searchResults) {
-			if (query && query.length > 2) {
-				this.showSearch = this.searchResults.length > 0; // Показываем список, если есть результаты
-			} else {
-				this.searchResults = [];
-				this.showSearch = false;
+			if (this.searchResults$) {
+				this.searchResults$.pipe().subscribe(data => {
+					this.showSearch = data.length > 0;
+					this.cdr.detectChanges();
+				});
 			}
 		}
-
-		setTimeout(() => {
-			this.changeDetection.detectChanges();
-		}, 1000);
-	}
-
-	/**
-	 * Добавляет запрос в историю поиска
-	 */
-	addToHistory(query: string) {
-		if (!this.searchHistory.includes(query)) {
-			this.searchHistory.unshift(query);
-			if (this.searchHistory.length > 5) {
-				this.searchHistory.pop();
-			}
-		}
-	}
-
-	/**
-	 * Выбор элемента из истории
-	 */
-	selectHistory(item: string) {
-		this.searchControl.setValue(item);
-		this.hideDropdown('history');
 	}
 
 	/**
 	 * Открывает или закрывает историю поиска
 	 */
 	openHistory() {
+		this.searchHistoryProduct.emit();
 		this.hideDropdown('search');
-		this.showHistory = this.searchResults.length > 0;
+
+		if (this.searchHistoryResults$) {
+			this.searchHistoryResults$.pipe().subscribe(data => {
+				this.showHistory = data.length > 0;
+				this.cdr.detectChanges(); // Принудительное обновление
+			});
+		}
 	}
 
 	/**

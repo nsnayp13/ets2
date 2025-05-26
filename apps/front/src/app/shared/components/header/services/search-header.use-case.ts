@@ -5,11 +5,11 @@ import { SearchHeaderService } from './search-header.service';
 export class SearchHeaderUseCase {
 	constructor(private service: SearchHeaderService) {}
 
-	load() {
+	private load() {
 		return this.service.getAll();
 	}
 
-	execute(value: string) {
+	public execute(value: string) {
 		return this.service.getProductSearch(value);
 	}
 }

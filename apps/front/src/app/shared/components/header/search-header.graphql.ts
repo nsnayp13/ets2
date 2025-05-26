@@ -18,3 +18,16 @@ export const GET_PRODUCT_SEARCH = gql`
 		}
 	}
 `;
+
+export const GET_HISTORY_PRODUCT_SEARCH = gql`
+	query {
+		productHitHistory {
+			brand
+			dateCreate
+			id
+			name
+			oem
+			productId
+		}
+	}
+`;

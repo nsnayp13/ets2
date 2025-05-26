@@ -27,7 +27,7 @@
 
   <ul *ngIf="showSearch"
       class="absolute left-0 right-0 w-full mt-1 pt-1 pb-1 bg-white border rounded shadow z-10">
-    <li *ngFor="let result of searchResults"
+    <li *ngFor="let result of (searchValues$ | async)"
         class="flex items-center gap-1 p-1 cursor-pointer hover:bg-gray-200">
       <div class="flex items-center gap-2 justify-between w-full">
         <div class="flex items-center">
@@ -46,7 +46,7 @@
 
   <ul *ngIf="showHistory"
       class="absolute left-0 right-0 w-full mt-1 pt-1 pb-1 bg-white border rounded shadow z-10">
-    <li *ngFor="let item of searchHistory" (click)="selectHistory(item)"
+    <li *ngFor="let result of (searchHistoryResults$ | async)"
         class="flex items-center gap-1 p-1 cursor-pointer hover:bg-gray-200">
       <div class="flex items-center gap-2 justify-start w-full">
         <div class="flex items-center">
@@ -55,7 +55,10 @@
             name="search"
           ></lucide-icon>
         </div>
-        <span class="text-blue-100 font-semibold">{{ item }}</span>
+        <span class="text-blue-100 font-semibold">{{ result.oem }}</span>
+        <span class="text-blue-100 font-semibold">{{ result.brand }}</span>
+        <span class="flex-grow" [truncateText]="23" [fullText]="result.name"></span>
+        <lib-tag size="xs" bgColor="bg-blue-500 text-white"></lib-tag>
       </div>
     </li>
   </ul>

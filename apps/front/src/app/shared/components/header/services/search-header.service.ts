@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { map } from 'rxjs';
-import { GET_PRODUCT_SEARCH } from '../search-header.graphql';
-import { ProductSearch } from '../../../../../../../common/back-gql/graphql';
+import { GET_HISTORY_PRODUCT_SEARCH, GET_PRODUCT_SEARCH } from '../search-header.graphql';
+import { ProductHitHistory, ProductSearch } from '../../../../../../../common/back-gql/graphql';
 
 @Injectable({ providedIn: 'root' })
 export class SearchHeaderService {
@@ -17,9 +17,17 @@ export class SearchHeaderService {
 			.watchQuery<{ productSearch: ProductSearch[] }>({
 				query: GET_PRODUCT_SEARCH,
 				variables: {
-					query: query, // <-- обязательно передаем!
+					query: query,
 				},
 			})
 			.valueChanges.pipe(map(result => result.data.productSearch));
+	}
+
+	getHistoryProductSearch() {
+		return this.apollo
+			.watchQuery<{ productHitHistory: ProductHitHistory[] }>({
+				query: GET_HISTORY_PRODUCT_SEARCH,
+			})
+			.valueChanges.pipe(map(result => result.data.productHitHistory));
 	}
 }

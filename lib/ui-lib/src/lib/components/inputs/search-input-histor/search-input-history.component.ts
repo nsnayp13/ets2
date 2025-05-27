@@ -1,9 +1,28 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, ViewChild } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	ChangeDetectorRef,
+	Component,
+	ElementRef,
+	EventEmitter,
+	HostListener,
+	Input,
+	OnChanges,
+	OnInit,
+	Output,
+	SimpleChanges,
+	ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
-import { TagComponent } from '@ui/components/tag/tag.component';
+import { TagComponent } from '../../tag/tag.component';
 import { TruncateTextDirective } from '@app/shared/directives/truncate-text.directive';
+import {
+	ProductHitHistory,
+	ProductSearch,
+} from '../../../../../../../apps/common/back-gql/graphql';
+import { BehaviorSubject, distinctUntilChanged, Observable } from 'rxjs';
+import { CircleStatusComponent } from '../../circle-status/circle-status.component';
 
 @Component({
 	selector: 'lib-search-input-history',
@@ -13,95 +32,91 @@ import { TruncateTextDirective } from '@app/shared/directives/truncate-text.dire
 		LucideAngularModule,
 		TagComponent,
 		TruncateTextDirective,
+		CircleStatusComponent,
 	],
 	templateUrl: './search-input-history.component.html',
 	styleUrl: './search-input-history.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SearchInputHistoryComponent {
+export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	searchControl = new FormControl('');
-	searchResults: any = [];
-	searchHistory: string[] = [];
+
+	searchResults$ = new BehaviorSubject<ProductSearch[]>([]);
+	searchHistoryResults$ = new BehaviorSubject<ProductHitHistory[]>([]);
+
 	showSearch = false; // Флаг отображения выпадающего списка
 	showHistory = false; // Флаг отображения выпадающего списка
 
-	public data: any = [
-		{
-			id: 2,
-			serial: 1212,
-			name: 'NGK ',
-			description: 'Свеча зажигания',
-			available: 'Под заказ',
-		},
-		{
-			id: 3,
-			serial: 1212,
-			name: 'NGK 2',
-			description: 'Свеча зажигания 2',
-			available: 'Под заказ',
-		},
-		{ id: 4, serial: 1212, name: 'MERITOR ', description: '', available: 'Под заказ' },
-		{
-			id: 7,
-			serial: 1212,
-			name: 'NORD YADA ',
-			description:
-				'Поставка заказа в указанный срок возможна при >1000р Лампа 12V W1.2W W2x4.6d бесцокольная NORD YADA',
-			available: 'Под заказ',
-		},
-	];
-
 	@ViewChild('searchContainer') searchContainer!: ElementRef;
 
-	constructor() {}
+	@Input() searchValues$!: Observable<ProductSearch[]>;
+	@Output() searchProduct = new EventEmitter<unknown>();
+
+	@Input() searchHistoryValues$!: Observable<ProductHitHistory[]>;
+	@Output() searchHistoryProduct = new EventEmitter<unknown>();
+
+	constructor(private cdr: ChangeDetectorRef) {}
+
+	public hasValue = false;
+
+	ngOnInit() {
+		this.searchControl.valueChanges.pipe(distinctUntilChanged()).subscribe(value => {
+			this.hasValue = !!value;
+		});
+	}
+
+	ngOnChanges(changes: SimpleChanges): void {
+		if (changes['searchHistoryValues$']?.currentValue) {
+			changes['searchHistoryValues$']?.currentValue.subscribe((value: any) => {
+				this.searchHistoryResults$.next(value || []);
+			});
+		}
+
+		if (changes['searchValues$'] && changes['searchValues$'].currentValue) {
+			changes['searchValues$']?.currentValue.subscribe((value: any) => {
+				this.searchResults$.next(value || []);
+			});
+		}
+	}
+
+	clearSearch() {
+		this.searchControl.setValue('');
+	}
 
 	/**
 	 * Выполняет поиск по введенному значению
 	 */
 	performSearch() {
-    this.hideDropdown('history')
+		this.hideDropdown('history');
 
-		const query = this.searchControl.value?.trim().toLowerCase();
+		const searchValue = this.searchControl.value;
 
-		if (query && query.length > 2) {
-			this.searchResults = this.data.filter((item: any) =>
-				Object.values(item).some(value => value?.toString().toLowerCase().includes(query)),
-			);
+		if (searchValue) {
+			this.searchProduct.emit(String(searchValue));
+			this.searchProduct.emit();
 
-			this.addToHistory(query);
-			this.showSearch = this.searchResults.length > 0; // Показываем список, если есть результаты
-		} else {
-			this.searchResults = [];
-			this.showSearch = false;
-		}
-	}
-
-	/**
-	 * Добавляет запрос в историю поиска
-	 */
-	addToHistory(query: string) {
-		if (!this.searchHistory.includes(query)) {
-			this.searchHistory.unshift(query);
-			if (this.searchHistory.length > 5) {
-				this.searchHistory.pop();
+			if (this.searchResults$) {
+				this.searchResults$.subscribe(data => {
+					this.showSearch = data.length > 0;
+					this.cdr.markForCheck();
+				});
 			}
 		}
-	}
-
-	/**
-	 * Выбор элемента из истории
-	 */
-	selectHistory(item: string) {
-		this.searchControl.setValue(item);
-		this.hideDropdown('history');
 	}
 
 	/**
 	 * Открывает или закрывает историю поиска
 	 */
 	openHistory() {
-    this.hideDropdown('search');
-    this.showHistory = this.searchResults.length > 0;
+		this.searchHistoryProduct.emit();
+		this.hideDropdown('search');
+
+		if (this.searchHistoryResults$) {
+			this.searchHistoryResults$.pipe().subscribe(data => {
+				this.showHistory = data.length > 0;
+				this.cdr.detectChanges();
+			});
+		}
 	}
 
 	/**

@@ -97,6 +97,7 @@ import { ModuleEntity } from './service/rights/module.entity';
 import { ProfileResolver } from './service/profile/profile.resolver';
 import { HitQb } from './service/hit/hit.qb';
 import { PeriodService } from './utils/period.service';
+import { OfferCalculatedResolver } from './service/offer/offer-calculated.resolver';
 
 @Module({
 	imports: [
@@ -234,6 +235,7 @@ import { PeriodService } from './utils/period.service';
 		ProfileResolver,
 		HitQb,
 		PeriodService,
+		OfferCalculatedResolver,
 	],
 	exports: [
 		UserService,

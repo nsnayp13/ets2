@@ -10,6 +10,7 @@ import { OfferService } from '../offer/offer.service';
 import { ProductHitHistory } from './product-hit-history.model';
 import { HitService } from '../hit/hit.service';
 import { OfferQb } from '../offer/offer.qb';
+import { HitEntity } from '../hit/hit.entity';
 
 @Resolver(() => ProductSearch)
 @UseGuards(AuthGuard)
@@ -62,6 +63,12 @@ export class ProductResolver {
 
 		const productsByOem = await this.productService.searchByOem(query);
 		//const accountDepartment = this.clientService.getDepartmentByAccount(account);
+
+		const hit = new HitEntity();
+		hit.account = account;
+		hit.text = query;
+		hit.dateCreate = new Date();
+		await this.em.persistAndFlush(hit);
 
 		const res: ProductSearch[] = [];
 
@@ -145,7 +152,7 @@ export class ProductResolver {
 				crossInPartner: crossInPartner,
 				brand: product.brand.code,
 				hitKey: 'Qwe123',
-				hitId: 123,
+				hitId: hit.id,
 				id: product.id,
 				name: product.name,
 				oem: product.oem,

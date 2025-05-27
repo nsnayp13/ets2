@@ -9,6 +9,7 @@ import { HitService } from '../hit/hit.service';
 import { AccountEntity } from '../entity/account.entity';
 import { Period } from '../../utils/period.service';
 import { OfferService } from './offer.service';
+import { ProductService } from '../product/product.service';
 
 @Resolver(() => OfferCalculated)
 @UseGuards(AuthGuard)
@@ -17,6 +18,7 @@ export class OfferCalculatedResolver {
 		private readonly em: EntityManager,
 		private hitService: HitService,
 		private offerService: OfferService,
+		private productService: ProductService,
 	) {}
 
 	@Query(() => [OfferCalculated])
@@ -43,6 +45,10 @@ export class OfferCalculatedResolver {
 			throw new HttpException(`Access denied`, 406);
 		}
 
+		const product = await this.productService.getRepo().findOne(productId);
+		if (!product) {
+			throw new NotFoundException(`Product with id ${productId} not found`);
+		}
 		// TODO Добавить поле в hit.realized - значчит что hitId уже был использован, чтобы посмотреть предложения по товару
 
 		const hitsCount = await this.hitService
@@ -57,7 +63,10 @@ export class OfferCalculatedResolver {
 			throw new HttpException(`Hit limit out of available range`, 405);
 		}
 
-		const offers = await this.offerService.filter({ inSale: true, productIds: [productId] });
+		const offers = await this.offerService.filter({
+			inSale: true,
+			crossGroupIdOld: product.crossGroupIdOld,
+		});
 		const offersCalculated = await this.offerService.getCalculatedOffers(offers, account);
 		offersCalculated.sort((a, b) =>
 			a.srok > b.srok && a.priceCalculated > b.priceCalculated ? 1 : -1,

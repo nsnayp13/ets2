@@ -16,7 +16,7 @@ export class PeriodService {
 		const start = new Date();
 
 		if (period === Period.LAST_24H) {
-			start.setTime(now.getHours() - 24);
+			start.setDate(now.getDate() - 1);
 		} else if (period === Period.TODAY) {
 			start.setHours(0, 0, 0, 0);
 		} else if (period === Period.YESTERDAY) {

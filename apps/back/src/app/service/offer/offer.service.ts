@@ -75,8 +75,9 @@ export class OfferService {
 				brand: o.product.brand.code,
 				crossGroupId: o.product?.crossGroup?.id,
 				price: o.price,
-				priceCalculated:
+				priceCalculated: Math.round(
 					o.price * (vector?.coef ?? 1) * (discountBrand?.discount?.coef ?? 1),
+				),
 				srok: vector.srok ?? 0,
 				rest: o.rest,
 				priceListId: o.priceList.id,

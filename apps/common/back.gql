@@ -16,6 +16,20 @@ type Mutation {
   deletePartner(id: Int!): Boolean!
 }
 
+type OfferCalculated {
+  brand: String!
+  crossGroupId: String!
+  id: Float!
+  inSale: Boolean!
+  name: String!
+  price: Float!
+  priceCalculated: Float!
+  priceListId: Float!
+  productId: Float!
+  rest: Float!
+  srok: Float!
+}
+
 type Order {
   comment: String
   dateCreate: DateTime!
@@ -80,6 +94,7 @@ type ProfileModel {
 }
 
 type Query {
+  offers(hitId: Float!, productId: Float!): [OfferCalculated!]!
   orders: [Order!]!
   partner(id: Int!): Partner!
   partners: [Partner!]!

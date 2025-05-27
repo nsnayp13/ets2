@@ -22,6 +22,10 @@ export class ProductService {
 		private offerQb: OfferQb,
 	) {}
 
+	getRepo() {
+		return this.productRepo;
+	}
+
 	async searchByOem(oem: string): Promise<ProductEntity[]> {
 		return this.productRepo.find(
 			{

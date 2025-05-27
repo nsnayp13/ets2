@@ -7,6 +7,7 @@ import { AvitoAdsEntity } from './avito-ads.entity';
 import { ProductEntity } from '../testEntity/product.entity';
 import { PartnerEntity } from '../department/partner.entity';
 import { AvitoLocationsEntity } from './avito-locations.entity';
+import { Cron, CronExpression } from '@nestjs/schedule';
 
 type AVITO_ADS = {
 	AvitoId: string;
@@ -62,9 +63,9 @@ export class AvitoService implements OnApplicationBootstrap {
 
 	private token!: string;
 
-	//@Cron(CronExpression.EVERY_DAY_AT_6AM)
+	@Cron(CronExpression.EVERY_DAY_AT_9AM)
 	@CreateRequestContext()
-	async uploadFile() {
+	async uploadFile(part = 0) {
 		// const departmentAddresses = [
 		// 	{
 		// 		id: 1,
@@ -98,7 +99,10 @@ export class AvitoService implements OnApplicationBootstrap {
 		// ];
 
 		const rowData = await this.em.execute(`select *
-                                           from avito_report`);
+                                           from avito_report
+                                           order by product_id, location_id limit 50000
+                                           offset ${part}*50000`);
+
 		const locations = await this.locationsRepo.findAll();
 		// rowData = rowData.filter(
 		// 	i =>
@@ -213,6 +217,8 @@ export class AvitoService implements OnApplicationBootstrap {
 				price = +ads.price * 1.05;
 			} else if (ads.type === 'partum') {
 				price = +ads.price * 1.05;
+			} else if (ads.type === 'unmarketable') {
+				price = +ads.price;
 			}
 			const newAds: AVITO_ADS_EXT = {
 				ets: ads.type,
@@ -259,11 +265,24 @@ export class AvitoService implements OnApplicationBootstrap {
 					.join(','),
 			)
 			.join('\n');
-		fs.writeFileSync('/mnt/3data-nas/callrecords/media/avito/avitoLoad.csv', csvBody, 'utf-8');
+		fs.writeFileSync(
+			`/mnt/3data-nas/callrecords/media/avito/avitoLoad${part}.csv`,
+			csvBody,
+			'utf-8',
+		);
 		//fs.writeFileSync('/Users/nsnayp/avitoLoad111111.csv', csvBody, 'utf-8');
 
 		//await this.loadFile();
-		this.logger.debug(`end`);
+
+		const c = await this.em.execute(`select count(*)
+                                     from avito_report `);
+
+		this.logger.debug(`end ${part}, total - ${c[0].count}`);
+
+		if ((part + 1) * 50000 < c[0].count) {
+			return await this.uploadFile(part + 1);
+		}
+		await this.loadFile();
 		return true;
 	}
 
@@ -444,32 +463,54 @@ export class AvitoService implements OnApplicationBootstrap {
 
 		const ads = await this.em
 			.getRepository(AvitoAdsEntity)
-			.findAll({ populate: ['product.brand', 'location'] });
+			.find(
+				{ location: { $in: [1, 1000, 1001, 1002] } },
+				{ populate: ['product.brand', 'location'] },
+			);
 
 		const lastUpload = await this.avitoLastUpload();
 
-		this.logger.debug(`lastUpload: ${lastUpload.id}`);
+		this.logger.debug(`lastUpload: ${JSON.stringify(lastUpload)}`);
 
 		if (lastUpload.status === 'processing') {
 			return false;
 		} else if (lastUpload.status === 'success' || lastUpload.status === 'success_warning') {
+			// this.logger.debug(`lastUpload: ${JSON.stringify(lastUpload)}`);
+
 			const uploadItems = await this.getUploadItems(
 				token,
 				lastUpload.id,
-				ads.map(i => `${i.product.id}_${i.location.id}`),
+				ads.map(i => {
+					//this.logger.debug(`${i?.id} ${i?.product.id}_${i?.location?.id}`);
+					return `${i.product.id}_${i.location.id}`;
+				}),
 			);
 
 			if (uploadItems.length > 10) {
 				for await (const i of uploadItems) {
-					const foundAds = ads.find(
+					const foundAdsIndex = ads.findIndex(
 						s => `${s.product.id}_${s.location.id}` === i.ad_id.toString(),
 					);
-					if (foundAds && i.avito_id) {
+
+					if (foundAdsIndex >= 0 && i.avito_id) {
+						const foundAds = ads[foundAdsIndex];
 						foundAds.avitoId = i.avito_id;
 						this.em.persist(foundAds);
-					} else {
+						ads.splice(foundAdsIndex, 1);
+					} else if (foundAdsIndex < 0 && i.avito_id) {
+						const ids = i.ad_id.split('_');
+						const adsNew = new AvitoAdsEntity();
+						adsNew.avitoId = i.avito_id;
+						adsNew.price = i.price;
+						adsNew.location = ids[1];
+						adsNew.product = ids[0];
+						adsNew.active = true;
+						this.em.persist(adsNew);
+
 						// this.logger.debug(`not found  ${i.ad_id} ${i.avito_id}`);
 						// this.logger.debug(`not found  ${JSON.stringify(i)}`);
+					} else {
+						this.logger.debug(`no avito_id  ${JSON.stringify(i)}`);
 					}
 				}
 

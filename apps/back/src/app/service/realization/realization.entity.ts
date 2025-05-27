@@ -1,0 +1,67 @@
+import { Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
+// import {swaggerClass, swaggerProperty} from 'koa-swagger-decorator';
+
+import { RealizationProductEntity } from '../realization-product/realization-product.entity';
+import { PartnerEntity } from '../department/partner.entity';
+import { ContractorEntity } from '../entity/contractor.entity';
+
+// @swaggerClass()
+@Entity({ schema: 'ordr', tableName: 'realization' })
+export class RealizationEntity {
+	// @swaggerProperty({type: 'string', required: true})
+	// @Index({name: 'realization_idx1'})
+	// @Property({columnType: 'bpchar', length: 8})
+	// contractorCode!: unknown;
+
+	// @swaggerProperty({type: 'string', required: true})
+
+	@Property({ length: 6 })
+	period!: Date;
+
+	// @swaggerProperty({type: 'string', required: true})
+	@Property({ columnType: 'numeric' })
+	debit!: number;
+
+	// @swaggerProperty({type: 'boolean', required: true})
+
+	@Property()
+	isPaid!: boolean;
+
+	// @swaggerProperty({type: 'string', required: true})
+	@PrimaryKey({ columnType: 'int8' })
+	id!: number;
+
+	@Property({ length: 255 })
+	businessTrans!: string;
+
+	@ManyToOne({ entity: () => PartnerEntity, nullable: false })
+	partner: PartnerEntity;
+
+	// @swaggerProperty({type: 'string', required: true})
+	// @Index({name: 'realization_idx3'})
+	@Property({ nullable: true })
+	datePayment?: Date;
+
+	// @swaggerProperty({type: 'string', required: true})
+	@Property({ length: 250, nullable: true })
+	docName?: string;
+
+	// @swaggerProperty({type: 'string', required: true})
+	@Property({ nullable: true })
+	authorId?: number;
+
+	// @swaggerProperty({type: 'boolean', required: true})
+	//   @Property({default: false})
+	//   invoiceReceived
+	//     :
+	//     boolean = false;
+
+	@ManyToOne({ entity: () => ContractorEntity, fieldName: 'contractor_id' })
+	contractor: ContractorEntity;
+
+	@OneToMany(() => RealizationProductEntity, product => product.realization)
+	realizationProducts = new Collection<RealizationProductEntity>(this);
+
+	// @Formula('sum(debit)')
+	// sum?: number;
+}

@@ -51,6 +51,23 @@ module.exports = {
         NODE_ENV: 'production',
       },
     },
+    {
+      name: 'telegram',
+      namespace: 'telegram',
+      script: './dist/apps/telegram/main.js',
+      watch: false,
+      max_memory_restart: '1024M',
+      error_file: './log/error-telegram.log',
+      out_file: './log/telegram.log',
+      log_date_format: 'YYYY-MM-DD HH:mm Z',
+      time: true,
+      env: {
+        NODE_ENV: 'development',
+      },
+      env_production: {
+        NODE_ENV: 'production',
+      },
+    },
   ],
   deploy: {
     production: {

@@ -1,0 +1,146 @@
+<lib-tabs [data]="data">
+
+  <ng-template #tab let-item>{{ item.title }}</ng-template>
+  <ng-template #tabContent let-item>
+
+    <div class="flex">
+      <div class="managers">
+
+        @for (manager of item.users; track $index) {
+          <lib-card padding="8px" class="w-full">
+            <div class="top-block">
+              <div class="img">
+                <img [src]="userUrlImg + manager.customerId + '.jpg'" [alt]="'Image Менеджер'"
+                     class="rounded-sm">
+              </div>
+              <div class="flex items-center">
+                <div>
+                  <div>
+                    <span>{{ manager.name }} {{ manager.secondName }}</span>
+                  </div>
+                  <div>
+                    <span>менеджер</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="contacts mt-2">
+              <div class="flex items-center">
+                <lucide-icon
+                  name="Phone" class="w-4 h-4">
+                </lucide-icon>
+                <span class="ml-1 text-blue-500">{{ manager.phoneWork }}</span>
+              </div>
+              <div class="flex items-center">
+                <lucide-icon
+                  name="Mail" class="w-4 h-4">
+                </lucide-icon>
+                <span class="ml-1 text-blue-500">{{ manager.email }}</span>
+              </div>
+            </div>
+
+          </lib-card>
+        }
+
+      </div>
+
+      <div class="carousel block sm:hidden w-full overflow-hidden mt-2">
+        <lib-swiper [items]="item.users"
+                    [itemTemplate]="brandTemplate"
+                    [customOptions]="swiperOptionsBrands"
+                    [centeredSlideContent]="true"
+        ></lib-swiper>
+
+
+        <ng-template #brandTemplate let-manager>
+          <lib-card>
+            <div>
+              <div class="img">
+                <img [src]="userUrlImg + manager.customerId + '.jpg'" [alt]="'Image Менеджер'"
+                     class="w-full sm:w-3/4 md:w-1/2 lg:w-1/3 xl:w-1/4 mx-auto h-auto min-h-[56px] rounded-xl">
+              </div>
+              <div>
+                <div class="text-base">
+                  <span>{{ manager.name }} {{ manager.secondName }}</span>
+                </div>
+                <div>
+                  <span>менеджер</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="contacts mt-2">
+              <div class="flex items-center">
+                <lucide-icon
+                  name="Phone" class="w-4 h-4">
+                </lucide-icon>
+                <span class="ml-1 text-blue-500">{{ manager.phoneWork }}</span>
+              </div>
+              <div class="flex items-center">
+                <lucide-icon
+                  name="Mail" class="w-4 h-4">
+                </lucide-icon>
+                <span class="ml-1 text-blue-500">{{ manager.email }}</span>
+              </div>
+            </div>
+
+          </lib-card>
+        </ng-template>
+      </div>
+    </div>
+
+    @if (item.map.length > 0) {
+      <div class="map relative mt-4">
+        <div
+          class="static sm:absolute top-0 right-[12%] h-full bg-black-900 text-white p-4 z-1 pointer-events-none touch-none">
+          <div style="user-select: text">
+            <p>
+              <!--            {{ item | json }}-->
+              <span>Aдрес:</span><span class="ml-2">{{ item.address }}</span>
+              <span class="block mb-4">
+                <a href="https://yandex.ru/navi/-/CDRcqRNC">
+                  <lib-button>
+                  Продолжить маршрут
+                </lib-button>
+                </a>
+              </span>
+            </p>
+            <p>
+              <span>Cклад:</span><span class="ml-2">{{ item.warehouseCode }}</span>
+            </p>
+            <p>
+              <span>Офис:</span><span class="ml-2">{{ item.address }}</span>
+            </p>
+            <p>
+              <span>Тел./факс:</span><span class="ml-2">{{ item.telephone }}</span>
+            </p>
+            <p>
+              <span>E-mail:</span><span class="ml-2">{{ item.email }}</span>
+            </p>
+            <p>
+              <span>Время работы:</span><span class="ml-2">{{ item.workTime }}</span>
+              <span class="block mt-4">
+                <lib-img src="https://siteapi.etsgroup.ru/img/qr/1.jpg" width="120px"></lib-img>
+              </span>
+            </p>
+          </div>
+        </div>
+        <!--        {{ item.map | src | json }}-->
+        <!--        {{ item.map | json }}-->
+        <!--		  <iframe [src]="item.map | src" width="100%" height="450px" style="border:0;" allowfullscreen loading="lazy"></iframe>-->
+
+        <!--        <iframe [src]="sanitizeUrl(item.map)" width="100%" height="450px" style="border:0;" allowfullscreen-->
+        <!--                loading="lazy"></iframe>-->
+
+        <iframe
+          [src]="sanitizeUrl('https://api-maps.yandex.ru/services/constructor/1.0/js/?um=constructor%3A14b8835e1d6f729861d27283d3961e03adbe7b04eb73a243e5f52fd12ddb5036&amp;width=100%&amp;height=512&amp;lang=ru_RU&amp;scroll=true')"
+          width="100%" height="450px" style="border:0;" allowfullscreen
+          loading="lazy"></iframe>
+
+      </div>
+    }
+
+  </ng-template>
+
+</lib-tabs>

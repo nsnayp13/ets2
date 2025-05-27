@@ -43,6 +43,9 @@ export class ClientResponsibleReportEntity
 	realizationClientsNewSum: number | null;
 
 	@Property({ nullable: true })
+	realizationClientsNowSum: number | null;
+
+	@Property({ nullable: true })
 	potentialPositive: number | null;
 
 	@Property({ nullable: true })
@@ -116,4 +119,7 @@ export class ClientResponsibleReportEntity
 
 	@Property({ nullable: true })
 	marginPlan: number | null;
+
+	@Property({ nullable: true })
+	plan: number | null;
 }

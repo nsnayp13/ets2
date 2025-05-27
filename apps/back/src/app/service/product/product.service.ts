@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager, EntityRepository, FindOptions } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
-import { OfferEntity } from '../testEntity/offer.entity';
+import { OfferEntity } from '../offer/offer.entity';
 import { ProductEntity } from '../testEntity/product.entity';
 import { PartnerMapEntity } from '../testEntity/partner-map.entity';
 import { DiscountBrandEntity } from '../entity/discount-brand.entity';
 import { AccountEntity } from '../entity/account.entity';
-import { OfferQb } from '../offer/offer-qb.service';
+import { OfferQb } from '../offer/offer.qb';
 
 @Injectable()
 export class ProductService {
@@ -22,14 +22,24 @@ export class ProductService {
 		private offerQb: OfferQb,
 	) {}
 
+	async searchByOem(oem: string): Promise<ProductEntity[]> {
+		return this.productRepo.find(
+			{
+				oem: oem.replace(/[^\p{L}\p{N}]/gu, ''),
+				brand: { id: { $ne: 19010 }, treated: true, markDeletion: false },
+			},
+			{ populate: ['crossGroup'] },
+		);
+	}
+
 	async offersActualByProduct(product: ProductEntity) {
 		const crosses = await this.crosses(product);
 		const qb = this.offerQb.filter({
 			productIds: crosses.map(c => c.id),
 			inSale: true,
 		});
-		qb.select('id');
-		return qb.getResult();
+		qb.qb.select('id');
+		return qb.qb.getResult();
 	}
 
 	async crosses(

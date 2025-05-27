@@ -11,7 +11,7 @@ import {
 } from '@mikro-orm/core';
 
 // import {ProductShortName, YaDirectAds} from "../entity_new";
-import { OfferEntity } from './offer.entity';
+import { OfferEntity } from '../offer/offer.entity';
 
 import { ProductTypeEntity } from './product-type.entity';
 import { BrandEntity } from './brand.entity';
@@ -20,7 +20,7 @@ import { ProductShortName, YaDirectAds } from '@ets/service';
 
 @Entity({ schema: 'prdt', tableName: 'product' })
 export class ProductEntity {
-	@PrimaryKey({ columnType: 'bigint' })
+	@PrimaryKey({ columnType: 'bigint', type: 'int' })
 	id!: number;
 
 	@Property({ length: 6, defaultRaw: 'now()', fieldName: 'dc' })
@@ -45,10 +45,8 @@ export class ProductEntity {
 	@Property({ length: 50, nullable: true, fieldName: 'cross_group_old' })
 	crossGroupIdOld: number | null;
 
-	//
-	// @Index({name: 'product_idx_name'})
-	// @Property({length: 255, nullable: true})
-	// name?: string;
+	@Property({ length: 255, nullable: true })
+	name?: string;
 	//
 	// @Index({name: 'idx_product_cross_group'})
 	// @Property({columnType: 'int8', nullable: true})

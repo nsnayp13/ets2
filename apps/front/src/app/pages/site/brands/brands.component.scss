@@ -1,0 +1,11 @@
+.brands {
+  @apply hidden sm:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 w-full mt-2;
+}
+
+.brands__item {
+  @apply flex items-center justify-center bg-white;
+}
+
+.grid-cols-auto {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 2fr));
+}

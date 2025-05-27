@@ -1,0 +1,62 @@
+<div class="dv-table">
+
+  <!-- Заголовок таблицы -->
+  <div class="bg-gray-100 text-lg font-semibold p-4 border-b flex justify-between">
+    <span>{{ tableTitle }}</span>
+    <input [(ngModel)]="filterText" placeholder="Поиск..." class="border p-1 rounded" />
+  </div>
+
+  <!-- Заголовки колонок (скрываются на маленьких экранах) -->
+  <div class="hidden md:grid border-b bg-gray-200 font-medium p-2"
+       [ngStyle]="{ 'grid-template-columns': gridColumns }">
+    <div *ngFor="let header of headers; let i = index"
+         class="p-2 text-center border-r last:border-r-0 cursor-pointer"
+         (click)="sortColumn(i)">
+      {{ header }}
+      <lucide-icon *ngIf="sortColumnIndex === i"
+                   [name]="sortDirection === 'asc' ? 'chevron-up' : 'chevron-down'"
+                   class="w-4 h-4 inline text-blue-500"></lucide-icon>
+    </div>
+  </div>
+
+  <!-- Данные таблицы -->
+  <div class="max-h-[400px] overflow-y-auto">
+    <ng-container *ngFor="let row of filteredData; let rowIndex = index">
+      <div class="border-b p-2 md:grid md:grid-cols-4"
+           [ngStyle]="{ 'grid-template-columns': gridColumns }"
+           *ngIf="!hiddenRows.includes(rowIndex)">
+
+        <!-- Версия для больших экранов (обычная таблица) -->
+        <ng-container *ngFor="let cell of row; let colIndex = index">
+          <div class="p-2 text-center border-r last:border-r-0 hidden md:block"
+               *ngIf="!hiddenColumns.includes(colIndex)">
+            {{ cell }}
+          </div >
+        </ng-container>
+
+        <!-- Версия для маленьких экранов (мобильный список) -->
+        <div *ngFor="let cell of row; let colIndex = index"
+             class="block md:hidden p-2 border-b last:border-b-0">
+          <strong class="text-gray-500">{{ headers[colIndex] }}:</strong>
+          <span class="ml-2">{{ cell }}</span>
+        </div>
+
+        <!-- Прогресс-бар -->
+        <div class="p-2 text-center border-r last:border-r-0 hidden md:block">
+          <div class="relative w-full bg-gray-300 rounded h-4">
+            <div class="bg-blue-500 h-4 rounded" [style.width.%]="progressData[rowIndex]"></div>
+          </div>
+        </div>
+
+        <!-- Прогресс-бар для маленьких экранов -->
+        <div class="block md:hidden p-2 border-b">
+          <strong class="text-gray-500">Прогресс:</strong>
+          <div class="relative w-full bg-gray-300 rounded h-4 mt-1">
+            <div class="bg-blue-500 h-4 rounded" [style.width.%]="progressData[rowIndex]"></div>
+          </div>
+        </div>
+
+      </div>
+    </ng-container>
+  </div>
+</div>

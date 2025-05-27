@@ -49,3 +49,8 @@ dist
 
 
 storybook-static
+
+# web component
+/apps/web-components/.idea/
+apps/web-components/dev-extreme/node_modules
+/1.prod.env

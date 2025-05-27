@@ -1,0 +1,11 @@
+.email-item {
+  @apply flex flex-col justify-between md:flex-row items-center md:items-start rounded-md border-b py-2;
+}
+
+.email-item:last-child {
+  @apply border-none
+}
+
+.email-item a:hover {
+  text-decoration: underline;
+}

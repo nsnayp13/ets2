@@ -1,0 +1,62 @@
+<div #searchContainer class="relative w-full max-w-md">
+  <div class="relative">
+    <input
+      type="text"
+      [formControl]="searchControl"
+      class="w-full p-2 pl-10 pr-10 border rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+      placeholder="Поиск по номеру запчасти"
+      (keydown.enter)="performSearch()"
+    />
+
+    <div class="absolute left-2 top-1/2 transform -translate-y-1/2 flex items-center h-full">
+      <lucide-icon
+        class="w-5 h-5 text-gray-500 cursor-pointer hover:text-gray-900 hover:scale-100 transform transition-all duration-200"
+        name="history"
+        (click)="openHistory()">
+      </lucide-icon>
+    </div>
+
+    <div class="absolute right-2 top-1/2 transform -translate-y-1/2 flex items-center h-full">
+      <lucide-icon
+        class="w-5 h-5 text-gray-500 cursor-pointer hover:text-blue-900 hover:scale-105 transform transition-all duration-200"
+        name="search"
+        (click)="performSearch()">
+      </lucide-icon>
+    </div>
+  </div>
+
+  <ul *ngIf="showSearch"
+      class="absolute left-0 right-0 w-full mt-1 pt-1 pb-1 bg-white border rounded shadow z-10">
+    <li *ngFor="let result of searchResults"
+        class="flex items-center gap-1 p-1 cursor-pointer hover:bg-gray-200">
+      <div class="flex items-center gap-2 justify-between w-full">
+        <div class="flex items-center">
+          <lucide-icon
+            class="w-5 h-5 text-gray-500"
+            name="search"
+          ></lucide-icon>
+        </div>
+        <span class="text-blue-100 font-semibold">{{ result.serial }}</span>
+        <span class="text-blue-100 font-semibold">{{ result.name }}</span>
+        <span class="flex-grow" [truncateText]="23" [fullText]="result.description"></span>
+        <lib-tag size="xs" bgColor="bg-blue-500 text-white">{{ result.available }}</lib-tag>
+      </div>
+    </li>
+  </ul>
+
+  <ul *ngIf="showHistory"
+      class="absolute left-0 right-0 w-full mt-1 pt-1 pb-1 bg-white border rounded shadow z-10">
+    <li *ngFor="let item of searchHistory" (click)="selectHistory(item)"
+        class="flex items-center gap-1 p-1 cursor-pointer hover:bg-gray-200">
+      <div class="flex items-center gap-2 justify-start w-full">
+        <div class="flex items-center">
+          <lucide-icon
+            class="w-5 h-5 text-gray-500"
+            name="search"
+          ></lucide-icon>
+        </div>
+        <span class="text-blue-100 font-semibold">{{ item }}</span>
+      </div>
+    </li>
+  </ul>
+</div>

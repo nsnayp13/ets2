@@ -26,6 +26,11 @@ export class ClientResponsibleReportResponseDto implements ClientResponsibleRepo
 	clientsNew: number | null;
 
 	@ApiProperty({
+		description: 'Выполнение плана',
+	})
+	clientsNewOff: number | null;
+
+	@ApiProperty({
 		description: 'Кол-во "старых" клиентов',
 	})
 	clientsFDM: number | null;
@@ -39,6 +44,11 @@ export class ClientResponsibleReportResponseDto implements ClientResponsibleRepo
 	meetings: number | null;
 
 	@ApiProperty({
+		description: 'Выполнение плана',
+	})
+	meetingsOff: number | null;
+
+	@ApiProperty({
 		description: 'Кол-во "новых" клиентов с звонками от этого сотрудника в текущем месяце',
 	})
 	callsClientsNew: number | null;
@@ -50,12 +60,30 @@ export class ClientResponsibleReportResponseDto implements ClientResponsibleRepo
 	callsClientsFDM: number | null;
 
 	@ApiProperty({
+		description: 'Выполнение плана',
+	})
+	callsClientsFDMOff: number | null;
+
+	@ApiProperty({
 		description: 'Кол-во "новых" клиентов с реализациями в текущем месяце на текущий момент',
 	})
 	realizationClientsNew: number | null;
 
+	@ApiProperty({
+		description: 'Выполнение плана',
+	})
+	realizationClientsNewOff: number | null;
+
 	@ApiProperty({ description: 'Сумма реализаций по "новым" клиентам' })
 	realizationClientsNewSum: number | null;
+
+	@ApiProperty({ description: 'Сумма реализаций по "всем" клиентам' })
+	realizationClientsNowSum: number | null;
+
+	@ApiProperty({
+		description: 'Выполнение плана',
+	})
+	realizationClientsNewSumOff: number | null;
 
 	@ApiProperty({
 		description:
@@ -64,10 +92,20 @@ export class ClientResponsibleReportResponseDto implements ClientResponsibleRepo
 	potentialPositive: number | null;
 
 	@ApiProperty({
+		description: 'Выполнение плана',
+	})
+	potentialPositiveOff: number | null;
+
+	@ApiProperty({
 		description:
 			'Сумма общего уменьшения потенциала всех (и убывших) клиентов менеджера на данный момент',
 	})
 	potentialNegative: number | null;
+
+	@ApiProperty({
+		description: 'Выполнение плана',
+	})
+	potentialNegativeOff: number | null;
 
 	@ApiProperty({ description: 'Сумма всех потенциалов "старых" клиентов' })
 	potentialFDM: number | null;
@@ -82,12 +120,27 @@ export class ClientResponsibleReportResponseDto implements ClientResponsibleRepo
 	clientsNowUnfilled: number | null;
 
 	@ApiProperty({
+		description: 'Выполнение плана',
+	})
+	clientsNowUnfilledOff: number | null;
+
+	@ApiProperty({
 		description: 'Процент соответствия потенциалов к суммам реализаций по "текущим" клиентам',
 	})
 	potentialFill: number | null;
 
+	@ApiProperty({
+		description: 'Выполнение плана',
+	})
+	potentialFillOff: number | null;
+
 	@ApiProperty({ description: 'Процент наценки по реализациям по "текущим" клиентам' })
 	margin: number | null;
+
+	@ApiProperty({
+		description: 'Выполнение плана',
+	})
+	marginOff: number | null;
 
 	@ApiProperty({
 		description: 'ПЛАН. Кол-во клиентов за которое сотрудник ответственен на текущий момент',
@@ -167,4 +220,20 @@ export class ClientResponsibleReportResponseDto implements ClientResponsibleRepo
 
 	@ApiProperty({ description: 'ПЛАН. Процент наценки по реализациям по "текущим" клиентам' })
 	marginPlan: number | null;
+
+	@ApiProperty({ description: 'ПЛАН суммы реализаций' })
+	plan: number | null;
+
+	@ApiProperty({
+		description: 'ЭТО ПЛОХО',
+	})
+	callsOff: number | null;
+	@ApiProperty({
+		description: 'ЭТО ПЛОХО',
+	})
+	fillsOff: number | null;
+	@ApiProperty({
+		description: 'ЭТО ПЛОХО',
+	})
+	sellsOff: number | null;
 }

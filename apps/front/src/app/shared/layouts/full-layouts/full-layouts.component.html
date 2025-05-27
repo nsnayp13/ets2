@@ -1,6 +1,13 @@
 @defer {
-  <div class="content">
-    <!--	<app-new-header></app-new-header>-->
+  <div class="content pt-4">
+    <div class="container">
+      <ets-menu *ngIf="showMenu"
+                [open]="isMenuOpen"
+                [menuItems]="menuItems"
+                class="block pl-4"
+      ></ets-menu>
+
+    </div>
     <div class="outlet">
       <router-outlet></router-outlet>
     </div>

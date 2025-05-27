@@ -6,25 +6,24 @@ import {
   OnInit,
 } from '@angular/core';
 import {CommonModule} from '@angular/common';
-import {LazyLoadingScriptService} from '@app/pages/user-ext/lazy-loading-scripts.service';
-import {Observable, switchMap, tap} from 'rxjs';
+import {Observable, switchMap} from 'rxjs';
 import {animate, state, style, transition, trigger} from '@angular/animations';
 import {LucideAngularModule} from 'lucide-angular';
 import {BusinessActivityFacade} from '@app/pages/admin/business-activity/business-activity.facade';
-import {TableColumn} from '@app/shared/components/table/table.types';
-import {TableComponent} from '@app/shared/components/table/table.component';
-import {HeadlineComponent} from '@app/shared/components/typography/headline/headline.component';
-import {CardComponent} from '@app/shared/components/card/card.component';
-import {ProgressBarComponent} from '@app/shared/components/analytics/progress-bar/progress-bar.component';
+import {HeadlineComponent} from '@ui/components/typography/headline/headline.component';
+import {CardComponent} from '@ui/components/card/card.component';
+import {ProgressBarComponent} from '@ui/components/analytics/progress-bar/progress-bar.component';
 import {FormsModule} from '@angular/forms';
 
 import moment from 'moment/moment';
-import {environment} from "@environments/environment";
-import { SelectDataPickerComponent } from '@app/shared/components/select-data-picker/select-data-picker.component';
-import { EmptyDataComponent } from '@app/shared/components/empty-data/empty-data.component';
-import { TextComponent } from '@app/shared/components/typography/text/text.component';
-import { AvatarComponent } from '@app/shared/components/avatar/avatar.component';
-import { NumberFormatPipe } from '@app/shared/pipe/number-format.pipe';
+import { SelectDataPickerComponent } from '@ui/components/select-data-picker/select-data-picker.component';
+import { EmptyDataComponent } from '@ui/components/empty-data/empty-data.component';
+import { TextComponent } from '@ui/components/typography/text/text.component';
+import 'moment/locale/ru';
+import { LazyLoadingScriptService } from '@app/pages/admin/user-ext/lazy-loading-scripts.service';
+import { TableColumn } from '@ui/components/tables/table/table.types';
+import { TableComponent } from '@ui/components/tables/table/table.component';
+
 
 @Component({
 	selector: 'ets-business-activity',
@@ -63,10 +62,6 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 
 	public businessActivityData: Observable<any[]> | undefined;
 	public progressValue = 50; // Начальное значение
-	// public isTableOpen = false;
-
-	selectedDate = '';
-	dates: string[] = ['2024-02-25', '2024-02-26', '2024-02-27', '2024-02-28'];
 
 	columnsCalls: TableColumn[] = [
 		{ key: 'plan', header: 'План', width: '120px' },
@@ -76,9 +71,9 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 			header: 'Откл',
 			format: (value: number) => {
 				if (isNaN(value) || !isFinite(value)) {
-					return '—'; // Возвращаем прочерк, если значение NaN или Infinity
+					return '—';
 				}
-				return `${value}%`; // Возвращаем отформатированное значение
+				return `${value}%`;
 			},
       width: '120px'
     },
@@ -92,9 +87,9 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 			header: 'Откл',
 			format: (value: number) => {
 				if (isNaN(value) || !isFinite(value)) {
-					return '—'; // Возвращаем прочерк, если значение NaN или Infinity
+					return '—';
 				}
-				return `${value}%`; // Возвращаем отформатированное значение
+				return `${value}%`;
 			},
       width: '120px'
 		},
@@ -108,10 +103,10 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 			header: 'Откл',
 			format: (value: number) => {
 				if (isNaN(value) || !isFinite(value)) {
-					return '—'; // Возвращаем прочерк, если значение NaN или Infinity
+					return '—';
 				}
-				return `${value}%`; // Возвращаем отформатированное значение
-			}, // Форматирование показателя
+				return `${value}%`;
+			},
       width: '120px'
 		},
 	];
@@ -329,13 +324,14 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 	}
 
 	get generateDates(): string[] {
-		const dates: string[] = []; // Массив для хранения дат
-		const currentDate = moment().startOf('month'); // Текущая дата с днем 01
+		moment.locale('ru');
 
-		// Генерация дат от -6 месяцев до +1 месяца
+		const dates: string[] = [];
+		const currentDate = moment().startOf('month');
+
 		for (let i = -6; i <= 1; i++) {
-			const date = currentDate.clone().add(i, 'months').format('YYYY-MM-DD'); // Добавляем i месяцев и форматируем
-			dates.push(date); // Добавляем дату в массив
+			const date = currentDate.clone().add(i, 'months').format('MMMM YYYY');
+			dates.push(date);
 		}
 
 		return dates;

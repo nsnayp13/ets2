@@ -8,10 +8,14 @@ import {BullModule} from "@nestjs/bullmq";
 import {RedisConfig, TelegramToken} from "@ets/config";
 import {Telegraf} from "telegraf";
 import {TelegramProcessor} from "./telegram.processor";
+import {AppModule} from "../../../back/src/app/app.module";
+import {MikroOrmModule} from "@mikro-orm/nestjs";
+import {microOrmConfigDev} from "@ets/db-config";
+import {HttpModule} from "@nestjs/axios";
 
 @Module({
   imports: [
-
+    HttpModule,
     BullModule.forRoot({
       connection: {
         ...RedisConfig,
@@ -22,11 +26,13 @@ import {TelegramProcessor} from "./telegram.processor";
       name: "TELEGRAM",
     }),
 
+    MikroOrmModule.forRoot({...microOrmConfigDev}),
 
     TelegrafModule.forRoot({
       token: TelegramToken,
       // include: [TelegramModule],
     }),
+    AppModule
   ],
   providers: [
 

@@ -21,7 +21,11 @@
 					"apps/front/src/assets",
 					"apps/front/src/manifest.webmanifest"
 				],
-				"styles": ["apps/front/src/styles.scss"],
+				"styles": [
+          "node_modules/ngx-owl-carousel-o/lib/styles/prebuilt-themes/owl.carousel.min.css",
+          "node_modules/ngx-owl-carousel-o/lib/styles/prebuilt-themes/owl.theme.default.min.css",
+          "apps/front/src/styles.scss"
+        ],
 				"stylePreprocessorOptions": {
 					"includePaths": ["apps/front/src/styles"]
 				},
@@ -104,7 +108,7 @@
 			"executor": "@storybook/angular:start-storybook",
 			"options": {
 				"port": 4400,
-				"configDir": "apps/front/.storybook",
+				"configDir": "lib/ui-lib/.storybook",
 				"browserTarget": "front:build",
 				"compodoc": false
 			},
@@ -119,7 +123,7 @@
 			"outputs": ["{options.outputDir}"],
 			"options": {
 				"outputDir": "dist/storybook/front",
-				"configDir": "apps/front/.storybook",
+				"configDir": "lib/ui-lib/.storybook",
 				"browserTarget": "front:build",
 				"compodoc": false
 			},

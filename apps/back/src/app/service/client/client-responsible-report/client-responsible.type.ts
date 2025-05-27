@@ -8,6 +8,7 @@ export type ClientResponsibleReportFields = {
 	callsClientsFDM: number | null;
 	realizationClientsNew: number | null;
 	realizationClientsNewSum: number | null;
+	realizationClientsNowSum: number | null;
 	potentialPositive: number | null;
 	potentialNegative: number | null;
 	potentialFDM: number | null;

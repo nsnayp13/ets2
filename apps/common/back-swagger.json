@@ -558,7 +558,7 @@
           }
         },
         "tags": [
-          "client"
+          "Client"
         ]
       }
     },
@@ -592,7 +592,39 @@
         },
         "summary": "Обновить плановые показатели",
         "tags": [
-          "client"
+          "Client"
+        ]
+      }
+    },
+    "/api/client/filter": {
+      "post": {
+        "operationId": "ClientController_filter",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientFilterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Client"
         ]
       }
     },
@@ -606,7 +638,7 @@
           }
         },
         "tags": [
-          "client"
+          "Client"
         ]
       }
     },
@@ -620,7 +652,7 @@
           }
         },
         "tags": [
-          "client"
+          "Client"
         ]
       }
     },
@@ -634,7 +666,118 @@
           }
         },
         "tags": [
-          "client"
+          "Client"
+        ]
+      }
+    },
+    "/api/realization/filter": {
+      "post": {
+        "operationId": "RealizationController_filter",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RealizationFilterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Realization"
+        ]
+      }
+    },
+    "/api/realization/summary": {
+      "post": {
+        "operationId": "RealizationController_filter2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RealizationSummaryFilterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Realization"
+        ]
+      }
+    },
+    "/api/contractor/filter": {
+      "post": {
+        "operationId": "ContractorController_filter",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContractorFilterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Contractor"
+        ]
+      }
+    },
+    "/api/department": {
+      "get": {
+        "operationId": "DepartmentController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Получить все подразделения",
+        "tags": [
+          "Department (Partner)"
         ]
       }
     },
@@ -837,13 +980,17 @@
             "type": "boolean",
             "example": "true"
           },
+          "id": {
+            "type": "number",
+            "example": 1
+          },
           "headId": {
             "type": "number",
             "example": "1"
           },
-          "id": {
+          "partnerId": {
             "type": "number",
-            "example": 1
+            "example": "1"
           }
         },
         "required": [
@@ -867,10 +1014,6 @@
           "active": {
             "type": "boolean",
             "example": "true"
-          },
-          "headId": {
-            "type": "number",
-            "example": "1"
           }
         },
         "required": [
@@ -1018,6 +1161,10 @@
             "type": "number",
             "description": "Кол-во \"новых\" клиентов"
           },
+          "clientsNewOff": {
+            "type": "number",
+            "description": "Выполнение плана"
+          },
           "clientsFDM": {
             "type": "number",
             "description": "Кол-во \"старых\" клиентов"
@@ -1030,6 +1177,10 @@
             "type": "number",
             "description": "Кол-во встреч по \"текущим\" клиентам этого сотрудника"
           },
+          "meetingsOff": {
+            "type": "number",
+            "description": "Выполнение плана"
+          },
           "callsClientsNew": {
             "type": "number",
             "description": "Кол-во \"новых\" клиентов с звонками от этого сотрудника в текущем месяце"
@@ -1038,21 +1189,45 @@
             "type": "number",
             "description": "Кол-во \"старых\" клиентов с звонками от этого сотрудника в текущем месяце на текущий момент"
           },
+          "callsClientsFDMOff": {
+            "type": "number",
+            "description": "Выполнение плана"
+          },
           "realizationClientsNew": {
             "type": "number",
             "description": "Кол-во \"новых\" клиентов с реализациями в текущем месяце на текущий момент"
+          },
+          "realizationClientsNewOff": {
+            "type": "number",
+            "description": "Выполнение плана"
           },
           "realizationClientsNewSum": {
             "type": "number",
             "description": "Сумма реализаций по \"новым\" клиентам"
           },
+          "realizationClientsNowSum": {
+            "type": "number",
+            "description": "Сумма реализаций по \"всем\" клиентам"
+          },
+          "realizationClientsNewSumOff": {
+            "type": "number",
+            "description": "Выполнение плана"
+          },
           "potentialPositive": {
             "type": "number",
             "description": "Сумма общего увелечения потенциала всех (и убывших) клиентов менеджера на данный момент"
           },
+          "potentialPositiveOff": {
+            "type": "number",
+            "description": "Выполнение плана"
+          },
           "potentialNegative": {
             "type": "number",
             "description": "Сумма общего уменьшения потенциала всех (и убывших) клиентов менеджера на данный момент"
+          },
+          "potentialNegativeOff": {
+            "type": "number",
+            "description": "Выполнение плана"
           },
           "potentialFDM": {
             "type": "number",
@@ -1070,13 +1245,25 @@
             "type": "number",
             "description": "Количество текущих клиентов с незаполненной на 100% карточкой"
           },
+          "clientsNowUnfilledOff": {
+            "type": "number",
+            "description": "Выполнение плана"
+          },
           "potentialFill": {
             "type": "number",
             "description": "Процент соответствия потенциалов к суммам реализаций по \"текущим\" клиентам"
           },
+          "potentialFillOff": {
+            "type": "number",
+            "description": "Выполнение плана"
+          },
           "margin": {
             "type": "number",
             "description": "Процент наценки по реализациям по \"текущим\" клиентам"
+          },
+          "marginOff": {
+            "type": "number",
+            "description": "Выполнение плана"
           },
           "clientsNowPlan": {
             "type": "number",
@@ -1145,6 +1332,22 @@
           "marginPlan": {
             "type": "number",
             "description": "ПЛАН. Процент наценки по реализациям по \"текущим\" клиентам"
+          },
+          "plan": {
+            "type": "number",
+            "description": "ПЛАН суммы реализаций"
+          },
+          "callsOff": {
+            "type": "number",
+            "description": "ЭТО ПЛОХО"
+          },
+          "fillsOff": {
+            "type": "number",
+            "description": "ЭТО ПЛОХО"
+          },
+          "sellsOff": {
+            "type": "number",
+            "description": "ЭТО ПЛОХО"
           }
         },
         "required": [
@@ -1154,21 +1357,32 @@
           "user",
           "clientsNow",
           "clientsNew",
+          "clientsNewOff",
           "clientsFDM",
           "clientsNewWithPotential",
           "meetings",
+          "meetingsOff",
           "callsClientsNew",
           "callsClientsFDM",
+          "callsClientsFDMOff",
           "realizationClientsNew",
+          "realizationClientsNewOff",
           "realizationClientsNewSum",
+          "realizationClientsNowSum",
+          "realizationClientsNewSumOff",
           "potentialPositive",
+          "potentialPositiveOff",
           "potentialNegative",
+          "potentialNegativeOff",
           "potentialFDM",
           "potentialNow",
           "potentialDiff",
           "clientsNowUnfilled",
+          "clientsNowUnfilledOff",
           "potentialFill",
+          "potentialFillOff",
           "margin",
+          "marginOff",
           "clientsNowPlan",
           "clientsNewPlan",
           "clientsFDMPlan",
@@ -1185,7 +1399,11 @@
           "potentialDiffPlan",
           "clientsNowUnfilledPlan",
           "potentialFillPlan",
-          "marginPlan"
+          "marginPlan",
+          "plan",
+          "callsOff",
+          "fillsOff",
+          "sellsOff"
         ]
       },
       "UpdateClientResponsibleDto": {
@@ -1275,6 +1493,161 @@
             "type": "number",
             "example": 1,
             "description": ""
+          }
+        }
+      },
+      "RealizationFilterDto": {
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "ID товаров"
+          },
+          "brandIds": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "ID брендов"
+          },
+          "departmentIds": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "ID подразделений"
+          },
+          "authorIds": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "ID авторов документов"
+          },
+          "period": {
+            "description": "Период фильтрации",
+            "example": [
+              "2025-02-01",
+              "2025-02-28"
+            ],
+            "type": "array",
+            "items": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ClientFilterDto": {
+        "type": "object",
+        "properties": {
+          "withSale": {
+            "description": "Фильтр для клиентов, которые покупали товары",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealizationFilterDto"
+              }
+            ]
+          },
+          "withoutSale": {
+            "description": "Фильтр для клиентов, которые НЕ покупали товары",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealizationFilterDto"
+              }
+            ]
+          },
+          "id": {
+            "type": "number",
+            "example": 1,
+            "description": "ID"
+          }
+        }
+      },
+      "RealizationSummaryFilterDto": {
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "ID товаров"
+          },
+          "brandIds": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "ID брендов"
+          },
+          "departmentIds": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "ID подразделений"
+          },
+          "authorIds": {
+            "type": "number",
+            "example": [
+              1
+            ],
+            "description": "ID авторов документов"
+          },
+          "period": {
+            "description": "Период фильтрации",
+            "example": [
+              "2025-02-01",
+              "2025-02-28"
+            ],
+            "type": "array",
+            "items": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          "groupBy": {
+            "type": "string",
+            "example": [
+              "day",
+              "departmentId"
+            ],
+            "description": "Поля для группировки"
+          }
+        }
+      },
+      "ContractorFilterDto": {
+        "type": "object",
+        "properties": {
+          "withSale": {
+            "description": "Фильтр для клиентов, которые покупали товары",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealizationFilterDto"
+              }
+            ]
+          },
+          "withoutSale": {
+            "description": "Фильтр для клиентов, которые НЕ покупали товары",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealizationFilterDto"
+              }
+            ]
+          },
+          "id": {
+            "type": "number",
+            "example": 1,
+            "description": "ID"
+          },
+          "inn": {
+            "type": "string",
+            "example": "516891881911",
+            "description": "ИНН"
           }
         }
       },

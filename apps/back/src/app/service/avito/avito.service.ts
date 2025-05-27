@@ -5,7 +5,7 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { CreateRequestContext, EntityManager, EntityRepository } from '@mikro-orm/postgresql';
 import { AvitoAdsEntity } from './avito-ads.entity';
 import { ProductEntity } from '../testEntity/product.entity';
-import { PartnerEntity } from '../entity/partner.entity';
+import { PartnerEntity } from '../department/partner.entity';
 import { AvitoLocationsEntity } from './avito-locations.entity';
 
 type AVITO_ADS = {

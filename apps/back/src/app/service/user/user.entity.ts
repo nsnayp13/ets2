@@ -3,6 +3,7 @@ import { Collection, Entity, OneToMany, ManyToOne, PrimaryKey, Property } from '
 import { DepartmentEntity } from '../entity/department.entity';
 import { CallEntity } from '../entity/call.entity';
 import { ClientResponsibleMonthHistoryEntity } from '../client/client-responsible-report/client-responsible-month-history.entity';
+import { PartnerEntity } from '../department/partner.entity';
 
 @Entity({ schema: 'mngr', tableName: 'user' })
 export class UserEntity {
@@ -35,4 +36,19 @@ export class UserEntity {
 
 	@OneToMany(() => ClientResponsibleMonthHistoryEntity, product => product.user)
 	clientResponsibleMonthHistory = new Collection<ClientResponsibleMonthHistoryEntity>(this);
+
+	@ManyToOne({ entity: () => PartnerEntity, nullable: true, fieldName: 'partner_id' })
+	partner: PartnerEntity | null;
+
+	@Property({ length: 100, nullable: true })
+	email?: string | null;
+
+	@Property({ length: 30, nullable: true })
+	phoneWork?: string | null;
+
+	@Property({ default: false, nullable: false })
+	showInListManager?: boolean = false;
+
+	@Property({ default: false, nullable: false })
+	showInMonitor?: boolean = false;
 }

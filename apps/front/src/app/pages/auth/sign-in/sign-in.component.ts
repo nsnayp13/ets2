@@ -1,5 +1,5 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
-import { CardComponent } from '@app/shared/components/card/card.component';
+import { CardComponent } from '@ui/components/card/card.component';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import {
 	FormBuilder,
@@ -9,15 +9,17 @@ import {
 	Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthenticationService } from '@app/core/services/authentication.service';
-import { IconComponent } from '@app/shared/components/icon/icon.component';
-import { HeadlineComponent } from '@app/shared/components/typography/headline/headline.component';
-import { ButtonComponent } from '@app/shared/components/buttons/button/button.component';
-import { InputComponent } from '@app/shared/components/inputs/input/input.component';
-import { PasswordComponent } from '@app/shared/components/inputs/password/password.component';
-import { CaptionComponent } from '@app/shared/components/typography/caption/caption.component';
+import { AuthenticationService } from '../../../core/services/authentication.service';
+import { IconComponent } from '@ui/components/icon/icon.component';
+import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
+import { ButtonComponent } from '@ui/components/buttons/button/button.component';
+import { PasswordComponent } from '@ui/components/inputs/password/password.component';
+import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
 import { NgIf } from '@angular/common';
-import { NoticeComponent } from '@app/shared/components/notice/notice.component';
+import { NoticeComponent } from '@ui/components/notice/notice.component';
+import { InputComponent } from '@ui/components/inputs/input/input.component';
+import { Notifications } from '../../../core/constants/notifications.constants';
+import { NotificationToastService } from '../../../core/services/notification-toast.service';
 
 @UntilDestroy()
 @Component({
@@ -35,6 +37,7 @@ import { NoticeComponent } from '@app/shared/components/notice/notice.component'
 		CaptionComponent,
 		NgIf,
 		NoticeComponent,
+		InputComponent,
 	],
 	templateUrl: './sign-in.component.html',
 	styleUrl: './sign-in.component.scss',
@@ -58,6 +61,7 @@ export class SignInComponent implements OnInit {
 		private readonly route: ActivatedRoute,
 		private readonly router: Router,
 		private readonly authenticationService: AuthenticationService,
+		private readonly notificationToastService: NotificationToastService,
 	) {}
 
 	public ngOnInit() {
@@ -98,7 +102,13 @@ export class SignInComponent implements OnInit {
 			.subscribe({
 				next: () => {
 					this.authChecked = true;
+
 					this.router.navigateByUrl('/');
+
+					this.notificationToastService.addToast(
+						Notifications.OK_NOTIFICATION_TEXT || 'ОК',
+						'ok',
+					);
 				},
 				error: (err: unknown) => {
 					this.loading = false;

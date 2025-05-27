@@ -1,5 +1,5 @@
 export class AppIcons {
-	public static iconLogo =
+	public static logo =
 		'<svg width="60" height="60" viewBox="0 0 326.000000 261.000000"\n' +
 		' preserveAspectRatio="xMidYMid meet">\n' +
 		'\n' +
@@ -63,5 +63,150 @@ export class AppIcons {
 		'</svg>';
 
 	public static iconRuFlag =
-		'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" class="a1ck_47"><rect width="19" height="13" x="2.5" y="5.5" stroke="#001A34" stroke-opacity=".16" opacity=".75" rx="2.5"></rect><path fill="white" d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2H3z"></path><path fill="#0055CC" d="M3 10h18v4H3z"></path><path fill="#F0121F" d="M3 14h18v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>';
+		'<svg xmlns="http://www.w3.org/2000/svg" fill="none" class="a1ck_47"><rect width="19" height="13" x="2.5" y="5.5" stroke="#001A34" stroke-opacity=".16" opacity=".75" rx="2.5"></rect><path fill="white" d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2H3z"></path><path fill="#0055CC" d="M3 10h18v4H3z"></path><path fill="#F0121F" d="M3 14h18v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>';
+
+  public static noImage =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-image-off"><line x1="2" x2="22" y1="2" y2="22"/><path d="M10.41 10.41a2 2 0 1 1-2.83-2.83"/><line x1="13.5" x2="6" y1="13.5" y2="21"/><line x1="18" x2="21" y1="12" y2="15"/><path d="M3.59 3.59A1.99 1.99 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59"/><path d="M21 15V5a2 2 0 0 0-2-2H9"/></svg>';
+
+  public static noAvatar =
+    '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M10.1219 9.1525C10.0469 9.145 9.95687 9.145 9.87437 9.1525C8.08937 9.0925 6.67188 7.63 6.67188 5.83C6.67187 3.9925 8.15688 2.5 10.0019 2.5C11.8394 2.5 13.3319 3.9925 13.3319 5.83C13.3244 7.63 11.9069 9.0925 10.1219 9.1525Z" stroke="#4770FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M6.37102 11.92C4.55602 13.135 4.55602 15.115 6.37102 16.3225C8.43352 17.7025 11.816 17.7025 13.8785 16.3225C15.6935 15.1075 15.6935 13.1275 13.8785 11.92C11.8235 10.5475 8.44102 10.5475 6.37102 11.92Z" stroke="#4770FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</svg>';
+
+  public static eyeSlash =
+    '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M12.1063 7.8916L7.88965 12.1083C7.34798 11.5666 7.01465 10.8249 7.01465 9.99993C7.01465 8.34993 8.34798 7.0166 9.99798 7.0166C10.823 7.0166 11.5646 7.34994 12.1063 7.8916Z" stroke="#22223A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M14.8513 4.8084C13.393 3.7084 11.7263 3.1084 10.0013 3.1084C7.05967 3.1084 4.318 4.84173 2.40967 7.84173C1.65967 9.01673 1.65967 10.9917 2.40967 12.1667C3.068 13.2001 3.83467 14.0917 4.668 14.8084" stroke="#22223A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M7.01465 16.2751C7.96465 16.6751 8.97298 16.8917 9.99798 16.8917C12.9396 16.8917 15.6813 15.1584 17.5896 12.1584C18.3396 10.9834 18.3396 9.0084 17.5896 7.8334C17.3146 7.40006 17.0146 6.99173 16.7063 6.6084" stroke="#22223A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M12.9228 10.5833C12.7061 11.7583 11.7478 12.7166 10.5728 12.9333" stroke="#22223A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M7.89004 12.1082L1.66504 18.3332" stroke="#22223A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M18.3324 1.6665L12.1074 7.8915" stroke="#22223A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</svg>';
+
+  public static eye =
+    '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M12.9813 9.99994C12.9813 11.6499 11.648 12.9833 9.99798 12.9833C8.34798 12.9833 7.01465 11.6499 7.01465 9.99994C7.01465 8.34993 8.34798 7.0166 9.99798 7.0166C11.648 7.0166 12.9813 8.34993 12.9813 9.99994Z" stroke="#22223A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M10.0013 16.8915C12.943 16.8915 15.6847 15.1582 17.593 12.1582C18.343 10.9832 18.343 9.00819 17.593 7.83319C15.6847 4.83319 12.943 3.09985 10.0013 3.09985C7.05967 3.09985 4.318 4.83319 2.40967 7.83319C1.65967 9.00819 1.65967 10.9832 2.40967 12.1582C4.318 15.1582 7.05967 16.8915 10.0013 16.8915Z" stroke="#22223A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</svg>';
+
+  public static ok =
+    '<svg width="28" height="29" viewBox="0 0 28 29" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M14 19.2783V14.0283" stroke="#50D155" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M14 10.8284V10.7284" stroke="#50D155" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M23.0851 11.08V17.92C23.0851 19.04 22.4851 20.08 21.5151 20.65L15.5751 24.08C14.6051 24.64 13.405 24.64 12.425 24.08L6.48505 20.65C5.51505 20.09 4.91504 19.05 4.91504 17.92V11.08C4.91504 9.96003 5.51505 8.91999 6.48505 8.34999L12.425 4.92C13.395 4.36 14.5951 4.36 15.5751 4.92L21.5151 8.34999C22.4851 8.91999 23.0851 9.95003 23.0851 11.08Z" stroke="#50D155" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</svg>';
+
+  public static warning =
+    '<svg width="28" height="29" viewBox="0 0 28 29" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M14 10.25V15.5" stroke="#FF9900" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M23.08 11.08V17.92C23.08 19.04 22.4799 20.08 21.5099 20.65L15.5699 24.08C14.5999 24.64 13.3999 24.64 12.4199 24.08L6.47992 20.65C5.50992 20.09 4.90991 19.05 4.90991 17.92V11.08C4.90991 9.96003 5.50992 8.91999 6.47992 8.34999L12.4199 4.92C13.3899 4.36 14.5899 4.36 15.5699 4.92L21.5099 8.34999C22.4799 8.91999 23.08 9.95003 23.08 11.08Z" stroke="#FF9900" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M14 18.7V18.7999" stroke="#FF9900" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</svg>';
+
+  public static error =
+    '<svg width="28" height="29" viewBox="0 0 28 29" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+    '<g clip-path="url(#clip0_3189_8751)">' +
+    '<path d="M14 10.7283V15.9783" stroke="#EE1C25" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M14 19.1782V19.2782" stroke="#EE1C25" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M12.9175 5.875C13.3986 5.04167 14.6014 5.04167 15.0825 5.875L23.7428 20.875C24.2239 21.7083 23.6225 22.75 22.6603 22.75H5.33975C4.3775 22.75 3.77609 21.7083 4.25721 20.875L12.9175 5.875Z" stroke="#EE1C25" stroke-width="1.5"/>' +
+    '</g>' +
+    '<defs>' +
+    '<clipPath id="clip0_3189_8751">' +
+    '<rect width="28" height="28" fill="white" transform="translate(0 0.5)"/>' +
+    '</clipPath>' +
+    '</defs>' +
+    '</svg>';
+
+  public static delete =
+    '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+    '<rect width="1.8856" height="15.0848" rx="0.942799" transform="matrix(0.707103 0.707111 -0.707103 0.707111 10.666 0)" fill="#22223A"/>' +
+    '<rect width="1.8856" height="15.0848" rx="0.942799" transform="matrix(-0.707103 0.707111 -0.707103 -0.707111 12 10.6667)" fill="#22223A"/>' +
+    '</svg>';
+
+  public static heart =
+    '<svg width="19" height="20" viewBox="0 0 19 20" fill="none" xmlns="http://www.w3.org/2000/svg">\n' +
+    '<path d="M9.98953 16.9746C9.72036 17.0696 9.27703 17.0696 9.00786 16.9746C6.71203 16.1908 1.58203 12.9212 1.58203 7.37958C1.58203 4.93333 3.55328 2.95416 5.9837 2.95416C7.42453 2.95416 8.69911 3.65083 9.4987 4.7275C10.2983 3.65083 11.5808 2.95416 13.0137 2.95416C15.4441 2.95416 17.4154 4.93333 17.4154 7.37958C17.4154 12.9212 12.2854 16.1908 9.98953 16.9746Z" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '</svg>';
+
+  public static favorite =
+    '<svg width="18" height="22" viewBox="0 0 18 22" fill="none" xmlns="http://www.w3.org/2000/svg">\n' +
+    '<path d="M13.4352 1H4.55556C2.59355 1 1 2.73944 1 4.85875V18.9442C1 20.7436 2.18826 21.5034 3.64364 20.6337L8.13874 17.9245C8.61773 17.6346 9.39148 17.6346 9.86125 17.9245L14.3564 20.6337C15.8117 21.5134 17 20.7536 17 18.9442V4.85875C16.9908 2.73944 15.3972 1 13.4352 1Z" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '</svg>';
+
+  public static triangleBottom =
+    '<svg width="9" height="7" viewBox="0 0 9 7" fill="none" xmlns="http://www.w3.org/2000/svg">\n' +
+    '<path d="M3.65882 5.6915C4.05246 6.30382 4.94754 6.30382 5.34118 5.6915L8.00951 1.54076C8.43734 0.875247 7.9595 0 7.16833 0H1.83167C1.0405 0 0.562658 0.875246 0.990487 1.54076L3.65882 5.6915Z" fill="#EE1C25"/>\n' +
+    '</svg>';
+
+  public static calendar =
+    '<svg width="20" height="21" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg">\n' +
+    '<path d="M6.66797 2.16675V4.66675" stroke="#4770FF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M13.332 2.16675V4.66675" stroke="#4770FF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M2.91797 8.07507H17.0846" stroke="#4770FF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M17.5 7.58341V14.6667C17.5 17.1667 16.25 18.8334 13.3333 18.8334H6.66667C3.75 18.8334 2.5 17.1667 2.5 14.6667V7.58341C2.5 5.08341 3.75 3.41675 6.66667 3.41675H13.3333C16.25 3.41675 17.5 5.08341 17.5 7.58341Z" stroke="#4770FF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M9.99512 11.9167H10.0026" stroke="#4770FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M6.91111 11.9167H6.9186" stroke="#4770FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M6.91111 14.4167H6.9186" stroke="#4770FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '</svg>';
+
+  public static sort =
+    '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">\n' +
+    '<path d="M10.0493 13.7499V9.58325" stroke="#4770FF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M12.0851 11.6667H7.91846" stroke="#4770FF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M18.3351 9.16675V14.1667C18.3351 17.5001 17.5018 18.3334 14.1685 18.3334H5.83512C2.50179 18.3334 1.66846 17.5001 1.66846 14.1667V5.83341C1.66846 2.50008 2.50179 1.66675 5.83512 1.66675H7.08512C8.33512 1.66675 8.61012 2.03341 9.08512 2.66675L10.3351 4.33341C10.6518 4.75008 10.8351 5.00008 11.6685 5.00008H14.1685C17.5018 5.00008 18.3351 5.83341 18.3351 9.16675Z" stroke="#4770FF" stroke-width="1.5" stroke-miterlimit="10"/>\n' +
+    '</svg>';
+
+  public static profile =
+    '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">\n' +
+    '<path d="M7.63167 9.05842C7.54834 9.05008 7.44834 9.05008 7.35667 9.05842C5.37334 8.99175 3.79834 7.36675 3.79834 5.36675C3.79834 3.32508 5.44834 1.66675 7.49834 1.66675C9.54001 1.66675 11.1983 3.32508 11.1983 5.36675C11.19 7.36675 9.61501 8.99175 7.63167 9.05842Z" stroke="#4770FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M13.6743 3.33325C15.2909 3.33325 16.5909 4.64159 16.5909 6.24992C16.5909 7.82492 15.3409 9.10825 13.7826 9.16659C13.7159 9.15825 13.6409 9.15825 13.5659 9.16659" stroke="#4770FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M3.4666 12.1333C1.44993 13.4833 1.44993 15.6833 3.4666 17.0249C5.75827 18.5583 9.5166 18.5583 11.8083 17.0249C13.8249 15.6749 13.8249 13.4749 11.8083 12.1333C9.52493 10.6083 5.7666 10.6083 3.4666 12.1333Z" stroke="#4770FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M15.2827 16.6667C15.8827 16.5417 16.4494 16.3001 16.916 15.9417C18.216 14.9667 18.216 13.3584 16.916 12.3834C16.4577 12.0334 15.8994 11.8001 15.3077 11.6667" stroke="#4770FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '</svg>';
+
+  public static enter =
+    '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n' +
+    '<path d="M0.5 8C0.5 3.85786 3.85786 0.5 8 0.5H16C20.1421 0.5 23.5 3.85786 23.5 8V16C23.5 20.1421 20.1421 23.5 16 23.5H8C3.85786 23.5 0.5 20.1421 0.5 16V8Z" fill="#F2F3F7"/>\n' +
+    '<path d="M0.5 8C0.5 3.85786 3.85786 0.5 8 0.5H16C20.1421 0.5 23.5 3.85786 23.5 8V16C23.5 20.1421 20.1421 23.5 16 23.5H8C3.85786 23.5 0.5 20.1421 0.5 16V8Z" stroke="#E4E8EA"/>\n' +
+    '<path d="M11.9297 13.9722L13.7068 12.1951L11.9297 10.418" stroke="#6D7885" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M6.59961 12.1953H13.6595" stroke="#6D7885" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M12.1523 6.6001C15.2207 6.6001 17.7059 8.68267 17.7059 12.1536C17.7059 15.6246 15.2207 17.7071 12.1523 17.7071" stroke="#6D7885" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '</svg>';
+
+  public static password =
+    '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">\n' +
+    '<path d="M16.492 12.4416C14.7753 14.1499 12.3169 14.6749 10.1586 13.9999L6.23362 17.9166C5.95028 18.2083 5.39195 18.3833 4.99195 18.3249L3.17528 18.0749C2.57528 17.9916 2.01695 17.4249 1.92528 16.8249L1.67528 15.0083C1.61695 14.6083 1.80862 14.0499 2.08362 13.7666L6.00028 9.84994C5.33362 7.68327 5.85028 5.22494 7.56695 3.5166C10.0253 1.05827 14.017 1.05827 16.4836 3.5166C18.9503 5.97494 18.9503 9.98327 16.492 12.4416Z" stroke="#4770FF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M5.74121 14.575L7.65788 16.4916" stroke="#4770FF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M12.0825 9.16675C12.7729 9.16675 13.3325 8.6071 13.3325 7.91675C13.3325 7.22639 12.7729 6.66675 12.0825 6.66675C11.3922 6.66675 10.8325 7.22639 10.8325 7.91675C10.8325 8.6071 11.3922 9.16675 12.0825 9.16675Z" stroke="#4770FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '</svg>';
+
+  public static settings =
+    '<svg width="18" height="19" viewBox="0 0 18 19" fill="none" xmlns="http://www.w3.org/2000/svg">\n' +
+    '<path d="M8.25244 1.54517H6.75244C3.00244 1.54517 1.50244 3.04517 1.50244 6.79517V11.2952C1.50244 15.0452 3.00244 16.5452 6.75244 16.5452H11.2524C15.0024 16.5452 16.5024 15.0452 16.5024 11.2952V9.79516" stroke="#4770FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M12.0289 2.30999L6.11893 8.21999C5.89393 8.44499 5.66893 8.88749 5.62393 9.20999L5.30143 11.4675C5.18143 12.285 5.75893 12.855 6.57643 12.7425L8.83393 12.42C9.14893 12.375 9.59143 12.15 9.82393 11.925L15.7339 6.01499C16.7539 4.99499 17.2339 3.80999 15.7339 2.30999C14.2339 0.809989 13.0489 1.28999 12.0289 2.30999Z" stroke="#4770FF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M11.1841 3.15747C11.6866 4.94997 13.0891 6.35247 14.8891 6.86247" stroke="#4770FF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '</svg>';
+
+  public static phone =
+    '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">\n' +
+    '<path d="M14.9' +
+    '011 11.9289C14.9011 12.1239 14.8577 12.3243 14.7657 12.5193C14.6736 12.7143 14.5544 12.8985 14.3973 13.0718C14.1319 13.3643 13.8394 13.5756 13.509 13.711C13.184 13.8464 12.8319 13.9168 12.4527 13.9168C11.9002 13.9168 11.3098 13.7868 10.6869 13.5214C10.064 13.256 9.44107 12.8985 8.82357 12.4489C8.20065 11.9939 7.61023 11.4902 7.0469 10.9322C6.48898 10.3689 5.98523 9.7785 5.53565 9.161C5.09148 8.5435 4.73398 7.926 4.47398 7.31391C4.21398 6.69641 4.08398 6.106 4.08398 5.54266C4.08398 5.17433 4.14898 4.82225 4.27898 4.49725C4.40898 4.16683 4.61482 3.8635 4.9019 3.59266C5.24857 3.25141 5.62773 3.0835 6.02857 3.0835C6.18023 3.0835 6.3319 3.116 6.46732 3.181C6.60815 3.246 6.73273 3.3435 6.83023 3.48433L8.0869 5.25558C8.1844 5.391 8.25482 5.51558 8.30357 5.63475C8.35232 5.7485 8.3794 5.86225 8.3794 5.96516C8.3794 6.09516 8.34148 6.22516 8.26565 6.34975C8.19523 6.47433 8.09232 6.60433 7.96232 6.73433L7.55065 7.16225C7.49107 7.22183 7.46398 7.29225 7.46398 7.37891C7.46398 7.42225 7.4694 7.46016 7.48023 7.5035C7.49648 7.54683 7.51273 7.57933 7.52357 7.61183C7.62107 7.79058 7.78898 8.0235 8.02732 8.30516C8.27107 8.58683 8.53107 8.87391 8.81273 9.161C9.10523 9.44808 9.3869 9.7135 9.67398 9.95725C9.95565 10.1956 10.1886 10.3581 10.3727 10.4556C10.3998 10.4664 10.4323 10.4827 10.4702 10.4989C10.5136 10.5152 10.5569 10.5206 10.6057 10.5206C10.6977 10.5206 10.7682 10.4881 10.8277 10.4285L11.2394 10.0222C11.3748 9.88683 11.5048 9.78391 11.6294 9.71891C11.754 9.64308 11.8786 9.60516 12.014 9.60516C12.1169 9.60516 12.2252 9.62683 12.3444 9.67558C12.4636 9.72433 12.5882 9.79475 12.7236 9.88683L14.5165 11.1597C14.6573 11.2572 14.7548 11.371 14.8144 11.5064C14.8686 11.6418 14.9011 11.7772 14.9011 11.9289Z" stroke="#4770FF" stroke-width="1.5" stroke-miterlimit="10"/>\n' +
+    '</svg>';
+
+  public static mail =
+    '<svg width="13" height="13" viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg">\n' +
+    '<path d="M9.20898 11.1043H3.79232C2.16732 11.1043 1.08398 10.2918 1.08398 8.396V4.60433C1.08398 2.7085 2.16732 1.896 3.79232 1.896H9.20898C10.834 1.896 11.9173 2.7085 11.9173 4.60433V8.396C11.9173 10.2918 10.834 11.1043 9.20898 11.1043Z" stroke="#4770FF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '<path d="M9.20768 4.875L7.51226 6.22917C6.95435 6.67333 6.03893 6.67333 5.48101 6.22917L3.79102 4.875" stroke="#4770FF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>\n' +
+    '</svg>';
+
+  public static iconBurger =
+    '<svg width="20" height="16" viewBox="0 0 20 16" fill="none" xmlns="http://www.w3.org/2000/svg">\n' +
+    '<rect width="20" height="2" rx="1" fill="#22223A"/>\n' +
+    '<rect y="7" width="20" height="2" rx="1" fill="#22223A"/>\n' +
+    '<rect y="14" width="20" height="2" rx="1" fill="#22223A"/>\n' +
+    '</svg>';
+
+  public static iconSearch =
+    '<svg width="23" height="23" viewBox="0 0 23 23" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9.64705 18.2941C14.4227 18.2941 18.2941 14.4227 18.2941 9.64705C18.2941 4.87141 14.4227 1 9.64705 1C4.87141 1 1 4.87141 1 9.64705C1 14.4227 4.87141 18.2941 9.64705 18.2941Z" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10"/><path d="M15.7969 15.8235L21.9733 21.9999" stroke="#22223A" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round"/></svg>';
 }

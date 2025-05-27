@@ -1,0 +1,113 @@
+import { ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TabsComponent } from '@ui/components/tabs/tabs.component';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { SwiperOptions } from 'swiper/types';
+import { LucideAngularModule } from 'lucide-angular';
+import { ButtonComponent } from '@ui/components/buttons/button/button.component';
+import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component';
+import { CardComponent } from '@ui/components/card/card.component';
+import { ImgComponent } from '@ui/components/img/img.component';
+import { GlobalService } from '../../../../../../common/global-service';
+
+@Component({
+	selector: 'ets-contacts-tabs',
+	imports: [
+		CommonModule,
+		TabsComponent,
+		LucideAngularModule,
+		ButtonComponent,
+		SwiperComponent,
+		CardComponent,
+		ImgComponent,
+	],
+	templateUrl: './contacts-tabs.component.html',
+	styleUrl: './contacts-tabs.component.scss',
+	changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ContactsTabsComponent implements OnInit, OnDestroy {
+	@Input() data!: any | undefined;
+	public carouselOptionsBrands: any;
+	public userUrlImg: string = this.globalService.userImg;
+
+	constructor(
+		public globalService: GlobalService,
+		private sanitizer: DomSanitizer,
+	) {
+		this.checkScreenSize();
+	}
+
+	sanitizeUrl(url: string): SafeResourceUrl {
+		return this.sanitizer.bypassSecurityTrustResourceUrl(url);
+	}
+
+	isDesktop = true;
+	isContactVisible = true;
+
+	ngOnInit() {
+		window.addEventListener('resize', this.checkScreenSize.bind(this));
+		this.carouselOptions();
+	}
+
+	ngOnDestroy() {
+		window.removeEventListener('resize', this.checkScreenSize.bind(this));
+	}
+
+	checkScreenSize() {
+		this.isDesktop = window.innerWidth > 768;
+	}
+
+	toggleContactVisibility() {
+		this.isContactVisible = !this.isContactVisible;
+	}
+
+	carouselOptions(): any {
+		// if (this.managers.length > 0) {
+		return (this.carouselOptionsBrands = {
+			items: 8,
+			loop: true,
+			margin: 12,
+			nav: false,
+			dots: false,
+			autoplay: true,
+			autoplayTimeout: 3000,
+			responsiveRefreshRate: 200,
+			smartSpeed: 1000,
+			animateOut: 'fadeOut',
+			animateIn: 'fadeIn',
+			responsive: {
+				0: { items: 1, autoWidth: false },
+				360: { items: 1, autoWidth: false },
+				400: { items: 2, autoWidth: false },
+				600: { items: 3, autoWidth: false },
+			},
+		});
+		// }
+	}
+
+	swiperOptionsBrands: SwiperOptions = {
+		slidesPerView: 1,
+		spaceBetween: 10,
+		pagination: {
+			clickable: true,
+		},
+		breakpoints: {
+			'@0.00': {
+				slidesPerView: 1,
+				spaceBetween: 10,
+			},
+			'@0.75': {
+				slidesPerView: 2,
+				spaceBetween: 20,
+			},
+			'@1.00': {
+				slidesPerView: 3,
+				spaceBetween: 40,
+			},
+			'@1.50': {
+				slidesPerView: 4,
+				spaceBetween: 50,
+			},
+		},
+	};
+}

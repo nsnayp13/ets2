@@ -1,28 +1,37 @@
-<ets-card class="login" radius="8px">
+<lib-card class="login" radius="4px">
 	<div class="login-header">
-		<ets-icon height="30" name="iconLogo" class="logo-icon"></ets-icon>
-		<ets-headline size="h2" weight="semi-bold">Регистрация</ets-headline>
-		<ets-caption>Укажите реальные данные, на почту мы отправим ваш пароль. Телефон останется только у нас
-		</ets-caption>
+		<lib-icon height="30" name="logo" class="logo-icon"></lib-icon>
+		<lib-headline size="h2" weight="semi-bold">Регистрация</lib-headline>
+		<lib-caption>Укажите реальные данные, на почту мы отправим ваш пароль. Телефон останется только у нас
+		</lib-caption>
 	</div>
-	<form class="login-form" [formGroup]="loginForm">
+	<form class="login-form flex gap-2" [formGroup]="loginForm">
 		<fieldset class="login-form-inputs">
-			<ets-input size="small" formControlName="login" placeholder="Email"
-                 error="{{ loginForm.getError('unauthorized') }}"></ets-input>
+			<lib-input size="small" formControlName="login" placeholder="Email"
+                 error="{{ loginForm.getError('unauthorized') }}"></lib-input>
 
-			<ets-select size="small"
-						error="{{ loginForm.getError('unauthorized') }}"></ets-select>
+			<lib-select size="sm"
+						error="{{ loginForm.getError('unauthorized') }}"></lib-select>
 
-			<ets-phone-input size="medium"></ets-phone-input>
-
-			<div class="registration">
-				<ets-caption [routerLink]="['/auth/sign-in']">Я уже зарегистрирован</ets-caption>
-				<ets-caption [routerLink]="['/auth/forgot-password']">Изменить пароль</ets-caption>
-			</div>
+			<lib-phone-input size="medium"></lib-phone-input>
 		</fieldset>
-		<ets-button size="small" type="primary" (click)="onSubmit()" [disabled]="loading">Зарегистрироваться
-		</ets-button>
+
+    <lib-button
+      class="flex justify-center"
+      label="Зарегистрироваться"
+      color="blue"
+      size="md"
+      (buttonClicked)="onSubmit()"
+      [disabled]="false"
+    ></lib-button>
+
+    <div class="registration justify-center">
+      <lib-caption [routerLink]="['/auth/sign-in']">Я уже зарегистрирован</lib-caption>
+      <lib-caption [routerLink]="['/auth/forgot-password']">Изменить пароль</lib-caption>
+    </div>
+
 	</form>
-</ets-card>
+
+</lib-card>
 
 

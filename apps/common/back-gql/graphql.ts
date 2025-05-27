@@ -1,0 +1,150 @@
+import { gql } from 'apollo-angular';
+export type Maybe<T> = T | null;
+export type InputMaybe<T> = Maybe<T>;
+export type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
+export type MakeOptional<T, K extends keyof T> = Omit<T, K> & { [SubKey in K]?: Maybe<T[SubKey]> };
+export type MakeMaybe<T, K extends keyof T> = Omit<T, K> & { [SubKey in K]: Maybe<T[SubKey]> };
+export type MakeEmpty<T extends { [key: string]: unknown }, K extends keyof T> = { [_ in K]?: never };
+export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+/** All built-in and custom scalars, mapped to their actual values */
+export type Scalars = {
+  ID: { input: string; output: string; }
+  String: { input: string; output: string; }
+  Boolean: { input: boolean; output: boolean; }
+  Int: { input: number; output: number; }
+  Float: { input: number; output: number; }
+  /** A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format. */
+  DateTime: { input: any; output: any; }
+};
+
+export type ComponentRightModel = {
+  __typename?: 'ComponentRightModel';
+  id: Scalars['Int']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+};
+
+export type Mutation = {
+  __typename?: 'Mutation';
+  deletePartner: Scalars['Boolean']['output'];
+};
+
+
+export type MutationDeletePartnerArgs = {
+  id: Scalars['Int']['input'];
+};
+
+export type Order = {
+  __typename?: 'Order';
+  comment?: Maybe<Scalars['String']['output']>;
+  dateCreate: Scalars['DateTime']['output'];
+  id: Scalars['Int']['output'];
+  items?: Maybe<Array<OrderItem>>;
+  sum?: Maybe<Scalars['Float']['output']>;
+};
+
+export type OrderItem = {
+  __typename?: 'OrderItem';
+  brand?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+  offerId?: Maybe<Scalars['Float']['output']>;
+  price?: Maybe<Scalars['Float']['output']>;
+  priceId?: Maybe<Scalars['Float']['output']>;
+  productId?: Maybe<Scalars['Float']['output']>;
+  qty?: Maybe<Scalars['Float']['output']>;
+};
+
+export type Partner = {
+  __typename?: 'Partner';
+  address?: Maybe<Scalars['String']['output']>;
+  email?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  map?: Maybe<Scalars['String']['output']>;
+  shortName?: Maybe<Scalars['String']['output']>;
+  telephone?: Maybe<Scalars['String']['output']>;
+  timezone?: Maybe<Scalars['Int']['output']>;
+  title?: Maybe<Scalars['String']['output']>;
+  warehouseCode?: Maybe<Scalars['String']['output']>;
+  workTime?: Maybe<Scalars['String']['output']>;
+};
+
+export type ProductHitHistory = {
+  __typename?: 'ProductHitHistory';
+  brand?: Maybe<Scalars['String']['output']>;
+  dateCreate: Scalars['DateTime']['output'];
+  id: Scalars['Float']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+  productId?: Maybe<Scalars['Float']['output']>;
+};
+
+export type ProductSearch = {
+  __typename?: 'ProductSearch';
+  brand?: Maybe<Scalars['String']['output']>;
+  crossInPartner: Scalars['Boolean']['output'];
+  crossInStock: Scalars['Boolean']['output'];
+  department?: Maybe<Scalars['Float']['output']>;
+  hitId: Scalars['Float']['output'];
+  hitKey?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Float']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+  productInPartner: Scalars['Boolean']['output'];
+  productInStock: Scalars['Boolean']['output'];
+  stockType?: Maybe<StockType>;
+  total?: Maybe<Scalars['Float']['output']>;
+};
+
+export type ProfileModel = {
+  __typename?: 'ProfileModel';
+  componentRights?: Maybe<Array<ComponentRightModel>>;
+  id: Scalars['Int']['output'];
+};
+
+export type Query = {
+  __typename?: 'Query';
+  orders: Array<Order>;
+  partner: Partner;
+  partners: Array<Partner>;
+  productHitHistory: Array<ProductHitHistory>;
+  productSearch: Array<ProductSearch>;
+  profile: ProfileModel;
+  users: Array<User>;
+};
+
+
+export type QueryPartnerArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
+export type QueryProductSearchArgs = {
+  query: Scalars['String']['input'];
+};
+
+/** Тип наличия товара */
+export enum StockType {
+  CrossInPartner = 'CROSS_IN_PARTNER',
+  CrossInStock = 'CROSS_IN_STOCK',
+  NoOne = 'NO_ONE',
+  ProductInPartner = 'PRODUCT_IN_PARTNER',
+  ProductInStock = 'PRODUCT_IN_STOCK'
+}
+
+export type User = {
+  __typename?: 'User';
+  active?: Maybe<Scalars['Boolean']['output']>;
+  customerId?: Maybe<Scalars['Float']['output']>;
+  departmentId?: Maybe<Scalars['Float']['output']>;
+  email?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  lastName?: Maybe<Scalars['String']['output']>;
+  name: Scalars['String']['output'];
+  partner?: Maybe<Partner>;
+  partnerId?: Maybe<Scalars['Float']['output']>;
+  phoneWork?: Maybe<Scalars['String']['output']>;
+  secondName?: Maybe<Scalars['String']['output']>;
+  showInListManager?: Maybe<Scalars['Boolean']['output']>;
+  showInMonitor?: Maybe<Scalars['Boolean']['output']>;
+};

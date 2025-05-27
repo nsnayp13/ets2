@@ -1,0 +1,99 @@
+import { EntityManager, QBFilterQuery, raw } from '@mikro-orm/postgresql';
+import { RealizationEntity } from './realization.entity';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { RealizationFilterDto } from './realization-filter.dto';
+import { RealizationSummaryFilterDto } from './realization-summary-filter.dto';
+import { GroupBy } from './realization-filter.output';
+
+@Injectable()
+export class RealizationService {
+	constructor(private em: EntityManager) {}
+
+	getFilterQuery(filter: RealizationFilterDto): QBFilterQuery<RealizationEntity> {
+		const q: QBFilterQuery<RealizationEntity> = {};
+
+		if (filter.productIds) {
+			q.realizationProducts = { product: { id: { $in: filter.productIds } } };
+		}
+
+		if (filter.brandIds) {
+			q.realizationProducts = { product: { brand: { id: { $in: filter.brandIds } } } };
+		}
+
+		if (filter.period) {
+			q.period = { $gte: filter.period[0], $lte: filter.period[1] };
+		}
+
+		return q;
+	}
+
+	async filter(filter: RealizationFilterDto) {
+		const qb = this.em.createQueryBuilder(RealizationEntity);
+		qb.where(this.getFilterQuery(filter));
+		return await qb.getResult();
+	}
+
+	async summary(filter: RealizationSummaryFilterDto) {
+		const qb = this.em.createQueryBuilder(RealizationEntity, 'real');
+
+		qb.leftJoin('partner', 'partner')
+			.leftJoin('realizationProducts', 'rp')
+			.leftJoin('rp.product', 'product')
+			.leftJoin('product.brand', 'brand');
+
+		const groupBy = [];
+
+		if (filter?.groupBy) {
+			if (filter.groupBy.includes(GroupBy.AUTHOR)) {
+				qb.addSelect('real.author_id as authorId');
+				groupBy.push('real.author_id');
+			}
+			if (filter.groupBy.includes(GroupBy.BRAND)) {
+				qb.addSelect('brand.id as brandId');
+				groupBy.push('brand.id');
+			}
+			if (filter.groupBy.includes(GroupBy.PRODUCT)) {
+				qb.addSelect('product.id as productId');
+				groupBy.push('product.id');
+			}
+			if (filter.groupBy.includes(GroupBy.DEPARTMENT)) {
+				qb.addSelect('partner.id as departmentId');
+				groupBy.push('partner.id');
+			}
+			if (filter.groupBy.includes(GroupBy.DAY)) {
+				qb.addSelect(raw(`real.period::date as day`));
+				groupBy.push(raw('real.period::date'));
+				//.orderBy(raw('0 asc'));
+			}
+			if (filter.groupBy.includes(GroupBy.MONTH)) {
+				qb.addSelect(raw(`date_trunc('month',real.period)::date as month`));
+				groupBy.push(raw(`date_trunc('month',real.period)::date`));
+				//.orderBy(raw('0 asc'));
+			}
+			if (filter.groupBy.includes(GroupBy.YEAR)) {
+				qb.addSelect(raw(`date_trunc('year',real.period)::date as year`));
+				groupBy.push(raw(`date_trunc('year',real.period)::date`));
+				//.orderBy(raw('0 asc'));
+			}
+			if (groupBy.length > 0) {
+				qb.groupBy(groupBy);
+			}
+		}
+
+		qb.where(this.getFilterQuery(filter));
+		return (
+			await qb
+				.addSelect(raw('sum(rp.sum::int)'))
+				.addSelect(raw('sum(rp.cost_sum::int) as costsum'))
+				.addSelect(
+					raw(
+						'((sum(rp.sum::float) - sum(rp.cost_sum::float))/sum(rp.cost_sum::float)*100) as margin',
+					),
+				)
+				.execute()
+		).map((i: any) => ({
+			...i,
+			...{ sum: +i.sum, costsum: +i.costsum, margin: Math.round(+i.margin) },
+		}));
+	}
+}

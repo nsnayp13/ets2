@@ -1,0 +1,6 @@
+{
+  "name": "dev-extreme",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "prefix": "ets",
+  "sourceRoot": "apps/dev-extreme/src"
+}

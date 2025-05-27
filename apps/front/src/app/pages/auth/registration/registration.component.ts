@@ -9,14 +9,14 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthenticationService } from '@app/core/services/authentication.service';
 import { untilDestroyed } from '@ngneat/until-destroy';
-import { ButtonComponent } from '@app/shared/components/buttons/button/button.component';
-import { CaptionComponent } from '@app/shared/components/typography/caption/caption.component';
-import { CardComponent } from '@app/shared/components/card/card.component';
-import { HeadlineComponent } from '@app/shared/components/typography/headline/headline.component';
-import { IconComponent } from '@app/shared/components/icon/icon.component';
-import { InputComponent } from '@app/shared/components/inputs/input/input.component';
-import { SelectComponent } from '@app/shared/components/select/select.component';
-import { PhoneInputComponent } from '@app/shared/components/inputs/phone-input/phone-input.component';
+import { ButtonComponent } from '@ui/components/buttons/button/button.component';
+import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
+import { CardComponent } from '@ui/components/card/card.component';
+import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
+import { IconComponent } from '@ui/components/icon/icon.component';
+import { InputComponent } from '@ui/components/inputs/input/input.component';
+import { SelectComponent } from '@ui/components/select/select.component';
+import { PhoneInputComponent } from '@ui/components/inputs/phone-input/phone-input.component';
 
 @Component({
 	selector: 'ets-registration',

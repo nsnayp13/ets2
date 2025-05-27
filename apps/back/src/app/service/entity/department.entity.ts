@@ -12,12 +12,11 @@ export class DepartmentEntity {
 	@Property({ length: 100, nullable: true })
 	title: string | null;
 
-	// @ManyToOne({
-	//     entity: () => DepartmentEntity, nullable:
-	//       true
-	//   }
-	// )
-	// parent: DepartmentEntity | null;
+	@ManyToOne({
+		entity: () => DepartmentEntity,
+		nullable: true,
+	})
+	parent: DepartmentEntity | null;
 
 	@ManyToOne({ entity: () => UserEntity, nullable: true, fieldName: 'head_user_id' })
 	userHead: UserEntity | null;

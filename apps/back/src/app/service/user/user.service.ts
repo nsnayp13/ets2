@@ -3,12 +3,14 @@ import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { UserCreateDto, UserUpdateDto } from './user.dto';
 import { UserEntity } from './user.entity';
+import { MikroORM } from '@mikro-orm/core';
 
 @Injectable()
 export class UserService {
 	constructor(
 		private readonly em: EntityManager,
 		@InjectRepository(UserEntity) private userRepo: EntityRepository<UserEntity>,
+		private readonly orm: MikroORM,
 	) {}
 
 	getRepo() {

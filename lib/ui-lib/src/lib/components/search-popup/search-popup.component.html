@@ -1,0 +1,30 @@
+<div *ngIf="isOpen" class="fixed inset-0 flex justify-center items-center z-50">
+  <!-- Затемнённая подложка -->
+  <div class="absolute inset-0" style="background-color: rgba(0,0,0,0.5);" (click)="closePopup()"></div>
+
+  <!-- Окно поиска -->
+  <div class="relative bg-white p-6 rounded-sm shadow-lg w-96 z-10">
+    <div class="flex justify-between items-center mb-4">
+      <h2 class="text-lg font-semibold">Поиск</h2>
+      <button (click)="closePopup()" class="text-gray-500 hover:text-black">✕</button>
+    </div>
+
+    <input
+      type="text"
+      [(ngModel)]="query"
+      (input)="search()"
+      placeholder="Введите запрос..."
+      class="w-full p-2 border border-gray-300 rounded-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+    />
+
+    <ul class="mt-4">
+      <li *ngFor="let result of results" class="p-2 hover:bg-gray-100">
+        <a [href]="result.url" class="text-blue-600">{{ result.title }}</a>
+      </li>
+    </ul>
+
+    <p *ngIf="query && results.length === 0" class="text-gray-500 mt-2">
+      Ничего не найдено.
+    </p>
+  </div>
+</div>

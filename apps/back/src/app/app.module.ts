@@ -1,11 +1,11 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { microOrmConfigDev } from '@ets/db-config';
 
 import { BullModule } from '@nestjs/bullmq';
 import { RedisConfig } from '@ets/config';
-import { MikroOrmModule } from '@mikro-orm/nestjs';
+import { MikroOrmMiddleware, MikroOrmModule } from '@mikro-orm/nestjs';
 import { UserController } from './controller/user.controller';
 import { CallProviderController } from './controller/call-provider.controller';
 import { UserExtController } from './controller/user-ext.controller';
@@ -19,7 +19,7 @@ import { UserMapper } from './service/user/user.mapper';
 import { UserExtMapper } from './service/user-ext/user-ext.mapper';
 import { Ka1cController } from './controller/ka1c.controller';
 import { ClientService } from './service/client/client.service';
-import { ContractorService } from './service/client/contractor.service';
+import { ContractorService } from './service/client/contractor/contractor.service';
 import { ClientEntity } from './service/entity/client.entity';
 import { AddressEntity } from './service/entity/address.entity';
 import { ContractorEntity } from './service/entity/contractor.entity';
@@ -30,36 +30,35 @@ import { ClientAccountEntity } from './service/entity/client-account.entity';
 import { CompanyEntity } from './service/entity/company.entity';
 import { ContactEntity } from './service/entity/contact.entity';
 import { ContactPhoneEntity } from './service/entity/contact-phone.entity';
-import { PartnerEntity } from './service/entity/partner.entity';
+import { PartnerEntity } from './service/department/partner.entity';
 import { JwtModule } from '@nestjs/jwt';
 import { JWT_SECRET } from './const/jwt.secret';
 import { ProductController } from './controller/product.controller';
 import { ProductEntity } from './service/testEntity/product.entity';
-import { OfferEntity } from './service/testEntity/offer.entity';
+import { OfferEntity } from './service/offer/offer.entity';
 import { BrandEntity } from './service/testEntity/brand.entity';
 import { PartnerMapEntity } from './service/testEntity/partner-map.entity';
 import { DiscountBrandEntity } from './service/entity/discount-brand.entity';
 import { AccountEntity } from './service/entity/account.entity';
 import { ProductService } from './service/product/product.service';
-import { OfferQb } from './service/offer/offer-qb.service';
+import { OfferQb } from './service/offer/offer.qb';
 import { OfferService } from './service/offer/offer.service';
 import { OfferController } from './controller/offer.controller';
 import { CallController } from './controller/call.controller';
 import { DepartmentEntity } from './service/entity/department.entity';
 import { PassportModule } from '@nestjs/passport';
 import { JwtStrategy } from './service/jwt/jwt.strategy';
-import { jwtConstants } from './service/jwt/constants';
 import { AuthController } from './controller/auth.controller';
 import { AuthService } from './service/jwt/auth.service';
 import { JwtService } from './service/jwt/jwt.service';
 import { ClientQb } from './service/client/client.qb';
-import { RealizationEntity } from './service/testEntity/realization.entity';
-import { RealizationProductEntity } from './service/testEntity/realization-product.entity';
+import { RealizationEntity } from './service/realization/realization.entity';
+import { RealizationProductEntity } from './service/realization-product/realization-product.entity';
 import { CallEntity } from './service/entity/call.entity';
 import { ClientResponsibleMonthHistoryService } from './service/client/client-responsible-report/client-responsible-month-history.service';
 import { ClientResponsibleMonthHistoryEntity } from './service/client/client-responsible-report/client-responsible-month-history.entity';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ClientController } from './controller/client.controller';
+import { ClientController } from './service/client/client.controller';
 import { MeetingEntity } from './service/client/meeting.entity';
 import { AvitoService } from './service/avito/avito.service';
 import { AvitoAdsEntity } from './service/avito/avito-ads.entity';
@@ -69,16 +68,39 @@ import { LeadModule } from './service/client/lead/lead.module';
 import { LeadEntity } from './service/client/lead/entities/lead.entity';
 import { HttpModule } from '@nestjs/axios';
 import { AvitoLocationsEntity } from './service/avito/avito-locations.entity';
+import { ManagerService } from './service/user/manager.service';
+import { RealizationController } from './service/realization/realization.controller';
+// import { RealizationQB } from './service/realization/realization.qb';
+import { RealizationService } from './service/realization/realization.service';
+import { ContractorController } from './service/client/contractor/contractor.controller';
+import { DepartmentController } from './service/department/department.controller';
+import { DepartmentService } from './service/department/department.service';
+import { PlanReportService } from './service/report/plan-report.service';
+import { GraphQLModule } from '@nestjs/graphql';
+import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import { join } from 'path';
+import { PartnerResolver } from './service/department/partner.resolver';
+import { UserResolver } from './service/user/user.resolver';
+import { OrderResolver } from './service/order/order.resolver';
+import { OrderService } from './service/order/order.service';
+import { OrderEntity } from './service/order/order.entity';
+import { ItemEntity } from './service/order/item.entity';
+import { ProductResolver } from './service/product/product.resolver';
+import { HitService } from './service/hit/hit.service';
+import { HitEntity } from './service/hit/hit.entity';
+import { RightsService } from './service/rights/rights.service';
+import { ComponentEntity } from './service/rights/component.entity';
+import { RoleEntity } from './service/rights/role.entity';
+import { ComponentUserEntity } from './service/rights/component-user.entity';
+import { ComponentRoleEntity } from './service/rights/component-role.entity';
+import { ModuleEntity } from './service/rights/module.entity';
+import { ProfileResolver } from './service/profile/profile.resolver';
 
 @Module({
 	imports: [
 		HttpModule,
 		ScheduleModule.forRoot(),
 		PassportModule,
-		JwtModule.register({
-			secret: jwtConstants.secret,
-			signOptions: { expiresIn: '3d' },
-		}),
 		MikroOrmModule.forRoot({ ...microOrmConfigDev }),
 		MikroOrmModule.forFeature([
 			CallProviderEntity,
@@ -111,7 +133,36 @@ import { AvitoLocationsEntity } from './service/avito/avito-locations.entity';
 			AvitoAdsEntity,
 			LeadEntity,
 			AvitoLocationsEntity,
+			OrderEntity,
+			ItemEntity,
+			HitEntity,
+			ComponentEntity,
+			RoleEntity,
+			ComponentUserEntity,
+			ComponentRoleEntity,
+			ModuleEntity,
 		]),
+		GraphQLModule.forRoot<ApolloDriverConfig>({
+			driver: ApolloDriver,
+			autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
+			sortSchema: true,
+		}),
+
+		// GraphQLModule.forRootAsync({
+		// 	driver: ApolloDriver,
+		// 	imports: [MikroOrmModule],
+		// 	useFactory: async (orm: MikroORM) => ({
+		// 		driver: ApolloDriver,
+		// 		autoSchemaFile: join(process.cwd(), 'apps/common/back-graphql-schema.gql'),
+		// 		playground: true,
+		// 		context: ({ req }) => {
+		// 			// Оборачиваем запрос через RequestContext, создавая новый em для запроса
+		// 			RequestContext.create(orm.em, () => {});
+		// 			return { req, orm };
+		// 		},
+		// 	}),
+		// 	inject: [MikroORM],
+		// }),
 
 		BullModule.forRoot({
 			connection: {
@@ -143,6 +194,9 @@ import { AvitoLocationsEntity } from './service/avito/avito-locations.entity';
 		OfferController,
 		CallController,
 		ClientController,
+		RealizationController,
+		ContractorController,
+		DepartmentController,
 	],
 	providers: [
 		AuthService,
@@ -163,6 +217,30 @@ import { AvitoLocationsEntity } from './service/avito/avito-locations.entity';
 		ClientResponsibleMonthHistoryService,
 		AvitoService,
 		LeadModule,
+		ManagerService,
+		RealizationService,
+		DepartmentService,
+		PlanReportService,
+		PartnerResolver,
+		UserResolver,
+		// RealizationQB,
+		OrderResolver,
+		OrderService,
+		ProductResolver,
+		HitService,
+		RightsService,
+		ProfileResolver,
+	],
+	exports: [
+		UserService,
+		RealizationService,
+		DepartmentService,
+		ClientResponsibleMonthHistoryService,
+		PlanReportService,
 	],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+	configure(consumer: MiddlewareConsumer) {
+		consumer.apply(MikroOrmMiddleware).forRoutes('*');
+	}
+}

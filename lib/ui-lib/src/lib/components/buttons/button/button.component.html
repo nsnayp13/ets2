@@ -1,0 +1,16 @@
+<button
+  [ngClass]="{
+    'btn': true,
+    'btn-sm': size === 'sm',
+    'btn-md': size === 'md',
+    'btn-lg': size === 'lg',
+    'btn-primary': type === 'primary',
+    'btn-secondary': type === 'secondary',
+    'btn-danger': type === 'danger',
+    'opacity-50 cursor-not-allowed': disabled
+  }"
+  (click)="handleClick()"
+  [disabled]="disabled">
+  <ng-content></ng-content>
+</button>
+

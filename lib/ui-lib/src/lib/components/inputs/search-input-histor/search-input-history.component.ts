@@ -7,6 +7,7 @@ import {
 	HostListener,
 	Input,
 	OnChanges,
+	OnInit,
 	Output,
 	SimpleChanges,
 	ViewChild,
@@ -20,7 +21,8 @@ import {
 	ProductHitHistory,
 	ProductSearch,
 } from '../../../../../../../apps/common/back-gql/graphql';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, distinctUntilChanged, Observable } from 'rxjs';
+import { CircleStatusComponent } from '../../circle-status/circle-status.component';
 
 @Component({
 	selector: 'lib-search-input-history',
@@ -30,12 +32,13 @@ import { BehaviorSubject, Observable } from 'rxjs';
 		LucideAngularModule,
 		TagComponent,
 		TruncateTextDirective,
+		CircleStatusComponent,
 	],
 	templateUrl: './search-input-history.component.html',
 	styleUrl: './search-input-history.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SearchInputHistoryComponent implements OnChanges {
+export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	searchControl = new FormControl('');
 
 	searchResults$ = new BehaviorSubject<ProductSearch[]>([]);
@@ -54,6 +57,14 @@ export class SearchInputHistoryComponent implements OnChanges {
 
 	constructor(private cdr: ChangeDetectorRef) {}
 
+	public hasValue = false;
+
+	ngOnInit() {
+		this.searchControl.valueChanges.pipe(distinctUntilChanged()).subscribe(value => {
+			this.hasValue = !!value;
+		});
+	}
+
 	ngOnChanges(changes: SimpleChanges): void {
 		if (changes['searchHistoryValues$']?.currentValue) {
 			changes['searchHistoryValues$']?.currentValue.subscribe((value: any) => {
@@ -66,6 +77,10 @@ export class SearchInputHistoryComponent implements OnChanges {
 				this.searchResults$.next(value || []);
 			});
 		}
+	}
+
+	clearSearch() {
+		this.searchControl.setValue('');
 	}
 
 	/**
@@ -81,9 +96,9 @@ export class SearchInputHistoryComponent implements OnChanges {
 			this.searchProduct.emit();
 
 			if (this.searchResults$) {
-				this.searchResults$.pipe().subscribe(data => {
+				this.searchResults$.subscribe(data => {
 					this.showSearch = data.length > 0;
-					this.cdr.detectChanges();
+					this.cdr.markForCheck();
 				});
 			}
 		}
@@ -99,7 +114,7 @@ export class SearchInputHistoryComponent implements OnChanges {
 		if (this.searchHistoryResults$) {
 			this.searchHistoryResults$.pipe().subscribe(data => {
 				this.showHistory = data.length > 0;
-				this.cdr.detectChanges(); // Принудительное обновление
+				this.cdr.detectChanges();
 			});
 		}
 	}

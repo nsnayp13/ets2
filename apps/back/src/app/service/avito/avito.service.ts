@@ -63,9 +63,9 @@ export class AvitoService implements OnApplicationBootstrap {
 
 	private token!: string;
 
-	@Cron(CronExpression.EVERY_HOUR)
+	@Cron(CronExpression.EVERY_DAY_AT_9AM)
 	@CreateRequestContext()
-	async uploadFile() {
+	async uploadFile(part = 0) {
 		// const departmentAddresses = [
 		// 	{
 		// 		id: 1,
@@ -99,7 +99,10 @@ export class AvitoService implements OnApplicationBootstrap {
 		// ];
 
 		const rowData = await this.em.execute(`select *
-                                           from avito_report`);
+                                           from avito_report
+                                           order by product_id, location_id limit 50000
+                                           offset ${part}*50000`);
+
 		const locations = await this.locationsRepo.findAll();
 		// rowData = rowData.filter(
 		// 	i =>
@@ -262,11 +265,24 @@ export class AvitoService implements OnApplicationBootstrap {
 					.join(','),
 			)
 			.join('\n');
-		fs.writeFileSync('/mnt/3data-nas/callrecords/media/avito/avitoLoad.csv', csvBody, 'utf-8');
+		fs.writeFileSync(
+			`/mnt/3data-nas/callrecords/media/avito/avitoLoad${part}.csv`,
+			csvBody,
+			'utf-8',
+		);
 		//fs.writeFileSync('/Users/nsnayp/avitoLoad111111.csv', csvBody, 'utf-8');
 
+		//await this.loadFile();
+
+		const c = await this.em.execute(`select count(*)
+                                     from avito_report `);
+
+		this.logger.debug(`end ${part}, total - ${c[0].count}`);
+
+		if ((part + 1) * 50000 < c[0].count) {
+			return await this.uploadFile(part + 1);
+		}
 		await this.loadFile();
-		this.logger.debug(`end`);
 		return true;
 	}
 

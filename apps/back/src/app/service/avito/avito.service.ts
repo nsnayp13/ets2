@@ -7,6 +7,7 @@ import { AvitoAdsEntity } from './avito-ads.entity';
 import { ProductEntity } from '../testEntity/product.entity';
 import { PartnerEntity } from '../department/partner.entity';
 import { AvitoLocationsEntity } from './avito-locations.entity';
+import { Cron, CronExpression } from '@nestjs/schedule';
 
 type AVITO_ADS = {
 	AvitoId: string;
@@ -62,7 +63,7 @@ export class AvitoService implements OnApplicationBootstrap {
 
 	private token!: string;
 
-	//@Cron(CronExpression.EVERY_DAY_AT_6AM)
+	@Cron(CronExpression.EVERY_HOUR)
 	@CreateRequestContext()
 	async uploadFile() {
 		// const departmentAddresses = [

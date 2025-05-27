@@ -95,6 +95,8 @@ import { ComponentUserEntity } from './service/rights/component-user.entity';
 import { ComponentRoleEntity } from './service/rights/component-role.entity';
 import { ModuleEntity } from './service/rights/module.entity';
 import { ProfileResolver } from './service/profile/profile.resolver';
+import { HitQb } from './service/hit/hit.qb';
+import { PeriodService } from './utils/period.service';
 
 @Module({
 	imports: [
@@ -230,6 +232,8 @@ import { ProfileResolver } from './service/profile/profile.resolver';
 		HitService,
 		RightsService,
 		ProfileResolver,
+		HitQb,
+		PeriodService,
 	],
 	exports: [
 		UserService,

@@ -8,6 +8,9 @@ import { AccountEntity } from '../entity/account.entity';
 import { OfferQb } from '../offer/offer.qb';
 import { OfferFilterType } from './offer-filter.type';
 import { OfferCalculatedType } from './offer-calculated.type';
+import { BasketEntity } from '../order/basket.entity';
+import { BasketService } from '../order/basket.service';
+import { ItemEntity } from '../order/item.entity';
 
 @Injectable()
 export class OfferService {
@@ -19,6 +22,7 @@ export class OfferService {
 		private discountBrandRepo: EntityRepository<DiscountBrandEntity>,
 		@InjectRepository(AccountEntity) private accountRepo: EntityRepository<AccountEntity>,
 		private offerQb: OfferQb,
+		@InjectRepository(ItemEntity) private itemRepo: EntityRepository<ItemEntity>,
 	) {}
 
 	/**
@@ -50,6 +54,7 @@ export class OfferService {
 	async getCalculatedOffers(
 		offers: OfferEntity[],
 		acc: AccountEntity,
+		basket: BasketEntity,
 	): Promise<OfferCalculatedType[]> {
 		const partnerMaps = await this.partnerMapRepo.findAll({ populate: ['to', 'from'] });
 		const account = await this.accountRepo.findOneOrFail(acc.id, {
@@ -60,7 +65,18 @@ export class OfferService {
 			{ populate: ['discount', 'discountNew'] },
 		);
 
-		return offers.map(o => {
+		const itemsBasket = await this.itemRepo.find(
+			{
+				basket,
+				offer: { id: { $in: offers.map(o => o.id) } },
+				status: { code: 'B.' },
+			},
+			{ populate: ['offer'] },
+		);
+
+		return offers.map<OfferCalculatedType>(o => {
+			const basketItem = itemsBasket.find(item => item.offer.id === o.id);
+
 			const vector = partnerMaps.find(
 				p =>
 					p.to.id === account.clientAccount.client.department.id &&
@@ -82,6 +98,15 @@ export class OfferService {
 				rest: o.rest,
 				priceListId: o.priceList.id,
 				inSale: o.priceList.status === 'Wk' && o.isActual === true && o.rest > 0,
+				basketPrice: basketItem?.price,
+				multQtySale: o.multQtySale,
+				delivery: {
+					air: {
+						priceSum: vector.airPrice,
+						days: vector.airTimeframe,
+					},
+					days: vector.srok ?? 0,
+				},
 			};
 		});
 	}

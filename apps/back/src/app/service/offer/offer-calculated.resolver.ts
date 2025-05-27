@@ -10,6 +10,7 @@ import { AccountEntity } from '../entity/account.entity';
 import { Period } from '../../utils/period.service';
 import { OfferService } from './offer.service';
 import { ProductService } from '../product/product.service';
+import { BasketService } from '../order/basket.service';
 
 @Resolver(() => OfferCalculated)
 @UseGuards(AuthGuard)
@@ -19,6 +20,7 @@ export class OfferCalculatedResolver {
 		private hitService: HitService,
 		private offerService: OfferService,
 		private productService: ProductService,
+		private basketService: BasketService,
 	) {}
 
 	@Query(() => [OfferCalculated])
@@ -27,6 +29,7 @@ export class OfferCalculatedResolver {
 		@Context() ctx: { req: { user: { email: string; id: number } } },
 		@Args('hitId') hitId: number,
 		@Args('productId') productId: number,
+		@Args('basketId') basketId: number,
 	): Promise<OfferCalculated[]> {
 		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id);
 
@@ -37,12 +40,14 @@ export class OfferCalculatedResolver {
 			throw new HttpException(`Account has no access`, 405);
 		}
 
-		const hit = await this.hitService.getRepo().findOne(hitId, { populate: ['account'] });
+		const basket = await this.basketService.getRepo().findOne({ id: basketId, account });
+		if (!basket) {
+			throw new NotFoundException(`Basket with id ${basketId} not found`);
+		}
+
+		const hit = await this.hitService.getRepo().findOne({ id: hitId, account });
 		if (!hit) {
 			throw new NotFoundException(`Hit with id ${hitId} not found`);
-		}
-		if (hit.account.id !== account.id) {
-			throw new HttpException(`Access denied`, 406);
 		}
 
 		const product = await this.productService.getRepo().findOne(productId);
@@ -50,6 +55,7 @@ export class OfferCalculatedResolver {
 			throw new NotFoundException(`Product with id ${productId} not found`);
 		}
 		// TODO Добавить поле в hit.realized - значчит что hitId уже был использован, чтобы посмотреть предложения по товару
+		// TODO Добавить поле tokenId & ip в hit чтобы понимать кто колотил, а в токен ip
 
 		const hitsCount = await this.hitService
 			.createQb()
@@ -67,7 +73,11 @@ export class OfferCalculatedResolver {
 			inSale: true,
 			crossGroupIdOld: product.crossGroupIdOld,
 		});
-		const offersCalculated = await this.offerService.getCalculatedOffers(offers, account);
+		const offersCalculated = await this.offerService.getCalculatedOffers(
+			offers,
+			account,
+			basket,
+		);
 		offersCalculated.sort((a, b) =>
 			a.srok > b.srok && a.priceCalculated > b.priceCalculated ? 1 : -1,
 		);

@@ -11,6 +11,20 @@ export enum Period {
 
 @Injectable()
 export class PeriodService {
+	utc(date: Date) {
+		return new Date(
+			Date.UTC(
+				date.getFullYear(),
+				date.getMonth(),
+				date.getDate(),
+				date.getHours(),
+				date.getMinutes(),
+				date.getSeconds(),
+				date.getMilliseconds(),
+			),
+		);
+	}
+
 	toDate(period: Period): [Date, Date] {
 		const now = new Date();
 		const start = new Date();
@@ -36,6 +50,6 @@ export class PeriodService {
 			start.setHours(0, 0, 0, 0);
 		}
 
-		return [start, now];
+		return [this.utc(start), this.utc(now)];
 	}
 }

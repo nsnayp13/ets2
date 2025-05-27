@@ -2,18 +2,19 @@ import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { OfferEntity } from '../offer/offer.entity';
 import { AccountEntity } from '../entity/account.entity';
 import { OrderEntity } from './order.entity';
+import { BasketEntity } from './basket.entity';
+import { ItemStatusEntity } from './item-status.entity';
 
 @Entity({ schema: 'ordr', tableName: 'item' })
 export class ItemEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: number;
 
-	// @ManyToOne({
-	// 	entity: () => DItemStatus,
-	// 	nullable: true,
-	// 	index: 'item_idx_status_code',
-	// })
-	// status?: DItemStatus;
+	@ManyToOne({
+		entity: () => ItemStatusEntity,
+		nullable: false,
+	})
+	status?: ItemStatusEntity;
 
 	@Property({ length: 6, nullable: true, defaultRaw: 'now()', fieldName: 'dc' })
 	dateCreate?: Date;
@@ -51,11 +52,12 @@ export class ItemEntity {
 	// @Property({ length: 6, nullable: true })
 	// hitDc?: Date;
 
-	// @ManyToOne({
-	// 	entity: () => Basket,
-	// 	nullable: true,
-	// })
-	// basket?: Basket;
+	@ManyToOne({
+		entity: () => BasketEntity,
+		nullable: true,
+		fieldName: 'basket_id',
+	})
+	basket?: BasketEntity | null;
 
 	// @ManyToOne({
 	// 	entity: () => Hit,

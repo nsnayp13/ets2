@@ -23,6 +23,24 @@ export type ComponentRightModel = {
   name?: Maybe<Scalars['String']['output']>;
 };
 
+export type Kit = {
+  __typename?: 'Kit';
+  brand?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  items?: Maybe<Array<KitWithQnt>>;
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+};
+
+export type KitWithQnt = {
+  __typename?: 'KitWithQnt';
+  brand?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+  qty: Scalars['Int']['output'];
+};
+
 export type Mutation = {
   __typename?: 'Mutation';
   deletePartner: Scalars['Boolean']['output'];
@@ -31,6 +49,21 @@ export type Mutation = {
 
 export type MutationDeletePartnerArgs = {
   id: Scalars['Int']['input'];
+};
+
+export type OfferCalculated = {
+  __typename?: 'OfferCalculated';
+  brand: Scalars['String']['output'];
+  crossGroupId: Scalars['String']['output'];
+  id: Scalars['Float']['output'];
+  inSale: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+  price: Scalars['Float']['output'];
+  priceCalculated: Scalars['Float']['output'];
+  priceListId: Scalars['Float']['output'];
+  productId: Scalars['Float']['output'];
+  rest: Scalars['Float']['output'];
+  srok: Scalars['Float']['output'];
 };
 
 export type Order = {
@@ -98,12 +131,16 @@ export type ProductSearch = {
 
 export type ProfileModel = {
   __typename?: 'ProfileModel';
+  accountId: Scalars['Int']['output'];
   componentRights?: Maybe<Array<ComponentRightModel>>;
-  id: Scalars['Int']['output'];
+  email: Scalars['String']['output'];
+  role: RoleFront;
 };
 
 export type Query = {
   __typename?: 'Query';
+  kits: Array<Kit>;
+  offers: Array<OfferCalculated>;
   orders: Array<Order>;
   partner: Partner;
   partners: Array<Partner>;
@@ -111,6 +148,18 @@ export type Query = {
   productSearch: Array<ProductSearch>;
   profile: ProfileModel;
   users: Array<User>;
+};
+
+
+export type QueryKitsArgs = {
+  productId: Scalars['Float']['input'];
+};
+
+
+export type QueryOffersArgs = {
+  basketId: Scalars['Float']['input'];
+  hitId: Scalars['Float']['input'];
+  productId: Scalars['Float']['input'];
 };
 
 
@@ -122,6 +171,12 @@ export type QueryPartnerArgs = {
 export type QueryProductSearchArgs = {
   query: Scalars['String']['input'];
 };
+
+/** Роли для фронта, чтобы разграничить кто зашел клиент или сотрудник */
+export enum RoleFront {
+  Client = 'CLIENT',
+  Manager = 'MANAGER'
+}
 
 /** Тип наличия товара */
 export enum StockType {

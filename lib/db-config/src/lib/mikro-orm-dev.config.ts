@@ -18,7 +18,7 @@ import {PartnerEntity} from '../../../../apps/back/src/app/service/department/pa
 import {CallProviderEntity} from '../../../../apps/back/src/app/service/call-provider/call-provider.entity';
 import * as fs from 'fs';
 import {BrandEntity} from '../../../../apps/back/src/app/service/testEntity/brand.entity';
-import {ProductEntity} from '../../../../apps/back/src/app/service/testEntity/product.entity';
+import {ProductEntity} from '../../../../apps/back/src/app/service/product/product.entity';
 import {OfferEntity} from '../../../../apps/back/src/app/service/offer/offer.entity';
 import {PartnerMapEntity} from '../../../../apps/back/src/app/service/testEntity/partner-map.entity';
 import {DiscountBrandEntity} from '../../../../apps/back/src/app/service/entity/discount-brand.entity';

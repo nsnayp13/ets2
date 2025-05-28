@@ -34,7 +34,7 @@ import { PartnerEntity } from './service/department/partner.entity';
 import { JwtModule } from '@nestjs/jwt';
 import { JWT_SECRET } from './const/jwt.secret';
 import { ProductController } from './controller/product.controller';
-import { ProductEntity } from './service/testEntity/product.entity';
+import { ProductEntity } from './service/product/product.entity';
 import { OfferEntity } from './service/offer/offer.entity';
 import { BrandEntity } from './service/testEntity/brand.entity';
 import { PartnerMapEntity } from './service/testEntity/partner-map.entity';

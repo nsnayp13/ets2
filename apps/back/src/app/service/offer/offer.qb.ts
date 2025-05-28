@@ -10,7 +10,7 @@ export class OfferQb {
 	constructor(private readonly em: EntityManager) {}
 
 	create(): OfferQb {
-		this.qb = this.em.createQueryBuilder(OfferEntity);
+		this.qb = this.em.createQueryBuilder(OfferEntity, 'o');
 		return this;
 	}
 

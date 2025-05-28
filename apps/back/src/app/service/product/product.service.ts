@@ -26,15 +26,15 @@ export class ProductService {
 		return this.productRepo;
 	}
 
-	async searchByOem(oem: string): Promise<ProductEntity[]> {
-		return this.productRepo.find(
-			{
-				oem: oem.replace(/[^\p{L}\p{N}]/gu, ''),
-				brand: { id: { $ne: 19010 }, treated: true, markDeletion: false },
-			},
-			{ populate: ['crossGroup'] },
-		);
-	}
+	// async searchByOem(oem: string): Promise<ProductEntity[]> {
+	// 	return this.productRepo.find(
+	// 		{
+	// 			oem: oem.replace(/[^\p{L}\p{N}]/gu, ''),
+	// 			brand: { id: { $ne: 19010 }, treated: true, markDeletion: false },
+	// 		},
+	// 		{ populate: ['crossGroup'] },
+	// 	);
+	// }
 
 	async offersActualByProduct(product: ProductEntity) {
 		const crosses = await this.crosses(product);

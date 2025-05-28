@@ -18,11 +18,15 @@ import { BrandEntity } from '../testEntity/brand.entity';
 import { CrossGroupEntity } from '../testEntity/cross-group.entity';
 import { ProductShortName, YaDirectAds } from '@ets/service';
 import { KitMainEntity } from '../kit/kit-main.entity';
+import { StockType } from './product-search.model';
 
 @Entity({ schema: 'prdt', tableName: 'product' })
 export class ProductEntity {
 	@PrimaryKey({ columnType: 'bigint', type: 'int' })
 	id!: number;
+
+	@Property({ persist: false })
+	stockType?: StockType; // или enum, если хочешь
 
 	@Property({ length: 6, defaultRaw: 'now()', fieldName: 'dc' })
 	dateCreate!: Date;

@@ -38,8 +38,8 @@ export class AccountEntity {
 	// @Property({columnType: 'int8', nullable: true})
 	// phone?: string;
 	//
-	// @Property({columnType: 'int2', nullable: true})
-	// maxQueryCount?: number;
+	@Property({ nullable: true, fieldName: 'max_query_count' })
+	maxHitCount?: number | null;
 	//
 	// @Property({columnType: 'int2', nullable: true})
 	// queryByDay?: number;
@@ -50,8 +50,8 @@ export class AccountEntity {
 	// @ManyToOne({entity: () => DDiscountType, fieldName: 'discount_type', nullable: true, ref: true})
 	// discountType?: Ref<DDiscountType>;
 	//
-	// @Property({nullable: true})
-	// active?: boolean;
+	@Property({ nullable: true })
+	active?: boolean;
 	//
 	// @Property({length: 100, nullable: true})
 	// login?: string;

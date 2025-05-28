@@ -13,10 +13,11 @@ import {
 // import {ProductShortName, YaDirectAds} from "../entity_new";
 import { OfferEntity } from '../offer/offer.entity';
 
-import { ProductTypeEntity } from './product-type.entity';
-import { BrandEntity } from './brand.entity';
-import { CrossGroupEntity } from './cross-group.entity';
+import { ProductTypeEntity } from '../testEntity/product-type.entity';
+import { BrandEntity } from '../testEntity/brand.entity';
+import { CrossGroupEntity } from '../testEntity/cross-group.entity';
 import { ProductShortName, YaDirectAds } from '@ets/service';
+import { KitMainEntity } from '../kit/kit-main.entity';
 
 @Entity({ schema: 'prdt', tableName: 'product' })
 export class ProductEntity {
@@ -35,6 +36,9 @@ export class ProductEntity {
 
 	@OneToMany(() => OfferEntity, offer => offer.product)
 	offers = new Collection<OfferEntity>(this);
+
+	@OneToOne(() => KitMainEntity, kit => kit.product)
+	kitMain: KitMainEntity;
 
 	@ManyToOne({
 		entity: () => CrossGroupEntity,

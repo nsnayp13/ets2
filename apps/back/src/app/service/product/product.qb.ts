@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager, QueryBuilder } from '@mikro-orm/postgresql';
 
-import { ProductEntity } from '../testEntity/product.entity';
+import { ProductEntity } from './product.entity';
 
 @Injectable()
 export class ProductQb {

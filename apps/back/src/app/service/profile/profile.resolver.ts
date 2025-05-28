@@ -1,7 +1,7 @@
-import { Resolver, Query, Context } from '@nestjs/graphql';
+import { Context, Query, Resolver } from '@nestjs/graphql';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { RightsService } from '../rights/rights.service';
-import { ProfileModel } from './profile.model';
+import { ProfileModel, RoleFront } from './profile.model';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { UserEntity } from '../user/user.entity';
 import { ComponentRightModel } from '../rights/component-right.model';
@@ -23,13 +23,16 @@ export class ProfileResolver {
 		@Context() ctx: { req: { user: { email: string; id: number } } },
 	): Promise<ProfileModel> {
 		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id);
-
 		if (!account) {
 			throw new NotFoundException(`Account with id ${ctx.req.user.id} not found`);
 		}
 		const user = await this.em.getRepository(UserEntity).findOne({ customerId: account.id });
 
-		const profile: ProfileModel = { id: user.id };
+		const profile: ProfileModel = {
+			accountId: account.id,
+			email: account.email,
+			role: user ? RoleFront.MANAGER : RoleFront.CLIENT,
+		};
 
 		if (user) {
 			const components = await this.rightsService.getComponentsByUser(user);

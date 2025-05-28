@@ -69,8 +69,7 @@ export class ProductResolver {
 			.withBrand()
 			.searchByOem(query)
 			.filterActiveBrand()
-			.qb.andWhere({ id: 1778, brand: { $ne: null } })
-			.getResult();
+			.qb.getResult();
 
 		const hit = new HitEntity();
 		hit.account = account;

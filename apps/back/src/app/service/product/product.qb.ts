@@ -24,7 +24,7 @@ export class ProductQb {
 		return this;
 	}
 
-	searchByOem(oem: string) {
+	filterOem(oem: string) {
 		this.qb.andWhere({
 			oem: oem.replace(/[^\p{L}\p{N}]/gu, ''),
 			//brand: { id: { $ne: 19010 }, treated: true, markDeletion: false },

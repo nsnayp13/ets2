@@ -33,7 +33,7 @@ export type ComponentRightModel = {
 export type Kit = {
   __typename?: 'Kit';
   brand?: Maybe<Scalars['String']['output']>;
-  id: Scalars['Int']['output'];
+  id: Scalars['Float']['output'];
   items?: Maybe<Array<KitWithQnt>>;
   name?: Maybe<Scalars['String']['output']>;
   oem?: Maybe<Scalars['String']['output']>;
@@ -42,7 +42,7 @@ export type Kit = {
 export type KitWithQnt = {
   __typename?: 'KitWithQnt';
   brand?: Maybe<Scalars['String']['output']>;
-  id: Scalars['Int']['output'];
+  id: Scalars['Float']['output'];
   name?: Maybe<Scalars['String']['output']>;
   oem?: Maybe<Scalars['String']['output']>;
   qty: Scalars['Int']['output'];
@@ -122,16 +122,12 @@ export type ProductHitHistory = {
 export type ProductSearch = {
   __typename?: 'ProductSearch';
   brand?: Maybe<Scalars['String']['output']>;
-  crossInPartner: Scalars['Boolean']['output'];
-  crossInStock: Scalars['Boolean']['output'];
   department?: Maybe<Scalars['Float']['output']>;
   hitId: Scalars['Float']['output'];
   hitKey?: Maybe<Scalars['String']['output']>;
   id: Scalars['Float']['output'];
   name?: Maybe<Scalars['String']['output']>;
   oem?: Maybe<Scalars['String']['output']>;
-  productInPartner: Scalars['Boolean']['output'];
-  productInStock: Scalars['Boolean']['output'];
   stockType?: Maybe<StockType>;
   total?: Maybe<Scalars['Float']['output']>;
 };

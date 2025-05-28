@@ -67,7 +67,7 @@ export class ProductResolver {
 			.create()
 			.withStockTypes([account.clientAccount.client.department.id])
 			.withBrand()
-			.searchByOem(query)
+			.filterOem(query)
 			.filterActiveBrand()
 			.qb.getResult();
 

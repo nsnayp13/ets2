@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
+import { EntityManager, EntityRepository, raw, sql } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { MikroORM } from '@mikro-orm/core';
 import { AccountEntity } from './account.entity';
@@ -13,6 +13,8 @@ export class AccountService {
 	) {}
 
 	async search(query: string) {
-		return this.accountRepo.find({ id: { $contains: query } });
+		return this.em
+			.createQueryBuilder(AccountEntity, 'account')
+			.where(raw(`account.id::text LIKE '%${query}%'`));
 	}
 }

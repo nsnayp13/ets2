@@ -107,6 +107,7 @@ import { KitResolver } from './service/kit/kit.resolver';
 import { KitService } from './service/kit/kit.service';
 import { AccountResolver } from './service/account/account.resolver';
 import { AccountService } from './service/account/account.service';
+import { ProductQb } from './service/product/product.qb';
 
 @Module({
 	imports: [
@@ -254,6 +255,7 @@ import { AccountService } from './service/account/account.service';
 		KitService,
 		AccountResolver,
 		AccountService,
+		ProductQb,
 	],
 	exports: [
 		UserService,

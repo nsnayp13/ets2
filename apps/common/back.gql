@@ -12,6 +12,22 @@ A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date
 """
 scalar DateTime
 
+type Kit {
+  brand: String
+  id: Int!
+  items: [KitWithQnt!]
+  name: String
+  oem: String
+}
+
+type KitWithQnt {
+  brand: String
+  id: Int!
+  name: String
+  oem: String
+  qty: Int!
+}
+
 type Mutation {
   deletePartner(id: Int!): Boolean!
 }
@@ -89,12 +105,15 @@ type ProductSearch {
 }
 
 type ProfileModel {
+  accountId: Int!
   componentRights: [ComponentRightModel!]
-  id: Int!
+  email: String!
+  role: RoleFront!
 }
 
 type Query {
-  offers(hitId: Float!, productId: Float!): [OfferCalculated!]!
+  kits(productId: Float!): [Kit!]!
+  offers(basketId: Float!, hitId: Float!, productId: Float!): [OfferCalculated!]!
   orders: [Order!]!
   partner(id: Int!): Partner!
   partners: [Partner!]!
@@ -102,6 +121,12 @@ type Query {
   productSearch(query: String!): [ProductSearch!]!
   profile: ProfileModel!
   users: [User!]!
+}
+
+"""Роли для фронта, чтобы разграничить кто зашел клиент или сотрудник"""
+enum RoleFront {
+  CLIENT
+  MANAGER
 }
 
 """Тип наличия товара"""

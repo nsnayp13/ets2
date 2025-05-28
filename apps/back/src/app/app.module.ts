@@ -98,6 +98,13 @@ import { ProfileResolver } from './service/profile/profile.resolver';
 import { HitQb } from './service/hit/hit.qb';
 import { PeriodService } from './utils/period.service';
 import { OfferCalculatedResolver } from './service/offer/offer-calculated.resolver';
+import { BasketService } from './service/order/basket.service';
+import { BasketEntity } from './service/order/basket.entity';
+import { KitEntity } from './service/kit/kit.entity';
+import { KitMainEntity } from './service/kit/kit-main.entity';
+import { ItemStatusEntity } from './service/order/item-status.entity';
+import { KitResolver } from './service/kit/kit.resolver';
+import { KitService } from './service/kit/kit.service';
 
 @Module({
 	imports: [
@@ -144,6 +151,10 @@ import { OfferCalculatedResolver } from './service/offer/offer-calculated.resolv
 			ComponentUserEntity,
 			ComponentRoleEntity,
 			ModuleEntity,
+			BasketEntity,
+			KitEntity,
+			KitMainEntity,
+			ItemStatusEntity,
 		]),
 		GraphQLModule.forRoot<ApolloDriverConfig>({
 			driver: ApolloDriver,
@@ -236,6 +247,9 @@ import { OfferCalculatedResolver } from './service/offer/offer-calculated.resolv
 		HitQb,
 		PeriodService,
 		OfferCalculatedResolver,
+		BasketService,
+		KitResolver,
+		KitService,
 	],
 	exports: [
 		UserService,

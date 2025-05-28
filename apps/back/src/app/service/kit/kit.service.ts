@@ -23,7 +23,7 @@ export class KitService {
 					product: {
 						crossGroup: {
 							products: {
-								kitsMain: {
+								kitMain: {
 									$or: [{ product }, { parts: { product } }],
 									isVisible: true,
 								},

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import { JwtService as JwtServiceNest } from '@nestjs/jwt';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { AccountEntity } from '../entity/account.entity';
+import { AccountEntity } from '../account/account.entity';
 import { JwtRefreshTokenEntity } from './jwt-refresh-token.entity';
 import { jwtConstants } from './constants';
 

@@ -2,7 +2,7 @@ import { HttpException, Injectable, UnauthorizedException } from '@nestjs/common
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import * as bcrypt from 'bcrypt';
-import { AccountEntity } from '../entity/account.entity';
+import { AccountEntity } from '../account/account.entity';
 import { JwtRefreshTokenEntity } from './jwt-refresh-token.entity';
 import { PartnerEntity } from '../department/partner.entity';
 import { JwtService } from './jwt.service';

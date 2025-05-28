@@ -4,7 +4,7 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { OfferEntity } from './offer.entity';
 import { PartnerMapEntity } from '../testEntity/partner-map.entity';
 import { DiscountBrandEntity } from '../entity/discount-brand.entity';
-import { AccountEntity } from '../entity/account.entity';
+import { AccountEntity } from '../account/account.entity';
 import { OfferQb } from '../offer/offer.qb';
 import { OfferFilterType } from './offer-filter.type';
 import { OfferCalculatedType } from './offer-calculated.type';

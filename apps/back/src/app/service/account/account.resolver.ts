@@ -1,0 +1,38 @@
+import { Args, Context, Query, Resolver } from '@nestjs/graphql';
+import { CreateRequestContext } from '@mikro-orm/core';
+import { EntityManager } from '@mikro-orm/postgresql';
+import { AuthGuard } from '../../guards/auth.guard';
+import { NotFoundException, UseGuards } from '@nestjs/common';
+import { AccountEntity } from '../account/account.entity';
+
+import { AccountService } from './account.service';
+import { AccountSearch } from './account-search.model';
+
+@Resolver()
+@UseGuards(AuthGuard)
+export class AccountResolver {
+	constructor(
+		private readonly em: EntityManager,
+		private accountService: AccountService,
+	) {}
+
+	@Query(() => [AccountSearch])
+	@CreateRequestContext()
+	async accountSearch(
+		@Context() ctx: { req: { user: { email: string; id: number } } },
+		@Args('query') query: string,
+	): Promise<AccountSearch[]> {
+		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id);
+		if (!account) {
+			throw new NotFoundException(`Account with id ${ctx.req.user.id} not found`);
+		}
+
+		const accounts = await this.accountService.search(query);
+
+		return accounts.map(account => ({
+			id: account.id,
+			active: account.active,
+			email: account.email,
+		}));
+	}
+}

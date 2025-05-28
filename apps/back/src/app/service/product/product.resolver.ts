@@ -5,7 +5,7 @@ import { AuthGuard } from '../../guards/auth.guard';
 import { NotFoundException, UseGuards } from '@nestjs/common';
 import { ProductService } from './product.service';
 import { ProductSearch, StockType } from './product-search.model';
-import { AccountEntity } from '../entity/account.entity';
+import { AccountEntity } from '../account/account.entity';
 import { OfferService } from '../offer/offer.service';
 import { ProductHitHistory } from './product-hit-history.model';
 import { HitService } from '../hit/hit.service';

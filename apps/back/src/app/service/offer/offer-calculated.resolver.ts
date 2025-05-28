@@ -6,7 +6,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 
 import { CreateRequestContext } from '@mikro-orm/core';
 import { HitService } from '../hit/hit.service';
-import { AccountEntity } from '../entity/account.entity';
+import { AccountEntity } from '../account/account.entity';
 import { Period } from '../../utils/period.service';
 import { OfferService } from './offer.service';
 import { ProductService } from '../product/product.service';

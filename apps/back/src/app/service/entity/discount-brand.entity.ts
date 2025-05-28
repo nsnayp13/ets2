@@ -1,5 +1,5 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
-import { AccountEntity } from './account.entity';
+import { AccountEntity } from '../account/account.entity';
 import { BrandEntity } from '../testEntity/brand.entity';
 import { DiscountEntity } from '../testEntity/discount.entity';
 

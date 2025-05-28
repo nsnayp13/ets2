@@ -2,6 +2,12 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+type AccountSearch {
+  active: Boolean!
+  email: String!
+  id: Int!
+}
+
 type ComponentRightModel {
   id: Int!
   name: String
@@ -112,6 +118,7 @@ type ProfileModel {
 }
 
 type Query {
+  accountSearch(query: String!): [AccountSearch!]!
   kits(productId: Float!): [Kit!]!
   offers(basketId: Float!, hitId: Float!, productId: Float!): [OfferCalculated!]!
   orders: [Order!]!

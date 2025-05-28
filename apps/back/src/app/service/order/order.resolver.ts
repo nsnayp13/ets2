@@ -6,7 +6,7 @@ import { Order } from './order.model';
 import { AuthGuard } from '../../guards/auth.guard';
 import { NotFoundException, UseGuards } from '@nestjs/common';
 import { UserService } from '../user/user.service';
-import { AccountEntity } from '../entity/account.entity';
+import { AccountEntity } from '../account/account.entity';
 
 @Resolver(() => Order)
 @UseGuards(AuthGuard)

@@ -1,6 +1,6 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { OfferEntity } from '../offer/offer.entity';
-import { AccountEntity } from '../entity/account.entity';
+import { AccountEntity } from '../account/account.entity';
 import { OrderEntity } from './order.entity';
 import { BasketEntity } from './basket.entity';
 import { ItemStatusEntity } from './item-status.entity';

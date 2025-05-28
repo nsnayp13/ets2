@@ -7,7 +7,7 @@ import { UserEntity } from '../user/user.entity';
 import { ComponentRightModel } from '../rights/component-right.model';
 import { NotFoundException, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
-import { AccountEntity } from '../entity/account.entity';
+import { AccountEntity } from '../account/account.entity';
 
 @Resolver()
 @UseGuards(AuthGuard)

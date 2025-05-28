@@ -17,6 +17,13 @@ export type Scalars = {
   DateTime: { input: any; output: any; }
 };
 
+export type AccountSearch = {
+  __typename?: 'AccountSearch';
+  active: Scalars['Boolean']['output'];
+  email: Scalars['String']['output'];
+  id: Scalars['Int']['output'];
+};
+
 export type ComponentRightModel = {
   __typename?: 'ComponentRightModel';
   id: Scalars['Int']['output'];
@@ -139,6 +146,7 @@ export type ProfileModel = {
 
 export type Query = {
   __typename?: 'Query';
+  accountSearch: Array<AccountSearch>;
   kits: Array<Kit>;
   offers: Array<OfferCalculated>;
   orders: Array<Order>;
@@ -148,6 +156,11 @@ export type Query = {
   productSearch: Array<ProductSearch>;
   profile: ProfileModel;
   users: Array<User>;
+};
+
+
+export type QueryAccountSearchArgs = {
+  query: Scalars['String']['input'];
 };
 
 

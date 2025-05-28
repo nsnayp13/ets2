@@ -22,7 +22,7 @@ import {ProductEntity} from '../../../../apps/back/src/app/service/product/produ
 import {OfferEntity} from '../../../../apps/back/src/app/service/offer/offer.entity';
 import {PartnerMapEntity} from '../../../../apps/back/src/app/service/testEntity/partner-map.entity';
 import {DiscountBrandEntity} from '../../../../apps/back/src/app/service/entity/discount-brand.entity';
-import {AccountEntity} from '../../../../apps/back/src/app/service/entity/account.entity';
+import {AccountEntity} from '../../../../apps/back/src/app/service/account/account.entity';
 import {ProductShortName, YaDirectAds} from '@ets/service';
 import {DepartmentEntity} from '../../../../apps/back/src/app/service/entity/department.entity';
 import {JwtRefreshTokenEntity} from '../../../../apps/back/src/app/service/jwt/jwt-refresh-token.entity';

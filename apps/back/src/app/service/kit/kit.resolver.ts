@@ -3,7 +3,7 @@ import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { AuthGuard } from '../../guards/auth.guard';
 import { NotFoundException, UseGuards } from '@nestjs/common';
-import { AccountEntity } from '../entity/account.entity';
+import { AccountEntity } from '../account/account.entity';
 import { KitService } from './kit.service';
 import { Kit } from './kit.model';
 import { ProductService } from '../product/product.service';

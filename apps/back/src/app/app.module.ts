@@ -39,7 +39,7 @@ import { OfferEntity } from './service/offer/offer.entity';
 import { BrandEntity } from './service/testEntity/brand.entity';
 import { PartnerMapEntity } from './service/testEntity/partner-map.entity';
 import { DiscountBrandEntity } from './service/entity/discount-brand.entity';
-import { AccountEntity } from './service/entity/account.entity';
+import { AccountEntity } from './service/account/account.entity';
 import { ProductService } from './service/product/product.service';
 import { OfferQb } from './service/offer/offer.qb';
 import { OfferService } from './service/offer/offer.service';
@@ -105,6 +105,8 @@ import { KitMainEntity } from './service/kit/kit-main.entity';
 import { ItemStatusEntity } from './service/order/item-status.entity';
 import { KitResolver } from './service/kit/kit.resolver';
 import { KitService } from './service/kit/kit.service';
+import { AccountResolver } from './service/account/account.resolver';
+import { AccountService } from './service/account/account.service';
 
 @Module({
 	imports: [
@@ -250,6 +252,8 @@ import { KitService } from './service/kit/kit.service';
 		BasketService,
 		KitResolver,
 		KitService,
+		AccountResolver,
+		AccountService,
 	],
 	exports: [
 		UserService,

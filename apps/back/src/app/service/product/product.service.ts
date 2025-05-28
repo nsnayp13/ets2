@@ -5,7 +5,7 @@ import { OfferEntity } from '../offer/offer.entity';
 import { ProductEntity } from './product.entity';
 import { PartnerMapEntity } from '../testEntity/partner-map.entity';
 import { DiscountBrandEntity } from '../entity/discount-brand.entity';
-import { AccountEntity } from '../entity/account.entity';
+import { AccountEntity } from '../account/account.entity';
 import { OfferQb } from '../offer/offer.qb';
 
 @Injectable()

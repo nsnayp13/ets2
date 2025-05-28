@@ -1,5 +1,5 @@
 import { Entity, OneToOne, PrimaryKey, Property } from '@mikro-orm/core';
-import { ClientAccountEntity } from './client-account.entity';
+import { ClientAccountEntity } from '../entity/client-account.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'customer' })
 export class AccountEntity {

@@ -8,7 +8,7 @@ import { ProductEntity } from '../service/product/product.entity';
 import { OfferEntity } from '../service/offer/offer.entity';
 import { PartnerMapEntity } from '../service/testEntity/partner-map.entity';
 import { DiscountBrandEntity } from '../service/entity/discount-brand.entity';
-import { AccountEntity } from '../service/entity/account.entity';
+import { AccountEntity } from '../service/account/account.entity';
 import { ProductService } from '../service/product/product.service';
 import { OfferService } from '../service/offer/offer.service';
 import { ClientService } from '../service/client/client.service';

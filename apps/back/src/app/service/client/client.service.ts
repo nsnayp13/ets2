@@ -14,7 +14,7 @@ import { ContractorEntity } from '../entity/contractor.entity';
 import { RealizationEntity } from '../realization/realization.entity';
 import { RealizationService } from '../realization/realization.service';
 import { ClientFilterDto } from './client-filter.dto';
-import { AccountEntity } from '../entity/account.entity';
+import { AccountEntity } from '../account/account.entity';
 import { PartnerEntity } from '../department/partner.entity';
 
 @Injectable()

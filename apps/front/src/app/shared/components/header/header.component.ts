@@ -6,7 +6,7 @@ import {
 	inject,
 	ViewChild,
 } from '@angular/core';
-import { CurrencyPipe, NgClass, NgForOf, NgIf } from '@angular/common';
+import { AsyncPipe, CurrencyPipe, NgClass, NgForOf, NgIf } from '@angular/common';
 import { MenuComponent } from '../menu/menu.component';
 import { IconComponent } from '@ui/components/icon/icon.component';
 import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
@@ -17,13 +17,13 @@ import { TooltipComponent } from '@ui/components/tooltip/tooltip.component';
 import { TruncateTextDirective } from '../../directives/truncate-text.directive';
 import { FormsModule } from '@angular/forms';
 import { SelectComponent } from '@ui/components/select/select.component';
-import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-histor/search-input-history.component';
 import { SearchInputComponent } from '@ui/components/inputs/search-input/search-input.component';
 import { Router, RouterLink } from '@angular/router';
 import { LocalStorageService } from '../../../core/services/local-storage.service';
 import { SearchHeaderService } from './services/search-header.service';
 import { ProductHitHistory, ProductSearch } from '../../../../../../common/back-gql/graphql';
 import { Observable } from 'rxjs';
+import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-history/search-input-history.component';
 
 @Component({
 	selector: 'ets-header',
@@ -45,6 +45,8 @@ import { Observable } from 'rxjs';
 		SearchInputComponent,
 		NgIf,
 		RouterLink,
+		SearchInputHistoryComponent,
+		AsyncPipe,
 	],
 	templateUrl: './header.component.html',
 	styleUrl: './header.component.scss',
@@ -56,6 +58,7 @@ export class HeaderComponent {
 	@ViewChild('buttonRef', { static: false }) buttonRef: ElementRef | undefined;
 
 	public productSearchResult$!: Observable<ProductSearch[]>;
+	public accountSearchResult$!: Observable<any>;
 	public productHistorySearchResult$!: Observable<ProductHitHistory[]>;
 
 	isMenuOpen = false; // Управление состоянием бургер-меню
@@ -165,5 +168,11 @@ export class HeaderComponent {
 
 	searchHistoryProduct() {
 		this.productHistorySearchResult$ = this.store.getHistoryProductSearch();
+	}
+
+	onValueChanged($event: string) {
+		if ($event) {
+			this.accountSearchResult$ = this.store.getAccountSearch($event);
+		}
 	}
 }

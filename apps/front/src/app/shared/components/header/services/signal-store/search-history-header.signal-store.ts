@@ -1,8 +1,8 @@
 import { inject } from '@angular/core';
 import { patchState, signalStore, withHooks, withMethods, withState } from '@ngrx/signals';
 import { updateState, withDevtools } from '@angular-architects/ngrx-toolkit';
-import { ProductHitHistory } from '../../../../../../../common/back-gql/graphql';
-import { SearchHistoryHeaderUseCase } from './search-history-header.use-case';
+import { ProductHitHistory } from '../../../../../../../../common/back-gql/graphql';
+import { SearchHistoryHeaderUseCase } from '../use-case/search-history-header.use-case';
 
 interface ProductHistorySearchState {
 	productHistorySearch: ProductHitHistory[];
@@ -28,7 +28,6 @@ export const ProductHistorySearchStore = signalStore(
 
 				productHistorySearchUseCase.execute().subscribe({
 					next: (result: any) => {
-						console.log('result', result);
 						updateState(store, '[ProductHistorySearch] История поиска в header', {
 							productHistorySearch: result ?? [],
 							loading: false,

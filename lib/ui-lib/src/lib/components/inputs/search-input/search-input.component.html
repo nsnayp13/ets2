@@ -3,23 +3,23 @@
 <div class="input-container">
   <input
     type="text"
+    [formControl]="searchControl"
     [placeholder]="placeholder"
-    [disabled]="disabled"
     (input)="onChange($event)"
     [ngClass]="getClasses()"
     #input
     class="border p-2 w-full rounded focus:ring-0 focus:ring-blue-500"
   />
 
-  <div #searchContainer class="search-result absolute w-full bg-white shadow-md rounded mt-1 z-10" *ngIf="found.length">
+  <div #searchContainer class="search-result absolute w-full bg-white shadow-md rounded mt-1 z-10" *ngIf="items.length">
     <ng-container *ngIf="customTemplate; else defaultTemplate">
-      <ng-container *ngFor="let item of found">
+      <ng-container *ngFor="let item of items">
         <ng-container *ngTemplateOutlet="customTemplate; context: { $implicit: item }"></ng-container>
       </ng-container>
     </ng-container>
 
     <ng-template #defaultTemplate>
-      <div *ngFor="let item of found"
+      <div *ngFor="let item of items"
            class="p-2 cursor-pointer hover:bg-gray-100">
         {{ item.name }}
       </div>
@@ -29,4 +29,4 @@
 
 <lib-caption *ngIf="error" class="error-text text-red-500">{{ error }}</lib-caption>
 
-<div *ngIf="found.length" class="overlay fixed inset-0 bg-black opacity-10" (click)="clearResults()"></div>
+<div *ngIf="items.length" class="overlay fixed inset-0 bg-black opacity-10" (click)="clearResults()"></div>

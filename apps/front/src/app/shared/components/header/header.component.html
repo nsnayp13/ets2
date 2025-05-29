@@ -97,7 +97,8 @@
                 label="Выбор клиента"
                 size="md"
                 placeholder="Поиск по названию, инн, email и тд"
-                [items]="categories"
+                (valueChange)="onValueChanged($event)"
+                [items]="this.accountSearchResult$ | async"
                 [clear]="true"
                 (select)="onCategorySelect($event)"
                 class="w-full"
@@ -105,9 +106,9 @@
 
                 <ng-template let-item>
                   <div class="flex items-center gap-2 p-1 hover:bg-gray-100 cursor-pointer">
-                    <span class="flex-[0]">182</span>
-                    <span class="flex-[5]">{{ item.name }}</span>
-                    <span class="flex-[3]">sintima_likinomail.ru</span>
+                    <span class="flex-[0]">{{ item.id }}</span>
+                    <span class="flex-[5]">Нет компании</span>
+                    <span class="flex-[3]">{{ item.email }}</span>
                     <span class="flex-[2]">нет доступа</span>
                     <span class="cursor-pointer underline hover:text-blue-900 flex-[1]">выбрать</span>
                   </div>

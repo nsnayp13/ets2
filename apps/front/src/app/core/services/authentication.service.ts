@@ -156,7 +156,7 @@ export class AuthenticationService {
 			const expires = new Date(exp ?? 0 * 1000);
 			const timeout = expires.getTime() - Date.now() - 60 * 1000;
 
-			console.log('timeout', timeout);
+			console.log('startRefreshToken timeout', timeout);
 			this.refreshTokenTimeout = setTimeout(() => this.refreshToken().subscribe(), timeout);
 		}
 	}

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { StockType } from '../../../../../../apps/common/back-gql/graphql';
 
 @Component({
 	selector: 'lib-circle-status',
@@ -9,23 +10,17 @@ import { CommonModule } from '@angular/common';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CircleStatusComponent {
-	@Input() productInStock: boolean | null | undefined;
-	@Input() crossInStock: boolean | null | undefined;
-	@Input() productInPartner: boolean | null | undefined;
-	@Input() crossInPartner: boolean | null | undefined;
+	@Input() stockType: StockType | null | undefined;
 
 	getStatusColor(): string {
-		if (this.productInStock || this.crossInStock) {
-			return 'bg-green-500';
-		}
-		if (
-			!this.productInStock &&
-			!this.crossInStock &&
-			!this.productInPartner &&
-			!this.crossInPartner
-		) {
-			return 'bg-red-500';
-		}
-		return 'bg-gray-300';
+		return this.stockType
+			? {
+					CROSS_IN_STOCK: 'bg-green-500',
+					PRODUCT_IN_STOCK: 'bg-green-500',
+					PRODUCT_IN_PARTNER: 'bg-yellow-500',
+					CROSS_IN_PARTNER: 'bg-yellow-500',
+					NO_ONE: 'bg-gray-500',
+				}[this.stockType] || 'bg-gray-500'
+			: 'bg-gray-500';
 	}
 }

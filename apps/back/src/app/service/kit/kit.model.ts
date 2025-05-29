@@ -1,14 +1,14 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
-import { ProductBase } from '../product/product-base.model';
+import { ProductStockModel } from '../product/product-stock.model';
 
 @ObjectType()
-export class KitWithQnt extends ProductBase {
+export class KitWithQnt extends ProductStockModel {
 	@Field(() => Int)
 	qty: number;
 }
 
 @ObjectType()
-export class Kit extends ProductBase {
+export class Kit extends ProductStockModel {
 	@Field(() => [KitWithQnt], { nullable: true })
 	items?: KitWithQnt[];
 }

@@ -1,11 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-	EntityManager,
-	LoadStrategy,
-	QBFilterQuery,
-	QueryBuilder,
-	raw,
-} from '@mikro-orm/postgresql';
+import { EntityManager, QBFilterQuery, QueryBuilder, raw } from '@mikro-orm/postgresql';
 import { ProductEntity } from './product.entity';
 import { OfferQb } from '../offer/offer.qb';
 import { StockType } from './product-search.model';
@@ -13,14 +7,16 @@ import { StockType } from './product-search.model';
 @Injectable()
 export class ProductQb {
 	qb: QueryBuilder<ProductEntity>;
+	alias = 'p';
 
 	constructor(
 		private readonly em: EntityManager,
 		private offerQb: OfferQb,
 	) {}
 
-	create() {
-		this.qb = this.em.createQueryBuilder(ProductEntity, 'p');
+	create(alias = 'p') {
+		this.alias = alias;
+		this.qb = this.em.createQueryBuilder(ProductEntity, this.alias);
 		return this;
 	}
 
@@ -49,7 +45,7 @@ export class ProductQb {
 	}
 
 	withBrand(): ProductQb {
-		this.qb.leftJoinAndSelect('p.brand', 'brand');
+		this.qb.leftJoinAndSelect(`${this.alias}.brand`, 'brand');
 		return this;
 	}
 
@@ -59,14 +55,14 @@ export class ProductQb {
 			.create()
 			.filter({ inStock: true, departmentToIds, inSale: true })
 			.qb.select(raw('1'))
-			.andWhere('o.product_id = p.id')
+			.andWhere(`o.product_id = ${this.alias}.id`)
 			.limit(1);
 
 		const inPartnerSubQuery = this.offerQb
 			.create()
 			.filter({ inPartner: true, departmentToIds, inSale: true })
 			.qb.select(raw('1'))
-			.andWhere('o.product_id = p.id')
+			.andWhere(`o.product_id = ${this.alias}.id`)
 			.limit(1);
 
 		const groupInStockSubQuery = this.offerQb
@@ -79,8 +75,8 @@ export class ProductQb {
 			.qb.select(raw('1'))
 			.join('o.product', 'p12') // обязательно alias, чтобы не путать с внешним p
 			.join('p12.crossGroup', 'cg12')
-			.andWhere('cg12.id = p.cross_group_id') // взять crossGroup текущего товара
-			.andWhere('p12.id != p.id') // исключить текущий товар
+			.andWhere(`cg12.id = ${this.alias}.cross_group_id`) // взять crossGroup текущего товара
+			.andWhere(`p12.id != ${this.alias}.id`) // исключить текущий товар
 			//.count();
 			.limit(1);
 
@@ -94,12 +90,12 @@ export class ProductQb {
 			.qb.select(raw('1'))
 			.join('o.product', 'p12') // обязательно alias, чтобы не путать с внешним p
 			.join('p12.crossGroup', 'cg12')
-			.andWhere('cg12.id = p.cross_group_id') // взять crossGroup текущего товара
-			.andWhere('p12.id != p.id') // исключить текущий товар
+			.andWhere(`cg12.id = ${this.alias}.cross_group_id`) // взять crossGroup текущего товара
+			.andWhere(`p12.id != ${this.alias}.id`) // исключить текущий товар
 			.limit(1);
 
 		// Добавляем CASE выражение как виртуальное поле
-		this.qb.addSelect('p.*');
+		this.qb.addSelect(`${this.alias}.*`);
 		this.qb.addSelect(
 			raw(`CASE
 

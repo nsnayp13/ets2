@@ -51,6 +51,8 @@ import {RoleEntity} from "../../../../apps/back/src/app/service/rights/role.enti
 import {ComponentUserEntity} from "../../../../apps/back/src/app/service/rights/component-user.entity";
 import {ComponentRoleEntity} from "../../../../apps/back/src/app/service/rights/component-role.entity";
 import {ModuleEntity} from "../../../../apps/back/src/app/service/rights/module.entity";
+import {KitMainEntity} from "../../../../apps/back/src/app/service/kit/kit-main.entity";
+import {KitEntity} from "../../../../apps/back/src/app/service/kit/kit.entity";
 
 let envPath = process.env.LOCAL_ROOT_PATH
   ? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env')
@@ -114,6 +116,8 @@ export const microOrmConfigDev: Options = {
     ComponentUserEntity,
     ComponentRoleEntity,
     ModuleEntity,
+    KitEntity,
+    KitMainEntity
   ],
   forceUtcTimezone: true,
   timezone: '+03:00',

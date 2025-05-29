@@ -24,6 +24,7 @@ type Kit {
   items: [KitWithQnt!]
   name: String
   oem: String
+  stockType: StockType
 }
 
 type KitWithQnt {
@@ -32,6 +33,7 @@ type KitWithQnt {
   name: String
   oem: String
   qty: Int!
+  stockType: StockType
 }
 
 type Mutation {

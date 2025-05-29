@@ -41,8 +41,8 @@ export class ProductEntity {
 	@OneToMany(() => OfferEntity, offer => offer.product)
 	offers = new Collection<OfferEntity>(this);
 
-	@OneToOne(() => KitMainEntity, kit => kit.product)
-	kitMain: KitMainEntity;
+	@OneToOne(() => KitMainEntity, kit => kit.product, { nullable: true })
+	kitsMain: KitMainEntity;
 
 	@ManyToOne({
 		entity: () => CrossGroupEntity,

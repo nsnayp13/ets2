@@ -42,7 +42,13 @@ export class ProductEntity {
 	offers = new Collection<OfferEntity>(this);
 
 	@OneToOne(() => KitMainEntity, kit => kit.product, { nullable: true })
-	kitsMain: KitMainEntity;
+	kitMain: KitMainEntity | null;
+
+	// @OneToMany(() => KitMainEntity, offer => offer.product)
+	// kitMain = new Collection<KitMainEntity>(this);
+
+	// @ManyToOne({ entity: () => KitMainEntity, nullable: true })
+	// kitMain: KitMainEntity | null;
 
 	@ManyToOne({
 		entity: () => CrossGroupEntity,

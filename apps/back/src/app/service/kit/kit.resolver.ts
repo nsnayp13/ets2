@@ -36,14 +36,12 @@ export class KitResolver {
 			throw new NotFoundException(`Product with id ${productId} not found`);
 		}
 
+		await this.em.clear();
+
 		const kits = await this.kitQb
 			.create()
 			.filter(productId, [account.clientAccount.client.department.id])
 			.qb.getResult();
-
-		console.log(kits);
-
-		console.log(kits[0].product.stockType, kits[0].parts[0].product.stockType);
 
 		return kits.map<Kit>(kit => ({
 			id: kit.product.id,

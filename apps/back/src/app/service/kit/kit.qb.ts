@@ -19,43 +19,34 @@ export class KitQb {
 
 	filter(id: number, departmentToIds?: number[]) {
 		this.qb
-
 			.leftJoinAndSelect('k.parts', 'parts')
-			.leftJoinAndSelect('parts.product', 'kit_product')
 			.leftJoinAndSelect('k.product', 'kit_main_product')
-			.leftJoinAndSelect('kit_main_product.kitsMain', 'kits_main')
-			.leftJoinAndSelect('kits_main.product', 'kit_main_product2')
-			// .addSelect([raw(`'PRODUCT_IN_STOCK' as "product__stock_type"`)])
-			// .addSelect([raw(`'PRODUCT_IN_PARTNER' as "kit_product__stock_type"`)])
-			.addSelect([
-				raw(`'PRODUCT_IN_STOCK' as "kit_main_product2__stock_type"`),
-				raw(`'PRODUCT_IN_PARTNER' as "kit_product__stock_type"`),
-			])
+			.leftJoinAndSelect('parts.product', 'kit_product')
+			.leftJoinAndSelect('kit_product.brand', 'brand_k')
+			.leftJoinAndSelect('kit_main_product.brand', 'brand_k_m')
 			.where({ product: { id } });
-		// .leftJoinAndSelect('parts.kitMain', 'kit_main')
-		// .leftJoinAndSelect('kit_main.product', 'kit_main_product')
-		// .leftJoinAndSelect('parts.product', 'kit_product');
 
-		//.andWhere('kit_main_product.id = product_k.id');
-		// .populate([{ field: 'parts' }]);
+		const aliasProductQb = 'product_12220';
+		const stockSubQuery = this.productQb
+			.create(aliasProductQb)
+			.withStockTypes(departmentToIds)
+			.qb.where(`${aliasProductQb}.id = kit_main_product.id`); // важно: внешний product.id
 
-		// const aliasProductQb = 'product_12220';
-		// const stockSubQuery = this.productQb
-		// 	.create(aliasProductQb)
-		// 	.withStockTypes(departmentToIds)
-		// 	.qb.where(`${aliasProductQb}.id = product_k.id`); // важно: внешний product.id
+		this.qb.addSelect(
+			raw(`(select stock_type as "kit_main_product__stock_type"
+		                       from (${stockSubQuery.getKnexQuery()})as x1) `),
+		);
 
-		//
-		// const aliasProductQb2 = 'product2';
-		// const stockSubQuery2 = this.productQb
-		// 	.create(aliasProductQb2)
-		// 	.withStockTypes(departmentToIds)
-		// 	.qb.where(`${aliasProductQb2}.id = kit_product.id`); // важно: внешний product.id
-		//
-		// this.qb.addSelect(
-		// 	raw(`(select stock_type as "kit_product__stock_type"
-		//                        from (${stockSubQuery2.getKnexQuery()})as x2) `),
-		// );
+		const aliasProductQb2 = 'product_12221';
+		const stockSubQuery2 = this.productQb
+			.create(aliasProductQb2)
+			.withStockTypes(departmentToIds)
+			.qb.where(`${aliasProductQb2}.id = kit_product.id`); // важно: внешний product.id
+
+		this.qb.addSelect(
+			raw(`(select stock_type as "kit_product__stock_type"
+		                       from (${stockSubQuery2.getKnexQuery()})as x2) `),
+		);
 
 		return this;
 	}

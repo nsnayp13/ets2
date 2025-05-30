@@ -12,19 +12,37 @@ export class KitQb {
 		private readonly productQb: ProductQb,
 	) {}
 
-	create(): KitQb {
-		this.qb = this.em.createQueryBuilder(KitMainEntity, 'k');
+	create(alias = 'k'): KitQb {
+		this.qb = this.em.createQueryBuilder(KitMainEntity, alias);
 		return this;
 	}
 
 	filter(id: number, departmentToIds?: number[]) {
+		// const subQb = this.em
+		// 	.createQueryBuilder(KitMainEntity, 'sk')
+		// 	.leftJoin('sk.parts', 'sk_parts')
+		// 	.leftJoin('sk_parts.product', 'sk_kit_product')
+		// 	.where({ 'sk_kit_product.id': id })
+		// 	.select('sk.kit_id');
+
 		this.qb
+			//.addSelect(['brand_k_m.id', 'brand_k_m.code'])
 			.leftJoinAndSelect('k.parts', 'parts')
 			.leftJoinAndSelect('k.product', 'kit_main_product')
 			.leftJoinAndSelect('parts.product', 'kit_product')
 			.leftJoinAndSelect('kit_product.brand', 'brand_k')
 			.leftJoinAndSelect('kit_main_product.brand', 'brand_k_m')
-			.where({ product: { id } });
+			.where({ $or: [{ 'kit_product.id': id }, { 'kit_main_product.id': id }] });
+		//.where({ 'kit_product.id': id });
+		// .where({
+		// 	'kit_main_product.id': {
+		// 		$in: [
+		// 			56353, 216930, 216925, 216920, 6169547001, 216926, 56281, 216827, 56349,
+		// 			56350, 206694, 206612, 62634, 62635, 62640,
+		// 		],
+		// 	},
+		// });
+		//.where(raw(`kit_main_product.id in ( ${subQb.getKnexQuery()} ) `));
 
 		const aliasProductQb = 'product_12220';
 		const stockSubQuery = this.productQb

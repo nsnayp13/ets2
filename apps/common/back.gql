@@ -4,6 +4,7 @@
 
 type AccountSearch {
   active: Boolean!
+  clientName: String!
   email: String!
   id: Int!
 }

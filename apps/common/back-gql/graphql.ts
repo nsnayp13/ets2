@@ -20,6 +20,7 @@ export type Scalars = {
 export type AccountSearch = {
   __typename?: 'AccountSearch';
   active: Scalars['Boolean']['output'];
+  clientName: Scalars['String']['output'];
   email: Scalars['String']['output'];
   id: Scalars['Int']['output'];
 };

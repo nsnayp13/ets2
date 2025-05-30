@@ -10,4 +10,7 @@ export class AccountSearch {
 
 	@Field(() => Boolean)
 	active: boolean;
+
+	@Field(() => String)
+	clientName: string;
 }

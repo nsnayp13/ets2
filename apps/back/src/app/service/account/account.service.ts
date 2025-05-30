@@ -15,6 +15,6 @@ export class AccountService {
 	async search(query: string) {
 		return this.em
 			.createQueryBuilder(AccountEntity, 'account')
-			.where(raw(`account.id::text LIKE '%${query}%'`));
+			.where(raw(`account.id::text LIKE '${query}%'`));
 	}
 }

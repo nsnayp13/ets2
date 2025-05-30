@@ -11,7 +11,7 @@
     class="border p-2 w-full rounded focus:ring-0 focus:ring-blue-500"
   />
 
-  <div #searchContainer class="search-result absolute w-full bg-white shadow-md rounded mt-1 z-10" *ngIf="items.length">
+  <div #searchContainer class="search-result absolute w-full bg-white shadow-md rounded mt-1 z-10" *ngIf="items">
     <ng-container *ngIf="customTemplate; else defaultTemplate">
       <ng-container *ngFor="let item of items">
         <ng-container *ngTemplateOutlet="customTemplate; context: { $implicit: item }"></ng-container>
@@ -29,4 +29,4 @@
 
 <lib-caption *ngIf="error" class="error-text text-red-500">{{ error }}</lib-caption>
 
-<div *ngIf="items.length" class="overlay fixed inset-0 bg-black opacity-10" (click)="clearResults()"></div>
+<div *ngIf="items" class="overlay fixed inset-0 bg-black opacity-10" (click)="clearResults()"></div>

@@ -24,6 +24,14 @@ import { SearchHeaderService } from './services/search-header.service';
 import { ProductHitHistory, ProductSearch } from '../../../../../../common/back-gql/graphql';
 import { Observable } from 'rxjs';
 import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-history/search-input-history.component';
+import { ProfileGraphqlService } from '../../graphql/profile/profile.graphql';
+import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
+
+enum theme {
+	light = 'light',
+	dark = 'dark',
+	purple = 'purple',
+}
 
 @Component({
 	selector: 'ets-header',
@@ -65,6 +73,8 @@ export class HeaderComponent {
 	isScrolled = false;
 
 	store = inject(SearchHeaderService);
+	storeProfile = inject(ProfileGraphqlService);
+	localStorageSyncService = inject(LocalStorageSyncService);
 
 	constructor(
 		private localStorage: LocalStorageService,
@@ -174,5 +184,31 @@ export class HeaderComponent {
 		if ($event) {
 			this.accountSearchResult$ = this.store.getAccountSearch($event);
 		}
+	}
+
+	selectClient(item: any) {
+		this.storeProfile.getProfile().subscribe(value => {
+			if (value.data.profile.accountId) {
+				const client = {
+					accountId: value.data.profile.accountId,
+					email: value.data.profile.email,
+					role: value.data.profile.role,
+				};
+
+				if (item) {
+					Object.assign(client, {
+						logged_in_as: {
+							id: item.id,
+							email: item.email,
+						},
+					});
+				}
+
+				this.localStorageSyncService.setTheme(theme.purple);
+				this.localStorageSyncService.setUserRole(value.data.profile.role);
+
+				document.body.classList.add('dark-theme');
+			}
+		});
 	}
 }

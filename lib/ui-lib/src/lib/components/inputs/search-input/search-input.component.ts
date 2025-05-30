@@ -6,6 +6,7 @@ import {
 	EventEmitter,
 	HostListener,
 	Input,
+	OnInit,
 	Output,
 	TemplateRef,
 	ViewChild,
@@ -33,7 +34,7 @@ class IFilterOption {}
 	styleUrl: './search-input.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SearchInputComponent {
+export class SearchInputComponent implements OnInit {
 	@Input() label = '';
 	@Input() size: 'sm' | 'md' | 'lg' = 'md';
 	@Input() value = ''; // Начальное значение
@@ -49,6 +50,10 @@ export class SearchInputComponent {
 	@ViewChild('input') inputRef!: ElementRef;
 	@ViewChild('searchContainer') searchContainer!: ElementRef;
 	@ContentChild(TemplateRef) customTemplate!: TemplateRef<any>;
+
+	ngOnInit() {
+		console.log('items', this.items);
+	}
 
 	// found: SearchItem[] = [];
 	selectedItem?: SearchItem;

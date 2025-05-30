@@ -17,7 +17,7 @@ export class KitQb {
 		return this;
 	}
 
-	filter(id: number, departmentToIds?: number[]) {
+	filter(id: number, departmentToId?: number) {
 		// const subQb = this.em
 		// 	.createQueryBuilder(KitMainEntity, 'sk')
 		// 	.leftJoin('sk.parts', 'sk_parts')
@@ -27,12 +27,18 @@ export class KitQb {
 
 		this.qb
 			//.addSelect(['brand_k_m.id', 'brand_k_m.code'])
-			.leftJoinAndSelect('k.parts', 'parts')
-			.leftJoinAndSelect('k.product', 'kit_main_product')
+			.leftJoinAndSelect('k.product', 'kit_main_product1')
+			.leftJoinAndSelect('kit_main_product1.crossGroup', 'crossGroup')
+			.leftJoinAndSelect('crossGroup.products', 'cross')
+			.leftJoinAndSelect('cross.kitMain', 'kit_main')
+			.leftJoinAndSelect('kit_main.product', 'kit_main_product')
+
+			.leftJoinAndSelect('kit_main.parts', 'parts')
+
 			.leftJoinAndSelect('parts.product', 'kit_product')
 			.leftJoinAndSelect('kit_product.brand', 'brand_k')
 			.leftJoinAndSelect('kit_main_product.brand', 'brand_k_m')
-			.where({ $or: [{ 'kit_product.id': id }, { 'kit_main_product.id': id }] });
+			.where({ $or: [{ 'cross.id': id }, { 'kit_main_product.id': id }] });
 		//.where({ 'kit_product.id': id });
 		// .where({
 		// 	'kit_main_product.id': {
@@ -47,7 +53,7 @@ export class KitQb {
 		const aliasProductQb = 'product_12220';
 		const stockSubQuery = this.productQb
 			.create(aliasProductQb)
-			.withStockTypes(departmentToIds)
+			.withStockTypes(departmentToId)
 			.qb.where(`${aliasProductQb}.id = kit_main_product.id`); // важно: внешний product.id
 
 		this.qb.addSelect(
@@ -58,7 +64,7 @@ export class KitQb {
 		const aliasProductQb2 = 'product_12221';
 		const stockSubQuery2 = this.productQb
 			.create(aliasProductQb2)
-			.withStockTypes(departmentToIds)
+			.withStockTypes(departmentToId)
 			.qb.where(`${aliasProductQb2}.id = kit_product.id`); // важно: внешний product.id
 
 		this.qb.addSelect(
@@ -77,7 +83,7 @@ export class KitQb {
 	// 	// Добавляем stock_type подзапрос для основного продукта
 	// }
 
-	withPartsAndStock(departmentToIds?: number[]): KitQb {
+	withPartsAndStock(departmentToId?: number): KitQb {
 		this.qb.leftJoinAndSelect('k.parts', 'parts');
 		this.qb.leftJoinAndSelect('parts.product', 'partProduct');
 
@@ -85,7 +91,7 @@ export class KitQb {
 		const partStockSubQuery = this.productQb
 			.create()
 			.filter({ ids: [1778] })
-			.withStockTypes(departmentToIds)
+			.withStockTypes(departmentToId)
 			.qb.where('p.id = partProduct.id');
 
 		this.qb.addSelect(raw(`(${partStockSubQuery.getKnexQuery()}) as part_product_stock_type`));

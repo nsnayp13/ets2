@@ -20,6 +20,7 @@ scalar DateTime
 
 type Kit {
   brand: String
+  groupId: Float
   id: Float!
   items: [KitWithQnt!]
   name: String
@@ -29,6 +30,7 @@ type Kit {
 
 type KitWithQnt {
   brand: String
+  groupId: Float
   id: Float!
   name: String
   oem: String
@@ -99,6 +101,7 @@ type ProductHitHistory {
 type ProductSearch {
   brand: String
   department: Float
+  groupId: Float
   hitId: Float!
   hitKey: String
   id: Float!

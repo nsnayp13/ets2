@@ -15,31 +15,31 @@ export class KitService {
 		private readonly orm: MikroORM,
 	) {}
 
-	// getKitsByProduct(product: ProductEntity, withCrossesKitMain = false) {
-	// 	// для обычных пользаков найдем только вхождения, а для сотрудников кросы комплектов
-	// 	if (withCrossesKitMain) {
-	// 		return this.kitMainRepo.find(
-	// 			{
-	// 				product: {
-	// 					crossGroup: {
-	// 						products: {
-	// 							kitsMain: {
-	// 								$or: [{ product }, { parts: { product } }],
-	// 								isVisible: true,
-	// 							},
-	// 						},
-	// 					},
-	// 				},
-	// 			},
-	// 			{ populate: ['parts.product', 'product'] },
-	// 		);
-	// 	}
-	// 	return this.kitMainRepo.find(
-	// 		{
-	// 			$or: [{ product }, { parts: { product } }],
-	// 			isVisible: true,
-	// 		},
-	// 		{ populate: ['parts.product', 'product'] },
-	// 	);
-	// }
+	getKitsByProduct(product: ProductEntity, withCrossesKitMain = false) {
+		// для обычных пользаков найдем только вхождения, а для сотрудников кросы комплектов
+		if (withCrossesKitMain) {
+			return this.kitMainRepo.find(
+				{
+					product: {
+						crossGroup: {
+							products: {
+								kitMain: {
+									$or: [{ product }, { parts: { product } }],
+									isVisible: true,
+								},
+							},
+						},
+					},
+				},
+				{ populate: ['parts.product.brand', 'product.brand'] },
+			);
+		}
+		return this.kitMainRepo.find(
+			{
+				$or: [{ product }, { parts: { product } }],
+				isVisible: true,
+			},
+			{ populate: ['parts.product', 'product'] },
+		);
+	}
 }

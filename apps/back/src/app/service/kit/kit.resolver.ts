@@ -8,6 +8,7 @@ import { KitService } from './kit.service';
 import { Kit } from './kit.model';
 import { ProductService } from '../product/product.service';
 import { KitQb } from './kit.qb';
+import { ProductQb } from '../product/product.qb';
 
 @Resolver(() => Kit)
 @UseGuards(AuthGuard)
@@ -17,6 +18,7 @@ export class KitResolver {
 		private kitService: KitService,
 		private productService: ProductService,
 		private kitQb: KitQb,
+		private productQb: ProductQb,
 	) {}
 
 	@Query(() => [Kit])
@@ -36,18 +38,42 @@ export class KitResolver {
 			throw new NotFoundException(`Product with id ${productId} not found`);
 		}
 
-		await this.em.clear();
+		const kits = await this.kitService.getKitsByProduct(product, true);
 
-		const kits = await this.kitQb
+		//await this.em.clear();
+
+		const productIds = new Set<number>();
+
+		kits.forEach(kit => {
+			productIds.add(kit.product.id);
+			kit.parts.map(i => {
+				productIds.add(i.product.id);
+			});
+		});
+
+		const products = await this.productQb
 			.create()
-			.filter(productId, [account.clientAccount.client.department.id])
-			.qb.getResult();
+			.filter({ ids: Array.from(productIds) })
+			.withStockTypes(account.clientAccount.client.department.id).qb;
+
+		kits.forEach(kit => {
+			kit.product.stockType = products.find(p => p.id === kit.product.id).stockType;
+			kit.parts.map(i => {
+				i.product.stockType = products.find(p => p.id === i.product.id).stockType;
+			});
+		});
+
+		// const kits = await this.kitQb
+		// 	.create()
+		// 	.filter(productId, [account.clientAccount.client.department.id])
+		// 	.qb.getResult();
 
 		return kits.map<Kit>(kit => ({
 			id: kit.product.id,
 			oem: kit.product.oem,
 			brand: kit.product.brand.code,
 			name: kit.product.name,
+			groupId: kit.product.crossGroup.id,
 			stockType: kit.product.stockType,
 			items: kit.parts.map(item => ({
 				id: item.product.id,

@@ -49,18 +49,18 @@ export class ProductQb {
 		return this;
 	}
 
-	withStockTypes(departmentToIds?: number[]): ProductQb {
+	withStockTypes(departmentToId?: number): ProductQb {
 		// Подзапрос для товаров в наличии (inStock)
 		const inStockSubQuery = this.offerQb
 			.create()
-			.filter({ inStock: true, departmentToIds, inSale: true })
+			.filter({ inStock: true, departmentToId: departmentToId, inSale: true })
 			.qb.select(raw('1'))
 			.andWhere(`o.product_id = ${this.alias}.id`)
 			.limit(1);
 
 		const inPartnerSubQuery = this.offerQb
 			.create()
-			.filter({ inPartner: true, departmentToIds, inSale: true })
+			.filter({ inPartner: true, departmentToId: departmentToId, inSale: true })
 			.qb.select(raw('1'))
 			.andWhere(`o.product_id = ${this.alias}.id`)
 			.limit(1);
@@ -69,7 +69,7 @@ export class ProductQb {
 			.create()
 			.filter({
 				inStock: true,
-				departmentToIds,
+				departmentToId: departmentToId,
 				inSale: true,
 			})
 			.qb.select(raw('1'))
@@ -84,7 +84,7 @@ export class ProductQb {
 			.create()
 			.filter({
 				inPartner: true,
-				departmentToIds,
+				departmentToId: departmentToId,
 				inSale: true,
 			})
 			.qb.select(raw('1'))

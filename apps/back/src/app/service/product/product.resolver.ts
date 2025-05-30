@@ -65,7 +65,7 @@ export class ProductResolver {
 
 		const products = await this.productQb
 			.create()
-			.withStockTypes([account.clientAccount.client.department.id])
+			.withStockTypes(account.clientAccount.client.department.id)
 			.withBrand()
 			.filterOem(query)
 			.filterActiveBrand()

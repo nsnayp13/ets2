@@ -79,12 +79,12 @@ export class OfferQb {
 		}
 
 		if (filter.inStock !== undefined) {
-			if (filter.departmentToIds?.length) {
+			if (filter.departmentToId) {
 				merge(where, {
 					priceList: {
 						department: {
 							isFrom: {
-								to: { $in: filter.departmentToIds },
+								to: filter.departmentToId,
 								srok: 0,
 							},
 						},
@@ -102,12 +102,12 @@ export class OfferQb {
 		}
 
 		if (filter.inPartner !== undefined) {
-			if (filter.departmentToIds?.length) {
+			if (filter.departmentToId) {
 				merge(where, {
 					priceList: {
 						department: {
 							isFrom: {
-								to: { $in: filter.departmentToIds },
+								to: filter.departmentToId,
 								srok: { $gte: 0 },
 							},
 						},

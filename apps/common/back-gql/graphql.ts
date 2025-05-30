@@ -33,19 +33,23 @@ export type ComponentRightModel = {
 export type Kit = {
   __typename?: 'Kit';
   brand?: Maybe<Scalars['String']['output']>;
+  groupId?: Maybe<Scalars['Float']['output']>;
   id: Scalars['Float']['output'];
   items?: Maybe<Array<KitWithQnt>>;
   name?: Maybe<Scalars['String']['output']>;
   oem?: Maybe<Scalars['String']['output']>;
+  stockType?: Maybe<StockType>;
 };
 
 export type KitWithQnt = {
   __typename?: 'KitWithQnt';
   brand?: Maybe<Scalars['String']['output']>;
+  groupId?: Maybe<Scalars['Float']['output']>;
   id: Scalars['Float']['output'];
   name?: Maybe<Scalars['String']['output']>;
   oem?: Maybe<Scalars['String']['output']>;
   qty: Scalars['Int']['output'];
+  stockType?: Maybe<StockType>;
 };
 
 export type Mutation = {
@@ -123,6 +127,7 @@ export type ProductSearch = {
   __typename?: 'ProductSearch';
   brand?: Maybe<Scalars['String']['output']>;
   department?: Maybe<Scalars['Float']['output']>;
+  groupId?: Maybe<Scalars['Float']['output']>;
   hitId: Scalars['Float']['output'];
   hitKey?: Maybe<Scalars['String']['output']>;
   id: Scalars['Float']['output'];

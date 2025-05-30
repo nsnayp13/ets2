@@ -203,12 +203,11 @@ export class HeaderComponent {
 						},
 					});
 				}
-
-				this.localStorageSyncService.setTheme(theme.purple);
-				this.localStorageSyncService.setUserRole(value.data.profile.role);
-
-				document.body.classList.add('dark-theme');
 			}
+
+			// Вынести в условие выше
+			this.localStorageSyncService.setTheme(theme.purple);
+			this.localStorageSyncService.setUserRole(value.data.profile.role);
 		});
 	}
 }

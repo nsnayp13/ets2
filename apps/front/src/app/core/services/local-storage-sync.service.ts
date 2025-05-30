@@ -5,9 +5,6 @@ import { LocalStorageService } from './local-storage.service';
 export class LocalStorageSyncService {
 	public localStorage = inject(LocalStorageService);
 
-	// public themeClient = localStorage.getItem('client');
-	// public userRoleClient = localStorage.getItem('client');
-
 	// private themeClient: string = JSON.parse(localStorage.getItem('client') || '{}').theme || null;
 	// private userRoleClient: RoleFront =
 	// 	JSON.parse(localStorage.getItem('client') || '{}').role || null;
@@ -15,9 +12,6 @@ export class LocalStorageSyncService {
 	// Signals для состояния
 	theme = signal<string | null>(localStorage.getItem('theme'));
 	userRole = signal<string | null>(localStorage.getItem('userRole'));
-
-	// theme = signal<string | null>(this.themeClient);
-	// userRole = signal<string | null>(this.userRoleClient);
 
 	constructor() {
 		this.initSync();
@@ -54,20 +48,19 @@ export class LocalStorageSyncService {
 	}
 
 	setTheme(theme: string) {
+		console.log('setTheme', theme);
 		localStorage.setItem('theme', theme);
-		if (theme === 'dark') {
-			document.body.classList.add('dark-theme');
-		}
 
 		switch (theme) {
 			case 'purple':
-				document.body.classList.remove('purple-theme');
+				document.body.classList.add('purple');
+				console.log('switch setTheme purple', theme);
 				break;
 			case 'light':
-				document.body.classList.remove('light-theme');
+				document.body.classList.add('light');
 				break;
 			case 'dark':
-				document.body.classList.remove('dark-theme');
+				document.body.classList.add('dark');
 				break;
 		}
 	}

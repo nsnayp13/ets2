@@ -127,6 +127,7 @@ type ProductHitHistory {
 }
 
 type ProductOffer {
+  alternatives: [Alternative!]!
   kits: [Kit!]!
   offers: [OfferCalculated!]!
   product: ProductBase!

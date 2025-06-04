@@ -22,6 +22,10 @@ export class KitService {
 	async getKitWithStockType(product: ProductEntity, account: AccountEntity): Promise<Kit[]> {
 		const kits = await this.getKitsByProduct(product, true);
 
+		if (kits.length === 0) {
+			return [];
+		}
+
 		//await this.em.clear();
 
 		const productIds = new Set<number>();

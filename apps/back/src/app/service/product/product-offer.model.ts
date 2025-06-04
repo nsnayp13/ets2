@@ -1,8 +1,9 @@
-import { Field, Int, ObjectType } from '@nestjs/graphql';
+import { Field, ObjectType } from '@nestjs/graphql';
 
 import { ProductBase } from './product-base.model';
 import { OfferCalculated } from '../offer/offer-calculated.model';
 import { Kit } from '../kit/kit.model';
+import { Alternative } from '../alternative/alternative.model';
 
 @ObjectType()
 export class ProductOffer {
@@ -14,4 +15,7 @@ export class ProductOffer {
 
 	@Field(() => [Kit], { nullable: false })
 	kits: Kit[];
+
+	@Field(() => [Alternative], { nullable: false })
+	alternatives: Alternative[];
 }

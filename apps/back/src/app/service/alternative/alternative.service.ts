@@ -17,29 +17,33 @@ export class AlternativeService {
 
 	async getWithStockType(product: ProductEntity, account: AccountEntity): Promise<Alternative[]> {
 		const alters = await this.getByProduct(product);
-		const productIds = new Set<number>();
 
-		alters.forEach(alter => {
-			productIds.add(alter.product.id);
-		});
+		if (alters.length > 0) {
+			const productIds = new Set<number>();
 
-		const products = await this.productQb
-			.create()
-			.filter({ ids: Array.from(productIds) })
-			.withStockTypes(account.clientAccount.client.department.id).qb;
+			alters.forEach(alter => {
+				productIds.add(alter.product.id);
+			});
 
-		alters.forEach(alter => {
-			alter.product.stockType = products.find(p => p.id === alter.product.id).stockType;
-		});
+			const products = await this.productQb
+				.create()
+				.filter({ ids: Array.from(productIds) })
+				.withStockTypes(account.clientAccount.client.department.id).qb;
 
-		return alters.map<Alternative>(kit => ({
-			id: kit.product.id,
-			oem: kit.product.oem,
-			brand: kit.product.brand.code,
-			name: kit.product.name,
-			qty: 0,
-			stockType: kit.product.stockType,
-		}));
+			alters.forEach(alter => {
+				alter.product.stockType = products.find(p => p.id === alter.product.id).stockType;
+			});
+
+			return alters.map<Alternative>(kit => ({
+				id: kit.product.id,
+				oem: kit.product.oem,
+				brand: kit.product.brand.code,
+				name: kit.product.name,
+				qty: 0,
+				stockType: kit.product.stockType,
+			}));
+		}
+		return [];
 	}
 
 	getByProduct(product: ProductEntity) {

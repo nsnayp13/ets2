@@ -156,6 +156,7 @@ export type ProductHitHistory = {
 
 export type ProductOffer = {
   __typename?: 'ProductOffer';
+  alternatives: Array<Alternative>;
   kits: Array<Kit>;
   offers: Array<OfferCalculated>;
   product: ProductBase;

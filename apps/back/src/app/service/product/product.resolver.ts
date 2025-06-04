@@ -14,6 +14,7 @@ import { HitEntity } from '../hit/hit.entity';
 import { ProductQb } from './product.qb';
 import { ProductOffer } from './product-offer.model';
 import { KitService } from '../kit/kit.service';
+import { AlternativeService } from '../alternative/alternative.service';
 
 @Resolver(() => ProductSearch)
 @UseGuards(AuthGuard)
@@ -26,6 +27,7 @@ export class ProductResolver {
 		private offerQb: OfferQb,
 		private productQb: ProductQb,
 		private kitService: KitService,
+		private alternativeService: AlternativeService,
 	) {}
 
 	@Query(() => [ProductHitHistory])
@@ -132,6 +134,7 @@ export class ProductResolver {
 			.filter({ crossGroupIdOld: product.crossGroupIdOld, inSale: true }).qb;
 
 		const kits = await this.kitService.getKitWithStockType(product, account);
+		const alternatives = await this.alternativeService.getWithStockType(product, account);
 
 		return {
 			product: {
@@ -141,6 +144,7 @@ export class ProductResolver {
 			},
 			offers,
 			kits,
+			alternatives,
 		};
 	}
 }

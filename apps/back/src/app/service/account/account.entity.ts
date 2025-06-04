@@ -140,11 +140,11 @@ export class AccountEntity {
 	// @Property({nullable: true, default: false})
 	// creditSiteEnabled?: boolean = false;
 	//
-	// @Property({nullable: true, default: false})
+	// @Property({ nullable: true, default: false })
 	// minOrderLimit?: boolean = false;
 	//
-	// @Property({default: false})
-	// apiEnabled: boolean = false;
+	@Property({ default: false })
+	apiEnabled = false;
 	//
 	// @Property({columnType: 'int2', nullable: true, default: 50})
 	// maxCatalogHit?: number = 50;
@@ -155,11 +155,11 @@ export class AccountEntity {
 	// @Property({nullable: true, default: 5000})
 	// hideCheapValue?: number = 5000;
 	//
-	// @Property({default: false})
-	// complexEnabled: boolean = false;
+	@Property({ default: false })
+	complexEnabled = false;
 	//
-	// @ManyToOne({entity: () => MinOrderSum, nullable: true, ref: true})
-	// minOrderSum?: Ref<MinOrderSum>;
+	@Property()
+	minOrderSum?: number;
 	//
 	// @Property({default: true})
 	// enabled: boolean = true;

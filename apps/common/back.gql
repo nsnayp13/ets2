@@ -2,9 +2,18 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+type AccountDetail {
+  active: Boolean!
+  apiEnabled: Boolean!
+  clientName: String!
+  complexEnabled: Boolean!
+  email: String!
+  id: Int!
+  minOrderSum: Float!
+}
+
 type AccountSearch {
   active: Boolean!
-  clientName: String!
   email: String!
   id: Int!
 }
@@ -120,6 +129,7 @@ type ProfileModel {
 }
 
 type Query {
+  accountDetail(id: Float!): AccountDetail!
   accountSearch(query: String!): [AccountSearch!]!
   kits(productId: Float!): [Kit!]!
   offers(basketId: Float!, hitId: Float!, productId: Float!): [OfferCalculated!]!

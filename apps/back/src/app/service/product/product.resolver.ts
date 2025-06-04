@@ -101,4 +101,29 @@ export class ProductResolver {
 
 		return res;
 	}
+
+	// @Query(() => [ProductSearch])
+	// @CreateRequestContext()
+	// async productDetail(
+	// 	@Context() ctx: { req: { user: { email: string; id: number } } },
+	// 	@Args('productId') productId: number,
+	// ): Promise<ProductSearch[]> {
+	// 	const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id, {
+	// 		populate: ['clientAccount.client.department', 'clientAccount.client.responsible'],
+	// 	});
+	//
+	// 	if (!account) {
+	// 		throw new NotFoundException(`Account with id ${account.id} not found`);
+	// 	}
+	//
+	// 	const product = await this.productQb
+	// 		.create()
+	// 		.filter({ ids: [productId] })
+	// 		.withBrand().qb;
+	//
+	// 	const offers = await this.offerQb.create().filter({ productIds: [productId], inSale: true })
+	// 		.qb;
+	//
+	// 	return res;
+	// }
 }

@@ -19,6 +19,7 @@ import { CrossGroupEntity } from '../testEntity/cross-group.entity';
 import { ProductShortName, YaDirectAds } from '@ets/service';
 import { KitMainEntity } from '../kit/kit-main.entity';
 import { StockType } from './product-search.model';
+import { AlternativeEntity } from '../alternative/alternative.entity';
 
 @Entity({ schema: 'prdt', tableName: 'product' })
 export class ProductEntity {
@@ -43,6 +44,9 @@ export class ProductEntity {
 
 	@OneToOne(() => KitMainEntity, kit => kit.product, { nullable: true })
 	kitMain: KitMainEntity | null;
+
+	@OneToMany(() => AlternativeEntity, alter => alter.product)
+	alternatives = new Collection<AlternativeEntity>(this);
 
 	// @OneToMany(() => KitMainEntity, offer => offer.product)
 	// kitMain = new Collection<KitMainEntity>(this);

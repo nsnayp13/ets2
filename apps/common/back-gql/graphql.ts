@@ -35,6 +35,17 @@ export type AccountSearch = {
   id: Scalars['Int']['output'];
 };
 
+export type Alternative = {
+  __typename?: 'Alternative';
+  brand?: Maybe<Scalars['String']['output']>;
+  groupId?: Maybe<Scalars['Float']['output']>;
+  id: Scalars['Float']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+  qty: Scalars['Int']['output'];
+  stockType?: Maybe<StockType>;
+};
+
 export type ComponentRightModel = {
   __typename?: 'ComponentRightModel';
   id: Scalars['Int']['output'];
@@ -176,6 +187,7 @@ export type Query = {
   __typename?: 'Query';
   accountDetail: AccountDetail;
   accountSearch: Array<AccountSearch>;
+  alternatives: Array<Alternative>;
   kits: Array<Kit>;
   offers: Array<OfferCalculated>;
   orders: Array<Order>;
@@ -196,6 +208,11 @@ export type QueryAccountDetailArgs = {
 
 export type QueryAccountSearchArgs = {
   query: Scalars['String']['input'];
+};
+
+
+export type QueryAlternativesArgs = {
+  productId: Scalars['Float']['input'];
 };
 
 

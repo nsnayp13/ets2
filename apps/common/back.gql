@@ -18,6 +18,16 @@ type AccountSearch {
   id: Int!
 }
 
+type Alternative {
+  brand: String
+  groupId: Float
+  id: Float!
+  name: String
+  oem: String
+  qty: Int!
+  stockType: StockType
+}
+
 type ComponentRightModel {
   id: Int!
   name: String
@@ -145,6 +155,7 @@ type ProfileModel {
 type Query {
   accountDetail(id: Float!): AccountDetail!
   accountSearch(query: String!): [AccountSearch!]!
+  alternatives(productId: Float!): [Alternative!]!
   kits(productId: Float!): [Kit!]!
   offers(basketId: Float!, hitId: Float!, productId: Float!): [OfferCalculated!]!
   orders: [Order!]!

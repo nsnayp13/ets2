@@ -99,6 +99,14 @@ type Partner {
   workTime: String
 }
 
+type ProductBase {
+  brand: String
+  groupId: Float
+  id: Float!
+  name: String
+  oem: String
+}
+
 type ProductHitHistory {
   brand: String
   dateCreate: DateTime!
@@ -106,6 +114,12 @@ type ProductHitHistory {
   name: String
   oem: String
   productId: Float
+}
+
+type ProductOffer {
+  kits: [Kit!]!
+  offers: [OfferCalculated!]!
+  product: ProductBase!
 }
 
 type ProductSearch {
@@ -137,6 +151,7 @@ type Query {
   partner(id: Int!): Partner!
   partners: [Partner!]!
   productHitHistory: [ProductHitHistory!]!
+  productOffer(productId: Float!): ProductOffer!
   productSearch(query: String!): [ProductSearch!]!
   profile: ProfileModel!
   users: [User!]!

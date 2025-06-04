@@ -12,6 +12,8 @@ import { HitService } from '../hit/hit.service';
 import { OfferQb } from '../offer/offer.qb';
 import { HitEntity } from '../hit/hit.entity';
 import { ProductQb } from './product.qb';
+import { ProductOffer } from './product-offer.model';
+import { KitService } from '../kit/kit.service';
 
 @Resolver(() => ProductSearch)
 @UseGuards(AuthGuard)
@@ -23,6 +25,7 @@ export class ProductResolver {
 		private hitService: HitService,
 		private offerQb: OfferQb,
 		private productQb: ProductQb,
+		private kitService: KitService,
 	) {}
 
 	@Query(() => [ProductHitHistory])
@@ -102,28 +105,42 @@ export class ProductResolver {
 		return res;
 	}
 
-	// @Query(() => [ProductSearch])
-	// @CreateRequestContext()
-	// async productDetail(
-	// 	@Context() ctx: { req: { user: { email: string; id: number } } },
-	// 	@Args('productId') productId: number,
-	// ): Promise<ProductSearch[]> {
-	// 	const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id, {
-	// 		populate: ['clientAccount.client.department', 'clientAccount.client.responsible'],
-	// 	});
-	//
-	// 	if (!account) {
-	// 		throw new NotFoundException(`Account with id ${account.id} not found`);
-	// 	}
-	//
-	// 	const product = await this.productQb
-	// 		.create()
-	// 		.filter({ ids: [productId] })
-	// 		.withBrand().qb;
-	//
-	// 	const offers = await this.offerQb.create().filter({ productIds: [productId], inSale: true })
-	// 		.qb;
-	//
-	// 	return res;
-	// }
+	@Query(() => ProductOffer)
+	@CreateRequestContext()
+	async productOffer(
+		@Context() ctx: { req: { user: { email: string; id: number } } },
+		@Args('productId') productId: number,
+	): Promise<ProductOffer> {
+		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id, {
+			populate: ['clientAccount.client.department', 'clientAccount.client.responsible'],
+		});
+
+		if (!account) {
+			throw new NotFoundException(`Account with id ${account.id} not found`);
+		}
+
+		const product = (
+			await this.productQb
+				.create()
+				.filter({ ids: [productId] })
+				.withBrand()
+				.qb.getResult()
+		)[0];
+
+		const offers = await this.offerQb
+			.create()
+			.filter({ crossGroupIdOld: product.crossGroupIdOld, inSale: true }).qb;
+
+		const kits = await this.kitService.getKitWithStockType(product, account);
+
+		return {
+			product: {
+				id: product.id,
+				oem: product.oem,
+				brand: product.brand.code,
+			},
+			offers,
+			kits,
+		};
+	}
 }

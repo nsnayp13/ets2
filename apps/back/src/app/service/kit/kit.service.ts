@@ -5,6 +5,9 @@ import { MikroORM } from '@mikro-orm/core';
 import { KitEntity } from './kit.entity';
 import { KitMainEntity } from './kit-main.entity';
 import { ProductEntity } from '../product/product.entity';
+import { Kit } from './kit.model';
+import { ProductQb } from '../product/product.qb';
+import { AccountEntity } from '../account/account.entity';
 
 @Injectable()
 export class KitService {
@@ -13,7 +16,57 @@ export class KitService {
 		@InjectRepository(KitEntity) private kitRepo: EntityRepository<KitEntity>,
 		@InjectRepository(KitMainEntity) private kitMainRepo: EntityRepository<KitMainEntity>,
 		private readonly orm: MikroORM,
+		private productQb: ProductQb,
 	) {}
+
+	async getKitWithStockType(product: ProductEntity, account: AccountEntity): Promise<Kit[]> {
+		const kits = await this.getKitsByProduct(product, true);
+
+		//await this.em.clear();
+
+		const productIds = new Set<number>();
+
+		kits.forEach(kit => {
+			productIds.add(kit.product.id);
+			kit.parts.map(i => {
+				productIds.add(i.product.id);
+			});
+		});
+
+		const products = await this.productQb
+			.create()
+			.filter({ ids: Array.from(productIds) })
+			.withStockTypes(account.clientAccount.client.department.id).qb;
+
+		kits.forEach(kit => {
+			kit.product.stockType = products.find(p => p.id === kit.product.id).stockType;
+			kit.parts.map(i => {
+				i.product.stockType = products.find(p => p.id === i.product.id).stockType;
+			});
+		});
+
+		// const kits = await this.kitQb
+		// 	.create()
+		// 	.filter(productId, [account.clientAccount.client.department.id])
+		// 	.qb.getResult();
+
+		return kits.map<Kit>(kit => ({
+			id: kit.product.id,
+			oem: kit.product.oem,
+			brand: kit.product.brand.code,
+			name: kit.product.name,
+			groupId: kit.product.crossGroup.id,
+			stockType: kit.product.stockType,
+			items: kit.parts.map(item => ({
+				id: item.product.id,
+				oem: item.product.oem,
+				brand: item.product.brand.code,
+				name: item.product.name,
+				qty: item.qnt,
+				stockType: item.product.stockType,
+			})),
+		}));
+	}
 
 	getKitsByProduct(product: ProductEntity, withCrossesKitMain = false) {
 		// для обычных пользаков найдем только вхождения, а для сотрудников кросы комплектов

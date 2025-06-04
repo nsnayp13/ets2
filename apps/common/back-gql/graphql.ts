@@ -124,6 +124,15 @@ export type Partner = {
   workTime?: Maybe<Scalars['String']['output']>;
 };
 
+export type ProductBase = {
+  __typename?: 'ProductBase';
+  brand?: Maybe<Scalars['String']['output']>;
+  groupId?: Maybe<Scalars['Float']['output']>;
+  id: Scalars['Float']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+};
+
 export type ProductHitHistory = {
   __typename?: 'ProductHitHistory';
   brand?: Maybe<Scalars['String']['output']>;
@@ -132,6 +141,13 @@ export type ProductHitHistory = {
   name?: Maybe<Scalars['String']['output']>;
   oem?: Maybe<Scalars['String']['output']>;
   productId?: Maybe<Scalars['Float']['output']>;
+};
+
+export type ProductOffer = {
+  __typename?: 'ProductOffer';
+  kits: Array<Kit>;
+  offers: Array<OfferCalculated>;
+  product: ProductBase;
 };
 
 export type ProductSearch = {
@@ -166,6 +182,7 @@ export type Query = {
   partner: Partner;
   partners: Array<Partner>;
   productHitHistory: Array<ProductHitHistory>;
+  productOffer: ProductOffer;
   productSearch: Array<ProductSearch>;
   profile: ProfileModel;
   users: Array<User>;
@@ -196,6 +213,11 @@ export type QueryOffersArgs = {
 
 export type QueryPartnerArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type QueryProductOfferArgs = {
+  productId: Scalars['Float']['input'];
 };
 
 

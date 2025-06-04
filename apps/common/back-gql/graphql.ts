@@ -17,10 +17,20 @@ export type Scalars = {
   DateTime: { input: any; output: any; }
 };
 
+export type AccountDetail = {
+  __typename?: 'AccountDetail';
+  active: Scalars['Boolean']['output'];
+  apiEnabled: Scalars['Boolean']['output'];
+  clientName: Scalars['String']['output'];
+  complexEnabled: Scalars['Boolean']['output'];
+  email: Scalars['String']['output'];
+  id: Scalars['Int']['output'];
+  minOrderSum: Scalars['Float']['output'];
+};
+
 export type AccountSearch = {
   __typename?: 'AccountSearch';
   active: Scalars['Boolean']['output'];
-  clientName: Scalars['String']['output'];
   email: Scalars['String']['output'];
   id: Scalars['Int']['output'];
 };
@@ -148,6 +158,7 @@ export type ProfileModel = {
 
 export type Query = {
   __typename?: 'Query';
+  accountDetail: AccountDetail;
   accountSearch: Array<AccountSearch>;
   kits: Array<Kit>;
   offers: Array<OfferCalculated>;
@@ -158,6 +169,11 @@ export type Query = {
   productSearch: Array<ProductSearch>;
   profile: ProfileModel;
   users: Array<User>;
+};
+
+
+export type QueryAccountDetailArgs = {
+  id: Scalars['Float']['input'];
 };
 
 

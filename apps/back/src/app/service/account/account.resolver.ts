@@ -59,7 +59,7 @@ export class AccountResolver {
 			.findOne({ id }, { populate: ['clientAccount.client.company'] });
 
 		return {
-			complexEnabled: accountRes.complexEnabled,
+			complexEnabled: accountRes.complexEnabled ?? false,
 			email: accountRes.email,
 			id: accountRes.id,
 			active: accountRes.active,

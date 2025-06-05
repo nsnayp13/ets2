@@ -4,6 +4,8 @@ import { NotificationToastComponent } from '@ui/components/notification-toast/no
 import { SearchPopupComponent } from '@ui/components/search-popup/search-popup.component';
 import { PreloadComponent } from './shared/components/preload/preload.component';
 import { NgIf } from '@angular/common';
+import { SessionService } from './core/services/session.service';
+import { HashRoutingService } from './core/services/hash-routing-service.service';
 
 @Component({
 	standalone: true,
@@ -23,7 +25,11 @@ export class AppComponent {
 
 	loading = signal(false);
 
-	constructor(private router: Router) {
+	constructor(
+		private router: Router,
+		session: SessionService,
+		hashRoutingService: HashRoutingService,
+	) {
 		this.router.events.subscribe(event => {
 			if (event instanceof RouteConfigLoadStart) {
 				this.loading.set(true);
@@ -31,5 +37,11 @@ export class AppComponent {
 				this.loading.set(false);
 			}
 		});
+
+		if (typeof window !== 'undefined') {
+			session.loadSessionFromHash();
+			console.log('loadSessionFromHash сработал');
+			window.addEventListener('hashchange', () => session.loadSessionFromHash());
+		}
 	}
 }

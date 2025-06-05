@@ -7,8 +7,6 @@ import { register as registerSwiperElements } from 'swiper/element/bundle';
 
 const savedTheme = localStorage.getItem('theme');
 
-console.log('savedTheme', savedTheme);
-
 if (savedTheme) {
 	document.body.classList.add(savedTheme);
 }

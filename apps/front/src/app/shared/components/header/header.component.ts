@@ -4,6 +4,7 @@ import {
 	ElementRef,
 	HostListener,
 	inject,
+	OnInit,
 	ViewChild,
 } from '@angular/core';
 import { AsyncPipe, CurrencyPipe, NgClass, NgForOf, NgIf } from '@angular/common';
@@ -18,19 +19,38 @@ import { TruncateTextDirective } from '../../directives/truncate-text.directive'
 import { FormsModule } from '@angular/forms';
 import { SelectComponent } from '@ui/components/select/select.component';
 import { SearchInputComponent } from '@ui/components/inputs/search-input/search-input.component';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LocalStorageService } from '../../../core/services/local-storage.service';
 import { SearchHeaderService } from './services/search-header.service';
 import { ProductHitHistory, ProductSearch } from '../../../../../../common/back-gql/graphql';
-import { Observable } from 'rxjs';
+import { BehaviorSubject, Observable } from 'rxjs';
 import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-history/search-input-history.component';
 import { ProfileGraphqlService } from '../../graphql/profile/profile.graphql';
 import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
+import { NotificationToastService } from '../../../core/services/notification-toast.service';
+import { AuthSessionService } from '../../../core/services/auth-session.service';
+import { SessionService } from '../../../core/services/session.service';
 
 enum theme {
 	light = 'light',
-	dark = 'dark',
+	base = 'base',
 	purple = 'purple',
+}
+
+class Client {
+	accountId: number | undefined;
+	email: string | undefined;
+	role: string | undefined;
+	logged_in?: any;
+	logged_in_as?: {
+		id: string;
+		email: string;
+	};
+}
+
+interface LoggedIn {
+	id: string | undefined;
+	email: string | undefined;
 }
 
 @Component({
@@ -61,13 +81,30 @@ enum theme {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
-export class HeaderComponent {
+export class HeaderComponent implements OnInit {
+	public lastlogedIn$ = new BehaviorSubject<LoggedIn[]>([]);
+
+	private clientStorage: any;
+
 	@ViewChild('popupMenu', { static: false }) popupMenu!: CardComponent;
 	@ViewChild('buttonRef', { static: false }) buttonRef: ElementRef | undefined;
+
+	public notificationToastService = inject(NotificationToastService);
 
 	public productSearchResult$!: Observable<ProductSearch[]>;
 	public accountSearchResult$!: Observable<any>;
 	public productHistorySearchResult$!: Observable<ProductHitHistory[]>;
+
+	// Временно
+	email = '';
+	managerEmail = '';
+	impersonatedEmail = '';
+	session = this.sessionService.getSession;
+	//  managerEmail = '';
+	userEmail = '';
+
+	sessionIdSh = '';
+	sessionSh: any;
 
 	isMenuOpen = false; // Управление состоянием бургер-меню
 	isScrolled = false;
@@ -76,10 +113,47 @@ export class HeaderComponent {
 	storeProfile = inject(ProfileGraphqlService);
 	localStorageSyncService = inject(LocalStorageSyncService);
 
+	userEmail$ = this.localStorageSyncService.userEmail;
+
+	fragmentValue?: string | undefined | null; // Для авторизации под разными аккаунтами
+
 	constructor(
 		private localStorage: LocalStorageService,
 		private router: Router,
+		private route: ActivatedRoute,
+		private authSession: AuthSessionService,
+		private sessionService: SessionService,
 	) {}
+
+	public currentTheme = this.localStorageSyncService.getThemeSignal();
+
+	ngOnInit() {
+		console.log('getSession', this.sessionService.getSession());
+
+		this.clientStorage = JSON.parse(localStorage.getItem('client') ?? '{}');
+
+		if (this.clientStorage.logged_in) {
+			this.lastlogedIn$.next(this.clientStorage.logged_in);
+		}
+
+		this.route.fragment.subscribe(fragment => {
+			this.fragmentValue = fragment;
+			console.log('Хеш из URL:', fragment);
+			// загрузи данные по fragment, если нужно
+		});
+	}
+
+	loginSh() {
+		const user = { email: 'user@example.com', role: 'admin' };
+		this.sessionIdSh = this.sessionService.createSessionSh(user);
+		console.log('Сессия создана:', this.sessionIdSh);
+	}
+
+	loadSh() {
+		const data = this.sessionService.getSessionSh(this.sessionIdSh);
+		console.log('Загружена сессия:', data);
+		this.sessionSh = data;
+	}
 
 	toggleMenu() {
 		this.isMenuOpen = !this.isMenuOpen;
@@ -103,7 +177,6 @@ export class HeaderComponent {
 
 	price = 10000;
 	quantity = 1;
-	userEmail = 'user@example.com';
 	isPopupOpen = false;
 
 	togglePopup() {
@@ -117,7 +190,6 @@ export class HeaderComponent {
 		{ url: '/back', label: 'Возврат', icon: 'search' },
 		{ url: '/api', label: 'API', icon: 'file-text' },
 		{ url: '/bonus', label: 'Бонусная программа', icon: 'gift' },
-		{ url: '/exit', label: 'Выход из кабинета', icon: 'log-out' },
 		{ url: '/create-cabinet', label: 'Создать клиента', icon: 'file-user' },
 		{ url: '/admin', label: 'Админ панель', icon: 'sliders-horizontal' },
 		{ url: '/new-amdin-panel', label: 'Новая админка (версия для теста)', icon: 'monitor-cog' },
@@ -148,7 +220,7 @@ export class HeaderComponent {
 	];
 
 	onCategorySelect(selectedItem: any) {
-		console.log('Вы выбрали:', selectedItem);
+		console.log('Вы выбрали категорию:', selectedItem);
 	}
 
 	@HostListener('document:click', ['$event'])
@@ -165,8 +237,9 @@ export class HeaderComponent {
 	}
 
 	logout(): void {
-		this.localStorage.clear();
-
+		// this.localStorage.clear();
+		this.localStorage.clearTokens();
+		this.localStorageSyncService.removeTheme();
 		this.router.navigate(['/auth/sign-in']).then();
 	}
 
@@ -188,26 +261,66 @@ export class HeaderComponent {
 
 	selectClient(item: any) {
 		this.storeProfile.getProfile().subscribe(value => {
+			const clientStorage = JSON.parse(localStorage.getItem('client') ?? '{}');
+
 			if (value.data.profile.accountId) {
-				const client = {
+				const client: Client = {
 					accountId: value.data.profile.accountId,
 					email: value.data.profile.email,
 					role: value.data.profile.role,
+					logged_in: [
+						...(clientStorage.logged_in ?? []).filter(
+							(entry: LoggedIn) => entry.id !== item.id,
+						),
+						{ id: item.id, email: item.email },
+					],
+					logged_in_as: item
+						? {
+								id: item.id,
+								email: item.email,
+							}
+						: undefined,
 				};
 
-				if (item) {
-					Object.assign(client, {
-						logged_in_as: {
-							id: item.id,
-							email: item.email,
-						},
-					});
-				}
-			}
+				localStorage.setItem('client', JSON.stringify(client));
 
-			// Вынести в условие выше
-			this.localStorageSyncService.setTheme(theme.purple);
-			this.localStorageSyncService.setUserRole(value.data.profile.role);
+				this.authSession.loginAsUser(item.id, item.email);
+
+				this.notificationToastService.addToast(
+					`Зашли под пользователем ${item.email}`,
+					'ok',
+				);
+
+				console.log('item.email нужно послать другой email', item.email);
+
+				this.localStorageSyncService.updateUserEmail(item.email);
+				this.localStorageSyncService.userEmail();
+
+				console.log('getUser', this.localStorageSyncService.getUserEmail());
+
+				this.localStorageSyncService.setTheme(theme.purple);
+				this.localStorageSyncService.setUserRole(value.data.profile.role);
+
+				this.lastlogedIn$.next(client.logged_in);
+			}
 		});
+
+		this.isPopupOpen = false;
+	}
+
+	onSelectMenuItem($event: MouseEvent) {
+		this.isPopupOpen = false;
+	}
+
+	logoutSession(): void {
+		this.sessionService.logout();
+	}
+
+	copy(): void {
+		const sid = location.hash.match(/sid=([^&]+)/)?.[1];
+		if (sid) {
+			navigator.clipboard.writeText(`${location.origin}/contacts#sid=${sid}`);
+			alert('Ссылка скопирована!');
+		}
 	}
 }

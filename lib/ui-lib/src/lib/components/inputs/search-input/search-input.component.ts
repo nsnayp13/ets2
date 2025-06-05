@@ -48,20 +48,28 @@ export class SearchInputComponent implements OnInit {
 	@Output() valueChange = new EventEmitter<string>();
 
 	@ViewChild('input') inputRef!: ElementRef;
-	@ViewChild('searchContainer') searchContainer!: ElementRef;
+	@ViewChild('searchContainer', { static: true }) searchContainer!: ElementRef;
 	@ContentChild(TemplateRef) customTemplate!: TemplateRef<any>;
+
+	isOptionsVisible = false; // Флаг видимости меню
 
 	ngOnInit() {
 		console.log('items', this.items);
 	}
 
-	// found: SearchItem[] = [];
 	selectedItem?: SearchItem;
 
 	searchControl = new FormControl('');
 
 	onChange(event: Event) {
 		const value = (event.target as HTMLInputElement).value;
+
+		const shouldShow = value.trim().length > 0;
+
+		// Меняем флаг только если значение isOptionsVisible изменилось
+		if (this.isOptionsVisible !== shouldShow) {
+			this.isOptionsVisible = shouldShow;
+		}
 
 		const searchValue = this.searchControl.value;
 
@@ -92,8 +100,12 @@ export class SearchInputComponent implements OnInit {
 	@HostListener('document:click', ['$event'])
 	onClickOutside(event: Event) {
 		if (!this.searchContainer?.nativeElement.contains(event.target)) {
-			// this.hideOptions;
+			this.isOptionsVisible = false; // Закрываем окно
 		}
+	}
+
+	toggleOptions() {
+		this.isOptionsVisible = !this.isOptionsVisible; // Открыть/закрыть окно
 	}
 
 	clearResults() {

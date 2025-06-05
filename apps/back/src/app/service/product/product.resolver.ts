@@ -15,6 +15,7 @@ import { ProductQb } from './product.qb';
 import { ProductOffer } from './product-offer.model';
 import { KitService } from '../kit/kit.service';
 import { AlternativeService } from '../alternative/alternative.service';
+import { ComplexReplaceService } from '../complex/complex-replace.service';
 
 @Resolver(() => ProductSearch)
 @UseGuards(AuthGuard)
@@ -28,6 +29,7 @@ export class ProductResolver {
 		private productQb: ProductQb,
 		private kitService: KitService,
 		private alternativeService: AlternativeService,
+		private complexService: ComplexReplaceService,
 	) {}
 
 	@Query(() => [ProductHitHistory])
@@ -135,6 +137,7 @@ export class ProductResolver {
 
 		const kits = await this.kitService.getKitWithStockType(product, account);
 		const alternatives = await this.alternativeService.getWithStockType(product, account);
+		const complexReplaces = await this.complexService.getWithStockType(product, account);
 
 		return {
 			product: {
@@ -145,6 +148,7 @@ export class ProductResolver {
 			offers,
 			kits,
 			alternatives,
+			complexReplaces,
 		};
 	}
 }

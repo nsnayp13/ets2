@@ -113,6 +113,10 @@ import { AlternativeResolver } from './service/alternative/alternative.resolver'
 import { AlternativeEntity } from './service/alternative/alternative.entity';
 import { AlternativeGroupEntity } from './service/alternative/alternative-group.entity';
 import { AlternativeService } from './service/alternative/alternative.service';
+import { ComplexReplaceService } from './service/complex/complex-replace.service';
+import { ComplexReplaceEntity } from './service/complex/complex-replace.entity';
+import { ComplexReplaceProductEntity } from './service/complex/complex-replace-product.entity';
+import { ComplexReplaceImageEntity } from './service/complex/complex-replace-image.entity';
 
 @Module({
 	imports: [
@@ -165,6 +169,9 @@ import { AlternativeService } from './service/alternative/alternative.service';
 			ItemStatusEntity,
 			AlternativeEntity,
 			AlternativeGroupEntity,
+			ComplexReplaceEntity,
+			ComplexReplaceProductEntity,
+			ComplexReplaceImageEntity,
 		]),
 		GraphQLModule.forRoot<ApolloDriverConfig>({
 			driver: ApolloDriver,
@@ -266,6 +273,7 @@ import { AlternativeService } from './service/alternative/alternative.service';
 		KitQb,
 		AlternativeResolver,
 		AlternativeService,
+		ComplexReplaceService,
 	],
 	exports: [
 		UserService,

@@ -46,6 +46,23 @@ export type Alternative = {
   stockType?: Maybe<StockType>;
 };
 
+export type ComplexReplace = {
+  __typename?: 'ComplexReplace';
+  brand?: Maybe<Scalars['String']['output']>;
+  groupId?: Maybe<Scalars['Float']['output']>;
+  id: Scalars['Int']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+  products: ComplexReplaceProducts;
+  stockType?: Maybe<StockType>;
+};
+
+export type ComplexReplaceProducts = {
+  __typename?: 'ComplexReplaceProducts';
+  productsFrom: Array<ProductStockModel>;
+  productsTo: Array<ProductStockModel>;
+};
+
 export type ComponentRightModel = {
   __typename?: 'ComponentRightModel';
   id: Scalars['Int']['output'];
@@ -157,6 +174,7 @@ export type ProductHitHistory = {
 export type ProductOffer = {
   __typename?: 'ProductOffer';
   alternatives: Array<Alternative>;
+  complexReplaces: Array<ComplexReplace>;
   kits: Array<Kit>;
   offers: Array<OfferCalculated>;
   product: ProductBase;
@@ -174,6 +192,16 @@ export type ProductSearch = {
   oem?: Maybe<Scalars['String']['output']>;
   stockType?: Maybe<StockType>;
   total?: Maybe<Scalars['Float']['output']>;
+};
+
+export type ProductStockModel = {
+  __typename?: 'ProductStockModel';
+  brand?: Maybe<Scalars['String']['output']>;
+  groupId?: Maybe<Scalars['Float']['output']>;
+  id: Scalars['Float']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+  stockType?: Maybe<StockType>;
 };
 
 export type ProfileModel = {

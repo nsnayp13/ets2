@@ -28,6 +28,21 @@ type Alternative {
   stockType: StockType
 }
 
+type ComplexReplace {
+  brand: String
+  groupId: Float
+  id: Int!
+  name: String
+  oem: String
+  products: ComplexReplaceProducts!
+  stockType: StockType
+}
+
+type ComplexReplaceProducts {
+  productsFrom: [ProductStockModel!]!
+  productsTo: [ProductStockModel!]!
+}
+
 type ComponentRightModel {
   id: Int!
   name: String
@@ -128,6 +143,7 @@ type ProductHitHistory {
 
 type ProductOffer {
   alternatives: [Alternative!]!
+  complexReplaces: [ComplexReplace!]!
   kits: [Kit!]!
   offers: [OfferCalculated!]!
   product: ProductBase!
@@ -144,6 +160,15 @@ type ProductSearch {
   oem: String
   stockType: StockType
   total: Float
+}
+
+type ProductStockModel {
+  brand: String
+  groupId: Float
+  id: Float!
+  name: String
+  oem: String
+  stockType: StockType
 }
 
 type ProfileModel {

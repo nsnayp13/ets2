@@ -4,6 +4,7 @@ import { ProductBase } from './product-base.model';
 import { OfferCalculated } from '../offer/offer-calculated.model';
 import { Kit } from '../kit/kit.model';
 import { Alternative } from '../alternative/alternative.model';
+import { ComplexReplace } from '../complex/complex-replace.model';
 
 @ObjectType()
 export class ProductOffer {
@@ -18,4 +19,7 @@ export class ProductOffer {
 
 	@Field(() => [Alternative], { nullable: false })
 	alternatives: Alternative[];
+
+	@Field(() => [ComplexReplace], { nullable: false })
+	complexReplaces: ComplexReplace[];
 }

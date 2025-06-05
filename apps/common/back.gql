@@ -212,7 +212,7 @@ type Query {
   partner(id: Int!): Partner!
   partners: [Partner!]!
   productHitHistory: [ProductHitHistory!]!
-  productOffer(productId: Float!): ProductOffer!
+  productOffer(basketId: Float!, hitId: Float!, productId: Float!): ProductOffer!
   productSearch(query: String!): [ProductSearch!]!
   profile: ProfileModel!
   users: [User!]!

@@ -290,6 +290,8 @@ export type QueryPartnerArgs = {
 
 
 export type QueryProductOfferArgs = {
+  basketId: Scalars['Float']['input'];
+  hitId: Scalars['Float']['input'];
   productId: Scalars['Float']['input'];
 };
 

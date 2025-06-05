@@ -20,6 +20,7 @@ import { ProductShortName, YaDirectAds } from '@ets/service';
 import { KitMainEntity } from '../kit/kit-main.entity';
 import { StockType } from './product-search.model';
 import { AlternativeEntity } from '../alternative/alternative.entity';
+import { ProductImageEntity } from './product-image.entity';
 
 @Entity({ schema: 'prdt', tableName: 'product' })
 export class ProductEntity {
@@ -47,6 +48,9 @@ export class ProductEntity {
 
 	@OneToMany(() => AlternativeEntity, alter => alter.product)
 	alternatives = new Collection<AlternativeEntity>(this);
+
+	@OneToMany(() => ProductImageEntity, offer => offer.product)
+	images = new Collection<ProductImageEntity>(this);
 
 	// @OneToMany(() => KitMainEntity, offer => offer.product)
 	// kitMain = new Collection<KitMainEntity>(this);

@@ -54,6 +54,7 @@ import {ModuleEntity} from "../../../../apps/back/src/app/service/rights/module.
 import {KitMainEntity} from "../../../../apps/back/src/app/service/kit/kit-main.entity";
 import {KitEntity} from "../../../../apps/back/src/app/service/kit/kit.entity";
 import {ComplexReplaceEntity} from "../../../../apps/back/src/app/service/complex/complex-replace.entity";
+import {AssociatedEntity} from "../../../../apps/back/src/app/service/associated/associated";
 
 let envPath = process.env.LOCAL_ROOT_PATH
   ? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env')
@@ -119,7 +120,8 @@ export const microOrmConfigDev: Options = {
     ModuleEntity,
     KitEntity,
     KitMainEntity,
-    ComplexReplaceEntity
+    ComplexReplaceEntity,
+    AssociatedEntity
   ],
   forceUtcTimezone: true,
   timezone: '+03:00',

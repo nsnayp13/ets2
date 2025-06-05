@@ -28,19 +28,35 @@ type Alternative {
   stockType: StockType
 }
 
-type ComplexReplace {
+type ComplexProduct {
   brand: String
   groupId: Float
-  id: Int!
+  id: Float!
+  isSource: Boolean!
   name: String
   oem: String
-  products: ComplexReplaceProducts!
+  qty: Int!
+  searchEnabled: Boolean!
   stockType: StockType
 }
 
+type ComplexReplace {
+  description: String!
+  id: Int!
+  images: [ComplexReplaceImage!]!
+  name: String!
+  products: ComplexReplaceProducts!
+  userId: Float!
+}
+
+type ComplexReplaceImage {
+  description: String!
+  link: String!
+}
+
 type ComplexReplaceProducts {
-  productsFrom: [ProductStockModel!]!
-  productsTo: [ProductStockModel!]!
+  productsFrom: [ComplexProduct!]!
+  productsTo: [ComplexProduct!]!
 }
 
 type ComponentRightModel {
@@ -141,9 +157,17 @@ type ProductHitHistory {
   productId: Float
 }
 
+type ProductImage {
+  id: Float!
+  path: String!
+  productId: Float
+}
+
 type ProductOffer {
   alternatives: [Alternative!]!
+  associated: [ProductStockModel!]!
   complexReplaces: [ComplexReplace!]!
+  images: [ProductImage!]!
   kits: [Kit!]!
   offers: [OfferCalculated!]!
   product: ProductBase!

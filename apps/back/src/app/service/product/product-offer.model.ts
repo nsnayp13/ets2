@@ -5,6 +5,19 @@ import { OfferCalculated } from '../offer/offer-calculated.model';
 import { Kit } from '../kit/kit.model';
 import { Alternative } from '../alternative/alternative.model';
 import { ComplexReplace } from '../complex/complex-replace.model';
+import { ProductStockModel } from './product-stock.model';
+
+@ObjectType()
+export class ProductImage {
+	@Field(() => Number)
+	id: number;
+
+	@Field(() => String)
+	path: string;
+
+	@Field(() => Number, { nullable: true })
+	productId?: number;
+}
 
 @ObjectType()
 export class ProductOffer {
@@ -22,4 +35,10 @@ export class ProductOffer {
 
 	@Field(() => [ComplexReplace], { nullable: false })
 	complexReplaces: ComplexReplace[];
+
+	@Field(() => [ProductStockModel], { nullable: false })
+	associated: ProductStockModel[];
+
+	@Field(() => [ProductImage], { nullable: false })
+	images: ProductImage[];
 }

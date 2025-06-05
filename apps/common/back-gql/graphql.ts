@@ -46,21 +46,39 @@ export type Alternative = {
   stockType?: Maybe<StockType>;
 };
 
-export type ComplexReplace = {
-  __typename?: 'ComplexReplace';
+export type ComplexProduct = {
+  __typename?: 'ComplexProduct';
   brand?: Maybe<Scalars['String']['output']>;
   groupId?: Maybe<Scalars['Float']['output']>;
-  id: Scalars['Int']['output'];
+  id: Scalars['Float']['output'];
+  isSource: Scalars['Boolean']['output'];
   name?: Maybe<Scalars['String']['output']>;
   oem?: Maybe<Scalars['String']['output']>;
-  products: ComplexReplaceProducts;
+  qty: Scalars['Int']['output'];
+  searchEnabled: Scalars['Boolean']['output'];
   stockType?: Maybe<StockType>;
+};
+
+export type ComplexReplace = {
+  __typename?: 'ComplexReplace';
+  description: Scalars['String']['output'];
+  id: Scalars['Int']['output'];
+  images: Array<ComplexReplaceImage>;
+  name: Scalars['String']['output'];
+  products: ComplexReplaceProducts;
+  userId: Scalars['Float']['output'];
+};
+
+export type ComplexReplaceImage = {
+  __typename?: 'ComplexReplaceImage';
+  description: Scalars['String']['output'];
+  link: Scalars['String']['output'];
 };
 
 export type ComplexReplaceProducts = {
   __typename?: 'ComplexReplaceProducts';
-  productsFrom: Array<ProductStockModel>;
-  productsTo: Array<ProductStockModel>;
+  productsFrom: Array<ComplexProduct>;
+  productsTo: Array<ComplexProduct>;
 };
 
 export type ComponentRightModel = {
@@ -171,10 +189,19 @@ export type ProductHitHistory = {
   productId?: Maybe<Scalars['Float']['output']>;
 };
 
+export type ProductImage = {
+  __typename?: 'ProductImage';
+  id: Scalars['Float']['output'];
+  path: Scalars['String']['output'];
+  productId?: Maybe<Scalars['Float']['output']>;
+};
+
 export type ProductOffer = {
   __typename?: 'ProductOffer';
   alternatives: Array<Alternative>;
+  associated: Array<ProductStockModel>;
   complexReplaces: Array<ComplexReplace>;
+  images: Array<ProductImage>;
   kits: Array<Kit>;
   offers: Array<OfferCalculated>;
   product: ProductBase;

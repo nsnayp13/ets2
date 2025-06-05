@@ -117,6 +117,8 @@ import { ComplexReplaceService } from './service/complex/complex-replace.service
 import { ComplexReplaceEntity } from './service/complex/complex-replace.entity';
 import { ComplexReplaceProductEntity } from './service/complex/complex-replace-product.entity';
 import { ComplexReplaceImageEntity } from './service/complex/complex-replace-image.entity';
+import { AssociatedEntity } from './service/associated/associated';
+import { AssociatedService } from './service/associated/associated.service';
 
 @Module({
 	imports: [
@@ -172,6 +174,7 @@ import { ComplexReplaceImageEntity } from './service/complex/complex-replace-ima
 			ComplexReplaceEntity,
 			ComplexReplaceProductEntity,
 			ComplexReplaceImageEntity,
+			AssociatedEntity,
 		]),
 		GraphQLModule.forRoot<ApolloDriverConfig>({
 			driver: ApolloDriver,
@@ -274,6 +277,7 @@ import { ComplexReplaceImageEntity } from './service/complex/complex-replace-ima
 		AlternativeResolver,
 		AlternativeService,
 		ComplexReplaceService,
+		AssociatedService,
 	],
 	exports: [
 		UserService,

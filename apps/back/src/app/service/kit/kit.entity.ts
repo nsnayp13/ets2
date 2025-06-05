@@ -16,7 +16,7 @@ export class KitEntity {
 	@ManyToOne({
 		entity: () => ProductEntity,
 		primary: true,
-		fieldName: 'part',
+		fieldName: 'part_id',
 	})
 	product!: ProductEntity;
 

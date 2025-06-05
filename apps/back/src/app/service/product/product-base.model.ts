@@ -13,4 +13,7 @@ export class ProductBase {
 
 	@Field({ nullable: true })
 	name?: string;
+
+	@Field({ nullable: true })
+	groupId?: number;
 }

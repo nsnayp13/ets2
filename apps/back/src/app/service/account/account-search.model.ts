@@ -1,13 +1,5 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
+import { AccountBase } from './account-base.model';
 
 @ObjectType()
-export class AccountSearch {
-	@Field(() => Int)
-	id: number;
-
-	@Field(() => String)
-	email: string;
-
-	@Field(() => Boolean)
-	active: boolean;
-}
+export class AccountSearch extends AccountBase {}

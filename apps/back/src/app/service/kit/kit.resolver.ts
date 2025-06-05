@@ -23,7 +23,9 @@ export class KitResolver {
 		@Context() ctx: { req: { user: { email: string; id: number } } },
 		@Args('productId') productId: number,
 	): Promise<Kit[]> {
-		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id);
+		const account = await this.em
+			.getRepository(AccountEntity)
+			.findOne(ctx.req.user.id, { populate: ['clientAccount.client.department'] });
 		if (!account) {
 			throw new NotFoundException(`Account with id ${ctx.req.user.id} not found`);
 		}
@@ -32,19 +34,6 @@ export class KitResolver {
 			throw new NotFoundException(`Product with id ${productId} not found`);
 		}
 
-		const orders = await this.kitService.getKitsByProduct(product);
-		return orders.map<Kit>(kit => ({
-			id: kit.product.id,
-			oem: kit.product.oem,
-			brand: kit.product.brand.code,
-			name: kit.product.name,
-			items: kit.parts.map(item => ({
-				id: item.product.id,
-				oem: item.product.oem,
-				brand: item.product.brand.code,
-				name: item.product.name,
-				qty: item.qnt,
-			})),
-		}));
+		return this.kitService.getKitWithStockType(product, account);
 	}
 }

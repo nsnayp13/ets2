@@ -7,6 +7,7 @@ import { PartnerMapEntity } from '../testEntity/partner-map.entity';
 import { DiscountBrandEntity } from '../entity/discount-brand.entity';
 import { AccountEntity } from '../account/account.entity';
 import { OfferQb } from '../offer/offer.qb';
+import { ProductImageEntity } from './product-image.entity';
 
 @Injectable()
 export class ProductService {
@@ -35,6 +36,12 @@ export class ProductService {
 	// 		{ populate: ['crossGroup'] },
 	// 	);
 	// }
+
+	async getImages(product: ProductEntity): Promise<ProductImageEntity[]> {
+		return this.em
+			.getRepository(ProductImageEntity)
+			.find({ product: { crossGroup: product.crossGroup } });
+	}
 
 	async offersActualByProduct(product: ProductEntity) {
 		const crosses = await this.crosses(product);

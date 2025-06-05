@@ -2,10 +2,61 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+type AccountDetail {
+  active: Boolean!
+  apiEnabled: Boolean!
+  clientName: String!
+  complexEnabled: Boolean!
+  email: String!
+  id: Int!
+  minOrderSum: Float!
+}
+
 type AccountSearch {
   active: Boolean!
   email: String!
   id: Int!
+}
+
+type Alternative {
+  brand: String
+  groupId: Float
+  id: Float!
+  name: String
+  oem: String
+  qty: Int!
+  stockType: StockType
+}
+
+type ComplexProduct {
+  brand: String
+  groupId: Float
+  id: Float!
+  isSource: Boolean!
+  name: String
+  oem: String
+  qty: Int!
+  searchEnabled: Boolean!
+  stockType: StockType
+}
+
+type ComplexReplace {
+  description: String!
+  id: Int!
+  images: [ComplexReplaceImage!]!
+  name: String!
+  products: ComplexReplaceProducts!
+  userId: Float!
+}
+
+type ComplexReplaceImage {
+  description: String!
+  link: String!
+}
+
+type ComplexReplaceProducts {
+  productsFrom: [ComplexProduct!]!
+  productsTo: [ComplexProduct!]!
 }
 
 type ComponentRightModel {
@@ -20,18 +71,22 @@ scalar DateTime
 
 type Kit {
   brand: String
+  groupId: Float
   id: Float!
   items: [KitWithQnt!]
   name: String
   oem: String
+  stockType: StockType
 }
 
 type KitWithQnt {
   brand: String
+  groupId: Float
   id: Float!
   name: String
   oem: String
   qty: Int!
+  stockType: StockType
 }
 
 type Mutation {
@@ -85,6 +140,14 @@ type Partner {
   workTime: String
 }
 
+type ProductBase {
+  brand: String
+  groupId: Float
+  id: Float!
+  name: String
+  oem: String
+}
+
 type ProductHitHistory {
   brand: String
   dateCreate: DateTime!
@@ -94,9 +157,26 @@ type ProductHitHistory {
   productId: Float
 }
 
+type ProductImage {
+  id: Float!
+  path: String!
+  productId: Float
+}
+
+type ProductOffer {
+  alternatives: [Alternative!]!
+  associated: [ProductStockModel!]!
+  complexReplaces: [ComplexReplace!]!
+  images: [ProductImage!]!
+  kits: [Kit!]!
+  offers: [OfferCalculated!]!
+  product: ProductBase!
+}
+
 type ProductSearch {
   brand: String
   department: Float
+  groupId: Float
   hitId: Float!
   hitKey: String
   id: Float!
@@ -104,6 +184,15 @@ type ProductSearch {
   oem: String
   stockType: StockType
   total: Float
+}
+
+type ProductStockModel {
+  brand: String
+  groupId: Float
+  id: Float!
+  name: String
+  oem: String
+  stockType: StockType
 }
 
 type ProfileModel {
@@ -114,13 +203,16 @@ type ProfileModel {
 }
 
 type Query {
+  accountDetail(id: Float!): AccountDetail!
   accountSearch(query: String!): [AccountSearch!]!
+  alternatives(productId: Float!): [Alternative!]!
   kits(productId: Float!): [Kit!]!
   offers(basketId: Float!, hitId: Float!, productId: Float!): [OfferCalculated!]!
   orders: [Order!]!
   partner(id: Int!): Partner!
   partners: [Partner!]!
   productHitHistory: [ProductHitHistory!]!
+  productOffer(basketId: Float!, hitId: Float!, productId: Float!): ProductOffer!
   productSearch(query: String!): [ProductSearch!]!
   profile: ProfileModel!
   users: [User!]!

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { HttpException, Injectable } from '@nestjs/common';
 import { EntityRepository } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { OfferEntity } from './offer.entity';
@@ -11,6 +11,10 @@ import { OfferCalculatedType } from './offer-calculated.type';
 import { BasketEntity } from '../order/basket.entity';
 import { BasketService } from '../order/basket.service';
 import { ItemEntity } from '../order/item.entity';
+import { ProductEntity } from '../product/product.entity';
+import { Period } from '../../utils/period.service';
+import { HitEntity } from '../hit/hit.entity';
+import { HitService } from '../hit/hit.service';
 
 @Injectable()
 export class OfferService {
@@ -23,6 +27,7 @@ export class OfferService {
 		@InjectRepository(AccountEntity) private accountRepo: EntityRepository<AccountEntity>,
 		private offerQb: OfferQb,
 		@InjectRepository(ItemEntity) private itemRepo: EntityRepository<ItemEntity>,
+		private hitService: HitService,
 	) {}
 
 	/**
@@ -33,6 +38,40 @@ export class OfferService {
 		const offerQb = this.offerQb.create();
 		const offerIds = (await offerQb.filter(filter).qb.select('id')).map(o => o.id);
 		return offerIds;
+	}
+
+	async getCalculatedOffers(
+		product: ProductEntity,
+		account: AccountEntity,
+		basket: BasketEntity,
+		hit: HitEntity,
+	): Promise<OfferCalculatedType[]> {
+		// TODO Добавить поле в hit.realized - значчит что hitId уже был использован, чтобы посмотреть предложения по товару
+		// TODO Добавить поле tokenId & ip в hit чтобы понимать кто колотил, а в токен ip
+
+		const hitsCount = await this.hitService
+			.createQb()
+			.filter({
+				accountIds: [account.id],
+				period: Period.LAST_24H,
+			})
+			.qb.count();
+
+		if (hitsCount > account.maxHitCount) {
+			throw new HttpException(`Hit limit out of available range`, 405);
+		}
+
+		const offers = await this.filter({
+			inSale: true,
+			crossGroupIdOld: product.crossGroupIdOld,
+		});
+		const offersCalculated = await this.calculatedOffers(offers, account, basket);
+		offersCalculated.sort((a, b) =>
+			a.srok > b.srok && a.priceCalculated > b.priceCalculated ? 1 : -1,
+		);
+		return offersCalculated;
+
+		//TODO Запись о пробое и задача в bull
 	}
 
 	/**
@@ -51,7 +90,7 @@ export class OfferService {
 		return offers;
 	}
 
-	async getCalculatedOffers(
+	async calculatedOffers(
 		offers: OfferEntity[],
 		acc: AccountEntity,
 		basket: BasketEntity,

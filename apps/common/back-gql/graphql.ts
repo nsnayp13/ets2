@@ -17,11 +17,68 @@ export type Scalars = {
   DateTime: { input: any; output: any; }
 };
 
+export type AccountDetail = {
+  __typename?: 'AccountDetail';
+  active: Scalars['Boolean']['output'];
+  apiEnabled: Scalars['Boolean']['output'];
+  clientName: Scalars['String']['output'];
+  complexEnabled: Scalars['Boolean']['output'];
+  email: Scalars['String']['output'];
+  id: Scalars['Int']['output'];
+  minOrderSum: Scalars['Float']['output'];
+};
+
 export type AccountSearch = {
   __typename?: 'AccountSearch';
   active: Scalars['Boolean']['output'];
   email: Scalars['String']['output'];
   id: Scalars['Int']['output'];
+};
+
+export type Alternative = {
+  __typename?: 'Alternative';
+  brand?: Maybe<Scalars['String']['output']>;
+  groupId?: Maybe<Scalars['Float']['output']>;
+  id: Scalars['Float']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+  qty: Scalars['Int']['output'];
+  stockType?: Maybe<StockType>;
+};
+
+export type ComplexProduct = {
+  __typename?: 'ComplexProduct';
+  brand?: Maybe<Scalars['String']['output']>;
+  groupId?: Maybe<Scalars['Float']['output']>;
+  id: Scalars['Float']['output'];
+  isSource: Scalars['Boolean']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+  qty: Scalars['Int']['output'];
+  searchEnabled: Scalars['Boolean']['output'];
+  stockType?: Maybe<StockType>;
+};
+
+export type ComplexReplace = {
+  __typename?: 'ComplexReplace';
+  description: Scalars['String']['output'];
+  id: Scalars['Int']['output'];
+  images: Array<ComplexReplaceImage>;
+  name: Scalars['String']['output'];
+  products: ComplexReplaceProducts;
+  userId: Scalars['Float']['output'];
+};
+
+export type ComplexReplaceImage = {
+  __typename?: 'ComplexReplaceImage';
+  description: Scalars['String']['output'];
+  link: Scalars['String']['output'];
+};
+
+export type ComplexReplaceProducts = {
+  __typename?: 'ComplexReplaceProducts';
+  productsFrom: Array<ComplexProduct>;
+  productsTo: Array<ComplexProduct>;
 };
 
 export type ComponentRightModel = {
@@ -33,19 +90,23 @@ export type ComponentRightModel = {
 export type Kit = {
   __typename?: 'Kit';
   brand?: Maybe<Scalars['String']['output']>;
+  groupId?: Maybe<Scalars['Float']['output']>;
   id: Scalars['Float']['output'];
   items?: Maybe<Array<KitWithQnt>>;
   name?: Maybe<Scalars['String']['output']>;
   oem?: Maybe<Scalars['String']['output']>;
+  stockType?: Maybe<StockType>;
 };
 
 export type KitWithQnt = {
   __typename?: 'KitWithQnt';
   brand?: Maybe<Scalars['String']['output']>;
+  groupId?: Maybe<Scalars['Float']['output']>;
   id: Scalars['Float']['output'];
   name?: Maybe<Scalars['String']['output']>;
   oem?: Maybe<Scalars['String']['output']>;
   qty: Scalars['Int']['output'];
+  stockType?: Maybe<StockType>;
 };
 
 export type Mutation = {
@@ -109,6 +170,15 @@ export type Partner = {
   workTime?: Maybe<Scalars['String']['output']>;
 };
 
+export type ProductBase = {
+  __typename?: 'ProductBase';
+  brand?: Maybe<Scalars['String']['output']>;
+  groupId?: Maybe<Scalars['Float']['output']>;
+  id: Scalars['Float']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+};
+
 export type ProductHitHistory = {
   __typename?: 'ProductHitHistory';
   brand?: Maybe<Scalars['String']['output']>;
@@ -119,10 +189,29 @@ export type ProductHitHistory = {
   productId?: Maybe<Scalars['Float']['output']>;
 };
 
+export type ProductImage = {
+  __typename?: 'ProductImage';
+  id: Scalars['Float']['output'];
+  path: Scalars['String']['output'];
+  productId?: Maybe<Scalars['Float']['output']>;
+};
+
+export type ProductOffer = {
+  __typename?: 'ProductOffer';
+  alternatives: Array<Alternative>;
+  associated: Array<ProductStockModel>;
+  complexReplaces: Array<ComplexReplace>;
+  images: Array<ProductImage>;
+  kits: Array<Kit>;
+  offers: Array<OfferCalculated>;
+  product: ProductBase;
+};
+
 export type ProductSearch = {
   __typename?: 'ProductSearch';
   brand?: Maybe<Scalars['String']['output']>;
   department?: Maybe<Scalars['Float']['output']>;
+  groupId?: Maybe<Scalars['Float']['output']>;
   hitId: Scalars['Float']['output'];
   hitKey?: Maybe<Scalars['String']['output']>;
   id: Scalars['Float']['output'];
@@ -130,6 +219,16 @@ export type ProductSearch = {
   oem?: Maybe<Scalars['String']['output']>;
   stockType?: Maybe<StockType>;
   total?: Maybe<Scalars['Float']['output']>;
+};
+
+export type ProductStockModel = {
+  __typename?: 'ProductStockModel';
+  brand?: Maybe<Scalars['String']['output']>;
+  groupId?: Maybe<Scalars['Float']['output']>;
+  id: Scalars['Float']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+  stockType?: Maybe<StockType>;
 };
 
 export type ProfileModel = {
@@ -142,21 +241,34 @@ export type ProfileModel = {
 
 export type Query = {
   __typename?: 'Query';
+  accountDetail: AccountDetail;
   accountSearch: Array<AccountSearch>;
+  alternatives: Array<Alternative>;
   kits: Array<Kit>;
   offers: Array<OfferCalculated>;
   orders: Array<Order>;
   partner: Partner;
   partners: Array<Partner>;
   productHitHistory: Array<ProductHitHistory>;
+  productOffer: ProductOffer;
   productSearch: Array<ProductSearch>;
   profile: ProfileModel;
   users: Array<User>;
 };
 
 
+export type QueryAccountDetailArgs = {
+  id: Scalars['Float']['input'];
+};
+
+
 export type QueryAccountSearchArgs = {
   query: Scalars['String']['input'];
+};
+
+
+export type QueryAlternativesArgs = {
+  productId: Scalars['Float']['input'];
 };
 
 
@@ -174,6 +286,13 @@ export type QueryOffersArgs = {
 
 export type QueryPartnerArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type QueryProductOfferArgs = {
+  basketId: Scalars['Float']['input'];
+  hitId: Scalars['Float']['input'];
+  productId: Scalars['Float']['input'];
 };
 
 

@@ -108,6 +108,17 @@ import { KitService } from './service/kit/kit.service';
 import { AccountResolver } from './service/account/account.resolver';
 import { AccountService } from './service/account/account.service';
 import { ProductQb } from './service/product/product.qb';
+import { KitQb } from './service/kit/kit.qb';
+import { AlternativeResolver } from './service/alternative/alternative.resolver';
+import { AlternativeEntity } from './service/alternative/alternative.entity';
+import { AlternativeGroupEntity } from './service/alternative/alternative-group.entity';
+import { AlternativeService } from './service/alternative/alternative.service';
+import { ComplexReplaceService } from './service/complex/complex-replace.service';
+import { ComplexReplaceEntity } from './service/complex/complex-replace.entity';
+import { ComplexReplaceProductEntity } from './service/complex/complex-replace-product.entity';
+import { ComplexReplaceImageEntity } from './service/complex/complex-replace-image.entity';
+import { AssociatedEntity } from './service/associated/associated';
+import { AssociatedService } from './service/associated/associated.service';
 
 @Module({
 	imports: [
@@ -158,6 +169,12 @@ import { ProductQb } from './service/product/product.qb';
 			KitEntity,
 			KitMainEntity,
 			ItemStatusEntity,
+			AlternativeEntity,
+			AlternativeGroupEntity,
+			ComplexReplaceEntity,
+			ComplexReplaceProductEntity,
+			ComplexReplaceImageEntity,
+			AssociatedEntity,
 		]),
 		GraphQLModule.forRoot<ApolloDriverConfig>({
 			driver: ApolloDriver,
@@ -256,6 +273,11 @@ import { ProductQb } from './service/product/product.qb';
 		AccountResolver,
 		AccountService,
 		ProductQb,
+		KitQb,
+		AlternativeResolver,
+		AlternativeService,
+		ComplexReplaceService,
+		AssociatedService,
 	],
 	exports: [
 		UserService,

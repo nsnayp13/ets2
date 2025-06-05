@@ -16,7 +16,7 @@ export type OfferFilterType = {
 	/** @description Подразделения на которых находится товар  */
 	departmentIds?: number[];
 	/** @description Подразделения куда едет товар. Работает в связке с `productInStock` - например выбрать все товары которые в МСК продаются под срок 0 дней (для случаев типа Питера)  */
-	departmentToIds?: number[];
+	departmentToId?: number;
 	priceListActive?: boolean;
 
 	/** @description Признак в продаже -`offer.isActual=true` `offer.rest>0` `priceList.status = Wk`;   */

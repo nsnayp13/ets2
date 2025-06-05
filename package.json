@@ -96,6 +96,7 @@
     "graphql": "^16.10.0",
     "graphql-fields": "^2.0.3",
     "install": "^0.13.0",
+    "lodash": "^4.17.21",
     "lucide-angular": "^0.475.0",
     "moment": "^2.30.1",
     "nestjs-telegraf": "^2.8.1",

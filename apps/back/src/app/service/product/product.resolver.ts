@@ -2,7 +2,7 @@ import { Args, Context, Query, Resolver } from '@nestjs/graphql';
 import { CreateRequestContext, LoadStrategy } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { AuthGuard } from '../../guards/auth.guard';
-import { NotFoundException, UseGuards } from '@nestjs/common';
+import { HttpException, NotFoundException, UseGuards } from '@nestjs/common';
 import { ProductService } from './product.service';
 import { ProductSearch } from './product-search.model';
 import { AccountEntity } from '../account/account.entity';
@@ -12,6 +12,12 @@ import { HitService } from '../hit/hit.service';
 import { OfferQb } from '../offer/offer.qb';
 import { HitEntity } from '../hit/hit.entity';
 import { ProductQb } from './product.qb';
+import { ProductImage, ProductOffer } from './product-offer.model';
+import { KitService } from '../kit/kit.service';
+import { AlternativeService } from '../alternative/alternative.service';
+import { ComplexReplaceService } from '../complex/complex-replace.service';
+import { AssociatedService } from '../associated/associated.service';
+import { BasketService } from '../order/basket.service';
 
 @Resolver(() => ProductSearch)
 @UseGuards(AuthGuard)
@@ -23,6 +29,11 @@ export class ProductResolver {
 		private hitService: HitService,
 		private offerQb: OfferQb,
 		private productQb: ProductQb,
+		private kitService: KitService,
+		private alternativeService: AlternativeService,
+		private complexService: ComplexReplaceService,
+		private associatedService: AssociatedService,
+		private basketService: BasketService,
 	) {}
 
 	@Query(() => [ProductHitHistory])
@@ -65,7 +76,7 @@ export class ProductResolver {
 
 		const products = await this.productQb
 			.create()
-			.withStockTypes([account.clientAccount.client.department.id])
+			.withStockTypes(account.clientAccount.client.department.id)
 			.withBrand()
 			.filterOem(query)
 			.filterActiveBrand()
@@ -100,5 +111,71 @@ export class ProductResolver {
 		}
 
 		return res;
+	}
+
+	@Query(() => ProductOffer)
+	@CreateRequestContext()
+	async productOffer(
+		@Context() ctx: { req: { user: { email: string; id: number } } },
+		@Args('productId') productId: number,
+		@Args('hitId') hitId: number,
+		@Args('basketId') basketId: number,
+	): Promise<ProductOffer> {
+		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id, {
+			populate: ['clientAccount.client.department', 'clientAccount.client.responsible'],
+		});
+
+		if (!account) {
+			throw new NotFoundException(`Account with id ${account.id} not found`);
+		}
+		if (!account.active) {
+			throw new HttpException(`Account has no access`, 405);
+		}
+
+		const basket = await this.basketService.getRepo().findOne({ id: basketId, account });
+		if (!basket) {
+			throw new NotFoundException(`Basket with id ${basketId} not found`);
+		}
+
+		const hit = await this.hitService.getRepo().findOne({ id: hitId, account });
+		if (!hit) {
+			throw new NotFoundException(`Hit with id ${hitId} not found`);
+		}
+
+		const product = await this.productService
+			.getRepo()
+			.findOne(productId, { populate: ['brand'] });
+		if (!product) {
+			throw new NotFoundException(`Product with id ${productId} not found`);
+		}
+
+		// const offers = await this.offerQb
+		// 	.create()
+		// 	.filter({ crossGroupIdOld: product.crossGroupIdOld, inSale: true }).qb;
+
+		const offers = await this.offerService.getCalculatedOffers(product, account, basket, hit);
+
+		const kits = await this.kitService.getKitWithStockType(product, account);
+		const alternatives = await this.alternativeService.getWithStockType(product, account);
+		const complexReplaces = await this.complexService.getWithStockType(product, account);
+		const associated = await this.associatedService.getWithStockType(product, account);
+		const imageEntities = await this.productService.getImages(product);
+
+		return {
+			product: {
+				id: product.id,
+				oem: product.oem,
+				brand: product.brand.code,
+			},
+			offers,
+			kits,
+			alternatives,
+			complexReplaces,
+			associated,
+			images: imageEntities.map<ProductImage>(image => ({
+				id: image.id,
+				path: image.path,
+			})),
+		};
 	}
 }

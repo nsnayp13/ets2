@@ -30,27 +30,12 @@ import { LocalStorageSyncService } from '../../../core/services/local-storage-sy
 import { NotificationToastService } from '../../../core/services/notification-toast.service';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
 import { SessionService } from '../../../core/services/session.service';
+import { Client, LoggedIn } from '../../interfaces/client-localstorage';
 
 enum theme {
 	light = 'light',
 	base = 'base',
 	purple = 'purple',
-}
-
-class Client {
-	accountId: number | undefined;
-	email: string | undefined;
-	role: string | undefined;
-	logged_in?: any;
-	logged_in_as?: {
-		id: string;
-		email: string;
-	};
-}
-
-interface LoggedIn {
-	id: string | undefined;
-	email: string | undefined;
 }
 
 @Component({
@@ -125,7 +110,7 @@ export class HeaderComponent implements OnInit {
 	public currentTheme = this.localStorageSyncService.getThemeSignal();
 
 	ngOnInit() {
-		this.clientStorage = JSON.parse(this.localStorage.getItem('client') ?? '{}');
+		this.clientStorage = this.localStorage.getItem('client') ?? '{}';
 
 		if (this.clientStorage.logged_in) {
 			this.lastlogedIn$.next(this.clientStorage.logged_in);
@@ -241,7 +226,9 @@ export class HeaderComponent implements OnInit {
 
 	selectClient(item: any) {
 		this.storeProfile.getProfile().subscribe(value => {
-			const clientStorage = JSON.parse(this.localStorage.getItem('client') ?? '{}');
+			const clientStorage: Client | null = this.localStorage.getItem('client');
+
+			const loggedIn = clientStorage?.logged_in ?? [];
 
 			if (value.data.profile.accountId) {
 				const client: Client = {
@@ -249,9 +236,7 @@ export class HeaderComponent implements OnInit {
 					email: value.data.profile.email,
 					role: value.data.profile.role,
 					logged_in: [
-						...(clientStorage.logged_in ?? []).filter(
-							(entry: LoggedIn) => entry.id !== item.id,
-						),
+						...(loggedIn ?? []).filter((entry: LoggedIn) => entry.id !== item.id),
 						{ id: item.id, email: item.email },
 					],
 					logged_in_as: item
@@ -262,7 +247,7 @@ export class HeaderComponent implements OnInit {
 						: undefined,
 				};
 
-				this.localStorage.setItem('client', JSON.stringify(client));
+				this.localStorage.setItem('client', client);
 
 				this.authSession.loginAsUser(item.id, item.email);
 
@@ -272,7 +257,7 @@ export class HeaderComponent implements OnInit {
 				// );
 
 				this.localStorageSyncService.updateUserEmail(item.email);
-				this.localStorageSyncService.userEmail();
+				this.localStorageSyncService.userEmail(); // ??
 
 				this.localStorageSyncService.setTheme(theme.purple);
 				this.localStorageSyncService.setUserRole(value.data.profile.role);

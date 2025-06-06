@@ -15,7 +15,13 @@ export class AuthGuard implements CanActivate {
 		return this.authenticationService.user$.pipe(
 			take(1),
 			map(user => {
-				if (user !== null && user !== undefined) {
+				console.log('canActivate user', user);
+				console.log(
+					'canActivate user user !== null && user !== undefined',
+					user !== null && user !== undefined && user,
+				);
+
+				if (user !== null && user !== undefined && user.id) {
 					return true;
 				} else {
 					this.router.navigate(['/auth/sign-in']);

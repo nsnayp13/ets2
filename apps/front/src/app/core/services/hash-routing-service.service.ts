@@ -8,7 +8,7 @@ import { LocalStorageService } from './local-storage.service';
 export class HashRoutingService {
 	session = inject(SessionService);
 	localStorage = inject(LocalStorageService);
-	clientStorage: string | undefined;
+	clientStorage: any;
 
 	constructor(private router: Router) {
 		this.router.events
@@ -19,13 +19,22 @@ export class HashRoutingService {
 
 					// const sid = url.searchParams.get('sid');
 
-					this.clientStorage = JSON.parse(localStorage.getItem('client') ?? '{}');
+					this.clientStorage = this.localStorage.getItem('client') ?? undefined;
 
-					const sid = this.session.findSidByUserId('12100');
+					const loggedAsId = this.clientStorage?.logged_in_as.id ?? '';
 
-					if (sid && !url.hash) {
-						const newUrl = `${event.url}#sid=${sid}`;
-						this.router.navigateByUrl(newUrl, { replaceUrl: true });
+					if (loggedAsId) {
+						console.log('loggedAsId', loggedAsId);
+						console.log('loggedAsId', loggedAsId);
+
+						const sid = this.session.findSidByUserId(String(loggedAsId));
+
+						console.log('sid', sid);
+
+						if (sid && !url.hash) {
+							const newUrl = `${event.url}#sid=${sid}`;
+							this.router.navigateByUrl(newUrl, { replaceUrl: true });
+						}
 					}
 				}
 			});

@@ -7,8 +7,7 @@ export class LocalStorageSyncService {
 
 	// private clientStorage = JSON.parse(this.localStorage.getItem('client') ?? '{}');
 
-	// private themeClient: string = JSON.parse(this.localStorage.getItem('client') || '{}').theme || null;
-	// private userRoleClient: RoleFront =
+	// priuserRoleClient: RoleFront =
 	// 	JSON.parse(this.localStorage.getItem('client') || '{}').role || null;
 
 	// Переделать
@@ -22,7 +21,7 @@ export class LocalStorageSyncService {
 
 	// Добавить email
 
-	userEmail = signal<any>(this.userStore.email);
+	userEmail = signal<any>(this.userStore?.email);
 
 	// userEmail = signal<string>('empty');
 	client = signal<any | null>(this.localStorage.getItem('client'));

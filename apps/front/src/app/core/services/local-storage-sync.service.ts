@@ -5,22 +5,27 @@ import { LocalStorageService } from './local-storage.service';
 export class LocalStorageSyncService {
 	public localStorage = inject(LocalStorageService);
 
-	private clientStorage = JSON.parse(localStorage.getItem('client') ?? '{}');
+	// private clientStorage = JSON.parse(this.localStorage.getItem('client') ?? '{}');
 
-	// private themeClient: string = JSON.parse(localStorage.getItem('client') || '{}').theme || null;
+	// private themeClient: string = JSON.parse(this.localStorage.getItem('client') || '{}').theme || null;
 	// private userRoleClient: RoleFront =
-	// 	JSON.parse(localStorage.getItem('client') || '{}').role || null;
+	// 	JSON.parse(this.localStorage.getItem('client') || '{}').role || null;
 
-	// TODO Взять Тему и Роль из общего объекта
+	// Переделать
+	userStore = this.localStorage.getItem('user') as { id: string; email: string };
+
+	// TODO Взять Тему и роль из общего объекта
 
 	// Signals для состояния
-	theme = signal<string | null>(localStorage.getItem('theme'));
-	userRole = signal<string | null>(localStorage.getItem('userRole'));
+	theme = signal<string | null>(this.localStorage.getItem('theme'));
+	userRole = signal<string | null>(this.localStorage.getItem('userRole'));
 
 	// Добавить email
-	// userEmail = signal<string>(this.clientStorage.logged_in_as.email ?? 'empty');
-	userEmail = signal<string>('empty');
-	client = signal<any | null>(localStorage.getItem('client'));
+
+	userEmail = signal<any>(this.userStore.email);
+
+	// userEmail = signal<string>('empty');
+	client = signal<any | null>(this.localStorage.getItem('client'));
 
 	public i: any = 1;
 
@@ -29,37 +34,37 @@ export class LocalStorageSyncService {
 	}
 
 	private initSync() {
-		// Слушаем события изменения localStorage в других вкладках
-		window.addEventListener('storage', event => {
-			if (!event.key) return;
+		// Слушаем события изменения this.localStorage в других вкладках
+		if (typeof window !== 'undefined') {
+			window.addEventListener('storage', event => {
+				if (!event.key) return;
 
-			if (event.key === 'theme') {
-				console.log('Устанавливаем тему', event.newValue);
-
-				this.theme.set(event.newValue);
-				if (event.newValue) {
-					this.setTheme(event.newValue);
+				if (event.key === 'theme') {
+					this.theme.set(event.newValue);
+					if (event.newValue) {
+						this.setTheme(event.newValue);
+					}
 				}
-			}
 
-			if (this.clientStorage.logged_in_as) {
-				// Сделать обработку коллизий
-				// this.userEmail.set(String(this.clientStorage.logged_in_as.email));
-			}
+				// if (this.clientStorage.logged_in_as) {
+				// 	// Сделать обработку коллизий
+				// 	// this.userEmail.set(String(this.clientStorage.logged_in_as.email));
+				// }
 
-			if (event.key === 'userRole') {
-				this.userRole.set(event.newValue);
-			}
+				if (event.key === 'userRole') {
+					this.userRole.set(event.newValue);
+				}
 
-			// window.location.reload();
-		});
+				// window.location.reload();
+			});
+		}
 
-		// Переопределяем localStorage.setItem для этой вкладки
-		const originalSetItem = localStorage.setItem;
+		// Переопределяем this.localStorage.setItem для этой вкладки
+		const originalSetItem = this.localStorage.setItem;
 
-		localStorage.setItem = (key, value) => {
-			const oldValue = localStorage.getItem(key);
-			originalSetItem.apply(localStorage, [key, value]);
+		this.localStorage.setItem = (key, value) => {
+			const oldValue = this.localStorage.getItem(key);
+			originalSetItem.apply(this.localStorage, [key, value]);
 
 			if (key === 'theme') {
 				this.theme.set(value);
@@ -88,7 +93,7 @@ export class LocalStorageSyncService {
 	}
 
 	setTheme(theme: string) {
-		localStorage.setItem('theme', theme);
+		this.localStorage.setItem('theme', theme);
 
 		switch (theme) {
 			case 'purple':
@@ -105,7 +110,7 @@ export class LocalStorageSyncService {
 	}
 
 	removeTheme() {
-		localStorage.removeItem('theme');
+		this.localStorage.removeItem('theme');
 		const currentTheme = this.theme();
 
 		if (currentTheme) {
@@ -116,6 +121,6 @@ export class LocalStorageSyncService {
 	}
 
 	setUserRole(role: string) {
-		localStorage.setItem('userRole', role);
+		this.localStorage.setItem('userRole', role);
 	}
 }

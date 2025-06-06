@@ -103,9 +103,6 @@ export class HeaderComponent implements OnInit {
 	//  managerEmail = '';
 	userEmail = '';
 
-	sessionIdSh = '';
-	sessionSh: any;
-
 	isMenuOpen = false; // Управление состоянием бургер-меню
 	isScrolled = false;
 
@@ -128,9 +125,7 @@ export class HeaderComponent implements OnInit {
 	public currentTheme = this.localStorageSyncService.getThemeSignal();
 
 	ngOnInit() {
-		console.log('getSession', this.sessionService.getSession());
-
-		this.clientStorage = JSON.parse(localStorage.getItem('client') ?? '{}');
+		this.clientStorage = JSON.parse(this.localStorage.getItem('client') ?? '{}');
 
 		if (this.clientStorage.logged_in) {
 			this.lastlogedIn$.next(this.clientStorage.logged_in);
@@ -138,21 +133,7 @@ export class HeaderComponent implements OnInit {
 
 		this.route.fragment.subscribe(fragment => {
 			this.fragmentValue = fragment;
-			console.log('Хеш из URL:', fragment);
-			// загрузи данные по fragment, если нужно
 		});
-	}
-
-	loginSh() {
-		const user = { email: 'user@example.com', role: 'admin' };
-		this.sessionIdSh = this.sessionService.createSessionSh(user);
-		console.log('Сессия создана:', this.sessionIdSh);
-	}
-
-	loadSh() {
-		const data = this.sessionService.getSessionSh(this.sessionIdSh);
-		console.log('Загружена сессия:', data);
-		this.sessionSh = data;
 	}
 
 	toggleMenu() {
@@ -237,8 +218,7 @@ export class HeaderComponent implements OnInit {
 	}
 
 	logout(): void {
-		// this.localStorage.clear();
-		this.localStorage.clearTokens();
+		this.localStorage.clearAuthData();
 		this.localStorageSyncService.removeTheme();
 		this.router.navigate(['/auth/sign-in']).then();
 	}
@@ -261,7 +241,7 @@ export class HeaderComponent implements OnInit {
 
 	selectClient(item: any) {
 		this.storeProfile.getProfile().subscribe(value => {
-			const clientStorage = JSON.parse(localStorage.getItem('client') ?? '{}');
+			const clientStorage = JSON.parse(this.localStorage.getItem('client') ?? '{}');
 
 			if (value.data.profile.accountId) {
 				const client: Client = {
@@ -282,21 +262,17 @@ export class HeaderComponent implements OnInit {
 						: undefined,
 				};
 
-				localStorage.setItem('client', JSON.stringify(client));
+				this.localStorage.setItem('client', JSON.stringify(client));
 
 				this.authSession.loginAsUser(item.id, item.email);
 
-				this.notificationToastService.addToast(
-					`Зашли под пользователем ${item.email}`,
-					'ok',
-				);
-
-				console.log('item.email нужно послать другой email', item.email);
+				// this.notificationToastService.addToast(
+				// 	`Зашли под пользователем ${item.email}`,
+				// 	'ok',
+				// );
 
 				this.localStorageSyncService.updateUserEmail(item.email);
 				this.localStorageSyncService.userEmail();
-
-				console.log('getUser', this.localStorageSyncService.getUserEmail());
 
 				this.localStorageSyncService.setTheme(theme.purple);
 				this.localStorageSyncService.setUserRole(value.data.profile.role);

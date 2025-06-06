@@ -11,12 +11,9 @@ export class AuthSessionService {
 	loginAsUser(id: number, email: string): void {
 		const sid = this.createSession({ id, email });
 		location.hash = `sid=${sid}`;
-
-		console.log('loginAsUser', sid);
-
 		this.notificationToastService.addToast(`Запущенна сессия с пользователем ${email}`, 'ok');
 
-		// this.router.navigateByUrl('/contacts');
+		// this.router.navigateByUrl('/');
 	}
 
 	loginAsManager(userEmail: string): void {
@@ -24,8 +21,6 @@ export class AuthSessionService {
 			email: userEmail,
 		});
 		location.hash = `sid=${sid}`;
-
-		console.log('loginAsManager', sid);
 
 		this.router.navigateByUrl('/contacts');
 	}

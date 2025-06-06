@@ -45,16 +45,22 @@ export class ContactsTabsComponent implements OnInit, OnDestroy {
 	isContactVisible = true;
 
 	ngOnInit() {
-		window.addEventListener('resize', this.checkScreenSize.bind(this));
-		this.carouselOptions();
+		if (typeof window !== 'undefined') {
+			window.addEventListener('resize', this.checkScreenSize.bind(this));
+			this.carouselOptions();
+		}
 	}
 
 	ngOnDestroy() {
-		window.removeEventListener('resize', this.checkScreenSize.bind(this));
+		if (typeof window !== 'undefined') {
+			window.removeEventListener('resize', this.checkScreenSize.bind(this));
+		}
 	}
 
 	checkScreenSize() {
-		this.isDesktop = window.innerWidth > 768;
+		if (typeof window !== 'undefined') {
+			this.isDesktop = window.innerWidth > 768;
+		}
 	}
 
 	toggleContactVisibility() {

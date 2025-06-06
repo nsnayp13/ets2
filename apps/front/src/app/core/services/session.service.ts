@@ -9,42 +9,16 @@ export class SessionService {
 
 	constructor(private crypto: SimpleEncryptionService) {}
 
-	createSessionSh(user: any): string {
-		console.log('user createSession', user);
-
-		const rawId = Date.now().toString();
-		const encryptedId = this.crypto.encrypt(rawId);
-		localStorage.setItem('session_' + encryptedId, JSON.stringify(user));
-		return encryptedId;
-	}
-
-	getSessionSh(encryptedId: string): any | null {
-		const data = localStorage.getItem('session_' + encryptedId);
-		return data ? JSON.parse(data) : null;
-	}
-
-	deleteSessionSh(encryptedId: string): void {
-		localStorage.removeItem('session_' + encryptedId);
-	}
-
 	findSidByUserId(userId: string): string | null {
 		for (let i = 0; i < localStorage.length; i++) {
 			const key = localStorage.key(i);
 			if (!key?.startsWith('session_')) continue;
 
-			console.log('key', key);
-
 			const raw = localStorage.getItem(key);
-			console.log('raw', raw);
-
 			if (!raw) continue;
 
 			try {
 				const session = JSON.parse(raw);
-
-				console.log('session.user session.user?.id', typeof session.user?.id);
-				console.log('session.user userId ', typeof userId);
-				console.log('session.user id', session);
 
 				if (String(session.user?.id) === userId) {
 					return key.replace('session_', '');

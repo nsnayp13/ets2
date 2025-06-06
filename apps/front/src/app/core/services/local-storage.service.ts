@@ -43,9 +43,10 @@ export class LocalStorageService {
 		this.storageSub.next('changed');
 	}
 
-	public clearTokens(): void {
+	public clearAuthData(): void {
 		localStorage.removeItem('access_token');
 		localStorage.removeItem('refresh_token');
+		localStorage.removeItem('user');
 	}
 
 	public clear(): void {

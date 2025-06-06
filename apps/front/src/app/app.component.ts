@@ -40,7 +40,6 @@ export class AppComponent {
 
 		if (typeof window !== 'undefined') {
 			session.loadSessionFromHash();
-			console.log('loadSessionFromHash сработал');
 			window.addEventListener('hashchange', () => session.loadSessionFromHash());
 		}
 	}

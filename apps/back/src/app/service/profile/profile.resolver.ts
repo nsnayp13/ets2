@@ -8,6 +8,7 @@ import { ComponentRightModel } from '../rights/component-right.model';
 import { NotFoundException, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
 import { AccountEntity } from '../account/account.entity';
+import { AccountCtx } from '../../decorators/context.decorator';
 
 @Resolver()
 @UseGuards(AuthGuard)
@@ -19,12 +20,10 @@ export class ProfileResolver {
 
 	@Query(() => ProfileModel)
 	@CreateRequestContext()
-	async profile(
-		@Context() ctx: { req: { user: { email: string; id: number } } },
-	): Promise<ProfileModel> {
-		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id);
-		if (!account) {
-			throw new NotFoundException(`Account with id ${ctx.req.user.id} not found`);
+	async profile(@AccountCtx() account: AccountEntity): Promise<ProfileModel> {
+		const accountEntity = await this.em.getRepository(AccountEntity).findOne(account.id);
+		if (!accountEntity) {
+			throw new NotFoundException(`Account with id ${account.id} not found`);
 		}
 		const user = await this.em.getRepository(UserEntity).findOne({ customerId: account.id });
 

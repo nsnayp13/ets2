@@ -11,6 +11,7 @@ import { Period } from '../../utils/period.service';
 import { OfferService } from './offer.service';
 import { ProductService } from '../product/product.service';
 import { BasketService } from '../order/basket.service';
+import { AccountCtx } from '../../decorators/context.decorator';
 
 @Resolver(() => OfferCalculated)
 @UseGuards(AuthGuard)
@@ -26,16 +27,12 @@ export class OfferCalculatedResolver {
 	@Query(() => [OfferCalculated])
 	@CreateRequestContext()
 	async offers(
-		@Context() ctx: { req: { user: { email: string; id: number } } },
+		@AccountCtx() account: AccountEntity,
 		@Args('hitId') hitId: number,
 		@Args('productId') productId: number,
 		@Args('basketId') basketId: number,
 	): Promise<OfferCalculated[]> {
-		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id);
-
-		if (!account) {
-			throw new NotFoundException(`Account with id ${account.id} not found`);
-		}
+		
 		if (!account.active) {
 			throw new HttpException(`Account has no access`, 405);
 		}

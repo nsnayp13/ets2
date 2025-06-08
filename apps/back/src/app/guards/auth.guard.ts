@@ -35,7 +35,7 @@ export class AuthGuard implements CanActivate {
 				secret: process.env.JWT_SECRET,
 			});
 
-			const account = await this.em.findOne(AccountEntity, { id: payload.id });
+			const account = await this.em.findOne(AccountEntity, { id: payload.id }, {populate: ['clientAccount.client.department','clientAccount.client.company', 'clientAccount.client.responsible']});
 			if (!account) {
 				throw new UnauthorizedException('Account not found');
 			}

@@ -39,9 +39,28 @@ export class ProductResolver {
 
 	@Query(() => [ProductHitHistory])
 	@CreateRequestContext()
-	async productHitHistory(
-		@AccountCtx() account: AccountEntity,
-	): Promise<ProductHitHistory[]> {
+	async productHitHistory(@AccountCtx() account: AccountEntity): Promise<ProductHitHistory[]> {
+		const hits = await this.hitService.getRepo().find(
+			{ account, product: { $ne: null } },
+			{
+				limit: 10,
+				orderBy: { id: 'desc' },
+				populate: ['product.brand'],
+			},
+		);
+		return hits.map<ProductHitHistory>(hit => ({
+			id: hit.id,
+			name: hit.product.name,
+			brand: hit.product.brand.code,
+			oem: hit.product.oem,
+			productId: hit.product.id,
+			dateCreate: hit.dateCreate,
+		}));
+	}
+
+	@Query(() => [ProductHitHistory])
+	@CreateRequestContext()
+	async productHitHistoryByUser(@AccountCtx() account: AccountEntity): Promise<ProductHitHistory[]> {
 		const hits = await this.hitService.getRepo().find(
 			{ account, product: { $ne: null } },
 			{
@@ -63,16 +82,10 @@ export class ProductResolver {
 	@Query(() => [ProductSearch])
 	@CreateRequestContext()
 	async productSearch(
-		@Context() ctx: { req: { user: { email: string; id: number } } },
+		@AccountCtx() account: AccountEntity,
 		@Args('query') query: string,
 	): Promise<ProductSearch[]> {
-		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id, {
-			populate: ['clientAccount.client.department', 'clientAccount.client.responsible'],
-		});
 
-		if (!account) {
-			throw new NotFoundException(`Account with id ${account.id} not found`);
-		}
 
 		const products = await this.productQb
 			.create()
@@ -116,18 +129,12 @@ export class ProductResolver {
 	@Query(() => ProductOffer)
 	@CreateRequestContext()
 	async productOffer(
-		@Context() ctx: { req: { user: { email: string; id: number } } },
+		@AccountCtx() account: AccountEntity,
 		@Args('productId') productId: number,
 		@Args('hitId') hitId: number,
 		@Args('basketId') basketId: number,
 	): Promise<ProductOffer> {
-		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id, {
-			populate: ['clientAccount.client.department', 'clientAccount.client.responsible'],
-		});
 
-		if (!account) {
-			throw new NotFoundException(`Account with id ${account.id} not found`);
-		}
 		if (!account.active) {
 			throw new HttpException(`Account has no access`, 405);
 		}

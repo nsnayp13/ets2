@@ -7,6 +7,7 @@ import { AuthGuard } from '../../guards/auth.guard';
 import { NotFoundException, UseGuards } from '@nestjs/common';
 import { UserService } from '../user/user.service';
 import { AccountEntity } from '../account/account.entity';
+import { AccountCtx } from '../../decorators/context.decorator';
 
 @Resolver(() => Order)
 @UseGuards(AuthGuard)
@@ -19,15 +20,7 @@ export class OrderResolver {
 
 	@Query(() => [Order])
 	@CreateRequestContext()
-	async orders(
-		@Context() ctx: { req: { user: { email: string; id: number } } },
-	): Promise<Order[]> {
-		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id);
-
-		if (!account) {
-			throw new NotFoundException(`Account with id ${ctx.req.user.id} not found`);
-		}
-
+	async orders(@AccountCtx() account: AccountEntity): Promise<Order[]> {
 		const orders = await this.orderService.getRepo().find(
 			{ account },
 			{

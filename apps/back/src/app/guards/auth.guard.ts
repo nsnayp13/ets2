@@ -1,54 +1,19 @@
-// import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
-// import { JwtService } from '@nestjs/jwt';
-//
-// import { Request } from 'express';
-// import { JWT_SECRET } from '../const/jwt.secret';
-//
-// @Injectable()
-// export class AuthGuard implements CanActivate {
-// 	private readonly ka1cToken = '1c=d@enu324d32yhr73rg23r673gufbHHGjwad-34902-!123';
-//
-// 	constructor(private jwtService: JwtService) {}
-//
-// 	async canActivate(context: ExecutionContext): Promise<boolean> {
-// 		const request = context.switchToHttp().getRequest();
-// 		const token = this.extractTokenFromHeader(request);
-// 		if (!token) {
-// 			throw new UnauthorizedException();
-// 		}
-//
-// 		if (token === this.ka1cToken) {
-// 			request['1c'] = true;
-// 			return true;
-// 		}
-//
-// 		try {
-// 			const payload = await this.jwtService.verifyAsync(token, {
-// 				secret: JWT_SECRET,
-// 			});
-// 			request['user'] = payload;
-// 		} catch {
-// 			throw new UnauthorizedException();
-// 		}
-// 		return true;
-// 	}
-//
-// 	private extractTokenFromHeader(request: Request): string | undefined {
-// 		const [type, token] = request.headers.authorization?.split(' ') ?? [];
-// 		return type === 'Bearer' ? token : undefined;
-// 	}
-// }
-
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { Request } from 'express';
+import { EntityManager } from '@mikro-orm/postgresql';
+import { AccountEntity } from '../service/account/account.entity';
+import { UserEntity } from '../service/user/user.entity';
 import { GqlExecutionContext } from '@nestjs/graphql';
-import { JWT_SECRET } from '../const/jwt.secret';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
 	private readonly ka1cToken = '1c=d@enu324d32yhr73rg23r673gufbHHGjwad-34902-!123';
 
-	constructor(private jwtService: JwtService) {}
+	constructor(
+		private jwtService: JwtService,
+		private readonly em: EntityManager,
+	) {}
 
 	async canActivate(context: ExecutionContext): Promise<boolean> {
 		// Получаем контекст GraphQL
@@ -66,13 +31,24 @@ export class AuthGuard implements CanActivate {
 		}
 
 		try {
-			const payload: { email: string; id: number } = await this.jwtService.verifyAsync(
-				token,
-				{
-					secret: JWT_SECRET,
-				},
-			);
-			req['user'] = payload;
+			const payload = await this.jwtService.verifyAsync(token, {
+				secret: process.env.JWT_SECRET,
+			});
+
+			const account = await this.em.findOne(AccountEntity, { id: payload.id });
+			if (!account) {
+				throw new UnauthorizedException('Account not found');
+			}
+			req['account'] = account;
+
+			// Ищем пользователя по customerId (ссылка на account)
+			const user = await this.em.findOne(UserEntity, { customerId: account.id });
+			if (!user) {
+				throw new UnauthorizedException('User not found');
+			}
+			req['user'] = user;
+
+			return true;
 		} catch {
 			throw new UnauthorizedException();
 		}

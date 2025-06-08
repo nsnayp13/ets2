@@ -18,6 +18,7 @@ import { AlternativeService } from '../alternative/alternative.service';
 import { ComplexReplaceService } from '../complex/complex-replace.service';
 import { AssociatedService } from '../associated/associated.service';
 import { BasketService } from '../order/basket.service';
+import { AccountCtx } from '../../decorators/context.decorator';
 
 @Resolver(() => ProductSearch)
 @UseGuards(AuthGuard)
@@ -39,9 +40,8 @@ export class ProductResolver {
 	@Query(() => [ProductHitHistory])
 	@CreateRequestContext()
 	async productHitHistory(
-		@Context() ctx: { req: { user: { email: string; id: number } } },
+		@AccountCtx() account: AccountEntity,
 	): Promise<ProductHitHistory[]> {
-		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id);
 		const hits = await this.hitService.getRepo().find(
 			{ account, product: { $ne: null } },
 			{

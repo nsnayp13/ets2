@@ -19,10 +19,7 @@ export class AccountResolver {
 
 	@Query(() => [AccountSearch])
 	@CreateRequestContext()
-	async accountSearch(
-		@Args('query') query: string,
-	): Promise<AccountSearch[]> {
-
+	async accountSearch(@Args('query') query: string): Promise<AccountSearch[]> {
 		const accounts = await this.em
 			.getRepository(AccountEntity)
 			.find(
@@ -41,10 +38,9 @@ export class AccountResolver {
 	@Query(() => AccountDetail)
 	@CreateRequestContext()
 	async accountDetail(
-		@AccountCtx() account: AccountEntity
+		@AccountCtx() account: AccountEntity,
 		@Args('id') id: number,
 	): Promise<AccountDetail> {
-
 		return {
 			complexEnabled: account.complexEnabled ?? false,
 			email: account.email,
@@ -55,5 +51,4 @@ export class AccountResolver {
 			clientName: account.clientAccount.client?.company?.name ?? '',
 		};
 	}
-
 }

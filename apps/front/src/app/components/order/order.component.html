@@ -1,36 +1,43 @@
 <div *ngFor="let order of data" class="order mt-2">
+	<div class="order-info">
+		<div class="order-title">
+			<div>
+				<h3 class="order-name">Заказ № #{{ order.id }} - {{ order.comment }}</h3>
+			</div>
+			<div>
+				<span>21.05.2014</span>
+			</div>
+		</div>
+	</div>
 
-  <div class="order-info">
-    <div class="order-title">
-      <div>
-        <h3 class="order-name">Заказ № #{{ order.id }} - {{ order.comment }}</h3>
-      </div>
-      <div>
-        <span>21.05.2014</span>
-      </div>
-    </div>
-  </div>
+	<div class="mt-2 mb-2">
+		@for (item of order.items; track item.id) {
+			<div
+				class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 border-gray-100 border-b-[1px] rounded-sm mb-2"
+			>
+				<div class="w-full flex items-center">
+					<div class="max-w-8">
+						<lib-img
+							[src]="
+								'https://siteapi.etsgroup.ru/img/site_articles/5d7b398d14ca2.png'
+							"
+							height="30px"
+						></lib-img>
+					</div>
+					<div class="pl-2">{{ item.brand }}</div>
+					<div class="pl-2">{{ item.oem }}</div>
+				</div>
+				<div class="w-full flex items-center">{{ item.name }}</div>
+				<div class="w-full flex items-center">{{ item.qty }} шт</div>
+				<div class="w-full flex items-center justify-end">
+					{{ item.price | numberFormat }} ₽
+				</div>
+			</div>
+		}
+	</div>
 
-  <div class="mt-2 mb-2">
-    @for (item of order.items; track item.id) {
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 border-gray-100 border-b-[1px] rounded-sm mb-2">
-        <div class="w-full flex items-center">
-          <div class="max-w-8">
-            <lib-img [src]="'https://siteapi.etsgroup.ru/img/site_articles/5d7b398d14ca2.png'" height="30px"></lib-img>
-          </div>
-          <div class="pl-2">{{ item.brand }}</div>
-          <div class="pl-2">{{ item.oem }}</div>
-        </div>
-        <div class="w-full flex items-center">{{ item.name }}</div>
-        <div class="w-full flex items-center">{{ item.qty }} шт</div>
-        <div class="w-full flex items-center justify-end">{{ item.price | numberFormat }} ₽</div>
-      </div>
-    }
-  </div>
-
-  <div class="flex justify-between">
-    <div class="font-bold">Итого:</div>
-    <div class="order-sum bold-weight">{{ order.sum | numberFormat }} ₽</div>
-  </div>
-
+	<div class="flex justify-between">
+		<div class="font-bold">Итого:</div>
+		<div class="order-sum bold-weight">{{ order.sum | numberFormat }} ₽</div>
+	</div>
 </div>

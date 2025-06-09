@@ -1,29 +1,28 @@
 import {
-  AfterViewInit,
-  ChangeDetectionStrategy,
-  Component,
-  CUSTOM_ELEMENTS_SCHEMA,
-  OnInit,
+	AfterViewInit,
+	ChangeDetectionStrategy,
+	Component,
+	CUSTOM_ELEMENTS_SCHEMA,
+	OnInit,
 } from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {Observable, switchMap} from 'rxjs';
-import {animate, state, style, transition, trigger} from '@angular/animations';
-import {LucideAngularModule} from 'lucide-angular';
-import {BusinessActivityFacade} from '@app/pages/admin/business-activity/business-activity.facade';
-import {HeadlineComponent} from '@ui/components/typography/headline/headline.component';
-import {CardComponent} from '@ui/components/card/card.component';
-import {ProgressBarComponent} from '@ui/components/analytics/progress-bar/progress-bar.component';
-import {FormsModule} from '@angular/forms';
+import { CommonModule } from '@angular/common';
+import { Observable, switchMap } from 'rxjs';
+import { animate, state, style, transition, trigger } from '@angular/animations';
+import { LucideAngularModule } from 'lucide-angular';
+import { BusinessActivityFacade } from './business-activity.facade';
+import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
+import { CardComponent } from '@ui/components/card/card.component';
+import { ProgressBarComponent } from '@ui/components/analytics/progress-bar/progress-bar.component';
+import { FormsModule } from '@angular/forms';
 
 import moment from 'moment/moment';
 import { SelectDataPickerComponent } from '@ui/components/select-data-picker/select-data-picker.component';
 import { EmptyDataComponent } from '@ui/components/empty-data/empty-data.component';
 import { TextComponent } from '@ui/components/typography/text/text.component';
 import 'moment/locale/ru';
-import { LazyLoadingScriptService } from '@app/pages/admin/user-ext/lazy-loading-scripts.service';
+import { LazyLoadingScriptService } from '../user-ext/lazy-loading-scripts.service';
 import { TableColumn } from '@ui/components/tables/table/table.types';
 import { TableComponent } from '@ui/components/tables/table/table.component';
-
 
 @Component({
 	selector: 'ets-business-activity',
@@ -75,8 +74,8 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 				}
 				return `${value}%`;
 			},
-      width: '120px'
-    },
+			width: '120px',
+		},
 	];
 
 	columnsFills: TableColumn[] = [
@@ -91,7 +90,7 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 				}
 				return `${value}%`;
 			},
-      width: '120px'
+			width: '120px',
 		},
 	];
 
@@ -107,7 +106,7 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 				}
 				return `${value}%`;
 			},
-      width: '120px'
+			width: '120px',
 		},
 	];
 

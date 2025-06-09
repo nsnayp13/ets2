@@ -32,7 +32,6 @@ export class OfferCalculatedResolver {
 		@Args('productId') productId: number,
 		@Args('basketId') basketId: number,
 	): Promise<OfferCalculated[]> {
-		
 		if (!account.active) {
 			throw new HttpException(`Account has no access`, 405);
 		}

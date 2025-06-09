@@ -1,6 +1,6 @@
 import { Component, HostListener, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterOutlet } from '@angular/router';
-import { MenuComponent } from '@app/shared/components/menu/menu.component';
+import { MenuComponent } from '../../components/menu/menu.component';
 import { NgIf } from '@angular/common';
 
 @Component({
@@ -24,7 +24,7 @@ export class FullLayoutsComponent implements OnInit {
 
 	ngOnInit() {
 		this.route.queryParams.subscribe(params => {
-      this.showMenu = params['fullScreen'] !== 'true';
+			this.showMenu = params['fullScreen'] !== 'true';
 		});
 	}
 }

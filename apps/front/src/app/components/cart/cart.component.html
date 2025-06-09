@@ -1,12 +1,11 @@
 <ul>
-  <li *ngFor="let item of items()">
-    {{ item.name }} ({{ item.quantity }}) - {{ item.price }} ₽
-    <button (click)="removeItem(item.productId)">Удалить</button>
-  </li>
+	<li *ngFor="let item of items()">
+		{{ item.name }} ({{ item.quantity }}) - {{ item.price }} ₽
+		<button (click)="removeItem(item.productId)">Удалить</button>
+	</li>
 </ul>
 
 <p>Итого: {{ totalPrice() }} ₽</p>
 
 <button (click)="addExampleItem()">Добавить товар</button>
 <button (click)="clearCart()">Очистить корзину</button>
-

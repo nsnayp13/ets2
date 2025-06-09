@@ -1,99 +1,110 @@
 <lib-headline>Деловая активность</lib-headline>
 
 <div>
-  <lib-select-data-picker
-    [dates]="generateDates"
-    [placeholder]="currentMonth.detail"
-    (dateChange)="onDateSelected($event)"
-  >
-  </lib-select-data-picker>
+	<lib-select-data-picker
+		[dates]="generateDates"
+		[placeholder]="currentMonth.detail"
+		(dateChange)="onDateSelected($event)"
+	></lib-select-data-picker>
 </div>
 
-  <ng-container *ngIf="processedData$ | async as processedData">
-    <ng-container *ngIf="processedData.length > 0; else loadingTemplate">
-      <div class="grid grid-cols-2 gap-4 pt-4 items-start auto-rows-min">
-        <ng-container *ngFor="let itemCalls of processedData; let i = index">
-        <lib-card class="w-full">
-          <div class="w-full flex items-start justify-center">
+<ng-container *ngIf="processedData$ | async as processedData">
+	<ng-container *ngIf="processedData.length > 0; else loadingTemplate">
+		<div class="grid grid-cols-2 gap-4 pt-4 items-start auto-rows-min">
+			<ng-container *ngFor="let itemCalls of processedData; let i = index">
+				<lib-card class="w-full">
+					<div class="w-full flex items-start justify-center">
+						<div
+							class="w-20 h-20 rounded-full aspect-square"
+							style="background: url(https://old.etsgroup.ru/img/{{
+								itemCalls.userCustomerId
+							}}.jpg); background-size:cover"
+						></div>
+						<div class="ml-4 flex-1 gap-3 flex flex-col">
+							<lib-headline size="h3">{{ itemCalls.user }}</lib-headline>
 
-            <div class="w-20 h-20 rounded-full aspect-square" style="background: url(https://old.etsgroup.ru/img/{{itemCalls.userCustomerId}}.jpg); background-size:cover"></div>
-            <div class="ml-4 flex-1 gap-3 flex flex-col">
+							<div class="flex flex-row w-full gap-1 justify-between align-middle">
+								<lib-progress-bar
+									class="w-full"
+									[name]="''"
+									[width]="'80%'"
+									[greenValue]="itemCalls.callsOff"
+									[greenWidth]="itemCalls.callsOffProgress"
+									[redValue]="itemCalls.fillsOff"
+									[redWidth]="itemCalls.fillsOffProgress"
+									[yellowValue]="itemCalls.sellsOff"
+									[yellowWidth]="itemCalls.sellsOffProgress"
+								></lib-progress-bar>
+								<div
+									(click)="toggleItem(itemCalls)"
+									class="flex items-center gap-2"
+								>
+									<div
+										class="w-6 h-6 flex items-center justify-center bg-gray-200 rounded-full"
+									>
+										<lucide-icon
+											name="ChevronRight"
+											[@rotateIcon]="itemCalls.isOpen ? 'open' : 'closed'"
+										></lucide-icon>
+									</div>
+								</div>
+							</div>
 
-              <lib-headline size="h3">{{ itemCalls.user }}</lib-headline>
+							<div [@slideToggle]="itemCalls.isOpen ? 'open' : 'closed'">
+								<div class="hidden">
+									{{ itemCalls.callsOff }} {{ itemCalls.callsOffProgress }}
+								</div>
+								<div class="mt-4 rounded-sm border border-green-500">
+									<lib-table
+										[data]="itemCalls.calls"
+										[columns]="columnsCalls"
+										[numberColumnsFormat]="['plan', 'fact']"
+										[rowNames]="rowCalls"
+										[rowNameColumn]="rowNameColumnCalls"
+									></lib-table>
+									<!--                <div class="text-right px-2 bg-green-500 text-white">{{ itemCalls.callsOff }}%</div>-->
+								</div>
+								<div class="hidden">
+									{{ itemCalls.fillsOff | json }} {{ itemCalls.fillsOffProgress }}
+								</div>
+								<div class="mt-4 border border-red-500">
+									<lib-table
+										[data]="itemCalls.fills"
+										[columns]="columnsFills"
+										[numberColumnsFormat]="['plan', 'fact']"
+										[rowNames]="rowFills"
+										[rowNameColumn]="rowNameColumnFills"
+									></lib-table>
+									<!--                <div class="text-right px-2 bg-red-500 text-white">{{ itemCalls.fillsOff }}%</div>-->
+								</div>
+								<div class="hidden">
+									{{ itemCalls.sellsOff | json }} {{ itemCalls.sellsOffProgress }}
+								</div>
 
-              <div class="flex flex-row w-full gap-1 justify-between align-middle">
-                <lib-progress-bar
-                  class="w-full"
-                  [name]="''"
-                  [width]="'80%'"
-                  [greenValue]="itemCalls.callsOff" [greenWidth]="itemCalls.callsOffProgress"
-                  [redValue]="itemCalls.fillsOff" [redWidth]="itemCalls.fillsOffProgress"
-                  [yellowValue]="itemCalls.sellsOff" [yellowWidth]="itemCalls.sellsOffProgress">
-                </lib-progress-bar>
-                <div (click)="toggleItem(itemCalls)" class=" flex items-center gap-2">
-                  <div class="w-6 h-6 flex items-center justify-center bg-gray-200 rounded-full">
-                    <lucide-icon
-                      name="ChevronRight"
-                      [@rotateIcon]="itemCalls.isOpen ? 'open' : 'closed'">
-                    </lucide-icon>
-                  </div>
-                </div>
-              </div>
-
-              <div [@slideToggle]="itemCalls.isOpen ? 'open' : 'closed'" >
-                <div class="hidden">{{ itemCalls.callsOff }} {{ itemCalls.callsOffProgress }}</div>
-                <div class="mt-4 rounded-sm border border-green-500">
-                  <lib-table
-                    [data]="itemCalls.calls"
-                    [columns]="columnsCalls"
-                    [numberColumnsFormat]="['plan','fact']"
-                    [rowNames]="rowCalls"
-                    [rowNameColumn]="rowNameColumnCalls"
-                  ></lib-table>
-                  <!--                <div class="text-right px-2 bg-green-500 text-white">{{ itemCalls.callsOff }}%</div>-->
-                </div>
-                <div class="hidden">{{ itemCalls.fillsOff|json }} {{ itemCalls.fillsOffProgress }}</div>
-                <div class="mt-4 border border-red-500">
-                  <lib-table
-                    [data]="itemCalls.fills"
-                    [columns]="columnsFills"
-                    [numberColumnsFormat]="['plan','fact']"
-                    [rowNames]="rowFills"
-                    [rowNameColumn]="rowNameColumnFills"
-                  ></lib-table>
-                  <!--                <div class="text-right px-2 bg-red-500 text-white">{{ itemCalls.fillsOff }}%</div>-->
-                </div>
-                <div class="hidden">{{ itemCalls.sellsOff|json }} {{ itemCalls.sellsOffProgress }}</div>
-
-                <div class="mt-4 border border-yellow-500">
-                  <lib-table
-                    [data]="itemCalls.sells"
-                    [columns]="columnsSells"
-                    [numberColumnsFormat]="['plan','fact']"
-                    [rowNames]="rowSells"
-                    [rowNameColumn]="rowNameColumnSells"
-                  ></lib-table>
-                  <!--                <div class="text-right px-2 bg-yellow-500 text-white">{{ itemCalls.sellsOff }}%</div>-->
-                </div>
-
-              </div>
-            </div>
-          </div>
-        </lib-card>
-      </ng-container>
-      </div>
-    </ng-container>
-  </ng-container>
+								<div class="mt-4 border border-yellow-500">
+									<lib-table
+										[data]="itemCalls.sells"
+										[columns]="columnsSells"
+										[numberColumnsFormat]="['plan', 'fact']"
+										[rowNames]="rowSells"
+										[rowNameColumn]="rowNameColumnSells"
+									></lib-table>
+									<!--                <div class="text-right px-2 bg-yellow-500 text-white">{{ itemCalls.sellsOff }}%</div>-->
+								</div>
+							</div>
+						</div>
+					</div>
+				</lib-card>
+			</ng-container>
+		</div>
+	</ng-container>
+</ng-container>
 
 <ng-template #loadingTemplate>
-  <lib-empty-data>
-    <lib-headline size="h3" class="m-b-15">Нет данных</lib-headline>
-    <div class="placeholder-subtitle">
-      <lib-text size="3">Выберите другую дату</lib-text>
-    </div>
-  </lib-empty-data>
+	<lib-empty-data>
+		<lib-headline size="h3" class="m-b-15">Нет данных</lib-headline>
+		<div class="placeholder-subtitle">
+			<lib-text size="3">Выберите другую дату</lib-text>
+		</div>
+	</lib-empty-data>
 </ng-template>
-
-
-
-

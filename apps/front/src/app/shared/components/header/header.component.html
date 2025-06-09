@@ -1,143 +1,168 @@
 <header
-  class="fixed top-0 left-0 w-full z-50 transition-all duration-300"
-  [ngClass]="{ 'bg-white shadow-lg': isScrolled, 'bg-transparent': !isScrolled }"
+	class="fixed top-0 left-0 w-full z-50 transition-all duration-300"
+	[ngClass]="{ 'bg-white shadow-lg': isScrolled, 'bg-transparent': !isScrolled }"
 >
+	<div class="container mx-auto flex items-center justify-between py-2 relative px-4 sm:px-0">
+		<div class="flex items-center gap-2">
+			<lib-icon height="60" name="logo" class="logo-icon"></lib-icon>
 
-  <div class="container mx-auto flex items-center justify-between py-2 relative px-4 sm:px-0">
-    <div class="flex items-center gap-2">
-      <lib-icon height="60" name="logo" class="logo-icon"></lib-icon>
+			<lib-caption
+				class="w-36 hidden md:flex max-w-md"
+				[textSize]="'text-[9px]'"
+				[color]="'text-black-500'"
+			>
+				ЗАПЧАСТИ ДЛЯ ГРУЗОВОЙ И СПЕЦИАЛИЗИРОВАННОЙ ТЕХНИКИ
+			</lib-caption>
+		</div>
 
-      <lib-caption
-        class="w-36 hidden md:flex max-w-md"
-        [textSize]="'text-[9px]'"
-        [color]="'text-black-500'">
-        ЗАПЧАСТИ ДЛЯ ГРУЗОВОЙ И СПЕЦИАЛИЗИРОВАННОЙ ТЕХНИКИ
-      </lib-caption>
-    </div>
+		<div class="md:flex w-full max-w-md px-2 xl:px-0">
+			<lib-search-input-history
+				[searchValues$]="productSearchResult$"
+				(searchProduct)="searchProduct($event)"
+				[searchHistoryValues$]="productHistorySearchResult$"
+				(searchHistoryProduct)="searchHistoryProduct()"
+			></lib-search-input-history>
+		</div>
 
-    <div class="md:flex w-full max-w-md px-2 xl:px-0">
-      <lib-search-input-history
-        [searchValues$]="productSearchResult$"
-        (searchProduct)="searchProduct($event)"
+		<div>
+			<div class="hidden md:flex w-full gap-2">
+				<lib-tag size="xs" [bgColor]="'bg-gray-500'" class="cursor-help">
+					<lib-tooltip
+						text="Уровень цен"
+						size="sm"
+						bgColor="bg-blue-100"
+						status="base"
+						position="bottom"
+					>
+						Опт
+					</lib-tooltip>
+				</lib-tag>
 
-        [searchHistoryValues$]="productHistorySearchResult$"
-        (searchHistoryProduct)="searchHistoryProduct()"
-      ></lib-search-input-history>
-    </div>
+				<lib-card
+					padding="0"
+					class="hidden md:flex items-center cursor-pointer"
+					[routerLink]="['/basket']"
+				>
+					<div class="flex items-center gap-2 justify-center mx-2">
+						<lucide-icon
+							class="w-4 h-4 text-blue-900"
+							name="shopping-cart"
+						></lucide-icon>
+						<span
+							class="cursor-pointer bg-gray-100 p-1 rounded-sm items-center justify-center text-sm"
+						>
+							{{ price | currency: 'RUB' : 'symbol-narrow' : '1.1-1' }}
+						</span>
+						<div class="flex items-center gap-2">
+							<span class="cursor-default">{{ quantity }}</span>
+						</div>
+					</div>
+				</lib-card>
 
-    <div>
+				<lib-card class="hidden sm:flex" padding="0">
+					<div
+						class="hidden md:flex justify-end items-center p-2 cursor-pointer"
+						#buttonRef
+						(click)="togglePopup()"
+					>
+						<span
+							class="text-blue-500"
+							[truncateText]="10"
+							[fullText]="userEmail"
+						></span>
+						<span class="text-blue-500 ml-2">| +20%</span>
+						<button class="ml-2 rounded">
+							<lucide-icon class="w-4 h-4" name="chevron-down"></lucide-icon>
+						</button>
+					</div>
+				</lib-card>
+			</div>
+		</div>
 
-      <div class="hidden md:flex w-full gap-2">
-        <lib-tag size="xs" [bgColor]="'bg-gray-500'" class="cursor-help">
-          <lib-tooltip
-            text="Уровень цен"
-            size="sm"
-            bgColor="bg-blue-100"
-            status="base"
-            position="bottom">Опт
-          </lib-tooltip>
-        </lib-tag>
+		<ng-container *ngIf="isPopupOpen">
+			<lib-card
+				#popupMenu
+				class="flex absolute w-full top-[4.2rem] rounded z-10 shadow-md"
+				[color]="'bg-white'"
+			>
+				<div class="flex-[4] w-full">
+					<div class="columns-1 sm:columns-2 gap-2 max-h-64 overflow-auto w-[80%]">
+						<div
+							*ngFor="let item of menuItemsPopup"
+							class="break-inside-avoid flex items-center gap-2 mb-2"
+						>
+							<lucide-icon
+								[name]="item.icon"
+								class="w-4 h-4 text-black-500"
+							></lucide-icon>
+							<span class="text-blue-100 cursor-pointer" [routerLink]="item.url">
+								{{ item.label }}
+							</span>
+						</div>
+					</div>
+				</div>
 
-        <lib-card padding="0" class="hidden md:flex items-center cursor-pointer"
-                  [routerLink]="['/basket']">
-          <div class="flex items-center gap-2 justify-center mx-2">
-            <lucide-icon class="w-4 h-4 text-blue-900" name="shopping-cart"></lucide-icon>
-            <span class="cursor-pointer bg-gray-100 p-1 rounded-sm items-center justify-center text-sm">
-              {{ price | currency: 'RUB'  : 'symbol-narrow' : '1.1-1' }}
-            </span>
-            <div class="flex items-center gap-2">
-              <span class="cursor-default">{{ quantity }} </span>
-            </div>
-          </div>
-        </lib-card>
+				<div class="flex-[4]">
+					<div class="flex flex-col gap-4">
+						<div class="flex items-center gap-2">
+							<lib-select
+								label="Выбор наценки"
+								size="md"
+								[data]="markup"
+								placeholder="Выберите наценку"
+								(selectionChange)="onMarkupChange($event)"
+								class="w-48"
+							></lib-select>
+						</div>
+						<div class="flex items-center gap-2">
+							<lib-search-input
+								label="Выбор клиента"
+								size="md"
+								placeholder="Поиск по названию, инн, email и тд"
+								[items]="categories"
+								[clear]="true"
+								(select)="onCategorySelect($event)"
+								class="w-full"
+							>
+								<ng-template let-item>
+									<div
+										class="flex items-center gap-2 p-1 hover:bg-gray-100 cursor-pointer"
+									>
+										<span class="flex-[0]">182</span>
+										<span class="flex-[5]">{{ item.name }}</span>
+										<span class="flex-[3]">sintima_likinomail.ru</span>
+										<span class="flex-[2]">нет доступа</span>
+										<span
+											class="cursor-pointer underline hover:text-blue-900 flex-[1]"
+										>
+											выбрать
+										</span>
+									</div>
+								</ng-template>
+							</lib-search-input>
+						</div>
+					</div>
+				</div>
+			</lib-card>
+		</ng-container>
 
-        <lib-card class="hidden sm:flex" padding="0">
-          <div class="hidden md:flex justify-end items-center p-2 cursor-pointer" #buttonRef (click)="togglePopup()">
-            <span class="text-blue-500" [truncateText]="10" [fullText]="userEmail"></span>
-            <span class="text-blue-500 ml-2">| +20%</span>
-            <button class="ml-2 rounded">
-              <lucide-icon class="w-4 h-4" name="chevron-down"></lucide-icon>
-            </button>
-          </div>
-        </lib-card>
+		<button class="md:hidden flex flex-col justify-between w-8 h-6" (click)="toggleMenu()">
+			<span
+				class="block bg-black-500 h-1 w-full transition-transform duration-100"
+				[ngClass]="{ 'rotate-45 translate-y-2.5': isMenuOpen }"
+			></span>
+			<span
+				class="block bg-black-500 h-1 w-full transition-opacity duration-100"
+				[ngClass]="{ 'opacity-0': isMenuOpen }"
+			></span>
+			<span
+				class="block bg-black-500 h-1 w-full transition-transform duration-100"
+				[ngClass]="{ '-rotate-45 -translate-y-2.5': isMenuOpen }"
+			></span>
+		</button>
+	</div>
 
-      </div>
-
-    </div>
-
-    <ng-container *ngIf="isPopupOpen">
-      <lib-card #popupMenu class="flex absolute w-full top-[4.2rem] rounded z-10 shadow-md" [color]="'bg-white'">
-        <div class="flex-[4] w-full">
-
-          <div class="columns-1 sm:columns-2 gap-2 max-h-64 overflow-auto w-[80%]">
-            <div *ngFor="let item of menuItemsPopup" class="break-inside-avoid flex items-center gap-2 mb-2">
-              <lucide-icon [name]="item.icon" class="w-4 h-4 text-black-500"></lucide-icon>
-              <span class="text-blue-100 cursor-pointer" [routerLink]="item.url">{{ item.label }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex-[4]">
-          <div class="flex flex-col gap-4">
-            <div class="flex items-center gap-2">
-
-              <lib-select
-                label="Выбор наценки"
-                size="md"
-                [data]="markup"
-                placeholder="Выберите наценку"
-                (selectionChange)="onMarkupChange($event)"
-                class="w-48"
-              ></lib-select>
-
-            </div>
-            <div class="flex items-center gap-2">
-
-              <lib-search-input
-                label="Выбор клиента"
-                size="md"
-                placeholder="Поиск по названию, инн, email и тд"
-                [items]="categories"
-                [clear]="true"
-                (select)="onCategorySelect($event)"
-                class="w-full"
-              >
-
-                <ng-template let-item>
-                  <div class="flex items-center gap-2 p-1 hover:bg-gray-100 cursor-pointer">
-                    <span class="flex-[0]">182</span>
-                    <span class="flex-[5]">{{ item.name }}</span>
-                    <span class="flex-[3]">sintima_likinomail.ru</span>
-                    <span class="flex-[2]">нет доступа</span>
-                    <span class="cursor-pointer underline hover:text-blue-900 flex-[1]">выбрать</span>
-                  </div>
-                </ng-template>
-              </lib-search-input>
-
-            </div>
-          </div>
-        </div>
-      </lib-card>
-    </ng-container>
-
-    <button class="md:hidden flex flex-col justify-between w-8 h-6" (click)="toggleMenu()">
-      <span class="block bg-black-500 h-1 w-full transition-transform duration-100"
-            [ngClass]="{ 'rotate-45 translate-y-2.5': isMenuOpen }"></span>
-      <span class="block bg-black-500 h-1 w-full transition-opacity duration-100"
-            [ngClass]="{ 'opacity-0': isMenuOpen }"></span>
-      <span class="block bg-black-500 h-1 w-full transition-transform duration-100"
-            [ngClass]="{ '-rotate-45 -translate-y-2.5': isMenuOpen }"></span>
-    </button>
-  </div>
-
-  <div class="container mx-auto flex items-center justify-between mb-2">
-    <ets-menu
-      [open]="isMenuOpen"
-      [menuItems]="menuItems"
-    ></ets-menu>
-  </div>
-
+	<div class="container mx-auto flex items-center justify-between mb-2">
+		<ets-menu [open]="isMenuOpen" [menuItems]="menuItems"></ets-menu>
+	</div>
 </header>
-
-
-

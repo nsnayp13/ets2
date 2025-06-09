@@ -1,0 +1,22 @@
+import { Field, ID, ObjectType } from '@nestjs/graphql';
+
+@ObjectType()
+export class ItemModel {
+	@Field(() => ID)
+	id: number;
+
+	@Field(() => Number)
+	quantity: number;
+
+	@Field(() => String, { nullable: true })
+	productId?: string;
+
+	@Field(() => String, { nullable: true })
+	name?: string;
+
+	@Field(() => Number, { nullable: true })
+	price?: number;
+
+	@Field(() => Number, { nullable: true })
+	sum?: number;
+}

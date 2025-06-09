@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { lastValueFrom } from 'rxjs';
+import { EntityManager } from '@mikro-orm/postgresql';
+import { MovementEntity } from './movement.entity';
+import { WarehouseEntity } from './warehouse.entity';
 
 type Odata<T> = {
 	value: T;
@@ -10,6 +13,7 @@ type ProductMove = {
 	Ref_Key: string;
 	Date: string;
 	СкладКомпании: string;
+	СкладПолучатель: string;
 	ДокументОснование: string;
 	ДокументОснование_Type: string;
 	ДатаСоздания: string;
@@ -28,12 +32,16 @@ export class AlfaAvtoService {
 	private readonly password = '123';
 	private readonly host = 'http://10.0.20.157/alfaavto_prodservis/odata/standard.odata/';
 
-	constructor(private readonly http: HttpService) {}
+	constructor(
+		private readonly http: HttpService,
+		private readonly em: EntityManager,
+	) {}
 
-	async getLastProductMoves() {
+	async getLastProductMoves(): Promise<ProductMove[]> {
 		const productMoves = await this.get<ProductMove[]>(
-			`Document_ПеремещениеТоваров?$top=100&$format=json&$orderby=Date desc&$filter=Товары/ЗаказПокупателя_Type eq 'StandardODATA.Undefined'&$select=Ref_Key,Date,СкладКомпании,ДатаСоздания,ДокументОснование`,
+			`Document_ПеремещениеТоваров?$top=100&$format=json&$orderby=Date desc&$filter=Товары/ЗаказПокупателя_Type eq 'StandardODATA.Undefined'&$select=Ref_Key,Date,СкладКомпании,ДатаСоздания,ДокументОснование,СкладПолучатель`,
 		);
+		return productMoves;
 	}
 
 	async get<T>(path: string): Promise<T> {
@@ -48,5 +56,55 @@ export class AlfaAvtoService {
 			}),
 		);
 		return res?.data.value;
+	}
+
+	async syncMovementsFrom1C() {
+		// Получаем все существующие Ref_Key из нашей БД
+		const existingMovements = await this.em.find(MovementEntity, {}, { fields: ['refKey'] });
+		const existingRefKeys = new Set(existingMovements.map(m => m.refKey));
+
+		// Получаем документы перемещений из 1С
+		const movements1C = await this.getMovementsFrom1C();
+
+		for (const movement1C of movements1C) {
+			// Пропускаем если документ уже существует
+			if (existingRefKeys.has(movement1C.Ref_Key)) {
+				continue;
+			}
+
+			// Находим склад-получатель
+			const warehouseTo = await this.em.findOne(WarehouseEntity, {
+				idref1c: movement1C.СкладПолучатель,
+			});
+
+			if (!warehouseTo) {
+				console.warn(`Warehouse not found for idref1c: ${movement1C.СкладПолучатель}`);
+				continue;
+			}
+
+			// Создаем новое перемещение
+			const movement = new MovementEntity();
+			movement.refKey = movement1C.Ref_Key;
+			movement.departmentFrom = warehouseTo.department; // СкладКомпании
+			movement.departmentTo = warehouseTo.department;
+			movement.dateCreate = new Date(movement1C.Date);
+			movement.closed = false;
+
+			// Сохраняем перемещение
+			await this.em.persistAndFlush(movement);
+		}
+	}
+
+	private async getMovementsFrom1C() {
+		// TODO: Реализовать получение данных из 1С
+		// Пример структуры данных:
+		return [
+			{
+				Ref_Key: 'uuid-1',
+				Date: '2024-03-20',
+				СкладПолучатель: 'uuid-warehouse-1',
+				СкладКомпании: 'uuid-warehouse-2',
+			},
+		];
 	}
 }

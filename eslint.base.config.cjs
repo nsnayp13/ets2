@@ -1,11 +1,16 @@
 const nx = require('@nx/eslint-plugin');
+const eslint = require('@eslint/js');
+const typescriptESLint = require('@typescript-eslint/eslint-plugin');
+const prettierConfig = require('eslint-config-prettier');
+const prettierPlugin = require('eslint-plugin-prettier/recommended');
 
 module.exports = [
 	...nx.configs['flat/base'],
 	...nx.configs['flat/typescript'],
 	...nx.configs['flat/javascript'],
+	eslint.configs.recommended,
 	{
-		ignores: ['**/dist'],
+		ignores: ['**/dist', '**/node_modules'],
 	},
 	{
 		files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
@@ -25,9 +30,6 @@ module.exports = [
 			],
 		},
 	},
-	{
-		files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx', '**/*.cjs', '**/*.mjs'],
-		// Override or add rules here
-		rules: {},
-	},
+	prettierConfig,
+	prettierPlugin,
 ];

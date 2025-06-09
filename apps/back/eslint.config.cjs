@@ -1,11 +1,10 @@
 // eslint.config.cjs
 const eslint = require('@eslint/js');
 const typescriptESLint = require('@typescript-eslint/eslint-plugin');
-const nestjsPlugin = require('eslint-plugin-nestjs');
 const prettierConfig = require('eslint-config-prettier');
 const prettierPlugin = require('eslint-plugin-prettier/recommended');
-const baseConfig = require('../../eslint.config.cjs');
-// eslint.config.cjs
+const baseConfig = require('../../eslint.base.config.cjs');
+const nestjsPlugin = require('eslint-plugin-nestjs');
 
 module.exports = [
 	...baseConfig,
@@ -20,8 +19,16 @@ module.exports = [
 				project: 'tsconfig.json',
 			},
 		},
+		plugins: {
+			'@nestjs': nestjsPlugin,
+		},
 		rules: {
 			'@typescript-eslint/no-explicit-any': 'off',
+			'@nestjs/use-validation-pipe': 'error',
+			'@nestjs/use-guards': 'error',
+			'@nestjs/use-interceptors': 'error',
+			'@nestjs/use-pipes': 'error',
+			'@nestjs/use-filters': 'error',
 			'prettier/prettier': 'error',
 			...typescriptESLint.configs.recommended.rules,
 		},
@@ -29,6 +36,6 @@ module.exports = [
 	prettierConfig,
 	prettierPlugin,
 	{
-		ignores: ['node_modules', 'dist', '**/*.spec.ts'],
+		ignores: ['node_modules', 'dist', '**/*.spec.ts', 'test/**/*'],
 	},
 ];

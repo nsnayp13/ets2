@@ -1,4 +1,4 @@
-import { Args, Context, Query, Resolver } from '@nestjs/graphql';
+import { Args, Query, Resolver } from '@nestjs/graphql';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { AuthGuard } from '../../guards/auth.guard';
@@ -29,6 +29,8 @@ export class KitResolver {
 			throw new NotFoundException(`Product with id ${productId} not found`);
 		}
 
-		return this.kitService.getKitWithStockType(product, account);
+		return (await this.kitService.getKitWithStockType(product, account)).map(kit =>
+			this.kitService.mapKitMainToKit(kit),
+		);
 	}
 }

@@ -17,7 +17,29 @@ export class KitService {
 		private productStockService: ProductStockService,
 	) {}
 
-	async getKitWithStockType(product: ProductEntity, account: AccountEntity): Promise<Kit[]> {
+	mapKitMainToKit(kitMain: KitMainEntity): Kit {
+		return {
+			id: kitMain.product.id,
+			oem: kitMain.product.oem,
+			brand: kitMain.product.brand.code,
+			name: kitMain.product.name,
+			groupId: kitMain.product.crossGroup.id,
+			stockType: kitMain.product.stockType,
+			items: kitMain.parts.getItems().map(item => ({
+				id: item.product.id,
+				oem: item.product.oem,
+				brand: item.product.brand.code,
+				name: item.product.name,
+				qty: item.qnt,
+				stockType: item.product.stockType,
+			})),
+		};
+	}
+
+	async getKitWithStockType(
+		product: ProductEntity,
+		account: AccountEntity,
+	): Promise<KitMainEntity[]> {
 		const kits = await this.getKitsByProduct(product, true);
 
 		if (kits.length === 0) {
@@ -34,26 +56,13 @@ export class KitService {
 			account.clientAccount.client.department.id,
 		);
 
-		return kits.map<Kit>(kit => ({
-			id: kit.product.id,
-			oem: kit.product.oem,
-			brand: kit.product.brand.code,
-			name: kit.product.name,
-			groupId: kit.product.crossGroup.id,
-			stockType: kit.product.stockType,
-			items: kit.parts.getItems().map(item => ({
-				id: item.product.id,
-				oem: item.product.oem,
-				brand: item.product.brand.code,
-				name: item.product.name,
-				qty: item.qnt,
-				stockType: item.product.stockType,
-			})),
-		}));
+		return kits;
 	}
 
-	getKitsByProduct(product: ProductEntity, withCrossesKitMain = false) {
-		// для обычных пользаков найдем только вхождения, а для сотрудников кросы комплектов
+	async getKitsByProduct(
+		product: ProductEntity,
+		withCrossesKitMain = false,
+	): Promise<KitMainEntity[]> {
 		if (withCrossesKitMain) {
 			return this.kitMainRepo.find(
 				{
@@ -68,7 +77,7 @@ export class KitService {
 						},
 					},
 				},
-				{ populate: ['parts.product.brand', 'product.brand'] },
+				{ populate: ['parts.product.brand', 'product.brand', 'product.crossGroup'] },
 			);
 		}
 		return this.kitMainRepo.find(
@@ -76,7 +85,7 @@ export class KitService {
 				$or: [{ product }, { parts: { product } }],
 				isVisible: true,
 			},
-			{ populate: ['parts.product', 'product'] },
+			{ populate: ['parts.product', 'product', 'product.crossGroup'] },
 		);
 	}
 }

@@ -1,5 +1,5 @@
-import { Args, Context, Query, Resolver } from '@nestjs/graphql';
-import { CreateRequestContext, LoadStrategy } from '@mikro-orm/core';
+import { Args, Query, Resolver } from '@nestjs/graphql';
+import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { AuthGuard } from '../../guards/auth.guard';
 import { HttpException, NotFoundException, UseGuards } from '@nestjs/common';
@@ -187,7 +187,7 @@ export class ProductResolver {
 				brand: product.brand.code,
 			},
 			offers,
-			kits,
+			kits: kits.map(kit => this.kitService.mapKitMainToKit(kit)),
 			alternatives,
 			complexReplaces,
 			associated,

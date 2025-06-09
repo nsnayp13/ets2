@@ -1,4 +1,4 @@
-import { Resolver, Query, Args, ObjectType } from '@nestjs/graphql';
+import { Resolver, Query, Args } from '@nestjs/graphql';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { FieldsGql } from '../../utils/fields-gql.decorator';
 import { GroupBy, SaleSummary } from './realization-filter.output';

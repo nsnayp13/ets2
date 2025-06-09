@@ -9,8 +9,6 @@ import { UserEntity } from '../user/user.entity';
 import { ClientResponsibleMonthHistoryEntity } from './client-responsible-report/client-responsible-month-history.entity';
 import { CallEntity } from '../entity/call.entity';
 import { MeetingEntity } from './meeting.entity';
-import { ContractorFilterDto } from './contractor/contractor-filter.dto';
-import { ContractorEntity } from '../entity/contractor.entity';
 import { RealizationEntity } from '../realization/realization.entity';
 import { RealizationService } from '../realization/realization.service';
 import { ClientFilterDto } from './client-filter.dto';

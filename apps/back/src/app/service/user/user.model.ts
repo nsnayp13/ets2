@@ -1,6 +1,5 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { Partner } from '../department/partner.model';
-import { Property } from '@mikro-orm/core';
 
 @ObjectType()
 export class User {

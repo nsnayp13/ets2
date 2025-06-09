@@ -1,10 +1,10 @@
-import { Context, Query, Resolver } from '@nestjs/graphql';
+import { Query, Resolver } from '@nestjs/graphql';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { OrderService } from './order.service';
 import { Order } from './order.model';
 import { AuthGuard } from '../../guards/auth.guard';
-import { NotFoundException, UseGuards } from '@nestjs/common';
+import { UseGuards } from '@nestjs/common';
 import { UserService } from '../user/user.service';
 import { AccountEntity } from '../account/account.entity';
 import { AccountCtx } from '../../decorators/context.decorator';

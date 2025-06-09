@@ -15,8 +15,6 @@ import { ClientService } from '../client.service';
 import { RealizationEntity } from '../../realization/realization.entity';
 import { ClientResponsibleReportFields } from './client-responsible.type';
 import { ClientResponsibleReportResponseDto } from './client-responsible-report-response.dto';
-import { UpdateLeadDto } from '../lead/dto/update-lead.dto';
-import { LeadEntity } from '../lead/entities/lead.entity';
 import { UpdateClientResponsibleDto } from './update-client-responsible.dto';
 import { ManagerService } from '../../user/manager.service';
 

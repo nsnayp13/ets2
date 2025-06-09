@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { VListComponent } from '@ui/components/v-list/v-list.component';
-import { TextComponent } from '@ui/components/typography/text/text.component';
 import { LucideAngularModule } from 'lucide-angular';
 
 @Component({

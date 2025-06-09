@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EntityManager, LoadStrategy, QueryBuilder, raw } from '@mikro-orm/postgresql';
+import { EntityManager, QueryBuilder, raw } from '@mikro-orm/postgresql';
 import { KitMainEntity } from './kit-main.entity';
 import { ProductQb } from '../product/product.qb';
 

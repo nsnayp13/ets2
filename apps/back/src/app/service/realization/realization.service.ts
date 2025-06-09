@@ -1,6 +1,6 @@
 import { EntityManager, QBFilterQuery, raw } from '@mikro-orm/postgresql';
 import { RealizationEntity } from './realization.entity';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { RealizationFilterDto } from './realization-filter.dto';
 import { RealizationSummaryFilterDto } from './realization-summary-filter.dto';
 import { GroupBy } from './realization-filter.output';

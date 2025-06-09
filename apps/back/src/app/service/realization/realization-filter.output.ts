@@ -1,4 +1,4 @@
-import { InterfaceType, ObjectType, Field, ID, Float, createUnionType, Int } from '@nestjs/graphql';
+import { ObjectType, Field, Int } from '@nestjs/graphql';
 
 import { registerEnumType } from '@nestjs/graphql';
 

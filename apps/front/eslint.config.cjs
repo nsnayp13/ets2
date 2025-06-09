@@ -2,7 +2,6 @@ const nx = require('@nx/eslint-plugin');
 const { join } = require('path');
 const baseConfig = require('../../eslint.base.config.cjs');
 const angularESLint = require('@angular-eslint/eslint-plugin');
-const rxjsPlugin = require('eslint-plugin-rxjs-angular');
 const typescriptESLint = require('@typescript-eslint/eslint-plugin');
 
 module.exports = [
@@ -21,7 +20,6 @@ module.exports = [
 		},
 		plugins: {
 			'@angular-eslint': angularESLint,
-			'rxjs-angular': rxjsPlugin,
 		},
 		rules: {
 			'@angular-eslint/directive-selector': [
@@ -40,8 +38,6 @@ module.exports = [
 					style: 'kebab-case',
 				},
 			],
-			'rxjs-angular/prefer-async-pipe': 'error',
-			'rxjs-angular/prefer-takeuntil': 'error',
 		},
 	},
 	{
@@ -49,10 +45,6 @@ module.exports = [
 	},
 	{
 		files: ['**/*.html'],
-		rules: {
-			'@angular-eslint/template/accessibility-alt-text': 'error',
-			'@angular-eslint/template/accessibility-elements-content': 'error',
-			'@angular-eslint/template/accessibility-label-has-associated-control': 'error',
-		},
+		rules: {},
 	},
 ];

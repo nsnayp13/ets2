@@ -28,6 +28,18 @@ module.exports = [
 					],
 				},
 			],
+			'@typescript-eslint/no-unused-vars': [
+				'error',
+				{
+					argsIgnorePattern: '^_',
+					varsIgnorePattern: '^_',
+					ignoreRestSiblings: true,
+					destructuredArrayIgnorePattern: '^_',
+					args: 'after-used',
+					vars: 'all',
+				},
+			],
+			'no-unused-vars': 'off',
 		},
 	},
 	prettierConfig,

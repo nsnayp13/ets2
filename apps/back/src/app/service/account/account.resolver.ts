@@ -37,10 +37,19 @@ export class AccountResolver {
 
 	@Query(() => AccountDetail)
 	@CreateRequestContext()
-	async accountDetail(
-		@AccountCtx() account: AccountEntity,
-		@Args('id') id: number,
-	): Promise<AccountDetail> {
+	async accountDetail(@Args('id') id: number): Promise<AccountDetail> {
+		const account = await this.em.getRepository(AccountEntity).findOne(
+			{
+				id,
+			},
+			{
+				populate: [
+					'clientAccount.client.company',
+					'clientAccount.client.department',
+					'clientAccount.client.responsible',
+				],
+			},
+		);
 		return {
 			complexEnabled: account.complexEnabled ?? false,
 			email: account.email,

@@ -1,7 +1,6 @@
 import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Request } from 'express';
-import { EntityManager } from '@mikro-orm/postgresql';
+import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { AccountEntity } from '../service/account/account.entity';
 import { UserEntity } from '../service/user/user.entity';
 import { GqlExecutionContext } from '@nestjs/graphql';
@@ -15,6 +14,7 @@ export class AuthGuard implements CanActivate {
 		private readonly em: EntityManager,
 	) {}
 
+	@CreateRequestContext()
 	async canActivate(context: ExecutionContext): Promise<boolean> {
 		// Получаем контекст GraphQL
 		const gqlContext = GqlExecutionContext.create(context);
@@ -35,7 +35,18 @@ export class AuthGuard implements CanActivate {
 				secret: process.env.JWT_SECRET,
 			});
 
-			const account = await this.em.findOne(AccountEntity, { id: payload.id }, {populate: ['clientAccount.client.department','clientAccount.client.company', 'clientAccount.client.responsible']});
+			const account = await this.em.findOne(
+				AccountEntity,
+				{ id: payload.id },
+				{
+					populate: [
+						'clientAccount.client.department',
+						'clientAccount.client.company',
+						'clientAccount.client.responsible',
+					],
+				},
+			);
+
 			if (!account) {
 				throw new UnauthorizedException('Account not found');
 			}
@@ -52,7 +63,6 @@ export class AuthGuard implements CanActivate {
 		} catch {
 			throw new UnauthorizedException();
 		}
-		return true;
 	}
 
 	private extractTokenFromHeader(request: {

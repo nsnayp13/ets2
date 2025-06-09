@@ -7,6 +7,7 @@ import { AccountEntity } from '../account/account.entity';
 import { AccountService } from './account.service';
 import { AccountSearch } from './account-search.model';
 import { AccountDetail } from './account-detail.model';
+import { AccountCtx } from '../../decorators/context.decorator';
 
 @Resolver()
 @UseGuards(AuthGuard)
@@ -18,17 +19,7 @@ export class AccountResolver {
 
 	@Query(() => [AccountSearch])
 	@CreateRequestContext()
-	async accountSearch(
-		@Context() ctx: { req: { user: { email: string; id: number } } },
-		@Args('query') query: string,
-	): Promise<AccountSearch[]> {
-		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id);
-		if (!account) {
-			throw new NotFoundException(`Account with id ${ctx.req.user.id} not found`);
-		}
-
-		//const accounts = await this.accountService.search(query);
-
+	async accountSearch(@Args('query') query: string): Promise<AccountSearch[]> {
 		const accounts = await this.em
 			.getRepository(AccountEntity)
 			.find(
@@ -46,26 +37,27 @@ export class AccountResolver {
 
 	@Query(() => AccountDetail)
 	@CreateRequestContext()
-	async accountDetail(
-		@Context() ctx: { req: { user: { email: string; id: number } } },
-		@Args('id') id: number,
-	): Promise<AccountDetail> {
-		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id);
-		if (!account) {
-			throw new NotFoundException(`Account with id ${ctx.req.user.id} not found`);
-		}
-		const accountRes = await this.em
-			.getRepository(AccountEntity)
-			.findOne({ id }, { populate: ['clientAccount.client.company'] });
-
+	async accountDetail(@Args('id') id: number): Promise<AccountDetail> {
+		const account = await this.em.getRepository(AccountEntity).findOne(
+			{
+				id,
+			},
+			{
+				populate: [
+					'clientAccount.client.company',
+					'clientAccount.client.department',
+					'clientAccount.client.responsible',
+				],
+			},
+		);
 		return {
-			complexEnabled: accountRes.complexEnabled,
-			email: accountRes.email,
-			id: accountRes.id,
-			active: accountRes.active,
-			minOrderSum: accountRes.minOrderSum ?? 0,
-			apiEnabled: accountRes.apiEnabled,
-			clientName: accountRes.clientAccount.client?.company?.name ?? '',
+			complexEnabled: account.complexEnabled ?? false,
+			email: account.email,
+			id: account.id,
+			active: account.active,
+			minOrderSum: account.minOrderSum ?? 0,
+			apiEnabled: account.apiEnabled,
+			clientName: account.clientAccount.client?.company?.name ?? '',
 		};
 	}
 }

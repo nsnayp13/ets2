@@ -250,6 +250,7 @@ export type Query = {
   partner: Partner;
   partners: Array<Partner>;
   productHitHistory: Array<ProductHitHistory>;
+  productHitHistoryByUser: Array<ProductHitHistory>;
   productOffer: ProductOffer;
   productSearch: Array<ProductSearch>;
   profile: ProfileModel;

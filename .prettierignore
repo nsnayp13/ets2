@@ -4,3 +4,6 @@
 /.nx/cache
 /.nx/workspace-data
 .angular
+/tools
+/node_modules
+/docker-volumes

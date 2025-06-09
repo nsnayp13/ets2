@@ -1,5 +1,5 @@
-import { Args, Context, Query, Resolver } from '@nestjs/graphql';
-import { CreateRequestContext, LoadStrategy } from '@mikro-orm/core';
+import { Args, Query, Resolver } from '@nestjs/graphql';
+import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { AuthGuard } from '../../guards/auth.guard';
 import { HttpException, NotFoundException, UseGuards } from '@nestjs/common';
@@ -18,6 +18,8 @@ import { AlternativeService } from '../alternative/alternative.service';
 import { ComplexReplaceService } from '../complex/complex-replace.service';
 import { AssociatedService } from '../associated/associated.service';
 import { BasketService } from '../order/basket.service';
+import { AccountCtx } from '../../decorators/context.decorator';
+import { ProductStockService } from './product-stock.service';
 
 @Resolver(() => ProductSearch)
 @UseGuards(AuthGuard)
@@ -34,14 +36,35 @@ export class ProductResolver {
 		private complexService: ComplexReplaceService,
 		private associatedService: AssociatedService,
 		private basketService: BasketService,
+		private productStockService: ProductStockService,
 	) {}
 
 	@Query(() => [ProductHitHistory])
 	@CreateRequestContext()
-	async productHitHistory(
-		@Context() ctx: { req: { user: { email: string; id: number } } },
+	async productHitHistory(@AccountCtx() account: AccountEntity): Promise<ProductHitHistory[]> {
+		const hits = await this.hitService.getRepo().find(
+			{ account, product: { $ne: null } },
+			{
+				limit: 10,
+				orderBy: { id: 'desc' },
+				populate: ['product.brand'],
+			},
+		);
+		return hits.map<ProductHitHistory>(hit => ({
+			id: hit.id,
+			name: hit.product.name,
+			brand: hit.product.brand.code,
+			oem: hit.product.oem,
+			productId: hit.product.id,
+			dateCreate: hit.dateCreate,
+		}));
+	}
+
+	@Query(() => [ProductHitHistory])
+	@CreateRequestContext()
+	async productHitHistoryByUser(
+		@AccountCtx() account: AccountEntity,
 	): Promise<ProductHitHistory[]> {
-		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id);
 		const hits = await this.hitService.getRepo().find(
 			{ account, product: { $ne: null } },
 			{
@@ -63,17 +86,9 @@ export class ProductResolver {
 	@Query(() => [ProductSearch])
 	@CreateRequestContext()
 	async productSearch(
-		@Context() ctx: { req: { user: { email: string; id: number } } },
+		@AccountCtx() account: AccountEntity,
 		@Args('query') query: string,
 	): Promise<ProductSearch[]> {
-		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id, {
-			populate: ['clientAccount.client.department', 'clientAccount.client.responsible'],
-		});
-
-		if (!account) {
-			throw new NotFoundException(`Account with id ${account.id} not found`);
-		}
-
 		const products = await this.productQb
 			.create()
 			.withStockTypes(account.clientAccount.client.department.id)
@@ -116,18 +131,11 @@ export class ProductResolver {
 	@Query(() => ProductOffer)
 	@CreateRequestContext()
 	async productOffer(
-		@Context() ctx: { req: { user: { email: string; id: number } } },
+		@AccountCtx() account: AccountEntity,
 		@Args('productId') productId: number,
 		@Args('hitId') hitId: number,
 		@Args('basketId') basketId: number,
 	): Promise<ProductOffer> {
-		const account = await this.em.getRepository(AccountEntity).findOne(ctx.req.user.id, {
-			populate: ['clientAccount.client.department', 'clientAccount.client.responsible'],
-		});
-
-		if (!account) {
-			throw new NotFoundException(`Account with id ${account.id} not found`);
-		}
 		if (!account.active) {
 			throw new HttpException(`Account has no access`, 405);
 		}
@@ -149,17 +157,28 @@ export class ProductResolver {
 			throw new NotFoundException(`Product with id ${productId} not found`);
 		}
 
-		// const offers = await this.offerQb
-		// 	.create()
-		// 	.filter({ crossGroupIdOld: product.crossGroupIdOld, inSale: true }).qb;
+		const imageEntities = await this.productService.getImages(product);
+
+		const [kits, alternatives, complexReplaces, associated] = await Promise.all([
+			this.kitService.getKitWithStockType(product, account),
+			this.alternativeService.getWithStockType(product, account),
+			this.complexService.getWithStockType(product, account),
+			this.associatedService.getWithStockType(product, account),
+		]);
+
+		// Обновляем stockType для всех продуктов одним запросом
+		// await this.productStockService.updateAllProductsStockType(
+		// 	[
+		// 		kits.map(kit => kit.product),
+		// 		kits.flatMap(kit => kit.parts.getItems().map(part => part.product)),
+		// 		alternatives.map(alt => alt.product),
+		// 		complexReplaces.flatMap(complex => complex.products.productsFrom),
+		// 		associated,
+		// 	],
+		// 	account.clientAccount.client.department.id,
+		// );
 
 		const offers = await this.offerService.getCalculatedOffers(product, account, basket, hit);
-
-		const kits = await this.kitService.getKitWithStockType(product, account);
-		const alternatives = await this.alternativeService.getWithStockType(product, account);
-		const complexReplaces = await this.complexService.getWithStockType(product, account);
-		const associated = await this.associatedService.getWithStockType(product, account);
-		const imageEntities = await this.productService.getImages(product);
 
 		return {
 			product: {
@@ -168,7 +187,7 @@ export class ProductResolver {
 				brand: product.brand.code,
 			},
 			offers,
-			kits,
+			kits: kits.map(kit => this.kitService.mapKitMainToKit(kit)),
 			alternatives,
 			complexReplaces,
 			associated,

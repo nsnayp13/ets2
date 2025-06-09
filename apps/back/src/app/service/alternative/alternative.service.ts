@@ -4,46 +4,37 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { ProductEntity } from '../product/product.entity';
 import { AlternativeEntity } from './alternative.entity';
 import { AccountEntity } from '../account/account.entity';
-import { ProductQb } from '../product/product.qb';
 import { Alternative } from './alternative.model';
+import { ProductStockService } from '../product/product-stock.service';
 
 @Injectable()
 export class AlternativeService {
 	constructor(
 		private readonly em: EntityManager,
 		@InjectRepository(AlternativeEntity) private alterRepo: EntityRepository<AlternativeEntity>,
-		private readonly productQb: ProductQb,
+		private readonly productStockService: ProductStockService,
 	) {}
 
 	async getWithStockType(product: ProductEntity, account: AccountEntity): Promise<Alternative[]> {
 		const alters = await this.getByProduct(product);
 
-		if (alters.length > 0) {
-			const productIds = new Set<number>();
-
-			alters.forEach(alter => {
-				productIds.add(alter.product.id);
-			});
-
-			const products = await this.productQb
-				.create()
-				.filter({ ids: Array.from(productIds) })
-				.withStockTypes(account.clientAccount.client.department.id).qb;
-
-			alters.forEach(alter => {
-				alter.product.stockType = products.find(p => p.id === alter.product.id).stockType;
-			});
-
-			return alters.map<Alternative>(kit => ({
-				id: kit.product.id,
-				oem: kit.product.oem,
-				brand: kit.product.brand.code,
-				name: kit.product.name,
-				qty: 0,
-				stockType: kit.product.stockType,
-			}));
+		if (alters.length === 0) {
+			return [];
 		}
-		return [];
+
+		await this.productStockService.updateProductsStockType(
+			alters.map(alter => alter.product),
+			account.clientAccount.client.department.id,
+		);
+
+		return alters.map<Alternative>(alter => ({
+			id: alter.product.id,
+			oem: alter.product.oem,
+			brand: alter.product.brand.code,
+			name: alter.product.name,
+			qty: 0,
+			stockType: alter.product.stockType,
+		}));
 	}
 
 	getByProduct(product: ProductEntity) {

@@ -7,6 +7,7 @@ import { AccountEntity } from '../account/account.entity';
 import { AlternativeService } from './alternative.service';
 import { ProductService } from '../product/product.service';
 import { Alternative } from './alternative.model';
+import { AccountCtx } from '../../decorators/context.decorator';
 
 @Resolver(() => Alternative)
 @UseGuards(AuthGuard)
@@ -20,15 +21,9 @@ export class AlternativeResolver {
 	@Query(() => [Alternative])
 	@CreateRequestContext()
 	async alternatives(
-		@Context() ctx: { req: { user: { email: string; id: number } } },
+		@AccountCtx() account: AccountEntity,
 		@Args('productId') productId: number,
 	): Promise<Alternative[]> {
-		const account = await this.em
-			.getRepository(AccountEntity)
-			.findOne(ctx.req.user.id, { populate: ['clientAccount.client.department'] });
-		if (!account) {
-			throw new NotFoundException(`Account with id ${ctx.req.user.id} not found`);
-		}
 		const product = await this.productService.getRepo().findOne(productId);
 		if (!product) {
 			throw new NotFoundException(`Product with id ${productId} not found`);

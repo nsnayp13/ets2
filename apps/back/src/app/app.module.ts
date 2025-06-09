@@ -119,6 +119,7 @@ import { ComplexReplaceProductEntity } from './service/complex/complex-replace-p
 import { ComplexReplaceImageEntity } from './service/complex/complex-replace-image.entity';
 import { AssociatedEntity } from './service/associated/associated';
 import { AssociatedService } from './service/associated/associated.service';
+import { ProductStockService } from './service/product/product-stock.service';
 
 @Module({
 	imports: [
@@ -278,6 +279,7 @@ import { AssociatedService } from './service/associated/associated.service';
 		AlternativeService,
 		ComplexReplaceService,
 		AssociatedService,
+		ProductStockService,
 	],
 	exports: [
 		UserService,

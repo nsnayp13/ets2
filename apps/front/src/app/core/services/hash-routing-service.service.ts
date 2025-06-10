@@ -24,12 +24,7 @@ export class HashRoutingService {
 					const loggedAsId = this.clientStorage?.logged_in_as.id ?? '';
 
 					if (loggedAsId) {
-						console.log('loggedAsId', loggedAsId);
-						console.log('loggedAsId', loggedAsId);
-
 						const sid = this.session.findSidByUserId(String(loggedAsId));
-
-						console.log('sid', sid);
 
 						if (sid && !url.hash) {
 							const newUrl = `${event.url}#sid=${sid}`;

@@ -1,15 +1,14 @@
 import {
-	ChangeDetectionStrategy,
-	Component,
-	ContentChild,
-	ElementRef,
-	EventEmitter,
-	HostListener,
-	Input,
-	OnInit,
-	Output,
-	TemplateRef,
-	ViewChild,
+  ChangeDetectionStrategy,
+  Component,
+  ContentChild,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  Output,
+  TemplateRef,
+  ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { UntilDestroy } from '@ngneat/until-destroy';
@@ -34,7 +33,7 @@ class IFilterOption {}
 	styleUrl: './search-input.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SearchInputComponent implements OnInit {
+export class SearchInputComponent {
 	@Input() label = '';
 	@Input() size: 'sm' | 'md' | 'lg' = 'md';
 	@Input() value = ''; // Начальное значение
@@ -52,10 +51,6 @@ export class SearchInputComponent implements OnInit {
 	@ContentChild(TemplateRef) customTemplate!: TemplateRef<any>;
 
 	isOptionsVisible = false; // Флаг видимости меню
-
-	ngOnInit() {
-		console.log('items', this.items);
-	}
 
 	selectedItem?: SearchItem;
 

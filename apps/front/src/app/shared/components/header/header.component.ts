@@ -1,11 +1,11 @@
 import {
-	ChangeDetectionStrategy,
-	Component,
-	ElementRef,
-	HostListener,
-	inject,
-	OnInit,
-	ViewChild,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  HostListener,
+  inject,
+  OnInit,
+  ViewChild,
 } from '@angular/core';
 import { AsyncPipe, CurrencyPipe, NgClass, NgForOf, NgIf } from '@angular/common';
 import { MenuComponent } from '../menu/menu.component';
@@ -31,12 +31,7 @@ import { NotificationToastService } from '../../../core/services/notification-to
 import { AuthSessionService } from '../../../core/services/auth-session.service';
 import { SessionService } from '../../../core/services/session.service';
 import { Client, LoggedIn } from '../../interfaces/client-localstorage';
-
-enum theme {
-	light = 'light',
-	base = 'base',
-	purple = 'purple',
-}
+import { Theme } from '../../enums/theme.enum';
 
 @Component({
 	selector: 'ets-header',
@@ -203,8 +198,12 @@ export class HeaderComponent implements OnInit {
 	}
 
 	logout(): void {
+    this.localStorageSyncService.removeTheme();
 		this.localStorage.clearAuthData();
-		this.localStorageSyncService.removeTheme();
+		this.localStorage.removeItem('client');
+		this.localStorage.removeItem('userRole');
+    this.sessionService.logout();
+    this.localStorageSyncService.setTheme(Theme.base);
 		this.router.navigate(['/auth/sign-in']).then();
 	}
 
@@ -259,7 +258,7 @@ export class HeaderComponent implements OnInit {
 				this.localStorageSyncService.updateUserEmail(item.email);
 				this.localStorageSyncService.userEmail(); // ??
 
-				this.localStorageSyncService.setTheme(theme.purple);
+				this.localStorageSyncService.setTheme(Theme.purple);
 				this.localStorageSyncService.setUserRole(value.data.profile.role);
 
 				this.lastlogedIn$.next(client.logged_in);

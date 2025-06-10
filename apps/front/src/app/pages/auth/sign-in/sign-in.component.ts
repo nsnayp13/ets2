@@ -1,13 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
 import { CardComponent } from '@ui/components/card/card.component';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
-import {
-	FormBuilder,
-	FormControl,
-	FormGroup,
-	ReactiveFormsModule,
-	Validators,
-} from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthenticationService } from '../../../core/services/authentication.service';
 import { IconComponent } from '@ui/components/icon/icon.component';
@@ -20,6 +14,8 @@ import { NoticeComponent } from '@ui/components/notice/notice.component';
 import { InputComponent } from '@ui/components/inputs/input/input.component';
 import { Notifications } from '../../../core/constants/notifications.constants';
 import { NotificationToastService } from '../../../core/services/notification-toast.service';
+import { Theme } from '../../../shared/enums/theme.enum';
+import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
 
 @UntilDestroy()
 @Component({
@@ -62,6 +58,7 @@ export class SignInComponent implements OnInit {
 		private readonly router: Router,
 		private readonly authenticationService: AuthenticationService,
 		private readonly notificationToastService: NotificationToastService,
+    private localStorageSyncService: LocalStorageSyncService
 	) {}
 
 	public ngOnInit() {
@@ -109,6 +106,8 @@ export class SignInComponent implements OnInit {
 						Notifications.OK_NOTIFICATION_TEXT || 'ОК',
 						'ok',
 					);
+
+          this.localStorageSyncService.setTheme(Theme.base);
 				},
 				error: (err: unknown) => {
 					this.loading = false;

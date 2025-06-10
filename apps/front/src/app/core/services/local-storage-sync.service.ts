@@ -1,17 +1,13 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { LocalStorageService } from './local-storage.service';
+import { Theme } from '../../shared/enums/theme.enum';
 
 @Injectable({ providedIn: 'root' })
 export class LocalStorageSyncService {
 	public localStorage = inject(LocalStorageService);
+  private currentTheme: Theme | null = null;
 
-	// private clientStorage = JSON.parse(this.localStorage.getItem('client') ?? '{}');
-
-	// priuserRoleClient: RoleFront =
-	// 	JSON.parse(this.localStorage.getItem('client') || '{}').role || null;
-
-	// Переделать
-	userStore = this.localStorage.getItem('user') as { id: string; email: string };
+  userStore = this.localStorage.getItem('user') as { id: string; email: string };
 
 	// TODO Взять Тему и роль из общего объекта
 
@@ -20,7 +16,6 @@ export class LocalStorageSyncService {
 	userRole = signal<string | null>(this.localStorage.getItem('userRole'));
 
 	// Добавить email
-
 	userEmail = signal<any>(this.userStore?.email);
 
 	// userEmail = signal<string>('empty');
@@ -32,48 +27,43 @@ export class LocalStorageSyncService {
 		this.initSync();
 	}
 
-	private initSync() {
-		// Слушаем события изменения this.localStorage в других вкладках
-		if (typeof window !== 'undefined') {
-			window.addEventListener('storage', event => {
-				if (!event.key) return;
+  private initSync() {
+    this.currentTheme = this.localStorage.getItem('theme') as Theme | null;
 
-				if (event.key === 'theme') {
-					this.theme.set(event.newValue);
-					if (event.newValue) {
-						this.setTheme(event.newValue);
-					}
-				}
+    // Слушаем события изменения localStorage в других вкладках
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', event => {
+        if (!event.key) return;
 
-				// if (this.clientStorage.logged_in_as) {
-				// 	// Сделать обработку коллизий
-				// 	// this.userEmail.set(String(this.clientStorage.logged_in_as.email));
-				// }
+        if (event.key === 'theme') {
+          const newTheme = event.newValue as Theme;
+          // Проверяем, что тема действительно изменилась
+          if (newTheme && newTheme !== this.currentTheme) {
+            this.currentTheme = newTheme;
+            this.theme.set(newTheme);
+            this.setTheme(newTheme);
+          }
+        }
+      });
+    }
 
-				if (event.key === 'userRole') {
-					this.userRole.set(event.newValue);
-				}
+    // Переопределяем localStorage.setItem для этой вкладки
+    const originalSetItem = this.localStorage.setItem;
 
-				// window.location.reload();
-			});
-		}
+    this.localStorage.setItem = (key, value) => {
+      const oldValue = this.localStorage.getItem(key);
+      originalSetItem.apply(this.localStorage, [key, value]);
 
-		// Переопределяем this.localStorage.setItem для этой вкладки
-		const originalSetItem = this.localStorage.setItem;
-
-		this.localStorage.setItem = (key, value) => {
-			const oldValue = this.localStorage.getItem(key);
-			originalSetItem.apply(this.localStorage, [key, value]);
-
-			if (key === 'theme') {
-				this.theme.set(value);
-			}
-
-			if (key === 'userRole') {
-				this.userRole.set(value);
-			}
-		};
-	}
+      if (key === 'theme') {
+        const newTheme = value as Theme;
+        // Проверяем, что тема действительно изменилась
+        if (newTheme && newTheme !== this.currentTheme) {
+          this.currentTheme = newTheme;
+          this.theme.set(newTheme);
+        }
+      }
+    };
+  }
 
 	getClient() {
 		return this.client;
@@ -91,22 +81,29 @@ export class LocalStorageSyncService {
 		return this.theme;
 	}
 
-	setTheme(theme: string) {
-		this.localStorage.setItem('theme', theme);
+  setTheme(theme: Theme) {
+    // Проверяем, не пытаемся ли мы установить ту же тему
+    if (this.currentTheme === theme) return;
 
-		switch (theme) {
-			case 'purple':
-				document.body.classList.add('purple');
-				this.theme.set(theme);
-				break;
-			case 'light':
-				document.body.classList.add('light');
-				break;
-			default:
-				document.body.classList.add('base');
-				break;
-		}
-	}
+    try {
+      this.localStorage.setItem('theme', theme);
+
+      switch (theme) {
+        case Theme.purple:
+          document.body.classList.add('purple');
+          this.theme.set(theme);
+          break;
+        case Theme.light:
+          document.body.classList.add('light');
+          break;
+        default:
+          document.body.classList.add('base');
+          break;
+      }
+    } finally {
+      console.log('finally')
+    }
+  }
 
 	removeTheme() {
 		this.localStorage.removeItem('theme');

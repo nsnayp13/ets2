@@ -27,6 +27,7 @@ export class CartComponent {
 	}
 
 	removeItem(productId: string) {
+		console.log('test');
 		this.cartStore.removeItem(productId);
 	}
 

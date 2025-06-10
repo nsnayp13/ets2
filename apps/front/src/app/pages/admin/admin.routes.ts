@@ -12,11 +12,8 @@ export const adminRoutes: Route[] = [
 				m => m.BusinessActivityComponent,
 			),
 	},
-  {
-    path: 'user-ext',
-    loadComponent: () =>
-      import('./user-ext/user-ext.component').then(
-        m => m.UserExtComponent,
-      ),
-  },
+	{
+		path: 'user-ext',
+		loadComponent: () => import('./user-ext/user-ext.component').then(m => m.UserExtComponent),
+	},
 ];

@@ -1,4 +1,3 @@
-import { EntityClass } from '@mikro-orm/core';
 import { UserExtEntity } from './service/user-ext/user-ext.entity';
 
 export class Automapper<E> {

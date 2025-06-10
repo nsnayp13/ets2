@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { ButtonComponent } from '@ui/components/buttons/button/button.component';
 import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
 import { CardComponent } from '@ui/components/card/card.component';
@@ -13,7 +13,7 @@ import {
 	Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthenticationService } from '@app/core/services/authentication.service';
+import { AuthenticationService } from '../../../core/services/authentication.service';
 import { untilDestroyed } from '@ngneat/until-destroy';
 
 @Component({
@@ -32,7 +32,7 @@ import { untilDestroyed } from '@ngneat/until-destroy';
 	templateUrl: './forgot-password.component.html',
 	styleUrl: './forgot-password.component.scss',
 })
-export class ForgotPasswordComponent {
+export class ForgotPasswordComponent implements OnInit {
 	protected loginForm!: FormGroup<{
 		password: FormControl<string | null>;
 		login: FormControl<string | null>;

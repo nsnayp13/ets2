@@ -1,4 +1,11 @@
-import { Directive, ElementRef, Renderer2, HostListener, Input, booleanAttribute } from '@angular/core';
+import {
+	Directive,
+	ElementRef,
+	Renderer2,
+	HostListener,
+	Input,
+	booleanAttribute,
+} from '@angular/core';
 
 @Directive({
 	selector: '[etsImgbox]',
@@ -6,9 +13,9 @@ import { Directive, ElementRef, Renderer2, HostListener, Input, booleanAttribute
 })
 export class ImgboxDirective {
 	@Input({ transform: booleanAttribute }) etsImgbox!: boolean;
-	@Input() appImgbox: boolean = false;
-	@Input() backdropOpacity: number = 0.6; // Прозрачность затемнения
-	@Input() modalSize: string = 'max-w-[96vw] max-h-[96vh]'; // Размер изображения в модальном окне
+	@Input() appImgbox = false;
+	@Input() backdropOpacity = 0.6; // Прозрачность затемнения
+	@Input() modalSize = 'max-w-[96vw] max-h-[96vh]'; // Размер изображения в модальном окне
 
 	private backdrop!: HTMLElement;
 	private modalContainer!: HTMLElement;

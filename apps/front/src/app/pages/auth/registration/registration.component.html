@@ -2,36 +2,36 @@
 	<div class="login-header">
 		<lib-icon height="30" name="logo" class="logo-icon"></lib-icon>
 		<lib-headline size="h2" weight="semi-bold">Регистрация</lib-headline>
-		<lib-caption>Укажите реальные данные, на почту мы отправим ваш пароль. Телефон останется только у нас
+		<lib-caption>
+			Укажите реальные данные, на почту мы отправим ваш пароль. Телефон останется только у нас
 		</lib-caption>
 	</div>
 	<form class="login-form flex gap-2" [formGroup]="loginForm">
 		<fieldset class="login-form-inputs">
-			<lib-input size="small" formControlName="login" placeholder="Email"
-                 error="{{ loginForm.getError('unauthorized') }}"></lib-input>
+			<lib-input
+				size="small"
+				formControlName="login"
+				placeholder="Email"
+				error="{{ loginForm.getError('unauthorized') }}"
+			></lib-input>
 
-			<lib-select size="sm"
-						error="{{ loginForm.getError('unauthorized') }}"></lib-select>
+			<lib-select size="sm" error="{{ loginForm.getError('unauthorized') }}"></lib-select>
 
 			<lib-phone-input size="medium"></lib-phone-input>
 		</fieldset>
 
-    <lib-button
-      class="flex justify-center"
-      label="Зарегистрироваться"
-      color="blue"
-      size="md"
-      (buttonClicked)="onSubmit()"
-      [disabled]="false"
-    ></lib-button>
+		<lib-button
+			class="flex justify-center"
+			label="Зарегистрироваться"
+			color="blue"
+			size="md"
+			(buttonClicked)="onSubmit()"
+			[disabled]="false"
+		></lib-button>
 
-    <div class="registration justify-center">
-      <lib-caption [routerLink]="['/auth/sign-in']">Я уже зарегистрирован</lib-caption>
-      <lib-caption [routerLink]="['/auth/forgot-password']">Изменить пароль</lib-caption>
-    </div>
-
+		<div class="registration justify-center">
+			<lib-caption [routerLink]="['/auth/sign-in']">Я уже зарегистрирован</lib-caption>
+			<lib-caption [routerLink]="['/auth/forgot-password']">Изменить пароль</lib-caption>
+		</div>
 	</form>
-
 </lib-card>
-
-

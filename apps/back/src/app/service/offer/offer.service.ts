@@ -9,7 +9,6 @@ import { OfferQb } from '../offer/offer.qb';
 import { OfferFilterType } from './offer-filter.type';
 import { OfferCalculatedType } from './offer-calculated.type';
 import { BasketEntity } from '../order/basket.entity';
-import { BasketService } from '../order/basket.service';
 import { ItemEntity } from '../order/item.entity';
 import { ProductEntity } from '../product/product.entity';
 import { Period } from '../../utils/period.service';

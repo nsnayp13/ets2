@@ -5,7 +5,6 @@ import { ClientResponsibleMonthHistoryService } from './client-responsible-repor
 import { ClientService } from './client.service';
 import { AvitoService } from '../avito/avito.service';
 import { UpdateClientResponsibleDto } from './client-responsible-report/update-client-responsible.dto';
-import { ContractorFilterDto } from './contractor/contractor-filter.dto';
 import { ClientFilterDto } from './client-filter.dto';
 
 @ApiTags('Client')

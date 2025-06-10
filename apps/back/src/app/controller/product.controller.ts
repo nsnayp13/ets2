@@ -1,8 +1,6 @@
-import { ApiBearerAuth, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Controller, Get, Param, UseGuards } from '@nestjs/common';
-import { AuthGuard } from '../guards/auth.guard';
-import { InjectEntityManager, InjectRepository } from '@mikro-orm/nestjs';
-import { ClientEntity } from '../service/entity/client.entity';
+import { ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Param } from '@nestjs/common';
+import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository, EntityManager, raw } from '@mikro-orm/postgresql';
 import { ProductEntity } from '../service/product/product.entity';
 import { OfferEntity } from '../service/offer/offer.entity';

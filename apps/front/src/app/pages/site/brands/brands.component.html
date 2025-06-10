@@ -1,45 +1,41 @@
 <lib-headline>Поставщики</lib-headline>
 
 <div class="grid-cols-auto brands">
-  <lib-card *ngFor="let brand of brands" class="brands__item p-2">
-    <div>
-      <lib-tag class="flex justify-center mb-2">{{ brand.name }}</lib-tag>
+	<lib-card *ngFor="let brand of brands" class="brands__item p-2">
+		<div>
+			<lib-tag class="flex justify-center mb-2">{{ brand.name }}</lib-tag>
 
-      <a [href]="brand.link" class="mt-2">
-        <lib-img [src]="brand.src" height="82px" objectFit="contain"></lib-img>
-      </a>
-      <div class="flex justify-center mt-2">
-        <lib-tag>О бренде</lib-tag>
-      </div>
-
-    </div>
-  </lib-card>
+			<a [href]="brand.link" class="mt-2">
+				<lib-img [src]="brand.src" height="82px" objectFit="contain"></lib-img>
+			</a>
+			<div class="flex justify-center mt-2">
+				<lib-tag>О бренде</lib-tag>
+			</div>
+		</div>
+	</lib-card>
 </div>
 
 <div class="block sm:hidden w-full overflow-hidden mt-2">
-  <div class="carousel">
-    <lib-slider
-      [items]="brands"
-      [customOptions]="carouselOptionsBrands"
-      [itemTemplate]="brandTemplate">
-    </lib-slider>
+	<div class="carousel">
+		<lib-slider
+			[items]="brands"
+			[customOptions]="carouselOptionsBrands"
+			[itemTemplate]="brandTemplate"
+		></lib-slider>
 
-    <ng-template #brandTemplate let-img>
-      <lib-card class="brands__item p-2">
-        <div>
-          <lib-tag class="flex justify-center mb-2">{{ img.name }}</lib-tag>
+		<ng-template #brandTemplate let-img>
+			<lib-card class="brands__item p-2">
+				<div>
+					<lib-tag class="flex justify-center mb-2">{{ img.name }}</lib-tag>
 
-          <a [href]="img.link" class="mt-2">
-            <lib-img [src]="img.src" height="108px"></lib-img>
-          </a>
-          <div class="flex justify-center mt-2">
-            <lib-tag>О бренде</lib-tag>
-          </div>
-
-        </div>
-      </lib-card>
-
-    </ng-template>
-
-  </div>
+					<a [href]="img.link" class="mt-2">
+						<lib-img [src]="img.src" height="108px"></lib-img>
+					</a>
+					<div class="flex justify-center mt-2">
+						<lib-tag>О бренде</lib-tag>
+					</div>
+				</div>
+			</lib-card>
+		</ng-template>
+	</div>
 </div>

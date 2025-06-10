@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { OfferFilterType } from './offer-filter.type';
-import { IsArray, IsBoolean, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsBoolean, IsNumber, IsOptional } from 'class-validator';
 
 export class OfferFilterDto implements OfferFilterType {
 	@ApiProperty({ example: [1], type: 'number', description: 'Массив offerId', required: false })

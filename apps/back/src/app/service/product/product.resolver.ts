@@ -220,7 +220,7 @@ export class ProductResolver {
 			account.clientAccount.client.department.id,
 		);
 
-		return {
+		const result = {
 			product: {
 				id: product.id,
 				oem: product.oem,
@@ -242,5 +242,16 @@ export class ProductResolver {
 				path: image.path,
 			})),
 		};
+
+		// Асинхронно создаем HitOffer после возврата ответа
+		setTimeout(async () => {
+			try {
+				await this.hitService.createHitOffers(offers, hit);
+			} catch (error) {
+				console.error('Error creating HitOffer:', error);
+			}
+		}, 0);
+
+		return result;
 	}
 }

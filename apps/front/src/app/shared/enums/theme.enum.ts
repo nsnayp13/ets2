@@ -1,5 +1,5 @@
 export enum Theme {
-  light = 'light',
-  base = 'base',
-  purple = 'purple',
+	light = 'light',
+	base = 'base',
+	purple = 'purple',
 }

@@ -1,7 +1,13 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
 import { CardComponent } from '@ui/components/card/card.component';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
-import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+	FormBuilder,
+	FormControl,
+	FormGroup,
+	ReactiveFormsModule,
+	Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthenticationService } from '../../../core/services/authentication.service';
 import { IconComponent } from '@ui/components/icon/icon.component';
@@ -58,7 +64,7 @@ export class SignInComponent implements OnInit {
 		private readonly router: Router,
 		private readonly authenticationService: AuthenticationService,
 		private readonly notificationToastService: NotificationToastService,
-    private localStorageSyncService: LocalStorageSyncService
+		private localStorageSyncService: LocalStorageSyncService,
 	) {}
 
 	public ngOnInit() {
@@ -107,7 +113,7 @@ export class SignInComponent implements OnInit {
 						'ok',
 					);
 
-          this.localStorageSyncService.setTheme(Theme.base);
+					this.localStorageSyncService.setTheme(Theme.base);
 				},
 				error: (err: unknown) => {
 					this.loading = false;

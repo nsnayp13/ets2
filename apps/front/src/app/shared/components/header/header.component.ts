@@ -1,11 +1,11 @@
 import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  HostListener,
-  inject,
-  OnInit,
-  ViewChild,
+	ChangeDetectionStrategy,
+	Component,
+	ElementRef,
+	HostListener,
+	inject,
+	OnInit,
+	ViewChild,
 } from '@angular/core';
 import { AsyncPipe, CurrencyPipe, NgClass, NgForOf, NgIf } from '@angular/common';
 import { MenuComponent } from '../menu/menu.component';
@@ -198,12 +198,12 @@ export class HeaderComponent implements OnInit {
 	}
 
 	logout(): void {
-    this.localStorageSyncService.removeTheme();
+		this.localStorageSyncService.removeTheme();
 		this.localStorage.clearAuthData();
 		this.localStorage.removeItem('client');
 		this.localStorage.removeItem('userRole');
-    this.sessionService.logout();
-    this.localStorageSyncService.setTheme(Theme.base);
+		this.sessionService.logout();
+		this.localStorageSyncService.setTheme(Theme.base);
 		this.router.navigate(['/auth/sign-in']).then();
 	}
 

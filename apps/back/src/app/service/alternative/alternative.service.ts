@@ -15,7 +15,21 @@ export class AlternativeService {
 		private readonly productStockService: ProductStockService,
 	) {}
 
-	async getWithStockType(product: ProductEntity, account: AccountEntity): Promise<Alternative[]> {
+	mapAlternativeToModel(alter: AlternativeEntity): Alternative {
+		return {
+			id: alter.product.id,
+			oem: alter.product.oem,
+			brand: alter.product.brand.code,
+			name: alter.product.name,
+			qty: 0,
+			stockType: alter.product.stockType,
+		};
+	}
+
+	async getWithStockType(
+		product: ProductEntity,
+		account: AccountEntity,
+	): Promise<AlternativeEntity[]> {
 		const alters = await this.getByProduct(product);
 
 		if (alters.length === 0) {
@@ -27,14 +41,7 @@ export class AlternativeService {
 			account.clientAccount.client.department.id,
 		);
 
-		return alters.map<Alternative>(alter => ({
-			id: alter.product.id,
-			oem: alter.product.oem,
-			brand: alter.product.brand.code,
-			name: alter.product.name,
-			qty: 0,
-			stockType: alter.product.stockType,
-		}));
+		return alters;
 	}
 
 	getByProduct(product: ProductEntity) {

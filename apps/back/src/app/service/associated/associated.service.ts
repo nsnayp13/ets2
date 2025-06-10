@@ -5,39 +5,47 @@ import { ProductEntity } from '../product/product.entity';
 import { AccountEntity } from '../account/account.entity';
 import { AssociatedEntity } from './associated';
 import { ProductStockModel } from '../product/product-stock.model';
+import { ProductStockService } from '../product/product-stock.service';
 
 @Injectable()
 export class AssociatedService {
 	constructor(
 		private em: EntityManager,
 		private productQb: ProductQb,
+		private readonly productStockService: ProductStockService,
 	) {}
+
+	mapProductToModel(product: ProductEntity): ProductStockModel {
+		return {
+			id: product.id,
+			oem: product.oem,
+			brand: product.brand.code,
+			name: product.name,
+			stockType: product.stockType,
+		};
+	}
 
 	async getWithStockType(
 		product: ProductEntity,
 		account: AccountEntity,
-	): Promise<ProductStockModel[]> {
-		const associated = await this.em
-			.getRepository(AssociatedEntity)
-			.find({ productMain: product }, { populate: ['product'] });
+	): Promise<AssociatedEntity[]> {
+		const associated = await this.getByProduct(product);
 
 		if (associated.length === 0) {
 			return [];
 		}
 
-		const products = await this.productQb
-			.create()
-			.filter({ ids: Array.from(associated.map(a => a.product.id)) })
-			.withBrand()
-			.withStockTypes(account.clientAccount.client.department.id)
-			.qb.getResult();
+		await this.productStockService.updateProductsStockType(
+			associated.map(a => a.product),
+			account.clientAccount.client.department.id,
+		);
 
-		return products.map<ProductStockModel>(p => ({
-			id: p.id,
-			oem: p.oem,
-			brand: p.brand.code,
-			name: p.name,
-			stockType: p.stockType,
-		}));
+		return associated;
+	}
+
+	getByProduct(product: ProductEntity): Promise<AssociatedEntity[]> {
+		return this.em
+			.getRepository(AssociatedEntity)
+			.find({ productMain: product }, { populate: ['product', 'product.brand'] });
 	}
 }

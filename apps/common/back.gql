@@ -28,6 +28,18 @@ type Alternative {
   stockType: StockType
 }
 
+type BasketModel {
+  active: Boolean
+  dc: DateTime
+  id: ID!
+  items: [ItemModel!]!
+  numberListId: String
+  ownerId: String
+  status: Float
+  title: String
+  visible: Boolean
+}
+
 type ComplexProduct {
   brand: String
   groupId: Float
@@ -68,6 +80,15 @@ type ComponentRightModel {
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
 scalar DateTime
+
+type ItemModel {
+  id: ID!
+  name: String
+  price: Float
+  productId: String
+  quantity: Float!
+  sum: Float
+}
 
 type Kit {
   brand: String
@@ -206,6 +227,8 @@ type Query {
   accountDetail(id: Float!): AccountDetail!
   accountSearch(query: String!): [AccountSearch!]!
   alternatives(productId: Float!): [Alternative!]!
+  basket(id: Float!): BasketModel
+  baskets: [BasketModel!]!
   kits(productId: Float!): [Kit!]!
   offers(basketId: Float!, hitId: Float!, productId: Float!): [OfferCalculated!]!
   orders: [Order!]!

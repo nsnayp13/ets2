@@ -46,6 +46,19 @@ export type Alternative = {
   stockType?: Maybe<StockType>;
 };
 
+export type BasketModel = {
+  __typename?: 'BasketModel';
+  active?: Maybe<Scalars['Boolean']['output']>;
+  dc?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['ID']['output'];
+  items: Array<ItemModel>;
+  numberListId?: Maybe<Scalars['String']['output']>;
+  ownerId?: Maybe<Scalars['String']['output']>;
+  status?: Maybe<Scalars['Float']['output']>;
+  title?: Maybe<Scalars['String']['output']>;
+  visible?: Maybe<Scalars['Boolean']['output']>;
+};
+
 export type ComplexProduct = {
   __typename?: 'ComplexProduct';
   brand?: Maybe<Scalars['String']['output']>;
@@ -85,6 +98,16 @@ export type ComponentRightModel = {
   __typename?: 'ComponentRightModel';
   id: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
+};
+
+export type ItemModel = {
+  __typename?: 'ItemModel';
+  id: Scalars['ID']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  price?: Maybe<Scalars['Float']['output']>;
+  productId?: Maybe<Scalars['String']['output']>;
+  quantity: Scalars['Float']['output'];
+  sum?: Maybe<Scalars['Float']['output']>;
 };
 
 export type Kit = {
@@ -244,6 +267,8 @@ export type Query = {
   accountDetail: AccountDetail;
   accountSearch: Array<AccountSearch>;
   alternatives: Array<Alternative>;
+  basket?: Maybe<BasketModel>;
+  baskets: Array<BasketModel>;
   kits: Array<Kit>;
   offers: Array<OfferCalculated>;
   orders: Array<Order>;
@@ -270,6 +295,11 @@ export type QueryAccountSearchArgs = {
 
 export type QueryAlternativesArgs = {
   productId: Scalars['Float']['input'];
+};
+
+
+export type QueryBasketArgs = {
+  id: Scalars['Float']['input'];
 };
 
 

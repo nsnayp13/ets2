@@ -128,6 +128,40 @@ export class ProductResolver {
 		return res;
 	}
 
+	/**
+	 * Получает полную информацию о продукте, включая связанные данные
+	 *
+	 * @description
+	 * Функция выполняет следующие действия:
+	 * 1. Проверяет активность аккаунта
+	 * 2. Получает данные о корзине, хите и продукте
+	 * 3. Получает изображения продукта
+	 * 4. Параллельно получает:
+	 *    - Комплекты (kits) через {@link KitService}
+	 *    - Альтернативные продукты через {@link AlternativeService}
+	 *    - Комплексные замены через {@link ComplexReplaceService}
+	 *    - Связанные продукты через {@link AssociatedService}
+	 *    - Предложения через {@link OfferService}
+	 * 5. Обновляет stockType для всех найденных продуктов через {@link ProductStockService}
+	 * 6. Маппит все сущности в соответствующие модели
+	 *
+	 * @param account - Аккаунт пользователя {@link AccountEntity}
+	 * @param productId - ID продукта
+	 * @param hitId - ID хита
+	 * @param basketId - ID корзины
+	 *
+	 * @returns {@link ProductOffer} Объект, содержащий:
+	 * - Информацию о продукте (id, oem, brand)
+	 * - Массив предложений (offers)
+	 * - Массив комплектов (kits)
+	 * - Массив альтернативных продуктов (alternatives)
+	 * - Массив комплексных замен (complexReplaces)
+	 * - Массив связанных продуктов (associated)
+	 * - Массив изображений (images)
+	 *
+	 * @throws {HttpException} Если аккаунт неактивен
+	 * @throws {NotFoundException} Если не найдены корзина, хит или продукт
+	 */
 	@Query(() => ProductOffer)
 	@CreateRequestContext()
 	async productOffer(
@@ -140,45 +174,46 @@ export class ProductResolver {
 			throw new HttpException(`Account has no access`, 405);
 		}
 
-		const basket = await this.basketService.getRepo().findOne({ id: basketId, account });
+		const [basket, hit, product] = await Promise.all([
+			this.basketService.getRepo().findOne({ id: basketId, account }),
+			this.hitService.getRepo().findOne({ id: hitId, account }),
+			this.productService.getRepo().findOne(productId, { populate: ['brand'] }),
+		]);
+
 		if (!basket) {
 			throw new NotFoundException(`Basket with id ${basketId} not found`);
 		}
-
-		const hit = await this.hitService.getRepo().findOne({ id: hitId, account });
 		if (!hit) {
 			throw new NotFoundException(`Hit with id ${hitId} not found`);
 		}
-
-		const product = await this.productService
-			.getRepo()
-			.findOne(productId, { populate: ['brand'] });
 		if (!product) {
 			throw new NotFoundException(`Product with id ${productId} not found`);
 		}
 
 		const imageEntities = await this.productService.getImages(product);
 
-		const [kits, alternatives, complexReplaces, associated] = await Promise.all([
-			this.kitService.getKitWithStockType(product, account),
-			this.alternativeService.getWithStockType(product, account),
-			this.complexService.getWithStockType(product, account),
-			this.associatedService.getWithStockType(product, account),
+		const [kits, alternatives, complexReplaces, associated, offers] = await Promise.all([
+			this.kitService.getKitsByProduct(product, true),
+			this.alternativeService.getByProduct(product),
+			this.complexService.getByProduct(product),
+			this.associatedService.getByProduct(product),
+			this.offerService.getCalculatedOffers(product, account, basket, hit),
 		]);
 
-		// Обновляем stockType для всех продуктов одним запросом
-		// await this.productStockService.updateAllProductsStockType(
-		// 	[
-		// 		kits.map(kit => kit.product),
-		// 		kits.flatMap(kit => kit.parts.getItems().map(part => part.product)),
-		// 		alternatives.map(alt => alt.product),
-		// 		complexReplaces.flatMap(complex => complex.products.productsFrom),
-		// 		associated,
-		// 	],
-		// 	account.clientAccount.client.department.id,
-		// );
+		// Собираем все продукты для обновления stockType
+		const productsToUpdate = [
+			...kits.map(kit => kit.product),
+			...kits.flatMap(kit => kit.parts.getItems().map(part => part.product)),
+			...alternatives.map(alt => alt.product),
+			...complexReplaces.flatMap(complex => complex.complexProducts.map(cp => cp.product)),
+			...associated.map(assoc => assoc.product),
+		];
 
-		const offers = await this.offerService.getCalculatedOffers(product, account, basket, hit);
+		// Обновляем stockType для всех продуктов
+		await this.productStockService.updateProductsStockType(
+			productsToUpdate,
+			account.clientAccount.client.department.id,
+		);
 
 		return {
 			product: {
@@ -188,9 +223,15 @@ export class ProductResolver {
 			},
 			offers,
 			kits: kits.map(kit => this.kitService.mapKitMainToKit(kit)),
-			alternatives,
-			complexReplaces,
-			associated,
+			alternatives: alternatives.map(alt =>
+				this.alternativeService.mapAlternativeToModel(alt),
+			),
+			complexReplaces: complexReplaces.map(complex =>
+				this.complexService.mapComplexToModel(complex),
+			),
+			associated: associated.map(assoc =>
+				this.associatedService.mapProductToModel(assoc.product),
+			),
 			images: imageEntities.map<ProductImage>(image => ({
 				id: image.id,
 				path: image.path,

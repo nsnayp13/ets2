@@ -29,6 +29,8 @@ export class AlternativeResolver {
 			throw new NotFoundException(`Product with id ${productId} not found`);
 		}
 
-		return this.alternativeService.getWithStockType(product, account);
+		return (await this.alternativeService.getWithStockType(product, account)).map(p =>
+			this.alternativeService.mapAlternativeToModel(p),
+		);
 	}
 }

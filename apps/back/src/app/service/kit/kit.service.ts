@@ -64,28 +64,75 @@ export class KitService {
 		withCrossesKitMain = false,
 	): Promise<KitMainEntity[]> {
 		if (withCrossesKitMain) {
-			return this.kitMainRepo.find(
-				{
-					product: {
-						crossGroup: {
-							products: {
-								kitMain: {
-									$or: [{ product }, { parts: { product } }],
-									isVisible: true,
+			const [kitsByProduct, kitsByParts] = await Promise.all([
+				this.kitMainRepo.find(
+					{
+						product: {
+							crossGroup: {
+								products: {
+									kitMain: {
+										product,
+										isVisible: true,
+									},
 								},
 							},
 						},
 					},
-				},
-				{ populate: ['parts.product.brand', 'product.brand', 'product.crossGroup'] },
-			);
+					{
+						populate: ['parts.product.brand', 'product.brand', 'product.crossGroup'],
+					},
+				),
+				this.kitMainRepo.find(
+					{
+						product: {
+							crossGroup: {
+								products: {
+									kitMain: {
+										parts: { product },
+										isVisible: true,
+									},
+								},
+							},
+						},
+					},
+					{
+						populate: ['parts.product.brand', 'product.brand', 'product.crossGroup'],
+					},
+				),
+			]);
+
+			// Объединяем результаты, исключая дубликаты по id
+			const uniqueKits = new Map<number, KitMainEntity>();
+			[...kitsByProduct, ...kitsByParts].forEach(kit => {
+				uniqueKits.set(kit.product.id, kit);
+			});
+
+			return Array.from(uniqueKits.values());
 		}
-		return this.kitMainRepo.find(
-			{
-				$or: [{ product }, { parts: { product } }],
-				isVisible: true,
-			},
-			{ populate: ['parts.product', 'product', 'product.crossGroup'] },
-		);
+
+		const [kitsByProduct, kitsByParts] = await Promise.all([
+			this.kitMainRepo.find(
+				{
+					product,
+					isVisible: true,
+				},
+				{ populate: ['parts.product', 'product', 'product.crossGroup'] },
+			),
+			this.kitMainRepo.find(
+				{
+					parts: { product },
+					isVisible: true,
+				},
+				{ populate: ['parts.product', 'product', 'product.crossGroup'] },
+			),
+		]);
+
+		// Объединяем результаты, исключая дубликаты по id
+		const uniqueKits = new Map<number, KitMainEntity>();
+		[...kitsByProduct, ...kitsByParts].forEach(kit => {
+			uniqueKits.set(kit.product.id, kit);
+		});
+
+		return Array.from(uniqueKits.values());
 	}
 }

@@ -13,30 +13,8 @@ export class ComplexReplaceService {
 		private productStockService: ProductStockService,
 	) {}
 
-	async getWithStockType(
-		product: ProductEntity,
-		account: AccountEntity,
-	): Promise<ComplexReplace[]> {
-		const complexes = await this.em
-			.getRepository(ComplexReplaceEntity)
-			.find(
-				{ complexProducts: { product: { crossGroup: { id: product.id } } } },
-				{ populate: ['complexProducts.product.brand', 'complexImages', 'user'] },
-			);
-
-		if (complexes.length === 0) {
-			return [];
-		}
-
-		const productIds = new Set<number>();
-		complexes.map(complex => complex.complexProducts.map(cp => productIds.add(cp.product.id)));
-
-		await this.productStockService.updateProductsStockType(
-			complexes.flatMap(complex => complex.complexProducts.map(cp => cp.product)),
-			account.clientAccount.client.department.id,
-		);
-
-		return complexes.map<ComplexReplace>(complex => ({
+	mapComplexToModel(complex: ComplexReplaceEntity): ComplexReplace {
+		return {
 			id: complex.id,
 			name: complex.name,
 			products: {
@@ -67,6 +45,33 @@ export class ComplexReplaceService {
 			})),
 			description: complex.description,
 			userId: complex.user.id,
-		}));
+		};
+	}
+
+	async getWithStockType(
+		product: ProductEntity,
+		account: AccountEntity,
+	): Promise<ComplexReplaceEntity[]> {
+		const complexes = await this.getByProduct(product);
+
+		if (complexes.length === 0) {
+			return [];
+		}
+
+		await this.productStockService.updateProductsStockType(
+			complexes.flatMap(complex => complex.complexProducts.map(cp => cp.product)),
+			account.clientAccount.client.department.id,
+		);
+
+		return complexes;
+	}
+
+	getByProduct(product: ProductEntity): Promise<ComplexReplaceEntity[]> {
+		return this.em
+			.getRepository(ComplexReplaceEntity)
+			.find(
+				{ complexProducts: { product: { crossGroup: { id: product.id } } } },
+				{ populate: ['complexProducts.product.brand', 'complexImages', 'user'] },
+			);
 	}
 }

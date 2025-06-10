@@ -50,6 +50,11 @@ export class OfferCalculatedResolver {
 			throw new NotFoundException(`Product with id ${productId} not found`);
 		}
 
+		const canHit = await this.hitService.checkHitLimit(account);
+		if (!canHit) {
+			throw new HttpException(`Hit limit out of available range`, 405);
+		}
+
 		return this.offerService.getCalculatedOffers(product, account, basket, hit);
 	}
 }

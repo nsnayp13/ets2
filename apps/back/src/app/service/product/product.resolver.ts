@@ -190,15 +190,20 @@ export class ProductResolver {
 			throw new NotFoundException(`Product with id ${productId} not found`);
 		}
 
-		const imageEntities = await this.productService.getImages(product);
+		const canHit = await this.hitService.checkHitLimit(account);
+		if (!canHit) {
+			throw new HttpException(`Hit limit out of available range`, 405);
+		}
 
-		const [kits, alternatives, complexReplaces, associated, offers] = await Promise.all([
-			this.kitService.getKitsByProduct(product, true),
-			this.alternativeService.getByProduct(product),
-			this.complexService.getByProduct(product),
-			this.associatedService.getByProduct(product),
-			this.offerService.getCalculatedOffers(product, account, basket, hit),
-		]);
+		const [kits, alternatives, complexReplaces, associated, offers, imageEntities] =
+			await Promise.all([
+				this.kitService.getKitsByProduct(product, true),
+				this.alternativeService.getByProduct(product),
+				this.complexService.getByProduct(product),
+				this.associatedService.getByProduct(product),
+				this.offerService.getCalculatedOffers(product, account, basket, hit),
+				this.productService.getImages(product),
+			]);
 
 		// Собираем все продукты для обновления stockType
 		const productsToUpdate = [

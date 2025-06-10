@@ -1,4 +1,4 @@
-import { HttpException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { EntityRepository } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { OfferEntity } from './offer.entity';
@@ -11,7 +11,6 @@ import { OfferCalculatedType } from './offer-calculated.type';
 import { BasketEntity } from '../order/basket.entity';
 import { ItemEntity } from '../order/item.entity';
 import { ProductEntity } from '../product/product.entity';
-import { Period } from '../../utils/period.service';
 import { HitEntity } from '../hit/hit.entity';
 import { HitService } from '../hit/hit.service';
 
@@ -47,18 +46,6 @@ export class OfferService {
 	): Promise<OfferCalculatedType[]> {
 		// TODO Добавить поле в hit.realized - значчит что hitId уже был использован, чтобы посмотреть предложения по товару
 		// TODO Добавить поле tokenId & ip в hit чтобы понимать кто колотил, а в токен ip
-
-		const hitsCount = await this.hitService
-			.createQb()
-			.filter({
-				accountIds: [account.id],
-				period: Period.LAST_24H,
-			})
-			.qb.count();
-
-		if (hitsCount > account.maxHitCount) {
-			throw new HttpException(`Hit limit out of available range`, 405);
-		}
 
 		const offers = await this.filter({
 			inSale: true,

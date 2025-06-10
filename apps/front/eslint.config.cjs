@@ -26,7 +26,7 @@ module.exports = [
 				'error',
 				{
 					type: 'attribute',
-					prefix: 'app',
+					prefix: 'ets',
 					style: 'camelCase',
 				},
 			],
@@ -34,14 +34,14 @@ module.exports = [
 				'error',
 				{
 					type: 'element',
-					prefix: 'app',
+					prefix: 'ets',
 					style: 'kebab-case',
 				},
 			],
 		},
 	},
 	{
-		ignores: ['**/*.spec.ts', '**/assets/**/*', 'jest.config.ts'],
+		ignores: ['**/*.spec.ts', '**/assets/**/*', 'jest.config.ts', '**/dev-extreme.ts'],
 	},
 	{
 		files: ['**/*.html'],

@@ -67,11 +67,6 @@ export class AlfaAvtoService {
 		const movements1C = await this.getMovementsFrom1C();
 
 		for (const movement1C of movements1C) {
-			// Пропускаем если документ уже существует
-			if (existingRefKeys.has(movement1C.Ref_Key)) {
-				continue;
-			}
-
 			// Находим склад-получатель
 			const warehouseTo = await this.em.findOne(WarehouseEntity, {
 				idref1c: movement1C.СкладПолучатель,
@@ -82,13 +77,26 @@ export class AlfaAvtoService {
 				continue;
 			}
 
-			// Создаем новое перемещение
-			const movement = new MovementEntity();
-			movement.refKey = movement1C.Ref_Key;
-			movement.departmentFrom = warehouseTo.department; // СкладКомпании
+			let movement: MovementEntity;
+
+			if (existingRefKeys.has(movement1C.Ref_Key)) {
+				// Если документ существует, обновляем его
+				movement = await this.em.findOne(MovementEntity, { refKey: movement1C.Ref_Key });
+				if (!movement) continue;
+			} else {
+				// Создаем новое перемещение
+				movement = new MovementEntity();
+				movement.refKey = movement1C.Ref_Key;
+			}
+
+			// Обновляем общие поля
+			movement.departmentFrom = warehouseTo.department;
 			movement.departmentTo = warehouseTo.department;
 			movement.dateCreate = new Date(movement1C.Date);
-			movement.closed = false;
+
+			// Устанавливаем closed в true если это документ перемещения товаров
+			movement.closed =
+				movement1C.ДокументОснование_Type === 'StandardODATA.Document_ПеремещениеТоваров';
 
 			// Сохраняем перемещение
 			await this.em.persistAndFlush(movement);
@@ -104,6 +112,7 @@ export class AlfaAvtoService {
 				Date: '2024-03-20',
 				СкладПолучатель: 'uuid-warehouse-1',
 				СкладКомпании: 'uuid-warehouse-2',
+				ДокументОснование_Type: 'StandardODATA.Document_ПеремещениеТоваров',
 			},
 		];
 	}

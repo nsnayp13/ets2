@@ -67,6 +67,7 @@
 					>
 						<span
 							class="text-blue-500"
+							*ngIf="userEmail$() as userEmail"
 							[truncateText]="10"
 							[fullText]="userEmail"
 						></span>
@@ -95,8 +96,21 @@
 								[name]="item.icon"
 								class="w-4 h-4 text-black-500"
 							></lucide-icon>
-							<span class="text-blue-100 cursor-pointer" [routerLink]="item.url">
+							<span
+								class="text-blue-100 cursor-pointer"
+								[routerLink]="item.url"
+								(click)="onSelectMenuItem($event)"
+							>
 								{{ item.label }}
+							</span>
+						</div>
+						<div class="break-inside-avoid flex items-center gap-2 mb-2">
+							<lucide-icon
+								name="log-out"
+								class="w-4 h-4 text-black-500"
+							></lucide-icon>
+							<span class="text-blue-100 cursor-pointer" (click)="logout()">
+								Выход из кабинета
 							</span>
 						</div>
 					</div>
@@ -114,12 +128,13 @@
 								class="w-48"
 							></lib-select>
 						</div>
-						<div class="flex items-center gap-2">
+						<div class="flex flex-col items-center gap-2">
 							<lib-search-input
 								label="Выбор клиента"
 								size="md"
 								placeholder="Поиск по названию, инн, email и тд"
-								[items]="categories"
+								(valueChange)="onValueChanged($event)"
+								[items]="this.accountSearchResult$ | async"
 								[clear]="true"
 								(select)="onCategorySelect($event)"
 								class="w-full"
@@ -128,18 +143,40 @@
 									<div
 										class="flex items-center gap-2 p-1 hover:bg-gray-100 cursor-pointer"
 									>
-										<span class="flex-[0]">182</span>
-										<span class="flex-[5]">{{ item.name }}</span>
-										<span class="flex-[3]">sintima_likinomail.ru</span>
+										<span class="flex-[0]">{{ item.id }}</span>
+										<span class="flex-[5]">Нет компании</span>
+										<span class="flex-[3]">{{ item.email }}</span>
 										<span class="flex-[2]">нет доступа</span>
 										<span
 											class="cursor-pointer underline hover:text-blue-900 flex-[1]"
+											(click)="selectClient(item)"
 										>
 											выбрать
 										</span>
 									</div>
 								</ng-template>
 							</lib-search-input>
+
+							<div class="last-logged search-result">
+								@for (item of this.lastlogedIn$ | async; track item) {
+									<div class="last-logged-item">
+										<div
+											class="flex items-center gap-2 p-1 hover:bg-gray-100 cursor-pointer"
+										>
+											<span class="flex-[0]">{{ item.id }}</span>
+											<span class="flex-[5]">Нет компании</span>
+											<span class="flex-[3]">{{ item.email }}</span>
+											<span class="flex-[2]">нет доступа</span>
+											<span
+												class="cursor-pointer underline hover:text-blue-900 flex-[1]"
+												(click)="selectClient(item)"
+											>
+												выбрать
+											</span>
+										</div>
+									</div>
+								}
+							</div>
 						</div>
 					</div>
 				</div>
@@ -164,5 +201,40 @@
 
 	<div class="container mx-auto flex items-center justify-between mb-2">
 		<ets-menu [open]="isMenuOpen" [menuItems]="menuItems"></ets-menu>
+	</div>
+
+	<!--  <h2>Логин пользователя</h2>-->
+	<!--  <input [(ngModel)]="email" placeholder="Email пользователя" />-->
+	<!--  <button (click)="loginSession()">Войти</button>-->
+
+	<!--  <hr />-->
+
+	<!--  <h2>Менеджер: вход под пользователем</h2>-->
+	<!--  <input [(ngModel)]="managerEmail" placeholder="Email менеджера" />-->
+	<!--  <input [(ngModel)]="impersonatedEmail" placeholder="Email пользователя" />-->
+	<!--  <button (click)="impersonate()">Имперсонация</button>-->
+
+	<!--  {{ session() }}-->
+
+	<!--  <div *ngIf="session() as s">-->
+	<!--    <h2>Добро пожаловать, {{ s.user.email }}</h2>-->
+	<!--    <p *ngIf="s.user.impersonatedBy">-->
+	<!--      Вы вошли под пользователем от имени {{ s.user.impersonatedBy }}-->
+	<!--    </p>-->
+	<!--    <p>Токен: {{ s.token }}</p>-->
+
+	<!--    <button (click)="logoutSession()">Выйти</button>-->
+	<!--    <button (click)="copy()">Скопировать ссылку на сессию</button>-->
+	<!--  </div>-->
+
+	<!--  &lt;!&ndash;  login&ndash;&gt;-->
+	<!--  <h2>Менеджер → Пользователь</h2>-->
+	<!--  <input [(ngModel)]="userEmail" placeholder="Email пользователя" />-->
+	<!--  <button (click)="impersonate()">Войти</button>-->
+
+	<!--  dashboard-->
+	<div *ngIf="session() as s">
+		<h3>Вы вошли как: {{ s.user.email }}</h3>
+		<button (click)="logoutSession()">Выйти</button>
 	</div>
 </header>

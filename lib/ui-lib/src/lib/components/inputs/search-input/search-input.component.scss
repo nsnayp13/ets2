@@ -37,7 +37,3 @@ input {
 .error-text {
   @apply text-red-500 text-xs mt-1;
 }
-
-.overlay {
-  @apply fixed inset-0 bg-transparent;
-}

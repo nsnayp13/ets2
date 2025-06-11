@@ -1,7 +1,20 @@
 @use "apps/front/src/styles/colors.scss" as *;
 
+:host-context(.purple) header {
+  background-color: #FFFFFF;
+}
+
 .logo-icon {
   ::ng-deep svg g {
     fill: $main-outline;
   }
+}
+
+.last-logged {
+  width: 100%;
+  @apply bg-white;
+}
+
+.last-logged-item {
+  @apply block cursor-pointer hover:bg-gray-100 border-b-[1px] border-gray-200;
 }

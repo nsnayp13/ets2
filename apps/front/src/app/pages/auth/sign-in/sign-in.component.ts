@@ -20,6 +20,8 @@ import { NoticeComponent } from '@ui/components/notice/notice.component';
 import { InputComponent } from '@ui/components/inputs/input/input.component';
 import { Notifications } from '../../../core/constants/notifications.constants';
 import { NotificationToastService } from '../../../core/services/notification-toast.service';
+import { Theme } from '../../../shared/enums/theme.enum';
+import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
 
 @UntilDestroy()
 @Component({
@@ -62,6 +64,7 @@ export class SignInComponent implements OnInit {
 		private readonly router: Router,
 		private readonly authenticationService: AuthenticationService,
 		private readonly notificationToastService: NotificationToastService,
+		private localStorageSyncService: LocalStorageSyncService,
 	) {}
 
 	public ngOnInit() {
@@ -109,6 +112,8 @@ export class SignInComponent implements OnInit {
 						Notifications.OK_NOTIFICATION_TEXT || 'ОК',
 						'ok',
 					);
+
+					this.localStorageSyncService.setTheme(Theme.base);
 				},
 				error: (err: unknown) => {
 					this.loading = false;

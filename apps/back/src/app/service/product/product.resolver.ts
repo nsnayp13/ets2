@@ -2,7 +2,7 @@ import { Args, Query, Resolver } from '@nestjs/graphql';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { AuthGuard } from '../../guards/auth.guard';
-import { HttpException, NotFoundException, UseGuards } from '@nestjs/common';
+import { UseGuards } from '@nestjs/common';
 import { ProductService } from './product.service';
 import { ProductSearch } from './product-search.model';
 import { AccountEntity } from '../account/account.entity';
@@ -12,7 +12,7 @@ import { HitService } from '../hit/hit.service';
 import { OfferQb } from '../offer/offer.qb';
 import { HitEntity } from '../hit/hit.entity';
 import { ProductQb } from './product.qb';
-import { ProductImage, ProductOffer } from './product-offer.model';
+import { ProductOffer } from './product-offer.model';
 import { KitService } from '../kit/kit.service';
 import { AlternativeService } from '../alternative/alternative.service';
 import { ComplexReplaceService } from '../complex/complex-replace.service';
@@ -170,88 +170,6 @@ export class ProductResolver {
 		@Args('hitId') hitId: number,
 		@Args('basketId') basketId: number,
 	): Promise<ProductOffer> {
-		if (!account.active) {
-			throw new HttpException(`Account has no access`, 405);
-		}
-
-		const [basket, hit, product] = await Promise.all([
-			this.basketService.getRepo().findOne({ id: basketId, account }),
-			this.hitService.getRepo().findOne({ id: hitId, account }),
-			this.productService.getRepo().findOne(productId, { populate: ['brand'] }),
-		]);
-
-		if (!basket) {
-			throw new NotFoundException(`Basket with id ${basketId} not found`);
-		}
-		if (!hit) {
-			throw new NotFoundException(`Hit with id ${hitId} not found`);
-		}
-		if (!product) {
-			throw new NotFoundException(`Product with id ${productId} not found`);
-		}
-
-		const canHit = await this.hitService.checkHitLimit(account);
-		if (!canHit) {
-			throw new HttpException(`Hit limit out of available range`, 405);
-		}
-
-		const [kits, alternatives, complexReplaces, associated, offers, imageEntities] =
-			await Promise.all([
-				this.kitService.getKitsByProduct(product, true),
-				this.alternativeService.getByProduct(product),
-				this.complexService.getByProduct(product),
-				this.associatedService.getByProduct(product),
-				this.offerService.getCalculatedOffers(product, account, basket, hit),
-				this.productService.getImages(product),
-			]);
-
-		// Собираем все продукты для обновления stockType
-		const productsToUpdate = [
-			...kits.map(kit => kit.product),
-			...kits.flatMap(kit => kit.parts.getItems().map(part => part.product)),
-			...alternatives.map(alt => alt.product),
-			...complexReplaces.flatMap(complex => complex.complexProducts.map(cp => cp.product)),
-			...associated.map(assoc => assoc.product),
-		];
-
-		// Обновляем stockType для всех продуктов
-		await this.productStockService.updateProductsStockType(
-			productsToUpdate,
-			account.clientAccount.client.department.id,
-		);
-
-		const result = {
-			product: {
-				id: product.id,
-				oem: product.oem,
-				brand: product.brand.code,
-			},
-			offers,
-			kits: kits.map(kit => this.kitService.mapKitMainToKit(kit)),
-			alternatives: alternatives.map(alt =>
-				this.alternativeService.mapAlternativeToModel(alt),
-			),
-			complexReplaces: complexReplaces.map(complex =>
-				this.complexService.mapComplexToModel(complex),
-			),
-			associated: associated.map(assoc =>
-				this.associatedService.mapProductToModel(assoc.product),
-			),
-			images: imageEntities.map<ProductImage>(image => ({
-				id: image.id,
-				path: image.path,
-			})),
-		};
-
-		// Асинхронно создаем HitOffer после возврата ответа
-		setTimeout(async () => {
-			try {
-				await this.hitService.createHitOffers(offers, hit);
-			} catch (error) {
-				console.error('Error creating HitOffer:', error);
-			}
-		}, 0);
-
-		return result;
+		return this.productService.productOffer(account, productId, hitId, basketId);
 	}
 }

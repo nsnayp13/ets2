@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, HttpException, NotFoundException } from '@nestjs/common';
 import { EntityManager, EntityRepository, FindOptions } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { OfferEntity } from '../offer/offer.entity';
@@ -8,6 +8,15 @@ import { DiscountBrandEntity } from '../entity/discount-brand.entity';
 import { AccountEntity } from '../account/account.entity';
 import { OfferQb } from '../offer/offer.qb';
 import { ProductImageEntity } from './product-image.entity';
+import { ProductImage, ProductOffer } from './product-offer.model';
+import { BasketService } from '../order/basket.service';
+import { HitService } from '../hit/hit.service';
+import { KitService } from '../kit/kit.service';
+import { AlternativeService } from '../alternative/alternative.service';
+import { ComplexReplaceService } from '../complex/complex-replace.service';
+import { AssociatedService } from '../associated/associated.service';
+import { OfferService } from '../offer/offer.service';
+import { ProductStockService } from './product-stock.service';
 
 @Injectable()
 export class ProductService {
@@ -21,6 +30,14 @@ export class ProductService {
 		private discountBrandRepo: EntityRepository<DiscountBrandEntity>,
 		@InjectRepository(AccountEntity) private accountRepo: EntityRepository<AccountEntity>,
 		private offerQb: OfferQb,
+		private basketService: BasketService,
+		private hitService: HitService,
+		private kitService: KitService,
+		private alternativeService: AlternativeService,
+		private complexService: ComplexReplaceService,
+		private associatedService: AssociatedService,
+		private offerService: OfferService,
+		private productStockService: ProductStockService,
 	) {}
 
 	getRepo() {
@@ -77,5 +94,93 @@ export class ProductService {
 
 			return i;
 		});
+	}
+
+	async productOffer(
+		account: AccountEntity,
+		productId: number,
+		hitId: number,
+		basketId: number,
+	): Promise<ProductOffer> {
+		if (!account.active) {
+			throw new HttpException(`Account has no access`, 405);
+		}
+
+		const [basket, hit, product] = await Promise.all([
+			this.basketService.getRepo().findOne({ id: basketId, account }),
+			this.hitService.getRepo().findOne({ id: hitId, account }),
+			this.productRepo.findOne(productId, { populate: ['brand'] }),
+		]);
+
+		if (!basket) {
+			throw new NotFoundException(`Basket with id ${basketId} not found`);
+		}
+		if (!hit) {
+			throw new NotFoundException(`Hit with id ${hitId} not found`);
+		}
+		if (!product) {
+			throw new NotFoundException(`Product with id ${productId} not found`);
+		}
+
+		const canHit = await this.hitService.checkHitLimit(account);
+		if (!canHit) {
+			throw new HttpException(`Hit limit out of available range`, 405);
+		}
+
+		const [kits, alternatives, complexReplaces, associated, offers, imageEntities] =
+			await Promise.all([
+				this.kitService.getKitsByProduct(product, true),
+				this.alternativeService.getByProduct(product),
+				this.complexService.getByProduct(product),
+				this.associatedService.getByProduct(product),
+				this.offerService.getCalculatedOffers(product, account, basket, hit),
+				this.getImages(product),
+			]);
+
+		const productsToUpdate = [
+			...kits.map(kit => kit.product),
+			...kits.flatMap(kit => kit.parts.getItems().map(part => part.product)),
+			...alternatives.map(alt => alt.product),
+			...complexReplaces.flatMap(complex => complex.complexProducts.map(cp => cp.product)),
+			...associated.map(assoc => assoc.product),
+		];
+
+		await this.productStockService.updateProductsStockType(
+			productsToUpdate,
+			account.clientAccount.client.department.id,
+		);
+
+		const result = {
+			product: {
+				id: product.id,
+				oem: product.oem,
+				brand: product.brand.code,
+			},
+			offers,
+			kits: kits.map(kit => this.kitService.mapKitMainToKit(kit)),
+			alternatives: alternatives.map(alt =>
+				this.alternativeService.mapAlternativeToModel(alt),
+			),
+			complexReplaces: complexReplaces.map(complex =>
+				this.complexService.mapComplexToModel(complex),
+			),
+			associated: associated.map(assoc =>
+				this.associatedService.mapProductToModel(assoc.product),
+			),
+			images: imageEntities.map<ProductImage>(image => ({
+				id: image.id,
+				path: image.path,
+			})),
+		};
+
+		setTimeout(async () => {
+			try {
+				await this.hitService.createHitOffers(offers, hit);
+			} catch (error) {
+				console.error('Error creating HitOffer:', error);
+			}
+		}, 0);
+
+		return result;
 	}
 }

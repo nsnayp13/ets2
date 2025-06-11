@@ -16,7 +16,7 @@ import {
 export class SearchHeaderService {
 	constructor(private apollo: Apollo) {}
 
-	getProductSearch(query: string) {
+	getProductSearch(query?: string) {
 		return this.apollo
 			.watchQuery<{ productSearch: ProductSearch[] }>({
 				query: GET_PRODUCT_SEARCH,

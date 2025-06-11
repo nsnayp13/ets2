@@ -5,7 +5,7 @@ import { SearchHeaderService } from '../search-header.service';
 export class SearchHeaderUseCase {
 	constructor(private service: SearchHeaderService) {}
 
-	public execute(value: string) {
+	public execute(value?: string) {
 		return this.service.getProductSearch(value);
 	}
 }

@@ -124,6 +124,17 @@ export class OfferQb {
 			}
 		}
 
+		if (filter.basketIds?.length) {
+			merge(where, {
+				items: {
+					status: { code: 'B.' },
+					basket: {
+						id: { $in: filter.basketIds },
+					},
+				},
+			});
+		}
+
 		this.qb.where(where);
 		return this;
 	}

@@ -1,5 +1,5 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql';
-import { ItemModel } from './item.model';
+import { OfferCalculated } from '../offer/offer-calculated.model';
 
 @ObjectType()
 export class BasketModel {
@@ -27,6 +27,6 @@ export class BasketModel {
 	@Field(() => String, { nullable: true })
 	numberListId?: string;
 
-	@Field(() => [ItemModel])
-	items: ItemModel[];
+	@Field(() => [OfferCalculated])
+	offers: OfferCalculated[];
 }

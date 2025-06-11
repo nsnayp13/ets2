@@ -128,40 +128,6 @@ export class ProductResolver {
 		return res;
 	}
 
-	/**
-	 * Получает полную информацию о продукте, включая связанные данные
-	 *
-	 * @description
-	 * Функция выполняет следующие действия:
-	 * 1. Проверяет активность аккаунта
-	 * 2. Получает данные о корзине, хите и продукте
-	 * 3. Получает изображения продукта
-	 * 4. Параллельно получает:
-	 *    - Комплекты (kits) через {@link KitService}
-	 *    - Альтернативные продукты через {@link AlternativeService}
-	 *    - Комплексные замены через {@link ComplexReplaceService}
-	 *    - Связанные продукты через {@link AssociatedService}
-	 *    - Предложения через {@link OfferService}
-	 * 5. Обновляет stockType для всех найденных продуктов через {@link ProductStockService}
-	 * 6. Маппит все сущности в соответствующие модели
-	 *
-	 * @param account - Аккаунт пользователя {@link AccountEntity}
-	 * @param productId - ID продукта
-	 * @param hitId - ID хита
-	 * @param basketId - ID корзины
-	 *
-	 * @returns {@link ProductOffer} Объект, содержащий:
-	 * - Информацию о продукте (id, oem, brand)
-	 * - Массив предложений (offers)
-	 * - Массив комплектов (kits)
-	 * - Массив альтернативных продуктов (alternatives)
-	 * - Массив комплексных замен (complexReplaces)
-	 * - Массив связанных продуктов (associated)
-	 * - Массив изображений (images)
-	 *
-	 * @throws {HttpException} Если аккаунт неактивен
-	 * @throws {NotFoundException} Если не найдены корзина, хит или продукт
-	 */
 	@Query(() => ProductOffer)
 	@CreateRequestContext()
 	async productOffer(

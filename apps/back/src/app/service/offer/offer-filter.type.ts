@@ -26,6 +26,9 @@ export type OfferFilterType = {
 	inStock?: true;
 	/** @description Товар под срок больше 0 дней на подразделении из `departmentToIds`. Не учитывает наличие. За наличие и актуальный товар отвечает `inSale`   */
 	inPartner?: true;
+
+	/** @description Фильтрация по ID корзин */
+	basketIds?: number[];
 };
 
 export type OfferClientResponse = {

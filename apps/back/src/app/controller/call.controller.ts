@@ -11,6 +11,5 @@ export class CallController {
 	@Get('mango')
 	async mango(@Query() query: any) {
 		return this.callQ.add('mango-event', query);
-		return true;
 	}
 }

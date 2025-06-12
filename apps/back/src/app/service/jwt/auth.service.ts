@@ -58,6 +58,7 @@ export class AuthService {
 		return user;
 	}
 
+	// eslint-disable-next-line unused-imports/no-unused-vars
 	setCookie(res, jwt: JwtRefreshTokenEntity) {
 		// res.cookie('jwt', jwt.token, {
 		//   domain: 'localhost',

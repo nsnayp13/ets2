@@ -7,12 +7,16 @@ import { AccountEntity } from '../account/account.entity';
 import { BasketModel } from './basket.model';
 import { ItemModel } from './item.model';
 import { ItemEntity } from './item.entity';
+import { OfferQb } from '../offer/offer.qb';
+import { OfferService } from '../offer/offer.service';
 
 @Injectable()
 export class BasketService {
 	constructor(
 		private readonly em: EntityManager,
 		@InjectRepository(BasketEntity) private basketRepo: EntityRepository<BasketEntity>,
+		private readonly offerQb: OfferQb,
+		private readonly offerService: OfferService,
 	) {}
 
 	getRepo() {
@@ -48,7 +52,7 @@ export class BasketService {
 			ownerId: basket.ownerId,
 			visible: basket.visible,
 			numberListId: basket.numberListId,
-			items: basket.items.getItems().map(item => this.mapItemToModel(item)),
+			offers: [],
 		};
 	}
 
@@ -83,5 +87,39 @@ export class BasketService {
 		}
 
 		return this.mapBasketToModel(basket);
+	}
+
+	async getBaskets(account: AccountEntity): Promise<BasketModel[]> {
+		const baskets = await this.basketRepo.find(
+			{
+				account,
+				visible: true,
+			},
+			{
+				populate: ['items', 'items.offer'],
+			},
+		);
+
+		const offers = await this.offerQb
+			.create()
+			.filter({ basketIds: baskets.map(b => b.id) })
+			.qb.getResult();
+
+		const calculatedOffersPromises = baskets.map(basket =>
+			this.offerService.calculatedOffers(offers, account, basket),
+		);
+		const calculatedOffersResults = await Promise.all(calculatedOffersPromises);
+
+		return baskets.map((basket, index) => ({
+			id: basket.id,
+			title: basket.title,
+			dc: basket.dc,
+			status: basket.status,
+			active: basket.active,
+			ownerId: basket.ownerId,
+			visible: basket.visible,
+			numberListId: basket.numberListId,
+			offers: calculatedOffersResults[index],
+		}));
 	}
 }

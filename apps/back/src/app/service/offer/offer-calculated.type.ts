@@ -1,3 +1,5 @@
+import { ItemModel } from '../order/item.model';
+
 export type OfferCalculatedType = {
 	id: number;
 	productId: number;
@@ -10,4 +12,5 @@ export type OfferCalculatedType = {
 	rest: number;
 	priceListId: number;
 	inSale: boolean;
+	basketItem?: ItemModel;
 };

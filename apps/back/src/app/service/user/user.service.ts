@@ -35,6 +35,7 @@ export class UserService {
 		return user;
 	}
 
+	// eslint-disable-next-line unused-imports/no-unused-vars
 	async update(id: number, dto: UserUpdateDto): Promise<UserEntity> {
 		const user = await this.findOne(id);
 		if (!user) {

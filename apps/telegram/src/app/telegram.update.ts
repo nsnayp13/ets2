@@ -350,7 +350,7 @@ export class TelegramUpdate {
 
     const res: any[] = await this.realService.summary({
       period,
-      groupBy: [groupBy]
+      groupBy: [groupBy as any]
     })
 
     res.sort((a, b) => a.sum < b.sum ? 1 : -1);

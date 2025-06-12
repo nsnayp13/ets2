@@ -1,5 +1,5 @@
 import { Entity, PrimaryKey, Property, ManyToOne } from '@mikro-orm/core';
-import { AccountEntity } from '../entity/account.entity';
+import { AccountEntity } from '../account/account.entity';
 
 @Entity({ tableName: 'jwt-refresh-token' })
 export class JwtRefreshTokenEntity {

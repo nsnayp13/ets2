@@ -1,5 +1,7 @@
+import { JWT_SECRET } from '../../const/jwt.secret';
+
 export const jwtConstants = {
-	secret: 'AwO*(*&$fmsefimAE843nrui123*73841fm384JKNf4387fhwifunw4f7jAwdn8',
-	refreshTtlMin: 60,
-	accessTtlMin: 5,
+	secret: JWT_SECRET,
+	refreshTtlMin: '1000m',
+	accessTtlMin: '540m',
 };

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
-import { DxGridOptions } from '@app/core/interfaces/dev-extreme';
+import { DxGridOptions } from '../../../shared/interfaces/dev-extreme';
 import { ChangeData } from '@ets/types';
-import { ClientsFacade } from '@app/pages/admin/clients/clients-facade';
+import { ClientsFacade } from './clients-facade';
 import moment from 'moment';
 import { tap } from 'rxjs';
 

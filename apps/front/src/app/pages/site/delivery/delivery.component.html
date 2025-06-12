@@ -1,41 +1,37 @@
 <div class="content pb-2">
+	<div class="row">
+		<div class="col">
+			<lib-headline level="h4" class="flex pt-4">Москва и область:</lib-headline>
+			<lib-text class="flex py-2">
+				У нас Вы можете заказать доставку приобретаемых запчастей и агрегатов по Москве и
+				Московской области. Наш собственный или привлечённый транспорт способен привезти как
+				небольшие, так и крупные узлы, такие как КПП, редуктора, мосты и т.д. Стоимость
+				доставки зависит от объёма приобретаемой продукции и удалённости мест развозки.
+			</lib-text>
 
-  <div class="carousel hidden sm:block rounded-sm overflow-hidden">
-    <lib-slider [items]="imageBanner" [itemTemplate]="bannerTemplate" [customOptions]="carouselOptionsBanner"></lib-slider>
+			<lib-caption color="text-red-500" class="flex py-2">
+				Мы сделаем всё, чтобы наша доставка сэкономила Ваше время при ремонте!
+			</lib-caption>
 
-    <ng-template #bannerTemplate let-img>
-      <img [src]="img.src" [alt]="img.alt || 'Image'" class="w-full sm:w-3/4 md:w-1/2 lg:w-1/3 xl:w-1/4 mx-auto h-auto min-h-[150px] rounded-sm">
-    </ng-template>
-  </div>
+			<lib-headline level="h4" class="flex py-2">Россия:</lib-headline>
+			<lib-text>
+				Для удобства получения купленных у нас товаров на всей территории нашей страны, мы
+				предлагаем воспользоваться услугами следующих транспортных компаний:
+			</lib-text>
 
-  <div class="row">
-    <div class="col">
-      <lib-headline level="h4" class="flex pt-4">Москва и область:</lib-headline>
-      <lib-text class="flex py-2">
-        У нас Вы можете заказать доставку приобретаемых запчастей и агрегатов по Москве и Московской области. Наш собственный или привлечённый транспорт способен привезти как небольшие, так и крупные узлы, такие как КПП, редуктора, мосты и т.д.
-        Стоимость доставки зависит от объёма приобретаемой продукции и удалённости мест развозки.
-      </lib-text>
+			<span class="text-blue-500"><a href="www.baikalsr.ru">Байкал</a></span>
+			<span class="text-blue-500 pl-2"><a href="www.dellin.ru">Деловые линии</a></span>
+			<span class="text-blue-500 pl-2"><a href="www.ae5000.ru">Автотрейдинг</a></span>
+			<span class="text-blue-500 pl-2"><a href="www.pecom.ru">ПЭК</a></span>
 
-      <lib-caption color="text-red-500" class="flex py-2">Мы сделаем всё, чтобы наша доставка сэкономила Ваше время при ремонте!</lib-caption>
-
-      <lib-headline level="h4" class="flex py-2">Россия:</lib-headline>
-      <lib-text>
-        Для удобства получения купленных у нас товаров на всей территории нашей страны, мы предлагаем воспользоваться услугами следующих транспортных компаний:
-      </lib-text>
-
-        <span class="text-blue-500"><a href="www.baikalsr.ru">Байкал</a></span>
-        <span class="text-blue-500 pl-2"><a href="www.dellin.ru">Деловые линии</a></span>
-        <span class="text-blue-500 pl-2"><a href="www.ae5000.ru">Автотрейдинг</a></span>
-        <span class="text-blue-500 pl-2"><a href="www.pecom.ru">ПЭК</a></span>
-
-      <lib-text class="flex py-2">
-        Вы так же можете предложить нам отправить Ваш заказ другой транспортной компанией, не вошедшей в перечисленные.
-      </lib-text>
-      <lib-text class="pt-2" weight="bold">
-         Самовывоз с нашего склада возможен по адресу:
-          Московская область, г/о Домодедово, деревня Шестово, стр 85 к1.
-          Пн-Пт с 9.00 до 19.00, сб с9:00 до 18:00
-      </lib-text>
-    </div>
-  </div>
+			<lib-text class="flex py-2">
+				Вы так же можете предложить нам отправить Ваш заказ другой транспортной компанией,
+				не вошедшей в перечисленные.
+			</lib-text>
+			<lib-text class="pt-2" weight="bold">
+				Самовывоз с нашего склада возможен по адресу: Московская область, г/о Домодедово,
+				деревня Шестово, стр 85 к1. Пн-Пт с 9.00 до 19.00, сб с9:00 до 18:00
+			</lib-text>
+		</div>
+	</div>
 </div>

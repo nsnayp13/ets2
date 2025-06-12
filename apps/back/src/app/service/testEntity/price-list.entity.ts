@@ -1,6 +1,4 @@
-import { Entity, ManyToOne, PrimaryKey, Property, Unique } from '@mikro-orm/core';
-
-import { PriceStatusEntity } from './price-status.entity';
+import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 
 import { PriceTypeEntity } from './price-type.entity';
 import { MultiplicitySaleTemplateEntity } from './multiplicity-sale-template.entity';

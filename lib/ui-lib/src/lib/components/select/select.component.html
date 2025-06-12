@@ -5,6 +5,7 @@
     id="custom-select"
     [ngClass]="['select-base', size]"
     (change)="onDataChange($event)"
+    class="custom-select"
   >
     <option selected disabled hidden>{{ placeholder }}</option>
     <option *ngFor="let item of data" [value]="item.value">{{ item.label }}</option>

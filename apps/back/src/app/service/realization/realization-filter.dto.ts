@@ -12,5 +12,5 @@ export class RealizationFilterDto extends RealizationProductFilterDto {
 	@IsOptional()
 	@IsArray()
 	@IsString({ each: true })
-	period: [Date, Date];
+	period?: [Date, Date];
 }

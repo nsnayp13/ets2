@@ -1,24 +1,25 @@
 import {
   ChangeDetectionStrategy,
-  Component, ContentChild, ElementRef,
+  Component,
+  ContentChild,
+  ElementRef,
   EventEmitter,
   HostListener,
   Input,
-  Output, TemplateRef,
+  Output,
+  TemplateRef,
   ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { UntilDestroy } from '@ngneat/until-destroy';
-import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
+import { CaptionComponent } from '../../typography/caption/caption.component';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
-export type searchType =
-	| 'user'
-	| 'client'
-	| undefined;
+export type searchType = 'user' | 'client' | undefined;
 
 interface SearchItem {
-  id: number | string;
-  name: string;
+	id: number | string;
+	name: string;
 }
 
 class IFilterOption {}
@@ -27,68 +28,82 @@ class IFilterOption {}
 @Component({
 	selector: 'lib-search-input',
 	standalone: true,
-	imports: [CommonModule, CaptionComponent],
+	imports: [CommonModule, CaptionComponent, ReactiveFormsModule],
 	templateUrl: './search-input.component.html',
 	styleUrl: './search-input.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SearchInputComponent {
-  @Input() label: string = '';
-  @Input() size: 'sm' | 'md' | 'lg' = 'md';
-  @Input() value: string = ''; // Начальное значение
-  @Input() placeholder: string = 'Поиск...';
-  @Input() error: string = ''; // Текст ошибки
-  @Input() disabled: boolean = false; // Отключение поля
-  @Input() clear: boolean = false; // Очистка после выбора
-  @Input() items: SearchItem[] = []; // Массив объектов для поиска
-  @Output() select = new EventEmitter<SearchItem>();
+	@Input() label = '';
+	@Input() size: 'sm' | 'md' | 'lg' = 'md';
+	@Input() value = ''; // Начальное значение
+	@Input() placeholder = 'Поиск...';
+	@Input() error = ''; // Текст ошибки
+	@Input() disabled = false; // Отключение поля
+	@Input() clear = false; // Очистка после выбора
+	@Input() items: SearchItem[] = []; // Массив объектов для поиска
+	@Input() options: string[] = [];
+	@Output() select = new EventEmitter<SearchItem>();
+	@Output() valueChange = new EventEmitter<string>();
 
-  @ViewChild('searchContainer') searchContainer!: ElementRef;
+	@ViewChild('input') inputRef!: ElementRef;
+	@ViewChild('searchContainer', { static: true }) searchContainer!: ElementRef;
+	@ContentChild(TemplateRef) customTemplate!: TemplateRef<any>;
 
-  found: SearchItem[] = [];
-  selectedItem?: SearchItem;
+	isOptionsVisible = false; // Флаг видимости меню
 
-  onChange(event: Event) {
-    const value = (event.target as HTMLInputElement).value;
-    this.found = value
-      ? this.items.filter(item => item.name.toLowerCase().includes(value.toLowerCase()))
-      : [];
-  }
+	selectedItem?: SearchItem;
 
-  onSelect(item: SearchItem, input: HTMLInputElement) {
-    this.selectedItem = item;
-    if (this.clear) {
-      input.value = '';
-    } else {
-      input.value = item.name;
-    }
-    this.found = [];
-    this.select.emit(item);
-  }
+	searchControl = new FormControl('');
 
-  getClasses() {
-    return {
-      'error': this.error,
-      'sm': this.size === 'sm',
-      'md': this.size === 'md',
-      'lg': this.size === 'lg'
-    };
-  }
+	onChange(event: Event) {
+		const value = (event.target as HTMLInputElement).value;
 
-  @HostListener('document:click', ['$event'])
-  onClickOutside(event: Event) {
-    if (!this.searchContainer?.nativeElement.contains(event.target)) {
-      // this.hideOptions;
-    }
-  }
+		const shouldShow = value.trim().length > 0;
 
+		// Меняем флаг только если значение isOptionsVisible изменилось
+		if (this.isOptionsVisible !== shouldShow) {
+			this.isOptionsVisible = shouldShow;
+		}
 
-  @ContentChild(TemplateRef) customTemplate!: TemplateRef<any>;
-  @ViewChild('input') inputRef!: ElementRef;
+		const searchValue = this.searchControl.value;
 
-  clearResults() {
-    this.found = [];
-  }
+		this.valueChange.emit(String(searchValue));
+		this.valueChange.emit();
+	}
 
+	onSelect(item: SearchItem, input: HTMLInputElement) {
+		this.selectedItem = item;
+		if (this.clear) {
+			input.value = '';
+		} else {
+			input.value = item.name;
+		}
+		// this.found = [];
+		this.select.emit(item);
+	}
 
+	getClasses() {
+		return {
+			error: this.error,
+			sm: this.size === 'sm',
+			md: this.size === 'md',
+			lg: this.size === 'lg',
+		};
+	}
+
+	@HostListener('document:click', ['$event'])
+	onClickOutside(event: Event) {
+		if (!this.searchContainer?.nativeElement.contains(event.target)) {
+			this.isOptionsVisible = false; // Закрываем окно
+		}
+	}
+
+	toggleOptions() {
+		this.isOptionsVisible = !this.isOptionsVisible; // Открыть/закрыть окно
+	}
+
+	clearResults() {
+		// this.found = [];
+	}
 }

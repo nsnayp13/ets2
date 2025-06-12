@@ -70,13 +70,14 @@
 			"linter": "eslint",
 			"style": "scss",
 			"unitTestRunner": "jest",
-      "angular-component": {
-        "collection": "./tools/generators/angular-component"
-      }
+			"angular-component": {
+				"collection": "./tools/generators/angular-component"
+			}
 		},
 		"@nx/angular:component": {
 			"style": "scss",
-			"changeDetection": "OnPush"
+			"changeDetection": "OnPush",
+			"standalone": "true"
 		},
 		"@nx/angular:library": {
 			"linter": "eslint",

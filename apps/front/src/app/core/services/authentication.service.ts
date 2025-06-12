@@ -2,9 +2,9 @@ import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { BehaviorSubject, map, Observable, throwError } from 'rxjs';
-import { IUser, IUserToken } from '@auth/models/user';
+import { IUser, IUserToken } from '../../pages/auth/models/user';
 import { environment } from '@environments/environment';
-import { LocalStorageService } from '@app/core/services/local-storage.service';
+import { LocalStorageService } from './local-storage.service';
 import { JwtHelperService } from '@auth0/angular-jwt';
 import { catchError } from 'rxjs/operators';
 
@@ -20,13 +20,14 @@ export class AuthenticationService {
 	);
 
 	private getUserFromLocalStorage(): IUser | null {
-		const userData: any = this.localStorageService.getItem('user');
+		const userData: any = JSON.stringify(this.localStorageService.getItem('user') ?? '');
 
 		if (userData) {
 			try {
 				return JSON.parse(userData);
 			} catch (e) {
 				this.localStorageService.removeItem('user'); // Удаляем невалидные данные
+				console.error('Error getting user from localStorage', e);
 			}
 		}
 		return null;
@@ -78,13 +79,10 @@ export class AuthenticationService {
 					const tokenInfo = this.decodeToken(user.accessToken); // decode token
 
 					if (tokenInfo?.id) {
-						this.localStorageService.setItem(
-							'user',
-							JSON.stringify({
-								id: tokenInfo.id,
-								email: tokenInfo.email,
-							}),
-						);
+						this.localStorageService.setItem('user', {
+							id: tokenInfo.id,
+							email: tokenInfo.email,
+						});
 
 						this.localStorageService.setItem(this.REFRESH_TOKEN_KEY, user.refreshToken);
 						this.localStorageService.setItem(this.ACCESS_TOKEN_KEY, user.accessToken);
@@ -103,7 +101,8 @@ export class AuthenticationService {
 
 	public logout() {
 		this.userSubject.next(null as unknown as IUser);
-		this.localStorageService.clear();
+		// this.localStorageService.clear();
+		this.localStorageService.clearAuthData();
 		this.stopRefreshTokenTimer();
 		this.router.navigate(['/auth/sign-in']);
 	}
@@ -156,7 +155,6 @@ export class AuthenticationService {
 			const expires = new Date(exp ?? 0 * 1000);
 			const timeout = expires.getTime() - Date.now() - 60 * 1000;
 
-			console.log('timeout', timeout);
 			this.refreshTokenTimeout = setTimeout(() => this.refreshToken().subscribe(), timeout);
 		}
 	}
@@ -164,11 +162,7 @@ export class AuthenticationService {
 	isRefreshTokenExpired(): any {
 		const refreshToken: any = this.getRefreshToken();
 
-		console.log(
-			'Проверяем истечение срока действия - jwtHelper.isTokenExpired(refreshToken)',
-			this.jwtHelper.isTokenExpired(refreshToken),
-		);
-
+		// если нет токена
 		if (!refreshToken) {
 			return true;
 		}
@@ -180,12 +174,12 @@ export class AuthenticationService {
 		clearTimeout(this.refreshTokenTimeout);
 	}
 
-	checkAuthStatus(): Promise<void> {
+	async checkAuthStatus(): Promise<boolean> {
 		return new Promise(resolve => {
 			const token = this.localStorageService.getItem(this.ACCESS_TOKEN_KEY);
-
-			this.isAuthenticated$.next(!!token);
-			resolve(); // Сообщаем, что проверка завершена
+			const isAuth = !!token;
+			this.isAuthenticated$.next(isAuth);
+			resolve(isAuth);
 		});
 	}
 

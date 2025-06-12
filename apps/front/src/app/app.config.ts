@@ -15,42 +15,47 @@ import { defaultDataServiceConfig, entityConfig } from './core/entity/entity-met
 import { provideEffects } from '@ngrx/effects';
 import { provideServiceWorker } from '@angular/service-worker';
 import { IConfig, provideEnvironmentNgxMask } from 'ngx-mask';
-import { jwtInterceptor } from '@app/core/interceptors/jwt.interceptor';
+import { jwtInterceptor } from './core/interceptors/jwt.interceptor';
 import { JWT_OPTIONS, JwtHelperService } from '@auth0/angular-jwt';
-import { CustomHttpUrlGeneratorService } from '@app/core/entity/custom-http-url-generator.service';
+import { CustomHttpUrlGeneratorService } from './core/entity/custom-http-url-generator.service';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import {
-	ChevronDown,
-	ChevronRight,
-	LucideAngularModule,
-	User,
-	Search,
-	History,
-	ShoppingCart,
-	CircleHelp,
 	AlertCircle,
-	HelpCircle,
-	FileText,
-	Contact,
-	Gift,
-	LogOut,
-	FileUser,
-	SlidersHorizontal,
-	MonitorCog,
-	ChartNoAxesCombined,
 	BookText,
-	ListTodo,
-	Warehouse,
-	Phone,
 	CalendarClock,
-	MapPinHouse,
-	ChevronUp,
-	Mail,
-	Home,
+	ChartNoAxesCombined,
+	CheckCircle,
+	ChevronDown,
 	ChevronLeft,
+	ChevronRight,
+	ChevronUp,
+	CircleAlert,
+	CircleHelp,
+	Contact,
+	FileText,
+	FileUser,
+	Gift,
+	HelpCircle,
+	History,
+	Home,
+	ListTodo,
+	LogOut,
+	LucideAngularModule,
+	Mail,
+	MapPinHouse,
+	MonitorCog,
+	Phone,
+	Search,
 	Settings,
+	ShoppingCart,
+	SlidersHorizontal,
+	User,
+	Warehouse,
 	X,
 } from 'lucide-angular';
+import { provideApollo } from 'apollo-angular';
+import { createApollo } from './apollo.config';
+import { errorInterceptor } from './core/interceptors/error.interceptor';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -66,7 +71,8 @@ export const appConfig: ApplicationConfig = {
 		{ provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
 		JwtHelperService,
 		{ provide: HttpUrlGenerator, useClass: CustomHttpUrlGeneratorService },
-		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor])),
+		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor, errorInterceptor])),
+		provideApollo(createApollo),
 		provideEnvironmentNgxMask(maskConfig), // maskConfig
 		provideStore({}),
 		provideEffects(),
@@ -78,7 +84,9 @@ export const appConfig: ApplicationConfig = {
 			logOnly: !isDevMode(), // Restrict extension to log-only mode
 			autoPause: true, // Pauses recording actions and state changes when the extension window is not open
 			trace: false, //  If set to true, will include stack trace for every dispatched action, so you can see it in trace tab jumping directly to that part of code
-			traceLimit: 75, // maximum stack trace frames to be stored (in case trace option was provided as true)
+			traceLimit: 75, // maximum stack trace
+
+			// frames to be stored (in case trace option was provided as true)
 			connectInZone: true, // If set to true, the connection is established within the Angular zone
 		}),
 		provideServiceWorker('ngsw-worker.js', {
@@ -97,6 +105,8 @@ export const appConfig: ApplicationConfig = {
 				History,
 				ShoppingCart,
 				CircleHelp,
+				CheckCircle,
+				CircleAlert,
 				HelpCircle,
 				AlertCircle,
 				FileText,

@@ -3,6 +3,7 @@ import { Partner } from './partner.model';
 import { DepartmentService } from './department.service';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
+import { FieldsGql } from '../../utils/fields-gql.decorator';
 
 @Resolver(() => Partner)
 export class PartnerResolver {
@@ -14,7 +15,8 @@ export class PartnerResolver {
 
 	@Query(() => [Partner])
 	@CreateRequestContext()
-	async partners(): Promise<Partner[]> {
+	async partners(@FieldsGql() fields: Record<string, any>): Promise<Partner[]> {
+		console.log(fields);
 		return this.departmentService.findAll();
 	}
 

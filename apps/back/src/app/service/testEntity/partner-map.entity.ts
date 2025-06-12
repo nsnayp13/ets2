@@ -1,4 +1,4 @@
-import { Entity, ManyToOne, OptionalProps, PrimaryKey, Property, Unique } from '@mikro-orm/core';
+import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { PartnerEntity } from '../department/partner.entity';
 
 @Entity({ schema: 'partner', tableName: 'partner_map' })

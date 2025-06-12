@@ -1,7 +1,6 @@
 import {
 	Body,
 	Controller,
-	HttpException,
 	HttpStatus,
 	Post,
 	Res,

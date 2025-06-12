@@ -1,8 +1,8 @@
 import { Component } from '@angular/core';
-import { NotificationToastService, IToast } from '@app/core/services/notification-toast.service';
+import { IToast, NotificationToastService } from '@app/core/services/notification-toast.service';
 import { Observable } from 'rxjs';
 import { AsyncPipe, NgForOf, NgIf } from '@angular/common';
-import { NoticeComponent } from '@ui/components/notice/notice.component';
+import { NoticeComponent } from '../notice/notice.component';
 
 @Component({
 	selector: 'lib-notification-toast',
@@ -13,6 +13,7 @@ import { NoticeComponent } from '@ui/components/notice/notice.component';
 })
 export class NotificationToastComponent {
 	public toasts$: Observable<IToast[]>;
+
 	constructor(private readonly notificationToastService: NotificationToastService) {
 		this.toasts$ = this.notificationToastService.notificationsStorage$;
 	}

@@ -1,8 +1,9 @@
 import { EntityManager, QBFilterQuery, raw } from '@mikro-orm/postgresql';
 import { RealizationEntity } from './realization.entity';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { RealizationFilterDto } from './realization-filter.dto';
 import { RealizationSummaryFilterDto } from './realization-summary-filter.dto';
+import { GroupBy } from './realization-filter.output';
 
 @Injectable()
 export class RealizationService {
@@ -43,33 +44,33 @@ export class RealizationService {
 		const groupBy = [];
 
 		if (filter?.groupBy) {
-			if (filter.groupBy.includes('authorId')) {
+			if (filter.groupBy.includes(GroupBy.AUTHOR)) {
 				qb.addSelect('real.author_id as authorId');
 				groupBy.push('real.author_id');
 			}
-			if (filter.groupBy.includes('brandId')) {
+			if (filter.groupBy.includes(GroupBy.BRAND)) {
 				qb.addSelect('brand.id as brandId');
 				groupBy.push('brand.id');
 			}
-			if (filter.groupBy.includes('productId')) {
+			if (filter.groupBy.includes(GroupBy.PRODUCT)) {
 				qb.addSelect('product.id as productId');
 				groupBy.push('product.id');
 			}
-			if (filter.groupBy.includes('departmentId')) {
+			if (filter.groupBy.includes(GroupBy.DEPARTMENT)) {
 				qb.addSelect('partner.id as departmentId');
 				groupBy.push('partner.id');
 			}
-			if (filter.groupBy.includes('day')) {
+			if (filter.groupBy.includes(GroupBy.DAY)) {
 				qb.addSelect(raw(`real.period::date as day`));
 				groupBy.push(raw('real.period::date'));
 				//.orderBy(raw('0 asc'));
 			}
-			if (filter.groupBy.includes('month')) {
+			if (filter.groupBy.includes(GroupBy.MONTH)) {
 				qb.addSelect(raw(`date_trunc('month',real.period)::date as month`));
 				groupBy.push(raw(`date_trunc('month',real.period)::date`));
 				//.orderBy(raw('0 asc'));
 			}
-			if (filter.groupBy.includes('year')) {
+			if (filter.groupBy.includes(GroupBy.YEAR)) {
 				qb.addSelect(raw(`date_trunc('year',real.period)::date as year`));
 				groupBy.push(raw(`date_trunc('year',real.period)::date`));
 				//.orderBy(raw('0 asc'));

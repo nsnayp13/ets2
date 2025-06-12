@@ -1,4 +1,5 @@
-import { Entity, PrimaryKey, Property, Unique } from '@mikro-orm/core';
+import { Collection, Entity, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
+import { PartnerMapEntity } from '../testEntity/partner-map.entity';
 
 // import { Price } from './Price';
 
@@ -10,7 +11,6 @@ export class PartnerEntity {
 	@Property({ length: 300, nullable: true })
 	title?: string;
 
-	//
 	// @Property({fieldName: 'c1_id', length: 25, nullable: true})
 	// c1Id?: string;
 
@@ -40,4 +40,10 @@ export class PartnerEntity {
 
 	@Property({ length: 255, nullable: true })
 	shortName?: string;
+
+	@OneToMany(() => PartnerMapEntity, map => map.from)
+	isFrom = new Collection<PartnerMapEntity>(this);
+
+	@OneToMany(() => PartnerMapEntity, map => map.to)
+	isTo = new Collection<PartnerMapEntity>(this);
 }

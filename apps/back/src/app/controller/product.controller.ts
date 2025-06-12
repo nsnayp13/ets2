@@ -1,14 +1,12 @@
-import { ApiBearerAuth, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Controller, Get, Param, UseGuards } from '@nestjs/common';
-import { AuthGuard } from '../guards/auth.guard';
-import { InjectEntityManager, InjectRepository } from '@mikro-orm/nestjs';
-import { ClientEntity } from '../service/entity/client.entity';
+import { ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Param } from '@nestjs/common';
+import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository, EntityManager, raw } from '@mikro-orm/postgresql';
-import { ProductEntity } from '../service/testEntity/product.entity';
-import { OfferEntity } from '../service/testEntity/offer.entity';
+import { ProductEntity } from '../service/product/product.entity';
+import { OfferEntity } from '../service/offer/offer.entity';
 import { PartnerMapEntity } from '../service/testEntity/partner-map.entity';
 import { DiscountBrandEntity } from '../service/entity/discount-brand.entity';
-import { AccountEntity } from '../service/entity/account.entity';
+import { AccountEntity } from '../service/account/account.entity';
 import { ProductService } from '../service/product/product.service';
 import { OfferService } from '../service/offer/offer.service';
 import { ClientService } from '../service/client/client.service';
@@ -58,7 +56,7 @@ export class ProductController {
 		isArray: true,
 	})
 	@Get('findUnsaled')
-	async findUnsaled(@Param() params: { article: string }): Promise<any> {
+	async findUnsaled(): Promise<any> {
 		const period = {
 			start: new Date('2024-08-01'),
 			end: new Date('2024-12-01'),
@@ -69,7 +67,7 @@ export class ProductController {
 		};
 
 		const clientIds = await this.clientService.noRealizationPeriod(period);
-		const clientIdsHasReal = await this.clientService.hasRealizationPeriod(periodReport);
+		//const clientIdsHasReal = await this.clientService.hasRealizationPeriod(periodReport);
 		const users = await this.userRepo.find({ active: true });
 
 		const realizations = await this.realRepo.find(

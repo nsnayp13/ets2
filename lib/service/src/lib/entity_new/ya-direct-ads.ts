@@ -1,5 +1,5 @@
 import {Entity, OneToOne, PrimaryKey, Property} from "@mikro-orm/core";
-import {ProductEntity} from "../../../../../apps/back/src/app/service/testEntity/product.entity";
+import {ProductEntity} from "../../../../../apps/back/src/app/service/product/product.entity";
 
 
 @Entity({schema: 'public'})

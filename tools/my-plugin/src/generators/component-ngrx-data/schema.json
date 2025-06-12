@@ -1,0 +1,28 @@
+{
+	"$schema": "https://json-schema.org/schema",
+	"$id": "ComponentNgrxData",
+	"title": "",
+	"type": "object",
+	"properties": {
+		"name": {
+			"type": "string",
+			"description": "",
+			"$default": {
+				"$source": "argv",
+				"index": 0
+			},
+			"x-prompt": "What name would you like to use?"
+		},
+		"nameEndpoint": {
+			"type": "string",
+			"description": "Имя Endpoint entity-metadata"
+		},
+		"crud": {
+			"type": "boolean",
+			"description": "Добавление crud методов",
+			"enum": [true, false],
+			"default": true
+		}
+	},
+	"required": ["name"]
+}

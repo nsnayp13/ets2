@@ -1,3 +1,4 @@
+/** переписать на Apollo */
 import { Injectable } from '@angular/core';
 import { EntityCollectionService, EntityServices } from '@ngrx/data';
 import { Observable } from 'rxjs';

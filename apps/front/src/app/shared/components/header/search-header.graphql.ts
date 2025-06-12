@@ -1,0 +1,53 @@
+import { gql } from 'apollo-angular';
+
+export const GET_PRODUCT_SEARCH = gql`
+	query Query($query: String!) {
+		productSearch(query: $query) {
+			brand
+			department
+			hitId
+			hitKey
+			id
+			name
+			oem
+			total
+			stockType
+		}
+	}
+`;
+
+export const GET_HISTORY_PRODUCT_SEARCH = gql`
+	query {
+		productHitHistory {
+			brand
+			dateCreate
+			id
+			name
+			oem
+			productId
+		}
+	}
+`;
+
+export const GET_PROFILE = gql`
+	query {
+		profile {
+			accountId
+			email
+			role
+			componentRights {
+				id
+				name
+			}
+		}
+	}
+`;
+
+export const GET_ACCOUNT_SEARCH = gql`
+	query Query($query: String!) {
+		accountSearch(query: $query) {
+			id
+			email
+		}
+	}
+`;

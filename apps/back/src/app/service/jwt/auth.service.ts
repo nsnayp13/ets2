@@ -2,7 +2,7 @@ import { HttpException, Injectable, UnauthorizedException } from '@nestjs/common
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import * as bcrypt from 'bcrypt';
-import { AccountEntity } from '../entity/account.entity';
+import { AccountEntity } from '../account/account.entity';
 import { JwtRefreshTokenEntity } from './jwt-refresh-token.entity';
 import { PartnerEntity } from '../department/partner.entity';
 import { JwtService } from './jwt.service';
@@ -58,6 +58,7 @@ export class AuthService {
 		return user;
 	}
 
+	// eslint-disable-next-line unused-imports/no-unused-vars
 	setCookie(res, jwt: JwtRefreshTokenEntity) {
 		// res.cookie('jwt', jwt.token, {
 		//   domain: 'localhost',

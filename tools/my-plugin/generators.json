@@ -1,19 +1,24 @@
 {
-	"generators": {
-		"my-components": {
-			"factory": "./src/generators/my-components/generator",
-			"schema": "./src/generators/my-components/schema.json",
-			"description": "Создание кастомного компонента"
-		},
-		"my-generator": {
-			"factory": "./src/generators/my-generator/generator",
-			"schema": "./src/generators/my-generator/schema.json",
-			"description": "my-generator generator"
-		},
-		"component-full": {
-			"factory": "./src/generators/component-full/generator",
-			"schema": "./src/generators/component-full/schema.json",
-			"description": "component-full generator"
-		}
-	}
+  "generators": {
+    "component-graphql-signals": {
+      "factory": "./src/generators/component-graphql-signals/generator",
+      "schema": "./src/generators/component-graphql-signals/schema.json",
+      "description": "component-graphql-signals generator"
+    },
+    "component-graphql-ngrx-comp": {
+      "factory": "./src/generators/component-graphql-ngrx-comp/generator",
+      "schema": "./src/generators/component-graphql-ngrx-comp/schema.json",
+      "description": "component-graphql-ngrx-comp generator"
+    },
+    "component-ngrx-data": {
+      "factory": "./src/generators/component-ngrx-data/generator",
+      "schema": "./src/generators/component-ngrx-data/schema.json",
+      "description": "component-ngrx-data generator"
+    },
+    "comp-dx-grid": {
+      "factory": "./src/generators/comp-dx-grid/generator",
+      "schema": "./src/generators/comp-dx-grid/schema.json",
+      "description": "comp-dx-grid generator"
+    }
+  }
 }

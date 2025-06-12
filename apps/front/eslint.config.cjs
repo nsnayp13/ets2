@@ -1,30 +1,32 @@
 const nx = require('@nx/eslint-plugin');
 const { join } = require('path');
-const baseConfig = require('../../eslint.config.cjs');
+const baseConfig = require('../../eslint.base.config.cjs');
 const angularESLint = require('@angular-eslint/eslint-plugin');
-// const rxjsPlugin = require('eslint-plugin-rxjs-angular');
-// const typescriptESLint = require('@typescript-eslint/eslint-plugin');
+const typescriptESLint = require('@typescript-eslint/eslint-plugin');
+
 module.exports = [
 	...baseConfig,
 	...nx.configs['flat/angular'],
 	...nx.configs['flat/angular-template'],
 	{
 		files: ['apps/front/src/app/**/*.ts'],
-		// languageOptions: {
-		//     parser: typescriptESLint.parser,
-		//     ecmaVersion: 'latest',
-		//     sourceType: 'module',
-		//     parserOptions: {
-		//         project: join(__dirname, "./tsconfig.app.json")
-		//
-		//     },
-		// },
+		languageOptions: {
+			parser: typescriptESLint.parser,
+			ecmaVersion: 'latest',
+			sourceType: 'module',
+			parserOptions: {
+				project: join(__dirname, './tsconfig.app.json'),
+			},
+		},
+		plugins: {
+			'@angular-eslint': angularESLint,
+		},
 		rules: {
 			'@angular-eslint/directive-selector': [
 				'error',
 				{
 					type: 'attribute',
-					prefix: 'app',
+					prefix: 'ets',
 					style: 'camelCase',
 				},
 			],
@@ -32,20 +34,17 @@ module.exports = [
 				'error',
 				{
 					type: 'element',
-					prefix: 'app',
+					prefix: 'ets',
 					style: 'kebab-case',
 				},
 			],
-			//"rxjs-angular/prefer-async-pipe": "error"
 		},
 	},
 	{
-		// Игнорируем ненужные файлы
-		ignores: ['**/*.spec.ts', '**/assets/**/*', 'jest.config.ts'],
+		ignores: ['**/*.spec.ts', '**/assets/**/*', 'jest.config.ts', '**/dev-extreme.ts'],
 	},
 	{
 		files: ['**/*.html'],
-		// Override or add rules here
 		rules: {},
 	},
 ];

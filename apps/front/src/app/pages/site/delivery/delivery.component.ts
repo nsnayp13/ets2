@@ -3,11 +3,10 @@ import { CommonModule } from '@angular/common';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { TextComponent } from '@ui/components/typography/text/text.component';
 import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
-import { SliderComponent } from '@ui/components/sliders/slider/slider.component';
 
 @Component({
 	selector: 'ets-delivery',
-	imports: [CommonModule, HeadlineComponent, TextComponent, CaptionComponent, SliderComponent],
+	imports: [CommonModule, HeadlineComponent, TextComponent, CaptionComponent],
 	templateUrl: './delivery.component.html',
 	styleUrl: './delivery.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

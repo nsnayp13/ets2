@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import {
 	FormBuilder,
 	FormControl,
@@ -7,7 +7,7 @@ import {
 	Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthenticationService } from '@app/core/services/authentication.service';
+import { AuthenticationService } from '../../../core/services/authentication.service';
 import { untilDestroyed } from '@ngneat/until-destroy';
 import { ButtonComponent } from '@ui/components/buttons/button/button.component';
 import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
@@ -36,7 +36,7 @@ import { PhoneInputComponent } from '@ui/components/inputs/phone-input/phone-inp
 	templateUrl: './registration.component.html',
 	styleUrl: './registration.component.scss',
 })
-export class RegistrationComponent {
+export class RegistrationComponent implements OnInit {
 	protected loginForm!: FormGroup<{
 		password: FormControl<string | null>;
 		login: FormControl<string | null>;

@@ -1,4 +1,4 @@
-import { Entity, ManyToOne, PrimaryKey, Property, Ref } from '@mikro-orm/core';
+import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { ContactEntity } from './contact.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'contact_person_phone' })

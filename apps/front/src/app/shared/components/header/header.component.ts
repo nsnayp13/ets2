@@ -1,19 +1,37 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, ViewChild } from '@angular/core';
-import { CurrencyPipe, NgClass, NgForOf, NgIf } from '@angular/common';
-import { MenuComponent } from '@app/shared/components/menu/menu.component';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	ElementRef,
+	HostListener,
+	inject,
+	OnInit,
+	ViewChild,
+} from '@angular/core';
+import { AsyncPipe, CurrencyPipe, NgClass, NgForOf, NgIf } from '@angular/common';
+import { MenuComponent } from '../menu/menu.component';
 import { IconComponent } from '@ui/components/icon/icon.component';
 import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
 import { LucideAngularModule } from 'lucide-angular';
 import { TagComponent } from '@ui/components/tag/tag.component';
 import { CardComponent } from '@ui/components/card/card.component';
 import { TooltipComponent } from '@ui/components/tooltip/tooltip.component';
-import { TruncateTextDirective } from '@app/shared/directives/truncate-text.directive';
+import { TruncateTextDirective } from '../../directives/truncate-text.directive';
 import { FormsModule } from '@angular/forms';
 import { SelectComponent } from '@ui/components/select/select.component';
-import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-histor/search-input-history.component';
 import { SearchInputComponent } from '@ui/components/inputs/search-input/search-input.component';
-import { RouterLink } from '@angular/router';
-
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LocalStorageService } from '../../../core/services/local-storage.service';
+import { SearchHeaderService } from './services/search-header.service';
+import { ProductHitHistory, ProductSearch } from '../../../../../../common/back-gql/graphql';
+import { BehaviorSubject, Observable } from 'rxjs';
+import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-history/search-input-history.component';
+import { ProfileGraphqlService } from '../../graphql/profile/profile.graphql';
+import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
+import { NotificationToastService } from '../../../core/services/notification-toast.service';
+import { AuthSessionService } from '../../../core/services/auth-session.service';
+import { SessionService } from '../../../core/services/session.service';
+import { Client, LoggedIn } from '../../interfaces/client-localstorage';
+import { Theme } from '../../enums/theme.enum';
 
 @Component({
 	selector: 'ets-header',
@@ -35,18 +53,68 @@ import { RouterLink } from '@angular/router';
 		SearchInputComponent,
 		NgIf,
 		RouterLink,
+		SearchInputHistoryComponent,
+		AsyncPipe,
 	],
 	templateUrl: './header.component.html',
 	styleUrl: './header.component.scss',
-	changeDetection: ChangeDetectionStrategy.Default,
+	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
-export class HeaderComponent {
+export class HeaderComponent implements OnInit {
+	public lastlogedIn$ = new BehaviorSubject<LoggedIn[]>([]);
+
+	private clientStorage: any;
+
 	@ViewChild('popupMenu', { static: false }) popupMenu!: CardComponent;
 	@ViewChild('buttonRef', { static: false }) buttonRef: ElementRef | undefined;
 
+	public notificationToastService = inject(NotificationToastService);
+
+	public productSearchResult$!: Observable<ProductSearch[]>;
+	public accountSearchResult$!: Observable<any>;
+	public productHistorySearchResult$!: Observable<ProductHitHistory[]>;
+
+	// Временно
+	email = '';
+	managerEmail = '';
+	impersonatedEmail = '';
+	session = this.sessionService.getSession;
+	//  managerEmail = '';
+	userEmail = '';
+
 	isMenuOpen = false; // Управление состоянием бургер-меню
 	isScrolled = false;
+
+	store = inject(SearchHeaderService);
+	storeProfile = inject(ProfileGraphqlService);
+	localStorageSyncService = inject(LocalStorageSyncService);
+
+	userEmail$ = this.localStorageSyncService.userEmail;
+
+	fragmentValue?: string | undefined | null; // Для авторизации под разными аккаунтами
+
+	constructor(
+		private localStorage: LocalStorageService,
+		private router: Router,
+		private route: ActivatedRoute,
+		private authSession: AuthSessionService,
+		private sessionService: SessionService,
+	) {}
+
+	public currentTheme = this.localStorageSyncService.getThemeSignal();
+
+	ngOnInit() {
+		this.clientStorage = this.localStorage.getItem('client') ?? '{}';
+
+		if (this.clientStorage.logged_in) {
+			this.lastlogedIn$.next(this.clientStorage.logged_in);
+		}
+
+		this.route.fragment.subscribe(fragment => {
+			this.fragmentValue = fragment;
+		});
+	}
 
 	toggleMenu() {
 		this.isMenuOpen = !this.isMenuOpen;
@@ -65,12 +133,11 @@ export class HeaderComponent {
 		{ label: 'Ремонт КПП', link: '/remont' },
 		{ label: 'Партнерам', link: '/provider' },
 		{ label: 'Админ панель', link: '/admin' },
-	]
-  // submenu: [] для 2-гс уровня
+	];
+	// submenu: [] для 2-гс уровня
 
 	price = 10000;
 	quantity = 1;
-	userEmail = 'user@example.com';
 	isPopupOpen = false;
 
 	togglePopup() {
@@ -78,13 +145,12 @@ export class HeaderComponent {
 	}
 
 	menuItemsPopup = [
-		{ url: '/order', label: 'Мои заказы', icon: 'file-text' },
-		{ url: '/car', label: 'Мои корзины', icon: 'shopping-cart' },
+		{ url: '/orders', label: 'Мои заказы', icon: 'file-text' },
+		{ url: '/cart', label: 'Мои корзины', icon: 'shopping-cart' },
 		{ url: '/contacts', label: 'Контакты', icon: 'contact' },
 		{ url: '/back', label: 'Возврат', icon: 'search' },
 		{ url: '/api', label: 'API', icon: 'file-text' },
 		{ url: '/bonus', label: 'Бонусная программа', icon: 'gift' },
-		{ url: '/exit', label: 'Выход из кабинета', icon: 'log-out' },
 		{ url: '/create-cabinet', label: 'Создать клиента', icon: 'file-user' },
 		{ url: '/admin', label: 'Админ панель', icon: 'sliders-horizontal' },
 		{ url: '/new-amdin-panel', label: 'Новая админка (версия для теста)', icon: 'monitor-cog' },
@@ -115,7 +181,7 @@ export class HeaderComponent {
 	];
 
 	onCategorySelect(selectedItem: any) {
-		console.log('Вы выбрали:', selectedItem);
+		console.log('Вы выбрали категорию:', selectedItem);
 	}
 
 	@HostListener('document:click', ['$event'])
@@ -126,9 +192,95 @@ export class HeaderComponent {
 
 		if (this.popupMenu && this.popupMenu.el && this.popupMenu.el.nativeElement) {
 			if (!this.popupMenu.el.nativeElement.contains(event.target)) {
-				console.log('Закрываем окно');
 				this.isPopupOpen = false;
 			}
+		}
+	}
+
+	logout(): void {
+		this.localStorageSyncService.removeTheme();
+		this.localStorage.clearAuthData();
+		this.localStorage.removeItem('client');
+		this.localStorage.removeItem('userRole');
+		this.sessionService.logout();
+		this.localStorageSyncService.setTheme(Theme.base);
+		this.router.navigate(['/auth/sign-in']).then();
+	}
+
+	searchProduct($event: any) {
+		if ($event) {
+			this.productSearchResult$ = this.store.getProductSearch($event);
+		}
+	}
+
+	searchHistoryProduct() {
+		this.productHistorySearchResult$ = this.store.getHistoryProductSearch();
+	}
+
+	onValueChanged($event: string) {
+		if ($event) {
+			this.accountSearchResult$ = this.store.getAccountSearch($event);
+		}
+	}
+
+	selectClient(item: any) {
+		this.storeProfile.getProfile().subscribe(value => {
+			const clientStorage: Client | null = this.localStorage.getItem('client');
+
+			const loggedIn = clientStorage?.logged_in ?? [];
+
+			if (value.data.profile.accountId) {
+				const client: Client = {
+					accountId: value.data.profile.accountId,
+					email: value.data.profile.email,
+					role: value.data.profile.role,
+					logged_in: [
+						...(loggedIn ?? []).filter((entry: LoggedIn) => entry.id !== item.id),
+						{ id: item.id, email: item.email },
+					],
+					logged_in_as: item
+						? {
+								id: item.id,
+								email: item.email,
+							}
+						: undefined,
+				};
+
+				this.localStorage.setItem('client', client);
+
+				this.authSession.loginAsUser(item.id, item.email);
+
+				// this.notificationToastService.addToast(
+				// 	`Зашли под пользователем ${item.email}`,
+				// 	'ok',
+				// );
+
+				this.localStorageSyncService.updateUserEmail(item.email);
+				this.localStorageSyncService.userEmail(); // ??
+
+				this.localStorageSyncService.setTheme(Theme.purple);
+				this.localStorageSyncService.setUserRole(value.data.profile.role);
+
+				this.lastlogedIn$.next(client.logged_in);
+			}
+		});
+
+		this.isPopupOpen = false;
+	}
+
+	onSelectMenuItem($event: MouseEvent) {
+		this.isPopupOpen = false;
+	}
+
+	logoutSession(): void {
+		this.sessionService.logout();
+	}
+
+	copy(): void {
+		const sid = location.hash.match(/sid=([^&]+)/)?.[1];
+		if (sid) {
+			navigator.clipboard.writeText(`${location.origin}/contacts#sid=${sid}`);
+			alert('Ссылка скопирована!');
 		}
 	}
 }

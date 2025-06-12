@@ -2957,6 +2957,46 @@
           "primary": false,
           "nullable": true,
           "mappedType": "integer"
+        },
+        "email": {
+          "name": "email",
+          "type": "varchar(100)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 100,
+          "mappedType": "string"
+        },
+        "phone_work": {
+          "name": "phone_work",
+          "type": "varchar(30)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 30,
+          "mappedType": "string"
+        },
+        "show_in_list_manager": {
+          "name": "show_in_list_manager",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
+        },
+        "show_in_monitor": {
+          "name": "show_in_monitor",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
         }
       },
       "name": "user",
@@ -3133,6 +3173,15 @@
           "length": 100,
           "mappedType": "string"
         },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
         "head_user_id": {
           "name": "head_user_id",
           "type": "int",
@@ -3159,6 +3208,19 @@
       ],
       "checks": [],
       "foreignKeys": {
+        "department_parent_id_foreign": {
+          "constraintName": "department_parent_id_foreign",
+          "columnNames": [
+            "parent_id"
+          ],
+          "localTableName": "mngr.department",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "mngr.department",
+          "deleteRule": "set null",
+          "updateRule": "cascade"
+        },
         "department_head_user_id_foreign": {
           "constraintName": "department_head_user_id_foreign",
           "columnNames": [
@@ -3279,6 +3341,15 @@
         },
         "realization_clients_new_sum": {
           "name": "realization_clients_new_sum",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "realization_clients_now_sum": {
+          "name": "realization_clients_now_sum",
           "type": "int",
           "unsigned": false,
           "autoincrement": false,
@@ -3504,6 +3575,15 @@
         },
         "margin_plan": {
           "name": "margin_plan",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "plan": {
+          "name": "plan",
           "type": "int",
           "unsigned": false,
           "autoincrement": false,
@@ -4625,6 +4705,78 @@
             "id"
           ],
           "referencedTableName": "cstmr.call_provider",
+          "updateRule": "cascade"
+        }
+      },
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "unsigned": false,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "tgid": {
+          "name": "tgid",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 255,
+          "mappedType": "string"
+        },
+        "token": {
+          "name": "token",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 255,
+          "mappedType": "string"
+        }
+      },
+      "name": "user_tg",
+      "schema": "mngr",
+      "indexes": [
+        {
+          "keyName": "user_tg_pkey",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "user_tg_user_id_foreign": {
+          "constraintName": "user_tg_user_id_foreign",
+          "columnNames": [
+            "user_id"
+          ],
+          "localTableName": "mngr.user_tg",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "mngr.user",
           "updateRule": "cascade"
         }
       },

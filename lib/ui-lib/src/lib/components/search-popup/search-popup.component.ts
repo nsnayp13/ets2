@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, HostListener } from '@angular/core';
-import { SearchPopupService } from '@ui/components/search-popup/search-popup.service';
+import { SearchPopupService } from './search-popup.service';
 import { FormsModule } from '@angular/forms';
 import { NgForOf, NgIf } from '@angular/common';
 
@@ -12,29 +12,28 @@ import { NgForOf, NgIf } from '@angular/common';
 	standalone: true,
 })
 export class SearchPopupComponent {
-  isOpen = false;
-  query = '';
-  results: { id: number; title: string; url: string }[] = [];
+	isOpen = false;
+	query = '';
+	results: { id: number; title: string; url: string }[] = [];
 
-  constructor(private searchService: SearchPopupService) {}
+	constructor(private searchService: SearchPopupService) {}
 
-  @HostListener('window:keydown', ['$event'])
-  handleKeyboardEvent(event: KeyboardEvent) {
-    console.log('onKeydown', event.ctrlKey && event.shiftKey && event.key);
-    if (event.ctrlKey && event.key === 'k') {
-      event.preventDefault();
-      this.isOpen = !this.isOpen;
-    }
-    if (event.key === 'Escape') {
-      this.isOpen = false;
-    }
-  }
+	@HostListener('window:keydown', ['$event'])
+	handleKeyboardEvent(event: KeyboardEvent) {
+		if (event.ctrlKey && event.key === 'k') {
+			event.preventDefault();
+			this.isOpen = !this.isOpen;
+		}
+		if (event.key === 'Escape') {
+			this.isOpen = false;
+		}
+	}
 
-  search() {
-    this.results = this.searchService.search(this.query);
-  }
+	search() {
+		this.results = this.searchService.search(this.query);
+	}
 
-  closePopup() {
-    this.isOpen = false;
-  }
+	closePopup() {
+		this.isOpen = false;
+	}
 }

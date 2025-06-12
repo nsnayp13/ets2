@@ -1,65 +1,95 @@
 <lib-card class="login" radius="4px">
-    <div class="login-header">
-      <lib-icon height="30" name="logo" class="logo-icon"></lib-icon>
-      <lib-headline size="h2" weight="semi-bold">Авторизация</lib-headline>
-    </div>
+	<div class="login-header">
+		<lib-icon height="30" name="logo" class="logo-icon"></lib-icon>
+		<lib-headline size="h2" weight="semi-bold">Авторизация</lib-headline>
+	</div>
 
-    <form class="login-form flex gap-2" [formGroup]="loginForm">
-      <fieldset class="login-form-inputs">
-        <lib-input
-          size="small"
-          formControlName="login"
-          placeholder="Логин"
-          (focusInput)="onFocusLogin($event)"
-          (blurInput)="onBlur($event)"
-          [hasError]="hasErrorEmail"
-        >
-        </lib-input>
+	<form class="login-form flex gap-2" [formGroup]="loginForm">
+		<fieldset class="login-form-inputs">
+			<lib-input
+				size="small"
+				formControlName="login"
+				placeholder="Логин"
+				(focusInput)="onFocusLogin($event)"
+				(blurInput)="onBlur($event)"
+				[hasError]="hasErrorEmail"
+			></lib-input>
 
-        <lib-password
-          size="small"
-          formControlName="password"
-          placeholder="Пароль"
-          (focusInput)="onFocusPassword($event)"
-          (blurInput)="onBlur($event)"
-          [hasError]="hasErrorPassword"
-        >
-        </lib-password>
-        </fieldset>
+			<lib-password
+				size="small"
+				formControlName="password"
+				placeholder="Пароль"
+				(focusInput)="onFocusPassword($event)"
+				(blurInput)="onBlur($event)"
+				[hasError]="hasErrorPassword"
+			></lib-password>
+		</fieldset>
 
-      <ng-container class="flex flex-col gap-2">
+		<ng-container class="flex flex-col gap-2">
+			<!-- Ошибка email -->
+			<ng-container
+				*ngIf="isFocusedEmail && (login?.dirty || login?.touched) && login?.invalid"
+			>
+				<lib-notice
+					*ngIf="login?.errors?.['required']"
+					type="error"
+					size="3"
+					text="Email обязательное поле"
+				></lib-notice>
+				<lib-notice
+					*ngIf="login?.errors?.['email']"
+					type="error"
+					size="3"
+					text="Некорректный email"
+				></lib-notice>
+			</ng-container>
 
-        <!-- Ошибка email -->
-        <ng-container
-          *ngIf="isFocusedEmail && (login?.dirty || login?.touched) && login?.invalid">
-          <lib-notice *ngIf="login?.errors?.['required']" type="error" size="3" text="Email обязательное поле"></lib-notice>
-          <lib-notice *ngIf="login?.errors?.['email']" type="error" size="3" text="Некорректный email"></lib-notice>
-        </ng-container>
+			<!-- Ошибка password -->
+			<ng-container
+				*ngIf="
+					isFocusedPassword && (password?.dirty || password?.touched) && password?.invalid
+				"
+			>
+				<lib-notice
+					*ngIf="password?.errors?.['required']"
+					type="error"
+					size="3"
+					text="Пароль обязательное поле"
+				></lib-notice>
+				<lib-notice
+					*ngIf="password?.errors?.['minlength']"
+					type="error"
+					size="3"
+					text="Минимум 8 символов"
+				></lib-notice>
+			</ng-container>
 
-        <!-- Ошибка password -->
-        <ng-container
-          *ngIf="isFocusedPassword && (password?.dirty || password?.touched) && password?.invalid"
-        >
-          <lib-notice *ngIf="password?.errors?.['required']" type="error" size="3" text="Пароль обязательное поле"></lib-notice>
-          <lib-notice *ngIf="password?.errors?.['minlength']" type="error" size="3" text="Минимум 8 символов"></lib-notice>
-        </ng-container>
+			<lib-notice
+				*ngIf="loginForm.getError('unauthorized')"
+				type="error"
+				size="3"
+				[text]="loginForm.getError('unauthorized')"
+			></lib-notice>
+		</ng-container>
 
-        <lib-notice *ngIf="loginForm.getError('unauthorized')" type="error" size="3" [text]="loginForm.getError('unauthorized')"></lib-notice>
-      </ng-container>
+		<lib-button
+			class="flex justify-center"
+			size="md"
+			type="primary"
+			(buttonClicked)="onSubmit()"
+			[disabled]="
+				(isFocusedEmail! && (login?.dirty || login?.touched!) && login?.invalid!) ||
+				(isFocusedPassword! &&
+					(password?.dirty || password?.touched!) &&
+					password?.invalid!)
+			"
+		>
+			Войти
+		</lib-button>
 
-      <lib-button
-        class="flex justify-center"
-        size="md" type="primary"
-        (buttonClicked)="onSubmit()"
-        [disabled]="(isFocusedEmail! && (login?.dirty || login?.touched!) && login?.invalid!) || (isFocusedPassword! && (password?.dirty || password?.touched!) && password?.invalid!)"
-      >Войти</lib-button>
-
-      <div class="registration justify-center">
-        <lib-caption [routerLink]="['/auth/registration']">Зарегистрироваться</lib-caption>
-        <lib-caption [routerLink]="['/auth/forgot-password']">Изменить пароль</lib-caption>
-      </div>
-    </form>
-
-  </lib-card>
-
-
+		<div class="registration justify-center">
+			<lib-caption [routerLink]="['/auth/registration']">Зарегистрироваться</lib-caption>
+			<lib-caption [routerLink]="['/auth/forgot-password']">Изменить пароль</lib-caption>
+		</div>
+	</form>
+</lib-card>

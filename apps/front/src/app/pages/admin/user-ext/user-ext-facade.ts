@@ -1,9 +1,10 @@
+/** переписать на Apollo */
 import { Observable } from 'rxjs';
 import { Injectable } from '@angular/core';
 import { EntityCollectionService, EntityServices } from '@ngrx/data';
 import { CallProviderResponse, ChangeData, UserExtResponse, UserResponse } from '@ets/types';
-import { CallProviderFacadeService } from '@app/core/facades/call-provider-facade.service';
-import { UsersFacadeService } from '@app/core/facades/users-facade.service';
+import { CallProviderFacadeService } from '../../../core/facades/call-provider-facade.service';
+import { UsersFacadeService } from '../../../core/facades/users-facade.service';
 
 @Injectable({
 	providedIn: 'root',

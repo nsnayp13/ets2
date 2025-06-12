@@ -39,4 +39,16 @@ export class UserEntity {
 
 	@ManyToOne({ entity: () => PartnerEntity, nullable: true, fieldName: 'partner_id' })
 	partner: PartnerEntity | null;
+
+	@Property({ length: 100, nullable: true })
+	email?: string | null;
+
+	@Property({ length: 30, nullable: true })
+	phoneWork?: string | null;
+
+	@Property({ default: false, nullable: false })
+	showInListManager?: boolean = false;
+
+	@Property({ default: false, nullable: false })
+	showInMonitor?: boolean = false;
 }

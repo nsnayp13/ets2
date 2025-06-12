@@ -52,6 +52,7 @@ import { AssociatedEntity } from '../../../../apps/back/src/app/service/associat
 import {LoyaltyEntity} from "../../../../apps/back/src/app/service/loyalty/loyalty.entity";
 import {LoyaltyBrandRateEntity} from "../../../../apps/back/src/app/service/loyalty/loyalty-brand-rate.entity";
 import {BasketEntity} from "../../../../apps/back/src/app/service/order/basket.entity";
+import {LoyaltyProductEntity} from "../../../../apps/back/src/app/service/loyalty/loyalty-product.entity";
 
 let envPath = process.env.LOCAL_ROOT_PATH
 	? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env')
@@ -122,7 +123,7 @@ export const microOrmConfigDev: Options = {
     LoyaltyEntity,
     LoyaltyBrandRateEntity,
     BasketEntity,
-    
+    LoyaltyProductEntity
 	],
 	forceUtcTimezone: true,
 	timezone: '+03:00',

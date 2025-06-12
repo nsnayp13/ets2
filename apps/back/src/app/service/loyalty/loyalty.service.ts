@@ -11,7 +11,8 @@ export class LoyaltyService {
 	constructor(
 		private readonly em: EntityManager,
 		@InjectRepository(LoyaltyEntity) private loyaltyRepo: EntityRepository<LoyaltyEntity>,
-		@InjectRepository(LoyaltyBrandRateEntity) private loyaltyBrandRateRepo: EntityRepository<LoyaltyBrandRateEntity>,
+		@InjectRepository(LoyaltyBrandRateEntity)
+		private loyaltyBrandRateRepo: EntityRepository<LoyaltyBrandRateEntity>,
 	) {}
 
 	/**
@@ -36,10 +37,7 @@ export class LoyaltyService {
 	 * Получает ставки бонусных баллов для брендов в рамках программы лояльности
 	 */
 	async getBrandRates(loyalty: LoyaltyEntity): Promise<LoyaltyBrandRateEntity[]> {
-		return this.loyaltyBrandRateRepo.find(
-			{ loyalty },
-			{ populate: ['brand'] },
-		);
+		return this.loyaltyBrandRateRepo.find({ loyalty }, { populate: ['brand'] });
 	}
 
 	/**
@@ -83,4 +81,4 @@ export class LoyaltyService {
 			brandRates,
 		};
 	}
-} 
+}

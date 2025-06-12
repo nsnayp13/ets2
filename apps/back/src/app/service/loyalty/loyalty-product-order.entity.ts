@@ -5,24 +5,24 @@ import { LoyaltyEntity } from './loyalty.entity';
 
 @Entity({ schema: 'public', tableName: 'loyalty_product_order' })
 export class LoyaltyProductOrderEntity {
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @ManyToOne({ entity: () => LoyaltyProductParamEntity })
-  loyaltyProductParam!: LoyaltyProductParamEntity;
+	@ManyToOne({ entity: () => LoyaltyProductParamEntity })
+	loyaltyProductParam!: LoyaltyProductParamEntity;
 
-  @ManyToOne({ entity: () => OrderEntity })
-  order!: OrderEntity;
+	@ManyToOne({ entity: () => OrderEntity })
+	order!: OrderEntity;
 
-  @Property({ columnType: 'numeric' })
-  price!: number;
+	@Property({ columnType: 'numeric' })
+	price!: number;
 
-  @ManyToOne({ entity: () => LoyaltyEntity })
-  loyalty!: LoyaltyEntity;
+	@ManyToOne({ entity: () => LoyaltyEntity })
+	loyalty!: LoyaltyEntity;
 
-  @Property({ length: 6, defaultRaw: 'now()' })
-  dateCreate!: Date;
+	@Property({ length: 6, defaultRaw: 'now()' })
+	dateCreate!: Date;
 
-  @Property({ columnType: 'int2' })
-  qty!: number;
-} 
+	@Property({ columnType: 'int2' })
+	qty!: number;
+}

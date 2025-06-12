@@ -4,15 +4,15 @@ import { ProductEntity } from '../product/product.entity';
 
 @Entity({ schema: 'public', tableName: 'loyalty_product_param' })
 export class LoyaltyProductParamEntity {
-  @PrimaryKey({ columnType: 'int8' })
-  id!: string;
+	@PrimaryKey({ columnType: 'int8' })
+	id!: string;
 
-  @ManyToOne({ entity: () => LoyaltyProductEntity })
-  loyaltyProduct!: LoyaltyProductEntity;
+	@ManyToOne({ entity: () => LoyaltyProductEntity })
+	loyaltyProduct!: LoyaltyProductEntity;
 
-  @Property({ nullable: true })
-  paramValue?: string;
+	@Property({ nullable: true })
+	paramValue?: string;
 
-  @OneToOne({ entity: () => ProductEntity })
-  product!: ProductEntity;
-} 
+	@OneToOne({ entity: () => ProductEntity })
+	product!: ProductEntity;
+}

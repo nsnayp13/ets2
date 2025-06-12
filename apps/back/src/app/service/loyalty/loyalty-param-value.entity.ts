@@ -3,12 +3,12 @@ import { LoyaltyParamEntity } from './loyalty-param.entity';
 
 @Entity({ schema: 'public', tableName: 'loyalty_param_value' })
 export class LoyaltyParamValueEntity {
-  @PrimaryKey({ columnType: 'int8' })
-  id!: string;
+	@PrimaryKey({ columnType: 'int8' })
+	id!: string;
 
-  @ManyToOne({ entity: () => LoyaltyParamEntity })
-  param!: LoyaltyParamEntity;
+	@ManyToOne({ entity: () => LoyaltyParamEntity })
+	param!: LoyaltyParamEntity;
 
-  @Property()
-  title!: string;
-} 
+	@Property()
+	title!: string;
+}

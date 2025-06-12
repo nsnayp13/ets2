@@ -37,6 +37,9 @@ export class OfferCalculated implements OfferCalculatedType {
 	@Field(() => Number)
 	srok: number;
 
+	@Field(() => Number, { nullable: true })
+	loyaltyScope?: number;
+
 	@Field(() => ItemModel, { nullable: true })
 	basketItem?: ItemModel;
 }

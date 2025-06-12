@@ -121,6 +121,11 @@ import { AssociatedEntity } from './service/associated/associated';
 import { AssociatedService } from './service/associated/associated.service';
 import { ProductStockService } from './service/product/product-stock.service';
 import { BasketResolver } from './service/order/basket.resolver';
+import { LoyaltyService } from './service/loyalty/loyalty.service';
+import { LoyaltyProductImagesEntity } from './service/loyalty/loyalty-product-images.entity';
+import { LoyaltyBrandRateEntity } from './service/loyalty/loyalty-brand-rate.entity';
+import { LoyaltyEntity } from './service/loyalty/loyalty.entity';
+import { LoyaltyProductEntity } from './service/loyalty/loyalty-product.entity';
 
 @Module({
 	imports: [
@@ -177,6 +182,10 @@ import { BasketResolver } from './service/order/basket.resolver';
 			ComplexReplaceProductEntity,
 			ComplexReplaceImageEntity,
 			AssociatedEntity,
+			LoyaltyEntity,
+			LoyaltyBrandRateEntity,
+			LoyaltyProductEntity,
+			LoyaltyProductImagesEntity,
 		]),
 		GraphQLModule.forRoot<ApolloDriverConfig>({
 			driver: ApolloDriver,
@@ -282,6 +291,7 @@ import { BasketResolver } from './service/order/basket.resolver';
 		AssociatedService,
 		ProductStockService,
 		BasketResolver,
+		LoyaltyService,
 	],
 	exports: [
 		UserService,

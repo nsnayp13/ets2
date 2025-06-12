@@ -161,6 +161,8 @@ export class ProductService {
 			throw new HttpException(`Hit limit out of available range`, 405);
 		}
 
+		this.em.clear();
+
 		const [kits, alternatives, complexReplaces, associated, offers, imageEntities] =
 			await Promise.all([
 				this.kitService.getKitsByProduct(product, true),
@@ -171,13 +173,15 @@ export class ProductService {
 				this.getImages(product),
 			]);
 
-		const productsToUpdate = [
+		const productsToUpdate: ProductEntity[] = [
 			...kits.map(kit => kit.product),
 			...kits.flatMap(kit => kit.parts.getItems().map(part => part.product)),
 			...alternatives.map(alt => alt.product),
 			...complexReplaces.flatMap(complex => complex.complexProducts.map(cp => cp.product)),
 			...associated.map(assoc => assoc.product),
 		];
+
+		// console.log(productsToUpdate);
 
 		await this.productStockService.updateProductsStockType(
 			productsToUpdate,

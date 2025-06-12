@@ -32,8 +32,8 @@ type BasketModel {
   active: Boolean
   dc: DateTime
   id: ID!
-  items: [ItemModel!]!
   numberListId: String
+  offers: [OfferCalculated!]!
   ownerId: String
   status: Float
   title: String
@@ -115,6 +115,7 @@ type Mutation {
 }
 
 type OfferCalculated {
+  basketItem: ItemModel
   brand: String!
   crossGroupId: String!
   id: Float!

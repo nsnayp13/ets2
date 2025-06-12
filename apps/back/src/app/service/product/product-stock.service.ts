@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ProductQb } from './product.qb';
 import { ProductStockModel } from './product-stock.model';
+import { ProductEntity } from './product.entity';
 
 interface ProductWithStockType {
 	id: number;
@@ -49,10 +50,7 @@ export class ProductStockService {
 	 * @param products - массив продуктов, которым нужно обновить stockType
 	 * @param departmentId - ID департамента
 	 */
-	async updateProductsStockType(
-		products: ProductWithStockType[],
-		departmentId: number,
-	): Promise<void> {
+	async updateProductsStockType(products: ProductEntity[], departmentId: number): Promise<void> {
 		if (products.length === 0) {
 			return;
 		}

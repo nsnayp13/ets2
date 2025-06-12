@@ -123,15 +123,16 @@ export class OfferService {
 				rest: o.rest,
 				priceListId: o.priceList.id,
 				inSale: o.priceList.status === 'Wk' && o.isActual === true && o.rest > 0,
-				basketPrice: basketItem?.price,
-				multQtySale: o.multQtySale,
-				delivery: {
-					air: {
-						priceSum: vector.airPrice,
-						days: vector.airTimeframe,
-					},
-					days: vector.srok ?? 0,
-				},
+				basketItem: basketItem
+					? {
+							id: basketItem.id,
+							quantity: basketItem.qty,
+							productId: basketItem.offer.product.id.toString(),
+							name: basketItem.offer.name,
+							price: basketItem.price,
+							sum: basketItem.price * (basketItem.qty || 0),
+						}
+					: undefined,
 			};
 		});
 	}

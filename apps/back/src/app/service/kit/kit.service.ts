@@ -25,7 +25,7 @@ export class KitService {
 			name: kitMain.product.name,
 			groupId: kitMain.product.crossGroup.id,
 			stockType: kitMain.product.stockType,
-			items: kitMain.parts.getItems().map(item => ({
+			items: kitMain.parts.map(item => ({
 				id: item.product.id,
 				oem: item.product.oem,
 				brand: item.product.brand.code,
@@ -48,7 +48,7 @@ export class KitService {
 
 		const products = [
 			...kits.map(kit => kit.product),
-			...kits.flatMap(kit => kit.parts.getItems().map(part => part.product)),
+			...kits.flatMap(kit => kit.parts.map(part => part.product)),
 		];
 
 		await this.productStockService.updateProductsStockType(
@@ -67,36 +67,36 @@ export class KitService {
 			const [kitsByProduct, kitsByParts] = await Promise.all([
 				this.kitMainRepo.find(
 					{
+						isVisible: true,
 						product: {
 							crossGroup: {
 								products: {
 									kitMain: {
 										product,
-										isVisible: true,
 									},
 								},
 							},
 						},
 					},
 					{
-						populate: ['parts.product.brand', 'product.brand', 'product.crossGroup'],
+						populate: ['parts.product.brand', 'product.brand'],
 					},
 				),
 				this.kitMainRepo.find(
 					{
+						isVisible: true,
 						product: {
 							crossGroup: {
 								products: {
 									kitMain: {
 										parts: { product },
-										isVisible: true,
 									},
 								},
 							},
 						},
 					},
 					{
-						populate: ['parts.product.brand', 'product.brand', 'product.crossGroup'],
+						populate: ['parts.product.brand', 'product.brand'],
 					},
 				),
 			]);
@@ -116,14 +116,14 @@ export class KitService {
 					product,
 					isVisible: true,
 				},
-				{ populate: ['parts.product', 'product', 'product.crossGroup'] },
+				{ populate: ['parts.product', 'product'] },
 			),
 			this.kitMainRepo.find(
 				{
 					parts: { product },
 					isVisible: true,
 				},
-				{ populate: ['parts.product', 'product', 'product.crossGroup'] },
+				{ populate: ['parts.product', 'product'] },
 			),
 		]);
 

@@ -191,6 +191,7 @@ import { LoyaltyProductEntity } from './service/loyalty/loyalty-product.entity';
 			driver: ApolloDriver,
 			autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
 			sortSchema: true,
+			path: '/api/graphql',
 		}),
 
 		// GraphQLModule.forRootAsync({

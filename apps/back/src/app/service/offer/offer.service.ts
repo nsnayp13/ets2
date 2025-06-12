@@ -44,6 +44,7 @@ export class OfferService {
 		basket: BasketEntity,
 		hit: HitEntity,
 	): Promise<OfferCalculatedType[]> {
+		console.log(hit);
 		// TODO Добавить поле в hit.realized - значчит что hitId уже был использован, чтобы посмотреть предложения по товару
 		// TODO Добавить поле tokenId & ip в hit чтобы понимать кто колотил, а в токен ip
 

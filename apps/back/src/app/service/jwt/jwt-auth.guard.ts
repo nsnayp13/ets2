@@ -25,6 +25,7 @@ export class JwtAuthGuard extends AuthGuard('required-jwt') {
 		return super.canActivate(context);
 	}
 
+	// eslint-disable-next-line unused-imports/no-unused-vars
 	handleRequest(err, user, info) {
 		if (err || !user) {
 			throw err || new UnauthorizedException();

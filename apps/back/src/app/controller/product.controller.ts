@@ -56,7 +56,7 @@ export class ProductController {
 		isArray: true,
 	})
 	@Get('findUnsaled')
-	async findUnsaled(@Param() params: { article: string }): Promise<any> {
+	async findUnsaled(): Promise<any> {
 		const period = {
 			start: new Date('2024-08-01'),
 			end: new Date('2024-12-01'),
@@ -67,7 +67,7 @@ export class ProductController {
 		};
 
 		const clientIds = await this.clientService.noRealizationPeriod(period);
-		const clientIdsHasReal = await this.clientService.hasRealizationPeriod(periodReport);
+		//const clientIdsHasReal = await this.clientService.hasRealizationPeriod(periodReport);
 		const users = await this.userRepo.find({ active: true });
 
 		const realizations = await this.realRepo.find(

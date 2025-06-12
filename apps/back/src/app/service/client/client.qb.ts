@@ -30,8 +30,6 @@ export class ClientQb {
 			.having('count(realizations.id)=0');
 
 		//.andWhere('realizations.id is null')
-
-		return this.qb;
 	}
 
 	hasRealizationPeriod(period: { start: Date; end: Date }) {
@@ -49,7 +47,5 @@ export class ClientQb {
 			})
 			.groupBy('id')
 			.having('count(realizations2.id)>0');
-
-		return this.qb;
 	}
 }

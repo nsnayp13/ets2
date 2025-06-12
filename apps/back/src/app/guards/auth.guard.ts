@@ -8,6 +8,7 @@ import { GqlExecutionContext } from '@nestjs/graphql';
 @Injectable()
 export class AuthGuard implements CanActivate {
 	private readonly ka1cToken = '1c=d@enu324d32yhr73rg23r673gufbHHGjwad-34902-!123';
+	private readonly n8nToken = 'n8n=d@enu324d3123123d435t5456123';
 
 	constructor(
 		private jwtService: JwtService,
@@ -27,6 +28,36 @@ export class AuthGuard implements CanActivate {
 
 		if (token === this.ka1cToken) {
 			req['1c'] = true;
+			return true;
+		}
+
+		if (token === this.n8nToken) {
+			req['n8n'] = true;
+
+			const account = await this.em.findOne(
+				AccountEntity,
+				{ id: 4225 },
+				{
+					populate: [
+						'clientAccount.client.department',
+						'clientAccount.client.company',
+						'clientAccount.client.responsible',
+					],
+				},
+			);
+
+			if (!account) {
+				throw new UnauthorizedException('Account not found');
+			}
+			req['account'] = account;
+
+			// Ищем пользователя по customerId (ссылка на account)
+			const user = await this.em.findOne(UserEntity, { customerId: account.id });
+			if (!user) {
+				throw new UnauthorizedException('User not found');
+			}
+			req['user'] = user;
+
 			return true;
 		}
 

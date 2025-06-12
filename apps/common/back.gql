@@ -120,6 +120,7 @@ type OfferCalculated {
   crossGroupId: String!
   id: Float!
   inSale: Boolean!
+  loyaltyScope: Float
   name: String!
   price: Float!
   priceCalculated: Float!
@@ -147,6 +148,17 @@ type OrderItem {
   priceId: Float
   productId: Float
   qty: Float
+}
+
+input PartNumberSearchInput {
+  brand: String
+  part_number: String!
+}
+
+type PartNumberSearchResult {
+  brand: String
+  found: ProductSearch
+  part_number: String!
 }
 
 type Partner {
@@ -239,6 +251,7 @@ type Query {
   productHitHistoryByUser: [ProductHitHistory!]!
   productOffer(basketId: Float!, hitId: Float!, productId: Float!): ProductOffer!
   productSearch(query: String!): [ProductSearch!]!
+  productSearchByPartNumbers(items: [PartNumberSearchInput!]!): [PartNumberSearchResult!]!
   profile: ProfileModel!
   users: [User!]!
 }

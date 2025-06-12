@@ -51,8 +51,8 @@ export type BasketModel = {
   active?: Maybe<Scalars['Boolean']['output']>;
   dc?: Maybe<Scalars['DateTime']['output']>;
   id: Scalars['ID']['output'];
-  items: Array<ItemModel>;
   numberListId?: Maybe<Scalars['String']['output']>;
+  offers: Array<OfferCalculated>;
   ownerId?: Maybe<Scalars['String']['output']>;
   status?: Maybe<Scalars['Float']['output']>;
   title?: Maybe<Scalars['String']['output']>;
@@ -144,6 +144,7 @@ export type MutationDeletePartnerArgs = {
 
 export type OfferCalculated = {
   __typename?: 'OfferCalculated';
+  basketItem?: Maybe<ItemModel>;
   brand: Scalars['String']['output'];
   crossGroupId: Scalars['String']['output'];
   id: Scalars['Float']['output'];

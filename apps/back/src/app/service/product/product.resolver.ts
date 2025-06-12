@@ -20,6 +20,28 @@ import { AssociatedService } from '../associated/associated.service';
 import { BasketService } from '../order/basket.service';
 import { AccountCtx } from '../../decorators/context.decorator';
 import { ProductStockService } from './product-stock.service';
+import { Field, InputType, ObjectType } from '@nestjs/graphql';
+
+@InputType()
+export class PartNumberSearchInput {
+	@Field()
+	part_number: string;
+
+	@Field({ nullable: true })
+	brand?: string;
+}
+
+@ObjectType()
+export class PartNumberSearchResult {
+	@Field()
+	part_number: string;
+
+	@Field({ nullable: true })
+	brand?: string;
+
+	@Field(() => ProductSearch, { nullable: true })
+	found?: ProductSearch;
+}
 
 @Resolver(() => ProductSearch)
 @UseGuards(AuthGuard)
@@ -137,5 +159,65 @@ export class ProductResolver {
 		@Args('basketId') basketId: number,
 	): Promise<ProductOffer> {
 		return this.productService.productOffer(account, productId, hitId, basketId);
+	}
+
+	@Query(() => [PartNumberSearchResult])
+	@CreateRequestContext()
+	async productSearchByPartNumbers(
+		@AccountCtx() account: AccountEntity,
+		@Args('items', { type: () => [PartNumberSearchInput] }) items: PartNumberSearchInput[],
+	): Promise<PartNumberSearchResult[]> {
+		const results: PartNumberSearchResult[] = [];
+
+		for (const item of items) {
+			const qb = this.productQb
+				.create()
+				.withStockTypes(account.clientAccount.client.department.id)
+				.withBrand()
+				.filterOem(item.part_number)
+				.filterActiveBrand();
+
+			if (item.brand) {
+				qb.filterBrand(item.brand);
+			}
+
+			const products = await qb.qb.getResult();
+
+			const hit = new HitEntity();
+			hit.account = account;
+			hit.text = item.part_number;
+			hit.dateCreate = new Date();
+			await this.em.persistAndFlush(hit);
+
+			const result: PartNumberSearchResult = {
+				part_number: item.part_number,
+				brand: item.brand,
+			};
+
+			if (products.length > 0) {
+				const product = products[0];
+				result.found = {
+					brand: product.brand.code,
+					hitKey: 'Qwe123',
+					hitId: hit.id,
+					id: product.id,
+					name: product.name,
+					oem: product.oem,
+					stockType: product.stockType,
+					total: await this.offerQb
+						.create()
+						.filter({
+							productIds: [product.id],
+							inSale: true,
+						})
+						.qb.select('id')
+						.count(),
+				};
+			}
+
+			results.push(result);
+		}
+
+		return results;
 	}
 }

@@ -44,6 +44,13 @@ export class ProductQb {
 		return this;
 	}
 
+	filterBrand(brandCode: string): ProductQb {
+		this.qb.andWhere({
+			brand: { code: brandCode },
+		});
+		return this;
+	}
+
 	withBrand(): ProductQb {
 		this.qb.leftJoinAndSelect(`${this.alias}.brand`, 'brand');
 		return this;

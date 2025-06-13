@@ -156,7 +156,7 @@ export class ProductResolver {
 		@AccountCtx() account: AccountEntity,
 		@Args('productId') productId: number,
 		@Args('hitId') hitId: number,
-		@Args('basketId') basketId: number,
+		@Args('basketId', { nullable: true }) basketId?: number,
 	): Promise<ProductOffer> {
 		return this.productService.productOffer(account, productId, hitId, basketId);
 	}

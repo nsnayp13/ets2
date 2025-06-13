@@ -29,23 +29,22 @@ export class OfferCalculatedResolver {
 		@AccountCtx() account: AccountEntity,
 		@Args('hitId') hitId: number,
 		@Args('productId') productId: number,
-		@Args('basketId') basketId: number,
+		@Args('basketId', { nullable: true }) basketId?: number,
 	): Promise<OfferCalculated[]> {
 		if (!account.active) {
 			throw new HttpException(`Account has no access`, 405);
 		}
 
-		const basket = await this.basketService.getRepo().findOne({ id: basketId, account });
-		if (!basket) {
-			throw new NotFoundException(`Basket with id ${basketId} not found`);
-		}
+		const [basket, hit, product] = await Promise.all([
+			basketId ? this.basketService.getRepo().findOne({ id: basketId, account }) : null,
+			this.hitService.getRepo().findOne({ id: hitId, account }),
+			this.productService.getRepo().findOne(productId),
+		]);
 
-		const hit = await this.hitService.getRepo().findOne({ id: hitId, account });
 		if (!hit) {
 			throw new NotFoundException(`Hit with id ${hitId} not found`);
 		}
 
-		const product = await this.productService.getRepo().findOne(productId);
 		if (!product) {
 			throw new NotFoundException(`Product with id ${productId} not found`);
 		}
@@ -55,6 +54,6 @@ export class OfferCalculatedResolver {
 			throw new HttpException(`Hit limit out of available range`, 405);
 		}
 
-		return this.offerService.getCalculatedOffers(product, account, basket, hit);
+		return this.offerService.getCalculatedOffers(product, account, basket);
 	}
 }

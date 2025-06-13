@@ -134,21 +134,21 @@ export class ProductService {
 		account: AccountEntity,
 		productId: number,
 		hitId: number,
-		basketId: number,
+		basketId?: number,
 	): Promise<ProductOffer> {
 		if (!account.active) {
 			throw new HttpException(`Account has no access`, 405);
 		}
 
 		const [basket, hit, product] = await Promise.all([
-			this.basketService.getRepo().findOne({ id: basketId, account }),
+			basketId ? this.basketService.getRepo().findOne({ id: basketId, account }) : null,
 			this.hitService.getRepo().findOne({ id: hitId, account }),
 			this.productRepo.findOne(productId, { populate: ['brand'] }),
 		]);
 
-		if (!basket) {
-			throw new NotFoundException(`Basket with id ${basketId} not found`);
-		}
+		// if (!basket) {
+		// 	throw new NotFoundException(`Basket with id ${basketId} not found`);
+		// }
 		if (!hit) {
 			throw new NotFoundException(`Hit with id ${hitId} not found`);
 		}
@@ -169,7 +169,7 @@ export class ProductService {
 				this.alternativeService.getByProduct(product),
 				this.complexService.getByProduct(product),
 				this.associatedService.getByProduct(product),
-				this.offerService.getCalculatedOffers(product, account, basket, hit),
+				this.offerService.getCalculatedOffers(product, account, basket??null),
 				this.getImages(product),
 			]);
 

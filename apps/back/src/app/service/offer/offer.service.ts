@@ -43,12 +43,8 @@ export class OfferService {
 	async getCalculatedOffers(
 		product: ProductEntity,
 		account: AccountEntity,
-		basket: BasketEntity,
-		hit: HitEntity,
+		basket: BasketEntity | null,
 	): Promise<OfferCalculatedType[]> {
-		console.log(hit);
-		// TODO Добавить поле в hit.realized - значчит что hitId уже был использован, чтобы посмотреть предложения по товару
-		// TODO Добавить поле tokenId & ip в hit чтобы понимать кто колотил, а в токен ip
 
 		const offers = await this.filter({
 			inSale: true,
@@ -60,7 +56,6 @@ export class OfferService {
 		);
 		return offersCalculated;
 
-		//TODO Запись о пробое и задача в bull
 	}
 
 	/**
@@ -82,7 +77,7 @@ export class OfferService {
 	async calculatedOffers(
 		offers: OfferEntity[],
 		acc: AccountEntity,
-		basket: BasketEntity,
+		basket: BasketEntity | null,
 	): Promise<OfferCalculatedType[]> {
 		const partnerMaps = await this.partnerMapRepo.findAll({ populate: ['to', 'from'] });
 		const account = await this.accountRepo.findOneOrFail(acc.id, {
@@ -107,7 +102,7 @@ export class OfferService {
 		);
 
 		return offers.map<OfferCalculatedType>(o => {
-			const basketItem = itemsBasket.find(item => item.offer.id === o.id);
+			const basketItem = basket ? itemsBasket.find(item => item.offer.id === o.id) : null;
 
 			const vector = partnerMaps.find(
 				p =>
@@ -150,7 +145,7 @@ export class OfferService {
 							price: basketItem.price,
 							sum: basketItem.price * (basketItem.qty || 0),
 						}
-					: undefined,
+					: null,
 			};
 		});
 	}

@@ -45,17 +45,20 @@ export class OfferService {
 		account: AccountEntity,
 		basket: BasketEntity | null,
 	): Promise<OfferCalculatedType[]> {
-
 		const offers = await this.filter({
 			inSale: true,
 			crossGroupIdOld: product.crossGroupIdOld,
 		});
 		const offersCalculated = await this.calculatedOffers(offers, account, basket);
-		offersCalculated.sort((a, b) =>
-			a.srok > b.srok && a.priceCalculated > b.priceCalculated ? 1 : -1,
-		);
+		offersCalculated.sort((a, b) => {
+			// Сначала сравниваем по сроку
+			if (a.srok !== b.srok) {
+				return a.srok - b.srok; // Меньший срок идет первым
+			}
+			// Если сроки равны, сравниваем по цене
+			return a.priceCalculated - b.priceCalculated; // Меньшая цена идет первой
+		});
 		return offersCalculated;
-
 	}
 
 	/**

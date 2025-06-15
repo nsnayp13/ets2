@@ -9,12 +9,17 @@ import { ItemModel } from './item.model';
 import { ItemEntity } from './item.entity';
 import { OfferQb } from '../offer/offer.qb';
 import { OfferService } from '../offer/offer.service';
+import { OfferEntity } from '../offer/offer.entity';
+import { NotFoundException } from '@nestjs/common';
+import { ItemStatusEntity } from './item-status.entity';
 
 @Injectable()
 export class BasketService {
 	constructor(
 		private readonly em: EntityManager,
 		@InjectRepository(BasketEntity) private basketRepo: EntityRepository<BasketEntity>,
+		@InjectRepository(OfferEntity) private offerRepo: EntityRepository<OfferEntity>,
+		@InjectRepository(ItemStatusEntity) private itemStatusRepo: EntityRepository<ItemStatusEntity>,
 		private readonly offerQb: OfferQb,
 		private readonly offerService: OfferService,
 	) {}
@@ -53,6 +58,20 @@ export class BasketService {
 			visible: basket.visible,
 			numberListId: basket.numberListId,
 			offers: [],
+		};
+	}
+
+	private mapNewBasketToModel(basket: BasketEntity): BasketModel {
+		return {
+			id: basket.id,
+			title: basket.title,
+			dc: basket.dc,
+			status: basket.status,
+			active: basket.active,
+			ownerId: basket.ownerId,
+			visible: basket.visible,
+			numberListId: basket.numberListId,
+			offers: []
 		};
 	}
 
@@ -121,5 +140,57 @@ export class BasketService {
 			numberListId: basket.numberListId,
 			offers: calculatedOffersResults[index],
 		}));
+	}
+
+	async create(account: AccountEntity, input: { title?: string; visible?: boolean }): Promise<BasketModel> {
+		const basket = new BasketEntity();
+		basket.account = account;
+		basket.title = input.title;
+		basket.visible = input.visible ?? true;
+		basket.ownerId = account.id.toString();
+		basket.dc = new Date();
+		basket.status = 1;
+		basket.active = true;
+
+		await this.em.persistAndFlush(basket);
+		return this.mapNewBasketToModel(basket);
+	}
+
+	async addItem(
+		account: AccountEntity,
+		basketId: number,
+		offerId: number,
+		qty: number,
+		price: number,
+	): Promise<boolean> {
+		const [basket, offer, status] = await Promise.all([
+			this.basketRepo.findOne({ id: basketId, account }),
+			this.offerRepo.findOne(offerId),
+			this.itemStatusRepo.findOne({ code: 'B.' }), // Статус для товаров в корзине
+		]);
+
+		if (!basket) {
+			throw new NotFoundException(`Basket with id ${basketId} not found`);
+		}
+
+		if (!offer) {
+			throw new NotFoundException(`Offer with id ${offerId} not found`);
+		}
+
+		if (!status) {
+			throw new NotFoundException(`Item status with code 'B.' not found`);
+		}
+
+		const item = new ItemEntity();
+		item.basket = basket;
+		item.offer = offer;
+		item.account = account;
+		item.qty = qty;
+		item.price = price;
+		item.dateCreate = new Date();
+		item.status = status;
+
+		await this.em.persistAndFlush(item);
+		return true;
 	}
 }

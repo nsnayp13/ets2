@@ -111,6 +111,8 @@ type KitWithQnt {
 }
 
 type Mutation {
+  addItemToBasket(basketId: Float!, hitId: Float!, offerId: Float!, price: Float!, qty: Float!): Boolean!
+  createBasket(title: String!, visible: Boolean!): BasketModel!
   deletePartner(id: Int!): Boolean!
 }
 
@@ -243,13 +245,13 @@ type Query {
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
   kits(productId: Float!): [Kit!]!
-  offers(basketId: Float!, hitId: Float!, productId: Float!): [OfferCalculated!]!
+  offers(basketId: Float, hitId: Float!, productId: Float!): [OfferCalculated!]!
   orders: [Order!]!
   partner(id: Int!): Partner!
   partners: [Partner!]!
   productHitHistory: [ProductHitHistory!]!
   productHitHistoryByUser: [ProductHitHistory!]!
-  productOffer(basketId: Float!, hitId: Float!, productId: Float!): ProductOffer!
+  productOffer(basketId: Float, hitId: Float!, productId: Float!): ProductOffer!
   productSearch(query: String!): [ProductSearch!]!
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!): [PartNumberSearchResult!]!
   profile: ProfileModel!

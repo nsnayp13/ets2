@@ -140,7 +140,7 @@ export const microOrmConfigDev: Options = {
 	//   defaultSeeder: 'DatabaseSeeder',
 	//   fileName: (className: string) => className,
 	// },
-	debug: false, //config.env === 'development',
+	debug: true, //config.env === 'development',
 };
 
 export default microOrmConfigDev;

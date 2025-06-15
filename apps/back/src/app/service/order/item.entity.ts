@@ -4,6 +4,7 @@ import { AccountEntity } from '../account/account.entity';
 import { OrderEntity } from './order.entity';
 import { BasketEntity } from './basket.entity';
 import { ItemStatusEntity } from './item-status.entity';
+import { HitEntity } from '../hit/hit.entity';
 
 @Entity({ schema: 'ordr', tableName: 'item' })
 export class ItemEntity {
@@ -59,13 +60,12 @@ export class ItemEntity {
 	})
 	basket?: BasketEntity | null;
 
-	// @ManyToOne({
-	// 	entity: () => Hit,
-	// 	nullable: true,
-	// 	index: 'item_idx_hit_id',
-	// 	ref: true,
-	// })
-	// hit?: Ref<Hit>;
+	@ManyToOne({
+		entity: () => HitEntity,
+		nullable: true,
+
+	})
+	hit?: HitEntity; 
 
 	// @Index({ name: 'item_idx_product_id' })
 	// @Property({ columnType: 'int8', nullable: true })

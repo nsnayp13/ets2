@@ -12,6 +12,7 @@ import { OfferService } from '../offer/offer.service';
 import { OfferEntity } from '../offer/offer.entity';
 import { NotFoundException } from '@nestjs/common';
 import { ItemStatusEntity } from './item-status.entity';
+import { HitEntity } from '../hit/hit.entity';
 
 @Injectable()
 export class BasketService {
@@ -19,7 +20,9 @@ export class BasketService {
 		private readonly em: EntityManager,
 		@InjectRepository(BasketEntity) private basketRepo: EntityRepository<BasketEntity>,
 		@InjectRepository(OfferEntity) private offerRepo: EntityRepository<OfferEntity>,
-		@InjectRepository(ItemStatusEntity) private itemStatusRepo: EntityRepository<ItemStatusEntity>,
+		@InjectRepository(ItemStatusEntity)
+		private itemStatusRepo: EntityRepository<ItemStatusEntity>,
+		@InjectRepository(HitEntity) private hitRepo: EntityRepository<HitEntity>,
 		private readonly offerQb: OfferQb,
 		private readonly offerService: OfferService,
 	) {}
@@ -71,7 +74,7 @@ export class BasketService {
 			ownerId: basket.ownerId,
 			visible: basket.visible,
 			numberListId: basket.numberListId,
-			offers: []
+			offers: [],
 		};
 	}
 
@@ -142,7 +145,10 @@ export class BasketService {
 		}));
 	}
 
-	async create(account: AccountEntity, input: { title?: string; visible?: boolean }): Promise<BasketModel> {
+	async create(
+		account: AccountEntity,
+		input: { title?: string; visible?: boolean },
+	): Promise<BasketModel> {
 		const basket = new BasketEntity();
 		basket.account = account;
 		basket.title = input.title;
@@ -152,7 +158,10 @@ export class BasketService {
 		basket.status = 1;
 		basket.active = true;
 
+		console.log('Basket before save:', basket);
 		await this.em.persistAndFlush(basket);
+		console.log('Basket after save:', basket);
+
 		return this.mapNewBasketToModel(basket);
 	}
 
@@ -160,10 +169,12 @@ export class BasketService {
 		account: AccountEntity,
 		basketId: number,
 		offerId: number,
+		hitId: number,
 		qty: number,
 		price: number,
 	): Promise<boolean> {
-		const [basket, offer, status] = await Promise.all([
+		const [hit, basket, offer, status] = await Promise.all([
+			this.hitRepo.findOne(hitId),
 			this.basketRepo.findOne({ id: basketId, account }),
 			this.offerRepo.findOne(offerId),
 			this.itemStatusRepo.findOne({ code: 'B.' }), // Статус для товаров в корзине
@@ -185,6 +196,7 @@ export class BasketService {
 		item.basket = basket;
 		item.offer = offer;
 		item.account = account;
+		item.hit = hit;
 		item.qty = qty;
 		item.price = price;
 		item.dateCreate = new Date();

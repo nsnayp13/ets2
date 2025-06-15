@@ -2,15 +2,18 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { AccountCtx } from '../../decorators/context.decorator';
 import { AccountEntity } from '../account/account.entity';
 import { BasketService } from './basket.service';
-import { BasketModel, CreateBasketInput, AddItemToBasketInput } from './basket.model';
+import { BasketModel } from './basket.model';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
-import { CreateRequestContext } from '@mikro-orm/core';
+import { CreateRequestContext, EntityManager } from '@mikro-orm/core';
 
 @Resolver(() => BasketModel)
 @UseGuards(AuthGuard)
 export class BasketResolver {
-	constructor(private readonly basketService: BasketService) {}
+	constructor(
+		private readonly basketService: BasketService,
+		private readonly em: EntityManager,
+	) {}
 
 	@Query(() => [BasketModel])
 	@CreateRequestContext()
@@ -30,24 +33,24 @@ export class BasketResolver {
 	@Mutation(() => BasketModel)
 	@CreateRequestContext()
 	async createBasket(
-		@Args('input') input: CreateBasketInput,
+		@Args('title') title: string,
+		@Args('visible') visible: boolean,
+		// @Args('input') input: CreateBasketInput,
 		@AccountCtx() account: AccountEntity,
 	): Promise<BasketModel> {
-		return this.basketService.create(account, input);
+		return this.basketService.create(account, { title, visible });
 	}
 
 	@Mutation(() => Boolean)
 	@CreateRequestContext()
 	async addItemToBasket(
-		@Args('input') input: AddItemToBasketInput,
+		@Args('basketId') basketId: number,
+		@Args('offerId') offerId: number,
+		@Args('hitId') hitId: number,
+		@Args('qty') qty: number,
+		@Args('price') price: number,
 		@AccountCtx() account: AccountEntity,
 	): Promise<boolean> {
-		return this.basketService.addItem(
-			account,
-			input.basketId,
-			input.offerId,
-			input.qty,
-			input.price,
-		);
+		return this.basketService.addItem(account, basketId, offerId, hitId, qty, price);
 	}
 }

@@ -24,7 +24,8 @@
 			"@ets/types": ["lib/types/src/index.ts"],
 			"@form/*": ["apps/front/src/app/shared/form/*"],
 			"@src/*": ["apps/front/src/*"],
-			"@ui/*": ["lib/ui-lib/src/lib/*"]
+			"@ui/*": ["lib/ui-lib/src/lib/*"],
+			"@common/*": ["apps/common/*"],
 		}
 	},
 	"exclude": ["node_modules", "tmp"]

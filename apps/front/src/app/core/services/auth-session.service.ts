@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { NotificationToastService } from './notification-toast.service';
+import { NotificationToastService } from '../../../../../../lib/service/src/lib/services/notification-toast.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthSessionService {

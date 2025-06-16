@@ -7,7 +7,7 @@ import {
 	withMethods,
 	withState,
 } from '@ngrx/signals';
-import { Partner, User } from '../../../../../../../common/back-gql/graphql';
+import { Partner, User } from '@common/back-gql/graphql';
 import { updateState, withDevtools } from '@angular-architects/ngrx-toolkit';
 import { ContactsUseCase } from './contacts.use-case';
 import { UsersGraphqlService } from '../../../../shared/graphql/users/users.graphql';

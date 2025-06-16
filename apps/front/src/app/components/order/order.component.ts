@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Order } from '../../../../../common/back-gql/graphql';
+import { Order } from '@common/back-gql/graphql';
 import { ImgComponent } from '@ui/components/img/img.component';
 import { NumberFormatPipe } from '../../shared/pipe/number-format.pipe';
 

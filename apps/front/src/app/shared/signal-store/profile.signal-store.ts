@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { patchState, signalStore, withHooks, withMethods, withState } from '@ngrx/signals';
 import { updateState, withDevtools } from '@angular-architects/ngrx-toolkit';
 import { ProfileUseCase } from '../use-cases/profile.use-case';
-import { ProfileModel } from '../../../../../common/back-gql/graphql';
+import { ProfileModel } from '@common/back-gql/graphql';
 
 interface ProfileState {
 	profile: ProfileModel[];

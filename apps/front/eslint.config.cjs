@@ -41,7 +41,13 @@ module.exports = [
 		},
 	},
 	{
-		ignores: ['**/*.spec.ts', '**/assets/**/*', 'jest.config.ts', '**/dev-extreme.ts'],
+		ignores: [
+			'**/*.spec.ts',
+			'**/assets/**/*',
+			'jest.config.ts',
+			'**/dev-extreme.ts',
+			'**/index.html',
+		],
 	},
 	{
 		files: ['**/*.html'],

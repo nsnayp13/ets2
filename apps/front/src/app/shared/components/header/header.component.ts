@@ -22,12 +22,12 @@ import { SearchInputComponent } from '@ui/components/inputs/search-input/search-
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LocalStorageService } from '../../../core/services/local-storage.service';
 import { SearchHeaderService } from './services/search-header.service';
-import { ProductHitHistory, ProductSearch } from '../../../../../../common/back-gql/graphql';
+import { ProductHitHistory, ProductSearch } from '@common/back-gql/graphql';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-history/search-input-history.component';
 import { ProfileGraphqlService } from '../../graphql/profile/profile.graphql';
 import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
-import { NotificationToastService } from '../../../core/services/notification-toast.service';
+import { NotificationToastService } from '../../../../../../../lib/service/src/lib/services/notification-toast.service';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
 import { SessionService } from '../../../core/services/session.service';
 import { Client, LoggedIn } from '../../interfaces/client-localstorage';

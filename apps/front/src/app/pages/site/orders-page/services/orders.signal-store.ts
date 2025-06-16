@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { patchState, signalStore, withHooks, withMethods, withState } from '@ngrx/signals';
-import { Order } from '../../../../../../../common/back-gql/graphql';
+import { Order } from '@common/back-gql/graphql';
 import { updateState, withDevtools } from '@angular-architects/ngrx-toolkit';
 import { OrdersUseCase } from './orders.use-case';
 

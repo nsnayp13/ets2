@@ -3,7 +3,7 @@ import { HttpLink } from 'apollo-angular/http';
 import { ApolloClientOptions, from, InMemoryCache } from '@apollo/client/core';
 import { onError } from '@apollo/client/link/error';
 import { AuthenticationService } from './core/services/authentication.service';
-import { NotificationToastService } from './core/services/notification-toast.service';
+import { NotificationToastService } from '../../../../lib/service/src/lib/services/notification-toast.service';
 import { Notifications } from './core/constants/notifications.constants';
 
 export function createApollo(): ApolloClientOptions<any> {

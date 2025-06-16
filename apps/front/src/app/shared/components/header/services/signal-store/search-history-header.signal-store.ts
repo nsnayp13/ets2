@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { patchState, signalStore, withHooks, withMethods, withState } from '@ngrx/signals';
 import { updateState, withDevtools } from '@angular-architects/ngrx-toolkit';
-import { ProductHitHistory } from '../../../../../../../../common/back-gql/graphql';
+import { ProductHitHistory } from '@common/back-gql/graphql';
 import { SearchHistoryHeaderUseCase } from '../use-case/search-history-header.use-case';
 
 interface ProductHistorySearchState {

@@ -1,18 +1,18 @@
 import { inject } from '@angular/core';
 import { HttpLink } from 'apollo-angular/http';
-import { ApolloClientOptions, from, InMemoryCache } from '@apollo/client/core';
+import { ApolloClientOptions, from, InMemoryCache, Operation, NextLink } from '@apollo/client/core';
 import { onError } from '@apollo/client/link/error';
 import { AuthenticationService } from './core/services/authentication.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { Notifications } from './core/constants/notifications.constants';
 
-export function createApollo(): ApolloClientOptions<any> {
+export function createApollo(): ApolloClientOptions<unknown> {
 	const httpLink = inject(HttpLink);
 	const notificationToastService = inject(NotificationToastService);
 
 	const authService = inject(AuthenticationService);
 
-	const authLink = (operation: any, forward: any) => {
+	const authLink = (operation: Operation, forward: NextLink) => {
 		const token = authService.getRefreshToken();
 		if (token) {
 			operation.setContext({
@@ -27,7 +27,7 @@ export function createApollo(): ApolloClientOptions<any> {
 	const errorLink = onError(({ graphQLErrors }) => {
 		if (graphQLErrors) {
 			for (const err of graphQLErrors) {
-				const extensions = err.extensions as Record<string, any> | undefined;
+				const extensions = err.extensions as Record<string, string | number> | undefined;
 				const status = extensions?.['status'] || extensions?.['code'];
 
 				if (status === 'UNAUTHENTICATED') {

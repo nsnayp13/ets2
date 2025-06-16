@@ -49,6 +49,7 @@ module.exports = [
 			'**/index.html',
 			'**/dxgrid/**/*',
 			'**/dx-instances-clients-facade.service.ts',
+			'**/dx-instances-user-ext-facade.service.ts',
 		],
 	},
 	{

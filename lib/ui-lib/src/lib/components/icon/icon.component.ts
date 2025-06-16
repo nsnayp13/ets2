@@ -1,6 +1,6 @@
 import { Component, Input, OnChanges, OnInit } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { AppIcons } from '../../../../../shared/src/lib/services/icons';
+import { AppIcons } from '@ets/shared';
 
 @Component({
 	selector: 'lib-icon',

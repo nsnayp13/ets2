@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { NotificationToastService } from '../../../../../../lib/shared/src/lib/services/notification-toast.service';
+import { NotificationToastService } from '@shared/services/notification-toast.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthSessionService {
@@ -8,7 +8,7 @@ export class AuthSessionService {
 
 	public notificationToastService = inject(NotificationToastService);
 
-	loginAsUser(id: number, email: string): void {
+	loginAsUser(id: string, email: string): void {
 		const sid = this.createSession({ id, email });
 		location.hash = `sid=${sid}`;
 		this.notificationToastService.addToast(`Запущенна сессия с пользователем ${email}`, 'ok');

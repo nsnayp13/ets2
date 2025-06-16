@@ -8,7 +8,7 @@ import {
 import { inject } from '@angular/core';
 import { catchError } from 'rxjs/operators';
 import { Observable, throwError } from 'rxjs';
-import { NotificationToastService } from '../../../../../../lib/service/src/lib/services/notification-toast.service';
+import { NotificationToastService } from '../../../../../../lib/shared/src/lib/services/notification-toast.service';
 import { Notifications } from '../constants/notifications.constants';
 
 export const errorInterceptor: HttpInterceptorFn = (

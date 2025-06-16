@@ -19,7 +19,7 @@ import { NgIf } from '@angular/common';
 import { NoticeComponent } from '@ui/components/notice/notice.component';
 import { InputComponent } from '@ui/components/inputs/input/input.component';
 import { Notifications } from '../../../core/constants/notifications.constants';
-import { NotificationToastService } from '../../../../../../../lib/service/src/lib/services/notification-toast.service';
+import { NotificationToastService } from '../../../../../../../lib/shared/src/lib/services/notification-toast.service';
 import { Theme } from '../../../shared/enums/theme.enum';
 import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
 

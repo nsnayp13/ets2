@@ -3,7 +3,7 @@ import { NgClass, NgIf } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
 import { IconComponent } from '../icon/icon.component';
 import { CaptionComponent } from '../typography/caption/caption.component';
-import { ImgboxDirective } from '@app/shared/directives/imgbox.directive';
+import { ImgboxDirective } from '../../../../../shared/src/lib/directives/imgbox.directive';
 
 @Component({
 	selector: 'lib-img',

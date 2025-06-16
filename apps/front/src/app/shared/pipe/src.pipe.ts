@@ -7,7 +7,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 export class SrcPipe implements PipeTransform {
 	constructor(private sanitizer: DomSanitizer) {}
 
-	transform(value: any): SafeResourceUrl | null {
+	transform(value: string | { src: string } | null): SafeResourceUrl | null {
 		if (!value) return null;
 
 		let rawSrc: string | null = null;

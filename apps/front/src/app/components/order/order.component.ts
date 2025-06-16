@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Order } from '@common/back-gql/graphql';
 import { ImgComponent } from '@ui/components/img/img.component';
-import { NumberFormatPipe } from '../../../../../../lib/shared/src/lib/pipes/number-format.pipe';
+import { NumberFormatPipe } from '@shared/pipes/number-format.pipe';
 
 @Component({
 	selector: 'ets-order',

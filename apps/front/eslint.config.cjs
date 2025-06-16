@@ -47,6 +47,8 @@ module.exports = [
 			'jest.config.ts',
 			'**/dev-extreme.ts',
 			'**/index.html',
+			'**/dxgrid/**/*',
+			'**/dx-instances-clients-facade.service.ts',
 		],
 	},
 	{

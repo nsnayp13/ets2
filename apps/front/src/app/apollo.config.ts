@@ -49,7 +49,7 @@ export function createApollo(): ApolloClientOptions<any> {
 		link: from([
 			errorLink,
 			authLink,
-			httpLink.create({ uri: 'http://localhost:3000/graphql' }),
+			httpLink.create({ uri: 'http://localhost:3000/api/graphql' }),
 		]),
 	};
 }

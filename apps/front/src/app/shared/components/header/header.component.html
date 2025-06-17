@@ -134,7 +134,7 @@
 								size="md"
 								placeholder="Поиск по названию, инн, email и тд"
 								(valueChange)="onValueChanged($event)"
-								[items]="this.accountSearchResult$ | async"
+								[items]="(this.accountSearchResult$ | async) ?? []"
 								[clear]="true"
 								(select)="onCategorySelect($event)"
 								class="w-full"

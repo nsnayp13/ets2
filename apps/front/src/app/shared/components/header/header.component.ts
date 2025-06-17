@@ -32,6 +32,7 @@ import { AuthSessionService } from '../../../core/services/auth-session.service'
 import { SessionService } from '../../../core/services/session.service';
 import { Client, ClientWithId, LoggedIn } from '../../interfaces/client-localstorage';
 import { Theme } from '../../enums/theme.enum';
+import { map } from 'rxjs/operators';
 
 @Component({
 	selector: 'ets-header',
@@ -64,7 +65,7 @@ import { Theme } from '../../enums/theme.enum';
 export class HeaderComponent implements OnInit {
 	public lastlogedIn$ = new BehaviorSubject<LoggedIn[]>([]);
 
-	private clientStorage: any;
+	private clientStorage: Client | null = null;
 
 	@ViewChild('popupMenu', { static: false }) popupMenu!: CardComponent;
 	@ViewChild('buttonRef', { static: false }) buttonRef: ElementRef | undefined;
@@ -72,7 +73,7 @@ export class HeaderComponent implements OnInit {
 	public notificationToastService = inject(NotificationToastService);
 
 	public productSearchResult$!: Observable<ProductSearch[]>;
-	public accountSearchResult$!: Observable<any>;
+	public accountSearchResult$!: Observable<{ id: number | string; name: string }[]>;
 	public productHistorySearchResult$!: Observable<ProductHitHistory[]>;
 
 	// Временно
@@ -105,9 +106,9 @@ export class HeaderComponent implements OnInit {
 	public currentTheme = this.localStorageSyncService.getThemeSignal();
 
 	ngOnInit() {
-		this.clientStorage = this.localStorage.getItem('client') ?? '{}';
+		this.clientStorage = this.localStorage.getItem('client');
 
-		if (this.clientStorage.logged_in) {
+		if (this.clientStorage?.logged_in) {
 			this.lastlogedIn$.next(this.clientStorage.logged_in);
 		}
 
@@ -171,7 +172,9 @@ export class HeaderComponent implements OnInit {
 		{ value: 'closed', label: 'Закрыт' },
 	];
 
-	onMarkupChange($event: string) {}
+	onMarkupChange(_event: string): void {
+		// TODO: Implement markup change handling if needed
+	}
 
 	categories = [
 		{ id: 1, name: 'Технический Центр ИНФОРКОМ ООО' },
@@ -180,7 +183,7 @@ export class HeaderComponent implements OnInit {
 		{ id: 4, name: 'Саратов-Терминал ООО' },
 	];
 
-	onCategorySelect(selectedItem: any) {
+	onCategorySelect(selectedItem: { id: number | string; name: string }): void {
 		console.log('Вы выбрали категорию:', selectedItem);
 	}
 
@@ -207,7 +210,7 @@ export class HeaderComponent implements OnInit {
 		this.router.navigate(['/auth/sign-in']).then();
 	}
 
-	searchProduct($event: any) {
+	searchProduct($event: string): void {
 		if ($event) {
 			this.productSearchResult$ = this.store.getProductSearch($event);
 		}
@@ -217,9 +220,16 @@ export class HeaderComponent implements OnInit {
 		this.productHistorySearchResult$ = this.store.getHistoryProductSearch();
 	}
 
-	onValueChanged($event: string) {
+	onValueChanged($event: string): void {
 		if ($event) {
-			this.accountSearchResult$ = this.store.getAccountSearch($event);
+			this.accountSearchResult$ = this.store.getAccountSearch($event).pipe(
+				map(accounts => {
+					return accounts.map(account => ({
+						id: account.id,
+						name: account.email,
+					}));
+				}),
+			);
 		}
 	}
 

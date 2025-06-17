@@ -23,7 +23,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LocalStorageService } from '../../../core/services/local-storage.service';
 import { SearchHeaderService } from './services/search-header.service';
 import { ProductHitHistory, ProductSearch } from '@common/back-gql/graphql';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, Observable, of, tap } from 'rxjs';
 import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-history/search-input-history.component';
 import { ProfileGraphqlService } from '../../graphql/profile/profile.graphql';
 import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
@@ -72,9 +72,11 @@ export class HeaderComponent implements OnInit {
 
 	public notificationToastService = inject(NotificationToastService);
 
-	public productSearchResult$!: Observable<ProductSearch[]>;
-	public accountSearchResult$!: Observable<{ id: number | string; name: string }[]>;
-	public productHistorySearchResult$!: Observable<ProductHitHistory[]>;
+	public productSearchResult$: Observable<ProductSearch[]> = of([]);
+	public accountSearchResult$: Observable<
+		{ id: number | string; email: string; name?: string }[]
+	> = of([]);
+	public productHistorySearchResult$: Observable<ProductHitHistory[]> = of([]);
 
 	// Временно
 	email = '';
@@ -109,6 +111,8 @@ export class HeaderComponent implements OnInit {
 		this.clientStorage = this.localStorage.getItem('client');
 
 		if (this.clientStorage?.logged_in) {
+			console.log('Logged in', this.clientStorage?.logged_in);
+
 			this.lastlogedIn$.next(this.clientStorage.logged_in);
 		}
 
@@ -183,7 +187,7 @@ export class HeaderComponent implements OnInit {
 		{ id: 4, name: 'Саратов-Терминал ООО' },
 	];
 
-	onCategorySelect(selectedItem: { id: number | string; name: string }): void {
+	onCategorySelect(selectedItem: { id: number | string; name?: string; email?: string }): void {
 		console.log('Вы выбрали категорию:', selectedItem);
 	}
 
@@ -223,10 +227,13 @@ export class HeaderComponent implements OnInit {
 	onValueChanged($event: string): void {
 		if ($event) {
 			this.accountSearchResult$ = this.store.getAccountSearch($event).pipe(
+				tap(value => {
+					console.log('value accountSearchResult$', value);
+				}),
 				map(accounts => {
 					return accounts.map(account => ({
 						id: account.id,
-						name: account.email,
+						email: account.email,
 					}));
 				}),
 			);
@@ -234,19 +241,27 @@ export class HeaderComponent implements OnInit {
 	}
 
 	private convertToClientWithId(
-		item: LoggedIn | { id: string | number; email: string },
+		item: LoggedIn | { id: string | number; email: string; name?: string },
 	): ClientWithId {
 		return {
 			id: String(item.id),
 			email: item.email,
+			name: item.name,
 			accountId: undefined,
 			role: undefined,
 		};
 	}
 
 	// Привести к нормальному типу
-	selectClient(item: LoggedIn | { id: string | number; email: string }) {
+	// selectClient(item: LoggedIn | { id: string | number; email: string; name?: string }) {
+
+	selectClient(item: LoggedIn | { id: string | number; email: string; name?: string }) {
+		console.log('selectClient item', item);
+
 		const clientWithId = this.convertToClientWithId(item);
+
+		console.log('clientWithId', clientWithId);
+
 		this.storeProfile.getProfile().subscribe(value => {
 			const clientStorage: Client | null = this.localStorage.getItem('client');
 
@@ -261,7 +276,7 @@ export class HeaderComponent implements OnInit {
 						...(loggedIn ?? []).filter(
 							(entry: LoggedIn) => entry.id !== clientWithId.id,
 						),
-						{ id: clientWithId.id, email: clientWithId.email },
+						{ id: clientWithId.id, email: clientWithId.email, name: clientWithId.name },
 					],
 					logged_in_as: {
 						id: clientWithId.id,
@@ -271,7 +286,17 @@ export class HeaderComponent implements OnInit {
 
 				this.localStorage.setItem('client', client);
 
-				this.authSession.loginAsUser(clientWithId.id, clientWithId.email);
+				console.log(
+					'clientWithId.id, clientWithId.email',
+					clientWithId.id,
+					clientWithId.email,
+					clientWithId.name,
+				);
+				this.authSession.loginAsUser(
+					clientWithId.id,
+					clientWithId.email,
+					clientWithId.name,
+				);
 
 				this.localStorageSyncService.updateUserEmail(clientWithId.email);
 				this.localStorageSyncService.userEmail();

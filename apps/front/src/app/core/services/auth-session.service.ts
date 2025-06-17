@@ -8,7 +8,7 @@ export class AuthSessionService {
 
 	public notificationToastService = inject(NotificationToastService);
 
-	loginAsUser(id: string, email: string): void {
+	loginAsUser(id: string, email: string, _name: string | undefined): void {
 		const sid = this.createSession({ id, email });
 		location.hash = `sid=${sid}`;
 		this.notificationToastService.addToast(`Запущенна сессия с пользователем ${email}`, 'ok');

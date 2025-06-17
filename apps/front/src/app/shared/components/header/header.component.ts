@@ -210,8 +210,8 @@ export class HeaderComponent implements OnInit {
 		this.router.navigate(['/auth/sign-in']).then();
 	}
 
-	searchProduct($event: string): void {
-		if ($event) {
+	searchProduct($event: unknown): void {
+		if ($event && typeof $event === 'string') {
 			this.productSearchResult$ = this.store.getProductSearch($event);
 		}
 	}

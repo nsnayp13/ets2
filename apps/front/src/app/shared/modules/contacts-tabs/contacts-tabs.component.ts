@@ -8,7 +8,7 @@ import { ButtonComponent } from '@ui/components/buttons/button/button.component'
 import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component';
 import { CardComponent } from '@ui/components/card/card.component';
 import { ImgComponent } from '@ui/components/img/img.component';
-import { GlobalService } from '../../../../../../common/global-service';
+import { GlobalService } from '@common/global-service';
 
 @Component({
 	selector: 'ets-contacts-tabs',

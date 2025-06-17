@@ -30,7 +30,7 @@ import { LocalStorageSyncService } from '../../../core/services/local-storage-sy
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
 import { SessionService } from '../../../core/services/session.service';
-import { Client, LoggedIn } from '../../interfaces/client-localstorage';
+import { Client, ClientWithId, LoggedIn } from '../../interfaces/client-localstorage';
 import { Theme } from '../../enums/theme.enum';
 
 @Component({
@@ -223,7 +223,20 @@ export class HeaderComponent implements OnInit {
 		}
 	}
 
-	selectClient(item: any) {
+	private convertToClientWithId(
+		item: LoggedIn | { id: string | number; email: string },
+	): ClientWithId {
+		return {
+			id: String(item.id),
+			email: item.email,
+			accountId: undefined,
+			role: undefined,
+		};
+	}
+
+	// Привести к нормальному типу
+	selectClient(item: LoggedIn | { id: string | number; email: string }) {
+		const clientWithId = this.convertToClientWithId(item);
 		this.storeProfile.getProfile().subscribe(value => {
 			const clientStorage: Client | null = this.localStorage.getItem('client');
 
@@ -235,40 +248,35 @@ export class HeaderComponent implements OnInit {
 					email: value.data.profile.email,
 					role: value.data.profile.role,
 					logged_in: [
-						...(loggedIn ?? []).filter((entry: LoggedIn) => entry.id !== item.id),
-						{ id: item.id, email: item.email },
+						...(loggedIn ?? []).filter(
+							(entry: LoggedIn) => entry.id !== clientWithId.id,
+						),
+						{ id: clientWithId.id, email: clientWithId.email },
 					],
-					logged_in_as: item
-						? {
-								id: item.id,
-								email: item.email,
-							}
-						: undefined,
+					logged_in_as: {
+						id: clientWithId.id,
+						email: clientWithId.email,
+					},
 				};
 
 				this.localStorage.setItem('client', client);
 
-				this.authSession.loginAsUser(item.id, item.email);
+				this.authSession.loginAsUser(clientWithId.id, clientWithId.email);
 
-				// this.notificationToastService.addToast(
-				// 	`Зашли под пользователем ${item.email}`,
-				// 	'ok',
-				// );
-
-				this.localStorageSyncService.updateUserEmail(item.email);
-				this.localStorageSyncService.userEmail(); // ??
+				this.localStorageSyncService.updateUserEmail(clientWithId.email);
+				this.localStorageSyncService.userEmail();
 
 				this.localStorageSyncService.setTheme(Theme.purple);
 				this.localStorageSyncService.setUserRole(value.data.profile.role);
 
-				this.lastlogedIn$.next(client.logged_in);
+				this.lastlogedIn$.next(client.logged_in ?? []);
 			}
 		});
 
 		this.isPopupOpen = false;
 	}
 
-	onSelectMenuItem($event: MouseEvent) {
+	onSelectMenuItem(_event: MouseEvent) {
 		this.isPopupOpen = false;
 	}
 

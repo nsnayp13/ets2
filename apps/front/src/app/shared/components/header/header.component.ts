@@ -23,7 +23,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LocalStorageService } from '../../../core/services/local-storage.service';
 import { SearchHeaderService } from './services/search-header.service';
 import { ProductHitHistory, ProductSearch } from '@common/back-gql/graphql';
-import { BehaviorSubject, Observable, of, tap } from 'rxjs';
+import { BehaviorSubject, Observable, of } from 'rxjs';
 import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-history/search-input-history.component';
 import { ProfileGraphqlService } from '../../graphql/profile/profile.graphql';
 import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
@@ -111,8 +111,6 @@ export class HeaderComponent implements OnInit {
 		this.clientStorage = this.localStorage.getItem('client');
 
 		if (this.clientStorage?.logged_in) {
-			console.log('Logged in', this.clientStorage?.logged_in);
-
 			this.lastlogedIn$.next(this.clientStorage.logged_in);
 		}
 
@@ -227,9 +225,6 @@ export class HeaderComponent implements OnInit {
 	onValueChanged($event: string): void {
 		if ($event) {
 			this.accountSearchResult$ = this.store.getAccountSearch($event).pipe(
-				tap(value => {
-					console.log('value accountSearchResult$', value);
-				}),
 				map(accounts => {
 					return accounts.map(account => ({
 						id: account.id,
@@ -256,11 +251,7 @@ export class HeaderComponent implements OnInit {
 	// selectClient(item: LoggedIn | { id: string | number; email: string; name?: string }) {
 
 	selectClient(item: LoggedIn | { id: string | number; email: string; name?: string }) {
-		console.log('selectClient item', item);
-
 		const clientWithId = this.convertToClientWithId(item);
-
-		console.log('clientWithId', clientWithId);
 
 		this.storeProfile.getProfile().subscribe(value => {
 			const clientStorage: Client | null = this.localStorage.getItem('client');
@@ -286,12 +277,6 @@ export class HeaderComponent implements OnInit {
 
 				this.localStorage.setItem('client', client);
 
-				console.log(
-					'clientWithId.id, clientWithId.email',
-					clientWithId.id,
-					clientWithId.email,
-					clientWithId.name,
-				);
 				this.authSession.loginAsUser(
 					clientWithId.id,
 					clientWithId.email,

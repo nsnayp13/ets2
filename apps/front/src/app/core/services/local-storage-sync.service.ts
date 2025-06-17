@@ -51,7 +51,6 @@ export class LocalStorageSyncService {
 		const originalSetItem = this.localStorage.setItem;
 
 		this.localStorage.setItem = (key, value) => {
-			const oldValue = this.localStorage.getItem(key);
 			originalSetItem.apply(this.localStorage, [key, value]);
 
 			if (key === 'theme') {

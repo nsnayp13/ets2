@@ -16,12 +16,12 @@ export class LocalStorageSyncService {
 	userRole = signal<string | null>(this.localStorage.getItem('userRole'));
 
 	// Добавить email
-	userEmail = signal<any>(this.userStore?.email);
+	userEmail = signal<string>(this.userStore?.email);
 
 	// userEmail = signal<string>('empty');
 	client = signal<any | null>(this.localStorage.getItem('client'));
 
-	public i: any = 1;
+	private i = 1;
 
 	constructor() {
 		this.initSync();

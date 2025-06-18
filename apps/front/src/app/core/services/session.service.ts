@@ -1,11 +1,17 @@
 import { Injectable, signal } from '@angular/core';
 import { SimpleEncryptionService } from '../../shared/services/simple-encryption.service';
+import { LoggedIn } from '../../shared/interfaces/client-localstorage';
+
+interface SessionData {
+	token: string;
+	user: LoggedIn;
+}
 
 @Injectable({
 	providedIn: 'root',
 })
 export class SessionService {
-	private sessionSignal = signal<any>(null);
+	private sessionSignal = signal<SessionData | null>(null);
 
 	constructor(private crypto: SimpleEncryptionService) {}
 
@@ -68,7 +74,7 @@ export class SessionService {
 		return this.sessionSignal()?.token ?? null;
 	}
 
-	getUser(): any {
+	getUser(): LoggedIn | null {
 		return this.sessionSignal()?.user ?? null;
 	}
 

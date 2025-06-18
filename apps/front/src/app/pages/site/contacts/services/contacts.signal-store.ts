@@ -39,13 +39,14 @@ export const ContactsStore = signalStore(
 				.reduce((map, user) => {
 					const key = Number(user.partner?.id);
 
-					if (!map.has(key)) {
-						map.set(key, []);
+					const existing = map.get(key);
+					if (existing) {
+						existing.push(user);
+					} else {
+						map.set(key, [user]);
 					}
-
-					map.get(key)!.push(user);
 					return map;
-				}, new Map<number, typeof userList>());
+				}, new Map<number, User[]>());
 
 			// Добавляем к партнёрам список пользователей
 			return partnerList.map(partner => ({

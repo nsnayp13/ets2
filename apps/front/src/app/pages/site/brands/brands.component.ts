@@ -6,6 +6,7 @@ import { ImgComponent } from '@ui/components/img/img.component';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { ActivatedRoute } from '@angular/router';
 import { SliderComponent } from '@ui/components/sliders/slider/slider.component';
+import { Brand } from './brands.service';
 
 @Component({
 	selector: 'ets-brands',
@@ -22,7 +23,7 @@ import { SliderComponent } from '@ui/components/sliders/slider/slider.component'
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BrandsComponent implements OnInit {
-	brands: any[] = [];
+	brands: Brand[] = [];
 
 	constructor(private route: ActivatedRoute) {}
 

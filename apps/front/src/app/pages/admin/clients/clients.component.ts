@@ -46,13 +46,14 @@ export class ClientsComponent implements OnInit, AfterViewInit {
 			.loadCSS('./assets/web-components/dev-extreme/browser/styles.css')
 			.subscribe();
 	}
-
+	// eslint-disable-next-line
 	dgInstance($event: any) {
 		setTimeout(() => {
 			this.dxInstancesClientsFacade.configureGrid($event, this.clientsData);
 		}, 100);
 	}
 
+	// eslint-disable-next-line
 	sbInstance($event: any) {
 		setTimeout(() => {
 			this.dxInstancesClientsFacade.configureSelectBox($event);

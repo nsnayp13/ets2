@@ -1,6 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { LocalStorageService } from './local-storage.service';
 import { Theme } from '../../shared/enums/theme.enum';
+import { Client } from '../../shared/interfaces/client-localstorage';
 
 @Injectable({ providedIn: 'root' })
 export class LocalStorageSyncService {
@@ -19,7 +20,7 @@ export class LocalStorageSyncService {
 	userEmail = signal<string>(this.userStore?.email);
 
 	// userEmail = signal<string>('empty');
-	client = signal<any | null>(this.localStorage.getItem('client'));
+	client = signal<Client | null>(this.localStorage.getItem('client'));
 
 	private i = 1;
 

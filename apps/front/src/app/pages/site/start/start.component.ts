@@ -46,7 +46,7 @@ export class StartComponent implements AfterViewInit {
 
 	constructor(
 		private componentFactoryResolver: ComponentFactoryResolver,
-		@Inject(PLATFORM_ID) platformId: any,
+		@Inject(PLATFORM_ID) platformId: object,
 	) {
 		this.isBrowser = isPlatformBrowser(platformId);
 

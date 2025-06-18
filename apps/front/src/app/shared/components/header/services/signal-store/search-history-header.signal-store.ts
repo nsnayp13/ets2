@@ -27,7 +27,7 @@ export const ProductHistorySearchStore = signalStore(
 				patchState(store, { loading: true });
 
 				productHistorySearchUseCase.execute().subscribe({
-					next: (result: any) => {
+					next: (result: ProductHitHistory[]) => {
 						updateState(store, '[ProductHistorySearch] История поиска в header', {
 							productHistorySearch: result ?? [],
 							loading: false,

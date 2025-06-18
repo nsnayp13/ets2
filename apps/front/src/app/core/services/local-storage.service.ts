@@ -11,7 +11,7 @@ export class LocalStorageService {
 
 	private isBrowser: boolean;
 
-	public constructor(@Inject(PLATFORM_ID) platformId: any) {
+	public constructor(@Inject(PLATFORM_ID) platformId: object) {
 		this.isBrowser = isPlatformBrowser(platformId);
 	}
 

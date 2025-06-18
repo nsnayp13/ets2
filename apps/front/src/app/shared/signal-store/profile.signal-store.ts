@@ -3,6 +3,7 @@ import { patchState, signalStore, withHooks, withMethods, withState } from '@ngr
 import { updateState, withDevtools } from '@angular-architects/ngrx-toolkit';
 import { ProfileUseCase } from '../use-cases/profile.use-case';
 import { ProfileModel } from '@common/back-gql/graphql';
+import { ApolloQueryResult } from '@apollo/client/core';
 
 interface ProfileState {
 	profile: ProfileModel[];
@@ -27,9 +28,9 @@ export const ProfileStore = signalStore(
 				patchState(store, { loading: true });
 
 				profileUseCase.execute().subscribe({
-					next: (result: any) => {
+					next: (result: ApolloQueryResult<{ profile: ProfileModel }>) => {
 						updateState(store, '[Profile] Поиск в header', {
-							profile: result ?? [],
+							profile: result.data?.profile ? [result.data.profile] : [],
 							loading: false,
 						});
 					},

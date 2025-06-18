@@ -33,7 +33,7 @@ export const OrdersStore = signalStore(
 				patchState(store, { loading: true });
 
 				ordersUseCase.execute().subscribe({
-					next: (result: any) => {
+					next: (result: Order[]) => {
 						updateState(store, '[Orders] Заказы', {
 							orders: result ?? [],
 							loading: false,

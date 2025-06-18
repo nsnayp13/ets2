@@ -27,7 +27,7 @@ export const ProductSearchStore = signalStore(
 				patchState(store, { loading: true });
 
 				productSearchUseCase.execute().subscribe({
-					next: (result: any) => {
+					next: (result: ProductSearch[]) => {
 						updateState(store, '[ProductSearch] Поиск в header', {
 							productSearch: result ?? [],
 							loading: false,

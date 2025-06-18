@@ -64,14 +64,14 @@ export const ContactsStore = signalStore(
 				patchState(store, { loading: true });
 
 				usersGraphqlService.getUsers().subscribe({
-					next: (result: any) => {
-						updateState(store, '[Contacts] Пользователи', {
+					next: result => {
+						updateState(store, '[Users] Пользователи', {
 							users: result.data?.users ?? [],
 							loading: false,
 						});
 					},
 					error: () => {
-						updateState(store, '[Contacts] Пользователи Ошибка', {
+						updateState(store, '[Users] Пользователи Ошибка', {
 							users: [],
 							loading: false,
 						});

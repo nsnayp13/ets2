@@ -3,12 +3,13 @@ import { filter } from 'rxjs';
 import { NavigationStart, Router } from '@angular/router';
 import { SessionService } from './session.service';
 import { LocalStorageService } from './local-storage.service';
+import { Client } from '../../shared/interfaces/client-localstorage';
 
 @Injectable({ providedIn: 'root' })
 export class HashRoutingService {
 	session = inject(SessionService);
 	localStorage = inject(LocalStorageService);
-	clientStorage: any;
+	clientStorage: Client | undefined;
 
 	constructor(private router: Router) {
 		this.router.events
@@ -21,14 +22,16 @@ export class HashRoutingService {
 
 					this.clientStorage = this.localStorage.getItem('client') ?? undefined;
 
-					const loggedAsId = this.clientStorage?.logged_in_as.id ?? '';
+					if (this.clientStorage?.logged_in_as?.id) {
+						const loggedAsId = this.clientStorage.logged_in_as.id ?? '';
 
-					if (loggedAsId) {
-						const sid = this.session.findSidByUserId(String(loggedAsId));
+						if (loggedAsId) {
+							const sid = this.session.findSidByUserId(String(loggedAsId));
 
-						if (sid && !url.hash) {
-							const newUrl = `${event.url}#sid=${sid}`;
-							this.router.navigateByUrl(newUrl, { replaceUrl: true });
+							if (sid && !url.hash) {
+								const newUrl = `${event.url}#sid=${sid}`;
+								this.router.navigateByUrl(newUrl, { replaceUrl: true });
+							}
 						}
 					}
 				}

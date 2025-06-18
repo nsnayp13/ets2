@@ -5,19 +5,13 @@ import { provideClientHydration } from '@angular/platform-browser';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideStore } from '@ngrx/store';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
-import {
-	DefaultDataServiceConfig,
-	HttpUrlGenerator,
-	provideEntityData,
-	withEffects,
-} from '@ngrx/data';
+import { DefaultDataServiceConfig, provideEntityData, withEffects } from '@ngrx/data';
 import { defaultDataServiceConfig, entityConfig } from './core/entity/entity-metadata';
 import { provideEffects } from '@ngrx/effects';
 import { provideServiceWorker } from '@angular/service-worker';
 import { IConfig, provideEnvironmentNgxMask } from 'ngx-mask';
 import { jwtInterceptor } from './core/interceptors/jwt.interceptor';
 import { JWT_OPTIONS, JwtHelperService } from '@auth0/angular-jwt';
-import { CustomHttpUrlGeneratorService } from './core/entity/custom-http-url-generator.service';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import {
 	AlertCircle,
@@ -70,7 +64,6 @@ export const appConfig: ApplicationConfig = {
 		{ provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },
 		{ provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
 		JwtHelperService,
-		{ provide: HttpUrlGenerator, useClass: CustomHttpUrlGeneratorService },
 		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor, errorInterceptor])),
 		provideApollo(createApollo),
 		provideEnvironmentNgxMask(maskConfig), // maskConfig

@@ -23,6 +23,32 @@ import 'moment/locale/ru';
 import { LazyLoadingScriptService } from '../user-ext/lazy-loading-scripts.service';
 import { TableColumn } from '@ui/components/tables/table/table.types';
 import { TableComponent } from '@ui/components/tables/table/table.component';
+import { ClientResponsibleReportResponseDto } from '@common/back/models/app/models/client-responsible-report-response-dto';
+
+interface ClientResponsibleReportResponseDtoWithCustomerId
+	extends ClientResponsibleReportResponseDto {
+	userCustomerId?: number | null;
+}
+
+interface BusinessActivityRow {
+	off: number;
+	plan: number | null;
+	fact: number | null;
+}
+
+interface ProcessedBusinessActivity extends ClientResponsibleReportResponseDto {
+	calls: BusinessActivityRow[];
+	fills: BusinessActivityRow[];
+	sells: BusinessActivityRow[];
+	callsOff: number;
+	fillsOff: number;
+	sellsOff: number;
+	callsOffProgress: number;
+	fillsOffProgress: number;
+	sellsOffProgress: number;
+	userCustomerId: number | null;
+	isOpen: boolean;
+}
 
 @Component({
 	selector: 'ets-business-activity',
@@ -56,10 +82,14 @@ import { TableComponent } from '@ui/components/tables/table/table.component';
 	],
 })
 export class BusinessActivityComponent implements OnInit, AfterViewInit {
-	public businessActivity: Observable<any[]> | undefined;
-	processedData$: Observable<any> | undefined;
+	public businessActivity:
+		| Observable<ClientResponsibleReportResponseDtoWithCustomerId[]>
+		| undefined;
+	processedData$: Observable<ProcessedBusinessActivity[]> | undefined;
 
-	public businessActivityData: Observable<any[]> | undefined;
+	public businessActivityData:
+		| Observable<ClientResponsibleReportResponseDtoWithCustomerId[]>
+		| undefined;
 	public progressValue = 50; // Начальное значение
 
 	columnsCalls: TableColumn[] = [
@@ -156,45 +186,14 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 	}
 
 	processData(
-		rawData: {
-			clientsNew: number;
-			clientsNewPlan: number;
-			callsClientsFDM: number;
-			callsClientsFDMPlan: number;
-			meetings: number;
-			meetingsPlan: number;
-			potentialPositive: number;
-			potentialPositivePlan: number;
-			potentialNegative: number;
-			potentialNegativePlan: number;
-			potentialFill: number;
-			potentialFillPlan: number;
-			clientsNowUnfilled: number;
-			clientsNowUnfilledPlan: number;
-			realizationClientsNew: number;
-			realizationClientsNewPlan: number;
-			realizationClientsNewSum: number;
-			realizationClientsNewSumPlan: number;
-			margin: number;
-			marginPlan: number;
-			user: string;
-			clientsNow: number;
-			userCustomerId: number;
-		}[],
-	) {
-		const calculateTableOff = (rows: { off: number; plan: number | null }[]) => {
-			// Фильтруем строки, где plan > 0
-			const rowsPlanFilled = rows.filter((i: any) => i.plan > 0);
-
-			// Если после фильтрации нет строк, возвращаем 0
+		rawData: ClientResponsibleReportResponseDtoWithCustomerId[],
+	): Observable<ProcessedBusinessActivity[]> {
+		const calculateTableOff = (rows: BusinessActivityRow[]) => {
+			const rowsPlanFilled = rows.filter((i: BusinessActivityRow) => (i.plan ?? 0) > 0);
 			if (rowsPlanFilled.length === 0) {
 				return 0;
 			}
-
-			// Рассчитываем сумму off
 			const off = rowsPlanFilled.reduce((total, item) => total + (item.off || 0), 0);
-
-			// Возвращаем результат, округленный до 2 знаков после запятой
 			return Math.round(off / rowsPlanFilled.length) || 0;
 		};
 
@@ -213,99 +212,102 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 			return calcRowOff(40, fact);
 		};
 
-		return new Observable<any>(observer => {
-			let data = [...rawData];
-
-			data = data.map(item => ({
+		return new Observable<ProcessedBusinessActivity[]>(observer => {
+			let processed: ProcessedBusinessActivity[] = rawData.map(item => ({
 				...item,
-
-				...{
-					calls: [
-						{
-							plan: item.clientsNewPlan,
-							fact: item.clientsNew,
-							off: calcRowOff(item.clientsNewPlan, item.clientsNew),
-						},
-						{
-							plan: item.callsClientsFDMPlan,
-							fact: item.callsClientsFDM,
-							off: calcRowOff(item.callsClientsFDMPlan, item.callsClientsFDM),
-						},
-						{
-							plan: item.meetingsPlan,
-							fact: item.meetings,
-							off: calcRowOff(item.meetingsPlan, item.meetings),
-						},
-					],
-					fills: [
-						{
-							plan: item.potentialPositivePlan,
-							fact: item.potentialPositive,
-							off: calcRowOff(item.potentialPositivePlan, item.potentialPositive),
-						},
-						{
-							plan: item.potentialNegativePlan,
-							fact: item.potentialNegative,
-							off: item.potentialNegative === 0 ? 100 : 0,
-						},
-						{
-							plan: item.potentialFillPlan,
-							fact: item.potentialFill,
-							off: calcRowOff(item.potentialFillPlan, item.potentialFill),
-						},
-						{
-							plan: item.clientsNow,
-							fact: item.clientsNow - item.clientsNowUnfilled,
-							off: calcRowOff(
-								item.clientsNow,
-								item.clientsNow - item.clientsNowUnfilled,
-							),
-						},
-					],
-					sells: [
-						{
-							plan: item.realizationClientsNewPlan,
-							fact: item.realizationClientsNew,
-							off: calcRowOff(
-								item.realizationClientsNewPlan,
-								item.realizationClientsNew,
-							),
-						},
-						{
-							plan: item.realizationClientsNewSumPlan,
-							fact: item.realizationClientsNewSum,
-							off: calcRowOff(
-								item.realizationClientsNewSumPlan,
-								item.realizationClientsNewSum,
-							),
-						},
-						{
-							plan: 40,
-							fact: item.margin,
-							off: calcMarginOff(item.margin),
-						},
-					],
-				},
+				calls: [
+					{
+						plan: item.clientsNewPlan,
+						fact: item.clientsNew,
+						off: calcRowOff(item.clientsNewPlan, item.clientsNew) as number,
+					},
+					{
+						plan: item.callsClientsFDMPlan,
+						fact: item.callsClientsFDM,
+						off: calcRowOff(item.callsClientsFDMPlan, item.callsClientsFDM) as number,
+					},
+					{
+						plan: item.meetingsPlan,
+						fact: item.meetings,
+						off: calcRowOff(item.meetingsPlan, item.meetings) as number,
+					},
+				],
+				fills: [
+					{
+						plan: item.potentialPositivePlan,
+						fact: item.potentialPositive,
+						off: calcRowOff(
+							item.potentialPositivePlan,
+							item.potentialPositive,
+						) as number,
+					},
+					{
+						plan: item.potentialNegativePlan,
+						fact: item.potentialNegative,
+						off: item.potentialNegative === 0 ? 100 : 0,
+					},
+					{
+						plan: item.potentialFillPlan,
+						fact: item.potentialFill,
+						off: calcRowOff(item.potentialFillPlan, item.potentialFill) as number,
+					},
+					{
+						plan: item.clientsNow,
+						fact: item.clientsNow - item.clientsNowUnfilled,
+						off: calcRowOff(
+							item.clientsNow,
+							item.clientsNow - item.clientsNowUnfilled,
+						) as number,
+					},
+				],
+				sells: [
+					{
+						plan: item.realizationClientsNewPlan,
+						fact: item.realizationClientsNew,
+						off: calcRowOff(
+							item.realizationClientsNewPlan,
+							item.realizationClientsNew,
+						) as number,
+					},
+					{
+						plan: item.realizationClientsNewSumPlan,
+						fact: item.realizationClientsNewSum,
+						off: calcRowOff(
+							item.realizationClientsNewSumPlan,
+							item.realizationClientsNewSum,
+						) as number,
+					},
+					{
+						plan: 40,
+						fact: item.margin,
+						off: calcMarginOff(item.margin) as number,
+					},
+				],
+				callsOff: 0,
+				fillsOff: 0,
+				sellsOff: 0,
+				callsOffProgress: 0,
+				fillsOffProgress: 0,
+				sellsOffProgress: 0,
+				userCustomerId: item.userCustomerId ?? null,
+				isOpen: false,
 			}));
 
-			data = data.map(item => ({
+			processed = processed.map(item => ({
 				...item,
-				...{
-					callsOff: calculateTableOff((item as any).calls),
-					fillsOff: calculateTableOff((item as any).fills),
-					sellsOff: calculateTableOff((item as any).sells),
-				},
-			}));
-			data = data.map((item: any) => ({
-				...item,
-				...{
-					callsOffProgress: Math.round(((item.callsOff ?? 0) / 300) * 100),
-					fillsOffProgress: Math.round(((item.fillsOff ?? 0) / 300) * 100),
-					sellsOffProgress: Math.round(((item.sellsOff ?? 0) / 300) * 100),
-				},
+				callsOff: calculateTableOff(item.calls),
+				fillsOff: calculateTableOff(item.fills),
+				sellsOff: calculateTableOff(item.sells),
 			}));
 
-			observer.next(data);
+			processed = processed.map(item => ({
+				...item,
+				callsOffProgress: Math.round(((item.callsOff ?? 0) / 300) * 100),
+				fillsOffProgress: Math.round(((item.fillsOff ?? 0) / 300) * 100),
+				sellsOffProgress: Math.round(((item.sellsOff ?? 0) / 300) * 100),
+			}));
+
+			observer.next(processed);
 		});
 	}
 
@@ -318,7 +320,7 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 			.subscribe();
 	}
 
-	toggleItem(item: any) {
+	toggleItem(item: { isOpen: boolean }) {
 		item.isOpen = !item.isOpen;
 	}
 

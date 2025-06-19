@@ -29,8 +29,6 @@ export class LocalStorageService {
 	public getItem<T>(key: string): T | null {
 		const item = this.isBrowser ? localStorage.getItem(key) : null;
 
-		console.log('item', item);
-
 		try {
 			return item ? JSON.parse(item) : null;
 		} catch (e) {

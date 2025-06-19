@@ -1,4 +1,4 @@
-// __fileName__.component.ts
+/* eslint-disable */
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { DxgridFacade } from './services/dxgrid.facade';
 import { DxgridUseCase } from './services/dxgrid.use-case';

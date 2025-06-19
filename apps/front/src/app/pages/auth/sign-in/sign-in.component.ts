@@ -19,7 +19,7 @@ import { NgIf } from '@angular/common';
 import { NoticeComponent } from '@ui/components/notice/notice.component';
 import { InputComponent } from '@ui/components/inputs/input/input.component';
 import { Notifications } from '../../../core/constants/notifications.constants';
-import { NotificationToastService } from '../../../core/services/notification-toast.service';
+import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { Theme } from '../../../shared/enums/theme.enum';
 import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
 
@@ -73,7 +73,7 @@ export class SignInComponent implements OnInit {
 			password: new FormControl<string>('', [Validators.required, Validators.minLength(8)]),
 		});
 
-		this.loginForm.valueChanges.pipe(untilDestroyed(this)).subscribe(value => {
+		this.loginForm.valueChanges.pipe(untilDestroyed(this)).subscribe(() => {
 			this.checkErrors();
 		});
 	}
@@ -123,16 +123,16 @@ export class SignInComponent implements OnInit {
 			});
 	}
 
-	onFocusLogin(e: any) {
+	onFocusLogin(_e: MouseEvent) {
 		this.isFocusedEmail = true;
 	}
 
-	onFocusPassword(e: any) {
+	onFocusPassword(_e: MouseEvent) {
 		this.isFocusedPassword = true;
 	}
 
 	// Клик вне input
-	onBlur(e: any) {
+	onBlur(_e: MouseEvent) {
 		// this.isFocusedEmail = false;
 		// this.isFocusedPassword = false;
 	}

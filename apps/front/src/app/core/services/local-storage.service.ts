@@ -11,13 +11,13 @@ export class LocalStorageService {
 
 	private isBrowser: boolean;
 
-	public constructor(@Inject(PLATFORM_ID) platformId: any) {
+	public constructor(@Inject(PLATFORM_ID) platformId: object) {
 		this.isBrowser = isPlatformBrowser(platformId);
 	}
 
-	public setItem(key: string, value: any): void {
+	public setItem(key: string, value: unknown): void {
 		try {
-			if (value) {
+			if (value !== undefined && value !== null) {
 				localStorage.setItem(key, JSON.stringify(value));
 				this.storageSub.next('changed');
 			}

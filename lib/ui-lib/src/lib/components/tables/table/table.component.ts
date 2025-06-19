@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { NumberFormatPipe } from '@app/shared/pipe/number-format.pipe';
-import { TableColumn } from '@ui/components/tables/table/table.types';
-
+import { NumberFormatPipe } from '../../../../../../shared/src/lib/pipes/number-format.pipe';
+import { TableColumn } from './table.types';
 
 @Component({
 	selector: 'lib-table',
@@ -17,7 +16,7 @@ export class TableComponent {
 	 */
 	@Input() data: any[] = [];
 	@Input() colorBorder = '';
-  @Input() numberColumnsFormat: string[] = []; // Поля, к которым применяется numberFormat
+	@Input() numberColumnsFormat: string[] = []; // Поля, к которым применяется numberFormat
 
 	/**
 	 * Конфигурация колонок.

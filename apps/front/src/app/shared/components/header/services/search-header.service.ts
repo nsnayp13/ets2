@@ -6,11 +6,7 @@ import {
 	GET_HISTORY_PRODUCT_SEARCH,
 	GET_PRODUCT_SEARCH,
 } from '../search-header.graphql';
-import {
-	AccountSearch,
-	ProductHitHistory,
-	ProductSearch,
-} from '../../../../../../../common/back-gql/graphql';
+import { AccountSearch, ProductHitHistory, ProductSearch } from '@common/back-gql/graphql';
 
 @Injectable({ providedIn: 'root' })
 export class SearchHeaderService {

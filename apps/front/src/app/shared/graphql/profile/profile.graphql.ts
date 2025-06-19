@@ -1,7 +1,7 @@
 import { Apollo } from 'apollo-angular';
 import { Injectable } from '@angular/core';
 import { GET_PROFILE } from './profile.query';
-import { ProfileModel } from '../../../../../../common/back-gql/graphql';
+import { ProfileModel } from '@common/back-gql/graphql';
 
 @Injectable({ providedIn: 'root' })
 export class ProfileGraphqlService {

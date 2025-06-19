@@ -16,7 +16,7 @@ import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
 import { TagComponent } from '../../tag/tag.component';
-import { TruncateTextDirective } from '@app/shared/directives/truncate-text.directive';
+import { TruncateTextDirective } from '../../../../../../shared/src/lib/directives/truncate-text.directive';
 import {
 	ProductHitHistory,
 	ProductSearch,

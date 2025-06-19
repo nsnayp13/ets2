@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { AppRoutes } from 'apps/common/routes';
+import { AppRoutes } from '@common/routes';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 

@@ -34,7 +34,7 @@ export class MenuComponent {
 
 	screenWidth: number | undefined;
 
-	constructor(@Inject(PLATFORM_ID) private platformId: any) {
+	constructor(@Inject(PLATFORM_ID) private platformId: object) {
 		this.isBrowser = isPlatformBrowser(this.platformId);
 
 		if (this.isBrowser) {
@@ -43,9 +43,9 @@ export class MenuComponent {
 	}
 
 	@HostListener('window:resize', ['$event'])
-	onResize(event: any) {
-		this.screenWidth = event.target.innerWidth;
-		if (this.screenWidth! >= 768) {
+	onResize(_event: UIEvent) {
+		this.screenWidth = window.innerWidth;
+		if (this.screenWidth >= 768) {
 			this.isMenuOpen = false;
 		}
 	}

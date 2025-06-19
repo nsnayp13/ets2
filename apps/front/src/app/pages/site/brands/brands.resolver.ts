@@ -1,13 +1,13 @@
 import { Injectable } from '@angular/core';
 import { Resolve } from '@angular/router';
 import { Observable } from 'rxjs';
-import { BrandsService } from './brands.service';
+import { BrandsService, Brand } from './brands.service';
 
 @Injectable({ providedIn: 'root' })
-export class BrandsResolver implements Resolve<any> {
+export class BrandsResolver implements Resolve<Brand[]> {
 	constructor(private brandService: BrandsService) {}
 
-	resolve(): Observable<any> {
+	resolve(): Observable<Brand[]> {
 		return this.brandService.getBrands();
 	}
 }

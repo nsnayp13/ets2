@@ -1,14 +1,14 @@
 import {
-  ChangeDetectionStrategy,
-  Component,
-  ContentChild,
-  ElementRef,
-  EventEmitter,
-  HostListener,
-  Input,
-  Output,
-  TemplateRef,
-  ViewChild,
+	ChangeDetectionStrategy,
+	Component,
+	ContentChild,
+	ElementRef,
+	EventEmitter,
+	HostListener,
+	Input,
+	Output,
+	TemplateRef,
+	ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { UntilDestroy } from '@ngneat/until-destroy';
@@ -19,7 +19,8 @@ export type searchType = 'user' | 'client' | undefined;
 
 interface SearchItem {
 	id: number | string;
-	name: string;
+	name?: string;
+	email?: string;
 }
 
 class IFilterOption {}
@@ -77,7 +78,7 @@ export class SearchInputComponent {
 		if (this.clear) {
 			input.value = '';
 		} else {
-			input.value = item.name;
+			input.value = item.name!;
 		}
 		// this.found = [];
 		this.select.emit(item);

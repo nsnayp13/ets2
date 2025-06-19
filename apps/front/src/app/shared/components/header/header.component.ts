@@ -15,23 +15,24 @@ import { LucideAngularModule } from 'lucide-angular';
 import { TagComponent } from '@ui/components/tag/tag.component';
 import { CardComponent } from '@ui/components/card/card.component';
 import { TooltipComponent } from '@ui/components/tooltip/tooltip.component';
-import { TruncateTextDirective } from '../../directives/truncate-text.directive';
+import { TruncateTextDirective } from '@shared/directives/truncate-text.directive';
 import { FormsModule } from '@angular/forms';
 import { SelectComponent } from '@ui/components/select/select.component';
 import { SearchInputComponent } from '@ui/components/inputs/search-input/search-input.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LocalStorageService } from '../../../core/services/local-storage.service';
 import { SearchHeaderService } from './services/search-header.service';
-import { ProductHitHistory, ProductSearch } from '../../../../../../common/back-gql/graphql';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { ProductHitHistory, ProductSearch } from '@common/back-gql/graphql';
+import { BehaviorSubject, Observable, of } from 'rxjs';
 import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-history/search-input-history.component';
 import { ProfileGraphqlService } from '../../graphql/profile/profile.graphql';
 import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
-import { NotificationToastService } from '../../../core/services/notification-toast.service';
+import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
 import { SessionService } from '../../../core/services/session.service';
-import { Client, LoggedIn } from '../../interfaces/client-localstorage';
+import { Client, ClientWithId, LoggedIn } from '../../interfaces/client-localstorage';
 import { Theme } from '../../enums/theme.enum';
+import { map } from 'rxjs/operators';
 
 @Component({
 	selector: 'ets-header',
@@ -64,16 +65,18 @@ import { Theme } from '../../enums/theme.enum';
 export class HeaderComponent implements OnInit {
 	public lastlogedIn$ = new BehaviorSubject<LoggedIn[]>([]);
 
-	private clientStorage: any;
+	private clientStorage: Client | null = null;
 
 	@ViewChild('popupMenu', { static: false }) popupMenu!: CardComponent;
 	@ViewChild('buttonRef', { static: false }) buttonRef: ElementRef | undefined;
 
 	public notificationToastService = inject(NotificationToastService);
 
-	public productSearchResult$!: Observable<ProductSearch[]>;
-	public accountSearchResult$!: Observable<any>;
-	public productHistorySearchResult$!: Observable<ProductHitHistory[]>;
+	public productSearchResult$: Observable<ProductSearch[]> = of([]);
+	public accountSearchResult$: Observable<
+		{ id: number | string; email: string; name?: string }[]
+	> = of([]);
+	public productHistorySearchResult$: Observable<ProductHitHistory[]> = of([]);
 
 	// Временно
 	email = '';
@@ -105,9 +108,9 @@ export class HeaderComponent implements OnInit {
 	public currentTheme = this.localStorageSyncService.getThemeSignal();
 
 	ngOnInit() {
-		this.clientStorage = this.localStorage.getItem('client') ?? '{}';
+		this.clientStorage = this.localStorage.getItem('client');
 
-		if (this.clientStorage.logged_in) {
+		if (this.clientStorage?.logged_in) {
 			this.lastlogedIn$.next(this.clientStorage.logged_in);
 		}
 
@@ -171,7 +174,9 @@ export class HeaderComponent implements OnInit {
 		{ value: 'closed', label: 'Закрыт' },
 	];
 
-	onMarkupChange($event: string) {}
+	onMarkupChange(_event: string): void {
+		// TODO: Implement markup change handling if needed
+	}
 
 	categories = [
 		{ id: 1, name: 'Технический Центр ИНФОРКОМ ООО' },
@@ -180,7 +185,7 @@ export class HeaderComponent implements OnInit {
 		{ id: 4, name: 'Саратов-Терминал ООО' },
 	];
 
-	onCategorySelect(selectedItem: any) {
+	onCategorySelect(selectedItem: { id: number | string; name?: string; email?: string }): void {
 		console.log('Вы выбрали категорию:', selectedItem);
 	}
 
@@ -207,8 +212,8 @@ export class HeaderComponent implements OnInit {
 		this.router.navigate(['/auth/sign-in']).then();
 	}
 
-	searchProduct($event: any) {
-		if ($event) {
+	searchProduct($event: unknown): void {
+		if ($event && typeof $event === 'string') {
 			this.productSearchResult$ = this.store.getProductSearch($event);
 		}
 	}
@@ -217,13 +222,37 @@ export class HeaderComponent implements OnInit {
 		this.productHistorySearchResult$ = this.store.getHistoryProductSearch();
 	}
 
-	onValueChanged($event: string) {
+	onValueChanged($event: string): void {
 		if ($event) {
-			this.accountSearchResult$ = this.store.getAccountSearch($event);
+			this.accountSearchResult$ = this.store.getAccountSearch($event).pipe(
+				map(accounts => {
+					return accounts.map(account => ({
+						id: account.id,
+						email: account.email,
+					}));
+				}),
+			);
 		}
 	}
 
-	selectClient(item: any) {
+	private convertToClientWithId(
+		item: LoggedIn | { id: string | number; email: string; name?: string },
+	): ClientWithId {
+		return {
+			id: String(item.id),
+			email: item.email,
+			name: item.name,
+			accountId: undefined,
+			role: undefined,
+		};
+	}
+
+	// Привести к нормальному типу
+	// selectClient(item: LoggedIn | { id: string | number; email: string; name?: string }) {
+
+	selectClient(item: LoggedIn | { id: string | number; email: string; name?: string }) {
+		const clientWithId = this.convertToClientWithId(item);
+
 		this.storeProfile.getProfile().subscribe(value => {
 			const clientStorage: Client | null = this.localStorage.getItem('client');
 
@@ -235,40 +264,39 @@ export class HeaderComponent implements OnInit {
 					email: value.data.profile.email,
 					role: value.data.profile.role,
 					logged_in: [
-						...(loggedIn ?? []).filter((entry: LoggedIn) => entry.id !== item.id),
-						{ id: item.id, email: item.email },
+						...(loggedIn ?? []).filter(
+							(entry: LoggedIn) => entry.id !== clientWithId.id,
+						),
+						{ id: clientWithId.id, email: clientWithId.email, name: clientWithId.name },
 					],
-					logged_in_as: item
-						? {
-								id: item.id,
-								email: item.email,
-							}
-						: undefined,
+					logged_in_as: {
+						id: clientWithId.id,
+						email: clientWithId.email,
+					},
 				};
 
 				this.localStorage.setItem('client', client);
 
-				this.authSession.loginAsUser(item.id, item.email);
+				this.authSession.loginAsUser(
+					clientWithId.id,
+					clientWithId.email,
+					clientWithId.name,
+				);
 
-				// this.notificationToastService.addToast(
-				// 	`Зашли под пользователем ${item.email}`,
-				// 	'ok',
-				// );
-
-				this.localStorageSyncService.updateUserEmail(item.email);
-				this.localStorageSyncService.userEmail(); // ??
+				this.localStorageSyncService.updateUserEmail(clientWithId.email);
+				this.localStorageSyncService.userEmail();
 
 				this.localStorageSyncService.setTheme(Theme.purple);
 				this.localStorageSyncService.setUserRole(value.data.profile.role);
 
-				this.lastlogedIn$.next(client.logged_in);
+				this.lastlogedIn$.next(client.logged_in ?? []);
 			}
 		});
 
 		this.isPopupOpen = false;
 	}
 
-	onSelectMenuItem($event: MouseEvent) {
+	onSelectMenuItem(_event: MouseEvent) {
 		this.isPopupOpen = false;
 	}
 

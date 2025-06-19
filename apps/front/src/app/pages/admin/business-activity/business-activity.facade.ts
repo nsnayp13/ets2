@@ -3,15 +3,16 @@ import { Observable } from 'rxjs';
 import { Injectable } from '@angular/core';
 import { EntityCollectionService, EntityServices } from '@ngrx/data';
 import moment from 'moment';
+import { ClientResponsibleReportResponseDto } from '@common/back/models/app/models/client-responsible-report-response-dto';
 
 @Injectable({
 	providedIn: 'root',
 })
 export class BusinessActivityFacade {
 	/** Управление потоком данных из кеша */
-	private businessActivityDataService: EntityCollectionService<any>;
+	private businessActivityDataService: EntityCollectionService<ClientResponsibleReportResponseDto>;
 	/** Данные из кеша */
-	public businessActivity$: Observable<any[]>;
+	public businessActivity$: Observable<ClientResponsibleReportResponseDto[]>;
 
 	constructor(entityServices: EntityServices) {
 		this.businessActivityDataService =
@@ -22,7 +23,7 @@ export class BusinessActivityFacade {
 		this.getClientsByDate(this.getCurrentMonth().detail);
 	}
 
-	updateClient(key: number, data: Partial<any>): void {
+	updateClient(key: number, data: Partial<ClientResponsibleReportResponseDto>): void {
 		const businessActivityUpdate = { id: key, ...data };
 		this.businessActivityDataService.update(businessActivityUpdate);
 	}

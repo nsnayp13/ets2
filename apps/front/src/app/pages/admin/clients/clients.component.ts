@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ClientsFacade } from './clients-facade';
-import { ClientResponsibleReportResponseDto } from '../../../../../../common/back/models/app/models/client-responsible-report-response-dto';
+import { ClientResponsibleReportResponseDto } from '@common/back/models/app/models/client-responsible-report-response-dto';
 import { DxInstancesClientsFacadeService } from './dx-instances-clients-facade.service';
 import { AsyncPipe, NgIf } from '@angular/common';
 import { TextComponent } from '@ui/components/typography/text/text.component';
@@ -46,13 +46,14 @@ export class ClientsComponent implements OnInit, AfterViewInit {
 			.loadCSS('./assets/web-components/dev-extreme/browser/styles.css')
 			.subscribe();
 	}
-
+	// eslint-disable-next-line
 	dgInstance($event: any) {
 		setTimeout(() => {
 			this.dxInstancesClientsFacade.configureGrid($event, this.clientsData);
 		}, 100);
 	}
 
+	// eslint-disable-next-line
 	sbInstance($event: any) {
 		setTimeout(() => {
 			this.dxInstancesClientsFacade.configureSelectBox($event);

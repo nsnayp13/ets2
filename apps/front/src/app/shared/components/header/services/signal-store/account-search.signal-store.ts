@@ -1,8 +1,8 @@
 import { inject } from '@angular/core';
 import { patchState, signalStore, withHooks, withMethods, withState } from '@ngrx/signals';
-import { AccountSearch } from '../../../../../../../../common/back-gql/graphql';
+import { AccountSearch } from '@common/back-gql/graphql';
 import { updateState, withDevtools } from '@angular-architects/ngrx-toolkit';
-import { SearchHeaderUseCase } from '../use-case/search-header.use-case';
+import { AccountSearchUseCase } from '../use-case/account-search.use-case';
 
 interface AccountSearchState {
 	selectClient: AccountSearch[];
@@ -20,14 +20,14 @@ export const AccountSearchStore = signalStore(
 	withDevtools('AccountSearchStore'),
 
 	withMethods(store => {
-		const selectClientUseCase = inject(SearchHeaderUseCase);
+		const selectClientUseCase = inject(AccountSearchUseCase);
 
 		return {
-			loadAccountSearch() {
+			loadAccountSearch(value: string) {
 				patchState(store, { loading: true });
 
-				selectClientUseCase.execute().subscribe({
-					next: (result: any) => {
+				selectClientUseCase.execute(value).subscribe({
+					next: (result: AccountSearch[]) => {
 						updateState(store, '[AccountSearch] Поиск по аккаунту в header', {
 							selectClient: result ?? [],
 							loading: false,
@@ -43,7 +43,8 @@ export const AccountSearchStore = signalStore(
 			},
 
 			loadAll() {
-				this.loadAccountSearch();
+				// Здесь нужно передать начальное значение для поиска, если необходимо
+				// this.loadAccountSearch('');
 			},
 		};
 	}),

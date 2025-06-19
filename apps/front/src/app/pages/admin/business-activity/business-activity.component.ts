@@ -23,32 +23,11 @@ import 'moment/locale/ru';
 import { LazyLoadingScriptService } from '../user-ext/lazy-loading-scripts.service';
 import { TableColumn } from '@ui/components/tables/table/table.types';
 import { TableComponent } from '@ui/components/tables/table/table.component';
-import { ClientResponsibleReportResponseDto } from '@common/back/models/app/models/client-responsible-report-response-dto';
-
-interface ClientResponsibleReportResponseDtoWithCustomerId
-	extends ClientResponsibleReportResponseDto {
-	userCustomerId?: number | null;
-}
-
-interface BusinessActivityRow {
-	off: number;
-	plan: number | null;
-	fact: number | null;
-}
-
-interface ProcessedBusinessActivity extends ClientResponsibleReportResponseDto {
-	calls: BusinessActivityRow[];
-	fills: BusinessActivityRow[];
-	sells: BusinessActivityRow[];
-	callsOff: number;
-	fillsOff: number;
-	sellsOff: number;
-	callsOffProgress: number;
-	fillsOffProgress: number;
-	sellsOffProgress: number;
-	userCustomerId: number | null;
-	isOpen: boolean;
-}
+import {
+	BusinessActivityRow,
+	ClientResponsibleReportResponseDtoWithCustomerId,
+	ProcessedBusinessActivity,
+} from './business-activity.interface';
 
 @Component({
 	selector: 'ets-business-activity',

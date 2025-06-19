@@ -20,7 +20,7 @@ export class AuthenticationService {
 	);
 
 	private getUserFromLocalStorage(): IUser | null {
-		const userData: any = JSON.stringify(this.localStorageService.getItem('user') ?? '');
+		const userData: string = JSON.stringify(this.localStorageService.getItem('user') ?? '');
 
 		if (userData) {
 			try {
@@ -35,7 +35,7 @@ export class AuthenticationService {
 
 	public user$: Observable<IUser | null> = this.userSubject.asObservable();
 
-	private refreshTokenTimeout: any | undefined;
+	private refreshTokenTimeout: number | undefined;
 
 	private readonly headers = new HttpHeaders()
 		.set('Accept', 'application/json')
@@ -52,7 +52,10 @@ export class AuthenticationService {
 		return this.userSubject.value;
 	}
 
-	private decodeToken(token: string): IUserToken | null {
+	private decodeToken(token: string | undefined): IUserToken | null {
+		if (!token) {
+			return null;
+		}
 		try {
 			const payload = JSON.parse(atob(token.split('.')[1]));
 			return { id: payload.id, email: payload.email, exp: payload.exp };
@@ -64,7 +67,7 @@ export class AuthenticationService {
 
 	public login(email: string, password: string) {
 		return this.http
-			.post<any>(
+			.post<IUser>(
 				`${environment.apiUrl}/auth/signin`,
 				{ email, password },
 				{
@@ -108,7 +111,7 @@ export class AuthenticationService {
 	}
 
 	// Сохранение токенов
-	public saveTokens(accessToken: string, refreshToken: string): void {
+	public saveTokens(accessToken: string, refreshToken: string | null | undefined): void {
 		this.localStorageService.setItem(this.ACCESS_TOKEN_KEY, accessToken);
 		this.localStorageService.setItem(this.REFRESH_TOKEN_KEY, refreshToken);
 	}
@@ -121,7 +124,7 @@ export class AuthenticationService {
 			throw new Error('No refresh token found (');
 		}
 
-		return this.http.post<any>(`${environment.apiUrl}/auth/refresh_token`, {}, {}).pipe(
+		return this.http.post<IUser>(`${environment.apiUrl}/auth/refresh_token`, {}, {}).pipe(
 			map(user => {
 				this.userSubject.next(user);
 
@@ -141,7 +144,7 @@ export class AuthenticationService {
 		);
 	}
 
-	getRefreshToken() {
+	getRefreshToken(): string | null {
 		return this.localStorageService.getItem(this.REFRESH_TOKEN_KEY); // Получаем refresh token
 	}
 
@@ -151,16 +154,19 @@ export class AuthenticationService {
 
 	private startRefreshTokenTimer() {
 		if (this.userValue?.exp) {
-			const exp = this.userValue?.exp; // decode token
+			const exp = this.userValue?.exp;
 			const expires = new Date(exp ?? 0 * 1000);
 			const timeout = expires.getTime() - Date.now() - 60 * 1000;
 
-			this.refreshTokenTimeout = setTimeout(() => this.refreshToken().subscribe(), timeout);
+			this.refreshTokenTimeout = setTimeout(
+				() => this.refreshToken().subscribe(),
+				timeout,
+			) as unknown as number;
 		}
 	}
 
-	isRefreshTokenExpired(): any {
-		const refreshToken: any = this.getRefreshToken();
+	isRefreshTokenExpired(): boolean {
+		const refreshToken: string | null = this.getRefreshToken();
 
 		// если нет токена
 		if (!refreshToken) {

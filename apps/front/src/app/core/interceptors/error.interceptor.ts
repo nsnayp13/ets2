@@ -12,9 +12,9 @@ import { NotificationToastService } from '@shared/services/notification-toast.se
 import { Notifications } from '../constants/notifications.constants';
 
 export const errorInterceptor: HttpInterceptorFn = (
-	req: HttpRequest<any>,
+	req: HttpRequest<unknown>,
 	next: HttpHandlerFn,
-): Observable<HttpEvent<any>> => {
+): Observable<HttpEvent<unknown>> => {
 	const notificationToastService = inject(NotificationToastService);
 
 	return next(req).pipe(

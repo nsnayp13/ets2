@@ -38,7 +38,7 @@ export class CartStore extends signalStore(
 				items: store.items(),
 				totalPrice: store.totalPrice(),
 			};
-			localStorageService.setItem(STORAGE_KEY, state);
+			localStorageService.setItem(STORAGE_KEY, JSON.stringify(state));
 		}
 
 		return {

@@ -145,7 +145,7 @@ export class AuthenticationService {
 		return this.localStorageService.getItem(this.REFRESH_TOKEN_KEY); // Получаем refresh token
 	}
 
-	getAccessToken() {
+	getAccessToken(): string | null {
 		return this.localStorageService.getItem(this.ACCESS_TOKEN_KEY); // Получаем refresh token
 	}
 

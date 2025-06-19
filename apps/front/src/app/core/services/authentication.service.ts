@@ -21,6 +21,7 @@ export class AuthenticationService {
 
 	private getUserFromLocalStorage(): IUser | null {
 		const userData: string = JSON.stringify(this.localStorageService.getItem('user') ?? '');
+		// const userData: string = this.localStorageService.getItem('users') ?? '';
 
 		if (userData) {
 			try {

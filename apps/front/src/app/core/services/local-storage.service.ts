@@ -15,9 +15,9 @@ export class LocalStorageService {
 		this.isBrowser = isPlatformBrowser(platformId);
 	}
 
-	public setItem(key: string, value: any): void {
+	public setItem(key: string, value: unknown): void {
 		try {
-			if (value) {
+			if (value !== undefined && value !== null) {
 				localStorage.setItem(key, JSON.stringify(value));
 				this.storageSub.next('changed');
 			}
@@ -28,6 +28,8 @@ export class LocalStorageService {
 
 	public getItem<T>(key: string): T | null {
 		const item = this.isBrowser ? localStorage.getItem(key) : null;
+
+		console.log('item', item);
 
 		try {
 			return item ? JSON.parse(item) : null;

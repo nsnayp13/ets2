@@ -4,18 +4,18 @@ import { Rule } from './Rule';
 
 @Entity({ schema: 'membership' })
 export class RoleRule {
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @ManyToOne({ entity: () => Role })
-  role!: Role;
+	@ManyToOne({ entity: () => Role })
+	role!: Role;
 
-  @ManyToOne({ entity: () => Rule })
-  rule!: Rule;
+	@ManyToOne({ entity: () => Rule })
+	rule!: Rule;
 
-  @Property()
-  read!: boolean;
+	@Property()
+	read!: boolean;
 
-  @Property()
-  write!: boolean;
+	@Property()
+	write!: boolean;
 }

@@ -9,6 +9,6 @@ import { CommonModule } from '@angular/common';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TagComponent {
-  @Input() size: 'xs' | 'sm' | 'md' | 'lg' = 'md';
-  @Input() bgColor: string = 'bg-gray-100';
+	@Input() size: 'xs' | 'sm' | 'md' | 'lg' = 'md';
+	@Input() bgColor: string = 'bg-gray-100';
 }

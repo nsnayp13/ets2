@@ -4,20 +4,20 @@ import { Role } from './Role';
 
 @Entity({ schema: 'app' })
 export class RoleModule {
-  [OptionalProps]?: 'readAccess' | 'writeAccess';
+	[OptionalProps]?: 'readAccess' | 'writeAccess';
 
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @ManyToOne({ entity: () => AppModule, nullable: true })
-  module?: AppModule;
+	@ManyToOne({ entity: () => AppModule, nullable: true })
+	module?: AppModule;
 
-  @ManyToOne({ entity: () => Role, nullable: true })
-  role?: Role;
+	@ManyToOne({ entity: () => Role, nullable: true })
+	role?: Role;
 
-  @Property({ default: false })
-  readAccess: boolean = false;
+	@Property({ default: false })
+	readAccess: boolean = false;
 
-  @Property({ default: false })
-  writeAccess: boolean = false;
+	@Property({ default: false })
+	writeAccess: boolean = false;
 }

@@ -17,33 +17,42 @@ import { CreateCallProviderDto } from '../models/create-call-provider-dto';
 
 @Injectable({ providedIn: 'root' })
 export class CallProviderService extends BaseService {
-  constructor(config: ApiConfiguration, http: HttpClient) {
-    super(config, http);
-  }
+	constructor(config: ApiConfiguration, http: HttpClient) {
+		super(config, http);
+	}
 
-  /** Path part for operation `callProviderControllerFindAll()` */
-  static readonly CallProviderControllerFindAllPath = '/api/call-provider';
+	/** Path part for operation `callProviderControllerFindAll()` */
+	static readonly CallProviderControllerFindAllPath = '/api/call-provider';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `callProviderControllerFindAll()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  callProviderControllerFindAll$Response(params?: CallProviderControllerFindAll$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<CreateCallProviderDto>>> {
-    return callProviderControllerFindAll(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `callProviderControllerFindAll()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	callProviderControllerFindAll$Response(
+		params?: CallProviderControllerFindAll$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<Array<CreateCallProviderDto>>> {
+		return callProviderControllerFindAll(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `callProviderControllerFindAll$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  callProviderControllerFindAll(params?: CallProviderControllerFindAll$Params, context?: HttpContext): Observable<Array<CreateCallProviderDto>> {
-    return this.callProviderControllerFindAll$Response(params, context).pipe(
-      map((r: StrictHttpResponse<Array<CreateCallProviderDto>>): Array<CreateCallProviderDto> => r.body)
-    );
-  }
-
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `callProviderControllerFindAll$Response()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	callProviderControllerFindAll(
+		params?: CallProviderControllerFindAll$Params,
+		context?: HttpContext,
+	): Observable<Array<CreateCallProviderDto>> {
+		return this.callProviderControllerFindAll$Response(params, context).pipe(
+			map(
+				(
+					r: StrictHttpResponse<Array<CreateCallProviderDto>>,
+				): Array<CreateCallProviderDto> => r.body,
+			),
+		);
+	}
 }

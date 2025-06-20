@@ -2,23 +2,23 @@ import { Entity, OptionalProps, PrimaryKey, Property } from '@mikro-orm/core';
 
 @Entity({ schema: 'cstmr' })
 export class FeedbackMessage {
-  [OptionalProps]?: 'dc' | 'isRead';
+	[OptionalProps]?: 'dc' | 'isRead';
 
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @Property({ nullable: true })
-  customerId?: number;
+	@Property({ nullable: true })
+	customerId?: number;
 
-  @Property({ nullable: true })
-  text?: string;
+	@Property({ nullable: true })
+	text?: string;
 
-  @Property({ length: 6, defaultRaw: 'now()' })
-  dc!: Date;
+	@Property({ length: 6, defaultRaw: 'now()' })
+	dc!: Date;
 
-  @Property({ nullable: true })
-  feedbackId?: number;
+	@Property({ nullable: true })
+	feedbackId?: number;
 
-  @Property({ default: false })
-  isRead: boolean = false;
+	@Property({ default: false })
+	isRead: boolean = false;
 }

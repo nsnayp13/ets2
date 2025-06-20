@@ -18,12 +18,12 @@ yarn nx up migrations
 
 ### Структура проекта
 
-apps/* - приложения
+apps/\* - приложения
 apps/front - angular сайта
 apps/back - nestjs + swagger
 apps/workers - воркеры заданий (bullmq, rabbitmq)
 
-lib/* - подключаемые библиотеки конфигов, типов, все что может шариться между apps
+lib/\* - подключаемые библиотеки конфигов, типов, все что может шариться между apps
 lib/types - общие интерфейсы для подключения в apps (response types)
 lib/dto - классы dto наследуемые от типов из lib/types для swagger
 

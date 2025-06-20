@@ -1,12 +1,11 @@
 .img-container {
-  @apply overflow-hidden rounded-sm;
+	@apply overflow-hidden rounded-sm;
 }
 
 .img {
-  @apply object-cover w-full h-full;
+	@apply object-cover w-full h-full;
 }
 
 .img-placeholder {
-  @apply flex items-center justify-center w-full h-full text-gray-500 text-sm;
+	@apply flex items-center justify-center w-full h-full text-gray-500 text-sm;
 }
-

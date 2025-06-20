@@ -1,34 +1,43 @@
-<div *ngIf="isOpen" class="modal-overlay fixed inset-0 z-50 flex modal-backdrop bg-black/50"
-     [ngClass]="getPositionClasses()"
-     (click)="onBackdropClick($event)">
+<div
+	*ngIf="isOpen"
+	class="modal-overlay fixed inset-0 z-50 flex modal-backdrop bg-black/50"
+	[ngClass]="getPositionClasses()"
+	(click)="onBackdropClick($event)"
+>
+	<div
+		class="bg-white rounded-md shadow-xl w-full"
+		[ngClass]="width"
+		(click)="$event.stopPropagation()"
+		[class.animate-fadeIn]="true"
+	>
+		<!-- Header -->
+		<div class="flex justify-between items-center p-4 border-b border-gray-200">
+			<h3 class="text-lg font-semibold">{{ title }}</h3>
+			<button
+				*ngIf="closable"
+				(click)="close.emit()"
+				class="text-gray-400 hover:text-gray-600 text-xl"
+			>
+				<lucide-icon name="x" class="w-5 h-5"></lucide-icon>
+			</button>
+		</div>
 
-  <div class="bg-white rounded-md shadow-xl w-full"
-       [ngClass]="width"
-       (click)="$event.stopPropagation()"
-       [class.animate-fadeIn]="true">
+		<!-- Content -->
+		<div class="p-4">
+			<ng-content></ng-content>
+		</div>
 
-    <!-- Header -->
-    <div class="flex justify-between items-center p-4 border-b border-gray-200">
-      <h3 class="text-lg font-semibold">{{ title }}</h3>
-      <button *ngIf="closable"
-              (click)="close.emit()"
-              class="text-gray-400 hover:text-gray-600 text-xl">
-        <lucide-icon name="x" class="w-5 h-5"></lucide-icon>
-      </button>
-    </div>
-
-    <!-- Content -->
-    <div class="p-4">
-      <ng-content></ng-content>
-    </div>
-
-    <!-- Footer -->
-    <div *ngIf="showFooter" class="flex justify-end gap-2 p-4 border-t border-gray-200">
-      <button class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
-              (click)="close.emit()">{{ cancelText }}</button>
-      <button class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-900"
-              (click)="save.emit()">{{ saveText }}</button>
-    </div>
-  </div>
+		<!-- Footer -->
+		<div *ngIf="showFooter" class="flex justify-end gap-2 p-4 border-t border-gray-200">
+			<button class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300" (click)="close.emit()">
+				{{ cancelText }}
+			</button>
+			<button
+				class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-900"
+				(click)="save.emit()"
+			>
+				{{ saveText }}
+			</button>
+		</div>
+	</div>
 </div>
-

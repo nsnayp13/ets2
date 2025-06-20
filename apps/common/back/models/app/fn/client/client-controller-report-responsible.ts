@@ -11,27 +11,31 @@ import { RequestBuilder } from '../../request-builder';
 import { ClientResponsibleReportResponseDto } from '../../models/client-responsible-report-response-dto';
 
 export interface ClientControllerReportResponsible$Params {
-
-/**
- * Первое число месяца
- */
-  period?: string;
+	/**
+	 * Первое число месяца
+	 */
+	period?: string;
 }
 
-export function clientControllerReportResponsible(http: HttpClient, rootUrl: string, params?: ClientControllerReportResponsible$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<ClientResponsibleReportResponseDto>>> {
-  const rb = new RequestBuilder(rootUrl, clientControllerReportResponsible.PATH, 'get');
-  if (params) {
-    rb.query('period', params.period, {});
-  }
+export function clientControllerReportResponsible(
+	http: HttpClient,
+	rootUrl: string,
+	params?: ClientControllerReportResponsible$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<Array<ClientResponsibleReportResponseDto>>> {
+	const rb = new RequestBuilder(rootUrl, clientControllerReportResponsible.PATH, 'get');
+	if (params) {
+		rb.query('period', params.period, {});
+	}
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Array<ClientResponsibleReportResponseDto>>;
-    })
-  );
+	return http
+		.request(rb.build({ responseType: 'json', accept: 'application/json', context }))
+		.pipe(
+			filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+			map((r: HttpResponse<any>) => {
+				return r as StrictHttpResponse<Array<ClientResponsibleReportResponseDto>>;
+			}),
+		);
 }
 
 clientControllerReportResponsible.PATH = '/api/client/reportResponsible';

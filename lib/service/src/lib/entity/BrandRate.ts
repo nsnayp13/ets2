@@ -4,15 +4,15 @@ import { Company } from './Company';
 
 @Entity({ schema: 'marketing' })
 export class BrandRate {
-  @ManyToOne({ entity: () => Brand, primary: true })
-  brand!: Brand;
+	@ManyToOne({ entity: () => Brand, primary: true })
+	brand!: Brand;
 
-  @Property()
-  rate!: number;
+	@Property()
+	rate!: number;
 
-  @PrimaryKey({ length: 4 })
-  date!: Date;
+	@PrimaryKey({ length: 4 })
+	date!: Date;
 
-  @ManyToOne({ entity: () => Company })
-  company!: Company;
+	@ManyToOne({ entity: () => Company })
+	company!: Company;
 }

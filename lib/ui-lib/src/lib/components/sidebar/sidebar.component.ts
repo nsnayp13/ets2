@@ -10,9 +10,7 @@ import { LucideAngularModule } from 'lucide-angular';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SidebarComponent {
-	@Input() menuItems = [
-		{ icon: 'home', label: 'Главная' },
-	];
+	@Input() menuItems = [{ icon: 'home', label: 'Главная' }];
 
 	isCollapsed = false;
 

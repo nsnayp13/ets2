@@ -43,7 +43,7 @@ module.exports = [
 					args: 'after-used',
 					argsIgnorePattern: '^_',
 				},
-			]
+			],
 		},
 	},
 	prettierConfig,

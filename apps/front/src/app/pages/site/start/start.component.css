@@ -1,34 +1,33 @@
 :host {
-  .load-table {
-    width: 200px;
-    margin-top: 20px;
-  }
+	.load-table {
+		width: 200px;
+		margin-top: 20px;
+	}
 }
 
 .slide {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 200px;
-  background-color: #4a90e2;
-  color: white;
-  font-size: 20px;
-  @apply rounded-sm;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 200px;
+	background-color: #4a90e2;
+	color: white;
+	font-size: 20px;
+	@apply rounded-sm;
 }
 
 .brands {
-  @apply hidden md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 w-full mt-6;
+	@apply hidden md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 w-full mt-6;
 }
 
 .brands__item {
-  @apply flex items-center justify-center;
+	@apply flex items-center justify-center;
 }
 
 .grid-cols-auto {
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
 
 .carousel {
-  @apply rounded-sm overflow-hidden;
+	@apply rounded-sm overflow-hidden;
 }
-

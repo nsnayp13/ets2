@@ -1,9 +1,9 @@
 {
-  "name": "db-config",
-  "$schema": "../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "lib/db-config/src",
-  "projectType": "library",
-  "tags": [],
-  "// targets": "to see all targets run: nx show project db-config --web",
-  "targets": {}
+	"name": "db-config",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"sourceRoot": "lib/db-config/src",
+	"projectType": "library",
+	"tags": [],
+	"// targets": "to see all targets run: nx show project db-config --web",
+	"targets": {}
 }

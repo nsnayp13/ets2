@@ -10,22 +10,26 @@ import { RequestBuilder } from '../../request-builder';
 
 import { UserExtDto } from '../../models/user-ext-dto';
 
-export interface UserExtControllerFindAll$Params {
-}
+export interface UserExtControllerFindAll$Params {}
 
-export function userExtControllerFindAll(http: HttpClient, rootUrl: string, params?: UserExtControllerFindAll$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<UserExtDto>>> {
-  const rb = new RequestBuilder(rootUrl, userExtControllerFindAll.PATH, 'get');
-  if (params) {
-  }
+export function userExtControllerFindAll(
+	http: HttpClient,
+	rootUrl: string,
+	params?: UserExtControllerFindAll$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<Array<UserExtDto>>> {
+	const rb = new RequestBuilder(rootUrl, userExtControllerFindAll.PATH, 'get');
+	if (params) {
+	}
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Array<UserExtDto>>;
-    })
-  );
+	return http
+		.request(rb.build({ responseType: 'json', accept: 'application/json', context }))
+		.pipe(
+			filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+			map((r: HttpResponse<any>) => {
+				return r as StrictHttpResponse<Array<UserExtDto>>;
+			}),
+		);
 }
 
 userExtControllerFindAll.PATH = '/api/user-ext';

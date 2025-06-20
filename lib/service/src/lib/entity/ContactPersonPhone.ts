@@ -3,18 +3,18 @@ import { ContactPerson } from './ContactPerson';
 
 @Entity({ schema: 'cstmr' })
 export class ContactPersonPhone {
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @ManyToOne({ entity: () => ContactPerson, nullable: true, ref: true })
-  contactPerson?: Ref<ContactPerson>;
+	@ManyToOne({ entity: () => ContactPerson, nullable: true, ref: true })
+	contactPerson?: Ref<ContactPerson>;
 
-  @Property({ columnType: 'int8', nullable: true })
-  phoneNumber?: string;
+	@Property({ columnType: 'int8', nullable: true })
+	phoneNumber?: string;
 
-  @Property({ nullable: true })
-  ext?: string;
+	@Property({ nullable: true })
+	ext?: string;
 
-  @Property({ nullable: true, default: false })
-  bonus?: boolean = false;
+	@Property({ nullable: true, default: false })
+	bonus?: boolean = false;
 }

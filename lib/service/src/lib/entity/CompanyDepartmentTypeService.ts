@@ -3,14 +3,17 @@ import { CompanyDepartment } from './CompanyDepartment';
 import { CompanyTypeService } from './CompanyTypeService';
 
 @Entity({ schema: 'cstmr' })
-@Unique({ name: 'company_department_type_service_idx', properties: ['companyDepartment', 'companyTypeService'] })
+@Unique({
+	name: 'company_department_type_service_idx',
+	properties: ['companyDepartment', 'companyTypeService'],
+})
 export class CompanyDepartmentTypeService {
-  @PrimaryKey({ columnType: 'int8' })
-  id!: string;
+	@PrimaryKey({ columnType: 'int8' })
+	id!: string;
 
-  @ManyToOne({ entity: () => CompanyDepartment, ref: true })
-  companyDepartment!: Ref<CompanyDepartment>;
+	@ManyToOne({ entity: () => CompanyDepartment, ref: true })
+	companyDepartment!: Ref<CompanyDepartment>;
 
-  @ManyToOne({ entity: () => CompanyTypeService, ref: true })
-  companyTypeService!: Ref<CompanyTypeService>;
+	@ManyToOne({ entity: () => CompanyTypeService, ref: true })
+	companyTypeService!: Ref<CompanyTypeService>;
 }

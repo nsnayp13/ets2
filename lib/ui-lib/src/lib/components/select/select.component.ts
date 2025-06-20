@@ -4,8 +4,8 @@ import { CaptionComponent } from '@ui/components/typography/caption/caption.comp
 import { ReactiveFormsModule } from '@angular/forms';
 
 interface SelectOption {
-  value: string;
-  label: string;
+	value: string;
+	label: string;
 }
 
 @Component({
@@ -17,16 +17,16 @@ interface SelectOption {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SelectComponent {
-  @Input() label: string = '';
-  @Input() size: 'sm' | 'md' | 'lg' = 'md';
-  @Input() data: SelectOption[] = [];
+	@Input() label: string = '';
+	@Input() size: 'sm' | 'md' | 'lg' = 'md';
+	@Input() data: SelectOption[] = [];
 
-  @Input() placeholder: string = 'Выберите вариант';
-  @Input() error: string = '';
-  @Output() selectionChange = new EventEmitter<string>();
+	@Input() placeholder: string = 'Выберите вариант';
+	@Input() error: string = '';
+	@Output() selectionChange = new EventEmitter<string>();
 
-  onDataChange(event: Event) {
-    const value = (event.target as HTMLSelectElement).value;
-    this.selectionChange.emit(value);
-  }
+	onDataChange(event: Event) {
+		const value = (event.target as HTMLSelectElement).value;
+		this.selectionChange.emit(value);
+	}
 }

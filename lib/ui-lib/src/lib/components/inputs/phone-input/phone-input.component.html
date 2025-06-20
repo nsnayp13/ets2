@@ -1,73 +1,82 @@
 <div class="dropdown">
-  <lib-caption size="1">{{ label }}</lib-caption>
+	<lib-caption size="1">{{ label }}</lib-caption>
 
-  <div class="input">
-<!--    <div-->
-<!--      class="input-prefix flex items-center gap-4 p-3 border rounded-sm w-fit cursor-pointer"-->
-<!--      (click)="toggleDropdown(); changeMask()">-->
+	<div class="input">
+		<!--    <div-->
+		<!--      class="input-prefix flex items-center gap-4 p-3 border rounded-sm w-fit cursor-pointer"-->
+		<!--      (click)="toggleDropdown(); changeMask()">-->
 
-<!--&lt;!&ndash;      <div class="container flex items-center gap-4">&ndash;&gt;-->
-<!--        &lt;!&ndash; Флаг &ndash;&gt;-->
-<!--        <div class="flag flex items-center">-->
-<!--          <lib-icon name="iconRuFlag" class="h-6 w-6"></lib-icon>-->
-<!--        </div>-->
+		<!--&lt;!&ndash;      <div class="container flex items-center gap-4">&ndash;&gt;-->
+		<!--        &lt;!&ndash; Флаг &ndash;&gt;-->
+		<!--        <div class="flag flex items-center">-->
+		<!--          <lib-icon name="iconRuFlag" class="h-6 w-6"></lib-icon>-->
+		<!--        </div>-->
 
-<!--        &lt;!&ndash; Код страны &ndash;&gt;-->
-<!--      <div class="code text-lg font-medium">+7</div>-->
+		<!--        &lt;!&ndash; Код страны &ndash;&gt;-->
+		<!--      <div class="code text-lg font-medium">+7</div>-->
 
-<!--      &lt;!&ndash; Стрелка &ndash;&gt;-->
-<!--      <div class="arrow flex items-center text-gray-500 text-lg">-->
-<!--        &#x25BC; &lt;!&ndash; ▼ Unicode-символ стрелки вниз &ndash;&gt;-->
-<!--      </div>-->
-<!--&lt;!&ndash;      </div>&ndash;&gt;-->
+		<!--      &lt;!&ndash; Стрелка &ndash;&gt;-->
+		<!--      <div class="arrow flex items-center text-gray-500 text-lg">-->
+		<!--        &#x25BC; &lt;!&ndash; ▼ Unicode-символ стрелки вниз &ndash;&gt;-->
+		<!--      </div>-->
+		<!--&lt;!&ndash;      </div>&ndash;&gt;-->
 
-<!--    </div>-->
+		<!--    </div>-->
 
-  <div>
-    <div class="input-prefix flex items-center gap-2 p-3 border rounded-sm w-fit cursor-pointer"
-         (click)="toggleDropdown(); changeMask()">
-      <!-- Флаг -->
-      <div class="flag flex items-center">
-        <img src="https://flagcdn.com/w40/ru.png" alt="Flag" class="h-6 w-6 rounded-full">
-      </div>
+		<div>
+			<div
+				class="input-prefix flex items-center gap-2 p-3 border rounded-sm w-fit cursor-pointer"
+				(click)="toggleDropdown(); changeMask()"
+			>
+				<!-- Флаг -->
+				<div class="flag flex items-center">
+					<img
+						src="https://flagcdn.com/w40/ru.png"
+						alt="Flag"
+						class="h-6 w-6 rounded-full"
+					/>
+				</div>
 
-      <!-- Код страны -->
-      <div class="code text-lg font-medium">+7</div>
+				<!-- Код страны -->
+				<div class="code text-lg font-medium">+7</div>
 
-      <!-- Стрелка -->
-      <div class="arrow flex items-center text-gray-500 text-lg">
-        &#x25BC; <!-- ▼ Unicode-символ стрелки вниз -->
-      </div>
-    </div>
-  </div>
+				<!-- Стрелка -->
+				<div class="arrow flex items-center text-gray-500 text-lg">
+					&#x25BC;
+					<!-- ▼ Unicode-символ стрелки вниз -->
+				</div>
+			</div>
+		</div>
 
+		<input
+			[type]="type"
+			[placeholder]="placeholder"
+			[value]="value"
+			[disabled]="disabled"
+			[maxLength]="maxlength"
+			(input)="onChange($any($event.target).value)"
+			(blur)="onTouched()"
+			class="{{ error ? size + ' error' : size }}"
+			[attr.inputmode]="'numeric'"
+			type="text"
+			[validation]="true"
+			[mask]="mask"
+			[showMaskTyped]="mask !== ''"
+			#input
+		/>
+		<lib-icon
+			*ngIf="input.value && !disabled"
+			height="12"
+			name="close"
+			(click)="input.value = ''; onChange('')"
+		></lib-icon>
+	</div>
+	<lib-caption class="error">{{ error }}</lib-caption>
 
-
-    <input [type]="type"
-           [placeholder]="placeholder"
-           [value]="value"
-           [disabled]="disabled"
-           [maxLength]="maxlength"
-           (input)="onChange($any($event.target).value)"
-           (blur)="onTouched()"
-           class="{{ error ? size + ' error' : size }}"
-           [attr.inputmode]="'numeric'"
-           type="text"
-           [validation]="true"
-           [mask]="mask"
-           [showMaskTyped]="mask !== ''"
-           #input
-    />
-    <lib-icon *ngIf="input.value && !disabled" height="12" name="close"
-              (click)="input.value = ''; onChange('')"></lib-icon>
-
-  </div>
-  <lib-caption class="error">{{ error }}</lib-caption>
-
-  <div *ngIf="isOpen" class="dropdown-content">
-    <div *ngFor="let option of options" (click)="selectOption(option)">
-      {{ option }}
-    </div>
-<!--    <ng-content></ng-content>-->
-  </div>
+	<div *ngIf="isOpen" class="dropdown-content">
+		<div *ngFor="let option of options" (click)="selectOption(option)">
+			{{ option }}
+		</div>
+		<!--    <ng-content></ng-content>-->
+	</div>
 </div>

@@ -11,23 +11,26 @@ import { RequestBuilder } from '../../request-builder';
 import { UserCreateDto } from '../../models/user-create-dto';
 
 export interface UserControllerUserCreate$Params {
-      body: UserCreateDto
+	body: UserCreateDto;
 }
 
-export function userControllerUserCreate(http: HttpClient, rootUrl: string, params: UserControllerUserCreate$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
-  const rb = new RequestBuilder(rootUrl, userControllerUserCreate.PATH, 'post');
-  if (params) {
-    rb.body(params.body, 'application/json');
-  }
+export function userControllerUserCreate(
+	http: HttpClient,
+	rootUrl: string,
+	params: UserControllerUserCreate$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<void>> {
+	const rb = new RequestBuilder(rootUrl, userControllerUserCreate.PATH, 'post');
+	if (params) {
+		rb.body(params.body, 'application/json');
+	}
 
-  return http.request(
-    rb.build({ responseType: 'text', accept: '*/*', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
-    })
-  );
+	return http.request(rb.build({ responseType: 'text', accept: '*/*', context })).pipe(
+		filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+		map((r: HttpResponse<any>) => {
+			return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
+		}),
+	);
 }
 
 userControllerUserCreate.PATH = '/api/users';

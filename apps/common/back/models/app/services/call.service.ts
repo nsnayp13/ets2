@@ -16,33 +16,38 @@ import { CallControllerMango$Params } from '../fn/call/call-controller-mango';
 
 @Injectable({ providedIn: 'root' })
 export class CallService extends BaseService {
-  constructor(config: ApiConfiguration, http: HttpClient) {
-    super(config, http);
-  }
+	constructor(config: ApiConfiguration, http: HttpClient) {
+		super(config, http);
+	}
 
-  /** Path part for operation `callControllerMango()` */
-  static readonly CallControllerMangoPath = '/api/call/mango';
+	/** Path part for operation `callControllerMango()` */
+	static readonly CallControllerMangoPath = '/api/call/mango';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `callControllerMango()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  callControllerMango$Response(params?: CallControllerMango$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
-    return callControllerMango(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `callControllerMango()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	callControllerMango$Response(
+		params?: CallControllerMango$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<void>> {
+		return callControllerMango(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `callControllerMango$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  callControllerMango(params?: CallControllerMango$Params, context?: HttpContext): Observable<void> {
-    return this.callControllerMango$Response(params, context).pipe(
-      map((r: StrictHttpResponse<void>): void => r.body)
-    );
-  }
-
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `callControllerMango$Response()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	callControllerMango(
+		params?: CallControllerMango$Params,
+		context?: HttpContext,
+	): Observable<void> {
+		return this.callControllerMango$Response(params, context).pipe(
+			map((r: StrictHttpResponse<void>): void => r.body),
+		);
+	}
 }

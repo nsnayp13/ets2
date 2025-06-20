@@ -11,27 +11,31 @@ import { RequestBuilder } from '../../request-builder';
 import { SignInDto } from '../../models/sign-in-dto';
 
 export interface AuthControllerSignin$Params {
-  
-    /**
-     * Логопас
-     */
-    body: SignInDto
+	/**
+	 * Логопас
+	 */
+	body: SignInDto;
 }
 
-export function authControllerSignin(http: HttpClient, rootUrl: string, params: AuthControllerSignin$Params, context?: HttpContext): Observable<StrictHttpResponse<string>> {
-  const rb = new RequestBuilder(rootUrl, authControllerSignin.PATH, 'post');
-  if (params) {
-    rb.body(params.body, 'application/json');
-  }
+export function authControllerSignin(
+	http: HttpClient,
+	rootUrl: string,
+	params: AuthControllerSignin$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<string>> {
+	const rb = new RequestBuilder(rootUrl, authControllerSignin.PATH, 'post');
+	if (params) {
+		rb.body(params.body, 'application/json');
+	}
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<string>;
-    })
-  );
+	return http
+		.request(rb.build({ responseType: 'json', accept: 'application/json', context }))
+		.pipe(
+			filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+			map((r: HttpResponse<any>) => {
+				return r as StrictHttpResponse<string>;
+			}),
+		);
 }
 
 authControllerSignin.PATH = '/api/auth/signin';

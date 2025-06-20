@@ -1,31 +1,31 @@
 .select-base {
-  @apply block w-full border rounded-sm shadow-sm focus:ring-blue-500 focus:border-blue-500;
+	@apply block w-full border rounded-sm shadow-sm focus:ring-blue-500 focus:border-blue-500;
 }
 
 .sm {
-  @apply p-1 text-sm;
+	@apply p-1 text-sm;
 }
 
 .md {
-  @apply p-2 text-base;
+	@apply p-2 text-base;
 }
 
 .lg {
-  @apply p-3 text-lg;
+	@apply p-3 text-lg;
 }
 
 .select-wrapper {
-  @apply mt-2 w-full;
+	@apply mt-2 w-full;
 }
 
 .error-text {
-  @apply text-red-500 text-xs mt-1;
+	@apply text-red-500 text-xs mt-1;
 }
 
 .custom-select {
-  @apply text-gray-700;
+	@apply text-gray-700;
 }
 
 .custom-select option[disabled][selected] {
-  color: gray;
+	color: gray;
 }

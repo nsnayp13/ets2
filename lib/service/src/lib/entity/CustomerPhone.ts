@@ -3,12 +3,12 @@ import { Customer } from './Customer';
 
 @Entity({ schema: 'cstmr' })
 export class CustomerPhone {
-  @ManyToOne({ entity: () => Customer })
-  customer!: Customer;
+	@ManyToOne({ entity: () => Customer })
+	customer!: Customer;
 
-  @Property({ columnType: 'int8' })
-  phoneNumber!: string;
+	@Property({ columnType: 'int8' })
+	phoneNumber!: string;
 
-  @PrimaryKey({ columnType: 'int8' })
-  id!: string;
+	@PrimaryKey({ columnType: 'int8' })
+	id!: string;
 }

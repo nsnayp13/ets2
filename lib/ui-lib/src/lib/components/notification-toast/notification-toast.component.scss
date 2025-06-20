@@ -1,16 +1,16 @@
 @use 'apps/front/src/styles/colors.scss' as *;
 
 :host {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  width: 298px;
-  z-index: 999999999;
+	position: fixed;
+	bottom: 20px;
+	right: 20px;
+	width: 298px;
+	z-index: 999999999;
 
-  .toast-list {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    width: 100%;
-  }
+	.toast-list {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		width: 100%;
+	}
 }

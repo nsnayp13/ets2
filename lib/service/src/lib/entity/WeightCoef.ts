@@ -3,18 +3,18 @@ import { TransportRoute } from './TransportRoute';
 
 @Entity({ schema: 'ordr' })
 export class WeightCoef {
-  @ManyToOne({ entity: () => TransportRoute, primary: true })
-  route!: TransportRoute;
+	@ManyToOne({ entity: () => TransportRoute, primary: true })
+	route!: TransportRoute;
 
-  @PrimaryKey({ columnType: 'float4' })
-  whtFrom!: number;
+	@PrimaryKey({ columnType: 'float4' })
+	whtFrom!: number;
 
-  @PrimaryKey({ columnType: 'float4' })
-  whtTo!: number;
+	@PrimaryKey({ columnType: 'float4' })
+	whtTo!: number;
 
-  @Property({ columnType: 'numeric', nullable: true })
-  coef?: string;
+	@Property({ columnType: 'numeric', nullable: true })
+	coef?: string;
 
-  @Property({ columnType: 'int2', nullable: true })
-  deliveryDays?: number;
+	@Property({ columnType: 'int2', nullable: true })
+	deliveryDays?: number;
 }

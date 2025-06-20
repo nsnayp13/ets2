@@ -49,10 +49,10 @@ import { KitMainEntity } from '../../../../apps/back/src/app/service/kit/kit-mai
 import { KitEntity } from '../../../../apps/back/src/app/service/kit/kit.entity';
 import { ComplexReplaceEntity } from '../../../../apps/back/src/app/service/complex/complex-replace.entity';
 import { AssociatedEntity } from '../../../../apps/back/src/app/service/associated/associated';
-import {LoyaltyEntity} from "../../../../apps/back/src/app/service/loyalty/loyalty.entity";
-import {LoyaltyBrandRateEntity} from "../../../../apps/back/src/app/service/loyalty/loyalty-brand-rate.entity";
-import {BasketEntity} from "../../../../apps/back/src/app/service/order/basket.entity";
-import {LoyaltyProductEntity} from "../../../../apps/back/src/app/service/loyalty/loyalty-product.entity";
+import { LoyaltyEntity } from '../../../../apps/back/src/app/service/loyalty/loyalty.entity';
+import { LoyaltyBrandRateEntity } from '../../../../apps/back/src/app/service/loyalty/loyalty-brand-rate.entity';
+import { BasketEntity } from '../../../../apps/back/src/app/service/order/basket.entity';
+import { LoyaltyProductEntity } from '../../../../apps/back/src/app/service/loyalty/loyalty-product.entity';
 
 let envPath = process.env.LOCAL_ROOT_PATH
 	? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env')
@@ -120,10 +120,10 @@ export const microOrmConfigDev: Options = {
 		KitMainEntity,
 		ComplexReplaceEntity,
 		AssociatedEntity,
-    LoyaltyEntity,
-    LoyaltyBrandRateEntity,
-    BasketEntity,
-    LoyaltyProductEntity
+		LoyaltyEntity,
+		LoyaltyBrandRateEntity,
+		BasketEntity,
+		LoyaltyProductEntity,
 	],
 	forceUtcTimezone: true,
 	timezone: '+03:00',

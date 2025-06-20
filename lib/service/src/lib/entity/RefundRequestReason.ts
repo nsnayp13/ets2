@@ -2,9 +2,9 @@ import { Entity, PrimaryKey, Property } from '@mikro-orm/core';
 
 @Entity()
 export class RefundRequestReason {
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @Property()
-  name!: string;
+	@Property()
+	name!: string;
 }

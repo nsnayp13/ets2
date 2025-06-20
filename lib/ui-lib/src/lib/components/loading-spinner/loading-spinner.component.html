@@ -1,28 +1,35 @@
 <div class="flex items-center justify-center">
-  <ng-container *ngIf="customTemplate; else defaultSpinner">
-    <ng-content></ng-content>
-  </ng-container>
+	<ng-container *ngIf="customTemplate; else defaultSpinner">
+		<ng-content></ng-content>
+	</ng-container>
 
-  <ng-template #defaultSpinner>
-    <svg
-      [ngClass]="[size, color, getIconClasses()]"
-      class="fill-current"
-      viewBox="0 0 24 24"
-    >
-      <ng-container *ngIf="icon === 'spinner'">
-        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8z"></path>
-      </ng-container>
+	<ng-template #defaultSpinner>
+		<svg [ngClass]="[size, color, getIconClasses()]" class="fill-current" viewBox="0 0 24 24">
+			<ng-container *ngIf="icon === 'spinner'">
+				<circle
+					class="opacity-25"
+					cx="12"
+					cy="12"
+					r="10"
+					stroke="currentColor"
+					stroke-width="4"
+				></circle>
+				<path
+					class="opacity-75"
+					fill="currentColor"
+					d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8z"
+				></path>
+			</ng-container>
 
-      <ng-container *ngIf="icon === 'dots'">
-        <circle cx="5" cy="12" r="2"></circle>
-        <circle cx="12" cy="12" r="2"></circle>
-        <circle cx="19" cy="12" r="2"></circle>
-      </ng-container>
+			<ng-container *ngIf="icon === 'dots'">
+				<circle cx="5" cy="12" r="2"></circle>
+				<circle cx="12" cy="12" r="2"></circle>
+				<circle cx="19" cy="12" r="2"></circle>
+			</ng-container>
 
-      <ng-container *ngIf="icon === 'circle'">
-        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-      </ng-container>
-    </svg>
-  </ng-template>
+			<ng-container *ngIf="icon === 'circle'">
+				<circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+			</ng-container>
+		</svg>
+	</ng-template>
 </div>

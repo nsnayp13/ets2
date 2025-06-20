@@ -1,65 +1,73 @@
-import {Collection, Entity, ManyToMany, ManyToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
-import {DCurrency} from './DCurrency';
-import {Requisite} from './Requisite';
-import {UserEntity} from './UserEntity';
+import {
+	Collection,
+	Entity,
+	ManyToMany,
+	ManyToOne,
+	OptionalProps,
+	PrimaryKey,
+	Property,
+} from '@mikro-orm/core';
+import { DCurrency } from './DCurrency';
+import { Requisite } from './Requisite';
+import { UserEntity } from './UserEntity';
 
-@Entity({tableName: 'supplier'})
+@Entity({ tableName: 'supplier' })
 export class Supplier_Public {
-  [OptionalProps]?: 'currency' | 'dateChange' | 'isImport' | 'isPrepayment' | 'isWarehouse';
+	[OptionalProps]?: 'currency' | 'dateChange' | 'isImport' | 'isPrepayment' | 'isWarehouse';
 
-  @PrimaryKey({columnType: 'int8'})
-  id!: string;
+	@PrimaryKey({ columnType: 'int8' })
+	id!: string;
 
-  @Property({length: 6, defaultRaw: 'now()'})
-  dateChange!: Date;
+	@Property({ length: 6, defaultRaw: 'now()' })
+	dateChange!: Date;
 
-  @Property({columnType: 'text', nullable: true})
-  description?: string;
+	@Property({ columnType: 'text', nullable: true })
+	description?: string;
 
-  @ManyToOne({entity: () => DCurrency, fieldName: 'currency', default: 'RUB'})
-  currency!: DCurrency;
+	@ManyToOne({ entity: () => DCurrency, fieldName: 'currency', default: 'RUB' })
+	currency!: DCurrency;
 
-  @Property({nullable: true})
-  defermentPayment?: number;
+	@Property({ nullable: true })
+	defermentPayment?: number;
 
-  @Property({nullable: true})
-  shipment?: number;
+	@Property({ nullable: true })
+	shipment?: number;
 
-  @Property({nullable: true})
-  customs?: number;
+	@Property({ nullable: true })
+	customs?: number;
 
-  @Property({columnType: 'numeric', nullable: true})
-  baseDuty?: string;
+	@Property({ columnType: 'numeric', nullable: true })
+	baseDuty?: string;
 
-  @Property({columnType: 'int8', nullable: true})
-  companyId?: string;
+	@Property({ columnType: 'int8', nullable: true })
+	companyId?: string;
 
-  @ManyToOne({entity: () => UserEntity, nullable: true})
-  user?: UserEntity;
+	@ManyToOne({ entity: () => UserEntity, nullable: true })
+	user?: UserEntity;
 
-  @Property({default: true})
-  isWarehouse: boolean = true;
+	@Property({ default: true })
+	isWarehouse: boolean = true;
 
-  @Property({default: false})
-  isPrepayment: boolean = false;
+	@Property({ default: false })
+	isPrepayment: boolean = false;
 
-  @Property({columnType: 'numeric', nullable: true})
-  creditLimit?: string;
+	@Property({ columnType: 'numeric', nullable: true })
+	creditLimit?: string;
 
-  @Property({columnType: 'numeric', nullable: true})
-  orderSum?: string;
+	@Property({ columnType: 'numeric', nullable: true })
+	orderSum?: string;
 
-  @Property({default: false})
-  isImport: boolean = false;
+	@Property({ default: false })
+	isImport: boolean = false;
 
-  @Property({length: 255, nullable: true})
-  name?: string;
+	@Property({ length: 255, nullable: true })
+	name?: string;
 
-  @ManyToMany({
-    entity: () => Requisite,
-    pivotTable: 'suplier_contractor',
-    joinColumn: 'suplier_id',
-    inverseJoinColumn: 'contractor_id',
-  })
-  suplierContractor = new Collection<Requisite>(this);
+	@ManyToMany({
+		entity: () => Requisite,
+		pivotTable: 'suplier_contractor',
+		joinColumn: 'suplier_id',
+		inverseJoinColumn: 'contractor_id',
+	})
+	suplierContractor = new Collection<Requisite>(this);
 }

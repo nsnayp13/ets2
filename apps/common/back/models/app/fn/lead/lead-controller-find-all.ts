@@ -8,23 +8,24 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
+export interface LeadControllerFindAll$Params {}
 
-export interface LeadControllerFindAll$Params {
-}
+export function leadControllerFindAll(
+	http: HttpClient,
+	rootUrl: string,
+	params?: LeadControllerFindAll$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<void>> {
+	const rb = new RequestBuilder(rootUrl, leadControllerFindAll.PATH, 'get');
+	if (params) {
+	}
 
-export function leadControllerFindAll(http: HttpClient, rootUrl: string, params?: LeadControllerFindAll$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
-  const rb = new RequestBuilder(rootUrl, leadControllerFindAll.PATH, 'get');
-  if (params) {
-  }
-
-  return http.request(
-    rb.build({ responseType: 'text', accept: '*/*', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
-    })
-  );
+	return http.request(rb.build({ responseType: 'text', accept: '*/*', context })).pipe(
+		filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+		map((r: HttpResponse<any>) => {
+			return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
+		}),
+	);
 }
 
 leadControllerFindAll.PATH = '/api/lead';

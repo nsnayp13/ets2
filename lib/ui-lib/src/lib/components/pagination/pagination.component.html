@@ -1,26 +1,26 @@
 <div class="flex justify-center space-x-2 mt-4">
-  <button
-    (click)="changePage(currentPage - 1)"
-    [disabled]="currentPage === 1"
-    class="pagination-btn"
-  >
-    «
-  </button>
+	<button
+		(click)="changePage(currentPage - 1)"
+		[disabled]="currentPage === 1"
+		class="pagination-btn"
+	>
+		«
+	</button>
 
-  <button
-    *ngFor="let page of [].constructor(totalPages); let i = index"
-    (click)="changePage(i + 1)"
-    [ngClass]="{ 'active': currentPage === i + 1 }"
-    class="pagination-btn"
-  >
-    {{ i + 1 }}
-  </button>
+	<button
+		*ngFor="let page of [].constructor(totalPages); let i = index"
+		(click)="changePage(i + 1)"
+		[ngClass]="{ active: currentPage === i + 1 }"
+		class="pagination-btn"
+	>
+		{{ i + 1 }}
+	</button>
 
-  <button
-    (click)="changePage(currentPage + 1)"
-    [disabled]="currentPage === totalPages"
-    class="pagination-btn"
-  >
-    »
-  </button>
+	<button
+		(click)="changePage(currentPage + 1)"
+		[disabled]="currentPage === totalPages"
+		class="pagination-btn"
+	>
+		»
+	</button>
 </div>

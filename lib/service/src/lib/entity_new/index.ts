@@ -1,2 +1,2 @@
-export * from './product-short-name'
-export * from './ya-direct-ads'
+export * from './product-short-name';
+export * from './ya-direct-ads';

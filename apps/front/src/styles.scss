@@ -2,38 +2,37 @@
 @use './assets/scss/app.scss';
 @use './assets/fonts/font-сondensed.scss';
 
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 .content {
-  @apply bg-white rounded-sm shadow-md w-full;
+	@apply bg-white rounded-sm shadow-md w-full;
 }
 
 .row {
-  @apply flex flex-wrap justify-center w-full px-2 sm:px-0;
+	@apply flex flex-wrap justify-center w-full px-2 sm:px-0;
 }
 
 .col {
-  @apply w-full md:w-10/12 lg:w-10/12;
+	@apply w-full md:w-10/12 lg:w-10/12;
 }
 
 @layer utilities {
-  .scrollbar-rounded-md::-webkit-scrollbar-thumb {
-    border-radius: 8px;
-  }
+	.scrollbar-rounded-md::-webkit-scrollbar-thumb {
+		border-radius: 8px;
+	}
 }
 
 body {
-  font-family: 'Condensed', serif;
-  letter-spacing: -0.01em;
+	font-family: 'Condensed', serif;
+	letter-spacing: -0.01em;
 }
 
 body.light {
-  background-color: #fff;
+	background-color: #fff;
 }
 
 body.purple {
-  background-color: #ccd0e9;
+	background-color: #ccd0e9;
 }

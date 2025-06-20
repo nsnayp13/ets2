@@ -18,58 +18,69 @@ import { ProductControllerFindUnsaled$Params } from '../fn/product/product-contr
 
 @Injectable({ providedIn: 'root' })
 export class ProductService extends BaseService {
-  constructor(config: ApiConfiguration, http: HttpClient) {
-    super(config, http);
-  }
+	constructor(config: ApiConfiguration, http: HttpClient) {
+		super(config, http);
+	}
 
-  /** Path part for operation `productControllerFindUnsaled()` */
-  static readonly ProductControllerFindUnsaledPath = '/api/product/findUnsaled';
+	/** Path part for operation `productControllerFindUnsaled()` */
+	static readonly ProductControllerFindUnsaledPath = '/api/product/findUnsaled';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `productControllerFindUnsaled()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  productControllerFindUnsaled$Response(params?: ProductControllerFindUnsaled$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<string>>> {
-    return productControllerFindUnsaled(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `productControllerFindUnsaled()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	productControllerFindUnsaled$Response(
+		params?: ProductControllerFindUnsaled$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<Array<string>>> {
+		return productControllerFindUnsaled(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `productControllerFindUnsaled$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  productControllerFindUnsaled(params?: ProductControllerFindUnsaled$Params, context?: HttpContext): Observable<Array<string>> {
-    return this.productControllerFindUnsaled$Response(params, context).pipe(
-      map((r: StrictHttpResponse<Array<string>>): Array<string> => r.body)
-    );
-  }
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `productControllerFindUnsaled$Response()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	productControllerFindUnsaled(
+		params?: ProductControllerFindUnsaled$Params,
+		context?: HttpContext,
+	): Observable<Array<string>> {
+		return this.productControllerFindUnsaled$Response(params, context).pipe(
+			map((r: StrictHttpResponse<Array<string>>): Array<string> => r.body),
+		);
+	}
 
-  /** Path part for operation `productControllerAddress()` */
-  static readonly ProductControllerAddressPath = '/api/product/product/find/{article}';
+	/** Path part for operation `productControllerAddress()` */
+	static readonly ProductControllerAddressPath = '/api/product/product/find/{article}';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `productControllerAddress()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  productControllerAddress$Response(params: ProductControllerAddress$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<string>>> {
-    return productControllerAddress(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `productControllerAddress()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	productControllerAddress$Response(
+		params: ProductControllerAddress$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<Array<string>>> {
+		return productControllerAddress(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `productControllerAddress$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  productControllerAddress(params: ProductControllerAddress$Params, context?: HttpContext): Observable<Array<string>> {
-    return this.productControllerAddress$Response(params, context).pipe(
-      map((r: StrictHttpResponse<Array<string>>): Array<string> => r.body)
-    );
-  }
-
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `productControllerAddress$Response()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	productControllerAddress(
+		params: ProductControllerAddress$Params,
+		context?: HttpContext,
+	): Observable<Array<string>> {
+		return this.productControllerAddress$Response(params, context).pipe(
+			map((r: StrictHttpResponse<Array<string>>): Array<string> => r.body),
+		);
+	}
 }

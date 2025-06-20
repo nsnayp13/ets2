@@ -11,25 +11,28 @@ import { RequestBuilder } from '../../request-builder';
 import { UpdateClientResponsibleDto } from '../../models/update-client-responsible-dto';
 
 export interface ClientControllerUpdateClientReport$Params {
-  id: number;
-      body: UpdateClientResponsibleDto
+	id: number;
+	body: UpdateClientResponsibleDto;
 }
 
-export function clientControllerUpdateClientReport(http: HttpClient, rootUrl: string, params: ClientControllerUpdateClientReport$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
-  const rb = new RequestBuilder(rootUrl, clientControllerUpdateClientReport.PATH, 'put');
-  if (params) {
-    rb.path('id', params.id, {});
-    rb.body(params.body, 'application/json');
-  }
+export function clientControllerUpdateClientReport(
+	http: HttpClient,
+	rootUrl: string,
+	params: ClientControllerUpdateClientReport$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<void>> {
+	const rb = new RequestBuilder(rootUrl, clientControllerUpdateClientReport.PATH, 'put');
+	if (params) {
+		rb.path('id', params.id, {});
+		rb.body(params.body, 'application/json');
+	}
 
-  return http.request(
-    rb.build({ responseType: 'text', accept: '*/*', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
-    })
-  );
+	return http.request(rb.build({ responseType: 'text', accept: '*/*', context })).pipe(
+		filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+		map((r: HttpResponse<any>) => {
+			return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
+		}),
+	);
 }
 
 clientControllerUpdateClientReport.PATH = '/api/client/reportResponsible/{id}';

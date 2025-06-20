@@ -11,27 +11,31 @@ import { RequestBuilder } from '../../request-builder';
 import { OfferFilterDto } from '../../models/offer-filter-dto';
 
 export interface OfferControllerFilter$Params {
-  
-    /**
-     * Фильтр
-     */
-    body: OfferFilterDto
+	/**
+	 * Фильтр
+	 */
+	body: OfferFilterDto;
 }
 
-export function offerControllerFilter(http: HttpClient, rootUrl: string, params: OfferControllerFilter$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<string>>> {
-  const rb = new RequestBuilder(rootUrl, offerControllerFilter.PATH, 'post');
-  if (params) {
-    rb.body(params.body, 'application/json');
-  }
+export function offerControllerFilter(
+	http: HttpClient,
+	rootUrl: string,
+	params: OfferControllerFilter$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<Array<string>>> {
+	const rb = new RequestBuilder(rootUrl, offerControllerFilter.PATH, 'post');
+	if (params) {
+		rb.body(params.body, 'application/json');
+	}
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Array<string>>;
-    })
-  );
+	return http
+		.request(rb.build({ responseType: 'json', accept: 'application/json', context }))
+		.pipe(
+			filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+			map((r: HttpResponse<any>) => {
+				return r as StrictHttpResponse<Array<string>>;
+			}),
+		);
 }
 
 offerControllerFilter.PATH = '/api/offer/filter';

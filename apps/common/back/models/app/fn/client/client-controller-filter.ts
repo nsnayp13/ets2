@@ -11,27 +11,34 @@ import { RequestBuilder } from '../../request-builder';
 import { ClientFilterDto } from '../../models/client-filter-dto';
 
 export interface ClientControllerFilter$Params {
-      body: ClientFilterDto
+	body: ClientFilterDto;
 }
 
-export function clientControllerFilter(http: HttpClient, rootUrl: string, params: ClientControllerFilter$Params, context?: HttpContext): Observable<StrictHttpResponse<{
-[key: string]: any;
-}>> {
-  const rb = new RequestBuilder(rootUrl, clientControllerFilter.PATH, 'post');
-  if (params) {
-    rb.body(params.body, 'application/json');
-  }
+export function clientControllerFilter(
+	http: HttpClient,
+	rootUrl: string,
+	params: ClientControllerFilter$Params,
+	context?: HttpContext,
+): Observable<
+	StrictHttpResponse<{
+		[key: string]: any;
+	}>
+> {
+	const rb = new RequestBuilder(rootUrl, clientControllerFilter.PATH, 'post');
+	if (params) {
+		rb.body(params.body, 'application/json');
+	}
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<{
-      [key: string]: any;
-      }>;
-    })
-  );
+	return http
+		.request(rb.build({ responseType: 'json', accept: 'application/json', context }))
+		.pipe(
+			filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+			map((r: HttpResponse<any>) => {
+				return r as StrictHttpResponse<{
+					[key: string]: any;
+				}>;
+			}),
+		);
 }
 
 clientControllerFilter.PATH = '/api/client/filter';

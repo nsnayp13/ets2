@@ -1,23 +1,23 @@
 .order {
-  @apply bg-white p-4 rounded-md shadow hover:shadow-md transition-all;
+	@apply bg-white p-4 rounded-md shadow hover:shadow-md transition-all;
 }
 
 .order-info {
-  @apply flex flex-row justify-between gap-4;
+	@apply flex flex-row justify-between gap-4;
 }
 
 .order-title {
-  @apply flex justify-between w-full;
+	@apply flex justify-between w-full;
 }
 
 .order-image {
-  @apply w-16 h-16 object-cover rounded-lg;
+	@apply w-16 h-16 object-cover rounded-lg;
 }
 
 .order-name {
-  @apply text-lg font-semibold text-gray-800;
+	@apply text-lg font-semibold text-gray-800;
 }
 
 .order-sum {
-  @apply font-bold;
+	@apply font-bold;
 }

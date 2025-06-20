@@ -1,91 +1,91 @@
 @use 'apps/front/src/styles/colors.scss' as *;
 
 input {
-  display: flex;
-  align-items: center;
-  padding: 0 44px 0 20px;
-  width: 100%;
-  @apply rounded-sm;
-  border: 1px solid $island-outline;
-  background-color: $island;
-  outline: none;
-  font-family: 'Inter', serif;
-  font-size: 14px;
-  line-height: 17px;
-  letter-spacing: -0.01em;
+	display: flex;
+	align-items: center;
+	padding: 0 44px 0 20px;
+	width: 100%;
+	@apply rounded-sm;
+	border: 1px solid $island-outline;
+	background-color: $island;
+	outline: none;
+	font-family: 'Inter', serif;
+	font-size: 14px;
+	line-height: 17px;
+	letter-spacing: -0.01em;
 }
 
 input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
+	-webkit-appearance: none;
 }
 
 .input {
-  position: relative;
+	position: relative;
 
-  lib-icon {
-    position: absolute;
-    right: 22px;
-    top: 16px;
-    cursor: pointer;
-  }
+	lib-icon {
+		position: absolute;
+		right: 22px;
+		top: 16px;
+		cursor: pointer;
+	}
 }
 
 input.large ~ lib-icon {
-  top: 20px;
+	top: 20px;
 }
 
 input.small ~ lib-icon {
-  top: 12px;
+	top: 12px;
 }
 
 input::placeholder {
-  color: $lite-text;
+	color: $lite-text;
 }
 
 input:focus {
-  border-color: $additional-outline;
+	border-color: $additional-outline;
 }
 
 input.medium {
-  height: 41px;
-  font-weight: 400;
-  background: $white;
+	height: 41px;
+	font-weight: 400;
+	background: $white;
 }
 
 input.large {
-  height: 52px;
-  font-weight: 600;
-  background: $white;
+	height: 52px;
+	font-weight: 600;
+	background: $white;
 }
 
 input.small {
-  height: 36px;
-  font-weight: 400;
-  background: $white;
+	height: 36px;
+	font-weight: 400;
+	background: $white;
 }
 
 input.error {
-  border: 1px solid $error;
-  background-color: $lite-error;
+	border: 1px solid $error;
+	background-color: $lite-error;
 }
 input.error:focus {
-  border: 1px solid $additional-outline;
-  background-color: $island;
+	border: 1px solid $additional-outline;
+	background-color: $island;
 }
 
 lib-caption {
-  color: $lite-text;
+	color: $lite-text;
 }
 
 lib-caption.error {
-  color: $error;
+	color: $error;
 }
 
 .invalid-input {
-  border-color: $error;
+	border-color: $error;
 }
 
 .invalid-input:focus {
-  border-color: $error !important;
+	border-color: $error !important;
 }

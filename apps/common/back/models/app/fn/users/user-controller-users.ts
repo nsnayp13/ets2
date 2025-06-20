@@ -10,22 +10,26 @@ import { RequestBuilder } from '../../request-builder';
 
 import { UserDto } from '../../models/user-dto';
 
-export interface UserControllerUsers$Params {
-}
+export interface UserControllerUsers$Params {}
 
-export function userControllerUsers(http: HttpClient, rootUrl: string, params?: UserControllerUsers$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<UserDto>>> {
-  const rb = new RequestBuilder(rootUrl, userControllerUsers.PATH, 'get');
-  if (params) {
-  }
+export function userControllerUsers(
+	http: HttpClient,
+	rootUrl: string,
+	params?: UserControllerUsers$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<Array<UserDto>>> {
+	const rb = new RequestBuilder(rootUrl, userControllerUsers.PATH, 'get');
+	if (params) {
+	}
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Array<UserDto>>;
-    })
-  );
+	return http
+		.request(rb.build({ responseType: 'json', accept: 'application/json', context }))
+		.pipe(
+			filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+			map((r: HttpResponse<any>) => {
+				return r as StrictHttpResponse<Array<UserDto>>;
+			}),
+		);
 }
 
 userControllerUsers.PATH = '/api/users';

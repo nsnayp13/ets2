@@ -1,15 +1,14 @@
 <ng-container *ngIf="noImage; else noAvatar">
-  <img
-    [src]="imageSrc"
-    [ngStyle]="avatarStyle"
-    class="rounded-full object-cover border border-gray-300 shadow-sm"
-    alt="avatar"
-    (error)="onImageErrors()"
-  />
+	<img
+		[src]="imageSrc"
+		[ngStyle]="avatarStyle"
+		class="rounded-full object-cover border border-gray-300 shadow-sm"
+		alt="avatar"
+		(error)="onImageErrors()"
+	/>
 </ng-container>
 
 <ng-template #noAvatar>
-  <lucide-icon name="user" [ngStyle]="avatarStyle"></lucide-icon>
-<!--	<lib-icon class="avatar" name="noAvatar" width="{{width}}" height="{{height}}"></lib-icon>-->
+	<lucide-icon name="user" [ngStyle]="avatarStyle"></lucide-icon>
+	<!--	<lib-icon class="avatar" name="noAvatar" width="{{width}}" height="{{height}}"></lib-icon>-->
 </ng-template>
-

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
 
-
 @Component({
 	selector: 'lib-avatar',
 	imports: [CommonModule, LucideAngularModule],

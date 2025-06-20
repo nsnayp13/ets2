@@ -11,8 +11,8 @@ import { FormsModule } from '@angular/forms';
 })
 export class SelectDataPickerComponent {
 	@Input() dates: string[] = [];
-  @Input() placeholder = '';
-  @Output() dateChange = new EventEmitter<string>();
+	@Input() placeholder = '';
+	@Output() dateChange = new EventEmitter<string>();
 
 	onDateChange(event: Event) {
 		const target = event.target as HTMLSelectElement;

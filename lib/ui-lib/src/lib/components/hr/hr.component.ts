@@ -10,5 +10,5 @@ import { ImgComponent } from '@ui/components/img/img.component';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrComponent {
-  @Input() img?: string;
+	@Input() img?: string;
 }

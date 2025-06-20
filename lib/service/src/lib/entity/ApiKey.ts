@@ -1,17 +1,17 @@
-import {Entity, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
-import {Customer} from './Customer';
+import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import { Customer } from './Customer';
 
-@Entity({schema: 'cstmr'})
+@Entity({ schema: 'cstmr' })
 export class ApiKey {
-  @ManyToOne({entity: () => Customer,})
-  customer!: Customer;
+	@ManyToOne({ entity: () => Customer })
+	customer!: Customer;
 
-  @Property({fieldName: 'accessToken', length: 255})
-  accessToken!: string;
+	@Property({ fieldName: 'accessToken', length: 255 })
+	accessToken!: string;
 
-  @PrimaryKey({columnType: 'int8'})
-  id!: string;
+	@PrimaryKey({ columnType: 'int8' })
+	id!: string;
 
-  @Property({fieldName: 'secretKey', length: 255})
-  secretKey!: string;
+	@Property({ fieldName: 'secretKey', length: 255 })
+	secretKey!: string;
 }

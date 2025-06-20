@@ -8,23 +8,24 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
+export interface ClientControllerTest3$Params {}
 
-export interface ClientControllerTest3$Params {
-}
+export function clientControllerTest3(
+	http: HttpClient,
+	rootUrl: string,
+	params?: ClientControllerTest3$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<void>> {
+	const rb = new RequestBuilder(rootUrl, clientControllerTest3.PATH, 'get');
+	if (params) {
+	}
 
-export function clientControllerTest3(http: HttpClient, rootUrl: string, params?: ClientControllerTest3$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
-  const rb = new RequestBuilder(rootUrl, clientControllerTest3.PATH, 'get');
-  if (params) {
-  }
-
-  return http.request(
-    rb.build({ responseType: 'text', accept: '*/*', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
-    })
-  );
+	return http.request(rb.build({ responseType: 'text', accept: '*/*', context })).pipe(
+		filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+		map((r: HttpResponse<any>) => {
+			return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
+		}),
+	);
 }
 
 clientControllerTest3.PATH = '/api/client/test3';

@@ -3,24 +3,24 @@ import { Customer } from './Customer';
 
 @Entity({ schema: 'hstry' })
 export class Session {
-  [OptionalProps]?: 'dc';
+	[OptionalProps]?: 'dc';
 
-  @PrimaryKey({ columnType: 'int8' })
-  id!: string;
+	@PrimaryKey({ columnType: 'int8' })
+	id!: string;
 
-  @Property({ length: 6, defaultRaw: 'now()' })
-  dc!: Date;
+	@Property({ length: 6, defaultRaw: 'now()' })
+	dc!: Date;
 
-  @Property({ length: 6, nullable: true, defaultRaw: 'now()' })
-  dm?: Date;
+	@Property({ length: 6, nullable: true, defaultRaw: 'now()' })
+	dm?: Date;
 
-  @Unique({ name: 'session_session_key' })
-  @Property({ length: 50 })
-  session!: string;
+	@Unique({ name: 'session_session_key' })
+	@Property({ length: 50 })
+	session!: string;
 
-  @ManyToOne({ entity: () => Customer, nullable: true })
-  customer?: Customer;
+	@ManyToOne({ entity: () => Customer, nullable: true })
+	customer?: Customer;
 
-  @Property({ columnType: 'json', nullable: true })
-  params?: any;
+	@Property({ columnType: 'json', nullable: true })
+	params?: any;
 }

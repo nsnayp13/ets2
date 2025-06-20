@@ -8,29 +8,32 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-
 export interface ProductControllerAddress$Params {
-
-/**
- * Артикул товара (oem)
- */
-  article: string;
+	/**
+	 * Артикул товара (oem)
+	 */
+	article: string;
 }
 
-export function productControllerAddress(http: HttpClient, rootUrl: string, params: ProductControllerAddress$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<string>>> {
-  const rb = new RequestBuilder(rootUrl, productControllerAddress.PATH, 'get');
-  if (params) {
-    rb.path('article', params.article, {});
-  }
+export function productControllerAddress(
+	http: HttpClient,
+	rootUrl: string,
+	params: ProductControllerAddress$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<Array<string>>> {
+	const rb = new RequestBuilder(rootUrl, productControllerAddress.PATH, 'get');
+	if (params) {
+		rb.path('article', params.article, {});
+	}
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Array<string>>;
-    })
-  );
+	return http
+		.request(rb.build({ responseType: 'json', accept: 'application/json', context }))
+		.pipe(
+			filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+			map((r: HttpResponse<any>) => {
+				return r as StrictHttpResponse<Array<string>>;
+			}),
+		);
 }
 
 productControllerAddress.PATH = '/api/product/product/find/{article}';

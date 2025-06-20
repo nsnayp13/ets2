@@ -13,19 +13,19 @@ export class TooltipComponent {
 	@Input() text: string = 'Подсказка';
 	@Input() size: 'sm' | 'md' | 'lg' = 'md';
 	@Input() bgColor: string = 'bg-gray-900';
-	@Input() status: 'base' | 'error' | 'warning' | 'success'  = 'base';
-  @Input() position: 'top' | 'bottom' | 'left' | 'right' = 'top';
+	@Input() status: 'base' | 'error' | 'warning' | 'success' = 'base';
+	@Input() position: 'top' | 'bottom' | 'left' | 'right' = 'top';
 
-  isVisible = false;
+	isVisible = false;
 
-  get positionClass() {
-    return {
-      top: 'tooltip-top',
-      bottom: 'tooltip-bottom',
-      left: 'tooltip-left',
-      right: 'tooltip-right'
-    }[this.position];
-  }
+	get positionClass() {
+		return {
+			top: 'tooltip-top',
+			bottom: 'tooltip-bottom',
+			left: 'tooltip-left',
+			right: 'tooltip-right',
+		}[this.position];
+	}
 
 	@HostListener('mouseenter')
 	onMouseEnter() {

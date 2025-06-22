@@ -281,10 +281,10 @@ type SaleSummary {
   brandId: Int
   day: String
   departmentId: Int
-  margin: Int!
+  margin: Float!
   month: String
   productId: Int
-  sum: Int!
+  sum: Float!
   year: String
 }
 

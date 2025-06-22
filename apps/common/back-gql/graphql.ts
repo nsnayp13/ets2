@@ -402,10 +402,10 @@ export type SaleSummary = {
   brandId?: Maybe<Scalars['Int']['output']>;
   day?: Maybe<Scalars['String']['output']>;
   departmentId?: Maybe<Scalars['Int']['output']>;
-  margin: Scalars['Int']['output'];
+  margin: Scalars['Float']['output'];
   month?: Maybe<Scalars['String']['output']>;
   productId?: Maybe<Scalars['Int']['output']>;
-  sum: Scalars['Int']['output'];
+  sum: Scalars['Float']['output'];
   year?: Maybe<Scalars['String']['output']>;
 };
 

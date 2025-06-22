@@ -17,8 +17,8 @@
 		"paths": {
 			"@app/*": ["apps/front/src/app/*"],
 			"@auth/*": ["apps/front/src/app/pages/auth/*"],
-      "@ui/*": ["lib/ui-lib/src/lib/*"],
-      "@environments/*": ["apps/front/src/environments/*"],
+			"@ui/*": ["lib/ui-lib/src/lib/*"],
+			"@environments/*": ["apps/front/src/environments/*"],
 			"@ets/config": ["lib/config/src/index.ts"],
 			"@ets/db-config": ["lib/db-config/src/index.ts"],
 			"@ets/dto": ["lib/dto/src/index.ts"],
@@ -26,7 +26,10 @@
 			"@ets/service": ["lib/service/src/index.ts"],
 			"@ets/types": ["lib/types/src/index.ts"],
 			"@form/*": ["apps/front/src/app/shared/form/*"],
-			"@src/*": ["apps/front/src/*"]
+			"@src/*": ["apps/front/src/*"],
+			"@common/*": ["apps/common/*"],
+			"@shared/*": ["lib/shared/src/lib/*"],
+			"@ets/shared": ["lib/shared/src/lib/index.ts"]
 		}
 	},
 	"exclude": ["node_modules", "tmp"],

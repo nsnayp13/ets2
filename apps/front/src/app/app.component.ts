@@ -28,7 +28,8 @@ export class AppComponent {
 	constructor(
 		private router: Router,
 		session: SessionService,
-		hashRoutingService: HashRoutingService,
+		// eslint-disable-next-line unused-imports/no-unused-vars
+		hashRoutingService: HashRoutingService, // чтобы работал hash
 	) {
 		this.router.events.subscribe(event => {
 			if (event instanceof RouteConfigLoadStart) {

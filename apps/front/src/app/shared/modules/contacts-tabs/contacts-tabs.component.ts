@@ -8,7 +8,28 @@ import { ButtonComponent } from '@ui/components/buttons/button/button.component'
 import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component';
 import { CardComponent } from '@ui/components/card/card.component';
 import { ImgComponent } from '@ui/components/img/img.component';
-import { GlobalService } from '../../../../../../common/global-service';
+import { GlobalService } from '@common/global-service';
+import { Partner } from '@common/back-gql/graphql';
+
+interface CarouselOptions {
+	items: number;
+	loop: boolean;
+	margin: number;
+	nav: boolean;
+	dots: boolean;
+	autoplay: boolean;
+	autoplayTimeout: number;
+	responsiveRefreshRate: number;
+	smartSpeed: number;
+	animateOut: string;
+	animateIn: string;
+	responsive: {
+		[key: string]: {
+			items: number;
+			autoWidth: boolean;
+		};
+	};
+}
 
 @Component({
 	selector: 'ets-contacts-tabs',
@@ -26,8 +47,26 @@ import { GlobalService } from '../../../../../../common/global-service';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContactsTabsComponent implements OnInit, OnDestroy {
-	@Input() data!: any | undefined;
-	public carouselOptionsBrands: any;
+	@Input() data: Partner[] | undefined;
+	public carouselOptionsBrands: CarouselOptions = {
+		items: 8,
+		loop: true,
+		margin: 12,
+		nav: false,
+		dots: false,
+		autoplay: true,
+		autoplayTimeout: 3000,
+		responsiveRefreshRate: 200,
+		smartSpeed: 1000,
+		animateOut: 'fadeOut',
+		animateIn: 'fadeIn',
+		responsive: {
+			'0': { items: 1, autoWidth: false },
+			'360': { items: 1, autoWidth: false },
+			'400': { items: 2, autoWidth: false },
+			'600': { items: 3, autoWidth: false },
+		},
+	};
 	public userUrlImg: string = this.globalService.userImg;
 
 	constructor(
@@ -67,8 +106,7 @@ export class ContactsTabsComponent implements OnInit, OnDestroy {
 		this.isContactVisible = !this.isContactVisible;
 	}
 
-	carouselOptions(): any {
-		// if (this.managers.length > 0) {
+	carouselOptions() {
 		return (this.carouselOptionsBrands = {
 			items: 8,
 			loop: true,
@@ -88,7 +126,6 @@ export class ContactsTabsComponent implements OnInit, OnDestroy {
 				600: { items: 3, autoWidth: false },
 			},
 		});
-		// }
 	}
 
 	swiperOptionsBrands: SwiperOptions = {
@@ -116,4 +153,14 @@ export class ContactsTabsComponent implements OnInit, OnDestroy {
 			},
 		},
 	};
+
+	get tabsData() {
+		return (
+			this.data?.map(partner => ({
+				...partner,
+				title: partner.title || partner.shortName || 'Без названия',
+				users: [], // Пока оставим пустой массив, так как в типе Partner нет поля users
+			})) || []
+		);
+	}
 }

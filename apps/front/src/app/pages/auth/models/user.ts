@@ -8,6 +8,8 @@ export interface IUser {
 	active?: true;
 	headId?: 1;
 	role?: Role;
+	accessToken?: string;
+	refreshToken?: string | null;
 }
 
 export interface IUserToken {

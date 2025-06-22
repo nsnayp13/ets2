@@ -20,7 +20,7 @@ import { ContactsStore } from '../contacts/services/contacts.signal-store';
 
 @UntilDestroy()
 @Component({
-	selector: 'app-start',
+	selector: 'ets-start',
 	imports: [CommonModule, ImgComponent, CarouselModule, SwiperComponent, ContactsTabsComponent],
 	templateUrl: './start.component.html',
 	styleUrl: './start.component.css',
@@ -46,7 +46,7 @@ export class StartComponent implements AfterViewInit {
 
 	constructor(
 		private componentFactoryResolver: ComponentFactoryResolver,
-		@Inject(PLATFORM_ID) platformId: any,
+		@Inject(PLATFORM_ID) platformId: object,
 	) {
 		this.isBrowser = isPlatformBrowser(platformId);
 
@@ -68,7 +68,7 @@ export class StartComponent implements AfterViewInit {
 		);
 
 		this.table?.clear();
-		const userExtComponentRef = this.table?.createComponent(userExtComponent);
+		const _userExtComponentRef = this.table?.createComponent(userExtComponent);
 	}
 
 	imageBanner = [
@@ -141,13 +141,4 @@ export class StartComponent implements AfterViewInit {
 			},
 		},
 	};
-
-	// Для тестирования
-	modalOpen = false;
-
-	handleSave() {}
-
-	openModal() {
-		this.modalOpen = true;
-	}
 }

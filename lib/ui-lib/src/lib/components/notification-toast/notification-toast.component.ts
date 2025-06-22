@@ -1,5 +1,8 @@
 import { Component } from '@angular/core';
-import { IToast, NotificationToastService } from '@app/core/services/notification-toast.service';
+import {
+	IToast,
+	NotificationToastService,
+} from '../../../../../shared/src/lib/services/notification-toast.service';
 import { Observable } from 'rxjs';
 import { AsyncPipe, NgForOf, NgIf } from '@angular/common';
 import { NoticeComponent } from '../notice/notice.component';

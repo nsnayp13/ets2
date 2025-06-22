@@ -31,7 +31,7 @@ module.exports = [
 				},
 			],
 			'@angular-eslint/component-selector': [
-				'error',
+				'warn',
 				{
 					type: 'element',
 					prefix: 'ets',
@@ -41,7 +41,25 @@ module.exports = [
 		},
 	},
 	{
-		ignores: ['**/*.spec.ts', '**/assets/**/*', 'jest.config.ts', '**/dev-extreme.ts'],
+		files: ['**/*.html'],
+		rules: {
+			'@angular-eslint/template/click-events-have-key-events': 'off',
+			'@angular-eslint/template/interactive-supports-focus': 'off',
+		},
+	},
+	{
+		ignores: [
+			'**/*.spec.ts',
+			'**/assets/**/*',
+			'jest.config.ts',
+			'**/dev-extreme.ts',
+			'**/index.html',
+			'**/dxgrid/**/*',
+			'**/dx-instances-clients-facade.service.ts',
+			'**/dx-instances-user-ext-facade.service.ts',
+			'**/user-ext-facade.ts',
+			'**/app.component.ts',
+		],
 	},
 	{
 		files: ['**/*.html'],

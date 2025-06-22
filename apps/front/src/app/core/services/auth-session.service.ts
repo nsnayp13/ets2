@@ -1,6 +1,17 @@
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { NotificationToastService } from './notification-toast.service';
+import { NotificationToastService } from '@shared/services/notification-toast.service';
+
+interface SessionUser {
+	id?: string;
+	email: string;
+	name?: string;
+}
+
+interface SessionData {
+	token: string;
+	user: SessionUser;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthSessionService {
@@ -8,8 +19,8 @@ export class AuthSessionService {
 
 	public notificationToastService = inject(NotificationToastService);
 
-	loginAsUser(id: number, email: string): void {
-		const sid = this.createSession({ id, email });
+	loginAsUser(id: string, email: string, name: string | undefined): void {
+		const sid = this.createSession({ id, email, name });
 		location.hash = `sid=${sid}`;
 		this.notificationToastService.addToast(`Запущенна сессия с пользователем ${email}`, 'ok');
 
@@ -25,9 +36,9 @@ export class AuthSessionService {
 		this.router.navigateByUrl('/contacts');
 	}
 
-	private createSession(user: any): string {
+	private createSession(user: SessionUser): string {
 		const sid = crypto.randomUUID();
-		const sessionData = { token: 'fake-token', user };
+		const sessionData: SessionData = { token: 'fake-token', user };
 		localStorage.setItem(`session_${sid}`, JSON.stringify(sessionData));
 		return sid;
 	}

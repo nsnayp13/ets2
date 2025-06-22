@@ -7,7 +7,7 @@ import {
 	withMethods,
 	withState,
 } from '@ngrx/signals';
-import { Partner, User } from '../../../../../../../common/back-gql/graphql';
+import { Partner, User } from '@common/back-gql/graphql';
 import { updateState, withDevtools } from '@angular-architects/ngrx-toolkit';
 import { ContactsUseCase } from './contacts.use-case';
 import { UsersGraphqlService } from '../../../../shared/graphql/users/users.graphql';
@@ -39,13 +39,14 @@ export const ContactsStore = signalStore(
 				.reduce((map, user) => {
 					const key = Number(user.partner?.id);
 
-					if (!map.has(key)) {
-						map.set(key, []);
+					const existing = map.get(key);
+					if (existing) {
+						existing.push(user);
+					} else {
+						map.set(key, [user]);
 					}
-
-					map.get(key)!.push(user);
 					return map;
-				}, new Map<number, typeof userList>());
+				}, new Map<number, User[]>());
 
 			// Добавляем к партнёрам список пользователей
 			return partnerList.map(partner => ({
@@ -64,14 +65,14 @@ export const ContactsStore = signalStore(
 				patchState(store, { loading: true });
 
 				usersGraphqlService.getUsers().subscribe({
-					next: (result: any) => {
-						updateState(store, '[Contacts] Пользователи', {
+					next: result => {
+						updateState(store, '[Users] Пользователи', {
 							users: result.data?.users ?? [],
 							loading: false,
 						});
 					},
 					error: () => {
-						updateState(store, '[Contacts] Пользователи Ошибка', {
+						updateState(store, '[Users] Пользователи Ошибка', {
 							users: [],
 							loading: false,
 						});

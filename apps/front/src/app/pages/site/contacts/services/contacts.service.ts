@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { GET_CONTACTS } from '../contacts.graphql';
-import { Partner } from '../../../../../../../../apps/common/back-gql/graphql';
+import { Partner } from '@common/back-gql/graphql';
 import { map } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })

@@ -8,13 +8,13 @@ import {
 import { inject } from '@angular/core';
 import { catchError } from 'rxjs/operators';
 import { Observable, throwError } from 'rxjs';
-import { NotificationToastService } from '../services/notification-toast.service';
+import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { Notifications } from '../constants/notifications.constants';
 
 export const errorInterceptor: HttpInterceptorFn = (
-	req: HttpRequest<any>,
+	req: HttpRequest<unknown>,
 	next: HttpHandlerFn,
-): Observable<HttpEvent<any>> => {
+): Observable<HttpEvent<unknown>> => {
 	const notificationToastService = inject(NotificationToastService);
 
 	return next(req).pipe(

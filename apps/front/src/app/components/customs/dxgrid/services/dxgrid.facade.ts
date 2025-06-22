@@ -2,7 +2,7 @@ import { computed, Injectable, signal } from '@angular/core';
 import { DxgridStore } from '../dxgrid.store';
 import { DxgridUseCase } from './dxgrid.use-case';
 import { BehaviorSubject } from 'rxjs';
-import { Partner } from '../../../../../../../common/back-gql/graphql';
+import { Partner } from '@common/back-gql/graphql';
 
 @Injectable({ providedIn: 'root' })
 export class DxgridFacade {

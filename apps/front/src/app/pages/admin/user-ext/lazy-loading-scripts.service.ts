@@ -4,16 +4,16 @@ import { DOCUMENT } from '@angular/common';
 
 @Injectable({ providedIn: 'root' })
 export class LazyLoadingScriptService {
-	_loadedLibraries: { [url: string]: ReplaySubject<any> } = {};
+	private _loadedLibraries: { [url: string]: ReplaySubject<string> } = {};
 
-	constructor(@Inject(DOCUMENT) private readonly document: any) {}
+	constructor(@Inject(DOCUMENT) private readonly document: Document) {}
 
-	loadScript(url: string): Observable<any> {
+	loadScript(url: string): Observable<string> {
 		if (this._loadedLibraries[url]) {
 			return this._loadedLibraries[url].asObservable();
 		}
 
-		this._loadedLibraries[url] = new ReplaySubject();
+		this._loadedLibraries[url] = new ReplaySubject<string>();
 
 		const script = this.document.createElement('script');
 		script.type = 'text/javascript';
@@ -28,12 +28,12 @@ export class LazyLoadingScriptService {
 		return this._loadedLibraries[url].asObservable();
 	}
 
-	loadCSS(href: string): Observable<any> {
+	loadCSS(href: string): Observable<string> {
 		if (this._loadedLibraries[href]) {
 			return this._loadedLibraries[href].asObservable();
 		}
 
-		this._loadedLibraries[href] = new ReplaySubject();
+		this._loadedLibraries[href] = new ReplaySubject<string>();
 
 		const style = this.document.createElement('link');
 		style.type = 'text/css';

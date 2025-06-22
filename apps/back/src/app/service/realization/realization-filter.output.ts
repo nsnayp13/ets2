@@ -1,4 +1,4 @@
-import { ObjectType, Field, Int } from '@nestjs/graphql';
+import { ObjectType, Field, Int, Float } from '@nestjs/graphql';
 
 import { registerEnumType } from '@nestjs/graphql';
 
@@ -40,9 +40,9 @@ export class SaleSummary {
 	@Field({ nullable: true })
 	year?: string;
 
-	@Field(() => Int)
+	@Field(() => Float)
 	sum: number;
 
-	@Field(() => Int)
+	@Field(() => Float)
 	margin: number;
 }

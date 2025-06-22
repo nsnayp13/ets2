@@ -3,7 +3,6 @@ import { ObjectType, Field, Int } from '@nestjs/graphql';
 import { registerEnumType } from '@nestjs/graphql';
 
 export enum GroupBy {
-	CUSTOMER = 'customerId',
 	AUTHOR = 'authorId',
 	MONTH = 'month',
 	BRAND = 'brandId',
@@ -21,13 +20,25 @@ registerEnumType(GroupBy, {
 @ObjectType()
 export class SaleSummary {
 	@Field(() => Int, { nullable: true })
-	customerId?: string;
+	authorId?: number;
 
 	@Field(() => Int, { nullable: true })
-	authorId?: number;
+	brandId?: number;
+
+	@Field(() => Int, { nullable: true })
+	productId?: number;
+
+	@Field(() => Int, { nullable: true })
+	departmentId?: number;
+
+	@Field({ nullable: true })
+	day?: string;
 
 	@Field({ nullable: true })
 	month?: string;
+
+	@Field({ nullable: true })
+	year?: string;
 
 	@Field(() => Int)
 	sum: number;

@@ -100,6 +100,17 @@ export type ComponentRightModel = {
   name?: Maybe<Scalars['String']['output']>;
 };
 
+/** Field to group sales by */
+export enum GroupBy {
+  Author = 'AUTHOR',
+  Brand = 'BRAND',
+  Day = 'DAY',
+  Department = 'DEPARTMENT',
+  Month = 'MONTH',
+  Product = 'PRODUCT',
+  Year = 'YEAR'
+}
+
 export type ItemModel = {
   __typename?: 'ItemModel';
   id: Scalars['ID']['output'];
@@ -134,7 +145,24 @@ export type KitWithQnt = {
 
 export type Mutation = {
   __typename?: 'Mutation';
+  addItemToBasket: Scalars['Boolean']['output'];
+  createBasket: BasketModel;
   deletePartner: Scalars['Boolean']['output'];
+};
+
+
+export type MutationAddItemToBasketArgs = {
+  basketId: Scalars['Float']['input'];
+  hitId: Scalars['Float']['input'];
+  offerId: Scalars['Float']['input'];
+  price: Scalars['Float']['input'];
+  qty: Scalars['Float']['input'];
+};
+
+
+export type MutationCreateBasketArgs = {
+  title: Scalars['String']['input'];
+  visible: Scalars['Boolean']['input'];
 };
 
 
@@ -149,6 +177,7 @@ export type OfferCalculated = {
   crossGroupId: Scalars['String']['output'];
   id: Scalars['Float']['output'];
   inSale: Scalars['Boolean']['output'];
+  loyaltyScope?: Maybe<Scalars['Float']['output']>;
   name: Scalars['String']['output'];
   price: Scalars['Float']['output'];
   priceCalculated: Scalars['Float']['output'];
@@ -178,6 +207,18 @@ export type OrderItem = {
   priceId?: Maybe<Scalars['Float']['output']>;
   productId?: Maybe<Scalars['Float']['output']>;
   qty?: Maybe<Scalars['Float']['output']>;
+};
+
+export type PartNumberSearchInput = {
+  brand?: InputMaybe<Scalars['String']['input']>;
+  part_number: Scalars['String']['input'];
+};
+
+export type PartNumberSearchResult = {
+  __typename?: 'PartNumberSearchResult';
+  brand?: Maybe<Scalars['String']['output']>;
+  found?: Maybe<ProductSearch>;
+  part_number: Scalars['String']['output'];
 };
 
 export type Partner = {
@@ -279,7 +320,9 @@ export type Query = {
   productHitHistoryByUser: Array<ProductHitHistory>;
   productOffer: ProductOffer;
   productSearch: Array<ProductSearch>;
+  productSearchByPartNumbers: Array<PartNumberSearchResult>;
   profile: ProfileModel;
+  summary: Array<SaleSummary>;
   users: Array<User>;
 };
 
@@ -310,7 +353,7 @@ export type QueryKitsArgs = {
 
 
 export type QueryOffersArgs = {
-  basketId: Scalars['Float']['input'];
+  basketId?: InputMaybe<Scalars['Float']['input']>;
   hitId: Scalars['Float']['input'];
   productId: Scalars['Float']['input'];
 };
@@ -322,7 +365,7 @@ export type QueryPartnerArgs = {
 
 
 export type QueryProductOfferArgs = {
-  basketId: Scalars['Float']['input'];
+  basketId?: InputMaybe<Scalars['Float']['input']>;
   hitId: Scalars['Float']['input'];
   productId: Scalars['Float']['input'];
 };
@@ -332,11 +375,39 @@ export type QueryProductSearchArgs = {
   query: Scalars['String']['input'];
 };
 
+
+export type QueryProductSearchByPartNumbersArgs = {
+  items: Array<PartNumberSearchInput>;
+};
+
+
+export type QuerySummaryArgs = {
+  authorIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  brandIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  departmentIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  groupBy?: InputMaybe<Array<GroupBy>>;
+  period?: InputMaybe<Array<Scalars['String']['input']>>;
+  productIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+};
+
 /** Роли для фронта, чтобы разграничить кто зашел клиент или сотрудник */
 export enum RoleFront {
   Client = 'CLIENT',
   Manager = 'MANAGER'
 }
+
+export type SaleSummary = {
+  __typename?: 'SaleSummary';
+  authorId?: Maybe<Scalars['Int']['output']>;
+  brandId?: Maybe<Scalars['Int']['output']>;
+  day?: Maybe<Scalars['String']['output']>;
+  departmentId?: Maybe<Scalars['Int']['output']>;
+  margin: Scalars['Int']['output'];
+  month?: Maybe<Scalars['String']['output']>;
+  productId?: Maybe<Scalars['Int']['output']>;
+  sum: Scalars['Int']['output'];
+  year?: Maybe<Scalars['String']['output']>;
+};
 
 /** Тип наличия товара */
 export enum StockType {

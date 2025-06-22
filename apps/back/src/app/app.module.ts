@@ -126,6 +126,7 @@ import { LoyaltyProductImagesEntity } from './service/loyalty/loyalty-product-im
 import { LoyaltyBrandRateEntity } from './service/loyalty/loyalty-brand-rate.entity';
 import { LoyaltyEntity } from './service/loyalty/loyalty.entity';
 import { LoyaltyProductEntity } from './service/loyalty/loyalty-product.entity';
+import { RealizationResolver } from './service/realization/realization.resolver';
 
 @Module({
 	imports: [
@@ -293,6 +294,7 @@ import { LoyaltyProductEntity } from './service/loyalty/loyalty-product.entity';
 		ProductStockService,
 		BasketResolver,
 		LoyaltyService,
+		RealizationResolver,
 	],
 	exports: [
 		UserService,

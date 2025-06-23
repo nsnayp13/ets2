@@ -136,7 +136,6 @@
 								(valueChange)="onValueChanged($event)"
 								[items]="(this.accountSearchResult$ | async) ?? []"
 								[clear]="true"
-								(select)="onCategorySelect($event)"
 								class="w-full"
 							>
 								<ng-template let-item>
@@ -148,12 +147,17 @@
 										<span class="flex-[3]">{{ item.email }}</span>
 										<span class="flex-[3]">{{ item.name }}</span>
 										<span class="flex-[2]">нет доступа</span>
-										<span
-											class="cursor-pointer underline hover:text-blue-900 flex-[1]"
-											(click)="selectClient(item)"
-										>
-											выбрать
-										</span>
+										@if (item.id !== currentUserId) {
+											<button
+												*ngIf="item.id !== currentUserId"
+												class="cursor-pointer underline hover:text-blue-900 flex-[1]"
+												(click)="selectClient(item)"
+											>
+												выбрать
+											</button>
+										} @else {
+											<button (click)="logoutSession()">Выйти</button>
+										}
 									</div>
 								</ng-template>
 							</lib-search-input>
@@ -169,12 +173,18 @@
 											<span class="flex-[3]">{{ item.email }}</span>
 											<span class="flex-[3]">{{ item.name }}</span>
 											<span class="flex-[2]">нет доступа</span>
-											<span
-												class="cursor-pointer underline hover:text-blue-900 flex-[1]"
-												(click)="selectClient(item)"
-											>
-												выбрать
-											</span>
+
+											@if (item.id !== currentUserId) {
+												<button
+													*ngIf="item.id !== currentUserId"
+													class="cursor-pointer underline hover:text-blue-900 flex-[1]"
+													(click)="selectClient(item)"
+												>
+													выбрать
+												</button>
+											} @else {
+												<button (click)="logoutSession()">Выйти</button>
+											}
 										</div>
 									</div>
 								}
@@ -204,35 +214,6 @@
 	<div class="container mx-auto flex items-center justify-between mb-2">
 		<ets-menu [open]="isMenuOpen" [menuItems]="menuItems"></ets-menu>
 	</div>
-
-	<!--  <h2>Логин пользователя</h2>-->
-	<!--  <input [(ngModel)]="email" placeholder="Email пользователя" />-->
-	<!--  <button (click)="loginSession()">Войти</button>-->
-
-	<!--  <hr />-->
-
-	<!--  <h2>Менеджер: вход под пользователем</h2>-->
-	<!--  <input [(ngModel)]="managerEmail" placeholder="Email менеджера" />-->
-	<!--  <input [(ngModel)]="impersonatedEmail" placeholder="Email пользователя" />-->
-	<!--  <button (click)="impersonate()">Имперсонация</button>-->
-
-	<!--  {{ session() }}-->
-
-	<!--  <div *ngIf="session() as s">-->
-	<!--    <h2>Добро пожаловать, {{ s.user.email }}</h2>-->
-	<!--    <p *ngIf="s.user.impersonatedBy">-->
-	<!--      Вы вошли под пользователем от имени {{ s.user.impersonatedBy }}-->
-	<!--    </p>-->
-	<!--    <p>Токен: {{ s.token }}</p>-->
-
-	<!--    <button (click)="logoutSession()">Выйти</button>-->
-	<!--    <button (click)="copy()">Скопировать ссылку на сессию</button>-->
-	<!--  </div>-->
-
-	<!--  &lt;!&ndash;  login&ndash;&gt;-->
-	<!--  <h2>Менеджер → Пользователь</h2>-->
-	<!--  <input [(ngModel)]="userEmail" placeholder="Email пользователя" />-->
-	<!--  <button (click)="impersonate()">Войти</button>-->
 
 	<!--  dashboard-->
 	<div *ngIf="session() as s">

@@ -81,6 +81,17 @@ A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date
 """
 scalar DateTime
 
+"""Field to group sales by"""
+enum GroupBy {
+  AUTHOR
+  BRAND
+  DAY
+  DEPARTMENT
+  MONTH
+  PRODUCT
+  YEAR
+}
+
 type ItemModel {
   id: ID!
   name: String
@@ -255,6 +266,7 @@ type Query {
   productSearch(query: String!): [ProductSearch!]!
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!): [PartNumberSearchResult!]!
   profile: ProfileModel!
+  summary(authorIds: [Float!], brandIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], period: [String!], productIds: [Float!]): [SaleSummary!]!
   users: [User!]!
 }
 
@@ -262,6 +274,18 @@ type Query {
 enum RoleFront {
   CLIENT
   MANAGER
+}
+
+type SaleSummary {
+  authorId: Int
+  brandId: Int
+  day: String
+  departmentId: Int
+  margin: Float!
+  month: String
+  productId: Int
+  sum: Float!
+  year: String
 }
 
 """Тип наличия товара"""

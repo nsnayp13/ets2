@@ -23,8 +23,6 @@ export class AuthSessionService {
 		const sid = this.createSession({ id, email, name });
 		location.hash = `sid=${sid}`;
 		this.notificationToastService.addToast(`Запущенна сессия с пользователем ${email}`, 'ok');
-
-		// this.router.navigateByUrl('/');
 	}
 
 	loginAsManager(userEmail: string): void {
@@ -37,6 +35,10 @@ export class AuthSessionService {
 	}
 
 	private createSession(user: SessionUser): string {
+		// Очищаем все старые сессии
+		Object.keys(localStorage)
+			.filter(key => key.startsWith('session_'))
+			.forEach(key => localStorage.removeItem(key));
 		const sid = crypto.randomUUID();
 		const sessionData: SessionData = { token: 'fake-token', user };
 		localStorage.setItem(`session_${sid}`, JSON.stringify(sessionData));

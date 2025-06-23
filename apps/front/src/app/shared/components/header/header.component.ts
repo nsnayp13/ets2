@@ -185,10 +185,6 @@ export class HeaderComponent implements OnInit {
 		{ id: 4, name: 'Саратов-Терминал ООО' },
 	];
 
-	onCategorySelect(selectedItem: { id: number | string; name?: string; email?: string }): void {
-		console.log('Вы выбрали категорию:', selectedItem);
-	}
-
 	@HostListener('document:click', ['$event'])
 	onClickOutside(event: Event) {
 		if (this.buttonRef && this.buttonRef.nativeElement.contains(event.target)) {
@@ -310,5 +306,13 @@ export class HeaderComponent implements OnInit {
 			navigator.clipboard.writeText(`${location.origin}/contacts#sid=${sid}`);
 			alert('Ссылка скопирована!');
 		}
+	}
+
+	get isLoggedIn(): boolean {
+		return this.sessionService.isLoggedIn();
+	}
+
+	get currentUserId(): string | number | null {
+		return this.sessionService.getUser()?.id ?? null;
 	}
 }

@@ -11,25 +11,30 @@ import { RequestBuilder } from '../../request-builder';
 import { UpdateUserExtDto } from '../../models/update-user-ext-dto';
 
 export interface UserExtControllerUpdate$Params {
-  id: number;
-      body: UpdateUserExtDto
+	id: number;
+	body: UpdateUserExtDto;
 }
 
-export function userExtControllerUpdate(http: HttpClient, rootUrl: string, params: UserExtControllerUpdate$Params, context?: HttpContext): Observable<StrictHttpResponse<UpdateUserExtDto>> {
-  const rb = new RequestBuilder(rootUrl, userExtControllerUpdate.PATH, 'put');
-  if (params) {
-    rb.path('id', params.id, {});
-    rb.body(params.body, 'application/json');
-  }
+export function userExtControllerUpdate(
+	http: HttpClient,
+	rootUrl: string,
+	params: UserExtControllerUpdate$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<UpdateUserExtDto>> {
+	const rb = new RequestBuilder(rootUrl, userExtControllerUpdate.PATH, 'put');
+	if (params) {
+		rb.path('id', params.id, {});
+		rb.body(params.body, 'application/json');
+	}
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<UpdateUserExtDto>;
-    })
-  );
+	return http
+		.request(rb.build({ responseType: 'json', accept: 'application/json', context }))
+		.pipe(
+			filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+			map((r: HttpResponse<any>) => {
+				return r as StrictHttpResponse<UpdateUserExtDto>;
+			}),
+		);
 }
 
 userExtControllerUpdate.PATH = '/api/user-ext/{id}';

@@ -3,91 +3,93 @@
 # ------------------------------------------------------
 
 type ProductBase {
-  id: Float!
-  brand: String
-  oem: String
-  name: String
-  groupId: Float
+	id: Float!
+	brand: String
+	oem: String
+	name: String
+	groupId: Float
 }
 
 type ProductStockModel {
-  id: Float!
-  brand: String
-  oem: String
-  name: String
-  groupId: Float
-  stockType: StockType
+	id: Float!
+	brand: String
+	oem: String
+	name: String
+	groupId: Float
+	stockType: StockType
 }
 
-"""Тип наличия товара"""
+"""
+Тип наличия товара
+"""
 enum StockType {
-  PRODUCT_IN_STOCK
-  PRODUCT_IN_PARTNER
-  CROSS_IN_STOCK
-  CROSS_IN_PARTNER
-  NO_ONE
+	PRODUCT_IN_STOCK
+	PRODUCT_IN_PARTNER
+	CROSS_IN_STOCK
+	CROSS_IN_PARTNER
+	NO_ONE
 }
 
 type ProductSearch {
-  id: Float!
-  brand: String
-  oem: String
-  name: String
-  groupId: Float
-  stockType: StockType
-  hitId: Float!
-  hitKey: String
-  total: Float
-  department: Float
+	id: Float!
+	brand: String
+	oem: String
+	name: String
+	groupId: Float
+	stockType: StockType
+	hitId: Float!
+	hitKey: String
+	total: Float
+	department: Float
 }
 
 type Partner {
-  id: ID!
-  title: String
-  address: String
-  workTime: String
-  telephone: String
-  email: String
-  map: String
-  timezone: Int
-  warehouseCode: String
-  shortName: String
+	id: ID!
+	title: String
+	address: String
+	workTime: String
+	telephone: String
+	email: String
+	map: String
+	timezone: Int
+	warehouseCode: String
+	shortName: String
 }
 
 type User {
-  id: Int!
-  name: String!
-  secondName: String
-  lastName: String
-  active: Boolean
-  departmentId: Float
-  customerId: Float
-  partnerId: Float
-  partner: Partner
-  email: String
-  phoneWork: String
-  showInListManager: Boolean
-  showInMonitor: Boolean
+	id: Int!
+	name: String!
+	secondName: String
+	lastName: String
+	active: Boolean
+	departmentId: Float
+	customerId: Float
+	partnerId: Float
+	partner: Partner
+	email: String
+	phoneWork: String
+	showInListManager: Boolean
+	showInMonitor: Boolean
 }
 
 type OrderItem {
-  id: Int!
-  name: String
-  brand: String
-  oem: String
-  productId: Float
-  offerId: Float
-  priceId: Float
-  price: Float
-  qty: Float
+	id: Int!
+	name: String
+	brand: String
+	oem: String
+	productId: Float
+	offerId: Float
+	priceId: Float
+	price: Float
+	qty: Float
 }
 
 type Order {
-  id: Int!
-  dateCreate: DateTime!
-  sum: Float
-  comment: String
-  items: [OrderItem!]
+	id: Int!
+	dateCreate: DateTime!
+	sum: Float
+	comment: String
+	items: [OrderItem!]
 }
 
 """
@@ -96,166 +98,168 @@ A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date
 scalar DateTime
 
 type ProductHitHistory {
-  id: Float!
-  name: String
-  brand: String
-  oem: String
-  productId: Float
-  dateCreate: DateTime!
+	id: Float!
+	name: String
+	brand: String
+	oem: String
+	productId: Float
+	dateCreate: DateTime!
 }
 
 type ItemModel {
-  id: ID!
-  quantity: Float!
-  productId: String
-  name: String
-  price: Float
-  sum: Float
+	id: ID!
+	quantity: Float!
+	productId: String
+	name: String
+	price: Float
+	sum: Float
 }
 
 type OfferCalculated {
-  id: Float!
-  brand: String!
-  crossGroupId: String!
-  inSale: Boolean!
-  name: String!
-  price: Float!
-  priceCalculated: Float!
-  priceListId: Float!
-  productId: Float!
-  rest: Float!
-  srok: Float!
-  loyaltyScope: Float
-  basketItem: ItemModel
+	id: Float!
+	brand: String!
+	crossGroupId: String!
+	inSale: Boolean!
+	name: String!
+	price: Float!
+	priceCalculated: Float!
+	priceListId: Float!
+	productId: Float!
+	rest: Float!
+	srok: Float!
+	loyaltyScope: Float
+	basketItem: ItemModel
 }
 
 type KitWithQnt {
-  id: Float!
-  brand: String
-  oem: String
-  name: String
-  groupId: Float
-  stockType: StockType
-  qty: Int!
+	id: Float!
+	brand: String
+	oem: String
+	name: String
+	groupId: Float
+	stockType: StockType
+	qty: Int!
 }
 
 type Kit {
-  id: Float!
-  brand: String
-  oem: String
-  name: String
-  groupId: Float
-  stockType: StockType
-  items: [KitWithQnt!]
+	id: Float!
+	brand: String
+	oem: String
+	name: String
+	groupId: Float
+	stockType: StockType
+	items: [KitWithQnt!]
 }
 
 type Alternative {
-  id: Float!
-  brand: String
-  oem: String
-  name: String
-  groupId: Float
-  stockType: StockType
-  qty: Int!
+	id: Float!
+	brand: String
+	oem: String
+	name: String
+	groupId: Float
+	stockType: StockType
+	qty: Int!
 }
 
 type ComplexProduct {
-  id: Float!
-  brand: String
-  oem: String
-  name: String
-  groupId: Float
-  stockType: StockType
-  qty: Int!
-  searchEnabled: Boolean!
-  isSource: Boolean!
+	id: Float!
+	brand: String
+	oem: String
+	name: String
+	groupId: Float
+	stockType: StockType
+	qty: Int!
+	searchEnabled: Boolean!
+	isSource: Boolean!
 }
 
 type ComplexReplaceProducts {
-  productsFrom: [ComplexProduct!]!
-  productsTo: [ComplexProduct!]!
+	productsFrom: [ComplexProduct!]!
+	productsTo: [ComplexProduct!]!
 }
 
 type ComplexReplaceImage {
-  link: String!
-  description: String!
+	link: String!
+	description: String!
 }
 
 type ComplexReplace {
-  id: Int!
-  name: String!
-  description: String!
-  userId: Float!
-  products: ComplexReplaceProducts!
-  images: [ComplexReplaceImage!]!
+	id: Int!
+	name: String!
+	description: String!
+	userId: Float!
+	products: ComplexReplaceProducts!
+	images: [ComplexReplaceImage!]!
 }
 
 type ProductImage {
-  id: Float!
-  path: String!
-  productId: Float
+	id: Float!
+	path: String!
+	productId: Float
 }
 
 type ProductOffer {
-  product: ProductBase!
-  offers: [OfferCalculated!]!
-  kits: [Kit!]!
-  alternatives: [Alternative!]!
-  complexReplaces: [ComplexReplace!]!
-  associated: [ProductStockModel!]!
-  images: [ProductImage!]!
+	product: ProductBase!
+	offers: [OfferCalculated!]!
+	kits: [Kit!]!
+	alternatives: [Alternative!]!
+	complexReplaces: [ComplexReplace!]!
+	associated: [ProductStockModel!]!
+	images: [ProductImage!]!
 }
 
 type PartNumberSearchResult {
-  part_number: String!
-  brand: String
-  found: ProductSearch
+	part_number: String!
+	brand: String
+	found: ProductSearch
 }
 
 type ComponentRightModel {
-  id: Int!
-  name: String
+	id: Int!
+	name: String
 }
 
 type ProfileModel {
-  accountId: Int!
-  email: String!
-  componentRights: [ComponentRightModel!]
-  role: RoleFront!
+	accountId: Int!
+	email: String!
+	componentRights: [ComponentRightModel!]
+	role: RoleFront!
 }
 
-"""Роли для фронта, чтобы разграничить кто зашел клиент или сотрудник"""
+"""
+Роли для фронта, чтобы разграничить кто зашел клиент или сотрудник
+"""
 enum RoleFront {
-  CLIENT
-  MANAGER
+	CLIENT
+	MANAGER
 }
 
 type AccountSearch {
-  id: Int!
-  email: String!
-  active: Boolean!
+	id: Int!
+	email: String!
+	active: Boolean!
 }
 
 type AccountDetail {
-  id: Int!
-  email: String!
-  active: Boolean!
-  complexEnabled: Boolean!
-  minOrderSum: Float!
-  apiEnabled: Boolean!
-  clientName: String!
+	id: Int!
+	email: String!
+	active: Boolean!
+	complexEnabled: Boolean!
+	minOrderSum: Float!
+	apiEnabled: Boolean!
+	clientName: String!
 }
 
 type BasketModel {
-  id: ID!
-  title: String
-  dc: Timestamp
-  status: Float
-  active: Boolean
-  ownerId: String
-  visible: Boolean
-  numberListId: String
-  offers: [OfferCalculated!]!
+	id: ID!
+	title: String
+	dc: Timestamp
+	status: Float
+	active: Boolean
+	ownerId: String
+	visible: Boolean
+	numberListId: String
+	offers: [OfferCalculated!]!
 }
 
 """
@@ -264,44 +268,44 @@ type BasketModel {
 scalar Timestamp
 
 type Query {
-  partners: [Partner!]!
-  partner(id: Int!): Partner!
-  users: [User!]!
-  orders: [Order!]!
-  productHitHistory: [ProductHitHistory!]!
-  productHitHistoryByUser: [ProductHitHistory!]!
-  productSearch(query: String!): [ProductSearch!]!
-  productOffer(productId: Float!, hitId: Float!, basketId: Float): ProductOffer!
-  productSearchByPartNumbers(items: [PartNumberSearchInput!]!): [PartNumberSearchResult!]!
-  profile: ProfileModel!
-  offers(hitId: Float!, productId: Float!, basketId: Float): [OfferCalculated!]!
-  kits(productId: Float!): [Kit!]!
-  accountSearch(query: String!): [AccountSearch!]!
-  accountDetail(id: Float!): AccountDetail!
-  alternatives(productId: Float!): [Alternative!]!
-  baskets: [BasketModel!]!
-  basket(id: Float!): BasketModel
+	partners: [Partner!]!
+	partner(id: Int!): Partner!
+	users: [User!]!
+	orders: [Order!]!
+	productHitHistory: [ProductHitHistory!]!
+	productHitHistoryByUser: [ProductHitHistory!]!
+	productSearch(query: String!): [ProductSearch!]!
+	productOffer(productId: Float!, hitId: Float!, basketId: Float): ProductOffer!
+	productSearchByPartNumbers(items: [PartNumberSearchInput!]!): [PartNumberSearchResult!]!
+	profile: ProfileModel!
+	offers(hitId: Float!, productId: Float!, basketId: Float): [OfferCalculated!]!
+	kits(productId: Float!): [Kit!]!
+	accountSearch(query: String!): [AccountSearch!]!
+	accountDetail(id: Float!): AccountDetail!
+	alternatives(productId: Float!): [Alternative!]!
+	baskets: [BasketModel!]!
+	basket(id: Float!): BasketModel
 }
 
 input PartNumberSearchInput {
-  part_number: String!
-  brand: String
+	part_number: String!
+	brand: String
 }
 
 type Mutation {
-  deletePartner(id: Int!): Boolean!
-  createBasket(input: CreateBasketInput!): BasketModel!
-  addItemToBasket(input: AddItemToBasketInput!): Boolean!
+	deletePartner(id: Int!): Boolean!
+	createBasket(input: CreateBasketInput!): BasketModel!
+	addItemToBasket(input: AddItemToBasketInput!): Boolean!
 }
 
 input CreateBasketInput {
-  title: String
-  visible: Boolean
+	title: String
+	visible: Boolean
 }
 
 input AddItemToBasketInput {
-  basketId: Float!
-  offerId: Float!
-  qty: Float!
-  price: Float!
+	basketId: Float!
+	offerId: Float!
+	qty: Float!
+	price: Float!
 }

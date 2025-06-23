@@ -1,13 +1,12 @@
-<swiper-container
-  #swiperRef
-  class="w-full h-full"
->
-  <ng-container *ngFor="let item of items;">
-    <swiper-slide
-      [attr.id]="item._id"
-      [class]="centeredSlideContent ? 'flex justify-center items-center' : ''"
-    >
-      <ng-container *ngTemplateOutlet="itemTemplate; context: { $implicit: item }"></ng-container>
-    </swiper-slide>
-  </ng-container>
+<swiper-container #swiperRef class="w-full h-full">
+	<ng-container *ngFor="let item of items">
+		<swiper-slide
+			[attr.id]="item._id"
+			[class]="centeredSlideContent ? 'flex justify-center items-center' : ''"
+		>
+			<ng-container
+				*ngTemplateOutlet="itemTemplate; context: { $implicit: item }"
+			></ng-container>
+		</swiper-slide>
+	</ng-container>
 </swiper-container>

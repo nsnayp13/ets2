@@ -16,41 +16,52 @@ import { ContractorControllerFilter$Params } from '../fn/contractor/contractor-c
 
 @Injectable({ providedIn: 'root' })
 export class ContractorService extends BaseService {
-  constructor(config: ApiConfiguration, http: HttpClient) {
-    super(config, http);
-  }
+	constructor(config: ApiConfiguration, http: HttpClient) {
+		super(config, http);
+	}
 
-  /** Path part for operation `contractorControllerFilter()` */
-  static readonly ContractorControllerFilterPath = '/api/contractor/filter';
+	/** Path part for operation `contractorControllerFilter()` */
+	static readonly ContractorControllerFilterPath = '/api/contractor/filter';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `contractorControllerFilter()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  contractorControllerFilter$Response(params: ContractorControllerFilter$Params, context?: HttpContext): Observable<StrictHttpResponse<{
-[key: string]: any;
-}>> {
-    return contractorControllerFilter(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `contractorControllerFilter()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	contractorControllerFilter$Response(
+		params: ContractorControllerFilter$Params,
+		context?: HttpContext,
+	): Observable<
+		StrictHttpResponse<{
+			[key: string]: any;
+		}>
+	> {
+		return contractorControllerFilter(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `contractorControllerFilter$Response()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  contractorControllerFilter(params: ContractorControllerFilter$Params, context?: HttpContext): Observable<{
-[key: string]: any;
-}> {
-    return this.contractorControllerFilter$Response(params, context).pipe(
-      map((r: StrictHttpResponse<{
-[key: string]: any;
-}>): {
-[key: string]: any;
-} => r.body)
-    );
-  }
-
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `contractorControllerFilter$Response()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	contractorControllerFilter(
+		params: ContractorControllerFilter$Params,
+		context?: HttpContext,
+	): Observable<{
+		[key: string]: any;
+	}> {
+		return this.contractorControllerFilter$Response(params, context).pipe(
+			map(
+				(
+					r: StrictHttpResponse<{
+						[key: string]: any;
+					}>,
+				): {
+					[key: string]: any;
+				} => r.body,
+			),
+		);
+	}
 }

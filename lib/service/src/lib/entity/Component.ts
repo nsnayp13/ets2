@@ -3,18 +3,18 @@ import { Module } from './Module';
 
 @Entity({ schema: 'membership' })
 export class Component {
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @Property({ length: 50 })
-  name!: string;
+	@Property({ length: 50 })
+	name!: string;
 
-  @Property({ columnType: 'text', nullable: true })
-  desc?: string;
+	@Property({ columnType: 'text', nullable: true })
+	desc?: string;
 
-  @ManyToOne({ entity: () => Module })
-  module!: Module;
+	@ManyToOne({ entity: () => Module })
+	module!: Module;
 
-  @Property({ columnType: 'text', nullable: true })
-  title?: string;
+	@Property({ columnType: 'text', nullable: true })
+	title?: string;
 }

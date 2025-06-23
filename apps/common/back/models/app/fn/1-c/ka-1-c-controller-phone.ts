@@ -8,29 +8,32 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-
 export interface Ka1CControllerPhone$Params {
-
-/**
- * uuid 1c контрагента
- */
-  uid1c: string;
+	/**
+	 * uuid 1c контрагента
+	 */
+	uid1c: string;
 }
 
-export function ka1CControllerPhone(http: HttpClient, rootUrl: string, params: Ka1CControllerPhone$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<string>>> {
-  const rb = new RequestBuilder(rootUrl, ka1CControllerPhone.PATH, 'get');
-  if (params) {
-    rb.path('uid1c', params.uid1c, {});
-  }
+export function ka1CControllerPhone(
+	http: HttpClient,
+	rootUrl: string,
+	params: Ka1CControllerPhone$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<Array<string>>> {
+	const rb = new RequestBuilder(rootUrl, ka1CControllerPhone.PATH, 'get');
+	if (params) {
+		rb.path('uid1c', params.uid1c, {});
+	}
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Array<string>>;
-    })
-  );
+	return http
+		.request(rb.build({ responseType: 'json', accept: 'application/json', context }))
+		.pipe(
+			filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+			map((r: HttpResponse<any>) => {
+				return r as StrictHttpResponse<Array<string>>;
+			}),
+		);
 }
 
 ka1CControllerPhone.PATH = '/api/1c/contractor/{uid1c}/contact';

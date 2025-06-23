@@ -18,74 +18,97 @@ import { RealizationControllerFilter2$Params } from '../fn/realization/realizati
 
 @Injectable({ providedIn: 'root' })
 export class RealizationService extends BaseService {
-  constructor(config: ApiConfiguration, http: HttpClient) {
-    super(config, http);
-  }
+	constructor(config: ApiConfiguration, http: HttpClient) {
+		super(config, http);
+	}
 
-  /** Path part for operation `realizationControllerFilter()` */
-  static readonly RealizationControllerFilterPath = '/api/realization/filter';
+	/** Path part for operation `realizationControllerFilter()` */
+	static readonly RealizationControllerFilterPath = '/api/realization/filter';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `realizationControllerFilter()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  realizationControllerFilter$Response(params: RealizationControllerFilter$Params, context?: HttpContext): Observable<StrictHttpResponse<{
-[key: string]: any;
-}>> {
-    return realizationControllerFilter(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `realizationControllerFilter()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	realizationControllerFilter$Response(
+		params: RealizationControllerFilter$Params,
+		context?: HttpContext,
+	): Observable<
+		StrictHttpResponse<{
+			[key: string]: any;
+		}>
+	> {
+		return realizationControllerFilter(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `realizationControllerFilter$Response()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  realizationControllerFilter(params: RealizationControllerFilter$Params, context?: HttpContext): Observable<{
-[key: string]: any;
-}> {
-    return this.realizationControllerFilter$Response(params, context).pipe(
-      map((r: StrictHttpResponse<{
-[key: string]: any;
-}>): {
-[key: string]: any;
-} => r.body)
-    );
-  }
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `realizationControllerFilter$Response()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	realizationControllerFilter(
+		params: RealizationControllerFilter$Params,
+		context?: HttpContext,
+	): Observable<{
+		[key: string]: any;
+	}> {
+		return this.realizationControllerFilter$Response(params, context).pipe(
+			map(
+				(
+					r: StrictHttpResponse<{
+						[key: string]: any;
+					}>,
+				): {
+					[key: string]: any;
+				} => r.body,
+			),
+		);
+	}
 
-  /** Path part for operation `realizationControllerFilter2()` */
-  static readonly RealizationControllerFilter2Path = '/api/realization/summary';
+	/** Path part for operation `realizationControllerFilter2()` */
+	static readonly RealizationControllerFilter2Path = '/api/realization/summary';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `realizationControllerFilter2()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  realizationControllerFilter2$Response(params: RealizationControllerFilter2$Params, context?: HttpContext): Observable<StrictHttpResponse<{
-[key: string]: any;
-}>> {
-    return realizationControllerFilter2(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `realizationControllerFilter2()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	realizationControllerFilter2$Response(
+		params: RealizationControllerFilter2$Params,
+		context?: HttpContext,
+	): Observable<
+		StrictHttpResponse<{
+			[key: string]: any;
+		}>
+	> {
+		return realizationControllerFilter2(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `realizationControllerFilter2$Response()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  realizationControllerFilter2(params: RealizationControllerFilter2$Params, context?: HttpContext): Observable<{
-[key: string]: any;
-}> {
-    return this.realizationControllerFilter2$Response(params, context).pipe(
-      map((r: StrictHttpResponse<{
-[key: string]: any;
-}>): {
-[key: string]: any;
-} => r.body)
-    );
-  }
-
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `realizationControllerFilter2$Response()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	realizationControllerFilter2(
+		params: RealizationControllerFilter2$Params,
+		context?: HttpContext,
+	): Observable<{
+		[key: string]: any;
+	}> {
+		return this.realizationControllerFilter2$Response(params, context).pipe(
+			map(
+				(
+					r: StrictHttpResponse<{
+						[key: string]: any;
+					}>,
+				): {
+					[key: string]: any;
+				} => r.body,
+			),
+		);
+	}
 }

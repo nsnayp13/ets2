@@ -1,6 +1,6 @@
-import {Entity, ManyToOne, PrimaryKey, Ref, Unique} from '@mikro-orm/core';
-import {BonusPerson} from './BonusPerson';
-import {Partner} from './Partner';
+import { Entity, ManyToOne, PrimaryKey, Ref, Unique } from '@mikro-orm/core';
+import { BonusPerson } from './BonusPerson';
+import { Partner } from './Partner';
 
 @Entity()
 // @Unique({
@@ -8,12 +8,12 @@ import {Partner} from './Partner';
 //   properties: ['bonusPerson', 'department'],
 // })
 export class BonusPersonDepartment {
-  @PrimaryKey({columnType: 'int8'})
-  id!: string;
+	@PrimaryKey({ columnType: 'int8' })
+	id!: string;
 
-  @ManyToOne({entity: () => BonusPerson, ref: true})
-  bonusPerson!: Ref<BonusPerson>;
+	@ManyToOne({ entity: () => BonusPerson, ref: true })
+	bonusPerson!: Ref<BonusPerson>;
 
-  @ManyToOne({entity: () => Partner, ref: true})
-  department!: Ref<Partner>;
+	@ManyToOne({ entity: () => Partner, ref: true })
+	department!: Ref<Partner>;
 }

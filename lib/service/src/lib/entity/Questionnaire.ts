@@ -3,12 +3,12 @@ import { QuestionnaireBlock } from './QuestionnaireBlock';
 
 @Entity({ schema: 'mngr' })
 export class Questionnaire {
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @ManyToOne({ entity: () => QuestionnaireBlock })
-  questionnaireBlock!: QuestionnaireBlock;
+	@ManyToOne({ entity: () => QuestionnaireBlock })
+	questionnaireBlock!: QuestionnaireBlock;
 
-  @Property({ columnType: 'text', nullable: true })
-  name?: string;
+	@Property({ columnType: 'text', nullable: true })
+	name?: string;
 }

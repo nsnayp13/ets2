@@ -3,10 +3,10 @@ import { BrandOemRule } from './BrandOemRule';
 
 @Entity({ schema: 'prdt' })
 export class BrandOemRuleExclude {
-  @ManyToOne({ entity: () => BrandOemRule, primary: true })
-  brandOemRule!: BrandOemRule;
+	@ManyToOne({ entity: () => BrandOemRule, primary: true })
+	brandOemRule!: BrandOemRule;
 
-  @Index({ name: 'brand_oem_rule_exclude_idx' })
-  @PrimaryKey({ length: 50 })
-  oem!: string;
+	@Index({ name: 'brand_oem_rule_exclude_idx' })
+	@PrimaryKey({ length: 50 })
+	oem!: string;
 }

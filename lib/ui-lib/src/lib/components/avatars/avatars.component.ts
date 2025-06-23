@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 interface Avatar {
-  name: string;
-  src: string;
-  alt: string;
+	name: string;
+	src: string;
+	alt: string;
 }
 
 @Component({
@@ -15,12 +15,12 @@ interface Avatar {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AvatarsComponent {
-  @Input() avatars: Avatar[] = [];
-  @Input() maxInRow: number = 4;
+	@Input() avatars: Avatar[] = [];
+	@Input() maxInRow: number = 4;
 
-  showAllAvatars = false;
+	showAllAvatars = false;
 
-  toggleAvatars() {
-    this.showAllAvatars = !this.showAllAvatars;
-  }
+	toggleAvatars() {
+		this.showAllAvatars = !this.showAllAvatars;
+	}
 }

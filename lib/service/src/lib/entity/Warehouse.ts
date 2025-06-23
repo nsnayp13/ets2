@@ -3,30 +3,30 @@ import { Partner } from './Partner';
 
 @Entity({ schema: 'app' })
 export class Warehouse {
-  [OptionalProps]?: 'isTransit';
+	[OptionalProps]?: 'isTransit';
 
-  @PrimaryKey({ length: 8 })
-  code!: string;
+	@PrimaryKey({ length: 8 })
+	code!: string;
 
-  @Property({ length: 50, nullable: true })
-  name?: string;
+	@Property({ length: 50, nullable: true })
+	name?: string;
 
-  @ManyToOne({ entity: () => Partner, nullable: true })
-  branch?: Partner;
+	@ManyToOne({ entity: () => Partner, nullable: true })
+	branch?: Partner;
 
-  @Property({ nullable: true })
-  minqtyEnable?: boolean;
+	@Property({ nullable: true })
+	minqtyEnable?: boolean;
 
-  @ManyToOne({ entity: () => Warehouse, nullable: true })
-  main?: Warehouse;
+	@ManyToOne({ entity: () => Warehouse, nullable: true })
+	main?: Warehouse;
 
-  @ManyToOne({ entity: () => Warehouse, fieldName: 'warehose_code_way', nullable: true })
-  warehoseCodeWay?: Warehouse;
+	@ManyToOne({ entity: () => Warehouse, fieldName: 'warehose_code_way', nullable: true })
+	warehoseCodeWay?: Warehouse;
 
-  @Property({ default: false })
-  isTransit: boolean = false;
+	@Property({ default: false })
+	isTransit: boolean = false;
 
-  @Unique({ name: 'warehouse_id_key' })
-  @Property()
-  id!: number;
+	@Unique({ name: 'warehouse_id_key' })
+	@Property()
+	id!: number;
 }

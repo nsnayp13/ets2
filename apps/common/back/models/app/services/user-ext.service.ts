@@ -27,133 +27,162 @@ import { UserExtDto } from '../models/user-ext-dto';
 
 @Injectable({ providedIn: 'root' })
 export class UserExtService extends BaseService {
-  constructor(config: ApiConfiguration, http: HttpClient) {
-    super(config, http);
-  }
+	constructor(config: ApiConfiguration, http: HttpClient) {
+		super(config, http);
+	}
 
-  /** Path part for operation `userExtControllerFindAll()` */
-  static readonly UserExtControllerFindAllPath = '/api/user-ext';
+	/** Path part for operation `userExtControllerFindAll()` */
+	static readonly UserExtControllerFindAllPath = '/api/user-ext';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `userExtControllerFindAll()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  userExtControllerFindAll$Response(params?: UserExtControllerFindAll$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<UserExtDto>>> {
-    return userExtControllerFindAll(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `userExtControllerFindAll()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	userExtControllerFindAll$Response(
+		params?: UserExtControllerFindAll$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<Array<UserExtDto>>> {
+		return userExtControllerFindAll(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `userExtControllerFindAll$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  userExtControllerFindAll(params?: UserExtControllerFindAll$Params, context?: HttpContext): Observable<Array<UserExtDto>> {
-    return this.userExtControllerFindAll$Response(params, context).pipe(
-      map((r: StrictHttpResponse<Array<UserExtDto>>): Array<UserExtDto> => r.body)
-    );
-  }
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `userExtControllerFindAll$Response()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	userExtControllerFindAll(
+		params?: UserExtControllerFindAll$Params,
+		context?: HttpContext,
+	): Observable<Array<UserExtDto>> {
+		return this.userExtControllerFindAll$Response(params, context).pipe(
+			map((r: StrictHttpResponse<Array<UserExtDto>>): Array<UserExtDto> => r.body),
+		);
+	}
 
-  /** Path part for operation `userExtControllerCreate()` */
-  static readonly UserExtControllerCreatePath = '/api/user-ext';
+	/** Path part for operation `userExtControllerCreate()` */
+	static readonly UserExtControllerCreatePath = '/api/user-ext';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `userExtControllerCreate()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  userExtControllerCreate$Response(params: UserExtControllerCreate$Params, context?: HttpContext): Observable<StrictHttpResponse<CreateUserExtDto>> {
-    return userExtControllerCreate(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `userExtControllerCreate()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	userExtControllerCreate$Response(
+		params: UserExtControllerCreate$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<CreateUserExtDto>> {
+		return userExtControllerCreate(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `userExtControllerCreate$Response()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  userExtControllerCreate(params: UserExtControllerCreate$Params, context?: HttpContext): Observable<CreateUserExtDto> {
-    return this.userExtControllerCreate$Response(params, context).pipe(
-      map((r: StrictHttpResponse<CreateUserExtDto>): CreateUserExtDto => r.body)
-    );
-  }
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `userExtControllerCreate$Response()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	userExtControllerCreate(
+		params: UserExtControllerCreate$Params,
+		context?: HttpContext,
+	): Observable<CreateUserExtDto> {
+		return this.userExtControllerCreate$Response(params, context).pipe(
+			map((r: StrictHttpResponse<CreateUserExtDto>): CreateUserExtDto => r.body),
+		);
+	}
 
-  /** Path part for operation `userExtControllerUser()` */
-  static readonly UserExtControllerUserPath = '/api/user-ext/{id}';
+	/** Path part for operation `userExtControllerUser()` */
+	static readonly UserExtControllerUserPath = '/api/user-ext/{id}';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `userExtControllerUser()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  userExtControllerUser$Response(params: UserExtControllerUser$Params, context?: HttpContext): Observable<StrictHttpResponse<UserExtDto>> {
-    return userExtControllerUser(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `userExtControllerUser()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	userExtControllerUser$Response(
+		params: UserExtControllerUser$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<UserExtDto>> {
+		return userExtControllerUser(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `userExtControllerUser$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  userExtControllerUser(params: UserExtControllerUser$Params, context?: HttpContext): Observable<UserExtDto> {
-    return this.userExtControllerUser$Response(params, context).pipe(
-      map((r: StrictHttpResponse<UserExtDto>): UserExtDto => r.body)
-    );
-  }
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `userExtControllerUser$Response()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	userExtControllerUser(
+		params: UserExtControllerUser$Params,
+		context?: HttpContext,
+	): Observable<UserExtDto> {
+		return this.userExtControllerUser$Response(params, context).pipe(
+			map((r: StrictHttpResponse<UserExtDto>): UserExtDto => r.body),
+		);
+	}
 
-  /** Path part for operation `userExtControllerUpdate()` */
-  static readonly UserExtControllerUpdatePath = '/api/user-ext/{id}';
+	/** Path part for operation `userExtControllerUpdate()` */
+	static readonly UserExtControllerUpdatePath = '/api/user-ext/{id}';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `userExtControllerUpdate()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  userExtControllerUpdate$Response(params: UserExtControllerUpdate$Params, context?: HttpContext): Observable<StrictHttpResponse<UpdateUserExtDto>> {
-    return userExtControllerUpdate(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `userExtControllerUpdate()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	userExtControllerUpdate$Response(
+		params: UserExtControllerUpdate$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<UpdateUserExtDto>> {
+		return userExtControllerUpdate(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `userExtControllerUpdate$Response()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  userExtControllerUpdate(params: UserExtControllerUpdate$Params, context?: HttpContext): Observable<UpdateUserExtDto> {
-    return this.userExtControllerUpdate$Response(params, context).pipe(
-      map((r: StrictHttpResponse<UpdateUserExtDto>): UpdateUserExtDto => r.body)
-    );
-  }
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `userExtControllerUpdate$Response()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	userExtControllerUpdate(
+		params: UserExtControllerUpdate$Params,
+		context?: HttpContext,
+	): Observable<UpdateUserExtDto> {
+		return this.userExtControllerUpdate$Response(params, context).pipe(
+			map((r: StrictHttpResponse<UpdateUserExtDto>): UpdateUserExtDto => r.body),
+		);
+	}
 
-  /** Path part for operation `userExtControllerDelete()` */
-  static readonly UserExtControllerDeletePath = '/api/user-ext/{id}';
+	/** Path part for operation `userExtControllerDelete()` */
+	static readonly UserExtControllerDeletePath = '/api/user-ext/{id}';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `userExtControllerDelete()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  userExtControllerDelete$Response(params: UserExtControllerDelete$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
-    return userExtControllerDelete(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `userExtControllerDelete()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	userExtControllerDelete$Response(
+		params: UserExtControllerDelete$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<void>> {
+		return userExtControllerDelete(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `userExtControllerDelete$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  userExtControllerDelete(params: UserExtControllerDelete$Params, context?: HttpContext): Observable<void> {
-    return this.userExtControllerDelete$Response(params, context).pipe(
-      map((r: StrictHttpResponse<void>): void => r.body)
-    );
-  }
-
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `userExtControllerDelete$Response()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	userExtControllerDelete(
+		params: UserExtControllerDelete$Params,
+		context?: HttpContext,
+	): Observable<void> {
+		return this.userExtControllerDelete$Response(params, context).pipe(
+			map((r: StrictHttpResponse<void>): void => r.body),
+		);
+	}
 }

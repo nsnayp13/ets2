@@ -1,34 +1,34 @@
-import {Entity, ManyToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
-import {ComplexReplace} from './ComplexReplace';
-import {Product} from './Product';
+import { Entity, ManyToOne, OptionalProps, PrimaryKey, Property } from '@mikro-orm/core';
+import { ComplexReplace } from './ComplexReplace';
+import { Product } from './Product';
 
-@Entity({schema: 'prdt'})
+@Entity({ schema: 'prdt' })
 export class ComplexReplaceProduct {
-  [OptionalProps]?: 'isSource' | 'quantity' | 'searchEnable';
+	[OptionalProps]?: 'isSource' | 'quantity' | 'searchEnable';
 
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @ManyToOne({entity: () => Product, index: 'complex_replace_product_idx1'})
-  product!: Product;
+	@ManyToOne({ entity: () => Product, index: 'complex_replace_product_idx1' })
+	product!: Product;
 
-  @Property({default: 1})
-  quantity: number = 1;
+	@Property({ default: 1 })
+	quantity: number = 1;
 
-  @Property({default: true})
-  isSource: boolean = true;
+	@Property({ default: true })
+	isSource: boolean = true;
 
-  @ManyToOne({
-    entity: () => ComplexReplace,
-    fieldName: 'complex_replace_id',
+	@ManyToOne({
+		entity: () => ComplexReplace,
+		fieldName: 'complex_replace_id',
 
-    index: 'complex_replace_product_idx',
-  })
-  complexReplaceId!: ComplexReplace;
+		index: 'complex_replace_product_idx',
+	})
+	complexReplaceId!: ComplexReplace;
 
-  @Property({default: false})
-  searchEnable: boolean = false;
+	@Property({ default: false })
+	searchEnable: boolean = false;
 
-  @Property({nullable: true})
-  number?: number;
+	@Property({ nullable: true })
+	number?: number;
 }

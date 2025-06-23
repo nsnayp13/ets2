@@ -11,25 +11,28 @@ import { RequestBuilder } from '../../request-builder';
 import { UpdateLeadDto } from '../../models/update-lead-dto';
 
 export interface LeadControllerUpdate$Params {
-  id: number;
-      body: UpdateLeadDto
+	id: number;
+	body: UpdateLeadDto;
 }
 
-export function leadControllerUpdate(http: HttpClient, rootUrl: string, params: LeadControllerUpdate$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
-  const rb = new RequestBuilder(rootUrl, leadControllerUpdate.PATH, 'patch');
-  if (params) {
-    rb.path('id', params.id, {});
-    rb.body(params.body, 'application/json');
-  }
+export function leadControllerUpdate(
+	http: HttpClient,
+	rootUrl: string,
+	params: LeadControllerUpdate$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<void>> {
+	const rb = new RequestBuilder(rootUrl, leadControllerUpdate.PATH, 'patch');
+	if (params) {
+		rb.path('id', params.id, {});
+		rb.body(params.body, 'application/json');
+	}
 
-  return http.request(
-    rb.build({ responseType: 'text', accept: '*/*', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
-    })
-  );
+	return http.request(rb.build({ responseType: 'text', accept: '*/*', context })).pipe(
+		filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+		map((r: HttpResponse<any>) => {
+			return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
+		}),
+	);
 }
 
 leadControllerUpdate.PATH = '/api/lead/{id}';

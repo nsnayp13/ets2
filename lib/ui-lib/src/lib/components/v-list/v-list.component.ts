@@ -3,8 +3,8 @@ import { CommonModule } from '@angular/common';
 import { ImgComponent } from '@ui/components/img/img.component';
 
 interface IItem {
-  name: string;
-  imgSrc?: string;
+	name: string;
+	imgSrc?: string;
 }
 
 @Component({
@@ -13,7 +13,7 @@ interface IItem {
 	templateUrl: './v-list.component.html',
 	styleUrl: './v-list.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true
+	standalone: true,
 })
 export class VListComponent {
 	@Input() items: IItem[] = [];

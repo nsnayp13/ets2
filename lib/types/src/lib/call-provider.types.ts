@@ -1,9 +1,9 @@
 export type CallProviderResponse = {
-  id: number,
-  name: string,
-}
+	id: number;
+	name: string;
+};
 
 export type CallProvidersState = {
-  id?: number;
-  callProviders: CallProviderResponse[]
-}
+	id?: number;
+	callProviders: CallProviderResponse[];
+};

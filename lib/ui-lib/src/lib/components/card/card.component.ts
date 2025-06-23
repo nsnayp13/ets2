@@ -9,7 +9,7 @@ import { CommonModule } from '@angular/common';
 	styleUrl: './card.component.scss',
 })
 export class CardComponent {
-  constructor(public el: ElementRef) { }
+	constructor(public el: ElementRef) {}
 
 	@HostBinding('style.padding')
 	@Input()
@@ -19,6 +19,7 @@ export class CardComponent {
 	@Input()
 	public radius = '4px';
 
-  @HostBinding('class')
-  @Input() color = 'bg-slate-500'; // Значение по умолчанию
+	@HostBinding('class')
+	@Input()
+	color = 'bg-slate-500'; // Значение по умолчанию
 }

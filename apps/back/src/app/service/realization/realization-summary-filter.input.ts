@@ -20,4 +20,4 @@ export class RealizationSummaryFilterInput {
 
 	@Field(() => [Int], { nullable: true })
 	authorIds?: number[];
-} 
+}

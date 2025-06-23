@@ -22,10 +22,10 @@
 					"apps/front/src/manifest.webmanifest"
 				],
 				"styles": [
-          "node_modules/ngx-owl-carousel-o/lib/styles/prebuilt-themes/owl.carousel.min.css",
-          "node_modules/ngx-owl-carousel-o/lib/styles/prebuilt-themes/owl.theme.default.min.css",
-          "apps/front/src/styles.scss"
-        ],
+					"node_modules/ngx-owl-carousel-o/lib/styles/prebuilt-themes/owl.carousel.min.css",
+					"node_modules/ngx-owl-carousel-o/lib/styles/prebuilt-themes/owl.theme.default.min.css",
+					"apps/front/src/styles.scss"
+				],
 				"stylePreprocessorOptions": {
 					"includePaths": ["apps/front/src/styles"]
 				},

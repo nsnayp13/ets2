@@ -1,14 +1,25 @@
-<ul class="list-container" [ngClass]="{
-      'text-left': alignment === 'left',
-      'text-center': alignment === 'center',
-      'text-right': alignment === 'right'
-    }">
-  <li *ngFor="let item of items" class="flex items-center" [ngClass]="{
-      'text-sm': size === 'sm',
-      'text-md': size === 'md',
-      'text-lg': size === 'lg'
-    }">
-    <lib-img *ngIf="item.imgSrc" [src]="item.imgSrc" class="min-w-4 sm:min-w-5 w-5 h-5 mr-5"></lib-img>
-    {{ item.name }}
-  </li>
+<ul
+	class="list-container"
+	[ngClass]="{
+		'text-left': alignment === 'left',
+		'text-center': alignment === 'center',
+		'text-right': alignment === 'right',
+	}"
+>
+	<li
+		*ngFor="let item of items"
+		class="flex items-center"
+		[ngClass]="{
+			'text-sm': size === 'sm',
+			'text-md': size === 'md',
+			'text-lg': size === 'lg',
+		}"
+	>
+		<lib-img
+			*ngIf="item.imgSrc"
+			[src]="item.imgSrc"
+			class="min-w-4 sm:min-w-5 w-5 h-5 mr-5"
+		></lib-img>
+		{{ item.name }}
+	</li>
 </ul>

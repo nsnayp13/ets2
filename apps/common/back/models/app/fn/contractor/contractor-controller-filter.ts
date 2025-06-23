@@ -11,27 +11,34 @@ import { RequestBuilder } from '../../request-builder';
 import { ContractorFilterDto } from '../../models/contractor-filter-dto';
 
 export interface ContractorControllerFilter$Params {
-      body: ContractorFilterDto
+	body: ContractorFilterDto;
 }
 
-export function contractorControllerFilter(http: HttpClient, rootUrl: string, params: ContractorControllerFilter$Params, context?: HttpContext): Observable<StrictHttpResponse<{
-[key: string]: any;
-}>> {
-  const rb = new RequestBuilder(rootUrl, contractorControllerFilter.PATH, 'post');
-  if (params) {
-    rb.body(params.body, 'application/json');
-  }
+export function contractorControllerFilter(
+	http: HttpClient,
+	rootUrl: string,
+	params: ContractorControllerFilter$Params,
+	context?: HttpContext,
+): Observable<
+	StrictHttpResponse<{
+		[key: string]: any;
+	}>
+> {
+	const rb = new RequestBuilder(rootUrl, contractorControllerFilter.PATH, 'post');
+	if (params) {
+		rb.body(params.body, 'application/json');
+	}
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<{
-      [key: string]: any;
-      }>;
-    })
-  );
+	return http
+		.request(rb.build({ responseType: 'json', accept: 'application/json', context }))
+		.pipe(
+			filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+			map((r: HttpResponse<any>) => {
+				return r as StrictHttpResponse<{
+					[key: string]: any;
+				}>;
+			}),
+		);
 }
 
 contractorControllerFilter.PATH = '/api/contractor/filter';

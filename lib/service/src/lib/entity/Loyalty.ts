@@ -1,24 +1,17 @@
-import {Entity, ManyToOne, PrimaryKey, Property, Ref} from '@mikro-orm/core';
-import {Company} from './Company';
+import { Entity, ManyToOne, PrimaryKey, Property, Ref } from '@mikro-orm/core';
+import { Company } from './Company';
 
 @Entity()
 export class Loyalty {
-  @ManyToOne({
-      entity: () => Company, ref:
-        true
-    }
-  )
-  company!
-    :
-    Ref<Company>;
+	@ManyToOne({
+		entity: () => Company,
+		ref: true,
+	})
+	company!: Ref<Company>;
 
-  @Property()
-  enabled!
-    :
-    boolean;
+	@Property()
+	enabled!: boolean;
 
-  @PrimaryKey()
-  id!
-    :
-    number;
+	@PrimaryKey()
+	id!: number;
 }

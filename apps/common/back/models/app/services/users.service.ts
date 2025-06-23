@@ -21,83 +21,100 @@ import { UserDto } from '../models/user-dto';
 
 @Injectable({ providedIn: 'root' })
 export class UsersService extends BaseService {
-  constructor(config: ApiConfiguration, http: HttpClient) {
-    super(config, http);
-  }
+	constructor(config: ApiConfiguration, http: HttpClient) {
+		super(config, http);
+	}
 
-  /** Path part for operation `userControllerUsers()` */
-  static readonly UserControllerUsersPath = '/api/users';
+	/** Path part for operation `userControllerUsers()` */
+	static readonly UserControllerUsersPath = '/api/users';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `userControllerUsers()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  userControllerUsers$Response(params?: UserControllerUsers$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<UserDto>>> {
-    return userControllerUsers(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `userControllerUsers()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	userControllerUsers$Response(
+		params?: UserControllerUsers$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<Array<UserDto>>> {
+		return userControllerUsers(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `userControllerUsers$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  userControllerUsers(params?: UserControllerUsers$Params, context?: HttpContext): Observable<Array<UserDto>> {
-    return this.userControllerUsers$Response(params, context).pipe(
-      map((r: StrictHttpResponse<Array<UserDto>>): Array<UserDto> => r.body)
-    );
-  }
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `userControllerUsers$Response()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	userControllerUsers(
+		params?: UserControllerUsers$Params,
+		context?: HttpContext,
+	): Observable<Array<UserDto>> {
+		return this.userControllerUsers$Response(params, context).pipe(
+			map((r: StrictHttpResponse<Array<UserDto>>): Array<UserDto> => r.body),
+		);
+	}
 
-  /** Path part for operation `userControllerUserCreate()` */
-  static readonly UserControllerUserCreatePath = '/api/users';
+	/** Path part for operation `userControllerUserCreate()` */
+	static readonly UserControllerUserCreatePath = '/api/users';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `userControllerUserCreate()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  userControllerUserCreate$Response(params: UserControllerUserCreate$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
-    return userControllerUserCreate(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `userControllerUserCreate()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	userControllerUserCreate$Response(
+		params: UserControllerUserCreate$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<void>> {
+		return userControllerUserCreate(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `userControllerUserCreate$Response()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  userControllerUserCreate(params: UserControllerUserCreate$Params, context?: HttpContext): Observable<void> {
-    return this.userControllerUserCreate$Response(params, context).pipe(
-      map((r: StrictHttpResponse<void>): void => r.body)
-    );
-  }
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `userControllerUserCreate$Response()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	userControllerUserCreate(
+		params: UserControllerUserCreate$Params,
+		context?: HttpContext,
+	): Observable<void> {
+		return this.userControllerUserCreate$Response(params, context).pipe(
+			map((r: StrictHttpResponse<void>): void => r.body),
+		);
+	}
 
-  /** Path part for operation `userControllerUser()` */
-  static readonly UserControllerUserPath = '/api/users/{id}';
+	/** Path part for operation `userControllerUser()` */
+	static readonly UserControllerUserPath = '/api/users/{id}';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `userControllerUser()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  userControllerUser$Response(params: UserControllerUser$Params, context?: HttpContext): Observable<StrictHttpResponse<UserDto>> {
-    return userControllerUser(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `userControllerUser()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	userControllerUser$Response(
+		params: UserControllerUser$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<UserDto>> {
+		return userControllerUser(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `userControllerUser$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  userControllerUser(params: UserControllerUser$Params, context?: HttpContext): Observable<UserDto> {
-    return this.userControllerUser$Response(params, context).pipe(
-      map((r: StrictHttpResponse<UserDto>): UserDto => r.body)
-    );
-  }
-
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `userControllerUser$Response()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	userControllerUser(
+		params: UserControllerUser$Params,
+		context?: HttpContext,
+	): Observable<UserDto> {
+		return this.userControllerUser$Response(params, context).pipe(
+			map((r: StrictHttpResponse<UserDto>): UserDto => r.body),
+		);
+	}
 }

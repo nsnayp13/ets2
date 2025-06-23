@@ -3,15 +3,15 @@ import { Component } from './Component';
 
 @Entity({ schema: 'membership' })
 export class Rule {
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @Property({ length: 50 })
-  name!: string;
+	@Property({ length: 50 })
+	name!: string;
 
-  @Property({ columnType: 'text', nullable: true })
-  description?: string;
+	@Property({ columnType: 'text', nullable: true })
+	description?: string;
 
-  @ManyToOne({ entity: () => Component })
-  component!: Component;
+	@ManyToOne({ entity: () => Component })
+	component!: Component;
 }

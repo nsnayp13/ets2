@@ -16,33 +16,38 @@ import { OfferControllerFilter$Params } from '../fn/offer/offer-controller-filte
 
 @Injectable({ providedIn: 'root' })
 export class OfferService extends BaseService {
-  constructor(config: ApiConfiguration, http: HttpClient) {
-    super(config, http);
-  }
+	constructor(config: ApiConfiguration, http: HttpClient) {
+		super(config, http);
+	}
 
-  /** Path part for operation `offerControllerFilter()` */
-  static readonly OfferControllerFilterPath = '/api/offer/filter';
+	/** Path part for operation `offerControllerFilter()` */
+	static readonly OfferControllerFilterPath = '/api/offer/filter';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `offerControllerFilter()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  offerControllerFilter$Response(params: OfferControllerFilter$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<string>>> {
-    return offerControllerFilter(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `offerControllerFilter()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	offerControllerFilter$Response(
+		params: OfferControllerFilter$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<Array<string>>> {
+		return offerControllerFilter(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `offerControllerFilter$Response()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  offerControllerFilter(params: OfferControllerFilter$Params, context?: HttpContext): Observable<Array<string>> {
-    return this.offerControllerFilter$Response(params, context).pipe(
-      map((r: StrictHttpResponse<Array<string>>): Array<string> => r.body)
-    );
-  }
-
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `offerControllerFilter$Response()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	offerControllerFilter(
+		params: OfferControllerFilter$Params,
+		context?: HttpContext,
+	): Observable<Array<string>> {
+		return this.offerControllerFilter$Response(params, context).pipe(
+			map((r: StrictHttpResponse<Array<string>>): Array<string> => r.body),
+		);
+	}
 }

@@ -1,33 +1,31 @@
 services:
+    postgres:
+        image: postgres
+        container_name: ets_postgres
+        restart: always
+        networks:
+            - app
+        ports:
+            - ${CFG_DB_PORT}:5432
+        environment:
+            POSTGRES_USER: ${CFG_DB_USERNAME}
+            POSTGRES_PASSWORD: ${CFG_DB_PASSWORD}
+            POSTGRES_DB: ${CFG_DB_DATABASE}
+        volumes:
+            - ./docker-volumes/postgres/:/var/lib/postgresql/
 
-  postgres:
-    image: postgres
-    container_name: ets_postgres
-    restart: always
-    networks:
-      - app
-    ports:
-      - ${CFG_DB_PORT}:5432
-    environment:
-      POSTGRES_USER: ${CFG_DB_USERNAME}
-      POSTGRES_PASSWORD: ${CFG_DB_PASSWORD}
-      POSTGRES_DB: ${CFG_DB_DATABASE}
-    volumes:
-      - ./docker-volumes/postgres/:/var/lib/postgresql/
-
-  redis:
-    image: redis
-    container_name: ets-redis
-    restart: always
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
+    redis:
+        image: redis
+        container_name: ets-redis
+        restart: always
+        ports:
+            - '6379:6379'
+        volumes:
+            - redis_data:/data
 
 volumes:
-  redis_data:
+    redis_data:
 
 networks:
-  app:
-    driver: bridge
-
+    app:
+        driver: bridge

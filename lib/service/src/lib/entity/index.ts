@@ -66,6 +66,6 @@ export * from './UserEntity';
 export * from '../../../../../apps/back/src/app/service/user-ext/user-ext.entity';
 export * from './Requisite';
 export * from './Customer';
-export * from './CompanyDepartment'
-export * from './CompanyDepartmentAccount'
-export * from './CompanyDepartmentContractor'
+export * from './CompanyDepartment';
+export * from './CompanyDepartmentAccount';
+export * from './CompanyDepartmentContractor';

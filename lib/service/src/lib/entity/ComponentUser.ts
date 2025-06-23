@@ -1,26 +1,26 @@
-import {Entity, ManyToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
-import {Component} from './Component';
-import {UserEntity} from './UserEntity';
+import { Entity, ManyToOne, OptionalProps, PrimaryKey, Property } from '@mikro-orm/core';
+import { Component } from './Component';
+import { UserEntity } from './UserEntity';
 
-@Entity({schema: 'membership'})
+@Entity({ schema: 'membership' })
 export class ComponentUser {
-  [OptionalProps]?: 'read' | 'write';
+	[OptionalProps]?: 'read' | 'write';
 
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @ManyToOne({entity: () => Component,})
-  component!: Component;
+	@ManyToOne({ entity: () => Component })
+	component!: Component;
 
-  @ManyToOne({entity: () => UserEntity,})
-  user!: UserEntity;
+	@ManyToOne({ entity: () => UserEntity })
+	user!: UserEntity;
 
-  @Property({default: false})
-  read: boolean = false;
+	@Property({ default: false })
+	read: boolean = false;
 
-  @Property({default: false})
-  write: boolean = false;
+	@Property({ default: false })
+	write: boolean = false;
 
-  @Property({columnType: 'text', nullable: true})
-  description?: string;
+	@Property({ columnType: 'text', nullable: true })
+	description?: string;
 }

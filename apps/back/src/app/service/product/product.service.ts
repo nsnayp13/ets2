@@ -169,7 +169,7 @@ export class ProductService {
 				this.alternativeService.getByProduct(product),
 				this.complexService.getByProduct(product),
 				this.associatedService.getByProduct(product),
-				this.offerService.getCalculatedOffers(product, account, basket??null),
+				this.offerService.getCalculatedOffers(product, account, basket ?? null),
 				this.getImages(product),
 			]);
 

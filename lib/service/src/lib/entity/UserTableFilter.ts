@@ -1,29 +1,29 @@
-import {Entity, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
-import {UserEntity} from './UserEntity';
+import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import { UserEntity } from './UserEntity';
 
-@Entity({schema: 'mngr'})
+@Entity({ schema: 'mngr' })
 export class UserTableFilter {
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @Property({length: 6})
-  dateCreate!: Date;
+	@Property({ length: 6 })
+	dateCreate!: Date;
 
-  @ManyToOne({entity: () => UserEntity,})
-  user!: UserEntity;
+	@ManyToOne({ entity: () => UserEntity })
+	user!: UserEntity;
 
-  @Property()
-  tableName!: string;
+	@Property()
+	tableName!: string;
 
-  @Property()
-  name!: string;
+	@Property()
+	name!: string;
 
-  @Property({columnType: 'text'})
-  filter!: string;
+	@Property({ columnType: 'text' })
+	filter!: string;
 
-  @Property()
-  shared!: boolean;
+	@Property()
+	shared!: boolean;
 
-  @Property({nullable: true})
-  dateSuggestType?: string;
+	@Property({ nullable: true })
+	dateSuggestType?: string;
 }

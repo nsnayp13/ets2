@@ -11,27 +11,34 @@ import { RequestBuilder } from '../../request-builder';
 import { RealizationSummaryFilterDto } from '../../models/realization-summary-filter-dto';
 
 export interface RealizationControllerFilter2$Params {
-      body: RealizationSummaryFilterDto
+	body: RealizationSummaryFilterDto;
 }
 
-export function realizationControllerFilter2(http: HttpClient, rootUrl: string, params: RealizationControllerFilter2$Params, context?: HttpContext): Observable<StrictHttpResponse<{
-[key: string]: any;
-}>> {
-  const rb = new RequestBuilder(rootUrl, realizationControllerFilter2.PATH, 'post');
-  if (params) {
-    rb.body(params.body, 'application/json');
-  }
+export function realizationControllerFilter2(
+	http: HttpClient,
+	rootUrl: string,
+	params: RealizationControllerFilter2$Params,
+	context?: HttpContext,
+): Observable<
+	StrictHttpResponse<{
+		[key: string]: any;
+	}>
+> {
+	const rb = new RequestBuilder(rootUrl, realizationControllerFilter2.PATH, 'post');
+	if (params) {
+		rb.body(params.body, 'application/json');
+	}
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<{
-      [key: string]: any;
-      }>;
-    })
-  );
+	return http
+		.request(rb.build({ responseType: 'json', accept: 'application/json', context }))
+		.pipe(
+			filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+			map((r: HttpResponse<any>) => {
+				return r as StrictHttpResponse<{
+					[key: string]: any;
+				}>;
+			}),
+		);
 }
 
 realizationControllerFilter2.PATH = '/api/realization/summary';

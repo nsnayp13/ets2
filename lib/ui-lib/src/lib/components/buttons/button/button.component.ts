@@ -9,13 +9,13 @@ import { CommonModule } from '@angular/common';
 	styleUrl: './button.component.scss',
 })
 export class ButtonComponent {
-  @Input() size: 'sm' | 'md' | 'lg' = 'md';
-  @Input() type: 'primary' | 'secondary' | 'danger' = 'primary';
-  @Input() disabled = false;
+	@Input() size: 'sm' | 'md' | 'lg' = 'md';
+	@Input() type: 'primary' | 'secondary' | 'danger' = 'primary';
+	@Input() disabled = false;
 
-  @Output() buttonClicked = new EventEmitter<string>();
+	@Output() buttonClicked = new EventEmitter<string>();
 
-  handleClick() {
-    this.buttonClicked.emit();
-  }
+	handleClick() {
+		this.buttonClicked.emit();
+	}
 }

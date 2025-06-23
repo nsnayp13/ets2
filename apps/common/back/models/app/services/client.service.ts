@@ -27,174 +27,219 @@ import { ClientResponsibleReportResponseDto } from '../models/client-responsible
 
 @Injectable({ providedIn: 'root' })
 export class ClientService extends BaseService {
-  constructor(config: ApiConfiguration, http: HttpClient) {
-    super(config, http);
-  }
+	constructor(config: ApiConfiguration, http: HttpClient) {
+		super(config, http);
+	}
 
-  /** Path part for operation `clientControllerReportResponsible()` */
-  static readonly ClientControllerReportResponsiblePath = '/api/client/reportResponsible';
+	/** Path part for operation `clientControllerReportResponsible()` */
+	static readonly ClientControllerReportResponsiblePath = '/api/client/reportResponsible';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `clientControllerReportResponsible()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  clientControllerReportResponsible$Response(params?: ClientControllerReportResponsible$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<ClientResponsibleReportResponseDto>>> {
-    return clientControllerReportResponsible(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `clientControllerReportResponsible()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	clientControllerReportResponsible$Response(
+		params?: ClientControllerReportResponsible$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<Array<ClientResponsibleReportResponseDto>>> {
+		return clientControllerReportResponsible(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `clientControllerReportResponsible$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  clientControllerReportResponsible(params?: ClientControllerReportResponsible$Params, context?: HttpContext): Observable<Array<ClientResponsibleReportResponseDto>> {
-    return this.clientControllerReportResponsible$Response(params, context).pipe(
-      map((r: StrictHttpResponse<Array<ClientResponsibleReportResponseDto>>): Array<ClientResponsibleReportResponseDto> => r.body)
-    );
-  }
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `clientControllerReportResponsible$Response()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	clientControllerReportResponsible(
+		params?: ClientControllerReportResponsible$Params,
+		context?: HttpContext,
+	): Observable<Array<ClientResponsibleReportResponseDto>> {
+		return this.clientControllerReportResponsible$Response(params, context).pipe(
+			map(
+				(
+					r: StrictHttpResponse<Array<ClientResponsibleReportResponseDto>>,
+				): Array<ClientResponsibleReportResponseDto> => r.body,
+			),
+		);
+	}
 
-  /** Path part for operation `clientControllerUpdateClientReport()` */
-  static readonly ClientControllerUpdateClientReportPath = '/api/client/reportResponsible/{id}';
+	/** Path part for operation `clientControllerUpdateClientReport()` */
+	static readonly ClientControllerUpdateClientReportPath = '/api/client/reportResponsible/{id}';
 
-  /**
-   * Обновить плановые показатели.
-   *
-   *
-   *
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `clientControllerUpdateClientReport()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  clientControllerUpdateClientReport$Response(params: ClientControllerUpdateClientReport$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
-    return clientControllerUpdateClientReport(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * Обновить плановые показатели.
+	 *
+	 *
+	 *
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `clientControllerUpdateClientReport()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	clientControllerUpdateClientReport$Response(
+		params: ClientControllerUpdateClientReport$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<void>> {
+		return clientControllerUpdateClientReport(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * Обновить плановые показатели.
-   *
-   *
-   *
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `clientControllerUpdateClientReport$Response()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  clientControllerUpdateClientReport(params: ClientControllerUpdateClientReport$Params, context?: HttpContext): Observable<void> {
-    return this.clientControllerUpdateClientReport$Response(params, context).pipe(
-      map((r: StrictHttpResponse<void>): void => r.body)
-    );
-  }
+	/**
+	 * Обновить плановые показатели.
+	 *
+	 *
+	 *
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `clientControllerUpdateClientReport$Response()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	clientControllerUpdateClientReport(
+		params: ClientControllerUpdateClientReport$Params,
+		context?: HttpContext,
+	): Observable<void> {
+		return this.clientControllerUpdateClientReport$Response(params, context).pipe(
+			map((r: StrictHttpResponse<void>): void => r.body),
+		);
+	}
 
-  /** Path part for operation `clientControllerFilter()` */
-  static readonly ClientControllerFilterPath = '/api/client/filter';
+	/** Path part for operation `clientControllerFilter()` */
+	static readonly ClientControllerFilterPath = '/api/client/filter';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `clientControllerFilter()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  clientControllerFilter$Response(params: ClientControllerFilter$Params, context?: HttpContext): Observable<StrictHttpResponse<{
-[key: string]: any;
-}>> {
-    return clientControllerFilter(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `clientControllerFilter()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	clientControllerFilter$Response(
+		params: ClientControllerFilter$Params,
+		context?: HttpContext,
+	): Observable<
+		StrictHttpResponse<{
+			[key: string]: any;
+		}>
+	> {
+		return clientControllerFilter(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `clientControllerFilter$Response()` instead.
-   *
-   * This method sends `application/json` and handles request body of type `application/json`.
-   */
-  clientControllerFilter(params: ClientControllerFilter$Params, context?: HttpContext): Observable<{
-[key: string]: any;
-}> {
-    return this.clientControllerFilter$Response(params, context).pipe(
-      map((r: StrictHttpResponse<{
-[key: string]: any;
-}>): {
-[key: string]: any;
-} => r.body)
-    );
-  }
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `clientControllerFilter$Response()` instead.
+	 *
+	 * This method sends `application/json` and handles request body of type `application/json`.
+	 */
+	clientControllerFilter(
+		params: ClientControllerFilter$Params,
+		context?: HttpContext,
+	): Observable<{
+		[key: string]: any;
+	}> {
+		return this.clientControllerFilter$Response(params, context).pipe(
+			map(
+				(
+					r: StrictHttpResponse<{
+						[key: string]: any;
+					}>,
+				): {
+					[key: string]: any;
+				} => r.body,
+			),
+		);
+	}
 
-  /** Path part for operation `clientControllerTest()` */
-  static readonly ClientControllerTestPath = '/api/client/test';
+	/** Path part for operation `clientControllerTest()` */
+	static readonly ClientControllerTestPath = '/api/client/test';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `clientControllerTest()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  clientControllerTest$Response(params?: ClientControllerTest$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
-    return clientControllerTest(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `clientControllerTest()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	clientControllerTest$Response(
+		params?: ClientControllerTest$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<void>> {
+		return clientControllerTest(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `clientControllerTest$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  clientControllerTest(params?: ClientControllerTest$Params, context?: HttpContext): Observable<void> {
-    return this.clientControllerTest$Response(params, context).pipe(
-      map((r: StrictHttpResponse<void>): void => r.body)
-    );
-  }
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `clientControllerTest$Response()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	clientControllerTest(
+		params?: ClientControllerTest$Params,
+		context?: HttpContext,
+	): Observable<void> {
+		return this.clientControllerTest$Response(params, context).pipe(
+			map((r: StrictHttpResponse<void>): void => r.body),
+		);
+	}
 
-  /** Path part for operation `clientControllerTest2()` */
-  static readonly ClientControllerTest2Path = '/api/client/test2';
+	/** Path part for operation `clientControllerTest2()` */
+	static readonly ClientControllerTest2Path = '/api/client/test2';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `clientControllerTest2()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  clientControllerTest2$Response(params?: ClientControllerTest2$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
-    return clientControllerTest2(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `clientControllerTest2()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	clientControllerTest2$Response(
+		params?: ClientControllerTest2$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<void>> {
+		return clientControllerTest2(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `clientControllerTest2$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  clientControllerTest2(params?: ClientControllerTest2$Params, context?: HttpContext): Observable<void> {
-    return this.clientControllerTest2$Response(params, context).pipe(
-      map((r: StrictHttpResponse<void>): void => r.body)
-    );
-  }
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `clientControllerTest2$Response()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	clientControllerTest2(
+		params?: ClientControllerTest2$Params,
+		context?: HttpContext,
+	): Observable<void> {
+		return this.clientControllerTest2$Response(params, context).pipe(
+			map((r: StrictHttpResponse<void>): void => r.body),
+		);
+	}
 
-  /** Path part for operation `clientControllerTest3()` */
-  static readonly ClientControllerTest3Path = '/api/client/test3';
+	/** Path part for operation `clientControllerTest3()` */
+	static readonly ClientControllerTest3Path = '/api/client/test3';
 
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `clientControllerTest3()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  clientControllerTest3$Response(params?: ClientControllerTest3$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
-    return clientControllerTest3(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `clientControllerTest3()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	clientControllerTest3$Response(
+		params?: ClientControllerTest3$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<void>> {
+		return clientControllerTest3(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `clientControllerTest3$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  clientControllerTest3(params?: ClientControllerTest3$Params, context?: HttpContext): Observable<void> {
-    return this.clientControllerTest3$Response(params, context).pipe(
-      map((r: StrictHttpResponse<void>): void => r.body)
-    );
-  }
-
+	/**
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `clientControllerTest3$Response()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	clientControllerTest3(
+		params?: ClientControllerTest3$Params,
+		context?: HttpContext,
+	): Observable<void> {
+		return this.clientControllerTest3$Response(params, context).pipe(
+			map((r: StrictHttpResponse<void>): void => r.body),
+		);
+	}
 }

@@ -1,48 +1,44 @@
 {
-  "name": "back",
-  "$schema": "../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "apps/back/src",
-  "projectType": "application",
-  "tags": [],
-  "targets": {
-    "serve": {
-      "executor": "@nx/js:node",
-      "defaultConfiguration": "development",
-      "dependsOn": [
-        "build"
-      ],
-      "options": {
-        "buildTarget": "back:build",
-        "runBuildTargetDependencies": false
-      },
-      "envFile": ".env",
-      "configurations": {
-        "development": {
-          "buildTarget": "back:build:development"
-        },
-        "production": {
-          "buildTarget": "back:build:production"
-        }
-      }
-    }
-  },
-  "generators": {
-    "@nx/nest:resource": {
-      "crud": true
-    },
-    "@nx/nest:controller": {
-      "directory": "controllers",
-      "flat": true
-    },
-    "@nx/nest:service": {
-      "directory": "services",
-      "flat": true
-    },
-    "@nx/nest:class": {
-      "type": "dto",
-      "decorators": [
-        "@nestjs/swagger#ApiProperty"
-      ]
-    }
-  }
+	"name": "back",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"sourceRoot": "apps/back/src",
+	"projectType": "application",
+	"tags": [],
+	"targets": {
+		"serve": {
+			"executor": "@nx/js:node",
+			"defaultConfiguration": "development",
+			"dependsOn": ["build"],
+			"options": {
+				"buildTarget": "back:build",
+				"runBuildTargetDependencies": false
+			},
+			"envFile": ".env",
+			"configurations": {
+				"development": {
+					"buildTarget": "back:build:development"
+				},
+				"production": {
+					"buildTarget": "back:build:production"
+				}
+			}
+		}
+	},
+	"generators": {
+		"@nx/nest:resource": {
+			"crud": true
+		},
+		"@nx/nest:controller": {
+			"directory": "controllers",
+			"flat": true
+		},
+		"@nx/nest:service": {
+			"directory": "services",
+			"flat": true
+		},
+		"@nx/nest:class": {
+			"type": "dto",
+			"decorators": ["@nestjs/swagger#ApiProperty"]
+		}
+	}
 }

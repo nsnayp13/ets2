@@ -11,23 +11,26 @@ import { RequestBuilder } from '../../request-builder';
 import { CreateLeadDto } from '../../models/create-lead-dto';
 
 export interface LeadControllerCreate$Params {
-      body: CreateLeadDto
+	body: CreateLeadDto;
 }
 
-export function leadControllerCreate(http: HttpClient, rootUrl: string, params: LeadControllerCreate$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
-  const rb = new RequestBuilder(rootUrl, leadControllerCreate.PATH, 'post');
-  if (params) {
-    rb.body(params.body, 'application/json');
-  }
+export function leadControllerCreate(
+	http: HttpClient,
+	rootUrl: string,
+	params: LeadControllerCreate$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<void>> {
+	const rb = new RequestBuilder(rootUrl, leadControllerCreate.PATH, 'post');
+	if (params) {
+		rb.body(params.body, 'application/json');
+	}
 
-  return http.request(
-    rb.build({ responseType: 'text', accept: '*/*', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
-    })
-  );
+	return http.request(rb.build({ responseType: 'text', accept: '*/*', context })).pipe(
+		filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+		map((r: HttpResponse<any>) => {
+			return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
+		}),
+	);
 }
 
 leadControllerCreate.PATH = '/api/lead';

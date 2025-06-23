@@ -11,27 +11,29 @@ import { RequestBuilder } from '../../request-builder';
 import { SignUpDto } from '../../models/sign-up-dto';
 
 export interface AuthControllerSignup$Params {
-  
-    /**
-     * Данные для регистрации
-     */
-    body: SignUpDto
+	/**
+	 * Данные для регистрации
+	 */
+	body: SignUpDto;
 }
 
-export function authControllerSignup(http: HttpClient, rootUrl: string, params: AuthControllerSignup$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
-  const rb = new RequestBuilder(rootUrl, authControllerSignup.PATH, 'post');
-  if (params) {
-    rb.body(params.body, 'application/json');
-  }
+export function authControllerSignup(
+	http: HttpClient,
+	rootUrl: string,
+	params: AuthControllerSignup$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<void>> {
+	const rb = new RequestBuilder(rootUrl, authControllerSignup.PATH, 'post');
+	if (params) {
+		rb.body(params.body, 'application/json');
+	}
 
-  return http.request(
-    rb.build({ responseType: 'text', accept: '*/*', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
-    })
-  );
+	return http.request(rb.build({ responseType: 'text', accept: '*/*', context })).pipe(
+		filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+		map((r: HttpResponse<any>) => {
+			return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
+		}),
+	);
 }
 
 authControllerSignup.PATH = '/api/auth/signup';

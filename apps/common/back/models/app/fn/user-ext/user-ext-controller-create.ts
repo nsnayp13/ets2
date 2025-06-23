@@ -11,23 +11,28 @@ import { RequestBuilder } from '../../request-builder';
 import { CreateUserExtDto } from '../../models/create-user-ext-dto';
 
 export interface UserExtControllerCreate$Params {
-      body: CreateUserExtDto
+	body: CreateUserExtDto;
 }
 
-export function userExtControllerCreate(http: HttpClient, rootUrl: string, params: UserExtControllerCreate$Params, context?: HttpContext): Observable<StrictHttpResponse<CreateUserExtDto>> {
-  const rb = new RequestBuilder(rootUrl, userExtControllerCreate.PATH, 'post');
-  if (params) {
-    rb.body(params.body, 'application/json');
-  }
+export function userExtControllerCreate(
+	http: HttpClient,
+	rootUrl: string,
+	params: UserExtControllerCreate$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<CreateUserExtDto>> {
+	const rb = new RequestBuilder(rootUrl, userExtControllerCreate.PATH, 'post');
+	if (params) {
+		rb.body(params.body, 'application/json');
+	}
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<CreateUserExtDto>;
-    })
-  );
+	return http
+		.request(rb.build({ responseType: 'json', accept: 'application/json', context }))
+		.pipe(
+			filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+			map((r: HttpResponse<any>) => {
+				return r as StrictHttpResponse<CreateUserExtDto>;
+			}),
+		);
 }
 
 userExtControllerCreate.PATH = '/api/user-ext';

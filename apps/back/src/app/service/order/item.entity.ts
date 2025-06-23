@@ -63,9 +63,8 @@ export class ItemEntity {
 	@ManyToOne({
 		entity: () => HitEntity,
 		nullable: true,
-
 	})
-	hit?: HitEntity; 
+	hit?: HitEntity;
 
 	// @Index({ name: 'item_idx_product_id' })
 	// @Property({ columnType: 'int8', nullable: true })

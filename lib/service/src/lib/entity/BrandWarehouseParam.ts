@@ -1,23 +1,23 @@
-import {Entity, ManyToOne, OptionalProps, PrimaryKey, Property} from '@mikro-orm/core';
-import {Brand} from './Brand';
-import {Warehouse} from './Warehouse';
+import { Entity, ManyToOne, OptionalProps, PrimaryKey, Property } from '@mikro-orm/core';
+import { Brand } from './Brand';
+import { Warehouse } from './Warehouse';
 
-@Entity({schema: 'prdt'})
+@Entity({ schema: 'prdt' })
 export class BrandWarehouseParam {
-  [OptionalProps]?: 'koefMaxStock' | 'warehouseCode';
+	[OptionalProps]?: 'koefMaxStock' | 'warehouseCode';
 
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @ManyToOne({entity: () => Brand,})
-  brand!: Brand;
+	@ManyToOne({ entity: () => Brand })
+	brand!: Brand;
 
-  @Property({columnType: 'numeric', defaultRaw: '1.5'})
-  koefMaxStock!: string;
+	@Property({ columnType: 'numeric', defaultRaw: '1.5' })
+	koefMaxStock!: string;
 
-  @Property({length: 8, default: 'ЦБ999999'})
-  warehouseCode!: string;
+	@Property({ length: 8, default: 'ЦБ999999' })
+	warehouseCode!: string;
 
-  @ManyToOne({entity: () => Warehouse,})
-  warehouse!: Warehouse;
+	@ManyToOne({ entity: () => Warehouse })
+	warehouse!: Warehouse;
 }

@@ -4,20 +4,20 @@ import { Offer } from './Offer';
 
 @Entity({ schema: 'ordr' })
 export class SmartPrice {
-  [OptionalProps]?: 'dc';
+	[OptionalProps]?: 'dc';
 
-  @ManyToOne({ entity: () => Customer, primary: true })
-  customer!: Customer;
+	@ManyToOne({ entity: () => Customer, primary: true })
+	customer!: Customer;
 
-  @ManyToOne({ entity: () => Offer, primary: true })
-  offer!: Offer;
+	@ManyToOne({ entity: () => Offer, primary: true })
+	offer!: Offer;
 
-  @Property({ length: 6, defaultRaw: 'now()' })
-  dc!: Date;
+	@Property({ length: 6, defaultRaw: 'now()' })
+	dc!: Date;
 
-  @Property({ columnType: 'numeric' })
-  discountCoef!: string;
+	@Property({ columnType: 'numeric' })
+	discountCoef!: string;
 
-  @Property({ columnType: 'numeric' })
-  price!: string;
+	@Property({ columnType: 'numeric' })
+	price!: string;
 }

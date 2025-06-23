@@ -1,14 +1,14 @@
-import {Entity, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
-import {LoyaltyParam} from './LoyaltyParam';
+import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import { LoyaltyParam } from './LoyaltyParam';
 
 @Entity()
 export class LoyaltyParamValue {
-  @PrimaryKey({columnType: 'int8'})
-  id!: string;
+	@PrimaryKey({ columnType: 'int8' })
+	id!: string;
 
-  @ManyToOne({entity: () => LoyaltyParam,})
-  param!: LoyaltyParam;
+	@ManyToOne({ entity: () => LoyaltyParam })
+	param!: LoyaltyParam;
 
-  @Property()
-  title!: string;
+	@Property()
+	title!: string;
 }

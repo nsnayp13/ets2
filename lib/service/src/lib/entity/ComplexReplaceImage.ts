@@ -1,19 +1,19 @@
-import {Entity, ManyToOne, PrimaryKey, Property} from '@mikro-orm/core';
-import {ComplexReplace} from './ComplexReplace';
+import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import { ComplexReplace } from './ComplexReplace';
 
-@Entity({schema: 'prdt'})
+@Entity({ schema: 'prdt' })
 export class ComplexReplaceImage {
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @ManyToOne({
-    entity: () => ComplexReplace,
-    fieldName: 'complex_replace_id',
+	@ManyToOne({
+		entity: () => ComplexReplace,
+		fieldName: 'complex_replace_id',
 
-    index: 'complex_replace_image_idx',
-  })
-  complexReplaceId!: ComplexReplace;
+		index: 'complex_replace_image_idx',
+	})
+	complexReplaceId!: ComplexReplace;
 
-  @Property({length: 255})
-  imagePath!: string;
+	@Property({ length: 255 })
+	imagePath!: string;
 }

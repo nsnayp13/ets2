@@ -4,19 +4,18 @@
 
 import { RealizationFilterDto } from '../models/realization-filter-dto';
 export interface ClientFilterDto {
+	/**
+	 * ID
+	 */
+	id?: number;
 
-  /**
-   * ID
-   */
-  id?: number;
+	/**
+	 * Фильтр для клиентов, которые покупали товары
+	 */
+	withSale?: RealizationFilterDto;
 
-  /**
-   * Фильтр для клиентов, которые покупали товары
-   */
-  withSale?: RealizationFilterDto;
-
-  /**
-   * Фильтр для клиентов, которые НЕ покупали товары
-   */
-  withoutSale?: RealizationFilterDto;
+	/**
+	 * Фильтр для клиентов, которые НЕ покупали товары
+	 */
+	withoutSale?: RealizationFilterDto;
 }

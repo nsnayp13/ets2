@@ -6,20 +6,20 @@ import { Souvenir } from './Souvenir';
 @Entity({ schema: 'ordr' })
 @Unique({ name: 'single_souvenir_order_idx', properties: ['souvenir', 'company'] })
 export class SingleSouvenirOrder {
-  [OptionalProps]?: 'isOrdered';
+	[OptionalProps]?: 'isOrdered';
 
-  @PrimaryKey({ columnType: 'int8' })
-  id!: string;
+	@PrimaryKey({ columnType: 'int8' })
+	id!: string;
 
-  @ManyToOne({ entity: () => Souvenir })
-  souvenir!: Souvenir;
+	@ManyToOne({ entity: () => Souvenir })
+	souvenir!: Souvenir;
 
-  @Property({ default: false })
-  isOrdered: boolean = false;
+	@Property({ default: false })
+	isOrdered: boolean = false;
 
-  @ManyToOne({ entity: () => Order, nullable: true })
-  order?: Order;
+	@ManyToOne({ entity: () => Order, nullable: true })
+	order?: Order;
 
-  @ManyToOne({ entity: () => Company, nullable: true })
-  company?: Company;
+	@ManyToOne({ entity: () => Company, nullable: true })
+	company?: Company;
 }

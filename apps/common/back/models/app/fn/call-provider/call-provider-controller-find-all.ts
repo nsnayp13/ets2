@@ -10,22 +10,26 @@ import { RequestBuilder } from '../../request-builder';
 
 import { CreateCallProviderDto } from '../../models/create-call-provider-dto';
 
-export interface CallProviderControllerFindAll$Params {
-}
+export interface CallProviderControllerFindAll$Params {}
 
-export function callProviderControllerFindAll(http: HttpClient, rootUrl: string, params?: CallProviderControllerFindAll$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<CreateCallProviderDto>>> {
-  const rb = new RequestBuilder(rootUrl, callProviderControllerFindAll.PATH, 'get');
-  if (params) {
-  }
+export function callProviderControllerFindAll(
+	http: HttpClient,
+	rootUrl: string,
+	params?: CallProviderControllerFindAll$Params,
+	context?: HttpContext,
+): Observable<StrictHttpResponse<Array<CreateCallProviderDto>>> {
+	const rb = new RequestBuilder(rootUrl, callProviderControllerFindAll.PATH, 'get');
+	if (params) {
+	}
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Array<CreateCallProviderDto>>;
-    })
-  );
+	return http
+		.request(rb.build({ responseType: 'json', accept: 'application/json', context }))
+		.pipe(
+			filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+			map((r: HttpResponse<any>) => {
+				return r as StrictHttpResponse<Array<CreateCallProviderDto>>;
+			}),
+		);
 }
 
 callProviderControllerFindAll.PATH = '/api/call-provider';

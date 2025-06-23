@@ -4,27 +4,25 @@ import * as path from 'node:path';
 
 const config: StorybookConfig = {
 	// stories: ['../src/app/**/*.@(mdx|stories.@(js|jsx|ts|tsx))'],
-  stories: ['../src/lib/**/*.stories.@(js|jsx|ts|tsx|mdx)'],
-  addons: ['@storybook/addon-essentials', '@storybook/addon-interactions'],
+	stories: ['../src/lib/**/*.stories.@(js|jsx|ts|tsx|mdx)'],
+	addons: ['@storybook/addon-essentials', '@storybook/addon-interactions'],
 	framework: {
 		name: '@storybook/angular',
-    options: {},
+		options: {},
 	},
-  webpackFinal: async (config) => {
-    if (!config.resolve) config.resolve = {};
-    if (!config.resolve.plugins) config.resolve.plugins = [];
+	webpackFinal: async config => {
+		if (!config.resolve) config.resolve = {};
+		if (!config.resolve.plugins) config.resolve.plugins = [];
 
-    config.resolve.plugins.push(
-      new TsconfigPathsPlugin()
-    );
+		config.resolve.plugins.push(new TsconfigPathsPlugin());
 
-    // Отключаем разделение чанков
-    if (config.optimization) {
-      config.optimization.splitChunks = false;
-    }
+		// Отключаем разделение чанков
+		if (config.optimization) {
+			config.optimization.splitChunks = false;
+		}
 
-    return config;
-  },
+		return config;
+	},
 };
 
 export default config;

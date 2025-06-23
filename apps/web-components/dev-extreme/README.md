@@ -27,7 +27,7 @@ Before we begin, let’s assume:
 
 ### Step 1: Converting an Angular Component to a Web Component
 
-To turn a component into a web component, we’ll use Angular Elements. In terminal, move to the root of your project 
+To turn a component into a web component, we’ll use Angular Elements. In terminal, move to the root of your project
 and install the angular elements package:
 
 ```bash
@@ -43,11 +43,11 @@ import { LikeButtonComponent } from './dev-extreme/dev-extreme.component';
 import 'zone.js';
 
 createApplication()
-    .then((app) => {
-        const LikeButton = createCustomElement(LikeButtonComponent, { injector: app.injector });
-        customElements.define('dev-extreme', LikeButton);
-    })
-    .catch((err) => console.error(err));
+	.then(app => {
+		const LikeButton = createCustomElement(LikeButtonComponent, { injector: app.injector });
+		customElements.define('dev-extreme', LikeButton);
+	})
+	.catch(err => console.error(err));
 ```
 
 > **Note:**
@@ -71,28 +71,27 @@ Use an `index.html` file to host your web component:
 ```html
 <!doctype html>
 <html lang="en">
-<head>
-    <meta charset="utf-8">
-    <title>LikeButton</title>
-    <base href="/">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <style>
-        body {
-            height: 100vh;
-            width: 100vw;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0;
-        }
-    </style>
-</head>
-<body>
-    <!-- our custom component -->
-    <dev-extreme></dev-extreme>
-</body>
+	<head>
+		<meta charset="utf-8" />
+		<title>LikeButton</title>
+		<base href="/" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<style>
+			body {
+				height: 100vh;
+				width: 100vw;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				margin: 0;
+			}
+		</style>
+	</head>
+	<body>
+		<!-- our custom component -->
+		<dev-extreme></dev-extreme>
+	</body>
 </html>
-
 ```
 
 ### Step 3: Preparing the production bundle
@@ -137,16 +136,17 @@ However, we still need to tweak our angular.json file a bit, let's take a closer
 
 #### Let's break it down:
 
-- In the build section, make sure the builder is set to `"@angular-devkit/build-angular:application"`, normally this 
+- In the build section, make sure the builder is set to `"@angular-devkit/build-angular:application"`, normally this
   is a default builder.
 
-
 - General builder options:
+
     - **Remove the `polyfills` option; if your project uses polyfills, import them in the main.ts file instead.**
     - Remove the `index` option; we'll configure this option for development and production separately. `// optional`
 
 - Production Configuration:
-    - **Delete the line `"outputHashing": "all"`. This will keep the bundled file names the same every time you 
+
+    - **Delete the line `"outputHashing": "all"`. This will keep the bundled file names the same every time you
       build the project without adding hashes to names.**
     - Set `index` to false; this prevents index.html file from being processed or copied to the output directory
       during the build. `// optional`
@@ -172,14 +172,14 @@ HTML file:
 ```html
 <!doctype html>
 <html lang="en">
-<head>
-    <!--  your meta tags and scripts  -->
-    <!--  your web component script  -->
-    <script src="path-to-your-component/main.js" type="text/javascript" defer></script>
-</head>
-<body>
-    <dev-extreme></dev-extreme>
-</body>
+	<head>
+		<!--  your meta tags and scripts  -->
+		<!--  your web component script  -->
+		<script src="path-to-your-component/main.js" type="text/javascript" defer></script>
+	</head>
+	<body>
+		<dev-extreme></dev-extreme>
+	</body>
 </html>
 ```
 

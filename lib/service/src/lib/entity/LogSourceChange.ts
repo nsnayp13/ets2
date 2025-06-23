@@ -2,9 +2,9 @@ import { Entity, PrimaryKey, Property } from '@mikro-orm/core';
 
 @Entity({ schema: 'cstmr' })
 export class LogSourceChange {
-  @PrimaryKey()
-  id!: number;
+	@PrimaryKey()
+	id!: number;
 
-  @Property({ length: 255 })
-  name!: string;
+	@Property({ length: 255 })
+	name!: string;
 }

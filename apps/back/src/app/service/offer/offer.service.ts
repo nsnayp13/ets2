@@ -11,7 +11,6 @@ import { OfferCalculatedType } from './offer-calculated.type';
 import { BasketEntity } from '../order/basket.entity';
 import { ItemEntity } from '../order/item.entity';
 import { ProductEntity } from '../product/product.entity';
-import { HitEntity } from '../hit/hit.entity';
 import { HitService } from '../hit/hit.service';
 import { LoyaltyService } from '../loyalty/loyalty.service';
 

@@ -16,41 +16,46 @@ import { DepartmentControllerFindAll$Params } from '../fn/department-partner/dep
 
 @Injectable({ providedIn: 'root' })
 export class DepartmentPartnerService extends BaseService {
-  constructor(config: ApiConfiguration, http: HttpClient) {
-    super(config, http);
-  }
+	constructor(config: ApiConfiguration, http: HttpClient) {
+		super(config, http);
+	}
 
-  /** Path part for operation `departmentControllerFindAll()` */
-  static readonly DepartmentControllerFindAllPath = '/api/department';
+	/** Path part for operation `departmentControllerFindAll()` */
+	static readonly DepartmentControllerFindAllPath = '/api/department';
 
-  /**
-   * Получить все подразделения.
-   *
-   *
-   *
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `departmentControllerFindAll()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  departmentControllerFindAll$Response(params?: DepartmentControllerFindAll$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
-    return departmentControllerFindAll(this.http, this.rootUrl, params, context);
-  }
+	/**
+	 * Получить все подразделения.
+	 *
+	 *
+	 *
+	 * This method provides access to the full `HttpResponse`, allowing access to response headers.
+	 * To access only the response body, use `departmentControllerFindAll()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	departmentControllerFindAll$Response(
+		params?: DepartmentControllerFindAll$Params,
+		context?: HttpContext,
+	): Observable<StrictHttpResponse<void>> {
+		return departmentControllerFindAll(this.http, this.rootUrl, params, context);
+	}
 
-  /**
-   * Получить все подразделения.
-   *
-   *
-   *
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `departmentControllerFindAll$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  departmentControllerFindAll(params?: DepartmentControllerFindAll$Params, context?: HttpContext): Observable<void> {
-    return this.departmentControllerFindAll$Response(params, context).pipe(
-      map((r: StrictHttpResponse<void>): void => r.body)
-    );
-  }
-
+	/**
+	 * Получить все подразделения.
+	 *
+	 *
+	 *
+	 * This method provides access only to the response body.
+	 * To access the full response (for headers, for example), `departmentControllerFindAll$Response()` instead.
+	 *
+	 * This method doesn't expect any request body.
+	 */
+	departmentControllerFindAll(
+		params?: DepartmentControllerFindAll$Params,
+		context?: HttpContext,
+	): Observable<void> {
+		return this.departmentControllerFindAll$Response(params, context).pipe(
+			map((r: StrictHttpResponse<void>): void => r.body),
+		);
+	}
 }

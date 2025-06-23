@@ -38,6 +38,7 @@ module.exports = [
 					style: 'kebab-case',
 				},
 			],
+			'no-console': 'warn',
 		},
 	},
 	{

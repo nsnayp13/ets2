@@ -49,14 +49,17 @@ export class AccountResolver {
 				],
 			},
 		);
+		if (!account) {
+			throw new Error('Account not found');
+		}
 		return {
 			complexEnabled: account.complexEnabled ?? false,
 			email: account.email,
 			id: account.id,
-			active: account.active,
+			active: account.active ?? false,
 			minOrderSum: account.minOrderSum ?? 0,
 			apiEnabled: account.apiEnabled,
-			clientName: account.clientAccount.client?.company?.name ?? '',
+			clientName: account.clientAccount?.client?.company?.name ?? '',
 		};
 	}
 }

@@ -1,5 +1,5 @@
 import { Apollo } from 'apollo-angular';
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { ACCOUNT_DETAIL, GET_PROFILE } from './profile.query';
 import { AccountDetail, ProfileModel } from '@common/back-gql/graphql';
 import { Observable } from 'rxjs';
@@ -7,7 +7,7 @@ import { map } from 'rxjs/operators';
 
 @Injectable({ providedIn: 'root' })
 export class ProfileGraphqlService {
-	constructor(private apollo: Apollo) {}
+	private apollo = inject(Apollo);
 
 	getProfile() {
 		return this.apollo.watchQuery<{ profile: ProfileModel }>({ query: GET_PROFILE })

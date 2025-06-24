@@ -11,6 +11,7 @@ import { setContext } from '@apollo/client/link/context';
 import { AuthenticationService } from './core/services/authentication.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { Notifications } from './core/constants/notifications.constants';
+import { SessionService } from './core/services/session.service';
 
 export function createApollo(
 	httpLink: HttpLink,
@@ -18,12 +19,23 @@ export function createApollo(
 ): ApolloClientOptions<NormalizedCacheObject> {
 	const authLink = setContext((_, { headers }) => {
 		const authService = injector.get(AuthenticationService);
+		const sessionService = injector.get(SessionService);
+
 		const token = authService.getRefreshToken();
+		const session = sessionService.getSession();
+		const userId = session?.user?.id ?? null;
+
+		const newHeaders = {
+			...headers,
+			Authorization: token ? `Bearer ${token}` : '',
+		};
+
+		if (userId) {
+			newHeaders['Account-Id'] = userId;
+		}
+
 		return {
-			headers: {
-				...headers,
-				Authorization: token ? `Bearer ${token}` : '',
-			},
+			headers: newHeaders,
 		};
 	});
 

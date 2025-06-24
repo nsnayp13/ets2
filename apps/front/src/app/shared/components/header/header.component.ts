@@ -80,11 +80,7 @@ export class HeaderComponent implements OnInit {
 
 	// Временно
 	email = '';
-	managerEmail = '';
-	impersonatedEmail = '';
 	session = this.sessionService.getSession;
-	//  managerEmail = '';
-	userEmail = '';
 
 	isMenuOpen = false; // Управление состоянием бургер-меню
 	isScrolled = false;
@@ -139,7 +135,7 @@ export class HeaderComponent implements OnInit {
 		{ label: 'Партнерам', link: '/provider' },
 		{ label: 'Админ панель', link: '/admin' },
 	];
-	// submenu: [] для 2-гс уровня
+	// submenu: [] для 2-го уровня
 
 	price = 10000;
 	quantity = 1;
@@ -288,8 +284,13 @@ export class HeaderComponent implements OnInit {
 			}
 		});
 
+		// Получение данных для клиента из AccountDetail
 		this.storeProfile.getAccountDetailByUserId(clientWithId.id).subscribe(detail => {
-			this.selectedAccountDetail = detail;
+			if (detail) {
+				this.selectedAccountDetail = detail;
+			} else {
+				this.selectedAccountDetail = null;
+			}
 		});
 
 		this.isPopupOpen = false;

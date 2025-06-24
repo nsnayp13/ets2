@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { SimpleEncryptionService } from '../../shared/services/simple-encryption.service';
 import { LoggedIn } from '../../shared/interfaces/client-localstorage';
+import { LoggerService } from '../services/logger.service';
 
 interface SessionData {
 	token: string;
@@ -13,7 +14,10 @@ interface SessionData {
 export class SessionService {
 	private sessionSignal = signal<SessionData | null>(null);
 
-	constructor(private crypto: SimpleEncryptionService) {}
+	constructor(
+		private crypto: SimpleEncryptionService,
+		private logger: LoggerService,
+	) {}
 
 	findSidByUserId(userId: string): string | null {
 		for (let i = 0; i < localStorage.length; i++) {
@@ -30,7 +34,7 @@ export class SessionService {
 					return key.replace('session_', '');
 				}
 			} catch (err) {
-				console.warn('Ошибка чтения сессии:', err);
+				this.logger.warn('Ошибка чтения сессии:', err);
 			}
 		}
 
@@ -43,7 +47,7 @@ export class SessionService {
 			location.hash = `sid=${sid}`;
 			location.reload(); // или sessionService.loadSessionFromHash()
 		} else {
-			console.warn('Сессия с таким пользователем не найдена.');
+			this.logger.warn('Сессия с таким пользователем не найдена.');
 		}
 	}
 
@@ -81,6 +85,20 @@ export class SessionService {
 	logout(): void {
 		const sid = this.getSessionIdFromHash();
 		if (sid) localStorage.removeItem(`session_${sid}`);
+
+		// Удалить только sid из hash из url
+		if (window.location.hash.includes('sid=')) {
+			const newHash = window.location.hash
+				.replace(/sid=[^&]+&?/, '') // удаляет sid=... и возможный &
+				.replace(/^#&/, '#') // если остался & в начале
+				.replace(/&$/, ''); // если & в конце
+			window.location.hash = newHash === '#' ? '' : newHash;
+		}
+
 		this.sessionSignal.set(null);
+	}
+
+	isLoggedIn(): boolean {
+		return !!this.getSession();
 	}
 }

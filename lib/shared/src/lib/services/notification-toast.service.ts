@@ -22,7 +22,7 @@ export class NotificationToastService {
 
 		setTimeout(() => {
 			this.deleteToast(id);
-		}, 10000);
+		}, 3000);
 	}
 
 	public deleteToast(id: number) {

@@ -42,6 +42,12 @@ module.exports = [
 		},
 	},
 	{
+		files: ['**/logger.service.ts'],
+		rules: {
+			'no-console': 'off',
+		},
+	},
+	{
 		files: ['**/*.html'],
 		rules: {
 			'@angular-eslint/template/click-events-have-key-events': 'off',

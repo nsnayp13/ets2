@@ -13,3 +13,17 @@ export const GET_PROFILE = gql`
 		}
 	}
 `;
+
+export const ACCOUNT_DETAIL = gql`
+	query AccountDetail($id: Float!) {
+		accountDetail(id: $id) {
+			active
+			apiEnabled
+			clientName
+			complexEnabled
+			email
+			id
+			minOrderSum
+		}
+	}
+`;

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { map } from 'rxjs';
 import {
@@ -10,7 +10,7 @@ import { AccountSearch, ProductHitHistory, ProductSearch } from '@common/back-gq
 
 @Injectable({ providedIn: 'root' })
 export class SearchHeaderService {
-	constructor(private apollo: Apollo) {}
+	private apollo = inject(Apollo);
 
 	getProductSearch(query?: string) {
 		return this.apollo

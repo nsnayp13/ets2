@@ -22,7 +22,7 @@ import { SearchInputComponent } from '@ui/components/inputs/search-input/search-
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LocalStorageService } from '../../../core/services/local-storage.service';
 import { SearchHeaderService } from './services/search-header.service';
-import { ProductHitHistory, ProductSearch } from '@common/back-gql/graphql';
+import { AccountDetail, ProductHitHistory, ProductSearch } from '@common/back-gql/graphql';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-history/search-input-history.component';
 import { ProfileGraphqlService } from '../../graphql/profile/profile.graphql';
@@ -80,11 +80,7 @@ export class HeaderComponent implements OnInit {
 
 	// Временно
 	email = '';
-	managerEmail = '';
-	impersonatedEmail = '';
 	session = this.sessionService.getSession;
-	//  managerEmail = '';
-	userEmail = '';
 
 	isMenuOpen = false; // Управление состоянием бургер-меню
 	isScrolled = false;
@@ -96,6 +92,8 @@ export class HeaderComponent implements OnInit {
 	userEmail$ = this.localStorageSyncService.userEmail;
 
 	fragmentValue?: string | undefined | null; // Для авторизации под разными аккаунтами
+
+	public selectedAccountDetail: AccountDetail | null = null;
 
 	constructor(
 		private localStorage: LocalStorageService,
@@ -137,7 +135,7 @@ export class HeaderComponent implements OnInit {
 		{ label: 'Партнерам', link: '/provider' },
 		{ label: 'Админ панель', link: '/admin' },
 	];
-	// submenu: [] для 2-гс уровня
+	// submenu: [] для 2-го уровня
 
 	price = 10000;
 	quantity = 1;
@@ -184,10 +182,6 @@ export class HeaderComponent implements OnInit {
 		{ id: 3, name: 'ТракГруп ООО (Дебиторщик!)' },
 		{ id: 4, name: 'Саратов-Терминал ООО' },
 	];
-
-	onCategorySelect(selectedItem: { id: number | string; name?: string; email?: string }): void {
-		console.log('Вы выбрали категорию:', selectedItem);
-	}
 
 	@HostListener('document:click', ['$event'])
 	onClickOutside(event: Event) {
@@ -247,9 +241,6 @@ export class HeaderComponent implements OnInit {
 		};
 	}
 
-	// Привести к нормальному типу
-	// selectClient(item: LoggedIn | { id: string | number; email: string; name?: string }) {
-
 	selectClient(item: LoggedIn | { id: string | number; email: string; name?: string }) {
 		const clientWithId = this.convertToClientWithId(item);
 
@@ -293,6 +284,15 @@ export class HeaderComponent implements OnInit {
 			}
 		});
 
+		// Получение данных для клиента из AccountDetail
+		this.storeProfile.getAccountDetailByUserId(clientWithId.id).subscribe(detail => {
+			if (detail) {
+				this.selectedAccountDetail = detail;
+			} else {
+				this.selectedAccountDetail = null;
+			}
+		});
+
 		this.isPopupOpen = false;
 	}
 
@@ -310,5 +310,13 @@ export class HeaderComponent implements OnInit {
 			navigator.clipboard.writeText(`${location.origin}/contacts#sid=${sid}`);
 			alert('Ссылка скопирована!');
 		}
+	}
+
+	get isLoggedIn(): boolean {
+		return this.sessionService.isLoggedIn();
+	}
+
+	get currentUserId(): string | number | null {
+		return this.sessionService.getUser()?.id ?? null;
 	}
 }

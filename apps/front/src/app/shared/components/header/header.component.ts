@@ -22,7 +22,7 @@ import { SearchInputComponent } from '@ui/components/inputs/search-input/search-
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LocalStorageService } from '../../../core/services/local-storage.service';
 import { SearchHeaderService } from './services/search-header.service';
-import { ProductHitHistory, ProductSearch } from '@common/back-gql/graphql';
+import { AccountDetail, ProductHitHistory, ProductSearch } from '@common/back-gql/graphql';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-history/search-input-history.component';
 import { ProfileGraphqlService } from '../../graphql/profile/profile.graphql';
@@ -96,6 +96,8 @@ export class HeaderComponent implements OnInit {
 	userEmail$ = this.localStorageSyncService.userEmail;
 
 	fragmentValue?: string | undefined | null; // Для авторизации под разными аккаунтами
+
+	public selectedAccountDetail: AccountDetail | null = null;
 
 	constructor(
 		private localStorage: LocalStorageService,
@@ -243,9 +245,6 @@ export class HeaderComponent implements OnInit {
 		};
 	}
 
-	// Привести к нормальному типу
-	// selectClient(item: LoggedIn | { id: string | number; email: string; name?: string }) {
-
 	selectClient(item: LoggedIn | { id: string | number; email: string; name?: string }) {
 		const clientWithId = this.convertToClientWithId(item);
 
@@ -287,6 +286,10 @@ export class HeaderComponent implements OnInit {
 
 				this.lastlogedIn$.next(client.logged_in ?? []);
 			}
+		});
+
+		this.storeProfile.getAccountDetailByUserId(clientWithId.id).subscribe(detail => {
+			this.selectedAccountDetail = detail;
 		});
 
 		this.isPopupOpen = false;

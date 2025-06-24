@@ -65,12 +65,22 @@
 						#buttonRef
 						(click)="togglePopup()"
 					>
-						<span
-							class="text-blue-500"
-							*ngIf="userEmail$() as userEmail"
-							[truncateText]="10"
-							[fullText]="userEmail"
-						></span>
+						<ng-container *ngIf="session() as s; else showUserEmail">
+							<span
+								class="text-blue-500"
+								[truncateText]="10"
+								[fullText]="s.user.email"
+							></span>
+						</ng-container>
+						<ng-template #showUserEmail>
+							<span
+								class="text-blue-500"
+								*ngIf="userEmail$() as userEmail"
+								[truncateText]="10"
+								[fullText]="userEmail"
+							></span>
+						</ng-template>
+
 						<span class="text-blue-500 ml-2">| +20%</span>
 						<button class="ml-2 rounded">
 							<lucide-icon class="w-4 h-4" name="chevron-down"></lucide-icon>

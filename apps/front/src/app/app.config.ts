@@ -1,4 +1,4 @@
-import { ApplicationConfig, importProvidersFrom, isDevMode } from '@angular/core';
+import { ApplicationConfig, importProvidersFrom, isDevMode, inject, Injector } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { appRoutes } from './app.routes';
 import { provideClientHydration } from '@angular/platform-browser';
@@ -50,6 +50,7 @@ import {
 import { provideApollo } from 'apollo-angular';
 import { createApollo } from './apollo.config';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
+import { HttpLink } from 'apollo-angular/http';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -65,7 +66,11 @@ export const appConfig: ApplicationConfig = {
 		{ provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
 		JwtHelperService,
 		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor, errorInterceptor])),
-		provideApollo(createApollo),
+		provideApollo(() => {
+			const httpLink = inject(HttpLink);
+			const injector = inject(Injector);
+			return createApollo(httpLink, injector);
+		}),
 		provideEnvironmentNgxMask(maskConfig), // maskConfig
 		provideStore({}),
 		provideEffects(),

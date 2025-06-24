@@ -1,30 +1,36 @@
-import { inject } from '@angular/core';
+import { Injector } from '@angular/core';
 import { HttpLink } from 'apollo-angular/http';
-import { ApolloClientOptions, from, InMemoryCache, Operation, NextLink } from '@apollo/client/core';
+import {
+	ApolloClientOptions,
+	from,
+	InMemoryCache,
+	NormalizedCacheObject,
+} from '@apollo/client/core';
 import { onError } from '@apollo/client/link/error';
+import { setContext } from '@apollo/client/link/context';
 import { AuthenticationService } from './core/services/authentication.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { Notifications } from './core/constants/notifications.constants';
 
-export function createApollo(): ApolloClientOptions<unknown> {
-	const httpLink = inject(HttpLink);
-	const notificationToastService = inject(NotificationToastService);
-
-	const authService = inject(AuthenticationService);
-
-	const authLink = (operation: Operation, forward: NextLink) => {
+export function createApollo(
+	httpLink: HttpLink,
+	injector: Injector,
+): ApolloClientOptions<NormalizedCacheObject> {
+	const authLink = setContext((_, { headers }) => {
+		const authService = injector.get(AuthenticationService);
 		const token = authService.getRefreshToken();
-		if (token) {
-			operation.setContext({
-				headers: {
-					Authorization: `Bearer ${token}`,
-				},
-			});
-		}
-		return forward(operation);
-	};
+		return {
+			headers: {
+				...headers,
+				Authorization: token ? `Bearer ${token}` : '',
+			},
+		};
+	});
 
 	const errorLink = onError(({ graphQLErrors }) => {
+		const authService = injector.get(AuthenticationService);
+		const notificationToastService = injector.get(NotificationToastService);
+
 		if (graphQLErrors) {
 			for (const err of graphQLErrors) {
 				const extensions = err.extensions as Record<string, string | number> | undefined;

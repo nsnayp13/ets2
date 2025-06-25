@@ -23,8 +23,10 @@ export class NoAuthGuard implements CanActivate {
 			switchMap(() => this.authenticationService.user$),
 			map(user => {
 				if (user && user.id) {
-					this.router.navigate(['/']);
-					return false;
+					// this.router.navigate(['/auth/sign-in']);
+					//return false;
+					// тест
+					return true;
 				}
 				return true;
 			}),

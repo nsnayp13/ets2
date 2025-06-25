@@ -2,20 +2,13 @@ import { Component, signal } from '@angular/core';
 import { RouteConfigLoadEnd, RouteConfigLoadStart, Router, RouterModule } from '@angular/router';
 import { NotificationToastComponent } from '@ui/components/notification-toast/notification-toast.component';
 import { SearchPopupComponent } from '@ui/components/search-popup/search-popup.component';
-import { PreloadComponent } from './shared/components/preload/preload.component';
-import { NgIf } from '@angular/common';
 import { SessionService } from './core/services/session.service';
 import { HashRoutingService } from './core/services/hash-routing-service.service';
 
 @Component({
 	standalone: true,
-	imports: [
-		RouterModule,
-		NotificationToastComponent,
-		SearchPopupComponent,
-		PreloadComponent,
-		NgIf,
-	],
+	imports: [RouterModule, NotificationToastComponent, SearchPopupComponent],
+	// eslint-disable-next-line @angular-eslint/component-selector
 	selector: 'app-root',
 	templateUrl: './app.component.html',
 	styleUrl: './app.component.scss',

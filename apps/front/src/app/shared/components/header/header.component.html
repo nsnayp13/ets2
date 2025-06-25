@@ -179,6 +179,7 @@
 											class="flex items-center gap-2 p-1 hover:bg-gray-100 cursor-pointer"
 										>
 											<span class="flex-[0]">{{ item.id }}</span>
+											<span class="flex-[0]"><a href="/">url</a></span>
 											<span class="flex-[5]">Нет компании</span>
 											<span class="flex-[3]">{{ item.email }}</span>
 											<span class="flex-[3]">{{ item.name }}</span>
@@ -193,7 +194,12 @@
 													выбрать
 												</button>
 											} @else {
-												<button (click)="logoutSession()">Выйти</button>
+												<span
+													class="flex-[1] text-gray-400"
+													(click)="logoutSession()"
+												>
+													Выйти
+												</span>
 											}
 										</div>
 									</div>
@@ -223,11 +229,5 @@
 
 	<div class="container mx-auto flex items-center justify-between mb-2">
 		<ets-menu [open]="isMenuOpen" [menuItems]="menuItems"></ets-menu>
-	</div>
-
-	<!--  dashboard-->
-	<div *ngIf="session() as s">
-		<h3>Вы вошли как: {{ s.user.email }}</h3>
-		<button (click)="logoutSession()">Выйти</button>
 	</div>
 </header>

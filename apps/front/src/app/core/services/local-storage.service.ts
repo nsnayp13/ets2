@@ -1,6 +1,7 @@
 import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { isPlatformBrowser } from '@angular/common';
+import { LoggerService } from './logger.service';
 
 @Injectable({
 	providedIn: 'root',
@@ -11,18 +12,24 @@ export class LocalStorageService {
 
 	private isBrowser: boolean;
 
-	public constructor(@Inject(PLATFORM_ID) platformId: object) {
+	public constructor(
+		private logger: LoggerService,
+		@Inject(PLATFORM_ID) platformId: object,
+	) {
 		this.isBrowser = isPlatformBrowser(platformId);
 	}
 
 	public setItem(key: string, value: unknown): void {
+		if (!this.isBrowser) {
+			return;
+		}
 		try {
 			if (value !== undefined && value !== null) {
 				localStorage.setItem(key, JSON.stringify(value));
 				this.storageSub.next('changed');
 			}
 		} catch (e) {
-			console.error('Error saving to localStorage', e);
+			this.logger.error('Error saving to localStorage', e);
 		}
 	}
 
@@ -32,24 +39,33 @@ export class LocalStorageService {
 		try {
 			return item ? JSON.parse(item) : null;
 		} catch (e) {
-			console.error('Error getting data from localStorage', e);
+			this.logger.error('Error getting data from localStorage', e);
 
 			return null;
 		}
 	}
 
 	public removeItem(key: string): void {
+		if (!this.isBrowser) {
+			return;
+		}
 		localStorage.removeItem(key);
 		this.storageSub.next('changed');
 	}
 
 	public clearAuthData(): void {
+		if (!this.isBrowser) {
+			return;
+		}
 		localStorage.removeItem('access_token');
 		localStorage.removeItem('refresh_token');
 		localStorage.removeItem('user');
 	}
 
 	public clear(): void {
+		if (!this.isBrowser) {
+			return;
+		}
 		localStorage.clear();
 		this.storageSub.next('changed');
 	}

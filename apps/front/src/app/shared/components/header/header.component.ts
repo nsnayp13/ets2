@@ -4,6 +4,7 @@ import {
 	ElementRef,
 	HostListener,
 	inject,
+	NgZone,
 	OnInit,
 	ViewChild,
 } from '@angular/core';
@@ -33,6 +34,7 @@ import { SessionService } from '../../../core/services/session.service';
 import { Client, ClientWithId, LoggedIn } from '../../interfaces/client-localstorage';
 import { Theme } from '../../enums/theme.enum';
 import { map } from 'rxjs/operators';
+import { AuthenticationService } from '../../../core/services/authentication.service';
 
 @Component({
 	selector: 'ets-header',
@@ -101,6 +103,8 @@ export class HeaderComponent implements OnInit {
 		private route: ActivatedRoute,
 		private authSession: AuthSessionService,
 		private sessionService: SessionService,
+		private authService: AuthenticationService,
+		private zone: NgZone,
 	) {}
 
 	public currentTheme = this.localStorageSyncService.getThemeSignal();
@@ -197,13 +201,22 @@ export class HeaderComponent implements OnInit {
 	}
 
 	logout(): void {
-		this.localStorageSyncService.removeTheme();
-		this.localStorage.clearAuthData();
-		this.localStorage.removeItem('client');
-		this.localStorage.removeItem('userRole');
-		this.sessionService.logout();
-		this.localStorageSyncService.setTheme(Theme.base);
-		this.router.navigate(['/auth/sign-in']).then();
+		// this.router.navigate(['/auth/sign-in']).then();
+
+		// Откладываем выполнение, чтобы избежать состояния гонки
+		setTimeout(() => {
+			this.localStorageSyncService.removeTheme();
+			this.localStorage.clearAuthData();
+			this.localStorage.removeItem('client');
+			this.localStorage.removeItem('userRole');
+			this.sessionService.logout();
+			this.authService.logout();
+			this.localStorageSyncService.setTheme(Theme.base);
+			// Запускаем навигацию внутри зоны Angular
+			this.zone.run(() => {
+				this.router.navigate(['/auth/sign-in']).then();
+			});
+		}, 0);
 	}
 
 	searchProduct($event: unknown): void {
@@ -285,6 +298,8 @@ export class HeaderComponent implements OnInit {
 		});
 
 		// Получение данных для клиента из AccountDetail
+		// Поправить ошибку на сервере
+		// Сделать через сигнал + store и обновить данные
 		this.storeProfile.getAccountDetailByUserId(clientWithId.id).subscribe(detail => {
 			if (detail) {
 				this.selectedAccountDetail = detail;

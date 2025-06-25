@@ -7,34 +7,37 @@ import { environment } from '@environments/environment';
 import { LocalStorageService } from './local-storage.service';
 import { JwtHelperService } from '@auth0/angular-jwt';
 import { catchError } from 'rxjs/operators';
+import { LoggerService } from './logger.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthenticationService {
 	private isAuthenticated$ = new BehaviorSubject<boolean>(false);
+	private isInitialized$ = new BehaviorSubject<boolean>(false);
 
 	private readonly ACCESS_TOKEN_KEY = 'access_token';
 	private readonly REFRESH_TOKEN_KEY = 'refresh_token';
 
 	private readonly userSubject: BehaviorSubject<IUser | null> = new BehaviorSubject<IUser | null>(
-		this.getUserFromLocalStorage(),
+		null,
 	);
 
 	private getUserFromLocalStorage(): IUser | null {
-		const userData: string = JSON.stringify(this.localStorageService.getItem('user') ?? '');
-		// const userData: string = this.localStorageService.getItem('users') ?? '';
+		// Упрощенная и более безопасная логика
+		const user = this.localStorageService.getItem<IUser>('user');
+		return user ?? null;
+	}
 
-		if (userData) {
-			try {
-				return JSON.parse(userData);
-			} catch (e) {
-				this.localStorageService.removeItem('user'); // Удаляем невалидные данные
-				console.error('Error getting user from localStorage', e);
-			}
-		}
-		return null;
+	public init(): Promise<void> {
+		return new Promise(resolve => {
+			const user = this.getUserFromLocalStorage();
+			this.userSubject.next(user);
+			this.isInitialized$.next(true);
+			resolve();
+		});
 	}
 
 	public user$: Observable<IUser | null> = this.userSubject.asObservable();
+	public initialized$: Observable<boolean> = this.isInitialized$.asObservable();
 
 	private refreshTokenTimeout: number | undefined;
 
@@ -47,6 +50,7 @@ export class AuthenticationService {
 		private readonly http: HttpClient,
 		private readonly localStorageService: LocalStorageService,
 		private jwtHelper: JwtHelperService,
+		private loggerService: LoggerService,
 	) {}
 
 	public get userValue(): IUserToken | null {
@@ -61,7 +65,7 @@ export class AuthenticationService {
 			const payload = JSON.parse(atob(token.split('.')[1]));
 			return { id: payload.id, email: payload.email, exp: payload.exp };
 		} catch (e) {
-			console.error('Error decoding token:', e);
+			this.loggerService.error('Error decoding token:', e);
 			return null;
 		}
 	}
@@ -108,7 +112,7 @@ export class AuthenticationService {
 		// this.localStorageService.clear();
 		this.localStorageService.clearAuthData();
 		this.stopRefreshTokenTimer();
-		this.router.navigate(['/auth/sign-in']);
+		// this.router.navigate(['/auth/sign-in']);
 	}
 
 	// Сохранение токенов

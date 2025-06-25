@@ -2,11 +2,13 @@ import { Route } from '@angular/router';
 import { LayoutComponent } from './shared/layouts/layout/layout.component';
 import { FullLayoutsComponent } from './shared/layouts/full-layouts/full-layouts.component';
 import { AuthGuard } from './core/guards/auth.guard';
+import { NoAuthGuard } from './core/guards/no-auth.guard';
 
 export const appRoutes: Route[] = [
 	{ path: '', pathMatch: 'full', redirectTo: '' },
 	{
 		path: 'auth',
+		canActivate: [NoAuthGuard],
 		loadChildren: () => import('./pages/auth/auth.routes').then(m => m.authRoutes),
 	},
 	{

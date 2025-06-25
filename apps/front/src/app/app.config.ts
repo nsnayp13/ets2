@@ -1,4 +1,11 @@
-import { ApplicationConfig, importProvidersFrom, isDevMode, inject, Injector } from '@angular/core';
+import {
+	APP_INITIALIZER,
+	ApplicationConfig,
+	importProvidersFrom,
+	inject,
+	Injector,
+	isDevMode,
+} from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { appRoutes } from './app.routes';
 import { provideClientHydration } from '@angular/platform-browser';
@@ -51,6 +58,7 @@ import { provideApollo } from 'apollo-angular';
 import { createApollo } from './apollo.config';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { HttpLink } from 'apollo-angular/http';
+import { AuthenticationService } from './core/services/authentication.service';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -62,6 +70,12 @@ const maskConfig: Partial<IConfig> = {
 
 export const appConfig: ApplicationConfig = {
 	providers: [
+		{
+			provide: APP_INITIALIZER,
+			useFactory: (authService: AuthenticationService) => () => authService.init(),
+			deps: [AuthenticationService],
+			multi: true,
+		},
 		{ provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },
 		{ provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
 		JwtHelperService,

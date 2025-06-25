@@ -16,6 +16,9 @@ export class RealizationSummaryFilterInput {
 	brandIds?: number[];
 
 	@Field(() => [Int], { nullable: true })
+	groupIds?: number[];
+
+	@Field(() => [Int], { nullable: true })
 	departmentIds?: number[];
 
 	@Field(() => [Int], { nullable: true })

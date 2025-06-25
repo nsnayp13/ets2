@@ -87,6 +87,7 @@ enum GroupBy {
   BRAND
   DAY
   DEPARTMENT
+  GROUP
   MONTH
   PRODUCT
   YEAR
@@ -266,7 +267,7 @@ type Query {
   productSearch(query: String!): [ProductSearch!]!
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!): [PartNumberSearchResult!]!
   profile: ProfileModel!
-  summary(authorIds: [Float!], brandIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], period: [String!], productIds: [Float!]): [SaleSummary!]!
+  summary(authorIds: [Float!], brandIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], period: [String!], productIds: [Float!]): [SaleSummary!]!
   users: [User!]!
 }
 
@@ -281,6 +282,7 @@ type SaleSummary {
   brandId: Int
   day: String
   departmentId: Int
+  groupId: Int
   margin: Float!
   month: String
   productId: Int

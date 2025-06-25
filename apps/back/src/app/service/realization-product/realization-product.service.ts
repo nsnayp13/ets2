@@ -18,6 +18,10 @@ export class RealizationProductService {
 			q.product = { id: { $in: filter.productIds } };
 		}
 
+		if (filter?.groupIds?.length > 0) {
+			q.product = { groupId: { $in: filter.groupIds } };
+		}
+
 		return q;
 	}
 }

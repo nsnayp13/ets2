@@ -22,6 +22,8 @@ export class AuthGuard implements CanActivate {
 		const { req } = gqlContext.getContext(); // Извлекаем объект запроса
 
 		const token = this.extractTokenFromHeader(req);
+		const accountId = this.extractAcountIdFromHeader(req);
+
 		if (!token) {
 			throw new UnauthorizedException();
 		}
@@ -61,39 +63,62 @@ export class AuthGuard implements CanActivate {
 			return true;
 		}
 
-		try {
-			const payload = await this.jwtService.verifyAsync(token, {
-				secret: process.env.JWT_SECRET,
-			});
+		const payload = await this.jwtService.verifyAsync(token, {
+			secret: process.env.JWT_SECRET,
+		});
 
-			const account = await this.em.findOne(
-				AccountEntity,
-				{ id: payload.id },
-				{
-					populate: [
-						'clientAccount.client.department',
-						'clientAccount.client.company',
-						'clientAccount.client.responsible',
-					],
-				},
-			);
+		const accountOrigin = await this.em.findOne(
+			AccountEntity,
+			{ id: payload.id },
+			{
+				populate: [
+					'clientAccount.client.department',
+					'clientAccount.client.company',
+					'clientAccount.client.responsible',
+				],
+			},
+		);
 
+		if (!accountOrigin) {
+			throw new UnauthorizedException('Account not found');
+		}
+
+		req['account'] = accountOrigin;
+
+		// Ищем пользователя по customerId (ссылка на account)
+		const user = await this.em.findOne(UserEntity, { customerId: accountOrigin.id });
+		if (!user) {
+			throw new UnauthorizedException('User not found');
+		}
+		req['user'] = user;
+
+		if (accountId) {
+			if (!user.active) {
+				throw new UnauthorizedException('User is not active');
+			}
+
+			const account = await this.em.findOne(AccountEntity, { id: Number(accountId) });
 			if (!account) {
 				throw new UnauthorizedException('Account not found');
 			}
+			req['accountOrigin'] = accountOrigin;
 			req['account'] = account;
-
-			// Ищем пользователя по customerId (ссылка на account)
-			const user = await this.em.findOne(UserEntity, { customerId: account.id });
-			if (!user) {
-				throw new UnauthorizedException('User not found');
-			}
-			req['user'] = user;
-
-			return true;
-		} catch {
-			throw new UnauthorizedException();
 		}
+
+		return true;
+	}
+
+	private extractAcountIdFromHeader(request: {
+		headers: Record<string, string>;
+	}): string | undefined {
+		const authHeader = request.headers['Account-Id'];
+
+		if (!authHeader) {
+			return undefined;
+		}
+
+		console.log('Account-Id header found:', authHeader);
+		return authHeader;
 	}
 
 	private extractTokenFromHeader(request: {

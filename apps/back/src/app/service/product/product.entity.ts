@@ -16,6 +16,7 @@ import { OfferEntity } from '../offer/offer.entity';
 import { ProductTypeEntity } from '../testEntity/product-type.entity';
 import { BrandEntity } from '../testEntity/brand.entity';
 import { CrossGroupEntity } from '../testEntity/cross-group.entity';
+// eslint-disable-next-line @nx/enforce-module-boundaries
 import { ProductShortName, YaDirectAds } from '@ets/service';
 import { KitMainEntity } from '../kit/kit-main.entity';
 import { StockType } from './product-search.model';
@@ -69,6 +70,10 @@ export class ProductEntity {
 
 	@Property({ length: 255, nullable: true })
 	name?: string;
+
+	@Property({ nullable: true, fieldName: 'product_group_id' })
+	groupId: number | null;
+
 	//
 	// @Index({name: 'idx_product_cross_group'})
 	// @Property({columnType: 'int8', nullable: true})

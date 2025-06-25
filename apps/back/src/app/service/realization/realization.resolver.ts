@@ -23,6 +23,7 @@ export class RealizationResolver {
 		@Args('period', { type: () => [String], nullable: true }) period?: [string, string],
 		@Args('productIds', { type: () => [Number], nullable: true }) productIds?: number[],
 		@Args('brandIds', { type: () => [Number], nullable: true }) brandIds?: number[],
+		@Args('groupIds', { type: () => [Number], nullable: true }) groupIds?: number[],
 		@Args('departmentIds', { type: () => [Number], nullable: true }) departmentIds?: number[],
 		@Args('authorIds', { type: () => [Number], nullable: true }) authorIds?: number[],
 	) {
@@ -31,6 +32,7 @@ export class RealizationResolver {
 			period: period ? [new Date(period[0]), new Date(period[1])] : undefined,
 			productIds,
 			brandIds,
+			groupIds,
 			departmentIds,
 			authorIds,
 		};

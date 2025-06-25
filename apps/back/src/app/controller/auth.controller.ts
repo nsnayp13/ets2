@@ -6,6 +6,8 @@ import {
 	Res,
 	UnauthorizedException,
 	UseGuards,
+	Get,
+	Headers,
 } from '@nestjs/common';
 import { AuthService } from '../service/jwt/auth.service';
 import { ApiBearerAuth, ApiBody, ApiProperty, ApiResponse, ApiTags } from '@nestjs/swagger';
@@ -116,5 +118,19 @@ export class AuthController {
 		}
 		const accessToken = this.jwtService.jwtAccessCreate(payload);
 		return { accessToken };
+	}
+
+	@Get('test-headers')
+	async testHeaders(@Headers() headers: Record<string, string>) {
+		console.log('All headers:', headers);
+		console.log('Account-Id header:', headers['Account-Id']);
+		console.log('account-id header:', headers['account-id']);
+		console.log('ACCOUNT-ID header:', headers['ACCOUNT-ID']);
+
+		return {
+			message: 'Headers logged to console',
+			accountId: headers['Account-Id'] || headers['account-id'] || headers['ACCOUNT-ID'],
+			allHeaders: headers,
+		};
 	}
 }

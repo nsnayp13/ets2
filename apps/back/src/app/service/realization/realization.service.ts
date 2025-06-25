@@ -12,16 +12,24 @@ export class RealizationService {
 	getFilterQuery(filter: RealizationFilterDto): QBFilterQuery<RealizationEntity> {
 		const q: QBFilterQuery<RealizationEntity> = {};
 
+		// Создаем объект для фильтров по продуктам
+		const productFilters: any = {};
+
 		if (filter.productIds) {
-			q.realizationProducts = { product: { id: { $in: filter.productIds } } };
+			productFilters.id = { $in: filter.productIds };
 		}
 
 		if (filter.brandIds) {
-			q.realizationProducts = { product: { brand: { id: { $in: filter.brandIds } } } };
+			productFilters.brand = { id: { $in: filter.brandIds } };
 		}
 
 		if (filter.groupIds) {
-			q.realizationProducts = { product: { groupId: { $in: filter.groupIds } } };
+			productFilters.groupId = { $in: filter.groupIds };
+		}
+
+		// Если есть фильтры по продуктам, добавляем их в запрос
+		if (Object.keys(productFilters).length > 0) {
+			q.realizationProducts = { product: productFilters };
 		}
 
 		if (filter.period) {

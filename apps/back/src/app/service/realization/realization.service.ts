@@ -20,6 +20,10 @@ export class RealizationService {
 			q.realizationProducts = { product: { brand: { id: { $in: filter.brandIds } } } };
 		}
 
+		if (filter.groupIds) {
+			q.realizationProducts = { product: { groupId: { $in: filter.groupIds } } };
+		}
+
 		if (filter.period) {
 			q.period = { $gte: filter.period[0], $lte: filter.period[1] };
 		}
@@ -59,6 +63,10 @@ export class RealizationService {
 			if (filter.groupBy.includes(GroupBy.DEPARTMENT)) {
 				qb.addSelect('partner.id as departmentId');
 				groupBy.push('partner.id');
+			}
+			if (filter.groupBy.includes(GroupBy.GROUP)) {
+				qb.addSelect('product.product_group_id as groupId');
+				groupBy.push('product.product_group_id');
 			}
 			if (filter.groupBy.includes(GroupBy.DAY)) {
 				qb.addSelect(raw(`real.period::date as day`));

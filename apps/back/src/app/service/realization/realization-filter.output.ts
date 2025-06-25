@@ -10,6 +10,7 @@ export enum GroupBy {
 	DEPARTMENT = 'departmentId',
 	DAY = 'day',
 	YEAR = 'year',
+	GROUP = 'groupId',
 }
 
 registerEnumType(GroupBy, {
@@ -30,6 +31,9 @@ export class SaleSummary {
 
 	@Field(() => Int, { nullable: true })
 	departmentId?: number;
+
+	@Field(() => Int, { nullable: true })
+	groupId?: number;
 
 	@Field({ nullable: true })
 	day?: string;

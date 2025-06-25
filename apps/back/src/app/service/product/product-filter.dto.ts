@@ -21,4 +21,14 @@ export class ProductFilterDto {
 	@IsOptional()
 	@IsArray()
 	brandIds?: number[];
+
+	@ApiProperty({
+		example: [1],
+		type: 'number',
+		description: 'ID групп товаров',
+		required: false,
+	})
+	@IsOptional()
+	@IsArray()
+	groupIds?: number[];
 }

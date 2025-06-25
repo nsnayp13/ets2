@@ -106,6 +106,7 @@ export enum GroupBy {
   Brand = 'BRAND',
   Day = 'DAY',
   Department = 'DEPARTMENT',
+  Group = 'GROUP',
   Month = 'MONTH',
   Product = 'PRODUCT',
   Year = 'YEAR'
@@ -386,6 +387,7 @@ export type QuerySummaryArgs = {
   brandIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   departmentIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   groupBy?: InputMaybe<Array<GroupBy>>;
+  groupIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   period?: InputMaybe<Array<Scalars['String']['input']>>;
   productIds?: InputMaybe<Array<Scalars['Float']['input']>>;
 };
@@ -402,6 +404,7 @@ export type SaleSummary = {
   brandId?: Maybe<Scalars['Int']['output']>;
   day?: Maybe<Scalars['String']['output']>;
   departmentId?: Maybe<Scalars['Int']['output']>;
+  groupId?: Maybe<Scalars['Int']['output']>;
   margin: Scalars['Float']['output'];
   month?: Maybe<Scalars['String']['output']>;
   productId?: Maybe<Scalars['Int']['output']>;

@@ -22,7 +22,7 @@ export class AuthGuard implements CanActivate {
 		const { req } = gqlContext.getContext(); // Извлекаем объект запроса
 
 		const token = this.extractTokenFromHeader(req);
-		const accountId = this.extractAcountIdFromHeader(req);
+		const accountId = this.extractAccountIdFromHeader(req);
 
 		if (!token) {
 			throw new UnauthorizedException();
@@ -104,20 +104,20 @@ export class AuthGuard implements CanActivate {
 			req['accountOrigin'] = accountOrigin;
 			req['account'] = account;
 		}
-
 		return true;
 	}
 
-	private extractAcountIdFromHeader(request: {
+	private extractAccountIdFromHeader(request: {
 		headers: Record<string, string>;
 	}): string | undefined {
-		const authHeader = request.headers['Account-Id'];
+		const authHeader =
+			request.headers['account-id'] ??
+			request.headers['Account-id'] ??
+			request.headers['Account-Id'];
 
 		if (!authHeader) {
 			return undefined;
 		}
-
-		console.log('Account-Id header found:', authHeader);
 		return authHeader;
 	}
 

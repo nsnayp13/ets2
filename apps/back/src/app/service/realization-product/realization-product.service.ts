@@ -10,17 +10,32 @@ export class RealizationProductService {
 
 	getFilterQuery(filter: RealizationProductFilterDto): FilterQuery<RealizationProductEntity> {
 		const q: FilterQuery<RealizationProductEntity> = {};
+
+		// Создаем объект для фильтров по продуктам
+		const productFilters: any = {};
+
 		if (filter?.brandIds?.length > 0) {
-			q.product = { brand: { id: { $in: filter.brandIds } } };
+			productFilters.brand = { id: { $in: filter.brandIds } };
 		}
 
 		if (filter?.productIds?.length > 0) {
-			q.product = { id: { $in: filter.productIds } };
+			productFilters.id = { $in: filter.productIds };
 		}
 
 		if (filter?.groupIds?.length > 0) {
-			q.product = { groupId: { $in: filter.groupIds } };
+			productFilters.groupId = { $in: filter.groupIds };
 		}
+
+		// Если есть фильтры по продуктам, добавляем их в запрос
+		if (Object.keys(productFilters).length > 0) {
+			q.product = productFilters;
+		}
+
+		console.log('RealizationProductService.getFilterQuery - Input filter:', filter);
+		console.log(
+			'RealizationProductService.getFilterQuery - Generated query:',
+			JSON.stringify(q, null, 2),
+		);
 
 		return q;
 	}

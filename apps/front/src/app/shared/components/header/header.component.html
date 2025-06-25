@@ -224,10 +224,4 @@
 	<div class="container mx-auto flex items-center justify-between mb-2">
 		<ets-menu [open]="isMenuOpen" [menuItems]="menuItems"></ets-menu>
 	</div>
-
-	<!--  dashboard-->
-	<div *ngIf="session() as s">
-		<h3>Вы вошли как: {{ s.user.email }}</h3>
-		<button (click)="logoutSession()">Выйти</button>
-	</div>
 </header>

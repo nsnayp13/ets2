@@ -197,6 +197,7 @@ export class HeaderComponent implements OnInit {
 	}
 
 	logout(): void {
+		this.isPopupOpen = false;
 		this.localStorageSyncService.removeTheme();
 		this.localStorage.clearAuthData();
 		this.localStorage.removeItem('client');
@@ -285,6 +286,8 @@ export class HeaderComponent implements OnInit {
 		});
 
 		// Получение данных для клиента из AccountDetail
+		// Поправить ошибку на сервере
+		// Сделать через сигнал + store и обновить данные
 		this.storeProfile.getAccountDetailByUserId(clientWithId.id).subscribe(detail => {
 			if (detail) {
 				this.selectedAccountDetail = detail;

@@ -388,6 +388,7 @@ export type QuerySummaryArgs = {
   departmentIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   groupBy?: InputMaybe<Array<GroupBy>>;
   groupIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
   period?: InputMaybe<Array<Scalars['String']['input']>>;
   productIds?: InputMaybe<Array<Scalars['Float']['input']>>;
 };

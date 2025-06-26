@@ -97,6 +97,20 @@
         ]
       }
     },
+    "/api/auth/test-headers": {
+      "get": {
+        "operationId": "AuthController_testHeaders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/users": {
       "get": {
         "operationId": "UserController_users",
@@ -1545,6 +1559,11 @@
               "format": "date-time",
               "type": "string"
             }
+          },
+          "onlyWorkDays": {
+            "type": "boolean",
+            "description": "Только рабочие дни",
+            "example": true
           }
         }
       },
@@ -1623,6 +1642,11 @@
               "format": "date-time",
               "type": "string"
             }
+          },
+          "onlyWorkDays": {
+            "type": "boolean",
+            "description": "Только рабочие дни",
+            "example": true
           },
           "groupBy": {
             "type": "string",

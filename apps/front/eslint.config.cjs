@@ -42,6 +42,22 @@ module.exports = [
 		},
 	},
 	{
+		files: ['**/*.spec.ts'],
+		languageOptions: {
+			parser: typescriptESLint.parser,
+			parserOptions: {
+				project: join(__dirname, './tsconfig.spec.json'),
+			},
+			globals: {
+				describe: 'readonly',
+				it: 'readonly',
+				beforeEach: 'readonly',
+				expect: 'readonly',
+				jest: 'readonly',
+			},
+		},
+	},
+	{
 		files: ['**/logger.service.ts'],
 		rules: {
 			'no-console': 'off',
@@ -56,9 +72,7 @@ module.exports = [
 	},
 	{
 		ignores: [
-			'**/*.spec.ts',
 			'**/assets/**/*',
-			'jest.config.ts',
 			'**/dev-extreme.ts',
 			'**/index.html',
 			'**/dxgrid/**/*',

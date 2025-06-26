@@ -42,7 +42,7 @@ module.exports = [
 		},
 	},
 	{
-		files: ['apps/front/src/app/**/*.spec.ts'],
+		files: ['**/*.spec.ts'],
 		languageOptions: {
 			parser: typescriptESLint.parser,
 			parserOptions: {

@@ -147,7 +147,12 @@ export class RealizationService {
 				.execute()
 		).map((i: any) => ({
 			...i,
-			...{ sum: +i.sum, costsum: +i.costsum, margin: Math.round(+i.margin) },
+			...{
+				sum: +i.sum,
+				costsum: +i.costsum,
+				margin: Math.round(+i.margin),
+				profit: +i.sum - +i.costsum,
+			},
 		}));
 	}
 }

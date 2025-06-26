@@ -280,12 +280,14 @@ enum RoleFront {
 type SaleSummary {
   authorId: Int
   brandId: Int
+  costsum: Float!
   day: String
   departmentId: Int
   groupId: Int
   margin: Float!
   month: String
   productId: Int
+  profit: Float!
   sum: Float!
   year: String
 }

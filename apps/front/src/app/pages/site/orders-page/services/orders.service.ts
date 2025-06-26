@@ -1,44 +1,35 @@
-import { Injectable } from '@angular/core';
-import { Apollo } from 'apollo-angular';
+import { inject, Injectable } from '@angular/core';
+import { Apollo, QueryRef } from 'apollo-angular';
 import { GET_ORDERS } from '../orders.graphql';
 import { Order } from '@common/back-gql/graphql';
-import { map } from 'rxjs';
-import { QueryRef } from '@apollo/client';
+import { OrdersStore } from './orders.signal-store';
 
 @Injectable({ providedIn: 'root' })
 export class OrdersService {
+	private apollo = inject(Apollo);
+	private store = inject(OrdersStore);
 	private ordersQuery: QueryRef<{ orders: Order[] }, Record<string, never>> | undefined;
 
-	constructor(private apollo: Apollo) {}
+	initQuery() {
+		if (this.ordersQuery) {
+			return;
+		}
 
-	// initQuery() {
-	// 	this.ordersQuery = this.apollo.watchQuery<{ orders: Order[] }, Record<string, never>>({
-	// 		query: GET_ORDERS,
-	// 		fetchPolicy: 'no-cache',
-	// 	});
-	// }
+		this.ordersQuery = this.apollo.watchQuery<{ orders: Order[] }, Record<string, never>>({
+			query: GET_ORDERS,
+			fetchPolicy: 'cache-and-network',
+			errorPolicy: 'all',
+		});
 
-	getAll() {
-		return this.apollo.watchQuery({ query: GET_ORDERS, fetchPolicy: 'cache-and-network' })
-			.valueChanges;
-	}
-
-	getOrders() {
-		return this.apollo
-			.watchQuery<{ orders: Order[] }>({
-				query: GET_ORDERS,
-				fetchPolicy: 'no-cache',
-			})
-			.valueChanges.pipe(
-				map(result => {
-					return result.data.orders;
-				}),
-			);
+		this.ordersQuery.valueChanges.subscribe(result => {
+			this.store.updateOrdersState({
+				orders: result.data?.orders ?? [],
+				loading: result.loading,
+			});
+		});
 	}
 
 	refetch() {
-		return this.apollo
-			.watchQuery({ query: GET_ORDERS, fetchPolicy: 'cache-and-network' })
-			.refetch();
+		void this.ordersQuery?.refetch();
 	}
 }

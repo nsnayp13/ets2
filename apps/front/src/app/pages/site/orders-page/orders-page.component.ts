@@ -5,8 +5,6 @@ import { OrderComponent } from '../../../components/order/order.component';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { PaginationComponent } from '@ui/components/pagination/pagination.component';
 import { OrdersService } from './services/orders.service';
-import { NavigationEnd, Router } from '@angular/router';
-import { filter } from 'rxjs';
 
 @Component({
 	selector: 'ets-orders-page',
@@ -19,17 +17,10 @@ export class OrdersPageComponent implements OnInit {
 	store = inject(OrdersStore);
 	orders = this.store.orders;
 
-	constructor(
-		private ordersService: OrdersService,
-		private router: Router,
-	) {}
+	constructor(private ordersService: OrdersService) {}
 
 	ngOnInit() {
-		this.ordersService.getAll();
-
-		// Рефетч при каждом заходе на страницу
-		this.router.events.pipe(filter(event => event instanceof NavigationEnd)).subscribe(() => {
-			this.ordersService.refetch();
-		});
+		this.ordersService.initQuery();
+		this.ordersService.refetch();
 	}
 }

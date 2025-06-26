@@ -112,7 +112,7 @@ export class AuthenticationService {
 		// this.localStorageService.clear();
 		this.localStorageService.clearAuthData();
 		this.stopRefreshTokenTimer();
-		// this.router.navigate(['/auth/sign-in']);
+		this.router.navigate(['/auth/sign-in']);
 	}
 
 	// Сохранение токенов

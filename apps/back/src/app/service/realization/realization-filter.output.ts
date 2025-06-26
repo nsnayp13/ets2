@@ -49,4 +49,10 @@ export class SaleSummary {
 
 	@Field(() => Float)
 	margin: number;
+
+	@Field(() => Float)
+	costsum: number;
+
+	@Field(() => Float)
+	profit: number;
 }

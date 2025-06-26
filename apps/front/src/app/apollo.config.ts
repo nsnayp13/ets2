@@ -48,14 +48,11 @@ export function createApollo(
 				const extensions = err.extensions as Record<string, string | number> | undefined;
 				const status = extensions?.['status'] || extensions?.['code'];
 
-				if (status === 'UNAUTHENTICATED') {
+				if (status === 'UNAUTHENTICATED' || status === 401) {
 					notificationToastService.addToast(
 						Notifications.APOLLO_UNAUTHENTICATED_TEXT || 'UNAUTHENTICATED',
 						'warning',
 					);
-				}
-
-				if (status === 401 || status === 'UNAUTHENTICATED') {
 					authService.logout();
 				}
 			}

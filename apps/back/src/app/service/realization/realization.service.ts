@@ -36,6 +36,16 @@ export class RealizationService {
 			q.realizationProducts = { product: productFilters };
 		}
 
+		// Фильтр по подразделениям
+		if (filter.departmentIds) {
+			q.partner = { id: { $in: filter.departmentIds } };
+		}
+
+		// Фильтр по авторам
+		if (filter.authorIds) {
+			q.authorId = { $in: filter.authorIds };
+		}
+
 		if (filter.period) {
 			if (filter.onlyWorkDays) {
 				// Получаем массив рабочих дней за период

@@ -1,25 +1,32 @@
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { BarChart } from 'echarts/charts';
-import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
-import { WebsocketService } from './websocket.service';
-import { NgxEchartsModule } from 'ngx-echarts';
-import type { ComposeOption } from 'echarts/core';
 import type { BarSeriesOption } from 'echarts/charts';
+import { BarChart } from 'echarts/charts';
 import type {
 	GridComponentOption,
 	LegendComponentOption,
 	TooltipComponentOption,
 } from 'echarts/components';
+import {
+	GridComponent,
+	LegendComponent,
+	TitleComponent,
+	TooltipComponent,
+} from 'echarts/components';
+import { WebsocketService } from './websocket.service';
+import { NgxEchartsModule } from 'ngx-echarts';
+import type { ComposeOption } from 'echarts/core';
+import { OrdersStore } from '../../site/orders-page/services/orders.signal-store';
+import { OrdersService } from '../../site/orders-page/services/orders.service';
+import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 
-// ComposeOption позволяет типизировать опции для нескольких типов графиков и компонентов
 export type DashboardChartOption = ComposeOption<
 	BarSeriesOption | GridComponentOption | LegendComponentOption | TooltipComponentOption
 >;
 
 @Component({
 	selector: 'ets-dashboard',
-	imports: [CommonModule, NgxEchartsModule],
+	imports: [CommonModule, NgxEchartsModule, HeadlineComponent],
 	templateUrl: './dashboard.component.html',
 	styleUrl: './dashboard.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,29 +35,30 @@ export class DashboardComponent implements OnInit {
 	message = '';
 
 	readonly echartsExtentions: Array<unknown>;
-	echartsOptions: DashboardChartOption;
-	updateOptions: Partial<DashboardChartOption>;
+	echartsOptions!: DashboardChartOption;
+	updateOptions!: Partial<DashboardChartOption>;
+
+	ordersStore = inject(OrdersStore);
+	ordersService = inject(OrdersService);
+	ordersCount = computed(() => this.ordersStore.orders().length);
 
 	constructor(private wsService: WebsocketService) {
-		this.echartsExtentions = [BarChart, TooltipComponent, GridComponent, LegendComponent];
+		this.echartsExtentions = [
+			BarChart,
+			TooltipComponent,
+			GridComponent,
+			LegendComponent,
+			TitleComponent,
+		];
 	}
 
 	ngOnInit() {
-		// Подписка на входящие сообщения
+		this.ordersService.initQuery();
 		this.wsService.onMessage().subscribe(data => {
-			// console.log('Получено сообщение от сервера:', data);
-
 			this.updateOptions = {
-				// xAxis: { data: data.map((d: any) => d.name) },
-				// series: [{ data: data.map((d: any) => d.value) }],
 				series: [{ data: data }],
 			};
-
-			// console.log('updateOptions', this.updateOptions);
 		});
-
-		// Отправляем сообщение на сервер сразу после подключения
-		// this.wsService.sendMessage('Send mes server!');
 
 		this.echartsOptions = {
 			xAxis: {
@@ -63,7 +71,7 @@ export class DashboardComponent implements OnInit {
 			series: [
 				{
 					data: [0, 0, 0, 0, 0, 0, 0],
-					type: 'line',
+					type: 'bar',
 				},
 			],
 		};

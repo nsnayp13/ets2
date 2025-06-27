@@ -34,11 +34,14 @@ export class AuthSessionService {
 		this.router.navigateByUrl('/contacts');
 	}
 
-	private createSession(user: SessionUser): string {
-		// Очищаем все старые сессии
-		Object.keys(localStorage)
-			.filter(key => key.startsWith('session_'))
-			.forEach(key => localStorage.removeItem(key));
+	private createSession(user: SessionUser, clearAll = false): string {
+		if (clearAll) {
+			// Очищаем все старые сессии
+			Object.keys(localStorage)
+				.filter(key => key.startsWith('session_'))
+				.forEach(key => localStorage.removeItem(key));
+		}
+
 		const sid = crypto.randomUUID();
 		const sessionData: SessionData = { token: 'fake-token', user };
 		localStorage.setItem(`session_${sid}`, JSON.stringify(sessionData));

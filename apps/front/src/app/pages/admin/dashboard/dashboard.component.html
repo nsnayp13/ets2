@@ -1,0 +1,19 @@
+<lib-headline>Доска</lib-headline>
+
+<div class="info flex mt-4">
+	<div class="w-246 bg-gray-50 b-r rounded-md p-2 text-center">
+		<div class="">{{ ordersCount() }}</div>
+		<div class="">Заказов</div>
+	</div>
+</div>
+
+<div
+	echarts
+	[options]="echartsOptions"
+	[merge]="updateOptions"
+	style="height: 400px; width: 100%"
+></div>
+
+<div>
+	<button (click)="send()">Test WS!</button>
+</div>

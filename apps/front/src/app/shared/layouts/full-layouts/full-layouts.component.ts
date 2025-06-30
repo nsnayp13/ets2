@@ -12,10 +12,12 @@ import { NgIf } from '@angular/common';
 export class FullLayoutsComponent implements OnInit {
 	isMenuOpen = false;
 
+	// { label: 'Доска', link: '/admin/dashboard' },
 	menuItems = [
 		{ label: 'Главная', link: '/admin' },
 		{ label: 'Клиенты', link: '/admin/clients' },
 		{ label: 'Деловая активность', link: '/admin/business-activity' },
+		{ label: 'Сайт', link: '/' },
 	];
 
 	public showMenu = true;

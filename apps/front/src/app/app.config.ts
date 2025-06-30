@@ -58,6 +58,7 @@ import { provideApollo } from 'apollo-angular';
 import { createApollo } from './apollo.config';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { HttpLink } from 'apollo-angular/http';
+import { NGX_ECHARTS_CONFIG } from 'ngx-echarts';
 import { AuthenticationService } from './core/services/authentication.service';
 
 const maskConfig: Partial<IConfig> = {
@@ -70,6 +71,10 @@ const maskConfig: Partial<IConfig> = {
 
 export const appConfig: ApplicationConfig = {
 	providers: [
+		{
+			provide: NGX_ECHARTS_CONFIG,
+			useValue: { echarts: () => import('echarts') }, // Provide the configuration here
+		},
 		{
 			provide: APP_INITIALIZER,
 			useFactory: (authService: AuthenticationService) => () => authService.init(),

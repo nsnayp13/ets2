@@ -127,6 +127,7 @@ import { LoyaltyBrandRateEntity } from './service/loyalty/loyalty-brand-rate.ent
 import { LoyaltyEntity } from './service/loyalty/loyalty.entity';
 import { LoyaltyProductEntity } from './service/loyalty/loyalty-product.entity';
 import { RealizationResolver } from './service/realization/realization.resolver';
+import { AppGateway } from './app.gateway';
 
 @Module({
 	imports: [
@@ -295,6 +296,7 @@ import { RealizationResolver } from './service/realization/realization.resolver'
 		BasketResolver,
 		LoyaltyService,
 		RealizationResolver,
+		AppGateway,
 	],
 	exports: [
 		UserService,

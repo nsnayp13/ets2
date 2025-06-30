@@ -48,7 +48,12 @@ export function createApollo(
 				const extensions = err.extensions as Record<string, string | number> | undefined;
 				const status = extensions?.['status'] || extensions?.['code'];
 
-				if (status === 'UNAUTHENTICATED' || status === 401) {
+				//** Протестировать **/
+				if (
+					status === 'UNAUTHENTICATED' ||
+					status === 'jwt expired' ||
+					err.message === 'jwt expired'
+				) {
 					notificationToastService.addToast(
 						Notifications.APOLLO_UNAUTHENTICATED_TEXT || 'UNAUTHENTICATED',
 						'warning',

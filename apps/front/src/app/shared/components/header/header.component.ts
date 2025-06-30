@@ -35,6 +35,7 @@ import { Client, ClientWithId, LoggedIn } from '../../interfaces/client-localsto
 import { Theme } from '../../enums/theme.enum';
 import { map } from 'rxjs/operators';
 import { AuthenticationService } from '../../../core/services/authentication.service';
+import { LoggerService } from '../../../core/services/logger.service';
 
 @Component({
 	selector: 'ets-header',
@@ -105,6 +106,7 @@ export class HeaderComponent implements OnInit {
 		private sessionService: SessionService,
 		private authService: AuthenticationService,
 		private zone: NgZone,
+		private logger: LoggerService,
 	) {}
 
 	public currentTheme = this.localStorageSyncService.getThemeSignal();
@@ -317,6 +319,11 @@ export class HeaderComponent implements OnInit {
 
 	logoutSession(): void {
 		this.sessionService.logout();
+
+		const client = this.localStorage.getItem('client') as Client | null;
+		if (client?.email) {
+			this.localStorageSyncService.updateUserEmail(client?.email);
+		}
 	}
 
 	copy(): void {
@@ -333,5 +340,24 @@ export class HeaderComponent implements OnInit {
 
 	get currentUserId(): string | number | null {
 		return this.sessionService.getUser()?.id ?? null;
+	}
+
+	getSidByEmail(email: string): string | null {
+		for (let i = 0; i < localStorage.length; i++) {
+			const key = localStorage.key(i);
+			if (key && key.startsWith('session_')) {
+				const raw = localStorage.getItem(key);
+				if (!raw) continue;
+				try {
+					const session = JSON.parse(raw);
+					if (session.user?.email === email) {
+						return key.replace('session_', '');
+					}
+				} catch {
+					this.logger.error('Некорректная строка');
+				}
+			}
+		}
+		return null;
 	}
 }

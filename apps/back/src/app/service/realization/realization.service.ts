@@ -4,10 +4,14 @@ import { Injectable } from '@nestjs/common';
 import { RealizationFilterDto } from './realization-filter.dto';
 import { RealizationSummaryFilterDto } from './realization-summary-filter.dto';
 import { GroupBy } from './realization-filter.output';
+import { PeriodService } from '../../utils/period.service';
 
 @Injectable()
 export class RealizationService {
-	constructor(private em: EntityManager) {}
+	constructor(
+		private em: EntityManager,
+		private periodService: PeriodService,
+	) {}
 
 	getFilterQuery(filter: RealizationFilterDto): QBFilterQuery<RealizationEntity> {
 		const q: QBFilterQuery<RealizationEntity> = {};
@@ -32,8 +36,52 @@ export class RealizationService {
 			q.realizationProducts = { product: productFilters };
 		}
 
+		// Фильтр по подразделениям
+		if (filter.departmentIds) {
+			q.partner = { id: { $in: filter.departmentIds } };
+		}
+
+		// Фильтр по авторам
+		if (filter.authorIds) {
+			q.authorId = { $in: filter.authorIds };
+		}
+
 		if (filter.period) {
-			q.period = { $gte: filter.period[0], $lte: filter.period[1] };
+			if (filter.onlyWorkDays) {
+				// Получаем массив рабочих дней за период
+				const workDays = this.periodService.getWorkDays(filter.period[0], filter.period[1]);
+
+				// Создаем условия для каждого рабочего дня с диапазонами времени
+				if (workDays.length > 0) {
+					q.$or = workDays.map(date => {
+						const start = this.periodService.utc(
+							new Date(
+								date.getFullYear(),
+								date.getMonth(),
+								date.getDate(),
+								0,
+								0,
+								0,
+								0,
+							),
+						);
+						const end = this.periodService.utc(
+							new Date(
+								date.getFullYear(),
+								date.getMonth(),
+								date.getDate() + 1,
+								0,
+								0,
+								0,
+								0,
+							),
+						);
+						return { period: { $gte: start, $lt: end } };
+					});
+				}
+			} else {
+				q.period = { $gte: filter.period[0], $lte: filter.period[1] };
+			}
 		}
 
 		return q;
@@ -109,7 +157,12 @@ export class RealizationService {
 				.execute()
 		).map((i: any) => ({
 			...i,
-			...{ sum: +i.sum, costsum: +i.costsum, margin: Math.round(+i.margin) },
+			...{
+				sum: +i.sum,
+				costsum: +i.costsum,
+				margin: Math.round(+i.margin),
+				profit: +i.sum - +i.costsum,
+			},
 		}));
 	}
 }

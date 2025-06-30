@@ -267,7 +267,7 @@ type Query {
   productSearch(query: String!): [ProductSearch!]!
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!): [PartNumberSearchResult!]!
   profile: ProfileModel!
-  summary(authorIds: [Float!], brandIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], period: [String!], productIds: [Float!]): [SaleSummary!]!
+  summary(authorIds: [Float!], brandIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
   users: [User!]!
 }
 
@@ -280,12 +280,14 @@ enum RoleFront {
 type SaleSummary {
   authorId: Int
   brandId: Int
+  costsum: Float!
   day: String
   departmentId: Int
   groupId: Int
   margin: Float!
   month: String
   productId: Int
+  profit: Float!
   sum: Float!
   year: String
 }

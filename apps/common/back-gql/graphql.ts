@@ -388,6 +388,7 @@ export type QuerySummaryArgs = {
   departmentIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   groupBy?: InputMaybe<Array<GroupBy>>;
   groupIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
   period?: InputMaybe<Array<Scalars['String']['input']>>;
   productIds?: InputMaybe<Array<Scalars['Float']['input']>>;
 };
@@ -402,12 +403,14 @@ export type SaleSummary = {
   __typename?: 'SaleSummary';
   authorId?: Maybe<Scalars['Int']['output']>;
   brandId?: Maybe<Scalars['Int']['output']>;
+  costsum: Scalars['Float']['output'];
   day?: Maybe<Scalars['String']['output']>;
   departmentId?: Maybe<Scalars['Int']['output']>;
   groupId?: Maybe<Scalars['Int']['output']>;
   margin: Scalars['Float']['output'];
   month?: Maybe<Scalars['String']['output']>;
   productId?: Maybe<Scalars['Int']['output']>;
+  profit: Scalars['Float']['output'];
   sum: Scalars['Float']['output'];
   year?: Maybe<Scalars['String']['output']>;
 };

@@ -22,6 +22,7 @@ async function bootstrap() {
 	const allowedOrigins = [
 		'https://etsgroup.ru',
 		'http://localhost:5000',
+		'http://localhost:4200',
 		'https://api.etsgroup.ru',
 	];
 

@@ -148,7 +148,6 @@ export type Mutation = {
   __typename?: 'Mutation';
   addItemToBasket: Scalars['Boolean']['output'];
   createBasket: BasketModel;
-  deletePartner: Scalars['Boolean']['output'];
 };
 
 
@@ -164,11 +163,6 @@ export type MutationAddItemToBasketArgs = {
 export type MutationCreateBasketArgs = {
   title: Scalars['String']['input'];
   visible: Scalars['Boolean']['input'];
-};
-
-
-export type MutationDeletePartnerArgs = {
-  id: Scalars['Int']['input'];
 };
 
 export type OfferCalculated = {

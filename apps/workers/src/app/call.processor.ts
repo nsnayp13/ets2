@@ -3,10 +3,10 @@ import { Job } from 'bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import { CallEntity } from '../../../back/src/app/service/entity/call.entity';
-import { LeadEntity } from '../../../back/src/app/service/client/lead/entities/lead.entity';
-import { LeadService } from '../../../back/src/app/service/client/lead/lead.service';
-import { LEAD_STATUS } from '../../../back/src/app/service/client/lead/entities/lead-status.enum';
+import { CallEntity } from '../../../../lib/service/src/lib/service/entity/call.entity';
+import { LeadEntity } from '../../../../lib/service/src/lib/service/client/lead/entities/lead.entity';
+import { LeadService } from '../../../../lib/service/src/lib/service/client/lead/lead.service';
+import { LEAD_STATUS } from '../../../../lib/service/src/lib/service/client/lead/entities/lead-status.enum';
 
 @Processor(BULL_QUEUES.CALL)
 export class CallProcessor extends WorkerHost {

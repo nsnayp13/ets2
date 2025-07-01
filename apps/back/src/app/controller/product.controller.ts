@@ -2,17 +2,19 @@ import { ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Controller, Get, Param } from '@nestjs/common';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository, EntityManager, raw } from '@mikro-orm/postgresql';
-import { ProductEntity } from '../service/product/product.entity';
-import { OfferEntity } from '../service/offer/offer.entity';
-import { PartnerMapEntity } from '../service/testEntity/partner-map.entity';
-import { DiscountBrandEntity } from '../service/entity/discount-brand.entity';
-import { AccountEntity } from '../service/account/account.entity';
-import { ProductService } from '../service/product/product.service';
-import { OfferService } from '../service/offer/offer.service';
-import { ClientService } from '../service/client/client.service';
-import { UserEntity } from '../service/user/user.entity';
-import { RealizationEntity } from '../service/realization/realization.entity';
-import { CallEntity } from '../service/entity/call.entity';
+import {
+	ProductEntity,
+	OfferEntity,
+	PartnerMapEntity,
+	DiscountBrandEntity,
+	AccountEntity,
+	ProductService,
+	OfferService,
+	ClientService,
+	UserEntity,
+	RealizationEntity,
+	CallEntity,
+} from '@ets/service';
 
 export type ProductFind = {
 	availCrossOnStore: boolean;

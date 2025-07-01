@@ -63,7 +63,7 @@ export * from './Product';
 export * from './Order';
 export * from './Item';
 export * from './UserEntity';
-export * from '../../../../../apps/back/src/app/service/user-ext/user-ext.entity';
+export * from '../service/user-ext/user-ext.entity';
 export * from './Requisite';
 export * from './Customer';
 export * from './CompanyDepartment';

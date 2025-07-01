@@ -1,0 +1,154 @@
+# ETS NX Project Configuration
+
+## Project Structure Overview
+
+This is an NX monorepo project with the following structure:
+
+### Apps
+
+- **`apps/back`** - Main NestJS backend application
+    - Contains all GraphQL resolvers, controllers, and business logic
+    - Uses MikroORM for database operations
+    - Implements JWT authentication
+    - GraphQL schema is auto-generated
+
+### Libraries
+
+- **`lib/service`** - Core business logic library (`@ets/service`)
+
+    - Contains entities, services, DTOs, models, and utilities
+    - Exports everything through `lib/service/src/lib/service/index.ts`
+    - NO resolvers or controllers (they are in apps/back)
+    - Contains JWT guards, decorators, and utilities
+
+- **`lib/db-config`** - Database configuration (`@ets/db-config`)
+
+    - MikroORM configuration for development and production
+
+- **`lib/config`** - Configuration utilities (`@ets/config`)
+    - Redis and other service configurations
+
+## Key Architecture Principles
+
+### 1. Separation of Concerns
+
+- **Resolvers & Controllers**: Only in `apps/back`
+- **Business Logic**: In `lib/service` (services, entities, models)
+- **Configuration**: In dedicated libs (`@ets/db-config`, `@ets/config`)
+
+### 2. Import Strategy
+
+- Use `@ets/service` for all imports from lib/service
+- Use `@ets/db-config` for database config
+- Use `@ets/config` for configuration
+- Avoid relative imports between apps and libs
+
+### 3. GraphQL Structure
+
+- Resolvers are in `apps/back/src/app/resolver/`
+- Models/DTOs are in `lib/service`
+- Auto-generated schema at `apps/common/back.gql`
+
+### 4. Database Layer
+
+- MikroORM with PostgreSQL
+- Entities in `lib/service`
+- Query builders (Qb) for complex queries
+- Use `@CreateRequestContext()` for database operations
+
+### 5. Authentication
+
+- JWT-based authentication
+- `JwtAuthGuard` for protecting endpoints
+- `AccountCtx` decorator for getting current user
+
+## Common Patterns
+
+### Entity Structure
+
+```typescript
+@Entity()
+export class SomeEntity {
+	@PrimaryKey()
+	id: number;
+
+	@Property()
+	name: string;
+
+	@ManyToOne(() => RelatedEntity)
+	related: RelatedEntity;
+}
+```
+
+### Service Pattern
+
+```typescript
+@Injectable()
+export class SomeService {
+	constructor(
+		private readonly em: EntityManager,
+		private readonly someQb: SomeQb,
+	) {}
+
+	async findOne(id: number): Promise<SomeEntity> {
+		return this.em.findOne(SomeEntity, id);
+	}
+}
+```
+
+### Resolver Pattern
+
+```typescript
+@Resolver(() => SomeModel)
+@UseGuards(JwtAuthGuard)
+export class SomeResolver {
+	constructor(private readonly someService: SomeService) {}
+
+	@Query(() => [SomeModel])
+	@CreateRequestContext()
+	async someQuery(@AccountCtx() account: AccountEntity): Promise<SomeModel[]> {
+		return this.someService.findAll(account);
+	}
+}
+```
+
+## Important Notes
+
+### What NOT to do:
+
+- ❌ Don't put resolvers in `lib/service`
+- ❌ Don't use relative imports from apps to libs
+- ❌ Don't use `FieldsGql` decorator (removed)
+- ❌ Don't create circular dependencies between apps and libs
+
+### What TO do:
+
+- ✅ Put all resolvers in `apps/back/src/app/resolver/`
+- ✅ Use `@ets/service` for imports from lib/service
+- ✅ Use `@CreateRequestContext()` for database operations
+- ✅ Use `JwtAuthGuard` for protecting endpoints
+- ✅ Use `AccountCtx` for getting current user context
+
+## Build Commands
+
+- `npx nx build back` - Build backend application
+- `npx nx build service` - Build service library
+- `npx nx test back` - Test backend application
+
+## Development Workflow
+
+1. Add entities/models in `lib/service`
+2. Add services in `lib/service`
+3. Add resolvers in `apps/back/src/app/resolver/`
+4. Update exports in `lib/service/src/lib/service/index.ts`
+5. Import in `apps/back/src/app/app.module.ts`
+
+## File Naming Conventions
+
+- Entities: `*.entity.ts`
+- Models: `*.model.ts`
+- DTOs: `*.dto.ts`
+- Services: `*.service.ts`
+- Resolvers: `*.resolver.ts`
+- Controllers: `*.controller.ts`
+- Query Builders: `*.qb.ts`

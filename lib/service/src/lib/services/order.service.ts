@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Order } from '../entity';
+import { ProductEntity } from '../service/product/product.entity';
 
 @Injectable()
 export class OrderService {
@@ -15,8 +16,8 @@ export class OrderService {
 		return this.em.getRepository(Order).findOneOrFail(id);
 	}
 
-	async getProductsActive(priceId: number): Promise<Product[]> {
-		return this.em.getRepository(Product).find({
+	async getProductsActive(priceId: number): Promise<ProductEntity[]> {
+		return this.em.getRepository(ProductEntity).find({
 			offers: {
 				priceList: { id: priceId },
 				isActual: true,
@@ -26,8 +27,8 @@ export class OrderService {
 		});
 	}
 
-	async getCrosses(products: Product[]): Promise<Product[]> {
-		return this.em.getRepository(Product).find({
+	async getCrosses(products: ProductEntity[]): Promise<ProductEntity[]> {
+		return this.em.getRepository(ProductEntity).find({
 			crossGroup: {
 				id: { $ne: null },
 				products: { id: { $in: products.map(p => p.id) } },

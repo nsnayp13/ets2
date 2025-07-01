@@ -3,14 +3,11 @@ import { TelegramService } from './telegram.service';
 import { TelegrafModule } from 'nestjs-telegraf';
 import { TelegramUpdate } from './telegram.update';
 import { TelegramController } from './telegram.controller';
-import { Service } from '@ets/service';
 import { BullModule } from '@nestjs/bullmq';
 import { RedisConfig, TelegramToken } from '@ets/config';
 import { Telegraf } from 'telegraf';
 import { TelegramProcessor } from './telegram.processor';
-import { AppModule } from '../../../back/src/app/app.module';
-import { MikroOrmModule } from '@mikro-orm/nestjs';
-import { microOrmConfigDev } from '@ets/db-config';
+import { ServiceModule } from '@ets/service';
 import { HttpModule } from '@nestjs/axios';
 
 @Module({
@@ -26,13 +23,12 @@ import { HttpModule } from '@nestjs/axios';
 			name: 'TELEGRAM',
 		}),
 
-		MikroOrmModule.forRoot({ ...microOrmConfigDev }),
+		ServiceModule,
 
 		TelegrafModule.forRoot({
 			token: TelegramToken,
 			// include: [TelegramModule],
 		}),
-		AppModule,
 	],
 	providers: [
 		{
@@ -44,7 +40,6 @@ import { HttpModule } from '@nestjs/axios';
 
 		TelegramService,
 		TelegramUpdate,
-		Service,
 		TelegramProcessor,
 	],
 	controllers: [TelegramController],

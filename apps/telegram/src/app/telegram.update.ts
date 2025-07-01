@@ -3,14 +3,14 @@ import { Command, Ctx, On, Start, Update } from 'nestjs-telegraf';
 
 import { Scenes } from 'telegraf';
 import { TelegramService } from './telegram.service';
-import { UserService } from '../../../back/src/app/service/user/user.service';
+import { UserService } from '../../../../lib/service/src/lib/service/user/user.service';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { RealizationService } from 'apps/back/src/app/service/realization/realization.service';
-import { DepartmentService } from '../../../back/src/app/service/department/department.service';
-import { UserTgEntity } from '../../../back/src/app/service/user/user-tg.entity';
-import { ClientResponsibleMonthHistoryService } from '../../../back/src/app/service/client/client-responsible-report/client-responsible-month-history.service';
-import { PlanReportService } from '../../../back/src/app/service/report/plan-report.service';
+import { RealizationService } from '../../../../lib/service/src/lib/service/realization/realization.service';
+import { DepartmentService } from '../../../../lib/service/src/lib/service/department/department.service';
+import { UserTgEntity } from '../../../../lib/service/src/lib/service/user/user-tg.entity';
+import { ClientResponsibleMonthHistoryService } from '../../../../lib/service/src/lib/service/client/client-responsible-report/client-responsible-month-history.service';
+import { PlanReportService } from '../../../../lib/service/src/lib/service/report/plan-report.service';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 

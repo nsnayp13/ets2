@@ -148,6 +148,9 @@ export type Mutation = {
   __typename?: 'Mutation';
   addItemToBasket: Scalars['Boolean']['output'];
   createBasket: BasketModel;
+  createUser: User;
+  deleteUser: Scalars['Boolean']['output'];
+  updateUser: User;
 };
 
 
@@ -163,6 +166,21 @@ export type MutationAddItemToBasketArgs = {
 export type MutationCreateBasketArgs = {
   title: Scalars['String']['input'];
   visible: Scalars['Boolean']['input'];
+};
+
+
+export type MutationCreateUserArgs = {
+  input: UserCreateInput;
+};
+
+
+export type MutationDeleteUserArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
+export type MutationUpdateUserArgs = {
+  input: UserUpdateInput;
 };
 
 export type OfferCalculated = {
@@ -318,6 +336,7 @@ export type Query = {
   productSearchByPartNumbers: Array<PartNumberSearchResult>;
   profile: ProfileModel;
   summary: Array<SaleSummary>;
+  user?: Maybe<User>;
   users: Array<User>;
 };
 
@@ -387,6 +406,11 @@ export type QuerySummaryArgs = {
   productIds?: InputMaybe<Array<Scalars['Float']['input']>>;
 };
 
+
+export type QueryUserArgs = {
+  id: Scalars['Int']['input'];
+};
+
 /** Роли для фронта, чтобы разграничить кто зашел клиент или сотрудник */
 export enum RoleFront {
   Client = 'CLIENT',
@@ -433,4 +457,33 @@ export type User = {
   secondName?: Maybe<Scalars['String']['output']>;
   showInListManager?: Maybe<Scalars['Boolean']['output']>;
   showInMonitor?: Maybe<Scalars['Boolean']['output']>;
+};
+
+export type UserCreateInput = {
+  active?: InputMaybe<Scalars['Boolean']['input']>;
+  customerId?: InputMaybe<Scalars['Float']['input']>;
+  departmentId?: InputMaybe<Scalars['Float']['input']>;
+  email?: InputMaybe<Scalars['String']['input']>;
+  lastName?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
+  partnerId?: InputMaybe<Scalars['Float']['input']>;
+  phoneWork?: InputMaybe<Scalars['String']['input']>;
+  secondName?: InputMaybe<Scalars['String']['input']>;
+  showInListManager?: InputMaybe<Scalars['Boolean']['input']>;
+  showInMonitor?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+export type UserUpdateInput = {
+  active?: InputMaybe<Scalars['Boolean']['input']>;
+  customerId?: InputMaybe<Scalars['Float']['input']>;
+  departmentId?: InputMaybe<Scalars['Float']['input']>;
+  email?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['Int']['input'];
+  lastName?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
+  partnerId?: InputMaybe<Scalars['Float']['input']>;
+  phoneWork?: InputMaybe<Scalars['String']['input']>;
+  secondName?: InputMaybe<Scalars['String']['input']>;
+  showInListManager?: InputMaybe<Scalars['Boolean']['input']>;
+  showInMonitor?: InputMaybe<Scalars['Boolean']['input']>;
 };

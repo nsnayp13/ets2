@@ -91,11 +91,16 @@ export class SomeService {
 
 ### Resolver
 
+- `EntityManager` всегда передается в конструктор ресолвера
+
 ```typescript
 @Resolver(() => SomeModel)
 @UseGuards(AuthGuard)
 export class SomeResolver {
-	constructor(private readonly someService: SomeService) {}
+	constructor(
+		private readonly em: EntityManager,
+		private readonly someService: SomeService,
+	) {}
 	@Query(() => [SomeModel])
 	@CreateRequestContext()
 	async someQuery(@AccountCtx() account: AccountEntity): Promise<SomeModel[]> {

@@ -870,23 +870,51 @@
             "type": "string",
             "example": "Иван"
           },
+          "secondName": {
+            "type": "string",
+            "example": "Петрович"
+          },
           "lastName": {
             "type": "string",
             "example": "Иванов"
           },
           "active": {
             "type": "boolean",
-            "example": "true"
+            "example": true
+          },
+          "departmentId": {
+            "type": "number",
+            "example": 1
+          },
+          "customerId": {
+            "type": "number",
+            "example": 1
+          },
+          "partnerId": {
+            "type": "number",
+            "example": "1"
+          },
+          "email": {
+            "type": "string",
+            "example": "mail@example.com"
+          },
+          "phoneWork": {
+            "type": "string",
+            "example": "+79998887766"
+          },
+          "showInListManager": {
+            "type": "boolean",
+            "example": true
+          },
+          "showInMonitor": {
+            "type": "boolean",
+            "example": false
           },
           "id": {
             "type": "number",
             "example": 1
           },
           "headId": {
-            "type": "number",
-            "example": "1"
-          },
-          "partnerId": {
             "type": "number",
             "example": "1"
           }
@@ -905,13 +933,45 @@
             "type": "string",
             "example": "Иван"
           },
+          "secondName": {
+            "type": "string",
+            "example": "Петрович"
+          },
           "lastName": {
             "type": "string",
             "example": "Иванов"
           },
           "active": {
             "type": "boolean",
-            "example": "true"
+            "example": true
+          },
+          "departmentId": {
+            "type": "number",
+            "example": 1
+          },
+          "customerId": {
+            "type": "number",
+            "example": 1
+          },
+          "partnerId": {
+            "type": "number",
+            "example": 1
+          },
+          "email": {
+            "type": "string",
+            "example": "mail@example.com"
+          },
+          "phoneWork": {
+            "type": "string",
+            "example": "+79998887766"
+          },
+          "showInListManager": {
+            "type": "boolean",
+            "example": true
+          },
+          "showInMonitor": {
+            "type": "boolean",
+            "example": false
           }
         },
         "required": [

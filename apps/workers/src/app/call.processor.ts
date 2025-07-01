@@ -3,10 +3,7 @@ import { Job } from 'bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import { CallEntity } from '../../../../lib/service/src/lib/service/entity/call.entity';
-import { LeadEntity } from '../../../../lib/service/src/lib/service/client/lead/entities/lead.entity';
-import { LeadService } from '../../../../lib/service/src/lib/service/client/lead/lead.service';
-import { LEAD_STATUS } from '../../../../lib/service/src/lib/service/client/lead/entities/lead-status.enum';
+import { CallEntity, LEAD_STATUS, LeadEntity, LeadService } from '@ets/service';
 
 @Processor(BULL_QUEUES.CALL)
 export class CallProcessor extends WorkerHost {
@@ -20,7 +17,7 @@ export class CallProcessor extends WorkerHost {
 	}
 
 	@CreateRequestContext()
-	async process(job: Job, token: string | undefined): Promise<any> {
+	async process(job: Job): Promise<any> {
 		if (job.name === 'mango-event') {
 			return this.mangoEventProcess(job);
 		}

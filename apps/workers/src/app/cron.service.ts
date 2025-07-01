@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ProductService, YadirectService, YaDirectAds } from '@ets/service';
 import { CreateRequestContext } from '@mikro-orm/postgresql';
@@ -11,7 +11,7 @@ import { HttpService } from '@nestjs/axios';
 import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Injectable()
-export class CronService implements OnApplicationBootstrap {
+export class CronService {
 	private logger = new Logger(CronService.name);
 
 	constructor(
@@ -24,13 +24,13 @@ export class CronService implements OnApplicationBootstrap {
 	) {}
 
 	async updateKeywords() {
-		return;
+		//return;
 
 		const ads = await this.yadirectService.getAds();
 
 		const arr: YaDirectAds[] = [];
 
-		for (let ad of ads) {
+		for (const ad of ads) {
 			if (ad.product.oem.length < 7) {
 				arr.push(ad);
 			}
@@ -39,7 +39,7 @@ export class CronService implements OnApplicationBootstrap {
 		const keysToQuote = [];
 		const keysToDelete = [];
 
-		for (let item of arr) {
+		for (const item of arr) {
 			if (item.keywordsIds.length === 2) {
 				keysToQuote.push({
 					id: item.keywordsIds[0],
@@ -104,7 +104,7 @@ export class CronService implements OnApplicationBootstrap {
 	}
 
 	async go(comInd = 0) {
-		let companyIds: number[] = [
+		const companyIds: number[] = [
 			// 114183954,
 			// 114183956,
 			// 114183958,
@@ -324,9 +324,9 @@ export class CronService implements OnApplicationBootstrap {
 	}
 
 	@CreateRequestContext()
-	async onApplicationBootstrap(): Promise<any> {
-		return;
-		await this.go(0);
+	async onApplicationBootstrap11111(): Promise<any> {
+		// return;
+		// await this.go(0);
 
 		// const pages: number[] = []
 		// for (let i = 0; i < 23; i++) {
@@ -348,7 +348,7 @@ export class CronService implements OnApplicationBootstrap {
 		// }
 		// this.logger.debug(companyIds)
 
-		return;
+		//return;
 
 		//const res = await this.odataQB.select(['Ref_Key', 'Идентификатор', 'ЕТС_КодПрайса']).sendGet()
 		//this.logger.debug(res.data)
@@ -357,7 +357,7 @@ export class CronService implements OnApplicationBootstrap {
 
 		// const a = new ODataQueryBuilder('Catalog_Контрагенты', Catalog_Контрагенты)
 
-		return;
+		//return;
 
 		const adsIds = [
 			16495213775, 16495213776, 16495213777, 16495213778, 16495213779, 16495213780,
@@ -702,8 +702,8 @@ export class CronService implements OnApplicationBootstrap {
 		this.logger.debug(notFoundIds);
 		this.logger.debug(notFoundIds.length);
 
-		return;
-		await this.updateKeywords();
+		//return;
+		//await this.updateKeywords();
 		await this.go(48);
 		// let companyIds = []
 		// const companiesTplArr = [];
@@ -863,6 +863,7 @@ export class CronService implements OnApplicationBootstrap {
 		// })
 	}
 
+	// eslint-disable-next-line unused-imports/no-unused-vars
 	async createAds(companyId: number, productItem: any) {
 		// const productItem = titlesArr[0];
 		// const companyId = companyIds[0]
@@ -938,6 +939,4 @@ export class CronService implements OnApplicationBootstrap {
 		// this.logger.debug(yaDirectAds);
 		// return yaDirectAds
 	}
-
-	async createCompanies() {}
 }

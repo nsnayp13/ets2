@@ -47,7 +47,15 @@
 		"lib/service/**/*.{js,ts}": [
 			"eslint --config lib/service/eslint.config.cjs --fix",
 			"eslint --config lib/service/eslint.config.cjs --max-warnings=0"
-		]
+		],
+    "apps/workers/**/*.{js,ts}": [
+      "eslint --config apps/workers/eslint.config.cjs --fix",
+      "eslint --config apps/workers/eslint.config.cjs --max-warnings=0"
+    ],
+    "apps/telegram/**/*.{js,ts}": [
+      "eslint --config apps/telegram/eslint.config.cjs --fix",
+      "eslint --config apps/telegram/eslint.config.cjs --max-warnings=0"
+    ]
 	},
 	"private": true,
 	"dependencies": {

@@ -2,21 +2,20 @@ import { Module } from '@nestjs/common';
 import { TelegramService } from './telegram.service';
 import { TelegrafModule } from 'nestjs-telegraf';
 import { TelegramUpdate } from './telegram.update';
-import { TelegramController } from './telegram.controller';
 import { BullModule } from '@nestjs/bullmq';
 import { RedisConfig, TelegramToken } from '@ets/config';
 import { Telegraf } from 'telegraf';
 import { TelegramProcessor } from './telegram.processor';
-import {ALL_ENTITIES, ServiceModule} from '@ets/service';
+import { ALL_ENTITIES, ServiceModule } from '@ets/service';
 import { HttpModule } from '@nestjs/axios';
-import {MikroOrmModule} from "@mikro-orm/nestjs";
-import {microOrmConfigDev} from "@ets/db-config";
+import { MikroOrmModule } from '@mikro-orm/nestjs';
+import { microOrmConfigDev } from '@ets/db-config';
 
 @Module({
 	imports: [
 		HttpModule,
-    MikroOrmModule.forRoot(microOrmConfigDev),
-    MikroOrmModule.forFeature(ALL_ENTITIES),
+		MikroOrmModule.forRoot(microOrmConfigDev),
+		MikroOrmModule.forFeature(ALL_ENTITIES),
 		BullModule.forRoot({
 			connection: {
 				...RedisConfig,
@@ -46,7 +45,7 @@ import {microOrmConfigDev} from "@ets/db-config";
 		TelegramUpdate,
 		TelegramProcessor,
 	],
-	controllers: [TelegramController],
+	controllers: [],
 	exports: [],
 })
 export class TelegramModule {}

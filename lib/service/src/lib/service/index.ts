@@ -43,6 +43,8 @@ export * from './client/meeting.entity';
 export * from './client/lead/lead.service';
 export * from './client/lead/dto/create-lead.dto';
 export * from './client/lead/dto/update-lead.dto';
+export * from './client/lead/entities/lead-status.enum';
+
 // export * from './client/contractor/contractor.controller';
 export * from './client/contractor/contractor.service';
 export * from './client/contractor/contractor-filter.dto';

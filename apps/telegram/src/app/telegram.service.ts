@@ -11,13 +11,11 @@ export class TelegramService {
 
 	public readonly bot: Telegraf;
 
-	constructor(
-		private readonly _bot: Telegraf,
-	) {
+	constructor(private readonly _bot: Telegraf) {
 		this.bot = _bot;
 	}
 
 	getData(): { message: string } {
-		return
+		return;
 	}
 }

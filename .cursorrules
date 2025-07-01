@@ -1,109 +1,101 @@
-# ETS NX Project Configuration
+# ETS NX Project Configuration (основной файл описания для cursor ai)
 
-## Project Structure Overview
+# ВАЖНО: Этот файл .cursorrules содержит актуальное описание архитектуры, структуры и правил проекта. Использовать его как источник правды для всех автоматизаций, генераций и AI-помощников в IDE.
 
-This is an NX monorepo project with the following structure:
+## Структура проекта
 
 ### Apps
 
-- **`apps/back`** - Main NestJS backend application
-    - Contains all GraphQL resolvers, controllers, and business logic
-    - Uses MikroORM for database operations
-    - Implements JWT authentication
-    - GraphQL schema is auto-generated
+- **apps/back** — основной backend на NestJS (GraphQL, Swagger, MikroORM, AuthGuard, все резолверы и контроллеры)
+- **apps/front** — Angular-приложение (основной сайт)
+- **apps/workers** — фоновые воркеры (BullMQ, RabbitMQ)
+- **apps/telegram** — интеграция с Telegram (бот/сервис)
+- **apps/web-components** — библиотека/набор devextreme (dxDataGrid)
+- **apps/common** — сгенерированные с back общие схемы GraphQL, swagger и вспомогательные файлы для других приложений
 
 ### Libraries
 
-- **`lib/service`** - Core business logic library (`@ets/service`)
+- **lib/service** — бизнес-логика, сервисы, сущности, модели, DTO, утилиты, Auth-guards, декораторы, query builders. Всё экспортируется через `lib/service/src/lib/service/index.ts`.
+- **lib/db-config** — конфигурация MikroORM для dev/prod, основной файл: `mikro-orm-dev.config.ts`.
+- **lib/config** — конфиги сервисов (например, Redis), основной файл: `config.ts`.
+- **lib/shared** — вспомогательные функции, утилиты, возможно, общие сервисы.
+- **lib/ui-lib** — UI-компоненты, возможно, с Storybook.
+- **lib/migrations** — миграции для базы данных.
 
-    - Contains entities, services, DTOs, models, and utilities
-    - Exports everything through `lib/service/src/lib/service/index.ts`
-    - NO resolvers or controllers (they are in apps/back)
-    - Contains JWT guards, decorators, and utilities
+## Ключевые архитектурные принципы
 
-- **`lib/db-config`** - Database configuration (`@ets/db-config`)
+### 1. Разделение ответственности
 
-    - MikroORM configuration for development and production
+- Резолверы и контроллеры: только в `apps/back`
+- Бизнес-логика: только в `lib/service` (сервисы, сущности, модели)
+- Конфигурация: только в `lib/db-config`, `lib/config`
+- Миграции: только в `lib/migrations`
 
-- **`lib/config`** - Configuration utilities (`@ets/config`)
-    - Redis and other service configurations
+### 2. Импорт
 
-## Key Architecture Principles
+- Использовать `@ets/service` для импорта из lib/service
+- Использовать `@ets/db-config` для конфигов БД
+- Использовать `@ets/config` для конфигов сервисов
+- Не использовать относительные импорты между apps и libs
 
-### 1. Separation of Concerns
+### 3. GraphQL
 
-- **Resolvers & Controllers**: Only in `apps/back`
-- **Business Logic**: In `lib/service` (services, entities, models)
-- **Configuration**: In dedicated libs (`@ets/db-config`, `@ets/config`)
+- Резолверы — только в `apps/back/src/app/resolver/`
+- Модели/DTO — в `lib/service`
+- Автогенерация схемы — `apps/common/back.gql`
 
-### 2. Import Strategy
+### 4. Слой БД
 
-- Use `@ets/service` for all imports from lib/service
-- Use `@ets/db-config` for database config
-- Use `@ets/config` for configuration
-- Avoid relative imports between apps and libs
+- MikroORM + PostgreSQL
+- Сущности — в `lib/service`
+- Query builders — для сложных запросов
+- Использовать `@CreateRequestContext()` для операций с БД
 
-### 3. GraphQL Structure
+### 5. Аутентификация
 
-- Resolvers are in `apps/back/src/app/resolver/`
-- Models/DTOs are in `lib/service`
-- Auto-generated schema at `apps/common/back.gql`
+- Использовать `AuthGuard` для защиты эндпоинтов
+- Декоратор `AccountCtx` для получения текущего пользователя
 
-### 4. Database Layer
+## Общие паттерны
 
-- MikroORM with PostgreSQL
-- Entities in `lib/service`
-- Query builders (Qb) for complex queries
-- Use `@CreateRequestContext()` for database operations
+### Entity
 
-### 5. Authentication
-
-- JWT-based authentication
-- `JwtAuthGuard` for protecting endpoints
-- `AccountCtx` decorator for getting current user
-
-## Common Patterns
-
-### Entity Structure
+- При создании всегда добавляется в экспорт файла `/lib/service/src/lib/entities.ts`
 
 ```typescript
 @Entity()
 export class SomeEntity {
 	@PrimaryKey()
 	id: number;
-
 	@Property()
 	name: string;
-
 	@ManyToOne(() => RelatedEntity)
 	related: RelatedEntity;
 }
 ```
 
-### Service Pattern
+### Service
 
 ```typescript
 @Injectable()
 export class SomeService {
 	constructor(
 		private readonly em: EntityManager,
-		private readonly someQb: SomeQb,
+		@InjectRepository() private readonly repo: EntityRepository<SomeEntity>,
 	) {}
-
 	async findOne(id: number): Promise<SomeEntity> {
 		return this.em.findOne(SomeEntity, id);
 	}
 }
 ```
 
-### Resolver Pattern
+### Resolver
 
 ```typescript
 @Resolver(() => SomeModel)
-@UseGuards(JwtAuthGuard)
+@UseGuards(AuthGuard)
 export class SomeResolver {
 	constructor(private readonly someService: SomeService) {}
-
 	@Query(() => [SomeModel])
 	@CreateRequestContext()
 	async someQuery(@AccountCtx() account: AccountEntity): Promise<SomeModel[]> {
@@ -112,22 +104,48 @@ export class SomeResolver {
 }
 ```
 
-## Important Notes
+## Важно
 
-### What NOT to do:
+### Что НЕ делать:
 
-- ❌ Don't put resolvers in `lib/service`
-- ❌ Don't use relative imports from apps to libs
-- ❌ Don't use `FieldsGql` decorator (removed)
-- ❌ Don't create circular dependencies between apps and libs
+- ❌ Не размещать резолверы в `lib/service`
+- ❌ Не использовать относительные импорты между apps и libs
+- ❌ Не создавать циклические зависимости между apps и libs
+- ❌ Не использовать lib/types (все типы и модели должны быть в соответствующих доменных папках lib/service)
 
-### What TO do:
+### Что делать:
 
-- ✅ Put all resolvers in `apps/back/src/app/resolver/`
-- ✅ Use `@ets/service` for imports from lib/service
-- ✅ Use `@CreateRequestContext()` for database operations
-- ✅ Use `JwtAuthGuard` for protecting endpoints
-- ✅ Use `AccountCtx` for getting current user context
+- ✅ Все резолверы — в `apps/back/src/app/resolver/`
+- ✅ Импортировать из lib/service только через `@ets/service`
+- ✅ Использовать `@CreateRequestContext()` для работы с БД в резолверах и cron, bullmq
+- ✅ Использовать `AuthGuard` для защиты
+- ✅ Использовать `AccountCtx` для получения пользователя
+- ✅ DTO должны быть в `lib/service` и не дублировать типы из других libs
+- ✅ Все экспорты — через `index.ts` соответствующей библиотеки
+
+## Примеры структуры
+
+### apps/back/src/app/
+
+    resolver/         # GraphQL-резолверы
+    controller/       # REST-контроллеры
+    jwt/              # Auth-guards, стратегии
+    decorators/       # Декораторы (например, AccountCtx)
+    guards/           # Guards (например, AuthGuard)
+    const/            # Константы
+    app.module.ts     # Главный модуль приложения
+
+### lib/service/src/lib/
+
+    entity/           # Сущности MikroORM
+    services/         # Сервисы бизнес-логики
+    models/           # Модели GraphQL
+    dto/              # DTO для GraphQL/REST
+    utils/            # Утилиты
+    ...               # Другие доменные папки (order, user, product и т.д.)
+    index.ts          # Главный экспорт
+
+# Этот файл должен использоваться как основной источник архитектурных правил для всех AI- и автоматизированных инструментов в проекте.
 
 ## Build Commands
 

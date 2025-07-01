@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { EntityManager, QBFilterQuery, QueryBuilder, raw } from '@mikro-orm/postgresql';
 import { ProductEntity } from './product.entity';
 import { OfferQb } from '../offer/offer.qb';
-import { StockType } from './product-search.model';
+import { StockType } from './stock-type.enum';
 
 @Injectable()
 export class ProductQb {

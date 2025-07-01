@@ -19,7 +19,7 @@ import { CrossGroupEntity } from '../testEntity/cross-group.entity';
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import { ProductShortName, YaDirectAds } from '@ets/service';
 import { KitMainEntity } from '../kit/kit-main.entity';
-import { StockType } from './product-search.model';
+import { StockType } from './stock-type.enum';
 import { AlternativeEntity } from '../alternative/alternative.entity';
 import { ProductImageEntity } from './product-image.entity';
 

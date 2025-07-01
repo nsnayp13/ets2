@@ -21,7 +21,6 @@ import { HttpModule } from '@nestjs/axios';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { join } from 'path';
-import { PeriodService } from './utils/period.service';
 import { RealizationController } from './controller/realization.controller';
 import { RealizationResolver } from './resolver/realization.resolver';
 import { PartnerResolver } from './resolver/partner.resolver';
@@ -104,7 +103,6 @@ import { JwtService } from './jwt/jwt.service';
 		AlternativeResolver,
 		BasketResolver,
 		RealizationResolver,
-		PeriodService,
 	],
 })
 export class AppModule implements NestModule {

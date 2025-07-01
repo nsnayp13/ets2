@@ -43,6 +43,10 @@
     "apps/back/**/*.{js,ts}": [
       "eslint --config apps/back/eslint.config.cjs --fix",
       "eslint --config apps/back/eslint.config.cjs --max-warnings=0"
+    ],
+    "lib/service/**/*.{js,ts}": [
+      "eslint --config apps/back/eslint.config.cjs --fix",
+      "eslint --config apps/back/eslint.config.cjs --max-warnings=0"
     ]
   },
 	"private": true,

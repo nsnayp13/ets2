@@ -55,6 +55,13 @@ export class AuthSessionService {
 		return sid;
 	}
 
+	public clearAllSessions() {
+		//Очищаем все старые сессии
+		Object.keys(localStorage)
+			.filter(key => key.startsWith('session_'))
+			.forEach(key => localStorage.removeItem(key));
+	}
+
 	private sessionExistsByEmail(email: string): boolean {
 		for (let i = 0; i < localStorage.length; i++) {
 			const key = localStorage.key(i);

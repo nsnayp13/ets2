@@ -61,9 +61,9 @@ export class OrderProcessor extends WorkerHost implements OnApplicationBootstrap
 		super();
 	}
 
-	// process(job: Job, token: string | undefined): Promise<any> {
-	// 	return;
-	// }
+	process(): Promise<any> {
+		return;
+	}
 
 	async onApplicationBootstrap() {
 		// await this.createOrder();

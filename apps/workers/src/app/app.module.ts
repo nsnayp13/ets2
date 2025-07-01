@@ -12,7 +12,6 @@ import {
 	BitrixService,
 	LeadEntity,
 	LeadService,
-	OdataService,
 	ProductService,
 	YadirectService,
 } from '@ets/service';
@@ -53,7 +52,6 @@ import { CallProcessor } from './call.processor';
 		ProductService,
 		YadirectService,
 		HttpModule,
-		OdataService,
 
 		BitrixService,
 		LeadService,

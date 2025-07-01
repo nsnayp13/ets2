@@ -1,11 +1,1 @@
-export * from './lib/service/index';
-export * from './lib/test.service';
-export * from './lib/services/yadirect.service';
-export { Product } from './lib/entity/Product';
-// export { Order } from './lib/entity/Order';
-// export { Item } from './lib/entity/Item';
-export { ProductShortName } from './lib/service/product/product-short-name';
-export * from './lib/service/product/ya-direct-ads';
-export * from './lib/services/odata.service';
-export * from './lib/services/customer.service';
-export * from './lib/services/bitrix.service';
+export * from './lib/index';

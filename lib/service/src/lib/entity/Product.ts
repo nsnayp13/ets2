@@ -4,12 +4,11 @@ import {
 	Index,
 	ManyToOne,
 	OneToMany,
-	OneToOne,
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/core';
 import { Brand } from './Brand';
-import { ProductShortName, YaDirectAds } from '../entity_new';
+// import { ProductShortName, YaDirectAds } from '../entity_new';
 import { Offer } from './Offer';
 import { CrossGroup } from './CrossGroup';
 
@@ -133,9 +132,9 @@ export class Product {
 	// // @OneToOne({ entity: () => KitMain,  primary: true })
 	// // kit: KitMain;
 
-	@OneToOne(() => YaDirectAds, { mappedBy: 'product' })
-	yaDirectAd: YaDirectAds;
-
-	@OneToOne(() => ProductShortName, { mappedBy: 'product' })
-	productShortName: ProductShortName;
+	// @OneToOne(() => YaDirectAds, { mappedBy: 'product' })
+	// yaDirectAd: YaDirectAds;
+	//
+	// @OneToOne(() => ProductShortName, { mappedBy: 'product' })
+	// productShortName: ProductShortName;
 }

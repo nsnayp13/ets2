@@ -9,15 +9,15 @@ import {
 	Get,
 	Headers,
 } from '@nestjs/common';
-import { AuthService } from '../service/jwt/auth.service';
+
 import { ApiBearerAuth, ApiBody, ApiProperty, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { IsNumber, IsString } from 'class-validator';
-import { JwtAuthGuard } from '../service/jwt/jwt-auth.guard';
-
-import { JwtPayloadType } from '../service/jwt/jwt.type';
-import { JwtPayload } from '../service/jwt/jwt-payload.decorator';
-import { JwtToken } from '../service/jwt/jwt-token.decorator';
-import { JwtService } from '../service/jwt/jwt.service';
+import { AuthService } from '../jwt/auth.service';
+import { JwtPayload } from '../jwt/jwt-payload.decorator';
+import { JwtToken } from '../jwt/jwt-token.decorator';
+import { JwtPayloadType } from '../jwt/jwt.type';
+import { JwtService } from '../jwt/jwt.service';
+import { AuthGuard } from '../guards/auth.guard';
 
 export class SignInDto {
 	@ApiProperty({
@@ -109,7 +109,7 @@ export class AuthController {
 	}
 
 	@ApiBearerAuth()
-	@UseGuards(JwtAuthGuard)
+	@UseGuards(AuthGuard)
 	@Post('refresh_token')
 	async refresh(@JwtPayload() payload: JwtPayloadType, @JwtToken() token: string) {
 		const refreshToken = await this.jwtService.find(token);

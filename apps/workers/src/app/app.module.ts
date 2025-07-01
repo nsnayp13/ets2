@@ -20,8 +20,8 @@ import {
 import { BitrixProcessor } from './bitrix.processor';
 import mikroOrmDevConfig from '../../../../lib/db-config/src/lib/mikro-orm-dev.config';
 import { CallProcessor } from './call.processor';
-import { LeadService } from '../../../back/src/app/service/client/lead/lead.service';
-import { LeadEntity } from '../../../back/src/app/service/client/lead/entities/lead.entity';
+import { LeadService } from '../../../../lib/service/src/lib/service/client/lead/lead.service';
+import { LeadEntity } from '../../../../lib/service/src/lib/service/client/lead/entities/lead.entity';
 
 @Module({
 	imports: [

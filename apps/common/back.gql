@@ -125,7 +125,6 @@ type KitWithQnt {
 type Mutation {
   addItemToBasket(basketId: Float!, hitId: Float!, offerId: Float!, price: Float!, qty: Float!): Boolean!
   createBasket(title: String!, visible: Boolean!): BasketModel!
-  deletePartner(id: Int!): Boolean!
 }
 
 type OfferCalculated {

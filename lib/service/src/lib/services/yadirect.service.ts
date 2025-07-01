@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
-import { YaDirectAds } from '../entity_new';
+
 import { EntityManager } from '@mikro-orm/postgresql';
+import { YaDirectAds } from '../service/product/ya-direct-ads';
 
 // Получить новый токен https://oauth.yandex.ru/authorize?response_type=token&client_id=2c073ff78ee9411ead90ab436ec1a4e8
 

@@ -48,6 +48,7 @@ export const GET_ACCOUNT_SEARCH = gql`
 		accountSearch(query: $query) {
 			id
 			email
+			clientName
 		}
 	}
 `;

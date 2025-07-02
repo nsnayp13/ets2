@@ -77,9 +77,10 @@ export class HeaderComponent implements OnInit {
 
 	public productSearchResult$: Observable<ProductSearch[]> = of([]);
 	public accountSearchResult$: Observable<
-		{ id: number | string; email: string; name?: string }[]
+		{ id: number | string; email: string; clientName: string | undefined }[]
 	> = of([]);
 	public productHistorySearchResult$: Observable<ProductHitHistory[]> = of([]);
+	protected readonly Number = Number;
 
 	// Временно
 	email = '';
@@ -203,22 +204,33 @@ export class HeaderComponent implements OnInit {
 	}
 
 	logout(): void {
-		// this.router.navigate(['/auth/sign-in']).then();
-
-		// Откладываем выполнение, чтобы избежать состояния гонки
-		setTimeout(() => {
+		try {
+			// Последовательно очищаем все данные
 			this.localStorageSyncService.removeTheme();
 			this.localStorage.clearAuthData();
 			this.localStorage.removeItem('client');
 			this.localStorage.removeItem('userRole');
+
+			// Вызываем logout у сервисов
 			this.sessionService.logout();
 			this.authService.logout();
+
+			// Устанавливаем базовую тему
 			this.localStorageSyncService.setTheme(Theme.base);
-			// Запускаем навигацию внутри зоны Angular
+
+			// Выполняем навигацию. Так как это (click) событие,
+			// мы уже находимся в зоне Angular, но `zone.run` не повредит.
 			this.zone.run(() => {
-				this.router.navigate(['/auth/sign-in']).then();
+				this.router.navigate(['/auth/sign-in']).catch(err => {
+					// Логируем ошибку, если навигация не удалась
+					this.logger.error('Navigation failed during logout', err);
+				});
 			});
-		}, 0);
+		} catch (err) {
+			this.logger.error('An error occurred during logout', err);
+			// В случае любой ошибки, все равно пытаемся перенаправить пользователя
+			this.router.navigate(['/auth/sign-in']);
+		}
 	}
 
 	searchProduct($event: unknown): void {
@@ -238,6 +250,7 @@ export class HeaderComponent implements OnInit {
 					return accounts.map(account => ({
 						id: account.id,
 						email: account.email,
+						clientName: account.clientName ?? '',
 					}));
 				}),
 			);
@@ -245,18 +258,28 @@ export class HeaderComponent implements OnInit {
 	}
 
 	private convertToClientWithId(
-		item: LoggedIn | { id: string | number; email: string; name?: string },
+		item:
+			| LoggedIn
+			| {
+					id: string | number;
+					email: string;
+					name?: string;
+					clientName?: string;
+			  },
 	): ClientWithId {
 		return {
 			id: String(item.id),
 			email: item.email,
 			name: item.name,
+			clientName: item.clientName,
 			accountId: undefined,
 			role: undefined,
 		};
 	}
 
-	selectClient(item: LoggedIn | { id: string | number; email: string; name?: string }) {
+	selectClient(
+		item: LoggedIn | { id: string | number; email: string; name?: string; clientname?: string },
+	) {
 		const clientWithId = this.convertToClientWithId(item);
 
 		this.storeProfile.getProfile().subscribe(value => {
@@ -273,7 +296,12 @@ export class HeaderComponent implements OnInit {
 						...(loggedIn ?? []).filter(
 							(entry: LoggedIn) => entry.id !== clientWithId.id,
 						),
-						{ id: clientWithId.id, email: clientWithId.email, name: clientWithId.name },
+						{
+							id: clientWithId.id,
+							email: clientWithId.email,
+							name: clientWithId.name,
+							clientName: clientWithId.clientName,
+						},
 					],
 					logged_in_as: {
 						id: clientWithId.id,
@@ -317,20 +345,67 @@ export class HeaderComponent implements OnInit {
 		this.isPopupOpen = false;
 	}
 
-	logoutSession(): void {
-		this.sessionService.logout();
+	logoutSession(email: string): void {
+		try {
+			const client = this.localStorage.getItem('client') as Client | null;
+			if (!client) {
+				throw new Error('Данные клиента не найдены в localStorage.');
+			}
 
-		const client = this.localStorage.getItem('client') as Client | null;
-		if (client?.email) {
-			this.localStorageSyncService.updateUserEmail(client?.email);
-		}
-	}
+			// Если мы пытаемся выйти из основной сессии, делаем полный logout
+			if (email === client.email) {
+				this.logout();
+				return;
+			}
 
-	copy(): void {
-		const sid = location.hash.match(/sid=([^&]+)/)?.[1];
-		if (sid) {
-			navigator.clipboard.writeText(`${location.origin}/contacts#sid=${sid}`);
-			alert('Ссылка скопирована!');
+			// Находим и удаляем гостевую сессию из localStorage
+			const sid = this.getSidByEmail(email);
+			if (sid) {
+				// localStorage.removeItem(`session_${sid}`);
+			} else {
+				this.logger.warn(`Не удалось найти сессию для email: ${email}`);
+			}
+
+			// Восстанавливаем email основного пользователя в UI и сбрасываем тему
+			this.localStorageSyncService.syncUserEmailFromStorage();
+			const user = this.localStorage.getItem('user') as { id: string; email: string } | null;
+			if (!user) {
+				this.logger.error('Основной пользователь не найден в localStorage');
+				this.notificationToastService.addToast(
+					'Основной пользователь не найден в localStorage',
+					'error',
+				);
+			}
+			this.localStorageSyncService.setTheme(Theme.base);
+
+			// Убираем признак гостевого входа из объекта client
+			delete client.logged_in_as;
+			this.localStorage.setItem('client', client);
+
+			// Вызываем logout у сервиса, чтобы он почистил свое внутреннее состояние
+			this.sessionService.logout();
+
+			// Убираем хэш из URL
+			this.zone.run(() => {
+				this.router.navigate([], {
+					fragment: undefined,
+					replaceUrl: true,
+					queryParamsHandling: 'preserve',
+				});
+			});
+
+			this.notificationToastService.addToast(
+				`Сессия с пользователем ${email} завершена`,
+				'ok',
+			);
+		} catch (error) {
+			this.logger.error('Ошибка во время выхода из гостевой сессии', error);
+			this.notificationToastService.addToast(
+				'Произошла ошибка при выходе из сессии',
+				'error',
+			);
+
+			this.logger.error('Неизвестная ошибка', error);
 		}
 	}
 
@@ -359,5 +434,20 @@ export class HeaderComponent implements OnInit {
 			}
 		}
 		return null;
+	}
+
+	gotoSession(email: string): void {
+		this.notificationToastService.addToast(
+			`Сессия с пользователем ${email} восстановлена`,
+			'ok',
+		);
+	}
+
+	// Восстановление сессии
+	public setSessionHashAndNotify(sid: string, email: string, event: Event) {
+		event.preventDefault();
+		event.stopPropagation();
+		window.location.hash = `sid=${sid}`;
+		this.gotoSession(email);
 	}
 }

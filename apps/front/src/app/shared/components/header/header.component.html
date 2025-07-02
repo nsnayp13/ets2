@@ -159,11 +159,11 @@
 										<span class="flex-[0]">
 											<a
 												*ngIf="getSidByEmail(item.email) as sid"
-												[href]="'#sid=' + sid"
+												href="javascript:void(0)"
 												class="text-blue-500 hover:text-blue-700"
 												title="Перейти к сессии"
 												(click)="
-													gotoSession(email); $event.stopPropagation()
+													setSessionHashAndNotify(sid, item.email, $event)
 												"
 											>
 												<i class="fas fa-external-link-alt"></i>
@@ -218,12 +218,15 @@
 											<span class="flex-[0]">
 												<a
 													*ngIf="getSidByEmail(item.email) as sid"
-													[href]="'#sid=' + sid"
+													href="javascript:void(0)"
 													class="text-blue-500 hover:text-blue-700"
 													title="Перейти к сессии"
 													(click)="
-														gotoSession(item.email);
-														$event.stopPropagation()
+														setSessionHashAndNotify(
+															sid,
+															item.email,
+															$event
+														)
 													"
 												>
 													<i class="fas fa-external-link-alt"></i>

@@ -22,7 +22,6 @@ export class AuthenticationService {
 	);
 
 	private getUserFromLocalStorage(): IUser | null {
-		// Упрощенная и более безопасная логика
 		const user = this.localStorageService.getItem<IUser>('user');
 		return user ?? null;
 	}
@@ -95,7 +94,10 @@ export class AuthenticationService {
 						this.localStorageService.setItem(this.REFRESH_TOKEN_KEY, user.refreshToken);
 						this.localStorageService.setItem(this.ACCESS_TOKEN_KEY, user.accessToken);
 
-						this.userSubject.next(tokenInfo);
+						this.userSubject.next({
+							id: tokenInfo.id,
+							email: tokenInfo.email,
+						});
 					} else {
 						throw 'Нет id в token';
 					}
@@ -109,7 +111,6 @@ export class AuthenticationService {
 
 	public logout() {
 		this.userSubject.next(null as unknown as IUser);
-		// this.localStorageService.clear();
 		this.localStorageService.clearAuthData();
 		this.stopRefreshTokenTimer();
 		this.router.navigate(['/auth/sign-in']);

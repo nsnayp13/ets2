@@ -80,6 +80,7 @@ export class HeaderComponent implements OnInit {
 		{ id: number | string; email: string; clientName: string | undefined }[]
 	> = of([]);
 	public productHistorySearchResult$: Observable<ProductHitHistory[]> = of([]);
+	protected readonly Number = Number;
 
 	// Временно
 	email = '';
@@ -353,10 +354,8 @@ export class HeaderComponent implements OnInit {
 
 			// Если мы пытаемся выйти из основной сессии, делаем полный logout
 			if (email === client.email) {
-				this.logger.warn('Делаем полный logout');
-
-				// this.logout();
-				// return;
+				this.logout();
+				return;
 			}
 
 			// Находим и удаляем гостевую сессию из localStorage
@@ -368,7 +367,6 @@ export class HeaderComponent implements OnInit {
 			}
 
 			// Восстанавливаем email основного пользователя в UI и сбрасываем тему
-			// Вместо updateUserEmail(client.email) вызываем syncUserEmailFromStorage
 			this.localStorageSyncService.syncUserEmailFromStorage();
 			const user = this.localStorage.getItem('user') as { id: string; email: string } | null;
 			if (!user) {
@@ -406,26 +404,8 @@ export class HeaderComponent implements OnInit {
 				'Произошла ошибка при выходе из сессии',
 				'error',
 			);
-			// В случае серьезной ошибки - делаем полный выход из системы
 
-			this.logger.error('Серьезная ошибка', error);
-		}
-	}
-
-	// logoutSession(email: string): void {
-	// 	this.sessionService.logout();
-	//
-	// 	const client = this.localStorage.getItem('client') as Client | null;
-	// 	if (client?.email) {
-	// 		this.localStorageSyncService.updateUserEmail(client?.email);
-	// 	}
-	// }
-
-	copy(): void {
-		const sid = location.hash.match(/sid=([^&]+)/)?.[1];
-		if (sid) {
-			navigator.clipboard.writeText(`${location.origin}/contacts#sid=${sid}`);
-			alert('Ссылка скопирована!');
+			this.logger.error('Неизвестная ошибка', error);
 		}
 	}
 
@@ -463,5 +443,11 @@ export class HeaderComponent implements OnInit {
 		);
 	}
 
-	protected readonly Number = Number;
+	// Восстановление сессии
+	public setSessionHashAndNotify(sid: string, email: string, event: Event) {
+		event.preventDefault();
+		event.stopPropagation();
+		window.location.hash = `sid=${sid}`;
+		this.gotoSession(email);
+	}
 }

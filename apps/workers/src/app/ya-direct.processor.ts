@@ -17,7 +17,7 @@ export class YaDirectProcessor extends WorkerHost {
 	}
 
 	@CreateRequestContext()
-	async process(job: Job, token: string | undefined): Promise<any> {
+	async process(job: Job): Promise<any> {
 		// return
 		if (job.name === 'adsSuspend' || job.name === 'adsResume') {
 			const ids = job.data.ids.splice(0, 10000);
@@ -61,7 +61,7 @@ export class YaDirectProcessor extends WorkerHost {
 				.getRepository(YaDirectAds)
 				.find({ keywordsIds: { $overlap: job.data } });
 
-			for await (let ad of ads) {
+			for await (const ad of ads) {
 				ad.keywordsIds = [ad.keywordsIds[0]];
 				this.em.persist(ad);
 			}

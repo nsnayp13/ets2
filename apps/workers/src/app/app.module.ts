@@ -1,6 +1,4 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { BullModule } from '@nestjs/bullmq';
 import { BULL_QUEUES, RedisConfig } from '@ets/config';
 import { OrderProcessor } from './order.processor';
@@ -9,24 +7,24 @@ import { YaDirectProcessor } from './ya-direct.processor';
 import { CronService } from './cron.service';
 import { ScheduleModule } from '@nestjs/schedule';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
-
+import { microOrmConfigDev } from '@ets/db-config';
 import {
+	ALL_ENTITIES,
 	BitrixService,
-	CustomerService,
-	OdataService,
+	LeadService,
 	ProductService,
+	ServiceModule,
 	YadirectService,
 } from '@ets/service';
 import { BitrixProcessor } from './bitrix.processor';
-import mikroOrmDevConfig from '../../../../lib/db-config/src/lib/mikro-orm-dev.config';
+
 import { CallProcessor } from './call.processor';
-import { LeadService } from '../../../back/src/app/service/client/lead/lead.service';
-import { LeadEntity } from '../../../back/src/app/service/client/lead/entities/lead.entity';
 
 @Module({
 	imports: [
-		MikroOrmModule.forRoot(mikroOrmDevConfig),
-		MikroOrmModule.forFeature([LeadEntity]),
+		ServiceModule,
+		MikroOrmModule.forRoot(microOrmConfigDev),
+		MikroOrmModule.forFeature(ALL_ENTITIES),
 		BullModule.forRoot({
 			connection: {
 				...RedisConfig,
@@ -46,10 +44,9 @@ import { LeadEntity } from '../../../back/src/app/service/client/lead/entities/l
 		HttpModule,
 		ScheduleModule.forRoot(),
 	],
-	controllers: [AppController],
+	controllers: [],
 	providers: [
 		CallProcessor,
-		AppService,
 		OrderProcessor,
 		YaDirectProcessor,
 		BitrixProcessor,
@@ -57,8 +54,6 @@ import { LeadEntity } from '../../../back/src/app/service/client/lead/entities/l
 		ProductService,
 		YadirectService,
 		HttpModule,
-		OdataService,
-		CustomerService,
 		BitrixService,
 		LeadService,
 	],

@@ -19,6 +19,7 @@
 			"@auth/*": ["apps/front/src/app/pages/auth/*"],
 			"@common/*": ["apps/common/*"],
 			"@ets/custom-plugin": ["custom-plugin/src/index.ts"],
+			"@ets/db-config": ["lib/db-config/src/index.ts"],
 			"@ets/my-plugin": ["tools/my-plugin/src/index.ts"],
 			"@ets/service": ["lib/service/src/index.ts"],
 			"@ets/shared": ["lib/shared/src/index.ts"],

@@ -1,8 +1,7 @@
 import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import { AccountEntity } from '../service/account/account.entity';
-import { UserEntity } from '../service/user/user.entity';
+import { AccountEntity, UserEntity } from '@ets/service';
 import { GqlExecutionContext } from '@nestjs/graphql';
 
 @Injectable()

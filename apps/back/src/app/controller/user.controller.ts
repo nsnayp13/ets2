@@ -1,8 +1,6 @@
 import { ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
-import { UserMapper } from '../service/user/user.mapper';
-import { UserDto, UserCreateDto } from '../service/user/user.dto';
-import { UserService } from '../service/user/user.service';
+import { UserMapper, UserDto, UserCreateDto, UserService } from '@ets/service';
 import { HttpService } from '@nestjs/axios';
 
 @ApiTags('users')

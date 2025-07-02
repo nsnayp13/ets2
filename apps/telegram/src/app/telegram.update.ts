@@ -3,16 +3,18 @@ import { Command, Ctx, On, Start, Update } from 'nestjs-telegraf';
 
 import { Scenes } from 'telegraf';
 import { TelegramService } from './telegram.service';
-import { UserService } from '../../../back/src/app/service/user/user.service';
+
 import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { RealizationService } from 'apps/back/src/app/service/realization/realization.service';
-import { DepartmentService } from '../../../back/src/app/service/department/department.service';
-import { UserTgEntity } from '../../../back/src/app/service/user/user-tg.entity';
-import { ClientResponsibleMonthHistoryService } from '../../../back/src/app/service/client/client-responsible-report/client-responsible-month-history.service';
-import { PlanReportService } from '../../../back/src/app/service/report/plan-report.service';
+
 import { HttpService } from '@nestjs/axios';
-import { firstValueFrom } from 'rxjs';
+import { UserService } from '@ets/service';
+import { RealizationService } from '@ets/service';
+import { DepartmentService } from '@ets/service';
+import { UserTgEntity } from '@ets/service';
+import { ClientResponsibleMonthHistoryService } from '@ets/service';
+import { PlanReportService } from '@ets/service';
+import { PeriodService, Period } from '@ets/service';
 
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
 export interface TelegrafContext extends Scenes.SceneContext {}
@@ -43,82 +45,6 @@ const numberFormat = (number: any, separator = ' ', decimals = 0, dec_point = ' 
 	return s.join(dec);
 };
 
-const months = [
-	'Январь',
-	'Февраль',
-	'Март',
-	'Апрель',
-	'Май',
-	'Июнь',
-	'Июль',
-	'Август',
-	'Сентябрь',
-	'Октябрь',
-	'Ноябрь',
-	'Декабрь',
-];
-
-const holidays_2025 = [
-	1, 2, 3, 4, 5, 6, 7, 8, 23, 24, 121, 122, 123, 124, 125, 148, 149, 150, 151, 152, 308, 309, 310,
-	365, 366, 367, 368, 369,
-];
-
-const working_weekends_2025 = [24, 151, 310];
-
-/**
- * Рассчитывает количество рабочих дней в месяце для указанной даты
- * @param {Date} currentDate - Текущая дата
- * @returns {Object} { passedWorkDays, remainingWorkDays }
- */
-const getWorkDaysInfo = (currentDate = new Date()) => {
-	const year = currentDate.getFullYear();
-	const month = currentDate.getMonth();
-	const today = currentDate.getDate();
-
-	// Получаем первый и последний день месяца
-	const firstDay = new Date(year, month, 1);
-	const lastDay = new Date(year, month + 1, 0);
-	const totalDays = lastDay.getDate();
-
-	let passedWorkDays = 0;
-	let remainingWorkDays = 0;
-
-	// Проверяем, нужно ли использовать массивы для 2025 года
-	const useHolidays = year === 2025;
-
-	for (let day = 1; day <= totalDays; day++) {
-		const date = new Date(year, month, day);
-		const dayOfWeek = date.getDay();
-		const dayOfYear = Math.floor(
-			(date.getTime() - new Date(year, 0, 0).getTime()) / (1000 * 60 * 60 * 24),
-		);
-
-		// Определяем, является ли день выходным по умолчанию (суббота/воскресенье)
-		const isDefaultWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-
-		// Проверяем, является ли день праздником (для 2025 года)
-		const isHoliday = useHolidays && holidays_2025.includes(dayOfYear);
-
-		// Проверяем, является ли день перенесенным рабочим выходным (для 2025 года)
-		const isWorkingWeekend = useHolidays && working_weekends_2025.includes(dayOfYear);
-
-		// Определяем, рабочий ли это день
-		const isWorkDay = (!isDefaultWeekend && !isHoliday) || isWorkingWeekend;
-
-		if (day <= today) {
-			passedWorkDays += isWorkDay ? 1 : 0;
-		} else {
-			remainingWorkDays += isWorkDay ? 1 : 0;
-		}
-	}
-
-	return {
-		passedWorkDays,
-		remainingWorkDays,
-		totalWorkDays: passedWorkDays + remainingWorkDays,
-	};
-};
-
 @Update()
 @Injectable({})
 export class TelegramUpdate {
@@ -131,27 +57,22 @@ export class TelegramUpdate {
 		private clientResponsibleMonthHistoryService: ClientResponsibleMonthHistoryService,
 		private planReportService: PlanReportService,
 		private http: HttpService,
+		private periodService: PeriodService,
 	) {}
 
 	calculateSalesForecast(currentDate: Date, currentSales, targetSales) {
-		// Парсим текущую дату
+		// Получаем рабочие дни месяца через periodService
+		const startOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+		const endOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+		const workDays = this.periodService.getWorkDays(startOfMonth, endOfMonth);
+		const today = currentDate.getDate();
+		const passedWorkDays = workDays.filter(d => d.getDate() <= today).length;
+		const totalWorkDays = workDays.length;
+		const remainingWorkDays = totalWorkDays - passedWorkDays;
 
-		const days = getWorkDaysInfo(currentDate);
-
-		const passedWorkDays = days.passedWorkDays;
-		const totalWorkDays = days.totalWorkDays;
-		const remainingWorkDays = days.remainingWorkDays;
-
-		// Средние продажи в день (на основе уже пройденных рабочих дней)
-		const avgSalesPerDay = currentSales / passedWorkDays;
-
-		// Прогнозируемые продажи на оставшиеся дни
+		const avgSalesPerDay = currentSales / (passedWorkDays || 1);
 		const forecastSales = avgSalesPerDay * remainingWorkDays;
-
-		// Общий прогноз (текущие + прогнозируемые)
 		const totalForecast = currentSales + forecastSales;
-
-		// Процент выполнения плана
 		const completionPercentage = Math.round((totalForecast / targetSales) * 100);
 
 		return {
@@ -184,7 +105,7 @@ export class TelegramUpdate {
 							{ text: 'Сегодня', callback_data: 'sales:today' },
 							{ text: 'Вчера', callback_data: 'sales:yesterday' },
 							{
-								text: months[new Date().getMonth()],
+								text: new Date().toLocaleString('ru', { month: 'long' }),
 								callback_data: 'sales:this_month',
 							},
 							{
@@ -213,7 +134,7 @@ export class TelegramUpdate {
 			const startDate = new Date();
 			startDate.setDate(1);
 			startDate.setHours(0, 0, 0, 0);
-			const fdm = this.utc(startDate);
+			const fdm = this.periodService.utc(startDate);
 
 			const reportUsers = (
 				await this.clientResponsibleMonthHistoryService.report(fdm)
@@ -231,7 +152,7 @@ export class TelegramUpdate {
 					r.realizationClientsNowSum,
 					r.plan,
 				);
-				console.log(stat, getWorkDaysInfo());
+				console.log(stat);
 
 				const forecastPercent = stat.completionPercentage;
 
@@ -254,7 +175,7 @@ export class TelegramUpdate {
 
 			const msg = `<u>ВЫПОЛНЕНИЕ ПЛАНА НА ${new Date().getFullYear()} ГОД</u>\nПервая цифра - факт, вторая - прогноз.\n\n${smile(planCompanyReport.forecastPercent)} По компании факт ${planCompanyReport.percentCompleted}%, прогноз ${planCompanyReport.forecastPercent}%
 \n${planReport.map(r => `${smile(r.forecastPercent)} ${r.percentCompleted}%, ${r.forecastPercent}% - ${r.title}`).join('\n')}
-      \n<u>ВЫПОЛНЕНИЕ ПЛАНА ${months[new Date().getMonth()].toUpperCase()}</u>\nПервая цифра - факт, вторая - прогноз.\n\n${userData.map(r => `${smile(r.forecastPercent)} ${r.percentCompleted}%, ${r.forecastPercent}%  - ${users.find(d => d.id === r.userId)?.lastName}`).join('\n')}`;
+      \n<u>ВЫПОЛНЕНИЕ ПЛАНА ${new Date().toLocaleString('ru', { month: 'long' }).toUpperCase()}</u>\nПервая цифра - факт, вторая - прогноз.\n\n${userData.map(r => `${smile(r.forecastPercent)} ${r.percentCompleted}%, ${r.forecastPercent}%  - ${users.find(d => d.id === r.userId)?.lastName}`).join('\n')}`;
 
 			await ctx.reply(msg, { parse_mode: 'HTML' });
 		} else {
@@ -307,56 +228,23 @@ export class TelegramUpdate {
 		return new Date(date).toISOString().split('T')[0];
 	}
 
-	utc(date: Date) {
-		return new Date(
-			Date.UTC(
-				date.getFullYear(),
-				date.getMonth(),
-				date.getDate(),
-				date.getHours(),
-				date.getMinutes(),
-				date.getSeconds(),
-				date.getMilliseconds(),
-			),
-		);
-	}
-
 	async sales(
 		periodType: string,
 		messageId: number,
 		telegramId: number,
 		groupBy: 'departmentId' | 'authorId',
 	) {
-		let period: [Date, Date] = [new Date(), new Date()];
+		let period: [Date, Date];
 		if (periodType === 'today') {
-			const tomorrow = new Date();
-			tomorrow.setDate(tomorrow.getDate() + 1);
-			tomorrow.setHours(0, 0, 0, 0);
-
-			const today = new Date();
-			today.setHours(0, 0, 0, 0);
-
-			period = [this.utc(today), this.utc(tomorrow)];
+			period = this.periodService.toDate(Period.TODAY);
 		} else if (periodType === 'yesterday') {
-			const yesterday = new Date();
-			yesterday.setDate(yesterday.getDate() - 1);
-			yesterday.setHours(0, 0, 0, 0);
-
-			const today = new Date();
-			today.setHours(0, 0, 0, 0);
-
-			period = [this.utc(yesterday), this.utc(today)];
+			period = this.periodService.toDate(Period.YESTERDAY);
 		} else if (periodType === 'this_month') {
-			const startDate = new Date();
-			startDate.setDate(1);
-			startDate.setHours(0, 0, 0, 0);
-			period = [this.utc(startDate), this.utc(new Date())];
+			period = this.periodService.toDate(Period.THIS_MONTH);
 		} else if (periodType === 'this_year') {
-			const startDate = new Date();
-			startDate.setMonth(0, 1);
-			startDate.setHours(0, 0, 0, 0);
-
-			period = [this.utc(startDate), this.utc(new Date())];
+			period = this.periodService.toDate(Period.THIS_YEAR);
+		} else {
+			period = [new Date(), new Date()];
 		}
 
 		const res: any[] = await this.realService.summary({

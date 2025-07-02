@@ -1,0 +1,111 @@
+// Централизованный массив всех сущностей
+import { CallProviderEntity } from './call-provider/call-provider.entity';
+import { UserEntity } from './user/user.entity';
+import { UserExtEntity } from './user-ext/user-ext.entity';
+import { ContractorEntity } from './entity/contractor.entity';
+import { ClientEntity } from './entity/client.entity';
+import { AddressEntity } from './entity/address.entity';
+import { ClientAddressEntity } from './entity/client-address.entity';
+import { ClientContractorEntity } from './entity/client-contractor.entity';
+import { ClientContactEntity } from './entity/client-contact.entity';
+import { ClientAccountEntity } from './entity/client-account.entity';
+import { CompanyEntity } from './entity/company.entity';
+import { ContactEntity } from './entity/contact.entity';
+import { ContactPhoneEntity } from './entity/contact-phone.entity';
+import { DepartmentEntity } from './entity/department.entity';
+import { BrandEntity } from './testEntity/brand.entity';
+import { PartnerEntity } from './department/partner.entity';
+import { ProductEntity } from './product/product.entity';
+import { OfferEntity } from './offer/offer.entity';
+import { PartnerMapEntity } from './testEntity/partner-map.entity';
+import { DiscountBrandEntity } from './entity/discount-brand.entity';
+import { AccountEntity } from './account/account.entity';
+import { RealizationEntity } from './realization/realization.entity';
+import { RealizationProductEntity } from './realization-product/realization-product.entity';
+import { CallEntity } from './entity/call.entity';
+import { ClientResponsibleMonthHistoryEntity } from './client/client-responsible-report/client-responsible-month-history.entity';
+import { MeetingEntity } from './client/meeting.entity';
+import { ClientResponsibleReportEntity } from './client/client-responsible-report/client-responsible-report.entity';
+import { AvitoAdsEntity } from './avito/avito-ads.entity';
+import { LeadEntity } from './client/lead/entities/lead.entity';
+import { AvitoLocationsEntity } from './avito/avito-locations.entity';
+import { OrderEntity } from './order/order.entity';
+import { ItemEntity } from './order/item.entity';
+import { HitEntity } from './hit/hit.entity';
+import { ComponentEntity } from './rights/component.entity';
+import { RoleEntity } from './rights/role.entity';
+import { ComponentUserEntity } from './rights/component-user.entity';
+import { ComponentRoleEntity } from './rights/component-role.entity';
+import { ModuleEntity } from './rights/module.entity';
+import { BasketEntity } from './order/basket.entity';
+import { KitEntity } from './kit/kit.entity';
+import { KitMainEntity } from './kit/kit-main.entity';
+import { ItemStatusEntity } from './order/item-status.entity';
+import { AlternativeEntity } from './alternative/alternative.entity';
+import { AlternativeGroupEntity } from './alternative/alternative-group.entity';
+import { ComplexReplaceEntity } from './complex/complex-replace.entity';
+import { ComplexReplaceProductEntity } from './complex/complex-replace-product.entity';
+import { ComplexReplaceImageEntity } from './complex/complex-replace-image.entity';
+import { AssociatedEntity } from './associated/associated';
+import { LoyaltyEntity } from './loyalty/loyalty.entity';
+import { LoyaltyBrandRateEntity } from './loyalty/loyalty-brand-rate.entity';
+import { LoyaltyProductEntity } from './loyalty/loyalty-product.entity';
+import { LoyaltyProductImagesEntity } from './loyalty/loyalty-product-images.entity';
+import { JwtRefreshTokenEntity } from './jwt/jwt-refresh-token.entity';
+
+// Массив всех сущностей для использования в MikroOrmModule.forFeature
+export const ALL_ENTITIES = [
+	CallProviderEntity,
+	UserEntity,
+	UserExtEntity,
+	ContractorEntity,
+	ClientEntity,
+	AddressEntity,
+	ClientAddressEntity,
+	ClientContractorEntity,
+	ClientContactEntity,
+	ClientAccountEntity,
+	CompanyEntity,
+	ContactEntity,
+	ContactPhoneEntity,
+	DepartmentEntity,
+	BrandEntity,
+	PartnerEntity,
+	ProductEntity,
+	OfferEntity,
+	PartnerMapEntity,
+	DiscountBrandEntity,
+	AccountEntity,
+	RealizationEntity,
+	RealizationProductEntity,
+	CallEntity,
+	ClientResponsibleMonthHistoryEntity,
+	MeetingEntity,
+	ClientResponsibleReportEntity,
+	AvitoAdsEntity,
+	LeadEntity,
+	AvitoLocationsEntity,
+	OrderEntity,
+	ItemEntity,
+	HitEntity,
+	ComponentEntity,
+	RoleEntity,
+	ComponentUserEntity,
+	ComponentRoleEntity,
+	ModuleEntity,
+	BasketEntity,
+	KitEntity,
+	KitMainEntity,
+	ItemStatusEntity,
+	AlternativeEntity,
+	AlternativeGroupEntity,
+	ComplexReplaceEntity,
+	ComplexReplaceProductEntity,
+	ComplexReplaceImageEntity,
+	AssociatedEntity,
+	LoyaltyEntity,
+	LoyaltyBrandRateEntity,
+	LoyaltyProductEntity,
+	LoyaltyProductImagesEntity,
+	JwtRefreshTokenEntity,
+];

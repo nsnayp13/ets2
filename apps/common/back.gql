@@ -126,7 +126,9 @@ type KitWithQnt {
 type Mutation {
   addItemToBasket(basketId: Float!, hitId: Float!, offerId: Float!, price: Float!, qty: Float!): Boolean!
   createBasket(title: String!, visible: Boolean!): BasketModel!
-  deletePartner(id: Int!): Boolean!
+  createUser(input: UserCreateInput!): User!
+  deleteUser(id: Int!): Boolean!
+  updateUser(input: UserUpdateInput!): User!
 }
 
 type OfferCalculated {
@@ -269,6 +271,7 @@ type Query {
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!): [PartNumberSearchResult!]!
   profile: ProfileModel!
   summary(authorIds: [Float!], brandIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
+  user(id: Int!): User
   users: [User!]!
 }
 
@@ -311,6 +314,35 @@ type User {
   lastName: String
   name: String!
   partner: Partner
+  partnerId: Float
+  phoneWork: String
+  secondName: String
+  showInListManager: Boolean
+  showInMonitor: Boolean
+}
+
+input UserCreateInput {
+  active: Boolean
+  customerId: Float
+  departmentId: Float
+  email: String
+  lastName: String
+  name: String!
+  partnerId: Float
+  phoneWork: String
+  secondName: String
+  showInListManager: Boolean
+  showInMonitor: Boolean
+}
+
+input UserUpdateInput {
+  active: Boolean
+  customerId: Float
+  departmentId: Float
+  email: String
+  id: Int!
+  lastName: String
+  name: String!
   partnerId: Float
   phoneWork: String
   secondName: String

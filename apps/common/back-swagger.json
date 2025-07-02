@@ -794,122 +794,6 @@
           "Department (Partner)"
         ]
       }
-    },
-    "/api/lead": {
-      "post": {
-        "operationId": "LeadController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateLeadDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "summary": "Создать лид",
-        "tags": [
-          "Lead"
-        ]
-      },
-      "get": {
-        "operationId": "LeadController_findAll",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Получить все лиды",
-        "tags": [
-          "Lead"
-        ]
-      }
-    },
-    "/api/lead/{id}": {
-      "get": {
-        "operationId": "LeadController_findOne",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Получить лид по ID",
-        "tags": [
-          "Lead"
-        ]
-      },
-      "patch": {
-        "operationId": "LeadController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateLeadDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Обновить лид",
-        "tags": [
-          "Lead"
-        ]
-      },
-      "delete": {
-        "operationId": "LeadController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Удалить лид",
-        "tags": [
-          "Lead"
-        ]
-      }
     }
   },
   "info": {
@@ -986,23 +870,51 @@
             "type": "string",
             "example": "Иван"
           },
+          "secondName": {
+            "type": "string",
+            "example": "Петрович"
+          },
           "lastName": {
             "type": "string",
             "example": "Иванов"
           },
           "active": {
             "type": "boolean",
-            "example": "true"
+            "example": true
+          },
+          "departmentId": {
+            "type": "number",
+            "example": 1
+          },
+          "customerId": {
+            "type": "number",
+            "example": 1
+          },
+          "partnerId": {
+            "type": "number",
+            "example": "1"
+          },
+          "email": {
+            "type": "string",
+            "example": "mail@example.com"
+          },
+          "phoneWork": {
+            "type": "string",
+            "example": "+79998887766"
+          },
+          "showInListManager": {
+            "type": "boolean",
+            "example": true
+          },
+          "showInMonitor": {
+            "type": "boolean",
+            "example": false
           },
           "id": {
             "type": "number",
             "example": 1
           },
           "headId": {
-            "type": "number",
-            "example": "1"
-          },
-          "partnerId": {
             "type": "number",
             "example": "1"
           }
@@ -1021,13 +933,45 @@
             "type": "string",
             "example": "Иван"
           },
+          "secondName": {
+            "type": "string",
+            "example": "Петрович"
+          },
           "lastName": {
             "type": "string",
             "example": "Иванов"
           },
           "active": {
             "type": "boolean",
-            "example": "true"
+            "example": true
+          },
+          "departmentId": {
+            "type": "number",
+            "example": 1
+          },
+          "customerId": {
+            "type": "number",
+            "example": 1
+          },
+          "partnerId": {
+            "type": "number",
+            "example": 1
+          },
+          "email": {
+            "type": "string",
+            "example": "mail@example.com"
+          },
+          "phoneWork": {
+            "type": "string",
+            "example": "+79998887766"
+          },
+          "showInListManager": {
+            "type": "boolean",
+            "example": true
+          },
+          "showInMonitor": {
+            "type": "boolean",
+            "example": false
           }
         },
         "required": [
@@ -1688,49 +1632,6 @@
             "description": "ИНН"
           }
         }
-      },
-      "CreateLeadDto": {
-        "type": "object",
-        "properties": {
-          "utm": {
-            "type": "string",
-            "example": "utm_source=google",
-            "description": "UTM метка"
-          },
-          "region": {
-            "type": "string",
-            "example": "Москва",
-            "description": "Регион"
-          },
-          "phone": {
-            "type": "number",
-            "example": 79991234567,
-            "description": "Телефон"
-          },
-          "userId": {
-            "type": "number",
-            "example": 1,
-            "description": "ID пользователя"
-          },
-          "description": {
-            "type": "string",
-            "example": "Описание лида",
-            "description": "Описание"
-          },
-          "status": {
-            "type": "object",
-            "example": "new",
-            "description": "Статус лида"
-          }
-        },
-        "required": [
-          "phone",
-          "userId"
-        ]
-      },
-      "UpdateLeadDto": {
-        "type": "object",
-        "properties": {}
       }
     }
   }

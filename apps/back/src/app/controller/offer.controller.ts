@@ -1,7 +1,6 @@
 import { ApiBody, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Body, Controller, Post } from '@nestjs/common';
-import { OfferService } from '../service/offer/offer.service';
-import { OfferFilterDto } from '../service/offer/offer-filter.dto';
+import { OfferService, OfferFilterDto } from '@ets/service';
 
 @ApiTags('offer')
 @Controller('offer')

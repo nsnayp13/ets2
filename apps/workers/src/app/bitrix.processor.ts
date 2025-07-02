@@ -12,7 +12,7 @@ export class BitrixProcessor extends WorkerHost {
 		super();
 	}
 
-	async process(job: Job, token: string | undefined): Promise<any> {
+	async process(job: Job): Promise<any> {
 		const formatPhoneNumber = (str: string) => {
 			return str.charAt(0) === '8' ? '7' + str.slice(1) : str;
 		};

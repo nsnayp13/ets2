@@ -22,6 +22,7 @@ import { Notifications } from '../../../core/constants/notifications.constants';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { Theme } from '../../../shared/enums/theme.enum';
 import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
+import { LoggerService } from '../../../core/services/logger.service';
 
 @UntilDestroy()
 @Component({
@@ -65,6 +66,7 @@ export class SignInComponent implements OnInit {
 		private readonly authenticationService: AuthenticationService,
 		private readonly notificationToastService: NotificationToastService,
 		private localStorageSyncService: LocalStorageSyncService,
+		private readonly logger: LoggerService,
 	) {}
 
 	public ngOnInit() {
@@ -114,10 +116,11 @@ export class SignInComponent implements OnInit {
 					);
 
 					this.localStorageSyncService.setTheme(Theme.base);
+					this.localStorageSyncService.syncUserEmailFromStorage(); // Обновление почты c ls
 				},
 				error: (err: unknown) => {
 					this.loading = false;
-					console.error('HTTP Error', err);
+					this.logger.error('HTTP Error', err);
 					this.loginForm.setErrors({ unauthorized: 'Неверный логин или пароль' });
 				},
 			});

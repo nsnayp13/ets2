@@ -83,40 +83,50 @@ export class LocalStorageSyncService {
 
 	setTheme(theme: Theme) {
 		// Проверяем, не пытаемся ли мы установить ту же тему
-		if (this.currentTheme === theme) return;
-
-		try {
-			this.localStorage.setItem('theme', theme);
-
-			switch (theme) {
-				case Theme.purple:
-					document.body.classList.add('purple');
-					this.theme.set(theme);
-					break;
-				case Theme.light:
-					document.body.classList.add('light');
-					break;
-				default:
-					document.body.classList.add('base');
-					break;
-			}
-		} finally {
-			console.log('finally');
+		if (this.currentTheme === theme) {
+			return;
 		}
+
+		// Сначала удаляем старый класс темы, если он был
+		if (this.currentTheme) {
+			document.body.classList.remove(this.currentTheme);
+		}
+
+		// Добавляем новый класс в зависимости от темы
+		switch (theme) {
+			case Theme.purple:
+				document.body.classList.add('purple');
+				break;
+			case Theme.light:
+				document.body.classList.add('light');
+				break;
+			default:
+				document.body.classList.add('base');
+				break;
+		}
+
+		// Сохраняем в localStorage. Благодаря обертке в initSync()
+		// это также обновит this.currentTheme и сигнал this.theme
+		this.localStorage.setItem('theme', theme);
 	}
 
 	removeTheme() {
-		this.localStorage.removeItem('theme');
-		const currentTheme = this.theme();
-
-		if (currentTheme) {
-			document.body.classList.remove(String(currentTheme));
+		const themeToRemove = this.theme();
+		if (themeToRemove) {
+			document.body.classList.remove(String(themeToRemove));
 		}
 
-		this.theme.set(null); // Обновляем локально состояние темы
+		this.localStorage.removeItem('theme');
+		this.theme.set(null);
+		this.currentTheme = null; // Сбрасываем и приватное свойство
 	}
 
 	setUserRole(role: string) {
 		this.localStorage.setItem('userRole', role);
+	}
+
+	syncUserEmailFromStorage() {
+		const user = this.localStorage.getItem('user') as { id: string; email: string } | null;
+		this.userEmail.set(user?.email ?? '');
 	}
 }

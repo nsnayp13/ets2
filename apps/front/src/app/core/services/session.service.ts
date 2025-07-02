@@ -2,6 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import { SimpleEncryptionService } from '../../shared/services/simple-encryption.service';
 import { LoggedIn } from '../../shared/interfaces/client-localstorage';
 import { LoggerService } from '../services/logger.service';
+import { AuthSessionService } from './auth-session.service';
 
 interface SessionData {
 	token: string;
@@ -13,9 +14,11 @@ interface SessionData {
 })
 export class SessionService {
 	private sessionSignal = signal<SessionData | null>(null);
+	getSession = () => this.sessionSignal();
 
 	constructor(
 		private crypto: SimpleEncryptionService,
+		private authSessionService: AuthSessionService,
 		private logger: LoggerService,
 	) {}
 
@@ -72,8 +75,6 @@ export class SessionService {
 
 	// private getSessionIdFromLocalStorage(): string | null {}
 
-	getSession = () => this.sessionSignal();
-
 	getToken(): string | null {
 		return this.sessionSignal()?.token ?? null;
 	}
@@ -94,6 +95,8 @@ export class SessionService {
 				.replace(/&$/, ''); // если & в конце
 			window.location.hash = newHash === '#' ? '' : newHash;
 		}
+
+		this.authSessionService.clearAllSessions();
 
 		this.sessionSignal.set(null);
 	}

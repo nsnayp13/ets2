@@ -119,7 +119,10 @@
 								name="log-out"
 								class="w-4 h-4 text-black-500"
 							></lucide-icon>
-							<span class="text-blue-100 cursor-pointer" (click)="logout()">
+							<span
+								class="text-blue-100 cursor-pointer"
+								(click)="logout(); $event.stopPropagation()"
+							>
 								Выход из кабинета
 							</span>
 						</div>
@@ -153,14 +156,34 @@
 										class="flex items-center gap-2 p-1 hover:bg-gray-100 cursor-pointer"
 									>
 										<span class="flex-[0]">{{ item.id }}</span>
-										<span class="flex-[5]">Нет компании</span>
+										<span class="flex-[0]">
+											<a
+												*ngIf="getSidByEmail(item.email) as sid"
+												href="javascript:void(0)"
+												class="text-blue-500 hover:text-blue-700"
+												title="Перейти к сессии"
+												(click)="
+													setSessionHashAndNotify(sid, item.email, $event)
+												"
+											>
+												<i class="fas fa-external-link-alt"></i>
+											</a>
+										</span>
+										<span class="flex-[5]">
+											@if (item.clientName) {
+												{{ item.clientName }}
+											} @else {
+												нет компании
+											}
+										</span>
 										<span class="flex-[3]">{{ item.email }}</span>
 										<span class="flex-[3]">{{ item.name }}</span>
 										<span class="flex-[2]">нет доступа</span>
-										@if (item.id !== currentUserId) {
+
+										@if (item.id !== Number(currentUserId)) {
 											<button
 												*ngIf="item.id !== currentUserId"
-												class="cursor-pointer underline hover:text-blue-900 flex-[1]"
+												class="cursor-pointer underline hover:text-blue-900 flex-[2] flex justify-end"
 												(click)="selectClient(item)"
 											>
 												@if (!getSidByEmail(item.email)) {
@@ -169,19 +192,16 @@
 											</button>
 										} @else {
 											<span
-												class="flex-[1] text-gray-400 flex items-center gap-2"
-												(click)="logoutSession()"
+												class="flex-[2] text-gray-400 flex items-center gap-2 justify-end"
+												(click)="
+													logoutSession(item.email);
+													$event.stopPropagation()
+												"
 											>
-												<i class="fas fa-sign-out-alt"></i>
-												<a
-													*ngIf="getSidByEmail(item.email) as sid"
-													[href]="'#sid=' + sid"
-													class="ml-2 text-blue-500 hover:text-blue-700"
-													title="Перейти к сессии"
-													(click)="$event.stopPropagation()"
-												>
-													<i class="fas fa-external-link-alt"></i>
-												</a>
+												<i
+													class="fas fa-sign-out-alt"
+													title="Уничтожить сессию"
+												></i>
 											</span>
 										}
 									</div>
@@ -198,14 +218,27 @@
 											<span class="flex-[0]">
 												<a
 													*ngIf="getSidByEmail(item.email) as sid"
-													[href]="'#sid=' + sid"
+													href="javascript:void(0)"
 													class="text-blue-500 hover:text-blue-700"
 													title="Перейти к сессии"
+													(click)="
+														setSessionHashAndNotify(
+															sid,
+															item.email,
+															$event
+														)
+													"
 												>
 													<i class="fas fa-external-link-alt"></i>
 												</a>
 											</span>
-											<span class="flex-[5]">Нет компании</span>
+											<span class="flex-[5]">
+												@if (item.clientName) {
+													{{ item.clientName }}
+												} @else {
+													нет компании
+												}
+											</span>
 											<span class="flex-[3]">{{ item.email }}</span>
 											<span class="flex-[3]">{{ item.name }}</span>
 											<span class="flex-[2]">нет доступа</span>
@@ -223,7 +256,10 @@
 											} @else {
 												<span
 													class="flex-[2] text-gray-400 flex items-center gap-2 justify-end"
-													(click)="logoutSession()"
+													(click)="
+														logoutSession(item.email);
+														$event.stopPropagation()
+													"
 												>
 													<i
 														class="fas fa-sign-out-alt"

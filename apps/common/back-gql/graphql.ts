@@ -31,6 +31,7 @@ export type AccountDetail = {
 export type AccountSearch = {
   __typename?: 'AccountSearch';
   active: Scalars['Boolean']['output'];
+  clientName?: Maybe<Scalars['String']['output']>;
   email: Scalars['String']['output'];
   id: Scalars['Int']['output'];
 };

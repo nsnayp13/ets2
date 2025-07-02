@@ -115,9 +115,15 @@ export class ProductResolver {
 		@AccountCtx() account: AccountEntity,
 		@Args('query') query: string,
 	): Promise<ProductSearch[]> {
+		const loadedAccount = await this.em.findOneOrFail(
+			AccountEntity,
+			{ id: account.id },
+			{ populate: ['clientAccount.client.department'] },
+		);
+
 		const products = await this.productQb
 			.create()
-			.withStockTypes(account.clientAccount.client.department.id)
+			.withStockTypes(loadedAccount.clientAccount.client.department.id)
 			.withBrand()
 			.filterOem(query)
 			.filterActiveBrand()
@@ -171,12 +177,17 @@ export class ProductResolver {
 		@AccountCtx() account: AccountEntity,
 		@Args('items', { type: () => [PartNumberSearchInput] }) items: PartNumberSearchInput[],
 	): Promise<PartNumberSearchResult[]> {
+		const loadedAccount = await this.em.findOneOrFail(
+			AccountEntity,
+			{ id: account.id },
+			{ populate: ['clientAccount.client.department'] },
+		);
 		const results: PartNumberSearchResult[] = [];
 
 		for (const item of items) {
 			const qb = this.productQb
 				.create()
-				.withStockTypes(account.clientAccount.client.department.id)
+				.withStockTypes(loadedAccount.clientAccount.client.department.id)
 				.withBrand()
 				.filterOem(item.part_number)
 				.filterActiveBrand();

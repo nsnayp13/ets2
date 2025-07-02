@@ -12,16 +12,19 @@ export interface Client {
 export interface ClientWithId extends Client {
 	id: string;
 	name?: string;
+	clientName?: string;
 }
 
 export interface AccountSearchResult {
 	id: number;
 	email: string;
 	name?: string;
+	clientName?: string;
 }
 
 export interface LoggedIn {
 	id: string;
 	email: string;
 	name?: string;
+	clientName?: string;
 }

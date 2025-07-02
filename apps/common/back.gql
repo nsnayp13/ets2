@@ -134,17 +134,48 @@ type Mutation {
 type OfferCalculated {
   basketItem: ItemModel
   brand: String!
-  crossGroupId: String!
+  crossGroupId: Float!
+  delivery: OfferCalculatedDelivery!
   id: Float!
   inSale: Boolean!
+  loyaltyBalls: Float
   loyaltyScope: Float
+  multyQty: Float
   name: String!
   price: Float!
   priceCalculated: Float!
   priceListId: Float!
+  pricelist: OfferCalculatedPricelist!
+  prices: OfferCalculatedPrices!
   productId: Float!
   rest: Float!
   srok: Float!
+  weight: String
+}
+
+type OfferCalculatedDelivery {
+  aviaPrice: Float!
+  aviaSrok: Float!
+  srok: Float!
+}
+
+type OfferCalculatedPricelist {
+  id: Float!
+  isEts: Boolean!
+  name: String!
+  probability: Float!
+  shortName: String!
+}
+
+type OfferCalculatedPrices {
+  price: Float!
+  rivalPrices: [OfferCalculatedRivalPrice!]!
+  specialPrice: Float
+}
+
+type OfferCalculatedRivalPrice {
+  name: String!
+  price: Float!
 }
 
 type Order {

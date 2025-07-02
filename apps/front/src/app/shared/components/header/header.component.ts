@@ -23,7 +23,12 @@ import { SearchInputComponent } from '@ui/components/inputs/search-input/search-
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LocalStorageService } from '../../../core/services/local-storage.service';
 import { SearchHeaderService } from './services/search-header.service';
-import { AccountDetail, ProductHitHistory, ProductSearch } from '@common/back-gql/graphql';
+import {
+	AccountDetail,
+	ProductHitHistory,
+	ProductSearch,
+	ComponentRightModel,
+} from '@common/back-gql/graphql';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-history/search-input-history.component';
 import { ProfileGraphqlService } from '../../graphql/profile/profile.graphql';
@@ -290,6 +295,7 @@ export class HeaderComponent implements OnInit {
 			if (value.data.profile.accountId) {
 				const client: Client = {
 					accountId: value.data.profile.accountId,
+					componentRights: value.data.profile.componentRights,
 					email: value.data.profile.email,
 					role: value.data.profile.role,
 					logged_in: [
@@ -415,6 +421,11 @@ export class HeaderComponent implements OnInit {
 
 	get currentUserId(): string | number | null {
 		return this.sessionService.getUser()?.id ?? null;
+	}
+
+	get componentRights(): ComponentRightModel[] | null {
+		const client = this.localStorage.getItem('client') as Client | null;
+		return client?.componentRights ?? null;
 	}
 
 	getSidByEmail(email: string): string | null {

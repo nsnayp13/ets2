@@ -1,6 +1,9 @@
+import { ComponentRightModel } from '@common/back-gql/graphql';
+
 export interface Client {
 	accountId: number | undefined;
 	email: string;
+	componentRights?: ComponentRightModel[] | null;
 	role: string | undefined;
 	logged_in?: LoggedIn[] | undefined;
 	logged_in_as?: {
@@ -20,6 +23,7 @@ export interface AccountSearchResult {
 	email: string;
 	name?: string;
 	clientName?: string;
+	componentRights?: ComponentRightModel[];
 }
 
 export interface LoggedIn {
@@ -27,4 +31,10 @@ export interface LoggedIn {
 	email: string;
 	name?: string;
 	clientName?: string;
+	componentRights?: ComponentRightModel[];
+}
+
+export interface Rights {
+	id: number;
+	name?: string;
 }

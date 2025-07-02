@@ -81,6 +81,7 @@ import { UserMapper, UserExtMapper } from './index';
 		UserExtMapper,
 	],
 	exports: [
+		MikroOrmModule,
 		// Services
 		UserService,
 		UserExtService,

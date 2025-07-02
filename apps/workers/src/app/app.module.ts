@@ -9,7 +9,6 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { microOrmConfigDev } from '@ets/db-config';
 import {
-	ALL_ENTITIES,
 	BitrixService,
 	LeadService,
 	ProductService,
@@ -24,7 +23,7 @@ import { CallProcessor } from './call.processor';
 	imports: [
 		ServiceModule,
 		MikroOrmModule.forRoot(microOrmConfigDev),
-		MikroOrmModule.forFeature(ALL_ENTITIES),
+
 		BullModule.forRoot({
 			connection: {
 				...RedisConfig,

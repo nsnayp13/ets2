@@ -188,17 +188,52 @@ export type OfferCalculated = {
   __typename?: 'OfferCalculated';
   basketItem?: Maybe<ItemModel>;
   brand: Scalars['String']['output'];
-  crossGroupId: Scalars['String']['output'];
+  crossGroupId: Scalars['Float']['output'];
+  delivery: OfferCalculatedDelivery;
   id: Scalars['Float']['output'];
   inSale: Scalars['Boolean']['output'];
+  loyaltyBalls?: Maybe<Scalars['Float']['output']>;
   loyaltyScope?: Maybe<Scalars['Float']['output']>;
+  multyQty?: Maybe<Scalars['Float']['output']>;
   name: Scalars['String']['output'];
   price: Scalars['Float']['output'];
   priceCalculated: Scalars['Float']['output'];
   priceListId: Scalars['Float']['output'];
+  pricelist: OfferCalculatedPricelist;
+  prices: OfferCalculatedPrices;
   productId: Scalars['Float']['output'];
   rest: Scalars['Float']['output'];
   srok: Scalars['Float']['output'];
+  weight?: Maybe<Scalars['String']['output']>;
+};
+
+export type OfferCalculatedDelivery = {
+  __typename?: 'OfferCalculatedDelivery';
+  aviaPrice: Scalars['Float']['output'];
+  aviaSrok: Scalars['Float']['output'];
+  srok: Scalars['Float']['output'];
+};
+
+export type OfferCalculatedPricelist = {
+  __typename?: 'OfferCalculatedPricelist';
+  id: Scalars['Float']['output'];
+  isEts: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+  probability: Scalars['Float']['output'];
+  shortName: Scalars['String']['output'];
+};
+
+export type OfferCalculatedPrices = {
+  __typename?: 'OfferCalculatedPrices';
+  price: Scalars['Float']['output'];
+  rivalPrices: Array<OfferCalculatedRivalPrice>;
+  specialPrice?: Maybe<Scalars['Float']['output']>;
+};
+
+export type OfferCalculatedRivalPrice = {
+  __typename?: 'OfferCalculatedRivalPrice';
+  name: Scalars['String']['output'];
+  price: Scalars['Float']['output'];
 };
 
 export type Order = {

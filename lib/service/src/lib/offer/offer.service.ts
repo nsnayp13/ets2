@@ -13,6 +13,8 @@ import { ItemEntity } from '../order/item.entity';
 import { ProductEntity } from '../product/product.entity';
 import { HitService } from '../hit/hit.service';
 import { LoyaltyService } from '../loyalty/loyalty.service';
+import { ProductPriceEntity } from '../entity/product-price.entity';
+import { OfferCalculationService } from './offer-calculation.service';
 
 @Injectable()
 export class OfferService {
@@ -27,6 +29,9 @@ export class OfferService {
 		@InjectRepository(ItemEntity) private itemRepo: EntityRepository<ItemEntity>,
 		private hitService: HitService,
 		private loyaltyService: LoyaltyService,
+		@InjectRepository(ProductPriceEntity)
+		private productPriceRepo: EntityRepository<ProductPriceEntity>,
+		private offerCalculationService: OfferCalculationService,
 	) {}
 
 	/**
@@ -81,74 +86,46 @@ export class OfferService {
 		acc: AccountEntity,
 		basket: BasketEntity | null,
 	): Promise<OfferCalculatedType[]> {
-		const partnerMaps = await this.partnerMapRepo.findAll({ populate: ['to', 'from'] });
-		const account = await this.accountRepo.findOneOrFail(acc.id, {
-			populate: ['clientAccount.client.department'],
-		});
-
-		// Получаем информацию о бонусной программе
-		const { loyalty, brandRates } = await this.loyaltyService.getLoyaltyInfo(account);
-
-		const accountDiscounts = await this.discountBrandRepo.find(
-			{ account },
-			{ populate: ['discount', 'discountNew'] },
+		const offerIds = offers.map(o => o.id);
+		const productIds = offers.map(o => o.product.id);
+		const [itemsBasket, specialPriceProducts, rivalPrices] = await Promise.all([
+			basket && offerIds.length
+				? this.itemRepo.find(
+						{
+							basket,
+							offer: { id: { $in: offerIds } },
+							status: { code: 'B.' },
+						},
+						{ populate: ['offer'] },
+					)
+				: [],
+			this.productPriceRepo.find(
+				{
+					product: { id: { $in: productIds } },
+					typeId: 8,
+				},
+				{ populate: ['product'] },
+			),
+			this.getRivalOffersByProductIds(productIds),
+		]);
+		return this.offerCalculationService.calculatedOffers(
+			offers,
+			acc,
+			basket,
+			itemsBasket,
+			rivalPrices,
+			specialPriceProducts,
 		);
+	}
 
-		const itemsBasket = await this.itemRepo.find(
+	private async getRivalOffersByProductIds(productIds: number[]): Promise<OfferEntity[]> {
+		const rivalIds = [315, 530, 523, 522, 501, 524, 594, 280, 299, 543, 421, 407, 460];
+		return this.offerRepo.find(
 			{
-				basket,
-				offer: { id: { $in: offers.map(o => o.id) } },
-				status: { code: 'B.' },
+				product: { id: { $in: productIds } },
+				priceList: { id: { $in: rivalIds } },
 			},
-			{ populate: ['offer'] },
+			{ populate: ['product', 'priceList'] },
 		);
-
-		return offers.map<OfferCalculatedType>(o => {
-			const basketItem = basket ? itemsBasket.find(item => item.offer.id === o.id) : null;
-
-			const vector = partnerMaps.find(
-				p =>
-					p.to.id === account.clientAccount.client.department.id &&
-					p.from.id === o.priceList.department.id,
-			);
-			const discountBrand = accountDiscounts.find(d => d.brand.id === o.product.brand.id);
-
-			const priceCalculated = Math.round(
-				o.price * (vector?.coef ?? 1) * (discountBrand?.discount?.coef ?? 1),
-			);
-
-			// Рассчитываем бонусные баллы
-			const loyaltyScope = this.loyaltyService.calculateLoyaltyScope(
-				priceCalculated,
-				o.product.brand,
-				loyalty,
-				brandRates,
-			);
-
-			return {
-				id: o.id,
-				productId: o.product.id,
-				name: o.name,
-				brand: o.product.brand.code,
-				crossGroupId: o.product?.crossGroup?.id,
-				price: o.price,
-				priceCalculated,
-				srok: vector.srok ?? 0,
-				rest: o.rest,
-				priceListId: o.priceList.id,
-				inSale: o.priceList.status === 'Wk' && o.isActual === true && o.rest > 0,
-				loyaltyScope,
-				basketItem: basketItem
-					? {
-							id: basketItem.id,
-							quantity: basketItem.qty,
-							productId: basketItem.offer.product.id.toString(),
-							name: basketItem.offer.name,
-							price: basketItem.price,
-							sum: basketItem.price * (basketItem.qty || 0),
-						}
-					: null,
-			};
-		});
 	}
 }

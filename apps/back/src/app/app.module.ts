@@ -9,7 +9,7 @@ import { microOrmConfigDev } from '@ets/db-config';
 import { UserController } from './controller/user.controller';
 import { CallProviderController } from './controller/call-provider.controller';
 import { UserExtController } from './controller/user-ext.controller';
-import { ServiceModule, ALL_ENTITIES } from '@ets/service';
+import { ServiceModule } from '@ets/service';
 import { Ka1cController } from './controller/ka1c.controller';
 import { ProductController } from './controller/product.controller';
 import { OfferController } from './controller/offer.controller';
@@ -47,7 +47,6 @@ import { AppGateway } from './app.gateway';
 		HttpModule,
 		ScheduleModule.forRoot(),
 		MikroOrmModule.forRoot(microOrmConfigDev),
-		MikroOrmModule.forFeature(ALL_ENTITIES),
 		ServiceModule,
 		GraphQLModule.forRoot<ApolloDriverConfig>({
 			driver: ApolloDriver,

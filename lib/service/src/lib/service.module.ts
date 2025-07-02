@@ -38,6 +38,7 @@ import { OfferQb, ClientQb, HitQb, ProductQb, KitQb } from './index';
 
 // Mappers
 import { UserMapper, UserExtMapper } from './index';
+import { OfferCalculationService } from './offer/offer-calculation.service';
 
 @Module({
 	imports: [MikroOrmModule.forFeature(ALL_ENTITIES)],
@@ -68,6 +69,7 @@ import { UserMapper, UserExtMapper } from './index';
 		LoyaltyService,
 		ProductService,
 		PeriodService,
+		OfferCalculationService,
 
 		// Query Builders
 		OfferQb,
@@ -81,6 +83,7 @@ import { UserMapper, UserExtMapper } from './index';
 		UserExtMapper,
 	],
 	exports: [
+		MikroOrmModule,
 		// Services
 		UserService,
 		UserExtService,
@@ -107,6 +110,7 @@ import { UserMapper, UserExtMapper } from './index';
 		LoyaltyService,
 		ProductService,
 		PeriodService,
+		OfferCalculationService,
 
 		// Query Builders
 		OfferQb,

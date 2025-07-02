@@ -4,7 +4,7 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository } from '@mikro-orm/postgresql';
 
 import { PartnerEntity } from './partner.entity';
-import { MikroORM } from '@mikro-orm/core';
+import { EntityManager, MikroORM } from '@mikro-orm/core';
 
 @Injectable()
 export class DepartmentService {
@@ -12,6 +12,7 @@ export class DepartmentService {
 		@InjectRepository(PartnerEntity)
 		private readonly departmentRepository: EntityRepository<PartnerEntity>,
 		private readonly orm: MikroORM,
+		private readonly em: EntityManager,
 	) {}
 
 	getRepo() {

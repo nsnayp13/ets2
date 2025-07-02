@@ -6,7 +6,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { RedisConfig, TelegramToken } from '@ets/config';
 import { Telegraf } from 'telegraf';
 import { TelegramProcessor } from './telegram.processor';
-import { ALL_ENTITIES, ServiceModule } from '@ets/service';
+import { ServiceModule } from '@ets/service';
 import { HttpModule } from '@nestjs/axios';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { microOrmConfigDev } from '@ets/db-config';
@@ -15,7 +15,6 @@ import { microOrmConfigDev } from '@ets/db-config';
 	imports: [
 		HttpModule,
 		MikroOrmModule.forRoot(microOrmConfigDev),
-		MikroOrmModule.forFeature(ALL_ENTITIES),
 		BullModule.forRoot({
 			connection: {
 				...RedisConfig,

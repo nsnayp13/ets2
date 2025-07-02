@@ -2,13 +2,16 @@ import { Partner, DepartmentService } from '@ets/service';
 import { Resolver, Query, Args, Int } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
 
-import { CreateRequestContext } from '@mikro-orm/core';
+import { CreateRequestContext, EntityManager } from '@mikro-orm/core';
 import { AuthGuard } from '../guards/auth.guard';
 
 @Resolver(() => Partner)
 @UseGuards(AuthGuard)
 export class PartnerResolver {
-	constructor(private readonly departmentService: DepartmentService) {}
+	constructor(
+		private readonly em: EntityManager,
+		private readonly departmentService: DepartmentService,
+	) {}
 
 	@Query(() => [Partner])
 	@CreateRequestContext()

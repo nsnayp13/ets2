@@ -8,7 +8,7 @@ import { BasketModel } from './basket.model';
 import { ItemModel } from './item.model';
 import { ItemEntity } from './item.entity';
 import { OfferQb } from '../offer/offer.qb';
-import { OfferService } from '../offer/offer.service';
+import { OfferCalculationService } from '../offer/offer-calculation.service';
 import { OfferEntity } from '../offer/offer.entity';
 import { NotFoundException } from '@nestjs/common';
 import { ItemStatusEntity } from './item-status.entity';
@@ -23,8 +23,9 @@ export class BasketService {
 		@InjectRepository(ItemStatusEntity)
 		private itemStatusRepo: EntityRepository<ItemStatusEntity>,
 		@InjectRepository(HitEntity) private hitRepo: EntityRepository<HitEntity>,
+		@InjectRepository(ItemEntity) private itemRepo: EntityRepository<ItemEntity>,
 		private readonly offerQb: OfferQb,
-		private readonly offerService: OfferService,
+		private readonly offerCalculationService: OfferCalculationService,
 	) {}
 
 	getRepo() {
@@ -111,6 +112,53 @@ export class BasketService {
 		return this.mapBasketToModel(basket);
 	}
 
+	private async getCalculatedOffersForBasket(
+		basket: BasketEntity,
+		account: AccountEntity,
+	): Promise<import('../offer/offer-calculated.type').OfferCalculatedType[]> {
+		const offers = await this.offerQb
+			.create()
+			.filter({ basketIds: [basket.id] })
+			.qb.getResult();
+
+		const offerIds = offers.map(o => o.id);
+		const productIds = offers.map(o => o.product.id);
+
+		const [itemsBasket, specialPriceProducts, rivalPrices] = await Promise.all([
+			offerIds.length
+				? this.itemRepo.find(
+						{
+							basket,
+							offer: { id: { $in: offerIds } },
+							status: { code: 'B.' },
+						},
+						{ populate: ['offer'] },
+					)
+				: [],
+			this.offerRepo.find(
+				{
+					id: { $in: offerIds },
+				},
+				{ populate: ['product'] },
+			),
+			this.offerRepo.find(
+				{
+					product: { id: { $in: productIds } },
+				},
+				{ populate: ['product', 'priceList'] },
+			),
+		]);
+
+		return this.offerCalculationService.calculatedOffers(
+			offers,
+			account,
+			basket,
+			itemsBasket,
+			rivalPrices,
+			specialPriceProducts,
+		);
+	}
+
 	async getBaskets(account: AccountEntity): Promise<BasketModel[]> {
 		const baskets = await this.basketRepo.find(
 			{
@@ -122,15 +170,9 @@ export class BasketService {
 			},
 		);
 
-		const offers = await this.offerQb
-			.create()
-			.filter({ basketIds: baskets.map(b => b.id) })
-			.qb.getResult();
-
-		const calculatedOffersPromises = baskets.map(basket =>
-			this.offerService.calculatedOffers(offers, account, basket),
+		const calculatedOffersResults = await Promise.all(
+			baskets.map(basket => this.getCalculatedOffersForBasket(basket, account)),
 		);
-		const calculatedOffersResults = await Promise.all(calculatedOffersPromises);
 
 		return baskets.map((basket, index) => ({
 			id: basket.id,
@@ -204,5 +246,20 @@ export class BasketService {
 
 		await this.em.persistAndFlush(item);
 		return true;
+	}
+
+	public async getItemsInBasketByOfferIds(
+		basket: BasketEntity | null,
+		offerIds: number[],
+	): Promise<ItemEntity[]> {
+		if (!basket || !offerIds.length) return [];
+		return this.itemRepo.find(
+			{
+				basket,
+				offer: { id: { $in: offerIds } },
+				status: { code: 'B.' },
+			},
+			{ populate: ['offer'] },
+		);
 	}
 }

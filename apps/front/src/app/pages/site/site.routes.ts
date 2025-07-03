@@ -66,4 +66,9 @@ export const siteRoutes: Route[] = [
 		loadComponent: () =>
 			import('./tasktable-page/tasktable-page.component').then(m => m.TasktablePageComponent),
 	},
+	{
+		path: 'offers',
+		loadComponent: () =>
+			import('./offers-page/offers-page.component').then(m => m.OffersPageComponent),
+	},
 ];

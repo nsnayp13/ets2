@@ -1,0 +1,39 @@
+<lib-tabs [data]="tabsData">
+	<ng-template #tab let-item>{{ item.title }}</ng-template>
+	<ng-template #tabContent let-item>
+		<ng-container *ngIf="item.title === 'Предложения'; else defaultTabContent">
+			<div class="offers-tab-row flex w-full relative">
+				<!-- Левая панель скрыта -->
+				<!--
+				<div
+					class="bg-white shadow-2xl z-10 h-full transition-transform duration-300 ease-in-out w-[320px] min-w-[220px] max-w-[380px] flex-shrink-0 md:translate-x-0 md:static md:block fixed top-0 left-0 md:relative translate-x-[-100%] md:w-[320px] md:min-w-[220px] md:max-w-[380px] md:h-auto hidden md:block"
+					[ngClass]="{
+						block: isSidebarOpen,
+						fixed: isSidebarOpen,
+						'!hidden': isSidebarOpen,
+						'!block md:block': !isSidebarOpen,
+					}"
+				>
+					<button
+						class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 md:hidden"
+						(click)="isSidebarOpen = false"
+					>
+						<i class="fa fa-times text-2xl"></i>
+					</button>
+					<ets-offers-left-panel></ets-offers-left-panel>
+				</div>
+				-->
+
+				<!--				<div>{{ item.offers | json }}</div>-->
+
+				<!-- Правая область -->
+				<div class="offers-tab-col offers-tab-col--right flex-1 w-full">
+					<ets-offers-list [offers]="item.offers"></ets-offers-list>
+				</div>
+			</div>
+		</ng-container>
+		<ng-template #defaultTabContent>
+			<div class="p-4 text-gray-700">{{ item.content }}</div>
+		</ng-template>
+	</ng-template>
+</lib-tabs>

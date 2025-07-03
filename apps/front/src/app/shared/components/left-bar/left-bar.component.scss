@@ -1,0 +1,37 @@
+.offers-left-panel {
+	@apply w-full;
+
+	.left-bar-content {
+		@apply w-full;
+
+		// Анимация для мобильной версии
+		@media (max-width: 1023px) {
+			@apply animate-fade-in;
+		}
+	}
+
+	// Кастомные стили для скроллбара
+	.scrollbar-thin {
+		&::-webkit-scrollbar {
+			@apply w-2;
+		}
+
+		&::-webkit-scrollbar-track {
+			@apply bg-gray-100 rounded-full;
+		}
+
+		&::-webkit-scrollbar-thumb {
+			@apply bg-gray-300 rounded-full hover:bg-gray-400 transition-colors duration-200;
+		}
+	}
+
+	// Стили для hover эффектов
+	.hover\:bg-gray-50:hover {
+		@apply bg-gray-50;
+	}
+
+	// Адаптивные стили
+	@media (min-width: 1024px) {
+		@apply w-80 flex-shrink-0;
+	}
+}

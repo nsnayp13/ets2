@@ -1,0 +1,88 @@
+<div class="offers-list space-y-2">
+	<!-- Основные строки предложений -->
+	<ng-container *ngFor="let offer of visibleOffers; let i = index">
+		<div
+			class="offer-row flex items-center w-full rounded p-2 hover:bg-gray-50 transition-colors duration-150"
+			[ngClass]="i === 0 ? 'bg-green-50' : 'bg-blue-50'"
+		>
+			<!-- 1. Логотип бренда (только для первой строки) или info-иконка -->
+			<div
+				class="flex items-center justify-center w-10 h-10 rounded-full border overflow-hidden"
+			>
+				<img [src]="offer.logo || 'logo-zf.svg'" alt="ZF" class="w-6 h-6" />
+			</div>
+
+			<!-- 2. Блок бренд / артикул (только для первой строки) -->
+			<div *ngIf="i === 0" class="flex flex-col text-xs text-gray-500 ml-2">
+				<span class="font-semibold text-gray-500">{{ offer.brand }}</span>
+				<span>{{ offer.partNumber }}</span>
+			</div>
+
+			<!-- 3. Серый info-icon -->
+			<button *ngIf="i === 0" class="ml-2 text-gray-400 hover:text-gray-600" type="button">
+				<i class="fa fa-info-circle text-sm"></i>
+			</button>
+
+			<!-- 4. Название детали -->
+			<span class="flex-1 font-medium text-black-900 ml-4 truncate">{{ offer.name }}</span>
+
+			<!-- 5. Бейдж ETC / локация -->
+			<span class="bg-green-600 text-white text-xs rounded px-1 ml-2">ETC 187 Москва</span>
+
+			<!-- 6. Бейдж "в наличии" (только первая строка) или счётчик изображений -->
+			<div class="relative flex-1 bg-green-50 mx-2" *ngIf="i === 0">
+				<span
+					class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-green-600 text-white text-xs font-semibold rounded px-3 py-1"
+				>
+					в наличии
+				</span>
+			</div>
+			<ng-template #imgCnt>
+				<span
+					*ngIf="offer.imagesCount"
+					class="bg-blue-500 text-white text-xs font-semibold px-2 py-1 rounded ml-4 whitespace-nowrap"
+				>
+					{{ offer.imagesCount }}
+				</span>
+			</ng-template>
+
+			<!-- 7. Параметры количество / вес -->
+			<div class="text-xs text-gray-600 whitespace-nowrap mx-4 text-center">
+				<span>{{ offer.qty }} шт</span>
+				<span class="block">{{ offer.weight | number: '1.1-1' }} кг</span>
+			</div>
+
+			<!-- 8. Цена + info icon -->
+			<div class="flex items-center font-semibold text-blue-700 mx-4">
+				<span class="mr-1">{{ offer.price | currency: 'RUB' : 'symbol' : '1.0-0' }}</span>
+				<i class="fa fa-info-circle text-blue-600 text-xs"></i>
+			</div>
+
+			<!-- 9. Input + cart -->
+			<div class="flex items-center ml-2">
+				<input
+					type="number"
+					[value]="1"
+					min="1"
+					class="w-12 h-8 border border-gray-300 text-center rounded-l"
+				/>
+				<button
+					class="bg-gray-300 hover:bg-gray-400 w-8 h-8 flex items-center justify-center rounded-r"
+					type="button"
+				>
+					<i class="fa fa-shopping-cart"></i>
+				</button>
+			</div>
+		</div>
+	</ng-container>
+
+	<!-- 10. Показать ещё -->
+	<div *ngIf="!showAll && hiddenCount > 0" class="text-right w-full mt-1">
+		<button class="text-blue-600 text-sm underline" (click)="toggleShowAll()">
+			показать ещё {{ hiddenCount }}
+		</button>
+	</div>
+
+	<!-- Текстовый маркер для проверки: @/offers-list -->
+	<div class="text-xs text-gray-400 mt-2">&#64;/offers-list</div>
+</div>

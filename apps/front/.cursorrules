@@ -1,0 +1,59 @@
+# Правила для приложения front (Angular)
+
+## 1. Стилизация
+- Все стили пишем только на Tailwind CSS.
+- Для кастомных классов используем директиву @apply в SCSS-файлах компонентов.
+- Не используем обычный CSS вне Tailwind-утилит.
+- **Все иконки создаём только с помощью FontAwesome через тег `<i class="fa fa-{имя-иконки}"></i>`. Не используем Angular FontAwesome (`fa-icon`) или сторонние SVG-иконки.**
+
+## 2. Архитектура
+- Бизнес-логика страниц реализуется через use-case подход.
+  - Все use-case файлы размещаются в shared/use-cases/.
+- Для управления состоянием используем только signal-store (@ngrx/signals).
+  - Все store размещаются в shared/signal-store/ или shared/store/ (только signal-store).
+- Для синхронных операций используем Angular Signals.
+- Для асинхронных операций используем RxJS, при необходимости конвертируем signal в RxJS через toObservable.
+- Для работы с Apollo (GraphQL):
+  - Каждый запрос/мутацию выносим в отдельный файл (например, в shared/graphql/).
+  - Не пишем запросы прямо в компонентах.
+
+## 3. Документирование
+- Все методы и функции в папке shared документируем через JSDoc.
+- Все сервисы, guards, interceptors, facades, entity в папке core обязательно документируем через JSDoc.
+- Для каждого сервиса, guard, interceptor, facade, entity в папке core создаём unit-тест (файл с окончанием .spec.ts).
+
+## 4. Примеры структуры
+```
+apps/front/src/app/
+  shared/
+    use-cases/
+      profile.use-case.ts
+    signal-store/
+      profile.signal-store.ts
+    graphql/
+      get-user.query.ts
+  core/
+    services/
+      authentication.service.ts
+      authentication.service.spec.ts
+    guards/
+      auth.guard.ts
+      auth.guard.spec.ts
+    interceptors/
+      jwt.interceptor.ts
+      jwt.interceptor.spec.ts
+    facades/
+      users-facade.service.ts
+      users-facade.service.spec.ts
+    entity/
+      entity-metadata.ts
+      entity-metadata.spec.ts
+```
+
+## 5. Конвенции
+- Все новые store — только signal-store.
+- Для асинхронных операций всегда используем RxJS, для синхронных — Signals.
+- Все публичные методы и функции должны быть покрыты JSDoc.
+- Все бизнес-операции реализуем через use-case (shared/use-cases).
+- Все обращения к GraphQL/Apollo — только через отдельные файлы-запросы.
+- Все тесты располагаются рядом с исходным файлом и имеют окончание .spec.ts.

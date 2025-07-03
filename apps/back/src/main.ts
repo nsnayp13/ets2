@@ -10,6 +10,7 @@ import { AppModule } from './app/app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as dotenv from 'dotenv';
 import { writeFileSync } from 'fs';
+import { GraphQLContextInterceptor } from './app/graphql-context.interceptor';
 
 const envFile = process.env.NODE_ENV === 'production' ? '.prod.env' : '.env';
 dotenv.config({ path: envFile });
@@ -57,6 +58,9 @@ async function bootstrap() {
 	app.setGlobalPrefix(globalPrefix);
 
 	app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+
+	const graphqlInterceptor = app.get(GraphQLContextInterceptor);
+	app.useGlobalInterceptors(graphqlInterceptor);
 
 	app.use(
 		// Paths you want to protect with basic auth

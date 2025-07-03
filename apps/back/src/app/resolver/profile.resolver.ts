@@ -1,5 +1,4 @@
 import { Query, Resolver } from '@nestjs/graphql';
-import { CreateRequestContext } from '@mikro-orm/core';
 import {
 	RightsService,
 	UserEntity,
@@ -22,7 +21,6 @@ export class ProfileResolver {
 	) {}
 
 	@Query(() => ProfileModel)
-	@CreateRequestContext()
 	async profile(@AccountCtx() account: AccountEntity): Promise<ProfileModel> {
 		const accountEntity = await this.em.getRepository(AccountEntity).findOne(account.id);
 		if (!accountEntity) {

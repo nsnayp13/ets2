@@ -1,7 +1,5 @@
 import { Query, Resolver } from '@nestjs/graphql';
-import { CreateRequestContext } from '@mikro-orm/core';
-import { EntityManager } from '@mikro-orm/postgresql';
-import { UserService, AccountEntity, OrderService, OrderItem } from '@ets/service';
+import { AccountEntity, OrderService, OrderItem } from '@ets/service';
 import { UseGuards } from '@nestjs/common';
 import { Order } from '@ets/service';
 import { AccountCtx } from '../decorators/context.decorator';
@@ -10,14 +8,9 @@ import { AuthGuard } from '../guards/auth.guard';
 @Resolver(() => Order)
 @UseGuards(AuthGuard)
 export class OrderResolver {
-	constructor(
-		private readonly em: EntityManager,
-		private orderService: OrderService,
-		private userService: UserService,
-	) {}
+	constructor(private orderService: OrderService) {}
 
 	@Query(() => [Order])
-	@CreateRequestContext()
 	async orders(@AccountCtx() account: AccountEntity): Promise<Order[]> {
 		const orders = await this.orderService.getRepo().find(
 			{ account },

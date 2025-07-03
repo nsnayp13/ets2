@@ -1,15 +1,11 @@
 import { HttpException, NotFoundException, UseGuards } from '@nestjs/common';
 import { Args, Query, Resolver } from '@nestjs/graphql';
-
 import { OfferCalculated } from '@ets/service';
-import { EntityManager } from '@mikro-orm/postgresql';
-import { CreateRequestContext } from '@mikro-orm/core';
 import { HitService } from '@ets/service';
 import { AccountEntity } from '@ets/service';
 import { OfferService } from '@ets/service';
 import { ProductService } from '@ets/service';
 import { BasketService } from '@ets/service';
-
 import { AccountCtx } from '../decorators/context.decorator';
 import { AuthGuard } from '../guards/auth.guard';
 
@@ -17,7 +13,6 @@ import { AuthGuard } from '../guards/auth.guard';
 @UseGuards(AuthGuard)
 export class OfferCalculatedResolver {
 	constructor(
-		private readonly em: EntityManager,
 		private hitService: HitService,
 		private offerService: OfferService,
 		private productService: ProductService,
@@ -25,7 +20,6 @@ export class OfferCalculatedResolver {
 	) {}
 
 	@Query(() => [OfferCalculated])
-	@CreateRequestContext()
 	async offers(
 		@AccountCtx() account: AccountEntity,
 		@Args('hitId') hitId: number,

@@ -1,7 +1,5 @@
 import { Args, Query, Resolver } from '@nestjs/graphql';
-import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-
 import { UseGuards } from '@nestjs/common';
 import { AccountEntity, AccountSearch, AccountDetail } from '@ets/service';
 import { AuthGuard } from '../guards/auth.guard';
@@ -12,7 +10,6 @@ export class AccountResolver {
 	constructor(private readonly em: EntityManager) {}
 
 	@Query(() => [AccountSearch])
-	@CreateRequestContext()
 	async accountSearch(@Args('query') query: string): Promise<AccountSearch[]> {
 		const accounts = await this.em
 			.getRepository(AccountEntity)
@@ -30,7 +27,6 @@ export class AccountResolver {
 	}
 
 	@Query(() => AccountDetail)
-	@CreateRequestContext()
 	async accountDetail(@Args('id') id: number): Promise<AccountDetail> {
 		const account = await this.em.getRepository(AccountEntity).findOne(
 			{

@@ -1,12 +1,9 @@
 import { Args, Query, Resolver } from '@nestjs/graphql';
-import { CreateRequestContext } from '@mikro-orm/core';
-import { EntityManager } from '@mikro-orm/postgresql';
 import { NotFoundException, UseGuards } from '@nestjs/common';
 import { AccountEntity } from '@ets/service';
 import { Alternative } from '@ets/service';
 import { ProductService } from '@ets/service';
 import { AlternativeService } from '@ets/service';
-
 import { AuthGuard } from '../guards/auth.guard';
 import { AccountCtx } from '../decorators/context.decorator';
 
@@ -14,13 +11,11 @@ import { AccountCtx } from '../decorators/context.decorator';
 @UseGuards(AuthGuard)
 export class AlternativeResolver {
 	constructor(
-		private readonly em: EntityManager,
 		private alternativeService: AlternativeService,
 		private productService: ProductService,
 	) {}
 
 	@Query(() => [Alternative])
-	@CreateRequestContext()
 	async alternatives(
 		@AccountCtx() account: AccountEntity,
 		@Args('productId') productId: number,

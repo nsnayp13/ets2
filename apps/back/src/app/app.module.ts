@@ -1,7 +1,4 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-
 import { BullModule } from '@nestjs/bullmq';
 import { RedisConfig } from '@ets/config';
 import { MikroOrmMiddleware, MikroOrmModule } from '@mikro-orm/nestjs';
@@ -41,6 +38,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { jwtConstants } from './jwt/constants';
 import { JwtService } from './jwt/jwt.service';
 import { AppGateway } from './app.gateway';
+import { GraphQLContextInterceptor } from './graphql-context.interceptor';
 
 @Module({
 	imports: [
@@ -53,6 +51,9 @@ import { AppGateway } from './app.gateway';
 			autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
 			sortSchema: true,
 			path: '/api/graphql',
+			context: ({ req, res }) => {
+				return { req, res };
+			},
 		}),
 		JwtModule.register({
 			global: true,
@@ -74,7 +75,6 @@ import { AppGateway } from './app.gateway';
 	],
 	controllers: [
 		AuthController,
-		AppController,
 		UserController,
 		UserExtController,
 		CallProviderController,
@@ -90,7 +90,6 @@ import { AppGateway } from './app.gateway';
 	providers: [
 		AuthService,
 		JwtService,
-		AppService,
 		PartnerResolver,
 		UserResolver,
 		// RealizationQB,
@@ -104,6 +103,7 @@ import { AppGateway } from './app.gateway';
 		BasketResolver,
 		RealizationResolver,
 		AppGateway,
+		GraphQLContextInterceptor,
 	],
 })
 export class AppModule implements NestModule {

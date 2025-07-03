@@ -1,5 +1,4 @@
 import { Resolver, Query, Args } from '@nestjs/graphql';
-import { CreateRequestContext, EntityManager } from '@mikro-orm/core';
 import {
 	RealizationService,
 	GroupBy,
@@ -12,13 +11,9 @@ import { AuthGuard } from '../guards/auth.guard';
 @Resolver()
 @UseGuards(AuthGuard)
 export class RealizationResolver {
-	constructor(
-		private readonly realService: RealizationService,
-		private em: EntityManager,
-	) {}
+	constructor(private readonly realService: RealizationService) {}
 
 	@Query(() => [SaleSummary])
-	@CreateRequestContext()
 	async summary(
 		@Args('groupBy', { type: () => [GroupBy], nullable: true }) groupBy?: GroupBy[],
 		@Args('period', { type: () => [String], nullable: true }) period?: [string, string],

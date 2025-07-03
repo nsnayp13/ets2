@@ -1,27 +1,21 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-
 import { AccountEntity, BasketService, BasketModel } from '@ets/service';
 import { UseGuards } from '@nestjs/common';
-import { CreateRequestContext, EntityManager } from '@mikro-orm/core';
+
 import { AccountCtx } from '../decorators/context.decorator';
 import { AuthGuard } from '../guards/auth.guard';
 
 @Resolver(() => BasketModel)
 @UseGuards(AuthGuard)
 export class BasketResolver {
-	constructor(
-		private readonly basketService: BasketService,
-		private readonly em: EntityManager,
-	) {}
+	constructor(private readonly basketService: BasketService) {}
 
 	@Query(() => [BasketModel])
-	@CreateRequestContext()
 	async baskets(@AccountCtx() account: AccountEntity): Promise<BasketModel[]> {
 		return this.basketService.findAllForAccount(account);
 	}
 
 	@Query(() => BasketModel, { nullable: true })
-	@CreateRequestContext()
 	async basket(
 		@Args('id') id: number,
 		@AccountCtx() account: AccountEntity,
@@ -30,7 +24,6 @@ export class BasketResolver {
 	}
 
 	@Mutation(() => BasketModel)
-	@CreateRequestContext()
 	async createBasket(
 		@Args('title') title: string,
 		@Args('visible') visible: boolean,
@@ -41,7 +34,6 @@ export class BasketResolver {
 	}
 
 	@Mutation(() => Boolean)
-	@CreateRequestContext()
 	async addItemToBasket(
 		@Args('basketId') basketId: number,
 		@Args('offerId') offerId: number,

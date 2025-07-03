@@ -1,23 +1,15 @@
 import { Args, Query, Resolver } from '@nestjs/graphql';
-import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	AccountEntity,
-	OfferService,
 	HitService,
 	OfferQb,
 	HitEntity,
-	KitService,
-	AlternativeService,
-	ComplexReplaceService,
-	AssociatedService,
-	BasketService,
 	ProductService,
 	ProductSearch,
 	ProductHitHistory,
 	ProductQb,
 	ProductOffer,
-	ProductStockService,
 } from '@ets/service';
 import { UseGuards } from '@nestjs/common';
 
@@ -53,20 +45,12 @@ export class ProductResolver {
 	constructor(
 		private readonly em: EntityManager,
 		private productService: ProductService,
-		private offerService: OfferService,
 		private hitService: HitService,
 		private offerQb: OfferQb,
 		private productQb: ProductQb,
-		private kitService: KitService,
-		private alternativeService: AlternativeService,
-		private complexService: ComplexReplaceService,
-		private associatedService: AssociatedService,
-		private basketService: BasketService,
-		private productStockService: ProductStockService,
 	) {}
 
 	@Query(() => [ProductHitHistory])
-	@CreateRequestContext()
 	async productHitHistory(@AccountCtx() account: AccountEntity): Promise<ProductHitHistory[]> {
 		const hits = await this.hitService.getRepo().find(
 			{ account, product: { $ne: null } },
@@ -87,7 +71,6 @@ export class ProductResolver {
 	}
 
 	@Query(() => [ProductHitHistory])
-	@CreateRequestContext()
 	async productHitHistoryByUser(
 		@AccountCtx() account: AccountEntity,
 	): Promise<ProductHitHistory[]> {
@@ -110,7 +93,6 @@ export class ProductResolver {
 	}
 
 	@Query(() => [ProductSearch])
-	@CreateRequestContext()
 	async productSearch(
 		@AccountCtx() account: AccountEntity,
 		@Args('query') query: string,
@@ -161,7 +143,6 @@ export class ProductResolver {
 	}
 
 	@Query(() => ProductOffer)
-	@CreateRequestContext()
 	async productOffer(
 		@AccountCtx() account: AccountEntity,
 		@Args('productId') productId: number,
@@ -172,7 +153,6 @@ export class ProductResolver {
 	}
 
 	@Query(() => [PartNumberSearchResult])
-	@CreateRequestContext()
 	async productSearchByPartNumbers(
 		@AccountCtx() account: AccountEntity,
 		@Args('items', { type: () => [PartNumberSearchInput] }) items: PartNumberSearchInput[],

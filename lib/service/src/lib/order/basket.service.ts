@@ -13,6 +13,7 @@ import { OfferEntity } from '../offer/offer.entity';
 import { NotFoundException } from '@nestjs/common';
 import { ItemStatusEntity } from './item-status.entity';
 import { HitEntity } from '../hit/hit.entity';
+import { DiscountBrandEntity } from '../entity/discount-brand.entity';
 
 @Injectable()
 export class BasketService {
@@ -26,6 +27,8 @@ export class BasketService {
 		@InjectRepository(ItemEntity) private itemRepo: EntityRepository<ItemEntity>,
 		private readonly offerQb: OfferQb,
 		private readonly offerCalculationService: OfferCalculationService,
+		@InjectRepository(DiscountBrandEntity)
+		private discountBrandRepo: EntityRepository<DiscountBrandEntity>,
 	) {}
 
 	getRepo() {
@@ -120,43 +123,7 @@ export class BasketService {
 			.create()
 			.filter({ basketIds: [basket.id] })
 			.qb.getResult();
-
-		const offerIds = offers.map(o => o.id);
-		const productIds = offers.map(o => o.product.id);
-
-		const [itemsBasket, specialPriceProducts, rivalPrices] = await Promise.all([
-			offerIds.length
-				? this.itemRepo.find(
-						{
-							basket,
-							offer: { id: { $in: offerIds } },
-							status: { code: 'B.' },
-						},
-						{ populate: ['offer'] },
-					)
-				: [],
-			this.offerRepo.find(
-				{
-					id: { $in: offerIds },
-				},
-				{ populate: ['product'] },
-			),
-			this.offerRepo.find(
-				{
-					product: { id: { $in: productIds } },
-				},
-				{ populate: ['product', 'priceList'] },
-			),
-		]);
-
-		return this.offerCalculationService.calculatedOffers(
-			offers,
-			account,
-			basket,
-			itemsBasket,
-			rivalPrices,
-			specialPriceProducts,
-		);
+		return this.offerCalculationService.calculatedOffers(offers, account, basket);
 	}
 
 	async getBaskets(account: AccountEntity): Promise<BasketModel[]> {

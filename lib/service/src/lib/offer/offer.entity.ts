@@ -48,8 +48,8 @@ export class OfferEntity {
 	// @Property({columnType: 'numeric', nullable: true})
 	// pricePurchase ?: string;
 
-	@Property({ columnType: 'numeric', nullable: true })
-	minPrice: string | null;
+	@Property({ nullable: true })
+	minPrice?: number | null;
 
 	// @Property({nullable: true})
 	// receiptNumber ?: string;

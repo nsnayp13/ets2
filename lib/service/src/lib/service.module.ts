@@ -31,6 +31,8 @@ import {
 	LoyaltyService,
 	ProductService,
 	PeriodService,
+	ItemService,
+	AccountDiscountService,
 } from './index';
 
 // Query Builders
@@ -70,6 +72,8 @@ import { OfferCalculationService } from './offer/offer-calculation.service';
 		ProductService,
 		PeriodService,
 		OfferCalculationService,
+		ItemService,
+		AccountDiscountService,
 
 		// Query Builders
 		OfferQb,
@@ -111,6 +115,8 @@ import { OfferCalculationService } from './offer/offer-calculation.service';
 		ProductService,
 		PeriodService,
 		OfferCalculationService,
+		ItemService,
+		AccountDiscountService,
 
 		// Query Builders
 		OfferQb,

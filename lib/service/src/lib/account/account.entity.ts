@@ -149,12 +149,11 @@ export class AccountEntity {
 	// @Property({columnType: 'int2', nullable: true, default: 50})
 	// maxCatalogHit?: number = 50;
 	//
-	// @Property({nullable: true, default: false})
-	// hideCheap?: boolean = false;
-	//
-	// @Property({nullable: true, default: 5000})
-	// hideCheapValue?: number = 5000;
-	//
+	@Property({ nullable: true, default: false })
+	hideCheap?: boolean = false;
+	@Property({ nullable: true, default: 5000 })
+	hideCheapValue?: number = 5000;
+
 	@Property({ default: false })
 	complexEnabled = false;
 	//

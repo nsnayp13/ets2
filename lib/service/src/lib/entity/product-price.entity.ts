@@ -1,7 +1,8 @@
-import { Entity, PrimaryKey, Property, ManyToOne } from '@mikro-orm/core';
+import { Entity, PrimaryKey, Property, ManyToOne, EntityRepositoryType } from '@mikro-orm/core';
 import { ProductEntity } from '../product/product.entity';
+import { ProductPriceRepository } from './product-price.repository';
 
-@Entity({ tableName: 'product_price' })
+@Entity({ tableName: 'product_price', repository: () => ProductPriceRepository })
 export class ProductPriceEntity {
 	@PrimaryKey({ type: 'number' })
 	id!: number;
@@ -14,4 +15,6 @@ export class ProductPriceEntity {
 
 	@Property({ type: 'number', nullable: true, fieldName: 'product_price_type_id' })
 	typeId?: number;
+
+	[EntityRepositoryType]?: ProductPriceRepository;
 }

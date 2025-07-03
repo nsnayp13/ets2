@@ -1,7 +1,16 @@
-# service
+Entity
+Сущность дб без логики, если нет кастомного репозитория то @InjectRepository для DI Repo в сервис
 
-This library was generated with [Nx](https://nx.dev).
+Repository
+Кастомный репозиторий если нужен для Entity - задается в Entity, в DI как обычный класс без декоратора InjectRepository.
+Нейминг методов - findBy, withEntity, для создания create, для обновления update. Не опрерирует ничем кроме Entity только своими
+Можеть порождать QB
 
-## Running unit tests
+Service
+Вызывает кастомные репозитории разных сущностей
 
-Run `nx test service` to execute the unit tests via [Jest](https://jestjs.io).
+QueryBuilder
+Только кастомные
+
+RepositoryFacade
+Доступ к данных через репо и через qb одновременно, например результаты композитных qb

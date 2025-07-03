@@ -5,6 +5,7 @@ import { EntityRepository } from '@mikro-orm/postgresql';
 
 import { PartnerEntity } from './partner.entity';
 import { EntityManager, MikroORM } from '@mikro-orm/core';
+import { PartnerMapEntity } from '../testEntity/partner-map.entity';
 
 @Injectable()
 export class DepartmentService {
@@ -13,6 +14,8 @@ export class DepartmentService {
 		private readonly departmentRepository: EntityRepository<PartnerEntity>,
 		private readonly orm: MikroORM,
 		private readonly em: EntityManager,
+		@InjectRepository(PartnerMapEntity)
+		private readonly partnerMapRepo: EntityRepository<PartnerMapEntity>,
 	) {}
 
 	getRepo() {
@@ -41,5 +44,20 @@ export class DepartmentService {
 		}
 		await this.departmentRepository.nativeDelete(partner);
 		return true;
+	}
+
+	/**
+	 * Получить PartnerMapEntity[] по fromId и toId (или массивам id)
+	 */
+	async getDepartmentMapByIds(): Promise<PartnerMapEntity[]> {
+		return this.partnerMapRepo.findAll({ populate: ['to', 'from'] });
+	}
+
+	/**
+	 * Получить id всех priceList, являющихся localPrice у партнёров ("наши" priceList)
+	 */
+	async getOurPriceListIds(): Promise<number[]> {
+		const partners = await this.departmentRepository.findAll({ populate: ['localPrice'] });
+		return partners.map(p => p.localPrice?.id).filter((id): id is number => !!id);
 	}
 }

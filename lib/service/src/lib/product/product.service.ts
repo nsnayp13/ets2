@@ -1,10 +1,7 @@
 import { Injectable, HttpException, NotFoundException } from '@nestjs/common';
 import { EntityManager, EntityRepository, FindOptions } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
-import { OfferEntity } from '../offer/offer.entity';
 import { ProductEntity } from './product.entity';
-import { PartnerMapEntity } from '../testEntity/partner-map.entity';
-import { DiscountBrandEntity } from '../entity/discount-brand.entity';
 import { AccountEntity } from '../account/account.entity';
 import { OfferQb } from '../offer/offer.qb';
 import { ProductImageEntity } from './product-image.entity';
@@ -23,12 +20,6 @@ export class ProductService {
 	constructor(
 		private readonly em: EntityManager,
 		@InjectRepository(ProductEntity) private productRepo: EntityRepository<ProductEntity>,
-		@InjectRepository(OfferEntity) private offerRepo: EntityRepository<OfferEntity>,
-		@InjectRepository(PartnerMapEntity)
-		private partnerMapRepo: EntityRepository<PartnerMapEntity>,
-		@InjectRepository(DiscountBrandEntity)
-		private discountBrandRepo: EntityRepository<DiscountBrandEntity>,
-		@InjectRepository(AccountEntity) private accountRepo: EntityRepository<AccountEntity>,
 		private offerQb: OfferQb,
 		private basketService: BasketService,
 		private hitService: HitService,

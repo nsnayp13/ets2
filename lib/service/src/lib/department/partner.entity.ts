@@ -1,5 +1,6 @@
-import { Collection, Entity, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
+import { Collection, Entity, OneToMany, PrimaryKey, Property, ManyToOne } from '@mikro-orm/core';
 import { PartnerMapEntity } from '../testEntity/partner-map.entity';
+import { PriceListEntity } from '../testEntity/price-list.entity';
 
 // import { Price } from './Price';
 
@@ -32,8 +33,8 @@ export class PartnerEntity {
 	@Property({ nullable: true })
 	timezone?: number;
 
-	// @ManyToOne({ entity: () => Price, nullable: true })
-	// localPrice?: Price;
+	@ManyToOne({ entity: () => PriceListEntity, nullable: true })
+	localPrice?: PriceListEntity;
 
 	@Property({ length: 8, nullable: true })
 	warehouseCode?: string;

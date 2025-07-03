@@ -53,6 +53,7 @@ import { LoyaltyProductEntity } from './loyalty/loyalty-product.entity';
 import { LoyaltyProductImagesEntity } from './loyalty/loyalty-product-images.entity';
 import { JwtRefreshTokenEntity } from './jwt/jwt-refresh-token.entity';
 import { ProductPriceEntity } from './product/price/product-price.entity';
+import { UserTgEntity } from './user/user-tg.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -110,4 +111,5 @@ export const ALL_ENTITIES = [
 	LoyaltyProductImagesEntity,
 	JwtRefreshTokenEntity,
 	ProductPriceEntity,
+	UserTgEntity,
 ];

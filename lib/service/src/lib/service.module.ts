@@ -5,42 +5,48 @@ import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { ALL_ENTITIES } from './entities';
 
 // Services
-import {
-	UserService,
-	UserExtService,
-	CallProviderService,
-	ClientService,
-	ContractorService,
-	OfferService,
-	ClientResponsibleMonthHistoryService,
-	AvitoService,
-	ManagerService,
-	RealizationService,
-	DepartmentService,
-	PlanReportService,
-	OrderService,
-	HitService,
-	RightsService,
-	BasketService,
-	KitService,
-	AccountService,
-	AlternativeService,
-	ComplexReplaceService,
-	AssociatedService,
-	ProductStockService,
-	LoyaltyService,
-	ProductService,
-	PeriodService,
-	ItemService,
-	AccountDiscountService,
-} from './index';
+import { UserService } from './user/user.service';
+
+import { CallProviderService } from './call-provider/call-provider.service';
+import { ClientService } from './client/client.service';
+import { ContractorService } from './client/contractor/contractor.service';
+import { OfferService } from './offer/offer.service';
+import { ClientResponsibleMonthHistoryService } from './client/client-responsible-report/client-responsible-month-history.service';
+import { AvitoService } from './avito/avito.service';
+import { ManagerService } from './user/manager.service';
+import { RealizationService } from './realization/realization.service';
+import { DepartmentService } from './department/department.service';
+import { PlanReportService } from './report/plan-report.service';
+import { OrderService } from './order/order.service';
+import { HitService } from './hit/hit.service';
+import { RightsService } from './rights/rights.service';
+import { BasketService } from './order/basket.service';
+import { KitService } from './kit/kit.service';
+import { AccountService } from './account/account.service';
+import { AlternativeService } from './alternative/alternative.service';
+import { ComplexReplaceService } from './complex/complex-replace.service';
+import { AssociatedService } from './associated/associated.service';
+import { ProductStockService } from './product/stock/product-stock.service';
+import { LoyaltyService } from './loyalty/loyalty.service';
+import { ProductService } from './product/product.service';
+
+import { ItemService } from './order/item.service';
 
 // Query Builders
-import { OfferQb, ClientQb, HitQb, ProductQb, KitQb } from './index';
+import { OfferQb } from './offer/offer.qb';
+import { ClientQb } from './client/client.qb';
+import { HitQb } from './hit/hit.qb';
+import { ProductQb } from './product/product.qb';
+import { KitQb } from './kit/kit.qb';
 
 // Mappers
-import { UserMapper, UserExtMapper } from './index';
+import { UserMapper } from './user/user.mapper';
+
 import { OfferCalculationService } from './offer/offer-calculation.service';
+import { UserExtService } from './user-ext/user-ext.service';
+import { PeriodService } from './utils/period.service';
+import { BasketItemActualityService } from './order/basket-item-actuality.service';
+import { UserExtMapper } from './user-ext/user-ext.mapper';
 
 @Module({
 	imports: [MikroOrmModule.forFeature(ALL_ENTITIES)],
@@ -73,7 +79,7 @@ import { OfferCalculationService } from './offer/offer-calculation.service';
 		PeriodService,
 		OfferCalculationService,
 		ItemService,
-		AccountDiscountService,
+		BasketItemActualityService,
 
 		// Query Builders
 		OfferQb,
@@ -116,7 +122,7 @@ import { OfferCalculationService } from './offer/offer-calculation.service';
 		PeriodService,
 		OfferCalculationService,
 		ItemService,
-		AccountDiscountService,
+		BasketItemActualityService,
 
 		// Query Builders
 		OfferQb,

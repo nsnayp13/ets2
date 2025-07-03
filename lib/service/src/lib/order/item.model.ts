@@ -19,4 +19,10 @@ export class ItemModel {
 
 	@Field(() => Number, { nullable: true })
 	sum?: number;
+
+	@Field(() => Date, { nullable: true })
+	dateCreate?: Date;
+
+	@Field(() => Boolean, { nullable: true })
+	isActual?: boolean;
 }

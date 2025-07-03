@@ -42,8 +42,8 @@ export class HitService {
 		for (const offer of offers) {
 			const hitOffer = new HitOffer();
 			hitOffer.hit = hit;
-			hitOffer.price = offer.price;
-			hitOffer.srok = offer.srok;
+			hitOffer.price = offer.prices.price;
+			hitOffer.srok = offer.delivery.srok;
 			hitOffer.rest = offer.rest;
 
 			// Создаем и устанавливаем ProductEntity

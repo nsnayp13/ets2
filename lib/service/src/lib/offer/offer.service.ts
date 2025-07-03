@@ -38,14 +38,6 @@ export class OfferService {
 			crossGroupIdOld: product.crossGroupIdOld,
 		});
 		const offersCalculated = await this.calculatedOffers(offers, account, basket);
-		offersCalculated.sort((a, b) => {
-			// Сначала сравниваем по сроку
-			if (a.srok !== b.srok) {
-				return a.srok - b.srok; // Меньший срок идет первым
-			}
-			// Если сроки равны, сравниваем по цене
-			return a.priceCalculated - b.priceCalculated; // Меньшая цена идет первой
-		});
 		return offersCalculated;
 	}
 

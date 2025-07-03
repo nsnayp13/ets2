@@ -6,10 +6,10 @@ import { ItemModel } from '../order/item.model';
 export class OfferCalculatedDelivery {
 	@Field(() => Number)
 	srok: number;
-	@Field(() => Number)
-	aviaSrok: number;
-	@Field(() => Number)
-	aviaPrice: number;
+	@Field(() => Number, { nullable: true })
+	aviaSrok: number | null;
+	@Field(() => Number, { nullable: true })
+	aviaPrice: number | null;
 }
 
 @ObjectType()
@@ -42,6 +42,8 @@ export class OfferCalculatedPrices {
 	specialPrice: number | null;
 	@Field(() => [OfferCalculatedRivalPrice])
 	rivalPrices: OfferCalculatedRivalPrice[];
+	@Field(() => Number)
+	priceOrigin: number;
 }
 
 @ObjectType()
@@ -49,41 +51,29 @@ export class OfferCalculated implements OfferCalculatedType {
 	@Field(() => Number)
 	id: number;
 
+	@Field(() => Number)
+	productId: number;
+
+	@Field(() => String)
+	name: string;
+
 	@Field(() => String)
 	brand: string;
 
 	@Field(() => Number)
 	crossGroupId: number;
 
-	@Field(() => Boolean)
-	inSale: boolean;
-
-	@Field(() => String)
-	name: string;
-
-	@Field(() => Number)
-	price: number;
-
-	@Field(() => Number)
-	priceCalculated: number;
-
-	@Field(() => Number)
-	priceListId: number;
-
-	@Field(() => Number)
-	productId: number;
-
 	@Field(() => Number)
 	rest: number;
 
-	@Field(() => Number)
-	srok: number;
-
-	@Field(() => Number, { nullable: true })
-	loyaltyScope?: number;
+	@Field(() => Boolean)
+	inSale: boolean;
 
 	@Field(() => ItemModel, { nullable: true })
 	basketItem?: ItemModel;
+
+	@Field(() => Number, { nullable: true })
+	loyaltyScope?: number;
 
 	@Field(() => OfferCalculatedDelivery)
 	delivery: OfferCalculatedDelivery;
@@ -100,6 +90,6 @@ export class OfferCalculated implements OfferCalculatedType {
 	@Field(() => String, { nullable: true })
 	weight?: string;
 
-	@Field(() => Number, { nullable: true })
-	loyaltyBalls?: number;
+	@Field(() => String, { nullable: true })
+	oem?: string;
 }

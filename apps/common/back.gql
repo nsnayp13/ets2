@@ -95,7 +95,9 @@ enum GroupBy {
 }
 
 type ItemModel {
+  dateCreate: DateTime
   id: ID!
+  isActual: Boolean
   name: String
   price: Float
   productId: String
@@ -138,24 +140,20 @@ type OfferCalculated {
   delivery: OfferCalculatedDelivery!
   id: Float!
   inSale: Boolean!
-  loyaltyBalls: Float
   loyaltyScope: Float
   multyQty: Float
   name: String!
-  price: Float!
-  priceCalculated: Float!
-  priceListId: Float!
+  oem: String
   pricelist: OfferCalculatedPricelist!
   prices: OfferCalculatedPrices!
   productId: Float!
   rest: Float!
-  srok: Float!
   weight: String
 }
 
 type OfferCalculatedDelivery {
-  aviaPrice: Float!
-  aviaSrok: Float!
+  aviaPrice: Float
+  aviaSrok: Float
   srok: Float!
 }
 
@@ -169,6 +167,7 @@ type OfferCalculatedPricelist {
 
 type OfferCalculatedPrices {
   price: Float!
+  priceOrigin: Float!
   rivalPrices: [OfferCalculatedRivalPrice!]!
   specialPrice: Float
 }

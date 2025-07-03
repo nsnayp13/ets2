@@ -6,18 +6,14 @@ export type OfferCalculatedType = {
 	name: string;
 	brand: string;
 	crossGroupId: number;
-	price: number;
-	priceCalculated: number;
-	srok: number;
 	rest: number;
-	priceListId: number;
 	inSale: boolean;
 	basketItem?: ItemModel;
 	loyaltyScope?: number;
 	delivery: {
 		srok: number;
-		aviaSrok: number;
-		aviaPrice: number;
+		aviaSrok: number | null;
+		aviaPrice: number | null;
 	};
 	pricelist: {
 		id: number;
@@ -30,31 +26,9 @@ export type OfferCalculatedType = {
 		price: number;
 		specialPrice: number | null;
 		rivalPrices: { name: string; price: number }[];
+		priceOrigin: number;
 	};
 	multyQty?: number;
 	weight?: string;
-	loyaltyBalls?: number;
+	oem?: string;
 };
-
-// multyQty
-// weight
-// loyaltyBalls
-// delivery:{
-// 	srok,
-// 	aviaSrok
-// 	aviaPrice
-// }
-// pricelist:{
-// 	isEts
-// 	probability
-// 	name
-// 	shortName
-
-// }
-// prices:{
-// 	price
-// 	specialPrice
-// 	rivalPrices:[
-// 		{name, price}
-// 	]
-// }

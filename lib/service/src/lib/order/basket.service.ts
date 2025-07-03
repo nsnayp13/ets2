@@ -14,6 +14,7 @@ import { NotFoundException } from '@nestjs/common';
 import { ItemStatusEntity } from './item-status.entity';
 import { HitEntity } from '../hit/hit.entity';
 import { DiscountBrandEntity } from '../entity/discount-brand.entity';
+import { OfferCalculatedType } from '../offer/offer-calculated.type';
 
 @Injectable()
 export class BasketService {
@@ -118,7 +119,7 @@ export class BasketService {
 	private async getCalculatedOffersForBasket(
 		basket: BasketEntity,
 		account: AccountEntity,
-	): Promise<import('../offer/offer-calculated.type').OfferCalculatedType[]> {
+	): Promise<OfferCalculatedType[]> {
 		const offers = await this.offerQb
 			.create()
 			.filter({ basketIds: [basket.id] })

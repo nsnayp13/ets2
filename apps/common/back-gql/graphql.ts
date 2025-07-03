@@ -115,7 +115,9 @@ export enum GroupBy {
 
 export type ItemModel = {
   __typename?: 'ItemModel';
+  dateCreate?: Maybe<Scalars['DateTime']['output']>;
   id: Scalars['ID']['output'];
+  isActual?: Maybe<Scalars['Boolean']['output']>;
   name?: Maybe<Scalars['String']['output']>;
   price?: Maybe<Scalars['Float']['output']>;
   productId?: Maybe<Scalars['String']['output']>;
@@ -192,25 +194,21 @@ export type OfferCalculated = {
   delivery: OfferCalculatedDelivery;
   id: Scalars['Float']['output'];
   inSale: Scalars['Boolean']['output'];
-  loyaltyBalls?: Maybe<Scalars['Float']['output']>;
   loyaltyScope?: Maybe<Scalars['Float']['output']>;
   multyQty?: Maybe<Scalars['Float']['output']>;
   name: Scalars['String']['output'];
-  price: Scalars['Float']['output'];
-  priceCalculated: Scalars['Float']['output'];
-  priceListId: Scalars['Float']['output'];
+  oem?: Maybe<Scalars['String']['output']>;
   pricelist: OfferCalculatedPricelist;
   prices: OfferCalculatedPrices;
   productId: Scalars['Float']['output'];
   rest: Scalars['Float']['output'];
-  srok: Scalars['Float']['output'];
   weight?: Maybe<Scalars['String']['output']>;
 };
 
 export type OfferCalculatedDelivery = {
   __typename?: 'OfferCalculatedDelivery';
-  aviaPrice: Scalars['Float']['output'];
-  aviaSrok: Scalars['Float']['output'];
+  aviaPrice?: Maybe<Scalars['Float']['output']>;
+  aviaSrok?: Maybe<Scalars['Float']['output']>;
   srok: Scalars['Float']['output'];
 };
 
@@ -226,6 +224,7 @@ export type OfferCalculatedPricelist = {
 export type OfferCalculatedPrices = {
   __typename?: 'OfferCalculatedPrices';
   price: Scalars['Float']['output'];
+  priceOrigin: Scalars['Float']['output'];
   rivalPrices: Array<OfferCalculatedRivalPrice>;
   specialPrice?: Maybe<Scalars['Float']['output']>;
 };

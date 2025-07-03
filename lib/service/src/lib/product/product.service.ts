@@ -202,13 +202,13 @@ export class ProductService {
 			})),
 		};
 
-		setTimeout(async () => {
-			try {
-				await this.hitService.createHitOffers(offers, hit);
-			} catch (error) {
-				console.error('Error creating HitOffer:', error);
-			}
-		}, 0);
+		// setTimeout(async () => {
+		// 	try {
+		// 		await this.hitService.createHitOffers(offers, hit);
+		// 	} catch (error) {
+		// 		console.error('Error creating HitOffer:', error);
+		// 	}
+		// }, 0);
 
 		return result;
 	}

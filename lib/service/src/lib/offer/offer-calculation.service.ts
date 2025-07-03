@@ -7,9 +7,10 @@ import { EntityRepository } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { LoyaltyService } from '../loyalty/loyalty.service';
 import { ItemService } from '../order/item.service';
-import { AccountDiscountService } from '../account/account-discount.service';
+import { DiscountBrandRepository } from '../entity/discount-brand.repository';
 import { DepartmentService } from '../department/department.service';
 import { ProductPriceRepository } from '../product/price/product-price.repository';
+import { BasketItemActualityService } from '../order/basket-item-actuality.service';
 
 @Injectable()
 export class OfferCalculationService {
@@ -19,47 +20,46 @@ export class OfferCalculationService {
 		private productPriceRepo: ProductPriceRepository,
 		private loyaltyService: LoyaltyService,
 		private itemService: ItemService,
-		private accountDiscountService: AccountDiscountService,
+		private discountBrandRepository: DiscountBrandRepository,
 		private departmentService: DepartmentService,
+		private basketItemActualityService: BasketItemActualityService,
 	) {}
 
+	/**
+	 * Формирует список офферов с учётом всех бизнес-правил:
+	 * - скидки по бренду, спец. цены, партнёрские коэффициенты
+	 * - минимальная цена, скрытие дешёвых, баллы лояльности
+	 * - коррекция по складу, сортировка по сроку и цене
+	 */
 	async calculatedOffers(
 		offers: OfferEntity[],
 		account: AccountEntity,
 		basket: BasketEntity | null,
 	): Promise<OfferCalculatedType[]> {
+		// 1. Собираем id для массовых запросов
 		const offerIds = offers.map(o => o.id);
 		const productIds = offers.map(o => o.product.id);
 
-		const itemsBasketPromise = this.itemService.getItemsInBasketByOfferIds(basket, offerIds);
-		const specialPriceProductsPromise =
-			this.productPriceRepo.getSpecialPriceProducts(productIds);
-		const rivalPricesPromise = this.getRivalOffersByProductIds(productIds);
-		const accountDiscountsPromise = this.accountDiscountService.getAccountDiscounts(account);
-		const partnerMapsPromise = this.departmentService.getDepartmentMapByIds();
-		const loyaltyInfoPromise = this.loyaltyService.getLoyaltyInfo(account);
-		const ourPriceListIdsPromise = this.departmentService.getOurPriceListIds();
-
+		// 2. Параллельно подгружаем все необходимые данные для расчёта офферов
 		const [
-			itemsBasket,
-			specialPriceProducts,
-			rivalPrices,
-			accountDiscounts,
-			partnerMaps,
-			loyaltyInfo,
-			ourPriceListIds,
+			itemsBasket, // Товары в корзине пользователя
+			specialPriceProducts, // Спец. цены на продукты
+			rivalPrices, // Цены конкурентов по этим продуктам
+			accountDiscounts, // Скидки по бренду для аккаунта
+			partnerMaps, // Карта партнёрских коэффициентов и сроков
+			loyaltyInfo, // Информация о лояльности пользователя
+			ourPriceListIds, // Список id наших прайс-листов (складов)
 		] = await Promise.all([
-			itemsBasketPromise,
-			specialPriceProductsPromise,
-			rivalPricesPromise,
-			accountDiscountsPromise,
-			partnerMapsPromise,
-			loyaltyInfoPromise,
-			ourPriceListIdsPromise,
+			this.itemService.getItemsInBasketByOfferIds(basket, offerIds),
+			this.productPriceRepo.getSpecialPriceProducts(productIds),
+			this.getRivalOffersByProductIds(productIds),
+			this.discountBrandRepository.getAccountDiscounts(account),
+			this.departmentService.getDepartmentMapByIds(),
+			this.loyaltyService.getLoyaltyInfo(account),
+			this.departmentService.getOurPriceListIds(),
 		]);
 
-		const { loyalty, brandRates } = loyaltyInfo;
-
+		// 3. Преобразуем массивы в Map для быстрого доступа по id
 		const basketItemsMap = new Map(itemsBasket.map(i => [i.offer.id, i]));
 		const discountBrandMap = new Map(accountDiscounts.map(d => [d.brand.id, d]));
 		const specialPriceMap = new Map(specialPriceProducts.map(p => [p.product.id, p]));
@@ -69,27 +69,47 @@ export class OfferCalculationService {
 			rivalPricesMap.get(p.product.id)?.push(p);
 		});
 
-		return offers
+		// 4. Основной цикл по офферам: рассчитываем каждое предложение
+		const result = offers
 			.map<OfferCalculatedType | null>(o => {
+				// --- Достаём товар из корзины, если есть ---
 				const basketItem = basket ? basketItemsMap.get(o.id) : null;
+
+				// --- Находим партнёрский коэффициент и срок доставки ---
 				const vector = partnerMaps.find(
 					p =>
 						p.to.id === account.clientAccount.client.department.id &&
 						p.from.id === o.priceList.department.id,
 				);
+
+				// --- Находим скидку по бренду ---
 				const discountBrand = discountBrandMap.get(o.product.brand.id);
-				let priceCalculated = Math.round(
-					o.price * (vector?.coef ?? 1) * (discountBrand?.discount?.coef ?? 1),
-				);
+				let discountCoef = discountBrand?.discount?.coef ?? 1;
+
+				// --- WIRKSAM сцепление: особая скидка для сцепления ---
+				if (o.product.groupId === 6 && o.product.brand.id === 344903) {
+					const discountByWS = accountDiscounts.find(d => d.brand.id === 358828);
+					if (discountByWS) {
+						discountCoef = discountByWS.discount?.coef ?? discountCoef;
+					}
+				}
+
+				// --- Расчёт итоговой цены с учётом коэффициентов и скидок ---
+				let priceCalculated = Math.round(o.price * (vector?.coef ?? 1) * discountCoef);
+
+				// --- Спец. цена, если есть ---
 				const specialPrice = specialPriceMap.get(o.product.id)?.price ?? null;
+
+				// --- Цены конкурентов ---
 				const rivalPricesArr = rivalPricesMap.get(o.product.id) ?? [];
+
+				// --- Минимальная цена для оффера ---
 				const minPrice = o.minPrice ?? 0;
 
-				// --- Коррекция по складу ---
+				// --- Коррекция по складу: если не наш склад, подтягиваем цену с нашего склада ---
 				const isOurSklad = ourPriceListIds.includes(o.priceList.id);
 				let ourSkladOffer: OfferEntity | undefined;
 				if (!isOurSklad) {
-					// ищем наш оффер по этому продукту
 					ourSkladOffer = offers.find(
 						off =>
 							off.product.id === o.product.id &&
@@ -105,44 +125,64 @@ export class OfferCalculationService {
 					}
 				}
 
-				// --- minPrice ---
+				// --- Применяем minPrice, если задан ---
 				if (minPrice > 0) {
 					priceCalculated = Math.max(priceCalculated, minPrice);
 				}
 
-				// --- hideCheap ---
+				// --- Скрываем дешёвые позиции, если включено в аккаунте ---
 				if (account.hideCheap && priceCalculated <= (account.hideCheapValue ?? 0)) {
 					return null;
 				}
 
-				// --- loyalty balls ---
+				priceCalculated = Math.round(priceCalculated);
+
+				// --- Расчёт баллов лояльности: только для наших складов ---
 				let loyaltyScope = 0;
-				if (isOurSklad && loyalty && brandRates) {
+				if (isOurSklad && loyaltyInfo.loyalty && loyaltyInfo.brandRates) {
 					loyaltyScope = this.loyaltyService.calculateLoyaltyScope(
 						priceCalculated,
 						o.product.brand,
-						loyalty,
-						brandRates,
+						loyaltyInfo.loyalty,
+						loyaltyInfo.brandRates,
 					);
 				}
 
-				return {
+				// --- Проверка актуальности позиции в корзине (24 часа) ---
+				let isActual = false;
+				let basketPrice = undefined;
+				let finalQty = basketItem?.qty ?? 0;
+				const multQty = o.multQtySale ?? 1;
+				if (basketItem) {
+					isActual = this.basketItemActualityService.isActual(basketItem.dateCreate);
+					finalQty = this.basketItemActualityService.getFinalQty(basketItem.qty, multQty);
+					basketPrice = isActual ? basketItem.price : priceCalculated;
+				}
+
+				// --- Округляем количество товара в корзине до кратности multQtySale ---
+				if (finalQty >= multQty) {
+					const mainPart = Math.floor(finalQty / multQty) * multQty;
+					const rest = finalQty % multQty;
+					finalQty = mainPart + (rest > 0 ? rest : 0);
+				}
+
+				// --- Формируем итоговый объект предложения ---
+				return <OfferCalculatedType>{
 					id: o.id,
 					productId: o.product.id,
 					name: o.name,
 					brand: o.product.brand.code,
 					crossGroupId: o.product?.crossGroup?.id,
-					price: o.price,
-					priceCalculated,
-					srok: vector?.srok ?? 0,
 					multyQty: o.multQtySale ?? 1,
 					delivery: {
 						srok: vector?.srok ?? 0,
-						aviaSrok: vector?.airTimeframe ?? 0,
-						aviaPrice: vector?.airPrice ?? 0,
+						aviaSrok:
+							vector?.airTimeframe && vector.active ? vector?.airTimeframe : null,
+						aviaPrice: vector?.airPrice && vector.active ? vector?.airPrice : null,
 					},
 					prices: {
-						price: o.price,
+						priceOrigin: o.price,
+						price: priceCalculated,
 						specialPrice,
 						rivalPrices: rivalPricesArr.map(p => ({
 							name: p.priceList.name,
@@ -154,25 +194,40 @@ export class OfferCalculationService {
 						isEts: isOurSklad,
 						probability: o.priceList.deliveryProb,
 						name: o.priceList.name,
-						shortName: isOurSklad ? 'ЕТС' : 'ПС',
+						shortName: isOurSklad ? 'ЕТС' : 'ПС', // Можно расширить по бизнес-логике
 					},
 					rest: o.rest,
-					priceListId: o.priceList.id,
 					inSale: o.priceList.status === 'Wk' && o.isActual === true && o.rest > 0,
 					loyaltyScope,
-					basketItem: basketItem
-						? {
-								id: basketItem.id,
-								quantity: basketItem.qty,
-								productId: basketItem.offer.product.id.toString(),
-								name: basketItem.offer.name,
-								price: basketItem.price,
-								sum: basketItem.price * (basketItem.qty || 0),
-							}
-						: null,
+					basketItem:
+						basketItem && finalQty > 0
+							? {
+									id: basketItem.id,
+									quantity: finalQty,
+									productId: basketItem.offer.product.id.toString(),
+									name: basketItem.offer.name,
+									price: basketPrice,
+									sum: basketPrice * finalQty,
+									dateCreate: basketItem.dateCreate,
+									isActual,
+								}
+							: null,
+					oem: o.product.oem,
+					weight: o.product.weight ?? o.weight,
 				};
 			})
 			.filter(Boolean) as OfferCalculatedType[];
+
+		// 5. Сортировка: сначала по сроку, затем по цене
+		result.sort((a, b) => {
+			if (a.delivery.srok !== b.delivery.srok) {
+				return a.delivery.srok - b.delivery.srok;
+			}
+			return a.prices.price - b.prices.price;
+		});
+
+		// 6. Возвращаем итоговый массив предложений
+		return result;
 	}
 
 	private async getRivalOffersByProductIds(productIds: number[]): Promise<OfferEntity[]> {

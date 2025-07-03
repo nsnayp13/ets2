@@ -3,7 +3,6 @@ export * from './account/account-base.model';
 export * from './account/account.entity';
 // export * from './account/account.resolver';
 export * from './account/account.service';
-export * from './account/account-discount.service';
 export * from './account/account-search.model';
 export * from './account/account-detail.model';
 
@@ -223,3 +222,4 @@ export * from './product/short-name/product-short-name';
 
 // export * from './odata/odata.service';
 export * from './bitrix/bitrix.service';
+export * from './order/basket-item-actuality.service';

@@ -1,9 +1,14 @@
-import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import { Entity, ManyToOne, PrimaryKey, Property, EntityRepositoryType } from '@mikro-orm/core';
 import { AccountEntity } from '../account/account.entity';
 import { BrandEntity } from '../testEntity/brand.entity';
 import { DiscountEntity } from '../testEntity/discount.entity';
+import { DiscountBrandRepository } from './discount-brand.repository';
 
-@Entity({ schema: 'cstmr', tableName: 'discount_by_brand' })
+@Entity({
+	schema: 'cstmr',
+	tableName: 'discount_by_brand',
+	repository: () => DiscountBrandRepository,
+})
 export class DiscountBrandEntity {
 	@PrimaryKey()
 	id!: number;
@@ -22,4 +27,6 @@ export class DiscountBrandEntity {
 
 	@ManyToOne({ entity: () => DiscountEntity, nullable: true, fieldName: 'discount_type_new_id' })
 	discountNew?: DiscountEntity;
+
+	[EntityRepositoryType]?: DiscountBrandRepository;
 }

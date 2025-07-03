@@ -78,10 +78,9 @@ export class ProductEntity {
 	// crossGroupOld?: string;
 	//
 
-	//
-	// @Index({name: 'product_idx_weight'})
-	// @Property({columnType: 'numeric', nullable: true})
-	// weight?: string;
+	@Index({ name: 'product_idx_weight' })
+	@Property({ columnType: 'numeric', nullable: true })
+	weight?: string;
 	//
 	// @Index({name: 'product_idx'})
 	// @Property({default: false})

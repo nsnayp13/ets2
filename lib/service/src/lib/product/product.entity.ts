@@ -10,18 +10,16 @@ import {
 	Property,
 } from '@mikro-orm/core';
 
-// import {ProductShortName, YaDirectAds} from "../entity_new";
 import { OfferEntity } from '../offer/offer.entity';
-
 import { ProductTypeEntity } from '../testEntity/product-type.entity';
 import { BrandEntity } from '../testEntity/brand.entity';
 import { CrossGroupEntity } from '../testEntity/cross-group.entity';
-// eslint-disable-next-line @nx/enforce-module-boundaries
-import { ProductShortName, YaDirectAds } from '@ets/service';
+import { ProductShortName } from './short-name/product-short-name';
 import { KitMainEntity } from '../kit/kit-main.entity';
-import { StockType } from './stock-type.enum';
+import { StockType } from './stock/stock-type.enum';
 import { AlternativeEntity } from '../alternative/alternative.entity';
 import { ProductImageEntity } from './image/product-image.entity';
+import { YaDirectAds } from '../ya-direct/ya-direct-ads';
 
 @Entity({ schema: 'prdt', tableName: 'product' })
 export class ProductEntity {

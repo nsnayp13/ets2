@@ -5,7 +5,7 @@ import { ProductEntity } from '../product/product.entity';
 import { AlternativeEntity } from './alternative.entity';
 import { AccountEntity } from '../account/account.entity';
 import { Alternative } from './alternative.model';
-import { ProductStockService } from '../product/product-stock.service';
+import { ProductStockService } from '../product/stock/product-stock.service';
 
 @Injectable()
 export class AlternativeService {

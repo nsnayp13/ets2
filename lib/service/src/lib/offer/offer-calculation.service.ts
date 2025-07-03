@@ -9,7 +9,7 @@ import { LoyaltyService } from '../loyalty/loyalty.service';
 import { ItemService } from '../order/item.service';
 import { AccountDiscountService } from '../account/account-discount.service';
 import { DepartmentService } from '../department/department.service';
-import { ProductPriceRepository } from '../entity/product-price.repository';
+import { ProductPriceRepository } from '../product/price/product-price.repository';
 
 @Injectable()
 export class OfferCalculationService {

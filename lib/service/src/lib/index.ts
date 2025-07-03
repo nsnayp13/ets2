@@ -143,13 +143,13 @@ export * from './product/product-base.model';
 export * from './product/product.entity';
 export * from './product/product-filter.dto';
 export * from './product/product-hit-history.model';
-export * from './product/product-image.entity';
+export * from './product/image/product-image.entity';
 export * from './product/product-offer.model';
-export * from './product/product-search.model';
-export * from './product/product-stock.model';
+export * from './product/search/product-search.model';
+export * from './product/stock/product-stock.model';
 // export * from './product/product.resolver';
 export * from './product/product.service';
-export * from './product/product-stock.service';
+export * from './product/stock/product-stock.service';
 export * from './product/product.qb';
 
 // Profile module
@@ -219,7 +219,7 @@ export * from './ya-direct/yadirect.service';
 export * from './ya-direct/ya-direct-ads';
 // export { Order } from './lib/entity/Order';
 // export { Item } from './lib/entity/Item';
-export * from './product/product-short-name';
+export * from './product/short-name/product-short-name';
 
 // export * from './odata/odata.service';
 export * from './bitrix/bitrix.service';

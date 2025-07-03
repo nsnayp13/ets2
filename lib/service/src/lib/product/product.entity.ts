@@ -21,7 +21,7 @@ import { ProductShortName, YaDirectAds } from '@ets/service';
 import { KitMainEntity } from '../kit/kit-main.entity';
 import { StockType } from './stock-type.enum';
 import { AlternativeEntity } from '../alternative/alternative.entity';
-import { ProductImageEntity } from './product-image.entity';
+import { ProductImageEntity } from './image/product-image.entity';
 
 @Entity({ schema: 'prdt', tableName: 'product' })
 export class ProductEntity {

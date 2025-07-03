@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { ProductQb } from './product.qb';
+import { ProductQb } from '../product.qb';
 import { ProductStockModel } from './product-stock.model';
-import { ProductEntity } from './product.entity';
+import { ProductEntity } from '../product.entity';
 
 interface ProductWithStockType {
 	id: number;

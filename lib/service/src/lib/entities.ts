@@ -52,7 +52,7 @@ import { LoyaltyBrandRateEntity } from './loyalty/loyalty-brand-rate.entity';
 import { LoyaltyProductEntity } from './loyalty/loyalty-product.entity';
 import { LoyaltyProductImagesEntity } from './loyalty/loyalty-product-images.entity';
 import { JwtRefreshTokenEntity } from './jwt/jwt-refresh-token.entity';
-import { ProductPriceEntity } from './entity/product-price.entity';
+import { ProductPriceEntity } from './product/price/product-price.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [

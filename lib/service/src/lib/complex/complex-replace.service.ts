@@ -4,7 +4,7 @@ import { ComplexReplaceEntity } from './complex-replace.entity';
 import { ProductEntity } from '../product/product.entity';
 import { AccountEntity } from '../account/account.entity';
 import { ComplexReplace } from './complex-replace.model';
-import { ProductStockService } from '../product/product-stock.service';
+import { ProductStockService } from '../product/stock/product-stock.service';
 
 @Injectable()
 export class ComplexReplaceService {

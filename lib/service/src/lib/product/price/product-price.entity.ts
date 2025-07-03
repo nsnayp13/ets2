@@ -1,5 +1,5 @@
 import { Entity, PrimaryKey, Property, ManyToOne, EntityRepositoryType } from '@mikro-orm/core';
-import { ProductEntity } from '../product/product.entity';
+import { ProductEntity } from '../product.entity';
 import { ProductPriceRepository } from './product-price.repository';
 
 @Entity({ tableName: 'product_price', repository: () => ProductPriceRepository })

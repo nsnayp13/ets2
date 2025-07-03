@@ -4,8 +4,8 @@ import { ProductQb } from '../product/product.qb';
 import { ProductEntity } from '../product/product.entity';
 import { AccountEntity } from '../account/account.entity';
 import { AssociatedEntity } from './associated';
-import { ProductStockModel } from '../product/product-stock.model';
-import { ProductStockService } from '../product/product-stock.service';
+import { ProductStockModel } from '../product/stock/product-stock.model';
+import { ProductStockService } from '../product/stock/product-stock.service';
 
 @Injectable()
 export class AssociatedService {

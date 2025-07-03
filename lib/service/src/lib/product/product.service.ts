@@ -4,7 +4,7 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { ProductEntity } from './product.entity';
 import { AccountEntity } from '../account/account.entity';
 import { OfferQb } from '../offer/offer.qb';
-import { ProductImageEntity } from './product-image.entity';
+import { ProductImageEntity } from './image/product-image.entity';
 import { ProductImage, ProductOffer } from './product-offer.model';
 import { BasketService } from '../order/basket.service';
 import { HitService } from '../hit/hit.service';
@@ -13,7 +13,7 @@ import { AlternativeService } from '../alternative/alternative.service';
 import { ComplexReplaceService } from '../complex/complex-replace.service';
 import { AssociatedService } from '../associated/associated.service';
 import { OfferService } from '../offer/offer.service';
-import { ProductStockService } from './product-stock.service';
+import { ProductStockService } from './stock/product-stock.service';
 
 @Injectable()
 export class ProductService {

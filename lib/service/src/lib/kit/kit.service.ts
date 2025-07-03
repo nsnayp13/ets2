@@ -6,7 +6,7 @@ import { ProductEntity } from '../product/product.entity';
 import { AccountEntity } from '../account/account.entity';
 import { KitMainEntity } from './kit-main.entity';
 import { Kit } from './kit.model';
-import { ProductStockService } from '../product/product-stock.service';
+import { ProductStockService } from '../product/stock/product-stock.service';
 
 @Injectable()
 export class KitService {

@@ -1,5 +1,5 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
-import { ProductEntity } from './product.entity';
+import { ProductEntity } from '../product.entity';
 
 @Entity({ schema: 'prdt', tableName: 'product_image' })
 export class ProductImageEntity {

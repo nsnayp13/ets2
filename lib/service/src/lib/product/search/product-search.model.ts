@@ -1,5 +1,5 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import { ProductStockModel } from './product-stock.model';
+import { ProductStockModel } from '../stock/product-stock.model';
 
 @ObjectType()
 export class ProductSearch extends ProductStockModel {

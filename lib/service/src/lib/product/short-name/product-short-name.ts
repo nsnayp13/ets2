@@ -1,6 +1,6 @@
 import { Entity, OneToOne, Property } from '@mikro-orm/core';
 
-import { ProductEntity } from './product.entity';
+import { ProductEntity } from '../product.entity';
 
 @Entity({ schema: 'public' })
 export class ProductShortName {

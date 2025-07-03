@@ -5,7 +5,7 @@ import { OfferCalculated } from '../offer/offer-calculated.model';
 import { Kit } from '../kit/kit.model';
 import { Alternative } from '../alternative/alternative.model';
 import { ComplexReplace } from '../complex/complex-replace.model';
-import { ProductStockModel } from './product-stock.model';
+import { ProductStockModel } from './stock/product-stock.model';
 
 @ObjectType()
 export class ProductImage {

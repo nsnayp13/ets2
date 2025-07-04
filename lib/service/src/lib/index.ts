@@ -223,3 +223,4 @@ export * from './product/short-name/product-short-name';
 // export * from './odata/odata.service';
 export * from './bitrix/bitrix.service';
 export * from './order/basket-item-actuality.service';
+export * from './offer/offer.facade';

@@ -1,0 +1,57 @@
+<div class="p-4">
+	<!-- Большая картинка -->
+	<div class="w-full h-40 bg-gray-100 flex items-center justify-center mb-2">
+		<img
+			[src]="mainImage"
+			alt="main"
+			class="max-h-40 max-w-full object-contain"
+			*ngIf="mainImage; else noImg"
+		/>
+		<ng-template #noImg>
+			<div class="text-gray-400 text-4xl flex flex-col items-center">
+				<i class="fa fa-image mb-2"></i>
+				<span>Нет фото</span>
+			</div>
+		</ng-template>
+	</div>
+	<!-- Миниатюры -->
+	<div class="grid grid-cols-4 gap-2 mb-4">
+		<img
+			*ngFor="let img of gallery"
+			[src]="img"
+			class="rounded border bg-white h-12 w-12 object-cover"
+			alt="thumb"
+		/>
+	</div>
+	<!-- Аккордеон КОМПЛЕКТЫ -->
+	<div class="bg-white rounded shadow p-2">
+		<button (click)="showKits = !showKits" class="flex items-center w-full text-left">
+			<span class="font-bold text-blue-900 text-base">КОМПЛЕКТЫ {{ kits.length }}</span>
+			<i class="fa ml-auto" [ngClass]="showKits ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+		</button>
+		<div *ngIf="showKits" class="mt-2">
+			<div class="text-xs text-gray-500 mb-1 flex items-center">
+				<span
+					class="bg-gray-200 rounded-full w-3 h-3 mr-2 flex items-center justify-center"
+				>
+					<i class="fa fa-circle text-green-600 text-xs"></i>
+				</span>
+				группа аналогов 1
+			</div>
+			<ul>
+				<li *ngFor="let kit of visibleKits" class="flex items-center gap-2 mb-1">
+					<i class="fa fa-circle text-green-500"></i>
+					<span class="font-bold text-xs text-gray-800">ZF</span>
+					<span class="text-xs">{{ kit.text }}</span>
+				</li>
+			</ul>
+			<button
+				*ngIf="hiddenKitsCount > 0 && !showAllKits"
+				(click)="showAllKits = true"
+				class="text-blue-500 text-xs mt-2 hover:underline"
+			>
+				показать остальные комплекты {{ hiddenKitsCount }}
+			</button>
+		</div>
+	</div>
+</div>

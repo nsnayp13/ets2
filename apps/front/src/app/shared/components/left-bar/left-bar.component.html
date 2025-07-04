@@ -1,0 +1,143 @@
+<div class="left-bar">
+	<!-- Мобильная кнопка для открытия панели -->
+	<div class="lg:hidden mb-4">
+		<lib-button
+			[class]="
+				'w-full bg-ets-color text-white hover:bg-blue-900 transition-colors duration-200'
+			"
+			(click)="togglePanel()"
+		>
+			<i class="fa fa-filter mr-2"></i>
+			{{ isPanelOpen ? 'Скрыть фильтры' : 'Показать фильтры' }}
+		</lib-button>
+	</div>
+
+	<!-- Основная панель фильтров -->
+	<div
+		[class]="
+			'left-bar-content bg-white border border-gray-200 rounded-lg shadow-sm transition-all duration-300 ' +
+			(isPanelOpen ? 'block' : 'hidden lg:block')
+		"
+	>
+		<!-- Заголовок панели -->
+		<div class="p-4 border-b border-gray-200">
+			<h3 class="text-lg font-semibold text-black-900 flex items-center">
+				<i class="fa fa-filter mr-2 text-ets-color"></i>
+				Фильтры предложений
+			</h3>
+		</div>
+
+		<!-- Содержимое панели -->
+		<div class="p-4 space-y-6">
+			<!-- Поиск -->
+			<div class="space-y-2">
+				<label class="block text-sm font-medium text-black-900">Поиск</label>
+				<lib-search-input placeholder="Поиск по предложениям..."></lib-search-input>
+			</div>
+
+			<!-- Категории -->
+			<div class="space-y-3">
+				<h4 class="text-sm font-medium text-black-900 flex items-center">
+					<i class="fa fa-tags mr-2 text-blue-500"></i>
+					Категории
+				</h4>
+				<div
+					class="space-y-2 max-h-48 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100"
+				>
+					<div
+						*ngFor="let category of categories"
+						class="flex items-center justify-between p-2 hover:bg-gray-50 rounded-md transition-colors duration-150"
+					>
+						<div class="flex items-center space-x-2">
+							<lib-checkbox [id]="'category-' + category.id"></lib-checkbox>
+							<label
+								[for]="'category-' + category.id"
+								class="text-sm text-black-900 cursor-pointer flex-1"
+							>
+								{{ category.label }}
+							</label>
+						</div>
+						<span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+							{{ category.count }}
+						</span>
+					</div>
+				</div>
+			</div>
+
+			<!-- Диапазон цен -->
+			<div class="space-y-3">
+				<h4 class="text-sm font-medium text-black-900 flex items-center">
+					<i class="fa fa-ruble-sign mr-2 text-green-500"></i>
+					Диапазон цен
+				</h4>
+				<lib-select placeholder="Выберите диапазон цен"></lib-select>
+			</div>
+
+			<!-- Статус предложений -->
+			<div class="space-y-3">
+				<h4 class="text-sm font-medium text-black-900 flex items-center">
+					<i class="fa fa-info-circle mr-2 text-yellow-500"></i>
+					Статус предложений
+				</h4>
+				<lib-select placeholder="Выберите статус"></lib-select>
+			</div>
+
+			<!-- Кнопки управления -->
+			<div class="space-y-3 pt-4 border-t border-gray-200">
+				<lib-button
+					[class]="
+						'w-full bg-ets-color text-white hover:bg-blue-900 transition-colors duration-200'
+					"
+					(click)="applyFilters()"
+				>
+					<i class="fa fa-check mr-2"></i>
+					Применить фильтры
+				</lib-button>
+
+				<lib-button
+					[class]="
+						'w-full bg-gray-100 text-black-900 hover:bg-gray-200 transition-colors duration-200'
+					"
+					(click)="resetFilters()"
+				>
+					<i class="fa fa-times mr-2"></i>
+					Сбросить фильтры
+				</lib-button>
+			</div>
+
+			<!-- Информация о выбранных фильтрах -->
+			<div
+				*ngIf="
+					selectedCategories.length > 0 ||
+					searchQuery ||
+					selectedPriceRange !== 'all' ||
+					selectedStatus !== 'all'
+				"
+				class="bg-blue-50 border border-blue-200 rounded-md p-3"
+			>
+				<h5 class="text-sm font-medium text-blue-900 mb-2 flex items-center">
+					<i class="fa fa-info-circle mr-2"></i>
+					Активные фильтры:
+				</h5>
+				<div class="space-y-1 text-xs text-blue-800">
+					<div *ngIf="searchQuery">
+						<strong>Поиск:</strong>
+						"{{ searchQuery }}"
+					</div>
+					<div *ngIf="selectedCategories.length > 0">
+						<strong>Категории:</strong>
+						{{ selectedCategories.length }} выбрано
+					</div>
+					<div *ngIf="selectedPriceRange !== 'all'">
+						<strong>Цена:</strong>
+						{{ getSelectedPriceRangeLabel() }}
+					</div>
+					<div *ngIf="selectedStatus !== 'all'">
+						<strong>Статус:</strong>
+						{{ getSelectedStatusLabel() }}
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>

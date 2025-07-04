@@ -54,6 +54,8 @@ import { GraphQLContextInterceptor } from './graphql-context.interceptor';
 			context: ({ req, res }) => {
 				return { req, res };
 			},
+			playground: process.env.NODE_ENV === 'development',
+			introspection: process.env.NODE_ENV === 'development',
 		}),
 		JwtModule.register({
 			global: true,

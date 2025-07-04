@@ -21,7 +21,7 @@ import { AuthGuard } from '../guards/auth.guard';
 
 export class SignInDto {
 	@ApiProperty({
-		example: 'test@etsgroup.ru',
+		example: 'ivanov@etsgroup.ru',
 		type: 'string',
 		description: 'email',
 		required: true,
@@ -36,7 +36,7 @@ export class SignInDto {
 
 export class SignUpDto {
 	@ApiProperty({
-		example: 'test@etsgroup.ru',
+		example: 'ivanov@etsgroup.ru',
 		type: 'string',
 		description: 'email',
 		required: true,

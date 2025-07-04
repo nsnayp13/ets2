@@ -147,6 +147,27 @@ export type KitWithQnt = {
   stockType?: Maybe<StockType>;
 };
 
+export type LoyaltyReportStatDto = {
+  __typename?: 'LoyaltyReportStatDto';
+  article: Scalars['String']['output'];
+  brand: Scalars['String']['output'];
+  department_id: Scalars['Float']['output'];
+  enabled: Scalars['Boolean']['output'];
+  id: Scalars['String']['output'];
+  loayltyProductId: Scalars['String']['output'];
+  name: Scalars['String']['output'];
+  param: Scalars['String']['output'];
+  price: Scalars['Float']['output'];
+  priceWirksam?: Maybe<Scalars['Float']['output']>;
+  qtyReserve: Scalars['Float']['output'];
+  qtyReserveTransit: Scalars['Float']['output'];
+  qtyTransit: Scalars['Float']['output'];
+  rest: Scalars['Float']['output'];
+  selfmade: Scalars['Boolean']['output'];
+  stat: Array<Scalars['Int']['output']>;
+  statRealIds: Array<Array<Scalars['Int']['output']>>;
+};
+
 export type Mutation = {
   __typename?: 'Mutation';
   addItemToBasket: Scalars['Boolean']['output'];
@@ -360,6 +381,7 @@ export type Query = {
   basket?: Maybe<BasketModel>;
   baskets: Array<BasketModel>;
   kits: Array<Kit>;
+  loyaltyReportStat: Array<LoyaltyReportStatDto>;
   offers: Array<OfferCalculated>;
   orders: Array<Order>;
   partner: Partner;

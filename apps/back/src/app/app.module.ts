@@ -12,6 +12,7 @@ import { ProductController } from './controller/product.controller';
 import { OfferController } from './controller/offer.controller';
 import { CallController } from './controller/call.controller';
 import { AuthController } from './controller/auth.controller';
+import { LoyaltyController } from './controller/loyalty.controller';
 import { ScheduleModule } from '@nestjs/schedule';
 import { CacheModule } from '@nestjs/cache-manager';
 import { HttpModule } from '@nestjs/axios';
@@ -39,6 +40,7 @@ import { jwtConstants } from './jwt/constants';
 import { JwtService } from './jwt/jwt.service';
 import { AppGateway } from './app.gateway';
 import { GraphQLContextInterceptor } from './graphql-context.interceptor';
+import { LoyaltyResolver } from './resolver/loyalty.resolver';
 
 @Module({
 	imports: [
@@ -88,6 +90,7 @@ import { GraphQLContextInterceptor } from './graphql-context.interceptor';
 		RealizationController,
 		ContractorController,
 		DepartmentController,
+		LoyaltyController,
 	],
 	providers: [
 		AuthService,
@@ -104,6 +107,7 @@ import { GraphQLContextInterceptor } from './graphql-context.interceptor';
 		AlternativeResolver,
 		BasketResolver,
 		RealizationResolver,
+		LoyaltyResolver,
 		AppGateway,
 		GraphQLContextInterceptor,
 	],

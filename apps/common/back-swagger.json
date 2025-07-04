@@ -794,6 +794,31 @@
           "Department (Partner)"
         ]
       }
+    },
+    "/api/loyalty/report_stat": {
+      "get": {
+        "operationId": "LoyaltyController_reportStat",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Статистика получена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoyaltyReportStatDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Статистика по остаткам и заказам сувенирки за последние полгода",
+        "tags": [
+          "Loyalty"
+        ]
+      }
     }
   },
   "info": {
@@ -1632,6 +1657,10 @@
             "description": "ИНН"
           }
         }
+      },
+      "LoyaltyReportStatDto": {
+        "type": "object",
+        "properties": {}
       }
     }
   }

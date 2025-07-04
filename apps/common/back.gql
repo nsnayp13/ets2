@@ -125,6 +125,26 @@ type KitWithQnt {
   stockType: StockType
 }
 
+type LoyaltyReportStatDto {
+  article: String!
+  brand: String!
+  department_id: Float!
+  enabled: Boolean!
+  id: String!
+  loayltyProductId: String!
+  name: String!
+  param: String!
+  price: Float!
+  priceWirksam: Float
+  qtyReserve: Float!
+  qtyReserveTransit: Float!
+  qtyTransit: Float!
+  rest: Float!
+  selfmade: Boolean!
+  stat: [Int!]!
+  statRealIds: [[Int!]!]!
+}
+
 type Mutation {
   addItemToBasket(basketId: Float!, hitId: Float!, offerId: Float!, price: Float!, qty: Float!): Boolean!
   createBasket(title: String!, visible: Boolean!): BasketModel!
@@ -290,6 +310,7 @@ type Query {
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
   kits(productId: Float!): [Kit!]!
+  loyaltyReportStat: [LoyaltyReportStatDto!]!
   offers(basketId: Float, hitId: Float!, productId: Float!): [OfferCalculated!]!
   orders: [Order!]!
   partner(id: Int!): Partner!

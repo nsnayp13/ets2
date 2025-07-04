@@ -1,11 +1,11 @@
 import { ApiBody, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Body, Controller, Post } from '@nestjs/common';
-import { OfferService, OfferFilterDto } from '@ets/service';
+import { OfferFacade, OfferFilterDto } from '@ets/service';
 
 @ApiTags('offer')
 @Controller('offer')
 export class OfferController {
-	constructor(private offerService: OfferService) {}
+	constructor(private offerFacade: OfferFacade) {}
 
 	@ApiResponse({
 		status: 201,
@@ -19,7 +19,7 @@ export class OfferController {
 	})
 	@Post('filter')
 	async filter(@Body() filter: OfferFilterDto): Promise<any> {
-		const offers = await this.offerService.offerFacade.filter(filter);
+		const offers = await this.offerFacade.filter(filter);
 		if (offers.length > 0) {
 			//return this.offerService.getCalculatedOffers(offers);
 		}

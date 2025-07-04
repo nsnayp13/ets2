@@ -1,8 +1,7 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { AccountEntity, BasketService, BasketModel } from '@ets/service';
+import { AccountEntity, BasketService, BasketModel, UserEntity } from '@ets/service';
 import { UseGuards } from '@nestjs/common';
-
-import { AccountCtx } from '../decorators/context.decorator';
+import { AccountCtx, UserCtx } from '../decorators/context.decorator';
 import { AuthGuard } from '../guards/auth.guard';
 
 @Resolver(() => BasketModel)
@@ -41,7 +40,16 @@ export class BasketResolver {
 		@Args('qty') qty: number,
 		@Args('price') price: number,
 		@AccountCtx() account: AccountEntity,
+		@UserCtx() user: UserEntity,
 	): Promise<boolean> {
-		return this.basketService.addItem(account, basketId, offerId, hitId, qty, price);
+		return this.basketService.addItemWithChecks(
+			account,
+			user,
+			basketId,
+			offerId,
+			hitId,
+			qty,
+			price,
+		);
 	}
 }

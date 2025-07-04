@@ -11,7 +11,7 @@ import { Loaded } from '@mikro-orm/core';
 @Injectable()
 export class OfferService {
 	constructor(
-		public offerFacade: OfferFacade,
+		private offerFacade: OfferFacade,
 		private offerCalculationService: OfferCalculationService,
 	) {}
 

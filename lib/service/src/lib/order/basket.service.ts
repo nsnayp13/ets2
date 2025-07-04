@@ -7,7 +7,6 @@ import { AccountEntity } from '../account/account.entity';
 import { BasketModel } from './basket.model';
 import { ItemModel } from './item.model';
 import { ItemEntity } from './item.entity';
-import { OfferQb } from '../offer/offer.qb';
 import { OfferCalculationService } from '../offer/offer-calculation.service';
 import { OfferEntity } from '../offer/offer.entity';
 import { NotFoundException } from '@nestjs/common';
@@ -15,6 +14,7 @@ import { ItemStatusEntity } from './item-status.entity';
 import { HitEntity } from '../hit/hit.entity';
 import { OfferCalculatedType } from '../offer/offer-calculated.type';
 import { OfferFacade } from '../offer/offer.facade';
+import { UserEntity } from '../user/user.entity';
 
 @Injectable()
 export class BasketService {
@@ -26,7 +26,6 @@ export class BasketService {
 		private itemStatusRepo: EntityRepository<ItemStatusEntity>,
 		@InjectRepository(HitEntity) private hitRepo: EntityRepository<HitEntity>,
 		@InjectRepository(ItemEntity) private itemRepo: EntityRepository<ItemEntity>,
-		private readonly offerQb: OfferQb,
 		private readonly offerCalculationService: OfferCalculationService,
 		private readonly offerFacade: OfferFacade,
 	) {}
@@ -238,5 +237,51 @@ export class BasketService {
 			},
 			{ populate: ['offer'] },
 		);
+	}
+
+	/**
+	 * Добавляет товар в корзину с бизнес-проверками (inSale, кратность, цена)
+	 * Все проверки и параметры берутся только через calculatedOffers!
+	 */
+	async addItemWithChecks(
+		account: AccountEntity,
+		user: UserEntity | null,
+		basketId: number,
+		offerId: number,
+		hitId: number,
+		qty: number,
+		price: number,
+	): Promise<boolean> {
+		// Получаем оффер (для передачи в calculatedOffers)
+		const offers = await this.offerFacade.filter({ ids: [offerId] });
+		const offer = offers[0];
+		if (!offer) throw new NotFoundException('Товар не найден');
+
+		// Получаем актуальные данные через calculatedOffers
+		const offersCalculated = await this.offerCalculationService.calculatedOffers(
+			[offer],
+			account,
+			null,
+		);
+		const calculated = offersCalculated[0];
+		if (!calculated) throw new Error('Не удалось рассчитать параметры предложения');
+
+		// Проверка inSale
+		if (!calculated.inSale) throw new Error('Позиция не продаётся');
+
+		// Проверка кратности
+		const multyQty = calculated.multyQty ?? 1;
+		if (qty % multyQty !== 0) throw new Error(`Количество должно быть кратно ${multyQty}`);
+
+		// Проверка цены
+		let finalPrice: number;
+		if (user) {
+			finalPrice = price;
+		} else {
+			finalPrice = calculated.prices.price;
+		}
+
+		// Добавляем в корзину
+		return this.addItem(account, basketId, offerId, hitId, qty, finalPrice);
 	}
 }

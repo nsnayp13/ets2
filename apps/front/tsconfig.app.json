@@ -12,5 +12,11 @@
 		"src/**/*.spec.ts",
 		"**/*.stories.ts",
 		"**/*.stories.js"
-	]
+	],
+	"angularCompilerOptions": {
+		"enableI18nLegacyMessageIdFormat": false,
+		"strictInjectionParameters": true,
+		"strictInputAccessModifiers": true,
+		"strictTemplates": true
+	}
 }

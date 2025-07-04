@@ -19,7 +19,7 @@ export class OfferController {
 	})
 	@Post('filter')
 	async filter(@Body() filter: OfferFilterDto): Promise<any> {
-		const offers = await this.offerService.filter(filter);
+		const offers = await this.offerService.offerFacade.filter(filter);
 		if (offers.length > 0) {
 			//return this.offerService.getCalculatedOffers(offers);
 		}

@@ -1,10 +1,14 @@
-import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import { Entity, ManyToOne, PrimaryKey, Property, OneToMany } from '@mikro-orm/core';
 import { PriceListEntity } from '../testEntity/price-list.entity';
 import { ProductEntity } from '../product/product.entity';
+import { Collection } from '@mikro-orm/core';
+import { ItemEntity } from '../order/item.entity';
+import { EntityRepositoryType } from '@mikro-orm/core';
+import { OfferRepository } from './offer.repository';
 
 // import {HitOffer} from './HitOffer';
 
-@Entity({ schema: 'prdt', tableName: 'offer' })
+@Entity({ schema: 'prdt', tableName: 'offer', repository: () => OfferRepository })
 export class OfferEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: number;
@@ -48,7 +52,7 @@ export class OfferEntity {
 	// @Property({columnType: 'numeric', nullable: true})
 	// pricePurchase ?: string;
 
-	@Property({ nullable: true })
+	@Property({ nullable: true, type: 'numeric' })
 	minPrice?: number | null;
 
 	// @Property({nullable: true})
@@ -63,9 +67,11 @@ export class OfferEntity {
 	@Property({ default: 1, nullable: false })
 	multQtySale = 1;
 
-	// @OneToMany(() => Item, (item) => item.offer)
-	// items = new Collection<Item>(this);
-	//
+	@OneToMany(() => ItemEntity, item => item.offer)
+	items = new Collection<ItemEntity>(this);
+
 	// @OneToMany(() => HitOffer, (item) => item.offer)
 	// hitOffers = new Collection<HitOffer>(this);
+
+	[EntityRepositoryType]?: OfferRepository;
 }

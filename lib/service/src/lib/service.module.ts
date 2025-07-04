@@ -47,6 +47,7 @@ import { UserExtService } from './user-ext/user-ext.service';
 import { PeriodService } from './utils/period.service';
 import { BasketItemActualityService } from './order/basket-item-actuality.service';
 import { UserExtMapper } from './user-ext/user-ext.mapper';
+import { OfferFacade } from './offer/offer.facade';
 
 @Module({
 	imports: [MikroOrmModule.forFeature(ALL_ENTITIES)],
@@ -91,6 +92,8 @@ import { UserExtMapper } from './user-ext/user-ext.mapper';
 		// Mappers
 		UserMapper,
 		UserExtMapper,
+
+		OfferFacade,
 	],
 	exports: [
 		MikroOrmModule,
@@ -134,6 +137,8 @@ import { UserExtMapper } from './user-ext/user-ext.mapper';
 		// Mappers
 		UserMapper,
 		UserExtMapper,
+
+		OfferFacade,
 	],
 })
 export class ServiceModule {}

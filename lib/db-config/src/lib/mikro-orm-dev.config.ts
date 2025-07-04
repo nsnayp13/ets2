@@ -5,9 +5,7 @@ import * as process from 'process';
 import * as dotenv from 'dotenv';
 import * as path from 'path';
 import * as fs from 'fs';
-import {
-	ALL_ENTITIES
-} from '@ets/service';
+import { ALL_ENTITIES } from '@ets/service';
 
 let envPath = process.env.LOCAL_ROOT_PATH
 	? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env')
@@ -18,7 +16,8 @@ if (!fs.existsSync(envPath)) {
 
 dotenv.config({ path: envPath, override: true });
 
-console.log(envPath);
+console.log('Environment file:', envPath);
+console.log('NODE_ENV:', process.env.NODE_ENV);
 
 /* @description ТОЛЬКО ДЛЯ ЛОКАЛЬНОЙ РАЗРАБОТКИ */
 export const microOrmConfigDev: Options = {
@@ -45,7 +44,7 @@ export const microOrmConfigDev: Options = {
 	//   defaultSeeder: 'DatabaseSeeder',
 	//   fileName: (className: string) => className,
 	// },
-	debug: true, //config.env === 'development',
+	debug: process.env.NODE_ENV === 'development',
 };
 
 export default microOrmConfigDev;

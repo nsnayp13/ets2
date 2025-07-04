@@ -818,7 +818,7 @@
         "properties": {
           "email": {
             "type": "string",
-            "example": "test@etsgroup.ru",
+            "example": "ivanov@etsgroup.ru",
             "description": "email"
           },
           "password": {
@@ -837,7 +837,7 @@
         "properties": {
           "email": {
             "type": "string",
-            "example": "test@etsgroup.ru",
+            "example": "ivanov@etsgroup.ru",
             "description": "email"
           },
           "password": {

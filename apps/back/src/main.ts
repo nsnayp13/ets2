@@ -62,16 +62,18 @@ async function bootstrap() {
 	const graphqlInterceptor = app.get(GraphQLContextInterceptor);
 	app.useGlobalInterceptors(graphqlInterceptor);
 
-	app.use(
-		// Paths you want to protect with basic auth
-		'/api/swagger*',
-		basicAuth({
-			challenge: true,
-			users: {
-				sadmin: 'Idhf4374',
-			},
-		}),
-	);
+	if (process.env.NODE_ENV === 'production') {
+		app.use(
+			// Paths you want to protect with basic auth
+			'/api/swagger*',
+			basicAuth({
+				challenge: true,
+				users: {
+					sadmin: 'Idhf4374',
+				},
+			}),
+		);
+	}
 
 	console.log('process.env.PORT', process.env.PORT);
 	// console.log('environment.port', environment.PORT);

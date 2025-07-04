@@ -1,0 +1,140 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TabsComponent } from '@ui/components/tabs/tabs.component';
+import {
+	Offer,
+	OffersListComponent,
+} from '../../../shared/components/offers-list/offers-list.component';
+import { OffersLeftPanelComponent } from './offers-left-panel/offers-left-panel.component';
+
+@Component({
+	selector: 'ets-offers-page',
+	imports: [CommonModule, TabsComponent, OffersListComponent, OffersLeftPanelComponent],
+	templateUrl: './offers-page.component.html',
+	styleUrl: './offers-page.component.scss',
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	standalone: true,
+})
+export class OffersPageComponent {
+	public mockOffers: Offer[] = [
+		{
+			id: 1,
+			logo: 'logo-zf.svg',
+			brand: 'ZF',
+			partNumber: '1315202037',
+			name: 'Вал первичный',
+			location: 'ETC 187 Москва',
+			qty: 8,
+			weight: 7.7,
+			price: 24140,
+			available: true,
+			imagesCount: 4,
+		},
+		{
+			id: 2,
+			logo: 'logo-zf.svg',
+			brand: 'ZF',
+			partNumber: '1315202037',
+			name: 'Вал первичный',
+			location: 'ETC 574 Набережные Челны',
+			qty: 1,
+			weight: 7.7,
+			price: 24140,
+			available: true,
+			imagesCount: 4,
+		},
+		{
+			id: 3,
+			logo: 'logo-zf.svg',
+			brand: 'ZF',
+			partNumber: '1315202037',
+			name: 'Вал первичный',
+			location: 'ETC 624 Челябинск',
+			qty: 2,
+			weight: 7.7,
+			price: 24140,
+			available: true,
+			imagesCount: 4,
+		},
+		{
+			id: 4,
+			logo: 'logo-zf.svg',
+			brand: 'ZF',
+			partNumber: '1315202037',
+			name: 'Вал первичный',
+			location: 'ETC 305 Екатеринбург',
+			qty: 2,
+			weight: 7.7,
+			price: 25951,
+			available: true,
+			imagesCount: 4,
+		},
+		{
+			id: 5,
+			logo: 'logo-zf.svg',
+			brand: 'ZF',
+			partNumber: '1315202037',
+			name: 'Вал первичный',
+			location: 'ETC 480 Краснодар',
+			qty: 2,
+			weight: 7.7,
+			price: 24140,
+			available: true,
+			imagesCount: 5,
+		},
+	];
+
+	public tabsData = [
+		{
+			title: 'Предложения',
+			content: 'Демо-контент для вкладки "Предложения".',
+			mainImage: {
+				src: 'https://via.placeholder.com/300x200?text=Main+Image',
+				description: '1316202025 ZF Вал первичный 57 Т.',
+			},
+			gallery: [
+				'https://via.placeholder.com/60x60?text=1',
+				'https://via.placeholder.com/60x60?text=2',
+				'https://via.placeholder.com/60x60?text=3',
+				'https://via.placeholder.com/60x60?text=4',
+				'https://via.placeholder.com/60x60?text=5',
+				'https://via.placeholder.com/60x60?text=6',
+				'https://via.placeholder.com/60x60?text=7',
+				'https://via.placeholder.com/60x60?text=8',
+			],
+			kits: [
+				{ title: 'ZF 1316202025 Вал первичный 57 Т.', content: 'группа аналогов 1' },
+				{ title: 'Комплект 2', content: 'Описание комплекта 2' },
+				{ title: 'Комплект 3', content: 'Описание комплекта 3' },
+				{ title: 'Комплект 4', content: 'Описание комплекта 4' },
+				{ title: 'Комплект 5', content: 'Описание комплекта 5' },
+				{ title: 'Комплект 6', content: 'Описание комплекта 6' },
+			],
+			kitsList: [
+				{ icon: 'green', text: 'ZF 1316202025 Вал первичный 57 Т.' },
+				{ icon: 'green', text: 'Комплект 2' },
+				{ icon: 'green', text: 'Комплект 3' },
+				{ icon: 'green', text: 'Комплект 4' },
+				{ icon: 'green', text: 'Комплект 5' },
+				{ icon: 'green', text: 'Комплект 6' },
+			],
+			offers: this.mockOffers,
+		},
+		{
+			title: 'Каталоги',
+			content: 'Демо-контент для вкладки "Каталоги".',
+		},
+		{
+			title: 'Тех.инфо',
+			content: 'Демо-контент для вкладки "Тех.инфо".',
+		},
+		{
+			title: 'Спрос',
+			content: 'Демо-контент для вкладки "Спрос".',
+		},
+	];
+
+	public isSidebarOpen = false;
+
+	showLeftPanelMobile = false;
+}

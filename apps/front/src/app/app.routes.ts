@@ -25,7 +25,7 @@ export const appRoutes: Route[] = [
 	{
 		path: '',
 		component: FullLayoutsComponent,
-		canActivate: [AuthGuard],
+		// canActivate: [AuthGuard],
 		children: [
 			{
 				path: 'admin',

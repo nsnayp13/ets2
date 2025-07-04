@@ -3,28 +3,39 @@
 	<ng-template #tabContent let-item>
 		<ng-container *ngIf="item.title === 'Предложения'; else defaultTabContent">
 			<div class="offers-tab-row flex w-full relative">
-				<!-- Левая панель скрыта -->
-				<!--
+				<!-- Левая панель: desktop всегда видна, mobile — скрыта -->
 				<div
-					class="bg-white shadow-2xl z-10 h-full transition-transform duration-300 ease-in-out w-[320px] min-w-[220px] max-w-[380px] flex-shrink-0 md:translate-x-0 md:static md:block fixed top-0 left-0 md:relative translate-x-[-100%] md:w-[320px] md:min-w-[220px] md:max-w-[380px] md:h-auto hidden md:block"
-					[ngClass]="{
-						block: isSidebarOpen,
-						fixed: isSidebarOpen,
-						'!hidden': isSidebarOpen,
-						'!block md:block': !isSidebarOpen,
-					}"
+					class="bg-white shadow-2xl z-10 h-full transition-transform duration-300 ease-in-out w-[320px] min-w-[220px] max-w-[380px] flex-shrink-0 hidden md:block"
 				>
-					<button
-						class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 md:hidden"
-						(click)="isSidebarOpen = false"
-					>
-						<i class="fa fa-times text-2xl"></i>
-					</button>
 					<ets-offers-left-panel></ets-offers-left-panel>
 				</div>
-				-->
 
-				<!--				<div>{{ item.offers | json }}</div>-->
+				<!-- Левая панель для мобильной версии (выезжающая) -->
+				<div
+					class="fixed inset-0 z-40 bg-black bg-opacity-40 flex md:hidden"
+					*ngIf="showLeftPanelMobile"
+				>
+					<div
+						class="bg-white shadow-2xl h-full w-[90vw] max-w-[380px] min-w-[220px] relative animate-slide-in-left"
+					>
+						<ets-offers-left-panel></ets-offers-left-panel>
+						<!-- Кнопка закрытия -->
+						<button
+							(click)="showLeftPanelMobile = false"
+							class="absolute top-2 right-2 text-gray-500 text-2xl"
+						>
+							<i class="fa fa-times"></i>
+						</button>
+					</div>
+				</div>
+
+				<!-- Иконка для открытия левой панели на мобильной версии -->
+				<button
+					class="fixed left-4 bottom-4 z-50 bg-gray-400 bg-opacity-90 rounded-full w-12 h-12 flex items-center justify-center shadow-lg md:hidden"
+					(click)="showLeftPanelMobile = true"
+				>
+					<i class="fa fa-info text-white text-2xl"></i>
+				</button>
 
 				<!-- Правая область -->
 				<div class="offers-tab-col offers-tab-col--right flex-1 w-full">

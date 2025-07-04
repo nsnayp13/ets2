@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TabsComponent } from '@ui/components/tabs/tabs.component';
-import { OffersListComponent } from '../../../shared/components/offers-list';
+import {
+	Offer,
+	OffersListComponent,
+} from '../../../shared/components/offers-list/offers-list.component';
 import { OffersLeftPanelComponent } from './offers-left-panel/offers-left-panel.component';
-import { Offer } from '../../../shared/components/offers-list/offers-list.component';
 
 @Component({
 	selector: 'ets-offers-page',
@@ -133,4 +135,6 @@ export class OffersPageComponent {
 	];
 
 	public isSidebarOpen = false;
+
+	showLeftPanelMobile = false;
 }

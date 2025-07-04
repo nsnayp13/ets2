@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { NgClass, NgForOf, NgIf, CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, NgForOf, NgIf } from '@angular/common';
 
 /**
  * Модель предложения для правой панели
@@ -20,7 +20,7 @@ export interface Offer {
 
 @Component({
 	selector: 'ets-offers-list',
-	imports: [NgForOf, NgIf, NgClass, CurrencyPipe, DecimalPipe],
+	imports: [NgForOf, NgIf, CurrencyPipe],
 	templateUrl: './offers-list.component.html',
 	styleUrl: './offers-list.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,9 +33,9 @@ export class OffersListComponent {
 	/** Показывать ли все предложения */
 	public showAll = false;
 
-	/** Скрыть/показать остальные предложения */
+	/** Переключает отображение всех предложений */
 	public toggleShowAll(): void {
-		this.showAll = true;
+		this.showAll = !this.showAll;
 	}
 
 	/** Возвращает видимые предложения */

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { TabsComponent } from '@ui/components/tabs/tabs.component';
 import {
 	Offer,
@@ -9,7 +10,13 @@ import { OffersLeftPanelComponent } from './offers-left-panel/offers-left-panel.
 
 @Component({
 	selector: 'ets-offers-page',
-	imports: [CommonModule, TabsComponent, OffersListComponent, OffersLeftPanelComponent],
+	imports: [
+		CommonModule,
+		FormsModule,
+		TabsComponent,
+		OffersListComponent,
+		OffersLeftPanelComponent,
+	],
 	templateUrl: './offers-page.component.html',
 	styleUrl: './offers-page.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -137,4 +144,27 @@ export class OffersPageComponent {
 	public isSidebarOpen = false;
 
 	showLeftPanelMobile = false;
+
+	/** Состояние расширенного FAB */
+	public isFabExpanded = false;
+
+	/** Переключает состояние расширенного FAB */
+	public toggleFabExpanded(): void {
+		this.isFabExpanded = !this.isFabExpanded;
+	}
+
+	/** Переключает фильтры */
+	public toggleFilters(): void {
+		// TODO: Реализовать логику фильтров
+	}
+
+	/** Открывает поиск */
+	public openSearch(): void {
+		// TODO: Реализовать логику поиска
+	}
+
+	/** Переключает состояние левой панели на мобильной версии */
+	public toggleLeftPanelMobile(): void {
+		this.showLeftPanelMobile = !this.showLeftPanelMobile;
+	}
 }

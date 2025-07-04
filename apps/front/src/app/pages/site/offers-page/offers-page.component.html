@@ -2,7 +2,7 @@
 	<ng-template #tab let-item>{{ item.title }}</ng-template>
 	<ng-template #tabContent let-item>
 		<ng-container *ngIf="item.title === 'Предложения'; else defaultTabContent">
-			<div class="offers-tab-row flex w-full relative">
+			<div class="offers-tab-row flex w-full">
 				<!-- Левая панель: desktop всегда видна, mobile — скрыта -->
 				<div
 					class="bg-white shadow-2xl z-10 h-full transition-transform duration-300 ease-in-out w-[320px] min-w-[220px] max-w-[380px] flex-shrink-0 hidden md:block"
@@ -12,33 +12,36 @@
 
 				<!-- Левая панель для мобильной версии (выезжающая) -->
 				<div
-					class="fixed inset-0 z-40 bg-black bg-opacity-40 flex md:hidden"
+					class="mobile-panel-overlay z-100 md:hidden"
 					*ngIf="showLeftPanelMobile"
+					(click)="toggleLeftPanelMobile()"
 				>
-					<div
-						class="bg-white shadow-2xl h-full w-[90vw] max-w-[380px] min-w-[220px] relative animate-slide-in-left"
-					>
+					<div class="mobile-panel-content" (click)="$event.stopPropagation()">
 						<ets-offers-left-panel></ets-offers-left-panel>
+
 						<!-- Кнопка закрытия -->
 						<button
-							(click)="showLeftPanelMobile = false"
-							class="absolute top-2 right-2 text-gray-500 text-2xl"
+							(click)="toggleLeftPanelMobile()"
+							class="absolute top-2 right-2 text-gray-500 text-2xl hover:text-gray-700 transition-colors"
+							title="Закрыть панель"
 						>
 							<i class="fa fa-times"></i>
 						</button>
 					</div>
 				</div>
 
-				<!-- Иконка для открытия левой панели на мобильной версии -->
-				<button
-					class="fixed left-4 bottom-4 z-50 bg-gray-400 bg-opacity-90 rounded-full w-12 h-12 flex items-center justify-center shadow-lg md:hidden"
-					(click)="showLeftPanelMobile = true"
-				>
-					<i class="fa fa-info text-white text-2xl"></i>
-				</button>
-
 				<!-- Правая область -->
-				<div class="offers-tab-col offers-tab-col--right flex-1 w-full">
+				<div class="relative offers-tab-col offers-tab-col--right flex-1 w-full">
+					<!-- Иконка для открытия/закрытия левой панели на мобильной версии -->
+					<button
+						*ngIf="!showLeftPanelMobile"
+						class="absolute left-0 bottom-[26%] z-50 w-10 h-8 flex items-center justify-center md:hidden fab-expand"
+						(click)="toggleLeftPanelMobile()"
+						title="Открыть панель"
+					>
+						<i class="fa fa-info"></i>
+					</button>
+
 					<ets-offers-list [offers]="item.offers"></ets-offers-list>
 				</div>
 			</div>

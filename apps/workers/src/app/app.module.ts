@@ -17,6 +17,7 @@ import {
 	RealizationService,
 	LoyaltyService,
 	BonusCalculationService,
+	CallService,
 } from '@ets/service';
 import { BitrixProcessor } from './bitrix.processor';
 import { CallProcessor } from './call.processor';
@@ -36,6 +37,10 @@ import { BonusProcessor } from './bonus.processor';
 
 		BullModule.registerQueue({
 			name: 'ORDERS',
+		}),
+
+		BullModule.registerQueue({
+			name: BULL_QUEUES.CALL,
 		}),
 
 		BullModule.registerQueue({
@@ -70,6 +75,7 @@ import { BonusProcessor } from './bonus.processor';
 		RealizationService,
 		LoyaltyService,
 		BonusCalculationService,
+		CallService,
 	],
 })
 export class AppModule {}

@@ -22,7 +22,7 @@ import { DiscountBrandEntity } from './entity/discount-brand.entity';
 import { AccountEntity } from './account/account.entity';
 import { RealizationEntity } from './realization/realization.entity';
 import { RealizationProductEntity } from './realization-product/realization-product.entity';
-import { CallEntity } from './entity/call.entity';
+import { CallEntity } from './call/call.entity';
 import { ClientResponsibleMonthHistoryEntity } from './client/client-responsible-report/client-responsible-month-history.entity';
 import { MeetingEntity } from './client/meeting.entity';
 import { ClientResponsibleReportEntity } from './client/client-responsible-report/client-responsible-report.entity';
@@ -61,6 +61,7 @@ import { BonusPersonRewardEntity } from './bonus/bonus-person-reward.entity';
 import { BonusPromocodeEntity } from './bonus/bonus-promocode.entity';
 import { BonusRewardTypeEntity } from './bonus/bonus-reward-type.entity';
 import { BonusWithdrawEntity } from './bonus/bonus-withdraw.entity';
+import { CallStatusEntity } from './call/call-status.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -88,6 +89,7 @@ export const ALL_ENTITIES = [
 	RealizationEntity,
 	RealizationProductEntity,
 	CallEntity,
+	CallStatusEntity,
 	ClientResponsibleMonthHistoryEntity,
 	MeetingEntity,
 	ClientResponsibleReportEntity,

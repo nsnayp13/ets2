@@ -1,6 +1,6 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 
-import { ClientEntity } from './client.entity';
+import { ClientEntity } from '../entity/client.entity';
 import { UserEntity } from '../user/user.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'calls' })
@@ -11,7 +11,7 @@ export class CallEntity {
 	@Property({ columnType: 'int8', nullable: true })
 	phoneNumber?: string;
 
-	@Property({ length: 6, nullable: true, fieldName: 'dc' })
+	@Property({ type: Date, length: 6, nullable: true, fieldName: 'dc' })
 	dateCreate?: Date;
 
 	@Property({ nullable: true })
@@ -59,6 +59,6 @@ export class CallEntity {
 	@ManyToOne({ entity: () => ClientEntity, nullable: true, fieldName: 'company_department_id' })
 	client: ClientEntity | null;
 
-	@Property({ columnType: 'text', nullable: true })
+	@Property({ type: String, columnType: 'text', nullable: true })
 	utm?: string;
 }

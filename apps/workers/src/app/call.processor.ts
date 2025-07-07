@@ -3,7 +3,16 @@ import { Job } from 'bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import { CallEntity, LEAD_STATUS, LeadEntity, LeadService } from '@ets/service';
+import {
+	CallEntity,
+	LEAD_STATUS,
+	LeadEntity,
+	LeadService,
+	CallService,
+	AccountEntity,
+} from '@ets/service';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
 
 @Processor(BULL_QUEUES.CALL)
 export class CallProcessor extends WorkerHost {
@@ -12,15 +21,41 @@ export class CallProcessor extends WorkerHost {
 	constructor(
 		private em: EntityManager,
 		private leadService: LeadService,
+		private callService: CallService,
+		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQ: Queue,
 	) {
 		super();
 	}
 
 	@CreateRequestContext()
 	async process(job: Job): Promise<any> {
-		if (job.name === 'mango-event') {
+		// Получаем данные из новой структуры
+		const jobData = job.data;
+		const eventDto = jobData.eventDto;
+		const payload = jobData.payload || eventDto.payload;
+
+		// Определяем тип задачи по имени или содержимому
+		if (job.name === 'call') {
+			return this.processCallEvent(job);
+		} else if (payload.type === 'mango-event') {
 			return this.mangoEventProcess(job);
+		} else if (payload.type === 'megafon') {
+			return this.megafonEventProcess(job);
+		} else if (payload.type === 'aster' && payload.dst === '734') {
+			await this.bitrixQ.add('yaDirectCall', { phoneNumber: payload.src });
+			return false;
 		}
+
+		throw new Error(`Неизвестный тип задачи: ${job.name}`);
+	}
+
+	async processCallEvent(job: Job) {
+		// Обработка стандартного call события
+		const { eventDto } = job.data;
+		console.log('Processing standard call event:', eventDto);
+
+		// Здесь можно добавить логику обработки стандартного call события
+		return { processed: true, eventId: eventDto.id };
 	}
 
 	async mangoEventProcess(job: Job) {
@@ -31,8 +66,8 @@ export class CallProcessor extends WorkerHost {
 		dateAfter.setHours(dateStart.getHours() - 4);
 		const call = await this.em.getRepository(CallEntity).findOne({
 			phoneNumber: callerNumber,
-			dateCreate: { $gte: dateStart },
-		});
+			dc: { $gte: dateStart },
+		} as any);
 		if (call) {
 			const utm = `${utmSource}|${utmMedium}`;
 
@@ -57,5 +92,27 @@ export class CallProcessor extends WorkerHost {
 			return { callId: call?.id };
 		}
 		return 'call not found';
+	}
+
+	async megafonEventProcess(job: Job) {
+		const payload = job.data.payload;
+		const phone = this.callService.formatPhoneNumber(payload.phone);
+
+		// Поиск клиента по номеру телефона
+		const companyDepartment = await this.callService['findClientByPhone'](phone);
+		const account = await this.em
+			.getRepository(AccountEntity)
+			.findOne({ phone: parseInt(phone) });
+
+		// Если клиент не найден, отправляем в Bitrix
+		if (!companyDepartment && !account) {
+			await this.bitrixQ.add('unknownPhone', {
+				phoneNumber: phone,
+				incoming: payload.type === 'in',
+			});
+		}
+
+		// Обработка звонка
+		return await this.callService.processMegafonCall(payload);
 	}
 }

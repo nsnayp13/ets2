@@ -15,7 +15,7 @@ import { ClientContractorEntity } from './client-contractor.entity';
 import { PartnerEntity } from '../department/partner.entity';
 import { UserEntity } from '../user/user.entity';
 import { ClientInfoEntity } from '../client/client-info.entity';
-import { CallEntity } from './call.entity';
+import { CallEntity } from '../call/call.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'company_department' })
 export class ClientEntity {

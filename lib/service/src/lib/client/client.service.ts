@@ -7,7 +7,7 @@ import { AddressEntity } from '../entity/address.entity';
 import { ClientQb } from './client.qb';
 import { UserEntity } from '../user/user.entity';
 import { ClientResponsibleMonthHistoryEntity } from './client-responsible-report/client-responsible-month-history.entity';
-import { CallEntity } from '../entity/call.entity';
+import { CallEntity } from '../call/call.entity';
 import { MeetingEntity } from './meeting.entity';
 import { RealizationEntity } from '../realization/realization.entity';
 import { RealizationService } from '../realization/realization.service';

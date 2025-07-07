@@ -33,6 +33,15 @@ export * from './call-provider/call-provider.dto';
 export * from './call-provider/call-provider.entity';
 export * from './call-provider/call-provider.service';
 
+// Call module
+export * from './call/call.service';
+
+// Event module
+export * from './event/event.dto';
+
+// Utils module
+export * from './utils/date.utils';
+
 // Client module
 // export * from './client/client.controller';
 export * from './client/client-filter.dto';
@@ -73,7 +82,7 @@ export * from './department/partner.model';
 
 // Entity module
 export * from './entity/address.entity';
-export * from './entity/call.entity';
+export * from './call/call.entity';
 export * from './entity/client-account.entity';
 export * from './entity/client-address.entity';
 export * from './entity/client-contact.entity';

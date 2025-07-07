@@ -819,6 +819,41 @@
           "Loyalty"
         ]
       }
+    },
+    "/api/event/catch": {
+      "post": {
+        "operationId": "EventController_catch",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Данные события для обработки",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Событие успешно обработано",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации данных"
+          }
+        },
+        "tags": [
+          "events"
+        ]
+      }
     }
   },
   "info": {
@@ -1681,6 +1716,39 @@
       "LoyaltyReportStatDto": {
         "type": "object",
         "properties": {}
+      },
+      "EventDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Тип события"
+          },
+          "domain": {
+            "type": "string",
+            "enum": [
+              "order",
+              "realization",
+              "hitProduct",
+              "call",
+              "hit",
+              "zabbix",
+              "transcribe",
+              "requestCallback"
+            ],
+            "description": "Домен события"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Данные события"
+          }
+        },
+        "required": [
+          "type",
+          "domain",
+          "payload"
+        ]
       }
     }
   }

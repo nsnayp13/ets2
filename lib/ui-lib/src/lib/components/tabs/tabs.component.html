@@ -21,8 +21,26 @@
 
 <div class="pt-4">
 	<ng-container *ngIf="data?.length">
-		<ng-container
-			*ngTemplateOutlet="tabContentTemplate; context: { $implicit: data[activeTabIndex] }"
-		></ng-container>
+		<!-- При destroyOnChange=true: полностью удаляем/создаем DOM элементы через *ngIf -->
+		<ng-container *ngIf="destroyOnChange">
+			<ng-container *ngFor="let item of data; let i = index">
+				<div *ngIf="activeTabIndex === i">
+					<ng-container
+						*ngTemplateOutlet="tabContentTemplate; context: { $implicit: item }"
+					></ng-container>
+				</div>
+			</ng-container>
+		</ng-container>
+
+		<!-- При destroyOnChange=false: скрываем неактивные табы через [hidden], но DOM остается -->
+		<ng-container *ngIf="!destroyOnChange">
+			<ng-container *ngFor="let item of data; let i = index">
+				<div [hidden]="activeTabIndex !== i">
+					<ng-container
+						*ngTemplateOutlet="tabContentTemplate; context: { $implicit: item }"
+					></ng-container>
+				</div>
+			</ng-container>
+		</ng-container>
 	</ng-container>
 </div>

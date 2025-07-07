@@ -54,6 +54,13 @@ import { LoyaltyProductImagesEntity } from './loyalty/loyalty-product-images.ent
 import { JwtRefreshTokenEntity } from './jwt/jwt-refresh-token.entity';
 import { ProductPriceEntity } from './product/price/product-price.entity';
 import { UserTgEntity } from './user/user-tg.entity';
+import { BonusPersonEntity } from './bonus/bonus-person.entity';
+import { BonusPersonBrandRateEntity } from './bonus/bonus-person-brand-rate.entity';
+import { BonusPersonDepartmentEntity } from './bonus/bonus-person-department.entity';
+import { BonusPersonRewardEntity } from './bonus/bonus-person-reward.entity';
+import { BonusPromocodeEntity } from './bonus/bonus-promocode.entity';
+import { BonusRewardTypeEntity } from './bonus/bonus-reward-type.entity';
+import { BonusWithdrawEntity } from './bonus/bonus-withdraw.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -112,4 +119,11 @@ export const ALL_ENTITIES = [
 	JwtRefreshTokenEntity,
 	ProductPriceEntity,
 	UserTgEntity,
+	BonusPersonEntity,
+	BonusPersonBrandRateEntity,
+	BonusPersonDepartmentEntity,
+	BonusPersonRewardEntity,
+	BonusPromocodeEntity,
+	BonusRewardTypeEntity,
+	BonusWithdrawEntity,
 ];

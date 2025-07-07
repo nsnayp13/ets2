@@ -1517,6 +1517,11 @@
             ],
             "description": "ID авторов документов"
           },
+          "id": {
+            "type": "number",
+            "description": "ID реализации",
+            "example": 123
+          },
           "period": {
             "description": "Период фильтрации",
             "example": [
@@ -1533,6 +1538,11 @@
             "type": "boolean",
             "description": "Только рабочие дни",
             "example": true
+          },
+          "docName": {
+            "type": "string",
+            "description": "Название документа",
+            "example": "Документ-001"
           }
         }
       },
@@ -1600,6 +1610,11 @@
             ],
             "description": "ID авторов документов"
           },
+          "id": {
+            "type": "number",
+            "description": "ID реализации",
+            "example": 123
+          },
           "period": {
             "description": "Период фильтрации",
             "example": [
@@ -1616,6 +1631,11 @@
             "type": "boolean",
             "description": "Только рабочие дни",
             "example": true
+          },
+          "docName": {
+            "type": "string",
+            "description": "Название документа",
+            "example": "Документ-001"
           },
           "groupBy": {
             "type": "string",

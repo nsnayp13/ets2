@@ -2,6 +2,7 @@ import { Collection, Entity, OneToMany, OneToOne, PrimaryKey, Property } from '@
 
 import { ClientContactEntity } from './client-contact.entity';
 import { ContactPhoneEntity } from './contact-phone.entity';
+import { BonusPersonEntity } from '../bonus/bonus-person.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'contact_person' })
 export class ContactEntity {
@@ -57,6 +58,6 @@ export class ContactEntity {
 	@OneToMany(() => ContactPhoneEntity, phone => phone.contact)
 	phones = new Collection<ContactPhoneEntity>(this);
 
-	// @OneToOne({ entity: () => BonusPerson, ref: true, mappedBy: 'contactPerson' })
-	// bonusPerson!: Ref<BonusPerson>;
+	@OneToOne({ entity: () => BonusPersonEntity, mappedBy: 'contactPerson' })
+	bonusPerson?: BonusPersonEntity;
 }

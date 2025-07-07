@@ -1,8 +1,18 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, IsOptional, IsString, IsBoolean } from 'class-validator';
+import { IsArray, IsOptional, IsString, IsBoolean, IsNumber } from 'class-validator';
 import { RealizationProductFilterDto } from '../realization-product/realization-product-filter.dto';
 
 export class RealizationFilterDto extends RealizationProductFilterDto {
+	@ApiProperty({
+		description: 'ID реализации',
+		required: false,
+		type: Number,
+		example: 123,
+	})
+	@IsOptional()
+	@IsNumber()
+	id?: number;
+
 	@ApiProperty({
 		description: 'Период фильтрации',
 		required: false,
@@ -23,4 +33,14 @@ export class RealizationFilterDto extends RealizationProductFilterDto {
 	@IsOptional()
 	@IsBoolean()
 	onlyWorkDays?: boolean;
+
+	@ApiProperty({
+		description: 'Название документа',
+		required: false,
+		type: String,
+		example: 'Документ-001',
+	})
+	@IsOptional()
+	@IsString()
+	docName?: string;
 }

@@ -188,6 +188,15 @@ export * from './testEntity/discount.entity';
 export * from './testEntity/multiplicity-sale-template.entity';
 export * from './testEntity/partner-map.entity';
 
+// Bonus module
+export * from './bonus/bonus-person.entity';
+export * from './bonus/bonus-person-brand-rate.entity';
+export * from './bonus/bonus-person-department.entity';
+export * from './bonus/bonus-person-reward.entity';
+export * from './bonus/bonus-promocode.entity';
+export * from './bonus/bonus-reward-type.entity';
+export * from './bonus/bonus-withdraw.entity';
+
 // User module
 export * from './user/manager.service';
 export * from './user/user.dto';

@@ -63,6 +63,11 @@ export class ClientService {
 		}
 	}
 
+	async getCompanyDepartment(account: AccountEntity): Promise<ClientEntity | null> {
+		const client = await this.getClientByAccount(account);
+		return client || null;
+	}
+
 	async getAddresses(client: ClientEntity): Promise<AddressEntity[]> {
 		return this.addressRepo.find({ clientAddress: { client } });
 	}

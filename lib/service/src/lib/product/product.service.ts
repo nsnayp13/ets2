@@ -14,12 +14,15 @@ import { ComplexReplaceService } from '../complex/complex-replace.service';
 import { AssociatedService } from '../associated/associated.service';
 import { OfferService } from '../offer/offer.service';
 import { ProductStockService } from './stock/product-stock.service';
+import { ProductTypeEntity } from '../testEntity/product-type.entity';
 
 @Injectable()
 export class ProductService {
 	constructor(
 		private readonly em: EntityManager,
 		@InjectRepository(ProductEntity) private productRepo: EntityRepository<ProductEntity>,
+		@InjectRepository(ProductTypeEntity)
+		private productTypeRepo: EntityRepository<ProductTypeEntity>,
 		private offerQb: OfferQb,
 		private basketService: BasketService,
 		private hitService: HitService,
@@ -31,8 +34,17 @@ export class ProductService {
 		private productStockService: ProductStockService,
 	) {}
 
-	getRepo() {
+	getRepo(): EntityRepository<ProductEntity> {
 		return this.productRepo;
+	}
+
+	// Методы для работы со спец группами (аналог specialGroupRepo)
+	async getSpecialGroupIsSale(): Promise<ProductTypeEntity> {
+		return this.productTypeRepo.findOneOrFail(1);
+	}
+
+	async getSpecialGroupStar(): Promise<ProductTypeEntity> {
+		return this.productTypeRepo.findOneOrFail(2);
 	}
 
 	// async searchByOem(oem: string): Promise<ProductEntity[]> {

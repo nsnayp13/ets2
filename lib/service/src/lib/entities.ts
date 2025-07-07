@@ -16,6 +16,8 @@ import { DepartmentEntity } from './entity/department.entity';
 import { BrandEntity } from './testEntity/brand.entity';
 import { PartnerEntity } from './department/partner.entity';
 import { ProductEntity } from './product/product.entity';
+import { ProductTypeEntity } from './testEntity/product-type.entity';
+import { ProductImageEntity } from './product/image/product-image.entity';
 import { OfferEntity } from './offer/offer.entity';
 import { PartnerMapEntity } from './testEntity/partner-map.entity';
 import { DiscountBrandEntity } from './entity/discount-brand.entity';
@@ -32,6 +34,7 @@ import { AvitoLocationsEntity } from './avito/avito-locations.entity';
 import { OrderEntity } from './order/order.entity';
 import { ItemEntity } from './order/item.entity';
 import { HitEntity } from './hit/hit.entity';
+import { HitOffer } from './hit/hit-offer.entity';
 import { ComponentEntity } from './rights/component.entity';
 import { RoleEntity } from './rights/role.entity';
 import { ComponentUserEntity } from './rights/component-user.entity';
@@ -62,6 +65,8 @@ import { BonusPromocodeEntity } from './bonus/bonus-promocode.entity';
 import { BonusRewardTypeEntity } from './bonus/bonus-reward-type.entity';
 import { BonusWithdrawEntity } from './bonus/bonus-withdraw.entity';
 import { CallStatusEntity } from './call/call-status.entity';
+import { TaskEntity } from './task/task.entity';
+import { TaskTypeEntity } from './task/task-type.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -82,6 +87,8 @@ export const ALL_ENTITIES = [
 	BrandEntity,
 	PartnerEntity,
 	ProductEntity,
+	ProductTypeEntity,
+	ProductImageEntity,
 	OfferEntity,
 	PartnerMapEntity,
 	DiscountBrandEntity,
@@ -99,6 +106,7 @@ export const ALL_ENTITIES = [
 	OrderEntity,
 	ItemEntity,
 	HitEntity,
+	HitOffer,
 	ComponentEntity,
 	RoleEntity,
 	ComponentUserEntity,
@@ -128,4 +136,6 @@ export const ALL_ENTITIES = [
 	BonusPromocodeEntity,
 	BonusRewardTypeEntity,
 	BonusWithdrawEntity,
+	TaskEntity,
+	TaskTypeEntity,
 ];

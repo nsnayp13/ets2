@@ -34,3 +34,48 @@ export function parseProviderDate(dateString: string): Date {
 	}
 	throw new Error(`Неверный формат даты: ${dateString}`);
 }
+
+/**
+ * Добавляет указанное количество часов к дате
+ * @param date - исходная дата
+ * @param hours - количество часов для добавления (может быть отрицательным)
+ * @returns новая дата
+ */
+export function addHours(date: Date, hours: number): Date {
+	const result = new Date(date);
+	result.setHours(result.getHours() + hours);
+	return result;
+}
+
+/**
+ * Вычисляет разность между двумя датами в минутах
+ * @param date1 - первая дата
+ * @param date2 - вторая дата
+ * @returns разность в минутах
+ */
+export function diffInMinutes(date1: Date, date2: Date): number {
+	const diffMs = Math.abs(date1.getTime() - date2.getTime());
+	return Math.floor(diffMs / (1000 * 60));
+}
+
+/**
+ * Устанавливает время даты на начало дня (00:00:00.000)
+ * @param date - исходная дата
+ * @returns дата с началом дня
+ */
+export function startOfDay(date: Date): Date {
+	const result = new Date(date);
+	result.setHours(0, 0, 0, 0);
+	return result;
+}
+
+/**
+ * Устанавливает время даты на конец дня (23:59:59.999)
+ * @param date - исходная дата
+ * @returns дата с концом дня
+ */
+export function endOfDay(date: Date): Date {
+	const result = new Date(date);
+	result.setHours(23, 59, 59, 999);
+	return result;
+}

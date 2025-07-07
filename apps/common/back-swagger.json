@@ -820,6 +820,21 @@
         ]
       }
     },
+    "/api/loyalty/product_wirksam": {
+      "get": {
+        "operationId": "LoyaltyController_productWirksam",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Продукты Wirksam получены"
+          }
+        },
+        "summary": "Получение продуктов Wirksam для клиента",
+        "tags": [
+          "Loyalty"
+        ]
+      }
+    },
     "/api/event/catch": {
       "post": {
         "operationId": "EventController_catch",

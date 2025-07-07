@@ -196,6 +196,7 @@ export * from './testEntity/cross-group.entity';
 export * from './testEntity/discount.entity';
 export * from './testEntity/multiplicity-sale-template.entity';
 export * from './testEntity/partner-map.entity';
+export * from './testEntity/product-type.entity';
 
 // Bonus module
 export * from './bonus/bonus-person.entity';
@@ -206,6 +207,12 @@ export * from './bonus/bonus-promocode.entity';
 export * from './bonus/bonus-reward-type.entity';
 export * from './bonus/bonus-withdraw.entity';
 export * from './bonus/bonus-calculation.service';
+
+// Task module
+export * from './task/task.entity';
+export * from './task/task-type.entity';
+export * from './task/task.service';
+export * from './task/task.qb';
 
 // User module
 export * from './user/manager.service';

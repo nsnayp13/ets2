@@ -29,6 +29,7 @@ import { AssociatedService } from './associated/associated.service';
 import { ProductStockService } from './product/stock/product-stock.service';
 import { LoyaltyService } from './loyalty/loyalty.service';
 import { ProductService } from './product/product.service';
+import { TaskService } from './task/task.service';
 
 import { ItemService } from './order/item.service';
 
@@ -38,6 +39,7 @@ import { ClientQb } from './client/client.qb';
 import { HitQb } from './hit/hit.qb';
 import { ProductQb } from './product/product.qb';
 import { KitQb } from './kit/kit.qb';
+import { TaskQb } from './task/task.qb';
 
 // Mappers
 import { UserMapper } from './user/user.mapper';
@@ -81,6 +83,7 @@ import { OfferFacade } from './offer/offer.facade';
 		OfferCalculationService,
 		ItemService,
 		BasketItemActualityService,
+		TaskService,
 
 		// Query Builders
 		OfferQb,
@@ -88,6 +91,7 @@ import { OfferFacade } from './offer/offer.facade';
 		HitQb,
 		ProductQb,
 		KitQb,
+		TaskQb,
 
 		// Mappers
 		UserMapper,
@@ -126,6 +130,7 @@ import { OfferFacade } from './offer/offer.facade';
 		OfferCalculationService,
 		ItemService,
 		BasketItemActualityService,
+		TaskService,
 
 		// Query Builders
 		OfferQb,
@@ -133,6 +138,7 @@ import { OfferFacade } from './offer/offer.facade';
 		HitQb,
 		ProductQb,
 		KitQb,
+		TaskQb,
 
 		// Mappers
 		UserMapper,

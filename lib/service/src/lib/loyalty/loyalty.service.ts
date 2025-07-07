@@ -12,6 +12,8 @@ import { BrandEntity } from '../testEntity/brand.entity';
 import { LoyaltyReportStatDto } from './loyalty-report-stat.dto';
 import { BonusPersonEntity } from '../bonus/bonus-person.entity';
 import { LoyaltyProductOrderEntity } from './loyalty-product-order.entity';
+import { LoyaltyProductEntity } from './loyalty-product.entity';
+import { PartnerMapEntity } from '../testEntity/partner-map.entity';
 
 @Injectable()
 export class LoyaltyService {
@@ -315,5 +317,82 @@ export class LoyaltyService {
 			}
 		}
 		return data;
+	}
+
+	/**
+	 * Получает продукты Wirksam для клиента
+	 */
+	async productWirksam(account: AccountEntity): Promise<any[]> {
+		// Получаем клиента с департаментом
+		const accountWithClient = await this.em.findOne(AccountEntity, account.id, {
+			populate: ['clientAccount.client.department'],
+		});
+
+		if (!accountWithClient?.clientAccount?.client) {
+			throw new Error('no department customer found');
+		}
+
+		const client = accountWithClient.clientAccount.client;
+
+		const departmentMap = await this.em.find(
+			PartnerMapEntity,
+			{},
+			{ populate: ['from', 'to'] },
+		);
+		const department = client.department;
+
+		const srokFromMoscow = departmentMap.find(
+			d => d.from.id === 1 && d.to.id === department.id,
+		)?.srok;
+
+		const products = await this.em
+			.createQueryBuilder(LoyaltyProductEntity)
+			.leftJoinAndSelect('images', 'images')
+			.leftJoinAndSelect('loyaltyProductParams', 'loyaltyProductParams')
+			.leftJoinAndSelect('loyaltyProductParams.product', 'product')
+			.leftJoinAndSelect('product.loyaltyOffers', 'offers')
+			.leftJoinAndSelect('offers.department', 'department')
+			.leftJoinAndSelect('product.brand', 'brand')
+			.andWhere({
+				basketProgram: true,
+				loyaltyProductParams: {
+					product: {
+						loyaltyOffers: {
+							department: {
+								$or: [{ warehouseCode: department.warehouseCode }, { id: 1 }],
+							},
+							qty: { $gt: 0 },
+						},
+					},
+				},
+			})
+			.orderBy({ basketProgramMinSum: 'asc', images: { id: 'asc' } })
+			.getResult();
+
+		return products.map(i => ({
+			name: i.name,
+			description: i.description,
+			basketProgramMinSum: i.basketProgramMinSum,
+			images: i.images.getItems().map(im => ({ path: im.path })),
+			loyaltyProductParams: i.loyaltyProductParams.getItems().map(lp => {
+				let srok = 0;
+
+				if (lp.product.loyaltyOffers.getItems().length === 1) {
+					if (lp.product.loyaltyOffers.getItems()[0].department.id !== department.id) {
+						srok = srokFromMoscow as number;
+					}
+				}
+
+				return {
+					srok: srok,
+					id: lp.id,
+					paramValue: lp.paramValue,
+					product: {
+						oem: lp.product.oem,
+						code: lp.product.brand.code,
+					},
+				};
+			}),
+		}));
 	}
 }

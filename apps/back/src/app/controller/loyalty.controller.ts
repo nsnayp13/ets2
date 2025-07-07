@@ -16,4 +16,11 @@ export class LoyaltyController {
 	async reportStat(@AccountCtx() _account: AccountEntity): Promise<LoyaltyReportStatDto[]> {
 		return await this.loyaltyService.getReportStat();
 	}
+
+	@Get('product_wirksam')
+	@ApiOperation({ summary: 'Получение продуктов Wirksam для клиента' })
+	@ApiResponse({ status: 200, description: 'Продукты Wirksam получены' })
+	async productWirksam(@AccountCtx() account: AccountEntity): Promise<any[]> {
+		return await this.loyaltyService.productWirksam(account);
+	}
 }

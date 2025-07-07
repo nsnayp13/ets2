@@ -10,6 +10,8 @@ import { PartnerEntity } from '../department/partner.entity';
 import { AccountEntity } from '../account/account.entity';
 import { BrandEntity } from '../testEntity/brand.entity';
 import { LoyaltyReportStatDto } from './loyalty-report-stat.dto';
+import { BonusPersonEntity } from '../bonus/bonus-person.entity';
+import { LoyaltyProductOrderEntity } from './loyalty-product-order.entity';
 
 @Injectable()
 export class LoyaltyService {
@@ -85,6 +87,121 @@ export class LoyaltyService {
 			loyalty,
 			brandRates,
 		};
+	}
+
+	/**
+	 * Получает бонусного человека по фильтру
+	 */
+	async getBonusPesonByFilter(filter: {
+		realizationId?: number;
+		id?: number;
+	}): Promise<BonusPersonEntity | null> {
+		const { realizationId, id } = filter;
+
+		if (id) {
+			return this.em.findOne(BonusPersonEntity, { id: id.toString() });
+		}
+
+		if (realizationId) {
+			return this.em.findOne(BonusPersonEntity, {
+				contactPerson: {
+					clientContact: {
+						client: {
+							clientContractors: {
+								contractor: {
+									realizations: { id: realizationId },
+								},
+							},
+						},
+					},
+				},
+			});
+		}
+
+		return null;
+	}
+
+	/**
+	 * Получает программу лояльности по фильтру
+	 */
+	async getLoyaltyByFilter(filter: {
+		id?: number;
+		realizationId?: number;
+	}): Promise<LoyaltyEntity | null> {
+		const { id, realizationId } = filter;
+
+		if (id) {
+			return this.em.findOne(LoyaltyEntity, { id });
+		}
+
+		if (realizationId) {
+			return this.em.findOne(LoyaltyEntity, {
+				company: {
+					client: {
+						clientContractors: {
+							contractor: {
+								realizations: { id: realizationId },
+							},
+						},
+					},
+				},
+			});
+		}
+
+		return null;
+	}
+
+	/**
+	 * Получает статистику заказов лояльности
+	 */
+	async getLoyaltyOrderStat(periodFilter: { period: [Date, Date] }): Promise<any[]> {
+		const loyaltyOrders = await this.em.find(
+			LoyaltyProductOrderEntity,
+			{
+				order: {
+					dateCreate: {
+						$gte: periodFilter.period[0],
+						$lte: periodFilter.period[1],
+					},
+				},
+			},
+			{
+				populate: [
+					'loyaltyProductParam.loyaltyProduct',
+					'order.account.clientAccount.client.company',
+					'order.account.clientAccount.client.department',
+					'order.account.clientAccount.client.responsible',
+					'order.items.offer.product.brand',
+				],
+				orderBy: [{ order: { id: 'desc' } }],
+			},
+		);
+
+		return loyaltyOrders.map(lo => ({
+			id: lo.id,
+			price: lo.price,
+			qty: lo.qty,
+			loyaltyProductParam: {
+				id: lo.loyaltyProductParam.id,
+				name: lo.loyaltyProductParam.loyaltyProduct.name,
+				param: lo.loyaltyProductParam.paramValue,
+			},
+			company: {
+				id: lo.order.account?.clientAccount?.client?.company?.id,
+				name: lo.order.account?.clientAccount?.client?.company?.name,
+				responsibleId: lo.order.account?.clientAccount?.client?.responsible?.id,
+				departmentId: lo.order.account?.clientAccount?.client?.department?.id,
+			},
+			order: {
+				dateCreate: lo.order.dateCreate,
+				id: lo.order.id,
+				sumWirksam: lo.order.items
+					.getItems()
+					.filter(i => i.offer?.product.brand.id === 344903)
+					.reduce((acc, i) => (acc += +i.price * +(i.qty as number)), 0),
+			},
+			type: lo.price > 0 ? 1 : 2,
+		}));
 	}
 
 	/**

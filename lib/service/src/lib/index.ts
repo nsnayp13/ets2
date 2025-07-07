@@ -196,6 +196,7 @@ export * from './bonus/bonus-person-reward.entity';
 export * from './bonus/bonus-promocode.entity';
 export * from './bonus/bonus-reward-type.entity';
 export * from './bonus/bonus-withdraw.entity';
+export * from './bonus/bonus-calculation.service';
 
 // User module
 export * from './user/manager.service';

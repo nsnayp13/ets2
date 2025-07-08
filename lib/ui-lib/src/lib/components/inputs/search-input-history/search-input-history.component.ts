@@ -23,6 +23,7 @@ import {
 } from '../../../../../../../apps/common/back-gql/graphql';
 import { BehaviorSubject, distinctUntilChanged, Observable } from 'rxjs';
 import { CircleStatusComponent } from '../../circle-status/circle-status.component';
+import { Router } from '@angular/router';
 
 @Component({
 	selector: 'lib-search-input-history',
@@ -55,7 +56,10 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	@Input() searchHistoryValues$!: Observable<ProductHitHistory[]>;
 	@Output() searchHistoryProduct = new EventEmitter<unknown>();
 
-	constructor(private cdr: ChangeDetectorRef) {}
+	constructor(
+		private cdr: ChangeDetectorRef,
+		private router: Router,
+	) {}
 
 	public hasValue = false;
 
@@ -75,8 +79,41 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 		if (changes['searchValues$'] && changes['searchValues$'].currentValue) {
 			changes['searchValues$']?.currentValue.subscribe((value: any) => {
 				this.searchResults$.next(value || []);
+
+				// Автоматический переход при однозначном совпадении
+				if (value && value.length === 1) {
+					this.navigateToProduct(value[0]);
+				}
 			});
 		}
+	}
+
+	/**
+	 * Создает URL для страницы offers
+	 */
+	createOffersUrl(product: ProductSearch | ProductHitHistory): string {
+		const brand = product.brand?.toUpperCase() || '';
+		const oem = product.oem || '';
+
+		return `/offers/${brand}/${oem}`;
+	}
+
+	/**
+	 * Переходит на страницу товара
+	 */
+	navigateToProduct(product: ProductSearch | ProductHitHistory): void {
+		const url = this.createOffersUrl(product);
+		this.router.navigate([url]);
+		this.hideDropdown('search');
+		this.hideDropdown('history');
+		this.searchControl.setValue('');
+	}
+
+	/**
+	 * Обработчик клика по элементу в выпадающем списке
+	 */
+	onProductClick(product: ProductSearch | ProductHitHistory): void {
+		this.navigateToProduct(product);
 	}
 
 	clearSearch() {

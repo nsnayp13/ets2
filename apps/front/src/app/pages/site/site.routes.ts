@@ -68,7 +68,17 @@ export const siteRoutes: Route[] = [
 	},
 	{
 		path: 'offers',
-		loadComponent: () =>
-			import('./offers-page/offers-page.component').then(m => m.OffersPageComponent),
+		children: [
+			{
+				path: '',
+				loadComponent: () =>
+					import('./offers-page/offers-page.component').then(m => m.OffersPageComponent),
+			},
+			{
+				path: ':brand/:oem',
+				loadComponent: () =>
+					import('./offers-page/offers-page.component').then(m => m.OffersPageComponent),
+			},
+		],
 	},
 ];

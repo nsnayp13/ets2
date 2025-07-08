@@ -1,3 +1,16 @@
+<!-- Отображение параметров из URL -->
+<div *ngIf="brand && oem" class="mb-4 p-4 bg-blue-50 border-l-4 border-blue-500 rounded">
+	<div class="flex items-center">
+		<i class="fa fa-info-circle text-blue-500 mr-2"></i>
+		<span class="text-sm text-blue-700">
+			Просмотр товара:
+			<strong>{{ brand.toUpperCase() }}</strong>
+			/
+			<strong>{{ oem }}</strong>
+		</span>
+	</div>
+</div>
+
 <lib-tabs
 	[data]="tabsData"
 	[destroyOnChange]="true"

@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TabsComponent } from '@ui/components/tabs/tabs.component';
 import {
 	Offer,
@@ -47,8 +48,16 @@ interface TabChangeEvent {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
-export class OffersPageComponent {
-	constructor(private logger: LoggerService) {}
+export class OffersPageComponent implements OnInit {
+	constructor(
+		private logger: LoggerService,
+		private route: ActivatedRoute,
+		private router: Router,
+	) {}
+
+	// Параметры из URL
+	public brand: string | null = null;
+	public oem: string | null = null;
 
 	public mockOffers: Offer[] = [
 		{
@@ -223,5 +232,35 @@ export class OffersPageComponent {
 			fromIndex: event.previousIndex,
 			toIndex: event.newIndex,
 		});
+	}
+
+	ngOnInit(): void {
+		// Получаем параметры из URL
+		this.route.params.subscribe(params => {
+			this.brand = params['brand'] || null;
+			this.oem = params['oem'] || null;
+
+			if (this.brand && this.oem) {
+				this.logger.info('Offers page with params:', { brand: this.brand, oem: this.oem });
+				// Здесь можно загрузить данные для конкретного товара
+				this.loadProductData(this.brand, this.oem);
+			} else {
+				this.logger.info('Offers page without params - showing default content');
+			}
+		});
+	}
+
+	/**
+	 * Загружает данные для конкретного товара по brand и oem
+	 */
+	private loadProductData(brand: string, oem: string): void {
+		// Здесь должна быть логика загрузки данных для конкретного товара
+		// Например, вызов API для получения информации о товаре
+		this.logger.info(`Loading product data for brand: ${brand}, oem: ${oem}`);
+
+		// Обновляем заголовок страницы с информацией о товаре
+		if (this.tabsData.length > 0 && this.tabsData[0].mainImage) {
+			this.tabsData[0].mainImage.description = `${oem} ${brand.toUpperCase()} ${this.tabsData[0].mainImage.description.split(' ').slice(2).join(' ')}`;
+		}
 	}
 }

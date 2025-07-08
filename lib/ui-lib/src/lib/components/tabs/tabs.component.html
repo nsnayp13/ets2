@@ -1,28 +1,29 @@
-<div class="text-sm font-medium text-center text-gray-500 border-b border-gray-200">
-	<ul class="flex flex-wrap -mb-px">
-		<li *ngFor="let item of data; let i = index" class="mr-2">
-			<a
-				href="#"
-				(click)="setActiveTab(i, $event)"
-				class="inline-block p-4 border-b-2 rounded-t-lg transition-all duration-300"
-				[ngClass]="{
-					'text-blue-600 border-blue-600': activeTabIndex === i,
-					'hover:text-gray-600 hover:border-gray-300 border-transparent':
-						activeTabIndex !== i,
-				}"
-			>
-				<ng-container
-					*ngTemplateOutlet="tabTemplate; context: { $implicit: item }"
-				></ng-container>
-			</a>
-		</li>
-	</ul>
-</div>
+<div class="tabs-container">
+	<!-- Заголовки табов с горизонтальным скроллом -->
+	<lib-custom-scroll [direction]="'horizontal'">
+		<div class="text-sm">
+			<ul class="flex border-b border-gray-200">
+				<li *ngFor="let item of data; let i = index; trackBy: trackByIndex" class="mr-1">
+					<button
+						(click)="setActiveTab(i)"
+						class="inline-block p-4 border-b-2 font-medium text-sm leading-tight uppercase tracking-wider"
+						[class]="activeTabIndex === i ? 'active-tab' : 'inactive-tab'"
+					>
+						<ng-container
+							*ngTemplateOutlet="tabTemplate; context: { $implicit: item }"
+						></ng-container>
+					</button>
+				</li>
+			</ul>
+		</div>
+	</lib-custom-scroll>
 
-<div class="pt-4">
-	<ng-container *ngIf="data?.length">
-		<ng-container
-			*ngTemplateOutlet="tabContentTemplate; context: { $implicit: data[activeTabIndex] }"
-		></ng-container>
-	</ng-container>
+	<!-- Контент табов с вертикальным скроллом -->
+	<lib-custom-scroll [maxHeight]="height || 'none'" [direction]="'vertical'">
+		<ng-container *ngIf="data?.length && data[activeTabIndex]">
+			<ng-container
+				*ngTemplateOutlet="tabContentTemplate; context: { $implicit: data[activeTabIndex] }"
+			></ng-container>
+		</ng-container>
+	</lib-custom-scroll>
 </div>

@@ -1,21 +1,55 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { TabsComponent } from '@ui/components/tabs/tabs.component';
 import {
 	Offer,
 	OffersListComponent,
 } from '../../../shared/components/offers-list/offers-list.component';
 import { OffersLeftPanelComponent } from './offers-left-panel/offers-left-panel.component';
+import { LoggerService } from '../../../core/services/logger.service';
+import { CustomScrollComponent } from '@ui/components/custom-scroll/custom-scroll.component';
+
+interface TabData {
+	title: string;
+	content: string;
+	mainImage?: {
+		src: string;
+		description: string;
+	};
+	gallery?: string[];
+	kits?: Array<{ title: string; content: string }>;
+	kitsList?: Array<{ icon: string; text: string }>;
+	offers?: Offer[];
+	counter?: number;
+}
+
+interface TabChangeEvent {
+	previousTab: TabData;
+	newTab: TabData;
+	previousIndex: number;
+	newIndex: number;
+	event: Event;
+}
 
 @Component({
 	selector: 'ets-offers-page',
-	imports: [CommonModule, TabsComponent, OffersListComponent, OffersLeftPanelComponent],
+	imports: [
+		CommonModule,
+		FormsModule,
+		TabsComponent,
+		OffersListComponent,
+		OffersLeftPanelComponent,
+		CustomScrollComponent,
+	],
 	templateUrl: './offers-page.component.html',
 	styleUrl: './offers-page.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
 export class OffersPageComponent {
+	constructor(private logger: LoggerService) {}
+
 	public mockOffers: Offer[] = [
 		{
 			id: 1,
@@ -84,7 +118,7 @@ export class OffersPageComponent {
 		},
 	];
 
-	public tabsData = [
+	public tabsData: TabData[] = [
 		{
 			title: 'Предложения',
 			content: 'Демо-контент для вкладки "Предложения".',
@@ -132,9 +166,62 @@ export class OffersPageComponent {
 			title: 'Спрос',
 			content: 'Демо-контент для вкладки "Спрос".',
 		},
+		{
+			title: 'Дополнительный таб 1',
+			content: 'Демо-контент для дополнительного таба 1.',
+		},
+		{
+			title: 'Дополнительный таб 2',
+			content: 'Демо-контент для дополнительного таба 2.',
+		},
+		{
+			title: 'Дополнительный таб 3',
+			content: 'Демо-контент для дополнительного таба 3.',
+		},
+		{
+			title: 'Дополнительный таб 4',
+			content: 'Демо-контент для дополнительного таба 4.',
+		},
+		{
+			title: 'Дополнительный таб 5',
+			content: 'Демо-контент для дополнительного таба 5.',
+		},
 	];
 
 	public isSidebarOpen = false;
 
 	showLeftPanelMobile = false;
+
+	/** Состояние расширенного FAB */
+	public isFabExpanded = false;
+
+	/** Переключает состояние расширенного FAB */
+	public toggleFabExpanded(): void {
+		this.isFabExpanded = !this.isFabExpanded;
+	}
+
+	/** Переключает фильтры */
+	public toggleFilters(): void {
+		// TODO: Реализовать логику фильтров
+	}
+
+	/** Открывает поиск */
+	public openSearch(): void {
+		// TODO: Реализовать логику поиска
+	}
+
+	/** Переключает состояние левой панели на мобильной версии */
+	public toggleLeftPanelMobile(): void {
+		this.showLeftPanelMobile = !this.showLeftPanelMobile;
+	}
+
+	/** Обработчик смены таба */
+	public onTabChange(event: TabChangeEvent): void {
+		this.logger.info('🔄 Смена таба:', {
+			from: event.previousTab?.title,
+			to: event.newTab?.title,
+			fromIndex: event.previousIndex,
+			toIndex: event.newIndex,
+		});
+	}
 }

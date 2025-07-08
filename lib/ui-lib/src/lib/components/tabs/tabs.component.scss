@@ -5,3 +5,37 @@
 .inactive-tab {
 	@apply hover:text-gray-500 hover:border-gray-100 border-transparent;
 }
+
+// Контейнер для табов
+.tabs-container {
+	width: 100%;
+}
+
+// Стили для заголовков табов
+.text-sm {
+	// Принудительно делаем контейнер шире для горизонтального скролла
+	width: 100%;
+	min-width: 100%;
+
+	ul {
+		// Принудительно делаем контент шире для горизонтального скролла
+		display: flex !important;
+		flex-wrap: nowrap !important;
+		min-width: max-content !important;
+		white-space: nowrap !important;
+		width: max-content !important;
+	}
+
+	li {
+		// Предотвращаем сжатие табов
+		flex-shrink: 0 !important;
+		white-space: nowrap !important;
+	}
+}
+
+// Убрать горизонтальный скролл у табов (на всякий случай)
+.text-sm ul {
+	overflow-x: unset !important;
+	min-width: unset !important;
+	flex-wrap: wrap !important;
+}

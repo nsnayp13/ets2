@@ -1,25 +1,3 @@
 <div class="accordion">
-	<div
-		*ngFor="let item of items; let i = index"
-		class="accordion-item"
-		[ngClass]="{ open: activeIndex === i }"
-	>
-		<!-- Заголовок -->
-		<button
-			(click)="toggleItem(i)"
-			class="accordion-header"
-			[ngClass]="getClasses(i, activeIndex)"
-		>
-			{{ item.title }}
-			<lucide-icon
-				[name]="activeIndex === i ? 'chevron-up' : 'chevron-down'"
-				class="icon"
-			></lucide-icon>
-		</button>
-
-		<!-- Контент -->
-		<div *ngIf="activeIndex === i" class="accordion-content">
-			{{ item.content }}
-		</div>
-	</div>
+	<ng-content></ng-content>
 </div>

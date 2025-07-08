@@ -10,17 +10,8 @@ import { AccordionComponent } from 'lib/ui-lib/src/lib/components/accordion/acco
 	imports: [NgClass, NgForOf, NgIf, AccordionComponent],
 })
 export class OffersLeftPanelComponent {
-	mainImage = 'https://via.placeholder.com/300x200?text=Main+Image';
-	gallery = [
-		'https://via.placeholder.com/60x60?text=1',
-		'https://via.placeholder.com/60x60?text=2',
-		'https://via.placeholder.com/60x60?text=3',
-		'https://via.placeholder.com/60x60?text=4',
-		'https://via.placeholder.com/60x60?text=5',
-		'https://via.placeholder.com/60x60?text=6',
-		'https://via.placeholder.com/60x60?text=7',
-		'https://via.placeholder.com/60x60?text=8',
-	];
+	mainImage = '/2';
+	gallery = ['/1', '/1', '/1', '/1', '/1', '/1', '/1', '/1'];
 
 	kits = [
 		{

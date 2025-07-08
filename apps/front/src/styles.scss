@@ -1,6 +1,7 @@
 @use 'apps/front/src/styles/colors.scss';
 @use './assets/scss/app.scss';
 @use './assets/fonts/font-сondensed.scss';
+@use './styles/scrollbar.scss';
 
 @tailwind base;
 @tailwind components;

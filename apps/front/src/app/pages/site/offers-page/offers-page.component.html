@@ -1,4 +1,9 @@
-<lib-tabs [data]="tabsData" [destroyOnChange]="true" (tabChange)="onTabChange($event)">
+<lib-tabs
+	[data]="tabsData"
+	[destroyOnChange]="true"
+	[height]="'300px'"
+	(tabChange)="onTabChange($event)"
+>
 	<ng-template #tab let-item>{{ item.title }}</ng-template>
 	<ng-template #tabContent let-item>
 		<ng-container *ngIf="item.title === 'Предложения'; else defaultTabContent">
@@ -18,7 +23,12 @@
 						(click)="toggleLeftPanelMobile()"
 					>
 						<div class="mobile-panel-content" (click)="$event.stopPropagation()">
-							<ets-offers-left-panel></ets-offers-left-panel>
+							<lib-custom-scroll
+								[maxHeight]="'calc(100vh - 100px)'"
+								[direction]="'vertical'"
+							>
+								<ets-offers-left-panel></ets-offers-left-panel>
+							</lib-custom-scroll>
 
 							<!-- Кнопка закрытия -->
 							<button
@@ -49,7 +59,10 @@
 			</div>
 		</ng-container>
 		<ng-template #defaultTabContent>
-			<div class="p-4 text-gray-700">{{ item.content }}</div>
+			<div class="p-4 text-gray-700">
+				<h3 class="text-lg font-bold mb-4">{{ item.title }}</h3>
+				<p class="mb-4">{{ item.content }}</p>
+			</div>
 		</ng-template>
 	</ng-template>
 </lib-tabs>

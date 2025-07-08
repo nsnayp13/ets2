@@ -6,32 +6,58 @@ import {
 	Output,
 	EventEmitter,
 	TemplateRef,
+	AfterViewInit,
+	OnDestroy,
+	HostListener,
+	Inject,
+	PLATFORM_ID,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { CustomScrollComponent } from '../custom-scroll/custom-scroll.component';
 
 @Component({
 	selector: 'lib-tabs',
-	imports: [CommonModule, FormsModule],
+	imports: [CommonModule, FormsModule, CustomScrollComponent],
 	templateUrl: './tabs.component.html',
 	styleUrl: './tabs.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TabsComponent {
+export class TabsComponent implements AfterViewInit, OnDestroy {
 	@Input() data: any[] = []; // Инициализация пустым массивом, чтобы избежать ошибки undefined
 
 	@ContentChild('tab', { read: TemplateRef }) tabTemplate!: TemplateRef<any>;
 	@ContentChild('tabContent', { read: TemplateRef }) tabContentTemplate!: TemplateRef<any>;
 
 	@Input() destroyOnChange = false;
-
+	@Input() height?: string; // Максимальная высота контейнера
+	@Input() maxWidth?: string; // Максимальная ширина полоски табов
 	@Output() tabChange = new EventEmitter<any>();
 
 	activeTabIndex = 0;
 
-	setActiveTab(index: number, event?: Event) {
-		event?.preventDefault();
+	public isBrowser: boolean;
 
+	constructor(@Inject(PLATFORM_ID) private platformId: object) {
+		this.isBrowser = isPlatformBrowser(this.platformId);
+	}
+
+	// eslint-disable-next-line @angular-eslint/no-empty-lifecycle-method
+	ngAfterViewInit() {
+		// Компонент инициализирован - CustomScrollComponent сам управляет скроллом
+	}
+
+	// eslint-disable-next-line @angular-eslint/no-empty-lifecycle-method
+	ngOnDestroy() {
+		// Компонент уничтожен - CustomScrollComponent сам очищает ресурсы
+	}
+
+	@HostListener('window:resize')
+	onResize() {
+		// Обработка изменения размера окна
+	}
+
+	setActiveTab(index: number) {
 		// Эмитим событие смены таба с полной информацией
 		if (this.activeTabIndex !== index) {
 			const previousTab = this.data[this.activeTabIndex];
@@ -42,10 +68,14 @@ export class TabsComponent {
 				newTab,
 				previousIndex: this.activeTabIndex,
 				newIndex: index,
-				event,
 			});
 		}
 
 		this.activeTabIndex = index;
+	}
+
+	// Метод для оптимизации производительности ngFor
+	trackByIndex(index: number, _item: any): number {
+		return index;
 	}
 }

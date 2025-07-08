@@ -7,8 +7,8 @@ import {
 	OffersListComponent,
 } from '../../../shared/components/offers-list/offers-list.component';
 import { OffersLeftPanelComponent } from './offers-left-panel/offers-left-panel.component';
-import { AccordionComponent } from '@ui/components/accordion/accordion.component';
 import { LoggerService } from '../../../core/services/logger.service';
+import { CustomScrollComponent } from '@ui/components/custom-scroll/custom-scroll.component';
 
 interface TabData {
 	title: string;
@@ -40,7 +40,7 @@ interface TabChangeEvent {
 		TabsComponent,
 		OffersListComponent,
 		OffersLeftPanelComponent,
-		AccordionComponent,
+		CustomScrollComponent,
 	],
 	templateUrl: './offers-page.component.html',
 	styleUrl: './offers-page.component.scss',
@@ -165,6 +165,26 @@ export class OffersPageComponent {
 		{
 			title: 'Спрос',
 			content: 'Демо-контент для вкладки "Спрос".',
+		},
+		{
+			title: 'Дополнительный таб 1',
+			content: 'Демо-контент для дополнительного таба 1.',
+		},
+		{
+			title: 'Дополнительный таб 2',
+			content: 'Демо-контент для дополнительного таба 2.',
+		},
+		{
+			title: 'Дополнительный таб 3',
+			content: 'Демо-контент для дополнительного таба 3.',
+		},
+		{
+			title: 'Дополнительный таб 4',
+			content: 'Демо-контент для дополнительного таба 4.',
+		},
+		{
+			title: 'Дополнительный таб 5',
+			content: 'Демо-контент для дополнительного таба 5.',
 		},
 	];
 

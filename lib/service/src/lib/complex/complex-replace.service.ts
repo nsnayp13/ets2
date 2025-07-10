@@ -60,7 +60,7 @@ export class ComplexReplaceService {
 
 		await this.productStockService.updateProductsStockType(
 			complexes.flatMap(complex => complex.complexProducts.map(cp => cp.product)),
-			account.clientAccount.client.department.id,
+			account.clients.getItems()[0].department.id,
 		);
 
 		return complexes;

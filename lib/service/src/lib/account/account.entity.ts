@@ -1,5 +1,6 @@
-import { Entity, OneToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import { Entity, OneToOne, PrimaryKey, Property, ManyToMany, Collection } from '@mikro-orm/core';
 import { ClientAccountEntity } from '../entity/client-account.entity';
+import { ClientEntity } from '../entity/client.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'customer' })
 export class AccountEntity {
@@ -163,6 +164,18 @@ export class AccountEntity {
 	// @Property({default: true})
 	// enabled: boolean = true;
 
+	// Прямая связь ManyToMany с клиентами через pivot-таблицу
+	@ManyToMany({
+		entity: () => ClientEntity,
+		pivotTable: 'cstmr.company_department_account',
+		pivotEntity: () => ClientAccountEntity,
+		joinColumn: 'account_id',
+		inverseJoinColumn: 'company_department_id',
+		mappedBy: 'accounts',
+	})
+	clients = new Collection<ClientEntity>(this);
+
+	// Оставляем старую связь для обратной совместимости
 	@OneToOne({ entity: () => ClientAccountEntity, mappedBy: 'account' })
 	clientAccount?: ClientAccountEntity;
 }

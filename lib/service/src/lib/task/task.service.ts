@@ -76,8 +76,7 @@ export class TaskService {
 		const customers = await this.em
 			.createQueryBuilder(ClientEntity)
 			.select('*')
-			.joinAndSelect('clientAccounts', 'cda')
-			.joinAndSelect('cda.account', 'account')
+			.joinAndSelect('accounts', 'account')
 			.joinAndSelect('company', 'company')
 			.andWhere({ id: { $in: Array.from(customerIds) } })
 			.getResult();
@@ -95,7 +94,7 @@ export class TaskService {
 						c => c.id === parseInt(task.entityId),
 					) as ClientEntity;
 					if (customer) {
-						name = customer.clientAccounts.getItems()[0]?.account.email || '';
+						name = customer.accounts.getItems()[0]?.email || '';
 						companyName = customer.company.name || '';
 					}
 				} else if (task.entityType?.id === 1) {

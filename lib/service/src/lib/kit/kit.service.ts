@@ -53,7 +53,7 @@ export class KitService {
 
 		await this.productStockService.updateProductsStockType(
 			products,
-			account.clientAccount.client.department.id,
+			account.clients.getItems()[0].department.id,
 		);
 
 		return kits;

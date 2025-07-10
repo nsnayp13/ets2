@@ -188,7 +188,7 @@ export class ProductService {
 
 		await this.productStockService.updateProductsStockType(
 			productsToUpdate,
-			account.clientAccount.client.department.id,
+			account.clients.getItems()[0].department.id,
 		);
 
 		const result = {

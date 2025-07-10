@@ -29,15 +29,15 @@ export class LoyaltyService {
 	 */
 	async getActiveLoyalty(account: AccountEntity): Promise<LoyaltyEntity | null> {
 		const accountWithCompany = await this.em.findOne(AccountEntity, account.id, {
-			populate: ['clientAccount.client.company'],
+			populate: ['clients.company'],
 		});
 
-		if (!accountWithCompany?.clientAccount?.client?.company) {
+		if (!accountWithCompany?.clients?.getItems()[0]?.company) {
 			return null;
 		}
 
 		return this.loyaltyRepo.findOne({
-			company: accountWithCompany.clientAccount.client.company,
+			company: accountWithCompany.clients.getItems()[0].company,
 			enabled: true,
 		});
 	}
@@ -170,9 +170,9 @@ export class LoyaltyService {
 			{
 				populate: [
 					'loyaltyProductParam.loyaltyProduct',
-					'order.account.clientAccount.client.company',
-					'order.account.clientAccount.client.department',
-					'order.account.clientAccount.client.responsible',
+					'order.account.clients.company',
+					'order.account.clients.department',
+					'order.account.clients.responsible',
 					'order.items.offer.product.brand',
 				],
 				orderBy: [{ order: { id: 'desc' } }],
@@ -189,10 +189,10 @@ export class LoyaltyService {
 				param: lo.loyaltyProductParam.paramValue,
 			},
 			company: {
-				id: lo.order.account?.clientAccount?.client?.company?.id,
-				name: lo.order.account?.clientAccount?.client?.company?.name,
-				responsibleId: lo.order.account?.clientAccount?.client?.responsible?.id,
-				departmentId: lo.order.account?.clientAccount?.client?.department?.id,
+				id: lo.order.account?.clients?.getItems()[0]?.company?.id,
+				name: lo.order.account?.clients?.getItems()[0]?.company?.name,
+				responsibleId: lo.order.account?.clients?.getItems()[0]?.responsible?.id,
+				departmentId: lo.order.account?.clients?.getItems()[0]?.department?.id,
 			},
 			order: {
 				dateCreate: lo.order.dateCreate,
@@ -325,14 +325,14 @@ export class LoyaltyService {
 	async productWirksam(account: AccountEntity): Promise<any[]> {
 		// Получаем клиента с департаментом
 		const accountWithClient = await this.em.findOne(AccountEntity, account.id, {
-			populate: ['clientAccount.client.department'],
+			populate: ['clients.department'],
 		});
 
-		if (!accountWithClient?.clientAccount?.client) {
+		if (!accountWithClient?.clients?.getItems()[0]) {
 			throw new Error('no department customer found');
 		}
 
-		const client = accountWithClient.clientAccount.client;
+		const client = accountWithClient.clients.getItems()[0];
 
 		const departmentMap = await this.em.find(
 			PartnerMapEntity,

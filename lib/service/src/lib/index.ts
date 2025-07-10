@@ -5,6 +5,7 @@ export * from './account/account.entity';
 export * from './account/account.service';
 export * from './account/account-search.model';
 export * from './account/account-detail.model';
+export * from './account/account.qb';
 
 // Alfa-avto module
 export * from './alfa-avto/alfa-avto.service';

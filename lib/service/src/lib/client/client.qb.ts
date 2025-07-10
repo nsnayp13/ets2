@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager, QueryBuilder } from '@mikro-orm/postgresql';
 import { ClientEntity } from '../entity/client.entity';
+import { AccountEntity } from '../account/account.entity';
 
 @Injectable()
 export class ClientQb {
@@ -10,6 +11,32 @@ export class ClientQb {
 
 	create() {
 		this.qb = this.em.createQueryBuilder(ClientEntity);
+		return this;
+	}
+
+	/**
+	 * Добавляет join с аккаунтами через новую ManyToMany связь
+	 */
+	withAccounts() {
+		this.qb.leftJoinAndSelect('accounts', 'account');
+		return this;
+	}
+
+	/**
+	 * Фильтрует клиентов по аккаунту
+	 */
+	byAccount(account: AccountEntity) {
+		this.qb.andWhere({ accounts: account });
+		return this;
+	}
+
+	/**
+	 * Фильтрует клиентов по email аккаунта
+	 */
+	byAccountEmail(email: string) {
+		this.qb
+			.leftJoinAndSelect('accounts', 'account')
+			.andWhere({ 'account.email': { $like: `${email}%` } });
 		return this;
 	}
 

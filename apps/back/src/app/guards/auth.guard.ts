@@ -46,11 +46,7 @@ export class AuthGuard implements CanActivate {
 				AccountEntity,
 				{ id: 4225 },
 				{
-					populate: [
-						'clientAccount.client.department',
-						'clientAccount.client.company',
-						'clientAccount.client.responsible',
-					],
+					populate: ['clients.department', 'clients.company', 'clients.responsible'],
 				},
 			);
 
@@ -77,11 +73,7 @@ export class AuthGuard implements CanActivate {
 			AccountEntity,
 			{ id: payload.id },
 			{
-				populate: [
-					'clientAccount.client.department',
-					'clientAccount.client.company',
-					'clientAccount.client.responsible',
-				],
+				populate: ['clients.department', 'clients.company', 'clients.responsible'],
 			},
 		);
 

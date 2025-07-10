@@ -309,6 +309,8 @@ type Query {
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
+  generateWarehouseChart(endDate: String!, onlyWorkDays: Boolean, startDate: String!, warehouseName: String!): String!
+  getWarehouseOrderReport(endDate: String!, onlyWorkDays: Boolean, startDate: String!, warehouseIds: [String!]): [WarehouseOrderReportModel!]!
   kits(productId: Float!): [Kit!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!
   offers(basketId: Float, hitId: Float!, productId: Float!): [OfferCalculated!]!
@@ -322,6 +324,7 @@ type Query {
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!): [PartNumberSearchResult!]!
   profile: ProfileModel!
   summary(authorIds: [Float!], brandIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
+  testWarehouseOrderApi: String!
   user(id: Int!): User
   users: [User!]!
 }
@@ -399,4 +402,24 @@ input UserUpdateInput {
   secondName: String
   showInListManager: Boolean
   showInMonitor: Boolean
+}
+
+type WarehouseDailyStatsModel {
+  byHour: [WarehouseHourlyStatsModel!]!
+  inputQty: Int!
+  outputQty: Int!
+  qty: Int!
+}
+
+type WarehouseHourlyStatsModel {
+  hour: Int!
+  inputQty: Int!
+  outputQty: Int!
+  qty: Int!
+}
+
+type WarehouseOrderReportModel {
+  day: String!
+  stat: WarehouseDailyStatsModel!
+  warehouseName: String!
 }

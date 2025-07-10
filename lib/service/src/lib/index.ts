@@ -12,6 +12,8 @@ export * from './alfa-avto/alfa-avto.service';
 export * from './alfa-avto/movement.entity';
 export * from './alfa-avto/movement-product.entity';
 export * from './alfa-avto/warehouse.entity';
+export * from './alfa-avto/warehouse-order.service';
+export * from './alfa-avto/warehouse-order.types';
 
 // Alternative module
 export * from './alternative/alternative.entity';

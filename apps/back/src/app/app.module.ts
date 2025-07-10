@@ -43,6 +43,7 @@ import { JwtService } from './jwt/jwt.service';
 import { AppGateway } from './app.gateway';
 import { GraphQLContextInterceptor } from './graphql-context.interceptor';
 import { LoyaltyResolver } from './resolver/loyalty.resolver';
+import { WarehouseOrderResolver } from './resolver/warehouse-order.resolver';
 
 @Module({
 	imports: [
@@ -130,6 +131,7 @@ import { LoyaltyResolver } from './resolver/loyalty.resolver';
 		BasketResolver,
 		RealizationResolver,
 		LoyaltyResolver,
+		WarehouseOrderResolver,
 		AppGateway,
 		GraphQLContextInterceptor,
 	],

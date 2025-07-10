@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
+import { HttpModule } from '@nestjs/axios';
 
 // Entities
 import { ALL_ENTITIES } from './entities';
@@ -30,6 +31,7 @@ import { ProductStockService } from './product/stock/product-stock.service';
 import { LoyaltyService } from './loyalty/loyalty.service';
 import { ProductService } from './product/product.service';
 import { TaskService } from './task/task.service';
+import { WarehouseOrderService } from './alfa-avto/warehouse-order.service';
 
 import { ItemService } from './order/item.service';
 
@@ -52,7 +54,7 @@ import { UserExtMapper } from './user-ext/user-ext.mapper';
 import { OfferFacade } from './offer/offer.facade';
 
 @Module({
-	imports: [MikroOrmModule.forFeature(ALL_ENTITIES)],
+	imports: [MikroOrmModule.forFeature(ALL_ENTITIES), HttpModule],
 	providers: [
 		// Services
 		UserService,
@@ -84,6 +86,7 @@ import { OfferFacade } from './offer/offer.facade';
 		ItemService,
 		BasketItemActualityService,
 		TaskService,
+		WarehouseOrderService,
 
 		// Query Builders
 		OfferQb,
@@ -131,6 +134,7 @@ import { OfferFacade } from './offer/offer.facade';
 		ItemService,
 		BasketItemActualityService,
 		TaskService,
+		WarehouseOrderService,
 
 		// Query Builders
 		OfferQb,

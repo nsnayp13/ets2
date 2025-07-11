@@ -125,3 +125,24 @@ lib-tabs {
 		@apply max-w-full;
 	}
 }
+
+/* Скругления для custom-scroll компонента */
+::ng-deep .custom-scroll-content.vertical-scroll {
+	border-radius: 0.5rem; /* rounded-lg = 8px */
+	overflow: hidden;
+}
+
+::ng-deep .custom-scroll-content {
+	border-radius: 0.5rem;
+	overflow: hidden;
+}
+
+/* Скругления для внутреннего содержимого custom-scroll */
+::ng-deep lib-custom-scroll .custom-scroll-content {
+	border-radius: 0.5rem;
+}
+
+::ng-deep lib-custom-scroll {
+	border-radius: 0.5rem;
+	overflow: hidden;
+}

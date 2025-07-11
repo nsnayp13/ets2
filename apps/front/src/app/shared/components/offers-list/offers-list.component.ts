@@ -1,50 +1,231 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { CurrencyPipe, NgForOf, NgIf } from '@angular/common';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	computed,
+	effect,
+	inject,
+	Input,
+	signal,
+} from '@angular/core';
+import { NgForOf, NgIf } from '@angular/common';
+import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
+import { OffersService } from '../../../pages/site/offers-page/offers.service';
+import { ProductOffer, OfferCalculated } from '@common/back-gql/graphql';
+import { LoadingSpinnerComponent } from '@ui/components/loading-spinner/loading-spinner.component';
+import { OfferItemComponent } from './offer-item.component';
+
+// Интерфейс для группировки предложений (используется только в комментариях)
+// interface OfferGroup {
+// 	productId: number;
+// 	offers: OfferCalculated[];
+// }
+
+/**
+ * Компонент отображения списка предложений с поддержкой реактивного обновления
+ *
+ * Режимы работы:
+ * 1. Обычный режим: <ets-offers-list [offers]="data"></ets-offers-list>
+ * 2. Реактивный режим: <ets-offers-list [enableReactiveSyncInput]="true"></ets-offers-list>
+ *
+ * В реактивном режиме компонент автоматически загружает данные при изменении
+ * productOffer в localStorage через LocalStorageSyncService.
+ */
 
 /**
  * Модель предложения для правой панели
  */
-export interface Offer {
-	id: string | number;
-	logo?: string;
-	brand?: string;
-	partNumber: string;
-	name: string;
-	location: string; // Например: "187 Москва"
-	qty: number; // Количество
-	weight: number; // Вес в кг
-	price: number; // Цена в рублях
-	available: boolean;
-	imagesCount?: number; // Количество изображений (для дополнительных предложений)
-}
 
 @Component({
 	selector: 'ets-offers-list',
-	imports: [NgForOf, NgIf, CurrencyPipe],
+	imports: [NgForOf, NgIf, LoadingSpinnerComponent, OfferItemComponent],
 	templateUrl: './offers-list.component.html',
 	styleUrl: './offers-list.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
 export class OffersListComponent {
-	/** Список предложений */
-	@Input({ required: true }) offers: Offer[] = [];
+	private localStorageSyncService = inject(LocalStorageSyncService);
+	private offersService = inject(OffersService);
 
-	/** Показывать ли все предложения */
-	public showAll = false;
+	// Входные параметры как сигналы
+	private inputOffers = signal<OfferCalculated[]>([]);
+	public enableReactiveSync = signal<boolean>(false);
 
-	/** Переключает отображение всех предложений */
-	public toggleShowAll(): void {
-		this.showAll = !this.showAll;
+	/** Состояние видимости для каждой группы отдельно */
+	public expandedGroups = signal<Map<number, boolean>>(new Map());
+
+	// Сигналы для реактивных данных
+	public productOfferData = this.localStorageSyncService.getProductOffer();
+	public loadedProductOffer = signal<ProductOffer | null>(null);
+
+	// Состояние загрузки
+	public isLoading = signal<boolean>(false);
+
+	// Кэш для избежания повторных запросов
+	private lastRequestKey = signal<string>('');
+
+	// Computed для получения текущих предложений с мемоизацией
+	public currentOffers = computed(() => {
+		if (this.enableReactiveSync()) {
+			// В реактивном режиме используем загруженные данные
+			const productOffer = this.loadedProductOffer();
+			if (!productOffer?.offers) {
+				return [];
+			}
+			return productOffer.offers;
+		} else {
+			// В обычном режиме используем входные данные
+			return this.inputOffers();
+		}
+	});
+
+	// Computed для группировки предложений по productId
+	public groupedOffers = computed(() => {
+		const offers = this.currentOffers();
+
+		const groups: Record<number, OfferCalculated[]> = {};
+
+		offers.forEach(offer => {
+			const productId = offer.productId;
+			if (!groups[productId]) {
+				groups[productId] = [];
+			}
+			groups[productId].push(offer);
+		});
+
+		const result = Object.entries(groups).map(([productId, offers]) => ({
+			productId: parseInt(productId),
+			offers,
+		}));
+
+		return result;
+	});
+
+	// Computed для групп с видимыми предложениями
+	public visibleGroups = computed(() => {
+		const groups = this.groupedOffers();
+		const expandedGroupsMap = this.expandedGroups();
+
+		return groups.map(group => {
+			const isExpanded = expandedGroupsMap.get(group.productId) || false;
+			return {
+				...group,
+				offers: isExpanded ? group.offers : group.offers.slice(0, 1),
+				isExpanded,
+			};
+		});
+	});
+
+	// Computed для количества скрытых предложений в каждой группе
+	public getHiddenOffersCount = (productId: number): number => {
+		const group = this.groupedOffers().find(g => g.productId === productId);
+		if (!group) return 0;
+		return Math.max(0, group.offers.length - 1);
+	};
+
+	// Computed для проверки, есть ли скрытые предложения в группе
+	public hasHiddenOffersInGroup = (productId: number): boolean => {
+		return this.getHiddenOffersCount(productId) > 0;
+	};
+
+	// Computed для подсчета видимых предложений
+	public visibleOffersCount = computed(() => {
+		return this.visibleGroups().reduce((sum, group) => sum + group.offers.length, 0);
+	});
+
+	// Метод для получения общего количества предложений в группе
+	public getTotalOffersInGroup(productId: number): number {
+		const group = this.groupedOffers().find(g => g.productId === productId);
+		return group?.offers.length || 0;
 	}
 
-	/** Возвращает видимые предложения */
-	public get visibleOffers(): Offer[] {
-		return this.showAll ? this.offers : this.offers.slice(0, 1);
+	// Setters для Input properties
+	@Input()
+	set offers(value: OfferCalculated[]) {
+		this.inputOffers.set(value || []);
 	}
 
-	/** Количество скрытых предложений */
-	public get hiddenCount(): number {
-		return Math.max(0, this.offers.length - 1);
+	@Input()
+	set enableReactiveSyncInput(value: boolean) {
+		this.enableReactiveSync.set(value || false);
+	}
+
+	constructor() {
+		// Объединенный effect для оптимизации производительности
+		effect(() => {
+			if (!this.enableReactiveSync()) return;
+
+			const productData = this.productOfferData();
+
+			if (productData && productData.productId && productData.hitId) {
+				// Создаем ключ для кэширования
+				const requestKey = `${productData.productId}-${productData.hitId}-${productData.basketId || ''}`;
+
+				// Проверяем, не делали ли мы уже такой запрос
+				if (this.lastRequestKey() !== requestKey) {
+					// Очищаем предыдущие данные и показываем loader
+					this.loadedProductOffer.set(null);
+					this.isLoading.set(true);
+					this.lastRequestKey.set(requestKey);
+
+					this.loadProductOfferData(
+						productData.productId.toString(),
+						productData.hitId.toString(),
+						productData.basketId?.toString() || '',
+					);
+				}
+			} else {
+				this.loadedProductOffer.set(null);
+				this.isLoading.set(false);
+				this.lastRequestKey.set('');
+			}
+		});
+	}
+
+	/** Загружает данные предложений из API */
+	private loadProductOfferData(productId: string, hitId: string, basketId: string): void {
+		this.offersService.getProductOfferList(productId, hitId, basketId).subscribe({
+			next: (productOffer: ProductOffer) => {
+				this.loadedProductOffer.set(productOffer);
+				this.isLoading.set(false);
+			},
+			error: () => {
+				this.loadedProductOffer.set(null);
+				this.isLoading.set(false);
+			},
+		});
+	}
+
+	/** Возвращает логотип бренда */
+	public getBrandLogo(brand: string): string {
+		const brandLogos: Record<string, string> = {
+			ZF: 'logo-zf.svg',
+			SACHS: 'logo-sachs.svg',
+			LEMFORDER: 'logo-lemforder.svg',
+			BOSCH: 'logo-bosch.svg',
+			CONTINENTAL: 'logo-continental.svg',
+		};
+		return brandLogos[brand?.toUpperCase()] || 'mock.svg';
+	}
+
+	/** Парсит вес из строки в число */
+	private parseWeight(weight: string | number | null | undefined): number {
+		if (typeof weight === 'number') return weight;
+		if (typeof weight === 'string') {
+			const parsed = parseFloat(weight.replace(',', '.'));
+			return isNaN(parsed) ? 0 : parsed;
+		}
+		return 0;
+	}
+
+	/** Переключает отображение предложений в конкретной группе */
+	public toggleGroupExpanded(productId: number): void {
+		const currentMap = this.expandedGroups();
+		const currentValue = currentMap.get(productId) || false;
+		const newValue = !currentValue;
+
+		const newMap = new Map(currentMap);
+		newMap.set(productId, newValue);
+		this.expandedGroups.set(newMap);
 	}
 }

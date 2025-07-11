@@ -62,7 +62,6 @@ export class CustomScrollComponent implements AfterViewInit, OnDestroy {
 	onMouseEnter(): void {
 		if (this.isBrowser) {
 			this.isHovered = true;
-			console.log('CustomScroll: Mouse enter, hovered:', this.isHovered);
 		}
 	}
 
@@ -70,7 +69,6 @@ export class CustomScrollComponent implements AfterViewInit, OnDestroy {
 	onMouseLeave(): void {
 		if (this.isBrowser) {
 			this.isHovered = false;
-			console.log('CustomScroll: Mouse leave, hovered:', this.isHovered);
 		}
 	}
 
@@ -182,25 +180,14 @@ export class CustomScrollComponent implements AfterViewInit, OnDestroy {
 
 			const element = this.contentRef.nativeElement;
 
-			console.log('CustomScroll Debug:', {
-				direction: this.direction,
-				scrollHeight: element.scrollHeight,
-				clientHeight: element.clientHeight,
-				scrollWidth: element.scrollWidth,
-				clientWidth: element.clientWidth,
-				maxHeight: this.maxHeight,
-			});
-
 			// Проверяем вертикальный скролл
 			if (this.direction === 'vertical' || this.direction === 'both') {
 				this.showVerticalScrollbar = element.scrollHeight > element.clientHeight;
-				console.log('Vertical scrollbar:', this.showVerticalScrollbar);
 			}
 
 			// Проверяем горизонтальный скролл
 			if (this.direction === 'horizontal' || this.direction === 'both') {
 				this.showHorizontalScrollbar = element.scrollWidth > element.clientWidth;
-				console.log('Horizontal scrollbar:', this.showHorizontalScrollbar);
 			}
 		}, 100); // Увеличиваем задержку для полной загрузки контента
 	}
@@ -217,14 +204,6 @@ export class CustomScrollComponent implements AfterViewInit, OnDestroy {
 				element.clientHeight - this.verticalThumb.nativeElement.offsetHeight;
 			const thumbTop = scrollRatio * maxThumbTop;
 			this.verticalThumb.nativeElement.style.top = thumbTop + 'px';
-
-			console.log('CustomScroll: Vertical thumb position:', {
-				scrollTop: element.scrollTop,
-				scrollHeight: element.scrollHeight,
-				clientHeight: element.clientHeight,
-				scrollRatio,
-				thumbTop,
-			});
 		}
 
 		// Обновляем позицию горизонтального thumb
@@ -234,14 +213,6 @@ export class CustomScrollComponent implements AfterViewInit, OnDestroy {
 				element.clientWidth - this.horizontalThumb.nativeElement.offsetWidth;
 			const thumbLeft = scrollRatio * maxThumbLeft;
 			this.horizontalThumb.nativeElement.style.left = thumbLeft + 'px';
-
-			console.log('CustomScroll: Horizontal thumb position:', {
-				scrollLeft: element.scrollLeft,
-				scrollWidth: element.scrollWidth,
-				clientWidth: element.clientWidth,
-				scrollRatio,
-				thumbLeft,
-			});
 		}
 	}
 

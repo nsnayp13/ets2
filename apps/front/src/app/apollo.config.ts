@@ -12,6 +12,8 @@ import { AuthenticationService } from './core/services/authentication.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { Notifications } from './core/constants/notifications.constants';
 import { SessionService } from './core/services/session.service';
+import { OfflineService } from './core/services/offline.service';
+import { OfflineLink } from './core/apollo/offline-link';
 
 export function createApollo(
 	httpLink: HttpLink,
@@ -21,7 +23,8 @@ export function createApollo(
 		const authService = injector.get(AuthenticationService);
 		const sessionService = injector.get(SessionService);
 
-		const token = authService.getRefreshToken();
+		// const token = authService.getRefreshToken();
+		const token = authService.getAccessToken();
 		const session = sessionService.getSession();
 		const userId = session?.user?.id ?? null;
 
@@ -64,12 +67,40 @@ export function createApollo(
 		}
 	});
 
+	// Создаем оффлайн ссылку
+	const offlineService = injector.get(OfflineService);
+	const offlineLink = new OfflineLink(offlineService);
+
 	return {
-		cache: new InMemoryCache(),
+		cache: new InMemoryCache({
+			// Улучшенная конфигурация кэша для оффлайн режима
+			typePolicies: {
+				Query: {
+					fields: {
+						// Настраиваем кэширование для конкретных полей
+						productOffer: {
+							merge: false, // Заменяем данные полностью
+						},
+					},
+				},
+			},
+		}),
 		link: from([
 			errorLink,
 			authLink,
+			offlineLink, // Добавляем оффлайн обработку
 			httpLink.create({ uri: 'http://localhost:3000/api/graphql' }),
 		]),
+		// Настройки для оффлайн режима
+		defaultOptions: {
+			watchQuery: {
+				errorPolicy: 'all', // Показываем частичные данные даже при ошибках
+				notifyOnNetworkStatusChange: true,
+			},
+			query: {
+				errorPolicy: 'all',
+				fetchPolicy: 'cache-first', // Сначала проверяем кэш
+			},
+		},
 	};
 }

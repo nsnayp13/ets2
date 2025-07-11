@@ -1,4 +1,5 @@
 /** удалить так как исп Apollo */
+// удалить все что связано с ngrx/data
 import { DefaultDataServiceConfig, EntityMetadataMap } from '@ngrx/data';
 import { environment } from '@environments/environment';
 

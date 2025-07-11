@@ -1,0 +1,81 @@
+<div
+	class="offer-row flex flex-col sm:flex-row items-start sm:items-center w-full rounded p-2 hover:bg-gray-50 transition-colors duration-150 bg-green-50"
+>
+	<div class="flex items-center w-full sm:w-auto">
+		<!-- 1. Логотип бренда (только для первой строки) или info-иконка -->
+		<div class="flex items-center justify-center w-10 h-10 rounded-full border flex-shrink-0">
+			<img
+				[src]="getBrandLogo(offer.brand) || 'mock.svg'"
+				[alt]="offer.brand || 'Бренд'"
+				class="w-6 h-6"
+			/>
+		</div>
+
+		<!-- 2. Блок бренд / артикул (только для первой строки) -->
+		<div *ngIf="isFirst" class="flex flex-col text-xs text-gray-500 ml-2">
+			<span class="font-semibold text-gray-500">{{ offer.brand }}</span>
+			<span>{{ offer.oem }}</span>
+		</div>
+
+		<!-- 3. Серый info-icon -->
+		<button *ngIf="isFirst" class="ml-2 text-gray-400 hover:text-gray-600" type="button">
+			<i class="fa fa-info-circle text-sm"></i>
+		</button>
+	</div>
+
+	<!-- 2. Блок бренд / артикул (только для первой строки) -->
+	<div class="flex flex-col text-xs text-gray-500 ml-2">
+		<span class="font-semibold text-gray-500">{{ offer.pricelist.shortName }}</span>
+		<span class="font-semibold text-gray-500">{{ offer.pricelist.name }}</span>
+	</div>
+
+	<!-- Мобильная строка: наличие, параметры, цена, input -->
+	<div class="flex flex-wrap w-full items-center mt-2 sm:mt-0 sm:ml-4">
+		<!-- 4. Бейдж "в наличии" (только первая строка) или счётчик изображений -->
+		<div class="relative flex-1 bg-green-50 mx-2" *ngIf="isFirst">
+			<span
+				class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-green-600 text-white text-xs font-semibold rounded px-3 py-1"
+			>
+				в наличии
+			</span>
+		</div>
+		<ng-template #imgCnt>
+			<span
+				*ngIf="false"
+				class="bg-blue-500 text-white text-xs font-semibold px-2 py-1 rounded ml-4 whitespace-nowrap"
+			>
+				0
+			</span>
+		</ng-template>
+
+		<div class="text-xs text-gray-600 mr-2 mb-1">product id {{ offer.productId }}</div>
+
+		<!-- 5. Параметры количество / вес -->
+		<div class="text-xs text-gray-600 mr-2 mb-1">{{ offer.rest }} шт</div>
+		<div class="text-xs text-gray-600 mr-2 mb-1">{{ parseWeight(offer.weight) }} кг</div>
+
+		<!-- 6. Цена + info icon -->
+		<div class="flex items-center font-semibold text-blue-700 mr-2 mb-1">
+			<span class="mr-1">
+				{{ offer.prices.price | currency: 'RUB' : 'symbol' : '1.0-0' }}
+			</span>
+			<i class="fa fa-info-circle text-blue-600 text-xs"></i>
+		</div>
+
+		<!-- 7. Input + cart -->
+		<span class="flex items-center ml-auto">
+			<input
+				type="number"
+				[value]="1"
+				min="1"
+				class="w-12 h-8 border border-gray-300 text-center rounded-l"
+			/>
+			<button
+				class="bg-gray-300 hover:bg-gray-400 w-8 h-8 flex items-center justify-center rounded-r"
+				type="button"
+			>
+				<i class="fa fa-shopping-cart"></i>
+			</button>
+		</span>
+	</div>
+</div>

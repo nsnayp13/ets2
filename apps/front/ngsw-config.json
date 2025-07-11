@@ -5,6 +5,7 @@
 		{
 			"name": "app",
 			"installMode": "prefetch",
+			"updateMode": "prefetch",
 			"resources": {
 				"files": ["/favicon.ico", "/index.html", "/manifest.webmanifest", "/*.css", "/*.js"]
 			}
@@ -23,13 +24,55 @@
 	],
 	"dataGroups": [
 		{
-			"name": "api",
-			"urls": ["/api/**"],
+			"name": "api-cache",
+			"urls": ["/api/**", "http://localhost:3000/api/**"],
 			"cacheConfig": {
-				"maxSize": 100,
-				"maxAge": "3d",
+				"maxSize": 200,
+				"maxAge": "6h",
+				"timeout": "10s",
+				"strategy": "performance"
+			}
+		},
+		{
+			"name": "graphql-cache",
+			"urls": ["/api/graphql", "http://localhost:3000/api/graphql"],
+			"cacheConfig": {
+				"maxSize": 150,
+				"maxAge": "3h",
+				"timeout": "8s",
+				"strategy": "performance"
+			}
+		},
+		{
+			"name": "critical-api",
+			"urls": [
+				"/api/auth/**",
+				"/api/user/**",
+				"http://localhost:3000/api/auth/**",
+				"http://localhost:3000/api/user/**"
+			],
+			"cacheConfig": {
+				"maxSize": 50,
+				"maxAge": "1h",
+				"timeout": "5s",
 				"strategy": "freshness"
 			}
+		},
+		{
+			"name": "product-data",
+			"urls": [
+				"/api/products/**",
+				"/api/offers/**",
+				"http://localhost:3000/api/products/**",
+				"http://localhost:3000/api/offers/**"
+			],
+			"cacheConfig": {
+				"maxSize": 300,
+				"maxAge": "12h",
+				"timeout": "15s",
+				"strategy": "performance"
+			}
 		}
-	]
+	],
+	"navigationUrls": ["/**", "!/api/**", "!/**/*.*"]
 }

@@ -16,6 +16,7 @@ import { DepartmentEntity } from './entity/department.entity';
 import { BrandEntity } from './testEntity/brand.entity';
 import { PartnerEntity } from './department/partner.entity';
 import { ProductEntity } from './product/product.entity';
+import { Product1cEntity } from './product/product-1c.entity';
 import { ProductTypeEntity } from './testEntity/product-type.entity';
 import { ProductImageEntity } from './product/image/product-image.entity';
 import { OfferEntity } from './offer/offer.entity';
@@ -87,6 +88,7 @@ export const ALL_ENTITIES = [
 	BrandEntity,
 	PartnerEntity,
 	ProductEntity,
+	Product1cEntity,
 	ProductTypeEntity,
 	ProductImageEntity,
 	OfferEntity,

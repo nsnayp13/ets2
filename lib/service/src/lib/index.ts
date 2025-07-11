@@ -153,6 +153,7 @@ export * from './order/order-item.model';
 // Product module
 export * from './product/product-base.model';
 export * from './product/product.entity';
+export * from './product/product-1c.entity';
 export * from './product/product-filter.dto';
 export * from './product/product-hit-history.model';
 export * from './product/image/product-image.entity';

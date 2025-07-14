@@ -1,6 +1,6 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
-import { RedisConfig } from '@ets/config';
+import { RedisConfig, BULL_QUEUES } from '@ets/config';
 import { MikroOrmMiddleware, MikroOrmModule } from '@mikro-orm/nestjs';
 import { microOrmConfigDev } from '@ets/db-config';
 import { UserController } from './controller/user.controller';
@@ -12,6 +12,9 @@ import { ProductController } from './controller/product.controller';
 import { OfferController } from './controller/offer.controller';
 import { CallController } from './controller/call.controller';
 import { AuthController } from './controller/auth.controller';
+import { LoyaltyController } from './controller/loyalty.controller';
+import { EventController } from './controller/event.controller';
+import { EventService } from './event/event.service';
 import { ScheduleModule } from '@nestjs/schedule';
 import { CacheModule } from '@nestjs/cache-manager';
 import { HttpModule } from '@nestjs/axios';
@@ -39,6 +42,8 @@ import { jwtConstants } from './jwt/constants';
 import { JwtService } from './jwt/jwt.service';
 import { AppGateway } from './app.gateway';
 import { GraphQLContextInterceptor } from './graphql-context.interceptor';
+import { LoyaltyResolver } from './resolver/loyalty.resolver';
+import { WarehouseOrderResolver } from './resolver/warehouse-order.resolver';
 
 @Module({
 	imports: [
@@ -71,7 +76,25 @@ import { GraphQLContextInterceptor } from './graphql-context.interceptor';
 			name: 'TELEGRAM',
 		}),
 		BullModule.registerQueue({
-			name: 'CALL',
+			name: BULL_QUEUES.CALL,
+		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.ORDER,
+		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.EVENTS,
+		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.BITRIX,
+		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.REALIZATIONS,
+		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.TRANSCRIBE,
+		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.OTHER,
 		}),
 		CacheModule.register(),
 	],
@@ -88,10 +111,13 @@ import { GraphQLContextInterceptor } from './graphql-context.interceptor';
 		RealizationController,
 		ContractorController,
 		DepartmentController,
+		LoyaltyController,
+		EventController,
 	],
 	providers: [
 		AuthService,
 		JwtService,
+		EventService,
 		PartnerResolver,
 		UserResolver,
 		// RealizationQB,
@@ -104,6 +130,8 @@ import { GraphQLContextInterceptor } from './graphql-context.interceptor';
 		AlternativeResolver,
 		BasketResolver,
 		RealizationResolver,
+		LoyaltyResolver,
+		WarehouseOrderResolver,
 		AppGateway,
 		GraphQLContextInterceptor,
 	],

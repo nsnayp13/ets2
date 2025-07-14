@@ -13,16 +13,13 @@ export class AccountResolver {
 	async accountSearch(@Args('query') query: string): Promise<AccountSearch[]> {
 		const accounts = await this.em
 			.getRepository(AccountEntity)
-			.find(
-				{ $or: [{ email: { $like: `${query}%` } }] },
-				{ populate: ['clientAccount.client.company'] },
-			);
+			.find({ $or: [{ email: { $like: `${query}%` } }] }, { populate: ['clients.company'] });
 
 		return accounts.map(account => ({
 			id: account.id,
 			active: account.active ?? false,
 			email: account.email,
-			clientName: account?.clientAccount?.client?.company?.name ?? '',
+			clientName: account?.clients?.getItems()[0]?.company?.name ?? '',
 		}));
 	}
 
@@ -33,11 +30,7 @@ export class AccountResolver {
 				id,
 			},
 			{
-				populate: [
-					'clientAccount.client.company',
-					'clientAccount.client.department',
-					'clientAccount.client.responsible',
-				],
+				populate: ['clients.company', 'clients.department', 'clients.responsible'],
 			},
 		);
 		if (!account) {
@@ -50,7 +43,7 @@ export class AccountResolver {
 			active: account.active ?? false,
 			minOrderSum: account.minOrderSum ?? 0,
 			apiEnabled: account.apiEnabled,
-			clientName: account.clientAccount?.client?.company?.name ?? '',
+			clientName: account.clients?.getItems()[0]?.company?.name ?? '',
 		};
 	}
 }

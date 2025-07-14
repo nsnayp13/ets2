@@ -20,6 +20,8 @@ import { StockType } from './stock/stock-type.enum';
 import { AlternativeEntity } from '../alternative/alternative.entity';
 import { ProductImageEntity } from './image/product-image.entity';
 import { YaDirectAds } from '../ya-direct/ya-direct-ads';
+import { LoyaltyProductOfferEntity } from '../loyalty/loyalty-product-offer.entity';
+import { LoyaltyRealizationEntity } from '../loyalty/loyalty-realization.entity';
 
 @Entity({ schema: 'prdt', tableName: 'product' })
 export class ProductEntity {
@@ -137,14 +139,14 @@ export class ProductEntity {
 	// // @OneToOne({ entity: () => LoyaltyProductParam,  ref: true })
 	// // loyaltyProductParam!: Ref<LoyaltyProductParam>;
 	//
-	// @OneToMany(() => LoyaltyProductOffer, (loyaltyOffers) => loyaltyOffers.product)
-	// loyaltyOffers = new Collection<LoyaltyProductOffer>(this);
+	@OneToMany(() => LoyaltyProductOfferEntity, loyaltyOffers => loyaltyOffers.product)
+	loyaltyOffers = new Collection<LoyaltyProductOfferEntity>(this);
+
+	@OneToMany(() => LoyaltyRealizationEntity, lr => lr.product)
+	loyaltyRealizations = new Collection<LoyaltyRealizationEntity>(this);
 	//
 	// @OneToMany(() => RealizationProduct, (rp) => rp.product)
 	// realizationProduct = new Collection<RealizationProduct>(this);
-	//
-	// @OneToMany(() => LoyaltyRealization, (lr) => lr.product)
-	// loyaltyRealizations = new Collection<LoyaltyRealization>(this);
 	//
 	// // @OneToMany(() => Kit, (kit) => kit.part)
 	// // kitsProducts = new Collection<Kit>(this);

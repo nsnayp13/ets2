@@ -794,6 +794,81 @@
           "Department (Partner)"
         ]
       }
+    },
+    "/api/loyalty/report_stat": {
+      "get": {
+        "operationId": "LoyaltyController_reportStat",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Статистика получена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoyaltyReportStatDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Статистика по остаткам и заказам сувенирки за последние полгода",
+        "tags": [
+          "Loyalty"
+        ]
+      }
+    },
+    "/api/loyalty/product_wirksam": {
+      "get": {
+        "operationId": "LoyaltyController_productWirksam",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Продукты Wirksam получены"
+          }
+        },
+        "summary": "Получение продуктов Wirksam для клиента",
+        "tags": [
+          "Loyalty"
+        ]
+      }
+    },
+    "/api/event/catch": {
+      "post": {
+        "operationId": "EventController_catch",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Данные события для обработки",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Событие успешно обработано",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации данных"
+          }
+        },
+        "tags": [
+          "events"
+        ]
+      }
     }
   },
   "info": {
@@ -1492,6 +1567,11 @@
             ],
             "description": "ID авторов документов"
           },
+          "id": {
+            "type": "number",
+            "description": "ID реализации",
+            "example": 123
+          },
           "period": {
             "description": "Период фильтрации",
             "example": [
@@ -1508,6 +1588,11 @@
             "type": "boolean",
             "description": "Только рабочие дни",
             "example": true
+          },
+          "docName": {
+            "type": "string",
+            "description": "Название документа",
+            "example": "Документ-001"
           }
         }
       },
@@ -1575,6 +1660,11 @@
             ],
             "description": "ID авторов документов"
           },
+          "id": {
+            "type": "number",
+            "description": "ID реализации",
+            "example": 123
+          },
           "period": {
             "description": "Период фильтрации",
             "example": [
@@ -1591,6 +1681,11 @@
             "type": "boolean",
             "description": "Только рабочие дни",
             "example": true
+          },
+          "docName": {
+            "type": "string",
+            "description": "Название документа",
+            "example": "Документ-001"
           },
           "groupBy": {
             "type": "string",
@@ -1632,6 +1727,43 @@
             "description": "ИНН"
           }
         }
+      },
+      "LoyaltyReportStatDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "EventDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Тип события"
+          },
+          "domain": {
+            "type": "string",
+            "enum": [
+              "order",
+              "realization",
+              "hitProduct",
+              "call",
+              "hit",
+              "zabbix",
+              "transcribe",
+              "requestCallback"
+            ],
+            "description": "Домен события"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Данные события"
+          }
+        },
+        "required": [
+          "type",
+          "domain",
+          "payload"
+        ]
       }
     }
   }

@@ -6,6 +6,7 @@ import {
 	OneToOne,
 	PrimaryKey,
 	Property,
+	ManyToMany,
 } from '@mikro-orm/core';
 import { CompanyEntity } from './company.entity';
 import { ClientAccountEntity } from './client-account.entity';
@@ -15,7 +16,8 @@ import { ClientContractorEntity } from './client-contractor.entity';
 import { PartnerEntity } from '../department/partner.entity';
 import { UserEntity } from '../user/user.entity';
 import { ClientInfoEntity } from '../client/client-info.entity';
-import { CallEntity } from './call.entity';
+import { CallEntity } from '../call/call.entity';
+import { AccountEntity } from '../account/account.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'company_department' })
 export class ClientEntity {
@@ -36,26 +38,19 @@ export class ClientEntity {
 
 	@Property({ columnType: 'int8', nullable: true })
 	potential: number | null;
-	//
-	// @ManyToOne({entity: () => CompanyStatus, defaultRaw: '1', ref: true})
-	// companyStatus!
-	//   :
-	//   Ref<CompanyStatus>;
-	//
-	// @Property({columnType: 'text', nullable: true})
-	// statusBrakComment ?: string;
-	//
-	// @Property({columnType: 'text', nullable: true})
-	// description ?: string;
-	//
-	// @Property({columnType: 'text', nullable: true})
-	// statusPredarchiveComment ?: string;
-	//
-	// @Property({default: false})
-	// completless
-	//   :
-	//   boolean = false;
 
+	// Прямая связь ManyToMany с аккаунтами через pivot-таблицу
+	@ManyToMany({
+		entity: () => AccountEntity,
+		pivotTable: 'cstmr.company_department_account',
+		pivotEntity: () => ClientAccountEntity,
+		joinColumn: 'company_department_id',
+		inverseJoinColumn: 'account_id',
+		inversedBy: 'clients',
+	})
+	accounts = new Collection<AccountEntity>(this);
+
+	// Оставляем старую связь для обратной совместимости
 	@OneToMany(
 		() => ClientAccountEntity,
 		companyDepartmentAccount => companyDepartmentAccount.client,

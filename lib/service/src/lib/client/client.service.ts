@@ -7,7 +7,7 @@ import { AddressEntity } from '../entity/address.entity';
 import { ClientQb } from './client.qb';
 import { UserEntity } from '../user/user.entity';
 import { ClientResponsibleMonthHistoryEntity } from './client-responsible-report/client-responsible-month-history.entity';
-import { CallEntity } from '../entity/call.entity';
+import { CallEntity } from '../call/call.entity';
 import { MeetingEntity } from './meeting.entity';
 import { RealizationEntity } from '../realization/realization.entity';
 import { RealizationService } from '../realization/realization.service';
@@ -40,12 +40,35 @@ export class ClientService {
 	}
 
 	async getClientByAccount(account: AccountEntity): Promise<ClientEntity> {
+		// Используем новую прямую связь через ManyToMany
 		return this.clientRepo.findOne(
-			{ clientAccounts: { account } },
+			{ accounts: account },
 			{
 				populate: ['department', 'responsible'],
 			},
 		);
+	}
+
+	/**
+	 * Получает первого клиента для аккаунта (для обратной совместимости)
+	 */
+	async getFirstClientByAccount(account: AccountEntity): Promise<ClientEntity | null> {
+		const accountWithClients = await this.em.findOne(AccountEntity, account.id, {
+			populate: ['clients.department', 'clients.responsible'],
+		});
+
+		return accountWithClients?.clients?.getItems()[0] || null;
+	}
+
+	/**
+	 * Получает всех клиентов для аккаунта
+	 */
+	async getAllClientsByAccount(account: AccountEntity): Promise<ClientEntity[]> {
+		const accountWithClients = await this.em.findOne(AccountEntity, account.id, {
+			populate: ['clients.department', 'clients.responsible'],
+		});
+
+		return accountWithClients?.clients?.getItems() || [];
 	}
 
 	async getDepartmentByAccount(account: AccountEntity): Promise<PartnerEntity> {
@@ -61,6 +84,11 @@ export class ClientService {
 		if (client) {
 			return client.responsible;
 		}
+	}
+
+	async getCompanyDepartment(account: AccountEntity): Promise<ClientEntity | null> {
+		const client = await this.getClientByAccount(account);
+		return client || null;
 	}
 
 	async getAddresses(client: ClientEntity): Promise<AddressEntity[]> {

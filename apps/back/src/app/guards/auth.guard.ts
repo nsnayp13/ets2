@@ -8,6 +8,7 @@ import { GqlExecutionContext } from '@nestjs/graphql';
 export class AuthGuard implements CanActivate {
 	private readonly ka1cToken = '1c=d@enu324d32yhr73rg23r673gufbHHGjwad-34902-!123';
 	private readonly n8nToken = 'n8n=d@enu324d3123123d435t5456123';
+	private readonly nodeToken = 'node=d@eJhwcg63cy6gf7f46f&awDFwd@345fjj';
 
 	constructor(
 		private jwtService: JwtService,
@@ -32,18 +33,20 @@ export class AuthGuard implements CanActivate {
 			return true;
 		}
 
-		if (token === this.n8nToken) {
+		if (token === this.n8nToken || token === this.nodeToken) {
 			req['n8n'] = true;
+
+			if (token === this.nodeToken) {
+				req['node'] = true;
+			} else if (token === this.n8nToken) {
+				req['n8n'] = true;
+			}
 
 			const account = await this.em.findOne(
 				AccountEntity,
 				{ id: 4225 },
 				{
-					populate: [
-						'clientAccount.client.department',
-						'clientAccount.client.company',
-						'clientAccount.client.responsible',
-					],
+					populate: ['clients.department', 'clients.company', 'clients.responsible'],
 				},
 			);
 
@@ -70,11 +73,7 @@ export class AuthGuard implements CanActivate {
 			AccountEntity,
 			{ id: payload.id },
 			{
-				populate: [
-					'clientAccount.client.department',
-					'clientAccount.client.company',
-					'clientAccount.client.responsible',
-				],
+				populate: ['clients.department', 'clients.company', 'clients.responsible'],
 			},
 		);
 

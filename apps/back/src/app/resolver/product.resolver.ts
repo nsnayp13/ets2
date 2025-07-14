@@ -100,12 +100,12 @@ export class ProductResolver {
 		const loadedAccount = await this.em.findOneOrFail(
 			AccountEntity,
 			{ id: account.id },
-			{ populate: ['clientAccount.client.department'] },
+			{ populate: ['clients.department'] },
 		);
 
 		const products = await this.productQb
 			.create()
-			.withStockTypes(loadedAccount.clientAccount.client.department.id)
+			.withStockTypes(loadedAccount.clients.getItems()[0].department.id)
 			.withBrand()
 			.filterOem(query)
 			.filterActiveBrand()
@@ -160,14 +160,14 @@ export class ProductResolver {
 		const loadedAccount = await this.em.findOneOrFail(
 			AccountEntity,
 			{ id: account.id },
-			{ populate: ['clientAccount.client.department'] },
+			{ populate: ['clients.department'] },
 		);
 		const results: PartNumberSearchResult[] = [];
 
 		for (const item of items) {
 			const qb = this.productQb
 				.create()
-				.withStockTypes(loadedAccount.clientAccount.client.department.id)
+				.withStockTypes(loadedAccount.clients.getItems()[0].department.id)
 				.withBrand()
 				.filterOem(item.part_number)
 				.filterActiveBrand();

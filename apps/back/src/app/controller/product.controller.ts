@@ -158,6 +158,13 @@ export class ProductController {
 	})
 	@Get('product/find/:article')
 	async address(@Param() params: { article: string }): Promise<any> {
+		const accountId = 4225;
+		const account = await this.em.findOneOrFail(
+			AccountEntity,
+			{ id: accountId },
+			{ populate: ['clients.department'] },
+		);
+
 		const products = await this.productRepo.find({
 			oem: params.article,
 			brand: { treated: true, markDeletion: false, id: { $ne: 19010 } },
@@ -177,9 +184,6 @@ export class ProductController {
 		);
 
 		const partnerMaps = await this.partnerMapRepo.findAll({ populate: ['to', 'from'] });
-		const account = await this.accountRepo.findOneOrFail(4225, {
-			populate: ['clientAccount.client.department'],
-		});
 		const accountDiscounts = await this.discountBrandRepo.find(
 			{ account },
 			{ populate: ['discount', 'discountNew'] },
@@ -188,7 +192,7 @@ export class ProductController {
 		return offers.map(o => {
 			const vector = partnerMaps.find(
 				p =>
-					p.to.id === account.clientAccount.client.department.id &&
+					p.to.id === account.clients.getItems()[0].department.id &&
 					p.from.id === o.priceList.department.id,
 			);
 			const discountBrand = accountDiscounts.find(d => d.brand.id === o.product.brand.id);

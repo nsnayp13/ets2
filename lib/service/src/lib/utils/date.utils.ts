@@ -30,7 +30,8 @@ export function parseProviderDate(dateString: string): Date {
 	const match = dateString.match(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/);
 	if (match) {
 		const [, year, month, day, hour, minute, second] = match;
-		return new Date(`${year}-${month}-${day} ${hour}:${minute}:${second}`);
+		// ВАЖНО: формируем строку в формате UTC
+		return new Date(`${year}-${month}-${day}T${hour}:${minute}:${second}Z`);
 	}
 	throw new Error(`Неверный формат даты: ${dateString}`);
 }

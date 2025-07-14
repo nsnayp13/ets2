@@ -8,7 +8,7 @@ import { UserExtEntity } from '../user-ext/user-ext.entity';
 import { ClientEntity } from '../entity/client.entity';
 import { AccountEntity } from '../account/account.entity';
 import { ContactPhoneEntity } from '../entity/contact-phone.entity';
-import { removeTZ, parseProviderDate } from '../utils/date.utils';
+import { parseProviderDate } from '../utils/date.utils';
 
 @Injectable()
 export class CallService {
@@ -38,7 +38,7 @@ export class CallService {
 			NotFound = 'notfound',
 		}
 
-		const callDate = new Date(removeTZ(parseProviderDate(payload.start)));
+		const callDate = new Date(parseProviderDate(payload.start).getTime() + 3 * 60 * 60 * 1000);
 		const providerId = 5;
 		const provider = await this.callProviderRepo.findOneOrFail(5);
 		const user = await this.userExtRepo.findOne({ ext: payload.ext, provider });

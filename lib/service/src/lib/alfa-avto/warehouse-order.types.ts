@@ -27,31 +27,45 @@ export type InputWarehouseOrder = BaseWarehouseOrder;
 export type OutputWarehouseOrder = BaseWarehouseOrder;
 
 // Типы для агрегированных данных
-export interface WarehouseHourlyStats {
-	hour: number;
-	qty: number;
-	inputQty: number;
-	outputQty: number;
-}
-
 export interface WarehouseDailyStats {
 	total: {
 		qty: number;
 		inputQty: number;
 		outputQty: number;
+		weight: number;
+		inputWeight: number;
+		outputWeight: number;
+		qtyWeight: number;
+		inputQtyWeight: number;
+		outputQtyWeight: number;
+		avgWeight: number;
 	};
-	byHour: WarehouseHourlyStats[];
 }
 
-export interface WarehouseOrderReport {
-	day: string;
+export interface WarehouseOrderReportFlat {
+	groupValue: string | null;
 	warehouseName: string;
-	stat: WarehouseDailyStats;
+	qty: number;
+	inputQty: number;
+	outputQty: number;
+	weight: number;
+	inputWeight: number;
+	outputWeight: number;
+	qtyWeight: number;
+	inputQtyWeight: number;
+	outputQtyWeight: number;
+	avgWeight: number;
+	docsQty: number;
+	docsInputQty: number;
+	docsOutputQty: number;
 }
 
 // Типы для параметров запроса
+export type WarehouseOrderGroupBy = 'day' | 'month' | null;
+
 export interface WarehouseOrderFilter {
 	startDate: string;
 	endDate: string;
 	warehouseIds?: string[];
+	groupBy?: WarehouseOrderGroupBy;
 }

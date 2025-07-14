@@ -1,118 +1,83 @@
 import { Args, Query, Resolver } from '@nestjs/graphql';
 import { Field, ObjectType, Int } from '@nestjs/graphql';
-import { WarehouseOrderService, WarehouseOrderFilter } from '@ets/service';
+import {
+	WarehouseOrderService,
+	WarehouseOrderFilter,
+	WarehouseOrderReportFlat,
+} from '@ets/service';
 import { AccountCtx } from '../decorators/context.decorator';
 import { AccountEntity } from '@ets/service';
-import { AuthGuard } from '../guards/auth.guard';
-import { UseGuards } from '@nestjs/common';
 
 @ObjectType()
-export class WarehouseHourlyStatsModel {
-	@Field(() => Int)
-	hour: number;
-
-	@Field(() => Int)
-	qty: number;
-
-	@Field(() => Int)
-	inputQty: number;
-
-	@Field(() => Int)
-	outputQty: number;
-}
-
-@ObjectType()
-export class WarehouseDailyStatsModel {
-	@Field(() => Int)
-	qty: number;
-
-	@Field(() => Int)
-	inputQty: number;
-
-	@Field(() => Int)
-	outputQty: number;
-
-	@Field(() => [WarehouseHourlyStatsModel])
-	byHour: WarehouseHourlyStatsModel[];
-}
-
-@ObjectType()
-export class WarehouseOrderReportModel {
-	@Field()
-	day: string;
+export class WarehouseOrderReportFlatModel {
+	@Field({ nullable: true })
+	groupValue: string | null;
 
 	@Field()
 	warehouseName: string;
 
-	@Field(() => WarehouseDailyStatsModel)
-	stat: WarehouseDailyStatsModel;
+	@Field(() => Int)
+	qty: number;
+
+	@Field(() => Int)
+	inputQty: number;
+
+	@Field(() => Int)
+	outputQty: number;
+
+	@Field(() => Int)
+	weight: number;
+
+	@Field(() => Int)
+	inputWeight: number;
+
+	@Field(() => Int)
+	outputWeight: number;
+
+	@Field(() => Int)
+	qtyWeight: number;
+
+	@Field(() => Int)
+	inputQtyWeight: number;
+
+	@Field(() => Int)
+	outputQtyWeight: number;
+
+	@Field(() => Int)
+	avgWeight: number;
+
+	@Field(() => Int)
+	docsQty: number;
+
+	@Field(() => Int)
+	docsInputQty: number;
+
+	@Field(() => Int)
+	docsOutputQty: number;
 }
 
-@Resolver(() => WarehouseOrderReportModel)
-@UseGuards(AuthGuard)
+@Resolver(() => WarehouseOrderReportFlatModel)
 export class WarehouseOrderResolver {
 	constructor(private readonly warehouseOrderService: WarehouseOrderService) {}
 
-	@Query(() => [WarehouseOrderReportModel])
+	@Query(() => [WarehouseOrderReportFlatModel])
 	async getWarehouseOrderReport(
 		@AccountCtx() account: AccountEntity,
 		@Args('startDate') startDate: string,
 		@Args('endDate') endDate: string,
 		@Args('warehouseIds', { type: () => [String], nullable: true }) warehouseIds?: string[],
 		@Args('onlyWorkDays', { type: () => Boolean, nullable: true }) onlyWorkDays?: boolean,
-	): Promise<WarehouseOrderReportModel[]> {
+		@Args('groupBy', { type: () => String, nullable: true }) groupBy?: 'day' | 'month' | null,
+	): Promise<WarehouseOrderReportFlat[]> {
 		const warehouseFilter: WarehouseOrderFilter & { onlyWorkDays?: boolean } = {
 			startDate,
 			endDate,
 			warehouseIds,
 			onlyWorkDays,
+			groupBy,
 		};
 
 		const report = await this.warehouseOrderService.getWarehouseOrderReport(warehouseFilter);
-		return report.map(item => ({
-			day: item.day,
-			warehouseName: item.warehouseName,
-			stat: {
-				qty: item.stat.total.qty,
-				inputQty: item.stat.total.inputQty,
-				outputQty: item.stat.total.outputQty,
-				byHour: item.stat.byHour.map(hour => ({
-					hour: hour.hour,
-					qty: hour.qty,
-					inputQty: hour.inputQty,
-					outputQty: hour.outputQty,
-				})),
-			},
-		}));
-	}
-
-	@Query(() => String)
-	async testWarehouseOrderApi(): Promise<string> {
-		try {
-			const result = await this.warehouseOrderService.testBasicQuery();
-			return `Test successful. Found ${result?.length || 0} records.`;
-		} catch (error) {
-			return `Test failed: ${error.message}`;
-		}
-	}
-
-	@Query(() => String)
-	async generateWarehouseChart(
-		@AccountCtx() account: AccountEntity,
-		@Args('warehouseName') warehouseName: string,
-		@Args('startDate') startDate: string,
-		@Args('endDate') endDate: string,
-		@Args('onlyWorkDays', { type: () => Boolean, nullable: true }) onlyWorkDays?: boolean,
-	): Promise<string> {
-		try {
-			return await this.warehouseOrderService.generateWarehouseChart(
-				warehouseName,
-				startDate,
-				endDate,
-				onlyWorkDays,
-			);
-		} catch (error) {
-			throw new Error(`Ошибка генерации графика: ${error.message}`);
-		}
+		return report;
 	}
 }

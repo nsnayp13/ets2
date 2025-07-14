@@ -1,6 +1,6 @@
 import { Body, Controller, Post, HttpStatus, Res } from '@nestjs/common';
 import { ApiTags, ApiBody, ApiResponse } from '@nestjs/swagger';
-import { EventDto } from '@ets/service';
+import { EventDto, EventSubject } from '@ets/service';
 import { EventService } from '../event/event.service';
 
 @ApiTags('events')
@@ -25,5 +25,16 @@ export class EventController {
 	async catch(@Body() eventDto: EventDto, @Res() res) {
 		const result = await this.eventService.processEvent(eventDto);
 		res.status(HttpStatus.CREATED).json(result);
+	}
+
+	@Post('megafon')
+	async megafon(@Body() data: any, @Res() res) {
+		const eventDto: EventDto = {
+			domain: EventSubject.Call,
+			type: 'megafon',
+			payload: data,
+		};
+		await this.eventService.processCallEvent(eventDto);
+		res.status(HttpStatus.CREATED).json({ status: 'ok' });
 	}
 }

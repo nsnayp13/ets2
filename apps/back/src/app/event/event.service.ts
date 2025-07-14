@@ -64,9 +64,8 @@ export class EventService {
 
 	public async processCallEvent(eventDto: EventDto): Promise<void> {
 		console.log('Processing Call event:', eventDto.payload);
-		const jobData: QueueJobData = { eventDto };
 
-		await this.callsQueue.add('call', jobData, {
+		await this.callsQueue.add('call', eventDto, {
 			removeOnComplete: { count: 10 },
 			attempts: 10,
 			backoff: {

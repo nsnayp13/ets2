@@ -79,6 +79,9 @@ import { WarehouseOrderResolver } from './resolver/warehouse-order.resolver';
 			name: BULL_QUEUES.CALL,
 		}),
 		BullModule.registerQueue({
+			name: BULL_QUEUES.Calls,
+		}),
+		BullModule.registerQueue({
 			name: BULL_QUEUES.ORDER,
 		}),
 		BullModule.registerQueue({

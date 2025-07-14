@@ -93,10 +93,49 @@ export class OffersListComponent {
 			groups[productId].push(offer);
 		});
 
+		// Сортируем предложения внутри каждой группы
+		Object.values(groups).forEach(groupOffers => {
+			groupOffers.sort((a, b) => {
+				// Приоритет 1: срок доставки (меньше = лучше)
+				const srokA = a.delivery?.srok || Number.MAX_SAFE_INTEGER;
+				const srokB = b.delivery?.srok || Number.MAX_SAFE_INTEGER;
+
+				if (srokA !== srokB) {
+					return srokA - srokB;
+				}
+
+				// Приоритет 2: цена (меньше = лучше)
+				const priceA = a.prices?.price || Number.MAX_SAFE_INTEGER;
+				const priceB = b.prices?.price || Number.MAX_SAFE_INTEGER;
+
+				return priceA - priceB;
+			});
+		});
+
 		const result = Object.entries(groups).map(([productId, offers]) => ({
 			productId: parseInt(productId),
 			offers,
 		}));
+
+		// Сортируем группы по лучшему предложению в группе
+		result.sort((a, b) => {
+			const bestOfferA = a.offers[0]; // Первое предложение уже отсортировано как лучшее
+			const bestOfferB = b.offers[0];
+
+			// Приоритет 1: срок доставки лучшего предложения
+			const srokA = bestOfferA.delivery?.srok || Number.MAX_SAFE_INTEGER;
+			const srokB = bestOfferB.delivery?.srok || Number.MAX_SAFE_INTEGER;
+
+			if (srokA !== srokB) {
+				return srokA - srokB;
+			}
+
+			// Приоритет 2: цена лучшего предложения
+			const priceA = bestOfferA.prices?.price || Number.MAX_SAFE_INTEGER;
+			const priceB = bestOfferB.prices?.price || Number.MAX_SAFE_INTEGER;
+
+			return priceA - priceB;
+		});
 
 		return result;
 	});

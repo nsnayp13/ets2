@@ -36,7 +36,7 @@
 			<span
 				class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-green-600 text-white text-xs font-semibold rounded px-3 py-1"
 			>
-				в наличии
+				в наличии!
 			</span>
 		</div>
 		<ng-template #imgCnt>
@@ -47,6 +47,11 @@
 				0
 			</span>
 		</ng-template>
+
+		<div class="flex text-gray-600 mr-2 mb-1">
+			<span>{{ offer.rest }} шт.</span>
+			<span>{{ offer.delivery.srok }} дней.</span>
+		</div>
 
 		<div class="text-xs text-gray-600 mr-2 mb-1">product id {{ offer.productId }}</div>
 

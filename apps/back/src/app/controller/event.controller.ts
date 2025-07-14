@@ -29,12 +29,16 @@ export class EventController {
 
 	@Post('megafon')
 	async megafon(@Body() data: any, @Res() res) {
-		const eventDto: EventDto = {
-			domain: EventSubject.Call,
-			type: 'megafon',
-			payload: data,
-		};
-		await this.eventService.processCallEvent(eventDto);
-		res.status(HttpStatus.CREATED).json({ status: 'ok' });
+		if (data?.cmd === 'history') {
+			const eventDto: EventDto = {
+				domain: EventSubject.Call,
+				type: 'megafon',
+				payload: data,
+			};
+			await this.eventService.processCallEvent(eventDto);
+			res.status(HttpStatus.CREATED).json({ status: 'ok' });
+		} else {
+			res.status(HttpStatus.NO_CONTENT).json({ status: 'ignored' });
+		}
 	}
 }

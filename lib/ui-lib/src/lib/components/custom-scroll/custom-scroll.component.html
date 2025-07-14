@@ -1,0 +1,36 @@
+<div
+	class="custom-scroll-container"
+	[style.max-height]="maxHeight"
+	[style.max-width]="maxWidth"
+	[class.show-scrollbars]="isHovered"
+>
+	<div
+		#contentRef
+		class="custom-scroll-content"
+		[class.vertical-scroll]="direction === 'vertical' || direction === 'both'"
+		[class.horizontal-scroll]="direction === 'horizontal' || direction === 'both'"
+		(scroll)="onScroll()"
+	>
+		<ng-content></ng-content>
+	</div>
+
+	<!-- Вертикальный скроллбар -->
+	<div *ngIf="showVerticalScrollbar" class="custom-scrollbar-track vertical-track">
+		<div
+			#verticalThumb
+			class="custom-scrollbar-thumb vertical-thumb"
+			[style.height]="verticalThumbHeight + 'px'"
+			(mousedown)="onVerticalThumbMouseDown($event)"
+		></div>
+	</div>
+
+	<!-- Горизонтальный скроллбар -->
+	<div *ngIf="showHorizontalScrollbar" class="custom-scrollbar-track horizontal-track">
+		<div
+			#horizontalThumb
+			class="custom-scrollbar-thumb horizontal-thumb"
+			[style.width]="horizontalThumbWidth + 'px'"
+			(mousedown)="onHorizontalThumbMouseDown($event)"
+		></div>
+	</div>
+</div>

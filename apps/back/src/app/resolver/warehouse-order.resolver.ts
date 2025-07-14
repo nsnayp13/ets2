@@ -7,6 +7,8 @@ import {
 } from '@ets/service';
 import { AccountCtx } from '../decorators/context.decorator';
 import { AccountEntity } from '@ets/service';
+import { UseGuards } from '@nestjs/common';
+import { AuthGuard } from '../guards/auth.guard';
 
 @ObjectType()
 export class WarehouseOrderReportFlatModel {
@@ -57,6 +59,7 @@ export class WarehouseOrderReportFlatModel {
 }
 
 @Resolver(() => WarehouseOrderReportFlatModel)
+@UseGuards(AuthGuard)
 export class WarehouseOrderResolver {
 	constructor(private readonly warehouseOrderService: WarehouseOrderService) {}
 

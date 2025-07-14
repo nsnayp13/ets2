@@ -27,9 +27,11 @@ export class EventService {
 		// Обработка различных типов событий
 		if (eventDto.domain === EventSubject.Hit) {
 			await this.processHitEvent(eventDto);
-		} else if (eventDto.domain === EventSubject.Call) {
-			await this.processCallEvent(eventDto);
-		} else if (eventDto.domain === EventSubject.RequestCallback) {
+		}
+		//  else if (eventDto.domain === EventSubject.Call) {
+		// 	await this.processCallEvent(eventDto);
+		// }
+		else if (eventDto.domain === EventSubject.RequestCallback) {
 			await this.processRequestCallbackEvent(eventDto);
 		} else if (eventDto.domain === EventSubject.Realization) {
 			await this.processRealizationEvent(eventDto);
@@ -49,7 +51,7 @@ export class EventService {
 		return eventDto;
 	}
 
-	private async processHitEvent(eventDto: EventDto): Promise<void> {
+	public async processHitEvent(eventDto: EventDto): Promise<void> {
 		console.log('Processing Hit event:', eventDto.payload);
 		const jobData: QueueJobData = { eventDto };
 
@@ -60,7 +62,7 @@ export class EventService {
 		});
 	}
 
-	private async processCallEvent(eventDto: EventDto): Promise<void> {
+	public async processCallEvent(eventDto: EventDto): Promise<void> {
 		console.log('Processing Call event:', eventDto.payload);
 		const jobData: QueueJobData = { eventDto };
 

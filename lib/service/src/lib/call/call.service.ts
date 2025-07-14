@@ -27,7 +27,7 @@ export class CallService {
 	/**
 	 * Обрабатывает звонок от провайдера Мегафон
 	 */
-	async processMegafonCall(payload: any): Promise<any> {
+	async processMegafonCall(payload: any): Promise<CallEntity> {
 		enum STATUS {
 			Success = 'success',
 			Missed = 'missed',
@@ -39,27 +39,20 @@ export class CallService {
 		}
 
 		const callDate = new Date(removeTZ(parseProviderDate(payload.start)));
-
 		const providerId = 5;
 		const provider = await this.callProviderRepo.findOneOrFail(5);
 		const user = await this.userExtRepo.findOne({ ext: payload.ext, provider });
 		const status = await this.callStatusRepo.findOneOrFail({ status: payload.status });
 
-		// Поиск клиента по номеру телефона
 		const companyDepartment = await this.findClientByPhone(payload.phone);
 
-		// Проверка на существующий звонок
 		const existCall = await this.callRepo.findOne({
 			dateCreate: callDate,
 			phoneNumber: payload.phone,
 			ext: payload.ext,
 		});
+		if (existCall) return existCall;
 
-		if (existCall) {
-			return 'Call already exist';
-		}
-
-		// Создание нового звонка
 		const call = new CallEntity();
 		call.ext = payload.ext;
 		call.dateCreate = callDate;
@@ -67,24 +60,19 @@ export class CallService {
 		call.phoneNumber = payload.phone;
 		call.incoming = payload.type === 'in';
 		call.providerId = providerId;
-		if (user) {
-			call.user = user.user;
-		}
+		if (user) call.user = user.user;
 		call.status = status.id;
 		call.statusCode = 400;
 		call.recordFetched = false;
+		if (companyDepartment) call.client = companyDepartment;
 
-		if (companyDepartment) {
-			call.client = companyDepartment;
-		}
-
-		// Обработка успешного звонка
+		// Если звонок успешный — скачиваем запись
 		if (status.status?.toLowerCase() === STATUS.Success) {
 			call.statusCode = 200;
 			call.recordFetched = true;
-
-			// Здесь можно добавить логику для скачивания записи
-			// await this.downloadCallRecord(payload.link, call, callDate);
+			if (payload.link) {
+				await this.downloadCallRecord(payload.link, call, callDate);
+			}
 		}
 
 		await this.em.persistAndFlush(call);

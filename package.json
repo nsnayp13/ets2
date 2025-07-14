@@ -6,7 +6,7 @@
 		"pm2": "node ./node_modules/pm2/bin/pm2",
 		"nx": "node ./node_modules/nx/bin/nx",
 		"deploy": "yarn pm2 deploy production",
-		"build": "nx run-many -t build -p front workers back telegram",
+		"build": "nx run-many -t build -p front workers worker-call back telegram",
 		"start:prod": "yarn pm2 startOrRestart ecosystem.config.js --env production",
 		"start:mobile-front": "nx serve front --host 0.0.0.0 --port 5010",
 		"start:mobile-back": "nx serve back --host 0.0.0.0 --port 5020",
@@ -51,6 +51,10 @@
 		"apps/workers/**/*.{js,ts}": [
 			"eslint --config apps/workers/eslint.config.cjs --fix",
 			"eslint --config apps/workers/eslint.config.cjs --max-warnings=0"
+		],
+		"apps/worker-call/**/*.{js,ts}": [
+			"eslint --config apps/worker-call/eslint.config.cjs --fix",
+			"eslint --config apps/worker-call/eslint.config.cjs --max-warnings=0"
 		],
 		"apps/telegram/**/*.{js,ts}": [
 			"eslint --config apps/telegram/eslint.config.cjs --fix",

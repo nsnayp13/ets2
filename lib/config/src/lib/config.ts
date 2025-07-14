@@ -16,5 +16,6 @@ export enum BULL_QUEUES {
 	BONUS = 'BONUS',
 	EVENTS = 'EVENTS',
 	OTHER = 'OTHER',
-	TRANSCRIBE = 'TRANSCRIBE',
+	TRANSCRIBE = 'transcribe',
+	Calls = 'calls',
 }

@@ -14,7 +14,7 @@ import {
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 
-@Processor(BULL_QUEUES.CALL)
+@Processor(BULL_QUEUES.Calls)
 export class CallProcessor extends WorkerHost {
 	private logger = new Logger(CallProcessor.name);
 
@@ -23,38 +23,32 @@ export class CallProcessor extends WorkerHost {
 		private leadService: LeadService,
 		private callService: CallService,
 		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQ: Queue,
+		@InjectQueue(BULL_QUEUES.TRANSCRIBE) private transcribeQ: Queue, // добавляем очередь транскрибации
 	) {
 		super();
 	}
 
 	@CreateRequestContext()
 	async process(job: Job): Promise<any> {
-		// Получаем данные из новой структуры
 		const jobData = job.data;
 		const eventDto = jobData.eventDto;
 		const payload = jobData.payload || eventDto.payload;
 
-		// Определяем тип задачи по имени или содержимому
-		if (job.name === 'call') {
-			return this.processCallEvent(job);
-		} else if (payload.type === 'mango-event') {
+		//this.logger.log('jobData', jobData);
+
+		if (jobData.type === 'mango-event') {
 			return this.mangoEventProcess(job);
-		} else if (payload.type === 'megafon') {
+		} else if (jobData.type === 'megafon') {
 			return this.megafonEventProcess(job);
-		} else if (payload.type === 'aster' && payload.dst === '734') {
+		} else if (jobData.type === 'aster' && payload.dst === '734') {
 			await this.bitrixQ.add('yaDirectCall', { phoneNumber: payload.src });
 			return false;
 		}
-
-		throw new Error(`Неизвестный тип задачи: ${job.name}`);
 	}
 
 	async processCallEvent(job: Job) {
-		// Обработка стандартного call события
 		const { eventDto } = job.data;
 		console.log('Processing standard call event:', eventDto);
-
-		// Здесь можно добавить логику обработки стандартного call события
 		return { processed: true, eventId: eventDto.id };
 	}
 
@@ -70,11 +64,8 @@ export class CallProcessor extends WorkerHost {
 		} as any);
 		if (call) {
 			const utm = `${utmSource}|${utmMedium}`;
-
 			call.utm = utm;
 			await this.em.persistAndFlush(call);
-
-			// Поиск лида, если нет, то создаем лид
 			const existLead = await this.em
 				.getRepository(LeadEntity)
 				.findOne({ phone: callerNumber });
@@ -89,7 +80,7 @@ export class CallProcessor extends WorkerHost {
 				});
 				return { callId: call?.id, leadId: lead?.id };
 			}
-			return { callId: call?.id };
+			return { callId: call?.id, new: true };
 		}
 		return 'call not found';
 	}
@@ -98,13 +89,11 @@ export class CallProcessor extends WorkerHost {
 		const payload = job.data.payload;
 		const phone = this.callService.formatPhoneNumber(payload.phone);
 
-		// Поиск клиента по номеру телефона
 		const companyDepartment = await this.callService['findClientByPhone'](phone);
 		const account = await this.em
 			.getRepository(AccountEntity)
 			.findOne({ phone: parseInt(phone) });
 
-		// Если клиент не найден, отправляем в Bitrix
 		if (!companyDepartment && !account) {
 			await this.bitrixQ.add('unknownPhone', {
 				phoneNumber: phone,
@@ -112,7 +101,23 @@ export class CallProcessor extends WorkerHost {
 			});
 		}
 
-		// Обработка звонка
-		return await this.callService.processMegafonCall(payload);
+		// Обработка звонка через сервис
+		const call = await this.callService.processMegafonCall(payload);
+
+		// Если запись скачана и длительность подходит — ставим задачу на транскрибацию
+		if (
+			call.recordFetched &&
+			call.duration &&
+			call.duration < 60 * 5 &&
+			call.duration > 15 &&
+			call.linkRecord
+		) {
+			await this.transcribeQ.add('transcribe', {
+				callId: call.id,
+				filePath: call.linkRecord,
+			});
+		}
+
+		return call;
 	}
 }

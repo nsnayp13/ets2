@@ -20,7 +20,6 @@ import {
 	CallService,
 } from '@ets/service';
 import { BitrixProcessor } from './bitrix.processor';
-import { CallProcessor } from './call.processor';
 import { RealizationProcessor } from './realization.processor';
 import { BonusProcessor } from './bonus.processor';
 
@@ -60,7 +59,6 @@ import { BonusProcessor } from './bonus.processor';
 	],
 	controllers: [],
 	providers: [
-		CallProcessor,
 		OrderProcessor,
 		YaDirectProcessor,
 		BitrixProcessor,

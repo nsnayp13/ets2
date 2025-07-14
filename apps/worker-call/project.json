@@ -1,0 +1,81 @@
+{
+	"name": "worker-call",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"sourceRoot": "apps/worker-call/src",
+	"projectType": "application",
+	"tags": [],
+	"targets": {
+		"build": {
+			"executor": "@nx/webpack:webpack",
+			"outputs": ["{options.outputPath}"],
+			"defaultConfiguration": "production",
+			"options": {
+				"target": "node",
+				"compiler": "tsc",
+				"outputPath": "dist/apps/worker-call",
+				"main": "apps/worker-call/src/main.ts",
+				"tsConfig": "apps/worker-call/tsconfig.app.json",
+				"webpackConfig": "apps/worker-call/webpack.config.js"
+			},
+			"configurations": {
+				"development": {
+					"optimization": false,
+					"extractLicenses": false,
+					"inspect": false,
+					"fileReplacements": [
+						{
+							"replace": "apps/worker-call/src/environments/environment.ts",
+							"with": "apps/worker-call/src/environments/environment.development.ts"
+						}
+					]
+				},
+				"production": {
+					"optimization": true,
+					"extractLicenses": true,
+					"inspect": false,
+					"fileReplacements": [
+						{
+							"replace": "apps/worker-call/src/environments/environment.ts",
+							"with": "apps/worker-call/src/environments/environment.production.ts"
+						}
+					]
+				}
+			}
+		},
+		"serve": {
+			"executor": "@nx/js:node",
+			"defaultConfiguration": "development",
+			"dependsOn": ["build"],
+			"options": {
+				"buildTarget": "worker-call:build",
+				"runBuildTargetDependencies": false
+			},
+			"configurations": {
+				"development": {
+					"buildTarget": "worker-call:build:development"
+				},
+				"production": {
+					"buildTarget": "worker-call:build:production"
+				}
+			}
+		},
+		"lint": {
+			"executor": "@nx/eslint:lint",
+			"outputs": ["{options.outputFile}"]
+		},
+		"test": {
+			"executor": "@nx/jest:jest",
+			"outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+			"options": {
+				"jestConfig": "apps/worker-call/jest.config.ts",
+				"passWithNoTests": true
+			},
+			"configurations": {
+				"ci": {
+					"ci": true,
+					"codeCoverage": true
+				}
+			}
+		}
+	}
+}

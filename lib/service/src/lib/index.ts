@@ -51,6 +51,9 @@ export * from './client/client-filter.dto';
 export * from './client/client-info.entity';
 export * from './client/client.service';
 export * from './client/meeting.entity';
+export * from './client/stat/client-stat.service';
+export * from './client/stat/client-stat-day.entity';
+
 // export * from './client/lead/lead.controller';
 export * from './client/lead/lead.service';
 export * from './client/lead/dto/create-lead.dto';

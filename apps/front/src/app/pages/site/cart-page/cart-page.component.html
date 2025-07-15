@@ -1,1 +1,9 @@
-<p>cart-page works!</p>
+<div class="cart-page-layout" style="display: flex; height: 100vh">
+	<lib-sidebar [showToggle]="false" [collapsedWidth]="'25%'">
+		<ets-cart></ets-cart>
+	</lib-sidebar>
+	<div class="cart-content" style="flex: 1; padding: 24px">
+		<h2>Корзина</h2>
+		<p>Здесь будет содержимое корзины пользователя.</p>
+	</div>
+</div>

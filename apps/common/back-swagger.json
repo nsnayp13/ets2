@@ -869,6 +869,34 @@
           "events"
         ]
       }
+    },
+    "/api/event/megafon": {
+      "post": {
+        "operationId": "EventController_megafon",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/event/asterisk": {
+      "post": {
+        "operationId": "EventController_asterisk",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "events"
+        ]
+      }
     }
   },
   "info": {

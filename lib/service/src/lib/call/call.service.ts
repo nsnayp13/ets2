@@ -80,6 +80,104 @@ export class CallService {
 	}
 
 	/**
+	 * Обрабатывает звонок от Asterisk
+	 */
+	async processAsteriskCall(payload: any): Promise<CallEntity> {
+		// Парсим имя файла записи, если есть
+		let parsedFilename = null;
+		if (payload.recordingfile) {
+			const filenameParts = payload.recordingfile.split('-');
+			if (filenameParts.length >= 4) {
+				const fyear = filenameParts[3].substr(0, 4);
+				const fmonth = filenameParts[3].substr(4, 2);
+				const fday = filenameParts[3].substr(6, 2);
+				parsedFilename = {
+					type: filenameParts[0],
+					filename: `${fyear}/${fmonth}/${fday}`,
+				};
+			}
+		}
+
+		// Получаем провайдера (id = 3)
+		const provider = await this.callProviderRepo.findOneOrFail(3);
+
+		let ext = null;
+		let phoneNumber = null;
+		let incoming = false;
+
+		// Определяем входящий/исходящий
+		if (parsedFilename && parsedFilename.type === 'in') {
+			incoming = true;
+		} else if (parsedFilename && parsedFilename.type === 'internal') {
+			throw new Error('internal call, skip');
+		} else {
+			incoming = false;
+		}
+
+		// Определяем ext и phoneNumber
+		if (incoming) {
+			const match = /\/([0-9]{3})/m.exec(payload.dstchannel || '');
+			ext = match ? match[1] : null;
+			phoneNumber = payload.src && payload.src[0] === '7' ? payload.src : '7' + payload.src;
+		} else {
+			ext = payload.cnum;
+			phoneNumber = payload.dst ? '7' + payload.dst : null;
+		}
+
+		// Определяем статус и путь к записи
+		let statusId = null;
+		let linkRecord = null;
+		if (payload.disposition === 'ANSWERED') {
+			statusId = 1;
+
+			linkRecord = parsedFilename
+				? `${parsedFilename.filename}/${payload.recordingfile}`
+				: null;
+		} else if (payload.disposition === 'BUSY') {
+			statusId = 3;
+			linkRecord = null;
+		} else if (payload.disposition === 'NO ANSWER') {
+			statusId = 2;
+			linkRecord = null;
+		}
+
+		const status = await this.callStatusRepo.findOneOrFail({ id: statusId });
+
+		// Поиск пользователя по ext и провайдеру
+		let user = null;
+		if (ext) {
+			user = await this.userExtRepo.findOne({ ext: ext.toString(), provider });
+		}
+
+		// Поиск клиента по номеру телефона
+		const companyDepartment = phoneNumber ? await this.findClientByPhone(phoneNumber) : null;
+
+		// Проверка на существующий звонок (по uniqueid)
+		const existCall = await this.callRepo.findOne({
+			params: payload.uniqueid,
+		});
+		if (existCall) return existCall;
+
+		const call = new CallEntity();
+		call.ext = ext;
+		call.dateCreate = new Date(payload.calldate);
+		call.duration = statusId === 1 ? Number(payload.duration) : 0;
+		call.phoneNumber = phoneNumber;
+		call.incoming = incoming;
+		call.providerId = 3;
+		if (user) call.user = user.user;
+		call.status = status.id;
+		call.statusCode = 200;
+		call.recordFetched = true;
+		if (companyDepartment) call.client = companyDepartment;
+		call.linkRecord = linkRecord;
+		call.params = payload.uniqueid;
+
+		await this.em.persistAndFlush(call);
+		return call;
+	}
+
+	/**
 	 * Форматирует номер телефона
 	 */
 	formatPhoneNumber(str: string): string {

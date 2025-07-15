@@ -14,6 +14,7 @@ export class HitService {
 	constructor(
 		private readonly em: EntityManager,
 		@InjectRepository(HitEntity) private hitRepo: EntityRepository<HitEntity>,
+		@InjectRepository(HitOffer) private hitOfferRepo: EntityRepository<HitOffer>,
 		private hitQb: HitQb,
 	) {}
 
@@ -61,5 +62,71 @@ export class HitService {
 
 		await this.em.persistAndFlush(hitOffers);
 		return hitOffers;
+	}
+
+	async getBestHitOffer(hit: HitEntity): Promise<HitOffer | null> {
+		return await this.hitOfferRepo.findOne({ hit }, { orderBy: { id: 'asc' } });
+	}
+
+	async bestOfferTaskMatch(bestHitOffer: HitOffer): Promise<boolean> {
+		const minPrice = 3000;
+		const brands = [
+			'24',
+			'2',
+			'26',
+			'3275',
+			'48',
+			'3136',
+			'3011',
+			'3187',
+			'14',
+			'344903',
+			'10',
+			'19037',
+			'218',
+			'43',
+			'25',
+			'3',
+		];
+
+		if (bestHitOffer) {
+			const offer = await this.em.findOne(OfferEntity, bestHitOffer.offer.id, {
+				populate: ['product.brand'],
+			});
+			if (offer && offer.product && offer.product.brand) {
+				return (
+					brands.includes(offer.product.brand.id.toString()) &&
+					bestHitOffer.srok === 0 &&
+					bestHitOffer.price >= minPrice
+				);
+			}
+		}
+		return false;
+	}
+
+	async getProductStock(hit: HitEntity): Promise<OfferEntity[]> {
+		if (!hit.product) return [];
+
+		return this.em.find(
+			OfferEntity,
+			{
+				product: hit.product,
+				rest: { $gt: 0 },
+				isActual: true,
+			},
+			{
+				populate: ['product.brand', 'priceList'],
+			},
+		);
+	}
+
+	async getHitOfferStock(hit: HitEntity): Promise<HitOffer[]> {
+		return this.hitOfferRepo.find(
+			{ hit },
+			{
+				populate: ['offer.product.brand'],
+				orderBy: { price: 'asc' },
+			},
+		);
 	}
 }

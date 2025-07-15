@@ -1,7 +1,10 @@
-import { Entity, OneToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import { Entity, PrimaryKey, Property, OneToMany, Collection, ManyToOne } from '@mikro-orm/core';
 import { ClientAccountEntity } from '../entity/client-account.entity';
+import { ClientEntity } from '../entity/client.entity';
+import { PartnerEntity } from '../department/partner.entity';
+import { AccountRepository } from './account.repository';
 
-@Entity({ schema: 'cstmr', tableName: 'customer' })
+@Entity({ schema: 'cstmr', tableName: 'customer', repository: () => AccountRepository })
 export class AccountEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: number;
@@ -163,6 +166,25 @@ export class AccountEntity {
 	// @Property({default: true})
 	// enabled: boolean = true;
 
-	@OneToOne({ entity: () => ClientAccountEntity, mappedBy: 'account' })
-	clientAccount?: ClientAccountEntity;
+	// Оставить только OneToMany clientAccounts (pivot)
+	@OneToMany(() => ClientAccountEntity, clientAccount => clientAccount.account)
+	clientAccounts = new Collection<ClientAccountEntity>(this);
+
+	// Геттер для получения клиента (берём первого)
+	get client(): ClientEntity | null {
+		return this.clientAccounts.isInitialized() && this.clientAccounts.getItems().length > 0
+			? this.clientAccounts.getItems()[0].client
+			: null;
+	}
+
+	get department(): PartnerEntity | null {
+		const client = this.client;
+		if (!client) {
+			return client.department;
+		}
+		return this.branch;
+	}
+
+	@ManyToOne(() => PartnerEntity, { nullable: true, fieldName: 'branch_id' })
+	branch?: PartnerEntity;
 }

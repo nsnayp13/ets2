@@ -3,24 +3,43 @@ import { Job } from 'bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import { CallEntity, LEAD_STATUS, LeadEntity, LeadService } from '@ets/service';
+import { CallEntity, LEAD_STATUS, LeadEntity, LeadService, CallService } from '@ets/service';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
 
-@Processor(BULL_QUEUES.CALL)
+@Processor(BULL_QUEUES.Calls)
 export class CallProcessor extends WorkerHost {
 	private logger = new Logger(CallProcessor.name);
 
 	constructor(
 		private em: EntityManager,
 		private leadService: LeadService,
+		private callService: CallService,
+		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQ: Queue,
+		@InjectQueue(BULL_QUEUES.TRANSCRIBE) private transcribeQ: Queue, // добавляем очередь транскрибации
 	) {
 		super();
 	}
 
 	@CreateRequestContext()
 	async process(job: Job): Promise<any> {
-		if (job.name === 'mango-event') {
+		const jobData = job.data;
+		const eventDto = jobData.eventDto;
+		const payload = jobData.payload || eventDto.payload;
+
+		if (jobData.type === 'mango-event') {
 			return this.mangoEventProcess(job);
+		} else if (jobData.type === 'megafon') {
+			return this.callService.processMegafonCall(payload);
+		} else if (jobData.type === 'asterisk') {
+			return this.callService.processAsteriskCall(payload);
 		}
+	}
+
+	async processCallEvent(job: Job) {
+		const { eventDto } = job.data;
+		console.log('Processing standard call event:', eventDto);
+		return { processed: true, eventId: eventDto.id };
 	}
 
 	async mangoEventProcess(job: Job) {
@@ -31,15 +50,12 @@ export class CallProcessor extends WorkerHost {
 		dateAfter.setHours(dateStart.getHours() - 4);
 		const call = await this.em.getRepository(CallEntity).findOne({
 			phoneNumber: callerNumber,
-			dateCreate: { $gte: dateStart },
-		});
+			dc: { $gte: dateStart },
+		} as any);
 		if (call) {
 			const utm = `${utmSource}|${utmMedium}`;
-
 			call.utm = utm;
 			await this.em.persistAndFlush(call);
-
-			// Поиск лида, если нет, то создаем лид
 			const existLead = await this.em
 				.getRepository(LeadEntity)
 				.findOne({ phone: callerNumber });
@@ -54,7 +70,7 @@ export class CallProcessor extends WorkerHost {
 				});
 				return { callId: call?.id, leadId: lead?.id };
 			}
-			return { callId: call?.id };
+			return { callId: call?.id, new: true };
 		}
 		return 'call not found';
 	}

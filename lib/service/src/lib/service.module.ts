@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
+import { HttpModule } from '@nestjs/axios';
 
 // Entities
 import { ALL_ENTITIES } from './entities';
@@ -29,6 +30,8 @@ import { AssociatedService } from './associated/associated.service';
 import { ProductStockService } from './product/stock/product-stock.service';
 import { LoyaltyService } from './loyalty/loyalty.service';
 import { ProductService } from './product/product.service';
+import { TaskService } from './task/task.service';
+import { WarehouseOrderService } from './alfa-avto/warehouse-order.service';
 
 import { ItemService } from './order/item.service';
 
@@ -38,6 +41,7 @@ import { ClientQb } from './client/client.qb';
 import { HitQb } from './hit/hit.qb';
 import { ProductQb } from './product/product.qb';
 import { KitQb } from './kit/kit.qb';
+import { TaskQb } from './task/task.qb';
 
 // Mappers
 import { UserMapper } from './user/user.mapper';
@@ -50,7 +54,7 @@ import { UserExtMapper } from './user-ext/user-ext.mapper';
 import { OfferFacade } from './offer/offer.facade';
 
 @Module({
-	imports: [MikroOrmModule.forFeature(ALL_ENTITIES)],
+	imports: [MikroOrmModule.forFeature(ALL_ENTITIES), HttpModule],
 	providers: [
 		// Services
 		UserService,
@@ -81,6 +85,8 @@ import { OfferFacade } from './offer/offer.facade';
 		OfferCalculationService,
 		ItemService,
 		BasketItemActualityService,
+		TaskService,
+		WarehouseOrderService,
 
 		// Query Builders
 		OfferQb,
@@ -88,6 +94,7 @@ import { OfferFacade } from './offer/offer.facade';
 		HitQb,
 		ProductQb,
 		KitQb,
+		TaskQb,
 
 		// Mappers
 		UserMapper,
@@ -126,6 +133,8 @@ import { OfferFacade } from './offer/offer.facade';
 		OfferCalculationService,
 		ItemService,
 		BasketItemActualityService,
+		TaskService,
+		WarehouseOrderService,
 
 		// Query Builders
 		OfferQb,
@@ -133,6 +142,7 @@ import { OfferFacade } from './offer/offer.facade';
 		HitQb,
 		ProductQb,
 		KitQb,
+		TaskQb,
 
 		// Mappers
 		UserMapper,

@@ -5,6 +5,7 @@ import { RealizationFilterDto } from './realization-filter.dto';
 import { RealizationSummaryFilterDto } from './realization-summary-filter.dto';
 import { GroupBy } from './realization-filter.output';
 import { PeriodService } from '../utils/period.service';
+import { RealizationProductEntity } from '../realization-product/realization-product.entity';
 
 @Injectable()
 export class RealizationService {
@@ -15,6 +16,11 @@ export class RealizationService {
 
 	getFilterQuery(filter: RealizationFilterDto): QBFilterQuery<RealizationEntity> {
 		const q: QBFilterQuery<RealizationEntity> = {};
+
+		// Фильтр по ID
+		if (filter.id) {
+			q.id = filter.id;
+		}
 
 		// Создаем объект для фильтров по продуктам
 		const productFilters: any = {};
@@ -44,6 +50,11 @@ export class RealizationService {
 		// Фильтр по авторам
 		if (filter.authorIds) {
 			q.authorId = { $in: filter.authorIds };
+		}
+
+		// Фильтр по названию документа
+		if (filter.docName) {
+			q.docName = filter.docName;
 		}
 
 		if (filter.period) {
@@ -91,6 +102,43 @@ export class RealizationService {
 		const qb = this.em.createQueryBuilder(RealizationEntity);
 		qb.where(this.getFilterQuery(filter));
 		return await qb.getResult();
+	}
+
+	/**
+	 * Находит реализацию по названию документа
+	 */
+	async findByDocName(docName: string): Promise<RealizationEntity | null> {
+		return this.em.findOne(RealizationEntity, { docName });
+	}
+
+	/**
+	 * Находит реализацию по ID
+	 */
+	async findByFilter(id: number): Promise<RealizationEntity | null> {
+		return this.em.findOne(RealizationEntity, { id });
+	}
+
+	/**
+	 * Проверяет, содержит ли реализация сувениры (товары с нулевой суммой)
+	 */
+	async hasSouvenirs(realization: RealizationEntity): Promise<boolean> {
+		const products = await this.em.find(RealizationProductEntity, {
+			realization: realization.id,
+		});
+		return products.some(product => +product.sum === 0);
+	}
+
+	/**
+	 * Получает все продукты реализации с загрузкой связанных данных
+	 */
+	async getRealizationProducts(realization: RealizationEntity) {
+		return this.em.find(
+			RealizationProductEntity,
+			{ realization: realization.id },
+			{
+				populate: ['product.brand'],
+			},
+		);
 	}
 
 	async summary(filter: RealizationSummaryFilterDto) {

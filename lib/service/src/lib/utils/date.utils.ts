@@ -1,0 +1,82 @@
+/**
+ * Утилиты для работы с датами
+ */
+
+/**
+ * Удаляет временную зону из даты
+ * @param date - дата с временной зоной
+ * @returns дата без временной зоны
+ */
+export function removeTZ(date: Date): Date {
+	return new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+}
+
+/**
+ * Форматирует дату в строку для базы данных
+ * @param date - дата для форматирования
+ * @returns отформатированная строка даты
+ */
+export function formatDateForDB(date: Date): string {
+	return date.toISOString().replace('T', ' ').replace('Z', '');
+}
+
+/**
+ * Парсит строку даты из формата провайдера
+ * @param dateString - строка даты в формате провайдера
+ * @returns объект Date
+ */
+export function parseProviderDate(dateString: string): Date {
+	// Формат: 20241201T143022Z
+	const match = dateString.match(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/);
+	if (match) {
+		const [, year, month, day, hour, minute, second] = match;
+		// ВАЖНО: формируем строку в формате UTC
+		return new Date(`${year}-${month}-${day}T${hour}:${minute}:${second}Z`);
+	}
+	throw new Error(`Неверный формат даты: ${dateString}`);
+}
+
+/**
+ * Добавляет указанное количество часов к дате
+ * @param date - исходная дата
+ * @param hours - количество часов для добавления (может быть отрицательным)
+ * @returns новая дата
+ */
+export function addHours(date: Date, hours: number): Date {
+	const result = new Date(date);
+	result.setHours(result.getHours() + hours);
+	return result;
+}
+
+/**
+ * Вычисляет разность между двумя датами в минутах
+ * @param date1 - первая дата
+ * @param date2 - вторая дата
+ * @returns разность в минутах
+ */
+export function diffInMinutes(date1: Date, date2: Date): number {
+	const diffMs = Math.abs(date1.getTime() - date2.getTime());
+	return Math.floor(diffMs / (1000 * 60));
+}
+
+/**
+ * Устанавливает время даты на начало дня (00:00:00.000)
+ * @param date - исходная дата
+ * @returns дата с началом дня
+ */
+export function startOfDay(date: Date): Date {
+	const result = new Date(date);
+	result.setHours(0, 0, 0, 0);
+	return result;
+}
+
+/**
+ * Устанавливает время даты на конец дня (23:59:59.999)
+ * @param date - исходная дата
+ * @returns дата с концом дня
+ */
+export function endOfDay(date: Date): Date {
+	const result = new Date(date);
+	result.setHours(23, 59, 59, 999);
+	return result;
+}

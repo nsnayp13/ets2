@@ -1,17 +1,20 @@
 import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import { AccountEntity, UserEntity } from '@ets/service';
+import { UserEntity } from '@ets/service';
 import { GqlExecutionContext } from '@nestjs/graphql';
+import { AccountRepository } from 'lib/service/src/lib/account/account.repository';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
 	private readonly ka1cToken = '1c=d@enu324d32yhr73rg23r673gufbHHGjwad-34902-!123';
 	private readonly n8nToken = 'n8n=d@enu324d3123123d435t5456123';
+	private readonly nodeToken = 'node=d@eJhwcg63cy6gf7f46f&awDFwd@345fjj';
 
 	constructor(
 		private jwtService: JwtService,
 		private readonly em: EntityManager,
+		private readonly accountRepo: AccountRepository,
 	) {}
 
 	@CreateRequestContext()
@@ -32,20 +35,16 @@ export class AuthGuard implements CanActivate {
 			return true;
 		}
 
-		if (token === this.n8nToken) {
+		if (token === this.n8nToken || token === this.nodeToken) {
 			req['n8n'] = true;
 
-			const account = await this.em.findOne(
-				AccountEntity,
-				{ id: 4225 },
-				{
-					populate: [
-						'clientAccount.client.department',
-						'clientAccount.client.company',
-						'clientAccount.client.responsible',
-					],
-				},
-			);
+			if (token === this.nodeToken) {
+				req['node'] = true;
+			} else if (token === this.n8nToken) {
+				req['n8n'] = true;
+			}
+
+			const account = await this.accountRepo.findByIdWithClient(4225);
 
 			if (!account) {
 				throw new UnauthorizedException('Account not found');
@@ -66,17 +65,7 @@ export class AuthGuard implements CanActivate {
 			secret: process.env.JWT_SECRET,
 		});
 
-		const accountOrigin = await this.em.findOne(
-			AccountEntity,
-			{ id: payload.id },
-			{
-				populate: [
-					'clientAccount.client.department',
-					'clientAccount.client.company',
-					'clientAccount.client.responsible',
-				],
-			},
-		);
+		const accountOrigin = await this.accountRepo.findByIdWithClient(payload.id);
 
 		if (!accountOrigin) {
 			throw new UnauthorizedException('Account not found');
@@ -95,8 +84,8 @@ export class AuthGuard implements CanActivate {
 			if (!user.active) {
 				throw new UnauthorizedException('User is not active');
 			}
+			const account = await this.accountRepo.findByIdWithClient(Number(accountId));
 
-			const account = await this.em.findOne(AccountEntity, { id: Number(accountId) });
 			if (!account) {
 				throw new UnauthorizedException('Account not found');
 			}

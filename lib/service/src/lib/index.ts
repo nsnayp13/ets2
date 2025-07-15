@@ -5,12 +5,15 @@ export * from './account/account.entity';
 export * from './account/account.service';
 export * from './account/account-search.model';
 export * from './account/account-detail.model';
+export * from './account/account.qb';
 
 // Alfa-avto module
 export * from './alfa-avto/alfa-avto.service';
 export * from './alfa-avto/movement.entity';
 export * from './alfa-avto/movement-product.entity';
 export * from './alfa-avto/warehouse.entity';
+export * from './alfa-avto/warehouse-order.service';
+export * from './alfa-avto/warehouse-order.types';
 
 // Alternative module
 export * from './alternative/alternative.entity';
@@ -32,6 +35,15 @@ export * from './avito/avito.service';
 export * from './call-provider/call-provider.dto';
 export * from './call-provider/call-provider.entity';
 export * from './call-provider/call-provider.service';
+
+// Call module
+export * from './call/call.service';
+
+// Event module
+export * from './event/event.dto';
+
+// Utils module
+export * from './utils/date.utils';
 
 // Client module
 // export * from './client/client.controller';
@@ -73,7 +85,7 @@ export * from './department/partner.model';
 
 // Entity module
 export * from './entity/address.entity';
-export * from './entity/call.entity';
+export * from './call/call.entity';
 export * from './entity/client-account.entity';
 export * from './entity/client-address.entity';
 export * from './entity/client-contact.entity';
@@ -113,6 +125,7 @@ export * from './loyalty/loyalty-product-images.entity';
 export * from './loyalty/loyalty-product-offer.entity';
 export * from './loyalty/loyalty-realization.entity';
 export * from './loyalty/loyalty-reward.entity';
+export * from './loyalty/loyalty-report-stat.dto';
 export * from './loyalty/loyalty.service';
 
 // Offer module
@@ -140,6 +153,7 @@ export * from './order/order-item.model';
 // Product module
 export * from './product/product-base.model';
 export * from './product/product.entity';
+export * from './product/product-1c.entity';
 export * from './product/product-filter.dto';
 export * from './product/product-hit-history.model';
 export * from './product/image/product-image.entity';
@@ -186,6 +200,23 @@ export * from './testEntity/cross-group.entity';
 export * from './testEntity/discount.entity';
 export * from './testEntity/multiplicity-sale-template.entity';
 export * from './testEntity/partner-map.entity';
+export * from './testEntity/product-type.entity';
+
+// Bonus module
+export * from './bonus/bonus-person.entity';
+export * from './bonus/bonus-person-brand-rate.entity';
+export * from './bonus/bonus-person-department.entity';
+export * from './bonus/bonus-person-reward.entity';
+export * from './bonus/bonus-promocode.entity';
+export * from './bonus/bonus-reward-type.entity';
+export * from './bonus/bonus-withdraw.entity';
+export * from './bonus/bonus-calculation.service';
+
+// Task module
+export * from './task/task.entity';
+export * from './task/task-type.entity';
+export * from './task/task.service';
+export * from './task/task.qb';
 
 // User module
 export * from './user/manager.service';

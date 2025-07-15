@@ -1,4 +1,4 @@
-import { Entity, ManyToOne, OneToOne, PrimaryKey } from '@mikro-orm/core';
+import { Entity, ManyToOne, PrimaryKey } from '@mikro-orm/core';
 import { ClientEntity } from './client.entity';
 import { AccountEntity } from '../account/account.entity';
 
@@ -10,11 +10,6 @@ export class ClientAccountEntity {
 	@ManyToOne({ entity: () => ClientEntity, nullable: false, fieldName: 'company_department_id' })
 	client!: ClientEntity;
 
-	@OneToOne({
-		entity: () => AccountEntity,
-		nullable: false,
-		inversedBy: 'clientAccount',
-		fieldName: 'account_id',
-	})
+	@ManyToOne({ entity: () => AccountEntity, nullable: false, fieldName: 'account_id' })
 	account!: AccountEntity;
 }

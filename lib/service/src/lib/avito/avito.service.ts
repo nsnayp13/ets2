@@ -378,9 +378,21 @@ export class AvitoService implements OnApplicationBootstrap {
 	// }
 	//
 	// async loadCalls(token: string) {
+	// 	// Вспомогательные функции для работы с датами
+	// 	const getStartOfMonth = (date: Date): Date => {
+	// 		return new Date(date.getFullYear(), date.getMonth(), 1);
+	// 	};
+	// 	const getEndOfMonth = (date: Date): Date => {
+	// 		return new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999);
+	// 	};
+	// 	const getPreviousMonth = (date: Date): Date => {
+	// 		return new Date(date.getFullYear(), date.getMonth() - 1, 1);
+	// 	};
+	//
+	// 	const now = new Date();
 	// 	const body = JSON.stringify({
-	// 		dateTimeFrom: moment().add(-1, 'M').startOf('M').format(),
-	// 		dateTimeTo: moment().endOf('M').format(),
+	// 		dateTimeFrom: getStartOfMonth(getPreviousMonth(now)).toISOString(),
+	// 		dateTimeTo: getEndOfMonth(now).toISOString(),
 	// 		limit: 100,
 	// 		offset: 0,
 	// 	});

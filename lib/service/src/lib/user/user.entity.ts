@@ -1,7 +1,7 @@
 import { Collection, Entity, OneToMany, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 
 import { DepartmentEntity } from '../entity/department.entity';
-import { CallEntity } from '../entity/call.entity';
+import { CallEntity } from '../call/call.entity';
 import { ClientResponsibleMonthHistoryEntity } from '../client/client-responsible-report/client-responsible-month-history.entity';
 import { PartnerEntity } from '../department/partner.entity';
 

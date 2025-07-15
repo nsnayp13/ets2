@@ -14,10 +14,14 @@ import {
 	ProductService,
 	ServiceModule,
 	YadirectService,
+	RealizationService,
+	LoyaltyService,
+	BonusCalculationService,
+	CallService,
 } from '@ets/service';
 import { BitrixProcessor } from './bitrix.processor';
-
-import { CallProcessor } from './call.processor';
+import { RealizationProcessor } from './realization.processor';
+import { BonusProcessor } from './bonus.processor';
 
 @Module({
 	imports: [
@@ -35,26 +39,41 @@ import { CallProcessor } from './call.processor';
 		}),
 
 		BullModule.registerQueue({
+			name: BULL_QUEUES.CALL,
+		}),
+
+		BullModule.registerQueue({
 			name: BULL_QUEUES.YADIRECT,
 		}),
 		BullModule.registerQueue({
 			name: BULL_QUEUES.BITRIX,
+		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.REALIZATIONS,
+		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.BONUS,
 		}),
 		HttpModule,
 		ScheduleModule.forRoot(),
 	],
 	controllers: [],
 	providers: [
-		CallProcessor,
 		OrderProcessor,
 		YaDirectProcessor,
 		BitrixProcessor,
+		RealizationProcessor,
+		BonusProcessor,
 		CronService,
 		ProductService,
 		YadirectService,
 		HttpModule,
 		BitrixService,
 		LeadService,
+		RealizationService,
+		LoyaltyService,
+		BonusCalculationService,
+		CallService,
 	],
 })
 export class AppModule {}

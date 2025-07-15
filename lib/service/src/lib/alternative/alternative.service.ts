@@ -38,7 +38,7 @@ export class AlternativeService {
 
 		await this.productStockService.updateProductsStockType(
 			alters.map(alter => alter.product),
-			account.clientAccount.client.department.id,
+			account.client.department.id,
 		);
 
 		return alters;

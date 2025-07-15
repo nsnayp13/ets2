@@ -15,7 +15,8 @@ import { ClientContractorEntity } from './client-contractor.entity';
 import { PartnerEntity } from '../department/partner.entity';
 import { UserEntity } from '../user/user.entity';
 import { ClientInfoEntity } from '../client/client-info.entity';
-import { CallEntity } from './call.entity';
+import { CallEntity } from '../call/call.entity';
+import { AccountEntity } from '../account/account.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'company_department' })
 export class ClientEntity {
@@ -36,31 +37,24 @@ export class ClientEntity {
 
 	@Property({ columnType: 'int8', nullable: true })
 	potential: number | null;
-	//
-	// @ManyToOne({entity: () => CompanyStatus, defaultRaw: '1', ref: true})
-	// companyStatus!
-	//   :
-	//   Ref<CompanyStatus>;
-	//
-	// @Property({columnType: 'text', nullable: true})
-	// statusBrakComment ?: string;
-	//
-	// @Property({columnType: 'text', nullable: true})
-	// description ?: string;
-	//
-	// @Property({columnType: 'text', nullable: true})
-	// statusPredarchiveComment ?: string;
-	//
-	// @Property({default: false})
-	// completless
-	//   :
-	//   boolean = false;
 
-	@OneToMany(
-		() => ClientAccountEntity,
-		companyDepartmentAccount => companyDepartmentAccount.client,
-	)
+	// Оставить OneToMany clientAccounts
+	@OneToMany(() => ClientAccountEntity, clientAccount => clientAccount.client)
 	clientAccounts = new Collection<ClientAccountEntity>(this);
+
+	// Геттер для получения аккаунтов
+	get accounts(): AccountEntity[] {
+		return this.clientAccounts.isInitialized()
+			? this.clientAccounts.getItems().map(ca => ca.account)
+			: [];
+	}
+
+	// Оставляем старую связь для обратной совместимости
+	// @OneToMany(
+	//   () => ClientAccountEntity,
+	//   companyDepartmentAccount => companyDepartmentAccount.client,
+	// )
+	// clientAccounts = new Collection<ClientAccountEntity>(this);
 
 	// @OneToMany(() => CompanyDepartmentTypeService, (serviceTypes) => serviceTypes.companyDepartment)
 	// serviceTypes = new Collection<CompanyDepartmentTypeService>(this);

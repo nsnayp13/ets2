@@ -66,7 +66,7 @@ export class EventService {
 		console.log('Processing Call event:', eventDto.payload);
 
 		await this.callsQueue.add('call', eventDto, {
-			removeOnComplete: { count: 10 },
+			removeOnComplete: { count: 100 },
 			attempts: 10,
 			backoff: {
 				type: 'fixed',

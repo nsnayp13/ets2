@@ -6,7 +6,6 @@ import {
 	OneToOne,
 	PrimaryKey,
 	Property,
-	ManyToMany,
 } from '@mikro-orm/core';
 import { CompanyEntity } from './company.entity';
 import { ClientAccountEntity } from './client-account.entity';
@@ -39,23 +38,23 @@ export class ClientEntity {
 	@Property({ columnType: 'int8', nullable: true })
 	potential: number | null;
 
-	// Прямая связь ManyToMany с аккаунтами через pivot-таблицу
-	@ManyToMany({
-		entity: () => AccountEntity,
-		pivotTable: 'cstmr.company_department_account',
-		pivotEntity: () => ClientAccountEntity,
-		joinColumn: 'company_department_id',
-		inverseJoinColumn: 'account_id',
-		inversedBy: 'clients',
-	})
-	accounts = new Collection<AccountEntity>(this);
+	// Оставить OneToMany clientAccounts
+	@OneToMany(() => ClientAccountEntity, clientAccount => clientAccount.client)
+	clientAccounts = new Collection<ClientAccountEntity>(this);
+
+	// Геттер для получения аккаунтов
+	get accounts(): AccountEntity[] {
+		return this.clientAccounts.isInitialized()
+			? this.clientAccounts.getItems().map(ca => ca.account)
+			: [];
+	}
 
 	// Оставляем старую связь для обратной совместимости
-	@OneToMany(
-		() => ClientAccountEntity,
-		companyDepartmentAccount => companyDepartmentAccount.client,
-	)
-	clientAccounts = new Collection<ClientAccountEntity>(this);
+	// @OneToMany(
+	//   () => ClientAccountEntity,
+	//   companyDepartmentAccount => companyDepartmentAccount.client,
+	// )
+	// clientAccounts = new Collection<ClientAccountEntity>(this);
 
 	// @OneToMany(() => CompanyDepartmentTypeService, (serviceTypes) => serviceTypes.companyDepartment)
 	// serviceTypes = new Collection<CompanyDepartmentTypeService>(this);

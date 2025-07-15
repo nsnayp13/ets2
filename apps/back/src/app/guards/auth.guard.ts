@@ -1,8 +1,9 @@
 import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import { AccountEntity, UserEntity } from '@ets/service';
+import { UserEntity } from '@ets/service';
 import { GqlExecutionContext } from '@nestjs/graphql';
+import { AccountRepository } from 'lib/service/src/lib/account/account.repository';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -13,6 +14,7 @@ export class AuthGuard implements CanActivate {
 	constructor(
 		private jwtService: JwtService,
 		private readonly em: EntityManager,
+		private readonly accountRepo: AccountRepository,
 	) {}
 
 	@CreateRequestContext()
@@ -42,13 +44,7 @@ export class AuthGuard implements CanActivate {
 				req['n8n'] = true;
 			}
 
-			const account = await this.em.findOne(
-				AccountEntity,
-				{ id: 4225 },
-				{
-					populate: ['clients.department', 'clients.company', 'clients.responsible'],
-				},
-			);
+			const account = await this.accountRepo.findByIdWithClient(4225);
 
 			if (!account) {
 				throw new UnauthorizedException('Account not found');
@@ -69,13 +65,7 @@ export class AuthGuard implements CanActivate {
 			secret: process.env.JWT_SECRET,
 		});
 
-		const accountOrigin = await this.em.findOne(
-			AccountEntity,
-			{ id: payload.id },
-			{
-				populate: ['clients.department', 'clients.company', 'clients.responsible'],
-			},
-		);
+		const accountOrigin = await this.accountRepo.findByIdWithClient(payload.id);
 
 		if (!accountOrigin) {
 			throw new UnauthorizedException('Account not found');
@@ -94,8 +84,8 @@ export class AuthGuard implements CanActivate {
 			if (!user.active) {
 				throw new UnauthorizedException('User is not active');
 			}
+			const account = await this.accountRepo.findByIdWithClient(Number(accountId));
 
-			const account = await this.em.findOne(AccountEntity, { id: Number(accountId) });
 			if (!account) {
 				throw new UnauthorizedException('Account not found');
 			}

@@ -1,8 +1,10 @@
-import { Entity, OneToOne, PrimaryKey, Property, ManyToMany, Collection } from '@mikro-orm/core';
+import { Entity, PrimaryKey, Property, OneToMany, Collection, ManyToOne } from '@mikro-orm/core';
 import { ClientAccountEntity } from '../entity/client-account.entity';
 import { ClientEntity } from '../entity/client.entity';
+import { PartnerEntity } from '../department/partner.entity';
+import { AccountRepository } from './account.repository';
 
-@Entity({ schema: 'cstmr', tableName: 'customer' })
+@Entity({ schema: 'cstmr', tableName: 'customer', repository: () => AccountRepository })
 export class AccountEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: number;
@@ -164,18 +166,25 @@ export class AccountEntity {
 	// @Property({default: true})
 	// enabled: boolean = true;
 
-	// Прямая связь ManyToMany с клиентами через pivot-таблицу
-	@ManyToMany({
-		entity: () => ClientEntity,
-		pivotTable: 'cstmr.company_department_account',
-		pivotEntity: () => ClientAccountEntity,
-		joinColumn: 'account_id',
-		inverseJoinColumn: 'company_department_id',
-		mappedBy: 'accounts',
-	})
-	clients = new Collection<ClientEntity>(this);
+	// Оставить только OneToMany clientAccounts (pivot)
+	@OneToMany(() => ClientAccountEntity, clientAccount => clientAccount.account)
+	clientAccounts = new Collection<ClientAccountEntity>(this);
 
-	// Оставляем старую связь для обратной совместимости
-	@OneToOne({ entity: () => ClientAccountEntity, mappedBy: 'account' })
-	clientAccount?: ClientAccountEntity;
+	// Геттер для получения клиента (берём первого)
+	get client(): ClientEntity | null {
+		return this.clientAccounts.isInitialized() && this.clientAccounts.getItems().length > 0
+			? this.clientAccounts.getItems()[0].client
+			: null;
+	}
+
+	get department(): PartnerEntity | null {
+		const client = this.client;
+		if (!client) {
+			return client.department;
+		}
+		return this.branch;
+	}
+
+	@ManyToOne(() => PartnerEntity, { nullable: true, fieldName: 'branch_id' })
+	branch?: PartnerEntity;
 }

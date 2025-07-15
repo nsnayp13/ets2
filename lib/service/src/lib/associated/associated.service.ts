@@ -37,7 +37,7 @@ export class AssociatedService {
 
 		await this.productStockService.updateProductsStockType(
 			associated.map(a => a.product),
-			account.clients.getItems()[0].department.id,
+			account.client.department.id,
 		);
 
 		return associated;

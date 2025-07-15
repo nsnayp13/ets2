@@ -94,7 +94,7 @@ export class TaskService {
 						c => c.id === parseInt(task.entityId),
 					) as ClientEntity;
 					if (customer) {
-						name = customer.accounts.getItems()[0]?.email || '';
+						name = customer.accounts[0]?.email || '';
 						companyName = customer.company.name || '';
 					}
 				} else if (task.entityType?.id === 1) {

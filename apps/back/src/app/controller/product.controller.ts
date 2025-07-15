@@ -162,7 +162,7 @@ export class ProductController {
 		const account = await this.em.findOneOrFail(
 			AccountEntity,
 			{ id: accountId },
-			{ populate: ['clients.department'] },
+			{ populate: ['clientAccounts.client.department'] },
 		);
 
 		const products = await this.productRepo.find({
@@ -192,7 +192,7 @@ export class ProductController {
 		return offers.map(o => {
 			const vector = partnerMaps.find(
 				p =>
-					p.to.id === account.clients.getItems()[0].department.id &&
+					p.to.id === account.client.department.id &&
 					p.from.id === o.priceList.department.id,
 			);
 			const discountBrand = accountDiscounts.find(d => d.brand.id === o.product.brand.id);

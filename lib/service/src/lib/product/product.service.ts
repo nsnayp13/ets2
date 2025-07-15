@@ -178,7 +178,7 @@ export class ProductService {
 
 		const productsToUpdate: ProductEntity[] = [
 			...kits.map(kit => kit.product),
-			...kits.flatMap(kit => kit.parts.getItems().map(part => part.product)),
+			...kits.flatMap(kit => kit.parts.map(part => part.product)),
 			...alternatives.map(alt => alt.product),
 			...complexReplaces.flatMap(complex => complex.complexProducts.map(cp => cp.product)),
 			...associated.map(assoc => assoc.product),
@@ -188,7 +188,7 @@ export class ProductService {
 
 		await this.productStockService.updateProductsStockType(
 			productsToUpdate,
-			account.clients.getItems()[0].department.id,
+			account.client.department.id,
 		);
 
 		const result = {

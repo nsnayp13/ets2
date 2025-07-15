@@ -29,15 +29,15 @@ export class LoyaltyService {
 	 */
 	async getActiveLoyalty(account: AccountEntity): Promise<LoyaltyEntity | null> {
 		const accountWithCompany = await this.em.findOne(AccountEntity, account.id, {
-			populate: ['clients.company'],
+			populate: ['clientAccounts.client.company'],
 		});
 
-		if (!accountWithCompany?.clients?.getItems()[0]?.company) {
+		if (!accountWithCompany?.client?.company) {
 			return null;
 		}
 
 		return this.loyaltyRepo.findOne({
-			company: accountWithCompany.clients.getItems()[0].company,
+			company: accountWithCompany.client.company,
 			enabled: true,
 		});
 	}
@@ -170,9 +170,9 @@ export class LoyaltyService {
 			{
 				populate: [
 					'loyaltyProductParam.loyaltyProduct',
-					'order.account.clients.company',
-					'order.account.clients.department',
-					'order.account.clients.responsible',
+					'order.account.clientAccounts.client.company',
+					'order.account.clientAccounts.client.department',
+					'order.account.clientAccounts.client.responsible',
 					'order.items.offer.product.brand',
 				],
 				orderBy: [{ order: { id: 'desc' } }],
@@ -189,16 +189,15 @@ export class LoyaltyService {
 				param: lo.loyaltyProductParam.paramValue,
 			},
 			company: {
-				id: lo.order.account?.clients?.getItems()[0]?.company?.id,
-				name: lo.order.account?.clients?.getItems()[0]?.company?.name,
-				responsibleId: lo.order.account?.clients?.getItems()[0]?.responsible?.id,
-				departmentId: lo.order.account?.clients?.getItems()[0]?.department?.id,
+				id: lo.order.account?.client?.company?.id,
+				name: lo.order.account?.client?.company?.name,
+				responsibleId: lo.order.account?.client?.responsible?.id,
+				departmentId: lo.order.account?.client?.department?.id,
 			},
 			order: {
 				dateCreate: lo.order.dateCreate,
 				id: lo.order.id,
 				sumWirksam: lo.order.items
-					.getItems()
 					.filter(i => i.offer?.product.brand.id === 344903)
 					.reduce((acc, i) => (acc += +i.price * +(i.qty as number)), 0),
 			},
@@ -325,14 +324,14 @@ export class LoyaltyService {
 	async productWirksam(account: AccountEntity): Promise<any[]> {
 		// Получаем клиента с департаментом
 		const accountWithClient = await this.em.findOne(AccountEntity, account.id, {
-			populate: ['clients.department'],
+			populate: ['clientAccounts.client.department'],
 		});
 
-		if (!accountWithClient?.clients?.getItems()[0]) {
+		if (!accountWithClient?.client?.department) {
 			throw new Error('no department customer found');
 		}
 
-		const client = accountWithClient.clients.getItems()[0];
+		const client = accountWithClient.client;
 
 		const departmentMap = await this.em.find(
 			PartnerMapEntity,
@@ -373,12 +372,12 @@ export class LoyaltyService {
 			name: i.name,
 			description: i.description,
 			basketProgramMinSum: i.basketProgramMinSum,
-			images: i.images.getItems().map(im => ({ path: im.path })),
-			loyaltyProductParams: i.loyaltyProductParams.getItems().map(lp => {
+			images: i.images.map(im => ({ path: im.path })),
+			loyaltyProductParams: i.loyaltyProductParams.map(lp => {
 				let srok = 0;
 
-				if (lp.product.loyaltyOffers.getItems().length === 1) {
-					if (lp.product.loyaltyOffers.getItems()[0].department.id !== department.id) {
+				if (lp.product.loyaltyOffers.length === 1) {
+					if (lp.product.loyaltyOffers[0].department.id !== department.id) {
 						srok = srokFromMoscow as number;
 					}
 				}

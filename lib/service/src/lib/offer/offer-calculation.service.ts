@@ -78,7 +78,7 @@ export class OfferCalculationService {
 				// --- Находим партнёрский коэффициент и срок доставки ---
 				const vector = partnerMaps.find(
 					p =>
-						p.to.id === account.clients.getItems()[0].department.id &&
+						p.to.id === account.client.department.id &&
 						p.from.id === o.priceList.department.id,
 				);
 

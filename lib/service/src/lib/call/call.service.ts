@@ -198,8 +198,8 @@ export class CallService {
 
 		// Поиск через аккаунты
 		const account = await this.accountRepo.findOne({ phone: parseInt(phone) });
-		if (account?.clients?.getItems().length > 0) {
-			return account.clients.getItems()[0];
+		if (account?.client) {
+			return account.client;
 		}
 
 		return null;

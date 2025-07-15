@@ -53,22 +53,30 @@ export class ClientService {
 	 * Получает первого клиента для аккаунта (для обратной совместимости)
 	 */
 	async getFirstClientByAccount(account: AccountEntity): Promise<ClientEntity | null> {
-		const accountWithClients = await this.em.findOne(AccountEntity, account.id, {
-			populate: ['clients.department', 'clients.responsible'],
+		const accountWithClient = await this.em.findOne(AccountEntity, account.id, {
+			populate: [
+				'clientAccounts',
+				'clientAccounts.client',
+				'clientAccounts.client.department',
+				'clientAccounts.client.responsible',
+			],
 		});
-
-		return accountWithClients?.clients?.getItems()[0] || null;
+		return accountWithClient?.client || null;
 	}
 
 	/**
 	 * Получает всех клиентов для аккаунта
 	 */
 	async getAllClientsByAccount(account: AccountEntity): Promise<ClientEntity[]> {
-		const accountWithClients = await this.em.findOne(AccountEntity, account.id, {
-			populate: ['clients.department', 'clients.responsible'],
+		const accountWithClient = await this.em.findOne(AccountEntity, account.id, {
+			populate: [
+				'clientAccounts',
+				'clientAccounts.client',
+				'clientAccounts.client.department',
+				'clientAccounts.client.responsible',
+			],
 		});
-
-		return accountWithClients?.clients?.getItems() || [];
+		return accountWithClient?.client ? [accountWithClient.client] : [];
 	}
 
 	async getDepartmentByAccount(account: AccountEntity): Promise<PartnerEntity> {

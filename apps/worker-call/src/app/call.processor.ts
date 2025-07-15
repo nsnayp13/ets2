@@ -3,14 +3,7 @@ import { Job } from 'bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import {
-	CallEntity,
-	LEAD_STATUS,
-	LeadEntity,
-	LeadService,
-	CallService,
-	AccountEntity,
-} from '@ets/service';
+import { CallEntity, LEAD_STATUS, LeadEntity, LeadService, CallService } from '@ets/service';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 
@@ -34,15 +27,12 @@ export class CallProcessor extends WorkerHost {
 		const eventDto = jobData.eventDto;
 		const payload = jobData.payload || eventDto.payload;
 
-		//this.logger.log('jobData', jobData);
-
 		if (jobData.type === 'mango-event') {
 			return this.mangoEventProcess(job);
 		} else if (jobData.type === 'megafon') {
-			return this.megafonEventProcess(job);
-		} else if (jobData.type === 'aster' && payload.dst === '734') {
-			await this.bitrixQ.add('yaDirectCall', { phoneNumber: payload.src });
-			return false;
+			return this.callService.processMegafonCall(payload);
+		} else if (jobData.type === 'asterisk') {
+			return this.callService.processAsteriskCall(payload);
 		}
 	}
 
@@ -83,41 +73,5 @@ export class CallProcessor extends WorkerHost {
 			return { callId: call?.id, new: true };
 		}
 		return 'call not found';
-	}
-
-	async megafonEventProcess(job: Job) {
-		const payload = job.data.payload;
-		const phone = this.callService.formatPhoneNumber(payload.phone);
-
-		const companyDepartment = await this.callService['findClientByPhone'](phone);
-		const account = await this.em
-			.getRepository(AccountEntity)
-			.findOne({ phone: parseInt(phone) });
-
-		if (!companyDepartment && !account) {
-			await this.bitrixQ.add('unknownPhone', {
-				phoneNumber: phone,
-				incoming: payload.type === 'in',
-			});
-		}
-
-		// Обработка звонка через сервис
-		const call = await this.callService.processMegafonCall(payload);
-
-		// Если запись скачана и длительность подходит — ставим задачу на транскрибацию
-		if (
-			call.recordFetched &&
-			call.duration &&
-			call.duration < 60 * 5 &&
-			call.duration > 15 &&
-			call.linkRecord
-		) {
-			await this.transcribeQ.add('transcribe', {
-				callId: call.id,
-				filePath: call.linkRecord,
-			});
-		}
-
-		return call;
 	}
 }

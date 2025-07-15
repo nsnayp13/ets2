@@ -41,4 +41,15 @@ export class EventController {
 			res.status(HttpStatus.NO_CONTENT).json({ status: 'ignored' });
 		}
 	}
+
+	@Post('asterisk')
+	async asterisk(@Body() data: any, @Res() res) {
+		const eventDto: EventDto = {
+			domain: EventSubject.Call,
+			type: 'asterisk',
+			payload: data,
+		};
+		await this.eventService.processCallEvent(eventDto);
+		res.status(HttpStatus.CREATED).json({ status: 'ok' });
+	}
 }

@@ -1,4 +1,7 @@
-<div class="sidebar" [style.flexBasis]="isCollapsed ? collapsedWidth : width">
+<div
+	class="sidebar"
+	[ngStyle]="{ width: width, flexBasis: width, minWidth: width, maxWidth: width }"
+>
 	<!-- Кнопка сворачивания -->
 	<button *ngIf="showToggle" (click)="toggleSidebar()" class="toggle-btn">
 		<lucide-icon name="chevron-left" *ngIf="!isCollapsed"></lucide-icon>

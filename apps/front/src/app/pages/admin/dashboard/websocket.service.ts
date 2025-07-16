@@ -12,8 +12,7 @@ export class WebsocketService {
 		this.socket = io('http://localhost:3000'); // Подключение
 
 		this.socket.on('connect', () => {
-			// console.log('🔌 Подключен к серверу');
-			this.socket.emit('message', 'Тест подключения к серверу!');
+			// this.socket.emit('message', 'Тест подключения к серверу!');
 		});
 	}
 

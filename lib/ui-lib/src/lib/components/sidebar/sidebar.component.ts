@@ -10,9 +10,9 @@ import { LucideAngularModule } from 'lucide-angular';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SidebarComponent {
-	@Input() width = '15rem';
+	@Input() width = '340px';
 	@Input() collapsedWidth = '4rem';
-	@Input() showToggle = true;
+	@Input() showToggle = false;
 
 	isCollapsed = false;
 

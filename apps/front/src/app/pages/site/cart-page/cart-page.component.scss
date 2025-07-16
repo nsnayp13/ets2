@@ -1,0 +1,29 @@
+.cart-page-layout {
+	display: flex;
+	height: 100vh;
+	flex-direction: row;
+
+	.cart-sidebar-wrapper {
+		height: 100%;
+		flex-shrink: 0;
+		flex-grow: 0;
+	}
+
+	.cart-content {
+		flex: 1;
+		padding: 24px;
+	}
+
+	@media (max-width: 900px) {
+		flex-direction: column;
+		height: auto;
+
+		.cart-sidebar-wrapper {
+			height: 100%;
+		}
+
+		.cart-content {
+			padding: 12px;
+		}
+	}
+}

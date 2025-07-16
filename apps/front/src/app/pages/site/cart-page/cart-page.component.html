@@ -1,9 +1,22 @@
-<div class="cart-page-layout" style="display: flex; height: 100vh">
-	<lib-sidebar [showToggle]="false" [collapsedWidth]="'25%'">
-		<ets-cart></ets-cart>
-	</lib-sidebar>
-	<div class="cart-content" style="flex: 1; padding: 24px">
-		<h2>Корзина</h2>
-		<p>Здесь будет содержимое корзины пользователя.</p>
+<div class="cart-page-layout">
+	<div class="cart-sidebar-wrapper">
+		<lib-sidebar [width]="sidebarWidth">
+			<ets-cart></ets-cart>
+		</lib-sidebar>
+	</div>
+	<div class="cart-content">
+		<pre>{{ offers | json }}</pre>
+
+		<!-- Loader при загрузке данных, если нужно: <div *ngIf="isLoading">...</div> -->
+		<ng-container *ngIf="offers().length === 0">
+			<div class="empty-state-container">
+				<p>Предложения не найдены</p>
+			</div>
+		</ng-container>
+		<ng-container *ngIf="offers().length > 0">
+			<ng-container *ngFor="let offer of offers(); let offerIndex = index">
+				<ets-offer-item [offer]="offer" [isFirst]="offerIndex === 0"></ets-offer-item>
+			</ng-container>
+		</ng-container>
 	</div>
 </div>

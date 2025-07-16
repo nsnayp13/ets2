@@ -56,6 +56,8 @@ export type BasketModel = {
   offers: Array<OfferCalculated>;
   ownerId?: Maybe<Scalars['String']['output']>;
   status?: Maybe<Scalars['Float']['output']>;
+  /** Сумма корзины */
+  sum?: Maybe<Scalars['Float']['output']>;
   title?: Maybe<Scalars['String']['output']>;
   visible?: Maybe<Scalars['Boolean']['output']>;
 };
@@ -380,6 +382,7 @@ export type Query = {
   alternatives: Array<Alternative>;
   basket?: Maybe<BasketModel>;
   baskets: Array<BasketModel>;
+  getWarehouseOrderReport: Array<WarehouseOrderReportFlatModel>;
   kits: Array<Kit>;
   loyaltyReportStat: Array<LoyaltyReportStatDto>;
   offers: Array<OfferCalculated>;
@@ -415,6 +418,15 @@ export type QueryAlternativesArgs = {
 
 export type QueryBasketArgs = {
   id: Scalars['Float']['input'];
+};
+
+
+export type QueryGetWarehouseOrderReportArgs = {
+  endDate: Scalars['String']['input'];
+  groupBy?: InputMaybe<Scalars['String']['input']>;
+  onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
+  startDate: Scalars['String']['input'];
+  warehouseIds?: InputMaybe<Array<Scalars['String']['input']>>;
 };
 
 
@@ -543,4 +555,23 @@ export type UserUpdateInput = {
   secondName?: InputMaybe<Scalars['String']['input']>;
   showInListManager?: InputMaybe<Scalars['Boolean']['input']>;
   showInMonitor?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+export type WarehouseOrderReportFlatModel = {
+  __typename?: 'WarehouseOrderReportFlatModel';
+  avgWeight: Scalars['Int']['output'];
+  docsInputQty: Scalars['Int']['output'];
+  docsOutputQty: Scalars['Int']['output'];
+  docsQty: Scalars['Int']['output'];
+  groupValue?: Maybe<Scalars['String']['output']>;
+  inputQty: Scalars['Int']['output'];
+  inputQtyWeight: Scalars['Int']['output'];
+  inputWeight: Scalars['Int']['output'];
+  outputQty: Scalars['Int']['output'];
+  outputQtyWeight: Scalars['Int']['output'];
+  outputWeight: Scalars['Int']['output'];
+  qty: Scalars['Int']['output'];
+  qtyWeight: Scalars['Int']['output'];
+  warehouseName: Scalars['String']['output'];
+  weight: Scalars['Int']['output'];
 };

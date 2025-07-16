@@ -100,6 +100,11 @@ export * from './entity/company.entity';
 export * from './entity/contact.entity';
 export * from './entity/contact-phone.entity';
 export * from './entity/department.entity';
+export * from './refund-request';
+export * from './refund-request/refund-request-products.entity';
+export * from './refund-request/refund-request-reason.entity';
+export * from './refund-request/refund-request-status.entity';
+export * from './refund-request/refund-request.service';
 
 // Hit module
 export * from './hit/hit.entity';

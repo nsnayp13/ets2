@@ -59,6 +59,11 @@ type BasketModel {
   visible: Boolean
 }
 
+type BrandModel {
+  code: String
+  id: Int!
+}
+
 type ComplexProduct {
   brand: String
   groupId: Float
@@ -93,6 +98,11 @@ type ComplexReplaceProducts {
 type ComponentRightModel {
   id: Int!
   name: String
+}
+
+type CustomerModel {
+  email: String
+  id: Int!
 }
 
 """
@@ -337,6 +347,12 @@ type ProductImage {
   productId: Float
 }
 
+type ProductModel {
+  brand: BrandModel
+  id: Int!
+  oem: String
+}
+
 type ProductOffer {
   alternatives: [Alternative!]!
   associated: [ProductStockModel!]!
@@ -382,6 +398,7 @@ type Query {
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
+  getRefundRequestProducts: [RefundRequestProductModel!]!
   getWarehouseOrderReport(endDate: String!, groupBy: String, onlyWorkDays: Boolean, startDate: String!, warehouseIds: [String!]): [WarehouseOrderReportFlatModel!]!
   kits(productId: Float!): [Kit!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!
@@ -398,6 +415,34 @@ type Query {
   summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
   user(id: Int!): User
   users: [User!]!
+}
+
+type RefundRequestModel {
+  customer: CustomerModel
+  dateCreate: String
+  documentNumber: String
+  id: Int!
+  reason: RefundRequestReasonModel
+  status: RefundRequestStatusModel
+  uuid: String
+}
+
+type RefundRequestProductModel {
+  id: Int!
+  priceFromDocument: Float!
+  product: ProductModel!
+  qty: Int!
+  refundRequest: RefundRequestModel!
+}
+
+type RefundRequestReasonModel {
+  id: Int!
+  name: String!
+}
+
+type RefundRequestStatusModel {
+  id: Int!
+  name: String!
 }
 
 """Роли для фронта, чтобы разграничить кто зашел клиент или сотрудник"""

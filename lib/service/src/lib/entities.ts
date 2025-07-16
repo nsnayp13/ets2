@@ -70,6 +70,10 @@ import { TaskEntity } from './task/task.entity';
 import { TaskTypeEntity } from './task/task-type.entity';
 import { ClientStatDayEntity } from './client/stat/client-stat-day.entity';
 import { TokenEntity } from './token/token.entity';
+import { RefundRequestEntity } from './refund-request/refund-request.entity';
+import { RefundRequestProductsEntity } from './refund-request/refund-request-products.entity';
+import { RefundRequestReasonEntity } from './refund-request/refund-request-reason.entity';
+import { RefundRequestStatusEntity } from './refund-request/refund-request-status.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -144,4 +148,8 @@ export const ALL_ENTITIES = [
 	TaskTypeEntity,
 	ClientStatDayEntity,
 	TokenEntity,
+	RefundRequestEntity,
+	RefundRequestProductsEntity,
+	RefundRequestReasonEntity,
+	RefundRequestStatusEntity,
 ];

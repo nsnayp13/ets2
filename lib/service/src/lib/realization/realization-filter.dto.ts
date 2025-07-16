@@ -43,4 +43,14 @@ export class RealizationFilterDto extends RealizationProductFilterDto {
 	@IsOptional()
 	@IsString()
 	docName?: string;
+
+	@ApiProperty({
+		description: 'ID подразделений компаний (company_department_id)',
+		required: false,
+		type: [Number],
+		example: [123],
+	})
+	@IsOptional()
+	@IsArray()
+	clientIds?: number[];
 }

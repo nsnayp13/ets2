@@ -57,6 +57,14 @@ export class RealizationService {
 			q.docName = filter.docName;
 		}
 
+		// Фильтр по клиентам
+		if (filter.clientIds) {
+			q.contractor = q.contractor || {};
+			q.contractor.clientContractors = {
+				client: { id: { $in: filter.clientIds } },
+			};
+		}
+
 		if (filter.period) {
 			if (filter.onlyWorkDays) {
 				// Получаем массив рабочих дней за период

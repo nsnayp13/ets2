@@ -4,92 +4,114 @@ import { ItemModel } from '../order/item.model';
 
 @ObjectType()
 export class OfferCalculatedDelivery {
-	@Field(() => Number)
+	@Field(() => Number, { description: 'Срок доставки в днях (от склада до клиента)' })
 	srok: number;
-	@Field(() => Number, { nullable: true })
+	@Field(() => Number, { nullable: true, description: 'Срок авиадоставки в днях, если доступно' })
 	aviaSrok: number | null;
-	@Field(() => Number, { nullable: true })
+	@Field(() => Number, { nullable: true, description: 'Стоимость авиадоставки, если доступно' })
 	aviaPrice: number | null;
 }
 
 @ObjectType()
 export class OfferCalculatedPricelist {
-	@Field(() => Number)
+	@Field(() => Number, { description: 'Идентификатор прайс-листа (склада)' })
 	id: number;
-	@Field(() => Boolean)
+	@Field(() => Boolean, { description: 'Признак, что это наш (ЕТС) склад' })
 	isEts: boolean;
-	@Field(() => Number)
+	@Field(() => Number, { description: 'Вероятность выполнения доставки (по данным склада)' })
 	probability: number;
-	@Field(() => String)
+	@Field(() => String, { description: 'Название прайс-листа' })
 	name: string;
-	@Field(() => String)
+	@Field(() => String, { description: 'Краткое название прайс-листа (например, "ЕТС" или "ПС")' })
 	shortName: string;
 }
 
 @ObjectType()
 export class OfferCalculatedRivalPrice {
-	@Field(() => String)
+	@Field(() => String, { description: 'Название прайс-листа конкурента' })
 	name: string;
-	@Field(() => Number)
+	@Field(() => Number, { description: 'Цена конкурента' })
 	price: number;
 }
 
 @ObjectType()
 export class OfferCalculatedPrices {
-	@Field(() => Number)
+	@Field(() => Number, {
+		description: 'Итоговая цена для клиента с учетом всех скидок и коэффициентов',
+	})
 	price: number;
-	@Field(() => Number, { nullable: true })
+	@Field(() => Number, { nullable: true, description: 'Специальная цена для клиента, если есть' })
 	specialPrice: number | null;
-	@Field(() => [OfferCalculatedRivalPrice])
+	@Field(() => [OfferCalculatedRivalPrice], {
+		description: 'Список цен конкурентов по этому товару',
+	})
 	rivalPrices: OfferCalculatedRivalPrice[];
-	@Field(() => Number)
+	@Field(() => Number, { description: 'Исходная цена из прайс-листа без скидок и коэффициентов' })
 	priceOrigin: number;
 }
 
 @ObjectType()
 export class OfferCalculated implements OfferCalculatedType {
-	@Field(() => Number)
+	@Field(() => Number, { description: 'Идентификатор оффера (предложения)' })
 	id: number;
 
-	@Field(() => Number)
+	@Field(() => Number, { description: 'Идентификатор товара' })
 	productId: number;
 
-	@Field(() => String)
+	@Field(() => String, { description: 'Наименование товара' })
 	name: string;
 
-	@Field(() => String)
+	@Field(() => String, { description: 'Код бренда товара' })
 	brand: string;
 
-	@Field(() => Number)
+	@Field(() => Number, { description: 'Идентификатор кросс-группы товара (для аналогов)' })
 	crossGroupId: number;
 
-	@Field(() => Number)
+	@Field(() => Number, { description: 'Остаток товара на складе' })
 	rest: number;
 
-	@Field(() => Boolean)
+	@Field(() => Boolean, {
+		description:
+			'Признак, что товар доступен к продаже (актуален, есть в наличии, склад активен)',
+	})
 	inSale: boolean;
 
-	@Field(() => ItemModel, { nullable: true })
+	@Field(() => ItemModel, {
+		nullable: true,
+		description: 'Информация о товаре в корзине пользователя (если есть)',
+	})
 	basketItem?: ItemModel;
 
-	@Field(() => Number, { nullable: true })
+	@Field(() => Number, {
+		nullable: true,
+		description: 'Количество бонусных баллов, начисляемых за покупку (если применимо)',
+	})
 	loyaltyScope?: number;
 
-	@Field(() => OfferCalculatedDelivery)
+	@Field(() => OfferCalculatedDelivery, {
+		description: 'Информация о сроках и стоимости доставки',
+	})
 	delivery: OfferCalculatedDelivery;
 
-	@Field(() => OfferCalculatedPricelist)
+	@Field(() => OfferCalculatedPricelist, {
+		description: 'Информация о прайс-листе (складе), откуда предлагается товар',
+	})
 	pricelist: OfferCalculatedPricelist;
 
-	@Field(() => OfferCalculatedPrices)
+	@Field(() => OfferCalculatedPrices, {
+		description: 'Информация о ценах (итоговая, спеццена, конкуренты, исходная)',
+	})
 	prices: OfferCalculatedPrices;
 
-	@Field(() => Number, { nullable: true })
+	@Field(() => Number, {
+		nullable: true,
+		description: 'Кратность продажи (минимальное количество для заказа)',
+	})
 	multyQty?: number;
 
-	@Field(() => String, { nullable: true })
+	@Field(() => String, { nullable: true, description: 'Вес товара (если указан)' })
 	weight?: string;
 
-	@Field(() => String, { nullable: true })
+	@Field(() => String, { nullable: true, description: 'OEM-номер товара (если указан)' })
 	oem?: string;
 }

@@ -52,6 +52,23 @@ module.exports = {
 			},
 		},
 		{
+			name: 'worker-hit',
+			namespace: 'worker-hit',
+			script: './dist/apps/worker-hit/main.js',
+			watch: false,
+			max_memory_restart: '512M',
+			error_file: './log/error-worker-hit.log',
+			out_file: './log/worker-hit.log',
+			log_date_format: 'YYYY-MM-DD HH:mm Z',
+			time: true,
+			env: {
+				NODE_ENV: 'development',
+			},
+			env_production: {
+				NODE_ENV: 'production',
+			},
+		},
+		{
 			name: 'back',
 			namespace: 'back',
 			script: './dist/apps/back/main.js',

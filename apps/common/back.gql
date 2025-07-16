@@ -30,14 +30,32 @@ type Alternative {
 }
 
 type BasketModel {
+  """Признак активности корзины"""
   active: Boolean
+
+  """Дата создания корзины"""
   dc: DateTime
+
+  """Уникальный идентификатор корзины"""
   id: ID!
   numberListId: String
+
+  """Список рассчитанных предложений (товаров) в корзине"""
   offers: [OfferCalculated!]!
+
+  """ID владельца корзины"""
   ownerId: String
+
+  """Статус корзины (например, активна/закрыта)"""
   status: Float
+
+  """Сумма корзины"""
+  sum: Float
+
+  """Название корзины"""
   title: String
+
+  """Видимость корзины для пользователя"""
   visible: Boolean
 }
 
@@ -154,46 +172,101 @@ type Mutation {
 }
 
 type OfferCalculated {
+  """Информация о товаре в корзине пользователя (если есть)"""
   basketItem: ItemModel
+
+  """Код бренда товара"""
   brand: String!
+
+  """Идентификатор кросс-группы товара (для аналогов)"""
   crossGroupId: Float!
+
+  """Информация о сроках и стоимости доставки"""
   delivery: OfferCalculatedDelivery!
+
+  """Идентификатор оффера (предложения)"""
   id: Float!
+
+  """
+  Признак, что товар доступен к продаже (актуален, есть в наличии, склад активен)
+  """
   inSale: Boolean!
+
+  """Количество бонусных баллов, начисляемых за покупку (если применимо)"""
   loyaltyScope: Float
+
+  """Кратность продажи (минимальное количество для заказа)"""
   multyQty: Float
+
+  """Наименование товара"""
   name: String!
+
+  """OEM-номер товара (если указан)"""
   oem: String
+
+  """Информация о прайс-листе (складе), откуда предлагается товар"""
   pricelist: OfferCalculatedPricelist!
+
+  """Информация о ценах (итоговая, спеццена, конкуренты, исходная)"""
   prices: OfferCalculatedPrices!
+
+  """Идентификатор товара"""
   productId: Float!
+
+  """Остаток товара на складе"""
   rest: Float!
+
+  """Вес товара (если указан)"""
   weight: String
 }
 
 type OfferCalculatedDelivery {
+  """Стоимость авиадоставки, если доступно"""
   aviaPrice: Float
+
+  """Срок авиадоставки в днях, если доступно"""
   aviaSrok: Float
+
+  """Срок доставки в днях (от склада до клиента)"""
   srok: Float!
 }
 
 type OfferCalculatedPricelist {
+  """Идентификатор прайс-листа (склада)"""
   id: Float!
+
+  """Признак, что это наш (ЕТС) склад"""
   isEts: Boolean!
+
+  """Название прайс-листа"""
   name: String!
+
+  """Вероятность выполнения доставки (по данным склада)"""
   probability: Float!
+
+  """Краткое название прайс-листа (например, "ЕТС" или "ПС")"""
   shortName: String!
 }
 
 type OfferCalculatedPrices {
+  """Итоговая цена для клиента с учетом всех скидок и коэффициентов"""
   price: Float!
+
+  """Исходная цена из прайс-листа без скидок и коэффициентов"""
   priceOrigin: Float!
+
+  """Список цен конкурентов по этому товару"""
   rivalPrices: [OfferCalculatedRivalPrice!]!
+
+  """Специальная цена для клиента, если есть"""
   specialPrice: Float
 }
 
 type OfferCalculatedRivalPrice {
+  """Название прайс-листа конкурента"""
   name: String!
+
+  """Цена конкурента"""
   price: Float!
 }
 

@@ -49,14 +49,24 @@ export type Alternative = {
 
 export type BasketModel = {
   __typename?: 'BasketModel';
+  /** Признак активности корзины */
   active?: Maybe<Scalars['Boolean']['output']>;
+  /** Дата создания корзины */
   dc?: Maybe<Scalars['DateTime']['output']>;
+  /** Уникальный идентификатор корзины */
   id: Scalars['ID']['output'];
   numberListId?: Maybe<Scalars['String']['output']>;
+  /** Список рассчитанных предложений (товаров) в корзине */
   offers: Array<OfferCalculated>;
+  /** ID владельца корзины */
   ownerId?: Maybe<Scalars['String']['output']>;
+  /** Статус корзины (например, активна/закрыта) */
   status?: Maybe<Scalars['Float']['output']>;
+  /** Сумма корзины */
+  sum?: Maybe<Scalars['Float']['output']>;
+  /** Название корзины */
   title?: Maybe<Scalars['String']['output']>;
+  /** Видимость корзины для пользователя */
   visible?: Maybe<Scalars['Boolean']['output']>;
 };
 
@@ -209,50 +219,79 @@ export type MutationUpdateUserArgs = {
 
 export type OfferCalculated = {
   __typename?: 'OfferCalculated';
+  /** Информация о товаре в корзине пользователя (если есть) */
   basketItem?: Maybe<ItemModel>;
+  /** Код бренда товара */
   brand: Scalars['String']['output'];
+  /** Идентификатор кросс-группы товара (для аналогов) */
   crossGroupId: Scalars['Float']['output'];
+  /** Информация о сроках и стоимости доставки */
   delivery: OfferCalculatedDelivery;
+  /** Идентификатор оффера (предложения) */
   id: Scalars['Float']['output'];
+  /** Признак, что товар доступен к продаже (актуален, есть в наличии, склад активен) */
   inSale: Scalars['Boolean']['output'];
+  /** Количество бонусных баллов, начисляемых за покупку (если применимо) */
   loyaltyScope?: Maybe<Scalars['Float']['output']>;
+  /** Кратность продажи (минимальное количество для заказа) */
   multyQty?: Maybe<Scalars['Float']['output']>;
+  /** Наименование товара */
   name: Scalars['String']['output'];
+  /** OEM-номер товара (если указан) */
   oem?: Maybe<Scalars['String']['output']>;
+  /** Информация о прайс-листе (складе), откуда предлагается товар */
   pricelist: OfferCalculatedPricelist;
+  /** Информация о ценах (итоговая, спеццена, конкуренты, исходная) */
   prices: OfferCalculatedPrices;
+  /** Идентификатор товара */
   productId: Scalars['Float']['output'];
+  /** Остаток товара на складе */
   rest: Scalars['Float']['output'];
+  /** Вес товара (если указан) */
   weight?: Maybe<Scalars['String']['output']>;
 };
 
 export type OfferCalculatedDelivery = {
   __typename?: 'OfferCalculatedDelivery';
+  /** Стоимость авиадоставки, если доступно */
   aviaPrice?: Maybe<Scalars['Float']['output']>;
+  /** Срок авиадоставки в днях, если доступно */
   aviaSrok?: Maybe<Scalars['Float']['output']>;
+  /** Срок доставки в днях (от склада до клиента) */
   srok: Scalars['Float']['output'];
 };
 
 export type OfferCalculatedPricelist = {
   __typename?: 'OfferCalculatedPricelist';
+  /** Идентификатор прайс-листа (склада) */
   id: Scalars['Float']['output'];
+  /** Признак, что это наш (ЕТС) склад */
   isEts: Scalars['Boolean']['output'];
+  /** Название прайс-листа */
   name: Scalars['String']['output'];
+  /** Вероятность выполнения доставки (по данным склада) */
   probability: Scalars['Float']['output'];
+  /** Краткое название прайс-листа (например, "ЕТС" или "ПС") */
   shortName: Scalars['String']['output'];
 };
 
 export type OfferCalculatedPrices = {
   __typename?: 'OfferCalculatedPrices';
+  /** Итоговая цена для клиента с учетом всех скидок и коэффициентов */
   price: Scalars['Float']['output'];
+  /** Исходная цена из прайс-листа без скидок и коэффициентов */
   priceOrigin: Scalars['Float']['output'];
+  /** Список цен конкурентов по этому товару */
   rivalPrices: Array<OfferCalculatedRivalPrice>;
+  /** Специальная цена для клиента, если есть */
   specialPrice?: Maybe<Scalars['Float']['output']>;
 };
 
 export type OfferCalculatedRivalPrice = {
   __typename?: 'OfferCalculatedRivalPrice';
+  /** Название прайс-листа конкурента */
   name: Scalars['String']['output'];
+  /** Цена конкурента */
   price: Scalars['Float']['output'];
 };
 
@@ -380,6 +419,7 @@ export type Query = {
   alternatives: Array<Alternative>;
   basket?: Maybe<BasketModel>;
   baskets: Array<BasketModel>;
+  getWarehouseOrderReport: Array<WarehouseOrderReportFlatModel>;
   kits: Array<Kit>;
   loyaltyReportStat: Array<LoyaltyReportStatDto>;
   offers: Array<OfferCalculated>;
@@ -415,6 +455,15 @@ export type QueryAlternativesArgs = {
 
 export type QueryBasketArgs = {
   id: Scalars['Float']['input'];
+};
+
+
+export type QueryGetWarehouseOrderReportArgs = {
+  endDate: Scalars['String']['input'];
+  groupBy?: InputMaybe<Scalars['String']['input']>;
+  onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
+  startDate: Scalars['String']['input'];
+  warehouseIds?: InputMaybe<Array<Scalars['String']['input']>>;
 };
 
 
@@ -543,4 +592,23 @@ export type UserUpdateInput = {
   secondName?: InputMaybe<Scalars['String']['input']>;
   showInListManager?: InputMaybe<Scalars['Boolean']['input']>;
   showInMonitor?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+export type WarehouseOrderReportFlatModel = {
+  __typename?: 'WarehouseOrderReportFlatModel';
+  avgWeight: Scalars['Int']['output'];
+  docsInputQty: Scalars['Int']['output'];
+  docsOutputQty: Scalars['Int']['output'];
+  docsQty: Scalars['Int']['output'];
+  groupValue?: Maybe<Scalars['String']['output']>;
+  inputQty: Scalars['Int']['output'];
+  inputQtyWeight: Scalars['Int']['output'];
+  inputWeight: Scalars['Int']['output'];
+  outputQty: Scalars['Int']['output'];
+  outputQtyWeight: Scalars['Int']['output'];
+  outputWeight: Scalars['Int']['output'];
+  qty: Scalars['Int']['output'];
+  qtyWeight: Scalars['Int']['output'];
+  warehouseName: Scalars['String']['output'];
+  weight: Scalars['Int']['output'];
 };

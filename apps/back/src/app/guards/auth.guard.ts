@@ -4,6 +4,7 @@ import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { UserEntity } from '@ets/service';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { AccountRepository } from 'lib/service/src/lib/account/account.repository';
+import { TokenEntity, AccountEntity } from '@ets/service';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -25,16 +26,19 @@ export class AuthGuard implements CanActivate {
 
 		const token = this.extractTokenFromHeader(req);
 		const accountId = this.extractAccountIdFromHeader(req);
+		const customerHeader = req.headers['customer'] ?? req.headers['Customer'];
 
 		if (!token) {
 			throw new UnauthorizedException();
 		}
 
+		// === Проверка токена 1С ===
 		if (token === this.ka1cToken) {
 			req['1c'] = true;
 			return true;
 		}
 
+		// === Проверка токенов n8n/node ===
 		if (token === this.n8nToken || token === this.nodeToken) {
 			req['n8n'] = true;
 
@@ -61,6 +65,40 @@ export class AuthGuard implements CanActivate {
 			return true;
 		}
 
+		// TODO: удалить после перехода на новый токен
+		// === Проверка старого токена (TokenEntity) ===
+		const oldToken = await this.em.findOne(
+			TokenEntity,
+			{ access: token },
+			{ populate: ['customer'] },
+		);
+		if (oldToken) {
+			let account = oldToken.customer;
+			if (customerHeader) {
+				const customerAccount = await this.em.findOne(AccountEntity, {
+					id: Number(customerHeader),
+				});
+				if (!customerAccount) {
+					throw new UnauthorizedException(`Account ${customerHeader} not found`);
+				}
+				req['accountOrigin'] = account;
+				account = customerAccount;
+			}
+			if (!account) {
+				throw new UnauthorizedException('Account not found');
+			}
+			req['account'] = account;
+			const user = await this.em.findOne(UserEntity, { customerId: account.id });
+			if (user) {
+				req['user'] = user;
+				if (user.active === false) {
+					throw new UnauthorizedException('User is not active');
+				}
+			}
+			return true;
+		}
+
+		// === Проверка JWT токена (новый способ) ===
 		const payload = await this.jwtService.verifyAsync(token, {
 			secret: process.env.JWT_SECRET,
 		});

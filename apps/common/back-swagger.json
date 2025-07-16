@@ -1626,6 +1626,16 @@
             "type": "string",
             "description": "Название документа",
             "example": "Документ-001"
+          },
+          "clientIds": {
+            "description": "ID подразделений компаний (company_department_id)",
+            "example": [
+              123
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
           }
         }
       },
@@ -1719,6 +1729,16 @@
             "type": "string",
             "description": "Название документа",
             "example": "Документ-001"
+          },
+          "clientIds": {
+            "description": "ID подразделений компаний (company_department_id)",
+            "example": [
+              123
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
           },
           "groupBy": {
             "type": "string",

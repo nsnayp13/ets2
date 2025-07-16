@@ -174,8 +174,8 @@ export type LoyaltyReportStatDto = {
   qtyTransit: Scalars['Float']['output'];
   rest: Scalars['Float']['output'];
   selfmade: Scalars['Boolean']['output'];
-  stat: Array<Scalars['Int']['output']>;
-  statRealIds: Array<Array<Scalars['Int']['output']>>;
+  stat: StatObjectDto;
+  statRealIds: StatRealIdsObjectDto;
 };
 
 export type Mutation = {
@@ -504,6 +504,7 @@ export type QueryProductSearchByPartNumbersArgs = {
 export type QuerySummaryArgs = {
   authorIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   brandIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  clientIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   departmentIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   groupBy?: InputMaybe<Array<GroupBy>>;
   groupIds?: InputMaybe<Array<Scalars['Float']['input']>>;
@@ -537,6 +538,26 @@ export type SaleSummary = {
   profit: Scalars['Float']['output'];
   sum: Scalars['Float']['output'];
   year?: Maybe<Scalars['String']['output']>;
+};
+
+export type StatObjectDto = {
+  __typename?: 'StatObjectDto';
+  month1: Scalars['Int']['output'];
+  month2: Scalars['Int']['output'];
+  month3: Scalars['Int']['output'];
+  month4: Scalars['Int']['output'];
+  month5: Scalars['Int']['output'];
+  month6: Scalars['Int']['output'];
+};
+
+export type StatRealIdsObjectDto = {
+  __typename?: 'StatRealIdsObjectDto';
+  month1: Array<Scalars['Int']['output']>;
+  month2: Array<Scalars['Int']['output']>;
+  month3: Array<Scalars['Int']['output']>;
+  month4: Array<Scalars['Int']['output']>;
+  month5: Array<Scalars['Int']['output']>;
+  month6: Array<Scalars['Int']['output']>;
 };
 
 /** Тип наличия товара */

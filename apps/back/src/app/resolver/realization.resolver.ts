@@ -22,6 +22,7 @@ export class RealizationResolver {
 		@Args('groupIds', { type: () => [Number], nullable: true }) groupIds?: number[],
 		@Args('departmentIds', { type: () => [Number], nullable: true }) departmentIds?: number[],
 		@Args('authorIds', { type: () => [Number], nullable: true }) authorIds?: number[],
+		@Args('clientIds', { type: () => [Number], nullable: true }) clientIds?: number[],
 		@Args('onlyWorkDays', { type: () => Boolean, nullable: true }) onlyWorkDays?: boolean,
 	) {
 		const dto: RealizationSummaryFilterDto = {
@@ -32,6 +33,7 @@ export class RealizationResolver {
 			groupIds,
 			departmentIds,
 			authorIds,
+			clientIds,
 			onlyWorkDays,
 		};
 

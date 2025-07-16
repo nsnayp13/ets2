@@ -1,6 +1,38 @@
 import { Field, ObjectType, Int } from '@nestjs/graphql';
 
 @ObjectType()
+export class StatObjectDto {
+	@Field(() => Int)
+	month1: number;
+	@Field(() => Int)
+	month2: number;
+	@Field(() => Int)
+	month3: number;
+	@Field(() => Int)
+	month4: number;
+	@Field(() => Int)
+	month5: number;
+	@Field(() => Int)
+	month6: number;
+}
+
+@ObjectType()
+export class StatRealIdsObjectDto {
+	@Field(() => [Int])
+	month1: number[];
+	@Field(() => [Int])
+	month2: number[];
+	@Field(() => [Int])
+	month3: number[];
+	@Field(() => [Int])
+	month4: number[];
+	@Field(() => [Int])
+	month5: number[];
+	@Field(() => [Int])
+	month6: number[];
+}
+
+@ObjectType()
 export class LoyaltyReportStatDto {
 	@Field(() => String)
 	id: string;
@@ -29,11 +61,11 @@ export class LoyaltyReportStatDto {
 	@Field(() => String)
 	param: string;
 
-	@Field(() => [Int])
-	stat: number[];
+	@Field(() => StatObjectDto)
+	stat: StatObjectDto;
 
-	@Field(() => [[Int]])
-	statRealIds: number[][];
+	@Field(() => StatRealIdsObjectDto)
+	statRealIds: StatRealIdsObjectDto;
 
 	@Field(() => String)
 	article: string;

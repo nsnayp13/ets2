@@ -236,23 +236,25 @@ export class LoyaltyService {
 		// bulk-загрузка всех LoyaltyRealization для всех продуктов
 		const allRealizations = await this.em.find(
 			LoyaltyRealizationEntity,
-			{ product: allProductIds },
+			{ product: allProductIds, realization: { period: { $gte: startDate } } },
 			{ populate: ['realization.partner'] },
 		);
 
 		// Индексируем офферы и реализации для быстрого доступа
-		const offersByProduct = new Map<number, LoyaltyProductOfferEntity[]>();
+		const offersByProduct = new Map<string, LoyaltyProductOfferEntity[]>();
 		for (const offer of allOffers) {
-			const productOffers = offersByProduct.get(offer.product.id) ?? [];
+			const key = String(offer.product.id);
+			const productOffers = offersByProduct.get(key) ?? [];
 			productOffers.push(offer);
-			offersByProduct.set(offer.product.id, productOffers);
+			offersByProduct.set(key, productOffers);
 		}
 
-		const realizationsByProduct = new Map<number, LoyaltyRealizationEntity[]>();
+		const realizationsByProduct = new Map<string, LoyaltyRealizationEntity[]>();
 		for (const real of allRealizations) {
-			const productReals = realizationsByProduct.get(real.product.id) ?? [];
+			const key = String(real.product.id);
+			const productReals = realizationsByProduct.get(key) ?? [];
 			productReals.push(real);
-			realizationsByProduct.set(real.product.id, productReals);
+			realizationsByProduct.set(key, productReals);
 		}
 
 		const data: LoyaltyReportStatDto[] = [];
@@ -260,38 +262,48 @@ export class LoyaltyService {
 		for (const lProductsParam of lProductsParams) {
 			const lProduct = lProductsParam.loyaltyProduct;
 			const product = lProductsParam.product;
-			const lOffers = offersByProduct.get(product.id) || [];
-			const lRealizations = realizationsByProduct.get(product.id) || [];
+			const lOffers = offersByProduct.get(String(product.id)) || [];
+			const lRealizations = realizationsByProduct.get(String(product.id)) || [];
 
 			for (const department of departments) {
 				const lOffer = lOffers.find(o => o.department.id === department.id);
 
-				const stat: number[] = [];
-				const statRealIds: number[][] = [];
-
+				const stat: any = {
+					month1: 0,
+					month2: 0,
+					month3: 0,
+					month4: 0,
+					month5: 0,
+					month6: 0,
+				};
+				const statRealIds: any = {
+					month1: [],
+					month2: [],
+					month3: [],
+					month4: [],
+					month5: [],
+					month6: [],
+				};
 				for (let i = 0; i < MONTHS_NUM; i++) {
 					const startMonth = new Date(
 						startDate.getFullYear(),
 						startDate.getMonth() + i,
 						1,
 					);
-					const endMonth = new Date(
-						startDate.getFullYear(),
-						startDate.getMonth() + i + 1,
-						1,
-					);
-
 					const reals = lRealizations.filter(lr => {
 						const realization = lr.realization;
+						const period =
+							realization.period instanceof Date
+								? realization.period
+								: new Date(realization.period);
 						return (
-							realization.period >= startMonth &&
-							realization.period < endMonth &&
+							period.getFullYear() === startMonth.getFullYear() &&
+							period.getMonth() === startMonth.getMonth() &&
 							realization.partner?.id === department.id
 						);
 					});
-
-					stat.push(reals.reduce((acc, lr) => acc + (lr.qty ?? 0), 0));
-					statRealIds.push(reals.map(lr => lr.realization.id));
+					stat['month' + (i + 1)] = reals.reduce((acc, lr) => acc + (lr.qty ?? 0), 0);
+					statRealIds['month' + (i + 1)] = reals.map(lr => lr.realization.id);
 				}
 
 				data.push({
@@ -322,16 +334,11 @@ export class LoyaltyService {
 	 * Получает продукты Wirksam для клиента
 	 */
 	async productWirksam(account: AccountEntity): Promise<any[]> {
-		// Получаем клиента с департаментом
-		const accountWithClient = await this.em.findOne(AccountEntity, account.id, {
-			populate: ['clientAccounts.client.department'],
-		});
-
-		if (!accountWithClient?.client?.department) {
+		if (!account?.client?.department) {
 			throw new Error('no department customer found');
 		}
 
-		const client = accountWithClient.client;
+		const client = account.client;
 
 		const departmentMap = await this.em.find(
 			PartnerMapEntity,

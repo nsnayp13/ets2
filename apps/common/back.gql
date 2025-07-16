@@ -159,8 +159,8 @@ type LoyaltyReportStatDto {
   qtyTransit: Float!
   rest: Float!
   selfmade: Boolean!
-  stat: [Int!]!
-  statRealIds: [[Int!]!]!
+  stat: StatObjectDto!
+  statRealIds: StatRealIdsObjectDto!
 }
 
 type Mutation {
@@ -419,6 +419,24 @@ type SaleSummary {
   profit: Float!
   sum: Float!
   year: String
+}
+
+type StatObjectDto {
+  month1: Int!
+  month2: Int!
+  month3: Int!
+  month4: Int!
+  month5: Int!
+  month6: Int!
+}
+
+type StatRealIdsObjectDto {
+  month1: [Int!]!
+  month2: [Int!]!
+  month3: [Int!]!
+  month4: [Int!]!
+  month5: [Int!]!
+  month6: [Int!]!
 }
 
 """Тип наличия товара"""

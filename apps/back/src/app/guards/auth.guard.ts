@@ -4,7 +4,7 @@ import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { UserEntity } from '@ets/service';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { AccountRepository } from 'lib/service/src/lib/account/account.repository';
-import { TokenEntity, AccountEntity } from '@ets/service';
+import { TokenEntity } from '@ets/service';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -73,11 +73,11 @@ export class AuthGuard implements CanActivate {
 			{ populate: ['customer'] },
 		);
 		if (oldToken) {
-			let account = oldToken.customer;
+			let account = await this.accountRepo.findByIdWithClient(oldToken.customer.id);
 			if (customerHeader) {
-				const customerAccount = await this.em.findOne(AccountEntity, {
-					id: Number(customerHeader),
-				});
+				const customerAccount = await this.accountRepo.findByIdWithClient(
+					Number(customerHeader),
+				);
 				if (!customerAccount) {
 					throw new UnauthorizedException(`Account ${customerHeader} not found`);
 				}

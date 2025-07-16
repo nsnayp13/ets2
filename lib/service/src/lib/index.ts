@@ -244,6 +244,7 @@ export * from './utils/period.service';
 export * from './service.module';
 
 export * from './jwt/jwt-refresh-token.entity';
+export * from './token/token.entity';
 
 // Entities
 export * from './entities';

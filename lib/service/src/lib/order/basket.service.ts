@@ -81,6 +81,14 @@ export class BasketService {
 		};
 	}
 
+	private calculateBasketSum(offers: any[]): number {
+		return offers.reduce((acc, offer) => {
+			const qty = offer.basketItem?.quantity ?? 0;
+			const price = offer.prices?.price ?? 0;
+			return acc + price * qty;
+		}, 0);
+	}
+
 	async findAllForAccount(account: AccountEntity): Promise<BasketModel[]> {
 		const baskets = await this.basketRepo.find(
 			{
@@ -96,10 +104,15 @@ export class BasketService {
 			baskets.map(basket => this.getCalculatedOffersForBasket(basket, account)),
 		);
 
-		return baskets.map((basket, index) => ({
-			...this.mapBasketToModel(basket),
-			offers: calculatedOffersResults[index],
-		}));
+		return baskets.map((basket, index) => {
+			const offers = calculatedOffersResults[index];
+			const sum = this.calculateBasketSum(offers);
+			return {
+				...this.mapBasketToModel(basket),
+				offers,
+				sum,
+			};
+		});
 	}
 
 	async findOneForAccount(id: number, account: AccountEntity): Promise<BasketModel | null> {
@@ -118,10 +131,12 @@ export class BasketService {
 		}
 
 		const calculatedOffers = await this.getCalculatedOffersForBasket(basket, account);
+		const sum = this.calculateBasketSum(calculatedOffers);
 
 		return {
 			...this.mapBasketToModel(basket),
 			offers: calculatedOffers,
+			sum,
 		};
 	}
 

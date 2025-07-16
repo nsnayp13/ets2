@@ -53,4 +53,7 @@ export class BasketModel {
 
 	@Field(() => [OfferCalculated])
 	offers: OfferCalculated[];
+
+	@Field(() => Number, { description: 'Сумма корзины', nullable: true })
+	sum?: number;
 }

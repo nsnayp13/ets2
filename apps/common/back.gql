@@ -37,6 +37,9 @@ type BasketModel {
   offers: [OfferCalculated!]!
   ownerId: String
   status: Float
+
+  """Сумма корзины"""
+  sum: Float
   title: String
   visible: Boolean
 }

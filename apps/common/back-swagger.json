@@ -829,6 +829,11 @@
             "description": "Продукты Wirksam получены"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "Получение продуктов Wirksam для клиента",
         "tags": [
           "Loyalty"

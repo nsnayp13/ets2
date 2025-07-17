@@ -2,7 +2,7 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { Logger } from '@nestjs/common';
-import { CreateRequestContext, MikroORM } from '@mikro-orm/postgresql';
+import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { TaskService, HitService, ClientService, ClientStatService } from '@ets/service';
 
 function dateStart(date: Date): Date {
@@ -18,7 +18,7 @@ export class HitProcessor extends WorkerHost {
 		private hitService: HitService,
 		private clientService: ClientService,
 		private clientStatService: ClientStatService,
-		private orm: MikroORM,
+		private em: EntityManager,
 	) {
 		super();
 	}

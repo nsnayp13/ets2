@@ -42,7 +42,7 @@ export class ClientService {
 	async getClientByAccount(account: AccountEntity): Promise<ClientEntity> {
 		// Используем новую прямую связь через ManyToMany
 		return this.clientRepo.findOne(
-			{ accounts: account },
+			{ clientAccounts: { account } },
 			{
 				populate: ['department', 'responsible'],
 			},

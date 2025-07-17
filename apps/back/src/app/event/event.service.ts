@@ -54,9 +54,8 @@ export class EventService {
 
 	public async processHitEvent(eventDto: EventDto): Promise<void> {
 		console.log('Processing Hit event:', eventDto.payload);
-		const jobData: QueueJobData = { eventDto };
 
-		await this.eventsQueue.add('hit', jobData, {
+		await this.eventsQueue.add('hit', eventDto, {
 			removeOnComplete: {
 				age: 3600 * 24 * 3,
 			},
@@ -89,9 +88,7 @@ export class EventService {
 	private async processRealizationEvent(eventDto: EventDto): Promise<void> {
 		console.log('Processing Realization event:', eventDto.payload);
 		if (eventDto.payload.document === EventSubject.Realization) {
-			const jobData: QueueJobData = { eventDto };
-
-			await this.realizationsQueue.add('realization', jobData, {
+			await this.realizationsQueue.add('realization', eventDto, {
 				removeOnComplete: { age: 3600 * 24 },
 				attempts: 10,
 				backoff: {
@@ -114,9 +111,8 @@ export class EventService {
 
 	private async processOrderEvent(eventDto: EventDto): Promise<void> {
 		console.log('Processing Order event:', eventDto.payload);
-		const jobData: QueueJobData = { eventDto };
 
-		await this.eventsQueue.add('order', jobData, {
+		await this.eventsQueue.add('order', eventDto, {
 			removeOnComplete: {
 				age: 3600 * 24 * 30,
 			},
@@ -125,9 +121,8 @@ export class EventService {
 
 	private async processZabbixEvent(eventDto: EventDto): Promise<void> {
 		console.log('Processing Zabbix event:', eventDto.payload);
-		const jobData: QueueJobData = { eventDto };
 
-		await this.eventsQueue.add('zabbix', jobData, {
+		await this.eventsQueue.add('zabbix', eventDto, {
 			removeOnComplete: {
 				age: 3600 * 24 * 30,
 			},

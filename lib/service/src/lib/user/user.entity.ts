@@ -51,4 +51,7 @@ export class UserEntity {
 
 	@Property({ default: false, nullable: false })
 	showInMonitor?: boolean = false;
+
+	@Property({ default: false, nullable: false })
+	isFake = false;
 }

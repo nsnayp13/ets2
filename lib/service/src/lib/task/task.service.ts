@@ -18,7 +18,7 @@ import { ProductService } from '../product/product.service';
 import { ClientService } from '../client/client.service';
 import { TaskQb } from './task.qb';
 
-import { removeTZ, diffInMinutes } from '../utils/date.utils';
+import { removeTZ, diffInMinutes, asMoscowDate } from '../utils/date.utils';
 
 export class TaskFilterParams {
 	@Transform(({ value }) =>
@@ -155,9 +155,9 @@ export class TaskService {
 	processHitStock = async (hit: HitEntity): Promise<TaskEntity | false | string> => {
 		let task: TaskEntity | undefined;
 		const now = new Date();
-		const diffMins = diffInMinutes(now, hit.dateCreate);
+		const diffMins = diffInMinutes(now, asMoscowDate(hit.dateCreate));
 		if (diffMins >= 120) {
-			return `left ${diffMins} min, date hit: ${hit.dateCreate.toString()}, date process: ${now.toString()}`;
+			return `left ${diffMins} min, date hit: ${asMoscowDate(hit.dateCreate).toString()}, date process: ${now.toString()}`;
 		}
 		const processProductSpecialGroup = await this.processProductSpecialGroup(hit);
 		const processHitBestOffer = await this.processHitBestOffer(hit);

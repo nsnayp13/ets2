@@ -9,7 +9,7 @@ function dateStart(date: Date): Date {
 	return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-@Processor(BULL_QUEUES.Events)
+@Processor(BULL_QUEUES.HIT)
 export class HitProcessor extends WorkerHost {
 	private logger = new Logger(HitProcessor.name);
 

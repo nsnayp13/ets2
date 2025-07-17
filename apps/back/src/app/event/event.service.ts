@@ -55,7 +55,7 @@ export class EventService {
 	public async processHitEvent(eventDto: EventDto): Promise<void> {
 		console.log('Processing Hit event:', eventDto.payload);
 
-		await this.eventsQueue.add('hit', eventDto, {
+		await this.hitQueue.add('hit', eventDto, {
 			removeOnComplete: { count: 100 },
 		});
 	}

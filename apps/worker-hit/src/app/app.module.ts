@@ -24,7 +24,7 @@ import { HitProcessor } from './hit.processor';
 			},
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.Events,
+			name: BULL_QUEUES.HIT,
 		}),
 	],
 	controllers: [],

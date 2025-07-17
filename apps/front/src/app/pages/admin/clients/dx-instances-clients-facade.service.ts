@@ -46,49 +46,109 @@ export class DxInstancesClientsFacadeService {
 			{ dataField: 'user', caption: 'Сотрудник' },
 			{
 				dataField: 'clientsNewPlan',
+				caption: 'П. Кол-во новых клиентов',
+				dataType: 'number',
+			},
+			{
+				dataField: 'clientsNew',
 				caption: 'Кол-во новых клиентов',
 				dataType: 'number',
+				allowEditing: false,
 			},
 			{
 				dataField: 'clientsNewWithPotentialPlan',
-				caption: 'Кол-во новых клиентов с уст потенциалом',
+				caption: 'П. Кол-во новых клиентов с уст потенциалом',
 				dataType: 'number',
 			},
-			{ dataField: 'meetingsPlan', caption: 'Кол-во встреч', dataType: 'number' },
+			{
+				dataField: 'clientsNewWithPotential',
+				caption: 'Кол-во новых клиентов с уст потенциалом',
+				dataType: 'number',
+				allowEditing: false,
+			},
+			{ dataField: 'meetingsPlan', caption: 'П. Кол-во встреч', dataType: 'number' },
+			{
+				dataField: 'meetings',
+				caption: 'Кол-во встреч',
+				dataType: 'number',
+				allowEditing: false,
+			},
 			{
 				dataField: 'callsClientsFDMPlan',
+				caption: 'П. Кол-во обзвоненных текущих клиентов - кроме новых',
+				dataType: 'number',
+			},
+			{
+				dataField: 'callsClientsFDM',
 				caption: 'Кол-во обзвоненных текущих клиентов - кроме новых',
 				dataType: 'number',
+				allowEditing: false,
 			},
 			{
 				dataField: 'callsClientsNewPlan',
+				caption: 'П. Кол-во обзвоненных новых клиентов',
+				dataType: 'number',
+			},
+			{
+				dataField: 'callsClientsNew',
 				caption: 'Кол-во обзвоненных новых клиентов',
 				dataType: 'number',
+				allowEditing: false,
 			},
 			{
 				dataField: 'realizationClientsNewPlan',
+				caption: 'П. Кол-во новых клиентов с реализациями',
+				dataType: 'number',
+			},
+			{
+				dataField: 'realizationClientsNew',
 				caption: 'Кол-во новых клиентов с реализациями',
 				dataType: 'number',
+				allowEditing: false,
 			},
 			{
 				dataField: 'realizationClientsNewSumPlan',
+				caption: 'П. Сумма продаж новым клиентам руб',
+				dataType: 'number',
+			},
+			{
+				dataField: 'realizationClientsNewSum',
 				caption: 'Сумма продаж новым клиентам руб',
 				dataType: 'number',
+				allowEditing: false,
 			},
 			{
 				dataField: 'potentialPositivePlan',
+				caption: 'П. Прирост потенциала руб',
+				dataType: 'number',
+			},
+			{
+				dataField: 'potentialPositive',
 				caption: 'Прирост потенциала руб',
 				dataType: 'number',
+				allowEditing: false,
 			},
 			{
 				dataField: 'potentialNegativePlan',
-				caption: 'Убывание потенциала руб',
+				caption: 'П. Убывание потенциала руб',
 				dataType: 'number',
 			},
 			{
+				dataField: 'potentialNegative',
+				caption: 'Убывание потенциала руб',
+				dataType: 'number',
+				allowEditing: false,
+			},
+			{
 				dataField: 'potentialFillPlan',
+				caption: 'П. Соответствие план потенциал - %',
+				dataType: 'number',
+			},
+			{
+				dataField: 'potentialFill',
 				caption: 'Соответствие план потенциал - %',
 				dataType: 'number',
+				allowEditing: false,
 			},
 		]);
 

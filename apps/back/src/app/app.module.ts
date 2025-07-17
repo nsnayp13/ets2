@@ -44,6 +44,7 @@ import { AppGateway } from './app.gateway';
 import { GraphQLContextInterceptor } from './graphql-context.interceptor';
 import { LoyaltyResolver } from './resolver/loyalty.resolver';
 import { WarehouseOrderResolver } from './resolver/warehouse-order.resolver';
+import { RefundRequestResolver } from './resolver/refund-request.resolver';
 
 @Module({
 	imports: [
@@ -137,6 +138,7 @@ import { WarehouseOrderResolver } from './resolver/warehouse-order.resolver';
 		WarehouseOrderResolver,
 		AppGateway,
 		GraphQLContextInterceptor,
+		RefundRequestResolver,
 	],
 })
 export class AppModule implements NestModule {

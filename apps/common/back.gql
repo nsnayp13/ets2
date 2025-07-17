@@ -59,6 +59,35 @@ type BasketModel {
   visible: Boolean
 }
 
+type BrandModel {
+  code: String
+  id: String!
+}
+
+type ClientAccountModel {
+  client: ClientModel
+  id: String!
+}
+
+type ClientModel {
+  company: CompanyModel
+  department: DepartmentModel
+  id: String!
+  responsible: ResponsibleModel
+}
+
+type CompanyDto {
+  departmentId: Int
+  id: Int
+  name: String
+  responsibleId: Int
+}
+
+type CompanyModel {
+  id: String!
+  name: String
+}
+
 type ComplexProduct {
   brand: String
   groupId: Float
@@ -95,10 +124,21 @@ type ComponentRightModel {
   name: String
 }
 
+type CustomerModel {
+  clientAccount: ClientAccountModel
+  email: String
+  id: String!
+}
+
 """
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
 scalar DateTime
+
+type DepartmentModel {
+  id: String!
+  title: String
+}
 
 """Field to group sales by"""
 enum GroupBy {
@@ -141,6 +181,22 @@ type KitWithQnt {
   oem: String
   qty: Int!
   stockType: StockType
+}
+
+type LoyaltyOrderStatDto {
+  company: CompanyDto!
+  id: Int!
+  loyaltyProductParam: LoyaltyProductParamDto!
+  order: OrderDto!
+  price: Float!
+  qty: Int!
+  type: Int!
+}
+
+type LoyaltyProductParamDto {
+  id: String!
+  name: String!
+  param: String
 }
 
 type LoyaltyReportStatDto {
@@ -278,6 +334,12 @@ type Order {
   sum: Float
 }
 
+type OrderDto {
+  dateCreate: DateTime!
+  id: Int!
+  sumWirksam: Float!
+}
+
 type OrderItem {
   brand: String
   id: Int!
@@ -337,6 +399,12 @@ type ProductImage {
   productId: Float
 }
 
+type ProductModel {
+  brand: BrandModel
+  id: String!
+  oem: String
+}
+
 type ProductOffer {
   alternatives: [Alternative!]!
   associated: [ProductStockModel!]!
@@ -382,8 +450,10 @@ type Query {
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
+  getRefundRequestProducts: [RefundRequestProductModel!]!
   getWarehouseOrderReport(endDate: String!, groupBy: String, onlyWorkDays: Boolean, startDate: String!, warehouseIds: [String!]): [WarehouseOrderReportFlatModel!]!
   kits(productId: Float!): [Kit!]!
+  loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatDto!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!
   offers(basketId: Float, hitId: Float!, productId: Float!): [OfferCalculated!]!
   orders: [Order!]!
@@ -398,6 +468,40 @@ type Query {
   summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
   user(id: Int!): User
   users: [User!]!
+}
+
+type RefundRequestModel {
+  customer: CustomerModel
+  dateCreate: String
+  documentNumber: String
+  id: String!
+  reason: RefundRequestReasonModel
+  status: RefundRequestStatusModel
+  uuid: String
+}
+
+type RefundRequestProductModel {
+  id: String!
+  priceFromDocument: Float!
+  product: ProductModel!
+  qty: Float!
+  refundRequest: RefundRequestModel!
+}
+
+type RefundRequestReasonModel {
+  id: String!
+  name: String!
+}
+
+type RefundRequestStatusModel {
+  id: String!
+  name: String!
+}
+
+type ResponsibleModel {
+  id: String!
+  lastName: String
+  name: String
 }
 
 """Роли для фронта, чтобы разграничить кто зашел клиент или сотрудник"""

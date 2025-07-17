@@ -14,7 +14,7 @@ export class AccountResolver {
 		const accounts = await this.em.getRepository(AccountEntity).find(
 			{ $or: [{ email: { $like: `${query}%` } }] },
 			{
-				populate: ['clientAccounts.client.company'],
+				populate: ['clientAccount.client.company'],
 			},
 		);
 
@@ -34,9 +34,9 @@ export class AccountResolver {
 			},
 			{
 				populate: [
-					'clientAccounts.client.company',
-					'clientAccounts.client.department',
-					'clientAccounts.client.responsible',
+					'clientAccount.client.company',
+					'clientAccount.client.department',
+					'clientAccount.client.responsible',
 				],
 			},
 		);

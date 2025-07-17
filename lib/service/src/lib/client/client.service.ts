@@ -55,10 +55,10 @@ export class ClientService {
 	async getFirstClientByAccount(account: AccountEntity): Promise<ClientEntity | null> {
 		const accountWithClient = await this.em.findOne(AccountEntity, account.id, {
 			populate: [
-				'clientAccounts',
-				'clientAccounts.client',
-				'clientAccounts.client.department',
-				'clientAccounts.client.responsible',
+				'clientAccount',
+				'clientAccount.client',
+				'clientAccount.client.department',
+				'clientAccount.client.responsible',
 			],
 		});
 		return accountWithClient?.client || null;
@@ -70,10 +70,10 @@ export class ClientService {
 	async getAllClientsByAccount(account: AccountEntity): Promise<ClientEntity[]> {
 		const accountWithClient = await this.em.findOne(AccountEntity, account.id, {
 			populate: [
-				'clientAccounts',
-				'clientAccounts.client',
-				'clientAccounts.client.department',
-				'clientAccounts.client.responsible',
+				'clientAccount',
+				'clientAccount.client',
+				'clientAccount.client.department',
+				'clientAccount.client.responsible',
 			],
 		});
 		return accountWithClient?.client ? [accountWithClient.client] : [];

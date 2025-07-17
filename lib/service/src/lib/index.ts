@@ -100,6 +100,11 @@ export * from './entity/company.entity';
 export * from './entity/contact.entity';
 export * from './entity/contact-phone.entity';
 export * from './entity/department.entity';
+export * from './refund-request';
+export * from './refund-request/refund-request-products.entity';
+export * from './refund-request/refund-request-reason.entity';
+export * from './refund-request/refund-request-status.entity';
+export * from './refund-request/refund-request.service';
 
 // Hit module
 export * from './hit/hit.entity';
@@ -126,9 +131,11 @@ export * from './loyalty/loyalty-product.entity';
 export * from './loyalty/loyalty-product-param.entity';
 export * from './loyalty/loyalty-product-images.entity';
 export * from './loyalty/loyalty-product-offer.entity';
+export * from './loyalty/loyalty-product-order.entity';
 export * from './loyalty/loyalty-realization.entity';
 export * from './loyalty/loyalty-reward.entity';
 export * from './loyalty/loyalty-report-stat.dto';
+export * from './loyalty/loyalty-order-stat.dto';
 export * from './loyalty/loyalty.service';
 
 // Offer module

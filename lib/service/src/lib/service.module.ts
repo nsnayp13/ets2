@@ -52,6 +52,7 @@ import { PeriodService } from './utils/period.service';
 import { BasketItemActualityService } from './order/basket-item-actuality.service';
 import { UserExtMapper } from './user-ext/user-ext.mapper';
 import { OfferFacade } from './offer/offer.facade';
+import { RefundRequestService } from './refund-request/refund-request.service';
 
 @Module({
 	imports: [MikroOrmModule.forFeature(ALL_ENTITIES), HttpModule],
@@ -87,6 +88,7 @@ import { OfferFacade } from './offer/offer.facade';
 		BasketItemActualityService,
 		TaskService,
 		WarehouseOrderService,
+		RefundRequestService,
 
 		// Query Builders
 		OfferQb,
@@ -135,6 +137,7 @@ import { OfferFacade } from './offer/offer.facade';
 		BasketItemActualityService,
 		TaskService,
 		WarehouseOrderService,
+		RefundRequestService,
 
 		// Query Builders
 		OfferQb,

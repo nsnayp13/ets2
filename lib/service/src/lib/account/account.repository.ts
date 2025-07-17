@@ -7,9 +7,9 @@ export class AccountRepository extends EntityRepository<AccountEntity> {
 			{ id },
 			{
 				populate: [
-					'clientAccounts',
-					'clientAccounts.client',
-					'clientAccounts.client.department',
+					'clientAccount',
+					'clientAccount.client',
+					'clientAccount.client.department',
 					'branch',
 				],
 			},

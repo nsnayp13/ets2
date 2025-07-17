@@ -166,9 +166,13 @@ export class TaskService {
 		const processHitBestOffer = await this.processHitBestOffer(hit);
 
 		if (processProductSpecialGroup) {
-			task = processProductSpecialGroup;
+			task = processProductSpecialGroup as TaskEntity;
 		} else if (processHitBestOffer) {
-			task = processHitBestOffer;
+			task = processHitBestOffer as TaskEntity;
+		}
+
+		if (task && task.user && task.user.isFake) {
+			return false;
 		}
 
 		if (task) {
@@ -192,7 +196,8 @@ export class TaskService {
 		/**@description 1 handmade, 2 auto */
 		typeId: 1 | 2 = 2,
 		owner: UserEntity | null = null,
-	): Promise<TaskEntity> => {
+	): Promise<TaskEntity | false> => {
+		if (user.isFake) return false;
 		const WORK_HOURS = durationHours;
 		const entityType = await this.taskTypeRepo.findOneOrFail(entityTypeId);
 		const department = user.partner as PartnerEntity;
@@ -219,9 +224,10 @@ export class TaskService {
 		hit: HitEntity,
 		title: string,
 		content = '',
-	): Promise<TaskEntity> => {
+	): Promise<TaskEntity | false> => {
 		const account = await this.accountRepo.findByIdWithClient(accountRes.id);
-
+		const responsible = account.client.responsible as UserEntity;
+		if (responsible.isFake) return false;
 		const WORK_HOURS = 2;
 		content =
 			content +
@@ -229,7 +235,6 @@ export class TaskService {
 		const owner = this.userService.getRepo().getReference(37);
 		const entityType = await this.taskTypeRepo.findOneOrFail(2);
 		const department = account.client.department as PartnerEntity;
-		const responsible = account.client.responsible as UserEntity;
 		const dateWaitEnd = this.addWorkHours(department?.timezone || 0, WORK_HOURS);
 		const task = new TaskEntity();
 		task.user = responsible;
@@ -282,6 +287,9 @@ export class TaskService {
 					],
 				});
 
+				const responsible = account.client.responsible as UserEntity;
+				if (responsible.isFake) return false;
+
 				if (haveTaskBefore === 0) {
 					const task = await this.createHitTask(account, hit, 'Пробой спец группы');
 					return task;
@@ -320,6 +328,9 @@ export class TaskService {
 						{ dateCreate: { $gte: period } },
 					],
 				});
+
+				const responsible = account.client.responsible as UserEntity;
+				if (responsible.isFake) return false;
 
 				if (haveTaskBefore === 0 && bestOfferTaskMatch) {
 					const task = await this.createHitTask(account, hit, 'Пробой наличия');

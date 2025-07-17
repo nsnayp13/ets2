@@ -76,8 +76,8 @@ export class CustomerModel {
 	id: string;
 	@Field(() => String, { nullable: true })
 	email?: string;
-	@Field(() => [ClientAccountModel], { nullable: true })
-	clientAccounts?: ClientAccountModel[];
+	@Field(() => ClientAccountModel, { nullable: true })
+	clientAccount?: ClientAccountModel;
 }
 
 @ObjectType()

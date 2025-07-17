@@ -32,27 +32,34 @@ export class RefundRequestResolver {
 				customer: entity.refundRequest.customer && {
 					id: entity.refundRequest.customer.id,
 					email: entity.refundRequest.customer.email,
-					clientAccounts: entity.refundRequest.customer.clientAccounts
-						?.getItems()
-						.map(clientAccount => ({
-							id: clientAccount.id,
-							client: clientAccount.client && {
-								id: clientAccount.client.id,
-								department: clientAccount.client.department && {
-									id: clientAccount.client.department.id,
-									title: clientAccount.client.department.title,
-								},
-								responsible: clientAccount.client.responsible && {
-									id: clientAccount.client.responsible.id,
-									lastName: clientAccount.client.responsible.lastName,
-									name: clientAccount.client.responsible.name,
-								},
-								company: clientAccount.client.company && {
-									id: clientAccount.client.company.id,
-									name: clientAccount.client.company.name,
-								},
+					clientAccount: entity.refundRequest.customer.clientAccount && {
+						id: entity.refundRequest.customer.clientAccount.id,
+						client: entity.refundRequest.customer.clientAccount.client && {
+							id: entity.refundRequest.customer.clientAccount.client.id,
+							department: entity.refundRequest.customer.clientAccount.client
+								.department && {
+								id: entity.refundRequest.customer.clientAccount.client.department
+									.id,
+								title: entity.refundRequest.customer.clientAccount.client.department
+									.title,
 							},
-						})),
+							responsible: entity.refundRequest.customer.clientAccount.client
+								.responsible && {
+								id: entity.refundRequest.customer.clientAccount.client.responsible
+									.id,
+								lastName:
+									entity.refundRequest.customer.clientAccount.client.responsible
+										.lastName,
+								name: entity.refundRequest.customer.clientAccount.client.responsible
+									.name,
+							},
+							company: entity.refundRequest.customer.clientAccount.client.company && {
+								id: entity.refundRequest.customer.clientAccount.client.company.id,
+								name: entity.refundRequest.customer.clientAccount.client.company
+									.name,
+							},
+						},
+					},
 				},
 			},
 			product: entity.product && {

@@ -118,7 +118,7 @@ type ComponentRightModel {
 }
 
 type CustomerModel {
-  clientAccounts: [ClientAccountModel!]
+  clientAccount: ClientAccountModel
   email: String
   id: String!
 }

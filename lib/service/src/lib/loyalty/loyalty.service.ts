@@ -29,7 +29,7 @@ export class LoyaltyService {
 	 */
 	async getActiveLoyalty(account: AccountEntity): Promise<LoyaltyEntity | null> {
 		const accountWithCompany = await this.em.findOne(AccountEntity, account.id, {
-			populate: ['clientAccounts.client.company'],
+			populate: ['clientAccount.client.company'],
 		});
 
 		if (!accountWithCompany?.client?.company) {
@@ -170,9 +170,9 @@ export class LoyaltyService {
 			{
 				populate: [
 					'loyaltyProductParam.loyaltyProduct',
-					'order.account.clientAccounts.client.company',
-					'order.account.clientAccounts.client.department',
-					'order.account.clientAccounts.client.responsible',
+					'order.account.clientAccount.client.company',
+					'order.account.clientAccount.client.department',
+					'order.account.clientAccount.client.responsible',
 					'order.items.offer.product.brand',
 				],
 				orderBy: [{ order: { id: 'desc' } }],

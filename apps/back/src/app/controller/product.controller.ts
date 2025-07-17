@@ -162,7 +162,7 @@ export class ProductController {
 		const account = await this.em.findOneOrFail(
 			AccountEntity,
 			{ id: accountId },
-			{ populate: ['clientAccounts.client.department'] },
+			{ populate: ['clientAccount.client.department'] },
 		);
 
 		const products = await this.productRepo.find({

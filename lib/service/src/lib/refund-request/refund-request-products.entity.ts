@@ -2,7 +2,7 @@ import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { ProductEntity } from '../product/product.entity';
 import { RefundRequestEntity } from './refund-request.entity';
 
-@Entity({ schema: 'ordr', tableName: 'refund_request_products' })
+@Entity({ schema: 'public', tableName: 'refund_request_products' })
 export class RefundRequestProductsEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: number;

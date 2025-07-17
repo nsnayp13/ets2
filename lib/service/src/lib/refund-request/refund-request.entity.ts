@@ -5,7 +5,7 @@ import { BrandEntity } from '../testEntity/brand.entity';
 import { RefundRequestReasonEntity } from './refund-request-reason.entity';
 import { RefundRequestStatusEntity } from './refund-request-status.entity';
 
-@Entity({ schema: 'ordr', tableName: 'refund_request' })
+@Entity({ schema: 'public', tableName: 'refund_request' })
 export class RefundRequestEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: number;

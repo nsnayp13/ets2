@@ -61,7 +61,24 @@ type BasketModel {
 
 type BrandModel {
   code: String
-  id: Int!
+  id: String!
+}
+
+type ClientAccountModel {
+  client: ClientModel
+  id: String!
+}
+
+type ClientModel {
+  company: CompanyModel
+  department: DepartmentModel
+  id: String!
+  responsible: ResponsibleModel
+}
+
+type CompanyModel {
+  id: String!
+  name: String
 }
 
 type ComplexProduct {
@@ -101,14 +118,20 @@ type ComponentRightModel {
 }
 
 type CustomerModel {
+  clientAccounts: [ClientAccountModel!]
   email: String
-  id: Int!
+  id: String!
 }
 
 """
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
 scalar DateTime
+
+type DepartmentModel {
+  id: String!
+  title: String
+}
 
 """Field to group sales by"""
 enum GroupBy {
@@ -349,7 +372,7 @@ type ProductImage {
 
 type ProductModel {
   brand: BrandModel
-  id: Int!
+  id: String!
   oem: String
 }
 
@@ -421,28 +444,34 @@ type RefundRequestModel {
   customer: CustomerModel
   dateCreate: String
   documentNumber: String
-  id: Int!
+  id: String!
   reason: RefundRequestReasonModel
   status: RefundRequestStatusModel
   uuid: String
 }
 
 type RefundRequestProductModel {
-  id: Int!
+  id: String!
   priceFromDocument: Float!
   product: ProductModel!
-  qty: Int!
+  qty: Float!
   refundRequest: RefundRequestModel!
 }
 
 type RefundRequestReasonModel {
-  id: Int!
+  id: String!
   name: String!
 }
 
 type RefundRequestStatusModel {
-  id: Int!
+  id: String!
   name: String!
+}
+
+type ResponsibleModel {
+  id: String!
+  lastName: String
+  name: String
 }
 
 """Роли для фронта, чтобы разграничить кто зашел клиент или сотрудник"""

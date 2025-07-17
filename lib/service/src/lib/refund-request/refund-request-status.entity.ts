@@ -1,6 +1,6 @@
 import { Entity, PrimaryKey, Property } from '@mikro-orm/core';
 
-@Entity({ schema: 'ordr', tableName: 'refund_request_status' })
+@Entity({ schema: 'public', tableName: 'refund_request_status' })
 export class RefundRequestStatusEntity {
 	@PrimaryKey()
 	id!: number;

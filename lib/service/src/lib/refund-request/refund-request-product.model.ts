@@ -1,41 +1,89 @@
-import { Field, Int, Float, ObjectType } from '@nestjs/graphql';
+import { Field, Float, ObjectType } from '@nestjs/graphql';
 
 @ObjectType()
 export class BrandModel {
-	@Field(() => Int)
-	id: number;
+	@Field(() => String)
+	id: string;
 	@Field(() => String, { nullable: true })
 	code?: string;
 }
 
 @ObjectType()
 export class RefundRequestReasonModel {
-	@Field(() => Int)
-	id: number;
+	@Field(() => String)
+	id: string;
 	@Field(() => String)
 	name: string;
 }
 
 @ObjectType()
 export class RefundRequestStatusModel {
-	@Field(() => Int)
-	id: number;
+	@Field(() => String)
+	id: string;
 	@Field(() => String)
 	name: string;
 }
 
 @ObjectType()
+export class ResponsibleModel {
+	@Field(() => String)
+	id: string;
+	@Field(() => String, { nullable: true })
+	lastName?: string;
+	@Field(() => String, { nullable: true })
+	name?: string;
+}
+
+@ObjectType()
+export class DepartmentModel {
+	@Field(() => String)
+	id: string;
+	@Field(() => String, { nullable: true })
+	title?: string;
+}
+
+@ObjectType()
+export class CompanyModel {
+	@Field(() => String)
+	id: string;
+	@Field(() => String, { nullable: true })
+	name?: string;
+}
+
+@ObjectType()
+export class ClientModel {
+	@Field(() => String)
+	id: string;
+	@Field(() => DepartmentModel, { nullable: true })
+	department?: DepartmentModel;
+	@Field(() => ResponsibleModel, { nullable: true })
+	responsible?: ResponsibleModel;
+	@Field(() => CompanyModel, { nullable: true })
+	company?: CompanyModel;
+}
+
+@ObjectType()
+export class ClientAccountModel {
+	@Field(() => String)
+	id: string;
+	@Field(() => ClientModel, { nullable: true })
+	client?: ClientModel;
+}
+
+@ObjectType()
 export class CustomerModel {
-	@Field(() => Int)
-	id: number;
+	@Field(() => String)
+	id: string;
 	@Field(() => String, { nullable: true })
 	email?: string;
+	@Field(() => [ClientAccountModel], { nullable: true })
+	clientAccounts?: ClientAccountModel[];
 }
 
 @ObjectType()
 export class ProductModel {
-	@Field(() => Int)
-	id: number;
+	@Field(() => String)
+	id: string;
 	@Field(() => String, { nullable: true })
 	oem?: string;
 	@Field(() => BrandModel, { nullable: true })
@@ -44,8 +92,8 @@ export class ProductModel {
 
 @ObjectType()
 export class RefundRequestModel {
-	@Field(() => Int)
-	id: number;
+	@Field(() => String)
+	id: string;
 
 	@Field(() => String, { nullable: true })
 	uuid?: string;
@@ -68,13 +116,13 @@ export class RefundRequestModel {
 
 @ObjectType()
 export class RefundRequestProductModel {
-	@Field(() => Int)
-	id: number;
+	@Field(() => String)
+	id: string;
 
 	@Field(() => Float)
 	priceFromDocument: number;
 
-	@Field(() => Int)
+	@Field(() => Float)
 	qty: number;
 
 	@Field(() => RefundRequestModel)

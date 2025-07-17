@@ -100,7 +100,7 @@ export function asMoscowDate(date: Date): Date {
 			date.getFullYear(),
 			date.getMonth(),
 			date.getDate(),
-			date.getHours(),
+			date.getHours() - 6,
 			date.getMinutes(),
 			date.getSeconds(),
 			date.getMilliseconds(),

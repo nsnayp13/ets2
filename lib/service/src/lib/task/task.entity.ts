@@ -7,7 +7,7 @@ export class TaskEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: string;
 
-	@Property({ length: 6, defaultRaw: 'now()', fieldName: 'dc' })
+	@Property({ length: 6, defaultRaw: 'now()', fieldName: 'date_create' })
 	dateCreate!: Date;
 
 	@Property({ length: 6, nullable: false })

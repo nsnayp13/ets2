@@ -76,6 +76,13 @@ type ClientModel {
   responsible: ResponsibleModel
 }
 
+type CompanyDto {
+  departmentId: Int
+  id: Int
+  name: String
+  responsibleId: Int
+}
+
 type CompanyModel {
   id: String!
   name: String
@@ -174,6 +181,22 @@ type KitWithQnt {
   oem: String
   qty: Int!
   stockType: StockType
+}
+
+type LoyaltyOrderStatDto {
+  company: CompanyDto!
+  id: Int!
+  loyaltyProductParam: LoyaltyProductParamDto!
+  order: OrderDto!
+  price: Float!
+  qty: Int!
+  type: Int!
+}
+
+type LoyaltyProductParamDto {
+  id: String!
+  name: String!
+  param: String
 }
 
 type LoyaltyReportStatDto {
@@ -311,6 +334,12 @@ type Order {
   sum: Float
 }
 
+type OrderDto {
+  dateCreate: DateTime!
+  id: Int!
+  sumWirksam: Float!
+}
+
 type OrderItem {
   brand: String
   id: Int!
@@ -424,6 +453,7 @@ type Query {
   getRefundRequestProducts: [RefundRequestProductModel!]!
   getWarehouseOrderReport(endDate: String!, groupBy: String, onlyWorkDays: Boolean, startDate: String!, warehouseIds: [String!]): [WarehouseOrderReportFlatModel!]!
   kits(productId: Float!): [Kit!]!
+  loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatDto!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!
   offers(basketId: Float, hitId: Float!, productId: Float!): [OfferCalculated!]!
   orders: [Order!]!

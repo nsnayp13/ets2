@@ -70,6 +70,12 @@ export type BasketModel = {
   visible?: Maybe<Scalars['Boolean']['output']>;
 };
 
+export type BrandModel = {
+  __typename?: 'BrandModel';
+  code?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+};
+
 export type ComplexProduct = {
   __typename?: 'ComplexProduct';
   brand?: Maybe<Scalars['String']['output']>;
@@ -109,6 +115,12 @@ export type ComponentRightModel = {
   __typename?: 'ComponentRightModel';
   id: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
+};
+
+export type CustomerModel = {
+  __typename?: 'CustomerModel';
+  email?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
 };
 
 /** Field to group sales by */
@@ -369,6 +381,13 @@ export type ProductImage = {
   productId?: Maybe<Scalars['Float']['output']>;
 };
 
+export type ProductModel = {
+  __typename?: 'ProductModel';
+  brand?: Maybe<BrandModel>;
+  id: Scalars['Int']['output'];
+  oem?: Maybe<Scalars['String']['output']>;
+};
+
 export type ProductOffer = {
   __typename?: 'ProductOffer';
   alternatives: Array<Alternative>;
@@ -419,6 +438,7 @@ export type Query = {
   alternatives: Array<Alternative>;
   basket?: Maybe<BasketModel>;
   baskets: Array<BasketModel>;
+  getRefundRequestProducts: Array<RefundRequestProductModel>;
   getWarehouseOrderReport: Array<WarehouseOrderReportFlatModel>;
   kits: Array<Kit>;
   loyaltyReportStat: Array<LoyaltyReportStatDto>;
@@ -516,6 +536,38 @@ export type QuerySummaryArgs = {
 
 export type QueryUserArgs = {
   id: Scalars['Int']['input'];
+};
+
+export type RefundRequestModel = {
+  __typename?: 'RefundRequestModel';
+  customer?: Maybe<CustomerModel>;
+  dateCreate?: Maybe<Scalars['String']['output']>;
+  documentNumber?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  reason?: Maybe<RefundRequestReasonModel>;
+  status?: Maybe<RefundRequestStatusModel>;
+  uuid?: Maybe<Scalars['String']['output']>;
+};
+
+export type RefundRequestProductModel = {
+  __typename?: 'RefundRequestProductModel';
+  id: Scalars['Int']['output'];
+  priceFromDocument: Scalars['Float']['output'];
+  product: ProductModel;
+  qty: Scalars['Int']['output'];
+  refundRequest: RefundRequestModel;
+};
+
+export type RefundRequestReasonModel = {
+  __typename?: 'RefundRequestReasonModel';
+  id: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
+};
+
+export type RefundRequestStatusModel = {
+  __typename?: 'RefundRequestStatusModel';
+  id: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
 };
 
 /** Роли для фронта, чтобы разграничить кто зашел клиент или сотрудник */

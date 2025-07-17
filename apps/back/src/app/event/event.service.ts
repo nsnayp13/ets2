@@ -56,9 +56,7 @@ export class EventService {
 		console.log('Processing Hit event:', eventDto.payload);
 
 		await this.eventsQueue.add('hit', eventDto, {
-			removeOnComplete: {
-				age: 3600 * 24 * 3,
-			},
+			removeOnComplete: { count: 100 },
 		});
 	}
 

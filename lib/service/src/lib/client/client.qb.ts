@@ -18,7 +18,7 @@ export class ClientQb {
 	 * Добавляет join с аккаунтами через новую ManyToMany связь
 	 */
 	withAccounts() {
-		this.qb.leftJoinAndSelect('accounts', 'account');
+		this.qb.leftJoinAndSelect('clientAccounts', 'clientAccount');
 		return this;
 	}
 
@@ -26,7 +26,7 @@ export class ClientQb {
 	 * Фильтрует клиентов по аккаунту
 	 */
 	byAccount(account: AccountEntity) {
-		this.qb.andWhere({ accounts: account });
+		this.qb.andWhere({ clientAccounts: account });
 		return this;
 	}
 
@@ -35,8 +35,8 @@ export class ClientQb {
 	 */
 	byAccountEmail(email: string) {
 		this.qb
-			.leftJoinAndSelect('accounts', 'account')
-			.andWhere({ 'account.email': { $like: `${email}%` } });
+			.leftJoinAndSelect('clientAccounts', 'clientAccount')
+			.andWhere({ 'clientAccount.account.email': { $like: `${email}%` } });
 		return this;
 	}
 

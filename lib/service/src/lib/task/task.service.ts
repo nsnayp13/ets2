@@ -19,6 +19,8 @@ import { ClientService } from '../client/client.service';
 import { TaskQb } from './task.qb';
 
 import { removeTZ, diffInMinutes, asMoscowDate } from '../utils/date.utils';
+import { AccountEntity } from '../account/account.entity';
+import { AccountRepository } from '../account/account.repository';
 
 export class TaskFilterParams {
 	@Transform(({ value }) =>
@@ -52,6 +54,7 @@ export class TaskService {
 		private userService: UserService,
 		private productService: ProductService,
 		private taskQb: TaskQb,
+		private accountRepo: AccountRepository,
 	) {}
 
 	async findByParams(params: TaskFilterParams): Promise<TaskEntity[]> {
@@ -212,24 +215,26 @@ export class TaskService {
 
 	/** Создать объект задача с общими свойствами для задач пробоев */
 	private createHitTask = async (
-		client: ClientEntity,
+		accountRes: AccountEntity,
 		hit: HitEntity,
 		title: string,
 		content = '',
 	): Promise<TaskEntity> => {
+		const account = await this.accountRepo.findByIdWithClient(accountRes.id);
+
 		const WORK_HOURS = 2;
 		content =
 			content +
 			`Посмотреть пробои за сегодня, позвонить клиенту. \n<a href="http://old.etsgroup.ru/admin/hitdeal?hit_id=${hit.id}"  target="_blank">Посмотреть пробои</a>`;
 		const owner = this.userService.getRepo().getReference(37);
 		const entityType = await this.taskTypeRepo.findOneOrFail(2);
-		const department = client.department as PartnerEntity;
-		const responsible = client.responsible as UserEntity;
+		const department = account.client.department as PartnerEntity;
+		const responsible = account.client.responsible as UserEntity;
 		const dateWaitEnd = this.addWorkHours(department?.timezone || 0, WORK_HOURS);
 		const task = new TaskEntity();
 		task.user = responsible;
 		task.owner = owner;
-		task.entityId = client.id.toString();
+		task.entityId = account.id.toString();
 		task.entityType = entityType;
 		task.dateCreate = removeTZ(new Date());
 		task.dateStart = removeTZ(new Date());
@@ -246,8 +251,6 @@ export class TaskService {
 	processProductSpecialGroup = async (hit: HitEntity): Promise<TaskEntity | false> => {
 		if (!hit.text || hit.text === '' || hit.user) return false;
 		const account = hit.account;
-		const client = await this.clientService.getClientByAccount(account);
-		if (!client) return false;
 
 		// Получаем данные о наличии продукта
 		const productStock = await this.hitService.getProductStock(hit);
@@ -273,14 +276,14 @@ export class TaskService {
 
 				const haveTaskBefore = await this.taskRepo.count({
 					$and: [
-						{ entityId: client.id.toString() },
+						{ entityId: account.id.toString() },
 						{ entityType },
 						{ dateCreate: { $gte: period } },
 					],
 				});
 
 				if (haveTaskBefore === 0) {
-					const task = await this.createHitTask(client, hit, 'Пробой спец группы');
+					const task = await this.createHitTask(account, hit, 'Пробой спец группы');
 					return task;
 				}
 			}
@@ -301,9 +304,8 @@ export class TaskService {
 		const entityType = await this.taskTypeRepo.findOneOrFail(2);
 		const bestOffer = await this.hitService.getBestHitOffer(hit);
 		const account = hit.account;
-		const customer = await this.clientService.getCompanyDepartment(account);
 
-		if (bestOffer && customer) {
+		if (bestOffer && account) {
 			const bestOfferTaskMatch = await this.hitService.bestOfferTaskMatch(bestOffer);
 			const comDep = await this.clientService.getCompanyDepartment(account);
 
@@ -313,14 +315,14 @@ export class TaskService {
 
 				const haveTaskBefore = await this.taskRepo.count({
 					$and: [
-						{ entityId: customer.id.toString() },
+						{ entityId: account.id.toString() },
 						{ entityType },
 						{ dateCreate: { $gte: period } },
 					],
 				});
 
 				if (haveTaskBefore === 0 && bestOfferTaskMatch) {
-					const task = await this.createHitTask(customer, hit, 'Пробой наличия');
+					const task = await this.createHitTask(account, hit, 'Пробой наличия');
 					return task;
 				}
 			}

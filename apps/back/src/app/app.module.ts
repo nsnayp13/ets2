@@ -86,7 +86,10 @@ import { RefundRequestResolver } from './resolver/refund-request.resolver';
 			name: BULL_QUEUES.ORDER,
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.EVENTS,
+			name: BULL_QUEUES.Events,
+		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.HIT,
 		}),
 		BullModule.registerQueue({
 			name: BULL_QUEUES.BITRIX,

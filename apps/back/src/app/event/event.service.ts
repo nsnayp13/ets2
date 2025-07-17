@@ -13,7 +13,8 @@ interface QueueJobData {
 @Injectable()
 export class EventService {
 	constructor(
-		@InjectQueue(BULL_QUEUES.EVENTS) private eventsQueue: Queue,
+		@InjectQueue(BULL_QUEUES.Events) private eventsQueue: Queue,
+		@InjectQueue(BULL_QUEUES.HIT) private hitQueue: Queue,
 		@InjectQueue(BULL_QUEUES.Calls) private callsQueue: Queue,
 		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
 		@InjectQueue(BULL_QUEUES.REALIZATIONS) private realizationsQueue: Queue,

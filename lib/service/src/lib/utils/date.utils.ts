@@ -81,6 +81,7 @@ export function endOfDay(date: Date): Date {
 	return result;
 }
 
+// TODO - на серваке -3  там utc на локалке -6 у нас msk. А в бд нет зоны, поэтому сначала парситв utc а потом приводит к зоне машины
 /**
  * Преобразует дату так, чтобы часы, минуты и секунды остались прежними,
  * но дата интерпретировалась как московское время (UTC+3).
@@ -100,7 +101,7 @@ export function asMoscowDate(date: Date): Date {
 			date.getFullYear(),
 			date.getMonth(),
 			date.getDate(),
-			date.getHours() - 6,
+			date.getHours() - 3,
 			date.getMinutes(),
 			date.getSeconds(),
 			date.getMilliseconds(),

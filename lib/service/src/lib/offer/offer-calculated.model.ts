@@ -64,8 +64,11 @@ export class OfferCalculated implements OfferCalculatedType {
 	@Field(() => String, { description: 'Код бренда товара' })
 	brand: string;
 
-	@Field(() => Number, { description: 'Идентификатор кросс-группы товара (для аналогов)' })
-	crossGroupId: number;
+	@Field(() => Number, {
+		nullable: true,
+		description: 'Идентификатор кросс-группы товара (для аналогов)',
+	})
+	crossGroupId?: number;
 
 	@Field(() => Number, { description: 'Остаток товара на складе' })
 	rest: number;

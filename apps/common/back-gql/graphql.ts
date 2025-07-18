@@ -296,7 +296,7 @@ export type OfferCalculated = {
   /** Код бренда товара */
   brand: Scalars['String']['output'];
   /** Идентификатор кросс-группы товара (для аналогов) */
-  crossGroupId: Scalars['Float']['output'];
+  crossGroupId?: Maybe<Scalars['Float']['output']>;
   /** Информация о сроках и стоимости доставки */
   delivery: OfferCalculatedDelivery;
   /** Идентификатор оффера (предложения) */

@@ -25,6 +25,9 @@ export class OfferCalculatedResolver {
 		@Args('hitId') hitId: number,
 		@Args('productId') productId: number,
 		@Args('basketId', { nullable: true }) basketId?: number,
+		@Args('pricelistIds', { type: () => [Number], nullable: true }) pricelistIds?: number[],
+		@Args('inStock', { type: () => Boolean, nullable: true }) inStock?: boolean,
+		@Args('productIdOnly', { type: () => Number, nullable: true }) productIdOnly?: number,
 	): Promise<OfferCalculated[]> {
 		if (!account.active) {
 			throw new HttpException(`Account has no access`, 405);
@@ -49,6 +52,13 @@ export class OfferCalculatedResolver {
 			throw new HttpException(`Hit limit out of available range`, 405);
 		}
 
-		return this.offerService.getCalculatedOffers(product, account, basket);
+		return this.offerService.getCalculatedOffers(
+			product,
+			account,
+			basket,
+			pricelistIds,
+			inStock,
+			productIdOnly,
+		);
 	}
 }

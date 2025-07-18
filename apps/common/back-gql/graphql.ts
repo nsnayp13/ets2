@@ -568,7 +568,10 @@ export type QueryLoyaltyReportOrderStatArgs = {
 export type QueryOffersArgs = {
   basketId?: InputMaybe<Scalars['Float']['input']>;
   hitId: Scalars['Float']['input'];
+  inStock?: InputMaybe<Scalars['Boolean']['input']>;
+  pricelistIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   productId: Scalars['Float']['input'];
+  productIdOnly?: InputMaybe<Scalars['Float']['input']>;
 };
 
 

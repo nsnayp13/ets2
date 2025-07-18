@@ -17,6 +17,7 @@ import { OfferItemComponent } from '../../../shared/components/offers-list/offer
 import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
 import { BasketModel, OfferCalculated } from '@common/back-gql/graphql';
 import { Subscription } from 'rxjs';
+import { SessionService } from '../../../core/services/session.service';
 
 @Component({
 	selector: 'ets-cart-page',
@@ -26,9 +27,15 @@ import { Subscription } from 'rxjs';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CartPageComponent implements OnDestroy {
-	sidebarWidth = '400px';
+	sessionService = inject(SessionService);
+
 	readonly basketStore = inject(BasketStore);
+	readonly baskets = this.basketStore.baskets;
+
+	sidebarWidth = '400px';
+
 	offers = signal<OfferCalculated[]>([]);
+
 	apollo = inject(Apollo);
 	localStorageSyncService = inject(LocalStorageSyncService);
 
@@ -42,6 +49,8 @@ export class CartPageComponent implements OnDestroy {
 
 	constructor() {
 		effect(() => {
+			this.sessionService.getSession();
+
 			const basketId = this.basketActiveId();
 			if (this.basketQuerySub) {
 				this.basketQuerySub.unsubscribe();

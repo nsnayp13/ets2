@@ -96,14 +96,20 @@ export class ProductResolver {
 	async productSearch(
 		@AccountCtx() account: AccountEntity,
 		@Args('query') query: string,
+		@Args('brand', { nullable: true }) brand?: string,
 	): Promise<ProductSearch[]> {
-		const products = await this.productQb
+		const qb = this.productQb
 			.create()
 			.withStockTypes(account.client.department.id)
 			.withBrand()
 			.filterOem(query)
-			.filterActiveBrand()
-			.qb.getResult();
+			.filterActiveBrand();
+
+		if (brand) {
+			qb.filterBrand(brand);
+		}
+
+		const products = await qb.qb.getResult();
 
 		const hit = new HitEntity();
 		hit.account = account;

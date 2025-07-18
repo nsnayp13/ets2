@@ -236,7 +236,7 @@ type OfferCalculated {
   brand: String!
 
   """Идентификатор кросс-группы товара (для аналогов)"""
-  crossGroupId: Float!
+  crossGroupId: Float
 
   """Информация о сроках и стоимости доставки"""
   delivery: OfferCalculatedDelivery!

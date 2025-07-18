@@ -70,7 +70,11 @@
 			<!-- Предложения в группе -->
 			<div class="group-offers space-y-1">
 				<ng-container *ngFor="let offer of group.offers; let offerIndex = index">
-					<ets-offer-item [offer]="offer" [isFirst]="offerIndex === 0"></ets-offer-item>
+					<ets-offer-item
+						[offer]="offer"
+						[isFirst]="offerIndex === 0"
+						[isListMode]="visibleGroups().length === 1"
+					></ets-offer-item>
 				</ng-container>
 			</div>
 

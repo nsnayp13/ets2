@@ -1,10 +1,11 @@
 import {
 	ChangeDetectionStrategy,
-	ChangeDetectorRef,
 	Component,
 	effect,
 	inject,
 	signal,
+	computed,
+	OnDestroy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CartComponent } from '../../../components/cart/cart.component';
@@ -13,8 +14,9 @@ import { BasketStore } from '../../../shared/store/basket-store.store';
 import { Apollo } from 'apollo-angular';
 import { GET_BASKET } from './get-basket.query';
 import { OfferItemComponent } from '../../../shared/components/offers-list/offer-item.component';
-import { LocalStorageService } from '../../../core/services/local-storage.service';
+import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
 import { BasketModel, OfferCalculated } from '@common/back-gql/graphql';
+import { Subscription } from 'rxjs';
 
 @Component({
 	selector: 'ets-cart-page',
@@ -23,29 +25,46 @@ import { BasketModel, OfferCalculated } from '@common/back-gql/graphql';
 	styleUrl: './cart-page.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CartPageComponent {
+export class CartPageComponent implements OnDestroy {
 	sidebarWidth = '400px';
 	readonly basketStore = inject(BasketStore);
 	offers = signal<OfferCalculated[]>([]);
 	apollo = inject(Apollo);
-	localStorageService = inject(LocalStorageService);
-	cdRef = inject(ChangeDetectorRef);
+	localStorageSyncService = inject(LocalStorageSyncService);
+
+	private basketQuerySub?: Subscription;
+
+	// basketActiveId теперь computed signal!
+	basketActiveId = computed(() => {
+		const productOffer = this.localStorageSyncService.getProductOffer()();
+		return productOffer?.basketId ?? null;
+	});
 
 	constructor() {
 		effect(() => {
-			const baskets = this.basketStore.baskets();
-			if (baskets && baskets.length > 0) {
-				const basketId = baskets[0].id;
-				this.localStorageService.setItem('basketActiveId', basketId);
-				this.apollo
+			const basketId = this.basketActiveId();
+			if (this.basketQuerySub) {
+				this.basketQuerySub.unsubscribe();
+			}
+			if (basketId) {
+				this.basketQuerySub = this.apollo
 					.watchQuery<{ basket: BasketModel }>({
 						query: GET_BASKET,
 						variables: { id: Number(basketId) },
+						fetchPolicy: 'network-only', // всегда с сервера
 					})
 					.valueChanges.subscribe(({ data }) => {
 						this.offers.set(data?.basket?.offers || []);
 					});
+			} else {
+				this.offers.set([]);
 			}
 		});
+	}
+
+	ngOnDestroy() {
+		if (this.basketQuerySub) {
+			this.basketQuerySub.unsubscribe();
+		}
 	}
 }

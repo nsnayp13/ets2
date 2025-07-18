@@ -12,7 +12,8 @@ import { OfferCalculated } from '@common/back-gql/graphql';
 })
 export class OfferItemComponent {
 	@Input() offer!: OfferCalculated;
-	@Input() isFirst = false;
+	@Input() isFirst = true;
+	@Input() isListMode = false;
 
 	/** Возвращает логотип бренда */
 	public getBrandLogo(brand: string): string {

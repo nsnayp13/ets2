@@ -236,3 +236,9 @@ export class EntitiesGraphqlService {
   }
 }
 ```
+
+## 10. Реактивность через localStorage и signals
+- Для реактивного взаимодействия между компонентами через localStorage всегда используйте signal из LocalStorageSyncService, а не прямое чтение localStorage.
+- Меняйте значения (например, basketId) только через методы LocalStorageSyncService (например, setProductOffer), а не напрямую через localStorage.setItem.
+- Все computed и эффекты должны зависеть только от signals, чтобы гарантировать реактивность и корректную работу Angular signals.
+- Не используйте отдельные ключи в localStorage для реактивных данных, если уже есть signal, инкапсулирующий это состояние.

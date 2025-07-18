@@ -456,7 +456,7 @@ type Query {
   kits(productId: Float!): [Kit!]!
   loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatDto!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!
-  offers(basketId: Float, hitId: Float!, productId: Float!): [OfferCalculated!]!
+  offers(basketId: Float, hitId: Float!, inStock: Boolean, pricelistIds: [Float!], productId: Float!, productIdOnly: Float): [OfferCalculated!]!
   orders: [Order!]!
   partner(id: Int!): Partner!
   partners: [Partner!]!

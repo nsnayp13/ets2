@@ -31,7 +31,7 @@ async function bootstrap() {
 		credentials: false,
 		origin: allowedOrigins,
 		methods: 'GET, POST, PUT, DELETE, OPTIONS',
-		allowedHeaders: 'Content-Type, Authorization, Account-Id',
+		allowedHeaders: 'Content-Type, Authorization, Account-Id, Customer',
 	});
 
 	// app.use((req, res, next) => {

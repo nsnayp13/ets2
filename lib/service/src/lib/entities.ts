@@ -55,6 +55,7 @@ import { LoyaltyEntity } from './loyalty/loyalty.entity';
 import { LoyaltyBrandRateEntity } from './loyalty/loyalty-brand-rate.entity';
 import { LoyaltyProductEntity } from './loyalty/loyalty-product.entity';
 import { LoyaltyProductImagesEntity } from './loyalty/loyalty-product-images.entity';
+import { LoyaltyProductOrderEntity } from './loyalty/loyalty-product-order.entity';
 import { JwtRefreshTokenEntity } from './jwt/jwt-refresh-token.entity';
 import { ProductPriceEntity } from './product/price/product-price.entity';
 import { UserTgEntity } from './user/user-tg.entity';
@@ -69,6 +70,11 @@ import { CallStatusEntity } from './call/call-status.entity';
 import { TaskEntity } from './task/task.entity';
 import { TaskTypeEntity } from './task/task-type.entity';
 import { ClientStatDayEntity } from './client/stat/client-stat-day.entity';
+import { TokenEntity } from './token/token.entity';
+import { RefundRequestEntity } from './refund-request/refund-request.entity';
+import { RefundRequestProductsEntity } from './refund-request/refund-request-products.entity';
+import { RefundRequestReasonEntity } from './refund-request/refund-request-reason.entity';
+import { RefundRequestStatusEntity } from './refund-request/refund-request-status.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -129,6 +135,7 @@ export const ALL_ENTITIES = [
 	LoyaltyBrandRateEntity,
 	LoyaltyProductEntity,
 	LoyaltyProductImagesEntity,
+	LoyaltyProductOrderEntity,
 	JwtRefreshTokenEntity,
 	ProductPriceEntity,
 	UserTgEntity,
@@ -142,4 +149,9 @@ export const ALL_ENTITIES = [
 	TaskEntity,
 	TaskTypeEntity,
 	ClientStatDayEntity,
+	TokenEntity,
+	RefundRequestEntity,
+	RefundRequestProductsEntity,
+	RefundRequestReasonEntity,
+	RefundRequestStatusEntity,
 ];

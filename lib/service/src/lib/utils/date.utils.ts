@@ -80,3 +80,31 @@ export function endOfDay(date: Date): Date {
 	result.setHours(23, 59, 59, 999);
 	return result;
 }
+
+// TODO - на серваке -3  там utc на локалке -6 у нас msk. А в бд нет зоны, поэтому сначала парситв utc а потом приводит к зоне машины
+/**
+ * Преобразует дату так, чтобы часы, минуты и секунды остались прежними,
+ * но дата интерпретировалась как московское время (UTC+3).
+ * Например, если в базе хранится '2025-07-17 12:58:42' (timestamp without time zone),
+ * то new Date('2025-07-17 12:58:42') в JS будет считаться локальным временем сервера (например, UTC).
+ * Эта функция создаёт новый объект Date, который будет показывать те же часы (12:58:42),
+ * но уже как московское время (UTC+3), если вывести через toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' }).
+ *
+ * Важно: не меняет сами часы, только "переводит" их в московскую таймзону для корректного сравнения.
+ *
+ * @param date - исходная дата (обычно из БД, timestamp without time zone)
+ * @returns новый объект Date, интерпретируемый как московское время
+ */
+export function asMoscowDate(date: Date): Date {
+	return new Date(
+		Date.UTC(
+			date.getFullYear(),
+			date.getMonth(),
+			date.getDate(),
+			date.getHours() - 3,
+			date.getMinutes(),
+			date.getSeconds(),
+			date.getMilliseconds(),
+		),
+	);
+}

@@ -1,4 +1,4 @@
-import { Entity, PrimaryKey, Property, OneToMany, Collection, ManyToOne } from '@mikro-orm/core';
+import { Entity, PrimaryKey, Property, OneToOne, ManyToOne } from '@mikro-orm/core';
 import { ClientAccountEntity } from '../entity/client-account.entity';
 import { ClientEntity } from '../entity/client.entity';
 import { PartnerEntity } from '../department/partner.entity';
@@ -160,21 +160,19 @@ export class AccountEntity {
 	@Property({ default: false })
 	complexEnabled = false;
 	//
-	@Property()
+	@Property({ fieldName: 'min_order_sum_id' })
 	minOrderSum?: number;
 	//
 	// @Property({default: true})
 	// enabled: boolean = true;
 
-	// Оставить только OneToMany clientAccounts (pivot)
-	@OneToMany(() => ClientAccountEntity, clientAccount => clientAccount.account)
-	clientAccounts = new Collection<ClientAccountEntity>(this);
+	// Изменить на OneToOne clientAccount (pivot)
+	@OneToOne(() => ClientAccountEntity, clientAccount => clientAccount.account)
+	clientAccount?: ClientAccountEntity;
 
-	// Геттер для получения клиента (берём первого)
+	// Геттер для получения клиента (теперь через OneToOne)
 	get client(): ClientEntity | null {
-		return this.clientAccounts.isInitialized() && this.clientAccounts.getItems().length > 0
-			? this.clientAccounts.getItems()[0].client
-			: null;
+		return this.clientAccount?.client || null;
 	}
 
 	get department(): PartnerEntity | null {

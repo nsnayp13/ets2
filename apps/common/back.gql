@@ -224,6 +224,7 @@ type Mutation {
   createBasket(title: String!, visible: Boolean!): BasketModel!
   createUser(input: UserCreateInput!): User!
   deleteUser(id: Int!): Boolean!
+  orderCreate(basketId: Float!, comment: String): Order!
   updateUser(input: UserUpdateInput!): User!
 }
 

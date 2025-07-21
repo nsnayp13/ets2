@@ -13,7 +13,7 @@ import { SidebarComponent } from '@ui/components/sidebar/sidebar.component';
 import { BasketStore } from '../../../shared/store/basket-store.store';
 import { Apollo } from 'apollo-angular';
 import { GET_BASKET } from './get-basket.query';
-import { OfferItemComponent } from '../../../shared/components/offers-list/offer-item.component';
+import { OfferItemComponent } from '../../../shared/components/offers-list/item/offer-item.component';
 import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
 import { BasketModel, OfferCalculated } from '@common/back-gql/graphql';
 import { Subscription } from 'rxjs';

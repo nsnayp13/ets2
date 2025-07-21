@@ -12,7 +12,7 @@ import { LocalStorageSyncService } from '../../../core/services/local-storage-sy
 import { OffersService } from '../../../pages/site/offers-page/offers.service';
 import { ProductOffer, OfferCalculated } from '@common/back-gql/graphql';
 import { LoadingSpinnerComponent } from '@ui/components/loading-spinner/loading-spinner.component';
-import { OfferItemComponent } from './offer-item.component';
+import { OfferItemComponent } from './item/offer-item.component';
 
 // Интерфейс для группировки предложений (используется только в комментариях)
 // interface OfferGroup {

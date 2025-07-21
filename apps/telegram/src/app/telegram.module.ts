@@ -3,7 +3,7 @@ import { TelegramService } from './telegram.service';
 import { TelegrafModule } from 'nestjs-telegraf';
 import { TelegramUpdate } from './telegram.update';
 import { BullModule } from '@nestjs/bullmq';
-import { RedisConfig, TelegramToken } from '@ets/config';
+import { BULL_QUEUES, RedisConfig, TelegramToken } from '@ets/config';
 import { Telegraf } from 'telegraf';
 import { TelegramProcessor } from './telegram.processor';
 import { ServiceModule } from '@ets/service';
@@ -22,7 +22,7 @@ import { microOrmConfigDev } from '@ets/db-config';
 		}),
 
 		BullModule.registerQueue({
-			name: 'TELEGRAM',
+			name: BULL_QUEUES.TELEGRAM,
 		}),
 
 		ServiceModule,

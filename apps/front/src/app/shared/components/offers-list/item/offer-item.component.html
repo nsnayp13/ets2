@@ -18,7 +18,7 @@
 					/>
 				</div>
 				<!-- 2. Блок бренд / артикул -->
-				<div class="flex flex-col text-xs text-gray-500 ml-2">
+				<div class="flex flex-col text-xs text-gray-500 w-36 ml-2">
 					<span class="font-semibold text-gray-500">{{ offer.brand }}</span>
 					<span>{{ offer.oem }}</span>
 				</div>
@@ -32,7 +32,10 @@
 				style="width: 110px; min-width: 110px; max-width: 110px"
 			>
 				<div class="flex items-center justify-center w-10 h-10 flex-shrink-0"></div>
-				<div class="flex flex-col text-xs text-gray-500 ml-2" style="visibility: hidden">
+				<div
+					class="flex flex-col text-xs text-gray-500 w-36 ml-2"
+					style="visibility: hidden"
+				>
 					<span class="font-semibold text-gray-500">&nbsp;</span>
 					<span>&nbsp;</span>
 				</div>
@@ -40,13 +43,13 @@
 		</ng-template>
 
 		<!-- 3. Серый info-icon -->
-		<button class="ml-2 text-gray-400 hover:text-gray-600" type="button">
+		<button class="ml-6 text-gray-400 hover:text-gray-600" type="button">
 			<i class="fa fa-info-circle text-sm"></i>
 		</button>
 	</div>
 
 	<!-- 2. Блок бренд / артикул (только для первой строки) -->
-	<div class="flex flex-col text-xs text-gray-500 ml-2">
+	<div class="flex flex-col text-xs text-gray-500 w-36 ml-12">
 		<span class="font-semibold text-gray-500">{{ offer.pricelist.shortName }}</span>
 		<span class="font-semibold text-gray-500">{{ offer.pricelist.name }}</span>
 	</div>
@@ -90,7 +93,7 @@
 					type="number"
 					[value]="offer.basketItem?.quantity || 1"
 					min="1"
-					class="w-12 h-8 border border-gray-300 text-center rounded-l"
+					class="w-12 h-8 border border-gray-300 text-center rounded-l text-black-500"
 				/>
 				<button
 					class="bg-gray-300 hover:bg-gray-400 w-8 h-8 flex items-center justify-center rounded-r"

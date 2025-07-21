@@ -224,6 +224,7 @@ type Mutation {
   createBasket(title: String!, visible: Boolean!): BasketModel!
   createUser(input: UserCreateInput!): User!
   deleteUser(id: Int!): Boolean!
+  orderCreate(basketId: Float!, comment: String): Order!
   updateUser(input: UserUpdateInput!): User!
 }
 
@@ -235,7 +236,7 @@ type OfferCalculated {
   brand: String!
 
   """Идентификатор кросс-группы товара (для аналогов)"""
-  crossGroupId: Float!
+  crossGroupId: Float
 
   """Информация о сроках и стоимости доставки"""
   delivery: OfferCalculatedDelivery!
@@ -455,14 +456,14 @@ type Query {
   kits(productId: Float!): [Kit!]!
   loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatDto!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!
-  offers(basketId: Float, hitId: Float!, productId: Float!): [OfferCalculated!]!
+  offers(basketId: Float, hitId: Float!, inStock: Boolean, pricelistIds: [Float!], productId: Float!, productIdOnly: Float): [OfferCalculated!]!
   orders: [Order!]!
   partner(id: Int!): Partner!
   partners: [Partner!]!
   productHitHistory: [ProductHitHistory!]!
   productHitHistoryByUser: [ProductHitHistory!]!
   productOffer(basketId: Float, hitId: Float!, productId: Float!): ProductOffer!
-  productSearch(query: String!): [ProductSearch!]!
+  productSearch(brand: String, query: String!): [ProductSearch!]!
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!): [PartNumberSearchResult!]!
   profile: ProfileModel!
   summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!

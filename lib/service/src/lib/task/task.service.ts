@@ -159,7 +159,7 @@ export class TaskService {
 		let task: TaskEntity | undefined;
 		const now = new Date();
 		const diffMins = diffInMinutes(now, asMoscowDate(hit.dateCreate));
-		if (diffMins >= 120) {
+		if (diffMins >= 200) {
 			return `left ${diffMins} min, date hit: ${asMoscowDate(hit.dateCreate).toString()}, date process: ${now.toString()}`;
 		}
 		const processProductSpecialGroup = await this.processProductSpecialGroup(hit);
@@ -311,7 +311,7 @@ export class TaskService {
 		if (!hit.text || hit.text === '' || hit.user) return false;
 		const entityType = await this.taskTypeRepo.findOneOrFail(2);
 		const bestOffer = await this.hitService.getBestHitOffer(hit);
-		const account = hit.account;
+		const account = await this.accountRepo.findByIdWithClient(hit.account.id);
 
 		if (bestOffer && account) {
 			const bestOfferTaskMatch = await this.hitService.bestOfferTaskMatch(bestOffer);

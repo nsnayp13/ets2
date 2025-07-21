@@ -19,4 +19,5 @@ export enum BULL_QUEUES {
 	TRANSCRIBE = 'transcribe',
 	Calls = 'calls',
 	HIT = 'HIT',
+	TELEGRAM = 'TELEGRAM',
 }

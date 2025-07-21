@@ -5,7 +5,7 @@ export type OfferCalculatedType = {
 	productId: number;
 	name: string;
 	brand: string;
-	crossGroupId: number;
+	crossGroupId?: number;
 	rest: number;
 	inSale: boolean;
 	basketItem?: ItemModel;

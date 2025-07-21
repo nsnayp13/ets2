@@ -48,19 +48,32 @@ export class AuthGuard implements CanActivate {
 				req['n8n'] = true;
 			}
 
-			const account = await this.accountRepo.findByIdWithClient(4225);
+			const accountOrigin = await this.accountRepo.findByIdWithClient(4225);
 
-			if (!account) {
+			if (!accountOrigin) {
 				throw new UnauthorizedException('Account not found');
 			}
-			req['account'] = account;
+			req['account'] = accountOrigin;
 
 			// Ищем пользователя по customerId (ссылка на account)
-			const user = await this.em.findOne(UserEntity, { customerId: account.id });
+			const user = await this.em.findOne(UserEntity, { customerId: accountOrigin.id });
 			if (!user) {
 				throw new UnauthorizedException('User not found');
 			}
 			req['user'] = user;
+
+			if (accountId) {
+				if (!user.active) {
+					throw new UnauthorizedException('User is not active');
+				}
+				const account = await this.accountRepo.findByIdWithClient(Number(accountId));
+
+				if (!account) {
+					throw new UnauthorizedException('Account not found');
+				}
+				req['accountOrigin'] = accountOrigin;
+				req['account'] = account;
+			}
 
 			return true;
 		}

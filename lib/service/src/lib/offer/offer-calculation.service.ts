@@ -35,6 +35,9 @@ export class OfferCalculationService {
 		offers: OfferEntity[],
 		account: AccountEntity,
 		basket: BasketEntity | null,
+		pricelistIds?: number[],
+		inStock?: boolean,
+		productIdOnly?: number,
 	): Promise<OfferCalculatedType[]> {
 		// 1. Собираем id для массовых запросов
 		const offerIds = offers.map(o => o.id);
@@ -227,7 +230,24 @@ export class OfferCalculationService {
 		});
 
 		// 6. Возвращаем итоговый массив предложений
-		return result;
+
+		// --- Фильтрация по новым параметрам ---
+		let filteredResult = result;
+		if (pricelistIds && pricelistIds.length > 0) {
+			filteredResult = filteredResult.filter(offer =>
+				pricelistIds.includes(offer.pricelist.id),
+			);
+		}
+		if (typeof inStock === 'boolean') {
+			filteredResult = filteredResult.filter(offer =>
+				inStock ? offer.delivery.srok === 0 : offer.delivery.srok > 0,
+			);
+		}
+		if (typeof productIdOnly === 'number') {
+			filteredResult = filteredResult.filter(offer => offer.productId === productIdOnly);
+		}
+
+		return filteredResult;
 	}
 
 	private async getRivalOffersByProductIds(productIds: number[]): Promise<OfferEntity[]> {

@@ -1,0 +1,132 @@
+import { gql } from 'apollo-angular';
+
+export const GET_BASKET = gql`
+	query Basket($id: Float!) {
+		basket(id: $id) {
+			id
+			title
+			active
+			visible
+			status
+			dc
+			ownerId
+			numberListId
+			offers {
+				id
+				productId
+				name
+				brand
+				crossGroupId
+				rest
+				inSale
+				loyaltyScope
+				multyQty
+				oem
+				weight
+			}
+		}
+	}
+`;
+
+export const GET_PRODUCT_SEARCH = gql`
+	query ProductSearch($query: String!) {
+		productSearch(query: $query) {
+			id
+			brand
+			oem
+			name
+			hitId
+			hitKey
+			total
+			stockType
+		}
+	}
+`;
+
+export const GET_PRODUCT_OFFER = gql`
+	query ProductOffer($productId: Float!, $hitId: Float!, $basketId: Float) {
+		productOffer(productId: $productId, hitId: $hitId, basketId: $basketId) {
+			product {
+				id
+				brand
+				oem
+				name
+				groupId
+			}
+			offers {
+				id
+				productId
+				name
+				brand
+				crossGroupId
+				rest
+				inSale
+				loyaltyScope
+				multyQty
+				oem
+				weight
+				pricelist {
+					id
+					isEts
+					name
+					shortName
+					probability
+				}
+				prices {
+					price
+					specialPrice
+					priceOrigin
+					rivalPrices {
+						name
+						price
+					}
+				}
+				delivery {
+					srok
+					aviaSrok
+					aviaPrice
+				}
+			}
+			kits {
+				id
+				brand
+				oem
+				name
+				groupId
+				items {
+					id
+					brand
+					oem
+					name
+					groupId
+					qty
+				}
+			}
+			images {
+				id
+				path
+				productId
+			}
+			alternatives {
+				id
+				brand
+				oem
+				name
+				groupId
+			}
+			complexReplaces {
+				id
+				name
+				description
+				userId
+			}
+			associated {
+				id
+				brand
+				oem
+				name
+				groupId
+			}
+		}
+	}
+`;

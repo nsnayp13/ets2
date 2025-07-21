@@ -57,6 +57,7 @@ import {
 import { provideApollo } from 'apollo-angular';
 import { createApollo } from './apollo.config';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
+import { offlineInterceptor } from './core/interceptors/offline.interceptor';
 import { HttpLink } from 'apollo-angular/http';
 import { NGX_ECHARTS_CONFIG } from 'ngx-echarts';
 import { AuthenticationService } from './core/services/authentication.service';
@@ -84,7 +85,10 @@ export const appConfig: ApplicationConfig = {
 		{ provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },
 		{ provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
 		JwtHelperService,
-		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor, errorInterceptor])),
+		provideHttpClient(
+			withFetch(),
+			withInterceptors([jwtInterceptor, offlineInterceptor, errorInterceptor]),
+		),
 		provideApollo(() => {
 			const httpLink = inject(HttpLink);
 			const injector = inject(Injector);

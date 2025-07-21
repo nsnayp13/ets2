@@ -21,7 +21,8 @@ export function createApollo(
 		const authService = injector.get(AuthenticationService);
 		const sessionService = injector.get(SessionService);
 
-		const token = authService.getRefreshToken();
+		// const token = authService.getRefreshToken();
+		const token = authService.getAccessToken();
 		const session = sessionService.getSession();
 		const userId = session?.user?.id ?? null;
 
@@ -60,16 +61,35 @@ export function createApollo(
 					);
 					authService.logout();
 				}
+				// Обработка ошибки non-nullable field
+				if (
+					err.message &&
+					err.message.includes('Cannot return null for non-nullable field')
+				) {
+					notificationToastService.addToast(
+						'Ошибка данных: сервер вернул null для обязательного поля. Обратитесь к администратору.',
+						'error',
+					);
+				}
 			}
 		}
 	});
 
+	// Создаем оффлайн ссылку
+	// const offlineService = injector.get(OfflineService);
+	// const offlineLink = new OfflineLink(offlineService);
+
 	return {
-		cache: new InMemoryCache(),
+		cache: new InMemoryCache({
+			// Улучшенная конфигурация кэша для оффлайн режима
+		}),
 		link: from([
 			errorLink,
 			authLink,
+			// offlineLink, // Добавляем оффлайн обработку
 			httpLink.create({ uri: 'http://localhost:3000/api/graphql' }),
 		]),
+		// Настройки для оффлайн режима
+		defaultOptions: {},
 	};
 }

@@ -25,9 +25,9 @@ import { LocalStorageService } from '../../../core/services/local-storage.servic
 import { SearchHeaderService } from './services/search-header.service';
 import {
 	AccountDetail,
+	ComponentRightModel,
 	ProductHitHistory,
 	ProductSearch,
-	ComponentRightModel,
 } from '@common/back-gql/graphql';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-history/search-input-history.component';
@@ -460,5 +460,30 @@ export class HeaderComponent implements OnInit {
 		event.stopPropagation();
 		window.location.hash = `sid=${sid}`;
 		this.gotoSession(email);
+	}
+
+	/**
+	 * Сохраняет данные productOffer в localStorage через LocalStorageSyncService
+	 */
+	public saveProductOfferData(productId: number, hitId: number, basketId?: number): void {
+		const productOfferData = {
+			productId,
+			hitId,
+			basketId: basketId || 20292,
+		};
+
+		// Используем LocalStorageSyncService для реактивного обновления
+		this.localStorageSyncService.setProductOffer(productOfferData);
+	}
+
+	/**
+	 * Обработчик события productOfferSelected из search-input-history компонента
+	 */
+	public onProductOfferSelected(data: {
+		productId: number;
+		hitId: number;
+		basketId?: number;
+	}): void {
+		this.saveProductOfferData(data.productId, data.hitId, data.basketId);
 	}
 }

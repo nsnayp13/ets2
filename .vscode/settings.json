@@ -5,6 +5,10 @@
 	"editor.codeActionsOnSave": {
 		"source.fixAll.eslint": "explicit"
 	},
+	"typescript.preferences.includePackageJsonAutoImports": "on",
+	"typescript.suggest.autoImports": true,
+	"typescript.updateImportsOnFileMove.enabled": "always",
+	"ng.enableIvy": true,
 	"[typescript]": {
 		"editor.defaultFormatter": "esbenp.prettier-vscode"
 	},
@@ -22,5 +26,14 @@
 	},
 	"prettier.requireConfig": true,
 	"prettier.useEditorConfig": false,
-	"nxConsole.generateAiAgentRules": true
+	"nxConsole.generateAiAgentRules": true,
+	"editor.fontSize": 15,
+	"terminal.integrated.fontSize": 14,
+	"debug.console.fontSize": 14,
+	"workbench.tree.indent": 14,
+	"workbench.tree.fontSize": 14,
+	"workbench.tree.renderIndentGuides": "onHover",
+	"workbench.tree.stickyScrollMaxItemCount": 7,
+	"editor.peekWidgetDefaultFocus": "tree",
+	"scm.inputFontSize": 14
 }

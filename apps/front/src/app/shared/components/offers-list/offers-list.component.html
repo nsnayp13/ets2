@@ -1,91 +1,90 @@
 <div class="offers-list space-y-2">
-	<!-- Основные строки предложений -->
-	<ng-container *ngFor="let offer of visibleOffers; let i = index">
-		<div
-			class="offer-row flex flex-col sm:flex-row items-start sm:items-center w-full rounded p-2 hover:bg-gray-50 transition-colors duration-150 bg-green-50"
-		>
-			<div class="flex items-center w-full sm:w-auto">
-				<!-- 1. Логотип бренда (только для первой строки) или info-иконка -->
-				<div
-					class="flex items-center justify-center w-10 h-10 rounded-full border flex-shrink-0"
-				>
-					<img
-						[src]="offer.logo || 'logo-zf.svg'"
-						[alt]="offer.brand || 'Бренд'"
-						class="w-6 h-6"
-					/>
-				</div>
+	<!-- Loader при загрузке данных -->
+	<div *ngIf="isLoading()" class="flex justify-center items-center py-8">
+		<lib-loading-spinner [size]="'medium'"></lib-loading-spinner>
+	</div>
 
-				<!-- 2. Блок бренд / артикул (только для первой строки) -->
-				<div *ngIf="i === 0" class="flex flex-col text-xs text-gray-500 ml-2">
-					<span class="font-semibold text-gray-500">{{ offer.brand }}</span>
-					<span>{{ offer.partNumber }}</span>
+	<!-- Пустое состояние когда нет предложений -->
+	<div *ngIf="!isLoading() && visibleGroups().length === 0" class="empty-state-container">
+		<div class="flex flex-col items-center justify-center py-12 px-4 text-center">
+			<!-- FontAwesome иконка пустого состояния -->
+			<div class="mb-6">
+				<div class="w-20 h-20 flex items-center justify-center bg-gray-100 rounded-full">
+					<i class="fa fa-inbox text-4xl text-gray-400"></i>
 				</div>
-
-				<!-- 3. Серый info-icon -->
-				<button
-					*ngIf="i === 0"
-					class="ml-2 text-gray-400 hover:text-gray-600"
-					type="button"
-				>
-					<i class="fa fa-info-circle text-sm"></i>
-				</button>
 			</div>
 
-			<!-- Мобильная строка: наличие, параметры, цена, input -->
-			<div class="flex flex-wrap w-full items-center mt-2 sm:mt-0 sm:ml-4">
-				<!-- 4. Бейдж "в наличии" (только первая строка) или счётчик изображений -->
-				<div class="relative flex-1 bg-green-50 mx-2" *ngIf="i === 0">
-					<span
-						class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-green-600 text-white text-xs font-semibold rounded px-3 py-1"
-					>
-						в наличии
-					</span>
-				</div>
-				<ng-template #imgCnt>
-					<span
-						*ngIf="offer.imagesCount"
-						class="bg-blue-500 text-white text-xs font-semibold px-2 py-1 rounded ml-4 whitespace-nowrap"
-					>
-						{{ offer.imagesCount }}
-					</span>
-				</ng-template>
+			<!-- Текст пустого состояния -->
+			<div class="max-w-sm">
+				<h3 class="text-lg font-semibold text-gray-900 mb-2">Предложения не найдены</h3>
+				<p class="text-sm text-gray-500 mb-4">
+					По вашему запросу нет доступных предложений. Попробуйте изменить параметры
+					поиска или обратитесь к менеджеру.
+				</p>
 
-				<!-- 5. Параметры количество / вес -->
-				<div class="text-xs text-gray-600 mr-2 mb-1">{{ offer.qty }} шт</div>
-				<div class="text-xs text-gray-600 mr-2 mb-1">{{ offer.weight }} кг</div>
-
-				<!-- 6. Цена + info icon -->
-				<div class="flex items-center font-semibold text-blue-700 mr-2 mb-1">
-					<span class="mr-1">
-						{{ offer.price | currency: 'RUB' : 'symbol' : '1.0-0' }}
-					</span>
-					<i class="fa fa-info-circle text-blue-600 text-xs"></i>
-				</div>
-
-				<!-- 7. Input + cart -->
-				<span class="flex items-center ml-auto">
-					<input
-						type="number"
-						[value]="1"
-						min="1"
-						class="w-12 h-8 border border-gray-300 text-center rounded-l"
-					/>
+				<!-- Дополнительные действия -->
+				<div class="flex flex-col sm:flex-row gap-2 justify-center">
 					<button
-						class="bg-gray-300 hover:bg-gray-400 w-8 h-8 flex items-center justify-center rounded-r"
-						type="button"
+						class="px-4 py-2 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 transition-colors"
 					>
-						<i class="fa fa-shopping-cart"></i>
+						Обратиться к менеджеру
 					</button>
-				</span>
+					<button
+						class="px-4 py-2 bg-gray-100 text-gray-700 text-sm rounded hover:bg-gray-200 transition-colors"
+					>
+						Изменить поиск
+					</button>
+				</div>
 			</div>
 		</div>
-	</ng-container>
-
-	<!-- 8. Показать ещё -->
-	<div class="text-right w-full mt-1" *ngIf="hiddenCount > 0">
-		<button class="text-blue-600 text-sm underline" (click)="toggleShowAll()">
-			{{ showAll ? 'скрыть' : 'показать ещё ' + hiddenCount }}
-		</button>
 	</div>
+
+	<!-- Основные группы предложений (отображаются только если есть данные) -->
+	<ng-container *ngIf="!isLoading() && visibleGroups().length > 0">
+		<ng-container *ngFor="let group of visibleGroups(); let groupIndex = index">
+			<!-- Заголовок группы -->
+			<div class="group-header bg-gray-100 p-2 mb-2 rounded">
+				<div class="flex justify-between items-center">
+					<h3 class="text-sm font-semibold text-gray-700">
+						Группа товара ID: {{ group.productId }} ({{ group.offers.length }} из
+						{{ getTotalOffersInGroup(group.productId) }} предложений)
+					</h3>
+
+					<!-- Кнопка показать/скрыть для конкретной группы -->
+					<button
+						*ngIf="hasHiddenOffersInGroup(group.productId)"
+						class="text-blue-600 text-xs underline"
+						(click)="toggleGroupExpanded(group.productId)"
+					>
+						{{
+							group.isExpanded
+								? 'скрыть предложения'
+								: 'показать ещё ' +
+									getHiddenOffersCount(group.productId) +
+									' предложений'
+						}}
+					</button>
+				</div>
+			</div>
+
+			<!-- Предложения в группе -->
+			<div class="group-offers space-y-1">
+				<ng-container *ngFor="let offer of group.offers; let offerIndex = index">
+					<ets-offer-item
+						[offer]="offer"
+						[isFirst]="offerIndex === 0"
+						[isListMode]="visibleGroups().length === 1"
+					></ets-offer-item>
+				</ng-container>
+			</div>
+
+			<!-- Разделитель между группами (кроме последней) -->
+			<div
+				*ngIf="groupIndex < visibleGroups().length - 1"
+				class="my-4 border-t border-gray-200"
+			></div>
+		</ng-container>
+
+		<!-- Отладочная информация -->
+	</ng-container>
 </div>

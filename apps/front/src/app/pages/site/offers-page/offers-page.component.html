@@ -7,33 +7,51 @@
 	<ng-template #tab let-item>{{ item.title }}</ng-template>
 	<ng-template #tabContent let-item>
 		<ng-container *ngIf="item.title === 'Предложения'; else defaultTabContent">
-			<div class="offers-tab-content" data-tab="Предложения">
-				<div class="offers-tab-row flex w-full">
+			<div class="offers-tab-content rounded-lg" data-tab="Предложения">
+				<div class="offers-tab-row flex w-full mt-2">
 					<!-- Левая панель: desktop всегда видна, mobile — скрыта -->
 					<div
-						class="bg-white shadow-2xl z-10 h-full transition-transform duration-300 ease-in-out w-[320px] min-w-[220px] max-w-[380px] flex-shrink-0 hidden md:block"
+						class="bg-white shadow-2xl z-10 h-full transition-transform duration-300 ease-in-out w-[320px] min-w-[220px] max-w-[380px] flex-shrink-0 hidden md:block rounded-l-lg"
 					>
-						<ets-offers-left-panel></ets-offers-left-panel>
+						<!-- {{ currentOffers() | json }} -->
+
+						<ng-container *ngIf="productOffer$ | async as productOffer">
+							<ets-offers-left-panel
+								[images]="productOffer.images"
+								[kits]="productOffer.kits"
+								[product]="productOffer.product"
+							></ets-offers-left-panel>
+						</ng-container>
 					</div>
 
 					<!-- Левая панель для мобильной версии (выезжающая) -->
 					<div
-						class="mobile-panel-overlay z-100 md:hidden"
+						class="mobile-panel-overlay z-100 md:hidden rounded-lg"
 						*ngIf="showLeftPanelMobile"
 						(click)="toggleLeftPanelMobile()"
 					>
-						<div class="mobile-panel-content" (click)="$event.stopPropagation()">
+						<div
+							class="mobile-panel-content rounded-lg"
+							(click)="$event.stopPropagation()"
+						>
 							<lib-custom-scroll
 								[maxHeight]="'calc(100vh - 100px)'"
 								[direction]="'vertical'"
+								class="rounded-lg"
 							>
-								<ets-offers-left-panel></ets-offers-left-panel>
+								<ng-container *ngIf="productOffer$ | async as productOffer">
+									<ets-offers-left-panel
+										[images]="productOffer.images"
+										[kits]="productOffer.kits"
+										[product]="productOffer.product"
+									></ets-offers-left-panel>
+								</ng-container>
 							</lib-custom-scroll>
 
 							<!-- Кнопка закрытия -->
 							<button
 								(click)="toggleLeftPanelMobile()"
-								class="absolute top-2 right-2 text-gray-500 text-2xl hover:text-gray-700 transition-colors"
+								class="absolute top-2 right-2 text-gray-500 text-2xl hover:text-gray-700 transition-colors rounded-full w-8 h-8 flex items-center justify-center hover:bg-gray-100"
 								title="Закрыть панель"
 							>
 								<i class="fa fa-times"></i>
@@ -42,24 +60,32 @@
 					</div>
 
 					<!-- Правая область -->
-					<div class="relative offers-tab-col offers-tab-col--right flex-1 w-full">
+					<div
+						class="relative offers-tab-col offers-tab-col--right flex-1 w-full rounded-r-lg"
+					>
 						<!-- Иконка для открытия/закрытия левой панели на мобильной версии -->
 						<button
 							*ngIf="!showLeftPanelMobile"
-							class="absolute left-0 bottom-[26%] z-50 w-10 h-8 flex items-center justify-center md:hidden fab-expand"
+							class="absolute left-0 bottom-[26%] z-50 w-10 h-8 flex items-center justify-center md:hidden fab-expand rounded-r-lg hover:bg-blue-50 transition-colors"
 							(click)="toggleLeftPanelMobile()"
 							title="Открыть панель"
 						>
 							<i class="fa fa-info"></i>
 						</button>
 
-						<ets-offers-list [offers]="item.offers"></ets-offers-list>
+						<!-- Передаем данные через input -->
+						<div class="rounded-lg overflow-hidden">
+							<ets-offers-list
+								[offers]="currentOffers()"
+								[enableReactiveSyncInput]="true"
+							></ets-offers-list>
+						</div>
 					</div>
 				</div>
 			</div>
 		</ng-container>
 		<ng-template #defaultTabContent>
-			<div class="p-4 text-gray-700">
+			<div class="p-4 text-gray-700 rounded-lg bg-gray-50 mt-2">
 				<h3 class="text-lg font-bold mb-4">{{ item.title }}</h3>
 				<p class="mb-4">{{ item.content }}</p>
 			</div>

@@ -1,1 +1,22 @@
-<p>cart-page works!</p>
+<div class="cart-page-layout">
+	<div class="cart-sidebar-wrapper">
+		<lib-sidebar [width]="sidebarWidth">
+			<ets-cart [baskets]="baskets()"></ets-cart>
+		</lib-sidebar>
+	</div>
+	<div class="cart-content">
+		<pre>{{ offers | json }}</pre>
+
+		<!-- Loader при загрузке данных, если нужно: <div *ngIf="isLoading">...</div> -->
+		<ng-container *ngIf="offers().length === 0">
+			<div class="empty-state-container">
+				<p>Предложения не найдены</p>
+			</div>
+		</ng-container>
+		<ng-container *ngIf="offers().length > 0">
+			<ng-container *ngFor="let offer of offers(); let offerIndex = index">
+				<ets-offer-item [offer]="offer"></ets-offer-item>
+			</ng-container>
+		</ng-container>
+	</div>
+</div>

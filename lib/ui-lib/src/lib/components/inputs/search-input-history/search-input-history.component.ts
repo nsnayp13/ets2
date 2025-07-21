@@ -16,13 +16,11 @@ import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
 import { TagComponent } from '../../tag/tag.component';
-import { TruncateTextDirective } from '../../../../../../shared/src/lib/directives/truncate-text.directive';
-import {
-	ProductHitHistory,
-	ProductSearch,
-} from '../../../../../../../apps/common/back-gql/graphql';
+import { ProductHitHistory, ProductSearch } from '@common/back-gql/graphql';
 import { BehaviorSubject, distinctUntilChanged, Observable } from 'rxjs';
 import { CircleStatusComponent } from '../../circle-status/circle-status.component';
+import { Router } from '@angular/router';
+import { TruncateTextDirective } from '../../../../../../shared/src/lib/directives/truncate-text.directive';
 
 @Component({
 	selector: 'lib-search-input-history',
@@ -55,7 +53,17 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	@Input() searchHistoryValues$!: Observable<ProductHitHistory[]>;
 	@Output() searchHistoryProduct = new EventEmitter<unknown>();
 
-	constructor(private cdr: ChangeDetectorRef) {}
+	// Новое событие для передачи данных productOffer
+	@Output() productOfferSelected = new EventEmitter<{
+		productId: number;
+		hitId: number;
+		basketId?: number;
+	}>();
+
+	constructor(
+		private cdr: ChangeDetectorRef,
+		private router: Router,
+	) {}
 
 	public hasValue = false;
 
@@ -75,8 +83,61 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 		if (changes['searchValues$'] && changes['searchValues$'].currentValue) {
 			changes['searchValues$']?.currentValue.subscribe((value: any) => {
 				this.searchResults$.next(value || []);
+
+				// Автоматический переход при однозначном совпадении
+				if (value && value.length === 1) {
+					this.navigateToProduct(value[0]);
+				}
 			});
 		}
+	}
+
+	/**
+	 * Создает URL для страницы offers
+	 */
+	createOffersUrl(product: ProductSearch | ProductHitHistory): string {
+		const brand = product.brand?.toUpperCase() || '';
+		const oem = product.oem || '';
+
+		console.log('product при переходе на offers', product);
+
+		return `/offers/${brand}/${oem}`;
+	}
+
+	/**
+	 * Переходит на страницу товара
+	 */
+	navigateToProduct(product: ProductSearch | ProductHitHistory): void {
+		// Подготавливаем данные для передачи
+		const productId = Number(product.id) || 0;
+		const hitId =
+			'hitId' in product ? Number(product.hitId) || 0 : Number(product.productId) || 0;
+		const basketId = undefined; // basketId не доступен в этих типах
+
+		// Создаем объект с данными для localStorage
+		const productOfferData = {
+			productId,
+			hitId,
+			basketId,
+		};
+
+		// Отправляем событие с данными
+		this.productOfferSelected.emit(productOfferData);
+		console.log('🔍 Отправляем данные через событие:', productOfferData);
+
+		const url = this.createOffersUrl(product);
+		console.log('🔍 Переходим на URL:', url);
+		this.router.navigate([url]);
+		this.hideDropdown('search');
+		this.hideDropdown('history');
+		this.searchControl.setValue('');
+	}
+
+	/**
+	 * Обработчик клика по элементу в выпадающем списке
+	 */
+	onProductClick(product: ProductSearch | ProductHitHistory): void {
+		this.navigateToProduct(product);
 	}
 
 	clearSearch() {

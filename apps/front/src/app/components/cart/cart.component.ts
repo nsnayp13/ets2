@@ -1,37 +1,21 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Output, EventEmitter, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { CartStore } from '../../shared/store/cart-store/cart-store.store';
+import { CartItemComponent } from './cart-item/cart-item.component';
+import { BasketModel } from '@common/back-gql/graphql';
 
 @Component({
 	selector: 'ets-cart',
-	imports: [CommonModule],
+	imports: [CommonModule, CartItemComponent],
 	templateUrl: './cart.component.html',
 	styleUrl: './cart.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
 export class CartComponent {
-	readonly cartStore = inject(CartStore);
+	@Input({ required: true }) baskets!: BasketModel[];
+	@Output() selectBasket = new EventEmitter<string>();
 
-	// Прямой доступ к сигналам
-	readonly items = this.cartStore.items;
-	readonly totalPrice = this.cartStore.totalPrice;
-
-	addExampleItem() {
-		this.cartStore.addItem({
-			productId: 'p1',
-			name: 'Товар 1',
-			price: 100,
-			quantity: 1,
-		});
-	}
-
-	removeItem(productId: string) {
-		console.log('test');
-		this.cartStore.removeItem(productId);
-	}
-
-	clearCart() {
-		this.cartStore.clearCart();
+	onSelectBasket(id: string) {
+		this.selectBasket.emit(id);
 	}
 }

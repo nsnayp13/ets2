@@ -21,6 +21,7 @@
 				(searchProduct)="searchProduct($event)"
 				[searchHistoryValues$]="productHistorySearchResult$"
 				(searchHistoryProduct)="searchHistoryProduct()"
+				(productOfferSelected)="onProductOfferSelected($event)"
 			></lib-search-input-history>
 		</div>
 
@@ -41,7 +42,7 @@
 				<lib-card
 					padding="0"
 					class="hidden md:flex items-center cursor-pointer"
-					[routerLink]="['/basket']"
+					[routerLink]="['/cart']"
 				>
 					<div class="flex items-center gap-2 justify-center mx-2">
 						<lucide-icon
@@ -166,7 +167,7 @@
 													setSessionHashAndNotify(sid, item.email, $event)
 												"
 											>
-												<i class="fas fa-external-link-alt"></i>
+												<i class="fas fa-sign-in"></i>
 											</a>
 										</span>
 										<span class="flex-[5]">
@@ -229,7 +230,7 @@
 														)
 													"
 												>
-													<i class="fas fa-external-link-alt"></i>
+													<i class="fas fa-sign-in"></i>
 												</a>
 											</span>
 											<span class="flex-[5]">

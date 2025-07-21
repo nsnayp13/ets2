@@ -1,0 +1,35 @@
+.cart-page-layout {
+	display: flex;
+	flex-direction: row;
+
+	.cart-sidebar-wrapper {
+		height: 100%;
+		flex-shrink: 0;
+		flex-grow: 0;
+	}
+
+	.cart-content {
+		flex: 1;
+		padding: 0 16px 0px 16px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	ets-offer-item {
+		// margin-bottom: 16px;
+	}
+
+	@media (max-width: 900px) {
+		flex-direction: column;
+		height: auto;
+
+		.cart-sidebar-wrapper {
+			height: 100%;
+		}
+
+		.cart-content {
+			padding: 12px;
+		}
+	}
+}

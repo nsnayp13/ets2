@@ -2,10 +2,10 @@
 	<!-- Большая картинка -->
 	<div class="w-full h-40 bg-gray-100 flex items-center justify-center mb-2">
 		<img
-			[src]="mainImage"
+			*ngIf="images?.length; else noImg"
+			[src]="'https://old.etsgroup.ru/assets/product/350' + images[0]?.path"
 			alt="main"
 			class="max-h-40 max-w-full object-contain"
-			*ngIf="mainImage; else noImg"
 		/>
 		<ng-template #noImg>
 			<div class="text-gray-400 text-4xl flex flex-col items-center">
@@ -13,15 +13,39 @@
 				<span>Нет фото</span>
 			</div>
 		</ng-template>
+
+		<!-- Для вывода над изображением -->
+		<!-- <div *ngIf="product">
+      <h3 class="text-lg font-semibold">{{ product.brand }} {{ product.name }}</h3>
+      <p>OEM: {{ product.oem }}</p>
+    </div> -->
 	</div>
 	<!-- Миниатюры -->
-	<div class="grid grid-cols-4 gap-2 mb-4">
+	<div class="grid grid-cols-4 gap-8 mb-4 justify-items-center">
 		<img
-			*ngFor="let img of gallery"
-			[src]="img"
+			*ngFor="let img of images"
+			[src]="'https://old.etsgroup.ru/assets/product/350' + img.path"
 			class="rounded border bg-white h-12 w-12 object-cover"
 			alt="thumb"
 		/>
+	</div>
+
+	<!-- Пример вывода комплектов -->
+	<div *ngIf="kits?.length">
+		<h4 class="font-semibold mt-4 mb-2">Комплекты:</h4>
+		<!-- <ul>
+			<li *ngFor="let kit of kits">
+				<div>
+					<b>{{ kit.name }}</b>
+					({{ kit.brand }} / {{ kit.oem }})
+				</div>
+				<ul>
+					<li *ngFor="let item of kit.items">
+						{{ item.name }} ({{ item.brand }} / {{ item.oem }}) — {{ item.qty }} шт
+					</li>
+				</ul>
+			</li>
+		</ul> -->
 	</div>
 
 	<ng-template #kitGroup let-group let-i="index">
@@ -49,7 +73,7 @@
 	<lib-accordion title="КОМПЛЕКТЫ">
 		<div *ngFor="let kitGroup of kits; let i = index">
 			<button (click)="toggleGroup(i)" class="flex items-center w-full text-left mb-1">
-				<span class="font-bold text-blue-900 text-base">{{ kitGroup.group }}</span>
+				<span class="font-bold text-blue-900 text-base">{{ kitGroup.name }}</span>
 				<i
 					class="fa ml-auto"
 					[ngClass]="expandedGroups.has(i) ? 'fa-chevron-up' : 'fa-chevron-down'"
@@ -64,39 +88,22 @@
 							</span>
 							<button
 								class="w-4 h-4 flex items-center justify-center flex-shrink-0"
-								(click)="toggleItem(item.text); $event.stopPropagation()"
-								*ngIf="item.children && item.children.length"
+								(click)="
+									item.name && toggleItem(item.name); $event.stopPropagation()
+								"
 							>
 								<i
 									class="fa"
 									[ngClass]="
-										expandedItems.has(item.text) ? 'fa-minus' : 'fa-plus'
+										expandedItems.has(item?.name!) ? 'fa-minus' : 'fa-plus'
 									"
 								></i>
 							</button>
 							<span class="font-bold text-xs text-gray-800 flex-1">
-								{{ item.text }}
+								{{ item.name }}
 							</span>
 						</div>
-						<ul *ngIf="expandedItems.has(item.text)">
-							<li
-								*ngFor="let child of item.children"
-								class="flex items-center gap-2 pl-6 text-xs text-gray-600"
-							>
-								<span
-									class="flex items-center justify-center w-3 h-3 flex-shrink-0"
-								>
-									<i class="fa fa-circle text-green-500 text-xs"></i>
-								</span>
-								<span class="flex-1">{{ child.text }}</span>
-								<span
-									*ngIf="kitGroup.items && kitGroup.items.length"
-									class="bg-gray-200 text-gray-700 rounded px-2 py-0.5 text-xs font-medium flex-shrink-0"
-								>
-									{{ kitGroup.items.length }}&nbsp;шт
-								</span>
-							</li>
-						</ul>
+						<!-- Удалён ul по expandedItems и item.children, так как children нет -->
 					</li>
 				</ul>
 			</div>

@@ -5,8 +5,6 @@
 		</lib-sidebar>
 	</div>
 	<div class="cart-content">
-		<pre>{{ offers | json }}</pre>
-
 		<!-- Loader при загрузке данных, если нужно: <div *ngIf="isLoading">...</div> -->
 		<ng-container *ngIf="offers().length === 0">
 			<div class="empty-state-container">

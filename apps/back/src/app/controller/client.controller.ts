@@ -63,7 +63,7 @@ export class ClientController {
 
 	@Get('test')
 	async test() {
-		await this.avitoService.uploadFile();
+		await this.avitoService.makeFile();
 		return 'GOOD';
 	}
 

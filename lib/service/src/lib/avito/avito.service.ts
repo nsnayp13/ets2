@@ -1,13 +1,11 @@
 import * as fs from 'fs';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { ProductService } from '../product/product.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { CreateRequestContext, EntityManager, EntityRepository } from '@mikro-orm/postgresql';
 import { AvitoAdsEntity } from './avito-ads.entity';
-import { ProductEntity } from '../product/product.entity';
-import { PartnerEntity } from '../department/partner.entity';
 import { AvitoLocationsEntity } from './avito-locations.entity';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { OffersOutgoingRepository } from '../offer/offers-outgoing.repository';
 
 type AVITO_ADS = {
 	AvitoId: string;
@@ -53,115 +51,50 @@ export class AvitoService implements OnApplicationBootstrap {
 
 	constructor(
 		private em: EntityManager,
-		private productService: ProductService,
-		@InjectRepository(AvitoAdsEntity) private adsRepo: EntityRepository<AvitoAdsEntity>,
 		@InjectRepository(AvitoLocationsEntity)
 		private locationsRepo: EntityRepository<AvitoLocationsEntity>,
-		@InjectRepository(ProductEntity) private productRepo: EntityRepository<ProductEntity>,
-		@InjectRepository(PartnerEntity) private partnerRepo: EntityRepository<PartnerEntity>,
+		private offersOutgoingRepository: OffersOutgoingRepository,
 	) {}
 
 	private token!: string;
 
 	@Cron(CronExpression.EVERY_DAY_AT_9AM)
 	@CreateRequestContext()
-	async uploadFile(part = 0) {
-		// const departmentAddresses = [
-		// 	{
-		// 		id: 1,
-		// 		address:
-		// 			'Московская область, г/о Домодедово, деревня Шестово, строение 85 корпус 1',
-		// 	},
-		// 	{ id: 13, address: 'г. Ростов-на-Дону, ул. Каяни д15в' },
-		// 	{ id: 4, address: 'г. Екатеринбург, ул.Шефская 1Б' },
-		// 	{ id: 5, address: 'г. Красноярск, улица Кардачинская, дом 4' },
-		// 	{ id: 7, address: 'г. Новосибирск, ул Петухова 27/3, склад 2' },
-		// 	{ id: 17, address: 'г. Челябинск, 2ая Потребительская 32' },
-		// 	{ id: 15, address: 'г. Новокузнецк, ул. Шебелинская, 18/4' },
-		// 	{ id: 11, address: 'г. Казань Поперечно-Ноксинская улица, 5 корп.8, ворота 11' },
-		// 	{ id: 9, address: 'г. Краснодар, посёлок Индустриальный Евдокимовская улица, 141/1' },
-		// 	{ id: 16, address: 'г. Набережные Челны, ул. Моторная, 4' },
-		// 	{ id: 8, address: 'г. Хабаровск, ул. Карла Маркса, 176/2' },
-		// ];
-		//
-		// const departmentContacts = [
-		// 	{ id: 1, manager: '', phone: '74952152355' },
-		// 	{ id: 13, manager: '', phone: '74952152355' },
-		// 	{ id: 4, manager: '', phone: '74952152355' },
-		// 	{ id: 5, manager: '', phone: '74952152355' },
-		// 	{ id: 7, manager: '', phone: '74952152355' },
-		// 	{ id: 17, manager: '', phone: '74952152355' },
-		// 	{ id: 15, manager: '', phone: '74952152355' },
-		// 	{ id: 11, manager: '', phone: '74952152355' },
-		// 	{ id: 9, manager: '', phone: '74952152355' },
-		// 	{ id: 16, manager: '', phone: '74952152355' },
-		// 	{ id: 8, manager: '', phone: '74952152355' },
-		// ];
-
-		const rowData = await this.em.execute(`select *
-                                           from avito_report
-                                           order by product_id, location_id limit 50000
-                                           offset ${part}*50000`);
-
+	async makeFile(part = 0) {
+		const productPrices = await this.offersOutgoingRepository.getAvitoPriceProducts();
 		const locations = await this.locationsRepo.findAll();
-		// rowData = rowData.filter(
-		// 	i =>
-		// 		i.price > 0 &&
-		// 		i.rival_main_offer_product_count <= 1 &&
-		// 		[
-		// 			'WIRKSAM',
-		// 			'ER',
-		// 			'ZF',
-		// 			'KACMAZLAR',
-		// 			'KS',
-		// 			'SACHS',
-		// 			'HAMMER',
-		// 			'CEI',
-		// 			'PARTUM',
-		// 			'MAHLE',
-		// 			'BF',
-		// 			'NURAL',
-		// 			'MIBA',
-		// 			'OE GERMANY',
-		// 			'SINOTRUK',
-		// 		].includes(i.code),
-		// );
-		this.logger.debug(rowData.length);
 
 		const dataToFile: AVITO_ADS_EXT[] = [];
-		// const dataToSave: AVITO_ADS_EXT[] = [];
+		for (const location of locations) {
+			for (const productPrice of productPrices) {
+				const setBrands = new Set();
+				const setOems = new Set();
 
-		for (const ads of rowData) {
-			// console.log(row);
+				productPrice.product?.crossGroup?.products?.map(p => {
+					setBrands.add(p.brand.code);
+					setOems.add(p.oem);
+				});
 
-			//for (const departmentId of departmentContacts) {
-			//const departmentId = department.id;
-			// const address = departmentAddresses.find(a => a.id === ads.department_id)?.address;
-			// const phone = departmentContacts.find(a => a.id === ads.department_id)?.phone;
+				const photos = new Set<string>();
+				if (productPrice.product?.images.length > 0) {
+					productPrice.product?.images.map(i => {
+						photos.add(`http://old.etsgroup.ru/assets/product/1000/${i.path}`);
+					});
+				}
+				if (productPrice.product?.crossGroup?.products.length > 0) {
+					productPrice.product?.crossGroup?.products.map(p => {
+						if (p?.images.length > 0) {
+							p?.images.map(i => {
+								photos.add(`http://old.etsgroup.ru/assets/product/1000/${i.path}`);
+							});
+						}
+					});
+				}
 
-			//if (address) {
-			// if (row.code === 'ER') {
-			// 	row.code = 'Euroricambi';
-			// } else if (row.code === 'KS') {
-			// 	row.code = 'Kolbenschmidt';
-			// } else if (!['ZF', 'BF'].includes(row.code)) {
-			// 	row.code = capitalizeFirstLetter(row.code);
-			// }
-			const setBrands = new Set();
-			const setOems = new Set();
+				const descriptionBrands = Array.from(setBrands).join(', ');
+				const descriptionOems = Array.from(setOems).join(', ');
 
-			//this.logger.debug(ads);
-
-			ads?.agg_crosses?.split(',').map((r: string) => {
-				const brandOem = r.split('|');
-				setBrands.add(brandOem[0]);
-				setOems.add(brandOem[1]);
-			});
-
-			const descriptionBrands = Array.from(setBrands).join(', ');
-			const descriptionOems = Array.from(setOems).join(', ');
-
-			const description = `Производитель: ${descriptionBrands}
+				const description = `Производитель: ${descriptionBrands}
           Номера замен: ${descriptionOems}
           Получить данный товар можно самовывозом с одного из наших складов, либо заказать доставку:
         1️⃣ Московская область, г/о Домодедово, деревня Шестово, строение 85 корпус 1
@@ -206,53 +139,45 @@ export class AvitoService implements OnApplicationBootstrap {
 купить запчасти для грузовиков
         `;
 
-			const date = new Date();
-			date.setDate(date.getDate() + 30);
+				const date = new Date();
+				date.setDate(date.getDate() + 30);
 
-			let price = 0;
+				const price = productPrice.price;
 
-			if (ads.type === 'uniq') {
-				price = +ads.price * 1.3;
-			} else if (ads.type === 'ercontract') {
-				price = +ads.price * 1.05;
-			} else if (ads.type === 'partum') {
-				price = +ads.price * 1.05;
-			} else if (ads.type === 'unmarketable') {
-				price = +ads.price;
+				const newAds: AVITO_ADS_EXT = {
+					ets: 'all',
+					AvitoId: '',
+					Id: `${productPrice.product.id}_${location.id}`,
+					Originality: '',
+					AvitoDateEnd: date.toJSON(),
+					Title: `${productPrice.product.oem} ${productPrice.product.brand.code} ${productPrice.product.name}`,
+					Brand: productPrice.product.brand.code,
+					Technic: 'Грузовики',
+					CompanyName: '',
+					ContactMethod: 'По телефону',
+					GoodsType: 'Запчасти',
+					Address: locations.find(l => +l.id === +location.id)?.name,
+					Condition: 'Новое',
+					ImageUrls: Array.from(photos).join(',') ?? '',
+					ListingFee: 'Package',
+					Availability: 'В наличии',
+					OEM: productPrice.product.oem,
+					AdType: 'Товар от производителя',
+					EMail: 'marketing@etsgroup.ru',
+					AvitoStatus: '',
+					ContactPhone: '74952152355' as string,
+					Category: 'Запчасти и аксессуары',
+					Price: Math.round(price).toString(),
+					Description: description,
+					TypeID: '',
+					SparePartType: 'Трансмиссия',
+					TechnicSparePartType: 'Детали КПП',
+					ProductType: 'Для грузовиков и спецтехники',
+					Stock: '*',
+				};
+
+				dataToFile.push(newAds);
 			}
-			const newAds: AVITO_ADS_EXT = {
-				ets: ads.type,
-				AvitoId: ads.avito_id > 0 ? ads.avito_id : '',
-				Id: `${ads.product_id}_${ads.location_id}`,
-				Originality: '',
-				AvitoDateEnd: date.toJSON(),
-				Title: `${ads.oem} ${ads.code} ${ads.name}`,
-				Brand: ads.code,
-				Technic: 'Грузовики',
-				CompanyName: '',
-				ContactMethod: 'По телефону',
-				GoodsType: 'Запчасти',
-				Address: locations.find(l => +l.id === +ads.location_id)?.name,
-				Condition: 'Новое',
-				ImageUrls: ads.agg_photos,
-				ListingFee: 'Package',
-				Availability: 'В наличии',
-				OEM: ads.oem,
-				AdType: 'Товар от производителя',
-				EMail: 'marketing@etsgroup.ru',
-				AvitoStatus: '',
-				ContactPhone: '74952152355' as string,
-				Category: 'Запчасти и аксессуары',
-				Price: Math.round(price).toString(),
-				Description: description,
-				TypeID: '',
-				SparePartType: 'Трансмиссия',
-				TechnicSparePartType: 'Детали КПП',
-				ProductType: 'Для грузовиков и спецтехники',
-				Stock: '*',
-			};
-
-			dataToFile.push(newAds);
 		}
 		//}
 		this.logger.debug(dataToFile.length);
@@ -265,30 +190,14 @@ export class AvitoService implements OnApplicationBootstrap {
 					.join(','),
 			)
 			.join('\n');
-		fs.writeFileSync(
-			`/mnt/3data-nas/callrecords/media/avito/avitoLoad${part}.csv`,
-			csvBody,
-			'utf-8',
-		);
-		//fs.writeFileSync('/Users/nsnayp/avitoLoad111111.csv', csvBody, 'utf-8');
+		fs.writeFileSync(`/home/ets/avito${part}.csv`, csvBody, 'utf-8');
 
-		//await this.loadFile();
-
-		const c = await this.em.execute(`select count(*)
-                                     from avito_report `);
-
-		this.logger.debug(`end ${part}, total - ${c[0].count}`);
-
-		if ((part + 1) * 50000 < c[0].count) {
-			return await this.uploadFile(part + 1);
-		}
 		await this.loadFile();
-		return true;
 	}
 
 	onApplicationBootstrap(): any {
 		//this.loadFile();
-		//this.uploadFile();
+		//this.makeFile();
 		//this.avitoCheckLoad();
 	}
 

@@ -145,6 +145,7 @@ export * from './offer/offer.entity';
 export * from './offer/offer-filter.dto';
 export * from './offer/offer.service';
 export * from './offer/offer.qb';
+export * from './offer/offers-outgoing.entity';
 
 // Order module
 export * from './order/basket.entity';

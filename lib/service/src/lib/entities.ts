@@ -75,6 +75,7 @@ import { RefundRequestEntity } from './refund-request/refund-request.entity';
 import { RefundRequestProductsEntity } from './refund-request/refund-request-products.entity';
 import { RefundRequestReasonEntity } from './refund-request/refund-request-reason.entity';
 import { RefundRequestStatusEntity } from './refund-request/refund-request-status.entity';
+import { OffersOutgoingEntity } from './offer/offers-outgoing.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -154,4 +155,5 @@ export const ALL_ENTITIES = [
 	RefundRequestProductsEntity,
 	RefundRequestReasonEntity,
 	RefundRequestStatusEntity,
+	OffersOutgoingEntity,
 ];

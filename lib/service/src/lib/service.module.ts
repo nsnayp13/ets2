@@ -4,6 +4,7 @@ import { HttpModule } from '@nestjs/axios';
 
 // Entities
 import { ALL_ENTITIES } from './entities';
+import { OffersOutgoingEntity } from './offer/offers-outgoing.entity';
 
 // Services
 import { UserService } from './user/user.service';
@@ -55,7 +56,7 @@ import { OfferFacade } from './offer/offer.facade';
 import { RefundRequestService } from './refund-request/refund-request.service';
 
 @Module({
-	imports: [MikroOrmModule.forFeature(ALL_ENTITIES), HttpModule],
+	imports: [MikroOrmModule.forFeature([...ALL_ENTITIES, OffersOutgoingEntity]), HttpModule],
 	providers: [
 		// Services
 		UserService,

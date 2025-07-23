@@ -75,10 +75,6 @@ export function createApollo(
 		}
 	});
 
-	// Создаем оффлайн ссылку
-	// const offlineService = injector.get(OfflineService);
-	// const offlineLink = new OfflineLink(offlineService);
-
 	return {
 		cache: new InMemoryCache({
 			// Улучшенная конфигурация кэша для оффлайн режима
@@ -86,7 +82,6 @@ export function createApollo(
 		link: from([
 			errorLink,
 			authLink,
-			// offlineLink, // Добавляем оффлайн обработку
 			httpLink.create({ uri: 'http://localhost:3000/api/graphql' }),
 		]),
 		// Настройки для оффлайн режима

@@ -41,6 +41,7 @@ import { Theme } from '../../enums/theme.enum';
 import { map } from 'rxjs/operators';
 import { AuthenticationService } from '../../../core/services/authentication.service';
 import { LoggerService } from '../../../core/services/logger.service';
+import { BasketSignalStore } from '../../../shared/signal-store/basket.signal-store';
 
 @Component({
 	selector: 'ets-header',
@@ -97,6 +98,11 @@ export class HeaderComponent implements OnInit {
 	store = inject(SearchHeaderService);
 	storeProfile = inject(ProfileGraphqlService);
 	localStorageSyncService = inject(LocalStorageSyncService);
+	basketSignalStore = inject(BasketSignalStore);
+
+	get price() {
+		return this.basketSignalStore.sum();
+	}
 
 	userEmail$ = this.localStorageSyncService.userEmail;
 
@@ -149,7 +155,6 @@ export class HeaderComponent implements OnInit {
 	];
 	// submenu: [] для 2-го уровня
 
-	price = 10000;
 	quantity = 1;
 	isPopupOpen = false;
 

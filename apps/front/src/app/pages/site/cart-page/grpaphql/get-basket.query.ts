@@ -38,6 +38,7 @@ export const GET_BASKET = gql`
 					aviaPrice
 				}
 			}
+			sum
 		}
 	}
 `;

@@ -1,11 +1,11 @@
 import * as fs from 'fs';
-import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { CreateRequestContext, EntityManager, EntityRepository } from '@mikro-orm/postgresql';
 import { AvitoAdsEntity } from './avito-ads.entity';
 import { AvitoLocationsEntity } from './avito-locations.entity';
-import { Cron, CronExpression } from '@nestjs/schedule';
 import { OffersOutgoingRepository } from '../offer/offers-outgoing.repository';
+import * as path from 'node:path';
 
 type AVITO_ADS = {
 	AvitoId: string;
@@ -42,11 +42,8 @@ type AVITO_ADS_EXT = AVITO_ADS & {
 	ets: any;
 };
 
-// const REDIS_KEY_AVITO_TABLE = 'REDIS_KEY_AVITO_TABLE';
-// const REDIS_KEY_AVITO_CALLS = 'REDIS_KEY_AVITO_CALLS';
-
 @Injectable()
-export class AvitoService implements OnApplicationBootstrap {
+export class AvitoService {
 	private logger = new Logger(AvitoService.name);
 
 	constructor(
@@ -58,7 +55,6 @@ export class AvitoService implements OnApplicationBootstrap {
 
 	private token!: string;
 
-	@Cron(CronExpression.EVERY_DAY_AT_9AM)
 	@CreateRequestContext()
 	async makeFile(part = 0) {
 		const productPrices = await this.offersOutgoingRepository.getAvitoPriceProducts();
@@ -190,15 +186,14 @@ export class AvitoService implements OnApplicationBootstrap {
 					.join(','),
 			)
 			.join('\n');
-		fs.writeFileSync(`/home/ets/avito${part}.csv`, csvBody, 'utf-8');
 
+		fs.writeFileSync(
+			path.join(__dirname, '../', `/front/browser/assets/avito${part}.csv`),
+			csvBody,
+			'utf-8',
+		);
 		await this.loadFile();
-	}
-
-	onApplicationBootstrap(): any {
-		//this.loadFile();
-		//this.makeFile();
-		//this.avitoCheckLoad();
+		return dataToFile.length;
 	}
 
 	async getToken() {
@@ -230,18 +225,6 @@ export class AvitoService implements OnApplicationBootstrap {
 		return token;
 	}
 
-	//
-	// async avitoItems() {
-	// 	const redisService = container.resolve(RedisService);
-	// 	const redisData = await redisService.get(REDIS_KEY_AVITO_TABLE);
-	// 	const savedData: AVITO_ADS_EXT[] = redisData ? JSON.parse(redisData) : [];
-	//
-	// 	return savedData.map((i: any) => {
-	// 		i.id = i.Id;
-	// 		return i;
-	// 	});
-	// }
-	//
 	async getProfile(token: string) {
 		const res = await fetch('https://api.avito.ru/autoload/v1/profile', {
 			method: 'GET',
@@ -253,70 +236,12 @@ export class AvitoService implements OnApplicationBootstrap {
 		return await res.json();
 	}
 
-	//
 	async avitoLastUpload() {
 		const token = await this.getToken();
 		const lastUploads = await this.getLastUploads(token);
 		return lastUploads.reports[0];
 	}
 
-	// async getCalls() {
-	// 	const redisService = container.resolve(RedisService);
-	// 	const redisData = await redisService.get(REDIS_KEY_AVITO_CALLS);
-	// 	const savedData: any[] = redisData ? JSON.parse(redisData) : [];
-	// 	const token = await this.getToken();
-	// 	const calls = (await this.loadCalls(token)).calls;
-	// 	// console.log(calls);
-	// 	calls.map((call: any) => {
-	// 		if (!savedData.find(c => c.callId === call.callId)) {
-	// 			savedData.push(call);
-	// 		}
-	// 	});
-	// 	await redisService.set(REDIS_KEY_AVITO_CALLS, JSON.stringify(savedData));
-	// 	try {
-	// 		fs.writeFileSync(
-	// 			'/mnt/3data/callrecords/media/avito/avitoCalls.json',
-	// 			JSON.stringify(savedData),
-	// 			'utf-8',
-	// 		);
-	// 	} catch {
-	// 		console.log('err');
-	// 	}
-	//
-	// 	return savedData;
-	// }
-	//
-	// async loadCalls(token: string) {
-	// 	// Вспомогательные функции для работы с датами
-	// 	const getStartOfMonth = (date: Date): Date => {
-	// 		return new Date(date.getFullYear(), date.getMonth(), 1);
-	// 	};
-	// 	const getEndOfMonth = (date: Date): Date => {
-	// 		return new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999);
-	// 	};
-	// 	const getPreviousMonth = (date: Date): Date => {
-	// 		return new Date(date.getFullYear(), date.getMonth() - 1, 1);
-	// 	};
-	//
-	// 	const now = new Date();
-	// 	const body = JSON.stringify({
-	// 		dateTimeFrom: getStartOfMonth(getPreviousMonth(now)).toISOString(),
-	// 		dateTimeTo: getEndOfMonth(now).toISOString(),
-	// 		limit: 100,
-	// 		offset: 0,
-	// 	});
-	// 	console.log(body);
-	// 	const res = await fetch('https://api.avito.ru/calltracking/v1/getCalls/', {
-	// 		method: 'POST',
-	// 		headers: {
-	// 			Authorization: `Bearer ${token}`,
-	// 			'Content-Type': 'application/json',
-	// 		},
-	// 		body,
-	// 	});
-	// 	return await res.json();
-	// }
-	//
 	async loadFile() {
 		const token = await this.getToken();
 		const res = await fetch('https://api.avito.ru/autoload/v1/upload', {

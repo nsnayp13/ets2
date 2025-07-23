@@ -23,11 +23,16 @@ module.exports = [
 				'error',
 				{
 					enforceBuildableLibDependency: true,
-					allow: ['^.*/eslint(\\.base)?\\.config\\.[cm]?js$'],
+					allow: [
+						'lib/service/**',
+						'lib/config/**',
+						'lib/db-config/**',
+						'^.*/eslint(\\.base)?\\.config\\.[cm]?js$',
+					],
 					depConstraints: [
 						{
 							sourceTag: '*',
-							onlyDependOnLibsWithTags: ['*'],
+							onlyDependOnLibsWithTags: ['*',"scope:shared"],
 						},
 					],
 				},

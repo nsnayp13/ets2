@@ -73,7 +73,7 @@ module.exports = {
       namespace: 'worker-avito',
       script: './dist/apps/worker-avito/main.js',
       watch: false,
-      max_memory_restart: '512M',
+      max_memory_restart: '2048M',
       error_file: './log/error-worker-avito.log',
       out_file: './log/worker-avito.log',
       log_date_format: 'YYYY-MM-DD HH:mm Z',

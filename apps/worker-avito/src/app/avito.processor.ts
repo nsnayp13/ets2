@@ -20,7 +20,7 @@ export class AvitoProcessor extends WorkerHost {
 
 	@Cron(CronExpression.EVERY_DAY_AT_9AM)
 	addJob() {
-		this.avitoQ.add('makeFile', {});
+		//this.avitoQ.add('makeFile', {});
 	}
 
 	@CreateRequestContext()

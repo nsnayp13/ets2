@@ -60,23 +60,4 @@ export class ClientController {
 	async filter(@Body() filter: ClientFilterDto): Promise<any> {
 		return await this.clientService.filter(filter);
 	}
-
-	@Get('test')
-	async test() {
-		await this.avitoService.makeFile();
-		return 'GOOD';
-	}
-
-	@Get('test2')
-	async test2() {
-		await this.avitoService.loadFile();
-
-		return 'GOOD';
-	}
-
-	@Get('test3')
-	async test3() {
-		await this.avitoService.avitoCheckLoad();
-		return 'GOOD';
-	}
 }

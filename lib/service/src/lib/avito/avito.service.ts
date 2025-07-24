@@ -1,8 +1,7 @@
 import * as fs from 'fs';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { CreateRequestContext, EntityManager, EntityRepository } from '@mikro-orm/postgresql';
-import { AvitoAdsEntity } from './avito-ads.entity';
 import { AvitoLocationsEntity } from './avito-locations.entity';
 import { OffersOutgoingRepository } from '../offer/offers-outgoing.repository';
 import * as path from 'node:path';
@@ -43,7 +42,7 @@ type AVITO_ADS_EXT = AVITO_ADS & {
 };
 
 @Injectable()
-export class AvitoService {
+export class AvitoService implements OnApplicationBootstrap {
 	private logger = new Logger(AvitoService.name);
 
 	constructor(
@@ -54,6 +53,10 @@ export class AvitoService {
 	) {}
 
 	private token!: string;
+
+	async onApplicationBootstrap() {
+		//await this.makeFile();
+	}
 
 	@CreateRequestContext()
 	async makeFile(part = 0) {
@@ -196,6 +199,36 @@ export class AvitoService {
 		return dataToFile.length;
 	}
 
+	// async saveDataToCsv(dataToFile: any[], part: string): Promise<void> {
+	// 	try {
+	// 		// Формируем CSV-заголовок из ключей первого объекта
+	// 		const csvHeader = Object.keys(dataToFile[0]).join(',');
+	//
+	// 		// Формируем тело CSV
+	// 		const csvBody = dataToFile
+	// 			.map(row =>
+	// 				Object.values(row)
+	// 					.map((col: any) => `"${col ? col.toString().replace(/"/g, '') : ''}"`)
+	// 					.join(','),
+	// 			)
+	// 			.join('\n');
+	//
+	// 		// Полный CSV-контент (заголовок + данные)
+	// 		const csvContent = `${csvHeader}\n${csvBody}`;
+	//
+	// 		// Путь к файлу
+	// 		const filePath = path.join(__dirname, '../', `/front/browser/assets/avito${part}.csv`);
+	//
+	// 		// Асинхронная запись в файл
+	// 		await fs.writeFile(filePath, csvContent, 'utf-8');
+	//
+	// 		console.log(`Файл успешно сохранён: ${filePath}`);
+	// 	} catch (error) {
+	// 		console.error('Ошибка при сохранении CSV:', error);
+	// 		throw error; // Можно обработать ошибку иначе, если нужно
+	// 	}
+	// }
+
 	async getToken() {
 		//const AVITO_TOKEN_KEY = 'AVITO_TOKEN_KEY';
 
@@ -300,81 +333,81 @@ export class AvitoService {
 
 	//
 	//@Cron(CronExpression.EVERY_DAY_AT_1PM)
-	@CreateRequestContext()
-	async avitoCheckLoad() {
-		// const redisService = container.resolve(RedisService);
-		const token = await this.getToken();
-		// const redisData = await redisService.get(REDIS_KEY_AVITO_TABLE);
-		//const savedData: AVITO_ADS_EXT[] = redisData ? JSON.parse(redisData) : [];
-
-		const ads = await this.em
-			.getRepository(AvitoAdsEntity)
-			.find(
-				{ location: { $in: [1, 1000, 1001, 1002] } },
-				{ populate: ['product.brand', 'location'] },
-			);
-
-		const lastUpload = await this.avitoLastUpload();
-
-		this.logger.debug(`lastUpload: ${JSON.stringify(lastUpload)}`);
-
-		if (lastUpload.status === 'processing') {
-			return false;
-		} else if (lastUpload.status === 'success' || lastUpload.status === 'success_warning') {
-			// this.logger.debug(`lastUpload: ${JSON.stringify(lastUpload)}`);
-
-			const uploadItems = await this.getUploadItems(
-				token,
-				lastUpload.id,
-				ads.map(i => {
-					//this.logger.debug(`${i?.id} ${i?.product.id}_${i?.location?.id}`);
-					return `${i.product.id}_${i.location.id}`;
-				}),
-			);
-
-			if (uploadItems.length > 10) {
-				for await (const i of uploadItems) {
-					const foundAdsIndex = ads.findIndex(
-						s => `${s.product.id}_${s.location.id}` === i.ad_id.toString(),
-					);
-
-					if (foundAdsIndex >= 0 && i.avito_id) {
-						const foundAds = ads[foundAdsIndex];
-						foundAds.avitoId = i.avito_id;
-						this.em.persist(foundAds);
-						ads.splice(foundAdsIndex, 1);
-					} else if (foundAdsIndex < 0 && i.avito_id) {
-						const ids = i.ad_id.split('_');
-						const adsNew = new AvitoAdsEntity();
-						adsNew.avitoId = i.avito_id;
-						adsNew.price = i.price;
-						adsNew.location = ids[1];
-						adsNew.product = ids[0];
-						adsNew.active = true;
-						this.em.persist(adsNew);
-
-						// this.logger.debug(`not found  ${i.ad_id} ${i.avito_id}`);
-						// this.logger.debug(`not found  ${JSON.stringify(i)}`);
-					} else {
-						this.logger.debug(`no avito_id  ${JSON.stringify(i)}`);
-					}
-				}
-
-				await this.em.flush();
-
-				// const saved = await redisService.set(
-				// 	REDIS_KEY_AVITO_TABLE,
-				// 	JSON.stringify(savedData),
-				// );
-				// fs.writeFileSync(
-				// 	'/mnt/3data/callrecords/media/avito/avitoAllAds.json',
-				// 	JSON.stringify(savedData),
-				// 	'utf-8',
-				// );
-			}
-			this.logger.debug(`end`);
-			return uploadItems;
-		}
-		return false;
-	}
+	// @CreateRequestContext()
+	// async avitoCheckLoad() {
+	// 	// const redisService = container.resolve(RedisService);
+	// 	const token = await this.getToken();
+	// 	// const redisData = await redisService.get(REDIS_KEY_AVITO_TABLE);
+	// 	//const savedData: AVITO_ADS_EXT[] = redisData ? JSON.parse(redisData) : [];
+	//
+	// 	const ads = await this.em
+	// 		.getRepository(AvitoAdsEntity)
+	// 		.find(
+	// 			{ location: { $in: [1, 1000, 1001, 1002] } },
+	// 			{ populate: ['product.brand', 'location'] },
+	// 		);
+	//
+	// 	const lastUpload = await this.avitoLastUpload();
+	//
+	// 	this.logger.debug(`lastUpload: ${JSON.stringify(lastUpload)}`);
+	//
+	// 	if (lastUpload.status === 'processing') {
+	// 		return false;
+	// 	} else if (lastUpload.status === 'success' || lastUpload.status === 'success_warning') {
+	// 		// this.logger.debug(`lastUpload: ${JSON.stringify(lastUpload)}`);
+	//
+	// 		const uploadItems = await this.getUploadItems(
+	// 			token,
+	// 			lastUpload.id,
+	// 			ads.map(i => {
+	// 				//this.logger.debug(`${i?.id} ${i?.product.id}_${i?.location?.id}`);
+	// 				return `${i.product.id}_${i.location.id}`;
+	// 			}),
+	// 		);
+	//
+	// 		if (uploadItems.length > 10) {
+	// 			for await (const i of uploadItems) {
+	// 				const foundAdsIndex = ads.findIndex(
+	// 					s => `${s.product.id}_${s.location.id}` === i.ad_id.toString(),
+	// 				);
+	//
+	// 				if (foundAdsIndex >= 0 && i.avito_id) {
+	// 					const foundAds = ads[foundAdsIndex];
+	// 					foundAds.avitoId = i.avito_id;
+	// 					this.em.persist(foundAds);
+	// 					ads.splice(foundAdsIndex, 1);
+	// 				} else if (foundAdsIndex < 0 && i.avito_id) {
+	// 					const ids = i.ad_id.split('_');
+	// 					const adsNew = new AvitoAdsEntity();
+	// 					adsNew.avitoId = i.avito_id;
+	// 					adsNew.price = i.price;
+	// 					adsNew.location = ids[1];
+	// 					adsNew.product = ids[0];
+	// 					adsNew.active = true;
+	// 					this.em.persist(adsNew);
+	//
+	// 					// this.logger.debug(`not found  ${i.ad_id} ${i.avito_id}`);
+	// 					// this.logger.debug(`not found  ${JSON.stringify(i)}`);
+	// 				} else {
+	// 					this.logger.debug(`no avito_id  ${JSON.stringify(i)}`);
+	// 				}
+	// 			}
+	//
+	// 			await this.em.flush();
+	//
+	// 			// const saved = await redisService.set(
+	// 			// 	REDIS_KEY_AVITO_TABLE,
+	// 			// 	JSON.stringify(savedData),
+	// 			// );
+	// 			// fs.writeFileSync(
+	// 			// 	'/mnt/3data/callrecords/media/avito/avitoAllAds.json',
+	// 			// 	JSON.stringify(savedData),
+	// 			// 	'utf-8',
+	// 			// );
+	// 		}
+	// 		this.logger.debug(`end`);
+	// 		return uploadItems;
+	// 	}
+	// 	return false;
+	// }
 }

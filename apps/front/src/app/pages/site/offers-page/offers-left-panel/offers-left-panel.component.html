@@ -23,7 +23,7 @@
 	<!-- Миниатюры -->
 	<div class="grid grid-cols-4 gap-8 mb-4 justify-items-center">
 		<img
-			*ngFor="let img of images"
+			*ngFor="let img of images.slice(0, 4)"
 			[src]="'https://old.etsgroup.ru/assets/product/350' + img.path"
 			class="rounded border bg-white h-12 w-12 object-cover"
 			alt="thumb"

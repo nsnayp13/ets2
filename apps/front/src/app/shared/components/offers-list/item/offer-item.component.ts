@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { CurrencyPipe, NgIf } from '@angular/common';
+import { NgIf } from '@angular/common';
 import { OfferCalculated } from '@common/back-gql/graphql';
+import { CurrencyFormatDirective } from '../../../directives/currency-format.directive';
+import { TagComponent } from '@ui/components/tag/tag.component';
 
 @Component({
 	selector: 'ets-offer-item',
-	imports: [NgIf, CurrencyPipe],
+	imports: [NgIf, CurrencyFormatDirective, TagComponent],
 	templateUrl: './offer-item.component.html',
 	styleUrl: './offer-item.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

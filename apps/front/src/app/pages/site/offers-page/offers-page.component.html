@@ -13,8 +13,6 @@
 					<div
 						class="bg-white shadow-2xl z-10 h-full transition-transform duration-300 ease-in-out w-[320px] min-w-[220px] max-w-[380px] flex-shrink-0 hidden md:block rounded-l-lg"
 					>
-						<!-- {{ currentOffers() | json }} -->
-
 						<ng-container *ngIf="productOffer$ | async as productOffer">
 							<ets-offers-left-panel
 								[images]="productOffer.images"

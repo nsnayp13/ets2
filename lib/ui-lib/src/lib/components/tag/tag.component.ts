@@ -11,4 +11,5 @@ import { CommonModule } from '@angular/common';
 export class TagComponent {
 	@Input() size: 'xs' | 'sm' | 'md' | 'lg' = 'md';
 	@Input() bgColor: string = 'bg-gray-100';
+	@Input() textColor: string = 'text-black';
 }

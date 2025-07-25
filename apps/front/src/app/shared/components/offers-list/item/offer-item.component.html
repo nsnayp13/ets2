@@ -19,8 +19,8 @@
 				</div>
 				<!-- 2. Блок бренд / артикул -->
 				<div class="flex flex-col text-xs text-gray-500 w-36 ml-2">
-					<span class="font-semibold text-gray-500">{{ offer.brand }}</span>
-					<span>{{ offer.oem }}</span>
+					<span class="font-semibold text-black-500">{{ offer.brand }}</span>
+					<span class="text-blue-500">{{ offer.oem }}</span>
 				</div>
 			</div>
 		</ng-container>
@@ -49,31 +49,43 @@
 	</div>
 
 	<!-- 2. Блок бренд / артикул (только для первой строки) -->
-	<div class="flex flex-col text-xs text-gray-500 w-36 ml-12">
-		<span class="font-semibold text-gray-500">{{ offer.pricelist.shortName }}</span>
-		<span class="font-semibold text-gray-500">{{ offer.pricelist.name }}</span>
+	<div class="flex flex-col text-xs text-gray-500 w-96 ml-12">
+		<div>
+			<span class="font-semibold text-black-500">{{ offer.name }}</span>
+		</div>
+		<div>
+			<span class="font-semibold text-gray-500">{{ offer.pricelist.shortName }}</span>
+			<span class="font-semibold text-gray-500 pl-2">{{ offer.pricelist.name }}</span>
+		</div>
 	</div>
 
 	<!-- Мобильная строка: наличие, параметры, цена, input -->
 	<div class="flex flex-wrap w-full items-center mt-2 sm:mt-0 sm:ml-4">
-		<div
-			class="flex flex-row items-center justify-between w-full"
-			*ngIf="offer.delivery.srok > 0"
-		>
+		<div class="flex flex-row items-center justify-between w-full">
 			<div class="flex flex-1 text-gray-600 mr-2 mb-1">
-				<div class="delivery-badge">
-					<i class="fa fa-truck"></i>
-					<span>{{ offer.delivery.srok }} дней</span>
-				</div>
+				<lib-tag
+					bgColor="bg-blue-500"
+					textColor="text-white"
+					size="sm"
+					*ngIf="offer.delivery.srok > 0"
+				>
+					<div>
+						<i class="fa fa-truck"></i>
+						<span class="pl-2">{{ offer.delivery.srok }}</span>
+					</div>
+				</lib-tag>
 
 				<!-- 4. Бейдж "в наличии" (только первая строка) или счётчик изображений -->
-				<div class="relative flex-1 bg-green-50 mx-2" *ngIf="offer.delivery.srok === 0">
-					<span
-						class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-green-600 text-white text-xs font-semibold rounded px-3 py-1"
-					>
-						в наличии
-					</span>
-				</div>
+				<lib-tag
+					bgColor="bg-green-500"
+					textColor="text-white"
+					size="sm"
+					*ngIf="offer.delivery.srok === 0"
+				>
+					<div>
+						<span>в наличии</span>
+					</div>
+				</lib-tag>
 			</div>
 
 			<!-- 5. Параметры количество / вес -->
@@ -82,9 +94,10 @@
 			<!-- 6. Цена + info icon -->
 			<div class="flex flex-1 items-center flex-1 font-semibold text-blue-700 mr-2 mb-1">
 				<span class="mr-1">
-					{{ offer.prices.price | currency: 'RUB' : 'symbol' : '1.0-0' }}
+					<span
+						[etsCurrencyFormat]="{ value: offer.prices.price, currency: 'RUB' }"
+					></span>
 				</span>
-				<i class="fa fa-info-circle text-blue-600 text-xs"></i>
 			</div>
 
 			<!-- 7. Input + cart -->

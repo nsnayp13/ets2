@@ -1,5 +1,9 @@
 @use 'apps/front/src/styles/colors.scss' as *;
 
+:host {
+	@apply rounded-b-md;
+}
+
 :host-context(.purple) header {
 	background-color: #ffffff;
 }

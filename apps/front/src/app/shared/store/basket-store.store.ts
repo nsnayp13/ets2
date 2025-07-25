@@ -31,8 +31,16 @@ export class BasketStore {
 				const baskets = data?.baskets || [];
 				this.baskets.set(baskets);
 
-				if (baskets.length > 0) {
-					this.localStorage.setItem('basketActiveId', baskets[0].id);
+				// --- Корректный выбор корзины по умолчанию ---
+				// Получаем текущий basketActiveId из localStorage
+				const currentId = this.localStorage.getItem('basketActiveId');
+				const exists = baskets.some(b => Number(b.id) === Number(currentId));
+
+				// Если basketActiveId не задан или невалиден — выбираем первую корзину
+				if (!currentId || !exists) {
+					if (baskets.length > 0) {
+						this.localStorage.setItem('basketActiveId', baskets[0].id);
+					}
 				}
 			});
 	}

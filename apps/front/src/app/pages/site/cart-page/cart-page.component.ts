@@ -1,23 +1,9 @@
-import {
-	ChangeDetectionStrategy,
-	Component,
-	effect,
-	inject,
-	signal,
-	computed,
-	OnDestroy,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CartComponent } from '../../../components/cart/cart.component';
 import { SidebarComponent } from '@ui/components/sidebar/sidebar.component';
-import { BasketStore } from '../../../shared/store/basket-store.store';
-import { Apollo } from 'apollo-angular';
-import { GET_BASKET } from './get-basket.query';
 import { OfferItemComponent } from '../../../shared/components/offers-list/item/offer-item.component';
-import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
-import { BasketModel, OfferCalculated } from '@common/back-gql/graphql';
-import { Subscription } from 'rxjs';
-import { SessionService } from '../../../core/services/session.service';
+import { CartPageFacade } from './cart-page.facade';
 
 @Component({
 	selector: 'ets-cart-page',
@@ -27,53 +13,23 @@ import { SessionService } from '../../../core/services/session.service';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CartPageComponent implements OnDestroy {
-	sessionService = inject(SessionService);
-
-	readonly basketStore = inject(BasketStore);
-	readonly baskets = this.basketStore.baskets;
+	readonly facade = inject(CartPageFacade);
 
 	sidebarWidth = '400px';
 
-	offers = signal<OfferCalculated[]>([]);
+	get basketActiveId() {
+		return this.facade.basketActiveId;
+	}
 
-	apollo = inject(Apollo);
-	localStorageSyncService = inject(LocalStorageSyncService);
+	get offers() {
+		return this.facade.offers;
+	}
 
-	private basketQuerySub?: Subscription;
-
-	// basketActiveId теперь computed signal!
-	basketActiveId = computed(() => {
-		const productOffer = this.localStorageSyncService.getProductOffer()();
-		return productOffer?.basketId ?? null;
-	});
-
-	constructor() {
-		effect(() => {
-			this.sessionService.getSession();
-
-			const basketId = this.basketActiveId();
-			if (this.basketQuerySub) {
-				this.basketQuerySub.unsubscribe();
-			}
-			if (basketId) {
-				this.basketQuerySub = this.apollo
-					.watchQuery<{ basket: BasketModel }>({
-						query: GET_BASKET,
-						variables: { id: Number(basketId) },
-						fetchPolicy: 'network-only', // всегда с сервера
-					})
-					.valueChanges.subscribe(({ data }) => {
-						this.offers.set(data?.basket?.offers || []);
-					});
-			} else {
-				this.offers.set([]);
-			}
-		});
+	get baskets() {
+		return this.facade.baskets;
 	}
 
 	ngOnDestroy() {
-		if (this.basketQuerySub) {
-			this.basketQuerySub.unsubscribe();
-		}
+		this.facade.destroy();
 	}
 }

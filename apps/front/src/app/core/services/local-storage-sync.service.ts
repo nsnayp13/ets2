@@ -2,7 +2,6 @@ import { inject, Injectable, signal } from '@angular/core';
 import { LocalStorageService } from './local-storage.service';
 import { Theme } from '../../shared/enums/theme.enum';
 import { Client } from '../../shared/interfaces/client-localstorage';
-import { LoggerService } from './logger.service';
 
 // Интерфейс для данных productOffer
 export interface ProductOfferData {
@@ -11,33 +10,12 @@ export interface ProductOfferData {
 	basketId?: number;
 }
 
-// Интерфейс для кэшированных данных пользователя
-export interface CachedUserData {
-	id: string;
-	email: string;
-	role?: string;
-	lastSync: number;
-}
-
-// Интерфейс для кэшированных предложений
-export interface CachedOffersData {
-	offers: unknown[];
-	filters: Record<string, unknown>;
-	lastUpdate: number;
-	searchQuery?: string;
-}
-
 @Injectable({ providedIn: 'root' })
 export class LocalStorageSyncService {
 	public localStorage = inject(LocalStorageService);
-	private logger = inject(LoggerService);
 	private currentTheme: Theme | null = null;
-	private readonly offlineDataPrefix = 'offline_';
-	private readonly maxOfflineDataAge = 7 * 24 * 60 * 60 * 1000; // 7 дней
 
 	userStore = this.localStorage.getItem('user') as { id: string; email: string };
-
-	// TODO Взять Тему и роль из общего объекта
 
 	// Signals для состояния
 	theme = signal<string | null>(this.localStorage.getItem('theme'));
@@ -46,27 +24,24 @@ export class LocalStorageSyncService {
 	// Добавляем signal для productOffer
 	productOffer = signal<ProductOfferData | null>(this.localStorage.getItem('productOffer'));
 
+	// Реактивный сигнал для basketActiveId (id выбранной корзины)
+	// Значение инициализируется из localStorage при старте
+	// Этот сигнал будет автоматически обновляться при изменении localStorage (в любой вкладке)
+	basketActiveId = signal<number | null>(
+		this.localStorage.getItem('basketActiveId') !== null
+			? Number(this.localStorage.getItem('basketActiveId'))
+			: null,
+	);
+
 	// Добавить email
 	userEmail = signal<string>(this.userStore?.email);
 
 	// userEmail = signal<string>('empty');
 	client = signal<Client | null>(this.localStorage.getItem('client'));
 
-	// Новые signals для оффлайн данных
-	cachedOffers = signal<CachedOffersData | null>(this.getCachedOffers());
-	isOfflineDataAvailable = signal<boolean>(this.hasValidOfflineData());
-
-	private i = 1;
-
 	constructor() {
-		this.initSync();
-		this.cleanupExpiredOfflineData();
-	}
-
-	private initSync() {
-		this.currentTheme = this.localStorage.getItem('theme') as Theme | null;
-
-		// Слушаем события изменения localStorage в других вкладках
+		// --- Реактивная синхронизация basketActiveId с localStorage ---
+		// 1. Слушаем событие storage (для других вкладок)
 		if (typeof window !== 'undefined') {
 			window.addEventListener('storage', event => {
 				if (!event.key) return;
@@ -87,17 +62,15 @@ export class LocalStorageSyncService {
 					this.productOffer.set(newProductOffer);
 				}
 
-				// Обработка кэшированных предложений
-				if (event.key === this.getOfflineCacheKey('offers')) {
-					this.cachedOffers.set(this.getCachedOffers());
-					this.isOfflineDataAvailable.set(this.hasValidOfflineData());
+				// Если изменился basketActiveId — обновляем сигнал
+				if (event.key === 'basketActiveId') {
+					this.basketActiveId.set(event.newValue ? Number(event.newValue) : null);
 				}
 			});
 		}
-
-		// Переопределяем localStorage.setItem для этой вкладки
+		// 2. Переопределяем setItem для текущей вкладки,
+		// чтобы сигнал basketActiveId обновлялся мгновенно
 		const originalSetItem = this.localStorage.setItem;
-
 		this.localStorage.setItem = (key, value) => {
 			originalSetItem.apply(this.localStorage, [key, value]);
 
@@ -115,204 +88,10 @@ export class LocalStorageSyncService {
 				this.productOffer.set(value as ProductOfferData);
 			}
 
-			// Обработка оффлайн данных
-			if (key.startsWith(this.offlineDataPrefix)) {
-				this.isOfflineDataAvailable.set(this.hasValidOfflineData());
-				if (key === this.getOfflineCacheKey('offers')) {
-					this.cachedOffers.set(this.getCachedOffers());
-				}
+			// Если изменился basketActiveId — обновляем сигнал
+			if (key === 'basketActiveId') {
+				this.basketActiveId.set(value ? Number(value) : null);
 			}
-		};
-	}
-
-	/**
-	 * Очищает устаревшие оффлайн данные
-	 */
-	private cleanupExpiredOfflineData(): void {
-		// Проверяем доступность localStorage (для SSR совместимости)
-		if (typeof window === 'undefined' || !window.localStorage) {
-			return;
-		}
-
-		const keys = Object.keys(window.localStorage).filter(key =>
-			key.startsWith(this.offlineDataPrefix),
-		);
-		const now = Date.now();
-
-		keys.forEach(key => {
-			try {
-				const data = this.localStorage.getItem(key);
-				if (data && typeof data === 'object' && 'timestamp' in data) {
-					const typedData = data as { timestamp: number };
-					if (now - typedData.timestamp > this.maxOfflineDataAge) {
-						this.localStorage.removeItem(key);
-					}
-				}
-			} catch (_error) {
-				this.logger.error('Ошибка очистки устаревших данных:', _error);
-				// Удаляем поврежденные данные
-				this.localStorage.removeItem(key);
-			}
-		});
-	}
-
-	/**
-	 * Генерирует ключ для оффлайн кэша
-	 */
-	private getOfflineCacheKey(dataType: string): string {
-		return `${this.offlineDataPrefix}${dataType}`;
-	}
-
-	/**
-	 * Проверяет, есть ли валидные оффлайн данные
-	 */
-	private hasValidOfflineData(): boolean {
-		const offersData = this.getCachedOffers();
-		return offersData !== null && offersData.offers.length > 0;
-	}
-
-	/**
-	 * Кэширует данные предложений для оффлайн режима
-	 */
-	public cacheOffersData(
-		offers: unknown[],
-		filters?: Record<string, unknown>,
-		searchQuery?: string,
-	): void {
-		const cacheData: CachedOffersData = {
-			offers,
-			filters: filters || {},
-			lastUpdate: Date.now(),
-			searchQuery,
-		};
-
-		this.localStorage.setItem(this.getOfflineCacheKey('offers'), cacheData);
-		this.cachedOffers.set(cacheData);
-		this.isOfflineDataAvailable.set(true);
-	}
-
-	/**
-	 * Получает кэшированные данные предложений
-	 */
-	public getCachedOffers(): CachedOffersData | null {
-		try {
-			const data = this.localStorage.getItem(
-				this.getOfflineCacheKey('offers'),
-			) as CachedOffersData;
-
-			if (!data || !data.lastUpdate) {
-				return null;
-			}
-
-			// Проверяем актуальность данных (не старше 24 часов для предложений)
-			const maxAge = 24 * 60 * 60 * 1000; // 24 часа
-			if (Date.now() - data.lastUpdate > maxAge) {
-				this.localStorage.removeItem(this.getOfflineCacheKey('offers'));
-				return null;
-			}
-
-			return data;
-		} catch (_error) {
-			this.logger.error('Ошибка получения кэшированных предложений:', _error);
-			return null;
-		}
-	}
-
-	/**
-	 * Кэширует данные пользователя
-	 */
-	public cacheUserData(userData: CachedUserData): void {
-		const cacheData = {
-			...userData,
-			lastSync: Date.now(),
-		};
-
-		this.localStorage.setItem(this.getOfflineCacheKey('user'), cacheData);
-	}
-
-	/**
-	 * Получает кэшированные данные пользователя
-	 */
-	public getCachedUserData(): CachedUserData | null {
-		try {
-			const data = this.localStorage.getItem(
-				this.getOfflineCacheKey('user'),
-			) as CachedUserData;
-
-			if (!data || !data.lastSync) {
-				return null;
-			}
-
-			// Данные пользователя кэшируем дольше
-			const maxAge = 7 * 24 * 60 * 60 * 1000; // 7 дней
-			if (Date.now() - data.lastSync > maxAge) {
-				this.localStorage.removeItem(this.getOfflineCacheKey('user'));
-				return null;
-			}
-
-			return data;
-		} catch (_error) {
-			this.logger.error('Ошибка получения кэшированных данных пользователя:', _error);
-			return null;
-		}
-	}
-
-	/**
-	 * Очищает все оффлайн данные
-	 */
-	public clearOfflineData(): void {
-		// Проверяем доступность localStorage (для SSR совместимости)
-		if (typeof window === 'undefined' || !window.localStorage) {
-			return;
-		}
-
-		const keys = Object.keys(window.localStorage).filter(key =>
-			key.startsWith(this.offlineDataPrefix),
-		);
-		keys.forEach(key => this.localStorage.removeItem(key));
-
-		this.cachedOffers.set(null);
-		this.isOfflineDataAvailable.set(false);
-	}
-
-	/**
-	 * Получает статистику оффлайн кэша
-	 */
-	public getOfflineCacheStats() {
-		// Проверяем доступность localStorage (для SSR совместимости)
-		if (typeof window === 'undefined' || !window.localStorage) {
-			return {
-				itemCount: 0,
-				estimatedSize: 0,
-				hasOffers: false,
-				lastOffersUpdate: null,
-			};
-		}
-
-		const keys = Object.keys(window.localStorage).filter(key =>
-			key.startsWith(this.offlineDataPrefix),
-		);
-		let totalSize = 0;
-		let validItems = 0;
-
-		keys.forEach(key => {
-			try {
-				const data = window.localStorage.getItem(key);
-				if (data) {
-					totalSize += data.length;
-					validItems++;
-				}
-			} catch (_error) {
-				this.logger.error('Ошибка чтения данных из localStorage:', _error);
-				// Игнорируем поврежденные данные
-			}
-		});
-
-		return {
-			itemCount: validItems,
-			estimatedSize: totalSize,
-			hasOffers: this.hasValidOfflineData(),
-			lastOffersUpdate: this.getCachedOffers()?.lastUpdate || null,
 		};
 	}
 
@@ -383,6 +162,10 @@ export class LocalStorageSyncService {
 
 	// Методы для работы с productOffer
 	getProductOffer() {
+		return this.productOffer;
+	}
+
+	getOfferByBasket() {
 		return this.productOffer;
 	}
 

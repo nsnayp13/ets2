@@ -1,13 +1,9 @@
-import { ChangeDetectionStrategy, Component, effect, inject, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CartComponent } from '../../../components/cart/cart.component';
 import { SidebarComponent } from '@ui/components/sidebar/sidebar.component';
-import { BasketStore } from '../../../shared/store/basket-store.store';
-import { CartStore } from './store/cart.store';
 import { OfferItemComponent } from '../../../shared/components/offers-list/item/offer-item.component';
-import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
-import { SessionService } from '../../../core/services/session.service';
-import { LocalStorageService } from '../../../core/services/local-storage.service';
+import { CartPageFacade } from './cart-page.facade';
 
 @Component({
 	selector: 'ets-cart-page',
@@ -17,34 +13,23 @@ import { LocalStorageService } from '../../../core/services/local-storage.servic
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CartPageComponent implements OnDestroy {
-	sessionService = inject(SessionService);
-	readonly basketStore = inject(BasketStore);
-	readonly cartStore = inject(CartStore);
-	readonly baskets = this.basketStore.baskets;
+	readonly facade = inject(CartPageFacade);
 
 	sidebarWidth = '400px';
-	localStorageSyncService = inject(LocalStorageSyncService);
-	localStorageService = inject(LocalStorageService);
 
-	// basketActiveId теперь реактивный сигнал из LocalStorageSyncService
-	// Он автоматически обновляется при изменении localStorage (выбор корзины)
-	basketActiveId = this.localStorageSyncService.basketActiveId;
-
-	get offers() {
-		return this.cartStore.offers;
+	get basketActiveId() {
+		return this.facade.basketActiveId;
 	}
 
-	constructor() {
-		// effect будет автоматически срабатывать при каждом изменении basketActiveId
-		// и подгружать offers для выбранной корзины
-		effect(() => {
-			this.sessionService.getSession();
-			const basketId = Number(this.basketActiveId());
-			this.cartStore.loadOffersByBasketId(Number.isNaN(basketId) ? null : basketId);
-		});
+	get offers() {
+		return this.facade.offers;
+	}
+
+	get baskets() {
+		return this.facade.baskets;
 	}
 
 	ngOnDestroy() {
-		this.cartStore.destroy();
+		this.facade.destroy();
 	}
 }

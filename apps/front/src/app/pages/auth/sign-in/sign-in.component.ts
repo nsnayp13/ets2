@@ -9,7 +9,6 @@ import {
 	Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthenticationService } from '../../../core/services/authentication.service';
 import { IconComponent } from '@ui/components/icon/icon.component';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { ButtonComponent } from '@ui/components/buttons/button/button.component';
@@ -18,11 +17,7 @@ import { CaptionComponent } from '@ui/components/typography/caption/caption.comp
 import { NgIf } from '@angular/common';
 import { NoticeComponent } from '@ui/components/notice/notice.component';
 import { InputComponent } from '@ui/components/inputs/input/input.component';
-import { Notifications } from '../../../core/constants/notifications.constants';
-import { NotificationToastService } from '@shared/services/notification-toast.service';
-import { Theme } from '../../../shared/enums/theme.enum';
-import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
-import { LoggerService } from '../../../core/services/logger.service';
+import { SignInFacade } from './sign-in.facade';
 
 @UntilDestroy()
 @Component({
@@ -63,10 +58,7 @@ export class SignInComponent implements OnInit {
 		private readonly formBuilder: FormBuilder,
 		private readonly route: ActivatedRoute,
 		private readonly router: Router,
-		private readonly authenticationService: AuthenticationService,
-		private readonly notificationToastService: NotificationToastService,
-		private localStorageSyncService: LocalStorageSyncService,
-		private readonly logger: LoggerService,
+		private readonly signInFacade: SignInFacade,
 	) {}
 
 	public ngOnInit() {
@@ -96,9 +88,8 @@ export class SignInComponent implements OnInit {
 		if (this.loginForm.invalid) {
 			return;
 		}
-
 		this.loading = true;
-		this.authenticationService
+		this.signInFacade
 			.login(
 				this.loginForm.controls.login.value || '',
 				this.loginForm.controls.password.value || '',
@@ -107,20 +98,10 @@ export class SignInComponent implements OnInit {
 			.subscribe({
 				next: () => {
 					this.authChecked = true;
-
-					this.router.navigateByUrl('/');
-
-					this.notificationToastService.addToast(
-						Notifications.OK_NOTIFICATION_TEXT || 'ОК',
-						'ok',
-					);
-
-					this.localStorageSyncService.setTheme(Theme.base);
-					this.localStorageSyncService.syncUserEmailFromStorage(); // Обновление почты c ls
-				},
-				error: (err: unknown) => {
 					this.loading = false;
-					this.logger.error('HTTP Error', err);
+				},
+				error: (_err: unknown) => {
+					this.loading = false;
 					this.loginForm.setErrors({ unauthorized: 'Неверный логин или пароль' });
 				},
 			});

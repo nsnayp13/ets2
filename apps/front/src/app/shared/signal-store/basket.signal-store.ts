@@ -8,6 +8,8 @@ interface BasketState {
 	sum: number | null;
 }
 
+const SUM_KEY = 'basketSum';
+
 export const BasketSignalStore = signalStore(
 	{ providedIn: 'root' },
 	withState<BasketState>({
@@ -16,6 +18,11 @@ export const BasketSignalStore = signalStore(
 	}),
 	withMethods(store => {
 		const localStorageService = inject(LocalStorageService) as LocalStorageService;
+		// Инициализация sum из localStorage при старте
+		const sumFromStorage = localStorageService.getItem(SUM_KEY);
+		if (sumFromStorage !== null && !isNaN(Number(sumFromStorage))) {
+			patchState(store, { sum: Number(sumFromStorage) });
+		}
 		return {
 			setBasketActiveId(id: number) {
 				patchState(store, { basketActiveId: id });
@@ -23,16 +30,25 @@ export const BasketSignalStore = signalStore(
 			},
 			setSum(sum: number | null) {
 				patchState(store, { sum });
+				localStorageService.setItem(SUM_KEY, sum);
 			},
 			syncFromLocalStorage() {
 				const id = localStorageService.getItem('basketActiveId');
 				patchState(store, { basketActiveId: id ? Number(id) : null });
+				const sum = localStorageService.getItem(SUM_KEY);
+				patchState(store, {
+					sum: sum !== null && !isNaN(Number(sum)) ? Number(sum) : null,
+				});
 			},
 			initSumOnStartup(cartStore: CartStore) {
 				const id = localStorageService.getItem('basketActiveId');
 				if (id) {
 					patchState(store, { basketActiveId: Number(id) });
 					cartStore.loadOffersByBasketId(Number(id));
+				}
+				const sum = localStorageService.getItem(SUM_KEY);
+				if (sum !== null && !isNaN(Number(sum))) {
+					patchState(store, { sum: Number(sum) });
 				}
 			},
 		};

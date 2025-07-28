@@ -3,6 +3,9 @@ import { NgIf } from '@angular/common';
 import { OfferCalculated } from '@common/back-gql/graphql';
 import { CurrencyFormatDirective } from '../../../directives/currency-format.directive';
 import { TagComponent } from '@ui/components/tag/tag.component';
+import { BasketFacade } from '../../../facades/basket.facade';
+import { LocalStorageSyncService } from '../../../../core/services/local-storage-sync.service';
+import { LoggerService } from '../../../../core/services/logger.service';
 
 @Component({
 	selector: 'ets-offer-item',
@@ -16,6 +19,12 @@ export class OfferItemComponent {
 	@Input() offer!: OfferCalculated;
 	@Input() isFirst = true;
 	@Input() isListMode = false;
+
+	constructor(
+		private basketFacade: BasketFacade,
+		private localStorageSyncService: LocalStorageSyncService,
+		private logger: LoggerService,
+	) {}
 
 	/** Возвращает логотип бренда */
 	public getBrandLogo(brand: string): string {
@@ -37,5 +46,36 @@ export class OfferItemComponent {
 			return isNaN(parsed) ? 0 : parsed;
 		}
 		return 0;
+	}
+
+	/**
+	 * Добавление товара в активную корзину
+	 */
+	public addItemToActiveBasket(): void {
+		const activeBasketId = this.localStorageSyncService.basketActiveId();
+
+		if (!activeBasketId) {
+			this.logger.warn('Нет активной корзины');
+			return;
+		}
+
+		this.basketFacade
+			.addItemToBasket({
+				basketId: activeBasketId,
+				offerId: Number(this.offer.id),
+				hitId: 0, // или получать из offer если есть
+				qty: 1, // или из input если есть
+				price: this.offer.prices.price,
+			})
+			.subscribe({
+				next: success => {
+					if (success) {
+						this.logger.info('Товар добавлен в активную корзину');
+					}
+				},
+				error: error => {
+					this.logger.error('Ошибка добавления товара:', error);
+				},
+			});
 	}
 }

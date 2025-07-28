@@ -3,6 +3,7 @@ import { CartStore } from './store/cart.store';
 import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
 import { SessionService } from '../../../core/services/session.service';
 import { BasketStore } from '../../../shared/store/basket-store.store';
+import { BasketFacade } from '../../../shared/facades/basket.facade';
 
 @Injectable({ providedIn: 'root' })
 export class CartPageFacade {
@@ -10,6 +11,7 @@ export class CartPageFacade {
 	private readonly localStorageSyncService = inject(LocalStorageSyncService);
 	private readonly sessionService = inject(SessionService);
 	private readonly basketStore = inject(BasketStore);
+	private readonly basketFacade = inject(BasketFacade);
 
 	// basketActiveId — реактивный сигнал
 	readonly basketActiveId = this.localStorageSyncService.basketActiveId;
@@ -23,9 +25,16 @@ export class CartPageFacade {
 	}
 
 	constructor() {
-		// Реактивная загрузка офферов при изменении basketActiveId
+		// Эффект на смену активной корзины
 		effect(() => {
 			this.sessionService.getSession();
+			const basketId = Number(this.basketActiveId());
+			this.cartStore.loadOffersByBasketId(Number.isNaN(basketId) ? null : basketId);
+		});
+
+		// Эффект на обновление корзины (добавление товара)
+		effect(() => {
+			this.basketFacade.basketUpdated();
 			const basketId = Number(this.basketActiveId());
 			this.cartStore.loadOffersByBasketId(Number.isNaN(basketId) ? null : basketId);
 		});

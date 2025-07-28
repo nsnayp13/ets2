@@ -642,48 +642,6 @@
         ]
       }
     },
-    "/api/client/test": {
-      "get": {
-        "operationId": "ClientController_test",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Client"
-        ]
-      }
-    },
-    "/api/client/test2": {
-      "get": {
-        "operationId": "ClientController_test2",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Client"
-        ]
-      }
-    },
-    "/api/client/test3": {
-      "get": {
-        "operationId": "ClientController_test3",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Client"
-        ]
-      }
-    },
     "/api/realization/filter": {
       "post": {
         "operationId": "RealizationController_filter",

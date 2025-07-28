@@ -213,6 +213,7 @@ export class OfferCalculationService {
 									sum: basketPrice * finalQty,
 									dateCreate: basketItem.dateCreate,
 									isActual,
+									avia: basketItem.avia,
 								}
 							: null,
 					oem: o.product.oem,

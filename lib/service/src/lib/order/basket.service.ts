@@ -50,6 +50,7 @@ export class BasketService {
 			name: item.offer?.name,
 			price: item.price,
 			sum: item.price * (item.qty || 0),
+			avia: item.avia,
 		};
 	}
 
@@ -205,6 +206,7 @@ export class BasketService {
 		hitId: number,
 		qty: number,
 		price: number,
+		avia?: boolean,
 	): Promise<boolean> {
 		const [hit, basket, offer, status] = await Promise.all([
 			this.hitRepo.findOne(hitId),
@@ -232,6 +234,7 @@ export class BasketService {
 		item.hit = hit;
 		item.qty = qty;
 		item.price = price;
+		item.avia = avia || false;
 		item.dateCreate = new Date();
 		item.status = status;
 
@@ -266,6 +269,7 @@ export class BasketService {
 		hitId: number,
 		qty: number,
 		price: number,
+		avia?: boolean,
 	): Promise<boolean> {
 		// Получаем оффер (для передачи в calculatedOffers)
 		const offers = await this.offerFacade.filter({ ids: [offerId] });
@@ -297,6 +301,46 @@ export class BasketService {
 		}
 
 		// Добавляем в корзину
-		return this.addItem(account, basketId, offerId, hitId, qty, finalPrice);
+		return this.addItem(account, basketId, offerId, hitId, qty, finalPrice, avia);
+	}
+
+	/**
+	 * Удаляет товар из корзины по offerId и basketId
+	 */
+	async removeItemFromBasket(
+		account: AccountEntity,
+		basketId: number,
+		offerId: number,
+	): Promise<boolean> {
+		// Проверяем существование корзины
+		const basket = await this.basketRepo.findOne({ id: basketId, account });
+		if (!basket) {
+			throw new NotFoundException(`Корзина с id ${basketId} не найдена`);
+		}
+
+		// Проверяем существование оффера
+		const offer = await this.offerRepo.findOne(offerId);
+		if (!offer) {
+			throw new NotFoundException(`Товар с id ${offerId} не найден`);
+		}
+
+		// Находим все товары в корзине с данным offerId и статусом 'B.' (в корзине)
+		const items = await this.itemRepo.find(
+			{
+				basket,
+				offer,
+				status: { code: 'B.' },
+			},
+			{ populate: ['status'] },
+		);
+
+		if (items.length === 0) {
+			throw new NotFoundException(`Товар с id ${offerId} не найден в корзине ${basketId}`);
+		}
+
+		// Удаляем все найденные товары
+		await this.em.removeAndFlush(items);
+
+		return true;
 	}
 }

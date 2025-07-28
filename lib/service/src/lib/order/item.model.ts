@@ -25,4 +25,7 @@ export class ItemModel {
 
 	@Field(() => Boolean, { nullable: true })
 	isActual?: boolean;
+
+	@Field(() => Boolean, { nullable: true })
+	avia?: boolean;
 }

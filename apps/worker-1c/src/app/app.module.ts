@@ -14,7 +14,6 @@ import { BULL_QUEUES, RedisConfig } from '@ets/config';
 		}),
 	],
 	controllers: [],
-	providers: [
-	],
+	providers: [],
 })
 export class AppModule {}

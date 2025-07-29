@@ -172,6 +172,7 @@ export enum GroupBy {
 
 export type ItemModel = {
   __typename?: 'ItemModel';
+  avia?: Maybe<Scalars['Boolean']['output']>;
   dateCreate?: Maybe<Scalars['DateTime']['output']>;
   id: Scalars['ID']['output'];
   isActual?: Maybe<Scalars['Boolean']['output']>;
@@ -246,6 +247,9 @@ export type LoyaltyReportStatDto = {
 export type Mutation = {
   __typename?: 'Mutation';
   addItemToBasket: Scalars['Boolean']['output'];
+  basketAddItem: Scalars['Boolean']['output'];
+  basketRemoveItem: Scalars['Boolean']['output'];
+  basketUpdateItem: Scalars['Boolean']['output'];
   createBasket: BasketModel;
   createUser: User;
   deleteUser: Scalars['Boolean']['output'];
@@ -255,9 +259,34 @@ export type Mutation = {
 
 
 export type MutationAddItemToBasketArgs = {
+  avia?: InputMaybe<Scalars['Boolean']['input']>;
   basketId: Scalars['Float']['input'];
   hitId: Scalars['Float']['input'];
   offerId: Scalars['Float']['input'];
+  price: Scalars['Float']['input'];
+  qty: Scalars['Float']['input'];
+};
+
+
+export type MutationBasketAddItemArgs = {
+  avia?: InputMaybe<Scalars['Boolean']['input']>;
+  basketId: Scalars['Float']['input'];
+  hitId: Scalars['Float']['input'];
+  offerId: Scalars['Float']['input'];
+  price: Scalars['Float']['input'];
+  qty: Scalars['Float']['input'];
+};
+
+
+export type MutationBasketRemoveItemArgs = {
+  basketId: Scalars['Float']['input'];
+  offerId: Scalars['Float']['input'];
+};
+
+
+export type MutationBasketUpdateItemArgs = {
+  avia?: InputMaybe<Scalars['Boolean']['input']>;
+  itemId: Scalars['Float']['input'];
   price: Scalars['Float']['input'];
   qty: Scalars['Float']['input'];
 };

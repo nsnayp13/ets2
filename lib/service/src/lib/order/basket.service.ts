@@ -50,6 +50,7 @@ export class BasketService {
 			name: item.offer?.name,
 			price: item.price,
 			sum: item.price * (item.qty || 0),
+			avia: item.avia,
 		};
 	}
 
@@ -205,6 +206,7 @@ export class BasketService {
 		hitId: number,
 		qty: number,
 		price: number,
+		avia?: boolean,
 	): Promise<boolean> {
 		const [hit, basket, offer, status] = await Promise.all([
 			this.hitRepo.findOne(hitId),
@@ -232,6 +234,7 @@ export class BasketService {
 		item.hit = hit;
 		item.qty = qty;
 		item.price = price;
+		item.avia = avia || false;
 		item.dateCreate = new Date();
 		item.status = status;
 
@@ -266,6 +269,7 @@ export class BasketService {
 		hitId: number,
 		qty: number,
 		price: number,
+		avia?: boolean,
 	): Promise<boolean> {
 		// Получаем оффер (для передачи в calculatedOffers)
 		const offers = await this.offerFacade.filter({ ids: [offerId] });
@@ -297,6 +301,110 @@ export class BasketService {
 		}
 
 		// Добавляем в корзину
-		return this.addItem(account, basketId, offerId, hitId, qty, finalPrice);
+		return this.addItem(account, basketId, offerId, hitId, qty, finalPrice, avia);
+	}
+
+	/**
+	 * Удаляет товар из корзины по offerId и basketId
+	 */
+	async removeItemFromBasket(
+		account: AccountEntity,
+		basketId: number,
+		offerId: number,
+	): Promise<boolean> {
+		// Проверяем существование корзины
+		const basket = await this.basketRepo.findOne({ id: basketId, account });
+		if (!basket) {
+			throw new NotFoundException(`Корзина с id ${basketId} не найдена`);
+		}
+
+		// Проверяем существование оффера
+		const offer = await this.offerRepo.findOne(offerId);
+		if (!offer) {
+			throw new NotFoundException(`Товар с id ${offerId} не найден`);
+		}
+
+		// Находим все товары в корзине с данным offerId и статусом 'B.' (в корзине)
+		const items = await this.itemRepo.find(
+			{
+				basket,
+				offer,
+				status: { code: 'B.' },
+			},
+			{ populate: ['status'] },
+		);
+
+		if (items.length === 0) {
+			throw new NotFoundException(`Товар с id ${offerId} не найден в корзине ${basketId}`);
+		}
+
+		// Удаляем все найденные товары
+		await this.em.removeAndFlush(items);
+
+		return true;
+	}
+
+	/**
+	 * Обновляет товар в корзине (количество, цену, флаг авиа) с бизнес-проверками (inSale, кратность)
+	 * Все проверки и параметры берутся только через calculatedOffers!
+	 */
+	async updateBasketItem(
+		account: AccountEntity,
+		itemId: number,
+		price: number,
+		qty: number,
+		avia?: boolean,
+	): Promise<boolean> {
+		// Находим товар в корзине по itemId
+		const item = await this.itemRepo.findOne(
+			{
+				id: itemId,
+				status: { code: 'B.' },
+			},
+			{
+				populate: ['basket', 'offer', 'status'],
+			},
+		);
+
+		if (!item) {
+			throw new NotFoundException(`Товар с id ${itemId} не найден в корзине`);
+		}
+
+		// Получаем оффер (для передачи в calculatedOffers)
+		const offers = await this.offerFacade.filter({ ids: [item.offer.id] });
+		const offer = offers[0];
+		if (!offer) throw new NotFoundException('Товар не найден');
+
+		// Получаем актуальные данные через calculatedOffers
+		const offersCalculated = await this.offerCalculationService.calculatedOffers(
+			[offer],
+			account,
+			null,
+		);
+		const calculated = offersCalculated[0];
+		if (!calculated) throw new Error('Не удалось рассчитать параметры предложения');
+
+		// Проверка inSale
+		if (!calculated.inSale) throw new Error('Позиция не продаётся');
+
+		// Проверка кратности
+		const multyQty = calculated.multyQty ?? 1;
+		if (qty % multyQty !== 0) throw new Error(`Количество должно быть кратно ${multyQty}`);
+
+		// Если количество 0, удаляем товар из корзины
+		if (qty <= 0) {
+			await this.em.removeAndFlush(item);
+			return true;
+		}
+
+		// Обновляем количество, цену и флаг авиа
+		item.qty = qty;
+		item.price = price;
+		if (avia !== undefined) {
+			item.avia = avia;
+		}
+
+		await this.em.flush();
+		return true;
 	}
 }

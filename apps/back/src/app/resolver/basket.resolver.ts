@@ -33,6 +33,7 @@ export class BasketResolver {
 	}
 
 	@Mutation(() => Boolean)
+	/** @deprecated Используйте basketAddItem вместо этого метода */
 	async addItemToBasket(
 		@Args('basketId') basketId: number,
 		@Args('offerId') offerId: number,
@@ -41,6 +42,7 @@ export class BasketResolver {
 		@Args('price') price: number,
 		@AccountCtx() account: AccountEntity,
 		@UserCtx() user: UserEntity,
+		@Args('avia', { nullable: true }) avia?: boolean,
 	): Promise<boolean> {
 		return this.basketService.addItemWithChecks(
 			account,
@@ -50,6 +52,51 @@ export class BasketResolver {
 			hitId,
 			qty,
 			price,
+			avia,
 		);
+	}
+
+	@Mutation(() => Boolean)
+	async basketAddItem(
+		@Args('basketId') basketId: number,
+		@Args('offerId') offerId: number,
+		@Args('hitId') hitId: number,
+		@Args('qty') qty: number,
+		@Args('price') price: number,
+		@AccountCtx() account: AccountEntity,
+		@UserCtx() user: UserEntity,
+		@Args('avia', { nullable: true }) avia?: boolean,
+	): Promise<boolean> {
+		return this.basketService.addItemWithChecks(
+			account,
+			user,
+			basketId,
+			offerId,
+			hitId,
+			qty,
+			price,
+			avia,
+		);
+	}
+
+	@Mutation(() => Boolean)
+	async basketRemoveItem(
+		@Args('basketId') basketId: number,
+		@Args('offerId') offerId: number,
+		@AccountCtx() account: AccountEntity,
+	): Promise<boolean> {
+		return this.basketService.removeItemFromBasket(account, basketId, offerId);
+	}
+
+	@Mutation(() => Boolean)
+	async basketUpdateItem(
+		@AccountCtx() account: AccountEntity,
+		// @UserCtx() user: UserEntity,
+		@Args('itemId') itemId: number,
+		@Args('price') price: number,
+		@Args('qty') qty: number,
+		@Args('avia', { nullable: true }) avia?: boolean,
+	): Promise<boolean> {
+		return this.basketService.updateBasketItem(account, itemId, price, qty, avia);
 	}
 }

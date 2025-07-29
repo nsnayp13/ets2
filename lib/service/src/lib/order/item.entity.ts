@@ -66,6 +66,9 @@ export class ItemEntity {
 	})
 	hit?: HitEntity;
 
+	@Property({ nullable: true, default: false, fieldName: 'is_fly' })
+	avia?: boolean;
+
 	// @Index({ name: 'item_idx_product_id' })
 	// @Property({ columnType: 'int8', nullable: true })
 	// productId?: string;

@@ -5,6 +5,8 @@ import { CreateRequestContext, EntityManager, EntityRepository } from '@mikro-or
 import { AvitoLocationsEntity } from './avito-locations.entity';
 import { OffersOutgoingRepository } from '../offer/offers-outgoing.repository';
 import * as path from 'node:path';
+import { firstValueFrom } from 'rxjs';
+import { HttpService } from '@nestjs/axios';
 
 type AVITO_ADS = {
 	AvitoId: string;
@@ -50,6 +52,7 @@ export class AvitoService implements OnApplicationBootstrap {
 		@InjectRepository(AvitoLocationsEntity)
 		private locationsRepo: EntityRepository<AvitoLocationsEntity>,
 		private offersOutgoingRepository: OffersOutgoingRepository,
+		private httpService: HttpService,
 	) {}
 
 	private token!: string;
@@ -63,28 +66,34 @@ export class AvitoService implements OnApplicationBootstrap {
 		const productPrices = await this.offersOutgoingRepository.getAvitoPriceProducts();
 		const locations = await this.locationsRepo.findAll();
 
-		const dataToFile: AVITO_ADS_EXT[] = [];
+		// Создаем Set объекты один раз перед циклами
+		const setBrands = new Set<string>();
+		const setOems = new Set<string>();
+		const photos = new Set<string>();
+
+		let dataToFile: AVITO_ADS_EXT[] = [];
 		for (const location of locations) {
 			for (const productPrice of productPrices) {
-				const setBrands = new Set();
-				const setOems = new Set();
+				// Очищаем Set объекты перед каждой итерацией
+				setBrands.clear();
+				setOems.clear();
+				photos.clear();
 
 				productPrice.product?.crossGroup?.products?.map(p => {
 					setBrands.add(p.brand.code);
 					setOems.add(p.oem);
 				});
 
-				const photos = new Set<string>();
 				if (productPrice.product?.images.length > 0) {
 					productPrice.product?.images.map(i => {
-						photos.add(`http://old.etsgroup.ru/assets/product/1000/${i.path}`);
+						photos.add(`http://old.etsgroup.ru/assets/product/500${i.path}`);
 					});
 				}
 				if (productPrice.product?.crossGroup?.products.length > 0) {
 					productPrice.product?.crossGroup?.products.map(p => {
 						if (p?.images.length > 0) {
 							p?.images.map(i => {
-								photos.add(`http://old.etsgroup.ru/assets/product/1000/${i.path}`);
+								photos.add(`http://old.etsgroup.ru/assets/product/500${i.path}`);
 							});
 						}
 					});
@@ -157,7 +166,7 @@ export class AvitoService implements OnApplicationBootstrap {
 					GoodsType: 'Запчасти',
 					Address: locations.find(l => +l.id === +location.id)?.name,
 					Condition: 'Новое',
-					ImageUrls: Array.from(photos).join(',') ?? '',
+					ImageUrls: Array.from(photos).join('|') ?? '',
 					ListingFee: 'Package',
 					Availability: 'В наличии',
 					OEM: productPrice.product.oem,
@@ -190,64 +199,48 @@ export class AvitoService implements OnApplicationBootstrap {
 			)
 			.join('\n');
 
-		fs.writeFileSync(
+		await fs.promises.writeFile(
 			path.join(__dirname, '../', `/front/browser/assets/avito${part}.csv`),
 			csvBody,
 			'utf-8',
 		);
-		await this.loadFile();
+		//await this.loadFile();
+
+		// Очищаем большие массивы данных для освобождения памяти
+		dataToFile = [];
+		dataToFile.length = 0;
+
 		return dataToFile.length;
 	}
-
-	// async saveDataToCsv(dataToFile: any[], part: string): Promise<void> {
-	// 	try {
-	// 		// Формируем CSV-заголовок из ключей первого объекта
-	// 		const csvHeader = Object.keys(dataToFile[0]).join(',');
-	//
-	// 		// Формируем тело CSV
-	// 		const csvBody = dataToFile
-	// 			.map(row =>
-	// 				Object.values(row)
-	// 					.map((col: any) => `"${col ? col.toString().replace(/"/g, '') : ''}"`)
-	// 					.join(','),
-	// 			)
-	// 			.join('\n');
-	//
-	// 		// Полный CSV-контент (заголовок + данные)
-	// 		const csvContent = `${csvHeader}\n${csvBody}`;
-	//
-	// 		// Путь к файлу
-	// 		const filePath = path.join(__dirname, '../', `/front/browser/assets/avito${part}.csv`);
-	//
-	// 		// Асинхронная запись в файл
-	// 		await fs.writeFile(filePath, csvContent, 'utf-8');
-	//
-	// 		console.log(`Файл успешно сохранён: ${filePath}`);
-	// 	} catch (error) {
-	// 		console.error('Ошибка при сохранении CSV:', error);
-	// 		throw error; // Можно обработать ошибку иначе, если нужно
-	// 	}
-	// }
 
 	async getToken() {
 		//const AVITO_TOKEN_KEY = 'AVITO_TOKEN_KEY';
 
 		let token = this.token;
-		const profile = await this.getProfile(token as string);
+		this.logger.debug(token);
+
 		const getTokenAvito = async () => {
-			const res = await fetch('https://api.avito.ru/token', {
-				method: 'POST',
-				body: 'grant_type=client_credentials&client_id=W4hZnx3FeJG4ecRIAeyB&client_secret=rRchI0k1VpMy8k7nODRNBtbjjtkaghGLVNhU52pY',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded',
-				},
-			});
-			const data = await res.json();
+			const res = await firstValueFrom(
+				this.httpService.post(
+					'https://api.avito.ru/token',
+					'grant_type=client_credentials&client_id=W4hZnx3FeJG4ecRIAeyB&client_secret=rRchI0k1VpMy8k7nODRNBtbjjtkaghGLVNhU52pY',
+					{
+						headers: {
+							'Content-Type': 'application/x-www-form-urlencoded',
+						},
+					},
+				),
+			);
+			this.logger.debug(res.data);
+			const data = res.data;
 
 			return data?.access_token;
 		};
 
+		const profile = token ? await this.getProfile(token as string) : undefined;
+
 		if (profile?.result?.status === false || !token) {
+			this.logger.debug('Start get token avito');
 			token = await getTokenAvito();
 			if (!token) {
 				throw new Error('token undefined');
@@ -259,14 +252,15 @@ export class AvitoService implements OnApplicationBootstrap {
 	}
 
 	async getProfile(token: string) {
-		const res = await fetch('https://api.avito.ru/autoload/v1/profile', {
-			method: 'GET',
-			headers: {
-				Authorization: `Bearer ${token}`,
-				'Content-Type': 'application/json',
-			},
-		});
-		return await res.json();
+		const res = await firstValueFrom(
+			this.httpService.get('https://api.avito.ru/autoload/v1/profile', {
+				headers: {
+					Authorization: `Bearer ${token}`,
+					'Content-Type': 'application/json',
+				},
+			}),
+		);
+		return res.data;
 	}
 
 	async avitoLastUpload() {
@@ -277,28 +271,31 @@ export class AvitoService implements OnApplicationBootstrap {
 
 	async loadFile() {
 		const token = await this.getToken();
-		const res = await fetch('https://api.avito.ru/autoload/v1/upload', {
-			method: 'POST',
-			headers: {
-				Authorization: `Bearer ${token}`,
-				'Content-Type': 'application/json',
-			},
-		});
-		this.logger.debug(JSON.stringify(res.json()));
-		this.logger.debug(`end`);
-		return;
+		await firstValueFrom(
+			this.httpService.post(
+				'https://api.avito.ru/autoload/v1/upload',
+				{},
+				{
+					headers: {
+						Authorization: `Bearer ${token}`,
+						'Content-Type': 'application/json',
+					},
+				},
+			),
+		);
 	}
 
 	//
 	async getLastUploads(token: string) {
-		const res = await fetch('https://api.avito.ru/autoload/v2/reports', {
-			method: 'GET',
-			headers: {
-				Authorization: `Bearer ${token}`,
-				'Content-Type': 'application/json',
-			},
-		});
-		return await res.json();
+		const res = await firstValueFrom(
+			this.httpService.get('https://api.avito.ru/autoload/v2/reports', {
+				headers: {
+					Authorization: `Bearer ${token}`,
+					'Content-Type': 'application/json',
+				},
+			}),
+		);
+		return res.data;
 	}
 
 	//
@@ -312,17 +309,18 @@ export class AvitoService implements OnApplicationBootstrap {
 		const itemIds100 = Array.from(itemIds).splice(page * 100, 100);
 		const pages = Math.floor(itemIds.length / 100);
 		this.logger.debug(`page ${page}`);
-		const res = await fetch(
-			'https://api.avito.ru/autoload/v2/reports/items?query=' + itemIds100.join(','),
-			{
-				method: 'GET',
-				headers: {
-					Authorization: `Bearer ${token}`,
-					'Content-Type': 'application/json',
+		const res = await firstValueFrom(
+			this.httpService.get(
+				'https://api.avito.ru/autoload/v2/reports/items?query=' + itemIds100.join(','),
+				{
+					headers: {
+						Authorization: `Bearer ${token}`,
+						'Content-Type': 'application/json',
+					},
 				},
-			},
+			),
 		);
-		const r = await res.json();
+		const r = res.data;
 		items = [...items, ...r.items];
 		if (pages > page) {
 			items = await this.getUploadItems(token, uploadId, itemIds, page + 1, items);
@@ -330,84 +328,4 @@ export class AvitoService implements OnApplicationBootstrap {
 
 		return items;
 	}
-
-	//
-	//@Cron(CronExpression.EVERY_DAY_AT_1PM)
-	// @CreateRequestContext()
-	// async avitoCheckLoad() {
-	// 	// const redisService = container.resolve(RedisService);
-	// 	const token = await this.getToken();
-	// 	// const redisData = await redisService.get(REDIS_KEY_AVITO_TABLE);
-	// 	//const savedData: AVITO_ADS_EXT[] = redisData ? JSON.parse(redisData) : [];
-	//
-	// 	const ads = await this.em
-	// 		.getRepository(AvitoAdsEntity)
-	// 		.find(
-	// 			{ location: { $in: [1, 1000, 1001, 1002] } },
-	// 			{ populate: ['product.brand', 'location'] },
-	// 		);
-	//
-	// 	const lastUpload = await this.avitoLastUpload();
-	//
-	// 	this.logger.debug(`lastUpload: ${JSON.stringify(lastUpload)}`);
-	//
-	// 	if (lastUpload.status === 'processing') {
-	// 		return false;
-	// 	} else if (lastUpload.status === 'success' || lastUpload.status === 'success_warning') {
-	// 		// this.logger.debug(`lastUpload: ${JSON.stringify(lastUpload)}`);
-	//
-	// 		const uploadItems = await this.getUploadItems(
-	// 			token,
-	// 			lastUpload.id,
-	// 			ads.map(i => {
-	// 				//this.logger.debug(`${i?.id} ${i?.product.id}_${i?.location?.id}`);
-	// 				return `${i.product.id}_${i.location.id}`;
-	// 			}),
-	// 		);
-	//
-	// 		if (uploadItems.length > 10) {
-	// 			for await (const i of uploadItems) {
-	// 				const foundAdsIndex = ads.findIndex(
-	// 					s => `${s.product.id}_${s.location.id}` === i.ad_id.toString(),
-	// 				);
-	//
-	// 				if (foundAdsIndex >= 0 && i.avito_id) {
-	// 					const foundAds = ads[foundAdsIndex];
-	// 					foundAds.avitoId = i.avito_id;
-	// 					this.em.persist(foundAds);
-	// 					ads.splice(foundAdsIndex, 1);
-	// 				} else if (foundAdsIndex < 0 && i.avito_id) {
-	// 					const ids = i.ad_id.split('_');
-	// 					const adsNew = new AvitoAdsEntity();
-	// 					adsNew.avitoId = i.avito_id;
-	// 					adsNew.price = i.price;
-	// 					adsNew.location = ids[1];
-	// 					adsNew.product = ids[0];
-	// 					adsNew.active = true;
-	// 					this.em.persist(adsNew);
-	//
-	// 					// this.logger.debug(`not found  ${i.ad_id} ${i.avito_id}`);
-	// 					// this.logger.debug(`not found  ${JSON.stringify(i)}`);
-	// 				} else {
-	// 					this.logger.debug(`no avito_id  ${JSON.stringify(i)}`);
-	// 				}
-	// 			}
-	//
-	// 			await this.em.flush();
-	//
-	// 			// const saved = await redisService.set(
-	// 			// 	REDIS_KEY_AVITO_TABLE,
-	// 			// 	JSON.stringify(savedData),
-	// 			// );
-	// 			// fs.writeFileSync(
-	// 			// 	'/mnt/3data/callrecords/media/avito/avitoAllAds.json',
-	// 			// 	JSON.stringify(savedData),
-	// 			// 	'utf-8',
-	// 			// );
-	// 		}
-	// 		this.logger.debug(`end`);
-	// 		return uploadItems;
-	// 	}
-	// 	return false;
-	// }
 }

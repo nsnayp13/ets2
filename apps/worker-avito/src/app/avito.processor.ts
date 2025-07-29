@@ -25,24 +25,26 @@ export class AvitoProcessor extends WorkerHost {
 
 	@CreateRequestContext()
 	async process(_job: Job): Promise<any> {
-		try {
-			this.logger.log('Начинаем обработку Avito файла...');
+		//	try {
+		this.logger.log('Начинаем обработку Avito файла');
 
-			// Очищаем EntityManager перед началом работы
-			this.em.clear();
+		// Очищаем EntityManager перед началом работы
+		this.em.clear();
 
-			const result = await this.avitoService.makeFile();
-			await this.avitoService.loadFile();
+		const result = await this.avitoService.makeFile();
+		this.logger.log(`Файл создан. `);
+		this.logger.log('Просим Avito загрузить файл');
+		await this.avitoService.loadFile();
 
-			this.logger.log(`Обработка завершена. `);
+		this.logger.log(`Обработка завершена. `);
 
-			return result;
-		} catch (error) {
-			this.logger.error('Ошибка при обработке Avito файла:', error);
-			throw error;
-		} finally {
-			// Очищаем EntityManager после завершения
-			this.em.clear();
-		}
+		return result;
+		// } catch (error) {
+		// 	this.logger.error('Ошибка при обработке Avito файла:', error);
+		// 	throw error;
+		// } finally {
+		// 	// Очищаем EntityManager после завершения
+		// 	this.em.clear();
+		// }
 	}
 }

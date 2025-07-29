@@ -217,7 +217,8 @@ export class AvitoService implements OnApplicationBootstrap {
 		//const AVITO_TOKEN_KEY = 'AVITO_TOKEN_KEY';
 
 		let token = this.token;
-		const profile = await this.getProfile(token as string);
+		this.logger.debug(token);
+
 		const getTokenAvito = async () => {
 			const res = await firstValueFrom(
 				this.httpService.post(
@@ -230,12 +231,16 @@ export class AvitoService implements OnApplicationBootstrap {
 					},
 				),
 			);
+			this.logger.debug(res.data);
 			const data = res.data;
 
 			return data?.access_token;
 		};
 
+		const profile = token ? await this.getProfile(token as string) : undefined;
+
 		if (profile?.result?.status === false || !token) {
+			this.logger.debug('Start get token avito');
 			token = await getTokenAvito();
 			if (!token) {
 				throw new Error('token undefined');

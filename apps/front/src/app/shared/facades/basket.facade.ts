@@ -2,7 +2,11 @@ import { inject, Injectable, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { ADD_ITEM_TO_BASKET, CREATE_BASKET } from '../graphql/basket/basket.mutations';
+import {
+	ADD_ITEM_TO_BASKET,
+	CREATE_BASKET,
+	REMOVE_ITEM_FROM_BASKET,
+} from '../graphql/basket/basket.mutations';
 import { BasketModel } from '@common/back-gql/graphql';
 import { BasketSignalStore } from '../signal-store/basket.signal-store';
 import { LocalStorageSyncService } from '../../core/services/local-storage-sync.service';
@@ -20,6 +24,11 @@ export interface AddItemToBasketInput {
 	hitId: number;
 	qty: number;
 	price: number;
+}
+
+export interface RemoveItemFromBasketInput {
+	basketId: number;
+	offerId: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -49,6 +58,7 @@ export class BasketFacade {
 			.mutate<{ createBasket: BasketModel }>({
 				mutation: CREATE_BASKET,
 				variables: input,
+				fetchPolicy: 'network-only',
 				update: (cache, { data }) => {
 					if (data?.createBasket) {
 						// Обновляем кэш корзин
@@ -88,6 +98,7 @@ export class BasketFacade {
 			.mutate<{ addItemToBasket: boolean }>({
 				mutation: ADD_ITEM_TO_BASKET,
 				variables: input,
+				fetchPolicy: 'network-only',
 			})
 			.pipe(
 				map(result => {
@@ -97,6 +108,33 @@ export class BasketFacade {
 						this.basketUpdated.set(this.basketUpdated() + 1);
 					} else {
 						this.notificationService.addToast('Ошибка добавления товара', 'error');
+					}
+					return success || false;
+				}),
+			);
+	}
+
+	/**
+	 * Удаление товара из корзины
+	 */
+	removeItemFromBasket(input: RemoveItemFromBasketInput): Observable<boolean> {
+		// Очищаем кэш Apollo Client для решения проблем с кэшированием схемы
+		this.apollo.client.clearStore();
+
+		return this.apollo
+			.mutate<{ basketRemoveItem: boolean }>({
+				mutation: REMOVE_ITEM_FROM_BASKET,
+				variables: input,
+				fetchPolicy: 'network-only',
+			})
+			.pipe(
+				map(result => {
+					const success = result.data?.basketRemoveItem;
+					if (success) {
+						this.notificationService.addToast('Товар удален из корзины', 'ok');
+						this.basketUpdated.set(this.basketUpdated() + 1);
+					} else {
+						this.notificationService.addToast('Ошибка удаления товара', 'error');
 					}
 					return success || false;
 				}),

@@ -16,7 +16,7 @@ export const CREATE_BASKET = gql`
 `;
 
 export const ADD_ITEM_TO_BASKET = gql`
-	mutation AddItemToBasket(
+	mutation basketAddItem(
 		$basketId: Float!
 		$offerId: Float!
 		$hitId: Float!
@@ -30,5 +30,11 @@ export const ADD_ITEM_TO_BASKET = gql`
 			qty: $qty
 			price: $price
 		)
+	}
+`;
+
+export const REMOVE_ITEM_FROM_BASKET = gql`
+	mutation BasketRemoveItem($basketId: Float!, $offerId: Float!) {
+		basketRemoveItem(basketId: $basketId, offerId: $offerId)
 	}
 `;

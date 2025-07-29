@@ -22,7 +22,7 @@ export class CartPageComponent implements OnDestroy {
 	}
 
 	get offers() {
-		return this.facade.offers;
+		return this.facade.sortedOffers; // Используем отсортированные offers
 	}
 
 	get baskets() {

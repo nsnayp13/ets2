@@ -19,6 +19,7 @@ export class OfferItemComponent {
 	@Input() offer!: OfferCalculated;
 	@Input() isFirst = true;
 	@Input() isListMode = false;
+	@Input() isCartPage = false;
 
 	constructor(
 		private basketFacade: BasketFacade,
@@ -75,6 +76,34 @@ export class OfferItemComponent {
 				},
 				error: error => {
 					this.logger.error('Ошибка добавления товара:', error);
+				},
+			});
+	}
+
+	/**
+	 * Удаление товара из корзины
+	 */
+	public removeItemFromBasket(): void {
+		const activeBasketId = this.localStorageSyncService.basketActiveId();
+
+		if (!activeBasketId) {
+			this.logger.warn('Нет активной корзины');
+			return;
+		}
+
+		this.basketFacade
+			.removeItemFromBasket({
+				basketId: activeBasketId,
+				offerId: Number(this.offer.id),
+			})
+			.subscribe({
+				next: success => {
+					if (success) {
+						this.logger.info('Товар удален из корзины:', this.offer.id);
+					}
+				},
+				error: error => {
+					this.logger.error('Ошибка удаления товара:', error);
 				},
 			});
 	}

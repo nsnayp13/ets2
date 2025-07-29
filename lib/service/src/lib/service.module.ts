@@ -57,6 +57,8 @@ import { RefundRequestService } from './refund-request/refund-request.service';
 
 // Repositories
 import { OutboxTaskRepository } from './outbox-task/repository/outbox-task.repository';
+import { ODataService } from './odata/odata.service';
+import { OutboxTaskService } from './outbox-task/outbox-task.service';
 
 const repositories = [
 	{
@@ -100,6 +102,8 @@ const repositories = [
 		TaskService,
 		WarehouseOrderService,
 		RefundRequestService,
+		ODataService,
+		OutboxTaskService,
 
 		// Query Builders
 		OfferQb,
@@ -151,6 +155,8 @@ const repositories = [
 		TaskService,
 		WarehouseOrderService,
 		RefundRequestService,
+		ODataService,
+		OutboxTaskService,
 
 		// Query Builders
 		OfferQb,

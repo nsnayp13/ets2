@@ -1,9 +1,16 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { BULL_QUEUES, RedisConfig } from '@ets/config';
+import { ODataService, OutboxTaskService, ServiceModule } from '@ets/service';
+import { MikroOrmModule } from '@mikro-orm/nestjs';
+import { microOrmConfigDev } from '@ets/db-config';
+import { HttpModule } from '@nestjs/axios';
 
 @Module({
 	imports: [
+		ServiceModule,
+		HttpModule,
+		MikroOrmModule.forRoot(microOrmConfigDev),
 		BullModule.forRoot({
 			connection: {
 				...RedisConfig,
@@ -14,6 +21,6 @@ import { BULL_QUEUES, RedisConfig } from '@ets/config';
 		}),
 	],
 	controllers: [],
-	providers: [],
+	providers: [OutboxTaskService, ODataService],
 })
 export class AppModule {}

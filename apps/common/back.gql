@@ -224,6 +224,7 @@ type Mutation {
   addItemToBasket(avia: Boolean, basketId: Float!, hitId: Float!, offerId: Float!, price: Float!, qty: Float!): Boolean!
   basketAddItem(avia: Boolean, basketId: Float!, hitId: Float!, offerId: Float!, price: Float!, qty: Float!): Boolean!
   basketRemoveItem(basketId: Float!, offerId: Float!): Boolean!
+  basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): Boolean!
   createBasket(title: String!, visible: Boolean!): BasketModel!
   createUser(input: UserCreateInput!): User!
   deleteUser(id: Int!): Boolean!

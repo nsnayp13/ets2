@@ -343,4 +343,68 @@ export class BasketService {
 
 		return true;
 	}
+
+	/**
+	 * Обновляет товар в корзине (количество, цену, флаг авиа) с бизнес-проверками (inSale, кратность)
+	 * Все проверки и параметры берутся только через calculatedOffers!
+	 */
+	async updateBasketItem(
+		account: AccountEntity,
+		itemId: number,
+		price: number,
+		qty: number,
+		avia?: boolean,
+	): Promise<boolean> {
+		// Находим товар в корзине по itemId
+		const item = await this.itemRepo.findOne(
+			{
+				id: itemId,
+				status: { code: 'B.' },
+			},
+			{
+				populate: ['basket', 'offer', 'status'],
+			},
+		);
+
+		if (!item) {
+			throw new NotFoundException(`Товар с id ${itemId} не найден в корзине`);
+		}
+
+		// Получаем оффер (для передачи в calculatedOffers)
+		const offers = await this.offerFacade.filter({ ids: [item.offer.id] });
+		const offer = offers[0];
+		if (!offer) throw new NotFoundException('Товар не найден');
+
+		// Получаем актуальные данные через calculatedOffers
+		const offersCalculated = await this.offerCalculationService.calculatedOffers(
+			[offer],
+			account,
+			null,
+		);
+		const calculated = offersCalculated[0];
+		if (!calculated) throw new Error('Не удалось рассчитать параметры предложения');
+
+		// Проверка inSale
+		if (!calculated.inSale) throw new Error('Позиция не продаётся');
+
+		// Проверка кратности
+		const multyQty = calculated.multyQty ?? 1;
+		if (qty % multyQty !== 0) throw new Error(`Количество должно быть кратно ${multyQty}`);
+
+		// Если количество 0, удаляем товар из корзины
+		if (qty <= 0) {
+			await this.em.removeAndFlush(item);
+			return true;
+		}
+
+		// Обновляем количество, цену и флаг авиа
+		item.qty = qty;
+		item.price = price;
+		if (avia !== undefined) {
+			item.avia = avia;
+		}
+
+		await this.em.flush();
+		return true;
+	}
 }

@@ -18,13 +18,13 @@ export class OneSProcessor extends WorkerHost {
 		super();
 	}
 
-	@Cron(CronExpression.EVERY_10_MINUTES)
+	@Cron(CronExpression.EVERY_10_SECONDS)
 	async scheduleSync() {
+		this.logger.log('hi');
 		await this.oneSQueue.add(
 			'sync-stock-tasks',
 			{},
 			{
-				jobId: `stock-sync-${Date.now()}`,
 				removeOnComplete: true,
 				attempts: 3,
 				backoff: { type: 'exponential', delay: 5000 },

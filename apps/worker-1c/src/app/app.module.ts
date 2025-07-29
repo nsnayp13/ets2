@@ -10,7 +10,7 @@ import { BULL_QUEUES, RedisConfig } from '@ets/config';
 			},
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.HIT,
+			name: BULL_QUEUES.ONE_S,
 		}),
 	],
 	controllers: [],

@@ -21,4 +21,5 @@ export enum BULL_QUEUES {
 	HIT = 'HIT',
 	TELEGRAM = 'TELEGRAM',
   AVITO = 'AVITO',
+  ONE_S = 'ONE_S'
 }

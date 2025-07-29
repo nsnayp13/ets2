@@ -14,7 +14,7 @@ export class OutboxTaskEntity {
 
 	@Property({
 		type: 'timestamptz',
-		defaultRaw: 'NOW()',
+		nullable: false,
 		columnType: 'timestamptz(6)',
 	})
 	dateCreate!: Date;

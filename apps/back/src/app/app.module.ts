@@ -103,6 +103,9 @@ import { RefundRequestResolver } from './resolver/refund-request.resolver';
 		BullModule.registerQueue({
 			name: BULL_QUEUES.OTHER,
 		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.ONE_S,
+		}),
 		CacheModule.register(),
 	],
 	controllers: [

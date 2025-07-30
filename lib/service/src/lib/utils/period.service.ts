@@ -38,18 +38,6 @@ export class PeriodService {
 		);
 	}
 
-	constructDate(date: Date, timezone: number) {
-		const utcTime =
-			date.getTime() + (timezone - Math.abs(date.getTimezoneOffset() / 60)) * 60 * 60000;
-		return new Date(utcTime);
-	}
-
-	destructDate(date: Date, timezone: number) {
-		const utcTime =
-			date.getTime() + (-timezone + Math.abs(date.getTimezoneOffset() / 60)) * 60 * 60000;
-		return new Date(utcTime);
-	}
-
 	toDate(period: Period): [Date, Date] {
 		const now = new Date();
 		const start = new Date();
@@ -105,52 +93,140 @@ export class PeriodService {
 	/**
 	 * Добавляет указанное количество рабочих минут к дате
 	 * @param minutes - количество рабочих минут для добавления
-	 * @param dateStart - начальная дата (по умолчанию текущая дата)
-	 * @param timezone - часовой пояс в формате 'Asia/Vladivostok' или смещение в часах (по умолчанию московское время)
-	 * @returns новая дата с учетом рабочих дней и времени
+	 * @param dateStart - начальная дата в UTC (по умолчанию текущая дата)
+	 * @param timezone - часовой пояс в часах относительно UTC (по умолчанию 0)
+	 * @returns новая дата в UTC с учетом рабочих дней и времени
 	 */
-	addWorkingMinutes(minutes: number, dateStart: Date = new Date(), timezone?: number): Date {
+	addWorkingMinutes(minutes: number, dateStart: Date = new Date(), timezone = 0): Date {
 		if (minutes <= 0) {
 			return new Date(dateStart);
 		}
-		// console.log('dateStart', dateStart);
-		// Конвертируем дату в указанный часовой пояс
-		let currentDate = this.constructDate(dateStart, timezone);
-		// console.log('constructDate', currentDate);
-		// console.log('constructDateHours', currentDate.getHours());
-		// console.log('constructDateDate', currentDate.getDate());
+
+		let currentDateUTC = new Date(dateStart);
 		let remainingMinutes = minutes;
 
 		// Если текущее время вне рабочих часов, переходим к следующему рабочему дню
-		if (!this.isWithinWorkingHours(currentDate)) {
-			currentDate = this.getNextWorkingDayStart(currentDate);
+		if (!this.isWithinWorkingHoursInTimezone(currentDateUTC, timezone)) {
+			currentDateUTC = this.getNextWorkingDayStartInTimezone(currentDateUTC, timezone);
 		}
 
 		while (remainingMinutes > 0) {
 			// Проверяем, является ли текущий день рабочим
-			if (!this.isWorkingDay(currentDate)) {
-				currentDate = this.getNextWorkingDayStart(currentDate);
+			if (!this.isWorkingDayInTimezone(currentDateUTC, timezone)) {
+				currentDateUTC = this.getNextWorkingDayStartInTimezone(currentDateUTC, timezone);
 				continue;
 			}
 
 			// Получаем оставшиеся рабочие минуты в текущем дне
-			const remainingMinutesInDay = this.getRemainingWorkingMinutesInDay(currentDate);
+			const remainingMinutesInDay = this.getRemainingWorkingMinutesInDayInTimezone(
+				currentDateUTC,
+				timezone,
+			);
 
 			if (remainingMinutesInDay >= remainingMinutes) {
 				// Добавляем оставшиеся минуты к текущему времени
-				currentDate.setMinutes(currentDate.getMinutes() + remainingMinutes);
+				const dateInTimezone = this.convertUTCToTimezone(currentDateUTC, timezone);
+				dateInTimezone.setUTCMinutes(dateInTimezone.getUTCMinutes() + remainingMinutes);
+				currentDateUTC = this.convertTimezoneToUTC(dateInTimezone, timezone);
 				remainingMinutes = 0;
 			} else {
 				// Используем все оставшиеся минуты дня и переходим к следующему дню
 				remainingMinutes -= remainingMinutesInDay;
-				currentDate = this.getNextWorkingDayStart(currentDate);
+				currentDateUTC = this.getNextWorkingDayStartInTimezone(currentDateUTC, timezone);
 			}
 		}
-		//		return currentDate;
 
-		// Конвертируем обратно в московское время для возврата
-		//console.log('currentDate', currentDate);
-		return currentDate;
+		return currentDateUTC;
+	}
+
+	/**
+	 * Конвертирует UTC дату в целевую таймзону для расчета рабочего времени
+	 */
+	private convertUTCToTimezone(dateUTC: Date, timezone: number): Date {
+		const targetTime = dateUTC.getTime() + timezone * 60 * 60000;
+		return new Date(targetTime);
+	}
+
+	/**
+	 * Конвертирует дату из целевой таймзоны обратно в UTC
+	 */
+	private convertTimezoneToUTC(dateInTimezone: Date, timezone: number): Date {
+		const utcTime = dateInTimezone.getTime() - timezone * 60 * 60000;
+		return new Date(utcTime);
+	}
+
+	/**
+	 * Получить день года (в указанной таймзоне)
+	 */
+	private getDayOfYearInTimezone(date: Date, timezone: number): number {
+		const dateInTimezone = this.convertUTCToTimezone(date, timezone);
+		const startOfYear = Date.UTC(dateInTimezone.getUTCFullYear(), 0, 0) - timezone * 60 * 60000;
+		const diff = dateInTimezone.getTime() - startOfYear;
+		const oneDay = 1000 * 60 * 60 * 24;
+		return Math.floor(diff / oneDay);
+	}
+
+	/**
+	 * Проверяет, является ли день рабочим (в указанной таймзоне)
+	 */
+	private isWorkingDayInTimezone(date: Date, timezone: number): boolean {
+		const dateInTimezone = this.convertUTCToTimezone(date, timezone);
+		const dayOfYear = this.getDayOfYearInTimezone(date, timezone);
+		const dayOfWeek = dateInTimezone.getUTCDay();
+
+		const isHoliday = this.holidays.includes(dayOfYear);
+		const isWorkingWeekend = this.working_weekends.includes(dayOfYear);
+		const isWeekend = dayOfWeek === 0 || dayOfWeek === 6; // 0 = воскресенье, 6 = суббота
+
+		return !isHoliday && (!isWeekend || isWorkingWeekend);
+	}
+
+	/**
+	 * Проверяет, находится ли время в пределах рабочих часов (в указанной таймзоне)
+	 */
+	private isWithinWorkingHoursInTimezone(date: Date, timezone: number): boolean {
+		const dateInTimezone = this.convertUTCToTimezone(date, timezone);
+		const hour = dateInTimezone.getUTCHours();
+		const minute = dateInTimezone.getUTCMinutes();
+		const timeInMinutes = hour * 60 + minute;
+		const workStartInMinutes = this.WORK_START_HOUR * 60;
+		const workEndInMinutes = this.WORK_END_HOUR * 60;
+
+		return timeInMinutes >= workStartInMinutes && timeInMinutes < workEndInMinutes;
+	}
+
+	/**
+	 * Получает количество оставшихся рабочих минут в текущем дне (в указанной таймзоне)
+	 */
+	private getRemainingWorkingMinutesInDayInTimezone(date: Date, timezone: number): number {
+		const dateInTimezone = this.convertUTCToTimezone(date, timezone);
+		const hour = dateInTimezone.getUTCHours();
+		const minute = dateInTimezone.getUTCMinutes();
+		const currentTimeInMinutes = hour * 60 + minute;
+		const workEndInMinutes = this.WORK_END_HOUR * 60;
+
+		return Math.max(0, workEndInMinutes - currentTimeInMinutes);
+	}
+
+	/**
+	 * Получает начало следующего рабочего дня (в указанной таймзоне)
+	 */
+	private getNextWorkingDayStartInTimezone(date: Date, timezone: number): Date {
+		const dateInTimezone = this.convertUTCToTimezone(date, timezone);
+		const nextDayInTimezone = new Date(dateInTimezone.getTime());
+		nextDayInTimezone.setUTCDate(nextDayInTimezone.getUTCDate() + 1);
+		nextDayInTimezone.setUTCHours(this.WORK_START_HOUR, 0, 0, 0);
+
+		// Конвертируем обратно в UTC для проверки
+		let nextDayUTC = this.convertTimezoneToUTC(nextDayInTimezone, timezone);
+
+		// Если следующий день не рабочий, ищем следующий рабочий день
+		while (!this.isWorkingDayInTimezone(nextDayUTC, timezone)) {
+			nextDayInTimezone.setUTCDate(nextDayInTimezone.getUTCDate() + 1);
+			nextDayUTC = this.convertTimezoneToUTC(nextDayInTimezone, timezone);
+		}
+
+		return nextDayUTC;
 	}
 
 	/**
@@ -206,63 +282,6 @@ export class PeriodService {
 		}
 
 		return nextDay;
-	}
-
-	/**
-	 * Конвертирует дату в указанный часовой пояс
-	 */
-	private convertToTimezone(date: Date, timezone?: string | number): Date {
-		if (!timezone) {
-			return new Date(date); // Московское время по умолчанию
-		}
-
-		if (typeof timezone === 'number') {
-			// Если передано смещение в часах (например, 10 для Хабаровска)
-			const utcDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-			const targetOffset = timezone * 60; // конвертируем в минуты
-			return new Date(utcDate.getTime() + targetOffset * 60000);
-		} else {
-			// Если передана строка часового пояса (например, 'Asia/Vladivostok')
-			try {
-				// Простой подход: конвертируем через строку
-				const dateString = date.toLocaleString('en-US', { timeZone: timezone });
-				return new Date(dateString);
-			} catch {
-				console.warn(
-					`Не удалось конвертировать в часовой пояс ${timezone}, используем московское время`,
-				);
-				return new Date(date);
-			}
-		}
-	}
-
-	/**
-	 * Конвертирует дату из указанного часового пояса обратно в московское время
-	 */
-	private convertFromTimezone(date: Date, timezone?: string | number): Date {
-		if (!timezone) {
-			return new Date(date); // Московское время по умолчанию
-		}
-
-		const utcDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-
-		if (typeof timezone === 'number') {
-			// Если передано смещение в часах
-			const targetOffset = timezone * 60;
-			return new Date(utcDate.getTime() - targetOffset * 60000);
-		} else {
-			// Если передана строка часового пояса
-			try {
-				// Простой подход: конвертируем обратно через строку
-				const dateString = date.toLocaleString('en-US', { timeZone: 'Europe/Moscow' });
-				return new Date(dateString);
-			} catch {
-				console.warn(
-					`Не удалось конвертировать из часового пояса ${timezone}, используем московское время`,
-				);
-				return new Date(date);
-			}
-		}
 	}
 
 	private getDayOfYear(date: Date): number {

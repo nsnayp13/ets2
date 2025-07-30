@@ -38,14 +38,16 @@ export class PeriodService {
 		);
 	}
 
-	createDate(date: Date, timezone?: number) {
-		const utcTime = date.getTime() - (date.getTimezoneOffset() + timezone * 60) * 60000;
-		return this.utc(new Date(utcTime));
+	constructDate(date: Date, timezone: number) {
+		const utcTime =
+			date.getTime() + (timezone - Math.abs(date.getTimezoneOffset() / 60)) * 60 * 60000;
+		return new Date(utcTime);
 	}
 
-	destructDate(date: Date, timezone?: number) {
-		const utcTime = date.getTime() - (date.getTimezoneOffset() + timezone * 60) * 60000;
-		return this.utc(new Date(utcTime));
+	destructDate(date: Date, timezone: number) {
+		const utcTime =
+			date.getTime() + (-timezone + Math.abs(date.getTimezoneOffset() / 60)) * 60 * 60000;
+		return new Date(utcTime);
 	}
 
 	toDate(period: Period): [Date, Date] {
@@ -107,17 +109,16 @@ export class PeriodService {
 	 * @param timezone - часовой пояс в формате 'Asia/Vladivostok' или смещение в часах (по умолчанию московское время)
 	 * @returns новая дата с учетом рабочих дней и времени
 	 */
-	addWorkingMinutes(
-		minutes: number,
-		dateStart: Date = new Date(),
-		timezone?: string | number,
-	): Date {
+	addWorkingMinutes(minutes: number, dateStart: Date = new Date(), timezone?: number): Date {
 		if (minutes <= 0) {
 			return new Date(dateStart);
 		}
-
+		// console.log('dateStart', dateStart);
 		// Конвертируем дату в указанный часовой пояс
-		let currentDate = this.createDate(dateStart);
+		let currentDate = this.constructDate(dateStart, timezone);
+		// console.log('constructDate', currentDate);
+		// console.log('constructDateHours', currentDate.getHours());
+		// console.log('constructDateDate', currentDate.getDate());
 		let remainingMinutes = minutes;
 
 		// Если текущее время вне рабочих часов, переходим к следующему рабочему дню
@@ -145,9 +146,11 @@ export class PeriodService {
 				currentDate = this.getNextWorkingDayStart(currentDate);
 			}
 		}
+		//		return currentDate;
 
 		// Конвертируем обратно в московское время для возврата
-		return this.convertFromTimezone(currentDate, timezone);
+		//console.log('currentDate', currentDate);
+		return currentDate;
 	}
 
 	/**

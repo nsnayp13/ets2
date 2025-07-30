@@ -30,7 +30,7 @@ export class WorkTimeController {
 	@ApiQuery({
 		name: 'timezone',
 		required: false,
-		type: String,
+		type: Number,
 		description:
 			'Часовой пояс в формате смещения (например, 10 для UTC+10) или строки (например, Asia/Vladivostok). Если не указан, используется московское время',
 		example: 10,
@@ -48,17 +48,13 @@ export class WorkTimeController {
 	async addWorkingMinutes(
 		@Query('minutes') minutes: number,
 		@Query('startDate') startDate?: string,
-		@Query('timezone') timezone?: string | number,
+		@Query('timezone') timezone?: number,
 	): Promise<Date> {
 		// Парсим startDate если она передана
 		const date = startDate ? new Date(startDate) : new Date();
-
-		// Парсим timezone если он передан как строка числа
-		let parsedTimezone: string | number | undefined = timezone;
-		if (typeof timezone === 'string' && !isNaN(Number(timezone))) {
-			parsedTimezone = Number(timezone);
-		}
-
-		return this.periodService.addWorkingMinutes(minutes, date, parsedTimezone);
+		console.log(date, minutes, timezone);
+		const r = this.periodService.addWorkingMinutes(minutes, date, timezone);
+		console.log(r);
+		return r;
 	}
 }

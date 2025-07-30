@@ -1,9 +1,12 @@
-import { EntityRepository, wrap } from '@mikro-orm/postgresql';
+import { EntityManager, EntityRepository, wrap } from '@mikro-orm/postgresql';
 import { OutboxTaskEntity } from '../domain/outbox-task.entity';
 import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class OutboxTaskRepository extends EntityRepository<OutboxTaskEntity> {
+	constructor(em: EntityManager) {
+		super(em, OutboxTaskEntity); // Инициализируем EntityManager
+	}
 	async save(entity: OutboxTaskEntity): Promise<OutboxTaskEntity> {
 		if (entity.id) {
 			const existing = await this.em.findOne(OutboxTaskEntity, entity.id);
@@ -13,23 +16,26 @@ export class OutboxTaskRepository extends EntityRepository<OutboxTaskEntity> {
 				return existing;
 			}
 		}
-
 		await this.em.persistAndFlush(entity);
 		return entity;
 	}
 
 	async getLastRecordDate(): Promise<Date | null> {
-		const qb = this.em.createQueryBuilder(OutboxTaskEntity, 'o');
+		const connection = this.em.getConnection();
+		const result = await connection.execute(
+			'SELECT MAX(date_create) as "latestDate" FROM outbox_tasks',
+		);
 
-		const result = await qb
-			.select(['max(o.dateCreate) as latestDate'])
-			.execute<{ latestDate: Date | null }[]>();
-
-		return result?.[0]?.latestDate ? new Date(result[0].latestDate) : null;
+		return result[0]?.latestDate ? new Date(result[0].latestDate) : null;
 	}
 
 	async createBatch(tasks: Partial<OutboxTaskEntity>[]): Promise<void> {
-		const entities = tasks.map(task => this.em.create(OutboxTaskEntity, task));
+		const entities = tasks.map(task => {
+			const entity = new OutboxTaskEntity();
+			wrap(entity).assign(task);
+			return entity;
+		});
+
 		await this.em.persistAndFlush(entities);
 	}
 }

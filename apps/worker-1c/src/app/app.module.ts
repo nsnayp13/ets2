@@ -21,6 +21,15 @@ import { OneSProcessor } from './1c.processor';
 		}),
 		BullModule.registerQueue({
 			name: BULL_QUEUES.ONE_S,
+			defaultJobOptions: {
+				removeOnComplete: 150,
+				removeOnFail: 100,
+				attempts: 5,
+				backoff: {
+					type: 'exponential',
+					delay: 30000,
+				},
+			},
 		}),
 	],
 	controllers: [],

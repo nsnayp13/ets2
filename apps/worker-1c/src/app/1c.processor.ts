@@ -6,12 +6,16 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { ODataService, OutboxTaskService } from '@ets/service';
 import { Process } from '@nestjs/bull';
+import { EntityManager } from '@mikro-orm/postgresql';
 
-@Processor(BULL_QUEUES.ONE_S)
+@Processor(BULL_QUEUES.ONE_S, {
+	concurrency: 1,
+})
 export class OneSProcessor extends WorkerHost {
 	private logger = new Logger(OneSProcessor.name);
 
 	constructor(
+		private em: EntityManager,
 		private outboxTaskService: OutboxTaskService,
 		private odataService: ODataService,
 		@InjectQueue(BULL_QUEUES.ONE_S) private oneSQueue: Queue,
@@ -19,38 +23,24 @@ export class OneSProcessor extends WorkerHost {
 		super();
 	}
 
-	@Cron(CronExpression.EVERY_SECOND)
+	@Cron(CronExpression.EVERY_5_SECONDS)
 	async scheduleSync() {
-		const job = await this.oneSQueue.add(
-			'sync-stock-tasks',
-			{},
-			{
-				removeOnComplete: true,
-				attempts: 3,
-				backoff: { type: 'exponential', delay: 5000 },
-			},
-		);
-		this.logger.debug(`sheduleSync: Job ${job.id} added`);
+		await this.oneSQueue.add('add-register-tasks', {});
 	}
 	@CreateRequestContext()
-	@Process('sync-stock-tasks')
+	@Process('add-register-tasks')
 	async process(job: Job): Promise<{ success: boolean; count: number }> {
 		const jobId = job.id;
 		const startTime = Date.now();
 		this.logger.log(startTime);
-		this.logger.log(`[Job ${jobId}] Starting stock synchronization`);
+		this.logger.log(`[Job ${jobId}] Starting register synchronization`);
 
 		try {
-			// 1. Конфигурационные параметры
-			const warehouseKey = '91889715-4212-11e8-80ef-00155d0a0c03';
-			const fallbackMinutes = 10;
-
-			// 2. Получаем последнюю дату задачи
-			const lastDate = await this.getLastTaskDate(fallbackMinutes);
-			this.logger.debug(`[Job ${jobId}] Using last date: ${lastDate.toISOString()}`);
+			// 2. Получаем последнюю дату записи
+			const lastDate = await this.outboxTaskService.getLastTask();
 
 			// 3. Получаем данные из OData
-			const records = await this.odataService.getStockRecords(warehouseKey, lastDate);
+			const records = await this.odataService.getRegisterRecords(lastDate);
 
 			this.logger.log(`[Job ${jobId}] Received ${records.length} records from OData`);
 
@@ -75,26 +65,6 @@ export class OneSProcessor extends WorkerHost {
 		}
 	}
 
-	private async getLastTaskDate(fallbackMinutes: number): Promise<Date> {
-		try {
-			const lastDate = await this.outboxTaskService.getLastTask();
-
-			if (lastDate) {
-				this.logger.debug(`Found last task date: ${lastDate.toISOString()}`);
-				return lastDate;
-			}
-
-			// Если нет задач, используем фолбэк
-			const fallbackDate = new Date(Date.now() - fallbackMinutes * 60 * 1000);
-			this.logger.debug(`No tasks found, using fallback: ${fallbackDate.toISOString()}`);
-			return fallbackDate;
-		} catch (error) {
-			this.logger.error('Error fetching last task date', error);
-			// Возвращаем консервативное значение при ошибке
-			return new Date(Date.now() - 24 * 60 * 60 * 1000); // 24 часа назад
-		}
-	}
-
 	private async createOutboxTasks(jobId: string, records: any[]): Promise<void> {
 		const batchSize = 100;
 		let createdCount = 0;
@@ -109,7 +79,7 @@ export class OneSProcessor extends WorkerHost {
 			try {
 				const tasks = batch.map(record => ({
 					name: `AccumulationRegister_ОстаткиТоваровКомпании`,
-					dateCreated: new Date(record.Period),
+					dateCreate: new Date(record.Period),
 				}));
 
 				await this.outboxTaskService.createBatch(tasks);

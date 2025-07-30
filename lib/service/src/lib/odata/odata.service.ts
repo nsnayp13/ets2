@@ -3,14 +3,6 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { AxiosRequestConfig } from 'axios';
 
-interface ODataQueryParams {
-	top?: number;
-	filter?: string;
-	orderby?: string;
-	select?: string[];
-	format?: 'json';
-}
-
 @Injectable()
 export class ODataService {
 	private readonly logger = new Logger(ODataService.name);
@@ -20,16 +12,27 @@ export class ODataService {
 		this.auth = 'Basic ' + Buffer.from(`admin:123`).toString('base64');
 	}
 
-	async getStockRecords(warehouseKey: string, lastDate: Date): Promise<any[]> {
-		const query: ODataQueryParams = {
-			top: 500, // Пагинация по 500 записей
-			format: 'json',
-			filter: this.buildFilter(warehouseKey, lastDate),
-			orderby: 'Period desc',
-			select: ['Period', 'id', 'Номенклатура_Key', 'Количество'],
-		};
+	async getRegisterRecords(lastDate: Date): Promise<any[]> {
+		//const url = `http://10.0.20.157/alfaavto_prodservis/odata/standard.odata/AccumulationRegister_%D0%9E%D1%81%D1%82%D0%B0%D1%82%D0%BA%D0%B8%D0%A2%D0%BE%D0%B2%D0%B0%D1%80%D0%BE%D0%B2%D0%9A%D0%BE%D0%BC%D0%BF%D0%B0%D0%BD%D0%B8%D0%B8_RecordType?$top=100&$format=json&$filter=%D0%A1%D0%BA%D0%BB%D0%B0%D0%B4%D0%9A%D0%BE%D0%BC%D0%BF%D0%B0%D0%BD%D0%B8%D0%B8_Key%20eq%20guid%2791889715-4212-11e8-80ef-00155d0a0c03%27%20andPeriod%20le%20datetime%27${lastDate.toISOString().split('T')[0]}%27&$select=Period&$orderby=Period%20desc`;
 
-		const url = this.buildUrl('AccumulationRegister_ОстаткиТоваровКомпании_RecordType', query);
+		const formattedDate = lastDate.toISOString().replace('Z', '');
+
+		// Формируем фильтр с правильным синтаксисом
+		const filter = [
+			"СкладКомпании_Key eq guid'91889715-4212-11e8-80ef-00155d0a0c03'",
+			`Period gt datetime'${formattedDate}'`,
+		].join(' and ');
+
+		const encodedFilter = encodeURIComponent(filter);
+
+		const url =
+			`http://10.0.20.157/alfaavto_prodservis/odata/standard.odata/` +
+			`AccumulationRegister_ОстаткиТоваровКомпании_RecordType?` +
+			`$top=10&` +
+			`$format=json&` +
+			`$filter=${encodedFilter}&` +
+			`$select=Period&` +
+			`$orderby=Period asc`;
 
 		const config: AxiosRequestConfig = {
 			method: 'get',
@@ -40,27 +43,6 @@ export class ODataService {
 
 		this.logger.debug(`Fetching OData from ${url}`);
 		return this.fetchWithPagination(config);
-	}
-
-	private buildFilter(warehouseKey: string, lastDate: Date): string {
-		const formattedDate = lastDate.toISOString().split('.')[0] + 'Z';
-		return [
-			`СкладКомпании_Key eq guid'${warehouseKey}'`,
-			`Period gt datetime'${formattedDate}'`,
-		].join(' and ');
-	}
-
-	private buildUrl(entity: string, params: ODataQueryParams): string {
-		const baseUrl = `http://10.0.20.157/alfaavto_prodservis/odata/standard.odata`;
-		const url = new URL(`${baseUrl}/${entity}`);
-
-		if (params.top) url.searchParams.append('$top', params.top.toString());
-		if (params.filter) url.searchParams.append('$filter', params.filter);
-		if (params.orderby) url.searchParams.append('$orderby', params.orderby);
-		if (params.format) url.searchParams.append('$format', params.format);
-		if (params.select) url.searchParams.append('$select', params.select.join(','));
-
-		return url.toString();
 	}
 
 	private async fetchWithPagination(config: AxiosRequestConfig): Promise<any[]> {

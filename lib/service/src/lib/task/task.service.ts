@@ -21,6 +21,7 @@ import { TaskQb } from './task.qb';
 import { removeTZ, diffInMinutes, asMoscowDate } from '../utils/date.utils';
 import { AccountEntity } from '../account/account.entity';
 import { AccountRepository } from '../account/account.repository';
+import { PeriodService } from '../utils/period.service';
 
 export class TaskFilterParams {
 	@Transform(({ value }) =>
@@ -55,6 +56,7 @@ export class TaskService {
 		private productService: ProductService,
 		private taskQb: TaskQb,
 		private accountRepo: AccountRepository,
+		private periodService: PeriodService,
 	) {}
 
 	async findByParams(params: TaskFilterParams): Promise<TaskEntity[]> {
@@ -235,20 +237,24 @@ export class TaskService {
 		const owner = this.userService.getRepo().getReference(37);
 		const entityType = await this.taskTypeRepo.findOneOrFail(2);
 		const department = account.client.department as PartnerEntity;
-		const dateWaitEnd = this.addWorkHours(department?.timezone || 0, WORK_HOURS);
+		const dateWaitEnd = this.periodService.addWorkingMinutes(
+			WORK_HOURS,
+			new Date(),
+			department?.timezone + 3,
+		); //this.addWorkHours(department?.timezone || 0, WORK_HOURS);
 		const task = new TaskEntity();
 		task.user = responsible;
 		task.owner = owner;
 		task.entityId = account.id.toString();
 		task.entityType = entityType;
-		task.dateCreate = removeTZ(new Date());
-		task.dateStart = removeTZ(new Date());
-		task.dateDeadline = removeTZ(dateWaitEnd);
+		task.dateCreate = new Date();
+		task.dateStart = new Date();
+		task.dateDeadline = dateWaitEnd;
 		task.content = content;
 		task.title = title;
 		task.typeId = 2;
 		task.type = 'brand';
-		task.dateWaitEnd = removeTZ(dateWaitEnd);
+		task.dateWaitEnd = dateWaitEnd;
 		return task;
 	};
 

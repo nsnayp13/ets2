@@ -38,6 +38,16 @@ export class PeriodService {
 		);
 	}
 
+	createDate(date: Date, timezone?: number) {
+		const utcTime = date.getTime() - (date.getTimezoneOffset() + timezone * 60) * 60000;
+		return this.utc(new Date(utcTime));
+	}
+
+	destructDate(date: Date, timezone?: number) {
+		const utcTime = date.getTime() - (date.getTimezoneOffset() + timezone * 60) * 60000;
+		return this.utc(new Date(utcTime));
+	}
+
 	toDate(period: Period): [Date, Date] {
 		const now = new Date();
 		const start = new Date();
@@ -107,7 +117,7 @@ export class PeriodService {
 		}
 
 		// Конвертируем дату в указанный часовой пояс
-		let currentDate = this.convertToTimezone(dateStart, timezone);
+		let currentDate = this.createDate(dateStart);
 		let remainingMinutes = minutes;
 
 		// Если текущее время вне рабочих часов, переходим к следующему рабочему дню

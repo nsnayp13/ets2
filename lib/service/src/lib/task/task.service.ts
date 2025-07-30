@@ -230,7 +230,7 @@ export class TaskService {
 		const account = await this.accountRepo.findByIdWithClient(accountRes.id);
 		const responsible = account.client.responsible as UserEntity;
 		if (responsible.isFake) return false;
-		const WORK_HOURS = 2;
+		const WORK_HOURS = 2 * 60;
 		content =
 			content +
 			`Посмотреть пробои за сегодня, позвонить клиенту. \n<a href="http://old.etsgroup.ru/admin/hitdeal?hit_id=${hit.id}"  target="_blank">Посмотреть пробои</a>`;
@@ -247,17 +247,39 @@ export class TaskService {
 		task.owner = owner;
 		task.entityId = account.id.toString();
 		task.entityType = entityType;
-		task.dateCreate = new Date();
-		task.dateStart = new Date();
-		task.dateDeadline = dateWaitEnd;
+		task.dateCreate = this.utc(new Date());
+		task.dateCreateTz = new Date();
+		task.dateDeadlineTz = dateWaitEnd;
+		task.dateStart = this.utc(new Date());
+		task.dateDeadline = this.utc(dateWaitEnd);
 		task.content = content;
 		task.title = title;
 		task.typeId = 2;
 		task.type = 'brand';
-		task.dateWaitEnd = dateWaitEnd;
+		task.dateWaitEnd = this.utc(dateWaitEnd);
 		return task;
 	};
+	utc(date: Date): Date {
+		const localHours = date.getHours();
+		const localMinutes = date.getMinutes();
+		const localSeconds = date.getSeconds();
+		const localMilliseconds = date.getMilliseconds();
 
+		// Создаем новую дату в UTC, но с локальным временем
+		const utcDate = new Date(
+			Date.UTC(
+				date.getFullYear(),
+				date.getMonth(),
+				date.getDate(),
+				localHours,
+				localMinutes,
+				localSeconds,
+				localMilliseconds,
+			),
+		);
+
+		return utcDate;
+	}
 	/** Задача пробоя по спец группе */
 	processProductSpecialGroup = async (hit: HitEntity): Promise<TaskEntity | false> => {
 		if (!hit.text || hit.text === '' || hit.user) return false;

@@ -5,7 +5,7 @@ import { Injectable } from '@nestjs/common';
 @Injectable()
 export class OutboxTaskRepository extends EntityRepository<OutboxTaskEntity> {
 	constructor(em: EntityManager) {
-		super(em, OutboxTaskEntity); // Инициализируем EntityManager
+		super(em, OutboxTaskEntity);
 	}
 	async save(entity: OutboxTaskEntity): Promise<OutboxTaskEntity> {
 		if (entity.id) {

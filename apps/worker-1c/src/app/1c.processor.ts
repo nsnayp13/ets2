@@ -25,6 +25,13 @@ export class OneSProcessor extends WorkerHost {
 
 	@Cron(CronExpression.EVERY_5_SECONDS)
 	async scheduleSync() {
+		const jobCounts = await this.oneSQueue.getJobCounts();
+
+		if (jobCounts.waiting < 1) {
+			await this.oneSQueue.add('add-register-tasks', {});
+		} else {
+			this.logger.warn('Queue is full. Skipping task addition');
+		}
 		await this.oneSQueue.add('add-register-tasks', {});
 	}
 	@CreateRequestContext()

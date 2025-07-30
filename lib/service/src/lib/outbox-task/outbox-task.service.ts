@@ -19,7 +19,6 @@ export class OutboxTaskService {
 	}
 
 	async createBatch(tasks: Partial<OutboxTaskEntity>[]): Promise<void> {
-		console.log('Tasks', tasks);
 		await this.outboxTaskRepository.createBatch(tasks);
 	}
 

@@ -36,6 +36,7 @@ import { BasketResolver } from './resolver/basket.resolver';
 import { ClientController } from './controller/client.controller';
 import { ContractorController } from './controller/contractor.controller';
 import { DepartmentController } from './controller/department.controller';
+import { WorkTimeController } from './controller/work-time.controller';
 import { AuthService } from './jwt/auth.service';
 import { JwtModule } from '@nestjs/jwt';
 import { jwtConstants } from './jwt/constants';
@@ -120,6 +121,7 @@ import { RefundRequestResolver } from './resolver/refund-request.resolver';
 		DepartmentController,
 		LoyaltyController,
 		EventController,
+		WorkTimeController,
 	],
 	providers: [
 		AuthService,

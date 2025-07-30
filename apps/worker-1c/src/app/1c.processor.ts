@@ -23,20 +23,21 @@ export class OneSProcessor extends WorkerHost {
 		super();
 	}
 
-	@Cron(CronExpression.EVERY_5_SECONDS)
+	@Cron(CronExpression.EVERY_SECOND)
 	async scheduleSync() {
 		const jobCounts = await this.oneSQueue.getJobCounts();
 
-		if (jobCounts.waiting < 1) {
+		if (jobCounts.waiting <= 0) {
 			await this.oneSQueue.add('add-register-tasks', {});
 		} else {
 			this.logger.warn('Queue is full. Skipping task addition');
 		}
-		await this.oneSQueue.add('add-register-tasks', {});
 	}
 	@CreateRequestContext()
 	@Process('add-register-tasks')
 	async process(job: Job): Promise<{ success: boolean; count: number }> {
+		await new Promise(resolve => setTimeout(resolve, 20000));
+
 		const jobId = job.id;
 		const startTime = Date.now();
 		this.logger.log(startTime);
@@ -44,7 +45,7 @@ export class OneSProcessor extends WorkerHost {
 
 		try {
 			// 2. Получаем последнюю дату записи
-			const lastDate = await this.outboxTaskService.getLastTask();
+			const lastDate = await this.outboxTaskService.getLastDateOfTask();
 
 			// 3. Получаем данные из OData
 			const records = await this.odataService.getRegisterRecords(lastDate);

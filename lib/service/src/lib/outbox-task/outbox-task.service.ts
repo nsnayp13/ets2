@@ -22,7 +22,7 @@ export class OutboxTaskService {
 		await this.outboxTaskRepository.createBatch(tasks);
 	}
 
-	async getLastTask(): Promise<Date | null> {
+	async getLastDateOfTask(): Promise<Date | null> {
 		return this.outboxTaskRepository.getLastRecordDate();
 	}
 }

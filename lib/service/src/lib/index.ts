@@ -269,3 +269,4 @@ export * from './order/basket-item-actuality.service';
 export * from './offer/offer.facade';
 
 export * from './outbox-task/outbox-task.service';
+export * from './outbox-task/repository/outbox-task.repository';

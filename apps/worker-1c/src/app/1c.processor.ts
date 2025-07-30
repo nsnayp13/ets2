@@ -5,6 +5,7 @@ import { Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { ODataService, OutboxTaskService } from '@ets/service';
+import { Process } from '@nestjs/bull';
 
 @Processor(BULL_QUEUES.ONE_S)
 export class OneSProcessor extends WorkerHost {
@@ -18,10 +19,9 @@ export class OneSProcessor extends WorkerHost {
 		super();
 	}
 
-	@Cron(CronExpression.EVERY_10_SECONDS)
+	@Cron(CronExpression.EVERY_SECOND)
 	async scheduleSync() {
-		this.logger.log('hi');
-		await this.oneSQueue.add(
+		const job = await this.oneSQueue.add(
 			'sync-stock-tasks',
 			{},
 			{
@@ -30,11 +30,14 @@ export class OneSProcessor extends WorkerHost {
 				backoff: { type: 'exponential', delay: 5000 },
 			},
 		);
+		this.logger.debug(`sheduleSync: Job ${job.id} added`);
 	}
 	@CreateRequestContext()
+	@Process('sync-stock-tasks')
 	async process(job: Job): Promise<{ success: boolean; count: number }> {
 		const jobId = job.id;
 		const startTime = Date.now();
+		this.logger.log(startTime);
 		this.logger.log(`[Job ${jobId}] Starting stock synchronization`);
 
 		try {

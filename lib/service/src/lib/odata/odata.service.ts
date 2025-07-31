@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { AxiosRequestConfig } from 'axios';
+import { OdataRegisterResponseDto } from './models/odata-register.response.model';
 
 @Injectable()
 export class ODataService {
@@ -12,7 +13,7 @@ export class ODataService {
 		this.auth = 'Basic ' + Buffer.from(`admin:123`).toString('base64');
 	}
 
-	async getRegisterRecords(lastDate: Date): Promise<any[]> {
+	async getRegisterRecords(lastDate: Date): Promise<OdataRegisterResponseDto[]> {
 		const formattedDate = new Date(
 			Date.UTC(
 				lastDate.getUTCFullYear(),
@@ -52,7 +53,9 @@ export class ODataService {
 		return this.fetchWithPagination(config);
 	}
 
-	private async fetchWithPagination(config: AxiosRequestConfig): Promise<any[]> {
+	private async fetchWithPagination(
+		config: AxiosRequestConfig,
+	): Promise<OdataRegisterResponseDto[]> {
 		let records: any[] = [];
 		let nextUrl: string | null = config.url || '';
 
@@ -66,12 +69,11 @@ export class ODataService {
 					const identityJson = { ...record };
 					delete identityJson.Period;
 					return {
-						Period: record.Period,
+						dateCreate: record.Period,
 						identityJson,
 					};
 				});
 
-				//	records = [...records, ...response.data.value];
 				records = [...records, ...transformedRecords];
 				nextUrl = response.data['@odata.nextLink'] || null;
 

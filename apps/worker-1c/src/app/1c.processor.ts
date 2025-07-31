@@ -4,7 +4,7 @@ import { BULL_QUEUES, PROCESS_NAMES } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { CreateRequestContext } from '@mikro-orm/core';
-import { ODataService, OutboxTaskService } from '@ets/service';
+import { OdataRegisterResponseDto, ODataService, OutboxTaskService } from '@ets/service';
 import { Process } from '@nestjs/bull';
 import { EntityManager } from '@mikro-orm/postgresql';
 
@@ -71,7 +71,10 @@ export class OneSProcessor extends WorkerHost {
 		}
 	}
 
-	private async createOutboxTasks(jobId: string, records: any[]): Promise<void> {
+	private async createOutboxTasks(
+		jobId: string,
+		records: OdataRegisterResponseDto[],
+	): Promise<void> {
 		const batchSize = 20;
 		let createdCount = 0;
 		let errorCount = 0;
@@ -85,7 +88,7 @@ export class OneSProcessor extends WorkerHost {
 			try {
 				const tasks = batch.map(record => ({
 					name: `AccumulationRegister_ОстаткиТоваровКомпании`,
-					dateCreate: new Date(record.Period),
+					dateCreate: new Date(record.dateCreate),
 					identityJson: record.identityJson,
 				}));
 
@@ -109,17 +112,20 @@ export class OneSProcessor extends WorkerHost {
 		this.logger.log(`[Job ${jobId}] Tasks created: ${createdCount}, errors: ${errorCount}`);
 	}
 
-	private async saveTasksIndividually(records: any[], jobId: string): Promise<void> {
+	private async saveTasksIndividually(
+		records: OdataRegisterResponseDto[],
+		jobId: string,
+	): Promise<void> {
 		for (const [index, record] of records.entries()) {
 			try {
 				await this.outboxTaskService.createOutboxTask(
 					`AccumulationRegister_ОстаткиТоваровКомпании`,
-					new Date(record.Period),
+					new Date(record.dateCreate),
 					record.identityJson,
 				);
 			} catch (error) {
 				this.logger.error(
-					`[Job ${jobId}] Failed to create task for record ${record.id} (index ${index}): ${error.message}`,
+					`[Job ${jobId}] Failed to create task for record ${record} (index ${index}): ${error.message}`,
 				);
 			}
 		}

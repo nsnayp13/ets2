@@ -263,10 +263,14 @@ export * from './ya-direct/ya-direct-ads';
 // export { Item } from './lib/entity/Item';
 export * from './product/short-name/product-short-name';
 
-export * from './odata/odata.service';
 export * from './bitrix/bitrix.service';
 export * from './order/basket-item-actuality.service';
 export * from './offer/offer.facade';
 
+//Outbox
 export * from './outbox-task/outbox-task.service';
 export * from './outbox-task/repository/outbox-task.repository';
+
+//Odata
+export * from './odata/odata.service';
+export * from './odata/models/odata-register.response.model';

@@ -34,8 +34,9 @@ import { LoyaltyService } from './loyalty/loyalty.service';
 import { ProductService } from './product/product.service';
 import { TaskService } from './task/task.service';
 import { WarehouseOrderService } from './alfa-avto/warehouse-order.service';
-
+import { OdataService } from './odata/odata.service';
 import { ItemService } from './order/item.service';
+import { OutboxTaskService } from './outbox-task/outbox-task.service';
 
 // Query Builders
 import { OfferQb } from './offer/offer.qb';
@@ -57,8 +58,6 @@ import { RefundRequestService } from './refund-request/refund-request.service';
 
 // Repositories
 import { OutboxTaskRepository } from './outbox-task/repository/outbox-task.repository';
-import { ODataService } from './odata/odata.service';
-import { OutboxTaskService } from './outbox-task/outbox-task.service';
 
 const repositories = [
 	{
@@ -102,7 +101,7 @@ const repositories = [
 		TaskService,
 		WarehouseOrderService,
 		RefundRequestService,
-		ODataService,
+		OdataService,
 		OutboxTaskService,
 
 		// Query Builders
@@ -155,7 +154,7 @@ const repositories = [
 		TaskService,
 		WarehouseOrderService,
 		RefundRequestService,
-		ODataService,
+		OdataService,
 		OutboxTaskService,
 
 		// Query Builders

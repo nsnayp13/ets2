@@ -5,8 +5,8 @@ import { AxiosRequestConfig } from 'axios';
 import { OdataRegisterResponseDto } from './models/odata-register.response.model';
 
 @Injectable()
-export class ODataService {
-	private readonly logger = new Logger(ODataService.name);
+export class OdataService {
+	private readonly logger = new Logger(OdataService.name);
 	private readonly auth: string;
 
 	constructor(private readonly httpService: HttpService) {
@@ -36,7 +36,6 @@ export class ODataService {
 		const url =
 			`http://10.0.20.157/alfaavto_prodservis/odata/standard.odata/` +
 			`AccumulationRegister_ОстаткиТоваровКомпании_RecordType?` +
-			`$top=20&` +
 			`$format=json&` +
 			`$filter=${encodedFilter}&` +
 			`$select=${encodeURIComponent(selectFields)}&` +

@@ -2,39 +2,26 @@ import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job, Queue } from 'bullmq';
 import { BULL_QUEUES, PROCESS_NAMES } from '@ets/config';
 import { Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
 import { CreateRequestContext } from '@mikro-orm/core';
-import { OdataRegisterResponseDto, ODataService, OutboxTaskService } from '@ets/service';
+import { OdataRegisterResponseDto, OdataService, OutboxTaskService } from '@ets/service';
 import { Process } from '@nestjs/bull';
 import { EntityManager } from '@mikro-orm/postgresql';
 
-@Processor(BULL_QUEUES.ONE_S, {
-	concurrency: 1,
-})
+@Processor(BULL_QUEUES.ONE_S)
 export class OneSProcessor extends WorkerHost {
 	private logger = new Logger(OneSProcessor.name);
 
 	constructor(
 		private em: EntityManager,
 		private outboxTaskService: OutboxTaskService,
-		private odataService: ODataService,
+		private OdataService: OdataService,
 		@InjectQueue(BULL_QUEUES.ONE_S) private oneSQueue: Queue,
 	) {
 		super();
 	}
 
-	@Cron(CronExpression.EVERY_5_SECONDS)
-	async scheduleSync() {
-		const jobCounts = await this.oneSQueue.getJobCounts();
-
-		if (jobCounts.waiting <= 0) {
-			await this.oneSQueue.add(PROCESS_NAMES.ADD_REGISTER_TASKS, {});
-		} else {
-			this.logger.warn('Queue is full. Skipping task addition');
-		}
-	}
 	@CreateRequestContext()
-	@Process(PROCESS_NAMES.ADD_REGISTER_TASKS)
+	@Process({ name: PROCESS_NAMES.ADD_REGISTER_TASKS, concurrency: 1 })
 	async process(job: Job): Promise<{ success: boolean; count: number }> {
 		const jobId = job.id;
 		const startTime = Date.now();
@@ -46,7 +33,7 @@ export class OneSProcessor extends WorkerHost {
 			const lastDate = await this.outboxTaskService.getLastDateOfTask();
 
 			// 3. Получаем данные из OData
-			const records = await this.odataService.getRegisterRecords(lastDate);
+			const records = await this.OdataService.getRegisterRecords(lastDate);
 
 			this.logger.log(`[Job ${jobId}] Received ${records.length} records from OData`);
 

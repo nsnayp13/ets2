@@ -4,7 +4,12 @@
 		<div class="cart-item-sum">Название: {{ item?.title }}</div>
 	</div>
 	<div class="cart-item-actions">
-		<button class="cart-item-btn" title="Выбрать" (click)="onSelect()">
+		<button
+			class="cart-item-btn"
+			[class.active]="isActiveBasket()"
+			title="Выбрать"
+			(click)="onSelect()"
+		>
 			<i class="fa fa-check"></i>
 		</button>
 		<button class="cart-item-btn" title="Редактировать"><i class="fa fa-pen"></i></button>

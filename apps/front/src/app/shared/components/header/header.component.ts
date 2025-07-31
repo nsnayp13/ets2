@@ -42,6 +42,7 @@ import { map } from 'rxjs/operators';
 import { AuthenticationService } from '../../../core/services/authentication.service';
 import { LoggerService } from '../../../core/services/logger.service';
 import { BasketSignalStore } from '../../../shared/signal-store/basket.signal-store';
+import { CartPageFacade } from '../../../pages/site/cart-page/cart-page.facade';
 
 @Component({
 	selector: 'ets-header',
@@ -99,9 +100,15 @@ export class HeaderComponent implements OnInit {
 	storeProfile = inject(ProfileGraphqlService);
 	localStorageSyncService = inject(LocalStorageSyncService);
 	basketSignalStore = inject(BasketSignalStore);
+	cartPageFacade = inject(CartPageFacade);
 
 	get price() {
 		return this.basketSignalStore.sum();
+	}
+
+	get totalCartQuantity() {
+		// Используем количество товаров из корзины (offers.length)
+		return this.cartPageFacade.offers().length;
 	}
 
 	userEmail$ = this.localStorageSyncService.userEmail;
@@ -155,7 +162,6 @@ export class HeaderComponent implements OnInit {
 	];
 	// submenu: [] для 2-го уровня
 
-	quantity = 1;
 	isPopupOpen = false;
 
 	togglePopup() {

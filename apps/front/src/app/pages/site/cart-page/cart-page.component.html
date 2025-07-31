@@ -1,7 +1,7 @@
 <div class="cart-page-layout">
 	<div class="cart-sidebar-wrapper">
 		<lib-sidebar [width]="sidebarWidth">
-			<ets-cart [baskets]="baskets()"></ets-cart>
+			<ets-cart [baskets]="baskets()" [offers]="offers()"></ets-cart>
 		</lib-sidebar>
 	</div>
 	<div class="cart-content">
@@ -13,7 +13,11 @@
 		</ng-container>
 		<ng-container *ngIf="offers().length > 0">
 			<ng-container *ngFor="let offer of offers(); let offerIndex = index">
-				<ets-offer-item [offer]="offer" [isCartPage]="true"></ets-offer-item>
+				<ets-offer-item
+					[offer]="offer"
+					[isCartPage]="true"
+					[showAddToCartButton]="false"
+				></ets-offer-item>
 			</ng-container>
 		</ng-container>
 	</div>

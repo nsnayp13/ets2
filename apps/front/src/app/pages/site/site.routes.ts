@@ -33,10 +33,6 @@ export const siteRoutes: Route[] = [
 		resolve: { brands: BrandsResolver },
 	},
 	{
-		path: 'basket',
-		loadComponent: () => import('./basket/basket.component').then(m => m.BasketComponent),
-	},
-	{
 		path: 'orders',
 		canActivate: [AuthGuard],
 		loadComponent: () =>

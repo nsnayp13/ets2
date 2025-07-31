@@ -22,4 +22,13 @@ export class CartItemComponent {
 		const id = Number(this.item.id);
 		this.localStorage.setItem('basketActiveId', id);
 	}
+
+	/**
+	 * Проверяет, является ли текущая корзина активной
+	 */
+	isActiveBasket(): boolean {
+		if (!this.item?.id) return false;
+		const activeBasketId = this.localStorageSyncService.basketActiveId();
+		return Number(this.item.id) === activeBasketId;
+	}
 }

@@ -50,6 +50,10 @@ export class BasketFacade {
 		return this.basketSignalStore.sum;
 	}
 
+	get totalCartQuantity() {
+		return this.basketSignalStore.totalCartQuantity;
+	}
+
 	/**
 	 * Создание новой корзины
 	 */
@@ -105,7 +109,7 @@ export class BasketFacade {
 					const success = result.data?.addItemToBasket;
 					if (success) {
 						this.notificationService.addToast('Товар добавлен в корзину', 'ok');
-						this.basketUpdated.set(this.basketUpdated() + 1);
+						this.basketUpdated.set(this.basketUpdated() + 1); // Trigger update
 					} else {
 						this.notificationService.addToast('Ошибка добавления товара', 'error');
 					}
@@ -132,6 +136,9 @@ export class BasketFacade {
 					const success = result.data?.basketRemoveItem;
 					if (success) {
 						this.notificationService.addToast('Товар удален из корзины', 'ok');
+						// Удаляем товар из состояния добавленных товаров
+						this.localStorageSyncService.removeAddedItem(input.offerId);
+						// Обновляем сигнал только при успешном удалении
 						this.basketUpdated.set(this.basketUpdated() + 1);
 					} else {
 						this.notificationService.addToast('Ошибка удаления товара', 'error');

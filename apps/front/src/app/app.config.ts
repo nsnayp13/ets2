@@ -60,6 +60,7 @@ import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { HttpLink } from 'apollo-angular/http';
 import { NGX_ECHARTS_CONFIG } from 'ngx-echarts';
 import { AuthenticationService } from './core/services/authentication.service';
+import { LocalStorageSyncService } from './core/services/local-storage-sync.service';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -77,8 +78,15 @@ export const appConfig: ApplicationConfig = {
 		},
 		{
 			provide: APP_INITIALIZER,
-			useFactory: (authService: AuthenticationService) => () => authService.init(),
-			deps: [AuthenticationService],
+			useFactory:
+				(authService: AuthenticationService, localStorageSync: LocalStorageSyncService) =>
+				() => {
+					authService.init();
+					// Инициализируем LocalStorageSyncService для загрузки состояния из localStorage
+					localStorageSync.syncProductOfferFromStorage();
+					localStorageSync.syncAddedItemsFromStorage();
+				},
+			deps: [AuthenticationService, LocalStorageSyncService],
 			multi: true,
 		},
 		{ provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },

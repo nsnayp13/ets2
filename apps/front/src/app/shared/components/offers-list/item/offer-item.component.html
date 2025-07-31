@@ -101,20 +101,54 @@
 			</div>
 
 			<!-- 7. Input + cart -->
-			<div class="flex items-center ml-auto">
+			<div
+				class="flex items-center ml-auto"
+				[class]="
+					enableAddedState && isAddedToCart()
+						? 'flex items-center ml-auto bg-red-500 rounded-md overflow-hidden'
+						: 'flex items-center ml-auto'
+				"
+			>
 				<input
-					type="number"
-					[value]="offer.basketItem?.quantity || 1"
-					min="1"
+					#qtyInput
+					type="text"
+					[value]="inputQuantity()"
 					class="w-12 h-8 border border-gray-300 text-center rounded-l text-black-500"
+					[class.hidden]="enableAddedState && isAddedToCart()"
+					(input)="isCartPage ? onCartQuantityChange($event) : onQuantityInput($event)"
+					(blur)="!isCartPage ? onQuantityBlur($event) : null"
 				/>
 				<button
-					class="bg-gray-300 hover:bg-gray-400 w-8 h-8 flex items-center justify-center rounded-r"
+					*ngIf="showAddToCartButton"
+					class="w-8 h-8 flex items-center justify-center rounded-r"
+					[class]="
+						enableAddedState && isAddedToCart()
+							? 'bg-red-500 text-white hover:bg-red-600'
+							: 'bg-gray-300 hover:bg-gray-400'
+					"
 					type="button"
-					(click)="addItemToActiveBasket()"
+					(click)="
+						addItemToActiveBasket(
+							offer.id,
+							0,
+							offer.prices.price,
+							getQuantity(qtyInput.value)
+						)
+					"
 				>
-					<i class="fa fa-shopping-cart"></i>
+					<i
+						class="fa"
+						[class.fa-shopping-cart]="!isAddedToCart()"
+						[class.fa-times]="enableAddedState && isAddedToCart()"
+					></i>
 				</button>
+				<!-- Количество добавленных товаров -->
+				<div
+					*ngIf="enableAddedState && isAddedToCart() && addedQuantity() > 0"
+					class="ml-2 quantity-badge"
+				>
+					{{ addedQuantity() }}
+				</div>
 				<!-- Иконка удаления для страницы корзины -->
 				<button
 					*ngIf="isCartPage"

@@ -6,6 +6,7 @@ import {
 	ADD_ITEM_TO_BASKET,
 	CREATE_BASKET,
 	REMOVE_ITEM_FROM_BASKET,
+	UPDATE_ITEM_QUANTITY,
 } from '../graphql/basket/basket.mutations';
 import { BasketModel } from '@common/back-gql/graphql';
 import { BasketSignalStore } from '../signal-store/basket.signal-store';
@@ -29,6 +30,12 @@ export interface AddItemToBasketInput {
 export interface RemoveItemFromBasketInput {
 	basketId: number;
 	offerId: number;
+}
+
+export interface UpdateItemQuantityInput {
+	basketId: number;
+	offerId: number;
+	qty: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -142,6 +149,33 @@ export class BasketFacade {
 						this.basketUpdated.set(this.basketUpdated() + 1);
 					} else {
 						this.notificationService.addToast('Ошибка удаления товара', 'error');
+					}
+					return success || false;
+				}),
+			);
+	}
+
+	/**
+	 * Обновление количества товара в корзине
+	 */
+	updateItemQuantity(input: UpdateItemQuantityInput): Observable<boolean> {
+		return this.apollo
+			.mutate<{ basketUpdateItemQuantity: boolean }>({
+				mutation: UPDATE_ITEM_QUANTITY,
+				variables: input,
+				fetchPolicy: 'network-only',
+			})
+			.pipe(
+				map(result => {
+					const success = result.data?.basketUpdateItemQuantity;
+					if (success) {
+						this.notificationService.addToast('Количество товара обновлено', 'ok');
+						this.basketUpdated.set(this.basketUpdated() + 1); // Trigger update
+					} else {
+						this.notificationService.addToast(
+							'Ошибка обновления количества товара',
+							'error',
+						);
 					}
 					return success || false;
 				}),

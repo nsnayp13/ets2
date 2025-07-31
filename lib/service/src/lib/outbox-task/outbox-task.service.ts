@@ -11,10 +11,11 @@ export class OutboxTaskService {
 		private outboxTaskRepository: OutboxTaskRepository,
 		private readonly em: EntityManager,
 	) {}
-	async createOutboxTask(name: string, date: Date): Promise<void> {
+	async createOutboxTask(name: string, date: Date, identityJson: object): Promise<void> {
 		const newTask = new OutboxTaskEntity();
 		newTask.name = name;
 		newTask.dateCreate = date;
+		newTask.identityJson = identityJson;
 		await this.outboxTaskRepository.save(newTask);
 	}
 

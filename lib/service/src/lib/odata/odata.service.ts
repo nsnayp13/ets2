@@ -35,7 +35,7 @@ export class ODataService {
 		const url =
 			`http://10.0.20.157/alfaavto_prodservis/odata/standard.odata/` +
 			`AccumulationRegister_ОстаткиТоваровКомпании_RecordType?` +
-			`$top=10&` +
+			`$top=20&` +
 			`$format=json&` +
 			`$filter=${encodedFilter}&` +
 			`$select=${encodeURIComponent(selectFields)}&` +
@@ -62,7 +62,17 @@ export class ODataService {
 					this.httpService.request({ ...config, url: nextUrl }),
 				);
 
-				records = [...records, ...response.data.value];
+				const transformedRecords = response.data.value.map(record => {
+					const identityJson = { ...record };
+					delete identityJson.Period;
+					return {
+						Period: record.Period,
+						identityJson,
+					};
+				});
+
+				//	records = [...records, ...response.data.value];
+				records = [...records, ...transformedRecords];
 				nextUrl = response.data['@odata.nextLink'] || null;
 
 				this.logger.debug(

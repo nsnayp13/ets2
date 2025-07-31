@@ -23,3 +23,7 @@ export enum BULL_QUEUES {
   AVITO = 'AVITO',
   ONE_S = 'ONE_S'
 }
+
+export enum PROCESS_NAMES {
+  ADD_REGISTER_TASKS=  'add-register-tasks'
+}

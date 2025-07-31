@@ -26,6 +26,13 @@ export class OutboxTaskEntity {
 	})
 	dateProcessed?: Date;
 
+	@Property({
+		type: 'jsonb',
+		nullable: true,
+		default: null,
+	})
+	identityJson?: object | null;
+
 	markAsProcessed() {
 		this.status = StatusEnum.DONE;
 		this.dateProcessed = new Date();

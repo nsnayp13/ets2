@@ -29,10 +29,24 @@ export class OutboxTaskRepository extends EntityRepository<OutboxTaskEntity> {
 		return result[0]?.latestDate ? new Date(result[0].latestDate) : null;
 	}
 
-	async createBatch(tasks: Partial<OutboxTaskEntity>[]): Promise<void> {
+	async createBatch1(tasks: Partial<OutboxTaskEntity>[]): Promise<void> {
 		const entities = tasks.map(task => {
 			const entity = new OutboxTaskEntity();
 			wrap(entity).assign(task);
+			return entity;
+		});
+
+		await this.em.persistAndFlush(entities);
+	}
+
+	async createBatch(tasks: Partial<OutboxTaskEntity>[]): Promise<void> {
+		const entities = tasks.map(task => {
+			const entity = new OutboxTaskEntity();
+			entity.name = task.name;
+			entity.dateCreate = task.dateCreate;
+
+			entity.identityJson = task.identityJson ? { ...task.identityJson } : null;
+
 			return entity;
 		});
 

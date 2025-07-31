@@ -1,6 +1,6 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job, Queue } from 'bullmq';
-import { BULL_QUEUES } from '@ets/config';
+import { BULL_QUEUES, PROCESS_NAMES } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { CreateRequestContext } from '@mikro-orm/core';
@@ -23,21 +23,19 @@ export class OneSProcessor extends WorkerHost {
 		super();
 	}
 
-	@Cron(CronExpression.EVERY_SECOND)
+	@Cron(CronExpression.EVERY_5_SECONDS)
 	async scheduleSync() {
 		const jobCounts = await this.oneSQueue.getJobCounts();
 
 		if (jobCounts.waiting <= 0) {
-			await this.oneSQueue.add('add-register-tasks', {});
+			await this.oneSQueue.add(PROCESS_NAMES.ADD_REGISTER_TASKS, {});
 		} else {
 			this.logger.warn('Queue is full. Skipping task addition');
 		}
 	}
 	@CreateRequestContext()
-	@Process('add-register-tasks')
+	@Process(PROCESS_NAMES.ADD_REGISTER_TASKS)
 	async process(job: Job): Promise<{ success: boolean; count: number }> {
-		await new Promise(resolve => setTimeout(resolve, 20000));
-
 		const jobId = job.id;
 		const startTime = Date.now();
 		this.logger.log(startTime);
@@ -74,7 +72,7 @@ export class OneSProcessor extends WorkerHost {
 	}
 
 	private async createOutboxTasks(jobId: string, records: any[]): Promise<void> {
-		const batchSize = 100;
+		const batchSize = 20;
 		let createdCount = 0;
 		let errorCount = 0;
 
@@ -88,6 +86,7 @@ export class OneSProcessor extends WorkerHost {
 				const tasks = batch.map(record => ({
 					name: `AccumulationRegister_ОстаткиТоваровКомпании`,
 					dateCreate: new Date(record.Period),
+					identityJson: record.identityJson,
 				}));
 
 				await this.outboxTaskService.createBatch(tasks);
@@ -116,6 +115,7 @@ export class OneSProcessor extends WorkerHost {
 				await this.outboxTaskService.createOutboxTask(
 					`AccumulationRegister_ОстаткиТоваровКомпании`,
 					new Date(record.Period),
+					record.identityJson,
 				);
 			} catch (error) {
 				this.logger.error(

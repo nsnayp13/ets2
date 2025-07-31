@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { BULL_QUEUES, RedisConfig } from '@ets/config';
-import { ServiceModule } from '@ets/service';
+import { OutboxCronService, ServiceModule } from '@ets/service';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { microOrmConfigDev } from '@ets/db-config';
 import { HttpModule } from '@nestjs/axios';
@@ -33,6 +33,6 @@ import { OneSProcessor } from './1c.processor';
 		}),
 	],
 	controllers: [],
-	providers: [OneSProcessor],
+	providers: [OneSProcessor, OutboxCronService],
 })
 export class AppModule {}

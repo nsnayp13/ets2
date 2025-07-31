@@ -3,9 +3,16 @@ import { Job, Queue } from 'bullmq';
 import { BULL_QUEUES, PROCESS_NAMES } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext } from '@mikro-orm/core';
-import { OdataRegisterResponseDto, OdataService, OutboxTaskService } from '@ets/service';
+import {
+	OdataRegisterResponseDto,
+	OdataService,
+	OutboxTaskEntity,
+	OutboxTaskRepository,
+	OutboxTaskService,
+} from '@ets/service';
 import { Process } from '@nestjs/bull';
 import { EntityManager } from '@mikro-orm/postgresql';
+import { InjectRepository } from '@mikro-orm/nestjs';
 
 @Processor(BULL_QUEUES.ONE_S)
 export class OneSProcessor extends WorkerHost {
@@ -16,8 +23,25 @@ export class OneSProcessor extends WorkerHost {
 		private outboxTaskService: OutboxTaskService,
 		private OdataService: OdataService,
 		@InjectQueue(BULL_QUEUES.ONE_S) private oneSQueue: Queue,
+		@InjectRepository(OutboxTaskEntity)
+		private outboxTaskRepository: OutboxTaskRepository,
 	) {
 		super();
+	}
+
+	@CreateRequestContext()
+	@Process({ name: PROCESS_NAMES.GET_NEW_TASKS, concurrency: 5 })
+	async makeProcessedTasks(job: Job) {
+		this.logger.warn(`[${job.id}] TASKS NEW STARTED`);
+		const tasks = await this.outboxTaskRepository.getIdsOfNewTasks();
+		if (tasks.length === 0) {
+			this.logger.warn('TASKS NEW: 0 tasks found');
+			return;
+		}
+
+		await this.outboxTaskRepository.markAsProcessing(tasks);
+		await this.oneSQueue.add(PROCESS_NAMES.GET_PROCESS_TASKS, { payload: tasks });
+		return { processed: tasks.length };
 	}
 
 	@CreateRequestContext()
@@ -58,11 +82,18 @@ export class OneSProcessor extends WorkerHost {
 		}
 	}
 
+	@CreateRequestContext()
+	@Process({ name: PROCESS_NAMES.GET_PROCESS_TASKS, concurrency: 1 })
+	async makeDoneTasks(job: Job<{ payload: number[] }>): Promise<void> {
+		const { payload } = job.data;
+		await this.outboxTaskRepository.markAsProcessing(payload);
+		return;
+	}
 	private async createOutboxTasks(
 		jobId: string,
 		records: OdataRegisterResponseDto[],
 	): Promise<void> {
-		const batchSize = 20;
+		const batchSize = 100;
 		let createdCount = 0;
 		let errorCount = 0;
 

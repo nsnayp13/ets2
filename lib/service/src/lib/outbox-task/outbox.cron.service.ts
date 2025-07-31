@@ -5,18 +5,30 @@ import { BULL_QUEUES, PROCESS_NAMES } from '@ets/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Injectable()
-export class OdataCronService {
-	private readonly logger = new Logger(OdataCronService.name);
+export class OutboxCronService {
+	private readonly logger = new Logger(OutboxCronService.name);
 
 	constructor(@InjectQueue(BULL_QUEUES.ONE_S) private oneSQueue: Queue) {}
 
-	@Cron(CronExpression.EVERY_5_SECONDS)
+	@Cron(CronExpression.EVERY_10_SECONDS)
 	async scheduleSync() {
 		const hasPendingJobs = await this.hasPendingJobsForName(PROCESS_NAMES.ADD_REGISTER_TASKS);
 
 		if (!hasPendingJobs) {
 			await this.oneSQueue.add(PROCESS_NAMES.ADD_REGISTER_TASKS, {});
 			this.logger.log(`Task ${PROCESS_NAMES.ADD_REGISTER_TASKS} added to queue`);
+		} else {
+			this.logger.warn('Pending jobs exist. Skipping task addition');
+		}
+	}
+
+	@Cron(CronExpression.EVERY_SECOND)
+	async getNewOutboxTasks() {
+		const hasPendingJobs = await this.hasPendingJobsForName(PROCESS_NAMES.GET_NEW_TASKS);
+
+		if (!hasPendingJobs) {
+			await this.oneSQueue.add(PROCESS_NAMES.GET_NEW_TASKS, {});
+			this.logger.log(`Task ${PROCESS_NAMES.GET_NEW_TASKS} added to queue`);
 		} else {
 			this.logger.warn('Pending jobs exist. Skipping task addition');
 		}

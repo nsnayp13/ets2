@@ -1,5 +1,5 @@
 import { Entity, Enum, PrimaryKey, Property } from '@mikro-orm/core';
-import { StatusEnum } from './enums/status.enum';
+import { OUTBOX_TASK_STATUS } from './enums/status.enum';
 
 @Entity({ tableName: 'outbox_tasks' })
 export class OutboxTaskEntity {
@@ -9,8 +9,13 @@ export class OutboxTaskEntity {
 	@Property({ length: 150, nullable: false })
 	name: string;
 
-	@Enum({ type: 'string', items: () => StatusEnum, nullable: false, default: StatusEnum.NEW })
-	status!: StatusEnum;
+	@Enum({
+		type: 'string',
+		items: () => OUTBOX_TASK_STATUS,
+		nullable: false,
+		default: OUTBOX_TASK_STATUS.NEW,
+	})
+	status!: OUTBOX_TASK_STATUS;
 
 	@Property({
 		type: 'timestamptz',
@@ -41,12 +46,12 @@ export class OutboxTaskEntity {
 	identityJson?: object | null;
 
 	markAsProcessed() {
-		this.status = StatusEnum.PROCESS;
+		this.status = OUTBOX_TASK_STATUS.PROCESS;
 		this.dateProcessed = new Date();
 	}
 
 	markAsDone() {
-		this.status = StatusEnum.DONE;
+		this.status = OUTBOX_TASK_STATUS.DONE;
 		this.dateProcessed = new Date();
 	}
 }

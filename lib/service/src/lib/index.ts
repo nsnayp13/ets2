@@ -270,6 +270,8 @@ export * from './offer/offer.facade';
 //Outbox
 export * from './outbox-task/outbox-task.service';
 export * from './outbox-task/repository/outbox-task.repository';
+export * from './outbox-task/outbox.cron.service';
+export * from './outbox-task/domain/outbox-task.entity';
 
 //Odata
 export * from './odata/odata.service';

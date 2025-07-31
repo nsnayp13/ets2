@@ -277,43 +277,21 @@ export class OfferItemComponent {
 			return;
 		}
 
-		// Сначала удаляем товар
 		this.basketFacade
-			.removeItemFromBasket({
+			.updateItemQuantity({
 				basketId: activeBasketId,
 				offerId: Number(offerId),
+				qty: newQuantity,
 			})
 			.subscribe({
 				next: success => {
 					if (success) {
-						// Затем добавляем с новым количеством
-						this.basketFacade
-							.addItemToBasket({
-								basketId: activeBasketId,
-								offerId: Number(offerId),
-								hitId: 0, // Используем 0 как значение по умолчанию
-								qty: newQuantity,
-								price: Number(this.offer.prices.price),
-							})
-							.subscribe({
-								next: addSuccess => {
-									if (addSuccess) {
-										this.logger.info(
-											`Количество товара обновлено: ${newQuantity}`,
-										);
-									}
-								},
-								error: error => {
-									this.logger.error(
-										'Ошибка добавления товара с новым количеством:',
-										error,
-									);
-								},
-							});
+						this.logger.info(`Количество товара ${offerId} обновлено: ${newQuantity}`);
+						this.localQuantity.set(newQuantity);
 					}
 				},
 				error: error => {
-					this.logger.error('Ошибка удаления товара для обновления:', error);
+					this.logger.error('Ошибка обновления количества товара:', error);
 				},
 			});
 	}
@@ -325,26 +303,88 @@ export class OfferItemComponent {
 		if (!this.isCartPage) return;
 
 		const input = event.target as HTMLInputElement;
-		const newQuantity = Number(input.value);
+		const value = input.value;
 
-		if (isNaN(newQuantity) || newQuantity < 1) {
-			// Возвращаем предыдущее значение
-			input.value = this.localQuantity().toString();
+		// Разрешаем пустую строку для удаления
+		if (value === '') {
+			return;
+		}
+
+		// Проверяем, что введены только цифры
+		if (!/^\d+$/.test(value)) {
+			// Если введены не цифры - удаляем последний символ
+			input.value = value.replace(/[^\d]/g, '');
+			return;
+		}
+
+		const num = Number(value);
+
+		// Если вводят 0 - заменяем на 1
+		if (num === 0) {
+			input.value = '1';
+			this.localQuantity.set(1);
+			return;
+		}
+
+		// Если вводят больше rest - заменяем на rest
+		const maxQty = this.offer?.rest || 1;
+		if (num > maxQty) {
+			input.value = maxQty.toString();
+			this.localQuantity.set(maxQty);
 			return;
 		}
 
 		// Обновляем локальное состояние
-		this.localQuantity.set(newQuantity);
+		this.localQuantity.set(num);
 
-		// Используем debounce для предотвращения частых обновлений
+		// Debounce для предотвращения частых обновлений
 		if (this.updateTimeout) {
 			clearTimeout(this.updateTimeout);
 		}
 
 		this.updateTimeout = setTimeout(() => {
-			// Обновляем количество в корзине
-			this.updateItemQuantity(Number(this.offer.id), newQuantity);
-		}, 500); // Задержка 500мс
+			this.updateItemQuantity(Number(this.offer.id), num);
+		}, 700);
+	}
+
+	/**
+	 * Обработчик потери фокуса для cart страницы
+	 */
+	public onCartQuantityBlur(event: Event): void {
+		if (!this.isCartPage) return;
+
+		const input = event.target as HTMLInputElement;
+		const value = input.value;
+
+		// Если пустая строка - возвращаем предыдущее значение
+		if (value === '' || value === null || value === undefined) {
+			const previousValue = this.offer?.basketItem?.quantity || 1;
+			input.value = previousValue.toString();
+			this.localQuantity.set(previousValue);
+			this.updateItemQuantity(Number(this.offer.id), previousValue);
+			return;
+		}
+
+		const num = Number(value);
+
+		// Если не число или меньше 1 - возвращаем предыдущее значение
+		if (isNaN(num) || num < 1) {
+			const previousValue = this.offer?.basketItem?.quantity || 1;
+			input.value = previousValue.toString();
+			this.localQuantity.set(previousValue);
+			this.updateItemQuantity(Number(this.offer.id), previousValue);
+			return;
+		}
+
+		// Максимальное значение rest
+		const maxQty = this.offer?.rest || 1;
+		if (num > maxQty) {
+			input.value = maxQty.toString();
+			this.localQuantity.set(maxQty);
+			this.updateItemQuantity(Number(this.offer.id), maxQty);
+		} else {
+			this.updateItemQuantity(Number(this.offer.id), num);
+		}
 	}
 
 	/**

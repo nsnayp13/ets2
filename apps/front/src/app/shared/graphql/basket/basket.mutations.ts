@@ -38,3 +38,9 @@ export const REMOVE_ITEM_FROM_BASKET = gql`
 		basketRemoveItem(basketId: $basketId, offerId: $offerId)
 	}
 `;
+
+export const UPDATE_ITEM_QUANTITY = gql`
+	mutation BasketUpdateItemQuantity($basketId: Float!, $offerId: Float!, $qty: Float!) {
+		basketUpdateItemQuantity(basketId: $basketId, offerId: $offerId, qty: $qty)
+	}
+`;

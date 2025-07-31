@@ -343,4 +343,72 @@ export class BasketService {
 
 		return true;
 	}
+
+	/**
+	 * Обновляет количество товара в корзине
+	 */
+	async updateItemQuantity(
+		account: AccountEntity,
+		user: UserEntity | null,
+		basketId: number,
+		offerId: number,
+		qty: number,
+	): Promise<boolean> {
+		// Проверяем существование корзины
+		const basket = await this.basketRepo.findOne({ id: basketId, account });
+		if (!basket) {
+			throw new NotFoundException(`Корзина с id ${basketId} не найдена`);
+		}
+
+		// Проверяем существование оффера
+		const offer = await this.offerRepo.findOne(offerId);
+		if (!offer) {
+			throw new NotFoundException(`Товар с id ${offerId} не найден`);
+		}
+
+		// Находим товар в корзине с данным offerId и статусом 'B.' (в корзине)
+		const item = await this.itemRepo.findOne(
+			{
+				basket,
+				offer,
+				status: { code: 'B.' },
+			},
+			{ populate: ['status'] },
+		);
+
+		if (!item) {
+			throw new NotFoundException(`Товар с id ${offerId} не найден в корзине ${basketId}`);
+		}
+
+		// Получаем актуальные данные через calculatedOffers для проверок
+		const offers = await this.offerFacade.filter({ ids: [offerId] });
+		const offerData = offers[0];
+		if (!offerData) throw new NotFoundException('Товар не найден');
+
+		const offersCalculated = await this.offerCalculationService.calculatedOffers(
+			[offerData],
+			account,
+			null,
+		);
+		const calculated = offersCalculated[0];
+		if (!calculated) throw new Error('Не удалось рассчитать параметры предложения');
+
+		// Проверка inSale
+		if (!calculated.inSale) throw new Error('Позиция не продаётся');
+
+		// Проверка кратности
+		const multyQty = calculated.multyQty ?? 1;
+		if (qty % multyQty !== 0) throw new Error(`Количество должно быть кратно ${multyQty}`);
+
+		// Проверка максимального количества
+		if (qty > calculated.rest) {
+			throw new Error(`Количество не может превышать ${calculated.rest}`);
+		}
+
+		// Обновляем количество
+		item.qty = qty;
+		await this.em.persistAndFlush(item);
+
+		return true;
+	}
 }

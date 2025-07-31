@@ -116,7 +116,7 @@
 					class="w-12 h-8 border border-gray-300 text-center rounded-l text-black-500"
 					[class.hidden]="enableAddedState && isAddedToCart()"
 					(input)="isCartPage ? onCartQuantityChange($event) : onQuantityInput($event)"
-					(blur)="!isCartPage ? onQuantityBlur($event) : null"
+					(blur)="isCartPage ? onCartQuantityBlur($event) : onQuantityBlur($event)"
 				/>
 				<button
 					*ngIf="showAddToCartButton"

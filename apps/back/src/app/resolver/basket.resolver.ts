@@ -87,4 +87,15 @@ export class BasketResolver {
 	): Promise<boolean> {
 		return this.basketService.removeItemFromBasket(account, basketId, offerId);
 	}
+
+	@Mutation(() => Boolean)
+	async basketUpdateItemQuantity(
+		@Args('basketId') basketId: number,
+		@Args('offerId') offerId: number,
+		@Args('qty') qty: number,
+		@AccountCtx() account: AccountEntity,
+		@UserCtx() user: UserEntity,
+	): Promise<boolean> {
+		return this.basketService.updateItemQuantity(account, user, basketId, offerId, qty);
+	}
 }

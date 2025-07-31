@@ -249,6 +249,7 @@ export type Mutation = {
   addItemToBasket: Scalars['Boolean']['output'];
   basketAddItem: Scalars['Boolean']['output'];
   basketRemoveItem: Scalars['Boolean']['output'];
+  basketUpdateItemQuantity: Scalars['Boolean']['output'];
   createBasket: BasketModel;
   createUser: User;
   deleteUser: Scalars['Boolean']['output'];
@@ -280,6 +281,13 @@ export type MutationBasketAddItemArgs = {
 export type MutationBasketRemoveItemArgs = {
   basketId: Scalars['Float']['input'];
   offerId: Scalars['Float']['input'];
+};
+
+
+export type MutationBasketUpdateItemQuantityArgs = {
+  basketId: Scalars['Float']['input'];
+  offerId: Scalars['Float']['input'];
+  qty: Scalars['Float']['input'];
 };
 
 

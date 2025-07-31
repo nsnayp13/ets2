@@ -11,6 +11,10 @@ export function removeTZ(date: Date): Date {
 	return new Date(date.getTime() - date.getTimezoneOffset() * 60000);
 }
 
+// export function toUTC(date: Date): Date {
+// 	return new Date(date.toISOString().slice(0, -1));
+// }
+
 /**
  * Форматирует дату в строку для базы данных
  * @param date - дата для форматирования

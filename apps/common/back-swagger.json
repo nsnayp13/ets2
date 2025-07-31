@@ -860,6 +860,62 @@
           "events"
         ]
       }
+    },
+    "/api/worktime/addMinutes": {
+      "get": {
+        "description": "Добавляет указанное количество рабочих минут к дате с учетом рабочих дней, праздников и часовых поясов",
+        "operationId": "WorkTimeController_addWorkingMinutes",
+        "parameters": [
+          {
+            "name": "minutes",
+            "required": true,
+            "in": "query",
+            "description": "Количество рабочих минут для добавления",
+            "schema": {
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Начальная дата в формате UTC (ISO 8601). Если не указана, используется текущая дата",
+            "schema": {
+              "example": "2025-07-30T17:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "timezone",
+            "required": false,
+            "in": "query",
+            "description": "Часовой пояс в формате смещения (например, 10 для UTC+10) или строки (например, Asia/Vladivostok). Если не указан, используется московское время",
+            "schema": {
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Дата с добавленными рабочими минутами в московском времени",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "date-time",
+                  "example": "2025-07-31T02:10:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Добавить рабочие минуты к дате",
+        "tags": [
+          "WorkTime"
+        ]
+      }
     }
   },
   "info": {

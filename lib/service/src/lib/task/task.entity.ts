@@ -10,6 +10,12 @@ export class TaskEntity {
 	@Property({ length: 6, defaultRaw: 'now()', fieldName: 'date_create' })
 	dateCreate!: Date;
 
+	@Property({ nullable: true, type: 'timestamptz' })
+	dateCreateTz: Date | null;
+
+	@Property({ nullable: true, type: 'timestamptz' })
+	dateDeadlineTz: Date | null;
+
 	@Property({ length: 6, nullable: false })
 	dateStart!: Date;
 

@@ -18,7 +18,7 @@ import { ProductService } from '../product/product.service';
 import { ClientService } from '../client/client.service';
 import { TaskQb } from './task.qb';
 
-import { removeTZ, diffInMinutes, asMoscowDate } from '../utils/date.utils';
+import { diffInMinutes, asMoscowDate, asMskUtc } from '../utils/date.utils';
 import { AccountEntity } from '../account/account.entity';
 import { AccountRepository } from '../account/account.repository';
 import { PeriodService } from '../utils/period.service';
@@ -113,10 +113,10 @@ export class TaskService {
 			return {
 				...task,
 				...{
-					dateCreate: removeTZ(task.dateCreate),
-					dateDeadline: task.dateDeadline && removeTZ(task.dateDeadline),
-					dateWaitEnd: removeTZ(task.dateWaitEnd),
-					dateClose: task.dateClose && removeTZ(task.dateClose),
+					dateCreate: asMskUtc(task.dateCreate),
+					dateDeadline: task.dateDeadline && asMskUtc(task.dateDeadline),
+					dateWaitEnd: asMskUtc(task.dateWaitEnd),
+					dateClose: task.dateClose && asMskUtc(task.dateClose),
 					client: {
 						name,
 						companyName,
@@ -209,14 +209,14 @@ export class TaskService {
 		task.owner = owner || this.userService.getRepo().getReference(37);
 		task.entityId = entityId.toString();
 		task.entityType = entityType;
-		task.dateCreate = removeTZ(new Date());
-		task.dateStart = removeTZ(new Date());
-		task.dateDeadline = removeTZ(dateWaitEnd);
+		task.dateCreate = asMskUtc(new Date());
+		task.dateStart = asMskUtc(new Date());
+		task.dateDeadline = asMskUtc(dateWaitEnd);
 		task.content = content;
 		task.title = title;
 		task.typeId = typeId;
 		task.type = type;
-		task.dateWaitEnd = removeTZ(dateWaitEnd);
+		task.dateWaitEnd = asMskUtc(dateWaitEnd);
 		return task;
 	};
 
@@ -247,39 +247,19 @@ export class TaskService {
 		task.owner = owner;
 		task.entityId = account.id.toString();
 		task.entityType = entityType;
-		task.dateCreate = this.utc(new Date());
+		task.dateCreate = asMskUtc(new Date());
 		task.dateCreateTz = new Date();
 		task.dateDeadlineTz = dateWaitEnd;
-		task.dateStart = this.utc(new Date());
-		task.dateDeadline = this.utc(dateWaitEnd);
+		task.dateStart = asMskUtc(new Date());
+		task.dateDeadline = asMskUtc(dateWaitEnd);
 		task.content = content;
 		task.title = title;
 		task.typeId = 2;
 		task.type = 'brand';
-		task.dateWaitEnd = this.utc(dateWaitEnd);
+		task.dateWaitEnd = asMskUtc(dateWaitEnd);
 		return task;
 	};
-	utc(date: Date): Date {
-		const localHours = date.getHours();
-		const localMinutes = date.getMinutes();
-		const localSeconds = date.getSeconds();
-		const localMilliseconds = date.getMilliseconds();
 
-		// Создаем новую дату в UTC, но с локальным временем
-		const utcDate = new Date(
-			Date.UTC(
-				date.getFullYear(),
-				date.getMonth(),
-				date.getDate(),
-				localHours,
-				localMinutes,
-				localSeconds,
-				localMilliseconds,
-			),
-		);
-
-		return utcDate;
-	}
 	/** Задача пробоя по спец группе */
 	processProductSpecialGroup = async (hit: HitEntity): Promise<TaskEntity | false> => {
 		if (!hit.text || hit.text === '' || hit.user) return false;

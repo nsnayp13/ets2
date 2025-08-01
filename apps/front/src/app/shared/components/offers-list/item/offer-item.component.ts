@@ -199,6 +199,7 @@ export class OfferItemComponent {
 
 		// Проверка кратности multyQty (если значение не равно rest и multyQty > 1)
 		const multyQty = this.offer?.multyQty || 1;
+		// Не учитываем кратность если количество равно rest (остатку) - позволяем заказать весь остаток
 		if (multyQty > 1 && num !== maxQty && num % multyQty !== 0) {
 			// Находим ближайшее кратное значение
 			const nearestMultiple = Math.round(num / multyQty) * multyQty;
@@ -277,6 +278,13 @@ export class OfferItemComponent {
 			return;
 		}
 
+		// Проверяем, изменилось ли значение
+		const currentQuantity = this.offer?.basketItem?.quantity || 1;
+		if (newQuantity === currentQuantity) {
+			this.logger.info(`Количество товара ${offerId} не изменилось: ${newQuantity}`);
+			return;
+		}
+
 		this.basketFacade
 			.updateItemQuantity({
 				basketId: activeBasketId,
@@ -334,6 +342,14 @@ export class OfferItemComponent {
 			return;
 		}
 
+		// Проверяем, изменилось ли значение
+		const currentQuantity = this.offer?.basketItem?.quantity || 1;
+		if (num === currentQuantity) {
+			// Обновляем только локальное состояние, но не вызываем API
+			this.localQuantity.set(num);
+			return;
+		}
+
 		// Обновляем локальное состояние
 		this.localQuantity.set(num);
 
@@ -361,8 +377,7 @@ export class OfferItemComponent {
 			const previousValue = this.offer?.basketItem?.quantity || 1;
 			input.value = previousValue.toString();
 			this.localQuantity.set(previousValue);
-			this.updateItemQuantity(Number(this.offer.id), previousValue);
-			return;
+			return; // Не вызываем API, так как значение не изменилось
 		}
 
 		const num = Number(value);
@@ -372,8 +387,7 @@ export class OfferItemComponent {
 			const previousValue = this.offer?.basketItem?.quantity || 1;
 			input.value = previousValue.toString();
 			this.localQuantity.set(previousValue);
-			this.updateItemQuantity(Number(this.offer.id), previousValue);
-			return;
+			return; // Не вызываем API, так как значение не изменилось
 		}
 
 		// Максимальное значение rest
@@ -381,9 +395,17 @@ export class OfferItemComponent {
 		if (num > maxQty) {
 			input.value = maxQty.toString();
 			this.localQuantity.set(maxQty);
-			this.updateItemQuantity(Number(this.offer.id), maxQty);
+			// Проверяем, изменилось ли значение перед вызовом API
+			const currentQuantity = this.offer?.basketItem?.quantity || 1;
+			if (maxQty !== currentQuantity) {
+				this.updateItemQuantity(Number(this.offer.id), maxQty);
+			}
 		} else {
-			this.updateItemQuantity(Number(this.offer.id), num);
+			// Проверяем, изменилось ли значение перед вызовом API
+			const currentQuantity = this.offer?.basketItem?.quantity || 1;
+			if (num !== currentQuantity) {
+				this.updateItemQuantity(Number(this.offer.id), num);
+			}
 		}
 	}
 

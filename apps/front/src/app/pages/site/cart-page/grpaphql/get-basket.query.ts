@@ -22,6 +22,7 @@ export const GET_BASKET = gql`
 					dateCreate
 					price
 					sum
+					isActual
 				}
 				pricelist {
 					id

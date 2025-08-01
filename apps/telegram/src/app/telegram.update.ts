@@ -8,7 +8,7 @@ import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 
 import { HttpService } from '@nestjs/axios';
-import { UserService } from '@ets/service';
+import { asMskUtc, UserService } from '@ets/service';
 import { RealizationService } from '@ets/service';
 import { DepartmentService } from '@ets/service';
 import { UserTgEntity } from '@ets/service';
@@ -16,8 +16,7 @@ import { ClientResponsibleMonthHistoryService } from '@ets/service';
 import { PlanReportService } from '@ets/service';
 import { PeriodService, Period } from '@ets/service';
 
-// eslint-disable-next-line @typescript-eslint/no-empty-interface
-export interface TelegrafContext extends Scenes.SceneContext {}
+export type TelegrafContext = Scenes.SceneContext;
 
 const numberFormat = (number: any, separator = ' ', decimals = 0, dec_point = ' '): any => {
 	number = (number + '').replace(/[^0-9+\-Ee.]/g, '');
@@ -244,7 +243,7 @@ export class TelegramUpdate {
 		} else if (periodType === 'this_year') {
 			period = this.periodService.toDate(Period.THIS_YEAR);
 		} else {
-			period = [new Date(), new Date()];
+			period = [asMskUtc(new Date()), asMskUtc(new Date())];
 		}
 
 		const res: any[] = await this.realService.summary({

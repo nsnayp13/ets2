@@ -3,19 +3,6 @@
  */
 
 /**
- * Удаляет временную зону из даты
- * @param date - дата с временной зоной
- * @returns дата без временной зоны
- */
-export function removeTZ(date: Date): Date {
-	return new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-}
-
-// export function toUTC(date: Date): Date {
-// 	return new Date(date.toISOString().slice(0, -1));
-// }
-
-/**
  * Форматирует дату в строку для базы данных
  * @param date - дата для форматирования
  * @returns отформатированная строка даты
@@ -111,4 +98,22 @@ export function asMoscowDate(date: Date): Date {
 			date.getMilliseconds(),
 		),
 	);
+}
+
+/**
+ * Основная функция сохранения даты в московском времени для without timezone
+ * Преобразует дату в московское время (UTC+3) и убирает часовой пояс
+ * @param date - исходная дата
+ * @returns дата в московском времени
+ *
+ */
+export function asMskUtc(date: Date): Date {
+	// Получаем текущее время в UTC
+	const utcTime = date.getTime();
+
+	// Добавляем 3 часа для московского времени (UTC+3)
+	const moscowTime = utcTime + 3 * 60 * 60 * 1000;
+
+	// Создаем новую дату без часового пояса
+	return new Date(moscowTime);
 }

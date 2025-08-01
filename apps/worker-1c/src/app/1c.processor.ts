@@ -30,27 +30,27 @@ export class OneSProcessor extends WorkerHost {
 	}
 
 	@CreateRequestContext()
-	@Process({ name: PROCESS_NAMES.GET_NEW_TASKS, concurrency: 5 })
-	async makeProcessedTasks(job: Job) {
-		this.logger.warn(`[${job.id}] TASKS NEW STARTED`);
-		const tasks = await this.outboxTaskRepository.getIdsOfNewTasks();
-		if (tasks.length === 0) {
-			this.logger.warn('TASKS NEW: 0 tasks found');
-			return;
+	async process(job: Job<any, any, string>): Promise<any> {
+		switch (job.name) {
+			case PROCESS_NAMES.ADD_REGISTER_TASKS:
+				return this.handleAddRegisterTasks(job);
+			case PROCESS_NAMES.GET_NEW_TASKS:
+				return this.makeProcessedTasks(job);
+			case PROCESS_NAMES.GET_PROCESS_TASKS:
+				return this.makeDoneTasks(job);
+			default:
+				this.logger.error(`Unknown job name: ${job.name}`);
+				throw new Error(`Unsupported job type: ${job.name}`);
 		}
-
-		await this.outboxTaskRepository.markAsProcessing(tasks);
-		await this.oneSQueue.add(PROCESS_NAMES.GET_PROCESS_TASKS, { payload: tasks });
-		return { processed: tasks.length };
 	}
 
 	@CreateRequestContext()
 	@Process({ name: PROCESS_NAMES.ADD_REGISTER_TASKS, concurrency: 1 })
-	async process(job: Job): Promise<{ success: boolean; count: number }> {
+	async handleAddRegisterTasks(job: Job): Promise<{ success: boolean; count: number }> {
 		const jobId = job.id;
 		const startTime = Date.now();
 		this.logger.log(startTime);
-		this.logger.log(`[Job ${jobId}] Starting register synchronization`);
+		this.logger.warn(`[Job ${jobId}, ${job.name}] Starting register synchronization`);
 
 		try {
 			// 2. Получаем последнюю дату записи
@@ -83,10 +83,23 @@ export class OneSProcessor extends WorkerHost {
 	}
 
 	@CreateRequestContext()
+	@Process({ name: PROCESS_NAMES.GET_NEW_TASKS, concurrency: 1 })
+	async makeProcessedTasks(job: Job) {
+		const tasks = await this.outboxTaskRepository.getIdsOfNewTasks();
+		if (tasks.length === 0) {
+			return;
+		}
+		await this.outboxTaskRepository.markAsProcessing(tasks);
+		await this.oneSQueue.add(PROCESS_NAMES.GET_PROCESS_TASKS, { payload: tasks });
+		return { processed: tasks.length };
+	}
+
+	@CreateRequestContext()
 	@Process({ name: PROCESS_NAMES.GET_PROCESS_TASKS, concurrency: 1 })
 	async makeDoneTasks(job: Job<{ payload: number[] }>): Promise<void> {
+		this.logger.warn(`[${job.id}] TASKS DONE STARTED`);
 		const { payload } = job.data;
-		await this.outboxTaskRepository.markAsProcessing(payload);
+		await this.outboxTaskRepository.markAsDone(payload);
 		return;
 	}
 	private async createOutboxTasks(

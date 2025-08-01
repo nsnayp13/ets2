@@ -290,7 +290,10 @@ export class BasketService {
 
 		// Проверка кратности
 		const multyQty = calculated.multyQty ?? 1;
-		if (qty % multyQty !== 0) throw new Error(`Количество должно быть кратно ${multyQty}`);
+		// Не учитываем кратность если количество равно rest (остатку)
+		if (qty !== calculated.rest && qty % multyQty !== 0) {
+			throw new Error(`Количество должно быть кратно ${multyQty}`);
+		}
 
 		// Проверка цены
 		let finalPrice: number;
@@ -380,6 +383,11 @@ export class BasketService {
 			throw new NotFoundException(`Товар с id ${offerId} не найден в корзине ${basketId}`);
 		}
 
+		// Проверяем, изменилось ли количество
+		if (item.qty === qty) {
+			return true; // Количество не изменилось, возвращаем успех без обновления
+		}
+
 		// Получаем актуальные данные через calculatedOffers для проверок
 		const offers = await this.offerFacade.filter({ ids: [offerId] });
 		const offerData = offers[0];
@@ -398,7 +406,10 @@ export class BasketService {
 
 		// Проверка кратности
 		const multyQty = calculated.multyQty ?? 1;
-		if (qty % multyQty !== 0) throw new Error(`Количество должно быть кратно ${multyQty}`);
+		// Не учитываем кратность если количество равно rest (остатку)
+		if (qty !== calculated.rest && qty % multyQty !== 0) {
+			throw new Error(`Количество должно быть кратно ${multyQty}`);
+		}
 
 		// Проверка максимального количества
 		if (qty > calculated.rest) {

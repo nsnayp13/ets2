@@ -7,7 +7,7 @@ import { CallEntity, LEAD_STATUS, LeadEntity, LeadService, CallService } from '@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 
-@Processor(BULL_QUEUES.Calls)
+@Processor(BULL_QUEUES.CALLS)
 export class CallProcessor extends WorkerHost {
 	private logger = new Logger(CallProcessor.name);
 
@@ -27,8 +27,10 @@ export class CallProcessor extends WorkerHost {
 		const eventDto = jobData.eventDto;
 		const payload = jobData.payload || eventDto.payload;
 
+		this.logger.debug(jobData);
+
 		if (jobData.type === 'mango-event') {
-			return this.mangoEventProcess(job);
+			//return this.mangoEventProcess(job);
 		} else if (jobData.type === 'megafon') {
 			return this.callService.processMegafonCall(payload);
 		} else if (jobData.type === 'asterisk') {

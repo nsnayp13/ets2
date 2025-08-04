@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { asMskUtc } from './date.utils';
 
 export enum Period {
 	LAST_24H = 'last24h',
@@ -64,7 +63,7 @@ export class PeriodService {
 			start.setHours(0, 0, 0, 0);
 		}
 
-		return [asMskUtc(start), asMskUtc(now)];
+		return [start, now];
 	}
 
 	getWorkDays(startDate: Date, endDate: Date): Date[] {

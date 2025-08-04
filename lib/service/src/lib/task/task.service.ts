@@ -18,7 +18,7 @@ import { ProductService } from '../product/product.service';
 import { ClientService } from '../client/client.service';
 import { TaskQb } from './task.qb';
 
-import { diffInMinutes, asMoscowDate, asMskUtc } from '../utils/date.utils';
+import { diffInMinutes } from '../utils/date.utils';
 import { AccountEntity } from '../account/account.entity';
 import { AccountRepository } from '../account/account.repository';
 import { PeriodService } from '../utils/period.service';
@@ -113,10 +113,10 @@ export class TaskService {
 			return {
 				...task,
 				...{
-					dateCreate: asMskUtc(task.dateCreate),
-					dateDeadline: task.dateDeadline && asMskUtc(task.dateDeadline),
-					dateWaitEnd: asMskUtc(task.dateWaitEnd),
-					dateClose: task.dateClose && asMskUtc(task.dateClose),
+					dateCreate: task.dateCreate,
+					dateDeadline: task.dateDeadline && task.dateDeadline,
+					dateWaitEnd: task.dateWaitEnd,
+					dateClose: task.dateClose && task.dateClose,
 					client: {
 						name,
 						companyName,
@@ -160,9 +160,9 @@ export class TaskService {
 	processHitStock = async (hit: HitEntity): Promise<TaskEntity | false | string> => {
 		let task: TaskEntity | undefined;
 		const now = new Date();
-		const diffMins = diffInMinutes(now, asMoscowDate(hit.dateCreate));
+		const diffMins = diffInMinutes(now, hit.dateCreate);
 		if (diffMins >= 200) {
-			return `left ${diffMins} min, date hit: ${asMoscowDate(hit.dateCreate).toString()}, date process: ${now.toString()}`;
+			return `left ${diffMins} min, date hit: ${hit.dateCreate.toString()}, date process: ${now.toString()}`;
 		}
 		const processProductSpecialGroup = await this.processProductSpecialGroup(hit);
 		const processHitBestOffer = await this.processHitBestOffer(hit);
@@ -209,14 +209,14 @@ export class TaskService {
 		task.owner = owner || this.userService.getRepo().getReference(37);
 		task.entityId = entityId.toString();
 		task.entityType = entityType;
-		task.dateCreate = asMskUtc(new Date());
-		task.dateStart = asMskUtc(new Date());
-		task.dateDeadline = asMskUtc(dateWaitEnd);
+		task.dateCreate = new Date();
+		task.dateStart = new Date();
+		task.dateDeadline = dateWaitEnd;
 		task.content = content;
 		task.title = title;
 		task.typeId = typeId;
 		task.type = type;
-		task.dateWaitEnd = asMskUtc(dateWaitEnd);
+		task.dateWaitEnd = dateWaitEnd;
 		return task;
 	};
 
@@ -247,16 +247,16 @@ export class TaskService {
 		task.owner = owner;
 		task.entityId = account.id.toString();
 		task.entityType = entityType;
-		task.dateCreate = asMskUtc(new Date());
+		task.dateCreate = new Date();
 		task.dateCreateTz = new Date();
 		task.dateDeadlineTz = dateWaitEnd;
-		task.dateStart = asMskUtc(new Date());
-		task.dateDeadline = asMskUtc(dateWaitEnd);
+		task.dateStart = new Date();
+		task.dateDeadline = dateWaitEnd;
 		task.content = content;
 		task.title = title;
 		task.typeId = 2;
 		task.type = 'brand';
-		task.dateWaitEnd = asMskUtc(dateWaitEnd);
+		task.dateWaitEnd = dateWaitEnd;
 		return task;
 	};
 

@@ -8,7 +8,7 @@ import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 
 import { HttpService } from '@nestjs/axios';
-import { asMskUtc, UserService } from '@ets/service';
+import { UserService } from '@ets/service';
 import { RealizationService } from '@ets/service';
 import { DepartmentService } from '@ets/service';
 import { UserTgEntity } from '@ets/service';
@@ -243,7 +243,7 @@ export class TelegramUpdate {
 		} else if (periodType === 'this_year') {
 			period = this.periodService.toDate(Period.THIS_YEAR);
 		} else {
-			period = [asMskUtc(new Date()), asMskUtc(new Date())];
+			period = [new Date(), new Date()];
 		}
 
 		const res: any[] = await this.realService.summary({

@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { asMskUtc } from './date.utils';
 
 export enum Period {
 	LAST_24H = 'last24h',
@@ -24,20 +23,6 @@ export class PeriodService {
 	private readonly WORK_START_HOUR = 9;
 	private readonly WORK_END_HOUR = 18;
 	private readonly WORK_HOURS_PER_DAY = this.WORK_END_HOUR - this.WORK_START_HOUR;
-
-	utc(date: Date) {
-		return new Date(
-			Date.UTC(
-				date.getFullYear(),
-				date.getMonth(),
-				date.getDate(),
-				date.getHours(),
-				date.getMinutes(),
-				date.getSeconds(),
-				date.getMilliseconds(),
-			),
-		);
-	}
 
 	toDate(period: Period): [Date, Date] {
 		const now = new Date();
@@ -64,7 +49,7 @@ export class PeriodService {
 			start.setHours(0, 0, 0, 0);
 		}
 
-		return [asMskUtc(start), asMskUtc(now)];
+		return [start, now];
 	}
 
 	getWorkDays(startDate: Date, endDate: Date): Date[] {

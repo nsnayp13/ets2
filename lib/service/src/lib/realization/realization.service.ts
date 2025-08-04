@@ -73,27 +73,23 @@ export class RealizationService {
 				// Создаем условия для каждого рабочего дня с диапазонами времени
 				if (workDays.length > 0) {
 					q.$or = workDays.map(date => {
-						const start = this.periodService.utc(
-							new Date(
-								date.getFullYear(),
-								date.getMonth(),
-								date.getDate(),
-								0,
-								0,
-								0,
-								0,
-							),
+						const start = new Date(
+							date.getFullYear(),
+							date.getMonth(),
+							date.getDate(),
+							0,
+							0,
+							0,
+							0,
 						);
-						const end = this.periodService.utc(
-							new Date(
-								date.getFullYear(),
-								date.getMonth(),
-								date.getDate() + 1,
-								0,
-								0,
-								0,
-								0,
-							),
+						const end = new Date(
+							date.getFullYear(),
+							date.getMonth(),
+							date.getDate() + 1,
+							0,
+							0,
+							0,
+							0,
 						);
 						return { period: { $gte: start, $lt: end } };
 					});

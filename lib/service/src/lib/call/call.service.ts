@@ -40,7 +40,7 @@ export class CallService {
 			NotFound = 'notfound',
 		}
 
-		const callDate = new Date(parseProviderDate(payload.start).getTime() + 3 * 60 * 60 * 1000);
+		const callDate = new Date(parseProviderDate(payload.start).getTime());
 		const providerId = 5;
 		const provider = await this.callProviderRepo.findOneOrFail(5);
 		const user = await this.userExtRepo.findOne({ ext: payload.ext, provider });

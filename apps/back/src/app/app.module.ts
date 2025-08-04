@@ -81,7 +81,7 @@ import { RefundRequestResolver } from './resolver/refund-request.resolver';
 			name: BULL_QUEUES.CALL,
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.Calls,
+			name: BULL_QUEUES.CALLS,
 		}),
 		BullModule.registerQueue({
 			name: BULL_QUEUES.ORDER,

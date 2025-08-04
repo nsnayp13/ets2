@@ -39,10 +39,6 @@ import { BonusProcessor } from './bonus.processor';
 		}),
 
 		BullModule.registerQueue({
-			name: BULL_QUEUES.CALL,
-		}),
-
-		BullModule.registerQueue({
 			name: BULL_QUEUES.YADIRECT,
 		}),
 		BullModule.registerQueue({

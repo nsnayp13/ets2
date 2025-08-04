@@ -11,14 +11,13 @@ export enum BULL_QUEUES {
 	YADIRECT = 'YADIRECT',
 	ORDER = 'ORDER',
 	BITRIX = 'BITRIX',
-	CALL = 'CALL',
 	REALIZATIONS = 'REALIZATIONS',
 	BONUS = 'BONUS',
 	Events = 'events',
 	OTHER = 'OTHER',
 	TRANSCRIBE = 'transcribe',
-	CALLS = 'CALLS',
-	HIT = 'HIT',
+	CALLS = 'CALLS', // обрабатывает события звонков с астериска и мегафон
+	HIT = 'HIT', // обрабатывает каждый пробой на сайте
 	TELEGRAM = 'TELEGRAM',
   AVITO = 'AVITO',
 }

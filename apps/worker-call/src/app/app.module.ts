@@ -18,10 +18,6 @@ import { CallProcessor } from './call.processor';
 		}),
 
 		BullModule.registerQueue({
-			name: BULL_QUEUES.CALL,
-		}),
-
-		BullModule.registerQueue({
 			name: BULL_QUEUES.BITRIX,
 		}),
 

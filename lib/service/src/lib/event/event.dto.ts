@@ -10,6 +10,7 @@ export enum EventSubject {
 	Zabbix = 'zabbix',
 	Transcribe = 'transcribe',
 	RequestCallback = 'requestCallback',
+	Account = 'account',
 }
 
 export class EventDto {

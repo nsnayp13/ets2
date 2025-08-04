@@ -28,11 +28,7 @@ export class EventService {
 		// Обработка различных типов событий
 		if (eventDto.domain === EventSubject.Hit) {
 			await this.processHitEvent(eventDto);
-		}
-		//  else if (eventDto.domain === EventSubject.Call) {
-		// 	await this.processCallEvent(eventDto);
-		// }
-		else if (eventDto.domain === EventSubject.RequestCallback) {
+		} else if (eventDto.domain === EventSubject.RequestCallback) {
 			await this.processRequestCallbackEvent(eventDto);
 		} else if (eventDto.domain === EventSubject.Realization) {
 			await this.processRealizationEvent(eventDto);
@@ -42,6 +38,8 @@ export class EventService {
 			await this.processOrderEvent(eventDto);
 		} else if (eventDto.domain === EventSubject.Zabbix) {
 			await this.processZabbixEvent(eventDto);
+		} else if (eventDto.domain === EventSubject.Account) {
+			await this.processAccountEvent(eventDto);
 		} else {
 			await this.processUnhandledEvent(eventDto);
 		}
@@ -50,6 +48,14 @@ export class EventService {
 		// await this.redisService.publish('event_input_channel', JSON.stringify(eventDto));
 
 		return eventDto;
+	}
+
+	public async processAccountEvent(eventDto: EventDto): Promise<void> {
+		console.log('Processing Account event:', eventDto.payload);
+
+		await this.eventsQueue.add('account', eventDto, {
+			removeOnComplete: { count: 100 },
+		});
 	}
 
 	public async processHitEvent(eventDto: EventDto): Promise<void> {
@@ -135,6 +141,6 @@ export class EventService {
 			payload: eventDto.payload,
 		};
 
-		await this.otherQueue.add('unhandled', jobData);
+		await this.eventsQueue.add('unhandled', jobData);
 	}
 }

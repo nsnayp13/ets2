@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Output, EventEmitter, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CartItemComponent } from './cart-item/cart-item.component';
-import { BasketModel } from '@common/back-gql/graphql';
+import { BasketModel, OfferCalculated } from '@common/back-gql/graphql';
 
 @Component({
 	selector: 'ets-cart',
@@ -13,9 +13,15 @@ import { BasketModel } from '@common/back-gql/graphql';
 })
 export class CartComponent {
 	@Input({ required: true }) baskets!: BasketModel[];
+	@Input() offers: OfferCalculated[] = [];
 	@Output() selectBasket = new EventEmitter<string>();
 
 	onSelectBasket(id: string) {
 		this.selectBasket.emit(id);
+	}
+
+	// Количество товаров в корзине
+	get totalItemsCount(): number {
+		return this.offers.length;
 	}
 }

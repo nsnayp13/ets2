@@ -16,6 +16,14 @@ export const GET_BASKET = gql`
 				multyQty
 				oem
 				weight
+				basketItem {
+					id
+					quantity
+					dateCreate
+					price
+					sum
+					isActual
+				}
 				pricelist {
 					id
 					isEts

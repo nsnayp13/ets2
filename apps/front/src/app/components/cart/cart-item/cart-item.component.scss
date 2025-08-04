@@ -68,25 +68,33 @@
 .cart-item-btn i {
 	font-size: 0.95em;
 	padding: 8px;
+	color: #888; /* Серый цвет по умолчанию */
+	transition: color 0.2s ease;
 }
 
 .cart-item-btn:nth-child(1) {
-	background: #e8f5e9;
+	background: #e9e9e9;
 }
-.cart-item-btn:nth-child(1) i {
-	color: #81c784; /* пастельный зелёный */
+.cart-item-btn:nth-child(1):hover i {
+	color: #81c784; /* пастельный зелёный при наведении */
+}
+.cart-item-btn:nth-child(1).active {
+	background: #81c784; /* зелёный фон для активной корзины */
+}
+.cart-item-btn:nth-child(1).active i {
+	color: white; /* белая иконка для активной корзины */
 }
 .cart-item-btn:nth-child(2) {
-	background: #e3f2fd;
+	background: #e9e9e9;
 }
-.cart-item-btn:nth-child(2) i {
-	color: #64b5f6; /* пастельный голубой */
+.cart-item-btn:nth-child(2):hover i {
+	color: #64b5f6; /* пастельный голубой при наведении */
 }
 .cart-item-btn:nth-child(3) {
-	background: #ffebee;
+	background: #e9e9e9;
 }
-.cart-item-btn:nth-child(3) i {
-	color: #e57373; /* пастельный красный */
+.cart-item-btn:nth-child(3):hover i {
+	color: #e57373; /* пастельный красный при наведении */
 }
 
 .cart-item-btn:hover {

@@ -189,6 +189,9 @@ export class OffersListComponent {
 		this.enableReactiveSync.set(value || false);
 	}
 
+	/** Включить ли функциональность изменения состояния после добавления товара в корзину */
+	@Input() enableAddedState = false;
+
 	constructor() {
 		// Объединенный effect для оптимизации производительности
 		effect(() => {

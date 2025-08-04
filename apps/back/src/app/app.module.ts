@@ -10,7 +10,6 @@ import { ServiceModule } from '@ets/service';
 import { Ka1cController } from './controller/ka1c.controller';
 import { ProductController } from './controller/product.controller';
 import { OfferController } from './controller/offer.controller';
-import { CallController } from './controller/call.controller';
 import { AuthController } from './controller/auth.controller';
 import { LoyaltyController } from './controller/loyalty.controller';
 import { EventController } from './controller/event.controller';
@@ -78,9 +77,6 @@ import { RefundRequestResolver } from './resolver/refund-request.resolver';
 			name: 'TELEGRAM',
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.CALL,
-		}),
-		BullModule.registerQueue({
 			name: BULL_QUEUES.CALLS,
 		}),
 		BullModule.registerQueue({
@@ -114,7 +110,6 @@ import { RefundRequestResolver } from './resolver/refund-request.resolver';
 		Ka1cController,
 		ProductController,
 		OfferController,
-		CallController,
 		ClientController,
 		RealizationController,
 		ContractorController,

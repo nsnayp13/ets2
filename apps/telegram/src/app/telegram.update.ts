@@ -133,7 +133,7 @@ export class TelegramUpdate {
 			const startDate = new Date();
 			startDate.setDate(1);
 			startDate.setHours(0, 0, 0, 0);
-			const fdm = this.periodService.utc(startDate);
+			const fdm = startDate;
 
 			const reportUsers = (
 				await this.clientResponsibleMonthHistoryService.report(fdm)

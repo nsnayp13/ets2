@@ -24,20 +24,6 @@ export class PeriodService {
 	private readonly WORK_END_HOUR = 18;
 	private readonly WORK_HOURS_PER_DAY = this.WORK_END_HOUR - this.WORK_START_HOUR;
 
-	utc(date: Date) {
-		return new Date(
-			Date.UTC(
-				date.getFullYear(),
-				date.getMonth(),
-				date.getDate(),
-				date.getHours(),
-				date.getMinutes(),
-				date.getSeconds(),
-				date.getMilliseconds(),
-			),
-		);
-	}
-
 	toDate(period: Period): [Date, Date] {
 		const now = new Date();
 		const start = new Date();

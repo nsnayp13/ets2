@@ -51,6 +51,7 @@
 	<!-- 2. Блок бренд / артикул (только для первой строки) -->
 	<div class="flex flex-col text-xs text-gray-500 w-96 ml-12">
 		<div>
+			<div class="font-semibold text-black-500">id - {{ offer.id }}</div>
 			<span class="font-semibold text-black-500">{{ offer.name }}</span>
 		</div>
 		<div>
@@ -63,24 +64,53 @@
 	<div class="flex flex-wrap w-full items-center mt-2 sm:mt-0 sm:ml-4">
 		<div class="flex flex-row items-center justify-between w-full">
 			<div class="flex flex-1 text-gray-600 mr-2 mb-1">
-				<lib-tag
+				<!-- Переключатель типа доставки в стиле toggle switch -->
+				<div
+					*ngIf="availableDeliveryTypes().length > 1"
+					class="delivery-toggle flex items-center mr-2 bg-gray-200 rounded-lg p-1"
+					(click)="toggleDeliveryType()"
+					style="cursor: pointer"
+				>
+					<!-- Секция обычной доставки -->
+					<div
+						class="delivery-section flex items-center px-2 py-1 rounded"
+						[class.active]="deliveryType() === 'regular'"
+						[class.inactive]="deliveryType() !== 'regular'"
+					>
+						<i class="fa fa-truck text-xs mr-1"></i>
+						<span class="text-xs font-medium">{{ offer.delivery.srok }}</span>
+					</div>
+
+					<!-- Секция авиадоставки -->
+					<div
+						class="delivery-section flex items-center px-2 py-1 rounded"
+						[class.active]="deliveryType() === 'avia'"
+						[class.inactive]="deliveryType() !== 'avia'"
+					>
+						<i class="fa fa-plane text-xs mr-1"></i>
+						<span class="text-xs font-medium">{{ offer.delivery.aviaSrok }}</span>
+					</div>
+				</div>
+
+				<!-- Отображение для случая, когда доступен только один тип доставки -->
+				<!-- <lib-tag
 					bgColor="bg-blue-500"
 					textColor="text-white"
 					size="sm"
-					*ngIf="offer.delivery.srok > 0"
+					*ngIf="availableDeliveryTypes().length === 1 && currentDeliverySrok() > 0"
 				>
 					<div>
-						<i class="fa fa-truck"></i>
-						<span class="pl-2">{{ offer.delivery.srok }}</span>
+						<i [class]="currentDeliveryIcon()"></i>
+						<span class="pl-2">{{ currentDeliverySrok() }}</span>
 					</div>
-				</lib-tag>
+				</lib-tag> -->
 
-				<!-- 4. Бейдж "в наличии" (только первая строка) или счётчик изображений -->
+				<!-- Бейдж "в наличии" если нет доставки -->
 				<lib-tag
 					bgColor="bg-green-500"
 					textColor="text-white"
 					size="sm"
-					*ngIf="offer.delivery.srok === 0"
+					*ngIf="isInStock()"
 				>
 					<div>
 						<span>в наличии</span>
@@ -89,43 +119,13 @@
 			</div>
 
 			<!-- 5. Параметры количество / вес -->
-			<div class="text-xs flex-1 text-gray-600 mr-2 mb-1">
-				<!-- Показываем "недоступно" если количество равно 0, null, undefined -->
-				<span
-					*ngIf="!offer.rest || offer.rest <= 0"
-					class="bg-red-500 text-white px-2 py-1 rounded text-sm"
-				>
-					недоступно
-				</span>
-				<!-- Показываем количество если оно больше 0 -->
-				<span *ngIf="offer.rest && offer.rest > 0">
-					{{ offer.rest }} шт
-					<span
-						*ngIf="offer.multyQty && offer.multyQty > 1"
-						class="text-gray-400 text-xs opacity-60 pl-1"
-					>
-						x{{ offer.multyQty }}
-					</span>
-				</span>
-			</div>
+			<div class="text-xs flex-1 text-gray-600 mr-2 mb-1">{{ offer.rest }} шт</div>
 
 			<!-- 6. Цена + info icon -->
 			<div class="flex flex-1 items-center flex-1 font-semibold text-blue-700 mr-2 mb-1">
 				<span class="mr-1">
-					<!-- Показываем "цена устарела" только если товар в корзине и isActual false -->
 					<span
-						*ngIf="offer.basketItem && offer.basketItem.isActual === false"
-						class="bg-orange-500 text-white px-2 py-1 rounded text-sm"
-					>
-						цена устарела
-					</span>
-					<!-- Показываем цену во всех остальных случаях -->
-					<span
-						*ngIf="!offer.basketItem || offer.basketItem.isActual !== false"
-						[etsCurrencyFormat]="{
-							value: offer.basketItem?.price || offer.prices.price,
-							currency: 'RUB',
-						}"
+						[etsCurrencyFormat]="{ value: offer.prices.price, currency: 'RUB' }"
 					></span>
 				</span>
 			</div>
@@ -146,7 +146,7 @@
 					class="w-12 h-8 border border-gray-300 text-center rounded-l text-black-500"
 					[class.hidden]="enableAddedState && isAddedToCart()"
 					(input)="isCartPage ? onCartQuantityChange($event) : onQuantityInput($event)"
-					(blur)="isCartPage ? onCartQuantityBlur($event) : onQuantityBlur($event)"
+					(blur)="!isCartPage ? onQuantityBlur($event) : null"
 				/>
 				<button
 					*ngIf="showAddToCartButton"

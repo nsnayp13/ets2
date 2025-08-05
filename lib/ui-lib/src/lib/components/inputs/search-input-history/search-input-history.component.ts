@@ -107,11 +107,12 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	/**
 	 * Переходит на страницу товара
 	 */
+
+	// поправить логику убрать тестовые данные
 	navigateToProduct(product: ProductSearch | ProductHitHistory): void {
 		// Подготавливаем данные для передачи
 		const productId = Number(product.id) || 0;
-		const hitId =
-			'hitId' in product ? Number(product.hitId) || 0 : Number(product.productId) || 0;
+		const hitId = 'hitId' in product ? Number(product.hitId) : Number(product.productId);
 		const basketId = undefined; // basketId не доступен в этих типах
 
 		// Создаем объект с данными для localStorage

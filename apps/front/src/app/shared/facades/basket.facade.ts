@@ -7,6 +7,7 @@ import {
 	CREATE_BASKET,
 	REMOVE_ITEM_FROM_BASKET,
 	UPDATE_ITEM_QUANTITY,
+	UPDATE_ITEM,
 } from '../graphql/basket/basket.mutations';
 import { BasketModel } from '@common/back-gql/graphql';
 import { BasketSignalStore } from '../signal-store/basket.signal-store';
@@ -25,6 +26,7 @@ export interface AddItemToBasketInput {
 	hitId: number;
 	qty: number;
 	price: number;
+	avia?: boolean;
 }
 
 export interface RemoveItemFromBasketInput {
@@ -33,9 +35,17 @@ export interface RemoveItemFromBasketInput {
 }
 
 export interface UpdateItemQuantityInput {
-	basketId: number;
-	offerId: number;
+	itemId: number;
+	price: number;
 	qty: number;
+	avia?: boolean;
+}
+
+export interface UpdateItemInput {
+	itemId: number;
+	price: number;
+	qty: number;
+	avia?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -108,7 +118,10 @@ export class BasketFacade {
 		return this.apollo
 			.mutate<{ addItemToBasket: boolean }>({
 				mutation: ADD_ITEM_TO_BASKET,
-				variables: input,
+				variables: {
+					...input,
+					avia: input.avia || false, // По умолчанию обычная доставка
+				},
 				fetchPolicy: 'network-only',
 			})
 			.pipe(
@@ -160,14 +173,14 @@ export class BasketFacade {
 	 */
 	updateItemQuantity(input: UpdateItemQuantityInput): Observable<boolean> {
 		return this.apollo
-			.mutate<{ basketUpdateItemQuantity: boolean }>({
+			.mutate<{ basketUpdateItem: boolean }>({
 				mutation: UPDATE_ITEM_QUANTITY,
 				variables: input,
 				fetchPolicy: 'network-only',
 			})
 			.pipe(
 				map(result => {
-					const success = result.data?.basketUpdateItemQuantity;
+					const success = result.data?.basketUpdateItem;
 					if (success) {
 						this.notificationService.addToast('Количество товара обновлено', 'ok');
 						this.basketUpdated.set(this.basketUpdated() + 1); // Trigger update
@@ -176,6 +189,30 @@ export class BasketFacade {
 							'Ошибка обновления количества товара',
 							'error',
 						);
+					}
+					return success || false;
+				}),
+			);
+	}
+
+	/**
+	 * Обновление товара в корзине (количество, цена, тип доставки)
+	 */
+	updateItem(input: UpdateItemInput): Observable<boolean> {
+		return this.apollo
+			.mutate<{ basketUpdateItem: boolean }>({
+				mutation: UPDATE_ITEM,
+				variables: input,
+				fetchPolicy: 'network-only',
+			})
+			.pipe(
+				map(result => {
+					const success = result.data?.basketUpdateItem;
+					if (success) {
+						this.notificationService.addToast('Товар обновлен', 'ok');
+						this.basketUpdated.set(this.basketUpdated() + 1); // Trigger update
+					} else {
+						this.notificationService.addToast('Ошибка обновления товара', 'error');
 					}
 					return success || false;
 				}),

@@ -49,6 +49,48 @@ export class OfferItemComponent {
 	private readonly localQuantity = signal<number>(1);
 	private updateTimeout: ReturnType<typeof setTimeout> | null = null;
 
+	// Сигнал для выбора типа доставки (true - авиа, false - обычная)
+	public readonly deliveryType = signal<'avia' | 'regular'>('regular');
+
+	// Вычисляем доступные типы доставки
+	availableDeliveryTypes = computed(() => {
+		const types: Array<'avia' | 'regular'> = [];
+
+		// Проверяем обычную доставку (не null и больше 0)
+		if (this.offer?.delivery?.srok != null && this.offer.delivery.srok > 0) {
+			types.push('regular');
+		}
+
+		// Проверяем авиадоставку (не null и больше 0)
+		if (this.offer?.delivery?.aviaSrok != null && this.offer.delivery.aviaSrok > 0) {
+			types.push('avia');
+		}
+
+		return types;
+	});
+
+	// Проверка на товар в наличии
+	isInStock = computed(() => {
+		const aviaSrok = this.offer?.delivery?.aviaSrok;
+		const srok = this.offer?.delivery?.srok;
+
+		return (aviaSrok === null || aviaSrok === 0) && srok === 0;
+	});
+
+	// Вычисляем текущий срок доставки
+	currentDeliverySrok = computed(() => {
+		const type = this.deliveryType();
+		if (type === 'avia' && this.offer?.delivery?.aviaSrok != null) {
+			return this.offer.delivery.aviaSrok;
+		}
+		return this.offer?.delivery?.srok ?? 0;
+	});
+
+	// Вычисляем иконку для текущего типа доставки
+	currentDeliveryIcon = computed(() => {
+		return this.deliveryType() === 'avia' ? 'fa-plane' : 'fa-truck';
+	});
+
 	// Реактивный computed сигнал для состояния добавления
 	isAddedToCart = computed(() => {
 		if (!this.enableAddedState || !this.offer?.id) return false;
@@ -91,6 +133,92 @@ export class OfferItemComponent {
 				this.localQuantity.set(this.offer.basketItem.quantity);
 			}
 		});
+
+		// Effect для установки типа доставки по умолчанию или из корзины
+		effect(() => {
+			const availableTypes = this.availableDeliveryTypes();
+			if (availableTypes.length > 0) {
+				// Если товар в корзине, используем сохраненный тип доставки
+				if (this.offer?.basketItem) {
+					const savedType = this.offer.basketItem.avia ? 'avia' : 'regular';
+					if (availableTypes.includes(savedType)) {
+						this.deliveryType.set(savedType);
+						return;
+					}
+				}
+
+				// По умолчанию выбираем обычную доставку, если доступна
+				if (availableTypes.includes('regular')) {
+					this.deliveryType.set('regular');
+				} else if (availableTypes.includes('avia')) {
+					this.deliveryType.set('avia');
+				}
+			}
+		});
+	}
+
+	/**
+	 * Переключение типа доставки
+	 */
+	public toggleDeliveryType(): void {
+		const availableTypes = this.availableDeliveryTypes();
+		const currentType = this.deliveryType();
+
+		if (availableTypes.length <= 1) return;
+
+		// Переключаем между доступными типами
+		const currentIndex = availableTypes.indexOf(currentType);
+		const nextIndex = (currentIndex + 1) % availableTypes.length;
+		const newType = availableTypes[nextIndex];
+		this.deliveryType.set(newType);
+
+		// Если товар в корзине, обновляем тип доставки
+		if (this.offer?.basketItem) {
+			this.updateDeliveryTypeInBasket(newType === 'avia');
+		}
+	}
+
+	/**
+	 * Обновление типа доставки в корзине
+	 */
+	private updateDeliveryTypeInBasket(avia: boolean): void {
+		// Проверяем, что товар в корзине
+		if (!this.offer?.basketItem?.id) {
+			this.logger.warn('Товар не найден в корзине');
+			return;
+		}
+
+		this.basketFacade
+			.updateItem({
+				itemId: Number(this.offer.basketItem.id),
+				price: this.offer.basketItem.price || 0,
+				qty: this.offer.basketItem.quantity,
+				avia,
+			})
+			.subscribe({
+				next: success => {
+					if (success) {
+						this.logger.info('Тип доставки обновлен в корзине:', avia);
+					}
+				},
+				error: error => {
+					this.logger.error('Ошибка обновления типа доставки:', error);
+				},
+			});
+	}
+
+	/**
+	 * Безопасная проверка на null/undefined
+	 */
+	private isNotNullOrZero(value: number | null | undefined): boolean {
+		return value != null && value > 0;
+	}
+
+	/**
+	 * Безопасное получение значения с fallback
+	 */
+	private getValueOrDefault(value: number | null | undefined, defaultValue = 0): number {
+		return value ?? defaultValue;
 	}
 
 	/** Возвращает логотип бренда */
@@ -148,18 +276,26 @@ export class OfferItemComponent {
 			return;
 		}
 
+		// Определяем тип доставки для добавления
+		const avia = this.deliveryType() === 'avia';
+
 		this.basketFacade
 			.addItemToBasket({
 				basketId: activeBasketId,
 				offerId: Number(offerId),
-				hitId: Number(hitId) || 0,
+				hitId: Number(hitId),
 				qty: Number(qty) || 1,
 				price: Number(price),
+				avia, // Добавляем тип доставки
 			})
 			.subscribe({
 				next: success => {
 					if (success) {
-						this.logger.info('Товар добавлен в активную корзину');
+						this.logger.info(
+							'Товар добавлен в активную корзину с типом доставки:',
+							avia,
+						);
+
 						// Изменяем состояние только если включена функциональность
 						if (this.enableAddedState) {
 							this.localStorageSyncService.saveAddedItem(
@@ -271,10 +407,9 @@ export class OfferItemComponent {
 	 * Обновление количества товара в корзине
 	 */
 	public updateItemQuantity(offerId: number, newQuantity: number): void {
-		const activeBasketId = this.localStorageSyncService.basketActiveId();
-
-		if (!activeBasketId) {
-			this.logger.warn('Нет активной корзины');
+		// Проверяем, что товар в корзине
+		if (!this.offer?.basketItem?.id) {
+			this.logger.warn('Товар не найден в корзине');
 			return;
 		}
 
@@ -287,9 +422,10 @@ export class OfferItemComponent {
 
 		this.basketFacade
 			.updateItemQuantity({
-				basketId: activeBasketId,
-				offerId: Number(offerId),
+				itemId: Number(this.offer.basketItem.id),
+				price: this.offer.basketItem.price || 0,
 				qty: newQuantity,
+				avia: this.offer.basketItem.avia || false,
 			})
 			.subscribe({
 				next: success => {

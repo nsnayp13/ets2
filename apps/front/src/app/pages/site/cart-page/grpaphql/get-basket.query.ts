@@ -45,6 +45,9 @@ export const GET_BASKET = gql`
 					aviaSrok
 					aviaPrice
 				}
+				basketItem {
+					avia
+				}
 			}
 			sum
 		}

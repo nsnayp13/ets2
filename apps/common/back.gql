@@ -486,7 +486,7 @@ type Query {
   profile: ProfileModel!
   summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
   user(id: Int!): User
-  users: [User!]!
+  users(active: Boolean, ids: [Int!], isFake: Boolean): [User!]!
 }
 
 type RefundRequestModel {
@@ -585,6 +585,7 @@ type User {
   secondName: String
   showInListManager: Boolean
   showInMonitor: Boolean
+  summary(brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
 }
 
 input UserCreateInput {

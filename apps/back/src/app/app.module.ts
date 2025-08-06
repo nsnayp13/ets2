@@ -47,6 +47,7 @@ import { WarehouseOrderResolver } from './resolver/warehouse-order.resolver';
 import { RefundRequestResolver } from './resolver/refund-request.resolver';
 import { ClientResolver } from './resolver/client.resolver';
 import { CompanyResolver } from './resolver/company.resolver';
+import { AuthorSummaryLoaderService } from './services/author-summary-loader.service';
 
 @Module({
 	imports: [
@@ -146,6 +147,7 @@ import { CompanyResolver } from './resolver/company.resolver';
 		RefundRequestResolver,
 		ClientResolver,
 		CompanyResolver,
+		AuthorSummaryLoaderService,
 	],
 })
 export class AppModule implements NestModule {

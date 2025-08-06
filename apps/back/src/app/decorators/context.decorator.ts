@@ -13,3 +13,6 @@ export const UserCtx = createParamDecorator((data: unknown, context: ExecutionCo
 	const request = ctx.getContext().req;
 	return request.user as UserEntity;
 });
+
+// Re-export ResolveFields decorators
+export { ResolveFields, HasField } from './resolve-fields.decorator';

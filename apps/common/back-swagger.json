@@ -526,20 +526,6 @@
         ]
       }
     },
-    "/api/call/mango": {
-      "get": {
-        "operationId": "CallController_mango",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "call"
-        ]
-      }
-    },
     "/api/client/reportResponsible": {
       "get": {
         "operationId": "ClientController_reportResponsible",
@@ -1816,7 +1802,8 @@
               "hit",
               "zabbix",
               "transcribe",
-              "requestCallback"
+              "requestCallback",
+              "account"
             ],
             "description": "Домен события"
           },

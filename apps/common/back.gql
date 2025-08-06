@@ -69,6 +69,12 @@ type ClientAccountModel {
   id: String!
 }
 
+type ClientListModel {
+  company: CompanyListModel
+  id: Int!
+  potential: Int
+}
+
 type ClientModel {
   company: CompanyModel
   department: DepartmentModel
@@ -81,6 +87,12 @@ type CompanyDto {
   id: Int
   name: String
   responsibleId: Int
+}
+
+type CompanyListModel {
+  clients: [ClientListModel!]
+  id: Int!
+  name: String
 }
 
 type CompanyModel {
@@ -455,6 +467,8 @@ type Query {
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
+  clients: [ClientListModel!]!
+  companies: [CompanyListModel!]!
   getRefundRequestProducts: [RefundRequestProductModel!]!
   getWarehouseOrderReport(endDate: String!, groupBy: String, onlyWorkDays: Boolean, startDate: String!, warehouseIds: [String!]): [WarehouseOrderReportFlatModel!]!
   kits(productId: Float!): [Kit!]!

@@ -75,4 +75,10 @@ export class ClientQb {
 			.groupBy('id')
 			.having('count(realizations2.id)>0');
 	}
+
+	withCompany(): QueryBuilder<ClientEntity> {
+		return this.em
+			.createQueryBuilder(ClientEntity, 'client')
+			.leftJoinAndSelect('client.company', 'company');
+	}
 }

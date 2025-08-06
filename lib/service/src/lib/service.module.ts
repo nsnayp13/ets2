@@ -11,6 +11,7 @@ import { UserService } from './user/user.service';
 
 import { CallProviderService } from './call-provider/call-provider.service';
 import { ClientService } from './client/client.service';
+import { CompanyService } from './company/company.service';
 import { ContractorService } from './client/contractor/contractor.service';
 import { OfferService } from './offer/offer.service';
 import { ClientResponsibleMonthHistoryService } from './client/client-responsible-report/client-responsible-month-history.service';
@@ -63,6 +64,7 @@ import { RefundRequestService } from './refund-request/refund-request.service';
 		UserExtService,
 		CallProviderService,
 		ClientService,
+		CompanyService,
 		ContractorService,
 		OfferService,
 		ClientResponsibleMonthHistoryService,
@@ -112,6 +114,7 @@ import { RefundRequestService } from './refund-request/refund-request.service';
 		UserExtService,
 		CallProviderService,
 		ClientService,
+		CompanyService,
 		ContractorService,
 		OfferService,
 		ClientResponsibleMonthHistoryService,

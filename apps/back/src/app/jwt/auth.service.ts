@@ -31,15 +31,18 @@ export class AuthService {
 	async signup(email: string, password: string, phone: number, departmentId: number) {
 		const department = await this.em.getRepository(PartnerEntity).findOne(departmentId);
 		if (!department) {
-			throw new HttpException(`Подразделение ${departmentId} не найдено`, 405);
+			throw new HttpException(`Подразделение ${departmentId} не найдено`, 400);
 		}
 		let account = await this.em.getRepository(AccountEntity).findOne({ email });
 		if (account) {
-			throw new HttpException(`Аккаунт с такой почтой ${email} уже занят`, 405);
+			throw new HttpException(`Аккаунт с таким адресом почты ${email} уже существует`, 400);
 		}
 		account = await this.em.getRepository(AccountEntity).findOne({ phone });
 		if (account) {
-			throw new HttpException(`Аккаунт с таким телефоном ${phone} уже занят`, 405);
+			throw new HttpException(
+				`Аккаунт с таким номером телефона ${phone} уже существует`,
+				400,
+			);
 		}
 		account = await this.create(email, password);
 		await this.em.persistAndFlush(account);

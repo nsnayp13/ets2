@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 
 import { ApiBearerAuth, ApiBody, ApiProperty, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { IsNumber, IsString } from 'class-validator';
+import { IsEmail, IsNumber, IsString, Matches } from 'class-validator';
 import { AuthService } from '../jwt/auth.service';
 import { JwtPayload } from '../jwt/jwt-payload.decorator';
 import { JwtToken } from '../jwt/jwt-token.decorator';
@@ -26,7 +26,7 @@ export class SignInDto {
 		description: 'email',
 		required: true,
 	})
-	@IsString()
+	@IsEmail({}, { message: 'Некорректный формат email' })
 	email: string;
 
 	@ApiProperty({ example: 'PassWord12', type: 'string', description: 'password', required: true })
@@ -41,7 +41,7 @@ export class SignUpDto {
 		description: 'email',
 		required: true,
 	})
-	@IsString()
+	@IsEmail({}, { message: 'Некорректный формат email' })
 	email: string;
 
 	@ApiProperty({ example: 'PassWord12', type: 'string', description: 'password', required: true })
@@ -49,7 +49,9 @@ export class SignUpDto {
 	password: string;
 
 	@ApiProperty({ example: '9997771122', type: 'number', description: 'phone', required: true })
-	@IsNumber()
+	@Matches(/^\+?[0-9]{10,15}$/, {
+		message: 'Телефон должен содержать 10-15 цифр, можно с + в начале',
+	})
 	phone: number;
 
 	@ApiProperty({ example: '1', type: 'number', description: 'Id подразделения', required: true })

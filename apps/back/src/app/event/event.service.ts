@@ -20,6 +20,7 @@ export class EventService {
 		@InjectQueue(BULL_QUEUES.REALIZATIONS) private realizationsQueue: Queue,
 		@InjectQueue(BULL_QUEUES.TRANSCRIBE) private transcribeQueue: Queue,
 		@InjectQueue(BULL_QUEUES.OTHER) private otherQueue: Queue,
+		@InjectQueue(BULL_QUEUES.ACCOUNT) private accountQueue: Queue,
 	) {}
 
 	async processEvent(eventDto: EventDto): Promise<EventDto> {
@@ -53,7 +54,7 @@ export class EventService {
 	public async processAccountEvent(eventDto: EventDto): Promise<void> {
 		console.log('Processing Account event:', eventDto.payload);
 
-		await this.eventsQueue.add('account', eventDto, {
+		await this.accountQueue.add('registration', eventDto, {
 			removeOnComplete: { count: 100 },
 		});
 	}

@@ -1,5 +1,6 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { UserEntity } from '../user/user.entity';
+import { PartnerEntity } from '../department/partner.entity';
 // import {LoadStrategy} from "@mikro-orm/core";
 
 // import {Partner} from './Partner';
@@ -24,9 +25,10 @@ export class DepartmentEntity {
 	// @OneToMany(() => UserEntity, (user) => user.department)
 	// users = new Collection<UserEntity>(this);
 
-	// @ManyToOne({
-	//   entity: () => Partner, nullable:
-	//     true
-	// })
-	// partner ?: Partner;
+	@ManyToOne({
+		entity: () => PartnerEntity,
+		nullable: true,
+		fieldName: 'partner_id',
+	})
+	partner?: PartnerEntity;
 }

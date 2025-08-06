@@ -2,17 +2,53 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
+import { AccountService, EventDto, TaskService } from '@ets/service';
+import { Job } from 'bullmq';
+import { Process } from '@nestjs/bull';
 
-@Processor(BULL_QUEUES.YADIRECT)
+@Processor(BULL_QUEUES.ACCOUNT)
 export class AccountProcessor extends WorkerHost {
 	private logger = new Logger(AccountProcessor.name);
 
-	constructor(private em: EntityManager) {
+	constructor(
+		private em: EntityManager,
+		private readonly taskService: TaskService,
+		private readonly accountService: AccountService,
+	) {
 		super();
 	}
 
+	@Process('registration')
 	@CreateRequestContext()
-	async process() {
-		//aa
+	async process(job: Job<EventDto>) {
+		const eventDto = job.data;
+		const accountId = eventDto.payload.accountId;
+		this.logger.log(`Processing account registration for ID: ${accountId}`);
+
+		try {
+			const responsible = await this.accountService.assignResponsible(accountId);
+
+			await this.taskService.create(
+				`Обработка регистрации аккаунта #${accountId}`,
+				`Новый аккаунт зарегистрирован. Необходимо обработать в течение 2 часов`,
+				responsible,
+				accountId.toString(),
+				'account_registration',
+				2,
+				2,
+				2,
+				responsible,
+			);
+
+			this.logger.log(
+				`Task created for responsible ${responsible.id} on account ${accountId}`,
+			);
+		} catch (error) {
+			this.logger.error(
+				`Error processing account ${accountId}: ${error.message}`,
+				error.stack,
+			);
+			throw error;
+		}
 	}
 }

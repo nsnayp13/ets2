@@ -20,4 +20,5 @@ export enum BULL_QUEUES {
 	HIT = 'HIT', // обрабатывает каждый пробой на сайте
 	TELEGRAM = 'TELEGRAM',
   AVITO = 'AVITO',
+  ACCOUNT = 'ACCOUNT',
 }

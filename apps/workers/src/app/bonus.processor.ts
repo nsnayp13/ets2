@@ -11,7 +11,7 @@ import {
 	BonusCalculationError,
 } from '@ets/service';
 
-@Processor(BULL_QUEUES.BONUS)
+@Processor(BULL_QUEUES.LOYALTY_AND_OZON)
 export class BonusProcessor extends WorkerHost {
 	private logger = new Logger(BonusProcessor.name);
 

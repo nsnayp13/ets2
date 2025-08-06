@@ -48,7 +48,7 @@ import { BonusProcessor } from './bonus.processor';
 			name: BULL_QUEUES.REALIZATIONS,
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.BONUS,
+			name: BULL_QUEUES.LOYALTY_AND_OZON,
 		}),
 		HttpModule,
 		ScheduleModule.forRoot(),

@@ -16,7 +16,7 @@ export class RealizationProcessor extends WorkerHost {
 		private realizationService: RealizationService,
 		private loyaltyService: LoyaltyService,
 		@InjectQueue(BULL_QUEUES.REALIZATIONS) private realsQueue: Queue,
-		@InjectQueue(BULL_QUEUES.BONUS) private bonusQueue: Queue,
+		@InjectQueue(BULL_QUEUES.LOYALTY_AND_OZON) private bonusQueue: Queue,
 	) {
 		super();
 	}

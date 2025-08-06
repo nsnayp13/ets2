@@ -12,7 +12,7 @@ export enum BULL_QUEUES {
 	ORDER = 'ORDER',
 	BITRIX = 'BITRIX',
 	REALIZATIONS = 'REALIZATIONS',
-	BONUS = 'BONUS',
+	LOYALTY_AND_OZON = 'LOYALTY_AND_OZON',
 	Events = 'events',
 	OTHER = 'OTHER',
 	TRANSCRIBE = 'transcribe',

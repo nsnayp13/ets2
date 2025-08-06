@@ -16,6 +16,24 @@ export const ResolveFields = createParamDecorator((data: unknown, context: Execu
 });
 
 /**
+ * Типизированная версия декоратора ResolveFields
+ * @param type - тип объекта, ключи которого нужно получить
+ */
+export const ResolveFieldsTyped = <T>() =>
+	createParamDecorator((data: unknown, context: ExecutionContext): (keyof T)[] => {
+		const ctx = GqlExecutionContext.create(context);
+		const info = ctx.getInfo<GraphQLResolveInfo>();
+
+		// Получаем все запрашиваемые поля
+		const selections = info.fieldNodes[0].selectionSet?.selections || [];
+		const requestedFields = selections
+			.filter(selection => selection.kind === 'Field')
+			.map(selection => selection.name.value);
+
+		return requestedFields as (keyof T)[];
+	});
+
+/**
  * Декоратор для проверки наличия конкретного поля в запросе
  * @param fieldName - имя поля для проверки
  */

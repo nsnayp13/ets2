@@ -27,17 +27,17 @@ export class ProductOffer {
 	@Field(() => [OfferCalculated], { nullable: false })
 	offers: OfferCalculated[];
 
-	@Field(() => [Kit], { nullable: false })
-	kits: Kit[];
+	@Field(() => [Kit], { nullable: true })
+	kits?: Kit[];
 
-	@Field(() => [Alternative], { nullable: false })
-	alternatives: Alternative[];
+	@Field(() => [Alternative], { nullable: true })
+	alternatives?: Alternative[];
 
-	@Field(() => [ComplexReplace], { nullable: false })
-	complexReplaces: ComplexReplace[];
+	@Field(() => [ComplexReplace], { nullable: true })
+	complexReplaces?: ComplexReplace[];
 
-	@Field(() => [ProductStockModel], { nullable: false })
-	associated: ProductStockModel[];
+	@Field(() => [ProductStockModel], { nullable: true })
+	associated?: ProductStockModel[];
 
 	@Field(() => [ProductImage], { nullable: false })
 	images: ProductImage[];

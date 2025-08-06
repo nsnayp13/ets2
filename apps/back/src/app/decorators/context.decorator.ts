@@ -15,4 +15,4 @@ export const UserCtx = createParamDecorator((data: unknown, context: ExecutionCo
 });
 
 // Re-export ResolveFields decorators
-export { ResolveFields, HasField } from './resolve-fields.decorator';
+export { ResolveFields, ResolveFieldsTyped, HasField } from './resolve-fields.decorator';

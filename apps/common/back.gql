@@ -423,11 +423,11 @@ type ProductModel {
 }
 
 type ProductOffer {
-  alternatives: [Alternative!]!
-  associated: [ProductStockModel!]!
-  complexReplaces: [ComplexReplace!]!
+  alternatives: [Alternative!]
+  associated: [ProductStockModel!]
+  complexReplaces: [ComplexReplace!]
   images: [ProductImage!]!
-  kits: [Kit!]!
+  kits: [Kit!]
   offers: [OfferCalculated!]!
   product: ProductBase!
 }

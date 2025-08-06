@@ -63,8 +63,12 @@
 		"apps/telegram/**/*.{js,ts}": [
 			"eslint --config apps/telegram/eslint.config.cjs --fix",
 			"eslint --config apps/telegram/eslint.config.cjs --max-warnings=0"
-		]
-	},
+		],
+    "apps/bull-board/**/*.{js,ts}": [
+      "eslint --config apps/bull-board/eslint.config.cjs --fix",
+      "eslint --config apps/bull-board/eslint.config.cjs --max-warnings=0"
+    ]
+  },
 	"private": true,
 	"dependencies": {
 		"-": "^0.0.1",
@@ -84,6 +88,9 @@
 		"@apollo/client": "^3.13.7",
 		"@apollo/server": "^4.12.0",
 		"@auth0/angular-jwt": "^5.2.0",
+		"@bull-board/api": "^6.12.0",
+		"@bull-board/express": "^6.12.0",
+		"@bull-board/nestjs": "^6.12.0",
 		"@fortawesome/fontawesome-free": "^6.7.2",
 		"@mikro-orm/cli": "^6.3.7",
 		"@mikro-orm/core": "^6.3.7",
@@ -205,7 +212,7 @@
 		"@swc/cli": "~0.3.12",
 		"@swc/core": "~1.5.7",
 		"@swc/helpers": "~0.5.11",
-		"@types/express": "5.0.0",
+		"@types/express": "^5.0.3",
 		"@types/jest": "^29.5.12",
 		"@types/node": "22.10.10",
 		"@types/passport-jwt": "^4.0.1",

@@ -1,5 +1,5 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { AccountEntity, BasketService, BasketModel, UserEntity } from '@ets/service';
+import { AccountEntity, BasketService, BasketModel, UserEntity, ItemModel } from '@ets/service';
 import { UseGuards } from '@nestjs/common';
 import { AccountCtx, UserCtx } from '../decorators/context.decorator';
 import { AuthGuard } from '../guards/auth.guard';
@@ -43,7 +43,7 @@ export class BasketResolver {
 		@AccountCtx() account: AccountEntity,
 		@UserCtx() user: UserEntity,
 		@Args('avia', { nullable: true }) avia?: boolean,
-	): Promise<boolean> {
+	): Promise<ItemModel> {
 		return this.basketService.addItemWithChecks(
 			account,
 			user,
@@ -66,7 +66,7 @@ export class BasketResolver {
 		@AccountCtx() account: AccountEntity,
 		@UserCtx() user: UserEntity,
 		@Args('avia', { nullable: true }) avia?: boolean,
-	): Promise<boolean> {
+	): Promise<ItemModel> {
 		return this.basketService.addItemWithChecks(
 			account,
 			user,

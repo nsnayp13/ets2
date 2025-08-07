@@ -1,10 +1,22 @@
-import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import {
+	Injectable,
+	CanActivate,
+	ExecutionContext,
+	UnauthorizedException,
+	SetMetadata,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { UserEntity } from '@ets/service';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { AccountRepository } from 'lib/service/src/lib/account/account.repository';
 import { TokenEntity } from '@ets/service';
+import { Role } from '../enums/role.enum';
+import { Reflector } from '@nestjs/core';
+
+// Метаданные для ролей
+export const ROLES_KEY = 'roles';
+export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -16,6 +28,7 @@ export class AuthGuard implements CanActivate {
 		private jwtService: JwtService,
 		private readonly em: EntityManager,
 		private readonly accountRepo: AccountRepository,
+		private readonly reflector: Reflector,
 	) {}
 
 	@CreateRequestContext()
@@ -31,6 +44,12 @@ export class AuthGuard implements CanActivate {
 		if (!token) {
 			throw new UnauthorizedException();
 		}
+
+		// Получаем требуемые роли из метаданных
+		const requiredRoles = this.reflector.getAllAndOverride<Role[]>(ROLES_KEY, [
+			context.getHandler(),
+			context.getClass(),
+		]);
 
 		// === Проверка токена 1С ===
 		if (token === this.ka1cToken) {
@@ -61,6 +80,7 @@ export class AuthGuard implements CanActivate {
 				throw new UnauthorizedException('User not found');
 			}
 			req['user'] = user;
+			req['role'] = Role.MANAGER;
 
 			if (accountId) {
 				if (!user.active) {
@@ -104,9 +124,12 @@ export class AuthGuard implements CanActivate {
 			const user = await this.em.findOne(UserEntity, { customerId: account.id });
 			if (user) {
 				req['user'] = user;
+				req['role'] = Role.MANAGER;
 				if (user.active === false) {
 					throw new UnauthorizedException('User is not active');
 				}
+			} else {
+				req['role'] = Role.CLIENT;
 			}
 			return true;
 		}
@@ -130,6 +153,7 @@ export class AuthGuard implements CanActivate {
 			throw new UnauthorizedException('User not found');
 		}
 		req['user'] = user;
+		req['role'] = Role.MANAGER;
 
 		if (accountId) {
 			if (!user.active) {
@@ -143,6 +167,17 @@ export class AuthGuard implements CanActivate {
 			req['accountOrigin'] = accountOrigin;
 			req['account'] = account;
 		}
+
+		// Проверяем роли, если они указаны
+		if (requiredRoles && requiredRoles.length > 0) {
+			const userRole = req['role'];
+			if (!userRole || !requiredRoles.includes(userRole)) {
+				throw new UnauthorizedException(
+					`Access denied. Required roles: ${requiredRoles.join(', ')}`,
+				);
+			}
+		}
+
 		return true;
 	}
 

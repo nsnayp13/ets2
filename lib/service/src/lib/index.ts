@@ -50,6 +50,7 @@ export * from './utils/date.utils';
 export * from './client/client-filter.dto';
 export * from './client/client-info.entity';
 export * from './client/client.service';
+export * from './client/client.model';
 export * from './client/meeting.entity';
 export * from './client/stat/client-stat.service';
 export * from './client/stat/client-stat-day.entity';
@@ -71,6 +72,11 @@ export * from './client/client-responsible-report/update-client-responsible.dto'
 // export * from './client/lead/lead.module';
 export * from './client/lead/entities/lead.entity';
 export * from './client/client.qb';
+export * from './company/company.qb';
+
+// Company module
+export * from './company/company.model';
+export * from './company/company.service';
 
 // Complex module
 export * from './complex/complex-replace.entity';

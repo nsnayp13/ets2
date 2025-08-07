@@ -1,20 +1,74 @@
-import { Query, Resolver, Mutation, Args, Int } from '@nestjs/graphql';
-import { UserService, User, UserCreateInput, UserUpdateInput } from '@ets/service';
+import { Query, Resolver, Mutation, Args, Int, ResolveField, Parent } from '@nestjs/graphql';
+import {
+	UserService,
+	User,
+	UserCreateInput,
+	UserUpdateInput,
+	SaleSummary,
+	GroupBy,
+	RealizationSummaryFilterDto,
+} from '@ets/service';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../guards/auth.guard';
+import { AuthorSummaryLoaderService } from '../services/author-summary-loader.service';
 
 @Resolver(() => User)
 export class UserResolver {
-	constructor(private userService: UserService) {}
+	constructor(
+		private userService: UserService,
+		private authorSummaryLoader: AuthorSummaryLoaderService,
+	) {}
 
 	@Query(() => [User])
-	async users() {
-		return this.userService.findAll();
+	async users(
+		@Args('active', { type: () => Boolean, nullable: true }) active?: boolean,
+		@Args('isFake', { type: () => Boolean, nullable: true }) isFake?: boolean,
+		@Args('ids', { type: () => [Int], nullable: true }) ids?: number[],
+	) {
+		const filter: any = {};
+		if (active !== undefined) {
+			filter.active = active;
+		}
+		if (isFake !== undefined) {
+			filter.isFake = isFake;
+		}
+		if (ids && ids.length > 0) {
+			filter.id = { $in: ids };
+		}
+		return this.userService.getRepo().find(filter);
 	}
 
 	@Query(() => User, { nullable: true })
 	async user(@Args('id', { type: () => Int }) id: number) {
 		return this.userService.findOne(id);
+	}
+
+	@ResolveField(() => [SaleSummary])
+	async summary(
+		@Parent() user: User,
+		@Args('groupBy', { type: () => [GroupBy], nullable: true }) groupBy?: GroupBy[],
+		@Args('period', { type: () => [String], nullable: true }) period?: [string, string],
+		@Args('productIds', { type: () => [Number], nullable: true }) productIds?: number[],
+		@Args('brandIds', { type: () => [Number], nullable: true }) brandIds?: number[],
+		@Args('groupIds', { type: () => [Number], nullable: true }) groupIds?: number[],
+		@Args('departmentIds', { type: () => [Number], nullable: true }) departmentIds?: number[],
+		@Args('clientIds', { type: () => [Number], nullable: true }) clientIds?: number[],
+		@Args('onlyWorkDays', { type: () => Boolean, nullable: true }) onlyWorkDays?: boolean,
+	) {
+		const filters: RealizationSummaryFilterDto = {
+			groupBy,
+			period: period ? [new Date(period[0]), new Date(period[1])] : undefined,
+			productIds,
+			brandIds,
+			groupIds,
+			departmentIds,
+			authorIds: [user.id], // Фильтруем по конкретному автору
+			clientIds,
+			onlyWorkDays,
+		};
+
+		// Используем DataLoader для оптимизации запросов
+		return this.authorSummaryLoader.load(user.id, filters);
 	}
 
 	@Mutation(() => User)

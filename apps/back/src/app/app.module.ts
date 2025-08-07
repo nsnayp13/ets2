@@ -45,6 +45,9 @@ import { GraphQLContextInterceptor } from './graphql-context.interceptor';
 import { LoyaltyResolver } from './resolver/loyalty.resolver';
 import { WarehouseOrderResolver } from './resolver/warehouse-order.resolver';
 import { RefundRequestResolver } from './resolver/refund-request.resolver';
+import { ClientResolver } from './resolver/client.resolver';
+import { CompanyResolver } from './resolver/company.resolver';
+import { AuthorSummaryLoaderService } from './services/author-summary-loader.service';
 
 @Module({
 	imports: [
@@ -58,7 +61,10 @@ import { RefundRequestResolver } from './resolver/refund-request.resolver';
 			sortSchema: true,
 			path: '/api/graphql',
 			context: ({ req, res }) => {
-				return { req, res };
+				return {
+					req,
+					res,
+				};
 			},
 			playground: process.env.NODE_ENV === 'development',
 			introspection: process.env.NODE_ENV === 'development',
@@ -130,6 +136,9 @@ import { RefundRequestResolver } from './resolver/refund-request.resolver';
 		AppGateway,
 		GraphQLContextInterceptor,
 		RefundRequestResolver,
+		ClientResolver,
+		CompanyResolver,
+		AuthorSummaryLoaderService,
 	],
 })
 export class AppModule implements NestModule {

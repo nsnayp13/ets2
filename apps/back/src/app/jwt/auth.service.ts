@@ -44,18 +44,25 @@ export class AuthService {
 				400,
 			);
 		}
-		account = await this.create(email, password);
+		account = await this.create(email, phone, password, department);
 		await this.em.persistAndFlush(account);
 		const tokens = await this.jwtService.pairCreate(account);
 		return { ...tokens };
 	}
 
-	async create(email: string, password: string): Promise<AccountEntity> {
+	private async create(
+		email: string,
+		phone: number,
+		password: string,
+		partner: PartnerEntity,
+	): Promise<AccountEntity> {
 		const saltRounds = 10;
 		const hashedPassword = await bcrypt.hash(password, saltRounds);
 		const user = new AccountEntity();
 		user.email = email;
 		user.password = hashedPassword;
+		user.phone = phone;
+		user.branch.id = partner.id;
 
 		return user;
 	}

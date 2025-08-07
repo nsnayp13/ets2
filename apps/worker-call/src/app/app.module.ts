@@ -16,13 +16,8 @@ import { CallProcessor } from './call.processor';
 				...RedisConfig,
 			},
 		}),
-
 		BullModule.registerQueue({
-			name: BULL_QUEUES.BITRIX,
-		}),
-
-		BullModule.registerQueue({
-			name: BULL_QUEUES.TRANSCRIBE,
+			name: BULL_QUEUES.CALLS,
 		}),
 	],
 	controllers: [],

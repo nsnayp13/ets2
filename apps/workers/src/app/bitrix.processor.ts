@@ -1,10 +1,11 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { Logger } from '@nestjs/common';
-import { BULL_QUEUES } from '@ets/config';
 import { BitrixService } from '@ets/service';
-
-@Processor(BULL_QUEUES.BITRIX)
+/**
+ * @deprecated
+ * */
+@Processor('BITRIX')
 export class BitrixProcessor extends WorkerHost {
 	private logger = new Logger(BitrixProcessor.name);
 

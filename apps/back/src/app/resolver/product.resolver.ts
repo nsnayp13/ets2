@@ -15,7 +15,7 @@ import { UseGuards } from '@nestjs/common';
 
 import { Field, InputType, ObjectType } from '@nestjs/graphql';
 
-import { AccountCtx } from '../decorators/context.decorator';
+import { AccountCtx, ResolveFields } from '../decorators/context.decorator';
 import { AuthGuard } from '../guards/auth.guard';
 
 @InputType()
@@ -147,9 +147,27 @@ export class ProductResolver {
 		@AccountCtx() account: AccountEntity,
 		@Args('productId') productId: number,
 		@Args('hitId') hitId: number,
+		@ResolveFields() fields: string[],
 		@Args('basketId', { nullable: true }) basketId?: number,
 	): Promise<ProductOffer> {
-		return this.productService.productOffer(account, productId, hitId, basketId);
+		// Типизированная функция для проверки наличия поля
+		const hasField = (field: keyof ProductOffer) => fields.includes(field);
+
+		const withKits = hasField('kits');
+		const withAlternatives = hasField('alternatives');
+		const withComplexReplaces = hasField('complexReplaces');
+		const withAssociated = hasField('associated');
+
+		return this.productService.productOffer(
+			account,
+			productId,
+			hitId,
+			basketId,
+			withKits,
+			withAlternatives,
+			withComplexReplaces,
+			withAssociated,
+		);
 	}
 
 	@Query(() => [PartNumberSearchResult])

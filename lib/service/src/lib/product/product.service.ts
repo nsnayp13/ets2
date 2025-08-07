@@ -5,7 +5,7 @@ import { ProductEntity } from './product.entity';
 import { AccountEntity } from '../account/account.entity';
 import { OfferQb } from '../offer/offer.qb';
 import { ProductImageEntity } from './image/product-image.entity';
-import { ProductImage, ProductOffer } from './product-offer.model';
+import { ProductOffer } from './product-offer.model';
 import { BasketService } from '../order/basket.service';
 import { HitService } from '../hit/hit.service';
 import { KitService } from '../kit/kit.service';
@@ -107,7 +107,7 @@ export class ProductService {
 	 * 1. Проверяет активность аккаунта
 	 * 2. Получает данные о корзине, хите и продукте
 	 * 3. Получает изображения продукта
-	 * 4. Параллельно получает:
+	 * 4. Параллельно получает (только если запрошено):
 	 *    - Комплекты (kits) через {@link KitService}
 	 *    - Альтернативные продукты через {@link AlternativeService}
 	 *    - Комплексные замены через {@link ComplexReplaceService}
@@ -120,14 +120,18 @@ export class ProductService {
 	 * @param productId - ID продукта
 	 * @param hitId - ID хита
 	 * @param basketId - ID корзины
+	 * @param withKits - Загружать ли комплекты
+	 * @param withAlternatives - Загружать ли альтернативы
+	 * @param withComplexReplaces - Загружать ли комплексные замены
+	 * @param withAssociated - Загружать ли связанные продукты
 	 *
 	 * @returns {@link ProductOffer} Объект, содержащий:
 	 * - Информацию о продукте (id, oem, brand)
 	 * - Массив предложений (offers)
-	 * - Массив комплектов (kits)
-	 * - Массив альтернативных продуктов (alternatives)
-	 * - Массив комплексных замен (complexReplaces)
-	 * - Массив связанных продуктов (associated)
+	 * - Массив комплектов (kits) - опционально
+	 * - Массив альтернативных продуктов (alternatives) - опционально
+	 * - Массив комплексных замен (complexReplaces) - опционально
+	 * - Массив связанных продуктов (associated) - опционально
 	 * - Массив изображений (images)
 	 *
 	 * @throws {HttpException} Если аккаунт неактивен
@@ -138,6 +142,10 @@ export class ProductService {
 		productId: number,
 		hitId: number,
 		basketId?: number,
+		withKits = false,
+		withAlternatives = false,
+		withComplexReplaces = false,
+		withAssociated = false,
 	): Promise<ProductOffer> {
 		if (!account.active) {
 			throw new HttpException(`Account has no access`, 405);
@@ -166,16 +174,22 @@ export class ProductService {
 
 		this.em.clear();
 
-		const [kits, alternatives, complexReplaces, associated, offers, imageEntities] =
+		// Подготавливаем промисы для условной загрузки
+		const [offers, imageEntities, kits, alternatives, complexReplaces, associated] =
 			await Promise.all([
-				this.kitService.getKitsByProduct(product, true),
-				this.alternativeService.getByProduct(product),
-				this.complexService.getByProduct(product),
-				this.associatedService.getByProduct(product),
 				this.offerService.getCalculatedOffers(product, account, basket ?? null),
 				this.getImages(product),
+				withKits ? this.kitService.getKitsByProduct(product, true) : Promise.resolve([]),
+				withAlternatives
+					? this.alternativeService.getByProduct(product)
+					: Promise.resolve([]),
+				withComplexReplaces
+					? this.complexService.getByProduct(product)
+					: Promise.resolve([]),
+				withAssociated ? this.associatedService.getByProduct(product) : Promise.resolve([]),
 			]);
 
+		// Обновляем stockType для всех найденных продуктов
 		const productsToUpdate: ProductEntity[] = [
 			...kits.map(kit => kit.product),
 			...kits.flatMap(kit => kit.parts.map(part => part.product)),
@@ -184,20 +198,24 @@ export class ProductService {
 			...associated.map(assoc => assoc.product),
 		];
 
-		// console.log(productsToUpdate);
+		if (productsToUpdate.length > 0) {
+			await this.productStockService.updateProductsStockType(
+				productsToUpdate,
+				account.client.department.id,
+			);
+		}
 
-		await this.productStockService.updateProductsStockType(
-			productsToUpdate,
-			account.client.department.id,
-		);
-
-		const result = {
+		const result: any = {
 			product: {
 				id: product.id,
 				oem: product.oem,
 				brand: product.brand.code,
 			},
 			offers,
+			images: imageEntities.map(image => ({
+				id: image.id,
+				path: image.path,
+			})),
 			kits: kits.map(kit => this.kitService.mapKitMainToKit(kit)),
 			alternatives: alternatives.map(alt =>
 				this.alternativeService.mapAlternativeToModel(alt),
@@ -208,10 +226,6 @@ export class ProductService {
 			associated: associated.map(assoc =>
 				this.associatedService.mapProductToModel(assoc.product),
 			),
-			images: imageEntities.map<ProductImage>(image => ({
-				id: image.id,
-				path: image.path,
-			})),
 		};
 
 		// setTimeout(async () => {

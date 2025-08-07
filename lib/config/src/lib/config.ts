@@ -10,9 +10,8 @@ export const TelegramToken = '6338872750:AAEjJChlO1kdteUfq2VBrzq6V-xyGDtOPJg';
 export enum BULL_QUEUES {
 	YADIRECT = 'YADIRECT',
 	ORDER = 'ORDER',
-	BITRIX = 'BITRIX',
 	REALIZATIONS = 'REALIZATIONS',
-	LOYALTY_AND_OZON = 'LOYALTY_AND_OZON',
+	LOYALTY = 'LOYALTY',
 	Events = 'events',
 	OTHER = 'OTHER',
 	TRANSCRIBE = 'transcribe',

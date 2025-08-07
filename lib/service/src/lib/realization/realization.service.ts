@@ -5,6 +5,8 @@ import { RealizationFilterDto } from './realization-filter.dto';
 import { RealizationSummaryFilterDto } from './realization-summary-filter.dto';
 import { GroupBy } from './realization-filter.output';
 import { PeriodService } from '../utils/period.service';
+import { InjectRepository } from '@mikro-orm/nestjs';
+import { EntityRepository } from '@mikro-orm/core';
 import { RealizationProductEntity } from '../realization-product/realization-product.entity';
 
 @Injectable()
@@ -12,7 +14,16 @@ export class RealizationService {
 	constructor(
 		private em: EntityManager,
 		private periodService: PeriodService,
+		@InjectRepository(RealizationEntity) private repo: EntityRepository<RealizationEntity>,
 	) {}
+
+	getRepo() {
+		return this.repo;
+	}
+
+	createQb() {
+		return this.em.createQueryBuilder(RealizationEntity);
+	}
 
 	getFilterQuery(filter: RealizationFilterDto): QBFilterQuery<RealizationEntity> {
 		const q: QBFilterQuery<RealizationEntity> = {};
@@ -112,7 +123,10 @@ export class RealizationService {
 	 * Находит реализацию по названию документа
 	 */
 	async findByDocName(docName: string): Promise<RealizationEntity | null> {
-		return this.em.findOne(RealizationEntity, { docName });
+		return this.em.findOne(RealizationEntity, {
+			docName: { $like: '%' + docName + '%' },
+			period: { $gte: new Date(new Date().getFullYear(), 0, 1, 0, 0) },
+		});
 	}
 
 	/**

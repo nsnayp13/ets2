@@ -37,7 +37,7 @@ export class BonusCalculationService {
 		const products = await this.em.find(RealizationProductEntity, {
 			realization: realization.id,
 		});
-		return products.some(product => +product.sum === 0);
+		return products.some(product => +product.sum <= 1);
 	}
 
 	/**
@@ -107,31 +107,22 @@ export class BonusCalculationService {
 		realization: RealizationEntity,
 	): Promise<LoyaltyRewardEntity> {
 		const rewardBefore = await this.em.findOne(LoyaltyRewardEntity, { realization });
+
+		let rewardScope = await this.calculateLoyaltyScope(loyalty, realization);
+
 		if (!rewardBefore) {
 			if (await this.isRealizationHaveSouvenir(realization)) {
-				throw new BonusCalculationError({
-					message: 'Реализация содержит сувенир',
-					reason: 'Выплата по реализации не производится в реализациях где есть сувенир во избежании двойного начисления',
-					payload: { realizationId: realization.id },
-				});
+				rewardScope = 0;
 			}
 
-			const rewardScope = await this.calculateLoyaltyScope(loyalty, realization);
-			if (rewardScope > 0) {
-				const reward = new LoyaltyRewardEntity();
-				reward.loyalty = loyalty;
-				reward.dateCreate = new Date();
-				reward.description = 'Реализация id ' + realization.id;
-				reward.value = rewardScope;
-				reward.realization = realization;
-				reward.available = realization.isPaid;
-				return reward;
-			} else {
-				throw new BonusCalculationError({
-					message: '0 баллов за реализацию',
-					reason: 'Выплата по реализации равна 0',
-				});
-			}
+			const reward = new LoyaltyRewardEntity();
+			reward.loyalty = loyalty;
+			reward.dateCreate = new Date();
+			reward.description = 'Реализация id ' + realization.id;
+			reward.value = rewardScope;
+			reward.realization = realization;
+			reward.available = realization.isPaid;
+			return reward;
 		} else {
 			throw new BonusCalculationError({
 				message: 'Реализация выплачена ранее',

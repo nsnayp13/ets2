@@ -28,8 +28,8 @@ export class ProductEntity {
 	@PrimaryKey({ columnType: 'bigint', type: 'int' })
 	id!: number;
 
-	@Property({ persist: false })
-	stockType?: StockType; // или enum, если хочешь
+	@Property({ persist: false, trackChanges: false })
+	stockType?: StockType; // виртуальное поле, не отслеживается Unit of Work
 
 	@Property({ length: 6, defaultRaw: 'now()', fieldName: 'dc' })
 	dateCreate!: Date;
@@ -62,6 +62,8 @@ export class ProductEntity {
 	@ManyToOne({
 		entity: () => CrossGroupEntity,
 		nullable: true,
+		persist: false,
+		trackChanges: false,
 	})
 	crossGroup: CrossGroupEntity | null;
 

@@ -66,6 +66,13 @@ export class ProductStockService {
 				product.stockType = productWithStock.stockType;
 			}
 		});
+
+		// Изолированно отключаем отслеживание только для продуктов
+		// чтобы избежать нежелательных UPDATE'ов в транзакциях
+		// const unitOfWork = this.em.getUnitOfWork();
+		// products.forEach(product => {
+		// 	unitOfWork.unsetIdentity(product);
+		// });
 	}
 
 	/**
@@ -93,5 +100,12 @@ export class ProductStockService {
 				product.stockType = productWithStock.stockType;
 			}
 		});
+
+		// Изолированно отключаем отслеживание только для продуктов
+		// чтобы избежать нежелательных UPDATE'ов в транзакциях
+		// const unitOfWork = this.em.getUnitOfWork();
+		// allProducts.forEach(product => {
+		// 	unitOfWork.unsetIdentity(product);
+		// });
 	}
 }

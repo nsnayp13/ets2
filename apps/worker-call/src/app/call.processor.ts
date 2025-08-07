@@ -4,8 +4,6 @@ import { BULL_QUEUES } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { CallEntity, LEAD_STATUS, LeadEntity, LeadService, CallService } from '@ets/service';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
 
 @Processor(BULL_QUEUES.CALLS)
 export class CallProcessor extends WorkerHost {
@@ -15,8 +13,6 @@ export class CallProcessor extends WorkerHost {
 		private em: EntityManager,
 		private leadService: LeadService,
 		private callService: CallService,
-		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQ: Queue,
-		@InjectQueue(BULL_QUEUES.TRANSCRIBE) private transcribeQ: Queue, // добавляем очередь транскрибации
 	) {
 		super();
 	}

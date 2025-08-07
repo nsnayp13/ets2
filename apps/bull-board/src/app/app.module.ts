@@ -26,7 +26,6 @@ const basicAuth = require('express-basic-auth');
 			{ name: BULL_QUEUES.OTHER },
 			{ name: BULL_QUEUES.TELEGRAM },
 			{ name: BULL_QUEUES.TRANSCRIBE },
-			{ name: BULL_QUEUES.ACCOUNT },
 		),
 		BullBoardModule.forRoot({
 			route: '/queues',
@@ -41,16 +40,9 @@ const basicAuth = require('express-basic-auth');
 				name: BULL_QUEUES.YADIRECT,
 				adapter: BullMQAdapter,
 			},
+
 			{
-				name: BULL_QUEUES.BITRIX,
-				adapter: BullMQAdapter,
-			},
-			{
-				name: BULL_QUEUES.REALIZATIONS,
-				adapter: BullMQAdapter,
-			},
-			{
-				name: BULL_QUEUES.BONUS,
+				name: BULL_QUEUES.LOYALTY,
 				adapter: BullMQAdapter,
 			},
 			{
@@ -79,10 +71,6 @@ const basicAuth = require('express-basic-auth');
 			},
 			{
 				name: BULL_QUEUES.TELEGRAM,
-				adapter: BullMQAdapter,
-			},
-			{
-				name: BULL_QUEUES.TRANSCRIBE,
 				adapter: BullMQAdapter,
 			},
 			{

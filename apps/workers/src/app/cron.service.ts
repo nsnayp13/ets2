@@ -14,9 +14,12 @@ export class CronService {
 		private em: EntityManager,
 		@InjectQueue(BULL_QUEUES.LOYALTY) private loyaltyQueue: Queue,
 	) {}
-	@Cron(CronExpression.EVERY_MINUTE)
+
+	@Cron(CronExpression.EVERY_HOUR)
 	@CreateRequestContext()
 	async addLoyaltyTask() {
-		this.loyaltyQueue.add('ADD_ENABLE_REWARDS_TODAY', null);
+		this.loyaltyQueue.add('ADD_ENABLE_REWARDS_TODAY', null, {
+			removeOnComplete: { count: 100 },
+		});
 	}
 }

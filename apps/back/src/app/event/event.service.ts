@@ -16,8 +16,6 @@ export class EventService {
 		@InjectQueue(BULL_QUEUES.Events) private eventsQueue: Queue,
 		@InjectQueue(BULL_QUEUES.HIT) private hitQueue: Queue,
 		@InjectQueue(BULL_QUEUES.CALLS) private callsQueue: Queue,
-		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
-		@InjectQueue(BULL_QUEUES.OTHER) private otherQueue: Queue,
 	) {}
 
 	async processEvent(eventDto: EventDto): Promise<EventDto> {
@@ -26,8 +24,6 @@ export class EventService {
 		// Обработка различных типов событий
 		if (eventDto.domain === EventSubject.Hit) {
 			await this.processHitEvent(eventDto);
-		} else if (eventDto.domain === EventSubject.RequestCallback) {
-			await this.processRequestCallbackEvent(eventDto);
 		} else if (eventDto.domain === EventSubject.Order) {
 			await this.processOrderEvent(eventDto);
 		} else if (eventDto.domain === EventSubject.Account) {
@@ -70,16 +66,6 @@ export class EventService {
 			},
 		});
 		return job.id;
-	}
-
-	private async processRequestCallbackEvent(eventDto: EventDto): Promise<void> {
-		console.log('Processing RequestCallback event:', eventDto.payload);
-		const jobData: QueueJobData = {
-			eventDto,
-			payload: eventDto.payload,
-		};
-
-		await this.bitrixQueue.add('requestCallback', jobData);
 	}
 
 	private async processOrderEvent(eventDto: EventDto): Promise<void> {

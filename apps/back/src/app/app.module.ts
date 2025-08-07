@@ -89,9 +89,6 @@ import { RefundRequestResolver } from './resolver/refund-request.resolver';
 			name: BULL_QUEUES.HIT,
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.BITRIX,
-		}),
-		BullModule.registerQueue({
 			name: BULL_QUEUES.OTHER,
 		}),
 		CacheModule.register(),

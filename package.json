@@ -6,7 +6,7 @@
 		"pm2": "node ./node_modules/pm2/bin/pm2",
 		"nx": "node ./node_modules/nx/bin/nx",
 		"deploy": "yarn pm2 deploy production",
-		"build": "nx run-many -t build -p front workers worker-call worker-hit worker-avito back telegram",
+		"build": "nx run-many -t build -p front workers worker-call worker-hit worker-avito back telegram bull-board",
 		"start:prod": "yarn pm2 startOrRestart ecosystem.config.js --env production",
 		"start:mobile-front": "nx serve front --host 0.0.0.0 --port 5010",
 		"start:mobile-back": "nx serve back --host 0.0.0.0 --port 5020",

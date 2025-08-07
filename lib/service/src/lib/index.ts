@@ -161,6 +161,7 @@ export * from './order/basket.service';
 export * from './order/item.entity';
 export * from './order/item-status.entity';
 export * from './order/item.service';
+export * from './order/item.model';
 // export * from './order/order.resolver';
 export * from './order/order.service';
 export * from './order/order.entity';

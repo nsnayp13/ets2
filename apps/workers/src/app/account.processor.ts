@@ -46,6 +46,8 @@ export class AccountProcessor extends WorkerHost {
 			this.logger.log(
 				`Task created for responsible ${responsible.id} on account ${accountId}`,
 			);
+
+			await this.em.flush();
 		} catch (error) {
 			this.logger.error(
 				`Error processing account ${accountId}: ${error.message}`,

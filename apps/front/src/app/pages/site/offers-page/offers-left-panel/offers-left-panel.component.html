@@ -3,7 +3,7 @@
 	<div class="w-full h-40 bg-gray-100 flex items-center justify-center mb-2">
 		<img
 			*ngIf="images?.length; else noImg"
-			[src]="'https://old.etsgroup.ru/assets/product/350' + images[0]?.path"
+			[src]="'https://old.etsgroup.ru/assets/product/350' + (images[0]?.path ?? '')"
 			alt="main"
 			class="max-h-40 max-w-full object-contain"
 		/>

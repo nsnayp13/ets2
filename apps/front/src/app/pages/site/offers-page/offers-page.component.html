@@ -16,7 +16,7 @@
 						<ng-container *ngIf="productOffer$ | async as productOffer">
 							<ets-offers-left-panel
 								[images]="productOffer.images"
-								[kits]="productOffer.kits"
+								[kits]="productOffer.kits ?? []"
 								[product]="productOffer.product"
 							></ets-offers-left-panel>
 						</ng-container>
@@ -40,7 +40,7 @@
 								<ng-container *ngIf="productOffer$ | async as productOffer">
 									<ets-offers-left-panel
 										[images]="productOffer.images"
-										[kits]="productOffer.kits"
+										[kits]="productOffer.kits ?? []"
 										[product]="productOffer.product"
 									></ets-offers-left-panel>
 								</ng-container>

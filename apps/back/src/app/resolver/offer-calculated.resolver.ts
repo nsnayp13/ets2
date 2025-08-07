@@ -52,13 +52,14 @@ export class OfferCalculatedResolver {
 			throw new HttpException(`Hit limit out of available range`, 405);
 		}
 
-		return this.offerService.getCalculatedOffers(
+		return this.offerService.getCalculatedOffers({
 			product,
 			account,
 			basket,
 			pricelistIds,
 			inStock,
 			productIdOnly,
-		);
+			hitId,
+		});
 	}
 }

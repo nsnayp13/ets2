@@ -6,6 +6,16 @@ import { BasketEntity } from '../order/basket.entity';
 import { ProductEntity } from '../product/product.entity';
 import { OfferCalculationService } from './offer-calculation.service';
 
+interface GetCalculatedOffersParams {
+	product: ProductEntity;
+	account: AccountEntity;
+	basket?: BasketEntity;
+	pricelistIds?: number[];
+	inStock?: boolean;
+	productIdOnly?: number;
+	hitId?: number;
+}
+
 @Injectable()
 export class OfferService {
 	constructor(
@@ -13,26 +23,22 @@ export class OfferService {
 		private offerCalculationService: OfferCalculationService,
 	) {}
 
-	async getCalculatedOffers(
-		product: ProductEntity,
-		account: AccountEntity,
-		basket: BasketEntity | null,
-		pricelistIds?: number[],
-		inStock?: boolean,
-		productIdOnly?: number,
-	): Promise<OfferCalculatedType[]> {
+	async getCalculatedOffers(params: GetCalculatedOffersParams): Promise<OfferCalculatedType[]> {
+		const { product, account, basket, pricelistIds, inStock, productIdOnly, hitId } = params;
+
 		const offers = await this.offerFacade.filter({
 			inSale: true,
 			crossGroupIdOld: product.crossGroupIdOld,
 		});
-		const offersCalculated = await this.offerCalculationService.calculatedOffers(
+		const offersCalculated = await this.offerCalculationService.calculatedOffers({
 			offers,
 			account,
 			basket,
 			pricelistIds,
 			inStock,
 			productIdOnly,
-		);
+			hitId,
+		});
 		return offersCalculated;
 	}
 }

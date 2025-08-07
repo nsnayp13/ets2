@@ -82,6 +82,13 @@ export type ClientAccountModel = {
   id: Scalars['String']['output'];
 };
 
+export type ClientListModel = {
+  __typename?: 'ClientListModel';
+  company?: Maybe<CompanyListModel>;
+  id: Scalars['Int']['output'];
+  potential?: Maybe<Scalars['Int']['output']>;
+};
+
 export type ClientModel = {
   __typename?: 'ClientModel';
   company?: Maybe<CompanyModel>;
@@ -96,6 +103,13 @@ export type CompanyDto = {
   id?: Maybe<Scalars['Int']['output']>;
   name?: Maybe<Scalars['String']['output']>;
   responsibleId?: Maybe<Scalars['Int']['output']>;
+};
+
+export type CompanyListModel = {
+  __typename?: 'CompanyListModel';
+  clients?: Maybe<Array<ClientListModel>>;
+  id: Scalars['Int']['output'];
+  name?: Maybe<Scalars['String']['output']>;
 };
 
 export type CompanyModel = {
@@ -328,6 +342,8 @@ export type OfferCalculated = {
   crossGroupId?: Maybe<Scalars['Float']['output']>;
   /** Информация о сроках и стоимости доставки */
   delivery: OfferCalculatedDelivery;
+  /** Идентификатор пробоя если есть */
+  hitId?: Maybe<Scalars['Float']['output']>;
   /** Идентификатор оффера (предложения) */
   id: Scalars['Float']['output'];
   /** Признак, что товар доступен к продаже (актуален, есть в наличии, склад активен) */
@@ -486,11 +502,11 @@ export type ProductModel = {
 
 export type ProductOffer = {
   __typename?: 'ProductOffer';
-  alternatives: Array<Alternative>;
-  associated: Array<ProductStockModel>;
-  complexReplaces: Array<ComplexReplace>;
+  alternatives?: Maybe<Array<Alternative>>;
+  associated?: Maybe<Array<ProductStockModel>>;
+  complexReplaces?: Maybe<Array<ComplexReplace>>;
   images: Array<ProductImage>;
-  kits: Array<Kit>;
+  kits?: Maybe<Array<Kit>>;
   offers: Array<OfferCalculated>;
   product: ProductBase;
 };
@@ -534,6 +550,8 @@ export type Query = {
   alternatives: Array<Alternative>;
   basket?: Maybe<BasketModel>;
   baskets: Array<BasketModel>;
+  clients: Array<ClientListModel>;
+  companies: Array<CompanyListModel>;
   getRefundRequestProducts: Array<RefundRequestProductModel>;
   getWarehouseOrderReport: Array<WarehouseOrderReportFlatModel>;
   kits: Array<Kit>;
@@ -644,6 +662,13 @@ export type QueryUserArgs = {
   id: Scalars['Int']['input'];
 };
 
+
+export type QueryUsersArgs = {
+  active?: InputMaybe<Scalars['Boolean']['input']>;
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  isFake?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
 export type RefundRequestModel = {
   __typename?: 'RefundRequestModel';
   customer?: Maybe<CustomerModel>;
@@ -749,6 +774,19 @@ export type User = {
   secondName?: Maybe<Scalars['String']['output']>;
   showInListManager?: Maybe<Scalars['Boolean']['output']>;
   showInMonitor?: Maybe<Scalars['Boolean']['output']>;
+  summary: Array<SaleSummary>;
+};
+
+
+export type UserSummaryArgs = {
+  brandIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  clientIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  departmentIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  groupBy?: InputMaybe<Array<GroupBy>>;
+  groupIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
+  period?: InputMaybe<Array<Scalars['String']['input']>>;
+  productIds?: InputMaybe<Array<Scalars['Float']['input']>>;
 };
 
 export type UserCreateInput = {

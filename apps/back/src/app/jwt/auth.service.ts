@@ -5,12 +5,16 @@ import * as bcrypt from 'bcrypt';
 
 import { JwtService } from './jwt.service';
 import { AccountEntity, JwtRefreshTokenEntity, PartnerEntity } from '@ets/service';
+import { InjectQueue } from '@nestjs/bullmq';
+import { BULL_QUEUES } from '@ets/config';
+import { Queue } from 'bullmq';
 
 @Injectable()
 export class AuthService {
 	constructor(
 		private readonly em: EntityManager,
 		private jwtService: JwtService,
+		@InjectQueue(BULL_QUEUES.ACCOUNT) private accountQueue: Queue,
 	) {}
 
 	async signin(email: string, password: string) {
@@ -46,6 +50,22 @@ export class AuthService {
 		}
 		account = await this.create(email, phone, password, department);
 		await this.em.persistAndFlush(account);
+
+		try {
+			await this.accountQueue.add(
+				'registration',
+				{ accountId: account.id },
+				{
+					removeOnComplete: { count: 100 },
+					attempts: 3,
+					backoff: { type: 'exponential', delay: 1000 },
+				},
+			);
+			console.log(`Task added for new account: ${account.id}`);
+		} catch (error) {
+			console.error(`Failed to add task for account ${account.id}:`, error);
+		}
+
 		const tokens = await this.jwtService.pairCreate(account);
 		return { ...tokens };
 	}

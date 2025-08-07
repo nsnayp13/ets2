@@ -44,14 +44,17 @@ export class OutboxTaskRepository extends EntityRepository<OutboxTaskEntity> {
 		return result[0]?.latestDate ? new Date(result[0].latestDate) : null;
 	}
 
-	async getIdsOfNewTasks(): Promise<number[]> {
+	async getIdsAndIdentityJsonsOfNewTasks(): Promise<{ id: number; identityJson: object }[]> {
 		const results = await this.em
 			.createQueryBuilder(OutboxTaskEntity, 'task')
-			.select('task.id')
+			.select(['task.id', 'task.identityJson'])
 			.where({ status: OUTBOX_TASK_STATUS.NEW })
 			.execute('all');
 
-		return results.map(row => row.id);
+		return results.map(row => ({
+			id: row.id,
+			identityJson: row.identityJson,
+		}));
 	}
 
 	async getIdsOfProcessTasks(): Promise<number[]> {

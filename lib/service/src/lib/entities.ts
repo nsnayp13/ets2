@@ -77,6 +77,7 @@ import { RefundRequestReasonEntity } from './refund-request/refund-request-reaso
 import { RefundRequestStatusEntity } from './refund-request/refund-request-status.entity';
 import { OffersOutgoingEntity } from './offer/offers-outgoing.entity';
 import { OutboxTaskEntity } from './outbox-task/domain/outbox-task.entity';
+import { WarehouseEntity } from './alfa-avto/warehouse.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -158,4 +159,5 @@ export const ALL_ENTITIES = [
 	RefundRequestStatusEntity,
 	OffersOutgoingEntity,
 	OutboxTaskEntity,
+	WarehouseEntity,
 ];

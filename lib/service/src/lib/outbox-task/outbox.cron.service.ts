@@ -22,7 +22,7 @@ export class OutboxCronService {
 		}
 	}
 
-	@Cron(CronExpression.EVERY_30_SECONDS)
+	@Cron(CronExpression.EVERY_5_SECONDS)
 	async scheduleSync() {
 		const hasPendingJobs = await this.hasPendingJobsForName(PROCESS_NAMES.ADD_REGISTER_TASKS);
 

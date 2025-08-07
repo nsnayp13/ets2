@@ -357,7 +357,7 @@ export class BasketService {
 		price: number,
 		qty: number,
 		avia?: boolean,
-	): Promise<boolean> {
+	): Promise<ItemModel | null> {
 		// Находим товар в корзине по itemId
 		const item = await this.itemRepo.findOne(
 			{
@@ -397,7 +397,7 @@ export class BasketService {
 		// Если количество 0, удаляем товар из корзины
 		if (qty <= 0) {
 			await this.em.removeAndFlush(item);
-			return true;
+			return null;
 		}
 
 		// Обновляем количество, цену и флаг авиа
@@ -408,6 +408,6 @@ export class BasketService {
 		}
 
 		await this.em.flush();
-		return true;
+		return this.mapItemToModel(item);
 	}
 }

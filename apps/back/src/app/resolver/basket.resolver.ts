@@ -96,7 +96,7 @@ export class BasketResolver {
 		@Args('price') price: number,
 		@Args('qty') qty: number,
 		@Args('avia', { nullable: true }) avia?: boolean,
-	): Promise<boolean> {
+	): Promise<ItemModel | null> {
 		return this.basketService.updateBasketItem(account, itemId, price, qty, avia);
 	}
 }

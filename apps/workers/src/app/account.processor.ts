@@ -31,7 +31,7 @@ export class AccountProcessor extends WorkerHost {
 				this.accountService.findById(accountId),
 			]);
 
-			await this.taskService.create(
+			const task = await this.taskService.create(
 				`Обработать новую регистрацию на сайте`,
 				`На сайте зарегистрирован новый пользователь. Свяжитесь с ним. Телефон: ${customer.phone} E-mail: ${customer.email}`,
 				responsible,
@@ -46,8 +46,9 @@ export class AccountProcessor extends WorkerHost {
 			this.logger.log(
 				`Task created for responsible ${responsible.id} on account ${accountId}`,
 			);
-
-			await this.em.flush();
+			if (task) {
+				await this.em.persistAndFlush(task);
+			}
 		} catch (error) {
 			this.logger.error(
 				`Error processing account ${accountId}: ${error.message}`,

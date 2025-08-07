@@ -20,24 +20,27 @@ export class AccountProcessor extends WorkerHost {
 
 	@Process('registration')
 	@CreateRequestContext()
-	async process(job: Job<EventDto>) {
+	async process(job: Job<EventDto | { payload: { accountId: number } }>) {
 		const eventDto = job.data;
 		const accountId = eventDto.payload.accountId;
 		this.logger.log(`Processing account registration for ID: ${accountId}`);
 
 		try {
-			const responsible = await this.accountService.assignResponsible(accountId);
+			const [responsible, customer] = await Promise.all([
+				this.accountService.assignResponsible(accountId),
+				this.accountService.findById(accountId),
+			]);
 
 			await this.taskService.create(
-				`Обработка регистрации аккаунта #${accountId}`,
-				`Новый аккаунт зарегистрирован. Необходимо обработать в течение 2 часов`,
+				`Обработать новую регистрацию на сайте`,
+				`На сайте зарегистрирован новый пользователь. Свяжитесь с ним. Телефон: ${customer.phone} E-mail: ${customer.email}`,
 				responsible,
-				accountId.toString(),
+				accountId,
 				'account_registration',
 				2,
 				2,
 				2,
-				responsible,
+				null,
 			);
 
 			this.logger.log(

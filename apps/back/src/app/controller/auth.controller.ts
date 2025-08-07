@@ -51,8 +51,8 @@ export class SignUpDto {
 
 	@ApiProperty({ example: '9997771122', type: 'number', description: 'phone', required: true })
 	@IsNumber()
-	@Matches(/^\+?[0-9]{10,15}$/, {
-		message: 'Телефон должен содержать 10-15 цифр, можно с + в начале',
+	@Matches(/^\+?[0-9]{10,11}$/, {
+		message: 'Телефон должен содержать 10-11 цифр',
 	})
 	@Transform(({ value }) => {
 		let phoneStr = value.toString().replace(/^\+/, '');

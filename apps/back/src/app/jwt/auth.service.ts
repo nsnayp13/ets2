@@ -54,7 +54,7 @@ export class AuthService {
 		try {
 			await this.accountQueue.add(
 				'registration',
-				{ accountId: account.id },
+				{ payload: { accountId: account.id } },
 				{
 					removeOnComplete: { count: 100 },
 					attempts: 3,

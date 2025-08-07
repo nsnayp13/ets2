@@ -24,6 +24,10 @@ export class AccountService {
 			.where(raw(`account.id::text LIKE '${query}%'`));
 	}
 
+	async findById(id: number): Promise<AccountEntity | null> {
+		return this.em.findOne(AccountEntity, { id });
+	}
+
 	async assignResponsible(accountId: number): Promise<UserEntity> {
 		const account = await this.accountRepo.findOne(accountId, {
 			populate: ['branch'],

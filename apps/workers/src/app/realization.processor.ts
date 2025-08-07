@@ -7,6 +7,9 @@ import { RealizationService, LoyaltyService } from '@ets/service';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 
+/**
+ *  @deprecated
+ * */
 @Processor(BULL_QUEUES.REALIZATIONS)
 export class RealizationProcessor extends WorkerHost {
 	private logger = new Logger(RealizationProcessor.name);
@@ -16,7 +19,7 @@ export class RealizationProcessor extends WorkerHost {
 		private realizationService: RealizationService,
 		private loyaltyService: LoyaltyService,
 		@InjectQueue(BULL_QUEUES.REALIZATIONS) private realsQueue: Queue,
-		@InjectQueue(BULL_QUEUES.LOYALTY_AND_OZON) private bonusQueue: Queue,
+		@InjectQueue(BULL_QUEUES.LOYALTY) private bonusQueue: Queue,
 	) {
 		super();
 	}
@@ -112,13 +115,13 @@ export class RealizationProcessor extends WorkerHost {
 			}
 
 			// Создаем бонусные награды
-			if (bonusPerson && bonusPerson.approved) {
-				await this.bonusQueue.add(
-					'OZON.ADD_REWARD',
-					{ bonusPersonId: bonusPerson.id, realizationId: realization.id },
-					{ removeOnComplete: { age: 60 * 60 * 24 * 30 } },
-				);
-			}
+			// if (bonusPerson && bonusPerson.approved) {
+			// 	await this.bonusQueue.add(
+			// 		'OZON.ADD_REWARD',
+			// 		{ bonusPersonId: bonusPerson.id, realizationId: realization.id },
+			// 		{ removeOnComplete: { age: 60 * 60 * 24 * 30 } },
+			// 	);
+			// }
 
 			return {
 				isPaid: true,

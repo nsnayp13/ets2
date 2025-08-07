@@ -92,12 +92,6 @@ import { RefundRequestResolver } from './resolver/refund-request.resolver';
 			name: BULL_QUEUES.BITRIX,
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.REALIZATIONS,
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.TRANSCRIBE,
-		}),
-		BullModule.registerQueue({
 			name: BULL_QUEUES.OTHER,
 		}),
 		CacheModule.register(),

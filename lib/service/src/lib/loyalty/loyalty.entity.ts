@@ -1,4 +1,4 @@
-import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import { Entity, OneToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { CompanyEntity } from '../entity/company.entity';
 
 @Entity({ schema: 'public', tableName: 'loyalty' })
@@ -6,7 +6,7 @@ export class LoyaltyEntity {
 	@PrimaryKey()
 	id!: number;
 
-	@ManyToOne({ entity: () => CompanyEntity })
+	@OneToOne({ entity: () => CompanyEntity, inversedBy: 'loyalty' })
 	company!: CompanyEntity;
 
 	@Property()

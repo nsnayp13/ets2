@@ -20,7 +20,6 @@ import {
 	CallService,
 } from '@ets/service';
 import { BitrixProcessor } from './bitrix.processor';
-import { RealizationProcessor } from './realization.processor';
 import { BonusProcessor } from './bonus.processor';
 
 @Module({
@@ -45,10 +44,7 @@ import { BonusProcessor } from './bonus.processor';
 			name: BULL_QUEUES.BITRIX,
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.REALIZATIONS,
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.LOYALTY_AND_OZON,
+			name: BULL_QUEUES.LOYALTY,
 		}),
 		HttpModule,
 		ScheduleModule.forRoot(),
@@ -58,7 +54,6 @@ import { BonusProcessor } from './bonus.processor';
 		OrderProcessor,
 		YaDirectProcessor,
 		BitrixProcessor,
-		RealizationProcessor,
 		BonusProcessor,
 		CronService,
 		ProductService,

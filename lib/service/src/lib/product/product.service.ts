@@ -177,7 +177,12 @@ export class ProductService {
 		// Подготавливаем промисы для условной загрузки
 		const [offers, imageEntities, kits, alternatives, complexReplaces, associated] =
 			await Promise.all([
-				this.offerService.getCalculatedOffers(product, account, basket ?? null),
+				this.offerService.getCalculatedOffers({
+					product,
+					account,
+					basket,
+					hitId,
+				}),
 				this.getImages(product),
 				withKits ? this.kitService.getKitsByProduct(product, true) : Promise.resolve([]),
 				withAlternatives

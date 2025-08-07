@@ -257,6 +257,9 @@ type OfferCalculated {
   """Информация о сроках и стоимости доставки"""
   delivery: OfferCalculatedDelivery!
 
+  """Идентификатор пробоя если есть"""
+  hitId: Float
+
   """Идентификатор оффера (предложения)"""
   id: Float!
 

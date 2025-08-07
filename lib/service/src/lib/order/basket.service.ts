@@ -148,7 +148,11 @@ export class BasketService {
 		const offers = await this.offerFacade.filter({
 			basketIds: [basket.id],
 		});
-		return this.offerCalculationService.calculatedOffers(offers, account, basket);
+		return this.offerCalculationService.calculatedOffers({
+			offers,
+			account,
+			basket,
+		});
 	}
 
 	async getBaskets(account: AccountEntity): Promise<BasketModel[]> {
@@ -277,11 +281,10 @@ export class BasketService {
 		if (!offer) throw new NotFoundException('Товар не найден');
 
 		// Получаем актуальные данные через calculatedOffers
-		const offersCalculated = await this.offerCalculationService.calculatedOffers(
-			[offer],
+		const offersCalculated = await this.offerCalculationService.calculatedOffers({
+			offers: [offer],
 			account,
-			null,
-		);
+		});
 		const calculated = offersCalculated[0];
 		if (!calculated) throw new Error('Не удалось рассчитать параметры предложения');
 
@@ -376,11 +379,10 @@ export class BasketService {
 		if (!offer) throw new NotFoundException('Товар не найден');
 
 		// Получаем актуальные данные через calculatedOffers
-		const offersCalculated = await this.offerCalculationService.calculatedOffers(
-			[offer],
+		const offersCalculated = await this.offerCalculationService.calculatedOffers({
+			offers: [offer],
 			account,
-			null,
-		);
+		});
 		const calculated = offersCalculated[0];
 		if (!calculated) throw new Error('Не удалось рассчитать параметры предложения');
 

@@ -96,9 +96,6 @@ import { PricelistResolver } from './resolver/pricelist.resolver';
 			name: BULL_QUEUES.HIT,
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.OTHER,
-		}),
-		BullModule.registerQueue({
 			name: BULL_QUEUES.ACCOUNT,
 		}),
 		BullModule.registerQueue({

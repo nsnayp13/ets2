@@ -20,7 +20,6 @@ const basicAuth = require('express-basic-auth');
 			{ name: BULL_QUEUES.CALLS },
 			{ name: BULL_QUEUES.Events },
 			{ name: BULL_QUEUES.AVITO },
-			{ name: BULL_QUEUES.OTHER },
 			{ name: BULL_QUEUES.TELEGRAM },
 			{ name: BULL_QUEUES.LOYALTY },
 			{ name: BULL_QUEUES.ACCOUNT },
@@ -62,10 +61,6 @@ const basicAuth = require('express-basic-auth');
 			},
 			{
 				name: BULL_QUEUES.AVITO,
-				adapter: BullMQAdapter,
-			},
-			{
-				name: BULL_QUEUES.OTHER,
 				adapter: BullMQAdapter,
 			},
 			{

@@ -44,9 +44,9 @@ import { AccountProcessor } from './account.processor';
 		BullModule.registerQueue({
 			name: BULL_QUEUES.LOYALTY,
 		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.OZON,
-		}),
+		// BullModule.registerQueue({
+		// 	name: BULL_QUEUES.OZON,
+		// }),
 		BullModule.registerQueue({
 			name: BULL_QUEUES.ACCOUNT,
 		}),

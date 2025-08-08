@@ -56,7 +56,7 @@ export class BasketResolver {
 		);
 	}
 
-	@Mutation(() => Boolean)
+	@Mutation(() => ItemModel)
 	async basketAddItem(
 		@Args('basketId') basketId: number,
 		@Args('offerId') offerId: number,
@@ -88,7 +88,7 @@ export class BasketResolver {
 		return this.basketService.removeItemFromBasket(account, basketId, offerId);
 	}
 
-	@Mutation(() => Boolean)
+	@Mutation(() => ItemModel)
 	async basketUpdateItem(
 		@AccountCtx() account: AccountEntity,
 		// @UserCtx() user: UserEntity,

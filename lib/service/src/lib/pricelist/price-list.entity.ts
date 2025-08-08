@@ -42,7 +42,7 @@ export class PriceListEntity {
 	// @Property({ fieldName: 'code_1c', length: 50, nullable: true })
 	// code1c?: string;
 
-	@Property({ length: 10, nullable: true, fieldName: 'price_code_1c' })
+	@Property({ length: 10, nullable: true, fieldName: 'price_code1c' })
 	priceCode1c?: string;
 
 	@Property({ columnType: 'int2', nullable: true, default: 999 })

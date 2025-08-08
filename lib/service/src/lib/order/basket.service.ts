@@ -51,6 +51,8 @@ export class BasketService {
 			price: item.price,
 			sum: item.price * (item.qty || 0),
 			avia: item.avia,
+			isActual: true,
+			dateCreate: item.dateCreate,
 		};
 	}
 
@@ -148,7 +150,11 @@ export class BasketService {
 		const offers = await this.offerFacade.filter({
 			basketIds: [basket.id],
 		});
-		return this.offerCalculationService.calculatedOffers(offers, account, basket);
+		return this.offerCalculationService.calculatedOffers({
+			offers,
+			account,
+			basket,
+		});
 	}
 
 	async getBaskets(account: AccountEntity): Promise<BasketModel[]> {
@@ -207,7 +213,7 @@ export class BasketService {
 		qty: number,
 		price: number,
 		avia?: boolean,
-	): Promise<boolean> {
+	): Promise<ItemModel> {
 		const [hit, basket, offer, status] = await Promise.all([
 			this.hitRepo.findOne(hitId),
 			this.basketRepo.findOne({ id: basketId, account }),
@@ -239,7 +245,8 @@ export class BasketService {
 		item.status = status;
 
 		await this.em.persistAndFlush(item);
-		return true;
+
+		return this.mapItemToModel(item);
 	}
 
 	public async getItemsInBasketByOfferIds(
@@ -270,18 +277,17 @@ export class BasketService {
 		qty: number,
 		price: number,
 		avia?: boolean,
-	): Promise<boolean> {
+	): Promise<ItemModel> {
 		// Получаем оффер (для передачи в calculatedOffers)
 		const offers = await this.offerFacade.filter({ ids: [offerId] });
 		const offer = offers[0];
 		if (!offer) throw new NotFoundException('Товар не найден');
 
 		// Получаем актуальные данные через calculatedOffers
-		const offersCalculated = await this.offerCalculationService.calculatedOffers(
-			[offer],
+		const offersCalculated = await this.offerCalculationService.calculatedOffers({
+			offers: [offer],
 			account,
-			null,
-		);
+		});
 		const calculated = offersCalculated[0];
 		if (!calculated) throw new Error('Не удалось рассчитать параметры предложения');
 
@@ -301,7 +307,7 @@ export class BasketService {
 		}
 
 		// Добавляем в корзину
-		return this.addItem(account, basketId, offerId, hitId, qty, finalPrice, avia);
+		return await this.addItem(account, basketId, offerId, hitId, qty, finalPrice, avia);
 	}
 
 	/**
@@ -354,7 +360,7 @@ export class BasketService {
 		price: number,
 		qty: number,
 		avia?: boolean,
-	): Promise<boolean> {
+	): Promise<ItemModel | null> {
 		// Находим товар в корзине по itemId
 		const item = await this.itemRepo.findOne(
 			{
@@ -376,11 +382,10 @@ export class BasketService {
 		if (!offer) throw new NotFoundException('Товар не найден');
 
 		// Получаем актуальные данные через calculatedOffers
-		const offersCalculated = await this.offerCalculationService.calculatedOffers(
-			[offer],
+		const offersCalculated = await this.offerCalculationService.calculatedOffers({
+			offers: [offer],
 			account,
-			null,
-		);
+		});
 		const calculated = offersCalculated[0];
 		if (!calculated) throw new Error('Не удалось рассчитать параметры предложения');
 
@@ -394,7 +399,7 @@ export class BasketService {
 		// Если количество 0, удаляем товар из корзины
 		if (qty <= 0) {
 			await this.em.removeAndFlush(item);
-			return true;
+			return null;
 		}
 
 		// Обновляем количество, цену и флаг авиа
@@ -405,6 +410,6 @@ export class BasketService {
 		}
 
 		await this.em.flush();
-		return true;
+		return this.mapItemToModel(item);
 	}
 }

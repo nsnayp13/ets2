@@ -2,16 +2,19 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { Logger } from '@nestjs/common';
-import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
+import { CreateRequestContext, EntityManager, raw } from '@mikro-orm/postgresql';
 import {
-	RealizationService,
-	LoyaltyService,
-	BonusPersonEntity,
 	BonusCalculationService,
-	BonusCalculationError,
+	LoyaltyEntity,
+	LoyaltyRewardEntity,
+	LoyaltyService,
+	Period,
+	PeriodService,
+	RealizationEntity,
+	RealizationService,
 } from '@ets/service';
 
-@Processor(BULL_QUEUES.BONUS)
+@Processor(BULL_QUEUES.LOYALTY)
 export class BonusProcessor extends WorkerHost {
 	private logger = new Logger(BonusProcessor.name);
 
@@ -20,100 +23,83 @@ export class BonusProcessor extends WorkerHost {
 		private loyaltyService: LoyaltyService,
 		private realizationService: RealizationService,
 		private bonusCalculationService: BonusCalculationService,
+		private periodService: PeriodService,
 	) {
 		super();
 	}
 
 	@CreateRequestContext()
-	async process(job: Job): Promise<any> {
-		try {
-			switch (job.name) {
-				case 'BONUS.ADD_REWARD':
-					return await this.handleAddLoyaltyReward(job.data);
-				case 'BONUS.ENABLE_REWARD':
-					return await this.handleEnableLoyaltyReward(job.data);
-				case 'OZON.ADD_REWARD':
-					return await this.handleAddBonusPersonReward(job.data);
-				default:
-					throw new BonusCalculationError({
-						message: `Не реализован метод: ${job.name}`,
-					});
+	async process(_job: Job): Promise<any> {
+		return await this.handleLoyaltyRewards(this.periodService.toDate(Period.TODAY));
+	}
+
+	private async handleLoyaltyRewards(
+		period: [Date, Date],
+	): Promise<Array<{ realizationId: number; reward: number | string }>> {
+		const realizationsToReward: { realization_id: number; loyalty_id: number }[] =
+			await this.realizationService
+				.createQb()
+				.where({
+					loyaltyReward: null,
+					contractor: {
+						clientContractors: { client: { company: { loyalty: { enabled: true } } } },
+					},
+					period: {
+						$gte: period[0],
+						$lte: period[1],
+					},
+				})
+				.groupBy([raw('r0.id'), raw('l6.id')])
+				.select([raw('r0.id as realization_id'), raw('l6.id as loyalty_id')])
+				.execute();
+
+		const results: Array<{ realizationId: number; reward: number | string }> = [];
+
+		console.log(realizationsToReward);
+
+		for await (const row of realizationsToReward) {
+			try {
+				const reward = await this.loyaltyRewardCalculate(row);
+				await this.em.persistAndFlush(reward);
+				results.push({
+					realizationId: row.realization_id,
+					reward: reward.id,
+				});
+			} catch (error) {
+				results.push({
+					realizationId: row.realization_id,
+					reward: error instanceof Error ? error.message : 'Unknown error',
+				});
 			}
-		} catch (error) {
-			this.logger.error(`Error processing job ${job.name}:`, error);
-			throw error;
-		}
-	}
-
-	private async handleAddLoyaltyReward(data: { realizationId: number; loyaltyId: number }) {
-		const { realizationId, loyaltyId } = data;
-
-		const realization = await this.realizationService.findByFilter(realizationId);
-		if (!realization) {
-			throw new BonusCalculationError({
-				message: `Realization not found id #${realizationId}`,
-			});
 		}
 
-		const loyalty = await this.loyaltyService.getLoyaltyByFilter({ id: loyaltyId });
-		if (!loyalty) {
-			throw new BonusCalculationError({ message: `Loyalty not found id #${loyaltyId}` });
-		}
-
-		const reward = await this.bonusCalculationService.createLoyaltyReward(loyalty, realization);
-		await this.em.persistAndFlush(reward);
-
-		return { rewardId: reward.id, value: reward.value };
-	}
-
-	private async handleEnableLoyaltyReward(data: { realizationId: number }) {
-		const { realizationId } = data;
-
-		const realization = await this.realizationService.findByFilter(realizationId);
-		if (!realization) {
-			throw new BonusCalculationError({
-				message: `Realization not found id #${realizationId}`,
-			});
-		}
-
-		const reward = await this.bonusCalculationService.enableLoyaltyReward(realization);
-		await this.em.persistAndFlush(reward);
-
-		return { rewardId: reward.id };
-	}
-
-	private async handleAddBonusPersonReward(data: {
-		bonusPersonId: number;
-		realizationId: number;
-	}) {
-		const { bonusPersonId, realizationId } = data;
-
-		const realization = await this.realizationService.findByFilter(realizationId);
-		if (!realization) {
-			throw new BonusCalculationError({
-				message: `Realization not found id #${realizationId}`,
-			});
-		}
-
-		const bonusPerson = await this.em.findOne(BonusPersonEntity, {
-			id: bonusPersonId.toString(),
+		const rewardsToEnable = await this.em.getRepository(LoyaltyRewardEntity).find({
+			available: false,
+			realization: {
+				isPaid: true,
+				datePayment: {
+					$gte: period[0],
+					$lte: period[1],
+				},
+			},
 		});
-		if (!bonusPerson) {
-			throw new BonusCalculationError({
-				message: `BonusPerson not found id #${bonusPersonId}`,
-			});
+
+		for await (const loyaltyReward of rewardsToEnable) {
+			loyaltyReward.available = true;
+			await this.em.persist(loyaltyReward);
 		}
 
-		const reward = await this.bonusCalculationService.createBonusPersonReward(
-			bonusPerson,
-			realization,
-		);
+		await this.em.flush();
 
-		if (reward) {
-			await this.em.persistAndFlush(reward);
-			return { rewardId: reward.id, value: reward.value };
-		}
+		return results;
+	}
 
-		return { message: 'No reward created' };
+	private async loyaltyRewardCalculate(data: { realization_id: number; loyalty_id: number }) {
+		const { realization_id, loyalty_id } = data;
+
+		const realization = await this.em.getRepository(RealizationEntity).findOne(realization_id);
+		const loyalty = await this.em.getRepository(LoyaltyEntity).findOne(loyalty_id);
+		const reward = await this.bonusCalculationService.createLoyaltyReward(loyalty, realization);
+		return reward;
 	}
 }

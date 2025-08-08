@@ -15,11 +15,8 @@ export class EventService {
 	constructor(
 		@InjectQueue(BULL_QUEUES.Events) private eventsQueue: Queue,
 		@InjectQueue(BULL_QUEUES.HIT) private hitQueue: Queue,
-		@InjectQueue(BULL_QUEUES.Calls) private callsQueue: Queue,
-		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
-		@InjectQueue(BULL_QUEUES.REALIZATIONS) private realizationsQueue: Queue,
-		@InjectQueue(BULL_QUEUES.TRANSCRIBE) private transcribeQueue: Queue,
-		@InjectQueue(BULL_QUEUES.OTHER) private otherQueue: Queue,
+		@InjectQueue(BULL_QUEUES.CALLS) private callsQueue: Queue,
+		@InjectQueue(BULL_QUEUES.ACCOUNT) private accountQueue: Queue,
 	) {}
 
 	async processEvent(eventDto: EventDto): Promise<EventDto> {
@@ -28,20 +25,10 @@ export class EventService {
 		// Обработка различных типов событий
 		if (eventDto.domain === EventSubject.Hit) {
 			await this.processHitEvent(eventDto);
-		}
-		//  else if (eventDto.domain === EventSubject.Call) {
-		// 	await this.processCallEvent(eventDto);
-		// }
-		else if (eventDto.domain === EventSubject.RequestCallback) {
-			await this.processRequestCallbackEvent(eventDto);
-		} else if (eventDto.domain === EventSubject.Realization) {
-			await this.processRealizationEvent(eventDto);
-		} else if (eventDto.domain === EventSubject.Transcribe) {
-			await this.processTranscribeEvent(eventDto);
 		} else if (eventDto.domain === EventSubject.Order) {
 			await this.processOrderEvent(eventDto);
-		} else if (eventDto.domain === EventSubject.Zabbix) {
-			await this.processZabbixEvent(eventDto);
+		} else if (eventDto.domain === EventSubject.Account) {
+			await this.processAccountEvent(eventDto);
 		} else {
 			await this.processUnhandledEvent(eventDto);
 		}
@@ -52,6 +39,14 @@ export class EventService {
 		return eventDto;
 	}
 
+	public async processAccountEvent(eventDto: EventDto): Promise<void> {
+		console.log('Processing Account event:', eventDto.payload);
+
+		await this.accountQueue.add('registration', eventDto, {
+			removeOnComplete: { count: 100 },
+		});
+	}
+
 	public async processHitEvent(eventDto: EventDto): Promise<void> {
 		console.log('Processing Hit event:', eventDto.payload);
 
@@ -60,10 +55,10 @@ export class EventService {
 		});
 	}
 
-	public async processCallEvent(eventDto: EventDto): Promise<void> {
+	public async processCallEvent(eventDto: EventDto): Promise<string> {
 		console.log('Processing Call event:', eventDto.payload);
 
-		await this.callsQueue.add('call', eventDto, {
+		const job = await this.callsQueue.add('call', eventDto, {
 			removeOnComplete: { count: 100 },
 			attempts: 10,
 			backoff: {
@@ -71,56 +66,13 @@ export class EventService {
 				delay: 30 * 1000,
 			},
 		});
-	}
-
-	private async processRequestCallbackEvent(eventDto: EventDto): Promise<void> {
-		console.log('Processing RequestCallback event:', eventDto.payload);
-		const jobData: QueueJobData = {
-			eventDto,
-			payload: eventDto.payload,
-		};
-
-		await this.bitrixQueue.add('requestCallback', jobData);
-	}
-
-	private async processRealizationEvent(eventDto: EventDto): Promise<void> {
-		console.log('Processing Realization event:', eventDto.payload);
-		if (eventDto.payload.document === EventSubject.Realization) {
-			await this.realizationsQueue.add('realization', eventDto, {
-				removeOnComplete: { age: 3600 * 24 },
-				attempts: 10,
-				backoff: {
-					type: 'exponential',
-					delay: 1000 * 10 * 60,
-				},
-			});
-		}
-	}
-
-	private async processTranscribeEvent(eventDto: EventDto): Promise<void> {
-		console.log('Processing Transcribe event:', eventDto.payload);
-		const jobData: QueueJobData = {
-			eventDto,
-			payload: eventDto.payload,
-		};
-
-		await this.transcribeQueue.add('transcribe', jobData);
+		return job.id;
 	}
 
 	private async processOrderEvent(eventDto: EventDto): Promise<void> {
 		console.log('Processing Order event:', eventDto.payload);
 
 		await this.eventsQueue.add('order', eventDto, {
-			removeOnComplete: {
-				age: 3600 * 24 * 30,
-			},
-		});
-	}
-
-	private async processZabbixEvent(eventDto: EventDto): Promise<void> {
-		console.log('Processing Zabbix event:', eventDto.payload);
-
-		await this.eventsQueue.add('zabbix', eventDto, {
 			removeOnComplete: {
 				age: 3600 * 24 * 30,
 			},
@@ -134,6 +86,6 @@ export class EventService {
 			payload: eventDto.payload,
 		};
 
-		await this.otherQueue.add('unhandled', jobData);
+		await this.eventsQueue.add('unhandled', jobData);
 	}
 }

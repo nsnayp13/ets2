@@ -76,6 +76,12 @@ import { RefundRequestProductsEntity } from './refund-request/refund-request-pro
 import { RefundRequestReasonEntity } from './refund-request/refund-request-reason.entity';
 import { RefundRequestStatusEntity } from './refund-request/refund-request-status.entity';
 import { OffersOutgoingEntity } from './offer/offers-outgoing.entity';
+import { LoyaltyRewardEntity } from './loyalty/loyalty-reward.entity';
+import { OutboxTaskEntity } from './outbox-task/domain/outbox-task.entity';
+import { WarehouseEntity } from './alfa-avto/warehouse.entity';
+import { PriceListEntity } from './pricelist/price-list.entity';
+import { PriceTypeEntity } from './testEntity/price-type.entity';
+import { MultiplicitySaleTemplateEntity } from './testEntity/multiplicity-sale-template.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -156,4 +162,10 @@ export const ALL_ENTITIES = [
 	RefundRequestReasonEntity,
 	RefundRequestStatusEntity,
 	OffersOutgoingEntity,
+	OutboxTaskEntity,
+	WarehouseEntity,
+	LoyaltyRewardEntity,
+	PriceListEntity,
+	PriceTypeEntity,
+	MultiplicitySaleTemplateEntity,
 ];

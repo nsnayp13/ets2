@@ -35,21 +35,19 @@ export class EventController {
 				type: 'megafon',
 				payload: data,
 			};
-			await this.eventService.processCallEvent(eventDto);
-			res.status(HttpStatus.CREATED).json({ status: 'ok' });
+			return this.eventService.processCallEvent(eventDto);
 		} else {
 			res.status(HttpStatus.NO_CONTENT).json({ status: 'ignored' });
 		}
 	}
 
 	@Post('asterisk')
-	async asterisk(@Body() data: any, @Res() res) {
+	async asterisk(@Body() data: any) {
 		const eventDto: EventDto = {
 			domain: EventSubject.Call,
 			type: 'asterisk',
 			payload: data,
 		};
-		await this.eventService.processCallEvent(eventDto);
-		res.status(HttpStatus.CREATED).json({ status: 'ok' });
+		return this.eventService.processCallEvent(eventDto);
 	}
 }

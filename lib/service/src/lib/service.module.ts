@@ -1,16 +1,18 @@
 import { Module } from '@nestjs/common';
-import { MikroOrmModule } from '@mikro-orm/nestjs';
+import { getRepositoryToken, MikroOrmModule } from '@mikro-orm/nestjs';
 import { HttpModule } from '@nestjs/axios';
 
 // Entities
 import { ALL_ENTITIES } from './entities';
 import { OffersOutgoingEntity } from './offer/offers-outgoing.entity';
+import { OutboxTaskEntity } from './outbox-task/domain/outbox-task.entity';
 
 // Services
 import { UserService } from './user/user.service';
 
 import { CallProviderService } from './call-provider/call-provider.service';
 import { ClientService } from './client/client.service';
+import { CompanyService } from './company/company.service';
 import { ContractorService } from './client/contractor/contractor.service';
 import { OfferService } from './offer/offer.service';
 import { ClientResponsibleMonthHistoryService } from './client/client-responsible-report/client-responsible-month-history.service';
@@ -33,8 +35,9 @@ import { LoyaltyService } from './loyalty/loyalty.service';
 import { ProductService } from './product/product.service';
 import { TaskService } from './task/task.service';
 import { WarehouseOrderService } from './alfa-avto/warehouse-order.service';
-
+import { OdataService } from './odata/odata.service';
 import { ItemService } from './order/item.service';
+import { OutboxTaskService } from './outbox-task/outbox-task.service';
 
 // Query Builders
 import { OfferQb } from './offer/offer.qb';
@@ -46,7 +49,6 @@ import { TaskQb } from './task/task.qb';
 
 // Mappers
 import { UserMapper } from './user/user.mapper';
-
 import { OfferCalculationService } from './offer/offer-calculation.service';
 import { UserExtService } from './user-ext/user-ext.service';
 import { PeriodService } from './utils/period.service';
@@ -54,6 +56,18 @@ import { BasketItemActualityService } from './order/basket-item-actuality.servic
 import { UserExtMapper } from './user-ext/user-ext.mapper';
 import { OfferFacade } from './offer/offer.facade';
 import { RefundRequestService } from './refund-request/refund-request.service';
+import { PriceListService } from './pricelist/price-list.service';
+import { PricelistOdataService } from './odata/pricelist-odata.service';
+
+// Repositories
+import { OutboxTaskRepository } from './outbox-task/repository/outbox-task.repository';
+
+const repositories = [
+	{
+		provide: getRepositoryToken(OutboxTaskEntity),
+		useClass: OutboxTaskRepository,
+	},
+];
 
 @Module({
 	imports: [MikroOrmModule.forFeature([...ALL_ENTITIES, OffersOutgoingEntity]), HttpModule],
@@ -63,6 +77,7 @@ import { RefundRequestService } from './refund-request/refund-request.service';
 		UserExtService,
 		CallProviderService,
 		ClientService,
+		CompanyService,
 		ContractorService,
 		OfferService,
 		ClientResponsibleMonthHistoryService,
@@ -90,6 +105,10 @@ import { RefundRequestService } from './refund-request/refund-request.service';
 		TaskService,
 		WarehouseOrderService,
 		RefundRequestService,
+		OdataService,
+		OutboxTaskService,
+		PriceListService,
+		PricelistOdataService,
 
 		// Query Builders
 		OfferQb,
@@ -104,6 +123,8 @@ import { RefundRequestService } from './refund-request/refund-request.service';
 		UserExtMapper,
 
 		OfferFacade,
+
+		...repositories,
 	],
 	exports: [
 		MikroOrmModule,
@@ -112,6 +133,7 @@ import { RefundRequestService } from './refund-request/refund-request.service';
 		UserExtService,
 		CallProviderService,
 		ClientService,
+		CompanyService,
 		ContractorService,
 		OfferService,
 		ClientResponsibleMonthHistoryService,
@@ -139,6 +161,10 @@ import { RefundRequestService } from './refund-request/refund-request.service';
 		TaskService,
 		WarehouseOrderService,
 		RefundRequestService,
+		PriceListService,
+		PricelistOdataService,
+		OdataService,
+		OutboxTaskService,
 
 		// Query Builders
 		OfferQb,
@@ -153,6 +179,8 @@ import { RefundRequestService } from './refund-request/refund-request.service';
 		UserExtMapper,
 
 		OfferFacade,
+
+		...repositories.map(repo => repo.provide),
 	],
 })
 export class ServiceModule {}

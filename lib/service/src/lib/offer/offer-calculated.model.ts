@@ -123,4 +123,7 @@ export class OfferCalculated implements OfferCalculatedType {
 
 	@Field(() => String, { nullable: true, description: 'OEM-номер товара (если указан)' })
 	oem?: string;
+
+	@Field(() => Number, { nullable: true, description: 'Идентификатор пробоя если есть' })
+	hitId?: number;
 }

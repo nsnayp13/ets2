@@ -12,6 +12,8 @@ import * as dotenv from 'dotenv';
 import { writeFileSync } from 'fs';
 import { GraphQLContextInterceptor } from './app/graphql-context.interceptor';
 
+process.env.TZ = 'Europe/Moscow';
+
 const envFile = process.env.NODE_ENV === 'production' ? '.prod.env' : '.env';
 dotenv.config({ path: envFile });
 

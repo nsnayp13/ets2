@@ -86,14 +86,14 @@ export class AvitoService implements OnApplicationBootstrap {
 
 				if (productPrice.product?.images.length > 0) {
 					productPrice.product?.images.map(i => {
-						photos.add(`http://old.etsgroup.ru/assets/product/500${i.path}`);
+						photos.add(`https://api.etsgroup.ru/productImages${i.path}`);
 					});
 				}
 				if (productPrice.product?.crossGroup?.products.length > 0) {
 					productPrice.product?.crossGroup?.products.map(p => {
 						if (p?.images.length > 0) {
 							p?.images.map(i => {
-								photos.add(`http://old.etsgroup.ru/assets/product/500${i.path}`);
+								photos.add(`https://api.etsgroup.ru/productImages${i.path}`);
 							});
 						}
 					});

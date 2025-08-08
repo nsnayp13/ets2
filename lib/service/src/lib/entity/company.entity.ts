@@ -1,6 +1,7 @@
-import { Collection, Entity, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
+import { Collection, Entity, OneToMany, OneToOne, PrimaryKey, Property } from '@mikro-orm/core';
 
 import { ClientEntity } from './client.entity';
+import { LoyaltyEntity } from '../loyalty/loyalty.entity';
 //import {UserEntity} from "../user/user.entity";
 
 @Entity({ schema: 'cstmr', tableName: 'company' })
@@ -65,6 +66,9 @@ export class CompanyEntity {
 
 	@OneToMany(() => ClientEntity, companyDepartment => companyDepartment.company)
 	client = new Collection<ClientEntity>(this);
+
+	@OneToOne(() => LoyaltyEntity, loyalty => loyalty.company, { nullable: true })
+	loyalty?: LoyaltyEntity;
 
 	// @ManyToOne({
 	//   entity: () => CompanyStatus,

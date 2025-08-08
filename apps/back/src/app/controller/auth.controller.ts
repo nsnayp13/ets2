@@ -11,13 +11,14 @@ import {
 } from '@nestjs/common';
 
 import { ApiBearerAuth, ApiBody, ApiProperty, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { IsNumber, IsString } from 'class-validator';
+import { IsEmail, IsNumber, IsString, Matches } from 'class-validator';
 import { AuthService } from '../jwt/auth.service';
 import { JwtPayload } from '../jwt/jwt-payload.decorator';
 import { JwtToken } from '../jwt/jwt-token.decorator';
 import { JwtPayloadType } from '../jwt/jwt.type';
 import { JwtService } from '../jwt/jwt.service';
 import { AuthGuard } from '../guards/auth.guard';
+import { Transform } from 'class-transformer';
 
 export class SignInDto {
 	@ApiProperty({
@@ -26,7 +27,7 @@ export class SignInDto {
 		description: 'email',
 		required: true,
 	})
-	@IsString()
+	@IsEmail({}, { message: 'Некорректный формат email' })
 	email: string;
 
 	@ApiProperty({ example: 'PassWord12', type: 'string', description: 'password', required: true })
@@ -41,7 +42,7 @@ export class SignUpDto {
 		description: 'email',
 		required: true,
 	})
-	@IsString()
+	@IsEmail({}, { message: 'Некорректный формат email' })
 	email: string;
 
 	@ApiProperty({ example: 'PassWord12', type: 'string', description: 'password', required: true })
@@ -50,6 +51,26 @@ export class SignUpDto {
 
 	@ApiProperty({ example: '9997771122', type: 'number', description: 'phone', required: true })
 	@IsNumber()
+	@Matches(/^\+?[0-9]{10,11}$/, {
+		message: 'Телефон должен содержать 10-11 цифр',
+	})
+	@Transform(({ value }) => {
+		let phoneStr = value.toString().replace(/^\+/, '');
+
+		if (phoneStr.length === 10) {
+			phoneStr = '7' + phoneStr;
+		} else if (phoneStr.length === 11 && phoneStr.startsWith('8')) {
+			phoneStr = '7' + phoneStr.substring(1);
+		} else {
+			throw new Error('Недопустимый формат номера телефона');
+		}
+
+		const number = parseInt(phoneStr, 10);
+		if (isNaN(number)) {
+			throw new Error('Недопустимый номер телефона');
+		}
+		return number;
+	})
 	phone: number;
 
 	@ApiProperty({ example: '1', type: 'number', description: 'Id подразделения', required: true })

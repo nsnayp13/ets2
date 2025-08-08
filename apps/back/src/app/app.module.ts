@@ -10,7 +10,6 @@ import { ServiceModule } from '@ets/service';
 import { Ka1cController } from './controller/ka1c.controller';
 import { ProductController } from './controller/product.controller';
 import { OfferController } from './controller/offer.controller';
-import { CallController } from './controller/call.controller';
 import { AuthController } from './controller/auth.controller';
 import { LoyaltyController } from './controller/loyalty.controller';
 import { EventController } from './controller/event.controller';
@@ -46,6 +45,10 @@ import { GraphQLContextInterceptor } from './graphql-context.interceptor';
 import { LoyaltyResolver } from './resolver/loyalty.resolver';
 import { WarehouseOrderResolver } from './resolver/warehouse-order.resolver';
 import { RefundRequestResolver } from './resolver/refund-request.resolver';
+import { ClientResolver } from './resolver/client.resolver';
+import { CompanyResolver } from './resolver/company.resolver';
+import { AuthorSummaryLoaderService } from './services/author-summary-loader.service';
+import { PricelistResolver } from './resolver/pricelist.resolver';
 
 @Module({
 	imports: [
@@ -59,7 +62,10 @@ import { RefundRequestResolver } from './resolver/refund-request.resolver';
 			sortSchema: true,
 			path: '/api/graphql',
 			context: ({ req, res }) => {
-				return { req, res };
+				return {
+					req,
+					res,
+				};
 			},
 			playground: process.env.NODE_ENV === 'development',
 			introspection: process.env.NODE_ENV === 'development',
@@ -78,10 +84,7 @@ import { RefundRequestResolver } from './resolver/refund-request.resolver';
 			name: 'TELEGRAM',
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.CALL,
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.Calls,
+			name: BULL_QUEUES.CALLS,
 		}),
 		BullModule.registerQueue({
 			name: BULL_QUEUES.ORDER,
@@ -93,16 +96,10 @@ import { RefundRequestResolver } from './resolver/refund-request.resolver';
 			name: BULL_QUEUES.HIT,
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.BITRIX,
+			name: BULL_QUEUES.ACCOUNT,
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.REALIZATIONS,
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.TRANSCRIBE,
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.OTHER,
+			name: BULL_QUEUES.ONE_S,
 		}),
 		CacheModule.register(),
 	],
@@ -114,7 +111,6 @@ import { RefundRequestResolver } from './resolver/refund-request.resolver';
 		Ka1cController,
 		ProductController,
 		OfferController,
-		CallController,
 		ClientController,
 		RealizationController,
 		ContractorController,
@@ -144,6 +140,10 @@ import { RefundRequestResolver } from './resolver/refund-request.resolver';
 		AppGateway,
 		GraphQLContextInterceptor,
 		RefundRequestResolver,
+		ClientResolver,
+		CompanyResolver,
+		AuthorSummaryLoaderService,
+		PricelistResolver,
 	],
 })
 export class AppModule implements NestModule {

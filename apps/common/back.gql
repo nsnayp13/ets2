@@ -69,6 +69,12 @@ type ClientAccountModel {
   id: String!
 }
 
+type ClientListModel {
+  company: CompanyListModel
+  id: Int!
+  potential: Int
+}
+
 type ClientModel {
   company: CompanyModel
   department: DepartmentModel
@@ -81,6 +87,12 @@ type CompanyDto {
   id: Int
   name: String
   responsibleId: Int
+}
+
+type CompanyListModel {
+  clients: [ClientListModel!]
+  id: Int!
+  name: String
 }
 
 type CompanyModel {
@@ -122,6 +134,15 @@ type ComplexReplaceProducts {
 type ComponentRightModel {
   id: Int!
   name: String
+}
+
+input CreatePricelistDto {
+  coef: Float!
+  deliveryDays: Int!
+  name: String!
+  partnerId: Int!
+  status: String
+  updateDays: Int
 }
 
 type CustomerModel {
@@ -226,9 +247,12 @@ type Mutation {
   basketRemoveItem(basketId: Float!, offerId: Float!): Boolean!
   basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): Boolean!
   createBasket(title: String!, visible: Boolean!): BasketModel!
+  createPricelist(input: CreatePricelistDto!): PriceListModel!
+  createPricelistIn1C(id: Int!): PriceListModel!
   createUser(input: UserCreateInput!): User!
   deleteUser(id: Int!): Boolean!
   orderCreate(basketId: Float!, comment: String): Order!
+  updatePricelist(input: UpdatePricelistDto!): PriceListModel!
   updateUser(input: UserUpdateInput!): User!
 }
 
@@ -244,6 +268,9 @@ type OfferCalculated {
 
   """Информация о сроках и стоимости доставки"""
   delivery: OfferCalculatedDelivery!
+
+  """Идентификатор пробоя если есть"""
+  hitId: Float
 
   """Идентификатор оффера (предложения)"""
   id: Float!
@@ -384,6 +411,25 @@ type Partner {
   workTime: String
 }
 
+type PriceListModel {
+  coef: Float!
+  currencyId: String!
+  dateCreate: String
+  deliveryDays: Int
+  deliveryProb: Int
+  deliveryProbId: Int
+  id: Int!
+  minSum: String
+  multiplicitySaleTemplateId: Int!
+  name: String!
+  partnerId: Int!
+  priceCode1c: String
+  status: String!
+  trusted: Boolean
+  type: Int!
+  updateDays: Int
+}
+
 type ProductBase {
   brand: String
   groupId: Float
@@ -414,11 +460,11 @@ type ProductModel {
 }
 
 type ProductOffer {
-  alternatives: [Alternative!]!
-  associated: [ProductStockModel!]!
-  complexReplaces: [ComplexReplace!]!
+  alternatives: [Alternative!]
+  associated: [ProductStockModel!]
+  complexReplaces: [ComplexReplace!]
   images: [ProductImage!]!
-  kits: [Kit!]!
+  kits: [Kit!]
   offers: [OfferCalculated!]!
   product: ProductBase!
 }
@@ -458,6 +504,8 @@ type Query {
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
+  clients: [ClientListModel!]!
+  companies: [CompanyListModel!]!
   getRefundRequestProducts: [RefundRequestProductModel!]!
   getWarehouseOrderReport(endDate: String!, groupBy: String, onlyWorkDays: Boolean, startDate: String!, warehouseIds: [String!]): [WarehouseOrderReportFlatModel!]!
   kits(productId: Float!): [Kit!]!
@@ -467,6 +515,8 @@ type Query {
   orders: [Order!]!
   partner(id: Int!): Partner!
   partners: [Partner!]!
+  pricelist(id: Int!): PriceListModel!
+  pricelists: [PriceListModel!]!
   productHitHistory: [ProductHitHistory!]!
   productHitHistoryByUser: [ProductHitHistory!]!
   productOffer(basketId: Float, hitId: Float!, productId: Float!): ProductOffer!
@@ -475,7 +525,7 @@ type Query {
   profile: ProfileModel!
   summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
   user(id: Int!): User
-  users: [User!]!
+  users(active: Boolean, ids: [Int!], isFake: Boolean): [User!]!
 }
 
 type RefundRequestModel {
@@ -560,6 +610,16 @@ enum StockType {
   PRODUCT_IN_STOCK
 }
 
+input UpdatePricelistDto {
+  coef: Float
+  deliveryDays: Int
+  id: Int!
+  name: String
+  partnerId: Int
+  status: String
+  updateDays: Int
+}
+
 type User {
   active: Boolean
   customerId: Float
@@ -574,6 +634,7 @@ type User {
   secondName: String
   showInListManager: Boolean
   showInMonitor: Boolean
+  summary(brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
 }
 
 input UserCreateInput {

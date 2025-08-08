@@ -7,6 +7,7 @@ import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
 import { TelegramModule } from './app/telegram.module';
+process.env.TZ = 'Europe/Moscow';
 
 async function bootstrap() {
 	const app = await NestFactory.create(TelegramModule);

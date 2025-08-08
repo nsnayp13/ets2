@@ -1,16 +1,26 @@
 import { Injectable } from '@nestjs/common';
-import { AccountEntity } from '../account/account.entity';
-import { OfferEntity } from './offer.entity';
-import { BasketEntity } from '../order/basket.entity';
-import { OfferCalculatedType } from './offer-calculated.type';
-import { EntityRepository } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
+import { EntityRepository } from '@mikro-orm/postgresql';
+import { OfferCalculatedType } from './offer-calculated.type';
+import { OfferEntity } from './offer.entity';
+import { AccountEntity } from '../account/account.entity';
+import { BasketEntity } from '../order/basket.entity';
+import { ProductPriceRepository } from '../product/price/product-price.repository';
 import { LoyaltyService } from '../loyalty/loyalty.service';
 import { ItemService } from '../order/item.service';
 import { DiscountBrandRepository } from '../entity/discount-brand.repository';
 import { DepartmentService } from '../department/department.service';
-import { ProductPriceRepository } from '../product/price/product-price.repository';
 import { BasketItemActualityService } from '../order/basket-item-actuality.service';
+
+interface CalculatedOffersParams {
+	offers: OfferEntity[];
+	account: AccountEntity;
+	basket?: BasketEntity;
+	pricelistIds?: number[];
+	inStock?: boolean;
+	productIdOnly?: number;
+	hitId?: number;
+}
 
 @Injectable()
 export class OfferCalculationService {
@@ -26,19 +36,14 @@ export class OfferCalculationService {
 	) {}
 
 	/**
-	 * Формирует список офферов с учётом всех бизнес-правил:
+	 * Рассчитывает предложения с учётом всех факторов:
 	 * - скидки по бренду, спец. цены, партнёрские коэффициенты
 	 * - минимальная цена, скрытие дешёвых, баллы лояльности
 	 * - коррекция по складу, сортировка по сроку и цене
 	 */
-	async calculatedOffers(
-		offers: OfferEntity[],
-		account: AccountEntity,
-		basket: BasketEntity | null,
-		pricelistIds?: number[],
-		inStock?: boolean,
-		productIdOnly?: number,
-	): Promise<OfferCalculatedType[]> {
+	async calculatedOffers(params: CalculatedOffersParams): Promise<OfferCalculatedType[]> {
+		const { offers, account, basket, pricelistIds, inStock, productIdOnly, hitId } = params;
+
 		// 1. Собираем id для массовых запросов
 		const offerIds = offers.map(o => o.id);
 		const productIds = offers.map(o => o.product.id);
@@ -53,7 +58,7 @@ export class OfferCalculationService {
 			loyaltyInfo, // Информация о лояльности пользователя
 			ourPriceListIds, // Список id наших прайс-листов (складов)
 		] = await Promise.all([
-			this.itemService.getItemsInBasketByOfferIds(basket, offerIds),
+			this.itemService.getItemsInBasketByOfferIds(basket || null, offerIds),
 			this.productPriceRepo.getSpecialPriceProducts(productIds),
 			this.getRivalOffersByProductIds(productIds),
 			this.discountBrandRepository.getAccountDiscounts(account),
@@ -219,6 +224,7 @@ export class OfferCalculationService {
 							: null,
 					oem: o.product.oem,
 					weight: o.product.weight ?? o.weight,
+					hitId,
 				};
 			})
 			.filter(Boolean) as OfferCalculatedType[];

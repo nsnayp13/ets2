@@ -5,6 +5,8 @@ import { RealizationFilterDto } from './realization-filter.dto';
 import { RealizationSummaryFilterDto } from './realization-summary-filter.dto';
 import { GroupBy } from './realization-filter.output';
 import { PeriodService } from '../utils/period.service';
+import { InjectRepository } from '@mikro-orm/nestjs';
+import { EntityRepository } from '@mikro-orm/core';
 import { RealizationProductEntity } from '../realization-product/realization-product.entity';
 
 @Injectable()
@@ -12,7 +14,16 @@ export class RealizationService {
 	constructor(
 		private em: EntityManager,
 		private periodService: PeriodService,
+		@InjectRepository(RealizationEntity) private repo: EntityRepository<RealizationEntity>,
 	) {}
+
+	getRepo() {
+		return this.repo;
+	}
+
+	createQb() {
+		return this.em.createQueryBuilder(RealizationEntity);
+	}
 
 	getFilterQuery(filter: RealizationFilterDto): QBFilterQuery<RealizationEntity> {
 		const q: QBFilterQuery<RealizationEntity> = {};
@@ -73,27 +84,23 @@ export class RealizationService {
 				// Создаем условия для каждого рабочего дня с диапазонами времени
 				if (workDays.length > 0) {
 					q.$or = workDays.map(date => {
-						const start = this.periodService.utc(
-							new Date(
-								date.getFullYear(),
-								date.getMonth(),
-								date.getDate(),
-								0,
-								0,
-								0,
-								0,
-							),
+						const start = new Date(
+							date.getFullYear(),
+							date.getMonth(),
+							date.getDate(),
+							0,
+							0,
+							0,
+							0,
 						);
-						const end = this.periodService.utc(
-							new Date(
-								date.getFullYear(),
-								date.getMonth(),
-								date.getDate() + 1,
-								0,
-								0,
-								0,
-								0,
-							),
+						const end = new Date(
+							date.getFullYear(),
+							date.getMonth(),
+							date.getDate() + 1,
+							0,
+							0,
+							0,
+							0,
 						);
 						return { period: { $gte: start, $lt: end } };
 					});
@@ -116,7 +123,10 @@ export class RealizationService {
 	 * Находит реализацию по названию документа
 	 */
 	async findByDocName(docName: string): Promise<RealizationEntity | null> {
-		return this.em.findOne(RealizationEntity, { docName });
+		return this.em.findOne(RealizationEntity, {
+			docName: { $like: '%' + docName + '%' },
+			period: { $gte: new Date(new Date().getFullYear(), 0, 1, 0, 0) },
+		});
 	}
 
 	/**

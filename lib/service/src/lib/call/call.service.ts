@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { CallEntity } from './call.entity';
@@ -12,6 +12,8 @@ import { parseProviderDate } from '../utils/date.utils';
 
 @Injectable()
 export class CallService {
+	private logger = new Logger(CallService.name);
+
 	constructor(
 		private readonly em: EntityManager,
 		@InjectRepository(CallEntity) private callRepo: EntityRepository<CallEntity>,
@@ -38,7 +40,7 @@ export class CallService {
 			NotFound = 'notfound',
 		}
 
-		const callDate = new Date(parseProviderDate(payload.start).getTime() + 3 * 60 * 60 * 1000);
+		const callDate = new Date(parseProviderDate(payload.start).getTime());
 		const providerId = 5;
 		const provider = await this.callProviderRepo.findOneOrFail(5);
 		const user = await this.userExtRepo.findOne({ ext: payload.ext, provider });
@@ -83,6 +85,7 @@ export class CallService {
 	 * Обрабатывает звонок от Asterisk
 	 */
 	async processAsteriskCall(payload: any): Promise<CallEntity> {
+		this.logger.debug(payload);
 		// Парсим имя файла записи, если есть
 		let parsedFilename = null;
 		if (payload.recordingfile) {

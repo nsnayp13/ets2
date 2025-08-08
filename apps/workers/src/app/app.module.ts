@@ -19,9 +19,9 @@ import {
 	BonusCalculationService,
 	CallService,
 } from '@ets/service';
-import { BitrixProcessor } from './bitrix.processor';
-import { RealizationProcessor } from './realization.processor';
 import { BonusProcessor } from './bonus.processor';
+//import { OzonProcessor } from './ozon.processor';
+import { AccountProcessor } from './account.processor';
 
 @Module({
 	imports: [
@@ -39,20 +39,16 @@ import { BonusProcessor } from './bonus.processor';
 		}),
 
 		BullModule.registerQueue({
-			name: BULL_QUEUES.CALL,
-		}),
-
-		BullModule.registerQueue({
 			name: BULL_QUEUES.YADIRECT,
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.BITRIX,
+			name: BULL_QUEUES.LOYALTY,
 		}),
+		// BullModule.registerQueue({
+		// 	name: BULL_QUEUES.OZON,
+		// }),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.REALIZATIONS,
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.BONUS,
+			name: BULL_QUEUES.ACCOUNT,
 		}),
 		HttpModule,
 		ScheduleModule.forRoot(),
@@ -61,9 +57,9 @@ import { BonusProcessor } from './bonus.processor';
 	providers: [
 		OrderProcessor,
 		YaDirectProcessor,
-		BitrixProcessor,
-		RealizationProcessor,
 		BonusProcessor,
+		//OzonProcessor,
+		AccountProcessor,
 		CronService,
 		ProductService,
 		YadirectService,

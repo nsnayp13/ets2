@@ -29,7 +29,7 @@ export const microOrmConfigDev: Options = {
 	password: process.env.CFG_DB_PASSWORD,
 	dbName: process.env.CFG_DB_DATABASE,
 	entities: ALL_ENTITIES,
-	forceUtcTimezone: true,
+	forceUtcTimezone: false,
 	timezone: '+03:00',
 	pool: {
 		min: 0,

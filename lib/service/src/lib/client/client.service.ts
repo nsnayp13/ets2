@@ -266,4 +266,20 @@ export class ClientService {
 
 		return qb.getResult();
 	}
+
+	async findAll(withCompany = false): Promise<ClientEntity[]> {
+		if (withCompany) {
+			return this.clientRepo.findAll({
+				populate: ['company'],
+			});
+		}
+		return this.clientRepo.findAll();
+	}
+
+	async findByCompanyIds(companyIds: number[]): Promise<ClientEntity[]> {
+		return this.clientRepo.find(
+			{ company: { id: { $in: companyIds } } },
+			{ populate: ['company'] },
+		);
+	}
 }

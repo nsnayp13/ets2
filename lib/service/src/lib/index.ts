@@ -50,6 +50,7 @@ export * from './utils/date.utils';
 export * from './client/client-filter.dto';
 export * from './client/client-info.entity';
 export * from './client/client.service';
+export * from './client/client.model';
 export * from './client/meeting.entity';
 export * from './client/stat/client-stat.service';
 export * from './client/stat/client-stat-day.entity';
@@ -71,6 +72,11 @@ export * from './client/client-responsible-report/update-client-responsible.dto'
 // export * from './client/lead/lead.module';
 export * from './client/lead/entities/lead.entity';
 export * from './client/client.qb';
+export * from './company/company.qb';
+
+// Company module
+export * from './company/company.model';
+export * from './company/company.service';
 
 // Complex module
 export * from './complex/complex-replace.entity';
@@ -155,6 +161,7 @@ export * from './order/basket.service';
 export * from './order/item.entity';
 export * from './order/item-status.entity';
 export * from './order/item.service';
+export * from './order/item.model';
 // export * from './order/order.resolver';
 export * from './order/order.service';
 export * from './order/order.entity';
@@ -212,6 +219,13 @@ export * from './testEntity/discount.entity';
 export * from './testEntity/multiplicity-sale-template.entity';
 export * from './testEntity/partner-map.entity';
 export * from './testEntity/product-type.entity';
+export * from './pricelist/price-list.entity';
+export * from './pricelist/price-list.model';
+export * from './pricelist/price-list.service';
+export * from './pricelist/create-pricelist.dto';
+export * from './pricelist/update-pricelist.dto';
+export * from './pricelist/base-pricelist.dto';
+export * from './testEntity/price-type.entity';
 
 // Bonus module
 export * from './bonus/bonus-person.entity';
@@ -264,6 +278,16 @@ export * from './ya-direct/ya-direct-ads';
 export * from './product/short-name/product-short-name';
 
 // export * from './odata/odata.service';
+export * from './odata/pricelist-odata.service';
 export * from './bitrix/bitrix.service';
 export * from './order/basket-item-actuality.service';
 export * from './offer/offer.facade';
+
+//Outbox
+export * from './outbox-task/outbox-task.service';
+export * from './outbox-task/repository/outbox-task.repository';
+export * from './outbox-task/domain/outbox-task.entity';
+
+//Odata
+export * from './odata/odata.service';
+export * from './odata/models/odata-register.response.model';

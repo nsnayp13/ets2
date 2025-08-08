@@ -31,4 +31,5 @@ export type OfferCalculatedType = {
 	multyQty?: number;
 	weight?: string;
 	oem?: string;
+	hitId?: number;
 };

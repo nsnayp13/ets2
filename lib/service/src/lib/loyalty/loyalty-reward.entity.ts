@@ -1,4 +1,4 @@
-import { Entity, ManyToOne, OptionalProps, PrimaryKey, Property } from '@mikro-orm/core';
+import { Entity, ManyToOne, OneToOne, OptionalProps, PrimaryKey, Property } from '@mikro-orm/core';
 import { LoyaltyEntity } from './loyalty.entity';
 import { RealizationEntity } from '../realization/realization.entity';
 
@@ -21,7 +21,7 @@ export class LoyaltyRewardEntity {
 	@Property({ length: 6, defaultRaw: 'now()' })
 	dateCreate!: Date;
 
-	@ManyToOne({ entity: () => RealizationEntity, nullable: true })
+	@OneToOne({ entity: () => RealizationEntity, inversedBy: 'loyaltyReward', nullable: true })
 	realization?: RealizationEntity;
 
 	@Property({ default: false })

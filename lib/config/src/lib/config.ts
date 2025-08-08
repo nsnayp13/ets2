@@ -14,11 +14,10 @@ export enum BULL_QUEUES {
 	LOYALTY = 'LOYALTY',
 	Events = 'events',
 	OTHER = 'OTHER',
-	TRANSCRIBE = 'transcribe',
 	CALLS = 'CALLS', // обрабатывает события звонков с астериска и мегафон
 	HIT = 'HIT', // обрабатывает каждый пробой на сайте
 	TELEGRAM = 'TELEGRAM',
-  AVITO = 'AVITO',
-  BONUS = 'BONUS',
-  ACCOUNT = 'ACCOUNT',
+	AVITO = 'AVITO',
+	ACCOUNT = 'ACCOUNT',
+	OZON = 'OZON',
 }

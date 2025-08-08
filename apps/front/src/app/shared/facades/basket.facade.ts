@@ -143,7 +143,7 @@ export class BasketFacade {
 	 */
 	removeItemFromBasket(input: RemoveItemFromBasketInput): Observable<boolean> {
 		// Очищаем кэш Apollo Client для решения проблем с кэшированием схемы
-		this.apollo.client.clearStore();
+		// this.apollo.client.clearStore();
 
 		return this.apollo
 			.mutate<{ basketRemoveItem: boolean }>({
@@ -156,8 +156,6 @@ export class BasketFacade {
 					const success = result.data?.basketRemoveItem;
 					if (success) {
 						this.notificationService.addToast('Товар удален из корзины', 'ok');
-						// Удаляем товар из состояния добавленных товаров
-						this.localStorageSyncService.removeAddedItem(input.offerId);
 						// Обновляем сигнал только при успешном удалении
 						this.basketUpdated.set(this.basketUpdated() + 1);
 					} else {
@@ -208,9 +206,12 @@ export class BasketFacade {
 			.pipe(
 				map(result => {
 					const success = result.data?.basketUpdateItem;
+
 					if (success) {
 						this.notificationService.addToast('Товар обновлен', 'ok');
 						this.basketUpdated.set(this.basketUpdated() + 1); // Trigger update
+						// Принудительно очищаем кэш Apollo для обновления данных
+						// this.apollo.client.clearStore();
 					} else {
 						this.notificationService.addToast('Ошибка обновления товара', 'error');
 					}

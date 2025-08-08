@@ -11,11 +11,7 @@
 				<div
 					class="flex items-center justify-center w-10 h-10 rounded-full border flex-shrink-0"
 				>
-					<img
-						[src]="getBrandLogo(offer.brand) || 'mock.svg'"
-						[alt]="offer.brand || 'Бренд'"
-						class="w-6 h-6"
-					/>
+					<img [src]="'mock.svg'" [alt]="offer.brand || 'Бренд'" class="w-6 h-6" />
 				</div>
 				<!-- 2. Блок бренд / артикул -->
 				<div class="flex flex-col text-xs text-gray-500 w-36 ml-2">
@@ -66,7 +62,7 @@
 			<div class="flex flex-1 text-gray-600 mr-2 mb-1">
 				<!-- Переключатель типа доставки в стиле toggle switch -->
 				<div
-					*ngIf="availableDeliveryTypes().length > 1"
+					*ngIf="(offer?.delivery?.srok ?? 0) > 0 && (offer?.delivery?.aviaSrok ?? 0) > 0"
 					class="delivery-toggle flex items-center mr-2 bg-gray-200 rounded-lg p-1"
 					(click)="toggleDeliveryType()"
 					style="cursor: pointer"
@@ -74,21 +70,22 @@
 					<!-- Секция обычной доставки -->
 					<div
 						class="delivery-section flex items-center px-2 py-1 rounded"
-						[class.active]="deliveryType() === 'regular'"
-						[class.inactive]="deliveryType() !== 'regular'"
+						[class.active]="deliveryType() === 'truck'"
+						[class.inactive]="deliveryType() !== 'truck'"
 					>
 						<i class="fa fa-truck text-xs mr-1"></i>
-						<span class="text-xs font-medium">{{ offer.delivery.srok }}</span>
+						<span class="text-xs font-medium">{{ offer?.delivery?.srok }}</span>
 					</div>
 
 					<!-- Секция авиадоставки -->
+
 					<div
 						class="delivery-section flex items-center px-2 py-1 rounded"
 						[class.active]="deliveryType() === 'avia'"
 						[class.inactive]="deliveryType() !== 'avia'"
 					>
 						<i class="fa fa-plane text-xs mr-1"></i>
-						<span class="text-xs font-medium">{{ offer.delivery.aviaSrok }}</span>
+						<span class="text-xs font-medium">{{ offer?.delivery?.aviaSrok }}</span>
 					</div>
 				</div>
 
@@ -131,10 +128,15 @@
 			</div>
 
 			<!-- 7. Input + cart -->
+			<!-- <div class="text-purple-800">Added to cart: {{ isAddedToCart() | json }}</div> -->
+			<!-- <div class="text-gray-800">basketItem: {{ basketItem() | json }}</div> -->
+
+			<!-- <div class="text-gray-800">isCartPage: {{ isCartPage | json }}</div> -->
+
 			<div
 				class="flex items-center ml-auto"
 				[class]="
-					enableAddedState && isAddedToCart()
+					isAddedToCart()
 						? 'flex items-center ml-auto bg-red-500 rounded-md overflow-hidden'
 						: 'flex items-center ml-auto'
 				"
@@ -144,7 +146,7 @@
 					type="text"
 					[value]="inputQuantity()"
 					class="w-12 h-8 border border-gray-300 text-center rounded-l text-black-500"
-					[class.hidden]="enableAddedState && isAddedToCart()"
+					[class.hidden]="isAddedToCart()"
 					(input)="isCartPage ? onCartQuantityChange($event) : onQuantityInput($event)"
 					(blur)="!isCartPage ? onQuantityBlur($event) : null"
 				/>
@@ -152,7 +154,7 @@
 					*ngIf="showAddToCartButton"
 					class="w-8 h-8 flex items-center justify-center rounded-r"
 					[class]="
-						enableAddedState && isAddedToCart()
+						isAddedToCart()
 							? 'bg-red-500 text-white hover:bg-red-600'
 							: 'bg-gray-300 hover:bg-gray-400'
 					"
@@ -169,16 +171,15 @@
 					<i
 						class="fa"
 						[class.fa-shopping-cart]="!isAddedToCart()"
-						[class.fa-times]="enableAddedState && isAddedToCart()"
+						[class.fa-times]="isAddedToCart()"
 					></i>
 				</button>
+
 				<!-- Количество добавленных товаров -->
-				<div
-					*ngIf="enableAddedState && isAddedToCart() && addedQuantity() > 0"
-					class="ml-2 quantity-badge"
-				>
+				<div *ngIf="isAddedToCart() && addedQuantity() > 0" class="ml-2 quantity-badge">
 					{{ addedQuantity() }}
 				</div>
+
 				<!-- Иконка удаления для страницы корзины -->
 				<button
 					*ngIf="isCartPage"

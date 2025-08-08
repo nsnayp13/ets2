@@ -6,6 +6,8 @@ import {
 	inject,
 	Input,
 	signal,
+	ViewChildren,
+	QueryList,
 } from '@angular/core';
 import { NgForOf, NgIf } from '@angular/common';
 import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
@@ -190,21 +192,27 @@ export class OffersListComponent {
 	}
 
 	/** Включить ли функциональность изменения состояния после добавления товара в корзину */
-	@Input() enableAddedState = false;
+	// @Input() enableAddedState = false;
+
+	// Ссылки на компоненты OfferItem для принудительной синхронизации
+	@ViewChildren(OfferItemComponent) offerItems!: QueryList<OfferItemComponent>;
 
 	constructor() {
-		// Объединенный effect для оптимизации производительности
+		// Основной эффект для загрузки данных при изменении productData
 		effect(() => {
-			if (!this.enableReactiveSync()) return;
+			if (!this.enableReactiveSync()) {
+				return;
+			}
 
 			const productData = this.productOfferData();
+			const currentRequestKey = this.lastRequestKey();
 
 			if (productData && productData.productId && productData.hitId) {
 				// Создаем ключ для кэширования
 				const requestKey = `${productData.productId}-${productData.hitId}-${productData.basketId || ''}`;
 
 				// Проверяем, не делали ли мы уже такой запрос
-				if (this.lastRequestKey() !== requestKey) {
+				if (currentRequestKey !== requestKey) {
 					// Очищаем предыдущие данные и показываем loader
 					this.loadedProductOffer.set(null);
 					this.isLoading.set(true);
@@ -222,6 +230,9 @@ export class OffersListComponent {
 				this.lastRequestKey.set('');
 			}
 		});
+
+		// Убираем дополнительный эффект, который вызывает циклы
+		// Основной эффект уже обрабатывает все изменения
 	}
 
 	/** Загружает данные предложений из API */

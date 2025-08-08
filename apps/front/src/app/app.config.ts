@@ -78,14 +78,9 @@ export const appConfig: ApplicationConfig = {
 		},
 		{
 			provide: APP_INITIALIZER,
-			useFactory:
-				(authService: AuthenticationService, localStorageSync: LocalStorageSyncService) =>
-				() => {
-					authService.init();
-					// Инициализируем LocalStorageSyncService для загрузки состояния из localStorage
-					localStorageSync.syncProductOfferFromStorage();
-					localStorageSync.syncAddedItemsFromStorage();
-				},
+			useFactory: (authService: AuthenticationService) => () => {
+				authService.init();
+			},
 			deps: [AuthenticationService, LocalStorageSyncService],
 			multi: true,
 		},

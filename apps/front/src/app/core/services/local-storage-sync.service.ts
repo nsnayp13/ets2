@@ -24,9 +24,6 @@ export class LocalStorageSyncService {
 	// Добавляем signal для productOffer
 	productOffer = signal<ProductOfferData | null>(this.localStorage.getItem('productOffer'));
 
-	// Реактивный сигнал для добавленных товаров
-	addedItems = signal<{ offerId: number; qty: number }[]>(this.getAddedItemsFromStorage());
-
 	// Реактивный сигнал для basketActiveId (id выбранной корзины)
 	// Значение инициализируется из localStorage при старте
 	// Этот сигнал будет автоматически обновляться при изменении localStorage (в любой вкладке)
@@ -65,12 +62,6 @@ export class LocalStorageSyncService {
 					this.productOffer.set(newProductOffer);
 				}
 
-				// Обработка изменений addedItems
-				if (event.key === this.ADDED_ITEMS_KEY) {
-					const newAddedItems = event.newValue ? JSON.parse(event.newValue) : [];
-					this.addedItems.set(Array.isArray(newAddedItems) ? newAddedItems : []);
-				}
-
 				// Если изменился basketActiveId — обновляем сигнал
 				if (event.key === 'basketActiveId') {
 					this.basketActiveId.set(event.newValue ? Number(event.newValue) : null);
@@ -95,11 +86,6 @@ export class LocalStorageSyncService {
 			// Добавляем обработку productOffer для текущей вкладки
 			if (key === 'productOffer') {
 				this.productOffer.set(value as ProductOfferData);
-			}
-
-			// Обработка изменений addedItems для текущей вкладки
-			if (key === this.ADDED_ITEMS_KEY) {
-				this.addedItems.set(Array.isArray(value) ? value : []);
 			}
 
 			// Если изменился basketActiveId — обновляем сигнал
@@ -200,81 +186,17 @@ export class LocalStorageSyncService {
 		this.productOffer.set(data);
 	}
 
-	// Синхронизация productOffer из localStorage (для инициализации)
-	syncProductOfferFromStorage() {
-		const data = this.localStorage.getItem('productOffer') as ProductOfferData | null;
-		this.productOffer.set(data);
-	}
-
-	// Синхронизация addedItems из localStorage (для инициализации)
-	syncAddedItemsFromStorage() {
-		const items = this.getAddedItemsFromStorage();
-		this.addedItems.set(items);
-	}
-
-	// Методы для работы с добавленными товарами
-	private readonly ADDED_ITEMS_KEY = 'addedToCartItems';
-
-	/**
-	 * Получает список добавленных товаров из localStorage
-	 */
-	getAddedItemsFromStorage(): { offerId: number; qty: number }[] {
-		const stored = this.localStorage.getItem<{ offerId: number; qty: number }[]>(
-			this.ADDED_ITEMS_KEY,
-		);
-		const result = stored || [];
-		return result;
-	}
-
-	/**
-	 * Сохраняет товар в список добавленных
-	 */
-	saveAddedItem(offerId: number, qty: number): void {
-		const currentItems = this.addedItems();
-		if (!Array.isArray(currentItems)) return;
-		if (!currentItems.some(item => item.offerId === offerId)) {
-			const newItems = [...currentItems, { offerId, qty }];
-			this.localStorage.setItem(this.ADDED_ITEMS_KEY, newItems);
-			this.addedItems.set(newItems);
+	// Методы для работы с basketActiveId
+	setBasketActiveId(basketId: number | null) {
+		if (basketId) {
+			this.localStorage.setItem('basketActiveId', basketId.toString());
+		} else {
+			this.localStorage.removeItem('basketActiveId');
 		}
+		this.basketActiveId.set(basketId);
 	}
 
-	/**
-	 * Удаляет товар из списка добавленных
-	 */
-	removeAddedItem(offerId: number): void {
-		const currentItems = this.addedItems();
-		if (!Array.isArray(currentItems)) return;
-		const newItems = currentItems.filter(item => item.offerId !== offerId);
-		this.localStorage.setItem(this.ADDED_ITEMS_KEY, newItems);
-		this.addedItems.set(newItems);
-	}
-
-	/**
-	 * Проверяет, добавлен ли товар в корзину
-	 */
-	isItemAdded(offerId: number): boolean {
-		const currentItems = this.addedItems();
-		if (!Array.isArray(currentItems)) return false;
-		return currentItems.some(item => item.offerId === offerId);
-	}
-
-	getItemQty(offerId: number): number {
-		const currentItems = this.addedItems();
-		if (!Array.isArray(currentItems)) return 0;
-		const found = currentItems.find(item => item.offerId === offerId);
-		return found ? found.qty : 0;
-	}
-
-	/**
-	 * Получает общее количество товаров в корзине
-	 */
-	getTotalCartQuantity(): number {
-		const currentItems = this.addedItems();
-		if (!Array.isArray(currentItems)) return 0;
-		return currentItems.reduce((total, item) => {
-			const qty = Number(item.qty) || 0;
-			return total + qty;
-		}, 0);
+	getBasketActiveId() {
+		return this.basketActiveId;
 	}
 }

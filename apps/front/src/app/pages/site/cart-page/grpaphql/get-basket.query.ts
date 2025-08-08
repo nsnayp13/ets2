@@ -23,6 +23,7 @@ export const GET_BASKET = gql`
 					price
 					sum
 					isActual
+					avia
 				}
 				pricelist {
 					id
@@ -44,9 +45,6 @@ export const GET_BASKET = gql`
 					srok
 					aviaSrok
 					aviaPrice
-				}
-				basketItem {
-					avia
 				}
 			}
 			sum

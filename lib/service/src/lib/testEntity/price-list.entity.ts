@@ -24,8 +24,8 @@ export class PriceListEntity {
 	// @ManyToOne({entity: () => Location, nullable: true})
 	// location?: Location;
 
-	// @ManyToOne({entity: () => DCurrency, fieldName: 'currency_id', index: 'price_idx_currency'})
-	// currencyId!: DCurrency;
+	@Property({ length: 3, nullable: false, default: 'RUB', fieldName: 'currency_id' })
+	currencyId = 'RUB';
 
 	// @Property({length: 6, nullable: true})
 	// recalcDate?: Date;
@@ -39,20 +39,14 @@ export class PriceListEntity {
 	@Property({ length: 150, nullable: false })
 	name: string;
 
-	// @Property({fieldName: 'code_1c', length: 50, nullable: true})
-	// code1c?: string;
+	@Property({ fieldName: 'code_1c', length: 50, nullable: true })
+	code1c?: string;
 
-	// @Property({columnType: 'int2', default: 999})
-	// updateDays: number = 999;
+	@Property({ columnType: 'int2', nullable: true, default: 999 })
+	updateDays = 999;
 
 	@Property({ nullable: true })
 	trusted?: boolean;
-
-	// @Property({columnType: 'text', nullable: true})
-	// uploadParams?: string;
-	//
-	// @Property({columnType: 'json', nullable: true})
-	// json?: any;
 
 	// @Property({nullable: true})
 	// partnerId?: number;

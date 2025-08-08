@@ -159,6 +159,13 @@ export type ComponentRightModel = {
   name?: Maybe<Scalars['String']['output']>;
 };
 
+export type CreatePricelistDto = {
+  coef: Scalars['Float']['input'];
+  deliveryDays: Scalars['Int']['input'];
+  name: Scalars['String']['input'];
+  partnerId: Scalars['Int']['input'];
+};
+
 export type CustomerModel = {
   __typename?: 'CustomerModel';
   clientAccount?: Maybe<ClientAccountModel>;
@@ -265,6 +272,7 @@ export type Mutation = {
   basketRemoveItem: Scalars['Boolean']['output'];
   basketUpdateItem: Scalars['Boolean']['output'];
   createBasket: BasketModel;
+  createPricelist: PriceListModel;
   createUser: User;
   deleteUser: Scalars['Boolean']['output'];
   orderCreate: Order;
@@ -309,6 +317,11 @@ export type MutationBasketUpdateItemArgs = {
 export type MutationCreateBasketArgs = {
   title: Scalars['String']['input'];
   visible: Scalars['Boolean']['input'];
+};
+
+
+export type MutationCreatePricelistArgs = {
+  input: CreatePricelistDto;
 };
 
 
@@ -467,6 +480,25 @@ export type Partner = {
   workTime?: Maybe<Scalars['String']['output']>;
 };
 
+export type PriceListModel = {
+  __typename?: 'PriceListModel';
+  code1c?: Maybe<Scalars['String']['output']>;
+  coef: Scalars['Float']['output'];
+  currencyId: Scalars['String']['output'];
+  dateCreate?: Maybe<Scalars['String']['output']>;
+  deliveryDays?: Maybe<Scalars['Int']['output']>;
+  deliveryProb?: Maybe<Scalars['Int']['output']>;
+  deliveryProbId?: Maybe<Scalars['Int']['output']>;
+  id: Scalars['Int']['output'];
+  minSum?: Maybe<Scalars['String']['output']>;
+  multiplicitySaleTemplateId: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
+  partnerId: Scalars['Int']['output'];
+  status: Scalars['String']['output'];
+  trusted?: Maybe<Scalars['Boolean']['output']>;
+  type: Scalars['Int']['output'];
+};
+
 export type ProductBase = {
   __typename?: 'ProductBase';
   brand?: Maybe<Scalars['String']['output']>;
@@ -561,6 +593,8 @@ export type Query = {
   orders: Array<Order>;
   partner: Partner;
   partners: Array<Partner>;
+  pricelist: PriceListModel;
+  pricelists: Array<PriceListModel>;
   productHitHistory: Array<ProductHitHistory>;
   productHitHistoryByUser: Array<ProductHitHistory>;
   productOffer: ProductOffer;
@@ -623,6 +657,11 @@ export type QueryOffersArgs = {
 
 
 export type QueryPartnerArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
+export type QueryPricelistArgs = {
   id: Scalars['Int']['input'];
 };
 

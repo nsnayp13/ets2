@@ -79,6 +79,12 @@ export class OfferCalculated implements OfferCalculatedType {
 	})
 	inSale: boolean;
 
+	@Field(() => Boolean, {
+		nullable: true,
+		description: 'Признак актуальности цены товара',
+	})
+	isActual?: boolean;
+
 	@Field(() => ItemModel, {
 		nullable: true,
 		description: 'Информация о товаре в корзине пользователя (если есть)',

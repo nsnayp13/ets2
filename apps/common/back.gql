@@ -280,6 +280,9 @@ type OfferCalculated {
   """
   inSale: Boolean!
 
+  """Признак актуальности цены товара"""
+  isActual: Boolean
+
   """Количество бонусных баллов, начисляемых за покупку (если применимо)"""
   loyaltyScope: Float
 

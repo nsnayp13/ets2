@@ -122,7 +122,14 @@ export class OneSProcessor extends WorkerHost {
 
 		const taskIds = tasks.map(t => t.id);
 		await this.outboxTaskRepository.markAsProcessing(taskIds);
-		await this.oneSQueue.add(PROCESS_NAMES.GET_PROCESS_TASKS, { payload: tasks });
+		await this.oneSQueue.add(
+			PROCESS_NAMES.GET_PROCESS_TASKS,
+			{ payload: tasks },
+			{
+				removeOnComplete: 100,
+				removeOnFail: 50,
+			},
+		);
 
 		return { processed: tasks.length };
 	}

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -13,6 +13,7 @@ import {
 	LocalStorageSyncService,
 	ProductOfferData,
 } from '../../../core/services/local-storage-sync.service';
+import { LoggerService } from '../../../core/services/logger.service';
 import { signal, effect, computed } from '@angular/core';
 
 interface TabData {
@@ -54,42 +55,37 @@ interface TabChangeEvent {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
-export class OffersPageComponent implements OnInit {
+export class OffersPageComponent {
 	constructor(
 		private offersService: OffersService,
 		private localStorageSyncService: LocalStorageSyncService,
+		private logger: LoggerService,
 	) {
-		// Реактивное отслеживание изменений productOffer
+		// Единый эффект для отслеживания изменений productOffer и basketId
 		effect(() => {
 			const productOfferData = this.localStorageSyncService.getProductOffer()();
+			const activeBasketId = this.localStorageSyncService.basketActiveId();
 
 			if (productOfferData && productOfferData.productId && productOfferData.hitId) {
 				this.productOfferData.set(productOfferData);
-				this.loadProductData(
-					productOfferData.productId.toString(),
-					productOfferData.hitId.toString(),
-					productOfferData.basketId?.toString() || '',
-				);
+
+				// Используем basketId из productOfferData или активный basketId
+				const basketId = productOfferData.basketId || activeBasketId;
+
+				if (basketId && basketId.toString().trim() !== '') {
+					this.loadProductData(
+						productOfferData.productId.toString(),
+						productOfferData.hitId.toString(),
+						basketId.toString(),
+					);
+				} else {
+					this.productOffer$ = null;
+				}
 			} else {
 				this.productOfferData.set(null);
 				this.productOffer$ = null;
-			}
-		});
-
-		// Реактивное обновление табов при получении данных productOffer
-		effect(() => {
-			// Подписываемся на изменения productOffer$
-			if (this.productOffer$) {
-				this.productOffer$.subscribe({
-					next: productOffer => {
-						if (productOffer && productOffer.offers) {
-							this.updateTabsWithRealData(productOffer);
-						}
-					},
-					error: _error => {
-						// Обработка ошибки без логирования
-					},
-				});
+				// Сбрасываем параметры последнего запроса при очистке данных
+				this.lastRequestParams = null;
 			}
 		});
 	}
@@ -100,6 +96,9 @@ export class OffersPageComponent implements OnInit {
 
 	// Реактивные данные из localStorage
 	public productOfferData = signal<ProductOfferData | null>(null);
+
+	// Для предотвращения дублирования запросов
+	private lastRequestParams: { productId: string; hitId: string; basketId: string } | null = null;
 
 	// Сигнал для хранения текущих предложений
 	public currentOffersData = signal<OfferCalculated[]>([]);
@@ -174,33 +173,43 @@ export class OffersPageComponent implements OnInit {
 		// Обработка смены таба
 	}
 
-	ngOnInit(): void {
-		// Синхронизируем данные при инициализации компонента
-		this.localStorageSyncService.syncProductOfferFromStorage();
-
-		// Если данных нет, показываем fallback
-		const currentData = this.localStorageSyncService.getProductOffer()();
-		if (!currentData || !currentData.productId || !currentData.hitId) {
-			// Fallback на тестовые данные если localStorage пустой
-			this.productOffer$ = this.offersService.getProductOfferList('1', '1', '1');
-		}
-	}
-
 	/**
 	 * Загружает данные для конкретного товара по productId, hitId и basketId
 	 */
 	private loadProductData(productId: string, hitId: string, basketId: string): void {
+		// Проверяем валидность параметров
+		if (!basketId || basketId.trim() === '') {
+			return;
+		}
+
+		// Проверяем, не дублируем ли мы запрос
+		const currentParams = { productId, hitId, basketId };
+		if (
+			this.lastRequestParams &&
+			this.lastRequestParams.productId === productId &&
+			this.lastRequestParams.hitId === hitId &&
+			this.lastRequestParams.basketId === basketId
+		) {
+			return;
+		}
+
+		this.lastRequestParams = currentParams;
+
 		// Загружаем данные через GraphQL
 		this.productOffer$ = this.offersService.getProductOfferList(productId, hitId, basketId);
 
 		// Подписываемся на ошибки
 		this.productOffer$.subscribe({
-			next: _data => {
+			next: data => {
 				this.error = null;
+
+				// Обновляем данные в сигнале
+				this.updateTabsWithRealData(data);
 			},
 			error: error => {
 				this.error = error.message || 'Ошибка загрузки данных товара';
 				this.productOffer$ = null;
+				this.logger.error('Error loading product data:', error);
 			},
 		});
 	}
@@ -246,21 +255,5 @@ export class OffersPageComponent implements OnInit {
 			}
 			return tab;
 		});
-	}
-
-	// Вспомогательные методы
-	private getBrandLogo(brand: string): string {
-		// Логика для определения логотипа бренда
-		const brandLower = brand?.toLowerCase() || '';
-		if (brandLower.includes('zf')) return 'logo-zf.svg';
-		if (brandLower.includes('bosch')) return 'logo-bosch.svg';
-		// Добавьте другие бренды по необходимости
-		return 'logo-default.svg';
-	}
-
-	private parseWeight(weight: string | null | undefined): number {
-		if (!weight) return 0;
-		const parsed = parseFloat(weight.toString());
-		return isNaN(parsed) ? 0 : parsed;
 	}
 }

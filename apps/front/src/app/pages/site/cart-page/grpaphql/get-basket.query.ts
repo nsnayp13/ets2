@@ -23,6 +23,7 @@ export const GET_BASKET = gql`
 					price
 					sum
 					isActual
+					avia
 				}
 				pricelist {
 					id

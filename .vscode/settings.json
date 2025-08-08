@@ -27,7 +27,7 @@
 	"prettier.requireConfig": true,
 	"prettier.useEditorConfig": false,
 	"nxConsole.generateAiAgentRules": true,
-	"editor.fontSize": 15,
+	"editor.fontSize": 14,
 	"terminal.integrated.fontSize": 14,
 	"debug.console.fontSize": 14,
 	"workbench.tree.indent": 14,

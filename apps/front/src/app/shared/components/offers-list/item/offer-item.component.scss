@@ -55,3 +55,25 @@
 	padding: 0.25rem 0.5rem;
 	border-radius: 0.25rem;
 }
+
+// Стили для toggle switch доставки
+.delivery-toggle {
+	transition: all 0.2s ease-in-out;
+
+	&:hover {
+		background-color: #e5e7eb;
+	}
+
+	.delivery-section {
+		transition: all 0.2s ease-in-out;
+
+		&.active {
+			background-color: #3b82f6;
+			color: white;
+		}
+
+		&.inactive {
+			color: #6b7280;
+		}
+	}
+}

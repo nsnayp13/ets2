@@ -480,7 +480,7 @@ export class HeaderComponent implements OnInit {
 		const productOfferData = {
 			productId,
 			hitId,
-			basketId: basketId || 20292,
+			basketId: basketId,
 		};
 
 		// Используем LocalStorageSyncService для реактивного обновления

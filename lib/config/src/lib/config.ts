@@ -21,5 +21,3 @@ export enum BULL_QUEUES {
   ONE_S = 'ONE_S',
   ACCOUNT = 'ACCOUNT',
 }
-
-

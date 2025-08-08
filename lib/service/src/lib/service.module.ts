@@ -56,6 +56,8 @@ import { BasketItemActualityService } from './order/basket-item-actuality.servic
 import { UserExtMapper } from './user-ext/user-ext.mapper';
 import { OfferFacade } from './offer/offer.facade';
 import { RefundRequestService } from './refund-request/refund-request.service';
+import { PriceListService } from './pricelist/price-list.service';
+import { PricelistOdataService } from './odata/pricelist-odata.service';
 
 // Repositories
 import { OutboxTaskRepository } from './outbox-task/repository/outbox-task.repository';
@@ -105,6 +107,8 @@ const repositories = [
 		RefundRequestService,
 		OdataService,
 		OutboxTaskService,
+		PriceListService,
+		PricelistOdataService,
 
 		// Query Builders
 		OfferQb,
@@ -157,6 +161,8 @@ const repositories = [
 		TaskService,
 		WarehouseOrderService,
 		RefundRequestService,
+		PriceListService,
+		PricelistOdataService,
 		OdataService,
 		OutboxTaskService,
 

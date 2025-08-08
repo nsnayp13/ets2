@@ -219,6 +219,13 @@ export * from './testEntity/discount.entity';
 export * from './testEntity/multiplicity-sale-template.entity';
 export * from './testEntity/partner-map.entity';
 export * from './testEntity/product-type.entity';
+export * from './pricelist/price-list.entity';
+export * from './pricelist/price-list.model';
+export * from './pricelist/price-list.service';
+export * from './pricelist/create-pricelist.dto';
+export * from './pricelist/update-pricelist.dto';
+export * from './pricelist/base-pricelist.dto';
+export * from './testEntity/price-type.entity';
 
 // Bonus module
 export * from './bonus/bonus-person.entity';
@@ -270,6 +277,8 @@ export * from './ya-direct/ya-direct-ads';
 // export { Item } from './lib/entity/Item';
 export * from './product/short-name/product-short-name';
 
+// export * from './odata/odata.service';
+export * from './odata/pricelist-odata.service';
 export * from './bitrix/bitrix.service';
 export * from './order/basket-item-actuality.service';
 export * from './offer/offer.facade';

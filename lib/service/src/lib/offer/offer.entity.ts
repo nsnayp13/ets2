@@ -1,5 +1,5 @@
 import { Entity, ManyToOne, PrimaryKey, Property, OneToMany } from '@mikro-orm/core';
-import { PriceListEntity } from '../testEntity/price-list.entity';
+import { PriceListEntity } from '../pricelist/price-list.entity';
 import { ProductEntity } from '../product/product.entity';
 import { Collection } from '@mikro-orm/core';
 import { ItemEntity } from '../order/item.entity';

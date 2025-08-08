@@ -136,6 +136,15 @@ type ComponentRightModel {
   name: String
 }
 
+input CreatePricelistDto {
+  coef: Float!
+  deliveryDays: Int!
+  name: String!
+  partnerId: Int!
+  status: String
+  updateDays: Int
+}
+
 type CustomerModel {
   clientAccount: ClientAccountModel
   email: String
@@ -238,9 +247,12 @@ type Mutation {
   basketRemoveItem(basketId: Float!, offerId: Float!): Boolean!
   basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): Boolean!
   createBasket(title: String!, visible: Boolean!): BasketModel!
+  createPricelist(input: CreatePricelistDto!): PriceListModel!
+  createPricelistIn1C(id: Int!): PriceListModel!
   createUser(input: UserCreateInput!): User!
   deleteUser(id: Int!): Boolean!
   orderCreate(basketId: Float!, comment: String): Order!
+  updatePricelist(input: UpdatePricelistDto!): PriceListModel!
   updateUser(input: UserUpdateInput!): User!
 }
 
@@ -396,6 +408,25 @@ type Partner {
   workTime: String
 }
 
+type PriceListModel {
+  coef: Float!
+  currencyId: String!
+  dateCreate: String
+  deliveryDays: Int
+  deliveryProb: Int
+  deliveryProbId: Int
+  id: Int!
+  minSum: String
+  multiplicitySaleTemplateId: Int!
+  name: String!
+  partnerId: Int!
+  priceCode1c: String
+  status: String!
+  trusted: Boolean
+  type: Int!
+  updateDays: Int
+}
+
 type ProductBase {
   brand: String
   groupId: Float
@@ -481,6 +512,8 @@ type Query {
   orders: [Order!]!
   partner(id: Int!): Partner!
   partners: [Partner!]!
+  pricelist(id: Int!): PriceListModel!
+  pricelists: [PriceListModel!]!
   productHitHistory: [ProductHitHistory!]!
   productHitHistoryByUser: [ProductHitHistory!]!
   productOffer(basketId: Float, hitId: Float!, productId: Float!): ProductOffer!
@@ -572,6 +605,16 @@ enum StockType {
   NO_ONE
   PRODUCT_IN_PARTNER
   PRODUCT_IN_STOCK
+}
+
+input UpdatePricelistDto {
+  coef: Float
+  deliveryDays: Int
+  id: Int!
+  name: String
+  partnerId: Int
+  status: String
+  updateDays: Int
 }
 
 type User {

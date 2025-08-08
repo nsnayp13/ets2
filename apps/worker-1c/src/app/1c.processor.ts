@@ -25,6 +25,15 @@ interface ResultItem {
 	warehouseId: number;
 	productId: number;
 	warehouseName: string;
+	quantityBalance: number;
+	reserveBalance: number;
+	sumBalance: number;
+}
+
+interface BalanceData {
+	quantityBalance: number;
+	reserveBalance: number;
+	sumBalance: number;
 }
 
 @Processor(BULL_QUEUES.ONE_S)
@@ -113,9 +122,8 @@ export class OneSProcessor extends WorkerHost {
 
 		const taskIds = tasks.map(t => t.id);
 		await this.outboxTaskRepository.markAsProcessing(taskIds);
-
-		await this.outboxTaskRepository.markAsProcessing(taskIds);
 		await this.oneSQueue.add(PROCESS_NAMES.GET_PROCESS_TASKS, { payload: tasks });
+
 		return { processed: tasks.length };
 	}
 
@@ -125,12 +133,14 @@ export class OneSProcessor extends WorkerHost {
 		job: Job<{ payload: { id: number; identityJson: object }[] }>,
 	): Promise<ResultItem[]> {
 		this.logger.warn(`[${job.id}] TASKS DONE STARTED`);
+		const jobId = job.id;
 		const tasks = job.data.payload;
 		const results: ResultItem[] = [];
 
 		// Собираем все GUID для пакетной загрузки
 		const nomenclatureGuids: string[] = [];
 		const warehouseGuids: string[] = [];
+		const balanceRequests: { nomenclatureKey: string; warehouseKey: string }[] = [];
 
 		for (const task of tasks) {
 			try {
@@ -140,6 +150,10 @@ export class OneSProcessor extends WorkerHost {
 				if (nomenclatureGuid && warehouseGuid) {
 					nomenclatureGuids.push(nomenclatureGuid);
 					warehouseGuids.push(warehouseGuid);
+					balanceRequests.push({
+						nomenclatureKey: nomenclatureGuid,
+						warehouseKey: warehouseGuid,
+					});
 				} else {
 					this.logger.warn(`Invalid identityJson for task ${task.id}`);
 				}
@@ -168,11 +182,32 @@ export class OneSProcessor extends WorkerHost {
 		const productMap = new Map(products1c.map(p => [p.idref1c, p]));
 		const warehouseMap = new Map(warehouses.map(w => [w.idref1c, w]));
 
+		// 5. Получение данных баланса из OData
+		let balances: Record<string, BalanceData> = {};
+		try {
+			if (balanceRequests.length > 0) {
+				balances = await this.OdataService.getBalancesForItems(balanceRequests);
+				this.logger.log(
+					`[${jobId}] Received balances for ${Object.keys(balances).length} items`,
+				);
+			}
+		} catch (error) {
+			this.logger.error(`[${jobId}] Failed to get balances: ${error.message}`);
+			// Продолжаем обработку без балансов
+		}
+
 		for (const task of tasks) {
 			try {
-				const { id: taskId, identityJson } = task;
 				const nomenclatureGuid = task.identityJson['Номенклатура_Key'];
 				const warehouseGuid = task.identityJson['СкладКомпании_Key'];
+
+				// Получение данных о балансе
+				const balanceKey = `${nomenclatureGuid}_${warehouseGuid}`;
+				const balanceData = balances[balanceKey] || {
+					quantityBalance: null,
+					reserveBalance: null,
+					sumBalance: null,
+				};
 
 				const product1c = productMap.get(nomenclatureGuid);
 				const warehouse = warehouseMap.get(warehouseGuid);
@@ -217,12 +252,15 @@ export class OneSProcessor extends WorkerHost {
 				}
 
 				results.push({
-					taskId,
-					identityJson,
+					taskId: task.id,
+					identityJson: task.identityJson,
 					offerId: offer.id,
 					warehouseId: warehouse.id,
 					productId: product1c.product.id,
 					warehouseName: warehouse.name,
+					quantityBalance: balanceData.quantityBalance,
+					reserveBalance: balanceData.reserveBalance,
+					sumBalance: balanceData.sumBalance,
 				});
 			} catch (error) {
 				this.logger.error(`Error processing task ${task.id}: ${error.message}`);

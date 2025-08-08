@@ -1,12 +1,13 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { BULL_QUEUES, RedisConfig } from '@ets/config';
-import { OutboxCronService, ServiceModule } from '@ets/service';
+import { ServiceModule } from '@ets/service';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { microOrmConfigDev } from '@ets/db-config';
 import { HttpModule } from '@nestjs/axios';
 import { ScheduleModule } from '@nestjs/schedule';
 import { OneSProcessor } from './1c.processor';
+import { OutboxCronService } from './outbox.cron.service';
 
 @Module({
 	imports: [

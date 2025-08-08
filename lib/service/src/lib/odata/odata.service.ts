@@ -52,6 +52,64 @@ export class OdataService {
 		return this.fetchWithPagination(config);
 	}
 
+	async getBalancesForItems(
+		items: { nomenclatureKey: string; warehouseKey: string }[],
+	): Promise<Record<string, any>> {
+		const BATCH_SIZE = 6; // 7 - работает, 8 - слишком длинная ссылка
+		const batches: { nomenclatureKey: string; warehouseKey: string }[][] = [];
+
+		for (let i = 0; i < items.length; i += BATCH_SIZE) {
+			batches.push(items.slice(i, i + BATCH_SIZE));
+		}
+
+		const allBalances: Record<string, any> = {};
+
+		for (const batch of batches) {
+			try {
+				const filterConditions = batch
+					.map(
+						item =>
+							`(Номенклатура_Key eq guid'${item.nomenclatureKey}' and СкладКомпании_Key eq guid'${item.warehouseKey}')`,
+					)
+					.join(' or ');
+
+				const encodedFilter = encodeURIComponent(filterConditions);
+				const url =
+					`http://10.0.20.157//alfaavto_prodservis/odata/standard.odata/` +
+					`AccumulationRegister_ОстаткиТоваровКомпании/Balance?` +
+					`$format=json&` +
+					`$filter=${encodedFilter}`;
+
+				const config: AxiosRequestConfig = {
+					method: 'get',
+					url,
+					headers: { Authorization: this.auth },
+					timeout: 30000,
+				};
+
+				this.logger.debug(`URL: ${url}`);
+
+				this.logger.debug(`Fetching balances batch (${batch.length} items)`);
+				const response = await firstValueFrom(this.httpService.request(config));
+
+				response.data.value.forEach(item => {
+					const key = `${item.Номенклатура_Key}_${item.СкладКомпании_Key}`;
+					allBalances[key] = {
+						quantityBalance: item.КоличествоBalance,
+						reserveBalance: item.РезервBalance,
+						sumBalance: item.СуммаРознBalance,
+					};
+				});
+
+				this.logger.debug(`Received ${response.data.value.length} records for batch`);
+			} catch (error) {
+				this.logger.error(`Failed to get balances for batch: ${error.message}.`);
+				// Можно добавить повторные попытки для пакета
+			}
+		}
+		return allBalances;
+	}
+
 	private async fetchWithPagination(
 		config: AxiosRequestConfig,
 	): Promise<OdataRegisterResponseDto[]> {

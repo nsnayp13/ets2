@@ -77,7 +77,7 @@ import { RefundRequestReasonEntity } from './refund-request/refund-request-reaso
 import { RefundRequestStatusEntity } from './refund-request/refund-request-status.entity';
 import { OffersOutgoingEntity } from './offer/offers-outgoing.entity';
 import { LoyaltyRewardEntity } from './loyalty/loyalty-reward.entity';
-import { PriceListEntity } from './testEntity/price-list.entity';
+import { PriceListEntity } from './pricelist/price-list.entity';
 import { PriceTypeEntity } from './testEntity/price-type.entity';
 import { MultiplicitySaleTemplateEntity } from './testEntity/multiplicity-sale-template.entity';
 

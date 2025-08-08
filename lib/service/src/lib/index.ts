@@ -219,10 +219,13 @@ export * from './testEntity/discount.entity';
 export * from './testEntity/multiplicity-sale-template.entity';
 export * from './testEntity/partner-map.entity';
 export * from './testEntity/product-type.entity';
-export * from './testEntity/price-list.entity';
-export * from './testEntity/price-list.model';
-export * from './testEntity/price-list.service';
-export * from './testEntity/create-pricelist.dto';
+export * from './pricelist/price-list.entity';
+export * from './pricelist/price-list.model';
+export * from './pricelist/price-list.service';
+export * from './pricelist/create-pricelist.dto';
+export * from './pricelist/update-pricelist.dto';
+export * from './pricelist/base-pricelist.dto';
+export * from './testEntity/price-type.entity';
 
 // Bonus module
 export * from './bonus/bonus-person.entity';

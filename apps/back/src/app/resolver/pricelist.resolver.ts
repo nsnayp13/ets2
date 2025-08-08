@@ -2,10 +2,20 @@ import { Resolver, Query, Mutation, Args, Int } from '@nestjs/graphql';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { AccountCtx } from '../decorators/context.decorator';
-import { AccountEntity, PriceListService, PriceListModel, CreatePricelistDto } from '@ets/service';
+import {
+	AccountEntity,
+	PriceListService,
+	PriceListModel,
+	CreatePricelistDto,
+	UpdatePricelistDto,
+} from '@ets/service';
+import { AuthGuard, Roles } from '../guards/auth.guard';
+import { UseGuards } from '@nestjs/common';
+import { Role } from '../enums/role.enum';
 
+@UseGuards(AuthGuard)
+@Roles(Role.MANAGER)
 @Resolver(() => PriceListModel)
-// @UseGuards(AuthGuard)
 export class PricelistResolver {
 	constructor(
 		private readonly em: EntityManager,
@@ -34,5 +44,23 @@ export class PricelistResolver {
 		@AccountCtx() _account: AccountEntity,
 	): Promise<PriceListModel> {
 		return this.priceListService.createPricelist(input);
+	}
+
+	@Mutation(() => PriceListModel)
+	@CreateRequestContext()
+	async createPricelistIn1C(
+		@Args('id', { type: () => Int }) id: number,
+		@AccountCtx() _account: AccountEntity,
+	): Promise<PriceListModel> {
+		return this.priceListService.createIn1C(id);
+	}
+
+	@Mutation(() => PriceListModel)
+	@CreateRequestContext()
+	async updatePricelist(
+		@Args('input') input: UpdatePricelistDto,
+		@AccountCtx() _account: AccountEntity,
+	): Promise<PriceListModel> {
+		return this.priceListService.updatePricelist(input);
 	}
 }

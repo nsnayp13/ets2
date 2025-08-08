@@ -55,7 +55,7 @@ import { BasketItemActualityService } from './order/basket-item-actuality.servic
 import { UserExtMapper } from './user-ext/user-ext.mapper';
 import { OfferFacade } from './offer/offer.facade';
 import { RefundRequestService } from './refund-request/refund-request.service';
-import { PriceListService } from './testEntity/price-list.service';
+import { PriceListService } from './pricelist/price-list.service';
 import { PricelistOdataService } from './odata/pricelist-odata.service';
 
 @Module({

@@ -1,6 +1,6 @@
 import { Collection, Entity, OneToMany, PrimaryKey, Property, ManyToOne } from '@mikro-orm/core';
 import { PartnerMapEntity } from '../testEntity/partner-map.entity';
-import { PriceListEntity } from '../testEntity/price-list.entity';
+import { PriceListEntity } from '../pricelist/price-list.entity';
 
 // import { Price } from './Price';
 

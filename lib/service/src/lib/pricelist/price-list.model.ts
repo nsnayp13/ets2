@@ -24,7 +24,7 @@ export class PriceListModel {
 	name: string;
 
 	@Field(() => String, { nullable: true })
-	code1c?: string;
+	priceCode1c?: string;
 
 	@Field(() => Int, { nullable: true })
 	updateDays?: number;

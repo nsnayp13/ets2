@@ -164,6 +164,8 @@ export type CreatePricelistDto = {
   deliveryDays: Scalars['Int']['input'];
   name: Scalars['String']['input'];
   partnerId: Scalars['Int']['input'];
+  status?: InputMaybe<Scalars['String']['input']>;
+  updateDays?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type CustomerModel = {
@@ -273,9 +275,11 @@ export type Mutation = {
   basketUpdateItem: Scalars['Boolean']['output'];
   createBasket: BasketModel;
   createPricelist: PriceListModel;
+  createPricelistIn1C: PriceListModel;
   createUser: User;
   deleteUser: Scalars['Boolean']['output'];
   orderCreate: Order;
+  updatePricelist: PriceListModel;
   updateUser: User;
 };
 
@@ -325,6 +329,11 @@ export type MutationCreatePricelistArgs = {
 };
 
 
+export type MutationCreatePricelistIn1CArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
 export type MutationCreateUserArgs = {
   input: UserCreateInput;
 };
@@ -338,6 +347,11 @@ export type MutationDeleteUserArgs = {
 export type MutationOrderCreateArgs = {
   basketId: Scalars['Float']['input'];
   comment?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type MutationUpdatePricelistArgs = {
+  input: UpdatePricelistDto;
 };
 
 
@@ -482,7 +496,6 @@ export type Partner = {
 
 export type PriceListModel = {
   __typename?: 'PriceListModel';
-  code1c?: Maybe<Scalars['String']['output']>;
   coef: Scalars['Float']['output'];
   currencyId: Scalars['String']['output'];
   dateCreate?: Maybe<Scalars['String']['output']>;
@@ -494,9 +507,11 @@ export type PriceListModel = {
   multiplicitySaleTemplateId: Scalars['Int']['output'];
   name: Scalars['String']['output'];
   partnerId: Scalars['Int']['output'];
+  priceCode1c?: Maybe<Scalars['String']['output']>;
   status: Scalars['String']['output'];
   trusted?: Maybe<Scalars['Boolean']['output']>;
   type: Scalars['Int']['output'];
+  updateDays?: Maybe<Scalars['Int']['output']>;
 };
 
 export type ProductBase = {
@@ -797,6 +812,16 @@ export enum StockType {
   ProductInPartner = 'PRODUCT_IN_PARTNER',
   ProductInStock = 'PRODUCT_IN_STOCK'
 }
+
+export type UpdatePricelistDto = {
+  coef?: InputMaybe<Scalars['Float']['input']>;
+  deliveryDays?: InputMaybe<Scalars['Int']['input']>;
+  id: Scalars['Int']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+  partnerId?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<Scalars['String']['input']>;
+  updateDays?: InputMaybe<Scalars['Int']['input']>;
+};
 
 export type User = {
   __typename?: 'User';

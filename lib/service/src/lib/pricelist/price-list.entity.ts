@@ -1,7 +1,7 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 
-import { PriceTypeEntity } from './price-type.entity';
-import { MultiplicitySaleTemplateEntity } from './multiplicity-sale-template.entity';
+import { PriceTypeEntity } from '../testEntity/price-type.entity';
+import { MultiplicitySaleTemplateEntity } from '../testEntity/multiplicity-sale-template.entity';
 import { PartnerEntity } from '../department/partner.entity';
 
 @Entity({ schema: 'prdt', tableName: 'price' })
@@ -39,8 +39,11 @@ export class PriceListEntity {
 	@Property({ length: 150, nullable: false })
 	name: string;
 
-	@Property({ fieldName: 'code_1c', length: 50, nullable: true })
-	code1c?: string;
+	// @Property({ fieldName: 'code_1c', length: 50, nullable: true })
+	// code1c?: string;
+
+	@Property({ length: 10, nullable: true, fieldName: 'price_code_1c' })
+	priceCode1c?: string;
 
 	@Property({ columnType: 'int2', nullable: true, default: 999 })
 	updateDays = 999;

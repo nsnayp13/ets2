@@ -1,10 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { lastValueFrom } from 'rxjs';
+import { PriceListEntity } from '../pricelist/price-list.entity';
+import { PartnerEntity } from '../department/partner.entity';
 
 export interface Pricelist1CData {
+	Ref_Key?: string; // Для ответов от 1С
 	DeletionMark: boolean;
-	Owner_Key: string;
+	//Owner_Key: string;
 	Description: string;
 	Производитель_Key: string;
 	Валюта_Key: string;
@@ -50,19 +53,25 @@ export class PricelistOdataService {
 	constructor(private readonly http: HttpService) {}
 
 	/**
-	 * Создает прайс-лист в 1С через OData
+	 * Создает прайс-лист в 1С
 	 */
-	async createPricelist(data: Pricelist1CData): Promise<any> {
+	async createPricelist(priceList: PriceListEntity, partner: PartnerEntity): Promise<any> {
+		const odataData = this.createOdataData(priceList, partner);
+		return this.createPricelistData(odataData);
+	}
+
+	/**
+	 * Создает прайс-лист в 1С (принимает данные)
+	 */
+	private async createPricelistData(odataData: Pricelist1CData): Promise<any> {
 		const authHeader =
 			'Basic ' + Buffer.from(`${this.login}:${this.password}`).toString('base64');
-		const url = `${this.host}${this.entityName}?$format=json`;
 
 		try {
-			this.logger.log(`Отправка запроса на создание прайс-листа в 1С: ${url}`);
-			this.logger.debug('Данные для отправки:', data);
+			this.logger.log('Отправка запроса на создание прайс-листа в 1С');
 
 			const response = await lastValueFrom(
-				this.http.post<any>(url, data, {
+				this.http.post<OdataResponse<any>>(`${this.host}${this.entityName}`, odataData, {
 					headers: {
 						Authorization: authHeader,
 						'Content-Type': 'application/json',
@@ -70,33 +79,11 @@ export class PricelistOdataService {
 				}),
 			);
 
-			this.logger.log('Прайс-лист успешно создан в 1С');
-			this.logger.debug('Ответ от 1С:', response.data);
-
-			// Проверяем, что 1С вернула успешный ответ
-			if (response.status >= 200 && response.status < 300) {
-				return response.data;
-			} else {
-				throw new Error(
-					`1С вернула статус ${response.status}: ${JSON.stringify(response.data)}`,
-				);
-			}
+			this.logger.log('Прайс-лист успешно создан в 1С:', response.data);
+			return response.data;
 		} catch (error) {
 			this.logger.error('Ошибка при создании прайс-листа в 1С:', error);
-
-			let errorMessage = 'Неизвестная ошибка';
-			if (error.response) {
-				this.logger.error('Ответ сервера:', error.response.data);
-				this.logger.error('Статус:', error.response.status);
-				errorMessage = `HTTP ${error.response.status}: ${JSON.stringify(error.response.data)}`;
-			} else if (error.request) {
-				this.logger.error('Нет ответа от сервера');
-				errorMessage = 'Сервер 1С недоступен';
-			} else {
-				errorMessage = error.message;
-			}
-
-			throw new Error(`Не удалось создать прайс-лист в 1С: ${errorMessage}`);
+			throw new Error(`Не удалось создать прайс-лист в 1С: ${error.message}`);
 		}
 	}
 
@@ -131,6 +118,25 @@ export class PricelistOdataService {
 			this.logger.error('Ошибка при поиске прайс-листа в 1С:', error);
 			throw new Error(`Не удалось найти прайс-лист в 1С: ${error.message}`);
 		}
+	}
+
+	/**
+	 * Обновляет прайс-лист в 1С по коду (сначала находит по коду, затем обновляет по Ref_Key)
+	 */
+	async updatePricelistByCode(
+		code: string,
+		priceList: PriceListEntity,
+		partner: PartnerEntity,
+	): Promise<any> {
+		// Сначала находим прайс-лист по коду
+		const existingPricelist = await this.getPricelistByCode(code);
+		if (!existingPricelist) {
+			throw new Error(`Прайс-лист с кодом ${code} не найден в 1С`);
+		}
+
+		// Обновляем по Ref_Key
+		const odataData = this.createOdataData(priceList, partner);
+		return this.updatePricelist(existingPricelist.Ref_Key, odataData);
 	}
 
 	/**
@@ -193,5 +199,41 @@ export class PricelistOdataService {
 			this.logger.error('Ошибка при получении прайс-листов из 1С:', error);
 			throw new Error(`Не удалось получить прайс-листы из 1С: ${error.message}`);
 		}
+	}
+
+	/**
+	 * Формирует данные для отправки в 1С
+	 */
+	private createOdataData(priceList: PriceListEntity, partner: PartnerEntity): Pricelist1CData {
+		return {
+			DeletionMark: false,
+			Description: priceList.id.toString(), // ID прайса из нашей БД
+			Производитель_Key: '00000000-0000-0000-0000-000000000000',
+			Валюта_Key: '8a5394a1-8486-11e1-8169-002522796989', // RUB
+			ФайлИсточникДанных: false,
+			СтрокаПодключения: '',
+			Разделитель: ';',
+			ИмяТаблицы: '',
+			СтрокаНачалоУдалить: '0',
+			СтрокаКонецУдалить: '0',
+			КодоваяСтраница: 'Создано на',
+			ИмяПоляЗаменяемого: '',
+			ИмяПоляЗаменителя: '',
+			НоменклатурнаяГруппа_Key: '00000000-0000-0000-0000-000000000000',
+			ТипЦен_Key: '00000000-0000-0000-0000-000000000000',
+			ОтветственноеПодразделение_Key: '00000000-0000-0000-0000-000000000000',
+			СрокАктуальностиПредложений: '0',
+			СрокПоставкиМинимальный: priceList.deliveryDays?.toString() || '0',
+			СрокПоставкиМаксимальный: priceList.deliveryDays?.toString() || '0',
+			КоэффициентПересчетаВеса: priceList.coef || 0,
+			ВидПрайсЛиста: 'ПрайсЛистПоставщика',
+			БазовыйПрайсЛист_Key: '00000000-0000-0000-0000-000000000000',
+			ХранитьДанныеЛокально: false,
+			НеФорматироватьКлючевыеПоля: false,
+			ЦенаВключаетНДС: false,
+			СтавкаНДС_Key: '3c7ddaab-029a-11e9-8127-00155d0a0c03',
+			_ЛВГ_НазваниеССайта: priceList.name, // name
+			_ЛВГ_РегионПрайса: partner.title || 'Москва', // partner.title
+		};
 	}
 }

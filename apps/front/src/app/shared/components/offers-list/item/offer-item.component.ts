@@ -1,18 +1,18 @@
 import {
 	ChangeDetectionStrategy,
 	Component,
-	Input,
 	computed,
 	effect,
 	inject,
+	Input,
 	signal,
+	OnInit,
 } from '@angular/core';
 import { NgIf } from '@angular/common';
 import { OfferCalculated } from '@common/back-gql/graphql';
 import { CurrencyFormatDirective } from '../../../directives/currency-format.directive';
 import { TagComponent } from '@ui/components/tag/tag.component';
-import { BasketFacade } from '../../../facades/basket.facade';
-import { LocalStorageSyncService } from '../../../../core/services/local-storage-sync.service';
+import { OffersFacade } from '../../../facades/offers.facade';
 import { LoggerService } from '../../../../core/services/logger.service';
 import { BasketSignalStore } from '../../../signal-store/basket.signal-store';
 
@@ -24,7 +24,7 @@ import { BasketSignalStore } from '../../../signal-store/basket.signal-store';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
-export class OfferItemComponent {
+export class OfferItemComponent implements OnInit {
 	/** Товар для отображения */
 	@Input() offer!: OfferCalculated;
 
@@ -41,7 +41,7 @@ export class OfferItemComponent {
 	@Input() showAddToCartButton = true;
 
 	/** Включить ли функциональность изменения состояния после добавления (работает только на странице offers) */
-	@Input() enableAddedState = false;
+	// @Input() enableAddedState = false;
 
 	private readonly basketSignalStore = inject(BasketSignalStore);
 
@@ -49,19 +49,55 @@ export class OfferItemComponent {
 	private readonly localQuantity = signal<number>(1);
 	private updateTimeout: ReturnType<typeof setTimeout> | null = null;
 
-	// Реактивный computed сигнал для состояния добавления
+	// Сигнал для выбора типа доставки (true - авиа, false - обычная)
+	public readonly deliveryType = signal<'avia' | 'truck'>('truck');
+
+	// Проверка на товар в наличии
+	isInStock = computed(() => {
+		const aviaSrok = this.offer?.delivery?.aviaSrok;
+		const srok = this.offer?.delivery?.srok;
+
+		return (aviaSrok === null || aviaSrok === 0) && srok === 0;
+	});
+
+	// Вычисляем текущий срок доставки
+	currentDeliverySrok = computed(() => {
+		const type = this.deliveryType();
+		if (type === 'avia' && this.offer?.delivery?.aviaSrok != null) {
+			return this.offer?.delivery?.aviaSrok;
+		}
+		return this.offer?.delivery?.srok ?? 0;
+	});
+
+	// Вычисляем иконку для текущего типа доставки на основе basketItem.avia
+	currentDeliveryIcon = computed(() => {
+		// Если товар в корзине, используем basketItem.avia
+		if (this.isAddedToCart()) {
+			return this.offer?.basketItem?.avia ? 'fa-plane' : 'fa-truck';
+		}
+		// Иначе используем текущий deliveryType
+		return this.deliveryType() === 'avia' ? 'fa-plane' : 'fa-truck';
+	});
+
+	// Проверяем, добавлен ли товар в корзину
 	isAddedToCart = computed(() => {
-		if (!this.enableAddedState || !this.offer?.id) return false;
-		const addedItems = this.localStorageSyncService.addedItems();
-		const offerId = Number(this.offer.id);
-		return addedItems.some(item => item.offerId === offerId);
+		// Отслеживаем изменения только для конкретного offer
+		// Проверяем только состояние для конкретного offer
+		return this.offersFacade.isAddedToCart(this.offer);
 	});
 
 	// Количество добавленных товаров
 	addedQuantity = computed(() => {
-		if (!this.enableAddedState || !this.offer?.id) return 0;
-		const qty = this.localStorageSyncService.getItemQty(Number(this.offer.id));
-		return qty;
+		// Отслеживаем изменения только для конкретного offer
+		// Проверяем только состояние для конкретного offer
+		return this.offersFacade.getAddedQuantity(this.offer);
+	});
+
+	// Локальный basketItem для UI
+	basketItem = computed(() => {
+		// Отслеживаем изменения только для конкретного offer
+		// Проверяем только состояние для конкретного offer
+		return this.offersFacade.getBasketItem(this.offer);
 	});
 
 	// Значение для input (для cart страницы используем локальное состояние)
@@ -73,36 +109,99 @@ export class OfferItemComponent {
 	});
 
 	constructor(
-		private basketFacade: BasketFacade,
-		private localStorageSyncService: LocalStorageSyncService,
+		private offersFacade: OffersFacade,
 		private logger: LoggerService,
 	) {
-		// Effect для принудительного обновления при изменении offer
+		// Простой эффект для инициализации
 		effect(() => {
-			if (this.enableAddedState && this.offer?.id) {
-				// Принудительно вызываем computed для обновления
-				this.isAddedToCart();
-			}
-		});
+			const offerId = this.offer?.id;
+			if (offerId) {
+				// Инициализируем локальное количество для cart страницы
+				if (this.isCartPage && this.offer?.basketItem?.quantity) {
+					this.localQuantity.set(this.offer?.basketItem?.quantity);
+				}
 
-		// Effect для инициализации локального количества при изменении offer
-		effect(() => {
-			if (this.isCartPage && this.offer?.basketItem?.quantity) {
-				this.localQuantity.set(this.offer.basketItem.quantity);
+				// Устанавливаем тип доставки на основе basketItem.avia
+				const types: Array<'avia' | 'truck'> = [];
+				if (this.offer?.delivery?.srok != null && this.offer?.delivery?.srok > 0) {
+					types.push('truck');
+				}
+				if (this.offer?.delivery?.aviaSrok != null && this.offer?.delivery?.aviaSrok > 0) {
+					types.push('avia');
+				}
+
+				if (types.length === 0) {
+					this.deliveryType.set('truck');
+					return;
+				}
+
+				// Приоритет 1: Если товар в корзине, используем basketItem.avia
+				// НЕ используем this.isAddedToCart() здесь, чтобы избежать циклических зависимостей
+				if (this.offer?.basketItem?.id) {
+					const savedType = this.offer?.basketItem?.avia ? 'avia' : 'truck';
+					if (types.includes(savedType)) {
+						this.deliveryType.set(savedType);
+						return;
+					}
+				}
+
+				// Приоритет 2: По умолчанию выбираем обычную доставку, если доступна
+				if (types.includes('truck')) {
+					this.deliveryType.set('truck');
+				} else if (types.includes('avia')) {
+					this.deliveryType.set('avia');
+				}
 			}
 		});
 	}
 
-	/** Возвращает логотип бренда */
-	public getBrandLogo(brand: string): string {
-		const brandLogos: Record<string, string> = {
-			ZF: 'logo-zf.svg',
-			SACHS: 'logo-sachs.svg',
-			LEMFORDER: 'logo-lemforder.svg',
-			BOSCH: 'logo-bosch.svg',
-			CONTINENTAL: 'logo-continental.svg',
-		};
-		return brandLogos[brand?.toUpperCase()] || 'mock.svg';
+	/**
+	 * Инициализация локального состояния при первом рендере
+	 */
+	ngOnInit() {
+		if (this.offer?.id) {
+			// Проверяем и синхронизируем состояние, если необходимо
+			this.offersFacade.checkAndSyncOffer(this.offer);
+		}
+	}
+
+	/**
+	 * Переключение типа доставки
+	 */
+	public toggleDeliveryType(): void {
+		// Проверяем доступные типы доставки
+		const types: Array<'avia' | 'truck'> = [];
+		if (this.offer?.delivery?.srok != null && this.offer?.delivery?.srok > 0) {
+			types.push('truck');
+		}
+		if (this.offer?.delivery?.aviaSrok != null && this.offer?.delivery?.aviaSrok > 0) {
+			types.push('avia');
+		}
+
+		if (types.length <= 1) {
+			return; // Нет смысла переключать, если доступен только один тип
+		}
+
+		// Если товар в корзине, переключаем на основе basketItem.avia
+		if (this.isAddedToCart()) {
+			const currentAvia = this.offer?.basketItem?.avia || false;
+			const newAvia = !currentAvia; // Инвертируем значение
+			this.updateDeliveryTypeInBasket(newAvia);
+		} else {
+			// Если товар не в корзине, переключаем локальный deliveryType
+			const currentType = this.deliveryType();
+			const currentIndex = types.indexOf(currentType);
+			const nextIndex = (currentIndex + 1) % types.length;
+			const newType = types[nextIndex];
+			this.deliveryType.set(newType);
+		}
+	}
+
+	/**
+	 * Обновление типа доставки в корзине через UPDATE_ITEM
+	 */
+	private updateDeliveryTypeInBasket(avia: boolean): void {
+		this.offersFacade.updateDeliveryType(this.offer, avia);
 	}
 
 	/** Парсит вес из строки в число */
@@ -135,44 +234,22 @@ export class OfferItemComponent {
 	 */
 	public addItemToActiveBasket(offerId: number, hitId: number, price: number, qty: number): void {
 		// Если включена функциональность и товар уже добавлен - удаляем его
-		if (this.enableAddedState && this.isAddedToCart()) {
+		if (this.isAddedToCart()) {
 			this.logger.info('Удаляем товар из корзины при повторном клике');
 			this.removeItemFromBasket();
+
 			return;
 		}
 
-		const activeBasketId = this.localStorageSyncService.basketActiveId();
+		// Определяем тип доставки для добавления
+		const avia = this.deliveryType() === 'avia';
+		const quantity = Number(qty) || 1;
 
-		if (!activeBasketId) {
-			this.logger.warn('Нет активной корзины');
-			return;
-		}
+		// Сбрасываем локальное количество при добавлении
+		this.localQuantity.set(1);
 
-		this.basketFacade
-			.addItemToBasket({
-				basketId: activeBasketId,
-				offerId: Number(offerId),
-				hitId: Number(hitId) || 0,
-				qty: Number(qty) || 1,
-				price: Number(price),
-			})
-			.subscribe({
-				next: success => {
-					if (success) {
-						this.logger.info('Товар добавлен в активную корзину');
-						// Изменяем состояние только если включена функциональность
-						if (this.enableAddedState) {
-							this.localStorageSyncService.saveAddedItem(
-								Number(offerId),
-								Number(qty) || 1,
-							);
-						}
-					}
-				},
-				error: error => {
-					this.logger.error('Ошибка добавления товара:', error);
-				},
-			});
+		// Используем OffersFacade для добавления товара (он сам обновит локальное состояние)
+		this.offersFacade.addItemToBasket(this.offer, quantity, avia);
 	}
 
 	/**
@@ -271,37 +348,7 @@ export class OfferItemComponent {
 	 * Обновление количества товара в корзине
 	 */
 	public updateItemQuantity(offerId: number, newQuantity: number): void {
-		const activeBasketId = this.localStorageSyncService.basketActiveId();
-
-		if (!activeBasketId) {
-			this.logger.warn('Нет активной корзины');
-			return;
-		}
-
-		// Проверяем, изменилось ли значение
-		const currentQuantity = this.offer?.basketItem?.quantity || 1;
-		if (newQuantity === currentQuantity) {
-			this.logger.info(`Количество товара ${offerId} не изменилось: ${newQuantity}`);
-			return;
-		}
-
-		this.basketFacade
-			.updateItemQuantity({
-				basketId: activeBasketId,
-				offerId: Number(offerId),
-				qty: newQuantity,
-			})
-			.subscribe({
-				next: success => {
-					if (success) {
-						this.logger.info(`Количество товара ${offerId} обновлено: ${newQuantity}`);
-						this.localQuantity.set(newQuantity);
-					}
-				},
-				error: error => {
-					this.logger.error('Ошибка обновления количества товара:', error);
-				},
-			});
+		this.offersFacade.updateItemQuantity(this.offer, newQuantity);
 	}
 
 	/**
@@ -413,31 +460,11 @@ export class OfferItemComponent {
 	 * Удаление товара из корзины
 	 */
 	public removeItemFromBasket(): void {
-		const activeBasketId = this.localStorageSyncService.basketActiveId();
+		// Сбрасываем локальное состояние компонента
+		this.deliveryType.set('truck');
+		this.localQuantity.set(1);
 
-		if (!activeBasketId) {
-			this.logger.warn('Нет активной корзины');
-			return;
-		}
-
-		this.basketFacade
-			.removeItemFromBasket({
-				basketId: activeBasketId,
-				offerId: Number(this.offer.id),
-			})
-			.subscribe({
-				next: success => {
-					if (success) {
-						this.logger.info('Товар удален из корзины:', this.offer.id);
-						// Сбрасываем состояние только если включена функциональность
-						if (this.enableAddedState) {
-							this.localStorageSyncService.removeAddedItem(Number(this.offer.id));
-						}
-					}
-				},
-				error: error => {
-					this.logger.error('Ошибка удаления товара:', error);
-				},
-			});
+		// Удаляем из корзины через фасад (он сам очистит локальное состояние)
+		this.offersFacade.removeItemFromBasket(this.offer);
 	}
 }

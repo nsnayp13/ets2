@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { Observable } from 'rxjs';
-import { map, catchError } from 'rxjs/operators';
+import { catchError, map } from 'rxjs/operators';
 import { GET_PRODUCT_OFFER } from './offers.graphql';
 import { ProductOffer } from '@common/back-gql/graphql';
 

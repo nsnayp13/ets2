@@ -2,7 +2,6 @@ import { inject } from '@angular/core';
 import { LocalStorageService } from '../../core/services/local-storage.service';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { CartStore } from '../../pages/site/cart-page/store/cart.store';
-import { LocalStorageSyncService } from '../../core/services/local-storage-sync.service';
 
 interface BasketState {
 	basketActiveId: number | null;
@@ -21,17 +20,12 @@ export const BasketSignalStore = signalStore(
 	}),
 	withMethods(store => {
 		const localStorageService = inject(LocalStorageService) as LocalStorageService;
-		const localStorageSyncService = inject(LocalStorageSyncService) as LocalStorageSyncService;
 
 		// Инициализация sum из localStorage при старте
 		const sumFromStorage = localStorageService.getItem(SUM_KEY);
 		if (sumFromStorage !== null && !isNaN(Number(sumFromStorage))) {
 			patchState(store, { sum: Number(sumFromStorage) });
 		}
-
-		// Инициализация totalCartQuantity из LocalStorageSyncService
-		const initialQuantity = localStorageSyncService.getTotalCartQuantity();
-		patchState(store, { totalCartQuantity: initialQuantity });
 
 		return {
 			setBasketActiveId(id: number) {
@@ -46,8 +40,8 @@ export const BasketSignalStore = signalStore(
 				patchState(store, { totalCartQuantity: quantity });
 			},
 			updateTotalCartQuantity() {
-				const quantity = localStorageSyncService.getTotalCartQuantity();
-				patchState(store, { totalCartQuantity: quantity });
+				// Обновление количества товаров теперь происходит через GraphQL
+				// Оставляем метод для совместимости, но не используем localStorage
 			},
 			syncFromLocalStorage() {
 				const id = localStorageService.getItem('basketActiveId');
@@ -56,9 +50,6 @@ export const BasketSignalStore = signalStore(
 				patchState(store, {
 					sum: sum !== null && !isNaN(Number(sum)) ? Number(sum) : null,
 				});
-				// Синхронизируем количество товаров
-				const quantity = localStorageSyncService.getTotalCartQuantity();
-				patchState(store, { totalCartQuantity: quantity });
 			},
 			initSumOnStartup(cartStore: CartStore) {
 				const id = localStorageService.getItem('basketActiveId');
@@ -70,9 +61,6 @@ export const BasketSignalStore = signalStore(
 				if (sum !== null && !isNaN(Number(sum))) {
 					patchState(store, { sum: Number(sum) });
 				}
-				// Инициализируем количество товаров
-				const quantity = localStorageSyncService.getTotalCartQuantity();
-				patchState(store, { totalCartQuantity: quantity });
 			},
 		};
 	}),

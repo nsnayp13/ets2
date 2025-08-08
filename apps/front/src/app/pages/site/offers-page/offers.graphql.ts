@@ -19,6 +19,7 @@ export const GET_BASKET = gql`
 				crossGroupId
 				rest
 				inSale
+				isActual
 				loyaltyScope
 				multyQty
 				oem
@@ -61,6 +62,7 @@ export const GET_PRODUCT_OFFER = gql`
 				crossGroupId
 				rest
 				inSale
+				isActual
 				loyaltyScope
 				multyQty
 				oem
@@ -85,6 +87,15 @@ export const GET_PRODUCT_OFFER = gql`
 					srok
 					aviaSrok
 					aviaPrice
+				}
+				basketItem {
+					id
+					quantity
+					price
+					sum
+					avia
+					name
+					isActual
 				}
 			}
 			kits {

@@ -206,6 +206,7 @@ export class OfferCalculationService {
 					},
 					rest: o.rest,
 					inSale: o.priceList.status === 'Wk' && o.isActual === true && o.rest > 0,
+					isActual: o.isActual,
 					loyaltyScope,
 					basketItem:
 						basketItem && finalQty > 0

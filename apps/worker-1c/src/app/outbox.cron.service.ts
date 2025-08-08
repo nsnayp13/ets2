@@ -1,8 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { BULL_QUEUES, PROCESS_NAMES } from '@ets/config';
+import { BULL_QUEUES } from '@ets/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { PROCESS_NAMES } from './enums/process-names.enum';
 
 @Injectable()
 export class OutboxCronService {

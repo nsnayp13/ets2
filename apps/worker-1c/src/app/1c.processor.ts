@@ -1,6 +1,6 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job, Queue } from 'bullmq';
-import { BULL_QUEUES, PROCESS_NAMES } from '@ets/config';
+import { BULL_QUEUES } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext } from '@mikro-orm/core';
 import {
@@ -16,6 +16,7 @@ import {
 import { Process } from '@nestjs/bull';
 import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
+import { PROCESS_NAMES } from './enums/process-names.enum';
 
 interface ResultItem {
 	taskId: number;

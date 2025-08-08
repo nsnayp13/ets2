@@ -1,5 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { OfferCalculated } from '@common/back-gql/graphql';
+import { OfferCalculated } from '../../../../../common/back-gql/graphql';
 import { BasketFacade } from './basket.facade';
 import { LocalStorageSyncService } from '../../core/services/local-storage-sync.service';
 import { LoggerService } from '../../core/services/logger.service';
@@ -156,7 +156,7 @@ export class OffersFacade {
 					(offer.basketItem.price || offer.prices.price) *
 					(offer.basketItem.quantity || 0),
 				avia: offer.basketItem.avia || false,
-				isActual: offer.isActual || false,
+				isActual: true, // По умолчанию считаем актуальным
 			};
 		}
 
@@ -193,7 +193,7 @@ export class OffersFacade {
 			quantity: quantity,
 			sum: offer.prices.price * quantity,
 			avia: avia,
-			isActual: offer.isActual || false,
+			isActual: true, // По умолчанию считаем актуальным при добавлении
 		};
 
 		this.setLocalBasketItem(offer.id, localBasketItem);
@@ -425,7 +425,7 @@ export class OffersFacade {
 				quantity: basketItem.quantity || 0,
 				sum: (basketItem.price || offer.prices.price) * (basketItem.quantity || 0),
 				avia: basketItem.avia || false,
-				isActual: offer.isActual || false,
+				isActual: true, // По умолчанию считаем актуальным
 			};
 
 			this.setLocalBasketItem(offer.id, localBasketItem);

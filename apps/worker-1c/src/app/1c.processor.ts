@@ -18,6 +18,8 @@ import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 
 interface ResultItem {
+	taskId: number;
+	identityJson: object;
 	offerId: number;
 	warehouseId: number;
 	productId: number;
@@ -167,6 +169,7 @@ export class OneSProcessor extends WorkerHost {
 
 		for (const task of tasks) {
 			try {
+				const { id: taskId, identityJson } = task;
 				const nomenclatureGuid = task.identityJson['Номенклатура_Key'];
 				const warehouseGuid = task.identityJson['СкладКомпании_Key'];
 
@@ -212,8 +215,9 @@ export class OneSProcessor extends WorkerHost {
 					continue;
 				}
 
-				// Формируем результат
 				results.push({
+					taskId,
+					identityJson,
 					offerId: offer.id,
 					warehouseId: warehouse.id,
 					productId: product1c.product.id,
@@ -224,7 +228,6 @@ export class OneSProcessor extends WorkerHost {
 			}
 		}
 
-		// Помечаем задачи как выполненные
 		const taskIds = tasks.map(t => t.id);
 		await this.outboxTaskRepository.markAsDone(taskIds);
 

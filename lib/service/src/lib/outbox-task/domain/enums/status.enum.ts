@@ -1,0 +1,5 @@
+export enum OUTBOX_TASK_STATUS {
+	NEW = 'NEW',
+	PROCESS = 'PROCESS',
+	DONE = 'DONE',
+}

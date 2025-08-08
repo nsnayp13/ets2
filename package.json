@@ -67,8 +67,12 @@
     "apps/bull-board/**/*.{js,ts}": [
       "eslint --config apps/bull-board/eslint.config.cjs --fix",
       "eslint --config apps/bull-board/eslint.config.cjs --max-warnings=0"
+    ],
+    "apps/worker-1c": [
+      "eslint --config apps/telegram/eslint.config.cjs --fix",
+      "eslint --config apps/telegram/eslint.config.cjs --max-warnings=0"
     ]
-  },
+	},
 	"private": true,
 	"dependencies": {
 		"-": "^0.0.1",

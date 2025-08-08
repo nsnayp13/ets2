@@ -37,6 +37,12 @@ module.exports = [
 					],
 				},
 			],
+      'prettier/prettier': [
+        'error',
+        {
+          endOfLine: 'auto',
+        },
+      ],
 			'@typescript-eslint/no-unused-vars': 'off',
 			'no-unused-vars': 'off',
 			'unused-imports/no-unused-imports': 'error',

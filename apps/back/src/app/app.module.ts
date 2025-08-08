@@ -100,6 +100,9 @@ import { AuthorSummaryLoaderService } from './services/author-summary-loader.ser
 		BullModule.registerQueue({
 			name: BULL_QUEUES.ACCOUNT,
 		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.ONE_S,
+		}),
 		CacheModule.register(),
 	],
 	controllers: [

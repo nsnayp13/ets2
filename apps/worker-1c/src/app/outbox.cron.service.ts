@@ -16,7 +16,14 @@ export class OutboxCronService {
 		const hasPendingJobs = await this.hasPendingJobsForName(PROCESS_NAMES.GET_NEW_TASKS);
 
 		if (!hasPendingJobs) {
-			await this.oneSQueue.add(PROCESS_NAMES.GET_NEW_TASKS, {});
+			await this.oneSQueue.add(
+				PROCESS_NAMES.GET_NEW_TASKS,
+				{},
+				{
+					removeOnComplete: 1,
+					removeOnFail: 50,
+				},
+			);
 			this.logger.log(`Task ${PROCESS_NAMES.GET_NEW_TASKS} added to queue`);
 		} else {
 			this.logger.warn('Pending jobs exist. Skipping task addition');
@@ -28,7 +35,14 @@ export class OutboxCronService {
 		const hasPendingJobs = await this.hasPendingJobsForName(PROCESS_NAMES.ADD_REGISTER_TASKS);
 
 		if (!hasPendingJobs) {
-			await this.oneSQueue.add(PROCESS_NAMES.ADD_REGISTER_TASKS, {});
+			await this.oneSQueue.add(
+				PROCESS_NAMES.ADD_REGISTER_TASKS,
+				{},
+				{
+					removeOnComplete: 1,
+					removeOnFail: 50,
+				},
+			);
 			this.logger.log(`Task ${PROCESS_NAMES.ADD_REGISTER_TASKS} added to queue`);
 		} else {
 			this.logger.warn('Pending jobs exist. Skipping task addition');

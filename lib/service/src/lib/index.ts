@@ -1,4 +1,5 @@
 // Account module
+
 export * from './account/account-base.model';
 export * from './account/account.entity';
 // export * from './account/account.resolver';
@@ -54,6 +55,7 @@ export * from './client/client.model';
 export * from './client/meeting.entity';
 export * from './client/stat/client-stat.service';
 export * from './client/stat/client-stat-day.entity';
+export * from './client/client-filter-input.model';
 
 // export * from './client/lead/lead.controller';
 export * from './client/lead/lead.service';

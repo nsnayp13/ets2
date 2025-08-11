@@ -13,12 +13,22 @@ export class CronService {
 	constructor(
 		private em: EntityManager,
 		@InjectQueue(BULL_QUEUES.LOYALTY) private loyaltyQueue: Queue,
+		@InjectQueue(BULL_QUEUES.OZON) private ozonQueue: Queue,
 	) {}
 
 	@Cron(CronExpression.EVERY_HOUR)
 	@CreateRequestContext()
 	async addLoyaltyTask() {
 		this.loyaltyQueue.add('ADD_ENABLE_REWARDS_TODAY', null, {
+			removeOnComplete: { count: 100 },
+		});
+	}
+
+	@Cron(CronExpression.EVERY_HOUR)
+	@CreateRequestContext()
+	async addOzonTask() {
+		this.logger.debug('addOzonTask');
+		this.ozonQueue.add('ADD_REWARDS_TODAY', null, {
 			removeOnComplete: { count: 100 },
 		});
 	}

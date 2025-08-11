@@ -159,6 +159,7 @@ export class BonusCalculationService {
 			reward.description = description;
 			reward.bonusPerson = bonusPerson;
 			reward.type = await this.em.findOne(BonusRewardTypeEntity, { id: 2 });
+			reward.realization = realization;
 			return reward;
 		}
 		return;

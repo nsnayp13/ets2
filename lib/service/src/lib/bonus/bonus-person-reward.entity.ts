@@ -1,7 +1,8 @@
-import { Entity, ManyToOne, OptionalProps, PrimaryKey, Property } from '@mikro-orm/core';
+import { Entity, ManyToOne, OneToOne, OptionalProps, PrimaryKey, Property } from '@mikro-orm/core';
 import { BonusPersonEntity } from './bonus-person.entity';
 import { UserEntity } from '../user/user.entity';
 import { BonusRewardTypeEntity } from './bonus-reward-type.entity';
+import { RealizationEntity } from '../realization/realization.entity';
 
 @Entity({ schema: 'public', tableName: 'bonus_person_reward' })
 export class BonusPersonRewardEntity {
@@ -30,4 +31,7 @@ export class BonusPersonRewardEntity {
 
 	@Property({ columnType: 'text', nullable: true })
 	description?: string;
+
+	@OneToOne({ entity: () => RealizationEntity, inversedBy: 'bonusPersonReward', nullable: true })
+	realization?: RealizationEntity;
 }

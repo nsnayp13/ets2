@@ -23,6 +23,7 @@ const basicAuth = require('express-basic-auth');
 			{ name: BULL_QUEUES.TELEGRAM },
 			{ name: BULL_QUEUES.LOYALTY },
 			{ name: BULL_QUEUES.ACCOUNT },
+			{ name: BULL_QUEUES.OZON },
 			{ name: BULL_QUEUES.ONE_S },
 		),
 		BullBoardModule.forRoot({
@@ -41,6 +42,10 @@ const basicAuth = require('express-basic-auth');
 
 			{
 				name: BULL_QUEUES.LOYALTY,
+				adapter: BullMQAdapter,
+			},
+			{
+				name: BULL_QUEUES.OZON,
 				adapter: BullMQAdapter,
 			},
 			{

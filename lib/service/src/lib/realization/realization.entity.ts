@@ -13,6 +13,7 @@ import { RealizationProductEntity } from '../realization-product/realization-pro
 import { PartnerEntity } from '../department/partner.entity';
 import { ContractorEntity } from '../entity/contractor.entity';
 import { LoyaltyRewardEntity } from '../loyalty/loyalty-reward.entity';
+import { BonusPersonRewardEntity } from '../bonus/bonus-person-reward.entity';
 
 // @swaggerClass()
 @Entity({ schema: 'ordr', tableName: 'realization' })
@@ -73,6 +74,9 @@ export class RealizationEntity {
 
 	@OneToOne(() => LoyaltyRewardEntity, reward => reward.realization, { nullable: true })
 	loyaltyReward?: LoyaltyRewardEntity;
+
+	@OneToOne(() => BonusPersonRewardEntity, reward => reward.realization, { nullable: true })
+	bonusPersonReward?: BonusPersonRewardEntity;
 
 	// @Formula('sum(debit)')
 	// sum?: number;

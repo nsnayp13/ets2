@@ -20,7 +20,7 @@ import {
 	CallService,
 } from '@ets/service';
 import { BonusProcessor } from './bonus.processor';
-//import { OzonProcessor } from './ozon.processor';
+import { OzonProcessor } from './ozon.processor';
 import { AccountProcessor } from './account.processor';
 
 @Module({
@@ -58,7 +58,7 @@ import { AccountProcessor } from './account.processor';
 		OrderProcessor,
 		YaDirectProcessor,
 		BonusProcessor,
-		//OzonProcessor,
+		OzonProcessor,
 		AccountProcessor,
 		CronService,
 		ProductService,

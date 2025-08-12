@@ -87,7 +87,7 @@ import { PricelistResolver } from './resolver/pricelist.resolver';
 			name: BULL_QUEUES.CALLS,
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.ORDER,
+			name: BULL_QUEUES.ORDERS,
 		}),
 		BullModule.registerQueue({
 			name: BULL_QUEUES.Events,

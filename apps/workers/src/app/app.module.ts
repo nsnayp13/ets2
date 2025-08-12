@@ -35,9 +35,8 @@ import { AccountProcessor } from './account.processor';
 		}),
 
 		BullModule.registerQueue({
-			name: 'ORDERS',
+			name: BULL_QUEUES.ORDERS,
 		}),
-
 		BullModule.registerQueue({
 			name: BULL_QUEUES.YADIRECT,
 		}),

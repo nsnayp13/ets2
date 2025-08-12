@@ -87,7 +87,12 @@ async function bootstrap() {
 		.addBearerAuth()
 		.build();
 	const document = SwaggerModule.createDocument(app, config);
-	writeFileSync('./apps/common/back-swagger.json', JSON.stringify(document, null, 2));
+
+	// Записываем swagger файл только в development режиме
+	if (process.env.NODE_ENV !== 'production') {
+		writeFileSync('./apps/common/back-swagger.json', JSON.stringify(document, null, 2));
+	}
+
 	SwaggerModule.setup('swagger', app, document, { useGlobalPrefix: true });
 
 	const port = process.env.PORT || 3000;

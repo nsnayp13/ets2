@@ -64,14 +64,14 @@
 			"eslint --config apps/telegram/eslint.config.cjs --fix",
 			"eslint --config apps/telegram/eslint.config.cjs --max-warnings=0"
 		],
-    "apps/bull-board/**/*.{js,ts}": [
-      "eslint --config apps/bull-board/eslint.config.cjs --fix",
-      "eslint --config apps/bull-board/eslint.config.cjs --max-warnings=0"
-    ],
-    "apps/worker-1c": [
-      "eslint --config apps/telegram/eslint.config.cjs --fix",
-      "eslint --config apps/telegram/eslint.config.cjs --max-warnings=0"
-    ]
+		"apps/bull-board/**/*.{js,ts}": [
+			"eslint --config apps/bull-board/eslint.config.cjs --fix",
+			"eslint --config apps/bull-board/eslint.config.cjs --max-warnings=0"
+		],
+		"apps/worker-1c": [
+			"eslint --config apps/telegram/eslint.config.cjs --fix",
+			"eslint --config apps/telegram/eslint.config.cjs --max-warnings=0"
+		]
 	},
 	"private": true,
 	"dependencies": {
@@ -125,7 +125,6 @@
 		"@ngrx/router-store": "~19.0.0",
 		"@ngrx/signals": "^19.1.0",
 		"@ngrx/store": "~19.0.0",
-		"@nrwl/nx-plugin": "^19.8.4",
 		"@nx/devkit": "19.8.4",
 		"@odata2ts/odata-query-builder": "^0.18.0",
 		"@typescript-eslint/parser": "^8.22.0",
@@ -193,12 +192,12 @@
 		"@ngrx/store-devtools": "~19.0.0",
 		"@nx/angular": "20.3.2",
 		"@nx/eslint": "20.3.2",
-		"@nx/eslint-plugin": "^20.3.3",
+		"@nx/eslint-plugin": "20.3.2",
 		"@nx/jest": "20.3.2",
 		"@nx/js": "20.3.2",
 		"@nx/nest": "20.3.2",
 		"@nx/node": "20.3.2",
-		"@nx/plugin": "19.8.4",
+		"@nx/plugin": "20.3.2",
 		"@nx/storybook": "20.3.2",
 		"@nx/web": "20.3.2",
 		"@nx/webpack": "20.3.2",

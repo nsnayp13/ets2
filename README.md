@@ -59,3 +59,20 @@ https://www.tailwind-kit.com/started
 https://ngrx-toolkit.angulararchitects.io/docs/with-devtools
 Расширения не активируются во время инициализации приложения (как это происходит с @ngrx/store).
 Нужно открыть Devtools и выбрать вкладку "NgRx Signal Store", чтобы активировать их.
+
+# Сборка
+
+Сбор образа приложения
+docker build -f Dockerfile.back -t ets-back:latest . (--no-cache если пересобрать все внутри контейнера)
+Запуск тесовый
+docker run -p 3000:3000 -e NODE_ENV=production ets-back:latest
+
+# Тегирование
+
+docker tag ets-backend:latest registry.gitlab.com/nikaglichev/ets/ets-backend:latest
+docker tag ets-backend:latest registry.gitlab.com/nikaglichev/ets/ets-backend:v1.0.0
+
+# Отправка
+
+docker push registry.gitlab.com/nikaglichev/ets/ets-backend:latest
+docker push registry.gitlab.com/nikaglichev/ets/ets-backend:v1.0.0

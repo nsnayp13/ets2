@@ -1,0 +1,50 @@
+# Этап сборки
+FROM node:22-alpine AS builder
+
+# Установка рабочей директории
+WORKDIR /app
+
+# Копирование файлов зависимостей
+COPY package*.json ./
+COPY yarn.lock ./
+# Установка зависимостей
+RUN yarn install --frozen-lockfile
+
+# Копирование всего проекта
+COPY . .
+
+# Сборка приложения back через NX
+RUN yarn nx build back --configuration=production
+
+# Этап продакшена
+FROM node:22-alpine AS production
+ 
+# Установка рабочей директории
+WORKDIR /app
+
+# Копирование собранного приложения
+COPY --from=builder /app/dist/apps/back ./dist
+
+# Копирование package.json и yarn.lock
+COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/yarn.lock ./
+
+# Копирование node_modules (только production зависимости)
+COPY --from=builder /app/node_modules ./node_modules
+
+# Копирование конфигурационных файлов
+COPY --from=builder /app/.prod.env ./
+
+# Создание пользователя для безопасности
+RUN addgroup -g 1001 -S nodejs
+RUN adduser -S nestjs -u 1001
+
+# Смена владельца файлов
+RUN chown -R nestjs:nodejs /app
+USER nestjs
+
+# Открытие порта
+EXPOSE 3000
+
+# Команда запуска
+CMD ["node", "dist/main.js"] 

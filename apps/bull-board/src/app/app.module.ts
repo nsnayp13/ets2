@@ -15,7 +15,7 @@ const basicAuth = require('express-basic-auth');
 		}),
 		BullModule.registerQueue(
 			{ name: BULL_QUEUES.YADIRECT },
-			{ name: BULL_QUEUES.ORDER },
+			{ name: BULL_QUEUES.ORDERS },
 			{ name: BULL_QUEUES.HIT },
 			{ name: BULL_QUEUES.CALLS },
 			{ name: BULL_QUEUES.Events },
@@ -49,7 +49,7 @@ const basicAuth = require('express-basic-auth');
 				adapter: BullMQAdapter,
 			},
 			{
-				name: BULL_QUEUES.ORDER,
+				name: BULL_QUEUES.ORDERS,
 				adapter: BullMQAdapter,
 			},
 			{

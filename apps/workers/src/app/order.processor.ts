@@ -49,7 +49,7 @@ import { BULL_QUEUES } from '@ets/config';
 //   Партнер: Catalog_Партнеры | null | DeferredContent;
 // }
 
-@Processor(BULL_QUEUES.ORDER)
+@Processor(BULL_QUEUES.ORDERS)
 export class OrderProcessor extends WorkerHost implements OnApplicationBootstrap {
 	private logger = new Logger(OrderProcessor.name);
 

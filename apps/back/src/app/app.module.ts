@@ -49,6 +49,10 @@ import { ClientResolver } from './resolver/client.resolver';
 import { CompanyResolver } from './resolver/company.resolver';
 import { AuthorSummaryLoaderService } from './services/author-summary-loader.service';
 import { PricelistResolver } from './resolver/pricelist.resolver';
+import { CompanyLoader } from './services/company.loader';
+import { UserLoader } from './services/user.loader';
+import { AccountLoader } from './services/account.loader';
+import { ContractorLoader } from './services/contractor.loader';
 
 @Module({
 	imports: [
@@ -144,6 +148,10 @@ import { PricelistResolver } from './resolver/pricelist.resolver';
 		CompanyResolver,
 		AuthorSummaryLoaderService,
 		PricelistResolver,
+		CompanyLoader,
+		UserLoader,
+		AccountLoader,
+		ContractorLoader,
 	],
 })
 export class AppModule implements NestModule {

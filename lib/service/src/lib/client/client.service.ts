@@ -282,4 +282,26 @@ export class ClientService {
 			{ populate: ['company'] },
 		);
 	}
+
+	async findWithFilters(filters: {
+		ids?: number[];
+		departmentIds?: number[];
+		responsibleIds?: number[];
+	}): Promise<ClientEntity[]> {
+		const qb = this.em.createQueryBuilder(ClientEntity, 'client');
+
+		if (filters.ids?.length) {
+			qb.andWhere({ id: { $in: filters.ids } });
+		}
+
+		if (filters.departmentIds?.length) {
+			qb.andWhere({ department: { id: { $in: filters.departmentIds } } });
+		}
+
+		if (filters.responsibleIds?.length) {
+			qb.andWhere({ responsible: { id: { $in: filters.responsibleIds } } });
+		}
+
+		return qb.getResult();
+	}
 }

@@ -52,6 +52,7 @@ export * from './client/client-filter.dto';
 export * from './client/client-info.entity';
 export * from './client/client.service';
 export * from './client/client.model';
+export * from './client/client-output.model';
 export * from './client/meeting.entity';
 export * from './client/stat/client-stat.service';
 export * from './client/stat/client-stat-day.entity';
@@ -293,3 +294,7 @@ export * from './outbox-task/domain/outbox-task.entity';
 //Odata
 export * from './odata/odata.service';
 export * from './odata/models/odata-register.response.model';
+
+// dataloader
+export * from './graphql/data-preloader.service';
+export * from './graphql/decorators/preloadable.decorator';

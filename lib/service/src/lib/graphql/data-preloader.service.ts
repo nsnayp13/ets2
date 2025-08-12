@@ -89,8 +89,14 @@ export class DataPreloaderService {
 
 		// Собираем все ID для загрузки
 		const idsToLoad = new Set<number>();
-		entities.forEach(entity => {
-			const id = entity[foreignKey];
+		entities.forEach((entity: any) => {
+			let id: number | undefined | null = entity[foreignKey];
+			if (id === undefined || id === null) {
+				const relationObj = entity[config.fieldName];
+				if (relationObj && typeof relationObj === 'object' && 'id' in relationObj) {
+					id = relationObj.id as number;
+				}
+			}
 			if (id !== undefined && id !== null) {
 				idsToLoad.add(id);
 			}
@@ -111,8 +117,14 @@ export class DataPreloaderService {
 		});
 
 		// Распределяем результаты по сущностям
-		entities.forEach(entity => {
-			const id = entity[foreignKey];
+		entities.forEach((entity: any) => {
+			let id: number | undefined | null = entity[foreignKey];
+			if (id === undefined || id === null) {
+				const relationObj = entity[config.fieldName];
+				if (relationObj && typeof relationObj === 'object' && 'id' in relationObj) {
+					id = relationObj.id as number;
+				}
+			}
 			if (id !== undefined && id !== null && resultMap.has(id)) {
 				entity[config.fieldName] = resultMap.get(id);
 			}

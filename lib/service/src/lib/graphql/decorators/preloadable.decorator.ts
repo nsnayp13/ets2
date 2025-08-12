@@ -1,4 +1,5 @@
 import { registerPreloadable } from '../preloadable.registry';
+import type { PreloadableOptions } from '../preloadable.registry';
 import { Type } from '@nestjs/common';
 
 /**
@@ -6,7 +7,11 @@ import { Type } from '@nestjs/common';
  * @param fieldName Имя GraphQL-поля, для которого производится предзагрузка
  * @param entityName Опциональное имя сущности (по умолчанию имя класса резолвера)
  */
-export function Preloadable(fieldName: string, entityName?: string): PropertyDecorator {
+export function Preloadable(
+	fieldName: string,
+	entityName?: string,
+	options?: PreloadableOptions,
+): PropertyDecorator {
 	return (target: object, propertyKey: string | symbol) => {
 		// Явное приведение типа к Type<any>
 		const constructor = target.constructor as Type<any>;
@@ -16,6 +21,7 @@ export function Preloadable(fieldName: string, entityName?: string): PropertyDec
 			propertyKey: propertyKey.toString(),
 			fieldName,
 			entityName,
+			options,
 		});
 	};
 }

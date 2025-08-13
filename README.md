@@ -69,10 +69,10 @@ docker run -p 3000:3000 -e NODE_ENV=production ets-back:latest
 
 # Тегирование
 
-docker tag ets-backend:latest registry.gitlab.com/nikaglichev/ets/ets-backend:latest
-docker tag ets-backend:latest registry.gitlab.com/nikaglichev/ets/ets-backend:v1.0.0
+docker tag ets-back:latest registry.gitlab.com/nikaglichev/ets/ets-back:latest
+docker tag ets-back:latest registry.gitlab.com/nikaglichev/ets/ets-back:v1.0.0
 
 # Отправка
 
-docker push registry.gitlab.com/nikaglichev/ets/ets-backend:latest
-docker push registry.gitlab.com/nikaglichev/ets/ets-backend:v1.0.0
+docker push registry.gitlab.com/nikaglichev/ets/ets-back:latest
+docker push registry.gitlab.com/nikaglichev/ets/ets-back:v1.0.0

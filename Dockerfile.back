@@ -7,8 +7,9 @@ WORKDIR /app
 # Копирование файлов зависимостей
 COPY package*.json ./
 COPY yarn.lock ./
-# Установка зависимостей
-RUN yarn install --frozen-lockfile
+
+# Установка всех зависимостей (включая devDependencies для сборки)
+RUN yarn install --frozen-lockfile --verbose
 
 # Копирование всего проекта
 COPY . .
@@ -18,29 +19,30 @@ RUN yarn nx build back --configuration=production
 
 # Этап продакшена
 FROM node:22-alpine AS production
- 
+
 # Установка рабочей директории
 WORKDIR /app
+
+# Создание пользователя для безопасности (перемещаем выше для лучшего кэширования)
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nestjs -u 1001
+
+# Копирование только production зависимостей
+COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/yarn.lock ./
+RUN yarn install --frozen-lockfile --production && \
+    yarn cache clean
 
 # Копирование собранного приложения
 COPY --from=builder /app/dist/apps/back ./dist
 
-# Копирование package.json и yarn.lock
-COPY --from=builder /app/package*.json ./
-COPY --from=builder /app/yarn.lock ./
-
-# Копирование node_modules (только production зависимости)
-COPY --from=builder /app/node_modules ./node_modules
-
-# Копирование конфигурационных файлов
+# Копирование конфигурационных файлов (если нужны в runtime)
 COPY --from=builder /app/.prod.env ./
-
-# Создание пользователя для безопасности
-RUN addgroup -g 1001 -S nodejs
-RUN adduser -S nestjs -u 1001
 
 # Смена владельца файлов
 RUN chown -R nestjs:nodejs /app
+
+# Переключение на непривилегированного пользователя
 USER nestjs
 
 # Открытие порта

@@ -243,9 +243,9 @@ type LoyaltyReportStatDto {
 
 type Mutation {
   addItemToBasket(avia: Boolean, basketId: Float!, hitId: Float!, offerId: Float!, price: Float!, qty: Float!): Boolean!
-  basketAddItem(avia: Boolean, basketId: Float!, hitId: Float!, offerId: Float!, price: Float!, qty: Float!): Boolean!
+  basketAddItem(avia: Boolean, basketId: Float!, hitId: Float!, offerId: Float!, price: Float!, qty: Float!): ItemModel!
   basketRemoveItem(basketId: Float!, offerId: Float!): Boolean!
-  basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): Boolean!
+  basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): ItemModel!
   createBasket(title: String!, visible: Boolean!): BasketModel!
   createPricelist(input: CreatePricelistDto!): PriceListModel!
   createPricelistIn1C(id: Int!): PriceListModel!

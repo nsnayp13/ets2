@@ -17,38 +17,7 @@
 		],
 		"sharedGlobals": []
 	},
-	"plugins": [
-		{
-			"plugin": "@nx/webpack/plugin",
-			"options": {
-				"buildTargetName": "build",
-				"serveTargetName": "serve",
-				"previewTargetName": "preview"
-			}
-		},
-		{
-			"plugin": "@nx/eslint/plugin",
-			"options": {
-				"targetName": "lint"
-			}
-		},
-		{
-			"plugin": "@nx/jest/plugin",
-			"options": {
-				"targetName": "test"
-			},
-			"exclude": ["apps/back-e2e/**/*", "apps/telegram-e2e/**/*", "apps/workers-e2e/**/*"]
-		},
-		{
-			"plugin": "@nx/storybook/plugin",
-			"options": {
-				"serveStorybookTargetName": "storybook",
-				"buildStorybookTargetName": "build-storybook",
-				"testStorybookTargetName": "test-storybook",
-				"staticStorybookTargetName": "static-storybook"
-			}
-		}
-	],
+	"plugins": [],
 	"targetDefaults": {
 		"@angular-devkit/build-angular:application": {
 			"cache": true,

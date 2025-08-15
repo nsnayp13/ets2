@@ -57,7 +57,9 @@ async function bootstrap() {
 	// });
 
 	const globalPrefix = 'api';
-	app.setGlobalPrefix(globalPrefix);
+	app.setGlobalPrefix(globalPrefix, {
+		exclude: ['/metrics'],
+	});
 
 	app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
 

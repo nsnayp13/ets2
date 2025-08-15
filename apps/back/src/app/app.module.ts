@@ -49,6 +49,8 @@ import { ClientResolver } from './resolver/client.resolver';
 import { CompanyResolver } from './resolver/company.resolver';
 import { AuthorSummaryLoaderService } from './services/author-summary-loader.service';
 import { PricelistResolver } from './resolver/pricelist.resolver';
+import { PrometheusModule } from './prometheus/prometheus.module';
+import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
 
 @Module({
 	imports: [
@@ -56,6 +58,7 @@ import { PricelistResolver } from './resolver/pricelist.resolver';
 		ScheduleModule.forRoot(),
 		MikroOrmModule.forRoot(microOrmConfigDev),
 		ServiceModule,
+		PrometheusModule,
 		GraphQLModule.forRoot<ApolloDriverConfig>({
 			driver: ApolloDriver,
 			autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
@@ -149,5 +152,6 @@ import { PricelistResolver } from './resolver/pricelist.resolver';
 export class AppModule implements NestModule {
 	configure(consumer: MiddlewareConsumer) {
 		consumer.apply(MikroOrmMiddleware).forRoutes('*');
+		consumer.apply(PrometheusMiddleware).forRoutes('*');
 	}
 }

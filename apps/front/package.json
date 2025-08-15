@@ -2,7 +2,6 @@
 	"name": "@ets/front",
 	"version": "0.0.0",
 	"license": "MIT",
-	"scripts": {},
 	"dependencies": {
 		"@angular-architects/ngrx-toolkit": "^19.0.0",
 		"@angular/animations": "~19.0.0",
@@ -66,6 +65,7 @@
 		"@storybook/jest": "^0.2.3",
 		"@storybook/test-runner": "^0.19.0",
 		"@storybook/testing-library": "^0.2.2",
+		"angular-eslint": "^19.0.2",
 		"autoprefixer": "^10.4.0",
 		"esbuild-visualizer": "^0.6.0",
 		"jasmine-marbles": "~0.9.1",
@@ -74,7 +74,6 @@
 		"storybook": "^8.4.6",
 		"tailwindcss": "^3.0.2",
 		"tsconfig-paths-webpack-plugin": "^4.2.0",
-		"webpack-cli": "^5.1.4",
-		"angular-eslint": "^19.0.2"
+		"webpack-cli": "^5.1.4"
 	}
 }

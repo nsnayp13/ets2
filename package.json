@@ -97,10 +97,10 @@
 		"@nx/devkit": "19.8.4",
 		"@nx/eslint": "20.3.2",
 		"@nx/eslint-plugin": "20.3.2",
-		"@nx/webpack": "20.3.2",
 		"@nx/jest": "20.3.2",
 		"@nx/js": "20.3.2",
 		"@nx/plugin": "20.3.2",
+		"@nx/webpack": "20.3.2",
 		"@nx/workspace": "20.3.2",
 		"@swc-node/register": "~1.9.1",
 		"@swc/cli": "~0.3.12",
@@ -130,5 +130,6 @@
 		"tslib": "^2.3.0",
 		"typescript": "5.6.1-rc",
 		"typescript-eslint": "^8.13.0"
-	}
+	},
+	"packageManager": "yarn@4.9.2"
 }

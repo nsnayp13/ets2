@@ -22,12 +22,18 @@
 				"development": {
 					"optimization": false,
 					"extractLicenses": false,
-					"inspect": false
+					"inspect": false,
+					"env": {
+						"NODE_ENV": "development"
+					}
 				},
 				"production": {
 					"optimization": true,
 					"extractLicenses": true,
-					"inspect": false
+					"inspect": false,
+					"env": {
+						"NODE_ENV": "production"
+					}
 				}
 			}
 		},

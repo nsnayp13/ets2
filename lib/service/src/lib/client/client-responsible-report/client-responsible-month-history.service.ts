@@ -1,11 +1,5 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
-import {
-	CreateRequestContext,
-	EntityManager,
-	EntityRepository,
-	FilterQuery,
-} from '@mikro-orm/postgresql';
+import { EntityManager, EntityRepository, FilterQuery } from '@mikro-orm/postgresql';
 import { ClientEntity } from '../../entity/client.entity';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { ClientResponsibleMonthHistoryEntity } from './client-responsible-month-history.entity';
@@ -32,8 +26,6 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 		private managerService: ManagerService,
 	) {}
 
-	@Cron(CronExpression.EVERY_1ST_DAY_OF_MONTH_AT_MIDNIGHT)
-	@CreateRequestContext()
 	async getData() {
 		const now = new Date();
 		const period = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
@@ -53,8 +45,6 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 		await this.em.flush();
 	}
 
-	@Cron(CronExpression.EVERY_1ST_DAY_OF_MONTH_AT_MIDNIGHT)
-	@CreateRequestContext()
 	async addPlans() {
 		const now = new Date();
 		const period = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
@@ -83,8 +73,6 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 		//this.updateReports();
 	}
 
-	@Cron(CronExpression.EVERY_HOUR)
-	@CreateRequestContext()
 	async updateReports() {
 		const now = new Date();
 		const period = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);

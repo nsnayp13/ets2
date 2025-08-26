@@ -1,0 +1,685 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+type AccountDetail {
+  active: Boolean!
+  apiEnabled: Boolean!
+  clientName: String!
+  complexEnabled: Boolean!
+  email: String!
+  id: Int!
+  minOrderSum: Float!
+}
+
+type AccountSearch {
+  active: Boolean!
+  clientName: String
+  email: String!
+  id: Int!
+}
+
+type Alternative {
+  brand: String
+  groupId: Float
+  id: Float!
+  name: String
+  oem: String
+  qty: Int!
+  stockType: StockType
+}
+
+type BasketModel {
+  """Признак активности корзины"""
+  active: Boolean
+
+  """Дата создания корзины"""
+  dc: DateTime
+
+  """Уникальный идентификатор корзины"""
+  id: ID!
+  numberListId: String
+
+  """Список рассчитанных предложений (товаров) в корзине"""
+  offers: [OfferCalculated!]!
+
+  """ID владельца корзины"""
+  ownerId: String
+
+  """Статус корзины (например, активна/закрыта)"""
+  status: Float
+
+  """Сумма корзины"""
+  sum: Float
+
+  """Название корзины"""
+  title: String
+
+  """Видимость корзины для пользователя"""
+  visible: Boolean
+}
+
+type BrandModel {
+  code: String
+  id: String!
+}
+
+type ClientAccountModel {
+  client: ClientModel
+  id: String!
+}
+
+type ClientListModel {
+  company: CompanyListModel
+  id: Int!
+  potential: Int
+}
+
+type ClientModel {
+  company: CompanyModel
+  department: DepartmentModel
+  id: String!
+  responsible: ResponsibleModel
+}
+
+type CompanyDto {
+  departmentId: Int
+  id: Int
+  name: String
+  responsibleId: Int
+}
+
+type CompanyListModel {
+  clients: [ClientListModel!]
+  id: Int!
+  name: String
+}
+
+type CompanyModel {
+  id: String!
+  name: String
+}
+
+type ComplexProduct {
+  brand: String
+  groupId: Float
+  id: Float!
+  isSource: Boolean!
+  name: String
+  oem: String
+  qty: Int!
+  searchEnabled: Boolean!
+  stockType: StockType
+}
+
+type ComplexReplace {
+  description: String!
+  id: Int!
+  images: [ComplexReplaceImage!]!
+  name: String!
+  products: ComplexReplaceProducts!
+  userId: Float!
+}
+
+type ComplexReplaceImage {
+  description: String!
+  link: String!
+}
+
+type ComplexReplaceProducts {
+  productsFrom: [ComplexProduct!]!
+  productsTo: [ComplexProduct!]!
+}
+
+type ComponentRightModel {
+  id: Int!
+  name: String
+}
+
+input CreatePricelistDto {
+  coef: Float!
+  deliveryDays: Int!
+  name: String!
+  partnerId: Int!
+  status: String
+  updateDays: Int
+}
+
+type CustomerModel {
+  clientAccount: ClientAccountModel
+  email: String
+  id: String!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+type DepartmentModel {
+  id: String!
+  title: String
+}
+
+"""Field to group sales by"""
+enum GroupBy {
+  AUTHOR
+  BRAND
+  DAY
+  DEPARTMENT
+  GROUP
+  MONTH
+  PRODUCT
+  YEAR
+}
+
+type ItemModel {
+  avia: Boolean
+  dateCreate: DateTime
+  id: ID!
+  isActual: Boolean
+  name: String
+  price: Float
+  productId: String
+  quantity: Float!
+  sum: Float
+}
+
+type Kit {
+  brand: String
+  groupId: Float
+  id: Float!
+  items: [KitWithQnt!]
+  name: String
+  oem: String
+  stockType: StockType
+}
+
+type KitWithQnt {
+  brand: String
+  groupId: Float
+  id: Float!
+  name: String
+  oem: String
+  qty: Int!
+  stockType: StockType
+}
+
+type LoyaltyOrderStatDto {
+  company: CompanyDto!
+  id: Int!
+  loyaltyProductParam: LoyaltyProductParamDto!
+  order: OrderDto!
+  price: Float!
+  qty: Int!
+  type: Int!
+}
+
+type LoyaltyProductParamDto {
+  id: String!
+  name: String!
+  param: String
+}
+
+type LoyaltyReportStatDto {
+  article: String!
+  brand: String!
+  department_id: Float!
+  enabled: Boolean!
+  id: String!
+  loayltyProductId: String!
+  name: String!
+  param: String!
+  price: Float!
+  priceWirksam: Float
+  qtyReserve: Float!
+  qtyReserveTransit: Float!
+  qtyTransit: Float!
+  rest: Float!
+  selfmade: Boolean!
+  stat: StatObjectDto!
+  statRealIds: StatRealIdsObjectDto!
+}
+
+type Mutation {
+  addItemToBasket(avia: Boolean, basketId: Float!, hitId: Float!, offerId: Float!, price: Float!, qty: Float!): Boolean!
+  basketAddItem(avia: Boolean, basketId: Float!, hitId: Float!, offerId: Float!, price: Float!, qty: Float!): ItemModel!
+  basketRemoveItem(basketId: Float!, offerId: Float!): Boolean!
+  basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): ItemModel!
+  createBasket(title: String!, visible: Boolean!): BasketModel!
+  createPricelist(input: CreatePricelistDto!): PriceListModel!
+  createPricelistIn1C(id: Int!): PriceListModel!
+  createUser(input: UserCreateInput!): User!
+  deleteUser(id: Int!): Boolean!
+  orderCreate(basketId: Float!, comment: String): Order!
+  updatePricelist(input: UpdatePricelistDto!): PriceListModel!
+  updateUser(input: UserUpdateInput!): User!
+}
+
+type OfferCalculated {
+  """Информация о товаре в корзине пользователя (если есть)"""
+  basketItem: ItemModel
+
+  """Код бренда товара"""
+  brand: String!
+
+  """Идентификатор кросс-группы товара (для аналогов)"""
+  crossGroupId: Float
+
+  """Информация о сроках и стоимости доставки"""
+  delivery: OfferCalculatedDelivery!
+
+  """Идентификатор пробоя если есть"""
+  hitId: Float
+
+  """Идентификатор оффера (предложения)"""
+  id: Float!
+
+  """
+  Признак, что товар доступен к продаже (актуален, есть в наличии, склад активен)
+  """
+  inSale: Boolean!
+
+  """Признак актуальности цены товара"""
+  isActual: Boolean
+
+  """Количество бонусных баллов, начисляемых за покупку (если применимо)"""
+  loyaltyScope: Float
+
+  """Кратность продажи (минимальное количество для заказа)"""
+  multyQty: Float
+
+  """Наименование товара"""
+  name: String!
+
+  """OEM-номер товара (если указан)"""
+  oem: String
+
+  """Информация о прайс-листе (складе), откуда предлагается товар"""
+  pricelist: OfferCalculatedPricelist!
+
+  """Информация о ценах (итоговая, спеццена, конкуренты, исходная)"""
+  prices: OfferCalculatedPrices!
+
+  """Идентификатор товара"""
+  productId: Float!
+
+  """Остаток товара на складе"""
+  rest: Float!
+
+  """Вес товара (если указан)"""
+  weight: String
+}
+
+type OfferCalculatedDelivery {
+  """Стоимость авиадоставки, если доступно"""
+  aviaPrice: Float
+
+  """Срок авиадоставки в днях, если доступно"""
+  aviaSrok: Float
+
+  """Срок доставки в днях (от склада до клиента)"""
+  srok: Float!
+}
+
+type OfferCalculatedPricelist {
+  """Идентификатор прайс-листа (склада)"""
+  id: Float!
+
+  """Признак, что это наш (ЕТС) склад"""
+  isEts: Boolean!
+
+  """Название прайс-листа"""
+  name: String!
+
+  """Вероятность выполнения доставки (по данным склада)"""
+  probability: Float!
+
+  """Краткое название прайс-листа (например, "ЕТС" или "ПС")"""
+  shortName: String!
+}
+
+type OfferCalculatedPrices {
+  """Итоговая цена для клиента с учетом всех скидок и коэффициентов"""
+  price: Float!
+
+  """Исходная цена из прайс-листа без скидок и коэффициентов"""
+  priceOrigin: Float!
+
+  """Список цен конкурентов по этому товару"""
+  rivalPrices: [OfferCalculatedRivalPrice!]!
+
+  """Специальная цена для клиента, если есть"""
+  specialPrice: Float
+}
+
+type OfferCalculatedRivalPrice {
+  """Название прайс-листа конкурента"""
+  name: String!
+
+  """Цена конкурента"""
+  price: Float!
+}
+
+type Order {
+  comment: String
+  dateCreate: DateTime!
+  id: Int!
+  items: [OrderItem!]
+  sum: Float
+}
+
+type OrderDto {
+  dateCreate: DateTime!
+  id: Int!
+  sumWirksam: Float!
+}
+
+type OrderItem {
+  brand: String
+  id: Int!
+  name: String
+  oem: String
+  offerId: Float
+  price: Float
+  priceId: Float
+  productId: Float
+  qty: Float
+}
+
+input PartNumberSearchInput {
+  brand: String
+  part_number: String!
+}
+
+type PartNumberSearchResult {
+  brand: String
+  found: ProductSearch
+  part_number: String!
+}
+
+type Partner {
+  address: String
+  email: String
+  id: ID!
+  map: String
+  shortName: String
+  telephone: String
+  timezone: Int
+  title: String
+  warehouseCode: String
+  workTime: String
+}
+
+type PriceListModel {
+  coef: Float!
+  currencyId: String!
+  dateCreate: String
+  deliveryDays: Int
+  deliveryProb: Int
+  deliveryProbId: Int
+  id: Int!
+  minSum: String
+  multiplicitySaleTemplateId: Int!
+  name: String!
+  partnerId: Int!
+  priceCode1c: String
+  status: String!
+  trusted: Boolean
+  type: Int!
+  updateDays: Int
+}
+
+type ProductBase {
+  brand: String
+  groupId: Float
+  id: Float!
+  name: String
+  oem: String
+}
+
+type ProductHitHistory {
+  brand: String
+  dateCreate: DateTime!
+  id: Float!
+  name: String
+  oem: String
+  productId: Float
+}
+
+type ProductImage {
+  id: Float!
+  path: String!
+  productId: Float
+}
+
+type ProductModel {
+  brand: BrandModel
+  id: String!
+  oem: String
+}
+
+type ProductOffer {
+  alternatives: [Alternative!]
+  associated: [ProductStockModel!]
+  complexReplaces: [ComplexReplace!]
+  images: [ProductImage!]!
+  kits: [Kit!]
+  offers: [OfferCalculated!]!
+  product: ProductBase!
+}
+
+type ProductSearch {
+  brand: String
+  department: Float
+  groupId: Float
+  hitId: Float!
+  hitKey: String
+  id: Float!
+  name: String
+  oem: String
+  stockType: StockType
+  total: Float
+}
+
+type ProductStockModel {
+  brand: String
+  groupId: Float
+  id: Float!
+  name: String
+  oem: String
+  stockType: StockType
+}
+
+type ProfileModel {
+  accountId: Int!
+  componentRights: [ComponentRightModel!]
+  email: String!
+  role: RoleFront!
+}
+
+type Query {
+  accountDetail(id: Float!): AccountDetail!
+  accountSearch(query: String!): [AccountSearch!]!
+  alternatives(productId: Float!): [Alternative!]!
+  basket(id: Float!): BasketModel
+  baskets: [BasketModel!]!
+  clients: [ClientListModel!]!
+  companies: [CompanyListModel!]!
+  getRefundRequestProducts: [RefundRequestProductModel!]!
+  getWarehouseOrderReport(endDate: String!, groupBy: String, onlyWorkDays: Boolean, startDate: String!, warehouseIds: [String!]): [WarehouseOrderReportFlatModel!]!
+  kits(productId: Float!): [Kit!]!
+  loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatDto!]!
+  loyaltyReportStat: [LoyaltyReportStatDto!]!
+  offers(basketId: Float, hitId: Float!, inStock: Boolean, pricelistIds: [Float!], productId: Float!, productIdOnly: Float): [OfferCalculated!]!
+  orders: [Order!]!
+  partner(id: Int!): Partner!
+  partners: [Partner!]!
+  pricelist(id: Int!): PriceListModel!
+  pricelists: [PriceListModel!]!
+  productHitHistory: [ProductHitHistory!]!
+  productHitHistoryByUser: [ProductHitHistory!]!
+  productOffer(basketId: Float, hitId: Float!, productId: Float!): ProductOffer!
+  productSearch(brand: String, query: String!): [ProductSearch!]!
+  productSearchByPartNumbers(items: [PartNumberSearchInput!]!): [PartNumberSearchResult!]!
+  profile: ProfileModel!
+  summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
+  user(id: Int!): User
+  users(active: Boolean, ids: [Int!], isFake: Boolean): [User!]!
+}
+
+type RefundRequestModel {
+  customer: CustomerModel
+  dateCreate: String
+  documentNumber: String
+  id: String!
+  reason: RefundRequestReasonModel
+  status: RefundRequestStatusModel
+  uuid: String
+}
+
+type RefundRequestProductModel {
+  id: String!
+  priceFromDocument: Float!
+  product: ProductModel!
+  qty: Float!
+  refundRequest: RefundRequestModel!
+}
+
+type RefundRequestReasonModel {
+  id: String!
+  name: String!
+}
+
+type RefundRequestStatusModel {
+  id: String!
+  name: String!
+}
+
+type ResponsibleModel {
+  id: String!
+  lastName: String
+  name: String
+}
+
+"""Роли для фронта, чтобы разграничить кто зашел клиент или сотрудник"""
+enum RoleFront {
+  CLIENT
+  MANAGER
+}
+
+type SaleSummary {
+  authorId: Int
+  brandId: Int
+  costsum: Float!
+  day: String
+  departmentId: Int
+  groupId: Int
+  margin: Float!
+  month: String
+  productId: Int
+  profit: Float!
+  sum: Float!
+  year: String
+}
+
+type StatObjectDto {
+  month1: Int!
+  month2: Int!
+  month3: Int!
+  month4: Int!
+  month5: Int!
+  month6: Int!
+}
+
+type StatRealIdsObjectDto {
+  month1: [Int!]!
+  month2: [Int!]!
+  month3: [Int!]!
+  month4: [Int!]!
+  month5: [Int!]!
+  month6: [Int!]!
+}
+
+"""Тип наличия товара"""
+enum StockType {
+  CROSS_IN_PARTNER
+  CROSS_IN_STOCK
+  NO_ONE
+  PRODUCT_IN_PARTNER
+  PRODUCT_IN_STOCK
+}
+
+input UpdatePricelistDto {
+  coef: Float
+  deliveryDays: Int
+  id: Int!
+  name: String
+  partnerId: Int
+  status: String
+  updateDays: Int
+}
+
+type User {
+  active: Boolean
+  customerId: Float
+  departmentId: Float
+  email: String
+  id: Int!
+  lastName: String
+  name: String!
+  partner: Partner
+  partnerId: Float
+  phoneWork: String
+  secondName: String
+  showInListManager: Boolean
+  showInMonitor: Boolean
+  summary(brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
+}
+
+input UserCreateInput {
+  active: Boolean
+  customerId: Float
+  departmentId: Float
+  email: String
+  lastName: String
+  name: String!
+  partnerId: Float
+  phoneWork: String
+  secondName: String
+  showInListManager: Boolean
+  showInMonitor: Boolean
+}
+
+input UserUpdateInput {
+  active: Boolean
+  customerId: Float
+  departmentId: Float
+  email: String
+  id: Int!
+  lastName: String
+  name: String!
+  partnerId: Float
+  phoneWork: String
+  secondName: String
+  showInListManager: Boolean
+  showInMonitor: Boolean
+}
+
+type WarehouseOrderReportFlatModel {
+  avgWeight: Int!
+  docsInputQty: Int!
+  docsOutputQty: Int!
+  docsQty: Int!
+  groupValue: String
+  inputQty: Int!
+  inputQtyWeight: Int!
+  inputWeight: Int!
+  outputQty: Int!
+  outputQtyWeight: Int!
+  outputWeight: Int!
+  qty: Int!
+  qtyWeight: Int!
+  warehouseName: String!
+  weight: Int!
+}

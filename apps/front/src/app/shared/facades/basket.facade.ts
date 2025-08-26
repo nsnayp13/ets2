@@ -9,7 +9,7 @@ import {
 	UPDATE_ITEM_QUANTITY,
 	UPDATE_ITEM,
 } from '../graphql/basket/basket.mutations';
-import { BasketModel } from '@common/back-gql/graphql';
+import { BasketModel } from '../../../../../common/back-gql/graphql';
 import { BasketSignalStore } from '../signal-store/basket.signal-store';
 import { LocalStorageSyncService } from '../../core/services/local-storage-sync.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
@@ -116,7 +116,7 @@ export class BasketFacade {
 	 */
 	addItemToBasket(input: AddItemToBasketInput): Observable<boolean> {
 		return this.apollo
-			.mutate<{ addItemToBasket: boolean }>({
+			.mutate<{ basketAddItem: { id: string } }>({
 				mutation: ADD_ITEM_TO_BASKET,
 				variables: {
 					...input,
@@ -126,7 +126,7 @@ export class BasketFacade {
 			})
 			.pipe(
 				map(result => {
-					const success = result.data?.addItemToBasket;
+					const success = !!result.data?.basketAddItem?.id;
 					if (success) {
 						this.notificationService.addToast('Товар добавлен в корзину', 'ok');
 						this.basketUpdated.set(this.basketUpdated() + 1); // Trigger update
@@ -171,14 +171,23 @@ export class BasketFacade {
 	 */
 	updateItemQuantity(input: UpdateItemQuantityInput): Observable<boolean> {
 		return this.apollo
-			.mutate<{ basketUpdateItem: boolean }>({
+			.mutate<{
+				basketUpdateItem: {
+					id: string;
+					quantity: number;
+					price: number;
+					avia: boolean | null;
+					name: string | null;
+				};
+			}>({
 				mutation: UPDATE_ITEM_QUANTITY,
 				variables: input,
 				fetchPolicy: 'network-only',
 			})
 			.pipe(
 				map(result => {
-					const success = result.data?.basketUpdateItem;
+					const item = result.data?.basketUpdateItem;
+					const success = !!item;
 					if (success) {
 						this.notificationService.addToast('Количество товара обновлено', 'ok');
 						this.basketUpdated.set(this.basketUpdated() + 1); // Trigger update
@@ -198,14 +207,23 @@ export class BasketFacade {
 	 */
 	updateItem(input: UpdateItemInput): Observable<boolean> {
 		return this.apollo
-			.mutate<{ basketUpdateItem: boolean }>({
+			.mutate<{
+				basketUpdateItem: {
+					id: string;
+					quantity: number;
+					price: number;
+					avia: boolean | null;
+					name: string | null;
+				};
+			}>({
 				mutation: UPDATE_ITEM,
 				variables: input,
 				fetchPolicy: 'network-only',
 			})
 			.pipe(
 				map(result => {
-					const success = result.data?.basketUpdateItem;
+					const item = result.data?.basketUpdateItem;
+					const success = !!item;
 
 					if (success) {
 						this.notificationService.addToast('Товар обновлен', 'ok');

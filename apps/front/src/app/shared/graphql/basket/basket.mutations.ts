@@ -24,14 +24,24 @@ export const ADD_ITEM_TO_BASKET = gql`
 		$price: Float!
 		$avia: Boolean
 	) {
-		addItemToBasket(
+		basketAddItem(
 			basketId: $basketId
 			offerId: $offerId
 			hitId: $hitId
 			qty: $qty
 			price: $price
 			avia: $avia
-		)
+		) {
+			id
+			quantity
+			price
+			avia
+			name
+			productId
+			sum
+			isActual
+			dateCreate
+		}
 	}
 `;
 
@@ -48,12 +58,24 @@ export const UPDATE_ITEM_QUANTITY = gql`
 		$qty: Float!
 		$avia: Boolean
 	) {
-		basketUpdateItem(itemId: $itemId, price: $price, qty: $qty, avia: $avia)
+		basketUpdateItem(itemId: $itemId, price: $price, qty: $qty, avia: $avia) {
+			id
+			quantity
+			price
+			avia
+			name
+		}
 	}
 `;
 
 export const UPDATE_ITEM = gql`
 	mutation BasketUpdateItem($itemId: Float!, $price: Float!, $qty: Float!, $avia: Boolean) {
-		basketUpdateItem(itemId: $itemId, price: $price, qty: $qty, avia: $avia)
+		basketUpdateItem(itemId: $itemId, price: $price, qty: $qty, avia: $avia) {
+			id
+			quantity
+			price
+			avia
+			name
+		}
 	}
 `;

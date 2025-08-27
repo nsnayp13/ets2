@@ -5,6 +5,31 @@
 	"projectType": "application",
 	"tags": [],
 	"targets": {
+		"build": {
+			"executor": "@nx/webpack:webpack",
+			"outputs": ["{options.outputPath}"],
+			"defaultConfiguration": "production",
+			"options": {
+				"target": "node",
+				"compiler": "tsc",
+				"outputPath": "dist/apps/workers",
+				"main": "apps/workers/src/main.ts",
+				"tsConfig": "apps/workers/tsconfig.app.json",
+				"webpackConfig": "apps/workers/webpack.config.js"
+			},
+			"configurations": {
+				"development": {
+					"optimization": false,
+					"extractLicenses": false,
+					"inspect": false
+				},
+				"production": {
+					"optimization": true,
+					"extractLicenses": true,
+					"inspect": false
+				}
+			}
+		},
 		"serve": {
 			"executor": "@nx/js:node",
 			"defaultConfiguration": "development",

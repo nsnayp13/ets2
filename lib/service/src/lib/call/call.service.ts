@@ -124,7 +124,7 @@ export class CallService {
 			phoneNumber = payload.src && payload.src[0] === '7' ? payload.src : '7' + payload.src;
 		} else {
 			ext = payload.cnum;
-			phoneNumber = payload.dst ? '7' + payload.dst : null;
+			phoneNumber = payload.dst ? this.formatPhoneNumber(payload.dst) : null;
 		}
 
 		// Определяем статус и путь к записи
@@ -184,7 +184,28 @@ export class CallService {
 	 * Форматирует номер телефона
 	 */
 	formatPhoneNumber(str: string): string {
-		return str.charAt(0) === '8' ? '7' + str.slice(1) : str;
+		if (!str) return str;
+
+		// Удаляем все нецифровые символы
+		const cleaned = str.replace(/\D/g, '');
+
+		// Обрабатываем номера в формате 8...
+		if (cleaned.startsWith('8') && cleaned.length === 11) {
+			return '7' + cleaned.slice(1);
+		}
+
+		// Обрабатываем номера без кода страны
+		if (cleaned.length === 10) {
+			return '7' + cleaned;
+		}
+
+		// Для номеров, которые уже в международном формате
+		if (cleaned.startsWith('7') && cleaned.length === 11) {
+			return cleaned;
+		}
+
+		// Для других случаев (например, номера с кодом другой страны)
+		return cleaned;
 	}
 
 	/**

@@ -53,8 +53,8 @@
 			"eslint --config apps/workers/eslint.config.cjs --max-warnings=0"
 		],
 		"apps/worker-call/**/*.{js,ts}": [
-			"eslint --config apps/worker-call/eslint.config.cjs --fix",
-			"eslint --config apps/worker-call/eslint.config.cjs --max-warnings=0"
+			"eslint --config apps/worker-call/eslint.config.cjs --fix --no-warn-ignored",
+			"eslint --config apps/worker-call/eslint.config.cjs --max-warnings=0 --no-warn-ignored"
 		],
 		"apps/worker-hit/**/*.{js,ts}": [
 			"eslint --config apps/worker-hit/eslint.config.cjs --fix",

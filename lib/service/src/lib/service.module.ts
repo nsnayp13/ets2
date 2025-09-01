@@ -61,6 +61,7 @@ import { PricelistOdataService } from './odata/pricelist-odata.service';
 
 // Repositories
 import { OutboxTaskRepository } from './outbox-task/repository/outbox-task.repository';
+import { DataPreloaderService } from './graphql/data-preloader.service';
 
 const repositories = [
 	{
@@ -123,6 +124,7 @@ const repositories = [
 		UserExtMapper,
 
 		OfferFacade,
+		DataPreloaderService,
 
 		...repositories,
 	],
@@ -179,6 +181,8 @@ const repositories = [
 		UserExtMapper,
 
 		OfferFacade,
+
+		DataPreloaderService,
 
 		...repositories.map(repo => repo.provide),
 	],

@@ -51,6 +51,10 @@ import { AuthorSummaryLoaderService } from './services/author-summary-loader.ser
 import { PricelistResolver } from './resolver/pricelist.resolver';
 import { PrometheusModule } from './prometheus/prometheus.module';
 import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
+import { CompanyLoader } from './services/company.loader';
+import { UserLoader } from './services/user.loader';
+import { AccountLoader } from './services/account.loader';
+import { ContractorLoader } from './services/contractor.loader';
 
 @Module({
 	imports: [
@@ -147,6 +151,10 @@ import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
 		CompanyResolver,
 		AuthorSummaryLoaderService,
 		PricelistResolver,
+		CompanyLoader,
+		UserLoader,
+		AccountLoader,
+		ContractorLoader,
 	],
 })
 export class AppModule implements NestModule {

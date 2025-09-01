@@ -1,0 +1,69 @@
+# Этап сборки
+FROM node:22-alpine AS builder
+
+# Включение corepack и установка Yarn Berry
+RUN corepack enable && corepack prepare yarn@4.9.2 --activate
+
+# Проверка версии Yarn
+RUN yarn --version
+
+# Установка рабочей директории
+WORKDIR /app
+
+# Копирование всего проекта
+COPY . .
+
+# Установка необходимых workspaces (включая devDependencies для сборки)
+# Добавляем @ets/back, чтобы подтянуть общие зависимости (@nestjs/graphql, swagger, class-validator и др.)
+RUN yarn workspaces focus @ets/source @ets/back @ets/worker-hit 
+
+# Сборка приложения worker-hit через NX
+RUN yarn nx build worker-hit --configuration=production
+
+# Этап продакшена
+FROM node:22-alpine AS production
+
+# Включение corepack и установка Yarn Berry
+RUN corepack enable && corepack prepare yarn@4.9.2 --activate
+
+# Проверка версии Yarn
+RUN yarn --version
+
+# Установка рабочей директории
+WORKDIR /app
+
+# Создание пользователя для безопасности
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nestjs -u 1001
+
+# Копирование файлов зависимостей
+COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/yarn.lock ./
+COPY --from=builder /app/.yarnrc.yml ./
+COPY --from=builder /app/apps/worker-hit/package.json ./apps/worker-hit/
+COPY --from=builder /app/apps/back/package.json ./apps/back/
+
+# Смена владельца файлов ПЕРЕД установкой зависимостей
+RUN chown -R nestjs:nodejs /app
+
+# Переключение на непривилегированного пользователя
+USER nestjs
+
+# Установка только production зависимостей для runtime
+# Включаем @ets/back, чтобы иметь его зависимости в рантайме
+RUN yarn workspaces focus @ets/source @ets/back @ets/worker-hit --production && \
+    yarn cache clean
+
+# Копирование собранного приложения
+COPY --from=builder /app/dist/apps/worker-hit ./dist
+
+# Установка переменной окружения для production
+ENV NODE_ENV=production
+
+# Открытие порта
+EXPOSE 3031
+
+# Команда запуска
+CMD ["node", "dist/main.js"]
+
+

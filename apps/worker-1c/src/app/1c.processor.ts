@@ -18,24 +18,6 @@ import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { PROCESS_NAMES } from './enums/process-names.enum';
 
-interface ResultItem {
-	taskId: number;
-	identityJson: object;
-	offerId: number;
-	warehouseId: number;
-	productId: number;
-	warehouseName: string;
-	quantityBalance: number;
-	reserveBalance: number;
-	sumBalance: number;
-}
-
-interface BalanceData {
-	quantityBalance: number;
-	reserveBalance: number;
-	sumBalance: number;
-}
-
 @Processor(BULL_QUEUES.ONE_S)
 export class OneSProcessor extends WorkerHost {
 	private logger = new Logger(OneSProcessor.name);
@@ -45,6 +27,7 @@ export class OneSProcessor extends WorkerHost {
 		private outboxTaskService: OutboxTaskService,
 		private OdataService: OdataService,
 		@InjectQueue(BULL_QUEUES.ONE_S) private oneSQueue: Queue,
+		@InjectQueue(BULL_QUEUES.ONE_S_OFFERS_PROCESSING) private oneSOffersQueue: Queue,
 		@InjectRepository(OutboxTaskEntity)
 		private outboxTaskRepository: OutboxTaskRepository,
 		@InjectRepository(Product1cEntity)
@@ -66,8 +49,8 @@ export class OneSProcessor extends WorkerHost {
 				return this.handleAddRegisterTasks(job);
 			case PROCESS_NAMES.GET_NEW_TASKS:
 				return this.makeProcessedTasks(job);
-			case PROCESS_NAMES.GET_PROCESS_TASKS:
-				return this.makeDoneTasks(job);
+			// case PROCESS_NAMES.GET_PROCESS_TASKS:
+			// 	return this.makeDoneTasks(job);
 			default:
 				this.logger.error(`Unknown job name: ${job.name}`);
 				throw new Error(`Unsupported job type: ${job.name}`);
@@ -122,156 +105,12 @@ export class OneSProcessor extends WorkerHost {
 
 		const taskIds = tasks.map(t => t.id);
 		await this.outboxTaskRepository.markAsProcessing(taskIds);
-		await this.oneSQueue.add(PROCESS_NAMES.GET_PROCESS_TASKS, { payload: tasks });
+
+		for (const task of tasks) {
+			await this.oneSOffersQueue.add(PROCESS_NAMES.PROCESS_OFFERS, { task });
+		}
 
 		return { processed: tasks.length };
-	}
-
-	@CreateRequestContext()
-	@Process({ name: PROCESS_NAMES.GET_PROCESS_TASKS, concurrency: 1 })
-	async makeDoneTasks(
-		job: Job<{ payload: { id: number; identityJson: object }[] }>,
-	): Promise<ResultItem[]> {
-		this.logger.warn(`[${job.id}] TASKS DONE STARTED`);
-		const jobId = job.id;
-		const tasks = job.data.payload;
-		const results: ResultItem[] = [];
-
-		// Собираем все GUID для пакетной загрузки
-		const nomenclatureGuids: string[] = [];
-		const warehouseGuids: string[] = [];
-		const balanceRequests: { nomenclatureKey: string; warehouseKey: string }[] = [];
-
-		for (const task of tasks) {
-			try {
-				const nomenclatureGuid = task.identityJson['Номенклатура_Key'];
-				const warehouseGuid = task.identityJson['СкладКомпании_Key'];
-
-				if (nomenclatureGuid && warehouseGuid) {
-					nomenclatureGuids.push(nomenclatureGuid);
-					warehouseGuids.push(warehouseGuid);
-					balanceRequests.push({
-						nomenclatureKey: nomenclatureGuid,
-						warehouseKey: warehouseGuid,
-					});
-				} else {
-					this.logger.warn(`Invalid identityJson for task ${task.id}`);
-				}
-			} catch (error) {
-				this.logger.error(
-					`Error parsing identityJson for task ${task.id}: ${error.message}`,
-				);
-			}
-		}
-
-		// Пакетно загружаем все связанные сущности
-		const [products1c, warehouses] = await Promise.all([
-			this.product1cRepository.find(
-				{ idref1c: { $in: nomenclatureGuids } },
-				{ populate: ['product'] },
-			),
-			this.warehouseRepository.find(
-				{ idref1c: { $in: warehouseGuids } },
-				{
-					populate: ['department', 'department.localPrice'],
-					fields: ['id', 'name', 'idref1c', 'department.id', 'department.localPrice.id'],
-				},
-			),
-		]);
-
-		const productMap = new Map(products1c.map(p => [p.idref1c, p]));
-		const warehouseMap = new Map(warehouses.map(w => [w.idref1c, w]));
-
-		// 5. Получение данных баланса из OData
-		let balances: Record<string, BalanceData> = {};
-		try {
-			if (balanceRequests.length > 0) {
-				balances = await this.OdataService.getBalancesForItems(balanceRequests);
-				this.logger.log(
-					`[${jobId}] Received balances for ${Object.keys(balances).length} items`,
-				);
-			}
-		} catch (error) {
-			this.logger.error(`[${jobId}] Failed to get balances: ${error.message}`);
-			// Продолжаем обработку без балансов
-		}
-
-		for (const task of tasks) {
-			try {
-				const nomenclatureGuid = task.identityJson['Номенклатура_Key'];
-				const warehouseGuid = task.identityJson['СкладКомпании_Key'];
-
-				// Получение данных о балансе
-				const balanceKey = `${nomenclatureGuid}_${warehouseGuid}`;
-				const balanceData = balances[balanceKey] || {
-					quantityBalance: null,
-					reserveBalance: null,
-					sumBalance: null,
-				};
-
-				const product1c = productMap.get(nomenclatureGuid);
-				const warehouse = warehouseMap.get(warehouseGuid);
-
-				if (!product1c || !product1c.product) {
-					this.logger.warn(
-						`Product not found for GUID: ${nomenclatureGuid} (task ${task.id})`,
-					);
-					continue;
-				}
-
-				if (!warehouse || !warehouse.department) {
-					this.logger.warn(
-						`Warehouse not found for GUID: ${warehouseGuid} (task ${task.id})`,
-					);
-					continue;
-				}
-
-				const partner = warehouse.department;
-				if (!partner.localPrice) {
-					this.logger.warn(`Partner ${partner.id} has no localPrice (task ${task.id})`);
-					continue;
-				}
-
-				// Ищем офер
-				const offer = await this.offerRepository.findOne(
-					{
-						product: product1c.product,
-						priceList: partner.localPrice,
-					},
-					{
-						fields: ['id'],
-						populate: ['product', 'priceList'],
-					},
-				);
-
-				if (!offer) {
-					this.logger.warn(
-						`Offer not found for product ${product1c.product.id} and price ${partner.localPrice.id} (task ${task.id})`,
-					);
-					continue;
-				}
-
-				results.push({
-					taskId: task.id,
-					identityJson: task.identityJson,
-					offerId: offer.id,
-					warehouseId: warehouse.id,
-					productId: product1c.product.id,
-					warehouseName: warehouse.name,
-					quantityBalance: balanceData.quantityBalance,
-					reserveBalance: balanceData.reserveBalance,
-					sumBalance: balanceData.sumBalance,
-				});
-			} catch (error) {
-				this.logger.error(`Error processing task ${task.id}: ${error.message}`);
-			}
-		}
-
-		const taskIds = tasks.map(t => t.id);
-		await this.outboxTaskRepository.markAsDone(taskIds);
-
-		this.logger.log(`Processed ${tasks.length} tasks, found ${results.length} valid results`);
-		return results;
 	}
 
 	private async createOutboxTasks(

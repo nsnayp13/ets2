@@ -22,11 +22,25 @@ import {
 import { BonusProcessor } from './bonus.processor';
 import { OzonProcessor } from './ozon.processor';
 import { AccountProcessor } from './account.processor';
+import { EmailProcessor } from './email.processor';
+import { MailerModule } from '@nestjs-modules/mailer';
+import { MailerConfig } from '@ets/config';
 
 @Module({
 	imports: [
 		ServiceModule,
 		MikroOrmModule.forRoot(microOrmConfigDev),
+		MailerModule.forRoot({
+			transport: {
+				host: MailerConfig.host,
+				port: MailerConfig.port,
+				secure: MailerConfig.secure,
+				auth: MailerConfig.auth,
+			},
+			defaults: {
+				from: MailerConfig.from,
+			},
+		}),
 
 		BullModule.forRoot({
 			connection: {
@@ -49,6 +63,15 @@ import { AccountProcessor } from './account.processor';
 		BullModule.registerQueue({
 			name: BULL_QUEUES.ACCOUNT,
 		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.NOTIFICATIONS,
+			defaultJobOptions: {
+				removeOnComplete: { count: 100 },
+				removeOnFail: { count: 100 },
+				attempts: 3,
+				backoff: { type: 'exponential', delay: 5000 },
+			},
+		}),
 		HttpModule,
 		ScheduleModule.forRoot(),
 	],
@@ -59,6 +82,7 @@ import { AccountProcessor } from './account.processor';
 		BonusProcessor,
 		OzonProcessor,
 		AccountProcessor,
+		EmailProcessor,
 		CronService,
 		ProductService,
 		YadirectService,

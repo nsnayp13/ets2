@@ -130,17 +130,23 @@ export class CallService {
 		// Определяем статус и путь к записи
 		let statusId = null;
 		let linkRecord = null;
-		if (payload.disposition === 'ANSWERED') {
-			statusId = 1;
+		const rawDisposition = (payload.disposition ?? '').toString();
+		const normalizedDisposition = rawDisposition.trim().toUpperCase().replace(/\s+/g, ' ');
 
+		if (normalizedDisposition === 'ANSWERED') {
+			statusId = 1; // успешный
 			linkRecord = parsedFilename
 				? `${parsedFilename.filename}/${payload.recordingfile}`
 				: null;
-		} else if (payload.disposition === 'BUSY') {
-			statusId = 3;
+		} else if (normalizedDisposition === 'BUSY') {
+			statusId = 3; // занято
 			linkRecord = null;
-		} else if (payload.disposition === 'NO ANSWER') {
-			statusId = 2;
+		} else if (normalizedDisposition === 'NO ANSWER' || normalizedDisposition === 'NOANSWER') {
+			statusId = 2; // нет ответа
+			linkRecord = null;
+		} else {
+			// Любые прочие неуспешные состояния (FAILED, CANCEL, CONGESTION, CHANUNAVAIL и т.п.)
+			statusId = 2; // трактуем как "пропущенный/нет ответа"
 			linkRecord = null;
 		}
 
@@ -170,8 +176,14 @@ export class CallService {
 		call.providerId = 3;
 		if (user) call.user = user.user;
 		call.status = status.id;
-		call.statusCode = 200;
-		call.recordFetched = true;
+		// Для успешного звонка — 200 и запись получена; для остальных — 400 и запись не получена
+		if (statusId === 1) {
+			call.statusCode = 200;
+			call.recordFetched = true;
+		} else {
+			call.statusCode = 400;
+			call.recordFetched = false;
+		}
 		if (companyDepartment) call.client = companyDepartment;
 		call.linkRecord = linkRecord;
 		call.params = payload.uniqueid;

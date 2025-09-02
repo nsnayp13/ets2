@@ -245,6 +245,9 @@ export class CallService {
 		const formatHour = (date: Date): string => padZero(date.getHours());
 		const formatMinute = (date: Date): string => padZero(date.getMinutes());
 		const formatSecond = (date: Date): string => padZero(date.getSeconds());
+		const formatYear = (date: Date): string => date.getFullYear().toString();
+		const formatMonth = (date: Date): string => padZero(date.getMonth() + 1);
+		const formatDay = (date: Date): string => padZero(date.getDate());
 
 		const newFileName =
 			formatHour(callDate) +
@@ -264,8 +267,16 @@ export class CallService {
 			ftpUrl = null;
 		}
 		const basePath = ftpUrl?.pathname || '/';
-		const remotePath =
-			(basePath.endsWith('/') ? basePath.slice(0, -1) : basePath) + '/' + newFileName;
+		const relativePathBd =
+			'media/callrecords/' +
+			formatYear(callDate) +
+			'/' +
+			formatMonth(callDate) +
+			'/' +
+			formatDay(callDate);
+		const remoteDir =
+			(basePath.endsWith('/') ? basePath.slice(0, -1) : basePath) + '/' + relativePathBd;
+		const remotePath = remoteDir + '/' + newFileName;
 
 		// Качаем по HTTPS и сразу стримим в FTP без сохранения на диск
 		await new Promise<void>((resolve, reject) => {
@@ -289,7 +300,7 @@ export class CallService {
 			throw e instanceof Error ? e : new Error('FTP upload verification failed');
 		}
 
-		// Сохраняем ссылку на файл (полный ftp URL если доступен)
-		call.linkRecord = ftpUrl ? `${ftpUrl.protocol}//${ftpUrl.host}${remotePath}` : remotePath;
+		// В БД сохраняем только относительную часть пути
+		call.linkRecord = `${relativePathBd}/${newFileName}`;
 	}
 }

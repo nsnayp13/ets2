@@ -26,6 +26,7 @@ const basicAuth = require('express-basic-auth');
 			{ name: BULL_QUEUES.OZON },
 			{ name: BULL_QUEUES.ONE_S },
 			{ name: BULL_QUEUES.ONE_S_OFFERS_PROCESSING },
+			{ name: BULL_QUEUES.NOTIFICATIONS },
 		),
 		BullBoardModule.forRoot({
 			route: '/queues',
@@ -83,6 +84,10 @@ const basicAuth = require('express-basic-auth');
 			},
 			{
 				name: BULL_QUEUES.ONE_S_OFFERS_PROCESSING,
+				adapter: BullMQAdapter,
+			},
+			{
+				name: BULL_QUEUES.NOTIFICATIONS,
 				adapter: BullMQAdapter,
 			},
 		),

@@ -109,10 +109,9 @@ export class CallService {
 		let incoming = false;
 
 		// Определяем входящий/исходящий
+		const isInternal = parsedFilename && parsedFilename.type === 'internal';
 		if (parsedFilename && parsedFilename.type === 'in') {
 			incoming = true;
-		} else if (parsedFilename && parsedFilename.type === 'internal') {
-			throw new Error('internal call, skip');
 		} else {
 			incoming = false;
 		}
@@ -124,7 +123,11 @@ export class CallService {
 			phoneNumber = payload.src && payload.src[0] === '7' ? payload.src : '7' + payload.src;
 		} else {
 			ext = payload.cnum;
-			phoneNumber = payload.dst ? this.formatPhoneNumber(payload.dst) : null;
+			if (isInternal) {
+				phoneNumber = payload.dst ?? null;
+			} else {
+				phoneNumber = payload.dst ? this.formatPhoneNumber(payload.dst) : null;
+			}
 		}
 
 		// Определяем статус и путь к записи
@@ -152,8 +155,9 @@ export class CallService {
 			user = await this.userExtRepo.findOne({ ext: ext.toString(), provider });
 		}
 
-		// Поиск клиента по номеру телефона
-		const companyDepartment = phoneNumber ? await this.findClientByPhone(phoneNumber) : null;
+		// Поиск клиента по номеру телефона (для internal не требуется)
+		const companyDepartment =
+			!isInternal && phoneNumber ? await this.findClientByPhone(phoneNumber) : null;
 
 		// Проверка на существующий звонок (по uniqueid)
 		const existCall = await this.callRepo.findOne({

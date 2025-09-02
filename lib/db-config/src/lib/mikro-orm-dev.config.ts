@@ -1,4 +1,3 @@
-/* eslint-disable @nx/enforce-module-boundaries */
 import { Options, ReflectMetadataProvider } from '@mikro-orm/core';
 import { Migrator } from '@mikro-orm/migrations';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
@@ -6,7 +5,6 @@ import * as process from 'process';
 import * as dotenv from 'dotenv';
 import * as path from 'path';
 import * as fs from 'fs';
-import { ALL_ENTITIES } from '@ets/service';
 
 let envPath = process.env.LOCAL_ROOT_PATH
 	? path.join(process.env.LOCAL_ROOT_PATH, '.prod.env')
@@ -29,8 +27,10 @@ export const microOrmConfigDev: Options = {
 	user: process.env.CFG_DB_USERNAME,
 	password: process.env.CFG_DB_PASSWORD,
 	dbName: process.env.CFG_DB_DATABASE,
-	// Подключаем сущности напрямую из библиотеки сервиса
-	entities: ALL_ENTITIES as any,
+	// Для production сборки (dist)
+	entities: ['dist/lib/service/src/lib/**/*.entity.js'],
+	// Для разработки на TypeScript
+	entitiesTs: ['lib/service/src/lib/**/*.entity.ts'],
 	forceUtcTimezone: false,
 	timezone: '+03:00',
 	pool: {

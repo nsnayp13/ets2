@@ -321,6 +321,7 @@ export type MutationAddItemToBasketArgs = {
   avia?: InputMaybe<Scalars['Boolean']['input']>;
   basketId: Scalars['Float']['input'];
   hitId: Scalars['Float']['input'];
+  ignoreMultyQty?: InputMaybe<Scalars['Boolean']['input']>;
   offerId: Scalars['Float']['input'];
   price: Scalars['Float']['input'];
   qty: Scalars['Float']['input'];
@@ -331,6 +332,7 @@ export type MutationBasketAddItemArgs = {
   avia?: InputMaybe<Scalars['Boolean']['input']>;
   basketId: Scalars['Float']['input'];
   hitId: Scalars['Float']['input'];
+  ignoreMultyQty?: InputMaybe<Scalars['Boolean']['input']>;
   offerId: Scalars['Float']['input'];
   price: Scalars['Float']['input'];
   qty: Scalars['Float']['input'];

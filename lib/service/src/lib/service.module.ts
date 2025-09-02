@@ -63,6 +63,10 @@ import { PricelistOdataService } from './odata/pricelist-odata.service';
 import { OutboxTaskRepository } from './outbox-task/repository/outbox-task.repository';
 import { DataPreloaderService } from './graphql/data-preloader.service';
 
+import { FtpModule } from 'nestjs-ftp';
+import { CallService } from './call/call.service';
+import { LeadService } from './client/lead/lead.service';
+
 const repositories = [
 	{
 		provide: getRepositoryToken(OutboxTaskEntity),
@@ -71,11 +75,44 @@ const repositories = [
 ];
 
 @Module({
-	imports: [MikroOrmModule.forFeature([...ALL_ENTITIES, OffersOutgoingEntity]), HttpModule],
+	imports: [
+		MikroOrmModule.forFeature([...ALL_ENTITIES, OffersOutgoingEntity]),
+		HttpModule,
+		FtpModule.forRootFtpAsync({
+			useFactory: async () => {
+				const rawAddress = process.env.FTP_CALL_RECORDS_ADDRESS || '';
+				let host: string | undefined = undefined;
+				let port: number | undefined = undefined;
+				let secure: boolean | 'implicit' | undefined = undefined;
+				try {
+					const url = new URL(
+						/:\/\//.test(rawAddress) ? rawAddress : `ftp://${rawAddress}`,
+					);
+					host = url.hostname || undefined;
+					port = url.port ? Number(url.port) : undefined;
+					secure = url.protocol === 'ftps:' ? true : undefined;
+				} catch {
+					host = undefined;
+					port = undefined;
+					secure = undefined;
+				}
+
+				return {
+					host: host || process.env.FTP_HOST || '127.0.0.1',
+					port: port || (process.env.FTP_PORT ? Number(process.env.FTP_PORT) : 21),
+					user: process.env.FTP_CALL_RECORDS_LOGIN,
+					password: process.env.FTP_CALL_RECORDS_PASSWORD,
+					secure,
+				};
+			},
+		}),
+	],
 	providers: [
 		// Services
 		UserService,
 		UserExtService,
+		CallService,
+		LeadService,
 		CallProviderService,
 		ClientService,
 		CompanyService,
@@ -133,6 +170,8 @@ const repositories = [
 		// Services
 		UserService,
 		UserExtService,
+		CallService,
+		LeadService,
 		CallProviderService,
 		ClientService,
 		CompanyService,

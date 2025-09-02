@@ -3,7 +3,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { BULL_QUEUES, RedisConfig } from '@ets/config';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { microOrmConfigDev } from '@ets/db-config';
-import { LeadService, ServiceModule, CallService } from '@ets/service';
+import { ServiceModule } from '@ets/service';
 import { CallProcessor } from './call.processor';
 
 @Module({
@@ -21,6 +21,6 @@ import { CallProcessor } from './call.processor';
 		}),
 	],
 	controllers: [],
-	providers: [CallProcessor, LeadService, CallService],
+	providers: [CallProcessor],
 })
 export class AppModule {}

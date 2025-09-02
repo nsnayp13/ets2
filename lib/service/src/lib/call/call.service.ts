@@ -9,6 +9,8 @@ import { ClientEntity } from '../entity/client.entity';
 import { AccountEntity } from '../account/account.entity';
 import { ContactPhoneEntity } from '../entity/contact-phone.entity';
 import { parseProviderDate } from '../utils/date.utils';
+import { FtpService } from 'nestjs-ftp';
+import * as https from 'https';
 
 @Injectable()
 export class CallService {
@@ -24,6 +26,7 @@ export class CallService {
 		@InjectRepository(UserExtEntity) private userExtRepo: EntityRepository<UserExtEntity>,
 		@InjectRepository(ClientEntity) private clientRepo: EntityRepository<ClientEntity>,
 		@InjectRepository(AccountEntity) private accountRepo: EntityRepository<AccountEntity>,
+		private readonly ftpService: FtpService,
 	) {}
 
 	/**
@@ -237,14 +240,11 @@ export class CallService {
 		call: CallEntity,
 		callDate: Date,
 	): Promise<void> {
-		// Вспомогательные функции для форматирования даты
+		// Формируем имя файла и путь на FTP
 		const padZero = (num: number): string => num.toString().padStart(2, '0');
 		const formatHour = (date: Date): string => padZero(date.getHours());
 		const formatMinute = (date: Date): string => padZero(date.getMinutes());
 		const formatSecond = (date: Date): string => padZero(date.getSeconds());
-		const formatYear = (date: Date): string => date.getFullYear().toString();
-		const formatMonth = (date: Date): string => padZero(date.getMonth() + 1);
-		const formatDay = (date: Date): string => padZero(date.getDate());
 
 		const newFileName =
 			formatHour(callDate) +
@@ -256,49 +256,40 @@ export class CallService {
 			call.phoneNumber +
 			'.mp3';
 
-		const baseDir = '/mnt/3data/callrecords/';
-		const relativePathBd =
-			'media/callrecords/' +
-			formatYear(callDate) +
-			'/' +
-			formatMonth(callDate) +
-			'/' +
-			formatDay(callDate);
-		const folderPath = baseDir + relativePathBd;
-
-		// Создание директории
-		const fs = require('fs');
-		const path = require('path');
-		const https = require('https');
-		const util = require('node:util');
-		const mkdir = util.promisify(fs.mkdir);
-
-		if (!fs.existsSync(folderPath)) {
-			await mkdir(folderPath, { recursive: true });
+		const rawAddress = process.env.FTP_CALL_RECORDS_ADDRESS || '';
+		let ftpUrl: URL | null = null;
+		try {
+			ftpUrl = new URL(/:\/\//.test(rawAddress) ? rawAddress : `ftp://${rawAddress}`);
+		} catch {
+			ftpUrl = null;
 		}
+		const basePath = ftpUrl?.pathname || '/';
+		const remotePath =
+			(basePath.endsWith('/') ? basePath.slice(0, -1) : basePath) + '/' + newFileName;
 
-		const filePath = path.join(folderPath, newFileName);
-		const file = fs.createWriteStream(filePath);
-		call.linkRecord = path.join(relativePathBd, newFileName);
-
-		await new Promise((resolve, reject) => {
-			const req = https.get(link, (response: any) => {
-				response.pipe(file);
-
-				file.on('finish', () => {
-					file.close();
-					resolve('completed');
-				});
-			});
-			req.on('error', (err: any) => {
-				reject(err);
-			});
-			req.end();
+		// Качаем по HTTPS и сразу стримим в FTP без сохранения на диск
+		await new Promise<void>((resolve, reject) => {
+			https
+				.get(link, response => {
+					this.ftpService
+						.upload(response, remotePath)
+						.then(() => resolve())
+						.catch(err => reject(err));
+				})
+				.on('error', err => reject(err));
 		});
 
-		const currentInfo = await fs.statSync(filePath);
-		if (currentInfo.size === 0) {
-			throw new Error('File size = 0');
+		// Проверяем, что файл не пустой
+		try {
+			const size = await this.ftpService.size(remotePath);
+			if (!size || size === 0) {
+				throw new Error('File size = 0');
+			}
+		} catch (e) {
+			throw e instanceof Error ? e : new Error('FTP upload verification failed');
 		}
+
+		// Сохраняем ссылку на файл (полный ftp URL если доступен)
+		call.linkRecord = ftpUrl ? `${ftpUrl.protocol}//${ftpUrl.host}${remotePath}` : remotePath;
 	}
 }

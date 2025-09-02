@@ -12,7 +12,8 @@
 		"@nestjs/platform-express": "^10.0.2",
 		"bullmq": "^5.12.11",
 		"reflect-metadata": "^0.1.13",
-		"rxjs": "^7.8.0"
+		"rxjs": "^7.8.0",
+    "nestjs-ftp": "^0.1.13"
 	},
 	"devDependencies": {
 		"@nestjs/testing": "^10.0.2",

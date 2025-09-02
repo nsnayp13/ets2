@@ -88,7 +88,6 @@
 	"dependencies": {
 		"-": "^0.0.1",
 		"install": "^0.13.0",
-		"nestjs-ftp": "^0.1.13",
 		"pm2": "^5.4.2"
 	},
 	"devDependencies": {

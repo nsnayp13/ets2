@@ -35,10 +35,11 @@ WORKDIR /app
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nestjs -u 1001
 
-# Копирование файлов зависимостей
+# Копирование файлов зависимостей и yarn конфигурации
 COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/yarn.lock ./
 COPY --from=builder /app/.yarnrc.yml ./
+COPY --from=builder /app/.yarn ./.yarn
 COPY --from=builder /app/apps/back/package.json ./apps/back/
 
 # Смена владельца файлов ПЕРЕД установкой зависимостей

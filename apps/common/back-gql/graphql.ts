@@ -17,6 +17,13 @@ export type Scalars = {
   DateTime: { input: any; output: any; }
 };
 
+export type AccountBase = {
+  __typename?: 'AccountBase';
+  active: Scalars['Boolean']['output'];
+  email: Scalars['String']['output'];
+  id: Scalars['Int']['output'];
+};
+
 export type AccountDetail = {
   __typename?: 'AccountDetail';
   active: Scalars['Boolean']['output'];
@@ -82,6 +89,15 @@ export type ClientAccountModel = {
   id: Scalars['String']['output'];
 };
 
+export type ClientFilterInput = {
+  /** Filter by department IDs */
+  departmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by client IDs */
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by responsible user IDs */
+  responsibleIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
 export type ClientListModel = {
   __typename?: 'ClientListModel';
   company?: Maybe<CompanyListModel>;
@@ -95,6 +111,16 @@ export type ClientModel = {
   department?: Maybe<DepartmentModel>;
   id: Scalars['String']['output'];
   responsible?: Maybe<ResponsibleModel>;
+};
+
+export type ClientOutput = {
+  __typename?: 'ClientOutput';
+  account?: Maybe<Array<AccountBase>>;
+  company?: Maybe<CompanyListModel>;
+  contractor?: Maybe<Array<ContractorOutput>>;
+  id: Scalars['Int']['output'];
+  potential?: Maybe<Scalars['Int']['output']>;
+  responsible?: Maybe<User>;
 };
 
 export type CompanyDto = {
@@ -157,6 +183,13 @@ export type ComponentRightModel = {
   __typename?: 'ComponentRightModel';
   id: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
+};
+
+export type ContractorOutput = {
+  __typename?: 'ContractorOutput';
+  id: Scalars['Int']['output'];
+  inn?: Maybe<Scalars['String']['output']>;
+  title?: Maybe<Scalars['String']['output']>;
 };
 
 export type CreatePricelistDto = {
@@ -270,9 +303,9 @@ export type LoyaltyReportStatDto = {
 export type Mutation = {
   __typename?: 'Mutation';
   addItemToBasket: Scalars['Boolean']['output'];
-  basketAddItem: Scalars['Boolean']['output'];
+  basketAddItem: ItemModel;
   basketRemoveItem: Scalars['Boolean']['output'];
-  basketUpdateItem: Scalars['Boolean']['output'];
+  basketUpdateItem: ItemModel;
   createBasket: BasketModel;
   createPricelist: PriceListModel;
   createPricelistIn1C: PriceListModel;
@@ -375,6 +408,8 @@ export type OfferCalculated = {
   id: Scalars['Float']['output'];
   /** Признак, что товар доступен к продаже (актуален, есть в наличии, склад активен) */
   inSale: Scalars['Boolean']['output'];
+  /** Признак актуальности цены товара */
+  isActual?: Maybe<Scalars['Boolean']['output']>;
   /** Количество бонусных баллов, начисляемых за покупку (если применимо) */
   loyaltyScope?: Maybe<Scalars['Float']['output']>;
   /** Кратность продажи (минимальное количество для заказа) */
@@ -597,7 +632,8 @@ export type Query = {
   alternatives: Array<Alternative>;
   basket?: Maybe<BasketModel>;
   baskets: Array<BasketModel>;
-  clients: Array<ClientListModel>;
+  /** Get clients with optional filtering */
+  clients: Array<ClientOutput>;
   companies: Array<CompanyListModel>;
   getRefundRequestProducts: Array<RefundRequestProductModel>;
   getWarehouseOrderReport: Array<WarehouseOrderReportFlatModel>;
@@ -639,6 +675,11 @@ export type QueryAlternativesArgs = {
 
 export type QueryBasketArgs = {
   id: Scalars['Float']['input'];
+};
+
+
+export type QueryClientsArgs = {
+  filter?: InputMaybe<ClientFilterInput>;
 };
 
 
@@ -704,6 +745,8 @@ export type QuerySummaryArgs = {
   brandIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   clientIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   departmentIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  excludeCompanyIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  excludeContractorIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   groupBy?: InputMaybe<Array<GroupBy>>;
   groupIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
@@ -846,6 +889,8 @@ export type UserSummaryArgs = {
   brandIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   clientIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   departmentIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  excludeCompanyIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  excludeContractorIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   groupBy?: InputMaybe<Array<GroupBy>>;
   groupIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;

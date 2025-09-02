@@ -24,6 +24,10 @@ export class RealizationResolver {
 		@Args('authorIds', { type: () => [Number], nullable: true }) authorIds?: number[],
 		@Args('clientIds', { type: () => [Number], nullable: true }) clientIds?: number[],
 		@Args('onlyWorkDays', { type: () => Boolean, nullable: true }) onlyWorkDays?: boolean,
+		@Args('excludeContractorIds', { type: () => [Number], nullable: true })
+		excludeContractorIds?: number[],
+		@Args('excludeCompanyIds', { type: () => [Number], nullable: true })
+		excludeCompanyIds?: number[],
 	) {
 		const dto: RealizationSummaryFilterDto = {
 			groupBy,
@@ -35,6 +39,8 @@ export class RealizationResolver {
 			authorIds,
 			clientIds,
 			onlyWorkDays,
+			excludeContractorIds,
+			excludeCompanyIds,
 		};
 
 		return this.realService.summary(dto);

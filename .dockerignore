@@ -63,9 +63,3 @@ docker-volumes
 # Линтеры
 .eslintcache
 .prettierignore
-
-# Другие приложения (собираем только back)
-apps/front
-apps/telegram
-apps/web-components
-apps/common 

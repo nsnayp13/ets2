@@ -61,8 +61,12 @@
 			"eslint --config apps/bull-board/eslint.config.cjs --max-warnings=0"
 		],
 		"apps/worker-1c": [
-			"eslint --config apps/telegram/eslint.config.cjs --fix",
-			"eslint --config apps/telegram/eslint.config.cjs --max-warnings=0"
+			"eslint --config apps/worker-1c/eslint.config.cjs --fix",
+			"eslint --config apps/worker-1c/eslint.config.cjs --max-warnings=0"
+		],
+		"apps/worker-avito": [
+			"eslint --config apps/worker-avito/eslint.config.cjs --fix",
+			"eslint --config apps/worker-avito/eslint.config.cjs --max-warnings=0"
 		]
 	},
 	"workspaces": [

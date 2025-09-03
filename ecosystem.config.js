@@ -17,23 +17,23 @@ module.exports = {
 				NODE_ENV: 'production',
 			},
 		},
-			{
-			name: 'worker-avito',
-			namespace: 'worker-avito',
-			script: './dist/apps/worker-avito/main.js',
-			watch: false,
-			max_memory_restart: '2048M',
-			error_file: './log/error-worker-avito.log',
-			out_file: './log/worker-avito.log',
-			log_date_format: 'YYYY-MM-DD HH:mm Z',
-			time: true,
-			env: {
-				NODE_ENV: 'development',
-			},
-			env_production: {
-				NODE_ENV: 'production',
-			},
-		},
+		// 	{
+		// 	name: 'worker-avito',
+		// 	namespace: 'worker-avito',
+		// 	script: './dist/apps/worker-avito/main.js',
+		// 	watch: false,
+		// 	max_memory_restart: '2048M',
+		// 	error_file: './log/error-worker-avito.log',
+		// 	out_file: './log/worker-avito.log',
+		// 	log_date_format: 'YYYY-MM-DD HH:mm Z',
+		// 	time: true,
+		// 	env: {
+		// 		NODE_ENV: 'development',
+		// 	},
+		// 	env_production: {
+		// 		NODE_ENV: 'production',
+		// 	},
+		// },
 
 		// {
 		// 	name: 'back',
@@ -52,40 +52,40 @@ module.exports = {
 		// 		NODE_ENV: 'production',
 		// 	},
 		// },
-    {
-      name: 'bull-board',
-      namespace: 'bull-board',
-      script: './dist/apps/bull-board/main.js',
-      watch: false,
-      max_memory_restart: '512M',
-      error_file: './log/error-bull-board.log',
-      out_file: './log/bull-board.log',
-      log_date_format: 'YYYY-MM-DD HH:mm Z',
-      time: true,
-      env: {
-        NODE_ENV: 'development',
-      },
-      env_production: {
-        NODE_ENV: 'production',
-      },
-    },
-		{
-			name: 'telegram',
-			namespace: 'telegram',
-			script: './dist/apps/telegram/main.js',
-			watch: false,
-			max_memory_restart: '1024M',
-			error_file: './log/error-telegram.log',
-			out_file: './log/telegram.log',
-			log_date_format: 'YYYY-MM-DD HH:mm Z',
-			time: true,
-			env: {
-				NODE_ENV: 'development',
-			},
-			env_production: {
-				NODE_ENV: 'production',
-			},
-		},
+    // {
+    //   name: 'bull-board',
+    //   namespace: 'bull-board',
+    //   script: './dist/apps/bull-board/main.js',
+    //   watch: false,
+    //   max_memory_restart: '512M',
+    //   error_file: './log/error-bull-board.log',
+    //   out_file: './log/bull-board.log',
+    //   log_date_format: 'YYYY-MM-DD HH:mm Z',
+    //   time: true,
+    //   env: {
+    //     NODE_ENV: 'development',
+    //   },
+    //   env_production: {
+    //     NODE_ENV: 'production',
+    //   },
+    // },
+		// {
+		// 	name: 'telegram',
+		// 	namespace: 'telegram',
+		// 	script: './dist/apps/telegram/main.js',
+		// 	watch: false,
+		// 	max_memory_restart: '1024M',
+		// 	error_file: './log/error-telegram.log',
+		// 	out_file: './log/telegram.log',
+		// 	log_date_format: 'YYYY-MM-DD HH:mm Z',
+		// 	time: true,
+		// 	env: {
+		// 		NODE_ENV: 'development',
+		// 	},
+		// 	env_production: {
+		// 		NODE_ENV: 'production',
+		// 	},
+		// },
 	],
 	deploy: {
 		production: {

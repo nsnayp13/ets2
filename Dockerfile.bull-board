@@ -14,7 +14,7 @@ WORKDIR /app
 COPY . .
 
 # Установка только source и bull-board workspaces (включая devDependencies для сборки)
-RUN yarn workspaces focus @ets/source @ets/bull-board 
+RUN yarn workspaces focus @ets/source @ets/bull-board @ets/back
 
 # Сборка приложения bull-board через NX
 RUN yarn nx build bull-board --configuration=production
@@ -35,12 +35,13 @@ WORKDIR /app
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nestjs -u 1001
 
-# Копирование файлов зависимостей
+# Копирование файлов зависимостей и yarn конфигурации
 COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/yarn.lock ./
 COPY --from=builder /app/.yarnrc.yml ./
+COPY --from=builder /app/.yarn ./.yarn
 COPY --from=builder /app/apps/bull-board/package.json ./apps/bull-board/
-
+COPY --from=builder /app/apps/back/package.json ./apps/back/
 # Смена владельца файлов ПЕРЕД установкой зависимостей
 RUN chown -R nestjs:nodejs /app
 
@@ -48,7 +49,7 @@ RUN chown -R nestjs:nodejs /app
 USER nestjs
 
 # Установка только production зависимостей для runtime
-RUN yarn workspaces focus @ets/source @ets/bull-board --production && \
+RUN yarn workspaces focus @ets/source @ets/bull-board @ets/back --production && \
     yarn cache clean
 
 # Копирование собранного приложения
@@ -61,9 +62,13 @@ COPY --from=builder /app/.prod.env ./
 ENV NODE_ENV=production
 
 # Открытие порта
-EXPOSE 3106
+EXPOSE 3022
 
 # Команда запуска
 CMD ["node", "dist/main.js"]
 
 
+# Команды на сборку, теггирование lastest и публикацию на registry.gitlab
+# docker build -f Dockerfile.bull-board -t ets-bull-board:latest .
+# docker tag ets-bull-board:latest registry.gitlab.com/nikaglichev/ets/ets-bull-board:latest
+# docker push registry.gitlab.com/nikaglichev/ets/ets-bull-board:latest

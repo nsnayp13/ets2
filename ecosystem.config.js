@@ -34,40 +34,24 @@ module.exports = {
 				NODE_ENV: 'production',
 			},
 		},
-    {
-      name: 'worker-1c',
-      namespace: 'worker-1c',
-      script: './dist/apps/worker-1c/main.js',
-      watch: false,
-      max_memory_restart: '512M',
-      error_file: './log/error-worker-1c.log',
-      out_file: './log/worker-1c.log',
-      log_date_format: 'YYYY-MM-DD HH:mm Z',
-      time: true,
-      env: {
-        NODE_ENV: 'development',
-      },
-      env_production: {
-        NODE_ENV: 'production',
-      },
-    },
-		{
-			name: 'back',
-			namespace: 'back',
-			script: './dist/apps/back/main.js',
-			watch: false,
-			max_memory_restart: '1024M',
-			error_file: './log/error-back.log',
-			out_file: './log/back.log',
-			log_date_format: 'YYYY-MM-DD HH:mm Z',
-			time: true,
-			env: {
-				NODE_ENV: 'development',
-			},
-			env_production: {
-				NODE_ENV: 'production',
-			},
-		},
+
+		// {
+		// 	name: 'back',
+		// 	namespace: 'back',
+		// 	script: './dist/apps/back/main.js',
+		// 	watch: false,
+		// 	max_memory_restart: '1024M',
+		// 	error_file: './log/error-back.log',
+		// 	out_file: './log/back.log',
+		// 	log_date_format: 'YYYY-MM-DD HH:mm Z',
+		// 	time: true,
+		// 	env: {
+		// 		NODE_ENV: 'development',
+		// 	},
+		// 	env_production: {
+		// 		NODE_ENV: 'production',
+		// 	},
+		// },
     {
       name: 'bull-board',
       namespace: 'bull-board',

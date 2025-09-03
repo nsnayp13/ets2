@@ -3,7 +3,7 @@ import { Process } from '@nestjs/bull';
 import { BULL_QUEUES } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { CreateRequestContext } from '@mikro-orm/core';
+import { CreateRequestContext, wrap } from '@mikro-orm/core';
 import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Product1cEntity, OdataService, OutboxTaskRepository } from '@ets/service';
@@ -71,15 +71,31 @@ export class OneSOffersProcessor extends WorkerHost {
 				throw new Error(`Warehouse not found for GUID: ${warehouseGuid}`);
 			}
 
-			// 3. Поиск оффера
-			const offer = await this.offerRepository.findOne({
-				product: product1c.product,
-				priceList: warehouse.department.localPrice,
-			});
+			// 3. Определение склада для ценообразования через partner.warehouse
+			await this.em.populate(warehouse, [
+				'department',
+				'department.localPrice',
+				'partners',
+				'partners.localPrice',
+				'partners.warehouse',
+				'partners.warehouse.department',
+				'partners.warehouse.department.localPrice',
+			]);
+			const pricingPartner = warehouse.partners.getItems()[0] ?? warehouse.department;
+			const pricingWarehouse = pricingPartner?.warehouse ?? warehouse;
+			if (!wrap(pricingWarehouse).isInitialized()) {
+				await wrap(pricingWarehouse).init();
+			}
+			const priceList = pricingPartner?.localPrice ?? pricingWarehouse.department?.localPrice;
+
+			// Поиск оффера по прайс-листу департамента выбранного склада
+			const offer = priceList
+				? await this.offerRepository.findOne({ product: product1c.product, priceList })
+				: null;
 
 			if (!offer) {
 				throw new Error(
-					`Offer not found for product ${product1c.product.id} and price ${warehouse.department.localPrice.id}`,
+					`Offer not found for product ${product1c.product.id}: no price list resolved (warehouse ${pricingWarehouse.id})`,
 				);
 			}
 
@@ -95,16 +111,26 @@ export class OneSOffersProcessor extends WorkerHost {
 				sumBalance: null,
 			};
 
-			// 5. Отмечаем задачу как выполненную
+			// 5. Обновление остатков и актуальности оффера
+			const quantityBalance =
+				typeof balanceData.quantityBalance === 'number' ? balanceData.quantityBalance : 0;
+			const reserveBalance =
+				typeof balanceData.reserveBalance === 'number' ? balanceData.reserveBalance : 0;
+			const rest = quantityBalance - reserveBalance;
+			offer.rest = rest;
+			offer.isActual = rest > 0;
+			await this.em.flush();
+
+			// 6. Отмечаем задачу как выполненную
 			await this.outboxTaskRepository.markAsDone([task.id]);
 
 			return {
 				taskId: task.id,
 				identityJson: task.identityJson,
 				offerId: offer.id,
-				warehouseId: warehouse.id,
+				warehouseId: pricingWarehouse.id,
 				productId: product1c.product.id,
-				warehouseName: warehouse.name,
+				warehouseName: pricingWarehouse.name ?? warehouse.name,
 				quantityBalance: balanceData.quantityBalance,
 				reserveBalance: balanceData.reserveBalance,
 				sumBalance: balanceData.sumBalance,

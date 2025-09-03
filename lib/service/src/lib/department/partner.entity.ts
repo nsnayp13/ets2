@@ -1,6 +1,7 @@
 import { Collection, Entity, OneToMany, PrimaryKey, Property, ManyToOne } from '@mikro-orm/core';
 import { PartnerMapEntity } from '../testEntity/partner-map.entity';
 import { PriceListEntity } from '../pricelist/price-list.entity';
+import { WarehouseEntity } from '../alfa-avto/warehouse.entity';
 
 // import { Price } from './Price';
 
@@ -47,4 +48,7 @@ export class PartnerEntity {
 
 	@OneToMany(() => PartnerMapEntity, map => map.to)
 	isTo = new Collection<PartnerMapEntity>(this);
+
+	@ManyToOne({ entity: () => WarehouseEntity, nullable: true })
+	warehouse?: WarehouseEntity;
 }

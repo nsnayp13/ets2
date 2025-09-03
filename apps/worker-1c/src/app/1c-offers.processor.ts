@@ -21,6 +21,10 @@ interface ResultItem {
 	quantityBalance: number;
 	reserveBalance: number;
 	sumBalance: number;
+	rest: number;
+	oem: string;
+	brand: string;
+	priceListId: number;
 }
 
 @Processor(BULL_QUEUES.ONE_S_OFFERS_PROCESSING)
@@ -43,7 +47,7 @@ export class OneSOffersProcessor extends WorkerHost {
 	}
 
 	@CreateRequestContext()
-	@Process({ name: PROCESS_NAMES.PROCESS_OFFERS, concurrency: 1 })
+	@Process({ name: PROCESS_NAMES.PROCESS_OFFERS, concurrency: 3 })
 	async process(job: Job<{ task: { id: number; identityJson: object } }>): Promise<ResultItem> {
 		const { task } = job.data;
 
@@ -54,7 +58,7 @@ export class OneSOffersProcessor extends WorkerHost {
 			// 1. Поиск товара
 			const product1c = await this.product1cRepository.findOne(
 				{ idref1c: nomenclatureGuid },
-				{ populate: ['product'] },
+				{ populate: ['product.productType'] },
 			);
 
 			if (!product1c || !product1c.product) {
@@ -64,22 +68,35 @@ export class OneSOffersProcessor extends WorkerHost {
 			// 2. Поиск склада
 			const warehouse = await this.warehouseRepository.findOne(
 				{ idref1c: warehouseGuid },
-				{ populate: ['department', 'department.localPrice'] },
+				{ populate: ['partners.localPrice'] },
 			);
 
-			if (!warehouse || !warehouse.department) {
+			if (!warehouse) {
 				throw new Error(`Warehouse not found for GUID: ${warehouseGuid}`);
 			}
 
-			// 3. Поиск оффера
-			const offer = await this.offerRepository.findOne({
-				product: product1c.product,
-				priceList: warehouse.department.localPrice,
-			});
+			if (!warehouse.isMain) {
+				throw new Error(`Warehouse is not main ${warehouse.name}`);
+			}
+
+			const priceList = warehouse?.partners[0]?.localPrice;
+
+			if (!priceList) {
+				throw new Error(`PriceList for ${warehouse.name} not found`);
+			}
+
+			// Поиск оффера по прайс-листу департамента выбранного склада
+			const offer = await this.offerRepository.findOne(
+				{
+					product: product1c.product,
+					priceList,
+				},
+				{ populate: ['product.brand'] },
+			);
 
 			if (!offer) {
 				throw new Error(
-					`Offer not found for product ${product1c.product.id} and price ${warehouse.department.localPrice.id}`,
+					`Offer not found for product ${product1c.product.id}: no price list resolved (warehouse ${warehouse.id} ${warehouse.name})`,
 				);
 			}
 
@@ -95,13 +112,24 @@ export class OneSOffersProcessor extends WorkerHost {
 				sumBalance: null,
 			};
 
-			// 5. Отмечаем задачу как выполненную
+			// 5. Обновление остатков и актуальности оффера
+
+			const rest = (balanceData.quantityBalance ?? 0) - (balanceData.reserveBalance ?? 0);
+			// offer.rest = rest;
+			// offer.isActual = rest > 0;
+			// await this.em.flush();
+
+			// 6. Отмечаем задачу как выполненную
 			await this.outboxTaskRepository.markAsDone([task.id]);
 
 			return {
 				taskId: task.id,
 				identityJson: task.identityJson,
 				offerId: offer.id,
+				oem: offer.product.oem,
+				brand: offer.product.brand.code,
+				priceListId: priceList.id,
+				rest: rest,
 				warehouseId: warehouse.id,
 				productId: product1c.product.id,
 				warehouseName: warehouse.name,

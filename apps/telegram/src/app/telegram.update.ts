@@ -224,7 +224,7 @@ export class TelegramUpdate {
 	}
 
 	day(date) {
-		return new Date(date).toISOString().split('T')[0];
+		return new Date(date).toLocaleDateString();
 	}
 
 	async sales(

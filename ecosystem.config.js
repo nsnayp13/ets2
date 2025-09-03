@@ -17,58 +17,7 @@ module.exports = {
 				NODE_ENV: 'production',
 			},
 		},
-		{
-			name: 'workers',
-			namespace: 'workers',
-			script: './dist/apps/workers/main.js',
-			watch: false,
-			max_memory_restart: '1024M',
-			error_file: './log/error-workers.log',
-			out_file: './log/workers.log',
-			log_date_format: 'YYYY-MM-DD HH:mm Z',
-			time: true,
-			env: {
-				NODE_ENV: 'development',
-			},
-			env_production: {
-				NODE_ENV: 'production',
-			},
-		},
-		{
-			name: 'worker-call',
-			namespace: 'worker-call',
-			script: './dist/apps/worker-call/main.js',
-			watch: false,
-			max_memory_restart: '512M',
-			error_file: './log/error-worker-call.log',
-			out_file: './log/worker-call.log',
-			log_date_format: 'YYYY-MM-DD HH:mm Z',
-			time: true,
-			env: {
-				NODE_ENV: 'development',
-			},
-			env_production: {
-				NODE_ENV: 'production',
-			},
-		},
-		{
-			name: 'worker-hit',
-			namespace: 'worker-hit',
-			script: './dist/apps/worker-hit/main.js',
-			watch: false,
-			max_memory_restart: '512M',
-			error_file: './log/error-worker-hit.log',
-			out_file: './log/worker-hit.log',
-			log_date_format: 'YYYY-MM-DD HH:mm Z',
-			time: true,
-			env: {
-				NODE_ENV: 'development',
-			},
-			env_production: {
-				NODE_ENV: 'production',
-			},
-		},
-		{
+			{
 			name: 'worker-avito',
 			namespace: 'worker-avito',
 			script: './dist/apps/worker-avito/main.js',

@@ -21,6 +21,11 @@ async function bootstrap() {
 	);
 	const globalPrefix = 'workers';
 	app.setGlobalPrefix(globalPrefix);
+
+	app.use('/health', (req, res) => {
+		res.json({ status: 'ok', timestamp: new Date().toISOString() });
+	});
+
 	const port = process.env.PORT || 3030;
 	await app.listen(port);
 	Logger.log(`🚀 Application is running on: http://localhost:${port}/${globalPrefix}`);

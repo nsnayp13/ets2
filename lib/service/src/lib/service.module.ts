@@ -66,6 +66,7 @@ import { DataPreloaderService } from './graphql/data-preloader.service';
 import { FtpModule } from 'nestjs-ftp';
 import { CallService } from './call/call.service';
 import { LeadService } from './client/lead/lead.service';
+import { ClientStatService } from './client/stat/client-stat.service';
 
 const repositories = [
 	{
@@ -147,6 +148,7 @@ const repositories = [
 		OutboxTaskService,
 		PriceListService,
 		PricelistOdataService,
+		ClientStatService,
 
 		// Query Builders
 		OfferQb,
@@ -206,6 +208,7 @@ const repositories = [
 		PricelistOdataService,
 		OdataService,
 		OutboxTaskService,
+		ClientStatService,
 
 		// Query Builders
 		OfferQb,

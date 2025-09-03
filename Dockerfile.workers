@@ -13,9 +13,8 @@ WORKDIR /app
 # Копирование всего проекта
 COPY . .
 
-# Установка необходимых workspaces (включая devDependencies для сборки)
-# Добавляем @ets/back, чтобы подтянуть общие зависимости (@nestjs/graphql, swagger, class-validator и др.)
-RUN yarn workspaces focus @ets/source @ets/back @ets/workers 
+# Установка только source и workers workspaces (включая devDependencies для сборки)
+RUN yarn workspaces focus @ets/source @ets/workers @ets/back
 
 # Сборка приложения workers через NX
 RUN yarn nx build workers --configuration=production
@@ -36,13 +35,13 @@ WORKDIR /app
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nestjs -u 1001
 
-# Копирование файлов зависимостей
+# Копирование файлов зависимостей и yarn конфигурации
 COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/yarn.lock ./
 COPY --from=builder /app/.yarnrc.yml ./
+COPY --from=builder /app/.yarn ./.yarn
 COPY --from=builder /app/apps/workers/package.json ./apps/workers/
 COPY --from=builder /app/apps/back/package.json ./apps/back/
-
 # Смена владельца файлов ПЕРЕД установкой зависимостей
 RUN chown -R nestjs:nodejs /app
 
@@ -50,12 +49,14 @@ RUN chown -R nestjs:nodejs /app
 USER nestjs
 
 # Установка только production зависимостей для runtime
-# Включаем @ets/back, чтобы иметь его зависимости в рантайме
-RUN yarn workspaces focus @ets/source @ets/back @ets/workers --production && \
+RUN yarn workspaces focus @ets/source @ets/workers @ets/back --production && \
     yarn cache clean
 
 # Копирование собранного приложения
 COPY --from=builder /app/dist/apps/workers ./dist
+
+# Копирование конфигурационных файлов (если нужны в runtime)
+COPY --from=builder /app/.prod.env ./
 
 # Установка переменной окружения для production
 ENV NODE_ENV=production
@@ -67,3 +68,7 @@ EXPOSE 3030
 CMD ["node", "dist/main.js"]
 
 
+# Команды на сборку, теггирование lastest и публикацию на registry.gitlab
+# docker build -f Dockerfile.workers -t ets-workers:latest .
+# docker tag ets-workers:latest registry.gitlab.com/nikaglichev/ets/ets-workers:latest
+# docker push registry.gitlab.com/nikaglichev/ets/ets-workers:latest

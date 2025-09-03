@@ -17,7 +17,6 @@ import {
 	RealizationService,
 	LoyaltyService,
 	BonusCalculationService,
-	CallService,
 } from '@ets/service';
 import { BonusProcessor } from './bonus.processor';
 import { OzonProcessor } from './ozon.processor';
@@ -25,6 +24,8 @@ import { AccountProcessor } from './account.processor';
 import { EmailProcessor } from './email.processor';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { MailerConfig } from '@ets/config';
+import { CallProcessor } from './call.processor';
+import { HitProcessor } from './hit.processor';
 
 @Module({
 	imports: [
@@ -72,6 +73,12 @@ import { MailerConfig } from '@ets/config';
 				backoff: { type: 'exponential', delay: 5000 },
 			},
 		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.CALLS,
+		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.HIT,
+		}),
 		HttpModule,
 		ScheduleModule.forRoot(),
 	],
@@ -92,7 +99,8 @@ import { MailerConfig } from '@ets/config';
 		RealizationService,
 		LoyaltyService,
 		BonusCalculationService,
-		CallService,
+		CallProcessor,
+		HitProcessor,
 	],
 })
 export class AppModule {}

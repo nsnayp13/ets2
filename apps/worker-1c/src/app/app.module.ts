@@ -1,9 +1,10 @@
+import { configModule, BULL_QUEUES, RedisConfig } from '@ets/config';
+import { DatabaseConfig, DataBaseModule } from '@ets/db-config';
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
-import { BULL_QUEUES, RedisConfig } from '@ets/config';
 import { ServiceModule } from '@ets/service';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
-import { microOrmConfigDev } from '@ets/db-config';
+import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 import { HttpModule } from '@nestjs/axios';
 import { ScheduleModule } from '@nestjs/schedule';
 import { OneSProcessor } from './1c.processor';
@@ -12,10 +13,17 @@ import { OneSOffersProcessor } from './1c-offers.processor';
 
 @Module({
 	imports: [
+		configModule,
 		ServiceModule,
 		HttpModule,
 		ScheduleModule.forRoot(),
-		MikroOrmModule.forRoot(microOrmConfigDev),
+		MikroOrmModule.forRootAsync({
+			driver: PostgreSqlDriver,
+			imports: [DataBaseModule],
+			inject: [DatabaseConfig],
+			useFactory: (dbConfig: DatabaseConfig) => dbConfig.mikroOrmOptions(),
+		}),
+
 		BullModule.forRoot({
 			connection: {
 				...RedisConfig,

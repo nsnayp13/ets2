@@ -1,6 +1,6 @@
 import { validateSync } from 'class-validator';
 
-// просто утилита, даже не классом её сделали, чтобы не париться с DI и использовать её напрямую где надо нам.
+// просто утилита, даже не классом её сделали, чтобы не париться с DI и использовать её напрямую где надо.
 export const configValidationUtility = {
 	validateConfig: (config: any) => {
 		const errors = validateSync(config);

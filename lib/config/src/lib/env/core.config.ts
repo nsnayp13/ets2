@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { IsEnum, IsNotEmpty, IsNumber } from 'class-validator';
-import { configValidationUtility } from './config-validation.utility';
+import { configValidationUtility } from '../config-validation.utility';
 
 export enum Environments {
 	DEVELOPMENT = 'development',
@@ -16,10 +16,42 @@ export class CoreConfig {
 	@IsNumber(
 		{},
 		{
-			message: 'Set Env variable PORT, example: 3000',
+			message: 'Set Env variable PORT_BACK, example: 3000',
 		},
 	)
-	port: number = Number(this.configService.get('PORT'));
+	portBack: number = Number(this.configService.get('PORT_BACK'));
+
+	@IsNumber(
+		{},
+		{
+			message: 'Set Env variable PORT_WORKERS, example: 3000',
+		},
+	)
+	portWorkers: number = Number(this.configService.get('PORT_WORKERS'));
+
+	@IsNumber(
+		{},
+		{
+			message: 'Set Env variable PORT_BULL_BOARD, example: 3000',
+		},
+	)
+	portBullBoard: number = Number(this.configService.get('PORT_BULL_BOARD'));
+
+	@IsNumber(
+		{},
+		{
+			message: 'Set Env variable PORT_WORKER_1C, example: 3000',
+		},
+	)
+	portWorker1c: number = Number(this.configService.get('PORT_WORKER_1C'));
+
+	@IsNumber(
+		{},
+		{
+			message: 'Set Env variable PORT_WORKER_AVITO, example: 3000',
+		},
+	)
+	portWorkerAvito: number = Number(this.configService.get('PORT_WORKER_AVITO'));
 
 	@IsEnum(Environments, {
 		message:

@@ -1,13 +1,14 @@
-import { configModule, BULL_QUEUES, RedisConfig } from '@ets/config';
+import { configModule, BULL_QUEUES } from '@ets/config';
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
+import { EnvConfigModule, MailerConfig, CoreConfig } from '@ets/config';
+import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
 import { OrderProcessor } from './order.processor';
 import { HttpModule } from '@nestjs/axios';
 import { YaDirectProcessor } from './ya-direct.processor';
 import { CronService } from './cron.service';
 import { ScheduleModule } from '@nestjs/schedule';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
-import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
 import {
 	BitrixService,
 	LeadService,
@@ -23,7 +24,6 @@ import { OzonProcessor } from './ozon.processor';
 import { AccountProcessor } from './account.processor';
 import { EmailProcessor } from './email.processor';
 import { MailerModule } from '@nestjs-modules/mailer';
-import { MailerConfig } from '@ets/config';
 import { CallProcessor } from './call.processor';
 import { HitProcessor } from './hit.processor';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
@@ -31,6 +31,7 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 @Module({
 	imports: [
 		configModule,
+		EnvConfigModule,
 		ServiceModule,
 		MikroOrmModule.forRootAsync({
 			driver: PostgreSqlDriver,
@@ -38,22 +39,34 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 			inject: [DatabaseConfig],
 			useFactory: (dbConfig: DatabaseConfig) => dbConfig.mikroOrmOptions(),
 		}),
-		MailerModule.forRoot({
-			transport: {
-				host: MailerConfig.host,
-				port: MailerConfig.port,
-				secure: MailerConfig.secure,
-				auth: MailerConfig.auth,
-			},
-			defaults: {
-				from: MailerConfig.from,
-			},
+		MailerModule.forRootAsync({
+			imports: [EnvConfigModule],
+			inject: [MailerConfig],
+			useFactory: (mailerConfig: MailerConfig) => ({
+				transport: {
+					host: mailerConfig.host,
+					port: mailerConfig.port,
+					secure: mailerConfig.secure,
+					auth: {
+						user: mailerConfig.user,
+						pass: mailerConfig.pass,
+					},
+				},
+				defaults: { from: mailerConfig.from },
+			}),
 		}),
 
-		BullModule.forRoot({
-			connection: {
-				...RedisConfig,
-			},
+		BullModule.forRootAsync({
+			imports: [EnvConfigModule],
+			inject: [CoreConfig],
+			useFactory: (coreConfig: CoreConfig) => ({
+				connection: {
+					host: coreConfig.redisHost,
+					port: coreConfig.redisPort,
+					password: coreConfig.redisPassword,
+					username: coreConfig.redisUsername,
+				},
+			}),
 		}),
 
 		BullModule.registerQueue({

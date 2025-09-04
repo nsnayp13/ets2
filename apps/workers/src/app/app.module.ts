@@ -1,13 +1,13 @@
+import { configModule, BULL_QUEUES, RedisConfig } from '@ets/config';
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
-import { BULL_QUEUES, RedisConfig } from '@ets/config';
 import { OrderProcessor } from './order.processor';
 import { HttpModule } from '@nestjs/axios';
 import { YaDirectProcessor } from './ya-direct.processor';
 import { CronService } from './cron.service';
 import { ScheduleModule } from '@nestjs/schedule';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
-import { microOrmConfigDev } from '@ets/db-config';
+import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
 import {
 	BitrixService,
 	LeadService,
@@ -26,11 +26,18 @@ import { MailerModule } from '@nestjs-modules/mailer';
 import { MailerConfig } from '@ets/config';
 import { CallProcessor } from './call.processor';
 import { HitProcessor } from './hit.processor';
+import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 
 @Module({
 	imports: [
+		configModule,
 		ServiceModule,
-		MikroOrmModule.forRoot(microOrmConfigDev),
+		MikroOrmModule.forRootAsync({
+			driver: PostgreSqlDriver,
+			imports: [DataBaseModule],
+			inject: [DatabaseConfig],
+			useFactory: (dbConfig: DatabaseConfig) => dbConfig.mikroOrmOptions(),
+		}),
 		MailerModule.forRoot({
 			transport: {
 				host: MailerConfig.host,

@@ -1,20 +1,27 @@
+import { configModule, BULL_QUEUES, RedisConfig, TelegramToken } from '@ets/config';
 import { Module } from '@nestjs/common';
 import { TelegramService } from './telegram.service';
 import { TelegrafModule } from 'nestjs-telegraf';
 import { TelegramUpdate } from './telegram.update';
 import { BullModule } from '@nestjs/bullmq';
-import { BULL_QUEUES, RedisConfig, TelegramToken } from '@ets/config';
 import { Telegraf } from 'telegraf';
+import { DatabaseConfig, DataBaseModule } from '@ets/db-config';
 import { TelegramProcessor } from './telegram.processor';
 import { ServiceModule } from '@ets/service';
 import { HttpModule } from '@nestjs/axios';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
-import { microOrmConfigDev } from '@ets/db-config';
+import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 
 @Module({
 	imports: [
+		configModule,
 		HttpModule,
-		MikroOrmModule.forRoot(microOrmConfigDev),
+		MikroOrmModule.forRootAsync({
+			driver: PostgreSqlDriver,
+			imports: [DataBaseModule],
+			inject: [DatabaseConfig],
+			useFactory: (dbConfig: DatabaseConfig) => dbConfig.mikroOrmOptions(),
+		}),
 		BullModule.forRoot({
 			connection: {
 				...RedisConfig,

@@ -1,8 +1,8 @@
+import { configModule, RedisConfig, BULL_QUEUES } from '@ets/config';
+import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
-import { RedisConfig, BULL_QUEUES } from '@ets/config';
 import { MikroOrmMiddleware, MikroOrmModule } from '@mikro-orm/nestjs';
-import { microOrmConfigDev } from '@ets/db-config';
 import { UserController } from './controller/user.controller';
 import { CallProviderController } from './controller/call-provider.controller';
 import { UserExtController } from './controller/user-ext.controller';
@@ -55,12 +55,19 @@ import { CompanyLoader } from './services/company.loader';
 import { UserLoader } from './services/user.loader';
 import { AccountLoader } from './services/account.loader';
 import { ContractorLoader } from './services/contractor.loader';
+import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 
 @Module({
 	imports: [
+		configModule,
 		HttpModule,
 		ScheduleModule.forRoot(),
-		MikroOrmModule.forRoot(microOrmConfigDev),
+		MikroOrmModule.forRootAsync({
+			driver: PostgreSqlDriver,
+			imports: [DataBaseModule],
+			inject: [DatabaseConfig],
+			useFactory: (dbConfig: DatabaseConfig) => dbConfig.mikroOrmOptions(),
+		}),
 		ServiceModule,
 		PrometheusModule,
 		GraphQLModule.forRoot<ApolloDriverConfig>({

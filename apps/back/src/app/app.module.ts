@@ -1,4 +1,4 @@
-import { configModule, RedisConfig, BULL_QUEUES } from '@ets/config';
+import { configModule, BULL_QUEUES, EnvConfigModule, CoreConfig } from '@ets/config';
 import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
@@ -60,6 +60,7 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 @Module({
 	imports: [
 		configModule,
+		EnvConfigModule,
 		HttpModule,
 		ScheduleModule.forRoot(),
 		MikroOrmModule.forRootAsync({
@@ -89,10 +90,17 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 			secret: jwtConstants.secret,
 			signOptions: { expiresIn: '1h' },
 		}),
-		BullModule.forRoot({
-			connection: {
-				...RedisConfig,
-			},
+		BullModule.forRootAsync({
+			imports: [EnvConfigModule],
+			inject: [CoreConfig],
+			useFactory: (coreConfig: CoreConfig) => ({
+				connection: {
+					host: coreConfig.redisHost,
+					port: coreConfig.redisPort,
+					password: coreConfig.redisPassword,
+					username: coreConfig.redisUsername,
+				},
+			}),
 		}),
 		BullModule.registerQueue({
 			name: 'TELEGRAM',

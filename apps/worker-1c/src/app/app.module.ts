@@ -1,4 +1,4 @@
-import { configModule, BULL_QUEUES, RedisConfig } from '@ets/config';
+import { configModule, BULL_QUEUES, EnvConfigModule, CoreConfig } from '@ets/config';
 import { DatabaseConfig, DataBaseModule } from '@ets/db-config';
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
@@ -14,6 +14,7 @@ import { OneSOffersProcessor } from './1c-offers.processor';
 @Module({
 	imports: [
 		configModule,
+		EnvConfigModule,
 		ServiceModule,
 		HttpModule,
 		ScheduleModule.forRoot(),
@@ -24,10 +25,17 @@ import { OneSOffersProcessor } from './1c-offers.processor';
 			useFactory: (dbConfig: DatabaseConfig) => dbConfig.mikroOrmOptions(),
 		}),
 
-		BullModule.forRoot({
-			connection: {
-				...RedisConfig,
-			},
+		BullModule.forRootAsync({
+			imports: [EnvConfigModule],
+			inject: [CoreConfig],
+			useFactory: (coreConfig: CoreConfig) => ({
+				connection: {
+					host: coreConfig.redisHost,
+					port: coreConfig.redisPort,
+					password: coreConfig.redisPassword,
+					username: coreConfig.redisUsername,
+				},
+			}),
 		}),
 		BullModule.registerQueue({
 			name: BULL_QUEUES.ONE_S,

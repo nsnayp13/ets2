@@ -3,6 +3,7 @@
  * This is only a minimal backend to get started.
  */
 
+import { CoreConfig } from '@ets/config';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import basicAuth from 'express-basic-auth';
@@ -21,6 +22,8 @@ console.log('envFile', envFile);
 
 async function bootstrap() {
 	const app = await NestFactory.create(AppModule);
+
+	const coreConfig = app.get<CoreConfig>(CoreConfig);
 
 	const allowedOrigins = [
 		'https://etsgroup.ru',
@@ -79,8 +82,7 @@ async function bootstrap() {
 		);
 	}
 
-	console.log('process.env.PORT', process.env.PORT);
-	// console.log('environment.port', environment.PORT);
+	console.log('process.env.PORT', coreConfig.portBack);
 
 	const config = new DocumentBuilder()
 		.setTitle('ETS API')
@@ -97,10 +99,12 @@ async function bootstrap() {
 
 	SwaggerModule.setup('swagger', app, document, { useGlobalPrefix: true });
 
-	const port = process.env.PORT || 3000;
+	const port = coreConfig.portBack;
 
 	await app.listen(port);
-	Logger.log(`🚀 Application is running on: http://localhost:${port}/${globalPrefix}`);
+	Logger.log(
+		`🚀 ${coreConfig.env} Application is running on: http://localhost:${port}/${globalPrefix}`,
+	);
 }
 
 bootstrap();

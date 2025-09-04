@@ -1,17 +1,26 @@
+import { configModule, EnvConfigModule, BULL_QUEUES, CoreConfig } from '@ets/config';
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { BullMQAdapter } from '@bull-board/api/bullMQAdapter';
-import { BULL_QUEUES, RedisConfig } from '@ets/config';
 import { BullBoardModule } from '@bull-board/nestjs';
 import { ExpressAdapter } from '@bull-board/express';
 const basicAuth = require('express-basic-auth');
 
 @Module({
 	imports: [
-		BullModule.forRoot({
-			connection: {
-				...RedisConfig,
-			},
+		configModule,
+		EnvConfigModule,
+		BullModule.forRootAsync({
+			imports: [EnvConfigModule],
+			inject: [CoreConfig],
+			useFactory: (coreConfig: CoreConfig) => ({
+				connection: {
+					host: coreConfig.redisHost,
+					port: coreConfig.redisPort,
+					password: coreConfig.redisPassword,
+					username: coreConfig.redisUsername,
+				},
+			}),
 		}),
 		BullModule.registerQueue(
 			{ name: BULL_QUEUES.YADIRECT },

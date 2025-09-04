@@ -17,6 +17,14 @@ export function app(): express.Express {
 	server.set('view engine', 'html');
 	server.set('views', browserDistFolder);
 
+	server.get('/health', (req, res) => {
+		res.status(200).json({
+			status: 'ok',
+			timestamp: new Date().toISOString(),
+			uptime: process.uptime(),
+		});
+	});
+
 	// Example Express Rest API endpoints
 	// server.get('/api/**', (req, res) => { });
 	// Serve static files from /browser

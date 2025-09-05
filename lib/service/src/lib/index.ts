@@ -262,6 +262,8 @@ export * from './user-ext/user-ext.entity';
 export * from './user-ext/user-ext.service';
 export * from './user-ext/user-ext.mapper';
 
+export * from './telegram/telegram.service';
+
 // Utils
 export * from './utils/period.service';
 
@@ -298,3 +300,4 @@ export * from './odata/models/odata-register.response.model';
 // dataloader
 export * from './graphql/data-preloader.service';
 export * from './graphql/decorators/preloadable.decorator';
+export * from './utils/number-format.utils';

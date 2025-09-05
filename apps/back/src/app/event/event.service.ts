@@ -17,6 +17,7 @@ export class EventService {
 		@InjectQueue(BULL_QUEUES.HIT) private hitQueue: Queue,
 		@InjectQueue(BULL_QUEUES.CALLS) private callsQueue: Queue,
 		@InjectQueue(BULL_QUEUES.ACCOUNT) private accountQueue: Queue,
+		@InjectQueue(BULL_QUEUES.ORDERS) private orderQueue: Queue,
 	) {}
 
 	async processEvent(eventDto: EventDto): Promise<EventDto> {
@@ -72,10 +73,8 @@ export class EventService {
 	private async processOrderEvent(eventDto: EventDto): Promise<void> {
 		console.log('Processing Order event:', eventDto.payload);
 
-		await this.eventsQueue.add('order', eventDto, {
-			removeOnComplete: {
-				age: 3600 * 24 * 30,
-			},
+		await this.orderQueue.add('ORDER', eventDto, {
+			removeOnComplete: { count: 100 },
 		});
 	}
 

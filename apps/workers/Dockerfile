@@ -69,6 +69,6 @@ CMD ["node", "dist/main.js"]
 
 
 # Команды на сборку, теггирование lastest и публикацию на registry.gitlab
-# docker build -f Dockerfile.workers -t ets-workers:latest .
+# docker build -f apps/workers/Dockerfile -t ets-workers:latest .
 # docker tag ets-workers:latest registry.gitlab.com/nikaglichev/ets/ets-workers:latest
 # docker push registry.gitlab.com/nikaglichev/ets/ets-workers:latest

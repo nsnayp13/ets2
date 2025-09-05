@@ -14,7 +14,7 @@ WORKDIR /app
 COPY . .
 
 # Установка только source и back workspaces (включая devDependencies для сборки)
-RUN yarn workspaces focus @ets/source @ets/back 
+RUN yarn workspaces focus @ets/source @ets/back
 
 # Сборка приложения back через NX
 RUN yarn nx build back --configuration=production
@@ -65,4 +65,8 @@ ENV NODE_ENV=production
 EXPOSE 3000
 
 # Команда запуска
-CMD ["node", "dist/main.js"] 
+CMD ["node", "dist/main.js"]
+# Команды на сборку, теггирование lastest и публикацию на registry.gitlab
+# docker build -f apps/back/Dockerfile -t ets-back:latest .
+# docker tag ets-back:latest registry.gitlab.com/nikaglichev/ets/ets-back:latest
+# docker push registry.gitlab.com/nikaglichev/ets/ets-back:latest

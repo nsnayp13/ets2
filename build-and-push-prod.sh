@@ -23,7 +23,7 @@ docker build -f apps/front/Dockerfile -t "$PROJECT_NAME-front:latest" .
 docker build -f apps/back/Dockerfile -t "$PROJECT_NAME-back:latest" .
 docker build -f apps/workers/Dockerfile -t "$PROJECT_NAME-workers:latest" .
 docker build -f apps/bull-board/Dockerfile -t "$PROJECT_NAME-bull-board:latest" .
-docker build -f apps/telegram/Dockerfiletelegram -t "$PROJECT_NAME-telegram:latest" .
+docker build -f apps/telegram/Dockerfile -t "$PROJECT_NAME-telegram:latest" .
 docker build -f apps/worker-1c/Dockerfile -t "$PROJECT_NAME-worker-1c:latest" .
 docker build -f apps/worker-avito/Dockerfile -t "$PROJECT_NAME-worker-avito:latest" .
 

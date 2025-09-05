@@ -1,4 +1,4 @@
-import { configModule, BULL_QUEUES, RedisConfig, TelegramToken } from '@ets/config';
+import { configModule, CoreConfig, EnvConfigModule, BULL_QUEUES } from '@ets/config';
 import { Module } from '@nestjs/common';
 import { TelegramService } from './telegram.service';
 import { TelegrafModule } from 'nestjs-telegraf';
@@ -11,10 +11,14 @@ import { ServiceModule } from '@ets/service';
 import { HttpModule } from '@nestjs/axios';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
+import { TelegramConfigModule } from './telegram.config.module';
+import { TelegramConfig } from './telegram.config';
 
 @Module({
 	imports: [
 		configModule,
+		EnvConfigModule,
+		TelegramConfigModule,
 		HttpModule,
 		MikroOrmModule.forRootAsync({
 			driver: PostgreSqlDriver,
@@ -22,10 +26,17 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 			inject: [DatabaseConfig],
 			useFactory: (dbConfig: DatabaseConfig) => dbConfig.mikroOrmOptions(),
 		}),
-		BullModule.forRoot({
-			connection: {
-				...RedisConfig,
-			},
+		BullModule.forRootAsync({
+			imports: [EnvConfigModule],
+			inject: [CoreConfig],
+			useFactory: (coreConfig: CoreConfig) => ({
+				connection: {
+					host: coreConfig.redisHost,
+					port: coreConfig.redisPort,
+					password: coreConfig.redisPassword,
+					username: coreConfig.redisUsername,
+				},
+			}),
 		}),
 
 		BullModule.registerQueue({
@@ -34,19 +45,20 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 
 		ServiceModule,
 
-		TelegrafModule.forRoot({
-			token: TelegramToken,
-			// include: [TelegramModule],
+		TelegrafModule.forRootAsync({
+			imports: [TelegramConfigModule],
+			inject: [TelegramConfig],
+			useFactory: (telegramConfig: TelegramConfig) => ({
+				token: telegramConfig.token,
+			}),
 		}),
 	],
 	providers: [
 		{
 			provide: Telegraf,
-			useFactory: () => {
-				return new Telegraf(TelegramToken);
-			},
+			inject: [TelegramConfig],
+			useFactory: (telegramConfig: TelegramConfig) => new Telegraf(telegramConfig.token),
 		},
-
 		TelegramService,
 		TelegramUpdate,
 		TelegramProcessor,

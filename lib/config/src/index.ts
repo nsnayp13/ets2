@@ -1,4 +1,3 @@
-export * from './lib/config';
 export * from './lib/env/core.config';
 export * from './lib/env/mailer.config';
 export * from './lib/env/ftp.config';

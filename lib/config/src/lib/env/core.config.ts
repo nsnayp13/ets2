@@ -53,6 +53,14 @@ export class CoreConfig {
 	)
 	portWorkerAvito: number = Number(this.configService.get('PORT_WORKER_AVITO'));
 
+	@IsNumber(
+		{},
+		{
+			message: 'Set Env variable PORT_TELEGRAM, example: 3000',
+		},
+	)
+	portTelegram: number = Number(this.configService.get('PORT_TELEGRAM'));
+
 	@IsEnum(Environments, {
 		message:
 			'Set correct NODE_ENV value, available values: ' +

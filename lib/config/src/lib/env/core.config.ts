@@ -58,19 +58,19 @@ export class CoreConfig {
 			'Set correct NODE_ENV value, available values: ' +
 			configValidationUtility.getEnumValues(Environments).join(', '),
 	})
-	env: string = this.configService.get('NODE_ENV');
+	env: string = this.configService.get<string>('NODE_ENV') ?? '';
 
 	@IsNotEmpty()
-	redisHost: string = String(this.configService.get('REDIS_HOST'));
+	redisHost: string = this.configService.get<string>('REDIS_HOST') ?? '';
 
 	@IsNumber()
-	redisPort: number = Number(this.configService.get('REDIS_PORT'));
+	redisPort: number = Number(this.configService.get<string>('REDIS_PORT') ?? '');
 
 	@IsNotEmpty()
-	redisPassword: string = String(this.configService.get('REDIS_PASSWORD'));
+	redisPassword: string = this.configService.get<string>('REDIS_PASSWORD') ?? '';
 
 	@IsNotEmpty()
-	redisUsername: string = String(this.configService.get('REDIS_USERNAME'));
+	redisUsername: string = this.configService.get<string>('REDIS_USERNAME') ?? '';
 
 	constructor(private configService: ConfigService<any, true>) {
 		configValidationUtility.validateConfig(this);

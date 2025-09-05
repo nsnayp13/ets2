@@ -11,6 +11,7 @@ import { ContactPhoneEntity } from '../entity/contact-phone.entity';
 import { parseProviderDate } from '../utils/date.utils';
 import { FtpService } from 'nestjs-ftp';
 import * as https from 'https';
+import { FtpConfig } from '@ets/config';
 
 @Injectable()
 export class CallService {
@@ -27,6 +28,7 @@ export class CallService {
 		@InjectRepository(ClientEntity) private clientRepo: EntityRepository<ClientEntity>,
 		@InjectRepository(AccountEntity) private accountRepo: EntityRepository<AccountEntity>,
 		private readonly ftpService: FtpService,
+		private readonly ftpConfig: FtpConfig,
 	) {}
 
 	/**
@@ -263,7 +265,7 @@ export class CallService {
 			call.phoneNumber +
 			'.mp3';
 
-		const rawAddress = process.env.FTP_CALL_RECORDS_ADDRESS || '';
+		const rawAddress = this.ftpConfig.rawAddress;
 		let ftpUrl: URL | null = null;
 		try {
 			ftpUrl = new URL(/:\/\//.test(rawAddress) ? rawAddress : `ftp://${rawAddress}`);

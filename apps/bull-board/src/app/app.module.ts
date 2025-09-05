@@ -4,12 +4,15 @@ import { BullModule } from '@nestjs/bullmq';
 import { BullMQAdapter } from '@bull-board/api/bullMQAdapter';
 import { BullBoardModule } from '@bull-board/nestjs';
 import { ExpressAdapter } from '@bull-board/express';
+import { BullBoardConfig } from '../config/bull-board.config';
+import { BullBoardConfigModule } from '../config/bull-board-config.module';
 const basicAuth = require('express-basic-auth');
 
 @Module({
 	imports: [
 		configModule,
 		EnvConfigModule,
+		BullBoardConfigModule,
 		BullModule.forRootAsync({
 			imports: [EnvConfigModule],
 			inject: [CoreConfig],
@@ -37,12 +40,16 @@ const basicAuth = require('express-basic-auth');
 			{ name: BULL_QUEUES.ONE_S_OFFERS_PROCESSING },
 			{ name: BULL_QUEUES.NOTIFICATIONS },
 		),
-		BullBoardModule.forRoot({
-			route: '/queues',
-			adapter: ExpressAdapter,
-			middleware: basicAuth({
-				challenge: true,
-				users: { sadmin: '45UnEtPw21' },
+		BullBoardModule.forRootAsync({
+			imports: [EnvConfigModule, BullBoardConfigModule],
+			inject: [BullBoardConfig],
+			useFactory: (bullBoardConfig: BullBoardConfig) => ({
+				route: '/queues',
+				adapter: ExpressAdapter,
+				middleware: basicAuth({
+					challenge: true,
+					users: { [bullBoardConfig.bullBoardUser]: bullBoardConfig.bullBoardPassword },
+				}),
 			}),
 		}),
 		BullBoardModule.forFeature(
@@ -101,5 +108,6 @@ const basicAuth = require('express-basic-auth');
 			},
 		),
 	],
+	providers: [BullBoardConfig],
 })
 export class AppModule {}

@@ -2,15 +2,15 @@ import { Injectable } from '@nestjs/common';
 
 import { JwtService as JwtServiceNest } from '@nestjs/jwt';
 import { EntityManager } from '@mikro-orm/postgresql';
-
-import { jwtConstants } from './constants';
 import { AccountEntity, JwtRefreshTokenEntity } from '@ets/service';
+import { JwtConfig } from './jwt.config';
 
 @Injectable()
 export class JwtService {
 	constructor(
 		private readonly em: EntityManager,
 		private jwtServiceNest: JwtServiceNest,
+		private jwtConfig: JwtConfig,
 	) {}
 
 	async pairCreate(account: AccountEntity) {
@@ -25,7 +25,7 @@ export class JwtService {
 		refreshToken.account = account;
 		refreshToken.token = this.jwtServiceNest.sign(
 			{ id: account.id, email: account.email },
-			{ expiresIn: jwtConstants.refreshTtlMin, secret: jwtConstants.secret },
+			{ expiresIn: this.jwtConfig.refreshTtlMin, secret: this.jwtConfig.secret },
 		);
 		await this.em.persistAndFlush(refreshToken);
 		return refreshToken.token;
@@ -34,7 +34,7 @@ export class JwtService {
 	jwtAccessCreate(payload: { id: number; email: string }) {
 		return this.jwtServiceNest.sign(
 			{ ...payload },
-			{ expiresIn: jwtConstants.accessTtlMin, secret: jwtConstants.secret },
+			{ expiresIn: this.jwtConfig.accessTtlMin, secret: this.jwtConfig.secret },
 		);
 	}
 

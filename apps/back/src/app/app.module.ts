@@ -1,4 +1,4 @@
-import { configModule, BULL_QUEUES, EnvConfigModule, CoreConfig } from '@ets/config';
+import { configModule, BULL_QUEUES, EnvConfigModule, CoreConfig, Environments } from '@ets/config';
 import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
@@ -38,7 +38,8 @@ import { DepartmentController } from './controller/department.controller';
 import { WorkTimeController } from './controller/work-time.controller';
 import { AuthService } from './jwt/auth.service';
 import { JwtModule } from '@nestjs/jwt';
-import { jwtConstants } from './jwt/constants';
+import { JwtConfig } from './jwt/jwt.config';
+import { JwtConfigModule } from './jwt/jwt.config.module';
 import { JwtService } from './jwt/jwt.service';
 import { AppGateway } from './app.gateway';
 import { GraphQLContextInterceptor } from './graphql-context.interceptor';
@@ -61,6 +62,7 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 	imports: [
 		configModule,
 		EnvConfigModule,
+		JwtConfigModule,
 		HttpModule,
 		ScheduleModule.forRoot(),
 		MikroOrmModule.forRootAsync({
@@ -71,24 +73,32 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 		}),
 		ServiceModule,
 		PrometheusModule,
-		GraphQLModule.forRoot<ApolloDriverConfig>({
+		GraphQLModule.forRootAsync<ApolloDriverConfig>({
 			driver: ApolloDriver,
-			autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
-			sortSchema: true,
-			path: '/api/graphql',
-			context: ({ req, res }) => {
-				return {
-					req,
-					res,
-				};
-			},
-			playground: process.env.NODE_ENV === 'development',
-			introspection: process.env.NODE_ENV === 'development',
+			imports: [EnvConfigModule],
+			inject: [CoreConfig],
+			useFactory: (coreConfig: CoreConfig) => ({
+				autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
+				sortSchema: true,
+				path: '/api/graphql',
+				context: ({ req, res }) => {
+					return {
+						req,
+						res,
+					};
+				},
+				playground: coreConfig.env === Environments.DEVELOPMENT,
+				introspection: coreConfig.env === Environments.DEVELOPMENT,
+			}),
 		}),
-		JwtModule.register({
-			global: true,
-			secret: jwtConstants.secret,
-			signOptions: { expiresIn: '1h' },
+		JwtModule.registerAsync({
+			imports: [EnvConfigModule, JwtConfigModule],
+			inject: [JwtConfig],
+			useFactory: (jwtConfig: JwtConfig) => ({
+				global: true,
+				secret: jwtConfig.secret,
+				signOptions: { expiresIn: '1h' },
+			}),
 		}),
 		BullModule.forRootAsync({
 			imports: [EnvConfigModule],

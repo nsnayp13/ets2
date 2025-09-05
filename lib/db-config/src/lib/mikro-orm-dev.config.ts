@@ -10,19 +10,19 @@ import { configValidationUtility } from '@ets/config';
 @Injectable()
 export class DatabaseConfig {
 	@IsNotEmpty()
-	host: string = String(this.configService.get('CFG_DB_HOST'));
+	host: string = this.configService.get<string>('CFG_DB_HOST') ?? '';
 
 	@IsNumber()
-	port: number = Number(this.configService.get('CFG_DB_PORT'));
+	port: number = Number(this.configService.get<string>('CFG_DB_PORT') ?? '');
 
 	@IsNotEmpty()
-	username: string = String(this.configService.get('CFG_DB_USERNAME'));
+	username: string = this.configService.get<string>('CFG_DB_USERNAME') ?? '';
 
 	@IsNotEmpty()
-	password: string = String(this.configService.get('CFG_DB_PASSWORD'));
+	password: string = this.configService.get<string>('CFG_DB_PASSWORD') ?? '';
 
 	@IsNotEmpty()
-	dbName: string = String(this.configService.get('CFG_DB_DATABASE'));
+	dbName: string = this.configService.get<string>('CFG_DB_DATABASE') ?? '';
 
 	constructor(private configService: ConfigService) {
 		configValidationUtility.validateConfig(this);
@@ -45,7 +45,7 @@ export class DatabaseConfig {
 				max: 100,
 			},
 			metadataProvider: ReflectMetadataProvider,
-			debug: this.configService.get('NODE_ENV') === 'development',
+			debug: this.configService.get<string>('NODE_ENV') === 'development',
 		};
 	}
 }

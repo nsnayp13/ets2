@@ -92,11 +92,13 @@ export class ProductResolver {
 		}));
 	}
 
+	// добавить type в hit
 	@Query(() => [ProductSearch])
 	async productSearch(
 		@AccountCtx() account: AccountEntity,
 		@Args('query') query: string,
 		@Args('brand', { nullable: true }) brand?: string,
+		@Args('type', { nullable: true }) type?: number,
 	): Promise<ProductSearch[]> {
 		const qb = this.productQb
 			.create()
@@ -115,6 +117,7 @@ export class ProductResolver {
 		hit.account = account;
 		hit.text = query;
 		hit.dateCreate = new Date();
+		hit.type = type;
 		await this.em.persistAndFlush(hit);
 
 		const res: ProductSearch[] = [];
@@ -174,6 +177,7 @@ export class ProductResolver {
 	async productSearchByPartNumbers(
 		@AccountCtx() account: AccountEntity,
 		@Args('items', { type: () => [PartNumberSearchInput] }) items: PartNumberSearchInput[],
+		@Args('type', { nullable: true }) type?: number,
 	): Promise<PartNumberSearchResult[]> {
 		const results: PartNumberSearchResult[] = [];
 
@@ -194,6 +198,7 @@ export class ProductResolver {
 			const hit = new HitEntity();
 			hit.account = account;
 			hit.text = item.part_number;
+			hit.type = type;
 			hit.dateCreate = new Date();
 			await this.em.persistAndFlush(hit);
 

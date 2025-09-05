@@ -1,5 +1,5 @@
-export * from './lib/product/product.fields';
-export * from './lib/product/product.dto';
+// export * from './lib/product/product.fields';
+// export * from './lib/product/product.dto';
 
 export * from './lib/user.types';
 export * from './lib/user-ext.types';

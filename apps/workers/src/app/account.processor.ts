@@ -7,7 +7,7 @@ import { Job } from 'bullmq';
 import { Process } from '@nestjs/bull';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import type { EmailMessage } from './email.processor';
+import type { EmailMessage } from './notification.processor';
 import { WORKERS_PROCESS_NAMES } from './enums/process-names.enum';
 
 @Processor(BULL_QUEUES.ACCOUNT)

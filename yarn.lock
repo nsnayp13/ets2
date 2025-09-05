@@ -3909,6 +3909,7 @@ __metadata:
     keyv: "npm:^4.5.4"
     lodash: "npm:^4.17.21"
     moment: "npm:^2.30.1"
+    nestjs-ftp: "npm:^0.1.13"
     nestjs-telegraf: "npm:^2.8.1"
     passport: "npm:^0.7.0"
     passport-jwt: "npm:^4.0.1"
@@ -3916,7 +3917,6 @@ __metadata:
     prom-client: "npm:^15.1.3"
     reflect-metadata: "npm:^0.1.13"
     rxjs: "npm:^7.8.0"
-    socket.io-client: "npm:^4.8.1"
     telegraf: "npm:^4.16.3"
     ts-jest: "npm:^29.1.0"
     ts-node: "npm:10.9.1"
@@ -3947,6 +3947,7 @@ __metadata:
     express-basic-auth: "npm:^1.2.1"
     jest: "npm:^29.7.0"
     jest-environment-node: "npm:^29.7.0"
+    nestjs-ftp: "npm:^0.1.13"
     reflect-metadata: "npm:^0.1.13"
     rxjs: "npm:^7.8.0"
     ts-jest: "npm:^29.1.0"
@@ -4014,14 +4015,17 @@ __metadata:
     autoprefixer: "npm:^10.4.0"
     echarts: "npm:^5.6.0"
     esbuild-visualizer: "npm:^0.6.0"
+    graphql: "npm:^16.10.0"
     jasmine-marbles: "npm:~0.9.1"
     jest-preset-angular: "npm:~14.4.0"
     lucide-angular: "npm:^0.475.0"
+    moment: "npm:^2.30.1"
     ngx-echarts: "npm:^20.0.1"
     ngx-mask: "npm:^17.0.0"
     ngx-owl-carousel-o: "npm:^19.0.0"
     postcss: "npm:^8.4.5"
     rxjs: "npm:^7.8.0"
+    socket.io-client: "npm:^4.8.1"
     storybook: "npm:^8.4.6"
     swiper: "npm:^11.2.6"
     tailwind-scrollbar: "npm:^4.0.1"
@@ -4040,7 +4044,6 @@ __metadata:
     "@eslint/js": "npm:^9.8.0"
     "@html-eslint/eslint-plugin": "npm:^0.33.0"
     "@html-eslint/parser": "npm:^0.33.0"
-    "@nestjs/config": "npm:^4.0.2"
     "@nx/devkit": "npm:19.8.4"
     "@nx/eslint": "npm:20.3.2"
     "@nx/eslint-plugin": "npm:20.3.2"
@@ -4104,6 +4107,7 @@ __metadata:
     eslint-plugin-nestjs: "npm:^1.2.3"
     jest: "npm:^29.7.0"
     jest-environment-node: "npm:^29.7.0"
+    nestjs-ftp: "npm:^0.1.13"
     nestjs-telegraf: "npm:^2.8.1"
     reflect-metadata: "npm:^0.1.13"
     rxjs: "npm:^7.8.0"
@@ -4167,6 +4171,7 @@ __metadata:
     eslint-plugin-nestjs: "npm:^1.2.3"
     jest: "npm:^29.7.0"
     jest-environment-node: "npm:^29.7.0"
+    nestjs-ftp: "npm:^0.1.13"
     reflect-metadata: "npm:^0.1.13"
     rxjs: "npm:^7.8.0"
     ts-jest: "npm:^29.1.0"
@@ -7095,20 +7100,6 @@ __metadata:
     class-validator:
       optional: true
   checksum: 10c0/2a61291e229047bb300a4c9e49d9e23fa3f869baadbdfcdff512d2c3f99d39bde8e8bc8ec23031a202560f54f35ecb4b5ae48e1bd66e228cfe53542f471d0f31
-  languageName: node
-  linkType: hard
-
-"@nestjs/config@npm:^4.0.2":
-  version: 4.0.2
-  resolution: "@nestjs/config@npm:4.0.2"
-  dependencies:
-    dotenv: "npm:16.4.7"
-    dotenv-expand: "npm:12.0.1"
-    lodash: "npm:4.17.21"
-  peerDependencies:
-    "@nestjs/common": ^10.0.0 || ^11.0.0
-    rxjs: ^7.1.0
-  checksum: 10c0/549bc8d784f68742c8020954be250639cd8d37a0dd233d01ebe511f67268e5fd109ffb1ae546ca9792a8484ef4cbb79374ae7e2a9587f59b13db1e9a16d443d6
   languageName: node
   linkType: hard
 
@@ -15578,28 +15569,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dotenv-expand@npm:12.0.1":
-  version: 12.0.1
-  resolution: "dotenv-expand@npm:12.0.1"
-  dependencies:
-    dotenv: "npm:^16.4.5"
-  checksum: 10c0/51996bfa670073d7a441b8fbed26ac991026fba2c05e9a937a898ce7d2a2e7166f7b6ec4eb8879e576defb5d1ad399ed1300db8f803d6977577fea55b4d82dac
-  languageName: node
-  linkType: hard
-
 "dotenv-expand@npm:~11.0.6":
   version: 11.0.7
   resolution: "dotenv-expand@npm:11.0.7"
   dependencies:
     dotenv: "npm:^16.4.5"
   checksum: 10c0/d80b8a7be085edf351270b96ac0e794bc3ddd7f36157912939577cb4d33ba6492ebee349d59798b71b90e36f498d24a2a564fb4aa00073b2ef4c2a3a49c467b1
-  languageName: node
-  linkType: hard
-
-"dotenv@npm:16.4.7, dotenv@npm:~16.4.5":
-  version: 16.4.7
-  resolution: "dotenv@npm:16.4.7"
-  checksum: 10c0/be9f597e36a8daf834452daa1f4cc30e5375a5968f98f46d89b16b983c567398a330580c88395069a77473943c06b877d1ca25b4afafcdd6d4adb549e8293462
   languageName: node
   linkType: hard
 
@@ -15614,6 +15589,13 @@ __metadata:
   version: 16.6.1
   resolution: "dotenv@npm:16.6.1"
   checksum: 10c0/15ce56608326ea0d1d9414a5c8ee6dcf0fffc79d2c16422b4ac2268e7e2d76ff5a572d37ffe747c377de12005f14b3cc22361e79fc7f1061cce81f77d2c973dc
+  languageName: node
+  linkType: hard
+
+"dotenv@npm:~16.4.5":
+  version: 16.4.7
+  resolution: "dotenv@npm:16.4.7"
+  checksum: 10c0/be9f597e36a8daf834452daa1f4cc30e5375a5968f98f46d89b16b983c567398a330580c88395069a77473943c06b877d1ca25b4afafcdd6d4adb549e8293462
   languageName: node
   linkType: hard
 

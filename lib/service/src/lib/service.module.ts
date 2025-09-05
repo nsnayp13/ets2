@@ -68,6 +68,9 @@ import { EnvConfigModule, FtpConfig } from '@ets/config';
 import { CallService } from './call/call.service';
 import { LeadService } from './client/lead/lead.service';
 import { ClientStatService } from './client/stat/client-stat.service';
+import { TelegramToken } from '@ets/config';
+import { TelegramService } from './telegram/telegram.service';
+import { Telegraf } from 'telegraf';
 
 const repositories = [
 	{
@@ -149,8 +152,16 @@ const repositories = [
 
 		OfferFacade,
 		DataPreloaderService,
+		TelegramService,
 
 		...repositories,
+
+		{
+			provide: Telegraf,
+			useFactory: () => {
+				return new Telegraf(TelegramToken);
+			},
+		},
 	],
 	exports: [
 		MikroOrmModule,
@@ -210,6 +221,7 @@ const repositories = [
 		OfferFacade,
 
 		DataPreloaderService,
+		TelegramService,
 
 		...repositories.map(repo => repo.provide),
 	],

@@ -12,6 +12,7 @@
 		"@nestjs/platform-express": "^10.0.2",
 		"@nestjs/schedule": "^4.1.0",
 		"bullmq": "^5.12.11",
+		"nestjs-ftp": "^0.1.13",
 		"reflect-metadata": "^0.1.13",
 		"rxjs": "^7.8.0"
 	},

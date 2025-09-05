@@ -13,11 +13,11 @@ WORKDIR /app
 # Копирование всего проекта
 COPY . .
 
-# Установка только source и bull-board workspaces (включая devDependencies для сборки)
-RUN yarn workspaces focus @ets/source @ets/bull-board 
+# Установка только source и front workspaces (включая devDependencies для сборки)
+RUN yarn workspaces focus @ets/source @ets/front 
 
-# Сборка приложения bull-board через NX
-RUN yarn nx build bull-board --configuration=production
+# Сборка приложения front через NX
+RUN yarn nx build front --configuration=production
 
 # Этап продакшена
 FROM node:22-alpine AS production
@@ -33,37 +33,43 @@ WORKDIR /app
 
 # Создание пользователя для безопасности
 RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nestjs -u 1001
+    adduser -S angular -u 1001
 
-# Копирование файлов зависимостей
+# Копирование файлов зависимостей и yarn конфигурации
 COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/yarn.lock ./
 COPY --from=builder /app/.yarnrc.yml ./
-COPY --from=builder /app/apps/bull-board/package.json ./apps/bull-board/
-
+COPY --from=builder /app/.yarn ./.yarn
+COPY --from=builder /app/apps/front/package.json ./apps/front/
+COPY --from=builder /app/apps/web-components/ ./apps/web-components/
+COPY --from=builder /app/apps/common/ ./apps/common/
 # Смена владельца файлов ПЕРЕД установкой зависимостей
-RUN chown -R nestjs:nodejs /app
+RUN chown -R angular:nodejs /app
 
 # Переключение на непривилегированного пользователя
-USER nestjs
+USER angular
 
 # Установка только production зависимостей для runtime
-RUN yarn workspaces focus @ets/source @ets/bull-board --production && \
+RUN yarn workspaces focus @ets/source @ets/front --production && \
     yarn cache clean
 
-# Копирование собранного приложения
-COPY --from=builder /app/dist/apps/bull-board ./dist
+# Копирование собранного приложения (и browser, и server части)
+COPY --from=builder /app/dist/apps/front ./dist/apps/front
 
 # Копирование конфигурационных файлов (если нужны в runtime)
 COPY --from=builder /app/.prod.env ./
 
 # Установка переменной окружения для production
 ENV NODE_ENV=production
+ENV PORT=4000
 
 # Открытие порта
-EXPOSE 3106
+EXPOSE 4000
 
-# Команда запуска
-CMD ["node", "dist/main.js"]
+# Команда запуска SSR сервера
+CMD ["node", "dist/apps/front/server/server.mjs"]
 
-
+# Команды на сборку, теггирование lastest и публикацию на registry.gitlab
+# docker build -f Dockerfile -t ets-front:latest .
+# docker tag ets-front:latest registry.gitlab.com/nikaglichev/ets/ets-front:latest
+# docker push registry.gitlab.com/nikaglichev/ets/ets-front:latest

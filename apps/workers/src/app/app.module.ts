@@ -22,7 +22,7 @@ import {
 import { BonusProcessor } from './bonus.processor';
 import { OzonProcessor } from './ozon.processor';
 import { AccountProcessor } from './account.processor';
-import { EmailProcessor } from './email.processor';
+import { NotificationProcessor } from './notification.processor';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { CallProcessor } from './call.processor';
 import { HitProcessor } from './hit.processor';
@@ -109,7 +109,7 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 		BonusProcessor,
 		OzonProcessor,
 		AccountProcessor,
-		EmailProcessor,
+		NotificationProcessor,
 		CronService,
 		ProductService,
 		YadirectService,

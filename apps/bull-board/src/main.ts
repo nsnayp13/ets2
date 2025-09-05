@@ -17,6 +17,11 @@ async function bootstrap() {
 	);
 	const globalPrefix = 'bull-board';
 	app.setGlobalPrefix(globalPrefix);
+
+	app.use('/health', (req, res) => {
+		res.json({ status: 'ok', timestamp: new Date().toISOString() });
+	});
+
 	const port = coreConfig.portBullBoard;
 	await app.listen(port);
 	Logger.log(

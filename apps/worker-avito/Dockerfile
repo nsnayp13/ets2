@@ -13,11 +13,11 @@ WORKDIR /app
 # Копирование всего проекта
 COPY . .
 
-# Установка только source и workers workspaces (включая devDependencies для сборки)
-RUN yarn workspaces focus @ets/source @ets/workers @ets/back
+# Установка только source и worker-avito workspaces (включая devDependencies для сборки)
+RUN yarn workspaces focus @ets/source @ets/worker-avito @ets/back
 
-# Сборка приложения workers через NX
-RUN yarn nx build workers --configuration=production
+# Сборка приложения worker-avito через NX
+RUN yarn nx build worker-avito --configuration=production
 
 # Этап продакшена
 FROM node:22-alpine AS production
@@ -40,7 +40,7 @@ COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/yarn.lock ./
 COPY --from=builder /app/.yarnrc.yml ./
 COPY --from=builder /app/.yarn ./.yarn
-COPY --from=builder /app/apps/workers/package.json ./apps/workers/
+COPY --from=builder /app/apps/worker-avito/package.json ./apps/worker-avito/
 COPY --from=builder /app/apps/back/package.json ./apps/back/
 # Смена владельца файлов ПЕРЕД установкой зависимостей
 RUN chown -R nestjs:nodejs /app
@@ -49,11 +49,11 @@ RUN chown -R nestjs:nodejs /app
 USER nestjs
 
 # Установка только production зависимостей для runtime
-RUN yarn workspaces focus @ets/source @ets/workers @ets/back --production && \
+RUN yarn workspaces focus @ets/source @ets/worker-avito @ets/back --production && \
     yarn cache clean
 
 # Копирование собранного приложения
-COPY --from=builder /app/dist/apps/workers ./dist
+COPY --from=builder /app/dist/apps/worker-avito ./dist
 
 # Копирование конфигурационных файлов (если нужны в runtime)
 COPY --from=builder /app/.prod.env ./
@@ -62,13 +62,13 @@ COPY --from=builder /app/.prod.env ./
 ENV NODE_ENV=production
 
 # Открытие порта
-EXPOSE 3030
+EXPOSE 3023
 
 # Команда запуска
 CMD ["node", "dist/main.js"]
 
 
 # Команды на сборку, теггирование lastest и публикацию на registry.gitlab
-# docker build -f Dockerfile.workers -t ets-workers:latest .
-# docker tag ets-workers:latest registry.gitlab.com/nikaglichev/ets/ets-workers:latest
-# docker push registry.gitlab.com/nikaglichev/ets/ets-workers:latest
+# docker build -f Dockerfile.worker-avito -t ets-worker-avito:latest .
+# docker tag ets-worker-avito:latest registry.gitlab.com/nikaglichev/ets/ets-worker-avito:latest
+# docker push registry.gitlab.com/nikaglichev/ets/ets-worker-avito:latest

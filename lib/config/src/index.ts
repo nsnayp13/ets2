@@ -5,3 +5,6 @@ export * from './lib/env-config.module';
 export * from './lib/config-dynamic-module';
 export * from './lib/config-validation.utility';
 export * from './lib/enums/bull-queues.enum';
+export * from './lib/telegram/telegram.config';
+export * from './lib/telegram/telegram.config.module';
+export * from '../../../apps/telegram/src/app/telegram.module';

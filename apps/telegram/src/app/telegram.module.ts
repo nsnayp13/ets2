@@ -1,4 +1,11 @@
-import { configModule, CoreConfig, EnvConfigModule, BULL_QUEUES } from '@ets/config';
+import {
+	configModule,
+	CoreConfig,
+	EnvConfigModule,
+	BULL_QUEUES,
+	TelegramConfigModule,
+	TelegramConfig,
+} from '@ets/config';
 import { Module } from '@nestjs/common';
 import { TelegramService } from './telegram.service';
 import { TelegrafModule } from 'nestjs-telegraf';
@@ -11,8 +18,6 @@ import { ServiceModule } from '@ets/service';
 import { HttpModule } from '@nestjs/axios';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
-import { TelegramConfigModule } from './telegram.config.module';
-import { TelegramConfig } from './telegram.config';
 
 @Module({
 	imports: [

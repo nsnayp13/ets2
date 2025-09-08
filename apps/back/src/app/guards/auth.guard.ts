@@ -13,6 +13,7 @@ import { AccountRepository } from 'lib/service/src/lib/account/account.repositor
 import { TokenEntity } from '@ets/service';
 import { Role } from '../enums/role.enum';
 import { Reflector } from '@nestjs/core';
+import { JwtConfig } from '../jwt/jwt.config';
 
 // Метаданные для ролей
 export const ROLES_KEY = 'roles';
@@ -29,6 +30,7 @@ export class AuthGuard implements CanActivate {
 		private readonly em: EntityManager,
 		private readonly accountRepo: AccountRepository,
 		private readonly reflector: Reflector,
+		private readonly jwtConfig: JwtConfig,
 	) {}
 
 	@CreateRequestContext()
@@ -136,7 +138,7 @@ export class AuthGuard implements CanActivate {
 
 		// === Проверка JWT токена (новый способ) ===
 		const payload = await this.jwtService.verifyAsync(token, {
-			secret: process.env.JWT_SECRET,
+			secret: this.jwtConfig.secret,
 		});
 
 		const accountOrigin = await this.accountRepo.findByIdWithClient(payload.id);

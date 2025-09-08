@@ -1,17 +1,29 @@
+import { configModule, EnvConfigModule, BULL_QUEUES, CoreConfig } from '@ets/config';
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { BullMQAdapter } from '@bull-board/api/bullMQAdapter';
-import { BULL_QUEUES, RedisConfig } from '@ets/config';
 import { BullBoardModule } from '@bull-board/nestjs';
 import { ExpressAdapter } from '@bull-board/express';
+import { BullBoardConfig } from '../config/bull-board.config';
+import { BullBoardConfigModule } from '../config/bull-board-config.module';
 const basicAuth = require('express-basic-auth');
 
 @Module({
 	imports: [
-		BullModule.forRoot({
-			connection: {
-				...RedisConfig,
-			},
+		configModule,
+		EnvConfigModule,
+		BullBoardConfigModule,
+		BullModule.forRootAsync({
+			imports: [EnvConfigModule],
+			inject: [CoreConfig],
+			useFactory: (coreConfig: CoreConfig) => ({
+				connection: {
+					host: coreConfig.redisHost,
+					port: coreConfig.redisPort,
+					password: coreConfig.redisPassword,
+					username: coreConfig.redisUsername,
+				},
+			}),
 		}),
 		BullModule.registerQueue(
 			{ name: BULL_QUEUES.YADIRECT },
@@ -25,13 +37,19 @@ const basicAuth = require('express-basic-auth');
 			{ name: BULL_QUEUES.ACCOUNT },
 			{ name: BULL_QUEUES.OZON },
 			{ name: BULL_QUEUES.ONE_S },
+			{ name: BULL_QUEUES.ONE_S_OFFERS_PROCESSING },
+			{ name: BULL_QUEUES.NOTIFICATIONS },
 		),
-		BullBoardModule.forRoot({
-			route: '/queues',
-			adapter: ExpressAdapter,
-			middleware: basicAuth({
-				challenge: true,
-				users: { sadmin: '45UnEtPw21' },
+		BullBoardModule.forRootAsync({
+			imports: [EnvConfigModule, BullBoardConfigModule],
+			inject: [BullBoardConfig],
+			useFactory: (bullBoardConfig: BullBoardConfig) => ({
+				route: '/queues',
+				adapter: ExpressAdapter,
+				middleware: basicAuth({
+					challenge: true,
+					users: { [bullBoardConfig.bullBoardUser]: bullBoardConfig.bullBoardPassword },
+				}),
 			}),
 		}),
 		BullBoardModule.forFeature(
@@ -80,7 +98,16 @@ const basicAuth = require('express-basic-auth');
 				name: BULL_QUEUES.ONE_S,
 				adapter: BullMQAdapter,
 			},
+			{
+				name: BULL_QUEUES.ONE_S_OFFERS_PROCESSING,
+				adapter: BullMQAdapter,
+			},
+			{
+				name: BULL_QUEUES.NOTIFICATIONS,
+				adapter: BullMQAdapter,
+			},
 		),
 	],
+	providers: [BullBoardConfig],
 })
 export class AppModule {}

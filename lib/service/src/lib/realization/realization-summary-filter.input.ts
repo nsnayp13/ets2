@@ -23,4 +23,10 @@ export class RealizationSummaryFilterInput {
 
 	@Field(() => [Int], { nullable: true })
 	authorIds?: number[];
+
+	@Field(() => [Int], { nullable: true })
+	excludeContractorIds?: number[];
+
+	@Field(() => [Int], { nullable: true })
+	excludeCompanyIds?: number[];
 }

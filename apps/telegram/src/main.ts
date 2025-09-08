@@ -5,17 +5,27 @@
 
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-
 import { TelegramModule } from './app/telegram.module';
+import { CoreConfig } from '@ets/config';
+
 process.env.TZ = 'Europe/Moscow';
 
 async function bootstrap() {
 	const app = await NestFactory.create(TelegramModule);
+
+	const coreConfig = app.get(CoreConfig);
 	const globalPrefix = 'tg';
 	app.setGlobalPrefix(globalPrefix);
-	const port = process.env.PORT || 3010;
+	const port = coreConfig.portTelegram;
+
+	app.use('/health', (req, res) => {
+		res.json({ status: 'ok', timestamp: new Date().toISOString() });
+	});
+
 	await app.listen(port);
-	Logger.log(`🚀 Application is running on: http://localhost:${port}/${globalPrefix}`);
+	Logger.log(
+		`🚀 ${coreConfig.env} Application is running on: http://localhost:${port}/${globalPrefix}`,
+	);
 }
 
 bootstrap();

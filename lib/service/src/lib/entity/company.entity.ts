@@ -6,7 +6,8 @@ import { LoyaltyEntity } from '../loyalty/loyalty.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'company' })
 export class CompanyEntity {
-	@PrimaryKey({ columnType: 'int8' })
+	@PrimaryKey()
+	//({ columnType: 'int8' })
 	id!: number;
 
 	@Property({ length: 6, nullable: false, defaultRaw: 'now()', fieldName: 'dc' })

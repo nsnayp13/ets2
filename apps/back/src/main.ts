@@ -3,24 +3,21 @@
  * This is only a minimal backend to get started.
  */
 
+import { CoreConfig, Environments } from '@ets/config';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import basicAuth from 'express-basic-auth';
 import { AppModule } from './app/app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import * as dotenv from 'dotenv';
 import { writeFileSync } from 'fs';
 import { GraphQLContextInterceptor } from './app/graphql-context.interceptor';
 
 process.env.TZ = 'Europe/Moscow';
 
-const envFile = process.env.NODE_ENV === 'production' ? '.prod.env' : '.env';
-dotenv.config({ path: envFile });
-
-console.log('envFile', envFile);
-
 async function bootstrap() {
 	const app = await NestFactory.create(AppModule);
+
+	const coreConfig = app.get<CoreConfig>(CoreConfig);
 
 	const allowedOrigins = [
 		'https://etsgroup.ru',
@@ -66,7 +63,7 @@ async function bootstrap() {
 	const graphqlInterceptor = app.get(GraphQLContextInterceptor);
 	app.useGlobalInterceptors(graphqlInterceptor);
 
-	if (process.env.NODE_ENV === 'production') {
+	if (coreConfig.env === Environments.PRODUCTION) {
 		app.use(
 			// Paths you want to protect with basic auth
 			'/api/swagger*',
@@ -79,9 +76,6 @@ async function bootstrap() {
 		);
 	}
 
-	console.log('process.env.PORT', process.env.PORT);
-	// console.log('environment.port', environment.PORT);
-
 	const config = new DocumentBuilder()
 		.setTitle('ETS API')
 		.setDescription('The cats API description')
@@ -91,16 +85,18 @@ async function bootstrap() {
 	const document = SwaggerModule.createDocument(app, config);
 
 	// Записываем swagger файл только в development режиме
-	if (process.env.NODE_ENV !== 'production') {
+	if (coreConfig.env !== Environments.PRODUCTION) {
 		writeFileSync('./apps/common/back-swagger.json', JSON.stringify(document, null, 2));
 	}
 
 	SwaggerModule.setup('swagger', app, document, { useGlobalPrefix: true });
 
-	const port = process.env.PORT || 3000;
+	const port = coreConfig.portBack;
 
 	await app.listen(port);
-	Logger.log(`🚀 Application is running on: http://localhost:${port}/${globalPrefix}`);
+	Logger.log(
+		`🚀 ${coreConfig.env} Application is running on: http://localhost:${port}/${globalPrefix}`,
+	);
 }
 
 bootstrap();

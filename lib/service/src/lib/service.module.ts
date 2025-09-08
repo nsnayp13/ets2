@@ -61,6 +61,15 @@ import { PricelistOdataService } from './odata/pricelist-odata.service';
 
 // Repositories
 import { OutboxTaskRepository } from './outbox-task/repository/outbox-task.repository';
+import { DataPreloaderService } from './graphql/data-preloader.service';
+
+import { FtpModule } from 'nestjs-ftp';
+import { EnvConfigModule, FtpConfig, TelegramConfig, TelegramConfigModule } from '@ets/config';
+import { CallService } from './call/call.service';
+import { LeadService } from './client/lead/lead.service';
+import { ClientStatService } from './client/stat/client-stat.service';
+import { TelegramService } from './telegram/telegram.service';
+import { Telegraf } from 'telegraf';
 
 const repositories = [
 	{
@@ -70,11 +79,29 @@ const repositories = [
 ];
 
 @Module({
-	imports: [MikroOrmModule.forFeature([...ALL_ENTITIES, OffersOutgoingEntity]), HttpModule],
+	imports: [
+		MikroOrmModule.forFeature([...ALL_ENTITIES, OffersOutgoingEntity]),
+		HttpModule,
+		EnvConfigModule,
+		TelegramConfigModule,
+		FtpModule.forRootFtpAsync({
+			imports: [EnvConfigModule],
+			inject: [FtpConfig],
+			useFactory: async (ftpConfig: FtpConfig) => ({
+				host: ftpConfig.host,
+				port: ftpConfig.port,
+				user: ftpConfig.user,
+				password: ftpConfig.password,
+				secure: ftpConfig.secure,
+			}),
+		}),
+	],
 	providers: [
 		// Services
 		UserService,
 		UserExtService,
+		CallService,
+		LeadService,
 		CallProviderService,
 		ClientService,
 		CompanyService,
@@ -109,6 +136,7 @@ const repositories = [
 		OutboxTaskService,
 		PriceListService,
 		PricelistOdataService,
+		ClientStatService,
 
 		// Query Builders
 		OfferQb,
@@ -123,14 +151,24 @@ const repositories = [
 		UserExtMapper,
 
 		OfferFacade,
+		DataPreloaderService,
+		TelegramService,
 
 		...repositories,
+
+		{
+			provide: Telegraf,
+			inject: [TelegramConfig],
+			useFactory: (telegramConfig: TelegramConfig) => new Telegraf(telegramConfig.token),
+		},
 	],
 	exports: [
 		MikroOrmModule,
 		// Services
 		UserService,
 		UserExtService,
+		CallService,
+		LeadService,
 		CallProviderService,
 		ClientService,
 		CompanyService,
@@ -165,6 +203,7 @@ const repositories = [
 		PricelistOdataService,
 		OdataService,
 		OutboxTaskService,
+		ClientStatService,
 
 		// Query Builders
 		OfferQb,
@@ -179,6 +218,9 @@ const repositories = [
 		UserExtMapper,
 
 		OfferFacade,
+
+		DataPreloaderService,
+		TelegramService,
 
 		...repositories.map(repo => repo.provide),
 	],

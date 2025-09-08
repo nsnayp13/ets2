@@ -53,4 +53,24 @@ export class RealizationFilterDto extends RealizationProductFilterDto {
 	@IsOptional()
 	@IsArray()
 	clientIds?: number[];
+
+	@ApiProperty({
+		description: 'ID контрагентов для исключения из выборки',
+		required: false,
+		type: [Number],
+		example: [123, 456],
+	})
+	@IsOptional()
+	@IsArray()
+	excludeContractorIds?: number[];
+
+	@ApiProperty({
+		description: 'ID компаний для исключения из выборки',
+		required: false,
+		type: [Number],
+		example: [123, 456],
+	})
+	@IsOptional()
+	@IsArray()
+	excludeCompanyIds?: number[];
 }

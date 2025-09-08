@@ -1,24 +1,47 @@
+import {
+	configModule,
+	CoreConfig,
+	EnvConfigModule,
+	BULL_QUEUES,
+	TelegramConfigModule,
+	TelegramConfig,
+} from '@ets/config';
 import { Module } from '@nestjs/common';
 import { TelegramService } from './telegram.service';
 import { TelegrafModule } from 'nestjs-telegraf';
 import { TelegramUpdate } from './telegram.update';
 import { BullModule } from '@nestjs/bullmq';
-import { BULL_QUEUES, RedisConfig, TelegramToken } from '@ets/config';
 import { Telegraf } from 'telegraf';
+import { DatabaseConfig, DataBaseModule } from '@ets/db-config';
 import { TelegramProcessor } from './telegram.processor';
 import { ServiceModule } from '@ets/service';
 import { HttpModule } from '@nestjs/axios';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
-import { microOrmConfigDev } from '@ets/db-config';
+import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 
 @Module({
 	imports: [
+		configModule,
+		EnvConfigModule,
+		TelegramConfigModule,
 		HttpModule,
-		MikroOrmModule.forRoot(microOrmConfigDev),
-		BullModule.forRoot({
-			connection: {
-				...RedisConfig,
-			},
+		MikroOrmModule.forRootAsync({
+			driver: PostgreSqlDriver,
+			imports: [DataBaseModule],
+			inject: [DatabaseConfig],
+			useFactory: (dbConfig: DatabaseConfig) => dbConfig.mikroOrmOptions(),
+		}),
+		BullModule.forRootAsync({
+			imports: [EnvConfigModule],
+			inject: [CoreConfig],
+			useFactory: (coreConfig: CoreConfig) => ({
+				connection: {
+					host: coreConfig.redisHost,
+					port: coreConfig.redisPort,
+					password: coreConfig.redisPassword,
+					username: coreConfig.redisUsername,
+				},
+			}),
 		}),
 
 		BullModule.registerQueue({
@@ -27,19 +50,20 @@ import { microOrmConfigDev } from '@ets/db-config';
 
 		ServiceModule,
 
-		TelegrafModule.forRoot({
-			token: TelegramToken,
-			// include: [TelegramModule],
+		TelegrafModule.forRootAsync({
+			imports: [TelegramConfigModule],
+			inject: [TelegramConfig],
+			useFactory: (telegramConfig: TelegramConfig) => ({
+				token: telegramConfig.token,
+			}),
 		}),
 	],
 	providers: [
 		{
 			provide: Telegraf,
-			useFactory: () => {
-				return new Telegraf(TelegramToken);
-			},
+			inject: [TelegramConfig],
+			useFactory: (telegramConfig: TelegramConfig) => new Telegraf(telegramConfig.token),
 		},
-
 		TelegramService,
 		TelegramUpdate,
 		TelegramProcessor,

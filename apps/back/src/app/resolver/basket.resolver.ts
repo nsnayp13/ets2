@@ -43,6 +43,7 @@ export class BasketResolver {
 		@AccountCtx() account: AccountEntity,
 		@UserCtx() user: UserEntity,
 		@Args('avia', { nullable: true }) avia?: boolean,
+		@Args('ignoreMultyQty', { nullable: true, defaultValue: false }) ignoreMultyQty?: boolean,
 	): Promise<ItemModel> {
 		return this.basketService.addItemWithChecks(
 			account,
@@ -53,6 +54,7 @@ export class BasketResolver {
 			qty,
 			price,
 			avia,
+			ignoreMultyQty,
 		);
 	}
 
@@ -66,6 +68,7 @@ export class BasketResolver {
 		@AccountCtx() account: AccountEntity,
 		@UserCtx() user: UserEntity,
 		@Args('avia', { nullable: true }) avia?: boolean,
+		@Args('ignoreMultyQty', { nullable: true, defaultValue: false }) ignoreMultyQty?: boolean,
 	): Promise<ItemModel> {
 		return this.basketService.addItemWithChecks(
 			account,
@@ -76,6 +79,7 @@ export class BasketResolver {
 			qty,
 			price,
 			avia,
+			ignoreMultyQty,
 		);
 	}
 

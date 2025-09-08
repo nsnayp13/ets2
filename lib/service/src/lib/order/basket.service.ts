@@ -277,6 +277,7 @@ export class BasketService {
 		qty: number,
 		price: number,
 		avia?: boolean,
+		ignoreMultyQty?: boolean,
 	): Promise<ItemModel> {
 		// Получаем оффер (для передачи в calculatedOffers)
 		const offers = await this.offerFacade.filter({ ids: [offerId] });
@@ -294,9 +295,11 @@ export class BasketService {
 		// Проверка inSale
 		if (!calculated.inSale) throw new Error('Позиция не продаётся');
 
-		// Проверка кратности
-		const multyQty = calculated.multyQty ?? 1;
-		if (qty % multyQty !== 0) throw new Error(`Количество должно быть кратно ${multyQty}`);
+		// Проверка кратности (пропускаем если ignoreMultyQty = true)
+		if (!ignoreMultyQty) {
+			const multyQty = calculated.multyQty ?? 1;
+			if (qty % multyQty !== 0) throw new Error(`Количество должно быть кратно ${multyQty}`);
+		}
 
 		// Проверка цены
 		let finalPrice: number;

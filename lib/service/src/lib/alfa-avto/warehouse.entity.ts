@@ -1,5 +1,6 @@
-import { Entity, ManyToOne, PrimaryKey, Property, Unique } from '@mikro-orm/core';
+import { Entity, ManyToOne, OneToMany, PrimaryKey, Property, Unique } from '@mikro-orm/core';
 import { PartnerEntity } from '../department/partner.entity';
+import { Collection } from '@mikro-orm/core';
 
 @Entity({ schema: 'public', tableName: 'warehouse' })
 export class WarehouseEntity {
@@ -52,4 +53,7 @@ export class WarehouseEntity {
 
 	@Property({ nullable: true, fieldName: 'idref_1c_binary' })
 	idref1cBinary?: Buffer;
+
+	@OneToMany(() => PartnerEntity, partner => partner.warehouse)
+	partners = new Collection<PartnerEntity>(this);
 }

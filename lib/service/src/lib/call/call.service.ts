@@ -9,6 +9,9 @@ import { ClientEntity } from '../entity/client.entity';
 import { AccountEntity } from '../account/account.entity';
 import { ContactPhoneEntity } from '../entity/contact-phone.entity';
 import { parseProviderDate } from '../utils/date.utils';
+import { FtpService } from 'nestjs-ftp';
+import * as https from 'https';
+import { FtpConfig } from '@ets/config';
 
 @Injectable()
 export class CallService {
@@ -24,6 +27,8 @@ export class CallService {
 		@InjectRepository(UserExtEntity) private userExtRepo: EntityRepository<UserExtEntity>,
 		@InjectRepository(ClientEntity) private clientRepo: EntityRepository<ClientEntity>,
 		@InjectRepository(AccountEntity) private accountRepo: EntityRepository<AccountEntity>,
+		private readonly ftpService: FtpService,
+		private readonly ftpConfig: FtpConfig,
 	) {}
 
 	/**
@@ -109,10 +114,9 @@ export class CallService {
 		let incoming = false;
 
 		// Определяем входящий/исходящий
+		const isInternal = parsedFilename && parsedFilename.type === 'internal';
 		if (parsedFilename && parsedFilename.type === 'in') {
 			incoming = true;
-		} else if (parsedFilename && parsedFilename.type === 'internal') {
-			throw new Error('internal call, skip');
 		} else {
 			incoming = false;
 		}
@@ -124,7 +128,11 @@ export class CallService {
 			phoneNumber = payload.src && payload.src[0] === '7' ? payload.src : '7' + payload.src;
 		} else {
 			ext = payload.cnum;
-			phoneNumber = payload.dst ? '7' + payload.dst : null;
+			if (isInternal) {
+				phoneNumber = payload.dst ?? null;
+			} else {
+				phoneNumber = payload.dst ? this.formatPhoneNumber(payload.dst) : null;
+			}
 		}
 
 		// Определяем статус и путь к записи
@@ -152,8 +160,9 @@ export class CallService {
 			user = await this.userExtRepo.findOne({ ext: ext.toString(), provider });
 		}
 
-		// Поиск клиента по номеру телефона
-		const companyDepartment = phoneNumber ? await this.findClientByPhone(phoneNumber) : null;
+		// Поиск клиента по номеру телефона (для internal не требуется)
+		const companyDepartment =
+			!isInternal && phoneNumber ? await this.findClientByPhone(phoneNumber) : null;
 
 		// Проверка на существующий звонок (по uniqueid)
 		const existCall = await this.callRepo.findOne({
@@ -184,7 +193,28 @@ export class CallService {
 	 * Форматирует номер телефона
 	 */
 	formatPhoneNumber(str: string): string {
-		return str.charAt(0) === '8' ? '7' + str.slice(1) : str;
+		if (!str) return str;
+
+		// Удаляем все нецифровые символы
+		const cleaned = str.replace(/\D/g, '');
+
+		// Обрабатываем номера в формате 8...
+		if (cleaned.startsWith('8') && cleaned.length === 11) {
+			return '7' + cleaned.slice(1);
+		}
+
+		// Обрабатываем номера без кода страны
+		if (cleaned.length === 10) {
+			return '7' + cleaned;
+		}
+
+		// Для номеров, которые уже в международном формате
+		if (cleaned.startsWith('7') && cleaned.length === 11) {
+			return cleaned;
+		}
+
+		// Для других случаев (например, номера с кодом другой страны)
+		return cleaned;
 	}
 
 	/**
@@ -216,7 +246,7 @@ export class CallService {
 		call: CallEntity,
 		callDate: Date,
 	): Promise<void> {
-		// Вспомогательные функции для форматирования даты
+		// Формируем имя файла и путь на FTP
 		const padZero = (num: number): string => num.toString().padStart(2, '0');
 		const formatHour = (date: Date): string => padZero(date.getHours());
 		const formatMinute = (date: Date): string => padZero(date.getMinutes());
@@ -235,7 +265,14 @@ export class CallService {
 			call.phoneNumber +
 			'.mp3';
 
-		const baseDir = '/mnt/3data/callrecords/';
+		const rawAddress = this.ftpConfig.rawAddress;
+		let ftpUrl: URL | null = null;
+		try {
+			ftpUrl = new URL(/:\/\//.test(rawAddress) ? rawAddress : `ftp://${rawAddress}`);
+		} catch {
+			ftpUrl = null;
+		}
+		const basePath = ftpUrl?.pathname || '/';
 		const relativePathBd =
 			'media/callrecords/' +
 			formatYear(callDate) +
@@ -243,41 +280,33 @@ export class CallService {
 			formatMonth(callDate) +
 			'/' +
 			formatDay(callDate);
-		const folderPath = baseDir + relativePathBd;
+		const remoteDir =
+			(basePath.endsWith('/') ? basePath.slice(0, -1) : basePath) + '/' + relativePathBd;
+		const remotePath = remoteDir + '/' + newFileName;
 
-		// Создание директории
-		const fs = require('fs');
-		const path = require('path');
-		const https = require('https');
-		const util = require('node:util');
-		const mkdir = util.promisify(fs.mkdir);
-
-		if (!fs.existsSync(folderPath)) {
-			await mkdir(folderPath, { recursive: true });
-		}
-
-		const filePath = path.join(folderPath, newFileName);
-		const file = fs.createWriteStream(filePath);
-		call.linkRecord = path.join(relativePathBd, newFileName);
-
-		await new Promise((resolve, reject) => {
-			const req = https.get(link, (response: any) => {
-				response.pipe(file);
-
-				file.on('finish', () => {
-					file.close();
-					resolve('completed');
-				});
-			});
-			req.on('error', (err: any) => {
-				reject(err);
-			});
-			req.end();
+		// Качаем по HTTPS и сразу стримим в FTP без сохранения на диск
+		await new Promise<void>((resolve, reject) => {
+			https
+				.get(link, response => {
+					this.ftpService
+						.upload(response, remotePath)
+						.then(() => resolve())
+						.catch(err => reject(err));
+				})
+				.on('error', err => reject(err));
 		});
 
-		const currentInfo = await fs.statSync(filePath);
-		if (currentInfo.size === 0) {
-			throw new Error('File size = 0');
+		// Проверяем, что файл не пустой
+		try {
+			const size = await this.ftpService.size(remotePath);
+			if (!size || size === 0) {
+				throw new Error('File size = 0');
+			}
+		} catch (e) {
+			throw e instanceof Error ? e : new Error('FTP upload verification failed');
 		}
+
+		// В БД сохраняем только относительную часть пути
+		call.linkRecord = `${relativePathBd}/${newFileName}`;
 	}
 }

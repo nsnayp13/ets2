@@ -23,6 +23,152 @@ services:
         volumes:
             - redis_data:/data
 
+    worker-1c:
+        image: ets-worker-1c:latest
+        container_name: ets-worker-1c
+        restart: unless-stopped
+        build:
+            context: .
+            dockerfile: Dockerfile.worker-1c
+        environment:
+            NODE_ENV: production
+            CFG_DB_HOST: postgres
+            CFG_DB_PORT: '5432'
+            CFG_DB_USERNAME: ${CFG_DB_USERNAME}
+            CFG_DB_PASSWORD: ${CFG_DB_PASSWORD}
+            CFG_DB_DATABASE: ${CFG_DB_DATABASE}
+        depends_on:
+            - postgres
+            - redis
+        networks:
+            - app
+        ports:
+            - '3105:3105'
+
+    bull-board:
+        build:
+            context: .
+            dockerfile: Dockerfile.bull-board
+        image: ets-bull-board:latest
+        container_name: ets-bull-board
+        restart: unless-stopped
+        depends_on:
+            - redis
+        networks:
+            - app
+        ports:
+            - '3106:3106'
+
+    worker-avito:
+        build:
+            context: .
+            dockerfile: Dockerfile.worker-avito
+        image: ets-worker-avito:latest
+        container_name: ets-worker-avito
+        restart: unless-stopped
+        environment:
+            NODE_ENV: production
+            CFG_DB_HOST: postgres
+            CFG_DB_PORT: '5432'
+            CFG_DB_USERNAME: ${CFG_DB_USERNAME}
+            CFG_DB_PASSWORD: ${CFG_DB_PASSWORD}
+            CFG_DB_DATABASE: ${CFG_DB_DATABASE}
+        ports:
+            - '3035:3035'
+        depends_on:
+            - postgres
+            - redis
+        networks:
+            - app
+
+    worker-call:
+        build:
+            context: .
+            dockerfile: Dockerfile.worker-call
+        image: ets-worker-call:latest
+        container_name: ets-worker-call
+        restart: unless-stopped
+        environment:
+            NODE_ENV: production
+            CFG_DB_HOST: postgres
+            CFG_DB_PORT: '5432'
+            CFG_DB_USERNAME: ${CFG_DB_USERNAME}
+            CFG_DB_PASSWORD: ${CFG_DB_PASSWORD}
+            CFG_DB_DATABASE: ${CFG_DB_DATABASE}
+        ports:
+            - '3031:3031'
+        depends_on:
+            - postgres
+            - redis
+        networks:
+            - app
+
+    worker-hit:
+        build:
+            context: .
+            dockerfile: Dockerfile.worker-hit
+        image: ets-worker-hit:latest
+        container_name: ets-worker-hit
+        restart: unless-stopped
+        environment:
+            NODE_ENV: production
+            CFG_DB_HOST: postgres
+            CFG_DB_PORT: '5432'
+            CFG_DB_USERNAME: ${CFG_DB_USERNAME}
+            CFG_DB_PASSWORD: ${CFG_DB_PASSWORD}
+            CFG_DB_DATABASE: ${CFG_DB_DATABASE}
+        ports:
+            - '3032:3032'
+        depends_on:
+            - postgres
+            - redis
+        networks:
+            - app
+
+    workers:
+        build:
+            context: .
+            dockerfile: Dockerfile.workers
+        image: ets-workers:latest
+        container_name: ets-workers
+        restart: unless-stopped
+        environment:
+            NODE_ENV: production
+            CFG_DB_HOST: postgres
+            CFG_DB_PORT: '5432'
+            CFG_DB_USERNAME: ${CFG_DB_USERNAME}
+            CFG_DB_PASSWORD: ${CFG_DB_PASSWORD}
+            CFG_DB_DATABASE: ${CFG_DB_DATABASE}
+        ports:
+            - '3030:3030'
+        depends_on:
+            - postgres
+            - redis
+        networks:
+            - app
+
+    back:
+        build:
+            context: .
+            dockerfile: Dockerfile.back
+        image: ets-back:latest
+        container_name: ets-back
+        restart: unless-stopped
+        environment:
+            NODE_ENV: production
+            CFG_DB_HOST: postgres
+            CFG_DB_PORT: '5432'
+            CFG_DB_USERNAME: ${CFG_DB_USERNAME}
+            CFG_DB_PASSWORD: ${CFG_DB_PASSWORD}
+            CFG_DB_DATABASE: ${CFG_DB_DATABASE}
+        ports:
+            - '3000:3000'
+        depends_on:
+            - postgres
+            - redis
+        networks:
+            - app
+
 volumes:
     redis_data:
 

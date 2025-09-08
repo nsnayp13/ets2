@@ -1,3 +1,3 @@
-export type ProductFields = {
-	name: string;
-};
+// export type ProductFields = {
+// 	name: string;
+// };

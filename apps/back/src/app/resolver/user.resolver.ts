@@ -54,6 +54,10 @@ export class UserResolver {
 		@Args('departmentIds', { type: () => [Number], nullable: true }) departmentIds?: number[],
 		@Args('clientIds', { type: () => [Number], nullable: true }) clientIds?: number[],
 		@Args('onlyWorkDays', { type: () => Boolean, nullable: true }) onlyWorkDays?: boolean,
+		@Args('excludeContractorIds', { type: () => [Number], nullable: true })
+		excludeContractorIds?: number[],
+		@Args('excludeCompanyIds', { type: () => [Number], nullable: true })
+		excludeCompanyIds?: number[],
 	) {
 		const filters: RealizationSummaryFilterDto = {
 			groupBy,
@@ -65,6 +69,8 @@ export class UserResolver {
 			authorIds: [user.id], // Фильтруем по конкретному автору
 			clientIds,
 			onlyWorkDays,
+			excludeContractorIds,
+			excludeCompanyIds,
 		};
 
 		// Используем DataLoader для оптимизации запросов

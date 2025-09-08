@@ -76,6 +76,27 @@ export class RealizationService {
 			};
 		}
 
+		//TODO фильтр перезаписывается, что неверно
+
+		// Фильтр исключения контрагентов
+		if (filter.excludeContractorIds && filter.excludeContractorIds.length > 0) {
+			q.contractor = q.contractor || {};
+			q.contractor.id = { $nin: filter.excludeContractorIds };
+		}
+
+		// Фильтр исключения компаний
+		if (filter.excludeCompanyIds && filter.excludeCompanyIds.length > 0) {
+			q.contractor = {
+				clientContractors: {
+					client: {
+						company: {
+							id: { $nin: filter.excludeCompanyIds },
+						},
+					},
+				},
+			};
+		}
+
 		if (filter.period) {
 			if (filter.onlyWorkDays) {
 				// Получаем массив рабочих дней за период

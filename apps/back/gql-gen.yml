@@ -1,6 +1,6 @@
 # codegen.yml
 schema:
-    - '../common/back.gql' # URL вашего NestJS-сервера
+    - 'apps/common/back.gql' # URL вашего NestJS-сервера
 
 generates: # Обязательный раздел!
     ./apps/common/back-gql/graphql.ts: # Куда сохранять типы

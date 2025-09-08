@@ -1,4 +1,5 @@
 // Account module
+
 export * from './account/account-base.model';
 export * from './account/account.entity';
 // export * from './account/account.resolver';
@@ -51,9 +52,11 @@ export * from './client/client-filter.dto';
 export * from './client/client-info.entity';
 export * from './client/client.service';
 export * from './client/client.model';
+export * from './client/client-output.model';
 export * from './client/meeting.entity';
 export * from './client/stat/client-stat.service';
 export * from './client/stat/client-stat-day.entity';
+export * from './client/client-filter-input.model';
 
 // export * from './client/lead/lead.controller';
 export * from './client/lead/lead.service';
@@ -259,6 +262,8 @@ export * from './user-ext/user-ext.entity';
 export * from './user-ext/user-ext.service';
 export * from './user-ext/user-ext.mapper';
 
+export * from './telegram/telegram.service';
+
 // Utils
 export * from './utils/period.service';
 
@@ -291,3 +296,8 @@ export * from './outbox-task/domain/outbox-task.entity';
 //Odata
 export * from './odata/odata.service';
 export * from './odata/models/odata-register.response.model';
+
+// dataloader
+export * from './graphql/data-preloader.service';
+export * from './graphql/decorators/preloadable.decorator';
+export * from './utils/number-format.utils';

@@ -1650,6 +1650,28 @@
             "items": {
               "type": "number"
             }
+          },
+          "excludeContractorIds": {
+            "description": "ID контрагентов для исключения из выборки",
+            "example": [
+              123,
+              456
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "excludeCompanyIds": {
+            "description": "ID компаний для исключения из выборки",
+            "example": [
+              123,
+              456
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
           }
         }
       },
@@ -1748,6 +1770,28 @@
             "description": "ID подразделений компаний (company_department_id)",
             "example": [
               123
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "excludeContractorIds": {
+            "description": "ID контрагентов для исключения из выборки",
+            "example": [
+              123,
+              456
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "excludeCompanyIds": {
+            "description": "ID компаний для исключения из выборки",
+            "example": [
+              123,
+              456
             ],
             "type": "array",
             "items": {

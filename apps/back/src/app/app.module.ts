@@ -1,8 +1,8 @@
+import { configModule, BULL_QUEUES, EnvConfigModule, CoreConfig, Environments } from '@ets/config';
+import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
-import { RedisConfig, BULL_QUEUES } from '@ets/config';
 import { MikroOrmMiddleware, MikroOrmModule } from '@mikro-orm/nestjs';
-import { microOrmConfigDev } from '@ets/db-config';
 import { UserController } from './controller/user.controller';
 import { CallProviderController } from './controller/call-provider.controller';
 import { UserExtController } from './controller/user-ext.controller';
@@ -38,7 +38,8 @@ import { DepartmentController } from './controller/department.controller';
 import { WorkTimeController } from './controller/work-time.controller';
 import { AuthService } from './jwt/auth.service';
 import { JwtModule } from '@nestjs/jwt';
-import { jwtConstants } from './jwt/constants';
+import { JwtConfig } from './jwt/jwt.config';
+import { JwtConfigModule } from './jwt/jwt.config.module';
 import { JwtService } from './jwt/jwt.service';
 import { AppGateway } from './app.gateway';
 import { GraphQLContextInterceptor } from './graphql-context.interceptor';
@@ -51,37 +52,65 @@ import { AuthorSummaryLoaderService } from './services/author-summary-loader.ser
 import { PricelistResolver } from './resolver/pricelist.resolver';
 import { PrometheusModule } from './prometheus/prometheus.module';
 import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
+import { CompanyLoader } from './services/company.loader';
+import { UserLoader } from './services/user.loader';
+import { AccountLoader } from './services/account.loader';
+import { ContractorLoader } from './services/contractor.loader';
+import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 
 @Module({
 	imports: [
+		configModule,
+		EnvConfigModule,
+		JwtConfigModule,
 		HttpModule,
 		ScheduleModule.forRoot(),
-		MikroOrmModule.forRoot(microOrmConfigDev),
+		MikroOrmModule.forRootAsync({
+			driver: PostgreSqlDriver,
+			imports: [DataBaseModule],
+			inject: [DatabaseConfig],
+			useFactory: (dbConfig: DatabaseConfig) => dbConfig.mikroOrmOptions(),
+		}),
 		ServiceModule,
 		PrometheusModule,
-		GraphQLModule.forRoot<ApolloDriverConfig>({
+		GraphQLModule.forRootAsync<ApolloDriverConfig>({
 			driver: ApolloDriver,
-			autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
-			sortSchema: true,
-			path: '/api/graphql',
-			context: ({ req, res }) => {
-				return {
-					req,
-					res,
-				};
-			},
-			playground: process.env.NODE_ENV === 'development',
-			introspection: process.env.NODE_ENV === 'development',
+			imports: [EnvConfigModule],
+			inject: [CoreConfig],
+			useFactory: (coreConfig: CoreConfig) => ({
+				autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
+				sortSchema: true,
+				path: '/api/graphql',
+				context: ({ req, res }) => {
+					return {
+						req,
+						res,
+					};
+				},
+				playground: coreConfig.env === Environments.DEVELOPMENT,
+				introspection: coreConfig.env === Environments.DEVELOPMENT,
+			}),
 		}),
-		JwtModule.register({
-			global: true,
-			secret: jwtConstants.secret,
-			signOptions: { expiresIn: '1h' },
+		JwtModule.registerAsync({
+			imports: [EnvConfigModule, JwtConfigModule],
+			inject: [JwtConfig],
+			useFactory: (jwtConfig: JwtConfig) => ({
+				global: true,
+				secret: jwtConfig.secret,
+				signOptions: { expiresIn: '1h' },
+			}),
 		}),
-		BullModule.forRoot({
-			connection: {
-				...RedisConfig,
-			},
+		BullModule.forRootAsync({
+			imports: [EnvConfigModule],
+			inject: [CoreConfig],
+			useFactory: (coreConfig: CoreConfig) => ({
+				connection: {
+					host: coreConfig.redisHost,
+					port: coreConfig.redisPort,
+					password: coreConfig.redisPassword,
+					username: coreConfig.redisUsername,
+				},
+			}),
 		}),
 		BullModule.registerQueue({
 			name: 'TELEGRAM',
@@ -147,6 +176,10 @@ import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
 		CompanyResolver,
 		AuthorSummaryLoaderService,
 		PricelistResolver,
+		CompanyLoader,
+		UserLoader,
+		AccountLoader,
+		ContractorLoader,
 	],
 })
 export class AppModule implements NestModule {

@@ -1,5 +1,13 @@
 # See http://help.github.com/ignore-files/ for more about ignoring files.
 
+# dotenv environment variable files
+#.env
+#.env.*.local
+#.env.local
+#.env.production
+#.env.development
+
+
 # compiled output
 dist
 tmp
@@ -7,6 +15,13 @@ tmp
 
 # dependencies
 node_modules
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+.pnp.*
 
 # IDEs and editors
 /.idea

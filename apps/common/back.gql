@@ -2,6 +2,12 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+type AccountBase {
+  active: Boolean!
+  email: String!
+  id: Int!
+}
+
 type AccountDetail {
   active: Boolean!
   apiEnabled: Boolean!
@@ -69,6 +75,17 @@ type ClientAccountModel {
   id: String!
 }
 
+input ClientFilterInput {
+  """Filter by department IDs"""
+  departmentIds: [Int!]
+
+  """Filter by client IDs"""
+  ids: [Int!]
+
+  """Filter by responsible user IDs"""
+  responsibleIds: [Int!]
+}
+
 type ClientListModel {
   company: CompanyListModel
   id: Int!
@@ -80,6 +97,15 @@ type ClientModel {
   department: DepartmentModel
   id: String!
   responsible: ResponsibleModel
+}
+
+type ClientOutput {
+  account: [AccountBase!]
+  company: CompanyListModel
+  contractor: [ContractorOutput!]
+  id: Int!
+  potential: Int
+  responsible: User
 }
 
 type CompanyDto {
@@ -134,6 +160,12 @@ type ComplexReplaceProducts {
 type ComponentRightModel {
   id: Int!
   name: String
+}
+
+type ContractorOutput {
+  id: Int!
+  inn: String
+  title: String
 }
 
 input CreatePricelistDto {
@@ -242,8 +274,8 @@ type LoyaltyReportStatDto {
 }
 
 type Mutation {
-  addItemToBasket(avia: Boolean, basketId: Float!, hitId: Float!, offerId: Float!, price: Float!, qty: Float!): Boolean!
-  basketAddItem(avia: Boolean, basketId: Float!, hitId: Float!, offerId: Float!, price: Float!, qty: Float!): ItemModel!
+  addItemToBasket(avia: Boolean, basketId: Float!, hitId: Float!, ignoreMultyQty: Boolean = false, offerId: Float!, price: Float!, qty: Float!): Boolean!
+  basketAddItem(avia: Boolean, basketId: Float!, hitId: Float!, ignoreMultyQty: Boolean = false, offerId: Float!, price: Float!, qty: Float!): ItemModel!
   basketRemoveItem(basketId: Float!, offerId: Float!): Boolean!
   basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): ItemModel!
   createBasket(title: String!, visible: Boolean!): BasketModel!
@@ -504,7 +536,9 @@ type Query {
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
-  clients: [ClientListModel!]!
+
+  """Get clients with optional filtering"""
+  clients(filter: ClientFilterInput): [ClientOutput!]!
   companies: [CompanyListModel!]!
   getRefundRequestProducts: [RefundRequestProductModel!]!
   getWarehouseOrderReport(endDate: String!, groupBy: String, onlyWorkDays: Boolean, startDate: String!, warehouseIds: [String!]): [WarehouseOrderReportFlatModel!]!
@@ -523,7 +557,7 @@ type Query {
   productSearch(brand: String, query: String!): [ProductSearch!]!
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!): [PartNumberSearchResult!]!
   profile: ProfileModel!
-  summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
+  summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], excludeCompanyIds: [Float!], excludeContractorIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
   user(id: Int!): User
   users(active: Boolean, ids: [Int!], isFake: Boolean): [User!]!
 }
@@ -634,7 +668,7 @@ type User {
   secondName: String
   showInListManager: Boolean
   showInMonitor: Boolean
-  summary(brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
+  summary(brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], excludeCompanyIds: [Float!], excludeContractorIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
 }
 
 input UserCreateInput {

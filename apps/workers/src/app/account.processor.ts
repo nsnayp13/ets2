@@ -5,6 +5,10 @@ import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { AccountService, EventDto, TaskService } from '@ets/service';
 import { Job } from 'bullmq';
 import { Process } from '@nestjs/bull';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+import type { EmailMessage } from './notification.processor';
+import { WORKERS_PROCESS_NAMES } from './enums/process-names.enum';
 
 @Processor(BULL_QUEUES.ACCOUNT)
 export class AccountProcessor extends WorkerHost {
@@ -14,6 +18,7 @@ export class AccountProcessor extends WorkerHost {
 		private em: EntityManager,
 		private readonly taskService: TaskService,
 		private readonly accountService: AccountService,
+		@InjectQueue(BULL_QUEUES.NOTIFICATIONS) private readonly notificationsQueue: Queue,
 	) {
 		super();
 	}
@@ -49,6 +54,23 @@ export class AccountProcessor extends WorkerHost {
 			if (task) {
 				await this.em.persistAndFlush(task);
 			}
+
+			// Добавляем письмо ответственному (текст из описания задачи)
+			const messageContent = task
+				? task.content
+				: `На сайте зарегистрирован новый пользователь. Свяжитесь с ним. Телефон: ${customer.phone} E-mail: ${customer.email}`;
+			const emailPayload: EmailMessage = {
+				email: responsible.email,
+				title: 'Новая регистрация на сайте',
+				content: messageContent,
+			};
+			await this.notificationsQueue.add(
+				WORKERS_PROCESS_NAMES.ACCOUNT_REGISTRATION_EMAIL,
+				emailPayload,
+				{
+					removeOnComplete: { count: 100 },
+				},
+			);
 		} catch (error) {
 			this.logger.error(
 				`Error processing account ${accountId}: ${error.message}`,

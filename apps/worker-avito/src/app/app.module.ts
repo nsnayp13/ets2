@@ -1,21 +1,36 @@
+import { configModule, BULL_QUEUES, EnvConfigModule, CoreConfig } from '@ets/config';
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
-import { BULL_QUEUES, RedisConfig } from '@ets/config';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
-import { microOrmConfigDev } from '@ets/db-config';
+import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
 import { ServiceModule } from '@ets/service';
 import { AvitoProcessor } from './avito.processor';
 import { ScheduleModule } from '@nestjs/schedule';
+import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 
 @Module({
 	imports: [
+		configModule,
+		EnvConfigModule,
 		ServiceModule,
-		MikroOrmModule.forRoot(microOrmConfigDev),
+		MikroOrmModule.forRootAsync({
+			driver: PostgreSqlDriver,
+			imports: [DataBaseModule],
+			inject: [DatabaseConfig],
+			useFactory: (dbConfig: DatabaseConfig) => dbConfig.mikroOrmOptions(),
+		}),
 		ScheduleModule.forRoot(),
-		BullModule.forRoot({
-			connection: {
-				...RedisConfig,
-			},
+		BullModule.forRootAsync({
+			imports: [EnvConfigModule],
+			inject: [CoreConfig],
+			useFactory: (coreConfig: CoreConfig) => ({
+				connection: {
+					host: coreConfig.redisHost,
+					port: coreConfig.redisPort,
+					password: coreConfig.redisPassword,
+					username: coreConfig.redisUsername,
+				},
+			}),
 		}),
 
 		BullModule.registerQueue({

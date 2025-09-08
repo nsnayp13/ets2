@@ -1,4 +1,4 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 
 // import {
 // 	Catalog_ДоговорыКонтрагентов,
@@ -13,9 +13,11 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 // 	Document_ЗаказКлиента,
 // } from '../../../../odata/StandardOdataModel';
 // import { CustomerService, ItemEntity, ODATA_REPO, OdataService, OrderEntity } from '@ets/service';
-import { Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { EntityManager } from '@mikro-orm/postgresql';
+import { Logger } from '@nestjs/common';
+import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { BULL_QUEUES } from '@ets/config';
+import { Job, Queue } from 'bullmq';
+import { numberFormat, OrderEntity } from '@ets/service';
 
 // export class OdataContractors {
 //   Ref_Key?: string;
@@ -49,24 +51,66 @@ import { BULL_QUEUES } from '@ets/config';
 //   Партнер: Catalog_Партнеры | null | DeferredContent;
 // }
 
+type OrderCreateEvent = {
+	type: 'create';
+	domain: 'order';
+	payload: {
+		id: number;
+	};
+};
+
 @Processor(BULL_QUEUES.ORDERS)
-export class OrderProcessor extends WorkerHost implements OnApplicationBootstrap {
+export class OrderProcessor extends WorkerHost {
 	private logger = new Logger(OrderProcessor.name);
 
 	constructor(
 		//private orderOdata: OdataService,
 		// private customerService: CustomerService,
+		@InjectQueue(BULL_QUEUES.NOTIFICATIONS) private notificationQueue: Queue<Job<any>>,
 		private em: EntityManager,
 	) {
 		super();
 	}
-
-	process(): Promise<any> {
-		return;
+	@CreateRequestContext()
+	process(job: Job<any>): Promise<any> {
+		switch (job.name) {
+			case 'ORDER':
+				return this.processOrder(job);
+			default:
+				throw new Error(`Unknown job type: ${job.name}`);
+		}
 	}
 
-	async onApplicationBootstrap() {
-		// await this.createOrder();
+	async processOrder(job: Job<OrderCreateEvent>): Promise<any> {
+		const order = await this.em.getRepository(OrderEntity).findOne(job.data.payload.id, {
+			populate: [
+				'account.clientAccount.client.company',
+				'account.clientAccount.client.responsible.department.userHead',
+				'items',
+			],
+		});
+
+		const receiverIds: Set<number> = new Set();
+		const responsible = order.account.clientAccount.client.responsible;
+		const company = order.account.clientAccount.client.company;
+		const totalSum = order.items.reduce((acc, item) => acc + item.price * item.qty, 0);
+		const headUser = responsible?.department?.userHead;
+
+		receiverIds.add(5);
+		receiverIds.add(responsible.id);
+		if (headUser) receiverIds.add(headUser.id);
+
+		const link = encodeURI(
+			'https://etsgroup.ru/admin/layout/OrderTable?fullScreen=true&componentParams=' +
+				JSON.stringify({ server: { id: order.id }, suggestType: 'MONTH3', stateId: 157 }),
+		);
+		const content = `✅ Заказ на сумму ${numberFormat(totalSum)} ₽ от ${company?.name}${
+			responsible ? ', ' + responsible?.lastName + ' ' + responsible?.name : ''
+		} \n <a href="${link}">посмотреть детали</a>`;
+
+		for await (const userId of Array.from(receiverIds)) {
+			await this.notificationQueue.add('telegram', { userId, content });
+		}
 	}
 
 	// @CreateRequestContext()

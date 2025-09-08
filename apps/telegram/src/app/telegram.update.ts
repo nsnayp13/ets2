@@ -96,7 +96,7 @@ export class TelegramUpdate {
 			.getRepository(UserTgEntity)
 			.findOne({ tgid: telegramId.toString() }, { populate: ['user'] });
 
-		if (tgUser && tgUser.user.active === true) {
+		if (tgUser && tgUser.user.active === true && [37, 5, 30].includes(tgUser.user.id)) {
 			await ctx.reply(`Выберите период`, {
 				reply_markup: {
 					inline_keyboard: [
@@ -129,7 +129,7 @@ export class TelegramUpdate {
 			.getRepository(UserTgEntity)
 			.findOne({ tgid: telegramId.toString() }, { populate: ['user'] });
 
-		if (tgUser && tgUser.user.active === true) {
+		if (tgUser && tgUser.user.active === true && [37, 5, 30].includes(tgUser.user.id)) {
 			const startDate = new Date();
 			startDate.setDate(1);
 			startDate.setHours(0, 0, 0, 0);
@@ -224,7 +224,7 @@ export class TelegramUpdate {
 	}
 
 	day(date) {
-		return new Date(date).toISOString().split('T')[0];
+		return new Date(date).toLocaleDateString();
 	}
 
 	async sales(

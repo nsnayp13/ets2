@@ -15,7 +15,7 @@ import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 // import { CustomerService, ItemEntity, ODATA_REPO, OdataService, OrderEntity } from '@ets/service';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import { BULL_QUEUES } from '@ets/config';
+import { BULL_JOBS_TELEGRAM, BULL_QUEUES } from '@ets/config';
 import { Job, Queue } from 'bullmq';
 import { numberFormat, OrderEntity } from '@ets/service';
 
@@ -66,7 +66,7 @@ export class OrderProcessor extends WorkerHost {
 	constructor(
 		//private orderOdata: OdataService,
 		// private customerService: CustomerService,
-		@InjectQueue(BULL_QUEUES.NOTIFICATIONS) private notificationQueue: Queue<Job<any>>,
+		@InjectQueue(BULL_QUEUES.TELEGRAM) private telegramQueue: Queue<Job<any>>,
 		private em: EntityManager,
 	) {
 		super();
@@ -109,7 +109,10 @@ export class OrderProcessor extends WorkerHost {
 		} \n <a href="${link}">посмотреть детали</a>`;
 
 		for await (const userId of Array.from(receiverIds)) {
-			await this.notificationQueue.add('telegram', { userId, content });
+			await this.telegramQueue.add(BULL_JOBS_TELEGRAM.TELEGRAM_ORDER_NOTIFICATION, {
+				userId,
+				content,
+			});
 		}
 	}
 

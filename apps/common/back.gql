@@ -554,8 +554,8 @@ type Query {
   productHitHistory: [ProductHitHistory!]!
   productHitHistoryByUser: [ProductHitHistory!]!
   productOffer(basketId: Float, hitId: Float!, productId: Float!): ProductOffer!
-  productSearch(brand: String, query: String!): [ProductSearch!]!
-  productSearchByPartNumbers(items: [PartNumberSearchInput!]!): [PartNumberSearchResult!]!
+  productSearch(brand: String, query: String!, type: Float): [ProductSearch!]!
+  productSearchByPartNumbers(items: [PartNumberSearchInput!]!, type: Float): [PartNumberSearchResult!]!
   profile: ProfileModel!
   summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], excludeCompanyIds: [Float!], excludeContractorIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
   user(id: Int!): User

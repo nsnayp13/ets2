@@ -74,6 +74,8 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	}
 
 	ngOnChanges(changes: SimpleChanges): void {
+    console.log("changes", changes);
+
 		if (changes['searchHistoryValues$']?.currentValue) {
 			changes['searchHistoryValues$']?.currentValue.subscribe((value: any) => {
 				this.searchHistoryResults$.next(value || []);
@@ -150,6 +152,8 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	 */
 	performSearch() {
 		this.hideDropdown('history');
+
+    console.log('performSearch');
 
 		const searchValue = this.searchControl.value;
 

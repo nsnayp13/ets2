@@ -96,7 +96,8 @@ export class SessionService {
 			window.location.hash = newHash === '#' ? '' : newHash;
 		}
 
-		this.authSessionService.clearAllSessions();
+		// Очистка всех сессий
+		// this.authSessionService.clearAllSessions();
 
 		this.sessionSignal.set(null);
 	}

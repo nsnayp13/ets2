@@ -13,7 +13,7 @@
 					<div
 						class="bg-white shadow-2xl z-10 h-full transition-transform duration-300 ease-in-out w-[320px] min-w-[220px] max-w-[380px] flex-shrink-0 hidden md:block rounded-l-lg"
 					>
-						<ng-container *ngIf="productOffer$ | async as productOffer">
+						<ng-container *ngIf="offersSig().productOffer as productOffer">
 							<ets-offers-left-panel
 								[images]="productOffer.images"
 								[kits]="productOffer.kits ?? []"
@@ -37,7 +37,7 @@
 								[direction]="'vertical'"
 								class="rounded-lg"
 							>
-								<ng-container *ngIf="productOffer$ | async as productOffer">
+								<ng-container *ngIf="offersSig().productOffer as productOffer">
 									<ets-offers-left-panel
 										[images]="productOffer.images"
 										[kits]="productOffer.kits ?? []"
@@ -74,7 +74,8 @@
 						<!-- Передаем данные через input -->
 						<div class="rounded-lg overflow-hidden">
 							<ets-offers-list
-								[offers]="currentOffers()"
+								*ngIf="offersSig().productOffer as productOffer"
+								[offers]="productOffer.offers"
 								[enableReactiveSyncInput]="false"
 							></ets-offers-list>
 						</div>

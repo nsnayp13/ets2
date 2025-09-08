@@ -22,7 +22,7 @@ export class LocalStorageSyncService {
 	userRole = signal<string | null>(this.localStorage.getItem('userRole'));
 
 	// Добавляем signal для productOffer
-	productOffer = signal<ProductOfferData | null>(this.localStorage.getItem('productOffer'));
+	// productOffer = signal<ProductOfferData | null>(this.localStorage.getItem('productOffer'));
 
 	// Реактивный сигнал для basketActiveId (id выбранной корзины)
 	// Значение инициализируется из localStorage при старте
@@ -56,12 +56,6 @@ export class LocalStorageSyncService {
 					}
 				}
 
-				// Добавляем обработку productOffer
-				if (event.key === 'productOffer') {
-					const newProductOffer = event.newValue ? JSON.parse(event.newValue) : null;
-					this.productOffer.set(newProductOffer);
-				}
-
 				// Если изменился basketActiveId — обновляем сигнал
 				if (event.key === 'basketActiveId') {
 					this.basketActiveId.set(event.newValue ? Number(event.newValue) : null);
@@ -81,11 +75,6 @@ export class LocalStorageSyncService {
 					this.currentTheme = newTheme;
 					this.theme.set(newTheme);
 				}
-			}
-
-			// Добавляем обработку productOffer для текущей вкладки
-			if (key === 'productOffer') {
-				this.productOffer.set(value as ProductOfferData);
 			}
 
 			// Если изменился basketActiveId — обновляем сигнал
@@ -158,32 +147,6 @@ export class LocalStorageSyncService {
 	syncUserEmailFromStorage() {
 		const user = this.localStorage.getItem('user') as { id: string; email: string } | null;
 		this.userEmail.set(user?.email ?? '');
-	}
-
-	// Методы для работы с productOffer
-	getProductOffer() {
-		return this.productOffer;
-	}
-
-	getOfferByBasket() {
-		return this.productOffer;
-	}
-
-	setProductOffer(data: ProductOfferData) {
-		// Проверяем, изменились ли данные, чтобы избежать лишних обновлений
-		const currentData = this.productOffer();
-		if (
-			currentData &&
-			currentData.productId === data.productId &&
-			currentData.hitId === data.hitId &&
-			currentData.basketId === data.basketId
-		) {
-			return; // Данные не изменились, пропускаем обновление
-		}
-
-		this.localStorage.setItem('productOffer', data);
-		// Принудительно обновляем сигнал для текущей вкладки
-		this.productOffer.set(data);
 	}
 
 	// Методы для работы с basketActiveId

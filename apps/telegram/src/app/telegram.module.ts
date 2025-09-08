@@ -18,6 +18,8 @@ import { ServiceModule } from '@ets/service';
 import { HttpModule } from '@nestjs/axios';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
+import { SalesNotifierService } from './sales-notifier.service';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
 	imports: [
@@ -57,6 +59,8 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 				token: telegramConfig.token,
 			}),
 		}),
+
+		ScheduleModule.forRoot(),
 	],
 	providers: [
 		{
@@ -67,6 +71,7 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 		TelegramService,
 		TelegramUpdate,
 		TelegramProcessor,
+		SalesNotifierService,
 	],
 	controllers: [],
 	exports: [],

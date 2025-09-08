@@ -2,8 +2,9 @@ import { Injectable } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { Observable } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
-import { GET_PRODUCT_OFFER } from './offers.graphql';
-import { ProductOffer } from '@common/back-gql/graphql';
+import { GET_PRODUCT_OFFER, GET_PRODUCT_SEARCH } from '../offers.graphql';
+import { ProductOffer, ProductSearch } from '@common/back-gql/graphql';
+import { NotificationToastService } from '@shared/services/notification-toast.service';
 
 export interface ProductOfferVariables {
 	productId: number;
@@ -15,7 +16,26 @@ export interface ProductOfferVariables {
 	providedIn: 'root',
 })
 export class OffersService {
-	constructor(private apollo: Apollo) {}
+	constructor(
+		private apollo: Apollo,
+		private notificationToastService: NotificationToastService,
+	) {}
+
+	watchProductSearchList(query?: string) {
+		return this.apollo
+			.watchQuery<{ productSearch: ProductSearch[] }>({
+				query: GET_PRODUCT_SEARCH,
+				variables: {
+					query: query,
+				},
+				fetchPolicy: 'network-only',
+			})
+			.valueChanges.pipe(map(result => result.data.productSearch));
+	}
+
+	getProductSearch(query?: string): Observable<ProductSearch[]> {
+		return this.watchProductSearchList(query);
+	}
 
 	/**
 	 * Получает данные о товаре с предложениями, альтернативами, комплектами и изображениями
@@ -73,6 +93,12 @@ export class OffersService {
 				const contextError = new Error(
 					`Ошибка получения данных товара (productId: ${productId}, hitId: ${hitId}): ${error.message}`,
 				);
+
+				this.notificationToastService.addToast(
+					'Ошибка получения данных товара, обратитесь к администратору',
+					'error',
+				);
+
 				throw contextError;
 			}),
 		);

@@ -23,6 +23,7 @@ import { SearchInputComponent } from '@ui/components/inputs/search-input/search-
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LocalStorageService } from '../../../core/services/local-storage.service';
 import { SearchHeaderService } from './services/search-header.service';
+import { HeaderFacade } from './services/header.facade';
 import {
 	AccountDetail,
 	ComponentRightModel,
@@ -43,6 +44,7 @@ import { AuthenticationService } from '../../../core/services/authentication.ser
 import { LoggerService } from '../../../core/services/logger.service';
 import { BasketSignalStore } from '../../../shared/signal-store/basket.signal-store';
 import { CartPageFacade } from '../../../pages/site/cart-page/cart-page.facade';
+import { OffersStore } from '../../signal-store/offers.signal-store';
 
 @Component({
 	selector: 'ets-header',
@@ -101,6 +103,8 @@ export class HeaderComponent implements OnInit {
 	localStorageSyncService = inject(LocalStorageSyncService);
 	basketSignalStore = inject(BasketSignalStore);
 	cartPageFacade = inject(CartPageFacade);
+	offersStore = inject(OffersStore);
+	headerFacade = inject(HeaderFacade);
 
 	get price() {
 		return this.basketSignalStore.sum();
@@ -126,6 +130,7 @@ export class HeaderComponent implements OnInit {
 		private authService: AuthenticationService,
 		private zone: NgZone,
 		private logger: LoggerService,
+		private searchHeaderService: SearchHeaderService,
 	) {}
 
 	public currentTheme = this.localStorageSyncService.getThemeSignal();
@@ -328,6 +333,7 @@ export class HeaderComponent implements OnInit {
 
 				this.localStorage.setItem('client', client);
 
+				// Возникает ошибка на сервере с получение продукта
 				this.authSession.loginAsUser(
 					clientWithId.id,
 					clientWithId.email,
@@ -354,6 +360,22 @@ export class HeaderComponent implements OnInit {
 				this.selectedAccountDetail = null;
 			}
 		});
+
+		// Ждем обновления контекста пользователя, затем выполняем поиск
+		const checkUserContext = () => {
+			const session = this.sessionService.getSession();
+			if (session?.user?.email === clientWithId.email) {
+				// Контекст обновился - выполняем поиск
+				this.offersStore.onAccountChange();
+				this.headerFacade.searchFromUrl();
+			} else {
+				// Контекст еще не обновился - проверяем через 50ms
+				setTimeout(checkUserContext, 50);
+			}
+		};
+
+		// Запускаем проверку с небольшой задержкой
+		setTimeout(checkUserContext, 100);
 
 		this.isPopupOpen = false;
 	}
@@ -465,26 +487,74 @@ export class HeaderComponent implements OnInit {
 		);
 	}
 
+	// Возвращает sid из hash части URL (если он есть). Используется для проверки, какая сессия сейчас активна
+	private getSidFromHash(): string | null {
+		const m = window.location.hash.match(/sid=([^&]+)/);
+		return m?.[1] ?? null;
+	}
+
+	// Проверяет, активна ли уже текущая сессия для переданного пользователя (сравнение по email и sid)
+	isCurrentSession(sid: string, email: string): boolean {
+		const current = this.sessionService.getUser();
+		const sameUser = current?.email === email;
+		const sameSid = this.getSidFromHash() === sid;
+		return !!sameUser && sameSid;
+	}
+
+	// Хелпер: сравнение переданного sid с тем, что находится в hash URL
+	private isSameSidInHash(targetSid: string): boolean {
+		const m = window.location.hash.match(/sid=([^&]+)/);
+		return m?.[1] === targetSid;
+	}
+
+	// Хелпер: проверка, совпадает ли email текущего пользователя с заданным email
+	private isSameUser(email: string): boolean {
+		const current = this.sessionService.getUser();
+		return current?.email === email;
+	}
+
 	// Восстановление сессии
 	public setSessionHashAndNotify(sid: string, email: string, event: Event) {
 		event.preventDefault();
 		event.stopPropagation();
-		window.location.hash = `sid=${sid}`;
-		this.gotoSession(email);
-	}
 
-	/**
-	 * Сохраняет данные productOffer в localStorage через LocalStorageSyncService
-	 */
-	public saveProductOfferData(productId: number, hitId: number, basketId?: number): void {
-		const productOfferData = {
-			productId,
-			hitId,
-			basketId: basketId,
+		// Возникает ошибка на сервере с получение продукта
+		window.location.hash = `sid=${sid}`;
+
+		if (this.isSameUser(email) && this.isSameSidInHash(sid)) {
+			this.notificationToastService.addToast('Сессия уже активна', 'warning');
+			return;
+		}
+
+		this.localStorageSyncService.setTheme(Theme.purple);
+
+		// // Запуск поиска/тоста через фасад
+		const checkUserContext = () => {
+			const session = this.sessionService.getSession();
+			if (session?.user?.email === email) {
+				// Контекст обновился - выполняем поиск
+
+				// Прояснить логику
+				const basketId = Number(this.localStorageSyncService.basketActiveId());
+				this.cartPageFacade.loadOffersByBasketId(Number.isNaN(basketId) ? null : basketId);
+
+				this.offersStore.onSessionRestore();
+				this.headerFacade.searchFromUrl();
+			} else {
+				// Контекст еще не обновился - проверяем через 50ms
+				setTimeout(checkUserContext, 50);
+			}
 		};
 
-		// Используем LocalStorageSyncService для реактивного обновления
-		this.localStorageSyncService.setProductOffer(productOfferData);
+		// Запускаем проверку с небольшой задержкой
+		setTimeout(checkUserContext, 100);
+
+		// setTimeout(() => {
+		//   this.offersStore.onSessionRestore();
+		//   this.headerFacade.searchFromUrl();
+		// }, 100);
+
+		this.gotoSession(email);
 	}
 
 	/**
@@ -495,6 +565,14 @@ export class HeaderComponent implements OnInit {
 		hitId: number;
 		basketId?: number;
 	}): void {
-		this.saveProductOfferData(data.productId, data.hitId, data.basketId);
+		// Используем offers store для загрузки данных
+		this.offersStore.loadByIds(
+			String(data.productId),
+			String(data.hitId),
+			data.basketId ? String(data.basketId) : undefined,
+		);
+
+		// Также сохраняем в localStorage для совместимости
+		// this.saveProductOfferData(data.productId, data.hitId, data.basketId);
 	}
 }

@@ -54,6 +54,16 @@ export class CartPageFacade {
 		});
 	}
 
+	refreshOffers(): void {
+		const basketId = Number(this.basketActiveId());
+		this.cartStore.loadOffersByBasketId(Number.isNaN(basketId) ? null : basketId);
+	}
+
+	loadOffersByBasketId(basketId: number | null): void {
+		const id = Number(basketId);
+		this.cartStore.loadOffersByBasketId(Number.isNaN(id) ? null : id);
+	}
+
 	destroy() {
 		this.cartStore.destroy();
 	}

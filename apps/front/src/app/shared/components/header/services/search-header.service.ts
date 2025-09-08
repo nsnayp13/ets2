@@ -5,8 +5,14 @@ import {
 	GET_ACCOUNT_SEARCH,
 	GET_HISTORY_PRODUCT_SEARCH,
 	GET_PRODUCT_SEARCH,
+	GET_PROFILE,
 } from '../search-header.graphql';
-import { AccountSearch, ProductHitHistory, ProductSearch } from '@common/back-gql/graphql';
+import {
+	AccountSearch,
+	ProductHitHistory,
+	ProductSearch,
+	ProfileModel,
+} from '@common/back-gql/graphql';
 
 @Injectable({ providedIn: 'root' })
 export class SearchHeaderService {
@@ -19,6 +25,7 @@ export class SearchHeaderService {
 				variables: {
 					query: query,
 				},
+				fetchPolicy: 'network-only',
 			})
 			.valueChanges.pipe(map(result => result.data.productSearch));
 	}
@@ -40,5 +47,17 @@ export class SearchHeaderService {
 				},
 			})
 			.valueChanges.pipe(map(result => result.data.accountSearch));
+	}
+
+	/**
+	 * Получает профиль пользователя
+	 */
+	getProfile() {
+		return this.apollo
+			.watchQuery<{ profile: ProfileModel }>({
+				query: GET_PROFILE,
+				fetchPolicy: 'network-only',
+			})
+			.valueChanges.pipe(map(result => result.data.profile));
 	}
 }

@@ -1,17 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { SanboxPageComponent } from './sanbox-page.component';
+import { SandboxPageComponent } from './sanbox-page.component';
 
 describe('SanboxPageComponent', () => {
-	let component: SanboxPageComponent;
-	let fixture: ComponentFixture<SanboxPageComponent>;
+	let component: SandboxPageComponent;
+	let fixture: ComponentFixture<SandboxPageComponent>;
 
 	beforeEach(async () => {
 		await TestBed.configureTestingModule({
-			imports: [SanboxPageComponent],
+			imports: [SandboxPageComponent],
 		}).compileComponents();
 
-		fixture = TestBed.createComponent(SanboxPageComponent);
+		fixture = TestBed.createComponent(SandboxPageComponent);
 		component = fixture.componentInstance;
 		fixture.detectChanges();
 	});

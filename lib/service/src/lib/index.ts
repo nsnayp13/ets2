@@ -255,6 +255,7 @@ export * from './user/user.model';
 export * from './user/user.service';
 export * from './user/user-tg.entity';
 export * from './user/user.mapper';
+export * from './user/user.repository';
 
 // User-ext module
 export * from './user-ext/user-ext.dto';

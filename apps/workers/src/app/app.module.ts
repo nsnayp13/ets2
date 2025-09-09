@@ -99,6 +99,9 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 		BullModule.registerQueue({
 			name: BULL_QUEUES.HIT,
 		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.TELEGRAM,
+		}),
 		HttpModule,
 		ScheduleModule.forRoot(),
 	],

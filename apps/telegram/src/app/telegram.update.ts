@@ -288,7 +288,9 @@ export class TelegramUpdate {
 		const tgUser = await this.em
 			.getRepository(UserTgEntity)
 			.findOne({ tgid: telegramId.toString() }, { populate: ['user'] });
+
 		let departmentIdsFilter: number[] | undefined = undefined;
+
 		if (tgUser && tgUser.user) {
 			const { isAdmin, isRop } = await this.getUserRolesFlags(tgUser.user.id);
 			if (!isAdmin && isRop) {
@@ -334,7 +336,7 @@ export class TelegramUpdate {
 				telegramId,
 				messageId,
 				undefined,
-				`${title}\n\n<u>Компания</u>\nСумма: ${numberFormat(res2[0].sum)} ₽. Наценка: ${res2[0].margin}%\n
+				`${title}\n\n<u>Сумма по подразделениям</u>\nСумма: ${numberFormat(res2[0].sum)} ₽. Наценка: ${res2[0].margin}%\n
 ${res.map(r => `<u>${departments.find(d => d.id === r.departmentId)?.title}</u>\nСумма: ${numberFormat(r.sum)} ₽. Наценка: ${r.margin}%`).join('\n\n')}
       `,
 				{ parse_mode: 'HTML' },
@@ -344,7 +346,7 @@ ${res.map(r => `<u>${departments.find(d => d.id === r.departmentId)?.title}</u>\
 				telegramId,
 				messageId,
 				undefined,
-				`${title}\n\n<u>Компания</u>\nСумма: ${numberFormat(res2[0].sum)} ₽. Наценка: ${res2[0].margin}%\n
+				`${title}\n\n<u>Сумма по подразделениям</u>\nСумма: ${numberFormat(res2[0].sum)} ₽. Наценка: ${res2[0].margin}%\n
 ${res.map(r => `<u>${users.find(d => d.id === r.authorId)?.lastName} ${users.find(d => d.id === r.authorId)?.name}</u>\nСумма: ${numberFormat(r.sum)} ₽. Наценка: ${r.margin}%`).join('\n\n')}
       `,
 				{ parse_mode: 'HTML' },

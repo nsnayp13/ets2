@@ -295,9 +295,15 @@ ${res.map(r => `<u>${users.find(d => d.id === r.authorId)?.lastName} ${users.fin
 			[
 				{ command: '/sales', description: 'Отчет по реализациям' },
 				{ command: '/plan', description: 'Отчет по планам' },
+				{ command: '/whoami', description: 'Показать chat_id' },
 			],
 			{ scope: { chat_id: telegramId, type: 'chat' } },
 		);
+	}
+
+	@Command('whoami')
+	async whoami(@Ctx() ctx: TelegrafContext) {
+		await ctx.reply(`chat_id: ${ctx.chat.id}`);
 	}
 
 	@Start()

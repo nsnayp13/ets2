@@ -214,7 +214,7 @@ export * from './rights/component-user.entity';
 export * from './rights/module.entity';
 export * from './rights/role.entity';
 export * from './rights/rights.service';
-
+export * from './rights/user-role.entity';
 // TestEntity module
 export * from './testEntity/brand.entity';
 export * from './testEntity/cross-group.entity';

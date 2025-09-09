@@ -6,6 +6,7 @@ import { HttpModule } from '@nestjs/axios';
 import { ALL_ENTITIES } from './entities';
 import { OffersOutgoingEntity } from './offer/offers-outgoing.entity';
 import { OutboxTaskEntity } from './outbox-task/domain/outbox-task.entity';
+import { UserEntity } from './user/user.entity';
 
 // Services
 import { UserService } from './user/user.service';
@@ -61,8 +62,9 @@ import { PricelistOdataService } from './odata/pricelist-odata.service';
 
 // Repositories
 import { OutboxTaskRepository } from './outbox-task/repository/outbox-task.repository';
-import { DataPreloaderService } from './graphql/data-preloader.service';
+import { UserRepository } from './user/user.repository';
 
+import { DataPreloaderService } from './graphql/data-preloader.service';
 import { FtpModule } from 'nestjs-ftp';
 import { EnvConfigModule, FtpConfig } from '@ets/config';
 import { CallService } from './call/call.service';
@@ -73,6 +75,10 @@ const repositories = [
 	{
 		provide: getRepositoryToken(OutboxTaskEntity),
 		useClass: OutboxTaskRepository,
+	},
+	{
+		provide: getRepositoryToken(UserEntity),
+		useClass: UserRepository,
 	},
 ];
 

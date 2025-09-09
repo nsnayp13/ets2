@@ -1,32 +1,8 @@
-# Этап сборки
-FROM node:22-alpine AS builder
-
-# Включение corepack и установка Yarn Berry
-RUN corepack enable && corepack prepare yarn@4.9.2 --activate
-
-# Проверка версии Yarn
-RUN yarn --version
-
-# Установка рабочей директории
-WORKDIR /app
-
-# Копирование всего проекта
-COPY . .
-
-# Установка только source и back workspaces (включая devDependencies для сборки)
-RUN yarn workspaces focus @ets/source @ets/back
-
-# Сборка приложения back через NX
-RUN yarn nx build back --configuration=production
-
-# Этап продакшена
+# Используем только один этап - production
 FROM node:22-alpine AS production
 
 # Включение corepack и установка Yarn Berry
-RUN corepack enable && corepack prepare yarn@4.9.2 --activate
-
-# Проверка версии Yarn
-RUN yarn --version
+RUN corepack enable && corepack prepare yarn@4.9.4 --activate
 
 # Установка рабочей директории
 WORKDIR /app
@@ -36,11 +12,11 @@ RUN addgroup -g 1001 -S nodejs && \
     adduser -S nestjs -u 1001
 
 # Копирование файлов зависимостей и yarn конфигурации
-COPY --from=builder /app/package*.json ./
-COPY --from=builder /app/yarn.lock ./
-COPY --from=builder /app/.yarnrc.yml ./
-COPY --from=builder /app/.yarn ./.yarn
-COPY --from=builder /app/apps/back/package.json ./apps/back/
+COPY package*.json ./
+COPY yarn.lock ./
+COPY .yarnrc.yml ./
+COPY .yarn ./.yarn
+COPY apps/back/package.json ./apps/back/
 
 # Смена владельца файлов ПЕРЕД установкой зависимостей
 RUN chown -R nestjs:nodejs /app
@@ -52,11 +28,11 @@ USER nestjs
 RUN yarn workspaces focus @ets/source @ets/back --production && \
     yarn cache clean
 
-# Копирование собранного приложения
-COPY --from=builder /app/dist/apps/back ./dist
+# Копирование уже собранного приложения из локальной папки dist
+COPY dist/apps/back/ ./dist/
 
 # Копирование конфигурационных файлов (если нужны в runtime)
-COPY --from=builder /app/.prod.env ./
+COPY .env.production ./
 
 # Установка переменной окружения для production
 ENV NODE_ENV=production
@@ -66,7 +42,9 @@ EXPOSE 3000
 
 # Команда запуска
 CMD ["node", "dist/main.js"]
-# Команды на сборку, теггирование lastest и публикацию на registry.gitlab
-# docker build -f apps/back/Dockerfile -t ets-back:latest .
-# docker tag ets-back:latest registry.gitlab.com/nikaglichev/ets/ets-back:latest
-# docker push registry.gitlab.com/nikaglichev/ets/ets-back:latest
+
+# Команды на сборку, теггирование latest и публикацию на registry.gitlab
+# 1. Сначала соберите приложение локально: yarn nx build back --configuration=production
+# 2. Затем соберите Docker образ: docker build -f apps/back/Dockerfile -t ets-back:latest .
+# 3. Теггирование: docker tag ets-back:latest registry.gitlab.com/nikaglichev/ets/ets-back:latest
+# 4. Публикация: docker push registry.gitlab.com/nikaglichev/ets/ets-back:latest

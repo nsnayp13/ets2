@@ -1,12 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { TelegramService, RealizationService, PeriodService } from '@ets/service';
+import { RealizationService, PeriodService } from '@ets/service';
 import { UserTgEntity } from '@ets/service';
 import { UserEntity } from '@ets/service';
 import { GroupBy } from '@ets/service';
 import { Cron } from '@nestjs/schedule';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { UserRoleEntity } from '@ets/service';
+import { TelegramService } from './telegram.service';
 
 interface ManagerRecipient {
 	user: UserEntity;

@@ -262,8 +262,6 @@ export * from './user-ext/user-ext.entity';
 export * from './user-ext/user-ext.service';
 export * from './user-ext/user-ext.mapper';
 
-export * from './telegram/telegram.service';
-
 // Utils
 export * from './utils/period.service';
 

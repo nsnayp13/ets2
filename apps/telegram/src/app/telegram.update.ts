@@ -1,20 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { Command, Ctx, On, Start, Update } from 'nestjs-telegraf';
-
 import { Scenes } from 'telegraf';
 import { TelegramService } from './telegram.service';
-
 import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-
 import { HttpService } from '@nestjs/axios';
-import { UserService } from '@ets/service';
-import { RealizationService } from '@ets/service';
-import { DepartmentService } from '@ets/service';
-import { UserTgEntity } from '@ets/service';
-import { ClientResponsibleMonthHistoryService } from '@ets/service';
-import { PlanReportService } from '@ets/service';
-import { PeriodService, Period } from '@ets/service';
+import {
+	UserService,
+	RoleEntity,
+	UserTgEntity,
+	PeriodService,
+	Period,
+	ClientResponsibleMonthHistoryService,
+	PlanReportService,
+	RealizationService,
+	DepartmentService,
+} from '@ets/service';
 
 export type TelegrafContext = Scenes.SceneContext;
 
@@ -59,6 +60,38 @@ export class TelegramUpdate {
 		private periodService: PeriodService,
 	) {}
 
+	private async getUserRolesFlags(userId: number): Promise<{ isAdmin: boolean; isRop: boolean }> {
+		const roles = await this.em.getRepository(RoleEntity).find({
+			module: { id: 5 },
+			roleUsers: { user: userId },
+		});
+
+		const normalize = (v?: string | null) => (v ?? '').trim().toLowerCase();
+		const isMatch = (role: RoleEntity, variants: string[]) => {
+			const name = normalize(role.name);
+			const title = normalize(role.title ?? undefined);
+			return variants.some(v => name === v || title === v);
+		};
+
+		const adminVariants = ['admin', 'админ', 'administrator', 'администратор'];
+		const ropVariants = ['rop', 'роп'];
+
+		const isAdmin = roles.some(r => isMatch(r, adminVariants));
+		const isRop = roles.some(r => isMatch(r, ropVariants));
+
+		return { isAdmin, isRop };
+	}
+
+	private async getAccessibleDepartmentIds(userId: number): Promise<number[]> {
+		// Таблица прав доступа к подразделениям: membership.user_access_department_site
+		// Ожидаемые столбцы: user_id, department_id
+		const sql = `select department_id from membership.user_access_department_site where user_id = ?`;
+		const rows = (await this.em.getConnection().execute(sql, [userId])) as Array<{
+			department_id: number;
+		}>;
+		return rows.map(r => Number(r.department_id)).filter(id => Number.isFinite(id));
+	}
+
 	calculateSalesForecast(currentDate: Date, currentSales, targetSales) {
 		// Получаем рабочие дни месяца через periodService
 		const startOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
@@ -96,7 +129,12 @@ export class TelegramUpdate {
 			.getRepository(UserTgEntity)
 			.findOne({ tgid: telegramId.toString() }, { populate: ['user'] });
 
-		if (tgUser && tgUser.user.active === true && [37, 5, 30].includes(tgUser.user.id)) {
+		if (tgUser && tgUser.user.active === true) {
+			const { isAdmin, isRop } = await this.getUserRolesFlags(tgUser.user.id);
+			if (!isAdmin && !isRop) {
+				await ctx.reply(`Доступ ограничен`);
+				return;
+			}
 			await ctx.reply(`Выберите период`, {
 				reply_markup: {
 					inline_keyboard: [
@@ -246,15 +284,39 @@ export class TelegramUpdate {
 			period = [new Date(), new Date()];
 		}
 
+		// Определяем роль пользователя и допустимые подразделения (для РОП)
+		const tgUser = await this.em
+			.getRepository(UserTgEntity)
+			.findOne({ tgid: telegramId.toString() }, { populate: ['user'] });
+		let departmentIdsFilter: number[] | undefined = undefined;
+		if (tgUser && tgUser.user) {
+			const { isAdmin, isRop } = await this.getUserRolesFlags(tgUser.user.id);
+			if (!isAdmin && isRop) {
+				const ids = await this.getAccessibleDepartmentIds(tgUser.user.id);
+				if (!ids.length) {
+					await this.telegramService.bot.telegram.editMessageText(
+						telegramId,
+						messageId,
+						undefined,
+						`Нет доступных подразделений для отчета`,
+					);
+					return;
+				}
+				departmentIdsFilter = ids;
+			}
+		}
+
 		const res: any[] = await this.realService.summary({
 			period,
 			groupBy: [groupBy as any],
+			departmentIds: departmentIdsFilter,
 		});
 
 		res.sort((a, b) => (a.sum < b.sum ? 1 : -1));
 
 		const res2: any[] = await this.realService.summary({
 			period,
+			departmentIds: departmentIdsFilter,
 		});
 
 		const departments = await this.departmentService.findAll();

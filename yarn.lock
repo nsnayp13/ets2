@@ -4145,6 +4145,7 @@ __metadata:
     axios: "npm:^1.6.0"
     bullmq: "npm:^5.12.11"
     eslint-plugin-nestjs: "npm:^1.2.3"
+    ioredis: "npm:^5.3.2"
     jest: "npm:^29.7.0"
     jest-environment-node: "npm:^29.7.0"
     nestjs-ftp: "npm:^0.1.13"

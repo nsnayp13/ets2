@@ -7,7 +7,7 @@ import { PartnerEntity } from '../department/partner.entity';
 export interface Pricelist1CData {
 	Ref_Key?: string; // Для ответов от 1С
 	DeletionMark: boolean;
-	//Owner_Key: string;
+	Owner_Key: string;
 	Description: string;
 	Производитель_Key: string;
 	Валюта_Key: string;
@@ -69,6 +69,8 @@ export class PricelistOdataService {
 
 		try {
 			this.logger.log('Отправка запроса на создание прайс-листа в 1С');
+			this.logger.log('URL:', `${this.host}${this.entityName}`);
+			this.logger.log('Отправляемые данные:', JSON.stringify(odataData, null, 2));
 
 			const response = await lastValueFrom(
 				this.http.post<OdataResponse<any>>(`${this.host}${this.entityName}`, odataData, {
@@ -83,6 +85,21 @@ export class PricelistOdataService {
 			return response.data;
 		} catch (error) {
 			this.logger.error('Ошибка при создании прайс-листа в 1С:', error);
+
+			// Детальная информация об ошибке
+			if (error.response) {
+				this.logger.error('Статус ответа:', error.response.status);
+				this.logger.error('Данные ответа:', JSON.stringify(error.response.data, null, 2));
+				this.logger.error('Заголовки ответа:', error.response.headers);
+			} else if (error.request) {
+				this.logger.error('Запрос был отправлен, но ответ не получен:', error.request);
+			} else {
+				this.logger.error('Ошибка при настройке запроса:', error.message);
+			}
+
+			// Логируем отправляемые данные для отладки
+			this.logger.error('Отправляемые данные:', JSON.stringify(odataData, null, 2));
+
 			throw new Error(`Не удалось создать прайс-лист в 1С: ${error.message}`);
 		}
 	}
@@ -205,7 +222,20 @@ export class PricelistOdataService {
 	 * Формирует данные для отправки в 1С
 	 */
 	private createOdataData(priceList: PriceListEntity, partner: PartnerEntity): Pricelist1CData {
+		// Логируем входные данные для отладки
+		this.logger.log('Создание данных для 1С:');
+		this.logger.log('priceList:', {
+			id: priceList.id,
+			name: priceList.name,
+			coef: priceList.coef,
+			deliveryDays: priceList.deliveryDays,
+		});
+		this.logger.log('partner:', {
+			id: partner.id,
+			title: partner.title,
+		});
 		return {
+			Owner_Key: '577ba0a5-5a9d-11e8-80f3-00155d0a0c03',
 			DeletionMark: false,
 			Description: priceList.id.toString(), // ID прайса из нашей БД
 			Производитель_Key: '00000000-0000-0000-0000-000000000000',
@@ -225,7 +255,7 @@ export class PricelistOdataService {
 			СрокАктуальностиПредложений: '0',
 			СрокПоставкиМинимальный: priceList.deliveryDays?.toString() || '0',
 			СрокПоставкиМаксимальный: priceList.deliveryDays?.toString() || '0',
-			КоэффициентПересчетаВеса: priceList.coef || 0,
+			КоэффициентПересчетаВеса: 0,
 			ВидПрайсЛиста: 'ПрайсЛистПоставщика',
 			БазовыйПрайсЛист_Key: '00000000-0000-0000-0000-000000000000',
 			ХранитьДанныеЛокально: false,

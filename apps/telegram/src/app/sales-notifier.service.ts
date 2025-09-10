@@ -283,14 +283,14 @@ export class SalesNotifierService {
 
 		const mapDayToSum = new Map<string, number>();
 		for (const row of resByDay) {
-			const dayKey = new Date(row.day).toISOString().slice(0, 10);
+			const dayKey = String(row.day).slice(0, 10);
 			mapDayToSum.set(dayKey, Number(row.sum) || 0);
 		}
 
 		const labels: string[] = [];
 		const data: number[] = [];
 		for (const d of last30WorkDays) {
-			const key = d.toISOString().slice(0, 10);
+			const key = this.formatDateKey(d);
 			labels.push(this.toLabel(d));
 			data.push(mapDayToSum.get(key) ?? 0);
 		}
@@ -340,14 +340,14 @@ export class SalesNotifierService {
 
 		const mapDayToSum = new Map<string, number>();
 		for (const row of resByDay) {
-			const dayKey = new Date(row.day).toISOString().slice(0, 10);
+			const dayKey = String(row.day).slice(0, 10);
 			mapDayToSum.set(dayKey, (mapDayToSum.get(dayKey) ?? 0) + (Number(row.sum) || 0));
 		}
 
 		const labels: string[] = [];
 		const data: number[] = [];
 		for (const d of workDays) {
-			const key = d.toISOString().slice(0, 10);
+			const key = this.formatDateKey(d);
 			labels.push(this.toLabel(d));
 			data.push(mapDayToSum.get(key) ?? 0);
 		}

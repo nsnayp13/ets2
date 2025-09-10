@@ -8,6 +8,8 @@ import { Cron } from '@nestjs/schedule';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { UserRoleEntity } from '@ets/service';
 import { TelegramService } from './telegram.service';
+import { InjectRepository } from '@mikro-orm/nestjs';
+import { UserRepository } from '@ets/service';
 
 interface ManagerRecipient {
 	user: UserEntity;
@@ -27,6 +29,7 @@ export class SalesNotifierService {
 		private readonly telegramService: TelegramService,
 		private readonly realizationService: RealizationService,
 		private readonly periodService: PeriodService,
+		@InjectRepository(UserEntity) private readonly userRepo: UserRepository,
 	) {}
 
 	@Cron('* * * * *')
@@ -34,8 +37,11 @@ export class SalesNotifierService {
 	async tick(): Promise<void> {
 		try {
 			const recipients = await this.getManagerRecipients();
-			this.logger.log(`Recipients count: ${recipients.length}`);
-			if (recipients.length === 0) {
+			const ropRecipients = await this.getRopRecipients();
+			this.logger.log(
+				`Recipients count: ${recipients.length}, ROP recipients: ${ropRecipients.length}`,
+			);
+			if (recipients.length === 0 && ropRecipients.length === 0) {
 				this.logger.log('No recipients to notify at this tick');
 				return;
 			}
@@ -51,10 +57,27 @@ export class SalesNotifierService {
 					localNow.getHours() === this.targetHour &&
 					localNow.getMinutes() === this.targetMinute
 				) {
-					const key = `${recipient.user.id}:${this.formatDateKey(localNow)}`;
+					const key = `m:${recipient.user.id}:${this.formatDateKey(localNow)}`;
 					if (this.alreadySentKeys.has(key)) continue;
 
 					await this.sendDailySales(recipient);
+					this.alreadySentKeys.add(key);
+					this.cleanupSentKeys();
+				}
+			}
+
+			for (const recipient of ropRecipients) {
+				const localNow = this.addHours(nowMoscow, recipient.timezoneOffsetHours);
+				if (!this.isWorkingDayLocal(localNow)) continue;
+
+				if (
+					localNow.getHours() === this.targetHour &&
+					localNow.getMinutes() === this.targetMinute
+				) {
+					const key = `r:${recipient.user.id}:${this.formatDateKey(localNow)}`;
+					if (this.alreadySentKeys.has(key)) continue;
+
+					await this.sendRopQuarterSales(recipient);
 					this.alreadySentKeys.add(key);
 					this.cleanupSentKeys();
 				}
@@ -125,6 +148,40 @@ export class SalesNotifierService {
 			{ populate: ['user', 'user.partner'] },
 		);
 		this.logger.log(`Manager tg links: ${tgLinks.length}`);
+
+		const recipients: ManagerRecipient[] = [];
+		for (const link of tgLinks) {
+			const chatIdRaw = link.tgid;
+			if (!chatIdRaw) continue;
+			const chatId = Number(chatIdRaw);
+			if (!Number.isFinite(chatId)) continue;
+
+			const user = link.user;
+			if (!user) continue;
+			const tz = user.partner?.timezone ?? 0;
+			recipients.push({ user, telegramChatId: chatId, timezoneOffsetHours: tz });
+		}
+		return recipients;
+	}
+
+	private async getRopRecipients(): Promise<ManagerRecipient[]> {
+		// РОПы — пользователи, у которых есть роль в модуле с id = 5
+		const ropUserRoles = await this.em.find(
+			UserRoleEntity,
+			{ role: { module: { id: 5 } } },
+			{ populate: ['user', 'user.partner', 'role', 'role.module'] },
+		);
+
+		const ropUserIds = Array.from(new Set(ropUserRoles.map(ur => ur.user.id)));
+		this.logger.log(`ROPs found: ${ropUserIds.length}`);
+		if (ropUserIds.length === 0) return [];
+
+		const tgLinks = await this.em.find(
+			UserTgEntity,
+			{ user: { id: { $in: ropUserIds } }, tgid: { $ne: null } },
+			{ populate: ['user', 'user.partner'] },
+		);
+		this.logger.log(`ROP tg links: ${tgLinks.length}`);
 
 		const recipients: ManagerRecipient[] = [];
 		for (const link of tgLinks) {
@@ -226,14 +283,14 @@ export class SalesNotifierService {
 
 		const mapDayToSum = new Map<string, number>();
 		for (const row of resByDay) {
-			const dayKey = new Date(row.day).toISOString().slice(0, 10);
+			const dayKey = String(row.day).slice(0, 10);
 			mapDayToSum.set(dayKey, Number(row.sum) || 0);
 		}
 
 		const labels: string[] = [];
 		const data: number[] = [];
 		for (const d of last30WorkDays) {
-			const key = d.toISOString().slice(0, 10);
+			const key = this.formatDateKey(d);
 			labels.push(this.toLabel(d));
 			data.push(mapDayToSum.get(key) ?? 0);
 		}
@@ -252,6 +309,52 @@ export class SalesNotifierService {
 		});
 		const todaySum = todayRes?.[0]?.sum ? Number(todayRes[0].sum) : 0;
 		const caption = `Сумма продаж за сегодня - ${this.formatCurrencyRub(todaySum)}`;
+
+		await this.telegramService.bot.telegram.sendPhoto(recipient.telegramChatId, chartUrl, {
+			caption,
+		});
+	}
+
+	private async sendRopQuarterSales(recipient: ManagerRecipient): Promise<void> {
+		// Собираем всех подчинённых РОПа по дереву подразделений
+		const subordinates = await this.userRepo.findSubordinatesByHeadUserId(recipient.user.id);
+		if (subordinates.length === 0) return;
+		const authorIds = subordinates.map(u => u.id);
+
+		// Последние 3 календарных месяца (рабочие дни)
+		const end = new Date();
+		const start = new Date();
+		start.setMonth(start.getMonth() - 3);
+		start.setHours(0, 0, 0, 0);
+		end.setHours(23, 59, 59, 999);
+
+		const workDays = this.periodService.getWorkDays(start, end);
+		if (workDays.length === 0) return;
+
+		const resByDay = await this.realizationService.summary({
+			period: [workDays[0], workDays[workDays.length - 1]],
+			onlyWorkDays: true,
+			authorIds,
+			groupBy: [GroupBy.DAY],
+		});
+
+		const mapDayToSum = new Map<string, number>();
+		for (const row of resByDay) {
+			const dayKey = String(row.day).slice(0, 10);
+			mapDayToSum.set(dayKey, (mapDayToSum.get(dayKey) ?? 0) + (Number(row.sum) || 0));
+		}
+
+		const labels: string[] = [];
+		const data: number[] = [];
+		for (const d of workDays) {
+			const key = this.formatDateKey(d);
+			labels.push(this.toLabel(d));
+			data.push(mapDayToSum.get(key) ?? 0);
+		}
+
+		const totalSum = data.reduce((acc, v) => acc + v, 0);
+		const chartUrl = this.buildQuickChartUrl(labels, data);
+		const caption = `Продажи подчинённых за 3 месяца — ${this.formatCurrencyRub(totalSum)}`;
 
 		await this.telegramService.bot.telegram.sendPhoto(recipient.telegramChatId, chartUrl, {
 			caption,

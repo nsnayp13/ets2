@@ -1,0 +1,9 @@
+<div class="dev-extreme h-full w-full flex">
+	<div *ngIf="hasuraData$ | async as hasuraData" class="h-full w-full flex">
+		<dev-extreme (dgInstance)="dgInstance($event)"></dev-extreme>
+	</div>
+
+	<div *ngIf="loading | async" class="loading">
+		<lib-text>Загрузка данных...</lib-text>
+	</div>
+</div>

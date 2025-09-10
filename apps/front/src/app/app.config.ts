@@ -55,12 +55,13 @@ import {
 	X,
 } from 'lucide-angular';
 import { provideApollo } from 'apollo-angular';
-import { createApollo } from './apollo.config';
+import { createApollo, createHasuraApollo } from './apollo.config';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { HttpLink } from 'apollo-angular/http';
 import { NGX_ECHARTS_CONFIG } from 'ngx-echarts';
 import { AuthenticationService } from './core/services/authentication.service';
 import { LocalStorageSyncService } from './core/services/local-storage-sync.service';
+import { ApolloClient } from '@apollo/client/core';
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -88,11 +89,23 @@ export const appConfig: ApplicationConfig = {
 		{ provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
 		JwtHelperService,
 		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor, errorInterceptor])),
+		// Основной Apollo клиент для NestJS GraphQL
 		provideApollo(() => {
 			const httpLink = inject(HttpLink);
 			const injector = inject(Injector);
 			return createApollo(httpLink, injector);
 		}),
+		// Apollo клиент для Hasura
+		{
+			provide: 'HASURA_APOLLO_CLIENT',
+			useFactory: () => {
+				const httpLink = inject(HttpLink);
+				const injector = inject(Injector);
+				const config = createHasuraApollo(httpLink, injector);
+				return new ApolloClient(config);
+			},
+			deps: [HttpLink, Injector],
+		},
 		provideEnvironmentNgxMask(maskConfig), // maskConfig
 		provideStore({}),
 		provideEffects(),

@@ -13,6 +13,7 @@ import { NotificationToastService } from '@shared/services/notification-toast.se
 import { Notifications } from './core/constants/notifications.constants';
 import { SessionService } from './core/services/session.service';
 
+// Основной Apollo клиент для NestJS GraphQL
 export function createApollo(
 	httpLink: HttpLink,
 	injector: Injector,
@@ -86,5 +87,55 @@ export function createApollo(
 		]),
 		// Настройки для оффлайн режима
 		defaultOptions: {},
+	};
+}
+
+// Apollo клиент для Hasura
+export function createHasuraApollo(
+	httpLink: HttpLink,
+	injector: Injector,
+): ApolloClientOptions<NormalizedCacheObject> {
+	const authLink = setContext((_, { headers }) => {
+		const newHeaders = {
+			...headers,
+			// Основной заголовок авторизации Hasura
+			'x-hasura-admin-secret': 'ejsfnjfJWd734JhbGC3k90kcA',
+		};
+
+		return {
+			headers: newHeaders,
+		};
+	});
+
+	const errorLink = onError(({ networkError }) => {
+		const notificationToastService = injector.get(NotificationToastService);
+
+		if (networkError) {
+			notificationToastService.addToast('Ошибка соединения с сервером данных.', 'error');
+		}
+	});
+
+	return {
+		cache: new InMemoryCache({
+			// Отдельный кэш для Hasura
+			typePolicies: {
+				// Можно настроить специфичные политики кэширования для Hasura
+			},
+		}),
+		link: from([
+			errorLink,
+			authLink,
+			httpLink.create({
+				uri: 'http://10.0.20.150:30085/v1/graphql', // Ваш URL Hasura GraphQL endpoint
+			}),
+		]),
+		defaultOptions: {
+			watchQuery: {
+				errorPolicy: 'all',
+			},
+			query: {
+				errorPolicy: 'all',
+			},
+		},
 	};
 }

@@ -5,13 +5,6 @@ __metadata:
   version: 8
   cacheKey: 10c0
 
-"-@npm:^0.0.1":
-  version: 0.0.1
-  resolution: "-@npm:0.0.1"
-  checksum: 10c0/44df0e3afd0dc4196efc879e7d5095028cf7367c9a7ea95ce59d39f15e653022e4af0320d34f359db4571d1530363dfc21393ef2f7e0cf84c8ddd5e6569e3b83
-  languageName: node
-  linkType: hard
-
 "@adobe/css-tools@npm:^4.4.0":
   version: 4.4.4
   resolution: "@adobe/css-tools@npm:4.4.4"
@@ -4043,7 +4036,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@ets/source@workspace:."
   dependencies:
-    "-": "npm:^0.0.1"
     "@eslint/js": "npm:^9.8.0"
     "@html-eslint/eslint-plugin": "npm:^0.33.0"
     "@html-eslint/parser": "npm:^0.33.0"
@@ -4060,8 +4052,6 @@ __metadata:
     "@swc/cli": "npm:~0.3.12"
     "@swc/core": "npm:~1.5.7"
     "@swc/helpers": "npm:~0.5.11"
-    "@types/imap": "npm:^0"
-    "@types/mailparser": "npm:^3"
     "@typescript-eslint/eslint-plugin": "npm:^8.22.0"
     "@typescript-eslint/parser": "npm:^8.22.0"
     "@typescript-eslint/utils": "npm:^8.21.0"
@@ -4078,12 +4068,10 @@ __metadata:
     eslint-plugin-unicorn: "npm:^56.0.1"
     eslint-plugin-unused-imports: "npm:^4.1.4"
     husky: "npm:^9.1.7"
-    imap: "npm:^0.8.19"
     install: "npm:^0.13.0"
     jest: "npm:^29.7.0"
     jest-environment-jsdom: "npm:^29.7.0"
     lint-staged: "npm:^16.1.2"
-    mailparser: "npm:^3.7.4"
     nx: "npm:20.3.2"
     pm2: "npm:^5.4.2"
     prettier: "npm:^3.5.3"
@@ -4211,14 +4199,18 @@ __metadata:
     "@nx/nest": "npm:20.3.2"
     "@types/cors": "npm:^2.8.17"
     "@types/express": "npm:^5.0.3"
+    "@types/imap": "npm:^0"
     "@types/jest": "npm:^29.5.12"
+    "@types/mailparser": "npm:^3"
     "@types/node": "npm:22.10.10"
     axios: "npm:^1.6.0"
     bullmq: "npm:^5.12.11"
     cors: "npm:^2.8.5"
     eslint-plugin-nestjs: "npm:^1.2.3"
+    imap: "npm:0.8.19"
     jest: "npm:^29.7.0"
     jest-environment-node: "npm:^29.7.0"
+    mailparser: "npm:3.7.4"
     nestjs-ftp: "npm:^0.1.13"
     nodemailer: "npm:^6.9.16"
     reflect-metadata: "npm:^0.1.13"
@@ -19308,7 +19300,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"imap@npm:^0.8.19":
+"imap@npm:0.8.19":
   version: 0.8.19
   resolution: "imap@npm:0.8.19"
   dependencies:
@@ -22203,7 +22195,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mailparser@npm:^3.7.1, mailparser@npm:^3.7.4":
+"mailparser@npm:3.7.4, mailparser@npm:^3.7.1":
   version: 3.7.4
   resolution: "mailparser@npm:3.7.4"
   dependencies:

@@ -4,8 +4,8 @@ import { Job } from 'bullmq';
 import { Logger } from '@nestjs/common';
 import { CoreConfig } from '@ets/config';
 import { promises as fs } from 'node:fs';
-import { existsSync } from 'node:fs';
-import { join as pathJoin, resolve as pathResolve } from 'path';
+import { join as pathJoin, resolve as pathResolve, isAbsolute as pathIsAbsolute } from 'path';
+import { randomUUID } from 'crypto';
 
 type AttachmentDto = {
 	filename: string;
@@ -21,72 +21,47 @@ export class EmailAttachmentProcessor extends WorkerHost {
 		super();
 	}
 
-	async process(job: Job<{ from: string; attachments: AttachmentDto[] }>): Promise<any> {
+	async process(
+		job: Job<{ from: string; uid?: number; attachments: AttachmentDto[] }>,
+	): Promise<any> {
 		this.logger.debug?.(
 			`Job received id=${job.id} name=${job.name} attachments=${job.data.attachments?.length ?? 0}`,
 		);
 		switch (job.name) {
 			case BULL_JOBS_EVENTS.EMAIL_ATTACHMENT_SAVE:
-				return this.handleSave(
-					job.data as { from: string; uid?: number; attachments: AttachmentDto[] },
-				);
+				return this.handleSave(job.data);
 			default:
 				throw new Error(`Unknown job: ${job.name}`);
 		}
 	}
 
-	private async handleSave(data: { from: string; attachments: AttachmentDto[] }) {
-		// Найдём корень репозитория по наличию nx.json
-		const findRepoRoot = (startDir: string): string => {
-			let current = startDir;
-			for (let i = 0; i < 10; i += 1) {
-				if (existsSync(pathJoin(current, 'nx.json'))) return current;
-				const parent = pathResolve(current, '..');
-				if (parent === current) break;
-				current = parent;
-			}
-			return startDir;
-		};
-
-		const repoRoot = findRepoRoot(__dirname);
-		// Сохраняем локально: <repo-root>/<FOLDER_NAS>/<sender>/<YYYY-MM-DD>
+	private async handleSave(data: { from: string; uid?: number; attachments: AttachmentDto[] }) {
+		// Базовая директория: абсолютный FOLDER_NAS или относительный к process.cwd()
 		const baseFolder = this.coreConfig.folderNas;
-		const baseDir = pathJoin(repoRoot, baseFolder);
+		const baseDir = pathIsAbsolute(baseFolder)
+			? baseFolder
+			: pathResolve(process.cwd(), baseFolder);
 
-		const deriveSenderFolder = (fromText: string): string => {
-			const text = (fromText || '').trim();
-			const m = text.match(/"?([^"<]*)"?\s*<([^>]+)>/);
-			const raw = (m && (m[1] || m[2])) || text || 'unknown';
-			const normalized = raw.replace(/\s+/g, ' ').trim();
-			const safe = normalized.replace(/[^\p{L}\p{N} ._-]/gu, '_').slice(0, 80);
-			return safe || 'unknown';
-		};
-
-		const pad2 = (n: number): string => n.toString().padStart(2, '0');
-		const now = new Date();
-		const dateFolder = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
-		const senderFolder = deriveSenderFolder(data.from);
-
-		const baseRel = pathJoin(senderFolder, dateFolder);
-		const relDir = (data as any).uid ? pathJoin(baseRel, String((data as any).uid)) : baseRel;
+		// Упрощённая структура: <FOLDER_NAS>/email_attachments
+		const relDir = 'email_attachments';
 		const targetDir = pathJoin(baseDir, relDir);
-		this.logger.debug?.(`Local save dir=${targetDir}`);
+		this.logger.log(`NAS path: baseDir=${baseDir} relDir=${relDir} targetDir=${targetDir}`);
 
 		await fs.mkdir(targetDir, { recursive: true });
 
 		const uploaded: string[] = [];
 		for (const att of data.attachments) {
 			try {
-				const safeName = att.filename.replace(/[^a-zA-Z0-9_.-]/g, '_');
+				const safeName = att.filename.replace(/[^\p{L}\p{N} ._-]/gu, '_');
 				const timestamp = Date.now();
-				const fileName = `${timestamp}_${safeName}`;
+				const uidPart = data.uid ? `${data.uid}_` : '';
+				const fileName = `${uidPart}${timestamp}_${randomUUID()}_${safeName}`;
 				const filePath = pathJoin(targetDir, fileName);
 				const buf = Buffer.from(att.content, 'base64');
 
 				this.logger.debug?.(`Saving ${fileName} (bytes=${buf.byteLength})`);
 				await fs.writeFile(filePath, buf);
 
-				// Проверка размера записанного файла
 				try {
 					const stat = await fs.stat(filePath);
 					this.logger.debug?.(`Saved ${fileName} (size=${stat.size})`);
@@ -94,7 +69,6 @@ export class EmailAttachmentProcessor extends WorkerHost {
 					this.logger.warn(`stat failed for ${fileName}`);
 				}
 
-				// Сохраняем относительный путь внутри FOLDER_NAS для удобства
 				uploaded.push(pathJoin(baseFolder, relDir, fileName));
 			} catch (e) {
 				this.logger.error(

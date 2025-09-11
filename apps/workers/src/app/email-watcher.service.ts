@@ -1,18 +1,17 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
-import { Queue, QueueEvents } from 'bullmq';
+import { Queue } from 'bullmq';
 import { BULL_JOBS_EVENTS, BULL_QUEUES, CoreConfig } from '@ets/config';
 import Imap from 'imap';
 import { simpleParser } from 'mailparser';
 import { promises as fs } from 'node:fs';
 import { existsSync } from 'node:fs';
-import { join as pathJoin, resolve as pathResolve } from 'path';
+import { join as pathJoin, resolve as pathResolve, isAbsolute as pathIsAbsolute } from 'path';
 
 @Injectable()
 export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 	private readonly logger = new Logger(EmailWatcherService.name);
 	private imap: Imap | null = null;
-	private eventsQueueEvents: QueueEvents | null = null;
 	private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 	private reconnectAttempts = 0;
 	private isShuttingDown = false;
@@ -20,7 +19,6 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 	private isFetching = false;
 	private lastProcessedUid = 0;
 	private stateFilePath: string | null = null;
-	private repoRootPath: string | null = null;
 
 	constructor(
 		private readonly coreConfig: CoreConfig,
@@ -31,21 +29,9 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 		// Дождёмся готовности подключения к Redis для очереди событий,
 		// чтобы исключить ошибки добавления задач при старте
 		try {
-			// bullmq Queue имеет метод waitUntilReady
 			await (this.eventsQueue as any).waitUntilReady?.();
 		} catch (e) {
 			this.logger.warn(`Events queue not ready yet: ${(e as Error).message}`);
-		}
-
-		// В продакшене отключим шумные события очереди
-		try {
-			const connection = (this.eventsQueue as any).opts?.connection;
-			this.eventsQueueEvents = new QueueEvents(BULL_QUEUES.EMAIL_ATTACHMENTS, { connection });
-			this.eventsQueueEvents.on('failed', ({ jobId, failedReason }) =>
-				this.logger.error(`QueueEvents: failed jobId=${jobId} reason=${failedReason}`),
-			);
-		} catch (e) {
-			this.logger.warn(`QueueEvents init failed: ${(e as Error).message}`);
 		}
 		this.start();
 	}
@@ -53,10 +39,6 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 	async onModuleDestroy(): Promise<void> {
 		this.isShuttingDown = true;
 		await this.stop();
-		if (this.eventsQueueEvents) {
-			await this.eventsQueueEvents.close();
-			this.eventsQueueEvents = null;
-		}
 	}
 
 	private start() {
@@ -152,19 +134,12 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 
 			// Инициализация хранилища состояния lastProcessedUid
 			try {
-				const findRepoRoot = (startDir: string): string => {
-					let current = startDir;
-					for (let i = 0; i < 10; i += 1) {
-						if (existsSync(pathJoin(current, 'nx.json'))) return current;
-						const parent = pathResolve(current, '..');
-						if (parent === current) break;
-						current = parent;
-					}
-					return startDir;
-				};
-				this.repoRootPath = findRepoRoot(__dirname);
 				const baseFolder = this.coreConfig.folderNas;
-				const stateDir = pathJoin(this.repoRootPath, baseFolder, '.state');
+				const baseDir = pathIsAbsolute(baseFolder)
+					? baseFolder
+					: pathResolve(process.cwd(), baseFolder);
+				const stateDir = pathJoin(baseDir, '.state');
+				this.logger.log(`NAS state dir: baseDir=${baseDir} stateDir=${stateDir}`);
 				await fs.mkdir(stateDir, { recursive: true });
 				this.stateFilePath = pathJoin(stateDir, 'email-watcher-last-uid.txt');
 				const uidnext = (box as any)?.uidnext as number | undefined;
@@ -221,15 +196,36 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 						this.logger.debug(`Message UID=${uid ?? 'unknown'} bytes=${bytes}`);
 						const parsed = await simpleParser(Buffer.concat(buffer));
 						const from = parsed.from?.text ?? '';
-						const subject = parsed.subject ?? '';
-						const attachments = (parsed.attachments || []).map(a => ({
+						const bannedExt = [
+							'.jpg',
+							'.jpeg',
+							'.png',
+							'.gif',
+							'.bmp',
+							'.svg',
+							'.webp',
+							'.mp4',
+							'.avi',
+							'.mov',
+							'.mkv',
+							'.webm',
+							'.mpeg',
+							'.mpg',
+						];
+						const filtered = (parsed.attachments || []).filter(a => {
+							const ct = (a.contentType || '').toLowerCase();
+							if (ct.startsWith('image/') || ct.startsWith('video/')) return false;
+							const name = (a.filename || '').toLowerCase();
+							return !bannedExt.some(ext => name.endsWith(ext));
+						});
+						const attachments = filtered.map(a => ({
 							filename: a.filename || 'file',
 							content: a.content.toString('base64'),
 							contentType: a.contentType,
 						}));
 
 						this.logger.debug(
-							`Parsed UID=${uid ?? 'unknown'} from="${from}" subject="${subject}" attachments=${attachments.length}`,
+							`Parsed UID=${uid ?? 'unknown'} from="${from}" attachments=${attachments.length}`,
 						);
 
 						if (attachments.length > 0 && uid) {

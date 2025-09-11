@@ -12,6 +12,7 @@ import { AuthenticationService } from './core/services/authentication.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { Notifications } from './core/constants/notifications.constants';
 import { SessionService } from './core/services/session.service';
+import { environment } from '@environments/environment';
 
 // Основной Apollo клиент для NestJS GraphQL
 export function createApollo(
@@ -83,7 +84,7 @@ export function createApollo(
 		link: from([
 			errorLink,
 			authLink,
-			httpLink.create({ uri: 'http://localhost:3000/api/graphql' }),
+			httpLink.create({ uri: `${environment.apiUrl}/graphql` }),
 		]),
 		// Настройки для оффлайн режима
 		defaultOptions: {},
@@ -99,7 +100,7 @@ export function createHasuraApollo(
 		const newHeaders = {
 			...headers,
 			// Основной заголовок авторизации Hasura
-			'x-hasura-admin-secret': 'ejsfnjfJWd734JhbGC3k90kcA',
+			'x-hasura-admin-secret': environment.hasuraAdminSecret,
 		};
 
 		return {
@@ -125,9 +126,7 @@ export function createHasuraApollo(
 		link: from([
 			errorLink,
 			authLink,
-			httpLink.create({
-				uri: 'http://10.0.20.150:30085/v1/graphql', // Ваш URL Hasura GraphQL endpoint
-			}),
+			httpLink.create({ uri: `${environment.hasuraGraphqlUrl}` }),
 		]),
 		defaultOptions: {
 			watchQuery: {

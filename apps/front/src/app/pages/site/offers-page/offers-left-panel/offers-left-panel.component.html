@@ -31,8 +31,15 @@
 	</div>
 
 	<!-- Пример вывода комплектов -->
+	<button
+		(click)="toggleKits()"
+		class="w-full flex items-center gap-2 mt-4 mb-2 text-blue-900 bg-gray-100 p-2 rounded-md"
+	>
+		<span class="font-semibold">Комплекты: {{ kits?.length }}</span>
+		<i class="fa ml-auto" [ngClass]="showKits ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+	</button>
+
 	<div *ngIf="kits?.length">
-		<h4 class="font-semibold mt-4 mb-2">Комплекты:</h4>
 		<!-- <ul>
 			<li *ngFor="let kit of kits">
 				<div>
@@ -70,10 +77,15 @@
 		</div>
 	</ng-template>
 
-	<lib-accordion title="КОМПЛЕКТЫ">
+	<lib-accordion title="КОМПЛЕКТЫ" *ngIf="showKits">
 		<div *ngFor="let kitGroup of kits; let i = index">
+			<span class="text-gray-500 text-xs">Группа аналогов {{ i + 1 }}</span>
+
 			<button (click)="toggleGroup(i)" class="flex items-center w-full text-left mb-1">
-				<span class="font-bold text-blue-900 text-base">{{ kitGroup.name }}</span>
+				<span class="flex items-center justify-center w-3 h-3 flex-shrink-0">
+					<i class="fa fa-circle text-green-500 text-xs"></i>
+				</span>
+				<span class="font-bold text-blue-900 text-base ml-1">{{ kitGroup.name }}</span>
 				<i
 					class="fa ml-auto"
 					[ngClass]="expandedGroups.has(i) ? 'fa-chevron-up' : 'fa-chevron-down'"
@@ -81,7 +93,7 @@
 			</button>
 			<div *ngIf="expandedGroups.has(i)">
 				<ul>
-					<li *ngFor="let item of kitGroup.items" class="flex flex-col gap-1 mb-1">
+					<li *ngFor="let item of kitGroup.items" class="flex flex-col gap-1 mb-1 ml-2">
 						<div class="flex items-center gap-2">
 							<span class="flex items-center justify-center w-3 h-3 flex-shrink-0">
 								<i class="fa fa-circle text-green-500 text-xs"></i>

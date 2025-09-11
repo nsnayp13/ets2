@@ -9,6 +9,14 @@
 	flex-wrap: wrap;
 }
 
+.cart-item-row.active {
+	background: #306faf;
+
+  .cart-item-info div {
+    color: #fff;
+  }
+}
+
 @media (max-width: 600px) {
 	.cart-item-row {
 		flex-direction: column;

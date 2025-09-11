@@ -28,6 +28,7 @@ import { NotificationProcessor } from './notification.processor';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { CallProcessor } from './call.processor';
 import { HitProcessor } from './hit.processor';
+import { NasFilePreviewService } from './nas-file-preview.service';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 
 @Module({
@@ -146,6 +147,7 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 		BonusCalculationService,
 		CallProcessor,
 		HitProcessor,
+		NasFilePreviewService,
 	],
 })
 export class AppModule {}

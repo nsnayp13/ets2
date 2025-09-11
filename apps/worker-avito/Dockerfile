@@ -42,10 +42,11 @@ ENV NODE_ENV=production
 EXPOSE 3023
 
 # Команда запуска
-CMD ["node", "dist/main.js"]
+CMD ["node","--max-old-space-size=2048", "dist/main.js"]
 
 # Команды на сборку, теггирование latest и публикацию на registry.gitlab
 # 1. Сначала соберите приложение локально: yarn nx build worker-avito --configuration=production
 # 2. Затем соберите Docker образ: docker build -f apps/worker-avito/Dockerfile -t ets-worker-avito:latest .
 # 3. Теггирование: docker tag ets-worker-avito:latest registry.gitlab.com/nikaglichev/ets/ets-worker-avito:latest
 # 4. Публикация: docker push registry.gitlab.com/nikaglichev/ets/ets-worker-avito:latest
+

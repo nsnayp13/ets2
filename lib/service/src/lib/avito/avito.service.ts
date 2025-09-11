@@ -4,7 +4,6 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { CreateRequestContext, EntityManager, EntityRepository } from '@mikro-orm/postgresql';
 import { AvitoLocationsEntity } from './avito-locations.entity';
 import { OffersOutgoingRepository } from '../offer/offers-outgoing.repository';
-import * as path from 'node:path';
 import { firstValueFrom } from 'rxjs';
 import { HttpService } from '@nestjs/axios';
 
@@ -199,11 +198,7 @@ export class AvitoService implements OnApplicationBootstrap {
 			)
 			.join('\n');
 
-		await fs.promises.writeFile(
-			path.join(__dirname, '../', `/front/browser/assets/avito${part}.csv`),
-			csvBody,
-			'utf-8',
-		);
+		await fs.promises.writeFile(`nas/avito${part}.csv`, csvBody, 'utf-8');
 		//await this.loadFile();
 
 		// Очищаем большие массивы данных для освобождения памяти

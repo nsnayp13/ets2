@@ -80,6 +80,15 @@ export class CoreConfig {
 	@IsNotEmpty()
 	redisUsername: string = this.configService.get<string>('REDIS_USERNAME') ?? '';
 
+	@IsNotEmpty()
+	emailFilesAddress: string = this.configService.get<string>('FILES_EMAIL_ADDRESS') ?? '';
+
+	@IsNotEmpty()
+	emailFilesPassword: string = this.configService.get<string>('FILES_EMAIL_PASSWORD') ?? '';
+
+	@IsNotEmpty({ message: 'Set Env variable FOLDER_NAS, example: nas' })
+	folderNas: string = this.configService.get<string>('FOLDER_NAS') ?? '';
+
 	constructor(private configService: ConfigService<any, true>) {
 		configValidationUtility.validateConfig(this);
 	}

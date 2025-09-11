@@ -3,12 +3,14 @@ import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { EnvConfigModule, MailerConfig, CoreConfig } from '@ets/config';
 import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
+import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { OrderProcessor } from './order.processor';
 import { HttpModule } from '@nestjs/axios';
 import { YaDirectProcessor } from './ya-direct.processor';
 import { CronService } from './cron.service';
+import { EmailWatcherService } from './email-watcher.service';
+import { EmailAttachmentProcessor } from './email-attachment.processor';
 import { ScheduleModule } from '@nestjs/schedule';
-import { MikroOrmModule } from '@mikro-orm/nestjs';
 import {
 	BitrixService,
 	LeadService,
@@ -65,6 +67,18 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 					port: coreConfig.redisPort,
 					password: coreConfig.redisPassword,
 					username: coreConfig.redisUsername,
+					// повышаем устойчивость соединения
+					maxRetriesPerRequest: null,
+					retryStrategy: (times: number) => Math.min(times * 500, 10000),
+					enableReadyCheck: true,
+					reconnectOnError: (err: Error) => {
+						const message = err.message.toLowerCase();
+						return (
+							message.includes('read only') ||
+							message.includes('econnreset') ||
+							message.includes('socket closed')
+						);
+					},
 				},
 			}),
 		}),
@@ -102,6 +116,12 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 		BullModule.registerQueue({
 			name: BULL_QUEUES.TELEGRAM,
 		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.Events,
+		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.EMAIL_ATTACHMENTS,
+		}),
 		HttpModule,
 		ScheduleModule.forRoot(),
 	],
@@ -114,6 +134,8 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 		AccountProcessor,
 		NotificationProcessor,
 		CronService,
+		EmailWatcherService,
+		EmailAttachmentProcessor,
 		ProductService,
 		YadirectService,
 		HttpModule,

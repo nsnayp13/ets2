@@ -6,6 +6,7 @@ import { CoreConfig } from '@ets/config';
 import { promises as fs } from 'node:fs';
 import { join as pathJoin, resolve as pathResolve, isAbsolute as pathIsAbsolute } from 'path';
 import { randomUUID } from 'crypto';
+import { NasFilePreviewService } from './nas-file-preview.service';
 
 type AttachmentDto = {
 	filename: string;
@@ -17,7 +18,10 @@ type AttachmentDto = {
 export class EmailAttachmentProcessor extends WorkerHost {
 	private readonly logger = new Logger(EmailAttachmentProcessor.name);
 
-	constructor(private readonly coreConfig: CoreConfig) {
+	constructor(
+		private readonly coreConfig: CoreConfig,
+		private readonly nasFilePreviewService: NasFilePreviewService,
+	) {
 		super();
 	}
 
@@ -67,6 +71,15 @@ export class EmailAttachmentProcessor extends WorkerHost {
 					this.logger.debug?.(`Saved ${fileName} (size=${stat.size})`);
 				} catch {
 					this.logger.warn(`stat failed for ${fileName}`);
+				}
+
+				// генерируем CSV-превью (если поддерживается)
+				try {
+					await this.nasFilePreviewService.createPreviewCsv(filePath);
+				} catch (e) {
+					this.logger.debug?.(
+						`CSV preview skipped/failed for ${fileName}: ${(e as Error).message}`,
+					);
 				}
 
 				uploaded.push(pathJoin(baseFolder, relDir, fileName));

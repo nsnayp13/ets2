@@ -82,7 +82,9 @@
 	"dependencies": {
 		"-": "^0.0.1",
 		"@nestjs/config": "^4.0.2",
+		"imap": "^0.8.19",
 		"install": "^0.13.0",
+		"mailparser": "^3.7.4",
 		"pm2": "^5.4.2"
 	},
 	"devDependencies": {
@@ -101,6 +103,8 @@
 		"@swc/cli": "~0.3.12",
 		"@swc/core": "~1.5.7",
 		"@swc/helpers": "~0.5.11",
+		"@types/imap": "^0",
+		"@types/mailparser": "^3",
 		"@typescript-eslint/eslint-plugin": "^8.22.0",
 		"@typescript-eslint/parser": "^8.22.0",
 		"@typescript-eslint/utils": "^8.21.0",

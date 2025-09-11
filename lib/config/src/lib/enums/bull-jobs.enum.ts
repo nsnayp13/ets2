@@ -1,3 +1,7 @@
 export enum BULL_JOBS_TELEGRAM {
 	TELEGRAM_ORDER_NOTIFICATION = 'telegramOrderNotification',
 }
+
+export enum BULL_JOBS_EVENTS {
+	EMAIL_ATTACHMENT_SAVE = 'EMAIL_ATTACHMENT_SAVE',
+}

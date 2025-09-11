@@ -4060,6 +4060,8 @@ __metadata:
     "@swc/cli": "npm:~0.3.12"
     "@swc/core": "npm:~1.5.7"
     "@swc/helpers": "npm:~0.5.11"
+    "@types/imap": "npm:^0"
+    "@types/mailparser": "npm:^3"
     "@typescript-eslint/eslint-plugin": "npm:^8.22.0"
     "@typescript-eslint/parser": "npm:^8.22.0"
     "@typescript-eslint/utils": "npm:^8.21.0"
@@ -4076,10 +4078,12 @@ __metadata:
     eslint-plugin-unicorn: "npm:^56.0.1"
     eslint-plugin-unused-imports: "npm:^4.1.4"
     husky: "npm:^9.1.7"
+    imap: "npm:^0.8.19"
     install: "npm:^0.13.0"
     jest: "npm:^29.7.0"
     jest-environment-jsdom: "npm:^29.7.0"
     lint-staged: "npm:^16.1.2"
+    mailparser: "npm:^3.7.4"
     nx: "npm:20.3.2"
     pm2: "npm:^5.4.2"
     prettier: "npm:^3.5.3"
@@ -10557,6 +10561,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/imap@npm:^0":
+  version: 0.8.42
+  resolution: "@types/imap@npm:0.8.42"
+  dependencies:
+    "@types/node": "npm:*"
+  checksum: 10c0/ae5fe37b39320255a7ca0fb7b6b14214e481098e191a83abb07a26fdeea6fc2f6eb1a2565017649bae8425ae80dea83dfa9bb7a8e5a0aab0d78915c407974c94
+  languageName: node
+  linkType: hard
+
 "@types/istanbul-lib-coverage@npm:*, @types/istanbul-lib-coverage@npm:^2.0.0, @types/istanbul-lib-coverage@npm:^2.0.1, @types/istanbul-lib-coverage@npm:^2.0.6":
   version: 2.0.6
   resolution: "@types/istanbul-lib-coverage@npm:2.0.6"
@@ -10673,6 +10686,16 @@ __metadata:
   version: 3.4.2
   resolution: "@types/luxon@npm:3.4.2"
   checksum: 10c0/d835467de3daf7e17ba78b50bb5a14efd94272439ca067990d71332a54b311544459c69623eddd243b511b28d70194c9591a9ee8cf9c038962c965f991affd7e
+  languageName: node
+  linkType: hard
+
+"@types/mailparser@npm:^3":
+  version: 3.4.6
+  resolution: "@types/mailparser@npm:3.4.6"
+  dependencies:
+    "@types/node": "npm:*"
+    iconv-lite: "npm:^0.6.3"
+  checksum: 10c0/5b08f226d6911daf7b8102f88eece0cd6d33a56ea339b85334bd4fdafe6b15e556c22f06a8ede5d54c8990368a93a71f5c599d7f83718f1ae9eea9420ffcd27c
   languageName: node
   linkType: hard
 
@@ -19285,6 +19308,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"imap@npm:^0.8.19":
+  version: 0.8.19
+  resolution: "imap@npm:0.8.19"
+  dependencies:
+    readable-stream: "npm:1.1.x"
+    utf7: "npm:>=1.0.2"
+  checksum: 10c0/40c613e2befcf7eb5b5f9c25c8101edf84719c400080e73a215dcb57aae23148b4c507c225fd4643e148b804a100aae7efd1da5b8c459c667c023650f42ef81d
+  languageName: node
+  linkType: hard
+
 "immutable@npm:^5.0.2":
   version: 5.1.3
   resolution: "immutable@npm:5.1.3"
@@ -22170,7 +22203,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mailparser@npm:^3.7.1":
+"mailparser@npm:^3.7.1, mailparser@npm:^3.7.4":
   version: 3.7.4
   resolution: "mailparser@npm:3.7.4"
   dependencies:
@@ -27590,6 +27623,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"semver@npm:~5.3.0":
+  version: 5.3.0
+  resolution: "semver@npm:5.3.0"
+  bin:
+    semver: ./bin/semver
+  checksum: 10c0/3b76cbbab520468a4c6265b9d54f4bea5563debd81327318a4b5151759202f37807df9b5cba87674a35971ac1e11d63ab7c81403259717266dea798d7f2c4a61
+  languageName: node
+  linkType: hard
+
 "semver@npm:~7.5.0, semver@npm:~7.5.4":
   version: 7.5.4
   resolution: "semver@npm:7.5.4"
@@ -30170,6 +30212,15 @@ __metadata:
   version: 10.1.0
   resolution: "urlpattern-polyfill@npm:10.1.0"
   checksum: 10c0/5b124fd8d0ae920aa2a48b49a7a3b9ad1643b5ce7217b808fb6877826e751cabc01897fd4c85cd1989c4e729072b63aad5c3ba1c1325e4433e0d2f6329156bf1
+  languageName: node
+  linkType: hard
+
+"utf7@npm:>=1.0.2":
+  version: 1.0.2
+  resolution: "utf7@npm:1.0.2"
+  dependencies:
+    semver: "npm:~5.3.0"
+  checksum: 10c0/49b8aea0e8bf277152ca923aadc03b43e3ef095e024907aeedc7b099b8c47c0c2d22e01ba13468cbbe81f8d5e6ea22384138e3e2ece709b21301be5adafd908c
   languageName: node
   linkType: hard
 

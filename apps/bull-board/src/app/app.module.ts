@@ -39,6 +39,7 @@ const basicAuth = require('express-basic-auth');
 			{ name: BULL_QUEUES.ONE_S },
 			{ name: BULL_QUEUES.ONE_S_OFFERS_PROCESSING },
 			{ name: BULL_QUEUES.NOTIFICATIONS },
+			{ name: BULL_QUEUES.EMAIL_ATTACHMENTS },
 		),
 		BullBoardModule.forRootAsync({
 			imports: [EnvConfigModule, BullBoardConfigModule],
@@ -104,6 +105,10 @@ const basicAuth = require('express-basic-auth');
 			},
 			{
 				name: BULL_QUEUES.NOTIFICATIONS,
+				adapter: BullMQAdapter,
+			},
+			{
+				name: BULL_QUEUES.EMAIL_ATTACHMENTS,
 				adapter: BullMQAdapter,
 			},
 		),

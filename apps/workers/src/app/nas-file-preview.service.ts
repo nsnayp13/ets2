@@ -8,6 +8,7 @@ import {
 	extname as pathExtname,
 	isAbsolute as pathIsAbsolute,
 	join as pathJoin,
+	dirname as pathDirname,
 	resolve as pathResolve,
 } from 'node:path';
 import * as XLSX from '@e965/xlsx';
@@ -51,17 +52,12 @@ export class NasFilePreviewService {
 			}
 		}
 
-		const limitedRows = rows.slice(0, 50);
-		// Уберём хвостовые пустые колонки по всем строкам предпросмотра
-		const maxNonEmptyCol = limitedRows.reduce((max, r) => {
-			for (let i = r.length - 1; i >= 0; i -= 1) {
-				if ((r[i] ?? '').toString().trim() !== '') return Math.max(max, i);
-			}
-			return max;
-		}, -1);
-		const trimmedRows = limitedRows.map(r => r.slice(0, maxNonEmptyCol + 1));
-		// Единый формат CSV: разделитель ;, UTF-8, экранирование по RFC4180
-		const csvContent = this.rowsToCsv(trimmedRows, ';');
+		// Нормализуем: удалим ведущие пустые строки, первую непустую оставим как заголовок
+		const firstNonEmpty = rows.findIndex(r => r && r.some(c => String(c ?? '').trim() !== ''));
+		const normalized = firstNonEmpty >= 0 ? rows.slice(firstNonEmpty) : rows;
+		const limitedRows = normalized.slice(0, 50);
+		// Формируем CSV без попыток обрезать "пустые" колонки — предпросмотр служит только для ChatGPT
+		const csvContent = this.rowsToCsv(limitedRows, ';');
 
 		const ts = Date.now();
 		const baseName = pathBasename(effectiveInput).replace(/\.[^.]+$/, '');
@@ -69,6 +65,27 @@ export class NasFilePreviewService {
 		await fs.writeFile(outputPath, csvContent, 'utf8');
 		this.logger.log(`CSV preview created: ${outputPath}`);
 		return outputPath;
+	}
+
+	// Читает ВСЕ строки исходного файла в виде массива массивов строк
+	async readAllRows(inputPath: string): Promise<string[][]> {
+		const baseDir = this.resolveNasBaseDir();
+		const effectiveInput = this.resolveInputPath(baseDir, inputPath);
+		const ext = pathExtname(effectiveInput).toLowerCase();
+		if (ext === '.zip') return this.extractAndReadAllRowsFromZip(effectiveInput);
+		if (ext === '.xlsx' || ext === '.xls')
+			return this.normalizeRows(await this.readAllRowsFromSpreadsheet(effectiveInput));
+		if (ext === '.csv')
+			return this.normalizeRows(await this.readAllRowsFromCsv(effectiveInput));
+		if (ext === '.txt')
+			return this.normalizeRows(await this.readAllLinesFromText(effectiveInput));
+		// Попытка прочитать как CSV
+		return this.normalizeRows(await this.readAllRowsFromCsv(effectiveInput));
+	}
+
+	private normalizeRows(rows: string[][]): string[][] {
+		const idx = rows.findIndex(r => r && r.some(c => String(c ?? '').trim() !== ''));
+		return idx >= 0 ? rows.slice(idx) : rows;
 	}
 
 	private resolveNasBaseDir(): string {
@@ -119,6 +136,115 @@ export class NasFilePreviewService {
 		}
 	}
 
+	private async extractAndReadAllRowsFromZip(zipPath: string): Promise<string[][]> {
+		const directory = await unzipper.Open.file(zipPath);
+		const preferredExts = ['.csv', '.xlsx', '.xls', '.txt'];
+		const entry = directory.files.find(
+			f =>
+				!f.path.endsWith('/') &&
+				preferredExts.some(ext => f.path.toLowerCase().endsWith(ext)),
+		);
+		if (!entry) throw new Error('No supported files found inside zip');
+		const tmpPath = pathJoin(tmpdir(), `${Date.now()}_${pathBasename(entry.path)}`);
+		await new Promise<void>((resolve, reject) => {
+			entry
+				.stream()
+				.pipe(createWriteStream(tmpPath))
+				.on('finish', () => resolve())
+				.on('error', err => reject(err));
+		});
+		try {
+			const ext = pathExtname(tmpPath).toLowerCase();
+			if (ext === '.xlsx' || ext === '.xls') return this.readAllRowsFromSpreadsheet(tmpPath);
+			if (ext === '.csv') return this.readAllRowsFromCsv(tmpPath);
+			if (ext === '.txt') return this.readAllLinesFromText(tmpPath);
+			throw new Error(`Unsupported inner file type: ${ext}`);
+		} finally {
+			await fs.unlink(tmpPath);
+		}
+	}
+
+	// Извлекает первый поддерживаемый файл из zip рядом с архивом и удаляет архив. Возвращает путь к сохранённому файлу
+	async extractZipFirstSupported(zipPath: string): Promise<string> {
+		const directory = await unzipper.Open.file(zipPath);
+		const preferredExts = ['.csv', '.xlsx', '.xls', '.txt'];
+		const entry = directory.files.find(
+			f =>
+				!f.path.endsWith('/') &&
+				preferredExts.some(ext => f.path.toLowerCase().endsWith(ext)),
+		);
+		if (!entry) throw new Error('No supported files found inside zip');
+		const destDir = pathDirname(zipPath);
+		const innerBase = pathBasename(entry.path);
+		const baseName = innerBase.replace(/\.[^.]+$/, '');
+		const ext = pathExtname(innerBase);
+		let candidate = pathJoin(destDir, innerBase);
+		let idx = 1;
+
+		while (true) {
+			try {
+				await fs.stat(candidate);
+				candidate = pathJoin(destDir, `${baseName}__${idx}${ext}`);
+				idx += 1;
+			} catch {
+				break;
+			}
+		}
+		const destPath = candidate;
+		await new Promise<void>((resolve, reject) => {
+			entry
+				.stream()
+				.pipe(createWriteStream(destPath))
+				.on('finish', () => resolve())
+				.on('error', err => reject(err));
+		});
+		await fs.unlink(zipPath);
+		return destPath;
+	}
+
+	// Извлекает все поддерживаемые файлы из zip рядом с архивом и удаляет архив. Возвращает пути извлечённых файлов
+	async extractZipAllSupported(zipPath: string): Promise<string[]> {
+		const directory = await unzipper.Open.file(zipPath);
+		const preferredExts = ['.csv', '.xlsx', '.xls', '.txt'];
+		const entries = directory.files.filter(
+			f =>
+				!f.path.endsWith('/') &&
+				preferredExts.some(ext => f.path.toLowerCase().endsWith(ext)),
+		);
+		if (entries.length === 0) throw new Error('No supported files found inside zip');
+		const destDir = pathDirname(zipPath);
+		const extracted: string[] = [];
+		for (const entry of entries) {
+			const innerBase = pathBasename(entry.path);
+			const baseName = innerBase.replace(/\.[^.]+$/, '');
+			const ext = pathExtname(innerBase);
+			let candidate = pathJoin(destDir, innerBase);
+			let idx = 1;
+
+			while (true) {
+				try {
+					await fs.stat(candidate);
+					candidate = pathJoin(destDir, `${baseName}__${idx}${ext}`);
+					idx += 1;
+				} catch {
+					break;
+				}
+			}
+			const destPath = candidate;
+
+			await new Promise<void>((resolve, reject) => {
+				entry
+					.stream()
+					.pipe(createWriteStream(destPath))
+					.on('finish', () => resolve())
+					.on('error', err => reject(err));
+			});
+			extracted.push(destPath);
+		}
+		await fs.unlink(zipPath);
+		return extracted;
+	}
+
 	private async readFirstRowsFromSpreadsheet(filePath: string): Promise<string[][]> {
 		// XLSX умеет читать xlsx/xls/csv
 		const workbook = XLSX.readFile(filePath, { cellDates: false });
@@ -130,13 +256,38 @@ export class NasFilePreviewService {
 		return (json as unknown as string[][]) || [];
 	}
 
+	private async readAllRowsFromSpreadsheet(filePath: string): Promise<string[][]> {
+		const workbook = XLSX.readFile(filePath, { cellDates: false });
+		const sheetName = workbook.SheetNames[0];
+		if (!sheetName) return [];
+		const sheet = workbook.Sheets[sheetName];
+		const json = XLSX.utils.sheet_to_json<string[]>({ ...sheet }, { header: 1, raw: false });
+		return (json as unknown as string[][]) || [];
+	}
+
 	private async readFirstLinesFromText(filePath: string): Promise<string[][]> {
 		const content = await this.readTextFileDecoded(filePath);
 		const lines = content.split(/\r?\n/).slice(0, 50);
 		return lines.map(line => [line]);
 	}
 
+	private async readAllLinesFromText(filePath: string): Promise<string[][]> {
+		const content = await this.readTextFileDecoded(filePath);
+		const lines = content.split(/\r?\n/);
+		return lines.map(line => [line]);
+	}
+
 	private async readFirstRowsFromCsv(filePath: string): Promise<string[][]> {
+		const text = await this.readTextFileDecoded(filePath);
+		const wb = XLSX.read(text, { type: 'string' });
+		const sheetName = wb.SheetNames[0];
+		if (!sheetName) return [];
+		const sheet = wb.Sheets[sheetName];
+		const json = XLSX.utils.sheet_to_json<string[]>({ ...sheet }, { header: 1, raw: false });
+		return (json as unknown as string[][]) || [];
+	}
+
+	private async readAllRowsFromCsv(filePath: string): Promise<string[][]> {
 		const text = await this.readTextFileDecoded(filePath);
 		const wb = XLSX.read(text, { type: 'string' });
 		const sheetName = wb.SheetNames[0];

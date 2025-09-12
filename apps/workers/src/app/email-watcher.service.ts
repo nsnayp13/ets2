@@ -220,14 +220,32 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 							return !bannedExt.some(ext => name.endsWith(ext));
 						});
 
-						// Сохраняем вложения на NAS во временную папку и передаём в очередь только пути
+						// Сохраняем вложения на NAS прямо в email_attachments через .part → rename и передаём в очередь только пути
 						const baseFolder = this.coreConfig.folderNas;
 						const baseDir = pathIsAbsolute(baseFolder)
 							? baseFolder
 							: pathResolve(process.cwd(), baseFolder);
-						const incomingRelDir = pathJoin('email_attachments', 'incoming');
-						const incomingDir = pathJoin(baseDir, incomingRelDir);
-						await fs.mkdir(incomingDir, { recursive: true });
+
+						// Идемпотентность: если job с таким UID уже есть в очереди — не сохраняем файлы повторно
+						if (uid) {
+							try {
+								const existing = await this.eventsQueue.getJob(`email-uid-${uid}`);
+								if (existing) {
+									this.logger.debug(
+										`Job already exists for UID=${uid} (id=${existing.id}); skip saving`,
+									);
+									await this.updateLastProcessedUid(uid);
+									return;
+								}
+							} catch (e) {
+								this.logger.warn(
+									`getJob check failed for UID=${uid}: ${(e as Error).message}`,
+								);
+							}
+						}
+						const relDir = pathJoin('email_attachments');
+						const targetDir = pathJoin(baseDir, relDir);
+						await fs.mkdir(targetDir, { recursive: true });
 
 						const attachmentPaths: {
 							relativePath: string;
@@ -242,13 +260,15 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 							const timestamp = Date.now();
 							const uidPart = uid ? `${uid}_` : '';
 							const fileName = `${uidPart}${timestamp}_${randomUUID()}_${safeName}`;
-							const filePath = pathJoin(incomingDir, fileName);
+							const tempPath = pathJoin(targetDir, `${fileName}.part`);
+							const finalPath = pathJoin(targetDir, fileName);
 							const buf = Buffer.isBuffer(a.content)
 								? a.content
 								: Buffer.from(a.content as any);
-							await fs.writeFile(filePath, buf);
+							await fs.writeFile(tempPath, buf);
+							await fs.rename(tempPath, finalPath);
 							attachmentPaths.push({
-								relativePath: pathJoin('email_attachments', 'incoming', fileName),
+								relativePath: pathJoin('email_attachments', fileName),
 								originalFilename: a.filename || 'file',
 								contentType: a.contentType,
 							});

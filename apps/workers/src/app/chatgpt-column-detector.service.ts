@@ -47,7 +47,7 @@ export class ChatGptColumnDetectorService {
 		const system =
 			'Ты помощник по точному распознаванию колонок CSV. Верни ТОЛЬКО JSON с индексами столбцов: {"article":number,"brand":number,"name":number,"qty":number,"price":number}. Индексы нумеруются с 0. Без комментариев.';
 		const user =
-			'Определи точные индексы колонок по образцу CSV (разделитель ";"). CSV:\n' +
+			'Определи точные индексы колонок по образцу CSV (разделитель ";") Запятая не является разделителем. CSV:\n' +
 			sampleCsvContent;
 
 		try {

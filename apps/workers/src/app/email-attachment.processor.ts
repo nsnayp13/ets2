@@ -9,9 +9,11 @@ import {
 	resolve as pathResolve,
 	isAbsolute as pathIsAbsolute,
 	basename as pathBasename,
+	extname as pathExtname,
 } from 'path';
 import { NasFilePreviewService } from './nas-file-preview.service';
 import { ChatGptColumnDetectorService, ColumnIndexes } from './chatgpt-column-detector.service';
+import { randomUUID } from 'crypto';
 
 type AttachmentDto = {
 	filename: string;
@@ -35,6 +37,93 @@ export class EmailAttachmentProcessor extends WorkerHost {
 		private readonly chatGptColumnDetectorService: ChatGptColumnDetectorService,
 	) {
 		super();
+	}
+
+	private async processOneFile(
+		absFilePath: string,
+		baseFolder: string,
+		relDir: string,
+		baseDir: string,
+		email: string,
+		uploaded: string[],
+		results: {
+			email: string;
+			filepath: string;
+			columnIndexes: ColumnIndexes;
+			originalRows: number;
+			jsonRows: number;
+		}[],
+	): Promise<void> {
+		const finalName = pathBasename(absFilePath);
+		let csvPath = '';
+		try {
+			csvPath = await this.nasFilePreviewService.createPreviewCsv(absFilePath);
+		} catch (e) {
+			this.logger.debug?.(
+				`CSV preview skipped/failed for ${finalName}: ${(e as Error).message}`,
+			);
+		}
+
+		uploaded.push(pathJoin(baseFolder, relDir, finalName));
+
+		if (!csvPath) return;
+
+		try {
+			const csvContent = await fs.readFile(csvPath, 'utf8');
+			const indexes = await this.chatGptColumnDetectorService.detectIndexes(csvContent);
+
+			const jsonDir = pathJoin(baseDir, 'json');
+			await fs.mkdir(jsonDir, { recursive: true });
+			const baseNoExt = finalName.slice(0, finalName.length - pathExtname(finalName).length);
+			const jsonPath = pathJoin(jsonDir, `${baseNoExt}.json`);
+
+			const rows = await this.nasFilePreviewService.readAllRows(absFilePath);
+			// Оставляем только непустые строки
+			const nonEmptyAll = rows.filter(
+				r => Array.isArray(r) && r.some(c => String(c ?? '').trim() !== ''),
+			);
+			// Удаляем первую непустую строку (заголовок)
+			const dataRows = nonEmptyAll.length > 0 ? nonEmptyAll.slice(1) : [];
+			const originalRowsCount = dataRows.length;
+
+			// Фильтруем строки, в которых обязательные поля пустые
+			const requiredIdx = [
+				indexes.article,
+				indexes.brand,
+				indexes.name,
+				indexes.qty,
+				indexes.price,
+			];
+			const validRows = dataRows.filter(r =>
+				requiredIdx.every(i => String(r[i] ?? '').trim() !== ''),
+			);
+
+			const toNumber = (val: unknown): number => {
+				const s = String(val ?? '0')
+					.replace(/[\s\u00A0]/g, '')
+					.replace(',', '.');
+				const n = Number(s);
+				return Number.isFinite(n) ? n : 0;
+			};
+			const mapped = validRows.map(r => ({
+				article: String(r[indexes.article]).trim(),
+				brand: String(r[indexes.brand]).trim(),
+				name: String(r[indexes.name]).trim(),
+				qty: toNumber(r[indexes.qty]),
+				price: toNumber(r[indexes.price]),
+			}));
+			await fs.writeFile(jsonPath, JSON.stringify(mapped), 'utf8');
+
+			results.push({
+				email,
+				filepath: absFilePath,
+				columnIndexes: indexes,
+				originalRows: originalRowsCount,
+				jsonRows: mapped.length,
+			});
+		} catch (e) {
+			this.logger.debug?.(`ChatGPT detect skipped for ${finalName}: ${(e as Error).message}`);
+		}
 	}
 
 	async process(
@@ -80,102 +169,66 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			email: string;
 			filepath: string;
 			columnIndexes: ColumnIndexes;
+			originalRows: number;
+			jsonRows: number;
 		}[] = [];
 
-		// Новый формат: относительные пути от FOLDER_NAS
+		// Новый формат: watcher уже пишет финальные файлы в email_attachments (без incoming), работаем напрямую по пути
 		if (Array.isArray(data.attachmentPaths) && data.attachmentPaths.length > 0) {
 			for (const p of data.attachmentPaths) {
 				try {
-					const absSrc = pathJoin(baseDir, p.relativePath);
-					const finalName = pathBasename(absSrc);
-					const absDst = pathJoin(targetDir, finalName);
+					const absPath = pathJoin(baseDir, p.relativePath);
+					const finalName = pathBasename(absPath);
 
-					// Пытаемся перенести; делаем идемпотентно на случай ретраев
-					try {
-						await fs.rename(absSrc, absDst);
-					} catch (e) {
-						// Если источника нет, но при этом файл уже на месте — считаем успехом (идемпотентность)
-						let srcExists = true;
+					// Если это zip — извлечём все поддерживаемые файлы и удалим архив; далее обрабатываем каждый
+					if (finalName.toLowerCase().endsWith('.zip')) {
 						try {
-							await fs.stat(absSrc);
-						} catch {
-							srcExists = false;
-						}
-						if (!srcExists) {
-							try {
-								await fs.stat(absDst);
-								// уже перенесён ранее — продолжаем
-							} catch {
-								throw e;
+							const extractedPaths =
+								await this.nasFilePreviewService.extractZipAllSupported(absPath);
+							for (const extracted of extractedPaths) {
+								const innerBase = pathBasename(extracted);
+								const safeName = innerBase.replace(/[^\p{L}\p{N} ._-]/gu, '_');
+								const timestamp = Date.now();
+								const uidPart = data.uid ? `${data.uid}_` : '';
+								const newFileName = `${uidPart}${timestamp}_${randomUUID()}_${safeName}`;
+								const newPath = pathJoin(targetDir, newFileName);
+								try {
+									await fs.rename(extracted, newPath);
+								} catch {
+									const buf = await fs.readFile(extracted);
+									await fs.writeFile(newPath, buf);
+									await fs.unlink(extracted);
+								}
+								await this.processOneFile(
+									newPath,
+									baseFolder,
+									relDir,
+									baseDir,
+									data.from,
+									uploaded,
+									results,
+								);
 							}
-						} else {
-							// Фолбэк: copy + unlink (межтомовый перенос)
-							const buf = await fs.readFile(absSrc);
-							await fs.writeFile(absDst, buf);
-							await fs.unlink(absSrc);
-						}
-					}
-
-					let csvPath = '';
-					try {
-						csvPath = await this.nasFilePreviewService.createPreviewCsv(absDst);
-					} catch (e) {
-						this.logger.debug?.(
-							`CSV preview skipped/failed for ${finalName}: ${(e as Error).message}`,
-						);
-					}
-
-					uploaded.push(pathJoin(baseFolder, relDir, finalName));
-
-					if (csvPath) {
-						try {
-							const csvContent = await fs.readFile(csvPath, 'utf8');
-							const indexes =
-								await this.chatGptColumnDetectorService.detectIndexes(csvContent);
-							results.push({
-								email: data.from,
-								filepath: absDst,
-								columnIndexes: indexes,
-							});
+							continue;
 						} catch (e) {
-							this.logger.debug?.(
-								`ChatGPT detect skipped for ${finalName}: ${(e as Error).message}`,
+							this.logger.warn(
+								`Zip extract failed for ${finalName}: ${(e as Error).message}`,
 							);
 						}
 					}
-				} catch (e) {
-					this.logger.error(
-						`Move failed for ${p.relativePath}: ${(e as Error).message}`,
-						(e as Error).stack,
+
+					await this.processOneFile(
+						absPath,
+						baseFolder,
+						relDir,
+						baseDir,
+						data.from,
+						uploaded,
+						results,
 					);
-				}
-			}
-		}
-
-		// Обратная совместимость: старый формат с base64
-		if (
-			(!data.attachmentPaths || data.attachmentPaths.length === 0) &&
-			Array.isArray(data.attachments)
-		) {
-			for (const att of data.attachments) {
-				try {
-					const safeName = att.filename.replace(/[^\p{L}\p{N} ._-]/gu, '_');
-					const fileName = `${Date.now()}_${safeName}`;
-					const filePath = pathJoin(targetDir, fileName);
-					const buf = Buffer.from(att.content, 'base64');
-					await fs.writeFile(filePath, buf);
-
-					try {
-						await this.nasFilePreviewService.createPreviewCsv(filePath);
-					} catch (e) {
-						this.logger.debug?.(
-							`CSV preview skipped/failed for ${fileName}: ${(e as Error).message}`,
-						);
-					}
-					uploaded.push(pathJoin(baseFolder, relDir, fileName));
 				} catch (e) {
 					this.logger.error(
-						`Legacy save failed for ${att.filename}: ${(e as Error).message}`,
+						`Process failed for ${p.relativePath}: ${(e as Error).message}`,
 						(e as Error).stack,
 					);
 				}

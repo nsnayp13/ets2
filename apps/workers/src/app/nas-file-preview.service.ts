@@ -22,7 +22,7 @@ export class NasFilePreviewService {
 	constructor(private readonly coreConfig: CoreConfig) {}
 
 	// Главный публичный метод: принимает путь к файлу в NAS (абс./относит.),
-	// создаёт CSV с первыми 10 строками в <FOLDER_NAS>/csv и возвращает абсолютный путь к результату
+	// создаёт CSV с первыми 50 строками в <FOLDER_NAS>/csv и возвращает абсолютный путь к результату
 	async createPreviewCsv(inputPath: string): Promise<string> {
 		const baseDir = this.resolveNasBaseDir();
 		const effectiveInput = this.resolveInputPath(baseDir, inputPath);
@@ -51,7 +51,7 @@ export class NasFilePreviewService {
 			}
 		}
 
-		const limitedRows = rows.slice(0, 10);
+		const limitedRows = rows.slice(0, 50);
 		// Уберём хвостовые пустые колонки по всем строкам предпросмотра
 		const maxNonEmptyCol = limitedRows.reduce((max, r) => {
 			for (let i = r.length - 1; i >= 0; i -= 1) {
@@ -132,7 +132,7 @@ export class NasFilePreviewService {
 
 	private async readFirstLinesFromText(filePath: string): Promise<string[][]> {
 		const content = await this.readTextFileDecoded(filePath);
-		const lines = content.split(/\r?\n/).slice(0, 10);
+		const lines = content.split(/\r?\n/).slice(0, 50);
 		return lines.map(line => [line]);
 	}
 
@@ -173,7 +173,9 @@ export class NasFilePreviewService {
 		const needsQuote = (s: string): boolean =>
 			s.includes('"') || s.includes('\n') || s.includes('\r') || s.includes(delimiter);
 		const escapeCell = (val: unknown): string => {
-			const s = String(val ?? '');
+			const original = String(val ?? '');
+			// Нормализуем двойные кавычки в одиночные для улучшения читабельности предпросмотра
+			const s = original.replace(/"/g, "'");
 			if (needsQuote(s)) return '"' + s.replace(/"/g, '""') + '"';
 			return s;
 		};

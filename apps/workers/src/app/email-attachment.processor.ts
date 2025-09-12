@@ -4,14 +4,24 @@ import { Job } from 'bullmq';
 import { Logger } from '@nestjs/common';
 import { CoreConfig } from '@ets/config';
 import { promises as fs } from 'node:fs';
-import { join as pathJoin, resolve as pathResolve, isAbsolute as pathIsAbsolute } from 'path';
-import { randomUUID } from 'crypto';
+import {
+	join as pathJoin,
+	resolve as pathResolve,
+	isAbsolute as pathIsAbsolute,
+	basename as pathBasename,
+} from 'path';
 import { NasFilePreviewService } from './nas-file-preview.service';
 
 type AttachmentDto = {
 	filename: string;
 	content: string; // base64
 	contentType: string;
+};
+
+type AttachmentPathDto = {
+	relativePath: string;
+	originalFilename: string;
+	contentType?: string;
 };
 
 @Processor(BULL_QUEUES.EMAIL_ATTACHMENTS)
@@ -26,10 +36,15 @@ export class EmailAttachmentProcessor extends WorkerHost {
 	}
 
 	async process(
-		job: Job<{ from: string; uid?: number; attachments: AttachmentDto[] }>,
+		job: Job<{
+			from: string;
+			uid?: number;
+			attachments?: AttachmentDto[];
+			attachmentPaths?: AttachmentPathDto[];
+		}>,
 	): Promise<any> {
 		this.logger.debug?.(
-			`Job received id=${job.id} name=${job.name} attachments=${job.data.attachments?.length ?? 0}`,
+			`Job received id=${job.id} name=${job.name} attachments=${job.data.attachments?.length ?? 0} attachmentPaths=${job.data.attachmentPaths?.length ?? 0}`,
 		);
 		switch (job.name) {
 			case BULL_JOBS_EVENTS.EMAIL_ATTACHMENT_SAVE:
@@ -39,14 +54,19 @@ export class EmailAttachmentProcessor extends WorkerHost {
 		}
 	}
 
-	private async handleSave(data: { from: string; uid?: number; attachments: AttachmentDto[] }) {
+	private async handleSave(data: {
+		from: string;
+		uid?: number;
+		attachments?: AttachmentDto[];
+		attachmentPaths?: AttachmentPathDto[];
+	}) {
 		// Базовая директория: абсолютный FOLDER_NAS или относительный к process.cwd()
 		const baseFolder = this.coreConfig.folderNas;
 		const baseDir = pathIsAbsolute(baseFolder)
 			? baseFolder
 			: pathResolve(process.cwd(), baseFolder);
 
-		// Упрощённая структура: <FOLDER_NAS>/email_attachments
+		// Упрощённая структура: <FOLDER_NAS>/email_attachments (целевая)
 		const relDir = 'email_attachments';
 		const targetDir = pathJoin(baseDir, relDir);
 		this.logger.log(`NAS path: baseDir=${baseDir} relDir=${relDir} targetDir=${targetDir}`);
@@ -54,40 +74,68 @@ export class EmailAttachmentProcessor extends WorkerHost {
 		await fs.mkdir(targetDir, { recursive: true });
 
 		const uploaded: string[] = [];
-		for (const att of data.attachments) {
-			try {
-				const safeName = att.filename.replace(/[^\p{L}\p{N} ._-]/gu, '_');
-				const timestamp = Date.now();
-				const uidPart = data.uid ? `${data.uid}_` : '';
-				const fileName = `${uidPart}${timestamp}_${randomUUID()}_${safeName}`;
-				const filePath = pathJoin(targetDir, fileName);
-				const buf = Buffer.from(att.content, 'base64');
 
-				this.logger.debug?.(`Saving ${fileName} (bytes=${buf.byteLength})`);
-				await fs.writeFile(filePath, buf);
-
+		// Новый формат: относительные пути от FOLDER_NAS
+		if (Array.isArray(data.attachmentPaths) && data.attachmentPaths.length > 0) {
+			for (const p of data.attachmentPaths) {
 				try {
-					const stat = await fs.stat(filePath);
-					this.logger.debug?.(`Saved ${fileName} (size=${stat.size})`);
-				} catch {
-					this.logger.warn(`stat failed for ${fileName}`);
-				}
+					const absSrc = pathJoin(baseDir, p.relativePath);
+					const finalName = pathBasename(absSrc);
+					const absDst = pathJoin(targetDir, finalName);
 
-				// генерируем CSV-превью (если поддерживается)
-				try {
-					await this.nasFilePreviewService.createPreviewCsv(filePath);
+					try {
+						await fs.rename(absSrc, absDst);
+					} catch {
+						const buf = await fs.readFile(absSrc);
+						await fs.writeFile(absDst, buf);
+						await fs.unlink(absSrc);
+					}
+
+					try {
+						await this.nasFilePreviewService.createPreviewCsv(absDst);
+					} catch (e) {
+						this.logger.debug?.(
+							`CSV preview skipped/failed for ${finalName}: ${(e as Error).message}`,
+						);
+					}
+
+					uploaded.push(pathJoin(baseFolder, relDir, finalName));
 				} catch (e) {
-					this.logger.debug?.(
-						`CSV preview skipped/failed for ${fileName}: ${(e as Error).message}`,
+					this.logger.error(
+						`Move failed for ${p.relativePath}: ${(e as Error).message}`,
+						(e as Error).stack,
 					);
 				}
+			}
+		}
 
-				uploaded.push(pathJoin(baseFolder, relDir, fileName));
-			} catch (e) {
-				this.logger.error(
-					`Local save failed for attachment ${att.filename}: ${(e as Error).message}`,
-					(e as Error).stack,
-				);
+		// Обратная совместимость: старый формат с base64
+		if (
+			(!data.attachmentPaths || data.attachmentPaths.length === 0) &&
+			Array.isArray(data.attachments)
+		) {
+			for (const att of data.attachments) {
+				try {
+					const safeName = att.filename.replace(/[^\p{L}\p{N} ._-]/gu, '_');
+					const fileName = `${Date.now()}_${safeName}`;
+					const filePath = pathJoin(targetDir, fileName);
+					const buf = Buffer.from(att.content, 'base64');
+					await fs.writeFile(filePath, buf);
+
+					try {
+						await this.nasFilePreviewService.createPreviewCsv(filePath);
+					} catch (e) {
+						this.logger.debug?.(
+							`CSV preview skipped/failed for ${fileName}: ${(e as Error).message}`,
+						);
+					}
+					uploaded.push(pathJoin(baseFolder, relDir, fileName));
+				} catch (e) {
+					this.logger.error(
+						`Legacy save failed for ${att.filename}: ${(e as Error).message}`,
+						(e as Error).stack,
+					);
+				}
 			}
 		}
 

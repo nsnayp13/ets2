@@ -1,0 +1,122 @@
+<lib-card class="product-price-form">
+	<lib-headline level="h3" class="form-title">
+		{{ isEditMode ? 'Редактирование прайс-листа' : 'Создание прайс-листа' }}
+	</lib-headline>
+
+	<form [formGroup]="productPriceForm" (ngSubmit)="onSubmit()" class="form">
+		<!-- Шаблон для поля формы -->
+		<ng-template #fieldTemplate let-fieldName>
+			<div class="form-field" *ngIf="hasField(fieldName)">
+				<lib-control-wrap
+					[label]="getFieldConfig(fieldName).label || ''"
+					[description]="getFieldConfig(fieldName).placeholder || ''"
+					[editMode]="isEditMode"
+					[errors]="getFieldControl(fieldName)?.errors"
+					class="field-control-wrap"
+				>
+					<!-- View режим (отображение значения) -->
+					<lib-control-view>
+						<div #clickToEdit [class.required]="getFieldConfig(fieldName).required">
+							<span *ngIf="getDisplayValue(fieldName); else placeholderTemplate">
+								{{ getDisplayValue(fieldName) }}
+							</span>
+							<ng-template #placeholderTemplate>
+								<span class="placeholder-text">{{ getPlaceholderText(fieldName) }}</span>
+							</ng-template>
+						</div>
+					</lib-control-view>
+
+					<!-- Control режим (редактирование) -->
+					<lib-control>
+						<!-- Input поля -->
+						<lib-input
+							*ngIf="!isConstraintField(fieldName)"
+							[formControlName]="fieldName"
+							[placeholder]="getFieldConfig(fieldName).placeholder || ''"
+							[type]="getInputType(fieldName)"
+							[disabled]="getFieldConfig(fieldName).disabled || false"
+							class="field-input"
+							[hasError]="hasError(fieldName)"
+							#focusOnOpen
+						></lib-input>
+						
+						<!-- Select поля -->
+						<select
+							*ngIf="isConstraintField(fieldName)"
+							[formControlName]="fieldName"
+							class="field-input select-input"
+							[class.error]="hasError(fieldName)"
+							#focusOnOpen
+						>
+							<option value="" disabled>{{ getFieldConfig(fieldName).placeholder || 'Выберите вариант' }}</option>
+							<option *ngFor="let option of getFieldOptions(fieldName)" [value]="option.value">
+								{{ option.label }}
+							</option>
+						</select>
+					</lib-control>
+				</lib-control-wrap>
+			</div>
+		</ng-template>
+
+		<!-- Размещение полей в нужном порядке -->
+		<div class="form-row">
+			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'name' }"></ng-container>
+			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'partner' }"></ng-container>
+		</div>
+
+		<div class="form-row">
+			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'price_code1c' }"></ng-container>
+			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'status' }"></ng-container>
+		</div>
+
+		<div class="form-row">
+			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'update_days' }"></ng-container>
+			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'delivery_days' }"></ng-container>
+		</div>
+
+		<div class="form-row">
+			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'multiplicity_sale_template_id' }"></ng-container>
+			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'currency_value' }"></ng-container>
+		</div>
+
+		<div class="form-row">
+			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'currency_id' }"></ng-container>
+			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'type' }"></ng-container>
+		</div>
+
+		<!-- ID поле (только для редактирования) -->
+		<ng-container *ngIf="isEditMode">
+			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'id' }"></ng-container>
+		</ng-container>
+
+		<!-- Кнопки действий -->
+		<div class="form-actions">
+			<lib-button
+				type="secondary"
+				(buttonClicked)="onCancel()"
+				[disabled]="isSubmitting() || loading"
+				class="action-button"
+			>
+				Отмена
+			</lib-button>
+
+			<lib-button
+				type="secondary"
+				(buttonClicked)="resetForm()"
+				[disabled]="isSubmitting() || loading"
+				class="action-button"
+			>
+				Сбросить
+			</lib-button>
+
+			<lib-button
+				type="primary"
+				(buttonClicked)="onSubmit()"
+				[disabled]="productPriceForm.invalid || isSubmitting() || loading"
+				class="action-button submit-button"
+			>
+				{{ isEditMode ? 'Сохранить изменения' : 'Создать прайс-лист' }}
+			</lib-button>
+		</div>
+	</form>
+</lib-card>

@@ -165,15 +165,15 @@ export class SalesNotifierService {
 	}
 
 	private async getRopRecipients(): Promise<ManagerRecipient[]> {
-		// РОПы — пользователи, у которых есть роль в модуле с id = 5
+		// РОПы — пользователи, у которых есть роль c точным именем 'rop'
 		const ropUserRoles = await this.em.find(
 			UserRoleEntity,
-			{ role: { module: { id: 5 } } },
+			{ role: { name: 'rop', module: { id: 5 } } },
 			{ populate: ['user', 'user.partner', 'role', 'role.module'] },
 		);
 
 		const ropUserIds = Array.from(new Set(ropUserRoles.map(ur => ur.user.id)));
-		this.logger.log(`ROPs found: ${ropUserIds.length}`);
+		this.logger.log(`ROPs found by role=name 'rop': ${ropUserIds.length}`);
 		if (ropUserIds.length === 0) return [];
 
 		const tgLinks = await this.em.find(
@@ -181,9 +181,11 @@ export class SalesNotifierService {
 			{ user: { id: { $in: ropUserIds } }, tgid: { $ne: null } },
 			{ populate: ['user', 'user.partner'] },
 		);
-		this.logger.log(`ROP tg links: ${tgLinks.length}`);
+		this.logger.log(`ROP tg links (with chat): ${tgLinks.length}`);
 
+		// Оставляем только тех РОПов, у кого есть подчинённые по дереву подразделений
 		const recipients: ManagerRecipient[] = [];
+		let withSubsCount = 0;
 		for (const link of tgLinks) {
 			const chatIdRaw = link.tgid;
 			if (!chatIdRaw) continue;
@@ -192,9 +194,16 @@ export class SalesNotifierService {
 
 			const user = link.user;
 			if (!user) continue;
+
+			const subordinates = await this.userRepo.findSubordinatesByHeadUserId(user.id);
+			if (!subordinates.length) continue;
+			withSubsCount++;
+
 			const tz = user.partner?.timezone ?? 0;
 			recipients.push({ user, telegramChatId: chatId, timezoneOffsetHours: tz });
 		}
+
+		this.logger.log(`ROP recipients (have subordinates): ${withSubsCount}`);
 		return recipients;
 	}
 

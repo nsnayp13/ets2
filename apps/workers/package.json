@@ -16,6 +16,8 @@
 		"@nestjs/platform-express": "^10.0.2",
 		"@nestjs/schedule": "^4.1.0",
 		"axios": "^1.6.0",
+		"https-proxy-agent": "^7.0.6",
+		"socks-proxy-agent": "^8.0.5",
 		"bullmq": "^5.12.11",
 		"cors": "^2.8.5",
 		"iconv-lite": "0.6.3",

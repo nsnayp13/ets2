@@ -11,6 +11,7 @@ import {
 	basename as pathBasename,
 } from 'path';
 import { NasFilePreviewService } from './nas-file-preview.service';
+import { ChatGptColumnDetectorService, ColumnIndexes } from './chatgpt-column-detector.service';
 
 type AttachmentDto = {
 	filename: string;
@@ -31,6 +32,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 	constructor(
 		private readonly coreConfig: CoreConfig,
 		private readonly nasFilePreviewService: NasFilePreviewService,
+		private readonly chatGptColumnDetectorService: ChatGptColumnDetectorService,
 	) {
 		super();
 	}
@@ -74,6 +76,11 @@ export class EmailAttachmentProcessor extends WorkerHost {
 		await fs.mkdir(targetDir, { recursive: true });
 
 		const uploaded: string[] = [];
+		const results: {
+			email: string;
+			filepath: string;
+			columnIndexes: ColumnIndexes;
+		}[] = [];
 
 		// Новый формат: относительные пути от FOLDER_NAS
 		if (Array.isArray(data.attachmentPaths) && data.attachmentPaths.length > 0) {
@@ -83,16 +90,35 @@ export class EmailAttachmentProcessor extends WorkerHost {
 					const finalName = pathBasename(absSrc);
 					const absDst = pathJoin(targetDir, finalName);
 
+					// Пытаемся перенести; делаем идемпотентно на случай ретраев
 					try {
 						await fs.rename(absSrc, absDst);
-					} catch {
-						const buf = await fs.readFile(absSrc);
-						await fs.writeFile(absDst, buf);
-						await fs.unlink(absSrc);
+					} catch (e) {
+						// Если источника нет, но при этом файл уже на месте — считаем успехом (идемпотентность)
+						let srcExists = true;
+						try {
+							await fs.stat(absSrc);
+						} catch {
+							srcExists = false;
+						}
+						if (!srcExists) {
+							try {
+								await fs.stat(absDst);
+								// уже перенесён ранее — продолжаем
+							} catch {
+								throw e;
+							}
+						} else {
+							// Фолбэк: copy + unlink (межтомовый перенос)
+							const buf = await fs.readFile(absSrc);
+							await fs.writeFile(absDst, buf);
+							await fs.unlink(absSrc);
+						}
 					}
 
+					let csvPath = '';
 					try {
-						await this.nasFilePreviewService.createPreviewCsv(absDst);
+						csvPath = await this.nasFilePreviewService.createPreviewCsv(absDst);
 					} catch (e) {
 						this.logger.debug?.(
 							`CSV preview skipped/failed for ${finalName}: ${(e as Error).message}`,
@@ -100,6 +126,23 @@ export class EmailAttachmentProcessor extends WorkerHost {
 					}
 
 					uploaded.push(pathJoin(baseFolder, relDir, finalName));
+
+					if (csvPath) {
+						try {
+							const csvContent = await fs.readFile(csvPath, 'utf8');
+							const indexes =
+								await this.chatGptColumnDetectorService.detectIndexes(csvContent);
+							results.push({
+								email: data.from,
+								filepath: absDst,
+								columnIndexes: indexes,
+							});
+						} catch (e) {
+							this.logger.debug?.(
+								`ChatGPT detect skipped for ${finalName}: ${(e as Error).message}`,
+							);
+						}
+					}
 				} catch (e) {
 					this.logger.error(
 						`Move failed for ${p.relativePath}: ${(e as Error).message}`,
@@ -140,7 +183,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 		}
 
 		this.logger.log(`Saved ${uploaded.length} files from ${data.from}`);
-		return { uploaded, from: data.from };
+		return { uploaded, from: data.from, results };
 	}
 
 	// Remove noisy worker lifecycle logs; keep only failure logs

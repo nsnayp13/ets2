@@ -89,6 +89,12 @@ export class CoreConfig {
 	@IsNotEmpty({ message: 'Set Env variable FOLDER_NAS, example: nas' })
 	folderNas: string = this.configService.get<string>('FOLDER_NAS') ?? '';
 
+	@IsNotEmpty({ message: 'Set Env variable PROXY_ADDRESS, example: http://127.0.0.1:9090' })
+	proxyAddress: string = this.configService.get<string>('PROXY_ADDRESS') ?? '';
+
+	@IsNotEmpty({ message: 'Set Env variable CHATGPT_TOKEN, example: string' })
+	chatgptToken: string = this.configService.get<string>('CHATGPT_TOKEN') ?? '';
+
 	constructor(private configService: ConfigService<any, true>) {
 		configValidationUtility.validateConfig(this);
 	}

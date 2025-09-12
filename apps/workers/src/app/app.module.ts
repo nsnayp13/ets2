@@ -29,6 +29,7 @@ import { MailerModule } from '@nestjs-modules/mailer';
 import { CallProcessor } from './call.processor';
 import { HitProcessor } from './hit.processor';
 import { NasFilePreviewService } from './nas-file-preview.service';
+import { ChatGptColumnDetectorService } from './chatgpt-column-detector.service';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 
 @Module({
@@ -148,6 +149,7 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 		CallProcessor,
 		HitProcessor,
 		NasFilePreviewService,
+		ChatGptColumnDetectorService,
 	],
 })
 export class AppModule {}

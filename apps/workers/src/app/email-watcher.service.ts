@@ -7,6 +7,7 @@ import { simpleParser } from 'mailparser';
 import { promises as fs } from 'node:fs';
 import { existsSync } from 'node:fs';
 import { join as pathJoin, resolve as pathResolve, isAbsolute as pathIsAbsolute } from 'path';
+import { randomUUID } from 'crypto';
 
 @Injectable()
 export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
@@ -218,24 +219,73 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 							const name = (a.filename || '').toLowerCase();
 							return !bannedExt.some(ext => name.endsWith(ext));
 						});
-						const attachments = filtered.map(a => ({
-							filename: a.filename || 'file',
-							content: a.content.toString('base64'),
-							contentType: a.contentType,
-						}));
+
+						// Сохраняем вложения на NAS прямо в email_attachments через .part → rename и передаём в очередь только пути
+						const baseFolder = this.coreConfig.folderNas;
+						const baseDir = pathIsAbsolute(baseFolder)
+							? baseFolder
+							: pathResolve(process.cwd(), baseFolder);
+
+						// Идемпотентность: если job с таким UID уже есть в очереди — не сохраняем файлы повторно
+						if (uid) {
+							try {
+								const existing = await this.eventsQueue.getJob(`email-uid-${uid}`);
+								if (existing) {
+									this.logger.debug(
+										`Job already exists for UID=${uid} (id=${existing.id}); skip saving`,
+									);
+									await this.updateLastProcessedUid(uid);
+									return;
+								}
+							} catch (e) {
+								this.logger.warn(
+									`getJob check failed for UID=${uid}: ${(e as Error).message}`,
+								);
+							}
+						}
+						const relDir = pathJoin('email_attachments');
+						const targetDir = pathJoin(baseDir, relDir);
+						await fs.mkdir(targetDir, { recursive: true });
+
+						const attachmentPaths: {
+							relativePath: string;
+							originalFilename: string;
+							contentType?: string;
+						}[] = [];
+						for (const a of filtered) {
+							const safeName = (a.filename || 'file').replace(
+								/[^\p{L}\p{N} ._-]/gu,
+								'_',
+							);
+							const timestamp = Date.now();
+							const uidPart = uid ? `${uid}_` : '';
+							const fileName = `${uidPart}${timestamp}_${randomUUID()}_${safeName}`;
+							const tempPath = pathJoin(targetDir, `${fileName}.part`);
+							const finalPath = pathJoin(targetDir, fileName);
+							const buf = Buffer.isBuffer(a.content)
+								? a.content
+								: Buffer.from(a.content as any);
+							await fs.writeFile(tempPath, buf);
+							await fs.rename(tempPath, finalPath);
+							attachmentPaths.push({
+								relativePath: pathJoin('email_attachments', fileName),
+								originalFilename: a.filename || 'file',
+								contentType: a.contentType,
+							});
+						}
 
 						this.logger.debug(
-							`Parsed UID=${uid ?? 'unknown'} from="${from}" attachments=${attachments.length}`,
+							`Parsed UID=${uid ?? 'unknown'} from="${from}" attachmentPaths=${attachmentPaths.length}`,
 						);
 
-						if (attachments.length > 0 && uid) {
+						if (attachmentPaths.length > 0 && uid) {
 							try {
 								this.logger.debug(
-									`Enqueue start UID=${uid} attachments=${attachments.length}`,
+									`Enqueue start UID=${uid} attachmentPaths=${attachmentPaths.length}`,
 								);
 								const job = await this.eventsQueue.add(
 									BULL_JOBS_EVENTS.EMAIL_ATTACHMENT_SAVE,
-									{ from, attachments, uid },
+									{ from, uid, attachmentPaths },
 									{
 										removeOnComplete: { count: 100 },
 										removeOnFail: { count: 100 },
@@ -245,7 +295,7 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 									},
 								);
 								this.logger.debug?.(
-									`Queued UID=${uid} jobId=${job.id} attachments=${attachments.length}`,
+									`Queued UID=${uid} jobId=${job.id} attachmentPaths=${attachmentPaths.length}`,
 								);
 								await this.updateLastProcessedUid(uid);
 							} catch (e) {

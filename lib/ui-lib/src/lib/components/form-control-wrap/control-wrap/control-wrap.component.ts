@@ -1,0 +1,147 @@
+import {
+	AfterContentInit,
+	Component,
+	ContentChildren,
+	EventEmitter,
+	Input,
+	OnChanges,
+	OnDestroy,
+	OnInit,
+	Output,
+	QueryList,
+} from '@angular/core';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
+import { ControlViewComponent } from '../control-view/control-view.component';
+import { ControlComponent } from '../control/control.component';
+
+import { ControlInterface, ControlViewInterface, CONTROL_TEMPLATE } from '../interfaces';
+import { KeyValuePipe, NgClass } from '@angular/common';
+import { SafeHtmlPipe } from '../../../../../../shared/src/lib/pipes/safe-html.pipe';
+
+@Component({
+	selector: 'lib-control-wrap',
+	templateUrl: './control-wrap.component.html',
+	styleUrls: ['./control-wrap.component.scss'],
+	imports: [KeyValuePipe, NgClass, SafeHtmlPipe],
+})
+export class ControlWrapComponent implements OnInit, AfterContentInit, OnChanges, OnDestroy {
+	@Input() editMode!: boolean;
+	@Input() errors: any = [];
+	@Input() rules: any;
+	@Input() rulesMessageVisible = true;
+	@Input() label!: string;
+	@Input() description!: string;
+	@Output() editModeChange = new EventEmitter<boolean>();
+	@Input() infoText!: string;
+
+	@Input() history!: {
+		entityName: string;
+		entityId: number;
+		entityKey: string;
+	} | null;
+
+	uniqKey =
+		Math.floor(Math.random() * Math.floor(99999)) +
+		'' +
+		Math.floor(Math.random() * Math.floor(99999));
+
+	withAnimationOptionsVisible = false;
+
+	$unsubscribe = new Subject<void>();
+
+	@ContentChildren(CONTROL_TEMPLATE as any)
+	controls!: QueryList<ControlInterface | ControlViewInterface>;
+
+	// @ViewChild('container', { read: ViewContainerRef })
+	// container: ViewContainerRef;
+
+	rulesMessages = {
+		edit: false,
+	};
+
+	historyText!: string;
+
+	// constructor(private http: HttpClient) {}
+
+	// getParamHistory(historyParams) {
+	// 	const httpHeaders = new HttpHeaders({ 'Content-Type': 'text/plain' });
+	// 	return this.http.post<any>(
+	// 		globals.baseURI + '/client/getParamHistory',
+	// 		{
+	// 			...historyParams,
+	// 		},
+	// 		{
+	// 			headers: httpHeaders,
+	// 		},
+	// 	);
+	// }
+
+	ngOnInit(): void {
+		if (this.history) {
+			// this.getParamHistory(this.history).subscribe(data => {
+			// 	this.historyText = data.response.data.text;
+			// });
+		}
+	}
+
+	ngOnDestroy() {
+		this.$unsubscribe.next();
+		this.$unsubscribe.complete();
+	}
+
+	ngOnChanges(changes: { editMode: any }) {
+		if (changes.editMode && this.controls) {
+			this.subscribeToControls(this.getControls(this.controls));
+		}
+	}
+
+	toggleWithAnimationOptions() {
+		this.withAnimationOptionsVisible = !this.withAnimationOptionsVisible;
+	}
+
+	getControls(controls: QueryList<ControlInterface | ControlViewInterface>) {
+		return controls.toArray();
+	}
+
+	showErrorEditMessage() {
+		this.rulesMessages.edit = true;
+		setTimeout(() => (this.rulesMessages.edit = false), 3000);
+	}
+
+	setEditMode(editMode: boolean) {
+		this.editMode = editMode;
+		this.editModeChange.emit(editMode);
+		this.subscribeToControls(this.getControls(this.controls));
+	}
+
+	subscribeToControls(controls: any[]) {
+		// console.log(controls);
+		controls.map(control => {
+			if (control instanceof ControlViewComponent) {
+				control.visible = !this.editMode;
+				control.clickedToEdit
+					.pipe(takeUntil(this.$unsubscribe))
+					.subscribe((data: boolean) => {
+						if ((this.rules && this.rules.edit) || !this.rules) {
+							this.setEditMode(data);
+						} else {
+							this.showErrorEditMessage();
+						}
+					});
+			} else if (control instanceof ControlComponent) {
+				control.visible = this.editMode;
+				if (control.visible) {
+					setTimeout(() => control.focus(), 0);
+				}
+			}
+		});
+	}
+
+	ngAfterContentInit() {
+		this.controls.changes.subscribe(controls => {
+			this.subscribeToControls(this.getControls(controls));
+		});
+		this.subscribeToControls(this.getControls(this.controls));
+	}
+}

@@ -11,10 +11,12 @@ import { BehaviorSubject } from 'rxjs';
 import { DxInstancesPricelistsFacadeService } from './dx-instances-pricelists-facade.service';
 import { AsyncPipe, NgIf } from '@angular/common';
 import { TextComponent } from '@ui/components/typography/text/text.component';
-import { ImgComponent } from '@ui/components/img/img.component';
 import { LazyLoadingScriptService } from '../user-ext/lazy-loading-scripts.service';
 import { gql } from 'apollo-angular';
 import { ApolloClient } from '@apollo/client/core';
+import { PopupDynamicLayoutComponent } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.component';
+import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
+import { InputComponent } from '@ui/components/inputs/input/input.component';
 
 // GraphQL запрос для Hasura
 const GET_PRODUCT_PRICES = gql`
@@ -53,7 +55,7 @@ interface ProductPrice {
 
 @Component({
 	selector: 'ets-pricelist-layout',
-	imports: [AsyncPipe, NgIf, TextComponent, ImgComponent],
+	imports: [AsyncPipe, NgIf, TextComponent, PopupDynamicLayoutComponent],
 	templateUrl: './pricelist-layout.component.html',
 	styleUrl: './pricelist-layout.component.scss',
 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -72,8 +74,19 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 		private lazyLoadScriptService: LazyLoadingScriptService,
 		private dxInstancesPriceListsFacade: DxInstancesPricelistsFacadeService,
 		@Inject('HASURA_APOLLO_CLIENT') client: ApolloClient,
+		private popupDynamicLayoutService: PopupDynamicLayoutService,
 	) {
 		this.client = client;
+	}
+
+	addPopup() {
+		this.popupDynamicLayoutService.addPopup(InputComponent, {
+			hideOnOutsideClick: false,
+			resizeEnabled: true,
+			shading: false,
+			width: '33vw',
+			height: '80vh',
+		});
 	}
 
 	ngOnInit() {
@@ -105,6 +118,19 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 				this.loading.next(false);
 			});
 	}
+
+	// private createDynamicComponent() {
+	// 	this.popupContent.clear();
+	//
+	// 	const componentRef = this.popupContent.createComponent(factory);
+	//
+	// 	// Передача данных в динамический компонент
+	// 	// if (this.componentData) {
+	// 	// 	Object.assign(this.componentRef.instance, this.componentData);
+	// 	// }
+	//
+	// 	componentRef.changeDetectorRef.detectChanges();
+	// }
 
 	// eslint-disable-next-line
 	dgInstance($event: any) {

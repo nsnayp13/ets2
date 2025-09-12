@@ -1,0 +1,91 @@
+<div class="controlWrap slideInDown">
+	<div class="controlWrapBody" [ngClass]="{ error: errors ? false : false }">
+		<div *ngIf="label" class="headerControl">
+			<label [attr.title]="description">
+				<span [innerHTML]="label | safeHtml"></span>
+
+				<span
+					*ngIf="infoText"
+					id="infoText{{ uniqKey }}"
+					(mouseenter)="toggleWithAnimationOptions()"
+					style="padding: 0 4px"
+					(mouseleave)="toggleWithAnimationOptions()"
+				>
+					<a href="javascript:void(0)">?</a>
+				</span>
+			</label>
+
+			<span class="historyParam" *ngIf="history">{{ historyText }}</span>
+		</div>
+
+		<ng-content></ng-content>
+
+		<div class="messages">
+			<div *ngIf="errors" style="color: red; line-height: 13px; padding: 2px 0">
+				<!-- <pre>{{errors|json}}</pre> -->
+
+				<ng-container
+					*ngIf="
+						errors.required ||
+							errors.email ||
+							errors.mask ||
+							errors.minlength ||
+							errors.minlength;
+						else errorTpl
+					"
+				>
+					<span style="font-size: 11px" *ngIf="errors.required">обязательное поле</span>
+					<span style="font-size: 11px" *ngIf="errors.minlength">
+						минимальное количество символов {{ errors.minlength.requiredLength }},
+						осталось
+						{{ errors.minlength.requiredLength - errors.minlength.actualLength }}
+					</span>
+					<span style="font-size: 11px" *ngIf="errors.email">некорректный email</span>
+					<span style="font-size: 11px" *ngIf="errors?.mask">
+						некорректный номер телефона
+					</span>
+				</ng-container>
+
+				<ng-template #errorTpl>
+					<span *ngFor="let item of errors | keyvalue" style="font-size: 11px">
+						<span
+							*ngIf="
+								item.value !== true &&
+								item.value !== false &&
+								item.key !== 'minlength'
+							"
+						>
+							{{ item.value }}
+						</span>
+					</span>
+				</ng-template>
+			</div>
+			<div
+				*ngIf="rulesMessages && rulesMessageVisible"
+				style="color: red; line-height: 13px; padding: 2px 0"
+			>
+				<span style="font-size: 11px" *ngIf="rulesMessages.edit">
+					у вас нет прав редактировать это поле.
+				</span>
+			</div>
+		</div>
+
+		<!-- <div #container></div> -->
+	</div>
+</div>
+
+<!--<dx-popover-->
+<!--	target="#infoText{{ uniqKey }}"-->
+<!--	position="top"-->
+<!--	[width]="300"-->
+<!--	[(visible)]="withAnimationOptionsVisible"-->
+<!--	[hoverStateEnabled]="true"-->
+<!--&gt;-->
+<!--	<dxo-animation>-->
+<!--		<dxo-show type="pop" [from]="{ scale: 0 }" [to]="{ scale: 1 }"></dxo-show>-->
+<!--		<dxo-hide type="fade" [from]="1" [to]="0"></dxo-hide>-->
+<!--	</dxo-animation>-->
+<!--	<div *dxTemplate="let data = model of 'content'" style="padding: 8px 16px; font-size: 13px">-->
+<!--		<div [innerHTML]="infoText | safeHtml"></div>-->
+<!--	</div>-->
+<!--</dx-popover>-->

@@ -38,7 +38,7 @@
 	"lint-staged": {
 		"apps/front/**/*.{js,ts,tsx}": [
 			"eslint --config apps/front/eslint.config.cjs --fix",
-			"eslint --config apps/front/eslint.config.cjs --max-warnings=0"
+			"eslint --config apps/front/eslint.config.cjs --max-warnings=0 --no-warn-ignored"
 		],
 		"apps/back/**/*.{js,ts}": [
 			"eslint --config apps/back/eslint.config.cjs --fix",

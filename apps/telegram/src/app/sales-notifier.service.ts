@@ -165,27 +165,15 @@ export class SalesNotifierService {
 	}
 
 	private async getRopRecipients(): Promise<ManagerRecipient[]> {
-		// РОПы — пользователи, у которых есть роль в модуле с id = 5 и именем/заголовком 'rop'/'роп'
+		// РОПы — пользователи, у которых есть роль c точным именем 'rop'
 		const ropUserRoles = await this.em.find(
 			UserRoleEntity,
-			{ role: { module: { id: 5 } } },
+			{ role: { name: 'rop', module: { id: 5 } } },
 			{ populate: ['user', 'user.partner', 'role', 'role.module'] },
 		);
 
-		const normalize = (value?: string | null) => (value ?? '').trim().toLowerCase();
-		const isRopRole = (name?: string | null, title?: string | null) => {
-			const n = normalize(name);
-			const t = normalize(title ?? undefined);
-			return n === 'rop' || n === 'роп' || t === 'rop' || t === 'роп';
-		};
-
-		const ropUsers = ropUserRoles
-			.filter(ur => isRopRole(ur.role?.name, ur.role?.title))
-			.map(ur => ur.user)
-			.filter(u => Boolean(u));
-
-		const ropUserIds = Array.from(new Set(ropUsers.map(u => u.id)));
-		this.logger.log(`ROPs found by role name/title: ${ropUserIds.length}`);
+		const ropUserIds = Array.from(new Set(ropUserRoles.map(ur => ur.user.id)));
+		this.logger.log(`ROPs found by role=name 'rop': ${ropUserIds.length}`);
 		if (ropUserIds.length === 0) return [];
 
 		const tgLinks = await this.em.find(

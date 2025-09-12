@@ -117,14 +117,6 @@ export class OffersPageComponent implements OnInit {
 			title: 'Спрос',
 			content: 'Демо-контент для вкладки "Спрос".',
 		},
-		{
-			title: 'Дополнительный таб 1',
-			content: 'Демо-контент для дополнительного таба 1.',
-		},
-		{
-			title: 'Дополнительный таб 2',
-			content: 'Демо-контент для дополнительного таба 2.',
-		},
 	];
 	public showLeftPanelMobile = false;
 

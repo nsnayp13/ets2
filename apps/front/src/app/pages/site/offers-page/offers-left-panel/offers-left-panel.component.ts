@@ -17,8 +17,13 @@ export class OffersLeftPanelComponent {
 
 	// Удалены старые тестовые значения mainImage, gallery, kits, imagesFromOffers
 
+	showKits = true;
 	expandedGroups = new Set<number>();
 	expandedItems = new Set<string>();
+
+	toggleKits() {
+		this.showKits = !this.showKits;
+	}
 
 	toggleGroup(idx: number) {
 		if (this.expandedGroups.has(idx)) {

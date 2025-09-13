@@ -28,7 +28,8 @@
 					<lib-control>
 						<!-- Input поля -->
 						<input
-						pInputText 
+							pSize="small"
+							pInputText 
 							*ngIf="!isConstraintField(fieldName)"
 							[formControlName]="fieldName"
 							[attr.placeholder]="getFieldConfig(fieldName).placeholder || ''"
@@ -41,6 +42,7 @@
 
 						<!-- Select поля -->
 						<p-select
+						size="small"
 							*ngIf="isConstraintField(fieldName)"
 							[formControlName]="fieldName"
 							[options]="getFieldOptions(fieldName)"
@@ -57,15 +59,17 @@
 		</ng-template>
 
 		<!-- Размещение полей в нужном порядке -->
-		<div class="form-row">
+		<div class="flex flex-row gap-2">
 			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'name' }"></ng-container>
-			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'partner' }"></ng-container>
+			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'status' }"></ng-container>
+
+			
 		</div>
 
-		<div class="form-row">
-			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'price_code1c' }"></ng-container>
-			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'status' }"></ng-container>
-		</div>
+		
+		<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'partner' }"></ng-container>
+		<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'price_code1c' }"></ng-container>
+		
 
 		<div class="form-row">
 			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: 'update_days' }"></ng-container>

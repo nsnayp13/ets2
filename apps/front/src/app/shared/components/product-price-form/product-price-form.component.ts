@@ -14,6 +14,7 @@ import { ControlViewComponent } from '@ui/components/form-control-wrap/control-v
 import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 
 @UntilDestroy()
 @Component({
@@ -30,6 +31,7 @@ import { SelectModule } from 'primeng/select';
 		ControlComponent,
 		InputTextModule,
 		SelectModule,
+		ToggleSwitchModule,
 	],
 	templateUrl: './product-price-form.component.html',
 	styleUrl: './product-price-form.component.scss',

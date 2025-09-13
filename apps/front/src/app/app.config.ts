@@ -20,6 +20,8 @@ import { IConfig, provideEnvironmentNgxMask } from 'ngx-mask';
 import { jwtInterceptor } from './core/interceptors/jwt.interceptor';
 import { JWT_OPTIONS, JwtHelperService } from '@auth0/angular-jwt';
 import { provideAnimations } from '@angular/platform-browser/animations';
+import { providePrimeNG } from 'primeng/config';
+import Aura from '@primeng/themes/aura';
 import {
 	AlertCircle,
 	BookText,
@@ -127,6 +129,11 @@ export const appConfig: ApplicationConfig = {
 			registrationStrategy: 'registerWhenStable:30000',
 		}),
 		provideAnimations(),
+		providePrimeNG({
+			theme: {
+				preset: Aura,
+			},
+		}),
 		importProvidersFrom(
 			LucideAngularModule.pick({
 				ChevronRight,

@@ -64,6 +64,49 @@
 			.field-input {
 				width: 100%;
 
+				// Стили для PrimeNG InputText
+				&.p-inputtext {
+					width: 100%;
+					padding: 0.5rem;
+					border: 1px solid var(--color-border, #d1d5db);
+					border-radius: 0.375rem;
+					background-color: white;
+					font-size: 0.875rem;
+					transition: all 0.2s ease;
+
+					&:focus {
+						outline: none;
+						border-color: var(--color-primary, #3b82f6);
+						box-shadow: 0 0 0 2px var(--color-primary-light, #dbeafe);
+					}
+
+					&.p-invalid {
+						border-color: var(--color-error, #ef4444);
+						box-shadow: 0 0 0 2px var(--color-error-light, #fecaca);
+					}
+				}
+
+				// Стили для PrimeNG Dropdown
+				&.p-dropdown {
+					width: 100%;
+
+					.p-dropdown-label {
+						padding: 0.5rem;
+						font-size: 0.875rem;
+					}
+
+					.p-dropdown-trigger {
+						padding: 0.5rem;
+					}
+
+					&.p-invalid {
+						.p-dropdown-label {
+							border-color: var(--color-error, #ef4444);
+						}
+					}
+				}
+
+				// Обратная совместимость для старых стилей
 				&.error {
 					border-color: var(--color-error);
 					box-shadow: 0 0 0 1px var(--color-error);
@@ -197,8 +240,31 @@
 	box-shadow: 0 0 0 2px var(--color-primary-light);
 }
 
+// Стили для PrimeNG компонентов
+.field-input.p-inputtext:focus {
+	outline: none;
+	border-color: var(--color-primary);
+	box-shadow: 0 0 0 2px var(--color-primary-light);
+}
+
+.field-input.p-dropdown:focus-within {
+	outline: none;
+	border-color: var(--color-primary);
+	box-shadow: 0 0 0 2px var(--color-primary-light);
+}
+
 // Стили для валидации
 .field-input.error:focus {
+	border-color: var(--color-error);
+	box-shadow: 0 0 0 2px var(--color-error-light);
+}
+
+.field-input.p-invalid:focus {
+	border-color: var(--color-error);
+	box-shadow: 0 0 0 2px var(--color-error-light);
+}
+
+.field-input.p-dropdown.p-invalid:focus-within {
 	border-color: var(--color-error);
 	box-shadow: 0 0 0 2px var(--color-error-light);
 }

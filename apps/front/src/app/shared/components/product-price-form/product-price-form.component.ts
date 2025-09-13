@@ -7,12 +7,13 @@ import { FormBuilderService } from './form-builder.service';
 import { FormFieldConfig, TypedFormConfig } from './form-builder.interface';
 import { ProductPriceFormConfig } from './product-price-form.config';
 import { ButtonComponent } from '@ui/components/buttons/button/button.component';
-import { InputComponent } from '@ui/components/inputs/input/input.component';
 import { CardComponent } from '@ui/components/card/card.component';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
 import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
 import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
+import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
 
 @UntilDestroy()
 @Component({
@@ -22,12 +23,13 @@ import { ControlComponent } from '@ui/components/form-control-wrap/control/contr
 		CommonModule,
 		ReactiveFormsModule,
 		ButtonComponent,
-		InputComponent,
 		CardComponent,
 		HeadlineComponent,
 		ControlWrapComponent,
 		ControlViewComponent,
 		ControlComponent,
+		InputTextModule,
+		SelectModule,
 	],
 	templateUrl: './product-price-form.component.html',
 	styleUrl: './product-price-form.component.scss',

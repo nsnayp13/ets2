@@ -1,7 +1,5 @@
-<lib-card class="product-price-form">
-	<lib-headline level="h3" class="form-title">
-		{{ isEditMode ? 'Редактирование прайс-листа' : 'Создание прайс-листа' }}
-	</lib-headline>
+
+
 
 	<form [formGroup]="productPriceForm" (ngSubmit)="onSubmit()" class="form">
 		<!-- Шаблон для поля формы -->
@@ -29,32 +27,32 @@
 					<!-- Control режим (редактирование) -->
 					<lib-control>
 						<!-- Input поля -->
-						<lib-input
+						<input
+						pInputText 
 							*ngIf="!isConstraintField(fieldName)"
 							[formControlName]="fieldName"
-							[placeholder]="getFieldConfig(fieldName).placeholder || ''"
-							[type]="getInputType(fieldName)"
+							[attr.placeholder]="getFieldConfig(fieldName).placeholder || ''"
+							[attr.type]="getInputType(fieldName)"
 							[disabled]="getFieldConfig(fieldName).disabled || false"
 							class="field-input"
-							[hasError]="hasError(fieldName)"
+							[class.p-invalid]="hasError(fieldName)"
 							#focusOnOpen
-						></lib-input>
+						/>
 
 						<!-- Select поля -->
-						<select
+						<p-select
 							*ngIf="isConstraintField(fieldName)"
 							[formControlName]="fieldName"
-							class="field-input select-input"
-							[class.error]="hasError(fieldName)"
+							[options]="getFieldOptions(fieldName)"
+							optionLabel="label"
+							optionValue="value"
+							[placeholder]="getFieldConfig(fieldName).placeholder || 'Выберите вариант'"
+							class="field-input"
+							[class.p-invalid]="hasError(fieldName)"
 							#focusOnOpen
-						>
-							<option value="" disabled>{{ getFieldConfig(fieldName).placeholder || 'Выберите вариант' }}</option>
-							<option *ngFor="let option of getFieldOptions(fieldName)" [value]="option.value">
-								{{ option.label }}
-							</option>
-						</select>
+						></p-select>
 					</lib-control>
-				</lib-control-wrap>
+				</lib-control-wrap> 
 			</div>
 		</ng-template>
 
@@ -119,4 +117,4 @@
 			</lib-button>
 		</div>
 	</form>
-</lib-card>
+

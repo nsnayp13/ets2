@@ -65,8 +65,7 @@ import { OutboxTaskRepository } from './outbox-task/repository/outbox-task.repos
 import { UserRepository } from './user/user.repository';
 
 import { DataPreloaderService } from './graphql/data-preloader.service';
-import { FtpModule } from 'nestjs-ftp';
-import { EnvConfigModule, FtpConfig } from '@ets/config';
+import { EnvConfigModule } from '@ets/config';
 import { CallService } from './call/call.service';
 import { LeadService } from './client/lead/lead.service';
 import { ClientStatService } from './client/stat/client-stat.service';
@@ -87,17 +86,6 @@ const repositories = [
 		MikroOrmModule.forFeature([...ALL_ENTITIES, OffersOutgoingEntity]),
 		HttpModule,
 		EnvConfigModule,
-		FtpModule.forRootFtpAsync({
-			imports: [EnvConfigModule],
-			inject: [FtpConfig],
-			useFactory: async (ftpConfig: FtpConfig) => ({
-				host: ftpConfig.host,
-				port: ftpConfig.port,
-				user: ftpConfig.user,
-				password: ftpConfig.password,
-				secure: ftpConfig.secure,
-			}),
-		}),
 	],
 	providers: [
 		// Services

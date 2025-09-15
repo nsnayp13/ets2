@@ -9,9 +9,9 @@ import { ClientEntity } from '../entity/client.entity';
 import { AccountEntity } from '../account/account.entity';
 import { ContactPhoneEntity } from '../entity/contact-phone.entity';
 import { parseProviderDate } from '../utils/date.utils';
-import { FtpService } from 'nestjs-ftp';
 import * as https from 'https';
-import { FtpConfig } from '@ets/config';
+import * as fs from 'fs';
+import * as path from 'path';
 
 @Injectable()
 export class CallService {
@@ -27,8 +27,6 @@ export class CallService {
 		@InjectRepository(UserExtEntity) private userExtRepo: EntityRepository<UserExtEntity>,
 		@InjectRepository(ClientEntity) private clientRepo: EntityRepository<ClientEntity>,
 		@InjectRepository(AccountEntity) private accountRepo: EntityRepository<AccountEntity>,
-		private readonly ftpService: FtpService,
-		private readonly ftpConfig: FtpConfig,
 	) {}
 
 	/**
@@ -246,7 +244,7 @@ export class CallService {
 		call: CallEntity,
 		callDate: Date,
 	): Promise<void> {
-		// Формируем имя файла и путь на FTP
+		// Формируем имя файла и локальный путь в nas/backup/callrecords
 		const padZero = (num: number): string => num.toString().padStart(2, '0');
 		const formatHour = (date: Date): string => padZero(date.getHours());
 		const formatMinute = (date: Date): string => padZero(date.getMinutes());
@@ -265,48 +263,46 @@ export class CallService {
 			call.phoneNumber +
 			'.mp3';
 
-		const rawAddress = this.ftpConfig.rawAddress;
-		let ftpUrl: URL | null = null;
-		try {
-			ftpUrl = new URL(/:\/\//.test(rawAddress) ? rawAddress : `ftp://${rawAddress}`);
-		} catch {
-			ftpUrl = null;
-		}
-		const basePath = ftpUrl?.pathname || '/';
 		const relativePathBd =
-			'media/callrecords/' +
+			'backup/callrecords/' +
 			formatYear(callDate) +
 			'/' +
 			formatMonth(callDate) +
 			'/' +
 			formatDay(callDate);
-		const remoteDir =
-			(basePath.endsWith('/') ? basePath.slice(0, -1) : basePath) + '/' + relativePathBd;
-		const remotePath = remoteDir + '/' + newFileName;
 
-		// Качаем по HTTPS и сразу стримим в FTP без сохранения на диск
+		const saveDir = path.resolve(
+			process.cwd(),
+			'nas',
+			'backup',
+			'callrecords',
+			formatYear(callDate),
+			formatMonth(callDate),
+			formatDay(callDate),
+		);
+		const savePath = path.resolve(saveDir, newFileName);
+
+		await fs.promises.mkdir(saveDir, { recursive: true });
+
+		// Качаем по HTTPS и сохраняем на диск
 		await new Promise<void>((resolve, reject) => {
 			https
 				.get(link, response => {
-					this.ftpService
-						.upload(response, remotePath)
-						.then(() => resolve())
-						.catch(err => reject(err));
+					const fileStream = fs.createWriteStream(savePath);
+					response.pipe(fileStream);
+					fileStream.on('finish', () => fileStream.close(() => resolve()));
+					fileStream.on('error', err => reject(err));
 				})
 				.on('error', err => reject(err));
 		});
 
 		// Проверяем, что файл не пустой
-		try {
-			const size = await this.ftpService.size(remotePath);
-			if (!size || size === 0) {
-				throw new Error('File size = 0');
-			}
-		} catch (e) {
-			throw e instanceof Error ? e : new Error('FTP upload verification failed');
+		const stats = await fs.promises.stat(savePath);
+		if (!stats.size || stats.size === 0) {
+			throw new Error('File size = 0');
 		}
 
-		// В БД сохраняем только относительную часть пути
+		// В БД сохраняем относительную часть пути от корня nas
 		call.linkRecord = `${relativePathBd}/${newFileName}`;
 	}
 }

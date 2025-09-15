@@ -18,8 +18,8 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 	partner: createConstraintField('Партнер', [], {
 		placeholder: 'Выберите партнера',
 		required: true,
-		displayKey: 'title',
-		valueKey: 'id',
+		displayKey: 'label',
+		valueKey: 'value',
 	}),
 	price_code1c: createStringField('Код 1С', {
 		placeholder: 'Введите код 1С',

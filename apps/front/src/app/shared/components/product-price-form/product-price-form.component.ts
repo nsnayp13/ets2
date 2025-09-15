@@ -6,6 +6,8 @@ import { ProductPriceFormData, PartnerOption } from './product-price-form.interf
 import { FormBuilderService } from './form-builder.service';
 import { FormFieldConfig, TypedFormConfig } from './form-builder.interface';
 import { ProductPriceFormConfig } from './product-price-form.config';
+import { PartnersService } from './partner.service';
+import { updateConstraintFieldOptions } from './form-config.helper';
 import { ButtonComponent } from '@ui/components/buttons/button/button.component';
 import { CardComponent } from '@ui/components/card/card.component';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
@@ -38,7 +40,6 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
 })
 export class ProductPriceFormComponent implements OnInit {
 	@Input() initialData: ProductPriceFormData | null = null;
-	@Input() partners: PartnerOption[] = [];
 	@Input() isEditMode = false;
 	@Input() loading = false;
 
@@ -49,29 +50,49 @@ export class ProductPriceFormComponent implements OnInit {
 	public formConfig: TypedFormConfig<ProductPriceFormData> = ProductPriceFormConfig;
 	public formErrors = signal<Record<string, string>>({});
 	public isSubmitting = signal<boolean>(false);
+	public partners = signal<PartnerOption[]>([]);
+	public partnersLoading = signal<boolean>(true);
 
-	constructor(private readonly formBuilderService: FormBuilderService) {}
+	constructor(
+		private readonly formBuilderService: FormBuilderService,
+		private readonly partnersService: PartnersService,
+	) {}
 
 	ngOnInit(): void {
-		this.updateFormConfig();
+		// Сначала инициализируем форму с пустыми партнерами
 		this.initializeForm();
 		this.setupFormValidation();
+		this.loadPartners();
 	}
 
-	private updateFormConfig(): void {
-		// Обновляем опции для партнеров
-		if (this.partners.length > 0) {
-			this.formConfig = {
-				...this.formConfig,
-				['partner']: {
-					...this.formConfig['partner'],
-					options: this.partners.map(p => ({
-						value: p.value,
-						label: p.label,
-					})),
+	private loadPartners(): void {
+		this.partnersLoading.set(true);
+
+		this.partnersService
+			.getPartners()
+			.pipe(untilDestroyed(this))
+			.subscribe({
+				next: partners => {
+					this.partners.set(partners);
+					this.updateFormConfig(partners);
+					this.partnersLoading.set(false);
 				},
-			};
-		}
+				error: () => {
+					this.partners.set([]);
+					this.partnersLoading.set(false);
+				},
+			});
+	}
+
+	private updateFormConfig(partners: PartnerOption[]): void {
+		// Обновляем конфигурацию формы с загруженными партнерами
+		this.formConfig = {
+			...this.formConfig,
+			partner: updateConstraintFieldOptions(this.formConfig.partner, partners),
+		};
+
+		// Пересоздаем форму с новыми опциями
+		this.initializeForm();
 	}
 
 	private initializeForm(): void {
@@ -82,9 +103,11 @@ export class ProductPriceFormComponent implements OnInit {
 	}
 
 	private setupFormValidation(): void {
-		this.productPriceForm.valueChanges.pipe(untilDestroyed(this)).subscribe(() => {
-			this.updateFormErrors();
-		});
+		if (this.productPriceForm) {
+			this.productPriceForm.valueChanges.pipe(untilDestroyed(this)).subscribe(() => {
+				this.updateFormErrors();
+			});
+		}
 	}
 
 	// Методы для работы с полями формы
@@ -162,8 +185,8 @@ export class ProductPriceFormComponent implements OnInit {
 			id: this.productPriceForm.value.id || null,
 			name: this.productPriceForm.value.name || '',
 			partner: {
-				id: this.productPriceForm.value.partner || 0,
-				title: this.getPartnerTitle(this.productPriceForm.value.partner || 0),
+				id: Number(this.productPriceForm.value.partner) || 0,
+				title: this.getPartnerTitle(this.productPriceForm.value.partner || ''),
 			},
 			price_code1c: this.productPriceForm.value.price_code1c || '',
 			status: this.productPriceForm.value.status || '',
@@ -195,8 +218,8 @@ export class ProductPriceFormComponent implements OnInit {
 		});
 	}
 
-	private getPartnerTitle(partnerId: number): string {
-		const partner = this.partners.find(p => p.value === partnerId.toString());
+	private getPartnerTitle(partnerValue: string): string {
+		const partner = this.partners().find(p => p.value === partnerValue);
 		return partner?.label || '';
 	}
 

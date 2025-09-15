@@ -19,7 +19,26 @@ export function createFieldConfig(config: Partial<FormFieldConfig>): FormFieldCo
 }
 
 /**
- * Утилитарная функция для создания constraint поля (select)
+ * Утилитарная функция для создания constraint поля (select) с динамическими опциями
+ */
+export function createConstraintFieldWithOptions(
+	label: string,
+	options: { value: string | number; label: string }[],
+	config: Partial<FormFieldConfig> = {},
+): FormFieldConfig {
+	return createFieldConfig({
+		datatype: 'constraint',
+		label,
+		options,
+		displayKey: 'label',
+		valueKey: 'value',
+		...config,
+	});
+}
+
+/**
+ * Утилитарная функция для создания constraint поля (select) с пустыми опциями
+ * (для случаев, когда опции загружаются динамически)
  */
 export function createConstraintField(
 	label: string,
@@ -62,4 +81,17 @@ export function createNumberField(
 		label,
 		...config,
 	});
+}
+
+/**
+ * Функция для обновления опций в constraint поле
+ */
+export function updateConstraintFieldOptions(
+	fieldConfig: FormFieldConfig,
+	newOptions: { value: string | number; label: string }[],
+): FormFieldConfig {
+	return {
+		...fieldConfig,
+		options: newOptions,
+	};
 }

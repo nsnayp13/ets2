@@ -264,7 +264,7 @@ export class CallService {
 			'.mp3';
 
 		const relativePathBd =
-			'backup/callrecords/' +
+			'media/callrecords/' +
 			formatYear(callDate) +
 			'/' +
 			formatMonth(callDate) +
@@ -274,7 +274,7 @@ export class CallService {
 		const saveDir = path.resolve(
 			process.cwd(),
 			'nas',
-			'backup',
+			'media',
 			'callrecords',
 			formatYear(callDate),
 			formatMonth(callDate),

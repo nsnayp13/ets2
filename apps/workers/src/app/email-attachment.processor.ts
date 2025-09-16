@@ -368,7 +368,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 		this.logger.log(
 			`Saved ${uploaded.length} files from ${data.from}; matched products: ${totalMatched}`,
 		);
-		return { uploaded, from: data.from, results, matchedCount: totalMatched };
+		return { uploaded, from: data.from, results };
 	}
 
 	// Remove noisy worker lifecycle logs; keep only failure logs

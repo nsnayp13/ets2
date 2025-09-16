@@ -114,6 +114,8 @@ export * from './refund-request/refund-request-products.entity';
 export * from './refund-request/refund-request-reason.entity';
 export * from './refund-request/refund-request-status.entity';
 export * from './refund-request/refund-request.service';
+export * from './entity/email-upload-information';
+export * from './entity/email-upload.entity';
 
 // Hit module
 export * from './hit/hit.entity';

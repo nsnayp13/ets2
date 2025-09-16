@@ -4,6 +4,7 @@ import { Job } from 'bullmq';
 import { Logger } from '@nestjs/common';
 import { CoreConfig } from '@ets/config';
 import { promises as fs } from 'node:fs';
+import { EntityManager } from '@mikro-orm/core';
 import {
 	join as pathJoin,
 	resolve as pathResolve,
@@ -14,6 +15,8 @@ import {
 import { NasFilePreviewService } from './nas-file-preview.service';
 import { ChatGptColumnDetectorService, ColumnIndexes } from './chatgpt-column-detector.service';
 import { randomUUID } from 'crypto';
+import { CreateRequestContext } from '@mikro-orm/postgresql';
+import { EmailUploadInformationEntity } from '@ets/service';
 
 type AttachmentDto = {
 	filename: string;
@@ -35,10 +38,25 @@ export class EmailAttachmentProcessor extends WorkerHost {
 		private readonly coreConfig: CoreConfig,
 		private readonly nasFilePreviewService: NasFilePreviewService,
 		private readonly chatGptColumnDetectorService: ChatGptColumnDetectorService,
+		private readonly em: EntityManager,
 	) {
 		super();
 	}
 
+	private normalizeBrand(value: unknown): string {
+		return String(value ?? '')
+			.trim()
+			.toUpperCase();
+	}
+
+	private normalizeOem(value: unknown): string {
+		// Разрешаем только цифры и буквы латиницы/кириллицы, остальное удаляем
+		return String(value ?? '')
+			.toUpperCase()
+			.replace(/[^0-9A-ZА-ЯЁ]/g, '');
+	}
+
+	@CreateRequestContext()
 	private async processOneFile(
 		absFilePath: string,
 		baseFolder: string,
@@ -52,6 +70,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			columnIndexes: ColumnIndexes;
 			originalRows: number;
 			jsonRows: number;
+			matchedRows: number;
 		}[],
 	): Promise<void> {
 		const finalName = pathBasename(absFilePath);
@@ -86,17 +105,23 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			const dataRows = nonEmptyAll.length > 0 ? nonEmptyAll.slice(1) : [];
 			const originalRowsCount = dataRows.length;
 
-			// Фильтруем строки, в которых обязательные поля пустые
-			const requiredIdx = [
-				indexes.article,
-				indexes.brand,
-				indexes.name,
-				indexes.qty,
-				indexes.price,
-			];
-			const validRows = dataRows.filter(r =>
-				requiredIdx.every(i => String(r[i] ?? '').trim() !== ''),
+			// Фильтрация: сначала строгая (все 5 полей), если пусто — мягкая (только article+brand)
+			const validRowsStrict = dataRows.filter(r =>
+				[indexes.article, indexes.brand, indexes.name, indexes.qty, indexes.price].every(
+					i => String(r[i] ?? '').trim() !== '',
+				),
 			);
+			const validRowsLenient = dataRows.filter(
+				r =>
+					String(r[indexes.article] ?? '').trim() !== '' &&
+					String(r[indexes.brand] ?? '').trim() !== '',
+			);
+			const validRows = validRowsStrict.length > 0 ? validRowsStrict : validRowsLenient;
+			if (validRows.length === 0) {
+				this.logger.warn(
+					`No valid rows after filtering for ${finalName} (original=${originalRowsCount})`,
+				);
+			}
 
 			const toNumber = (val: unknown): number => {
 				const s = String(val ?? '0')
@@ -105,14 +130,112 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				const n = Number(s);
 				return Number.isFinite(n) ? n : 0;
 			};
-			const mapped = validRows.map(r => ({
+			const mapped: Array<{
+				article: string;
+				brand: string;
+				name: string;
+				qty: number;
+				price: number;
+				productId?: number;
+			}> = validRows.map(r => ({
 				article: String(r[indexes.article]).trim(),
 				brand: String(r[indexes.brand]).trim(),
 				name: String(r[indexes.name]).trim(),
 				qty: toNumber(r[indexes.qty]),
 				price: toNumber(r[indexes.price]),
 			}));
+
+			// Батчевое обогащение productId по (brand,oem)
+			let matched = 0;
+			const BATCH = 1000;
+			for (let start = 0; start < mapped.length; start += BATCH) {
+				const end = Math.min(start + BATCH, mapped.length);
+
+				const batchPayload = mapped.slice(start, end).map(r => ({
+					brand_code: this.normalizeBrand(r.brand),
+					oem_code: this.normalizeOem(r.article),
+				}));
+
+				if (batchPayload.length === 0) continue;
+
+				try {
+					const sql = `
+						with payload as (
+							select t.brand_code, t.oem_code
+							from json_to_recordset(?::json) as t(brand_code text, oem_code text)
+						),
+						batch as (
+							select row_number() over () as idx, brand_code, oem_code from payload
+						)
+						select b.idx, p.id as product_id
+						from batch b
+						left join prdt.brand br on (
+							upper(trim(br.code)) = upper(trim(b.brand_code))
+							or upper(trim(br.name)) = upper(trim(b.brand_code))
+						)
+						left join prdt.brand brm on brm.id = coalesce(br.main_id, br.id)
+						left join prdt.product p on (p.brand_id = brm.id or p.brand_id = br.id)
+							and regexp_replace(upper(p.oem), '[^0-9A-ZА-ЯЁ]', '', 'g') = b.oem_code
+						order by b.idx
+					`;
+
+					const rows = (await this.em
+						.getConnection()
+						.execute(sql, [JSON.stringify(batchPayload)])) as Array<{
+						idx: number;
+						product_id: number | null;
+					}>;
+
+					for (const row of rows) {
+						const ai = start + (Number(row.idx) - 1);
+						if (row.product_id != null) {
+							if (Number.isFinite(ai) && ai >= start && ai < end && mapped[ai]) {
+								mapped[ai].productId = Number(row.product_id);
+								matched += 1;
+							}
+						}
+					}
+				} catch {
+					// suppress per-batch errors; continue to next batch
+					continue;
+				}
+			}
+
 			await fs.writeFile(jsonPath, JSON.stringify(mapped), 'utf8');
+			// noisy json write log removed
+			this.logger.log(`Matched products for ${finalName}: ${matched}/${mapped.length}`);
+
+			// Persist to DB: one EmailUploadInformation + many EmailUpload rows
+			try {
+				const info = new EmailUploadInformationEntity();
+				await this.em.persistAndFlush(info);
+
+				if (mapped.length > 0) {
+					const INSERT_BATCH = 1000;
+					for (let i = 0; i < mapped.length; i += INSERT_BATCH) {
+						const slice = mapped.slice(i, Math.min(i + INSERT_BATCH, mapped.length));
+						const values: any[] = [];
+						const placeholders: string[] = [];
+						for (const row of slice) {
+							// qty int8, price numeric, name text, email_upload_information_id int, product_id int nullable
+							placeholders.push('(?, ?, ?, ?, ?)');
+							values.push(
+								Number.isFinite(row.qty) ? row.qty : 0,
+								Number.isFinite(row.price) ? row.price : 0,
+								row.name,
+								info.id,
+								row.productId ?? null,
+							);
+						}
+						const sqlInsert = `insert into public.email_upload (qty, price, name, email_upload_information_id, product_id) values ${placeholders.join(',')}`;
+						await this.em.getConnection().execute(sqlInsert, values);
+					}
+				}
+			} catch (saveErr) {
+				this.logger.error(
+					`Save email upload failed for ${finalName}: ${(saveErr as Error).message}`,
+				);
+			}
 
 			results.push({
 				email,
@@ -120,9 +243,13 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				columnIndexes: indexes,
 				originalRows: originalRowsCount,
 				jsonRows: mapped.length,
+				matchedRows: matched,
 			});
 		} catch (e) {
-			this.logger.debug?.(`ChatGPT detect skipped for ${finalName}: ${(e as Error).message}`);
+			const msg = (e as Error)?.message ?? String(e);
+			this.logger.debug?.(
+				`Processing failed for ${finalName}: ${msg.length > 500 ? msg.slice(0, 500) + '…' : msg}`,
+			);
 		}
 	}
 
@@ -145,6 +272,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 		}
 	}
 
+	@CreateRequestContext()
 	private async handleSave(data: {
 		from: string;
 		uid?: number;
@@ -171,6 +299,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			columnIndexes: ColumnIndexes;
 			originalRows: number;
 			jsonRows: number;
+			matchedRows: number;
 		}[] = [];
 
 		// Новый формат: watcher уже пишет финальные файлы в email_attachments (без incoming), работаем напрямую по пути
@@ -235,8 +364,11 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			}
 		}
 
-		this.logger.log(`Saved ${uploaded.length} files from ${data.from}`);
-		return { uploaded, from: data.from, results };
+		const totalMatched = results.reduce((acc, r) => acc + (r.matchedRows ?? 0), 0);
+		this.logger.log(
+			`Saved ${uploaded.length} files from ${data.from}; matched products: ${totalMatched}`,
+		);
+		return { uploaded, from: data.from, results, matchedCount: totalMatched };
 	}
 
 	// Remove noisy worker lifecycle logs; keep only failure logs

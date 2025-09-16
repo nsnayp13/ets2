@@ -212,6 +212,9 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 							'.webm',
 							'.mpeg',
 							'.mpg',
+							'.doc',
+							'.docx',
+							'.pdf',
 						];
 						const filtered = (parsed.attachments || []).filter(a => {
 							const ct = (a.contentType || '').toLowerCase();

@@ -25,7 +25,7 @@ export class NasFilePreviewService {
 
 	// Главный публичный метод: принимает путь к файлу в NAS (абс./относит.),
 	// создаёт CSV с первыми 50 строками в <FOLDER_NAS>/csv и возвращает абсолютный путь к результату
-	async createPreviewCsv(inputPath: string): Promise<string> {
+	async createPreviewCsv(inputPath: string, tag?: string): Promise<string> {
 		const baseDir = this.resolveNasBaseDir();
 		const effectiveInput = this.resolveInputPath(baseDir, inputPath);
 
@@ -43,7 +43,8 @@ export class NasFilePreviewService {
 
 		const ts = Date.now();
 		const baseName = pathBasename(effectiveInput).replace(/\.[^.]+$/, '');
-		const outputPath = pathJoin(outputDir, `${ts}_${baseName}.csv`);
+		const prefix = tag ? `${tag}_` : '';
+		const outputPath = pathJoin(outputDir, `${prefix}${ts}_${baseName}.csv`);
 		await fs.writeFile(outputPath, csvContent, 'utf8');
 		this.logger.log(`CSV preview created: ${outputPath}`);
 		return outputPath;

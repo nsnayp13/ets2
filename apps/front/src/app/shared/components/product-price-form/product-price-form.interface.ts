@@ -1,17 +1,19 @@
+export interface ProductData {
+	id: number;
+	title: string;
+}
+
 export interface ProductPriceFormData {
 	id: number | null;
 	name: string;
-	partner: {
-		id: number;
-		title: string;
-	};
+	partner_id: number | null; // Изменяем на partner_id
 	price_code1c: string;
 	status: string;
 	update_days: number;
 	delivery_days: number;
 	multiplicity_sale_template_id: number | null;
 	currency_value: number | null;
-	currency_id: number | null;
+	currency_id: string | null;
 	type: string;
 }
 
@@ -32,4 +34,11 @@ export interface TypeOption {
 
 export interface FieldContext {
 	key: string;
+}
+
+export interface ItemData {
+	id?: number;
+	name: string;
+	price: number;
+	category: string;
 }

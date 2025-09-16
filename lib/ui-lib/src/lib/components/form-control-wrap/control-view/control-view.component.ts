@@ -19,6 +19,7 @@ import { ControlViewInterface, CONTROL_TEMPLATE } from '../interfaces';
 	styleUrls: ['./control-view.component.scss'],
 	imports: [CommonModule],
 	changeDetection: ChangeDetectionStrategy.OnPush,
+	standalone: true,
 	providers: [
 		{
 			provide: CONTROL_TEMPLATE,

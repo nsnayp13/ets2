@@ -1,0 +1,244 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()" class="form" *ngIf="form">
+	<!-- Шаблон для поля формы -->
+	<ng-template #fieldTemplate let-fieldName>
+		<div class="form-field" *ngIf="hasField(fieldName)">
+			<ng-container *ngIf="getFieldComputedData(fieldName) as fieldData">
+				<!-- Поддержка массивов -->
+				<ng-container
+					*ngIf="isArrayField(fieldName) && getArrayFieldConfig(fieldName) as arrayConfig"
+				>
+					<div class="array-field">
+						<lib-control-wrap
+							[label]="arrayConfig.label"
+							[editMode]="isEditMode"
+							class="field-control-wrap"
+						>
+							<!-- View режим для массивов -->
+							<lib-control-view>
+								<div #clickToEdit>
+									<span
+										*ngIf="
+											getArrayItems(fieldName).length > 0;
+											else emptyArrayTemplate
+										"
+									>
+										Количество элементов: {{ getArrayItems(fieldName).length }}
+									</span>
+									<ng-template #emptyArrayTemplate>
+										<span class="placeholder-text">Нет элементов</span>
+									</ng-template>
+								</div>
+							</lib-control-view>
+
+							<!-- Control режим для массивов -->
+							<lib-control>
+								<div class="array-controls">
+									<!-- Исправляем размеры кнопок -->
+									<button
+										*ngIf="arrayConfig.allowAdd !== false"
+										size="sm"
+										type="button"
+										(click)="addArrayItem(fieldName)"
+										[disabled]="
+											isSubmittingValue() || isArrayFieldMaxReached(fieldName)
+										"
+									>
+										+ Добавить элемент
+									</button>
+								</div>
+
+								<!-- Элементы массива -->
+								<div
+									*ngFor="let item of getArrayItems(fieldName); let i = index"
+									class="array-item"
+								>
+									<div class="array-item-header">
+										<lib-button
+											*ngIf="arrayConfig.allowRemove !== false"
+											type="danger"
+											size="sm"
+											(buttonClicked)="removeArrayItem(fieldName, i)"
+										>
+											Удалить
+										</lib-button>
+									</div>
+
+									<!-- Рекурсивный вызов FormBase для каждого элемента массива -->
+									<ets-form-base
+										[config]="getArrayItemFormConfig(fieldName, item)"
+										[isEditMode]="isEditMode"
+										[loading]="loading"
+										(formSubmit)="onArrayItemSubmit(fieldName, i, $event)"
+										(formReset)="onArrayItemReset(fieldName, i)"
+										(templateInit)="onArrayTemplateInit(fieldName, i, $event)"
+										(searchRequest)="onArraySearchRequest(fieldName, i, $event)"
+									>
+										<!-- Шаблон для полей элемента массива -->
+										<div *ngIf="getArrayTemplate(fieldName, i)">
+											<ng-container
+												*ngFor="
+													let fieldKey of getArrayItemFields(fieldName)
+												"
+											>
+												<ng-container
+													*ngTemplateOutlet="
+														getArrayTemplate(fieldName, i);
+														context: { $implicit: fieldKey }
+													"
+												></ng-container>
+											</ng-container>
+										</div>
+									</ets-form-base>
+								</div>
+							</lib-control>
+						</lib-control-wrap>
+					</div>
+				</ng-container>
+
+				<!-- Обычные поля (существующая логика) -->
+				<ng-container *ngIf="!isArrayField(fieldName)">
+					<lib-control-wrap
+						[label]="fieldData.config?.label || ''"
+						[description]="fieldData.config?.placeholder || ''"
+						[editMode]="isEditMode"
+						[errors]="fieldData.control?.touched ? fieldData.control?.errors : null"
+						class="field-control-wrap"
+					>
+						<!-- View режим (отображение значения) -->
+						<lib-control-view>
+							<div #clickToEdit [class.required]="fieldData.config?.required">
+								<span *ngIf="fieldData.displayValue; else placeholderTemplate">
+									{{ fieldData.displayValue }}
+								</span>
+								<ng-template #placeholderTemplate>
+									<span class="placeholder-text">
+										{{ fieldData.placeholderText }}
+									</span>
+								</ng-template>
+							</div>
+						</lib-control-view>
+
+						<!-- Control режим (редактирование) -->
+						<lib-control>
+							<!-- Input поля (string, number, email) -->
+							<input
+								pSize="small"
+								pInputText
+								*ngIf="
+									!fieldData.isConstraint &&
+									fieldData.config?.datatype !== 'boolean'
+								"
+								[formControlName]="fieldName"
+								[attr.placeholder]="fieldData.config?.placeholder || ''"
+								[attr.type]="fieldData.inputType"
+								[disabled]="fieldData.config?.disabled || false"
+								class="field-input"
+								[class.p-invalid]="fieldData.hasError || false"
+								#focusOnOpen
+							/>
+
+							<!-- Boolean поля -->
+							<p-toggleSwitch
+								*ngIf="fieldData.config?.datatype === 'boolean'"
+								[formControlName]="fieldName"
+								[disabled]="fieldData.config?.disabled || false"
+								class="field-input"
+								[class.p-invalid]="fieldData.hasError || false"
+							></p-toggleSwitch>
+
+							<!-- Select поля (constraint) -->
+							<p-select
+								size="small"
+								*ngIf="fieldData.isConstraint"
+								[formControlName]="fieldName"
+								[options]="fieldData.options || []"
+								optionLabel="label"
+								optionValue="value"
+								[placeholder]="fieldData.config?.placeholder || 'Выберите вариант'"
+								[disabled]="fieldData.isLoading || false"
+								[filter]="fieldData.isSearch || false"
+								[filterBy]="'label'"
+								[showClear]="!fieldData.config?.required"
+								[filterPlaceholder]="
+									fieldData.isSearch ? 'Введите минимум 1 символ...' : 'Поиск...'
+								"
+								class="field-input"
+								[class.p-invalid]="fieldData.hasError || false"
+								[appendTo]="'body'"
+								(onFilter)="onFilterChange(fieldName, $event)"
+								#focusOnOpen
+							>
+								<!-- Индикатор загрузки -->
+								<ng-template
+									pTemplate="empty"
+									*ngIf="fieldData.isDynamic && fieldData.isLoading"
+								>
+									<div class="flex align-items-center justify-content-center p-2">
+										<i class="pi pi-spin pi-spinner mr-2"></i>
+										<span>{{ fieldData.loadingText }}</span>
+									</div>
+								</ng-template>
+
+								<!-- Пустое состояние -->
+								<ng-template
+									pTemplate="empty"
+									*ngIf="
+										fieldData.isDynamic &&
+										!fieldData.isLoading &&
+										fieldData.options?.length === 0
+									"
+								>
+									<div class="flex align-items-center justify-content-center p-2">
+										<span>{{ fieldData.emptyText }}</span>
+									</div>
+								</ng-template>
+							</p-select>
+						</lib-control>
+					</lib-control-wrap>
+				</ng-container>
+			</ng-container>
+		</div>
+	</ng-template>
+
+	<!-- Контент для размещения полей (передается через ng-content) -->
+	<ng-content></ng-content>
+
+	<!-- Кнопки действий -->
+	<div class="form-actions" *ngIf="!config.hideActionButtons">
+		<lib-button
+			type="secondary"
+			(buttonClicked)="onCancel()"
+			[disabled]="isSubmittingValue() || loading"
+			class="action-button"
+		>
+			{{ config.cancelButtonText || 'Отмена' }}
+		</lib-button>
+
+		<lib-button
+			*ngIf="config.showResetButton !== false"
+			type="secondary"
+			(buttonClicked)="onReset()"
+			[disabled]="isSubmittingValue() || loading"
+			class="action-button"
+		>
+			{{ config.resetButtonText || 'Сбросить' }}
+		</lib-button>
+
+		<lib-button
+			type="primary"
+			(buttonClicked)="onSubmit()"
+			[disabled]="
+				isFormInvalid() || isSubmittingValue() || loading || isAnyFieldLoadingValue()
+			"
+			class="action-button submit-button"
+		>
+			{{ config.submitButtonText || (isEditMode ? 'Сохранить изменения' : 'Создать') }}
+		</lib-button>
+	</div>
+</form>
+
+<!-- Показываем индикатор загрузки пока форма не готова -->
+<div *ngIf="!form" class="flex align-items-center justify-content-center p-4">
+	<i class="pi pi-spin pi-spinner mr-2"></i>
+	<span>Загрузка формы...</span>
+</div>

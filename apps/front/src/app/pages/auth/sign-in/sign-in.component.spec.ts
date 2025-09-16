@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { SignInComponent } from '@auth/sign-in/sign-in.component';
-import { AuthenticationService } from '@app/core/services/authentication.service';
+import { SignInComponent } from './sign-in.component';
+import { AuthenticationService } from '../../../core/services/authentication.service';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { JWT_OPTIONS, JwtHelperService } from '@auth0/angular-jwt';

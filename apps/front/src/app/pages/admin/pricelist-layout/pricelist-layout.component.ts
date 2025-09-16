@@ -16,7 +16,7 @@ import { gql } from 'apollo-angular';
 import { ApolloClient } from '@apollo/client/core';
 import { PopupDynamicLayoutComponent } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.component';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
-import { ProductPriceFormComponent } from '../../../shared/components/product-price-form/product-price-form.component';
+import { UserFormComponent } from '../../../shared/components/user-form/user-form.component';
 
 // GraphQL запрос для Hasura
 const GET_PRODUCT_PRICES = gql`
@@ -81,7 +81,7 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 	}
 
 	addPopup() {
-		this.popupDynamicLayoutService.addPopup(ProductPriceFormComponent, {
+		this.popupDynamicLayoutService.addPopup(UserFormComponent, {
 			hideOnOutsideClick: false,
 			resizeEnabled: true,
 			shading: false,

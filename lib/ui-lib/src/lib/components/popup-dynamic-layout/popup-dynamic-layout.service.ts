@@ -12,6 +12,7 @@ type DxPopupProps = {
 	hideOnOutsideClick?: boolean;
 	width?: number | string;
 	height?: number | string;
+	title?: string;
 };
 
 @Injectable({
@@ -41,6 +42,8 @@ export class PopupDynamicLayoutService {
 		className: Type<C>,
 		dxPopupProps?: DxPopupProps,
 	): ComponentRef<PopupDynamicComponent> {
+		if (dxPopupProps) dxPopupProps.title = 'Окошечко редактирования';
+
 		const order = this.popups.length;
 		const componentRef = this.createComponent<PopupDynamicComponent>(
 			vcr,

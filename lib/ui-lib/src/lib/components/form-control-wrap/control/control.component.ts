@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ContentChild, Input } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	ChangeDetectorRef,
+	Component,
+	ContentChild,
+	Input,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ControlInterface, CONTROL_TEMPLATE } from '../interfaces';
 
@@ -7,6 +13,7 @@ import { ControlInterface, CONTROL_TEMPLATE } from '../interfaces';
 	templateUrl: './control.component.html',
 	styleUrls: ['./control.component.scss'],
 	imports: [CommonModule],
+	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	providers: [
 		{

@@ -24,6 +24,7 @@ import { SafeHtmlPipe } from '../../../../../../shared/src/lib/pipes/safe-html.p
 	templateUrl: './control-wrap.component.html',
 	styleUrls: ['./control-wrap.component.scss'],
 	imports: [CommonModule, KeyValuePipe, NgClass, SafeHtmlPipe],
+	standalone: true,
 })
 export class ControlWrapComponent implements OnInit, AfterContentInit, OnChanges, OnDestroy {
 	@Input() editMode!: boolean;

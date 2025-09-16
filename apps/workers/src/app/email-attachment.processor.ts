@@ -146,8 +146,8 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			}));
 
 			// Батчевое обогащение productId по (brand,oem)
-			let matched = 0;
-			const BATCH = 1000;
+			const matched = 0;
+			const BATCH = 20000;
 			for (let start = 0; start < mapped.length; start += BATCH) {
 				const end = Math.min(start + BATCH, mapped.length);
 
@@ -167,16 +167,13 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						batch as (
 							select row_number() over () as idx, brand_code, oem_code from payload
 						)
-						select b.idx, p.id as product_id
+						select distinct on (b.idx) b.idx, p.id as product_id
 						from batch b
-						left join prdt.brand br on (
-							upper(trim(br.code)) = upper(trim(b.brand_code))
-							or upper(trim(br.name)) = upper(trim(b.brand_code))
-						)
+						left join prdt.brand br on upper(trim(br.code)) = upper(trim(b.brand_code))
 						left join prdt.brand brm on brm.id = coalesce(br.main_id, br.id)
 						left join prdt.product p on (p.brand_id = brm.id or p.brand_id = br.id)
 							and regexp_replace(upper(p.oem), '[^0-9A-ZА-ЯЁ]', '', 'g') = b.oem_code
-						order by b.idx
+						order by b.idx, p.id
 					`;
 
 					const rows = (await this.em
@@ -191,7 +188,6 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						if (row.product_id != null) {
 							if (Number.isFinite(ai) && ai >= start && ai < end && mapped[ai]) {
 								mapped[ai].productId = Number(row.product_id);
-								matched += 1;
 							}
 						}
 					}
@@ -202,7 +198,6 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			}
 
 			await fs.writeFile(jsonPath, JSON.stringify(mapped), 'utf8');
-			// noisy json write log removed
 			this.logger.log(`Matched products for ${finalName}: ${matched}/${mapped.length}`);
 
 			// Persist to DB: one EmailUploadInformation + many EmailUpload rows
@@ -211,13 +206,12 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				await this.em.persistAndFlush(info);
 
 				if (mapped.length > 0) {
-					const INSERT_BATCH = 1000;
+					const INSERT_BATCH = 10000;
 					for (let i = 0; i < mapped.length; i += INSERT_BATCH) {
 						const slice = mapped.slice(i, Math.min(i + INSERT_BATCH, mapped.length));
 						const values: any[] = [];
 						const placeholders: string[] = [];
 						for (const row of slice) {
-							// qty int8, price numeric, name text, email_upload_information_id int, product_id int nullable
 							placeholders.push('(?, ?, ?, ?, ?)');
 							values.push(
 								Number.isFinite(row.qty) ? row.qty : 0,

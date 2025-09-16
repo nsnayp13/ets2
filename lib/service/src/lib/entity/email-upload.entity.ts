@@ -16,7 +16,7 @@ export class EmailUploadEntity {
 	@Property({ columnType: 'numeric', nullable: false })
 	price: number;
 
-	@Property({ length: 255, nullable: false })
+	@Property({ columnType: 'text', nullable: false })
 	name: string;
 
 	@ManyToOne({
@@ -26,7 +26,12 @@ export class EmailUploadEntity {
 	})
 	emailUploadInformation: EmailUploadInformationEntity;
 
-	@ManyToOne({ entity: () => ProductEntity, fieldName: 'product_id', nullable: true })
+	@ManyToOne({
+		entity: () => ProductEntity,
+		fieldName: 'product_id',
+		nullable: true,
+		columnType: 'bigint',
+	})
 	product: ProductEntity;
 
 	@Property({ length: 6, defaultRaw: 'now()', fieldName: 'dc' })

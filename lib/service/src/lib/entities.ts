@@ -82,6 +82,8 @@ import { WarehouseEntity } from './alfa-avto/warehouse.entity';
 import { PriceListEntity } from './pricelist/price-list.entity';
 import { PriceTypeEntity } from './testEntity/price-type.entity';
 import { MultiplicitySaleTemplateEntity } from './testEntity/multiplicity-sale-template.entity';
+import { EmailUploadInformationEntity } from './entity/email-upload-information';
+import { EmailUploadEntity } from './entity/email-upload.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -168,4 +170,6 @@ export const ALL_ENTITIES = [
 	PriceListEntity,
 	PriceTypeEntity,
 	MultiplicitySaleTemplateEntity,
+	EmailUploadInformationEntity,
+	EmailUploadEntity,
 ];

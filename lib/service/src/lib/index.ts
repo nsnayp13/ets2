@@ -57,6 +57,8 @@ export * from './client/meeting.entity';
 export * from './client/stat/client-stat.service';
 export * from './client/stat/client-stat-day.entity';
 export * from './client/client-filter-input.model';
+export * from './client/contractor/contractor.repository';
+export * from './client/client.repository';
 
 // export * from './client/lead/lead.controller';
 export * from './client/lead/lead.service';
@@ -286,6 +288,7 @@ export * from './odata/pricelist-odata.service';
 export * from './bitrix/bitrix.service';
 export * from './order/basket-item-actuality.service';
 export * from './offer/offer.facade';
+export * from './odata/odata-builder.service';
 
 //Outbox
 export * from './outbox-task/outbox-task.service';

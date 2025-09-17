@@ -1,9 +1,18 @@
-import { Collection, Entity, OneToMany, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import {
+	Collection,
+	Entity,
+	OneToMany,
+	ManyToOne,
+	OneToOne,
+	PrimaryKey,
+	Property,
+} from '@mikro-orm/core';
 
 import { DepartmentEntity } from '../entity/department.entity';
 import { CallEntity } from '../call/call.entity';
 import { ClientResponsibleMonthHistoryEntity } from '../client/client-responsible-report/client-responsible-month-history.entity';
 import { PartnerEntity } from '../department/partner.entity';
+import { EmployeOnecEntity } from '../entity/employe-onec.entity';
 
 @Entity({ schema: 'mngr', tableName: 'user' })
 export class UserEntity {
@@ -54,4 +63,7 @@ export class UserEntity {
 
 	@Property({ default: false, nullable: false })
 	isFake = false;
+
+	@OneToOne(() => EmployeOnecEntity, employeOnec => employeOnec.user, { nullable: true })
+	employeOnec?: EmployeOnecEntity | null;
 }

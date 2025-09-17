@@ -2,6 +2,7 @@ import { Entity, PrimaryKey, Property, OneToOne, ManyToOne } from '@mikro-orm/co
 import { ClientAccountEntity } from '../entity/client-account.entity';
 import { ClientEntity } from '../entity/client.entity';
 import { PartnerEntity } from '../department/partner.entity';
+import { ContractorEntity } from '../entity/contractor.entity';
 import { AccountRepository } from './account.repository';
 
 @Entity({ schema: 'cstmr', tableName: 'customer', repository: () => AccountRepository })
@@ -185,4 +186,8 @@ export class AccountEntity {
 
 	@ManyToOne(() => PartnerEntity, { nullable: true, fieldName: 'branch_id' })
 	branch?: PartnerEntity;
+
+	// Контрагент по умолчанию для аккаунта
+	@ManyToOne(() => ContractorEntity, { nullable: true, fieldName: 'default_requisite_id' })
+	contractorDefault?: ContractorEntity;
 }

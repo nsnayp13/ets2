@@ -1,8 +1,10 @@
 import { Collection, Entity, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
 import { ClientContractorEntity } from './client-contractor.entity';
 import { RealizationEntity } from '../realization/realization.entity';
+import { AccountEntity } from '../account/account.entity';
+import { ContractorRepository } from '../client/contractor/contractor.repository';
 
-@Entity({ schema: 'cstmr', tableName: 'requisite' })
+@Entity({ schema: 'cstmr', tableName: 'requisite', repository: () => ContractorRepository })
 export class ContractorEntity {
 	@PrimaryKey()
 	id!: number;
@@ -127,4 +129,8 @@ export class ContractorEntity {
 
 	@OneToMany(() => RealizationEntity, realization => realization.contractor)
 	realizations = new Collection<RealizationEntity>(this);
+
+	// Аккаунты, для которых этот контрагент является контрагентом по умолчанию
+	@OneToMany(() => AccountEntity, account => account.contractorDefault)
+	accounts = new Collection<AccountEntity>(this);
 }

@@ -41,6 +41,10 @@ export class WarehouseEntity {
 	@Property({ nullable: true, fieldName: 'idref_1c' })
 	idref1c?: string;
 
+	get uuid(): string {
+		return this.idref1c;
+	}
+
 	@ManyToOne({
 		entity: () => WarehouseEntity,
 		nullable: true,

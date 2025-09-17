@@ -22,6 +22,7 @@ import { ProductImageEntity } from './image/product-image.entity';
 import { YaDirectAds } from '../ya-direct/ya-direct-ads';
 import { LoyaltyProductOfferEntity } from '../loyalty/loyalty-product-offer.entity';
 import { LoyaltyRealizationEntity } from '../loyalty/loyalty-realization.entity';
+import { Product1cEntity } from './product-1c.entity';
 
 @Entity({ schema: 'prdt', tableName: 'product' })
 export class ProductEntity {
@@ -170,4 +171,7 @@ export class ProductEntity {
 		deferMode: DeferMode.INITIALLY_DEFERRED,
 	})
 	productShortName: ProductShortName;
+
+	@OneToOne(() => Product1cEntity, { nullable: true, mappedBy: 'product' })
+	product1c?: Product1cEntity | null;
 }

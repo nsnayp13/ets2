@@ -1,4 +1,5 @@
-import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import { Entity, ManyToOne, OneToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import { Brand1cEntity } from './brand-1c.entity';
 
 @Entity({ schema: 'prdt', tableName: 'brand' })
 export class BrandEntity {
@@ -32,6 +33,9 @@ export class BrandEntity {
 
 	@Property({ default: false, nullable: false })
 	markDeletion = false;
+
+	@OneToOne(() => Brand1cEntity, brand1c => brand1c.brand, { nullable: true })
+	brand1c?: Brand1cEntity | null;
 
 	// @ManyToOne({
 	//   entity: () => UserEntity,

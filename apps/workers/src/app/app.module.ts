@@ -20,6 +20,7 @@ import {
 	RealizationService,
 	LoyaltyService,
 	BonusCalculationService,
+	OdataBuilderService,
 } from '@ets/service';
 import { BonusProcessor } from './bonus.processor';
 import { OzonProcessor } from './ozon.processor';
@@ -31,6 +32,7 @@ import { HitProcessor } from './hit.processor';
 import { NasFilePreviewService } from './nas-file-preview.service';
 import { ChatGptColumnDetectorService } from './chatgpt-column-detector.service';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
+import { Order1cProcessor } from './order1c.processor';
 
 @Module({
 	imports: [
@@ -124,6 +126,9 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 		BullModule.registerQueue({
 			name: BULL_QUEUES.EMAIL_ATTACHMENTS,
 		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.ORDERS_1C,
+		}),
 		HttpModule,
 		ScheduleModule.forRoot(),
 	],
@@ -150,6 +155,8 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 		HitProcessor,
 		NasFilePreviewService,
 		ChatGptColumnDetectorService,
+		Order1cProcessor,
+		OdataBuilderService,
 	],
 })
 export class AppModule {}

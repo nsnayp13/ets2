@@ -101,24 +101,6 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			const dataRows = nonEmptyAll.length > 0 ? nonEmptyAll.slice(1) : [];
 			const originalRowsCount = dataRows.length;
 
-			// Фильтрация: сначала строгая (все 5 полей), если пусто — мягкая (только article+brand)
-			const validRowsStrict = dataRows.filter(r =>
-				[indexes.article, indexes.brand, indexes.name, indexes.qty, indexes.price].every(
-					i => String(r[i] ?? '').trim() !== '',
-				),
-			);
-			const validRowsLenient = dataRows.filter(
-				r =>
-					String(r[indexes.article] ?? '').trim() !== '' &&
-					String(r[indexes.brand] ?? '').trim() !== '',
-			);
-			const validRows = validRowsStrict.length > 0 ? validRowsStrict : validRowsLenient;
-			if (validRows.length === 0) {
-				this.logger.warn(
-					`No valid rows after filtering for ${finalName} (original=${originalRowsCount})`,
-				);
-			}
-
 			const toNumber = (val: unknown): number => {
 				const s = String(val ?? '0')
 					.replace(/[\s\u00A0]/g, '')
@@ -126,6 +108,25 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				const n = Number(s);
 				return Number.isFinite(n) ? n : 0;
 			};
+
+			// Фильтрация: требуем полный набор полей (article, brand, name, qty, price)
+			const validRowsStrict = dataRows
+				.filter(r =>
+					[
+						indexes.article,
+						indexes.brand,
+						indexes.name,
+						indexes.qty,
+						indexes.price,
+					].every(i => String(r[i] ?? '').trim() !== ''),
+				)
+				.filter(r => toNumber(r[indexes.qty]) > 0 && toNumber(r[indexes.price]) > 0);
+			const validRows = validRowsStrict;
+			if (validRows.length === 0) {
+				this.logger.warn(
+					`No valid rows (strict) for ${finalName} (original=${originalRowsCount})`,
+				);
+			}
 			const mapped = validRows.map(r => ({
 				brand_code: this.normalizeBrand(String(r[indexes.brand]).trim()),
 				oem_code: this.normalizeOem(String(r[indexes.article]).trim()),
@@ -134,7 +135,16 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				name: String(r[indexes.name]).trim(),
 			}));
 
-			// Сохраняем JSON превью в <FOLDER_NAS>/json/<original>.json
+			// Для JSON-превью сохраняем ключевые поля, которые проверяет chatgpt
+			const jsonMapped = validRows.map(r => ({
+				article: String(r[indexes.article]).trim(),
+				brand: String(r[indexes.brand]).trim(),
+				name: String(r[indexes.name]).trim(),
+				qty: toNumber(r[indexes.qty]),
+				price: toNumber(r[indexes.price]),
+			}));
+
+			// Сохраняем JSON
 			try {
 				const jsonDir = pathJoin(baseDir, 'json');
 				await fs.mkdir(jsonDir, { recursive: true });
@@ -143,7 +153,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 					finalName.length - pathExtname(finalName).length,
 				);
 				const jsonPath = pathJoin(jsonDir, `${baseNoExt}.json`);
-				await fs.writeFile(jsonPath, JSON.stringify(mapped), 'utf8');
+				await fs.writeFile(jsonPath, JSON.stringify(jsonMapped), 'utf8');
 			} catch (e) {
 				console.log(e);
 			}
@@ -164,12 +174,18 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						select row_number() over () as idx, brand_code, oem_code, qty, price, name from payload
 					)
 					insert into public.email_upload (qty, price, name, email_upload_information_id, product_id)
-					select distinct on (b.idx) b.qty, b.price, b.name, (select id from info), p.id
+					select distinct on (b.idx)
+						coalesce(floor(b.qty), 0)::bigint,
+						coalesce(b.price, 0::numeric),
+						b.name,
+						(select id from info),
+						p.id
 					from batch b
 					left join prdt.brand br on upper(trim(br.code)) = upper(trim(b.brand_code))
 					left join prdt.brand brm on brm.id = coalesce(br.main_id, br.id)
 					left join prdt.product p on (p.brand_id = brm.id or p.brand_id = br.id)
 						and regexp_replace(upper(p.oem), '[^0-9A-ZА-ЯЁ]', '', 'g') = b.oem_code
+					where p.id is not null
 					order by b.idx, p.id
 					returning product_id`;
 
@@ -184,7 +200,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						filepath: absFilePath,
 						columnIndexes: indexes,
 						originalRows: originalRowsCount,
-						jsonRows: mapped.length,
+						jsonRows: jsonMapped.length,
 						matchedRows,
 					});
 				}

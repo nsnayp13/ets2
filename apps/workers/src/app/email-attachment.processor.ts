@@ -90,7 +90,99 @@ export class EmailAttachmentProcessor extends WorkerHost {
 
 		try {
 			const csvContent = await fs.readFile(csvPath, 'utf8');
-			const indexes = await this.chatGptColumnDetectorService.detectIndexes(csvContent);
+			// Попытка строгого сопоставления по заголовкам CSV-превью (с поддержкой алиасов)
+			const normalizeLabel = (s: string): string => {
+				return s
+					.toLowerCase()
+					.replace(/\u00a0/gi, ' ')
+					.replace(/\s+/g, ' ')
+					.replace(/\s*([.,;:])\s*$/g, '$1')
+					.replace(/[.;:,]+$/g, '')
+					.trim();
+			};
+			const headerLine = csvContent.split(/\r?\n/).find(l => l.trim() !== '') ?? '';
+			const headerCells = headerLine
+				.split(';')
+				.map(c => normalizeLabel(c.replace(/^["'\s]+|["'\s]+$/g, '')));
+			const headerMap = new Map<string, number>();
+			for (let i = 0; i < headerCells.length; i += 1) headerMap.set(headerCells[i], i);
+			const headerAliases: Record<keyof ColumnIndexes, readonly string[]> = {
+				article: [
+					'артикул',
+					'номенклатура.артикул',
+					'номерпроизводителя',
+					'каталожный номер',
+					'номер по каталогу',
+					'номер по бренду',
+					'№ по каталогу',
+					'код товара',
+				], // возможно использовать 'номер', иногда встречаются колонки 'код' и 'номер' в одном файле. Так же встречается 'код' и 'артикул' в одном файле
+				brand: ['бренд', 'производитель', 'номенклатура.производитель', 'изготовитель'], // "марка" - не используем иногда она есть вместе с брендом
+				name: [
+					'название',
+					'наименование',
+					'полное наименование',
+					'описание',
+					'номенклатура',
+					'номенклатура.полное наименование',
+				],
+				qty: [
+					'количество',
+					'количество на складе',
+					'кол-во',
+					'кол.',
+					'остаток',
+					'т.остаток',
+					'наличие',
+					'остаток текстом',
+					'наличие товара',
+					'чистый остаток',
+					'чистыйостаток',
+				],
+				price: [
+					'стоимость',
+					'цена',
+					'рцена',
+					'ваша цена, руб.',
+					'ценаклиенту',
+					'цена agr',
+					'прод. цена с ндс, rub',
+				],
+			};
+			let indexes: ColumnIndexes;
+			const resolveIndex = (aliases: readonly string[]): number | undefined => {
+				for (const a of aliases) {
+					const key = normalizeLabel(a);
+					if (headerMap.has(key)) return headerMap.get(key);
+				}
+				return undefined;
+			};
+			const articleIdx = resolveIndex(headerAliases.article);
+			const brandIdx = resolveIndex(headerAliases.brand);
+			const nameIdx = resolveIndex(headerAliases.name);
+			const qtyIdx = resolveIndex(headerAliases.qty);
+			const priceIdx = resolveIndex(headerAliases.price);
+			if (
+				articleIdx != null &&
+				brandIdx != null &&
+				nameIdx != null &&
+				qtyIdx != null &&
+				priceIdx != null
+			) {
+				indexes = {
+					article: articleIdx,
+					brand: brandIdx,
+					name: nameIdx,
+					qty: qtyIdx,
+					price: priceIdx,
+				};
+				this.logger.log(
+					`Strict header aliases match used for ${finalName}: ` +
+						`article=${indexes.article}, brand=${indexes.brand}, name=${indexes.name}, qty=${indexes.qty}, price=${indexes.price}`,
+				);
+			} else {
+				indexes = await this.chatGptColumnDetectorService.detectIndexes(csvContent);
+			}
 
 			const rows = await this.nasFilePreviewService.readAllRows(absFilePath);
 			// Оставляем только непустые строки
@@ -144,7 +236,23 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				price: toNumber(r[indexes.price]),
 			}));
 
-			// Сохраняем JSON
+			// Если после строгой фильтрации ничего не осталось — добавим диагностику и пуш в results с нулями
+			if (jsonMapped.length === 0) {
+				const sample = dataRows[0] ?? [];
+				this.logger.warn(
+					`No valid rows (strict+qty/price>0). Indexes: article=${indexes.article}, brand=${indexes.brand}, name=${indexes.name}, qty=${indexes.qty}, price=${indexes.price}. Sample: article='${String(sample[indexes.article] ?? '').trim()}', brand='${String(sample[indexes.brand] ?? '').trim()}', name='${String(sample[indexes.name] ?? '').trim()}', qty='${String(sample[indexes.qty] ?? '').trim()}', price='${String(sample[indexes.price] ?? '').trim()}'`,
+				);
+				results.push({
+					email,
+					filepath: absFilePath,
+					columnIndexes: indexes,
+					originalRows: originalRowsCount,
+					jsonRows: 0,
+					matchedRows: 0,
+				});
+			}
+
+			// Сохраняем JSON в <FOLDER_NAS>/json/<original>.json
 			try {
 				const jsonDir = pathJoin(baseDir, 'json');
 				await fs.mkdir(jsonDir, { recursive: true });

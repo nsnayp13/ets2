@@ -127,6 +127,8 @@ export class Order1cProcessor extends WorkerHost {
 				Сумма: item.qty * 1,
 				Цена: 1,
 				Номенклатура_Key: item.loyaltyProductParam.product.product1c?.idref1c,
+				СтавкаНДС_Key: '7909d833-ccb9-11ee-9457-00155d0a0c11',
+				ВариантОбеспечения: 'НеТребуется',
 			}),
 		);
 
@@ -167,11 +169,14 @@ export class Order1cProcessor extends WorkerHost {
 				ЕТС_ПрайсВПути: priceTransferId,
 				ЕТС_Guid_Перемещения: item.offer.priceList?.documentOnec?.onecId ?? '',
 				ЕТС_ЗакупочнаяЦена: price,
+				СтавкаНДС_Key: '7909d833-ccb9-11ee-9457-00155d0a0c11',
+				ВариантОбеспечения: 'НеТребуется',
 			});
 		}
 
 		const orderOdata: Partial<Document_ЗаказКлиента> = {
-			Date: this.formatDateFor1C(new Date()),
+			Number: order.id.toString(),
+			Date: this.formatDateFor1C(order.dateCreate),
 			Валюта_Key: this.odataBuilderService.guidConst.rub,
 			Контрагент_Key: contractor.uid1c,
 			Комментарий: order.comment,

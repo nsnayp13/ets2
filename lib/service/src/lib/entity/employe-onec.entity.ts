@@ -12,7 +12,7 @@ export class EmployeOnecEntity {
 	@Property({ length: 255, nullable: false, fieldName: 'full_name' })
 	fullName!: string;
 
-	@Property({ columnType: 'uuid', nullable: true, fieldName: 'user_id_onec' })
+	@Property({ columnType: 'uuid', nullable: true, fieldName: 'user_id_one_c' })
 	uuid?: string | null;
 
 	@Property({ length: 255, nullable: true, fieldName: 'user_onec' })

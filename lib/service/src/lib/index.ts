@@ -1,3 +1,6 @@
+// Enums
+export * from './enums/email-upload-status.enum';
+
 // Account module
 
 export * from './account/account-base.model';

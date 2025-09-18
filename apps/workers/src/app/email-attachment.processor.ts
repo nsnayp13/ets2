@@ -16,6 +16,7 @@ import { NasFilePreviewService } from './nas-file-preview.service';
 import { ChatGptColumnDetectorService, ColumnIndexes } from './chatgpt-column-detector.service';
 import { randomUUID } from 'crypto';
 import { CreateRequestContext } from '@mikro-orm/postgresql';
+import { EmailUploadStatus } from '@ets/service';
 
 type AttachmentDto = {
 	filename: string;
@@ -246,20 +247,12 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				price: toNumber(r[indexes.price]),
 			}));
 
-			// Если после строгой фильтрации ничего не осталось — добавим диагностику и пуш в results с нулями
+			// Если после строгой фильтрации ничего не осталось — добавим диагностику
 			if (jsonMapped.length === 0) {
 				const sample = dataRows[0] ?? [];
 				this.logger.warn(
 					`No valid rows (strict+qty/price>0). Indexes: article=${indexes.article}, brand=${indexes.brand}, name=${indexes.name}, qty=${indexes.qty}, price=${indexes.price}. Sample: article='${String(sample[indexes.article] ?? '').trim()}', brand='${String(sample[indexes.brand] ?? '').trim()}', name='${String(sample[indexes.name] ?? '').trim()}', qty='${String(sample[indexes.qty] ?? '').trim()}', price='${String(sample[indexes.price] ?? '').trim()}'`,
 				);
-				results.push({
-					email,
-					filepath: absFilePath,
-					columnIndexes: indexes,
-					originalRows: originalRowsCount,
-					jsonRows: 0,
-					matchedRows: 0,
-				});
 			}
 
 			// Сохраняем JSON в <FOLDER_NAS>/json/<original>.json
@@ -276,13 +269,23 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				console.log(e);
 			}
 
+			let infoId: number | null = null;
 			try {
+				// Создаем EmailUploadInformationEntity всегда
+				const infoSql = `
+					insert into public.email_upload_information (original_row_number, "from", status)
+					values (?, ?, ?)
+					returning id`;
+
+				const infoResult = await this.em
+					.getConnection()
+					.execute(infoSql, [originalRowsCount, email, EmailUploadStatus.PROCESSING]);
+
+				infoId = infoResult[0].id;
+
 				if (mapped.length > 0) {
 					const sql = `
-					with info as (
-						insert into public.email_upload_information default values returning id
-					),
-					payload as (
+					with payload as (
 						select t.brand_code, t.oem_code, t.qty, t.price, t.name
 						from json_to_recordset(?::json) as t(
 							brand_code text, oem_code text, qty numeric, price numeric, name text
@@ -296,7 +299,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						coalesce(floor(b.qty), 0)::bigint,
 						coalesce(b.price, 0::numeric),
 						b.name,
-						(select id from info),
+						?,
 						p.id
 					from batch b
 					left join prdt.brand br on upper(trim(br.code)) = upper(trim(b.brand_code))
@@ -309,7 +312,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 
 					const inserted = (await this.em
 						.getConnection()
-						.execute(sql, [JSON.stringify(mapped)])) as Array<{
+						.execute(sql, [JSON.stringify(mapped), infoId])) as Array<{
 						product_id: number | null;
 					}>;
 					let matchedRows = inserted.filter(r => r.product_id != null).length;
@@ -339,7 +342,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 
 							const insertedRetry = (await this.em
 								.getConnection()
-								.execute(sql, [JSON.stringify(remapped)])) as Array<{
+								.execute(sql, [JSON.stringify(remapped), infoId])) as Array<{
 								product_id: number | null;
 							}>;
 							matchedRows = insertedRetry.filter(r => r.product_id != null).length;
@@ -357,11 +360,45 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						jsonRows: jsonMapped.length,
 						matchedRows,
 					});
+				} else {
+					// Нет данных для вставки, но EmailUploadInformationEntity уже создан
+					results.push({
+						email,
+						filepath: absFilePath,
+						columnIndexes: indexes,
+						originalRows: originalRowsCount,
+						jsonRows: 0,
+						matchedRows: 0,
+					});
 				}
+
+				// Обновляем статус на SUCCESS после успешной обработки
+				await this.em
+					.getConnection()
+					.execute('UPDATE public.email_upload_information SET status = ? WHERE id = ?', [
+						EmailUploadStatus.SUCCESS,
+						infoId,
+					]);
 			} catch (saveErr) {
 				this.logger.error(
 					`Save email upload failed for ${finalName}: ${(saveErr as Error).message}`,
 				);
+
+				// Обновляем статус на FAILED при ошибке
+				if (infoId != null) {
+					try {
+						await this.em
+							.getConnection()
+							.execute(
+								'UPDATE public.email_upload_information SET status = ? WHERE id = ?',
+								[EmailUploadStatus.FAILED, infoId],
+							);
+					} catch (updateErr) {
+						this.logger.error(
+							`Failed to update status to FAILED: ${(updateErr as Error).message}`,
+						);
+					}
+				}
 			}
 
 			// Удаляем CSV превью с этим uid

@@ -6,7 +6,7 @@ export class EmployeOnecEntity {
 	@PrimaryKey()
 	id!: number;
 
-	@Property({ columnType: 'uuid', nullable: false, fieldName: 'id_one_c' })
+	@Property({ columnType: 'uuid', nullable: false, fieldName: 'id_onec' })
 	uuid!: string;
 
 	@Property({ length: 255, nullable: false, fieldName: 'full_name' })

@@ -75,6 +75,9 @@ export class Order1cProcessor extends WorkerHost {
 		const user = await this.userService.findUserResponsibleByAccount(account);
 		await this.em.populate(user, ['employeOnec']);
 
+		// this.logger.debug(user.id, user.employeOnec.id, user.employeOnec.uuid);
+		// return;
+
 		let contractor = account.contractorDefault;
 		if (!contractor) {
 			contractor = (await this.contractorRepository.findByAccount(account))[0];
@@ -173,7 +176,7 @@ export class Order1cProcessor extends WorkerHost {
 				ВариантОбеспечения: 'НеТребуется',
 			});
 		}
-
+		this.logger.debug(` user.employeOnec?.uuid  ${user.employeOnec?.uuid}`);
 		const orderOdata: Partial<Document_ЗаказКлиента> = {
 			Number: order.id.toString(),
 			Date: this.formatDateFor1C(order.dateCreate),
@@ -183,7 +186,7 @@ export class Order1cProcessor extends WorkerHost {
 			Партнер_Key: contractorOdata.Партнер_Key,
 			Организация_Key: GuidETS,
 			Подразделение_Key: department?.uid1c,
-			Менеджер_Key: user.employeOnec?.uuid,
+			Менеджер_Key: user.employeOnec?.uuid ?? '',
 			DeletionMark: false,
 			ЕТС_НомерЗаказаКлиентаНаСайте: order.id.toString(),
 			ЕТС_ДатаЗаказаНаСайте: this.formatDateFor1C(order.dateCreate),

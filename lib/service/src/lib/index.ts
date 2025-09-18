@@ -1,3 +1,6 @@
+// Enums
+export * from './enums/email-upload-status.enum';
+
 // Account module
 
 export * from './account/account-base.model';
@@ -116,6 +119,8 @@ export * from './refund-request/refund-request-products.entity';
 export * from './refund-request/refund-request-reason.entity';
 export * from './refund-request/refund-request-status.entity';
 export * from './refund-request/refund-request.service';
+export * from './entity/email-upload-information';
+export * from './entity/email-upload.entity';
 
 // Hit module
 export * from './hit/hit.entity';

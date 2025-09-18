@@ -101,6 +101,8 @@ export class EmailAttachmentProcessor extends WorkerHost {
 					.trim();
 			};
 			const headerLine = csvContent.split(/\r?\n/).find(l => l.trim() !== '') ?? '';
+			// CSV уже содержит равномерно распределённые 100 строк из createPreviewCsv
+			const sampledCsvForGpt = csvContent;
 			const headerCells = headerLine
 				.split(';')
 				.map(c => normalizeLabel(c.replace(/^["'\s]+|["'\s]+$/g, '')));
@@ -183,11 +185,12 @@ export class EmailAttachmentProcessor extends WorkerHost {
 							`article=${indexes.article}, brand=${indexes.brand}, name=${indexes.name}, qty=${indexes.qty}, price=${indexes.price}`,
 					);
 				} else {
-					indexes = await this.chatGptColumnDetectorService.detectIndexes(csvContent);
+					indexes =
+						await this.chatGptColumnDetectorService.detectIndexes(sampledCsvForGpt);
 					usedChatGpt = true;
 				}
 			} else {
-				indexes = await this.chatGptColumnDetectorService.detectIndexes(csvContent);
+				indexes = await this.chatGptColumnDetectorService.detectIndexes(sampledCsvForGpt);
 				usedChatGpt = true;
 			}
 
@@ -317,7 +320,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						for (let attempt = 1; attempt <= 4; attempt += 1) {
 							const nextIndexes =
 								await this.chatGptColumnDetectorService.detectIndexes(
-									csvContent,
+									sampledCsvForGpt,
 									previous,
 								);
 							previous.push(nextIndexes);

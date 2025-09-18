@@ -24,7 +24,7 @@ export class NasFilePreviewService {
 	constructor(private readonly coreConfig: CoreConfig) {}
 
 	// Главный публичный метод: принимает путь к файлу в NAS (абс./относит.),
-	// создаёт CSV с первыми 50 строками в <FOLDER_NAS>/csv и возвращает абсолютный путь к результату
+	// создаёт CSV с равномерно распределёнными 100 строками в <FOLDER_NAS>/csv и возвращает абсолютный путь к результату
 	async createPreviewCsv(inputPath: string, tag?: string): Promise<string> {
 		const baseDir = this.resolveNasBaseDir();
 		const effectiveInput = this.resolveInputPath(baseDir, inputPath);
@@ -32,14 +32,16 @@ export class NasFilePreviewService {
 		const outputDir = pathJoin(baseDir, 'csv');
 		await fs.mkdir(outputDir, { recursive: true });
 
-		const rows = await this.readRowsUnified(effectiveInput, 'first');
+		const rows = await this.readRowsUnified(effectiveInput, 'all');
 
 		// Нормализуем: удалим ведущие пустые строки, первую непустую оставим как заголовок
 		const firstNonEmpty = rows.findIndex(r => r && r.some(c => String(c ?? '').trim() !== ''));
 		const normalized = firstNonEmpty >= 0 ? rows.slice(firstNonEmpty) : rows;
-		const limitedRows = normalized.slice(0, 50);
+
+		// Равномерно выбираем до 100 строк (включая заголовок)
+		const sampledRows = this.sampleRowsEvenly(normalized, 100);
 		// Формируем CSV без попыток обрезать "пустые" колонки — предпросмотр служит только для ChatGPT
-		const csvContent = this.rowsToCsv(limitedRows, ';');
+		const csvContent = this.rowsToCsv(sampledRows, ';');
 
 		const ts = Date.now();
 		const baseName = pathBasename(effectiveInput).replace(/\.[^.]+$/, '');
@@ -249,6 +251,38 @@ export class NasFilePreviewService {
 		if (enc === 'koi8-r' || enc === 'koi8r') return 'koi8-r';
 		if (enc === 'ascii') return 'utf-8';
 		return enc;
+	}
+
+	private sampleRowsEvenly(rows: string[][], maxRows: number): string[][] {
+		if (rows.length <= maxRows) return rows;
+
+		const header = rows[0];
+		const data = rows.slice(1);
+		const count = Math.min(maxRows - 1, data.length); // -1 для заголовка
+
+		const picked: string[][] = [];
+		const used = new Set<number>();
+
+		// Равномерно распределяем индексы
+		for (let i = 0; i < count; i += 1) {
+			const idx = Math.floor((i * data.length) / count);
+			if (!used.has(idx)) {
+				used.add(idx);
+				picked.push(data[idx]);
+			}
+		}
+
+		// На случай коллизий индексов доберём недостающее из равномерной сетки
+		let j = 0;
+		while (picked.length < count && j < data.length) {
+			if (!used.has(j)) {
+				used.add(j);
+				picked.push(data[j]);
+			}
+			j += 1;
+		}
+
+		return [header, ...picked];
 	}
 
 	private rowsToCsv(rows: string[][], delimiter = ';'): string {

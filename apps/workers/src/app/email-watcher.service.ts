@@ -5,9 +5,11 @@ import { BULL_JOBS_EVENTS, BULL_QUEUES, CoreConfig } from '@ets/config';
 import Imap from 'imap';
 import { simpleParser } from 'mailparser';
 import { promises as fs } from 'node:fs';
-import { existsSync } from 'node:fs';
 import { join as pathJoin, resolve as pathResolve, isAbsolute as pathIsAbsolute } from 'path';
 import { randomUUID } from 'crypto';
+import { EntityManager } from '@mikro-orm/postgresql';
+import { CreateRequestContext } from '@mikro-orm/core';
+import { EmailWatcherStateEntity } from '@ets/service';
 
 @Injectable()
 export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
@@ -19,11 +21,12 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 	private keepaliveTimer: ReturnType<typeof setInterval> | null = null;
 	private isFetching = false;
 	private lastProcessedUid = 0;
-	private stateFilePath: string | null = null;
+	private readonly LAST_PROCESSED_UID_KEY = 'last-processed-uid';
 
 	constructor(
 		private readonly coreConfig: CoreConfig,
 		@InjectQueue(BULL_QUEUES.EMAIL_ATTACHMENTS) private readonly eventsQueue: Queue,
+		private readonly em: EntityManager,
 	) {}
 
 	async onModuleInit(): Promise<void> {
@@ -135,14 +138,6 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 
 			// Инициализация хранилища состояния lastProcessedUid
 			try {
-				const baseFolder = this.coreConfig.folderNas;
-				const baseDir = pathIsAbsolute(baseFolder)
-					? baseFolder
-					: pathResolve(process.cwd(), baseFolder);
-				const stateDir = pathJoin(baseDir, '.state');
-				this.logger.log(`NAS state dir: baseDir=${baseDir} stateDir=${stateDir}`);
-				await fs.mkdir(stateDir, { recursive: true });
-				this.stateFilePath = pathJoin(stateDir, 'email-watcher-last-uid.txt');
 				const uidnext = (box as any)?.uidnext as number | undefined;
 				await this.loadLastProcessedUid(uidnext);
 			} catch (e) {
@@ -328,18 +323,22 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 		});
 	}
 
+	@CreateRequestContext()
 	private async loadLastProcessedUid(uidNext: number | undefined) {
 		try {
-			if (!this.stateFilePath) return;
-			if (existsSync(this.stateFilePath)) {
-				const content = await fs.readFile(this.stateFilePath, 'utf8');
-				const num = Number(content.trim());
+			const state = await this.em.findOne(EmailWatcherStateEntity, {
+				key: this.LAST_PROCESSED_UID_KEY,
+			});
+			if (state && state.value) {
+				const num = Number(state.value);
 				if (!Number.isNaN(num) && num >= 0) {
 					this.lastProcessedUid = num;
-					this.logger.log(`Loaded lastProcessedUid=${this.lastProcessedUid} from state`);
+					this.logger.log(`Loaded lastProcessedUid=${this.lastProcessedUid} from DB`);
 					return;
 				}
 			}
+
+			// Если в БД нет значения, инициализируем по UIDNEXT
 			if (uidNext && uidNext > 0) {
 				this.lastProcessedUid = uidNext - 1;
 				await this.saveLastProcessedUid();
@@ -350,10 +349,26 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 		}
 	}
 
+	@CreateRequestContext()
 	private async saveLastProcessedUid() {
 		try {
-			if (!this.stateFilePath) return;
-			await fs.writeFile(this.stateFilePath, String(this.lastProcessedUid), 'utf8');
+			let state = await this.em.findOne(EmailWatcherStateEntity, {
+				key: this.LAST_PROCESSED_UID_KEY,
+			});
+
+			if (state) {
+				state.value = String(this.lastProcessedUid);
+				state.dateUpdate = new Date();
+				await this.em.flush();
+			} else {
+				state = new EmailWatcherStateEntity();
+				state.key = this.LAST_PROCESSED_UID_KEY;
+				state.value = String(this.lastProcessedUid);
+				state.description = 'Last processed email UID';
+				state.dateCreate = new Date();
+				state.dateUpdate = new Date();
+				await this.em.persistAndFlush(state);
+			}
 		} catch (e) {
 			this.logger.warn(`saveLastProcessedUid failed: ${(e as Error).message}`);
 		}

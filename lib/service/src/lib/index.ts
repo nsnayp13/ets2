@@ -121,6 +121,7 @@ export * from './refund-request/refund-request-status.entity';
 export * from './refund-request/refund-request.service';
 export * from './entity/email-upload-information';
 export * from './entity/email-upload.entity';
+export * from './entity/email-watcher-state.entity';
 
 // Hit module
 export * from './hit/hit.entity';

@@ -4,14 +4,14 @@ import {
 	Output,
 	EventEmitter,
 	OnInit,
-	OnDestroy, // ДОБАВЛЯЕМ
+	OnDestroy,
 	signal,
 	ChangeDetectionStrategy,
 	TemplateRef,
 	ViewChild,
 	AfterViewInit,
 	computed,
-	ChangeDetectorRef, // ДОБАВЛЯЕМ
+	ChangeDetectorRef,
 } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -32,6 +32,7 @@ import { ControlComponent } from '@ui/components/form-control-wrap/control/contr
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { ApolloClient } from '@apollo/client';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 export interface FormBaseConfig<T = Any> {
@@ -42,6 +43,7 @@ export interface FormBaseConfig<T = Any> {
 	resetButtonText?: string;
 	showResetButton?: boolean;
 	hideActionButtons?: boolean; // ДОБАВЛЯЕМ новый флаг
+	apolloClient?: ApolloClient; // Добавляем Apollo Client
 }
 
 // Исправленный интерфейс для состояния поля
@@ -105,6 +107,7 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 	@Input() config!: FormBaseConfig<T>;
 	@Input() isEditMode = false;
 	@Input() loading = false;
+	@Input() apolloClient?: ApolloClient; // Добавляем Input для Apollo Client
 
 	@Output() formSubmit = new EventEmitter<FormSubmitData<T>>();
 	@Output() formCancel = new EventEmitter<void>();
@@ -143,15 +146,30 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 	) {}
 
 	ngOnInit(): void {
+		// Устанавливаем Apollo Client в конфигурации, если он передан
+		if (this.apolloClient) {
+			this.setApolloClientInConfigs();
+		}
+
 		this.initializeForm();
 		this.setupFormValidation();
 		this.initializeFieldStates();
 		this.initializeFieldComputedData();
 		this.loadDynamicData();
-		this.loadPredefinedValues(); // Добавляем загрузку предустановленных значений
+		this.loadPredefinedValues();
 
 		// Сохраняем начальные значения формы
 		this.saveInitialFormValue();
+	}
+
+	private setApolloClientInConfigs(): void {
+		// Устанавливаем Apollo Client в конфигурации пользователя и провайдеров
+		if (this.apolloClient) {
+			// Импортируем функции setApolloClient
+			import('../user-form/user-form.config').then(module => {
+				module.setApolloClient(this.apolloClient as ApolloClient);
+			});
+		}
 	}
 
 	/**
@@ -809,7 +827,8 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 			submitButtonText: 'Сохранить',
 			cancelButtonText: 'Отмена',
 			showResetButton: false,
-			hideActionButtons: true, // Скрываем кнопки для элементов массива
+			hideActionButtons: true,
+			apolloClient: this.apolloClient,
 		};
 	}
 
@@ -895,6 +914,42 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 		if (!arrayConfig) return [];
 
 		return Object.keys(arrayConfig.itemFormConfig);
+	}
+
+	// Добавляем метод для получения отображения элемента массива
+	public getArrayItemDisplay(fieldName: string, item: Any): string {
+		const arrayConfig = this.getArrayFieldConfig(fieldName);
+		if (!arrayConfig) return '';
+
+		// Если есть callback-функция, используем её
+		if (arrayConfig.displayItemCallback) {
+			return arrayConfig.displayItemCallback(item);
+		}
+
+		// Fallback: пытаемся найти поле для отображения
+		const itemConfig = arrayConfig.itemFormConfig;
+		const displayFields = Object.keys(itemConfig).filter(key => {
+			const fieldConfig = itemConfig[key];
+			return fieldConfig?.datatype === 'string' || fieldConfig?.datatype === 'number';
+		});
+
+		if (displayFields.length > 0) {
+			const firstField = displayFields[0];
+			const value = item[firstField];
+			return value ? String(value) : '';
+		}
+
+		// Если ничего не найдено, возвращаем ID или индекс
+		return item.id ? String(item.id) : 'Элемент';
+	}
+
+	// Добавляем метод для получения отображения всех элементов массива
+	public getArrayItemsDisplay(fieldName: string): string {
+		const items = this.getArrayItems(fieldName);
+		if (items.length === 0) return 'Нет элементов';
+
+		const displays = items.map(item => this.getArrayItemDisplay(fieldName, item));
+		return displays.join(', ');
 	}
 
 	// Добавляем поддержку callback-функций

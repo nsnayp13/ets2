@@ -22,7 +22,7 @@
 											else emptyArrayTemplate
 										"
 									>
-										Количество элементов: {{ getArrayItems(fieldName).length }}
+										{{ getArrayItemsDisplay(fieldName) }}
 									</span>
 									<ng-template #emptyArrayTemplate>
 										<span class="placeholder-text">Нет элементов</span>
@@ -68,6 +68,7 @@
 										[config]="getArrayItemFormConfig(fieldName, item)"
 										[isEditMode]="isEditMode"
 										[loading]="loading"
+										[apolloClient]="apolloClient"
 										(formSubmit)="onArrayItemSubmit(fieldName, i, $event)"
 										(formReset)="onArrayItemReset(fieldName, i)"
 										(templateInit)="onArrayTemplateInit(fieldName, i, $event)"

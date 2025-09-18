@@ -261,7 +261,7 @@ export function createBooleanField(
 export function createArrayField<T = Any>(
 	label: string,
 	itemConfig: TypedFormConfig<T>,
-	config: Partial<FormFieldConfig> = {},
+	config: Partial<FormFieldConfig> & { displayItemCallback?: (item: T) => string } = {},
 ): FormFieldConfig {
 	return createFieldConfig({
 		datatype: 'array',
@@ -270,6 +270,7 @@ export function createArrayField<T = Any>(
 			type: 'array',
 			label,
 			itemFormConfig: itemConfig,
+			displayItemCallback: config.displayItemCallback,
 			...config,
 		},
 		...config,

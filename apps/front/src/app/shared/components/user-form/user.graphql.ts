@@ -14,6 +14,7 @@ export const GET_USERS = gql`
 			user_exts {
 				id
 				ext
+				provider_id
 			}
 		}
 	}
@@ -24,6 +25,7 @@ export const GET_USER_EXTS = gql`
 		mngr_user_ext {
 			id
 			ext
+			provider_id
 		}
 	}
 `;
@@ -40,6 +42,7 @@ export const GET_USER_BY_ID = gql`
 			user_exts {
 				id
 				ext
+				provider_id
 			}
 		}
 	}
@@ -57,6 +60,7 @@ export interface UsersResponse {
 		user_exts: Array<{
 			id: number;
 			ext: string;
+			provider_id: number | null;
 		}>;
 	}>;
 }
@@ -65,6 +69,15 @@ export interface UserExtsResponse {
 	mngr_user_ext: Array<{
 		id: number;
 		ext: string;
+		provider_id: number | null;
+	}>;
+}
+
+// Интерфейс для ответа CallProvider
+export interface CallProviderResponse {
+	cstmr_call_provider: Array<{
+		id: number;
+		name: string;
 	}>;
 }
 

@@ -1,6 +1,7 @@
 export interface UserExtData {
 	id: number;
 	ext: string;
+	provider_id: number | null;
 }
 
 export interface UserFormData {

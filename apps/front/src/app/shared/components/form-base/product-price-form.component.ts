@@ -80,6 +80,7 @@ interface GetProductPriceResponse {
 				[config]="formConfig"
 				[isEditMode]="isEditMode"
 				[loading]="loading"
+				[apolloClient]="apolloClient"
 				(formSubmit)="onFormSubmit($event)"
 				(formCancel)="onFormCancel()"
 				(formReset)="onFormReset()"
@@ -177,6 +178,10 @@ export class ProductPriceFormComponent implements OnInit {
 		@Inject('HASURA_APOLLO_CLIENT') private readonly apollo: ApolloClient,
 		private readonly cdr: ChangeDetectorRef,
 	) {}
+
+	get apolloClient(): ApolloClient {
+		return this.apollo;
+	}
 
 	ngOnInit(): void {
 		// Инициализируем Apollo Client в конфигурации

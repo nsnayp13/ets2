@@ -19,6 +19,8 @@ export interface ArrayFieldConfig<T = Any> {
 	allowRemove?: boolean;
 	minItems?: number;
 	maxItems?: number;
+	// Callback-функция для отображения элементов массива в view режиме
+	displayItemCallback?: (item: T) => string;
 }
 
 // Интерфейс для GraphQL запросов

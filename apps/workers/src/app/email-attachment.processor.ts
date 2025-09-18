@@ -104,84 +104,91 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			const headerCells = headerLine
 				.split(';')
 				.map(c => normalizeLabel(c.replace(/^["'\s]+|["'\s]+$/g, '')));
-			const headerMap = new Map<string, number>();
-			for (let i = 0; i < headerCells.length; i += 1) headerMap.set(headerCells[i], i);
-			const headerAliases: Record<keyof ColumnIndexes, readonly string[]> = {
-				article: [
-					'артикул',
-					'номенклатура.артикул',
-					'номерпроизводителя',
-					'каталожный номер',
-					'номер по каталогу',
-					'номер по бренду',
-					'№ по каталогу',
-					'код товара',
-				], // иногда встречаются колонки 'код' и 'номер' в одном файле (без артикула). Так же встречается 'код' и 'артикул' в одном файле
-				brand: ['бренд', 'производитель', 'номенклатура.производитель', 'изготовитель'], // "марка" - не используем иногда она есть вместе с брендом
-				name: [
-					'название',
-					'наименование',
-					'полное наименование',
-					'описание',
-					'номенклатура',
-					'номенклатура.полное наименование',
-				],
-				qty: [
-					'количество',
-					'количество на складе',
-					'кол-во',
-					'кол.',
-					'остаток',
-					'т.остаток',
-					'наличие',
-					'остаток текстом',
-					'наличие товара',
-					'чистый остаток',
-					'чистыйостаток',
-				],
-				price: [
-					'стоимость',
-					'цена',
-					'рцена',
-					'ваша цена, руб.',
-					'ценаклиенту',
-					'цена agr',
-					'прод. цена с ндс, rub',
-				],
-			};
 			let indexes: ColumnIndexes;
-			const resolveIndex = (aliases: readonly string[]): number | undefined => {
-				for (const a of aliases) {
-					const key = normalizeLabel(a);
-					if (headerMap.has(key)) return headerMap.get(key);
-				}
-				return undefined;
-			};
-			const articleIdx = resolveIndex(headerAliases.article);
-			const brandIdx = resolveIndex(headerAliases.brand);
-			const nameIdx = resolveIndex(headerAliases.name);
-			const qtyIdx = resolveIndex(headerAliases.qty);
-			const priceIdx = resolveIndex(headerAliases.price);
-			if (
-				articleIdx != null &&
-				brandIdx != null &&
-				nameIdx != null &&
-				qtyIdx != null &&
-				priceIdx != null
-			) {
-				indexes = {
-					article: articleIdx,
-					brand: brandIdx,
-					name: nameIdx,
-					qty: qtyIdx,
-					price: priceIdx,
+			let usedChatGpt = false;
+			if (headerCells.length === 5) {
+				const headerMap = new Map<string, number>();
+				for (let i = 0; i < headerCells.length; i += 1) headerMap.set(headerCells[i], i);
+				const headerAliases: Record<keyof ColumnIndexes, readonly string[]> = {
+					article: [
+						'артикул',
+						'номенклатура.артикул',
+						'номерпроизводителя',
+						'каталожный номер',
+						'номер по каталогу',
+						'номер по бренду',
+						'№ по каталогу',
+						'код товара',
+					], // иногда встречаются колонки 'код' и 'номер' в одном файле (без артикула). Так же встречается 'код' и 'артикул' в одном файле
+					brand: ['бренд', 'производитель', 'номенклатура.производитель', 'изготовитель'], // "марка" - не используем иногда она есть вместе с брендом
+					name: [
+						'название',
+						'наименование',
+						'полное наименование',
+						'описание',
+						'номенклатура',
+						'номенклатура.полное наименование',
+					],
+					qty: [
+						'количество',
+						'количество на складе',
+						'кол-во',
+						'кол.',
+						'остаток',
+						'т.остаток',
+						'наличие',
+						'остаток текстом',
+						'наличие товара',
+						'чистый остаток',
+						'чистыйостаток',
+					],
+					price: [
+						'стоимость',
+						'цена',
+						'рцена',
+						'ваша цена, руб.',
+						'ценаклиенту',
+						'цена agr',
+						'прод. цена с ндс, rub',
+					],
 				};
-				this.logger.log(
-					`Strict header aliases match used for ${finalName}: ` +
-						`article=${indexes.article}, brand=${indexes.brand}, name=${indexes.name}, qty=${indexes.qty}, price=${indexes.price}`,
-				);
+				const resolveIndex = (aliases: readonly string[]): number | undefined => {
+					for (const a of aliases) {
+						const key = normalizeLabel(a);
+						if (headerMap.has(key)) return headerMap.get(key);
+					}
+					return undefined;
+				};
+				const articleIdx = resolveIndex(headerAliases.article);
+				const brandIdx = resolveIndex(headerAliases.brand);
+				const nameIdx = resolveIndex(headerAliases.name);
+				const qtyIdx = resolveIndex(headerAliases.qty);
+				const priceIdx = resolveIndex(headerAliases.price);
+				if (
+					articleIdx != null &&
+					brandIdx != null &&
+					nameIdx != null &&
+					qtyIdx != null &&
+					priceIdx != null
+				) {
+					indexes = {
+						article: articleIdx,
+						brand: brandIdx,
+						name: nameIdx,
+						qty: qtyIdx,
+						price: priceIdx,
+					};
+					this.logger.log(
+						`Strict header aliases match used for ${finalName}: ` +
+							`article=${indexes.article}, brand=${indexes.brand}, name=${indexes.name}, qty=${indexes.qty}, price=${indexes.price}`,
+					);
+				} else {
+					indexes = await this.chatGptColumnDetectorService.detectIndexes(csvContent);
+					usedChatGpt = true;
+				}
 			} else {
 				indexes = await this.chatGptColumnDetectorService.detectIndexes(csvContent);
+				usedChatGpt = true;
 			}
 
 			const rows = await this.nasFilePreviewService.readAllRows(absFilePath);
@@ -302,7 +309,43 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						.execute(sql, [JSON.stringify(mapped)])) as Array<{
 						product_id: number | null;
 					}>;
-					const matchedRows = inserted.filter(r => r.product_id != null).length;
+					let matchedRows = inserted.filter(r => r.product_id != null).length;
+
+					// Если совпадений 0 и индексы пришли от ChatGPT — сделаем до 4 дополнительных попыток
+					if (matchedRows === 0 && usedChatGpt) {
+						const previous: ColumnIndexes[] = [indexes];
+						for (let attempt = 1; attempt <= 4; attempt += 1) {
+							const nextIndexes =
+								await this.chatGptColumnDetectorService.detectIndexes(
+									csvContent,
+									previous,
+								);
+							previous.push(nextIndexes);
+
+							const remapped = validRows.map(r => ({
+								brand_code: this.normalizeBrand(
+									String(r[nextIndexes.brand]).trim(),
+								),
+								oem_code: this.normalizeOem(String(r[nextIndexes.article]).trim()),
+								qty: toNumber(r[nextIndexes.qty]),
+								price: toNumber(r[nextIndexes.price]),
+								name: String(r[nextIndexes.name]).trim(),
+							}));
+
+							if (remapped.length === 0) continue;
+
+							const insertedRetry = (await this.em
+								.getConnection()
+								.execute(sql, [JSON.stringify(remapped)])) as Array<{
+								product_id: number | null;
+							}>;
+							matchedRows = insertedRetry.filter(r => r.product_id != null).length;
+							if (matchedRows > 0) {
+								indexes = nextIndexes;
+								break;
+							}
+						}
+					}
 					results.push({
 						email,
 						filepath: absFilePath,

@@ -42,13 +42,32 @@ export class ChatGptColumnDetectorService {
 		return new HttpsProxyAgent(address);
 	}
 
-	async detectIndexes(sampleCsvContent: string): Promise<ColumnIndexes> {
+	async detectIndexes(
+		sampleCsvContent: string,
+		previousFailures?: ReadonlyArray<ColumnIndexes>,
+	): Promise<ColumnIndexes> {
 		// Отправляем компактный промпт с образцом первых 50 строк CSV
 		const system =
 			'Ты помощник по точному распознаванию колонок CSV. Верни ТОЛЬКО JSON с индексами столбцов: {"article":number,"brand":number,"name":number,"qty":number,"price":number}. Индексы нумеруются с 0. Без комментариев.';
 		const user =
-			'Определи точные индексы колонок по образцу CSV (разделитель ";") Запятая не является разделителем. CSV:\n' +
-			sampleCsvContent;
+			'Определи точные индексы колонок по образцу CSV (разделитель ";"). Запятая не является разделителем. Возвращайся к другим индексам, если ранее предложенные оказались неверными.' +
+			' Если передан список нерабочих наборов индексов, не предлагай их снова.' +
+			' CSV:\n' +
+			sampleCsvContent +
+			(previousFailures && previousFailures.length > 0
+				? '\nУже предлагались и оказались неверными такие наборы индексов (не повторяй их): ' +
+					previousFailures
+						.map(p =>
+							JSON.stringify({
+								article: p.article,
+								brand: p.brand,
+								name: p.name,
+								qty: p.qty,
+								price: p.price,
+							}),
+						)
+						.join(' | ')
+				: '');
 
 		try {
 			const resp = await this.http.post('/chat/completions', {

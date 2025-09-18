@@ -127,7 +127,7 @@ export class Order1cProcessor extends WorkerHost {
 				Сумма: item.qty * 1,
 				Цена: 1,
 				Номенклатура_Key: item.loyaltyProductParam.product.product1c?.idref1c,
-				СтавкаНДС_Key: '7909d833-ccb9-11ee-9457-00155d0a0c11',
+				СтавкаНДС_Key: '41c6271e-ccba-11ee-9457-00155d0a0c11',
 				ВариантОбеспечения: 'НеТребуется',
 			}),
 		);
@@ -169,7 +169,7 @@ export class Order1cProcessor extends WorkerHost {
 				ЕТС_ПрайсВПути: priceTransferId,
 				ЕТС_Guid_Перемещения: item.offer.priceList?.documentOnec?.onecId ?? '',
 				ЕТС_ЗакупочнаяЦена: price,
-				СтавкаНДС_Key: '7909d833-ccb9-11ee-9457-00155d0a0c11',
+				СтавкаНДС_Key: '41c6271e-ccba-11ee-9457-00155d0a0c11',
 				ВариантОбеспечения: 'НеТребуется',
 			});
 		}
@@ -231,7 +231,7 @@ export class Order1cProcessor extends WorkerHost {
 				Parent_Key: '8db1d30f-cdb5-11ee-9458-00155d0a0c11',
 				Description: `${offer.product.brand.code} ${offer.product.oem} ${offer.product.name ?? offer.name}`,
 				Артикул: offer.product.oem,
-				ВидНоменклатуры_Key: '09651147-f189-40f1-a83a-ca231a2a154b',
+				ВидНоменклатуры_Key: '4804b56b-848a-11e1-8169-002522796989',
 				Производитель_Key: offer.product.brand?.brand1c.idref1c,
 				СтавкаНДС_Key: '41c6271e-ccba-11ee-9457-00155d0a0c11',
 				СтранаПроисхождения_Key: 'f8af8bca-cd75-11ee-9458-00155d0a0c11',

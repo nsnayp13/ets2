@@ -132,6 +132,7 @@ export class Order1cProcessor extends WorkerHost {
 				Номенклатура_Key: item.loyaltyProductParam.product.product1c?.idref1c,
 				СтавкаНДС_Key: '41c6271e-ccba-11ee-9457-00155d0a0c11',
 				ВариантОбеспечения: 'НеТребуется',
+				Склад_Key: department.warehouse?.uuid,
 			}),
 		);
 
@@ -174,6 +175,7 @@ export class Order1cProcessor extends WorkerHost {
 				ЕТС_ЗакупочнаяЦена: price,
 				СтавкаНДС_Key: '41c6271e-ccba-11ee-9457-00155d0a0c11',
 				ВариантОбеспечения: 'НеТребуется',
+				Склад_Key: department.warehouse?.uuid,
 			});
 		}
 		this.logger.debug(` user.employeOnec?.uuid  ${user.employeOnec?.uuid}`);

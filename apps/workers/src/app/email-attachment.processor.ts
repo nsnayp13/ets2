@@ -200,9 +200,10 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			const nonEmptyAll = rows.filter(
 				r => Array.isArray(r) && r.some(c => String(c ?? '').trim() !== ''),
 			);
+			// Количество строк в исходном файле (включая заголовок)
+			const originalRowsCount = nonEmptyAll.length;
 			// Удаляем первую непустую строку (заголовок)
 			const dataRows = nonEmptyAll.length > 0 ? nonEmptyAll.slice(1) : [];
-			const originalRowsCount = dataRows.length;
 
 			const toNumber = (val: unknown): number => {
 				const s = String(val ?? '0')
@@ -375,10 +376,10 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				// Обновляем статус на SUCCESS после успешной обработки
 				await this.em
 					.getConnection()
-					.execute('UPDATE public.email_upload_information SET status = ? WHERE id = ?', [
-						EmailUploadStatus.SUCCESS,
-						infoId,
-					]);
+					.execute(
+						'UPDATE public.email_upload_information SET status = ?, dm = now() WHERE id = ?',
+						[EmailUploadStatus.SUCCESS, infoId],
+					);
 			} catch (saveErr) {
 				this.logger.error(
 					`Save email upload failed for ${finalName}: ${(saveErr as Error).message}`,
@@ -390,7 +391,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						await this.em
 							.getConnection()
 							.execute(
-								'UPDATE public.email_upload_information SET status = ? WHERE id = ?',
+								'UPDATE public.email_upload_information SET status = ?, dm = now() WHERE id = ?',
 								[EmailUploadStatus.FAILED, infoId],
 							);
 					} catch (updateErr) {

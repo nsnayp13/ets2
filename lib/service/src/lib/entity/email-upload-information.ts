@@ -19,6 +19,9 @@ export class EmailUploadInformationEntity {
 	@Property({ columnType: 'varchar(255)', nullable: false })
 	from: string;
 
+	@Property({ columnType: 'varchar(500)', nullable: false })
+	filename: string;
+
 	@Property({
 		columnType: 'email_upload_status',
 		nullable: false,

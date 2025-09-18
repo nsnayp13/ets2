@@ -274,13 +274,18 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			try {
 				// Создаем EmailUploadInformationEntity всегда
 				const infoSql = `
-					insert into public.email_upload_information (original_row_number, "from", status)
-					values (?, ?, ?)
+					insert into public.email_upload_information (original_row_number, "from", filename, status)
+					values (?, ?, ?, ?)
 					returning id`;
 
 				const infoResult = await this.em
 					.getConnection()
-					.execute(infoSql, [originalRowsCount, email, EmailUploadStatus.PROCESSING]);
+					.execute(infoSql, [
+						originalRowsCount,
+						email,
+						finalName,
+						EmailUploadStatus.PROCESSING,
+					]);
 
 				infoId = infoResult[0].id;
 

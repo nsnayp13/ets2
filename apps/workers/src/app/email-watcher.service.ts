@@ -326,7 +326,6 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 	@CreateRequestContext()
 	private async loadLastProcessedUid(uidNext: number | undefined) {
 		try {
-			// Пытаемся загрузить из БД
 			const state = await this.em.findOne(EmailWatcherStateEntity, {
 				key: this.LAST_PROCESSED_UID_KEY,
 			});
@@ -353,22 +352,23 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 	@CreateRequestContext()
 	private async saveLastProcessedUid() {
 		try {
-			// Используем upsert через raw SQL для атомарного обновления
-			await this.em.getConnection().execute(
-				`
-				INSERT INTO public.email_watcher_state (key, value, description, dc, dm)
-				VALUES (?, ?, ?, NOW(), NOW())
-				ON CONFLICT (key) 
-				DO UPDATE SET 
-					value = EXCLUDED.value,
-					dm = NOW()
-			`,
-				[
-					this.LAST_PROCESSED_UID_KEY,
-					String(this.lastProcessedUid),
-					'Last processed email UID',
-				],
-			);
+			let state = await this.em.findOne(EmailWatcherStateEntity, {
+				key: this.LAST_PROCESSED_UID_KEY,
+			});
+
+			if (state) {
+				state.value = String(this.lastProcessedUid);
+				state.dateUpdate = new Date();
+				await this.em.flush();
+			} else {
+				state = new EmailWatcherStateEntity();
+				state.key = this.LAST_PROCESSED_UID_KEY;
+				state.value = String(this.lastProcessedUid);
+				state.description = 'Last processed email UID';
+				state.dateCreate = new Date();
+				state.dateUpdate = new Date();
+				await this.em.persistAndFlush(state);
+			}
 		} catch (e) {
 			this.logger.warn(`saveLastProcessedUid failed: ${(e as Error).message}`);
 		}

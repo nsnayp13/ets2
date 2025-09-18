@@ -1,5 +1,6 @@
+// apps/workers/src/app/app.module.ts
 import { configModule, BULL_QUEUES } from '@ets/config';
-import { Module } from '@nestjs/common';
+import { DynamicModule, Logger, Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { EnvConfigModule, MailerConfig, CoreConfig } from '@ets/config';
 import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
@@ -34,129 +35,150 @@ import { ChatGptColumnDetectorService } from './chatgpt-column-detector.service'
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 import { Order1cProcessor } from './order1c.processor';
 
-@Module({
-	imports: [
-		configModule,
-		EnvConfigModule,
-		ServiceModule,
-		MikroOrmModule.forRootAsync({
-			driver: PostgreSqlDriver,
-			imports: [DataBaseModule],
-			inject: [DatabaseConfig],
-			useFactory: (dbConfig: DatabaseConfig) => dbConfig.mikroOrmOptions(),
-		}),
-		MailerModule.forRootAsync({
-			imports: [EnvConfigModule],
-			inject: [MailerConfig],
-			useFactory: (mailerConfig: MailerConfig) => ({
-				transport: {
-					host: mailerConfig.host,
-					port: mailerConfig.port,
-					secure: mailerConfig.secure,
-					auth: {
-						user: mailerConfig.user,
-						pass: mailerConfig.pass,
-					},
-				},
-				defaults: { from: mailerConfig.from },
-			}),
-		}),
+@Module({})
+export class AppModule {
+	static forRoot(enabledQueues?: string[]): DynamicModule {
+		const logger = new Logger(AppModule.name);
+		// Маппинг очередей на процессоры
+		const queueProvidersMap: Partial<Record<BULL_QUEUES, any[]>> = {
+			[BULL_QUEUES.ORDERS]: [OrderProcessor],
+			[BULL_QUEUES.YADIRECT]: [YaDirectProcessor],
+			[BULL_QUEUES.LOYALTY]: [BonusProcessor],
+			[BULL_QUEUES.OZON]: [OzonProcessor],
+			[BULL_QUEUES.ACCOUNT]: [AccountProcessor],
+			[BULL_QUEUES.NOTIFICATIONS]: [NotificationProcessor],
+			[BULL_QUEUES.CALLS]: [CallProcessor],
+			[BULL_QUEUES.HIT]: [HitProcessor],
+			[BULL_QUEUES.EMAIL_ATTACHMENTS]: [EmailAttachmentProcessor, EmailWatcherService],
+			[BULL_QUEUES.ORDERS_1C]: [Order1cProcessor],
+		};
 
-		BullModule.forRootAsync({
-			imports: [EnvConfigModule],
-			inject: [CoreConfig],
-			useFactory: (coreConfig: CoreConfig) => ({
-				connection: {
-					host: coreConfig.redisHost,
-					port: coreConfig.redisPort,
-					password: coreConfig.redisPassword,
-					username: coreConfig.redisUsername,
-					// повышаем устойчивость соединения
-					maxRetriesPerRequest: null,
-					retryStrategy: (times: number) => Math.min(times * 500, 10000),
-					enableReadyCheck: true,
-					reconnectOnError: (err: Error) => {
-						const message = err.message.toLowerCase();
-						return (
-							message.includes('read only') ||
-							message.includes('econnreset') ||
-							message.includes('socket closed')
-						);
-					},
-				},
-			}),
-		}),
+		logger.debug(`Enabled queues: ${enabledQueues}`);
 
-		BullModule.registerQueue({
-			name: BULL_QUEUES.ORDERS,
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.YADIRECT,
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.LOYALTY,
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.OZON,
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.ACCOUNT,
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.NOTIFICATIONS,
-			defaultJobOptions: {
-				removeOnComplete: { count: 100 },
-				removeOnFail: { count: 100 },
-				attempts: 3,
-				backoff: { type: 'exponential', delay: 5000 },
-			},
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.CALLS,
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.HIT,
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.TELEGRAM,
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.Events,
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.EMAIL_ATTACHMENTS,
-		}),
-		BullModule.registerQueue({
-			name: BULL_QUEUES.ORDERS_1C,
-		}),
-		HttpModule,
-		ScheduleModule.forRoot(),
-	],
-	controllers: [],
-	providers: [
-		OrderProcessor,
-		YaDirectProcessor,
-		BonusProcessor,
-		OzonProcessor,
-		AccountProcessor,
-		NotificationProcessor,
-		CronService,
-		EmailWatcherService,
-		EmailAttachmentProcessor,
-		ProductService,
-		YadirectService,
-		HttpModule,
-		BitrixService,
-		LeadService,
-		RealizationService,
-		LoyaltyService,
-		BonusCalculationService,
-		CallProcessor,
-		HitProcessor,
-		NasFilePreviewService,
-		ChatGptColumnDetectorService,
-		Order1cProcessor,
-		OdataBuilderService,
-	],
-})
-export class AppModule {}
+		// Определяем какие очереди и процессоры загружать
+		const queuesToLoad = enabledQueues || Object.values(BULL_QUEUES);
+		const providersToLoad: Set<any> = new Set();
+
+		// Добавляем процессоры и регистрации очередей
+		queuesToLoad.forEach(queueName => {
+			const providers = queueProvidersMap[queueName];
+			if (providers) providers.map(p => providersToLoad.add(p));
+		});
+
+		return {
+			module: AppModule,
+			imports: [
+				configModule,
+				EnvConfigModule,
+				ServiceModule,
+				MikroOrmModule.forRootAsync({
+					driver: PostgreSqlDriver,
+					imports: [DataBaseModule],
+					inject: [DatabaseConfig],
+					useFactory: (dbConfig: DatabaseConfig) => dbConfig.mikroOrmOptions(),
+				}),
+				MailerModule.forRootAsync({
+					imports: [EnvConfigModule],
+					inject: [MailerConfig],
+					useFactory: (mailerConfig: MailerConfig) => ({
+						transport: {
+							host: mailerConfig.host,
+							port: mailerConfig.port,
+							secure: mailerConfig.secure,
+							auth: {
+								user: mailerConfig.user,
+								pass: mailerConfig.pass,
+							},
+						},
+						defaults: { from: mailerConfig.from },
+					}),
+				}),
+				BullModule.forRootAsync({
+					imports: [EnvConfigModule],
+					inject: [CoreConfig],
+					useFactory: (coreConfig: CoreConfig) => ({
+						connection: {
+							host: coreConfig.redisHost,
+							port: coreConfig.redisPort,
+							password: coreConfig.redisPassword,
+							username: coreConfig.redisUsername,
+							// повышаем устойчивость соединения
+							maxRetriesPerRequest: null,
+							retryStrategy: (times: number) => Math.min(times * 500, 10000),
+							enableReadyCheck: true,
+							reconnectOnError: (err: Error) => {
+								const message = err.message.toLowerCase();
+								return (
+									message.includes('read only') ||
+									message.includes('econnreset') ||
+									message.includes('socket closed')
+								);
+							},
+						},
+					}),
+				}),
+				BullModule.registerQueue({
+					name: BULL_QUEUES.ORDERS,
+				}),
+				BullModule.registerQueue({
+					name: BULL_QUEUES.YADIRECT,
+				}),
+				BullModule.registerQueue({
+					name: BULL_QUEUES.LOYALTY,
+				}),
+				BullModule.registerQueue({
+					name: BULL_QUEUES.OZON,
+				}),
+				BullModule.registerQueue({
+					name: BULL_QUEUES.ACCOUNT,
+				}),
+				BullModule.registerQueue({
+					name: BULL_QUEUES.NOTIFICATIONS,
+					defaultJobOptions: {
+						removeOnComplete: { count: 100 },
+						removeOnFail: { count: 100 },
+						attempts: 3,
+						backoff: { type: 'exponential', delay: 5000 },
+					},
+				}),
+				BullModule.registerQueue({
+					name: BULL_QUEUES.CALLS,
+				}),
+				BullModule.registerQueue({
+					name: BULL_QUEUES.HIT,
+				}),
+				BullModule.registerQueue({
+					name: BULL_QUEUES.TELEGRAM,
+				}),
+				BullModule.registerQueue({
+					name: BULL_QUEUES.Events,
+				}),
+				BullModule.registerQueue({
+					name: BULL_QUEUES.EMAIL_ATTACHMENTS,
+				}),
+				BullModule.registerQueue({
+					name: BULL_QUEUES.ORDERS_1C,
+				}),
+				HttpModule,
+				ScheduleModule.forRoot(),
+			],
+			controllers: [],
+			providers: [
+				...Array.from(providersToLoad),
+				...[
+					CronService,
+					ProductService,
+					YadirectService,
+					BitrixService,
+					LeadService,
+					RealizationService,
+					LoyaltyService,
+					BonusCalculationService,
+					NasFilePreviewService,
+					ChatGptColumnDetectorService,
+					OdataBuilderService,
+				],
+			],
+		};
+	}
+}

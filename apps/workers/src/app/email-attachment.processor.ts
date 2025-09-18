@@ -16,7 +16,7 @@ import { NasFilePreviewService } from './nas-file-preview.service';
 import { ChatGptColumnDetectorService, ColumnIndexes } from './chatgpt-column-detector.service';
 import { randomUUID } from 'crypto';
 import { CreateRequestContext } from '@mikro-orm/postgresql';
-import { EmailUploadStatus } from '@ets/service';
+import { EmailUploadStatus, EmailUploadInformationEntity } from '@ets/service';
 
 type AttachmentDto = {
 	filename: string;
@@ -196,14 +196,19 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			}
 
 			const rows = await this.nasFilePreviewService.readAllRows(absFilePath);
-			// Оставляем только непустые строки
+			// Количество строк в исходном файле (включая все строки)
+			const originalRowsCount = rows.length;
+			// Оставляем только непустые строки для обработки
 			const nonEmptyAll = rows.filter(
 				r => Array.isArray(r) && r.some(c => String(c ?? '').trim() !== ''),
 			);
-			// Количество строк в исходном файле (включая заголовок)
-			const originalRowsCount = nonEmptyAll.length;
 			// Удаляем первую непустую строку (заголовок)
 			const dataRows = nonEmptyAll.length > 0 ? nonEmptyAll.slice(1) : [];
+
+			// Диагностика количества строк
+			this.logger.debug(
+				`File ${finalName}: total=${originalRowsCount}, nonEmpty=${nonEmptyAll.length}, data=${dataRows.length}`,
+			);
 
 			const toNumber = (val: unknown): number => {
 				const s = String(val ?? '0')
@@ -270,24 +275,16 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				console.log(e);
 			}
 
-			let infoId: number | null = null;
+			let infoEntity: EmailUploadInformationEntity | null = null;
 			try {
 				// Создаем EmailUploadInformationEntity всегда
-				const infoSql = `
-					insert into public.email_upload_information (original_row_number, "from", filename, status)
-					values (?, ?, ?, ?)
-					returning id`;
+				infoEntity = new EmailUploadInformationEntity();
+				infoEntity.originalRowNumber = originalRowsCount;
+				infoEntity.from = email;
+				infoEntity.filename = finalName;
+				infoEntity.status = EmailUploadStatus.PROCESSING;
 
-				const infoResult = await this.em
-					.getConnection()
-					.execute(infoSql, [
-						originalRowsCount,
-						email,
-						finalName,
-						EmailUploadStatus.PROCESSING,
-					]);
-
-				infoId = infoResult[0].id;
+				await this.em.persistAndFlush(infoEntity);
 
 				if (mapped.length > 0) {
 					const sql = `
@@ -305,7 +302,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						coalesce(floor(b.qty), 0)::bigint,
 						coalesce(b.price, 0::numeric),
 						b.name,
-						?,
+						${infoEntity.id},
 						p.id
 					from batch b
 					left join prdt.brand br on upper(trim(br.code)) = upper(trim(b.brand_code))
@@ -318,7 +315,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 
 					const inserted = (await this.em
 						.getConnection()
-						.execute(sql, [JSON.stringify(mapped), infoId])) as Array<{
+						.execute(sql, [JSON.stringify(mapped)])) as Array<{
 						product_id: number | null;
 					}>;
 					let matchedRows = inserted.filter(r => r.product_id != null).length;
@@ -348,7 +345,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 
 							const insertedRetry = (await this.em
 								.getConnection()
-								.execute(sql, [JSON.stringify(remapped), infoId])) as Array<{
+								.execute(sql, [JSON.stringify(remapped)])) as Array<{
 								product_id: number | null;
 							}>;
 							matchedRows = insertedRetry.filter(r => r.product_id != null).length;
@@ -379,26 +376,20 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				}
 
 				// Обновляем статус на SUCCESS после успешной обработки
-				await this.em
-					.getConnection()
-					.execute(
-						'UPDATE public.email_upload_information SET status = ?, dm = now() WHERE id = ?',
-						[EmailUploadStatus.SUCCESS, infoId],
-					);
+				if (infoEntity) {
+					infoEntity.status = EmailUploadStatus.SUCCESS;
+					await this.em.persistAndFlush(infoEntity);
+				}
 			} catch (saveErr) {
 				this.logger.error(
 					`Save email upload failed for ${finalName}: ${(saveErr as Error).message}`,
 				);
 
 				// Обновляем статус на FAILED при ошибке
-				if (infoId != null) {
+				if (infoEntity) {
 					try {
-						await this.em
-							.getConnection()
-							.execute(
-								'UPDATE public.email_upload_information SET status = ?, dm = now() WHERE id = ?',
-								[EmailUploadStatus.FAILED, infoId],
-							);
+						infoEntity.status = EmailUploadStatus.FAILED;
+						await this.em.persistAndFlush(infoEntity);
 					} catch (updateErr) {
 						this.logger.error(
 							`Failed to update status to FAILED: ${(updateErr as Error).message}`,

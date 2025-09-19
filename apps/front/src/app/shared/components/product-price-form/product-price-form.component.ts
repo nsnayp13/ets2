@@ -57,16 +57,6 @@ interface GetProductPriceResponse {
 		type: string;
 		multiplicity_sale_template_id: number;
 		currency_id: number;
-		items: Array<{
-			id: number;
-			name: string;
-			price: number;
-			category: string;
-		}>;
-		products: Array<{
-			id: number;
-			title: string;
-		}>;
 	}>;
 }
 
@@ -148,7 +138,7 @@ export class ProductPriceFormComponent implements OnInit {
 	@Input() isEditMode = false;
 	@Input() loading = false;
 	@Input() initialData: ProductPriceFormData | null = null;
-	@Input() priceId: string | null = '187';
+	@Input() componentProps!: { id: number };
 
 	@Output() formSubmit = new EventEmitter<FormSubmitData<ProductPriceFormData>>();
 	@Output() formCancel = new EventEmitter<void>();
@@ -186,10 +176,10 @@ export class ProductPriceFormComponent implements OnInit {
 	ngOnInit(): void {
 		// Инициализируем Apollo Client в конфигурации
 		setApolloClient(this.apollo);
-
+		// alert(this.componentProps.id);
 		// Если есть ID, загружаем данные
-		if (this.priceId) {
-			this.loadProductPriceData(this.priceId);
+		if (this.componentProps.id) {
+			this.loadProductPriceData(this.componentProps.id.toString());
 		} else if (this.initialData) {
 			// Если переданы начальные данные, используем их
 			this.formData = this.initialData;
@@ -198,6 +188,7 @@ export class ProductPriceFormComponent implements OnInit {
 			// Если нет данных, создаем пустую форму
 			this.isFormReady = true;
 		}
+		this.cdr.detectChanges();
 	}
 
 	/**
@@ -218,13 +209,10 @@ export class ProductPriceFormComponent implements OnInit {
 
 		const priceData = result.data.prdt_price[0];
 		if (priceData) {
-			// Преобразуем данные из GraphQL в формат формы
 			this.formData = this.transformGraphQLDataToFormData(priceData);
-			this.isFormReady = true; // Форма готова к отображению
-			this.cdr.detectChanges();
-		} else {
-			this.isFormReady = true; // Все равно показываем форму
 		}
+		this.isFormReady = true;
+		this.cdr.detectChanges();
 	}
 
 	/**

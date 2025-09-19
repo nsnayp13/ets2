@@ -2,7 +2,16 @@
 	<button (click)="addPopup()" class="bg-red-500">add popup</button>
 
 	<div *ngIf="hasuraData$ | async as hasuraData" class="h-full w-full flex">
-		<dev-extreme (dgInstance)="dgInstance($event)"></dev-extreme>
+		<dev-extreme (dgInstance)="dgInstance($event)">
+			<!--			<div *dxTemplate="let data of 'editor'" [class]="'dxTemplateCell'">щвщвщ</div>-->
+
+			<ng-template #editorTemplate let-data>
+				<div class="dxTemplateCell">
+					test
+					{{ data | json }}
+				</div>
+			</ng-template>
+		</dev-extreme>
 	</div>
 
 	<div *ngIf="loading | async" class="loading">

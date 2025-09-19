@@ -9,14 +9,14 @@ import {
 import { BehaviorSubject } from 'rxjs';
 
 import { DxInstancesPricelistsFacadeService } from './dx-instances-pricelists-facade.service';
-import { AsyncPipe, NgIf } from '@angular/common';
+import { AsyncPipe, JsonPipe, NgIf } from '@angular/common';
 import { TextComponent } from '@ui/components/typography/text/text.component';
 import { LazyLoadingScriptService } from '../user-ext/lazy-loading-scripts.service';
 import { gql } from 'apollo-angular';
 import { ApolloClient } from '@apollo/client/core';
 import { PopupDynamicLayoutComponent } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.component';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
-import { UserFormComponent } from '../../../shared/components/user-form/user-form.component';
+import { ProductPriceFormComponent } from '../../../shared/components/product-price-form/product-price-form.component';
 
 // GraphQL запрос для Hasura
 const GET_PRODUCT_PRICES = gql`
@@ -56,7 +56,7 @@ interface ProductPrice {
 
 @Component({
 	selector: 'ets-pricelist-layout',
-	imports: [AsyncPipe, NgIf, TextComponent, PopupDynamicLayoutComponent],
+	imports: [AsyncPipe, NgIf, TextComponent, PopupDynamicLayoutComponent, JsonPipe],
 	templateUrl: './pricelist-layout.component.html',
 	styleUrl: './pricelist-layout.component.scss',
 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -81,13 +81,17 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 	}
 
 	addPopup() {
-		this.popupDynamicLayoutService.addPopup(UserFormComponent, {
-			hideOnOutsideClick: false,
-			resizeEnabled: true,
-			shading: false,
-			width: '33vw',
-			height: '80vh',
-		});
+		this.popupDynamicLayoutService.addPopup(
+			ProductPriceFormComponent,
+			{
+				hideOnOutsideClick: false,
+				resizeEnabled: true,
+				shading: false,
+				width: '500px',
+				height: '80vh',
+			},
+			{ id: 336 },
+		);
 	}
 
 	ngOnInit() {

@@ -26,8 +26,8 @@ export class PopupDynamicLayoutService {
 		this.popupVcr = vcr;
 	}
 
-	addPopup<C>(className: Type<C>, dxPopupProps?: DxPopupProps) {
-		this.createPopup<C>(this.popupVcr, className, dxPopupProps);
+	addPopup<C>(className: Type<C>, dxPopupProps?: DxPopupProps, componentProps?: any) {
+		this.createPopup<C>(this.popupVcr, className, dxPopupProps, componentProps);
 	}
 
 	private removePopup(orderIndex: number) {
@@ -41,38 +41,49 @@ export class PopupDynamicLayoutService {
 		vcr: ViewContainerRef,
 		className: Type<C>,
 		dxPopupProps?: DxPopupProps,
+		componentProps?: any,
 	): ComponentRef<PopupDynamicComponent> {
 		if (dxPopupProps) dxPopupProps.title = 'Окошечко редактирования';
 
 		const order = this.popups.length;
-		const componentRef = this.createComponent<PopupDynamicComponent>(
+		const popupRef = this.createComponent<PopupDynamicComponent>(
 			vcr,
 			PopupDynamicComponent,
 			order,
 		);
 
-		componentRef.instance.viewInitialized.subscribe(() => {
+		popupRef.instance.viewInitialized.subscribe(() => {
 			setTimeout(() => {
-				componentRef.instance.dxPopupInstance.option('onHidden', () => {
+				popupRef.instance.dxPopupInstance.option('onHidden', () => {
 					this.removePopup(order);
 				});
 
 				if (dxPopupProps) {
-					componentRef.instance.dxPopupInstance.option(dxPopupProps);
+					popupRef.instance.dxPopupInstance.option(dxPopupProps);
 				}
-				componentRef.instance.dxPopupInstance.show();
+				popupRef.instance.dxPopupInstance.show();
 
-				this.createComponent<C>(componentRef.instance.popupContent, className, 0);
+				const componentRef = this.createComponent<C>(
+					popupRef.instance.popupContent,
+					className,
+					0,
+				);
+				console.log(componentRef);
+				if (componentProps) {
+					// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+					// @ts-expect-error
+					componentRef.instance['componentProps'] = componentProps;
+				}
 			}, 0);
 		});
 
 		const popup: PopupProps = {
-			popupComponent: componentRef,
+			popupComponent: popupRef,
 			order: order,
 		};
 		this.popups.push(popup);
 
-		return componentRef;
+		return popupRef;
 	}
 
 	private createComponent<T>(

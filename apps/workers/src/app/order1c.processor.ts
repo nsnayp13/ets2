@@ -133,6 +133,7 @@ export class Order1cProcessor extends WorkerHost {
 				СтавкаНДС_Key: '41c6271e-ccba-11ee-9457-00155d0a0c11',
 				ВариантОбеспечения: 'НеТребуется',
 				Склад_Key: department.warehouse?.uuid,
+				СуммаСНДСЖ: 1,
 			}),
 		);
 
@@ -176,6 +177,7 @@ export class Order1cProcessor extends WorkerHost {
 				СтавкаНДС_Key: '41c6271e-ccba-11ee-9457-00155d0a0c11',
 				ВариантОбеспечения: 'НеТребуется',
 				Склад_Key: department.warehouse?.uuid,
+				СуммаСНДСЖ: item.qty * price,
 			});
 		}
 		this.logger.debug(` user.employeOnec?.uuid  ${user.employeOnec?.uuid}`);
@@ -201,6 +203,10 @@ export class Order1cProcessor extends WorkerHost {
 		const send = await this.odataBuilderService
 			.getRepository<Document_ЗаказКлиента>(ODATA_REPO.Document_ЗаказКлиента)
 			.create(orderOdata);
+
+		await this.odataBuilderService
+			.getRepository<Document_ЗаказКлиента>(ODATA_REPO.Document_ЗаказКлиента)
+			.postDocument(send.Ref_Key);
 
 		this.logger.debug(send);
 		return send.Ref_Key;

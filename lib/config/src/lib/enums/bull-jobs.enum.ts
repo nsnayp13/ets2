@@ -1,5 +1,6 @@
 export enum BULL_JOBS_TELEGRAM {
 	TELEGRAM_ORDER_NOTIFICATION = 'telegramOrderNotification',
+  ORDER_1C_CREATE_FAIL = 'ORDER_1C_CREATE_FAIL',
 }
 
 export enum BULL_JOBS_EVENTS {

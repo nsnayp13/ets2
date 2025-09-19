@@ -1,4 +1,4 @@
-import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
+import { InjectQueue, Processor, WorkerHost, OnWorkerEvent } from '@nestjs/bullmq';
 import {
 	ContractorRepository,
 	OdataBuilderService,
@@ -10,7 +10,7 @@ import {
 } from '@ets/service';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import { BULL_QUEUES } from '@ets/config';
+import { BULL_JOBS_TELEGRAM, BULL_QUEUES } from '@ets/config';
 import { Job, Queue } from 'bullmq';
 import { OrderEntity, UserService, LoyaltyService } from '@ets/service';
 import {
@@ -40,13 +40,13 @@ export class Order1cProcessor extends WorkerHost {
 		private userService: UserService,
 		@InjectQueue(BULL_QUEUES.ORDERS_1C) private order1cQueue: Queue<Job<any>>,
 		@InjectQueue(BULL_QUEUES.TELEGRAM) private telegramQueue: Queue<Job<any>>,
-
 		private contractorRepository: ContractorRepository,
 		private em: EntityManager,
 		private loyaltyService: LoyaltyService,
 	) {
 		super();
 	}
+
 	@CreateRequestContext()
 	process(job: Job<any>): Promise<any> {
 		switch (job.name) {
@@ -267,8 +267,9 @@ export class Order1cProcessor extends WorkerHost {
 		}
 	}
 
+	@OnWorkerEvent('failed')
 	async onFailed(job: Job<any>, error: Error): Promise<void> {
-		this.telegramQueue.add('order_1c_create_fail', {
+		this.telegramQueue.add(BULL_JOBS_TELEGRAM.ORDER_1C_CREATE_FAIL, {
 			userId: 5,
 			content: `Ошибка при создании заказа ${job.data.id}: ${error.message}`,
 		});

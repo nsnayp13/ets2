@@ -123,6 +123,12 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 		}),
 		BullModule.registerQueue({
 			name: BULL_QUEUES.EMAIL_ATTACHMENTS,
+			defaultJobOptions: {
+				removeOnComplete: 1000,
+				removeOnFail: 1000,
+				attempts: 3,
+				backoff: { type: 'exponential', delay: 5000 },
+			},
 		}),
 		HttpModule,
 		ScheduleModule.forRoot(),

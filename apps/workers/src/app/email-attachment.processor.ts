@@ -221,25 +221,31 @@ export class EmailAttachmentProcessor extends WorkerHost {
 
 			const toNumber = (val: unknown): number => {
 				const s = String(val ?? '0')
-					.replace(/[\s\u00A0]/g, '')
-					.replace(',', '.');
+					.replace(/[\s\u00A0]/g, '') // убираем пробелы
+					.replace(/,(\d{3})/g, '$1') // убираем запятые как разделители тысяч (1,000 -> 1000)
+					.replace(',', '.'); // заменяем оставшуюся запятую на точку для десятичных
 				const n = Number(s);
 				return Number.isFinite(n) ? n : 0;
 			};
 
 			// Фильтрация: требуем полный набор полей (article, brand, name, qty, price)
-			const validRowsStrict = dataRows
-				.filter(r =>
-					[
-						indexes.article,
-						indexes.brand,
-						indexes.name,
-						indexes.qty,
-						indexes.price,
-					].every(i => String(r[i] ?? '').trim() !== ''),
-				)
-				.filter(r => toNumber(r[indexes.qty]) > 0 && toNumber(r[indexes.price]) > 0);
+			const nonEmptyRows = dataRows.filter(r =>
+				[indexes.article, indexes.brand, indexes.name, indexes.qty, indexes.price].every(
+					i => String(r[i] ?? '').trim() !== '',
+				),
+			);
+
+			const validRowsStrict = nonEmptyRows.filter(
+				r => toNumber(r[indexes.qty]) > 0 && toNumber(r[indexes.price]) > 0,
+			);
+
 			const validRows = validRowsStrict;
+
+			// Диагностика фильтрации
+			this.logger.log(
+				`File ${finalName}: original=${originalRowsCount}, data=${dataRows.length}, nonEmpty=${nonEmptyRows.length}, valid=${validRows.length}`,
+			);
+
 			if (validRows.length === 0) {
 				this.logger.warn(
 					`No valid rows (strict) for ${finalName} (original=${originalRowsCount})`,

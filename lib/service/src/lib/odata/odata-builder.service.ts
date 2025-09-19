@@ -138,6 +138,36 @@ export class OdataRepository<T> {
 		}
 	}
 
+	/**
+	 * Проведение документа по GUID
+	 * @param guid - GUID документа для проведения
+	 * @returns Promise с результатом проведения
+	 */
+	async postDocument(guid: string): Promise<Partial<T>> {
+		const url = `${this.urlConnection}${this.name}(guid'${guid}')/Post()?$format=${this.format}`;
+		try {
+			this.logger.debug(`Проведение документа: ${url}`);
+			const response = await firstValueFrom(
+				this.httpService.post<Partial<T>>(url, {}, { auth: this.auth }),
+			);
+			return response.data;
+		} catch (error) {
+			let errorMsg = `Ошибка при проведении документа через OData: ${error?.message || error}`;
+			// Проверяем, есть ли специфичный формат ошибки OData
+			if (error?.response?.data && error.response.data['odata.error']) {
+				const odataError = error.response.data['odata.error'];
+				const code = odataError.code || '';
+				const message = odataError.message?.value || odataError.message || '';
+				errorMsg = `OData error (code: ${code}): ${message}`;
+				this.logger.error(errorMsg);
+				throw new Error(errorMsg);
+			} else {
+				this.logger.error(errorMsg);
+				throw error;
+			}
+		}
+	}
+
 	async getResults(): Promise<Partial<T>[]> {
 		let url = `${this.urlConnection}${this.name}?$format=${this.format}`;
 		if (this.filter.size > 0) {

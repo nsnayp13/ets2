@@ -59,18 +59,21 @@ export class Order1cProcessor extends WorkerHost {
 
 	@CreateRequestContext()
 	async createOrder1C(job: Job<{ id: number }>) {
-		const order = await this.em.getRepository(OrderEntity).findOne(job.data.id, {
-			populate: [
-				'account.contractorDefault',
-				'account.clientAccount.client.department',
-				'account.clientAccount.client.company',
-				'account.clientAccount.client.responsible.department.userHead',
-				'items.offer.product.product1c',
-				'items.offer.product.brand.brand1c',
-				'items.offer.priceList.documentOnec',
-				'items.offer.priceList.type',
-			],
-		});
+		const order = await this.em.getRepository(OrderEntity).findOne(
+			{ id: job.data.id },
+			{
+				populate: [
+					'account.contractorDefault',
+					'account.clientAccount.client.department',
+					'account.clientAccount.client.company',
+					'account.clientAccount.client.responsible.department.userHead',
+					'items.offer.product.product1c',
+					'items.offer.product.brand.brand1c',
+					'items.offer.priceList.documentOnec',
+					'items.offer.priceList.type',
+				],
+			},
+		);
 		//this.logger.debug(order);
 
 		const account = order.account;
@@ -211,6 +214,10 @@ export class Order1cProcessor extends WorkerHost {
 			.postDocument(send.Ref_Key);
 
 		this.logger.debug(send);
+
+		order.uuid = send.Ref_Key;
+		this.em.persistAndFlush(order);
+
 		return send.Ref_Key;
 	}
 

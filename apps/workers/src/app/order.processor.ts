@@ -60,7 +60,7 @@ export class OrderProcessor extends WorkerHost {
 		const totalSum = order.items.reduce((acc, item) => acc + item.price * item.qty, 0);
 		const headUser = responsible?.department?.userHead;
 
-		receiverIds.add(5);
+		// receiverIds.add(5);
 		receiverIds.add(responsible.id);
 		if (headUser) receiverIds.add(headUser.id);
 

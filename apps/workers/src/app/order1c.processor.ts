@@ -269,9 +269,15 @@ export class Order1cProcessor extends WorkerHost {
 
 	@OnWorkerEvent('failed')
 	async onFailed(job: Job<any>, error: Error): Promise<void> {
-		this.telegramQueue.add(BULL_JOBS_TELEGRAM.ORDER_1C_CREATE_FAIL, {
-			userId: 5,
-			content: `Ошибка при создании заказа ${job.data.id}: ${error.message}`,
-		});
+		if (
+			(job.opts.attempts && job.attemptsMade >= job.opts.attempts) ||
+			!job.opts?.attempts ||
+			job.opts.attempts === 0
+		) {
+			this.telegramQueue.add(BULL_JOBS_TELEGRAM.ORDER_1C_CREATE_FAIL, {
+				userId: 5,
+				content: `Ошибка при создании заказа ${job.data.id}: ${error.message}`,
+			});
+		}
 	}
 }

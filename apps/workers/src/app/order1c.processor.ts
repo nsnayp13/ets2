@@ -38,7 +38,9 @@ export class Order1cProcessor extends WorkerHost {
 	constructor(
 		private odataBuilderService: OdataBuilderService,
 		private userService: UserService,
-		@InjectQueue(BULL_QUEUES.ORDERS_1C) private telegramQueue: Queue<Job<any>>,
+		@InjectQueue(BULL_QUEUES.ORDERS_1C) private order1cQueue: Queue<Job<any>>,
+		@InjectQueue(BULL_QUEUES.TELEGRAM) private telegramQueue: Queue<Job<any>>,
+
 		private contractorRepository: ContractorRepository,
 		private em: EntityManager,
 		private loyaltyService: LoyaltyService,
@@ -263,5 +265,12 @@ export class Order1cProcessor extends WorkerHost {
 		} else {
 			throw new Error(`${offer.product.brand.code} has no idrref`);
 		}
+	}
+
+	async onFailed(job: Job<any>, error: Error): Promise<void> {
+		this.telegramQueue.add('order_1c_create_fail', {
+			userId: 5,
+			content: `Ошибка при создании заказа ${job.data.id}: ${error.message}`,
+		});
 	}
 }

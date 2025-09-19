@@ -45,14 +45,17 @@ export class OrderProcessor extends WorkerHost {
 			},
 		);
 
-		const order = await this.em.getRepository(OrderEntity).findOne(job.data.payload.id, {
-			populate: [
-				'account.contractorDefault',
-				'account.clientAccount.client.company',
-				'account.clientAccount.client.responsible.department.userHead',
-				'items.offer.product.product1c',
-			],
-		});
+		const order = await this.em.getRepository(OrderEntity).findOne(
+			{ id: job.data.payload.id },
+			{
+				populate: [
+					'account.contractorDefault',
+					'account.clientAccount.client.company',
+					'account.clientAccount.client.responsible.department.userHead',
+					'items.offer.product.product1c',
+				],
+			},
+		);
 
 		const receiverIds: Set<number> = new Set();
 		const responsible = order.account.clientAccount.client.responsible;

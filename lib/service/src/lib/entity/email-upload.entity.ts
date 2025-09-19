@@ -1,6 +1,6 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { ProductEntity } from '../product/product.entity';
-import { EmailUploadInformationEntity } from './email-upload-information';
+import { EmailUploadInformationEntity } from './email-upload-information.entity';
 
 @Entity({
 	schema: 'public',

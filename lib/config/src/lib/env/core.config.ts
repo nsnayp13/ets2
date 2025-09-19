@@ -80,6 +80,21 @@ export class CoreConfig {
 	@IsNotEmpty()
 	redisUsername: string = this.configService.get<string>('REDIS_USERNAME') ?? '';
 
+	@IsNotEmpty()
+	emailFilesAddress: string = this.configService.get<string>('FILES_EMAIL_ADDRESS') ?? '';
+
+	@IsNotEmpty()
+	emailFilesPassword: string = this.configService.get<string>('FILES_EMAIL_PASSWORD') ?? '';
+
+	@IsNotEmpty({ message: 'Set Env variable FOLDER_NAS, example: nas' })
+	folderNas: string = this.configService.get<string>('FOLDER_NAS') ?? '';
+
+	@IsNotEmpty({ message: 'Set Env variable PROXY_ADDRESS, example: http://127.0.0.1:9090' })
+	proxyAddress: string = this.configService.get<string>('PROXY_ADDRESS') ?? '';
+
+	@IsNotEmpty({ message: 'Set Env variable CHATGPT_TOKEN, example: string' })
+	chatgptToken: string = this.configService.get<string>('CHATGPT_TOKEN') ?? '';
+
 	constructor(private configService: ConfigService<any, true>) {
 		configValidationUtility.validateConfig(this);
 	}

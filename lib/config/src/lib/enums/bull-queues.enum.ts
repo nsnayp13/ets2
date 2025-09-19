@@ -1,9 +1,11 @@
 export enum BULL_QUEUES {
 	YADIRECT = 'YADIRECT',
 	ORDERS = 'ORDERS',
+	ORDERS_1C = 'ORDERS_1C',
 	REALIZATIONS = 'REALIZATIONS',
 	LOYALTY = 'LOYALTY',
 	Events = 'events',
+	EMAIL_ATTACHMENTS = 'EMAIL_ATTACHMENTS',
 	CALLS = 'CALLS', // обрабатывает события звонков с астериска и мегафон
 	HIT = 'HIT', // обрабатывает каждый пробой на сайте
 	TELEGRAM = 'TELEGRAM',

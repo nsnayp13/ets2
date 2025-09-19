@@ -2,9 +2,9 @@
 
 # dotenv environment variable files
 #.env
-#.env.*.local
-#.env.local
-#.env.production
+.env.*.local
+.env.local
+.env.production
 #.env.development
 
 
@@ -73,5 +73,4 @@ apps/web-components/dev-extreme/node_modules
 .cursor\rules\nx-rules.mdc
 .github\instructions\nx.instructions.md
 
-.cursor\rules\nx-rules.mdc
-.github\instructions\nx.instructions.md
+nas

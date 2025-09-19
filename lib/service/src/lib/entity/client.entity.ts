@@ -17,8 +17,9 @@ import { UserEntity } from '../user/user.entity';
 import { ClientInfoEntity } from '../client/client-info.entity';
 import { CallEntity } from '../call/call.entity';
 import { AccountEntity } from '../account/account.entity';
+import { ClientRepository } from '../client/client.repository';
 
-@Entity({ schema: 'cstmr', tableName: 'company_department' })
+@Entity({ schema: 'cstmr', tableName: 'company_department', repository: () => ClientRepository })
 export class ClientEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: number;

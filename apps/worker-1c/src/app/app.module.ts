@@ -34,6 +34,17 @@ import { OneSOffersProcessor } from './1c-offers.processor';
 					port: coreConfig.redisPort,
 					password: coreConfig.redisPassword,
 					username: coreConfig.redisUsername,
+					maxRetriesPerRequest: null,
+					retryStrategy: (times: number) => Math.min(times * 500, 10000),
+					enableReadyCheck: true,
+					reconnectOnError: (err: Error) => {
+						const message = err.message.toLowerCase();
+						return (
+							message.includes('read only') ||
+							message.includes('econnreset') ||
+							message.includes('socket closed')
+						);
+					},
 				},
 			}),
 		}),

@@ -4,17 +4,28 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { UserCreateDto, UserUpdateDto } from './user.dto';
 import { UserEntity } from './user.entity';
 import { MikroORM } from '@mikro-orm/core';
+import { ClientRepository } from '../client/client.repository';
+import { AccountEntity } from '../account/account.entity';
 
 @Injectable()
 export class UserService {
 	constructor(
 		private readonly em: EntityManager,
 		@InjectRepository(UserEntity) private userRepo: EntityRepository<UserEntity>,
+
+		private readonly clientRepo: ClientRepository,
 		private readonly orm: MikroORM,
 	) {}
 
 	getRepo() {
 		return this.userRepo;
+	}
+
+	async findUserResponsibleByAccount(account: AccountEntity): Promise<UserEntity> {
+		const client = await this.clientRepo.findClientByAccount(account);
+		if (client) {
+			return client.responsible;
+		}
 	}
 
 	async findAll(): Promise<UserEntity[]> {

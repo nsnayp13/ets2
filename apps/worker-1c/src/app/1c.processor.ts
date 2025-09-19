@@ -1,26 +1,26 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job, Queue } from 'bullmq';
-import { BULL_QUEUES } from '@ets/config';
-import { Logger } from '@nestjs/common';
+import { BULL_QUEUES, CoreConfig, REDIS_STREAMS } from '@ets/config';
+import { Logger, OnModuleDestroy } from '@nestjs/common';
 import { CreateRequestContext } from '@mikro-orm/core';
+import Redis from 'ioredis';
 import {
 	OdataRegisterResponseDto,
 	OdataService,
-	OfferEntity,
 	OutboxTaskEntity,
 	OutboxTaskRepository,
 	OutboxTaskService,
-	Product1cEntity,
-	WarehouseEntity,
 } from '@ets/service';
 import { Process } from '@nestjs/bull';
-import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
+import { EntityManager } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { PROCESS_NAMES } from './enums/process-names.enum';
 
 @Processor(BULL_QUEUES.ONE_S)
-export class OneSProcessor extends WorkerHost {
+export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 	private logger = new Logger(OneSProcessor.name);
+	private redis: Redis;
+	private streamKey = REDIS_STREAMS.ONE_S_REGISTER_RECORDS;
 
 	constructor(
 		private em: EntityManager,
@@ -30,16 +30,39 @@ export class OneSProcessor extends WorkerHost {
 		@InjectQueue(BULL_QUEUES.ONE_S_OFFERS_PROCESSING) private oneSOffersQueue: Queue,
 		@InjectRepository(OutboxTaskEntity)
 		private outboxTaskRepository: OutboxTaskRepository,
-		@InjectRepository(Product1cEntity)
-		private product1cRepository: EntityRepository<Product1cEntity>,
-
-		@InjectRepository(WarehouseEntity)
-		private warehouseRepository: EntityRepository<WarehouseEntity>,
-
-		@InjectRepository(OfferEntity)
-		private offerRepository: EntityRepository<OfferEntity>,
+		private coreConfig: CoreConfig,
 	) {
 		super();
+		// Инициализируем подключение к Redis для работы со стримами
+		this.redis = new Redis({
+			host: this.coreConfig.redisHost,
+			port: this.coreConfig.redisPort,
+			username: this.coreConfig.redisUsername,
+			password: this.coreConfig.redisPassword,
+			// Во избежание MaxRetriesPerRequestError
+			maxRetriesPerRequest: null,
+			// Управляемая стратегия реконнекта
+			retryStrategy: (times: number) => Math.min(times * 500, 10000),
+			// Проверка готовности соединения
+			enableReadyCheck: true,
+			// Попытка восстановиться при ряде сетевых ошибок
+			reconnectOnError: (err: Error) => {
+				const message = err.message.toLowerCase();
+				return (
+					message.includes('read only') ||
+					message.includes('econnreset') ||
+					message.includes('socket closed')
+				);
+			},
+		});
+
+		this.redis.on('ready', () => this.logger.log('Redis ready (streams)'));
+		this.redis.on('end', () => this.logger.warn('Redis connection ended (streams)'));
+		this.redis.on('error', (err: Error) =>
+			this.logger.error(`Redis error (streams): ${err.message}`, err.stack),
+		);
+
+		this.logger.log('Redis подключение для стримов инициализировано');
 	}
 
 	@CreateRequestContext()
@@ -49,11 +72,21 @@ export class OneSProcessor extends WorkerHost {
 				return this.handleAddRegisterTasks(job);
 			case PROCESS_NAMES.GET_NEW_TASKS:
 				return this.makeProcessedTasks(job);
-			// case PROCESS_NAMES.GET_PROCESS_TASKS:
-			// 	return this.makeDoneTasks(job);
 			default:
 				this.logger.error(`Unknown job name: ${job.name}`);
 				throw new Error(`Unsupported job type: ${job.name}`);
+		}
+	}
+
+	async onModuleDestroy() {
+		try {
+			await this.redis.quit();
+			this.logger.log('Redis соединение (streams) закрыто');
+		} catch (err) {
+			this.logger.error(
+				`Ошибка при закрытии Redis соединения (streams): ${(err as Error).message}`,
+				(err as Error).stack,
+			);
 		}
 	}
 
@@ -74,8 +107,12 @@ export class OneSProcessor extends WorkerHost {
 
 			this.logger.log(`[Job ${jobId}] Received ${records.length} records from OData`);
 
-			// 4. Создаем задачи
+			// 4. Отправляем records в стрим
 			if (records.length > 0) {
+				await this.sendRecordsToStream(jobId, records);
+				this.logger.log(`[Job ${jobId}] Sent ${records.length} records to stream`);
+
+				// 5. Создаем задачи
 				await this.createOutboxTasks(jobId, records);
 				this.logger.log(`[Job ${jobId}] Created ${records.length} outbox tasks`);
 			} else {
@@ -170,6 +207,48 @@ export class OneSProcessor extends WorkerHost {
 					`[Job ${jobId}] Failed to create task for record ${record} (index ${index}): ${error.message}`,
 				);
 			}
+		}
+	}
+
+	/**
+	 * Отправляет records в Redis стрим
+	 */
+	private async sendRecordsToStream(
+		jobId: string,
+		records: OdataRegisterResponseDto[],
+	): Promise<void> {
+		try {
+			for (const [index, record] of records.entries()) {
+				const streamData = {
+					register: 'AccumulationRegister_ОстаткиТоваровКомпании',
+					dateCreate: record.dateCreate,
+					identityJson: {
+						['Номенклатура_Key']: record.identityJson['Номенклатура_Key'],
+						['СкладКомпании_Key']: record.identityJson['СкладКомпании_Key'],
+					},
+				};
+
+				const streamId = await this.redis.xadd(
+					this.streamKey,
+					'*', // автоматическая генерация ID
+					'data',
+					JSON.stringify(streamData),
+				);
+
+				if (!streamId) {
+					throw new Error(`Не удалось записать запись ${index} в стрим`);
+				}
+
+				this.logger.debug(
+					`[Job ${jobId}] Записали запись ${index} в стрим ${this.streamKey} с ID: ${streamId}`,
+				);
+			}
+		} catch (error) {
+			this.logger.error(
+				`[Job ${jobId}] Ошибка отправки records в стрим: ${error.message}`,
+				error.stack,
+			);
+			throw error;
 		}
 	}
 }

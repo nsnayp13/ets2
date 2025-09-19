@@ -6,6 +6,7 @@ import { HttpModule } from '@nestjs/axios';
 import { ALL_ENTITIES } from './entities';
 import { OffersOutgoingEntity } from './offer/offers-outgoing.entity';
 import { OutboxTaskEntity } from './outbox-task/domain/outbox-task.entity';
+import { UserEntity } from './user/user.entity';
 
 // Services
 import { UserService } from './user/user.service';
@@ -61,20 +62,22 @@ import { PricelistOdataService } from './odata/pricelist-odata.service';
 
 // Repositories
 import { OutboxTaskRepository } from './outbox-task/repository/outbox-task.repository';
-import { DataPreloaderService } from './graphql/data-preloader.service';
+import { UserRepository } from './user/user.repository';
 
-import { FtpModule } from 'nestjs-ftp';
-import { EnvConfigModule, FtpConfig, TelegramConfig, TelegramConfigModule } from '@ets/config';
+import { DataPreloaderService } from './graphql/data-preloader.service';
+import { EnvConfigModule } from '@ets/config';
 import { CallService } from './call/call.service';
 import { LeadService } from './client/lead/lead.service';
 import { ClientStatService } from './client/stat/client-stat.service';
-import { TelegramService } from './telegram/telegram.service';
-import { Telegraf } from 'telegraf';
 
 const repositories = [
 	{
 		provide: getRepositoryToken(OutboxTaskEntity),
 		useClass: OutboxTaskRepository,
+	},
+	{
+		provide: getRepositoryToken(UserEntity),
+		useClass: UserRepository,
 	},
 ];
 
@@ -83,18 +86,6 @@ const repositories = [
 		MikroOrmModule.forFeature([...ALL_ENTITIES, OffersOutgoingEntity]),
 		HttpModule,
 		EnvConfigModule,
-		TelegramConfigModule,
-		FtpModule.forRootFtpAsync({
-			imports: [EnvConfigModule],
-			inject: [FtpConfig],
-			useFactory: async (ftpConfig: FtpConfig) => ({
-				host: ftpConfig.host,
-				port: ftpConfig.port,
-				user: ftpConfig.user,
-				password: ftpConfig.password,
-				secure: ftpConfig.secure,
-			}),
-		}),
 	],
 	providers: [
 		// Services
@@ -152,15 +143,8 @@ const repositories = [
 
 		OfferFacade,
 		DataPreloaderService,
-		TelegramService,
 
 		...repositories,
-
-		{
-			provide: Telegraf,
-			inject: [TelegramConfig],
-			useFactory: (telegramConfig: TelegramConfig) => new Telegraf(telegramConfig.token),
-		},
 	],
 	exports: [
 		MikroOrmModule,
@@ -220,7 +204,6 @@ const repositories = [
 		OfferFacade,
 
 		DataPreloaderService,
-		TelegramService,
 
 		...repositories.map(repo => repo.provide),
 	],

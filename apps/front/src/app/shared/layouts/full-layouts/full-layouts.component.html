@@ -1,6 +1,6 @@
 @defer {
-	<div class="content pt-4">
-		<div class="container">
+	<div class="content h-full w-full flex flex-col">
+		<div class="container py-4">
 			<ets-menu
 				*ngIf="showMenu"
 				[open]="isMenuOpen"
@@ -8,8 +8,9 @@
 				class="block pl-4"
 			></ets-menu>
 		</div>
-		<div class="outlet">
+		<div class="outlet w-full flex flex-col h-full">
 			<router-outlet></router-outlet>
 		</div>
 	</div>
+	<lib-popup-dynamic-layout></lib-popup-dynamic-layout>
 }

@@ -39,6 +39,7 @@ export class ClientService {
 		return client;
 	}
 
+	/**@deprecated moved to repository */
 	async getClientByAccount(account: AccountEntity): Promise<ClientEntity> {
 		// Используем новую прямую связь через ManyToMany
 		return this.clientRepo.findOne(
@@ -86,7 +87,7 @@ export class ClientService {
 		}
 		return null;
 	}
-
+	/**@deprecated moved to userservice */
 	async getResponsibleByAccount(account: AccountEntity): Promise<UserEntity> {
 		const client = await this.getClientByAccount(account);
 		if (client) {

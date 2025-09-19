@@ -1,3 +1,6 @@
+// Enums
+export * from './enums/email-upload-status.enum';
+
 // Account module
 
 export * from './account/account-base.model';
@@ -57,6 +60,8 @@ export * from './client/meeting.entity';
 export * from './client/stat/client-stat.service';
 export * from './client/stat/client-stat-day.entity';
 export * from './client/client-filter-input.model';
+export * from './client/contractor/contractor.repository';
+export * from './client/client.repository';
 
 // export * from './client/lead/lead.controller';
 export * from './client/lead/lead.service';
@@ -114,6 +119,9 @@ export * from './refund-request/refund-request-products.entity';
 export * from './refund-request/refund-request-reason.entity';
 export * from './refund-request/refund-request-status.entity';
 export * from './refund-request/refund-request.service';
+export * from './entity/email-upload-information.entity';
+export * from './entity/email-upload.entity';
+export * from './entity/email-watcher-state.entity';
 
 // Hit module
 export * from './hit/hit.entity';
@@ -214,7 +222,7 @@ export * from './rights/component-user.entity';
 export * from './rights/module.entity';
 export * from './rights/role.entity';
 export * from './rights/rights.service';
-
+export * from './rights/user-role.entity';
 // TestEntity module
 export * from './testEntity/brand.entity';
 export * from './testEntity/cross-group.entity';
@@ -255,14 +263,13 @@ export * from './user/user.model';
 export * from './user/user.service';
 export * from './user/user-tg.entity';
 export * from './user/user.mapper';
+export * from './user/user.repository';
 
 // User-ext module
 export * from './user-ext/user-ext.dto';
 export * from './user-ext/user-ext.entity';
 export * from './user-ext/user-ext.service';
 export * from './user-ext/user-ext.mapper';
-
-export * from './telegram/telegram.service';
 
 // Utils
 export * from './utils/period.service';
@@ -287,6 +294,7 @@ export * from './odata/pricelist-odata.service';
 export * from './bitrix/bitrix.service';
 export * from './order/basket-item-actuality.service';
 export * from './offer/offer.facade';
+export * from './odata/odata-builder.service';
 
 //Outbox
 export * from './outbox-task/outbox-task.service';

@@ -1,4 +1,4 @@
-import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import { Entity, OneToOne, PrimaryKey, Property } from '@mikro-orm/core';
 
 import { ProductEntity } from './product.entity';
 
@@ -13,7 +13,7 @@ export class Product1cEntity {
 	@Property({ length: 8, nullable: false, fieldName: 'code_1c' })
 	code1c!: string;
 
-	@ManyToOne({ entity: () => ProductEntity, nullable: false, fieldName: 'product_id' })
+	@OneToOne(() => ProductEntity, { nullable: false, fieldName: 'product_id' })
 	product!: ProductEntity;
 
 	@Property({ nullable: true, fieldName: 'brand_1c' })

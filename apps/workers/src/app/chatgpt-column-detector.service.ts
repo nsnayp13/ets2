@@ -12,6 +12,12 @@ export type ColumnIndexes = {
 	price: number;
 };
 
+export type ColumnDetectionResult = {
+	indexes: ColumnIndexes;
+	error?: string;
+	prompt?: string;
+};
+
 @Injectable()
 export class ChatGptColumnDetectorService {
 	private readonly logger = new Logger(ChatGptColumnDetectorService.name);
@@ -45,7 +51,7 @@ export class ChatGptColumnDetectorService {
 	async detectIndexes(
 		sampleCsvContent: string,
 		previousFailures?: ReadonlyArray<ColumnIndexes>,
-	): Promise<ColumnIndexes> {
+	): Promise<ColumnDetectionResult> {
 		const system =
 			'Ты помощник по точному распознаванию колонок CSV. Верни ТОЛЬКО JSON с индексами столбцов: {"article":number,"brand":number,"name":number,"qty":number,"price":number}. Индексы нумеруются с 0. Без комментариев.';
 		const user =
@@ -69,6 +75,8 @@ export class ChatGptColumnDetectorService {
 						.join(' | ')
 				: '');
 
+		const fullPrompt = `System: ${system}\n\nUser: ${user}`;
+
 		try {
 			const resp = await this.http.post('/chat/completions', {
 				model: 'gpt-4o-mini',
@@ -81,11 +89,19 @@ export class ChatGptColumnDetectorService {
 			});
 			const content: string = resp.data?.choices?.[0]?.message?.content ?? '{}';
 			const parsed = JSON.parse(content) as Partial<ColumnIndexes>;
-			return this.normalize(parsed);
+			return {
+				indexes: this.normalize(parsed),
+				prompt: fullPrompt,
+			};
 		} catch (e) {
-			this.logger.error(`ChatGPT detect failed: ${(e as Error).message}`);
+			const errorMsg = `ChatGPT detect failed: ${(e as Error).message}`;
+			this.logger.error(errorMsg);
 			// Возвращаем дефолты, чтобы пайплайн не падал
-			return { article: 0, brand: 1, name: 2, qty: 3, price: 4 };
+			return {
+				indexes: { article: 0, brand: 1, name: 2, qty: 3, price: 4 },
+				error: errorMsg,
+				prompt: fullPrompt,
+			};
 		}
 	}
 

@@ -1,4 +1,3 @@
-// apps/workers/src/app/app.module.ts
 import { configModule, BULL_QUEUES } from '@ets/config';
 import { DynamicModule, Logger, Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
@@ -155,6 +154,12 @@ export class AppModule {
 				}),
 				BullModule.registerQueue({
 					name: BULL_QUEUES.EMAIL_ATTACHMENTS,
+					defaultJobOptions: {
+						removeOnComplete: 1000,
+						removeOnFail: 1000,
+						attempts: 3,
+						backoff: { type: 'exponential', delay: 5000 },
+					},
 				}),
 				BullModule.registerQueue({
 					name: BULL_QUEUES.ORDERS_1C,

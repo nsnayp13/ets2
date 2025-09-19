@@ -83,7 +83,7 @@ import { WarehouseEntity } from './alfa-avto/warehouse.entity';
 import { PriceListEntity } from './pricelist/price-list.entity';
 import { PriceTypeEntity } from './testEntity/price-type.entity';
 import { MultiplicitySaleTemplateEntity } from './testEntity/multiplicity-sale-template.entity';
-import { EmailUploadInformationEntity } from './entity/email-upload-information';
+import { EmailUploadInformationEntity } from './entity/email-upload-information.entity';
 import { EmailUploadEntity } from './entity/email-upload.entity';
 import { EmployeOnecEntity } from './entity/employe-onec.entity';
 import { DocumentOnecEntity } from './entity/document-onec.entity';

@@ -33,6 +33,7 @@ type AttachmentPathDto = {
 @Processor(BULL_QUEUES.EMAIL_ATTACHMENTS)
 export class EmailAttachmentProcessor extends WorkerHost {
 	private readonly logger = new Logger(EmailAttachmentProcessor.name);
+	private currentJob: Job | null = null;
 
 	constructor(
 		private readonly coreConfig: CoreConfig,
@@ -64,6 +65,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 		baseDir: string,
 		uid: number | undefined,
 		email: string,
+		jobId: string | undefined,
 		uploaded: string[],
 		results: {
 			email: string;
@@ -72,6 +74,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			originalRows: number;
 			jsonRows: number;
 			matchedRows: number;
+			chatgptPrompt?: string | null;
 		}[],
 	): Promise<void> {
 		const finalName = pathBasename(absFilePath);
@@ -109,6 +112,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				.map(c => normalizeLabel(c.replace(/^["'\s]+|["'\s]+$/g, '')));
 			let indexes: ColumnIndexes;
 			let usedChatGpt = false;
+			let chatgptPrompt: string | null = null;
 			if (headerCells.length === 5) {
 				const headerMap = new Map<string, number>();
 				for (let i = 0; i < headerCells.length; i += 1) headerMap.set(headerCells[i], i);
@@ -186,12 +190,17 @@ export class EmailAttachmentProcessor extends WorkerHost {
 							`article=${indexes.article}, brand=${indexes.brand}, name=${indexes.name}, qty=${indexes.qty}, price=${indexes.price}`,
 					);
 				} else {
-					indexes =
+					const result =
 						await this.chatGptColumnDetectorService.detectIndexes(sampledCsvForGpt);
+					indexes = result.indexes;
+					chatgptPrompt = result.prompt ?? null;
 					usedChatGpt = true;
 				}
 			} else {
-				indexes = await this.chatGptColumnDetectorService.detectIndexes(sampledCsvForGpt);
+				const result =
+					await this.chatGptColumnDetectorService.detectIndexes(sampledCsvForGpt);
+				indexes = result.indexes;
+				chatgptPrompt = result.prompt ?? null;
 				usedChatGpt = true;
 			}
 
@@ -283,6 +292,8 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				infoEntity.from = email;
 				infoEntity.filename = finalName;
 				infoEntity.status = EmailUploadStatus.PROCESSING;
+				infoEntity.jobId = this.currentJob?.id?.toString() ?? jobId ?? null;
+				infoEntity.validRows = jsonMapped.length;
 
 				await this.em.persistAndFlush(infoEntity);
 
@@ -324,11 +335,11 @@ export class EmailAttachmentProcessor extends WorkerHost {
 					if (matchedRows === 0 && usedChatGpt) {
 						const previous: ColumnIndexes[] = [indexes];
 						for (let attempt = 1; attempt <= 4; attempt += 1) {
-							const nextIndexes =
-								await this.chatGptColumnDetectorService.detectIndexes(
-									sampledCsvForGpt,
-									previous,
-								);
+							const result = await this.chatGptColumnDetectorService.detectIndexes(
+								sampledCsvForGpt,
+								previous,
+							);
+							const nextIndexes = result.indexes;
 							previous.push(nextIndexes);
 
 							const remapped = validRows.map(r => ({
@@ -362,6 +373,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						originalRows: originalRowsCount,
 						jsonRows: jsonMapped.length,
 						matchedRows,
+						chatgptPrompt,
 					});
 				} else {
 					// Нет данных для вставки, но EmailUploadInformationEntity уже создан
@@ -372,6 +384,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						originalRows: originalRowsCount,
 						jsonRows: 0,
 						matchedRows: 0,
+						chatgptPrompt,
 					});
 				}
 
@@ -433,24 +446,32 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			attachmentPaths?: AttachmentPathDto[];
 		}>,
 	): Promise<any> {
+		this.currentJob = job;
 		this.logger.debug?.(
 			`Job received id=${job.id} name=${job.name} attachments=${job.data.attachments?.length ?? 0} attachmentPaths=${job.data.attachmentPaths?.length ?? 0}`,
 		);
-		switch (job.name) {
-			case BULL_JOBS_EVENTS.EMAIL_ATTACHMENT_SAVE:
-				return this.handleSave(job.data);
-			default:
-				throw new Error(`Unknown job: ${job.name}`);
+		try {
+			switch (job.name) {
+				case BULL_JOBS_EVENTS.EMAIL_ATTACHMENT_SAVE:
+					return this.handleSave(job.data, job.id?.toString());
+				default:
+					throw new Error(`Unknown job: ${job.name}`);
+			}
+		} finally {
+			this.currentJob = null;
 		}
 	}
 
 	@CreateRequestContext()
-	private async handleSave(data: {
-		from: string;
-		uid?: number;
-		attachments?: AttachmentDto[];
-		attachmentPaths?: AttachmentPathDto[];
-	}) {
+	private async handleSave(
+		data: {
+			from: string;
+			uid?: number;
+			attachments?: AttachmentDto[];
+			attachmentPaths?: AttachmentPathDto[];
+		},
+		jobId?: string,
+	) {
 		// Базовая директория: абсолютный FOLDER_NAS или относительный к process.cwd()
 		const baseFolder = this.coreConfig.folderNas;
 		const baseDir = pathIsAbsolute(baseFolder)
@@ -472,6 +493,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			originalRows: number;
 			jsonRows: number;
 			matchedRows: number;
+			chatgptPrompt?: string | null;
 		}[] = [];
 
 		// Новый формат: watcher уже пишет финальные файлы в email_attachments (без incoming), работаем напрямую по пути
@@ -507,6 +529,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 									baseDir,
 									data.uid,
 									data.from,
+									jobId,
 									uploaded,
 									results,
 								);
@@ -526,6 +549,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						baseDir,
 						data.uid,
 						data.from,
+						jobId,
 						uploaded,
 						results,
 					);

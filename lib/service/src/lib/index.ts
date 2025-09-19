@@ -119,7 +119,7 @@ export * from './refund-request/refund-request-products.entity';
 export * from './refund-request/refund-request-reason.entity';
 export * from './refund-request/refund-request-status.entity';
 export * from './refund-request/refund-request.service';
-export * from './entity/email-upload-information';
+export * from './entity/email-upload-information.entity';
 export * from './entity/email-upload.entity';
 export * from './entity/email-watcher-state.entity';
 

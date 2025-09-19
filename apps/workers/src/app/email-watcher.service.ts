@@ -285,10 +285,6 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 									BULL_JOBS_EVENTS.EMAIL_ATTACHMENT_SAVE,
 									{ from, uid, attachmentPaths },
 									{
-										removeOnComplete: { count: 100 },
-										removeOnFail: { count: 100 },
-										attempts: 5,
-										backoff: { type: 'exponential', delay: 3000 },
 										jobId: `email-uid-${uid}`,
 									},
 								);

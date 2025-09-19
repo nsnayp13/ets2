@@ -15,6 +15,7 @@ export type ColumnIndexes = {
 export type ColumnDetectionResult = {
 	indexes: ColumnIndexes;
 	error?: string;
+	prompt?: string;
 };
 
 @Injectable()
@@ -74,6 +75,8 @@ export class ChatGptColumnDetectorService {
 						.join(' | ')
 				: '');
 
+		const fullPrompt = `System: ${system}\n\nUser: ${user}`;
+
 		try {
 			const resp = await this.http.post('/chat/completions', {
 				model: 'gpt-4o-mini',
@@ -86,7 +89,10 @@ export class ChatGptColumnDetectorService {
 			});
 			const content: string = resp.data?.choices?.[0]?.message?.content ?? '{}';
 			const parsed = JSON.parse(content) as Partial<ColumnIndexes>;
-			return { indexes: this.normalize(parsed) };
+			return {
+				indexes: this.normalize(parsed),
+				prompt: fullPrompt,
+			};
 		} catch (e) {
 			const errorMsg = `ChatGPT detect failed: ${(e as Error).message}`;
 			this.logger.error(errorMsg);
@@ -94,6 +100,7 @@ export class ChatGptColumnDetectorService {
 			return {
 				indexes: { article: 0, brand: 1, name: 2, qty: 3, price: 4 },
 				error: errorMsg,
+				prompt: fullPrompt,
 			};
 		}
 	}

@@ -74,6 +74,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			originalRows: number;
 			jsonRows: number;
 			matchedRows: number;
+			chatgptPrompt?: string | null;
 		}[],
 	): Promise<void> {
 		const finalName = pathBasename(absFilePath);
@@ -111,6 +112,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				.map(c => normalizeLabel(c.replace(/^["'\s]+|["'\s]+$/g, '')));
 			let indexes: ColumnIndexes;
 			let usedChatGpt = false;
+			let chatgptPrompt: string | null = null;
 			if (headerCells.length === 5) {
 				const headerMap = new Map<string, number>();
 				for (let i = 0; i < headerCells.length; i += 1) headerMap.set(headerCells[i], i);
@@ -191,12 +193,14 @@ export class EmailAttachmentProcessor extends WorkerHost {
 					const result =
 						await this.chatGptColumnDetectorService.detectIndexes(sampledCsvForGpt);
 					indexes = result.indexes;
+					chatgptPrompt = result.prompt ?? null;
 					usedChatGpt = true;
 				}
 			} else {
 				const result =
 					await this.chatGptColumnDetectorService.detectIndexes(sampledCsvForGpt);
 				indexes = result.indexes;
+				chatgptPrompt = result.prompt ?? null;
 				usedChatGpt = true;
 			}
 
@@ -369,6 +373,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						originalRows: originalRowsCount,
 						jsonRows: jsonMapped.length,
 						matchedRows,
+						chatgptPrompt,
 					});
 				} else {
 					// Нет данных для вставки, но EmailUploadInformationEntity уже создан
@@ -379,6 +384,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						originalRows: originalRowsCount,
 						jsonRows: 0,
 						matchedRows: 0,
+						chatgptPrompt,
 					});
 				}
 
@@ -487,6 +493,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			originalRows: number;
 			jsonRows: number;
 			matchedRows: number;
+			chatgptPrompt?: string | null;
 		}[] = [];
 
 		// Новый формат: watcher уже пишет финальные файлы в email_attachments (без incoming), работаем напрямую по пути

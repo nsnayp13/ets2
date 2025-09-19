@@ -113,6 +113,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			let indexes: ColumnIndexes;
 			let usedChatGpt = false;
 			let chatgptPrompt: string | null = null;
+			let chatgptAttempts = 0;
 			if (headerCells.length === 5) {
 				const headerMap = new Map<string, number>();
 				for (let i = 0; i < headerCells.length; i += 1) headerMap.set(headerCells[i], i);
@@ -190,6 +191,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 							`article=${indexes.article}, brand=${indexes.brand}, name=${indexes.name}, qty=${indexes.qty}, price=${indexes.price}`,
 					);
 				} else {
+					chatgptAttempts++;
 					const result =
 						await this.chatGptColumnDetectorService.detectIndexes(sampledCsvForGpt);
 					indexes = result.indexes;
@@ -197,6 +199,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 					usedChatGpt = true;
 				}
 			} else {
+				chatgptAttempts++;
 				const result =
 					await this.chatGptColumnDetectorService.detectIndexes(sampledCsvForGpt);
 				indexes = result.indexes;
@@ -300,6 +303,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				infoEntity.status = EmailUploadStatus.PROCESSING;
 				infoEntity.jobId = this.currentJob?.id?.toString() ?? jobId ?? null;
 				infoEntity.validRows = jsonMapped.length;
+				infoEntity.chatgptAttempts = usedChatGpt ? chatgptAttempts : null;
 
 				await this.em.persistAndFlush(infoEntity);
 
@@ -341,6 +345,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 					if (matchedRows === 0 && usedChatGpt) {
 						const previous: ColumnIndexes[] = [indexes];
 						for (let attempt = 1; attempt <= 4; attempt += 1) {
+							chatgptAttempts++;
 							const result = await this.chatGptColumnDetectorService.detectIndexes(
 								sampledCsvForGpt,
 								previous,

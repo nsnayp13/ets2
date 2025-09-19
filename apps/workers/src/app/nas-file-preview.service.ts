@@ -190,7 +190,52 @@ export class NasFilePreviewService {
 		const sheetName = workbook.SheetNames[0];
 		if (!sheetName) return [];
 		const sheet = workbook.Sheets[sheetName];
-		const json = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, raw: false });
+
+		// Проверяем реальный диапазон листа
+		const range = sheet['!ref'];
+		const decodedRange = range ? XLSX.utils.decode_range(range) : null;
+		const actualRows = decodedRange ? decodedRange.e.r + 1 : 0;
+
+		this.logger.debug(`Excel file: detected range=${range}, rows=${actualRows}`);
+
+		// Если диапазон слишком мал (меньше 100 строк), но файл большой - принудительно читаем больше
+		let json: string[][];
+		if (actualRows < 100 && mode === 'all') {
+			// Принудительно читаем до 500000 строк для больших файлов
+			json = XLSX.utils.sheet_to_json<string[]>(sheet, {
+				header: 1,
+				raw: false,
+				range: 'A1:Z500000',
+				defval: '',
+			}) as unknown as string[][];
+
+			// Находим последнюю строку с данными
+			let lastRowWithData = -1;
+			for (let i = json.length - 1; i >= 0; i--) {
+				const row = json[i];
+				if (
+					Array.isArray(row) &&
+					row.some(
+						cell => cell !== null && cell !== undefined && String(cell).trim() !== '',
+					)
+				) {
+					lastRowWithData = i;
+					break;
+				}
+			}
+
+			// Обрезаем массив до последней строки с данными (включая все пустые строки до неё)
+			if (lastRowWithData >= 0) {
+				json = json.slice(0, lastRowWithData + 1);
+			}
+
+			this.logger.debug(
+				`Excel file: forced reading, got ${json.length} rows up to last data row (index ${lastRowWithData})`,
+			);
+		} else {
+			json = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, raw: false });
+		}
+
 		const arr = (json as unknown as string[][]) || [];
 		// для XLSX пока читаем всё
 		return mode === 'first' ? arr.slice(0, 50) : arr;

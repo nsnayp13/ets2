@@ -35,6 +35,9 @@ export class EmailUploadInformationEntity {
 	@Property({ nullable: true, fieldName: 'valid_rows' })
 	validRows: number | null;
 
+	@Property({ columnType: 'int4', nullable: true, fieldName: 'chatgpt_attempts' })
+	chatgptAttempts: number | null;
+
 	@Property({ length: 6, defaultRaw: 'now()', fieldName: 'dc' })
 	dateCreate: Date;
 

@@ -113,6 +113,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			let indexes: ColumnIndexes;
 			let usedChatGpt = false;
 			let chatgptPrompt: string | null = null;
+			let chatgptAttempts = 0;
 			if (headerCells.length === 5) {
 				const headerMap = new Map<string, number>();
 				for (let i = 0; i < headerCells.length; i += 1) headerMap.set(headerCells[i], i);
@@ -190,6 +191,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 							`article=${indexes.article}, brand=${indexes.brand}, name=${indexes.name}, qty=${indexes.qty}, price=${indexes.price}`,
 					);
 				} else {
+					chatgptAttempts++;
 					const result =
 						await this.chatGptColumnDetectorService.detectIndexes(sampledCsvForGpt);
 					indexes = result.indexes;
@@ -197,6 +199,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 					usedChatGpt = true;
 				}
 			} else {
+				chatgptAttempts++;
 				const result =
 					await this.chatGptColumnDetectorService.detectIndexes(sampledCsvForGpt);
 				indexes = result.indexes;
@@ -221,25 +224,31 @@ export class EmailAttachmentProcessor extends WorkerHost {
 
 			const toNumber = (val: unknown): number => {
 				const s = String(val ?? '0')
-					.replace(/[\s\u00A0]/g, '')
-					.replace(',', '.');
+					.replace(/[\s\u00A0]/g, '') // убираем пробелы
+					.replace(/,(\d{3})/g, '$1') // убираем запятые как разделители тысяч (1,000 -> 1000)
+					.replace(',', '.'); // заменяем оставшуюся запятую на точку для десятичных
 				const n = Number(s);
 				return Number.isFinite(n) ? n : 0;
 			};
 
 			// Фильтрация: требуем полный набор полей (article, brand, name, qty, price)
-			const validRowsStrict = dataRows
-				.filter(r =>
-					[
-						indexes.article,
-						indexes.brand,
-						indexes.name,
-						indexes.qty,
-						indexes.price,
-					].every(i => String(r[i] ?? '').trim() !== ''),
-				)
-				.filter(r => toNumber(r[indexes.qty]) > 0 && toNumber(r[indexes.price]) > 0);
+			const nonEmptyRows = dataRows.filter(r =>
+				[indexes.article, indexes.brand, indexes.name, indexes.qty, indexes.price].every(
+					i => String(r[i] ?? '').trim() !== '',
+				),
+			);
+
+			const validRowsStrict = nonEmptyRows.filter(
+				r => toNumber(r[indexes.qty]) > 0 && toNumber(r[indexes.price]) > 0,
+			);
+
 			const validRows = validRowsStrict;
+
+			// Диагностика фильтрации
+			this.logger.log(
+				`File ${finalName}: original=${originalRowsCount}, data=${dataRows.length}, nonEmpty=${nonEmptyRows.length}, valid=${validRows.length}`,
+			);
+
 			if (validRows.length === 0) {
 				this.logger.warn(
 					`No valid rows (strict) for ${finalName} (original=${originalRowsCount})`,
@@ -294,6 +303,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				infoEntity.status = EmailUploadStatus.PROCESSING;
 				infoEntity.jobId = this.currentJob?.id?.toString() ?? jobId ?? null;
 				infoEntity.validRows = jsonMapped.length;
+				infoEntity.chatgptAttempts = usedChatGpt ? chatgptAttempts : null;
 
 				await this.em.persistAndFlush(infoEntity);
 
@@ -335,6 +345,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 					if (matchedRows === 0 && usedChatGpt) {
 						const previous: ColumnIndexes[] = [indexes];
 						for (let attempt = 1; attempt <= 4; attempt += 1) {
+							chatgptAttempts++;
 							const result = await this.chatGptColumnDetectorService.detectIndexes(
 								sampledCsvForGpt,
 								previous,
@@ -411,25 +422,25 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				}
 			}
 
-			// Удаляем CSV превью с этим uid
-			try {
-				if (uid != null) {
-					const baseDir = pathIsAbsolute(this.coreConfig.folderNas)
-						? this.coreConfig.folderNas
-						: pathResolve(process.cwd(), this.coreConfig.folderNas);
-					const csvDir = pathJoin(baseDir, 'csv');
-					const files = await fs.readdir(csvDir);
-					const prefix = `${String(uid).trim()}_`;
-					const toDelete = files.filter(f => f.startsWith(prefix) && f.endsWith('.csv'));
-					await Promise.all(
-						toDelete.map(name =>
-							fs.unlink(pathJoin(csvDir, name)).catch(() => undefined),
-						),
-					);
-				}
-			} catch (e) {
-				console.log(e);
-			}
+			// CSV превью файлы больше не удаляются для отладки
+			// try {
+			// 	if (uid != null) {
+			// 		const baseDir = pathIsAbsolute(this.coreConfig.folderNas)
+			// 			? this.coreConfig.folderNas
+			// 			: pathResolve(process.cwd(), this.coreConfig.folderNas);
+			// 		const csvDir = pathJoin(baseDir, 'csv');
+			// 		const files = await fs.readdir(csvDir);
+			// 		const prefix = `${String(uid).trim()}_`;
+			// 		const toDelete = files.filter(f => f.startsWith(prefix) && f.endsWith('.csv'));
+			// 		await Promise.all(
+			// 			toDelete.map(name =>
+			// 				fs.unlink(pathJoin(csvDir, name)).catch(() => undefined),
+			// 			),
+			// 		);
+			// 	}
+			// } catch (e) {
+			// 	console.log(e);
+			// }
 		} catch (e) {
 			const msg = (e as Error)?.message ?? String(e);
 			this.logger.debug?.(

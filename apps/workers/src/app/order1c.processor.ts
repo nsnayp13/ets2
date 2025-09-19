@@ -38,7 +38,9 @@ export class Order1cProcessor extends WorkerHost {
 	constructor(
 		private odataBuilderService: OdataBuilderService,
 		private userService: UserService,
-		@InjectQueue(BULL_QUEUES.ORDERS_1C) private telegramQueue: Queue<Job<any>>,
+		@InjectQueue(BULL_QUEUES.ORDERS_1C) private order1cQueue: Queue<Job<any>>,
+		@InjectQueue(BULL_QUEUES.TELEGRAM) private telegramQueue: Queue<Job<any>>,
+
 		private contractorRepository: ContractorRepository,
 		private em: EntityManager,
 		private loyaltyService: LoyaltyService,
@@ -133,6 +135,7 @@ export class Order1cProcessor extends WorkerHost {
 				СтавкаНДС_Key: '41c6271e-ccba-11ee-9457-00155d0a0c11',
 				ВариантОбеспечения: 'НеТребуется',
 				Склад_Key: department.warehouse?.uuid,
+				СуммаСНДСЖ: 1,
 			}),
 		);
 
@@ -176,6 +179,7 @@ export class Order1cProcessor extends WorkerHost {
 				СтавкаНДС_Key: '41c6271e-ccba-11ee-9457-00155d0a0c11',
 				ВариантОбеспечения: 'НеТребуется',
 				Склад_Key: department.warehouse?.uuid,
+				СуммаСНДСЖ: item.qty * price,
 			});
 		}
 		this.logger.debug(` user.employeOnec?.uuid  ${user.employeOnec?.uuid}`);
@@ -201,6 +205,10 @@ export class Order1cProcessor extends WorkerHost {
 		const send = await this.odataBuilderService
 			.getRepository<Document_ЗаказКлиента>(ODATA_REPO.Document_ЗаказКлиента)
 			.create(orderOdata);
+
+		await this.odataBuilderService
+			.getRepository<Document_ЗаказКлиента>(ODATA_REPO.Document_ЗаказКлиента)
+			.postDocument(send.Ref_Key);
 
 		this.logger.debug(send);
 		return send.Ref_Key;
@@ -257,5 +265,12 @@ export class Order1cProcessor extends WorkerHost {
 		} else {
 			throw new Error(`${offer.product.brand.code} has no idrref`);
 		}
+	}
+
+	async onFailed(job: Job<any>, error: Error): Promise<void> {
+		this.telegramQueue.add('order_1c_create_fail', {
+			userId: 5,
+			content: `Ошибка при создании заказа ${job.data.id}: ${error.message}`,
+		});
 	}
 }

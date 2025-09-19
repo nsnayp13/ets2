@@ -38,7 +38,7 @@ export class OrderProcessor extends WorkerHost {
 		this.order1cQueue.add(
 			'ORDER_1C_CREATE',
 			{ id: job.data.payload.id },
-			{ removeOnComplete: 100 },
+			{ removeOnComplete: 100, repeat: { every: 1000 * 60, limit: 5 } },
 		);
 
 		const order = await this.em.getRepository(OrderEntity).findOne(job.data.payload.id, {

@@ -422,25 +422,25 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				}
 			}
 
-			// Удаляем CSV превью с этим uid
-			try {
-				if (uid != null) {
-					const baseDir = pathIsAbsolute(this.coreConfig.folderNas)
-						? this.coreConfig.folderNas
-						: pathResolve(process.cwd(), this.coreConfig.folderNas);
-					const csvDir = pathJoin(baseDir, 'csv');
-					const files = await fs.readdir(csvDir);
-					const prefix = `${String(uid).trim()}_`;
-					const toDelete = files.filter(f => f.startsWith(prefix) && f.endsWith('.csv'));
-					await Promise.all(
-						toDelete.map(name =>
-							fs.unlink(pathJoin(csvDir, name)).catch(() => undefined),
-						),
-					);
-				}
-			} catch (e) {
-				console.log(e);
-			}
+			// CSV превью файлы больше не удаляются для отладки
+			// try {
+			// 	if (uid != null) {
+			// 		const baseDir = pathIsAbsolute(this.coreConfig.folderNas)
+			// 			? this.coreConfig.folderNas
+			// 			: pathResolve(process.cwd(), this.coreConfig.folderNas);
+			// 		const csvDir = pathJoin(baseDir, 'csv');
+			// 		const files = await fs.readdir(csvDir);
+			// 		const prefix = `${String(uid).trim()}_`;
+			// 		const toDelete = files.filter(f => f.startsWith(prefix) && f.endsWith('.csv'));
+			// 		await Promise.all(
+			// 			toDelete.map(name =>
+			// 				fs.unlink(pathJoin(csvDir, name)).catch(() => undefined),
+			// 			),
+			// 		);
+			// 	}
+			// } catch (e) {
+			// 	console.log(e);
+			// }
 		} catch (e) {
 			const msg = (e as Error)?.message ?? String(e);
 			this.logger.debug?.(

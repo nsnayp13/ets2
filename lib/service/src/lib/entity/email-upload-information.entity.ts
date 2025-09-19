@@ -13,7 +13,7 @@ export class EmailUploadInformationEntity {
 	@OneToMany(() => EmailUploadEntity, emailUpload => emailUpload.emailUploadInformation)
 	emailUpload: EmailUploadEntity[];
 
-	@Property({ columnType: 'int8', nullable: false })
+	@Property({ nullable: false })
 	originalRowNumber: number;
 
 	@Property({ columnType: 'varchar(255)', nullable: false })
@@ -32,7 +32,7 @@ export class EmailUploadInformationEntity {
 	@Property({ columnType: 'varchar(255)', nullable: true, fieldName: 'job_id' })
 	jobId: string | null;
 
-	@Property({ columnType: 'int8', nullable: true, fieldName: 'valid_rows' })
+	@Property({ nullable: true, fieldName: 'valid_rows' })
 	validRows: number | null;
 
 	@Property({ length: 6, defaultRaw: 'now()', fieldName: 'dc' })

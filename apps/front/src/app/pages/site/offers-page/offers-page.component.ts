@@ -19,6 +19,7 @@ import { signal, effect, computed } from '@angular/core';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { Router } from '@angular/router';
 import { OemUrlService } from './services/oem-url.service';
+import { PrimarySessionFacade } from '../../../core/facades/primary-session.facade';
 
 interface TabChangeEvent {
 	previousTab: TabData;
@@ -123,7 +124,7 @@ export class OffersPageComponent implements OnInit {
 	// Проксируем ProductOffer из store для шаблона
 	public productOfferView = computed(() => this.offersStore.productOffer());
 
-	constructor() {
+	constructor(private primarySessionFacade: PrimarySessionFacade) {
 		// Эффект для отслеживания изменений в localStorage и обновления сигнала productOfferData
 		// effect(() => {
 		// 	const productOfferData = this.localStorageSyncService.getProductOffer()();
@@ -148,11 +149,20 @@ export class OffersPageComponent implements OnInit {
 	}
 
 	ngOnInit(): void {
+		// Восстанавливаем активную корзину при перезагрузке
+		const restoredBasketId = this.primarySessionFacade.getPrimaryActiveBasketId?.()
+			? this.primarySessionFacade.getPrimaryActiveBasketId()
+			: null;
+		if (restoredBasketId) {
+			this.localStorageSyncService.setBasketActiveId(restoredBasketId);
+		}
+
 		const oemCode = this.oemUrlService.extractOemCodeFromUrl();
 		if (oemCode) {
 			this.offersStore.searchByOem(oemCode);
 			return;
 		}
+
 		// Если нет OEM в URL — показать тост
 		this.showSearchRequiredToast();
 	}

@@ -133,64 +133,7 @@
 
 			<!-- <div class="text-gray-800">isCartPage: {{ isCartPage | json }}</div> -->
 
-			<div
-				class="flex items-center ml-auto"
-				[class]="
-					isAddedToCart()
-						? 'flex items-center ml-auto bg-red-500 rounded-md overflow-hidden'
-						: 'flex items-center ml-auto'
-				"
-			>
-				<input
-					#qtyInput
-					type="text"
-					[value]="inputQuantity()"
-					class="w-12 h-8 border border-gray-300 text-center rounded-l text-black-500"
-					[class.hidden]="isAddedToCart()"
-					(input)="isCartPage ? onCartQuantityChange($event) : onQuantityInput($event)"
-					(blur)="!isCartPage ? onQuantityBlur($event) : null"
-				/>
-				<button
-					*ngIf="showAddToCartButton"
-					class="w-8 h-8 flex items-center justify-center rounded-r"
-					[class]="
-						isAddedToCart()
-							? 'bg-red-500 text-white hover:bg-red-600'
-							: 'bg-gray-300 hover:bg-gray-400'
-					"
-					type="button"
-					(click)="
-						addItemToActiveBasket(
-							offer.id,
-							0,
-							offer.prices.price,
-							getQuantity(qtyInput.value)
-						)
-					"
-				>
-					<i
-						class="fa"
-						[class.fa-shopping-cart]="!isAddedToCart()"
-						[class.fa-times]="isAddedToCart()"
-					></i>
-				</button>
-
-				<!-- Количество добавленных товаров -->
-				<div *ngIf="isAddedToCart() && addedQuantity() > 0" class="ml-2 quantity-badge">
-					{{ addedQuantity() }}
-				</div>
-
-				<!-- Иконка удаления для страницы корзины -->
-				<button
-					*ngIf="isCartPage"
-					class="ml-2 bg-red-500 hover:bg-red-600 w-8 h-8 flex items-center justify-center rounded text-white"
-					type="button"
-					(click)="removeItemFromBasket()"
-					title="Удалить из корзины"
-				>
-					<i class="fa fa-trash"></i>
-				</button>
-			</div>
+			<ets-add-basket [offer]="offer" [quantity]="inputQuantity()"></ets-add-basket>
 		</div>
 	</div>
 </div>

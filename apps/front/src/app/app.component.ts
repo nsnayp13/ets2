@@ -14,6 +14,7 @@ import { SessionService } from './core/services/session.service';
 import { HashRoutingService } from './core/services/hash-routing-service.service';
 import { PreloadComponent } from './shared/components/preload/preload.component';
 import { NgIf } from '@angular/common';
+import { PrimarySessionFacade } from './core/facades/primary-session.facade';
 
 @Component({
 	standalone: true,
@@ -36,8 +37,9 @@ export class AppComponent {
 	constructor(
 		private router: Router,
 		session: SessionService,
-		// eslint-disable-next-line unused-imports/no-unused-vars
+
 		hashRoutingService: HashRoutingService, // чтобы работал hash
+		private primarySessionFacade: PrimarySessionFacade,
 	) {
 		this.router.events.subscribe(event => {
 			if (event instanceof RouteConfigLoadStart) {
@@ -55,6 +57,9 @@ export class AppComponent {
 		if (typeof window !== 'undefined') {
 			session.loadSessionFromHash();
 			window.addEventListener('hashchange', () => session.loadSessionFromHash());
+
+			// Тихо восстанавливаем primary-session, если нет активной другой сессии в hash
+			this.primarySessionFacade.restorePrimarySessionSilently();
 		}
 	}
 }

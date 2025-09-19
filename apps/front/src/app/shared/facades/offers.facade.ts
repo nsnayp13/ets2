@@ -1,5 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { OfferCalculated } from '../../../../../common/back-gql/graphql';
+import { OfferCalculated } from '@common/back-gql/graphql';
 import { BasketFacade } from './basket.facade';
 import { LocalStorageSyncService } from '../../core/services/local-storage-sync.service';
 import { LoggerService } from '../../core/services/logger.service';
@@ -164,7 +164,7 @@ export class OffersFacade {
 	}
 
 	/**
-	 * Добавить товар в корзину с мгновенным обновлением UI
+	 * Добавить товар в корзину обновлением UI
 	 */
 	addItemToBasket(offer: OfferCalculated, quantity: number, avia: boolean): void {
 		if (!offer?.id) return;

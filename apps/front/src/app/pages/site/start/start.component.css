@@ -13,7 +13,7 @@
 	background-color: #4a90e2;
 	color: white;
 	font-size: 20px;
-	@apply rounded-sm;
+	@apply rounded-md;
 }
 
 .brands {
@@ -29,5 +29,5 @@
 }
 
 .carousel {
-	@apply rounded-sm overflow-hidden;
+	@apply rounded-md overflow-hidden;
 }

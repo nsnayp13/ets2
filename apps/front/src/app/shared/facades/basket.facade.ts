@@ -9,9 +9,8 @@ import {
 	UPDATE_ITEM_QUANTITY,
 	UPDATE_ITEM,
 } from '../graphql/basket/basket.mutations';
-import { BasketModel } from '../../../../../common/back-gql/graphql';
+import { BasketModel } from '@common/back-gql/graphql';
 import { BasketSignalStore } from '../signal-store/basket.signal-store';
-import { LocalStorageSyncService } from '../../core/services/local-storage-sync.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { GET_BASKETS } from '../../components/cart/baskets.query';
 
@@ -52,7 +51,6 @@ export interface UpdateItemInput {
 export class BasketFacade {
 	private readonly apollo = inject(Apollo);
 	private readonly basketSignalStore = inject(BasketSignalStore);
-	private readonly localStorageSyncService = inject(LocalStorageSyncService);
 	private readonly notificationService = inject(NotificationToastService);
 
 	// Сигнал для реактивного обновления корзины

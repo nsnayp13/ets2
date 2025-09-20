@@ -88,7 +88,7 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 				resizeEnabled: true,
 				shading: false,
 				width: '500px',
-				height: '80vh',
+				height: '600px',
 			},
 			{ id: 336 },
 		);

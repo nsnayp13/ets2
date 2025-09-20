@@ -1,4 +1,4 @@
-<form [formGroup]="form" (ngSubmit)="onSubmit()" class="form" *ngIf="form">
+<form [formGroup]="form" (ngSubmit)="onSubmit()" class="form flexfullwh flex-col" *ngIf="form">
 	<!-- Шаблон для поля формы -->
 	<ng-template #fieldTemplate let-fieldName>
 		<div class="form-field" *ngIf="hasField(fieldName)">

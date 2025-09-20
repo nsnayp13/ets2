@@ -18,6 +18,11 @@ import {
 import { ProductPriceFormData } from './product-price-form.interface';
 import { ProductPriceFormConfig, setApolloClient } from './product-price-form.config';
 import { ApolloClient, gql } from '@apollo/client';
+import { CardModule } from 'primeng/card';
+import { DividerModule } from 'primeng/divider';
+import { SplitterModule } from 'primeng/splitter';
+import { ScrollPanelModule } from 'primeng/scrollpanel';
+import { TabsModule } from 'primeng/tabs';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -63,67 +68,159 @@ interface GetProductPriceResponse {
 @Component({
 	selector: 'ets-product-price-form',
 	standalone: true,
-	imports: [CommonModule, FormBaseComponent],
+	imports: [
+		CommonModule,
+		FormBaseComponent,
+		CardModule,
+		DividerModule,
+		SplitterModule,
+		ScrollPanelModule,
+		TabsModule,
+	],
 	template: `
-		<div *ngIf="isFormReady; else loadingTemplate">
-			<ets-form-base
-				[config]="formConfig"
-				[isEditMode]="isEditMode"
-				[loading]="loading"
-				[apolloClient]="apolloClient"
-				(formSubmit)="onFormSubmit($event)"
-				(formCancel)="onFormCancel()"
-				(formReset)="onFormReset()"
-				(templateInit)="onTemplateInit($event)"
+		<div *ngIf="isFormReady; else loadingTemplate" class="flexfullwh">
+			<p-splitter
+				[panelSizes]="[50, 50]"
+				[style]="{ height: '100%', border: 0, width: '100%' }"
+				class="mb-8"
 			>
-				<div *ngIf="template">
-					<div class="flex flex-row gap-2">
-						<ng-container
-							*ngTemplateOutlet="template; context: { $implicit: 'name' }"
-						></ng-container>
-						<ng-container
-							*ngTemplateOutlet="template; context: { $implicit: 'status' }"
-						></ng-container>
-					</div>
+				<ng-template #panel>
+					<p-scrollpanel [style]="{ width: '100%', height: '100%', padding: '0 12px' }">
+						<ets-form-base
+							class="flexfullwh flex-col"
+							[config]="formConfig"
+							[isEditMode]="isEditMode"
+							[loading]="loading"
+							[apolloClient]="apolloClient"
+							(formSubmit)="onFormSubmit($event)"
+							(formCancel)="onFormCancel()"
+							(formReset)="onFormReset()"
+							(templateInit)="onTemplateInit($event)"
+						>
+							<div *ngIf="template" class="flexfullwh flex-col">
+								<p-divider align="left">
+									<b>Основные настройки</b>
+								</p-divider>
+								<div class="flex flex-row gap-2">
+									<ng-container
+										*ngTemplateOutlet="template; context: { $implicit: 'name' }"
+									></ng-container>
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'status' }
+										"
+									></ng-container>
+								</div>
 
-					<ng-container
-						*ngTemplateOutlet="template; context: { $implicit: 'partner_id' }"
-					></ng-container>
-					<ng-container
-						*ngTemplateOutlet="template; context: { $implicit: 'price_code1c' }"
-					></ng-container>
+								<ng-container
+									*ngTemplateOutlet="
+										template;
+										context: { $implicit: 'partner_id' }
+									"
+								></ng-container>
+								<ng-container
+									*ngTemplateOutlet="
+										template;
+										context: { $implicit: 'price_code1c' }
+									"
+								></ng-container>
 
-					<div class="form-row">
-						<ng-container
-							*ngTemplateOutlet="template; context: { $implicit: 'update_days' }"
-						></ng-container>
-						<ng-container
-							*ngTemplateOutlet="template; context: { $implicit: 'delivery_days' }"
-						></ng-container>
-					</div>
+								<div class="form-row">
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'update_days' }
+										"
+									></ng-container>
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'delivery_days' }
+										"
+									></ng-container>
+								</div>
 
-					<div class="form-row">
-						<ng-container
-							*ngTemplateOutlet="
-								template;
-								context: { $implicit: 'multiplicity_sale_template_id' }
-							"
-						></ng-container>
-						<ng-container
-							*ngTemplateOutlet="template; context: { $implicit: 'currency_value' }"
-						></ng-container>
-					</div>
+								<div class="form-row">
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'multiplicity_sale_template_id' }
+										"
+									></ng-container>
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'currency_value' }
+										"
+									></ng-container>
+								</div>
+								<p-divider align="left">
+									<b>Ценообразование</b>
+								</p-divider>
 
-					<div class="form-row">
-						<ng-container
-							*ngTemplateOutlet="template; context: { $implicit: 'currency_id' }"
-						></ng-container>
-						<ng-container
-							*ngTemplateOutlet="template; context: { $implicit: 'type' }"
-						></ng-container>
-					</div>
-				</div>
-			</ets-form-base>
+								<div class="form-row">
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'currency_id' }
+										"
+									></ng-container>
+									<ng-container
+										*ngTemplateOutlet="template; context: { $implicit: 'type' }"
+									></ng-container>
+								</div>
+							</div>
+						</ets-form-base>
+					</p-scrollpanel>
+				</ng-template>
+				<ng-template #panel>
+					<p-tabs value="0">
+						<p-tablist>
+							<p-tab value="0">Header I</p-tab>
+							<p-tab value="1">Header II</p-tab>
+							<p-tab value="2">Header III</p-tab>
+						</p-tablist>
+						<p-tabpanels>
+							<p-tabpanel value="0">
+								<p class="m-0">
+									Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
+									eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut
+									enim ad minim veniam, quis nostrud exercitation ullamco laboris
+									nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor
+									in reprehenderit in voluptate velit esse cillum dolore eu fugiat
+									nulla pariatur. Excepteur sint occaecat cupidatat non proident,
+									sunt in culpa qui officia deserunt mollit anim id est laborum.
+								</p>
+							</p-tabpanel>
+							<p-tabpanel value="1">
+								<p class="m-0">
+									Sed ut perspiciatis unde omnis iste natus error sit voluptatem
+									accusantium doloremque laudantium, totam rem aperiam, eaque ipsa
+									quae ab illo inventore veritatis et quasi architecto beatae
+									vitae dicta sunt explicabo. Nemo enim ipsam voluptatem quia
+									voluptas sit aspernatur aut odit aut fugit, sed quia
+									consequuntur magni dolores eos qui ratione voluptatem sequi
+									nesciunt. Consectetur, adipisci velit, sed quia non numquam eius
+									modi.
+								</p>
+							</p-tabpanel>
+							<p-tabpanel value="2">
+								<p class="m-0">
+									At vero eos et accusamus et iusto odio dignissimos ducimus qui
+									blanditiis praesentium voluptatum deleniti atque corrupti quos
+									dolores et quas molestias excepturi sint occaecati cupiditate
+									non provident, similique sunt in culpa qui officia deserunt
+									mollitia animi, id est laborum et dolorum fuga. Et harum quidem
+									rerum facilis est et expedita distinctio. Nam libero tempore,
+									cum soluta nobis est eligendi optio cumque nihil impedit quo
+									minus.
+								</p>
+							</p-tabpanel>
+						</p-tabpanels>
+					</p-tabs>
+				</ng-template>
+			</p-splitter>
 		</div>
 
 		<ng-template #loadingTemplate>

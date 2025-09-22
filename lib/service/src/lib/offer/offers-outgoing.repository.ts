@@ -17,4 +17,27 @@ export class OffersOutgoingRepository extends EntityRepository<OffersOutgoingEnt
 			},
 		);
 	}
+
+	// Новый метод для батчинга
+	async getAvitoPriceProductsBatch(
+		limit: number,
+		offset: number,
+	): Promise<OffersOutgoingEntity[]> {
+		return this.find(
+			{
+				priceList: { id: 1575 },
+			},
+			{
+				populate: [
+					'product.crossGroup.products.images',
+					'product.crossGroup.products.brand',
+					'product.brand',
+					'product.images',
+				],
+				orderBy: { id: 'ASC' }, // Сортируем по ID для стабильной пагинации
+				limit,
+				offset,
+			},
+		);
+	}
 }

@@ -56,21 +56,100 @@ export class AvitoService implements OnApplicationBootstrap {
 
 	private token!: string;
 
+	// Константа для статического описания
+	private static readonly STATIC_DESCRIPTION = `Получить данный товар можно самовывозом с одного из наших складов, либо заказать доставку:
+1️⃣ Московская область, г/о Домодедово, деревня Шестово, строение 85 корпус 1
+2️⃣ г. Ростов-на-Дону, ул. Каяни д15в
+3️⃣ г. Екатеринбург, ул.Шефская 1Б
+4️⃣ г. Красноярск, улица Кардачинская, дом 4
+5️⃣ г. Новосибирск, ул Петухова 27/3, склад 2
+6️⃣ г. Челябинск, 2ая Потребительская 32
+7️⃣ г. Новокузнецк, ул. Шебелинская, 18/4
+8️⃣ г. Казань Поперечно-Ноксинская улица, 3
+9️⃣ г. Краснодар посёлок, Индустриальный Евдокимовская улица, 141/1
+1️⃣0️⃣ г. Набережные Челны, ул. Моторная, 4
+1️⃣1️⃣ г. Хабаровск, ул. Карла Маркса, 176/5
+
+❗Указана Оптовая цена на данный товар, при закупке от 100 000 рублей. При покупке на меньшую сумму, цена будет Розничная - назовет Вам менеджер при общении в чате или по телефону.
+
+Обращаем Ваше внимание, что данный товар может временно отсутствовать на складе из-за высокой покупательской активности. В таком случае мы гарантируем доставку позиции по цене, зафиксированной на момент оформления вашего заказа. О сроках поставки такого товара, Вас своевременно проинформирует менеджер.
+
+⭐ Работать с нами надежно и выгодно! ⭐
+✔️ Быстрая обработка заказов
+✔️ Консультирование клиентов и индивидуальный подход
+✔️ Гибкая система скидок
+✔️ Бонусная программа и специальные акции для постоянных клиентов
+✔️ Доступ к каталогам на сайте
+✔️ Самый широкий ассортимент в постоянном наличии по деталям трансмиссии в РФ
+✔️ Подберем запчасти в соответствии с вашими финансовыми возможностями
+✔️ Оперативное решение с обоснованным возвратом товаров
+✔️ Гарантии качества и сертифицированная продукция
+✔️ Работаем по всей территории РФ
+🚛 Возможна срoчная дocтавка по Москве
+✈ Возможна срочная авиа доставка по Poссии
+✔️ Предлагаем услуги СЕТИ собственных сервисов по ремонту КПП (MAN, DAF, IVECO, МАЗ, КАМАЗ, RENAULT, SCANIA, MERCEDES)
+❤️ Добавьте наши объявления в ИЗБРАННОЕ
+☎️ Звоните нам - если Вам нужны любые трансмиссионные запчасти для грузовиков и спецтехники!
+Мы обязательно подберем нужную запчасть быстро и по привлекательной цене.
+✅ Еще больше предложений на нашем сайте
+✔️ Бесплатная доставка в регионы
+✔️ Отсрочка платежа
+✔️ Организациям приятные бонусы
+
+Нас ищут по этим словам: запчасти для грузовиков, автозапчасти для грузовиков, запчасти для грузовых автомобилей, автозапчасти для грузовых, запчасти для китайских грузовиков, автозапчасти для грузовых автомобилей, магазин запчастей для грузовиков, магазин автозапчастей для грузовых, запчасти для грузовых авто, магазин автозапчастей для грузовых автомобилей,
+купить запчасти для грузовиков`;
+
 	async onApplicationBootstrap() {
-		//await this.makeFile();
+		await this.makeFile();
 	}
 
 	@CreateRequestContext()
 	async makeFile(part = 0) {
-		const productPrices = await this.offersOutgoingRepository.getAvitoPriceProducts();
+		const BATCH_SIZE = 100;
 		const locations = await this.locationsRepo.findAll();
 
-		// Создаем Set объекты один раз перед циклами
+		// Создаем файл для записи
+		const fileName = `nas/avito${part}.csv`;
+		const csvHeader: string | null = null;
+		const totalProcessed = 0;
+
+		// Запускаем рекурсивную обработку
+		await this.processBatch(0, BATCH_SIZE, locations, fileName, csvHeader, totalProcessed);
+
+		return totalProcessed;
+	}
+
+	// Рекурсивный метод для обработки батчей
+	private async processBatch(
+		offset: number,
+		batchSize: number,
+		locations: AvitoLocationsEntity[],
+		fileName: string,
+		csvHeader: string | null,
+		totalProcessed: number,
+	): Promise<void> {
+		// Получаем следующий батч продуктов
+		const productPrices = await this.offersOutgoingRepository.getAvitoPriceProductsBatch(
+			batchSize,
+			offset,
+		);
+
+		// Если продукты закончились, завершаем рекурсию
+		if (productPrices.length === 0) {
+			this.logger.log(`Обработка завершена. Всего обработано: ${totalProcessed} объявлений`);
+			return;
+		}
+
+		this.logger.log(`Обрабатываем батч: offset=${offset}, размер=${productPrices.length}`);
+
+		// Создаем Set объекты для переиспользования
 		const setBrands = new Set<string>();
 		const setOems = new Set<string>();
 		const photos = new Set<string>();
 
-		let dataToFile: AVITO_ADS_EXT[] = [];
+		let batchData: AVITO_ADS_EXT[] = [];
+
+		// Обрабатываем текущий батч
 		for (const location of locations) {
 			for (const productPrice of productPrices) {
 				// Очищаем Set объекты перед каждой итерацией
@@ -78,78 +157,25 @@ export class AvitoService implements OnApplicationBootstrap {
 				setOems.clear();
 				photos.clear();
 
+				// Обрабатываем crossGroup
 				productPrice.product?.crossGroup?.products?.map(p => {
 					setBrands.add(p.brand.code);
 					setOems.add(p.oem);
 				});
 
-				if (productPrice.product?.images.length > 0) {
-					productPrice.product?.images.map(i => {
-						photos.add(`https://api.etsgroup.ru/productImages${i.path}`);
-					});
-				}
-				if (productPrice.product?.crossGroup?.products.length > 0) {
-					productPrice.product?.crossGroup?.products.map(p => {
-						if (p?.images.length > 0) {
-							p?.images.map(i => {
-								photos.add(`https://api.etsgroup.ru/productImages${i.path}`);
-							});
-						}
-					});
-				}
+				// Обрабатываем изображения
+				this.collectImages(productPrice.product, photos);
 
 				const descriptionBrands = Array.from(setBrands).join(', ');
 				const descriptionOems = Array.from(setOems).join(', ');
 
+				// Создаем описание
 				const description = `Производитель: ${descriptionBrands}
-          Номера замен: ${descriptionOems}
-          Получить данный товар можно самовывозом с одного из наших складов, либо заказать доставку:
-        1️⃣ Московская область, г/о Домодедово, деревня Шестово, строение 85 корпус 1
-        2️⃣ г. Ростов-на-Дону, ул. Каяни д15в
-        3️⃣ г. Екатеринбург, ул.Шефская 1Б
-        4️⃣ г. Красноярск, улица Кардачинская, дом 4
-        5️⃣ г. Новосибирск, ул Петухова 27/3, склад 2
-        6️⃣ г. Челябинск, 2ая Потребительская 32
-        7️⃣ г. Новокузнецк, ул. Шебелинская, 18/4
-        8️⃣ г. Казань Поперечно-Ноксинская улица, 3
-        9️⃣ г. Краснодар посёлок, Индустриальный Евдокимовская улица, 141/1
-        1️⃣0️⃣ г. Набережные Челны, ул. Моторная, 4
-        1️⃣1️⃣ г. Хабаровск, ул. Карла Маркса, 176/5
-
-        ❗Указана Оптовая цена на данный товар, при закупке от 100 000 рублей. При покупке на меньшую сумму, цена будет Розничная - назовет Вам менеджер при общении в чате или по телефону.
-
-        Обращаем Ваше внимание, что данный товар может временно отсутствовать на складе из-за высокой покупательской активности. В таком случае мы  гарантируем доставку позиции по цене, зафиксированной на момент  оформления вашего заказа. О сроках поставки такого товара, Вас своевременно  проинформирует менеджер.
-
-        ⭐ Работать с нами надежно и выгодно! ⭐
-        ✔️Быстрая обработка заказов
-        ✔️Консультирование клиентов и индивидуальный подход
-        ✔️Гибкая система скидок
-        ✔️Бонусная программа и специальные акции для постоянных клиентов
-        ✔️Доступ к каталогам на сайте
-        ✔️ Самый широкий ассортимент в постоянном наличии по деталям трансмиссии в РФ
-        ✔️ Подберем запчасти в соответствии с вашими финансовыми возможностями
-        ✔️ Оперативное решение с обоснованным возвратом товаров
-        ✔️ Гарантии качества и сертифицированная продукция
-        ✔️ Работаем по всей территории РФ
-        🚛 Возможна срoчная дocтавка по Москве
-        ✈ Возможна срочная авиа доставка по Poссии
-        ✔️ Предлагаем услуги СЕТИ собственных сервисов по ремонту КПП (MAN, DAF, IVECO, МАЗ, КАМАЗ, RENAULT, SCANIA, MERCEDES)
-        ❤️Добавьте наши объявления в ИЗБРАННОЕ
-        ☎️Звоните нам - если Вам нужны любые трансмиссионные запчасти для грузовиков и спецтехники!
-        Мы обязательно подберем нужную запчасть быстро и по привлекательной цене.
-        ✅Еще больше предложений на нашем сайте
-        ✔️ Бесплатная доставка в регионы
-        ✔️ Отсрочка платежа
-        ✔️ Организациям приятные бонусы
-
-        Нас ищут по этим словам: запчасти для грузовиков, автозапчасти для грузовиков, запчасти для грузовых автомобилей, автозапчасти для грузовых, запчасти для китайских грузовиков, автозапчасти для грузовых автомобилей, магазин запчастей для грузовиков, магазин автозапчастей для грузовых, запчасти для грузовых авто, магазин автозапчастей для грузовых автомобилей,
-купить запчасти для грузовиков
-        `;
+Номера замен: ${descriptionOems}
+${AvitoService.STATIC_DESCRIPTION}`;
 
 				const date = new Date();
 				date.setDate(date.getDate() + 30);
-
-				const price = productPrice.price;
 
 				const newAds: AVITO_ADS_EXT = {
 					ets: 'all',
@@ -163,9 +189,9 @@ export class AvitoService implements OnApplicationBootstrap {
 					CompanyName: '',
 					ContactMethod: 'По телефону',
 					GoodsType: 'Запчасти',
-					Address: locations.find(l => +l.id === +location.id)?.name,
+					Address: location.name,
 					Condition: 'Новое',
-					ImageUrls: Array.from(photos).join('|') ?? '',
+					ImageUrls: Array.from(photos).join('|'),
 					ListingFee: 'Package',
 					Availability: 'В наличии',
 					OEM: productPrice.product.oem,
@@ -174,7 +200,7 @@ export class AvitoService implements OnApplicationBootstrap {
 					AvitoStatus: '',
 					ContactPhone: '74952152355' as string,
 					Category: 'Запчасти и аксессуары',
-					Price: Math.round(price).toString(),
+					Price: Math.round(productPrice.price).toString(),
 					Description: description,
 					TypeID: '',
 					SparePartType: 'Трансмиссия',
@@ -183,29 +209,83 @@ export class AvitoService implements OnApplicationBootstrap {
 					Stock: '*',
 				};
 
-				dataToFile.push(newAds);
+				batchData.push(newAds);
 			}
 		}
-		//}
-		this.logger.debug(dataToFile.length);
 
-		let csvBody = Object.keys(dataToFile[0]).join(',') + '\n';
-		csvBody += dataToFile
-			.map(row =>
-				Object.values(row)
-					.map((col: any) => `"${col ? col?.toString().replace('"', '') : ''}"`)
-					.join(','),
-			)
-			.join('\n');
+		// Записываем батч в файл
+		await this.writeBatchToFile(batchData, fileName, csvHeader);
 
-		await fs.promises.writeFile(`nas/avito${part}.csv`, csvBody, 'utf-8');
-		//await this.loadFile();
+		// Обновляем счетчики
+		totalProcessed += batchData.length;
+		csvHeader = csvHeader || Object.keys(batchData[0]).join(',') + '\n';
 
-		// Очищаем большие массивы данных для освобождения памяти
-		dataToFile = [];
-		dataToFile.length = 0;
+		// Очищаем память
+		batchData = [];
+		batchData.length = 0;
 
-		return dataToFile.length;
+		// Принудительная сборка мусора
+		if (global.gc) {
+			global.gc();
+		}
+
+		this.logger.log(`Обработано ${totalProcessed} объявлений`);
+
+		// Рекурсивный вызов для следующего батча
+		await this.processBatch(
+			offset + batchSize,
+			batchSize,
+			locations,
+			fileName,
+			csvHeader,
+			totalProcessed,
+		);
+	}
+
+	// Метод для сбора изображений
+	private collectImages(product: any, photos: Set<string>): void {
+		if (product?.images?.length > 0) {
+			product.images.map(i => {
+				photos.add(`https://api.etsgroup.ru/productImages${i.path}`);
+			});
+		}
+
+		if (product?.crossGroup?.products?.length > 0) {
+			product.crossGroup.products.map(p => {
+				if (p?.images?.length > 0) {
+					p.images.map(i => {
+						photos.add(`https://api.etsgroup.ru/productImages${i.path}`);
+					});
+				}
+			});
+		}
+	}
+
+	// Метод для записи батча в файл
+	private async writeBatchToFile(
+		batchData: AVITO_ADS_EXT[],
+		fileName: string,
+		csvHeader: string | null,
+	): Promise<void> {
+		let csvContent = '';
+
+		// Если это первый батч, добавляем заголовок
+		if (!csvHeader) {
+			csvContent += Object.keys(batchData[0]).join(',') + '\n';
+		}
+
+		// Добавляем данные батча
+		csvContent +=
+			batchData
+				.map(row =>
+					Object.values(row)
+						.map((col: any) => `"${col ? col?.toString().replace('"', '') : ''}"`)
+						.join(','),
+				)
+				.join('\n') + '\n';
+
+		// Записываем в файл
+		await fs.promises.appendFile(fileName, csvContent, 'utf-8');
 	}
 
 	async getToken() {

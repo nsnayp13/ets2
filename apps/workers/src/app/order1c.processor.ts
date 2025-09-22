@@ -195,7 +195,7 @@ export class Order1cProcessor extends WorkerHost {
 			Партнер_Key: contractorOdata.Партнер_Key,
 			Организация_Key: GuidETS,
 			Подразделение_Key: department?.uid1c,
-			Менеджер_Key: user.employeOnec?.uuid ?? '',
+			Менеджер_Key: user.employeOnec?.uuid ?? '95e1f4c6-cf50-11ee-9458-00155d0a0c11',
 			DeletionMark: false,
 			ЕТС_НомерЗаказаКлиентаНаСайте: order.id.toString(),
 			ЕТС_ДатаЗаказаНаСайте: this.formatDateFor1C(order.dateCreate),

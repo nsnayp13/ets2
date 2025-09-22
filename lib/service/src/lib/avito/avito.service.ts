@@ -100,22 +100,44 @@ export class AvitoService implements OnApplicationBootstrap {
 купить запчасти для грузовиков`;
 
 	async onApplicationBootstrap() {
-		await this.makeFile();
+		//await this.makeFile();
 	}
 
 	@CreateRequestContext()
-	async makeFile(part = 0) {
+	async makeFile() {
 		const BATCH_SIZE = 100;
 		const locations = await this.locationsRepo.findAll();
 
-		// Создаем файл для записи
-		const fileName = `nas/avito${part}.csv`;
+		const fileName = `nas/avito0.csv`;
+
+		try {
+			await fs.promises.unlink(fileName);
+			this.logger.log(`Удален существующий файл ${fileName} для перезаписи`);
+		} catch (error) {
+			// Файл может не существовать, это нормально
+			this.logger.debug(`Файл ${fileName} не существует, создаем новый ${error}`);
+		}
+
+		// Получаем общее количество продуктов для корректного завершения
+		const totalProducts = await this.offersOutgoingRepository.count({
+			priceList: { id: 1575 },
+		});
+		this.logger.log(`Всего продуктов для обработки: ${totalProducts}`);
+
 		const csvHeader: string | null = null;
 		const totalProcessed = 0;
 
 		// Запускаем рекурсивную обработку
-		await this.processBatch(0, BATCH_SIZE, locations, fileName, csvHeader, totalProcessed);
-
+		await this.processBatch(
+			0,
+			BATCH_SIZE,
+			locations,
+			fileName,
+			csvHeader,
+			totalProcessed,
+			totalProducts,
+		);
+		await this.loadFile();
 		return totalProcessed;
 	}
 
@@ -127,7 +149,14 @@ export class AvitoService implements OnApplicationBootstrap {
 		fileName: string,
 		csvHeader: string | null,
 		totalProcessed: number,
+		totalProducts: number,
 	): Promise<void> {
+		// Проверяем, не превысили ли мы общее количество продуктов
+		if (offset >= totalProducts) {
+			this.logger.log(`Обработка завершена. Всего обработано: ${totalProcessed} объявлений`);
+			return;
+		}
+
 		// Получаем следующий батч продуктов
 		const productPrices = await this.offersOutgoingRepository.getAvitoPriceProductsBatch(
 			batchSize,
@@ -140,7 +169,9 @@ export class AvitoService implements OnApplicationBootstrap {
 			return;
 		}
 
-		this.logger.log(`Обрабатываем батч: offset=${offset}, размер=${productPrices.length}`);
+		this.logger.log(
+			`Обрабатываем батч: offset=${offset}, размер=${productPrices.length}, всего продуктов=${totalProducts}`,
+		);
 
 		// Создаем Set объекты для переиспользования
 		const setBrands = new Set<string>();
@@ -229,7 +260,9 @@ ${AvitoService.STATIC_DESCRIPTION}`;
 			global.gc();
 		}
 
-		this.logger.log(`Обработано ${totalProcessed} объявлений`);
+		this.logger.log(
+			`Обработано ${totalProcessed} объявлений (${Math.round(((offset + productPrices.length) / totalProducts) * 100)}%)`,
+		);
 
 		// Рекурсивный вызов для следующего батча
 		await this.processBatch(
@@ -239,6 +272,7 @@ ${AvitoService.STATIC_DESCRIPTION}`;
 			fileName,
 			csvHeader,
 			totalProcessed,
+			totalProducts,
 		);
 	}
 
@@ -284,7 +318,7 @@ ${AvitoService.STATIC_DESCRIPTION}`;
 				)
 				.join('\n') + '\n';
 
-		// Записываем в файл
+		// Записываем в файл (appendFile всегда добавляет в конец)
 		await fs.promises.appendFile(fileName, csvContent, 'utf-8');
 	}
 

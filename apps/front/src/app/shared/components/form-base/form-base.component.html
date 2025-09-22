@@ -224,15 +224,10 @@
 		>
 			{{ config.resetButtonText || 'Сбросить' }}
 		</lib-button>
-
-		<lib-button
-			type="primary"
-			(buttonClicked)="onSubmit()"
-			[disabled]="
-				isFormInvalid() || isSubmittingValue() || loading || isAnyFieldLoadingValue()
-			"
-			class="action-button submit-button"
-		>
+		<!--        [disabled]="-->
+		<!--        isFormInvalid() || isSubmittingValue() || loading || isAnyFieldLoadingValue()-->
+		<!--        "-->
+		<lib-button type="primary" (buttonClicked)="onSubmit()" class="action-button submit-button">
 			{{ config.submitButtonText || (isEditMode ? 'Сохранить изменения' : 'Создать') }}
 		</lib-button>
 	</div>

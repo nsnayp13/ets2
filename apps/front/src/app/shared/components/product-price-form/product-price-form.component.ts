@@ -98,9 +98,9 @@ interface GetProductPriceResponse {
 							(templateInit)="onTemplateInit($event)"
 						>
 							<div *ngIf="template" class="flexfullwh flex-col">
-								<p-divider align="left">
-									<b>Основные настройки</b>
-								</p-divider>
+								<!--								<p-divider align="left">-->
+								<!--									<b>Основные настройки</b>-->
+								<!--								</p-divider>-->
 								<div class="flex flex-row gap-2">
 									<ng-container
 										*ngTemplateOutlet="template; context: { $implicit: 'name' }"

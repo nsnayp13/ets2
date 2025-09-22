@@ -1,6 +1,7 @@
-import { Entity, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
+import { Entity, ManyToOne, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
 import { EmailUploadEntity } from './email-upload.entity';
 import { EmailUploadStatus } from '../enums/email-upload-status.enum';
+import { PriceListEntity } from '../pricelist/price-list.entity';
 
 @Entity({
 	schema: 'public',
@@ -17,7 +18,7 @@ export class EmailUploadInformationEntity {
 	originalRowNumber: number;
 
 	@Property({ columnType: 'varchar(255)', nullable: false })
-	from: string;
+	fromAddress: string;
 
 	@Property({ columnType: 'varchar(500)', nullable: false })
 	filename: string;
@@ -43,4 +44,7 @@ export class EmailUploadInformationEntity {
 
 	@Property({ length: 6, defaultRaw: 'now()', fieldName: 'dm' })
 	dateUpdate: Date;
+
+	@ManyToOne({ entity: () => PriceListEntity, nullable: true, fieldName: 'pricelist_id' })
+	pricelist?: PriceListEntity | null;
 }

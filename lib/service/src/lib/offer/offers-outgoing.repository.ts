@@ -40,4 +40,9 @@ export class OffersOutgoingRepository extends EntityRepository<OffersOutgoingEnt
 			},
 		);
 	}
+
+	// Метод для подсчета общего количества записей
+	async getAvitoPriceProductsCount(): Promise<number> {
+		return this.count({ priceList: { id: 1575 } });
+	}
 }

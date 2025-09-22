@@ -107,6 +107,15 @@ export class PriceListEntity {
 	@OneToOne(() => DocumentOnecEntity, { nullable: true, fieldName: 'base_document_id' })
 	documentOnec?: DocumentOnecEntity | null;
 
+	@Property({ columnType: 'text[]', nullable: true })
+	autoLoadingFormulas?: string[];
+
+	@Property({ columnType: 'varchar(255)', nullable: true })
+	autoLoadingEmail?: string;
+
+	@Property({ columnType: 'boolean', nullable: true, default: false })
+	autoLoadingEnabled?: boolean;
+
 	// @ManyToOne({
 	//     entity: () => Warehouse, nullable:
 	//       true

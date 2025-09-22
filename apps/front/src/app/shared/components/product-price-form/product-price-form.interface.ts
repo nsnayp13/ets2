@@ -1,5 +1,4 @@
-export interface ProductData {
-	id: number;
+export interface FormulaData {
 	title: string;
 }
 
@@ -15,6 +14,7 @@ export interface ProductPriceFormData {
 	currency_value: number | null;
 	currency_id: string | null;
 	type: string;
+	formulas: FormulaData[];
 }
 
 export interface PartnerOption {

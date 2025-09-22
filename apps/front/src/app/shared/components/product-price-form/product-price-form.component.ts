@@ -170,6 +170,14 @@ interface GetProductPriceResponse {
 										*ngTemplateOutlet="template; context: { $implicit: 'type' }"
 									></ng-container>
 								</div>
+								<div class="form-row">
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'formulas' }
+										"
+									></ng-container>
+								</div>
 							</div>
 						</ets-form-base>
 					</p-scrollpanel>
@@ -328,6 +336,7 @@ export class ProductPriceFormComponent implements OnInit {
 			currency_value: graphqlData.currency_value || null,
 			currency_id: graphqlData.currency_id || null,
 			type: graphqlData.type || '',
+			formulas: [],
 		};
 	}
 

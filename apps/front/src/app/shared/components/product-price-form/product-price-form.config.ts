@@ -1,11 +1,12 @@
 import { TypedFormConfig } from '../form-base/form-builder.interface';
-import { ProductPriceFormData, ProductData } from './product-price-form.interface';
+import { FormulaData, ProductPriceFormData } from './product-price-form.interface';
 import {
 	createFormConfig,
 	createStringField,
 	createNumberField,
 	createConstraintField,
 	createCallbackConstraintField,
+	createArrayField,
 } from '../form-base/form-config.helper';
 import {
 	PARTNERS_SEARCH_GQL_CONFIG,
@@ -66,24 +67,13 @@ const getPartnerByIdCallback = async (
 };
 
 // Конфигурация для продукта
-export const ProductFormConfig: TypedFormConfig<ProductData> = createFormConfig({
-	id: createNumberField('ID', { disabled: true }),
-	title: createStringField('Название продукта', {
-		placeholder: 'Введите название продукта',
+export const FormulaFormConfig: TypedFormConfig<FormulaData> = createFormConfig({
+	title: createStringField('Формула', {
+		placeholder: 'Введите формулу',
 		required: true,
 		minLength: 2,
 		maxLength: 255,
 	}),
-	partner_id: createCallbackConstraintField(
-		'Партнер',
-		searchPartnersCallback,
-		getPartnerByIdCallback,
-		{
-			placeholder: 'Введите название партнера для поиска',
-			required: true,
-			minSearchLength: 1,
-		},
-	),
 });
 
 // Основная конфигурация с массивами
@@ -162,4 +152,10 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 			required: true,
 		},
 	),
+
+	formulas: createArrayField('Формулы рассчета цен', FormulaFormConfig, {
+		placeholder: 'Добавить формулу',
+		required: false,
+		displayItemCallback: (item: FormulaData) => item.title || 'Без формул',
+	}),
 });

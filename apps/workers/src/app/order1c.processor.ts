@@ -207,9 +207,14 @@ export class Order1cProcessor extends WorkerHost {
 			Товары: items,
 		};
 		this.logger.debug(orderOdata);
+
+		job.log(`orderOdata: ${JSON.stringify(orderOdata)}`);
+
 		const send = await this.odataBuilderService
 			.getRepository<Document_ЗаказКлиента>(ODATA_REPO.Document_ЗаказКлиента)
 			.create(orderOdata);
+
+		job.log(`result: ${JSON.stringify(send)}`);
 
 		await this.odataBuilderService
 			.getRepository<Document_ЗаказКлиента>(ODATA_REPO.Document_ЗаказКлиента)

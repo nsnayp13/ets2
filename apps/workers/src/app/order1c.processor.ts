@@ -139,7 +139,7 @@ export class Order1cProcessor extends WorkerHost {
 				ВариантОбеспечения: 'НеТребуется',
 				Склад_Key: department.warehouse?.uuid,
 				СуммаСНДС: 1,
-				ЕТС_ИдентификаторСтрокиСайта: `site-${item.id}`,
+				ЕТС_IDСайта: `site-${item.id}`,
 			}),
 		);
 
@@ -184,7 +184,7 @@ export class Order1cProcessor extends WorkerHost {
 				ВариантОбеспечения: 'НеТребуется',
 				Склад_Key: department.warehouse?.uuid,
 				СуммаСНДС: item.qty * price,
-				ЕТС_ИдентификаторСтрокиСайта: `site-${item.id}`,
+				ЕТС_IDСайта: `site-${item.id}`,
 			});
 		}
 		this.logger.debug(` user.employeOnec?.uuid  ${user.employeOnec?.uuid}`);

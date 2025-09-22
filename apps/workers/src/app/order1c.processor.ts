@@ -139,6 +139,7 @@ export class Order1cProcessor extends WorkerHost {
 				ВариантОбеспечения: 'НеТребуется',
 				Склад_Key: department.warehouse?.uuid,
 				СуммаСНДС: 1,
+				ЕТС_ИдентификаторСтрокиСайта: `site-${item.id}`,
 			}),
 		);
 
@@ -183,6 +184,7 @@ export class Order1cProcessor extends WorkerHost {
 				ВариантОбеспечения: 'НеТребуется',
 				Склад_Key: department.warehouse?.uuid,
 				СуммаСНДС: item.qty * price,
+				ЕТС_ИдентификаторСтрокиСайта: `site-${item.id}`,
 			});
 		}
 		this.logger.debug(` user.employeOnec?.uuid  ${user.employeOnec?.uuid}`);
@@ -195,7 +197,7 @@ export class Order1cProcessor extends WorkerHost {
 			Партнер_Key: contractorOdata.Партнер_Key,
 			Организация_Key: GuidETS,
 			Подразделение_Key: department?.uid1c,
-			Менеджер_Key: user.employeOnec?.uuid ?? '95e1f4c6-cf50-11ee-9458-00155d0a0c11',
+			Менеджер_Key: user.employeOnec?.uuid ?? this.odataBuilderService.guidConst.adminUser,
 			DeletionMark: false,
 			ЕТС_НомерЗаказаКлиентаНаСайте: order.id.toString(),
 			ЕТС_ДатаЗаказаНаСайте: this.formatDateFor1C(order.dateCreate),

@@ -303,49 +303,61 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				infoEntity.status = EmailUploadStatus.PROCESSING;
 				infoEntity.jobId = this.currentJob?.id?.toString() ?? jobId ?? null;
 				infoEntity.validRows = jsonMapped.length;
-				infoEntity.chatgptAttempts = usedChatGpt ? chatgptAttempts : null;
+				// chatgptAttempts будет установлен после выполнения всех попыток
 
 				await this.em.persistAndFlush(infoEntity);
 
-				if (mapped.length > 0) {
-					const sql = `
-					with payload as (
-						select t.brand_code, t.oem_code, t.qty, t.price, t.name
-						from json_to_recordset(?::json) as t(
-							brand_code text, oem_code text, qty numeric, price numeric, name text
-						)
-					),
-					batch as (
-						select row_number() over () as idx, brand_code, oem_code, qty, price, name from payload
-					)
-					insert into public.email_upload (qty, price, name, email_upload_information_id, product_id)
-					select distinct on (b.idx)
-						coalesce(floor(b.qty), 0)::bigint,
-						coalesce(b.price, 0::numeric),
-						b.name,
-						${infoEntity.id},
-						p.id
-					from batch b
-					left join prdt.brand br on upper(trim(br.code)) = upper(trim(b.brand_code))
-					left join prdt.brand brm on brm.id = coalesce(br.main_id, br.id)
-					left join prdt.product p on (p.brand_id = brm.id or p.brand_id = br.id)
-						and regexp_replace(upper(p.oem), '[^0-9A-ZА-ЯЁ]', '', 'g') = b.oem_code
-					where p.id is not null
-					order by b.idx, p.id
-					returning product_id`;
+				let matchedRows = 0;
 
+				// SQL-запрос для вставки данных в email_upload
+				const insertSql = `
+				with payload as (
+					select t.brand_code, t.oem_code, t.qty, t.price, t.name
+					from json_to_recordset(?::json) as t(
+						brand_code text, oem_code text, qty numeric, price numeric, name text
+					)
+				),
+				batch as (
+					select row_number() over () as idx, brand_code, oem_code, qty, price, name from payload
+				)
+				insert into public.email_upload (qty, price, name, email_upload_information_id, product_id)
+				select distinct on (b.idx)
+					coalesce(floor(b.qty), 0)::bigint,
+					coalesce(b.price, 0::numeric),
+					b.name,
+					${infoEntity.id},
+					p.id
+				from batch b
+				left join prdt.brand br on upper(trim(br.code)) = upper(trim(b.brand_code))
+				left join prdt.brand brm on brm.id = coalesce(br.main_id, br.id)
+				left join prdt.product p on (p.brand_id = brm.id or p.brand_id = br.id)
+					and regexp_replace(upper(p.oem), '[^0-9A-ZА-ЯЁ]', '', 'g') = b.oem_code
+				where p.id is not null
+				order by b.idx, p.id
+				returning product_id`;
+
+				if (mapped.length > 0) {
 					const inserted = (await this.em
 						.getConnection()
-						.execute(sql, [JSON.stringify(mapped)])) as Array<{
+						.execute(insertSql, [JSON.stringify(mapped)])) as Array<{
 						product_id: number | null;
 					}>;
-					let matchedRows = inserted.filter(r => r.product_id != null).length;
+					matchedRows = inserted.filter(r => r.product_id != null).length;
+				}
 
-					// Если совпадений 0 и индексы пришли от ChatGPT — сделаем до 4 дополнительных попыток
-					if (matchedRows === 0 && usedChatGpt) {
-						const previous: ColumnIndexes[] = [indexes];
-						for (let attempt = 1; attempt <= 4; attempt += 1) {
+				// Если совпадений 0 и индексы пришли от ChatGPT — сделаем до 4 дополнительных попыток
+				// Выполняем повторные попытки только если есть данные для вставки
+				if (matchedRows === 0 && usedChatGpt && mapped.length > 0) {
+					const previous: ColumnIndexes[] = [indexes];
+					const maxRetries = Math.min(4, 5 - chatgptAttempts); // Ограничиваем общее количество попыток
+
+					for (let attempt = 1; attempt <= maxRetries; attempt += 1) {
+						try {
 							chatgptAttempts++;
+							this.logger.debug(
+								`ChatGPT retry attempt ${attempt}/${maxRetries} for ${finalName}`,
+							);
+
 							const result = await this.chatGptColumnDetectorService.detectIndexes(
 								sampledCsvForGpt,
 								previous,
@@ -367,37 +379,38 @@ export class EmailAttachmentProcessor extends WorkerHost {
 
 							const insertedRetry = (await this.em
 								.getConnection()
-								.execute(sql, [JSON.stringify(remapped)])) as Array<{
+								.execute(insertSql, [JSON.stringify(remapped)])) as Array<{
 								product_id: number | null;
 							}>;
 							matchedRows = insertedRetry.filter(r => r.product_id != null).length;
 							if (matchedRows > 0) {
 								indexes = nextIndexes;
+								this.logger.log(
+									`ChatGPT retry success on attempt ${attempt} for ${finalName}: ${matchedRows} matches`,
+								);
 								break;
 							}
+						} catch (retryError) {
+							this.logger.warn(
+								`ChatGPT retry attempt ${attempt} failed for ${finalName}: ${(retryError as Error).message}`,
+							);
+							// Продолжаем с следующей попыткой
 						}
 					}
-					results.push({
-						email,
-						filepath: absFilePath,
-						columnIndexes: indexes,
-						originalRows: originalRowsCount,
-						jsonRows: jsonMapped.length,
-						matchedRows,
-						chatgptPrompt,
-					});
-				} else {
-					// Нет данных для вставки, но EmailUploadInformationEntity уже создан
-					results.push({
-						email,
-						filepath: absFilePath,
-						columnIndexes: indexes,
-						originalRows: originalRowsCount,
-						jsonRows: 0,
-						matchedRows: 0,
-						chatgptPrompt,
-					});
 				}
+
+				// Устанавливаем chatgptAttempts после выполнения всех попыток
+				infoEntity.chatgptAttempts = usedChatGpt ? chatgptAttempts : null;
+
+				results.push({
+					email,
+					filepath: absFilePath,
+					columnIndexes: indexes,
+					originalRows: originalRowsCount,
+					jsonRows: jsonMapped.length,
+					matchedRows,
+					chatgptPrompt,
+				});
 
 				// Обновляем статус на SUCCESS после успешной обработки
 				if (infoEntity) {

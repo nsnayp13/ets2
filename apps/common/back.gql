@@ -169,11 +169,22 @@ type ContractorOutput {
 }
 
 input CreatePricelistDto {
+  autoLoadingEmail: String
+  autoLoadingEnabled: Boolean
+  autoLoadingFormulas: [String!]
   coef: Float!
+  currencyId: String!
   deliveryDays: Int!
+  deliveryProb: Int
+  deliveryProbId: Int
+  minSum: String
+  multiplicitySaleTemplateId: Int!
   name: String!
   partnerId: Int!
-  status: String
+  priceCode1c: String
+  status: String!
+  trusted: Boolean
+  type: Int!
   updateDays: Int
 }
 
@@ -444,6 +455,9 @@ type Partner {
 }
 
 type PriceListModel {
+  autoLoadingEmail: String
+  autoLoadingEnabled: Boolean
+  autoLoadingFormulas: [String!]
   coef: Float!
   currencyId: String!
   dateCreate: String
@@ -645,12 +659,23 @@ enum StockType {
 }
 
 input UpdatePricelistDto {
+  autoLoadingEmail: String
+  autoLoadingEnabled: Boolean
+  autoLoadingFormulas: [String!]
   coef: Float
+  currencyId: String
   deliveryDays: Int
+  deliveryProb: Int
+  deliveryProbId: Int
   id: Int!
+  minSum: String
+  multiplicitySaleTemplateId: Int
   name: String
   partnerId: Int
+  priceCode1c: String
   status: String
+  trusted: Boolean
+  type: Int
   updateDays: Int
 }
 

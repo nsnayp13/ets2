@@ -1,3 +1,9 @@
+// Enums
+export * from './enums/email-upload-status.enum';
+
+// Telegram module
+export * from './telegram/send-telegram-message.dto';
+
 // Account module
 
 export * from './account/account-base.model';
@@ -227,7 +233,7 @@ export * from './pricelist/price-list.model';
 export * from './pricelist/price-list.service';
 export * from './pricelist/create-pricelist.dto';
 export * from './pricelist/update-pricelist.dto';
-export * from './pricelist/base-pricelist.dto';
+
 export * from './testEntity/price-type.entity';
 
 // Bonus module

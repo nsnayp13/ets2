@@ -25,6 +25,19 @@ export class LoyaltyService {
 		private loyaltyBrandRateRepo: EntityRepository<LoyaltyBrandRateEntity>,
 	) {}
 
+	async findLoyaltyOrder(orderId: number): Promise<LoyaltyProductOrderEntity[]> {
+		return this.em.find(
+			LoyaltyProductOrderEntity,
+			{ order: { id: orderId } },
+			{
+				populate: [
+					'loyaltyProductParam.product.brand',
+					'loyaltyProductParam.product.product1c',
+				],
+			},
+		);
+	}
+
 	/**
 	 * Проверяет наличие активной программы лояльности для компании клиента
 	 */

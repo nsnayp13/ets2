@@ -43,4 +43,7 @@ export class OrderEntity {
 
 	@OneToMany(() => ItemEntity, (i: ItemEntity) => i.order)
 	items = new Collection<ItemEntity>(this);
+
+	@Property({ columnType: 'uuid', nullable: false, fieldName: 'idref_1c' })
+	uuid!: string;
 }

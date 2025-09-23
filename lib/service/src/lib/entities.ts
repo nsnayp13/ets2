@@ -14,6 +14,7 @@ import { ContactEntity } from './entity/contact.entity';
 import { ContactPhoneEntity } from './entity/contact-phone.entity';
 import { DepartmentEntity } from './entity/department.entity';
 import { BrandEntity } from './testEntity/brand.entity';
+import { Brand1cEntity } from './testEntity/brand-1c.entity';
 import { PartnerEntity } from './department/partner.entity';
 import { ProductEntity } from './product/product.entity';
 import { Product1cEntity } from './product/product-1c.entity';
@@ -82,6 +83,11 @@ import { WarehouseEntity } from './alfa-avto/warehouse.entity';
 import { PriceListEntity } from './pricelist/price-list.entity';
 import { PriceTypeEntity } from './testEntity/price-type.entity';
 import { MultiplicitySaleTemplateEntity } from './testEntity/multiplicity-sale-template.entity';
+import { EmailUploadInformationEntity } from './entity/email-upload-information.entity';
+import { EmailUploadEntity } from './entity/email-upload.entity';
+import { EmployeOnecEntity } from './entity/employe-onec.entity';
+import { DocumentOnecEntity } from './entity/document-onec.entity';
+import { EmailWatcherStateEntity } from './entity/email-watcher-state.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -89,6 +95,7 @@ export const ALL_ENTITIES = [
 	UserEntity,
 	UserExtEntity,
 	ContractorEntity,
+	Brand1cEntity,
 	ClientEntity,
 	AddressEntity,
 	ClientAddressEntity,
@@ -168,4 +175,9 @@ export const ALL_ENTITIES = [
 	PriceListEntity,
 	PriceTypeEntity,
 	MultiplicitySaleTemplateEntity,
+	EmployeOnecEntity,
+	DocumentOnecEntity,
+	EmailUploadInformationEntity,
+	EmailUploadEntity,
+	EmailWatcherStateEntity,
 ];

@@ -12,6 +12,12 @@ export type ColumnIndexes = {
 	price: number;
 };
 
+export type ColumnDetectionResult = {
+	indexes: ColumnIndexes;
+	error?: string;
+	prompt?: string;
+};
+
 @Injectable()
 export class ChatGptColumnDetectorService {
 	private readonly logger = new Logger(ChatGptColumnDetectorService.name);
@@ -42,13 +48,34 @@ export class ChatGptColumnDetectorService {
 		return new HttpsProxyAgent(address);
 	}
 
-	async detectIndexes(sampleCsvContent: string): Promise<ColumnIndexes> {
-		// Отправляем компактный промпт с образцом первых 50 строк CSV
+	async detectIndexes(
+		sampleCsvContent: string,
+		previousFailures?: ReadonlyArray<ColumnIndexes>,
+	): Promise<ColumnDetectionResult> {
 		const system =
 			'Ты помощник по точному распознаванию колонок CSV. Верни ТОЛЬКО JSON с индексами столбцов: {"article":number,"brand":number,"name":number,"qty":number,"price":number}. Индексы нумеруются с 0. Без комментариев.';
 		const user =
-			'Определи точные индексы колонок по образцу CSV (разделитель ";") Запятая не является разделителем. CSV:\n' +
-			sampleCsvContent;
+			'В CSV файле находится список автозапчастей от поставщиков. Определить нужно артикул, бренд, название детали, количество, цену.' +
+			'Определи точные индексы колонок по образцу CSV (разделитель ";"). Запятая не является разделителем. Возвращайся к другим индексам, если ранее предложенные оказались неверными.' +
+			' Если передан список нерабочих наборов индексов, не предлагай их снова.' +
+			' CSV:\n' +
+			sampleCsvContent +
+			(previousFailures && previousFailures.length > 0
+				? '\nУже предлагались и оказались неверными такие наборы индексов (не повторяй их): ' +
+					previousFailures
+						.map(p =>
+							JSON.stringify({
+								article: p.article,
+								brand: p.brand,
+								name: p.name,
+								qty: p.qty,
+								price: p.price,
+							}),
+						)
+						.join(' | ')
+				: '');
+
+		const fullPrompt = `System: ${system}\n\nUser: ${user}`;
 
 		try {
 			const resp = await this.http.post('/chat/completions', {
@@ -62,11 +89,19 @@ export class ChatGptColumnDetectorService {
 			});
 			const content: string = resp.data?.choices?.[0]?.message?.content ?? '{}';
 			const parsed = JSON.parse(content) as Partial<ColumnIndexes>;
-			return this.normalize(parsed);
+			return {
+				indexes: this.normalize(parsed),
+				prompt: fullPrompt,
+			};
 		} catch (e) {
-			this.logger.error(`ChatGPT detect failed: ${(e as Error).message}`);
+			const errorMsg = `ChatGPT detect failed: ${(e as Error).message}`;
+			this.logger.error(errorMsg);
 			// Возвращаем дефолты, чтобы пайплайн не падал
-			return { article: 0, brand: 1, name: 2, qty: 3, price: 4 };
+			return {
+				indexes: { article: 0, brand: 1, name: 2, qty: 3, price: 4 },
+				error: errorMsg,
+				prompt: fullPrompt,
+			};
 		}
 	}
 

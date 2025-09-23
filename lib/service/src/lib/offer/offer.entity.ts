@@ -28,8 +28,8 @@ export class OfferEntity {
 	@Property({ columnType: 'numeric', nullable: false })
 	price: number;
 
-	// @Property({columnType: 'numeric', nullable: true})
-	// cost ?: string;
+	@Property({ columnType: 'numeric', nullable: true })
+	cost?: string;
 
 	@Property({ nullable: false })
 	rest: number;

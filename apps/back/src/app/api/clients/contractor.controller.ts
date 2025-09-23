@@ -1,23 +1,16 @@
-import { ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Body, Controller, Post } from '@nestjs/common';
 import { ContractorService, ContractorFilterDto } from '@ets/service';
+import { ContractorSwagger } from './swagger/contractor.swagger';
 
 // import { RealizationFilterDto } from './realization.filter.dto';
 // import { ContractorService } from '../client/contractor.service';
 
-@ApiTags('Contractor')
+@ContractorSwagger.controller()
 @Controller('contractor')
 export class ContractorController {
 	constructor(private contractorService: ContractorService) {}
 
-	@ApiResponse({
-		status: 200,
-		description: 'filter',
-		schema: {
-			type: 'object',
-			additionalProperties: true,
-		},
-	})
+	@ContractorSwagger.filter()
 	@Post('filter')
 	async filter(@Body() filter: ContractorFilterDto): Promise<any> {
 		return await this.contractorService.filter(filter);

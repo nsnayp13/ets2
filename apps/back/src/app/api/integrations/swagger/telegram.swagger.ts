@@ -2,6 +2,8 @@ import { applyDecorators } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 
 export const TelegramSwagger = {
+	controller: () => applyDecorators(ApiTags('telegram'), ApiBearerAuth()),
+
 	sendMessage: () =>
 		applyDecorators(
 			ApiOperation({
@@ -27,6 +29,4 @@ export const TelegramSwagger = {
 				},
 			}),
 		),
-
-	controller: () => applyDecorators(ApiTags('telegram'), ApiBearerAuth()),
 };

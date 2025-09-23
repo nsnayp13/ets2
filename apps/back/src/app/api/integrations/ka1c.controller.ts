@@ -1,25 +1,14 @@
 import { Controller, Get, Param, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ContractorService } from '@ets/service';
-import { AuthGuard } from '../guards/auth.guard';
+import { AuthGuard } from '../../guards/auth.guard';
+import { Ka1cSwagger } from './swagger/ka1c.swagger';
 
-@ApiTags('1C')
+@Ka1cSwagger.controller()
 @Controller('1c')
 export class Ka1cController {
 	constructor(private contractorService: ContractorService) {}
 
-	@ApiResponse({
-		status: 200,
-		description: 'Поиск адресов клиентов по коду контрагента',
-		type: String,
-		isArray: true,
-	})
-	@ApiParam({
-		name: 'uid1c',
-		type: String, // или UserID, если тип это именно ID
-		description: 'uuid 1c контрагента',
-	})
-	@ApiBearerAuth()
+	@Ka1cSwagger.address()
 	@UseGuards(AuthGuard)
 	@Get('contractor/:uid1c/address')
 	async address(@Param() params: { uid1c: 'string' }): Promise<string[]> {
@@ -28,18 +17,7 @@ export class Ka1cController {
 		return addresses.map(address => address.addressCustom ?? address.addressString);
 	}
 
-	@ApiBearerAuth()
-	@ApiResponse({
-		status: 200,
-		description: 'Поиск номеров телефонов клиентов по коду контрагента',
-		type: String,
-		isArray: true,
-	})
-	@ApiParam({
-		name: 'uid1c',
-		type: String, // или UserID, если тип это именно ID
-		description: 'uuid 1c контрагента',
-	})
+	@Ka1cSwagger.phone()
 	@UseGuards(AuthGuard)
 	@Get('contractor/:uid1c/contact')
 	async phone(@Param() params: { uid1c: 'string' }): Promise<string[]> {

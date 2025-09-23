@@ -1,32 +1,21 @@
 import { Body, Controller, Post, HttpStatus, Res } from '@nestjs/common';
-import { ApiTags, ApiBody, ApiResponse } from '@nestjs/swagger';
 import { EventDto, EventSubject } from '@ets/service';
-import { EventService } from '../event/event.service';
+import { EventService } from '../../../event/event.service';
+import { EventSwagger } from './swagger/event.swagger';
 
-@ApiTags('events')
+@EventSwagger.controller()
 @Controller('event')
 export class EventController {
 	constructor(private readonly eventService: EventService) {}
 
-	@ApiResponse({
-		status: 201,
-		description: 'Событие успешно обработано',
-		type: EventDto,
-	})
-	@ApiResponse({
-		status: 400,
-		description: 'Ошибка валидации данных',
-	})
-	@ApiBody({
-		type: EventDto,
-		description: 'Данные события для обработки',
-	})
+	@EventSwagger.catch()
 	@Post('catch')
 	async catch(@Body() eventDto: EventDto, @Res() res) {
 		const result = await this.eventService.processEvent(eventDto);
 		res.status(HttpStatus.CREATED).json(result);
 	}
 
+	@EventSwagger.megafon()
 	@Post('megafon')
 	async megafon(@Body() data: any, @Res() res) {
 		if (data?.cmd === 'history') {
@@ -41,6 +30,7 @@ export class EventController {
 		}
 	}
 
+	@EventSwagger.asterisk()
 	@Post('asterisk')
 	async asterisk(@Body() data: any) {
 		const eventDto: EventDto = {

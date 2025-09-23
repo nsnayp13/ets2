@@ -1,5 +1,5 @@
-import { ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Controller, Get, Param } from '@nestjs/common';
+import { ProductSwagger } from './swagger/product.swagger';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository, EntityManager, raw } from '@mikro-orm/postgresql';
 import {
@@ -31,7 +31,7 @@ export type ProductFind = {
 	total: number;
 };
 
-@ApiTags('product')
+@ProductSwagger.controller()
 @Controller('product')
 export class ProductController {
 	constructor(
@@ -51,12 +51,7 @@ export class ProductController {
 		@InjectRepository(CallEntity) private callRepo: EntityRepository<CallEntity>,
 	) {}
 
-	@ApiResponse({
-		status: 200,
-		description: 'findUnsaled',
-		type: String,
-		isArray: true,
-	})
+	@ProductSwagger.findUnsaled()
 	@Get('findUnsaled')
 	async findUnsaled(): Promise<any> {
 		const period = {
@@ -145,17 +140,7 @@ export class ProductController {
 		return data;
 	}
 
-	@ApiResponse({
-		status: 200,
-		description: 'Поиск товаров по артикулу (oem)',
-		type: String,
-		isArray: true,
-	})
-	@ApiParam({
-		name: 'article',
-		type: String,
-		description: 'Артикул товара (oem)',
-	})
+	@ProductSwagger.findByArticle()
 	@Get('product/find/:article')
 	async address(@Param() params: { article: string }): Promise<any> {
 		const accountId = 4225;

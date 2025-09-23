@@ -1,5 +1,4 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
-import { ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
 	UserExtMapper,
 	UserExtService,
@@ -8,9 +7,10 @@ import {
 	UserExtDto,
 } from '@ets/service';
 import { UserExtResponse } from '@ets/types';
-import { AuthGuard } from '../guards/auth.guard';
+import { AuthGuard } from '../../guards/auth.guard';
+import { UserExtSwagger } from './swagger/user-ext.swagger';
 
-@ApiTags('UserExt')
+@UserExtSwagger.controller()
 @Controller('user-ext')
 export class UserExtController {
 	constructor(
@@ -18,24 +18,15 @@ export class UserExtController {
 		private userExtMapper: UserExtMapper,
 	) {}
 
-	@ApiResponse({
-		status: 201,
-		description: 'Создать ext сотрудника',
-		type: CreateUserExtDto,
-	})
+	@UserExtSwagger.create()
 	@Post()
 	async create(@Body() createUserExtDto: CreateUserExtDto): Promise<UserExtResponse> {
 		const userExt = await this.userExtService.create(createUserExtDto);
 		return this.userExtMapper.entityToResponse(userExt);
 	}
 
+	@UserExtSwagger.findAll()
 	@UseGuards(AuthGuard)
-	@ApiResponse({
-		status: 200,
-		description: 'ext Сотрудники',
-		type: UserExtDto,
-		isArray: true,
-	})
 	@Get()
 	async findAll(): Promise<UserExtResponse[]> {
 		return (await this.userExtService.findAll()).map(userExt =>
@@ -43,36 +34,20 @@ export class UserExtController {
 		);
 	}
 
-	@ApiResponse({
-		status: 200,
-		description: 'ext Сотрудник по id',
-		type: UserExtDto,
-	})
-	@ApiParam({
-		name: 'id',
-		type: Number, // или UserID, если тип это именно ID
-		description: 'ID пользователя',
-	})
+	@UserExtSwagger.findOne()
 	@Get('/:id')
 	async user(@Param() params: Pick<UserExtDto, 'id'>): Promise<UserExtResponse> {
 		const userExt = await this.userExtService.findOne(params.id);
 		return this.userExtMapper.entityToResponse(userExt);
 	}
 
-	@ApiResponse({
-		status: 201,
-		description: 'Обновить ext сотрудника',
-		type: UpdateUserExtDto,
-	})
+	@UserExtSwagger.update()
 	@Put(':id')
 	update(@Param('id') id: number, @Body() updateUserExtDto: UpdateUserExtDto) {
 		return this.userExtService.update(id, updateUserExtDto);
 	}
 
-	@ApiResponse({
-		status: 201,
-		description: 'Удалить ext сотрудника',
-	})
+	@UserExtSwagger.delete()
 	@Delete(':id')
 	delete(@Param('id') id: number): Promise<boolean> {
 		return this.userExtService.delete(id);

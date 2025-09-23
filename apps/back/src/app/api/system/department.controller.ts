@@ -1,14 +1,14 @@
 import { Controller, Get } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { DepartmentService } from '@ets/service';
+import { DepartmentSwagger } from './swagger/department.swagger';
 
-@ApiTags('Department (Partner)')
+@DepartmentSwagger.controller()
 @Controller('department')
 export class DepartmentController {
 	constructor(private readonly departmentService: DepartmentService) {}
 
+	@DepartmentSwagger.findAll()
 	@Get()
-	@ApiOperation({ summary: 'Получить все подразделения' })
 	findAll() {
 		return this.departmentService.findAll();
 	}

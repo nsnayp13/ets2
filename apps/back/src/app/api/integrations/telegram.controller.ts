@@ -3,8 +3,8 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { BULL_JOBS_TELEGRAM, BULL_QUEUES } from '@ets/config';
 import { SendTelegramMessageDto } from '@ets/service';
-import { AuthGuard } from '../guards/auth.guard';
-import { TelegramSwagger } from './telegram/telegram.swagger';
+import { AuthGuard } from '../../guards/auth.guard';
+import { TelegramSwagger } from './swagger/telegram.swagger';
 
 export interface TelegramMessage {
 	userId: number;

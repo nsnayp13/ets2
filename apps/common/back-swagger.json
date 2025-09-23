@@ -48,6 +48,7 @@
             }
           }
         },
+        "summary": "Вход в систему",
         "tags": [
           "auth"
         ]
@@ -70,9 +71,17 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Токен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
+        "summary": "Регистрация пользователя",
         "tags": [
           "auth"
         ]
@@ -83,8 +92,21 @@
         "operationId": "AuthController_refresh",
         "parameters": [],
         "responses": {
-          "201": {
-            "description": ""
+          "200": {
+            "description": "Новый токен доступа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accessToken": {
+                      "type": "string",
+                      "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -92,6 +114,7 @@
             "bearer": []
           }
         ],
+        "summary": "Обновить токен доступа",
         "tags": [
           "auth"
         ]
@@ -103,9 +126,31 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Заголовки залогированы в консоль",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Headers logged to console"
+                    },
+                    "accountId": {
+                      "type": "string",
+                      "example": "12345"
+                    },
+                    "allHeaders": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
           }
         },
+        "summary": "Тест заголовков",
         "tags": [
           "auth"
         ]
@@ -117,19 +162,45 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Сотрудники",
+            "description": "Список сотрудников",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/UserDto"
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "number"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "lastName": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      },
+                      "department": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "number"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
                   }
                 }
               }
             }
           }
         },
+        "summary": "Получить всех сотрудников",
         "tags": [
           "users"
         ]
@@ -149,9 +220,31 @@
         },
         "responses": {
           "201": {
-            "description": "Создать сотрудника"
+            "description": "Сотрудник успешно создан",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "lastName": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
+        "summary": "Создать нового сотрудника",
         "tags": [
           "users"
         ]
@@ -173,16 +266,42 @@
         ],
         "responses": {
           "200": {
-            "description": "Сотрудник по id",
+            "description": "Данные сотрудника",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserDto"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "lastName": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "department": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "number"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
           }
         },
+        "summary": "Получить сотрудника по ID",
         "tags": [
           "users"
         ]
@@ -204,16 +323,28 @@
         },
         "responses": {
           "201": {
-            "description": "Создать ext сотрудника",
+            "description": "Ext сотрудник успешно создан",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CreateUserExtDto"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number"
+                    },
+                    "userId": {
+                      "type": "number"
+                    },
+                    "extData": {
+                      "type": "object"
+                    }
+                  }
                 }
               }
             }
           }
         },
+        "summary": "Создать ext сотрудника",
         "tags": [
           "UserExt"
         ]
@@ -223,19 +354,31 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "ext Сотрудники",
+            "description": "Список ext сотрудников",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/UserExtDto"
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "number"
+                      },
+                      "userId": {
+                        "type": "number"
+                      },
+                      "extData": {
+                        "type": "object"
+                      }
+                    }
                   }
                 }
               }
             }
           }
         },
+        "summary": "Получить всех ext сотрудников",
         "tags": [
           "UserExt"
         ]
@@ -257,16 +400,28 @@
         ],
         "responses": {
           "200": {
-            "description": "ext Сотрудник по id",
+            "description": "Данные ext сотрудника",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserExtDto"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number"
+                    },
+                    "userId": {
+                      "type": "number"
+                    },
+                    "extData": {
+                      "type": "object"
+                    }
+                  }
                 }
               }
             }
           }
         },
+        "summary": "Получить ext сотрудника по ID",
         "tags": [
           "UserExt"
         ]
@@ -278,6 +433,7 @@
             "name": "id",
             "required": true,
             "in": "path",
+            "description": "ID пользователя",
             "schema": {
               "type": "number"
             }
@@ -295,16 +451,28 @@
         },
         "responses": {
           "201": {
-            "description": "Обновить ext сотрудника",
+            "description": "Ext сотрудник успешно обновлен",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UpdateUserExtDto"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number"
+                    },
+                    "userId": {
+                      "type": "number"
+                    },
+                    "extData": {
+                      "type": "object"
+                    }
+                  }
                 }
               }
             }
           }
         },
+        "summary": "Обновить ext сотрудника",
         "tags": [
           "UserExt"
         ]
@@ -316,6 +484,7 @@
             "name": "id",
             "required": true,
             "in": "path",
+            "description": "ID пользователя",
             "schema": {
               "type": "number"
             }
@@ -323,9 +492,17 @@
         ],
         "responses": {
           "201": {
-            "description": "Удалить ext сотрудника"
+            "description": "Ext сотрудник успешно удален",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
           }
         },
+        "summary": "Удалить ext сотрудника",
         "tags": [
           "UserExt"
         ]
@@ -337,19 +514,28 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Провайдеры",
+            "description": "Список провайдеров звонков",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/CreateCallProviderDto"
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "number"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    }
                   }
                 }
               }
             }
           }
         },
+        "summary": "Получить всех провайдеров звонков",
         "tags": [
           "call-provider"
         ]
@@ -371,7 +557,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Поиск адресов клиентов по коду контрагента",
+            "description": "Список адресов клиента",
             "content": {
               "application/json": {
                 "schema": {
@@ -389,6 +575,7 @@
             "bearer": []
           }
         ],
+        "summary": "Поиск адресов клиентов по коду контрагента",
         "tags": [
           "1C"
         ]
@@ -410,7 +597,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Поиск номеров телефонов клиентов по коду контрагента",
+            "description": "Список контактов с телефонами",
             "content": {
               "application/json": {
                 "schema": {
@@ -428,6 +615,7 @@
             "bearer": []
           }
         ],
+        "summary": "Поиск номеров телефонов клиентов по коду контрагента",
         "tags": [
           "1C"
         ]
@@ -439,19 +627,94 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "findUnsaled",
+            "description": "Список непроданных товаров с аналитикой",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "string"
+                    "type": "object",
+                    "properties": {
+                      "userId": {
+                        "type": "number"
+                      },
+                      "fullName": {
+                        "type": "string"
+                      },
+                      "calls": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "number"
+                            },
+                            "dateCreate": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "client": {
+                              "type": "number"
+                            },
+                            "company": {
+                              "type": "number"
+                            },
+                            "incoming": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      },
+                      "reals": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "number"
+                            },
+                            "dateCreate": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "sum": {
+                              "type": "number"
+                            },
+                            "client": {
+                              "type": "number"
+                            },
+                            "company": {
+                              "type": "number"
+                            }
+                          }
+                        }
+                      },
+                      "clientsSaleTotal": {
+                        "type": "number"
+                      },
+                      "clientCalledTotal": {
+                        "type": "number"
+                      },
+                      "clientCalledOutgoingTotal": {
+                        "type": "number"
+                      },
+                      "clientCalledOutgoingToSaleTotal": {
+                        "type": "number"
+                      },
+                      "clientsCallToSaleTotal": {
+                        "type": "number"
+                      },
+                      "clientsSaleWithoutCalls": {
+                        "type": "number"
+                      }
+                    }
                   }
                 }
               }
             }
           }
         },
+        "summary": "Найти непроданные товары",
         "tags": [
           "product"
         ]
@@ -473,19 +736,52 @@
         ],
         "responses": {
           "200": {
-            "description": "Поиск товаров по артикулу (oem)",
+            "description": "Список товаров с ценами и остатками",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "string"
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "number"
+                      },
+                      "productId": {
+                        "type": "number"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "brand": {
+                        "type": "string"
+                      },
+                      "crossGroupId": {
+                        "type": "number"
+                      },
+                      "price": {
+                        "type": "number"
+                      },
+                      "priceCalculated": {
+                        "type": "number"
+                      },
+                      "srok": {
+                        "type": "number"
+                      },
+                      "rest": {
+                        "type": "number"
+                      },
+                      "priceListId": {
+                        "type": "number"
+                      }
+                    }
                   }
                 }
               }
             }
           }
         },
+        "summary": "Поиск товаров по артикулу",
         "tags": [
           "product"
         ]
@@ -497,7 +793,6 @@
         "parameters": [],
         "requestBody": {
           "required": true,
-          "description": "Фильтр",
           "content": {
             "application/json": {
               "schema": {
@@ -508,19 +803,48 @@
         },
         "responses": {
           "201": {
-            "description": "Поиск предложений по фильтру",
+            "description": "Список найденных предложений",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "string"
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "number"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "price": {
+                        "type": "number"
+                      },
+                      "rest": {
+                        "type": "number"
+                      },
+                      "product": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "number"
+                          },
+                          "oem": {
+                            "type": "string"
+                          },
+                          "brand": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
                   }
                 }
               }
             }
           }
         },
+        "summary": "Поиск предложений по фильтру",
         "tags": [
           "offer"
         ]
@@ -550,13 +874,31 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ClientResponsibleReportResponseDto"
+                    "type": "object",
+                    "properties": {
+                      "userId": {
+                        "type": "number"
+                      },
+                      "userName": {
+                        "type": "string"
+                      },
+                      "newClients": {
+                        "type": "number"
+                      },
+                      "oldClients": {
+                        "type": "number"
+                      },
+                      "currentClients": {
+                        "type": "number"
+                      }
+                    }
                   }
                 }
               }
             }
           }
         },
+        "summary": "Отчет по ответственным менеджерам",
         "tags": [
           "Client"
         ]
@@ -587,7 +929,25 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Плановые показатели успешно обновлены",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number"
+                    },
+                    "plannedNew": {
+                      "type": "number"
+                    },
+                    "plannedOld": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Обновить плановые показатели",
@@ -612,7 +972,7 @@
         },
         "responses": {
           "200": {
-            "description": "filter",
+            "description": "Отфильтрованный список клиентов",
             "content": {
               "application/json": {
                 "schema": {
@@ -623,6 +983,7 @@
             }
           }
         },
+        "summary": "Фильтрация клиентов",
         "tags": [
           "Client"
         ]
@@ -644,7 +1005,7 @@
         },
         "responses": {
           "200": {
-            "description": "filter",
+            "description": "Отфильтрованный список реализаций",
             "content": {
               "application/json": {
                 "schema": {
@@ -655,6 +1016,7 @@
             }
           }
         },
+        "summary": "Фильтрация реализаций",
         "tags": [
           "Realization"
         ]
@@ -676,7 +1038,7 @@
         },
         "responses": {
           "200": {
-            "description": "filter",
+            "description": "Сводная информация по реализациям",
             "content": {
               "application/json": {
                 "schema": {
@@ -687,6 +1049,7 @@
             }
           }
         },
+        "summary": "Сводка по реализациям",
         "tags": [
           "Realization"
         ]
@@ -708,7 +1071,7 @@
         },
         "responses": {
           "200": {
-            "description": "filter",
+            "description": "Отфильтрованный список контрагентов",
             "content": {
               "application/json": {
                 "schema": {
@@ -719,6 +1082,7 @@
             }
           }
         },
+        "summary": "Фильтрация контрагентов",
         "tags": [
           "Contractor"
         ]
@@ -751,7 +1115,21 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/LoyaltyReportStatDto"
+                    "type": "object",
+                    "properties": {
+                      "period": {
+                        "type": "string"
+                      },
+                      "totalOrders": {
+                        "type": "number"
+                      },
+                      "totalAmount": {
+                        "type": "number"
+                      },
+                      "remainingStock": {
+                        "type": "number"
+                      }
+                    }
                   }
                 }
               }
@@ -770,7 +1148,31 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Продукты Wirksam получены"
+            "description": "Продукты Wirksam получены",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "number"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "price": {
+                        "type": "number"
+                      },
+                      "available": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -790,7 +1192,6 @@
         "parameters": [],
         "requestBody": {
           "required": true,
-          "description": "Данные события для обработки",
           "content": {
             "application/json": {
               "schema": {
@@ -801,19 +1202,13 @@
         },
         "responses": {
           "201": {
-            "description": "Событие успешно обработано",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EventDto"
-                }
-              }
-            }
+            "description": "Событие успешно обработано"
           },
           "400": {
             "description": "Ошибка валидации данных"
           }
         },
+        "summary": "Обработать событие",
         "tags": [
           "events"
         ]
@@ -824,10 +1219,14 @@
         "operationId": "EventController_megafon",
         "parameters": [],
         "responses": {
-          "201": {
-            "description": ""
+          "200": {
+            "description": "Событие обработано"
+          },
+          "204": {
+            "description": "Событие проигнорировано"
           }
         },
+        "summary": "Обработать событие от Мегафон",
         "tags": [
           "events"
         ]
@@ -838,10 +1237,11 @@
         "operationId": "EventController_asterisk",
         "parameters": [],
         "responses": {
-          "201": {
-            "description": ""
+          "200": {
+            "description": "Событие обработано"
           }
         },
+        "summary": "Обработать событие от Asterisk",
         "tags": [
           "events"
         ]
@@ -951,6 +1351,122 @@
         ]
       }
     },
+    "/api/lead": {
+      "post": {
+        "operationId": "LeadController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLeadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Создать лид",
+        "tags": [
+          "Lead"
+        ]
+      },
+      "get": {
+        "operationId": "LeadController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Получить все лиды",
+        "tags": [
+          "Lead"
+        ]
+      }
+    },
+    "/api/lead/{id}": {
+      "get": {
+        "operationId": "LeadController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Получить лид по ID",
+        "tags": [
+          "Lead"
+        ]
+      },
+      "patch": {
+        "operationId": "LeadController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLeadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Обновить лид",
+        "tags": [
+          "Lead"
+        ]
+      },
+      "delete": {
+        "operationId": "LeadController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Удалить лид",
+        "tags": [
+          "Lead"
+        ]
+      }
+    },
     "/metrics": {
       "get": {
         "operationId": "MetricsController_getMetrics",
@@ -1033,69 +1549,6 @@
           "departmentId"
         ]
       },
-      "UserDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "Иван"
-          },
-          "secondName": {
-            "type": "string",
-            "example": "Петрович"
-          },
-          "lastName": {
-            "type": "string",
-            "example": "Иванов"
-          },
-          "active": {
-            "type": "boolean",
-            "example": true
-          },
-          "departmentId": {
-            "type": "number",
-            "example": 1
-          },
-          "customerId": {
-            "type": "number",
-            "example": 1
-          },
-          "partnerId": {
-            "type": "number",
-            "example": "1"
-          },
-          "email": {
-            "type": "string",
-            "example": "mail@example.com"
-          },
-          "phoneWork": {
-            "type": "string",
-            "example": "+79998887766"
-          },
-          "showInListManager": {
-            "type": "boolean",
-            "example": true
-          },
-          "showInMonitor": {
-            "type": "boolean",
-            "example": false
-          },
-          "id": {
-            "type": "number",
-            "example": 1
-          },
-          "headId": {
-            "type": "number",
-            "example": "1"
-          }
-        },
-        "required": [
-          "name",
-          "lastName",
-          "active",
-          "id"
-        ]
-      },
       "UserCreateDto": {
         "type": "object",
         "properties": {
@@ -1172,33 +1625,6 @@
           "ext"
         ]
       },
-      "UserExtDto": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "number",
-            "example": "1"
-          },
-          "providerId": {
-            "type": "number",
-            "example": "1"
-          },
-          "ext": {
-            "type": "string",
-            "example": "1"
-          },
-          "id": {
-            "type": "number",
-            "example": 1
-          }
-        },
-        "required": [
-          "userId",
-          "providerId",
-          "ext",
-          "id"
-        ]
-      },
       "UpdateUserExtDto": {
         "type": "object",
         "properties": {
@@ -1219,18 +1645,6 @@
           "userId",
           "providerId",
           "ext"
-        ]
-      },
-      "CreateCallProviderDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "Провайдер"
-          }
-        },
-        "required": [
-          "name"
         ]
       },
       "OfferFilterDto": {
@@ -1261,278 +1675,6 @@
             "description": "Если параметр указан, то игнорирует priceListActive"
           }
         }
-      },
-      "ClientResponsibleReportResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "number"
-          },
-          "period": {
-            "format": "date-time",
-            "type": "string",
-            "description": "Дата начала периода"
-          },
-          "userId": {
-            "type": "number",
-            "description": "id пользователя"
-          },
-          "user": {
-            "type": "string",
-            "description": "Фамилия Имя пользователя"
-          },
-          "clientsNow": {
-            "type": "number",
-            "description": "Кол-во клиентов за которое сотрудник ответственен на текущий момент"
-          },
-          "clientsNew": {
-            "type": "number",
-            "description": "Кол-во \"новых\" клиентов"
-          },
-          "clientsNewOff": {
-            "type": "number",
-            "description": "Выполнение плана"
-          },
-          "clientsFDM": {
-            "type": "number",
-            "description": "Кол-во \"старых\" клиентов"
-          },
-          "clientsNewWithPotential": {
-            "type": "number",
-            "description": "Кол-во \"новых\" клиентов с установленным потенциалом на текущий момент"
-          },
-          "meetings": {
-            "type": "number",
-            "description": "Кол-во встреч по \"текущим\" клиентам этого сотрудника"
-          },
-          "meetingsOff": {
-            "type": "number",
-            "description": "Выполнение плана"
-          },
-          "callsClientsNew": {
-            "type": "number",
-            "description": "Кол-во \"новых\" клиентов с звонками от этого сотрудника в текущем месяце"
-          },
-          "callsClientsFDM": {
-            "type": "number",
-            "description": "Кол-во \"старых\" клиентов с звонками от этого сотрудника в текущем месяце на текущий момент"
-          },
-          "callsClientsFDMOff": {
-            "type": "number",
-            "description": "Выполнение плана"
-          },
-          "realizationClientsNew": {
-            "type": "number",
-            "description": "Кол-во \"новых\" клиентов с реализациями в текущем месяце на текущий момент"
-          },
-          "realizationClientsNewOff": {
-            "type": "number",
-            "description": "Выполнение плана"
-          },
-          "realizationClientsNewSum": {
-            "type": "number",
-            "description": "Сумма реализаций по \"новым\" клиентам"
-          },
-          "realizationClientsNowSum": {
-            "type": "number",
-            "description": "Сумма реализаций по \"всем\" клиентам"
-          },
-          "realizationClientsNewSumOff": {
-            "type": "number",
-            "description": "Выполнение плана"
-          },
-          "potentialPositive": {
-            "type": "number",
-            "description": "Сумма общего увелечения потенциала всех (и убывших) клиентов менеджера на данный момент"
-          },
-          "potentialPositiveOff": {
-            "type": "number",
-            "description": "Выполнение плана"
-          },
-          "potentialNegative": {
-            "type": "number",
-            "description": "Сумма общего уменьшения потенциала всех (и убывших) клиентов менеджера на данный момент"
-          },
-          "potentialNegativeOff": {
-            "type": "number",
-            "description": "Выполнение плана"
-          },
-          "potentialFDM": {
-            "type": "number",
-            "description": "Сумма всех потенциалов \"старых\" клиентов"
-          },
-          "potentialNow": {
-            "type": "number",
-            "description": "Сумма всех потенциалов \"текущих\" клиентов"
-          },
-          "potentialDiff": {
-            "type": "number",
-            "description": "Разница потенциалов с начала месяц. Текущие - старые"
-          },
-          "clientsNowUnfilled": {
-            "type": "number",
-            "description": "Количество текущих клиентов с незаполненной на 100% карточкой"
-          },
-          "clientsNowUnfilledOff": {
-            "type": "number",
-            "description": "Выполнение плана"
-          },
-          "potentialFill": {
-            "type": "number",
-            "description": "Процент соответствия потенциалов к суммам реализаций по \"текущим\" клиентам"
-          },
-          "potentialFillOff": {
-            "type": "number",
-            "description": "Выполнение плана"
-          },
-          "margin": {
-            "type": "number",
-            "description": "Процент наценки по реализациям по \"текущим\" клиентам"
-          },
-          "marginOff": {
-            "type": "number",
-            "description": "Выполнение плана"
-          },
-          "clientsNowPlan": {
-            "type": "number",
-            "description": "ПЛАН. Кол-во клиентов за которое сотрудник ответственен на текущий момент"
-          },
-          "clientsNewPlan": {
-            "type": "number",
-            "description": "ПЛАН. Кол-во \"новых\" клиентов"
-          },
-          "clientsFDMPlan": {
-            "type": "number",
-            "description": "ПЛАН. Кол-во \"старых\" клиентов"
-          },
-          "clientsNewWithPotentialPlan": {
-            "type": "number",
-            "description": "ПЛАН. Кол-во \"новых\" клиентов с установленным потенциалом на текущий момент"
-          },
-          "meetingsPlan": {
-            "type": "number",
-            "description": "ПЛАН. Кол-во встреч по \"текущим\" клиентам этого сотрудника"
-          },
-          "callsClientsNewPlan": {
-            "type": "number",
-            "description": "ПЛАН. Кол-во \"новых\" клиентов с звонками от этого сотрудника в текущем месяце"
-          },
-          "callsClientsFDMPlan": {
-            "type": "number",
-            "description": "ПЛАН. Кол-во \"старых\" клиентов с звонками от этого сотрудника в текущем месяце на текущий момент"
-          },
-          "realizationClientsNewPlan": {
-            "type": "number",
-            "description": "ПЛАН. Кол-во \"новых\" клиентов с реализациями в текущем месяце на текущий момент"
-          },
-          "realizationClientsNewSumPlan": {
-            "type": "number",
-            "description": "ПЛАН. Сумма реализаций по \"новым\" клиентам"
-          },
-          "potentialPositivePlan": {
-            "type": "number",
-            "description": "ПЛАН. Сумма общего увелечения потенциала всех (и убывших) клиентов менеджера на данный момент"
-          },
-          "potentialNegativePlan": {
-            "type": "number",
-            "description": "ПЛАН. Сумма общего уменьшения потенциала всех (и убывших) клиентов менеджера на данный момент"
-          },
-          "potentialFDMPlan": {
-            "type": "number",
-            "description": "ПЛАН. Сумма всех потенциалов \"старых\" клиентов"
-          },
-          "potentialNowPlan": {
-            "type": "number",
-            "description": "ПЛАН. Сумма всех потенциалов \"текущих\" клиентов"
-          },
-          "potentialDiffPlan": {
-            "type": "number",
-            "description": "ПЛАН. Разница потенциалов с начала месяц. Текущие - старые"
-          },
-          "clientsNowUnfilledPlan": {
-            "type": "number",
-            "description": "ПЛАН. Количество текущих клиентов с незаполненной на 100% карточкой"
-          },
-          "potentialFillPlan": {
-            "type": "number",
-            "description": "ПЛАН. Процент соответствия потенциалов к суммам реализаций по \"текущим\" клиентам"
-          },
-          "marginPlan": {
-            "type": "number",
-            "description": "ПЛАН. Процент наценки по реализациям по \"текущим\" клиентам"
-          },
-          "plan": {
-            "type": "number",
-            "description": "ПЛАН суммы реализаций"
-          },
-          "callsOff": {
-            "type": "number",
-            "description": "ЭТО ПЛОХО"
-          },
-          "fillsOff": {
-            "type": "number",
-            "description": "ЭТО ПЛОХО"
-          },
-          "sellsOff": {
-            "type": "number",
-            "description": "ЭТО ПЛОХО"
-          }
-        },
-        "required": [
-          "id",
-          "period",
-          "userId",
-          "user",
-          "clientsNow",
-          "clientsNew",
-          "clientsNewOff",
-          "clientsFDM",
-          "clientsNewWithPotential",
-          "meetings",
-          "meetingsOff",
-          "callsClientsNew",
-          "callsClientsFDM",
-          "callsClientsFDMOff",
-          "realizationClientsNew",
-          "realizationClientsNewOff",
-          "realizationClientsNewSum",
-          "realizationClientsNowSum",
-          "realizationClientsNewSumOff",
-          "potentialPositive",
-          "potentialPositiveOff",
-          "potentialNegative",
-          "potentialNegativeOff",
-          "potentialFDM",
-          "potentialNow",
-          "potentialDiff",
-          "clientsNowUnfilled",
-          "clientsNowUnfilledOff",
-          "potentialFill",
-          "potentialFillOff",
-          "margin",
-          "marginOff",
-          "clientsNowPlan",
-          "clientsNewPlan",
-          "clientsFDMPlan",
-          "clientsNewWithPotentialPlan",
-          "meetingsPlan",
-          "callsClientsNewPlan",
-          "callsClientsFDMPlan",
-          "realizationClientsNewPlan",
-          "realizationClientsNewSumPlan",
-          "potentialPositivePlan",
-          "potentialNegativePlan",
-          "potentialFDMPlan",
-          "potentialNowPlan",
-          "potentialDiffPlan",
-          "clientsNowUnfilledPlan",
-          "potentialFillPlan",
-          "marginPlan",
-          "plan",
-          "callsOff",
-          "fillsOff",
-          "sellsOff"
-        ]
       },
       "UpdateClientResponsibleDto": {
         "type": "object",
@@ -1887,10 +2029,6 @@
           }
         }
       },
-      "LoyaltyReportStatDto": {
-        "type": "object",
-        "properties": {}
-      },
       "EventDto": {
         "type": "object",
         "properties": {
@@ -1926,6 +2064,49 @@
         ]
       },
       "SendTelegramMessageDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateLeadDto": {
+        "type": "object",
+        "properties": {
+          "utm": {
+            "type": "string",
+            "example": "utm_source=google",
+            "description": "UTM метка"
+          },
+          "region": {
+            "type": "string",
+            "example": "Москва",
+            "description": "Регион"
+          },
+          "phone": {
+            "type": "number",
+            "example": 79991234567,
+            "description": "Телефон"
+          },
+          "userId": {
+            "type": "number",
+            "example": 1,
+            "description": "ID пользователя"
+          },
+          "description": {
+            "type": "string",
+            "example": "Описание лида",
+            "description": "Описание"
+          },
+          "status": {
+            "type": "object",
+            "example": "new",
+            "description": "Статус лида"
+          }
+        },
+        "required": [
+          "phone",
+          "userId"
+        ]
+      },
+      "UpdateLeadDto": {
         "type": "object",
         "properties": {}
       }

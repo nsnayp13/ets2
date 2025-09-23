@@ -1,38 +1,38 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { LeadService, CreateLeadDto, UpdateLeadDto } from '@ets/service';
+import { LeadSwagger } from './swagger/lead.swagger';
 
-@ApiTags('Lead')
+@LeadSwagger.controller()
 @Controller('lead')
 export class LeadController {
 	constructor(private readonly leadService: LeadService) {}
 
+	@LeadSwagger.create()
 	@Post()
-	@ApiOperation({ summary: 'Создать лид' })
 	create(@Body() createLeadDto: CreateLeadDto) {
 		return this.leadService.create(createLeadDto);
 	}
 
+	@LeadSwagger.findAll()
 	@Get()
-	@ApiOperation({ summary: 'Получить все лиды' })
 	findAll() {
 		return this.leadService.findAll();
 	}
 
+	@LeadSwagger.findOne()
 	@Get(':id')
-	@ApiOperation({ summary: 'Получить лид по ID' })
 	findOne(@Param('id') id: number) {
 		return this.leadService.findOne(id);
 	}
 
+	@LeadSwagger.update()
 	@Patch(':id')
-	@ApiOperation({ summary: 'Обновить лид' })
 	update(@Param('id') id: number, @Body() updateLeadDto: UpdateLeadDto) {
 		return this.leadService.update(id, updateLeadDto);
 	}
 
+	@LeadSwagger.remove()
 	@Delete(':id')
-	@ApiOperation({ summary: 'Удалить лид' })
 	remove(@Param('id') id: number) {
 		return this.leadService.remove(id);
 	}

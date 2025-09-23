@@ -1,9 +1,3 @@
-// Enums
-export * from './enums/email-upload-status.enum';
-
-// Telegram module
-export * from './telegram/send-telegram-message.dto';
-
 // Account module
 
 export * from './account/account-base.model';
@@ -63,8 +57,6 @@ export * from './client/meeting.entity';
 export * from './client/stat/client-stat.service';
 export * from './client/stat/client-stat-day.entity';
 export * from './client/client-filter-input.model';
-export * from './client/contractor/contractor.repository';
-export * from './client/client.repository';
 
 // export * from './client/lead/lead.controller';
 export * from './client/lead/lead.service';
@@ -122,9 +114,6 @@ export * from './refund-request/refund-request-products.entity';
 export * from './refund-request/refund-request-reason.entity';
 export * from './refund-request/refund-request-status.entity';
 export * from './refund-request/refund-request.service';
-export * from './entity/email-upload-information.entity';
-export * from './entity/email-upload.entity';
-export * from './entity/email-watcher-state.entity';
 
 // Hit module
 export * from './hit/hit.entity';
@@ -297,7 +286,6 @@ export * from './odata/pricelist-odata.service';
 export * from './bitrix/bitrix.service';
 export * from './order/basket-item-actuality.service';
 export * from './offer/offer.facade';
-export * from './odata/odata-builder.service';
 
 //Outbox
 export * from './outbox-task/outbox-task.service';

@@ -1,11 +1,7 @@
-export interface FormulaData {
-	title: string;
-}
-
 export interface ProductPriceFormData {
 	id: number | null;
 	name: string;
-	partner_id: number | null; // Изменяем на partner_id
+	partner_id: number | null;
 	price_code1c: string;
 	status: string;
 	update_days: number;
@@ -14,7 +10,15 @@ export interface ProductPriceFormData {
 	currency_value: number | null;
 	currency_id: string | null;
 	type: string;
-	formulas: FormulaData[];
+	// Добавляем недостающие поля
+	coef: number;
+	trusted: boolean | null;
+	delivery_prob: number | null;
+	delivery_prob_id: number | null;
+	min_sum: string | null;
+	auto_loading_formulas: string[] | null;
+	auto_loading_email: string | null;
+	auto_loading_enabled: boolean | null;
 }
 
 export interface PartnerOption {

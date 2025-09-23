@@ -15,4 +15,7 @@ export type PriceListFields = {
 	deliveryProbId?: number;
 	minSum?: string;
 	multiplicitySaleTemplateId?: number;
+	autoLoadingFormulas?: string[];
+	autoLoadingEmail?: string;
+	autoLoadingEnabled?: boolean;
 };

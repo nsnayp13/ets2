@@ -64,6 +64,9 @@ export class PriceListService {
 			deliveryProb: dto.deliveryProb,
 			deliveryProbId: dto.deliveryProbId,
 			minSum: dto.minSum,
+			autoLoadingFormulas: dto.autoLoadingFormulas,
+			autoLoadingEmail: dto.autoLoadingEmail,
+			autoLoadingEnabled: dto.autoLoadingEnabled,
 		});
 
 		await this.em.persistAndFlush(priceList);
@@ -137,6 +140,15 @@ export class PriceListService {
 		}
 		if (dto.minSum !== undefined) {
 			priceList.minSum = dto.minSum;
+		}
+		if (dto.autoLoadingFormulas !== undefined) {
+			priceList.autoLoadingFormulas = dto.autoLoadingFormulas;
+		}
+		if (dto.autoLoadingEmail !== undefined) {
+			priceList.autoLoadingEmail = dto.autoLoadingEmail;
+		}
+		if (dto.autoLoadingEnabled !== undefined) {
+			priceList.autoLoadingEnabled = dto.autoLoadingEnabled;
 		}
 
 		// Обновляем партнера, если передан
@@ -219,6 +231,9 @@ export class PriceListService {
 			deliveryProbId: entity.deliveryProbId,
 			minSum: entity.minSum,
 			multiplicitySaleTemplateId: entity.multiplicitySaleTemplate.id,
+			autoLoadingFormulas: entity.autoLoadingFormulas,
+			autoLoadingEmail: entity.autoLoadingEmail,
+			autoLoadingEnabled: entity.autoLoadingEnabled,
 		};
 	}
 

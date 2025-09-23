@@ -1,5 +1,5 @@
 import { TypedFormConfig } from '../form-base/form-builder.interface';
-import { FormulaData, ProductPriceFormData } from './product-price-form.interface';
+import { ProductPriceFormData } from './product-price-form.interface';
 import {
 	createFormConfig,
 	createStringField,
@@ -7,12 +7,18 @@ import {
 	createConstraintField,
 	createCallbackConstraintField,
 	createArrayField,
+	createBooleanField,
 } from '../form-base/form-config.helper';
 import {
 	PARTNERS_SEARCH_GQL_CONFIG,
-	PARTNER_BY_ID_GQL_CONFIG, // Добавляем импорт
+	PARTNER_BY_ID_GQL_CONFIG,
 	PartnersResponse,
 } from './partners.graphql';
+import {
+	PRICE_TYPES_GQL_CONFIG,
+	PRICE_TYPE_BY_ID_GQL_CONFIG,
+	PriceTypesResponse,
+} from './price-types.graphql';
 import { ApolloClient } from '@apollo/client';
 
 // Получаем Apollo Client из DI (это нужно будет передать в конфигурацию)
@@ -55,7 +61,7 @@ const getPartnerByIdCallback = async (
 	const numericId = typeof partnerId === 'string' ? parseInt(partnerId, 10) : partnerId;
 
 	const result = await apolloClient.query({
-		query: PARTNER_BY_ID_GQL_CONFIG.query, // Используем правильный запрос
+		query: PARTNER_BY_ID_GQL_CONFIG.query,
 		variables: { id: numericId },
 		fetchPolicy: 'network-only',
 	});
@@ -66,15 +72,43 @@ const getPartnerByIdCallback = async (
 	return partners;
 };
 
-// Конфигурация для продукта
-export const FormulaFormConfig: TypedFormConfig<FormulaData> = createFormConfig({
-	title: createStringField('Формула', {
-		placeholder: 'Введите формулу',
-		required: true,
-		minLength: 2,
-		maxLength: 255,
-	}),
-});
+// Callback-функция для получения типов цен
+const getPriceTypesCallback = async (): Promise<{ value: string | number; label: string }[]> => {
+	if (!apolloClient) {
+		return [];
+	}
+
+	const result = await apolloClient.query({
+		query: PRICE_TYPES_GQL_CONFIG.searchQuery,
+		variables: PRICE_TYPES_GQL_CONFIG.searchVariables(),
+		fetchPolicy: 'network-only',
+	});
+
+	// Маппим данные
+	const priceTypes = PRICE_TYPES_GQL_CONFIG.dataMapper(result.data as PriceTypesResponse);
+
+	return priceTypes;
+};
+
+// Callback-функция для получения типа цены по ID
+const getPriceTypeByIdCallback = async (
+	priceTypeId: string | number,
+): Promise<{ value: string | number; label: string }[]> => {
+	if (!apolloClient) {
+		return [];
+	}
+
+	const result = await apolloClient.query({
+		query: PRICE_TYPE_BY_ID_GQL_CONFIG.query,
+		fetchPolicy: 'network-only',
+	});
+
+	// Маппим данные и фильтруем по ID
+	const priceTypes = PRICE_TYPE_BY_ID_GQL_CONFIG.dataMapper(result.data as PriceTypesResponse);
+	const numericId = typeof priceTypeId === 'string' ? parseInt(priceTypeId, 10) : priceTypeId;
+
+	return priceTypes.filter(type => type.value === numericId);
+};
 
 // Основная конфигурация с массивами
 export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = createFormConfig({
@@ -85,7 +119,6 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		minLength: 2,
 		maxLength: 255,
 	}),
-	// Изменяем на partner_id с двумя callback функциями
 	partner_id: createCallbackConstraintField(
 		'Партнер',
 		searchPartnersCallback,
@@ -96,7 +129,6 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 			minSearchLength: 1,
 		},
 	),
-
 	price_code1c: createStringField('Код 1С', {
 		placeholder: 'Введите код 1С',
 		required: true,
@@ -135,27 +167,62 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		min: 0,
 	}),
 	currency_id: createStringField('ID валюты', {
-		// Изменяем на строковое поле
 		placeholder: 'Введите ID валюты',
 		required: false,
 	}),
-	type: createConstraintField(
-		'Тип',
-		[
-			{ value: 'retail', label: 'Розничный' },
-			{ value: 'wholesale', label: 'Оптовый' },
-			{ value: 'special', label: 'Специальный' },
-			{ value: 'promo', label: 'Промо' },
-		],
+	type: createCallbackConstraintField('Тип', getPriceTypesCallback, getPriceTypeByIdCallback, {
+		placeholder: 'Выберите тип цены',
+		required: true,
+	}),
+	// Добавляем недостающие поля
+	coef: createNumberField('Коэффициент', {
+		placeholder: '1.0',
+		required: true,
+		min: 0,
+	}),
+	trusted: createBooleanField('Доверенный', {
+		placeholder: 'Отметить как доверенный',
+		required: false,
+	}),
+	delivery_prob: createNumberField('Вероятность доставки (%)', {
+		placeholder: '100',
+		required: false,
+		min: 0,
+		max: 100,
+	}),
+	delivery_prob_id: createNumberField('ID вероятности доставки', {
+		placeholder: '5',
+		required: false,
+		min: 1,
+	}),
+	min_sum: createStringField('Минимальная сумма', {
+		placeholder: '1.00',
+		required: false,
+		pattern: '^\\d+(\\.\\d{1,2})?$',
+	}),
+	auto_loading_formulas: createArrayField(
+		'Формулы автозагрузки',
+		createFormConfig({
+			formula: createStringField('Формула', {
+				placeholder: 'Введите формулу автозагрузки',
+				required: true,
+				minLength: 1,
+				maxLength: 255,
+			}),
+		}),
 		{
-			placeholder: 'Выберите тип',
-			required: true,
+			placeholder: 'Добавить формулу автозагрузки',
+			required: false,
+			displayItemCallback: (item: { formula: string }) => item.formula || 'Без формулы',
 		},
 	),
-
-	formulas: createArrayField('Формулы рассчета цен', FormulaFormConfig, {
-		placeholder: 'Добавить формулу',
+	auto_loading_email: createStringField('Email автозагрузки', {
+		placeholder: 'example@domain.com',
 		required: false,
-		displayItemCallback: (item: FormulaData) => item.title || 'Без формул',
+		pattern: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$',
+	}),
+	auto_loading_enabled: createBooleanField('Включить автозагрузку', {
+		placeholder: 'Включить автоматическую загрузку',
+		required: false,
 	}),
 });

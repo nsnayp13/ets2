@@ -41,6 +41,14 @@ const GET_PRODUCT_PRICE = gql`
 			type
 			multiplicity_sale_template_id
 			currency_id
+			coef
+			trusted
+			delivery_prob
+			delivery_prob_id
+			min_sum
+			auto_loading_formulas
+			auto_loading_email
+			auto_loading_enabled
 		}
 	}
 `;
@@ -48,7 +56,7 @@ const GET_PRODUCT_PRICE = gql`
 // Интерфейс для ответа GraphQL
 interface GetProductPriceResponse {
 	prdt_price: Array<{
-		id: number; // bigint в GraphQL соответствует number в TypeScript
+		id: number;
 		name: string;
 		partner: {
 			id: number;
@@ -62,6 +70,14 @@ interface GetProductPriceResponse {
 		type: string;
 		multiplicity_sale_template_id: number;
 		currency_id: number;
+		coef: number;
+		trusted: boolean | null;
+		delivery_prob: number | null;
+		delivery_prob_id: number | null;
+		min_sum: string | null;
+		auto_loading_formulas: string[] | null;
+		auto_loading_email: string | null;
+		auto_loading_enabled: boolean | null;
 	}>;
 }
 
@@ -172,9 +188,60 @@ interface GetProductPriceResponse {
 								</div>
 								<div class="form-row">
 									<ng-container
+										*ngTemplateOutlet="template; context: { $implicit: 'coef' }"
+									></ng-container>
+									<ng-container
 										*ngTemplateOutlet="
 											template;
-											context: { $implicit: 'formulas' }
+											context: { $implicit: 'trusted' }
+										"
+									></ng-container>
+								</div>
+								<div class="form-row">
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'delivery_prob' }
+										"
+									></ng-container>
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'delivery_prob_id' }
+										"
+									></ng-container>
+								</div>
+								<div class="form-row">
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'min_sum' }
+										"
+									></ng-container>
+								</div>
+
+								<p-divider align="left">
+									<b>Автозагрузка</b>
+								</p-divider>
+								<div class="form-row">
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'auto_loading_enabled' }
+										"
+									></ng-container>
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'auto_loading_email' }
+										"
+									></ng-container>
+								</div>
+								<div class="form-row">
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'auto_loading_formulas' }
 										"
 									></ng-container>
 								</div>
@@ -327,7 +394,7 @@ export class ProductPriceFormComponent implements OnInit {
 		return {
 			id: graphqlData.id,
 			name: graphqlData.name || '',
-			partner_id: graphqlData.partner_id || null, // Изменяем на partner_id
+			partner_id: graphqlData.partner_id || null,
 			price_code1c: graphqlData.price_code1c || '',
 			status: graphqlData.status || '',
 			update_days: graphqlData.update_days || 0,
@@ -336,7 +403,15 @@ export class ProductPriceFormComponent implements OnInit {
 			currency_value: graphqlData.currency_value || null,
 			currency_id: graphqlData.currency_id || null,
 			type: graphqlData.type || '',
-			formulas: [],
+			// Добавляем недостающие поля
+			coef: graphqlData.coef || 1,
+			trusted: graphqlData.trusted || null,
+			delivery_prob: graphqlData.delivery_prob || null,
+			delivery_prob_id: graphqlData.delivery_prob_id || null,
+			min_sum: graphqlData.min_sum || null,
+			auto_loading_formulas: graphqlData.auto_loading_formulas || null,
+			auto_loading_email: graphqlData.auto_loading_email || null,
+			auto_loading_enabled: graphqlData.auto_loading_enabled || null,
 		};
 	}
 

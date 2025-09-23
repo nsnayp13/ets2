@@ -50,4 +50,14 @@ export class PriceListModel implements PriceListFields {
 
 	@Field(() => Int)
 	multiplicitySaleTemplateId: number;
+
+	// Auto loading поля
+	@Field(() => [String], { nullable: true })
+	autoLoadingFormulas?: string[];
+
+	@Field(() => String, { nullable: true })
+	autoLoadingEmail?: string;
+
+	@Field(() => Boolean, { nullable: true })
+	autoLoadingEnabled?: boolean;
 }

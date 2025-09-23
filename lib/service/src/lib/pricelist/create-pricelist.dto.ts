@@ -1,5 +1,5 @@
 import { Field, InputType, Float, Int } from '@nestjs/graphql';
-import { IsString, IsNumber, Min, IsOptional, IsBoolean } from 'class-validator';
+import { IsString, IsNumber, Min, IsOptional, IsBoolean, IsArray, IsEmail } from 'class-validator';
 import { PriceListFields } from './price-list.types';
 
 @InputType()
@@ -69,4 +69,21 @@ export class CreatePricelistDto implements PriceListFields {
 	@IsOptional()
 	@IsString()
 	minSum?: string;
+
+	// Auto loading поля
+	@Field(() => [String], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	@IsString({ each: true })
+	autoLoadingFormulas?: string[];
+
+	@Field(() => String, { nullable: true })
+	@IsOptional()
+	@IsEmail()
+	autoLoadingEmail?: string;
+
+	@Field(() => Boolean, { nullable: true })
+	@IsOptional()
+	@IsBoolean()
+	autoLoadingEnabled?: boolean;
 }

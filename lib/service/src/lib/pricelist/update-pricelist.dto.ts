@@ -1,10 +1,83 @@
-import { Field, InputType, Int } from '@nestjs/graphql';
-import { IsNumber } from 'class-validator';
-import { BasePricelistDto } from './base-pricelist.dto';
+import { Field, InputType, Float, Int } from '@nestjs/graphql';
+import { IsString, IsNumber, Min, IsOptional, IsBoolean } from 'class-validator';
+import { PriceListFields } from './price-list.types';
 
 @InputType()
-export class UpdatePricelistDto extends BasePricelistDto {
+export class UpdatePricelistDto implements PriceListFields {
 	@Field(() => Int)
 	@IsNumber()
-	id: number;
+	id!: number;
+
+	@Field(() => String, { nullable: true })
+	@IsOptional()
+	@IsString()
+	name?: string;
+
+	@Field(() => Float, { nullable: true })
+	@IsOptional()
+	@IsNumber()
+	@Min(0)
+	coef?: number;
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsNumber()
+	@Min(0)
+	deliveryDays?: number;
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsNumber()
+	partnerId?: number;
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsNumber()
+	@Min(0)
+	updateDays?: number;
+
+	@Field(() => String, { nullable: true })
+	@IsOptional()
+	@IsString()
+	status?: string;
+
+	@Field(() => String, { nullable: true })
+	@IsOptional()
+	@IsString()
+	currencyId?: string;
+
+	@Field(() => String, { nullable: true })
+	@IsOptional()
+	@IsString()
+	priceCode1c?: string;
+
+	@Field(() => Boolean, { nullable: true })
+	@IsOptional()
+	@IsBoolean()
+	trusted?: boolean;
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsNumber()
+	type?: number;
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsNumber()
+	deliveryProb?: number;
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsNumber()
+	deliveryProbId?: number;
+
+	@Field(() => String, { nullable: true })
+	@IsOptional()
+	@IsString()
+	minSum?: string;
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsNumber()
+	multiplicitySaleTemplateId?: number;
 }

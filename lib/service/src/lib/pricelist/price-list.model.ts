@@ -1,7 +1,8 @@
 import { Field, ObjectType, Int, Float } from '@nestjs/graphql';
+import { PriceListFields } from './price-list.types';
 
 @ObjectType()
-export class PriceListModel {
+export class PriceListModel implements PriceListFields {
 	@Field(() => Int)
 	id: number;
 

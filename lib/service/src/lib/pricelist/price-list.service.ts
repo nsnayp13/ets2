@@ -32,18 +32,20 @@ export class PriceListService {
 			throw new Error(`Партнер с id ${dto.partnerId} не найден`);
 		}
 
-		// Получаем тип цены (по умолчанию 1)
-		const priceType = await this.priceTypeRepository.findOne({ id: 1 });
+		// Получаем тип цены
+		const priceType = await this.priceTypeRepository.findOne({ id: dto.type });
 		if (!priceType) {
-			throw new Error('Тип цены с id 1 не найден');
+			throw new Error(`Тип цены с id ${dto.type} не найден`);
 		}
 
-		// Получаем шаблон кратности продаж (по умолчанию 1)
+		// Получаем шаблон кратности продаж
 		const multiplicitySaleTemplate = await this.multiplicitySaleTemplateRepository.findOne({
-			id: 1,
+			id: dto.multiplicitySaleTemplateId,
 		});
 		if (!multiplicitySaleTemplate) {
-			throw new Error('Шаблон кратности продаж с id 1 не найден');
+			throw new Error(
+				`Шаблон кратности продаж с id ${dto.multiplicitySaleTemplateId} не найден`,
+			);
 		}
 
 		// Создаем прайс-лист
@@ -55,11 +57,13 @@ export class PriceListService {
 			department: partner,
 			type: priceType,
 			multiplicitySaleTemplate,
-			status: dto.status || 'Wk',
-			currencyId: 'RUB',
-			deliveryProb: 100,
-			deliveryProbId: 5,
-			minSum: '1.00',
+			status: dto.status,
+			currencyId: dto.currencyId,
+			priceCode1c: dto.priceCode1c,
+			trusted: dto.trusted,
+			deliveryProb: dto.deliveryProb,
+			deliveryProbId: dto.deliveryProbId,
+			minSum: dto.minSum,
 		});
 
 		await this.em.persistAndFlush(priceList);
@@ -116,6 +120,24 @@ export class PriceListService {
 		if (dto.status !== undefined) {
 			priceList.status = dto.status;
 		}
+		if (dto.currencyId !== undefined) {
+			priceList.currencyId = dto.currencyId;
+		}
+		if (dto.priceCode1c !== undefined) {
+			priceList.priceCode1c = dto.priceCode1c;
+		}
+		if (dto.trusted !== undefined) {
+			priceList.trusted = dto.trusted;
+		}
+		if (dto.deliveryProb !== undefined) {
+			priceList.deliveryProb = dto.deliveryProb;
+		}
+		if (dto.deliveryProbId !== undefined) {
+			priceList.deliveryProbId = dto.deliveryProbId;
+		}
+		if (dto.minSum !== undefined) {
+			priceList.minSum = dto.minSum;
+		}
 
 		// Обновляем партнера, если передан
 		if (dto.partnerId !== undefined) {
@@ -124,6 +146,28 @@ export class PriceListService {
 				throw new Error(`Партнер с id ${dto.partnerId} не найден`);
 			}
 			priceList.department = partner;
+		}
+
+		// Обновляем тип цены, если передан
+		if (dto.type !== undefined) {
+			const priceType = await this.priceTypeRepository.findOne({ id: dto.type });
+			if (!priceType) {
+				throw new Error(`Тип цены с id ${dto.type} не найден`);
+			}
+			priceList.type = priceType;
+		}
+
+		// Обновляем шаблон кратности продаж, если передан
+		if (dto.multiplicitySaleTemplateId !== undefined) {
+			const multiplicitySaleTemplate = await this.multiplicitySaleTemplateRepository.findOne({
+				id: dto.multiplicitySaleTemplateId,
+			});
+			if (!multiplicitySaleTemplate) {
+				throw new Error(
+					`Шаблон кратности продаж с id ${dto.multiplicitySaleTemplateId} не найден`,
+				);
+			}
+			priceList.multiplicitySaleTemplate = multiplicitySaleTemplate;
 		}
 
 		await this.em.persistAndFlush(priceList);

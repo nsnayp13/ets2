@@ -940,6 +940,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "Отправить сообщения пользователям",
         "tags": [
           "telegram"
@@ -1922,29 +1927,7 @@
       },
       "SendTelegramMessageDto": {
         "type": "object",
-        "properties": {
-          "userIds": {
-            "description": "Массив ID пользователей для отправки сообщений",
-            "example": [
-              1,
-              2,
-              3
-            ],
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
-          },
-          "content": {
-            "type": "string",
-            "description": "Текст сообщения для отправки",
-            "example": "Привет! Это тестовое сообщение."
-          }
-        },
-        "required": [
-          "userIds",
-          "content"
-        ]
+        "properties": {}
       }
     }
   }

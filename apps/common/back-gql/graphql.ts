@@ -734,11 +734,13 @@ export type QueryProductOfferArgs = {
 export type QueryProductSearchArgs = {
   brand?: InputMaybe<Scalars['String']['input']>;
   query: Scalars['String']['input'];
+  type?: InputMaybe<Scalars['Float']['input']>;
 };
 
 
 export type QueryProductSearchByPartNumbersArgs = {
   items: Array<PartNumberSearchInput>;
+  type?: InputMaybe<Scalars['Float']['input']>;
 };
 
 

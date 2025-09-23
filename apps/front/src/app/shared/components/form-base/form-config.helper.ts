@@ -1,10 +1,4 @@
-import {
-	FormFieldConfig,
-	TypedFormConfig,
-	FormConfigBuilder,
-	GraphQLQueryConfig,
-	ServiceMethodConfig,
-} from './form-builder.interface';
+import { FormFieldConfig, TypedFormConfig, FormConfigBuilder } from './form-builder.interface';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -28,37 +22,16 @@ export function createFieldConfig(config: Partial<FormFieldConfig>): FormFieldCo
 }
 
 /**
- * Утилитарная функция для создания constraint поля (select) с динамическими опциями
- */
-export function createConstraintFieldWithOptions(
-	label: string,
-	options: { value: string | number; label: string }[],
-	config: Partial<FormFieldConfig> = {},
-): FormFieldConfig {
-	// Сортируем опции по алфавиту по label
-	const sortedOptions = [...options].sort((a, b) => a.label.localeCompare(b.label, 'ru'));
-
-	return createFieldConfig({
-		datatype: 'constraint',
-		label,
-		options: sortedOptions,
-		displayKey: 'label',
-		valueKey: 'value',
-		...config,
-	});
-}
-
-/**
- * Утилитарная функция для создания constraint поля (select) с пустыми опциями
- * (для случаев, когда опции загружаются динамически)
+ * Утилитарная функция для создания constraint поля (select)
  */
 export function createConstraintField(
 	label: string,
-	options: { value: string | number; label: string }[],
+	options: { value: string | number; label: string }[] = [],
 	config: Partial<FormFieldConfig> = {},
 ): FormFieldConfig {
-	// Сортируем опции по алфавиту по label
-	const sortedOptions = [...options].sort((a, b) => a.label.localeCompare(b.label, 'ru'));
+	// Сортируем опции по алфавиту по label только если они есть
+	const sortedOptions =
+		options.length > 0 ? [...options].sort((a, b) => a.label.localeCompare(b.label, 'ru')) : [];
 
 	return createFieldConfig({
 		datatype: 'constraint',
@@ -70,62 +43,9 @@ export function createConstraintField(
 	});
 }
 
-/**
- * Утилитарная функция для создания constraint поля с GraphQL запросом
- * @param label - Название поля
- * @param gqlConfig - Конфигурация GraphQL запроса
- * @param search - Режим работы: false - предзагрузка всех данных, true - поиск на беке
- * @param config - Дополнительная конфигурация поля
- */
-export function createGqlConstraintField<TData = Any, TVariables = Any>(
-	label: string,
-	gqlConfig: GraphQLQueryConfig<TData, TVariables>,
-	search = false,
-	config: Partial<FormFieldConfig> = {},
-): FormFieldConfig {
-	return createFieldConfig({
-		datatype: 'constraint',
-		label,
-		options: [], // Будет заполнено динамически
-		displayKey: 'label',
-		valueKey: 'value',
-		dynamicData: {
-			type: 'gql',
-			gqlConfig,
-			search, // Передаем режим работы
-			minSearchLength: search ? 1 : undefined, // Изменяем с 2 на 1
-			loadingText: 'Загрузка...',
-			emptyText: search ? 'Введите минимум 1 символ для поиска' : 'Нет данных',
-			cache: !search, // Кэшируем только при предзагрузке
-		},
-		...config,
-	});
-}
+// Удален неиспользуемый createGqlConstraintField - заменен на createHasuraConstraintField
 
-/**
- * Утилитарная функция для создания constraint поля с сервисным методом
- */
-export function createServiceConstraintField<TData = Any>(
-	label: string,
-	serviceConfig: ServiceMethodConfig<TData>,
-	config: Partial<FormFieldConfig> = {},
-): FormFieldConfig {
-	return createFieldConfig({
-		datatype: 'constraint',
-		label,
-		options: [], // Будет заполнено динамически
-		displayKey: 'label',
-		valueKey: 'value',
-		dynamicData: {
-			type: 'service',
-			serviceConfig,
-			loadingText: 'Загрузка...',
-			emptyText: 'Нет данных',
-			cache: true,
-		},
-		...config,
-	});
-}
+// Удален неиспользуемый createServiceConstraintField
 
 /**
  * Утилитарная функция для создания строкового поля
@@ -155,56 +75,11 @@ export function createNumberField(
 	});
 }
 
-/**
- * Функция для обновления опций в constraint поле
- */
-export function updateConstraintFieldOptions(
-	fieldConfig: FormFieldConfig,
-	newOptions: { value: string | number; label: string }[],
-): FormFieldConfig {
-	// Сортируем новые опции по алфавиту по label
-	const sortedOptions = [...newOptions].sort((a, b) => a.label.localeCompare(b.label, 'ru'));
+// Удален неиспользуемый updateConstraintFieldOptions
 
-	return {
-		...fieldConfig,
-		options: sortedOptions,
-	};
-}
-
-/**
- * Функция для проверки, является ли поле динамическим
- */
-export function isDynamicField(fieldConfig: FormFieldConfig | undefined): boolean {
-	return !!(fieldConfig?.dynamicData && fieldConfig.dynamicData.type !== 'static');
-}
-
-/**
- * Функция для проверки, поддерживает ли поле поиск
- */
-export function isSearchField(fieldConfig: FormFieldConfig | undefined): boolean {
-	return !!(fieldConfig?.dynamicData && fieldConfig.dynamicData.search === true);
-}
-
-/**
- * Функция для получения текста загрузки для поля
- */
-export function getLoadingText(fieldConfig: FormFieldConfig | undefined): string {
-	return fieldConfig?.dynamicData?.loadingText || 'Загрузка...';
-}
-
-/**
- * Функция для получения текста пустого состояния для поля
- */
-export function getEmptyText(fieldConfig: FormFieldConfig | undefined): string {
-	return fieldConfig?.dynamicData?.emptyText || 'Нет данных';
-}
-
-/**
- * Функция для получения минимального количества символов для поиска
- */
-export function getMinSearchLength(fieldConfig: FormFieldConfig | undefined): number {
-	return fieldConfig?.dynamicData?.minSearchLength || 1; // Изменяем дефолтное значение с 2 на 1
-}
+// Удалены неиспользуемые утилитарные функции:
+// - isDynamicField, isSearchField, getLoadingText, getEmptyText, getMinSearchLength
+// Логика встроена в FormBaseComponent
 
 /**
  * Функция для создания поля с callback-функциями (поиск и получение по ID)
@@ -272,6 +147,44 @@ export function createArrayField<T = Any>(
 			itemFormConfig: itemConfig,
 			displayItemCallback: config.displayItemCallback,
 			...config,
+		},
+		...config,
+	});
+}
+
+/**
+ * Создает конфигурацию для поля массива строк
+ * @param label - Название поля
+ * @param config - Дополнительные настройки
+ * @returns Конфигурация поля массива строк
+ */
+export function createStringArrayField(
+	label: string,
+	config: Partial<FormFieldConfig> & {
+		itemPlaceholder?: string;
+		itemMinLength?: number;
+		itemMaxLength?: number;
+		itemPattern?: string;
+		allowAdd?: boolean;
+		allowRemove?: boolean;
+		minItems?: number;
+		maxItems?: number;
+	} = {},
+): FormFieldConfig {
+	return createFieldConfig({
+		datatype: 'string-array',
+		label,
+		stringArrayConfig: {
+			type: 'string-array',
+			label,
+			itemPlaceholder: config.itemPlaceholder || 'Введите значение',
+			itemMinLength: config.itemMinLength,
+			itemMaxLength: config.itemMaxLength,
+			itemPattern: config.itemPattern,
+			allowAdd: config.allowAdd !== false,
+			allowRemove: config.allowRemove !== false,
+			minItems: config.minItems,
+			maxItems: config.maxItems, // undefined означает "без лимита"
 		},
 		...config,
 	});

@@ -18,6 +18,7 @@ import { CommonModule } from '@angular/common';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import {
 	ArrayFieldConfig,
+	StringArrayFieldConfig,
 	FormFieldConfig,
 	TypedFormConfig,
 	CallbackDataConfig,
@@ -30,6 +31,7 @@ import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-w
 import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
 import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
 import { InputTextModule } from 'primeng/inputtext';
+import { InputMaskModule } from 'primeng/inputmask';
 import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { ApolloClient } from '@apollo/client';
@@ -74,6 +76,11 @@ export interface FieldComputedData {
 	placeholderText: string;
 	control: Any;
 	typedValue: string | number | boolean | null;
+	// Поддержка масок
+	hasMask: boolean;
+	mask?: string;
+	slotChar?: string;
+	unmask?: boolean;
 }
 
 export interface FormSubmitData<T = Any> {
@@ -96,6 +103,7 @@ export interface FormSubmitData<T = Any> {
 		ControlViewComponent,
 		ControlComponent,
 		InputTextModule,
+		InputMaskModule,
 		SelectModule,
 		ToggleSwitchModule,
 	],
@@ -103,11 +111,11 @@ export interface FormSubmitData<T = Any> {
 	styleUrl: './form-base.component.scss',
 })
 export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDestroy {
-	// ДОБАВЛЯЕМ OnDestroy
 	@Input() config!: FormBaseConfig<T>;
 	@Input() isEditMode = false;
 	@Input() loading = false;
 	@Input() apolloClient?: ApolloClient; // Добавляем Input для Apollo Client
+	@Input() autoRenderFields = false; // Флаг для автоматического отображения полей
 
 	@Output() formSubmit = new EventEmitter<FormSubmitData<T>>();
 	@Output() formCancel = new EventEmitter<void>();
@@ -122,6 +130,7 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 	public fieldStates = signal<Record<string, FieldState>>({});
 	public formErrors = signal<Record<string, string>>({});
 	public searchTimeouts = new Map<string, Any>();
+	public inputTimeouts = new Map<string, Any>(); // Таймеры для debounce ввода
 
 	// Добавляем отслеживание изменений
 	private initialFormValue: Any = {};
@@ -131,7 +140,6 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 	public arrayTemplates = signal<Record<string, Record<number, TemplateRef<Any>>>>({});
 
 	// Computed свойства для кнопок
-	public readonly isSubmittingValue = computed(() => this.isSubmitting());
 	public readonly isAnyFieldLoadingValue = computed(() =>
 		Object.values(this.fieldStates()).some(state => state.isLoading),
 	);
@@ -140,42 +148,33 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 	// Computed свойства для каждого поля
 	public fieldComputedData = signal<Record<string, FieldComputedData>>({});
 
+	// Computed свойство для показа автоматических полей
+	public readonly showAutoFields = computed(() => this.autoRenderFields && !!this.form);
+
+	// Сигнал для принудительного обновления состояния кнопок
+	public buttonStateUpdate = signal<number>(0);
+
 	constructor(
 		private readonly formBuilderService: FormBuilderService,
 		private readonly cdr: ChangeDetectorRef, // Добавляем ChangeDetectorRef
 	) {}
 
 	ngOnInit(): void {
-		// Устанавливаем Apollo Client в конфигурации, если он передан
-		if (this.apolloClient) {
-			this.setApolloClientInConfigs();
-		}
-
 		this.initializeForm();
 		this.setupFormValidation();
 		this.initializeFieldStates();
 		this.initializeFieldComputedData();
-		this.loadDynamicData();
-		this.loadPredefinedValues();
+		this.loadDynamicFieldsData();
 
 		// Сохраняем начальные значения формы
 		this.saveInitialFormValue();
 	}
 
-	private setApolloClientInConfigs(): void {
-		// Устанавливаем Apollo Client в конфигурации пользователя и провайдеров
-		if (this.apolloClient) {
-			// Импортируем функции setApolloClient
-			import('../user-form/user-form.config').then(module => {
-				module.setApolloClient(this.apolloClient as ApolloClient);
-			});
-		}
-	}
-
 	/**
-	 * Загружает предустановленные значения для constraint полей с callback
+	 * Универсальный метод для загрузки данных в динамические constraint поля
+	 * Обрабатывает как предзагрузку (preload), так и загрузку по существующим значениям
 	 */
-	private async loadPredefinedValues(): Promise<void> {
+	private async loadDynamicFieldsData(): Promise<void> {
 		const promises: Promise<void>[] = [];
 
 		Object.keys(this.config.formConfig).forEach(fieldName => {
@@ -183,47 +182,54 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 			const control = this.form.get(fieldName);
 			const currentValue = control?.value;
 
-			// Проверяем, является ли поле constraint с callback и есть ли значение
-			if (
-				fieldConfig?.datatype === 'constraint' &&
-				fieldConfig?.dynamicData?.type === 'callback' &&
-				fieldConfig?.dynamicData?.callbackConfig &&
-				currentValue !== null &&
-				currentValue !== undefined &&
-				currentValue !== ''
-			) {
-				// Создаем промис для загрузки опций по значению
-				const promise = this.loadOptionsByValue(fieldName, currentValue, fieldConfig);
+			if (!this.isCallbackConstraintField(fieldConfig)) return;
+
+			// Случай 1: Предзагрузка всех данных (search: false)
+			if (fieldConfig?.dynamicData?.search === false) {
+				const promise = this.loadFieldData(fieldName, fieldConfig, ''); // Пустой термин = загрузить все
+				promises.push(promise);
+			}
+			// Случай 2: Загрузка опций по существующему значению (для search полей)
+			else if (currentValue !== null && currentValue !== undefined && currentValue !== '') {
+				const promise = this.loadFieldData(fieldName, fieldConfig, currentValue, true); // true = поиск по ID
 				promises.push(promise);
 			}
 		});
 
-		// Ждем загрузки всех предустановленных значений
+		// Ждем загрузки всех динамических данных
 		if (promises.length > 0) {
 			await Promise.all(promises);
 		}
 	}
 
 	/**
-	 * Загружает опции для поля по предустановленному значению
+	 * Универсальный метод для загрузки данных в поле
 	 */
-	private async loadOptionsByValue(
+	private async loadFieldData(
 		fieldName: string,
-		value: Any,
 		fieldConfig: FormFieldConfig,
+		searchTermOrId: Any,
+		isIdSearch = false,
 	): Promise<void> {
 		if (!fieldConfig?.dynamicData?.callbackConfig) return;
 
 		// Устанавливаем состояние загрузки
 		this.setFieldLoading(fieldName, true);
 
-		// Вызываем callback с предустановленным значением
-		const options = await fieldConfig.dynamicData.callbackConfig.getByIdCallback(value);
+		try {
+			// Выбираем нужный callback в зависимости от типа загрузки
+			const options = isIdSearch
+				? await fieldConfig.dynamicData.callbackConfig.getByIdCallback(searchTermOrId)
+				: await fieldConfig.dynamicData.callbackConfig.searchCallback(searchTermOrId);
 
-		// Обновляем опции
-		this.updateFieldOptions(fieldName, options);
+			// Обновляем опции
+			this.updateFieldOptions(fieldName, options);
+		} finally {
+			// Сбрасываем состояние загрузки
+			this.setFieldLoading(fieldName, false);
+		}
 
-		// ПРИНУДИТЕЛЬНО обновляем change detection
+		// Обновляем change detection
 		this.cdr.detectChanges();
 	}
 
@@ -246,6 +252,14 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 			}
 		});
 		this.searchTimeouts.clear();
+
+		// Очищаем все таймеры ввода
+		this.inputTimeouts.forEach(timeout => {
+			if (timeout) {
+				clearTimeout(timeout);
+			}
+		});
+		this.inputTimeouts.clear();
 	}
 
 	private initializeForm(): void {
@@ -315,7 +329,7 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 				isLoading: state?.isLoading ?? false,
 				loadingText: state?.loadingText || 'Загрузка...',
 				emptyText: state?.emptyText || 'Нет данных',
-				isConstraint: fieldConfig?.datatype === 'constraint',
+				isConstraint: this.isConstraintFieldConfig(fieldConfig),
 				isNumber: fieldConfig?.datatype === 'number',
 				inputType: inputType,
 				isDynamic: !!fieldConfig?.dynamicData,
@@ -326,6 +340,11 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 				placeholderText: this.getPlaceholderTextInternal(fieldName),
 				control: control,
 				typedValue: typedValue,
+				// Поддержка масок
+				hasMask: !!fieldConfig?.mask,
+				mask: fieldConfig?.mask,
+				slotChar: fieldConfig?.slotChar || '_',
+				unmask: fieldConfig?.unmask ?? false,
 			};
 		});
 
@@ -339,7 +358,7 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 	): string {
 		if (typedValue === null || typedValue === undefined) return '';
 
-		if (fieldConfig?.datatype === 'constraint') {
+		if (this.isConstraintFieldConfig(fieldConfig)) {
 			// Получаем актуальные опции из состояния
 			const currentState = this.fieldStates();
 			const options = currentState[fieldName]?.options || [];
@@ -352,7 +371,7 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 			return option ? option.label : '';
 		}
 
-		if (fieldConfig?.datatype === 'boolean') {
+		if (this.isBooleanFieldConfig(fieldConfig)) {
 			return typedValue ? 'Да' : 'Нет';
 		}
 
@@ -363,7 +382,7 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 		const fieldConfig = this.getFieldConfig(fieldName);
 		return (
 			fieldConfig?.placeholder ||
-			(fieldConfig?.datatype === 'constraint' ? 'Выберите вариант' : 'Введите значение')
+			(this.isConstraintFieldConfig(fieldConfig) ? 'Выберите вариант' : 'Введите значение')
 		);
 	}
 
@@ -373,11 +392,11 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 				// Определяем какие поля изменились
 				this.detectChangedFields(formValue);
 
-				// Обновляем только измененные поля
-				this.updateChangedFieldsOnly();
+				// Обновляем состояние полей
+				this.updateFieldComputedData();
 
-				// Обновляем ошибки только для измененных полей
-				this.updateFormErrorsForChangedFields();
+				// Обновляем ошибки
+				this.updateFormErrors();
 			});
 		}
 	}
@@ -411,7 +430,8 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 		return String(val1) === String(val2);
 	}
 
-	private updateFieldValues(): void {
+	private updateFieldComputedData(): void {
+		// Обновляем значения в fieldStates
 		this.fieldStates.update(states => {
 			const newStates = { ...states };
 			Object.keys(newStates).forEach(fieldName => {
@@ -425,10 +445,7 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 			return newStates;
 		});
 
-		this.updateFieldComputedData();
-	}
-
-	private updateFieldComputedData(): void {
+		// Обновляем computed данные
 		this.fieldComputedData.update(data => {
 			const newData = { ...data };
 			Object.keys(newData).forEach(fieldName => {
@@ -446,6 +463,11 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 					displayValue: this.getDisplayValueInternal(fieldName, typedValue, fieldConfig),
 					control: control,
 					typedValue: typedValue,
+					// Поддержка масок
+					hasMask: !!fieldConfig?.mask,
+					mask: fieldConfig?.mask,
+					slotChar: fieldConfig?.slotChar || '_',
+					unmask: fieldConfig?.unmask ?? false,
 				};
 			});
 			return newData;
@@ -477,76 +499,6 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 		this.formErrors.set(errors);
 	}
 
-	private updateFormErrorsForChangedFields(): void {
-		const errors: Record<string, string> = {};
-
-		this.changedFields.forEach(fieldName => {
-			const control = this.form.get(fieldName);
-			if (control && control.errors && (control.dirty || control.touched)) {
-				if (control.errors['required']) {
-					errors[fieldName] = 'Это поле обязательно для заполнения';
-				} else if (control.errors['minlength']) {
-					errors[fieldName] =
-						`Минимальная длина: ${control.errors['minlength'].requiredLength} символов`;
-				} else if (control.errors['maxlength']) {
-					errors[fieldName] =
-						`Максимальная длина: ${control.errors['maxlength'].requiredLength} символов`;
-				} else if (control.errors['min']) {
-					errors[fieldName] = `Минимальное значение: ${control.errors['min'].min}`;
-				} else if (control.errors['max']) {
-					errors[fieldName] = `Максимальное значение: ${control.errors['max'].max}`;
-				}
-			}
-		});
-
-		this.formErrors.set(errors);
-	}
-
-	private updateChangedFieldsOnly(): void {
-		this.fieldStates.update(states => {
-			const newStates = { ...states };
-			this.changedFields.forEach(fieldName => {
-				const control = this.form.get(fieldName);
-				const fieldConfig = this.getFieldConfig(fieldName);
-				newStates[fieldName] = {
-					...newStates[fieldName],
-					value: this.getTypedValue(fieldConfig, control?.value),
-				};
-			});
-			return newStates;
-		});
-
-		this.updateFieldComputedDataForChangedFields();
-	}
-
-	private updateFieldComputedDataForChangedFields(): void {
-		this.fieldComputedData.update(data => {
-			const newData = { ...data };
-			this.changedFields.forEach(fieldName => {
-				const fieldConfig = this.getFieldConfig(fieldName);
-				const state = this.getFieldState(fieldName);
-				const control = this.form.get(fieldName);
-				const typedValue = this.getTypedValue(fieldConfig, control?.value);
-
-				newData[fieldName] = {
-					...newData[fieldName],
-					options: state?.options || [],
-					isLoading: state?.isLoading || false,
-					hasError: !!(control && control.errors && (control.dirty || control.touched)),
-					errorMessage: this.getErrorMessage(fieldName),
-					displayValue: this.getDisplayValueInternal(fieldName, typedValue, fieldConfig),
-					control: control,
-					typedValue: typedValue,
-				};
-			});
-			return newData;
-		});
-	}
-
-	private loadDynamicData(): void {
-		// Абстрактный метод
-	}
-
 	// Публичные методы для работы с полями
 	public getFieldState(fieldName: string): FieldState | undefined {
 		return this.fieldStates()[fieldName];
@@ -568,7 +520,7 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 
 	public isConstraintField(fieldName: string): boolean {
 		const config = this.getFieldConfig(fieldName);
-		return config ? this.formBuilderService.isConstraintField(config) : false;
+		return this.isConstraintFieldConfig(config);
 	}
 
 	public isSearchField(fieldName: string): boolean {
@@ -583,6 +535,45 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 
 	public hasField(fieldName: string): boolean {
 		return fieldName in this.config.formConfig;
+	}
+
+	public getFieldNames(): string[] {
+		return Object.keys(this.config.formConfig);
+	}
+
+	// TrackBy функция для оптимизации ngFor
+	// eslint-disable-next-line unused-imports/no-unused-vars
+	public trackByIndex(index: number, item: Any): number {
+		return index;
+	}
+
+	// Приватные хелперы для проверки типов полей
+	private isFieldOfType(fieldConfig: FormFieldConfig | undefined, type: string): boolean {
+		return fieldConfig?.datatype === type;
+	}
+
+	private isConstraintFieldConfig(fieldConfig: FormFieldConfig | undefined): boolean {
+		return this.isFieldOfType(fieldConfig, 'constraint');
+	}
+
+	private isCallbackConstraintField(fieldConfig: FormFieldConfig | undefined): boolean {
+		return (
+			this.isConstraintFieldConfig(fieldConfig) &&
+			fieldConfig?.dynamicData?.type === 'callback' &&
+			!!fieldConfig?.dynamicData?.callbackConfig
+		);
+	}
+
+	private isArrayFieldConfig(fieldConfig: FormFieldConfig | undefined): boolean {
+		return this.isFieldOfType(fieldConfig, 'array');
+	}
+
+	private isStringArrayFieldConfig(fieldConfig: FormFieldConfig | undefined): boolean {
+		return this.isFieldOfType(fieldConfig, 'string-array');
+	}
+
+	private isBooleanFieldConfig(fieldConfig: FormFieldConfig | undefined): boolean {
+		return this.isFieldOfType(fieldConfig, 'boolean');
 	}
 
 	public hasError(fieldName: string): boolean {
@@ -671,7 +662,6 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 			this.markAllFieldsAsTouched();
 			//return;
 		}
-
 		this.isSubmitting.set(true);
 
 		// Создаем объект с полными данными и изменениями
@@ -698,18 +688,6 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 		Object.keys(this.form.controls).forEach(key => {
 			this.form.get(key)?.markAsTouched();
 		});
-	}
-
-	// Публичные методы для внешнего использования
-	public updateFieldOptionsPublic(
-		fieldName: string,
-		options: { value: string | number; label: string }[],
-	): void {
-		this.updateFieldOptions(fieldName, options);
-	}
-
-	public setFieldLoadingPublic(fieldName: string, isLoading: boolean): void {
-		this.setFieldLoading(fieldName, isLoading);
 	}
 
 	public getFieldComputedData(fieldName: string) {
@@ -744,6 +722,11 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 					displayValue: displayValue, // Обновляем displayValue
 					control: control,
 					typedValue: typedValue,
+					// Поддержка масок
+					hasMask: !!fieldConfig?.mask,
+					mask: fieldConfig?.mask,
+					slotChar: fieldConfig?.slotChar || '_',
+					unmask: fieldConfig?.unmask ?? false,
 				},
 			};
 		});
@@ -794,6 +777,123 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 		// Добавляем в массив
 		const currentArray = this.form.get(fieldName)?.value || [];
 		this.form.get(fieldName)?.setValue([...currentArray, newItem]);
+
+		// Принудительно обновляем change detection
+		this.cdr.detectChanges();
+	}
+
+	// Добавляем методы для работы с массивами строк
+	public addStringArrayItem(fieldName: string): void {
+		const fieldConfig = this.getFieldConfig(fieldName);
+		if (!fieldConfig?.stringArrayConfig) return;
+
+		// Добавляем пустую строку в массив
+		const currentArray = this.form.get(fieldName)?.value || [];
+		this.form.get(fieldName)?.setValue([...currentArray, '']);
+
+		// Принудительно обновляем состояние кнопок
+		this.buttonStateUpdate.update(val => val + 1);
+
+		// Принудительно обновляем change detection
+		this.cdr.detectChanges();
+	}
+
+	public removeStringArrayItem(fieldName: string, index: number): void {
+		const currentArray = this.form.get(fieldName)?.value || [];
+		const newArray = currentArray.filter((_: Any, i: number) => i !== index);
+		this.form.get(fieldName)?.setValue([...newArray]);
+
+		// Принудительно обновляем состояние кнопок
+		this.buttonStateUpdate.update(val => val + 1);
+
+		// Принудительно обновляем change detection
+		this.cdr.detectChanges();
+	}
+
+	public updateStringArrayItem(fieldName: string, index: number, value: string): void {
+		const control = this.form.get(fieldName);
+		if (!control) return;
+
+		const currentArray = control.value || [];
+		// Проверяем, изменилось ли значение, чтобы избежать лишних обновлений
+		if (currentArray[index] === value) return;
+
+		const newArray = [...currentArray];
+		newArray[index] = value;
+
+		// Отключаем события для избежания лишних обновлений
+		control.setValue(newArray, { emitEvent: false });
+
+		// Вручную помечаем как touched/dirty для валидации
+		control.markAsTouched();
+		control.markAsDirty();
+	}
+
+	private updateStringArrayItemWithDebounce(
+		fieldName: string,
+		index: number,
+		value: string,
+	): void {
+		const timeoutKey = `${fieldName}_${index}`;
+
+		// Очищаем предыдущий таймер если есть
+		if (this.inputTimeouts.has(timeoutKey)) {
+			clearTimeout(this.inputTimeouts.get(timeoutKey));
+		}
+
+		// Устанавливаем новый таймер
+		const timeout = setTimeout(() => {
+			const control = this.form.get(fieldName);
+			if (control) {
+				control.updateValueAndValidity();
+			}
+			this.inputTimeouts.delete(timeoutKey);
+		}, 300); // Debounce на 300ms
+
+		this.inputTimeouts.set(timeoutKey, timeout);
+
+		// Обновляем значение немедленно (для UI)
+		this.updateStringArrayItem(fieldName, index, value);
+	}
+
+	public onStringArrayInputChange(fieldName: string, index: number, event: Event): void {
+		const target = event.target as HTMLInputElement;
+		if (target) {
+			this.updateStringArrayItem(fieldName, index, target.value);
+		}
+	}
+
+	public getStringArrayItems(fieldName: string): string[] {
+		return this.form.get(fieldName)?.value || [];
+	}
+
+	public getStringArrayItemsDisplay(fieldName: string): string {
+		const items = this.getStringArrayItems(fieldName);
+		if (items.length === 0) return 'Нет элементов';
+		return items.join(', ');
+	}
+
+	public isStringArrayFieldMaxReached(fieldName: string): boolean {
+		// Подписываемся на обновления кнопок для реактивности
+		this.buttonStateUpdate();
+
+		const stringArrayConfig = this.getStringArrayFieldConfig(fieldName);
+
+		// Если конфигурация не найдена или maxItems не указан, то лимита нет
+		if (
+			!stringArrayConfig ||
+			stringArrayConfig.maxItems === undefined ||
+			stringArrayConfig.maxItems === null
+		) {
+			return false;
+		}
+
+		// Получаем актуальную длину напрямую из формы
+		const control = this.form.get(fieldName);
+		const currentArray = control?.value || [];
+		const currentLength = currentArray.length;
+
+		return currentLength >= stringArrayConfig.maxItems;
 	}
 
 	public removeArrayItem(fieldName: string, index: number): void {
@@ -809,6 +909,9 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 			}
 			return newTemplates;
 		});
+
+		// Принудительно обновляем change detection
+		this.cdr.detectChanges();
 	}
 
 	public getArrayItems(fieldName: string): Any[] {
@@ -834,12 +937,22 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 
 	public isArrayField(fieldName: string): boolean {
 		const config = this.getFieldConfig(fieldName);
-		return config?.datatype === 'array';
+		return this.isArrayFieldConfig(config);
+	}
+
+	public isStringArrayField(fieldName: string): boolean {
+		const config = this.getFieldConfig(fieldName);
+		return this.isStringArrayFieldConfig(config);
 	}
 
 	public getArrayFieldConfig(fieldName: string): ArrayFieldConfig | undefined {
 		const config = this.getFieldConfig(fieldName);
 		return config?.arrayConfig;
+	}
+
+	public getStringArrayFieldConfig(fieldName: string): StringArrayFieldConfig | undefined {
+		const config = this.getFieldConfig(fieldName);
+		return config?.stringArrayConfig;
 	}
 
 	// Обработчики событий от дочерних FormBase
@@ -855,10 +968,6 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 		//   valuesChanges: this.getChangedValues(),
 		// });
 	}
-
-	// public onArrayItemCancel(fieldName: string, index: number): void {
-	// 	// Можно добавить логику отмены изменений
-	// }
 
 	public onArrayItemReset(fieldName: string, index: number): void {
 		// Сбрасываем элемент к начальному состоянию
@@ -905,7 +1014,11 @@ export class FormBaseComponent<T = Any> implements OnInit, AfterViewInit, OnDest
 		const arrayConfig = this.getArrayFieldConfig(fieldName);
 		if (!arrayConfig?.maxItems) return false;
 
-		const currentLength = this.getArrayItems(fieldName).length;
+		// Получаем актуальную длину напрямую из формы
+		const control = this.form.get(fieldName);
+		const currentArray = control?.value || [];
+		const currentLength = currentArray.length;
+
 		return currentLength >= arrayConfig.maxItems;
 	}
 

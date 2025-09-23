@@ -5,110 +5,21 @@ import {
 	createStringField,
 	createNumberField,
 	createConstraintField,
-	createCallbackConstraintField,
-	createArrayField,
+	createStringArrayField,
 	createBooleanField,
 } from '../form-base/form-config.helper';
 import {
-	PARTNERS_SEARCH_GQL_CONFIG,
-	PARTNER_BY_ID_GQL_CONFIG,
-	PartnersResponse,
-} from './partners.graphql';
-import {
-	PRICE_TYPES_GQL_CONFIG,
-	PRICE_TYPE_BY_ID_GQL_CONFIG,
-	PriceTypesResponse,
-} from './price-types.graphql';
+	setHasuraApolloClient,
+	createHasuraConstraintField,
+	PARTNERS_CONFIG,
+	PRICE_TYPES_CONFIG,
+} from '../form-base/form-hasura.helper';
 import { ApolloClient } from '@apollo/client';
 
-// Получаем Apollo Client из DI (это нужно будет передать в конфигурацию)
-let apolloClient: ApolloClient | null = null;
-
-// Функция для установки Apollo Client
+// Функция для установки Apollo Client (теперь использует Hasura helper)
 export function setApolloClient(client: ApolloClient): void {
-	apolloClient = client;
+	setHasuraApolloClient(client);
 }
-
-// Callback-функция для поиска партнеров с реальной GraphQL логикой
-const searchPartnersCallback = async (
-	searchTerm: string,
-): Promise<{ value: string | number; label: string }[]> => {
-	if (!apolloClient) {
-		return [];
-	}
-
-	const result = await apolloClient.query({
-		query: PARTNERS_SEARCH_GQL_CONFIG.searchQuery,
-		variables: PARTNERS_SEARCH_GQL_CONFIG.searchVariables(searchTerm),
-		fetchPolicy: 'network-only',
-	});
-
-	// Маппим данные
-	const partners = PARTNERS_SEARCH_GQL_CONFIG.dataMapper(result.data as PartnersResponse);
-
-	return partners;
-};
-
-// Callback-функция для получения партнера по ID
-const getPartnerByIdCallback = async (
-	partnerId: string | number,
-): Promise<{ value: string | number; label: string }[]> => {
-	if (!apolloClient) {
-		return [];
-	}
-
-	// Преобразуем в число для GraphQL
-	const numericId = typeof partnerId === 'string' ? parseInt(partnerId, 10) : partnerId;
-
-	const result = await apolloClient.query({
-		query: PARTNER_BY_ID_GQL_CONFIG.query,
-		variables: { id: numericId },
-		fetchPolicy: 'network-only',
-	});
-
-	// Маппим данные
-	const partners = PARTNER_BY_ID_GQL_CONFIG.dataMapper(result.data as PartnersResponse);
-
-	return partners;
-};
-
-// Callback-функция для получения типов цен
-const getPriceTypesCallback = async (): Promise<{ value: string | number; label: string }[]> => {
-	if (!apolloClient) {
-		return [];
-	}
-
-	const result = await apolloClient.query({
-		query: PRICE_TYPES_GQL_CONFIG.searchQuery,
-		variables: PRICE_TYPES_GQL_CONFIG.searchVariables(),
-		fetchPolicy: 'network-only',
-	});
-
-	// Маппим данные
-	const priceTypes = PRICE_TYPES_GQL_CONFIG.dataMapper(result.data as PriceTypesResponse);
-
-	return priceTypes;
-};
-
-// Callback-функция для получения типа цены по ID
-const getPriceTypeByIdCallback = async (
-	priceTypeId: string | number,
-): Promise<{ value: string | number; label: string }[]> => {
-	if (!apolloClient) {
-		return [];
-	}
-
-	const result = await apolloClient.query({
-		query: PRICE_TYPE_BY_ID_GQL_CONFIG.query,
-		fetchPolicy: 'network-only',
-	});
-
-	// Маппим данные и фильтруем по ID
-	const priceTypes = PRICE_TYPE_BY_ID_GQL_CONFIG.dataMapper(result.data as PriceTypesResponse);
-	const numericId = typeof priceTypeId === 'string' ? parseInt(priceTypeId, 10) : priceTypeId;
-
-	return priceTypes.filter(type => type.value === numericId);
-};
 
 // Основная конфигурация с массивами
 export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = createFormConfig({
@@ -119,16 +30,10 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		minLength: 2,
 		maxLength: 255,
 	}),
-	partner_id: createCallbackConstraintField(
-		'Партнер',
-		searchPartnersCallback,
-		getPartnerByIdCallback,
-		{
-			placeholder: 'Введите название партнера для поиска',
-			required: true,
-			minSearchLength: 1,
-		},
-	),
+	partner_id: createHasuraConstraintField('Партнер', PARTNERS_CONFIG, {
+		placeholder: 'Введите название партнера для поиска',
+		required: true,
+	}),
 	price_code1c: createStringField('Код 1С', {
 		placeholder: 'Введите код 1С',
 		required: true,
@@ -165,20 +70,26 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 	currency_value: createNumberField('Значение валюты', {
 		placeholder: '0.00',
 		min: 0,
+		mask: '999999.99',
+		slotChar: '0',
+		unmask: true,
 	}),
 	currency_id: createStringField('ID валюты', {
 		placeholder: 'Введите ID валюты',
 		required: false,
 	}),
-	type: createCallbackConstraintField('Тип', getPriceTypesCallback, getPriceTypeByIdCallback, {
+	type: createHasuraConstraintField('Тип', PRICE_TYPES_CONFIG, {
 		placeholder: 'Выберите тип цены',
 		required: true,
 	}),
 	// Добавляем недостающие поля
 	coef: createNumberField('Коэффициент', {
-		placeholder: '1.0',
+		placeholder: '1.000',
 		required: true,
 		min: 0,
+		mask: '9.999',
+		slotChar: '0',
+		unmask: true,
 	}),
 	trusted: createBooleanField('Доверенный', {
 		placeholder: 'Отметить как доверенный',
@@ -198,24 +109,19 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 	min_sum: createStringField('Минимальная сумма', {
 		placeholder: '1.00',
 		required: false,
-		pattern: '^\\d+(\\.\\d{1,2})?$',
+		mask: '999999.99',
+		slotChar: '0',
+		unmask: false, // Оставляем маску для отображения
 	}),
-	auto_loading_formulas: createArrayField(
-		'Формулы автозагрузки',
-		createFormConfig({
-			formula: createStringField('Формула', {
-				placeholder: 'Введите формулу автозагрузки',
-				required: true,
-				minLength: 1,
-				maxLength: 255,
-			}),
-		}),
-		{
-			placeholder: 'Добавить формулу автозагрузки',
-			required: false,
-			displayItemCallback: (item: { formula: string }) => item.formula || 'Без формулы',
-		},
-	),
+	auto_loading_formulas: createStringArrayField('Формулы автозагрузки', {
+		placeholder: 'Добавить формулу автозагрузки',
+		required: false,
+		itemPlaceholder: 'Введите формулу автозагрузки',
+		itemMinLength: 1,
+		itemMaxLength: 255,
+		allowAdd: true,
+		allowRemove: true,
+	}),
 	auto_loading_email: createStringField('Email автозагрузки', {
 		placeholder: 'example@domain.com',
 		required: false,

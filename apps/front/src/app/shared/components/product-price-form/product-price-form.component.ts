@@ -103,6 +103,7 @@ interface GetProductPriceResponse {
 				<ng-template #panel>
 					<p-scrollpanel [style]="{ width: '100%', height: '100%', padding: '0 12px' }">
 						<ets-form-base
+							[autoRenderFields]="true"
 							class="flexfullwh flex-col"
 							[config]="formConfig"
 							[isEditMode]="isEditMode"
@@ -113,7 +114,7 @@ interface GetProductPriceResponse {
 							(formReset)="onFormReset()"
 							(templateInit)="onTemplateInit($event)"
 						>
-							<div *ngIf="template" class="flexfullwh flex-col">
+							<div *ngIf="!template" class="flexfullwh flex-col">
 								<!--								<p-divider align="left">-->
 								<!--									<b>Основные настройки</b>-->
 								<!--								</p-divider>-->

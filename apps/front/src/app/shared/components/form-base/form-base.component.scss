@@ -1,3 +1,32 @@
 // lib-control-view div {
 // 	//padding: 7px 0;
 // }
+
+// Стили для массивов строк
+.string-array-field {
+	.string-array-controls {
+		margin-bottom: 1rem;
+	}
+
+	.string-array-item {
+		margin-bottom: 0.75rem;
+
+		&:last-child {
+			margin-bottom: 0;
+		}
+
+		.string-array-item-content {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+
+			.string-array-input {
+				flex: 1;
+			}
+
+			.string-array-remove-btn {
+				flex-shrink: 0;
+			}
+		}
+	}
+}

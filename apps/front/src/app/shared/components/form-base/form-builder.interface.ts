@@ -8,7 +8,8 @@ export type FormDataType =
 	| 'date'
 	| 'email'
 	| 'url'
-	| 'array';
+	| 'array'
+	| 'string-array';
 
 // Интерфейс для массивов
 export interface ArrayFieldConfig<T = Any> {
@@ -23,27 +24,24 @@ export interface ArrayFieldConfig<T = Any> {
 	displayItemCallback?: (item: T) => string;
 }
 
-// Интерфейс для GraphQL запросов
-export interface GraphQLQueryConfig<TData = Any, TVariables = Any> {
-	query: Any; // TypedDocumentNode
-	variables?: TVariables;
-	// Функция для маппинга данных из GraphQL ответа в формат опций
-	dataMapper: (data: TData) => { value: string | number; label: string }[];
-	// Ключ для доступа к данным в ответе
-	dataKey?: string;
-	// Поддержка поиска
-	searchQuery?: Any; // TypedDocumentNode для поискового запроса
-	searchVariables?: (searchTerm: string) => TVariables; // Функция для генерации переменных поиска
+// Интерфейс для массивов строк
+export interface StringArrayFieldConfig {
+	type: 'string-array';
+	label: string;
+	allowAdd?: boolean;
+	allowRemove?: boolean;
+	minItems?: number;
+	maxItems?: number;
+	placeholder?: string;
+	// Настройки для элементов массива
+	itemPlaceholder?: string;
+	itemMinLength?: number;
+	itemMaxLength?: number;
+	itemPattern?: string;
 }
 
-// Интерфейс для сервисных методов
-export interface ServiceMethodConfig<TData = Any> {
-	serviceName: string;
-	methodName: string;
-	params?: Any[];
-	// Функция для маппинга данных из сервиса в формат опций
-	dataMapper: (data: TData) => { value: string | number; label: string }[];
-}
+// Удалены неиспользуемые интерфейсы GraphQLQueryConfig и ServiceMethodConfig
+// Заменены на упрощенные Hasura хелперы
 
 // Интерфейс для callback-функций
 export interface CallbackDataConfig {
@@ -60,16 +58,12 @@ export interface CallbackDataConfig {
 }
 
 // Интерфейс для динамической загрузки данных
-export interface DynamicDataConfig<TData = Any, TVariables = Any> {
-	// Тип загрузки данных
-	type: 'static' | 'gql' | 'service' | 'callback';
+export interface DynamicDataConfig {
+	// Тип загрузки данных (оставляем для совместимости, но используем только callback)
+	type: 'static' | 'callback';
 	// Для статических данных
 	options?: { value: string | number; label: string }[];
-	// Для GraphQL запросов
-	gqlConfig?: GraphQLQueryConfig<TData, TVariables>;
-	// Для сервисных методов
-	serviceConfig?: ServiceMethodConfig<TData>;
-	// Для callback-функций
+	// Для callback-функций (основной способ)
 	callbackConfig?: CallbackDataConfig;
 	// Режим работы: false - предзагрузка, true - поиск на беке
 	search?: boolean;
@@ -95,6 +89,10 @@ export interface FormFieldConfig {
 	minLength?: number;
 	maxLength?: number;
 	pattern?: string;
+	// Поддержка масок PrimeNG
+	mask?: string; // Маска для поля (например, '9999.999')
+	slotChar?: string; // Символ-заполнитель (по умолчанию '_')
+	unmask?: boolean; // Возвращать значение без маски (по умолчанию false)
 	// Для constraint (select) полей
 	displayKey?: string; // ключ для отображения
 	valueKey?: string; // ключ для значения
@@ -105,6 +103,8 @@ export interface FormFieldConfig {
 	nested?: FormFieldConfig;
 	// Для массивов - если datatype === 'array'
 	arrayConfig?: ArrayFieldConfig;
+	// Для массивов строк - если datatype === 'string-array'
+	stringArrayConfig?: StringArrayFieldConfig;
 }
 
 export interface FormConfig {
@@ -121,8 +121,4 @@ export type FormConfigBuilder<T> = {
 	[K in keyof T]-?: FormFieldConfig;
 };
 
-export interface FormBuilderOptions<T = unknown> {
-	config: FormConfig;
-	initialData?: T | null;
-	validationMessages?: Record<string, string>;
-}
+// Удален неиспользуемый интерфейс FormBuilderOptions

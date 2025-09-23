@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, Validators, ValidatorFn } from '@angular/forms';
-import { FormFieldConfig, FormBuilderOptions, TypedFormConfig } from './form-builder.interface';
+import { FormFieldConfig, TypedFormConfig } from './form-builder.interface';
 
 @Injectable({
 	providedIn: 'root',
@@ -8,22 +8,7 @@ import { FormFieldConfig, FormBuilderOptions, TypedFormConfig } from './form-bui
 export class FormBuilderService {
 	constructor(private readonly formBuilder: FormBuilder) {}
 
-	/**
-	 * Создает FormGroup на основе конфигурации
-	 */
-	buildForm<T = unknown>(options: FormBuilderOptions<T>): FormGroup {
-		const controls: { [key: string]: FormControl } = {};
-
-		Object.keys(options.config).forEach(fieldName => {
-			const fieldConfig = options.config[fieldName];
-			const initialValue = this.getInitialValue(fieldName, options.initialData, fieldConfig);
-			const validators = this.buildValidators(fieldConfig);
-
-			controls[fieldName] = new FormControl(initialValue, validators);
-		});
-
-		return this.formBuilder.group(controls);
-	}
+	// Удален неиспользуемый метод buildForm - используется только buildTypedForm
 
 	/**
 	 * Типизированная версия для работы с конкретным типом данных
@@ -86,6 +71,10 @@ export class FormBuilderService {
 				return null;
 			case 'constraint':
 				return null;
+			case 'array':
+				return [];
+			case 'string-array':
+				return [];
 			default:
 				return null;
 		}
@@ -128,21 +117,7 @@ export class FormBuilderService {
 		return validators;
 	}
 
-	/**
-	 * Получает отображаемое значение для constraint поля
-	 */
-	getDisplayValue(fieldConfig: FormFieldConfig, value: unknown): string {
-		if (fieldConfig.datatype !== 'constraint' || !fieldConfig.options || !value) {
-			return '';
-		}
-
-		const valueKey = fieldConfig.valueKey || 'value';
-		const displayKey = fieldConfig.displayKey || 'label';
-
-		const option = fieldConfig.options.find(opt => opt[valueKey as keyof typeof opt] === value);
-
-		return option ? String(option[displayKey as keyof typeof option]) : '';
-	}
+	// Удален неиспользуемый метод getDisplayValue - логика перенесена в FormBaseComponent
 
 	/**
 	 * Получает опции для constraint поля
@@ -155,41 +130,7 @@ export class FormBuilderService {
 		return fieldConfig.options || [];
 	}
 
-	/**
-	 * Проверяет, является ли поле constraint (select)
-	 */
-	isConstraintField(fieldConfig: FormFieldConfig): boolean {
-		return fieldConfig.datatype === 'constraint';
-	}
-
-	/**
-	 * Проверяет, является ли поле числовым
-	 */
-	isNumberField(fieldConfig: FormFieldConfig): boolean {
-		return fieldConfig.datatype === 'number';
-	}
-
-	/**
-	 * Проверяет, является ли поле строковым
-	 */
-	isStringField(fieldConfig: FormFieldConfig): boolean {
-		return ['string', 'email', 'url'].includes(fieldConfig.datatype);
-	}
-
-	/**
-	 * Получает тип input для HTML
-	 */
-	getInputType(fieldConfig: FormFieldConfig): 'text' | 'email' | 'number' {
-		switch (fieldConfig.datatype) {
-			case 'email':
-				return 'email';
-			case 'number':
-				return 'number';
-			case 'url':
-			case 'date':
-			case 'string':
-			default:
-				return 'text';
-		}
-	}
+	// Удалены неиспользуемые методы - логика перенесена в FormBaseComponent:
+	// - isConstraintField, isNumberField, isStringField, isArrayField, isStringArrayField
+	// - getInputType - логика встроена в FormBaseComponent
 }

@@ -40,7 +40,7 @@
 										type="button"
 										(click)="addArrayItem(fieldName)"
 										[disabled]="
-											isSubmittingValue() || isArrayFieldMaxReached(fieldName)
+											isSubmitting() || isArrayFieldMaxReached(fieldName)
 										"
 									>
 										+ Добавить элемент
@@ -49,7 +49,7 @@
 
 								<!-- Элементы массива -->
 								<div
-									*ngFor="let item of getArrayItems(fieldName); let i = index"
+									*ngFor="let item of getArrayItems(fieldName); let i = index; trackBy: trackByIndex"
 									class="array-item"
 								>
 									<div class="array-item-header">
@@ -96,8 +96,83 @@
 					</div>
 				</ng-container>
 
+				<!-- Поддержка массивов строк -->
+				<ng-container
+					*ngIf="isStringArrayField(fieldName) && getStringArrayFieldConfig(fieldName) as stringArrayConfig"
+				>
+					<div class="string-array-field">
+						<lib-control-wrap
+							[label]="stringArrayConfig.label"
+							[editMode]="isEditMode"
+							class="field-control-wrap"
+						>
+							<!-- View режим для массивов строк -->
+							<lib-control-view>
+								<div #clickToEdit>
+									<span
+										*ngIf="
+											getStringArrayItems(fieldName).length > 0;
+											else emptyStringArrayTemplate
+										"
+									>
+										{{ getStringArrayItemsDisplay(fieldName) }}
+									</span>
+									<ng-template #emptyStringArrayTemplate>
+										<span class="placeholder-text">Нет элементов</span>
+									</ng-template>
+								</div>
+							</lib-control-view>
+
+							<!-- Control режим для массивов строк -->
+							<lib-control>
+								<div class="string-array-controls">
+									<!-- HTML кнопка (lib-button имеет проблемы с реактивностью disabled) -->
+									<button
+										*ngIf="stringArrayConfig.allowAdd !== false"
+										type="button"
+										class="p-button p-button-sm p-button-secondary"
+										(click)="addStringArrayItem(fieldName)"
+										[disabled]="isStringArrayFieldMaxReached(fieldName)"
+									>
+										+ Добавить элемент
+									</button>
+								</div>
+
+								<!-- Элементы массива строк -->
+								<div
+									*ngFor="let item of getStringArrayItems(fieldName); let i = index; trackBy: trackByIndex"
+									class="string-array-item"
+								>
+									<div class="string-array-item-content">
+										<input
+											pSize="small"
+											pInputText
+											[value]="item"
+											[attr.placeholder]="stringArrayConfig.itemPlaceholder || 'Введите значение'"
+											[attr.minlength]="stringArrayConfig.itemMinLength"
+											[attr.maxlength]="stringArrayConfig.itemMaxLength"
+											[attr.pattern]="stringArrayConfig.itemPattern"
+											(input)="onStringArrayInputChange(fieldName, i, $event)"
+											class="string-array-input"
+										/>
+										<lib-button
+											*ngIf="stringArrayConfig.allowRemove !== false"
+											type="danger"
+											size="sm"
+											(buttonClicked)="removeStringArrayItem(fieldName, i)"
+											class="string-array-remove-btn"
+										>
+											Удалить
+										</lib-button>
+									</div>
+								</div>
+							</lib-control>
+						</lib-control-wrap>
+					</div>
+				</ng-container>
+
 				<!-- Обычные поля (существующая логика) -->
-				<ng-container *ngIf="!isArrayField(fieldName)">
+				<ng-container *ngIf="!isArrayField(fieldName) && !isStringArrayField(fieldName)">
 					<lib-control-wrap
 						[label]="fieldData.config?.label || ''"
 						[description]="fieldData.config?.placeholder || ''"
@@ -121,13 +196,33 @@
 
 						<!-- Control режим (редактирование) -->
 						<lib-control>
-							<!-- Input поля (string, number, email) -->
+							<!-- Input поля с маской -->
+							<p-inputMask
+								pSize="small"
+								*ngIf="
+									!fieldData.isConstraint &&
+									fieldData.config?.datatype !== 'boolean' &&
+									fieldData.hasMask
+								"
+								[formControlName]="fieldName"
+								[mask]="fieldData.mask || ''"
+								[slotChar]="fieldData.slotChar || '_'"
+								[unmask]="fieldData.unmask || false"
+								[placeholder]="fieldData.config?.placeholder || ''"
+								[disabled]="fieldData.config?.disabled || false"
+								class="field-input"
+								[class.p-invalid]="fieldData.hasError || false"
+								#focusOnOpen
+							></p-inputMask>
+
+							<!-- Input поля без маски (string, number, email) -->
 							<input
 								pSize="small"
 								pInputText
 								*ngIf="
 									!fieldData.isConstraint &&
-									fieldData.config?.datatype !== 'boolean'
+									fieldData.config?.datatype !== 'boolean' &&
+									!fieldData.hasMask
 								"
 								[formControlName]="fieldName"
 								[attr.placeholder]="fieldData.config?.placeholder || ''"
@@ -156,7 +251,7 @@
 								optionLabel="label"
 								optionValue="value"
 								[placeholder]="fieldData.config?.placeholder || 'Выберите вариант'"
-								[disabled]="fieldData.isLoading || false"
+								[disabled]="fieldData.config?.disabled || fieldData.isLoading || false"
 								[filter]="fieldData.isSearch || false"
 								[filterBy]="'label'"
 								[showClear]="!fieldData.config?.required"
@@ -203,13 +298,20 @@
 
 	<!-- Контент для размещения полей (передается через ng-content) -->
 	<ng-content></ng-content>
+	
+	<!-- Автоматическое отображение полей, если включен флаг autoRenderFields -->
+	<div *ngIf="showAutoFields()" class="auto-form-fields">
+		<ng-container *ngFor="let fieldName of getFieldNames()">
+			<ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: fieldName }"></ng-container>
+		</ng-container>
+	</div>
 
 	<!-- Кнопки действий -->
 	<div class="form-actions" *ngIf="!config.hideActionButtons">
 		<lib-button
 			type="secondary"
 			(buttonClicked)="onCancel()"
-			[disabled]="isSubmittingValue() || loading"
+			[disabled]="isSubmitting() || loading"
 			class="action-button"
 		>
 			{{ config.cancelButtonText || 'Отмена' }}
@@ -219,13 +321,13 @@
 			*ngIf="config.showResetButton !== false"
 			type="secondary"
 			(buttonClicked)="onReset()"
-			[disabled]="isSubmittingValue() || loading"
+			[disabled]="isSubmitting() || loading"
 			class="action-button"
 		>
 			{{ config.resetButtonText || 'Сбросить' }}
 		</lib-button>
 		<!--        [disabled]="-->
-		<!--        isFormInvalid() || isSubmittingValue() || loading || isAnyFieldLoadingValue()-->
+		<!--        isFormInvalid() || isSubmitting() || loading || isAnyFieldLoadingValue()-->
 		<!--        "-->
 		<lib-button type="primary" (buttonClicked)="onSubmit()" class="action-button submit-button">
 			{{ config.submitButtonText || (isEditMode ? 'Сохранить изменения' : 'Создать') }}

@@ -16,7 +16,7 @@ import { NasFilePreviewService } from './nas-file-preview.service';
 import { ChatGptColumnDetectorService, ColumnIndexes } from './chatgpt-column-detector.service';
 import { randomUUID } from 'crypto';
 import { CreateRequestContext } from '@mikro-orm/postgresql';
-import { EmailUploadStatus, EmailUploadInformationEntity } from '@ets/service';
+import { EmailUploadStatus, EmailUploadInformationEntity, PriceListEntity } from '@ets/service';
 
 type AttachmentDto = {
 	filename: string;
@@ -50,11 +50,93 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			.toUpperCase();
 	}
 
+	/**
+	 * Создает EmailUploadInformationEntity и связывает с прайслистом в одном запросе
+	 * @param fromString - строка "From" из email (может содержать имя и адрес)
+	 * @param finalName - имя файла
+	 * @param originalRowsCount - количество строк в оригинальном файле
+	 * @param jsonMapped - количество обработанных строк
+	 * @param jobId - ID задачи
+	 * @returns созданная сущность или null, если прайслист не найден
+	 */
+	private async createEmailUploadInfoWithPriceList(
+		fromString: string,
+		finalName: string,
+		originalRowsCount: number,
+		jsonMapped: any[],
+		jobId: string | undefined,
+	): Promise<EmailUploadInformationEntity | null> {
+		try {
+			// Извлекаем чистый email адрес для поиска прайслиста
+			const emailAddress = this.extractEmailAddress(fromString);
+
+			// Ищем прайслист по извлеченному email адресу
+			const priceList = await this.em.findOne(PriceListEntity, {
+				autoLoadingEnabled: true,
+				autoLoadingEmail: emailAddress,
+			});
+
+			if (!priceList) {
+				this.logger.debug(
+					`No price list found for auto loading with email: ${emailAddress}`,
+				);
+				return null;
+			}
+
+			this.logger.log(
+				`Found price list for auto loading: ${priceList.id} (${priceList.name}) for email: ${emailAddress}`,
+			);
+
+			// Создаем EmailUploadInformationEntity с оригинальной строкой from
+			const infoEntity = new EmailUploadInformationEntity();
+			infoEntity.originalRowNumber = originalRowsCount;
+			infoEntity.fromAddress = fromString; // Сохраняем оригинальную строку
+			infoEntity.filename = finalName;
+			infoEntity.status = EmailUploadStatus.PROCESSING;
+			infoEntity.jobId = this.currentJob?.id?.toString() ?? jobId ?? null;
+			infoEntity.validRows = jsonMapped.length;
+			infoEntity.pricelist = priceList;
+
+			await this.em.persistAndFlush(infoEntity);
+			return infoEntity;
+		} catch (error) {
+			this.logger.error(`Error creating email upload info with price list: ${error}`);
+			return null;
+		}
+	}
+
 	private normalizeOem(value: unknown): string {
 		// Разрешаем только цифры и буквы латиницы/кириллицы, остальное удаляем
 		return String(value ?? '')
 			.toUpperCase()
 			.replace(/[^0-9A-ZА-ЯЁ]/g, '');
+	}
+
+	/**
+	 * Извлекает email адрес из строки "From" email
+	 * @param fromString - строка вида "Имя Фамилия" <email@example.com> или просто email@example.com
+	 * @returns чистый email адрес
+	 */
+	private extractEmailAddress(fromString: string): string {
+		if (!fromString) return '';
+
+		// Убираем лишние пробелы
+		const trimmed = fromString.trim();
+
+		// Ищем email в угловых скобках: "Имя" <email@example.com>
+		const angleBracketMatch = trimmed.match(/<([^>]+)>/);
+		if (angleBracketMatch) {
+			return angleBracketMatch[1].trim();
+		}
+
+		// Ищем email адрес в строке (простой regex для email)
+		const emailMatch = trimmed.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+		if (emailMatch) {
+			return emailMatch[1].trim();
+		}
+
+		// Если ничего не найдено, возвращаем исходную строку
+		return trimmed;
 	}
 
 	@CreateRequestContext()
@@ -78,6 +160,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 		}[],
 	): Promise<void> {
 		const finalName = pathBasename(absFilePath);
+
 		let csvPath = '';
 		try {
 			const uidTag = uid != null ? String(uid).trim() : '';
@@ -295,17 +378,22 @@ export class EmailAttachmentProcessor extends WorkerHost {
 
 			let infoEntity: EmailUploadInformationEntity | null = null;
 			try {
-				// Создаем EmailUploadInformationEntity всегда
-				infoEntity = new EmailUploadInformationEntity();
-				infoEntity.originalRowNumber = originalRowsCount;
-				infoEntity.from = email;
-				infoEntity.filename = finalName;
-				infoEntity.status = EmailUploadStatus.PROCESSING;
-				infoEntity.jobId = this.currentJob?.id?.toString() ?? jobId ?? null;
-				infoEntity.validRows = jsonMapped.length;
-				// chatgptAttempts будет установлен после выполнения всех попыток
+				// Создаем EmailUploadInformationEntity и связываем с прайслистом в одном запросе
+				infoEntity = await this.createEmailUploadInfoWithPriceList(
+					email, // это data.from из job
+					finalName,
+					originalRowsCount,
+					jsonMapped,
+					jobId,
+				);
 
-				await this.em.persistAndFlush(infoEntity);
+				if (!infoEntity) {
+					const extractedEmail = this.extractEmailAddress(email);
+					this.logger.debug(
+						`Skipping file ${finalName} - no price list with auto loading enabled for email: ${extractedEmail}`,
+					);
+					return;
+				}
 
 				let matchedRows = 0;
 

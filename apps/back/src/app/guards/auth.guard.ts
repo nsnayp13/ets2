@@ -23,6 +23,7 @@ export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
 export class AuthGuard implements CanActivate {
 	private readonly ka1cToken = '1c=d@enu324d32yhr73rg23r673gufbHHGjwad-34902-!123';
 	private readonly n8nToken = 'n8n=d@enu324d3123123d435t5456123';
+	private readonly evgenToken = 'AWdc4tj8fF*&h478ehfUSEf74th5gh';
 	private readonly nodeToken = 'node=d@eJhwcg63cy6gf7f46f&awDFwd@345fjj';
 
 	constructor(
@@ -56,6 +57,11 @@ export class AuthGuard implements CanActivate {
 		// === Проверка токена 1С ===
 		if (token === this.ka1cToken) {
 			req['1c'] = true;
+			return true;
+		}
+
+		if (token === this.evgenToken) {
+			req['evgen'] = true;
 			return true;
 		}
 

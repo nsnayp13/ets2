@@ -1,0 +1,46 @@
+// .delivery-section.active {
+// 	background-color: #3b82f6;
+// 	color: #ffffff;
+// }
+// .delivery-section.inactive {
+// 	color: #6b7280;
+// }
+
+.delivery-badge {
+	display: inline-flex;
+	align-items: center;
+	background: #1976d2;
+	color: #fff;
+	border-radius: 6px;
+	padding: 2px 10px 2px 7px;
+	font-size: 0.95em;
+	font-weight: 500;
+	gap: 6px;
+
+	i.fa-truck {
+		font-size: 1.1em;
+		margin-right: 4px;
+	}
+}
+
+// Стили для toggle switch доставки, перенесены из offer-item
+.delivery-toggle {
+	transition: all 0.2s ease-in-out;
+
+	&:hover {
+		background-color: #e5e7eb;
+	}
+
+	.delivery-section {
+		transition: all 0.2s ease-in-out;
+
+		&.active {
+			background-color: #3b82f6;
+			color: white;
+		}
+
+		&.inactive {
+			color: #6b7280;
+		}
+	}
+}

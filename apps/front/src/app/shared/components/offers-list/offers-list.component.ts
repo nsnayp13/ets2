@@ -2,24 +2,15 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
-	inject,
 	Input,
 	QueryList,
 	signal,
 	ViewChildren,
 } from '@angular/core';
 import { NgForOf, NgIf } from '@angular/common';
-import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
-import { OffersService } from '../../../pages/site/offers-page/services/offers.service';
 import { OfferCalculated, ProductOffer } from '@common/back-gql/graphql';
 import { LoadingSpinnerComponent } from '@ui/components/loading-spinner/loading-spinner.component';
 import { OfferItemComponent } from './item/offer-item.component';
-
-// Интерфейс для группировки предложений (используется только в комментариях)
-// interface OfferGroup {
-// 	productId: number;
-// 	offers: OfferCalculated[];
-// }
 
 /**
  * Компонент отображения списка предложений с поддержкой реактивного обновления
@@ -45,9 +36,6 @@ import { OfferItemComponent } from './item/offer-item.component';
 	standalone: true,
 })
 export class OffersListComponent {
-	private localStorageSyncService = inject(LocalStorageSyncService);
-	private offersService = inject(OffersService);
-
 	// Входные параметры как сигналы
 	private inputOffers = signal<OfferCalculated[]>([]);
 	public enableReactiveSync = signal<boolean>(false);
@@ -178,6 +166,19 @@ export class OffersListComponent {
 		const group = this.groupedOffers().find(g => g.productId === productId);
 		return group?.offers.length || 0;
 	}
+
+	/**
+	 * Стабильный ключ для групп по productId, чтобы Angular не пересоздавал DOM группы
+	 * при изменении её содержимого.
+	 */
+	trackByGroup = (_: number, group: { productId: number }) => group.productId;
+
+	/**
+	 * Стабильный ключ для офферов. Привязка view к offer.id предотвращает перенос
+	 * локальных стилей/состояний между карточками при обновлениях списка.
+	 * Если id отсутствует — используем индекс как фоллбек (избегать в динамических списках).
+	 */
+	trackByOfferId = (_: number, offer: { id?: number | string }) => offer?.id ?? _;
 
 	// Setters для Input properties
 	@Input()

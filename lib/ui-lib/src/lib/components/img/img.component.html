@@ -10,7 +10,7 @@
 		<ng-container *ngIf="!isError; else placeholder">
 			<ng-container *ngIf="isEtsImgBox; else noIsEtsImgBox">
 				<img
-					class="rounded-sm img text-start"
+					class="rounded-md img text-start"
 					[src]="src"
 					[alt]="alt"
 					[style.width]="width"
@@ -23,7 +23,7 @@
 
 			<ng-template #noIsEtsImgBox>
 				<img
-					class="rounded-sm img"
+					class="rounded-md img"
 					[src]="src"
 					[alt]="alt"
 					[style.width]="width"
@@ -43,7 +43,7 @@
 
 	<ng-template #placeholder>
 		<div
-			class="flex justify-center items-center w-full h-full bg-gray-200 border border-dashed border-gray-400 rounded-sm"
+			class="flex justify-center items-center w-full h-full bg-gray-200 border border-dashed border-gray-400 rounded-md"
 		>
 			<lib-icon [height]="height" [width]="width" name="noImage" [full]="full"></lib-icon>
 		</div>

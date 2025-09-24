@@ -6,7 +6,7 @@ input {
 	align-items: center;
 	padding: 0 44px 0 100px;
 	width: 100%;
-	@apply rounded-sm;
+	@apply rounded-md;
 	border: 1px solid $island-outline;
 	background-color: $island;
 	outline: none;
@@ -111,7 +111,7 @@ lib-caption.error {
 	transform: translateY(-50%);
 	background-color: #f0f0f0;
 	padding: 5px;
-	@apply rounded-sm;
+	@apply rounded-md;
 	z-index: 1;
 	cursor: pointer;
 
@@ -133,7 +133,7 @@ lib-caption.error {
 	padding: 10px; /* Отступы внутри input */
 	padding-left: 40px; /* Отступ слева для текста, чтобы не перекрывался с блоком */
 	border: 1px solid #ccc; /* Рамка */
-	@apply rounded-sm;
+	@apply rounded-md;
 }
 
 .mask-example {
@@ -150,7 +150,7 @@ lib-caption.error {
 
 .selector selectors {
 	padding: 10px;
-	@apply rounded-sm;
+	@apply rounded-md;
 	border: 1px solid #ccc;
 }
 

@@ -903,6 +903,54 @@
         ]
       }
     },
+    "/api/telegram/send-message": {
+      "post": {
+        "description": "Добавляет задачи в Bull очередь для отправки сообщений через Telegram",
+        "operationId": "TelegramController_sendMessage",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendTelegramMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Сообщения успешно добавлены в очередь",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Successfully queued 3 messages"
+                    },
+                    "queuedJobs": {
+                      "type": "number",
+                      "example": 3
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Отправить сообщения пользователям",
+        "tags": [
+          "telegram"
+        ]
+      }
+    },
     "/metrics": {
       "get": {
         "operationId": "MetricsController_getMetrics",
@@ -1876,6 +1924,10 @@
           "domain",
           "payload"
         ]
+      },
+      "SendTelegramMessageDto": {
+        "type": "object",
+        "properties": {}
       }
     }
   }

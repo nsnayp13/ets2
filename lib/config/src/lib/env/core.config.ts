@@ -95,6 +95,9 @@ export class CoreConfig {
 	@IsNotEmpty({ message: 'Set Env variable CHATGPT_TOKEN, example: string' })
 	chatgptToken: string = this.configService.get<string>('CHATGPT_TOKEN') ?? '';
 
+	@IsNotEmpty()
+	ONEC_ODATA_URL: string = this.configService.get<string>('ONEC_ODATA_URL') ?? '';
+
 	constructor(private configService: ConfigService<any, true>) {
 		configValidationUtility.validateConfig(this);
 	}

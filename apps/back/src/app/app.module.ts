@@ -36,6 +36,7 @@ import { ClientController } from './controller/client.controller';
 import { ContractorController } from './controller/contractor.controller';
 import { DepartmentController } from './controller/department.controller';
 import { WorkTimeController } from './controller/work-time.controller';
+import { TelegramController } from './controller/telegram.controller';
 import { AuthService } from './jwt/auth.service';
 import { JwtModule } from '@nestjs/jwt';
 import { JwtConfig } from './jwt/jwt.config';
@@ -150,6 +151,7 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 		LoyaltyController,
 		EventController,
 		WorkTimeController,
+		TelegramController,
 	],
 	providers: [
 		AuthService,

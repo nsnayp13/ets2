@@ -1,6 +1,9 @@
 // Enums
 export * from './enums/email-upload-status.enum';
 
+// Telegram module
+export * from './telegram/send-telegram-message.dto';
+
 // Account module
 
 export * from './account/account-base.model';

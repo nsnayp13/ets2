@@ -1,9 +1,10 @@
-import { Entity, ManyToOne, OneToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import { Entity, ManyToOne, OneToMany, OneToOne, PrimaryKey, Property } from '@mikro-orm/core';
 
 import { PriceTypeEntity } from '../testEntity/price-type.entity';
 import { MultiplicitySaleTemplateEntity } from '../testEntity/multiplicity-sale-template.entity';
 import { PartnerEntity } from '../department/partner.entity';
 import { DocumentOnecEntity } from '../entity/document-onec.entity';
+import { EmailUploadInformationEntity } from '../entity/email-upload-information.entity';
 
 @Entity({ schema: 'prdt', tableName: 'price' })
 export class PriceListEntity {
@@ -106,6 +107,18 @@ export class PriceListEntity {
 
 	@OneToOne(() => DocumentOnecEntity, { nullable: true, fieldName: 'base_document_id' })
 	documentOnec?: DocumentOnecEntity | null;
+
+	@Property({ columnType: 'text[]', nullable: true })
+	autoLoadingFormulas?: string[];
+
+	@Property({ columnType: 'varchar(255)', nullable: true })
+	autoLoadingEmail?: string;
+
+	@Property({ columnType: 'boolean', nullable: true, default: false })
+	autoLoadingEnabled?: boolean;
+
+	@OneToMany(() => EmailUploadInformationEntity, emailUpload => emailUpload.pricelist)
+	emailUploads?: EmailUploadInformationEntity[];
 
 	// @ManyToOne({
 	//     entity: () => Warehouse, nullable:

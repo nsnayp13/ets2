@@ -3,6 +3,7 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 
 import { isObject } from '@nestjs/common/utils/shared.utils';
+import { CoreConfig } from '@ets/config';
 
 type DotPrefix<T extends string> = T extends '' ? '' : `.${T}`;
 type Prefix<T extends string> = `${T}`;
@@ -29,6 +30,7 @@ export enum ODATA_REPO {
 	Catalog_Номенклатура = 'Catalog_Номенклатура',
 	Catalog_Контрагенты = 'Catalog_Контрагенты',
 	Catalog_ВидыЦен = 'Catalog_ВидыЦен',
+	Catalog_Партнеры = 'Catalog_Партнеры',
 }
 
 @Injectable()
@@ -36,12 +38,16 @@ export class OdataBuilderService {
 	guidConst = {
 		organizationEts: 'e6a2139b-ebb5-11e7-80e4-00155d0a0c03',
 		rub: '74e2f18f-ccb9-11ee-9457-00155d0a0c11',
+		adminUser: '95e1f4c6-cf50-11ee-9458-00155d0a0c11',
 	};
 
-	constructor(private httpService: HttpService) {}
+	constructor(
+		private httpService: HttpService,
+		private readonly coreConfig: CoreConfig,
+	) {}
 
 	getRepository<T>(name: ODATA_REPO): OdataRepository<T> {
-		return new OdataRepository<T>(name, this.httpService);
+		return new OdataRepository<T>(name, this.httpService, this.coreConfig);
 	}
 }
 
@@ -56,11 +62,12 @@ export class OdataRepository<T> {
 		password: '123',
 	};
 	private readonly format = 'json';
-	private urlConnection = `http://10.0.20.167/ka_test_www/odata/standard.odata/`;
+	private urlConnection = this.coreConfig.ONEC_ODATA_URL;
 
 	constructor(
 		private name: ODATA_REPO,
 		private httpService: HttpService,
+		private readonly coreConfig: CoreConfig,
 	) {}
 
 	findBy(filter: Partial<T>, options: { select: Array<NestedKeys<T>> } | null = null): this {
@@ -198,14 +205,17 @@ export class OdataRepoService<T> {
 	private readonly format = 'json';
 	name = 'Document_ЗаказКлиента';
 
-	constructor(private httpService: HttpService) {}
+	constructor(
+		private httpService: HttpService,
+		private readonly coreConfig: CoreConfig,
+	) {}
 
-	private urlConnection = `http://10.0.20.167/ka_test_www/odata/standard.odata/`;
+	private urlConnection = this.coreConfig.ONEC_ODATA_URL;
 	private expandKeys: Set<string> = new Set();
 	private selectKeys: Set<string> = new Set();
 
 	getRepository(repoName: ODATA_REPO): OdataRepository<T> {
-		return new OdataRepository<T>(repoName, this.httpService);
+		return new OdataRepository<T>(repoName, this.httpService, this.coreConfig);
 	}
 
 	async sendGet() {

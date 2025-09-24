@@ -16,7 +16,7 @@ import { NasFilePreviewService } from './nas-file-preview.service';
 import { ChatGptColumnDetectorService, ColumnIndexes } from './chatgpt-column-detector.service';
 import { randomUUID } from 'crypto';
 import { CreateRequestContext } from '@mikro-orm/postgresql';
-import { EmailUploadStatus, EmailUploadInformationEntity } from '@ets/service';
+import { EmailUploadStatus, EmailUploadInformationEntity, PriceListEntity } from '@ets/service';
 
 type AttachmentDto = {
 	filename: string;
@@ -50,11 +50,93 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			.toUpperCase();
 	}
 
+	/**
+	 * Создает EmailUploadInformationEntity и связывает с прайслистом в одном запросе
+	 * @param fromString - строка "From" из email (может содержать имя и адрес)
+	 * @param finalName - имя файла
+	 * @param originalRowsCount - количество строк в оригинальном файле
+	 * @param jsonMapped - количество обработанных строк
+	 * @param jobId - ID задачи
+	 * @returns созданная сущность или null, если прайслист не найден
+	 */
+	private async createEmailUploadInfoWithPriceList(
+		fromString: string,
+		finalName: string,
+		originalRowsCount: number,
+		jsonMapped: any[],
+		jobId: string | undefined,
+	): Promise<EmailUploadInformationEntity | null> {
+		try {
+			// Извлекаем чистый email адрес для поиска прайслиста
+			const emailAddress = this.extractEmailAddress(fromString);
+
+			// Ищем прайслист по извлеченному email адресу
+			const priceList = await this.em.findOne(PriceListEntity, {
+				autoLoadingEnabled: true,
+				autoLoadingEmail: emailAddress,
+			});
+
+			if (!priceList) {
+				this.logger.debug(
+					`No price list found for auto loading with email: ${emailAddress}`,
+				);
+				return null;
+			}
+
+			this.logger.log(
+				`Found price list for auto loading: ${priceList.id} (${priceList.name}) for email: ${emailAddress}`,
+			);
+
+			// Создаем EmailUploadInformationEntity с оригинальной строкой from
+			const infoEntity = new EmailUploadInformationEntity();
+			infoEntity.originalRowNumber = originalRowsCount;
+			infoEntity.fromAddress = fromString; // Сохраняем оригинальную строку
+			infoEntity.filename = finalName;
+			infoEntity.status = EmailUploadStatus.PROCESSING;
+			infoEntity.jobId = this.currentJob?.id?.toString() ?? jobId ?? null;
+			infoEntity.validRows = jsonMapped.length;
+			infoEntity.pricelist = priceList;
+
+			await this.em.persistAndFlush(infoEntity);
+			return infoEntity;
+		} catch (error) {
+			this.logger.error(`Error creating email upload info with price list: ${error}`);
+			return null;
+		}
+	}
+
 	private normalizeOem(value: unknown): string {
 		// Разрешаем только цифры и буквы латиницы/кириллицы, остальное удаляем
 		return String(value ?? '')
 			.toUpperCase()
 			.replace(/[^0-9A-ZА-ЯЁ]/g, '');
+	}
+
+	/**
+	 * Извлекает email адрес из строки "From" email
+	 * @param fromString - строка вида "Имя Фамилия" <email@example.com> или просто email@example.com
+	 * @returns чистый email адрес
+	 */
+	private extractEmailAddress(fromString: string): string {
+		if (!fromString) return '';
+
+		// Убираем лишние пробелы
+		const trimmed = fromString.trim();
+
+		// Ищем email в угловых скобках: "Имя" <email@example.com>
+		const angleBracketMatch = trimmed.match(/<([^>]+)>/);
+		if (angleBracketMatch) {
+			return angleBracketMatch[1].trim();
+		}
+
+		// Ищем email адрес в строке (простой regex для email)
+		const emailMatch = trimmed.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+		if (emailMatch) {
+			return emailMatch[1].trim();
+		}
+
+		// Если ничего не найдено, возвращаем исходную строку
+		return trimmed;
 	}
 
 	@CreateRequestContext()
@@ -78,6 +160,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 		}[],
 	): Promise<void> {
 		const finalName = pathBasename(absFilePath);
+
 		let csvPath = '';
 		try {
 			const uidTag = uid != null ? String(uid).trim() : '';
@@ -295,57 +378,74 @@ export class EmailAttachmentProcessor extends WorkerHost {
 
 			let infoEntity: EmailUploadInformationEntity | null = null;
 			try {
-				// Создаем EmailUploadInformationEntity всегда
-				infoEntity = new EmailUploadInformationEntity();
-				infoEntity.originalRowNumber = originalRowsCount;
-				infoEntity.from = email;
-				infoEntity.filename = finalName;
-				infoEntity.status = EmailUploadStatus.PROCESSING;
-				infoEntity.jobId = this.currentJob?.id?.toString() ?? jobId ?? null;
-				infoEntity.validRows = jsonMapped.length;
-				infoEntity.chatgptAttempts = usedChatGpt ? chatgptAttempts : null;
+				// Создаем EmailUploadInformationEntity и связываем с прайслистом в одном запросе
+				infoEntity = await this.createEmailUploadInfoWithPriceList(
+					email, // это data.from из job
+					finalName,
+					originalRowsCount,
+					jsonMapped,
+					jobId,
+				);
 
-				await this.em.persistAndFlush(infoEntity);
+				if (!infoEntity) {
+					const extractedEmail = this.extractEmailAddress(email);
+					this.logger.debug(
+						`Skipping file ${finalName} - no price list with auto loading enabled for email: ${extractedEmail}`,
+					);
+					return;
+				}
+
+				let matchedRows = 0;
+
+				// SQL-запрос для вставки данных в email_upload
+				const insertSql = `
+				with payload as (
+					select t.brand_code, t.oem_code, t.qty, t.price, t.name
+					from json_to_recordset(?::json) as t(
+						brand_code text, oem_code text, qty numeric, price numeric, name text
+					)
+				),
+				batch as (
+					select row_number() over () as idx, brand_code, oem_code, qty, price, name from payload
+				)
+				insert into public.email_upload (qty, price, name, email_upload_information_id, product_id)
+				select distinct on (b.idx)
+					coalesce(floor(b.qty), 0)::bigint,
+					coalesce(b.price, 0::numeric),
+					b.name,
+					${infoEntity.id},
+					p.id
+				from batch b
+				left join prdt.brand br on upper(trim(br.code)) = upper(trim(b.brand_code))
+				left join prdt.brand brm on brm.id = coalesce(br.main_id, br.id)
+				left join prdt.product p on (p.brand_id = brm.id or p.brand_id = br.id)
+					and regexp_replace(upper(p.oem), '[^0-9A-ZА-ЯЁ]', '', 'g') = b.oem_code
+				where p.id is not null
+				order by b.idx, p.id
+				returning product_id`;
 
 				if (mapped.length > 0) {
-					const sql = `
-					with payload as (
-						select t.brand_code, t.oem_code, t.qty, t.price, t.name
-						from json_to_recordset(?::json) as t(
-							brand_code text, oem_code text, qty numeric, price numeric, name text
-						)
-					),
-					batch as (
-						select row_number() over () as idx, brand_code, oem_code, qty, price, name from payload
-					)
-					insert into public.email_upload (qty, price, name, email_upload_information_id, product_id)
-					select distinct on (b.idx)
-						coalesce(floor(b.qty), 0)::bigint,
-						coalesce(b.price, 0::numeric),
-						b.name,
-						${infoEntity.id},
-						p.id
-					from batch b
-					left join prdt.brand br on upper(trim(br.code)) = upper(trim(b.brand_code))
-					left join prdt.brand brm on brm.id = coalesce(br.main_id, br.id)
-					left join prdt.product p on (p.brand_id = brm.id or p.brand_id = br.id)
-						and regexp_replace(upper(p.oem), '[^0-9A-ZА-ЯЁ]', '', 'g') = b.oem_code
-					where p.id is not null
-					order by b.idx, p.id
-					returning product_id`;
-
 					const inserted = (await this.em
 						.getConnection()
-						.execute(sql, [JSON.stringify(mapped)])) as Array<{
+						.execute(insertSql, [JSON.stringify(mapped)])) as Array<{
 						product_id: number | null;
 					}>;
-					let matchedRows = inserted.filter(r => r.product_id != null).length;
+					matchedRows = inserted.filter(r => r.product_id != null).length;
+				}
 
-					// Если совпадений 0 и индексы пришли от ChatGPT — сделаем до 4 дополнительных попыток
-					if (matchedRows === 0 && usedChatGpt) {
-						const previous: ColumnIndexes[] = [indexes];
-						for (let attempt = 1; attempt <= 4; attempt += 1) {
+				// Если совпадений 0 и индексы пришли от ChatGPT — сделаем до 4 дополнительных попыток
+				// Выполняем повторные попытки только если есть данные для вставки
+				if (matchedRows === 0 && usedChatGpt && mapped.length > 0) {
+					const previous: ColumnIndexes[] = [indexes];
+					const maxRetries = Math.min(4, 5 - chatgptAttempts); // Ограничиваем общее количество попыток
+
+					for (let attempt = 1; attempt <= maxRetries; attempt += 1) {
+						try {
 							chatgptAttempts++;
+							this.logger.debug(
+								`ChatGPT retry attempt ${attempt}/${maxRetries} for ${finalName}`,
+							);
+
 							const result = await this.chatGptColumnDetectorService.detectIndexes(
 								sampledCsvForGpt,
 								previous,
@@ -367,37 +467,38 @@ export class EmailAttachmentProcessor extends WorkerHost {
 
 							const insertedRetry = (await this.em
 								.getConnection()
-								.execute(sql, [JSON.stringify(remapped)])) as Array<{
+								.execute(insertSql, [JSON.stringify(remapped)])) as Array<{
 								product_id: number | null;
 							}>;
 							matchedRows = insertedRetry.filter(r => r.product_id != null).length;
 							if (matchedRows > 0) {
 								indexes = nextIndexes;
+								this.logger.log(
+									`ChatGPT retry success on attempt ${attempt} for ${finalName}: ${matchedRows} matches`,
+								);
 								break;
 							}
+						} catch (retryError) {
+							this.logger.warn(
+								`ChatGPT retry attempt ${attempt} failed for ${finalName}: ${(retryError as Error).message}`,
+							);
+							// Продолжаем с следующей попыткой
 						}
 					}
-					results.push({
-						email,
-						filepath: absFilePath,
-						columnIndexes: indexes,
-						originalRows: originalRowsCount,
-						jsonRows: jsonMapped.length,
-						matchedRows,
-						chatgptPrompt,
-					});
-				} else {
-					// Нет данных для вставки, но EmailUploadInformationEntity уже создан
-					results.push({
-						email,
-						filepath: absFilePath,
-						columnIndexes: indexes,
-						originalRows: originalRowsCount,
-						jsonRows: 0,
-						matchedRows: 0,
-						chatgptPrompt,
-					});
 				}
+
+				// Устанавливаем chatgptAttempts после выполнения всех попыток
+				infoEntity.chatgptAttempts = usedChatGpt ? chatgptAttempts : null;
+
+				results.push({
+					email,
+					filepath: absFilePath,
+					columnIndexes: indexes,
+					originalRows: originalRowsCount,
+					jsonRows: jsonMapped.length,
+					matchedRows,
+					chatgptPrompt,
+				});
 
 				// Обновляем статус на SUCCESS после успешной обработки
 				if (infoEntity) {

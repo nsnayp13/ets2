@@ -34,6 +34,13 @@ export class CartPageComponent implements OnDestroy {
 		return this.facade.offers().length;
 	}
 
+	/**
+	 * Стабильный ключ для *ngFor: предотвращает переиспользование DOM между разными офферами,
+	 * что исключает "перенос" локальных стилей/состояний. Используем уникальный offer.id,
+	 * а при его отсутствии — индекс как фоллбек.
+	 */
+	trackByOfferId = (_: number, offer: { id?: number | string }) => offer?.id ?? _;
+
 	ngOnDestroy() {
 		this.facade.destroy();
 	}

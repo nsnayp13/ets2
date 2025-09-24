@@ -2,6 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { OfferCalculated } from '@common/back-gql/graphql';
 import { BasketFacade } from './basket.facade';
 import { LocalStorageSyncService } from '../../core/services/local-storage-sync.service';
+import { SessionService } from '../../core/services/session.service';
 import { LoggerService } from '../../core/services/logger.service';
 
 export interface LocalBasketState {
@@ -25,6 +26,7 @@ export interface LocalBasketItem {
 export class OffersFacade {
 	private readonly basketFacade = inject(BasketFacade);
 	private readonly localStorageSyncService = inject(LocalStorageSyncService);
+	private readonly sessionService = inject(SessionService);
 	private readonly logger = inject(LoggerService);
 
 	// Сигнал для локального состояния корзины (для мгновенного обновления UI)
@@ -94,16 +96,11 @@ export class OffersFacade {
 	isAddedToCart(offer: OfferCalculated): boolean {
 		if (!offer?.id) return false;
 
-		// Используем только локальное состояние для мгновенного UI
-		const localState = this.getLocalBasketState(offer.id);
-
-		// Всегда используем локальное состояние, если оно установлено
-		if (localState.isInCart !== undefined && localState.isInCart !== null) {
-			return localState.isInCart;
-		}
-
-		// Если локальное состояние не установлено, используем offer.basketItem
-		// но только для инициализации, не для обновлений
+		/**
+		 * ВАЖНО: Оптимистичный UI управляется локально в компоненте через addedOverride.
+		 * Здесь возвращаем только серверное состояние, чтобы не затрагивать другие инстансы
+		 * одного и того же offer (исключаем глобальное влияние локальной Map-сигнализации).
+		 */
 		return !!offer.basketItem;
 	}
 
@@ -169,7 +166,9 @@ export class OffersFacade {
 	addItemToBasket(offer: OfferCalculated, quantity: number, avia: boolean): void {
 		if (!offer?.id) return;
 
-		const activeBasketId = this.localStorageSyncService.basketActiveId();
+		const activeBasketId =
+			this.sessionService.getSession()?.basketActiveId ??
+			this.localStorageSyncService.basketActiveId();
 		if (!activeBasketId) {
 			this.logger.warn('Нет активной корзины');
 			return;
@@ -230,7 +229,9 @@ export class OffersFacade {
 	removeItemFromBasket(offer: OfferCalculated): void {
 		if (!offer?.id) return;
 
-		const activeBasketId = this.localStorageSyncService.basketActiveId();
+		const activeBasketId =
+			this.sessionService.getSession()?.basketActiveId ??
+			this.localStorageSyncService.basketActiveId();
 		if (!activeBasketId) {
 			this.logger.warn('Нет активной корзины');
 			return;

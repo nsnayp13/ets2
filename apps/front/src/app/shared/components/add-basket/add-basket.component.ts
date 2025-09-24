@@ -2,8 +2,9 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
-	effect,
+	EventEmitter,
 	Input,
+	Output,
 	signal,
 	inject,
 } from '@angular/core';
@@ -22,10 +23,31 @@ import { LoggerService } from '../../../core/services/logger.service';
 	host: { class: 'inline-flex items-center gap-2' },
 })
 export class AddBasketComponent {
+	/** Текущее предложение (offer), для которого рендерится кнопка корзины */
 	@Input() offer!: OfferCalculated;
+	/** Количество для добавления (используется при клике или в бейдже) */
 	@Input() quantity = 1;
+	/** Тип доставки для добавления: true — авиа, false — обычная */
 	@Input() avia = false;
+	/** Отключает интерактивность (клик по кнопке игнорируется) */
 	@Input() disabled = false;
+
+	// Strategy inputs
+	/**
+	 * Стратегия поведения компонента:
+	 * 'toggle' — переключает добавление/удаление через фасад
+	 * 'remove' — всегда удаляет через фасад (если уже добавлен), иначе no-op
+	 */
+	@Input() control: 'toggle' | 'remove' = 'toggle';
+	/** Только отображение: клики и действия отключены */
+	@Input() readonly = false;
+	/** Принудительная установка состояния добавленности (высший приоритет) */
+	@Input() set forceIsAdded(v: boolean | null) {
+		this.addedOverride.set(v);
+	}
+
+	/** Событие для стратегии 'external': сообщает новое состояние и количество */
+	@Output() toggled = new EventEmitter<{ isAdded: boolean; quantity: number }>();
 
 	constructor(private readonly offers: OffersFacade) {}
 
@@ -35,15 +57,18 @@ export class AddBasketComponent {
 	private quantityOverride = signal<number | null>(null);
 
 	isAdded = computed(() => {
+		// Если есть форсированный оверрайд — он главнее
 		const addedOverrideValue = this.addedOverride();
 		if (addedOverrideValue !== null) return addedOverrideValue;
 
-		const hasBasketItem = !!this.offer?.basketItem?.id;
-		const inFacade = this.offer ? this.offers.isAddedToCart(this.offer) : false;
-		return hasBasketItem || inFacade;
+		// Источник истины — только basketItem (сервер) или локальный override
+		return !!this.offer?.basketItem?.id;
 	});
 
 	addedQuantity = computed(() => {
+		// Если есть basketItem — источник истины количество из него
+		if (this.offer?.basketItem?.id) return this.offer.basketItem?.quantity || 0;
+
 		const override = this.addedOverride();
 		if (override !== null) {
 			if (override === true) {
@@ -56,30 +81,30 @@ export class AddBasketComponent {
 	});
 
 	onToggle() {
-		if (this.disabled || !this.offer?.id) return;
-		if (this.isAdded()) {
-			this.addedOverride.set(false);
-			this.quantityOverride.set(0);
-			this.quantity = 1;
-			this.offers.removeItemFromBasket(this.offer);
-		} else {
-			this.addedOverride.set(true);
-			this.quantityOverride.set(this.quantity);
-			this.offers.addItemToBasket(this.offer, this.quantity, this.avia);
-		}
+		if (this.disabled || !this.offer?.id || this.readonly) return;
 
-		// persist overrides per offer for browser back/forward
-		try {
-			const offerId = this.offer?.id;
-			if (offerId) {
-				const key = `ets:add:${offerId}`;
-				sessionStorage.setItem(
-					key,
-					JSON.stringify({ added: this.addedOverride(), qty: this.quantityOverride() }),
-				);
+		const hasBasketItem = !!this.offer?.basketItem?.id;
+
+		// Важно: вычисляем next только локально — НЕ вызываем глобальные фасадные проверки
+		const next = !(this.addedOverride() ?? hasBasketItem);
+		if (this.control === 'toggle') {
+			if (next) {
+				this.addedOverride.set(true);
+				this.quantityOverride.set(this.quantity);
+				this.offers.addItemToBasket(this.offer, this.quantity, this.avia);
+			} else {
+				this.addedOverride.set(false);
+				this.quantityOverride.set(0);
+				this.quantity = 1;
+				this.offers.removeItemFromBasket(this.offer);
 			}
-		} catch (err: unknown) {
-			this.logger.warn('Failed to persist add-basket overrides to sessionStorage', err);
+		} else if (this.control === 'remove') {
+			if (this.isAdded()) {
+				this.addedOverride.set(false);
+				this.quantityOverride.set(0);
+				this.quantity = 1;
+				this.offers.removeItemFromBasket(this.offer);
+			}
 		}
 	}
 
@@ -98,32 +123,4 @@ export class AddBasketComponent {
 			input.value = String(this.quantity || 1);
 		}
 	}
-
-	// Гидратируем локальные overrides при смене оффера (для корректной работы после Back)
-	private hydrateOnOfferChange = effect(() => {
-		const offerId = this.offer?.id;
-		if (!offerId) {
-			this.addedOverride.set(null);
-			this.quantityOverride.set(null);
-			return;
-		}
-		try {
-			const key = `ets:add:${offerId}`;
-			const raw = sessionStorage.getItem(key);
-			if (raw) {
-				const parsed = JSON.parse(raw) as { added: boolean | null; qty: number | null };
-				if (parsed && typeof parsed === 'object') {
-					this.addedOverride.set(parsed.added ?? null);
-					this.quantityOverride.set(parsed.qty ?? null);
-					return;
-				}
-			}
-			this.addedOverride.set(null);
-			this.quantityOverride.set(null);
-		} catch (err: unknown) {
-			this.logger.warn('Failed to hydrate add-basket overrides from sessionStorage', err);
-			this.addedOverride.set(null);
-			this.quantityOverride.set(null);
-		}
-	});
 }

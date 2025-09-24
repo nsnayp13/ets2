@@ -1,4 +1,4 @@
-<div class="cart-item-row">
+<div class="cart-item-row" [class.active]="isActiveBasket()">
 	<div class="cart-item-info">
 		<div class="cart-item-title">ID: {{ item?.id }}</div>
 		<div class="cart-item-sum">Название: {{ item?.title }}</div>

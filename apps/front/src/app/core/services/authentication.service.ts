@@ -8,6 +8,7 @@ import { LocalStorageService } from './local-storage.service';
 import { JwtHelperService } from '@auth0/angular-jwt';
 import { catchError } from 'rxjs/operators';
 import { LoggerService } from './logger.service';
+import { PrimarySessionFacade } from '../facades/primary-session.facade';
 
 @Injectable({ providedIn: 'root' })
 export class AuthenticationService {
@@ -50,6 +51,7 @@ export class AuthenticationService {
 		private readonly localStorageService: LocalStorageService,
 		private jwtHelper: JwtHelperService,
 		private loggerService: LoggerService,
+		private primarySessionFacade: PrimarySessionFacade,
 	) {}
 
 	public get userValue(): IUserToken | null {
@@ -98,6 +100,16 @@ export class AuthenticationService {
 							id: tokenInfo.id,
 							email: tokenInfo.email,
 						});
+
+						// Полный сценарий: создать primary session + инициализировать корзину/сумму через фасад
+						this.primarySessionFacade.setupPrimaryUserSessionAndBasket({
+							id: String(tokenInfo.id),
+							email: tokenInfo.email,
+							name: undefined,
+						});
+
+						// Инициализация активной корзины и суммы для основного пользователя — через фасад
+						this.primarySessionFacade.initPrimaryUserBasketAndSum(String(tokenInfo.id));
 					} else {
 						throw 'Нет id в token';
 					}
@@ -112,6 +124,7 @@ export class AuthenticationService {
 	public logout() {
 		this.userSubject.next(null as unknown as IUser);
 		this.localStorageService.clearAuthData();
+		// this.authSessionService.clearAllSessions;
 		this.stopRefreshTokenTimer();
 		this.router.navigate(['/auth/sign-in']);
 	}

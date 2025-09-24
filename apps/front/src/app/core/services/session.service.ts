@@ -1,26 +1,23 @@
 import { Injectable, signal } from '@angular/core';
-import { SimpleEncryptionService } from '../../shared/services/simple-encryption.service';
 import { LoggedIn } from '../../shared/interfaces/client-localstorage';
 import { LoggerService } from '../services/logger.service';
-import { AuthSessionService } from './auth-session.service';
 
 interface SessionData {
 	token: string;
 	user: LoggedIn;
+	basketActiveId?: number;
+	basketSum?: number;
+	// можно добавлять другие поля сессионных данных по мере необходимости
 }
 
 @Injectable({
 	providedIn: 'root',
 })
 export class SessionService {
-	private sessionSignal = signal<SessionData | null>(null);
+	public sessionSignal = signal<SessionData | null>(null);
 	getSession = () => this.sessionSignal();
 
-	constructor(
-		private crypto: SimpleEncryptionService,
-		private authSessionService: AuthSessionService,
-		private logger: LoggerService,
-	) {}
+	constructor(private logger: LoggerService) {}
 
 	findSidByUserId(userId: string): string | null {
 		for (let i = 0; i < localStorage.length; i++) {
@@ -83,6 +80,47 @@ export class SessionService {
 		return this.sessionSignal()?.user ?? null;
 	}
 
+	// Универсальный апдейтер полей текущей сессии (по sid/текущему пользователю)
+	public updateDataCurrentSession(partial: Partial<SessionData>): void {
+		const current = this.sessionSignal();
+		const userId = current?.user?.id ? String(current.user.id) : null;
+		const sidFromHash = this.getSessionIdFromHash();
+		const sid = sidFromHash ?? (userId ? this.findSidByUserId(userId) : null);
+		if (!sid) return;
+
+		const key = `session_${sid}`;
+		try {
+			const raw = localStorage.getItem(key);
+			const stored: SessionData | null = raw ? JSON.parse(raw) : current;
+			if (!stored) return;
+
+			const next: SessionData = { ...stored, ...partial };
+			localStorage.setItem(key, JSON.stringify(next));
+			this.sessionSignal.set(next);
+		} catch (err) {
+			this.logger.warn('updateDataCurrentSession error', err);
+		}
+	}
+
+	// Явно подгрузить сессию по userId и установить её в sessionSignal
+	public loadSessionForUserId(userId: string): void {
+		const sid = this.findSidByUserId(userId);
+		if (!sid) return;
+		const raw = localStorage.getItem(`session_${sid}`);
+		if (!raw) return;
+		try {
+			const session: SessionData = JSON.parse(raw);
+			this.sessionSignal.set(session);
+		} catch (err) {
+			this.logger.warn('loadSessionForUserId parse error', err);
+		}
+	}
+
+	// Обновить basketActiveId для текущего пользователя/сессии (проксирует на универсальный метод)
+	public updateCurrentUserBasketActiveId(basketId: number): void {
+		this.updateDataCurrentSession({ basketActiveId: basketId });
+	}
+
 	logout(): void {
 		const sid = this.getSessionIdFromHash();
 		if (sid) localStorage.removeItem(`session_${sid}`);
@@ -96,7 +134,7 @@ export class SessionService {
 			window.location.hash = newHash === '#' ? '' : newHash;
 		}
 
-		// Очистка всех сессий
+		// Очистка всех сессий (оставлено на усмотрение вызывающей стороны)
 		// this.authSessionService.clearAllSessions();
 
 		this.sessionSignal.set(null);

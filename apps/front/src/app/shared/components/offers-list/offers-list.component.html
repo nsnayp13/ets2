@@ -41,7 +41,9 @@
 
 	<!-- Основные группы предложений (отображаются только если есть данные) -->
 	<ng-container *ngIf="!isLoading() && visibleGroups().length > 0">
-		<ng-container *ngFor="let group of visibleGroups(); let groupIndex = index">
+		<ng-container
+			*ngFor="let group of visibleGroups(); trackBy: trackByGroup; let groupIndex = index"
+		>
 			<!-- Заголовок группы -->
 			<div class="group-header bg-gray-100 p-2 mb-2 rounded">
 				<div class="flex justify-between items-center">
@@ -69,7 +71,13 @@
 
 			<!-- Предложения в группе -->
 			<div class="group-offers space-y-1">
-				<ng-container *ngFor="let offer of group.offers; let offerIndex = index">
+				<ng-container
+					*ngFor="
+						let offer of group.offers;
+						trackBy: trackByOfferId;
+						let offerIndex = index
+					"
+				>
 					<ets-offer-item
 						[offer]="offer"
 						[isFirst]="offerIndex === 0"

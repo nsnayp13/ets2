@@ -1,5 +1,4 @@
 import { inject, Injectable } from '@angular/core';
-import { Router } from '@angular/router';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 
 interface SessionUser {
@@ -15,7 +14,7 @@ interface SessionData {
 
 @Injectable({ providedIn: 'root' })
 export class AuthSessionService {
-	constructor(private router: Router) {}
+	// Ленивый геттер, не создаёт цикл в DI на этапе конструирования
 
 	public notificationToastService = inject(NotificationToastService);
 
@@ -27,18 +26,10 @@ export class AuthSessionService {
 			);
 			return;
 		}
+
 		const sid = this.createSession({ id, email, name });
 		location.hash = `sid=${sid}`;
 		this.notificationToastService.addToast(`Запущенна сессия с пользователем ${email}`, 'ok');
-	}
-
-	loginAsManager(userEmail: string): void {
-		const sid = this.createSession({
-			email: userEmail,
-		});
-		location.hash = `sid=${sid}`;
-
-		this.router.navigateByUrl('/contacts');
 	}
 
 	private createSession(user: SessionUser, clearAll = false): string {
@@ -79,5 +70,13 @@ export class AuthSessionService {
 			}
 		}
 		return false;
+	}
+
+	// Создает сессию для главного пользователя без изменения URL (без sid в hash)
+	public ensurePrimaryUserSession(user: SessionUser, clearAll = false): void {
+		if (user?.email && this.sessionExistsByEmail(user.email)) {
+			return;
+		}
+		this.createSession(user, clearAll);
 	}
 }

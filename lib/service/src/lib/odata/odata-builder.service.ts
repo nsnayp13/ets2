@@ -121,6 +121,7 @@ export class OdataRepository<T> {
 		return this;
 	}
 
+	// При перезаписи Ref_KEY для некоторых справочников требуется заголовок 1C_OData-DataLoadMode: true
 	async create(data: Partial<T>): Promise<Partial<T>> {
 		const url = `${this.urlConnection}${this.name}?$format=${this.format}`;
 		try {

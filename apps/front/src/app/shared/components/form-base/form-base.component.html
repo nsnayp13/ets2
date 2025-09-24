@@ -1,19 +1,19 @@
 <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form flexfullwh flex-col" *ngIf="form">
 	<!-- Шаблон для поля формы -->
 	<ng-template #fieldTemplate let-fieldName>
-		<div class="form-field" *ngIf="hasField(fieldName)">
-			<ng-container *ngIf="getFieldComputedData(fieldName) as fieldData">
+		<div class="form-field" *ngIf="hasValidField(fieldName)">
+			<ng-container *ngIf="getFieldDataFromMap(fieldName) as fieldData">
 				<!-- Массивы объектов -->
 				<ets-array-field
-					*ngIf="isArrayField(fieldName)"
+					*ngIf="isFieldTypeArray(fieldName)"
 					[fieldData]="fieldData"
 					[editMode]="isEditMode"
 					[fieldName]="fieldName"
-					[items]="getArrayItems(fieldName)"
-					[arrayConfig]="getArrayFieldConfig(fieldName)"
-					[isMaxReached]="isArrayFieldMaxReached(fieldName)"
+					[items]="getArrayItemsFromMap(fieldName)"
+					[arrayConfig]="getArrayConfigFromMap(fieldName)"
+					[isMaxReached]="isMaxReachedFromMap(fieldName)"
 					[apolloClient]="apolloClient"
-					[arrayTemplate]="getArrayTemplate(fieldName, 0)"
+					[arrayTemplate]="getArrayTemplateFromMap(fieldName)"
 					(addItem)="addArrayItem(fieldName)"
 					(removeItem)="removeArrayItem(fieldName, $event)"
 					(itemSubmit)="onArrayItemSubmit(fieldName, $event.index, $event.data)"
@@ -24,23 +24,23 @@
 
 				<!-- Массивы строк -->
 				<ets-string-array-field
-					*ngIf="isStringArrayField(fieldName)"
+					*ngIf="isFieldTypeStringArray(fieldName)"
 					[fieldData]="fieldData"
 					[editMode]="isEditMode"
 					[fieldName]="fieldName"
-					[items]="getStringArrayItems(fieldName)"
-					[arrayConfig]="getStringArrayFieldConfig(fieldName)"
-					[isMaxReached]="isStringArrayFieldMaxReached(fieldName)"
+					[items]="getStringArrayItemsFromMap(fieldName)"
+					[arrayConfig]="getStringArrayConfigFromMap(fieldName)"
+					[isMaxReached]="isMaxReachedFromMap(fieldName)"
 					(addItem)="addStringArrayItem(fieldName)"
 					(removeItem)="removeStringArrayItem(fieldName, $event)"
 					(itemChange)="updateStringArrayItem(fieldName, $event.index, $event.value)"
 				></ets-string-array-field>
 
 				<!-- Микро-компоненты полей на основе типа -->
-				<ng-container *ngIf="!isArrayField(fieldName) && !isStringArrayField(fieldName)">
+				<ng-container *ngIf="!isFieldTypeArray(fieldName) && !isFieldTypeStringArray(fieldName)">
 					<!-- String поля (text, email, number) -->
 					<ets-string-field
-						*ngIf="isStringField(fieldData.config)"
+						*ngIf="isFieldTypeString(fieldName)"
 						[fieldData]="fieldData"
 						[editMode]="isEditMode"
 						[fieldName]="fieldName"
@@ -48,7 +48,7 @@
 
 					<!-- Constraint поля (select) -->
 					<ets-constraint-field
-						*ngIf="fieldData.isConstraint"
+						*ngIf="isFieldTypeConstraint(fieldName)"
 						[fieldData]="fieldData"
 						[editMode]="isEditMode"
 						[fieldName]="fieldName"
@@ -57,7 +57,7 @@
 
 					<!-- Boolean поля -->
 					<ets-boolean-field
-						*ngIf="fieldData.config?.datatype === 'boolean'"
+						*ngIf="isFieldTypeBoolean(fieldName)"
 						[fieldData]="fieldData"
 						[editMode]="isEditMode"
 						[fieldName]="fieldName"
@@ -71,8 +71,8 @@
 	<ng-content></ng-content>
 
 	<!-- Автоматическое отображение полей, если включен флаг autoRenderFields -->
-	<div *ngIf="showAutoFields()" class="auto-form-fields">
-		<ng-container *ngFor="let fieldName of getFieldNames()">
+	<div *ngIf="showAutoFields" class="auto-form-fields">
+		<ng-container *ngFor="let fieldName of fieldNames()">
 			<ng-container
 				*ngTemplateOutlet="fieldTemplate; context: { $implicit: fieldName }"
 			></ng-container>
@@ -100,7 +100,7 @@
 			{{ config.resetButtonText || 'Сбросить' }}
 		</lib-button>
 		<!--        [disabled]="-->
-		<!--        isFormInvalid() || isSubmitting() || loading || isAnyFieldLoadingValue()-->
+		<!--        isFormInvalid() || isSubmitting || loading || isAnyFieldLoadingValue()-->
 		<!--        "-->
 		<lib-button type="primary" (buttonClicked)="onSubmit()" class="action-button submit-button">
 			{{ config.submitButtonText || (isEditMode ? 'Сохранить изменения' : 'Создать') }}

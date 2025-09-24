@@ -6,11 +6,11 @@ import {
 	OnInit,
 	OnDestroy,
 	signal,
+	computed,
 	ChangeDetectionStrategy,
 	TemplateRef,
 	ViewChild,
 	AfterViewInit,
-	computed,
 	ChangeDetectorRef,
 } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -35,7 +35,7 @@ import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { ApolloClient } from '@apollo/client';
 import { FormSubmitEvent } from './types/form.types';
-import { FieldState, FieldValue, SearchEvent } from './types/field.types';
+import { FieldState, FieldValue, SearchEvent, FieldComputedData } from './types/field.types';
 import { FieldStateService } from './services/field-state.service';
 import { FieldSearchService } from './services/field-search.service';
 import { ArrayFieldService } from './services/array-field.service';
@@ -136,6 +136,149 @@ export class FormBaseComponent<T = Record<string, unknown>>
 	public readonly buttonStateUpdate = this.arrayFieldService.buttonStateUpdate;
 
 	public readonly changedFields = this.formChangesService.changedFields;
+
+	// Computed signals для оптимизации шаблона
+	public readonly fieldNames = computed(() => {
+		if (!this.form || !this.config.formConfig) return [];
+		return Object.keys(this.config.formConfig);
+	});
+
+	public readonly fieldDataMap = computed(() => {
+		const names = this.fieldNames();
+		const fieldComputedData = this.fieldStateService.fieldComputedData();
+		const map = new Map<string, FieldComputedData<FieldValue>>();
+
+		names.forEach(name => {
+			const data = fieldComputedData[name];
+			if (data) map.set(name, data);
+		});
+		return map;
+	});
+
+	public readonly fieldTypeMap = computed(() => {
+		const names = this.fieldNames();
+		const fieldDataMap = this.fieldDataMap();
+		const map = new Map<
+			string,
+			'array' | 'stringArray' | 'string' | 'constraint' | 'boolean' | 'other'
+		>();
+
+		names.forEach(name => {
+			const fieldConfig = this.getFieldConfig(name);
+			const fieldData = fieldDataMap.get(name);
+
+			if (fieldConfig?.arrayConfig) {
+				map.set(name, 'array');
+			} else if (fieldConfig?.stringArrayConfig) {
+				map.set(name, 'stringArray');
+			} else if (fieldData?.config?.datatype === 'boolean') {
+				map.set(name, 'boolean');
+			} else if (fieldData?.isConstraint) {
+				map.set(name, 'constraint');
+			} else if (this.isStringField(fieldData?.config)) {
+				map.set(name, 'string');
+			} else {
+				map.set(name, 'other');
+			}
+		});
+		return map;
+	});
+
+	public readonly arrayItemsMap = computed(() => {
+		const names = this.fieldNames();
+		const map = new Map<string, unknown[]>();
+
+		names.forEach(name => {
+			const fieldType = this.fieldTypeMap().get(name);
+			if (fieldType === 'array') {
+				const items = this.form?.get(name)?.value || [];
+				map.set(name, Array.isArray(items) ? items : []);
+			}
+		});
+		return map;
+	});
+
+	public readonly stringArrayItemsMap = computed(() => {
+		const names = this.fieldNames();
+		const map = new Map<string, string[]>();
+
+		names.forEach(name => {
+			const fieldType = this.fieldTypeMap().get(name);
+			if (fieldType === 'stringArray') {
+				const items = this.form?.get(name)?.value || [];
+				map.set(name, Array.isArray(items) ? items : []);
+			}
+		});
+		return map;
+	});
+
+	public readonly arrayConfigsMap = computed(() => {
+		const names = this.fieldNames();
+		const map = new Map<string, ArrayFieldConfig | StringArrayFieldConfig>();
+
+		names.forEach(name => {
+			const fieldConfig = this.getFieldConfig(name);
+			const fieldType = this.fieldTypeMap().get(name);
+
+			if (fieldType === 'array' && fieldConfig?.arrayConfig) {
+				map.set(name, fieldConfig.arrayConfig);
+			} else if (fieldType === 'stringArray' && fieldConfig?.stringArrayConfig) {
+				map.set(name, fieldConfig.stringArrayConfig);
+			}
+		});
+		return map;
+	});
+
+	public readonly maxReachedMap = computed(() => {
+		const names = this.fieldNames();
+		const arrayItemsMap = this.arrayItemsMap();
+		const stringArrayItemsMap = this.stringArrayItemsMap();
+		const arrayConfigsMap = this.arrayConfigsMap();
+		const map = new Map<string, boolean>();
+
+		names.forEach(name => {
+			const fieldType = this.fieldTypeMap().get(name);
+			const config = arrayConfigsMap.get(name);
+
+			if (fieldType === 'array') {
+				const items = arrayItemsMap.get(name) || [];
+				const maxItems = (config as ArrayFieldConfig)?.maxItems;
+				map.set(name, maxItems ? items.length >= maxItems : false);
+			} else if (fieldType === 'stringArray') {
+				const items = stringArrayItemsMap.get(name) || [];
+				const maxItems = (config as StringArrayFieldConfig)?.maxItems;
+				map.set(name, maxItems ? items.length >= maxItems : false);
+			}
+		});
+		return map;
+	});
+
+	public readonly arrayTemplatesMap = computed(() => {
+		const names = this.fieldNames();
+		const templates = this.arrayTemplates();
+		const map = new Map<string, TemplateRef<unknown>>();
+
+		names.forEach(name => {
+			const fieldType = this.fieldTypeMap().get(name);
+			if (fieldType === 'array') {
+				const fieldTemplates = templates[name];
+				if (fieldTemplates && fieldTemplates[0]) {
+					map.set(name, fieldTemplates[0]);
+				}
+			}
+		});
+		return map;
+	});
+
+	public readonly validFieldNames = computed(() => {
+		const names = this.fieldNames();
+		const fieldDataMap = this.fieldDataMap();
+		return names.filter(name => {
+			const hasField = this.form?.get(name) !== null;
+			const hasFieldData = fieldDataMap.has(name);
+			return hasField && hasFieldData;
+		});
+	});
 
 	constructor(
 		private readonly formBuilderService: FormBuilderService,
@@ -579,5 +722,66 @@ export class FormBaseComponent<T = Record<string, unknown>>
 
 		// Прокидываем событие наверх для других типов (GraphQL, service и т.д.)
 		this.searchRequest.emit(event);
+	}
+
+	// Оптимизированные методы для доступа к computed signals в шаблоне
+	public getFieldDataFromMap(fieldName: string): FieldComputedData<FieldValue> | undefined {
+		return this.fieldDataMap().get(fieldName);
+	}
+
+	public getFieldTypeFromMap(fieldName: string): string {
+		return this.fieldTypeMap().get(fieldName) || 'other';
+	}
+
+	public getArrayItemsFromMap(fieldName: string): unknown[] {
+		return this.arrayItemsMap().get(fieldName) || [];
+	}
+
+	public getStringArrayItemsFromMap(fieldName: string): string[] {
+		return this.stringArrayItemsMap().get(fieldName) || [];
+	}
+
+	public getArrayConfigFromMap(fieldName: string): ArrayFieldConfig | undefined {
+		const config = this.arrayConfigsMap().get(fieldName);
+		return config && 'itemFormConfig' in config ? (config as ArrayFieldConfig) : undefined;
+	}
+
+	public getStringArrayConfigFromMap(fieldName: string): StringArrayFieldConfig | undefined {
+		const config = this.arrayConfigsMap().get(fieldName);
+		return config && !('itemFormConfig' in config)
+			? (config as StringArrayFieldConfig)
+			: undefined;
+	}
+
+	public isMaxReachedFromMap(fieldName: string): boolean {
+		return this.maxReachedMap().get(fieldName) || false;
+	}
+
+	public getArrayTemplateFromMap(fieldName: string): TemplateRef<unknown> | undefined {
+		return this.arrayTemplatesMap().get(fieldName);
+	}
+
+	public isFieldTypeArray(fieldName: string): boolean {
+		return this.getFieldTypeFromMap(fieldName) === 'array';
+	}
+
+	public isFieldTypeStringArray(fieldName: string): boolean {
+		return this.getFieldTypeFromMap(fieldName) === 'stringArray';
+	}
+
+	public isFieldTypeString(fieldName: string): boolean {
+		return this.getFieldTypeFromMap(fieldName) === 'string';
+	}
+
+	public isFieldTypeConstraint(fieldName: string): boolean {
+		return this.getFieldTypeFromMap(fieldName) === 'constraint';
+	}
+
+	public isFieldTypeBoolean(fieldName: string): boolean {
+		return this.getFieldTypeFromMap(fieldName) === 'boolean';
+	}
+
+	public hasValidField(fieldName: string): boolean {
+		return this.validFieldNames().includes(fieldName);
 	}
 }

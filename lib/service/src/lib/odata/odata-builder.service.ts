@@ -30,6 +30,7 @@ export enum ODATA_REPO {
 	Catalog_Номенклатура = 'Catalog_Номенклатура',
 	Catalog_Контрагенты = 'Catalog_Контрагенты',
 	Catalog_ВидыЦен = 'Catalog_ВидыЦен',
+	Catalog_Партнеры = 'Catalog_Партнеры',
 }
 
 @Injectable()

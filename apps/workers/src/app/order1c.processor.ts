@@ -7,6 +7,7 @@ import {
 	LoyaltyProductOrderEntity,
 	OfferEntity,
 	DiscountBrandEntity,
+	ContractorEntity,
 } from '@ets/service';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
@@ -17,6 +18,7 @@ import {
 	Catalog_ВидыЦен,
 	Catalog_Контрагенты,
 	Catalog_Номенклатура,
+	Catalog_Партнеры,
 	Document_ЗаказКлиента,
 } from 'odata/StandardOdataModel';
 
@@ -88,33 +90,25 @@ export class Order1cProcessor extends WorkerHost {
 			contractor = (await this.contractorRepository.findByAccount(account))[0];
 		}
 
+		await this.em.populate(contractor, ['type']);
+
 		//this.logger.debug(contractor);
 
 		const GuidETS = this.odataBuilderService.guidConst.organizationEts;
 		// const GuidContractor = 'e1ee0c8f-99fd-11e7-80d4-00155d0a0c03'
 
-		// TODO: Нужно брать guid из базы - нужно хранить его у нас в базе
-		const contractorOdata = (
-			await this.odataBuilderService
-				.getRepository<Catalog_Контрагенты>(ODATA_REPO.Catalog_Контрагенты)
-				.findBy(
-					{ НалоговыйНомер: contractor.code1c },
-					{ select: ['Ref_Key', 'Партнер_Key'] },
-				)
-				.getResults()
-		)[0];
-
-		//this.logger.debug(contractorOdata);
-
-		//return
+		// TODO: Только для случаев когда у нас в бд и Альфе контрагент есть и не понятно есть ли он в КА
+		let contractorData = await this.findContractorOdata(contractor);
+		if (!contractorData && !contractorData?.Ref_Key) {
+			this.createContractorWithPartner(contractor);
+		}
+		contractorData = await this.findContractorOdata(contractor);
 
 		// TODO либо кешить, либо хранить все у нас в базе
 		const pricelistsData = await this.odataBuilderService
 			.getRepository<Catalog_ВидыЦен>(ODATA_REPO.Catalog_ВидыЦен)
 			.findAll({ select: ['Ref_Key', 'Идентификатор', 'ЕТС_Склад_Key'] })
 			.getResults();
-
-		//this.logger.debug(pricelistsData);
 
 		const loyaltyOrder = await this.loyaltyService.findLoyaltyOrder(order.id);
 		const department = await this.em
@@ -194,7 +188,7 @@ export class Order1cProcessor extends WorkerHost {
 			Валюта_Key: this.odataBuilderService.guidConst.rub,
 			Контрагент_Key: contractor.uid1c,
 			Комментарий: order.comment,
-			Партнер_Key: contractorOdata.Партнер_Key,
+			Партнер_Key: contractorData.Партнер_Key,
 			Организация_Key: GuidETS,
 			Подразделение_Key: department?.uid1c,
 			Менеджер_Key: user.employeOnec?.uuid ?? this.odataBuilderService.guidConst.adminUser,
@@ -228,7 +222,18 @@ export class Order1cProcessor extends WorkerHost {
 		return send.Ref_Key;
 	}
 
+	async findContractorOdata(contractor: ContractorEntity): Promise<Partial<Catalog_Контрагенты>> {
+		const contractorOdata = (
+			await this.odataBuilderService
+				.getRepository<Catalog_Контрагенты>(ODATA_REPO.Catalog_Контрагенты)
+				.findBy({ Ref_Key: contractor.uid1c }, { select: ['Ref_Key', 'Партнер_Key'] })
+				.getResults()
+		)[0];
+		return contractorOdata;
+	}
+
 	async findProduct1c(offer: OfferEntity) {
+		// TODO по именованию
 		return (
 			(
 				await this.odataBuilderService
@@ -243,6 +248,42 @@ export class Order1cProcessor extends WorkerHost {
 					.getResults()
 			)[0]?.Ref_Key ?? false
 		);
+	}
+
+	async createContractorWithPartner(contractor: ContractorEntity): Promise<string> {
+		const partnerKey = await this.createPartner(contractor);
+		const contractorKey = await this.createContractor(contractor, partnerKey);
+		return contractorKey;
+	}
+
+	async createPartner(contractor: ContractorEntity) {
+		const data: Partial<Catalog_Партнеры> = {
+			НаименованиеПолное: contractor.title,
+		};
+		const send = await this.odataBuilderService
+			.getRepository<Catalog_Партнеры>(ODATA_REPO.Catalog_Партнеры)
+			.create(data);
+
+		return send.Ref_Key;
+	}
+
+	async createContractor(contractor: ContractorEntity, partnerGuid: string) {
+		const data: Partial<Catalog_Контрагенты> = {
+			Ref_Key: contractor.uid1c,
+			НаименованиеПолное: contractor.title,
+			НалоговыйНомер: contractor.code1c,
+			ЮридическоеФизическоеЛицо:
+				contractor.type.id === 1 ? 'ФизическоеЛицо' : 'ЮридическоеЛицо',
+			ИНН: contractor.inn,
+			КПП: contractor.kpp,
+
+			Партнер_Key: partnerGuid,
+			ЮрФизЛицо: contractor.type.id === 1 ? 'ФизЛицо' : 'ЮрЛицо',
+		};
+		const send = await this.odataBuilderService
+			.getRepository<Catalog_Контрагенты>(ODATA_REPO.Catalog_Контрагенты)
+			.create(data);
+		return send.Ref_Key;
 	}
 
 	async createProduct1c(offer: OfferEntity) {

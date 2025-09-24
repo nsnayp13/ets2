@@ -1,30 +1,29 @@
-import { Collection, Entity, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
+import { Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
 import { ClientContractorEntity } from './client-contractor.entity';
 import { RealizationEntity } from '../realization/realization.entity';
 import { AccountEntity } from '../account/account.entity';
 import { ContractorRepository } from '../client/contractor/contractor.repository';
+import { ContractorTypeEntity } from './contractor-type.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'requisite', repository: () => ContractorRepository })
 export class ContractorEntity {
 	@PrimaryKey()
 	id!: number;
 
-	// @Property({length: 255, nullable: true})
-	// title?: string;
-	//
-	// @ManyToOne({
-	//     entity: () => RequisiteType, index: 'requisite_idx1', ref: true
-	//   }
-	// )
-	// requisiteType!
-	//   :
-	//   Ref<RequisiteType>;
+	@Property({ length: 255, nullable: true })
+	title?: string;
+
+	@ManyToOne({
+		entity: () => ContractorTypeEntity,
+		fieldName: 'requisite_type_id',
+	})
+	type!: ContractorTypeEntity;
 	//
 	@Property({ length: 20, nullable: true })
 	inn?: string;
 	//
-	// @Property({length: 30, nullable: true})
-	// kpp ?: string;
+	@Property({ length: 30, nullable: true })
+	kpp?: string;
 	//
 
 	/* @deprecated */

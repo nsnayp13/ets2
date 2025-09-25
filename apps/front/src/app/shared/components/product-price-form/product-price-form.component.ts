@@ -17,7 +17,8 @@ import {
 } from '../form-base/form-base.component';
 import { ProductPriceFormData } from './product-price-form.interface';
 import { ProductPriceFormConfig, setApolloClient } from './product-price-form.config';
-import { ApolloClient, gql } from '@apollo/client';
+import { PricelistBackendService } from './services/pricelist-backend.service';
+import { ApolloClient } from '@apollo/client';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
 import { SplitterModule } from 'primeng/splitter';
@@ -25,61 +26,6 @@ import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { TabsModule } from 'primeng/tabs';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
-
-// GraphQL запрос для получения прайс-листа
-const GET_PRODUCT_PRICE = gql`
-	query GetProductPrice($id: bigint!) {
-		prdt_price(where: { id: { _eq: $id } }) {
-			id
-			name
-			partner_id
-			price_code1c
-			status
-			update_days
-			currency_value
-			delivery_days
-			type
-			multiplicity_sale_template_id
-			currency_id
-			coef
-			trusted
-			delivery_prob
-			delivery_prob_id
-			min_sum
-			auto_loading_formulas
-			auto_loading_email
-			auto_loading_enabled
-		}
-	}
-`;
-
-// Интерфейс для ответа GraphQL
-interface GetProductPriceResponse {
-	prdt_price: Array<{
-		id: number;
-		name: string;
-		partner: {
-			id: number;
-			title: string;
-		};
-		price_code1c: string;
-		status: string;
-		update_days: number;
-		currency_value: number;
-		delivery_days: number;
-		type: string;
-		multiplicity_sale_template_id: number;
-		currency_id: number;
-		coef: number;
-		trusted: boolean | null;
-		delivery_prob: number | null;
-		delivery_prob_id: number | null;
-		min_sum: string | null;
-		auto_loading_formulas: string[] | null;
-		auto_loading_email: string | null;
-		auto_loading_enabled: boolean | null;
-	}>;
-}
 
 @Component({
 	selector: 'ets-product-price-form',
@@ -340,6 +286,7 @@ export class ProductPriceFormComponent implements OnInit {
 	constructor(
 		@Inject('HASURA_APOLLO_CLIENT') private readonly apollo: ApolloClient,
 		private readonly cdr: ChangeDetectorRef,
+		private readonly pricelistBackendService: PricelistBackendService,
 	) {}
 
 	get apolloClient(): ApolloClient {
@@ -350,9 +297,9 @@ export class ProductPriceFormComponent implements OnInit {
 		// Инициализируем Apollo Client в конфигурации
 		setApolloClient(this.apollo);
 		// alert(this.componentProps.id);
-		// Если есть ID, загружаем данные
+		// Если есть ID, загружаем данные из Backend
 		if (this.componentProps.id) {
-			this.loadProductPriceData(this.componentProps.id.toString());
+			this.loadProductPriceDataFromBackend(this.componentProps.id);
 		} else if (this.initialData) {
 			// Если переданы начальные данные, используем их
 			this.formData = this.initialData;
@@ -365,55 +312,26 @@ export class ProductPriceFormComponent implements OnInit {
 	}
 
 	/**
-	 * Загружает данные прайс-листа из Hasura
+	 * Загружает данные прайс-листа из Backend через PricelistResolver
 	 */
-	private async loadProductPriceData(id: string): Promise<void> {
+	private loadProductPriceDataFromBackend(id: number): void {
 		this.isLoading = true;
 		this.cdr.detectChanges();
 
-		// Преобразуем строку в число для bigint
-		const numericId = parseInt(id, 10);
-
-		const result = await this.apollo.query<GetProductPriceResponse>({
-			query: GET_PRODUCT_PRICE,
-			variables: { id: numericId },
-			fetchPolicy: 'network-only',
+		this.pricelistBackendService.getPricelist(id).subscribe({
+			next: priceData => {
+				this.formData = priceData;
+				this.isFormReady = true;
+				this.isLoading = false;
+				this.cdr.detectChanges();
+			},
+			error: _error => {
+				// TODO: Добавить уведомление пользователю об ошибке
+				this.isFormReady = true;
+				this.isLoading = false;
+				this.cdr.detectChanges();
+			},
 		});
-
-		const priceData = result.data.prdt_price[0];
-		if (priceData) {
-			this.formData = this.transformGraphQLDataToFormData(priceData);
-		}
-		this.isFormReady = true;
-		this.cdr.detectChanges();
-	}
-
-	/**
-	 * Преобразует данные из GraphQL в формат формы
-	 */
-	private transformGraphQLDataToFormData(graphqlData: Any): ProductPriceFormData {
-		return {
-			id: graphqlData.id,
-			name: graphqlData.name || '',
-			partner_id: graphqlData.partner_id || null,
-			price_code1c: graphqlData.price_code1c || '',
-			status: graphqlData.status || '',
-			update_days: graphqlData.update_days || 0,
-			delivery_days: graphqlData.delivery_days || 0,
-			multiplicity_sale_template_id: graphqlData.multiplicity_sale_template_id || null,
-			currency_value: graphqlData.currency_value || null,
-			currency_id: graphqlData.currency_id || null,
-			type: graphqlData.type || '',
-			// Добавляем недостающие поля
-			coef: graphqlData.coef || 1,
-			trusted: graphqlData.trusted || null,
-			delivery_prob: graphqlData.delivery_prob || null,
-			delivery_prob_id: graphqlData.delivery_prob_id || null,
-			min_sum: graphqlData.min_sum || null,
-			auto_loading_formulas: graphqlData.auto_loading_formulas || null,
-			auto_loading_email: graphqlData.auto_loading_email || null,
-			auto_loading_enabled: graphqlData.auto_loading_enabled || null,
-		};
 	}
 
 	// Убираем метод updateFormConfig, так как теперь используется геттер
@@ -424,13 +342,32 @@ export class ProductPriceFormComponent implements OnInit {
 	}
 
 	public onFormSubmit(data: FormSubmitData<ProductPriceFormData>): void {
-		// Теперь можно отправить на сервер только измененные данные
-		if (Object.keys(data.valuesChanges).length > 0) {
-			// Отправляем только измененные поля
-			//this.sendChangedDataToServer(data.valuesChanges);
-		}
+		const formData = data.values;
 
-		this.formSubmit.emit(data);
+		// Определяем, создание это или обновление
+		if (formData.id) {
+			// Обновление существующего прайс-листа
+			this.pricelistBackendService.updatePricelist(formData).subscribe({
+				next: updatedData => {
+					this.formData = updatedData;
+					this.formSubmit.emit(data);
+				},
+				error: _error => {
+					// TODO: Добавить уведомление пользователю об ошибке
+				},
+			});
+		} else {
+			// Создание нового прайс-листа
+			this.pricelistBackendService.createPricelist(formData).subscribe({
+				next: createdData => {
+					this.formData = createdData;
+					this.formSubmit.emit(data);
+				},
+				error: _error => {
+					// TODO: Добавить уведомление пользователю об ошибке
+				},
+			});
+		}
 	}
 
 	// private sendChangedDataToServer(changedData: Partial<ProductPriceFormData>): void {
@@ -444,5 +381,25 @@ export class ProductPriceFormComponent implements OnInit {
 
 	public onFormReset(): void {
 		this.formReset.emit();
+	}
+
+	/**
+	 * Создание прайс-листа в 1С
+	 */
+	public createPricelistIn1C(): void {
+		if (!this.formData?.id) {
+			// TODO: Добавить уведомление пользователю об ошибке
+			return;
+		}
+
+		this.pricelistBackendService.createPricelistIn1C(this.formData.id).subscribe({
+			next: updatedData => {
+				this.formData = updatedData;
+				this.cdr.detectChanges();
+			},
+			error: _error => {
+				// TODO: Добавить уведомление пользователю об ошибке
+			},
+		});
 	}
 }

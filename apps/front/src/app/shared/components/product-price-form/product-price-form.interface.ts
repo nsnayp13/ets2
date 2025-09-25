@@ -1,5 +1,6 @@
+// Интерфейс для формы (с подчеркиваниями, как в Hasura)
 export interface ProductPriceFormData {
-	id: number | null;
+	id?: number;
 	name: string;
 	partner_id: number | null;
 	price_code1c: string;
@@ -20,6 +21,9 @@ export interface ProductPriceFormData {
 	auto_loading_email: string | null;
 	auto_loading_enabled: boolean | null;
 }
+
+// Backend типы теперь импортируются из common/back-gql/graphql
+// PriceListModel, CreatePricelistDto, UpdatePricelistDto
 
 export interface PartnerOption {
 	value: string;

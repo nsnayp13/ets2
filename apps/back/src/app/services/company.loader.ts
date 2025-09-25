@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import DataLoader from 'dataloader';
-import { CompanyService, CompanyEntity, CompanyListModel } from '@ets/service';
+import { CompanyService, CompanyEntity } from '@ets/service';
+import { CompanyListModel } from '../api/clients/model/company.model';
 
 @Injectable()
 export class CompanyLoader {

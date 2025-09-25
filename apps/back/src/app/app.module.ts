@@ -3,40 +3,25 @@ import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { MikroOrmMiddleware, MikroOrmModule } from '@mikro-orm/nestjs';
-import { UserController } from './controller/user.controller';
-import { CallProviderController } from './controller/call-provider.controller';
-import { UserExtController } from './controller/user-ext.controller';
 import { ServiceModule } from '@ets/service';
-import { Ka1cController } from './controller/ka1c.controller';
-import { ProductController } from './controller/product.controller';
-import { OfferController } from './controller/offer.controller';
-import { AuthController } from './controller/auth.controller';
-import { LoyaltyController } from './controller/loyalty.controller';
-import { EventController } from './controller/event.controller';
-import { EventService } from './event/event.service';
+import { EventService } from '../event/event.service';
 import { ScheduleModule } from '@nestjs/schedule';
 import { CacheModule } from '@nestjs/cache-manager';
 import { HttpModule } from '@nestjs/axios';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { join } from 'path';
-import { RealizationController } from './controller/realization.controller';
-import { RealizationResolver } from './resolver/realization.resolver';
-import { PartnerResolver } from './resolver/partner.resolver';
-import { UserResolver } from './resolver/user.resolver';
-import { OrderResolver } from './resolver/order.resolver';
-import { ProductResolver } from './resolver/product.resolver';
-import { ProfileResolver } from './resolver/profile.resolver';
-import { OfferCalculatedResolver } from './resolver/offer-calculated.resolver';
-import { KitResolver } from './resolver/kit.resolver';
-import { AccountResolver } from './resolver/account.resolver';
-import { AlternativeResolver } from './resolver/alternative.resolver';
-import { BasketResolver } from './resolver/basket.resolver';
-import { ClientController } from './controller/client.controller';
-import { ContractorController } from './controller/contractor.controller';
-import { DepartmentController } from './controller/department.controller';
-import { WorkTimeController } from './controller/work-time.controller';
-import { TelegramController } from './controller/telegram.controller';
+import { RealizationResolver } from './api/orders/realization.resolver';
+import { PartnerResolver } from './api/system/partner.resolver';
+import { UserResolver } from './api/users/user.resolver';
+import { OrderResolver } from './api/orders/order.resolver';
+import { ProductResolver } from './api/products/product.resolver';
+import { ProfileResolver } from './api/profile/profile.resolver';
+import { OfferCalculatedResolver } from './api/offer/offer-calculated.resolver';
+import { KitResolver } from './api/kit/kit.resolver';
+import { AccountResolver } from './api/auth/account.resolver';
+import { AlternativeResolver } from './api/alternative/alternative.resolver';
+import { BasketResolver } from './api/basket/basket.resolver';
 import { AuthService } from './jwt/auth.service';
 import { JwtModule } from '@nestjs/jwt';
 import { JwtConfig } from './jwt/jwt.config';
@@ -44,13 +29,13 @@ import { JwtConfigModule } from './jwt/jwt.config.module';
 import { JwtService } from './jwt/jwt.service';
 import { AppGateway } from './app.gateway';
 import { GraphQLContextInterceptor } from './graphql-context.interceptor';
-import { LoyaltyResolver } from './resolver/loyalty.resolver';
-import { WarehouseOrderResolver } from './resolver/warehouse-order.resolver';
-import { RefundRequestResolver } from './resolver/refund-request.resolver';
-import { ClientResolver } from './resolver/client.resolver';
-import { CompanyResolver } from './resolver/company.resolver';
+import { LoyaltyResolver } from './api/reports/loyalty.resolver';
+import { WarehouseOrderResolver } from './api/warehouse/warehouse-order.resolver';
+import { RefundRequestResolver } from './api/refund-request/refund-request.resolver';
+import { ClientResolver } from './api/clients/client.resolver';
+import { CompanyResolver } from './api/reports/company.resolver';
 import { AuthorSummaryLoaderService } from './services/author-summary-loader.service';
-import { PricelistResolver } from './resolver/pricelist.resolver';
+import { PricelistResolver } from './api/pricelist/pricelist.resolver';
 import { PrometheusModule } from './prometheus/prometheus.module';
 import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
 import { CompanyLoader } from './services/company.loader';
@@ -58,6 +43,22 @@ import { UserLoader } from './services/user.loader';
 import { AccountLoader } from './services/account.loader';
 import { ContractorLoader } from './services/contractor.loader';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
+import { AuthController } from './api/auth/auth.controller';
+import { UserController } from './api/users/user.controller';
+import { UserExtController } from './api/users/user-ext.controller';
+import { CallProviderController } from './api/system/call-provider.controller';
+import { Ka1cController } from './api/integrations/ka1c.controller';
+import { ProductController } from './api/products/product.controller';
+import { OfferController } from './api/offer/offer.controller';
+import { ClientController } from './api/clients/client.controller';
+import { RealizationController } from './api/orders/realization.controller';
+import { ContractorController } from './api/clients/contractor.controller';
+import { DepartmentController } from './api/system/department.controller';
+import { LoyaltyController } from './api/reports/loyalty.controller';
+import { EventController } from './api/integrations/event.controller';
+import { WorkTimeController } from './api/system/work-time.controller';
+import { TelegramController } from './api/integrations/telegram.controller';
+import { LeadController } from './api/orders/lead.controller';
 
 @Module({
 	imports: [
@@ -152,6 +153,7 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 		EventController,
 		WorkTimeController,
 		TelegramController,
+		LeadController,
 	],
 	providers: [
 		AuthService,

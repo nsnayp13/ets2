@@ -8,9 +8,11 @@ import { ClientResponsibleReportEntity } from './client-responsible-report.entit
 import { ClientService } from '../client.service';
 import { RealizationEntity } from '../../realization/realization.entity';
 import { ClientResponsibleReportFields } from './client-responsible.type';
-import { ClientResponsibleReportResponseDto } from './client-responsible-report-response.dto';
-import { UpdateClientResponsibleDto } from './update-client-responsible.dto';
 import { ManagerService } from '../../user/manager.service';
+import {
+	ClientResponsibleReportResponseInterface,
+	UpdateClientResponsibleInterface,
+} from '../client.interface';
 
 @Injectable()
 export class ClientResponsibleMonthHistoryService implements OnApplicationBootstrap {
@@ -172,7 +174,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 
 	async update(
 		id: number,
-		dto: UpdateClientResponsibleDto,
+		dto: UpdateClientResponsibleInterface,
 	): Promise<ClientResponsibleReportEntity | null> {
 		const entity = await this.reportRepo.findOne({ id });
 		if (!entity) return null;
@@ -181,7 +183,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 		return entity;
 	}
 
-	async report(period: Date | null = null): Promise<ClientResponsibleReportResponseDto[]> {
+	async report(period: Date | null = null): Promise<ClientResponsibleReportResponseInterface[]> {
 		const filter: FilterQuery<ClientResponsibleReportEntity> = {};
 		if (period) {
 			filter.period = period;
@@ -251,7 +253,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 						),
 					},
 				};
-				return i as unknown as ClientResponsibleReportResponseDto;
+				return i as unknown as ClientResponsibleReportResponseInterface;
 			});
 		//.filter(i => i.clientsNow > 0);
 	}

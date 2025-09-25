@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ProductQb } from '../product.qb';
-import { ProductStockModel } from './product-stock.model';
+import { ProductStockInterface } from '../product-stock.interface';
 import { ProductEntity } from '../product.entity';
+import { StockType } from './stock-type.enum';
 
 interface ProductWithStockType {
 	id: number;
@@ -25,7 +26,7 @@ export class ProductStockService {
 	async getProductsWithStockType(
 		productIds: number[],
 		departmentId: number,
-	): Promise<ProductStockModel[]> {
+	): Promise<ProductStockInterface[]> {
 		if (productIds.length === 0) {
 			return [];
 		}
@@ -36,7 +37,7 @@ export class ProductStockService {
 			.withStockTypes(departmentId)
 			.qb.getResult();
 
-		return products.map<ProductStockModel>(p => ({
+		return products.map<ProductStockInterface>(p => ({
 			id: p.id,
 			oem: p.oem,
 			brand: p.brand.code,
@@ -63,7 +64,7 @@ export class ProductStockService {
 		products.forEach(product => {
 			const productWithStock = productsWithStock.find(p => p.id === product.id);
 			if (productWithStock) {
-				product.stockType = productWithStock.stockType;
+				product.stockType = productWithStock.stockType as StockType;
 			}
 		});
 
@@ -97,7 +98,7 @@ export class ProductStockService {
 		allProducts.forEach(product => {
 			const productWithStock = productsWithStock.find(p => p.id === product.id);
 			if (productWithStock) {
-				product.stockType = productWithStock.stockType;
+				product.stockType = productWithStock.stockType as StockType;
 			}
 		});
 

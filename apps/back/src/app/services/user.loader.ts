@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import DataLoader from 'dataloader';
-import { UserService, UserEntity, User } from '@ets/service';
+import { UserService, UserEntity } from '@ets/service';
+import { User } from '../api/users/model/user.model';
 
 @Injectable()
 export class UserLoader {

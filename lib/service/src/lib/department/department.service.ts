@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@mikro-orm/nestjs';
-
 import { EntityRepository } from '@mikro-orm/postgresql';
-
 import { PartnerEntity } from './partner.entity';
 import { EntityManager, MikroORM } from '@mikro-orm/core';
 import { PartnerMapEntity } from '../testEntity/partner-map.entity';

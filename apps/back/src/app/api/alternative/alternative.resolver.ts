@@ -1,0 +1,30 @@
+import { Args, Query, Resolver } from '@nestjs/graphql';
+import { NotFoundException, UseGuards } from '@nestjs/common';
+import { AccountEntity, AlternativeService, ProductService } from '@ets/service';
+import { AuthGuard } from '../../guards/auth.guard';
+import { AccountCtx } from '../../decorators/context.decorator';
+import { Alternative } from './model/alternative.model';
+
+@Resolver(() => Alternative)
+@UseGuards(AuthGuard)
+export class AlternativeResolver {
+	constructor(
+		private alternativeService: AlternativeService,
+		private productService: ProductService,
+	) {}
+
+	@Query(() => [Alternative])
+	async alternatives(
+		@AccountCtx() account: AccountEntity,
+		@Args('productId') productId: number,
+	): Promise<Alternative[]> {
+		const product = await this.productService.getRepo().findOne(productId);
+		if (!product) {
+			throw new NotFoundException(`Product with id ${productId} not found`);
+		}
+
+		return (await this.alternativeService.getWithStockType(product, account)).map(p =>
+			this.alternativeService.mapAlternativeToModel(p),
+		);
+	}
+}

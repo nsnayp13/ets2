@@ -1,8 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@mikro-orm/nestjs';
-
-import { CreateLeadDto } from './dto/create-lead.dto';
-import { UpdateLeadDto } from './dto/update-lead.dto';
+import { CreateLeadInterface, UpdateLeadInterface } from './lead.interface';
 import { LeadEntity } from './entities/lead.entity';
 import { EntityRepository } from '@mikro-orm/postgresql';
 import { UserEntity } from '../../user/user.entity';
@@ -14,7 +12,7 @@ export class LeadService {
 		private readonly leadRepository: EntityRepository<LeadEntity>,
 	) {}
 
-	async create(dto: CreateLeadDto): Promise<LeadEntity> {
+	async create(dto: CreateLeadInterface): Promise<LeadEntity> {
 		const user = await this.leadRepository
 			.getEntityManager()
 			.getRepository(UserEntity)
@@ -40,9 +38,10 @@ export class LeadService {
 		return this.leadRepository.findOne(id);
 	}
 
-	async update(id: number, dto: UpdateLeadDto): Promise<LeadEntity | null> {
+	async update(id: number, dto: UpdateLeadInterface): Promise<LeadEntity | null> {
 		const lead = await this.findOne(id);
 		if (!lead) return null;
+
 		this.leadRepository.assign(lead, dto);
 		await this.leadRepository.getEntityManager().persistAndFlush(lead);
 		return lead;

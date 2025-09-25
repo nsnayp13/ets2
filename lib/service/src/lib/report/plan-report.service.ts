@@ -1,7 +1,7 @@
 import { UserService } from '../user/user.service';
 import { Injectable } from '@nestjs/common';
 import { RealizationService } from '../realization/realization.service';
-import { GroupBy } from '../realization/realization-filter.output';
+import { GroupBy } from '../enums';
 
 @Injectable()
 export class PlanReportService {

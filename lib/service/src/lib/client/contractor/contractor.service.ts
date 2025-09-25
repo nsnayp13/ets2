@@ -7,7 +7,7 @@ import { ContactPhoneEntity } from '../../entity/contact-phone.entity';
 import { ContactEntity } from '../../entity/contact.entity';
 import { RealizationEntity } from '../../realization/realization.entity';
 import { RealizationService } from '../../realization/realization.service';
-import { ContractorFilterDto } from './contractor-filter.dto';
+import { ContractorFilterInterface } from '../contractor.interface';
 
 @Injectable()
 export class ContractorService {
@@ -69,7 +69,7 @@ export class ContractorService {
 		);
 	}
 
-	async filter(filter: ContractorFilterDto): Promise<ContractorEntity[]> {
+	async filter(filter: ContractorFilterInterface): Promise<ContractorEntity[]> {
 		const qb = this.em.createQueryBuilder(ContractorEntity, 'contractor');
 
 		if (filter.id) {

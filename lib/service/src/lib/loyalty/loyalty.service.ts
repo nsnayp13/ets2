@@ -9,12 +9,12 @@ import { LoyaltyRealizationEntity } from './loyalty-realization.entity';
 import { PartnerEntity } from '../department/partner.entity';
 import { AccountEntity } from '../account/account.entity';
 import { BrandEntity } from '../testEntity/brand.entity';
-import { LoyaltyReportStatDto } from './loyalty-report-stat.dto';
+import { LoyaltyReportStatInterface } from './loyalty.interface';
 import { BonusPersonEntity } from '../bonus/bonus-person.entity';
 import { LoyaltyProductOrderEntity } from './loyalty-product-order.entity';
 import { LoyaltyProductEntity } from './loyalty-product.entity';
 import { PartnerMapEntity } from '../testEntity/partner-map.entity';
-import { LoyaltyOrderStatDto } from './loyalty-order-stat.dto';
+import { LoyaltyOrderStatInterface } from './loyalty.interface';
 
 @Injectable()
 export class LoyaltyService {
@@ -172,7 +172,7 @@ export class LoyaltyService {
 	 */
 	async loyaltyReportOrderStat(periodFilter: {
 		period: [Date, Date];
-	}): Promise<LoyaltyOrderStatDto[]> {
+	}): Promise<LoyaltyOrderStatInterface[]> {
 		const loyaltyOrders = await this.em.find(
 			LoyaltyProductOrderEntity,
 			{
@@ -224,7 +224,7 @@ export class LoyaltyService {
 	/**
 	 * Получает статистику по остаткам и заказам сувенирки за последние полгода
 	 */
-	async getReportStat(): Promise<LoyaltyReportStatDto[]> {
+	async getReportStat(): Promise<LoyaltyReportStatInterface[]> {
 		const MONTHS_NUM = 6;
 		const now = new Date();
 		const startDate = new Date(now.getFullYear(), now.getMonth() - MONTHS_NUM + 1, 1, 0, 0, 0);
@@ -273,7 +273,7 @@ export class LoyaltyService {
 			realizationsByProduct.set(key, productReals);
 		}
 
-		const data: LoyaltyReportStatDto[] = [];
+		const data: LoyaltyReportStatInterface[] = [];
 
 		for (const lProductsParam of lProductsParams) {
 			const lProduct = lProductsParam.loyaltyProduct;

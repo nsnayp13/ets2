@@ -1,11 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import DataLoader from 'dataloader';
-import {
-	RealizationService,
-	RealizationSummaryFilterDto,
-	SaleSummary,
-	GroupBy,
-} from '@ets/service';
+import { RealizationService } from '@ets/service';
+import { GroupBy } from '../enums/group-by.enum';
+import { RealizationSummaryFilterDto } from '../api/orders/dto/realization-summary-filter.dto';
+import { SaleSummary } from '../api/realization/model/realization-filter.output';
 
 @Injectable()
 export class AuthorSummaryLoaderService {

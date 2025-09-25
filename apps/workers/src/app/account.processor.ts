@@ -2,13 +2,14 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import { AccountService, EventDto, TaskService } from '@ets/service';
+import { AccountService, TaskService } from '@ets/service';
 import { Job } from 'bullmq';
 import { Process } from '@nestjs/bull';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import type { EmailMessage } from './notification.processor';
 import { WORKERS_PROCESS_NAMES } from './enums/process-names.enum';
+import { EventInterface } from './interfaces/event.interface';
 
 @Processor(BULL_QUEUES.ACCOUNT)
 export class AccountProcessor extends WorkerHost {
@@ -25,7 +26,7 @@ export class AccountProcessor extends WorkerHost {
 
 	@Process('registration')
 	@CreateRequestContext()
-	async process(job: Job<EventDto | { payload: { accountId: number } }>) {
+	async process(job: Job<EventInterface | { payload: { accountId: number } }>) {
 		const eventDto = job.data;
 		const accountId = eventDto.payload.accountId;
 		this.logger.log(`Processing account registration for ID: ${accountId}`);

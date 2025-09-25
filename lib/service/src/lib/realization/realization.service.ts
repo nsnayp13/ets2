@@ -1,9 +1,9 @@
 import { EntityManager, QBFilterQuery, raw, QueryBuilder } from '@mikro-orm/postgresql';
 import { RealizationEntity } from './realization.entity';
 import { Injectable } from '@nestjs/common';
-import { RealizationFilterDto } from './realization-filter.dto';
-import { RealizationSummaryFilterDto } from './realization-summary-filter.dto';
-import { GroupBy } from './realization-filter.output';
+import { RealizationFilterInterface } from './realization.interface';
+import { RealizationSummaryFilterInterface } from './realization-summary.interface';
+import { GroupBy } from '../enums';
 import { PeriodService } from '../utils/period.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository } from '@mikro-orm/core';
@@ -25,7 +25,7 @@ export class RealizationService {
 		return this.em.createQueryBuilder(RealizationEntity);
 	}
 
-	getFilterQuery(filter: RealizationFilterDto): QBFilterQuery<RealizationEntity> {
+	getFilterQuery(filter: RealizationFilterInterface): QBFilterQuery<RealizationEntity> {
 		const q: QBFilterQuery<RealizationEntity> = {};
 
 		// Фильтр по ID
@@ -151,7 +151,7 @@ export class RealizationService {
 	 */
 	private applyFiltersWithExcludeCompany(
 		qb: QueryBuilder<RealizationEntity>,
-		filter: RealizationSummaryFilterDto | RealizationFilterDto,
+		filter: RealizationFilterInterface,
 	) {
 		// Создаем копию фильтра без excludeCompanyIds для базовых фильтров
 		const baseFilter = { ...filter };
@@ -170,7 +170,7 @@ export class RealizationService {
 					SELECT 1 FROM cstmr.company_department_contractor cc
 					JOIN cstmr.company_department cd ON cc.company_department_id = cd.id
 					JOIN cstmr.company c ON cd.company_id = c.id
-					WHERE cc.contractor_id = real.contractor_id 
+					WHERE cc.contractor_id = real.contractor_id
 					AND c.id IN (${filter.excludeCompanyIds.map(() => '?').join(',')})
 				)`,
 					filter.excludeCompanyIds,
@@ -189,7 +189,7 @@ export class RealizationService {
 		}
 	}
 
-	async filter(filter: RealizationFilterDto) {
+	async filter(filter: RealizationFilterInterface) {
 		const qb = this.em.createQueryBuilder(RealizationEntity);
 
 		// Если есть excludeCompanyIds, используем специальный метод
@@ -242,7 +242,7 @@ export class RealizationService {
 		);
 	}
 
-	async summary(filter: RealizationSummaryFilterDto) {
+	async summary(filter: RealizationSummaryFilterInterface) {
 		const qb = this.em.createQueryBuilder(RealizationEntity, 'real');
 
 		qb.leftJoin('partner', 'partner')
@@ -331,7 +331,7 @@ export class RealizationService {
 		const withoutFilter = allRealizations.length;
 
 		// Получаем реализации с фильтром excludeCompanyIds
-		const filter: RealizationFilterDto = { excludeCompanyIds };
+		const filter: RealizationFilterInterface = { excludeCompanyIds };
 		const filteredRealizations = await this.filter(filter);
 		const withFilter = filteredRealizations.length;
 

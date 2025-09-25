@@ -14,6 +14,7 @@ import {
 	PARTNERS_CONFIG,
 	PRICE_TYPES_CONFIG,
 } from '../form-base/form-hasura.helper';
+import { CustomValidators } from '../form-base/validators/custom-validators';
 import { ApolloClient } from '@apollo/client';
 
 // Функция для установки Apollo Client (теперь использует Hasura helper)
@@ -29,6 +30,8 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		required: true,
 		minLength: 2,
 		maxLength: 255,
+		// Добавляем асинхронный валидатор для проверки уникальности названия
+		asyncValidators: [CustomValidators.uniqueName()],
 	}),
 	partner_id: createHasuraConstraintField('Партнер', PARTNERS_CONFIG, {
 		placeholder: 'Введите название партнера для поиска',
@@ -39,6 +42,8 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		required: true,
 		minLength: 1,
 		maxLength: 50,
+		// Добавляем кастомный валидатор для проверки допустимых символов
+		validators: [CustomValidators.validCode1C()],
 	}),
 	status: createConstraintField(
 		'Статус',
@@ -56,12 +61,16 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		required: true,
 		min: 0,
 		max: 365,
+		// Добавляем валидатор для положительных чисел
+		validators: [CustomValidators.positiveNumber()],
 	}),
 	delivery_days: createNumberField('Дни доставки', {
 		placeholder: '0',
 		required: true,
 		min: 0,
 		max: 365,
+		// Добавляем валидатор для положительных чисел
+		validators: [CustomValidators.positiveNumber()],
 	}),
 	multiplicity_sale_template_id: createNumberField('ID шаблона кратности продаж', {
 		placeholder: 'Введите ID',
@@ -90,6 +99,8 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		mask: '9.999',
 		slotChar: '0',
 		unmask: true,
+		// Добавляем кастомный валидатор для проверки коэффициента
+		validators: [CustomValidators.coefficient()],
 	}),
 	trusted: createBooleanField('Доверенный', {
 		placeholder: 'Отметить как доверенный',
@@ -100,6 +111,8 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		required: false,
 		min: 0,
 		max: 100,
+		// Добавляем валидатор для процентов
+		validators: [CustomValidators.percentage()],
 	}),
 	delivery_prob_id: createNumberField('ID вероятности доставки', {
 		placeholder: '5',
@@ -112,6 +125,8 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		mask: '999999.99',
 		slotChar: '0',
 		unmask: false, // Оставляем маску для отображения
+		// Добавляем валидатор для денежного формата
+		validators: [CustomValidators.minSum()],
 	}),
 	auto_loading_formulas: createStringArrayField('Формулы автозагрузки', {
 		placeholder: 'Добавить формулу автозагрузки',

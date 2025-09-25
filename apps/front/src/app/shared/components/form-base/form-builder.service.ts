@@ -1,5 +1,12 @@
 import { Injectable } from '@angular/core';
-import { FormBuilder, FormControl, FormGroup, Validators, ValidatorFn } from '@angular/forms';
+import {
+	FormBuilder,
+	FormControl,
+	FormGroup,
+	Validators,
+	ValidatorFn,
+	AsyncValidatorFn,
+} from '@angular/forms';
 import { FormFieldConfig, TypedFormConfig } from './form-builder.interface';
 
 @Injectable({
@@ -20,8 +27,12 @@ export class FormBuilderService {
 			const fieldConfig = config[fieldName as keyof T];
 			const initialValue = this.getInitialValue(fieldName, initialData, fieldConfig);
 			const validators = this.buildValidators(fieldConfig);
+			const asyncValidators = this.buildAsyncValidators(fieldConfig);
 
-			controls[fieldName] = new FormControl(initialValue, validators);
+			controls[fieldName] = new FormControl(initialValue, {
+				validators,
+				asyncValidators: asyncValidators.length > 0 ? asyncValidators : null,
+			});
 		});
 
 		return this.formBuilder.group(controls);
@@ -114,7 +125,26 @@ export class FormBuilderService {
 			validators.push(Validators.email);
 		}
 
+		// Добавляем кастомные валидаторы
+		if (fieldConfig.validators && fieldConfig.validators.length > 0) {
+			validators.push(...fieldConfig.validators);
+		}
+
 		return validators;
+	}
+
+	/**
+	 * Строит массив асинхронных валидаторов на основе конфигурации поля
+	 */
+	private buildAsyncValidators(fieldConfig: FormFieldConfig): AsyncValidatorFn[] {
+		const asyncValidators: AsyncValidatorFn[] = [];
+
+		// Добавляем кастомные асинхронные валидаторы
+		if (fieldConfig.asyncValidators && fieldConfig.asyncValidators.length > 0) {
+			asyncValidators.push(...fieldConfig.asyncValidators);
+		}
+
+		return asyncValidators;
 	}
 
 	// Удален неиспользуемый метод getDisplayValue - логика перенесена в FormBaseComponent

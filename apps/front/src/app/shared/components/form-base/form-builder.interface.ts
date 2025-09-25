@@ -1,3 +1,5 @@
+import { ValidatorFn, AsyncValidatorFn } from '@angular/forms';
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 export type FormDataType =
@@ -93,6 +95,9 @@ export interface FormFieldConfig {
 	mask?: string; // Маска для поля (например, '9999.999')
 	slotChar?: string; // Символ-заполнитель (по умолчанию '_')
 	unmask?: boolean; // Возвращать значение без маски (по умолчанию false)
+	// Кастомные валидаторы Angular
+	validators?: ValidatorFn[]; // Синхронные валидаторы
+	asyncValidators?: AsyncValidatorFn[]; // Асинхронные валидаторы
 	// Для constraint (select) полей
 	displayKey?: string; // ключ для отображения
 	valueKey?: string; // ключ для значения

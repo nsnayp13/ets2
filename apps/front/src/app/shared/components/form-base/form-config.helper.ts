@@ -1,3 +1,4 @@
+import { ValidatorFn, AsyncValidatorFn } from '@angular/forms';
 import { FormFieldConfig, TypedFormConfig, FormConfigBuilder } from './form-builder.interface';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -52,7 +53,10 @@ export function createConstraintField(
  */
 export function createStringField(
 	label: string,
-	config: Partial<FormFieldConfig> = {},
+	config: Partial<FormFieldConfig> & {
+		validators?: ValidatorFn[];
+		asyncValidators?: AsyncValidatorFn[];
+	} = {},
 ): FormFieldConfig {
 	return createFieldConfig({
 		datatype: 'string',
@@ -66,7 +70,10 @@ export function createStringField(
  */
 export function createNumberField(
 	label: string,
-	config: Partial<FormFieldConfig> = {},
+	config: Partial<FormFieldConfig> & {
+		validators?: ValidatorFn[];
+		asyncValidators?: AsyncValidatorFn[];
+	} = {},
 ): FormFieldConfig {
 	return createFieldConfig({
 		datatype: 'number',
@@ -121,7 +128,10 @@ export function createCallbackConstraintField(
  */
 export function createBooleanField(
 	label: string,
-	config: Partial<FormFieldConfig> = {},
+	config: Partial<FormFieldConfig> & {
+		validators?: ValidatorFn[];
+		asyncValidators?: AsyncValidatorFn[];
+	} = {},
 ): FormFieldConfig {
 	return createFieldConfig({
 		datatype: 'boolean',
@@ -136,7 +146,11 @@ export function createBooleanField(
 export function createArrayField<T = Any>(
 	label: string,
 	itemConfig: TypedFormConfig<T>,
-	config: Partial<FormFieldConfig> & { displayItemCallback?: (item: T) => string } = {},
+	config: Partial<FormFieldConfig> & {
+		displayItemCallback?: (item: T) => string;
+		validators?: ValidatorFn[];
+		asyncValidators?: AsyncValidatorFn[];
+	} = {},
 ): FormFieldConfig {
 	return createFieldConfig({
 		datatype: 'array',
@@ -169,6 +183,8 @@ export function createStringArrayField(
 		allowRemove?: boolean;
 		minItems?: number;
 		maxItems?: number;
+		validators?: ValidatorFn[];
+		asyncValidators?: AsyncValidatorFn[];
 	} = {},
 ): FormFieldConfig {
 	return createFieldConfig({

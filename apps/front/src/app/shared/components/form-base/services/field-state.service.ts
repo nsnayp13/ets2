@@ -3,6 +3,7 @@ import { FormGroup, AbstractControl } from '@angular/forms';
 import { FieldState, FieldComputedData, FieldValue, ConstraintOption } from '../types/field.types';
 import { FormFieldConfig, TypedFormConfig } from '../form-builder.interface';
 import { FormBuilderService } from '../form-builder.service';
+import { CustomValidatorErrorMessages } from '../validators/custom-validators';
 
 @Injectable()
 export class FieldStateService {
@@ -269,6 +270,14 @@ export class FieldStateService {
 		const errors = control.errors;
 		if (!errors) return '';
 
+		// Сначала проверяем кастомные валидаторы
+		for (const errorKey of Object.keys(errors)) {
+			if (this.isCustomValidatorError(errorKey)) {
+				return CustomValidatorErrorMessages.getErrorMessage(errorKey, errors[errorKey]);
+			}
+		}
+
+		// Затем обрабатываем стандартные валидаторы Angular
 		if (errors['required']) {
 			return 'Это поле обязательно для заполнения';
 		}
@@ -292,6 +301,23 @@ export class FieldStateService {
 		}
 
 		return 'Некорректное значение поля';
+	}
+
+	/**
+	 * Проверяет, является ли ошибка кастомным валидатором
+	 */
+	private isCustomValidatorError(errorKey: string): boolean {
+		const customErrors = [
+			'positiveNumber',
+			'range',
+			'multipleOf',
+			'uniqueName',
+			'validCode1C',
+			'percentage',
+			'coefficient',
+			'minSum',
+		];
+		return customErrors.includes(errorKey);
 	}
 
 	/**

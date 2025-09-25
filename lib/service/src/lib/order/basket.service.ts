@@ -84,7 +84,7 @@ export class BasketService {
 		};
 	}
 
-	private calculateBasketSum(offers: any[]): number {
+	private calculateBasketSum(offers: OfferCalculatedInterface[]): number {
 		return offers.reduce((acc, offer) => {
 			const qty = offer.basketItem?.quantity ?? 0;
 			const price = offer.prices?.price ?? 0;

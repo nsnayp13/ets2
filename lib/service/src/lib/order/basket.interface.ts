@@ -1,3 +1,5 @@
+import { OfferCalculatedInterface } from '../offer/offer-calculated.interface';
+
 export interface ItemInterface {
 	id: number;
 	quantity: number;
@@ -19,6 +21,6 @@ export interface BasketInterface {
 	ownerId?: string;
 	visible?: boolean;
 	numberListId?: string;
-	offers: any[];
+	offers: OfferCalculatedInterface[];
 	sum?: number;
 }

@@ -42,7 +42,6 @@ export class LeadService {
 		const lead = await this.findOne(id);
 		if (!lead) return null;
 
-		// Убираем userId из dto, так как это поле не должно обновляться напрямую
 		this.leadRepository.assign(lead, dto);
 		await this.leadRepository.getEntityManager().persistAndFlush(lead);
 		return lead;

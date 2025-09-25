@@ -1,3 +1,5 @@
+import { ItemInterface } from '../order/basket.interface';
+
 export interface OfferCalculatedInterface {
 	id: number;
 	productId: number;
@@ -6,7 +8,7 @@ export interface OfferCalculatedInterface {
 	crossGroupId?: number;
 	rest: number;
 	inSale: boolean;
-	basketItem?: any; // Будет определено в apps/back
+	basketItem?: ItemInterface;
 	loyaltyScope?: number;
 	delivery: {
 		srok: number;

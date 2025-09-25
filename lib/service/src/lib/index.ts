@@ -190,6 +190,7 @@ export * from './realization/realization-summary.interface';
 // Realization-product module
 export * from './realization-product/realization-product.entity';
 export * from './realization-product/realization-product.service';
+export * from './realization-product/realization-product-filter.interface';
 
 // Report module
 export * from './report/plan-report.service';

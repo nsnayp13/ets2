@@ -1,16 +1,19 @@
 import { EntityManager, FilterQuery } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { RealizationProductEntity } from './realization-product.entity';
+import { RealizationProductQueryFilterInterface } from './realization-product-filter.interface';
 
 @Injectable()
 export class RealizationProductService {
 	constructor(private em: EntityManager) {}
 
-	getFilterQuery(filter: any): FilterQuery<RealizationProductEntity> {
+	getFilterQuery(
+		filter: RealizationProductQueryFilterInterface,
+	): FilterQuery<RealizationProductEntity> {
 		const q: FilterQuery<RealizationProductEntity> = {};
 
 		// Создаем объект для фильтров по продуктам
-		const productFilters: any = {};
+		const productFilters: Record<string, any> = {};
 
 		if (filter?.brandIds?.length > 0) {
 			productFilters.brand = { id: { $in: filter.brandIds } };

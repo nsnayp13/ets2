@@ -1,16 +1,22 @@
+import { OfferCalculatedInterface } from '../offer/offer-calculated.interface';
+import { KitInterface } from '../kit/kit.interface';
+import { AlternativeInterface } from '../alternative/alternative.interface';
+import { ComplexReplaceInterface } from '../complex/complex-replace.interface';
+import { ProductStockInterface } from './product-stock.interface';
+
 export interface ProductOfferInterface {
 	product: {
 		id: number;
 		oem: string;
 		brand: string;
 	};
-	offers: any[]; // Будет определено в apps/back
+	offers: OfferCalculatedInterface[];
 	images: {
 		id: number;
 		path: string;
 	}[];
-	kits?: any[]; // Будет определено в apps/back
-	alternatives?: any[]; // Будет определено в apps/back
-	complexReplaces?: any[]; // Будет определено в apps/back
-	associated?: any[]; // Будет определено в apps/back
+	kits?: KitInterface[];
+	alternatives?: AlternativeInterface[];
+	complexReplaces?: ComplexReplaceInterface[];
+	associated?: ProductStockInterface[];
 }

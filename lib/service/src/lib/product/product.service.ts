@@ -210,7 +210,7 @@ export class ProductService {
 			);
 		}
 
-		const result: any = {
+		const result: ProductOfferInterface = {
 			product: {
 				id: product.id,
 				oem: product.oem,

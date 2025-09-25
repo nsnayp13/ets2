@@ -4,15 +4,15 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
 import { BasketEntity } from './basket.entity';
 import { AccountEntity } from '../account/account.entity';
-import { BasketModel } from './basket.model';
-import { ItemModel } from './item.model';
+// Basket and Item models moved to apps/back, using interfaces instead
 import { ItemEntity } from './item.entity';
+import { BasketInterface, ItemInterface } from './basket.interface';
 import { OfferCalculationService } from '../offer/offer-calculation.service';
 import { OfferEntity } from '../offer/offer.entity';
 import { NotFoundException } from '@nestjs/common';
 import { ItemStatusEntity } from './item-status.entity';
 import { HitEntity } from '../hit/hit.entity';
-import { OfferCalculatedType } from '../offer/offer-calculated.type';
+import { OfferCalculatedInterface } from '../offer/offer-calculated.interface';
 import { OfferFacade } from '../offer/offer.facade';
 import { UserEntity } from '../user/user.entity';
 
@@ -42,7 +42,7 @@ export class BasketService {
 		return this.basketRepo.findAll();
 	}
 
-	private mapItemToModel(item: ItemEntity): ItemModel {
+	private mapItemToModel(item: ItemEntity): ItemInterface {
 		return {
 			id: item.id,
 			quantity: item.qty || 0,
@@ -56,7 +56,7 @@ export class BasketService {
 		};
 	}
 
-	private mapBasketToModel(basket: BasketEntity): BasketModel {
+	private mapBasketToModel(basket: BasketEntity): BasketInterface {
 		return {
 			id: basket.id,
 			title: basket.title,
@@ -70,7 +70,7 @@ export class BasketService {
 		};
 	}
 
-	private mapNewBasketToModel(basket: BasketEntity): BasketModel {
+	private mapNewBasketToModel(basket: BasketEntity): BasketInterface {
 		return {
 			id: basket.id,
 			title: basket.title,
@@ -92,7 +92,7 @@ export class BasketService {
 		}, 0);
 	}
 
-	async findAllForAccount(account: AccountEntity): Promise<BasketModel[]> {
+	async findAllForAccount(account: AccountEntity): Promise<BasketInterface[]> {
 		const baskets = await this.basketRepo.find(
 			{
 				status: 1,
@@ -118,7 +118,7 @@ export class BasketService {
 		});
 	}
 
-	async findOneForAccount(id: number, account: AccountEntity): Promise<BasketModel | null> {
+	async findOneForAccount(id: number, account: AccountEntity): Promise<BasketInterface | null> {
 		const basket = await this.basketRepo.findOne(
 			{
 				id,
@@ -146,7 +146,7 @@ export class BasketService {
 	private async getCalculatedOffersForBasket(
 		basket: BasketEntity,
 		account: AccountEntity,
-	): Promise<OfferCalculatedType[]> {
+	): Promise<OfferCalculatedInterface[]> {
 		const offers = await this.offerFacade.filter({
 			basketIds: [basket.id],
 		});
@@ -157,7 +157,7 @@ export class BasketService {
 		});
 	}
 
-	async getBaskets(account: AccountEntity): Promise<BasketModel[]> {
+	async getBaskets(account: AccountEntity): Promise<BasketInterface[]> {
 		const baskets = await this.basketRepo.find(
 			{
 				account,
@@ -188,7 +188,7 @@ export class BasketService {
 	async create(
 		account: AccountEntity,
 		input: { title?: string; visible?: boolean },
-	): Promise<BasketModel> {
+	): Promise<BasketInterface> {
 		const basket = new BasketEntity();
 		basket.account = account;
 		basket.title = input.title;
@@ -213,7 +213,7 @@ export class BasketService {
 		qty: number,
 		price: number,
 		avia?: boolean,
-	): Promise<ItemModel> {
+	): Promise<ItemInterface> {
 		const [hit, basket, offer, status] = await Promise.all([
 			this.hitRepo.findOne(hitId),
 			this.basketRepo.findOne({ id: basketId, account }),
@@ -278,7 +278,7 @@ export class BasketService {
 		price: number,
 		avia?: boolean,
 		ignoreMultyQty?: boolean,
-	): Promise<ItemModel> {
+	): Promise<ItemInterface> {
 		// Получаем оффер (для передачи в calculatedOffers)
 		const offers = await this.offerFacade.filter({ ids: [offerId] });
 		const offer = offers[0];
@@ -363,7 +363,7 @@ export class BasketService {
 		price: number,
 		qty: number,
 		avia?: boolean,
-	): Promise<ItemModel | null> {
+	): Promise<ItemInterface | null> {
 		// Находим товар в корзине по itemId
 		const item = await this.itemRepo.findOne(
 			{

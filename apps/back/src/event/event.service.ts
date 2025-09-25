@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { BULL_QUEUES } from '@ets/config';
-import { EventDto, EventSubject } from '@ets/service';
+import { EventDto } from '../app/api/integrations/dto/event.dto';
+import { EventSubject } from './event-subject.enum';
 
 // Типы для стандартизации структуры задач
 interface QueueJobData {

@@ -1,5 +1,7 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
-import { UserMapper, UserDto, UserCreateDto, UserService } from '@ets/service';
+import { UserMapper, UserService } from '@ets/service';
+import { UserCreateDto } from './dto/user-create.dto';
+import { UserResponseDto } from './dto/user-response.dto';
 import { UserSwagger } from './swagger/user.swagger';
 
 @UserSwagger.controller()
@@ -12,30 +14,30 @@ export class UserController {
 
 	@UserSwagger.users()
 	@Get()
-	async users(): Promise<Array<UserDto>> {
+	async users(): Promise<Array<UserResponseDto>> {
 		return (
 			await this.userService
 				.getRepo()
 				.findAll({ populate: ['department.userHead', 'partner'] })
-		).map(user => this.userMapper.entityToResponse(user));
+		).map(user => this.userMapper.entityToResponse(user) as UserResponseDto);
 	}
 
 	@UserSwagger.user()
 	@Get('/:id')
-	async user(@Param() params: Pick<UserDto, 'id'>): Promise<UserDto> {
+	async user(@Param() params: Pick<UserResponseDto, 'id'>): Promise<UserResponseDto> {
 		const user = await this.userService
 			.getRepo()
 			.findOne(params.id, { populate: ['department.userHead', 'partner'] });
-		return this.userMapper.entityToResponse(user);
+		return this.userMapper.entityToResponse(user) as UserResponseDto;
 	}
 
 	@UserSwagger.userCreate()
 	@Post()
-	async userCreate(@Body() body: UserCreateDto): Promise<UserDto> {
+	async userCreate(@Body() body: UserCreateDto): Promise<UserResponseDto> {
 		const userCreate = await this.userService.create(body);
 		const user = await this.userService
 			.getRepo()
 			.findOne(userCreate.id, { populate: ['department.userHead', 'partner'] });
-		return this.userMapper.entityToResponse(user);
+		return this.userMapper.entityToResponse(user) as UserResponseDto;
 	}
 }

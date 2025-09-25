@@ -5,8 +5,8 @@ import { MikroORM } from '@mikro-orm/core';
 import { ProductEntity } from '../product/product.entity';
 import { AccountEntity } from '../account/account.entity';
 import { KitMainEntity } from './kit-main.entity';
-import { Kit } from './kit.model';
 import { ProductStockService } from '../product/stock/product-stock.service';
+import { KitInterface } from './kit.interface';
 
 @Injectable()
 export class KitService {
@@ -17,7 +17,7 @@ export class KitService {
 		private productStockService: ProductStockService,
 	) {}
 
-	mapKitMainToKit(kitMain: KitMainEntity): Kit {
+	mapKitMainToKit(kitMain: KitMainEntity): KitInterface {
 		return {
 			id: kitMain.product.id,
 			oem: kitMain.product.oem,

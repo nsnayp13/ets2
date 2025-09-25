@@ -4,8 +4,8 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { ProductEntity } from '../product/product.entity';
 import { AlternativeEntity } from './alternative.entity';
 import { AccountEntity } from '../account/account.entity';
-import { Alternative } from './alternative.model';
 import { ProductStockService } from '../product/stock/product-stock.service';
+import { AlternativeInterface } from './alternative.interface';
 
 @Injectable()
 export class AlternativeService {
@@ -15,7 +15,7 @@ export class AlternativeService {
 		private readonly productStockService: ProductStockService,
 	) {}
 
-	mapAlternativeToModel(alter: AlternativeEntity): Alternative {
+	mapAlternativeToModel(alter: AlternativeEntity): AlternativeInterface {
 		return {
 			id: alter.product.id,
 			oem: alter.product.oem,

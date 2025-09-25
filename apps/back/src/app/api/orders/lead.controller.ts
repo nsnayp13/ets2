@@ -1,5 +1,7 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { LeadService, CreateLeadDto, UpdateLeadDto } from '@ets/service';
+import { LeadService } from '@ets/service';
+import { CreateLeadDto } from './dto/create-lead.dto';
+import { UpdateLeadDto } from './dto/update-lead.dto';
 import { LeadSwagger } from './swagger/lead.swagger';
 
 @LeadSwagger.controller()

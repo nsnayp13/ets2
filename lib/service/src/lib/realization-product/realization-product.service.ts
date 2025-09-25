@@ -1,14 +1,12 @@
 import { EntityManager, FilterQuery } from '@mikro-orm/postgresql';
-
 import { Injectable } from '@nestjs/common';
 import { RealizationProductEntity } from './realization-product.entity';
-import { RealizationProductFilterDto } from './realization-product-filter.dto';
 
 @Injectable()
 export class RealizationProductService {
 	constructor(private em: EntityManager) {}
 
-	getFilterQuery(filter: RealizationProductFilterDto): FilterQuery<RealizationProductEntity> {
+	getFilterQuery(filter: any): FilterQuery<RealizationProductEntity> {
 		const q: FilterQuery<RealizationProductEntity> = {};
 
 		// Создаем объект для фильтров по продуктам

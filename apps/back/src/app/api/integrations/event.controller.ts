@@ -1,7 +1,8 @@
 import { Body, Controller, Post, HttpStatus, Res } from '@nestjs/common';
-import { EventDto, EventSubject } from '@ets/service';
+import { EventDto } from './dto/event.dto';
 import { EventService } from '../../../event/event.service';
 import { EventSwagger } from './swagger/event.swagger';
+import { EventSubject } from '../../../event/event-subject.enum';
 
 @EventSwagger.controller()
 @Controller('event')

@@ -1,11 +1,8 @@
 import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
-import {
-	ClientResponsibleMonthHistoryService,
-	ClientService,
-	ClientFilterDto,
-	ClientResponsibleReportResponseDto,
-	UpdateClientResponsibleDto,
-} from '@ets/service';
+import { ClientResponsibleMonthHistoryService, ClientService } from '@ets/service';
+import { ClientFilterDto } from './dto/client-filter.dto';
+import { UpdateClientResponsibleDto } from './dto/update-client-responsible.dto';
+import { ClientResponsibleReportResponseDto } from './dto/client-responsible-report-response.dto';
 import { ClientSwagger } from './swagger/client.swagger';
 
 @ClientSwagger.controller()

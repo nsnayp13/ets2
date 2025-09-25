@@ -5,7 +5,7 @@ import { ProductEntity } from './product.entity';
 import { AccountEntity } from '../account/account.entity';
 import { OfferQb } from '../offer/offer.qb';
 import { ProductImageEntity } from './image/product-image.entity';
-import { ProductOffer } from './product-offer.model';
+import { ProductOfferInterface } from './product-offer.interface';
 import { BasketService } from '../order/basket.service';
 import { HitService } from '../hit/hit.service';
 import { KitService } from '../kit/kit.service';
@@ -146,7 +146,7 @@ export class ProductService {
 		withAlternatives = false,
 		withComplexReplaces = false,
 		withAssociated = false,
-	): Promise<ProductOffer> {
+	): Promise<ProductOfferInterface> {
 		if (!account.active) {
 			throw new HttpException(`Account has no access`, 405);
 		}

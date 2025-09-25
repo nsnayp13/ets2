@@ -3,7 +3,6 @@ import { EntityManager, EntityRepository, raw } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { ClientEntity } from '../entity/client.entity';
 import { AddressEntity } from '../entity/address.entity';
-
 import { ClientQb } from './client.qb';
 import { UserEntity } from '../user/user.entity';
 import { ClientResponsibleMonthHistoryEntity } from './client-responsible-report/client-responsible-month-history.entity';
@@ -11,7 +10,7 @@ import { CallEntity } from '../call/call.entity';
 import { MeetingEntity } from './meeting.entity';
 import { RealizationEntity } from '../realization/realization.entity';
 import { RealizationService } from '../realization/realization.service';
-import { ClientFilterDto } from './client-filter.dto';
+import { ClientFilterInterface } from './client.interface';
 import { AccountEntity } from '../account/account.entity';
 import { PartnerEntity } from '../department/partner.entity';
 
@@ -198,7 +197,7 @@ export class ClientService {
 			.find({ $in: clients, calls: { user: user, dateCreate: { $gte: period } } });
 	}
 
-	async filter(filter: ClientFilterDto): Promise<ClientEntity[]> {
+	async filter(filter: ClientFilterInterface): Promise<ClientEntity[]> {
 		const qb = this.em.createQueryBuilder(ClientEntity, 'client');
 
 		if (filter.id) {
@@ -232,7 +231,7 @@ export class ClientService {
 		return qb.getResult();
 	}
 
-	async filterSaleSum(filter: ClientFilterDto): Promise<ClientEntity[]> {
+	async filterSaleSum(filter: ClientFilterInterface): Promise<ClientEntity[]> {
 		const qb = this.em.createQueryBuilder(ClientEntity, 'client');
 
 		if (filter.id) {

@@ -1,9 +1,9 @@
 import { EntityManager, QBFilterQuery, raw } from '@mikro-orm/postgresql';
 import { RealizationEntity } from './realization.entity';
 import { Injectable } from '@nestjs/common';
-import { RealizationFilterDto } from './realization-filter.dto';
-import { RealizationSummaryFilterDto } from './realization-summary-filter.dto';
-import { GroupBy } from './realization-filter.output';
+import { RealizationFilterInterface } from './realization.interface';
+import { RealizationSummaryFilterInterface } from './realization-summary.interface';
+import { GroupBy } from '../enums';
 import { PeriodService } from '../utils/period.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository } from '@mikro-orm/core';
@@ -25,7 +25,7 @@ export class RealizationService {
 		return this.em.createQueryBuilder(RealizationEntity);
 	}
 
-	getFilterQuery(filter: RealizationFilterDto): QBFilterQuery<RealizationEntity> {
+	getFilterQuery(filter: RealizationFilterInterface): QBFilterQuery<RealizationEntity> {
 		const q: QBFilterQuery<RealizationEntity> = {};
 
 		// Фильтр по ID
@@ -134,7 +134,7 @@ export class RealizationService {
 		return q;
 	}
 
-	async filter(filter: RealizationFilterDto) {
+	async filter(filter: RealizationFilterInterface) {
 		const qb = this.em.createQueryBuilder(RealizationEntity);
 		qb.where(this.getFilterQuery(filter));
 		return await qb.getResult();
@@ -180,7 +180,7 @@ export class RealizationService {
 		);
 	}
 
-	async summary(filter: RealizationSummaryFilterDto) {
+	async summary(filter: RealizationSummaryFilterInterface) {
 		const qb = this.em.createQueryBuilder(RealizationEntity, 'real');
 
 		qb.leftJoin('partner', 'partner')

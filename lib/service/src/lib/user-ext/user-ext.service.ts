@@ -4,8 +4,8 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { CallProviderEntity } from '../call-provider/call-provider.entity';
 import { UserExtEntity } from './user-ext.entity';
 import { UserEntity } from '../user/user.entity';
-import { CreateUserExtDto, UpdateUserExtDto } from './user-ext.dto';
 import { UserExtMapper } from './user-ext.mapper';
+import { CreateUserExtInterface, UpdateUserExtInterface } from './user-ext.interface';
 
 @Injectable()
 export class UserExtService {
@@ -26,7 +26,7 @@ export class UserExtService {
 		return this.userExtRepo.findOne(id);
 	}
 
-	async create(dto: CreateUserExtDto): Promise<UserExtEntity> {
+	async create(dto: CreateUserExtInterface): Promise<UserExtEntity> {
 		const createUserExtDto = await this.userExtMapper.dtoToEntity(dto);
 		const createUserExtEntity = this.userExtRepo.create(createUserExtDto);
 
@@ -34,7 +34,7 @@ export class UserExtService {
 		return createUserExtEntity;
 	}
 
-	async update(id: number, updateUserExtDto: UpdateUserExtDto): Promise<UserExtEntity> {
+	async update(id: number, updateUserExtDto: UpdateUserExtInterface): Promise<UserExtEntity> {
 		const userExt = await this.userExtRepo.findOne({ id: id });
 
 		const updateUserExtDtoModel = await this.userExtMapper.dtoToEntity(updateUserExtDto);

@@ -1,9 +1,7 @@
 import { Body, Controller, Post } from '@nestjs/common';
-import {
-	RealizationService,
-	RealizationFilterDto,
-	RealizationSummaryFilterDto,
-} from '@ets/service';
+import { RealizationService } from '@ets/service';
+import { RealizationSummaryFilterDto } from './dto/realization-summary-filter.dto';
+import { RealizationFilterDto } from './dto/realization-filter.dto';
 import { RealizationSwagger } from './swagger/realization.swagger';
 
 @RealizationSwagger.controller()

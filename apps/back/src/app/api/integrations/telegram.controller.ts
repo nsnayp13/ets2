@@ -2,7 +2,7 @@ import { Body, Controller, Post, Logger, UseGuards } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { BULL_JOBS_TELEGRAM, BULL_QUEUES } from '@ets/config';
-import { SendTelegramMessageDto } from '@ets/service';
+import { SendTelegramMessageDto } from './dto/send-telegram-message.dto';
 import { AuthGuard } from '../../guards/auth.guard';
 import { TelegramSwagger } from './swagger/telegram.swagger';
 

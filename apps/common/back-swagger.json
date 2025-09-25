@@ -1552,6 +1552,10 @@
       "UserCreateDto": {
         "type": "object",
         "properties": {
+          "headId": {
+            "type": "number",
+            "example": 1
+          },
           "name": {
             "type": "string",
             "example": "Иван"
@@ -1868,6 +1872,11 @@
       "ClientFilterDto": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "number",
+            "example": 1,
+            "description": "ID"
+          },
           "withSale": {
             "description": "Фильтр для клиентов, которые покупали товары",
             "allOf": [
@@ -1883,11 +1892,6 @@
                 "$ref": "#/components/schemas/RealizationFilterDto"
               }
             ]
-          },
-          "id": {
-            "type": "number",
-            "example": 1,
-            "description": "ID"
           }
         }
       },
@@ -2001,6 +2005,16 @@
       "ContractorFilterDto": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "number",
+            "example": 1,
+            "description": "ID"
+          },
+          "inn": {
+            "type": "string",
+            "example": "516891881911",
+            "description": "ИНН"
+          },
           "withSale": {
             "description": "Фильтр для клиентов, которые покупали товары",
             "allOf": [
@@ -2016,16 +2030,6 @@
                 "$ref": "#/components/schemas/RealizationFilterDto"
               }
             ]
-          },
-          "id": {
-            "type": "number",
-            "example": 1,
-            "description": "ID"
-          },
-          "inn": {
-            "type": "string",
-            "example": "516891881911",
-            "description": "ИНН"
           }
         }
       },
@@ -2039,15 +2043,10 @@
           "domain": {
             "type": "string",
             "enum": [
-              "order",
-              "realization",
-              "hitProduct",
               "call",
+              "account",
               "hit",
-              "zabbix",
-              "transcribe",
-              "requestCallback",
-              "account"
+              "order"
             ],
             "description": "Домен события"
           },
@@ -2065,7 +2064,29 @@
       },
       "SendTelegramMessageDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "userIds": {
+            "example": [
+              1,
+              2,
+              3
+            ],
+            "description": "Массив ID пользователей",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "content": {
+            "type": "string",
+            "example": "Текст сообщения",
+            "description": "Содержимое сообщения"
+          }
+        },
+        "required": [
+          "userIds",
+          "content"
+        ]
       },
       "CreateLeadDto": {
         "type": "object",
@@ -2108,7 +2129,38 @@
       },
       "UpdateLeadDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "utm": {
+            "type": "string",
+            "example": "utm_source=google",
+            "description": "UTM метка"
+          },
+          "region": {
+            "type": "string",
+            "example": "Москва",
+            "description": "Регион"
+          },
+          "phone": {
+            "type": "number",
+            "example": 79991234567,
+            "description": "Телефон"
+          },
+          "userId": {
+            "type": "number",
+            "example": 1,
+            "description": "ID пользователя"
+          },
+          "description": {
+            "type": "string",
+            "example": "Описание лида",
+            "description": "Описание"
+          },
+          "status": {
+            "type": "object",
+            "example": "new",
+            "description": "Статус лида"
+          }
+        }
       }
     }
   }

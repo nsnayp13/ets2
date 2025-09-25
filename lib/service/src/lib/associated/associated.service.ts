@@ -4,7 +4,7 @@ import { ProductQb } from '../product/product.qb';
 import { ProductEntity } from '../product/product.entity';
 import { AccountEntity } from '../account/account.entity';
 import { AssociatedEntity } from './associated';
-import { ProductStockModel } from '../product/stock/product-stock.model';
+import { ProductStockInterface } from '../product/product-stock.interface';
 import { ProductStockService } from '../product/stock/product-stock.service';
 
 @Injectable()
@@ -15,7 +15,7 @@ export class AssociatedService {
 		private readonly productStockService: ProductStockService,
 	) {}
 
-	mapProductToModel(product: ProductEntity): ProductStockModel {
+	mapProductToModel(product: ProductEntity): ProductStockInterface {
 		return {
 			id: product.id,
 			oem: product.oem,

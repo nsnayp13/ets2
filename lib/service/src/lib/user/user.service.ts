@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
-import { UserCreateDto, UserUpdateDto } from './user.dto';
+import { UserCreateInterface, UserUpdateInterface } from './user.interface';
 import { UserEntity } from './user.entity';
 import { MikroORM } from '@mikro-orm/core';
 import { ClientRepository } from '../client/client.repository';
@@ -36,7 +36,7 @@ export class UserService {
 		return this.userRepo.findOne(id);
 	}
 
-	async create(dto: UserCreateDto): Promise<UserEntity> {
+	async create(dto: UserCreateInterface): Promise<UserEntity> {
 		const user = this.userRepo.create({
 			name: dto.name,
 			lastName: dto.lastName,
@@ -47,7 +47,7 @@ export class UserService {
 	}
 
 	// eslint-disable-next-line unused-imports/no-unused-vars
-	async update(id: number, dto: UserUpdateDto): Promise<UserEntity> {
+	async update(id: number, dto: UserUpdateInterface): Promise<UserEntity> {
 		const user = await this.findOne(id);
 		if (!user) {
 			throw new NotFoundException(`user with id ${id} not found`);

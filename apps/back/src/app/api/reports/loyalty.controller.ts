@@ -1,5 +1,6 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { LoyaltyService, LoyaltyReportStatDto } from '@ets/service';
+import { LoyaltyService } from '@ets/service';
+import { LoyaltyReportStatDto } from './dto/loyalty-report-stat.dto';
 import { AccountCtx } from '../../decorators/context.decorator';
 import { AccountEntity } from '@ets/service';
 import { AuthGuard } from '../../guards/auth.guard';

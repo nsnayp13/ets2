@@ -1,11 +1,8 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
-import {
-	UserExtMapper,
-	UserExtService,
-	CreateUserExtDto,
-	UpdateUserExtDto,
-	UserExtDto,
-} from '@ets/service';
+import { UserExtMapper, UserExtService } from '@ets/service';
+import { CreateUserExtDto } from './dto/create-user-ext.dto';
+import { UpdateUserExtDto } from './dto/update-user-ext.dto';
+import { UserExtDto } from './dto/user-ext.dto';
 import { UserExtResponse } from '@ets/types';
 import { AuthGuard } from '../../guards/auth.guard';
 import { UserExtSwagger } from './swagger/user-ext.swagger';

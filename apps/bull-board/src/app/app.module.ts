@@ -4,8 +4,8 @@ import { BullModule } from '@nestjs/bullmq';
 import { BullMQAdapter } from '@bull-board/api/bullMQAdapter';
 import { BullBoardModule } from '@bull-board/nestjs';
 import { ExpressAdapter } from '@bull-board/express';
-import { BullBoardConfig } from './bull-board.config';
-import { BullBoardConfigModule } from './bull-board-config.module';
+import { BullBoardConfig } from '../config/bull-board.config';
+import { BullBoardConfigModule } from '../config/bull-board-config.module';
 const basicAuth = require('express-basic-auth');
 
 @Module({
@@ -119,6 +119,5 @@ const basicAuth = require('express-basic-auth');
 		),
 	],
 	providers: [BullBoardConfig],
-	exports: [BullBoardConfig],
 })
-export class BullBoardCustomModule {}
+export class AppModule {}

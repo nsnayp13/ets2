@@ -1,9 +1,9 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-
 import { AppModule } from './app/app.module';
 import cors from 'cors';
-import { BULL_QUEUES, CoreConfig } from '@ets/config';
+import { CoreConfig } from '@ets/config';
+import { MODULE_NAMES } from './app/enums/module-names.enum';
 
 process.env.TZ = 'Europe/Moscow';
 
@@ -38,26 +38,26 @@ function parseWorkerFlags(): string[] | undefined {
 	// Сначала проверяем переменные окружения
 	const envQueues = process.env.WORKER_QUEUES;
 	if (envQueues) {
-		const queues = envQueues.split(',').map(q => q.trim());
-		const validQueues = queues.filter(queue => isValidQueue(queue));
-		const invalidQueues = queues.filter(queue => !isValidQueue(queue));
+		const modules = envQueues.split(',').map(q => q.trim());
+		const validModules = modules.filter(module => isValidModule(module));
+		const invalidModules = modules.filter(module => !isValidModule(module));
 
-		if (invalidQueues.length > 0) {
-			console.error(`❌ Ошибка: Неверные очереди: ${invalidQueues.join(', ')}`);
-			console.error(`📋 Доступные очереди: ${Object.values(BULL_QUEUES).join(', ')}`);
+		if (invalidModules.length > 0) {
+			console.error(`❌ Ошибка: Неверные модули: ${invalidModules.join(', ')}`);
+			console.error(`📋 Доступные модули: ${Object.values(MODULE_NAMES).join(', ')}`);
 			process.exit(1);
 		}
 
-		console.log(`✅ Запускаем воркеры для очередей: ${validQueues.join(', ')}`);
-		return validQueues;
+		console.log(`✅ Запускаем воркеры для модулей: ${validModules.join(', ')}`);
+		return validModules;
 	}
 
 	// Если переменных окружения нет - запускаем все
 	return undefined;
 }
 
-function isValidQueue(queueName: string): boolean {
-	return Object.values(BULL_QUEUES).includes(queueName as BULL_QUEUES);
+function isValidModule(moduleName: string): boolean {
+	return Object.values(MODULE_NAMES).includes(moduleName as MODULE_NAMES);
 }
 
 bootstrap();

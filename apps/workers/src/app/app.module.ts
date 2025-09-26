@@ -28,54 +28,100 @@ import { TelegramModule } from './modules/telegram/telegram.module';
 import { BullBoardCustomModule } from './modules/bull-board/bull-board.module';
 import { Worker1cModule } from './modules/worker-1c/worker-1c.module';
 import { WorkerAvitoModule } from './modules/worker-avito/worker-avito.module';
+import { MODULE_NAMES } from './enums/module-names.enum';
 
 @Module({})
 export class AppModule {
 	static forRoot(enabledModules?: string[]): DynamicModule {
 		const logger = new Logger(AppModule.name);
 
-		// Маппинг очередей на модули
-		const queueModuleMap: Partial<Record<BULL_QUEUES, string>> = {
-			[BULL_QUEUES.ORDERS]: 'order',
-			[BULL_QUEUES.ORDERS_1C]: 'order1c',
-			[BULL_QUEUES.ACCOUNT]: 'account',
-			[BULL_QUEUES.LOYALTY]: 'bonus',
-			[BULL_QUEUES.YADIRECT]: 'ya-direct',
-			[BULL_QUEUES.OZON]: 'ozon',
-			[BULL_QUEUES.AVITO]: 'worker-avito',
-			[BULL_QUEUES.NOTIFICATIONS]: 'notification',
-			[BULL_QUEUES.TELEGRAM]: 'telegram',
-			[BULL_QUEUES.CALLS]: 'call',
-			[BULL_QUEUES.HIT]: 'hit',
-			[BULL_QUEUES.REALIZATIONS]: 'realization',
-			[BULL_QUEUES.EMAIL_ATTACHMENTS]: 'email-attachment',
-			[BULL_QUEUES.ONE_S]: 'worker-1c',
-			[BULL_QUEUES.ONE_S_OFFERS_PROCESSING]: 'worker-1c',
+		// Единый маппинг очередей на модули и их классы
+		const queueModuleConfig = {
+			[BULL_QUEUES.ORDERS]: {
+				module: MODULE_NAMES.ORDER,
+				class: OrderModule,
+			},
+			[BULL_QUEUES.ORDERS_1C]: {
+				module: MODULE_NAMES.ORDER_1C,
+				class: Order1cModule,
+			},
+			[BULL_QUEUES.ACCOUNT]: {
+				module: MODULE_NAMES.ACCOUNT,
+				class: AccountModule,
+			},
+			[BULL_QUEUES.LOYALTY]: {
+				module: MODULE_NAMES.BONUS,
+				class: BonusModule,
+			},
+			[BULL_QUEUES.YADIRECT]: {
+				module: MODULE_NAMES.YA_DIRECT,
+				class: YaDirectModule,
+			},
+			[BULL_QUEUES.OZON]: {
+				module: MODULE_NAMES.OZON,
+				class: OzonModule,
+			},
+			[BULL_QUEUES.AVITO]: {
+				module: MODULE_NAMES.WORKER_AVITO,
+				class: WorkerAvitoModule,
+			},
+			[BULL_QUEUES.NOTIFICATIONS]: {
+				module: MODULE_NAMES.NOTIFICATION,
+				class: NotificationModule,
+			},
+			[BULL_QUEUES.TELEGRAM]: {
+				module: MODULE_NAMES.TELEGRAM,
+				class: TelegramModule,
+			},
+			[BULL_QUEUES.CALLS]: {
+				module: MODULE_NAMES.CALL,
+				class: CallModule,
+			},
+			[BULL_QUEUES.HIT]: {
+				module: MODULE_NAMES.HIT,
+				class: HitModule,
+			},
+			[BULL_QUEUES.REALIZATIONS]: {
+				module: MODULE_NAMES.REALIZATION,
+				class: RealizationModule,
+			},
+			[BULL_QUEUES.EMAIL_ATTACHMENTS]: {
+				module: MODULE_NAMES.EMAIL_ATTACHMENT,
+				class: EmailAttachmentModule,
+			},
+			[BULL_QUEUES.ONE_S]: {
+				module: MODULE_NAMES.WORKER_1C,
+				class: Worker1cModule,
+			},
+			[BULL_QUEUES.ONE_S_OFFERS_PROCESSING]: {
+				module: MODULE_NAMES.WORKER_1C,
+				class: Worker1cModule,
+			},
+			[BULL_QUEUES.BITRIX]: {
+				module: MODULE_NAMES.BITRIX,
+				class: BitrixModule,
+			},
+			[BULL_QUEUES.Events]: {
+				module: MODULE_NAMES.NOTIFICATION,
+				class: NotificationModule,
+			},
 		};
 
 		logger.debug(`Enabled modules: ${enabledModules}`);
 
 		// Определяем какие модули загружать на основе очередей или прямого указания
-		const modulesToLoad =
-			enabledModules || this.getModulesFromQueues(Object.values(BULL_QUEUES), queueModuleMap);
+		const modulesToLoad = this.getModulesFromQueues(
+			enabledModules || Object.values(BULL_QUEUES),
+			queueModuleConfig,
+		);
 
 		// Добавляем модули для загрузки
-		const dynamicImports: any[] = [];
-		if (modulesToLoad.includes('order')) dynamicImports.push(OrderModule);
-		if (modulesToLoad.includes('order1c')) dynamicImports.push(Order1cModule);
-		if (modulesToLoad.includes('account')) dynamicImports.push(AccountModule);
-		if (modulesToLoad.includes('bonus')) dynamicImports.push(BonusModule);
-		if (modulesToLoad.includes('ya-direct')) dynamicImports.push(YaDirectModule);
-		if (modulesToLoad.includes('ozon')) dynamicImports.push(OzonModule);
-		if (modulesToLoad.includes('bitrix')) dynamicImports.push(BitrixModule);
-		if (modulesToLoad.includes('notification')) dynamicImports.push(NotificationModule);
-		if (modulesToLoad.includes('telegram')) dynamicImports.push(TelegramModule);
-		if (modulesToLoad.includes('worker-1c')) dynamicImports.push(Worker1cModule);
-		if (modulesToLoad.includes('worker-avito')) dynamicImports.push(WorkerAvitoModule);
-		if (modulesToLoad.includes('hit')) dynamicImports.push(HitModule);
-		if (modulesToLoad.includes('call')) dynamicImports.push(CallModule);
-		if (modulesToLoad.includes('realization')) dynamicImports.push(RealizationModule);
-		if (modulesToLoad.includes('email-attachment')) dynamicImports.push(EmailAttachmentModule);
+		const dynamicImports = modulesToLoad
+			.map(moduleName => {
+				const config = Object.values(queueModuleConfig).find(c => c.module === moduleName);
+				return config?.class;
+			})
+			.filter(Boolean);
 
 		// BullBoard всегда загружается для мониторинга очередей
 		dynamicImports.push(BullBoardCustomModule);
@@ -216,13 +262,13 @@ export class AppModule {
 
 	private static getModulesFromQueues(
 		queues: string[],
-		queueModuleMap: Partial<Record<string, string>>,
-	): string[] {
-		const modules = new Set<string>();
+		queueModuleConfig: Record<BULL_QUEUES, { module: MODULE_NAMES; class: any }>,
+	): MODULE_NAMES[] {
+		const modules = new Set<MODULE_NAMES>();
 		for (const queue of queues) {
-			const module = queueModuleMap[queue as keyof typeof queueModuleMap];
-			if (module) {
-				modules.add(module);
+			const config = queueModuleConfig[queue as keyof typeof queueModuleConfig];
+			if (config) {
+				modules.add(config.module);
 			}
 		}
 		return Array.from(modules);

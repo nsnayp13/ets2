@@ -1,0 +1,17 @@
+export enum MODULE_NAMES {
+	ORDER = 'order',
+	ORDER_1C = 'order1c',
+	ACCOUNT = 'account',
+	BONUS = 'bonus',
+	YA_DIRECT = 'ya-direct',
+	OZON = 'ozon',
+	BITRIX = 'bitrix',
+	NOTIFICATION = 'notification',
+	TELEGRAM = 'telegram',
+	WORKER_1C = 'one-s',
+	WORKER_AVITO = 'avito',
+	HIT = 'hit',
+	CALL = 'call',
+	REALIZATION = 'realization',
+	EMAIL_ATTACHMENT = 'email-attachment',
+}

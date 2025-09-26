@@ -37,7 +37,6 @@ import { FieldComputedData, ConstraintOption, FieldValue } from '../../types/fie
 					optionLabel="label"
 					optionValue="value"
 					[placeholder]="placeholder"
-					[disabled]="isDisabled || isLoading"
 					[filter]="isSearch"
 					[filterBy]="'label'"
 					[showClear]="!isRequired"
@@ -153,6 +152,13 @@ export class ConstraintFieldComponent {
 	 */
 	get isDisabled(): boolean {
 		return this.fieldData?.config?.disabled || false;
+	}
+
+	/**
+	 * Проверка состояния блокировки (disabled или loading)
+	 */
+	get isBlocked(): boolean {
+		return this.isDisabled || this.isLoading;
 	}
 
 	/**

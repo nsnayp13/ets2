@@ -27,7 +27,6 @@ import { FieldComputedData, FieldValue } from '../../types/field.types';
 			<div slot="control">
 				<p-toggleSwitch
 					[formControl]="control"
-					[disabled]="isDisabled"
 					class="field-input"
 					[class.p-invalid]="hasError"
 				></p-toggleSwitch>
@@ -116,13 +115,6 @@ export class BooleanFieldComponent {
 	 */
 	get control() {
 		return this.fieldData?.control as FormControl<FieldValue>;
-	}
-
-	/**
-	 * Проверка disabled состояния
-	 */
-	get isDisabled(): boolean {
-		return this.fieldData?.config?.disabled || false;
 	}
 
 	/**

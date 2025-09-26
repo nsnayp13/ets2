@@ -29,10 +29,19 @@ export class FormBuilderService {
 			const validators = this.buildValidators(fieldConfig);
 			const asyncValidators = this.buildAsyncValidators(fieldConfig);
 
-			controls[fieldName] = new FormControl(initialValue, {
-				validators,
-				asyncValidators: asyncValidators.length > 0 ? asyncValidators : null,
-			});
+			// Создаем FormControl с учетом disabled состояния
+			const control = new FormControl(
+				{
+					value: initialValue,
+					disabled: fieldConfig.disabled || false,
+				},
+				{
+					validators,
+					asyncValidators: asyncValidators.length > 0 ? asyncValidators : null,
+				},
+			);
+
+			controls[fieldName] = control;
 		});
 
 		return this.formBuilder.group(controls);
@@ -60,6 +69,16 @@ export class FormBuilderService {
 			typeof value === 'object'
 		) {
 			return (value as Record<string, unknown>)[fieldConfig.valueKey];
+		}
+
+		// Для boolean полей нужна специальная обработка
+		if (fieldConfig.datatype === 'boolean') {
+			// Если значение явно false, то возвращаем false
+			if (value === false) return false;
+			// Если значение явно true, то возвращаем true
+			if (value === true) return true;
+			// Если null/undefined, то возвращаем дефолт (false)
+			return this.getDefaultValue(fieldConfig);
 		}
 
 		return value ?? this.getDefaultValue(fieldConfig);

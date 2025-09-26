@@ -2,7 +2,7 @@ import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from 
 import { CommonModule } from '@angular/common';
 import { TemplateRef } from '@angular/core';
 import { ApolloClient } from '@apollo/client';
-import { ButtonComponent } from '@ui/components/buttons/button/button.component';
+import { ButtonModule } from 'primeng/button';
 import { BaseFieldComponent } from '../base-field/base-field.component';
 import { FieldComputedData } from '../../types/field.types';
 import { ArrayFieldConfig } from '../../form-builder.interface';
@@ -16,7 +16,7 @@ import { FormBaseComponent, FormBaseConfig, FormSubmitData } from '../../form-ba
 	selector: 'ets-array-field',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [CommonModule, ButtonComponent, BaseFieldComponent, FormBaseComponent],
+	imports: [CommonModule, ButtonModule, BaseFieldComponent, FormBaseComponent],
 	template: `
 		<ets-base-field [fieldData]="fieldData" [editMode]="editMode" [fieldName]="fieldName">
 			<!-- View режим -->
@@ -50,14 +50,15 @@ import { FormBaseComponent, FormBaseConfig, FormSubmitData } from '../../form-ba
 					class="array-item"
 				>
 					<div class="array-item-header">
-						<lib-button
+						<p-button
 							*ngIf="arrayConfig?.allowRemove !== false"
-							type="danger"
-							size="sm"
-							(buttonClicked)="onRemoveItem(i)"
+							severity="danger"
+							size="small"
+							type="button"
+							(onClick)="onRemoveItem(i)"
 						>
 							Удалить
-						</lib-button>
+						</p-button>
 					</div>
 
 					<!-- Рекурсивный вызов FormBase для каждого элемента массива -->

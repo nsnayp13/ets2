@@ -101,8 +101,8 @@ export class PricelistLayoutComponent implements OnInit {
 				hideOnOutsideClick: false,
 				resizeEnabled: true,
 				shading: false,
-				width: '500px',
-				height: '600px',
+				width: '900px',
+				height: '800px',
 			},
 			{ id: productId },
 		);

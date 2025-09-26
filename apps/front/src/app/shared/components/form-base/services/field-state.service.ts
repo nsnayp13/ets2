@@ -153,7 +153,7 @@ export class FieldStateService {
 	/**
 	 * Установка состояния загрузки поля
 	 */
-	setFieldLoading(fieldName: string, isLoading: boolean): void {
+	setFieldLoading(fieldName: string, isLoading: boolean, form?: FormGroup): void {
 		this.fieldStatesSignal.update(states => ({
 			...states,
 			[fieldName]: {
@@ -163,6 +163,29 @@ export class FieldStateService {
 		}));
 
 		this.updateFieldComputedDataForField(fieldName);
+
+		// Обновляем состояние disabled для контрола
+		if (form) {
+			this.updateFieldDisabledState(fieldName, form);
+		}
+	}
+
+	/**
+	 * Управление состоянием disabled для контрола в зависимости от загрузки
+	 */
+	updateFieldDisabledState(fieldName: string, form: FormGroup): void {
+		const control = form.get(fieldName);
+		const fieldState = this.fieldStates()[fieldName];
+
+		if (!control || !fieldState) return;
+
+		const shouldBeDisabled = fieldState.config.disabled || fieldState.isLoading;
+
+		if (shouldBeDisabled && control.enabled) {
+			control.disable();
+		} else if (!shouldBeDisabled && control.disabled) {
+			control.enable();
+		}
 	}
 
 	/**

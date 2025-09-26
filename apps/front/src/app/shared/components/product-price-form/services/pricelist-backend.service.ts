@@ -156,7 +156,8 @@ export class PricelistBackendService {
 			minSum: form.min_sum || undefined,
 			autoLoadingFormulas: form.auto_loading_formulas || undefined,
 			autoLoadingEmail: form.auto_loading_email || undefined,
-			autoLoadingEnabled: form.auto_loading_enabled || undefined,
+			autoLoadingEnabled:
+				form.auto_loading_enabled !== null ? form.auto_loading_enabled : undefined,
 		};
 	}
 
@@ -182,7 +183,8 @@ export class PricelistBackendService {
 			minSum: form.min_sum || undefined,
 			autoLoadingFormulas: form.auto_loading_formulas || undefined,
 			autoLoadingEmail: form.auto_loading_email || undefined,
-			autoLoadingEnabled: form.auto_loading_enabled || undefined,
+			autoLoadingEnabled:
+				form.auto_loading_enabled !== null ? form.auto_loading_enabled : undefined,
 		};
 	}
 }

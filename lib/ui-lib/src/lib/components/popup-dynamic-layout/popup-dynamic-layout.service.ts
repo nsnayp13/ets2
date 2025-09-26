@@ -68,13 +68,12 @@ export class PopupDynamicLayoutService {
 					className,
 					0,
 				);
-				console.log(componentRef);
 				if (componentProps) {
 					// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 					// @ts-expect-error
 					componentRef.instance['componentProps'] = componentProps;
 				}
-			}, 0);
+			}, 100);
 		});
 
 		const popup: PopupProps = {

@@ -273,10 +273,21 @@ export class ProductPriceFormComponent implements OnInit {
 		return {
 			formConfig: ProductPriceFormConfig,
 			initialData: this.formData,
-			submitButtonText: 'Сохранить',
+			submitButtonText: this.formData?.id ? 'Сохранить изменения' : 'Создать прайс-лист',
 			cancelButtonText: 'Отмена',
 			resetButtonText: 'Сбросить',
 			showResetButton: true,
+			apolloClient: this.apolloClient,
+			// Конфигурация toast уведомлений
+			toastConfig: {
+				successMessage: this.formData?.id
+					? 'Прайс-лист успешно обновлен!'
+					: 'Прайс-лист успешно создан!',
+				errorMessage: this.formData?.id
+					? 'Ошибка при обновлении прайс-листа'
+					: 'Ошибка при создании прайс-листа',
+				showAutoToast: true,
+			},
 		};
 	}
 
@@ -326,10 +337,13 @@ export class ProductPriceFormComponent implements OnInit {
 				this.cdr.detectChanges();
 			},
 			error: _error => {
-				// TODO: Добавить уведомление пользователю об ошибке
 				this.isFormReady = true;
 				this.isLoading = false;
 				this.cdr.detectChanges();
+				// Показываем toast уведомление об ошибке загрузки
+				if (this.formBase) {
+					this.formBase.showErrorToast('Ошибка при загрузке данных прайс-листа');
+				}
 			},
 		});
 	}
@@ -342,29 +356,42 @@ export class ProductPriceFormComponent implements OnInit {
 	}
 
 	public onFormSubmit(data: FormSubmitData<ProductPriceFormData>): void {
-		const formData = data.values;
-
 		// Определяем, создание это или обновление
-		if (formData.id) {
+		if (data.values.id) {
+			// Для обновления используем только измененные поля + ID
+			const updateData = {
+				...data.valuesChanges,
+				id: data.values.id,
+			} as ProductPriceFormData;
+
 			// Обновление существующего прайс-листа
-			this.pricelistBackendService.updatePricelist(formData).subscribe({
+			this.pricelistBackendService.updatePricelist(updateData).subscribe({
 				next: updatedData => {
 					this.formData = updatedData;
 					this.formSubmit.emit(data);
+					// Обрабатываем успешное сохранение с toast уведомлением
+					this.formBase.handleSubmitSuccess(data);
 				},
-				error: _error => {
-					// TODO: Добавить уведомление пользователю об ошибке
+				error: error => {
+					// Обрабатываем ошибку с toast уведомлением
+					this.formBase.handleSubmitError(error, data);
 				},
 			});
 		} else {
+			// Для создания используем все данные формы
+			const formData = data.values;
+
 			// Создание нового прайс-листа
 			this.pricelistBackendService.createPricelist(formData).subscribe({
 				next: createdData => {
 					this.formData = createdData;
 					this.formSubmit.emit(data);
+					// Обрабатываем успешное создание с toast уведомлением
+					this.formBase.handleSubmitSuccess(data);
 				},
-				error: _error => {
-					// TODO: Добавить уведомление пользователю об ошибке
+				error: error => {
+					// Обрабатываем ошибку с toast уведомлением
+					this.formBase.handleSubmitError(error, data);
 				},
 			});
 		}
@@ -388,17 +415,21 @@ export class ProductPriceFormComponent implements OnInit {
 	 */
 	public createPricelistIn1C(): void {
 		if (!this.formData?.id) {
-			// TODO: Добавить уведомление пользователю об ошибке
+			this.formBase.showWarningToast(
+				'Сначала сохраните прайс-лист, а затем создайте его в 1С',
+			);
 			return;
 		}
 
 		this.pricelistBackendService.createPricelistIn1C(this.formData.id).subscribe({
 			next: updatedData => {
 				this.formData = updatedData;
+				this.formBase.showSuccessToast('Прайс-лист успешно создан в 1С!');
 				this.cdr.detectChanges();
 			},
 			error: _error => {
-				// TODO: Добавить уведомление пользователю об ошибке
+				this.formBase.showErrorToast('Ошибка при создании прайс-листа в 1С');
+				//console.error('1C creation error:', error);
 			},
 		});
 	}

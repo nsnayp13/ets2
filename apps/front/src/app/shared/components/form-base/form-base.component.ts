@@ -23,7 +23,7 @@ import {
 	TypedFormConfig,
 } from './form-builder.interface';
 import { FormBuilderService } from './form-builder.service';
-import { ButtonComponent } from '@ui/components/buttons/button/button.component';
+import { ButtonModule } from 'primeng/button';
 import { CardComponent } from '@ui/components/card/card.component';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
@@ -33,6 +33,8 @@ import { InputTextModule } from 'primeng/inputtext';
 import { InputMaskModule } from 'primeng/inputmask';
 import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
 import { ApolloClient } from '@apollo/client';
 import { FormSubmitEvent } from './types/form.types';
 import { FieldState, FieldValue, SearchEvent, FieldComputedData } from './types/field.types';
@@ -60,6 +62,12 @@ export interface FormBaseConfig<T = Record<string, unknown>> {
 	showResetButton?: boolean;
 	hideActionButtons?: boolean;
 	apolloClient?: ApolloClient;
+	// Конфигурация для toast уведомлений
+	toastConfig?: {
+		successMessage?: string;
+		errorMessage?: string;
+		showAutoToast?: boolean; // автоматически показывать toast при submit
+	};
 }
 
 // Экспортируем типы для обратной совместимости
@@ -77,11 +85,12 @@ export type FormSubmitData<T = Record<string, unknown>> = FormSubmitEvent<T>;
 		FormChangesService,
 		DynamicDataService,
 		FieldFactoryService,
+		MessageService,
 	],
 	imports: [
 		CommonModule,
 		ReactiveFormsModule,
-		ButtonComponent,
+		ButtonModule,
 		CardComponent,
 		HeadlineComponent,
 		ControlWrapComponent,
@@ -91,6 +100,7 @@ export type FormSubmitData<T = Record<string, unknown>> = FormSubmitEvent<T>;
 		InputMaskModule,
 		SelectModule,
 		ToggleSwitchModule,
+		ToastModule,
 		// Новые микро-компоненты
 		BaseFieldComponent,
 		StringFieldComponent,
@@ -116,6 +126,8 @@ export class FormBaseComponent<T = Record<string, unknown>>
 	@Output() formReset = new EventEmitter<void>();
 	@Output() templateInit = new EventEmitter<TemplateRef<unknown>>();
 	@Output() searchRequest = new EventEmitter<SearchEvent>();
+	@Output() formSubmitSuccess = new EventEmitter<FormSubmitEvent<T>>();
+	@Output() formSubmitError = new EventEmitter<{ data: FormSubmitEvent<T>; error: unknown }>();
 
 	@ViewChild('fieldTemplate', { static: false }) fieldTemplate!: TemplateRef<unknown>;
 
@@ -289,6 +301,7 @@ export class FormBaseComponent<T = Record<string, unknown>>
 		private readonly formChangesService: FormChangesService,
 		private readonly dynamicDataService: DynamicDataService,
 		private readonly fieldFactoryService: FieldFactoryService,
+		private readonly messageService: MessageService,
 	) {}
 
 	ngOnInit(): void {
@@ -321,7 +334,8 @@ export class FormBaseComponent<T = Record<string, unknown>>
 			this.config.formConfig,
 			this.form,
 			(fieldName, options) => this.fieldStateService.updateFieldOptions(fieldName, options),
-			(fieldName, isLoading) => this.fieldStateService.setFieldLoading(fieldName, isLoading),
+			(fieldName, isLoading) =>
+				this.fieldStateService.setFieldLoading(fieldName, isLoading, this.form),
 		);
 	}
 
@@ -466,7 +480,7 @@ export class FormBaseComponent<T = Record<string, unknown>>
 	}
 
 	public setFieldLoading(fieldName: string, isLoading: boolean): void {
-		this.fieldStateService.setFieldLoading(fieldName, isLoading);
+		this.fieldStateService.setFieldLoading(fieldName, isLoading, this.form);
 	}
 
 	public onFilterChange(fieldName: string, event: { filter?: string }): void {
@@ -482,14 +496,23 @@ export class FormBaseComponent<T = Record<string, unknown>>
 	public onSubmit(): void {
 		if (this.form.invalid) {
 			this.markAllFieldsAsTouched();
-			//return;
+			this.showErrorToast('Форма содержит ошибки. Проверьте заполнение полей.');
+			return;
 		}
 		this.isSubmitting.set(true);
 
-		// Получаем данные через сервис
-		const formData = this.formChangesService.getFormChanges(this.form, this.config.formConfig);
-		//console.log(formData)
-		this.formSubmit.emit(formData);
+		try {
+			// Получаем данные через сервис
+			const formData = this.formChangesService.getFormChanges(
+				this.form,
+				this.config.formConfig,
+			);
+			this.formSubmit.emit(formData);
+		} catch (error) {
+			this.isSubmitting.set(false);
+			this.showErrorToast('Произошла ошибка при обработке формы');
+			this.formSubmitError.emit({ data: this.getFormData(), error });
+		}
 	}
 
 	public onCancel(): void {
@@ -715,7 +738,7 @@ export class FormBaseComponent<T = Record<string, unknown>>
 				(fieldName, options) =>
 					this.fieldStateService.updateFieldOptions(fieldName, options),
 				(fieldName, isLoading) =>
-					this.fieldStateService.setFieldLoading(fieldName, isLoading),
+					this.fieldStateService.setFieldLoading(fieldName, isLoading, this.form),
 			);
 			return;
 		}
@@ -783,5 +806,79 @@ export class FormBaseComponent<T = Record<string, unknown>>
 
 	public hasValidField(fieldName: string): boolean {
 		return this.validFieldNames().includes(fieldName);
+	}
+
+	// Методы для работы с toast уведомлениями
+	public showSuccessToast(message?: string): void {
+		const successMessage =
+			message || this.config.toastConfig?.successMessage || 'Данные успешно сохранены';
+
+		this.messageService.add({
+			severity: 'success',
+			summary: 'Успех',
+			detail: successMessage,
+			life: 3000,
+		});
+	}
+
+	public showErrorToast(message?: string): void {
+		const errorMessage =
+			message ||
+			this.config.toastConfig?.errorMessage ||
+			'Произошла ошибка при сохранении данных';
+
+		this.messageService.add({
+			severity: 'error',
+			summary: 'Ошибка',
+			detail: errorMessage,
+			life: 5000,
+		});
+	}
+
+	public showInfoToast(message: string): void {
+		this.messageService.add({
+			severity: 'info',
+			summary: 'Информация',
+			detail: message,
+			life: 3000,
+		});
+	}
+
+	public showWarningToast(message: string): void {
+		this.messageService.add({
+			severity: 'warn',
+			summary: 'Предупреждение',
+			detail: message,
+			life: 4000,
+		});
+	}
+
+	// Метод для обработки успешного завершения операции
+	public handleSubmitSuccess(data?: FormSubmitEvent<T>): void {
+		this.isSubmitting.set(false);
+		const formData = data || this.getFormData();
+
+		if (this.config.toastConfig?.showAutoToast !== false) {
+			this.showSuccessToast();
+		}
+
+		this.formSubmitSuccess.emit(formData);
+	}
+
+	// Метод для обработки ошибки операции
+	public handleSubmitError(error: unknown, data?: FormSubmitEvent<T>): void {
+		this.isSubmitting.set(false);
+		const formData = data || this.getFormData();
+
+		if (this.config.toastConfig?.showAutoToast !== false) {
+			this.showErrorToast();
+		}
+
+		this.formSubmitError.emit({ data: formData, error });
+	}
+
+	// Приватный метод для получения данных формы
+	private getFormData(): FormSubmitEvent<T> {
+		return this.formChangesService.getFormChanges(this.form, this.config.formConfig);
 	}
 }

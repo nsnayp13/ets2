@@ -46,7 +46,6 @@ import { FieldComputedData, FieldValue } from '../../types/field.types';
 					[slotChar]="slotChar"
 					[unmask]="unmask"
 					[placeholder]="placeholder"
-					[disabled]="isDisabled"
 					class="field-input"
 					[class.p-invalid]="hasError"
 					#focusOnOpen
@@ -60,7 +59,6 @@ import { FieldComputedData, FieldValue } from '../../types/field.types';
 					[formControl]="control"
 					[attr.placeholder]="placeholder"
 					[attr.type]="inputType"
-					[disabled]="isDisabled"
 					class="field-input"
 					[class.p-invalid]="hasError"
 					#focusOnOpen
@@ -123,13 +121,6 @@ export class StringFieldComponent {
 	 */
 	get control() {
 		return this.fieldData?.control as FormControl<FieldValue>;
-	}
-
-	/**
-	 * Проверка disabled состояния
-	 */
-	get isDisabled(): boolean {
-		return this.fieldData?.config?.disabled || false;
 	}
 
 	/**

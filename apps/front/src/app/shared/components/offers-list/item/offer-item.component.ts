@@ -178,12 +178,6 @@ export class OfferItemComponent implements OnInit {
 
 		effect(() => {
 			this.basketFacade.basketUpdated();
-
-			// const updated = this.basketFacade.basketUpdated();
-			//
-			// if (updated > 0) {
-			// 	// this.loadOffers(); // или refetch корзины
-			// }
 		});
 	}
 
@@ -210,45 +204,6 @@ export class OfferItemComponent implements OnInit {
 			// Проверяем и синхронизируем состояние, если необходимо
 			this.offersFacade.checkAndSyncOffer(this.offer);
 		}
-	}
-
-	// /**
-	//  * Переключение типа доставки
-	//  */
-	// public toggleDeliveryType(): void {
-	// 	// Проверяем доступные типы доставки
-	// 	const types: Array<'avia' | 'truck'> = [];
-	// 	if (this.offer?.delivery?.srok != null && this.offer?.delivery?.srok > 0) {
-	// 		types.push('truck');
-	// 	}
-	// 	if (this.offer?.delivery?.aviaSrok != null && this.offer?.delivery?.aviaSrok > 0) {
-	// 		types.push('avia');
-	// 	}
-
-	// 	if (types.length <= 1) {
-	// 		return; // Нет смысла переключать, если доступен только один тип
-	// 	}
-
-	// 	// Если товар в корзине, переключаем на основе basketItem.avia
-	// 	if (this.isAddedToCart()) {
-	// 		const currentAvia = this.offer?.basketItem?.avia || false;
-	// 		const newAvia = !currentAvia; // Инвертируем значение
-	// 		this.updateDeliveryTypeInBasket(newAvia);
-	// 	} else {
-	// 		// Если товар не в корзине, переключаем локальный deliveryType
-	// 		const currentType = this.deliveryType();
-	// 		const currentIndex = types.indexOf(currentType);
-	// 		const nextIndex = (currentIndex + 1) % types.length;
-	// 		const newType = types[nextIndex];
-	// 		this.deliveryType.set(newType);
-	// 	}
-	// }
-
-	/**
-	 * Обновление типа доставки в корзине через UPDATE_ITEM
-	 */
-	private updateDeliveryTypeInBasket(avia: boolean): void {
-		this.offersFacade.updateDeliveryType(this.offer, avia);
 	}
 
 	/** Парсит вес из строки в число */

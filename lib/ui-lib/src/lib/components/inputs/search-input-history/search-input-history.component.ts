@@ -18,6 +18,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { TagComponent } from '../../tag/tag.component';
 import { ProductHitHistory, ProductSearch } from '@common/back-gql/graphql';
 import { BehaviorSubject, distinctUntilChanged, Observable } from 'rxjs';
+import { take } from 'rxjs/operators';
 import { CircleStatusComponent } from '../../circle-status/circle-status.component';
 import { Router } from '@angular/router';
 import { TruncateTextDirective } from '../../../../../../shared/src/lib/directives/truncate-text.directive';
@@ -74,7 +75,7 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	}
 
 	ngOnChanges(changes: SimpleChanges): void {
-    console.log("changes", changes);
+		// no-op
 
 		if (changes['searchHistoryValues$']?.currentValue) {
 			changes['searchHistoryValues$']?.currentValue.subscribe((value: any) => {
@@ -84,11 +85,15 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 
 		if (changes['searchValues$'] && changes['searchValues$'].currentValue) {
 			changes['searchValues$']?.currentValue.subscribe((value: any) => {
-				this.searchResults$.next(value || []);
+				const arr = Array.isArray(value) ? value : [];
+				this.searchResults$.next(arr);
+				// Открываем окно, если пришли результаты
+				this.hideOpenDropdown('search', arr.length > 0);
+				this.cdr.markForCheck();
 
 				// Автоматический переход при однозначном совпадении
-				if (value && value.length === 1) {
-					this.navigateToProduct(value[0]);
+				if (arr.length === 1) {
+					this.navigateToProduct(arr[0]);
 				}
 			});
 		}
@@ -101,8 +106,6 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 		const brand = product.brand?.toUpperCase() || '';
 		const oem = product.oem || '';
 
-		console.log('product при переходе на offers', product);
-
 		return `/offers/${brand}/${oem}`;
 	}
 
@@ -111,6 +114,7 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	 */
 
 	// поправить логику убрать тестовые данные
+	// FIXME: что это она нужна ли и почему basketId undefined
 	navigateToProduct(product: ProductSearch | ProductHitHistory): void {
 		// Подготавливаем данные для передачи
 		const productId = Number(product.id) || 0;
@@ -126,13 +130,11 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 
 		// Отправляем событие с данными
 		this.productOfferSelected.emit(productOfferData);
-		console.log('🔍 Отправляем данные через событие:', productOfferData);
 
 		const url = this.createOffersUrl(product);
-		console.log('🔍 Переходим на URL:', url);
 		this.router.navigate([url]);
-		this.hideDropdown('search');
-		this.hideDropdown('history');
+		this.hideOpenDropdown('search');
+		this.hideOpenDropdown('history');
 		this.searchControl.setValue('');
 	}
 
@@ -150,24 +152,30 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	/**
 	 * Выполняет поиск по введенному значению
 	 */
+	private lastQuery = '';
+
 	performSearch() {
-		this.hideDropdown('history');
+		this.hideOpenDropdown('history');
+		const v = String(this.searchControl.value || '').trim();
+		if (!v || v === this.lastQuery) return;
+		this.lastQuery = v;
 
-    console.log('performSearch');
+		// 1) Запрос к серверу (через шину вверх)
+		this.searchProduct.emit(v);
 
-		const searchValue = this.searchControl.value;
+		// 2) Не открываем окно сразу. Откроем только после получения ненулевых данных
+		this.showSearch = false;
+		this.cdr.markForCheck();
 
-		if (searchValue) {
-			this.searchProduct.emit(String(searchValue));
-			this.searchProduct.emit();
+		// 3) Обновить контент окна, когда придут данные (однократно на этот запрос)
+		this.searchValues$.pipe(take(1)).subscribe((data: ProductSearch[] | null | undefined) => {
+			const arr = Array.isArray(data) ? data : [];
+			this.searchResults$.next(arr);
 
-			if (this.searchResults$) {
-				this.searchResults$.subscribe(data => {
-					this.showSearch = data.length > 0;
-					this.cdr.markForCheck();
-				});
-			}
-		}
+			// Открываем окно только если есть данные
+			this.hideOpenDropdown('search', arr.length > 0);
+			this.cdr.markForCheck();
+		});
 	}
 
 	/**
@@ -175,7 +183,7 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	 */
 	openHistory() {
 		this.searchHistoryProduct.emit();
-		this.hideDropdown('search');
+		this.hideOpenDropdown('search');
 
 		if (this.searchHistoryResults$) {
 			this.searchHistoryResults$.pipe().subscribe(data => {
@@ -186,16 +194,31 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	}
 
 	/**
-	 * Закрывает все выпадающие списки
+	 * Восстанавливает окно поиска при клике в input:
+	 * - скрывает историю
+	 * - если есть значение и кэшированные результаты — показывает список
+	 * - если кэша нет, запускает поиск
 	 */
-	hideDropdown(name: string) {
+	recoveryPerformSearch(): void {
+		const searchValue = String(this.searchControl.value || '').trim();
+		if (!searchValue) return;
+		this.hideOpenDropdown('history');
+		const cached = this.searchResults$.value;
+		this.hideOpenDropdown('search', cached.length > 0); // открываем только если есть кэш
+		this.cdr.markForCheck();
+	}
+
+	/**
+	 * Закрывает или открывает все выпадающие списки
+	 */
+	hideOpenDropdown(name: string, value: boolean = false) {
 		switch (name) {
 			case 'history': {
-				this.showHistory = false;
+				this.showHistory = value;
 				break;
 			}
 			case 'search': {
-				this.showSearch = false;
+				this.showSearch = value;
 				break;
 			}
 		}
@@ -206,9 +229,11 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	 */
 	@HostListener('document:click', ['$event'])
 	onClickOutside(event: Event) {
-		if (!this.searchContainer?.nativeElement.contains(event.target)) {
-			this.hideDropdown('search');
-			this.hideDropdown('history');
+		const target = event.target as Node | null;
+		if (!target) return;
+		if (!this.searchContainer?.nativeElement.contains(target)) {
+			this.hideOpenDropdown('search');
+			this.hideOpenDropdown('history');
 		}
 	}
 }

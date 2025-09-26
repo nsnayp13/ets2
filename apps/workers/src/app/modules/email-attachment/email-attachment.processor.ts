@@ -13,10 +13,7 @@ import {
 	extname as pathExtname,
 } from 'path';
 
-import {
-	ChatGptColumnDetectorService,
-	ColumnIndexes,
-} from '../../shared/chatgpt-column-detector.service';
+import { ChatGptColumnDetectorService, ColumnIndexes } from './chatgpt-column-detector.service';
 import { randomUUID } from 'crypto';
 import { CreateRequestContext } from '@mikro-orm/postgresql';
 import { EmailUploadStatus, EmailUploadInformationEntity, PriceListEntity } from '@ets/service';

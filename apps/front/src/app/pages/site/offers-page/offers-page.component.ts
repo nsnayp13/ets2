@@ -70,6 +70,8 @@ export class OffersPageComponent implements OnInit {
 		};
 	});
 
+	public oemCodeAndBrand = computed(() => this.oemUrlService.extractOemCodeFromUrl());
+
 	public tabsData: TabData[] = [
 		{
 			title: 'Предложения',

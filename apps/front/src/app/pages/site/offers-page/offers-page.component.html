@@ -63,7 +63,10 @@
 					<div
 						class="relative offers-tab-col offers-tab-col--right flex-1 w-full rounded-md"
 					>
-						<!-- Иконка для открытия/закрытия левой панели на мобильной версии -->
+
+          <div class="text-sm text-black-500 bg-gray-500 p-2 rounded-lg mb-2">{{ oemCodeAndBrand() }}</div>
+
+						<!-- Иконка для открытия/закрытия левой панели на мобильной версии нужна ли ??? протестировать -->
 						<button
 							*ngIf="!showLeftPanelMobile"
 							class="absolute left-0 bottom-[26%] z-50 w-10 h-8 flex items-center justify-center md:hidden fab-expand rounded-r-lg hover:bg-blue-50 transition-colors"

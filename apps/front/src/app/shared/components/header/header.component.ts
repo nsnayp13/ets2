@@ -7,6 +7,7 @@ import {
 	NgZone,
 	OnInit,
 	ViewChild,
+	effect,
 } from '@angular/core';
 import { AsyncPipe, CurrencyPipe, NgClass, NgForOf, NgIf } from '@angular/common';
 import { MenuComponent } from '../menu/menu.component';
@@ -133,7 +134,6 @@ export class HeaderComponent implements OnInit {
 		private authService: AuthenticationService,
 		private zone: NgZone,
 		private logger: LoggerService,
-		private searchHeaderService: SearchHeaderService,
 	) {}
 
 	public currentTheme = this.localStorageSyncService.getThemeSignal();
@@ -539,35 +539,19 @@ export class HeaderComponent implements OnInit {
 
 		this.localStorageSyncService.setTheme(Theme.purple);
 
-		// // Запуск поиска/тоста через фасад
-		// переписать setTimeout но оферы должны подгружаться для текущих accountId
-		const checkUserContext = () => {
+		// Ждём реактивно появления нужного пользователя в сессии и выполняем действия (один раз)
+		const once = effect(() => {
 			const session = this.sessionService.getSession();
 			if (session?.user?.email === email) {
-				// Контекст обновился - выполняем поиск
-
-				// Прояснить логику
 				const basketId = Number(
 					this.sessionService.getSession()?.basketActiveId ??
 						this.localStorageSyncService.basketActiveId(),
 				);
 				this.cartPageFacade.loadOffersByBasketId(Number.isNaN(basketId) ? null : basketId);
-
-				this.offersStore.onSessionRestore();
 				this.headerFacade.searchFromUrl();
-			} else {
-				// Контекст еще не обновился - проверяем через 50ms
-				setTimeout(checkUserContext, 50);
+				once.destroy();
 			}
-		};
-
-		// Запускаем проверку с небольшой задержкой
-		setTimeout(checkUserContext, 100);
-
-		// setTimeout(() => {
-		//   this.offersStore.onSessionRestore();
-		//   this.headerFacade.searchFromUrl();
-		// }, 100);
+		});
 
 		this.gotoSession(email);
 	}

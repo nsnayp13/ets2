@@ -35,10 +35,20 @@ export class NotificationProcessor extends WorkerHost {
 	async processAccountRegistrationEmail(job: Job<EmailMessage>): Promise<void> {
 		const payload = job.data;
 		this.logger.log(`Job ${job.name}: sending email to ${payload.email}`);
-		await this.mailerService.sendMail({
-			to: payload.email,
-			subject: payload.title,
-			html: payload.content,
-		});
+
+		try {
+			await this.mailerService.sendMail({
+				to: payload.email,
+				subject: payload.title,
+				html: payload.content,
+			});
+			this.logger.log(`Email sent successfully to ${payload.email}`);
+		} catch (error) {
+			this.logger.error(
+				`Failed to send email to ${payload.email}: ${error.message}`,
+				error.stack,
+			);
+			throw error;
+		}
 	}
 }

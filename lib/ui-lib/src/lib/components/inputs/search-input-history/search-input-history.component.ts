@@ -75,7 +75,7 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	}
 
 	ngOnChanges(changes: SimpleChanges): void {
-		console.log('changes', changes);
+		// no-op
 
 		if (changes['searchHistoryValues$']?.currentValue) {
 			changes['searchHistoryValues$']?.currentValue.subscribe((value: any) => {
@@ -84,14 +84,16 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 		}
 
 		if (changes['searchValues$'] && changes['searchValues$'].currentValue) {
-			console.log('searchValues$ changed, subscribing...');
 			changes['searchValues$']?.currentValue.subscribe((value: any) => {
-				console.log('searchValues$ emitted:', value);
-				this.searchResults$.next(value || []);
+				const arr = Array.isArray(value) ? value : [];
+				this.searchResults$.next(arr);
+				// Открываем окно, если пришли результаты
+				this.hideOpenDropdown('search', arr.length > 0);
+				this.cdr.markForCheck();
 
 				// Автоматический переход при однозначном совпадении
-				if (value && value.length === 1) {
-					this.navigateToProduct(value[0]);
+				if (arr.length === 1) {
+					this.navigateToProduct(arr[0]);
 				}
 			});
 		}
@@ -101,13 +103,8 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	 * Создает URL для страницы offers
 	 */
 	createOffersUrl(product: ProductSearch | ProductHitHistory): string {
-		console.log('createOffersUrl');
 		const brand = product.brand?.toUpperCase() || '';
 		const oem = product.oem || '';
-
-		// console.log('product при переходе на offers', product);
-
-		console.log('createOffersUrl');
 
 		return `/offers/${brand}/${oem}`;
 	}
@@ -133,10 +130,8 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 
 		// Отправляем событие с данными
 		this.productOfferSelected.emit(productOfferData);
-		console.log('🔍 Отправляем данные через событие:', productOfferData);
 
 		const url = this.createOffersUrl(product);
-		console.log('🔍 Переходим на URL:', url);
 		this.router.navigate([url]);
 		this.hideOpenDropdown('search');
 		this.hideOpenDropdown('history');
@@ -147,7 +142,6 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	 * Обработчик клика по элементу в выпадающем списке
 	 */
 	onProductClick(product: ProductSearch | ProductHitHistory): void {
-		console.log('onProductClick');
 		this.navigateToProduct(product);
 	}
 
@@ -161,7 +155,6 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	private lastQuery = '';
 
 	performSearch() {
-		console.log('performSearch');
 		this.hideOpenDropdown('history');
 		const v = String(this.searchControl.value || '').trim();
 		if (!v || v === this.lastQuery) return;
@@ -172,42 +165,17 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 
 		// 2) Не открываем окно сразу. Откроем только после получения ненулевых данных
 		this.showSearch = false;
-		console.log('showSearch set to false (wait for data):', this.showSearch);
 		this.cdr.markForCheck();
 
 		// 3) Обновить контент окна, когда придут данные (однократно на этот запрос)
-		console.log('Subscribing to searchValues$...');
 		this.searchValues$.pipe(take(1)).subscribe((data: ProductSearch[] | null | undefined) => {
-			console.log('searchValues$ data received:', data);
 			const arr = Array.isArray(data) ? data : [];
 			this.searchResults$.next(arr);
 
 			// Открываем окно только если есть данные
-			this.showSearch = arr.length > 0;
-
-			console.log('showSearch after data:', this.showSearch, 'data length:', arr.length);
+			this.hideOpenDropdown('search', arr.length > 0);
 			this.cdr.markForCheck();
 		});
-	}
-
-	performSearch0() {
-		this.hideOpenDropdown('history');
-
-		console.log('performSearch');
-
-		const searchValue = this.searchControl.value;
-
-		if (searchValue) {
-			this.searchProduct.emit(String(searchValue));
-			this.searchProduct.emit();
-
-			if (this.searchResults$) {
-				this.searchResults$.subscribe(data => {
-					this.showSearch = data.length > 0;
-					this.cdr.markForCheck();
-				});
-			}
-		}
 	}
 
 	/**
@@ -234,12 +202,10 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	recoveryPerformSearch(): void {
 		const searchValue = String(this.searchControl.value || '').trim();
 		if (!searchValue) return;
-		this.hideOpenDropdown('history', true);
+		this.hideOpenDropdown('history');
 		const cached = this.searchResults$.value;
-		this.showSearch = cached.length > 0; // просто показываем кэш
+		this.hideOpenDropdown('search', cached.length > 0); // открываем только если есть кэш
 		this.cdr.markForCheck();
-
-		console.log('recoveryPerformSearch');
 	}
 
 	/**
@@ -263,7 +229,9 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	 */
 	@HostListener('document:click', ['$event'])
 	onClickOutside(event: Event) {
-		if (!this.searchContainer?.nativeElement.contains(event.target)) {
+		const target = event.target as Node | null;
+		if (!target) return;
+		if (!this.searchContainer?.nativeElement.contains(target)) {
 			this.hideOpenDropdown('search');
 			this.hideOpenDropdown('history');
 		}

@@ -42,7 +42,7 @@ ENV NODE_ENV=production
 EXPOSE 3030
 
 # Команда запуска
-CMD ["node", "dist/main.js"]
+# CMD ["node", "dist/main.js"]
 
 # Команды на сборку, теггирование latest и публикацию на registry.gitlab
 # 1. Сначала соберите приложение локально: yarn nx build workers --configuration=production

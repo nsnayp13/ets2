@@ -25,7 +25,6 @@ import { RealizationModule } from './modules/realization/realization.module';
 import { EmailAttachmentModule } from './modules/email-attachment/email-attachment.module';
 import { SharedModule } from './shared/shared.module';
 import { TelegramModule } from './modules/telegram/telegram.module';
-import { BullBoardCustomModule } from './modules/bull-board/bull-board.module';
 import { Worker1cModule } from './modules/worker-1c/worker-1c.module';
 import { WorkerAvitoModule } from './modules/worker-avito/worker-avito.module';
 import { MODULE_NAMES } from './enums/module-names.enum';
@@ -153,9 +152,6 @@ export class AppModule {
 		const dynamicImports = modulesToLoad
 			.map(moduleName => moduleConfig[moduleName]?.class)
 			.filter(Boolean);
-
-		// BullBoard всегда загружается для мониторинга очередей
-		dynamicImports.push(BullBoardCustomModule);
 
 		return {
 			module: AppModule,

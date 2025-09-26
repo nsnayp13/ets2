@@ -12,11 +12,15 @@ import {
 	basename as pathBasename,
 	extname as pathExtname,
 } from 'path';
-import { NasFilePreviewService } from './nas-file-preview.service';
-import { ChatGptColumnDetectorService, ColumnIndexes } from './chatgpt-column-detector.service';
+
+import {
+	ChatGptColumnDetectorService,
+	ColumnIndexes,
+} from '../../shared/chatgpt-column-detector.service';
 import { randomUUID } from 'crypto';
 import { CreateRequestContext } from '@mikro-orm/postgresql';
 import { EmailUploadStatus, EmailUploadInformationEntity, PriceListEntity } from '@ets/service';
+import { NasFilePreviewService } from './nas-file-preview.service';
 
 type AttachmentDto = {
 	filename: string;

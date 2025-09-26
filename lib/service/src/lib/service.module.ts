@@ -33,6 +33,9 @@ import { ComplexReplaceService } from './complex/complex-replace.service';
 import { AssociatedService } from './associated/associated.service';
 import { ProductStockService } from './product/stock/product-stock.service';
 import { LoyaltyService } from './loyalty/loyalty.service';
+import { BonusCalculationService } from './bonus/bonus-calculation.service';
+import { YadirectService } from './ya-direct/yadirect.service';
+import { BitrixService } from './bitrix/bitrix.service';
 import { ProductService } from './product/product.service';
 import { TaskService } from './task/task.service';
 import { WarehouseOrderService } from './alfa-avto/warehouse-order.service';
@@ -69,6 +72,7 @@ import { EnvConfigModule } from '@ets/config';
 import { CallService } from './call/call.service';
 import { LeadService } from './client/lead/lead.service';
 import { ClientStatService } from './client/stat/client-stat.service';
+import { OdataBuilderService } from './odata/odata-builder.service';
 
 const repositories = [
 	{
@@ -115,6 +119,9 @@ const repositories = [
 		AssociatedService,
 		ProductStockService,
 		LoyaltyService,
+		BonusCalculationService,
+		YadirectService,
+		BitrixService,
 		ProductService,
 		PeriodService,
 		OfferCalculationService,
@@ -128,7 +135,7 @@ const repositories = [
 		PriceListService,
 		PricelistOdataService,
 		ClientStatService,
-
+		OdataBuilderService,
 		// Query Builders
 		OfferQb,
 		ClientQb,
@@ -175,6 +182,7 @@ const repositories = [
 		AssociatedService,
 		ProductStockService,
 		LoyaltyService,
+		BonusCalculationService,
 		ProductService,
 		PeriodService,
 		OfferCalculationService,
@@ -188,7 +196,9 @@ const repositories = [
 		OdataService,
 		OutboxTaskService,
 		ClientStatService,
-
+		YadirectService,
+		BitrixService,
+		OdataBuilderService,
 		// Query Builders
 		OfferQb,
 		ClientQb,

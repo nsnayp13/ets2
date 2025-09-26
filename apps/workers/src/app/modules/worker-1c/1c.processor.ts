@@ -1,0 +1,254 @@
+import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
+import { Job, Queue } from 'bullmq';
+import { BULL_QUEUES, CoreConfig, REDIS_STREAMS } from '@ets/config';
+import { Logger, OnModuleDestroy } from '@nestjs/common';
+import { CreateRequestContext } from '@mikro-orm/core';
+import Redis from 'ioredis';
+import {
+	OdataRegisterResponseDto,
+	OdataService,
+	OutboxTaskEntity,
+	OutboxTaskRepository,
+	OutboxTaskService,
+} from '@ets/service';
+import { Process } from '@nestjs/bull';
+import { EntityManager } from '@mikro-orm/postgresql';
+import { InjectRepository } from '@mikro-orm/nestjs';
+import { WORKERS_PROCESS_NAMES } from '../../shared/enums/process-names.enum';
+
+@Processor(BULL_QUEUES.ONE_S)
+export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
+	private logger = new Logger(OneSProcessor.name);
+	private redis: Redis;
+	private streamKey = REDIS_STREAMS.ONE_S_REGISTER_RECORDS;
+
+	constructor(
+		private em: EntityManager,
+		private outboxTaskService: OutboxTaskService,
+		private OdataService: OdataService,
+		@InjectQueue(BULL_QUEUES.ONE_S) private oneSQueue: Queue,
+		@InjectQueue(BULL_QUEUES.ONE_S_OFFERS_PROCESSING) private oneSOffersQueue: Queue,
+		@InjectRepository(OutboxTaskEntity)
+		private outboxTaskRepository: OutboxTaskRepository,
+		private coreConfig: CoreConfig,
+	) {
+		super();
+		// Инициализируем подключение к Redis для работы со стримами
+		this.redis = new Redis({
+			host: this.coreConfig.redisHost,
+			port: this.coreConfig.redisPort,
+			username: this.coreConfig.redisUsername,
+			password: this.coreConfig.redisPassword,
+			// Во избежание MaxRetriesPerRequestError
+			maxRetriesPerRequest: null,
+			// Управляемая стратегия реконнекта
+			retryStrategy: (times: number) => Math.min(times * 500, 10000),
+			// Проверка готовности соединения
+			enableReadyCheck: true,
+			// Попытка восстановиться при ряде сетевых ошибок
+			reconnectOnError: (err: Error) => {
+				const message = err.message.toLowerCase();
+				return (
+					message.includes('read only') ||
+					message.includes('econnreset') ||
+					message.includes('socket closed')
+				);
+			},
+		});
+
+		this.redis.on('ready', () => this.logger.log('Redis ready (streams)'));
+		this.redis.on('end', () => this.logger.warn('Redis connection ended (streams)'));
+		this.redis.on('error', (err: Error) =>
+			this.logger.error(`Redis error (streams): ${err.message}`, err.stack),
+		);
+
+		this.logger.log('Redis подключение для стримов инициализировано');
+	}
+
+	@CreateRequestContext()
+	async process(job: Job<any, any, string>): Promise<any> {
+		switch (job.name) {
+			case WORKERS_PROCESS_NAMES.ADD_REGISTER_TASKS:
+				return this.handleAddRegisterTasks(job);
+			case WORKERS_PROCESS_NAMES.GET_NEW_TASKS:
+				return this.makeProcessedTasks();
+			default:
+				this.logger.error(`Unknown job name: ${job.name}`);
+				throw new Error(`Unsupported job type: ${job.name}`);
+		}
+	}
+
+	async onModuleDestroy() {
+		try {
+			await this.redis.quit();
+			this.logger.log('Redis соединение (streams) закрыто');
+		} catch (err) {
+			this.logger.error(
+				`Ошибка при закрытии Redis соединения (streams): ${(err as Error).message}`,
+				(err as Error).stack,
+			);
+		}
+	}
+
+	@CreateRequestContext()
+	@Process({ name: WORKERS_PROCESS_NAMES.ADD_REGISTER_TASKS, concurrency: 1 })
+	async handleAddRegisterTasks(job: Job): Promise<{ success: boolean; count: number }> {
+		const jobId = job.id;
+		const startTime = Date.now();
+		this.logger.log(startTime);
+		this.logger.warn(`[Job ${jobId}, ${job.name}] Starting register synchronization`);
+
+		try {
+			// 2. Получаем последнюю дату записи
+			const lastDate = await this.outboxTaskService.getLastDateOfTask();
+
+			// 3. Получаем данные из OData
+			const records = await this.OdataService.getRegisterRecords(lastDate);
+
+			this.logger.log(`[Job ${jobId}] Received ${records.length} records from OData`);
+
+			// 4. Отправляем records в стрим
+			if (records.length > 0) {
+				await this.sendRecordsToStream(jobId, records);
+				this.logger.log(`[Job ${jobId}] Sent ${records.length} records to stream`);
+
+				// 5. Создаем задачи
+				await this.createOutboxTasks(jobId, records);
+				this.logger.log(`[Job ${jobId}] Created ${records.length} outbox tasks`);
+			} else {
+				this.logger.log(`[Job ${jobId}] No new records found`);
+			}
+
+			const duration = Date.now() - startTime;
+			this.logger.log(`[Job ${jobId}] Synchronization completed in ${duration}ms`);
+			return { success: true, count: records.length };
+		} catch (error) {
+			const duration = Date.now() - startTime;
+			this.logger.error(
+				`[Job ${jobId}] Failed after ${duration}ms: ${error.message}`,
+				error.stack,
+			);
+			throw error;
+		}
+	}
+
+	@CreateRequestContext()
+	@Process({ name: WORKERS_PROCESS_NAMES.GET_NEW_TASKS, concurrency: 1 })
+	async makeProcessedTasks() {
+		const tasks = await this.outboxTaskRepository.getIdsAndIdentityJsonsOfNewTasks();
+		if (tasks.length === 0) {
+			return;
+		}
+
+		const taskIds = tasks.map(t => t.id);
+		await this.outboxTaskRepository.markAsProcessing(taskIds);
+
+		for (const task of tasks) {
+			await this.oneSOffersQueue.add(WORKERS_PROCESS_NAMES.PROCESS_OFFERS, { task });
+		}
+
+		return { processed: tasks.length };
+	}
+
+	private async createOutboxTasks(
+		jobId: string,
+		records: OdataRegisterResponseDto[],
+	): Promise<void> {
+		const batchSize = 100;
+		let createdCount = 0;
+		let errorCount = 0;
+
+		this.logger.debug(`[Job ${jobId}] Creating tasks in batches of ${batchSize}`);
+
+		for (let i = 0; i < records.length; i += batchSize) {
+			const batch = records.slice(i, i + batchSize);
+			const batchNumber = Math.floor(i / batchSize) + 1;
+
+			try {
+				const tasks = batch.map(record => ({
+					name: `AccumulationRegister_ОстаткиТоваровКомпании`,
+					dateCreate: new Date(record.dateCreate),
+					identityJson: record.identityJson,
+				}));
+
+				await this.outboxTaskService.createBatch(tasks);
+				createdCount += batch.length;
+				this.logger.debug(
+					`[Job ${jobId}] Batch ${batchNumber} saved (${batch.length} tasks)`,
+				);
+			} catch (batchError) {
+				errorCount += batch.length;
+				this.logger.error(
+					`[Job ${jobId}] Batch ${batchNumber} failed: ${batchError.message}`,
+				);
+
+				// Индивидуальное сохранение для проблемного батча
+				await this.saveTasksIndividually(batch, jobId);
+			}
+		}
+
+		// Итоговый отчет
+		this.logger.log(`[Job ${jobId}] Tasks created: ${createdCount}, errors: ${errorCount}`);
+	}
+
+	private async saveTasksIndividually(
+		records: OdataRegisterResponseDto[],
+		jobId: string,
+	): Promise<void> {
+		for (const [index, record] of records.entries()) {
+			try {
+				await this.outboxTaskService.createOutboxTask(
+					`AccumulationRegister_ОстаткиТоваровКомпании`,
+					new Date(record.dateCreate),
+					record.identityJson,
+				);
+			} catch (error) {
+				this.logger.error(
+					`[Job ${jobId}] Failed to create task for record ${record} (index ${index}): ${error.message}`,
+				);
+			}
+		}
+	}
+
+	/**
+	 * Отправляет records в Redis стрим
+	 */
+	private async sendRecordsToStream(
+		jobId: string,
+		records: OdataRegisterResponseDto[],
+	): Promise<void> {
+		try {
+			for (const [index, record] of records.entries()) {
+				const streamData = {
+					register: 'AccumulationRegister_ОстаткиТоваровКомпании',
+					dateCreate: record.dateCreate,
+					identityJson: {
+						['Номенклатура_Key']: record.identityJson['Номенклатура_Key'],
+						['СкладКомпании_Key']: record.identityJson['СкладКомпании_Key'],
+					},
+				};
+
+				const streamId = await this.redis.xadd(
+					this.streamKey,
+					'*', // автоматическая генерация ID
+					'data',
+					JSON.stringify(streamData),
+				);
+
+				if (!streamId) {
+					throw new Error(`Не удалось записать запись ${index} в стрим`);
+				}
+
+				this.logger.debug(
+					`[Job ${jobId}] Записали запись ${index} в стрим ${this.streamKey} с ID: ${streamId}`,
+				);
+			}
+		} catch (error) {
+			this.logger.error(
+				`[Job ${jobId}] Ошибка отправки records в стрим: ${error.message}`,
+				error.stack,
+			);
+			throw error;
+		}
+	}
+}

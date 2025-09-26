@@ -4,65 +4,81 @@ import { BullModule } from '@nestjs/bullmq';
 import { EnvConfigModule, MailerConfig, CoreConfig } from '@ets/config';
 import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
-import { OrderProcessor } from './order.processor';
 import { HttpModule } from '@nestjs/axios';
-import { YaDirectProcessor } from './ya-direct.processor';
-import { CronService } from './cron.service';
-import { EmailWatcherService } from './email-watcher.service';
-import { EmailAttachmentProcessor } from './email-attachment.processor';
 import { ScheduleModule } from '@nestjs/schedule';
-import {
-	BitrixService,
-	LeadService,
-	ProductService,
-	ServiceModule,
-	YadirectService,
-	RealizationService,
-	LoyaltyService,
-	BonusCalculationService,
-	OdataBuilderService,
-} from '@ets/service';
-import { BonusProcessor } from './bonus.processor';
-import { OzonProcessor } from './ozon.processor';
-import { AccountProcessor } from './account.processor';
-import { NotificationProcessor } from './notification.processor';
+import { ServiceModule } from '@ets/service';
 import { MailerModule } from '@nestjs-modules/mailer';
-import { CallProcessor } from './call.processor';
-import { HitProcessor } from './hit.processor';
-import { NasFilePreviewService } from './nas-file-preview.service';
-import { ChatGptColumnDetectorService } from './chatgpt-column-detector.service';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
-import { Order1cProcessor } from './order1c.processor';
+
+// Импорт модулей процессоров
+import { OrderModule } from './modules/order/order.module';
+import { Order1cModule } from './modules/order1c/order1c.module';
+import { AccountModule } from './modules/account/account.module';
+import { BonusModule } from './modules/bonus/bonus.module';
+import { YaDirectModule } from './modules/ya-direct/ya-direct.module';
+import { OzonModule } from './modules/ozon/ozon.module';
+import { BitrixModule } from './modules/bitrix/bitrix.module';
+import { NotificationModule } from './modules/notification/notification.module';
+import { HitModule } from './modules/hit/hit.module';
+import { CallModule } from './modules/call/call.module';
+import { RealizationModule } from './modules/realization/realization.module';
+import { EmailAttachmentModule } from './modules/email-attachment/email-attachment.module';
+import { SharedModule } from './shared/shared.module';
+import { TelegramModule } from './modules/telegram/telegram.module';
+import { BullBoardCustomModule } from './modules/bull-board/bull-board.module';
+import { Worker1cModule } from './modules/worker-1c/worker-1c.module';
+import { WorkerAvitoModule } from './modules/worker-avito/worker-avito.module';
 
 @Module({})
 export class AppModule {
-	static forRoot(enabledQueues?: string[]): DynamicModule {
+	static forRoot(enabledModules?: string[]): DynamicModule {
 		const logger = new Logger(AppModule.name);
-		// Маппинг очередей на процессоры
-		const queueProvidersMap: Partial<Record<BULL_QUEUES, any[]>> = {
-			[BULL_QUEUES.ORDERS]: [OrderProcessor],
-			[BULL_QUEUES.YADIRECT]: [YaDirectProcessor],
-			[BULL_QUEUES.LOYALTY]: [BonusProcessor],
-			[BULL_QUEUES.OZON]: [OzonProcessor],
-			[BULL_QUEUES.ACCOUNT]: [AccountProcessor],
-			[BULL_QUEUES.NOTIFICATIONS]: [NotificationProcessor],
-			[BULL_QUEUES.CALLS]: [CallProcessor],
-			[BULL_QUEUES.HIT]: [HitProcessor],
-			[BULL_QUEUES.EMAIL_ATTACHMENTS]: [EmailAttachmentProcessor, EmailWatcherService],
-			[BULL_QUEUES.ORDERS_1C]: [Order1cProcessor],
+
+		// Маппинг очередей на модули
+		const queueModuleMap: Partial<Record<BULL_QUEUES, string>> = {
+			[BULL_QUEUES.ORDERS]: 'order',
+			[BULL_QUEUES.ORDERS_1C]: 'order1c',
+			[BULL_QUEUES.ACCOUNT]: 'account',
+			[BULL_QUEUES.LOYALTY]: 'bonus',
+			[BULL_QUEUES.YADIRECT]: 'ya-direct',
+			[BULL_QUEUES.OZON]: 'ozon',
+			[BULL_QUEUES.AVITO]: 'worker-avito',
+			[BULL_QUEUES.NOTIFICATIONS]: 'notification',
+			[BULL_QUEUES.TELEGRAM]: 'telegram',
+			[BULL_QUEUES.CALLS]: 'call',
+			[BULL_QUEUES.HIT]: 'hit',
+			[BULL_QUEUES.REALIZATIONS]: 'realization',
+			[BULL_QUEUES.EMAIL_ATTACHMENTS]: 'email-attachment',
+			[BULL_QUEUES.ONE_S]: 'worker-1c',
+			[BULL_QUEUES.ONE_S_OFFERS_PROCESSING]: 'worker-1c',
 		};
 
-		logger.debug(`Enabled queues: ${enabledQueues}`);
+		logger.debug(`Enabled modules: ${enabledModules}`);
 
-		// Определяем какие очереди и процессоры загружать
-		const queuesToLoad = enabledQueues || Object.values(BULL_QUEUES);
-		const providersToLoad: Set<any> = new Set();
+		// Определяем какие модули загружать на основе очередей или прямого указания
+		const modulesToLoad =
+			enabledModules || this.getModulesFromQueues(Object.values(BULL_QUEUES), queueModuleMap);
 
-		// Добавляем процессоры и регистрации очередей
-		queuesToLoad.forEach(queueName => {
-			const providers = queueProvidersMap[queueName];
-			if (providers) providers.map(p => providersToLoad.add(p));
-		});
+		// Добавляем модули для загрузки
+		const dynamicImports: any[] = [];
+		if (modulesToLoad.includes('order')) dynamicImports.push(OrderModule);
+		if (modulesToLoad.includes('order1c')) dynamicImports.push(Order1cModule);
+		if (modulesToLoad.includes('account')) dynamicImports.push(AccountModule);
+		if (modulesToLoad.includes('bonus')) dynamicImports.push(BonusModule);
+		if (modulesToLoad.includes('ya-direct')) dynamicImports.push(YaDirectModule);
+		if (modulesToLoad.includes('ozon')) dynamicImports.push(OzonModule);
+		if (modulesToLoad.includes('bitrix')) dynamicImports.push(BitrixModule);
+		if (modulesToLoad.includes('notification')) dynamicImports.push(NotificationModule);
+		if (modulesToLoad.includes('telegram')) dynamicImports.push(TelegramModule);
+		if (modulesToLoad.includes('worker-1c')) dynamicImports.push(Worker1cModule);
+		if (modulesToLoad.includes('worker-avito')) dynamicImports.push(WorkerAvitoModule);
+		if (modulesToLoad.includes('hit')) dynamicImports.push(HitModule);
+		if (modulesToLoad.includes('call')) dynamicImports.push(CallModule);
+		if (modulesToLoad.includes('realization')) dynamicImports.push(RealizationModule);
+		if (modulesToLoad.includes('email-attachment')) dynamicImports.push(EmailAttachmentModule);
+
+		// BullBoard всегда загружается для мониторинга очередей
+		dynamicImports.push(BullBoardCustomModule);
 
 		return {
 			module: AppModule,
@@ -164,26 +180,51 @@ export class AppModule {
 				BullModule.registerQueue({
 					name: BULL_QUEUES.ORDERS_1C,
 				}),
+				BullModule.registerQueue({
+					name: BULL_QUEUES.ONE_S,
+					defaultJobOptions: {
+						removeOnComplete: 150,
+						removeOnFail: 100,
+						attempts: 5,
+						backoff: {
+							type: 'exponential',
+							delay: 30000,
+						},
+					},
+				}),
+				BullModule.registerQueue({
+					name: BULL_QUEUES.ONE_S_OFFERS_PROCESSING,
+					defaultJobOptions: {
+						removeOnComplete: 100,
+						removeOnFail: 100,
+						attempts: 5,
+						backoff: {
+							type: 'exponential',
+							delay: 30000,
+						},
+					},
+				}),
 				HttpModule,
 				ScheduleModule.forRoot(),
+				SharedModule,
+				...dynamicImports,
 			],
 			controllers: [],
-			providers: [
-				...Array.from(providersToLoad),
-				...[
-					CronService,
-					ProductService,
-					YadirectService,
-					BitrixService,
-					LeadService,
-					RealizationService,
-					LoyaltyService,
-					BonusCalculationService,
-					NasFilePreviewService,
-					ChatGptColumnDetectorService,
-					OdataBuilderService,
-				],
-			],
+			providers: [],
 		};
+	}
+
+	private static getModulesFromQueues(
+		queues: string[],
+		queueModuleMap: Partial<Record<string, string>>,
+	): string[] {
+		const modules = new Set<string>();
+		for (const queue of queues) {
+			const module = queueModuleMap[queue as keyof typeof queueModuleMap];
+			if (module) {
+				modules.add(module);
+			}
+		}
+		return Array.from(modules);
 	}
 }

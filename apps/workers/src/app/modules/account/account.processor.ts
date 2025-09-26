@@ -7,9 +7,9 @@ import { Job } from 'bullmq';
 import { Process } from '@nestjs/bull';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import type { EmailMessage } from './notification.processor';
-import { WORKERS_PROCESS_NAMES } from './enums/process-names.enum';
-import { EventInterface } from './interfaces/event.interface';
+import type { EmailMessage } from '../notification/notification.processor';
+import { WORKERS_PROCESS_NAMES } from '../../shared/enums/process-names.enum';
+import { EventInterface } from '../../shared/interfaces/event.interface';
 
 @Processor(BULL_QUEUES.ACCOUNT)
 export class AccountProcessor extends WorkerHost {

@@ -1,0 +1,12 @@
+import { Module } from '@nestjs/common';
+import { BullModule } from '@nestjs/bullmq';
+import { BULL_QUEUES } from '@ets/config';
+import { CallProcessor } from './call.processor';
+import { ServiceModule } from '@ets/service';
+
+@Module({
+	imports: [ServiceModule, BullModule.registerQueue({ name: BULL_QUEUES.CALLS })],
+	providers: [CallProcessor],
+	exports: [CallProcessor],
+})
+export class CallModule {}

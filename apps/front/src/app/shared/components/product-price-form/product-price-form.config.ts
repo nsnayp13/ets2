@@ -24,7 +24,7 @@ export function setApolloClient(client: ApolloClient): void {
 
 // Основная конфигурация с массивами
 export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = createFormConfig({
-	id: createNumberField('ID', { disabled: true }),
+	id: createNumberField('ID'),
 	name: createStringField('Название', {
 		placeholder: 'Введите название прайс-листа',
 		required: true,
@@ -43,7 +43,7 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		minLength: 1,
 		maxLength: 50,
 		// Добавляем кастомный валидатор для проверки допустимых символов
-		validators: [CustomValidators.validCode1C()],
+		//validators: [CustomValidators.validCode1C()],
 	}),
 	status: createConstraintField(
 		'Статус',

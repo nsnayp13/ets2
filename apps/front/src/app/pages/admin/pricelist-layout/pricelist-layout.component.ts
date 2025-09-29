@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, Inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Inject, OnInit, ViewChild } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
+import { Table } from 'primeng/table';
 
 import { AsyncPipe, NgIf } from '@angular/common';
 import { TextComponent } from '@ui/components/typography/text/text.component';
@@ -67,11 +68,16 @@ interface ProductPrice {
 	standalone: true,
 })
 export class PricelistLayoutComponent implements OnInit {
+	@ViewChild('dt') table!: Table;
+
 	private client: ApolloClient;
 
 	// Данные из Hasura
 	public hasuraData$ = new BehaviorSubject<ProductPrice[]>([]);
 	public loading = new BehaviorSubject<boolean>(false);
+
+	// Для поиска
+	public globalFilterValue = '';
 
 	constructor(
 		@Inject('HASURA_APOLLO_CLIENT') client: ApolloClient,
@@ -117,14 +123,18 @@ export class PricelistLayoutComponent implements OnInit {
 		this.loading.next(true);
 
 		this.client
-			.query<{ prdt_price: [] }>({
+			.query<{ prdt_price: ProductPrice[] }>({
 				query: GET_PRODUCT_PRICES,
 			})
 			.then(result => {
-				this.hasuraData$.next(result.data?.prdt_price || []);
+				const data = result.data?.prdt_price || [];
+				//console.log('Loaded data:', data);
+				//console.log('Sample item structure:', data.length > 0 ? data[0] : 'No data');
+				this.hasuraData$.next(data);
 				this.loading.next(false);
 			})
-			.catch(() => {
+			.catch(_error => {
+				//console.error('Error loading data:', error);
 				this.loading.next(false);
 			});
 	}
@@ -145,10 +155,14 @@ export class PricelistLayoutComponent implements OnInit {
 	// Методы для работы с PrimeNG таблицей
 	onGlobalFilter(event: Event): void {
 		const target = event.target as HTMLInputElement;
-		// Здесь можно добавить логику глобального фильтра если нужно
-		// TODO: Реализовать логику глобального фильтра
-		const _filterValue = target.value;
-		// Логика фильтрации будет добавлена позже
+		this.globalFilterValue = target.value;
+		//console.log('Global filter value:', this.globalFilterValue);
+
+		// Применяем фильтр к полю name
+		//this.table.filter(this.globalFilterValue, 'name', 'contains');
+		this.table.filter(this.globalFilterValue, 'id', 'contains');
+
+		// Также применяем фильтр к полю id (если это число)
 	}
 
 	getStatusClass(status: string): string {

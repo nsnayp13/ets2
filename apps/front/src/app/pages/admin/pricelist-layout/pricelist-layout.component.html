@@ -3,16 +3,15 @@
 
 	<div *ngIf="hasuraData$ | async as hasuraData" class="h-full w-full">
 		<p-table 
+			#dt
 			[value]="hasuraData" 
 			[loading]="loading | async"
 			[scrollable]="true"
 			scrollHeight="flex"
-			[virtualScroll]="true"
-			[virtualScrollItemSize]="25"
 			[resizableColumns]="false"
 			[reorderableColumns]="false"
 			[filterDelay]="0"
-			[globalFilterFields]="['name', 'partner.title', 'price_code1c', 'status']"
+			[globalFilterFields]="['name']"
 			styleClass="p-datatable-sm p-datatable-gridlines"
 			tableStyleClass="w-full"
 			tableLayout="fixed">
@@ -25,8 +24,9 @@
 						<input 
 							type="text" 
 							pInputText 
-							placeholder="Поиск..." 
+							placeholder="Поиск по ID или названию..." 
 							(input)="onGlobalFilter($event)" 
+							[value]="globalFilterValue"
 							class="w-64" />
 					</div>
 				</div>

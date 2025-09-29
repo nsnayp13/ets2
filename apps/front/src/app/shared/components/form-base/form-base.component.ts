@@ -494,9 +494,11 @@ export class FormBaseComponent<T = Record<string, unknown>>
 	}
 
 	public onSubmit(): void {
+		//console.log(this.form);
 		if (this.form.invalid) {
 			this.markAllFieldsAsTouched();
 			this.showErrorToast('Форма содержит ошибки. Проверьте заполнение полей.');
+
 			return;
 		}
 		this.isSubmitting.set(true);

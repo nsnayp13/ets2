@@ -41,4 +41,18 @@ export class EventController {
 		};
 		return this.eventService.processCallEvent(eventDto);
 	}
+
+	@Post('ka')
+	async ka(@Body() data: any, @Res() res) {
+		const eventDto: EventDto = {
+			domain: EventSubject.OneS,
+			type: 'ka',
+			payload: data,
+		};
+
+		const result = await this.eventService.processOneSEvent(eventDto);
+		res.status(HttpStatus.OK).json({
+			result: result,
+		});
+	}
 }

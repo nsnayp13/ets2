@@ -19,6 +19,7 @@ export class EventService {
 		@InjectQueue(BULL_QUEUES.CALLS) private callsQueue: Queue,
 		@InjectQueue(BULL_QUEUES.ACCOUNT) private accountQueue: Queue,
 		@InjectQueue(BULL_QUEUES.ORDERS) private orderQueue: Queue,
+		@InjectQueue(BULL_QUEUES.ONE_S) private oneSQueue: Queue,
 	) {}
 
 	async processEvent(eventDto: EventDto): Promise<EventDto> {
@@ -77,6 +78,19 @@ export class EventService {
 		await this.orderQueue.add('ORDER', eventDto, {
 			removeOnComplete: { count: 100 },
 		});
+	}
+
+	public async processOneSEvent(eventDto: EventDto): Promise<boolean> {
+		await this.oneSQueue.add(eventDto.type, eventDto, {
+			removeOnComplete: { count: 150 },
+			removeOnFail: { count: 100 },
+			attempts: 5,
+			backoff: {
+				type: 'exponential',
+				delay: 30000,
+			},
+		});
+		return true;
 	}
 
 	private async processUnhandledEvent(eventDto: EventDto): Promise<void> {

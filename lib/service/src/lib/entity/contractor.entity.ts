@@ -1,30 +1,29 @@
-import { Collection, Entity, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
+import { Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
 import { ClientContractorEntity } from './client-contractor.entity';
 import { RealizationEntity } from '../realization/realization.entity';
 import { AccountEntity } from '../account/account.entity';
 import { ContractorRepository } from '../client/contractor/contractor.repository';
+import { ContractorTypeEntity } from './contractor-type.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'requisite', repository: () => ContractorRepository })
 export class ContractorEntity {
 	@PrimaryKey()
 	id!: number;
 
-	// @Property({length: 255, nullable: true})
-	// title?: string;
-	//
-	// @ManyToOne({
-	//     entity: () => RequisiteType, index: 'requisite_idx1', ref: true
-	//   }
-	// )
-	// requisiteType!
-	//   :
-	//   Ref<RequisiteType>;
+	@Property({ length: 255, nullable: true })
+	title?: string;
+
+	@ManyToOne({
+		entity: () => ContractorTypeEntity,
+		fieldName: 'requisite_type_id',
+	})
+	type!: ContractorTypeEntity;
 	//
 	@Property({ length: 20, nullable: true })
 	inn?: string;
 	//
-	// @Property({length: 30, nullable: true})
-	// kpp ?: string;
+	@Property({ length: 30, nullable: true })
+	kpp?: string;
 	//
 
 	/* @deprecated */
@@ -34,14 +33,14 @@ export class ContractorEntity {
 	@Property({ length: 100, nullable: true, fieldName: 'idrref_1c', columnType: 'uuid' })
 	uid1c: string | null;
 
-	// @Property({length: 255, nullable: true})
-	// firstName ?: string;
-	//
-	// @Property({length: 255, nullable: true})
-	// secondName ?: string;
-	//
-	// @Property({length: 255, nullable: true})
-	// lastName ?: string;
+	@Property({ length: 255, nullable: true })
+	firstName?: string;
+
+	@Property({ length: 255, nullable: true })
+	secondName?: string;
+
+	@Property({ length: 255, nullable: true })
+	lastName?: string;
 	//
 	// /**
 	//  * @deprecated
@@ -93,8 +92,8 @@ export class ContractorEntity {
 	// @Property({columnType: 'int8', nullable: true})
 	// version ?: string;
 	//
-	// @Property({nullable: true})
-	// fullName ?: string;
+	@Property({ nullable: true })
+	fullName?: string;
 	//
 	// @Property({length: 10, nullable: true})
 	// okpo ?: string;

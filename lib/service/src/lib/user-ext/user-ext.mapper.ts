@@ -1,12 +1,11 @@
 import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
-
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { UserExtResponse } from '@ets/types';
 import { UserExtEntity } from './user-ext.entity';
-import { UserExtDto } from './user-ext.dto';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { UserEntity } from '../user/user.entity';
 import { CallProviderEntity } from '../call-provider/call-provider.entity';
+import { UserExtInterface } from './user-ext.interface';
 
 @Injectable()
 export class UserExtMapper {
@@ -26,7 +25,7 @@ export class UserExtMapper {
 		};
 	}
 
-	async dtoToEntity(dto: Partial<UserExtDto>): Promise<UserExtEntity> {
+	async dtoToEntity(dto: Partial<UserExtInterface>): Promise<UserExtEntity> {
 		const user = await this.userRepo.findOne({ id: dto.userId });
 		if (!user) {
 			throw new NotFoundException(`user with id ${dto.userId} not found`);

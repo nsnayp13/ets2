@@ -1,0 +1,66 @@
+export interface StatObjectInterface {
+	month1: number;
+	month2: number;
+	month3: number;
+	month4: number;
+	month5: number;
+	month6: number;
+}
+
+export interface StatRealIdsObjectInterface {
+	month1: number[];
+	month2: number[];
+	month3: number[];
+	month4: number[];
+	month5: number[];
+	month6: number[];
+}
+
+export interface LoyaltyReportStatInterface {
+	id: string;
+	loayltyProductId: string;
+	department_id: number;
+	rest: number;
+	qtyReserve: number;
+	qtyTransit: number;
+	qtyReserveTransit: number;
+	name: string;
+	param: string;
+	stat: StatObjectInterface;
+	statRealIds: StatRealIdsObjectInterface;
+	article: string;
+	brand: string;
+	selfmade: boolean;
+	enabled: boolean;
+	price: number;
+	priceWirksam?: number;
+}
+
+export interface LoyaltyProductParamInterface {
+	id: string;
+	name: string;
+	param?: string;
+}
+
+export interface CompanyInterface {
+	id?: number;
+	name?: string;
+	responsibleId?: number;
+	departmentId?: number;
+}
+
+export interface OrderInterface {
+	dateCreate: Date;
+	id: number;
+	sumWirksam: number;
+}
+
+export interface LoyaltyOrderStatInterface {
+	id: number;
+	price: number;
+	qty: number;
+	loyaltyProductParam: LoyaltyProductParamInterface;
+	company: CompanyInterface;
+	order: OrderInterface;
+	type: number;
+}

@@ -1,7 +1,7 @@
 <lib-tabs
 	[data]="tabsData"
 	[destroyOnChange]="true"
-	[height]="'300px'"
+	[height]="'700px'"
 	(tabChange)="onTabChange($event)"
 >
 	<ng-template #tab let-item>{{ item.title }}</ng-template>
@@ -11,7 +11,9 @@
 				<div class="offers-tab-row flex w-full mt-2">
 					<!-- Левая панель: desktop всегда видна, mobile — скрыта -->
 					<div
-						class="bg-white shadow-2xl z-10 h-full transition-transform duration-300 ease-in-out w-[320px] min-w-[220px] max-w-[380px] flex-shrink-0 hidden md:block rounded-l-lg"
+						class="bg-white shadow-md z-10 h-full transition-transform
+            duration-300 ease-in-out w-[320px] min-w-[220px] max-w-[380px] flex-shrink-0
+            hidden md:block rounded-md mr-2"
 					>
 						<ng-container *ngIf="offersSig().productOffer as productOffer">
 							<ets-offers-left-panel
@@ -59,9 +61,12 @@
 
 					<!-- Правая область -->
 					<div
-						class="relative offers-tab-col offers-tab-col--right flex-1 w-full rounded-r-lg"
+						class="relative offers-tab-col offers-tab-col--right flex-1 w-full rounded-md"
 					>
-						<!-- Иконка для открытия/закрытия левой панели на мобильной версии -->
+
+          <div class="text-sm text-black-500 bg-gray-500 p-2 rounded-lg mb-2">{{ oemCodeAndBrand() }}</div>
+
+						<!-- Иконка для открытия/закрытия левой панели на мобильной версии нужна ли ??? протестировать -->
 						<button
 							*ngIf="!showLeftPanelMobile"
 							class="absolute left-0 bottom-[26%] z-50 w-10 h-8 flex items-center justify-center md:hidden fab-expand rounded-r-lg hover:bg-blue-50 transition-colors"

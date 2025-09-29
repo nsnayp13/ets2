@@ -6,7 +6,7 @@ import { HitQb } from './hit.qb';
 import { AccountEntity } from '../account/account.entity';
 import { Period } from '../utils/period.service';
 import { HitOffer } from './hit-offer.entity';
-import { OfferCalculatedType } from '../offer/offer-calculated.type';
+import { OfferCalculatedInterface } from '../offer/offer-calculated.interface';
 import { OfferEntity } from '../offer/offer.entity';
 
 @Injectable()
@@ -37,7 +37,7 @@ export class HitService {
 		return hitsCount < account.maxHitCount;
 	}
 
-	async createHitOffers(offers: OfferCalculatedType[], hit: HitEntity): Promise<HitOffer[]> {
+	async createHitOffers(offers: OfferCalculatedInterface[], hit: HitEntity): Promise<HitOffer[]> {
 		const hitOffers: HitOffer[] = [];
 
 		for (const offer of offers) {

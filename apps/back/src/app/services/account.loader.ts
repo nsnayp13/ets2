@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { AccountBase, AccountEntity } from '@ets/service';
+import { AccountEntity } from '@ets/service';
+import { AccountBase } from '../api/accounts/model/account-base.model';
 
 @Injectable()
 export class AccountLoader {

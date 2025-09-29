@@ -1,9 +1,9 @@
-import { EntityManager, QBFilterQuery, raw } from '@mikro-orm/postgresql';
+import { EntityManager, QBFilterQuery, raw, QueryBuilder } from '@mikro-orm/postgresql';
 import { RealizationEntity } from './realization.entity';
 import { Injectable } from '@nestjs/common';
-import { RealizationFilterDto } from './realization-filter.dto';
-import { RealizationSummaryFilterDto } from './realization-summary-filter.dto';
-import { GroupBy } from './realization-filter.output';
+import { RealizationFilterInterface } from './realization.interface';
+import { RealizationSummaryFilterInterface } from './realization-summary.interface';
+import { GroupBy } from '../enums';
 import { PeriodService } from '../utils/period.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository } from '@mikro-orm/core';
@@ -25,7 +25,7 @@ export class RealizationService {
 		return this.em.createQueryBuilder(RealizationEntity);
 	}
 
-	getFilterQuery(filter: RealizationFilterDto): QBFilterQuery<RealizationEntity> {
+	getFilterQuery(filter: RealizationFilterInterface): QBFilterQuery<RealizationEntity> {
 		const q: QBFilterQuery<RealizationEntity> = {};
 
 		// Фильтр по ID
@@ -134,9 +134,71 @@ export class RealizationService {
 		return q;
 	}
 
-	async filter(filter: RealizationFilterDto) {
+	/**
+	 * Применяет фильтры к QueryBuilder с правильной обработкой excludeCompanyIds
+	 *
+	 * ПРОБЛЕМА: При использовании excludeCompanyIds происходит join через таблицы связей:
+	 * RealizationEntity → ContractorEntity → ClientContractorEntity → ClientEntity → CompanyEntity
+	 * Если у компании несколько контрагентов, одна реализация может появиться в результате несколько раз
+	 *
+	 * РЕШЕНИЕ: Используем EXISTS подзапрос вместо join'ов для исключения компаний.
+	 * Это гарантирует, что каждая реализация появится в результате только один раз.
+	 *
+	 * АЛЬТЕРНАТИВЫ:
+	 * 1. EXISTS подзапрос (текущее решение) - быстрое и эффективное
+	 * 2. QueryBuilder подзапрос с NOT IN - более "MikroORM-way", но может быть медленнее
+	 * 3. DISTINCT - может скрыть проблему, но не решает её на уровне запроса
+	 */
+	private applyFiltersWithExcludeCompany(
+		qb: QueryBuilder<RealizationEntity>,
+		filter: RealizationFilterInterface,
+	) {
+		// Создаем копию фильтра без excludeCompanyIds для базовых фильтров
+		const baseFilter = { ...filter };
+		delete baseFilter.excludeCompanyIds;
+
+		// Применяем базовые фильтры
+		const baseQuery = this.getFilterQuery(baseFilter);
+		qb.where(baseQuery);
+
+		// Если есть excludeCompanyIds, добавляем подзапрос для исключения
+		if (filter.excludeCompanyIds && filter.excludeCompanyIds.length > 0) {
+			// Решение 1: Используем EXISTS подзапрос с raw SQL (быстрое решение)
+			qb.andWhere(
+				raw(
+					`NOT EXISTS (
+					SELECT 1 FROM cstmr.company_department_contractor cc
+					JOIN cstmr.company_department cd ON cc.company_department_id = cd.id
+					JOIN cstmr.company c ON cd.company_id = c.id
+					WHERE cc.contractor_id = real.contractor_id
+					AND c.id IN (${filter.excludeCompanyIds.map(() => '?').join(',')})
+				)`,
+					filter.excludeCompanyIds,
+				),
+			);
+
+			// Альтернативное решение 2: Используем QueryBuilder подзапрос (более "MikroORM-way")
+			// const excludeSubQuery = this.em.createQueryBuilder(RealizationEntity, 'exclude_real')
+			// 	.select('exclude_real.id')
+			// 	.leftJoin('exclude_real.contractor', 'exclude_contractor')
+			// 	.leftJoin('exclude_contractor.clientContractors', 'exclude_cc')
+			// 	.leftJoin('exclude_cc.client', 'exclude_client')
+			// 	.leftJoin('exclude_client.company', 'exclude_company')
+			// 	.where('exclude_company.id IN (?)', [filter.excludeCompanyIds]);
+			// qb.andWhere('real.id NOT IN (?)', [excludeSubQuery]);
+		}
+	}
+
+	async filter(filter: RealizationFilterInterface) {
 		const qb = this.em.createQueryBuilder(RealizationEntity);
-		qb.where(this.getFilterQuery(filter));
+
+		// Если есть excludeCompanyIds, используем специальный метод
+		if (filter.excludeCompanyIds && filter.excludeCompanyIds.length > 0) {
+			this.applyFiltersWithExcludeCompany(qb, filter);
+		} else {
+			qb.where(this.getFilterQuery(filter));
+		}
+
 		return await qb.getResult();
 	}
 
@@ -180,7 +242,7 @@ export class RealizationService {
 		);
 	}
 
-	async summary(filter: RealizationSummaryFilterDto) {
+	async summary(filter: RealizationSummaryFilterInterface) {
 		const qb = this.em.createQueryBuilder(RealizationEntity, 'real');
 
 		qb.leftJoin('partner', 'partner')
@@ -231,7 +293,9 @@ export class RealizationService {
 			}
 		}
 
-		qb.where(this.getFilterQuery(filter));
+		// Применяем фильтры с учетом excludeCompanyIds
+		this.applyFiltersWithExcludeCompany(qb, filter);
+
 		return (
 			await qb
 				.addSelect(raw('sum(rp.sum::int)'))
@@ -251,5 +315,34 @@ export class RealizationService {
 				profit: +i.sum - +i.costsum,
 			},
 		}));
+	}
+
+	/**
+	 * Тестовый метод для проверки корректности работы excludeCompanyIds
+	 * Возвращает количество уникальных реализаций до и после применения фильтра
+	 */
+	async testExcludeCompanyFilter(excludeCompanyIds: number[]): Promise<{
+		withoutFilter: number;
+		withFilter: number;
+		duplicatesRemoved: boolean;
+	}> {
+		// Получаем все реализации без фильтра
+		const allRealizations = await this.em.find(RealizationEntity, {});
+		const withoutFilter = allRealizations.length;
+
+		// Получаем реализации с фильтром excludeCompanyIds
+		const filter: RealizationFilterInterface = { excludeCompanyIds };
+		const filteredRealizations = await this.filter(filter);
+		const withFilter = filteredRealizations.length;
+
+		// Проверяем, что нет дубликатов по ID
+		const uniqueIds = new Set(filteredRealizations.map(r => r.id));
+		const duplicatesRemoved = uniqueIds.size === filteredRealizations.length;
+
+		return {
+			withoutFilter,
+			withFilter,
+			duplicatesRemoved,
+		};
 	}
 }

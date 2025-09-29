@@ -7,7 +7,7 @@
 }
 
 .search-wrapper {
-	@apply flex items-center border border-gray-300 rounded-sm p-2 shadow-sm bg-white;
+	@apply flex items-center border border-gray-300 rounded-md p-2 shadow-sm bg-white;
 }
 
 .search-input {
@@ -19,12 +19,12 @@
 }
 
 .icon-btn {
-	@apply text-gray-500 cursor-pointer p-1 rounded-sm hover:bg-gray-100;
+	@apply text-gray-500 cursor-pointer p-1 rounded-md hover:bg-gray-100;
 }
 
 .history-dropdown,
 .results-dropdown {
-	@apply absolute left-0 w-full bg-white shadow-md rounded-sm mt-2 overflow-hidden border border-gray-200 z-10;
+	@apply absolute left-0 w-full bg-white shadow-md rounded-md mt-2 overflow-hidden border border-gray-200 z-10;
 }
 
 .history-dropdown li,

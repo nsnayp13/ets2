@@ -1,5 +1,3 @@
-import { ItemModel } from '../order/item.model';
-
 export type OfferCalculatedType = {
 	id: number;
 	productId: number;
@@ -8,7 +6,7 @@ export type OfferCalculatedType = {
 	crossGroupId?: number;
 	rest: number;
 	inSale: boolean;
-	basketItem?: ItemModel;
+	basketItem?: any; // Упрощенная версия без зависимости от ItemModel
 	loyaltyScope?: number;
 	delivery: {
 		srok: number;

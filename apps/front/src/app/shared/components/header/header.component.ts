@@ -7,6 +7,7 @@ import {
 	NgZone,
 	OnInit,
 	ViewChild,
+	effect,
 } from '@angular/core';
 import { AsyncPipe, CurrencyPipe, NgClass, NgForOf, NgIf } from '@angular/common';
 import { MenuComponent } from '../menu/menu.component';
@@ -45,6 +46,7 @@ import { LoggerService } from '../../../core/services/logger.service';
 import { BasketSignalStore } from '../../../shared/signal-store/basket.signal-store';
 import { CartPageFacade } from '../../../pages/site/cart-page/cart-page.facade';
 import { OffersStore } from '../../signal-store/offers.signal-store';
+import { PrimarySessionFacade } from '../../../core/facades/primary-session.facade';
 
 @Component({
 	selector: 'ets-header',
@@ -105,6 +107,8 @@ export class HeaderComponent implements OnInit {
 	cartPageFacade = inject(CartPageFacade);
 	offersStore = inject(OffersStore);
 	headerFacade = inject(HeaderFacade);
+	authSessionService = inject(AuthSessionService);
+	primarySessionFacade = inject(PrimarySessionFacade);
 
 	get price() {
 		return this.basketSignalStore.sum();
@@ -130,7 +134,6 @@ export class HeaderComponent implements OnInit {
 		private authService: AuthenticationService,
 		private zone: NgZone,
 		private logger: LoggerService,
-		private searchHeaderService: SearchHeaderService,
 	) {}
 
 	public currentTheme = this.localStorageSyncService.getThemeSignal();
@@ -231,10 +234,14 @@ export class HeaderComponent implements OnInit {
 			this.localStorage.clearAuthData();
 			this.localStorage.removeItem('client');
 			this.localStorage.removeItem('userRole');
+			this.localStorage.removeItem('basketSum');
+			// basketActiveId не должен храниться глобально в localStorage
 
 			// Вызываем logout у сервисов
 			this.sessionService.logout();
 			this.authService.logout();
+
+			this.authSessionService.clearAllSessions();
 
 			// Устанавливаем базовую тему
 			this.localStorageSyncService.setTheme(Theme.base);
@@ -433,6 +440,10 @@ export class HeaderComponent implements OnInit {
 				});
 			});
 
+			// После уничтожения гостевой сессии восстанавливаем primary-сессию и контекст корзины
+			// this.primarySessionFacade.restorePrimarySessionIfExists();
+			this.primarySessionFacade.restorePrimarySessionSilently();
+
 			this.notificationToastService.addToast(
 				`Сессия с пользователем ${email} завершена`,
 				'ok',
@@ -528,31 +539,19 @@ export class HeaderComponent implements OnInit {
 
 		this.localStorageSyncService.setTheme(Theme.purple);
 
-		// // Запуск поиска/тоста через фасад
-		const checkUserContext = () => {
+		// Ждём реактивно появления нужного пользователя в сессии и выполняем действия (один раз)
+		const once = effect(() => {
 			const session = this.sessionService.getSession();
 			if (session?.user?.email === email) {
-				// Контекст обновился - выполняем поиск
-
-				// Прояснить логику
-				const basketId = Number(this.localStorageSyncService.basketActiveId());
+				const basketId = Number(
+					this.sessionService.getSession()?.basketActiveId ??
+						this.localStorageSyncService.basketActiveId(),
+				);
 				this.cartPageFacade.loadOffersByBasketId(Number.isNaN(basketId) ? null : basketId);
-
-				this.offersStore.onSessionRestore();
 				this.headerFacade.searchFromUrl();
-			} else {
-				// Контекст еще не обновился - проверяем через 50ms
-				setTimeout(checkUserContext, 50);
+				once.destroy();
 			}
-		};
-
-		// Запускаем проверку с небольшой задержкой
-		setTimeout(checkUserContext, 100);
-
-		// setTimeout(() => {
-		//   this.offersStore.onSessionRestore();
-		//   this.headerFacade.searchFromUrl();
-		// }, 100);
+		});
 
 		this.gotoSession(email);
 	}

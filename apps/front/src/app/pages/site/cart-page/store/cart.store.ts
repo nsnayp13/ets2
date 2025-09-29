@@ -26,11 +26,18 @@ export class CartStore {
 				})
 				.valueChanges.subscribe(({ data }) => {
 					this.offers.set(data?.basket?.offers || []);
-					this.basketSignalStore.setSum(data?.basket?.sum ?? null);
+					const incoming = data?.basket?.sum ?? null;
+					const normalizedIncoming =
+						incoming !== null && !isNaN(Number(incoming)) ? Number(incoming) : null;
+					if (this.basketSignalStore.sum() !== normalizedIncoming) {
+						this.basketSignalStore.setSum(normalizedIncoming);
+					}
 				});
 		} else {
 			this.offers.set([]);
-			this.basketSignalStore.setSum(null);
+			if (this.basketSignalStore.sum() !== null) {
+				this.basketSignalStore.setSum(null);
+			}
 		}
 	}
 

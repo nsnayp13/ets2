@@ -6,7 +6,8 @@ import { configValidationUtility } from '../config-validation.utility';
 @Injectable()
 export class MailerConfig {
 	@IsNotEmpty()
-	host: string = this.configService.get<string>('SMTP_YANDEX_HOST') ?? '';
+	host: string =
+		this.configService.get<string>('SMTP_YANDEX_HOST')?.replace(/^smtp:\/\//, '') ?? '';
 
 	@IsNumber()
 	port: number = Number(this.configService.get<string>('SMTP_YANDEX_PORT') ?? '');
@@ -26,6 +27,10 @@ export class MailerConfig {
 	from: string = this.configService.get<string>('NO_REPLY_ADDRESS') ?? '';
 
 	constructor(private configService: ConfigService) {
+		// Логируем конфигурацию для отладки (без пароля)
+		console.log(
+			`MailerConfig: host=${this.host}, port=${this.port}, secure=${this.secure}, user=${this.user}, from=${this.from}`,
+		);
 		configValidationUtility.validateConfig(this);
 	}
 }

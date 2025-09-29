@@ -49,3 +49,5 @@ CMD ["node", "dist/main.js"]
 # 2. Затем соберите Docker образ: docker build -f apps/workers/Dockerfile -t ets-workers:latest .
 # 3. Теггирование: docker tag ets-workers:latest registry.gitlab.com/nikaglichev/ets/ets-workers:latest
 # 4. Публикация: docker push registry.gitlab.com/nikaglichev/ets/ets-workers:latest
+#sudo systemctl restart k3s-agent
+

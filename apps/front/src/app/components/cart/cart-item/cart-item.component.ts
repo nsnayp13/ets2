@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BasketModel } from '@common/back-gql/graphql';
-import { LocalStorageService } from '../../../core/services/local-storage.service';
 import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
+import { SessionService } from '../../../core/services/session.service';
 
 @Component({
 	selector: 'ets-cart-item',
@@ -14,13 +14,15 @@ import { LocalStorageSyncService } from '../../../core/services/local-storage-sy
 export class CartItemComponent {
 	@Input() item?: BasketModel;
 
-	private localStorage = inject(LocalStorageService);
 	private localStorageSyncService = inject(LocalStorageSyncService);
+	private sessionService = inject(SessionService);
 
 	onSelect() {
 		if (!this.item?.id) return;
-		const id = Number(this.item.id);
-		this.localStorage.setItem('basketActiveId', id);
+		const basketId = Number(this.item.id);
+
+		// 1) Сохраняем активную корзину (глобально и для аккаунта)
+		this.localStorageSyncService.setBasketActiveId(basketId);
 	}
 
 	/**
@@ -28,7 +30,10 @@ export class CartItemComponent {
 	 */
 	isActiveBasket(): boolean {
 		if (!this.item?.id) return false;
-		const activeBasketId = this.localStorageSyncService.basketActiveId();
+
+		const session = this.sessionService.getSession();
+		const activeBasketId =
+			session?.basketActiveId ?? this.localStorageSyncService.basketActiveId();
 		return Number(this.item.id) === activeBasketId;
 	}
 }

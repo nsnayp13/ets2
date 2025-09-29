@@ -3,7 +3,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { ComplexReplaceEntity } from './complex-replace.entity';
 import { ProductEntity } from '../product/product.entity';
 import { AccountEntity } from '../account/account.entity';
-import { ComplexReplace } from './complex-replace.model';
+import { ComplexReplaceInterface } from './complex-replace.interface';
 import { ProductStockService } from '../product/stock/product-stock.service';
 
 @Injectable()
@@ -13,7 +13,7 @@ export class ComplexReplaceService {
 		private productStockService: ProductStockService,
 	) {}
 
-	mapComplexToModel(complex: ComplexReplaceEntity): ComplexReplace {
+	mapComplexToModel(complex: ComplexReplaceEntity): ComplexReplaceInterface {
 		return {
 			id: complex.id,
 			name: complex.name,

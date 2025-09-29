@@ -3,10 +3,9 @@ import {
 	Component,
 	computed,
 	effect,
-	inject,
 	Input,
-	signal,
 	OnInit,
+	signal,
 } from '@angular/core';
 import { NgIf } from '@angular/common';
 import { OfferCalculated } from '@common/back-gql/graphql';
@@ -14,11 +13,19 @@ import { CurrencyFormatDirective } from '../../../directives/currency-format.dir
 import { TagComponent } from '@ui/components/tag/tag.component';
 import { OffersFacade } from '../../../facades/offers.facade';
 import { LoggerService } from '../../../../core/services/logger.service';
-import { BasketSignalStore } from '../../../signal-store/basket.signal-store';
+import { BasketFacade } from '../../../facades/basket.facade';
+import { AddBasketComponent } from '../../add-basket/add-basket.component';
+import { TypeDeliveryComponent } from '../../type-delivery/type-delivery.component';
 
 @Component({
 	selector: 'ets-offer-item',
-	imports: [NgIf, CurrencyFormatDirective, TagComponent],
+	imports: [
+		NgIf,
+		CurrencyFormatDirective,
+		TagComponent,
+		AddBasketComponent,
+		TypeDeliveryComponent,
+	],
 	templateUrl: './offer-item.component.html',
 	styleUrl: './offer-item.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,19 +41,20 @@ export class OfferItemComponent implements OnInit {
 	/** Режим отображения списком */
 	@Input() isListMode = false;
 
-	/** Отображается ли на странице корзины */
-	@Input() isCartPage = false;
+	/** Управление стратегией add-basket для этого оффера */
+	@Input() addBasketControl: 'toggle' | 'remove' = 'toggle';
 
 	/** Показывать ли кнопку добавления в корзину */
 	@Input() showAddToCartButton = true;
 
+	public isLoading = true;
+
 	/** Включить ли функциональность изменения состояния после добавления (работает только на странице offers) */
 	// @Input() enableAddedState = false;
 
-	private readonly basketSignalStore = inject(BasketSignalStore);
-
 	// Локальное состояние для input количества (только для cart страницы)
 	private readonly localQuantity = signal<number>(1);
+
 	private updateTimeout: ReturnType<typeof setTimeout> | null = null;
 
 	// Сигнал для выбора типа доставки (true - авиа, false - обычная)
@@ -80,10 +88,20 @@ export class OfferItemComponent implements OnInit {
 	});
 
 	// Проверяем, добавлен ли товар в корзину
+	public readonly addedLocal = signal<boolean | null>(null);
+
 	isAddedToCart = computed(() => {
-		// Отслеживаем изменения только для конкретного offer
-		// Проверяем только состояние для конкретного offer
-		return this.offersFacade.isAddedToCart(this.offer);
+		// Источники истинности:
+		// 1) Прилетевший basketItem у оффера (после рефетча или обновления стора)
+		// 2) Локальный флаг до прихода обновлённых данных
+		// 3) Фасад (если отслеживает добавление через стор)
+		const override = this.addedLocal();
+		if (override !== null) {
+			return override;
+		}
+
+		const hasBasketItem = !!this.offer?.basketItem?.id;
+		return hasBasketItem || this.offersFacade.isAddedToCart(this.offer);
 	});
 
 	// Количество добавленных товаров
@@ -102,24 +120,28 @@ export class OfferItemComponent implements OnInit {
 
 	// Значение для input (для cart страницы используем локальное состояние)
 	inputQuantity = computed(() => {
-		if (this.isCartPage) {
+		if (this.addBasketControl === 'remove') {
 			return this.localQuantity();
 		}
+
 		return this.offer?.basketItem?.quantity || 1;
 	});
 
 	constructor(
 		private offersFacade: OffersFacade,
+		private basketFacade: BasketFacade,
 		private logger: LoggerService,
 	) {
 		// Простой эффект для инициализации
 		effect(() => {
 			const offerId = this.offer?.id;
 			if (offerId) {
-				// Инициализируем локальное количество для cart страницы
-				if (this.isCartPage && this.offer?.basketItem?.quantity) {
+				// Инициализируем локальное количество для режима remove
+				if (this.addBasketControl === 'remove' && this.offer?.basketItem?.quantity) {
 					this.localQuantity.set(this.offer?.basketItem?.quantity);
 				}
+
+				// Не синхронизируем addedLocal из basketItem, чтобы локальные клики имели приоритет
 
 				// Устанавливаем тип доставки на основе basketItem.avia
 				const types: Array<'avia' | 'truck'> = [];
@@ -153,6 +175,25 @@ export class OfferItemComponent implements OnInit {
 				}
 			}
 		});
+
+		effect(() => {
+			this.basketFacade.basketUpdated();
+		});
+	}
+
+	/**
+	 * Обработчик события toggled из ets-add-basket в режиме external
+	 */
+	public onAddBasketToggled(event: { isAdded: boolean; quantity: number }): void {
+		if (!this.offer?.id) return;
+		// Сначала обновляем локальный UI, затем вызываем стор
+		this.addedLocal.set(event.isAdded);
+		if (event.isAdded) {
+			const avia = this.deliveryType() === 'avia';
+			this.offersFacade.addItemToBasket(this.offer, event.quantity, avia);
+		} else {
+			this.removeItemFromBasket();
+		}
 	}
 
 	/**
@@ -163,45 +204,6 @@ export class OfferItemComponent implements OnInit {
 			// Проверяем и синхронизируем состояние, если необходимо
 			this.offersFacade.checkAndSyncOffer(this.offer);
 		}
-	}
-
-	/**
-	 * Переключение типа доставки
-	 */
-	public toggleDeliveryType(): void {
-		// Проверяем доступные типы доставки
-		const types: Array<'avia' | 'truck'> = [];
-		if (this.offer?.delivery?.srok != null && this.offer?.delivery?.srok > 0) {
-			types.push('truck');
-		}
-		if (this.offer?.delivery?.aviaSrok != null && this.offer?.delivery?.aviaSrok > 0) {
-			types.push('avia');
-		}
-
-		if (types.length <= 1) {
-			return; // Нет смысла переключать, если доступен только один тип
-		}
-
-		// Если товар в корзине, переключаем на основе basketItem.avia
-		if (this.isAddedToCart()) {
-			const currentAvia = this.offer?.basketItem?.avia || false;
-			const newAvia = !currentAvia; // Инвертируем значение
-			this.updateDeliveryTypeInBasket(newAvia);
-		} else {
-			// Если товар не в корзине, переключаем локальный deliveryType
-			const currentType = this.deliveryType();
-			const currentIndex = types.indexOf(currentType);
-			const nextIndex = (currentIndex + 1) % types.length;
-			const newType = types[nextIndex];
-			this.deliveryType.set(newType);
-		}
-	}
-
-	/**
-	 * Обновление типа доставки в корзине через UPDATE_ITEM
-	 */
-	private updateDeliveryTypeInBasket(avia: boolean): void {
-		this.offersFacade.updateDeliveryType(this.offer, avia);
 	}
 
 	/** Парсит вес из строки в число */
@@ -218,7 +220,7 @@ export class OfferItemComponent implements OnInit {
 	 * Безопасное приведение строки к числу с валидацией
 	 */
 	public getQuantity(value: string): number {
-		if (this.isCartPage) {
+		if (this.addBasketControl === 'remove') {
 			// Для cart страницы используем локальное состояние
 			const num = Number(value);
 			return isNaN(num) || num < 1 ? this.localQuantity() : num;
@@ -232,12 +234,14 @@ export class OfferItemComponent implements OnInit {
 	/**
 	 * Добавление товара в активную корзину
 	 */
+
+	// Разобраться c hitId передать нормальный если нужен сейчас вроде 0
 	public addItemToActiveBasket(offerId: number, hitId: number, price: number, qty: number): void {
 		// Если включена функциональность и товар уже добавлен - удаляем его
 		if (this.isAddedToCart()) {
 			this.logger.info('Удаляем товар из корзины при повторном клике');
 			this.removeItemFromBasket();
-
+			this.addedLocal.set(false); // 👈 переключаем локально
 			return;
 		}
 
@@ -355,7 +359,7 @@ export class OfferItemComponent implements OnInit {
 	 * Обработчик изменения количества в input на странице корзины
 	 */
 	public onCartQuantityChange(event: Event): void {
-		if (!this.isCartPage) return;
+		if (this.addBasketControl !== 'remove') return;
 
 		const input = event.target as HTMLInputElement;
 		const value = input.value;
@@ -414,7 +418,7 @@ export class OfferItemComponent implements OnInit {
 	 * Обработчик потери фокуса для cart страницы
 	 */
 	public onCartQuantityBlur(event: Event): void {
-		if (!this.isCartPage) return;
+		if (this.addBasketControl !== 'remove') return;
 
 		const input = event.target as HTMLInputElement;
 		const value = input.value;
@@ -460,11 +464,16 @@ export class OfferItemComponent implements OnInit {
 	 * Удаление товара из корзины
 	 */
 	public removeItemFromBasket(): void {
-		// Сбрасываем локальное состояние компонента
+		// Сбрасываем локальное состояние
 		this.deliveryType.set('truck');
 		this.localQuantity.set(1);
 
-		// Удаляем из корзины через фасад (он сам очистит локальное состояние)
+		// Локальный сигнал всегда имеет приоритет
+		this.addedLocal.set(false);
+
+		// Вызываем фасад асинхронно (обновление backend/stores)
 		this.offersFacade.removeItemFromBasket(this.offer);
 	}
+
+	// handleAddToCart(isAdded: boolean) {}
 }

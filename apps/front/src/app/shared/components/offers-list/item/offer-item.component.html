@@ -47,7 +47,6 @@
 	<!-- 2. Блок бренд / артикул (только для первой строки) -->
 	<div class="flex flex-col text-xs text-gray-500 w-96 ml-12">
 		<div>
-			<div class="font-semibold text-black-500">id - {{ offer.id }}</div>
 			<span class="font-semibold text-black-500">{{ offer.name }}</span>
 		</div>
 		<div>
@@ -58,39 +57,20 @@
 
 	<!-- Мобильная строка: наличие, параметры, цена, input -->
 	<div class="flex flex-wrap w-full items-center mt-2 sm:mt-0 sm:ml-4">
-		<div class="flex flex-row items-center justify-between w-full">
+		<div class="flex flex-row items-center justify-between">
 			<div class="flex flex-1 text-gray-600 mr-2 mb-1">
 				<!-- Переключатель типа доставки в стиле toggle switch -->
-				<div
-					*ngIf="(offer?.delivery?.srok ?? 0) > 0 && (offer?.delivery?.aviaSrok ?? 0) > 0"
-					class="delivery-toggle flex items-center mr-2 bg-gray-200 rounded-lg p-1"
-					(click)="toggleDeliveryType()"
-					style="cursor: pointer"
-				>
-					<!-- Секция обычной доставки -->
-					<div
-						class="delivery-section flex items-center px-2 py-1 rounded"
-						[class.active]="deliveryType() === 'truck'"
-						[class.inactive]="deliveryType() !== 'truck'"
-					>
-						<i class="fa fa-truck text-xs mr-1"></i>
-						<span class="text-xs font-medium">{{ offer?.delivery?.srok }}</span>
-					</div>
 
-					<!-- Секция авиадоставки -->
+				<!-- Секция обычной доставки -->
+				<ets-type-delivery
+					[offer]="offer"
+					[mode]="addBasketControl === 'remove' ? 'update' : 'no-update'"
+					(selected)="deliveryType.set($event)"
+				></ets-type-delivery>
+			</div>
 
-					<div
-						class="delivery-section flex items-center px-2 py-1 rounded"
-						[class.active]="deliveryType() === 'avia'"
-						[class.inactive]="deliveryType() !== 'avia'"
-					>
-						<i class="fa fa-plane text-xs mr-1"></i>
-						<span class="text-xs font-medium">{{ offer?.delivery?.aviaSrok }}</span>
-					</div>
-				</div>
-
-				<!-- Отображение для случая, когда доступен только один тип доставки -->
-				<!-- <lib-tag
+			<!-- Отображение для случая, когда доступен только один тип доставки -->
+			<!-- <lib-tag
 					bgColor="bg-blue-500"
 					textColor="text-white"
 					size="sm"
@@ -102,95 +82,39 @@
 					</div>
 				</lib-tag> -->
 
-				<!-- Бейдж "в наличии" если нет доставки -->
-				<lib-tag
-					bgColor="bg-green-500"
-					textColor="text-white"
-					size="sm"
-					*ngIf="isInStock()"
-				>
-					<div>
-						<span>в наличии</span>
-					</div>
-				</lib-tag>
-			</div>
-
-			<!-- 5. Параметры количество / вес -->
-			<div class="text-xs flex-1 text-gray-600 mr-2 mb-1">{{ offer.rest }} шт</div>
-
-			<!-- 6. Цена + info icon -->
-			<div class="flex flex-1 items-center flex-1 font-semibold text-blue-700 mr-2 mb-1">
-				<span class="mr-1">
-					<span
-						[etsCurrencyFormat]="{ value: offer.prices.price, currency: 'RUB' }"
-					></span>
-				</span>
-			</div>
-
-			<!-- 7. Input + cart -->
-			<!-- <div class="text-purple-800">Added to cart: {{ isAddedToCart() | json }}</div> -->
-			<!-- <div class="text-gray-800">basketItem: {{ basketItem() | json }}</div> -->
-
-			<!-- <div class="text-gray-800">isCartPage: {{ isCartPage | json }}</div> -->
-
-			<div
-				class="flex items-center ml-auto"
-				[class]="
-					isAddedToCart()
-						? 'flex items-center ml-auto bg-red-500 rounded-md overflow-hidden'
-						: 'flex items-center ml-auto'
-				"
+			<!-- Бейдж "в наличии" если нет доставки -->
+			<lib-tag
+				bgColor="bg-green-500"
+				textColor="text-white"
+				size="sm"
+				*ngIf="isInStock()"
+				class="center"
 			>
-				<input
-					#qtyInput
-					type="text"
-					[value]="inputQuantity()"
-					class="w-12 h-8 border border-gray-300 text-center rounded-l text-black-500"
-					[class.hidden]="isAddedToCart()"
-					(input)="isCartPage ? onCartQuantityChange($event) : onQuantityInput($event)"
-					(blur)="!isCartPage ? onQuantityBlur($event) : null"
-				/>
-				<button
-					*ngIf="showAddToCartButton"
-					class="w-8 h-8 flex items-center justify-center rounded-r"
-					[class]="
-						isAddedToCart()
-							? 'bg-red-500 text-white hover:bg-red-600'
-							: 'bg-gray-300 hover:bg-gray-400'
-					"
-					type="button"
-					(click)="
-						addItemToActiveBasket(
-							offer.id,
-							0,
-							offer.prices.price,
-							getQuantity(qtyInput.value)
-						)
-					"
-				>
-					<i
-						class="fa"
-						[class.fa-shopping-cart]="!isAddedToCart()"
-						[class.fa-times]="isAddedToCart()"
-					></i>
-				</button>
-
-				<!-- Количество добавленных товаров -->
-				<div *ngIf="isAddedToCart() && addedQuantity() > 0" class="ml-2 quantity-badge">
-					{{ addedQuantity() }}
+				<div>
+					<span>в наличии</span>
 				</div>
-
-				<!-- Иконка удаления для страницы корзины -->
-				<button
-					*ngIf="isCartPage"
-					class="ml-2 bg-red-500 hover:bg-red-600 w-8 h-8 flex items-center justify-center rounded text-white"
-					type="button"
-					(click)="removeItemFromBasket()"
-					title="Удалить из корзины"
-				>
-					<i class="fa fa-trash"></i>
-				</button>
-			</div>
+			</lib-tag>
 		</div>
+
+		<!-- 5. Параметры количество / вес -->
+		<div class="text-xs flex-1 text-gray-600 mr-2 mb-1 text-center">{{ offer.rest }} шт</div>
+
+		<!-- 6. Цена + info icon -->
+		<div class="flex flex-1 items-center flex-1 font-semibold text-blue-700 mr-2 mb-1">
+			<span class="mr-1">
+				<span [etsCurrencyFormat]="{ value: offer.prices.price, currency: 'RUB' }"></span>
+			</span>
+		</div>
+
+		<!-- 7. Input + cart -->
+
+		<ets-add-basket
+			[offer]="offer"
+			[quantity]="inputQuantity()"
+			[avia]="deliveryType() === 'avia'"
+			[control]="addBasketControl"
+			[readonly]="false"
+			(toggled)="addBasketControl === 'remove' ? onAddBasketToggled($event) : null"
+		></ets-add-basket>
 	</div>
 </div>

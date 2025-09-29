@@ -6,7 +6,7 @@
 			class="w-full p-2 pl-10 pr-10 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
 			placeholder="Поиск по номеру запчасти"
 			(keydown.enter)="performSearch()"
-			(click)="performSearch()"
+			(click)="recoveryPerformSearch()"
 		/>
 
 		<div
@@ -80,7 +80,10 @@
 	<!-- Рендер: результаты поиска -->
 	<ng-container *ngIf="showSearch">
 		<ng-container
-			*ngTemplateOutlet="resultsList; context: { $implicit: searchValues$, isHistory: false }"
+			*ngTemplateOutlet="
+				resultsList;
+				context: { $implicit: searchResults$, isHistory: false }
+			"
 		></ng-container>
 	</ng-container>
 

@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { ContractorOutput, ClientContractorEntity } from '@ets/service';
+import { ClientContractorEntity } from '@ets/service';
+import { ContractorOutput } from '../api/clients/model/client-output.model';
 
 @Injectable()
 export class ContractorLoader {

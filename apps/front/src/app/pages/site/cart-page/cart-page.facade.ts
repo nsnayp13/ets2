@@ -43,13 +43,15 @@ export class CartPageFacade {
 	constructor() {
 		effect(() => {
 			this.sessionService.getSession();
-			const basketId = Number(this.basketActiveId());
+			const rawId = this.sessionService.getSession()?.basketActiveId ?? this.basketActiveId();
+			const basketId = Number(rawId);
 			this.cartStore.loadOffersByBasketId(Number.isNaN(basketId) ? null : basketId);
 		});
 
 		effect(() => {
 			this.basketFacade.basketUpdated(); // Listen to basket updates
-			const basketId = Number(this.basketActiveId());
+			const rawId = this.sessionService.getSession()?.basketActiveId ?? this.basketActiveId();
+			const basketId = Number(rawId);
 			this.cartStore.loadOffersByBasketId(Number.isNaN(basketId) ? null : basketId);
 		});
 	}

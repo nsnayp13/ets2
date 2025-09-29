@@ -204,7 +204,7 @@ type DepartmentModel {
   title: String
 }
 
-"""Field to group sales by"""
+"""Поля для группировки отчетов"""
 enum GroupBy {
   AUTHOR
   BRAND

@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { BULL_QUEUES, REDIS_STREAMS, CoreConfig } from '@ets/config';
+import { BULL_QUEUES } from '@ets/config';
 import { EventDto } from '../app/api/integrations/dto/event.dto';
 import { EventSubject } from './event-subject.enum';
-import Redis from 'ioredis';
 
 // Типы для стандартизации структуры задач
 interface QueueJobData {
@@ -14,9 +13,6 @@ interface QueueJobData {
 
 @Injectable()
 export class EventService {
-	private redis: Redis;
-	private streamKey = REDIS_STREAMS.ONE_S_KA_DATA;
-
 	constructor(
 		@InjectQueue(BULL_QUEUES.Events) private eventsQueue: Queue,
 		@InjectQueue(BULL_QUEUES.HIT) private hitQueue: Queue,
@@ -24,27 +20,7 @@ export class EventService {
 		@InjectQueue(BULL_QUEUES.ACCOUNT) private accountQueue: Queue,
 		@InjectQueue(BULL_QUEUES.ORDERS) private orderQueue: Queue,
 		@InjectQueue(BULL_QUEUES.ONE_S) private oneSQueue: Queue,
-		private coreConfig: CoreConfig,
-	) {
-		// Инициализируем подключение к Redis для работы со стримами
-		this.redis = new Redis({
-			host: this.coreConfig.redisHost,
-			port: this.coreConfig.redisPort,
-			username: this.coreConfig.redisUsername,
-			password: this.coreConfig.redisPassword,
-			maxRetriesPerRequest: null,
-			retryStrategy: (times: number) => Math.min(times * 500, 10000),
-			enableReadyCheck: true,
-			reconnectOnError: (err: Error) => {
-				const message = err.message.toLowerCase();
-				return (
-					message.includes('read only') ||
-					message.includes('econnreset') ||
-					message.includes('socket closed')
-				);
-			},
-		});
-	}
+	) {}
 
 	async processEvent(eventDto: EventDto): Promise<EventDto> {
 		console.log('Processing event:', eventDto);
@@ -105,33 +81,16 @@ export class EventService {
 	}
 
 	public async processOneSEvent(eventDto: EventDto): Promise<boolean> {
-		const { type, ...payload } = eventDto;
-
-		try {
-			const streamData = {
-				eventType: type,
-				domain: eventDto.domain,
-				payload: payload.payload,
-				timestamp: new Date().toISOString(),
-			};
-
-			const streamId = await this.redis.xadd(
-				this.streamKey,
-				'*', // автоматическая генерация ID
-				'data',
-				JSON.stringify(streamData),
-			);
-
-			if (!streamId) {
-				throw new Error('Не удалось записать данные в стрим');
-			}
-
-			console.log(`Данные записаны в стрим ${this.streamKey} с ID: ${streamId}`);
-			return true;
-		} catch (error) {
-			console.error(`Ошибка записи в стрим: ${error.message}`);
-			throw error;
-		}
+		await this.oneSQueue.add(eventDto.type, eventDto, {
+			removeOnComplete: { count: 150 },
+			removeOnFail: { count: 100 },
+			attempts: 5,
+			backoff: {
+				type: 'exponential',
+				delay: 30000,
+			},
+		});
+		return true;
 	}
 
 	private async processUnhandledEvent(eventDto: EventDto): Promise<void> {

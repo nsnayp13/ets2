@@ -22,6 +22,12 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 	private isFetching = false;
 	private lastProcessedUid = 0;
 	private readonly LAST_PROCESSED_UID_KEY = 'last-processed-uid';
+	private consecutiveOversizedErrors = 0;
+
+	// Ограничения для предотвращения переполнения памяти
+	private readonly MAX_MESSAGE_SIZE = 50 * 1024 * 1024; // 50MB
+	private readonly MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024; // 10MB
+	private readonly MAX_ATTACHMENTS_PER_MESSAGE = 50;
 
 	constructor(
 		private readonly coreConfig: CoreConfig,
@@ -155,6 +161,7 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 		if (this.isFetching) return;
 		this.isFetching = true;
 		const startUid = this.lastProcessedUid > 0 ? this.lastProcessedUid + 1 : 1;
+		const fetchStartTime = Date.now();
 		this.logger.debug(
 			`Fetch by UID range: ${startUid}:* (lastProcessedUid=${this.lastProcessedUid})`,
 		);
@@ -170,7 +177,28 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 				this.isFetching = false;
 				return;
 			}
-			const f = this.imap.fetch(results, { bodies: '', markSeen: false });
+
+			// Адаптивно ограничиваем количество сообщений в зависимости от предыдущих ошибок
+			let maxMessagesPerBatch = 100;
+			if (this.consecutiveOversizedErrors > 0) {
+				maxMessagesPerBatch = Math.max(
+					1,
+					Math.floor(100 / Math.pow(2, this.consecutiveOversizedErrors)),
+				);
+			}
+
+			const messagesToProcess = results.slice(0, maxMessagesPerBatch);
+
+			if (results.length > maxMessagesPerBatch) {
+				this.logger.warn(
+					`Too many messages in batch (${results.length}), processing only first ${maxMessagesPerBatch}`,
+				);
+			}
+
+			const f = this.imap.fetch(messagesToProcess, {
+				bodies: '',
+				markSeen: false,
+			});
 			f.on('message', msg => {
 				let uid: number | undefined;
 				msg.on('attributes', attrs => {
@@ -180,16 +208,35 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 				});
 				const buffer: Buffer[] = [];
 				let bytes = 0;
+				let isOversized = false;
+
 				msg.on('body', stream => {
 					stream.on('data', chunk => {
 						const buf = Buffer.from(chunk);
 						bytes += buf.length;
+
+						// Проверяем, не превышен ли максимальный размер сообщения
+						if (bytes > this.MAX_MESSAGE_SIZE) {
+							isOversized = true;
+							this.logger.warn(
+								`Message UID=${uid ?? 'unknown'} exceeded max size (${bytes} > ${this.MAX_MESSAGE_SIZE}), skipping`,
+							);
+							return;
+						}
+
 						buffer.push(buf);
 					});
 				});
 				msg.on('end', async () => {
 					try {
 						this.logger.debug(`Message UID=${uid ?? 'unknown'} bytes=${bytes}`);
+
+						// Пропускаем сообщения, превышающие лимит размера
+						if (isOversized || this.shouldSkipMessage(bytes, uid)) {
+							await this.safeUpdateLastProcessedUid(uid);
+							return;
+						}
+
 						const parsed = await simpleParser(Buffer.concat(buffer));
 						const from = parsed.from?.text ?? '';
 						const bannedExt = [
@@ -215,8 +262,27 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 							const ct = (a.contentType || '').toLowerCase();
 							if (ct.startsWith('image/') || ct.startsWith('video/')) return false;
 							const name = (a.filename || '').toLowerCase();
-							return !bannedExt.some(ext => name.endsWith(ext));
+							if (bannedExt.some(ext => name.endsWith(ext))) return false;
+
+							// Проверяем размер вложения
+							const size = Buffer.isBuffer(a.content) ? a.content.length : 0;
+							if (size > this.MAX_ATTACHMENT_SIZE) {
+								this.logger.warn(
+									`Skipping oversized attachment: ${name} (${size} bytes > ${this.MAX_ATTACHMENT_SIZE})`,
+								);
+								return false;
+							}
+
+							return true;
 						});
+
+						// Ограничиваем количество вложений
+						if (filtered.length > this.MAX_ATTACHMENTS_PER_MESSAGE) {
+							this.logger.warn(
+								`Too many attachments in message UID=${uid ?? 'unknown'} (${filtered.length} > ${this.MAX_ATTACHMENTS_PER_MESSAGE}), processing only first ${this.MAX_ATTACHMENTS_PER_MESSAGE}`,
+							);
+							filtered.splice(this.MAX_ATTACHMENTS_PER_MESSAGE);
+						}
 
 						// Сохраняем вложения на NAS прямо в email_attachments через .part → rename и передаём в очередь только пути
 						const baseFolder = this.coreConfig.folderNas;
@@ -307,15 +373,65 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 							}
 						}
 					} catch (e) {
-						this.logger.error('mail parse error', (e as Error).stack);
+						const error = e as Error;
+						this.logger.error(
+							`Mail parse error for UID=${uid ?? 'unknown'}: ${error.message}`,
+							error.stack,
+						);
+
+						// В случае ошибки парсинга все равно обновляем lastProcessedUid, чтобы не застрять на этом сообщении
+						await this.safeUpdateLastProcessedUid(uid);
 					}
 				});
 			});
 			f.on('end', () => {
-				this.logger.debug('Fetch cycle finished');
+				const fetchDuration = Date.now() - fetchStartTime;
+				this.logger.debug(
+					`Fetch cycle finished in ${fetchDuration}ms, processed ${messagesToProcess?.length || 0} messages`,
+				);
+
+				// Сбрасываем счетчик ошибок при успешном завершении
+				if (this.consecutiveOversizedErrors > 0) {
+					this.consecutiveOversizedErrors = 0;
+					this.logger.log(
+						'Reset consecutive oversized errors counter after successful fetch',
+					);
+				}
+
 				this.isFetching = false;
 			});
-			f.on('error', err => this.logger.error(`fetch error: ${err.message}`));
+			f.on('error', err => {
+				const errorMessage = err.message || 'Unknown fetch error';
+				this.logger.error(`fetch error: ${errorMessage}`, err.stack);
+
+				// Если ошибка связана с размером, попробуем пропустить проблемное сообщение
+				if (
+					errorMessage.includes('command or literal size is too large') ||
+					errorMessage.includes('size is too large')
+				) {
+					this.consecutiveOversizedErrors++;
+					this.logger.warn(
+						`Detected oversized message (error #${this.consecutiveOversizedErrors}), will skip and continue`,
+					);
+
+					// Обновляем lastProcessedUid чтобы пропустить проблемное сообщение
+					if (messagesToProcess && messagesToProcess.length > 0) {
+						const maxUid = Math.max(...messagesToProcess);
+						this.lastProcessedUid = maxUid;
+						this.saveLastProcessedUid();
+						this.logger.warn(`Skipped to UID ${maxUid} due to oversized message`);
+
+						// Если у нас много ошибок подряд, увеличиваем размер пропуска
+						if (this.consecutiveOversizedErrors > 3) {
+							this.lastProcessedUid += this.consecutiveOversizedErrors * 10;
+							this.saveLastProcessedUid();
+							this.logger.warn(
+								`Advanced UID to ${this.lastProcessedUid} due to ${this.consecutiveOversizedErrors} consecutive errors`,
+							);
+						}
+					}
+				}
+			});
 		});
 	}
 
@@ -374,6 +490,34 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 		if (uid > this.lastProcessedUid) {
 			this.lastProcessedUid = uid;
 			await this.saveLastProcessedUid();
+		}
+	}
+
+	/**
+	 * Проверяет, нужно ли пропустить сообщение из-за его размера или других ограничений
+	 */
+	private shouldSkipMessage(bytes: number, uid: number | undefined): boolean {
+		if (bytes > this.MAX_MESSAGE_SIZE) {
+			this.logger.warn(
+				`Skipping oversized message UID=${uid ?? 'unknown'} (${bytes} bytes > ${this.MAX_MESSAGE_SIZE})`,
+			);
+			return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Безопасно обновляет lastProcessedUid с обработкой ошибок
+	 */
+	private async safeUpdateLastProcessedUid(uid: number | undefined) {
+		if (!uid) return;
+
+		try {
+			await this.updateLastProcessedUid(uid);
+		} catch (error) {
+			this.logger.error(
+				`Failed to update lastProcessedUid for UID=${uid}: ${(error as Error).message}`,
+			);
 		}
 	}
 }

@@ -43,6 +43,7 @@ export * from './call/call.service';
 
 // Utils module
 export * from './utils/date.utils';
+export * from './utils/price-calculation.utils';
 
 // Client module
 // export * from './client/client.controller';

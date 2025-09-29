@@ -16,6 +16,9 @@ export class EmailUploadEntity {
 	@Property({ columnType: 'numeric', nullable: false })
 	price: number;
 
+	@Property({ columnType: 'numeric', nullable: true })
+	priceWithMarkup?: number;
+
 	@Property({ columnType: 'text', nullable: false })
 	name: string;
 

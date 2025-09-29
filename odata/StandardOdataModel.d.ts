@@ -23378,6 +23378,7 @@ export interface Catalog_Контрагенты {
 	КодПоОКПО: string | null;
 	РегистрационныйНомер: string | null;
 	НалоговыйНомер: string | null;
+  КодАльфа:string | null;
 	НаименованиеМеждународное: string | null;
 	НаименованиеВТранскрипции: string | null;
 	КонтактнаяИнформация: Array<Catalog_Контрагенты_КонтактнаяИнформация_RowType>;

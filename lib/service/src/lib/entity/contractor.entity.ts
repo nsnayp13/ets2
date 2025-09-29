@@ -33,14 +33,14 @@ export class ContractorEntity {
 	@Property({ length: 100, nullable: true, fieldName: 'idrref_1c', columnType: 'uuid' })
 	uid1c: string | null;
 
-	// @Property({length: 255, nullable: true})
-	// firstName ?: string;
-	//
-	// @Property({length: 255, nullable: true})
-	// secondName ?: string;
-	//
-	// @Property({length: 255, nullable: true})
-	// lastName ?: string;
+	@Property({ length: 255, nullable: true })
+	firstName?: string;
+
+	@Property({ length: 255, nullable: true })
+	secondName?: string;
+
+	@Property({ length: 255, nullable: true })
+	lastName?: string;
 	//
 	// /**
 	//  * @deprecated
@@ -92,8 +92,8 @@ export class ContractorEntity {
 	// @Property({columnType: 'int8', nullable: true})
 	// version ?: string;
 	//
-	// @Property({nullable: true})
-	// fullName ?: string;
+	@Property({ nullable: true })
+	fullName?: string;
 	//
 	// @Property({length: 10, nullable: true})
 	// okpo ?: string;

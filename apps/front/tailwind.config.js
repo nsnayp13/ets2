@@ -75,7 +75,7 @@ module.exports = {
 			addUtilities(
 				{
 					'.scrollbar-rounded-md::-webkit-scrollbar-thumb': {
-						'border-radius': '8px', // Скругленный скроллбар
+						'border-radius': '4px', // Скругленный скроллбар
 					},
 				},
 				{ variants: ['responsive'] },

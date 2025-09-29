@@ -1,10 +1,11 @@
 <div class="cart-item-row" [class.active]="isActiveBasket()">
 	<div class="cart-item-info">
-		<div class="cart-item-title">ID: {{ item?.id }}</div>
-		<div class="cart-item-sum">Название: {{ item?.title }}</div>
+		<div class="cart-item-title">Название: {{ item?.title }}</div>
+		<div class="cart-item-sum">Сумма: {{ item?.sum | currencyFormat }}</div>
 	</div>
 	<div class="cart-item-actions">
-		<button
+		<div class="cart-item-actions-inner">
+      <button
 			class="cart-item-btn"
 			[class.active]="isActiveBasket()"
 			title="Выбрать"
@@ -13,6 +14,9 @@
 			<i class="fa fa-check"></i>
 		</button>
 		<button class="cart-item-btn" title="Редактировать"><i class="fa fa-pen"></i></button>
-		<button class="cart-item-btn" title="Удалить"><i class="fa fa-trash"></i></button>
+    @if (!isActiveBasket()) {
+      <button class="cart-item-btn" title="Удалить"><i class="fa fa-trash"></i></button>
+    }
+    </div>
 	</div>
 </div>

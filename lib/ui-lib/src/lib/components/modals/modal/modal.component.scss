@@ -3,7 +3,7 @@
 }
 
 .modal-container {
-	@apply bg-white p-6 rounded-lg shadow-lg relative transition-transform transform scale-95;
+	@apply bg-white p-6 rounded-md shadow-lg relative transition-transform transform scale-95;
 }
 
 .modal-container:hover {

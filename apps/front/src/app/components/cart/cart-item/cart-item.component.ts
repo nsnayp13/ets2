@@ -3,10 +3,11 @@ import { CommonModule } from '@angular/common';
 import { BasketModel } from '@common/back-gql/graphql';
 import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
 import { SessionService } from '../../../core/services/session.service';
+import { CurrencyFormatPipe } from '../../../shared/pipes/currency-format.pipe';
 
 @Component({
 	selector: 'ets-cart-item',
-	imports: [CommonModule],
+	imports: [CommonModule, CurrencyFormatPipe],
 	templateUrl: './cart-item.component.html',
 	styleUrl: './cart-item.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

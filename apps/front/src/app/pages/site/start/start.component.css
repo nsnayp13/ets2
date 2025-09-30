@@ -17,7 +17,7 @@
 }
 
 .brands {
-	@apply hidden md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 w-full mt-6;
+	@apply hidden md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 w-full mt-2;
 }
 
 .brands__item {

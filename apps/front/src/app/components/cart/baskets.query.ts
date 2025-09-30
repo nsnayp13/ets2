@@ -5,6 +5,7 @@ export const GET_BASKETS = gql`
 		baskets {
 			id
 			title
+			sum
 		}
 	}
 `;

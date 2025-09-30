@@ -72,7 +72,7 @@ import { EnvConfigModule } from '@ets/config';
 import { CallService } from './call/call.service';
 import { LeadService } from './client/lead/lead.service';
 import { ClientStatService } from './client/stat/client-stat.service';
-import { OdataBuilderService } from './odata/odata-builder.service';
+import { OdataBuilderServiceKA, OdataBuilderServiceALFA } from './odata/odata-builder.service';
 
 const repositories = [
 	{
@@ -135,7 +135,9 @@ const repositories = [
 		PriceListService,
 		PricelistOdataService,
 		ClientStatService,
-		OdataBuilderService,
+		// OData Services
+		OdataBuilderServiceKA,
+		OdataBuilderServiceALFA,
 		// Query Builders
 		OfferQb,
 		ClientQb,
@@ -198,7 +200,9 @@ const repositories = [
 		ClientStatService,
 		YadirectService,
 		BitrixService,
-		OdataBuilderService,
+		// OData Services
+		OdataBuilderServiceKA,
+		OdataBuilderServiceALFA,
 		// Query Builders
 		OfferQb,
 		ClientQb,

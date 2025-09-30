@@ -1,7 +1,8 @@
-import { Component, Input } from '@angular/core';
+import { Component, inject, Input } from '@angular/core';
 import { NgClass, NgForOf, NgIf } from '@angular/common';
-import { Kit, ProductImage, ProductBase } from '@common/back-gql/graphql';
+import { Kit, ProductBase, ProductImage } from '@common/back-gql/graphql';
 import { AccordionComponent } from 'lib/ui-lib/src/lib/components/accordion/accordion.component';
+import { OffersStore } from '../../../../shared/signal-store/offers.signal-store';
 
 @Component({
 	selector: 'ets-offers-left-panel',
@@ -11,6 +12,8 @@ import { AccordionComponent } from 'lib/ui-lib/src/lib/components/accordion/acco
 	imports: [NgClass, NgForOf, NgIf, AccordionComponent],
 })
 export class OffersLeftPanelComponent {
+	private readonly offersStore = inject(OffersStore);
+
 	@Input() images: ProductImage[] = [];
 	@Input() kits: Kit[] = [];
 	@Input() product: ProductBase | null = null;
@@ -37,6 +40,13 @@ export class OffersLeftPanelComponent {
 			this.expandedItems.delete(key);
 		} else {
 			this.expandedItems.add(key);
+		}
+	}
+
+	searchProduct(oemCode: string | null | undefined): void {
+		if (oemCode) {
+			this.offersStore.searchByOem(oemCode);
+			return;
 		}
 	}
 }

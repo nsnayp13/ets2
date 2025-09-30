@@ -18,7 +18,7 @@ import {
 import { signal, effect, computed } from '@angular/core';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { Router } from '@angular/router';
-import { GetDataFromUrlService } from '../../../shared/components/header/services/get-data-from-url.service';
+import { OemUrlService } from './services/oem-url.service';
 import { PrimarySessionFacade } from '../../../core/facades/primary-session.facade';
 
 interface TabChangeEvent {
@@ -51,7 +51,7 @@ export class OffersPageComponent implements OnInit {
 	private readonly localStorageSyncService = inject(LocalStorageSyncService);
 	private readonly notificationToastService = inject(NotificationToastService);
 	private readonly router = inject(Router);
-	private readonly getDataFromUrlService = inject(GetDataFromUrlService);
+	private readonly oemUrlService = inject(OemUrlService);
 
 	// ===== Data state =====
 	public productOffer$: Observable<ProductOffer> | null = null;
@@ -70,7 +70,7 @@ export class OffersPageComponent implements OnInit {
 		};
 	});
 
-	public dataFromUrl = computed(() => this.getDataFromUrlService.getUrlDataArray());
+	public oemCodeAndBrand = computed(() => this.oemUrlService.extractOemCodeFromUrl());
 
 	public tabsData: TabData[] = [
 		{
@@ -159,7 +159,7 @@ export class OffersPageComponent implements OnInit {
 			this.localStorageSyncService.setBasketActiveId(restoredBasketId);
 		}
 
-		const oemCode = this.dataFromUrl()[2];
+		const oemCode = this.oemUrlService.extractOemCodeFromUrl();
 		if (oemCode) {
 			this.offersStore.searchByOem(oemCode);
 			return;

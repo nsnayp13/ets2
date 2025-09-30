@@ -27,8 +27,8 @@ export class TypeDeliveryComponent implements OnChanges {
 	// Вариант отображения: переключатель или бейдж
 	@Input() variant: 'toggle' | 'badge' = 'toggle';
 	// Кастомизация классов (по умолчанию соответствуют текущим стилям)
-	@Input() containerClass = 'delivery-toggle flex items-center mr-2 bg-gray-200 rounded-md p-1';
-	@Input() sectionBaseClass = 'delivery-section flex items-center px-2 py-1 rounded-md';
+	@Input() containerClass = 'delivery-toggle flex items-center mr-2 bg-gray-200 rounded-lg p-1';
+	@Input() sectionBaseClass = 'delivery-section flex items-center px-2 py-1 rounded';
 	@Input() activeClass = 'active';
 	@Input() inactiveClass = 'inactive';
 	@Input() badgeClass = 'delivery-badge';

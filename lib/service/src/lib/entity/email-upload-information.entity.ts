@@ -2,6 +2,7 @@ import { Entity, ManyToOne, OneToMany, PrimaryKey, Property } from '@mikro-orm/c
 import { EmailUploadEntity } from './email-upload.entity';
 import { EmailUploadStatus } from '../enums/email-upload-status.enum';
 import { PriceListEntity } from '../pricelist/price-list.entity';
+import { UserEntity } from '../user/user.entity';
 
 @Entity({
 	schema: 'public',
@@ -47,4 +48,7 @@ export class EmailUploadInformationEntity {
 
 	@ManyToOne({ entity: () => PriceListEntity, nullable: true, fieldName: 'pricelist_id' })
 	pricelist?: PriceListEntity | null;
+
+	@ManyToOne({ entity: () => UserEntity, nullable: true, fieldName: 'user_id' })
+	user?: UserEntity | null;
 }

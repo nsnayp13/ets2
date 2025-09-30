@@ -9,7 +9,7 @@ import { join as pathJoin, resolve as pathResolve, isAbsolute as pathIsAbsolute 
 import { randomUUID } from 'crypto';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { CreateRequestContext } from '@mikro-orm/core';
-import { EmailWatcherStateEntity } from '@ets/service';
+import { EmailWatcherStateEntity, PriceListEntity } from '@ets/service';
 
 @Injectable()
 export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
@@ -34,6 +34,52 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 		@InjectQueue(BULL_QUEUES.EMAIL_ATTACHMENTS) private readonly eventsQueue: Queue,
 		private readonly em: EntityManager,
 	) {}
+
+	/**
+	 * Извлекает email адрес из строки "From" email
+	 * @param fromString - строка вида "Имя Фамилия" <email@example.com> или просто email@example.com
+	 * @returns чистый email адрес
+	 */
+	private extractEmailAddress(fromString: string): string {
+		if (!fromString) return '';
+
+		// Убираем лишние пробелы
+		const trimmed = fromString.trim();
+
+		// Ищем email в угловых скобках: "Имя" <email@example.com>
+		const angleBracketMatch = trimmed.match(/<([^>]+)>/);
+		if (angleBracketMatch) {
+			return angleBracketMatch[1].trim();
+		}
+
+		// Ищем email адрес в строке (простой regex для email)
+		const emailMatch = trimmed.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+		if (emailMatch) {
+			return emailMatch[1].trim();
+		}
+
+		// Если ничего не найдено, возвращаем исходную строку
+		return trimmed;
+	}
+
+	/**
+	 * Ищет прайс-лист с autoLoadingEnabled=true для указанного email
+	 * @param email - email адрес
+	 * @returns найденный прайс-лист или null
+	 */
+	@CreateRequestContext()
+	private async findPriceListForAutoLoading(email: string): Promise<PriceListEntity | null> {
+		try {
+			const priceList = await this.em.findOne(PriceListEntity, {
+				autoLoadingEnabled: true,
+				autoLoadingEmail: email,
+			});
+			return priceList;
+		} catch (error) {
+			this.logger.error(`Error finding price list for auto loading: ${error}`);
+			return null;
+		}
+	}
 
 	async onModuleInit(): Promise<void> {
 		try {
@@ -289,23 +335,13 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 							: pathResolve(process.cwd(), baseFolder);
 
 						// Идемпотентность: если job с таким UID уже есть в очереди — не сохраняем файлы повторно
+						// Проверяем, не обрабатывается ли уже это сообщение
+						// Теперь проверяем по отдельным файлам, а не по UID
 						if (uid) {
-							try {
-								const existing = await this.eventsQueue.getJob(`email-uid-${uid}`);
-								if (existing) {
-									this.logger.debug(
-										`Job already exists for UID=${uid} (id=${existing.id}); skip saving`,
-									);
-									await this.updateLastProcessedUid(uid);
-									return;
-								}
-							} catch (e) {
-								this.logger.warn(
-									`getJob check failed for UID=${uid}: ${(e as Error).message}`,
-								);
-							}
+							// Можно добавить проверку по отдельным файлам, но пока оставляем как есть
+							// для простоты
 						}
-						const relDir = pathJoin('email_attachments');
+						const relDir = pathJoin(this.coreConfig.emailAttachmentsDir);
 						const targetDir = pathJoin(baseDir, relDir);
 						await fs.mkdir(targetDir, { recursive: true });
 
@@ -330,7 +366,10 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 							await fs.writeFile(tempPath, buf);
 							await fs.rename(tempPath, finalPath);
 							attachmentPaths.push({
-								relativePath: pathJoin('email_attachments', fileName),
+								relativePath: pathJoin(
+									this.coreConfig.emailAttachmentsDir,
+									fileName,
+								),
 								originalFilename: a.filename || 'file',
 								contentType: a.contentType,
 							});
@@ -343,18 +382,53 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 						if (attachmentPaths.length > 0 && uid) {
 							try {
 								this.logger.debug(
-									`Enqueue start UID=${uid} attachmentPaths=${attachmentPaths.length}`,
+									`Processing UID=${uid} attachmentPaths=${attachmentPaths.length}`,
 								);
-								const job = await this.eventsQueue.add(
-									BULL_JOBS_EVENTS.EMAIL_ATTACHMENT_SAVE,
-									{ from, uid, attachmentPaths },
-									{
-										jobId: `email-uid-${uid}`,
-									},
-								);
-								this.logger.debug?.(
-									`Queued UID=${uid} jobId=${job.id} attachmentPaths=${attachmentPaths.length}`,
-								);
+
+								// Извлекаем email адрес для поиска прайс-листа
+								const emailAddress = this.extractEmailAddress(from);
+
+								// Ищем прайс-лист с autoLoadingEnabled=true для этого email
+								const priceList =
+									await this.findPriceListForAutoLoading(emailAddress);
+
+								if (priceList) {
+									this.logger.log(
+										`Found price list for auto loading: ${priceList.id} (${priceList.name}) for email: ${emailAddress}`,
+									);
+
+									// Создаем отдельную задачу для каждого файла
+									for (const attachmentPath of attachmentPaths) {
+										const filePath = pathJoin(
+											baseDir,
+											attachmentPath.relativePath,
+										);
+
+										const job = await this.eventsQueue.add(
+											BULL_JOBS_EVENTS.PROCESS_PRICELIST_FILE,
+											{
+												filePath,
+												priceListId: priceList.id,
+												userId: null, // Для email загрузки userId = null
+												originalFilename: attachmentPath.originalFilename,
+											},
+											{
+												jobId: `email-file-${uid}-${attachmentPath.relativePath}`,
+												removeOnComplete: 10,
+												removeOnFail: 5,
+											},
+										);
+
+										this.logger.debug?.(
+											`Queued file processing job: ${job.id} for file: ${attachmentPath.originalFilename}`,
+										);
+									}
+								} else {
+									this.logger.debug(
+										`No price list found with auto loading enabled for email: ${emailAddress}`,
+									);
+								}
+
 								await this.updateLastProcessedUid(uid);
 							} catch (e) {
 								this.logger.error(

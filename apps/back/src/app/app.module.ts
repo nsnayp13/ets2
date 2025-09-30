@@ -36,6 +36,8 @@ import { ClientResolver } from './api/clients/client.resolver';
 import { CompanyResolver } from './api/reports/company.resolver';
 import { AuthorSummaryLoaderService } from './services/author-summary-loader.service';
 import { PricelistResolver } from './api/pricelist/pricelist.resolver';
+import { PricelistFileController } from './api/pricelist/pricelist-file.controller';
+import { PricelistFileService } from './api/pricelist/pricelist-file.service';
 import { PrometheusModule } from './prometheus/prometheus.module';
 import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
 import { CompanyLoader } from './services/company.loader';
@@ -135,6 +137,9 @@ import { LeadController } from './api/orders/lead.controller';
 		BullModule.registerQueue({
 			name: BULL_QUEUES.ONE_S,
 		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.EMAIL_ATTACHMENTS,
+		}),
 		CacheModule.register(),
 	],
 	controllers: [
@@ -154,6 +159,7 @@ import { LeadController } from './api/orders/lead.controller';
 		WorkTimeController,
 		TelegramController,
 		LeadController,
+		PricelistFileController,
 	],
 	providers: [
 		AuthService,
@@ -180,6 +186,8 @@ import { LeadController } from './api/orders/lead.controller';
 		CompanyResolver,
 		AuthorSummaryLoaderService,
 		PricelistResolver,
+		PricelistFileController,
+		PricelistFileService,
 		CompanyLoader,
 		UserLoader,
 		AccountLoader,

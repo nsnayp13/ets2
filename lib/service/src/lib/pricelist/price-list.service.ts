@@ -3,9 +3,10 @@ import { EntityManager, EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { PriceListEntity } from './price-list.entity';
 import {
-	CreatePricelistInterface,
-	UpdatePricelistInterface,
-	BasePricelistInterface,
+	PriceListCreateType,
+	PriceListFields,
+	PriceListID,
+	PriceListUpdateType,
 } from './pricelist.interface';
 import { PartnerEntity } from '../department/partner.entity';
 import { PriceTypeEntity } from '../testEntity/price-type.entity';
@@ -27,7 +28,7 @@ export class PriceListService {
 		private readonly pricelistOdataService: PricelistOdataService,
 	) {}
 
-	async createPricelist(dto: CreatePricelistInterface): Promise<BasePricelistInterface> {
+	async createPricelist(dto: PriceListCreateType): Promise<PriceListFields> {
 		// Получаем партнера
 		const partner = await this.partnerRepository.findOne({ id: dto.partnerId });
 		if (!partner) {
@@ -99,7 +100,7 @@ export class PriceListService {
 		return this.mapToModel(priceList);
 	}
 
-	async updatePricelist(dto: UpdatePricelistInterface): Promise<BasePricelistInterface> {
+	async updatePricelist(dto: PriceListUpdateType): Promise<PriceListFields> {
 		// Получаем существующий прайс-лист
 		const priceList = await this.priceListRepository.findOne(
 			{ id: dto.id },
@@ -215,7 +216,7 @@ export class PriceListService {
 		);
 	}
 
-	private mapToModel(entity: PriceListEntity): BasePricelistInterface {
+	private mapToModel(entity: PriceListEntity): PriceListFields {
 		return {
 			id: entity.id,
 			dateCreate: entity.dateCreate?.toISOString(),
@@ -239,14 +240,14 @@ export class PriceListService {
 		};
 	}
 
-	async findAll(): Promise<BasePricelistInterface[]> {
+	async findAll(): Promise<PriceListFields[]> {
 		const priceLists = await this.priceListRepository.findAll({
 			populate: ['department', 'type', 'multiplicitySaleTemplate'],
 		});
 		return priceLists.map(pl => this.mapToModel(pl));
 	}
 
-	async findOne(id: number): Promise<BasePricelistInterface> {
+	async findOne(id: PriceListID): Promise<PriceListFields> {
 		const priceList = await this.priceListRepository.findOne(
 			{ id },
 			{ populate: ['department', 'type', 'multiplicitySaleTemplate'] },
@@ -257,7 +258,7 @@ export class PriceListService {
 		return this.mapToModel(priceList);
 	}
 
-	async createIn1C(id: number): Promise<BasePricelistInterface> {
+	async createIn1C(id: PriceListID): Promise<PriceListFields> {
 		// Получаем прайс-лист с партнером
 		const priceList = await this.priceListRepository.findOne(
 			{ id },

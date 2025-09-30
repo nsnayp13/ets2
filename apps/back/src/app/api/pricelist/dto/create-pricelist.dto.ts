@@ -1,26 +1,44 @@
 import { Field, InputType, Float, Int } from '@nestjs/graphql';
-import { IsString, IsNumber, IsOptional, Min } from 'class-validator';
+import { IsString, IsNumber, Min, IsOptional, IsBoolean, IsArray, IsEmail } from 'class-validator';
+import { PriceListCreateType } from '@ets/service';
 
 @InputType()
-export class CreatePricelistDto {
+export class CreatePricelistDto implements PriceListCreateType {
 	@Field(() => String)
 	@IsString()
-	name: string;
+	name!: string;
 
 	@Field(() => Float)
 	@IsNumber()
 	@Min(0)
-	coef: number;
+	coef!: number;
 
 	@Field(() => Int)
 	@IsNumber()
 	@Min(0)
-	deliveryDays: number;
+	deliveryDays!: number;
 
 	@Field(() => Int)
 	@IsNumber()
-	partnerId: number;
+	partnerId!: number;
 
+	@Field(() => String)
+	@IsString()
+	status!: string;
+
+	@Field(() => String)
+	@IsString()
+	currencyId!: string;
+
+	@Field(() => Int)
+	@IsNumber()
+	type!: number;
+
+	@Field(() => Int)
+	@IsNumber()
+	multiplicitySaleTemplateId!: number;
+
+	// Опциональные поля
 	@Field(() => Int, { nullable: true })
 	@IsOptional()
 	@IsNumber()
@@ -30,5 +48,42 @@ export class CreatePricelistDto {
 	@Field(() => String, { nullable: true })
 	@IsOptional()
 	@IsString()
-	status?: string;
+	priceCode1c?: string;
+
+	@Field(() => Boolean, { nullable: true })
+	@IsOptional()
+	@IsBoolean()
+	trusted?: boolean;
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsNumber()
+	deliveryProb?: number;
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsNumber()
+	deliveryProbId?: number;
+
+	@Field(() => String, { nullable: true })
+	@IsOptional()
+	@IsString()
+	minSum?: string;
+
+	// Auto loading поля
+	@Field(() => [String], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	@IsString({ each: true })
+	autoLoadingFormulas?: string[];
+
+	@Field(() => String, { nullable: true })
+	@IsOptional()
+	@IsEmail()
+	autoLoadingEmail?: string;
+
+	@Field(() => Boolean, { nullable: true })
+	@IsOptional()
+	@IsBoolean()
+	autoLoadingEnabled?: boolean;
 }

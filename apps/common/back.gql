@@ -434,6 +434,8 @@ type Partner {
   address: String
   email: String
   id: ID!
+  linkYaMap: String
+  linkYaNavi: String
   map: String
   shortName: String
   telephone: String

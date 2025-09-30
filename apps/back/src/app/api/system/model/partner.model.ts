@@ -31,4 +31,10 @@ export class Partner {
 
 	@Field({ nullable: true })
 	shortName?: string;
+
+	@Field({ nullable: true })
+	linkYaMap?: string;
+
+	@Field({ nullable: true })
+	linkYaNavi?: string;
 }

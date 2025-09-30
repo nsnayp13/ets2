@@ -1,11 +1,9 @@
 import { DepartmentService } from '@ets/service';
 import { Resolver, Query, Args, Int } from '@nestjs/graphql';
-import { UseGuards } from '@nestjs/common';
-import { AuthGuard } from '../../guards/auth.guard';
 import { Partner } from './model/partner.model';
 
 @Resolver(() => Partner)
-@UseGuards(AuthGuard)
+//@UseGuards(AuthGuard)
 export class PartnerResolver {
 	constructor(private readonly departmentService: DepartmentService) {}
 

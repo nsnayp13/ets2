@@ -54,4 +54,10 @@ export class PartnerEntity {
 
 	@Property({ length: 100, nullable: true, fieldName: 'idref_1c', columnType: 'uuid' })
 	uid1c: string | null;
+
+	@Property({ nullable: true })
+	linkYaMap?: string;
+
+	@Property({ nullable: true })
+	linkYaNavi?: string;
 }

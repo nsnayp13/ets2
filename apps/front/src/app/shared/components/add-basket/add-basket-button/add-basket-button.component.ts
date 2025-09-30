@@ -27,7 +27,7 @@ export class AddBasketButtonComponent {
 
 	// Класс кнопки (без цветового класса, цвет задаётся по isAdded)
 	buttonClass = computed(
-		() => `w-8 h-8 flex items-center justify-center rounded-r btn-${this.size}`,
+		() => `w-8 h-6 flex items-center justify-center rounded-r btn-${this.size}`,
 	);
 
 	onClick() {

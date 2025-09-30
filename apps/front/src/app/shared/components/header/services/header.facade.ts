@@ -1,13 +1,18 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, computed } from '@angular/core';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { OffersStore } from '../../../signal-store/offers.signal-store';
-import { OemUrlService } from '../../../../pages/site/offers-page/services/oem-url.service';
+import { GetDataFromUrlService } from './get-data-from-url.service';
 
 @Injectable({ providedIn: 'root' })
 export class HeaderFacade {
 	private readonly notificationToastService = inject(NotificationToastService);
 	private readonly offersStore = inject(OffersStore);
-	private readonly oemUrlService = inject(OemUrlService);
+	private readonly getDataFromUrlService = inject(GetDataFromUrlService);
+
+	// Реактивный OEM из URL
+	public readonly oemFromUrl = computed(() =>
+		this.getDataFromUrlService.extractFromUrl(/\/offers\/[^/]+\/([^/#?]+)/, 1),
+	);
 
 	/**
 	 * Показать предупреждение о необходимости выполнить поиск
@@ -23,7 +28,7 @@ export class HeaderFacade {
 	 * Выполнить поиск по OEM, извлеченному из URL, иначе показать тост
 	 */
 	searchFromUrl(): void {
-		const oemCode = this.oemUrlService.extractOemCodeFromUrl();
+		const oemCode = this.oemFromUrl();
 		if (oemCode) {
 			this.offersStore.searchByOem(oemCode);
 			return;

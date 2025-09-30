@@ -7,13 +7,11 @@
 	<ng-template #tab let-item>{{ item.title }}</ng-template>
 	<ng-template #tabContent let-item>
 		<ng-container *ngIf="item.title === 'Предложения'; else defaultTabContent">
-			<div class="offers-tab-content rounded-lg" data-tab="Предложения">
+			<div class="offers-tab-content rounded-md" data-tab="Предложения">
 				<div class="offers-tab-row flex w-full mt-2">
 					<!-- Левая панель: desktop всегда видна, mobile — скрыта -->
 					<div
-						class="bg-white shadow-md z-10 h-full transition-transform
-            duration-300 ease-in-out w-[320px] min-w-[220px] max-w-[380px] flex-shrink-0
-            hidden md:block rounded-md mr-2"
+						class="bg-white shadow-md z-10 h-full transition-transform duration-300 ease-in-out w-[320px] min-w-[220px] max-w-[380px] flex-shrink-0 hidden md:block rounded-md mr-2"
 					>
 						<ng-container *ngIf="offersSig().productOffer as productOffer">
 							<ets-offers-left-panel
@@ -26,18 +24,18 @@
 
 					<!-- Левая панель для мобильной версии (выезжающая) -->
 					<div
-						class="mobile-panel-overlay z-100 md:hidden rounded-lg"
+						class="mobile-panel-overlay z-100 md:hidden rounded-md"
 						*ngIf="showLeftPanelMobile"
 						(click)="toggleLeftPanelMobile()"
 					>
 						<div
-							class="mobile-panel-content rounded-lg"
+							class="mobile-panel-content rounded-md"
 							(click)="$event.stopPropagation()"
 						>
 							<lib-custom-scroll
 								[maxHeight]="'calc(100vh - 100px)'"
 								[direction]="'vertical'"
-								class="rounded-lg"
+								class="rounded-md"
 							>
 								<ng-container *ngIf="offersSig().productOffer as productOffer">
 									<ets-offers-left-panel
@@ -63,9 +61,11 @@
 					<div
 						class="relative offers-tab-col offers-tab-col--right flex-1 w-full rounded-md"
 					>
+						<div class="text-sm text-black-500 bg-gray-500 p-1 rounded-md mb-2">
+							{{ dataFromUrl()[2] }} {{ dataFromUrl()[1] }}
+						</div>
 
-          <div class="text-sm text-black-500 bg-gray-500 p-2 rounded-lg mb-2">{{ oemCodeAndBrand() }}</div>
-
+						<!-- TODO: протестировать -->
 						<!-- Иконка для открытия/закрытия левой панели на мобильной версии нужна ли ??? протестировать -->
 						<button
 							*ngIf="!showLeftPanelMobile"
@@ -77,7 +77,7 @@
 						</button>
 
 						<!-- Передаем данные через input -->
-						<div class="rounded-lg overflow-hidden">
+						<div class="rounded-md overflow-hidden">
 							<ets-offers-list
 								*ngIf="offersSig().productOffer as productOffer"
 								[offers]="productOffer.offers"
@@ -89,7 +89,7 @@
 			</div>
 		</ng-container>
 		<ng-template #defaultTabContent>
-			<div class="p-4 text-gray-700 rounded-lg bg-gray-50 mt-2">
+			<div class="p-4 text-gray-700 rounded-md bg-gray-50 mt-2">
 				<h3 class="text-lg font-bold mb-4">{{ item.title }}</h3>
 				<p class="mb-4">{{ item.content }}</p>
 			</div>

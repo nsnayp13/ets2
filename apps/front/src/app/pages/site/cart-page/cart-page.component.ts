@@ -15,7 +15,7 @@ import { CartPageFacade } from './cart-page.facade';
 export class CartPageComponent implements OnDestroy {
 	readonly facade = inject(CartPageFacade);
 
-	sidebarWidth = '400px';
+	sidebarWidth = '320px';
 
 	get basketActiveId() {
 		return this.facade.basketActiveId;

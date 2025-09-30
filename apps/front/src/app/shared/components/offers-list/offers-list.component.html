@@ -45,7 +45,7 @@
 			*ngFor="let group of visibleGroups(); trackBy: trackByGroup; let groupIndex = index"
 		>
 			<!-- Заголовок группы -->
-			<div class="group-header bg-gray-100 p-2 mb-2 rounded">
+			<div class="group-header bg-gray-100 p-2 mb-2">
 				<div class="flex justify-between items-center">
 					<h3 class="text-sm font-semibold text-gray-700">
 						Группа товара ID: {{ group.productId }} ({{ group.offers.length }} из

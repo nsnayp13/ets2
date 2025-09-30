@@ -8,13 +8,13 @@
 		(input)="onChange($event)"
 		[ngClass]="getClasses()"
 		#input
-		class="border p-2 w-full rounded focus:ring-0 focus:ring-blue-500"
+		class="border p-2 w-full rounded-md focus:ring-0 focus:ring-blue-500"
 	/>
 
 	@if (isOptionsVisible) {
 		<div
 			#searchContainer
-			class="search-result absolute w-full bg-white shadow-md rounded mt-1 z-10"
+			class="search-result absolute w-full bg-white shadow-md rounded-md mt-1 z-10"
 			*ngIf="items"
 		>
 			<ng-container *ngIf="customTemplate; else defaultTemplate">

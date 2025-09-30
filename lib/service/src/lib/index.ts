@@ -286,3 +286,6 @@ export * from './graphql/decorators/preloadable.decorator';
 export * from './utils/number-format.utils';
 
 export * from './product/stock/product-stock.service';
+
+export * as OdataKA from './odata/odata_ka/StandardOdataModel';
+export * as OdataAlfa from './odata/odata_alfa/StandardOdataModel';

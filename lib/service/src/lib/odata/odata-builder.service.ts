@@ -47,6 +47,7 @@ export enum ODATA_REPO_ALFA {
 	Catalog_Контрагенты = 'Catalog_Контрагенты',
 	Catalog_ВидыЦен = 'Catalog_ВидыЦен',
 	Catalog_Партнеры = 'Catalog_Партнеры',
+	Catalog_ПрайсЛистыКонтрагентов = 'Catalog_ПрайсЛистыКонтрагентов',
 }
 
 // Базовый класс (не используется напрямую)

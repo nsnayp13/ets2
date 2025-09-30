@@ -21,6 +21,7 @@ import {
 	EmailUploadInformationEntity,
 	PriceListEntity,
 	calculateEmailUploadPriceWithMarkup,
+	parseQuantity,
 } from '@ets/service';
 import { NasFilePreviewService } from './nas-file-preview.service';
 
@@ -375,7 +376,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			);
 
 			const validRowsStrict = nonEmptyRows.filter(
-				r => toNumber(r[indexes.qty]) > 0 && toNumber(r[indexes.price]) > 0,
+				r => parseQuantity(String(r[indexes.qty])) > 0 && toNumber(r[indexes.price]) > 0,
 			);
 
 			const validRows = validRowsStrict;
@@ -393,7 +394,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			const mapped = validRows.map(r => ({
 				brand_code: this.normalizeBrand(String(r[indexes.brand]).trim()),
 				oem_code: this.normalizeOem(String(r[indexes.article]).trim()),
-				qty: toNumber(r[indexes.qty]),
+				qty: parseQuantity(String(r[indexes.qty])),
 				price: toNumber(r[indexes.price]),
 				name: String(r[indexes.name]).trim(),
 			}));
@@ -403,7 +404,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				article: String(r[indexes.article]).trim(),
 				brand: String(r[indexes.brand]).trim(),
 				name: String(r[indexes.name]).trim(),
-				qty: toNumber(r[indexes.qty]),
+				qty: parseQuantity(String(r[indexes.qty])),
 				price: toNumber(r[indexes.price]),
 			}));
 

@@ -90,7 +90,7 @@ export function calculatePriceWithMarkup(originalPrice: number, formulas: string
 	// Ищем первую подходящую формулу
 	for (const formula of parsedFormulas) {
 		if (evaluateCondition(formula.condition, originalPrice)) {
-			return originalPrice * formula.multiplier;
+			return Math.round(originalPrice * formula.multiplier);
 		}
 	}
 
@@ -113,4 +113,36 @@ export function calculateEmailUploadPriceWithMarkup(
 	}
 
 	return calculatePriceWithMarkup(originalPrice, pricelist.autoLoadingFormulas);
+}
+
+/**
+ * Парсит количество из строки, извлекая числовое значение
+ * Обрабатывает случаи вида ">10", "10+", "10", "10.5" и т.д.
+ * @param quantityString - строка с количеством
+ * @returns числовое значение количества или 0 если не удалось распарсить
+ */
+export function parseQuantity(quantityString: string): number {
+	if (!quantityString || typeof quantityString !== 'string') {
+		return 0;
+	}
+
+	// Убираем пробелы и приводим к нижнему регистру
+	const cleanString = quantityString.trim().toLowerCase();
+
+	// Извлекаем число из строки, игнорируя префиксы и суффиксы
+	const numberMatch = cleanString.match(/(\d+(?:\.\d+)?)/);
+
+	if (!numberMatch) {
+		return 0;
+	}
+
+	const number = parseFloat(numberMatch[1]);
+
+	// Проверяем, что число валидно
+	if (isNaN(number) || !isFinite(number)) {
+		return 0;
+	}
+
+	// Возвращаем целое число (округляем вниз для случаев типа "10.5")
+	return Math.floor(number);
 }

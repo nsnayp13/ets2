@@ -214,7 +214,7 @@ export type DepartmentModel = {
   title?: Maybe<Scalars['String']['output']>;
 };
 
-/** Field to group sales by */
+/** Поля для группировки отчетов */
 export enum GroupBy {
   Author = 'AUTHOR',
   Brand = 'BRAND',
@@ -522,6 +522,8 @@ export type Partner = {
   address?: Maybe<Scalars['String']['output']>;
   email?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
+  linkYaMap?: Maybe<Scalars['String']['output']>;
+  linkYaNavi?: Maybe<Scalars['String']['output']>;
   map?: Maybe<Scalars['String']['output']>;
   shortName?: Maybe<Scalars['String']['output']>;
   telephone?: Maybe<Scalars['String']['output']>;

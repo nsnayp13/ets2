@@ -1247,6 +1247,20 @@
         ]
       }
     },
+    "/api/event/ka": {
+      "post": {
+        "operationId": "EventController_ka",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/worktime/addMinutes": {
       "get": {
         "description": "Добавляет указанное количество рабочих минут к дате с учетом рабочих дней, праздников и часовых поясов",
@@ -2046,7 +2060,8 @@
               "call",
               "account",
               "hit",
-              "order"
+              "order",
+              "oneS"
             ],
             "description": "Домен события"
           },

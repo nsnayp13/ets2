@@ -25,8 +25,8 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 	private consecutiveOversizedErrors = 0;
 
 	// Ограничения для предотвращения переполнения памяти
-	private readonly MAX_MESSAGE_SIZE = 50 * 1024 * 1024; // 50MB
-	private readonly MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024; // 10MB
+	private readonly MAX_MESSAGE_SIZE = 333 * 1024 * 1024; // n * 1024 * 1024 = n MB
+	private readonly MAX_ATTACHMENT_SIZE = 80 * 1024 * 1024; // n * 1024 * 1024 = n MB
 	private readonly MAX_ATTACHMENTS_PER_MESSAGE = 50;
 
 	constructor(
@@ -36,8 +36,6 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 	) {}
 
 	async onModuleInit(): Promise<void> {
-		// Дождёмся готовности подключения к Redis для очереди событий,
-		// чтобы исключить ошибки добавления задач при старте
 		try {
 			await (this.eventsQueue as any).waitUntilReady?.();
 		} catch (e) {

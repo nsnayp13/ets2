@@ -106,7 +106,7 @@ export class AvitoService implements OnApplicationBootstrap {
 	@CreateRequestContext()
 	async makeFile() {
 		const BATCH_SIZE = 100;
-		const locations = await this.locationsRepo.findAll();
+		const locations = await this.locationsRepo.find(1000);
 
 		const fileName = `nas/avito0.csv`;
 

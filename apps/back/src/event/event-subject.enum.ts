@@ -3,4 +3,5 @@ export enum EventSubject {
 	Account = 'account',
 	Hit = 'hit',
 	Order = 'order',
+	OneS = 'oneS',
 }

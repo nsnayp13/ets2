@@ -16,7 +16,13 @@ import {
 import { ChatGptColumnDetectorService, ColumnIndexes } from './chatgpt-column-detector.service';
 import { randomUUID } from 'crypto';
 import { CreateRequestContext } from '@mikro-orm/postgresql';
-import { EmailUploadStatus, EmailUploadInformationEntity, PriceListEntity } from '@ets/service';
+import {
+	EmailUploadStatus,
+	EmailUploadInformationEntity,
+	PriceListEntity,
+	calculateEmailUploadPriceWithMarkup,
+	parseQuantity,
+} from '@ets/service';
 import { NasFilePreviewService } from './nas-file-preview.service';
 
 type AttachmentDto = {
@@ -138,6 +144,53 @@ export class EmailAttachmentProcessor extends WorkerHost {
 
 		// Если ничего не найдено, возвращаем исходную строку
 		return trimmed;
+	}
+
+	/**
+	 * Обновляет поле priceWithMarkup для вставленных записей на основе формул прайс-листа
+	 * @param inserted - массив вставленных записей с id и price
+	 * @param pricelist - прайс-лист с формулами
+	 */
+	private async updatePriceWithMarkup(
+		inserted: Array<{ id: number; price: number }>,
+		pricelist: PriceListEntity,
+	): Promise<void> {
+		try {
+			// Вычисляем priceWithMarkup для каждой записи
+			const updates: Array<{ id: number; priceWithMarkup: number }> = [];
+
+			for (const record of inserted) {
+				const priceWithMarkup = calculateEmailUploadPriceWithMarkup(
+					record.price,
+					pricelist,
+				);
+				if (priceWithMarkup !== null) {
+					updates.push({
+						id: record.id,
+						priceWithMarkup,
+					});
+				}
+			}
+
+			// Выполняем batch update для всех записей с вычисленными наценками
+			if (updates.length > 0) {
+				const updatePromises = updates.map(update =>
+					this.em.nativeUpdate(
+						'public.email_upload',
+						{ id: update.id },
+						{ price_with_markup: update.priceWithMarkup },
+					),
+				);
+
+				await Promise.all(updatePromises);
+
+				this.logger.log(
+					`Updated priceWithMarkup for ${updates.length} records in email upload`,
+				);
+			}
+		} catch (error) {
+			this.logger.error(`Error updating priceWithMarkup: ${error}`);
+		}
 	}
 
 	@CreateRequestContext()
@@ -323,7 +376,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			);
 
 			const validRowsStrict = nonEmptyRows.filter(
-				r => toNumber(r[indexes.qty]) > 0 && toNumber(r[indexes.price]) > 0,
+				r => parseQuantity(String(r[indexes.qty])) > 0 && toNumber(r[indexes.price]) > 0,
 			);
 
 			const validRows = validRowsStrict;
@@ -341,7 +394,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			const mapped = validRows.map(r => ({
 				brand_code: this.normalizeBrand(String(r[indexes.brand]).trim()),
 				oem_code: this.normalizeOem(String(r[indexes.article]).trim()),
-				qty: toNumber(r[indexes.qty]),
+				qty: parseQuantity(String(r[indexes.qty])),
 				price: toNumber(r[indexes.price]),
 				name: String(r[indexes.name]).trim(),
 			}));
@@ -351,7 +404,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				article: String(r[indexes.article]).trim(),
 				brand: String(r[indexes.brand]).trim(),
 				name: String(r[indexes.name]).trim(),
-				qty: toNumber(r[indexes.qty]),
+				qty: parseQuantity(String(r[indexes.qty])),
 				price: toNumber(r[indexes.price]),
 			}));
 
@@ -409,10 +462,11 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				batch as (
 					select row_number() over () as idx, brand_code, oem_code, qty, price, name from payload
 				)
-				insert into public.email_upload (qty, price, name, email_upload_information_id, product_id)
+				insert into public.email_upload (qty, price, price_with_markup, name, email_upload_information_id, product_id)
 				select distinct on (b.idx)
 					coalesce(floor(b.qty), 0)::bigint,
 					coalesce(b.price, 0::numeric),
+					null, -- price_with_markup будет заполнено позже
 					b.name,
 					${infoEntity.id},
 					p.id
@@ -423,15 +477,21 @@ export class EmailAttachmentProcessor extends WorkerHost {
 					and regexp_replace(upper(p.oem), '[^0-9A-ZА-ЯЁ]', '', 'g') = b.oem_code
 				where p.id is not null
 				order by b.idx, p.id
-				returning product_id`;
+				returning id, price`;
 
 				if (mapped.length > 0) {
 					const inserted = (await this.em
 						.getConnection()
 						.execute(insertSql, [JSON.stringify(mapped)])) as Array<{
-						product_id: number | null;
+						id: number;
+						price: number;
 					}>;
-					matchedRows = inserted.filter(r => r.product_id != null).length;
+					matchedRows = inserted.length;
+
+					// Вычисляем и обновляем priceWithMarkup для вставленных записей
+					if (inserted.length > 0 && infoEntity.pricelist) {
+						await this.updatePriceWithMarkup(inserted, infoEntity.pricelist);
+					}
 				}
 
 				// Если совпадений 0 и индексы пришли от ChatGPT — сделаем до 4 дополнительных попыток

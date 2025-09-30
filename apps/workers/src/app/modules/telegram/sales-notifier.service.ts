@@ -20,7 +20,7 @@ interface ManagerRecipient {
 @Injectable()
 export class SalesNotifierService {
 	private readonly logger = new Logger(SalesNotifierService.name);
-	private readonly targetHour = 17;
+	private readonly targetHour = 13;
 	private readonly targetMinute = 40;
 	private alreadySentKeys = new Set<string>();
 
@@ -36,6 +36,12 @@ export class SalesNotifierService {
 	@CreateRequestContext()
 	async tick(): Promise<void> {
 		try {
+			const nowMoscow = new Date();
+			this.logger.debug(`Cron tick at Moscow time: ${nowMoscow.toISOString()}`);
+
+			// Очищаем старые ключи в начале каждого тика
+			this.cleanupSentKeys();
+
 			const recipients = await this.getManagerRecipients();
 			const ropRecipients = await this.getRopRecipients();
 			this.logger.log(
@@ -46,45 +52,79 @@ export class SalesNotifierService {
 				return;
 			}
 
-			// Текущее московское время (процесс запускается в TZ=Europe/Moscow)
-			const nowMoscow = new Date();
+			let sentCount = 0;
 
+			// Обрабатываем менеджеров
 			for (const recipient of recipients) {
-				const localNow = this.addHours(nowMoscow, recipient.timezoneOffsetHours);
-				if (!this.isWorkingDayLocal(localNow)) continue;
-
-				if (
-					localNow.getHours() === this.targetHour &&
-					localNow.getMinutes() === this.targetMinute
-				) {
-					const key = `m:${recipient.user.id}:${this.formatDateKey(localNow)}`;
-					if (this.alreadySentKeys.has(key)) continue;
-
-					await this.sendDailySales(recipient);
-					this.alreadySentKeys.add(key);
-					this.cleanupSentKeys();
+				if (await this.shouldSendNow(recipient, 'manager')) {
+					try {
+						await this.sendDailySales(recipient);
+						sentCount++;
+					} catch (error) {
+						this.logger.error(
+							`Failed to send daily sales to manager ${recipient.user.id}:`,
+							error,
+						);
+					}
 				}
 			}
 
+			// Обрабатываем РОПов
 			for (const recipient of ropRecipients) {
-				const localNow = this.addHours(nowMoscow, recipient.timezoneOffsetHours);
-				if (!this.isWorkingDayLocal(localNow)) continue;
-
-				if (
-					localNow.getHours() === this.targetHour &&
-					localNow.getMinutes() === this.targetMinute
-				) {
-					const key = `r:${recipient.user.id}:${this.formatDateKey(localNow)}`;
-					if (this.alreadySentKeys.has(key)) continue;
-
-					await this.sendRopQuarterSales(recipient);
-					this.alreadySentKeys.add(key);
-					this.cleanupSentKeys();
+				if (await this.shouldSendNow(recipient, 'rop')) {
+					try {
+						// Получаем подчиненных один раз
+						const subordinates = await this.userRepo.findSubordinatesByHeadUserId(
+							recipient.user.id,
+						);
+						await this.sendRopQuarterSales(recipient, subordinates);
+						sentCount++;
+					} catch (error) {
+						this.logger.error(
+							`Failed to send ROP sales to user ${recipient.user.id}:`,
+							error,
+						);
+					}
 				}
 			}
-		} catch (e) {
-			this.logger.error('Cron tick failed', e as Error);
+
+			if (sentCount > 0) {
+				this.logger.log(`Successfully sent ${sentCount} notifications`);
+			}
+		} catch (error) {
+			this.logger.error('Cron tick failed:', error);
 		}
+	}
+
+	private async shouldSendNow(
+		recipient: ManagerRecipient,
+		type: 'manager' | 'rop',
+	): Promise<boolean> {
+		const nowMoscow = new Date();
+		const localNow = this.addHours(nowMoscow, recipient.timezoneOffsetHours);
+
+		// Проверяем рабочий день
+		if (!this.isWorkingDayLocal(localNow)) {
+			return false;
+		}
+
+		// Проверяем время
+		if (
+			localNow.getHours() !== this.targetHour ||
+			localNow.getMinutes() !== this.targetMinute
+		) {
+			return false;
+		}
+
+		// Проверяем, не отправляли ли уже сегодня
+		const key = `${type[0]}:${recipient.user.id}:${this.formatDateKey(localNow)}`;
+		if (this.alreadySentKeys.has(key)) {
+			this.logger.debug(`Notification already sent today for ${type} ${recipient.user.id}`);
+			return false;
+		}
+
+		this.alreadySentKeys.add(key);
+		return true;
 	}
 
 	private cleanupSentKeys(): void {
@@ -165,46 +205,73 @@ export class SalesNotifierService {
 	}
 
 	private async getRopRecipients(): Promise<ManagerRecipient[]> {
-		// РОПы — пользователи, у которых есть роль c точным именем 'rop'
-		const ropUserRoles = await this.em.find(
-			UserRoleEntity,
-			{ role: { name: 'rop', module: { id: 5 } } },
-			{ populate: ['user', 'user.partner', 'role', 'role.module'] },
-		);
+		try {
+			const ropUsers = await this.userRepo.findUsersByRoleName('rop');
 
-		const ropUserIds = Array.from(new Set(ropUserRoles.map(ur => ur.user.id)));
-		this.logger.log(`ROPs found by role=name 'rop': ${ropUserIds.length}`);
-		if (ropUserIds.length === 0) return [];
+			this.logger.log(`ROP users found: ${ropUsers.length}`);
 
-		const tgLinks = await this.em.find(
-			UserTgEntity,
-			{ user: { id: { $in: ropUserIds } }, tgid: { $ne: null } },
-			{ populate: ['user', 'user.partner'] },
-		);
-		this.logger.log(`ROP tg links (with chat): ${tgLinks.length}`);
+			if (ropUsers.length === 0) {
+				return [];
+			}
 
-		// Оставляем только тех РОПов, у кого есть подчинённые по дереву подразделений
-		const recipients: ManagerRecipient[] = [];
-		let withSubsCount = 0;
-		for (const link of tgLinks) {
-			const chatIdRaw = link.tgid;
-			if (!chatIdRaw) continue;
-			const chatId = Number(chatIdRaw);
-			if (!Number.isFinite(chatId)) continue;
+			const ropUserIds = ropUsers.map(user => user.id);
+			const tgLinks = await this.em.find(
+				UserTgEntity,
+				{ user: { id: { $in: ropUserIds } }, tgid: { $ne: null } },
+				{ populate: ['user', 'user.partner'] },
+			);
 
-			const user = link.user;
-			if (!user) continue;
+			this.logger.log(`ROP telegram links found: ${tgLinks.length}`);
 
-			const subordinates = await this.userRepo.findSubordinatesByHeadUserId(user.id);
-			if (!subordinates.length) continue;
-			withSubsCount++;
+			const recipients: ManagerRecipient[] = [];
+			let withSubordinatesCount = 0;
 
-			const tz = user.partner?.timezone ?? 0;
-			recipients.push({ user, telegramChatId: chatId, timezoneOffsetHours: tz });
+			for (const link of tgLinks) {
+				if (!link.tgid || !link.user) continue;
+
+				const chatId = Number(link.tgid);
+				if (!Number.isFinite(chatId)) {
+					this.logger.warn(
+						`Invalid telegram chat ID: ${link.tgid} for ROP user ${link.user.id}`,
+					);
+					continue;
+				}
+
+				try {
+					// Проверяем, есть ли у РОПа подчиненные
+					const subordinates = await this.userRepo.findSubordinatesByHeadUserId(
+						link.user.id,
+					);
+
+					if (subordinates.length > 0) {
+						withSubordinatesCount++;
+						const tz = link.user.partner?.timezone ?? 0;
+						recipients.push({
+							user: link.user,
+							telegramChatId: chatId,
+							timezoneOffsetHours: tz,
+						});
+						this.logger.log(
+							`ROP ${link.user.id} has ${subordinates.length} subordinates`,
+						);
+					} else {
+						this.logger.log(`ROP ${link.user.id} has no subordinates, skipping`);
+					}
+				} catch (error) {
+					this.logger.error(
+						`Error checking subordinates for ROP ${link.user.id}:`,
+						error,
+					);
+					continue;
+				}
+			}
+
+			this.logger.log(`ROP recipients with subordinates: ${withSubordinatesCount}`);
+			return recipients;
+		} catch (error) {
+			this.logger.error('Error getting ROP recipients:', error);
+			return [];
 		}
-
-		this.logger.log(`ROP recipients (have subordinates): ${withSubsCount}`);
-		return recipients;
 	}
 
 	private formatCurrencyRub(amount: number): string {
@@ -324,9 +391,11 @@ export class SalesNotifierService {
 		});
 	}
 
-	private async sendRopQuarterSales(recipient: ManagerRecipient): Promise<void> {
-		// Собираем всех подчинённых РОПа по дереву подразделений
-		const subordinates = await this.userRepo.findSubordinatesByHeadUserId(recipient.user.id);
+	private async sendRopQuarterSales(
+		recipient: ManagerRecipient,
+		subordinates: UserEntity[],
+	): Promise<void> {
+		// Используем переданных подчинённых
 		if (subordinates.length === 0) return;
 		const authorIds = subordinates.map(u => u.id);
 

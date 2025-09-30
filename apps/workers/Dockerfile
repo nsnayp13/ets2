@@ -42,10 +42,12 @@ ENV NODE_ENV=production
 EXPOSE 3030
 
 # Команда запуска
-# CMD ["node", "dist/main.js"]
+CMD ["node", "dist/main.js"]
 
 # Команды на сборку, теггирование latest и публикацию на registry.gitlab
 # 1. Сначала соберите приложение локально: yarn nx build workers --configuration=production
 # 2. Затем соберите Docker образ: docker build -f apps/workers/Dockerfile -t ets-workers:latest .
 # 3. Теггирование: docker tag ets-workers:latest registry.gitlab.com/nikaglichev/ets/ets-workers:latest
 # 4. Публикация: docker push registry.gitlab.com/nikaglichev/ets/ets-workers:latest
+#sudo systemctl restart k3s-agent
+

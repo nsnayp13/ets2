@@ -36,6 +36,14 @@ async function bootstrap() {
 
 function parseWorkerFlags(): string[] | undefined {
 	// Сначала проверяем переменные окружения
+	console.log('🔍 Отладка переменных окружения:');
+	console.log('WORKER_QUEUES:', process.env.WORKER_QUEUES);
+	console.log('NODE_ENV:', process.env.NODE_ENV);
+	console.log(
+		'Все env:',
+		Object.keys(process.env).filter(key => key.includes('WORKER')),
+	);
+
 	const envQueues = process.env.WORKER_QUEUES;
 	if (envQueues) {
 		const modules = envQueues.split(',').map(q => q.trim());

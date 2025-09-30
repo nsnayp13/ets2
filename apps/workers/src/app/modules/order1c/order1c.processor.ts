@@ -8,6 +8,7 @@ import {
 	OfferEntity,
 	DiscountBrandEntity,
 	ContractorEntity,
+	Product1cEntity,
 } from '@ets/service';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
@@ -89,6 +90,11 @@ export class Order1cProcessor extends WorkerHost {
 		if (!contractor) {
 			contractor = (await this.contractorRepository.findByAccount(account))[0];
 		}
+		if (!contractor.uid1c) {
+			throw new Error(
+				`Контрагента ${contractor.id} нет ни в альфе ни в КА. В базе есть а гуида нет.`,
+			);
+		}
 
 		await this.em.populate(contractor, ['type']);
 
@@ -98,6 +104,7 @@ export class Order1cProcessor extends WorkerHost {
 		// const GuidContractor = 'e1ee0c8f-99fd-11e7-80d4-00155d0a0c03'
 
 		// TODO: Только для случаев когда у нас в бд и Альфе контрагент есть и не понятно есть ли он в КА
+
 		let contractorData = await this.findContractorOdata(contractor);
 		if (!contractorData && !contractorData?.Ref_Key) {
 			this.createContractorWithPartner(contractor);
@@ -267,18 +274,27 @@ export class Order1cProcessor extends WorkerHost {
 		return send.Ref_Key;
 	}
 
+	// ИП -2, ЮР-1, физ -3
+
 	async createContractor(contractor: ContractorEntity, partnerGuid: string) {
 		const data: Partial<Catalog_Контрагенты> = {
 			Ref_Key: contractor.uid1c,
-			НаименованиеПолное: contractor.title,
+			Description: contractor.title,
+			НаименованиеПолное: contractor.fullName,
 			НалоговыйНомер: contractor.code1c,
+			КодАльфа: contractor.code1c,
 			ЮридическоеФизическоеЛицо:
-				contractor.type.id === 1 ? 'ФизическоеЛицо' : 'ЮридическоеЛицо',
+				contractor.type.id === 1 ? 'ЮридическоеЛицо' : 'ФизическоеЛицо',
 			ИНН: contractor.inn,
 			КПП: contractor.kpp,
 
 			Партнер_Key: partnerGuid,
-			ЮрФизЛицо: contractor.type.id === 1 ? 'ФизЛицо' : 'ЮрЛицо',
+			ЮрФизЛицо:
+				contractor.type.id === 1
+					? 'ЮрЛицо'
+					: contractor.type.id === 2
+						? 'ИндивидуальныйПредприниматель'
+						: 'ФизЛицо',
 		};
 		const send = await this.odataBuilderService
 			.getRepository<Catalog_Контрагенты>(ODATA_REPO.Catalog_Контрагенты)
@@ -316,9 +332,17 @@ export class Order1cProcessor extends WorkerHost {
 				.getRepository<Catalog_Номенклатура>(ODATA_REPO.Catalog_Номенклатура)
 				.create(productData);
 
+			if (send.Ref_Key) {
+				const product = offer.product;
+				const product1c = new Product1cEntity();
+				product1c.product = product;
+				product1c.idref1c = send.Ref_Key;
+				await this.em.persistAndFlush(product1c);
+			}
+
 			return send.Ref_Key;
 		} else {
-			throw new Error(`${offer.product.brand.code} has no idrref`);
+			throw new Error(`Brand ${offer.product.brand.code} has no idrref`);
 		}
 	}
 

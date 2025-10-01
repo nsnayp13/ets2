@@ -7,6 +7,7 @@ import { CoreConfig, Environments } from '@ets/config';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import basicAuth from 'express-basic-auth';
+import express from 'express';
 import { AppModule } from './app/app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { writeFileSync } from 'fs';
@@ -15,9 +16,16 @@ import { GraphQLContextInterceptor } from './app/graphql-context.interceptor';
 process.env.TZ = 'Europe/Moscow';
 
 async function bootstrap() {
-	const app = await NestFactory.create(AppModule);
+	const app = await NestFactory.create(AppModule, {
+		bodyParser: true,
+		rawBody: true,
+	});
 
 	const coreConfig = app.get<CoreConfig>(CoreConfig);
+
+	// Увеличиваем лимиты для body parser
+	app.use(express.json({ limit: '5mb' }));
+	app.use(express.urlencoded({ limit: '5mb', extended: true }));
 
 	const allowedOrigins = [
 		'https://etsgroup.ru',

@@ -414,7 +414,7 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 												fromAddress: emailAddress, // Передаем извлеченный email адрес
 											},
 											{
-												jobId: `email-file-${uid}-${attachmentPath.relativePath}`,
+												jobId: `email-uid-${uid}`,
 											},
 										);
 

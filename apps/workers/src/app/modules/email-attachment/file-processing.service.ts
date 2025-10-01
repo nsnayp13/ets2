@@ -124,7 +124,49 @@ export class FileProcessingService {
 	}
 
 	/**
+	 * Парсит формулу прайс-листа в объект с условием и множителем
+	 * @param formula - строка формулы вида "price<8000&&price*1.15"
+	 * @returns объект с условием и множителем или null если формула невалидна
+	 */
+	private parsePriceFormula(formula: string): { condition: string; multiplier: number } | null {
+		try {
+			const cleanFormula = formula.trim();
+
+			// Ищем последний && - разделитель между условием и выражением с множителем
+			const lastAndIndex = cleanFormula.lastIndexOf('&&');
+			if (lastAndIndex === -1) {
+				return null;
+			}
+
+			// Условие - всё до последнего &&
+			const condition = cleanFormula.substring(0, lastAndIndex).trim();
+
+			// Выражение с множителем - всё после последнего &&
+			const multiplierExpression = cleanFormula.substring(lastAndIndex + 2).trim();
+
+			// Извлекаем множитель из выражения типа "price*1.15"
+			const multiplyIndex = multiplierExpression.lastIndexOf('*');
+			if (multiplyIndex === -1) {
+				return null;
+			}
+
+			const multiplierPart = multiplierExpression.substring(multiplyIndex + 1);
+			const multiplier = parseFloat(multiplierPart);
+
+			if (isNaN(multiplier) || multiplier <= 0) {
+				return null;
+			}
+
+			return { condition, multiplier };
+		} catch (error) {
+			this.logger.error(`Error parsing price formula: ${formula}`, error);
+			return null;
+		}
+	}
+
+	/**
 	 * Обновляет поле priceWithMarkup для вставленных записей на основе формул прайс-листа
+	 * @deprecated Теперь price_with_markup вычисляется сразу при INSERT
 	 */
 	private async updatePriceWithMarkup(
 		inserted: Array<{ id: number; price: number }>,
@@ -469,33 +511,57 @@ export class FileProcessingService {
 
 				let matchedRows = 0;
 
-				// SQL-запрос для вставки данных в email_upload
+				// Строим SQL CASE для вычисления price_with_markup на основе формул прайс-листа
+				let priceMarkupCase = 'null';
+				if (
+					infoEntity.pricelist?.autoLoadingFormulas &&
+					infoEntity.pricelist.autoLoadingFormulas.length > 0
+				) {
+					const caseStatements: string[] = [];
+					for (const formula of infoEntity.pricelist.autoLoadingFormulas) {
+						const parsed = this.parsePriceFormula(formula);
+						if (parsed) {
+							// Преобразуем условие для SQL (заменяем price на b.price)
+							const sqlCondition = parsed.condition
+								.replace(/price/g, 'b.price')
+								.replace(/&&/g, ' AND ');
+							caseStatements.push(
+								`WHEN ${sqlCondition} THEN round(b.price * ${parsed.multiplier})`,
+							);
+						}
+					}
+					if (caseStatements.length > 0) {
+						priceMarkupCase = `CASE ${caseStatements.join(' ')} ELSE null END`;
+					}
+				}
+
+				// SQL-запрос для вставки данных в email_upload с вычислением price_with_markup
 				const insertSql = `
-				with payload as (
-					select t.brand_code, t.oem_code, t.qty, t.price, t.name
-					from json_to_recordset(?::json) as t(
-						brand_code text, oem_code text, qty numeric, price numeric, name text
-					)
-				),
-				batch as (
-					select row_number() over () as idx, brand_code, oem_code, qty, price, name from payload
+			with payload as (
+				select t.brand_code, t.oem_code, t.qty, t.price, t.name
+				from json_to_recordset(?::json) as t(
+					brand_code text, oem_code text, qty numeric, price numeric, name text
 				)
-				insert into public.email_upload (qty, price, price_with_markup, name, email_upload_information_id, product_id)
-				select distinct on (b.idx)
-					coalesce(floor(b.qty), 0)::bigint,
-					coalesce(b.price, 0::numeric),
-					null, -- price_with_markup будет заполнено позже
-					b.name,
-					${infoEntity.id},
-					p.id
-				from batch b
-				left join prdt.brand br on upper(trim(br.code)) = upper(trim(b.brand_code))
-				left join prdt.brand brm on brm.id = coalesce(br.main_id, br.id)
-				left join prdt.product p on (p.brand_id = brm.id or p.brand_id = br.id)
-					and regexp_replace(upper(p.oem), '[^0-9A-ZА-ЯЁ]', '', 'g') = b.oem_code
-				where p.id is not null
-				order by b.idx, p.id
-				returning id, price`;
+			),
+			batch as (
+				select row_number() over () as idx, brand_code, oem_code, qty, price, name from payload
+			)
+			insert into public.email_upload (qty, price, price_with_markup, name, email_upload_information_id, product_id)
+			select distinct on (b.idx)
+				coalesce(floor(b.qty), 0)::bigint,
+				coalesce(b.price, 0::numeric),
+				${priceMarkupCase}, -- price_with_markup вычисляется сразу!
+				b.name,
+				${infoEntity.id},
+				p.id
+			from batch b
+			left join prdt.brand br on upper(trim(br.code)) = upper(trim(b.brand_code))
+			left join prdt.brand brm on brm.id = coalesce(br.main_id, br.id)
+			left join prdt.product p on (p.brand_id = brm.id or p.brand_id = br.id)
+				and regexp_replace(upper(p.oem), '[^0-9A-ZА-ЯЁ]', '', 'g') = b.oem_code
+			where p.id is not null
+			order by b.idx, p.id
+			returning id, price`;
 
 				if (mapped.length > 0) {
 					const insertStartTime = Date.now();
@@ -509,13 +575,8 @@ export class FileProcessingService {
 					const insertDuration = Date.now() - insertStartTime;
 
 					this.logger.log(
-						`[INSERT] Inserted ${matchedRows} records into email_upload (${insertDuration}ms)`,
+						`[INSERT + PRICE_MARKUP] Inserted ${matchedRows} records with calculated price_with_markup (${insertDuration}ms)`,
 					);
-
-					// Вычисляем и обновляем priceWithMarkup для вставленных записей
-					if (inserted.length > 0 && infoEntity.pricelist) {
-						await this.updatePriceWithMarkup(inserted, infoEntity.pricelist);
-					}
 				}
 
 				// Если совпадений 0 и индексы пришли от ChatGPT — сделаем до 4 дополнительных попыток

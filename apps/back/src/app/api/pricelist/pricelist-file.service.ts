@@ -40,12 +40,18 @@ export class PricelistFileService {
 				`[REST API] File uploaded: ${newFileName} for user ${userId}, priceList ${priceListId}`,
 			);
 
-			await this.emailAttachmentsQueue.add(BULL_JOBS_EVENTS.PROCESS_PRICELIST_FILE, {
-				filePath,
-				priceListId,
-				userId,
-				originalFilename: file.originalname,
-			});
+			await this.emailAttachmentsQueue.add(
+				BULL_JOBS_EVENTS.PROCESS_PRICELIST_FILE,
+				{
+					filePath,
+					priceListId,
+					userId,
+					originalFilename: file.originalname,
+				},
+				{
+					jobId: `rest-uid-${userId}`,
+				},
+			);
 
 			return {
 				success: true,

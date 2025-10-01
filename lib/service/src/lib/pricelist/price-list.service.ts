@@ -208,8 +208,8 @@ export class PriceListService {
 	}
 
 	private async updateIn1C(priceList: PriceListEntity, partner: PartnerEntity): Promise<void> {
-		// Обновляем данные в 1С по коду
-		await this.pricelistOdataService.updatePricelistByCode(
+		// Обновляем только нужные поля в 1С по коду (подразделение и description)
+		await this.pricelistOdataService.updatePricelistPartialByCode(
 			priceList.priceCode1c,
 			priceList,
 			partner,

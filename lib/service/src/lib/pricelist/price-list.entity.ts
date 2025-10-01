@@ -126,4 +126,7 @@ export class PriceListEntity {
 	//   }
 	// )
 	// warehouse ?: Warehouse;
+
+	@Property({ columnType: 'uuid', nullable: true, fieldName: 'onec_id' })
+	onecId: string | null;
 }

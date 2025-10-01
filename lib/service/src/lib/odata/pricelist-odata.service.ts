@@ -67,6 +67,25 @@ export class PricelistOdataService {
 	}
 
 	/**
+	 * Частично обновляет прайс-лист в 1С только полями подразделение и description
+	 */
+	async updatePricelistPartialByCode(
+		code: string,
+		priceList: PriceListEntity,
+		partner: PartnerEntity,
+	): Promise<any> {
+		// Сначала находим прайс-лист по коду
+		const existingPricelist = await this.getPricelistByCode(code);
+		if (!existingPricelist) {
+			throw new Error(`Прайс-лист с кодом ${code} не найден в 1С`);
+		}
+
+		// Обновляем только нужные поля
+		const partialOdataData = this.createPartialOdataData(priceList, partner);
+		return this.updatePricelist(existingPricelist.Ref_Key, partialOdataData);
+	}
+
+	/**
 	 * Обновляет прайс-лист в 1С
 	 */
 	async updatePricelist(refKey: string, data: Partial<Pricelist1CData>): Promise<any> {
@@ -161,6 +180,22 @@ export class PricelistOdataService {
 			СтавкаНДС_Key: '3c7ddaab-029a-11e9-8127-00155d0a0c03',
 			_ЛВГ_НазваниеССайта: priceList.name, // name
 			_ЛВГ_РегионПрайса: partner.title || 'Москва', // partner.title
+		};
+	}
+
+	/**
+	 * Формирует частичные данные для обновления в 1С (только подразделение и description)
+	 */
+	private createPartialOdataData(
+		priceList: PriceListEntity,
+		partner: PartnerEntity,
+	): Partial<Pricelist1CData> {
+		this.logger.log('Создание частичных данных для обновления в 1С:');
+		this.logger.log('Обновляем только Description и _ЛВГ_РегионПрайса');
+
+		return {
+			Description: priceList.id.toString(), // ID прайса из нашей БД
+			_ЛВГ_РегионПрайса: partner.title || 'Москва', // partner.title (подразделение)
 		};
 	}
 }

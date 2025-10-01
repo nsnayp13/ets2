@@ -470,6 +470,7 @@ type PriceListModel {
   minSum: String
   multiplicitySaleTemplateId: Int!
   name: String!
+  onecId: String
   partnerId: Int!
   priceCode1c: String
   status: String!

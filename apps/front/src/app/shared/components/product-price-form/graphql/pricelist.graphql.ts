@@ -22,6 +22,7 @@ export const GET_PRICELIST = gql`
 			autoLoadingFormulas
 			autoLoadingEmail
 			autoLoadingEnabled
+			onecId
 		}
 	}
 `;

@@ -22,6 +22,7 @@ export type PriceListFields = {
 	autoLoadingFormulas: string[];
 	autoLoadingEmail: string;
 	autoLoadingEnabled: boolean;
+	onecId: string | null;
 };
 
 export type PriceListCreateType = CreateType<PriceListFields>;

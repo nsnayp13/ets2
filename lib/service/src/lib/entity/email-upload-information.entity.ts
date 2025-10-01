@@ -18,8 +18,8 @@ export class EmailUploadInformationEntity {
 	@Property({ nullable: false })
 	originalRowNumber: number;
 
-	@Property({ columnType: 'varchar(255)', nullable: false })
-	fromAddress: string;
+	@Property({ columnType: 'varchar(255)', nullable: true })
+	fromAddress: string | null;
 
 	@Property({ columnType: 'varchar(500)', nullable: false })
 	filename: string;

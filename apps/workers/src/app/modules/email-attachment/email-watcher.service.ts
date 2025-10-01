@@ -394,7 +394,7 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 
 								if (priceList) {
 									this.logger.log(
-										`Found price list for auto loading: ${priceList.id} (${priceList.name}) for email: ${emailAddress}`,
+										`[EMAIL WATCHER] Found price list for auto loading: ${priceList.id} (${priceList.name}) for email: ${emailAddress}`,
 									);
 
 									// Создаем отдельную задачу для каждого файла
@@ -411,16 +411,15 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 												priceListId: priceList.id,
 												userId: null, // Для email загрузки userId = null
 												originalFilename: attachmentPath.originalFilename,
+												fromAddress: emailAddress, // Передаем извлеченный email адрес
 											},
 											{
 												jobId: `email-file-${uid}-${attachmentPath.relativePath}`,
-												removeOnComplete: 10,
-												removeOnFail: 5,
 											},
 										);
 
-										this.logger.debug?.(
-											`Queued file processing job: ${job.id} for file: ${attachmentPath.originalFilename}`,
+										this.logger.log(
+											`[EMAIL WATCHER] Queued file processing job: ${job.id} for file: ${attachmentPath.originalFilename}`,
 										);
 									}
 								} else {

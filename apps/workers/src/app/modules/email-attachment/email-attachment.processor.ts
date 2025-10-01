@@ -10,6 +10,17 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 
 	constructor(private readonly fileProcessingService: FileProcessingService) {
 		super();
+		this.logger.log('PricelistFileQueueProcessor initialized');
+	}
+
+	@OnWorkerEvent('active')
+	onActive(job: Job) {
+		this.logger.log(`Job ${job.id} is now active`);
+	}
+
+	@OnWorkerEvent('completed')
+	onCompleted(job: Job) {
+		this.logger.log(`Job ${job.id} has completed`);
 	}
 
 	async process(
@@ -18,6 +29,7 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 			priceListId: number;
 			userId?: number;
 			originalFilename?: string;
+			fromAddress?: string;
 		}>,
 	): Promise<any> {
 		this.logger.debug?.(
@@ -34,6 +46,7 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 					priceListId: number;
 					userId?: number;
 					originalFilename?: string;
+					fromAddress?: string;
 				},
 				job.id?.toString(),
 			);
@@ -48,11 +61,13 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 			priceListId: number;
 			userId?: number;
 			originalFilename?: string;
+			fromAddress?: string;
 		},
 		jobId?: string,
 	) {
+		const source = data.userId ? 'REST API' : 'EMAIL WATCHER';
 		this.logger.log(
-			`Processing pricelist file: ${data.filePath} for priceList ${data.priceListId}, user ${data.userId}`,
+			`Processing pricelist file: ${data.filePath} for priceList ${data.priceListId}, user ${data.userId} (source: ${source})`,
 		);
 
 		try {
@@ -60,7 +75,9 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 				filePath: data.filePath,
 				priceListId: data.priceListId,
 				userId: data.userId || null,
-				fromAddress: `Manual upload by user ${data.userId}`,
+				fromAddress: data.userId
+					? `Manual upload by user ${data.userId}`
+					: data.fromAddress || `Email attachment processing`,
 				jobId,
 			};
 

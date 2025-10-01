@@ -37,22 +37,15 @@ export class PricelistFileService {
 			await fs.writeFile(filePath, file.buffer);
 
 			this.logger.log(
-				`File uploaded: ${newFileName} for user ${userId}, priceList ${priceListId}`,
+				`[REST API] File uploaded: ${newFileName} for user ${userId}, priceList ${priceListId}`,
 			);
 
-			await this.emailAttachmentsQueue.add(
-				BULL_JOBS_EVENTS.PROCESS_PRICELIST_FILE,
-				{
-					filePath,
-					priceListId,
-					userId,
-					originalFilename: file.originalname,
-				},
-				{
-					removeOnComplete: 100,
-					removeOnFail: 100,
-				},
-			);
+			await this.emailAttachmentsQueue.add(BULL_JOBS_EVENTS.PROCESS_PRICELIST_FILE, {
+				filePath,
+				priceListId,
+				userId,
+				originalFilename: file.originalname,
+			});
 
 			return {
 				success: true,

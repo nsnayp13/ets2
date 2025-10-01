@@ -113,6 +113,9 @@ export class FileProcessingService {
 			infoEntity.user = user;
 
 			await this.em.persistAndFlush(infoEntity);
+			this.logger.log(
+				`Created EmailUploadInformationEntity with id: ${infoEntity.id}, status: ${infoEntity.status}`,
+			);
 			return infoEntity;
 		} catch (error) {
 			this.logger.error(`Error creating email upload info with price list: ${error}`);
@@ -128,9 +131,10 @@ export class FileProcessingService {
 		pricelist: PriceListEntity,
 	): Promise<void> {
 		try {
-			// Вычисляем priceWithMarkup для каждой записи
-			const updates: Array<{ id: number; priceWithMarkup: number }> = [];
+			const startTime = Date.now();
 
+			// Вычисляем priceWithMarkup для всех записей
+			const updates: Array<{ id: number; priceWithMarkup: number }> = [];
 			for (const record of inserted) {
 				const priceWithMarkup = calculateEmailUploadPriceWithMarkup(
 					record.price,
@@ -144,20 +148,52 @@ export class FileProcessingService {
 				}
 			}
 
-			// Выполняем batch update для всех записей с вычисленными наценками
-			if (updates.length > 0) {
-				const updatePromises = updates.map(update =>
-					this.em.nativeUpdate(
-						'public.email_upload',
-						{ id: update.id },
-						{ price_with_markup: update.priceWithMarkup },
-					),
+			if (updates.length === 0) {
+				this.logger.warn(`[PRICE_UPDATE] No records to update (all prices are null)`);
+				return;
+			}
+
+			// Разбиваем на батчи для больших объемов
+			const BATCH_SIZE = 1000;
+			let totalUpdated = 0;
+
+			for (let offset = 0; offset < updates.length; offset += BATCH_SIZE) {
+				const batch = updates.slice(offset, offset + BATCH_SIZE);
+
+				// Формируем VALUES для UPDATE
+				const values = batch
+					.map(item => `(${item.id}, ${item.priceWithMarkup})`)
+					.join(', ');
+
+				const sql = `
+				UPDATE public.email_upload AS e
+				SET price_with_markup = v.new_price
+				FROM (VALUES ${values}) AS v(id int4, new_price numeric)
+				WHERE e.id = v.id
+			`;
+
+				const result = await this.em.getConnection().execute(sql);
+				const batchUpdated = result.affectedRows || 0;
+				totalUpdated += batchUpdated;
+
+				this.logger.debug(
+					`[PRICE_UPDATE] Batch ${Math.floor(offset / BATCH_SIZE) + 1}: updated ${batchUpdated}/${batch.length} records`,
 				);
+			}
 
-				await Promise.all(updatePromises);
+			const duration = Date.now() - startTime;
 
+			if (totalUpdated === 0) {
+				this.logger.error(
+					`[PRICE_UPDATE] ❌ FAILED! 0 rows updated out of ${updates.length} (${duration}ms)`,
+				);
+			} else if (totalUpdated < updates.length) {
+				this.logger.warn(
+					`[PRICE_UPDATE] ⚠️ PARTIAL! Updated ${totalUpdated}/${updates.length} records (${duration}ms)`,
+				);
+			} else {
 				this.logger.log(
-					`Updated priceWithMarkup for ${updates.length} records in email upload`,
+					`[PRICE_UPDATE] ✅ SUCCESS! Updated ${totalUpdated} records (${duration}ms)`,
 				);
 			}
 		} catch (error) {
@@ -169,6 +205,10 @@ export class FileProcessingService {
 	async processFile(options: FileProcessingOptions): Promise<FileProcessingResult> {
 		const { filePath, priceListId, userId, fromAddress, jobId } = options;
 		const finalName = pathBasename(filePath);
+
+		this.logger.warn(
+			`🚀🚀🚀 [NEW VERSION] Processing file: ${finalName}, priceListId: ${priceListId}, userId: ${userId}`,
+		);
 
 		try {
 			// Создаем CSV превью
@@ -458,6 +498,7 @@ export class FileProcessingService {
 				returning id, price`;
 
 				if (mapped.length > 0) {
+					const insertStartTime = Date.now();
 					const inserted = (await this.em
 						.getConnection()
 						.execute(insertSql, [JSON.stringify(mapped)])) as Array<{
@@ -465,6 +506,11 @@ export class FileProcessingService {
 						price: number;
 					}>;
 					matchedRows = inserted.length;
+					const insertDuration = Date.now() - insertStartTime;
+
+					this.logger.log(
+						`[INSERT] Inserted ${matchedRows} records into email_upload (${insertDuration}ms)`,
+					);
 
 					// Вычисляем и обновляем priceWithMarkup для вставленных записей
 					if (inserted.length > 0 && infoEntity.pricelist) {
@@ -507,14 +553,25 @@ export class FileProcessingService {
 							const insertedRetry = (await this.em
 								.getConnection()
 								.execute(insertSql, [JSON.stringify(remapped)])) as Array<{
-								product_id: number | null;
+								id: number;
+								price: number;
 							}>;
-							matchedRows = insertedRetry.filter(r => r.product_id != null).length;
+							matchedRows = insertedRetry.length;
+
 							if (matchedRows > 0) {
 								indexes = nextIndexes;
 								this.logger.log(
 									`ChatGPT retry success on attempt ${attempt} for ${finalName}: ${matchedRows} matches`,
 								);
+
+								// ВАЖНО: Обновляем priceWithMarkup для записей из retry
+								if (infoEntity.pricelist) {
+									await this.updatePriceWithMarkup(
+										insertedRetry,
+										infoEntity.pricelist,
+									);
+								}
+
 								break;
 							}
 						} catch (retryError) {
@@ -527,12 +584,36 @@ export class FileProcessingService {
 				}
 
 				// Устанавливаем chatgptAttempts после выполнения всех попыток
-				infoEntity.chatgptAttempts = usedChatGpt ? chatgptAttempts : null;
+				const finalChatgptAttempts = usedChatGpt ? chatgptAttempts : null;
 
 				// Обновляем статус на SUCCESS после успешной обработки
 				if (infoEntity) {
-					infoEntity.status = EmailUploadStatus.SUCCESS;
-					await this.em.persistAndFlush(infoEntity);
+					try {
+						this.logger.log(
+							`Updating status to SUCCESS for infoEntity id: ${infoEntity.id}, current status: ${infoEntity.status}, chatgptAttempts: ${finalChatgptAttempts}`,
+						);
+
+						// Используем nativeUpdate для гарантированного обновления
+						const updateResult = await this.em.nativeUpdate(
+							'public.email_upload_information',
+							{ id: infoEntity.id },
+							{
+								status: EmailUploadStatus.SUCCESS,
+								chatgpt_attempts: finalChatgptAttempts,
+							},
+						);
+
+						this.logger.log(
+							`Status updated to SUCCESS for infoEntity id: ${infoEntity.id}, affected rows: ${updateResult}`,
+						);
+					} catch (updateErr) {
+						this.logger.error(
+							`Failed to update status to SUCCESS: ${(updateErr as Error).message}`,
+							(updateErr as Error).stack,
+						);
+					}
+				} else {
+					this.logger.warn('infoEntity is null, cannot update status to SUCCESS');
 				}
 
 				return {
@@ -552,13 +633,27 @@ export class FileProcessingService {
 				// Обновляем статус на FAILED при ошибке
 				if (infoEntity) {
 					try {
-						infoEntity.status = EmailUploadStatus.FAILED;
-						await this.em.persistAndFlush(infoEntity);
+						this.logger.log(
+							`Updating status to FAILED for infoEntity id: ${infoEntity.id}`,
+						);
+
+						// Используем nativeUpdate для гарантированного обновления
+						const updateResult = await this.em.nativeUpdate(
+							'public.email_upload_information',
+							{ id: infoEntity.id },
+							{ status: EmailUploadStatus.FAILED },
+						);
+
+						this.logger.log(
+							`Status updated to FAILED for infoEntity id: ${infoEntity.id}, affected rows: ${updateResult}`,
+						);
 					} catch (updateErr) {
 						this.logger.error(
 							`Failed to update status to FAILED: ${(updateErr as Error).message}`,
 						);
 					}
+				} else {
+					this.logger.warn('infoEntity is null, cannot update status to FAILED');
 				}
 
 				return {

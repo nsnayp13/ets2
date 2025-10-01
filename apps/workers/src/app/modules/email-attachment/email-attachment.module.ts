@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ServiceModule } from '@ets/service';
 import { BullModule } from '@nestjs/bullmq';
 import { BULL_QUEUES } from '@ets/config';
-import { PricelistFileQueueProcessor } from './email-attachment.processor';
+import { PricelistFileQueueProcessor } from './pricelist-file-queue.processor';
 import { SharedModule } from '../../shared/shared.module';
 import { NasFilePreviewService } from './nas-file-preview.service';
 import { ChatGptColumnDetectorService } from './chatgpt-column-detector.service';

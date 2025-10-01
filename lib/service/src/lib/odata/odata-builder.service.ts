@@ -24,7 +24,13 @@ type NestedKeys<T, Depth extends DepthLevels = 0> = Depth extends 2 // Пров�
 		: '';
 export type iOdataEntity<T> = new (...args: any[]) => T;
 
-export enum ODATA_REPO {
+export enum OdataSource {
+	KA = 'ka',
+	ALFA = 'alfa',
+}
+
+// Репозитории для KA версии 1С
+export enum ODATA_REPO_KA {
 	Document_ЗаказКлиента = 'Document_ЗаказКлиента',
 	Catalog_ДоговорыКонтрагентов = 'Catalog_ДоговорыКонтрагентов',
 	Catalog_Номенклатура = 'Catalog_Номенклатура',
@@ -33,21 +39,69 @@ export enum ODATA_REPO {
 	Catalog_Партнеры = 'Catalog_Партнеры',
 }
 
-@Injectable()
-export class OdataBuilderService {
-	guidConst = {
-		organizationEts: 'e6a2139b-ebb5-11e7-80e4-00155d0a0c03',
-		rub: '74e2f18f-ccb9-11ee-9457-00155d0a0c11',
-		adminUser: '95e1f4c6-cf50-11ee-9458-00155d0a0c11',
+// Репозитории для ALFA версии 1С
+export enum ODATA_REPO_ALFA {
+	Document_ЗаказКлиента = 'Document_ЗаказКлиента',
+	Catalog_ДоговорыКонтрагентов = 'Catalog_ДоговорыКонтрагентов',
+	Catalog_Номенклатура = 'Catalog_Номенклатура',
+	Catalog_Контрагенты = 'Catalog_Контрагенты',
+	Catalog_ВидыЦен = 'Catalog_ВидыЦен',
+	Catalog_Партнеры = 'Catalog_Партнеры',
+	Catalog_ПрайсЛистыКонтрагентов = 'Catalog_ПрайсЛистыКонтрагентов',
+}
+
+// Базовый класс (не используется напрямую)
+export abstract class OdataBuilderService {
+	abstract guidConst: {
+		organizationEts: string;
+		rub: string;
+		adminUser: string;
 	};
 
 	constructor(
-		private httpService: HttpService,
-		private readonly coreConfig: CoreConfig,
+		protected httpService: HttpService,
+		protected readonly coreConfig: CoreConfig,
+		protected readonly source: OdataSource,
 	) {}
 
-	getRepository<T>(name: ODATA_REPO): OdataRepository<T> {
-		return new OdataRepository<T>(name, this.httpService, this.coreConfig);
+	// Абстрактный метод - должен быть реализован в дочерних классах
+	abstract getRepository<T>(name: any): OdataRepository<T>;
+}
+
+// Типизированные версии OdataBuilderService для каждой версии 1С
+@Injectable()
+export class OdataBuilderServiceKA extends OdataBuilderService {
+	guidConst = {
+		organizationEts: 'e6a2139b-ebb5-11e7-80e4-00155d0a0c03', // KA версия
+		rub: '74e2f18f-ccb9-11ee-9457-00155d0a0c11', // KA версия
+		adminUser: '95e1f4c6-cf50-11ee-9458-00155d0a0c11', // KA версия
+	};
+
+	constructor(httpService: HttpService, coreConfig: CoreConfig) {
+		super(httpService, coreConfig, OdataSource.KA);
+	}
+
+	// Переопределяем общий метод с типизацией для KA версии
+	getRepository<T>(name: ODATA_REPO_KA): OdataRepository<T> {
+		return new OdataRepository<T>(name, this.httpService, this.coreConfig, this.source);
+	}
+}
+
+@Injectable()
+export class OdataBuilderServiceALFA extends OdataBuilderService {
+	guidConst = {
+		organizationEts: 'ALFA_ORGANIZATION_GUID', // TODO: заменить на реальный GUID для ALFA
+		rub: 'ALFA_RUB_GUID', // TODO: заменить на реальный GUID для ALFA
+		adminUser: 'ALFA_ADMIN_USER_GUID', // TODO: заменить на реальный GUID для ALFA
+	};
+
+	constructor(httpService: HttpService, coreConfig: CoreConfig) {
+		super(httpService, coreConfig, OdataSource.ALFA);
+	}
+
+	// Переопределяем общий метод с типизацией для ALFA версии
+	getRepository<T>(name: ODATA_REPO_ALFA): OdataRepository<T> {
+		return new OdataRepository<T>(name, this.httpService, this.coreConfig, this.source);
 	}
 }
 
@@ -62,13 +116,28 @@ export class OdataRepository<T> {
 		password: '123',
 	};
 	private readonly format = 'json';
-	private urlConnection = this.coreConfig.ONEC_ODATA_URL;
+	private urlConnection: string;
 
 	constructor(
-		private name: ODATA_REPO,
+		private name: string,
 		private httpService: HttpService,
 		private readonly coreConfig: CoreConfig,
-	) {}
+		private readonly source: OdataSource,
+	) {
+		// Определяем URL в зависимости от источника
+		this.urlConnection = this.getUrlBySource(source);
+	}
+
+	private getUrlBySource(source: OdataSource): string {
+		switch (source) {
+			case OdataSource.KA:
+				return this.coreConfig.ONEC_ODATA_URL_KA;
+			case OdataSource.ALFA:
+				return this.coreConfig.ONEC_ODATA_URL_ALFA;
+			default:
+				throw new Error(`Неизвестный источник данных: ${source}`);
+		}
+	}
 
 	findBy(filter: Partial<T>, options: { select: Array<NestedKeys<T>> } | null = null): this {
 		Object.keys(filter).map(k => {
@@ -147,6 +216,37 @@ export class OdataRepository<T> {
 	}
 
 	/**
+	 * Частичное обновление записи по Ref_Key
+	 * @param refKey - Ref_Key записи для обновления
+	 * @param data - данные для частичного обновления
+	 * @returns Promise с результатом обновления
+	 */
+	async patch(refKey: string, data: Partial<T>): Promise<Partial<T>> {
+		const url = `${this.urlConnection}${this.name}(guid'${refKey}')?$format=${this.format}`;
+		try {
+			this.logger.debug(`Частичное обновление записи: ${url}`);
+			const response = await firstValueFrom(
+				this.httpService.patch<Partial<T>>(url, data, { auth: this.auth }),
+			);
+			return response.data;
+		} catch (error) {
+			let errorMsg = `Ошибка при частичном обновлении записи через OData: ${error?.message || error}`;
+			// Проверяем, есть ли специфичный формат ошибки OData
+			if (error?.response?.data && error.response.data['odata.error']) {
+				const odataError = error.response.data['odata.error'];
+				const code = odataError.code || '';
+				const message = odataError.message?.value || odataError.message || '';
+				errorMsg = `OData error (code: ${code}): ${message}`;
+				this.logger.error(errorMsg);
+				throw new Error(errorMsg);
+			} else {
+				this.logger.error(errorMsg);
+				throw error;
+			}
+		}
+	}
+
+	/**
 	 * Проведение документа по GUID
 	 * @param guid - GUID документа для проведения
 	 * @returns Promise с результатом проведения
@@ -161,6 +261,42 @@ export class OdataRepository<T> {
 			return response.data;
 		} catch (error) {
 			let errorMsg = `Ошибка при проведении документа через OData: ${error?.message || error}`;
+			// Проверяем, есть ли специфичный формат ошибки OData
+			if (error?.response?.data && error.response.data['odata.error']) {
+				const odataError = error.response.data['odata.error'];
+				const code = odataError.code || '';
+				const message = odataError.message?.value || odataError.message || '';
+				errorMsg = `OData error (code: ${code}): ${message}`;
+				this.logger.error(errorMsg);
+				throw new Error(errorMsg);
+			} else {
+				this.logger.error(errorMsg);
+				throw error;
+			}
+		}
+	}
+
+	/**
+	 * Получение одной записи по Ref_Key
+	 * @param refKey - Ref_Key записи для получения
+	 * @returns Promise с найденной записью или null
+	 */
+	async findOne(refKey: string): Promise<Partial<T> | null> {
+		const url = `${this.urlConnection}${this.name}(guid'${refKey}')?$format=${this.format}`;
+		try {
+			this.logger.debug(`Получение записи: ${url}`);
+			const response = await firstValueFrom(
+				this.httpService.get<Partial<T>>(url, { auth: this.auth }),
+			);
+			return response.data;
+		} catch (error) {
+			// Если запись не найдена (404), возвращаем null
+			if (error?.response?.status === 404) {
+				this.logger.debug(`Запись с Ref_Key ${refKey} не найдена`);
+				return null;
+			}
+
+			let errorMsg = `Ошибка при получении записи через OData: ${error?.message || error}`;
 			// Проверяем, есть ли специфичный формат ошибки OData
 			if (error?.response?.data && error.response.data['odata.error']) {
 				const odataError = error.response.data['odata.error'];
@@ -193,88 +329,6 @@ export class OdataRepository<T> {
 				this.httpService.get<{ value: Partial<T>[] }>(url, { auth: this.auth }),
 			)
 		).data.value;
-	}
-}
-
-@Injectable()
-export class OdataRepoService<T> {
-	private logger = new Logger(OdataRepoService.name);
-	private readonly auth = {
-		username: 'admin',
-		password: '123',
-	};
-	private readonly format = 'json';
-	name = 'Document_ЗаказКлиента';
-
-	constructor(
-		private httpService: HttpService,
-		private readonly coreConfig: CoreConfig,
-	) {}
-
-	private urlConnection = this.coreConfig.ONEC_ODATA_URL;
-	private expandKeys: Set<string> = new Set();
-	private selectKeys: Set<string> = new Set();
-
-	getRepository(repoName: ODATA_REPO): OdataRepository<T> {
-		return new OdataRepository<T>(repoName, this.httpService, this.coreConfig);
-	}
-
-	async sendGet() {
-		const url = `${this.urlConnection}${this.name}?$format=${this.format}&$top=1&$expand=${Array.from(this.expandKeys).join(',')}&$select=${Array.from(this.selectKeys).join(',')}`;
-		this.logger.debug(url);
-		return await firstValueFrom(
-			this.httpService.get(url, {
-				auth: this.auth,
-			}),
-		);
-	}
-
-	async find(guid: string) {
-		const url = `${this.urlConnection}${this.name}(guid'${guid}')?$format=${this.format}`;
-		this.logger.debug(url);
-		return await firstValueFrom(this.httpService.get(url, { auth: this.auth }));
-	}
-
-	/** @description childFieldNameKey like Контрагент_Key */
-	async findByChildGuid(childFieldNameKey: string, guid: string) {
-		const url = `${this.urlConnection}${this.name}?$format=${this.format}&$filter=${childFieldNameKey} eq guid'${guid}'`;
-		this.logger.debug(url);
-		return await firstValueFrom(this.httpService.get(url, { auth: this.auth }));
-	}
-
-	async create(data: Partial<T>) {
-		const url = `${this.urlConnection}${this.name}?$format=${this.format}`;
-		this.logger.debug(url);
-		return await firstValueFrom(
-			this.httpService.post(url, data, {
-				auth: this.auth,
-			}),
-		);
-	}
-
-	// private hasProperty(key: keyof T) {
-	//   return (Object.keys({} as T) as (keyof T)[]).find(key) ? true : false
-	// }
-
-	select(keys: Array<NestedKeys<T>>): this {
-		keys.map(k => {
-			const key = k.toString().replace('.', '/');
-			this.selectKeys.add(key);
-		});
-
-		const expands = Array.from(this.selectKeys).filter(key => key.toString().includes('/'));
-		expands.map(key => {
-			const path = key.split('/');
-			if (path.length == 2) {
-				this.expandKeys.add(path[0]);
-			}
-		});
-
-		return this;
-	}
-
-	getSelect() {
-		return Array.from(this.selectKeys);
 	}
 }
 

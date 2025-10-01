@@ -1,79 +1,87 @@
+:host{
+  display: flex;
+  min-width: 250px;
+}
+
 .headerControl {
-  color: #a3a9b1;
-  font: 12px/14px Helvetica Neue, Helvetica, Arial, sans-serif;
+	color: #a3a9b1;
+	font:
+		12px/14px Helvetica Neue,
+		Helvetica,
+		Arial,
+		sans-serif;
 }
 
 .headerControl label {
-  font-weight: normal;
-  margin-bottom: 3px;
+	font-weight: normal;
+	margin-bottom: 3px;
 }
 
 .controlWrap:hover .headerControl label {
-  color: #999;
+	color: #999;
 }
 
 .controlWrap:hover .historyParam {
-  color: #999;
+	color: #999;
 }
 
 .historyParam {
-  color: #fff;
-  padding-left: 8px;
-  font-size: 10px;
-  font-weight: 100;
-  font-style: italic;
+	color: #fff;
+	padding-left: 8px;
+	font-size: 10px;
+	font-weight: 100;
+	font-style: italic;
 }
 
 .controlWrap {
-  float: left;
-  padding: 8px 0;
-  width: 100%;
-  /* border-top: 1px solid #f1f1f1; */
+	float: left;
+	padding: 8px 0;
+	width: 100%;
+	/* border-top: 1px solid #f1f1f1; */
 }
 
 .controlWrapBody {
-  padding: 0 16px;
-  transition: all 0.2s;
-  border-left: 2px solid transparent;
+	transition: all 0.2s;
+	border-left: 2px solid transparent;
 }
 
 .controlWrapBody.error {
-  border-left: 2px solid red;
+	border-left: 2px solid red;
 }
 
 .slideInDown {
-  width: 100%;
-  float: left;
-  -webkit-animation-name: slideInDown;
-  animation-name: slideInDown;
-  -webkit-animation-duration: 0.3s;
-  animation-duration: 0.3s;
-  -webkit-animation-fill-mode: both;
-  animation-fill-mode: both;
+	width: 100%;
+	float: left;
+	-webkit-animation-name: slideInDown;
+	animation-name: slideInDown;
+	-webkit-animation-duration: 0.3s;
+	animation-duration: 0.3s;
+	-webkit-animation-fill-mode: both;
+	animation-fill-mode: both;
 }
 @-webkit-keyframes slideInDown {
-  0% {
-    /* -webkit-transform: translateY(-20%);
+	0% {
+		/* -webkit-transform: translateY(-20%);
     transform: translateY(-20%);
     visibility: visible; */
-    opacity: 0;
-  }
-  100% {
-    /* -webkit-transform: translateY(0); */
-    /* transform: translateY(0); */
-    opacity: 1;
-  }
+		opacity: 0;
+	}
+	100% {
+		/* -webkit-transform: translateY(0); */
+		/* transform: translateY(0); */
+		opacity: 1;
+	}
 }
 @keyframes slideInDown {
-  0% {
-    /* -webkit-transform: translateY(-20%);
+	0% {
+		/* -webkit-transform: translateY(-20%);
     transform: translateY(-20%);
     visibility: visible; */
-    opacity: 0;
-  }
-  100% {
-    /* -webkit-transform: translateY(0);
+		opacity: 0;
+	}
+	100% {
+		/* -webkit-transform: translateY(0);
     transform: translateY(0); */
-    opacity: 1;
-  }
+		opacity: 1;
+	}
 }

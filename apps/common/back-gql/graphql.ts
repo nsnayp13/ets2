@@ -193,11 +193,22 @@ export type ContractorOutput = {
 };
 
 export type CreatePricelistDto = {
+  autoLoadingEmail?: InputMaybe<Scalars['String']['input']>;
+  autoLoadingEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  autoLoadingFormulas?: InputMaybe<Array<Scalars['String']['input']>>;
   coef: Scalars['Float']['input'];
+  currencyId: Scalars['String']['input'];
   deliveryDays: Scalars['Int']['input'];
+  deliveryProb?: InputMaybe<Scalars['Int']['input']>;
+  deliveryProbId?: InputMaybe<Scalars['Int']['input']>;
+  minSum?: InputMaybe<Scalars['String']['input']>;
+  multiplicitySaleTemplateId: Scalars['Int']['input'];
   name: Scalars['String']['input'];
   partnerId: Scalars['Int']['input'];
-  status?: InputMaybe<Scalars['String']['input']>;
+  priceCode1c?: InputMaybe<Scalars['String']['input']>;
+  status: Scalars['String']['input'];
+  trusted?: InputMaybe<Scalars['Boolean']['input']>;
+  type: Scalars['Int']['input'];
   updateDays?: InputMaybe<Scalars['Int']['input']>;
 };
 
@@ -535,6 +546,9 @@ export type Partner = {
 
 export type PriceListModel = {
   __typename?: 'PriceListModel';
+  autoLoadingEmail?: Maybe<Scalars['String']['output']>;
+  autoLoadingEnabled?: Maybe<Scalars['Boolean']['output']>;
+  autoLoadingFormulas?: Maybe<Array<Scalars['String']['output']>>;
   coef: Scalars['Float']['output'];
   currencyId: Scalars['String']['output'];
   dateCreate?: Maybe<Scalars['String']['output']>;
@@ -863,12 +877,23 @@ export enum StockType {
 }
 
 export type UpdatePricelistDto = {
+  autoLoadingEmail?: InputMaybe<Scalars['String']['input']>;
+  autoLoadingEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  autoLoadingFormulas?: InputMaybe<Array<Scalars['String']['input']>>;
   coef?: InputMaybe<Scalars['Float']['input']>;
+  currencyId?: InputMaybe<Scalars['String']['input']>;
   deliveryDays?: InputMaybe<Scalars['Int']['input']>;
+  deliveryProb?: InputMaybe<Scalars['Int']['input']>;
+  deliveryProbId?: InputMaybe<Scalars['Int']['input']>;
   id: Scalars['Int']['input'];
+  minSum?: InputMaybe<Scalars['String']['input']>;
+  multiplicitySaleTemplateId?: InputMaybe<Scalars['Int']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   partnerId?: InputMaybe<Scalars['Int']['input']>;
+  priceCode1c?: InputMaybe<Scalars['String']['input']>;
   status?: InputMaybe<Scalars['String']['input']>;
+  trusted?: InputMaybe<Scalars['Boolean']['input']>;
+  type?: InputMaybe<Scalars['Int']['input']>;
   updateDays?: InputMaybe<Scalars['Int']['input']>;
 };
 

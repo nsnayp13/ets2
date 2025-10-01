@@ -16,14 +16,15 @@ import { ControlViewComponent } from '../control-view/control-view.component';
 import { ControlComponent } from '../control/control.component';
 
 import { ControlInterface, ControlViewInterface, CONTROL_TEMPLATE } from '../interfaces';
-import { KeyValuePipe, NgClass } from '@angular/common';
+import { CommonModule, KeyValuePipe, NgClass } from '@angular/common';
 import { SafeHtmlPipe } from '../../../../../../shared/src/lib/pipes/safe-html.pipe';
 
 @Component({
 	selector: 'lib-control-wrap',
 	templateUrl: './control-wrap.component.html',
 	styleUrls: ['./control-wrap.component.scss'],
-	imports: [KeyValuePipe, NgClass, SafeHtmlPipe],
+	imports: [CommonModule, KeyValuePipe, NgClass, SafeHtmlPipe],
+	standalone: true,
 })
 export class ControlWrapComponent implements OnInit, AfterContentInit, OnChanges, OnDestroy {
 	@Input() editMode!: boolean;
@@ -119,7 +120,7 @@ export class ControlWrapComponent implements OnInit, AfterContentInit, OnChanges
 		// console.log(controls);
 		controls.map(control => {
 			if (control instanceof ControlViewComponent) {
-				control.visible = !this.editMode;
+				control.setVisible(!this.editMode);
 				control.clickedToEdit
 					.pipe(takeUntil(this.$unsubscribe))
 					.subscribe((data: boolean) => {
@@ -130,7 +131,7 @@ export class ControlWrapComponent implements OnInit, AfterContentInit, OnChanges
 						}
 					});
 			} else if (control instanceof ControlComponent) {
-				control.visible = this.editMode;
+				control.setVisible(this.editMode);
 				if (control.visible) {
 					setTimeout(() => control.focus(), 0);
 				}

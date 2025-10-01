@@ -3,9 +3,10 @@ import { EntityManager, EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { PriceListEntity } from './price-list.entity';
 import {
-	CreatePricelistInterface,
-	UpdatePricelistInterface,
-	BasePricelistInterface,
+	PriceListCreateType,
+	PriceListFields,
+	PriceListID,
+	PriceListUpdateType,
 } from './pricelist.interface';
 import { PartnerEntity } from '../department/partner.entity';
 import { PriceTypeEntity } from '../testEntity/price-type.entity';
@@ -27,25 +28,27 @@ export class PriceListService {
 		private readonly pricelistOdataService: PricelistOdataService,
 	) {}
 
-	async createPricelist(dto: CreatePricelistInterface): Promise<BasePricelistInterface> {
+	async createPricelist(dto: PriceListCreateType): Promise<PriceListFields> {
 		// Получаем партнера
 		const partner = await this.partnerRepository.findOne({ id: dto.partnerId });
 		if (!partner) {
 			throw new Error(`Партнер с id ${dto.partnerId} не найден`);
 		}
 
-		// Получаем тип цены (по умолчанию 1)
-		const priceType = await this.priceTypeRepository.findOne({ id: 1 });
+		// Получаем тип цены
+		const priceType = await this.priceTypeRepository.findOne({ id: dto.type });
 		if (!priceType) {
-			throw new Error('Тип цены с id 1 не найден');
+			throw new Error(`Тип цены с id ${dto.type} не найден`);
 		}
 
-		// Получаем шаблон кратности продаж (по умолчанию 1)
+		// Получаем шаблон кратности продаж
 		const multiplicitySaleTemplate = await this.multiplicitySaleTemplateRepository.findOne({
-			id: 1,
+			id: dto.multiplicitySaleTemplateId,
 		});
 		if (!multiplicitySaleTemplate) {
-			throw new Error('Шаблон кратности продаж с id 1 не найден');
+			throw new Error(
+				`Шаблон кратности продаж с id ${dto.multiplicitySaleTemplateId} не найден`,
+			);
 		}
 
 		// Создаем прайс-лист
@@ -57,11 +60,16 @@ export class PriceListService {
 			department: partner,
 			type: priceType,
 			multiplicitySaleTemplate,
-			status: dto.status || 'Wk',
-			currencyId: 'RUB',
-			deliveryProb: 100,
-			deliveryProbId: 5,
-			minSum: '1.00',
+			status: dto.status,
+			currencyId: dto.currencyId,
+			priceCode1c: dto.priceCode1c,
+			trusted: dto.trusted,
+			deliveryProb: dto.deliveryProb,
+			deliveryProbId: dto.deliveryProbId,
+			minSum: dto.minSum,
+			autoLoadingFormulas: dto.autoLoadingFormulas,
+			autoLoadingEmail: dto.autoLoadingEmail,
+			autoLoadingEnabled: dto.autoLoadingEnabled,
 		});
 
 		await this.em.persistAndFlush(priceList);
@@ -92,7 +100,7 @@ export class PriceListService {
 		return this.mapToModel(priceList);
 	}
 
-	async updatePricelist(dto: UpdatePricelistInterface): Promise<BasePricelistInterface> {
+	async updatePricelist(dto: PriceListUpdateType): Promise<PriceListFields> {
 		// Получаем существующий прайс-лист
 		const priceList = await this.priceListRepository.findOne(
 			{ id: dto.id },
@@ -118,6 +126,33 @@ export class PriceListService {
 		if (dto.status !== undefined) {
 			priceList.status = dto.status;
 		}
+		if (dto.currencyId !== undefined) {
+			priceList.currencyId = dto.currencyId;
+		}
+		if (dto.priceCode1c !== undefined) {
+			priceList.priceCode1c = dto.priceCode1c;
+		}
+		if (dto.trusted !== undefined) {
+			priceList.trusted = dto.trusted;
+		}
+		if (dto.deliveryProb !== undefined) {
+			priceList.deliveryProb = dto.deliveryProb;
+		}
+		if (dto.deliveryProbId !== undefined) {
+			priceList.deliveryProbId = dto.deliveryProbId;
+		}
+		if (dto.minSum !== undefined) {
+			priceList.minSum = dto.minSum;
+		}
+		if (dto.autoLoadingFormulas !== undefined) {
+			priceList.autoLoadingFormulas = dto.autoLoadingFormulas;
+		}
+		if (dto.autoLoadingEmail !== undefined) {
+			priceList.autoLoadingEmail = dto.autoLoadingEmail;
+		}
+		if (dto.autoLoadingEnabled !== undefined) {
+			priceList.autoLoadingEnabled = dto.autoLoadingEnabled;
+		}
 
 		// Обновляем партнера, если передан
 		if (dto.partnerId !== undefined) {
@@ -126,6 +161,28 @@ export class PriceListService {
 				throw new Error(`Партнер с id ${dto.partnerId} не найден`);
 			}
 			priceList.department = partner;
+		}
+
+		// Обновляем тип цены, если передан
+		if (dto.type !== undefined) {
+			const priceType = await this.priceTypeRepository.findOne({ id: dto.type });
+			if (!priceType) {
+				throw new Error(`Тип цены с id ${dto.type} не найден`);
+			}
+			priceList.type = priceType;
+		}
+
+		// Обновляем шаблон кратности продаж, если передан
+		if (dto.multiplicitySaleTemplateId !== undefined) {
+			const multiplicitySaleTemplate = await this.multiplicitySaleTemplateRepository.findOne({
+				id: dto.multiplicitySaleTemplateId,
+			});
+			if (!multiplicitySaleTemplate) {
+				throw new Error(
+					`Шаблон кратности продаж с id ${dto.multiplicitySaleTemplateId} не найден`,
+				);
+			}
+			priceList.multiplicitySaleTemplate = multiplicitySaleTemplate;
 		}
 
 		await this.em.persistAndFlush(priceList);
@@ -159,7 +216,7 @@ export class PriceListService {
 		);
 	}
 
-	private mapToModel(entity: PriceListEntity): BasePricelistInterface {
+	private mapToModel(entity: PriceListEntity): PriceListFields {
 		return {
 			id: entity.id,
 			dateCreate: entity.dateCreate?.toISOString(),
@@ -177,17 +234,20 @@ export class PriceListService {
 			deliveryProbId: entity.deliveryProbId,
 			minSum: entity.minSum,
 			multiplicitySaleTemplateId: entity.multiplicitySaleTemplate.id,
+			autoLoadingFormulas: entity.autoLoadingFormulas,
+			autoLoadingEmail: entity.autoLoadingEmail,
+			autoLoadingEnabled: entity.autoLoadingEnabled,
 		};
 	}
 
-	async findAll(): Promise<BasePricelistInterface[]> {
+	async findAll(): Promise<PriceListFields[]> {
 		const priceLists = await this.priceListRepository.findAll({
 			populate: ['department', 'type', 'multiplicitySaleTemplate'],
 		});
 		return priceLists.map(pl => this.mapToModel(pl));
 	}
 
-	async findOne(id: number): Promise<BasePricelistInterface> {
+	async findOne(id: PriceListID): Promise<PriceListFields> {
 		const priceList = await this.priceListRepository.findOne(
 			{ id },
 			{ populate: ['department', 'type', 'multiplicitySaleTemplate'] },
@@ -198,7 +258,7 @@ export class PriceListService {
 		return this.mapToModel(priceList);
 	}
 
-	async createIn1C(id: number): Promise<BasePricelistInterface> {
+	async createIn1C(id: PriceListID): Promise<PriceListFields> {
 		// Получаем прайс-лист с партнером
 		const priceList = await this.priceListRepository.findOne(
 			{ id },

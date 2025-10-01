@@ -108,9 +108,6 @@ export * from './refund-request/refund-request-products.entity';
 export * from './refund-request/refund-request-reason.entity';
 export * from './refund-request/refund-request-status.entity';
 export * from './refund-request/refund-request.service';
-export * from './entity/email-upload-information.entity';
-export * from './entity/email-upload.entity';
-export * from './entity/email-watcher-state.entity';
 
 // Hit module
 export * from './hit/hit.entity';
@@ -290,3 +287,6 @@ export * from './graphql/decorators/preloadable.decorator';
 export * from './utils/number-format.utils';
 
 export * from './product/stock/product-stock.service';
+
+export * as OdataKA from './odata/odata_ka/StandardOdataModel';
+export * as OdataAlfa from './odata/odata_alfa/StandardOdataModel';

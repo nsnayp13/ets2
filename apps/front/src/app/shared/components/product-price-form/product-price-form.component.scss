@@ -1,0 +1,291 @@
+:host{
+  display: flex;
+  width:100%;
+  height:100%;
+}
+
+.product-price-form {
+	max-width: 800px;
+	margin: 0 auto;
+	padding: 2rem;
+
+	.form-title {
+		margin-bottom: 2rem;
+		text-align: center;
+		color: var(--color-text-primary);
+	}
+
+	.form {
+		display: flex;
+		flex-direction: column;
+		gap: 1.5rem;
+
+		.form-field {
+			display: flex;
+			flex-direction: column;
+			gap: 0.5rem;
+
+			.field-control-wrap {
+				width: 100%;
+			}
+
+			.field-view {
+				padding: 0.5rem;
+				border: 1px solid var(--color-border, #d1d5db);
+				border-radius: 0.375rem;
+				background-color: var(--color-bg-secondary, #f9fafb);
+				cursor: pointer;
+				min-height: 2.5rem;
+				display: flex;
+				align-items: center;
+				transition: all 0.2s ease;
+
+				&:hover {
+					background-color: var(--color-bg-hover, #f3f4f6);
+					border-color: var(--color-primary, #3b82f6);
+				}
+
+				&.required::after {
+					content: ' *';
+					color: var(--color-error);
+				}
+
+				.placeholder-text {
+					color: var(--color-text-muted, #6b7280);
+					font-style: italic;
+				}
+			}
+
+			.field-label {
+				font-weight: 600;
+				color: var(--color-text-primary);
+				font-size: 0.875rem;
+
+				&.required::after {
+					content: ' *';
+					color: var(--color-error);
+				}
+			}
+
+			.field-input {
+				width: 100%;
+
+				// Стили для PrimeNG InputText
+				&.p-inputtext {
+					width: 100%;
+					padding: 0.5rem;
+					border: 1px solid var(--color-border, #d1d5db);
+					border-radius: 0.375rem;
+					background-color: white;
+					font-size: 0.875rem;
+					transition: all 0.2s ease;
+
+					&:focus {
+						outline: none;
+						border-color: var(--color-primary, #3b82f6);
+						box-shadow: 0 0 0 2px var(--color-primary-light, #dbeafe);
+					}
+
+					&.p-invalid {
+						border-color: var(--color-error, #ef4444);
+						box-shadow: 0 0 0 2px var(--color-error-light, #fecaca);
+					}
+				}
+
+				// Стили для PrimeNG Dropdown
+				&.p-dropdown {
+					width: 100%;
+
+					.p-dropdown-label {
+						padding: 0.5rem;
+						font-size: 0.875rem;
+					}
+
+					.p-dropdown-trigger {
+						padding: 0.5rem;
+					}
+
+					&.p-invalid {
+						.p-dropdown-label {
+							border-color: var(--color-error, #ef4444);
+						}
+					}
+				}
+
+				// Обратная совместимость для старых стилей
+				&.error {
+					border-color: var(--color-error);
+					box-shadow: 0 0 0 1px var(--color-error);
+				}
+
+				&.select-input {
+					padding: 0.5rem;
+					border: 1px solid var(--color-border, #d1d5db);
+					border-radius: 0.375rem;
+					background-color: white;
+					font-size: 0.875rem;
+
+					&:focus {
+						outline: none;
+						border-color: var(--color-primary, #3b82f6);
+						box-shadow: 0 0 0 2px var(--color-primary-light, #dbeafe);
+					}
+
+					&.error {
+						border-color: var(--color-error, #ef4444);
+						box-shadow: 0 0 0 2px var(--color-error-light, #fecaca);
+					}
+				}
+			}
+
+			.field-error {
+				color: var(--color-error);
+				font-size: 0.75rem;
+				margin-top: 0.25rem;
+				min-height: 1rem;
+			}
+		}
+
+		.form-section {
+			margin-bottom: 2rem;
+			padding: 1.5rem;
+			border: 1px solid var(--color-border, #e5e7eb);
+			border-radius: 0.5rem;
+			background-color: var(--color-bg-secondary, #f9fafb);
+
+			h4 {
+				margin: 0 0 1rem 0;
+				font-size: 1.125rem;
+				font-weight: 600;
+				color: var(--color-text-primary, #1f2937);
+				border-bottom: 1px solid var(--color-border, #e5e7eb);
+				padding-bottom: 0.5rem;
+			}
+		}
+
+		.form-row {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 1.5rem;
+
+			@media (max-width: 768px) {
+				grid-template-columns: 1fr;
+				gap: 1rem;
+			}
+		}
+
+		.form-actions {
+			display: flex;
+			justify-content: flex-end;
+			gap: 1rem;
+			margin-top: 2rem;
+			padding-top: 1.5rem;
+			border-top: 1px solid var(--color-border);
+
+			@media (max-width: 768px) {
+				flex-direction: column;
+				align-items: stretch;
+			}
+
+			.action-button {
+				min-width: 120px;
+
+				@media (max-width: 768px) {
+					min-width: auto;
+					width: 100%;
+				}
+
+				&.submit-button {
+					background-color: var(--color-primary);
+					color: var(--color-white);
+					border-color: var(--color-primary);
+
+					&:hover:not(:disabled) {
+						background-color: var(--color-primary-dark);
+						border-color: var(--color-primary-dark);
+					}
+
+					&:disabled {
+						background-color: var(--color-disabled);
+						border-color: var(--color-disabled);
+						color: var(--color-text-disabled);
+						cursor: not-allowed;
+					}
+				}
+			}
+		}
+	}
+}
+
+// Стили для состояний загрузки
+.product-price-form.loading {
+	opacity: 0.7;
+	pointer-events: none;
+}
+
+// Анимации для появления ошибок
+.field-error {
+	animation: slideDown 0.2s ease-out;
+}
+
+@keyframes slideDown {
+	from {
+		opacity: 0;
+		transform: translateY(-10px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+// Стили для фокуса на полях
+.field-input:focus {
+	outline: none;
+	border-color: var(--color-primary);
+	box-shadow: 0 0 0 2px var(--color-primary-light);
+}
+
+// Стили для PrimeNG компонентов
+.field-input.p-inputtext:focus {
+	outline: none;
+	border-color: var(--color-primary);
+	box-shadow: 0 0 0 2px var(--color-primary-light);
+}
+
+.field-input.p-dropdown:focus-within {
+	outline: none;
+	border-color: var(--color-primary);
+	box-shadow: 0 0 0 2px var(--color-primary-light);
+}
+
+// Стили для валидации
+.field-input.error:focus {
+	border-color: var(--color-error);
+	box-shadow: 0 0 0 2px var(--color-error-light);
+}
+
+.field-input.p-invalid:focus {
+	border-color: var(--color-error);
+	box-shadow: 0 0 0 2px var(--color-error-light);
+}
+
+.field-input.p-dropdown.p-invalid:focus-within {
+	border-color: var(--color-error);
+	box-shadow: 0 0 0 2px var(--color-error-light);
+}
+
+// Адаптивность
+@media (max-width: 1024px) {
+	.product-price-form {
+		padding: 1.5rem;
+	}
+}
+
+@media (max-width: 768px) {
+	.product-price-form {
+		padding: 1rem;
+		margin: 0;
+		border-radius: 0;
+	}
+}

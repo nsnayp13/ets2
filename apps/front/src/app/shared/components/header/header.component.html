@@ -217,17 +217,25 @@
 										>
 											<span class="flex-[0]">{{ item.id }}</span>
 											<span class="flex-[0]">
-												<ng-container *ngIf="getSidByEmail(item.email) as sid">
-                          <a
-                            *ngIf="!isCurrentSession(sid, item.email)"
-                            href="javascript:void(0)"
-                            class="text-blue-500 hover:text-blue-700"
-                            title="Перейти к сессии"
-                            (click)="setSessionHashAndNotify(sid, item.email, $event)"
-                          >
-                            <i class="fas fa-sign-in"></i>
-                          </a>
-                        </ng-container>
+												<ng-container
+													*ngIf="getSidByEmail(item.email) as sid"
+												>
+													<a
+														*ngIf="!isCurrentSession(sid, item.email)"
+														href="javascript:void(0)"
+														class="text-blue-500 hover:text-blue-700"
+														title="Перейти к сессии"
+														(click)="
+															setSessionHashAndNotify(
+																sid,
+																item.email,
+																$event
+															)
+														"
+													>
+														<i class="fas fa-sign-in"></i>
+													</a>
+												</ng-container>
 											</span>
 											<span class="flex-[5]">
 												@if (item.clientName) {

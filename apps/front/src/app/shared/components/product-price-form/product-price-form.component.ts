@@ -1,0 +1,436 @@
+import {
+	Component,
+	EventEmitter,
+	Input,
+	Output,
+	TemplateRef,
+	Inject,
+	OnInit,
+	ViewChild,
+	ChangeDetectorRef,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import {
+	FormBaseComponent,
+	FormBaseConfig,
+	FormSubmitData,
+} from '../form-base/form-base.component';
+import { ProductPriceFormData } from './product-price-form.interface';
+import { ProductPriceFormConfig, setApolloClient } from './product-price-form.config';
+import { PricelistBackendService } from './services/pricelist-backend.service';
+import { ApolloClient } from '@apollo/client';
+import { CardModule } from 'primeng/card';
+import { DividerModule } from 'primeng/divider';
+import { SplitterModule } from 'primeng/splitter';
+import { ScrollPanelModule } from 'primeng/scrollpanel';
+import { TabsModule } from 'primeng/tabs';
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+
+@Component({
+	selector: 'ets-product-price-form',
+	standalone: true,
+	imports: [
+		CommonModule,
+		FormBaseComponent,
+		CardModule,
+		DividerModule,
+		SplitterModule,
+		ScrollPanelModule,
+		TabsModule,
+	],
+	template: `
+		<div *ngIf="isFormReady; else loadingTemplate" class="flexfullwh">
+			<p-splitter
+				[panelSizes]="[50, 50]"
+				[style]="{ height: '100%', border: 0, width: '100%' }"
+				class="mb-8"
+			>
+				<ng-template #panel>
+					<p-scrollpanel [style]="{ width: '100%', height: '100%', padding: '0 12px' }">
+						<ets-form-base
+							[autoRenderFields]="true"
+							class="flexfullwh flex-col"
+							[config]="formConfig"
+							[isEditMode]="isEditMode"
+							[loading]="loading"
+							[apolloClient]="apolloClient"
+							(formSubmit)="onFormSubmit($event)"
+							(formCancel)="onFormCancel()"
+							(formReset)="onFormReset()"
+							(templateInit)="onTemplateInit($event)"
+						>
+							<div *ngIf="!template" class="flexfullwh flex-col">
+								<!--								<p-divider align="left">-->
+								<!--									<b>Основные настройки</b>-->
+								<!--								</p-divider>-->
+								<div class="flex flex-row gap-2">
+									<ng-container
+										*ngTemplateOutlet="template; context: { $implicit: 'name' }"
+									></ng-container>
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'status' }
+										"
+									></ng-container>
+								</div>
+
+								<ng-container
+									*ngTemplateOutlet="
+										template;
+										context: { $implicit: 'partner_id' }
+									"
+								></ng-container>
+								<ng-container
+									*ngTemplateOutlet="
+										template;
+										context: { $implicit: 'price_code1c' }
+									"
+								></ng-container>
+
+								<div class="form-row">
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'update_days' }
+										"
+									></ng-container>
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'delivery_days' }
+										"
+									></ng-container>
+								</div>
+
+								<div class="form-row">
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'multiplicity_sale_template_id' }
+										"
+									></ng-container>
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'currency_value' }
+										"
+									></ng-container>
+								</div>
+								<p-divider align="left">
+									<b>Ценообразование</b>
+								</p-divider>
+
+								<div class="form-row">
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'currency_id' }
+										"
+									></ng-container>
+									<ng-container
+										*ngTemplateOutlet="template; context: { $implicit: 'type' }"
+									></ng-container>
+								</div>
+								<div class="form-row">
+									<ng-container
+										*ngTemplateOutlet="template; context: { $implicit: 'coef' }"
+									></ng-container>
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'trusted' }
+										"
+									></ng-container>
+								</div>
+								<div class="form-row">
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'delivery_prob' }
+										"
+									></ng-container>
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'delivery_prob_id' }
+										"
+									></ng-container>
+								</div>
+								<div class="form-row">
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'min_sum' }
+										"
+									></ng-container>
+								</div>
+
+								<p-divider align="left">
+									<b>Автозагрузка</b>
+								</p-divider>
+								<div class="form-row">
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'auto_loading_enabled' }
+										"
+									></ng-container>
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'auto_loading_email' }
+										"
+									></ng-container>
+								</div>
+								<div class="form-row">
+									<ng-container
+										*ngTemplateOutlet="
+											template;
+											context: { $implicit: 'auto_loading_formulas' }
+										"
+									></ng-container>
+								</div>
+							</div>
+						</ets-form-base>
+					</p-scrollpanel>
+				</ng-template>
+				<ng-template #panel>
+					<p-tabs value="0">
+						<p-tablist>
+							<p-tab value="0">Header I</p-tab>
+							<p-tab value="1">Header II</p-tab>
+							<p-tab value="2">Header III</p-tab>
+						</p-tablist>
+						<p-tabpanels>
+							<p-tabpanel value="0">
+								<p class="m-0">
+									Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
+									eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut
+									enim ad minim veniam, quis nostrud exercitation ullamco laboris
+									nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor
+									in reprehenderit in voluptate velit esse cillum dolore eu fugiat
+									nulla pariatur. Excepteur sint occaecat cupidatat non proident,
+									sunt in culpa qui officia deserunt mollit anim id est laborum.
+								</p>
+							</p-tabpanel>
+							<p-tabpanel value="1">
+								<p class="m-0">
+									Sed ut perspiciatis unde omnis iste natus error sit voluptatem
+									accusantium doloremque laudantium, totam rem aperiam, eaque ipsa
+									quae ab illo inventore veritatis et quasi architecto beatae
+									vitae dicta sunt explicabo. Nemo enim ipsam voluptatem quia
+									voluptas sit aspernatur aut odit aut fugit, sed quia
+									consequuntur magni dolores eos qui ratione voluptatem sequi
+									nesciunt. Consectetur, adipisci velit, sed quia non numquam eius
+									modi.
+								</p>
+							</p-tabpanel>
+							<p-tabpanel value="2">
+								<p class="m-0">
+									At vero eos et accusamus et iusto odio dignissimos ducimus qui
+									blanditiis praesentium voluptatum deleniti atque corrupti quos
+									dolores et quas molestias excepturi sint occaecati cupiditate
+									non provident, similique sunt in culpa qui officia deserunt
+									mollitia animi, id est laborum et dolorum fuga. Et harum quidem
+									rerum facilis est et expedita distinctio. Nam libero tempore,
+									cum soluta nobis est eligendi optio cumque nihil impedit quo
+									minus.
+								</p>
+							</p-tabpanel>
+						</p-tabpanels>
+					</p-tabs>
+				</ng-template>
+			</p-splitter>
+		</div>
+
+		<ng-template #loadingTemplate>
+			<div class="flex align-items-center justify-content-center p-4">
+				<i class="pi pi-spin pi-spinner mr-2"></i>
+				<span>Загрузка данных формы...</span>
+			</div>
+		</ng-template>
+	`,
+})
+export class ProductPriceFormComponent implements OnInit {
+	@Input() isEditMode = false;
+	@Input() loading = false;
+	@Input() initialData: ProductPriceFormData | null = null;
+	@Input() componentProps!: { id: number };
+
+	@Output() formSubmit = new EventEmitter<FormSubmitData<ProductPriceFormData>>();
+	@Output() formCancel = new EventEmitter<void>();
+	@Output() formReset = new EventEmitter<void>();
+
+	public template: TemplateRef<Any> | null = null;
+	public isLoading = false;
+	public formData: ProductPriceFormData | null = null;
+	public isFormReady = false; // Добавляем флаг готовности формы
+
+	// Конфигурация формы - теперь это геттер
+	public get formConfig(): FormBaseConfig<ProductPriceFormData> {
+		return {
+			formConfig: ProductPriceFormConfig,
+			initialData: this.formData,
+			submitButtonText: this.formData?.id ? 'Сохранить изменения' : 'Создать прайс-лист',
+			cancelButtonText: 'Отмена',
+			resetButtonText: 'Сбросить',
+			showResetButton: true,
+			apolloClient: this.apolloClient,
+			// Конфигурация toast уведомлений
+			toastConfig: {
+				successMessage: this.formData?.id
+					? 'Прайс-лист успешно обновлен!'
+					: 'Прайс-лист успешно создан!',
+				errorMessage: this.formData?.id
+					? 'Ошибка при обновлении прайс-листа'
+					: 'Ошибка при создании прайс-листа',
+				showAutoToast: true,
+			},
+		};
+	}
+
+	// Добавляем ViewChild для доступа к FormBase
+	@ViewChild(FormBaseComponent) formBase!: FormBaseComponent<ProductPriceFormData>;
+
+	constructor(
+		@Inject('HASURA_APOLLO_CLIENT') private readonly apollo: ApolloClient,
+		private readonly cdr: ChangeDetectorRef,
+		private readonly pricelistBackendService: PricelistBackendService,
+	) {}
+
+	get apolloClient(): ApolloClient {
+		return this.apollo;
+	}
+
+	ngOnInit(): void {
+		// Инициализируем Apollo Client в конфигурации
+		setApolloClient(this.apollo);
+		// alert(this.componentProps.id);
+		// Если есть ID, загружаем данные из Backend
+		if (this.componentProps.id) {
+			this.loadProductPriceDataFromBackend(this.componentProps.id);
+		} else if (this.initialData) {
+			// Если переданы начальные данные, используем их
+			this.formData = this.initialData;
+			this.isFormReady = true;
+		} else {
+			// Если нет данных, создаем пустую форму
+			this.isFormReady = true;
+		}
+		this.cdr.detectChanges();
+	}
+
+	/**
+	 * Загружает данные прайс-листа из Backend через PricelistResolver
+	 */
+	private loadProductPriceDataFromBackend(id: number): void {
+		this.isLoading = true;
+		this.cdr.detectChanges();
+
+		this.pricelistBackendService.getPricelist(id).subscribe({
+			next: priceData => {
+				this.formData = priceData;
+				this.isFormReady = true;
+				this.isLoading = false;
+				this.cdr.detectChanges();
+			},
+			error: _error => {
+				this.isFormReady = true;
+				this.isLoading = false;
+				this.cdr.detectChanges();
+				// Показываем toast уведомление об ошибке загрузки
+				if (this.formBase) {
+					this.formBase.showErrorToast('Ошибка при загрузке данных прайс-листа');
+				}
+			},
+		});
+	}
+
+	// Убираем метод updateFormConfig, так как теперь используется геттер
+
+	// Обработчики событий
+	public onTemplateInit(template: TemplateRef<Any>): void {
+		this.template = template;
+	}
+
+	public onFormSubmit(data: FormSubmitData<ProductPriceFormData>): void {
+		// Определяем, создание это или обновление
+		if (data.values.id) {
+			// Для обновления используем только измененные поля + ID
+			const updateData = {
+				...data.valuesChanges,
+				id: data.values.id,
+			} as ProductPriceFormData;
+
+			// Обновление существующего прайс-листа
+			this.pricelistBackendService.updatePricelist(updateData).subscribe({
+				next: updatedData => {
+					this.formData = updatedData;
+					this.formSubmit.emit(data);
+					// Обрабатываем успешное сохранение с toast уведомлением
+					this.formBase.handleSubmitSuccess(data);
+				},
+				error: error => {
+					// Обрабатываем ошибку с toast уведомлением
+					this.formBase.handleSubmitError(error, data);
+				},
+			});
+		} else {
+			// Для создания используем все данные формы
+			const formData = data.values;
+
+			// Создание нового прайс-листа
+			this.pricelistBackendService.createPricelist(formData).subscribe({
+				next: createdData => {
+					this.formData = createdData;
+					this.formSubmit.emit(data);
+					// Обрабатываем успешное создание с toast уведомлением
+					this.formBase.handleSubmitSuccess(data);
+				},
+				error: error => {
+					// Обрабатываем ошибку с toast уведомлением
+					this.formBase.handleSubmitError(error, data);
+				},
+			});
+		}
+	}
+
+	// private sendChangedDataToServer(changedData: Partial<ProductPriceFormData>): void {
+	// 	// Здесь можно отправить только измененные данные на сервер
+	// 	// Например, через GraphQL mutation или REST API
+	// }
+
+	public onFormCancel(): void {
+		this.formCancel.emit();
+	}
+
+	public onFormReset(): void {
+		this.formReset.emit();
+	}
+
+	/**
+	 * Создание прайс-листа в 1С
+	 */
+	public createPricelistIn1C(): void {
+		if (!this.formData?.id) {
+			this.formBase.showWarningToast(
+				'Сначала сохраните прайс-лист, а затем создайте его в 1С',
+			);
+			return;
+		}
+
+		this.pricelistBackendService.createPricelistIn1C(this.formData.id).subscribe({
+			next: updatedData => {
+				this.formData = updatedData;
+				this.formBase.showSuccessToast('Прайс-лист успешно создан в 1С!');
+				this.cdr.detectChanges();
+			},
+			error: _error => {
+				this.formBase.showErrorToast('Ошибка при создании прайс-листа в 1С');
+				//console.error('1C creation error:', error);
+			},
+		});
+	}
+}

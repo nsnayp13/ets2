@@ -42,19 +42,19 @@
 		],
 		"apps/back/**/*.{js,ts}": [
 			"eslint --config apps/back/eslint.config.cjs --fix",
-			"eslint --config apps/back/eslint.config.cjs --max-warnings=0"
+			"eslint --config apps/back/eslint.config.cjs --max-warnings=0 --no-warn-ignored"
 		],
 		"lib/service/**/*.{js,ts}": [
 			"eslint --config lib/service/eslint.config.cjs --fix",
-			"eslint --config lib/service/eslint.config.cjs --max-warnings=0"
+			"eslint --config lib/service/eslint.config.cjs --max-warnings=0 --no-warn-ignored"
 		],
 		"apps/workers/**/*.{js,ts}": [
 			"eslint --config apps/workers/eslint.config.cjs --fix",
-			"eslint --config apps/workers/eslint.config.cjs --max-warnings=0"
+			"eslint --config apps/workers/eslint.config.cjs --max-warnings=0 --no-warn-ignored"
 		],
 		"apps/bull-board/**/*.{js,ts}": [
 			"eslint --config apps/bull-board/eslint.config.cjs --fix",
-			"eslint --config apps/bull-board/eslint.config.cjs --max-warnings=0"
+			"eslint --config apps/bull-board/eslint.config.cjs --max-warnings=0 --no-warn-ignored"
 		]
 	},
 	"workspaces": [

@@ -1,8 +1,9 @@
 import { InjectQueue, Processor, WorkerHost, OnWorkerEvent } from '@nestjs/bullmq';
 import {
 	ContractorRepository,
-	OdataBuilderService,
-	ODATA_REPO,
+	OdataBuilderServiceKA,
+	OdataBuilderServiceALFA,
+	ODATA_REPO_KA,
 	PartnerEntity,
 	LoyaltyProductOrderEntity,
 	OfferEntity,
@@ -15,13 +16,7 @@ import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { BULL_JOBS_TELEGRAM, BULL_QUEUES } from '@ets/config';
 import { Job, Queue } from 'bullmq';
 import { OrderEntity, UserService, LoyaltyService } from '@ets/service';
-import {
-	Catalog_ВидыЦен,
-	Catalog_Контрагенты,
-	Catalog_Номенклатура,
-	Catalog_Партнеры,
-	Document_ЗаказКлиента,
-} from 'odata/StandardOdataModel';
+import { OdataKA } from '@ets/service';
 
 @Processor(BULL_QUEUES.ORDERS_1C)
 export class Order1cProcessor extends WorkerHost {
@@ -39,7 +34,8 @@ export class Order1cProcessor extends WorkerHost {
 	}
 
 	constructor(
-		private odataBuilderService: OdataBuilderService,
+		private ka: OdataBuilderServiceKA,
+		private alfa: OdataBuilderServiceALFA,
 		private userService: UserService,
 		@InjectQueue(BULL_QUEUES.ORDERS_1C) private order1cQueue: Queue<Job<any>>,
 		@InjectQueue(BULL_QUEUES.TELEGRAM) private telegramQueue: Queue<Job<any>>,
@@ -100,7 +96,7 @@ export class Order1cProcessor extends WorkerHost {
 
 		//this.logger.debug(contractor);
 
-		const GuidETS = this.odataBuilderService.guidConst.organizationEts;
+		const GuidETS = this.ka.guidConst.organizationEts;
 		// const GuidContractor = 'e1ee0c8f-99fd-11e7-80d4-00155d0a0c03'
 
 		// TODO: Только для случаев когда у нас в бд и Альфе контрагент есть и не понятно есть ли он в КА
@@ -112,8 +108,8 @@ export class Order1cProcessor extends WorkerHost {
 		contractorData = await this.findContractorOdata(contractor);
 
 		// TODO либо кешить, либо хранить все у нас в базе
-		const pricelistsData = await this.odataBuilderService
-			.getRepository<Catalog_ВидыЦен>(ODATA_REPO.Catalog_ВидыЦен)
+		const pricelistsData = await this.ka
+			.getRepository<OdataKA.Catalog_ВидыЦен>(ODATA_REPO_KA.Catalog_ВидыЦен)
 			.findAll({ select: ['Ref_Key', 'Идентификатор', 'ЕТС_Склад_Key'] })
 			.getResults();
 
@@ -189,16 +185,16 @@ export class Order1cProcessor extends WorkerHost {
 			});
 		}
 		this.logger.debug(` user.employeOnec?.uuid  ${user.employeOnec?.uuid}`);
-		const orderOdata: Partial<Document_ЗаказКлиента> = {
+		const orderOdata: Partial<OdataKA.Document_ЗаказКлиента> = {
 			Number: order.id.toString(),
 			Date: this.formatDateFor1C(order.dateCreate),
-			Валюта_Key: this.odataBuilderService.guidConst.rub,
+			Валюта_Key: this.ka.guidConst.rub,
 			Контрагент_Key: contractor.uid1c,
 			Комментарий: order.comment,
 			Партнер_Key: contractorData.Партнер_Key,
 			Организация_Key: GuidETS,
 			Подразделение_Key: department?.uid1c,
-			Менеджер_Key: user.employeOnec?.uuid ?? this.odataBuilderService.guidConst.adminUser,
+			Менеджер_Key: user.employeOnec?.uuid ?? this.ka.guidConst.adminUser,
 			DeletionMark: false,
 			ЕТС_НомерЗаказаКлиентаНаСайте: order.id.toString(),
 			ЕТС_ДатаЗаказаНаСайте: this.formatDateFor1C(order.dateCreate),
@@ -211,14 +207,14 @@ export class Order1cProcessor extends WorkerHost {
 
 		job.log(`orderOdata: ${JSON.stringify(orderOdata)}`);
 
-		const send = await this.odataBuilderService
-			.getRepository<Document_ЗаказКлиента>(ODATA_REPO.Document_ЗаказКлиента)
+		const send = await this.ka
+			.getRepository<OdataKA.Document_ЗаказКлиента>(ODATA_REPO_KA.Document_ЗаказКлиента)
 			.create(orderOdata);
 
 		job.log(`result: ${JSON.stringify(send)}`);
 
-		await this.odataBuilderService
-			.getRepository<Document_ЗаказКлиента>(ODATA_REPO.Document_ЗаказКлиента)
+		await this.ka
+			.getRepository<OdataKA.Document_ЗаказКлиента>(ODATA_REPO_KA.Document_ЗаказКлиента)
 			.postDocument(send.Ref_Key);
 
 		this.logger.debug(send);
@@ -229,10 +225,12 @@ export class Order1cProcessor extends WorkerHost {
 		return send.Ref_Key;
 	}
 
-	async findContractorOdata(contractor: ContractorEntity): Promise<Partial<Catalog_Контрагенты>> {
+	async findContractorOdata(
+		contractor: ContractorEntity,
+	): Promise<Partial<OdataKA.Catalog_Контрагенты>> {
 		const contractorOdata = (
-			await this.odataBuilderService
-				.getRepository<Catalog_Контрагенты>(ODATA_REPO.Catalog_Контрагенты)
+			await this.ka
+				.getRepository<OdataKA.Catalog_Контрагенты>(ODATA_REPO_KA.Catalog_Контрагенты)
 				.findBy({ Ref_Key: contractor.uid1c }, { select: ['Ref_Key', 'Партнер_Key'] })
 				.getResults()
 		)[0];
@@ -243,8 +241,8 @@ export class Order1cProcessor extends WorkerHost {
 		// TODO по именованию
 		return (
 			(
-				await this.odataBuilderService
-					.getRepository<Catalog_Номенклатура>(ODATA_REPO.Catalog_Номенклатура)
+				await this.ka
+					.getRepository<OdataKA.Catalog_Номенклатура>(ODATA_REPO_KA.Catalog_Номенклатура)
 					.findBy(
 						{
 							Артикул: offer.product.oem,
@@ -264,11 +262,11 @@ export class Order1cProcessor extends WorkerHost {
 	}
 
 	async createPartner(contractor: ContractorEntity) {
-		const data: Partial<Catalog_Партнеры> = {
+		const data: Partial<OdataKA.Catalog_Партнеры> = {
 			НаименованиеПолное: contractor.title,
 		};
-		const send = await this.odataBuilderService
-			.getRepository<Catalog_Партнеры>(ODATA_REPO.Catalog_Партнеры)
+		const send = await this.ka
+			.getRepository<OdataKA.Catalog_Партнеры>(ODATA_REPO_KA.Catalog_Партнеры)
 			.create(data);
 
 		return send.Ref_Key;
@@ -277,7 +275,7 @@ export class Order1cProcessor extends WorkerHost {
 	// ИП -2, ЮР-1, физ -3
 
 	async createContractor(contractor: ContractorEntity, partnerGuid: string) {
-		const data: Partial<Catalog_Контрагенты> = {
+		const data: Partial<OdataKA.Catalog_Контрагенты> = {
 			Ref_Key: contractor.uid1c,
 			Description: contractor.title,
 			НаименованиеПолное: contractor.fullName,
@@ -296,8 +294,8 @@ export class Order1cProcessor extends WorkerHost {
 						? 'ИндивидуальныйПредприниматель'
 						: 'ФизЛицо',
 		};
-		const send = await this.odataBuilderService
-			.getRepository<Catalog_Контрагенты>(ODATA_REPO.Catalog_Контрагенты)
+		const send = await this.ka
+			.getRepository<OdataKA.Catalog_Контрагенты>(ODATA_REPO_KA.Catalog_Контрагенты)
 			.create(data);
 		return send.Ref_Key;
 	}
@@ -311,7 +309,7 @@ export class Order1cProcessor extends WorkerHost {
 			if (foundKey) {
 				return foundKey;
 			}
-			const productData: Partial<Catalog_Номенклатура> = {
+			const productData: Partial<OdataKA.Catalog_Номенклатура> = {
 				Parent_Key: '8db1d30f-cdb5-11ee-9458-00155d0a0c11',
 				Description: `${offer.product.brand.code} ${offer.product.oem} ${offer.product.name ?? offer.name}`,
 				Артикул: offer.product.oem,
@@ -328,8 +326,8 @@ export class Order1cProcessor extends WorkerHost {
 				ВестиУчетПоГТД: true,
 				ОсобенностьУчета: '',
 			};
-			const send = await this.odataBuilderService
-				.getRepository<Catalog_Номенклатура>(ODATA_REPO.Catalog_Номенклатура)
+			const send = await this.ka
+				.getRepository<OdataKA.Catalog_Номенклатура>(ODATA_REPO_KA.Catalog_Номенклатура)
 				.create(productData);
 
 			if (send.Ref_Key) {

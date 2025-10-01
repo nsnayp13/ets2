@@ -1,8 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PriceListEntity } from '../pricelist/price-list.entity';
 import { PartnerEntity } from '../department/partner.entity';
-import { OdataBuilderServiceALFA, ODATA_REPO_ALFA } from './odata-builder.service';
+import {
+	OdataBuilderServiceALFA,
+	ODATA_REPO_ALFA,
+	OdataBuilderServiceKA,
+	ODATA_REPO_KA,
+} from './odata-builder.service';
 import { Catalog_ПрайсЛистыКонтрагентов } from './odata_alfa/StandardOdataModel';
+import { Catalog_ВидыЦен } from './odata_ka/StandardOdataModel';
 
 export type Pricelist1CData = Catalog_ПрайсЛистыКонтрагентов;
 
@@ -10,7 +16,10 @@ export type Pricelist1CData = Catalog_ПрайсЛистыКонтрагенто
 export class PricelistOdataService {
 	private readonly logger = new Logger(PricelistOdataService.name);
 
-	constructor(private readonly alfa: OdataBuilderServiceALFA) {}
+	constructor(
+		private readonly alfa: OdataBuilderServiceALFA,
+		private readonly ka: OdataBuilderServiceKA,
+	) {}
 
 	/**
 	 * Создает прайс-лист в 1С
@@ -64,6 +73,27 @@ export class PricelistOdataService {
 		// Обновляем по Ref_Key
 		const odataData = this.createOdataData(priceList, partner);
 		return this.updatePricelist(existingPricelist.Ref_Key, odataData);
+	}
+
+	/** Обновляем данные по прайсам в обоих 1С, только название, подразделение */
+	async patchPriceList1c(pricelist: PriceListEntity) {
+		if (pricelist.onecId) {
+			await this.alfa
+				.getRepository<Catalog_ПрайсЛистыКонтрагентов>(
+					ODATA_REPO_ALFA.Catalog_ПрайсЛистыКонтрагентов,
+				)
+				.patch(pricelist.onecId, {
+					Description: pricelist.id.toString(),
+					_ЛВГ_НазваниеССайта: pricelist.name,
+				});
+			await this.ka
+				.getRepository<Catalog_ВидыЦен>(ODATA_REPO_KA.Catalog_ВидыЦен)
+				.patch(pricelist.onecId, {
+					Description: pricelist.id.toString(),
+					Идентификатор: pricelist.id.toString(),
+					ЕТС_НазваниеССайта: pricelist.name,
+				});
+		}
 	}
 
 	/**

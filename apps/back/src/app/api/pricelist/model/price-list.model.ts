@@ -60,4 +60,7 @@ export class PriceListModel implements PriceListUpdateType {
 
 	@Field(() => Boolean, { nullable: true })
 	autoLoadingEnabled?: boolean;
+
+	@Field(() => String, { nullable: true })
+	onecId?: string;
 }

@@ -517,6 +517,13 @@ type ProductOffer {
   product: ProductBase!
 }
 
+type ProductParam {
+  id: Float!
+  name: String!
+  typeId: Float
+  value: String
+}
+
 type ProductSearch {
   brand: String
   department: Float
@@ -526,6 +533,7 @@ type ProductSearch {
   id: Float!
   name: String
   oem: String
+  params: [ProductParam!]
   stockType: StockType
   total: Float
 }

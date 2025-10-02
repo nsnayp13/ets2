@@ -611,6 +611,14 @@ export type ProductOffer = {
   product: ProductBase;
 };
 
+export type ProductParam = {
+  __typename?: 'ProductParam';
+  id: Scalars['Float']['output'];
+  name: Scalars['String']['output'];
+  typeId?: Maybe<Scalars['Float']['output']>;
+  value?: Maybe<Scalars['String']['output']>;
+};
+
 export type ProductSearch = {
   __typename?: 'ProductSearch';
   brand?: Maybe<Scalars['String']['output']>;
@@ -621,6 +629,7 @@ export type ProductSearch = {
   id: Scalars['Float']['output'];
   name?: Maybe<Scalars['String']['output']>;
   oem?: Maybe<Scalars['String']['output']>;
+  params?: Maybe<Array<ProductParam>>;
   stockType?: Maybe<StockType>;
   total?: Maybe<Scalars['Float']['output']>;
 };

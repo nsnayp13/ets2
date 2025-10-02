@@ -2,6 +2,27 @@
 
 FormBase - это универсальный компонент для создания динамических форм с полной типизацией TypeScript.
 
+## 🆕 Новое: FieldController API
+
+**Управляйте полями формы динамически через простые callbacks!**
+
+```typescript
+currency_id: createHasuraConstraintField('Валюта', CURRENCY_CONFIG, {
+  onValueChange: ({ value, controller }) => {
+    const ctrl = controller as FieldController<FormData>;
+    if (value === 1) {
+      ctrl.disable('currency_value');
+      ctrl.setValue('currency_value', 1);
+    }
+  },
+}),
+```
+
+📖 **[Быстрый старт с FieldController](./FIELD_CONTROLLER_QUICKSTART.md)**  
+📚 **[Полная документация FieldController API](./FIELD_CONTROLLER_API.md)**
+
+---
+
 ## Оглавление
 
 - [Быстрый старт](#быстрый-старт)
@@ -10,6 +31,7 @@ FormBase - это универсальный компонент для созд�
 - [Хелперы для создания полей](#хелперы-для-создания-полей)
 - [Динамическая загрузка данных](#динамическая-загрузка-данных)
 - [Массивы](#массивы)
+- [FieldController API](#fieldcontroller-api) 🆕
 - [События](#события)
 - [Примеры использования](#примеры-использования)
 
@@ -145,49 +167,85 @@ description: createStringField('Описание', {
 
 ### Числовые поля
 
-```typescript
-// Числовое поле
-createNumberField(label: string, config?: Partial<FormFieldConfig>)
+FormBase поддерживает три способа создания числовых полей:
 
-// Примеры
+1. **InputNumber (рекомендуется)** - для чисел с автоматическим форматированием
+2. **Обычный input type="number"** - для простых целых чисел
+3. **InputMask** - НЕ рекомендуется для чисел, только для строк
+
+```typescript
+// 1. InputNumber - РЕКОМЕНДУЕТСЯ для десятичных чисел
+// Автоматически форматирует: 1 → 1.000, 1.08 → 1.080
+
+coefficient: createNumberField('Коэффициент', {
+  placeholder: '1.000',
+  required: true,
+  min: 0,
+  useInputNumber: true,        // Включаем InputNumber
+  minFractionDigits: 3,        // Минимум 3 знака после запятой
+  maxFractionDigits: 3,        // Максимум 3 знака после запятой
+  useGrouping: false,          // Без разделителей тысяч
+  // Ввод 1 отобразится как 1.000, 1.08 как 1.080, 1.008 как 1.008
+})
+
+price: createNumberField('Цена', {
+  placeholder: '1000.00',
+  min: 0,
+  useInputNumber: true,
+  minFractionDigits: 2,        // Всегда 2 знака после запятой (копейки)
+  maxFractionDigits: 2,
+  useGrouping: true,           // С разделителями тысяч: 1 000.00
+})
+
+// 2. Обычный input - для простых целых чисел
 age: createNumberField('Возраст', {
   required: true,
   min: 18,
   max: 100,
-  placeholder: '25'
-})
-
-price: createNumberField('Цена', {
-  min: 0,
-  placeholder: '1000.00',
-  mask: '999999.99',      // Маска для денежных сумм
-  slotChar: '0',          // Заполнитель
-  unmask: true            // Возвращать число без маски
+  placeholder: '25',
+  step: 1                      // Шаг для целых чисел
 })
 
 quantity: createNumberField('Количество', {
   required: true,
   min: 1,
-  max: 999
+  max: 999,
+  step: 1
 })
 
-// Примеры с масками
-coefficient: createNumberField('Коэффициент', {
-  mask: '9.999',          // Формат: 1.234
-  slotChar: '0',
-  unmask: true
-})
-
-phone: createStringField('Телефон', {
-  mask: '+7 (999) 999-99-99',
-  slotChar: '_',
-  unmask: false           // Оставляем маску в значении
-})
+// 3. ❌ НЕ ИСПОЛЬЗУЙТЕ маски для числовых полей!
+// coefficient: createNumberField('Коэффициент', {
+//   mask: '9.999',       // Проблема: жесткий формат 1.234
+//   slotChar: '0',       // Невозможно ввести 1 или 1.08
+//   unmask: true
+// })
 ```
+
+#### Параметры InputNumber
+
+- `useInputNumber: true` - включает компонент InputNumber
+- `minFractionDigits` - минимальное количество десятичных знаков (по умолчанию 0)
+- `maxFractionDigits` - максимальное количество десятичных знаков (по умолчанию 2)
+- `useGrouping` - разделители тысяч (по умолчанию false)
+- `min`, `max` - минимальное и максимальное значение
+
+#### Когда использовать InputNumber?
+
+✅ **Используйте InputNumber когда**:
+- Нужны фиксированные десятичные знаки (денежные суммы, коэффициенты)
+- Нужно автоматическое форматирование при выходе из поля
+- Нужны разделители тысяч
+
+❌ **НЕ используйте InputNumber когда**:
+- Простые целые числа без форматирования
+- ID или порядковые номера
 
 ### Поля с масками
 
-FormBase поддерживает маски PrimeNG для красивого форматирования ввода:
+FormBase поддерживает маски PrimeNG для строгого форматирования ввода.
+
+⚠️ **ВАЖНО**: Маски подходят только для **строковых полей** с фиксированным форматом (телефоны, ИНН, даты и т.д.). 
+Для **числовых полей** используйте атрибут `step` вместо масок!
 
 ```typescript
 // Параметры маски
@@ -197,31 +255,19 @@ interface MaskConfig {
   unmask?: boolean;       // Возвращать значение без маски (по умолчанию false)
 }
 
-// Примеры масок
+// ✅ Правильное использование масок - для СТРОКОВЫХ полей
+
 phone: createStringField('Телефон', {
   mask: '+7 (999) 999-99-99',
   slotChar: '_',
-  placeholder: '+7 (___) ___-__-__'
+  placeholder: '+7 (___) ___-__-__',
+  unmask: true           // Сохраняет только цифры: 79991234567
 })
 
 inn: createStringField('ИНН', {
   mask: '999999999999',
   slotChar: '_',
   unmask: true           // Возвращает только цифры
-})
-
-coefficient: createNumberField('Коэффициент', {
-  mask: '9.999',         // Формат: 1.234
-  slotChar: '0',
-  unmask: true,
-  placeholder: '1.000'
-})
-
-price: createNumberField('Цена', {
-  mask: '999999.99',     // До 999999.99
-  slotChar: '0',
-  unmask: true,
-  placeholder: '1000.00'
 })
 
 time: createStringField('Время', {
@@ -235,7 +281,28 @@ date: createStringField('Дата', {
   slotChar: '_',
   placeholder: 'дд.мм.гггг'
 })
+
+// ❌ НЕПРАВИЛЬНО - НЕ используйте маски для числовых полей!
+// price: createNumberField('Цена', {
+//   mask: '999999.99',   // Проблема: требует строгий формат 123456.78
+//   slotChar: '0',       // Невозможно ввести 1.5 или 100
+//   unmask: true
+// })
+
+// ✅ Правильно - используйте step для числовых полей
+price: createNumberField('Цена', {
+  min: 0,
+  step: 0.01,           // Гибкий ввод: 1, 1.5, 1.55, 100.99
+  placeholder: '1000.00'
+})
 ```
+
+#### Ограничения масок PrimeNG
+
+- Символ `9` в маске означает **обязательную цифру**
+- Маска `9.999` требует формат `1.234` - нельзя ввести `1` или `1.08`
+- Маски не подходят для полей с переменным количеством знаков
+- При инициализации значение должно точно соответствовать маске
 
 ### Boolean поля
 

@@ -10,7 +10,7 @@ export interface ProductPriceFormData {
 	multiplicity_sale_template_id: number | null;
 	currency_value: number | null;
 	currency_id: string | null;
-	type: string;
+	type: number; // Изменено с string на number - соответствует типу из бекенда
 	// Добавляем недостающие поля
 	coef: number;
 	trusted: boolean | null;
@@ -36,7 +36,7 @@ export interface StatusOption {
 }
 
 export interface TypeOption {
-	value: string;
+	value: number; // Изменено с string на number - соответствует типу из Hasura
 	label: string;
 }
 

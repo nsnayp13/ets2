@@ -1,4 +1,5 @@
 import { ValidatorFn, AsyncValidatorFn } from '@angular/forms';
+import type { FieldController } from './field-controller';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -91,10 +92,16 @@ export interface FormFieldConfig {
 	minLength?: number;
 	maxLength?: number;
 	pattern?: string;
-	// Поддержка масок PrimeNG
+	step?: number | string; // Шаг для числовых полей (например, 0.01, 0.001, 'any')
+	// Поддержка масок PrimeNG (для строковых полей)
 	mask?: string; // Маска для поля (например, '9999.999')
 	slotChar?: string; // Символ-заполнитель (по умолчанию '_')
 	unmask?: boolean; // Возвращать значение без маски (по умолчанию false)
+	// Поддержка InputNumber PrimeNG (для числовых полей)
+	useInputNumber?: boolean; // Использовать p-inputNumber вместо обычного input
+	minFractionDigits?: number; // Минимальное количество десятичных знаков (для InputNumber)
+	maxFractionDigits?: number; // Максимальное количество десятичных знаков (для InputNumber)
+	useGrouping?: boolean; // Использовать разделители тысяч (по умолчанию false)
 	// Кастомные валидаторы Angular
 	validators?: ValidatorFn[]; // Синхронные валидаторы
 	asyncValidators?: AsyncValidatorFn[]; // Асинхронные валидаторы
@@ -110,6 +117,14 @@ export interface FormFieldConfig {
 	arrayConfig?: ArrayFieldConfig;
 	// Для массивов строк - если datatype === 'string-array'
 	stringArrayConfig?: StringArrayFieldConfig;
+	// Callback при изменении значения поля
+	// Предоставляет FieldController для управления другими полями
+	onValueChange?: (params: {
+		value: Any; // Новое значение этого поля
+		previousValue: Any; // Предыдущее значение
+		fieldName: string; // Имя поля
+		controller: FieldController<Any>; // API для управления другими полями
+	}) => void;
 }
 
 export interface FormConfig {

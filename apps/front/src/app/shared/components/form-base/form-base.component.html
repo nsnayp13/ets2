@@ -120,10 +120,12 @@
 
 <!-- Toast уведомления -->
 <p-toast 
-	[position]="'top-right'"
-	[life]="3000"
-	[showTransformOptions]="'translateX(100%)'"
-	[hideTransformOptions]="'translateX(100%)'"
-	[showTransitionOptions]="'300ms ease-out'"
-	[hideTransitionOptions]="'250ms ease-in'"
+	[baseZIndex]="12000"
+	
+	[position]="'bottom-center'"
+	[life]="2000"
+	[showTransformOptions]="'translateY(100%)'"
+	[hideTransformOptions]="'translateY(100%)'"
+	[showTransitionOptions]="'200ms ease-out'"
+	[hideTransitionOptions]="'200ms ease-in'"
 ></p-toast>

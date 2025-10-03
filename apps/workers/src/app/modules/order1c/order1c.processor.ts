@@ -199,6 +199,10 @@ export class Order1cProcessor extends WorkerHost {
 				СуммаСНДС: item.qty * price,
 				ЕТС_IDСайта: `site-${item.id}`,
 			});
+
+			this.log(
+				`Товар OfferId ${item.offer.id} : Pricelist ${item.offer.priceList.id} ${item.offer.priceList.onecId}, Product ${item.offer.product.oem} ${productKey}`,
+			);
 		}
 
 		const orderOdata: Partial<OdataKA.Document_ЗаказКлиента> = {

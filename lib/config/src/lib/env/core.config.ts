@@ -19,7 +19,7 @@ export class CoreConfig {
 			message: 'Set Env variable PORT_BACK, example: 3000',
 		},
 	)
-	portBack: number = Number(this.configService.get('PORT_BACK'));
+	portBack = Number(this.configService.get('PORT_BACK'));
 
 	@IsNumber(
 		{},
@@ -27,7 +27,7 @@ export class CoreConfig {
 			message: 'Set Env variable PORT_WORKERS, example: 3000',
 		},
 	)
-	portWorkers: number = Number(this.configService.get('PORT_WORKERS'));
+	portWorkers = Number(this.configService.get('PORT_WORKERS'));
 
 	@IsNumber(
 		{},
@@ -35,7 +35,7 @@ export class CoreConfig {
 			message: 'Set Env variable PORT_BULL_BOARD, example: 3000',
 		},
 	)
-	portBullBoard: number = Number(this.configService.get('PORT_BULL_BOARD'));
+	portBullBoard = Number(this.configService.get('PORT_BULL_BOARD'));
 
 	@IsNumber(
 		{},
@@ -43,7 +43,7 @@ export class CoreConfig {
 			message: 'Set Env variable PORT_WORKER_1C, example: 3000',
 		},
 	)
-	portWorker1c: number = Number(this.configService.get('PORT_WORKER_1C'));
+	portWorker1c = Number(this.configService.get('PORT_WORKER_1C'));
 
 	@IsNumber(
 		{},
@@ -51,7 +51,7 @@ export class CoreConfig {
 			message: 'Set Env variable PORT_WORKER_AVITO, example: 3000',
 		},
 	)
-	portWorkerAvito: number = Number(this.configService.get('PORT_WORKER_AVITO'));
+	portWorkerAvito = Number(this.configService.get('PORT_WORKER_AVITO'));
 
 	@IsNumber(
 		{},
@@ -59,7 +59,7 @@ export class CoreConfig {
 			message: 'Set Env variable PORT_TELEGRAM, example: 3000',
 		},
 	)
-	portTelegram: number = Number(this.configService.get('PORT_TELEGRAM'));
+	portTelegram = Number(this.configService.get('PORT_TELEGRAM'));
 
 	@IsEnum(Environments, {
 		message:
@@ -72,7 +72,7 @@ export class CoreConfig {
 	redisHost: string = this.configService.get<string>('REDIS_HOST') ?? '';
 
 	@IsNumber()
-	redisPort: number = Number(this.configService.get<string>('REDIS_PORT') ?? '');
+	redisPort = Number(this.configService.get<string>('REDIS_PORT') ?? '');
 
 	@IsNotEmpty()
 	redisPassword: string = this.configService.get<string>('REDIS_PASSWORD') ?? '';
@@ -95,8 +95,8 @@ export class CoreConfig {
 	@IsNotEmpty({ message: 'Set Env variable CHATGPT_TOKEN, example: string' })
 	chatgptToken: string = this.configService.get<string>('CHATGPT_TOKEN') ?? '';
 
-	@IsNotEmpty()
-	ONEC_ODATA_URL: string = this.configService.get<string>('ONEC_ODATA_URL') ?? '';
+	// @IsNotEmpty()
+	// ONEC_ODATA_URL: string = this.configService.get<string>('ONEC_ODATA_URL') ?? '';
 
 	// Константы для директорий
 	readonly emailAttachmentsDir = 'email_attachments';

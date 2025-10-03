@@ -109,6 +109,9 @@ export class ProductResolver {
 			qb.filterBrand(brand);
 		}
 
+		// Загружаем параметры продуктов
+		qb.qb.leftJoinAndSelect('product.params', 'params');
+
 		const products = await qb.qb.getResult();
 
 		const hit = new HitEntity();
@@ -137,6 +140,12 @@ export class ProductResolver {
 					})
 					.qb.select('id')
 					.count(),
+				params: product.params?.getItems().map(param => ({
+					id: param.id,
+					name: param.name,
+					value: param.value,
+					typeId: param.typeId,
+				})),
 			});
 		}
 
@@ -191,6 +200,9 @@ export class ProductResolver {
 				qb.filterBrand(item.brand);
 			}
 
+			// Загружаем параметры продуктов
+			qb.qb.leftJoinAndSelect('product.params', 'params');
+
 			const products = await qb.qb.getResult();
 
 			const hit = new HitEntity();
@@ -223,6 +235,12 @@ export class ProductResolver {
 						})
 						.qb.select('id')
 						.count(),
+					params: product.params?.getItems().map(param => ({
+						id: param.id,
+						name: param.name,
+						value: param.value,
+						typeId: param.typeId,
+					})),
 				};
 			}
 

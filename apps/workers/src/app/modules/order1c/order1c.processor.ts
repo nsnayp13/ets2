@@ -115,7 +115,7 @@ export class Order1cProcessor extends WorkerHost {
 		let contractorData = await this.findContractorOdata(contractor);
 		if (!contractorData && !contractorData?.Ref_Key) {
 			this.log(`Не нашли контрагента uid1c: ${contractor?.uid1c}`);
-			this.createContractorWithPartner(contractor);
+			await this.createContractorWithPartner(contractor);
 		}
 		contractorData = await this.findContractorOdata(contractor);
 

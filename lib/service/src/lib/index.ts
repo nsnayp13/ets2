@@ -37,6 +37,7 @@ export * from './avito/avito.service';
 // Call-provider module
 export * from './call-provider/call-provider.entity';
 export * from './call-provider/call-provider.service';
+export * from './call-provider/call-provider.interface';
 
 // Call module
 export * from './call/call.service';
@@ -87,6 +88,7 @@ export * from './complex/complex-replace.interface';
 // export * from './department/department.controller';
 export * from './department/department.service';
 export * from './department/partner.entity';
+export * from './department/partner.interface';
 // export * from './department/partner.resolver';
 
 // Entity module
@@ -98,19 +100,17 @@ export * from './entity/client-contact.entity';
 export * from './entity/discount-brand.entity';
 export * from './entity/client.entity';
 export * from './entity/contractor.entity';
+export * from './entity/department.entity';
+export * from './entity/department.interface';
 export * from './entity/client-contractor.entity';
 export * from './entity/company.entity';
 export * from './entity/contact.entity';
 export * from './entity/contact-phone.entity';
-export * from './entity/department.entity';
 export * from './refund-request';
 export * from './refund-request/refund-request-products.entity';
 export * from './refund-request/refund-request-reason.entity';
 export * from './refund-request/refund-request-status.entity';
 export * from './refund-request/refund-request.service';
-export * from './entity/email-upload-information.entity';
-export * from './entity/email-upload.entity';
-export * from './entity/email-watcher-state.entity';
 
 // Hit module
 export * from './hit/hit.entity';
@@ -235,17 +235,15 @@ export * from './task/task.qb';
 // User module
 export * from './user/manager.service';
 export * from './user/user.entity';
+export * from './user/user.interface';
 // export * from './user/user.resolver';
 export * from './user/user.service';
 export * from './user/user-tg.entity';
 export * from './user/user.mapper';
 export * from './user/user.repository';
-export * from './user/user.interface';
 
 // User-ext module
 export * from './user-ext/user-ext.entity';
-export * from './user-ext/user-ext.service';
-export * from './user-ext/user-ext.mapper';
 export * from './user-ext/user-ext.interface';
 
 // Utils
@@ -290,3 +288,10 @@ export * from './graphql/decorators/preloadable.decorator';
 export * from './utils/number-format.utils';
 
 export * from './product/stock/product-stock.service';
+
+export * as OdataKA from './odata/odata_ka/StandardOdataModel';
+export * as OdataAlfa from './odata/odata_alfa/StandardOdataModel';
+
+export * from './entity/email-upload-information.entity';
+export * from './entity/email-upload.entity';
+export * from './entity/email-watcher-state.entity';

@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { UserService, UserEntity } from '@ets/service';
-import { User } from '../api/users/model/user.model';
+import { UserOutput } from '../api/users/model/user.output';
 
 @Injectable()
 export class UserLoader {
-	private readonly loader: DataLoader<number, User | null>;
+	private readonly loader: DataLoader<number, UserOutput | null>;
 
 	constructor(private readonly userService: UserService) {
-		this.loader = new DataLoader<number, User | null>(async keys => {
+		this.loader = new DataLoader<number, UserOutput | null>(async keys => {
 			const ids = Array.from(new Set(keys));
 			const users = await Promise.all(ids.map(id => this.userService.findOne(id)));
 			const map = new Map<number, UserEntity>(

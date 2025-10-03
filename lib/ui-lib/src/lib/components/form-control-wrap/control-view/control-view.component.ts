@@ -1,5 +1,7 @@
 import {
 	AfterContentInit,
+	ChangeDetectionStrategy,
+	ChangeDetectorRef,
 	Component,
 	ContentChildren,
 	EventEmitter,
@@ -7,6 +9,7 @@ import {
 	Output,
 	QueryList,
 } from '@angular/core';
+import { CommonModule } from '@angular/common';
 
 import { ControlViewInterface, CONTROL_TEMPLATE } from '../interfaces';
 
@@ -14,6 +17,9 @@ import { ControlViewInterface, CONTROL_TEMPLATE } from '../interfaces';
 	selector: 'lib-control-view',
 	templateUrl: './control-view.component.html',
 	styleUrls: ['./control-view.component.scss'],
+	imports: [CommonModule],
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	standalone: true,
 	providers: [
 		{
 			provide: CONTROL_TEMPLATE,
@@ -27,6 +33,8 @@ export class ControlViewComponent implements ControlViewInterface, AfterContentI
 
 	@ContentChildren('clickToEdit') clickToEdit!: QueryList<any>;
 
+	constructor(private cdr: ChangeDetectorRef) {}
+
 	ngAfterContentInit() {
 		if (this.clickToEdit) {
 			this.clickToEdit
@@ -37,5 +45,10 @@ export class ControlViewComponent implements ControlViewInterface, AfterContentI
 					),
 				);
 		}
+	}
+
+	setVisible(visible: boolean) {
+		this.visible = visible;
+		this.cdr.markForCheck();
 	}
 }

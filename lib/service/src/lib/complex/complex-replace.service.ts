@@ -67,11 +67,16 @@ export class ComplexReplaceService {
 	}
 
 	getByProduct(product: ProductEntity): Promise<ComplexReplaceEntity[]> {
-		return this.em
-			.getRepository(ComplexReplaceEntity)
-			.find(
-				{ complexProducts: { product: { crossGroup: { id: product.id } } } },
-				{ populate: ['complexProducts.product.brand', 'complexImages', 'user'] },
-			);
+		return this.em.getRepository(ComplexReplaceEntity).find(
+			{
+				complexProducts: {
+					searchEnable: true,
+					product: {
+						$or: [{ crossGroup: { products: { id: product.id } } }, { id: product.id }],
+					},
+				},
+			},
+			{ populate: ['complexProducts.product.brand', 'complexImages', 'user'] },
+		);
 	}
 }

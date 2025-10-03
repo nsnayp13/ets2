@@ -1,0 +1,131 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()" class="form flexfullwh flex-col" *ngIf="form">
+	<!-- Шаблон для поля формы -->
+	<ng-template #fieldTemplate let-fieldName>
+		<div class="form-field" *ngIf="hasValidField(fieldName)">
+			<ng-container *ngIf="getFieldDataFromMap(fieldName) as fieldData">
+				<!-- Массивы объектов -->
+				<ets-array-field
+					*ngIf="isFieldTypeArray(fieldName)"
+					[fieldData]="fieldData"
+					[editMode]="isEditMode"
+					[fieldName]="fieldName"
+					[items]="getArrayItemsFromMap(fieldName)"
+					[arrayConfig]="getArrayConfigFromMap(fieldName)"
+					[isMaxReached]="isMaxReachedFromMap(fieldName)"
+					[apolloClient]="apolloClient"
+					[arrayTemplate]="getArrayTemplateFromMap(fieldName)"
+					(addItem)="addArrayItem(fieldName)"
+					(removeItem)="removeArrayItem(fieldName, $event)"
+					(itemSubmit)="onArrayItemSubmit(fieldName, $event.index, $event.data)"
+					(itemReset)="onArrayItemReset(fieldName, $event)"
+					(templateInit)="onArrayTemplateInit(fieldName, $event.index, $event.template)"
+					(searchRequest)="onArraySearchRequest(fieldName, $event.index, $event.event)"
+				></ets-array-field>
+
+				<!-- Массивы строк -->
+				<ets-string-array-field
+					*ngIf="isFieldTypeStringArray(fieldName)"
+					[fieldData]="fieldData"
+					[editMode]="isEditMode"
+					[fieldName]="fieldName"
+					[items]="getStringArrayItemsFromMap(fieldName)"
+					[arrayConfig]="getStringArrayConfigFromMap(fieldName)"
+					[isMaxReached]="isMaxReachedFromMap(fieldName)"
+					(addItem)="addStringArrayItem(fieldName)"
+					(removeItem)="removeStringArrayItem(fieldName, $event)"
+					(itemChange)="updateStringArrayItem(fieldName, $event.index, $event.value)"
+				></ets-string-array-field>
+
+				<!-- Микро-компоненты полей на основе типа -->
+				<ng-container *ngIf="!isFieldTypeArray(fieldName) && !isFieldTypeStringArray(fieldName)">
+					<!-- String поля (text, email, number) -->
+					<ets-string-field
+						*ngIf="isFieldTypeString(fieldName)"
+						[fieldData]="fieldData"
+						[editMode]="isEditMode"
+						[fieldName]="fieldName"
+					></ets-string-field>
+
+					<!-- Constraint поля (select) -->
+					<ets-constraint-field
+						*ngIf="isFieldTypeConstraint(fieldName)"
+						[fieldData]="fieldData"
+						[editMode]="isEditMode"
+						[fieldName]="fieldName"
+						(filterChange)="onFilterChange(fieldName, $event)"
+					></ets-constraint-field>
+
+					<!-- Boolean поля -->
+					<ets-boolean-field
+						*ngIf="isFieldTypeBoolean(fieldName)"
+						[fieldData]="fieldData"
+						[editMode]="isEditMode"
+						[fieldName]="fieldName"
+					></ets-boolean-field>
+				</ng-container>
+			</ng-container>
+		</div>
+	</ng-template>
+
+	<!-- Контент для размещения полей (передается через ng-content) -->
+	<ng-content></ng-content>
+
+	<!-- Автоматическое отображение полей, если включен флаг autoRenderFields -->
+	<div *ngIf="showAutoFields" class="auto-form-fields">
+		<ng-container *ngFor="let fieldName of fieldNames()">
+			<ng-container
+				*ngTemplateOutlet="fieldTemplate; context: { $implicit: fieldName }"
+			></ng-container>
+		</ng-container>
+	</div>
+
+	<!-- Кнопки действий -->
+	<div class="form-actions" *ngIf="!config.hideActionButtons">
+		<p-button
+			severity="secondary"
+			type="button"
+			(onClick)="onCancel()"
+			[disabled]="isSubmitting() || loading"
+			class="action-button"
+		>
+			{{ config.cancelButtonText || 'Отмена' }}
+		</p-button>
+
+		<p-button
+			*ngIf="config.showResetButton !== false"
+			severity="secondary"
+			type="button"
+			(onClick)="onReset()"
+			[disabled]="isSubmitting() || loading"
+			class="action-button"
+		>
+			{{ config.resetButtonText || 'Сбросить' }}
+		</p-button>
+
+		<p-button 
+			severity="primary" 
+			type="submit"
+			[disabled]="isSubmitting() || loading"
+			class="action-button submit-button">
+			{{ config.submitButtonText || (isEditMode ? 'Сохранить изменения' : 'Создать') }}
+		</p-button>
+	</div>
+</form>
+
+<!-- Показываем индикатор загрузки пока форма не готова -->
+<div *ngIf="!form" class="flex align-items-center justify-content-center p-4">
+	<i class="pi pi-spin pi-spinner mr-2"></i>
+	<span>Загрузка формы...</span>
+</div>
+
+<!-- Toast уведомления -->
+<p-toast 
+	[baseZIndex]="12000"
+	
+	[position]="'bottom-center'"
+	[life]="2000"
+	[showTransformOptions]="'translateY(100%)'"
+	[hideTransformOptions]="'translateY(100%)'"
+	[showTransitionOptions]="'200ms ease-out'"
+	[hideTransitionOptions]="'200ms ease-in'"
+></p-toast>

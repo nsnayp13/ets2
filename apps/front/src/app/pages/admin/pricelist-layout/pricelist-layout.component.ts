@@ -1,22 +1,18 @@
-import {
-	AfterViewInit,
-	ChangeDetectionStrategy,
-	Component,
-	CUSTOM_ELEMENTS_SCHEMA,
-	Inject,
-	OnInit,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, Inject, OnInit, ViewChild } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
+import { Table } from 'primeng/table';
 
-import { DxInstancesPricelistsFacadeService } from './dx-instances-pricelists-facade.service';
 import { AsyncPipe, NgIf } from '@angular/common';
 import { TextComponent } from '@ui/components/typography/text/text.component';
-import { LazyLoadingScriptService } from '../user-ext/lazy-loading-scripts.service';
 import { gql } from 'apollo-angular';
 import { ApolloClient } from '@apollo/client/core';
-import { PopupDynamicLayoutComponent } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.component';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
-import { InputComponent } from '@ui/components/inputs/input/input.component';
+import { ProductPriceFormComponent } from '../../../shared/components/product-price-form/product-price-form.component';
+import { TableModule } from 'primeng/table';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { TooltipModule } from 'primeng/tooltip';
+import { RippleModule } from 'primeng/ripple';
 
 // GraphQL запрос для Hasura
 const GET_PRODUCT_PRICES = gql`
@@ -25,6 +21,7 @@ const GET_PRODUCT_PRICES = gql`
 			id
 			name
 			partner {
+				id
 				title
 			}
 			price_code1c
@@ -55,24 +52,34 @@ interface ProductPrice {
 
 @Component({
 	selector: 'ets-pricelist-layout',
-	imports: [AsyncPipe, NgIf, TextComponent, PopupDynamicLayoutComponent],
+	imports: [
+		AsyncPipe,
+		NgIf,
+		TextComponent,
+		TableModule,
+		ButtonModule,
+		InputTextModule,
+		TooltipModule,
+		RippleModule,
+	],
 	templateUrl: './pricelist-layout.component.html',
 	styleUrl: './pricelist-layout.component.scss',
-	schemas: [CUSTOM_ELEMENTS_SCHEMA],
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	host: { ngSkipHydration: 'true' },
 	standalone: true,
 })
-export class PricelistLayoutComponent implements OnInit, AfterViewInit {
+export class PricelistLayoutComponent implements OnInit {
+	@ViewChild('dt') table!: Table;
+
 	private client: ApolloClient;
 
 	// Данные из Hasura
 	public hasuraData$ = new BehaviorSubject<ProductPrice[]>([]);
 	public loading = new BehaviorSubject<boolean>(false);
 
+	// Для поиска
+	public globalFilterValue = '';
+
 	constructor(
-		private lazyLoadScriptService: LazyLoadingScriptService,
-		private dxInstancesPriceListsFacade: DxInstancesPricelistsFacadeService,
 		@Inject('HASURA_APOLLO_CLIENT') client: ApolloClient,
 		private popupDynamicLayoutService: PopupDynamicLayoutService,
 	) {
@@ -80,26 +87,35 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 	}
 
 	addPopup() {
-		this.popupDynamicLayoutService.addPopup(InputComponent, {
-			hideOnOutsideClick: false,
-			resizeEnabled: true,
-			shading: false,
-			width: '33vw',
-			height: '80vh',
-		});
+		this.popupDynamicLayoutService.addPopup(
+			ProductPriceFormComponent,
+			{
+				hideOnOutsideClick: false,
+				resizeEnabled: true,
+				shading: false,
+				width: '500px',
+				height: '600px',
+			},
+			{ id: 290 },
+		);
+	}
+
+	openProductPopup(productId: number) {
+		this.popupDynamicLayoutService.addPopup(
+			ProductPriceFormComponent,
+			{
+				hideOnOutsideClick: false,
+				resizeEnabled: true,
+				shading: false,
+				width: '900px',
+				height: '800px',
+			},
+			{ id: productId },
+		);
 	}
 
 	ngOnInit() {
 		this.loadHasuraData();
-	}
-
-	ngAfterViewInit() {
-		this.lazyLoadScriptService
-			.loadScript('./assets/web-components/dev-extreme/browser/main.js')
-			.subscribe();
-		this.lazyLoadScriptService
-			.loadCSS('./assets/web-components/dev-extreme/browser/styles.css')
-			.subscribe();
 	}
 
 	// Загрузка данных из Hasura
@@ -107,14 +123,18 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 		this.loading.next(true);
 
 		this.client
-			.query<{ prdt_price: [] }>({
+			.query<{ prdt_price: ProductPrice[] }>({
 				query: GET_PRODUCT_PRICES,
 			})
 			.then(result => {
-				this.hasuraData$.next(result.data?.prdt_price || []);
+				const data = result.data?.prdt_price || [];
+				//console.log('Loaded data:', data);
+				//console.log('Sample item structure:', data.length > 0 ? data[0] : 'No data');
+				this.hasuraData$.next(data);
 				this.loading.next(false);
 			})
-			.catch(() => {
+			.catch(_error => {
+				//console.error('Error loading data:', error);
 				this.loading.next(false);
 			});
 	}
@@ -132,18 +152,63 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 	// 	componentRef.changeDetectorRef.detectChanges();
 	// }
 
-	// eslint-disable-next-line
-	dgInstance($event: any) {
-		setTimeout(() => {
-			// Передаем данные из Hasura в DevExtreme таблицу
-			this.dxInstancesPriceListsFacade.configureGrid($event, this.hasuraData$);
-		}, 100);
+	// Методы для работы с PrimeNG таблицей
+	onGlobalFilter(event: Event): void {
+		const target = event.target as HTMLInputElement;
+		this.globalFilterValue = target.value;
+		//console.log('Global filter value:', this.globalFilterValue);
+
+		// Применяем фильтр к полю name
+		//this.table.filter(this.globalFilterValue, 'name', 'contains');
+		this.table.filter(this.globalFilterValue, 'id', 'contains');
+
+		// Также применяем фильтр к полю id (если это число)
 	}
 
-	// eslint-disable-next-line
-	sbInstance($event: any) {
-		setTimeout(() => {
-			this.dxInstancesPriceListsFacade.configureSelectBox($event);
+	getStatusClass(status: string): string {
+		switch (status?.toUpperCase()) {
+			case 'WK':
+				return 'bg-green-100 text-green-800';
+			case 'CH':
+			default:
+				return 'bg-red-100 text-red-800';
+		}
+	}
+
+	getStatusText(status: string): string {
+		switch (status?.toUpperCase()) {
+			case 'WK':
+				return 'Включен';
+			case 'CH':
+				return 'Выключен';
+			default:
+				return 'Выключен';
+		}
+	}
+
+	// Методы для footer summary
+	getTotalIds(data: ProductPrice[]): string {
+		if (!data || data.length === 0) return '0';
+
+		const ids = data.map(item => item.id).sort((a, b) => a - b);
+		const minId = Math.min(...ids);
+		const maxId = Math.max(...ids);
+
+		if (minId === maxId) {
+			return minId.toString();
+		}
+
+		return `${minId}-${maxId}`;
+	}
+
+	getCurrentTime(): string {
+		return new Date().toLocaleString('ru-RU', {
+			day: '2-digit',
+			month: '2-digit',
+			year: 'numeric',
+			hour: '2-digit',
+			minute: '2-digit',
+			second: '2-digit',
 		});
 	}
 }

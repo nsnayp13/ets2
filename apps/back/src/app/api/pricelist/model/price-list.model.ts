@@ -1,7 +1,8 @@
 import { Field, ObjectType, Int, Float } from '@nestjs/graphql';
+import { PriceListUpdateType } from '@ets/service';
 
 @ObjectType()
-export class PriceListModel {
+export class PriceListModel implements PriceListUpdateType {
 	@Field(() => Int)
 	id: number;
 
@@ -9,19 +10,19 @@ export class PriceListModel {
 	dateCreate?: string;
 
 	@Field(() => String)
-	status: string;
+	status?: string;
 
 	@Field(() => String)
-	currencyId: string;
+	currencyId?: string;
 
 	@Field(() => Int, { nullable: true })
 	deliveryDays?: number;
 
 	@Field(() => Float)
-	coef: number;
+	coef?: number;
 
 	@Field(() => String)
-	name: string;
+	name?: string;
 
 	@Field(() => String, { nullable: true })
 	priceCode1c?: string;
@@ -33,10 +34,10 @@ export class PriceListModel {
 	trusted?: boolean;
 
 	@Field(() => Int)
-	partnerId: number;
+	partnerId?: number;
 
 	@Field(() => Int)
-	type: number;
+	type?: number;
 
 	@Field(() => Int, { nullable: true })
 	deliveryProb?: number;
@@ -48,5 +49,18 @@ export class PriceListModel {
 	minSum?: string;
 
 	@Field(() => Int)
-	multiplicitySaleTemplateId: number;
+	multiplicitySaleTemplateId?: number;
+
+	// Auto loading поля
+	@Field(() => [String], { nullable: true })
+	autoLoadingFormulas?: string[];
+
+	@Field(() => String, { nullable: true })
+	autoLoadingEmail?: string;
+
+	@Field(() => Boolean, { nullable: true })
+	autoLoadingEnabled?: boolean;
+
+	@Field(() => String, { nullable: true })
+	onecId?: string;
 }

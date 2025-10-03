@@ -12,7 +12,8 @@ import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { join } from 'path';
 import { RealizationResolver } from './api/orders/realization.resolver';
-import { PartnerResolver } from './api/system/partner.resolver';
+import { PartnerResolver } from './api/partner/partner.resolver';
+import { DepartmentResolver } from './api/department/department.resolver';
 import { UserResolver } from './api/users/user.resolver';
 import { OrderResolver } from './api/orders/order.resolver';
 import { ProductResolver } from './api/products/product.resolver';
@@ -36,6 +37,8 @@ import { ClientResolver } from './api/clients/client.resolver';
 import { CompanyResolver } from './api/reports/company.resolver';
 import { AuthorSummaryLoaderService } from './services/author-summary-loader.service';
 import { PricelistResolver } from './api/pricelist/pricelist.resolver';
+import { PricelistFileController } from './api/pricelist/pricelist-file.controller';
+import { PricelistFileService } from './api/pricelist/pricelist-file.service';
 import { PrometheusModule } from './prometheus/prometheus.module';
 import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
 import { CompanyLoader } from './services/company.loader';
@@ -44,21 +47,18 @@ import { AccountLoader } from './services/account.loader';
 import { ContractorLoader } from './services/contractor.loader';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 import { AuthController } from './api/auth/auth.controller';
-import { UserController } from './api/users/user.controller';
-import { UserExtController } from './api/users/user-ext.controller';
-import { CallProviderController } from './api/system/call-provider.controller';
 import { Ka1cController } from './api/integrations/ka1c.controller';
 import { ProductController } from './api/products/product.controller';
 import { OfferController } from './api/offer/offer.controller';
 import { ClientController } from './api/clients/client.controller';
 import { RealizationController } from './api/orders/realization.controller';
 import { ContractorController } from './api/clients/contractor.controller';
-import { DepartmentController } from './api/system/department.controller';
 import { LoyaltyController } from './api/reports/loyalty.controller';
 import { EventController } from './api/integrations/event.controller';
 import { WorkTimeController } from './api/system/work-time.controller';
 import { TelegramController } from './api/integrations/telegram.controller';
 import { LeadController } from './api/orders/lead.controller';
+import { UserExtResolver } from './api/users/user-ext.resolver';
 
 @Module({
 	imports: [
@@ -135,31 +135,32 @@ import { LeadController } from './api/orders/lead.controller';
 		BullModule.registerQueue({
 			name: BULL_QUEUES.ONE_S,
 		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.EMAIL_ATTACHMENTS,
+		}),
 		CacheModule.register(),
 	],
 	controllers: [
 		AuthController,
-		UserController,
-		UserExtController,
-		CallProviderController,
 		Ka1cController,
 		ProductController,
 		OfferController,
 		ClientController,
 		RealizationController,
 		ContractorController,
-		DepartmentController,
 		LoyaltyController,
 		EventController,
 		WorkTimeController,
 		TelegramController,
 		LeadController,
+		PricelistFileController,
 	],
 	providers: [
 		AuthService,
 		JwtService,
 		EventService,
 		PartnerResolver,
+		DepartmentResolver,
 		UserResolver,
 		// RealizationQB,
 		OrderResolver,
@@ -180,10 +181,13 @@ import { LeadController } from './api/orders/lead.controller';
 		CompanyResolver,
 		AuthorSummaryLoaderService,
 		PricelistResolver,
+		PricelistFileController,
+		PricelistFileService,
 		CompanyLoader,
 		UserLoader,
 		AccountLoader,
 		ContractorLoader,
+		UserExtResolver,
 	],
 })
 export class AppModule implements NestModule {

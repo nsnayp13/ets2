@@ -156,391 +156,6 @@
         ]
       }
     },
-    "/api/users": {
-      "get": {
-        "operationId": "UserController_users",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Список сотрудников",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "number"
-                      },
-                      "name": {
-                        "type": "string"
-                      },
-                      "lastName": {
-                        "type": "string"
-                      },
-                      "email": {
-                        "type": "string"
-                      },
-                      "department": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "number"
-                          },
-                          "name": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Получить всех сотрудников",
-        "tags": [
-          "users"
-        ]
-      },
-      "post": {
-        "operationId": "UserController_userCreate",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UserCreateDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Сотрудник успешно создан",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "number"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "lastName": {
-                      "type": "string"
-                    },
-                    "email": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Создать нового сотрудника",
-        "tags": [
-          "users"
-        ]
-      }
-    },
-    "/api/users/{id}": {
-      "get": {
-        "operationId": "UserController_user",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "ID пользователя",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Данные сотрудника",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "number"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "lastName": {
-                      "type": "string"
-                    },
-                    "email": {
-                      "type": "string"
-                    },
-                    "department": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "number"
-                        },
-                        "name": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Получить сотрудника по ID",
-        "tags": [
-          "users"
-        ]
-      }
-    },
-    "/api/user-ext": {
-      "post": {
-        "operationId": "UserExtController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateUserExtDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Ext сотрудник успешно создан",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "number"
-                    },
-                    "userId": {
-                      "type": "number"
-                    },
-                    "extData": {
-                      "type": "object"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Создать ext сотрудника",
-        "tags": [
-          "UserExt"
-        ]
-      },
-      "get": {
-        "operationId": "UserExtController_findAll",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Список ext сотрудников",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "number"
-                      },
-                      "userId": {
-                        "type": "number"
-                      },
-                      "extData": {
-                        "type": "object"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Получить всех ext сотрудников",
-        "tags": [
-          "UserExt"
-        ]
-      }
-    },
-    "/api/user-ext/{id}": {
-      "get": {
-        "operationId": "UserExtController_user",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "ID пользователя",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Данные ext сотрудника",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "number"
-                    },
-                    "userId": {
-                      "type": "number"
-                    },
-                    "extData": {
-                      "type": "object"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Получить ext сотрудника по ID",
-        "tags": [
-          "UserExt"
-        ]
-      },
-      "put": {
-        "operationId": "UserExtController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "ID пользователя",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateUserExtDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Ext сотрудник успешно обновлен",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "number"
-                    },
-                    "userId": {
-                      "type": "number"
-                    },
-                    "extData": {
-                      "type": "object"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Обновить ext сотрудника",
-        "tags": [
-          "UserExt"
-        ]
-      },
-      "delete": {
-        "operationId": "UserExtController_delete",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "ID пользователя",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Ext сотрудник успешно удален",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "boolean"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Удалить ext сотрудника",
-        "tags": [
-          "UserExt"
-        ]
-      }
-    },
-    "/api/call-provider": {
-      "get": {
-        "operationId": "CallProviderController_findAll",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Список провайдеров звонков",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "number"
-                      },
-                      "name": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Получить всех провайдеров звонков",
-        "tags": [
-          "call-provider"
-        ]
-      }
-    },
     "/api/1c/contractor/{uid1c}/address": {
       "get": {
         "operationId": "Ka1cController_address",
@@ -1088,21 +703,6 @@
         ]
       }
     },
-    "/api/department": {
-      "get": {
-        "operationId": "DepartmentController_findAll",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Получить все подразделения",
-        "tags": [
-          "Department (Partner)"
-        ]
-      }
-    },
     "/api/loyalty/report_stat": {
       "get": {
         "operationId": "LoyaltyController_reportStat",
@@ -1481,6 +1081,41 @@
         ]
       }
     },
+    "/api/pricelist-files/upload": {
+      "post": {
+        "operationId": "PricelistFileController_uploadFile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Upload pricelist file",
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "priceListId": {
+                    "type": "number"
+                  }
+                },
+                "$ref": "#/components/schemas/"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Pricelist Files"
+        ]
+      }
+    },
     "/metrics": {
       "get": {
         "operationId": "MetricsController_getMetrics",
@@ -1561,108 +1196,6 @@
           "password",
           "phone",
           "departmentId"
-        ]
-      },
-      "UserCreateDto": {
-        "type": "object",
-        "properties": {
-          "headId": {
-            "type": "number",
-            "example": 1
-          },
-          "name": {
-            "type": "string",
-            "example": "Иван"
-          },
-          "secondName": {
-            "type": "string",
-            "example": "Петрович"
-          },
-          "lastName": {
-            "type": "string",
-            "example": "Иванов"
-          },
-          "active": {
-            "type": "boolean",
-            "example": true
-          },
-          "departmentId": {
-            "type": "number",
-            "example": 1
-          },
-          "customerId": {
-            "type": "number",
-            "example": 1
-          },
-          "partnerId": {
-            "type": "number",
-            "example": 1
-          },
-          "email": {
-            "type": "string",
-            "example": "mail@example.com"
-          },
-          "phoneWork": {
-            "type": "string",
-            "example": "+79998887766"
-          },
-          "showInListManager": {
-            "type": "boolean",
-            "example": true
-          },
-          "showInMonitor": {
-            "type": "boolean",
-            "example": false
-          }
-        },
-        "required": [
-          "name",
-          "lastName",
-          "active"
-        ]
-      },
-      "CreateUserExtDto": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "number",
-            "example": "1"
-          },
-          "providerId": {
-            "type": "number",
-            "example": "1"
-          },
-          "ext": {
-            "type": "string",
-            "example": "1"
-          }
-        },
-        "required": [
-          "userId",
-          "providerId",
-          "ext"
-        ]
-      },
-      "UpdateUserExtDto": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "number",
-            "example": "1"
-          },
-          "providerId": {
-            "type": "number",
-            "example": "1"
-          },
-          "ext": {
-            "type": "string",
-            "example": "1"
-          }
-        },
-        "required": [
-          "userId",
-          "providerId",
-          "ext"
         ]
       },
       "OfferFilterDto": {

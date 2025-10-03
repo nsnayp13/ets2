@@ -5,6 +5,7 @@ import { Alternative } from '../../alternative/model/alternative.model';
 import { ComplexReplace } from '../../complex/model/complex-replace.model';
 import { ProductStockModel } from './product-stock.model';
 import { OfferCalculated } from '../../offer/model/offer-calculated.model';
+import { ProductParam } from './product-param.model';
 
 @ObjectType()
 export class ProductImage {
@@ -40,4 +41,7 @@ export class ProductOffer {
 
 	@Field(() => [ProductImage], { nullable: false })
 	images: ProductImage[];
+
+	@Field(() => [ProductParam], { nullable: true })
+	params?: ProductParam[];
 }

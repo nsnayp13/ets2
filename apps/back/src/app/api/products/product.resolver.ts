@@ -140,12 +140,12 @@ export class ProductResolver {
 					})
 					.qb.select('id')
 					.count(),
-				params: product.params?.getItems().map(param => ({
-					id: param.id,
-					name: param.name,
-					value: param.value,
-					typeId: param.typeId,
-				})),
+				// params: product.params?.getItems().map(param => ({
+				// 	id: param.id,
+				// 	name: param.name,
+				// 	value: param.value,
+				// 	typeId: param.typeId,
+				// })),
 			});
 		}
 
@@ -167,6 +167,7 @@ export class ProductResolver {
 		const withAlternatives = hasField('alternatives');
 		const withComplexReplaces = hasField('complexReplaces');
 		const withAssociated = hasField('associated');
+		const withParams = hasField('params');
 
 		return this.productService.productOffer(
 			account,
@@ -177,6 +178,7 @@ export class ProductResolver {
 			withAlternatives,
 			withComplexReplaces,
 			withAssociated,
+			withParams,
 		);
 	}
 
@@ -199,9 +201,6 @@ export class ProductResolver {
 			if (item.brand) {
 				qb.filterBrand(item.brand);
 			}
-
-			// Загружаем параметры продуктов
-			qb.qb.leftJoinAndSelect('product.params', 'params');
 
 			const products = await qb.qb.getResult();
 
@@ -235,12 +234,6 @@ export class ProductResolver {
 						})
 						.qb.select('id')
 						.count(),
-					params: product.params?.getItems().map(param => ({
-						id: param.id,
-						name: param.name,
-						value: param.value,
-						typeId: param.typeId,
-					})),
 				};
 			}
 

@@ -525,6 +525,7 @@ type ProductOffer {
   images: [ProductImage!]!
   kits: [Kit!]
   offers: [OfferCalculated!]!
+  params: [ProductParam!]
   product: ProductBase!
 }
 
@@ -544,7 +545,6 @@ type ProductSearch {
   id: Float!
   name: String
   oem: String
-  params: [ProductParam!]
   stockType: StockType
   total: Float
 }

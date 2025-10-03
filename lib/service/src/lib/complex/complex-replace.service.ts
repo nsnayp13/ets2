@@ -18,26 +18,30 @@ export class ComplexReplaceService {
 			id: complex.id,
 			name: complex.name,
 			products: {
-				productsFrom: complex.complexProducts.map(cp => ({
-					id: cp.product.id,
-					oem: cp.product.oem,
-					brand: cp.product.brand.code,
-					name: cp.product.name,
-					qty: cp.quantity,
-					searchEnabled: cp.searchEnable,
-					isSource: cp.isSource,
-					stockType: cp.product.stockType,
-				})),
-				productsTo: complex.complexProducts.map(cp => ({
-					id: cp.product.id,
-					oem: cp.product.oem,
-					brand: cp.product.brand.code,
-					name: cp.product.name,
-					qty: cp.quantity,
-					searchEnabled: cp.searchEnable,
-					isSource: cp.isSource,
-					stockType: cp.product.stockType,
-				})),
+				productsFrom: complex.complexProducts
+					.filter(cp => cp.isSource === true)
+					.map(cp => ({
+						id: cp.product.id,
+						oem: cp.product.oem,
+						brand: cp.product.brand.code,
+						name: cp.product.name,
+						qty: cp.quantity,
+						searchEnabled: cp.searchEnable,
+						isSource: cp.isSource,
+						stockType: cp.product.stockType,
+					})),
+				productsTo: complex.complexProducts
+					.filter(cp => cp.isSource === false)
+					.map(cp => ({
+						id: cp.product.id,
+						oem: cp.product.oem,
+						brand: cp.product.brand.code,
+						name: cp.product.name,
+						qty: cp.quantity,
+						searchEnabled: cp.searchEnable,
+						isSource: cp.isSource,
+						stockType: cp.product.stockType,
+					})),
 			},
 			images: complex.complexImages.map(image => ({
 				link: image.imagePath,

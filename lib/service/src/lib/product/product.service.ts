@@ -15,6 +15,7 @@ import { AssociatedService } from '../associated/associated.service';
 import { OfferService } from '../offer/offer.service';
 import { ProductStockService } from './stock/product-stock.service';
 import { ProductTypeEntity } from '../testEntity/product-type.entity';
+import { ProductParamEntity } from './product-param.entity';
 
 @Injectable()
 export class ProductService {
@@ -86,6 +87,10 @@ export class ProductService {
 		return this.productRepo.find({ crossGroup: { products: product } }, { ...options });
 	}
 
+	getParamsByProduct(product: ProductEntity) {
+		return this.em.getRepository(ProductParamEntity).find({ product, typeId: null });
+	}
+
 	async reportOffersOur() {
 		const res = await this.em.getConnection().execute(`select *
                                                        from offer_stock_mv`);
@@ -113,6 +118,7 @@ export class ProductService {
 	 *    - Комплексные замены через {@link ComplexReplaceService}
 	 *    - Связанные продукты через {@link AssociatedService}
 	 *    - Предложения через {@link OfferService}
+	 *    - Тех параметры через {@link ProductService}
 	 * 5. Обновляет stockType для всех найденных продуктов через {@link ProductStockService}
 	 * 6. Маппит все сущности в соответствующие модели
 	 *
@@ -124,6 +130,7 @@ export class ProductService {
 	 * @param withAlternatives - Загружать ли альтернативы
 	 * @param withComplexReplaces - Загружать ли комплексные замены
 	 * @param withAssociated - Загружать ли связанные продукты
+	 * @param withParams - Загружать ли тех инфо
 	 *
 	 * @returns {@link ProductOffer} Объект, содержащий:
 	 * - Информацию о продукте (id, oem, brand)
@@ -146,6 +153,7 @@ export class ProductService {
 		withAlternatives = false,
 		withComplexReplaces = false,
 		withAssociated = false,
+		withParams = false,
 	): Promise<ProductOfferInterface> {
 		if (!account.active) {
 			throw new HttpException(`Account has no access`, 405);
@@ -175,7 +183,7 @@ export class ProductService {
 		this.em.clear();
 
 		// Подготавливаем промисы для условной загрузки
-		const [offers, imageEntities, kits, alternatives, complexReplaces, associated] =
+		const [offers, imageEntities, kits, alternatives, complexReplaces, associated, params] =
 			await Promise.all([
 				this.offerService.getCalculatedOffers({
 					product,
@@ -192,6 +200,7 @@ export class ProductService {
 					? this.complexService.getByProduct(product)
 					: Promise.resolve([]),
 				withAssociated ? this.associatedService.getByProduct(product) : Promise.resolve([]),
+				withParams ? this.getParamsByProduct(product) : Promise.resolve([]),
 			]);
 
 		// Обновляем stockType для всех найденных продуктов
@@ -231,6 +240,7 @@ export class ProductService {
 			associated: associated.map(assoc =>
 				this.associatedService.mapProductToModel(assoc.product),
 			),
+			params: params,
 		};
 
 		// setTimeout(async () => {

@@ -7,6 +7,8 @@ export const GET_CONTACTS = gql`
 			address
 			email
 			map
+			linkYaMap
+			linkYaNavi
 			shortName
 			telephone
 			title

@@ -3,6 +3,8 @@
 	<ng-template #tabContent let-item>
 		<div class="flex">
 			<div class="managers">
+        <!-- <pre class="text-xs">{{ item?.users | json }}</pre> -->
+
 				@for (manager of item.users; track $index) {
 					<lib-card padding="8px" class="w-full">
 						<div class="top-block">
@@ -85,7 +87,7 @@
 		@if (item.map.length > 0) {
 			<div class="map relative mt-4">
 				<div
-					class="static sm:absolute top-0 right-[12%] h-full bg-black-900 text-white p-4 z-1 pointer-events-none touch-none"
+					class="static sm:absolute top-0 right-[12%] h-full bg-black-900 text-white p-4 z-1 pointer-events-none touch-none w-[26%] и max-w-[40%]"
 				>
 					<div style="user-select: text">
 						<p>
@@ -93,7 +95,7 @@
 							<span>Aдрес:</span>
 							<span class="ml-2">{{ item.address }}</span>
 							<span class="block mb-4">
-								<a href="https://yandex.ru/navi/-/CDRcqRNC">
+								<a href="{{ item.linkYaNavi }}">
 									<lib-button>Продолжить маршрут</lib-button>
 								</a>
 							</span>
@@ -135,10 +137,7 @@
 
 				<iframe
 					[src]="
-						sanitizeUrl(
-							'https://api-maps.yandex.ru/services/constructor/1.0/js/?um=constructor%3A14b8835e1d6f729861d27283d3961e03adbe7b04eb73a243e5f52fd12ddb5036&amp;width=100%&amp;height=512&amp;lang=ru_RU&amp;scroll=true'
-						)
-					"
+						sanitizeUrl(item.linkYaMap)"
 					width="100%"
 					height="450px"
 					style="border: 0"

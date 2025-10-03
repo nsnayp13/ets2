@@ -7,7 +7,6 @@ import {
 	NgZone,
 	OnInit,
 	ViewChild,
-	effect,
 } from '@angular/core';
 import { AsyncPipe, CurrencyPipe, NgClass, NgForOf, NgIf } from '@angular/common';
 import { MenuComponent } from '../menu/menu.component';
@@ -134,7 +133,14 @@ export class HeaderComponent implements OnInit {
 		private authService: AuthenticationService,
 		private zone: NgZone,
 		private logger: LoggerService,
-	) {}
+	) {
+		// Создаем эффект для отслеживания смены пользователя в сессии
+		// effect(() => {
+		// 	const session = this.sessionService.getSession(); // не используеться
+		// 	// Этот эффект будет срабатывать при любом изменении сессии
+		// 	// Логика обработки будет в методе setSessionHashAndNotify
+		// });
+	}
 
 	public currentTheme = this.localStorageSyncService.getThemeSignal();
 
@@ -539,8 +545,8 @@ export class HeaderComponent implements OnInit {
 
 		this.localStorageSyncService.setTheme(Theme.purple);
 
-		// Ждём реактивно появления нужного пользователя в сессии и выполняем действия (один раз)
-		const once = effect(() => {
+		// Используем setTimeout для проверки смены пользователя
+		const checkUserChange = () => {
 			const session = this.sessionService.getSession();
 			if (session?.user?.email === email) {
 				const basketId = Number(
@@ -549,9 +555,14 @@ export class HeaderComponent implements OnInit {
 				);
 				this.cartPageFacade.loadOffersByBasketId(Number.isNaN(basketId) ? null : basketId);
 				this.headerFacade.searchFromUrl();
-				once.destroy();
+			} else {
+				// Если пользователь еще не сменился, проверяем через 100ms
+				setTimeout(checkUserChange, 100);
 			}
-		});
+		};
+
+		// Запускаем проверку с небольшой задержкой
+		setTimeout(checkUserChange, 100);
 
 		this.gotoSession(email);
 	}

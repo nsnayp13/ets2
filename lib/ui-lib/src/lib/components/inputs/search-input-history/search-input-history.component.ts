@@ -154,7 +154,8 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	performSearch() {
 		this.hideOpenDropdown('history');
 		const v = String(this.searchControl.value || '').trim();
-		if (!v || v === this.lastQuery) return;
+
+		// if (!v || v === this.lastQuery) return;
 		this.lastQuery = v;
 
 		// 1) Запрос к серверу (через шину вверх)
@@ -174,8 +175,7 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 			this.cdr.markForCheck();
 		});
 
-    this.hideOpenDropdown('search', true);
-
+		this.hideOpenDropdown('search', true);
 	}
 
 	/**

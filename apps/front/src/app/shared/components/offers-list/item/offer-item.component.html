@@ -16,7 +16,25 @@
 				<!-- 2. Блок бренд / артикул -->
 				<div class="flex flex-col text-xs text-gray-500 w-36 ml-2">
 					<span class="font-semibold text-black-500">{{ offer.brand }}</span>
-					<span class="text-blue-500">{{ offer.oem }}</span>
+					<a
+						*ngIf="
+							!routeContext.isUrlStartsWith('/offers') &&
+							!routeContext.isUrlIncludes('/offers/')
+						"
+						class="text-blue-500"
+						[routerLink]="['/offers', offer.brand, offer.oem]"
+						[queryParams]="{}"
+					>
+						{{ offer.oem }}
+					</a>
+					<span
+						*ngIf="
+							routeContext.isUrlStartsWith('/offers') ||
+							routeContext.isUrlIncludes('/offers/')
+						"
+					>
+						{{ offer.oem }}
+					</span>
 				</div>
 			</div>
 		</ng-container>

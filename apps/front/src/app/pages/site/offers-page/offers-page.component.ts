@@ -1,33 +1,31 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	computed,
+	effect,
+	inject,
+	OnInit,
+	signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { OnInit } from '@angular/core';
 
 import { TabsComponent } from '@ui/components/tabs/tabs.component';
 import { OffersListComponent } from '../../../shared/components/offers-list/offers-list.component';
 import { OffersLeftPanelComponent } from './offers-left-panel/offers-left-panel.component';
 import { CustomScrollComponent } from '@ui/components/custom-scroll/custom-scroll.component';
 import { OffersStore } from '../../../shared/signal-store/offers.signal-store';
-import { TabsService, TabData } from './services/tabs.service';
-import { ProductOffer, OfferCalculated } from '@common/back-gql/graphql';
+import { OffersOnlyStore } from '../../../shared/signal-store/offers-only.signal-store';
+import { TabData, TabsService } from './services/tabs.service';
+import { OfferCalculated, ProductOffer } from '@common/back-gql/graphql';
 import { Observable } from 'rxjs';
 import {
 	LocalStorageSyncService,
 	ProductOfferData,
 } from '../../../core/services/local-storage-sync.service';
-import { signal, effect, computed } from '@angular/core';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
-import { Router } from '@angular/router';
-import { OemUrlService } from './services/oem-url.service';
 import { PrimarySessionFacade } from '../../../core/facades/primary-session.facade';
-
-interface TabChangeEvent {
-	previousTab: TabData;
-	newTab: TabData;
-	previousIndex: number;
-	newIndex: number;
-	event: Event;
-}
+import { GetDataFromUrlService } from '../../../shared/components/header/services/get-data-from-url.service';
 
 @Component({
 	selector: 'ets-offers-page',
@@ -47,11 +45,11 @@ interface TabChangeEvent {
 export class OffersPageComponent implements OnInit {
 	// ===== Services =====
 	private readonly offersStore = inject(OffersStore);
+	private readonly offersOnlyStore = inject(OffersOnlyStore);
 	private readonly tabsService = inject(TabsService);
 	private readonly localStorageSyncService = inject(LocalStorageSyncService);
 	private readonly notificationToastService = inject(NotificationToastService);
-	private readonly router = inject(Router);
-	private readonly oemUrlService = inject(OemUrlService);
+	private readonly getDataFromUrlService = inject(GetDataFromUrlService);
 
 	// ===== Data state =====
 	public productOffer$: Observable<ProductOffer> | null = null;
@@ -60,6 +58,7 @@ export class OffersPageComponent implements OnInit {
 
 	// Единый сигнал представления предложений из store
 	public offersSig = computed(() => {
+		// это сигнал для левой панели в ней нужно передавать все данные, не только offers
 		const productOffersData = this.offersStore.productOffer();
 		return {
 			productOffer: productOffersData,
@@ -70,7 +69,18 @@ export class OffersPageComponent implements OnInit {
 		};
 	});
 
-	public oemCodeAndBrand = computed(() => this.oemUrlService.extractOemCodeFromUrl());
+	// Оптимизированный сигнал только для offers (без kits, images и т.д.)
+	public offersOnlySig = computed(() => {
+		const offersData = this.offersOnlyStore.offers();
+		return {
+			offers: offersData,
+			hasOffers: offersData.length > 0,
+			offersCount: offersData.length,
+		};
+	});
+
+	public dataFromUrl = computed(() => this.getDataFromUrlService.getPathSegments());
+	public clickedOem = signal<string | null>(null);
 
 	public tabsData: TabData[] = [
 		{
@@ -90,22 +100,8 @@ export class OffersPageComponent implements OnInit {
 				'https://via.placeholder.com/60x60?text=7',
 				'https://via.placeholder.com/60x60?text=8',
 			],
-			kits: [
-				{ title: 'ZF 1316202025 Вал первичный 57 Т.', content: 'группа аналогов 1' },
-				{ title: 'Комплект 2', content: 'Описание комплекта 2' },
-				{ title: 'Комплект 3', content: 'Описание комплекта 3' },
-				{ title: 'Комплект 4', content: 'Описание комплекта 4' },
-				{ title: 'Комплект 5', content: 'Описание комплекта 5' },
-				{ title: 'Комплект 6', content: 'Описание комплекта 6' },
-			],
-			kitsList: [
-				{ icon: 'green', text: 'ZF 1316202025 Вал первичный 57 Т.' },
-				{ icon: 'green', text: 'Комплект 2' },
-				{ icon: 'green', text: 'Комплект 3' },
-				{ icon: 'green', text: 'Комплект 4' },
-				{ icon: 'green', text: 'Комплект 5' },
-				{ icon: 'green', text: 'Комплект 6' },
-			],
+			kits: [],
+			kitsList: [],
 			offers: [],
 		},
 		{
@@ -151,6 +147,7 @@ export class OffersPageComponent implements OnInit {
 	}
 
 	ngOnInit(): void {
+		// TODO: не работает функционал восстановления вкладки
 		// Восстанавливаем активную корзину при перезагрузке
 		const restoredBasketId = this.primarySessionFacade.getPrimaryActiveBasketId?.()
 			? this.primarySessionFacade.getPrimaryActiveBasketId()
@@ -159,9 +156,10 @@ export class OffersPageComponent implements OnInit {
 			this.localStorageSyncService.setBasketActiveId(restoredBasketId);
 		}
 
-		const oemCode = this.oemUrlService.extractOemCodeFromUrl();
+		const oemCode = this.getDataFromUrlService.extractFromUrl(/\/offers\/[^/]+\/([^/#?]+)/, 1);
 		if (oemCode) {
 			this.offersStore.searchByOem(oemCode);
+			this.offersOnlyStore.searchByOem(oemCode);
 			return;
 		}
 
@@ -185,7 +183,7 @@ export class OffersPageComponent implements OnInit {
 	}
 
 	/** Обработчик смены таба */
-	public onTabChange(_event: TabChangeEvent): void {
+	public onTabChange(_event: never): void {
 		// Обработка смены таба
 	}
 
@@ -213,7 +211,15 @@ export class OffersPageComponent implements OnInit {
 		this.offersStore.searchByOem(oem);
 	}
 
-	public loadByIds(productId: string, hitId: string, basketId?: string): void {
-		this.offersStore.loadByIds(productId, hitId, basketId);
+	public onOemClicked(oem: string): void {
+		this.clickedOem.set(oem);
+	}
+
+	public onBreadcrumbRootClick(): void {
+		const originalOem = this.dataFromUrl()[2];
+		if (originalOem) {
+			this.clickedOem.set(null);
+			this.offersOnlyStore.searchByOem(originalOem);
+		}
 	}
 }

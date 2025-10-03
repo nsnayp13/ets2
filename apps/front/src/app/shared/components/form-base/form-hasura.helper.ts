@@ -204,6 +204,15 @@ export const HASURA_CONFIGS = {
 		limit: 100,
 		preload: true, // Предзагружаем всех провайдеров
 	},
+	currencies: {
+		tableName: 'prdt__d_currency',
+		valueField: 'code',
+		labelField: 'name',
+		searchFields: ['name', 'currency_code'] as string[],
+		orderBy: { name: 'asc' as const },
+		limit: 100,
+		preload: true, // Предзагружаем все валюты
+	},
 };
 
 /**
@@ -214,3 +223,4 @@ export const USERS_CONFIG = HASURA_CONFIGS.users;
 export const CATEGORIES_CONFIG = HASURA_CONFIGS.categories;
 export const PRICE_TYPES_CONFIG = HASURA_CONFIGS.price_types;
 export const CALL_PROVIDERS_CONFIG = HASURA_CONFIGS.call_providers;
+export const CURRENCY_CONFIG = HASURA_CONFIGS.currencies;

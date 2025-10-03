@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputMaskModule } from 'primeng/inputmask';
+import { InputNumberModule } from 'primeng/inputnumber';
 import { BaseFieldComponent } from '../base-field/base-field.component';
 import { FieldComputedData, FieldValue } from '../../types/field.types';
 
@@ -19,6 +20,7 @@ import { FieldComputedData, FieldValue } from '../../types/field.types';
 		ReactiveFormsModule,
 		InputTextModule,
 		InputMaskModule,
+		InputNumberModule,
 		BaseFieldComponent,
 	],
 	template: `
@@ -37,10 +39,26 @@ import { FieldComputedData, FieldValue } from '../../types/field.types';
 
 			<!-- Control режим -->
 			<div slot="control">
+				<!-- Input Number - для числовых полей с форматированием -->
+				<!-- Примечание: min/max валидация обрабатывается на уровне FormControl -->
+				<p-inputNumber
+					*ngIf="useInputNumber"
+					[formControl]="control"
+					[placeholder]="placeholder"
+					[minFractionDigits]="minFractionDigits"
+					[maxFractionDigits]="maxFractionDigits"
+					[useGrouping]="useGrouping"
+					[showButtons]="false"
+					inputStyleClass="field-input"
+					styleClass="w-full"
+					[class.p-invalid]="hasError"
+					#focusOnOpen
+				></p-inputNumber>
+
 				<!-- Input поля с маской -->
 				<p-inputMask
 					pSize="small"
-					*ngIf="hasMask"
+					*ngIf="!useInputNumber && hasMask"
 					[formControl]="control"
 					[mask]="mask"
 					[slotChar]="slotChar"
@@ -51,14 +69,15 @@ import { FieldComputedData, FieldValue } from '../../types/field.types';
 					#focusOnOpen
 				></p-inputMask>
 
-				<!-- Input поля без маски -->
+				<!-- Input поля без маски и без InputNumber -->
 				<input
 					pSize="small"
 					pInputText
-					*ngIf="!hasMask"
+					*ngIf="!useInputNumber && !hasMask"
 					[formControl]="control"
 					[attr.placeholder]="placeholder"
 					[attr.type]="inputType"
+					[attr.step]="step"
 					class="field-input"
 					[class.p-invalid]="hasError"
 					#focusOnOpen
@@ -156,5 +175,48 @@ export class StringFieldComponent {
 	 */
 	get unmask(): boolean {
 		return this.fieldData?.unmask || false;
+	}
+
+	/**
+	 * Шаг для числового поля
+	 */
+	get step(): number | string | null {
+		// Если явно указан step, используем его
+		if (this.fieldData?.config?.step !== undefined) {
+			return this.fieldData.config.step;
+		}
+		// Для числовых полей без step возвращаем 'any' для поддержки любых десятичных чисел
+		if (this.inputType === 'number') {
+			return 'any';
+		}
+		return null;
+	}
+
+	/**
+	 * Использовать InputNumber вместо обычного input
+	 */
+	get useInputNumber(): boolean {
+		return this.fieldData?.config?.useInputNumber || false;
+	}
+
+	/**
+	 * Минимальное количество десятичных знаков для InputNumber
+	 */
+	get minFractionDigits(): number {
+		return this.fieldData?.config?.minFractionDigits ?? 0;
+	}
+
+	/**
+	 * Максимальное количество десятичных знаков для InputNumber
+	 */
+	get maxFractionDigits(): number {
+		return this.fieldData?.config?.maxFractionDigits ?? 2;
+	}
+
+	/**
+	 * Использовать разделители тысяч
+	 */
+	get useGrouping(): boolean {
+		return this.fieldData?.config?.useGrouping ?? false;
 	}
 }

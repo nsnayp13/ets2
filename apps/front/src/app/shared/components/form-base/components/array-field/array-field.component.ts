@@ -1,4 +1,11 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
+import {
+	Component,
+	Input,
+	Output,
+	EventEmitter,
+	ChangeDetectionStrategy,
+	forwardRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TemplateRef } from '@angular/core';
 import { ApolloClient } from '@apollo/client';
@@ -16,7 +23,7 @@ import { FormBaseComponent, FormBaseConfig, FormSubmitData } from '../../form-ba
 	selector: 'ets-array-field',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [CommonModule, ButtonModule, BaseFieldComponent, FormBaseComponent],
+	imports: [CommonModule, ButtonModule, BaseFieldComponent, forwardRef(() => FormBaseComponent)],
 	template: `
 		<ets-base-field [fieldData]="fieldData" [editMode]="editMode" [fieldName]="fieldName">
 			<!-- View режим -->
@@ -63,6 +70,7 @@ import { FormBaseComponent, FormBaseConfig, FormSubmitData } from '../../form-ba
 
 					<!-- Рекурсивный вызов FormBase для каждого элемента массива -->
 					<ets-form-base
+						[autoRenderFields]="true"
 						[config]="getItemFormConfig(item)"
 						[isEditMode]="editMode"
 						[loading]="false"
@@ -71,19 +79,7 @@ import { FormBaseComponent, FormBaseConfig, FormSubmitData } from '../../form-ba
 						(formReset)="onItemReset(i)"
 						(templateInit)="onTemplateInit(i, $event)"
 						(searchRequest)="onSearchRequest(i, $event)"
-					>
-						<!-- Шаблон для полей элемента массива -->
-						<div *ngIf="arrayTemplate">
-							<ng-container *ngFor="let fieldKey of itemFields">
-								<ng-container
-									*ngTemplateOutlet="
-										arrayTemplate;
-										context: { $implicit: fieldKey }
-									"
-								></ng-container>
-							</ng-container>
-						</div>
-					</ets-form-base>
+					></ets-form-base>
 				</div>
 
 				<!-- Информация о лимитах -->

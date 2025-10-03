@@ -31,6 +31,7 @@ import { ControlViewComponent } from '@ui/components/form-control-wrap/control-v
 import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputMaskModule } from 'primeng/inputmask';
+import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { ToastModule } from 'primeng/toast';
@@ -44,6 +45,7 @@ import { ArrayFieldService } from './services/array-field.service';
 import { FormChangesService } from './services/form-changes.service';
 import { DynamicDataService } from './services/dynamic-data.service';
 import { FieldFactoryService } from './services/field-factory.service';
+import { FieldController } from './field-controller';
 
 // Импорты микро-компонентов полей
 import { BaseFieldComponent } from './components/base-field/base-field.component';
@@ -98,6 +100,7 @@ export type FormSubmitData<T = Record<string, unknown>> = FormSubmitEvent<T>;
 		ControlComponent,
 		InputTextModule,
 		InputMaskModule,
+		InputNumberModule,
 		SelectModule,
 		ToggleSwitchModule,
 		ToastModule,
@@ -133,6 +136,9 @@ export class FormBaseComponent<T = Record<string, unknown>>
 
 	public form!: FormGroup;
 	public isSubmitting = signal<boolean>(false);
+	private fieldController!: FieldController<T>;
+	private previousFormValues: Partial<T> = {};
+	private isProcessingCallbacks = false; // Флаг для предотвращения бесконечных циклов
 
 	// Computed свойства для кнопок
 	public readonly isFormInvalid = computed(() => this.form?.invalid || false);
@@ -304,12 +310,14 @@ export class FormBaseComponent<T = Record<string, unknown>>
 		private readonly messageService: MessageService,
 	) {}
 
-	ngOnInit(): void {
+	async ngOnInit(): Promise<void> {
 		this.initializeForm();
 		this.setupFormValidation();
 		this.initializeFieldStates();
+		// Важно: сначала загружаем динамические данные, а только потом вычисляем computed данные
+		// Это нужно для корректного отображения displayValue для предзагруженных полей
+		await this.loadDynamicFieldsData();
 		this.initializeFieldComputedData();
-		this.loadDynamicFieldsData();
 		this.saveInitialFormValue();
 		this.setupSearchSubscriptions();
 	}
@@ -358,6 +366,14 @@ export class FormBaseComponent<T = Record<string, unknown>>
 			this.config.formConfig,
 			this.config.initialData,
 		);
+		// Инициализируем FieldController
+		this.fieldController = new FieldController<T>(
+			this.form,
+			this.config.formConfig,
+			this.fieldStateService,
+		);
+		// Сохраняем начальные значения для отслеживания изменений
+		this.previousFormValues = { ...this.form.value };
 	}
 
 	private initializeFieldStates(): void {
@@ -371,6 +387,9 @@ export class FormBaseComponent<T = Record<string, unknown>>
 	private setupFormValidation(): void {
 		if (this.form) {
 			this.form.valueChanges.pipe(untilDestroyed(this)).subscribe(formValue => {
+				// Определяем какие поля изменились и вызываем их callbacks
+				this.handleFieldValueChanges(formValue);
+
 				// Определяем какие поля изменились
 				this.formChangesService.detectChangedFields(formValue, this.form);
 
@@ -382,7 +401,87 @@ export class FormBaseComponent<T = Record<string, unknown>>
 
 				// Обновляем ошибки
 				this.fieldStateService.updateFormErrors(this.form);
+
+				// Обновляем предыдущие значения
+				this.previousFormValues = { ...formValue };
 			});
+		}
+	}
+
+	/**
+	 * Обработка изменений значений полей и вызов onValueChange callbacks
+	 */
+	private handleFieldValueChanges(formValue: Partial<T>): void {
+		// 🔥 Защита от бесконечных циклов: если уже идет обработка callbacks, пропускаем
+		if (this.isProcessingCallbacks) {
+			return;
+		}
+
+		// 🔥 ВАЖНО: Сначала определяем какие поля изменились и сохраняем их
+		// ПЕРЕД вызовом callbacks, чтобы избежать бесконечных циклов
+		const changedFields: Array<{
+			fieldName: string;
+			fieldConfig: FormFieldConfig;
+			currentValue: FieldValue;
+			previousValue: FieldValue;
+		}> = [];
+
+		Object.keys(this.config.formConfig).forEach(fieldName => {
+			const fieldConfig = this.config.formConfig[fieldName as keyof T];
+			const currentValue = formValue[fieldName as keyof T] as FieldValue;
+			const previousValue = this.previousFormValues[fieldName as keyof T] as FieldValue;
+
+			// Если значение изменилось и есть callback
+			if (currentValue !== previousValue && fieldConfig.onValueChange) {
+				changedFields.push({
+					fieldName,
+					fieldConfig,
+					currentValue,
+					previousValue,
+				});
+			}
+		});
+
+		// Если нет изменений с callbacks - выходим
+		if (changedFields.length === 0) {
+			return;
+		}
+
+		// Устанавливаем флаг, что идет обработка callbacks
+		this.isProcessingCallbacks = true;
+
+		try {
+			// Теперь вызываем callbacks для изменившихся полей
+			changedFields.forEach(({ fieldName, fieldConfig, currentValue, previousValue }) => {
+				try {
+					if (fieldConfig.onValueChange) {
+						fieldConfig.onValueChange({
+							value: currentValue,
+							previousValue: previousValue,
+							fieldName: fieldName,
+							controller: this.fieldController,
+						});
+					}
+				} catch (error) {
+					// Логируем ошибку в консоль разработчика, но не показываем пользователю
+					if (typeof error === 'string') {
+						// eslint-disable-next-line no-console
+						console.error(
+							`Ошибка в onValueChange callback для поля ${fieldName}:`,
+							error,
+						);
+					} else if (error instanceof Error) {
+						// eslint-disable-next-line no-console
+						console.error(
+							`Ошибка в onValueChange callback для поля ${fieldName}:`,
+							error.message,
+						);
+					}
+				}
+			});
+		} finally {
+			// Всегда сбрасываем флаг после обработки
+			this.isProcessingCallbacks = false;
 		}
 	}
 

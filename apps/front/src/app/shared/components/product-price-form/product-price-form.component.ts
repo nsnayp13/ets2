@@ -39,6 +39,15 @@ type Any = any;
 		ScrollPanelModule,
 		TabsModule,
 	],
+	styles: [
+		`
+			:host ::ng-deep .custom-scrollpanel .p-scrollpanel-content {
+				padding-inline: 0 1rem !important;
+				padding-block: 0 1rem !important;
+				height: 100%;
+			}
+		`,
+	],
 	template: `
 		<div *ngIf="isFormReady; else loadingTemplate" class="flexfullwh">
 			<p-splitter
@@ -47,10 +56,13 @@ type Any = any;
 				class="mb-8"
 			>
 				<ng-template #panel>
-					<p-scrollpanel [style]="{ width: '100%', height: '100%', padding: '0 12px' }">
+					<p-scrollpanel
+						styleClass="custom-scrollpanel"
+						[style]="{ width: '100%', height: '100%' }"
+					>
 						<ets-form-base
 							[autoRenderFields]="true"
-							class="flexfullwh flex-col"
+							class="flexfullwh flex-col px-4 pb-4"
 							[config]="formConfig"
 							[isEditMode]="isEditMode"
 							[loading]="loading"

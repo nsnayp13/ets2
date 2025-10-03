@@ -13,6 +13,7 @@ import { CallEntity } from '../call/call.entity';
 import { ClientResponsibleMonthHistoryEntity } from '../client/client-responsible-report/client-responsible-month-history.entity';
 import { PartnerEntity } from '../department/partner.entity';
 import { EmployeOnecEntity } from '../entity/employe-onec.entity';
+import { UserExtEntity } from '../user-ext/user-ext.entity';
 
 @Entity({ schema: 'mngr', tableName: 'user' })
 export class UserEntity {
@@ -66,4 +67,7 @@ export class UserEntity {
 
 	@OneToOne(() => EmployeOnecEntity, employeOnec => employeOnec.user, { nullable: true })
 	employeOnec?: EmployeOnecEntity | null;
+
+	@OneToMany(() => UserExtEntity, userExt => userExt.user, { orphanRemoval: true })
+	userExts = new Collection<UserExtEntity>(this);
 }

@@ -188,14 +188,10 @@ export class PriceListService {
 		await this.em.persistAndFlush(priceList);
 
 		// Обновляем в 1С, если есть price_code_1c
-		if (priceList.priceCode1c) {
-			try {
-				await this.updateIn1C(priceList, priceList.department);
-				console.log('Прайс-лист успешно обновлен в 1С');
-			} catch (error) {
-				console.error('Ошибка при обновлении прайс-листа в 1С:', error);
-				// Не прерываем обновление в БД, если не удалось обновить в 1С
-			}
+		if (priceList.onecId) {
+			await this.em.populate(priceList, ['department.warehouse']);
+			const warehouse = priceList.department.warehouse;
+			await this.pricelistOdataService.patchPriceList1c(priceList, warehouse);
 		}
 
 		return this.mapToModel(priceList);
@@ -205,15 +201,6 @@ export class PriceListService {
 		// Отправляем данные в 1С
 		const result = await this.pricelistOdataService.createPricelist(priceList, partner);
 		return result;
-	}
-
-	private async updateIn1C(priceList: PriceListEntity, partner: PartnerEntity): Promise<void> {
-		// Обновляем данные в 1С по коду
-		await this.pricelistOdataService.updatePricelistByCode(
-			priceList.priceCode1c,
-			priceList,
-			partner,
-		);
 	}
 
 	private mapToModel(entity: PriceListEntity): PriceListFields {
@@ -237,6 +224,7 @@ export class PriceListService {
 			autoLoadingFormulas: entity.autoLoadingFormulas,
 			autoLoadingEmail: entity.autoLoadingEmail,
 			autoLoadingEnabled: entity.autoLoadingEnabled,
+			onecId: entity.onecId,
 		};
 	}
 

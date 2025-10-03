@@ -123,7 +123,7 @@ export class PricelistBackendService {
 			multiplicity_sale_template_id: backend.multiplicitySaleTemplateId,
 			currency_value: null, // Это поле не используется в Backend
 			currency_id: backend.currencyId,
-			type: backend.type?.toString() || '', // Конвертируем number в string для формы
+			type: backend.type || 0, // Оставляем как number, соответствует типу в ProductPriceFormData
 			coef: backend.coef,
 			trusted: backend.trusted || null,
 			delivery_prob: backend.deliveryProb || null,
@@ -148,7 +148,7 @@ export class PricelistBackendService {
 			deliveryDays: form.delivery_days,
 			multiplicitySaleTemplateId: form.multiplicity_sale_template_id || 0,
 			currencyId: form.currency_id || 'RUB',
-			type: parseInt(form.type, 10), // Конвертируем string в number для Backend
+			type: form.type, // Передаем как есть (number), соответствует типу в DTO
 			coef: form.coef,
 			trusted: form.trusted || undefined,
 			deliveryProb: form.delivery_prob || undefined,
@@ -175,7 +175,7 @@ export class PricelistBackendService {
 			deliveryDays: form.delivery_days,
 			multiplicitySaleTemplateId: form.multiplicity_sale_template_id || undefined,
 			currencyId: form.currency_id || undefined,
-			type: form.type ? parseInt(form.type, 10) : undefined,
+			type: form.type, // Передаем как есть (number), соответствует типу в DTO
 			coef: form.coef,
 			trusted: form.trusted || undefined,
 			deliveryProb: form.delivery_prob || undefined,

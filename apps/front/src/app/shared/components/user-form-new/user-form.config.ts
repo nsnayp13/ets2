@@ -1,0 +1,98 @@
+import { TypedFormConfig } from '../form-base/form-builder.interface';
+import { UserFormData } from './user-form.interface';
+import {
+	createFormConfig,
+	createStringField,
+	createNumberField,
+	createBooleanField,
+	createArrayField,
+} from '../form-base/form-config.helper';
+import {
+	createHasuraConstraintField,
+	setHasuraApolloClient,
+	CALL_PROVIDERS_CONFIG,
+	PARTNERS_CONFIG,
+} from '../form-base/form-hasura.helper';
+import { ApolloClient } from '@apollo/client';
+
+// eslint-disable-next-line unused-imports/no-unused-vars
+let apolloClient: ApolloClient | null = null;
+
+// Функция для установки Apollo Client
+export function setApolloClient(client: ApolloClient): void {
+	apolloClient = client;
+	setHasuraApolloClient(client);
+}
+
+// Основная конфигурация формы пользователя
+export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
+	id: createNumberField('ID', {
+		disabled: true,
+	}),
+	name: createStringField('Имя', {
+		placeholder: 'Введите имя пользователя',
+		required: true,
+		minLength: 2,
+		maxLength: 30,
+	}),
+	secondName: createStringField('Отчество', {
+		placeholder: 'Введите отчество',
+		required: false,
+		maxLength: 30,
+	}),
+	lastName: createStringField('Фамилия', {
+		placeholder: 'Введите фамилию',
+		required: false,
+		maxLength: 30,
+	}),
+	active: createBooleanField('Активен', {
+		placeholder: 'Пользователь активен',
+		required: false,
+	}),
+	departmentId: createNumberField('ID отдела', {
+		placeholder: 'Введите ID отдела',
+		required: false,
+		min: 1,
+	}),
+	partnerId: createHasuraConstraintField('Партнер', PARTNERS_CONFIG, {
+		placeholder: 'Введите название партнера для поиска',
+		required: false,
+	}),
+	email: createStringField('Email', {
+		placeholder: 'example@domain.com',
+		required: false,
+		maxLength: 100,
+		pattern: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$',
+	}),
+	phoneWork: createStringField('Рабочий телефон', {
+		placeholder: '+7 (000) 000-00-00',
+		required: false,
+		maxLength: 30,
+	}),
+	showInListManager: createBooleanField('Показывать в списке менеджеров', {
+		placeholder: 'Отображать в списке',
+		required: false,
+	}),
+	showInMonitor: createBooleanField('Показывать в мониторе', {
+		placeholder: 'Отображать в мониторе',
+		required: false,
+	}),
+	userExts: createArrayField(
+		'Добавочные номера',
+		{
+			ext: createStringField('Номер', {
+				placeholder: 'Введите добавочный номер',
+				required: true,
+				maxLength: 255,
+			}),
+			provider_id: createHasuraConstraintField('Провайдер', CALL_PROVIDERS_CONFIG, {
+				placeholder: 'Выберите провайдера',
+				required: true,
+			}),
+		},
+		{
+			displayItemCallback: (item: { ext: string; provider_id: number }) =>
+				`${item.ext || 'Без номера'}`,
+		},
+	),
+});

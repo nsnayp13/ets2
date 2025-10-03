@@ -15,7 +15,6 @@
 				"outputPath": "dist/apps/back",
 				"main": "apps/back/src/main.ts",
 				"tsConfig": "apps/back/tsconfig.app.json",
-				"isolatedConfig": true,
 				"webpackConfig": "apps/back/webpack.config.js"
 			},
 			"configurations": {
@@ -37,24 +36,22 @@
 				}
 			}
 		},
-		"serve": {
-			"executor": "@nx/js:node",
-			"defaultConfiguration": "development",
-			"dependsOn": ["build"],
-			"options": {
-				"buildTarget": "back:build",
-				"runBuildTargetDependencies": false
+	"serve": {
+		"executor": "@nx/js:node",
+		"defaultConfiguration": "development",
+		"options": {
+			"buildTarget": "back:build",
+			"watch": true
+		},
+		"configurations": {
+			"development": {
+				"buildTarget": "back:build:development"
 			},
-			"envFile": ".env",
-			"configurations": {
-				"development": {
-					"buildTarget": "back:build:development"
-				},
-				"production": {
-					"buildTarget": "back:build:production"
-				}
+			"production": {
+				"buildTarget": "back:build:production"
 			}
 		}
+	}
 	},
 	"generators": {
 		"@nx/nest:resource": {

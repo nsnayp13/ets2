@@ -126,7 +126,14 @@ export class Order1cProcessor extends WorkerHost {
 
 		const items = [];
 
-		loyaltyOrder.map((item: LoyaltyProductOrderEntity, index) =>
+		loyaltyOrder.map((item: LoyaltyProductOrderEntity, index) => {
+			if (!department.localPrice.onecId) {
+				this.log(
+					`Код прайслиста для сувенирки не определен, прайс ${department.localPrice.id} `,
+				);
+				throw new Error(`Код прайслиста для сувенирки не определен`);
+			}
+
 			items.push({
 				LineNumber: index + 1,
 				ВидЦены_Key: department.localPrice.onecId,
@@ -141,14 +148,20 @@ export class Order1cProcessor extends WorkerHost {
 				Склад_Key: department.warehouse?.uuid,
 				СуммаСНДС: 1,
 				ЕТС_IDСайта: `site-${item.id}`,
-			}),
-		);
+			});
+		});
 
 		for await (const item of order.items) {
 			let productKey = item.offer.product.product1c?.idref1c;
 			if (!productKey || productKey === '') {
 				this.log(`Продукт не найден id: ${item.offer.product.id}`);
 				productKey = await this.createProduct1c(item.offer);
+			}
+			if (!department.localPrice.onecId) {
+				this.log(
+					`Гуид прайса не определен, priceList.id ${item.offer.priceList.id}, item.offer.id ${item.offer.id} `,
+				);
+				throw new Error(`Гуид прайса не определен`);
 			}
 
 			let price = item.price;
@@ -170,7 +183,7 @@ export class Order1cProcessor extends WorkerHost {
 
 			items.push({
 				LineNumber: items.length + 1,
-				ВидЦены_Key: item.offer.priceList.onecId ?? '',
+				ВидЦены_Key: item.offer.priceList.onecId,
 				ЕТС_АвиаПеревозка: item.avia,
 				Количество: item.qty,
 				КоличествоУпаковок: item.qty,
@@ -207,13 +220,13 @@ export class Order1cProcessor extends WorkerHost {
 			Товары: items,
 		};
 
-		this.logger.debug(`Менеджер_Key: ${orderOdata.Менеджер_Key}`);
-		this.logger.debug(`Контрагент_Key: ${orderOdata.Контрагент_Key}`);
-		this.logger.debug(`Склад_Key: ${orderOdata.Склад_Key}`);
-
-		job.log(`Менеджер_Key: ${orderOdata.Менеджер_Key}`);
-		job.log(`Контрагент_Key: ${orderOdata.Контрагент_Key}`);
-		job.log(`Склад_Key: ${orderOdata.Склад_Key}`);
+		this.log(
+			`Менеджер_Key: ${orderOdata.Менеджер_Key}, менеджер ${user.id} ${user.lastName} ${user.name} employeOnec?.uuid ${user.employeOnec?.uuid}`,
+		);
+		this.log(
+			`Контрагент_Key: ${orderOdata.Контрагент_Key}, контрагент ${contractor.id} ${contractor.title} uid1c ${contractor.uid1c}`,
+		);
+		this.log(`Склад_Key: ${orderOdata.Склад_Key}`);
 
 		const send = await this.ka
 			.getRepository<OdataKA.Document_ЗаказКлиента>(ODATA_REPO_KA.Document_ЗаказКлиента)

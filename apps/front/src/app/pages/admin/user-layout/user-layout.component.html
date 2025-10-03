@@ -1,0 +1,125 @@
+<div class="h-full w-full flex flex-col">
+	<div *ngIf="hasuraData$ | async as hasuraData" class="h-full w-full">
+		<p-table 
+			#dt
+			[value]="hasuraData" 
+			[loading]="loading | async"
+			[scrollable]="true"
+			scrollHeight="flex"
+			[resizableColumns]="false"
+			[reorderableColumns]="false"
+			[filterDelay]="0"
+			[globalFilterFields]="['id', 'name', 'last_name', 'email']"
+			styleClass="p-datatable-sm p-datatable-gridlines"
+			tableStyleClass="w-full"
+			tableLayout="fixed">
+			
+			<ng-template pTemplate="caption">
+				<div class="flex justify-between items-center">
+					<span class="text-lg font-semibold">Пользователи</span>
+					<div class="flex items-center gap-2">
+						<button 
+							pButton 
+							pRipple 
+							label="Добавить пользователя" 
+							icon="pi pi-plus" 
+							class="p-button-success p-button-sm"
+							(click)="addUserPopup()"
+						></button>
+						<i class="pi pi-search"></i>
+						<input 
+							type="text" 
+							pInputText 
+							placeholder="Поиск по ID, имени, email..." 
+							(input)="onGlobalFilter($event)" 
+							[value]="globalFilterValue"
+							class="w-64" />
+					</div>
+				</div>
+			</ng-template>
+
+			<ng-template pTemplate="header">
+				<tr>
+					<th pSortableColumn="id" style="width: 6%; min-width: 50px">
+						ID
+						<p-sortIcon field="id"></p-sortIcon>
+					</th>
+					<th style="width: 10%; min-width: 80px">Открыть</th>
+					<th pSortableColumn="lastName" style="width: 18%; min-width: 150px">
+						ФИО
+						<p-sortIcon field="lastName"></p-sortIcon>
+					</th>
+					<th style="width: 12%; min-width: 100px">Добавочные номера</th>
+					<th pSortableColumn="email" style="width: 15%; min-width: 120px">
+						Email
+						<p-sortIcon field="email"></p-sortIcon>
+					</th>
+					<th pSortableColumn="phoneWork" style="width: 12%; min-width: 100px">
+						Рабочий телефон
+						<p-sortIcon field="phoneWork"></p-sortIcon>
+					</th>
+					<th pSortableColumn="partner.title" style="width: 12%; min-width: 100px">
+						Партнер
+						<p-sortIcon field="partner.title"></p-sortIcon>
+					</th>
+					<th style="width: 10%; min-width: 80px">
+						Отдел ID
+					</th>
+					<th pSortableColumn="active" style="width: 5%; min-width: 40px">
+						Статус
+						<p-sortIcon field="active"></p-sortIcon>
+					</th>
+				</tr>
+			</ng-template>
+
+			<ng-template pTemplate="body" let-user>
+				<tr>
+					<td>{{ user.id }}</td>
+					<td>
+						<a 
+							href="javascript:void(0)" 
+							class="text-blue-600 hover:text-blue-800 underline cursor-pointer"
+							(click)="openUserPopup(user.id)"
+							pTooltip="Открыть в popup">
+							Открыть
+						</a>
+					</td>
+					<td>{{ getFullName(user) }}</td>
+					<td>{{ formatExts(user.user_exts) }}</td>
+					<td>{{ user.email || '-' }}</td>
+					<td>{{ user.phoneWork || '-' }}</td>
+					<td>{{ user.partner?.title || '-' }}</td>
+					<td>{{ user.departmentId || '-' }}</td>
+					<td>
+						<span 
+							class="px-2 py-1 text-xs rounded"
+							[class]="getActiveClass(user.active)">
+							{{ getActiveText(user.active) }}
+						</span>
+					</td>
+				</tr>
+			</ng-template>
+
+			<ng-template pTemplate="summary">
+				<div class="flex justify-between items-center p-3 bg-gray-50 border-t">
+					<div class="flex items-center gap-4">
+						<span class="text-sm font-medium text-gray-700">
+							Всего пользователей: {{ hasuraData.length }}
+						</span>
+						<span class="text-sm text-gray-500">
+							ID записей: {{ getTotalIds(hasuraData) }}
+						</span>
+					</div>
+					<div class="text-sm text-gray-500">
+						Последнее обновление: {{ getCurrentTime() }}
+					</div>
+				</div>
+			</ng-template>
+		</p-table>
+	</div>
+
+	<div *ngIf="loading | async" class="loading flex justify-center items-center h-32">
+		<span>Загрузка данных...</span>
+	</div>
+</div>
+

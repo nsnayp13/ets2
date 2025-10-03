@@ -54,10 +54,8 @@ import { TaskQb } from './task/task.qb';
 // Mappers
 import { UserMapper } from './user/user.mapper';
 import { OfferCalculationService } from './offer/offer-calculation.service';
-import { UserExtService } from './user-ext/user-ext.service';
 import { PeriodService } from './utils/period.service';
 import { BasketItemActualityService } from './order/basket-item-actuality.service';
-import { UserExtMapper } from './user-ext/user-ext.mapper';
 import { OfferFacade } from './offer/offer.facade';
 import { RefundRequestService } from './refund-request/refund-request.service';
 import { PriceListService } from './pricelist/price-list.service';
@@ -94,7 +92,6 @@ const repositories = [
 	providers: [
 		// Services
 		UserService,
-		UserExtService,
 		CallService,
 		LeadService,
 		CallProviderService,
@@ -148,7 +145,6 @@ const repositories = [
 
 		// Mappers
 		UserMapper,
-		UserExtMapper,
 
 		OfferFacade,
 		DataPreloaderService,
@@ -159,7 +155,6 @@ const repositories = [
 		MikroOrmModule,
 		// Services
 		UserService,
-		UserExtService,
 		CallService,
 		LeadService,
 		CallProviderService,
@@ -213,7 +208,6 @@ const repositories = [
 
 		// Mappers
 		UserMapper,
-		UserExtMapper,
 
 		OfferFacade,
 

@@ -24,6 +24,11 @@ export const adminRoutes: Route[] = [
 		loadComponent: () => import('./user-ext/user-ext.component').then(m => m.UserExtComponent),
 	},
 	{
+		path: 'users',
+		loadComponent: () =>
+			import('./user-layout/user-layout.component').then(m => m.UserLayoutComponent),
+	},
+	{
 		path: 'dashboard',
 		loadComponent: () =>
 			import('./dashboard/dashboard.component').then(m => m.DashboardComponent),

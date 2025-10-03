@@ -70,6 +70,11 @@ type BrandModel {
   id: String!
 }
 
+type CallProviderOutput {
+  id: Int!
+  name: String
+}
+
 type ClientAccountModel {
   client: ClientModel
   id: String!
@@ -105,7 +110,7 @@ type ClientOutput {
   contractor: [ContractorOutput!]
   id: Int!
   potential: Int
-  responsible: User
+  responsible: UserOutput
 }
 
 type CompanyDto {
@@ -204,6 +209,11 @@ type DepartmentModel {
   title: String
 }
 
+type DepartmentOutput {
+  id: Int!
+  title: String
+}
+
 """Поля для группировки отчетов"""
 enum GroupBy {
   AUTHOR
@@ -292,11 +302,11 @@ type Mutation {
   createBasket(title: String!, visible: Boolean!): BasketModel!
   createPricelist(input: CreatePricelistDto!): PriceListModel!
   createPricelistIn1C(id: Int!): PriceListModel!
-  createUser(input: UserCreateInput!): User!
-  deleteUser(id: Int!): Boolean!
+  createUser(input: UserCreateInput!): UserOutput!
+  deleteUser(id: Float!): Boolean!
   orderCreate(basketId: Float!, comment: String): Order!
   updatePricelist(input: UpdatePricelistDto!): PriceListModel!
-  updateUser(input: UserUpdateInput!): User!
+  updateUser(input: UserUpdateInput!): UserOutput!
 }
 
 type OfferCalculated {
@@ -441,10 +451,10 @@ type PartNumberSearchResult {
   part_number: String!
 }
 
-type Partner {
+type PartnerOutput {
   address: String
   email: String
-  id: ID!
+  id: Int!
   linkYaMap: String
   linkYaNavi: String
   map: String
@@ -557,6 +567,8 @@ type Query {
   """Get clients with optional filtering"""
   clients(filter: ClientFilterInput): [ClientOutput!]!
   companies: [CompanyListModel!]!
+  department(id: Int!): DepartmentOutput
+  departments: [DepartmentOutput!]!
   getRefundRequestProducts: [RefundRequestProductModel!]!
   getWarehouseOrderReport(endDate: String!, groupBy: String, onlyWorkDays: Boolean, startDate: String!, warehouseIds: [String!]): [WarehouseOrderReportFlatModel!]!
   kits(productId: Float!): [Kit!]!
@@ -564,8 +576,8 @@ type Query {
   loyaltyReportStat: [LoyaltyReportStatDto!]!
   offers(basketId: Float, hitId: Float!, inStock: Boolean, pricelistIds: [Float!], productId: Float!, productIdOnly: Float): [OfferCalculated!]!
   orders: [Order!]!
-  partner(id: Int!): Partner!
-  partners: [Partner!]!
+  partner(id: Int!): PartnerOutput!
+  partners: [PartnerOutput!]!
   pricelist(id: Int!): PriceListModel!
   pricelists: [PriceListModel!]!
   productHitHistory: [ProductHitHistory!]!
@@ -575,8 +587,8 @@ type Query {
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!, type: Float): [PartNumberSearchResult!]!
   profile: ProfileModel!
   summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], excludeCompanyIds: [Float!], excludeContractorIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
-  user(id: Int!): User
-  users(active: Boolean, ids: [Int!], isFake: Boolean): [User!]!
+  user(id: Float!): UserOutput
+  users(active: Boolean, ids: [Int!], isFake: Boolean): [UserOutput!]!
 }
 
 type RefundRequestModel {
@@ -682,50 +694,66 @@ input UpdatePricelistDto {
   updateDays: Int
 }
 
-type User {
-  active: Boolean
-  customerId: Float
-  departmentId: Float
+input UserCreateInput {
+  active: Boolean!
+  customerId: Int
+  departmentId: Int!
+  email: String
+  lastName: String
+  name: String!
+  partnerId: Int!
+  phoneWork: String
+  secondName: String
+  showInListManager: Boolean
+  showInMonitor: Boolean
+  userExts: [UserExtInput!]
+}
+
+input UserExtInput {
+  ext: String
+  id: Int!
+  providerId: Int!
+}
+
+type UserExtOutput {
+  ext: String
+  id: Int!
+  provider: CallProviderOutput
+  providerId: Int
+}
+
+type UserOutput {
+  active: Boolean!
+  customerId: Int
+  department: DepartmentOutput
+  departmentId: Int
   email: String
   id: Int!
   lastName: String
   name: String!
-  partner: Partner
-  partnerId: Float
+  partner: PartnerOutput
+  partnerId: Int
   phoneWork: String
   secondName: String
   showInListManager: Boolean
   showInMonitor: Boolean
-  summary(brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], excludeCompanyIds: [Float!], excludeContractorIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
-}
-
-input UserCreateInput {
-  active: Boolean
-  customerId: Float
-  departmentId: Float
-  email: String
-  lastName: String
-  name: String!
-  partnerId: Float
-  phoneWork: String
-  secondName: String
-  showInListManager: Boolean
-  showInMonitor: Boolean
+  userExts: [UserExtOutput!]
 }
 
 input UserUpdateInput {
   active: Boolean
-  customerId: Float
-  departmentId: Float
+  customerId: Int
+  departmentId: Int
   email: String
   id: Int!
   lastName: String
-  name: String!
-  partnerId: Float
+  name: String
+  partnerId: Int
   phoneWork: String
   secondName: String
   showInListManager: Boolean
   showInMonitor: Boolean
+  userExts: [UserExtInput!]
 }
 
 type WarehouseOrderReportFlatModel {

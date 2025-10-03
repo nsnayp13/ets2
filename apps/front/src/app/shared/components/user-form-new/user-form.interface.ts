@@ -1,0 +1,35 @@
+// Интерфейс для данных формы пользователя
+export interface UserFormData {
+	id?: number | null;
+	name?: string;
+	secondName?: string | null;
+	lastName?: string | null;
+	active?: boolean;
+	departmentId?: number | null;
+	partnerId?: number | null;
+	email?: string | null;
+	phoneWork?: string | null;
+	showInListManager?: boolean;
+	showInMonitor?: boolean;
+	userExts?: UserExtData[];
+}
+
+// Интерфейс для опций партнера
+export interface PartnerOption {
+	value: string;
+	label: string;
+}
+
+// Интерфейс для опций департамента
+export interface DepartmentOption {
+	value: string;
+	label: string;
+}
+
+// Интерфейс для user_exts
+export interface UserExtData {
+	id: number;
+	ext: string | null;
+	provider_id: number;
+	user_id: number;
+}

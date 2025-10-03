@@ -1,0 +1,166 @@
+import { Injectable } from '@angular/core';
+import { Apollo } from 'apollo-angular';
+import { Observable, map } from 'rxjs';
+import {
+	GET_USER,
+	GET_USERS,
+	CREATE_USER,
+	UPDATE_USER,
+	DELETE_USER,
+	UserResponse,
+	GetUserResponse,
+	GetUsersResponse,
+	CreateUserResponse,
+	UpdateUserResponse,
+	DeleteUserResponse,
+} from '../user.graphql';
+import { UserFormData } from '../user-form.interface';
+
+@Injectable({
+	providedIn: 'root',
+})
+export class UserBackendService {
+	constructor(private apollo: Apollo) {}
+
+	/**
+	 * Получение одного пользователя по ID
+	 */
+	getUser(id: number): Observable<UserFormData> {
+		return this.apollo
+			.query<GetUserResponse>({
+				query: GET_USER,
+				variables: { id },
+				fetchPolicy: 'network-only',
+			})
+			.pipe(map(result => this.transformBackendToForm(result.data.user)));
+	}
+
+	/**
+	 * Получение всех пользователей
+	 */
+	getUsers(active?: boolean, isFake?: boolean, ids?: number[]): Observable<UserFormData[]> {
+		return this.apollo
+			.query<GetUsersResponse>({
+				query: GET_USERS,
+				variables: { active, isFake, ids },
+				fetchPolicy: 'cache-first',
+			})
+			.pipe(map(result => result.data.users.map(user => this.transformBackendToForm(user))));
+	}
+
+	/**
+	 * Создание нового пользователя
+	 */
+	createUser(data: UserFormData): Observable<UserFormData> {
+		const input = this.transformFormToInput(data);
+
+		return this.apollo
+			.mutate<CreateUserResponse>({
+				mutation: CREATE_USER,
+				variables: { input },
+			})
+			.pipe(
+				map(result => {
+					if (!result.data?.createUser) {
+						throw new Error('Ошибка создания пользователя');
+					}
+					return this.transformBackendToForm(result.data.createUser);
+				}),
+			);
+	}
+
+	/**
+	 * Обновление существующего пользователя
+	 */
+	updateUser(data: UserFormData): Observable<UserFormData> {
+		const input = {
+			id: data.id,
+			name: data.name,
+			secondName: data.secondName,
+			lastName: data.lastName,
+			active: data.active,
+			departmentId: data.departmentId,
+			partnerId: data.partnerId,
+			email: data.email,
+			phoneWork: data.phoneWork,
+			showInListManager: data.showInListManager,
+			showInMonitor: data.showInMonitor,
+			// Передаем userExts для синхронизации
+			userExts: data.userExts?.map(ext => ({
+				id: ext.id,
+				ext: ext.ext,
+				providerId: ext.provider_id,
+			})),
+		};
+
+		return this.apollo
+			.mutate<UpdateUserResponse>({
+				mutation: UPDATE_USER,
+				variables: { input },
+			})
+			.pipe(
+				map(result => {
+					if (!result.data?.updateUser) {
+						throw new Error('Ошибка обновления пользователя');
+					}
+					return this.transformBackendToForm(result.data.updateUser);
+				}),
+			);
+	}
+
+	/**
+	 * Удаление пользователя
+	 */
+	deleteUser(id: number): Observable<boolean> {
+		return this.apollo
+			.mutate<DeleteUserResponse>({
+				mutation: DELETE_USER,
+				variables: { id },
+			})
+			.pipe(
+				map(result => {
+					if (result.data?.deleteUser === undefined) {
+						throw new Error('Ошибка удаления пользователя');
+					}
+					return result.data.deleteUser;
+				}),
+			);
+	}
+
+	/**
+	 * Преобразование данных из Backend в формат формы
+	 */
+	private transformBackendToForm(backend: UserResponse): UserFormData {
+		return {
+			id: backend.id,
+			name: backend.name || '',
+			secondName: backend.secondName || null,
+			lastName: backend.lastName || null,
+			active: backend.active ?? true,
+			departmentId: backend.departmentId || null,
+			partnerId: backend.partnerId || null,
+			email: backend.email || null,
+			phoneWork: backend.phoneWork || null,
+			showInListManager: backend.showInListManager ?? false,
+			showInMonitor: backend.showInMonitor ?? false,
+		};
+	}
+
+	/**
+	 * Преобразование данных формы в Input для создания/обновления
+	 */
+	private transformFormToInput(form: UserFormData): Omit<UserFormData, 'id'> {
+		return {
+			name: form.name,
+			secondName: form.secondName || undefined,
+			lastName: form.lastName || undefined,
+			active: form.active ?? true,
+			departmentId: form.departmentId || undefined,
+			partnerId: form.partnerId || undefined,
+			email: form.email || undefined,
+			phoneWork: form.phoneWork || undefined,
+			showInListManager: form.showInListManager ?? false,
+			showInMonitor: form.showInMonitor ?? false,
+		};
+	}
+}

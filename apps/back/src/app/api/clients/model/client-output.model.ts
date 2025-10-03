@@ -1,7 +1,8 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { CompanyListModel } from './company.model';
-import { User } from '../../users/model/user.model';
+
 import { AccountBase } from '../../accounts/model/account-base.model';
+import { UserOutput } from '../../users/model/user.output';
 
 @ObjectType()
 export class ClientOutput {
@@ -14,8 +15,8 @@ export class ClientOutput {
 	@Field(() => CompanyListModel, { nullable: true })
 	company?: CompanyListModel | null;
 
-	@Field(() => User, { nullable: true })
-	responsible?: User | null;
+	@Field(() => UserOutput, { nullable: true })
+	responsible?: UserOutput | null;
 
 	@Field(() => [AccountBase], { nullable: true })
 	account?: AccountBase[] | null;

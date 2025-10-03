@@ -58,6 +58,7 @@ export class ClientResolver {
 
 		await this.dataPreloader.preloadForEntities('Client', clients, info);
 
+		// @ts-expect-error - GraphQL resolvers will handle the conversion from Collection to array
 		return clients;
 	}
 

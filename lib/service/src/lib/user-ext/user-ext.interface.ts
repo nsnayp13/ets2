@@ -1,11 +1,12 @@
-export interface CreateUserExtInterface {
-	userId: number;
+import { IDNumber } from '../base-types';
+import type { CallProviderFields } from '../call-provider/call-provider.interface';
+
+export type UserExtID = IDNumber;
+
+// Плоская структура - только ID-ссылки
+export type UserExtFieldsType = {
+	id: UserExtID;
 	providerId: number;
 	ext: string;
-}
-
-export type UpdateUserExtInterface = CreateUserExtInterface;
-
-export interface UserExtInterface extends CreateUserExtInterface {
-	id: number;
-}
+	provider?: CallProviderFields;
+};

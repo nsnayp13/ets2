@@ -216,6 +216,11 @@ export * from './pricelist/price-list.service';
 export * from './pricelist/pricelist.interface';
 export * from './testEntity/price-type.entity';
 
+// Catalog module
+export * from './catalog/catalog-level.entity';
+export * from './catalog/catalog-level.service';
+export * from './catalog/catalog-level.model';
+
 // Bonus module
 export * from './bonus/bonus-person.entity';
 export * from './bonus/bonus-person-brand-rate.entity';

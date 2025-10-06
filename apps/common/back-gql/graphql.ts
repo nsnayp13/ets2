@@ -83,6 +83,28 @@ export type BrandModel = {
   id: Scalars['String']['output'];
 };
 
+export type CallProviderOutput = {
+  __typename?: 'CallProviderOutput';
+  id: Scalars['Int']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+};
+
+export type CatalogLevelModel = {
+  __typename?: 'CatalogLevelModel';
+  catalogLevelTypeId?: Maybe<Scalars['Int']['output']>;
+  description?: Maybe<Scalars['String']['output']>;
+  hasChild?: Maybe<Scalars['Boolean']['output']>;
+  id: Scalars['Int']['output'];
+  imagePath?: Maybe<Scalars['String']['output']>;
+  isFoundProduct: Scalars['Boolean']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  parentId?: Maybe<Scalars['Int']['output']>;
+  productId?: Maybe<Scalars['String']['output']>;
+  productNumber?: Maybe<Scalars['String']['output']>;
+  topId?: Maybe<Scalars['Int']['output']>;
+  url?: Maybe<Scalars['String']['output']>;
+};
+
 export type ClientAccountModel = {
   __typename?: 'ClientAccountModel';
   client?: Maybe<ClientModel>;
@@ -120,7 +142,7 @@ export type ClientOutput = {
   contractor?: Maybe<Array<ContractorOutput>>;
   id: Scalars['Int']['output'];
   potential?: Maybe<Scalars['Int']['output']>;
-  responsible?: Maybe<User>;
+  responsible?: Maybe<UserOutput>;
 };
 
 export type CompanyDto = {
@@ -225,6 +247,12 @@ export type DepartmentModel = {
   title?: Maybe<Scalars['String']['output']>;
 };
 
+export type DepartmentOutput = {
+  __typename?: 'DepartmentOutput';
+  id: Scalars['Int']['output'];
+  title?: Maybe<Scalars['String']['output']>;
+};
+
 /** Поля для группировки отчетов */
 export enum GroupBy {
   Author = 'AUTHOR',
@@ -320,11 +348,11 @@ export type Mutation = {
   createBasket: BasketModel;
   createPricelist: PriceListModel;
   createPricelistIn1C: PriceListModel;
-  createUser: User;
+  createUser: UserOutput;
   deleteUser: Scalars['Boolean']['output'];
   orderCreate: Order;
   updatePricelist: PriceListModel;
-  updateUser: User;
+  updateUser: UserOutput;
 };
 
 
@@ -386,7 +414,7 @@ export type MutationCreateUserArgs = {
 
 
 export type MutationDeleteUserArgs = {
-  id: Scalars['Int']['input'];
+  id: Scalars['Float']['input'];
 };
 
 
@@ -528,11 +556,11 @@ export type PartNumberSearchResult = {
   part_number: Scalars['String']['output'];
 };
 
-export type Partner = {
-  __typename?: 'Partner';
+export type PartnerOutput = {
+  __typename?: 'PartnerOutput';
   address?: Maybe<Scalars['String']['output']>;
   email?: Maybe<Scalars['String']['output']>;
-  id: Scalars['ID']['output'];
+  id: Scalars['Int']['output'];
   linkYaMap?: Maybe<Scalars['String']['output']>;
   linkYaNavi?: Maybe<Scalars['String']['output']>;
   map?: Maybe<Scalars['String']['output']>;
@@ -559,6 +587,7 @@ export type PriceListModel = {
   minSum?: Maybe<Scalars['String']['output']>;
   multiplicitySaleTemplateId: Scalars['Int']['output'];
   name: Scalars['String']['output'];
+  onecId?: Maybe<Scalars['String']['output']>;
   partnerId: Scalars['Int']['output'];
   priceCode1c?: Maybe<Scalars['String']['output']>;
   status: Scalars['String']['output'];
@@ -650,9 +679,14 @@ export type Query = {
   alternatives: Array<Alternative>;
   basket?: Maybe<BasketModel>;
   baskets: Array<BasketModel>;
+  catalogLevels: Array<CatalogLevelModel>;
+  catalogLevelsByIds: Array<CatalogLevelModel>;
+  catalogLevelsWithProducts: Array<CatalogLevelModel>;
   /** Get clients with optional filtering */
   clients: Array<ClientOutput>;
   companies: Array<CompanyListModel>;
+  department?: Maybe<DepartmentOutput>;
+  departments: Array<DepartmentOutput>;
   getRefundRequestProducts: Array<RefundRequestProductModel>;
   getWarehouseOrderReport: Array<WarehouseOrderReportFlatModel>;
   kits: Array<Kit>;
@@ -660,8 +694,8 @@ export type Query = {
   loyaltyReportStat: Array<LoyaltyReportStatDto>;
   offers: Array<OfferCalculated>;
   orders: Array<Order>;
-  partner: Partner;
-  partners: Array<Partner>;
+  partner: PartnerOutput;
+  partners: Array<PartnerOutput>;
   pricelist: PriceListModel;
   pricelists: Array<PriceListModel>;
   productHitHistory: Array<ProductHitHistory>;
@@ -671,8 +705,8 @@ export type Query = {
   productSearchByPartNumbers: Array<PartNumberSearchResult>;
   profile: ProfileModel;
   summary: Array<SaleSummary>;
-  user?: Maybe<User>;
-  users: Array<User>;
+  user?: Maybe<UserOutput>;
+  users: Array<UserOutput>;
 };
 
 
@@ -696,8 +730,24 @@ export type QueryBasketArgs = {
 };
 
 
+export type QueryCatalogLevelsArgs = {
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  productId?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryCatalogLevelsByIdsArgs = {
+  ids: Array<Scalars['Int']['input']>;
+};
+
+
 export type QueryClientsArgs = {
   filter?: InputMaybe<ClientFilterInput>;
+};
+
+
+export type QueryDepartmentArgs = {
+  id: Scalars['Int']['input'];
 };
 
 
@@ -776,7 +826,7 @@ export type QuerySummaryArgs = {
 
 
 export type QueryUserArgs = {
-  id: Scalars['Int']['input'];
+  id: Scalars['Float']['input'];
 };
 
 
@@ -897,65 +947,68 @@ export type UpdatePricelistDto = {
   updateDays?: InputMaybe<Scalars['Int']['input']>;
 };
 
-export type User = {
-  __typename?: 'User';
-  active?: Maybe<Scalars['Boolean']['output']>;
-  customerId?: Maybe<Scalars['Float']['output']>;
-  departmentId?: Maybe<Scalars['Float']['output']>;
+export type UserCreateInput = {
+  active: Scalars['Boolean']['input'];
+  customerId?: InputMaybe<Scalars['Int']['input']>;
+  departmentId: Scalars['Int']['input'];
+  email?: InputMaybe<Scalars['String']['input']>;
+  lastName?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
+  partnerId: Scalars['Int']['input'];
+  phoneWork?: InputMaybe<Scalars['String']['input']>;
+  secondName?: InputMaybe<Scalars['String']['input']>;
+  showInListManager?: InputMaybe<Scalars['Boolean']['input']>;
+  showInMonitor?: InputMaybe<Scalars['Boolean']['input']>;
+  userExts?: InputMaybe<Array<UserExtInput>>;
+};
+
+export type UserExtInput = {
+  ext?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['Int']['input'];
+  providerId: Scalars['Int']['input'];
+};
+
+export type UserExtOutput = {
+  __typename?: 'UserExtOutput';
+  ext?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  provider?: Maybe<CallProviderOutput>;
+  providerId?: Maybe<Scalars['Int']['output']>;
+};
+
+export type UserOutput = {
+  __typename?: 'UserOutput';
+  active: Scalars['Boolean']['output'];
+  customerId?: Maybe<Scalars['Int']['output']>;
+  department?: Maybe<DepartmentOutput>;
+  departmentId?: Maybe<Scalars['Int']['output']>;
   email?: Maybe<Scalars['String']['output']>;
   id: Scalars['Int']['output'];
   lastName?: Maybe<Scalars['String']['output']>;
   name: Scalars['String']['output'];
-  partner?: Maybe<Partner>;
-  partnerId?: Maybe<Scalars['Float']['output']>;
+  partner?: Maybe<PartnerOutput>;
+  partnerId?: Maybe<Scalars['Int']['output']>;
   phoneWork?: Maybe<Scalars['String']['output']>;
   secondName?: Maybe<Scalars['String']['output']>;
   showInListManager?: Maybe<Scalars['Boolean']['output']>;
   showInMonitor?: Maybe<Scalars['Boolean']['output']>;
-  summary: Array<SaleSummary>;
-};
-
-
-export type UserSummaryArgs = {
-  brandIds?: InputMaybe<Array<Scalars['Float']['input']>>;
-  clientIds?: InputMaybe<Array<Scalars['Float']['input']>>;
-  departmentIds?: InputMaybe<Array<Scalars['Float']['input']>>;
-  excludeCompanyIds?: InputMaybe<Array<Scalars['Float']['input']>>;
-  excludeContractorIds?: InputMaybe<Array<Scalars['Float']['input']>>;
-  groupBy?: InputMaybe<Array<GroupBy>>;
-  groupIds?: InputMaybe<Array<Scalars['Float']['input']>>;
-  onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
-  period?: InputMaybe<Array<Scalars['String']['input']>>;
-  productIds?: InputMaybe<Array<Scalars['Float']['input']>>;
-};
-
-export type UserCreateInput = {
-  active?: InputMaybe<Scalars['Boolean']['input']>;
-  customerId?: InputMaybe<Scalars['Float']['input']>;
-  departmentId?: InputMaybe<Scalars['Float']['input']>;
-  email?: InputMaybe<Scalars['String']['input']>;
-  lastName?: InputMaybe<Scalars['String']['input']>;
-  name: Scalars['String']['input'];
-  partnerId?: InputMaybe<Scalars['Float']['input']>;
-  phoneWork?: InputMaybe<Scalars['String']['input']>;
-  secondName?: InputMaybe<Scalars['String']['input']>;
-  showInListManager?: InputMaybe<Scalars['Boolean']['input']>;
-  showInMonitor?: InputMaybe<Scalars['Boolean']['input']>;
+  userExts?: Maybe<Array<UserExtOutput>>;
 };
 
 export type UserUpdateInput = {
   active?: InputMaybe<Scalars['Boolean']['input']>;
-  customerId?: InputMaybe<Scalars['Float']['input']>;
-  departmentId?: InputMaybe<Scalars['Float']['input']>;
+  customerId?: InputMaybe<Scalars['Int']['input']>;
+  departmentId?: InputMaybe<Scalars['Int']['input']>;
   email?: InputMaybe<Scalars['String']['input']>;
   id: Scalars['Int']['input'];
   lastName?: InputMaybe<Scalars['String']['input']>;
-  name: Scalars['String']['input'];
-  partnerId?: InputMaybe<Scalars['Float']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  partnerId?: InputMaybe<Scalars['Int']['input']>;
   phoneWork?: InputMaybe<Scalars['String']['input']>;
   secondName?: InputMaybe<Scalars['String']['input']>;
   showInListManager?: InputMaybe<Scalars['Boolean']['input']>;
   showInMonitor?: InputMaybe<Scalars['Boolean']['input']>;
+  userExts?: InputMaybe<Array<UserExtInput>>;
 };
 
 export type WarehouseOrderReportFlatModel = {

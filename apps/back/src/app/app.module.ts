@@ -59,6 +59,7 @@ import { WorkTimeController } from './api/system/work-time.controller';
 import { TelegramController } from './api/integrations/telegram.controller';
 import { LeadController } from './api/orders/lead.controller';
 import { UserExtResolver } from './api/users/user-ext.resolver';
+import { CatalogLevelResolver } from './api/catalog/catalog-level.resolver';
 
 @Module({
 	imports: [
@@ -188,6 +189,7 @@ import { UserExtResolver } from './api/users/user-ext.resolver';
 		AccountLoader,
 		ContractorLoader,
 		UserExtResolver,
+		CatalogLevelResolver,
 	],
 })
 export class AppModule implements NestModule {

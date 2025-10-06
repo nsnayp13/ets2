@@ -110,7 +110,7 @@ export class ProductResolver {
 		}
 
 		// Загружаем параметры продуктов
-		qb.qb.leftJoinAndSelect('product.params', 'params');
+		//qb.qb.leftJoinAndSelect('product.params', 'params');
 
 		const products = await qb.qb.getResult();
 

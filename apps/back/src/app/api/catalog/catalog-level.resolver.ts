@@ -18,37 +18,23 @@ export class CatalogLevelResolver {
 	async catalogLevels(
 		@AccountCtx() account: AccountEntity | null,
 		@Args('productId', { nullable: true }) productId?: string,
+		@Args('ids', { type: () => [Int], nullable: true }) ids?: number[],
 		@Args('limit', { type: () => Int, nullable: true }) limit?: number,
 	): Promise<CatalogLevelOutput[]> {
 		// Если account null, передаем пустой объект как клиента
 		const userAccount = account || ({} as AccountEntity);
 
+		// Если переданы ID, используем getOneChainByIds
+		if (ids && ids.length > 0) {
+			return this.catalogLevelService.getOneChainByIds(ids, limit, userAccount);
+		}
+
+		// Если передан productId, ищем по продукту
 		if (productId) {
 			return this.catalogLevelService.getChainsByProductId(productId, limit, userAccount);
 		}
 
-		// Если productId не передан, возвращаем все уровни каталога
+		// По умолчанию возвращаем все уровни каталога
 		return this.catalogLevelService.getAllCatalogLevels(limit, userAccount);
-	}
-
-	@Query(() => [CatalogLevelOutput])
-	async catalogLevelsByIds(
-		@AccountCtx() account: AccountEntity | null,
-		@Args('ids', { type: () => [Int] }) ids: number[],
-	): Promise<CatalogLevelOutput[]> {
-		// Если account null, передаем пустой объект как клиента
-		const userAccount = account || ({} as AccountEntity);
-
-		return this.catalogLevelService.getOneChainByIds(ids, userAccount);
-	}
-
-	@Query(() => [CatalogLevelOutput])
-	async catalogLevelsWithProducts(
-		@AccountCtx() account: AccountEntity | null,
-	): Promise<CatalogLevelOutput[]> {
-		// Если account null, передаем пустой объект как клиента
-		const userAccount = account || ({} as AccountEntity);
-
-		return this.catalogLevelService.getCatalogLevelsWithProducts(userAccount);
 	}
 }

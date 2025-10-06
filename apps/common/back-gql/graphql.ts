@@ -89,8 +89,8 @@ export type CallProviderOutput = {
   name?: Maybe<Scalars['String']['output']>;
 };
 
-export type CatalogLevelModel = {
-  __typename?: 'CatalogLevelModel';
+export type CatalogLevelOutput = {
+  __typename?: 'CatalogLevelOutput';
   catalogLevelTypeId?: Maybe<Scalars['Int']['output']>;
   description?: Maybe<Scalars['String']['output']>;
   hasChild?: Maybe<Scalars['Boolean']['output']>;
@@ -679,9 +679,7 @@ export type Query = {
   alternatives: Array<Alternative>;
   basket?: Maybe<BasketModel>;
   baskets: Array<BasketModel>;
-  catalogLevels: Array<CatalogLevelModel>;
-  catalogLevelsByIds: Array<CatalogLevelModel>;
-  catalogLevelsWithProducts: Array<CatalogLevelModel>;
+  catalogLevels: Array<CatalogLevelOutput>;
   /** Get clients with optional filtering */
   clients: Array<ClientOutput>;
   companies: Array<CompanyListModel>;
@@ -731,13 +729,9 @@ export type QueryBasketArgs = {
 
 
 export type QueryCatalogLevelsArgs = {
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   limit?: InputMaybe<Scalars['Int']['input']>;
   productId?: InputMaybe<Scalars['String']['input']>;
-};
-
-
-export type QueryCatalogLevelsByIdsArgs = {
-  ids: Array<Scalars['Int']['input']>;
 };
 
 

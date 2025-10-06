@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
+import { CatalogLevelEntity } from './catalog-level.entity';
 import { AccountEntity } from '../account/account.entity';
 
 export interface CatalogLevelChain {
@@ -22,7 +23,11 @@ export class CatalogLevelService {
 	constructor(private readonly em: EntityManager) {}
 
 	@CreateRequestContext()
-	async getOneChainByIds(ids: number[], user: AccountEntity): Promise<CatalogLevelChain[]> {
+	async getOneChainByIds(
+		ids: number[],
+		limit = 1000,
+		user: AccountEntity,
+	): Promise<CatalogLevelChain[]> {
 		if (ids.length === 0) {
 			return [];
 		}
@@ -31,31 +36,72 @@ export class CatalogLevelService {
 		const isManager = !!user;
 
 		const query = `
-			select f.id, f.parent_id, f.name, f.description, f.url, f.image_path, f.product_id,
-				   f.product_number, f.top_id, f.catalog_level_type_id, f.is_found_product,
-				   COALESCE((SELECT case when id is not null then true else false end FROM catalog.catalog_level i where f.id = i.parent_id limit 1), false) as has_child
-			from (
-				select c.id , c.parent_id, c.name, c.description, c.url, c.image_path, c.product_id,
-					   c.product_number, c.top_id, c.catalog_level_type_id, x.is_found_product from (
-					with RECURSIVE name_tree as (
-						select id, parent_id, true as is_found_product, is_active
-						from catalog.catalog_level
-						where id IN (${idsStr}) and is_active = true
-						union all
-						select c.id, c.parent_id, false as is_found_product, c.is_active
-						from catalog.catalog_level c
-						join name_tree p on p.parent_id = c.id
+			SELECT 
+				f.id, 
+				f.parent_id, 
+				f.name, 
+				f.description, 
+				f.url, 
+				f.image_path, 
+				f.product_id,
+				f.product_number, 
+				f.top_id, 
+				f.catalog_level_type_id, 
+				f.is_found_product,
+				COALESCE(
+					(SELECT CASE WHEN id IS NOT NULL THEN true ELSE false END 
+					 FROM catalog.catalog_level i 
+					 WHERE f.id = i.parent_id 
+					 LIMIT 1), 
+					false
+				) AS has_child
+			FROM (
+				SELECT 
+					c.id, 
+					c.parent_id, 
+					c.name, 
+					c.description, 
+					c.url, 
+					c.image_path, 
+					c.product_id,
+					c.product_number, 
+					c.top_id, 
+					c.catalog_level_type_id, 
+					x.is_found_product 
+				FROM (
+					WITH RECURSIVE name_tree AS (
+						SELECT 
+							id, 
+							parent_id, 
+							true AS is_found_product, 
+							is_active
+						FROM catalog.catalog_level
+						WHERE id IN (${idsStr}) 
+						  AND is_active = true
+						
+						UNION ALL
+						
+						SELECT 
+							c.id, 
+							c.parent_id, 
+							false AS is_found_product, 
+							c.is_active
+						FROM catalog.catalog_level c
+						JOIN name_tree p ON p.parent_id = c.id
 					)
-					select id,is_found_product
-					from name_tree
-					where is_active = true
-					group by id, is_found_product
+					SELECT 
+						id,
+						is_found_product
+					FROM name_tree
+					WHERE is_active = true
+					GROUP BY id, is_found_product
 				) x
-				left join catalog.catalog_level c on x.id = c.id
-				where c.is_active = true ${isManager ? 'and c.allowed_for_managers = true' : 'and c.allowed_for_clients = true'}
+				LEFT JOIN catalog.catalog_level c ON x.id = c.id
+				WHERE c.is_active = true 
+				  ${isManager ? 'AND c.allowed_for_managers = true' : 'AND c.allowed_for_clients = true'}
 			) f
-			order by f.id
-			limit 1000
+			ORDER BY f.id
+			LIMIT ${limit}
 		`;
 
 		const result = await this.em.getConnection().execute(query);
@@ -84,57 +130,48 @@ export class CatalogLevelService {
 	): Promise<CatalogLevelChain[]> {
 		const isManager = !!user;
 
-		// Запрос 1: ищем через таблицу связей catalog_product
-		const query1 = `
-			select c.id, c.parent_id, c.name, c.description, c.url, c.image_path, c.product_id,
-				   c.product_number, c.top_id, c.catalog_level_type_id,
-				   true as is_found_product,
-				   COALESCE((SELECT case when id is not null then true else false end FROM catalog.catalog_level i where c.id = i.parent_id limit 1), false) as has_child
-			from catalog.catalog_product cp
-			join catalog.catalog_level c on cp.catalog_level_id = c.id
-			where cp.product_id = ${productId}
-			  and c.is_active = true
-			  ${isManager ? 'and c.allowed_for_managers = true' : 'and c.allowed_for_clients = true'}
-			limit ${limit}
+		// Сначала ищем catalog_level_id для этого продукта через catalog_product
+		const catalogProductQuery = `
+			SELECT catalog_level_id 
+			FROM catalog.catalog_product 
+			WHERE product_id = ${productId} 
+			LIMIT ${limit}
 		`;
 
-		// Запрос 2: ищем уровни каталога, которые содержат этот продукт
-		const query2 = `
-			select c.id, c.parent_id, c.name, c.description, c.url, c.image_path, c.product_id,
-				   c.product_number, c.top_id, c.catalog_level_type_id,
-				   true as is_found_product,
-				   COALESCE((SELECT case when id is not null then true else false end FROM catalog.catalog_level i where c.id = i.parent_id limit 1), false) as has_child
-			from catalog.catalog_level c
-			where c.product_id = ${productId}
-			  and c.is_active = true
-			  ${isManager ? 'and c.allowed_for_managers = true' : 'and c.allowed_for_clients = true'}
-			limit ${limit}
-		`;
+		const catalogResults = await this.em.getConnection().execute(catalogProductQuery);
 
-		// Объединяем результаты
-		const result1 = await this.em.getConnection().execute(query1);
-		const result2 = await this.em.getConnection().execute(query2);
+		// Собираем ID уровней каталога из catalog_product
+		const catalogLevelIds: number[] = [];
+		catalogResults.forEach((row: any) => {
+			catalogLevelIds.push(row.catalog_level_id);
+		});
 
-		// Объединяем результаты и убираем дубликаты по id
-		const combinedResults = [...result1, ...result2];
-		const uniqueResults = combinedResults.filter(
-			(item, index, self) => index === self.findIndex(t => t.id === item.id),
-		);
+		// Если не нашли связей через catalog_product, ищем напрямую в catalog_level
+		if (catalogLevelIds.length === 0) {
+			const catalogLevels = await this.em.find(
+				CatalogLevelEntity,
+				{
+					productId: productId,
+					isActive: true,
+					...(isManager ? { allowedForManagers: true } : { allowedForClients: true }),
+				},
+				{
+					limit: limit,
+				},
+			);
 
-		return uniqueResults.map((row: any) => ({
-			id: row.id,
-			parentId: row.parent_id,
-			name: row.name,
-			description: row.description,
-			url: row.url,
-			imagePath: row.image_path,
-			productId: row.product_id ? String(row.product_id) : null,
-			productNumber: row.product_number,
-			topId: row.top_id,
-			catalogLevelTypeId: row.catalog_level_type_id,
-			isFoundProduct: row.is_found_product,
-			hasChild: row.has_child ?? false,
-		}));
+			catalogLevels.forEach(level => {
+				catalogLevelIds.push(level.id);
+			});
+		}
+
+		// Если нашли ID, используем рекурсивный запрос для построения полной иерархии
+		if (catalogLevelIds.length > 0) {
+			return this.getOneChainByIds(catalogLevelIds, limit, user);
+		}
+
+		// Если ничего не нашли, возвращаем пустой массив
+		return [];
 	}
 
 	@CreateRequestContext()
@@ -142,14 +179,42 @@ export class CatalogLevelService {
 		const isManager = !!user;
 
 		const query = `
-			select c.id, c.parent_id, c.name, c.description, c.url, c.image_path, c.product_id,
-				   c.product_number, c.top_id, c.catalog_level_type_id,
-				   false as is_found_product,
-				   COALESCE((SELECT case when id is not null then true else false end FROM catalog.catalog_level i where c.id = i.parent_id limit 1), false) as has_child
-			from catalog.catalog_level c
-			where c.is_active = true ${isManager ? 'and c.allowed_for_managers = true' : 'and c.allowed_for_clients = true'}
-			order by c.product_id nulls last, c.id
-			limit ${limit}
+			SELECT 
+				c.id, 
+				c.parent_id, 
+				c.name, 
+				c.description, 
+				c.url, 
+				c.image_path, 
+				c.product_id,
+				c.product_number, 
+				c.top_id, 
+				c.catalog_level_type_id,
+				false AS is_found_product,
+				CASE 
+					WHEN children.id IS NOT NULL THEN true 
+					ELSE false 
+				END AS has_child
+			FROM catalog.catalog_level c
+			LEFT JOIN catalog.catalog_level children 
+				ON c.id = children.parent_id 
+				AND children.is_active = true
+			WHERE c.is_active = true 
+			  ${isManager ? 'AND c.allowed_for_managers = true' : 'AND c.allowed_for_clients = true'}
+			GROUP BY 
+				c.id, 
+				c.parent_id, 
+				c.name, 
+				c.description, 
+				c.url, 
+				c.image_path, 
+				c.product_id,
+				c.product_number, 
+				c.top_id, 
+				c.catalog_level_type_id, 
+				children.id
+			ORDER BY c.product_id NULLS LAST, c.id
+			LIMIT ${limit}
 		`;
 
 		const result = await this.em.getConnection().execute(query);
@@ -166,42 +231,7 @@ export class CatalogLevelService {
 			topId: row.top_id,
 			catalogLevelTypeId: row.catalog_level_type_id,
 			isFoundProduct: row.is_found_product,
-			hasChild: row.has_child ?? false,
-		}));
-	}
-
-	@CreateRequestContext()
-	async getCatalogLevelsWithProducts(user: AccountEntity): Promise<CatalogLevelChain[]> {
-		const isManager = !!user;
-
-		const query = `
-			select c.id, c.parent_id, c.name, c.description, c.url, c.image_path, c.product_id,
-				   c.product_number, c.top_id, c.catalog_level_type_id,
-				   false as is_found_product,
-				   COALESCE((SELECT case when id is not null then true else false end FROM catalog.catalog_level i where c.id = i.parent_id limit 1), false) as has_child
-			from catalog.catalog_level c
-			where c.is_active = true
-			  and c.product_id is not null
-			  ${isManager ? 'and c.allowed_for_managers = true' : 'and c.allowed_for_clients = true'}
-			order by c.product_id, c.id
-			limit 50
-		`;
-
-		const result = await this.em.getConnection().execute(query);
-
-		return result.map((row: any) => ({
-			id: row.id,
-			parentId: row.parent_id,
-			name: row.name,
-			description: row.description,
-			url: row.url,
-			imagePath: row.image_path,
-			productId: row.product_id ? String(row.product_id) : null,
-			productNumber: row.product_number,
-			topId: row.top_id,
-			catalogLevelTypeId: row.catalog_level_type_id,
-			isFoundProduct: row.is_found_product,
-			hasChild: row.has_child ?? false,
+			hasChild: row.has_child,
 		}));
 	}
 }

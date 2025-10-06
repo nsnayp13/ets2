@@ -128,6 +128,30 @@ export const GET_PRODUCT_OFFER = gql`
 			complexReplaces {
 				id
 				name
+				products {
+					productsFrom {
+						brand
+						groupId
+						id
+						isSource
+						name
+						oem
+						qty
+						searchEnabled
+						stockType
+					}
+					productsTo {
+						brand
+						groupId
+						id
+						isSource
+						name
+						oem
+						qty
+						searchEnabled
+						stockType
+					}
+				}
 				description
 				userId
 			}
@@ -137,6 +161,13 @@ export const GET_PRODUCT_OFFER = gql`
 				oem
 				name
 				groupId
+			}
+			product {
+				brand
+				groupId
+				id
+				name
+				oem
 			}
 		}
 	}

@@ -35,7 +35,7 @@
 		(click)="toggleKits()"
 		class="w-full flex items-center gap-2 mt-4 mb-2 text-blue-900 bg-gray-100 p-2 rounded-md"
 	>
-		<span class="font-semibold text-md uppercase">Комплекты: {{ kits?.length }}</span>
+		<span class="font-semibold text-xs uppercase">Комплекты: {{ kits?.length }}</span>
 		<i class="fa ml-auto" [ngClass]="showKits ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
 	</button>
 
@@ -123,7 +123,7 @@
 		class="w-full flex items-center gap-2 mt-4 mb-2 text-blue-900 bg-gray-100 p-2 rounded-md"
 		*ngIf="alternatives?.length"
 	>
-		<span class="font-semibold text-md uppercase">
+		<span class="font-semibold text-xs uppercase">
 			Альтернативы: {{ alternatives?.length }}
 		</span>
 		<i
@@ -144,7 +144,7 @@
 		class="w-full flex items-center gap-2 mt-4 mb-2 text-blue-900 bg-gray-100 p-2 rounded-md"
 		*ngIf="associated?.length"
 	>
-		<span class="font-semibold text-md uppercase">
+		<span class="font-semibold text-xs uppercase">
 			Сопутствующие товары : {{ associated?.length }}
 		</span>
 		<i class="fa ml-auto" [ngClass]="showAssociated ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
@@ -162,7 +162,7 @@
 		class="w-full flex items-center gap-2 mt-4 mb-2 text-blue-900 bg-gray-100 p-2 rounded-md"
 		*ngIf="complexReplaces?.length"
 	>
-		<span class="font-semibold text-md uppercase">
+		<span class="font-semibold text-xs uppercase">
 			Комплексные замены: {{ complexReplaces?.length }}
 		</span>
 		<i
@@ -181,19 +181,28 @@
 				</span>
 				<span class="font-bold text-xs text-blue-900 flex-1">{{ cr.name }}</span>
 			</div>
+
+			<div class="font-bold text-[10px] text-blue-900 flex-1 text-gray-400">
+				{{ cr.description }}
+			</div>
+
 			<div class="ml-4 mt-1">
-				<div class="text-[10px] text-gray-500 mb-1">Исходные</div>
 				<ul>
 					<ng-container
 						[ngTemplateOutlet]="linkList"
-						[ngTemplateOutletContext]="{ items: cr.products?.productsFrom }"
+						[ngTemplateOutletContext]="{
+							items: cr.products?.productsFrom,
+							isSource: true,
+						}"
 					></ng-container>
 				</ul>
-				<div class="text-[10px] text-gray-500 mt-2 mb-1">Замены</div>
 				<ul>
 					<ng-container
 						[ngTemplateOutlet]="linkList"
-						[ngTemplateOutletContext]="{ items: cr.products?.productsTo }"
+						[ngTemplateOutletContext]="{
+							items: cr.products?.productsTo,
+							isSource: false,
+						}"
 					></ng-container>
 				</ul>
 			</div>
@@ -201,18 +210,26 @@
 	</lib-accordion>
 
 	<!-- Универсальный шаблон списка ссылок (brand/oem/name) -->
-	<ng-template #linkList let-items="items">
+	<ng-template #linkList let-items="items" let-isSource="isSource">
 		<ul class="ml-2">
-			<li *ngFor="let it of items" class="flex items-center gap-2 mb-1" (click)="searchProduct(it?.oem)">
-				<span class="flex items-center justify-center w-3 h-3 flex-shrink-0">
-					<i class="fa fa-circle text-green-500 text-xs"></i>
-				</span>
-				<a
-					class="font-bold text-xs text-gray-800 flex-1 cursor-pointer"
+			<li
+				*ngFor="let it of items"
+				class="flex items-center gap-2 mb-1"
+				(click)="searchProduct(it?.oem)"
+			>
+				<span
+					*ngIf="isSource"
+					class="flex items-center justify-center w-3 h-3 flex-shrink-0"
 				>
+					<i class="fa fa-search text-blue-900 text-xs"></i>
+				</span>
+				<a class="font-bold text-xs text-gray-800 flex-1 cursor-pointer">
 					{{ it?.brand }} {{ it?.oem }} {{ it?.name }}
 				</a>
 			</li>
 		</ul>
+		<div *ngIf="isSource" class="flex justify-center mt-2">
+			<i class="fa fa-arrow-down text-gray-400 text-xs"></i>
+		</div>
 	</ng-template>
 </div>

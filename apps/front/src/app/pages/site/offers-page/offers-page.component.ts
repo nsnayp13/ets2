@@ -183,7 +183,7 @@ export class OffersPageComponent implements OnInit {
 	}
 
 	/** Обработчик смены таба */
-	public onTabChange(_event: never): void {
+	public onTabChange(_event: string): void {
 		// Обработка смены таба
 	}
 

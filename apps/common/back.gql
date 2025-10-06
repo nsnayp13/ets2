@@ -303,7 +303,7 @@ type Mutation {
   createPricelist(input: CreatePricelistDto!): PriceListModel!
   createPricelistIn1C(id: Int!): PriceListModel!
   createUser(input: UserCreateInput!): UserOutput!
-  deleteUser(id: Float!): Boolean!
+  deleteUser(id: Int!): Boolean!
   orderCreate(basketId: Float!, comment: String): Order!
   updatePricelist(input: UpdatePricelistDto!): PriceListModel!
   updateUser(input: UserUpdateInput!): UserOutput!
@@ -587,7 +587,7 @@ type Query {
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!, type: Float): [PartNumberSearchResult!]!
   profile: ProfileModel!
   summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], excludeCompanyIds: [Float!], excludeContractorIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
-  user(id: Float!): UserOutput
+  user(id: Int!): UserOutput
   users(active: Boolean, ids: [Int!], isFake: Boolean): [UserOutput!]!
 }
 

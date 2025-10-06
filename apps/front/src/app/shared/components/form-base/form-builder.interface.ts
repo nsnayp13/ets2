@@ -87,6 +87,7 @@ export interface FormFieldConfig {
 	required?: boolean;
 	disabled?: boolean;
 	readonly?: boolean;
+	hidden?: boolean; // Скрыть поле визуально (но значение остается в форме)
 	min?: number;
 	max?: number;
 	minLength?: number;

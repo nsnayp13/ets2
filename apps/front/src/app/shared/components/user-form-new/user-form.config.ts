@@ -27,7 +27,7 @@ export function setApolloClient(client: ApolloClient): void {
 // Основная конфигурация формы пользователя
 export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 	id: createNumberField('ID', {
-		disabled: true,
+		hidden: true,
 	}),
 	name: createStringField('Имя', {
 		placeholder: 'Введите имя пользователя',

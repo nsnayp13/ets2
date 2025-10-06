@@ -182,4 +182,27 @@ export class FieldController<T = Record<string, unknown>> {
 	setVisible<K extends keyof T>(fieldName: K, visible: boolean): void {
 		this.updateFieldConfigProperty(fieldName, 'visible' as keyof FormFieldConfig, visible);
 	}
+
+	/**
+	 * Скрыть поле визуально (но оставить его в форме)
+	 * Значение скрытого поля попадает в form.value при submit
+	 */
+	hide<K extends keyof T>(fieldName: K): void {
+		this.updateFieldConfigProperty(fieldName, 'hidden', true);
+	}
+
+	/**
+	 * Показать скрытое поле
+	 */
+	show<K extends keyof T>(fieldName: K): void {
+		this.updateFieldConfigProperty(fieldName, 'hidden', false);
+	}
+
+	/**
+	 * Проверить, скрыто ли поле
+	 */
+	isHidden<K extends keyof T>(fieldName: K): boolean {
+		const config = this.formConfig[fieldName];
+		return config?.hidden ?? false;
+	}
 }

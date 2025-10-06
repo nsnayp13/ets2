@@ -294,7 +294,9 @@ export class FormBaseComponent<T = Record<string, unknown>>
 		return names.filter(name => {
 			const hasField = this.form?.get(name) !== null;
 			const hasFieldData = fieldDataMap.has(name);
-			return hasField && hasFieldData;
+			const fieldConfig = this.config.formConfig[name as keyof T];
+			const isHidden = fieldConfig?.hidden === true;
+			return hasField && hasFieldData && !isHidden;
 		});
 	});
 

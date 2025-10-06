@@ -75,6 +75,21 @@ type CallProviderOutput {
   name: String
 }
 
+type CatalogLevelModel {
+  catalogLevelTypeId: Int
+  description: String
+  hasChild: Boolean
+  id: Int!
+  imagePath: String
+  isFoundProduct: Boolean!
+  name: String
+  parentId: Int
+  productId: String
+  productNumber: String
+  topId: Int
+  url: String
+}
+
 type ClientAccountModel {
   client: ClientModel
   id: String!
@@ -571,6 +586,9 @@ type Query {
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
+  catalogLevels(limit: Int, productId: String): [CatalogLevelModel!]!
+  catalogLevelsByIds(ids: [Int!]!): [CatalogLevelModel!]!
+  catalogLevelsWithProducts: [CatalogLevelModel!]!
 
   """Get clients with optional filtering"""
   clients(filter: ClientFilterInput): [ClientOutput!]!

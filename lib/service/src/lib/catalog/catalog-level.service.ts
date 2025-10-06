@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { CatalogLevelEntity } from './catalog-level.entity';
+import { CatalogProductEntity } from './catalog-product.entity';
 import { AccountEntity } from '../account/account.entity';
 
 export interface CatalogLevelChain {
@@ -131,36 +132,35 @@ export class CatalogLevelService {
 		const isManager = !!user;
 
 		// Сначала ищем catalog_level_id для этого продукта через catalog_product
-		const catalogProductQuery = `
-			SELECT catalog_level_id 
-			FROM catalog.catalog_product 
-			WHERE product_id = ${productId} 
-			LIMIT ${limit}
-		`;
-
-		const catalogResults = await this.em.getConnection().execute(catalogProductQuery);
+		const catalogProducts = await this.em
+			.createQueryBuilder(CatalogProductEntity, 'cp')
+			.select(['cp.catalogLevelId'])
+			.where({
+				'cp.productId': productId,
+				'cp.isActual': true,
+			})
+			.limit(limit)
+			.execute();
 
 		// Собираем ID уровней каталога из catalog_product
-		const catalogLevelIds: number[] = [];
-		catalogResults.forEach((row: any) => {
-			catalogLevelIds.push(row.catalog_level_id);
-		});
+		const catalogLevelIds: number[] = catalogProducts.map((cp: any) => cp.catalogLevelId);
 
 		// Если не нашли связей через catalog_product, ищем напрямую в catalog_level
 		if (catalogLevelIds.length === 0) {
-			const catalogLevels = await this.em.find(
-				CatalogLevelEntity,
-				{
-					productId: productId,
-					isActive: true,
-					...(isManager ? { allowedForManagers: true } : { allowedForClients: true }),
-				},
-				{
-					limit: limit,
-				},
-			);
+			const catalogLevels = await this.em
+				.createQueryBuilder(CatalogLevelEntity, 'c')
+				.select(['c.id'])
+				.where({
+					'c.productId': productId,
+					'c.isActive': true,
+					...(isManager
+						? { 'c.allowedForManagers': true }
+						: { 'c.allowedForClients': true }),
+				})
+				.limit(limit)
+				.execute();
 
-			catalogLevels.forEach(level => {
+			catalogLevels.forEach((level: any) => {
 				catalogLevelIds.push(level.id);
 			});
 		}
@@ -178,60 +178,50 @@ export class CatalogLevelService {
 	async getAllCatalogLevels(limit = 1000, user: AccountEntity): Promise<CatalogLevelChain[]> {
 		const isManager = !!user;
 
-		const query = `
-			SELECT 
-				c.id, 
-				c.parent_id, 
-				c.name, 
-				c.description, 
-				c.url, 
-				c.image_path, 
-				c.product_id,
-				c.product_number, 
-				c.top_id, 
-				c.catalog_level_type_id,
-				false AS is_found_product,
-				CASE 
-					WHEN children.id IS NOT NULL THEN true 
-					ELSE false 
-				END AS has_child
-			FROM catalog.catalog_level c
-			LEFT JOIN catalog.catalog_level children 
-				ON c.id = children.parent_id 
-				AND children.is_active = true
-			WHERE c.is_active = true 
-			  ${isManager ? 'AND c.allowed_for_managers = true' : 'AND c.allowed_for_clients = true'}
-			GROUP BY 
-				c.id, 
-				c.parent_id, 
-				c.name, 
-				c.description, 
-				c.url, 
-				c.image_path, 
-				c.product_id,
-				c.product_number, 
-				c.top_id, 
-				c.catalog_level_type_id, 
-				children.id
-			ORDER BY c.product_id NULLS LAST, c.id
-			LIMIT ${limit}
-		`;
+		// Получаем все уровни каталога
+		const catalogLevels = await this.em
+			.createQueryBuilder(CatalogLevelEntity, 'c')
+			.where({
+				'c.isActive': true,
+				...(isManager ? { 'c.allowedForManagers': true } : { 'c.allowedForClients': true }),
+			})
+			.orderBy({ 'c.id': 'ASC' })
+			.limit(limit)
+			.execute();
 
-		const result = await this.em.getConnection().execute(query);
+		// Получаем все ID для проверки hasChild одним запросом
+		const levelIds = catalogLevels.map((level: any) => level.id);
 
-		return result.map((row: any) => ({
-			id: row.id,
-			parentId: row.parent_id,
-			name: row.name,
-			description: row.description,
-			url: row.url,
-			imagePath: row.image_path,
-			productId: row.product_id ? String(row.product_id) : null,
-			productNumber: row.product_number,
-			topId: row.top_id,
-			catalogLevelTypeId: row.catalog_level_type_id,
-			isFoundProduct: row.is_found_product,
-			hasChild: row.has_child,
+		// Находим все родительские ID, которые имеют детей
+		const parentsWithChildren = await this.em
+			.createQueryBuilder(CatalogLevelEntity, 'c')
+			.select(['c.parentId'])
+			.where({
+				'c.parentId': { $in: levelIds },
+				'c.isActive': true,
+			})
+			.groupBy(['c.parentId'])
+			.execute();
+
+		// Создаем Set для быстрого поиска
+		const parentsWithChildrenSet = new Set(
+			parentsWithChildren.map((child: any) => child.parentId).filter(Boolean),
+		);
+
+		// Формируем результат
+		return catalogLevels.map((level: any) => ({
+			id: level.id,
+			parentId: level.parent_id,
+			name: level.name,
+			description: level.description,
+			url: level.url,
+			imagePath: level.image_path,
+			productId: level.product_id ? String(level.product_id) : null,
+			productNumber: level.product_number,
+			topId: level.top_id,
+			catalogLevelTypeId: level.catalog_level_type_id,
+			isFoundProduct: false,
+			hasChild: parentsWithChildrenSet.has(level.id),
 		}));
 	}
 }

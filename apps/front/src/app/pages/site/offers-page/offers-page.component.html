@@ -18,6 +18,10 @@
 								[images]="productOffer.images"
 								[kits]="productOffer.kits ?? []"
 								[product]="productOffer.product"
+								[alternatives]="productOffer.alternatives ?? []"
+								[associated]="productOffer.associated ?? []"
+								[complexReplaces]="productOffer.complexReplaces ?? []"
+								(oemClicked)="onOemClicked($event)"
 							></ets-offers-left-panel>
 						</ng-container>
 					</div>
@@ -42,6 +46,10 @@
 										[images]="productOffer.images"
 										[kits]="productOffer.kits ?? []"
 										[product]="productOffer.product"
+										[alternatives]="productOffer.alternatives ?? []"
+										[associated]="productOffer.associated ?? []"
+										[complexReplaces]="productOffer.complexReplaces ?? []"
+										(oemClicked)="onOemClicked($event)"
 									></ets-offers-left-panel>
 								</ng-container>
 							</lib-custom-scroll>
@@ -62,7 +70,14 @@
 						class="relative offers-tab-col offers-tab-col--right flex-1 w-full rounded-md"
 					>
 						<div class="text-sm text-black-500 bg-gray-500 p-1 rounded-md mb-2">
-							{{ dataFromUrl()[2] }} {{ dataFromUrl()[1] }}
+							<span
+								class="cursor-pointer underline pl-2"
+								(click)="onBreadcrumbRootClick()"
+							>
+								{{ dataFromUrl()[2] }}
+							</span>
+							<span class="px-1">{{ dataFromUrl()[1] }}</span>
+							<span *ngIf="clickedOem() as coem">&nbsp;>&nbsp; {{ coem }}</span>
 						</div>
 
 						<!-- TODO: протестировать -->
@@ -79,8 +94,8 @@
 						<!-- Передаем данные через input -->
 						<div class="rounded-md overflow-hidden">
 							<ets-offers-list
-								*ngIf="offersSig().productOffer as productOffer"
-								[offers]="productOffer.offers"
+								*ngIf="offersOnlySig().hasOffers"
+								[offers]="offersOnlySig().offers"
 								[enableReactiveSyncInput]="false"
 							></ets-offers-list>
 						</div>

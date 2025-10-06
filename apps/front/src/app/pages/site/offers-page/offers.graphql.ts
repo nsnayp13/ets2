@@ -30,8 +30,8 @@ export const GET_BASKET = gql`
 `;
 
 export const GET_PRODUCT_SEARCH = gql`
-	query ProductSearch($query: String!) {
-		productSearch(query: $query) {
+	query ProductSearch($query: String!, $type: Float) {
+		productSearch(query: $query, type: $type) {
 			id
 			brand
 			oem
@@ -128,6 +128,30 @@ export const GET_PRODUCT_OFFER = gql`
 			complexReplaces {
 				id
 				name
+				products {
+					productsFrom {
+						brand
+						groupId
+						id
+						isSource
+						name
+						oem
+						qty
+						searchEnabled
+						stockType
+					}
+					productsTo {
+						brand
+						groupId
+						id
+						isSource
+						name
+						oem
+						qty
+						searchEnabled
+						stockType
+					}
+				}
 				description
 				userId
 			}
@@ -137,6 +161,77 @@ export const GET_PRODUCT_OFFER = gql`
 				oem
 				name
 				groupId
+			}
+			product {
+				brand
+				groupId
+				id
+				name
+				oem
+			}
+		}
+	}
+`;
+
+export const GET_OFFERS = gql`
+	query Offers(
+		$productId: Float!
+		$hitId: Float!
+		$basketId: Float
+		$inStock: Boolean
+		$pricelistIds: [Float!]
+		$productIdOnly: Float
+	) {
+		offers(
+			productId: $productId
+			hitId: $hitId
+			basketId: $basketId
+			inStock: $inStock
+			pricelistIds: $pricelistIds
+			productIdOnly: $productIdOnly
+		) {
+			id
+			productId
+			name
+			brand
+			crossGroupId
+			rest
+			inSale
+			isActual
+			loyaltyScope
+			multyQty
+			oem
+			weight
+			hitId
+			pricelist {
+				id
+				isEts
+				name
+				shortName
+				probability
+			}
+			prices {
+				price
+				specialPrice
+				priceOrigin
+				rivalPrices {
+					name
+					price
+				}
+			}
+			delivery {
+				srok
+				aviaSrok
+				aviaPrice
+			}
+			basketItem {
+				id
+				quantity
+				price
+				sum
+				avia
+				name
+				isActual
 			}
 		}
 	}

@@ -18,12 +18,13 @@ import {
 export class SearchHeaderService {
 	private apollo = inject(Apollo);
 
-	getProductSearch(query?: string) {
+	getProductSearch(query?: string, type = 0) {
 		return this.apollo
 			.watchQuery<{ productSearch: ProductSearch[] }>({
 				query: GET_PRODUCT_SEARCH,
 				variables: {
 					query: query,
+					type,
 				},
 				fetchPolicy: 'network-only',
 			})

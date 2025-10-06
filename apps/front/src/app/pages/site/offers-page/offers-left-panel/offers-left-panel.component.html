@@ -35,7 +35,7 @@
 		(click)="toggleKits()"
 		class="w-full flex items-center gap-2 mt-4 mb-2 text-blue-900 bg-gray-100 p-2 rounded-md"
 	>
-		<span class="font-semibold">Комплекты: {{ kits?.length }}</span>
+		<span class="font-semibold text-xs uppercase">Комплекты: {{ kits?.length }}</span>
 		<i class="fa ml-auto" [ngClass]="showKits ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
 	</button>
 
@@ -54,7 +54,7 @@
 			</li>
 		</ul> -->
 	</div>
-
+	<!--
 	<ng-template #kitGroup let-group let-i="index">
 		<div *ngFor="let item of group.items">
 			<div class="flex items-center gap-2 mb-1">
@@ -75,18 +75,27 @@
 				</li>
 			</ul>
 		</div>
-	</ng-template>
+	</ng-template> -->
 
 	<lib-accordion title="КОМПЛЕКТЫ" *ngIf="showKits">
 		<div *ngFor="let kitGroup of kits; let i = index">
 			<span class="text-gray-500 text-xs">Группа аналогов {{ i + 1 }}</span>
 
-			<button (click)="toggleGroup(i)" class="flex items-center w-full text-left mb-1">
+			<button class="flex items-center w-full text-left mb-1">
 				<span class="flex items-center justify-center w-3 h-3 flex-shrink-0">
 					<i class="fa fa-circle text-green-500 text-xs"></i>
 				</span>
-				<i class="fa ml-1" [ngClass]="expandedGroups.has(i) ? 'fa-minus' : 'fa-plus'"></i>
-				<span class="font-bold text-blue-900 text-base ml-1">{{ kitGroup.name }}</span>
+				<i
+					class="fa ml-1 cursor-[row-resize]"
+					[ngClass]="expandedGroups.has(i) ? 'fa-minus' : 'fa-plus'"
+					(click)="toggleGroup(i)"
+				></i>
+				<a
+					class="font-bold text-blue-900 text-xs ml-1"
+					(click)="searchProduct(kitGroup?.oem)"
+				>
+					{{ kitGroup.brand }} {{ kitGroup.oem }} {{ kitGroup.name }}
+				</a>
 			</button>
 			<div *ngIf="expandedGroups.has(i)">
 				<ul>
@@ -95,14 +104,132 @@
 							<span class="flex items-center justify-center w-3 h-3 flex-shrink-0">
 								<i class="fa fa-circle text-green-500 text-xs"></i>
 							</span>
-							<span class="font-bold text-xs text-gray-800 flex-1">
-								{{ item.name }}
-							</span>
+							<a
+								class="font-bold text-xs text-gray-800 flex-1 cursor-pointer"
+								(click)="searchProduct(item?.oem)"
+							>
+								{{ item.oem }} {{ item?.name }}
+							</a>
 						</div>
-						<!-- Удалён ul по expandedItems и item.children, так как children нет -->
 					</li>
 				</ul>
 			</div>
 		</div>
 	</lib-accordion>
+
+	<!-- Альтернативы -->
+	<button
+		(click)="toggleAlternatives()"
+		class="w-full flex items-center gap-2 mt-4 mb-2 text-blue-900 bg-gray-100 p-2 rounded-md"
+		*ngIf="alternatives?.length"
+	>
+		<span class="font-semibold text-xs uppercase">
+			Альтернативы: {{ alternatives?.length }}
+		</span>
+		<i
+			class="fa ml-auto"
+			[ngClass]="showAlternatives ? 'fa-chevron-up' : 'fa-chevron-down'"
+		></i>
+	</button>
+	<lib-accordion title="АЛЬТЕРНАТИВЫ" *ngIf="alternatives?.length && showAlternatives">
+		<ng-container
+			[ngTemplateOutlet]="linkList"
+			[ngTemplateOutletContext]="{ items: alternatives }"
+		></ng-container>
+	</lib-accordion>
+
+	<!--  Сопутствующие товары  -->
+	<button
+		(click)="toggleAssociated()"
+		class="w-full flex items-center gap-2 mt-4 mb-2 text-blue-900 bg-gray-100 p-2 rounded-md"
+		*ngIf="associated?.length"
+	>
+		<span class="font-semibold text-xs uppercase">
+			Сопутствующие товары : {{ associated?.length }}
+		</span>
+		<i class="fa ml-auto" [ngClass]="showAssociated ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+	</button>
+	<lib-accordion title="Сопутствующие товары " *ngIf="associated?.length && showAssociated">
+		<ng-container
+			[ngTemplateOutlet]="linkList"
+			[ngTemplateOutletContext]="{ items: associated }"
+		></ng-container>
+	</lib-accordion>
+
+	<!-- Комплексные замены -->
+	<button
+		(click)="toggleComplexReplaces()"
+		class="w-full flex items-center gap-2 mt-4 mb-2 text-blue-900 bg-gray-100 p-2 rounded-md"
+		*ngIf="complexReplaces?.length"
+	>
+		<span class="font-semibold text-xs uppercase">
+			Комплексные замены: {{ complexReplaces?.length }}
+		</span>
+		<i
+			class="fa ml-auto"
+			[ngClass]="showComplexReplaces ? 'fa-chevron-up' : 'fa-chevron-down'"
+		></i>
+	</button>
+	<lib-accordion
+		title="Комплексные замены"
+		*ngIf="complexReplaces?.length && showComplexReplaces"
+	>
+		<div *ngFor="let cr of complexReplaces" class="mb-2">
+			<div class="flex items-center gap-2">
+				<span class="flex items-center justify-center w-3 h-3 flex-shrink-0">
+					<i class="fa fa-circle text-green-500 text-xs"></i>
+				</span>
+				<span class="font-bold text-xs text-blue-900 flex-1">{{ cr.name }}</span>
+			</div>
+
+			<div class="font-bold text-[10px] text-blue-900 flex-1 text-gray-400">
+				{{ cr.description }}
+			</div>
+
+			<div class="ml-4 mt-1">
+				<ul>
+					<ng-container
+						[ngTemplateOutlet]="linkList"
+						[ngTemplateOutletContext]="{
+							items: cr.products?.productsFrom,
+							isSource: true,
+						}"
+					></ng-container>
+				</ul>
+				<ul>
+					<ng-container
+						[ngTemplateOutlet]="linkList"
+						[ngTemplateOutletContext]="{
+							items: cr.products?.productsTo,
+							isSource: false,
+						}"
+					></ng-container>
+				</ul>
+			</div>
+		</div>
+	</lib-accordion>
+
+	<!-- Универсальный шаблон списка ссылок (brand/oem/name) -->
+	<ng-template #linkList let-items="items" let-isSource="isSource">
+		<ul class="ml-2">
+			<li
+				*ngFor="let it of items"
+				class="flex items-center gap-2 mb-1"
+				(click)="searchProduct(it?.oem)"
+			>
+				<span
+					*ngIf="isSource"
+					class="flex items-center justify-center w-3 h-3 flex-shrink-0"
+				>
+					<i class="fa fa-search text-blue-900 text-xs"></i>
+				</span>
+				<a class="font-bold text-xs text-gray-800 flex-1 cursor-pointer">
+					{{ it?.brand }} {{ it?.oem }} {{ it?.name }}
+				</a>
+			</li>
+		</ul>
+		<div *ngIf="isSource" class="flex justify-center mt-2">
+			<i class="fa fa-arrow-down text-gray-400 text-xs"></i>
+		</div>
+	</ng-template>
 </div>

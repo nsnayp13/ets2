@@ -148,6 +148,7 @@ export class Order1cProcessor extends WorkerHost {
 				Склад_Key: department.warehouse?.uuid,
 				СуммаСНДС: 1,
 				ЕТС_IDСайта: `site-${item.id}`,
+				ДатаОтгрузки: new Date(),
 			});
 		});
 
@@ -198,6 +199,7 @@ export class Order1cProcessor extends WorkerHost {
 				Склад_Key: department.warehouse?.uuid,
 				СуммаСНДС: item.qty * price,
 				ЕТС_IDСайта: `site-${item.id}`,
+				ДатаОтгрузки: new Date(),
 			});
 
 			this.log(
@@ -221,6 +223,7 @@ export class Order1cProcessor extends WorkerHost {
 			Назначение_Key: '7e464fe3-1039-11ef-945a-00155d0a0c11',
 			НалогообложениеНДС: 'ПродажаОблагаетсяНДС',
 			Склад_Key: department.warehouse?.uuid,
+			НеОтгружатьЧастями: false,
 			Товары: items,
 		};
 

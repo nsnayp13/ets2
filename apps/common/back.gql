@@ -75,7 +75,7 @@ type CallProviderOutput {
   name: String
 }
 
-type CatalogLevelModel {
+type CatalogLevelOutput {
   catalogLevelTypeId: Int
   description: String
   hasChild: Boolean
@@ -586,9 +586,9 @@ type Query {
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
-  catalogLevels(limit: Int, productId: String): [CatalogLevelModel!]!
-  catalogLevelsByIds(ids: [Int!]!): [CatalogLevelModel!]!
-  catalogLevelsWithProducts: [CatalogLevelModel!]!
+  catalogLevels(limit: Int, productId: String): [CatalogLevelOutput!]!
+  catalogLevelsByIds(ids: [Int!]!): [CatalogLevelOutput!]!
+  catalogLevelsWithProducts: [CatalogLevelOutput!]!
 
   """Get clients with optional filtering"""
   clients(filter: ClientFilterInput): [ClientOutput!]!

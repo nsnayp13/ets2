@@ -1,7 +1,7 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 
 @ObjectType()
-export class CatalogLevelModel {
+export class CatalogLevelOutput {
 	@Field(() => Int)
 	id: number;
 

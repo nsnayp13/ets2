@@ -8,6 +8,7 @@ import {
 	signal,
 } from '@angular/core';
 import { NgIf } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { OfferCalculated } from '@common/back-gql/graphql';
 import { CurrencyFormatDirective } from '../../../directives/currency-format.directive';
 import { TagComponent } from '@ui/components/tag/tag.component';
@@ -16,6 +17,7 @@ import { LoggerService } from '../../../../core/services/logger.service';
 import { BasketFacade } from '../../../facades/basket.facade';
 import { AddBasketComponent } from '../../add-basket/add-basket.component';
 import { TypeDeliveryComponent } from '../../type-delivery/type-delivery.component';
+import { RouteContextService } from '../../../../core/services/route-context.service';
 
 @Component({
 	selector: 'ets-offer-item',
@@ -25,6 +27,7 @@ import { TypeDeliveryComponent } from '../../type-delivery/type-delivery.compone
 		TagComponent,
 		AddBasketComponent,
 		TypeDeliveryComponent,
+		RouterLink,
 	],
 	templateUrl: './offer-item.component.html',
 	styleUrl: './offer-item.component.scss',
@@ -131,6 +134,7 @@ export class OfferItemComponent implements OnInit {
 		private offersFacade: OffersFacade,
 		private basketFacade: BasketFacade,
 		private logger: LoggerService,
+		public routeContext: RouteContextService,
 	) {
 		// Простой эффект для инициализации
 		effect(() => {

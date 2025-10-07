@@ -167,6 +167,7 @@ export * from './order/basket.interface';
 // Product module
 export * from './product/product.entity';
 export * from './product/product-1c.entity';
+export * from './product/product-param.entity';
 export * from './product/image/product-image.entity';
 // export * from './product/product.resolver';
 export * from './product/product.service';
@@ -215,6 +216,12 @@ export * from './pricelist/price-list.entity';
 export * from './pricelist/price-list.service';
 export * from './pricelist/pricelist.interface';
 export * from './testEntity/price-type.entity';
+
+// Catalog module
+export * from './catalog/catalog-level.entity';
+export * from './catalog/catalog-level.service';
+export * from './catalog/catalog-product.entity';
+export * from './catalog/catalog-level.output';
 
 // Bonus module
 export * from './bonus/bonus-person.entity';
@@ -291,3 +298,7 @@ export * from './product/stock/product-stock.service';
 
 export * as OdataKA from './odata/odata_ka/StandardOdataModel';
 export * as OdataAlfa from './odata/odata_alfa/StandardOdataModel';
+
+export * from './entity/email-upload-information.entity';
+export * from './entity/email-upload.entity';
+export * from './entity/email-watcher-state.entity';

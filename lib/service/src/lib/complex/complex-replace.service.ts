@@ -18,26 +18,30 @@ export class ComplexReplaceService {
 			id: complex.id,
 			name: complex.name,
 			products: {
-				productsFrom: complex.complexProducts.map(cp => ({
-					id: cp.product.id,
-					oem: cp.product.oem,
-					brand: cp.product.brand.code,
-					name: cp.product.name,
-					qty: cp.quantity,
-					searchEnabled: cp.searchEnable,
-					isSource: cp.isSource,
-					stockType: cp.product.stockType,
-				})),
-				productsTo: complex.complexProducts.map(cp => ({
-					id: cp.product.id,
-					oem: cp.product.oem,
-					brand: cp.product.brand.code,
-					name: cp.product.name,
-					qty: cp.quantity,
-					searchEnabled: cp.searchEnable,
-					isSource: cp.isSource,
-					stockType: cp.product.stockType,
-				})),
+				productsFrom: complex.complexProducts
+					.filter(cp => cp.isSource === true)
+					.map(cp => ({
+						id: cp.product.id,
+						oem: cp.product.oem,
+						brand: cp.product.brand.code,
+						name: cp.product.name,
+						qty: cp.quantity,
+						searchEnabled: cp.searchEnable,
+						isSource: cp.isSource,
+						stockType: cp.product.stockType,
+					})),
+				productsTo: complex.complexProducts
+					.filter(cp => cp.isSource === false)
+					.map(cp => ({
+						id: cp.product.id,
+						oem: cp.product.oem,
+						brand: cp.product.brand.code,
+						name: cp.product.name,
+						qty: cp.quantity,
+						searchEnabled: cp.searchEnable,
+						isSource: cp.isSource,
+						stockType: cp.product.stockType,
+					})),
 			},
 			images: complex.complexImages.map(image => ({
 				link: image.imagePath,
@@ -67,11 +71,16 @@ export class ComplexReplaceService {
 	}
 
 	getByProduct(product: ProductEntity): Promise<ComplexReplaceEntity[]> {
-		return this.em
-			.getRepository(ComplexReplaceEntity)
-			.find(
-				{ complexProducts: { product: { crossGroup: { id: product.id } } } },
-				{ populate: ['complexProducts.product.brand', 'complexImages', 'user'] },
-			);
+		return this.em.getRepository(ComplexReplaceEntity).find(
+			{
+				complexProducts: {
+					searchEnable: true,
+					product: {
+						$or: [{ crossGroup: { products: { id: product.id } } }, { id: product.id }],
+					},
+				},
+			},
+			{ populate: ['complexProducts.product.brand', 'complexImages', 'user'] },
+		);
 	}
 }

@@ -1,10 +1,7 @@
-import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
-import { BULL_JOBS_EVENTS, BULL_QUEUES } from '@ets/config';
-import { Job } from 'bullmq';
-import { Logger } from '@nestjs/common';
-import { CoreConfig } from '@ets/config';
-import { promises as fs } from 'node:fs';
+import { Injectable, Logger } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/core';
+import { CreateRequestContext } from '@mikro-orm/postgresql';
+import { promises as fs } from 'node:fs';
 import {
 	join as pathJoin,
 	resolve as pathResolve,
@@ -13,103 +10,55 @@ import {
 	extname as pathExtname,
 } from 'path';
 
-import { ChatGptColumnDetectorService, ColumnIndexes } from './chatgpt-column-detector.service';
-import { randomUUID } from 'crypto';
-import { CreateRequestContext } from '@mikro-orm/postgresql';
 import {
 	EmailUploadStatus,
 	EmailUploadInformationEntity,
 	PriceListEntity,
 	calculateEmailUploadPriceWithMarkup,
 	parseQuantity,
+	UserEntity,
 } from '@ets/service';
 import { NasFilePreviewService } from './nas-file-preview.service';
+import { ChatGptColumnDetectorService, ColumnIndexes } from './chatgpt-column-detector.service';
 
-type AttachmentDto = {
-	filename: string;
-	content: string; // base64
-	contentType: string;
-};
+export interface FileProcessingResult {
+	success: boolean;
+	message: string;
+	originalRows: number;
+	jsonRows: number;
+	matchedRows: number;
+	chatgptPrompt?: string | null;
+	columnIndexes?: {
+		article: number;
+		brand: number;
+		name: number;
+		qty: number;
+		price: number;
+	} | null;
+}
 
-type AttachmentPathDto = {
-	relativePath: string;
-	originalFilename: string;
-	contentType?: string;
-};
+export interface FileProcessingOptions {
+	filePath: string;
+	priceListId: number;
+	userId?: number | null;
+	fromAddress?: string;
+	jobId?: string;
+}
 
-@Processor(BULL_QUEUES.EMAIL_ATTACHMENTS)
-export class EmailAttachmentProcessor extends WorkerHost {
-	private readonly logger = new Logger(EmailAttachmentProcessor.name);
-	private currentJob: Job | null = null;
+@Injectable()
+export class FileProcessingService {
+	private readonly logger = new Logger(FileProcessingService.name);
 
 	constructor(
-		private readonly coreConfig: CoreConfig,
 		private readonly nasFilePreviewService: NasFilePreviewService,
 		private readonly chatGptColumnDetectorService: ChatGptColumnDetectorService,
 		private readonly em: EntityManager,
-	) {
-		super();
-	}
+	) {}
 
 	private normalizeBrand(value: unknown): string {
 		return String(value ?? '')
 			.trim()
 			.toUpperCase();
-	}
-
-	/**
-	 * Создает EmailUploadInformationEntity и связывает с прайслистом в одном запросе
-	 * @param fromString - строка "From" из email (может содержать имя и адрес)
-	 * @param finalName - имя файла
-	 * @param originalRowsCount - количество строк в оригинальном файле
-	 * @param jsonMapped - количество обработанных строк
-	 * @param jobId - ID задачи
-	 * @returns созданная сущность или null, если прайслист не найден
-	 */
-	private async createEmailUploadInfoWithPriceList(
-		fromString: string,
-		finalName: string,
-		originalRowsCount: number,
-		jsonMapped: any[],
-		jobId: string | undefined,
-	): Promise<EmailUploadInformationEntity | null> {
-		try {
-			// Извлекаем чистый email адрес для поиска прайслиста
-			const emailAddress = this.extractEmailAddress(fromString);
-
-			// Ищем прайслист по извлеченному email адресу
-			const priceList = await this.em.findOne(PriceListEntity, {
-				autoLoadingEnabled: true,
-				autoLoadingEmail: emailAddress,
-			});
-
-			if (!priceList) {
-				this.logger.debug(
-					`No price list found for auto loading with email: ${emailAddress}`,
-				);
-				return null;
-			}
-
-			this.logger.log(
-				`Found price list for auto loading: ${priceList.id} (${priceList.name}) for email: ${emailAddress}`,
-			);
-
-			// Создаем EmailUploadInformationEntity с оригинальной строкой from
-			const infoEntity = new EmailUploadInformationEntity();
-			infoEntity.originalRowNumber = originalRowsCount;
-			infoEntity.fromAddress = fromString; // Сохраняем оригинальную строку
-			infoEntity.filename = finalName;
-			infoEntity.status = EmailUploadStatus.PROCESSING;
-			infoEntity.jobId = this.currentJob?.id?.toString() ?? jobId ?? null;
-			infoEntity.validRows = jsonMapped.length;
-			infoEntity.pricelist = priceList;
-
-			await this.em.persistAndFlush(infoEntity);
-			return infoEntity;
-		} catch (error) {
-			this.logger.error(`Error creating email upload info with price list: ${error}`);
-			return null;
-		}
 	}
 
 	private normalizeOem(value: unknown): string {
@@ -120,45 +69,114 @@ export class EmailAttachmentProcessor extends WorkerHost {
 	}
 
 	/**
-	 * Извлекает email адрес из строки "From" email
-	 * @param fromString - строка вида "Имя Фамилия" <email@example.com> или просто email@example.com
-	 * @returns чистый email адрес
+	 * Создает EmailUploadInformationEntity и связывает с прайслистом и пользователем
 	 */
-	private extractEmailAddress(fromString: string): string {
-		if (!fromString) return '';
+	private async createEmailUploadInfoWithPriceListAndUser(
+		priceListId: number,
+		userId: number | null,
+		fromAddress: string,
+		finalName: string,
+		originalRowsCount: number,
+		jsonMapped: any[],
+		jobId: string | undefined,
+	): Promise<EmailUploadInformationEntity | null> {
+		try {
+			// Ищем прайслист
+			const priceList = await this.em.findOne(PriceListEntity, {
+				id: priceListId,
+			});
 
-		// Убираем лишние пробелы
-		const trimmed = fromString.trim();
+			if (!priceList) {
+				this.logger.debug(`No price list found with id: ${priceListId}`);
+				return null;
+			}
 
-		// Ищем email в угловых скобках: "Имя" <email@example.com>
-		const angleBracketMatch = trimmed.match(/<([^>]+)>/);
-		if (angleBracketMatch) {
-			return angleBracketMatch[1].trim();
+			// Ищем пользователя если указан
+			let user: UserEntity | null = null;
+			if (userId) {
+				user = await this.em.findOne(UserEntity, { id: userId });
+			}
+
+			this.logger.log(
+				`Found price list: ${priceList.id} (${priceList.name}) for user: ${userId}`,
+			);
+
+			// Создаем EmailUploadInformationEntity
+			const infoEntity = new EmailUploadInformationEntity();
+			infoEntity.originalRowNumber = originalRowsCount;
+			infoEntity.fromAddress = fromAddress;
+			infoEntity.filename = finalName;
+			infoEntity.status = EmailUploadStatus.PROCESSING;
+			infoEntity.jobId = jobId ?? null;
+			infoEntity.validRows = jsonMapped.length;
+			infoEntity.pricelist = priceList;
+			infoEntity.user = user;
+
+			await this.em.persistAndFlush(infoEntity);
+			this.logger.log(
+				`Created EmailUploadInformationEntity with id: ${infoEntity.id}, status: ${infoEntity.status}`,
+			);
+			return infoEntity;
+		} catch (error) {
+			this.logger.error(`Error creating email upload info with price list: ${error}`);
+			return null;
 		}
+	}
 
-		// Ищем email адрес в строке (простой regex для email)
-		const emailMatch = trimmed.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
-		if (emailMatch) {
-			return emailMatch[1].trim();
+	/**
+	 * Парсит формулу прайс-листа в объект с условием и множителем
+	 * @param formula - строка формулы вида "price<8000&&price*1.15"
+	 * @returns объект с условием и множителем или null если формула невалидна
+	 */
+	private parsePriceFormula(formula: string): { condition: string; multiplier: number } | null {
+		try {
+			const cleanFormula = formula.trim();
+
+			// Ищем последний && - разделитель между условием и выражением с множителем
+			const lastAndIndex = cleanFormula.lastIndexOf('&&');
+			if (lastAndIndex === -1) {
+				return null;
+			}
+
+			// Условие - всё до последнего &&
+			const condition = cleanFormula.substring(0, lastAndIndex).trim();
+
+			// Выражение с множителем - всё после последнего &&
+			const multiplierExpression = cleanFormula.substring(lastAndIndex + 2).trim();
+
+			// Извлекаем множитель из выражения типа "price*1.15"
+			const multiplyIndex = multiplierExpression.lastIndexOf('*');
+			if (multiplyIndex === -1) {
+				return null;
+			}
+
+			const multiplierPart = multiplierExpression.substring(multiplyIndex + 1);
+			const multiplier = parseFloat(multiplierPart);
+
+			if (isNaN(multiplier) || multiplier <= 0) {
+				return null;
+			}
+
+			return { condition, multiplier };
+		} catch (error) {
+			this.logger.error(`Error parsing price formula: ${formula}`, error);
+			return null;
 		}
-
-		// Если ничего не найдено, возвращаем исходную строку
-		return trimmed;
 	}
 
 	/**
 	 * Обновляет поле priceWithMarkup для вставленных записей на основе формул прайс-листа
-	 * @param inserted - массив вставленных записей с id и price
-	 * @param pricelist - прайс-лист с формулами
+	 * @deprecated Теперь price_with_markup вычисляется сразу при INSERT
 	 */
 	private async updatePriceWithMarkup(
 		inserted: Array<{ id: number; price: number }>,
 		pricelist: PriceListEntity,
 	): Promise<void> {
 		try {
-			// Вычисляем priceWithMarkup для каждой записи
-			const updates: Array<{ id: number; priceWithMarkup: number }> = [];
+			const startTime = Date.now();
 
+			// Вычисляем priceWithMarkup для всех записей
+			const updates: Array<{ id: number; priceWithMarkup: number }> = [];
 			for (const record of inserted) {
 				const priceWithMarkup = calculateEmailUploadPriceWithMarkup(
 					record.price,
@@ -172,20 +190,52 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				}
 			}
 
-			// Выполняем batch update для всех записей с вычисленными наценками
-			if (updates.length > 0) {
-				const updatePromises = updates.map(update =>
-					this.em.nativeUpdate(
-						'public.email_upload',
-						{ id: update.id },
-						{ price_with_markup: update.priceWithMarkup },
-					),
+			if (updates.length === 0) {
+				this.logger.warn(`[PRICE_UPDATE] No records to update (all prices are null)`);
+				return;
+			}
+
+			// Разбиваем на батчи для больших объемов
+			const BATCH_SIZE = 1000;
+			let totalUpdated = 0;
+
+			for (let offset = 0; offset < updates.length; offset += BATCH_SIZE) {
+				const batch = updates.slice(offset, offset + BATCH_SIZE);
+
+				// Формируем VALUES для UPDATE
+				const values = batch
+					.map(item => `(${item.id}, ${item.priceWithMarkup})`)
+					.join(', ');
+
+				const sql = `
+				UPDATE public.email_upload AS e
+				SET price_with_markup = v.new_price
+				FROM (VALUES ${values}) AS v(id int4, new_price numeric)
+				WHERE e.id = v.id
+			`;
+
+				const result = await this.em.getConnection().execute(sql);
+				const batchUpdated = result.affectedRows || 0;
+				totalUpdated += batchUpdated;
+
+				this.logger.debug(
+					`[PRICE_UPDATE] Batch ${Math.floor(offset / BATCH_SIZE) + 1}: updated ${batchUpdated}/${batch.length} records`,
 				);
+			}
 
-				await Promise.all(updatePromises);
+			const duration = Date.now() - startTime;
 
+			if (totalUpdated === 0) {
+				this.logger.error(
+					`[PRICE_UPDATE] ❌ FAILED! 0 rows updated out of ${updates.length} (${duration}ms)`,
+				);
+			} else if (totalUpdated < updates.length) {
+				this.logger.warn(
+					`[PRICE_UPDATE] ⚠️ PARTIAL! Updated ${totalUpdated}/${updates.length} records (${duration}ms)`,
+				);
+			} else {
 				this.logger.log(
-					`Updated priceWithMarkup for ${updates.length} records in email upload`,
+					`[PRICE_UPDATE] ✅ SUCCESS! Updated ${totalUpdated} records (${duration}ms)`,
 				);
 			}
 		} catch (error) {
@@ -194,42 +244,38 @@ export class EmailAttachmentProcessor extends WorkerHost {
 	}
 
 	@CreateRequestContext()
-	private async processOneFile(
-		absFilePath: string,
-		baseFolder: string,
-		relDir: string,
-		baseDir: string,
-		uid: number | undefined,
-		email: string,
-		jobId: string | undefined,
-		uploaded: string[],
-		results: {
-			email: string;
-			filepath: string;
-			columnIndexes: ColumnIndexes;
-			originalRows: number;
-			jsonRows: number;
-			matchedRows: number;
-			chatgptPrompt?: string | null;
-		}[],
-	): Promise<void> {
-		const finalName = pathBasename(absFilePath);
+	async processFile(options: FileProcessingOptions): Promise<FileProcessingResult> {
+		const { filePath, priceListId, userId, fromAddress, jobId } = options;
+		const finalName = pathBasename(filePath);
 
-		let csvPath = '';
-		try {
-			const uidTag = uid != null ? String(uid).trim() : '';
-			csvPath = await this.nasFilePreviewService.createPreviewCsv(absFilePath, uidTag);
-		} catch (e) {
-			this.logger.debug?.(
-				`CSV preview skipped/failed for ${finalName}: ${(e as Error).message}`,
-			);
-		}
-
-		uploaded.push(pathJoin(baseFolder, relDir, finalName));
-
-		if (!csvPath) return;
+		this.logger.warn(
+			`🚀🚀🚀 [NEW VERSION] Processing file: ${finalName}, priceListId: ${priceListId}, userId: ${userId}`,
+		);
 
 		try {
+			// Создаем CSV превью
+			let csvPath = '';
+			try {
+				const uidTag = userId != null ? String(userId).trim() : '';
+				csvPath = await this.nasFilePreviewService.createPreviewCsv(filePath, uidTag);
+			} catch (e) {
+				this.logger.debug?.(
+					`CSV preview skipped/failed for ${finalName}: ${(e as Error).message}`,
+				);
+			}
+
+			if (!csvPath) {
+				return {
+					success: false,
+					message: 'Failed to create CSV preview',
+					originalRows: 0,
+					jsonRows: 0,
+					matchedRows: 0,
+					chatgptPrompt: null,
+					columnIndexes: null,
+				};
+			}
+
 			const csvContent = await fs.readFile(csvPath, 'utf8');
 			// Попытка строгого сопоставления по заголовкам CSV-превью (с поддержкой алиасов)
 			const normalizeLabel = (s: string): string => {
@@ -251,6 +297,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 			let usedChatGpt = false;
 			let chatgptPrompt: string | null = null;
 			let chatgptAttempts = 0;
+
 			if (headerCells.length === 5) {
 				const headerMap = new Map<string, number>();
 				for (let i = 0; i < headerCells.length; i += 1) headerMap.set(headerCells[i], i);
@@ -264,8 +311,8 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						'номер по бренду',
 						'№ по каталогу',
 						'код товара',
-					], // иногда встречаются колонки 'код' и 'номер' в одном файле (без артикула). Так же встречается 'код' и 'артикул' в одном файле
-					brand: ['бренд', 'производитель', 'номенклатура.производитель', 'изготовитель'], // "марка" - не используем иногда она есть вместе с брендом
+					],
+					brand: ['бренд', 'производитель', 'номенклатура.производитель', 'изготовитель'],
 					name: [
 						'название',
 						'наименование',
@@ -344,7 +391,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				usedChatGpt = true;
 			}
 
-			const rows = await this.nasFilePreviewService.readAllRows(absFilePath);
+			const rows = await this.nasFilePreviewService.readAllRows(filePath);
 			// Количество строк в исходном файле (включая все строки)
 			const originalRowsCount = rows.length;
 			// Оставляем только непустые строки для обработки
@@ -391,6 +438,7 @@ export class EmailAttachmentProcessor extends WorkerHost {
 					`No valid rows (strict) for ${finalName} (original=${originalRowsCount})`,
 				);
 			}
+
 			const mapped = validRows.map(r => ({
 				brand_code: this.normalizeBrand(String(r[indexes.brand]).trim()),
 				oem_code: this.normalizeOem(String(r[indexes.article]).trim()),
@@ -418,6 +466,9 @@ export class EmailAttachmentProcessor extends WorkerHost {
 
 			// Сохраняем JSON в <FOLDER_NAS>/json/<original>.json
 			try {
+				const baseDir = pathIsAbsolute(process.env.FOLDER_NAS || '')
+					? process.env.FOLDER_NAS
+					: pathResolve(process.cwd(), process.env.FOLDER_NAS || '');
 				const jsonDir = pathJoin(baseDir, 'json');
 				await fs.mkdir(jsonDir, { recursive: true });
 				const baseNoExt = finalName.slice(
@@ -432,9 +483,11 @@ export class EmailAttachmentProcessor extends WorkerHost {
 
 			let infoEntity: EmailUploadInformationEntity | null = null;
 			try {
-				// Создаем EmailUploadInformationEntity и связываем с прайслистом в одном запросе
-				infoEntity = await this.createEmailUploadInfoWithPriceList(
-					email, // это data.from из job
+				// Создаем EmailUploadInformationEntity и связываем с прайслистом и пользователем
+				infoEntity = await this.createEmailUploadInfoWithPriceListAndUser(
+					priceListId,
+					userId,
+					fromAddress || `Manual upload by user ${userId}`,
 					finalName,
 					originalRowsCount,
 					jsonMapped,
@@ -442,44 +495,76 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				);
 
 				if (!infoEntity) {
-					const extractedEmail = this.extractEmailAddress(email);
 					this.logger.debug(
-						`Skipping file ${finalName} - no price list with auto loading enabled for email: ${extractedEmail}`,
+						`Skipping file ${finalName} - no price list found with id: ${priceListId}`,
 					);
-					return;
+					return {
+						success: false,
+						message: `No price list found with id: ${priceListId}`,
+						originalRows: originalRowsCount,
+						jsonRows: jsonMapped.length,
+						matchedRows: 0,
+						chatgptPrompt,
+						columnIndexes: indexes,
+					};
 				}
 
 				let matchedRows = 0;
 
-				// SQL-запрос для вставки данных в email_upload
+				// Строим SQL CASE для вычисления price_with_markup на основе формул прайс-листа
+				let priceMarkupCase = 'null';
+				if (
+					infoEntity.pricelist?.autoLoadingFormulas &&
+					infoEntity.pricelist.autoLoadingFormulas.length > 0
+				) {
+					const caseStatements: string[] = [];
+					for (const formula of infoEntity.pricelist.autoLoadingFormulas) {
+						const parsed = this.parsePriceFormula(formula);
+						if (parsed) {
+							// Преобразуем условие для SQL (заменяем price на b.price)
+							const sqlCondition = parsed.condition
+								.replace(/price/g, 'b.price')
+								.replace(/&&/g, ' AND ');
+							caseStatements.push(
+								`WHEN ${sqlCondition} THEN round(b.price * ${parsed.multiplier})`,
+							);
+						}
+					}
+					if (caseStatements.length > 0) {
+						priceMarkupCase = `CASE ${caseStatements.join(' ')} ELSE null END`;
+					}
+				}
+
+				// SQL-запрос для вставки данных в email_upload с вычислением price_with_markup
 				const insertSql = `
-				with payload as (
-					select t.brand_code, t.oem_code, t.qty, t.price, t.name
-					from json_to_recordset(?::json) as t(
-						brand_code text, oem_code text, qty numeric, price numeric, name text
-					)
-				),
-				batch as (
-					select row_number() over () as idx, brand_code, oem_code, qty, price, name from payload
+			with payload as (
+				select t.brand_code, t.oem_code, t.qty, t.price, t.name
+				from json_to_recordset(?::json) as t(
+					brand_code text, oem_code text, qty numeric, price numeric, name text
 				)
-				insert into public.email_upload (qty, price, price_with_markup, name, email_upload_information_id, product_id)
-				select distinct on (b.idx)
-					coalesce(floor(b.qty), 0)::bigint,
-					coalesce(b.price, 0::numeric),
-					null, -- price_with_markup будет заполнено позже
-					b.name,
-					${infoEntity.id},
-					p.id
-				from batch b
-				left join prdt.brand br on upper(trim(br.code)) = upper(trim(b.brand_code))
-				left join prdt.brand brm on brm.id = coalesce(br.main_id, br.id)
-				left join prdt.product p on (p.brand_id = brm.id or p.brand_id = br.id)
-					and regexp_replace(upper(p.oem), '[^0-9A-ZА-ЯЁ]', '', 'g') = b.oem_code
-				where p.id is not null
-				order by b.idx, p.id
-				returning id, price`;
+			),
+			batch as (
+				select row_number() over () as idx, brand_code, oem_code, qty, price, name from payload
+			)
+			insert into public.email_upload (qty, price, price_with_markup, name, email_upload_information_id, product_id)
+			select distinct on (b.idx)
+				coalesce(floor(b.qty), 0)::bigint,
+				coalesce(b.price, 0::numeric),
+				${priceMarkupCase}, -- price_with_markup вычисляется сразу!
+				b.name,
+				${infoEntity.id},
+				p.id
+			from batch b
+			left join prdt.brand br on upper(trim(br.code)) = upper(trim(b.brand_code))
+			left join prdt.brand brm on brm.id = coalesce(br.main_id, br.id)
+			left join prdt.product p on (p.brand_id = brm.id or p.brand_id = br.id)
+				and regexp_replace(upper(p.oem), '[^0-9A-ZА-ЯЁ]', '', 'g') = b.oem_code
+			where p.id is not null
+			order by b.idx, p.id
+			returning id, price`;
 
 				if (mapped.length > 0) {
+					const insertStartTime = Date.now();
 					const inserted = (await this.em
 						.getConnection()
 						.execute(insertSql, [JSON.stringify(mapped)])) as Array<{
@@ -487,11 +572,11 @@ export class EmailAttachmentProcessor extends WorkerHost {
 						price: number;
 					}>;
 					matchedRows = inserted.length;
+					const insertDuration = Date.now() - insertStartTime;
 
-					// Вычисляем и обновляем priceWithMarkup для вставленных записей
-					if (inserted.length > 0 && infoEntity.pricelist) {
-						await this.updatePriceWithMarkup(inserted, infoEntity.pricelist);
-					}
+					this.logger.log(
+						`[INSERT + PRICE_MARKUP] Inserted ${matchedRows} records with calculated price_with_markup (${insertDuration}ms)`,
+					);
 				}
 
 				// Если совпадений 0 и индексы пришли от ChatGPT — сделаем до 4 дополнительных попыток
@@ -529,14 +614,25 @@ export class EmailAttachmentProcessor extends WorkerHost {
 							const insertedRetry = (await this.em
 								.getConnection()
 								.execute(insertSql, [JSON.stringify(remapped)])) as Array<{
-								product_id: number | null;
+								id: number;
+								price: number;
 							}>;
-							matchedRows = insertedRetry.filter(r => r.product_id != null).length;
+							matchedRows = insertedRetry.length;
+
 							if (matchedRows > 0) {
 								indexes = nextIndexes;
 								this.logger.log(
 									`ChatGPT retry success on attempt ${attempt} for ${finalName}: ${matchedRows} matches`,
 								);
+
+								// ВАЖНО: Обновляем priceWithMarkup для записей из retry
+								if (infoEntity.pricelist) {
+									await this.updatePriceWithMarkup(
+										insertedRetry,
+										infoEntity.pricelist,
+									);
+								}
+
 								break;
 							}
 						} catch (retryError) {
@@ -549,23 +645,47 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				}
 
 				// Устанавливаем chatgptAttempts после выполнения всех попыток
-				infoEntity.chatgptAttempts = usedChatGpt ? chatgptAttempts : null;
+				const finalChatgptAttempts = usedChatGpt ? chatgptAttempts : null;
 
-				results.push({
-					email,
-					filepath: absFilePath,
-					columnIndexes: indexes,
+				// Обновляем статус на SUCCESS после успешной обработки
+				if (infoEntity) {
+					try {
+						this.logger.log(
+							`Updating status to SUCCESS for infoEntity id: ${infoEntity.id}, current status: ${infoEntity.status}, chatgptAttempts: ${finalChatgptAttempts}`,
+						);
+
+						// Используем nativeUpdate для гарантированного обновления
+						const updateResult = await this.em.nativeUpdate(
+							'public.email_upload_information',
+							{ id: infoEntity.id },
+							{
+								status: EmailUploadStatus.SUCCESS,
+								chatgpt_attempts: finalChatgptAttempts,
+							},
+						);
+
+						this.logger.log(
+							`Status updated to SUCCESS for infoEntity id: ${infoEntity.id}, affected rows: ${updateResult}`,
+						);
+					} catch (updateErr) {
+						this.logger.error(
+							`Failed to update status to SUCCESS: ${(updateErr as Error).message}`,
+							(updateErr as Error).stack,
+						);
+					}
+				} else {
+					this.logger.warn('infoEntity is null, cannot update status to SUCCESS');
+				}
+
+				return {
+					success: true,
+					message: 'File processed successfully',
 					originalRows: originalRowsCount,
 					jsonRows: jsonMapped.length,
 					matchedRows,
 					chatgptPrompt,
-				});
-
-				// Обновляем статус на SUCCESS после успешной обработки
-				if (infoEntity) {
-					infoEntity.status = EmailUploadStatus.SUCCESS;
-					await this.em.persistAndFlush(infoEntity);
-				}
+					columnIndexes: indexes,
+				};
 			} catch (saveErr) {
 				this.logger.error(
 					`Save email upload failed for ${finalName}: ${(saveErr as Error).message}`,
@@ -574,180 +694,53 @@ export class EmailAttachmentProcessor extends WorkerHost {
 				// Обновляем статус на FAILED при ошибке
 				if (infoEntity) {
 					try {
-						infoEntity.status = EmailUploadStatus.FAILED;
-						await this.em.persistAndFlush(infoEntity);
+						this.logger.log(
+							`Updating status to FAILED for infoEntity id: ${infoEntity.id}`,
+						);
+
+						// Используем nativeUpdate для гарантированного обновления
+						const updateResult = await this.em.nativeUpdate(
+							'public.email_upload_information',
+							{ id: infoEntity.id },
+							{ status: EmailUploadStatus.FAILED },
+						);
+
+						this.logger.log(
+							`Status updated to FAILED for infoEntity id: ${infoEntity.id}, affected rows: ${updateResult}`,
+						);
 					} catch (updateErr) {
 						this.logger.error(
 							`Failed to update status to FAILED: ${(updateErr as Error).message}`,
 						);
 					}
+				} else {
+					this.logger.warn('infoEntity is null, cannot update status to FAILED');
 				}
-			}
 
-			// CSV превью файлы больше не удаляются для отладки
-			// try {
-			// 	if (uid != null) {
-			// 		const baseDir = pathIsAbsolute(this.coreConfig.folderNas)
-			// 			? this.coreConfig.folderNas
-			// 			: pathResolve(process.cwd(), this.coreConfig.folderNas);
-			// 		const csvDir = pathJoin(baseDir, 'csv');
-			// 		const files = await fs.readdir(csvDir);
-			// 		const prefix = `${String(uid).trim()}_`;
-			// 		const toDelete = files.filter(f => f.startsWith(prefix) && f.endsWith('.csv'));
-			// 		await Promise.all(
-			// 			toDelete.map(name =>
-			// 				fs.unlink(pathJoin(csvDir, name)).catch(() => undefined),
-			// 			),
-			// 		);
-			// 	}
-			// } catch (e) {
-			// 	console.log(e);
-			// }
+				return {
+					success: false,
+					message: `Save failed: ${(saveErr as Error).message}`,
+					originalRows: originalRowsCount,
+					jsonRows: jsonMapped.length,
+					matchedRows: 0,
+					chatgptPrompt,
+					columnIndexes: indexes,
+				};
+			}
 		} catch (e) {
 			const msg = (e as Error)?.message ?? String(e);
 			this.logger.debug?.(
 				`Processing failed for ${finalName}: ${msg.length > 500 ? msg.slice(0, 500) + '…' : msg}`,
 			);
+			return {
+				success: false,
+				message: `Processing failed: ${msg}`,
+				originalRows: 0,
+				jsonRows: 0,
+				matchedRows: 0,
+				chatgptPrompt: null,
+				columnIndexes: null,
+			};
 		}
-	}
-
-	async process(
-		job: Job<{
-			from: string;
-			uid?: number;
-			attachments?: AttachmentDto[];
-			attachmentPaths?: AttachmentPathDto[];
-		}>,
-	): Promise<any> {
-		this.currentJob = job;
-		this.logger.debug?.(
-			`Job received id=${job.id} name=${job.name} attachments=${job.data.attachments?.length ?? 0} attachmentPaths=${job.data.attachmentPaths?.length ?? 0}`,
-		);
-		try {
-			switch (job.name) {
-				case BULL_JOBS_EVENTS.EMAIL_ATTACHMENT_SAVE:
-					return this.handleSave(job.data, job.id?.toString());
-				default:
-					throw new Error(`Unknown job: ${job.name}`);
-			}
-		} finally {
-			this.currentJob = null;
-		}
-	}
-
-	@CreateRequestContext()
-	private async handleSave(
-		data: {
-			from: string;
-			uid?: number;
-			attachments?: AttachmentDto[];
-			attachmentPaths?: AttachmentPathDto[];
-		},
-		jobId?: string,
-	) {
-		// Базовая директория: абсолютный FOLDER_NAS или относительный к process.cwd()
-		const baseFolder = this.coreConfig.folderNas;
-		const baseDir = pathIsAbsolute(baseFolder)
-			? baseFolder
-			: pathResolve(process.cwd(), baseFolder);
-
-		// Упрощённая структура: <FOLDER_NAS>/email_attachments (целевая)
-		const relDir = 'email_attachments';
-		const targetDir = pathJoin(baseDir, relDir);
-		this.logger.log(`NAS path: baseDir=${baseDir} relDir=${relDir} targetDir=${targetDir}`);
-
-		await fs.mkdir(targetDir, { recursive: true });
-
-		const uploaded: string[] = [];
-		const results: {
-			email: string;
-			filepath: string;
-			columnIndexes: ColumnIndexes;
-			originalRows: number;
-			jsonRows: number;
-			matchedRows: number;
-			chatgptPrompt?: string | null;
-		}[] = [];
-
-		// Новый формат: watcher уже пишет финальные файлы в email_attachments (без incoming), работаем напрямую по пути
-		if (Array.isArray(data.attachmentPaths) && data.attachmentPaths.length > 0) {
-			for (const p of data.attachmentPaths) {
-				try {
-					const absPath = pathJoin(baseDir, p.relativePath);
-					const finalName = pathBasename(absPath);
-
-					// Если это zip — извлечём все поддерживаемые файлы и удалим архив; далее обрабатываем каждый
-					if (finalName.toLowerCase().endsWith('.zip')) {
-						try {
-							const extractedPaths =
-								await this.nasFilePreviewService.extractZipAllSupported(absPath);
-							for (const extracted of extractedPaths) {
-								const innerBase = pathBasename(extracted);
-								const safeName = innerBase.replace(/[^\p{L}\p{N} ._-]/gu, '_');
-								const timestamp = Date.now();
-								const uidPart = data.uid ? `${data.uid}_` : '';
-								const newFileName = `${uidPart}${timestamp}_${randomUUID()}_${safeName}`;
-								const newPath = pathJoin(targetDir, newFileName);
-								try {
-									await fs.rename(extracted, newPath);
-								} catch {
-									const buf = await fs.readFile(extracted);
-									await fs.writeFile(newPath, buf);
-									await fs.unlink(extracted);
-								}
-								await this.processOneFile(
-									newPath,
-									baseFolder,
-									relDir,
-									baseDir,
-									data.uid,
-									data.from,
-									jobId,
-									uploaded,
-									results,
-								);
-							}
-							continue;
-						} catch (e) {
-							this.logger.warn(
-								`Zip extract failed for ${finalName}: ${(e as Error).message}`,
-							);
-						}
-					}
-
-					await this.processOneFile(
-						absPath,
-						baseFolder,
-						relDir,
-						baseDir,
-						data.uid,
-						data.from,
-						jobId,
-						uploaded,
-						results,
-					);
-				} catch (e) {
-					this.logger.error(
-						`Process failed for ${p.relativePath}: ${(e as Error).message}`,
-						(e as Error).stack,
-					);
-				}
-			}
-		}
-
-		const totalMatched = results.reduce((acc, r) => acc + (r.matchedRows ?? 0), 0);
-		this.logger.log(
-			`Saved ${uploaded.length} files from ${data.from}; matched products: ${totalMatched}`,
-		);
-		return { uploaded, from: data.from, results };
-	}
-
-	// Remove noisy worker lifecycle logs; keep only failure logs
-	@OnWorkerEvent('failed')
-	onFailed(job: Job | undefined, err: Error): void {
-		this.logger.error(
-			`Worker failed job id=${job?.id} name=${job?.name}: ${err.message}`,
-			err.stack,
-		);
 	}
 }

@@ -1081,6 +1081,41 @@
         ]
       }
     },
+    "/api/pricelist-files/upload": {
+      "post": {
+        "operationId": "PricelistFileController_uploadFile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Upload pricelist file",
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "priceListId": {
+                    "type": "number"
+                  }
+                },
+                "$ref": "#/components/schemas/"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Pricelist Files"
+        ]
+      }
+    },
     "/metrics": {
       "get": {
         "operationId": "MetricsController_getMetrics",

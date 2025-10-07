@@ -1,8 +1,8 @@
 import { gql } from 'apollo-angular';
 
 export const GET_PRODUCT_SEARCH = gql`
-	query Query($query: String!) {
-		productSearch(query: $query) {
+	query Query($query: String!, $type: Float) {
+		productSearch(query: $query, type: $type) {
 			brand
 			department
 			hitId

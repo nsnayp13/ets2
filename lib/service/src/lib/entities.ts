@@ -88,6 +88,8 @@ import { EmailUploadEntity } from './entity/email-upload.entity';
 import { EmployeOnecEntity } from './entity/employe-onec.entity';
 import { DocumentOnecEntity } from './entity/document-onec.entity';
 import { EmailWatcherStateEntity } from './entity/email-watcher-state.entity';
+import { CatalogLevelEntity } from './catalog/catalog-level.entity';
+import { CatalogProductEntity } from './catalog/catalog-product.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -180,4 +182,6 @@ export const ALL_ENTITIES = [
 	EmailUploadInformationEntity,
 	EmailUploadEntity,
 	EmailWatcherStateEntity,
+	CatalogLevelEntity,
+	CatalogProductEntity,
 ];

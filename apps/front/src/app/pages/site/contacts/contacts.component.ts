@@ -16,6 +16,13 @@ import { ContactsTabsComponent } from '../../../shared/modules/contacts-tabs/con
 export class ContactsComponent {
 	store = inject(ContactsStore);
 
+	// logEffect = effect(() => {
+	// 	const u = this.users();
+	// 	const pwu = this.partnersWithUsers();
+	// 	console.log('[ContactsComponent] users changed:', u);
+	// 	console.log('[ContactsComponent] partnersWithUsers changed:', pwu);
+	// });
+
 	users = this.store.users;
 	partnersWithUsers = this.store.partnersWithUsers;
 }

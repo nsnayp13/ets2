@@ -66,7 +66,7 @@ export const OffersStore = signalStore(
 
 		return {
 			// Поиск по OEM коду
-			searchByOem(oem: string) {
+			searchByOem(oem: string, type = 0) {
 				const resolvedBasketId = localStorageSyncService.basketActiveId();
 				if (!resolvedBasketId || resolvedBasketId.toString().trim() === '') {
 					updateState(store, '[Offers] Search By OEM Error', {
@@ -79,7 +79,7 @@ export const OffersStore = signalStore(
 				updateState(store, '[Offers] Search By OEM', { loading: true, error: null });
 
 				offersService
-					.getProductSearch(oem)
+					.getProductSearch(oem, type)
 					.pipe(
 						concatMap((products: ProductSearch[]) => {
 							const first = products?.[0];

@@ -60,6 +60,7 @@ import { OfferFacade } from './offer/offer.facade';
 import { RefundRequestService } from './refund-request/refund-request.service';
 import { PriceListService } from './pricelist/price-list.service';
 import { PricelistOdataService } from './odata/pricelist-odata.service';
+import { CatalogLevelService } from './catalog/catalog-level.service';
 
 // Repositories
 import { OutboxTaskRepository } from './outbox-task/repository/outbox-task.repository';
@@ -132,6 +133,7 @@ const repositories = [
 		PriceListService,
 		PricelistOdataService,
 		ClientStatService,
+		CatalogLevelService,
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,
@@ -193,6 +195,7 @@ const repositories = [
 		OdataService,
 		OutboxTaskService,
 		ClientStatService,
+		CatalogLevelService,
 		YadirectService,
 		BitrixService,
 		// OData Services

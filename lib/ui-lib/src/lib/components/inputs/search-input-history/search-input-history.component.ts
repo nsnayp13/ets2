@@ -87,9 +87,6 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 			changes['searchValues$']?.currentValue.subscribe((value: any) => {
 				const arr = Array.isArray(value) ? value : [];
 				this.searchResults$.next(arr);
-				// Открываем окно, если пришли результаты
-				this.hideOpenDropdown('search', arr.length > 0);
-				this.cdr.markForCheck();
 
 				// Автоматический переход при однозначном совпадении
 				if (arr.length === 1) {
@@ -157,7 +154,8 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	performSearch() {
 		this.hideOpenDropdown('history');
 		const v = String(this.searchControl.value || '').trim();
-		if (!v || v === this.lastQuery) return;
+
+		// if (!v || v === this.lastQuery) return;
 		this.lastQuery = v;
 
 		// 1) Запрос к серверу (через шину вверх)
@@ -176,6 +174,8 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 			this.hideOpenDropdown('search', arr.length > 0);
 			this.cdr.markForCheck();
 		});
+
+		this.hideOpenDropdown('search', true);
 	}
 
 	/**

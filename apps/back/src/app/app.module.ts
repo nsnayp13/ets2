@@ -37,6 +37,8 @@ import { ClientResolver } from './api/clients/client.resolver';
 import { CompanyResolver } from './api/reports/company.resolver';
 import { AuthorSummaryLoaderService } from './services/author-summary-loader.service';
 import { PricelistResolver } from './api/pricelist/pricelist.resolver';
+import { PricelistFileController } from './api/pricelist/pricelist-file.controller';
+import { PricelistFileService } from './api/pricelist/pricelist-file.service';
 import { PrometheusModule } from './prometheus/prometheus.module';
 import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
 import { CompanyLoader } from './services/company.loader';
@@ -57,6 +59,7 @@ import { WorkTimeController } from './api/system/work-time.controller';
 import { TelegramController } from './api/integrations/telegram.controller';
 import { LeadController } from './api/orders/lead.controller';
 import { UserExtResolver } from './api/users/user-ext.resolver';
+import { CatalogLevelResolver } from './api/catalog/catalog-level.resolver';
 
 @Module({
 	imports: [
@@ -133,6 +136,9 @@ import { UserExtResolver } from './api/users/user-ext.resolver';
 		BullModule.registerQueue({
 			name: BULL_QUEUES.ONE_S,
 		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.EMAIL_ATTACHMENTS,
+		}),
 		CacheModule.register(),
 	],
 	controllers: [
@@ -148,6 +154,7 @@ import { UserExtResolver } from './api/users/user-ext.resolver';
 		WorkTimeController,
 		TelegramController,
 		LeadController,
+		PricelistFileController,
 	],
 	providers: [
 		AuthService,
@@ -175,11 +182,14 @@ import { UserExtResolver } from './api/users/user-ext.resolver';
 		CompanyResolver,
 		AuthorSummaryLoaderService,
 		PricelistResolver,
+		PricelistFileController,
+		PricelistFileService,
 		CompanyLoader,
 		UserLoader,
 		AccountLoader,
 		ContractorLoader,
 		UserExtResolver,
+		CatalogLevelResolver,
 	],
 })
 export class AppModule implements NestModule {

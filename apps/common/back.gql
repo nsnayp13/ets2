@@ -697,11 +697,11 @@ input UpdatePricelistDto {
 input UserCreateInput {
   active: Boolean!
   customerId: Int
-  departmentId: Int!
+  departmentId: Int
   email: String
   lastName: String
   name: String!
-  partnerId: Int!
+  partnerId: Int
   phoneWork: String
   secondName: String
   showInListManager: Boolean

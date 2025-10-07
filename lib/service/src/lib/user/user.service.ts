@@ -86,6 +86,7 @@ export class UserService {
 			user.department = dto.departmentId
 				? this.em.getReference(DepartmentEntity, dto.departmentId)
 				: null;
+		if (dto.customerId !== undefined) user.customerId = dto.customerId;
 		if (dto.partnerId !== undefined)
 			user.partner = dto.partnerId
 				? this.em.getReference(PartnerEntity, dto.partnerId)

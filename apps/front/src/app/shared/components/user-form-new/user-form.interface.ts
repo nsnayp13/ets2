@@ -6,6 +6,7 @@ export interface UserFormData {
 	lastName?: string | null;
 	active?: boolean;
 	departmentId?: number | null;
+	customerId?: number | null;
 	partnerId?: number | null;
 	email?: string | null;
 	phoneWork?: string | null;

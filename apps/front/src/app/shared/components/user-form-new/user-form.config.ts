@@ -11,6 +11,7 @@ import {
 	createHasuraConstraintField,
 	setHasuraApolloClient,
 	CALL_PROVIDERS_CONFIG,
+	CUSTOMERS_CONFIG,
 	PARTNERS_CONFIG,
 } from '../form-base/form-hasura.helper';
 import { ApolloClient } from '@apollo/client';
@@ -53,6 +54,10 @@ export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 		placeholder: 'Введите ID отдела',
 		required: false,
 		min: 1,
+	}),
+	customerId: createHasuraConstraintField('Клиент', CUSTOMERS_CONFIG, {
+		placeholder: 'Введите email клиента для поиска',
+		required: false,
 	}),
 	partnerId: createHasuraConstraintField('Партнер', PARTNERS_CONFIG, {
 		placeholder: 'Введите название партнера для поиска',

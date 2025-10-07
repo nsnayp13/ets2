@@ -46,6 +46,11 @@ export class UserResolver {
 	}
 
 	@ResolveField(() => Int, { nullable: true })
+	customerId(@Parent() user: UserFieldsType): number | null {
+		return user.customerId ?? null;
+	}
+
+	@ResolveField(() => Int, { nullable: true })
 	partnerId(@Parent() user: UserFieldsType): number | null {
 		return user.partner?.id ?? null;
 	}

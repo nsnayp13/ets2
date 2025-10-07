@@ -204,6 +204,14 @@ export const HASURA_CONFIGS = {
 		limit: 100,
 		preload: true, // Предзагружаем всех провайдеров
 	},
+	customers: {
+		tableName: 'cstmr_customer',
+		valueField: 'id',
+		labelField: 'email',
+		searchFields: ['email'] as string[],
+		orderBy: { email: 'asc' as const },
+		limit: 20,
+	},
 	currencies: {
 		tableName: 'prdt__d_currency',
 		valueField: 'code',
@@ -223,4 +231,5 @@ export const USERS_CONFIG = HASURA_CONFIGS.users;
 export const CATEGORIES_CONFIG = HASURA_CONFIGS.categories;
 export const PRICE_TYPES_CONFIG = HASURA_CONFIGS.price_types;
 export const CALL_PROVIDERS_CONFIG = HASURA_CONFIGS.call_providers;
+export const CUSTOMERS_CONFIG = HASURA_CONFIGS.customers;
 export const CURRENCY_CONFIG = HASURA_CONFIGS.currencies;

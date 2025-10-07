@@ -220,6 +220,7 @@ export * from './testEntity/price-type.entity';
 // Catalog module
 export * from './catalog/catalog-level.entity';
 export * from './catalog/catalog-level.service';
+export * from './catalog/catalog-product.entity';
 export * from './catalog/catalog-level.output';
 
 // Bonus module

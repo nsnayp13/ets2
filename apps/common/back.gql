@@ -586,9 +586,7 @@ type Query {
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
-  catalogLevels(limit: Int, productId: String): [CatalogLevelOutput!]!
-  catalogLevelsByIds(ids: [Int!]!): [CatalogLevelOutput!]!
-  catalogLevelsWithProducts: [CatalogLevelOutput!]!
+  catalogLevels(ids: [Int!], limit: Int, productId: String): [CatalogLevelOutput!]!
 
   """Get clients with optional filtering"""
   clients(filter: ClientFilterInput): [ClientOutput!]!

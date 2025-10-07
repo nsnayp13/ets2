@@ -1,6 +1,6 @@
 import { Args, Int, Query, Resolver } from '@nestjs/graphql';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { AccountEntity, CatalogLevelService } from '@ets/service';
+import { UserEntity, CatalogLevelService } from '@ets/service';
 import { CatalogLevelOutput } from '@ets/service';
 import { UseGuards } from '@nestjs/common';
 import { AccountCtx } from '../../decorators/context.decorator';
@@ -16,13 +16,13 @@ export class CatalogLevelResolver {
 
 	@Query(() => [CatalogLevelOutput])
 	async catalogLevels(
-		@AccountCtx() account: AccountEntity | null,
+		@AccountCtx() account: UserEntity | null,
 		@Args('productId', { nullable: true }) productId?: string,
 		@Args('ids', { type: () => [Int], nullable: true }) ids?: number[],
 		@Args('limit', { type: () => Int, nullable: true }) limit?: number,
 	): Promise<CatalogLevelOutput[]> {
 		// Если account null, передаем пустой объект как клиента
-		const userAccount = account || ({} as AccountEntity);
+		const userAccount = account || ({} as UserEntity);
 
 		// Если переданы ID, используем getOneChainByIds
 		if (ids && ids.length > 0) {

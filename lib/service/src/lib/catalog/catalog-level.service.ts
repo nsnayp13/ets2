@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { CatalogLevelEntity } from './catalog-level.entity';
 import { CatalogProductEntity } from './catalog-product.entity';
-import { AccountEntity } from '../account/account.entity';
+import { UserEntity } from '../user/user.entity';
 
 export interface CatalogLevelChain {
 	id: number;
@@ -27,7 +27,7 @@ export class CatalogLevelService {
 	async getOneChainByIds(
 		ids: number[],
 		limit = 1000,
-		user: AccountEntity,
+		user: UserEntity,
 	): Promise<CatalogLevelChain[]> {
 		if (ids.length === 0) {
 			return [];
@@ -107,7 +107,7 @@ export class CatalogLevelService {
 
 		const result = await this.em.getConnection().execute(query);
 
-		return result.map((row: any) => ({
+		return result.map(row => ({
 			id: row.id,
 			parentId: row.parent_id,
 			name: row.name,
@@ -127,27 +127,24 @@ export class CatalogLevelService {
 	async getChainsByProductId(
 		productId: string,
 		limit = 1000,
-		user: AccountEntity,
+		user: UserEntity,
 	): Promise<CatalogLevelChain[]> {
 		const isManager = !!user;
 
-		// Сначала ищем catalog_level_id для этого продукта через catalog_product
-		const catalogProducts = await this.em
-			.createQueryBuilder(CatalogProductEntity, 'cp')
-			.select(['cp.catalogLevelId'])
-			.where({
-				'cp.productId': productId,
-				'cp.isActual': true,
-			})
-			.limit(limit)
-			.execute();
+		// Выполняем оба запроса параллельно
+		const [catalogProducts, catalogLevels] = await Promise.all([
+			// Запрос 1: ищем через catalog_product
+			this.em
+				.createQueryBuilder(CatalogProductEntity, 'cp')
+				.select(['cp.catalogLevelId'])
+				.where({
+					'cp.productId': productId,
+					'cp.isActual': true,
+				})
+				.execute(),
 
-		// Собираем ID уровней каталога из catalog_product
-		const catalogLevelIds: number[] = catalogProducts.map((cp: any) => cp.catalogLevelId);
-
-		// Если не нашли связей через catalog_product, ищем напрямую в catalog_level
-		if (catalogLevelIds.length === 0) {
-			const catalogLevels = await this.em
+			// Запрос 2: ищем напрямую в catalog_level
+			this.em
 				.createQueryBuilder(CatalogLevelEntity, 'c')
 				.select(['c.id'])
 				.where({
@@ -157,25 +154,27 @@ export class CatalogLevelService {
 						? { 'c.allowedForManagers': true }
 						: { 'c.allowedForClients': true }),
 				})
-				.limit(limit)
-				.execute();
+				.execute(),
+		]);
 
-			catalogLevels.forEach((level: any) => {
-				catalogLevelIds.push(level.id);
-			});
-		}
+		// Собираем все ID из обоих запросов и убираем дубликаты
+		const catalogLevelIdsSet = new Set<number>([
+			...catalogProducts.map((cp: { catalogLevelId: number }) => cp.catalogLevelId),
+			...catalogLevels.map((level: { id: number }) => level.id),
+		]);
+
+		const catalogLevelIds = Array.from(catalogLevelIdsSet);
 
 		// Если нашли ID, используем рекурсивный запрос для построения полной иерархии
 		if (catalogLevelIds.length > 0) {
 			return this.getOneChainByIds(catalogLevelIds, limit, user);
 		}
 
-		// Если ничего не нашли, возвращаем пустой массив
 		return [];
 	}
 
 	@CreateRequestContext()
-	async getAllCatalogLevels(limit = 1000, user: AccountEntity): Promise<CatalogLevelChain[]> {
+	async getAllCatalogLevels(limit = 1000, user: UserEntity): Promise<CatalogLevelChain[]> {
 		const isManager = !!user;
 
 		// Получаем все уровни каталога
@@ -189,8 +188,12 @@ export class CatalogLevelService {
 			.limit(limit)
 			.execute();
 
-		// Получаем все ID для проверки hasChild одним запросом
-		const levelIds = catalogLevels.map((level: any) => level.id);
+		if (catalogLevels.length === 0) {
+			return [];
+		}
+
+		// Получаем все ID для проверки hasChild
+		const levelIds = catalogLevels.map((level: { id: number }) => level.id);
 
 		// Находим все родительские ID, которые имеют детей
 		const parentsWithChildren = await this.em
@@ -201,11 +204,13 @@ export class CatalogLevelService {
 				'c.isActive': true,
 			})
 			.groupBy(['c.parentId'])
-			.execute();
+			.execute<Array<{ parentId: number | null }>>();
 
 		// Создаем Set для быстрого поиска
 		const parentsWithChildrenSet = new Set(
-			parentsWithChildren.map((child: any) => child.parentId).filter(Boolean),
+			parentsWithChildren
+				.map(child => child.parentId)
+				.filter((id): id is number => id !== null),
 		);
 
 		// Формируем результат

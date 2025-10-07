@@ -90,11 +90,17 @@
 					<td>{{ product.partner?.title }}</td>
 					<td>{{ product.price_code1c }}</td>
 					<td>
-						<span 
-							class="px-2 py-1 text-xs rounded"
-							[class]="getStatusClass(product.status)">
-							{{ getStatusText(product.status) }}
-						</span>
+						<div class="flex items-center gap-2">
+							<p-toggleSwitch 
+								[ngModel]="getStatusBoolean(product.status)"
+								(ngModelChange)="onStatusChange(product.id, $event)"
+								[pTooltip]="getStatusBoolean(product.status) ? 'Включен (Wk)' : 'Выключен (CH)'"
+								[disabled]="isUpdating(product.id)"
+							></p-toggleSwitch>
+							<span class="text-xs">
+								{{ getStatusText(product.status) }}
+							</span>
+						</div>
 					</td>
 					<td>{{ product.update_days }}</td>
 					<td>{{ product.delivery_days }}</td>

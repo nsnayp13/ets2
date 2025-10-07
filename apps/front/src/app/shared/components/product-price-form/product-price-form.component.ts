@@ -72,6 +72,10 @@ type Any = any;
 							(formReset)="onFormReset()"
 							(templateInit)="onTemplateInit($event)"
 						>
+							<div *ngIf="formBase?.form?.get('onecId')?.value">
+								{{ formBase?.form?.get('onecId')?.value }}
+							</div>
+
 							<div *ngIf="!template" class="flexfullwh flex-col">
 								<!--								<p-divider align="left">-->
 								<!--									<b>Основные настройки</b>-->

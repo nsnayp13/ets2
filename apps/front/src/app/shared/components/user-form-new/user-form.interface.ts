@@ -31,6 +31,5 @@ export interface DepartmentOption {
 export interface UserExtData {
 	id: number;
 	ext: string | null;
-	provider_id: number;
-	user_id: number;
+	providerId?: number;
 }

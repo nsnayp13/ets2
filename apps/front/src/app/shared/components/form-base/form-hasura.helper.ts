@@ -21,6 +21,7 @@ export function setHasuraApolloClient(client: ApolloClient): void {
 export interface HasuraConstraintConfig {
 	tableName: string; // Название таблицы в Hasura
 	valueField: string; // Поле для значения (обычно 'id')
+	valueFieldType?: string; // Тип поля значения в GraphQL (по умолчанию 'Int')
 	labelField: string; // Поле для отображения (обычно 'name' или 'title')
 	searchFields: string[]; // Поля для поиска (например, ['name', 'title'])
 	orderBy?: { [field: string]: 'asc' | 'desc' }; // Сортировка
@@ -99,13 +100,15 @@ export function createHasuraConstraintField(
 			return [];
 		}
 
+		// Определяем тип для GraphQL переменной
+		const valueType = config.valueFieldType || 'Int';
 		// Преобразуем в нужный тип
 		const numericId = typeof id === 'string' ? parseInt(id, 10) : id;
 
 		// Создаем GraphQL запрос для получения по ID
 		const tableName = config.tableName;
 		const query = gql`
-			query Get${tableName.replace(/_/g, '')}ById($id: Int!) {
+			query Get${tableName.replace(/_/g, '')}ById($id: ${valueType}!) {
 				${tableName}(where: { ${config.valueField}: { _eq: $id } }) {
 					${config.valueField}
 					${config.labelField}
@@ -207,6 +210,7 @@ export const HASURA_CONFIGS = {
 	customers: {
 		tableName: 'cstmr_customer',
 		valueField: 'id',
+		valueFieldType: 'bigint',
 		labelField: 'email',
 		searchFields: ['email'] as string[],
 		orderBy: { email: 'asc' as const },

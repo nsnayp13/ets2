@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { GET_CONTACTS } from '../contacts.graphql';
-import { Partner } from '@common/back-gql/graphql';
+import { PartnerOutput } from '@common/back-gql/graphql';
 import { map } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -14,7 +14,7 @@ export class ContactsService {
 
 	getContacts() {
 		return this.apollo
-			.watchQuery<{ partners: Partner[] }>({
+			.watchQuery<{ partners: PartnerOutput[] }>({
 				query: GET_CONTACTS,
 			})
 			.valueChanges.pipe(

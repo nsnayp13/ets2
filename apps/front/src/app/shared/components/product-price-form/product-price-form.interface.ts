@@ -20,6 +20,7 @@ export interface ProductPriceFormData {
 	auto_loading_formulas: string[] | null;
 	auto_loading_email: string | null;
 	auto_loading_enabled: boolean | null;
+	onecId: string | null;
 }
 
 // Backend типы теперь импортируются из common/back-gql/graphql

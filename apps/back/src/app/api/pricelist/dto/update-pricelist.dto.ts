@@ -97,4 +97,9 @@ export class UpdatePricelistDto implements PriceListUpdateType {
 	@IsOptional()
 	@IsBoolean()
 	autoLoadingEnabled?: boolean;
+
+	@Field(() => String, { nullable: true })
+	@IsOptional()
+	@IsString()
+	onecId?: string;
 }

@@ -90,13 +90,13 @@ export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 				required: true,
 				maxLength: 255,
 			}),
-			provider_id: createHasuraConstraintField('Провайдер', CALL_PROVIDERS_CONFIG, {
+			providerId: createHasuraConstraintField('Провайдер', CALL_PROVIDERS_CONFIG, {
 				placeholder: 'Выберите провайдера',
 				required: true,
 			}),
 		},
 		{
-			displayItemCallback: (item: { ext: string; provider_id: number }) =>
+			displayItemCallback: (item: { ext: string; providerId: number }) =>
 				`${item.ext || 'Без номера'}`,
 		},
 	),

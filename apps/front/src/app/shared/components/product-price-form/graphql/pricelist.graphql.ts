@@ -49,6 +49,7 @@ export const GET_PRICELISTS = gql`
 			autoLoadingFormulas
 			autoLoadingEmail
 			autoLoadingEnabled
+			onecId
 		}
 	}
 `;
@@ -75,6 +76,7 @@ export const CREATE_PRICELIST = gql`
 			autoLoadingFormulas
 			autoLoadingEmail
 			autoLoadingEnabled
+			onecId
 		}
 	}
 `;
@@ -101,6 +103,7 @@ export const UPDATE_PRICELIST = gql`
 			autoLoadingFormulas
 			autoLoadingEmail
 			autoLoadingEnabled
+			onecId
 		}
 	}
 `;

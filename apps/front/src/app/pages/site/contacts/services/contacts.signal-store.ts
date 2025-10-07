@@ -7,14 +7,14 @@ import {
 	withMethods,
 	withState,
 } from '@ngrx/signals';
-import { Partner, User } from '@common/back-gql/graphql';
+import { PartnerOutput, UserOutput } from '@common/back-gql/graphql';
 import { updateState, withDevtools } from '@angular-architects/ngrx-toolkit';
 import { ContactsUseCase } from './contacts.use-case';
 import { UsersGraphqlService } from '../../../../shared/graphql/users/users.graphql';
 
 interface ContactsState {
-	users: User[];
-	partners: Partner[];
+	users: UserOutput[];
+	partners: PartnerOutput[];
 	loading: boolean;
 }
 
@@ -46,7 +46,7 @@ export const ContactsStore = signalStore(
 						map.set(key, [user]);
 					}
 					return map;
-				}, new Map<number, User[]>());
+				}, new Map<number, UserOutput[]>());
 
 			// Добавляем к партнёрам список пользователей
 			return partnerList.map(partner => ({
@@ -84,7 +84,7 @@ export const ContactsStore = signalStore(
 				patchState(store, { loading: true });
 
 				contactsUseCase.execute().subscribe({
-					next: (partners: Partner[]) => {
+					next: (partners: PartnerOutput[]) => {
 						updateState(store, '[Contacts] Партнеры', { partners, loading: false });
 					},
 					error: () => {

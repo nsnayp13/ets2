@@ -43,8 +43,7 @@ export const GET_USER = gql`
 			userExts {
 				id
 				ext
-				provider_id
-				user_id
+				providerId
 			}
 		}
 	}
@@ -66,6 +65,11 @@ export const CREATE_USER = gql`
 			phoneWork
 			showInListManager
 			showInMonitor
+			userExts {
+				id
+				ext
+				providerId
+			}
 		}
 	}
 `;
@@ -86,6 +90,11 @@ export const UPDATE_USER = gql`
 			phoneWork
 			showInListManager
 			showInMonitor
+			userExts {
+				id
+				ext
+				providerId
+			}
 		}
 	}
 `;
@@ -118,8 +127,7 @@ export interface UserResponse {
 	userExts?: {
 		id: number;
 		ext: string | null;
-		provider_id: number;
-		user_id: number;
+		providerId: number;
 	}[];
 }
 

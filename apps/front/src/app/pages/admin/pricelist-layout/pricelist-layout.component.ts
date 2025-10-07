@@ -1,10 +1,17 @@
-import { ChangeDetectionStrategy, Component, Inject, OnInit, ViewChild } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	ChangeDetectorRef,
+	Component,
+	Inject,
+	OnInit,
+	ViewChild,
+} from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { Table } from 'primeng/table';
 
 import { AsyncPipe, NgIf } from '@angular/common';
 import { TextComponent } from '@ui/components/typography/text/text.component';
-import { gql } from 'apollo-angular';
+import { gql, Apollo } from 'apollo-angular';
 import { ApolloClient } from '@apollo/client/core';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
 import { ProductPriceFormComponent } from '../../../shared/components/product-price-form/product-price-form.component';
@@ -13,6 +20,8 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
 import { RippleModule } from 'primeng/ripple';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { FormsModule } from '@angular/forms';
 
 // GraphQL запрос для Hasura
 const GET_PRODUCT_PRICES = gql`
@@ -32,6 +41,16 @@ const GET_PRODUCT_PRICES = gql`
 			currency_value
 			currency_id
 			type
+		}
+	}
+`;
+
+// GraphQL мутация для обновления статуса через backend (не Hasura)
+const UPDATE_PRICELIST_STATUS = gql`
+	mutation UpdatePricelistStatus($id: Int!, $status: String!) {
+		updatePricelist(input: { id: $id, status: $status }) {
+			id
+			status
 		}
 	}
 `;
@@ -61,6 +80,8 @@ interface ProductPrice {
 		InputTextModule,
 		TooltipModule,
 		RippleModule,
+		ToggleSwitchModule,
+		FormsModule,
 	],
 	templateUrl: './pricelist-layout.component.html',
 	styleUrl: './pricelist-layout.component.scss',
@@ -70,7 +91,7 @@ interface ProductPrice {
 export class PricelistLayoutComponent implements OnInit {
 	@ViewChild('dt') table!: Table;
 
-	private client: ApolloClient;
+	private hasuraClient: ApolloClient;
 
 	// Данные из Hasura
 	public hasuraData$ = new BehaviorSubject<ProductPrice[]>([]);
@@ -79,11 +100,16 @@ export class PricelistLayoutComponent implements OnInit {
 	// Для поиска
 	public globalFilterValue = '';
 
+	// Флаг для предотвращения множественных обновлений
+	private updatingStatuses = new Set<number>();
+
 	constructor(
-		@Inject('HASURA_APOLLO_CLIENT') client: ApolloClient,
+		@Inject('HASURA_APOLLO_CLIENT') hasuraClient: ApolloClient,
+		private apollo: Apollo,
 		private popupDynamicLayoutService: PopupDynamicLayoutService,
+		private cdr: ChangeDetectorRef,
 	) {
-		this.client = client;
+		this.hasuraClient = hasuraClient;
 	}
 
 	addPopup() {
@@ -119,24 +145,80 @@ export class PricelistLayoutComponent implements OnInit {
 	}
 
 	// Загрузка данных из Hasura
-	private loadHasuraData(): void {
+	private loadHasuraData(): Promise<void> {
 		this.loading.next(true);
 
-		this.client
+		return this.hasuraClient
 			.query<{ prdt_price: ProductPrice[] }>({
 				query: GET_PRODUCT_PRICES,
+				fetchPolicy: 'network-only', // Всегда загружаем свежие данные
 			})
 			.then(result => {
 				const data = result.data?.prdt_price || [];
-				//console.log('Loaded data:', data);
-				//console.log('Sample item structure:', data.length > 0 ? data[0] : 'No data');
 				this.hasuraData$.next(data);
 				this.loading.next(false);
+				this.cdr.markForCheck();
 			})
 			.catch(_error => {
-				//console.error('Error loading data:', error);
 				this.loading.next(false);
 			});
+	}
+
+	// Проверка - обновляется ли статус прайс-листа
+	isUpdating(pricelistId: number): boolean {
+		return this.updatingStatuses.has(pricelistId);
+	}
+
+	// Обновление статуса через backend
+	async onStatusChange(pricelistId: number, newStatus: boolean): Promise<void> {
+		// Защита от повторных вызовов для одного и того же прайс-листа
+		if (this.updatingStatuses.has(pricelistId)) {
+			return;
+		}
+
+		// Найдём текущий прайс-лист
+		const currentItem = this.hasuraData$.value.find(item => item.id === pricelistId);
+		const currentStatusBoolean = this.getStatusBoolean(currentItem?.status || '');
+
+		// Если статус не изменился, игнорируем
+		if (currentStatusBoolean === newStatus) {
+			return;
+		}
+
+		// Помечаем что обновляем этот прайс-лист
+		this.updatingStatuses.add(pricelistId);
+
+		// Конвертируем boolean в строку статуса
+		// Используем 'Wk' вместо 'WK' для соответствия формату в базе данных
+		const statusString = newStatus ? 'Wk' : 'CH';
+
+		try {
+			await this.apollo
+				.mutate({
+					mutation: UPDATE_PRICELIST_STATUS,
+					variables: {
+						id: pricelistId,
+						status: statusString,
+					},
+				})
+				.toPromise();
+
+			// Перезагружаем данные из Hasura ПОСЛЕ успешного обновления
+			await this.loadHasuraData();
+			// eslint-disable-next-line unused-imports/no-unused-vars
+		} catch (_error) {
+			// console.error('Ошибка обновления статуса:', error);
+			// При ошибке тоже перезагружаем, чтобы вернуть правильное состояние
+			await this.loadHasuraData();
+		} finally {
+			// Снимаем блокировку
+			this.updatingStatuses.delete(pricelistId);
+		}
+	}
+
+	// Получить boolean статус из строки
+	getStatusBoolean(status: string): boolean {
+		return status?.toUpperCase() === 'WK';
 	}
 
 	// private createDynamicComponent() {
@@ -166,8 +248,10 @@ export class PricelistLayoutComponent implements OnInit {
 	}
 
 	getStatusClass(status: string): string {
-		switch (status?.toUpperCase()) {
+		const upperStatus = status?.toUpperCase();
+		switch (upperStatus) {
 			case 'WK':
+			case 'NW': // Новый статус также считаем активным
 				return 'bg-green-100 text-green-800';
 			case 'CH':
 			default:
@@ -176,9 +260,12 @@ export class PricelistLayoutComponent implements OnInit {
 	}
 
 	getStatusText(status: string): string {
-		switch (status?.toUpperCase()) {
+		const upperStatus = status?.toUpperCase();
+		switch (upperStatus) {
 			case 'WK':
 				return 'Включен';
+			case 'NW':
+				return 'Новый';
 			case 'CH':
 				return 'Выключен';
 			default:

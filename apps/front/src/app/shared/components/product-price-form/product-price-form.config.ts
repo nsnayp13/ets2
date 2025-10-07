@@ -26,7 +26,10 @@ export function setApolloClient(client: ApolloClient): void {
 
 // Основная конфигурация с массивами
 export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = createFormConfig({
-	id: createNumberField('ID'),
+	id: createNumberField('ID', {
+		hidden: true,
+		disabled: false,
+	}),
 	name: createStringField('Название', {
 		placeholder: 'Введите название прайс-листа',
 		required: true,
@@ -87,16 +90,12 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		required: true,
 		min: 0,
 		max: 365,
-		// Добавляем валидатор для положительных чисел
-		validators: [CustomValidators.positiveNumber()],
 	}),
 	delivery_days: createNumberField('Дни доставки', {
 		placeholder: '0',
 		required: true,
 		min: 0,
 		max: 365,
-		// Добавляем валидатор для положительных чисел
-		validators: [CustomValidators.positiveNumber()],
 	}),
 	multiplicity_sale_template_id: createNumberField('ID шаблона кратности продаж', {
 		placeholder: 'Введите ID',
@@ -104,7 +103,7 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 	}),
 	currency_id: createHasuraConstraintField('Валюта', CURRENCY_CONFIG, {
 		placeholder: 'Выберите валюту',
-		required: false,
+		required: true,
 		// ✅ Callback при изменении валюты - управление несколькими полями
 		onValueChange: ({ value, controller }) => {
 			// Изменилась валюта
@@ -157,6 +156,7 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 	}),
 	currency_value: createNumberField('Значение валюты', {
 		placeholder: '0.00',
+		required: true,
 		min: 0,
 		// Используем InputNumber для денежных сумм
 		useInputNumber: true,
@@ -182,7 +182,7 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		validators: [CustomValidators.coefficient()],
 	}),
 	trusted: createBooleanField('Доверенный', {
-		placeholder: 'Отметить как доверенный',
+		placeholder: '',
 		required: false,
 	}),
 	delivery_prob: createNumberField('Вероятность доставки (%)', {
@@ -226,5 +226,12 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 	auto_loading_enabled: createBooleanField('Включить автозагрузку', {
 		placeholder: 'Включить автоматическую загрузку',
 		required: false,
+	}),
+	onecId: createStringField('ID 1С', {
+		placeholder: 'ID документа в 1С',
+		required: false,
+		disabled: true,
+		hidden: true,
+		maxLength: 36,
 	}),
 });

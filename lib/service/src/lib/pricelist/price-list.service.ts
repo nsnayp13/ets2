@@ -185,13 +185,20 @@ export class PriceListService {
 			priceList.multiplicitySaleTemplate = multiplicitySaleTemplate;
 		}
 
-		await this.em.persistAndFlush(priceList);
+		// Явно помечаем сущность как изменённую и сохраняем
+		this.em.persist(priceList);
+		await this.em.flush();
 
-		// Обновляем в 1С, если есть price_code_1c
+		// Обновляем в 1С, если есть onecId (но это не должно влиять на БД)
 		if (priceList.onecId) {
-			await this.em.populate(priceList, ['department.warehouse']);
-			const warehouse = priceList.department.warehouse;
-			await this.pricelistOdataService.patchPriceList1c(priceList, warehouse);
+			try {
+				await this.em.populate(priceList, ['department.warehouse']);
+				const warehouse = priceList.department.warehouse;
+				await this.pricelistOdataService.patchPriceList1c(priceList, warehouse);
+			} catch (error) {
+				// Не бросаем ошибку, т.к. БД уже обновлена
+				console.error('Error updating 1C:', error);
+			}
 		}
 
 		return this.mapToModel(priceList);

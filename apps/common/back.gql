@@ -200,6 +200,7 @@ input CreatePricelistDto {
   minSum: String
   multiplicitySaleTemplateId: Int!
   name: String!
+  onecId: String
   partnerId: Int!
   priceCode1c: String
   status: String!
@@ -710,6 +711,7 @@ input UpdatePricelistDto {
   minSum: String
   multiplicitySaleTemplateId: Int
   name: String
+  onecId: String
   partnerId: Int
   priceCode1c: String
   status: String

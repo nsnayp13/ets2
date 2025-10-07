@@ -1,0 +1,79 @@
+import { Field, Int, ObjectType } from '@nestjs/graphql';
+
+@ObjectType()
+export class CatalogProductImageModel {
+	@Field()
+	link: string;
+
+	@Field({ nullable: true })
+	description?: string;
+}
+
+@ObjectType()
+export class CatalogProductOutput {
+	@Field(() => Int)
+	id: number;
+
+	@Field(() => Int)
+	catalogProductId: number;
+
+	@Field(() => Int)
+	catalogLevelId: number;
+
+	@Field({ nullable: true })
+	name?: string;
+
+	@Field({ nullable: true })
+	description?: string;
+
+	@Field({ nullable: true })
+	positionNumber?: string;
+
+	@Field({ nullable: true })
+	productId: string | null;
+
+	@Field(() => Int, { nullable: true })
+	productIdInt: number | null;
+
+	@Field({ nullable: true })
+	productNumber?: string;
+
+	@Field({ nullable: true })
+	originalProductId: string | null;
+
+	@Field({ nullable: true })
+	originalProductNumber?: string;
+
+	@Field({ nullable: true })
+	url?: string;
+
+	@Field({ nullable: true })
+	qty?: string;
+
+	@Field()
+	isActual: boolean;
+
+	@Field({ nullable: true })
+	placemarkX?: number;
+
+	@Field({ nullable: true })
+	placemarkY?: number;
+
+	@Field({ nullable: true })
+	placemarkWidth?: number;
+
+	@Field({ nullable: true })
+	placemarkHeight?: number;
+
+	@Field({ nullable: true })
+	info?: string;
+
+	@Field({ nullable: true })
+	oem?: string;
+
+	@Field({ nullable: true })
+	brand?: string;
+
+	@Field(() => [CatalogProductImageModel], { nullable: true })
+	images?: CatalogProductImageModel[];
+}

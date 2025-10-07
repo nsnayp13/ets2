@@ -105,6 +105,39 @@ export type CatalogLevelOutput = {
   url?: Maybe<Scalars['String']['output']>;
 };
 
+export type CatalogProductImageModel = {
+  __typename?: 'CatalogProductImageModel';
+  description?: Maybe<Scalars['String']['output']>;
+  link: Scalars['String']['output'];
+};
+
+export type CatalogProductOutput = {
+  __typename?: 'CatalogProductOutput';
+  brand?: Maybe<Scalars['String']['output']>;
+  catalogLevelId: Scalars['Int']['output'];
+  catalogProductId: Scalars['Int']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  images?: Maybe<Array<CatalogProductImageModel>>;
+  info?: Maybe<Scalars['String']['output']>;
+  isActual: Scalars['Boolean']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+  originalProductId?: Maybe<Scalars['String']['output']>;
+  originalProductNumber?: Maybe<Scalars['String']['output']>;
+  placemarkHeight?: Maybe<Scalars['Float']['output']>;
+  placemarkWidth?: Maybe<Scalars['Float']['output']>;
+  placemarkX?: Maybe<Scalars['Float']['output']>;
+  placemarkY?: Maybe<Scalars['Float']['output']>;
+  positionNumber?: Maybe<Scalars['String']['output']>;
+  productId?: Maybe<Scalars['String']['output']>;
+  productIdInt?: Maybe<Scalars['Int']['output']>;
+  productNumber?: Maybe<Scalars['String']['output']>;
+  qty?: Maybe<Scalars['String']['output']>;
+  stockType?: Maybe<StockType>;
+  url?: Maybe<Scalars['String']['output']>;
+};
+
 export type ClientAccountModel = {
   __typename?: 'ClientAccountModel';
   client?: Maybe<ClientModel>;
@@ -688,7 +721,9 @@ export type Query = {
   alternatives: Array<Alternative>;
   basket?: Maybe<BasketModel>;
   baskets: Array<BasketModel>;
+  catalogLevelIdsByProductId: Array<Scalars['Int']['output']>;
   catalogLevels: Array<CatalogLevelOutput>;
+  catalogProducts: Array<CatalogProductOutput>;
   /** Get clients with optional filtering */
   clients: Array<ClientOutput>;
   companies: Array<CompanyListModel>;
@@ -737,10 +772,20 @@ export type QueryBasketArgs = {
 };
 
 
+export type QueryCatalogLevelIdsByProductIdArgs = {
+  productId: Scalars['String']['input'];
+};
+
+
 export type QueryCatalogLevelsArgs = {
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   limit?: InputMaybe<Scalars['Int']['input']>;
   productId?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryCatalogProductsArgs = {
+  catalogLevelId: Scalars['Int']['input'];
 };
 
 

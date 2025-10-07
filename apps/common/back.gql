@@ -117,6 +117,7 @@ type CatalogProductOutput {
   productIdInt: Int
   productNumber: String
   qty: String
+  stockType: StockType
   url: String
 }
 

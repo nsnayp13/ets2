@@ -4,6 +4,8 @@ import { CatalogLevelEntity } from './catalog-level.entity';
 import { CatalogProductEntity } from './catalog-product.entity';
 import { CatalogProductDto } from './catalog-product.interface';
 import { UserEntity } from '../user/user.entity';
+import { ProductStockService } from '../product/stock/product-stock.service';
+import { StockType } from '../product/stock/stock-type.enum';
 
 export interface CatalogLevelChain {
 	id: number;
@@ -22,7 +24,10 @@ export interface CatalogLevelChain {
 
 @Injectable()
 export class CatalogLevelService {
-	constructor(private readonly em: EntityManager) {}
+	constructor(
+		private readonly em: EntityManager,
+		private readonly productStockService: ProductStockService,
+	) {}
 
 	@CreateRequestContext()
 	async getOneChainByIds(
@@ -232,7 +237,10 @@ export class CatalogLevelService {
 	}
 
 	@CreateRequestContext()
-	async getCatalogProductsByLevelId(catalogLevelId: number): Promise<CatalogProductDto[]> {
+	async getCatalogProductsByLevelId(
+		catalogLevelId: number,
+		departmentId?: number,
+	): Promise<CatalogProductDto[]> {
 		const catalogProducts = await this.em.find(
 			CatalogProductEntity,
 			{
@@ -244,6 +252,27 @@ export class CatalogLevelService {
 				orderBy: { positionNumber: 'ASC', id: 'ASC' },
 			},
 		);
+
+		// Если передан departmentId, получаем stockType для всех продуктов
+		const productsWithStockType = new Map<number, StockType>();
+		if (departmentId) {
+			const productIds = catalogProducts
+				.map(cp => cp.product?.id)
+				.filter((id): id is number => id !== undefined);
+
+			if (productIds.length > 0) {
+				const productsWithStock = await this.productStockService.getProductsWithStockType(
+					productIds,
+					departmentId,
+				);
+
+				productsWithStock.forEach(p => {
+					if (p.id && p.stockType) {
+						productsWithStockType.set(p.id, p.stockType);
+					}
+				});
+			}
+		}
 
 		return catalogProducts.map(
 			(cp): CatalogProductDto => ({
@@ -273,6 +302,7 @@ export class CatalogLevelService {
 						link: img.path,
 						description: img.path,
 					})) || [],
+				stockType: cp.product?.id ? productsWithStockType.get(cp.product.id) : undefined,
 			}),
 		);
 	}

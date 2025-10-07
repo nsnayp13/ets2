@@ -637,6 +637,7 @@ export type ProductOffer = {
   images: Array<ProductImage>;
   kits?: Maybe<Array<Kit>>;
   offers: Array<OfferCalculated>;
+  params?: Maybe<Array<ProductParam>>;
   product: ProductBase;
 };
 
@@ -658,7 +659,6 @@ export type ProductSearch = {
   id: Scalars['Float']['output'];
   name?: Maybe<Scalars['String']['output']>;
   oem?: Maybe<Scalars['String']['output']>;
-  params?: Maybe<Array<ProductParam>>;
   stockType?: Maybe<StockType>;
   total?: Maybe<Scalars['Float']['output']>;
 };

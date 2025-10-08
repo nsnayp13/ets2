@@ -15,7 +15,7 @@ import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { BULL_JOBS_TELEGRAM, BULL_QUEUES } from '@ets/config';
 import { Job, Queue } from 'bullmq';
-import { OrderEntity, UserService, LoyaltyService } from '@ets/service';
+import { OrderEntity, UserService, LoyaltyService, ChatGptService } from '@ets/service';
 import { OdataKA } from '@ets/service';
 
 @Processor(BULL_QUEUES.ORDERS_1C)
@@ -44,6 +44,7 @@ export class Order1cProcessor extends WorkerHost {
 		private contractorRepository: ContractorRepository,
 		private em: EntityManager,
 		private loyaltyService: LoyaltyService,
+		private chatGptService: ChatGptService,
 	) {
 		super();
 	}
@@ -354,6 +355,53 @@ export class Order1cProcessor extends WorkerHost {
 		return send.Ref_Key;
 	}
 
+	/**
+	 * Очищает наименование товара через ChatGPT
+	 * @param originalName - оригинальное наименование товара
+	 * @returns очищенное наименование (максимум 5 слов, на русском языке, без технических параметров)
+	 */
+	private async cleanProductName(originalName: string): Promise<string> {
+		try {
+			this.log(`Очищаем наименование товара через ChatGPT: "${originalName}"`);
+
+			const messages = [
+				{
+					role: 'system' as const,
+					content: `Ты помощник для очистки наименований товаров. Твоя задача:
+1. Перевести наименование на русский язык (если нужно)
+2. Убрать все технические параметры, размеры, коды, номера
+3. Оставить только основное название товара
+4. Максимум 5 слов
+5. Вернуть только очищенное наименование без дополнительных комментариев
+
+Примеры:
+"BOSCH 0 001 106 123 Spark Plug" → "Свеча зажигания Bosch"
+"MANN-FILTER HU 7008 z Oil Filter" → "Масляный фильтр Mann"
+"CONTITECH 6PK 1195 Serpentine Belt" → "Ремень генератора Contitech"`,
+				},
+				{
+					role: 'user' as const,
+					content: `Очисти это наименование товара и верни только его: "${originalName}"`,
+				},
+			];
+
+			const cleanedName = await this.chatGptService.sendMessage(messages, {
+				temperature: 0.1,
+				max_tokens: 50,
+			});
+
+			const result = cleanedName.trim();
+			this.log(`Очищенное наименование: "${result}"`);
+
+			return result;
+		} catch (error) {
+			this.log(
+				`Ошибка при очистке наименования через ChatGPT: ${error.message}. Используем оригинальное наименование.`,
+			);
+			return originalName;
+		}
+	}
+
 	async createProduct1c(offer: OfferEntity) {
 		if (offer.product.brand?.brand1c.idref1c) {
 			const foundKey = await this.findProduct1c(offer);
@@ -364,9 +412,14 @@ export class Order1cProcessor extends WorkerHost {
 				return foundKey;
 			}
 			this.log(`Создаем товар oem: ${offer.product.oem}`);
+
+			// Очищаем наименование товара через ChatGPT
+			const originalName = offer.product.name ?? offer.name;
+			const cleanedName = await this.cleanProductName(originalName);
+
 			const productData: Partial<OdataKA.Catalog_Номенклатура> = {
 				Parent_Key: '8db1d30f-cdb5-11ee-9458-00155d0a0c11',
-				Description: `${offer.product.brand.code} ${offer.product.oem} ${offer.product.name ?? offer.name}`,
+				Description: `${offer.product.brand.code} ${offer.product.oem} ${cleanedName}`,
 				Артикул: offer.product.oem,
 				ВидНоменклатуры_Key: '4804b56b-848a-11e1-8169-002522796989',
 				Производитель_Key: offer.product.brand?.brand1c.idref1c,
@@ -374,7 +427,7 @@ export class Order1cProcessor extends WorkerHost {
 				СтранаПроисхождения_Key: 'f8af8bca-cd75-11ee-9458-00155d0a0c11',
 				ЕдиницаИзмерения_Key: '0827ffe4-ccba-11ee-9457-00155d0a0c11',
 				НаборУпаковок_Key: '1732e0d4-c530-11ef-b545-00155d6e9706',
-				НаименованиеПолное: offer.product.name ?? offer.name,
+				НаименованиеПолное: cleanedName,
 				Качество: '',
 				ИспользоватьУпаковки: true,
 				ИспользованиеХарактеристик: 'НеИспользовать',

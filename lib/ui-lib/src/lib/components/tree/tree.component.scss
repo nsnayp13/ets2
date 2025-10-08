@@ -1,0 +1,20 @@
+::ng-deep {
+  .p-treenode-label span {
+	  font-size: 13px;
+  }
+
+  .p-tree-node-toggle-button {
+    width: 18px !important;
+    height: 18px !important;
+    padding: 4px !important;
+  }
+
+  .p-tree-node-toggle-button:hover {
+    background: #4d79bc !important;
+    color: #fff !important;
+  }
+
+  .p-tree-node-content {
+    padding: 0 !important;
+  }
+}

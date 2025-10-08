@@ -8,6 +8,7 @@ import { LocalStorageSyncService } from '../../core/services/local-storage-sync.
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 
+// проверить и удалить
 @Injectable({ providedIn: 'root' })
 export class BasketStore {
 	readonly localStorageSyncService = inject(LocalStorageSyncService);

@@ -42,7 +42,7 @@ export class DxgridFacade {
 
 	// Получение данных из stora
 	// loadDxgrid() {
-	//   this.getAllDxgrid.execute().subscribe((data: Partner[]) => {
+	//   this.getAllDxgrid.execute().subscribe((data: PartnerOutput[]) => {
 	//     console.log('loadDxgrid facade', data);
 	//     this.Dxgrid.set(data);
 	//   });

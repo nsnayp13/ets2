@@ -2,6 +2,7 @@ import { Injector } from '@angular/core';
 import { HttpLink } from 'apollo-angular/http';
 import {
 	ApolloClientOptions,
+	ApolloLink,
 	from,
 	InMemoryCache,
 	NormalizedCacheObject,
@@ -19,7 +20,7 @@ export function createApollo(
 	httpLink: HttpLink,
 	injector: Injector,
 ): ApolloClientOptions<NormalizedCacheObject> {
-	const authLink = setContext((_, { headers }) => {
+	const authLink = setContext((operation, { headers }) => {
 		const authService = injector.get(AuthenticationService);
 		const sessionService = injector.get(SessionService);
 
@@ -32,6 +33,9 @@ export function createApollo(
 			...headers,
 			Authorization: token ? `Bearer ${token}` : '',
 		};
+
+		// Добавляем имя GraphQL-операции для удобства дебага в DevTools
+		newHeaders['X-GraphQL-Operation'] = operation.operationName || 'Unnamed';
 
 		if (userId) {
 			newHeaders['Account-Id'] = userId;
@@ -77,6 +81,17 @@ export function createApollo(
 		}
 	});
 
+	// Добавляем operationName в query string, чтобы имя было видно в колонке Name в DevTools
+	const nameLink = new ApolloLink((operation, forward) => {
+		operation.setContext(({ uri }: { uri?: string }) => {
+			const baseUri = uri || `${environment.apiUrl}/graphql`;
+			const opName = operation.operationName || 'Unnamed';
+			const sep = baseUri.includes('?') ? '&' : '?';
+			return { uri: `${baseUri}${sep}op=${encodeURIComponent(opName)}` };
+		});
+		return forward ? forward(operation) : null;
+	});
+
 	return {
 		cache: new InMemoryCache({
 			// Улучшенная конфигурация кэша для оффлайн режима
@@ -84,6 +99,7 @@ export function createApollo(
 		link: from([
 			errorLink,
 			authLink,
+			nameLink,
 			httpLink.create({ uri: `${environment.apiUrl}/graphql` }),
 		]),
 		// Настройки для оффлайн режима
@@ -118,7 +134,7 @@ export function createHasuraApollo(
 
 	return {
 		cache: new InMemoryCache({
-			// Отдельный кэш для Hasura
+			// Отдельный кэш для Hasура
 			typePolicies: {
 				// Можно настроить специфичные политики кэширования для Hasura
 			},

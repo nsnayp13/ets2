@@ -218,7 +218,7 @@ ${AvitoService.STATIC_DESCRIPTION}`;
 					Brand: productPrice.product.brand.code,
 					Technic: 'Грузовики',
 					CompanyName: '',
-					ContactMethod: 'По телефону',
+					ContactMethod: 'По телефону, В сообщениях',
 					GoodsType: 'Запчасти',
 					Address: location.name,
 					Condition: 'Новое',

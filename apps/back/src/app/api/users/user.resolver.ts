@@ -39,10 +39,15 @@ export class UserResolver {
 	}
 
 	@Query(() => UserOutput, { nullable: true })
-	async user(@Args('id') id: number) {
+	async user(@Args('id', { type: () => Int }) id: number) {
 		return this.userService
 			.getRepo()
 			.findOne({ id }, { populate: ['userExts.provider', 'partner', 'department'] });
+	}
+
+	@ResolveField(() => Int, { nullable: true })
+	customerId(@Parent() user: UserFieldsType): number | null {
+		return user.customerId ?? null;
 	}
 
 	@ResolveField(() => Int, { nullable: true })
@@ -84,7 +89,7 @@ export class UserResolver {
 
 	@Mutation(() => Boolean)
 	@UseGuards(AuthGuard)
-	async deleteUser(@Args('id') id: number) {
+	async deleteUser(@Args('id', { type: () => Int }) id: number) {
 		return this.userService.delete(id);
 	}
 

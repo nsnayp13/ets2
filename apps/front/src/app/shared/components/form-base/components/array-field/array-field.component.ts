@@ -193,9 +193,16 @@ export class ArrayFieldComponent {
 
 	/**
 	 * TrackBy функция для оптимизации ngFor
+	 * Используем комбинацию индекса и уникального идентификатора элемента
+	 * чтобы избежать переиспользования DOM при удалении элементов
 	 */
-	trackByIndex(index: number): number {
-		return index;
+	trackByIndex(index: number, item: unknown): string {
+		// Если у элемента есть id, используем его
+		if (item && typeof item === 'object' && 'id' in item) {
+			return `${index}-${item.id}`;
+		}
+		// Иначе используем индекс + JSON строку элемента для уникальности
+		return `${index}-${JSON.stringify(item)}`;
 	}
 
 	/**

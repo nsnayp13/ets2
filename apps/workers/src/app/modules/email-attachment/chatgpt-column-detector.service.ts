@@ -1,8 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { CoreConfig } from '@ets/config';
-import axios, { AxiosInstance } from 'axios';
-import { HttpsProxyAgent } from 'https-proxy-agent';
-import { SocksProxyAgent } from 'socks-proxy-agent';
+import { ChatGptService, ChatGptMessage } from '@ets/service';
 
 export type ColumnIndexes = {
 	article: number;
@@ -21,32 +18,8 @@ export type ColumnDetectionResult = {
 @Injectable()
 export class ChatGptColumnDetectorService {
 	private readonly logger = new Logger(ChatGptColumnDetectorService.name);
-	private http: AxiosInstance;
 
-	constructor(private readonly coreConfig: CoreConfig) {
-		const agent = this.buildProxyAgent(this.coreConfig.proxyAddress);
-		this.http = axios.create({
-			baseURL: 'https://api.openai.com/v1',
-			httpsAgent: agent,
-			proxy: false,
-			headers: {
-				Authorization: `Bearer ${this.coreConfig.chatgptToken}`,
-				'Content-Type': 'application/json',
-			},
-			// таймаут на всякий случай
-			timeout: 30_000,
-		});
-	}
-
-	private buildProxyAgent(address: string | undefined) {
-		if (!address) return undefined;
-		const lower = address.toLowerCase();
-		if (lower.startsWith('socks5://') || lower.startsWith('socks://')) {
-			return new SocksProxyAgent(address);
-		}
-		// http:// или https://
-		return new HttpsProxyAgent(address);
-	}
+	constructor(private readonly chatGptService: ChatGptService) {}
 
 	async detectIndexes(
 		sampleCsvContent: string,
@@ -77,18 +50,20 @@ export class ChatGptColumnDetectorService {
 
 		const fullPrompt = `System: ${system}\n\nUser: ${user}`;
 
+		const messages: ChatGptMessage[] = [
+			{ role: 'system', content: system },
+			{ role: 'user', content: user },
+		];
+
 		try {
-			const resp = await this.http.post('/chat/completions', {
-				model: 'gpt-4o-mini',
-				messages: [
-					{ role: 'system', content: system },
-					{ role: 'user', content: user },
-				],
-				response_format: { type: 'json_object' },
-				temperature: 0.2,
-			});
-			const content: string = resp.data?.choices?.[0]?.message?.content ?? '{}';
-			const parsed = JSON.parse(content) as Partial<ColumnIndexes>;
+			const parsed = await this.chatGptService.sendMessageForJson<Partial<ColumnIndexes>>(
+				messages,
+				{
+					model: 'gpt-4o-mini',
+					temperature: 0.2,
+				},
+			);
+
 			return {
 				indexes: this.normalize(parsed),
 				prompt: fullPrompt,

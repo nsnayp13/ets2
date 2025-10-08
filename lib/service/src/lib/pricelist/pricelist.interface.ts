@@ -1,4 +1,7 @@
 import { CreateType, IDNumber, UpdateType } from '../base-types';
+import type { PartnerFields } from '../department/partner.interface';
+import type { PriceTypeFields } from '../testEntity/price-type.interface';
+import type { MultiplicitySaleTemplateFields } from '../testEntity/multiplicity-sale-template.interface';
 
 export type PriceListID = IDNumber;
 
@@ -14,11 +17,14 @@ export type PriceListFields = {
 	updateDays: number;
 	trusted: boolean;
 	partnerId: number;
+	partner: PartnerFields;
 	type: number;
+	typeEntity: PriceTypeFields;
 	deliveryProb: number;
 	deliveryProbId: number;
 	minSum: string;
 	multiplicitySaleTemplateId: number;
+	multiplicitySaleTemplate: MultiplicitySaleTemplateFields;
 	autoLoadingFormulas: string[];
 	autoLoadingEmail: string;
 	autoLoadingEnabled: boolean;

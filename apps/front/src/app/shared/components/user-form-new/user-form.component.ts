@@ -21,7 +21,6 @@ import { ApolloClient } from '@apollo/client';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
 import { TabsModule } from 'primeng/tabs';
-import { GET_USER_EXTS_HASURA, GetUserExtsResponse } from './user-ext.graphql';
 
 @Component({
 	selector: 'ets-user-form',
@@ -118,6 +117,7 @@ export class UserFormComponent implements OnInit {
 				lastName: null,
 				active: true,
 				departmentId: null,
+				customerId: null,
 				partnerId: null,
 				email: null,
 				phoneWork: null,
@@ -131,30 +131,20 @@ export class UserFormComponent implements OnInit {
 	}
 
 	/**
-	 * Загружает данные пользователя из Backend через UserResolver и user_exts из Hasura
+	 * Загружает данные пользователя из Backend через UserResolver (включая userExts)
 	 */
 	private async loadUserDataFromBackend(id: number): Promise<void> {
 		this.isLoading = true;
 		this.cdr.detectChanges();
 
 		try {
-			// Загружаем основные данные пользователя через UserResolver
+			// Загружаем данные пользователя через UserResolver (теперь включает userExts)
 			const userData = await this.userBackendService.getUser(id).toPromise();
-
-			// Загружаем user_exts через Hasura
-			const extsResult = await this.apollo.query<GetUserExtsResponse>({
-				query: GET_USER_EXTS_HASURA,
-				variables: { userId: id },
-				fetchPolicy: 'network-only',
-			});
-
-			// Объединяем данные
-			const userExts = extsResult.data?.mngr_user_ext || [];
 
 			this.formData = {
 				...userData,
 				name: userData?.name || '',
-				userExts: userExts,
+				userExts: userData?.userExts || [],
 			};
 
 			this.isFormReady = true;

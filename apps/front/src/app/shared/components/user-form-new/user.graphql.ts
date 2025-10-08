@@ -10,6 +10,7 @@ export const GET_USERS = gql`
 			lastName
 			active
 			departmentId
+			customerId
 			partnerId
 			partner {
 				id
@@ -33,11 +34,17 @@ export const GET_USER = gql`
 			lastName
 			active
 			departmentId
+			customerId
 			partnerId
 			email
 			phoneWork
 			showInListManager
 			showInMonitor
+			userExts {
+				id
+				ext
+				providerId
+			}
 		}
 	}
 `;
@@ -52,11 +59,17 @@ export const CREATE_USER = gql`
 			lastName
 			active
 			departmentId
+			customerId
 			partnerId
 			email
 			phoneWork
 			showInListManager
 			showInMonitor
+			userExts {
+				id
+				ext
+				providerId
+			}
 		}
 	}
 `;
@@ -71,11 +84,17 @@ export const UPDATE_USER = gql`
 			lastName
 			active
 			departmentId
+			customerId
 			partnerId
 			email
 			phoneWork
 			showInListManager
 			showInMonitor
+			userExts {
+				id
+				ext
+				providerId
+			}
 		}
 	}
 `;
@@ -95,6 +114,7 @@ export interface UserResponse {
 	lastName?: string;
 	active?: boolean;
 	departmentId?: number;
+	customerId?: number;
 	partnerId?: number;
 	partner?: {
 		id: number;
@@ -104,6 +124,11 @@ export interface UserResponse {
 	phoneWork?: string;
 	showInListManager?: boolean;
 	showInMonitor?: boolean;
+	userExts?: {
+		id: number;
+		ext: string | null;
+		providerId: number;
+	}[];
 }
 
 export interface GetUsersResponse {

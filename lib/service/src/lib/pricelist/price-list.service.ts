@@ -185,13 +185,20 @@ export class PriceListService {
 			priceList.multiplicitySaleTemplate = multiplicitySaleTemplate;
 		}
 
-		await this.em.persistAndFlush(priceList);
+		// Явно помечаем сущность как изменённую и сохраняем
+		this.em.persist(priceList);
+		await this.em.flush();
 
-		// Обновляем в 1С, если есть price_code_1c
+		// Обновляем в 1С, если есть onecId (но это не должно влиять на БД)
 		if (priceList.onecId) {
-			await this.em.populate(priceList, ['department.warehouse']);
-			const warehouse = priceList.department.warehouse;
-			await this.pricelistOdataService.patchPriceList1c(priceList, warehouse);
+			try {
+				await this.em.populate(priceList, ['department.warehouse']);
+				const warehouse = priceList.department.warehouse;
+				await this.pricelistOdataService.patchPriceList1c(priceList, warehouse);
+			} catch (error) {
+				// Не бросаем ошибку, т.к. БД уже обновлена
+				console.error('Error updating 1C:', error);
+			}
 		}
 
 		return this.mapToModel(priceList);
@@ -215,12 +222,41 @@ export class PriceListService {
 			priceCode1c: entity.priceCode1c,
 			updateDays: entity.updateDays,
 			trusted: entity.trusted,
-			partnerId: entity.department.id,
-			type: entity.type.id,
+			partnerId: entity.department?.id,
+			partner: entity.department
+				? {
+						id: entity.department.id,
+						title: entity.department.title,
+						address: entity.department.address,
+						workTime: entity.department.workTime,
+						telephone: entity.department.telephone,
+						email: entity.department.email,
+						map: entity.department.map,
+						timezone: entity.department.timezone,
+						warehouseCode: entity.department.warehouseCode,
+						shortName: entity.department.shortName,
+						linkYaMap: entity.department.linkYaMap,
+						linkYaNavi: entity.department.linkYaNavi,
+					}
+				: undefined,
+			type: entity.type?.id,
+			typeEntity: entity.type
+				? {
+						id: entity.type.id,
+						name: entity.type.name,
+					}
+				: undefined,
 			deliveryProb: entity.deliveryProb,
 			deliveryProbId: entity.deliveryProbId,
 			minSum: entity.minSum,
-			multiplicitySaleTemplateId: entity.multiplicitySaleTemplate.id,
+			multiplicitySaleTemplateId: entity.multiplicitySaleTemplate?.id,
+			multiplicitySaleTemplate: entity.multiplicitySaleTemplate
+				? {
+						id: entity.multiplicitySaleTemplate.id,
+						name: entity.multiplicitySaleTemplate.name,
+						description: entity.multiplicitySaleTemplate.description,
+					}
+				: undefined,
 			autoLoadingFormulas: entity.autoLoadingFormulas,
 			autoLoadingEmail: entity.autoLoadingEmail,
 			autoLoadingEnabled: entity.autoLoadingEnabled,

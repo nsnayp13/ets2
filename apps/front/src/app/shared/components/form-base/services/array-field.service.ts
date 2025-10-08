@@ -49,11 +49,27 @@ export class ArrayFieldService {
 		const newArray = currentArray.filter((_: unknown, i: number) => i !== index);
 		form.get(fieldName)?.setValue([...newArray]);
 
-		// Очищаем шаблоны
+		// Пересчитываем индексы шаблонов
 		this.arrayTemplatesSignal.update(templates => {
 			const newTemplates = { ...templates };
 			if (newTemplates[fieldName]) {
-				delete newTemplates[fieldName][index];
+				const fieldTemplates = newTemplates[fieldName];
+				const reindexedTemplates: Record<number, TemplateRef<unknown>> = {};
+
+				// Пересчитываем индексы: все шаблоны после удаленного сдвигаются на -1
+				Object.keys(fieldTemplates).forEach(key => {
+					const oldIndex = Number(key);
+					if (oldIndex < index) {
+						// Шаблоны до удаленного остаются на своих местах
+						reindexedTemplates[oldIndex] = fieldTemplates[oldIndex];
+					} else if (oldIndex > index) {
+						// Шаблоны после удаленного сдвигаются на -1
+						reindexedTemplates[oldIndex - 1] = fieldTemplates[oldIndex];
+					}
+					// oldIndex === index - удаляется, не копируем
+				});
+
+				newTemplates[fieldName] = reindexedTemplates;
 			}
 			return newTemplates;
 		});

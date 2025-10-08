@@ -90,6 +90,37 @@ type CatalogLevelOutput {
   url: String
 }
 
+type CatalogProductImageModel {
+  description: String
+  link: String!
+}
+
+type CatalogProductOutput {
+  brand: String
+  catalogLevelId: Int!
+  catalogProductId: Int!
+  description: String
+  id: Int!
+  images: [CatalogProductImageModel!]
+  info: String
+  isActual: Boolean!
+  name: String
+  oem: String
+  originalProductId: String
+  originalProductNumber: String
+  placemarkHeight: Float
+  placemarkWidth: Float
+  placemarkX: Float
+  placemarkY: Float
+  positionNumber: String
+  productId: String
+  productIdInt: Int
+  productNumber: String
+  qty: String
+  stockType: StockType
+  url: String
+}
+
 type ClientAccountModel {
   client: ClientModel
   id: String!
@@ -200,6 +231,7 @@ input CreatePricelistDto {
   minSum: String
   multiplicitySaleTemplateId: Int!
   name: String!
+  onecId: String
   partnerId: Int!
   priceCode1c: String
   status: String!
@@ -309,6 +341,12 @@ type LoyaltyReportStatDto {
   statRealIds: StatRealIdsObjectDto!
 }
 
+type MultiplicitySaleTemplateOutput {
+  description: String
+  id: Int!
+  name: String!
+}
+
 type Mutation {
   addItemToBasket(avia: Boolean, basketId: Float!, hitId: Float!, ignoreMultyQty: Boolean = false, offerId: Float!, price: Float!, qty: Float!): Boolean!
   basketAddItem(avia: Boolean, basketId: Float!, hitId: Float!, ignoreMultyQty: Boolean = false, offerId: Float!, price: Float!, qty: Float!): ItemModel!
@@ -318,7 +356,7 @@ type Mutation {
   createPricelist(input: CreatePricelistDto!): PriceListModel!
   createPricelistIn1C(id: Int!): PriceListModel!
   createUser(input: UserCreateInput!): UserOutput!
-  deleteUser(id: Float!): Boolean!
+  deleteUser(id: Int!): Boolean!
   orderCreate(basketId: Float!, comment: String): Order!
   updatePricelist(input: UpdatePricelistDto!): PriceListModel!
   updateUser(input: UserUpdateInput!): UserOutput!
@@ -493,15 +531,23 @@ type PriceListModel {
   deliveryProbId: Int
   id: Int!
   minSum: String
+  multiplicitySaleTemplate: MultiplicitySaleTemplateOutput
   multiplicitySaleTemplateId: Int!
   name: String!
   onecId: String
+  partner: PartnerOutput
   partnerId: Int!
   priceCode1c: String
   status: String!
   trusted: Boolean
   type: Int!
+  typeEntity: PriceTypeOutput
   updateDays: Int
+}
+
+type PriceTypeOutput {
+  id: Int!
+  name: String
 }
 
 type ProductBase {
@@ -586,7 +632,9 @@ type Query {
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
+  catalogLevelIdsByProductId(productId: String!): [Int!]!
   catalogLevels(ids: [Int!], limit: Int, productId: String): [CatalogLevelOutput!]!
+  catalogProducts(catalogLevelId: Int!): [CatalogProductOutput!]!
 
   """Get clients with optional filtering"""
   clients(filter: ClientFilterInput): [ClientOutput!]!
@@ -611,7 +659,7 @@ type Query {
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!, type: Float): [PartNumberSearchResult!]!
   profile: ProfileModel!
   summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], excludeCompanyIds: [Float!], excludeContractorIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
-  user(id: Float!): UserOutput
+  user(id: Int!): UserOutput
   users(active: Boolean, ids: [Int!], isFake: Boolean): [UserOutput!]!
 }
 
@@ -710,6 +758,7 @@ input UpdatePricelistDto {
   minSum: String
   multiplicitySaleTemplateId: Int
   name: String
+  onecId: String
   partnerId: Int
   priceCode1c: String
   status: String
@@ -721,11 +770,11 @@ input UpdatePricelistDto {
 input UserCreateInput {
   active: Boolean!
   customerId: Int
-  departmentId: Int!
+  departmentId: Int
   email: String
   lastName: String
   name: String!
-  partnerId: Int!
+  partnerId: Int
   phoneWork: String
   secondName: String
   showInListManager: Boolean

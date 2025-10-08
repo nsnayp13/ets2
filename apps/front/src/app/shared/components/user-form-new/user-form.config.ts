@@ -11,6 +11,7 @@ import {
 	createHasuraConstraintField,
 	setHasuraApolloClient,
 	CALL_PROVIDERS_CONFIG,
+	CUSTOMERS_CONFIG,
 	PARTNERS_CONFIG,
 } from '../form-base/form-hasura.helper';
 import { ApolloClient } from '@apollo/client';
@@ -27,7 +28,7 @@ export function setApolloClient(client: ApolloClient): void {
 // Основная конфигурация формы пользователя
 export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 	id: createNumberField('ID', {
-		disabled: true,
+		hidden: true,
 	}),
 	name: createStringField('Имя', {
 		placeholder: 'Введите имя пользователя',
@@ -53,6 +54,10 @@ export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 		placeholder: 'Введите ID отдела',
 		required: false,
 		min: 1,
+	}),
+	customerId: createHasuraConstraintField('Клиент', CUSTOMERS_CONFIG, {
+		placeholder: 'Введите email клиента для поиска',
+		required: false,
 	}),
 	partnerId: createHasuraConstraintField('Партнер', PARTNERS_CONFIG, {
 		placeholder: 'Введите название партнера для поиска',
@@ -85,13 +90,13 @@ export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 				required: true,
 				maxLength: 255,
 			}),
-			provider_id: createHasuraConstraintField('Провайдер', CALL_PROVIDERS_CONFIG, {
+			providerId: createHasuraConstraintField('Провайдер', CALL_PROVIDERS_CONFIG, {
 				placeholder: 'Выберите провайдера',
 				required: true,
 			}),
 		},
 		{
-			displayItemCallback: (item: { ext: string; provider_id: number }) =>
+			displayItemCallback: (item: { ext: string; providerId: number }) =>
 				`${item.ext || 'Без номера'}`,
 		},
 	),

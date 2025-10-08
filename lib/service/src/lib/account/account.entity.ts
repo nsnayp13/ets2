@@ -4,6 +4,7 @@ import { ClientEntity } from '../entity/client.entity';
 import { PartnerEntity } from '../department/partner.entity';
 import { ContractorEntity } from '../entity/contractor.entity';
 import { AccountRepository } from './account.repository';
+import { CompanyEntity } from '../entity/company.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'customer', repository: () => AccountRepository })
 export class AccountEntity {
@@ -182,6 +183,14 @@ export class AccountEntity {
 			return client.department;
 		}
 		return this.branch;
+	}
+
+	get company(): CompanyEntity | null {
+		const client = this.client;
+		if (!client) {
+			return client.company;
+		}
+		return null;
 	}
 
 	@ManyToOne(() => PartnerEntity, { nullable: true, fieldName: 'branch_id' })

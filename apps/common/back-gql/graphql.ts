@@ -105,6 +105,39 @@ export type CatalogLevelOutput = {
   url?: Maybe<Scalars['String']['output']>;
 };
 
+export type CatalogProductImageModel = {
+  __typename?: 'CatalogProductImageModel';
+  description?: Maybe<Scalars['String']['output']>;
+  link: Scalars['String']['output'];
+};
+
+export type CatalogProductOutput = {
+  __typename?: 'CatalogProductOutput';
+  brand?: Maybe<Scalars['String']['output']>;
+  catalogLevelId: Scalars['Int']['output'];
+  catalogProductId: Scalars['Int']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  images?: Maybe<Array<CatalogProductImageModel>>;
+  info?: Maybe<Scalars['String']['output']>;
+  isActual: Scalars['Boolean']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem?: Maybe<Scalars['String']['output']>;
+  originalProductId?: Maybe<Scalars['String']['output']>;
+  originalProductNumber?: Maybe<Scalars['String']['output']>;
+  placemarkHeight?: Maybe<Scalars['Float']['output']>;
+  placemarkWidth?: Maybe<Scalars['Float']['output']>;
+  placemarkX?: Maybe<Scalars['Float']['output']>;
+  placemarkY?: Maybe<Scalars['Float']['output']>;
+  positionNumber?: Maybe<Scalars['String']['output']>;
+  productId?: Maybe<Scalars['String']['output']>;
+  productIdInt?: Maybe<Scalars['Int']['output']>;
+  productNumber?: Maybe<Scalars['String']['output']>;
+  qty?: Maybe<Scalars['String']['output']>;
+  stockType?: Maybe<StockType>;
+  url?: Maybe<Scalars['String']['output']>;
+};
+
 export type ClientAccountModel = {
   __typename?: 'ClientAccountModel';
   client?: Maybe<ClientModel>;
@@ -226,6 +259,7 @@ export type CreatePricelistDto = {
   minSum?: InputMaybe<Scalars['String']['input']>;
   multiplicitySaleTemplateId: Scalars['Int']['input'];
   name: Scalars['String']['input'];
+  onecId?: InputMaybe<Scalars['String']['input']>;
   partnerId: Scalars['Int']['input'];
   priceCode1c?: InputMaybe<Scalars['String']['input']>;
   status: Scalars['String']['input'];
@@ -339,6 +373,13 @@ export type LoyaltyReportStatDto = {
   statRealIds: StatRealIdsObjectDto;
 };
 
+export type MultiplicitySaleTemplateOutput = {
+  __typename?: 'MultiplicitySaleTemplateOutput';
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
+};
+
 export type Mutation = {
   __typename?: 'Mutation';
   addItemToBasket: Scalars['Boolean']['output'];
@@ -414,7 +455,7 @@ export type MutationCreateUserArgs = {
 
 
 export type MutationDeleteUserArgs = {
-  id: Scalars['Float']['input'];
+  id: Scalars['Int']['input'];
 };
 
 
@@ -585,15 +626,24 @@ export type PriceListModel = {
   deliveryProbId?: Maybe<Scalars['Int']['output']>;
   id: Scalars['Int']['output'];
   minSum?: Maybe<Scalars['String']['output']>;
+  multiplicitySaleTemplate?: Maybe<MultiplicitySaleTemplateOutput>;
   multiplicitySaleTemplateId: Scalars['Int']['output'];
   name: Scalars['String']['output'];
   onecId?: Maybe<Scalars['String']['output']>;
+  partner?: Maybe<PartnerOutput>;
   partnerId: Scalars['Int']['output'];
   priceCode1c?: Maybe<Scalars['String']['output']>;
   status: Scalars['String']['output'];
   trusted?: Maybe<Scalars['Boolean']['output']>;
   type: Scalars['Int']['output'];
+  typeEntity?: Maybe<PriceTypeOutput>;
   updateDays?: Maybe<Scalars['Int']['output']>;
+};
+
+export type PriceTypeOutput = {
+  __typename?: 'PriceTypeOutput';
+  id: Scalars['Int']['output'];
+  name?: Maybe<Scalars['String']['output']>;
 };
 
 export type ProductBase = {
@@ -688,7 +738,9 @@ export type Query = {
   alternatives: Array<Alternative>;
   basket?: Maybe<BasketModel>;
   baskets: Array<BasketModel>;
+  catalogLevelIdsByProductId: Array<Scalars['Int']['output']>;
   catalogLevels: Array<CatalogLevelOutput>;
+  catalogProducts: Array<CatalogProductOutput>;
   /** Get clients with optional filtering */
   clients: Array<ClientOutput>;
   companies: Array<CompanyListModel>;
@@ -737,10 +789,20 @@ export type QueryBasketArgs = {
 };
 
 
+export type QueryCatalogLevelIdsByProductIdArgs = {
+  productId: Scalars['String']['input'];
+};
+
+
 export type QueryCatalogLevelsArgs = {
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   limit?: InputMaybe<Scalars['Int']['input']>;
   productId?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryCatalogProductsArgs = {
+  catalogLevelId: Scalars['Int']['input'];
 };
 
 
@@ -829,7 +891,7 @@ export type QuerySummaryArgs = {
 
 
 export type QueryUserArgs = {
-  id: Scalars['Float']['input'];
+  id: Scalars['Int']['input'];
 };
 
 
@@ -942,6 +1004,7 @@ export type UpdatePricelistDto = {
   minSum?: InputMaybe<Scalars['String']['input']>;
   multiplicitySaleTemplateId?: InputMaybe<Scalars['Int']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
+  onecId?: InputMaybe<Scalars['String']['input']>;
   partnerId?: InputMaybe<Scalars['Int']['input']>;
   priceCode1c?: InputMaybe<Scalars['String']['input']>;
   status?: InputMaybe<Scalars['String']['input']>;
@@ -953,11 +1016,11 @@ export type UpdatePricelistDto = {
 export type UserCreateInput = {
   active: Scalars['Boolean']['input'];
   customerId?: InputMaybe<Scalars['Int']['input']>;
-  departmentId: Scalars['Int']['input'];
+  departmentId?: InputMaybe<Scalars['Int']['input']>;
   email?: InputMaybe<Scalars['String']['input']>;
   lastName?: InputMaybe<Scalars['String']['input']>;
   name: Scalars['String']['input'];
-  partnerId: Scalars['Int']['input'];
+  partnerId?: InputMaybe<Scalars['Int']['input']>;
   phoneWork?: InputMaybe<Scalars['String']['input']>;
   secondName?: InputMaybe<Scalars['String']['input']>;
   showInListManager?: InputMaybe<Scalars['Boolean']['input']>;

@@ -80,6 +80,7 @@ export class UserBackendService {
 			lastName: data.lastName,
 			active: data.active,
 			departmentId: data.departmentId,
+			customerId: data.customerId,
 			partnerId: data.partnerId,
 			email: data.email,
 			phoneWork: data.phoneWork,
@@ -89,7 +90,7 @@ export class UserBackendService {
 			userExts: data.userExts?.map(ext => ({
 				id: ext.id,
 				ext: ext.ext,
-				providerId: ext.provider_id,
+				providerId: ext.providerId,
 			})),
 		};
 
@@ -138,11 +139,13 @@ export class UserBackendService {
 			lastName: backend.lastName || null,
 			active: backend.active ?? true,
 			departmentId: backend.departmentId || null,
+			customerId: backend.customerId || null,
 			partnerId: backend.partnerId || null,
 			email: backend.email || null,
 			phoneWork: backend.phoneWork || null,
 			showInListManager: backend.showInListManager ?? false,
 			showInMonitor: backend.showInMonitor ?? false,
+			userExts: backend.userExts || [],
 		};
 	}
 
@@ -156,11 +159,17 @@ export class UserBackendService {
 			lastName: form.lastName || undefined,
 			active: form.active ?? true,
 			departmentId: form.departmentId || undefined,
+			customerId: form.customerId || undefined,
 			partnerId: form.partnerId || undefined,
 			email: form.email || undefined,
 			phoneWork: form.phoneWork || undefined,
 			showInListManager: form.showInListManager ?? false,
 			showInMonitor: form.showInMonitor ?? false,
+			userExts: form.userExts?.map(ext => ({
+				id: ext.id,
+				ext: ext.ext,
+				providerId: ext.providerId,
+			})),
 		};
 	}
 }

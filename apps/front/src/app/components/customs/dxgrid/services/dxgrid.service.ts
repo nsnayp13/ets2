@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Apollo } from 'apollo-angular';
-import { CREATE_DXGRID, DELETE_DXGRID, GET_DXGRID, UPDATE_DXGRID } from '../dxgrid.graphql';
-import { PartnerOutput } from '@common/back-gql/graphql';
+import { GET_DXGRID, CREATE_DXGRID, UPDATE_DXGRID, DELETE_DXGRID } from '../dxgrid.graphql';
+import { PartnerOutput } from '../../../../../../../../apps/common/back-gql/graphql';
 import { map } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })

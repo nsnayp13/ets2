@@ -14,9 +14,11 @@ import { TabsComponent } from '@ui/components/tabs/tabs.component';
 import { OffersListComponent } from '../../../shared/components/offers-list/offers-list.component';
 import { OffersLeftPanelComponent } from './offers-left-panel/offers-left-panel.component';
 import { CustomScrollComponent } from '@ui/components/custom-scroll/custom-scroll.component';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { OffersStore } from '../../../shared/signal-store/offers.signal-store';
 import { OffersOnlyStore } from '../../../shared/signal-store/offers-only.signal-store';
 import { TabData, TabsService } from './services/tabs.service';
+import type { CatalogLevelOutput } from '@common/back-gql/graphql';
 import { OfferCalculated, ProductOffer } from '@common/back-gql/graphql';
 import { Observable } from 'rxjs';
 import {
@@ -26,6 +28,13 @@ import {
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { PrimarySessionFacade } from '../../../core/facades/primary-session.facade';
 import { GetDataFromUrlService } from '../../../shared/components/header/services/get-data-from-url.service';
+import { Splitter } from 'primeng/splitter';
+import type { TreeNode } from 'primeng/api';
+import { NodeService } from './services/node.service';
+import { CatalogFacade } from '../../../shared/facades/catalog.facade';
+import { CardComponent } from '@ui/components/card/card.component';
+import { TreeComponent as LibTree } from '@ui/components/tree/tree.component';
+import { SelectButtonComponent as LibSelectButton } from '@ui/components/select-button/select-button.component';
 
 @Component({
 	selector: 'ets-offers-page',
@@ -36,6 +45,11 @@ import { GetDataFromUrlService } from '../../../shared/components/header/service
 		OffersListComponent,
 		OffersLeftPanelComponent,
 		CustomScrollComponent,
+		SelectButtonModule,
+		Splitter,
+		CardComponent,
+		LibTree,
+		LibSelectButton,
 	],
 	templateUrl: './offers-page.component.html',
 	styleUrl: './offers-page.component.scss',
@@ -43,6 +57,14 @@ import { GetDataFromUrlService } from '../../../shared/components/header/service
 	standalone: true,
 })
 export class OffersPageComponent implements OnInit {
+	stateOptions: { label: string; value: string }[] = [
+		{ label: ' ER 0146232', value: ' ER 0146232' },
+		{ label: ' CEI 11922', value: ' CEI 11922' },
+	];
+	value = 'off';
+
+	files!: TreeNode[];
+
 	// ===== Services =====
 	private readonly offersStore = inject(OffersStore);
 	private readonly offersOnlyStore = inject(OffersOnlyStore);
@@ -50,6 +72,7 @@ export class OffersPageComponent implements OnInit {
 	private readonly localStorageSyncService = inject(LocalStorageSyncService);
 	private readonly notificationToastService = inject(NotificationToastService);
 	private readonly getDataFromUrlService = inject(GetDataFromUrlService);
+	private readonly catalog = inject(CatalogFacade);
 
 	// ===== Data state =====
 	public productOffer$: Observable<ProductOffer> | null = null;
@@ -81,6 +104,39 @@ export class OffersPageComponent implements OnInit {
 
 	public dataFromUrl = computed(() => this.getDataFromUrlService.getPathSegments());
 	public clickedOem = signal<string | null>(null);
+
+	// Catalog tree data from facade
+	public catalogLevels = this.catalog.levels;
+	public catalogLoading = this.catalog.loading;
+	public catalogError = this.catalog.error;
+
+	// Преобразование catalogLevels -> TreeNode[] для p-tree
+	private buildTree(levels: CatalogLevelOutput[]): TreeNode[] {
+		if (!Array.isArray(levels) || levels.length === 0) return [];
+		const byParent = new Map<number | null, CatalogLevelOutput[]>();
+		const idSet = new Set<number>(levels.map(l => l.id as number));
+		for (const item of levels) {
+			const pid = (item.parentId as number | null) ?? null;
+			let list = byParent.get(pid);
+			if (!list) {
+				list = [];
+				byParent.set(pid, list);
+			}
+			list.push(item);
+		}
+		const toNode = (item: CatalogLevelOutput): TreeNode => ({
+			key: String(item.id),
+			label: item.name ?? '',
+			data: item,
+			leaf: item.hasChild === false || !byParent.get(item.id)?.length,
+			children: (byParent.get(item.id) ?? []).map(toNode),
+		});
+		// Корни: те, у кого parentId отсутствует или нет родителя в наборе id
+		const roots = levels.filter(x => !x.parentId || !idSet.has(x.parentId as number));
+		return roots.map(toNode);
+	}
+
+	public catalogTree = computed<TreeNode[]>(() => this.buildTree(this.catalogLevels() ?? []));
 
 	public tabsData: TabData[] = [
 		{
@@ -122,7 +178,10 @@ export class OffersPageComponent implements OnInit {
 	// Проксируем ProductOffer из store для шаблона
 	public productOfferView = computed(() => this.offersStore.productOffer());
 
-	constructor(private primarySessionFacade: PrimarySessionFacade) {
+	constructor(
+		private primarySessionFacade: PrimarySessionFacade,
+		private nodeService: NodeService,
+	) {
 		// Эффект для отслеживания изменений в localStorage и обновления сигнала productOfferData
 		// effect(() => {
 		// 	const productOfferData = this.localStorageSyncService.getProductOffer()();
@@ -147,6 +206,8 @@ export class OffersPageComponent implements OnInit {
 	}
 
 	ngOnInit(): void {
+		this.catalog.loadTree({ productId: '1778', limit: 5000 });
+
 		// TODO: не работает функционал восстановления вкладки
 		// Восстанавливаем активную корзину при перезагрузке
 		const restoredBasketId = this.primarySessionFacade.getPrimaryActiveBasketId?.()
@@ -155,6 +216,9 @@ export class OffersPageComponent implements OnInit {
 		if (restoredBasketId) {
 			this.localStorageSyncService.setBasketActiveId(restoredBasketId);
 		}
+
+		// Загружаем дерево файлов (моки) для p-tree независимо от наличия OEM
+		this.nodeService.getFiles().then(data => (this.files = data));
 
 		const oemCode = this.getDataFromUrlService.extractFromUrl(/\/offers\/[^/]+\/([^/#?]+)/, 1);
 		if (oemCode) {

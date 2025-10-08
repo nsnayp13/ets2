@@ -93,12 +93,17 @@ export class Order1cProcessor extends WorkerHost {
 
 		let contractor = account.contractorDefault;
 		if (!contractor) {
+			this.log(`Дефолтный контрагент не найден`);
 			contractor = (await this.contractorRepository.findByAccount(account))[0];
+		}
+		if (!contractor) {
+			this.log(`Контрагент в подрпазделении не найден`);
+			contractor = (await this.contractorRepository.findByCompany(account.company))[0];
 		}
 
 		if (!contractor) {
 			this.log(
-				`Контрагент для аккаунта ${account.id} не найден, будем передавать дефолтного`,
+				`Контрагент для аккаунта ${account.id} не найден даже по компании, будем передавать дефолтного`,
 			);
 		} else {
 			await this.em.populate(contractor, ['type']);

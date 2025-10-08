@@ -12,6 +12,7 @@ import { PartnerEntity } from '../department/partner.entity';
 import { PriceTypeEntity } from '../testEntity/price-type.entity';
 import { MultiplicitySaleTemplateEntity } from '../testEntity/multiplicity-sale-template.entity';
 import { PricelistOdataService } from '../odata/pricelist-odata.service';
+import { CoreConfig, Environments } from '@ets/config';
 
 @Injectable()
 export class PriceListService {
@@ -26,6 +27,7 @@ export class PriceListService {
 		@InjectRepository(MultiplicitySaleTemplateEntity)
 		private readonly multiplicitySaleTemplateRepository: EntityRepository<MultiplicitySaleTemplateEntity>,
 		private readonly pricelistOdataService: PricelistOdataService,
+		private readonly coreConfig: CoreConfig,
 	) {}
 
 	async createPricelist(dto: PriceListCreateType): Promise<PriceListFields> {
@@ -74,27 +76,30 @@ export class PriceListService {
 
 		await this.em.persistAndFlush(priceList);
 
-		try {
-			// Отправляем данные в 1С через OData
-			const result = await this.sendTo1C(priceList, partner);
+		// Отправляем данные в 1С через OData только в production окружении
+		if (this.coreConfig.env === Environments.PRODUCTION) {
+			try {
+				// Отправляем данные в 1С через OData
+				const result = await this.sendTo1C(priceList, partner);
 
-			// Проверяем результат от 1С
-			if (!result || result.error) {
-				throw new Error(`1С вернула ошибку: ${result?.error || 'Неизвестная ошибка'}`);
+				// Проверяем результат от 1С
+				if (!result || result.error) {
+					throw new Error(`1С вернула ошибку: ${result?.error || 'Неизвестная ошибка'}`);
+				}
+
+				// Обновляем price_code_1c из ответа 1С
+				if (result.Code) {
+					priceList.priceCode1c = result.Code;
+					await this.em.persistAndFlush(priceList);
+				}
+
+				console.log('Прайс-лист успешно создан в 1С:', result);
+			} catch (error) {
+				// Если не удалось отправить в 1С или 1С вернула ошибку, удаляем прайс-лист из БД
+				console.error('Ошибка при отправке данных в 1С, удаляю прайс-лист из БД:', error);
+				await this.em.removeAndFlush(priceList);
+				throw new Error(`Не удалось создать прайс-лист в 1С: ${error.message}`);
 			}
-
-			// Обновляем price_code_1c из ответа 1С
-			if (result.Code) {
-				priceList.priceCode1c = result.Code;
-				await this.em.persistAndFlush(priceList);
-			}
-
-			console.log('Прайс-лист успешно создан в 1С:', result);
-		} catch (error) {
-			// Если не удалось отправить в 1С или 1С вернула ошибку, удаляем прайс-лист из БД
-			console.error('Ошибка при отправке данных в 1С, удаляю прайс-лист из БД:', error);
-			await this.em.removeAndFlush(priceList);
-			throw new Error(`Не удалось создать прайс-лист в 1С: ${error.message}`);
 		}
 
 		return this.mapToModel(priceList);
@@ -189,8 +194,8 @@ export class PriceListService {
 		this.em.persist(priceList);
 		await this.em.flush();
 
-		// Обновляем в 1С, если есть onecId (но это не должно влиять на БД)
-		if (priceList.onecId) {
+		// Обновляем в 1С, если есть onecId и мы в production окружении (но это не должно влиять на БД)
+		if (priceList.onecId && this.coreConfig.env === Environments.PRODUCTION) {
 			try {
 				await this.em.populate(priceList, ['department.warehouse']);
 				const warehouse = priceList.department.warehouse;
@@ -300,25 +305,28 @@ export class PriceListService {
 			return this.mapToModel(priceList);
 		}
 
-		try {
-			// Отправляем данные в 1С через OData
-			const result = await this.sendTo1C(priceList, priceList.department);
+		// Отправляем данные в 1С через OData только в production окружении
+		if (this.coreConfig.env === Environments.PRODUCTION) {
+			try {
+				// Отправляем данные в 1С через OData
+				const result = await this.sendTo1C(priceList, priceList.department);
 
-			// Проверяем результат от 1С
-			if (!result || result.error) {
-				throw new Error(`1С вернула ошибку: ${result?.error || 'Неизвестная ошибка'}`);
+				// Проверяем результат от 1С
+				if (!result || result.error) {
+					throw new Error(`1С вернула ошибку: ${result?.error || 'Неизвестная ошибка'}`);
+				}
+
+				// Обновляем price_code_1c из ответа 1С
+				if (result.Code) {
+					priceList.priceCode1c = result.Code;
+					await this.em.persistAndFlush(priceList);
+				}
+
+				console.log('Прайс-лист успешно создан в 1С:', result);
+			} catch (error) {
+				console.error('Ошибка при создании прайс-листа в 1С:', error);
+				throw new Error(`Не удалось создать прайс-лист в 1С: ${error.message}`);
 			}
-
-			// Обновляем price_code_1c из ответа 1С
-			if (result.Code) {
-				priceList.priceCode1c = result.Code;
-				await this.em.persistAndFlush(priceList);
-			}
-
-			console.log('Прайс-лист успешно создан в 1С:', result);
-		} catch (error) {
-			console.error('Ошибка при создании прайс-листа в 1С:', error);
-			throw new Error(`Не удалось создать прайс-лист в 1С: ${error.message}`);
 		}
 
 		return this.mapToModel(priceList);

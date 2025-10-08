@@ -43,6 +43,7 @@
 					padding="0"
 					class="hidden md:flex items-center cursor-pointer"
 					[routerLink]="['/cart']"
+          size="xs"
 				>
 					<div class="flex items-center gap-2 justify-center mx-2">
 						<lucide-icon
@@ -60,7 +61,7 @@
 					</div>
 				</lib-card>
 
-				<lib-card class="hidden sm:flex" padding="0">
+				<lib-card class="hidden sm:flex" padding="0" size="xs">
 					<div
 						class="hidden md:flex justify-end items-center p-2 cursor-pointer"
 						#buttonRef
@@ -95,6 +96,7 @@
 			<lib-card
 				#popupMenu
 				class="flex absolute w-full top-[4.2rem] rounded z-10 shadow-md"
+        size="xs"
 				[color]="'bg-white'"
 			>
 				<div class="flex-[4] w-full">

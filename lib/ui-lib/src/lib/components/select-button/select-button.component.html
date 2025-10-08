@@ -1,0 +1,16 @@
+<div
+	class="inline-flex rounded-md shadow-sm isolate"
+	role="group"
+	[attr.aria-labelledby]="ariaLabelledby"
+>
+	<button
+		*ngFor="let opt of options; let i = index; trackBy: trackByIndex"
+		type="button"
+		class="px-3 py-1.5 text-sm font-medium border focus:z-10 focus:outline-none transition-colors text-xs"
+		[ngClass]="buttonClass(opt, i)"
+		(click)="onSelect(opt)"
+		[attr.aria-pressed]="isSelected(opt)"
+	>
+		{{ getLabel(opt) }}
+	</button>
+</div>

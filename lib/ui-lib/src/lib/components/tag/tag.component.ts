@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 	selector: 'lib-tag',
 	imports: [CommonModule],
 	templateUrl: './tag.component.html',
-	styleUrl: './tag.component.scss',
+	styleUrls: ['./tag.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TagComponent {

@@ -6,7 +6,7 @@
 >
 	<ng-template #tab let-item>{{ item.title }}</ng-template>
 	<ng-template #tabContent let-item>
-		<ng-container *ngIf="item.title === 'Предложения'; else defaultTabContent">
+		<ng-container *ngIf="item.title === 'Предложения'">
 			<div class="offers-tab-content rounded-md" data-tab="Предложения">
 				<div class="offers-tab-row flex w-full mt-2">
 					<!-- Левая панель: desktop всегда видна, mobile — скрыта -->
@@ -103,11 +103,42 @@
 				</div>
 			</div>
 		</ng-container>
-		<ng-template #defaultTabContent>
+
+		<ng-container *ngIf="item.title === 'Каталоги'">
+			<div class="rounded-md bg-gray-50 p-2 m-2" data-tab="Предложения">
+				<lib-card class="flex" [size]="'xs'">
+					<lib-select-button [options]="stateOptions" [(ngModel)]="value" />
+				</lib-card>
+				<div class="splitter mt-2 rounded-xs">
+					<p-splitter [style]="{ height: '300px' }" class="mb-8">
+						<ng-template #panel>
+							<div class="flex h-full">
+								<!-- {{catalogLevels() | json}} -->
+
+								<div class="w-full max-h-[70vh] overflow-auto p-2">
+									<lib-tree
+										[value]="catalogTree()"
+										styleClass="w-full !p-0"
+									></lib-tree>
+								</div>
+							</div>
+						</ng-template>
+						<ng-template #panel>
+							<div class="flex items-center justify-center h-full">Panel 2</div>
+						</ng-template>
+						<ng-template #panel>
+							<div class="flex items-center justify-center h-full">Panel 3</div>
+						</ng-template>
+					</p-splitter>
+				</div>
+			</div>
+		</ng-container>
+
+		<!--<ng-template #defaultTabContent>
 			<div class="p-4 text-gray-700 rounded-md bg-gray-50 mt-2">
 				<h3 class="text-lg font-bold mb-4">{{ item.title }}</h3>
 				<p class="mb-4">{{ item.content }}</p>
 			</div>
-		</ng-template>
+		</ng-template>-->
 	</ng-template>
 </lib-tabs>

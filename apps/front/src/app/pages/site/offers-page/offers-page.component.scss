@@ -146,3 +146,8 @@ lib-tabs {
 	border-radius: 0.5rem;
 	overflow: hidden;
 }
+
+::ng-deep .p-splitterpanel {
+  border-top-left-radius: 8px !important;
+  border-bottom-left-radius: 8px !important;
+}

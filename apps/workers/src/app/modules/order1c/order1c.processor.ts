@@ -333,14 +333,12 @@ export class Order1cProcessor extends WorkerHost {
 			Ref_Key: contractor.uid1c,
 			Description: contractor.title,
 			НаименованиеПолное: contractor.fullName,
-
 			НалоговыйНомер: contractor.code1c,
 			КодАльфа: contractor.code1c,
 			ЮридическоеФизическоеЛицо:
 				contractor.type.id === 1 ? 'ЮридическоеЛицо' : 'ФизическоеЛицо',
 			ИНН: contractor.inn,
 			КПП: contractor.kpp,
-
 			Партнер_Key: partnerGuid,
 			ЮрФизЛицо:
 				contractor.type.id === 1

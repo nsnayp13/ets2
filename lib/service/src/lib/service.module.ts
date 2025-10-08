@@ -61,6 +61,7 @@ import { RefundRequestService } from './refund-request/refund-request.service';
 import { PriceListService } from './pricelist/price-list.service';
 import { PricelistOdataService } from './odata/pricelist-odata.service';
 import { CatalogLevelService } from './catalog/catalog-level.service';
+import { ChatGptService } from './chatgpt/chatgpt.service';
 
 // Repositories
 import { OutboxTaskRepository } from './outbox-task/repository/outbox-task.repository';
@@ -134,6 +135,7 @@ const repositories = [
 		PricelistOdataService,
 		ClientStatService,
 		CatalogLevelService,
+		ChatGptService,
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,
@@ -196,6 +198,7 @@ const repositories = [
 		OutboxTaskService,
 		ClientStatService,
 		CatalogLevelService,
+		ChatGptService,
 		YadirectService,
 		BitrixService,
 		// OData Services

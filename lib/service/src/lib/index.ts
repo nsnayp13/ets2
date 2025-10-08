@@ -306,3 +306,7 @@ export * as OdataAlfa from './odata/odata_alfa/StandardOdataModel';
 export * from './entity/email-upload-information.entity';
 export * from './entity/email-upload.entity';
 export * from './entity/email-watcher-state.entity';
+
+// ChatGPT module
+export * from './chatgpt/chatgpt.service';
+export * from './chatgpt/chatgpt.interface';

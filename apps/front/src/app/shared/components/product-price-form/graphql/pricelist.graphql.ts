@@ -41,6 +41,10 @@ export const GET_PRICELISTS = gql`
 			updateDays
 			trusted
 			partnerId
+			partner {
+				id
+				title
+			}
 			type
 			deliveryProb
 			deliveryProbId
@@ -49,6 +53,7 @@ export const GET_PRICELISTS = gql`
 			autoLoadingFormulas
 			autoLoadingEmail
 			autoLoadingEnabled
+			onecId
 		}
 	}
 `;
@@ -75,6 +80,7 @@ export const CREATE_PRICELIST = gql`
 			autoLoadingFormulas
 			autoLoadingEmail
 			autoLoadingEnabled
+			onecId
 		}
 	}
 `;
@@ -101,6 +107,7 @@ export const UPDATE_PRICELIST = gql`
 			autoLoadingFormulas
 			autoLoadingEmail
 			autoLoadingEnabled
+			onecId
 		}
 	}
 `;

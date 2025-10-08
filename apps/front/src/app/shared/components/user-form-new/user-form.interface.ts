@@ -6,6 +6,7 @@ export interface UserFormData {
 	lastName?: string | null;
 	active?: boolean;
 	departmentId?: number | null;
+	customerId?: number | null;
 	partnerId?: number | null;
 	email?: string | null;
 	phoneWork?: string | null;
@@ -30,6 +31,5 @@ export interface DepartmentOption {
 export interface UserExtData {
 	id: number;
 	ext: string | null;
-	provider_id: number;
-	user_id: number;
+	providerId?: number;
 }

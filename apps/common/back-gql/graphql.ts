@@ -259,6 +259,7 @@ export type CreatePricelistDto = {
   minSum?: InputMaybe<Scalars['String']['input']>;
   multiplicitySaleTemplateId: Scalars['Int']['input'];
   name: Scalars['String']['input'];
+  onecId?: InputMaybe<Scalars['String']['input']>;
   partnerId: Scalars['Int']['input'];
   priceCode1c?: InputMaybe<Scalars['String']['input']>;
   status: Scalars['String']['input'];
@@ -447,7 +448,7 @@ export type MutationCreateUserArgs = {
 
 
 export type MutationDeleteUserArgs = {
-  id: Scalars['Float']['input'];
+  id: Scalars['Int']['input'];
 };
 
 
@@ -874,7 +875,7 @@ export type QuerySummaryArgs = {
 
 
 export type QueryUserArgs = {
-  id: Scalars['Float']['input'];
+  id: Scalars['Int']['input'];
 };
 
 
@@ -987,6 +988,7 @@ export type UpdatePricelistDto = {
   minSum?: InputMaybe<Scalars['String']['input']>;
   multiplicitySaleTemplateId?: InputMaybe<Scalars['Int']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
+  onecId?: InputMaybe<Scalars['String']['input']>;
   partnerId?: InputMaybe<Scalars['Int']['input']>;
   priceCode1c?: InputMaybe<Scalars['String']['input']>;
   status?: InputMaybe<Scalars['String']['input']>;
@@ -998,11 +1000,11 @@ export type UpdatePricelistDto = {
 export type UserCreateInput = {
   active: Scalars['Boolean']['input'];
   customerId?: InputMaybe<Scalars['Int']['input']>;
-  departmentId: Scalars['Int']['input'];
+  departmentId?: InputMaybe<Scalars['Int']['input']>;
   email?: InputMaybe<Scalars['String']['input']>;
   lastName?: InputMaybe<Scalars['String']['input']>;
   name: Scalars['String']['input'];
-  partnerId: Scalars['Int']['input'];
+  partnerId?: InputMaybe<Scalars['Int']['input']>;
   phoneWork?: InputMaybe<Scalars['String']['input']>;
   secondName?: InputMaybe<Scalars['String']['input']>;
   showInListManager?: InputMaybe<Scalars['Boolean']['input']>;

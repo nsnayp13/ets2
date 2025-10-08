@@ -190,9 +190,11 @@ export class StringArrayFieldComponent {
 
 	/**
 	 * TrackBy функция для оптимизации ngFor
+	 * Используем комбинацию индекса и значения элемента
+	 * чтобы избежать переиспользования DOM при удалении элементов
 	 */
-	trackByIndex(index: number): number {
-		return index;
+	trackByIndex(index: number, item: string): string {
+		return `${index}-${item}`;
 	}
 
 	/**

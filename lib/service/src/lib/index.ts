@@ -210,12 +210,14 @@ export * from './testEntity/brand.entity';
 export * from './testEntity/cross-group.entity';
 export * from './testEntity/discount.entity';
 export * from './testEntity/multiplicity-sale-template.entity';
+export * from './testEntity/multiplicity-sale-template.interface';
 export * from './testEntity/partner-map.entity';
 export * from './testEntity/product-type.entity';
 export * from './pricelist/price-list.entity';
 export * from './pricelist/price-list.service';
 export * from './pricelist/pricelist.interface';
 export * from './testEntity/price-type.entity';
+export * from './testEntity/price-type.interface';
 
 // Catalog module
 export * from './catalog/catalog-level.entity';

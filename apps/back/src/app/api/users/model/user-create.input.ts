@@ -24,18 +24,20 @@ export class UserCreateInput implements UserCreateType {
 	@IsBoolean()
 	active: boolean;
 
-	@Field(() => Int)
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
 	@IsInt()
-	departmentId: number;
+	departmentId?: number;
 
 	@Field(() => Int, { nullable: true })
 	@IsOptional()
 	@IsInt()
 	customerId?: number;
 
-	@Field(() => Int)
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
 	@IsInt()
-	partnerId: number;
+	partnerId?: number;
 
 	@Field({ nullable: true })
 	@IsOptional()

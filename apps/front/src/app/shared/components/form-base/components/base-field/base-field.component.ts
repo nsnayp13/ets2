@@ -20,7 +20,7 @@ import { FieldComputedData } from '../../types/field.types';
 			[label]="fieldData?.config?.label || ''"
 			[description]="fieldData?.config?.placeholder || ''"
 			[editMode]="editMode"
-			[errors]="fieldData?.control?.touched ? fieldData?.control?.errors : null"
+			[errors]="fieldData?.hasError ? { message: fieldData?.errorMessage } : null"
 			class="field-control-wrap"
 		>
 			<!-- View режим (отображение значения) -->

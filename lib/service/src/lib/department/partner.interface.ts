@@ -4,17 +4,17 @@ export type PartnerID = IDNumber;
 
 export type PartnerFields = {
 	id: PartnerID;
-	title: string;
-	address: string;
-	workTime: string;
-	telephone: string;
-	email: string;
-	map: string;
-	timezone: number;
-	warehouseCode: string;
-	shortName: string;
-	linkYaMap: string;
-	linkYaNavi: string;
+	title?: string;
+	address?: string;
+	workTime?: string;
+	telephone?: string;
+	email?: string;
+	map?: string;
+	timezone?: number;
+	warehouseCode?: string;
+	shortName?: string;
+	linkYaMap?: string;
+	linkYaNavi?: string;
 };
 
 export type PartnerCreateType = CreateType<PartnerFields>;

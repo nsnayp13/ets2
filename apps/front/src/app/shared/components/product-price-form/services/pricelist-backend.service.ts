@@ -132,6 +132,7 @@ export class PricelistBackendService {
 			auto_loading_formulas: backend.autoLoadingFormulas || null,
 			auto_loading_email: backend.autoLoadingEmail || null,
 			auto_loading_enabled: backend.autoLoadingEnabled || null,
+			onecId: backend.onecId || null,
 		};
 	}
 
@@ -158,6 +159,7 @@ export class PricelistBackendService {
 			autoLoadingEmail: form.auto_loading_email || undefined,
 			autoLoadingEnabled:
 				form.auto_loading_enabled !== null ? form.auto_loading_enabled : undefined,
+			onecId: form.onecId || undefined,
 		};
 	}
 
@@ -185,6 +187,7 @@ export class PricelistBackendService {
 			autoLoadingEmail: form.auto_loading_email || undefined,
 			autoLoadingEnabled:
 				form.auto_loading_enabled !== null ? form.auto_loading_enabled : undefined,
+			onecId: form.onecId || undefined,
 		};
 	}
 }

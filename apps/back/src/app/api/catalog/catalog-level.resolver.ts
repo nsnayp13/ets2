@@ -37,4 +37,9 @@ export class CatalogLevelResolver {
 		// По умолчанию возвращаем все уровни каталога
 		return this.catalogLevelService.getAllCatalogLevels(limit, userAccount);
 	}
+
+	@Query(() => [Int])
+	async catalogLevelIdsByProductId(@Args('productId') productId: string): Promise<number[]> {
+		return this.catalogLevelService.getCatalogLevelIdsByProductId(productId);
+	}
 }

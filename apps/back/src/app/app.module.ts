@@ -60,6 +60,7 @@ import { TelegramController } from './api/integrations/telegram.controller';
 import { LeadController } from './api/orders/lead.controller';
 import { UserExtResolver } from './api/users/user-ext.resolver';
 import { CatalogLevelResolver } from './api/catalog/catalog-level.resolver';
+import { CatalogProductResolver } from './api/catalog/catalog-product.resolver';
 
 @Module({
 	imports: [
@@ -190,6 +191,7 @@ import { CatalogLevelResolver } from './api/catalog/catalog-level.resolver';
 		ContractorLoader,
 		UserExtResolver,
 		CatalogLevelResolver,
+		CatalogProductResolver,
 	],
 })
 export class AppModule implements NestModule {

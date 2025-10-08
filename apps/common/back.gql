@@ -90,6 +90,37 @@ type CatalogLevelOutput {
   url: String
 }
 
+type CatalogProductImageModel {
+  description: String
+  link: String!
+}
+
+type CatalogProductOutput {
+  brand: String
+  catalogLevelId: Int!
+  catalogProductId: Int!
+  description: String
+  id: Int!
+  images: [CatalogProductImageModel!]
+  info: String
+  isActual: Boolean!
+  name: String
+  oem: String
+  originalProductId: String
+  originalProductNumber: String
+  placemarkHeight: Float
+  placemarkWidth: Float
+  placemarkX: Float
+  placemarkY: Float
+  positionNumber: String
+  productId: String
+  productIdInt: Int
+  productNumber: String
+  qty: String
+  stockType: StockType
+  url: String
+}
+
 type ClientAccountModel {
   client: ClientModel
   id: String!
@@ -586,7 +617,9 @@ type Query {
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
+  catalogLevelIdsByProductId(productId: String!): [Int!]!
   catalogLevels(ids: [Int!], limit: Int, productId: String): [CatalogLevelOutput!]!
+  catalogProducts(catalogLevelId: Int!): [CatalogProductOutput!]!
 
   """Get clients with optional filtering"""
   clients(filter: ClientFilterInput): [ClientOutput!]!

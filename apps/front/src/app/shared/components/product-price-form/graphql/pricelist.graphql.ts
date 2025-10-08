@@ -41,6 +41,10 @@ export const GET_PRICELISTS = gql`
 			updateDays
 			trusted
 			partnerId
+			partner {
+				id
+				title
+			}
 			type
 			deliveryProb
 			deliveryProbId

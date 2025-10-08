@@ -222,12 +222,41 @@ export class PriceListService {
 			priceCode1c: entity.priceCode1c,
 			updateDays: entity.updateDays,
 			trusted: entity.trusted,
-			partnerId: entity.department.id,
-			type: entity.type.id,
+			partnerId: entity.department?.id,
+			partner: entity.department
+				? {
+						id: entity.department.id,
+						title: entity.department.title,
+						address: entity.department.address,
+						workTime: entity.department.workTime,
+						telephone: entity.department.telephone,
+						email: entity.department.email,
+						map: entity.department.map,
+						timezone: entity.department.timezone,
+						warehouseCode: entity.department.warehouseCode,
+						shortName: entity.department.shortName,
+						linkYaMap: entity.department.linkYaMap,
+						linkYaNavi: entity.department.linkYaNavi,
+					}
+				: undefined,
+			type: entity.type?.id,
+			typeEntity: entity.type
+				? {
+						id: entity.type.id,
+						name: entity.type.name,
+					}
+				: undefined,
 			deliveryProb: entity.deliveryProb,
 			deliveryProbId: entity.deliveryProbId,
 			minSum: entity.minSum,
-			multiplicitySaleTemplateId: entity.multiplicitySaleTemplate.id,
+			multiplicitySaleTemplateId: entity.multiplicitySaleTemplate?.id,
+			multiplicitySaleTemplate: entity.multiplicitySaleTemplate
+				? {
+						id: entity.multiplicitySaleTemplate.id,
+						name: entity.multiplicitySaleTemplate.name,
+						description: entity.multiplicitySaleTemplate.description,
+					}
+				: undefined,
 			autoLoadingFormulas: entity.autoLoadingFormulas,
 			autoLoadingEmail: entity.autoLoadingEmail,
 			autoLoadingEnabled: entity.autoLoadingEnabled,

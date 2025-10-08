@@ -1,11 +1,8 @@
 import {
-	AfterViewInit,
 	ApplicationRef,
 	ChangeDetectionStrategy,
 	ChangeDetectorRef,
 	Component,
-	CUSTOM_ELEMENTS_SCHEMA,
-	Inject,
 	OnInit,
 	TemplateRef,
 	ViewChild,
@@ -13,8 +10,7 @@ import {
 import { BehaviorSubject } from 'rxjs';
 
 import { AsyncPipe, NgIf } from '@angular/common';
-import { gql, Apollo } from 'apollo-angular';
-import { ApolloClient } from '@apollo/client/core';
+import { Apollo, gql } from 'apollo-angular';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
 import { ProductPriceFormComponent } from '../../../shared/components/product-price-form/product-price-form.component';
 import { TableModule } from 'primeng/table';
@@ -24,33 +20,12 @@ import { TooltipModule } from 'primeng/tooltip';
 import { RippleModule } from 'primeng/ripple';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { FormsModule } from '@angular/forms';
-import { LazyLoadingScriptService } from '@shared/services/lazy-loading-scripts.service';
+import { DxDataGridExtendedComponent } from '../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
+import { GET_PRICELISTS } from '../../../shared/components/product-price-form/graphql/pricelist.graphql';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
-// GraphQL запрос для Hasura
-const GET_PRODUCT_PRICES = gql`
-	query MyQuery {
-		prdt_price {
-			id
-			name
-			partner {
-				id
-				title
-			}
-			price_code1c
-			status
-			update_days
-			delivery_days
-			multiplicity_sale_template_id
-			currency_value
-			currency_id
-			type
-		}
-	}
-`;
-
-// GraphQL мутация для обновления статуса через backend (не Hasura)
+// GraphQL мутация для обновления статуса
 const UPDATE_PRICELIST_STATUS = gql`
 	mutation UpdatePricelistStatus($id: Int!, $status: String!) {
 		updatePricelist(input: { id: $id, status: $status }) {
@@ -60,18 +35,31 @@ const UPDATE_PRICELIST_STATUS = gql`
 	}
 `;
 
-// Интерфейс для данных из Hasura
-interface ProductPrice {
+// Интерфейс для данных прайс-листов
+interface PriceListData {
 	id: number;
 	name: string;
+	status: string;
+	priceCode1c: string;
+	updateDays: number;
+	deliveryDays: number;
+	partnerId: number;
 	partner: {
 		id: number;
 		title: string;
 	};
-	price_code1c: string;
-	status: string;
-	update_days: number;
-	delivery_days: number;
+	currencyId: string;
+	coef: number;
+	trusted: boolean;
+	type: number;
+	deliveryProb: number;
+	deliveryProbId: number;
+	minSum: string;
+	multiplicitySaleTemplateId: number;
+	autoLoadingFormulas: string[];
+	autoLoadingEmail: string;
+	autoLoadingEnabled: boolean;
+	onecId: string;
 }
 
 @Component({
@@ -86,22 +74,19 @@ interface ProductPrice {
 		RippleModule,
 		ToggleSwitchModule,
 		FormsModule,
+		DxDataGridExtendedComponent,
 	],
 	templateUrl: './pricelist-layout.component.html',
 	styleUrl: './pricelist-layout.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
-	schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class PricelistLayoutComponent implements OnInit, AfterViewInit {
+export class PricelistLayoutComponent implements OnInit {
 	@ViewChild('idTpl', { static: true }) idTpl!: TemplateRef<Any>;
 	@ViewChild('statusTpl', { static: true }) statusTpl!: TemplateRef<Any>;
 
-	private hasuraClient: ApolloClient;
-	private templateMap = new Map<string, TemplateRef<Any>>();
-
-	// Данные из Hasura
-	public hasuraData$ = new BehaviorSubject<ProductPrice[]>([]);
+	// Данные прайс-листов
+	public pricelistData$ = new BehaviorSubject<PriceListData[]>([]);
 	public loading = new BehaviorSubject<boolean>(false);
 
 	// Для поиска
@@ -111,26 +96,11 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 	private updatingStatuses = new Set<number>();
 
 	constructor(
-		@Inject('HASURA_APOLLO_CLIENT') hasuraClient: ApolloClient,
 		private apollo: Apollo,
 		private popupDynamicLayoutService: PopupDynamicLayoutService,
 		private cdr: ChangeDetectorRef,
-		private lazyLoadScriptService: LazyLoadingScriptService,
 		private app: ApplicationRef,
-	) {
-		this.hasuraClient = hasuraClient;
-	}
-	ngAfterViewInit() {
-		this.lazyLoadScriptService
-			.loadScript('./assets/web-components/dev-extreme/browser/main.js')
-			.subscribe();
-		this.lazyLoadScriptService
-			.loadCSS('./assets/web-components/dev-extreme/browser/styles.css')
-			.subscribe();
-
-		// Создаём карту templates для быстрого доступа по имени
-		// Используем setTimeout, чтобы templates успели инициализироваться
-	}
+	) {}
 
 	addPopup() {
 		this.popupDynamicLayoutService.addPopup(
@@ -161,21 +131,22 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 	}
 
 	ngOnInit() {
-		this.loadHasuraData();
+		this.loadPricelistData();
 	}
 
-	// Загрузка данных из Hasura
-	private loadHasuraData(): Promise<void> {
+	// Загрузка данных прайс-листов
+	private loadPricelistData(): Promise<void> {
 		this.loading.next(true);
 
-		return this.hasuraClient
-			.query<{ prdt_price: ProductPrice[] }>({
-				query: GET_PRODUCT_PRICES,
+		return this.apollo
+			.query<{ pricelists: PriceListData[] }>({
+				query: GET_PRICELISTS,
 				fetchPolicy: 'network-only', // Всегда загружаем свежие данные
 			})
+			.toPromise()
 			.then(result => {
-				const data = result.data?.prdt_price || [];
-				this.hasuraData$.next(data);
+				const data = result?.data?.pricelists || [];
+				this.pricelistData$.next(data);
 				this.loading.next(false);
 				this.cdr.markForCheck();
 			})
@@ -197,7 +168,7 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 		}
 
 		// Найдём текущий прайс-лист
-		const currentItem = this.hasuraData$.value.find(item => item.id === pricelistId);
+		const currentItem = this.pricelistData$.value.find(item => item.id === pricelistId);
 		const currentStatusBoolean = this.getStatusBoolean(currentItem?.status || '');
 
 		// Если статус не изменился, игнорируем
@@ -223,13 +194,13 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 				})
 				.toPromise();
 
-			// Перезагружаем данные из Hasura ПОСЛЕ успешного обновления
-			await this.loadHasuraData();
+			// Перезагружаем данные ПОСЛЕ успешного обновления
+			await this.loadPricelistData();
 			// eslint-disable-next-line unused-imports/no-unused-vars
 		} catch (_error) {
 			// console.error('Ошибка обновления статуса:', error);
 			// При ошибке тоже перезагружаем, чтобы вернуть правильное состояние
-			await this.loadHasuraData();
+			await this.loadPricelistData();
 		} finally {
 			// Снимаем блокировку
 			this.updatingStatuses.delete(pricelistId);
@@ -294,7 +265,7 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 	}
 
 	// Методы для footer summary
-	getTotalIds(data: ProductPrice[]): string {
+	getTotalIds(data: PriceListData[]): string {
 		if (!data || data.length === 0) return '0';
 
 		const ids = data.map(item => item.id).sort((a, b) => a - b);
@@ -320,22 +291,10 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 	}
 
 	dgInstance(event: Any) {
-		//console.log(event);
+		// Дефолтные настройки уже применены в DxDatagridComponent
+		// Здесь добавляем только специфичные для этого компонента настройки
 		setTimeout(() => {
 			event.detail.component.option({
-				allowColumnResizing: true,
-				selection: { mode: 'single' },
-				height: '100%',
-				showBorders: false,
-				filterSyncEnabled: true,
-				columnResizingMode: 'nextColumn',
-				columnFixing: { enabled: true },
-				export: { enabled: true },
-				headerFilter: { visible: true, allowSearch: true },
-				filterRow: { visible: true, applyFilter: 'auto' },
-				groupPanel: { visible: true },
-				grouping: { autoExpandAll: false },
-				searchPanel: { visible: true, width: 240 },
 				summary: {
 					totalItems: [
 						{
@@ -359,14 +318,18 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 						dataField: 'name',
 					},
 					{
+						caption: 'partner',
+						datatype: 'string',
+						dataField: 'partner.title',
+					},
+					{
 						caption: 'status',
 						datatype: 'string',
 						dataField: 'status',
 						cellTpl: this.statusTpl,
 					},
 				],
-				scrolling: { mode: 'virtual' },
-				dataSource: this.hasuraData$.value,
+				dataSource: this.pricelistData$.value,
 				onCellPrepared: (cell: Any) => {
 					if (cell.rowType === 'data' && cell.column?.cellTpl) {
 						if (cell.column?.cellTpl) {
@@ -391,7 +354,11 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 					//console.log(cell);
 				},
 			});
-		}, 100);
+
+			this.pricelistData$.subscribe(data => {
+				event.detail.component.option('dataSource', data);
+			});
+		}, 0);
 
 		// onCellPrepared: (cell: any) => {
 		//   if (cell.rowType === 'group') {
@@ -469,7 +436,7 @@ export class PricelistLayoutComponent implements OnInit, AfterViewInit {
 		//                 filterValue,
 		//                 filterData,
 		//                 filterGroupByField,
-		//                 data: filterGroupByField,
+		//                 data: fiFui-dx-datagridlterGroupByField,
 		//               },
 		//             };
 		//             cell.row.filterData = filterData;

@@ -1,8 +1,10 @@
 import { Field, ObjectType, Int, Float } from '@nestjs/graphql';
-import { PriceListUpdateType } from '@ets/service';
+import { PartnerOutput } from '../../partner/partner.output';
+import { PriceTypeOutput } from './price-type.output';
+import { MultiplicitySaleTemplateOutput } from './multiplicity-sale-template.output';
 
 @ObjectType()
-export class PriceListModel implements PriceListUpdateType {
+export class PriceListModel {
 	@Field(() => Int)
 	id: number;
 
@@ -36,8 +38,14 @@ export class PriceListModel implements PriceListUpdateType {
 	@Field(() => Int)
 	partnerId?: number;
 
+	@Field(() => PartnerOutput, { nullable: true })
+	partner?: PartnerOutput;
+
 	@Field(() => Int)
 	type?: number;
+
+	@Field(() => PriceTypeOutput, { nullable: true })
+	typeEntity?: PriceTypeOutput;
 
 	@Field(() => Int, { nullable: true })
 	deliveryProb?: number;
@@ -50,6 +58,9 @@ export class PriceListModel implements PriceListUpdateType {
 
 	@Field(() => Int)
 	multiplicitySaleTemplateId?: number;
+
+	@Field(() => MultiplicitySaleTemplateOutput, { nullable: true })
+	multiplicitySaleTemplate?: MultiplicitySaleTemplateOutput;
 
 	// Auto loading поля
 	@Field(() => [String], { nullable: true })

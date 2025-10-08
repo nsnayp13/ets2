@@ -310,6 +310,12 @@ type LoyaltyReportStatDto {
   statRealIds: StatRealIdsObjectDto!
 }
 
+type MultiplicitySaleTemplateOutput {
+  description: String
+  id: Int!
+  name: String!
+}
+
 type Mutation {
   addItemToBasket(avia: Boolean, basketId: Float!, hitId: Float!, ignoreMultyQty: Boolean = false, offerId: Float!, price: Float!, qty: Float!): Boolean!
   basketAddItem(avia: Boolean, basketId: Float!, hitId: Float!, ignoreMultyQty: Boolean = false, offerId: Float!, price: Float!, qty: Float!): ItemModel!
@@ -494,15 +500,23 @@ type PriceListModel {
   deliveryProbId: Int
   id: Int!
   minSum: String
+  multiplicitySaleTemplate: MultiplicitySaleTemplateOutput
   multiplicitySaleTemplateId: Int!
   name: String!
   onecId: String
+  partner: PartnerOutput
   partnerId: Int!
   priceCode1c: String
   status: String!
   trusted: Boolean
   type: Int!
+  typeEntity: PriceTypeOutput
   updateDays: Int
+}
+
+type PriceTypeOutput {
+  id: Int!
+  name: String
 }
 
 type ProductBase {

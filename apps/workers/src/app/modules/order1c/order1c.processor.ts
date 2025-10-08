@@ -95,30 +95,40 @@ export class Order1cProcessor extends WorkerHost {
 		if (!contractor) {
 			contractor = (await this.contractorRepository.findByAccount(account))[0];
 		}
-		if (!contractor.uid1c) {
+
+		if (!contractor) {
 			this.log(
-				`Контрагента ${contractor.id} нет ни в альфе ни в КА. В базе есть а гуида нет.`,
+				`Контрагент для аккаунта ${account.id} не найден, будем передавать дефолтного`,
 			);
-			throw new Error(
-				`Контрагента ${contractor.id} нет ни в альфе ни в КА. В базе есть а гуида нет.`,
-			);
+		} else {
+			await this.em.populate(contractor, ['type']);
 		}
 
-		await this.em.populate(contractor, ['type']);
+		if (contractor && !contractor?.uid1c) {
+			this.log(`У контрагента ${contractor.id} ${contractor.title} нет гуида в нашей бд`);
+			throw new Error(
+				`У контрагента ${contractor.id} ${contractor.title} нет гуида в нашей бд`,
+			);
+		}
 
 		//this.logger.debug(contractor);
 
 		const GuidETS = this.ka.guidConst.organizationEts;
-		// const GuidContractor = 'e1ee0c8f-99fd-11e7-80d4-00155d0a0c03'
+		const GuidContractorUnknown = 'aa8ba248-9ed0-11f0-b547-00155d6e9706';
 
 		// TODO: Только для случаев когда у нас в бд и Альфе контрагент есть и не понятно есть ли он в КА
-
-		let contractorData = await this.findContractorOdata(contractor);
-		if (!contractorData && !contractorData?.Ref_Key) {
-			this.log(`Не нашли контрагента uid1c: ${contractor?.uid1c}`);
-			await this.createContractorWithPartner(contractor);
+		let contractorData: Partial<OdataKA.Catalog_Контрагенты> = {
+			Партнер_Key: '',
+			Ref_Key: GuidContractorUnknown,
+		};
+		if (contractor) {
+			contractorData = await this.findContractorOdata(contractor);
+			if (!contractorData && !contractorData?.Ref_Key) {
+				this.log(`Не нашли контрагента в КА по гуиду: ${contractor?.uid1c}`);
+				await this.createContractorWithPartner(contractor);
+			}
+			contractorData = await this.findContractorOdata(contractor);
 		}
-		contractorData = await this.findContractorOdata(contractor);
 
 		const loyaltyOrder = await this.loyaltyService.findLoyaltyOrder(order.id);
 		const department = await this.em
@@ -217,7 +227,7 @@ export class Order1cProcessor extends WorkerHost {
 			Number: order.id.toString(),
 			Date: this.formatDateFor1C(order.dateCreate),
 			Валюта_Key: this.ka.guidConst.rub,
-			Контрагент_Key: contractor.uid1c,
+			Контрагент_Key: contractorData.Ref_Key,
 			Комментарий: order.comment,
 			Партнер_Key: contractorData.Партнер_Key,
 			Организация_Key: GuidETS,

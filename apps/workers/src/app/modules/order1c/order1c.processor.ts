@@ -314,12 +314,13 @@ export class Order1cProcessor extends WorkerHost {
 	async createPartner(contractor: ContractorEntity) {
 		this.log(`Создаем партнера: ${contractor.title}`);
 		const data: Partial<OdataKA.Catalog_Партнеры> = {
-			НаименованиеПолное: contractor.title,
+			Description: contractor.title,
+			НаименованиеПолное: contractor.fullName,
 		};
 		const send = await this.ka
 			.getRepository<OdataKA.Catalog_Партнеры>(ODATA_REPO_KA.Catalog_Партнеры)
 			.create(data);
-
+		this.log(`Код созданного партнера: ${send.Ref_Key}`);
 		return send.Ref_Key;
 	}
 
@@ -332,6 +333,7 @@ export class Order1cProcessor extends WorkerHost {
 			Ref_Key: contractor.uid1c,
 			Description: contractor.title,
 			НаименованиеПолное: contractor.fullName,
+
 			НалоговыйНомер: contractor.code1c,
 			КодАльфа: contractor.code1c,
 			ЮридическоеФизическоеЛицо:
@@ -350,6 +352,7 @@ export class Order1cProcessor extends WorkerHost {
 		const send = await this.ka
 			.getRepository<OdataKA.Catalog_Контрагенты>(ODATA_REPO_KA.Catalog_Контрагенты)
 			.create(data);
+		this.log(`Код созданного контрагента: ${send.Ref_Key}`);
 		return send.Ref_Key;
 	}
 

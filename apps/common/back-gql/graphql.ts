@@ -373,6 +373,13 @@ export type LoyaltyReportStatDto = {
   statRealIds: StatRealIdsObjectDto;
 };
 
+export type MultiplicitySaleTemplateOutput = {
+  __typename?: 'MultiplicitySaleTemplateOutput';
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
+};
+
 export type Mutation = {
   __typename?: 'Mutation';
   addItemToBasket: Scalars['Boolean']['output'];
@@ -619,15 +626,24 @@ export type PriceListModel = {
   deliveryProbId?: Maybe<Scalars['Int']['output']>;
   id: Scalars['Int']['output'];
   minSum?: Maybe<Scalars['String']['output']>;
+  multiplicitySaleTemplate?: Maybe<MultiplicitySaleTemplateOutput>;
   multiplicitySaleTemplateId: Scalars['Int']['output'];
   name: Scalars['String']['output'];
   onecId?: Maybe<Scalars['String']['output']>;
+  partner?: Maybe<PartnerOutput>;
   partnerId: Scalars['Int']['output'];
   priceCode1c?: Maybe<Scalars['String']['output']>;
   status: Scalars['String']['output'];
   trusted?: Maybe<Scalars['Boolean']['output']>;
   type: Scalars['Int']['output'];
+  typeEntity?: Maybe<PriceTypeOutput>;
   updateDays?: Maybe<Scalars['Int']['output']>;
+};
+
+export type PriceTypeOutput = {
+  __typename?: 'PriceTypeOutput';
+  id: Scalars['Int']['output'];
+  name?: Maybe<Scalars['String']['output']>;
 };
 
 export type ProductBase = {

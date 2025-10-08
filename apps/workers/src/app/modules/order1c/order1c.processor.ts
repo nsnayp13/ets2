@@ -9,6 +9,7 @@ import {
 	DiscountBrandEntity,
 	ContractorEntity,
 	Product1cEntity,
+	PriceListEntity,
 } from '@ets/service';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
@@ -182,9 +183,14 @@ export class Order1cProcessor extends WorkerHost {
 					? item.offer.priceList.id.toString().padStart(9, '0')
 					: '';
 
+			let ВидЦены_Key = item.offer.priceList.onecId;
+			if (item.offer.priceList.type.id === 5) {
+				ВидЦены_Key = (await this.em.getRepository(PriceListEntity).findOne(420)).onecId;
+			}
+
 			items.push({
 				LineNumber: items.length + 1,
-				ВидЦены_Key: item.offer.priceList.onecId,
+				ВидЦены_Key: ВидЦены_Key,
 				ЕТС_АвиаПеревозка: item.avia,
 				Количество: item.qty,
 				КоличествоУпаковок: item.qty,
@@ -224,6 +230,7 @@ export class Order1cProcessor extends WorkerHost {
 			НалогообложениеНДС: 'ПродажаОблагаетсяНДС',
 			Склад_Key: department.warehouse?.uuid,
 			НеОтгружатьЧастями: false,
+			ЕТС_Email: account.email,
 			Товары: items,
 		};
 

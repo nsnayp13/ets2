@@ -34705,6 +34705,7 @@ export interface Document_ЗаказКлиента {
 	ЕТС_ЗаказНаряд: boolean | null;
 	ЕТС_НомерЗаказаКлиентаНаСайте: string;
 	ЕТС_ДатаЗаказаНаСайте: string;
+	ЕТС_Email:string;
 	Товары: Array<Document_ЗаказКлиента_Товары_RowType>;
 	ЭтапыГрафикаОплаты: Array<Document_ЗаказКлиента_ЭтапыГрафикаОплаты_RowType>;
 	СкидкиНаценки: Array<Document_ЗаказКлиента_СкидкиНаценки_RowType>;

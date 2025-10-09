@@ -7,3 +7,4 @@ export * from './lib/config-validation.utility';
 export * from './lib/enums/bull-queues.enum';
 export * from './lib/enums/bull-jobs.enum';
 export * from './lib/enums/redis-streams.enum';
+export * from './lib/enums/redis-pubsub.enum';

@@ -169,7 +169,14 @@ export class Order1cProcessor extends WorkerHost {
 			});
 		});
 
-		for await (const item of order.items) {
+		// Сортируем items по дате создания (dc) в порядке возрастания
+		const sortedItems = order.items.getItems().sort((a, b) => {
+			const dateA = a.dateCreate?.getTime() || 0;
+			const dateB = b.dateCreate?.getTime() || 0;
+			return dateA - dateB;
+		});
+
+		for await (const item of sortedItems) {
 			let productKey = item.offer.product.product1c?.idref1c;
 			if (!productKey || productKey === '') {
 				this.log(`Продукт не найден id: ${item.offer.product.id}`);

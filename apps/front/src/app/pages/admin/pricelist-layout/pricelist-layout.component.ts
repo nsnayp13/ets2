@@ -22,6 +22,9 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { FormsModule } from '@angular/forms';
 import { DxDataGridExtendedComponent } from '../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
 import { GET_PRICELISTS } from '../../../shared/components/product-price-form/graphql/pricelist.graphql';
+import { ScrollPanel } from 'primeng/scrollpanel';
+import { Splitter } from 'primeng/splitter';
+import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -75,6 +78,13 @@ interface PriceListData {
 		ToggleSwitchModule,
 		FormsModule,
 		DxDataGridExtendedComponent,
+		ScrollPanel,
+		Splitter,
+		Tab,
+		Tabs,
+		TabList,
+		TabPanels,
+		TabPanel,
 	],
 	templateUrl: './pricelist-layout.component.html',
 	styleUrl: './pricelist-layout.component.scss',

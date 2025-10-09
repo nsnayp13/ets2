@@ -1,168 +1,99 @@
-<div class="h-full w-full flex flex-col">
-	<!-- <button (click)="addPopup()" class="bg-red-500 mb-4 px-4 py-2 text-white rounded">Добавить прайс-лист</button> -->
-
-	<div *ngIf="pricelistData$ | async as pricelistData" class="h-full w-full flex">
-		<ets-dx-data-grid-extended (dgInstance)="dgInstance($event)"></ets-dx-data-grid-extended>
+<!-- Шаблоны для ячеек -->
+<ng-template #idTpl let-data>
+	<div class="flex items-center gap-2">
+		<a
+			class="font-bold text-blue-600"
+			href="javascript:void(0)"
+			(click)="openProductPopup(data.id)"
+		>
+			{{ data.id }} - {{ data.name }}
+		</a>
 	</div>
+</ng-template>
 
-	<!-- Шаблоны для ячеек -->
-	<ng-template #idTpl let-data>
-		<div class="flex items-center gap-2">
-			<a
-				class="font-bold text-blue-600"
-				href="javascript:void(0)"
-				(click)="openProductPopup(data.id)"
+<ng-template #statusTpl let-data>
+	<div class="flex items-center gap-2">
+		<p-toggleSwitch
+			[ngModel]="getStatusBoolean(data.status)"
+			(ngModelChange)="onStatusChange(data.id, $event)"
+			[pTooltip]="getStatusBoolean(data.status) ? 'Включен (Wk)' : 'Выключен (CH)'"
+			[disabled]="isUpdating(data.id)"
+		></p-toggleSwitch>
+		<span class="text-xs">{{ getStatusText(data.status) }}</span>
+	</div>
+</ng-template>
+
+<ng-template #nameTpl let-data>
+	<div class="flex items-center gap-2">
+		<span>{{ data.name }}</span>
+	</div>
+</ng-template>
+
+<div class="h-full w-full flex flex-col">
+	<p-splitter
+		[panelSizes]="[50, 50]"
+		layout="vertical"
+		[style]="{ height: '100%', border: 0, width: '100%' }"
+		class="mb-8"
+	>
+		<ng-template #panel>
+			<div *ngIf="pricelistData$ | async as pricelistData" class="h-full w-full flex">
+				<ets-dx-data-grid-extended
+					(dgInstance)="dgInstance($event)"
+				></ets-dx-data-grid-extended>
+			</div>
+		</ng-template>
+
+		<ng-template #panel>
+			<p-tabs
+				lazy
+				value="0"
+				class="h-full"
+				[style.--p-tabs-tab-padding]="'8px 12px'"
+				style="display: flex; flex-direction: column; height: 100%"
 			>
-				{{ data.id }} - {{ data.name }}
-			</a>
-		</div>
-	</ng-template>
-
-	<ng-template #statusTpl let-data>
-		<div class="flex items-center gap-2">
-			<p-toggleSwitch
-				[ngModel]="getStatusBoolean(data.status)"
-				(ngModelChange)="onStatusChange(data.id, $event)"
-				[pTooltip]="getStatusBoolean(data.status) ? 'Включен (Wk)' : 'Выключен (CH)'"
-				[disabled]="isUpdating(data.id)"
-			></p-toggleSwitch>
-			<span class="text-xs">{{ getStatusText(data.status) }}</span>
-		</div>
-	</ng-template>
-
-	<ng-template #nameTpl let-data>
-		<div class="flex items-center gap-2">
-			<span>{{ data.name }}</span>
-		</div>
-	</ng-template>
-
-	<!--	<div *ngIf="hasuraData$ | async as hasuraData" class="h-full w-full">-->
-	<!--		<p-table -->
-	<!--			#dt-->
-	<!--			[value]="hasuraData" -->
-	<!--			[loading]="loading | async"-->
-	<!--			[scrollable]="true"-->
-	<!--			scrollHeight="flex"-->
-	<!--			[resizableColumns]="false"-->
-	<!--			[reorderableColumns]="false"-->
-	<!--			[filterDelay]="0"-->
-	<!--			[globalFilterFields]="['name']"-->
-	<!--			styleClass="p-datatable-sm p-datatable-gridlines"-->
-	<!--			tableStyleClass="w-full"-->
-	<!--			tableLayout="fixed">-->
-	<!--			-->
-	<!--			<ng-template pTemplate="caption">-->
-	<!--				<div class="flex justify-between items-center">-->
-	<!--					<span class="text-lg font-semibold">Прайс-листы</span>-->
-	<!--					<div class="flex items-center gap-2">-->
-	<!--						<i class="pi pi-search"></i>-->
-	<!--						<input -->
-	<!--							type="text" -->
-	<!--							pInputText -->
-	<!--							placeholder="Поиск по ID или названию..." -->
-	<!--							(input)="onGlobalFilter($event)" -->
-	<!--							[value]="globalFilterValue"-->
-	<!--							class="w-64" />-->
-	<!--					</div>-->
-	<!--				</div>-->
-	<!--			</ng-template>-->
-
-	<!--			<ng-template pTemplate="header">-->
-	<!--				<tr>-->
-	<!--					<th pSortableColumn="id" style="width: 8%; min-width: 60px">-->
-	<!--						ID-->
-	<!--						<p-sortIcon field="id"></p-sortIcon>-->
-	<!--					</th>-->
-	<!--					<th style="width: 12%; min-width: 100px">Открыть</th>-->
-	<!--					<th pSortableColumn="name" style="width: 25%; min-width: 200px">-->
-	<!--						Название продукта-->
-	<!--						<p-sortIcon field="name"></p-sortIcon>-->
-	<!--					</th>-->
-	<!--					<th pSortableColumn="partner.title" style="width: 15%; min-width: 120px">-->
-	<!--						Партнер-->
-	<!--						<p-sortIcon field="partner.title"></p-sortIcon>-->
-	<!--					</th>-->
-	<!--					<th pSortableColumn="price_code1c" style="width: 10%; min-width: 80px">-->
-	<!--						Код 1С-->
-	<!--						<p-sortIcon field="price_code1c"></p-sortIcon>-->
-	<!--					</th>-->
-	<!--					<th pSortableColumn="status" style="width: 10%; min-width: 80px">-->
-	<!--						Статус-->
-	<!--						<p-sortIcon field="status"></p-sortIcon>-->
-	<!--					</th>-->
-	<!--					<th pSortableColumn="update_days" style="width: 8%; min-width: 60px">-->
-	<!--						Дни обновления-->
-	<!--						<p-sortIcon field="update_days"></p-sortIcon>-->
-	<!--					</th>-->
-	<!--					<th pSortableColumn="delivery_days" style="width: 8%; min-width: 60px">-->
-	<!--						Дни доставки-->
-	<!--						<p-sortIcon field="delivery_days"></p-sortIcon>-->
-	<!--					</th>-->
-	<!--					<th pSortableColumn="currency_value" style="width: 7%; min-width: 60px">-->
-	<!--						Курс валюты-->
-	<!--						<p-sortIcon field="currency_value"></p-sortIcon>-->
-	<!--					</th>-->
-	<!--					<th pSortableColumn="currency_id" style="width: 7%; min-width: 60px">-->
-	<!--						ID валюты-->
-	<!--						<p-sortIcon field="currency_id"></p-sortIcon>-->
-	<!--					</th>-->
-	<!--				</tr>-->
-	<!--			</ng-template>-->
-
-	<!--			<ng-template pTemplate="body" let-product>-->
-	<!--				<tr>-->
-	<!--					<td>{{ product.id }}</td>-->
-	<!--					<td>-->
-	<!--						<a -->
-	<!--							href="javascript:void(0)" -->
-	<!--							class="text-blue-600 hover:text-blue-800 underline cursor-pointer"-->
-	<!--							(click)="openProductPopup(product.id)"-->
-	<!--							pTooltip="Открыть в popup">-->
-	<!--							Открыть ID {{ product.id }}-->
-	<!--						</a>-->
-	<!--					</td>-->
-	<!--					<td>{{ product.name }}</td>-->
-	<!--					<td>{{ product.partner?.title }}</td>-->
-	<!--					<td>{{ product.price_code1c }}</td>-->
-	<!--					<td>-->
-	<!--						<div class="flex items-center gap-2">-->
-	<!--							<p-toggleSwitch -->
-	<!--								[ngModel]="getStatusBoolean(product.status)"-->
-	<!--								(ngModelChange)="onStatusChange(product.id, $event)"-->
-	<!--								[pTooltip]="getStatusBoolean(product.status) ? 'Включен (Wk)' : 'Выключен (CH)'"-->
-	<!--								[disabled]="isUpdating(product.id)"-->
-	<!--							></p-toggleSwitch>-->
-	<!--							<span class="text-xs">-->
-	<!--								{{ getStatusText(product.status) }}-->
-	<!--							</span>-->
-	<!--						</div>-->
-	<!--					</td>-->
-	<!--					<td>{{ product.update_days }}</td>-->
-	<!--					<td>{{ product.delivery_days }}</td>-->
-	<!--					<td>{{ product.currency_value }}</td>-->
-	<!--					<td>{{ product.currency_id }}</td>-->
-	<!--				</tr>-->
-	<!--			</ng-template>-->
-
-	<!--			<ng-template pTemplate="summary">-->
-	<!--				<div class="flex justify-between items-center p-3 bg-gray-50 border-t">-->
-	<!--					<div class="flex items-center gap-4">-->
-	<!--						<span class="text-sm font-medium text-gray-700">-->
-	<!--							Всего записей: {{ hasuraData.length }}-->
-	<!--						</span>-->
-	<!--						<span class="text-sm text-gray-500">-->
-	<!--							ID записей: {{ getTotalIds(hasuraData) }}-->
-	<!--						</span>-->
-	<!--					</div>-->
-	<!--					<div class="text-sm text-gray-500">-->
-	<!--						Последнее обновление: {{ getCurrentTime() }}-->
-	<!--					</div>-->
-	<!--				</div>-->
-	<!--			</ng-template>-->
-	<!--		</p-table>-->
-	<!--	</div>-->
-
-	<!--	<div *ngIf="loading | async" class="loading flex justify-center items-center h-32">-->
-	<!--		<lib-text>Загрузка данных...</lib-text>-->
-	<!--	</div>-->
+				<p-tablist style="overflow: visible !important; flex: 0 0 auto">
+					<p-tab value="0">Header I</p-tab>
+					<p-tab value="1">Header II</p-tab>
+					<p-tab value="2">Header III</p-tab>
+				</p-tablist>
+				<p-tabpanels
+					class="h-full"
+					style="padding: 0 !important; flex: 1 1 auto; min-height: 0; overflow: hidden"
+				>
+					<p-tabpanel value="0">
+						1
+						<!-- <ng-template #content>
+							<div class="h-full w-full flex">
+								<ets-dx-data-grid-extended
+									(dgInstance)="dgInstance($event)"
+								></ets-dx-data-grid-extended>
+							</div>
+						</ng-template> -->
+					</p-tabpanel>
+					<p-tabpanel value="1">
+						2
+						<ng-template #content>
+							<div class="h-full w-full flex">
+								<ets-dx-data-grid-extended
+									(dgInstance)="dgInstance($event)"
+								></ets-dx-data-grid-extended>
+							</div>
+						</ng-template>
+					</p-tabpanel>
+					<p-tabpanel value="2">
+						<ng-template #content>
+							At vero eos et accusamus et iusto odio dignissimos ducimus qui
+							blanditiis praesentium voluptatum deleniti atque corrupti quos dolores
+							et quas molestias excepturi sint occaecati cupiditate non provident,
+							similique sunt in culpa qui officia deserunt mollitia animi, id est
+							laborum et dolorum fuga. Et harum quidem rerum facilis est et expedita
+							distinctio. Nam libero tempore, cum soluta nobis est eligendi optio
+							cumque nihil impedit quo minus.
+						</ng-template>
+					</p-tabpanel>
+				</p-tabpanels>
+			</p-tabs>
+		</ng-template>
+	</p-splitter>
 </div>

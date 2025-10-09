@@ -287,6 +287,29 @@ export type DepartmentOutput = {
   title?: Maybe<Scalars['String']['output']>;
 };
 
+export type EmailUploadInformationFilterInput = {
+  /** Filter by price list ID */
+  priceListId?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type EmailUploadInformationOutput = {
+  __typename?: 'EmailUploadInformationOutput';
+  chatgptAttempts?: Maybe<Scalars['Int']['output']>;
+  dateCreate: Scalars['DateTime']['output'];
+  dateUpdate: Scalars['DateTime']['output'];
+  filename: Scalars['String']['output'];
+  fromAddress?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  jobId?: Maybe<Scalars['String']['output']>;
+  originalRowNumber: Scalars['Int']['output'];
+  priceList?: Maybe<PriceListModel>;
+  priceListId?: Maybe<Scalars['Int']['output']>;
+  status: Scalars['String']['output'];
+  user?: Maybe<UserOutput>;
+  userId?: Maybe<Scalars['Int']['output']>;
+  validRows?: Maybe<Scalars['Int']['output']>;
+};
+
 /** Поля для группировки отчетов */
 export enum GroupBy {
   Author = 'AUTHOR',
@@ -746,6 +769,8 @@ export type Query = {
   companies: Array<CompanyListModel>;
   department?: Maybe<DepartmentOutput>;
   departments: Array<DepartmentOutput>;
+  /** Get email upload informations with optional filtering */
+  emailUploadInformations: Array<EmailUploadInformationOutput>;
   getRefundRequestProducts: Array<RefundRequestProductModel>;
   getWarehouseOrderReport: Array<WarehouseOrderReportFlatModel>;
   kits: Array<Kit>;
@@ -813,6 +838,11 @@ export type QueryClientsArgs = {
 
 export type QueryDepartmentArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type QueryEmailUploadInformationsArgs = {
+  filter?: InputMaybe<EmailUploadInformationFilterInput>;
 };
 
 

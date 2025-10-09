@@ -261,6 +261,28 @@ type DepartmentOutput {
   title: String
 }
 
+input EmailUploadInformationFilterInput {
+  """Filter by price list ID"""
+  priceListId: Int
+}
+
+type EmailUploadInformationOutput {
+  chatgptAttempts: Int
+  dateCreate: DateTime!
+  dateUpdate: DateTime!
+  filename: String!
+  fromAddress: String
+  id: Int!
+  jobId: String
+  originalRowNumber: Int!
+  priceList: PriceListModel
+  priceListId: Int
+  status: String!
+  user: UserOutput
+  userId: Int
+  validRows: Int
+}
+
 """Поля для группировки отчетов"""
 enum GroupBy {
   AUTHOR
@@ -641,6 +663,9 @@ type Query {
   companies: [CompanyListModel!]!
   department(id: Int!): DepartmentOutput
   departments: [DepartmentOutput!]!
+
+  """Get email upload informations with optional filtering"""
+  emailUploadInformations(filter: EmailUploadInformationFilterInput): [EmailUploadInformationOutput!]!
   getRefundRequestProducts: [RefundRequestProductModel!]!
   getWarehouseOrderReport(endDate: String!, groupBy: String, onlyWorkDays: Boolean, startDate: String!, warehouseIds: [String!]): [WarehouseOrderReportFlatModel!]!
   kits(productId: Float!): [Kit!]!

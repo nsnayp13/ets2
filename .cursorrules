@@ -1,178 +1,154 @@
-# ETS NX Project Configuration (основной файл описания для cursor ai)
-
-# ВАЖНО: Этот файл .cursorrules содержит актуальное описание архитектуры, структуры и правил проекта. Использовать его как источник правды для всех автоматизаций, генераций и AI-помощников в IDE.
+# ETS NX Project — Архитектура и правила
 
 ## Структура проекта
 
 ### Apps
-
-- **apps/back** — основной backend на NestJS (GraphQL, Swagger, MikroORM, AuthGuard, все резолверы и контроллеры)
-- **apps/front** — Angular-приложение (основной сайт)
-- **apps/workers** — фоновые воркеры (BullMQ, RabbitMQ)
-- **apps/telegram** — интеграция с Telegram (бот/сервис)
-- **apps/web-components** — библиотека/набор devextreme (dxDataGrid)
-- **apps/common** — сгенерированные с back общие схемы GraphQL, swagger и вспомогательные файлы для других приложений
+- **apps/back** — Backend (NestJS, GraphQL, Swagger, резолверы, контроллеры)
+- **apps/front** — Frontend (Angular)
+- **apps/workers** — Фоновые задачи (BullMQ). Дашборд: http://localhost:3030/workers/queues
+- **apps/telegram** — Telegram-бот
+- **apps/common** — Автогенерированные схемы (GraphQL, Swagger)
 
 ### Libraries
+- **lib/service** — Бизнес-логика: Entity, Service, интерфейсы (без GraphQL/Swagger декораторов)
+- **lib/db-config** — Конфигурация MikroORM
+- **lib/config** — Конфигурация сервисов (Redis и т.д.)
+- **lib/migrations** — Миграции БД
 
-- **lib/service** — бизнес-логика, сервисы, сущности, модели, DTO, утилиты, Auth-guards, декораторы, query builders. Всё экспортируется через `lib/service/src/lib/service/index.ts`.
-- **lib/db-config** — конфигурация MikroORM для dev/prod, основной файл: `mikro-orm-dev.config.ts`.
-- **lib/config** — конфиги сервисов (например, Redis), основной файл: `config.ts`.
-- **lib/shared** — вспомогательные функции, утилиты, возможно, общие сервисы.
-- **lib/ui-lib** — UI-компоненты, возможно, с Storybook.
-- **lib/migrations** — миграции для базы данных.
+---
 
-## Ключевые архитектурные принципы
+## Ключевые правила
 
-### 1. Разделение ответственности
+### Разделение ответственности
 
-- Резолверы и контроллеры: только в `apps/back`
-- Бизнес-логика: только в `lib/service` (сервисы, сущности, модели)
-- Конфигурация: только в `lib/db-config`, `lib/config`
-- Миграции: только в `lib/migrations`
+| Слой | Где | Что содержит |
+|------|-----|--------------|
+| **Презентация** | `apps/back` | Резолверы, контроллеры, GraphQL Output/Input, Guards, декораторы |
+| **Бизнес-логика** | `lib/service` | Entity (MikroORM), Service, интерфейсы (*Fields, *Type), Query Builders |
+| **Данные** | `lib/service` | Entity с декораторами MikroORM (без @Field, @ObjectType) |
 
-### 2. Импорт
+### Типы и интерфейсы
 
-- Использовать `@ets/service` для импорта из lib/service
-- Использовать `@ets/db-config` для конфигов БД
-- Использовать `@ets/config` для конфигов сервисов
-- Не использовать относительные импорты между apps и libs
-
-### 3. GraphQL
-
-- Резолверы — только в `apps/back/src/app/resolver/`
-- Модели/DTO — в `lib/service`
-- Автогенерация схемы — `apps/common/back.gql`
-
-### 4. Слой БД
-
-- MikroORM + PostgreSQL
-- Сущности — в `lib/service`
-- Query builders — для сложных запросов
-- Использовать `@CreateRequestContext()` для операций с БД
-
-### 5. Аутентификация
-
-- Использовать `AuthGuard` для защиты эндпоинтов
-- Декоратор `AccountCtx` для получения текущего пользователя
-
-## Общие паттерны
-
-### Entity
-- Имя класса заканчивается на `Entity`
-- Имя файла заканчивается на `entity.ts`
-- При создании всегда добавляется в экспорт файла `/lib/service/src/lib/entities.ts`
-
+**В `lib/service`** — только чистые TypeScript-интерфейсы:
 ```typescript
-@Entity()
-export class SomeEntity {
-	@PrimaryKey()
-	id: number;
-	@Property()
-	name: string;
-	@ManyToOne(() => RelatedEntity)
-	related: RelatedEntity;
+// ✅ lib/service/src/lib/user/user.interface.ts
+export type UserFields = {
+    id: number;
+    name: string;
+    partnerId: number | null;
+    partner: PartnerFields | null;
+};
+```
+
+**В `apps/back`** — GraphQL-типы с декораторами:
+```typescript
+// ✅ apps/back/src/app/api/users/model/user.output.ts
+@ObjectType()
+export class UserOutput {
+    @Field(() => Int) id: number;
+    @Field() name: string;
+    @Field(() => Int, { nullable: true }) partnerId?: number;
 }
 ```
 
-### Service
+### Паттерн работы с данными
 
+```
+Резолвер → Service → Entity → Fields-тип → Output
+(apps/back)  (lib/service)  (MikroORM)  (чистый TS)  (GraphQL)
+```
+
+**Пример:**
 ```typescript
+// lib/service - Service с маппингом
 @Injectable()
-export class SomeService {
-	constructor(
-		private readonly em: EntityManager,
-		@InjectRepository() private readonly repo: EntityRepository<SomeEntity>,
-	) {}
-	async findOne(id: number): Promise<SomeEntity> {
-		return this.em.findOne(SomeEntity, id);
-	}
+export class UserService {
+    async findAll(): Promise<UserFields[]> {
+        const entities = await this.em.find(UserEntity, {}, {
+            populate: ['partner']
+        });
+        return entities.map(e => this.entityToFields(e));
+    }
+    
+    private entityToFields(e: UserEntity): UserFields {
+        return {
+            id: e.id,
+            partnerId: e.partner?.id ?? null,
+            partner: e.partner ? {...} : null,
+        };
+    }
+}
+
+// apps/back - Резолвер
+@Resolver(() => UserOutput)
+export class UserResolver {
+    constructor(private readonly service: UserService) {}
+    
+    @Query(() => [UserOutput])
+    async users(): Promise<UserFields[]> {
+        return this.service.findAll();
+    }
 }
 ```
 
-### Resolver
+---
 
-- `EntityManager` всегда передается в конструктор ресолвера
+## Что НЕ делать
 
-```typescript
-@Resolver(() => SomeModel)
-@UseGuards(AuthGuard)
-export class SomeResolver {
-	constructor(
-		private readonly em: EntityManager,
-		private readonly someService: SomeService,
-	) {}
-	@Query(() => [SomeModel])
-	@CreateRequestContext()
-	async someQuery(@AccountCtx() account: AccountEntity): Promise<SomeModel[]> {
-		return this.someService.findAll(account);
-	}
-}
-```
-
-## Важно
-
-### Что НЕ делать:
-
+- ❌ Не использовать `@Field`, `@ObjectType`, `@ApiProperty` в `lib/service`
+- ❌ Не возвращать Entity напрямую из резолверов
 - ❌ Не размещать резолверы в `lib/service`
 - ❌ Не использовать относительные импорты между apps и libs
-- ❌ Не создавать циклические зависимости между apps и libs
-- ❌ Не использовать lib/types (все типы и модели должны быть в соответствующих доменных папках lib/service)
 
-### Что делать:
+## Что делать
 
-- ✅ Все резолверы — в `apps/back/src/app/resolver/`
-- ✅ Импортировать из lib/service только через `@ets/service`
-- ✅ Использовать `@CreateRequestContext()` для работы с БД в резолверах и cron, bullmq
-- ✅ Использовать `AuthGuard` для защиты
-- ✅ Использовать `AccountCtx` для получения пользователя
-- ✅ DTO должны быть в `lib/service` и не дублировать типы из других libs
-- ✅ Все экспорты — через `index.ts` соответствующей библиотеки
+- ✅ Импорты через алиасы: `@ets/service`, `@ets/config`
+- ✅ Entity → Fields (интерфейс) → Output (GraphQL) — маппинг в Service
+- ✅ Использовать `@CreateRequestContext()` для БД-операций в резолверах, cron, workers
+- ✅ Использовать `AuthGuard` и `AccountCtx` для аутентификации
+- ✅ Все экспорты через `index.ts`
 
-## Примеры структуры
+---
 
-### apps/back/src/app/
+## Структура файлов
 
-    resolver/         # GraphQL-резолверы
-    controller/       # REST-контроллеры
-    jwt/              # Auth-guards, стратегии
-    decorators/       # Декораторы (например, AccountCtx)
-    guards/           # Guards (например, AuthGuard)
-    const/            # Константы
-    app.module.ts     # Главный модуль приложения
+### apps/back/src/app/api/
+```
+users/
+  ├── model/
+  │   ├── user.output.ts          # @ObjectType() с @Field()
+  │   └── user.input.ts           # @InputType()
+  └── users.resolver.ts           # @Resolver()
+```
 
 ### lib/service/src/lib/
+```
+user/
+  ├── user.entity.ts              # @Entity() с @Property()
+  ├── user.interface.ts           # type UserFields = {...}
+  ├── user.service.ts             # @Injectable()
+  └── user.repository.ts          # Custom repository
+```
 
-    entity/           # Сущности MikroORM
-    services/         # Сервисы бизнес-логики
-    models/           # Модели GraphQL
-    dto/              # DTO для GraphQL/REST
-    utils/            # Утилиты
-    ...               # Другие доменные папки (order, user, product и т.д.)
-    index.ts          # Главный экспорт
+---
 
-# Этот файл должен использоваться как основной источник архитектурных правил для всех AI- и автоматизированных инструментов в проекте.
+## Команды
 
-## Build Commands
+**Backend:**
+- `npx nx serve back` — Запуск backend (http://localhost:3000)
+- `npx nx build back` — Сборка
 
-- `npx nx build back` - Build backend application
-- `npx nx build service` - Build service library
-- `npx nx test back` - Test backend application
+**Workers:**
+- `WORKER_QUEUES=ORDERS_1C yarn nx serve workers` — Запуск воркеров
+- `WORKER_QUEUES=ORDERS_1C,CALL yarn nx serve workers` — Несколько очередей
 
-## Development Workflow
+---
 
-1. Add entities/models in `lib/service`
-2. Add services in `lib/service`
-3. Add resolvers in `apps/back/src/app/resolver/`
-4. Update exports in `lib/service/src/lib/service/index.ts`
-5. Import in `apps/back/src/app/app.module.ts`
-
-## File Naming Conventions
+## Naming Conventions
 
 - Entities: `*.entity.ts`
-- Models: `*.model.ts`
-- DTOs: `*.dto.ts`
+- Types: `*.types.ts` (экспорт типов *Fields, *Type, Не использовать интерфейсы)
 - Services: `*.service.ts`
 - Resolvers: `*.resolver.ts`
-- Controllers: `*.controller.ts`
+- GraphQL Models: `*.output.ts`, `*.input.ts`
 - Query Builders: `*.qb.ts`

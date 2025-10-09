@@ -73,6 +73,7 @@ import { CallService } from './call/call.service';
 import { LeadService } from './client/lead/lead.service';
 import { ClientStatService } from './client/stat/client-stat.service';
 import { OdataBuilderServiceKA, OdataBuilderServiceALFA } from './odata/odata-builder.service';
+import { OneSDocumentStreamService } from './odata/one-s-document-stream.service';
 
 const repositories = [
 	{
@@ -139,6 +140,7 @@ const repositories = [
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,
+		OneSDocumentStreamService,
 		// Query Builders
 		OfferQb,
 		ClientQb,
@@ -204,6 +206,7 @@ const repositories = [
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,
+		OneSDocumentStreamService,
 		// Query Builders
 		OfferQb,
 		ClientQb,

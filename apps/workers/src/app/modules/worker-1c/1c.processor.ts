@@ -39,13 +39,9 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 			port: this.coreConfig.redisPort,
 			username: this.coreConfig.redisUsername,
 			password: this.coreConfig.redisPassword,
-			// Во избежание MaxRetriesPerRequestError
 			maxRetriesPerRequest: null,
-			// Управляемая стратегия реконнекта
 			retryStrategy: (times: number) => Math.min(times * 500, 10000),
-			// Проверка готовности соединения
 			enableReadyCheck: true,
-			// Попытка восстановиться при ряде сетевых ошибок
 			reconnectOnError: (err: Error) => {
 				const message = err.message.toLowerCase();
 				return (
@@ -72,6 +68,8 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 				return this.handleAddRegisterTasks(job);
 			case WORKERS_PROCESS_NAMES.GET_NEW_TASKS:
 				return this.makeProcessedTasks();
+			case WORKERS_PROCESS_NAMES.ONE_S_KA_EVENT:
+				return this.handleKaEvent(job);
 			default:
 				this.logger.error(`Unknown job name: ${job.name}`);
 				throw new Error(`Unsupported job type: ${job.name}`);
@@ -148,6 +146,79 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 		}
 
 		return { processed: tasks.length };
+	}
+
+	/**
+	 * Обработка события 'ka' из 1С
+	 *
+	 * @description
+	 * Получает EventDto из контроллера и проверяет payload.
+	 * Отправляет документы (любого типа) в обработчик документов 1С.
+	 */
+	@CreateRequestContext()
+	@Process({ name: WORKERS_PROCESS_NAMES.ONE_S_KA_EVENT, concurrency: 1 })
+	async handleKaEvent(job: Job): Promise<{ success: boolean; documentsCount: number }> {
+		const jobId = job.id;
+		this.logger.log(`[Job ${jobId}] Received 'ka' event from 1C`);
+
+		try {
+			const eventDto = job.data;
+			const payload = eventDto?.payload;
+
+			// Проверяем структуру: payload может быть либо прямо с jobData, либо это сам jobData
+			const jobData = payload?.jobData || payload;
+
+			if (!jobData || typeof jobData !== 'object') {
+				this.logger.warn(`[Job ${jobId}] Invalid payload structure`);
+				return { success: false, documentsCount: 0 };
+			}
+
+			const innerPayload = jobData.payload;
+
+			// Проверяем, что есть массив items с документами
+			if (
+				innerPayload?.params?.items &&
+				Array.isArray(innerPayload.params.items) &&
+				innerPayload.params.items.length > 0
+			) {
+				const documentsCount = innerPayload.params.items.length;
+
+				// Получаем статистику по типам документов
+				const documentTypes = innerPayload.params.items.reduce(
+					(acc: Record<string, number>, item: { documentName: string }) => {
+						acc[item.documentName] = (acc[item.documentName] || 0) + 1;
+						return acc;
+					},
+					{},
+				);
+
+				const typesInfo = Object.entries(documentTypes)
+					.map(([name, count]) => `${name}: ${count}`)
+					.join(', ');
+
+				this.logger.log(
+					`[Job ${jobId}] Detected ${documentsCount} documents from 1C (${typesInfo})`,
+				);
+
+				// Отправляем в универсальный обработчик документов
+				await this.oneSQueue.add(WORKERS_PROCESS_NAMES.PROCESS_ONE_S_DOCUMENTS, {
+					domain: jobData.domain || 'oneS',
+					type: jobData.type || 'ka',
+					payload: innerPayload,
+				});
+
+				return { success: true, documentsCount };
+			}
+
+			this.logger.warn(`[Job ${jobId}] No documents found in payload`);
+			return { success: false, documentsCount: 0 };
+		} catch (error) {
+			this.logger.error(
+				`[Job ${jobId}] Failed to handle 'ka' event: ${(error as Error).message}`,
+				(error as Error).stack,
+			);
+			throw error;
+		}
 	}
 
 	private async createOutboxTasks(
@@ -245,8 +316,8 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 			}
 		} catch (error) {
 			this.logger.error(
-				`[Job ${jobId}] Ошибка отправки records в стрим: ${error.message}`,
-				error.stack,
+				`[Job ${jobId}] Ошибка отправки records в стрим: ${(error as Error).message}`,
+				(error as Error).stack,
 			);
 			throw error;
 		}

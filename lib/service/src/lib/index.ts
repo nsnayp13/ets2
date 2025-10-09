@@ -292,6 +292,8 @@ export * from './outbox-task/domain/outbox-task.entity';
 //Odata
 export * from './odata/odata.service';
 export * from './odata/models/odata-register.response.model';
+export * from './odata/one-s-document-stream.service';
+export * from './odata/interfaces/one-s-document.interface';
 
 // dataloader
 export * from './graphql/data-preloader.service';

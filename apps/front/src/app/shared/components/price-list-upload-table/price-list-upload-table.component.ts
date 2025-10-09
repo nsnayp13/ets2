@@ -1,5 +1,6 @@
 import { Component, Input, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpHeaders } from '@angular/common/http';
 import { Apollo } from 'apollo-angular';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -9,6 +10,9 @@ import { Subject, takeUntil } from 'rxjs';
 import { EmailUploadInformationOutput } from '@common/back-gql/graphql';
 import { gql } from 'apollo-angular';
 import { FileUploadModule } from 'primeng/fileupload';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
+import { environment } from '../../../../environments/environment';
 // GraphQL запрос для получения данных о загрузках
 const GET_EMAIL_UPLOAD_INFORMATIONS = gql`
 	query GetEmailUploadInformations($filter: EmailUploadInformationFilterInput) {
@@ -25,6 +29,11 @@ const GET_EMAIL_UPLOAD_INFORMATIONS = gql`
 			chatgptAttempts
 			priceListId
 			userId
+			user {
+				id
+				name
+				lastName
+			}
 		}
 	}
 `;
@@ -32,22 +41,47 @@ const GET_EMAIL_UPLOAD_INFORMATIONS = gql`
 @Component({
 	selector: 'ets-price-list-upload-table',
 	standalone: true,
-	imports: [CommonModule, TableModule, TagModule, ButtonModule, TooltipModule, FileUploadModule],
+	imports: [
+		CommonModule,
+		TableModule,
+		TagModule,
+		ButtonModule,
+		TooltipModule,
+		FileUploadModule,
+		ToastModule,
+	],
+	providers: [MessageService],
 	template: `
+		<p-toast />
 		<div class="upload-table-container">
 			<div class="flex justify-content-between align-items-center mb-3">
-				<p-fileupload
-					mode="basic"
-					size="small"
-					name="demo[]"
-					chooseIcon="pi pi-upload"
-					url="https://www.primefaces.org/cdn/api/upload.php"
-					accept="image/*"
-					maxFileSize="1000000"
-					[auto]="true"
-					chooseLabel="Загрузить прайслист"
-					severity="secondary"
-				/>
+				<div class="flex gap-2">
+					<p-fileupload
+						mode="basic"
+						size="small"
+						name="file"
+						chooseIcon="pi pi-upload"
+						[url]="uploadUrl"
+						[headers]="uploadHeaders"
+						accept=".xls,.xlsx,.csv"
+						maxFileSize="52428800"
+						[auto]="true"
+						chooseLabel="Загрузить прайслист"
+						severity="secondary"
+						(onUpload)="onUploadComplete($event)"
+						(onError)="onUploadError($event)"
+						(onBeforeUpload)="onBeforeUpload($event)"
+					/>
+					<p-button
+						icon="pi pi-refresh"
+						size="small"
+						[rounded]="true"
+						[loading]="loading"
+						severity="secondary"
+						pTooltip="Обновить данные"
+						(onClick)="refreshData()"
+					></p-button>
+				</div>
 			</div>
 			<p-table
 				[size]="'small'"
@@ -63,6 +97,7 @@ const GET_EMAIL_UPLOAD_INFORMATIONS = gql`
 					<tr>
 						<th>Дата загрузки</th>
 						<th>Файл</th>
+						<th>Пользователь</th>
 						<th>Статус</th>
 						<th>Строк в файле</th>
 						<th>Валидных строк</th>
@@ -88,6 +123,9 @@ const GET_EMAIL_UPLOAD_INFORMATIONS = gql`
 							></p-button>
 						</td>
 						<td>
+							<span class="text-sm">{{ getUserDisplayName(upload.user) }}</span>
+						</td>
+						<td>
 							<div class="flex flex-column gap-1">
 								<p-tag
 									[value]="
@@ -109,7 +147,7 @@ const GET_EMAIL_UPLOAD_INFORMATIONS = gql`
 
 				<ng-template pTemplate="emptymessage">
 					<tr>
-						<td colspan="5" class="text-center p-4">
+						<td colspan="6" class="text-center p-4">
 							<div class="flex flex-column align-items-center gap-2">
 								<i class="pi pi-inbox text-4xl text-400"></i>
 								<span class="text-500">История загрузок пуста</span>
@@ -169,11 +207,27 @@ export class PriceListUploadTableComponent implements OnInit, OnDestroy {
 
 	uploadData: EmailUploadInformationOutput[] = [];
 	loading = false;
+	uploadUrl = '';
+	uploadHeaders: HttpHeaders = new HttpHeaders();
 	private destroy$ = new Subject<void>();
 
-	constructor(private apollo: Apollo) {}
+	constructor(
+		private apollo: Apollo,
+		private messageService: MessageService,
+	) {}
 
 	ngOnInit(): void {
+		// Формируем URL для загрузки с учетом priceListId
+		this.uploadUrl = `${environment.apiUrl}/pricelist-files/upload`;
+
+		// Устанавливаем заголовки авторизации
+		const token = localStorage.getItem('access_token');
+		if (token) {
+			this.uploadHeaders = new HttpHeaders({
+				Authorization: `Bearer ${token}`,
+			});
+		}
+
 		if (this.priceListId) {
 			this.loadUploadData();
 		}
@@ -185,6 +239,10 @@ export class PriceListUploadTableComponent implements OnInit, OnDestroy {
 	}
 
 	private loadUploadData(): void {
+		if (!this.priceListId) {
+			return;
+		}
+
 		this.loading = true;
 
 		this.apollo
@@ -196,6 +254,7 @@ export class PriceListUploadTableComponent implements OnInit, OnDestroy {
 					},
 				},
 				errorPolicy: 'all',
+				fetchPolicy: 'cache-and-network',
 			})
 			.valueChanges.pipe(takeUntil(this.destroy$))
 			.subscribe({
@@ -204,10 +263,26 @@ export class PriceListUploadTableComponent implements OnInit, OnDestroy {
 					this.loading = false;
 				},
 				error: _error => {
-					//console.error('Ошибка загрузки данных:', error);
+					// console.error('Ошибка загрузки данных:', error);
+					this.messageService.add({
+						severity: 'error',
+						summary: 'Ошибка',
+						detail: 'Не удалось загрузить данные о загрузках',
+						life: 5000,
+					});
 					this.loading = false;
 				},
 			});
+	}
+
+	refreshData(): void {
+		this.loadUploadData();
+	}
+
+	getUserDisplayName(
+		user: { name: string; lastName?: string | null } | null | undefined,
+	): string {
+		return user ? `${user.lastName || ''} ${user.name[0]}.` : 'Робот';
 	}
 
 	getStatusSeverity(status: 'success' | 'processing'): 'success' | 'info' {
@@ -229,6 +304,35 @@ export class PriceListUploadTableComponent implements OnInit, OnDestroy {
 	downloadFile(_upload: EmailUploadInformationOutput): void {
 		// TODO: Реализовать скачивание файла
 		//console.log('Скачивание файла:', upload.filename);
+	}
+
+	onBeforeUpload(event: { formData: FormData }): void {
+		// Добавляем priceListId в formData перед отправкой
+		event.formData.append('priceListId', this.priceListId.toString());
+	}
+
+	onUploadComplete(_event: unknown): void {
+		this.messageService.add({
+			severity: 'success',
+			summary: 'Успешно',
+			detail: 'Файл успешно загружен',
+			life: 3000,
+		});
+
+		// Обновляем таблицу после успешной загрузки
+		setTimeout(() => {
+			this.refreshData();
+		}, 1000);
+	}
+
+	onUploadError(event: { error?: { message?: string } }): void {
+		const errorMessage = event.error?.message || 'Ошибка при загрузке файла';
+		this.messageService.add({
+			severity: 'error',
+			summary: 'Ошибка',
+			detail: errorMessage,
+			life: 5000,
+		});
 	}
 
 	uploadNewFile(): void {

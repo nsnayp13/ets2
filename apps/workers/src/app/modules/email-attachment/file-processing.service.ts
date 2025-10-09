@@ -210,7 +210,7 @@ export class FileProcessingService {
 				const sql = `
 				UPDATE public.email_upload AS e
 				SET price_with_markup = v.new_price
-				FROM (VALUES ${values}) AS v(id int4, new_price numeric)
+				FROM (VALUES ${values}) AS v(id, new_price)
 				WHERE e.id = v.id
 			`;
 

@@ -24,6 +24,7 @@ import { DividerModule } from 'primeng/divider';
 import { SplitterModule } from 'primeng/splitter';
 import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { TabsModule } from 'primeng/tabs';
+import { PriceListUploadTableComponent } from '../price-list-upload-table/price-list-upload-table.component';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -38,6 +39,7 @@ type Any = any;
 		SplitterModule,
 		ScrollPanelModule,
 		TabsModule,
+		PriceListUploadTableComponent,
 	],
 	styles: [
 		`
@@ -73,7 +75,7 @@ type Any = any;
 							(templateInit)="onTemplateInit($event)"
 						>
 							<div *ngIf="formBase?.form?.get('onecId')?.value">
-								{{ formBase?.form?.get('onecId')?.value }}
+								{{ formBase.form.get('onecId')?.value }}
 							</div>
 
 							<div *ngIf="!template" class="flexfullwh flex-col">
@@ -215,21 +217,27 @@ type Any = any;
 				<ng-template #panel>
 					<p-tabs value="0">
 						<p-tablist>
-							<p-tab value="0">Header I</p-tab>
+							<p-tab value="0">Загрузка файлов</p-tab>
 							<p-tab value="1">Header II</p-tab>
 							<p-tab value="2">Header III</p-tab>
 						</p-tablist>
 						<p-tabpanels>
 							<p-tabpanel value="0">
-								<p class="m-0">
-									Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
-									eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut
-									enim ad minim veniam, quis nostrud exercitation ullamco laboris
-									nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor
-									in reprehenderit in voluptate velit esse cillum dolore eu fugiat
-									nulla pariatur. Excepteur sint occaecat cupidatat non proident,
-									sunt in culpa qui officia deserunt mollit anim id est laborum.
-								</p>
+								<ets-price-list-upload-table
+									*ngIf="formData?.id"
+									[priceListId]="formData!.id!"
+								></ets-price-list-upload-table>
+								<div
+									*ngIf="!formData?.id"
+									class="flex align-items-center justify-content-center p-4"
+								>
+									<div class="text-center">
+										<i class="pi pi-info-circle text-4xl text-400 mb-3"></i>
+										<p class="text-500 m-0">
+											Сохраните прайс-лист для просмотра истории загрузок
+										</p>
+									</div>
+								</div>
 							</p-tabpanel>
 							<p-tabpanel value="1">
 								<p class="m-0">

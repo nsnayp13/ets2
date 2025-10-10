@@ -14,4 +14,5 @@ export enum MODULE_NAMES {
 	CALL = 'call',
 	REALIZATION = 'realization',
 	EMAIL_ATTACHMENT = 'email-attachment',
+	CRON = 'cron',
 }

@@ -4,6 +4,10 @@ import { BULL_QUEUES } from '@ets/config';
 import { CronService } from './cron.service';
 import { ServiceModule } from '@ets/service';
 
+/**
+ * @description
+ * Этот экземпляр воркера должен быть запущен только один раз
+ **/
 @Module({
 	imports: [
 		ServiceModule,
@@ -14,4 +18,4 @@ import { ServiceModule } from '@ets/service';
 	providers: [CronService],
 	exports: [CronService],
 })
-export class SharedModule {}
+export class CronModule {}

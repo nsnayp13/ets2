@@ -23,11 +23,11 @@ import { HitModule } from './modules/hit/hit.module';
 import { CallModule } from './modules/call/call.module';
 import { RealizationModule } from './modules/realization/realization.module';
 import { EmailAttachmentModule } from './modules/email-attachment/email-attachment.module';
-import { SharedModule } from './shared/shared.module';
 import { TelegramModule } from './modules/telegram/telegram.module';
 import { Worker1cModule } from './modules/worker-1c/worker-1c.module';
 import { WorkerAvitoModule } from './modules/worker-avito/worker-avito.module';
 import { MODULE_NAMES } from './enums/module-names.enum';
+import { CronModule } from './modules/_cron/cron.module';
 
 @Module({})
 export class AppModule {
@@ -95,6 +95,10 @@ export class AppModule {
 			[MODULE_NAMES.BITRIX]: {
 				class: BitrixModule,
 				queues: [BULL_QUEUES.BITRIX],
+			},
+			[MODULE_NAMES.CRON]: {
+				class: CronModule,
+				queues: [],
 			},
 		};
 
@@ -208,7 +212,6 @@ export class AppModule {
 				...queueRegistrations,
 				HttpModule,
 				ScheduleModule.forRoot(),
-				SharedModule,
 				...dynamicImports,
 			],
 			controllers: [],

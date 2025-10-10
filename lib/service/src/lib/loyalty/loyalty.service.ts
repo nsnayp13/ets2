@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
+import { EntityManager, EntityRepository, raw } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { LoyaltyEntity } from './loyalty.entity';
 import { LoyaltyBrandRateEntity } from './loyalty-brand-rate.entity';
@@ -15,6 +15,7 @@ import { LoyaltyProductOrderEntity } from './loyalty-product-order.entity';
 import { LoyaltyProductEntity } from './loyalty-product.entity';
 import { PartnerMapEntity } from '../testEntity/partner-map.entity';
 import { LoyaltyOrderStatInterface } from './loyalty.interface';
+import { ItemEntity } from '../order/item.entity';
 
 @Injectable()
 export class LoyaltyService {
@@ -176,7 +177,7 @@ export class LoyaltyService {
 		type LoyaltyOrderRow = {
 			lpo_id: number;
 			lpo_price: number;
-			lpo_qty: number;
+			lpo_qty: number | null;
 			lpp_id: string;
 			lpp_param_value: string;
 			lp_name: string;
@@ -222,11 +223,11 @@ export class LoyaltyService {
 			.orderBy({ 'o.id': 'DESC' })
 			.execute<LoyaltyOrderRow[]>();
 
-		// Получаем order.items отдельно для подсчета sumWirksam
+		// Получаем суммы Wirksam для заказов
 		const orderIds = [...new Set(loyaltyOrders.map(lo => lo.o_id))];
-		const orderItems = await this.em
-			.createQueryBuilder('ItemEntity', 'oi')
-			.select(['oi.order_id as order_id', 'oi.price', 'oi.qty'])
+		const orderWirksamSums = await this.em
+			.createQueryBuilder(ItemEntity, 'oi')
+			.select(['oi.order_id as order_id', raw('SUM(oi.price * oi.qty) as sum_wirksam')])
 			.leftJoin('oi.offer', 'offer')
 			.leftJoin('offer.product', 'product')
 			.leftJoin('product.brand', 'brand')
@@ -234,29 +235,24 @@ export class LoyaltyService {
 				'oi.order': { $in: orderIds },
 				'brand.id': 344903,
 			})
-			.execute<{ order_id: number; price: string; qty: number }[]>();
+			.groupBy(['oi.order_id'])
+			.execute<{ order: number; sum_wirksam: string }[]>();
 
-		// Группируем items по orderId для быстрого доступа
-		const itemsByOrderId = new Map<number, Array<{ price: number; qty: number }>>();
-		for (const item of orderItems) {
-			const orderId = item.order_id;
-			if (!itemsByOrderId.has(orderId)) {
-				itemsByOrderId.set(orderId, []);
+		// Индексируем суммы для быстрого доступа
+		const wirksamByOrderId = new Map<string, number>();
+		for (const item of orderWirksamSums) {
+			if (item.order) {
+				wirksamByOrderId.set(item.order.toString(), +item.sum_wirksam);
 			}
-			itemsByOrderId.get(orderId).push({
-				price: +item.price,
-				qty: +item.qty,
-			});
 		}
 
 		return loyaltyOrders.map(lo => {
-			const orderItemsForCalc = itemsByOrderId.get(lo.o_id) || [];
-			const sumWirksam = orderItemsForCalc.reduce((acc, i) => acc + i.price * i.qty, 0);
+			const sumWirksam = wirksamByOrderId.get(lo.o_id?.toString()) || 0;
 
 			return {
 				id: lo.lpo_id,
 				price: lo.lpo_price,
-				qty: lo.lpo_qty,
+				qty: lo.lpo_qty ?? 0,
 				loyaltyProductParam: {
 					id: lo.lpp_id,
 					name: lo.lp_name,

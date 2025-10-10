@@ -11,8 +11,8 @@ import {
 } from 'path';
 
 import {
-	EmailUploadStatus,
-	EmailUploadInformationEntity,
+	PriceListUploadStatus,
+	PriceListUploadEntity,
 	PriceListEntity,
 	calculateEmailUploadPriceWithMarkup,
 	parseQuantity,
@@ -69,9 +69,9 @@ export class FileProcessingService {
 	}
 
 	/**
-	 * Создает EmailUploadInformationEntity и связывает с прайслистом и пользователем
+	 * Создает PriceListUploadEntity и связывает с прайслистом и пользователем
 	 */
-	private async createEmailUploadInfoWithPriceListAndUser(
+	private async createPriceListUploadWithPriceListAndUser(
 		priceListId: number,
 		userId: number | null,
 		fromAddress: string,
@@ -79,7 +79,7 @@ export class FileProcessingService {
 		originalRowsCount: number,
 		jsonMapped: any[],
 		jobId: string | undefined,
-	): Promise<EmailUploadInformationEntity | null> {
+	): Promise<PriceListUploadEntity | null> {
 		try {
 			// Ищем прайслист
 			const priceList = await this.em.findOne(PriceListEntity, {
@@ -101,24 +101,24 @@ export class FileProcessingService {
 				`Found price list: ${priceList.id} (${priceList.name}) for user: ${userId}`,
 			);
 
-			// Создаем EmailUploadInformationEntity
-			const infoEntity = new EmailUploadInformationEntity();
-			infoEntity.originalRowNumber = originalRowsCount;
-			infoEntity.fromAddress = fromAddress;
-			infoEntity.filename = finalName;
-			infoEntity.status = EmailUploadStatus.PROCESSING;
-			infoEntity.jobId = jobId ?? null;
-			infoEntity.validRows = jsonMapped.length;
-			infoEntity.pricelist = priceList;
-			infoEntity.user = user;
+			// Создаем PriceListUploadEntity
+			const uploadEntity = new PriceListUploadEntity();
+			uploadEntity.originalRowNumber = originalRowsCount;
+			uploadEntity.fromAddress = fromAddress;
+			uploadEntity.filename = finalName;
+			uploadEntity.status = PriceListUploadStatus.PROCESSING;
+			uploadEntity.jobId = jobId ?? null;
+			uploadEntity.validRows = jsonMapped.length;
+			uploadEntity.pricelist = priceList;
+			uploadEntity.user = user;
 
-			await this.em.persistAndFlush(infoEntity);
+			await this.em.persistAndFlush(uploadEntity);
 			this.logger.log(
-				`Created EmailUploadInformationEntity with id: ${infoEntity.id}, status: ${infoEntity.status}`,
+				`Created PriceListUploadEntity with id: ${uploadEntity.id}, status: ${uploadEntity.status}`,
 			);
-			return infoEntity;
+			return uploadEntity;
 		} catch (error) {
-			this.logger.error(`Error creating email upload info with price list: ${error}`);
+			this.logger.error(`Error creating price list upload with price list: ${error}`);
 			return null;
 		}
 	}
@@ -208,7 +208,7 @@ export class FileProcessingService {
 					.join(', ');
 
 				const sql = `
-				UPDATE public.email_upload AS e
+				UPDATE public.price_list_upload_product AS e
 				SET price_with_markup = v.new_price
 				FROM (VALUES ${values}) AS v(id, new_price)
 				WHERE e.id = v.id
@@ -481,10 +481,10 @@ export class FileProcessingService {
 				console.log(e);
 			}
 
-			let infoEntity: EmailUploadInformationEntity | null = null;
+			let uploadEntity: PriceListUploadEntity | null = null;
 			try {
-				// Создаем EmailUploadInformationEntity и связываем с прайслистом и пользователем
-				infoEntity = await this.createEmailUploadInfoWithPriceListAndUser(
+				// Создаем PriceListUploadEntity и связываем с прайслистом и пользователем
+				uploadEntity = await this.createPriceListUploadWithPriceListAndUser(
 					priceListId,
 					userId,
 					fromAddress || `Manual upload by user ${userId}`,
@@ -494,7 +494,7 @@ export class FileProcessingService {
 					jobId,
 				);
 
-				if (!infoEntity) {
+				if (!uploadEntity) {
 					this.logger.debug(
 						`Skipping file ${finalName} - no price list found with id: ${priceListId}`,
 					);
@@ -514,11 +514,11 @@ export class FileProcessingService {
 				// Строим SQL CASE для вычисления price_with_markup на основе формул прайс-листа
 				let priceMarkupCase = 'null';
 				if (
-					infoEntity.pricelist?.autoLoadingFormulas &&
-					infoEntity.pricelist.autoLoadingFormulas.length > 0
+					uploadEntity.pricelist?.autoLoadingFormulas &&
+					uploadEntity.pricelist.autoLoadingFormulas.length > 0
 				) {
 					const caseStatements: string[] = [];
-					for (const formula of infoEntity.pricelist.autoLoadingFormulas) {
+					for (const formula of uploadEntity.pricelist.autoLoadingFormulas) {
 						const parsed = this.parsePriceFormula(formula);
 						if (parsed) {
 							// Преобразуем условие для SQL (заменяем price на b.price)
@@ -535,7 +535,7 @@ export class FileProcessingService {
 					}
 				}
 
-				// SQL-запрос для вставки данных в email_upload с вычислением price_with_markup
+				// SQL-запрос для вставки данных в price_list_upload_product с вычислением price_with_markup
 				const insertSql = `
 			with payload as (
 				select t.brand_code, t.oem_code, t.qty, t.price, t.name
@@ -546,13 +546,13 @@ export class FileProcessingService {
 			batch as (
 				select row_number() over () as idx, brand_code, oem_code, qty, price, name from payload
 			)
-			insert into public.email_upload (qty, price, price_with_markup, name, email_upload_information_id, product_id)
+			insert into public.price_list_upload_product (qty, price, price_with_markup, name, price_list_upload_id, product_id)
 			select distinct on (b.idx)
 				coalesce(floor(b.qty), 0)::bigint,
 				coalesce(b.price, 0::numeric),
 				${priceMarkupCase}, -- price_with_markup вычисляется сразу!
 				b.name,
-				${infoEntity.id},
+				${uploadEntity.id},
 				p.id
 			from batch b
 			left join prdt.brand br on upper(trim(br.code)) = upper(trim(b.brand_code))
@@ -626,10 +626,10 @@ export class FileProcessingService {
 								);
 
 								// ВАЖНО: Обновляем priceWithMarkup для записей из retry
-								if (infoEntity.pricelist) {
+								if (uploadEntity.pricelist) {
 									await this.updatePriceWithMarkup(
 										insertedRetry,
-										infoEntity.pricelist,
+										uploadEntity.pricelist,
 									);
 								}
 
@@ -648,24 +648,24 @@ export class FileProcessingService {
 				const finalChatgptAttempts = usedChatGpt ? chatgptAttempts : null;
 
 				// Обновляем статус на SUCCESS после успешной обработки
-				if (infoEntity) {
+				if (uploadEntity) {
 					try {
 						this.logger.log(
-							`Updating status to SUCCESS for infoEntity id: ${infoEntity.id}, current status: ${infoEntity.status}, chatgptAttempts: ${finalChatgptAttempts}`,
+							`Updating status to SUCCESS for uploadEntity id: ${uploadEntity.id}, current status: ${uploadEntity.status}, chatgptAttempts: ${finalChatgptAttempts}`,
 						);
 
 						// Используем nativeUpdate для гарантированного обновления
 						const updateResult = await this.em.nativeUpdate(
-							'public.email_upload_information',
-							{ id: infoEntity.id },
+							'public.price_list_upload',
+							{ id: uploadEntity.id },
 							{
-								status: EmailUploadStatus.SUCCESS,
+								status: PriceListUploadStatus.SUCCESS,
 								chatgpt_attempts: finalChatgptAttempts,
 							},
 						);
 
 						this.logger.log(
-							`Status updated to SUCCESS for infoEntity id: ${infoEntity.id}, affected rows: ${updateResult}`,
+							`Status updated to SUCCESS for uploadEntity id: ${uploadEntity.id}, affected rows: ${updateResult}`,
 						);
 					} catch (updateErr) {
 						this.logger.error(
@@ -674,7 +674,7 @@ export class FileProcessingService {
 						);
 					}
 				} else {
-					this.logger.warn('infoEntity is null, cannot update status to SUCCESS');
+					this.logger.warn('uploadEntity is null, cannot update status to SUCCESS');
 				}
 
 				return {
@@ -692,21 +692,21 @@ export class FileProcessingService {
 				);
 
 				// Обновляем статус на FAILED при ошибке
-				if (infoEntity) {
+				if (uploadEntity) {
 					try {
 						this.logger.log(
-							`Updating status to FAILED for infoEntity id: ${infoEntity.id}`,
+							`Updating status to FAILED for uploadEntity id: ${uploadEntity.id}`,
 						);
 
 						// Используем nativeUpdate для гарантированного обновления
 						const updateResult = await this.em.nativeUpdate(
-							'public.email_upload_information',
-							{ id: infoEntity.id },
-							{ status: EmailUploadStatus.FAILED },
+							'public.price_list_upload',
+							{ id: uploadEntity.id },
+							{ status: PriceListUploadStatus.FAILED },
 						);
 
 						this.logger.log(
-							`Status updated to FAILED for infoEntity id: ${infoEntity.id}, affected rows: ${updateResult}`,
+							`Status updated to FAILED for uploadEntity id: ${uploadEntity.id}, affected rows: ${updateResult}`,
 						);
 					} catch (updateErr) {
 						this.logger.error(
@@ -714,7 +714,7 @@ export class FileProcessingService {
 						);
 					}
 				} else {
-					this.logger.warn('infoEntity is null, cannot update status to FAILED');
+					this.logger.warn('uploadEntity is null, cannot update status to FAILED');
 				}
 
 				return {

@@ -1,19 +1,19 @@
 import { Entity, ManyToOne, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
-import { EmailUploadEntity } from './email-upload.entity';
-import { EmailUploadStatus } from '../enums/email-upload-status.enum';
+import { PriceListUploadProductEntity } from './price-list-upload-product.entity';
+import { PriceListUploadStatus } from '../enums/price-list-upload-status.enum';
 import { PriceListEntity } from '../pricelist/price-list.entity';
 import { UserEntity } from '../user/user.entity';
 
 @Entity({
 	schema: 'public',
-	tableName: 'email_upload_information',
+	tableName: 'price_list_upload',
 })
-export class EmailUploadInformationEntity {
+export class PriceListUploadEntity {
 	@PrimaryKey()
 	id!: number;
 
-	@OneToMany(() => EmailUploadEntity, emailUpload => emailUpload.emailUploadInformation)
-	emailUpload: EmailUploadEntity[];
+	@OneToMany(() => PriceListUploadProductEntity, product => product.priceListUpload)
+	products: PriceListUploadProductEntity[];
 
 	@Property({ nullable: false })
 	originalRowNumber: number;
@@ -25,11 +25,11 @@ export class EmailUploadInformationEntity {
 	filename: string;
 
 	@Property({
-		columnType: 'email_upload_status',
+		columnType: 'price_list_upload_status',
 		nullable: false,
-		default: EmailUploadStatus.PROCESSING,
+		default: PriceListUploadStatus.PROCESSING,
 	})
-	status: EmailUploadStatus;
+	status: PriceListUploadStatus;
 
 	@Property({ columnType: 'varchar(255)', nullable: true, fieldName: 'job_id' })
 	jobId: string | null;

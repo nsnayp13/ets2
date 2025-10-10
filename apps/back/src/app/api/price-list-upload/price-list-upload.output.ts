@@ -3,7 +3,7 @@ import { PriceListModel } from '../pricelist/model/price-list.model';
 import { UserOutput } from '../users/model/user.output';
 
 @ObjectType()
-export class EmailUploadInformationOutput {
+export class PriceListUploadOutput {
 	@Field(() => Int)
 	id: number;
 

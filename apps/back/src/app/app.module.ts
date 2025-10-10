@@ -39,7 +39,7 @@ import { AuthorSummaryLoaderService } from './services/author-summary-loader.ser
 import { PricelistResolver } from './api/pricelist/pricelist.resolver';
 import { PricelistFileController } from './api/pricelist/pricelist-file.controller';
 import { PricelistFileService } from './api/pricelist/pricelist-file.service';
-import { EmailUploadInformationResolver } from './api/email-upload-information/email-upload-information.resolver';
+import { PriceListUploadResolver } from './api/price-list-upload/price-list-upload.resolver';
 import { PrometheusModule } from './prometheus/prometheus.module';
 import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
 import { CompanyLoader } from './services/company.loader';
@@ -186,7 +186,7 @@ import { CatalogProductResolver } from './api/catalog/catalog-product.resolver';
 		PricelistResolver,
 		PricelistFileController,
 		PricelistFileService,
-		EmailUploadInformationResolver,
+		PriceListUploadResolver,
 		CompanyLoader,
 		UserLoader,
 		AccountLoader,

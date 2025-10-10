@@ -1,12 +1,12 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { ProductEntity } from '../product/product.entity';
-import { EmailUploadInformationEntity } from './email-upload-information.entity';
+import { PriceListUploadEntity } from './price-list-upload.entity';
 
 @Entity({
 	schema: 'public',
-	tableName: 'email_upload',
+	tableName: 'price_list_upload_product',
 })
-export class EmailUploadEntity {
+export class PriceListUploadProductEntity {
 	@PrimaryKey()
 	id!: number;
 
@@ -23,11 +23,11 @@ export class EmailUploadEntity {
 	name: string;
 
 	@ManyToOne({
-		entity: () => EmailUploadInformationEntity,
-		fieldName: 'email_upload_information_id',
+		entity: () => PriceListUploadEntity,
+		fieldName: 'price_list_upload_id',
 		nullable: false,
 	})
-	emailUploadInformation: EmailUploadInformationEntity;
+	priceListUpload: PriceListUploadEntity;
 
 	@ManyToOne({
 		entity: () => ProductEntity,

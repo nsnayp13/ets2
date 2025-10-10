@@ -9,7 +9,7 @@ import { EmailWatcherService } from './email-watcher.service';
 import { FileProcessingService } from './file-processing.service';
 
 @Module({
-	imports: [ServiceModule, BullModule.registerQueue({ name: BULL_QUEUES.EMAIL_ATTACHMENTS })],
+	imports: [ServiceModule, BullModule.registerQueue({ name: BULL_QUEUES.PRICELIST_UPLOADS })],
 	providers: [
 		PricelistFileQueueProcessor,
 		NasFilePreviewService,
@@ -25,4 +25,4 @@ import { FileProcessingService } from './file-processing.service';
 		FileProcessingService,
 	],
 })
-export class EmailAttachmentModule {}
+export class PriceUploadModule {}

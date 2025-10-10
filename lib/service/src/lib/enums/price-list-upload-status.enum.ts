@@ -1,4 +1,4 @@
-export enum EmailUploadStatus {
+export enum PriceListUploadStatus {
 	PROCESSING = 'processing',
 	SUCCESS = 'success',
 	FAILED = 'failed',

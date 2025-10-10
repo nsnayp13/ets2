@@ -4,7 +4,7 @@ import { PriceTypeEntity } from '../testEntity/price-type.entity';
 import { MultiplicitySaleTemplateEntity } from '../testEntity/multiplicity-sale-template.entity';
 import { PartnerEntity } from '../department/partner.entity';
 import { DocumentOnecEntity } from '../entity/document-onec.entity';
-import { EmailUploadInformationEntity } from '../entity/email-upload-information.entity';
+import { PriceListUploadEntity } from '../entity/price-list-upload.entity';
 
 @Entity({ schema: 'prdt', tableName: 'price' })
 export class PriceListEntity {
@@ -117,8 +117,8 @@ export class PriceListEntity {
 	@Property({ columnType: 'boolean', nullable: true, default: false })
 	autoLoadingEnabled?: boolean;
 
-	@OneToMany(() => EmailUploadInformationEntity, emailUpload => emailUpload.pricelist)
-	emailUploads?: EmailUploadInformationEntity[];
+	@OneToMany(() => PriceListUploadEntity, priceListUpload => priceListUpload.pricelist)
+	priceListUploads?: PriceListUploadEntity[];
 
 	// @ManyToOne({
 	//     entity: () => Warehouse, nullable:

@@ -2,10 +2,17 @@ import { Injectable, Logger } from '@nestjs/common';
 import { promises as fs } from 'node:fs';
 import { join as pathJoin, resolve as pathResolve, isAbsolute as pathIsAbsolute } from 'path';
 import { randomUUID } from 'crypto';
-import { BULL_JOBS_EVENTS, CoreConfig } from '@ets/config';
+import { BULL_JOBS_EVENTS, CoreConfig, BULL_QUEUES } from '@ets/config';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { BULL_QUEUES } from '@ets/config';
+import { EntityManager } from '@mikro-orm/postgresql';
+import { CreateRequestContext } from '@mikro-orm/core';
+import {
+	PriceListUploadEntity,
+	PriceListUploadStatus,
+	PriceListEntity,
+	UserEntity,
+} from '@ets/service';
 
 @Injectable()
 export class PricelistFileService {
@@ -13,12 +20,14 @@ export class PricelistFileService {
 
 	constructor(
 		private readonly coreConfig: CoreConfig,
-		@InjectQueue(BULL_QUEUES.EMAIL_ATTACHMENTS) private emailAttachmentsQueue: Queue,
+		private readonly em: EntityManager,
+		@InjectQueue(BULL_QUEUES.PRICELIST_UPLOADS) private pricelistQueue: Queue,
 	) {}
 
+	@CreateRequestContext()
 	async uploadFile(file: any, priceListId: number, userId: number) {
 		try {
-			// Базовая директория: абсолютный FOLDER_NAS или относительный к process.cwd()
+			// 1. Сохраняем файл на диск
 			const baseFolder = this.coreConfig.folderNas;
 			const baseDir = pathIsAbsolute(baseFolder)
 				? baseFolder
@@ -37,32 +46,65 @@ export class PricelistFileService {
 			await fs.writeFile(filePath, file.buffer);
 
 			this.logger.log(
-				`[REST API] File uploaded: ${newFileName} for user ${userId}, priceList ${priceListId}`,
+				`[REST API] File saved: ${newFileName} for user ${userId}, priceList ${priceListId}`,
 			);
 
-			const job = await this.emailAttachmentsQueue.add(
+			// 2. Находим прайс-лист и пользователя
+			const priceList = await this.em.findOne(PriceListEntity, { id: priceListId });
+			if (!priceList) {
+				throw new Error(`PriceList with id ${priceListId} not found`);
+			}
+
+			const user = await this.em.findOne(UserEntity, { id: userId });
+			if (!user) {
+				throw new Error(`User with id ${userId} not found`);
+			}
+
+			// 3. Создаем запись в price_list_upload
+			const upload = new PriceListUploadEntity();
+			upload.filename = file.originalname;
+			upload.fromAddress = `Manual upload by user ${userId}`;
+			upload.originalRowNumber = 0; // Будет обновлено при обработке
+			upload.validRows = null;
+			upload.status = PriceListUploadStatus.PROCESSING;
+			upload.pricelist = priceList;
+			upload.user = user;
+
+			await this.em.persistAndFlush(upload);
+
+			this.logger.log(
+				`[REST API] Created price_list_upload record: id=${upload.id}, filename=${upload.filename}`,
+			);
+
+			// 4. Создаем задачу PROCESS_PRICELIST_FILE с uploadId
+			const job = await this.pricelistQueue.add(
 				BULL_JOBS_EVENTS.PROCESS_PRICELIST_FILE,
 				{
-					filePath,
-					priceListId,
-					userId,
-					originalFilename: file.originalname,
+					uploadId: upload.id,
+					filePath, // Путь к файлу на диске
 				},
-				// {
-				// 	jobId: `rest-uid-${userId}`,
-				// },
+				{
+					jobId: `rest-upload-${upload.id}`,
+				},
 			);
 
-			this.logger.log(`[REST API] job ${job.id}`);
+			this.logger.log(
+				`[REST API] Created PROCESS_PRICELIST_FILE job: ${job.id} for upload ${upload.id}`,
+			);
 
 			return {
 				success: true,
 				message: 'File uploaded successfully',
 				filename: newFileName,
+				uploadId: upload.id,
+				jobId: job.id,
 				filePath: pathJoin(baseFolder, relDir, newFileName),
 			};
 		} catch (error) {
-			this.logger.error(`Failed to upload file: ${error.message}`, error.stack);
+			this.logger.error(
+				`Failed to upload file: ${(error as Error).message}`,
+				(error as Error).stack,
+			);
 			throw error;
 		}
 	}

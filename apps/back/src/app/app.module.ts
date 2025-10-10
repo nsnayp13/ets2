@@ -139,7 +139,7 @@ import { CatalogProductResolver } from './api/catalog/catalog-product.resolver';
 			name: BULL_QUEUES.ONE_S,
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.EMAIL_ATTACHMENTS,
+			name: BULL_QUEUES.PRICELIST_UPLOADS,
 		}),
 		CacheModule.register(),
 	],

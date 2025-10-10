@@ -13,7 +13,7 @@ export class PricelistFileService {
 
 	constructor(
 		private readonly coreConfig: CoreConfig,
-		@InjectQueue(BULL_QUEUES.EMAIL_ATTACHMENTS) private emailAttachmentsQueue: Queue,
+		@InjectQueue(BULL_QUEUES.PRICELIST_UPLOADS) private emailAttachmentsQueue: Queue,
 	) {}
 
 	async uploadFile(file: any, priceListId: number, userId: number) {

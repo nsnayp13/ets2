@@ -86,7 +86,7 @@ export class AppModule {
 			},
 			[MODULE_NAMES.EMAIL_ATTACHMENT]: {
 				class: EmailAttachmentModule,
-				queues: [BULL_QUEUES.EMAIL_ATTACHMENTS],
+				queues: [BULL_QUEUES.PRICELIST_UPLOADS],
 			},
 			[MODULE_NAMES.WORKER_1C]: {
 				class: Worker1cModule,
@@ -122,7 +122,7 @@ export class AppModule {
 					attempts: 3,
 					backoff: { type: 'exponential', delay: 5000 },
 				},
-				[BULL_QUEUES.EMAIL_ATTACHMENTS]: {
+				[BULL_QUEUES.PRICELIST_UPLOADS]: {
 					removeOnComplete: 1000,
 					removeOnFail: 1000,
 					attempts: 3,

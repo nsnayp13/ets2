@@ -12,7 +12,7 @@ import { FileProcessingService } from './file-processing.service';
 @Module({
 	imports: [
 		ServiceModule,
-		BullModule.registerQueue({ name: BULL_QUEUES.EMAIL_ATTACHMENTS }),
+		BullModule.registerQueue({ name: BULL_QUEUES.PRICELIST_UPLOADS }),
 		SharedModule,
 	],
 	providers: [

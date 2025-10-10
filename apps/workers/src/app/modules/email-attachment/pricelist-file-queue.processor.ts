@@ -4,7 +4,7 @@ import { Job } from 'bullmq';
 import { Logger } from '@nestjs/common';
 import { FileProcessingService, FileProcessingOptions } from './file-processing.service';
 
-@Processor(BULL_QUEUES.EMAIL_ATTACHMENTS)
+@Processor(BULL_QUEUES.PRICELIST_UPLOADS)
 export class PricelistFileQueueProcessor extends WorkerHost {
 	private readonly logger = new Logger(PricelistFileQueueProcessor.name);
 

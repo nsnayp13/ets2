@@ -9,7 +9,7 @@ import { ServiceModule } from '@ets/service';
 		ServiceModule,
 		BullModule.registerQueue({ name: BULL_QUEUES.LOYALTY }),
 		BullModule.registerQueue({ name: BULL_QUEUES.OZON }),
-		BullModule.registerQueue({ name: BULL_QUEUES.EMAIL_ATTACHMENTS }),
+		BullModule.registerQueue({ name: BULL_QUEUES.PRICELIST_UPLOADS }),
 	],
 	providers: [CronService],
 	exports: [CronService],

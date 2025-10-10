@@ -31,7 +31,7 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 
 	constructor(
 		private readonly coreConfig: CoreConfig,
-		@InjectQueue(BULL_QUEUES.EMAIL_ATTACHMENTS) private readonly eventsQueue: Queue,
+		@InjectQueue(BULL_QUEUES.PRICELIST_UPLOADS) private readonly eventsQueue: Queue,
 		private readonly em: EntityManager,
 	) {}
 

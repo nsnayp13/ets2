@@ -269,7 +269,7 @@ export class LoyaltyService {
 					departmentId: lo.department_id,
 				},
 				order: {
-					dateCreate: lo.o_date_create,
+					dateCreate: new Date(lo.o_date_create),
 					id: lo.o_id,
 					sumWirksam,
 				},

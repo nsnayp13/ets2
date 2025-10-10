@@ -10,6 +10,7 @@ import {
 	ContractorEntity,
 	Product1cEntity,
 	PriceListEntity,
+	PartnerMapEntity,
 } from '@ets/service';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
@@ -79,6 +80,7 @@ export class Order1cProcessor extends WorkerHost {
 					'items.offer.product.product1c',
 					'items.offer.product.brand.brand1c',
 					'items.offer.priceList.documentOnec',
+					'items.offer.priceList.department',
 					'items.offer.priceList.type',
 				],
 			},
@@ -141,7 +143,7 @@ export class Order1cProcessor extends WorkerHost {
 			.getRepository(PartnerEntity)
 			.findOne(account.department.id, { populate: ['warehouse', 'localPrice'] });
 
-		const items = [];
+		const items: Partial<OdataKA.Document_ЗаказКлиента_Товары_RowType>[] = [];
 
 		loyaltyOrder.map((item: LoyaltyProductOrderEntity, index) => {
 			if (!department.localPrice.onecId) {
@@ -152,20 +154,20 @@ export class Order1cProcessor extends WorkerHost {
 			}
 
 			items.push({
-				LineNumber: index + 1,
+				LineNumber: (index + 1).toString(),
 				ВидЦены_Key: department.localPrice.onecId,
 				ЕТС_АвиаПеревозка: false,
-				Количество: item.qty,
-				КоличествоУпаковок: item.qty,
-				Сумма: item.qty * 1,
-				Цена: 1,
+				Количество: item.qty.toString(),
+				КоличествоУпаковок: item.qty.toString(),
+				Сумма: (item.qty * 1).toString(),
+				Цена: '1',
 				Номенклатура_Key: item.loyaltyProductParam.product.product1c?.idref1c,
 				СтавкаНДС_Key: '41c6271e-ccba-11ee-9457-00155d0a0c11',
 				ВариантОбеспечения: 'НеТребуется',
 				Склад_Key: department.warehouse?.uuid,
-				СуммаСНДС: 1,
+				СуммаСНДС: '1',
 				ЕТС_IDСайта: `site-${item.id}`,
-				ДатаОтгрузки: new Date(),
+				ДатаОтгрузки: new Date().toString(),
 			});
 		});
 
@@ -211,24 +213,33 @@ export class Order1cProcessor extends WorkerHost {
 				ВидЦены_Key = (await this.em.getRepository(PriceListEntity).findOne(420)).onecId;
 			}
 
+			const srokBetweenPartner = await this.em
+				.getRepository(PartnerMapEntity)
+				.findOne({ from: item.offer.priceList.department, to: account.department.id });
+
+			const srok = item.offer.priceList.deliveryDays + (srokBetweenPartner?.srok || 0);
+			const date = new Date();
+			date.setDate(date.getDate() + srok);
+
 			items.push({
-				LineNumber: items.length + 1,
+				LineNumber: (items.length + 1).toString(),
 				ВидЦены_Key: ВидЦены_Key,
 				ЕТС_АвиаПеревозка: item.avia,
-				Количество: item.qty,
-				КоличествоУпаковок: item.qty,
-				Сумма: item.qty * price,
-				Цена: price,
+				Количество: item.qty.toString(),
+				КоличествоУпаковок: item.qty.toString(),
+				Сумма: (item.qty * price).toString(),
+				Цена: price.toString(),
 				Номенклатура_Key: productKey,
-				ЕТС_ПрайсВПути: priceTransferId,
+				ЕТС_ПрайсВПути: priceTransferId.toString(),
 				ЕТС_Guid_Перемещения: item.offer.priceList?.documentOnec?.onecId ?? '',
-				ЕТС_ЗакупочнаяЦена: price,
+				ЕТС_ЗакупочнаяЦена: price.toString(),
 				СтавкаНДС_Key: '41c6271e-ccba-11ee-9457-00155d0a0c11',
 				ВариантОбеспечения: 'НеТребуется',
 				Склад_Key: department.warehouse?.uuid,
-				СуммаСНДС: item.qty * price,
+				СуммаСНДС: (item.qty * price).toString(),
 				ЕТС_IDСайта: `site-${item.id}`,
-				ДатаОтгрузки: new Date(),
+				ДатаОтгрузки: new Date().toString(),
+				СрокПоставки: `${srok}`,
 			});
 
 			this.log(

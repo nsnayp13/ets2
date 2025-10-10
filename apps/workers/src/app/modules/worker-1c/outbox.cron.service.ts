@@ -2,9 +2,13 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { BULL_QUEUES } from '@ets/config';
-import { Cron, CronExpression } from '@nestjs/schedule';
 import { WORKERS_PROCESS_NAMES } from '../../shared/enums/process-names.enum';
 
+/**
+ * @deprecated
+ * Получения данных из 1С теперь по событиям, которые отправляет сама 1С
+ * Схема будет с outbox но outbox будет формироваться в eventController
+ **/
 @Injectable()
 export class OutboxCronService implements OnModuleInit {
 	private readonly logger = new Logger(OutboxCronService.name);
@@ -15,7 +19,7 @@ export class OutboxCronService implements OnModuleInit {
 		this.logger.log('OutboxCronService инициализирован. Кроны активны.');
 	}
 
-	@Cron(CronExpression.EVERY_SECOND)
+	//@Cron(CronExpression.EVERY_SECOND)
 	async getNewOutboxTasks() {
 		const hasPendingJobs = await this.hasPendingJobsForName(
 			WORKERS_PROCESS_NAMES.GET_NEW_TASKS,
@@ -36,7 +40,7 @@ export class OutboxCronService implements OnModuleInit {
 		}
 	}
 
-	@Cron(CronExpression.EVERY_5_SECONDS)
+	//@Cron(CronExpression.EVERY_5_SECONDS)
 	async scheduleSync() {
 		const hasPendingJobs = await this.hasPendingJobsForName(
 			WORKERS_PROCESS_NAMES.ADD_REGISTER_TASKS,

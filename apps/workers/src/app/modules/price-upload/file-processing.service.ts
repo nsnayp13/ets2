@@ -436,14 +436,21 @@ export class FileProcessingService {
 			console.log(`\x1b[32m\x1b[1m  pricelistId: ${uploadEntity.pricelist?.id}\x1b[0m`);
 			console.log(`\x1b[32m\x1b[1m========================================\x1b[0m`);
 
-			// Обновляем запись данными из файла
+			// Обновляем запись данными из файла (используем nativeUpdate для гарантии)
 			uploadEntity.originalRowNumber = originalRowsCount;
 			uploadEntity.validRows = jsonMapped.length;
 
 			try {
-				await this.em.flush();
+				await this.em.nativeUpdate(
+					PriceListUploadEntity,
+					{ id: uploadEntity.id },
+					{
+						originalRowNumber: originalRowsCount,
+						validRows: jsonMapped.length,
+					},
+				);
 				console.log(
-					`\x1b[36m\x1b[1m[PROCESS_FILE] 📝 Updated uploadEntity metadata\x1b[0m`,
+					`\x1b[36m\x1b[1m[PROCESS_FILE] 📝 Updated uploadEntity metadata (originalRows=${originalRowsCount}, validRows=${jsonMapped.length})\x1b[0m`,
 				);
 
 				let matchedRows = 0;

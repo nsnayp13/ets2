@@ -30,4 +30,4 @@ import { FileProcessingService } from './file-processing.service';
 		FileProcessingService,
 	],
 })
-export class EmailAttachmentModule {}
+export class PriceUploadModule {}

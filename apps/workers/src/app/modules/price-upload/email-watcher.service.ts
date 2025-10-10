@@ -70,10 +70,21 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 	@CreateRequestContext()
 	private async findPriceListForAutoLoading(email: string): Promise<PriceListEntity | null> {
 		try {
+			this.logger.debug(`[FIND_PRICELIST] Looking for email: "${email}"`);
+
 			const priceList = await this.em.findOne(PriceListEntity, {
 				autoLoadingEnabled: true,
 				autoLoadingEmail: email,
 			});
+
+			if (priceList) {
+				this.logger.debug(
+					`[FIND_PRICELIST] Found: id=${priceList.id}, name=${priceList.name}`,
+				);
+			} else {
+				this.logger.debug(`[FIND_PRICELIST] Not found for email: "${email}"`);
+			}
+
 			return priceList;
 		} catch (error) {
 			this.logger.error(`Error finding price list for auto loading: ${error}`);
@@ -96,6 +107,9 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 	}
 
 	private start() {
+		// Останавливаем keepalive перед reconnect
+		this.stopKeepalive();
+
 		// Закрыть ранее открытое соединение
 		if (this.imap && this.imap.state !== 'disconnected') {
 			this.imap.end();
@@ -194,7 +208,11 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 				this.logger.warn(`State init failed: ${(e as Error).message}`);
 			}
 			this.startKeepalive();
+
+			// Защита от накопления слушателей при reconnect
+			(this.imap as any).removeAllListeners('mail');
 			this.imap.on('mail', () => this.fetchNew());
+
 			// При старте обработаем непрочитанные
 			this.fetchNew();
 		});
@@ -202,6 +220,11 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 
 	private fetchNew() {
 		if (!this.imap) return;
+		// Проверка что IMAP подключен и аутентифицирован
+		if (this.imap.state !== 'authenticated') {
+			this.logger.debug('Skip fetchNew(): IMAP not authenticated');
+			return;
+		}
 		if (this.isFetching) return;
 		this.isFetching = true;
 		const startUid = this.lastProcessedUid > 0 ? this.lastProcessedUid + 1 : 1;
@@ -210,7 +233,15 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 			`Fetch by UID range: ${startUid}:* (lastProcessedUid=${this.lastProcessedUid})`,
 		);
 		// Получим список UID через search, затем fetch по ним
+		// Timeout на случай зависания search
+		const searchTimeout = setTimeout(() => {
+			this.logger.warn(`IMAP search appears stuck after 60s, resetting isFetching flag`);
+			this.isFetching = false;
+		}, 60_000);
+
 		this.imap.search([['UID', `${startUid}:*`]], (err, results) => {
+			clearTimeout(searchTimeout); // Очищаем timeout в любом случае
+
 			if (err) {
 				this.logger.error(`search error: ${err.message}`);
 				this.isFetching = false;
@@ -238,6 +269,12 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 					`Too many messages in batch (${results.length}), processing only first ${maxMessagesPerBatch}`,
 				);
 			}
+
+			// Timeout на случай зависания fetch
+			const fetchTimeout = setTimeout(() => {
+				this.logger.warn(`IMAP fetch appears stuck after 90s, resetting isFetching flag`);
+				this.isFetching = false;
+			}, 90_000);
 
 			const f = this.imap.fetch(messagesToProcess, {
 				bodies: '',
@@ -381,12 +418,15 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 
 						if (attachmentPaths.length > 0 && uid) {
 							try {
-								this.logger.debug(
-									`Processing UID=${uid} attachmentPaths=${attachmentPaths.length}`,
+								this.logger.log(
+									`[EMAIL WATCHER] Processing UID=${uid} with ${attachmentPaths.length} attachments`,
 								);
 
 								// Извлекаем email адрес для поиска прайс-листа
 								const emailAddress = this.extractEmailAddress(from);
+								this.logger.log(
+									`[EMAIL WATCHER] Extracted email: "${emailAddress}" from "${from}"`,
+								);
 
 								// Ищем прайс-лист с autoLoadingEnabled=true для этого email
 								const priceList =
@@ -397,7 +437,7 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 										`[EMAIL WATCHER] Found price list for auto loading: ${priceList.id} (${priceList.name}) for email: ${emailAddress}`,
 									);
 
-									// Создаем отдельную задачу для каждого файла
+									// Создаем отдельную задачу EMAIL_ATTACHMENT_SAVE для каждого файла
 									for (const attachmentPath of attachmentPaths) {
 										const filePath = pathJoin(
 											baseDir,
@@ -405,21 +445,20 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 										);
 
 										const job = await this.eventsQueue.add(
-											BULL_JOBS_EVENTS.PROCESS_PRICELIST_FILE,
+											BULL_JOBS_EVENTS.EMAIL_ATTACHMENT_SAVE,
 											{
 												filePath,
 												priceListId: priceList.id,
-												userId: null, // Для email загрузки userId = null
 												originalFilename: attachmentPath.originalFilename,
-												fromAddress: emailAddress, // Передаем извлеченный email адрес
+												fromAddress: emailAddress,
 											},
 											{
-												jobId: `email-uid-${uid}`,
+												jobId: `email-save-${uid}-${attachmentPath.originalFilename}`,
 											},
 										);
 
 										this.logger.log(
-											`[EMAIL WATCHER] Queued file processing job: ${job.id} for file: ${attachmentPath.originalFilename}`,
+											`[EMAIL WATCHER] Queued EMAIL_ATTACHMENT_SAVE job: ${job.id} for file: ${attachmentPath.originalFilename}`,
 										);
 									}
 								} else {
@@ -456,6 +495,8 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 				});
 			});
 			f.on('end', () => {
+				clearTimeout(fetchTimeout); // Очищаем timeout при успешном завершении
+
 				const fetchDuration = Date.now() - fetchStartTime;
 				this.logger.debug(
 					`Fetch cycle finished in ${fetchDuration}ms, processed ${messagesToProcess?.length || 0} messages`,
@@ -470,8 +511,14 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 				}
 
 				this.isFetching = false;
+
+				// Автоповтор через минуту для обработки новых писем
+				setTimeout(() => {
+					if (!this.isFetching) this.fetchNew();
+				}, 60_000);
 			});
 			f.on('error', err => {
+				clearTimeout(fetchTimeout); // Очищаем timeout при ошибке fetch
 				const errorMessage = err.message || 'Unknown fetch error';
 				this.logger.error(`fetch error: ${errorMessage}`, err.stack);
 
@@ -502,6 +549,9 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 						}
 					}
 				}
+
+				// Сброс флага в конце обработки ошибки
+				this.isFetching = false;
 			});
 		});
 	}

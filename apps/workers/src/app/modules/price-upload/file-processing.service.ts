@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { EntityManager } from '@mikro-orm/core';
-import { CreateRequestContext } from '@mikro-orm/postgresql';
+import { EntityManager, CreateRequestContext } from '@mikro-orm/core';
 import { promises as fs } from 'node:fs';
 import {
 	join as pathJoin,
@@ -10,14 +9,7 @@ import {
 	extname as pathExtname,
 } from 'path';
 
-import {
-	PriceListUploadStatus,
-	PriceListUploadEntity,
-	PriceListEntity,
-	calculateEmailUploadPriceWithMarkup,
-	parseQuantity,
-	UserEntity,
-} from '@ets/service';
+import { PriceListUploadStatus, PriceListUploadEntity, parseQuantity } from '@ets/service';
 import { NasFilePreviewService } from './nas-file-preview.service';
 import { ChatGptColumnDetectorService, ColumnIndexes } from './chatgpt-column-detector.service';
 
@@ -38,11 +30,9 @@ export interface FileProcessingResult {
 }
 
 export interface FileProcessingOptions {
-	filePath: string;
-	priceListId: number;
-	userId?: number | null;
-	fromAddress?: string;
-	jobId?: string;
+	uploadId: number; // ID записи price_list_upload (обязательно!)
+	uploadEntity?: PriceListUploadEntity; // Опционально передать уже загруженную entity для оптимизации
+	filePath: string; // Путь к файлу для обработки
 }
 
 @Injectable()
@@ -69,58 +59,26 @@ export class FileProcessingService {
 	}
 
 	/**
-	 * Создает PriceListUploadEntity и связывает с прайслистом и пользователем
+	 * Валидирует формулу на безопасность (защита от SQL-инъекций)
+	 * Разрешены только: price, цифры, операторы сравнения, &&, *, точка, пробелы
 	 */
-	private async createPriceListUploadWithPriceListAndUser(
-		priceListId: number,
-		userId: number | null,
-		fromAddress: string,
-		finalName: string,
-		originalRowsCount: number,
-		jsonMapped: any[],
-		jobId: string | undefined,
-	): Promise<PriceListUploadEntity | null> {
-		try {
-			// Ищем прайслист
-			const priceList = await this.em.findOne(PriceListEntity, {
-				id: priceListId,
-			});
-
-			if (!priceList) {
-				this.logger.debug(`No price list found with id: ${priceListId}`);
-				return null;
-			}
-
-			// Ищем пользователя если указан
-			let user: UserEntity | null = null;
-			if (userId) {
-				user = await this.em.findOne(UserEntity, { id: userId });
-			}
-
-			this.logger.log(
-				`Found price list: ${priceList.id} (${priceList.name}) for user: ${userId}`,
-			);
-
-			// Создаем PriceListUploadEntity
-			const uploadEntity = new PriceListUploadEntity();
-			uploadEntity.originalRowNumber = originalRowsCount;
-			uploadEntity.fromAddress = fromAddress;
-			uploadEntity.filename = finalName;
-			uploadEntity.status = PriceListUploadStatus.PROCESSING;
-			uploadEntity.jobId = jobId ?? null;
-			uploadEntity.validRows = jsonMapped.length;
-			uploadEntity.pricelist = priceList;
-			uploadEntity.user = user;
-
-			await this.em.persistAndFlush(uploadEntity);
-			this.logger.log(
-				`Created PriceListUploadEntity with id: ${uploadEntity.id}, status: ${uploadEntity.status}`,
-			);
-			return uploadEntity;
-		} catch (error) {
-			this.logger.error(`Error creating price list upload with price list: ${error}`);
-			return null;
+	private validateFormulaSafety(formula: string): boolean {
+		// Разрешаем только безопасные символы
+		const safePattern = /^[price0-9\s<>=&*.()]+$/i;
+		if (!safePattern.test(formula)) {
+			this.logger.warn(`Invalid formula detected (unsafe characters): ${formula}`);
+			return false;
 		}
+
+		// Запрещаем опасные SQL ключевые слова
+		const dangerousKeywords =
+			/\b(DROP|DELETE|UPDATE|INSERT|CREATE|ALTER|EXEC|EXECUTE|TRUNCATE|;|--)\b/i;
+		if (dangerousKeywords.test(formula)) {
+			this.logger.error(`Dangerous SQL keywords detected in formula: ${formula}`);
+			return false;
+		}
+
+		return true;
 	}
 
 	/**
@@ -131,6 +89,12 @@ export class FileProcessingService {
 	private parsePriceFormula(formula: string): { condition: string; multiplier: number } | null {
 		try {
 			const cleanFormula = formula.trim();
+
+			// Проверяем безопасность формулы
+			if (!this.validateFormulaSafety(cleanFormula)) {
+				this.logger.error(`Formula failed safety validation: ${cleanFormula}`);
+				return null;
+			}
 
 			// Ищем последний && - разделитель между условием и выражением с множителем
 			const lastAndIndex = cleanFormula.lastIndexOf('&&');
@@ -164,100 +128,60 @@ export class FileProcessingService {
 		}
 	}
 
-	/**
-	 * Обновляет поле priceWithMarkup для вставленных записей на основе формул прайс-листа
-	 * @deprecated Теперь price_with_markup вычисляется сразу при INSERT
-	 */
-	private async updatePriceWithMarkup(
-		inserted: Array<{ id: number; price: number }>,
-		pricelist: PriceListEntity,
-	): Promise<void> {
-		try {
-			const startTime = Date.now();
-
-			// Вычисляем priceWithMarkup для всех записей
-			const updates: Array<{ id: number; priceWithMarkup: number }> = [];
-			for (const record of inserted) {
-				const priceWithMarkup = calculateEmailUploadPriceWithMarkup(
-					record.price,
-					pricelist,
-				);
-				if (priceWithMarkup !== null) {
-					updates.push({
-						id: record.id,
-						priceWithMarkup,
-					});
-				}
-			}
-
-			if (updates.length === 0) {
-				this.logger.warn(`[PRICE_UPDATE] No records to update (all prices are null)`);
-				return;
-			}
-
-			// Разбиваем на батчи для больших объемов
-			const BATCH_SIZE = 1000;
-			let totalUpdated = 0;
-
-			for (let offset = 0; offset < updates.length; offset += BATCH_SIZE) {
-				const batch = updates.slice(offset, offset + BATCH_SIZE);
-
-				// Формируем VALUES для UPDATE
-				const values = batch
-					.map(item => `(${item.id}, ${item.priceWithMarkup})`)
-					.join(', ');
-
-				const sql = `
-				UPDATE public.price_list_upload_product AS e
-				SET price_with_markup = v.new_price
-				FROM (VALUES ${values}) AS v(id, new_price)
-				WHERE e.id = v.id
-			`;
-
-				const result = await this.em.getConnection().execute(sql);
-				const batchUpdated = result.affectedRows || 0;
-				totalUpdated += batchUpdated;
-
-				this.logger.debug(
-					`[PRICE_UPDATE] Batch ${Math.floor(offset / BATCH_SIZE) + 1}: updated ${batchUpdated}/${batch.length} records`,
-				);
-			}
-
-			const duration = Date.now() - startTime;
-
-			if (totalUpdated === 0) {
-				this.logger.error(
-					`[PRICE_UPDATE] ❌ FAILED! 0 rows updated out of ${updates.length} (${duration}ms)`,
-				);
-			} else if (totalUpdated < updates.length) {
-				this.logger.warn(
-					`[PRICE_UPDATE] ⚠️ PARTIAL! Updated ${totalUpdated}/${updates.length} records (${duration}ms)`,
-				);
-			} else {
-				this.logger.log(
-					`[PRICE_UPDATE] ✅ SUCCESS! Updated ${totalUpdated} records (${duration}ms)`,
-				);
-			}
-		} catch (error) {
-			this.logger.error(`Error updating priceWithMarkup: ${error}`);
-		}
-	}
-
 	@CreateRequestContext()
 	async processFile(options: FileProcessingOptions): Promise<FileProcessingResult> {
-		const { filePath, priceListId, userId, fromAddress, jobId } = options;
+		const { uploadId, uploadEntity: passedUploadEntity, filePath } = options;
 		const finalName = pathBasename(filePath);
 
-		this.logger.warn(
-			`🚀🚀🚀 [NEW VERSION] Processing file: ${finalName}, priceListId: ${priceListId}, userId: ${userId}`,
+		console.log(
+			`\x1b[35m\x1b[1m\n╔════════════════════════════════════════════════════════════════╗\x1b[0m`,
+		);
+		console.log(`\x1b[35m\x1b[1m║  🚀 STARTING FILE PROCESSING\x1b[0m`);
+		console.log(`\x1b[35m\x1b[1m║  File: ${finalName}\x1b[0m`);
+		console.log(`\x1b[35m\x1b[1m║  uploadId: ${uploadId}\x1b[0m`);
+		console.log(
+			`\x1b[35m\x1b[1m╚════════════════════════════════════════════════════════════════╝\x1b[0m\n`,
 		);
 
 		try {
+			console.log(`\x1b[36m🗄️  Step 1: Getting price_list_upload record...\x1b[0m`);
+
+			// Загружаем uploadEntity если не передан
+			let uploadEntity: PriceListUploadEntity;
+			if (passedUploadEntity) {
+				console.log('[PROCESS_FILE] Using passed uploadEntity (skipping DB fetch)');
+				uploadEntity = passedUploadEntity;
+			} else {
+				uploadEntity = await this.em.findOneOrFail(
+					PriceListUploadEntity,
+					{ id: uploadId },
+					{ populate: ['pricelist', 'user'] },
+				);
+				console.log('[PROCESS_FILE] Loaded uploadEntity from DB');
+			}
+
+			console.log('========================================');
+			console.log(`[PROCESS_FILE] ✅ Found uploadEntity: id=${uploadEntity.id}`);
+			console.log(`  filename: ${uploadEntity.filename}`);
+			console.log(`  pricelistId: ${uploadEntity.pricelist?.id}`);
+			console.log(`  userId: ${uploadEntity.user?.id || 'null'}`);
+			console.log('========================================');
+
+			const priceListId = uploadEntity.pricelist?.id;
+			const userId = uploadEntity.user?.id || null;
+
+			if (!priceListId) {
+				throw new Error(`No pricelist found for upload ${uploadId}`);
+			}
+
+			console.log(`\x1b[36m📄 Step 2: Creating CSV preview...\x1b[0m`);
+
 			// Создаем CSV превью
 			let csvPath = '';
 			try {
 				const uidTag = userId != null ? String(userId).trim() : '';
 				csvPath = await this.nasFilePreviewService.createPreviewCsv(filePath, uidTag);
+				console.log(`\x1b[32m✓ CSV preview created: ${csvPath}\x1b[0m`);
 			} catch (e) {
 				this.logger.debug?.(
 					`CSV preview skipped/failed for ${finalName}: ${(e as Error).message}`,
@@ -276,7 +200,9 @@ export class FileProcessingService {
 				};
 			}
 
+			console.log(`\x1b[36m📖 Step 2: Reading CSV content...\x1b[0m`);
 			const csvContent = await fs.readFile(csvPath, 'utf8');
+			console.log(`\x1b[32m✓ CSV content read: ${csvContent.length} bytes\x1b[0m`);
 			// Попытка строгого сопоставления по заголовкам CSV-превью (с поддержкой алиасов)
 			const normalizeLabel = (s: string): string => {
 				return s
@@ -391,7 +317,9 @@ export class FileProcessingService {
 				usedChatGpt = true;
 			}
 
+			console.log(`\x1b[36m📚 Step 3: Reading all rows from file...\x1b[0m`);
 			const rows = await this.nasFilePreviewService.readAllRows(filePath);
+			console.log(`\x1b[32m✓ Read ${rows.length} rows from file\x1b[0m`);
 			// Количество строк в исходном файле (включая все строки)
 			const originalRowsCount = rows.length;
 			// Оставляем только непустые строки для обработки
@@ -481,33 +409,42 @@ export class FileProcessingService {
 				console.log(e);
 			}
 
-			let uploadEntity: PriceListUploadEntity | null = null;
-			try {
-				// Создаем PriceListUploadEntity и связываем с прайслистом и пользователем
-				uploadEntity = await this.createPriceListUploadWithPriceListAndUser(
-					priceListId,
-					userId,
-					fromAddress || `Manual upload by user ${userId}`,
-					finalName,
-					originalRowsCount,
-					jsonMapped,
-					jobId,
-				);
+			// uploadEntity уже загружен выше (строка 292-303)
 
-				if (!uploadEntity) {
-					this.logger.debug(
-						`Skipping file ${finalName} - no price list found with id: ${priceListId}`,
-					);
-					return {
-						success: false,
-						message: `No price list found with id: ${priceListId}`,
-						originalRows: originalRowsCount,
-						jsonRows: jsonMapped.length,
-						matchedRows: 0,
-						chatgptPrompt,
-						columnIndexes: indexes,
-					};
-				}
+			if (!uploadEntity) {
+				console.log(`\x1b[31m\x1b[1m========================================\x1b[0m`);
+				console.log(
+					`\x1b[31m\x1b[1m[PROCESS_FILE] ❌ PriceListUpload with id ${uploadId} NOT FOUND\x1b[0m`,
+				);
+				console.log(`\x1b[31m\x1b[1m========================================\x1b[0m`);
+				return {
+					success: false,
+					message: `PriceListUpload with id ${uploadId} not found`,
+					originalRows: originalRowsCount,
+					jsonRows: jsonMapped.length,
+					matchedRows: 0,
+					chatgptPrompt,
+					columnIndexes: indexes,
+				};
+			}
+
+			console.log(`\x1b[32m\x1b[1m========================================\x1b[0m`);
+			console.log(
+				`\x1b[32m\x1b[1m[PROCESS_FILE] ✅ Found uploadEntity: id=${uploadEntity.id}\x1b[0m`,
+			);
+			console.log(`\x1b[32m\x1b[1m  filename: ${uploadEntity.filename}\x1b[0m`);
+			console.log(`\x1b[32m\x1b[1m  pricelistId: ${uploadEntity.pricelist?.id}\x1b[0m`);
+			console.log(`\x1b[32m\x1b[1m========================================\x1b[0m`);
+
+			// Обновляем запись данными из файла
+			uploadEntity.originalRowNumber = originalRowsCount;
+			uploadEntity.validRows = jsonMapped.length;
+
+			try {
+				await this.em.flush();
+				console.log(
+					`\x1b[36m\x1b[1m[PROCESS_FILE] 📝 Updated uploadEntity metadata\x1b[0m`,
+				);
 
 				let matchedRows = 0;
 
@@ -521,7 +458,12 @@ export class FileProcessingService {
 					for (const formula of uploadEntity.pricelist.autoLoadingFormulas) {
 						const parsed = this.parsePriceFormula(formula);
 						if (parsed) {
-							// Преобразуем условие для SQL (заменяем price на b.price)
+							// Валидация формулы для защиты от SQL-инъекций
+							if (!this.validateFormulaSafety(parsed.condition)) {
+								this.logger.warn(`Skipping potentially unsafe formula: ${formula}`);
+								continue;
+							}
+							// Преобразуем условие для SQL (заменяем price на b.price, т.к. используем FROM batch b)
 							const sqlCondition = parsed.condition
 								.replace(/price/g, 'b.price')
 								.replace(/&&/g, ' AND ');
@@ -535,48 +477,68 @@ export class FileProcessingService {
 					}
 				}
 
-				// SQL-запрос для вставки данных в price_list_upload_product с вычислением price_with_markup
+				console.log(
+					`\x1b[36m📊 Preparing SQL INSERT for ${mapped.length} records...\x1b[0m`,
+				);
+
+				// SQL-запрос (точная копия старой рабочей версии)
 				const insertSql = `
-			with payload as (
-				select t.brand_code, t.oem_code, t.qty, t.price, t.name
-				from json_to_recordset(?::json) as t(
-					brand_code text, oem_code text, qty numeric, price numeric, name text
+				WITH payload AS (
+					SELECT t.brand_code, t.oem_code, t.qty, t.price, t.name
+					FROM json_to_recordset(?::json) AS t(
+						brand_code text, oem_code text, qty numeric, price numeric, name text
+					)
+				),
+				batch AS (
+					SELECT row_number() OVER () as idx, brand_code, oem_code, qty, price, name
+					FROM payload
 				)
-			),
-			batch as (
-				select row_number() over () as idx, brand_code, oem_code, qty, price, name from payload
-			)
-			insert into public.price_list_upload_product (qty, price, price_with_markup, name, price_list_upload_id, product_id)
-			select distinct on (b.idx)
-				coalesce(floor(b.qty), 0)::bigint,
-				coalesce(b.price, 0::numeric),
-				${priceMarkupCase}, -- price_with_markup вычисляется сразу!
-				b.name,
-				${uploadEntity.id},
-				p.id
-			from batch b
-			left join prdt.brand br on upper(trim(br.code)) = upper(trim(b.brand_code))
-			left join prdt.brand brm on brm.id = coalesce(br.main_id, br.id)
-			left join prdt.product p on (p.brand_id = brm.id or p.brand_id = br.id)
-				and regexp_replace(upper(p.oem), '[^0-9A-ZА-ЯЁ]', '', 'g') = b.oem_code
-			where p.id is not null
-			order by b.idx, p.id
-			returning id, price`;
+				INSERT INTO public.price_list_upload_product (qty, price, price_with_markup, name, price_list_upload_id, product_id)
+				SELECT DISTINCT ON (b.idx)
+					coalesce(floor(b.qty), 0)::bigint,
+					coalesce(b.price, 0::numeric),
+					${priceMarkupCase},
+					b.name,
+					${uploadEntity.id},
+					p.id
+				FROM batch b
+				LEFT JOIN prdt.brand br ON upper(trim(br.code)) = upper(trim(b.brand_code))
+				LEFT JOIN prdt.brand brm ON brm.id = coalesce(br.main_id, br.id)
+				LEFT JOIN prdt.product p ON (p.brand_id = brm.id OR p.brand_id = br.id)
+					AND regexp_replace(upper(p.oem), '[^0-9A-ZА-ЯЁ]', '', 'g') = b.oem_code
+				WHERE p.id IS NOT NULL
+				ORDER BY b.idx, p.id
+				RETURNING id, price;
+			`;
 
 				if (mapped.length > 0) {
+					console.log(
+						`\x1b[33m\x1b[1m⏳ Starting INSERT of ${mapped.length} records (single query, EXACT old version)...\x1b[0m`,
+					);
+
 					const insertStartTime = Date.now();
+					const jsonString = JSON.stringify(mapped);
+					const jsonSizeMB = (jsonString.length / 1024 / 1024).toFixed(2);
+
+					console.log(
+						`\x1b[36m📦 JSON size: ${jsonSizeMB} MB - sending to database...\x1b[0m`,
+					);
+
 					const inserted = (await this.em
 						.getConnection()
-						.execute(insertSql, [JSON.stringify(mapped)])) as Array<{
+						.execute(insertSql, [jsonString])) as Array<{
 						id: number;
 						price: number;
 					}>;
-					matchedRows = inserted.length;
 					const insertDuration = Date.now() - insertStartTime;
 
-					this.logger.log(
-						`[INSERT + PRICE_MARKUP] Inserted ${matchedRows} records with calculated price_with_markup (${insertDuration}ms)`,
+					matchedRows = inserted.length;
+
+					console.log(
+						`\x1b[32m\x1b[1m✓ INSERT completed: ${matchedRows}/${mapped.length} records in ${(insertDuration / 1000).toFixed(1)}s\x1b[0m`,
 					);
+				} else {
+					console.log(`\x1b[33m⚠️  No records to insert (mapped.length = 0)\x1b[0m`);
 				}
 
 				// Если совпадений 0 и индексы пришли от ChatGPT — сделаем до 4 дополнительных попыток
@@ -611,13 +573,11 @@ export class FileProcessingService {
 
 							if (remapped.length === 0) continue;
 
-							const insertedRetry = (await this.em
+							// Используем тот же SQL для retry
+							const retryResult = await this.em
 								.getConnection()
-								.execute(insertSql, [JSON.stringify(remapped)])) as Array<{
-								id: number;
-								price: number;
-							}>;
-							matchedRows = insertedRetry.length;
+								.execute(insertSql, [JSON.stringify(remapped)]);
+							matchedRows = retryResult.rowCount ?? 0;
 
 							if (matchedRows > 0) {
 								indexes = nextIndexes;
@@ -625,13 +585,7 @@ export class FileProcessingService {
 									`ChatGPT retry success on attempt ${attempt} for ${finalName}: ${matchedRows} matches`,
 								);
 
-								// ВАЖНО: Обновляем priceWithMarkup для записей из retry
-								if (uploadEntity.pricelist) {
-									await this.updatePriceWithMarkup(
-										insertedRetry,
-										uploadEntity.pricelist,
-									);
-								}
+								// updatePriceWithMarkup не нужен - price_with_markup вычисляется в SQL
 
 								break;
 							}
@@ -656,11 +610,11 @@ export class FileProcessingService {
 
 						// Используем nativeUpdate для гарантированного обновления
 						const updateResult = await this.em.nativeUpdate(
-							'public.price_list_upload',
+							PriceListUploadEntity,
 							{ id: uploadEntity.id },
 							{
 								status: PriceListUploadStatus.SUCCESS,
-								chatgpt_attempts: finalChatgptAttempts,
+								chatgptAttempts: finalChatgptAttempts,
 							},
 						);
 
@@ -700,7 +654,7 @@ export class FileProcessingService {
 
 						// Используем nativeUpdate для гарантированного обновления
 						const updateResult = await this.em.nativeUpdate(
-							'public.price_list_upload',
+							PriceListUploadEntity,
 							{ id: uploadEntity.id },
 							{ status: PriceListUploadStatus.FAILED },
 						);

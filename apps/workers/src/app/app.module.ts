@@ -22,7 +22,7 @@ import { NotificationModule } from './modules/notification/notification.module';
 import { HitModule } from './modules/hit/hit.module';
 import { CallModule } from './modules/call/call.module';
 import { RealizationModule } from './modules/realization/realization.module';
-import { EmailAttachmentModule } from './modules/email-attachment/email-attachment.module';
+import { PriceUploadModule } from './modules/price-upload/price-upload.module';
 import { SharedModule } from './shared/shared.module';
 import { TelegramModule } from './modules/telegram/telegram.module';
 import { Worker1cModule } from './modules/worker-1c/worker-1c.module';
@@ -84,8 +84,8 @@ export class AppModule {
 				class: RealizationModule,
 				queues: [BULL_QUEUES.REALIZATIONS],
 			},
-			[MODULE_NAMES.EMAIL_ATTACHMENT]: {
-				class: EmailAttachmentModule,
+			[MODULE_NAMES.PRICE_UPLOAD]: {
+				class: PriceUploadModule,
 				queues: [BULL_QUEUES.PRICELIST_UPLOADS],
 			},
 			[MODULE_NAMES.WORKER_1C]: {

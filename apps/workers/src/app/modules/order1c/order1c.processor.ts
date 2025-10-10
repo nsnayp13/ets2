@@ -73,8 +73,9 @@ export class Order1cProcessor extends WorkerHost {
 			{ id: job.data.id },
 			{
 				populate: [
+					'account.branch.warehouse',
 					'account.contractorDefault',
-					'account.clientAccount.client.department',
+					'account.clientAccount.client.department.warehouse',
 					'account.clientAccount.client.company',
 					'account.clientAccount.client.responsible.department.userHead',
 					'items.offer.product.product1c',
@@ -85,8 +86,12 @@ export class Order1cProcessor extends WorkerHost {
 				],
 			},
 		);
-		this.log(`OrderId: ${order.id}`);
-
+		this.log(
+			`OrderId: ${order.id} AccountId: ${order.account?.id} PartnerId: ${order.account?.department?.id} WarehouseId: ${order.account?.department?.warehouse?.id}`,
+		);
+		this.log(
+			`Подразделение ${order.account?.department?.title} Склад: ${order.account?.department?.warehouse?.name}`,
+		);
 		const account = order.account;
 		const user = await this.userService.findUserResponsibleByAccount(account);
 		await this.em.populate(user, ['employeOnec']);
@@ -274,7 +279,9 @@ export class Order1cProcessor extends WorkerHost {
 		this.log(
 			`Контрагент_Key: ${orderOdata.Контрагент_Key}, контрагент ${contractor.id} ${contractor.title} uid1c ${contractor.uid1c}`,
 		);
-		this.log(`Склад_Key: ${orderOdata.Склад_Key}`);
+
+		this.log(`Department ${department.id}`);
+		this.log(`Подразделение_Key: ${department?.uid1c}, Склад_Key: ${orderOdata.Склад_Key}`);
 
 		const send = await this.ka
 			.getRepository<OdataKA.Document_ЗаказКлиента>(ODATA_REPO_KA.Document_ЗаказКлиента)

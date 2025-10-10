@@ -177,7 +177,7 @@ export class Order1cProcessor extends WorkerHost {
 		});
 
 		for await (const item of sortedItems) {
-			let productKey = item.offer.product.product1c?.idref1c;
+			let productKey = item.offer.product?.product1c?.idref1c;
 			if (!productKey || productKey === '') {
 				this.log(`Продукт не найден id: ${item.offer.product.id}`);
 				productKey = await this.createProduct1c(item.offer);
@@ -388,7 +388,7 @@ export class Order1cProcessor extends WorkerHost {
 				},
 				{
 					role: 'user' as const,
-					content: `Очисти это наименование товара и верни только его: "${originalName}"`,
+					content: `Очисти это наименование товара и верни только его без ковычек и комментариев: "${originalName}"`,
 				},
 			];
 
@@ -399,12 +399,16 @@ export class Order1cProcessor extends WorkerHost {
 
 			const result = cleanedName.trim();
 			this.log(`Очищенное наименование: "${result}"`);
-
+			this.telegramQueue.add(BULL_JOBS_TELEGRAM.ORDER_1C_CREATE_FAIL, {
+				userId: 5,
+				content: `Чистим название товара в КА origin:${originalName} , clean: ${result}`,
+			});
 			return result;
 		} catch (error) {
 			this.log(
 				`Ошибка при очистке наименования через ChatGPT: ${error.message}. Используем оригинальное наименование.`,
 			);
+
 			return originalName;
 		}
 	}

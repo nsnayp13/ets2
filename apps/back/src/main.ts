@@ -65,6 +65,9 @@ async function bootstrap() {
 	app.setGlobalPrefix(globalPrefix, {
 		exclude: ['/metrics'],
 	});
+	app.use('/health', (req, res) => {
+		res.json({ status: 'ok', timestamp: new Date().toISOString() });
+	});
 
 	app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
 

@@ -1,1 +1,16 @@
+<!-- DatePicker с режимом просмотра 2 месяцев -->
+<div class="datepicker-container">
+	<p-datepicker
+		[(ngModel)]="selectedDate"
+		[numberOfMonths]="calendarConfig.numberOfMonths"
+		[showIcon]="calendarConfig.showIcon"
+		[showButtonBar]="calendarConfig.showButtonBar"
+		[showTime]="calendarConfig.showTime"
+		[showSeconds]="calendarConfig.showSeconds"
+		[hourFormat]="calendarConfig.hourFormat"
+		[placeholder]="calendarConfig.placeholder"
+		[dateFormat]="calendarConfig.dateFormat"
+	></p-datepicker>
+</div>
+
 <ui-dx-data-grid class="SmallTable" (dgInstance)="onDgInstance($event)"></ui-dx-data-grid>

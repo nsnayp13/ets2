@@ -167,7 +167,7 @@ export class Order1cProcessor extends WorkerHost {
 				Склад_Key: department.warehouse?.uuid,
 				СуммаСНДС: '1',
 				ЕТС_IDСайта: `site-${item.id}`,
-				ДатаОтгрузки: new Date().toISOString(),
+				ДатаОтгрузки: new Date().toString(),
 			});
 		});
 
@@ -238,7 +238,7 @@ export class Order1cProcessor extends WorkerHost {
 				Склад_Key: department.warehouse?.uuid,
 				СуммаСНДС: (item.qty * price).toString(),
 				ЕТС_IDСайта: `site-${item.id}`,
-				ДатаОтгрузки: date.toISOString(),
+				ДатаОтгрузки: new Date().toString(),
 				СрокПоставки: `${srok}`,
 			});
 

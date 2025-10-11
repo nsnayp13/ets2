@@ -706,7 +706,6 @@ type Query {
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!, type: Float): [PartNumberSearchResult!]!
   profile: ProfileModel!
   summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], excludeCompanyIds: [Float!], excludeContractorIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
-  test: TestOutput!
   user(id: Int!): UserOutput
   users(active: Boolean, ids: [Int!], isFake: Boolean): [UserOutput!]!
 }
@@ -791,17 +790,6 @@ enum StockType {
   NO_ONE
   PRODUCT_IN_PARTNER
   PRODUCT_IN_STOCK
-}
-
-type TestNestOutput {
-  median: Int
-  nestId: Int!
-}
-
-type TestOutput {
-  id: Int!
-  median: TestNestOutput
-  nest: TestNestOutput
 }
 
 type UserBaseOutput {

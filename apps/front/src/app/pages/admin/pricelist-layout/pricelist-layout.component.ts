@@ -51,6 +51,19 @@ interface PriceListData {
 		id: number;
 		title: string;
 	};
+	department: {
+		id: number;
+		title: string;
+	};
+	lastUpload: {
+		filename: string;
+		dateCreate: string;
+		status: string;
+		user: {
+			shortName: string;
+		};
+		id: number;
+	} | null;
 	currencyId: string;
 	coef: number;
 	trusted: boolean;
@@ -331,6 +344,22 @@ export class PricelistLayoutComponent implements OnInit {
 						caption: 'partner',
 						datatype: 'string',
 						dataField: 'partner.title',
+					},
+					{
+						caption: 'department',
+						datatype: 'string',
+						dataField: 'department.title',
+					},
+					{
+						caption: 'lastUpload.dateCreate',
+						datatype: 'datetime',
+						dataField: 'lastUpload.dateCreate',
+						format: 'dd.MM.yyyy HH:mm',
+					},
+					{
+						caption: 'lastUpload.status',
+						datatype: 'string',
+						dataField: 'lastUpload.status',
 					},
 					{
 						caption: 'status',

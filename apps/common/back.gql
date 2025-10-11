@@ -518,6 +518,7 @@ type PriceListOutput {
   name: String!
   offersCount: Int
   onecId: String
+  orderSum: String
   priceCode1c: String
   status: String!
   trusted: Boolean

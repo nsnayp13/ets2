@@ -81,6 +81,13 @@ export class PricelistResolver {
 		});
 	}
 
+	@ResolveField(() => String, { nullable: true })
+	async orderSum(@Parent() priceList: PriceListOutput): Promise<string> {
+		return this.priceListUploadDataLoader.orderSum().load({
+			priceListId: priceList.id,
+		});
+	}
+
 	@ResolveField(() => PartnerOutput, { nullable: true })
 	department(@Parent() priceList: PriceListFields): PartnerOutput | null {
 		return priceList.department ?? null;

@@ -613,6 +613,7 @@ export type PriceListOutput = {
   name: Scalars['String']['output'];
   offersCount?: Maybe<Scalars['Int']['output']>;
   onecId?: Maybe<Scalars['String']['output']>;
+  orderSum?: Maybe<Scalars['String']['output']>;
   priceCode1c?: Maybe<Scalars['String']['output']>;
   status: Scalars['String']['output'];
   trusted?: Maybe<Scalars['Boolean']['output']>;

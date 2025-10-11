@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import DataLoader from 'dataloader';
-import { OfferEntity, PriceListUploadEntity } from '@ets/service';
+import { OfferEntity, PriceListUploadEntity, ItemEntity } from '@ets/service';
 import { EntityManager, raw } from '@mikro-orm/postgresql';
 import { PriceListUploadFilterInput } from '../../price-list-upload/price-list-upload-filter.input';
 
@@ -19,11 +19,16 @@ type OffersCountKey = {
 	priceListId: number;
 };
 
+type OrderSumKey = {
+	priceListId: number;
+};
+
 @Injectable()
 export class PriceListUploadDataLoader {
 	private lastUploadLoader: DataLoader<LastUploadKey, PriceListUploadEntity | null>;
 	private uploadsLoader: DataLoader<UploadsKey, PriceListUploadEntity[]>;
 	private offersCountLoader: DataLoader<OffersCountKey, number>;
+	private orderSumLoader: DataLoader<OrderSumKey, string>;
 
 	constructor(private em: EntityManager) {
 		// Создаем лоадеры один раз в конструкторе
@@ -68,6 +73,14 @@ export class PriceListUploadDataLoader {
 				return keys.map(key => counts.get(key.priceListId) || 0);
 			},
 		);
+
+		this.orderSumLoader = new DataLoader<OrderSumKey, string>(async (keys: OrderSumKey[]) => {
+			// Извлекаем все priceListIds
+			const priceListIds = keys.map(key => key.priceListId);
+			const sums = await this.getOrderSum(priceListIds);
+
+			return keys.map(key => sums.get(key.priceListId) || '0');
+		});
 	}
 
 	lastUpload() {
@@ -80,6 +93,10 @@ export class PriceListUploadDataLoader {
 
 	offersCount() {
 		return this.offersCountLoader;
+	}
+
+	orderSum() {
+		return this.orderSumLoader;
 	}
 
 	/**
@@ -210,5 +227,45 @@ export class PriceListUploadDataLoader {
 		});
 
 		return countMap;
+	}
+
+	/**
+	 * Получает сумму заказов для каждого прайслиста
+	 */
+	private async getOrderSum(priceListIds: number[]): Promise<Map<number, string>> {
+		// Используем QueryBuilder для группировки по priceList
+		const qb = this.em.createQueryBuilder(ItemEntity, 'item');
+		const date = new Date();
+		date.setFullYear(date.getFullYear() - 1);
+
+		qb.select(['offer.price_id as priceList', raw('ROUND(SUM(item.price * item.qty)) as sum')])
+			.leftJoin('item.offer', 'offer')
+			.leftJoin('item.order', 'order')
+			.where({
+				'offer.price_id': { $in: priceListIds },
+				'item.order': { $ne: null }, // Только заказы, не корзины
+				order: { dateCreate: { $gte: date } },
+			})
+			.groupBy(['offer.price_id']);
+
+		const results = (await qb.execute()) as Array<{
+			priceList: number;
+			sum: string;
+		}>;
+
+		// Создаем мапу для быстрого поиска
+		const sumMap = new Map<number, string>();
+		results.forEach(result => {
+			sumMap.set(Number(result.priceList), result.sum);
+		});
+
+		// Добавляем 0 для priceListIds, для которых нет результатов
+		priceListIds.forEach(id => {
+			if (!sumMap.has(id)) {
+				sumMap.set(id, '0');
+			}
+		});
+
+		return sumMap;
 	}
 }

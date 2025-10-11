@@ -63,6 +63,8 @@ export const GET_PRICELISTS = gql`
 				}
 				id
 			}
+			orderSum
+			offersCount
 		}
 	}
 `;

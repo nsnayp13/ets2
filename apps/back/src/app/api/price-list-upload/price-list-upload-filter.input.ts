@@ -1,5 +1,6 @@
 import { InputType, Field, Int } from '@nestjs/graphql';
-import { IsNumber, IsOptional } from 'class-validator';
+import { IsNumber, IsOptional, IsString } from 'class-validator';
+import { PriceListUploadStatus } from '@ets/service';
 
 @InputType()
 export class PriceListUploadFilterInput {
@@ -7,4 +8,9 @@ export class PriceListUploadFilterInput {
 	@IsOptional()
 	@IsNumber()
 	priceListId?: number;
+
+	@Field(() => PriceListUploadStatus, { nullable: true })
+	@IsOptional()
+	@IsString()
+	status?: PriceListUploadStatus;
 }

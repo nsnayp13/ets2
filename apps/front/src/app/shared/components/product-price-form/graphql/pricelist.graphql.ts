@@ -13,8 +13,8 @@ export const GET_PRICELIST = gql`
 			priceCode1c
 			updateDays
 			trusted
-			partnerId
-			type
+			departmentId
+			typeId
 			deliveryProb
 			deliveryProbId
 			minSum
@@ -40,12 +40,12 @@ export const GET_PRICELISTS = gql`
 			priceCode1c
 			updateDays
 			trusted
-			partnerId
-			partner {
+			departmentId
+			department {
 				id
 				title
 			}
-			type
+			typeId
 			deliveryProb
 			deliveryProbId
 			minSum
@@ -54,6 +54,15 @@ export const GET_PRICELISTS = gql`
 			autoLoadingEmail
 			autoLoadingEnabled
 			onecId
+			lastUpload {
+				filename
+				dateCreate
+				status
+				user {
+					shortName
+				}
+				id
+			}
 		}
 	}
 `;
@@ -71,8 +80,8 @@ export const CREATE_PRICELIST = gql`
 			priceCode1c
 			updateDays
 			trusted
-			partnerId
-			type
+			departmentId
+			typeId
 			deliveryProb
 			deliveryProbId
 			minSum
@@ -98,8 +107,8 @@ export const UPDATE_PRICELIST = gql`
 			priceCode1c
 			updateDays
 			trusted
-			partnerId
-			type
+			departmentId
+			typeId
 			deliveryProb
 			deliveryProbId
 			minSum
@@ -125,8 +134,8 @@ export const CREATE_PRICELIST_IN_1C = gql`
 			priceCode1c
 			updateDays
 			trusted
-			partnerId
-			type
+			departmentId
+			typeId
 			deliveryProb
 			deliveryProbId
 			minSum

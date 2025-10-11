@@ -1,6 +1,11 @@
-import { ObjectType, Field, Int } from '@nestjs/graphql';
-import { PriceListModel } from '../pricelist/model/price-list.model';
-import { UserOutput } from '../users/model/user.output';
+import { ObjectType, Field, Int, registerEnumType } from '@nestjs/graphql';
+import { UserBaseOutput } from '../users/model/user-base.output';
+import { PriceListUploadStatus } from '@ets/service';
+
+registerEnumType(PriceListUploadStatus, {
+	name: 'status',
+	description: 'status',
+});
 
 @ObjectType()
 export class PriceListUploadOutput {
@@ -16,8 +21,8 @@ export class PriceListUploadOutput {
 	@Field()
 	filename: string;
 
-	@Field()
-	status: string;
+	@Field(() => PriceListUploadStatus)
+	status: PriceListUploadStatus;
 
 	@Field({ nullable: true })
 	jobId?: string | null;
@@ -34,15 +39,15 @@ export class PriceListUploadOutput {
 	@Field()
 	dateUpdate: Date;
 
-	@Field(() => Int, { nullable: true })
-	priceListId?: number | null;
+	// @Field(() => Int, { nullable: true })
+	// priceListId?: number | null;
+	//
+	// @Field(() => Int, { nullable: true })
+	// userId?: number | null;
 
-	@Field(() => Int, { nullable: true })
-	userId?: number | null;
+	// @Field(() => PriceListOutput, { nullable: true })
+	// priceList?: PriceListOutput | null;
 
-	@Field(() => PriceListModel, { nullable: true })
-	priceList?: PriceListModel | null;
-
-	@Field(() => UserOutput, { nullable: true })
-	user?: UserOutput | null;
+	@Field(() => UserBaseOutput, { nullable: true })
+	user?: UserBaseOutput | null;
 }

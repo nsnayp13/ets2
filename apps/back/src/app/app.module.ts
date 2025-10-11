@@ -40,6 +40,9 @@ import { PricelistResolver } from './api/pricelist/pricelist.resolver';
 import { PricelistFileController } from './api/pricelist/pricelist-file.controller';
 import { PricelistFileService } from './api/pricelist/pricelist-file.service';
 import { PriceListUploadResolver } from './api/price-list-upload/price-list-upload.resolver';
+import { PriceListUploadDataLoader } from './api/pricelist/loaders/price-upload.loader';
+import { userDataLoader } from './api/users/loaders/user.loader';
+import { UserOutputMapper } from './api/users/mappers/user-output.mapper';
 import { PrometheusModule } from './prometheus/prometheus.module';
 import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
 import { CompanyLoader } from './services/company.loader';
@@ -62,6 +65,8 @@ import { LeadController } from './api/orders/lead.controller';
 import { UserExtResolver } from './api/users/user-ext.resolver';
 import { CatalogLevelResolver } from './api/catalog/catalog-level.resolver';
 import { CatalogProductResolver } from './api/catalog/catalog-product.resolver';
+import { UserBaseOutputMapper } from './api/users/mappers/user-base-output.mapper';
+import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-upload-output.mapper';
 
 @Module({
 	imports: [
@@ -191,9 +196,14 @@ import { CatalogProductResolver } from './api/catalog/catalog-product.resolver';
 		UserLoader,
 		AccountLoader,
 		ContractorLoader,
+		PriceListUploadDataLoader,
+		userDataLoader,
+		UserOutputMapper,
 		UserExtResolver,
 		CatalogLevelResolver,
 		CatalogProductResolver,
+		UserBaseOutputMapper,
+		PriceListUploadOutputMapper,
 	],
 })
 export class AppModule implements NestModule {

@@ -38,7 +38,7 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		// Добавляем асинхронный валидатор для проверки уникальности названия
 		asyncValidators: [CustomValidators.uniqueName()],
 	}),
-	partner_id: createHasuraConstraintField('Партнер', PARTNERS_CONFIG, {
+	department_id: createHasuraConstraintField('Партнер', PARTNERS_CONFIG, {
 		placeholder: 'Введите название партнера для поиска',
 		required: true,
 		// ✅ Пример: автоматически устанавливаем дни доставки для определенных партнеров
@@ -164,7 +164,7 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		maxFractionDigits: 2, // Максимум 2 знака после запятой
 		useGrouping: false, // Без разделителей тысяч
 	}),
-	type: createHasuraConstraintField('Тип', PRICE_TYPES_CONFIG, {
+	type_id: createHasuraConstraintField('Тип', PRICE_TYPES_CONFIG, {
 		placeholder: 'Выберите тип цены',
 		required: true,
 	}),

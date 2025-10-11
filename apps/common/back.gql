@@ -219,27 +219,6 @@ type ContractorOutput {
   title: String
 }
 
-input CreatePricelistDto {
-  autoLoadingEmail: String
-  autoLoadingEnabled: Boolean
-  autoLoadingFormulas: [String!]
-  coef: Float!
-  currencyId: String!
-  deliveryDays: Int!
-  deliveryProb: Int
-  deliveryProbId: Int
-  minSum: String
-  multiplicitySaleTemplateId: Int!
-  name: String!
-  onecId: String
-  partnerId: Int!
-  priceCode1c: String
-  status: String!
-  trusted: Boolean
-  type: Int!
-  updateDays: Int
-}
-
 type CustomerModel {
   clientAccount: ClientAccountModel
   email: String
@@ -353,12 +332,12 @@ type Mutation {
   basketRemoveItem(basketId: Float!, offerId: Float!): Boolean!
   basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): ItemModel!
   createBasket(title: String!, visible: Boolean!): BasketModel!
-  createPricelist(input: CreatePricelistDto!): PriceListModel!
-  createPricelistIn1C(id: Int!): PriceListModel!
+  createPricelist(input: PricelistCreateInput!): PriceListOutput!
+  createPricelistIn1C(id: Int!): PriceListOutput!
   createUser(input: UserCreateInput!): UserOutput!
   deleteUser(id: Int!): Boolean!
   orderCreate(basketId: Float!, comment: String): Order!
-  updatePricelist(input: UpdatePricelistDto!): PriceListModel!
+  updatePricelist(input: PriceListUpdateInput!): PriceListOutput!
   updateUser(input: UserUpdateInput!): UserOutput!
 }
 
@@ -519,7 +498,7 @@ type PartnerOutput {
   workTime: String
 }
 
-type PriceListModel {
+type PriceListOutput {
   autoLoadingEmail: String
   autoLoadingEnabled: Boolean
   autoLoadingFormulas: [String!]
@@ -529,25 +508,50 @@ type PriceListModel {
   deliveryDays: Int
   deliveryProb: Int
   deliveryProbId: Int
+  department: PartnerOutput
+  departmentId: Int!
   id: Int!
+  lastUpload(filter: PriceListUploadFilterInput): PriceListUploadOutput
   minSum: String
   multiplicitySaleTemplate: MultiplicitySaleTemplateOutput
   multiplicitySaleTemplateId: Int!
   name: String!
   onecId: String
-  partner: PartnerOutput
-  partnerId: Int!
   priceCode1c: String
   status: String!
   trusted: Boolean
-  type: Int!
-  typeEntity: PriceTypeOutput
+  type: PriceTypeOutput
+  typeId: Int!
+  updateDays: Int
+  uploads(filter: PriceListUploadFilterInput): [PriceListUploadOutput!]
+}
+
+input PriceListUpdateInput {
+  autoLoadingEmail: String
+  autoLoadingEnabled: Boolean
+  autoLoadingFormulas: [String!]
+  coef: Float
+  currencyId: String
+  deliveryDays: Int
+  deliveryProb: Int
+  deliveryProbId: Int
+  departmentId: Int
+  id: Int!
+  minSum: String
+  multiplicitySaleTemplateId: Int
+  name: String
+  onecId: String
+  priceCode1c: String
+  status: String
+  trusted: Boolean
+  typeId: Int
   updateDays: Int
 }
 
 input PriceListUploadFilterInput {
   """Filter by price list ID"""
   priceListId: Int
+  status: status
 }
 
 type PriceListUploadOutput {
@@ -559,17 +563,35 @@ type PriceListUploadOutput {
   id: Int!
   jobId: String
   originalRowNumber: Int!
-  priceList: PriceListModel
-  priceListId: Int
-  status: String!
-  user: UserOutput
-  userId: Int
+  status: status!
+  user: UserBaseOutput
   validRows: Int
 }
 
 type PriceTypeOutput {
   id: Int!
   name: String
+}
+
+input PricelistCreateInput {
+  autoLoadingEmail: String
+  autoLoadingEnabled: Boolean
+  autoLoadingFormulas: [String!]
+  coef: Float!
+  currencyId: String!
+  deliveryDays: Int!
+  deliveryProb: Int
+  deliveryProbId: Int
+  departmentId: Int!
+  minSum: String
+  multiplicitySaleTemplateId: Int!
+  name: String!
+  onecId: String
+  priceCode1c: String
+  status: String!
+  trusted: Boolean
+  typeId: Int!
+  updateDays: Int
 }
 
 type ProductBase {
@@ -675,8 +697,8 @@ type Query {
 
   """Get price list uploads with optional filtering"""
   priceListUploads(filter: PriceListUploadFilterInput): [PriceListUploadOutput!]!
-  pricelist(id: Int!): PriceListModel!
-  pricelists: [PriceListModel!]!
+  pricelist(id: Int!): PriceListOutput!
+  pricelists: [PriceListOutput!]!
   productHitHistory: [ProductHitHistory!]!
   productHitHistoryByUser: [ProductHitHistory!]!
   productOffer(basketId: Float, hitId: Float!, productId: Float!): ProductOffer!
@@ -684,6 +706,7 @@ type Query {
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!, type: Float): [PartNumberSearchResult!]!
   profile: ProfileModel!
   summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], excludeCompanyIds: [Float!], excludeContractorIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
+  test: TestOutput!
   user(id: Int!): UserOutput
   users(active: Boolean, ids: [Int!], isFake: Boolean): [UserOutput!]!
 }
@@ -770,26 +793,24 @@ enum StockType {
   PRODUCT_IN_STOCK
 }
 
-input UpdatePricelistDto {
-  autoLoadingEmail: String
-  autoLoadingEnabled: Boolean
-  autoLoadingFormulas: [String!]
-  coef: Float
-  currencyId: String
-  deliveryDays: Int
-  deliveryProb: Int
-  deliveryProbId: Int
+type TestNestOutput {
+  median: Int
+  nestId: Int!
+}
+
+type TestOutput {
   id: Int!
-  minSum: String
-  multiplicitySaleTemplateId: Int
+  median: TestNestOutput
+  nest: TestNestOutput
+}
+
+type UserBaseOutput {
+  active: Boolean
+  email: String
+  id: Int!
+  lastName: String
   name: String
-  onecId: String
-  partnerId: Int
-  priceCode1c: String
-  status: String
-  trusted: Boolean
-  type: Int
-  updateDays: Int
+  shortName: String
 }
 
 input UserCreateInput {
@@ -821,14 +842,14 @@ type UserExtOutput {
 }
 
 type UserOutput {
-  active: Boolean!
+  active: Boolean
   customerId: Int
   department: DepartmentOutput
   departmentId: Int
   email: String
   id: Int!
   lastName: String
-  name: String!
+  name: String
   partner: PartnerOutput
   partnerId: Int
   phoneWork: String
@@ -870,4 +891,11 @@ type WarehouseOrderReportFlatModel {
   qtyWeight: Int!
   warehouseName: String!
   weight: Int!
+}
+
+"""status"""
+enum status {
+  FAILED
+  PROCESSING
+  SUCCESS
 }

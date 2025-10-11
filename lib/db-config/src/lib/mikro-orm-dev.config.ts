@@ -13,7 +13,7 @@ export class DatabaseConfig {
 	host: string = this.configService.get<string>('CFG_DB_HOST') ?? '';
 
 	@IsNumber()
-	port: number = Number(this.configService.get<string>('CFG_DB_PORT') ?? '');
+	port = Number(this.configService.get<string>('CFG_DB_PORT') ?? '');
 
 	@IsNotEmpty()
 	username: string = this.configService.get<string>('CFG_DB_USERNAME') ?? '';
@@ -42,7 +42,7 @@ export class DatabaseConfig {
 			timezone: '+03:00',
 			pool: {
 				min: 0,
-				max: 100,
+				max: 10,
 			},
 			metadataProvider: ReflectMetadataProvider,
 			debug: this.configService.get<string>('NODE_ENV') === 'development',

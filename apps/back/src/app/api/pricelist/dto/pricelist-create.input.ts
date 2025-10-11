@@ -1,50 +1,49 @@
 import { Field, InputType, Float, Int } from '@nestjs/graphql';
 import { IsString, IsNumber, Min, IsOptional, IsBoolean, IsArray, IsEmail } from 'class-validator';
-import { PriceListUpdateType } from '@ets/service';
+import { PriceListCreateType } from '@ets/service';
 
 @InputType()
-export class UpdatePricelistDto implements PriceListUpdateType {
+export class PricelistCreateInput implements PriceListCreateType {
+	@Field(() => String)
+	@IsString()
+	name!: string;
+
+	@Field(() => Float)
+	@IsNumber()
+	@Min(0)
+	coef!: number;
+
 	@Field(() => Int)
 	@IsNumber()
-	id!: number;
+	@Min(0)
+	deliveryDays!: number;
 
-	@Field(() => String, { nullable: true })
-	@IsOptional()
+	@Field(() => Int)
+	@IsNumber()
+	departmentId!: number;
+
+	@Field(() => String)
 	@IsString()
-	name?: string;
+	status!: string;
 
-	@Field(() => Float, { nullable: true })
-	@IsOptional()
+	@Field(() => String)
+	@IsString()
+	currencyId!: string;
+
+	@Field(() => Int)
 	@IsNumber()
-	@Min(0)
-	coef?: number;
+	typeId!: number;
 
-	@Field(() => Int, { nullable: true })
-	@IsOptional()
+	@Field(() => Int)
 	@IsNumber()
-	@Min(0)
-	deliveryDays?: number;
+	multiplicitySaleTemplateId!: number;
 
-	@Field(() => Int, { nullable: true })
-	@IsOptional()
-	@IsNumber()
-	partnerId?: number;
-
+	// Опциональные поля
 	@Field(() => Int, { nullable: true })
 	@IsOptional()
 	@IsNumber()
 	@Min(0)
 	updateDays?: number;
-
-	@Field(() => String, { nullable: true })
-	@IsOptional()
-	@IsString()
-	status?: string;
-
-	@Field(() => String, { nullable: true })
-	@IsOptional()
-	@IsString()
-	currencyId?: string;
 
 	@Field(() => String, { nullable: true })
 	@IsOptional()
@@ -55,11 +54,6 @@ export class UpdatePricelistDto implements PriceListUpdateType {
 	@IsOptional()
 	@IsBoolean()
 	trusted?: boolean;
-
-	@Field(() => Int, { nullable: true })
-	@IsOptional()
-	@IsNumber()
-	type?: number;
 
 	@Field(() => Int, { nullable: true })
 	@IsOptional()
@@ -75,11 +69,6 @@ export class UpdatePricelistDto implements PriceListUpdateType {
 	@IsOptional()
 	@IsString()
 	minSum?: string;
-
-	@Field(() => Int, { nullable: true })
-	@IsOptional()
-	@IsNumber()
-	multiplicitySaleTemplateId?: number;
 
 	// Auto loading поля
 	@Field(() => [String], { nullable: true })

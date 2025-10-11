@@ -19,8 +19,8 @@ export const ResolveFields = createParamDecorator((data: unknown, context: Execu
  * Типизированная версия декоратора ResolveFields
  * @param type - тип объекта, ключи которого нужно получить
  */
-export const ResolveFieldsTyped = <T>() =>
-	createParamDecorator((data: unknown, context: ExecutionContext): (keyof T)[] => {
+export function ResolveFieldsTyped<T>(): ParameterDecorator {
+	return createParamDecorator((data: unknown, context: ExecutionContext): (keyof T)[] => {
 		const ctx = GqlExecutionContext.create(context);
 		const info = ctx.getInfo<GraphQLResolveInfo>();
 
@@ -31,7 +31,8 @@ export const ResolveFieldsTyped = <T>() =>
 			.map(selection => selection.name.value);
 
 		return requestedFields as (keyof T)[];
-	});
+	})();
+}
 
 /**
  * Декоратор для проверки наличия конкретного поля в запросе
@@ -47,3 +48,5 @@ export const HasField = (fieldName: string) =>
 			selection => selection.kind === 'Field' && selection.name.value === fieldName,
 		);
 	});
+
+export type FieldsOf<T> = (keyof T)[];

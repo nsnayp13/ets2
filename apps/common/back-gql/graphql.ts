@@ -247,27 +247,6 @@ export type ContractorOutput = {
   title?: Maybe<Scalars['String']['output']>;
 };
 
-export type CreatePricelistDto = {
-  autoLoadingEmail?: InputMaybe<Scalars['String']['input']>;
-  autoLoadingEnabled?: InputMaybe<Scalars['Boolean']['input']>;
-  autoLoadingFormulas?: InputMaybe<Array<Scalars['String']['input']>>;
-  coef: Scalars['Float']['input'];
-  currencyId: Scalars['String']['input'];
-  deliveryDays: Scalars['Int']['input'];
-  deliveryProb?: InputMaybe<Scalars['Int']['input']>;
-  deliveryProbId?: InputMaybe<Scalars['Int']['input']>;
-  minSum?: InputMaybe<Scalars['String']['input']>;
-  multiplicitySaleTemplateId: Scalars['Int']['input'];
-  name: Scalars['String']['input'];
-  onecId?: InputMaybe<Scalars['String']['input']>;
-  partnerId: Scalars['Int']['input'];
-  priceCode1c?: InputMaybe<Scalars['String']['input']>;
-  status: Scalars['String']['input'];
-  trusted?: InputMaybe<Scalars['Boolean']['input']>;
-  type: Scalars['Int']['input'];
-  updateDays?: InputMaybe<Scalars['Int']['input']>;
-};
-
 export type CustomerModel = {
   __typename?: 'CustomerModel';
   clientAccount?: Maybe<ClientAccountModel>;
@@ -387,12 +366,12 @@ export type Mutation = {
   basketRemoveItem: Scalars['Boolean']['output'];
   basketUpdateItem: ItemModel;
   createBasket: BasketModel;
-  createPricelist: PriceListModel;
-  createPricelistIn1C: PriceListModel;
+  createPricelist: PriceListOutput;
+  createPricelistIn1C: PriceListOutput;
   createUser: UserOutput;
   deleteUser: Scalars['Boolean']['output'];
   orderCreate: Order;
-  updatePricelist: PriceListModel;
+  updatePricelist: PriceListOutput;
   updateUser: UserOutput;
 };
 
@@ -440,7 +419,7 @@ export type MutationCreateBasketArgs = {
 
 
 export type MutationCreatePricelistArgs = {
-  input: CreatePricelistDto;
+  input: PricelistCreateInput;
 };
 
 
@@ -466,7 +445,7 @@ export type MutationOrderCreateArgs = {
 
 
 export type MutationUpdatePricelistArgs = {
-  input: UpdatePricelistDto;
+  input: PriceListUpdateInput;
 };
 
 
@@ -613,8 +592,8 @@ export type PartnerOutput = {
   workTime?: Maybe<Scalars['String']['output']>;
 };
 
-export type PriceListModel = {
-  __typename?: 'PriceListModel';
+export type PriceListOutput = {
+  __typename?: 'PriceListOutput';
   autoLoadingEmail?: Maybe<Scalars['String']['output']>;
   autoLoadingEnabled?: Maybe<Scalars['Boolean']['output']>;
   autoLoadingFormulas?: Maybe<Array<Scalars['String']['output']>>;
@@ -624,25 +603,60 @@ export type PriceListModel = {
   deliveryDays?: Maybe<Scalars['Int']['output']>;
   deliveryProb?: Maybe<Scalars['Int']['output']>;
   deliveryProbId?: Maybe<Scalars['Int']['output']>;
+  department?: Maybe<PartnerOutput>;
+  departmentId: Scalars['Int']['output'];
   id: Scalars['Int']['output'];
+  lastUpload?: Maybe<PriceListUploadOutput>;
   minSum?: Maybe<Scalars['String']['output']>;
   multiplicitySaleTemplate?: Maybe<MultiplicitySaleTemplateOutput>;
   multiplicitySaleTemplateId: Scalars['Int']['output'];
   name: Scalars['String']['output'];
   onecId?: Maybe<Scalars['String']['output']>;
-  partner?: Maybe<PartnerOutput>;
-  partnerId: Scalars['Int']['output'];
   priceCode1c?: Maybe<Scalars['String']['output']>;
   status: Scalars['String']['output'];
   trusted?: Maybe<Scalars['Boolean']['output']>;
-  type: Scalars['Int']['output'];
-  typeEntity?: Maybe<PriceTypeOutput>;
+  type?: Maybe<PriceTypeOutput>;
+  typeId: Scalars['Int']['output'];
   updateDays?: Maybe<Scalars['Int']['output']>;
+  uploads?: Maybe<Array<PriceListUploadOutput>>;
+};
+
+
+export type PriceListOutputLastUploadArgs = {
+  filter?: InputMaybe<PriceListUploadFilterInput>;
+};
+
+
+export type PriceListOutputUploadsArgs = {
+  filter?: InputMaybe<PriceListUploadFilterInput>;
+};
+
+export type PriceListUpdateInput = {
+  autoLoadingEmail?: InputMaybe<Scalars['String']['input']>;
+  autoLoadingEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  autoLoadingFormulas?: InputMaybe<Array<Scalars['String']['input']>>;
+  coef?: InputMaybe<Scalars['Float']['input']>;
+  currencyId?: InputMaybe<Scalars['String']['input']>;
+  deliveryDays?: InputMaybe<Scalars['Int']['input']>;
+  deliveryProb?: InputMaybe<Scalars['Int']['input']>;
+  deliveryProbId?: InputMaybe<Scalars['Int']['input']>;
+  departmentId?: InputMaybe<Scalars['Int']['input']>;
+  id: Scalars['Int']['input'];
+  minSum?: InputMaybe<Scalars['String']['input']>;
+  multiplicitySaleTemplateId?: InputMaybe<Scalars['Int']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  onecId?: InputMaybe<Scalars['String']['input']>;
+  priceCode1c?: InputMaybe<Scalars['String']['input']>;
+  status?: InputMaybe<Scalars['String']['input']>;
+  trusted?: InputMaybe<Scalars['Boolean']['input']>;
+  typeId?: InputMaybe<Scalars['Int']['input']>;
+  updateDays?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type PriceListUploadFilterInput = {
   /** Filter by price list ID */
   priceListId?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<Status>;
 };
 
 export type PriceListUploadOutput = {
@@ -655,11 +669,8 @@ export type PriceListUploadOutput = {
   id: Scalars['Int']['output'];
   jobId?: Maybe<Scalars['String']['output']>;
   originalRowNumber: Scalars['Int']['output'];
-  priceList?: Maybe<PriceListModel>;
-  priceListId?: Maybe<Scalars['Int']['output']>;
-  status: Scalars['String']['output'];
-  user?: Maybe<UserOutput>;
-  userId?: Maybe<Scalars['Int']['output']>;
+  status: Status;
+  user?: Maybe<UserBaseOutput>;
   validRows?: Maybe<Scalars['Int']['output']>;
 };
 
@@ -667,6 +678,27 @@ export type PriceTypeOutput = {
   __typename?: 'PriceTypeOutput';
   id: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
+};
+
+export type PricelistCreateInput = {
+  autoLoadingEmail?: InputMaybe<Scalars['String']['input']>;
+  autoLoadingEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  autoLoadingFormulas?: InputMaybe<Array<Scalars['String']['input']>>;
+  coef: Scalars['Float']['input'];
+  currencyId: Scalars['String']['input'];
+  deliveryDays: Scalars['Int']['input'];
+  deliveryProb?: InputMaybe<Scalars['Int']['input']>;
+  deliveryProbId?: InputMaybe<Scalars['Int']['input']>;
+  departmentId: Scalars['Int']['input'];
+  minSum?: InputMaybe<Scalars['String']['input']>;
+  multiplicitySaleTemplateId: Scalars['Int']['input'];
+  name: Scalars['String']['input'];
+  onecId?: InputMaybe<Scalars['String']['input']>;
+  priceCode1c?: InputMaybe<Scalars['String']['input']>;
+  status: Scalars['String']['input'];
+  trusted?: InputMaybe<Scalars['Boolean']['input']>;
+  typeId: Scalars['Int']['input'];
+  updateDays?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type ProductBase = {
@@ -780,8 +812,8 @@ export type Query = {
   partners: Array<PartnerOutput>;
   /** Get price list uploads with optional filtering */
   priceListUploads: Array<PriceListUploadOutput>;
-  pricelist: PriceListModel;
-  pricelists: Array<PriceListModel>;
+  pricelist: PriceListOutput;
+  pricelists: Array<PriceListOutput>;
   productHitHistory: Array<ProductHitHistory>;
   productHitHistoryByUser: Array<ProductHitHistory>;
   productOffer: ProductOffer;
@@ -789,6 +821,7 @@ export type Query = {
   productSearchByPartNumbers: Array<PartNumberSearchResult>;
   profile: ProfileModel;
   summary: Array<SaleSummary>;
+  test: TestOutput;
   user?: Maybe<UserOutput>;
   users: Array<UserOutput>;
 };
@@ -1021,26 +1054,27 @@ export enum StockType {
   ProductInStock = 'PRODUCT_IN_STOCK'
 }
 
-export type UpdatePricelistDto = {
-  autoLoadingEmail?: InputMaybe<Scalars['String']['input']>;
-  autoLoadingEnabled?: InputMaybe<Scalars['Boolean']['input']>;
-  autoLoadingFormulas?: InputMaybe<Array<Scalars['String']['input']>>;
-  coef?: InputMaybe<Scalars['Float']['input']>;
-  currencyId?: InputMaybe<Scalars['String']['input']>;
-  deliveryDays?: InputMaybe<Scalars['Int']['input']>;
-  deliveryProb?: InputMaybe<Scalars['Int']['input']>;
-  deliveryProbId?: InputMaybe<Scalars['Int']['input']>;
-  id: Scalars['Int']['input'];
-  minSum?: InputMaybe<Scalars['String']['input']>;
-  multiplicitySaleTemplateId?: InputMaybe<Scalars['Int']['input']>;
-  name?: InputMaybe<Scalars['String']['input']>;
-  onecId?: InputMaybe<Scalars['String']['input']>;
-  partnerId?: InputMaybe<Scalars['Int']['input']>;
-  priceCode1c?: InputMaybe<Scalars['String']['input']>;
-  status?: InputMaybe<Scalars['String']['input']>;
-  trusted?: InputMaybe<Scalars['Boolean']['input']>;
-  type?: InputMaybe<Scalars['Int']['input']>;
-  updateDays?: InputMaybe<Scalars['Int']['input']>;
+export type TestNestOutput = {
+  __typename?: 'TestNestOutput';
+  median?: Maybe<Scalars['Int']['output']>;
+  nestId: Scalars['Int']['output'];
+};
+
+export type TestOutput = {
+  __typename?: 'TestOutput';
+  id: Scalars['Int']['output'];
+  median?: Maybe<TestNestOutput>;
+  nest?: Maybe<TestNestOutput>;
+};
+
+export type UserBaseOutput = {
+  __typename?: 'UserBaseOutput';
+  active?: Maybe<Scalars['Boolean']['output']>;
+  email?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  lastName?: Maybe<Scalars['String']['output']>;
+  name?: Maybe<Scalars['String']['output']>;
+  shortName?: Maybe<Scalars['String']['output']>;
 };
 
 export type UserCreateInput = {
@@ -1074,14 +1108,14 @@ export type UserExtOutput = {
 
 export type UserOutput = {
   __typename?: 'UserOutput';
-  active: Scalars['Boolean']['output'];
+  active?: Maybe<Scalars['Boolean']['output']>;
   customerId?: Maybe<Scalars['Int']['output']>;
   department?: Maybe<DepartmentOutput>;
   departmentId?: Maybe<Scalars['Int']['output']>;
   email?: Maybe<Scalars['String']['output']>;
   id: Scalars['Int']['output'];
   lastName?: Maybe<Scalars['String']['output']>;
-  name: Scalars['String']['output'];
+  name?: Maybe<Scalars['String']['output']>;
   partner?: Maybe<PartnerOutput>;
   partnerId?: Maybe<Scalars['Int']['output']>;
   phoneWork?: Maybe<Scalars['String']['output']>;
@@ -1125,3 +1159,10 @@ export type WarehouseOrderReportFlatModel = {
   warehouseName: Scalars['String']['output'];
   weight: Scalars['Int']['output'];
 };
+
+/** status */
+export enum Status {
+  Failed = 'FAILED',
+  Processing = 'PROCESSING',
+  Success = 'SUCCESS'
+}

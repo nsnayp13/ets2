@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import DataLoader from 'dataloader';
-import { PriceListUploadEntity } from '@ets/service';
-import { EntityManager } from '@mikro-orm/postgresql';
+import { OfferEntity, PriceListUploadEntity } from '@ets/service';
+import { EntityManager, raw } from '@mikro-orm/postgresql';
 import { PriceListUploadFilterInput } from '../../price-list-upload/price-list-upload-filter.input';
 
 // Тип для составного ключа DataLoader
@@ -15,10 +15,15 @@ type UploadsKey = {
 	filter?: PriceListUploadFilterInput | null;
 };
 
+type OffersCountKey = {
+	priceListId: number;
+};
+
 @Injectable()
 export class PriceListUploadDataLoader {
 	private lastUploadLoader: DataLoader<LastUploadKey, PriceListUploadEntity | null>;
 	private uploadsLoader: DataLoader<UploadsKey, PriceListUploadEntity[]>;
+	private offersCountLoader: DataLoader<OffersCountKey, number>;
 
 	constructor(private em: EntityManager) {
 		// Создаем лоадеры один раз в конструкторе
@@ -53,6 +58,16 @@ export class PriceListUploadDataLoader {
 				return keys.map(key => uploads.get(key.priceListId) || []);
 			},
 		);
+
+		this.offersCountLoader = new DataLoader<OffersCountKey, number>(
+			async (keys: OffersCountKey[]) => {
+				// Извлекаем все priceListIds
+				const priceListIds = keys.map(key => key.priceListId);
+				const counts = await this.getOfferCount(priceListIds);
+
+				return keys.map(key => counts.get(key.priceListId) || 0);
+			},
+		);
 	}
 
 	lastUpload() {
@@ -61,6 +76,10 @@ export class PriceListUploadDataLoader {
 
 	uploads() {
 		return this.uploadsLoader;
+	}
+
+	offersCount() {
+		return this.offersCountLoader;
 	}
 
 	/**
@@ -155,5 +174,41 @@ export class PriceListUploadDataLoader {
 		});
 
 		return uploadMap;
+	}
+
+	/**
+	 * Получает количество офферов для каждого прайслиста
+	 */
+	private async getOfferCount(priceListIds: number[]): Promise<Map<number, number>> {
+		// Используем QueryBuilder для группировки по priceList
+		const qb = this.em.createQueryBuilder(OfferEntity, 'offer');
+
+		qb.select(['priceList', raw('COUNT(*) as count')])
+			.where({
+				priceList: { $in: priceListIds },
+				isActual: true,
+				price: { $gte: 0 },
+				rest: { $gte: 0 },
+			})
+			.groupBy(['priceList']);
+		const results = (await qb.execute()) as Array<{
+			priceList: number;
+			count: number;
+		}>;
+
+		// Создаем мапу для быстрого поиска
+		const countMap = new Map<number, number>();
+		results.forEach(result => {
+			countMap.set(Number(result.priceList), Number(result.count));
+		});
+
+		// Добавляем 0 для priceListIds, для которых нет результатов
+		priceListIds.forEach(id => {
+			if (!countMap.has(id)) {
+				countMap.set(id, 0);
+			}
+		});
+
+		return countMap;
 	}
 }

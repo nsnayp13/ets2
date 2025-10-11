@@ -516,6 +516,7 @@ type PriceListOutput {
   multiplicitySaleTemplate: MultiplicitySaleTemplateOutput
   multiplicitySaleTemplateId: Int!
   name: String!
+  offersCount: Int
   onecId: String
   priceCode1c: String
   status: String!

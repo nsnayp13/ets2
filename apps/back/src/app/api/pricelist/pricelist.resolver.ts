@@ -74,6 +74,13 @@ export class PricelistResolver {
 		return entities.map(e => this.priceListUploadOutputMapper.entityToOutput(e));
 	}
 
+	@ResolveField(() => Int, { nullable: true })
+	async offersCount(@Parent() priceList: PriceListOutput): Promise<number> {
+		return this.priceListUploadDataLoader.offersCount().load({
+			priceListId: priceList.id,
+		});
+	}
+
 	@ResolveField(() => PartnerOutput, { nullable: true })
 	department(@Parent() priceList: PriceListFields): PartnerOutput | null {
 		return priceList.department ?? null;

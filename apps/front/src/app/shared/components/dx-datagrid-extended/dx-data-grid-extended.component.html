@@ -1,16 +1,39 @@
 <!-- DatePicker с режимом просмотра 2 месяцев -->
-<div class="datepicker-container">
-	<p-datepicker
-		[(ngModel)]="selectedDate"
-		[numberOfMonths]="calendarConfig.numberOfMonths"
-		[showIcon]="calendarConfig.showIcon"
-		[showButtonBar]="calendarConfig.showButtonBar"
-		[showTime]="calendarConfig.showTime"
-		[showSeconds]="calendarConfig.showSeconds"
-		[hourFormat]="calendarConfig.hourFormat"
-		[placeholder]="calendarConfig.placeholder"
-		[dateFormat]="calendarConfig.dateFormat"
-	></p-datepicker>
-</div>
 
-<ui-dx-data-grid class="SmallTable" (dgInstance)="onDgInstance($event)"></ui-dx-data-grid>
+<ng-template #customTemplate>
+	<p-button
+		icon="pi pi-cog"
+		(click)="clickBtn($event)"
+		[text]="true"
+		[rounded]="true"
+		severity="secondary"
+		pTooltip="Настройки"
+		tooltipPosition="bottom"
+	></p-button>
+</ng-template>
+
+<p-popover #popover>
+	<div class="p-3">
+		<h4>Содержимое popover</h4>
+		<p>Это содержимое popover для кнопки.</p>
+		<button class="p-button p-button-sm">Действие</button>
+
+		<p-datepicker
+			[(ngModel)]="selectedDate"
+			[numberOfMonths]="calendarConfig.numberOfMonths"
+			[showIcon]="calendarConfig.showIcon"
+			[showButtonBar]="calendarConfig.showButtonBar"
+			[showTime]="calendarConfig.showTime"
+			[showSeconds]="calendarConfig.showSeconds"
+			[hourFormat]="calendarConfig.hourFormat"
+			[placeholder]="calendarConfig.placeholder"
+			[dateFormat]="calendarConfig.dateFormat"
+		></p-datepicker>
+	</div>
+</p-popover>
+
+<ui-dx-data-grid
+	[id]="dxId"
+	class="SmallTable"
+	(dgInstance)="onDgInstance($event)"
+></ui-dx-data-grid>

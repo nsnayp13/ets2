@@ -179,7 +179,7 @@ export class AccountEntity {
 
 	get department(): PartnerEntity | null {
 		const client = this.client;
-		if (!client) {
+		if (client) {
 			return client.department;
 		}
 		return this.branch;
@@ -187,7 +187,7 @@ export class AccountEntity {
 
 	get company(): CompanyEntity | null {
 		const client = this.client;
-		if (!client) {
+		if (client) {
 			return client.company;
 		}
 		return null;

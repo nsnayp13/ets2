@@ -4,4 +4,6 @@ export enum WORKERS_PROCESS_NAMES {
 	GET_NEW_TASKS = 'get-new-tasks',
 	GET_PROCESS_TASKS = 'get-process-tasks',
 	PROCESS_OFFERS = 'process-offers',
+	PROCESS_ONE_S_DOCUMENTS = 'process-1c-documents',
+	ONE_S_KA_EVENT = 'ka',
 }

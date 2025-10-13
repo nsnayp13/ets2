@@ -5,8 +5,7 @@ import { ServiceModule } from '@ets/service';
 import { HttpModule } from '@nestjs/axios';
 import { ScheduleModule } from '@nestjs/schedule';
 import { OneSProcessor } from './1c.processor';
-import { OutboxCronService } from './outbox.cron.service';
-import { OneSOffersProcessor } from './1c-offers.processor';
+import { OneSDocumentsProcessor } from './1c-documents.processor';
 
 @Module({
 	imports: [
@@ -38,7 +37,7 @@ import { OneSOffersProcessor } from './1c-offers.processor';
 			},
 		}),
 	],
-	providers: [OneSProcessor, OutboxCronService, OneSOffersProcessor],
-	exports: [OneSProcessor, OutboxCronService, OneSOffersProcessor],
+	providers: [OneSProcessor, OneSDocumentsProcessor],
+	exports: [OneSProcessor, OneSDocumentsProcessor],
 })
 export class Worker1cModule {}

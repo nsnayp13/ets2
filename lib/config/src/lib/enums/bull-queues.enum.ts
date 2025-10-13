@@ -5,7 +5,7 @@ export enum BULL_QUEUES {
 	REALIZATIONS = 'REALIZATIONS',
 	LOYALTY = 'LOYALTY',
 	Events = 'events',
-	EMAIL_ATTACHMENTS = 'EMAIL_ATTACHMENTS',
+	PRICELIST_UPLOADS = 'PRICELIST_UPLOADS',
 	CALLS = 'CALLS', // обрабатывает события звонков с астериска и мегафон
 	HIT = 'HIT', // обрабатывает каждый пробой на сайте
 	TELEGRAM = 'TELEGRAM',

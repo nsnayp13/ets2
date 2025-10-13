@@ -39,7 +39,10 @@ import { AuthorSummaryLoaderService } from './services/author-summary-loader.ser
 import { PricelistResolver } from './api/pricelist/pricelist.resolver';
 import { PricelistFileController } from './api/pricelist/pricelist-file.controller';
 import { PricelistFileService } from './api/pricelist/pricelist-file.service';
-import { EmailUploadInformationResolver } from './api/email-upload-information/email-upload-information.resolver';
+import { PriceListUploadResolver } from './api/price-list-upload/price-list-upload.resolver';
+import { PriceListUploadDataLoader } from './api/pricelist/loaders/price-upload.loader';
+import { userDataLoader } from './api/users/loaders/user.loader';
+import { UserOutputMapper } from './api/users/mappers/user-output.mapper';
 import { PrometheusModule } from './prometheus/prometheus.module';
 import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
 import { CompanyLoader } from './services/company.loader';
@@ -62,6 +65,8 @@ import { LeadController } from './api/orders/lead.controller';
 import { UserExtResolver } from './api/users/user-ext.resolver';
 import { CatalogLevelResolver } from './api/catalog/catalog-level.resolver';
 import { CatalogProductResolver } from './api/catalog/catalog-product.resolver';
+import { UserBaseOutputMapper } from './api/users/mappers/user-base-output.mapper';
+import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-upload-output.mapper';
 
 @Module({
 	imports: [
@@ -139,7 +144,7 @@ import { CatalogProductResolver } from './api/catalog/catalog-product.resolver';
 			name: BULL_QUEUES.ONE_S,
 		}),
 		BullModule.registerQueue({
-			name: BULL_QUEUES.EMAIL_ATTACHMENTS,
+			name: BULL_QUEUES.PRICELIST_UPLOADS,
 		}),
 		CacheModule.register(),
 	],
@@ -186,14 +191,19 @@ import { CatalogProductResolver } from './api/catalog/catalog-product.resolver';
 		PricelistResolver,
 		PricelistFileController,
 		PricelistFileService,
-		EmailUploadInformationResolver,
+		PriceListUploadResolver,
 		CompanyLoader,
 		UserLoader,
 		AccountLoader,
 		ContractorLoader,
+		PriceListUploadDataLoader,
+		userDataLoader,
+		UserOutputMapper,
 		UserExtResolver,
 		CatalogLevelResolver,
 		CatalogProductResolver,
+		UserBaseOutputMapper,
+		PriceListUploadOutputMapper,
 	],
 })
 export class AppModule implements NestModule {

@@ -34706,7 +34706,7 @@ export interface Document_ЗаказКлиента {
 	ЕТС_НомерЗаказаКлиентаНаСайте: string;
 	ЕТС_ДатаЗаказаНаСайте: string;
 	ЕТС_Email:string;
-	Товары: Array<Document_ЗаказКлиента_Товары_RowType>;
+	Товары: Array<Partial<Document_ЗаказКлиента_Товары_RowType>>;
 	ЭтапыГрафикаОплаты: Array<Document_ЗаказКлиента_ЭтапыГрафикаОплаты_RowType>;
 	СкидкиНаценки: Array<Document_ЗаказКлиента_СкидкиНаценки_RowType>;
 	НачислениеБонусныхБаллов: Array<Document_ЗаказКлиента_НачислениеБонусныхБаллов_RowType>;
@@ -95573,6 +95573,9 @@ export interface Document_ЗаказКлиента_Товары_RowType {
 	ЕТС_АвиаПеревозка: boolean | null;
 	ЕТС_ЗакупочнаяЦена: string | null;
 	ЕТС_Поставщик_Type: string | null;
+  ЕТС_IDСайта: string | null;
+  ЕТС_ПрайсВПути: string | null;
+  ЕТС_Guid_Перемещения : string | null;
 }
 
 export interface Document_ЗаказКлиента_ЭтапыГрафикаОплаты_RowType {

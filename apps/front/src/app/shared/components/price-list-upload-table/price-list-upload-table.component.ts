@@ -7,16 +7,16 @@ import { TagModule } from 'primeng/tag';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 import { Subject, takeUntil } from 'rxjs';
-import { EmailUploadInformationOutput } from '@common/back-gql/graphql';
+import { PriceListUploadOutput } from '@common/back-gql/graphql';
 import { gql } from 'apollo-angular';
 import { FileUploadModule } from 'primeng/fileupload';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { environment } from '../../../../environments/environment';
 // GraphQL запрос для получения данных о загрузках
-const GET_EMAIL_UPLOAD_INFORMATIONS = gql`
-	query GetEmailUploadInformations($filter: EmailUploadInformationFilterInput) {
-		emailUploadInformations(filter: $filter) {
+const GET_PRICELIST_UPLOADS = gql`
+	query GetPriceListUploads($filter: PriceListUploadFilterInput) {
+		priceListUploads(filter: $filter) {
 			id
 			dateCreate
 			dateUpdate
@@ -27,8 +27,6 @@ const GET_EMAIL_UPLOAD_INFORMATIONS = gql`
 			fromAddress
 			jobId
 			chatgptAttempts
-			priceListId
-			userId
 			user {
 				id
 				name
@@ -205,7 +203,7 @@ const GET_EMAIL_UPLOAD_INFORMATIONS = gql`
 export class PriceListUploadTableComponent implements OnInit, OnDestroy {
 	@Input() priceListId!: number;
 
-	uploadData: EmailUploadInformationOutput[] = [];
+	uploadData: PriceListUploadOutput[] = [];
 	loading = false;
 	uploadUrl = '';
 	uploadHeaders: HttpHeaders = new HttpHeaders();
@@ -246,8 +244,8 @@ export class PriceListUploadTableComponent implements OnInit, OnDestroy {
 		this.loading = true;
 
 		this.apollo
-			.watchQuery<{ emailUploadInformations: EmailUploadInformationOutput[] }>({
-				query: GET_EMAIL_UPLOAD_INFORMATIONS,
+			.watchQuery<{ priceListUploads: PriceListUploadOutput[] }>({
+				query: GET_PRICELIST_UPLOADS,
 				variables: {
 					filter: {
 						priceListId: this.priceListId,
@@ -259,7 +257,7 @@ export class PriceListUploadTableComponent implements OnInit, OnDestroy {
 			.valueChanges.pipe(takeUntil(this.destroy$))
 			.subscribe({
 				next: result => {
-					this.uploadData = result.data?.emailUploadInformations || [];
+					this.uploadData = result.data?.priceListUploads || [];
 					this.loading = false;
 				},
 				error: _error => {
@@ -293,7 +291,7 @@ export class PriceListUploadTableComponent implements OnInit, OnDestroy {
 		return severityMap[status] || 'secondary';
 	}
 
-	getLoadingPercentage(upload: EmailUploadInformationOutput): number {
+	getLoadingPercentage(upload: PriceListUploadOutput): number {
 		if (!upload.originalRowNumber || upload.originalRowNumber === 0) {
 			return 0;
 		}
@@ -301,7 +299,7 @@ export class PriceListUploadTableComponent implements OnInit, OnDestroy {
 		return Math.round(percentage);
 	}
 
-	downloadFile(_upload: EmailUploadInformationOutput): void {
+	downloadFile(_upload: PriceListUploadOutput): void {
 		// TODO: Реализовать скачивание файла
 		//console.log('Скачивание файла:', upload.filename);
 	}

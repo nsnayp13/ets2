@@ -40,7 +40,7 @@ export class OrderProcessor extends WorkerHost {
 			{ id: job.data.payload.id },
 			{
 				removeOnComplete: 100,
-				attempts: 10,
+				attempts: 3,
 				backoff: { type: 'fixed', delay: 1000 * 60 },
 			},
 		);

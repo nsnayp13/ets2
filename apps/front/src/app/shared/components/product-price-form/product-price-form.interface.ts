@@ -2,7 +2,7 @@
 export interface ProductPriceFormData {
 	id?: number;
 	name: string;
-	partner_id: number | null;
+	department_id: number | null;
 	price_code1c: string;
 	status: string;
 	update_days: number;
@@ -10,7 +10,7 @@ export interface ProductPriceFormData {
 	multiplicity_sale_template_id: number | null;
 	currency_value: number | null;
 	currency_id: string | null;
-	type: number; // Изменено с string на number - соответствует типу из бекенда
+	type_id: number; // Изменено с string на number - соответствует типу из бекенда
 	// Добавляем недостающие поля
 	coef: number;
 	trusted: boolean | null;
@@ -24,7 +24,7 @@ export interface ProductPriceFormData {
 }
 
 // Backend типы теперь импортируются из common/back-gql/graphql
-// PriceListModel, CreatePricelistDto, UpdatePricelistDto
+// PriceListOutput, CreatePricelistDto, UpdatePricelistDto
 
 export interface PartnerOption {
 	value: string;

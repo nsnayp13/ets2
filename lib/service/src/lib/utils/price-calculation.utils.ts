@@ -99,7 +99,7 @@ export function calculatePriceWithMarkup(originalPrice: number, formulas: string
 }
 
 /**
- * Вычисляет цену с наценкой для EmailUploadEntity
+ * Вычисляет цену с наценкой для PriceListUploadProductEntity
  * @param originalPrice - оригинальная цена
  * @param pricelist - прайс-лист с формулами
  * @returns цена с наценкой или null если формул нет или они не применимы

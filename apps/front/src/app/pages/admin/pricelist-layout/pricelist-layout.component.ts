@@ -22,7 +22,6 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { FormsModule } from '@angular/forms';
 import { DxDataGridExtendedComponent } from '../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
 import { GET_PRICELISTS } from '../../../shared/components/product-price-form/graphql/pricelist.graphql';
-import { ScrollPanel } from 'primeng/scrollpanel';
 import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -51,6 +50,19 @@ interface PriceListData {
 		id: number;
 		title: string;
 	};
+	department: {
+		id: number;
+		title: string;
+	};
+	lastUpload: {
+		filename: string;
+		dateCreate: string;
+		status: string;
+		user: {
+			shortName: string;
+		};
+		id: number;
+	} | null;
 	currencyId: string;
 	coef: number;
 	trusted: boolean;
@@ -63,6 +75,8 @@ interface PriceListData {
 	autoLoadingEmail: string;
 	autoLoadingEnabled: boolean;
 	onecId: string;
+	offerCount: number;
+	orderSum: number;
 }
 
 @Component({
@@ -78,7 +92,6 @@ interface PriceListData {
 		ToggleSwitchModule,
 		FormsModule,
 		DxDataGridExtendedComponent,
-		ScrollPanel,
 		Splitter,
 		Tab,
 		Tabs,
@@ -318,23 +331,50 @@ export class PricelistLayoutComponent implements OnInit {
 				columns: [
 					{
 						caption: 'id',
-						datatype: 'number',
+						dataType: 'number',
 						dataField: 'id',
 						cellTpl: this.idTpl,
 					},
 					{
 						caption: 'name',
-						datatype: 'string',
+						dataType: 'string',
 						dataField: 'name',
 					},
 					{
 						caption: 'partner',
-						datatype: 'string',
+						dataType: 'string',
 						dataField: 'partner.title',
 					},
 					{
+						caption: 'department',
+						dataType: 'string',
+						dataField: 'department.title',
+					},
+					{
+						caption: 'lastUpload.dateCreate',
+						dataType: 'datetime',
+						dataField: 'lastUpload.dateCreate',
+					},
+					{
+						caption: 'lastUpload.status',
+						dataType: 'string',
+						dataField: 'lastUpload.status',
+					},
+					{
+						caption: 'offersCount',
+						dataType: 'number',
+						dataField: 'offersCount',
+						format: '#,###',
+					},
+					{
+						caption: 'orderSum',
+						dataType: 'number',
+						dataField: 'orderSum',
+						format: 'currency',
+					},
+					{
 						caption: 'status',
-						datatype: 'string',
+						dataType: 'string',
 						dataField: 'status',
 						cellTpl: this.statusTpl,
 					},

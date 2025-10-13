@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
+import { EntityManager, EntityRepository, raw } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { LoyaltyEntity } from './loyalty.entity';
 import { LoyaltyBrandRateEntity } from './loyalty-brand-rate.entity';
@@ -15,6 +15,7 @@ import { LoyaltyProductOrderEntity } from './loyalty-product-order.entity';
 import { LoyaltyProductEntity } from './loyalty-product.entity';
 import { PartnerMapEntity } from '../testEntity/partner-map.entity';
 import { LoyaltyOrderStatInterface } from './loyalty.interface';
+import { ItemEntity } from '../order/item.entity';
 
 @Injectable()
 export class LoyaltyService {
@@ -173,52 +174,104 @@ export class LoyaltyService {
 	async loyaltyReportOrderStat(periodFilter: {
 		period: [Date, Date];
 	}): Promise<LoyaltyOrderStatInterface[]> {
-		const loyaltyOrders = await this.em.find(
-			LoyaltyProductOrderEntity,
-			{
-				order: {
-					dateCreate: {
-						$gte: periodFilter.period[0],
-						$lte: periodFilter.period[1],
-					},
-				},
-			},
-			{
-				populate: [
-					'loyaltyProductParam.loyaltyProduct',
-					'order.account.clientAccount.client.company',
-					'order.account.clientAccount.client.department',
-					'order.account.clientAccount.client.responsible',
-					'order.items.offer.product.brand',
-				],
-				orderBy: [{ order: { id: 'desc' } }],
-			},
-		);
+		type LoyaltyOrderRow = {
+			lpo_id: number;
+			lpo_price: number;
+			lpo_qty: number | null;
+			lpp_id: string;
+			lpp_param_value: string;
+			lp_name: string;
+			o_id: number;
+			o_date_create: Date;
+			company_id: number | null;
+			company_name: string | null;
+			responsible_id: number | null;
+			department_id: number | null;
+		};
 
-		return loyaltyOrders.map(lo => ({
-			id: lo.id,
-			price: lo.price,
-			qty: lo.qty,
-			loyaltyProductParam: {
-				id: lo.loyaltyProductParam.id,
-				name: lo.loyaltyProductParam.loyaltyProduct.name,
-				param: lo.loyaltyProductParam.paramValue,
-			},
-			company: {
-				id: lo.order.account?.client?.company?.id,
-				name: lo.order.account?.client?.company?.name,
-				responsibleId: lo.order.account?.client?.responsible?.id,
-				departmentId: lo.order.account?.client?.department?.id,
-			},
-			order: {
-				dateCreate: lo.order.dateCreate,
-				id: lo.order.id,
-				sumWirksam: lo.order.items
-					.filter(i => i.offer?.product.brand.id === 344903)
-					.reduce((acc, i) => (acc += +i.price * +(i.qty as number)), 0),
-			},
-			type: lo.price > 0 ? 1 : 2,
-		}));
+		const loyaltyOrders = await this.em
+			.createQueryBuilder(LoyaltyProductOrderEntity, 'lpo')
+			.select([
+				'lpo.id as lpo_id',
+				'lpo.price as lpo_price',
+				'lpo.qty as lpo_qty',
+				'lpp.id as lpp_id',
+				'lpp.param_value as lpp_param_value',
+				'lp.name as lp_name',
+				'o.id as o_id',
+				'o.dc as o_date_create',
+				'company.id as company_id',
+				'company.name as company_name',
+				'responsible.id as responsible_id',
+				'department.id as department_id',
+			])
+			.leftJoin('lpo.loyaltyProductParam', 'lpp')
+			.leftJoin('lpp.loyaltyProduct', 'lp')
+			.leftJoin('lpo.order', 'o')
+			.leftJoin('o.account', 'account')
+			.leftJoin('account.clientAccount', 'clientAccount')
+			.leftJoin('clientAccount.client', 'client')
+			.leftJoin('client.company', 'company')
+			.leftJoin('client.responsible', 'responsible')
+			.leftJoin('client.department', 'department')
+			.where({
+				'o.dateCreate': {
+					$gte: periodFilter.period[0],
+					$lte: periodFilter.period[1],
+				},
+			})
+			.orderBy({ 'o.id': 'DESC' })
+			.execute<LoyaltyOrderRow[]>();
+
+		// Получаем суммы Wirksam для заказов
+		const orderIds = [...new Set(loyaltyOrders.map(lo => lo.o_id))];
+		const orderWirksamSums = await this.em
+			.createQueryBuilder(ItemEntity, 'oi')
+			.select(['oi.order_id as order_id', raw('SUM(oi.price * oi.qty) as sum_wirksam')])
+			.leftJoin('oi.offer', 'offer')
+			.leftJoin('offer.product', 'product')
+			.leftJoin('product.brand', 'brand')
+			.where({
+				'oi.order': { $in: orderIds },
+				'brand.id': 344903,
+			})
+			.groupBy(['oi.order_id'])
+			.execute<{ order: number; sum_wirksam: string }[]>();
+
+		// Индексируем суммы для быстрого доступа
+		const wirksamByOrderId = new Map<string, number>();
+		for (const item of orderWirksamSums) {
+			if (item.order) {
+				wirksamByOrderId.set(item.order.toString(), +item.sum_wirksam);
+			}
+		}
+
+		return loyaltyOrders.map(lo => {
+			const sumWirksam = wirksamByOrderId.get(lo.o_id?.toString()) || 0;
+
+			return {
+				id: lo.lpo_id,
+				price: lo.lpo_price,
+				qty: lo.lpo_qty ?? 0,
+				loyaltyProductParam: {
+					id: lo.lpp_id,
+					name: lo.lp_name,
+					param: lo.lpp_param_value,
+				},
+				company: {
+					id: lo.company_id,
+					name: lo.company_name,
+					responsibleId: lo.responsible_id,
+					departmentId: lo.department_id,
+				},
+				order: {
+					dateCreate: new Date(lo.o_date_create),
+					id: lo.o_id,
+					sumWirksam,
+				},
+				type: lo.lpo_price > 0 ? 1 : 2,
+			};
+		});
 	}
 
 	/**

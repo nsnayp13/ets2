@@ -8,8 +8,8 @@ export class UserOutput extends UserUpdateInput {
 	@Field(() => Int)
 	id: number;
 
-	@Field()
-	name: string;
+	@Field({ nullable: true })
+	name?: string;
 
 	@Field({ nullable: true })
 	secondName?: string;
@@ -17,17 +17,17 @@ export class UserOutput extends UserUpdateInput {
 	@Field({ nullable: true })
 	lastName?: string;
 
-	@Field()
-	active: boolean;
+	@Field({ nullable: true })
+	active?: boolean;
 
 	@Field(() => Int, { nullable: true })
-	departmentId: number | null;
+	departmentId?: number | null;
 
 	@Field(() => Int, { nullable: true })
 	customerId?: number;
 
 	@Field(() => Int, { nullable: true })
-	partnerId: number | null;
+	partnerId?: number | null;
 
 	@Field(() => PartnerOutput, { nullable: true })
 	partner?: PartnerOutput | null;

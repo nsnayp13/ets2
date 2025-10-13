@@ -22,12 +22,12 @@ import { NotificationModule } from './modules/notification/notification.module';
 import { HitModule } from './modules/hit/hit.module';
 import { CallModule } from './modules/call/call.module';
 import { RealizationModule } from './modules/realization/realization.module';
-import { EmailAttachmentModule } from './modules/email-attachment/email-attachment.module';
-import { SharedModule } from './shared/shared.module';
+import { PriceUploadModule } from './modules/price-upload/price-upload.module';
 import { TelegramModule } from './modules/telegram/telegram.module';
 import { Worker1cModule } from './modules/worker-1c/worker-1c.module';
 import { WorkerAvitoModule } from './modules/worker-avito/worker-avito.module';
 import { MODULE_NAMES } from './enums/module-names.enum';
+import { CronModule } from './modules/_cron/cron.module';
 
 @Module({})
 export class AppModule {
@@ -84,9 +84,9 @@ export class AppModule {
 				class: RealizationModule,
 				queues: [BULL_QUEUES.REALIZATIONS],
 			},
-			[MODULE_NAMES.EMAIL_ATTACHMENT]: {
-				class: EmailAttachmentModule,
-				queues: [BULL_QUEUES.EMAIL_ATTACHMENTS],
+			[MODULE_NAMES.PRICE_UPLOAD]: {
+				class: PriceUploadModule,
+				queues: [BULL_QUEUES.PRICELIST_UPLOADS],
 			},
 			[MODULE_NAMES.WORKER_1C]: {
 				class: Worker1cModule,
@@ -95,6 +95,10 @@ export class AppModule {
 			[MODULE_NAMES.BITRIX]: {
 				class: BitrixModule,
 				queues: [BULL_QUEUES.BITRIX],
+			},
+			[MODULE_NAMES.CRON]: {
+				class: CronModule,
+				queues: [],
 			},
 		};
 
@@ -122,7 +126,7 @@ export class AppModule {
 					attempts: 3,
 					backoff: { type: 'exponential', delay: 5000 },
 				},
-				[BULL_QUEUES.EMAIL_ATTACHMENTS]: {
+				[BULL_QUEUES.PRICELIST_UPLOADS]: {
 					removeOnComplete: 1000,
 					removeOnFail: 1000,
 					attempts: 3,
@@ -208,7 +212,6 @@ export class AppModule {
 				...queueRegistrations,
 				HttpModule,
 				ScheduleModule.forRoot(),
-				SharedModule,
 				...dynamicImports,
 			],
 			controllers: [],

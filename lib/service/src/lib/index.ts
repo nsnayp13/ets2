@@ -292,6 +292,8 @@ export * from './outbox-task/domain/outbox-task.entity';
 //Odata
 export * from './odata/odata.service';
 export * from './odata/models/odata-register.response.model';
+export * from './odata/one-s-document-stream.service';
+export * from './odata/interfaces/one-s-document.interface';
 
 // dataloader
 export * from './graphql/data-preloader.service';
@@ -303,8 +305,9 @@ export * from './product/stock/product-stock.service';
 export * as OdataKA from './odata/odata_ka/StandardOdataModel';
 export * as OdataAlfa from './odata/odata_alfa/StandardOdataModel';
 
-export * from './entity/email-upload-information.entity';
-export * from './entity/email-upload.entity';
+export * from './entity/price-list-upload.entity';
+export * from './entity/price-list-upload-product.entity';
+export * from './enums/price-list-upload-status.enum';
 export * from './entity/email-watcher-state.entity';
 
 // ChatGPT module

@@ -1,6 +1,6 @@
 import { Body, Controller, Post, HttpStatus, Res } from '@nestjs/common';
 import { EventDto } from './dto/event.dto';
-import { OneSDocumentsDto } from './dto/one-s-document.dto';
+import { OneSKaEventDto } from './dto/one-s-document.dto';
 import { EventService } from '../../../event/event.service';
 import { EventSwagger } from './swagger/event.swagger';
 import { EventSubject } from '../../../event/event-subject.enum';
@@ -44,8 +44,8 @@ export class EventController {
 	}
 
 	@Post('ka')
-	async ka(@Body() documents: OneSDocumentsDto, @Res() res) {
-		const result = await this.eventService.processOneSKaEvent(documents);
+	async ka(@Body() data: OneSKaEventDto, @Res() res) {
+		const result = await this.eventService.processOneSKaEvent(data.params.items);
 		res.status(HttpStatus.OK).json({
 			result: result,
 		});

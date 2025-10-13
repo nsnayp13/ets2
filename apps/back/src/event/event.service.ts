@@ -3,7 +3,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { EventDto } from '../app/api/integrations/dto/event.dto';
-import { OneSDocumentsDto } from '../app/api/integrations/dto/one-s-document.dto';
+import { OneSDocumentsType } from '@ets/types';
 import { EventSubject } from './event-subject.enum';
 
 // Типы для стандартизации структуры задач
@@ -99,7 +99,7 @@ export class EventService {
 	 * @param documents - Массив документов из 1С
 	 * @returns true при успешной постановке в очередь
 	 */
-	public async processOneSKaEvent(documents: OneSDocumentsDto): Promise<boolean> {
+	public async processOneSKaEvent(documents: OneSDocumentsType): Promise<boolean> {
 		await this.oneSQueue.add(
 			'ka',
 			{ items: documents },

@@ -17,19 +17,3 @@ export interface OneSDocumentEventInterface {
 	 */
 	timestamp: Date;
 }
-
-/**
- * Payload события из 1С
- */
-export interface OneSDocumentPayloadInterface {
-	domain: string;
-	type: string;
-	payload: {
-		params: {
-			items: Array<{
-				documentName: string;
-				GUID: string;
-			}>;
-		};
-	};
-}

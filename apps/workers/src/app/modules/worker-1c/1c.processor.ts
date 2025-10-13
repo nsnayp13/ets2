@@ -12,7 +12,6 @@ import {
 	OutboxTaskService,
 	OneSDocumentStreamService,
 	OneSDocumentEventInterface,
-	OneSDocumentPayloadInterface,
 } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
@@ -21,29 +20,15 @@ import { WORKERS_PROCESS_NAMES } from '../../shared/enums/process-names.enum';
 /**
  * Type guard для проверки payload документов из 1С
  */
-function isOneSDocumentPayload(data: unknown): data is OneSDocumentPayloadInterface {
+function isOneSDocumentPayload(
+	data: unknown,
+): data is { items: Array<{ documentName: string; GUID: string }> } {
 	if (!data || typeof data !== 'object') {
 		return false;
 	}
 
-	const hasRequiredProps = 'domain' in data && 'type' in data && 'payload' in data;
-
-	if (!hasRequiredProps) {
-		return false;
-	}
-
 	const payload = data as Record<string, unknown>;
-
-	if (typeof payload.domain !== 'string' || typeof payload.type !== 'string') {
-		return false;
-	}
-
-	if (!payload.payload || typeof payload.payload !== 'object') {
-		return false;
-	}
-
-	const innerPayload = payload.payload as Record<string, unknown>;
-	return 'params' in innerPayload;
+	return 'items' in payload && Array.isArray(payload.items);
 }
 
 @Processor(BULL_QUEUES.ONE_S)
@@ -183,8 +168,17 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 	 * Обработка события 'ka' из 1С
 	 *
 	 * @description
-	 * Получает EventDto из контроллера и проверяет payload.
-	 * Отправляет документы (любого типа) в обработчик документов 1С.
+	 * Получает массив items с документами из 1С и отправляет их на обработку в очередь документов.
+	 *
+	 * @example Формат входных данных job.data:
+	 * ```json
+	 * {
+	 *   "items": [
+	 *     { "documentName": "Номенклатура", "GUID": "xxx" },
+	 *     { "documentName": "Контрагент", "GUID": "yyy" }
+	 *   ]
+	 * }
+	 * ```
 	 */
 	@CreateRequestContext()
 	private async handleKaEvent(job: Job): Promise<{ success: boolean; documentsCount: number }> {
@@ -192,56 +186,39 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 		this.logger.log(`[Job ${jobId}] Received 'ka' event from 1C`);
 
 		try {
-			const eventDto = job.data;
-			const payload = eventDto?.payload;
+			const items = job.data?.items;
 
-			// Проверяем структуру: payload может быть либо прямо с jobData, либо это сам jobData
-			const jobData = payload?.jobData || payload;
-
-			if (!jobData || typeof jobData !== 'object') {
-				this.logger.warn(`[Job ${jobId}] Invalid payload structure`);
+			// Проверяем, что есть массив items с документами
+			if (!Array.isArray(items) || items.length === 0) {
+				this.logger.warn(`[Job ${jobId}] No documents found in payload`);
 				return { success: false, documentsCount: 0 };
 			}
 
-			const innerPayload = jobData.payload;
+			const documentsCount = items.length;
 
-			// Проверяем, что есть массив items с документами
-			if (
-				innerPayload?.params?.items &&
-				Array.isArray(innerPayload.params.items) &&
-				innerPayload.params.items.length > 0
-			) {
-				const documentsCount = innerPayload.params.items.length;
+			// Получаем статистику по типам документов
+			const documentTypes = items.reduce(
+				(acc: Record<string, number>, item: { documentName: string }) => {
+					acc[item.documentName] = (acc[item.documentName] || 0) + 1;
+					return acc;
+				},
+				{},
+			);
 
-				// Получаем статистику по типам документов
-				const documentTypes = innerPayload.params.items.reduce(
-					(acc: Record<string, number>, item: { documentName: string }) => {
-						acc[item.documentName] = (acc[item.documentName] || 0) + 1;
-						return acc;
-					},
-					{},
-				);
+			const typesInfo = Object.entries(documentTypes)
+				.map(([name, count]) => `${name}: ${count}`)
+				.join(', ');
 
-				const typesInfo = Object.entries(documentTypes)
-					.map(([name, count]) => `${name}: ${count}`)
-					.join(', ');
+			this.logger.log(
+				`[Job ${jobId}] Detected ${documentsCount} documents from 1C (${typesInfo})`,
+			);
 
-				this.logger.log(
-					`[Job ${jobId}] Detected ${documentsCount} documents from 1C (${typesInfo})`,
-				);
+			// Отправляем в универсальный обработчик документов
+			await this.oneSQueue.add(WORKERS_PROCESS_NAMES.PROCESS_ONE_S_DOCUMENTS, {
+				items,
+			});
 
-				// Отправляем в универсальный обработчик документов
-				await this.oneSQueue.add(WORKERS_PROCESS_NAMES.PROCESS_ONE_S_DOCUMENTS, {
-					domain: jobData.domain || 'oneS',
-					type: jobData.type || 'ka',
-					payload: innerPayload,
-				});
-
-				return { success: true, documentsCount };
-			}
-
-			this.logger.warn(`[Job ${jobId}] No documents found in payload`);
-			return { success: false, documentsCount: 0 };
+			return { success: true, documentsCount };
 		} catch (error) {
 			this.logger.error(
 				`[Job ${jobId}] Failed to handle 'ka' event: ${(error as Error).message}`,
@@ -362,17 +339,11 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 	 * @example Формат входных данных job.data:
 	 * ```json
 	 * {
-	 *   "domain": "oneS",
-	 *   "type": "ka",
-	 *   "payload": {
-	 *     "params": {
-	 *       "items": [
-	 *         { "documentName": "Номенклатура", "GUID": "xxx" },
-	 *         { "documentName": "Контрагент", "GUID": "yyy" },
-	 *         { "documentName": "Склад", "GUID": "zzz" }
-	 *       ]
-	 *     }
-	 *   }
+	 *   "items": [
+	 *     { "documentName": "Номенклатура", "GUID": "xxx" },
+	 *     { "documentName": "Контрагент", "GUID": "yyy" },
+	 *     { "documentName": "Склад", "GUID": "zzz" }
+	 *   ]
 	 * }
 	 * ```
 	 */
@@ -386,15 +357,11 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 			throw new Error(`Invalid payload for job ${jobId}`);
 		}
 
-		const data = job.data;
+		const { items } = job.data;
 
-		this.logger.log(
-			`[Job ${jobId}] Starting 1C document events processing from ${data.domain}/${data.type}`,
-		);
+		this.logger.log(`[Job ${jobId}] Starting 1C document events processing`);
 
 		try {
-			const items = data.payload?.params?.items || [];
-
 			if (items.length === 0) {
 				this.logger.warn(`[Job ${jobId}] No items to process`);
 				return { sentCount: 0, totalCount: 0, documentTypes: {} };

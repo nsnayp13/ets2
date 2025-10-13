@@ -168,15 +168,18 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 	 * Обработка события 'ka' из 1С
 	 *
 	 * @description
-	 * Получает массив items с документами из 1С и отправляет их на обработку в очередь документов.
+	 * Получает EventDto с payload.items и отправляет их на обработку в очередь документов.
 	 *
 	 * @example Формат входных данных job.data:
 	 * ```json
 	 * {
-	 *   "items": [
-	 *     { "documentName": "Номенклатура", "GUID": "xxx" },
-	 *     { "documentName": "Контрагент", "GUID": "yyy" }
-	 *   ]
+	 *   "domain": "oneS",
+	 *   "type": "ka",
+	 *   "payload": {
+	 *     "items": [
+	 *       { "documentName": "Номенклатура", "GUID": "xxx" }
+	 *     ]
+	 *   }
 	 * }
 	 * ```
 	 */
@@ -186,7 +189,8 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 		this.logger.log(`[Job ${jobId}] Received 'ka' event from 1C`);
 
 		try {
-			const items = job.data?.items;
+			const eventDto = job.data;
+			const items = eventDto?.payload?.items;
 
 			// Проверяем, что есть массив items с документами
 			if (!Array.isArray(items) || items.length === 0) {

@@ -10,11 +10,41 @@ import {
 	OutboxTaskEntity,
 	OutboxTaskRepository,
 	OutboxTaskService,
+	OneSDocumentStreamService,
+	OneSDocumentEventInterface,
+	OneSDocumentPayloadInterface,
 } from '@ets/service';
-import { Process } from '@nestjs/bull';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { WORKERS_PROCESS_NAMES } from '../../shared/enums/process-names.enum';
+
+/**
+ * Type guard для проверки payload документов из 1С
+ */
+function isOneSDocumentPayload(data: unknown): data is OneSDocumentPayloadInterface {
+	if (!data || typeof data !== 'object') {
+		return false;
+	}
+
+	const hasRequiredProps = 'domain' in data && 'type' in data && 'payload' in data;
+
+	if (!hasRequiredProps) {
+		return false;
+	}
+
+	const payload = data as Record<string, unknown>;
+
+	if (typeof payload.domain !== 'string' || typeof payload.type !== 'string') {
+		return false;
+	}
+
+	if (!payload.payload || typeof payload.payload !== 'object') {
+		return false;
+	}
+
+	const innerPayload = payload.payload as Record<string, unknown>;
+	return 'params' in innerPayload;
+}
 
 @Processor(BULL_QUEUES.ONE_S)
 export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
@@ -31,6 +61,7 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 		@InjectRepository(OutboxTaskEntity)
 		private outboxTaskRepository: OutboxTaskRepository,
 		private coreConfig: CoreConfig,
+		private readonly documentStreamService: OneSDocumentStreamService,
 	) {
 		super();
 		// Инициализируем подключение к Redis для работы со стримами
@@ -64,12 +95,14 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 	@CreateRequestContext()
 	async process(job: Job<any, any, string>): Promise<any> {
 		switch (job.name) {
-			// case WORKERS_PROCESS_NAMES.ADD_REGISTER_TASKS:
-			// 	return this.handleAddRegisterTasks(job);
-			// case WORKERS_PROCESS_NAMES.GET_NEW_TASKS:
-			// 	return this.makeProcessedTasks();
+			case WORKERS_PROCESS_NAMES.ADD_REGISTER_TASKS:
+				return this.handleAddRegisterTasks(job);
+			case WORKERS_PROCESS_NAMES.GET_NEW_TASKS:
+				return this.makeProcessedTasks();
 			case WORKERS_PROCESS_NAMES.ONE_S_KA_EVENT:
 				return this.handleKaEvent(job);
+			case WORKERS_PROCESS_NAMES.PROCESS_ONE_S_DOCUMENTS:
+				return this.processDocumentEvents(job);
 			default:
 				this.logger.error(`Unknown job name: ${job.name}`);
 				throw new Error(`Unsupported job type: ${job.name}`);
@@ -88,65 +121,63 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 		}
 	}
 
-	// @CreateRequestContext()
-	// @Process({ name: WORKERS_PROCESS_NAMES.ADD_REGISTER_TASKS, concurrency: 1 })
-	// async handleAddRegisterTasks(job: Job): Promise<{ success: boolean; count: number }> {
-	// 	const jobId = job.id;
-	// 	const startTime = Date.now();
-	// 	this.logger.log(startTime);
-	// 	this.logger.warn(`[Job ${jobId}, ${job.name}] Starting register synchronization`);
-	//
-	// 	try {
-	// 		// 2. Получаем последнюю дату записи
-	// 		const lastDate = await this.outboxTaskService.getLastDateOfTask();
-	//
-	// 		// 3. Получаем данные из OData
-	// 		const records = await this.OdataService.getRegisterRecords(lastDate);
-	//
-	// 		this.logger.log(`[Job ${jobId}] Received ${records.length} records from OData`);
-	//
-	// 		// 4. Отправляем records в стрим
-	// 		if (records.length > 0) {
-	// 			await this.sendRecordsToStream(jobId, records);
-	// 			this.logger.log(`[Job ${jobId}] Sent ${records.length} records to stream`);
-	//
-	// 			// 5. Создаем задачи
-	// 			await this.createOutboxTasks(jobId, records);
-	// 			this.logger.log(`[Job ${jobId}] Created ${records.length} outbox tasks`);
-	// 		} else {
-	// 			this.logger.log(`[Job ${jobId}] No new records found`);
-	// 		}
-	//
-	// 		const duration = Date.now() - startTime;
-	// 		this.logger.log(`[Job ${jobId}] Synchronization completed in ${duration}ms`);
-	// 		return { success: true, count: records.length };
-	// 	} catch (error) {
-	// 		const duration = Date.now() - startTime;
-	// 		this.logger.error(
-	// 			`[Job ${jobId}] Failed after ${duration}ms: ${error.message}`,
-	// 			error.stack,
-	// 		);
-	// 		throw error;
-	// 	}
-	// }
+	@CreateRequestContext()
+	private async handleAddRegisterTasks(job: Job): Promise<{ success: boolean; count: number }> {
+		const jobId = job.id;
+		const startTime = Date.now();
+		this.logger.log(startTime);
+		this.logger.warn(`[Job ${jobId}, ${job.name}] Starting register synchronization`);
 
-	// @CreateRequestContext()
-	// @Process({ name: WORKERS_PROCESS_NAMES.GET_NEW_TASKS, concurrency: 1 })
-	// async makeProcessedTasks() {
-	// 	const tasks = await this.outboxTaskRepository.getIdsAndIdentityJsonsOfNewTasks();
-	// 	if (tasks.length === 0) {
-	// 		return;
-	// 	}
-	//
-	// 	const taskIds = tasks.map(t => t.id);
-	// 	await this.outboxTaskRepository.markAsProcessing(taskIds);
-	//
-	// 	for (const task of tasks) {
-	// 		await this.oneSOffersQueue.add(WORKERS_PROCESS_NAMES.PROCESS_OFFERS, { task });
-	// 	}
-	//
-	// 	return { processed: tasks.length };
-	// }
+		try {
+			// 2. Получаем последнюю дату записи
+			const lastDate = await this.outboxTaskService.getLastDateOfTask();
+
+			// 3. Получаем данные из OData
+			const records = await this.OdataService.getRegisterRecords(lastDate);
+
+			this.logger.log(`[Job ${jobId}] Received ${records.length} records from OData`);
+
+			// 4. Отправляем records в стрим
+			if (records.length > 0) {
+				await this.sendRecordsToStream(jobId, records);
+				this.logger.log(`[Job ${jobId}] Sent ${records.length} records to stream`);
+
+				// 5. Создаем задачи
+				await this.createOutboxTasks(jobId, records);
+				this.logger.log(`[Job ${jobId}] Created ${records.length} outbox tasks`);
+			} else {
+				this.logger.log(`[Job ${jobId}] No new records found`);
+			}
+
+			const duration = Date.now() - startTime;
+			this.logger.log(`[Job ${jobId}] Synchronization completed in ${duration}ms`);
+			return { success: true, count: records.length };
+		} catch (error) {
+			const duration = Date.now() - startTime;
+			this.logger.error(
+				`[Job ${jobId}] Failed after ${duration}ms: ${(error as Error).message}`,
+				(error as Error).stack,
+			);
+			throw error;
+		}
+	}
+
+	@CreateRequestContext()
+	private async makeProcessedTasks(): Promise<{ processed: number }> {
+		const tasks = await this.outboxTaskRepository.getIdsAndIdentityJsonsOfNewTasks();
+		if (tasks.length === 0) {
+			return { processed: 0 };
+		}
+
+		const taskIds = tasks.map(t => t.id);
+		await this.outboxTaskRepository.markAsProcessing(taskIds);
+
+		for (const task of tasks) {
+			await this.oneSOffersQueue.add(WORKERS_PROCESS_NAMES.PROCESS_OFFERS, { task });
+		}
+
+		return { processed: tasks.length };
+	}
 
 	/**
 	 * Обработка события 'ka' из 1С
@@ -156,8 +187,7 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 	 * Отправляет документы (любого типа) в обработчик документов 1С.
 	 */
 	@CreateRequestContext()
-	@Process({ name: WORKERS_PROCESS_NAMES.ONE_S_KA_EVENT, concurrency: 1 })
-	async handleKaEvent(job: Job): Promise<{ success: boolean; documentsCount: number }> {
+	private async handleKaEvent(job: Job): Promise<{ success: boolean; documentsCount: number }> {
 		const jobId = job.id;
 		this.logger.log(`[Job ${jobId}] Received 'ka' event from 1C`);
 
@@ -317,6 +347,100 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 		} catch (error) {
 			this.logger.error(
 				`[Job ${jobId}] Ошибка отправки records в стрим: ${(error as Error).message}`,
+				(error as Error).stack,
+			);
+			throw error;
+		}
+	}
+
+	/**
+	 * Обработка событий документов из 1С
+	 *
+	 * @param job - Задача с данными о документах
+	 * @returns Количество успешно отправленных событий в стрим
+	 *
+	 * @example Формат входных данных job.data:
+	 * ```json
+	 * {
+	 *   "domain": "oneS",
+	 *   "type": "ka",
+	 *   "payload": {
+	 *     "params": {
+	 *       "items": [
+	 *         { "documentName": "Номенклатура", "GUID": "xxx" },
+	 *         { "documentName": "Контрагент", "GUID": "yyy" },
+	 *         { "documentName": "Склад", "GUID": "zzz" }
+	 *       ]
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
+	private async processDocumentEvents(
+		job: Job,
+	): Promise<{ sentCount: number; totalCount: number; documentTypes: Record<string, number> }> {
+		const jobId = job.id;
+		const startTime = Date.now();
+
+		if (!isOneSDocumentPayload(job.data)) {
+			throw new Error(`Invalid payload for job ${jobId}`);
+		}
+
+		const data = job.data;
+
+		this.logger.log(
+			`[Job ${jobId}] Starting 1C document events processing from ${data.domain}/${data.type}`,
+		);
+
+		try {
+			const items = data.payload?.params?.items || [];
+
+			if (items.length === 0) {
+				this.logger.warn(`[Job ${jobId}] No items to process`);
+				return { sentCount: 0, totalCount: 0, documentTypes: {} };
+			}
+
+			// Преобразуем элементы в события
+			const events: OneSDocumentEventInterface[] = items.map(item => ({
+				documentName: item.documentName,
+				GUID: item.GUID,
+				timestamp: new Date(),
+			}));
+
+			// Подсчитываем типы документов
+			const documentTypes = events.reduce(
+				(acc, event) => {
+					acc[event.documentName] = (acc[event.documentName] || 0) + 1;
+					return acc;
+				},
+				{} as Record<string, number>,
+			);
+
+			const typesInfo = Object.entries(documentTypes)
+				.map(([name, count]) => `${name}: ${count}`)
+				.join(', ');
+
+			this.logger.log(
+				`[Job ${jobId}] Prepared ${events.length} events for stream (${typesInfo})`,
+			);
+
+			// Отправляем события в стрим
+			const sentCount = await this.documentStreamService.sendEvents(events);
+
+			const duration = Date.now() - startTime;
+			this.logger.log(
+				`[Job ${jobId}] Completed in ${duration}ms. Sent ${sentCount}/${events.length} events to stream`,
+			);
+
+			return {
+				sentCount,
+				totalCount: events.length,
+				documentTypes,
+			};
+		} catch (error) {
+			const duration = Date.now() - startTime;
+			this.logger.error(
+				`[Job ${jobId}] Failed after ${duration}ms: ${(error as Error).message}`,
 				(error as Error).stack,
 			);
 			throw error;

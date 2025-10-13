@@ -1,17 +1,9 @@
+import { OneSDocumentType } from '@ets/types';
+
 /**
  * Событие изменения документа из 1С
  */
-export interface OneSDocumentEventInterface {
-	/**
-	 * Тип документа из 1С (например: "Номенклатура", "Контрагент", "Склад" и т.д.)
-	 */
-	documentName: string;
-
-	/**
-	 * GUID документа из 1С
-	 */
-	GUID: string;
-
+export interface OneSDocumentEventInterface extends OneSDocumentType {
 	/**
 	 * Временная метка события
 	 */

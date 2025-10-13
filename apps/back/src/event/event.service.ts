@@ -3,6 +3,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { EventDto } from '../app/api/integrations/dto/event.dto';
+import { OneSDocumentsDto } from '../app/api/integrations/dto/one-s-document.dto';
 import { EventSubject } from './event-subject.enum';
 
 // Типы для стандартизации структуры задач
@@ -90,6 +91,28 @@ export class EventService {
 				delay: 30000,
 			},
 		});
+		return true;
+	}
+
+	/**
+	 * Обработка события 'ka' из 1С с документами
+	 * @param documents - Массив документов из 1С
+	 * @returns true при успешной постановке в очередь
+	 */
+	public async processOneSKaEvent(documents: OneSDocumentsDto): Promise<boolean> {
+		await this.oneSQueue.add(
+			'ka',
+			{ items: documents },
+			{
+				removeOnComplete: { count: 150 },
+				removeOnFail: { count: 100 },
+				attempts: 5,
+				backoff: {
+					type: 'exponential',
+					delay: 30000,
+				},
+			},
+		);
 		return true;
 	}
 

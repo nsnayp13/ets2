@@ -13,6 +13,7 @@ import {
 	OneSDocumentStreamService,
 	OneSDocumentEventInterface,
 } from '@ets/service';
+import { OneSDocumentsPayloadType } from '@ets/types';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { WORKERS_PROCESS_NAMES } from '../../shared/enums/process-names.enum';
@@ -20,9 +21,7 @@ import { WORKERS_PROCESS_NAMES } from '../../shared/enums/process-names.enum';
 /**
  * Type guard для проверки payload документов из 1С
  */
-function isOneSDocumentPayload(
-	data: unknown,
-): data is { items: Array<{ documentName: string; GUID: string }> } {
+function isOneSDocumentPayload(data: unknown): data is OneSDocumentsPayloadType {
 	if (!data || typeof data !== 'object') {
 		return false;
 	}
@@ -168,18 +167,14 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 	 * Обработка события 'ka' из 1С
 	 *
 	 * @description
-	 * Получает EventDto с payload.items и отправляет их на обработку в очередь документов.
+	 * Получает массив документов и отправляет их на обработку в очередь документов.
 	 *
 	 * @example Формат входных данных job.data:
 	 * ```json
 	 * {
-	 *   "domain": "oneS",
-	 *   "type": "ka",
-	 *   "payload": {
-	 *     "items": [
-	 *       { "documentName": "Номенклатура", "GUID": "xxx" }
-	 *     ]
-	 *   }
+	 *   "items": [
+	 *     { "documentName": "Номенклатура", "GUID": "xxx" }
+	 *   ]
 	 * }
 	 * ```
 	 */
@@ -189,8 +184,7 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 		this.logger.log(`[Job ${jobId}] Received 'ka' event from 1C`);
 
 		try {
-			const eventDto = job.data;
-			const items = eventDto?.payload?.items;
+			const items = job.data?.items;
 
 			// Проверяем, что есть массив items с документами
 			if (!Array.isArray(items) || items.length === 0) {

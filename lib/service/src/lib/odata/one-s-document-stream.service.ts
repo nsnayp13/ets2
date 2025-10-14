@@ -9,8 +9,9 @@ import { OneSDocumentEventInterface } from './interfaces/one-s-document.interfac
  * @description
  * Универсальный сервис для обработки любых документов из 1С:
  * - Номенклатура, Контрагенты, Склады, Заказы и т.д.
- * - Каждое событие - отдельная запись в Stream
- * - Одно уведомление в Pub/Sub на пакет событий
+ * - Каждое событие - отдельная запись в Stream: `stream:onec:event`
+ * - Структура записи: { entityName, entityKey: { key: "GUID" }, date }
+ * - Пустое уведомление в Pub/Sub: `pubsub:onec:event:notification` для каждого сохранения в стрим
  */
 @Injectable()
 export class OneSDocumentStreamService implements OnModuleDestroy {
@@ -93,12 +94,12 @@ export class OneSDocumentStreamService implements OnModuleDestroy {
 					'~', // APPROXIMATE - более производительный вариант
 					minId,
 					'*', // автоматическая генерация ID
-					'documentName',
-					event.documentName,
-					'GUID',
-					event.GUID,
-					'timestamp',
-					event.timestamp.toISOString(),
+					'entityName',
+					event.entityName,
+					'entityKey',
+					JSON.stringify(event.entityKey),
+					'date',
+					event.date,
 				);
 
 				if (streamId) {
@@ -112,16 +113,16 @@ export class OneSDocumentStreamService implements OnModuleDestroy {
 			} catch (error) {
 				errors.push(error as Error);
 				this.logger.error(
-					`Failed to send event ${index + 1}/${events.length} (${event.documentName}, GUID: ${event.GUID}): ${(error as Error).message}`,
+					`Failed to send event ${index + 1}/${events.length} (${event.entityName}, keys: ${JSON.stringify(event.entityKey)}): ${(error as Error).message}`,
 					(error as Error).stack,
 				);
 			}
 		}
 
-		// Подсчитываем количество событий по типам документов
+		// Подсчитываем количество событий по типам сущностей
 		const documentTypes = events.reduce(
 			(acc, event) => {
-				acc[event.documentName] = (acc[event.documentName] || 0) + 1;
+				acc[event.entityName] = (acc[event.entityName] || 0) + 1;
 				return acc;
 			},
 			{} as Record<string, number>,
@@ -132,7 +133,7 @@ export class OneSDocumentStreamService implements OnModuleDestroy {
 			.join(', ');
 
 		this.logger.log(
-			`Sent ${successCount}/${events.length} document events to stream ${this.streamKey} (${typesInfo})`,
+			`Sent ${successCount}/${events.length} entity events to stream ${this.streamKey} (${typesInfo})`,
 		);
 
 		if (errors.length > 0) {
@@ -141,19 +142,12 @@ export class OneSDocumentStreamService implements OnModuleDestroy {
 			);
 		}
 
-		// Отправляем одно уведомление в Pub/Sub о том, что были обработаны события
+		// Отправляем одно пустое уведомление в Pub/Sub для всего пакета событий (согласно правилам)
 		if (successCount > 0) {
 			try {
-				const publishedCount = await this.redis.publish(
-					this.pubsubKey,
-					JSON.stringify({
-						count: successCount,
-						documentTypes,
-						timestamp: new Date().toISOString(),
-					}),
-				);
+				const publishedCount = await this.redis.publish(this.pubsubKey, '');
 				this.logger.debug(
-					`Published notification to ${this.pubsubKey}, received by ${publishedCount} subscribers`,
+					`Published empty notification to ${this.pubsubKey}, received by ${publishedCount} subscribers`,
 				);
 			} catch (error) {
 				this.logger.error(
@@ -181,31 +175,22 @@ export class OneSDocumentStreamService implements OnModuleDestroy {
 				'~',
 				minId,
 				'*',
-				'documentName',
-				event.documentName,
-				'GUID',
-				event.GUID,
-				'timestamp',
-				event.timestamp.toISOString(),
+				'entityName',
+				event.entityName,
+				'entityKey',
+				JSON.stringify(event.entityKey),
+				'date',
+				event.date,
 			);
 
 			if (streamId) {
 				this.logger.debug(
-					`Event added to stream ${this.streamKey} with ID: ${streamId} (${event.documentName}, GUID: ${event.GUID})`,
+					`Event added to stream ${this.streamKey} with ID: ${streamId} (${event.entityName}, keys: ${JSON.stringify(event.entityKey)})`,
 				);
 
-				// Отправляем уведомление в Pub/Sub
+				// Отправляем пустое уведомление в Pub/Sub (согласно правилам)
 				try {
-					await this.redis.publish(
-						this.pubsubKey,
-						JSON.stringify({
-							count: 1,
-							documentTypes: {
-								[event.documentName]: 1,
-							},
-							timestamp: new Date().toISOString(),
-						}),
-					);
+					await this.redis.publish(this.pubsubKey, '');
 				} catch (error) {
 					this.logger.error(
 						`Failed to publish notification: ${(error as Error).message}`,
@@ -216,7 +201,7 @@ export class OneSDocumentStreamService implements OnModuleDestroy {
 			return streamId;
 		} catch (error) {
 			this.logger.error(
-				`Failed to send event (${event.documentName}, GUID: ${event.GUID}): ${(error as Error).message}`,
+				`Failed to send event (${event.entityName}, keys: ${JSON.stringify(event.entityKey)}): ${(error as Error).message}`,
 				(error as Error).stack,
 			);
 			return null;

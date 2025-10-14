@@ -173,7 +173,7 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 	 * ```json
 	 * {
 	 *   "items": [
-	 *     { "documentName": "Номенклатура", "GUID": "xxx" }
+	 *     { "entityName": "Номенклатура", "entityKey": { "key": "16982c08-a2b6-11f0-8db4-00155d0a0c31" } }
 	 *   ]
 	 * }
 	 * ```
@@ -194,10 +194,10 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 
 			const documentsCount = items.length;
 
-			// Получаем статистику по типам документов
+			// Получаем статистику по типам сущностей
 			const documentTypes = items.reduce(
-				(acc: Record<string, number>, item: { documentName: string }) => {
-					acc[item.documentName] = (acc[item.documentName] || 0) + 1;
+				(acc: Record<string, number>, item: { entityName: string }) => {
+					acc[item.entityName] = (acc[item.entityName] || 0) + 1;
 					return acc;
 				},
 				{},
@@ -338,9 +338,9 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 	 * ```json
 	 * {
 	 *   "items": [
-	 *     { "documentName": "Номенклатура", "GUID": "xxx" },
-	 *     { "documentName": "Контрагент", "GUID": "yyy" },
-	 *     { "documentName": "Склад", "GUID": "zzz" }
+	 *     { "entityName": "Номенклатура", "entityKey": { "key": "16982c08-a2b6-11f0-8db4-00155d0a0c31" } },
+	 *     { "entityName": "Контрагент", "entityKey": { "key": "0199c7f6-4a9f-7a61-af82-dbec00dd33f9" } },
+	 *     { "entityName": "AccumulationRegister_ОстаткиТоваровКомпании", "entityKey": { "Номенклатура_Key": "16982c08-a2b6-11f0-8db4-00155d0a0c31", "СкладКомпании_Key": "0199c7f6-4a9f-7a61-af82-dbec00dd33f9" } }
 	 *   ]
 	 * }
 	 * ```
@@ -367,15 +367,15 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 
 			// Преобразуем элементы в события
 			const events: OneSDocumentEventInterface[] = items.map(item => ({
-				documentName: item.documentName,
-				GUID: item.GUID,
-				timestamp: new Date(),
+				entityName: item.entityName,
+				entityKey: item.entityKey,
+				date: new Date().toISOString(),
 			}));
 
-			// Подсчитываем типы документов
+			// Подсчитываем типы сущностей
 			const documentTypes = events.reduce(
 				(acc, event) => {
-					acc[event.documentName] = (acc[event.documentName] || 0) + 1;
+					acc[event.entityName] = (acc[event.entityName] || 0) + 1;
 					return acc;
 				},
 				{} as Record<string, number>,

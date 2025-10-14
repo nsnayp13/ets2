@@ -9,18 +9,20 @@ import { Type } from 'class-transformer';
  */
 export class OneSDocumentDto implements OneSDocumentType {
 	/**
-	 * Тип документа из 1С (например: "Номенклатура", "Контрагент", "Склад" и т.д.)
+	 * Название сущности из 1С (например: "Номенклатура", "Контрагент", "Склад" и т.д.)
 	 */
 	@IsString()
 	@IsNotEmpty()
-	documentName: string;
+	entityName: string;
 
 	/**
-	 * GUID документа из 1С
+	 * Ключи сущности из 1С
+	 * Для документов и справочников: { key: "GUID" } - где key это GUID документа/справочника
+	 * Для регистров: { "Номенклатура_Key": "GUID1", "СкладКомпании_Key": "GUID2", ... } - где названия ключей приходят из payload 1С, а значения - GUID
 	 */
-	@IsString()
+	@IsObject()
 	@IsNotEmpty()
-	GUID: string;
+	entityKey: Record<string, string>;
 }
 
 /**

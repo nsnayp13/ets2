@@ -20,6 +20,7 @@ export class UserOutputMapper {
 		output.showInListManager = fields.showInListManager || undefined;
 		output.showInMonitor = fields.showInMonitor || undefined;
 
+		// partner, userExts реализованы через @ResolveField + DataLoader
 		return output;
 	}
 }

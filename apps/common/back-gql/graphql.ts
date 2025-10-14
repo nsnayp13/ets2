@@ -1097,6 +1097,7 @@ export type UserExtOutput = {
 export type UserOutput = {
   __typename?: 'UserOutput';
   active?: Maybe<Scalars['Boolean']['output']>;
+  customer?: Maybe<AccountBase>;
   customerId?: Maybe<Scalars['Int']['output']>;
   department?: Maybe<DepartmentOutput>;
   departmentId?: Maybe<Scalars['Int']['output']>;

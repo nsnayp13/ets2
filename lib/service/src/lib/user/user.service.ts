@@ -31,15 +31,19 @@ export class UserService {
 	 * Маппинг Entity → Fields (чистый TypeScript тип)
 	 */
 	private entityToFields(entity: UserEntity): UserFieldsType {
+		// Получаем FK ID через wrap().getReference() для ManyToOne без populate
+		const departmentId = entity.department ? entity.department.id : null;
+		const partnerId = entity.partner ? entity.partner.id : null;
+
 		return {
 			id: entity.id,
 			name: entity.name ?? null,
 			secondName: entity.secondName ?? null,
 			lastName: entity.lastName ?? null,
 			active: entity.active ?? true,
-			departmentId: entity.department?.id ?? null,
+			departmentId,
 			customerId: entity.customerId ?? null,
-			partnerId: entity.partner?.id ?? null,
+			partnerId,
 			email: entity.email ?? null,
 			phoneWork: entity.phoneWork ?? null,
 			showInListManager: entity.showInListManager ?? false,
@@ -90,6 +94,16 @@ export class UserService {
 		return entities.map(e => this.entityToFields(e));
 	}
 
+	/**
+	 * Поиск пользователей по фильтру (без populate связей)
+	 * Используется в GraphQL резолвере, где связи загружаются через DataLoader
+	 */
+	async findMany(filter: Record<string, unknown> = {}): Promise<UserFieldsType[]> {
+		// Загружаем без populate - связи будут загружены через DataLoader в резолвере
+		const entities = await this.userRepo.find(filter);
+		return entities.map(e => this.entityToFields(e));
+	}
+
 	async findOne(id: number): Promise<UserFieldsType | null> {
 		// Загружаем все связи для поддержки GraphQL запросов
 		// user { partner { id }, department { id }, userExts { provider { id } } }
@@ -105,7 +119,6 @@ export class UserService {
 			secondName: dto.secondName,
 			lastName: dto.lastName,
 			active: dto.active ?? true,
-			customerId: dto.customerId,
 			email: dto.email,
 			phoneWork: dto.phoneWork,
 			showInListManager: dto.showInListManager ?? false,

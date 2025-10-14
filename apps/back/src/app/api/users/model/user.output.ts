@@ -23,6 +23,9 @@ export class UserOutput {
 	@Field(() => Int, { nullable: true })
 	customerId?: number;
 
+	@Field(() => Int, { nullable: true })
+	partnerId?: number | null;
+
 	@Field({ nullable: true })
 	email?: string;
 
@@ -35,13 +38,9 @@ export class UserOutput {
 	@Field({ nullable: true })
 	showInMonitor?: boolean;
 
-	@Field(() => Int, { nullable: true })
-	partnerId?: number | null;
-
-	// Связанные объекты реализованы через @ResolveField в UserResolver
-	// @Field(() => PartnerOutput, { nullable: true })
-	// partner?: PartnerOutput | null;
-	//
-	// @Field(() => [UserExtOutput], { nullable: true })
-	// userExts?: UserExtOutput[];
+	// Связанные объекты реализованы через @ResolveField в UserResolver с использованием DataLoader:
+	// - department (через @ResolveField + DepartmentDataLoader)
+	// - partner (через @ResolveField + PartnerDataLoader)
+	// - customer (через @ResolveField + CustomerDataLoader)
+	// - userExts (через @ResolveField + UserExtDataLoader)
 }

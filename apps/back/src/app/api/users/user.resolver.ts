@@ -1,15 +1,21 @@
 import { Query, Resolver, Mutation, Args, Int, ResolveField, Parent } from '@nestjs/graphql';
-import { UserEntity, UserService, UserFieldsType } from '@ets/service';
+import { UserService, UserFieldsType } from '@ets/service';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
 import { PartnerOutput } from '../partner/partner.output';
+import { DepartmentOutput } from '../department/department.model';
+import { AccountBase } from '../accounts/model/account-base.model';
 import { UserOutput } from './model/user.output';
 import { UserExtOutput } from './model/user-ext.output';
 import { UserCreateInput } from './model/user-create.input';
 import { UserUpdateInput } from './model/user-update.input';
 import { PartnerDataLoader } from './loaders/partner.loader';
+import { DepartmentDataLoader } from './loaders/department.loader';
+import { CustomerDataLoader } from './loaders/customer.loader';
 import { UserExtDataLoader } from './loaders/user-ext.loader';
 import { PartnerOutputMapper } from '../partner/partner-output.mapper';
+import { DepartmentOutputMapper } from '../department/department-output.mapper';
+import { AccountBaseOutputMapper } from '../accounts/account-base-output.mapper';
 import { UserExtOutputMapper } from './mappers/user-ext-output.mapper';
 import { UserOutputMapper } from './mappers/user-output.mapper';
 
@@ -18,8 +24,12 @@ export class UserResolver {
 	constructor(
 		private readonly userService: UserService,
 		private readonly partnerDataLoader: PartnerDataLoader,
+		private readonly departmentDataLoader: DepartmentDataLoader,
+		private readonly customerDataLoader: CustomerDataLoader,
 		private readonly userExtDataLoader: UserExtDataLoader,
 		private readonly partnerOutputMapper: PartnerOutputMapper,
+		private readonly departmentOutputMapper: DepartmentOutputMapper,
+		private readonly accountBaseOutputMapper: AccountBaseOutputMapper,
 		private readonly userExtOutputMapper: UserExtOutputMapper,
 		private readonly userOutputMapper: UserOutputMapper,
 	) {}
@@ -40,10 +50,7 @@ export class UserResolver {
 		if (ids && ids.length > 0) {
 			filter.id = { $in: ids };
 		}
-		const entities = await this.userService.getRepo().find(filter, {
-			populate: ['partner', 'department'],
-		});
-		const fields = entities.map(e => this.entityToFields(e));
+		const fields = await this.userService.findMany(filter);
 		return fields.map(f => this.userOutputMapper.fieldsToOutput(f));
 	}
 
@@ -53,41 +60,40 @@ export class UserResolver {
 		return fields ? this.userOutputMapper.fieldsToOutput(fields) : null;
 	}
 
-	/**
-	 * Вспомогательный метод для маппинга Entity → Fields
-	 * (временно, пока не все запросы используют сервис)
-	 */
-	private entityToFields(entity: UserEntity): UserFieldsType {
-		return {
-			id: entity.id,
-			name: entity.name ?? null,
-			secondName: entity.secondName ?? null,
-			lastName: entity.lastName ?? null,
-			active: entity.active ?? true,
-			departmentId: entity.department?.id ?? null,
-			customerId: entity.customerId ?? null,
-			partnerId: entity.partner?.id ?? null,
-			email: entity.email ?? null,
-			phoneWork: entity.phoneWork ?? null,
-			showInListManager: entity.showInListManager ?? false,
-			showInMonitor: entity.showInMonitor ?? false,
-			userExts: [],
-			partner: null,
-			department: null,
-		};
+	@ResolveField(() => DepartmentOutput, { nullable: true })
+	async department(@Parent() user: UserFieldsType): Promise<DepartmentOutput | null> {
+		const departmentId = user.departmentId;
+		if (!departmentId) {
+			return null;
+		}
+		const departmentEntity = await this.departmentDataLoader.department().load(departmentId);
+		return departmentEntity
+			? this.departmentOutputMapper.entityToOutput(departmentEntity)
+			: null;
 	}
 
 	@ResolveField(() => PartnerOutput, { nullable: true })
-	async partner(@Parent() user: UserOutput): Promise<PartnerOutput | null> {
-		if (!user.partnerId) {
+	async partner(@Parent() user: UserFieldsType): Promise<PartnerOutput | null> {
+		const partnerId = user.partnerId;
+		if (!partnerId) {
 			return null;
 		}
-		const partnerEntity = await this.partnerDataLoader.partner().load(user.partnerId);
+		const partnerEntity = await this.partnerDataLoader.partner().load(partnerId);
 		return partnerEntity ? this.partnerOutputMapper.entityToOutput(partnerEntity) : null;
 	}
 
+	@ResolveField(() => AccountBase, { nullable: true })
+	async customer(@Parent() user: UserFieldsType): Promise<AccountBase | null> {
+		const customerId = user.customerId;
+		if (!customerId) {
+			return null;
+		}
+		const customerEntity = await this.customerDataLoader.customer().load(customerId);
+		return customerEntity ? this.accountBaseOutputMapper.entityToOutput(customerEntity) : null;
+	}
+
 	@ResolveField(() => [UserExtOutput], { nullable: true })
-	async userExts(@Parent() user: UserOutput): Promise<UserExtOutput[]> {
+	async userExts(@Parent() user: UserFieldsType): Promise<UserExtOutput[]> {
 		const userExtEntities = await this.userExtDataLoader.userExts().load(user.id);
 		return userExtEntities.map(entity => this.userExtOutputMapper.entityToOutput(entity));
 	}

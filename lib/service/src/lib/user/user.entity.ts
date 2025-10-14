@@ -32,7 +32,7 @@ export class UserEntity {
 	@Property({ default: true })
 	active?: boolean = true;
 
-	@Property({ nullable: true })
+	@Property({ nullable: true, fieldName: 'customer_id' })
 	customerId: number | null;
 
 	@OneToMany(() => DepartmentEntity, department => department.userHead)

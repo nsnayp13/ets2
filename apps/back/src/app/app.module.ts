@@ -43,10 +43,14 @@ import { PriceListUploadResolver } from './api/price-list-upload/price-list-uplo
 import { PriceListUploadDataLoader } from './api/pricelist/loaders/price-upload.loader';
 import { userDataLoader } from './api/users/loaders/user.loader';
 import { PartnerDataLoader } from './api/users/loaders/partner.loader';
+import { DepartmentDataLoader } from './api/users/loaders/department.loader';
+import { CustomerDataLoader } from './api/users/loaders/customer.loader';
 import { UserExtDataLoader } from './api/users/loaders/user-ext.loader';
 import { UserOutputMapper } from './api/users/mappers/user-output.mapper';
 import { UserExtOutputMapper } from './api/users/mappers/user-ext-output.mapper';
 import { PartnerOutputMapper } from './api/partner/partner-output.mapper';
+import { DepartmentOutputMapper } from './api/department/department-output.mapper';
+import { AccountBaseOutputMapper } from './api/accounts/account-base-output.mapper';
 import { PrometheusModule } from './prometheus/prometheus.module';
 import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
 import { CompanyLoader } from './services/company.loader';
@@ -203,10 +207,14 @@ import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-
 		PriceListUploadDataLoader,
 		userDataLoader,
 		PartnerDataLoader,
+		DepartmentDataLoader,
+		CustomerDataLoader,
 		UserExtDataLoader,
 		UserOutputMapper,
 		UserExtOutputMapper,
 		PartnerOutputMapper,
+		DepartmentOutputMapper,
+		AccountBaseOutputMapper,
 		UserExtResolver,
 		CatalogLevelResolver,
 		CatalogProductResolver,

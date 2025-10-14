@@ -173,7 +173,7 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 	 * ```json
 	 * {
 	 *   "items": [
-	 *     { "entityName": "Номенклатура", "entityKey": { "key": "16982c08-a2b6-11f0-8db4-00155d0a0c31" } }
+	 *     { "documentName": "Номенклатура", "GUID": "16982c08-a2b6-11f0-8db4-00155d0a0c31" }
 	 *   ]
 	 * }
 	 * ```
@@ -194,10 +194,10 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 
 			const documentsCount = items.length;
 
-			// Получаем статистику по типам сущностей
+			// Получаем статистику по типам документов
 			const documentTypes = items.reduce(
-				(acc: Record<string, number>, item: { entityName: string }) => {
-					acc[item.entityName] = (acc[item.entityName] || 0) + 1;
+				(acc: Record<string, number>, item: { documentName: string }) => {
+					acc[item.documentName] = (acc[item.documentName] || 0) + 1;
 					return acc;
 				},
 				{},
@@ -334,14 +334,22 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 	 * @param job - Задача с данными о документах
 	 * @returns Количество успешно отправленных событий в стрим
 	 *
-	 * @example Формат входных данных job.data:
+	 * @example Формат входных данных job.data (из DTO):
 	 * ```json
 	 * {
 	 *   "items": [
-	 *     { "entityName": "Номенклатура", "entityKey": { "key": "16982c08-a2b6-11f0-8db4-00155d0a0c31" } },
-	 *     { "entityName": "Контрагент", "entityKey": { "key": "0199c7f6-4a9f-7a61-af82-dbec00dd33f9" } },
-	 *     { "entityName": "AccumulationRegister_ОстаткиТоваровКомпании", "entityKey": { "Номенклатура_Key": "16982c08-a2b6-11f0-8db4-00155d0a0c31", "СкладКомпании_Key": "0199c7f6-4a9f-7a61-af82-dbec00dd33f9" } }
+	 *     { "documentName": "Номенклатура", "GUID": "16982c08-a2b6-11f0-8db4-00155d0a0c31" },
+	 *     { "documentName": "Контрагент", "GUID": "0199c7f6-4a9f-7a61-af82-dbec00dd33f9" }
 	 *   ]
+	 * }
+	 * ```
+	 *
+	 * Преобразуется в стрим:
+	 * ```json
+	 * {
+	 *   "entityName": "Номенклатура",
+	 *   "entityKey": { "key": "16982c08-a2b6-11f0-8db4-00155d0a0c31" },
+	 *   "date": "2024-01-15T10:30:00.000Z"
 	 * }
 	 * ```
 	 */
@@ -365,10 +373,10 @@ export class OneSProcessor extends WorkerHost implements OnModuleDestroy {
 				return { sentCount: 0, totalCount: 0, documentTypes: {} };
 			}
 
-			// Преобразуем элементы в события
+			// Преобразуем элементы из DTO в события для стрима
 			const events: OneSDocumentEventInterface[] = items.map(item => ({
-				entityName: item.entityName,
-				entityKey: item.entityKey,
+				entityName: item.documentName,
+				entityKey: { key: item.GUID },
 				date: new Date().toISOString(),
 			}));
 

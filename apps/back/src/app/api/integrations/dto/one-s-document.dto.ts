@@ -1,5 +1,12 @@
 import { OneSDocumentType, OneSKaEventType } from '@ets/types';
-import { IsString, IsNotEmpty, IsArray, ValidateNested, IsObject } from 'class-validator';
+import {
+	IsString,
+	IsNotEmpty,
+	IsArray,
+	ValidateNested,
+	IsObject,
+	ArrayMinSize,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 /**
@@ -9,20 +16,18 @@ import { Type } from 'class-transformer';
  */
 export class OneSDocumentDto implements OneSDocumentType {
 	/**
-	 * Название сущности из 1С (например: "Номенклатура", "Контрагент", "Склад" и т.д.)
+	 * Тип документа из 1С (например: "Номенклатура", "Контрагент", "Склад" и т.д.)
 	 */
 	@IsString()
 	@IsNotEmpty()
-	entityName: string;
+	documentName: string;
 
 	/**
-	 * Ключи сущности из 1С
-	 * Для документов и справочников: { key: "GUID" } - где key это GUID документа/справочника
-	 * Для регистров: { "Номенклатура_Key": "GUID1", "СкладКомпании_Key": "GUID2", ... } - где названия ключей приходят из payload 1С, а значения - GUID
+	 * GUID документа из 1С
 	 */
-	@IsObject()
+	@IsString()
 	@IsNotEmpty()
-	entityKey: Record<string, string>;
+	GUID: string;
 }
 
 /**
@@ -30,6 +35,7 @@ export class OneSDocumentDto implements OneSDocumentType {
  */
 class OneSDocumentsParamsDto {
 	@IsArray()
+	@ArrayMinSize(1, { message: 'items array must contain at least one element' })
 	@ValidateNested({ each: true })
 	@Type(() => OneSDocumentDto)
 	items: OneSDocumentDto[];

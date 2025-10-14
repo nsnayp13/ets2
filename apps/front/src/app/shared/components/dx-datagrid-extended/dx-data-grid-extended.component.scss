@@ -14,7 +14,7 @@
 
 	:deep(.p-datepicker) {
 		width: 100%;
-		
+
 		.p-inputtext {
 			width: 100%;
 			padding: 0.5rem 0.75rem;
@@ -50,7 +50,7 @@
 	:deep(.p-datepicker) {
 		width: auto;
 		min-width: 600px; // Минимальная ширина для 2 месяцев
-		
+
 		.p-datepicker-header {
 			background-color: var(--surface-50, #f9fafb);
 			border-bottom: 1px solid var(--surface-border, #e5e7eb);
@@ -74,3 +74,38 @@ ui-dx-datagrid {
 	height: 100%;
 }
 
+
+// Универсальный utility-класс на базе Tailwind для компактных светлых элементов
+.u-soft {
+	@apply px-3 py-1 rounded bg-gray-100;
+	text-wrap: nowrap;
+}
+
+
+
+
+
+
+
+
+
+
+// АГРЕССИВНОЕ переопределение стилей календаря
+::ng-deep .p-datepicker.calendar-theme-compact {
+	//--p-datepicker-date-color: yellow !important;
+	--p-datepicker-date-width: 16px;
+	--p-datepicker-date-height: 16px;
+	--p-datepicker-panel-padding: 0;
+	--p-disabled-opacity: 0;
+	--p-datepicker-date-padding: 2px;
+	--p-datepicker-select-month-padding: 2px;
+	--p-datepicker-header-padding: 0;
+
+	.p-datepicker-day-view {
+		font-size: 13px;
+	}
+
+	.p-datepicker-panel {
+		border: none;
+	}
+}

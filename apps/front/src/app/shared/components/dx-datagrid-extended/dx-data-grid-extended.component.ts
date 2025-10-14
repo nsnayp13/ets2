@@ -23,6 +23,9 @@ type Any = any;
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	imports: [DxDataGridComponent, DatePicker, Popover, Button, Tooltip, FormsModule],
+	host: {
+		class: 'calendar-theme-compact',
+	},
 })
 /** Это чистая обертка расширенная, с календарем, сохраненными настройкми. Таблица из админки в общем. Если нужна просто таблица то это ui-dx-data-grid*/
 export class DxDataGridExtendedComponent {
@@ -74,24 +77,11 @@ export class DxDataGridExtendedComponent {
 				// Создаем контейнер для шаблона
 				const container = document.createElement('div');
 				container.className = 'custom-toolbar-template';
-				container.style.cssText = `
-        display: inline-block;
-        vertical-align: middle;
-        margin-left: 10px;
-      `;
-
-				// Добавляем контейнер в toolbar
 				toolbarAfter.appendChild(container);
-
-				// Создаем ViewContainerRef для контейнера
 				const viewContainerRef = this.createViewContainerForElement(container);
-
-				// Создаем view из шаблона
 				const viewRef = viewContainerRef.createEmbeddedView(this.customTemplate);
-
 				// Запускаем change detection
 				viewRef.detectChanges();
-
 				// Перемещаем созданные элементы внутрь контейнера
 				const rootNodes = viewRef.rootNodes;
 				rootNodes.forEach(node => {
@@ -103,7 +93,7 @@ export class DxDataGridExtendedComponent {
 				// Сохраняем ссылку
 				(container as Any)._viewRef = viewRef;
 			}
-		}, 100);
+		}, 500);
 
 		// Передаем в option()
 		//const customElement = this.createCustomToolbarElement();

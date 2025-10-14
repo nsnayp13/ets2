@@ -5,30 +5,46 @@
 		icon="pi pi-cog"
 		(click)="clickBtn($event)"
 		[text]="true"
-		[rounded]="true"
-		severity="secondary"
-		pTooltip="Настройки"
+		[rounded]="false"
+		severity="primary"
+		[size]="'small'"
+		[label]="'Настройки'"
 		tooltipPosition="bottom"
 	></p-button>
 </ng-template>
 
-<p-popover #popover>
-	<div class="p-3">
-		<h4>Содержимое popover</h4>
-		<p>Это содержимое popover для кнопки.</p>
-		<button class="p-button p-button-sm">Действие</button>
+<p-popover #popover [style]="{ width: '500px' }">
+	<div class="p-3 flex flex-col gap-3">
+		<!--		<h4>Настройки</h4>-->
+
+		<div class="flex flex-row gap-2 flex-wrap">
+			<button class="u-soft">Этот месяц</button>
+			<button class="u-soft">Предыдущий месяц</button>
+			<button class="u-soft">Вчера</button>
+			<button class="u-soft">Сегодня</button>
+			<button class="u-soft">Эта неделя</button>
+		</div>
 
 		<p-datepicker
 			[(ngModel)]="selectedDate"
 			[numberOfMonths]="calendarConfig.numberOfMonths"
 			[showIcon]="calendarConfig.showIcon"
-			[showButtonBar]="calendarConfig.showButtonBar"
-			[showTime]="calendarConfig.showTime"
 			[showSeconds]="calendarConfig.showSeconds"
 			[hourFormat]="calendarConfig.hourFormat"
 			[placeholder]="calendarConfig.placeholder"
 			[dateFormat]="calendarConfig.dateFormat"
+			[inline]="true"
+			[size]="'small'"
+			class="calendar-theme-compact"
 		></p-datepicker>
+
+		<p>
+			Вы можете отфильтровать, отсортировать, сгруппировать таблицу и сохранить ее состояние
+		</p>
+		<div class="flex flex-row gap-2">
+			<input class="u-soft" placeholder="Введите название фильтра" />
+			<button class="p-button p-button-sm">Сохранить фильтр</button>
+		</div>
 	</div>
 </p-popover>
 

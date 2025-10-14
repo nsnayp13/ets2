@@ -1,10 +1,7 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
-import { UserExtOutput } from './user-ext.output';
-import { UserUpdateInput } from './user-update.input';
-import { PartnerOutput } from '../../partner/partner.output';
 
 @ObjectType()
-export class UserOutput extends UserUpdateInput {
+export class UserOutput {
 	@Field(() => Int)
 	id: number;
 
@@ -26,12 +23,6 @@ export class UserOutput extends UserUpdateInput {
 	@Field(() => Int, { nullable: true })
 	customerId?: number;
 
-	@Field(() => Int, { nullable: true })
-	partnerId?: number | null;
-
-	@Field(() => PartnerOutput, { nullable: true })
-	partner?: PartnerOutput | null;
-
 	@Field({ nullable: true })
 	email?: string;
 
@@ -44,6 +35,13 @@ export class UserOutput extends UserUpdateInput {
 	@Field({ nullable: true })
 	showInMonitor?: boolean;
 
-	@Field(() => [UserExtOutput], { nullable: true })
-	userExts?: UserExtOutput[];
+	@Field(() => Int, { nullable: true })
+	partnerId?: number | null;
+
+	// Связанные объекты реализованы через @ResolveField в UserResolver
+	// @Field(() => PartnerOutput, { nullable: true })
+	// partner?: PartnerOutput | null;
+	//
+	// @Field(() => [UserExtOutput], { nullable: true })
+	// userExts?: UserExtOutput[];
 }

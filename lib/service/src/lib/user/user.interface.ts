@@ -7,20 +7,20 @@ export type UserID = IDNumber;
 
 export type UserFieldsType = {
 	id: UserID;
-	name: string;
-	secondName: string;
-	lastName: string;
+	name: string | null;
+	secondName: string | null;
+	lastName: string | null;
 	active: boolean;
-	departmentId: number;
-	customerId: number;
-	partnerId: number;
-	email: string;
-	phoneWork: string;
+	departmentId: number | null;
+	customerId: number | null;
+	partnerId: number | null;
+	email: string | null;
+	phoneWork: string | null;
 	showInListManager: boolean;
 	showInMonitor: boolean;
 	userExts: UserExtFieldsType[];
-	partner: PartnerFields;
-	department: DepartmentFields;
+	partner: PartnerFields | null;
+	department: DepartmentFields | null;
 };
 
 export type UserUpdateType = UpdateType<UserFieldsType>;

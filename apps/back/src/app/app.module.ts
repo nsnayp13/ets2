@@ -42,7 +42,11 @@ import { PricelistFileService } from './api/pricelist/pricelist-file.service';
 import { PriceListUploadResolver } from './api/price-list-upload/price-list-upload.resolver';
 import { PriceListUploadDataLoader } from './api/pricelist/loaders/price-upload.loader';
 import { userDataLoader } from './api/users/loaders/user.loader';
+import { PartnerDataLoader } from './api/users/loaders/partner.loader';
+import { UserExtDataLoader } from './api/users/loaders/user-ext.loader';
 import { UserOutputMapper } from './api/users/mappers/user-output.mapper';
+import { UserExtOutputMapper } from './api/users/mappers/user-ext-output.mapper';
+import { PartnerOutputMapper } from './api/partner/partner-output.mapper';
 import { PrometheusModule } from './prometheus/prometheus.module';
 import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
 import { CompanyLoader } from './services/company.loader';
@@ -198,7 +202,11 @@ import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-
 		ContractorLoader,
 		PriceListUploadDataLoader,
 		userDataLoader,
+		PartnerDataLoader,
+		UserExtDataLoader,
 		UserOutputMapper,
+		UserExtOutputMapper,
+		PartnerOutputMapper,
 		UserExtResolver,
 		CatalogLevelResolver,
 		CatalogProductResolver,

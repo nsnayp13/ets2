@@ -4,7 +4,7 @@ export type DepartmentID = IDNumber;
 
 export type DepartmentFields = {
 	id: DepartmentID;
-	title: string;
+	title: string | null;
 };
 
 export type DepartmentCreateType = CreateType<DepartmentFields>;

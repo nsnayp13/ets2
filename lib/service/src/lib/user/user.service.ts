@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
-import { UserCreateType, UserUpdateType } from './user.interface';
+import { UserCreateType, UserUpdateType, UserFieldsType } from './user.interface';
 import { UserEntity } from './user.entity';
 import { MikroORM } from '@mikro-orm/core';
 import { ClientRepository } from '../client/client.repository';
@@ -27,6 +27,55 @@ export class UserService {
 		return this.userRepo;
 	}
 
+	/**
+	 * Маппинг Entity → Fields (чистый TypeScript тип)
+	 */
+	private entityToFields(entity: UserEntity): UserFieldsType {
+		return {
+			id: entity.id,
+			name: entity.name ?? null,
+			secondName: entity.secondName ?? null,
+			lastName: entity.lastName ?? null,
+			active: entity.active ?? true,
+			departmentId: entity.department?.id ?? null,
+			customerId: entity.customerId ?? null,
+			partnerId: entity.partner?.id ?? null,
+			email: entity.email ?? null,
+			phoneWork: entity.phoneWork ?? null,
+			showInListManager: entity.showInListManager ?? false,
+			showInMonitor: entity.showInMonitor ?? false,
+			userExts: entity.userExts?.isInitialized()
+				? entity.userExts.getItems().map(ext => ({
+						id: ext.id,
+						ext: ext.ext,
+						providerId: ext.provider?.id ?? null,
+					}))
+				: [],
+			partner: entity.partner
+				? {
+						id: entity.partner.id,
+						title: entity.partner.title,
+						address: entity.partner.address,
+						workTime: entity.partner.workTime,
+						telephone: entity.partner.telephone,
+						email: entity.partner.email,
+						map: entity.partner.map,
+						timezone: entity.partner.timezone,
+						warehouseCode: entity.partner.warehouseCode,
+						shortName: entity.partner.shortName,
+						linkYaMap: entity.partner.linkYaMap,
+						linkYaNavi: entity.partner.linkYaNavi,
+					}
+				: null,
+			department: entity.department
+				? {
+						id: entity.department.id,
+						title: entity.department.title ?? null,
+					}
+				: null,
+		};
+	}
+
 	async findUserResponsibleByAccount(account: AccountEntity): Promise<UserEntity> {
 		const client = await this.clientRepo.findClientByAccount(account);
 		if (client) {
@@ -34,19 +83,23 @@ export class UserService {
 		}
 	}
 
-	async findAll(): Promise<UserEntity[]> {
-		return this.userRepo.findAll();
+	async findAll(): Promise<UserFieldsType[]> {
+		const entities = await this.userRepo.findAll({
+			populate: ['partner', 'department', 'userExts.provider'],
+		});
+		return entities.map(e => this.entityToFields(e));
 	}
 
-	async findOne(id: number): Promise<UserEntity> {
+	async findOne(id: number): Promise<UserFieldsType | null> {
 		// Загружаем все связи для поддержки GraphQL запросов
 		// user { partner { id }, department { id }, userExts { provider { id } } }
-		return this.userRepo.findOne(id, {
+		const entity = await this.userRepo.findOne(id, {
 			populate: ['userExts.provider', 'partner', 'department'],
 		});
+		return entity ? this.entityToFields(entity) : null;
 	}
 
-	async create(dto: UserCreateType): Promise<UserEntity> {
+	async create(dto: UserCreateType): Promise<UserFieldsType> {
 		const user = this.userRepo.create({
 			name: dto.name,
 			secondName: dto.secondName,
@@ -68,41 +121,55 @@ export class UserService {
 		}
 
 		await this.em.persistAndFlush(user);
-		return user;
+
+		// Загружаем с populate для корректного маппинга
+		const created = await this.userRepo.findOne(user.id, {
+			populate: ['partner', 'department', 'userExts.provider'],
+		});
+		return this.entityToFields(created);
 	}
 
-	async update(id: number, dto: UserUpdateType): Promise<UserEntity> {
-		const user = await this.findOne(id);
-		if (!user) {
+	async update(id: number, dto: UserUpdateType): Promise<UserFieldsType> {
+		const userEntity = await this.userRepo.findOne(id, {
+			populate: ['partner', 'department', 'userExts.provider'],
+		});
+
+		if (!userEntity) {
 			throw new NotFoundException(`user with id ${id} not found`);
 		}
 
 		// Обновляем основные поля пользователя
-		if (dto.name !== undefined) user.name = dto.name;
-		if (dto.lastName !== undefined) user.lastName = dto.lastName;
-		if (dto.secondName !== undefined) user.secondName = dto.secondName;
-		if (dto.active !== undefined) user.active = dto.active;
+		if (dto.name !== undefined) userEntity.name = dto.name;
+		if (dto.lastName !== undefined) userEntity.lastName = dto.lastName;
+		if (dto.secondName !== undefined) userEntity.secondName = dto.secondName;
+		if (dto.active !== undefined) userEntity.active = dto.active;
 		if (dto.departmentId !== undefined)
-			user.department = dto.departmentId
+			userEntity.department = dto.departmentId
 				? this.em.getReference(DepartmentEntity, dto.departmentId)
 				: null;
-		if (dto.customerId !== undefined) user.customerId = dto.customerId;
+		if (dto.customerId !== undefined) userEntity.customerId = dto.customerId;
 		if (dto.partnerId !== undefined)
-			user.partner = dto.partnerId
+			userEntity.partner = dto.partnerId
 				? this.em.getReference(PartnerEntity, dto.partnerId)
 				: null;
-		if (dto.email !== undefined) user.email = dto.email;
-		if (dto.phoneWork !== undefined) user.phoneWork = dto.phoneWork;
-		if (dto.showInListManager !== undefined) user.showInListManager = dto.showInListManager;
-		if (dto.showInMonitor !== undefined) user.showInMonitor = dto.showInMonitor;
+		if (dto.email !== undefined) userEntity.email = dto.email;
+		if (dto.phoneWork !== undefined) userEntity.phoneWork = dto.phoneWork;
+		if (dto.showInListManager !== undefined)
+			userEntity.showInListManager = dto.showInListManager;
+		if (dto.showInMonitor !== undefined) userEntity.showInMonitor = dto.showInMonitor;
 
 		// Синхронизируем user_exts если переданы
 		if (dto.userExts !== undefined) {
-			await this.syncUserExts(user, dto.userExts);
+			await this.syncUserExts(userEntity, dto.userExts);
 		}
 
-		await this.em.persistAndFlush(user);
-		return user;
+		await this.em.persistAndFlush(userEntity);
+
+		// Перезагружаем с populate для корректного маппинга
+		const updated = await this.userRepo.findOne(id, {
+			populate: ['partner', 'department', 'userExts.provider'],
+		});
+		return this.entityToFields(updated);
 	}
 
 	/**

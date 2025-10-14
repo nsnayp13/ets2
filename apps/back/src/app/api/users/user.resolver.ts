@@ -1,20 +1,27 @@
 import { Query, Resolver, Mutation, Args, Int, ResolveField, Parent } from '@nestjs/graphql';
-import { UserFieldsType, UserService } from '@ets/service';
+import { UserEntity, UserService, UserFieldsType } from '@ets/service';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
-import { AuthorSummaryLoaderService } from '../../services/author-summary-loader.service';
-import { DepartmentOutput } from '../department/department.model';
 import { PartnerOutput } from '../partner/partner.output';
 import { UserOutput } from './model/user.output';
 import { UserExtOutput } from './model/user-ext.output';
 import { UserCreateInput } from './model/user-create.input';
 import { UserUpdateInput } from './model/user-update.input';
+import { PartnerDataLoader } from './loaders/partner.loader';
+import { UserExtDataLoader } from './loaders/user-ext.loader';
+import { PartnerOutputMapper } from '../partner/partner-output.mapper';
+import { UserExtOutputMapper } from './mappers/user-ext-output.mapper';
+import { UserOutputMapper } from './mappers/user-output.mapper';
 
 @Resolver(() => UserOutput)
 export class UserResolver {
 	constructor(
-		private userService: UserService,
-		private authorSummaryLoader: AuthorSummaryLoaderService,
+		private readonly userService: UserService,
+		private readonly partnerDataLoader: PartnerDataLoader,
+		private readonly userExtDataLoader: UserExtDataLoader,
+		private readonly partnerOutputMapper: PartnerOutputMapper,
+		private readonly userExtOutputMapper: UserExtOutputMapper,
+		private readonly userOutputMapper: UserOutputMapper,
 	) {}
 
 	@Query(() => [UserOutput])
@@ -22,8 +29,8 @@ export class UserResolver {
 		@Args('active', { type: () => Boolean, nullable: true }) active?: boolean,
 		@Args('isFake', { type: () => Boolean, nullable: true }) isFake?: boolean,
 		@Args('ids', { type: () => [Int], nullable: true }) ids?: number[],
-	) {
-		const filter: any = {};
+	): Promise<UserOutput[]> {
+		const filter: Record<string, unknown> = {};
 		if (active !== undefined) {
 			filter.active = active;
 		}
@@ -33,97 +40,75 @@ export class UserResolver {
 		if (ids && ids.length > 0) {
 			filter.id = { $in: ids };
 		}
-		return this.userService
-			.getRepo()
-			.find(filter, { populate: ['userExts.provider', 'partner', 'department'] });
+		const entities = await this.userService.getRepo().find(filter, {
+			populate: ['partner', 'department'],
+		});
+		const fields = entities.map(e => this.entityToFields(e));
+		return fields.map(f => this.userOutputMapper.fieldsToOutput(f));
 	}
 
 	@Query(() => UserOutput, { nullable: true })
-	async user(@Args('id', { type: () => Int }) id: number) {
-		return this.userService
-			.getRepo()
-			.findOne({ id }, { populate: ['userExts.provider', 'partner', 'department'] });
+	async user(@Args('id', { type: () => Int }) id: number): Promise<UserOutput | null> {
+		const fields = await this.userService.findOne(id);
+		return fields ? this.userOutputMapper.fieldsToOutput(fields) : null;
 	}
 
-	@ResolveField(() => Int, { nullable: true })
-	customerId(@Parent() user: UserFieldsType): number | null {
-		return user.customerId ?? null;
-	}
-
-	@ResolveField(() => Int, { nullable: true })
-	partnerId(@Parent() user: UserFieldsType): number | null {
-		return user.partner?.id ?? null;
+	/**
+	 * Вспомогательный метод для маппинга Entity → Fields
+	 * (временно, пока не все запросы используют сервис)
+	 */
+	private entityToFields(entity: UserEntity): UserFieldsType {
+		return {
+			id: entity.id,
+			name: entity.name ?? null,
+			secondName: entity.secondName ?? null,
+			lastName: entity.lastName ?? null,
+			active: entity.active ?? true,
+			departmentId: entity.department?.id ?? null,
+			customerId: entity.customerId ?? null,
+			partnerId: entity.partner?.id ?? null,
+			email: entity.email ?? null,
+			phoneWork: entity.phoneWork ?? null,
+			showInListManager: entity.showInListManager ?? false,
+			showInMonitor: entity.showInMonitor ?? false,
+			userExts: [],
+			partner: null,
+			department: null,
+		};
 	}
 
 	@ResolveField(() => PartnerOutput, { nullable: true })
-	partner(@Parent() user: UserFieldsType): PartnerOutput | null {
-		return user.partner ?? null;
-	}
-
-	@ResolveField(() => Int, { nullable: true })
-	departmentId(@Parent() user: UserFieldsType): number | null {
-		return user.department?.id ?? null;
-	}
-
-	@ResolveField(() => DepartmentOutput, { nullable: true })
-	department(@Parent() user: UserFieldsType): DepartmentOutput | null {
-		return user.department;
+	async partner(@Parent() user: UserOutput): Promise<PartnerOutput | null> {
+		if (!user.partnerId) {
+			return null;
+		}
+		const partnerEntity = await this.partnerDataLoader.partner().load(user.partnerId);
+		return partnerEntity ? this.partnerOutputMapper.entityToOutput(partnerEntity) : null;
 	}
 
 	@ResolveField(() => [UserExtOutput], { nullable: true })
-	userExts(@Parent() user: UserFieldsType): UserExtOutput[] | null {
-		return user.userExts;
+	async userExts(@Parent() user: UserOutput): Promise<UserExtOutput[]> {
+		const userExtEntities = await this.userExtDataLoader.userExts().load(user.id);
+		return userExtEntities.map(entity => this.userExtOutputMapper.entityToOutput(entity));
 	}
 
 	@Mutation(() => UserOutput)
 	@UseGuards(AuthGuard)
-	async createUser(@Args('input') input: UserCreateInput) {
-		return this.userService.create(input);
+	async createUser(@Args('input') input: UserCreateInput): Promise<UserOutput> {
+		const fields = await this.userService.create(input);
+		return this.userOutputMapper.fieldsToOutput(fields);
 	}
 
 	@Mutation(() => UserOutput)
 	@UseGuards(AuthGuard)
-	async updateUser(@Args('input') input: UserUpdateInput) {
-		return this.userService.update(input.id, input);
+	async updateUser(@Args('input') input: UserUpdateInput): Promise<UserOutput> {
+		const fields = await this.userService.update(input.id, input);
+		return this.userOutputMapper.fieldsToOutput(fields);
 	}
 
 	@Mutation(() => Boolean)
 	@UseGuards(AuthGuard)
-	async deleteUser(@Args('id', { type: () => Int }) id: number) {
+	async deleteUser(@Args('id', { type: () => Int }) id: number): Promise<boolean> {
 		return this.userService.delete(id);
 	}
-
-	// @ResolveField(() => [SaleSummary])
-	// async summary(
-	// 	@Parent() user: User,
-	// 	@Args('groupBy', { type: () => [GroupBy], nullable: true }) groupBy?: GroupBy[],
-	// 	@Args('period', { type: () => [String], nullable: true }) period?: [string, string],
-	// 	@Args('productIds', { type: () => [Number], nullable: true }) productIds?: number[],
-	// 	@Args('brandIds', { type: () => [Number], nullable: true }) brandIds?: number[],
-	// 	@Args('groupIds', { type: () => [Number], nullable: true }) groupIds?: number[],
-	// 	@Args('departmentIds', { type: () => [Number], nullable: true }) departmentIds?: number[],
-	// 	@Args('clientIds', { type: () => [Number], nullable: true }) clientIds?: number[],
-	// 	@Args('onlyWorkDays', { type: () => Boolean, nullable: true }) onlyWorkDays?: boolean,
-	// 	@Args('excludeContractorIds', { type: () => [Number], nullable: true })
-	// 	excludeContractorIds?: number[],
-	// 	@Args('excludeCompanyIds', { type: () => [Number], nullable: true })
-	// 	excludeCompanyIds?: number[],
-	// ) {
-	// 	const filters: RealizationSummaryFilterDto = {
-	// 		groupBy,
-	// 		period: period ? [new Date(period[0]), new Date(period[1])] : undefined,
-	// 		productIds,
-	// 		brandIds,
-	// 		groupIds,
-	// 		departmentIds,
-	// 		authorIds: [user.id], // Фильтруем по конкретному автору
-	// 		clientIds,
-	// 		onlyWorkDays,
-	// 		excludeContractorIds,
-	// 		excludeCompanyIds,
-	// 	};
-	//
-	// 	// Используем DataLoader для оптимизации запросов
-	// 	return this.authorSummaryLoader.load(user.id, filters);
-	// }
 }

@@ -834,7 +834,6 @@ type UserExtOutput {
 type UserOutput {
   active: Boolean
   customerId: Int
-  department: DepartmentOutput
   departmentId: Int
   email: String
   id: Int!

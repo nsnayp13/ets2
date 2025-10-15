@@ -1,17 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { SandboxPageComponent } from './sanbox-page.component';
+import { CatalogTreeComponent } from './catalog-tree.component';
 
-describe('SanboxPageComponent', () => {
-	let component: SandboxPageComponent;
-	let fixture: ComponentFixture<SandboxPageComponent>;
+describe('CatalogTreeComponent', () => {
+	let component: CatalogTreeComponent;
+	let fixture: ComponentFixture<CatalogTreeComponent>;
 
 	beforeEach(async () => {
 		await TestBed.configureTestingModule({
-			imports: [SandboxPageComponent],
+			imports: [CatalogTreeComponent],
 		}).compileComponents();
 
-		fixture = TestBed.createComponent(SandboxPageComponent);
+		fixture = TestBed.createComponent(CatalogTreeComponent);
 		component = fixture.componentInstance;
 		fixture.detectChanges();
 	});

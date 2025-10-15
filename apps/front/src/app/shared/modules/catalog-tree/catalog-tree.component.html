@@ -1,0 +1,152 @@
+<lib-caption size="xs" color="text-gray-900">
+	Выберите аналог, чтобы посмотреть его в каталогах
+</lib-caption>
+<lib-card class="flex" [size]="'xs'">
+	<lib-select-button [options]="stateOptions" [(ngModel)]="stateValue" />
+</lib-card>
+
+<!-- TODO: Вернуть клик Вернуть id узла или картинку -->
+
+<p-splitter
+	[style]="{ height: '500px', width: '100%' }"
+	[panelSizes]="panelSizes"
+	class="mb-2 mt-2"
+	*ngIf="true"
+>
+	<ng-template #panel>
+		<div class="flex h-full w-full">
+			<div class="w-full h-full overflow-auto p-2">
+				<lib-tree
+					[value]="treeData"
+					(labelClick)="handleNodeClick($event)"
+					styleClass="w-full !p-0"
+				></lib-tree>
+			</div>
+		</div>
+	</ng-template>
+
+	<!-- TODO: Вернуть клик Вернуть id продукта или координаты -->
+
+	<ng-template #panel>
+		<div class="flex h-full w-full">
+			<div class="w-full h-full overflow-auto p-2">
+				<ets-catalog-products
+					[products]="products"
+					[activeId]="activeCardId()"
+					(activeToggle)="onActiveToggle($event)"
+					(productClick)="handleProductClick($event)"
+					(productHover)="handleProductHover($event)"
+				></ets-catalog-products>
+			</div>
+		</div>
+	</ng-template>
+
+	<ng-template #panel>
+		<div class="flex h-full w-full">
+			<div class="relative w-full h-full p-2">
+				<div #pzContainer class="flex w-full mt-2 relative pan-zoom h-full">
+					<div
+						class="absolute inset-0"
+						style="overscroll-behavior: contain; overflow: hidden; touch-action: none"
+						(wheel)="$event.preventDefault()"
+					>
+						<lib-pan-zoom
+							#PanZoom
+							[zoomLevels]="10"
+							[scalePerZoomLevel]="scalePerZoomLevel()"
+							[zoomStepDuration]="0.2"
+							[freeMouseWheelFactor]="0.01"
+							[zoomToFitZoomLevelFactor]="0.9"
+							[neutralZoomLevel]="neutralZoomLevel()"
+							[dynamicContentDimensions]="true"
+							[panEnabled]="true"
+							[pinchZoomEnabled]="true"
+							[freeMouseWheel]="false"
+							(modelChange)="panzoomModel.set($event)"
+						>
+							<div
+								class="w-full h-full flex items-center justify-center select-none touch-none"
+							>
+								<div
+									class="relative inline-block"
+									style="
+										image-rendering: -webkit-optimize-contrast;
+										transform-origin: top left;
+									"
+								>
+									<img
+										#imgEl
+										*ngIf="imageSrcTree() ?? imageSrc as src"
+										[src]="src"
+										alt="catalog image"
+										(load)="onImageLoad($event)"
+										class="object-contain"
+										[style.maxWidth.px]="imageNaturalWidth() ?? null"
+										[style.maxHeight.px]="imageNaturalHeight() ?? null"
+									/>
+									<ets-coordinates-image
+										class="absolute inset-0"
+										[products]="products"
+										[coordinates]="coordinatesImage()"
+										[activeId]="activeId"
+										[hover]="true"
+										[hoverCoordinates]="hoverCoords()"
+									></ets-coordinates-image>
+								</div>
+							</div>
+						</lib-pan-zoom>
+						<button type="button" (click)="zoomInView()" class="hidden"></button>
+					</div>
+
+					<!-- API by template reference -->
+					<button (click)="PanZoom.zoomOut('lastPoint')"></button>
+
+					<!-- Controls: bottom-centered FA icon panel -->
+					<div
+						class="absolute bottom-4 left-1/2 -translate-x-1/2 z-[100] pointer-events-auto"
+					>
+						<div
+							class="flex items-center gap-1 bg-gray-900/80 backdrop-blur text-white px-3 rounded-full shadow pointer-events-auto"
+						>
+							<button
+								type="button"
+								(click)="zoomInView()"
+								class="p-2 rounded-full hover:bg-white/10"
+								aria-label="Увеличить"
+							>
+								<i class="fa fa-search-plus"></i>
+							</button>
+							<button
+								type="button"
+								(click)="zoomOutView()"
+								class="p-2 rounded-full hover:bg-white/10"
+								aria-label="Уменьшить"
+							>
+								<i class="fa fa-search-minus"></i>
+							</button>
+							<button
+								type="button"
+								(click)="resetToCenter()"
+								class="p-2 rounded-full hover:bg-white/10"
+								aria-label="Центр и размер"
+							>
+								<i class="fa fa-undo"></i>
+							</button>
+							<button
+								type="button"
+								(click)="toggleFullscreen()"
+								class="p-2 rounded-full hover:bg-white/10"
+								aria-label="На весь экран"
+							>
+								<i
+									class="fa"
+									[ngClass]="isFullscreen() ? 'fa-compress' : 'fa-expand'"
+								></i>
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</ng-template>
+</p-splitter>

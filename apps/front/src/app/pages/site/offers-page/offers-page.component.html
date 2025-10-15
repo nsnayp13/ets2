@@ -105,31 +105,23 @@
 		</ng-container>
 
 		<ng-container *ngIf="item.title === 'Каталоги'">
-			<div class="rounded-md bg-gray-50 p-2 m-2" data-tab="Предложения">
-				<lib-card class="flex" [size]="'xs'">
-					<lib-select-button [options]="stateOptions" [(ngModel)]="value" />
-				</lib-card>
+			<div class="rounded-md bg-gray-50 p-2 m-2" data-tab="Каталоги">
 				<div class="splitter mt-2 rounded-xs">
-					<p-splitter [style]="{ height: '300px' }" class="mb-8">
-						<ng-template #panel>
-							<div class="flex h-full">
-								<!-- {{catalogLevels() | json}} -->
-
-								<div class="w-full max-h-[70vh] overflow-auto p-2">
-									<lib-tree
-										[value]="catalogTree()"
-										styleClass="w-full !p-0"
-									></lib-tree>
-								</div>
-							</div>
-						</ng-template>
-						<ng-template #panel>
-							<div class="flex items-center justify-center h-full">Panel 2</div>
-						</ng-template>
-						<ng-template #panel>
-							<div class="flex items-center justify-center h-full">Panel 3</div>
-						</ng-template>
-					</p-splitter>
+					<ets-catalog-tree
+						[panelSizes]="[20, 20, 50]"
+						[treeData]="catalogTree()"
+						[products]="dataCatalog()"
+						[catalogLevels]="catalogLevels()"
+						[activeId]="activeCardId()"
+						[menuOpenId]="menuOpenForId()"
+						[imageSrc]="'assets/images/catalogproduct/3905.jpg'"
+						[stateOptions]="stateOptions"
+						[stateValue]="stateValue"
+						(nodeClick)="onCatalogNodeClick($event)"
+						(activeToggle)="toggleActiveCard($event)"
+						(menuToggle)="toggleMenu($event)"
+						(menuClose)="closeMenu()"
+					></ets-catalog-tree>
 				</div>
 			</div>
 		</ng-container>

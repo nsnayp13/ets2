@@ -8,6 +8,12 @@ export const siteRoutes: Route[] = [
 		loadComponent: () => import('./start/start.component').then(m => m.StartComponent),
 	},
 	{
+		path: 'sandbox',
+		loadComponent: () =>
+			import('./sandbox-page/sandbox-page.component').then(m => m.SandboxPageComponent),
+		resolve: { brands: BrandsResolver },
+	},
+	{
 		path: 'brands',
 		loadComponent: () => import('./brands/brands.component').then(m => m.BrandsComponent),
 		resolve: { brands: BrandsResolver },

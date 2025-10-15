@@ -1,0 +1,52 @@
+<div class="w-full p-2 space-y-2">
+	<div
+		*ngFor="let p of products; trackBy: trackById"
+		(click)="activeToggle.emit(+p.id); productClick.emit(p)"
+		[class.active]="activeId === +p.id"
+		class="rounded-md border border-gray-200 bg-white hover:border-blue-300 transition-colors cursor-pointer relative p-1"
+	>
+		<!-- Первая строка -->
+		<div class="flex justify-between">
+			<div class="flex gap-1 min-w-0">
+				<lib-circle-status [stockType]="p.stockType"></lib-circle-status>
+				<span class="font-semibold text-xs truncate">{{ p.positionNumber }}</span>
+			</div>
+			<div class="flex items-center gap-2">
+				<i class="fa fa-camera text-gray-500 text-xs"></i>
+				<button class="pr-1" (click)="$event.stopPropagation(); menuToggle.emit(+p.id)">
+					<i class="fa fa-ellipsis-v text-gray-500 text-xs"></i>
+				</button>
+
+				<lib-card
+					[size]="'md'"
+					*ngIf="menuOpenId === +p.id"
+					(click)="$event.stopPropagation()"
+					class="absolute top-[-5px] !right-[-2px] z-50 mt-1 right-3 w-56 rounded-md border bg-white shadow-md text-xs"
+				>
+					<div class="absolute top-[2px] right-[2px] flex justify-end p-1">
+						<button
+							class="w-5 h-5 rounded hover:bg-gray-100 flex items-center justify-center"
+							(click)="$event.stopPropagation(); menuClose.emit()"
+							aria-label="Close"
+						>
+							<i class="fa fa-times text-gray-500 text-xs"></i>
+						</button>
+					</div>
+					<ul class="py-1">
+						<li class="px-3 py-2 hover:bg-gray-50">Найти этот номер в каталогах</li>
+						<li class="px-3 py-2 hover:bg-gray-50">Узнать цены</li>
+						<li class="px-3 py-2 hover:bg-gray-50">
+							Порекомендовать поддерживать наличие
+						</li>
+					</ul>
+				</lib-card>
+			</div>
+		</div>
+
+		<!-- Вторая строка -->
+		<div class="flex items-center justify-start gap-2 text-xs">
+			<span class="font-semibold">{{ p.productNumber }}</span>
+			<span class="text-gray-500 truncate lowercase">{{ p.name }}</span>
+		</div>
+	</div>
+</div>

@@ -1,9 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { TreeService } from '../services/tree.service';
+import { CatalogProductsGraphqlService } from '../graphql/catalog/catalog-products.graphql';
 
 @Injectable({ providedIn: 'root' })
 export class CatalogFacade {
 	private readonly tree = inject(TreeService);
+	private readonly catalogProductsGraphqlService = inject(CatalogProductsGraphqlService);
 
 	/**
 	 * Сигнал с текущими уровнями каталога (результат последней загрузки).
@@ -32,5 +34,13 @@ export class CatalogFacade {
 	 */
 	loadTree(params?: { limit?: number | null; productId?: string | null }) {
 		this.tree.load(params);
+	}
+
+	getCatalogProducts(catalogLevelId: number) {
+		return this.catalogProductsGraphqlService.getCatalogProducts(catalogLevelId);
+	}
+
+	getCatalogProductsLoader(catalogLevelId: number) {
+		return this.catalogProductsGraphqlService.getCatalogProductsLoader(catalogLevelId);
 	}
 }

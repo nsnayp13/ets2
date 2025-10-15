@@ -61,9 +61,9 @@
 					</div>
 				</lib-card>
 
-				<lib-card class="hidden sm:flex" padding="0" size="xs">
+				<lib-card class="hidden sm:flex" size="xs">
 					<div
-						class="hidden md:flex justify-end items-center p-2 cursor-pointer"
+						class="hidden md:flex justify-end items-center p-1 cursor-pointer"
 						#buttonRef
 						(click)="togglePopup()"
 					>
@@ -96,7 +96,7 @@
 			<lib-card
 				#popupMenu
 				class="flex absolute w-full top-[4.2rem] rounded z-10 shadow-md"
-        size="xs"
+        [size]="'md'"
 				[color]="'bg-white'"
 			>
 				<div class="flex-[4] w-full">

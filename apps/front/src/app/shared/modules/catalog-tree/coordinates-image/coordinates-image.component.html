@@ -1,0 +1,25 @@
+<div class="absolute top-0 left-0 w-full h-full">
+	<!-- Все точки (без подсветки и фона) из products -->
+	<ng-container *ngFor="let p of products">
+		<div
+			class="pointer"
+			[style.left.%]="p.placemarkX ?? 0"
+			[style.top.%]="p.placemarkY ?? 0"
+		></div>
+	</ng-container>
+
+	<!-- Активные/наведённые точки (координаты) с подсветкой -->
+	<ng-container *ngFor="let c of coordinates">
+		<div
+			class="point"
+			[style.left.%]="c.placemarkX ?? 0"
+			[style.top.%]="c.placemarkY ?? 0"
+		></div>
+		<div
+			class="pointer"
+			[class.hover-enabled]="hover"
+			[style.left.%]="c.placemarkX ?? 0"
+			[style.top.%]="c.placemarkY ?? 0"
+		></div>
+	</ng-container>
+</div>

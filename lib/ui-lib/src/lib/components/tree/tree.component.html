@@ -1,1 +1,7 @@
-<p-tree [value]="value" [ngClass]="[styleClass]"></p-tree>
+<p-tree [value]="value" [ngClass]="[styleClass]">
+	<ng-template pTemplate="default" let-node>
+		<span class="p-tree-node-label pointer" (click)="onLabelClick(node)">{{ node.label }}</span>
+    <!-- {{ node | json }} -->
+		<i *ngIf="node.data.imagePath" class="fa fa-camera text-gray-500 text-xs pl-1"></i>
+	</ng-template>
+</p-tree>

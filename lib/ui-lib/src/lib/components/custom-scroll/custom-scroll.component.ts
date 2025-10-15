@@ -39,6 +39,7 @@ export class CustomScrollComponent implements AfterViewInit, OnDestroy {
 	private startScrollTop = 0;
 	private startScrollLeft = 0;
 	private mutationObserver?: MutationObserver;
+	private removeWheelListener?: () => void;
 
 	constructor(@Inject(PLATFORM_ID) platformId: object) {
 		this.isBrowser = isPlatformBrowser(platformId);
@@ -48,6 +49,7 @@ export class CustomScrollComponent implements AfterViewInit, OnDestroy {
 		if (this.isBrowser) {
 			this.checkScrollbars();
 			this.setupMutationObserver();
+			this.setupWheelListener();
 		}
 	}
 
@@ -55,6 +57,7 @@ export class CustomScrollComponent implements AfterViewInit, OnDestroy {
 		if (this.isBrowser) {
 			this.removeEventListeners();
 			this.disconnectMutationObserver();
+			this.teardownWheelListener();
 		}
 	}
 
@@ -84,15 +87,48 @@ export class CustomScrollComponent implements AfterViewInit, OnDestroy {
 		if (!this.isBrowser || !this.contentRef?.nativeElement) return;
 
 		const element = this.contentRef.nativeElement;
+		const canScrollVert =
+			(this.direction === 'vertical' || this.direction === 'both') &&
+			element.scrollHeight > element.clientHeight;
+		const canScrollHorz =
+			(this.direction === 'horizontal' || this.direction === 'both') &&
+			element.scrollWidth > element.clientWidth;
 
-		if (this.direction === 'vertical' || this.direction === 'both') {
-			event.preventDefault();
-			element.scrollTop += event.deltaY;
+		let scrolled = false;
+		if (canScrollVert && event.deltaY !== 0) {
+			const prev = element.scrollTop;
+			element.scrollTop = prev + event.deltaY;
+			scrolled = scrolled || element.scrollTop !== prev;
 		}
 
-		if (this.direction === 'horizontal' || this.direction === 'both') {
+		if (canScrollHorz && event.deltaX !== 0) {
+			const prev = element.scrollLeft;
+			element.scrollLeft = prev + event.deltaX;
+			scrolled = scrolled || element.scrollLeft !== prev;
+		}
+
+		if (scrolled) {
 			event.preventDefault();
-			element.scrollLeft += event.deltaX;
+			this.updateThumbPositions();
+		}
+	}
+
+	private setupWheelListener(): void {
+		const element = this.contentRef?.nativeElement;
+		if (!element) return;
+		const handler = (event: WheelEvent) => {
+			// Делаем нативный слушатель непассивным, чтобы preventDefault работал
+			this.onWheel(event);
+		};
+		element.addEventListener('wheel', handler, { passive: false });
+		this.removeWheelListener = () =>
+			element.removeEventListener('wheel', handler as EventListener);
+	}
+
+	private teardownWheelListener(): void {
+		if (this.removeWheelListener) {
+			this.removeWheelListener();
+			this.removeWheelListener = undefined;
 		}
 	}
 

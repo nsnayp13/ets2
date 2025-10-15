@@ -1,0 +1,9 @@
+.active {
+	/* Сохраняем выделение независимо от наведения курсора */
+	border-color: #3b82f6; /* tailwind blue-500 */
+	background-color: #eff6ff; /* tailwind blue-50 */
+}
+
+.active .text-gray-500 {
+	color: #6b7280; /* не меняем текст, но при необходимости можно усилить контраст */
+}

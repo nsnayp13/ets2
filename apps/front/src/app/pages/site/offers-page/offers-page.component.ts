@@ -1,6 +1,7 @@
 import {
 	ChangeDetectionStrategy,
 	Component,
+	Input,
 	computed,
 	effect,
 	inject,
@@ -18,7 +19,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { OffersStore } from '../../../shared/signal-store/offers.signal-store';
 import { OffersOnlyStore } from '../../../shared/signal-store/offers-only.signal-store';
 import { TabData, TabsService } from './services/tabs.service';
-import type { CatalogLevelOutput } from '@common/back-gql/graphql';
+import type { CatalogLevelOutput, CatalogProductOutput } from '@common/back-gql/graphql';
 import { OfferCalculated, ProductOffer } from '@common/back-gql/graphql';
 import { Observable } from 'rxjs';
 import {
@@ -28,13 +29,13 @@ import {
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { PrimarySessionFacade } from '../../../core/facades/primary-session.facade';
 import { GetDataFromUrlService } from '../../../shared/components/header/services/get-data-from-url.service';
-import { Splitter } from 'primeng/splitter';
 import type { TreeNode } from 'primeng/api';
 import { NodeService } from './services/node.service';
 import { CatalogFacade } from '../../../shared/facades/catalog.facade';
 import { CardComponent } from '@ui/components/card/card.component';
-import { TreeComponent as LibTree } from '@ui/components/tree/tree.component';
 import { SelectButtonComponent as LibSelectButton } from '@ui/components/select-button/select-button.component';
+import { CatalogProductsStore } from '../../../shared/signal-store/catalog-products.signal-store';
+import { CatalogTreeComponent } from '../../../shared/modules/catalog-tree/catalog-tree.component';
 
 @Component({
 	selector: 'ets-offers-page',
@@ -46,10 +47,9 @@ import { SelectButtonComponent as LibSelectButton } from '@ui/components/select-
 		OffersLeftPanelComponent,
 		CustomScrollComponent,
 		SelectButtonModule,
-		Splitter,
 		CardComponent,
-		LibTree,
 		LibSelectButton,
+		CatalogTreeComponent,
 	],
 	templateUrl: './offers-page.component.html',
 	styleUrl: './offers-page.component.scss',
@@ -57,11 +57,12 @@ import { SelectButtonComponent as LibSelectButton } from '@ui/components/select-
 	standalone: true,
 })
 export class OffersPageComponent implements OnInit {
-	stateOptions: { label: string; value: string }[] = [
+	@Input() stateOptions: { label: string; value: string }[] = [
 		{ label: ' ER 0146232', value: ' ER 0146232' },
 		{ label: ' CEI 11922', value: ' CEI 11922' },
 	];
-	value = 'off';
+
+	@Input() stateValue = 'off';
 
 	files!: TreeNode[];
 
@@ -105,7 +106,16 @@ export class OffersPageComponent implements OnInit {
 	public dataFromUrl = computed(() => this.getDataFromUrlService.getPathSegments());
 	public clickedOem = signal<string | null>(null);
 
-	// Catalog tree data from facade
+	// public selectedCatalogId = signal<number | string | null>(null);
+
+	// Сигналы для активной карточки и открытого меню (используются каталог-продуктами)
+	public activeCardId = signal<number | null>(null);
+	public menuOpenForId = signal<number | null>(null);
+
+	private readonly catalogProducts = inject(CatalogProductsStore);
+	/** Текущий список продуктов выбранного уровня каталога */
+	public dataCatalog = computed<CatalogProductOutput[]>(() => this.catalogProducts.products());
+
 	public catalogLevels = this.catalog.levels;
 	public catalogLoading = this.catalog.loading;
 	public catalogError = this.catalog.error;
@@ -208,6 +218,7 @@ export class OffersPageComponent implements OnInit {
 	ngOnInit(): void {
 		this.catalog.loadTree({ productId: '1778', limit: 5000 });
 
+		this.onCatalogNodeClick();
 		// TODO: не работает функционал восстановления вкладки
 		// Восстанавливаем активную корзину при перезагрузке
 		const restoredBasketId = this.primarySessionFacade.getPrimaryActiveBasketId?.()
@@ -256,6 +267,11 @@ export class OffersPageComponent implements OnInit {
 		return offer?.id || index;
 	}
 
+	// TrackBy для продуктов каталога в правой панели
+	public trackByCatalogProductId(index: number, item: CatalogProductOutput): number {
+		return (item?.id as number) || index;
+	}
+
 	// Обновляет табы реальными данными из productOffer
 	private updateTabsWithRealData(productOffer: ProductOffer): void {
 		this.tabsData = this.tabsService.updateTabsData(this.tabsData, productOffer);
@@ -285,5 +301,35 @@ export class OffersPageComponent implements OnInit {
 			this.clickedOem.set(null);
 			this.offersOnlyStore.searchByOem(originalOem);
 		}
+	}
+
+	// Управление активной карточкой и меню из дочернего компонента
+	public toggleActiveCard(id: number | string): void {
+		const num = typeof id === 'string' ? Number(id) : id;
+		if (!Number.isFinite(num)) return;
+		this.activeCardId.set(this.activeCardId() === num ? null : (num as number));
+	}
+
+	public toggleMenu(id: number | string, event?: Event | null): void {
+		if (event) event.stopPropagation();
+		const num = typeof id === 'string' ? Number(id) : id;
+		if (!Number.isFinite(num)) return;
+		this.menuOpenForId.set(this.menuOpenForId() === num ? null : (num as number));
+	}
+
+	public closeMenu(event?: Event | null): void {
+		if (event) event.stopPropagation();
+		this.menuOpenForId.set(null);
+	}
+
+	/**
+	 * Обработчик клика по узлу дерева: триггерит загрузку продуктов в стор по id уровня каталога.
+	 * Однонаправленный поток: (UI клик) -> loadFor -> store.products() -> UI читает через dataCatalog().
+	 */
+	public onCatalogNodeClick(id: number | string | null = 6290197): void {
+		if (id === null || id === undefined) return;
+		const numericId = typeof id === 'string' ? Number(id) : (id as number);
+		if (!Number.isFinite(numericId)) return;
+		this.catalogProducts.loadFor(numericId, { networkOnly: false });
 	}
 }

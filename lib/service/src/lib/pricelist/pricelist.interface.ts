@@ -16,10 +16,10 @@ export type PriceListFields = {
 	priceCode1c: string;
 	updateDays: number;
 	trusted: boolean;
-	partnerId: number;
-	partner: PartnerFields;
-	type: number;
-	typeEntity: PriceTypeFields;
+	departmentId: number;
+	department: PartnerFields;
+	typeId: number;
+	type: PriceTypeFields;
 	deliveryProb: number;
 	deliveryProbId: number;
 	minSum: string;

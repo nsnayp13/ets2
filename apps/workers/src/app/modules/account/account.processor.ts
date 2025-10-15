@@ -4,7 +4,6 @@ import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { AccountService, TaskService } from '@ets/service';
 import { Job } from 'bullmq';
-import { Process } from '@nestjs/bull';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import type { EmailMessage } from '../notification/notification.processor';
@@ -24,7 +23,6 @@ export class AccountProcessor extends WorkerHost {
 		super();
 	}
 
-	@Process('registration')
 	@CreateRequestContext()
 	async process(job: Job<EventInterface | { payload: { accountId: number } }>) {
 		const eventDto = job.data;

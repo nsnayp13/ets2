@@ -305,8 +305,9 @@ export * from './product/stock/product-stock.service';
 export * as OdataKA from './odata/odata_ka/StandardOdataModel';
 export * as OdataAlfa from './odata/odata_alfa/StandardOdataModel';
 
-export * from './entity/email-upload-information.entity';
-export * from './entity/email-upload.entity';
+export * from './entity/price-list-upload.entity';
+export * from './entity/price-list-upload-product.entity';
+export * from './enums/price-list-upload-status.enum';
 export * from './entity/email-watcher-state.entity';
 
 // ChatGPT module

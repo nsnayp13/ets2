@@ -13,6 +13,6 @@ export enum MODULE_NAMES {
 	HIT = 'hit',
 	CALL = 'call',
 	REALIZATION = 'realization',
-	EMAIL_ATTACHMENT = 'email-attachment',
 	CRON = 'cron',
+	PRICE_UPLOAD = 'price-upload',
 }

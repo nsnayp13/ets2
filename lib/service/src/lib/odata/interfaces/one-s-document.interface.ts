@@ -3,19 +3,21 @@
  */
 export interface OneSDocumentEventInterface {
 	/**
-	 * Тип документа из 1С (например: "Номенклатура", "Контрагент", "Склад" и т.д.)
+	 * Название сущности из 1С (например: "Номенклатура", "Контрагент", "Склад" и т.д.)
 	 */
-	documentName: string;
+	entityName: string;
 
 	/**
-	 * GUID документа из 1С
+	 * Ключи сущности из 1С
+	 * Для документов и справочников: { key: "GUID" } - где key это GUID документа/справочника
+	 * Для регистров: { "Номенклатура_Key": "GUID1", "СкладКомпании_Key": "GUID2", ... } - где названия ключей приходят из payload 1С, а значения - GUID
 	 */
-	GUID: string;
+	entityKey: Record<string, string>;
 
 	/**
-	 * Временная метка события
+	 * Дата события (пока можно текущий момент)
 	 */
-	timestamp: Date;
+	date: string;
 }
 
 /**
@@ -27,8 +29,8 @@ export interface OneSDocumentPayloadInterface {
 	payload: {
 		params: {
 			items: Array<{
-				documentName: string;
-				GUID: string;
+				entityName: string;
+				entityKey: Record<string, string>;
 			}>;
 		};
 	};

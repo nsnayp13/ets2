@@ -10,7 +10,11 @@ import {
 } from '../graphql/pricelist.graphql';
 import { ProductPriceFormData } from '../product-price-form.interface';
 // Импортируем типы из common
-import { PriceListModel, CreatePricelistDto, UpdatePricelistDto } from '@common/back-gql/graphql';
+import {
+	PriceListOutput,
+	PricelistCreateInput,
+	PriceListUpdateInput,
+} from '@common/back-gql/graphql';
 
 @Injectable({
 	providedIn: 'root',
@@ -23,7 +27,7 @@ export class PricelistBackendService {
 	 */
 	getPricelist(id: number): Observable<ProductPriceFormData> {
 		return this.apollo
-			.query<{ pricelist: PriceListModel }>({
+			.query<{ pricelist: PriceListOutput }>({
 				query: GET_PRICELIST,
 				variables: { id },
 				fetchPolicy: 'network-only',
@@ -36,7 +40,7 @@ export class PricelistBackendService {
 	 */
 	getPricelists(): Observable<ProductPriceFormData[]> {
 		return this.apollo
-			.query<{ pricelists: PriceListModel[] }>({
+			.query<{ pricelists: PriceListOutput[] }>({
 				query: GET_PRICELISTS,
 				fetchPolicy: 'cache-first',
 			})
@@ -54,7 +58,7 @@ export class PricelistBackendService {
 		const input = this.transformFormToCreateDto(data);
 
 		return this.apollo
-			.mutate<{ createPricelist: PriceListModel }>({
+			.mutate<{ createPricelist: PriceListOutput }>({
 				mutation: CREATE_PRICELIST,
 				variables: { input },
 			})
@@ -75,7 +79,7 @@ export class PricelistBackendService {
 		const input = this.transformFormToUpdateDto(data);
 
 		return this.apollo
-			.mutate<{ updatePricelist: PriceListModel }>({
+			.mutate<{ updatePricelist: PriceListOutput }>({
 				mutation: UPDATE_PRICELIST,
 				variables: { input },
 			})
@@ -94,7 +98,7 @@ export class PricelistBackendService {
 	 */
 	createPricelistIn1C(id: number): Observable<ProductPriceFormData> {
 		return this.apollo
-			.mutate<{ createPricelistIn1C: PriceListModel }>({
+			.mutate<{ createPricelistIn1C: PriceListOutput }>({
 				mutation: CREATE_PRICELIST_IN_1C,
 				variables: { id },
 			})
@@ -111,11 +115,11 @@ export class PricelistBackendService {
 	/**
 	 * Преобразование данных из Backend в формат формы
 	 */
-	private transformBackendToForm(backend: PriceListModel): ProductPriceFormData {
+	private transformBackendToForm(backend: PriceListOutput): ProductPriceFormData {
 		return {
 			id: backend.id,
 			name: backend.name,
-			partner_id: backend.partnerId,
+			department_id: backend.departmentId,
 			price_code1c: backend.priceCode1c || '',
 			status: backend.status,
 			update_days: backend.updateDays || 0,
@@ -123,7 +127,7 @@ export class PricelistBackendService {
 			multiplicity_sale_template_id: backend.multiplicitySaleTemplateId,
 			currency_value: null, // Это поле не используется в Backend
 			currency_id: backend.currencyId,
-			type: backend.type || 0, // Оставляем как number, соответствует типу в ProductPriceFormData
+			type_id: backend.typeId || 0, // Оставляем как number, соответствует типу в ProductPriceFormData
 			coef: backend.coef,
 			trusted: backend.trusted || null,
 			delivery_prob: backend.deliveryProb || null,
@@ -137,19 +141,19 @@ export class PricelistBackendService {
 	}
 
 	/**
-	 * Преобразование данных формы в CreatePricelistDto
+	 * Преобразование данных формы в PricelistCreateInput
 	 */
-	private transformFormToCreateDto(form: ProductPriceFormData): CreatePricelistDto {
+	private transformFormToCreateDto(form: ProductPriceFormData): PricelistCreateInput {
 		return {
 			name: form.name,
-			partnerId: form.partner_id || 0,
+			departmentId: form.department_id || 0,
 			priceCode1c: form.price_code1c || undefined,
 			status: form.status,
 			updateDays: form.update_days || undefined,
 			deliveryDays: form.delivery_days,
 			multiplicitySaleTemplateId: form.multiplicity_sale_template_id || 0,
 			currencyId: form.currency_id || 'RUB',
-			type: form.type, // Передаем как есть (number), соответствует типу в DTO
+			typeId: form.type_id, // Передаем как есть (number), соответствует типу в DTO
 			coef: form.coef,
 			trusted: form.trusted || undefined,
 			deliveryProb: form.delivery_prob || undefined,
@@ -164,20 +168,20 @@ export class PricelistBackendService {
 	}
 
 	/**
-	 * Преобразование данных формы в UpdatePricelistDto
+	 * Преобразование данных формы в PriceListUpdateInput
 	 */
-	private transformFormToUpdateDto(form: ProductPriceFormData): UpdatePricelistDto {
+	private transformFormToUpdateDto(form: ProductPriceFormData): PriceListUpdateInput {
 		return {
 			id: form.id || 0,
 			name: form.name,
-			partnerId: form.partner_id || undefined,
+			departmentId: form.department_id || undefined,
 			priceCode1c: form.price_code1c || undefined,
 			status: form.status,
 			updateDays: form.update_days || undefined,
 			deliveryDays: form.delivery_days,
 			multiplicitySaleTemplateId: form.multiplicity_sale_template_id || undefined,
 			currencyId: form.currency_id || undefined,
-			type: form.type, // Передаем как есть (number), соответствует типу в DTO
+			typeId: form.type_id, // Передаем как есть (number), соответствует типу в DTO
 			coef: form.coef,
 			trusted: form.trusted || undefined,
 			deliveryProb: form.delivery_prob || undefined,

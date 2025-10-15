@@ -32,13 +32,13 @@ export class PriceListService {
 
 	async createPricelist(dto: PriceListCreateType): Promise<PriceListFields> {
 		// Получаем партнера
-		const partner = await this.partnerRepository.findOne({ id: dto.partnerId });
+		const partner = await this.partnerRepository.findOne({ id: dto.departmentId });
 		if (!partner) {
-			throw new Error(`Партнер с id ${dto.partnerId} не найден`);
+			throw new Error(`Партнер с id ${dto.departmentId} не найден`);
 		}
 
 		// Получаем тип цены
-		const priceType = await this.priceTypeRepository.findOne({ id: dto.type });
+		const priceType = await this.priceTypeRepository.findOne({ id: dto.typeId });
 		if (!priceType) {
 			throw new Error(`Тип цены с id ${dto.type} не найден`);
 		}
@@ -160,17 +160,17 @@ export class PriceListService {
 		}
 
 		// Обновляем партнера, если передан
-		if (dto.partnerId !== undefined) {
-			const partner = await this.partnerRepository.findOne({ id: dto.partnerId });
+		if (dto.departmentId !== undefined) {
+			const partner = await this.partnerRepository.findOne({ id: dto.departmentId });
 			if (!partner) {
-				throw new Error(`Партнер с id ${dto.partnerId} не найден`);
+				throw new Error(`Партнер с id ${dto.departmentId} не найден`);
 			}
 			priceList.department = partner;
 		}
 
 		// Обновляем тип цены, если передан
 		if (dto.type !== undefined) {
-			const priceType = await this.priceTypeRepository.findOne({ id: dto.type });
+			const priceType = await this.priceTypeRepository.findOne({ id: dto.typeId });
 			if (!priceType) {
 				throw new Error(`Тип цены с id ${dto.type} не найден`);
 			}
@@ -215,7 +215,7 @@ export class PriceListService {
 		return result;
 	}
 
-	private mapToModel(entity: PriceListEntity): PriceListFields {
+	public mapToModel(entity: PriceListEntity): PriceListFields {
 		return {
 			id: entity.id,
 			dateCreate: entity.dateCreate?.toISOString(),
@@ -227,8 +227,8 @@ export class PriceListService {
 			priceCode1c: entity.priceCode1c,
 			updateDays: entity.updateDays,
 			trusted: entity.trusted,
-			partnerId: entity.department?.id,
-			partner: entity.department
+			departmentId: entity.department?.id,
+			department: entity.department
 				? {
 						id: entity.department.id,
 						title: entity.department.title,
@@ -244,8 +244,8 @@ export class PriceListService {
 						linkYaNavi: entity.department.linkYaNavi,
 					}
 				: undefined,
-			type: entity.type?.id,
-			typeEntity: entity.type
+			typeId: entity.type?.id,
+			type: entity.type
 				? {
 						id: entity.type.id,
 						name: entity.type.name,

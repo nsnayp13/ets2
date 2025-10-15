@@ -1,5 +1,4 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Process } from '@nestjs/bull';
 import { BULL_QUEUES } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
@@ -9,7 +8,6 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { Product1cEntity, OdataService, OutboxTaskRepository } from '@ets/service';
 import { OfferEntity, OutboxTaskEntity } from '@ets/service';
 import { WarehouseEntity } from '@ets/service';
-import { WORKERS_PROCESS_NAMES } from '../../shared/enums/process-names.enum';
 
 interface ResultItem {
 	taskId: number;
@@ -47,7 +45,6 @@ export class OneSOffersProcessor extends WorkerHost {
 	}
 
 	@CreateRequestContext()
-	@Process({ name: WORKERS_PROCESS_NAMES.PROCESS_OFFERS, concurrency: 3 })
 	async process(job: Job<{ task: { id: number; identityJson: object } }>): Promise<ResultItem> {
 		const { task } = job.data;
 

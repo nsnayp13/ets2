@@ -851,6 +851,16 @@
       "post": {
         "operationId": "EventController_ka",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OneSKaEventDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": ""
@@ -1609,6 +1619,10 @@
           "domain",
           "payload"
         ]
+      },
+      "OneSKaEventDto": {
+        "type": "object",
+        "properties": {}
       },
       "SendTelegramMessageDto": {
         "type": "object",

@@ -5,7 +5,6 @@ import { ServiceModule } from '@ets/service';
 import { HttpModule } from '@nestjs/axios';
 import { ScheduleModule } from '@nestjs/schedule';
 import { OneSProcessor } from './1c.processor';
-import { OneSDocumentsProcessor } from './1c-documents.processor';
 
 @Module({
 	imports: [
@@ -37,7 +36,7 @@ import { OneSDocumentsProcessor } from './1c-documents.processor';
 			},
 		}),
 	],
-	providers: [OneSProcessor, OneSDocumentsProcessor],
-	exports: [OneSProcessor, OneSDocumentsProcessor],
+	providers: [OneSProcessor],
+	exports: [OneSProcessor],
 })
 export class Worker1cModule {}

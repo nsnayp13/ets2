@@ -22,7 +22,7 @@ import { NotificationModule } from './modules/notification/notification.module';
 import { HitModule } from './modules/hit/hit.module';
 import { CallModule } from './modules/call/call.module';
 import { RealizationModule } from './modules/realization/realization.module';
-import { EmailAttachmentModule } from './modules/email-attachment/email-attachment.module';
+import { PriceUploadModule } from './modules/price-upload/price-upload.module';
 import { TelegramModule } from './modules/telegram/telegram.module';
 import { Worker1cModule } from './modules/worker-1c/worker-1c.module';
 import { WorkerAvitoModule } from './modules/worker-avito/worker-avito.module';
@@ -84,9 +84,9 @@ export class AppModule {
 				class: RealizationModule,
 				queues: [BULL_QUEUES.REALIZATIONS],
 			},
-			[MODULE_NAMES.EMAIL_ATTACHMENT]: {
-				class: EmailAttachmentModule,
-				queues: [BULL_QUEUES.EMAIL_ATTACHMENTS],
+			[MODULE_NAMES.PRICE_UPLOAD]: {
+				class: PriceUploadModule,
+				queues: [BULL_QUEUES.PRICELIST_UPLOADS],
 			},
 			[MODULE_NAMES.WORKER_1C]: {
 				class: Worker1cModule,
@@ -126,7 +126,7 @@ export class AppModule {
 					attempts: 3,
 					backoff: { type: 'exponential', delay: 5000 },
 				},
-				[BULL_QUEUES.EMAIL_ATTACHMENTS]: {
+				[BULL_QUEUES.PRICELIST_UPLOADS]: {
 					removeOnComplete: 1000,
 					removeOnFail: 1000,
 					attempts: 3,

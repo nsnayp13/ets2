@@ -12,11 +12,13 @@ $scroll-radius: 0;
 
 // Стандартный scroll
 *::-webkit-scrollbar {
-	width: $scroll-width;
+	width: $scroll-width; // vertical
+	height: $scroll-width; // horizontal
 	transition: width 0.2s;
 }
 *::-webkit-scrollbar:hover {
-	width: $scroll-width-hover;
+	width: $scroll-width-hover; // vertical
+	height: $scroll-width-hover; // horizontal
 }
 *::-webkit-scrollbar-track {
 	background: $scroll-bg;

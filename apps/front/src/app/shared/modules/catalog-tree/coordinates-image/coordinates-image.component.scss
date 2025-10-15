@@ -6,8 +6,10 @@ svg {
 
 .point {
 	position: absolute;
+	/* Масштабироваться вместе с картинкой: ширина в % контейнера, высота из aspect-ratio */
 	width: clamp(6px, 1.2%, 12px);
-	height: clamp(6px, 1.2%, 12px);
+	height: auto;
+	aspect-ratio: 1 / 1;
 	border-radius: 50%;
 	background-color: red !important;
 	z-index: 15 !important;
@@ -18,8 +20,10 @@ svg {
 }
 
 .pointer {
-	height: clamp(6px, 1.2%, 12px);
+	/* Масштабироваться вместе с картинкой */
 	width: clamp(6px, 1.2%, 12px);
+	height: auto;
+	aspect-ratio: 1 / 1;
 	position: absolute;
 	cursor: pointer;
 	border-radius: 50%;
@@ -35,6 +39,12 @@ svg {
 
 .pointer:hover {
 	background-color: rgba(255, 0, 0, 0.342);
+}
+
+/* Ховер без активации: бледно-розовая заливка и без тени */
+.hover-only {
+	background-color: rgba(255, 105, 180, 0.35); /* pale pink */
+	box-shadow: none !important;
 }
 
 @keyframes pointWave {

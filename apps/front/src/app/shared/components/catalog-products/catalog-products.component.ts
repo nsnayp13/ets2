@@ -29,6 +29,7 @@ export class CatalogProductsComponent {
 	@Output() menuToggle = new EventEmitter<number>();
 	@Output() menuClose = new EventEmitter<void>();
 	@Output() productClick = new EventEmitter<CatalogProductOutput>();
+	@Output() productHover = new EventEmitter<CatalogProductOutput>();
 
 	trackById = (index: number, item: CatalogProductOutput) => (item?.id as number) || index;
 

@@ -32,9 +32,10 @@
 			<div class="w-full h-full overflow-auto p-2">
 				<ets-catalog-products
 					[products]="products"
-					[activeId]="activeId"
-					(activeToggle)="activeToggle.emit($event)"
+					[activeId]="activeCardId()"
+					(activeToggle)="onActiveToggle($event)"
 					(productClick)="handleProductClick($event)"
+					(productHover)="handleProductHover($event)"
 				></ets-catalog-products>
 			</div>
 		</div>
@@ -44,7 +45,11 @@
 		<div class="flex h-full w-full">
 			<div class="relative w-full h-full p-2">
 				<div #pzContainer class="flex w-full mt-2 relative pan-zoom h-full">
-					<div class="absolute inset-0">
+					<div
+						class="absolute inset-0"
+						style="overscroll-behavior: contain; overflow: hidden; touch-action: none"
+						(wheel)="$event.preventDefault()"
+					>
 						<lib-pan-zoom
 							#PanZoom
 							[zoomLevels]="10"
@@ -56,17 +61,28 @@
 							[dynamicContentDimensions]="true"
 							[panEnabled]="true"
 							[pinchZoomEnabled]="true"
+							[freeMouseWheel]="false"
 							(modelChange)="panzoomModel.set($event)"
 						>
 							<div
 								class="w-full h-full flex items-center justify-center select-none touch-none"
 							>
-								<div class="relative inline-block">
+								<div
+									class="relative inline-block"
+									style="
+										image-rendering: -webkit-optimize-contrast;
+										transform-origin: top left;
+									"
+								>
 									<img
+										#imgEl
 										*ngIf="imageSrcTree() ?? imageSrc as src"
 										[src]="src"
 										alt="catalog image"
-										class="max-w-full max-h-full object-contain"
+										(load)="onImageLoad($event)"
+										class="object-contain"
+										[style.maxWidth.px]="imageNaturalWidth() ?? null"
+										[style.maxHeight.px]="imageNaturalHeight() ?? null"
 									/>
 									<ets-coordinates-image
 										class="absolute inset-0"
@@ -74,6 +90,7 @@
 										[coordinates]="coordinatesImage()"
 										[activeId]="activeId"
 										[hover]="true"
+										[hoverCoordinates]="hoverCoords()"
 									></ets-coordinates-image>
 								</div>
 							</div>
@@ -106,6 +123,14 @@
 								aria-label="Уменьшить"
 							>
 								<i class="fa fa-search-minus"></i>
+							</button>
+							<button
+								type="button"
+								(click)="resetToCenter()"
+								class="p-2 rounded-full hover:bg-white/10"
+								aria-label="Центр и размер"
+							>
+								<i class="fa fa-undo"></i>
 							</button>
 							<button
 								type="button"

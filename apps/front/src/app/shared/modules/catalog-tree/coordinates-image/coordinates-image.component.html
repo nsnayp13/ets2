@@ -22,4 +22,13 @@
 			[style.top.%]="c.placemarkY ?? 0"
 		></div>
 	</ng-container>
+
+	<!-- Наведение: только бледно-розовая заливка без активации -->
+	<ng-container *ngFor="let h of hoverCoordinates">
+		<div
+			class="pointer hover-only"
+			[style.left.%]="h.placemarkX ?? 0"
+			[style.top.%]="h.placemarkY ?? 0"
+		></div>
+	</ng-container>
 </div>

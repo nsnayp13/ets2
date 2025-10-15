@@ -2,6 +2,7 @@
 	<div
 		*ngFor="let p of products; trackBy: trackById"
 		(click)="activeToggle.emit(+p.id); productClick.emit(p)"
+		(mouseenter)="productHover.emit(p)"
 		[class.active]="activeId === +p.id"
 		class="rounded-md border border-gray-200 bg-white hover:border-blue-300 transition-colors cursor-pointer relative p-1"
 	>

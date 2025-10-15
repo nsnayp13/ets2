@@ -7,6 +7,8 @@ import {
 	Output,
 	signal,
 	ViewChild,
+	OnChanges,
+	SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import type { TreeNode } from 'primeng/api';
@@ -49,7 +51,7 @@ type ProductClickPayload = { placemarkX?: number | null; placemarkY?: number | n
 	styleUrl: './catalog-tree.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CatalogTreeComponent {
+export class CatalogTreeComponent implements OnChanges {
 	@Input() treeData: TreeNode[] = [];
 	@Input() catalogLevels: CatalogLevelOutput[] = [];
 	@Input() products: CatalogProductOutput[] = [];
@@ -66,6 +68,7 @@ export class CatalogTreeComponent {
 	@Output() menuClose = new EventEmitter<void>();
 	@ViewChild(PanZoomComponent) panZoom!: PanZoomComponent;
 	@ViewChild('pzContainer') pzContainer!: ElementRef<HTMLElement>;
+	@ViewChild('imgEl') imgEl!: ElementRef<HTMLImageElement>;
 	readonly panzoomModel = signal<PanZoomModel>({
 		zoomLevel: 0,
 		isPanning: false,
@@ -120,6 +123,12 @@ export class CatalogTreeComponent {
 		this.activeCardId.set(this.activeCardId() === num ? null : (num as number));
 	}
 
+	public onActiveToggle(id: number): void {
+		if (!Number.isFinite(id)) return;
+		this.activeCardId.set(id);
+		this.activeToggle.emit(id);
+	}
+
 	public toggleMenu(id: number | string, event?: Event | null): void {
 		if (event) event.stopPropagation();
 		const num = typeof id === 'string' ? Number(id) : id;
@@ -140,6 +149,16 @@ export class CatalogTreeComponent {
 			placemarkY: number | null;
 		}>
 	>([]);
+	public hoverCoords = signal<
+		Array<{
+			placemarkX: number | null;
+			placemarkY: number | null;
+		}>
+	>([]);
+
+	// Фикс размеров изображения по naturalWidth/naturalHeight, чтобы сплиттер не влиял на размер
+	public imageNaturalWidth = signal<number | null>(null);
+	public imageNaturalHeight = signal<number | null>(null);
 
 	// Типы полезной нагрузки для обработчиков событий без использования any
 	private static readonly EMPTY_STRING = '';
@@ -160,6 +179,12 @@ export class CatalogTreeComponent {
 				? ((payload as NodeWithKey).key ?? null)
 				: ((payload as string | number | null) ?? null);
 		this.nodeClick.emit(emitted);
+
+		// Активируем карточку товара по id узла, если он числовой
+		const numericId = typeof emitted === 'string' ? Number(emitted) : emitted;
+		if (Number.isFinite(numericId as number)) {
+			this.activeCardId.set(numericId as number);
+		}
 		let path: string | null = null;
 		if (payload && typeof payload === 'object') {
 			path = (payload?.data as NodeDataWithImage | undefined)?.imagePath ?? null;
@@ -169,6 +194,50 @@ export class CatalogTreeComponent {
 			path = (node?.data as NodeDataWithImage | undefined)?.imagePath ?? null;
 		}
 		if (path) this.imageSrcTree.set(this.normalizeImagePath(path));
+	}
+
+	ngOnChanges(changes: SimpleChanges): void {
+		if ('products' in changes) {
+			// Если актив не выбран, выставим первый товар
+			if (
+				(this.activeCardId() ?? null) === null &&
+				Array.isArray(this.products) &&
+				this.products.length > 0
+			) {
+				const firstId = Number(this.products[0]?.id);
+				if (Number.isFinite(firstId)) {
+					this.activeCardId.set(firstId);
+				}
+			}
+		}
+	}
+
+	public onImageLoad(ev: Event): void {
+		const img = ev.target as HTMLImageElement;
+		if (!img) return;
+		this.imageNaturalWidth.set(img.naturalWidth || img.width || null);
+		this.imageNaturalHeight.set(img.naturalHeight || img.height || null);
+		// После определения натуральных размеров — вписать и отцентрировать
+		this.resetToCenter();
+	}
+
+	public resetToCenter(): void {
+		const img = this.imgEl?.nativeElement;
+		if (!img) {
+			this.logger.warn('[CatalogTree] resetToCenter: imgEl not found');
+			return;
+		}
+		const width = img.naturalWidth || img.width;
+		const height = img.naturalHeight || img.height;
+		if (!width || !height) {
+			this.logger.warn('[CatalogTree] resetToCenter: image has no size');
+			return;
+		}
+
+		// Зум до вписывания по текущему viewport сплиттера
+		this.panZoom.zoomToFit({ x: 0, y: 0, width, height });
+		// И сразу центрируем визуально по окну
+		this.panZoom.centerContent();
 	}
 
 	private normalizeImagePath(path: string): string {
@@ -189,5 +258,13 @@ export class CatalogTreeComponent {
 			placemarkY: (payload?.placemarkY as number | null) ?? null,
 		};
 		this.coordinatesImage.set([next]);
+	}
+
+	public handleProductHover(payload: ProductClickPayload): void {
+		const next = {
+			placemarkX: (payload?.placemarkX as number | null) ?? null,
+			placemarkY: (payload?.placemarkY as number | null) ?? null,
+		};
+		this.hoverCoords.set([next]);
 	}
 }

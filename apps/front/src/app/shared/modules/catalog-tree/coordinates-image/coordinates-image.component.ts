@@ -31,4 +31,10 @@ export class CoordinatesImageComponent {
 
 	// Активный продукт — чтобы подсветить соответствующую точку (фон)
 	@Input() activeId: number | string | null = null;
+
+	// Координаты наведения (подсветка бледно-розовым), без фиксации активного
+	@Input() hoverCoordinates: Array<{
+		placemarkX?: number | null;
+		placemarkY?: number | null;
+	}> = [];
 }

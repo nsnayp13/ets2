@@ -39,6 +39,9 @@
 		<ng-template #panel>
 			<div *ngIf="pricelistData$ | async as pricelistData" class="h-full w-full flex">
 				<ets-dx-data-grid-extended
+					[tableName]="'pricelist-table-2'"
+					[showCalendar]="false"
+					[showStateManager]="true"
 					(dgInstance)="dgInstance($event)"
 				></ets-dx-data-grid-extended>
 			</div>
@@ -76,6 +79,9 @@
 						<ng-template #content>
 							<div class="h-full w-full flex">
 								<ets-dx-data-grid-extended
+									[tableName]="'pricelist-table-tab2'"
+									[showCalendar]="false"
+									[showStateManager]="true"
 									(dgInstance)="dgInstance($event)"
 								></ets-dx-data-grid-extended>
 							</div>

@@ -28,6 +28,7 @@
 			"@form/*": ["apps/front/src/app/shared/form/*"],
 			"@src/*": ["apps/front/src/*"],
 			"@common/*": ["apps/common/*"],
+      "@common/ts": ["apps/common/ts"],
 			"@shared/*": ["lib/shared/src/lib/*"],
 			"@ets/shared": ["lib/shared/src/lib/index.ts"]
 		}

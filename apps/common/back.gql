@@ -335,8 +335,10 @@ type Mutation {
   createPricelist(input: PricelistCreateInput!): PriceListOutput!
   createPricelistIn1C(id: Int!): PriceListOutput!
   createUser(input: UserCreateInput!): UserOutput!
+  deleteTableState(id: Int!): Boolean!
   deleteUser(id: Int!): Boolean!
   orderCreate(basketId: Float!, comment: String): Order!
+  saveTableState(input: UserTableFilterCreateInput!): UserTableFilterOutput!
   updatePricelist(input: PriceListUpdateInput!): PriceListOutput!
   updateUser(input: UserUpdateInput!): UserOutput!
 }
@@ -496,6 +498,36 @@ type PartnerOutput {
   title: String
   warehouseCode: String
   workTime: String
+}
+
+"""Периоды времени для фильтрации данных"""
+enum Period {
+  """Последние 24 часа"""
+  LAST_24H
+
+  """Прошлый месяц"""
+  PREV_MONTH
+
+  """Прошлая неделя"""
+  PREV_WEEK
+
+  """Прошлый год"""
+  PREV_YEAR
+
+  """Этот месяц"""
+  THIS_MONTH
+
+  """Эта неделя"""
+  THIS_WEEK
+
+  """Этот год"""
+  THIS_YEAR
+
+  """Сегодня"""
+  TODAY
+
+  """Вчера"""
+  YESTERDAY
 }
 
 type PriceListOutput {
@@ -708,6 +740,7 @@ type Query {
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!, type: Float): [PartNumberSearchResult!]!
   profile: ProfileModel!
   summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], excludeCompanyIds: [Float!], excludeContractorIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
+  tableStates(filter: UserTableFilterFilterInput!): [UserTableFilterOutput!]!
   user(id: Int!): UserOutput
   users(active: Boolean, ids: [Int!], isFake: Boolean): [UserOutput!]!
 }
@@ -847,6 +880,30 @@ type UserOutput {
   showInListManager: Boolean
   showInMonitor: Boolean
   userExts: [UserExtOutput!]
+}
+
+input UserTableFilterCreateInput {
+  dateSuggestType: Period
+  dxState: String!
+  name: String!
+  shared: Boolean
+  tableName: String!
+}
+
+input UserTableFilterFilterInput {
+  shared: Boolean
+  tableName: String
+}
+
+type UserTableFilterOutput {
+  dateCreate: DateTime!
+  dateSuggestType: Period
+  dxState: String!
+  id: Int!
+  name: String!
+  shared: Boolean!
+  tableName: String!
+  userId: Int!
 }
 
 input UserUpdateInput {

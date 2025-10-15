@@ -67,6 +67,7 @@ import { CatalogLevelResolver } from './api/catalog/catalog-level.resolver';
 import { CatalogProductResolver } from './api/catalog/catalog-product.resolver';
 import { UserBaseOutputMapper } from './api/users/mappers/user-base-output.mapper';
 import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-upload-output.mapper';
+import { UserTableFilterResolver } from './api/user-table-filter/user-table-filter.resolver';
 
 @Module({
 	imports: [
@@ -204,6 +205,7 @@ import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-
 		CatalogProductResolver,
 		UserBaseOutputMapper,
 		PriceListUploadOutputMapper,
+		UserTableFilterResolver,
 	],
 })
 export class AppModule implements NestModule {

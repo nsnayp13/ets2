@@ -77,8 +77,20 @@ ui-dx-datagrid {
 
 // Универсальный utility-класс на базе Tailwind для компактных светлых элементов
 .u-soft {
-	@apply px-3 py-1 rounded bg-gray-100;
+	@apply px-3 py-1 rounded bg-gray-100 text-sm transition-colors duration-200 cursor-pointer;
 	text-wrap: nowrap;
+	
+	&:hover {
+		@apply bg-gray-200;
+	}
+	
+	&--active {
+		@apply bg-blue-500 text-white;
+		
+		&:hover {
+			@apply bg-blue-600;
+		}
+	}
 }
 
 
@@ -107,5 +119,25 @@ ui-dx-datagrid {
 
 	.p-datepicker-panel {
 		border: none;
+	}
+
+	// Русификация названий дней недели
+	.p-datepicker-weekheader {
+		th:nth-child(1)::after { content: "Пн"; }
+		th:nth-child(2)::after { content: "Вт"; }
+		th:nth-child(3)::after { content: "Ср"; }
+		th:nth-child(4)::after { content: "Чт"; }
+		th:nth-child(5)::after { content: "Пт"; }
+		th:nth-child(6)::after { content: "Сб"; }
+		th:nth-child(7)::after { content: "Вс"; }
+
+		th {
+			font-size: 0;
+			
+			&::after {
+				font-size: 12px;
+				font-weight: 500;
+			}
+		}
 	}
 }

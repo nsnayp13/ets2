@@ -6,7 +6,7 @@
 		"pm2": "node ./node_modules/pm2/bin/pm2",
 		"nx": "node ./node_modules/nx/bin/nx",
 		"deploy": "yarn pm2 deploy production",
-    "start:front:dev": "yarn nx serve front",
+		"start:front:dev": "yarn nx serve front",
 		"build": "nx run-many -t build -p front workers back bull-board",
 		"start:back:dev": "yarn nx serve back",
 		"start:mobile-front": "nx serve front --host 0.0.0.0 --port 5010",

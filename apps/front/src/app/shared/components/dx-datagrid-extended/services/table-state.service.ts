@@ -42,7 +42,14 @@ export class TableStateService {
 					},
 				],
 			})
-			.pipe(map(result => result.data.saveTableState));
+			.pipe(
+				map(result => {
+					if (!result.data?.saveTableState) {
+						throw new Error('Failed to save table state');
+					}
+					return result.data.saveTableState;
+				}),
+			);
 	}
 
 	/**
@@ -60,6 +67,13 @@ export class TableStateService {
 					},
 				],
 			})
-			.pipe(map(result => result.data.deleteTableState));
+			.pipe(
+				map(result => {
+					if (result.data?.deleteTableState === undefined) {
+						throw new Error('Failed to delete table state');
+					}
+					return result.data.deleteTableState;
+				}),
+			);
 	}
 }

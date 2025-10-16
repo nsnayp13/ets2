@@ -563,13 +563,6 @@ type PartNumberSearchResult {
   part_number: String!
 }
 
-input PriceListFilterInput {
-  departmentId: Int
-  ids: [Int!]
-  status: String
-  typeId: Int
-}
-
 """Периоды времени для фильтрации данных"""
 enum Period {
   """Последние 24 часа"""
@@ -598,6 +591,13 @@ enum Period {
 
   """Вчера"""
   YESTERDAY
+}
+
+input PriceListFilterInput {
+  departmentId: Int
+  ids: [Int!]
+  status: String
+  typeId: Int
 }
 
 type PriceListOutput {

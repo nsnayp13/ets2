@@ -174,13 +174,13 @@
 - ОБЯЗАТЕЛЬНО имеет метод filter(FilterType): Promise<Entity[]>
 - Принимает *FilterType из lib/service
 - Возвращает ТОЛЬКО Entity[] БЕЗ populate связей
-- НИКОГДА не делает em.populate() связей
+- **ЗАПРЕТ:** НИКОГДА не вызывает `em.populate()` внутри методов Repository, снаружи МОЖНО
 - Использует QueryBuilder или EntityManager для запросов
-- Ответственность за populate: Service (бизнес-логика), DataLoader (ResolveField), Resolver (конкретный Query)
+- **Populate ПОСЛЕ Repository:** Service, DataLoader или Resolver вызывают `em.populate()` после получения Entity из Repository
 
 **MikroORM Reference:** Entity БЕЗ populate содержит Reference с FK - доступ к relation.id не требует populate и не вызывает запрос к БД.
 
-**Взаимоотношения:** Вызывается из Service или DataLoader, принимает FilterType, возвращает чистые Entity без связей.
+**Взаимоотношения:** Вызывается из Service или DataLoader, принимает FilterType, возвращает чистые Entity без связей. Вызывающий контекст решает делать populate или нет.
 
 ---
 

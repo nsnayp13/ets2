@@ -78,6 +78,8 @@
 - НИКОГДА не содержит вложенных связей напрямую
 - Создается Mapper-ом из Entity
 
+**MikroORM Reference:** entity.relation.id работает БЕЗ populate - MikroORM хранит FK в Reference объекте, доступ к .id не вызывает запрос к БД.
+
 **Взаимоотношения:** Создается Mapper из Entity, используется как тип в Resolver и ResolveField, определяет структуру GraphQL схемы.
 
 ---
@@ -176,6 +178,8 @@
 - Использует QueryBuilder или EntityManager для запросов
 - Ответственность за populate: Service (бизнес-логика), DataLoader (ResolveField), Resolver (конкретный Query)
 
+**MikroORM Reference:** Entity БЕЗ populate содержит Reference с FK - доступ к relation.id не требует populate и не вызывает запрос к БД.
+
 **Взаимоотношения:** Вызывается из Service или DataLoader, принимает FilterType, возвращает чистые Entity без связей.
 
 ---
@@ -215,6 +219,7 @@ lib/service/src/lib/client/
 5. **Populate по требованию:** Repository возвращает чистые Entity, контекст решает что популировать
 6. **Чистый код:** Mapper синхронный без запросов, Service не знает о GraphQL
 7. **DRY:** FKDataLoader для простых FK, специализированные DataLoader для сложных случаев
+8. **MikroORM Reference:** entity.relation.id доступен БЕЗ populate - FK хранится в Reference, запрос к БД не нужен
 
 ---
 
@@ -225,7 +230,7 @@ lib/service/src/lib/client/
    ↓
 2. Resolver (@Query)
    - Валидирует Input (имплементирует Type из lib/service)
-   - Вызывает Service с Type параметрами
+   - Вызывает Repository или Service с Type параметрами
    ↓
 3. Service (lib/service)
    - Вызывает Repository.filter(FilterType)

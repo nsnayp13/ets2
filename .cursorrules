@@ -1,154 +1,249 @@
-# ETS NX Project — Архитектура и правила
-
 ## Структура проекта
 
 ### Apps
 - **apps/back** — Backend (NestJS, GraphQL, Swagger, резолверы, контроллеры)
-- **apps/front** — Frontend (Angular)
-- **apps/workers** — Фоновые задачи (BullMQ). Дашборд: http://localhost:3030/workers/queues
+- **apps/front** — Frontend (Angular, signal, apollo, primeng, tailwind)
+- **apps/workers** — Фоновые задачи (BullMQ).
 - **apps/telegram** — Telegram-бот
 - **apps/common** — Автогенерированные схемы (GraphQL, Swagger)
+- **apps/bull-board** — Bull Dashboard
 
 ### Libraries
-- **lib/service** — Бизнес-логика: Entity, Service, интерфейсы (без GraphQL/Swagger декораторов)
-- **lib/db-config** — Конфигурация MikroORM
+- **lib/service** — Бизнес-логика: Entity, Service, Repository, Type (без GraphQL/Swagger декораторов)
 - **lib/config** — Конфигурация сервисов (Redis и т.д.)
-- **lib/migrations** — Миграции БД
+- **lib/types** — Общие файлы ts 
+
+
+# GraphQL Architecture Rules для ETS
+
+## Компоненты архитектуры nest
+
+### 1. RESOLVER (*.resolver.ts)
+**Функция:** Точка входа GraphQL, обрабатывает Query/Mutation и координирует работу сервисов и мапперов.
+
+**Правила:**
+- Находится в apps/back/src/app/api/[name]/[name].resolver.ts
+- Декорируется @Resolver() с указанием Output модели
+- Инжектит DataLoaders, Service, Mapper через конструктор
+- Валидирует Input модели (автоматически через class-validator)
+- Использует Mapper для преобразования Entity → Output
+- Содержит @Query, @Mutation и @ResolveField методы
+
+**Взаимоотношения:** Вызывает Service для получения Entity, использует Mapper для Output, применяет DataLoader в ResolveField.
 
 ---
 
-## Ключевые правила
+### 2. @ResolveField (внутри resolver)
+**Функция:** Lazy-загрузка связанных данных через GraphQL field resolver для избежания N+1 проблемы.
 
-### Разделение ответственности
+**Правила:**
+- Декорируется @ResolveField() с именем поля связи
+- ВСЕГДА async и возвращает Promise
+- @Parent() типизирован как основная Output модель
+- ОБЯЗАТЕЛЬНО использует DataLoader (FKDataLoader или специализированный)
+- Возвращает связанный Output или массив Output (не Entity)
+- Применяет Mapper после получения Entity из DataLoader
+- Контекстные фильтры через OmitType (*FilterInputClientCtx, *FilterInputCompanyCtx)
 
-| Слой | Где | Что содержит |
-|------|-----|--------------|
-| **Презентация** | `apps/back` | Резолверы, контроллеры, GraphQL Output/Input, Guards, декораторы |
-| **Бизнес-логика** | `lib/service` | Entity (MikroORM), Service, интерфейсы (*Fields, *Type), Query Builders |
-| **Данные** | `lib/service` | Entity с декораторами MikroORM (без @Field, @ObjectType) |
+**Взаимоотношения:** Получает parent из GraphQL context, использует DataLoader для батчинга, применяет Mapper к результату.
 
-### Типы и интерфейсы
+---
 
-**В `lib/service`** — только чистые TypeScript-интерфейсы:
-```typescript
-// ✅ lib/service/src/lib/user/user.interface.ts
-export type UserFields = {
-    id: number;
-    name: string;
-    partnerId: number | null;
-    partner: PartnerFields | null;
-};
+### 3. FKDataLoader (встроенный универсальный)
+**Функция:** Универсальный DataLoader для простых ManyToOne/OneToOne связей по внешнему ключу без фильтрации.
+
+**Правила:**
+- ИСПОЛЬЗОВАТЬ только для ManyToOne/OneToOne без фильтров
+- НЕ использовать для OneToMany связей
+- НЕ использовать при наличии фильтрации
+- Ключ кэширования: EntityName_fkField (например, Client_id)
+- Инжектится в resolver через конструктор
+- Возвращает Entity (не Output)
+- Для сложных случаев создавать специализированный DataLoader
+
+**Взаимоотношения:** Инжектится в Resolver, используется в ResolveField, загружает Entity через EntityManager.
+
+---
+
+### 4. OUTPUT (*.output.ts)
+**Функция:** GraphQL ObjectType модель для возврата данных клиенту, содержит только примитивы и ID связей.
+
+**Правила:**
+- Декорируется @ObjectType()
+- Содержит ТОЛЬКО примитивы и ID полей (без вложенных объектов)
+- FK связи преобразуются в ID поля (entity.company → output.companyId)
+- Связи разрешаются через @ResolveField в резолвере
+- Все поля декорированы @Field()
+- НИКОГДА не содержит вложенных связей напрямую
+- Создается Mapper-ом из Entity
+
+**Взаимоотношения:** Создается Mapper из Entity, используется как тип в Resolver и ResolveField, определяет структуру GraphQL схемы.
+
+---
+
+### 5. INPUT (*.input.ts)
+**Функция:** GraphQL InputType для передачи данных в Mutation/Query, имплементирует интерфейсы из lib/service.
+
+**Правила:**
+- Декорируется @InputType()
+- ОБЯЗАТЕЛЬНО имплементирует Type из lib/service
+- Все поля валидируются через class-validator (@IsString, @IsNumber и т.д.)
+- Используется в @Args() резолверов
+- Для create/update операций поля могут быть обязательными
+- Не содержит бизнес-логики, только валидацию, трансформацию
+- Находится в apps/back/src/app/api/[entity]/model/
+
+**Взаимоотношения:** Имплементирует Type из lib/service, принимается Resolver, передается в Service.
+
+---
+
+### 6. INPUTFILTER (*-filter.input.ts базовый)
+**Функция:** GraphQL InputType для фильтрации, все поля опциональны и валидируемы.
+
+**Правила:**
+- ВСЕ поля опциональны (@Field({ nullable: true }))
+- Валидаторы для каждого поля (@IsOptional() + конкретный валидатор)
+- Массивы: @IsArray() + @IsNumber({}, { each: true }) или аналог
+- Boolean: @IsBoolean()
+- Имплементирует *FilterType из lib/service
+- Используется в Query для фильтрации списков
+- Naming: *FilterInput
+
+**Взаимоотношения:** Имплементирует Type из lib/service, используется в Query resolver, передается в Service/Repository.
+
+---
+
+### 7. INPUTFILTERCTX (*-filter.input.ts контекстный)
+**Функция:** Контекстная версия фильтра через OmitType, исключает поля известные из контекста ResolveField.
+
+**Правила:**
+- Создается через OmitType(BaseFilterInput, ['contextField'])
+- Naming: *FilterInputClientCtx, *FilterInputCompanyCtx
+- Исключает поля, известные из @Parent() в ResolveField
+- DataLoader восстанавливает исключенные поля из ключей батчинга
+- Предотвращает противоречия и упрощает API
+- ВСЕ поля опциональны (наследуется от базового фильтра)
+- Используется ТОЛЬКО в @ResolveField, не в Query
+
+**Взаимоотношения:** Наследует BaseFilterInput через OmitType, используется в ResolveField как @Args, передается в DataLoader.
+
+---
+
+### 8. TYPE (*.types.ts в lib/service)
+**Функция:** TypeScript типы для согласованности интерфейсов между lib/service и приложениями, не содержит GraphQL декораторов.
+
+**Правила:**
+- Экспортирует TYPE (не interface): export type CreateClientType = {...}
+- НЕ содержит GraphQL декораторов (@Field, @ObjectType и т.д.)
+- НЕ содержит class-validator декораторов
+- Используется для типизации параметров Service(crud) и Repository (filter)
+- Имплементируется в GraphQL Input моделях
+- Обеспечивает type-safety между слоями
+- Находится в lib/service/src/lib/[entity]/[entity].types.ts
+
+**Взаимоотношения:** Имплементируется в Input моделях, используется в Service/Repository для типизации, обеспечивает согласованность типов.
+
+---
+
+### 9. SERVICE (*.service.ts)
+**Функция:** Оркестратор бизнес-логики между Repository и внешним миром, популирует связи при необходимости.
+
+**Правила:**
+- Находится в lib/service/src/lib/[entity]/
+- Использует Repository для запросов к БД
+- НЕ знает о GraphQL (Input/Output типах)
+- Работает ТОЛЬКО с Entity и Type из lib/service
+- Популирует связи через em.populate() при необходимости
+- Вызывается из Resolver (Query/Mutation) или DataLoader
+
+**Взаимоотношения:** Вызывает Repository.filter() для получения Entity, вызывается из Resolver, популирует связи для бизнес-логики.
+
+---
+
+### 10. REPOSITORY (*.repository.ts)
+**Функция:** Слой доступа к данным, возвращает чистые Entity БЕЗ связей, решение о populate принимает вызывающий контекст.
+
+**Правила:**
+- Регистрируется в entity - @Entity({repository: () => EntityRepository })
+- Инжектится в контрукторы - private repo: EntityRepository
+- НЕЛЬЗЯ использовать @InjectRepository
+- Находится в lib/service/src/lib/[entity]/
+- ОБЯЗАТЕЛЬНО имеет метод filter(FilterType): Promise<Entity[]>
+- Принимает *FilterType из lib/service
+- Возвращает ТОЛЬКО Entity[] БЕЗ populate связей
+- НИКОГДА не делает em.populate() связей
+- Использует QueryBuilder или EntityManager для запросов
+- Ответственность за populate: Service (бизнес-логика), DataLoader (ResolveField), Resolver (конкретный Query)
+
+**Взаимоотношения:** Вызывается из Service или DataLoader, принимает FilterType, возвращает чистые Entity без связей.
+
+---
+
+## Структура файлов одного ресолвера
+
 ```
+# Backend GraphQL API
+apps/back/src/app/api/client/
+├── model/
+│   ├── client.output.ts              # @ObjectType для GraphQL schema, только примитивы и ID
+│   ├── client-filter.input.ts        # Базовый @InputType фильтр с опциональными полями
+│   ├── client-create.input.ts        # @InputType для создания, имплементирует CreateClientType
+│   └── client-update.input.ts        # @InputType для обновления, имплементирует UpdateClientType
+├── mappers/
+│   └── client-output.mapper.ts       # Синхронный маппер Entity → Output, FK → ID
+├── loaders/
+│   └── client-orders.loader.ts        # Специализированный DataLoader для OneToMany с фильтрацией
+└── client.resolver.ts                # @Resolver с Query/Mutation/ResolveField, инжектит все зависимости
 
-**В `apps/back`** — GraphQL-типы с декораторами:
-```typescript
-// ✅ apps/back/src/app/api/users/model/user.output.ts
-@ObjectType()
-export class UserOutput {
-    @Field(() => Int) id: number;
-    @Field() name: string;
-    @Field(() => Int, { nullable: true }) partnerId?: number;
-}
-```
-
-### Паттерн работы с данными
-
-```
-Резолвер → Service → Entity → Fields-тип → Output
-(apps/back)  (lib/service)  (MikroORM)  (чистый TS)  (GraphQL)
-```
-
-**Пример:**
-```typescript
-// lib/service - Service с маппингом
-@Injectable()
-export class UserService {
-    async findAll(): Promise<UserFields[]> {
-        const entities = await this.em.find(UserEntity, {}, {
-            populate: ['partner']
-        });
-        return entities.map(e => this.entityToFields(e));
-    }
-    
-    private entityToFields(e: UserEntity): UserFields {
-        return {
-            id: e.id,
-            partnerId: e.partner?.id ?? null,
-            partner: e.partner ? {...} : null,
-        };
-    }
-}
-
-// apps/back - Резолвер
-@Resolver(() => UserOutput)
-export class UserResolver {
-    constructor(private readonly service: UserService) {}
-    
-    @Query(() => [UserOutput])
-    async users(): Promise<UserFields[]> {
-        return this.service.findAll();
-    }
-}
+# Shared Business Logic
+lib/service/src/lib/client/
+├── client.entity.ts                  # @Entity с @Property, MikroORM модель БД
+├── client.types.ts                   # export type CreateClientType, UpdateClientType, ClientFilterType
+├── client.repository.ts              # filter(ClientFilterType): Promise<Client[]> БЕЗ populate
+└── client.service.ts                 # Бизнес-логика, использует Repository, популирует при необходимости
 ```
 
 ---
 
-## Что НЕ делать
+## Ключевые принципы архитектуры
 
-- ❌ Не использовать `@Field`, `@ObjectType`, `@ApiProperty` в `lib/service`
-- ❌ Не возвращать Entity напрямую из резолверов
-- ❌ Не размещать резолверы в `lib/service`
-- ❌ Не использовать относительные импорты между apps и libs
-
-## Что делать
-
-- ✅ Импорты через алиасы: `@ets/service`, `@ets/config`
-- ✅ Entity → Fields (интерфейс) → Output (GraphQL) — маппинг в Service
-- ✅ Использовать `@CreateRequestContext()` для БД-операций в резолверах, cron, workers
-- ✅ Использовать `AuthGuard` и `AccountCtx` для аутентификации
-- ✅ Все экспорты через `index.ts`
+1. **Разделение ответственности:** Repository (данные) → Service (логика) → Resolver (API)
+2. **Типобезопасность:** Type (lib/service) → Input (GraphQL) → Output (GraphQL) → Entity (DB)
+3. **Производительность:** DataLoader батчит запросы (N+1 → 2 запроса)
+4. **Контекстная фильтрация:** OmitType для ResolveField, избегает дублирования контекста
+5. **Populate по требованию:** Repository возвращает чистые Entity, контекст решает что популировать
+6. **Чистый код:** Mapper синхронный без запросов, Service не знает о GraphQL
+7. **DRY:** FKDataLoader для простых FK, специализированные DataLoader для сложных случаев
 
 ---
 
-## Структура файлов
+## Workflow: Query → Response
 
-### apps/back/src/app/api/
 ```
-users/
-  ├── model/
-  │   ├── user.output.ts          # @ObjectType() с @Field()
-  │   └── user.input.ts           # @InputType()
-  └── users.resolver.ts           # @Resolver()
+1. GraphQL Query + Filter
+   ↓
+2. Resolver (@Query)
+   - Валидирует Input (имплементирует Type из lib/service)
+   - Вызывает Service с Type параметрами
+   ↓
+3. Service (lib/service)
+   - Вызывает Repository.filter(FilterType)
+   - Популирует связи если нужно для бизнес-логики
+   ↓
+4. Repository (lib/service)
+   - Принимает FilterType
+   - Возвращает Entity[] БЕЗ связей
+   ↓
+5. Resolver (продолжение)
+   - Mapper преобразует Entity → Output (FK → ID)
+   - Возвращает Output клиенту
+   ↓
+6. ResolveField (lazy field)
+   - Получает parent: Output
+   - DataLoader батчит загрузку по FK/фильтру
+   - Mapper преобразует результат
+   - Возвращает связанный Output/Output[]
 ```
 
-### lib/service/src/lib/
-```
-user/
-  ├── user.entity.ts              # @Entity() с @Property()
-  ├── user.interface.ts           # type UserFields = {...}
-  ├── user.service.ts             # @Injectable()
-  └── user.repository.ts          # Custom repository
-```
+**Результат:** Чистая архитектура + решена проблема N+1 запросов
 
----
-
-## Команды
-
-**Backend:**
-- `npx nx serve back` — Запуск backend (http://localhost:3000)
-- `npx nx build back` — Сборка
-
-**Workers:**
-- `WORKER_QUEUES=ORDERS_1C yarn nx serve workers` — Запуск воркеров
-- `WORKER_QUEUES=ORDERS_1C,CALL yarn nx serve workers` — Несколько очередей
-
----
-
-## Naming Conventions
-
-- Entities: `*.entity.ts`
-- Types: `*.types.ts` (экспорт типов *Fields, *Type, Не использовать интерфейсы)
-- Services: `*.service.ts`
-- Resolvers: `*.resolver.ts`
-- GraphQL Models: `*.output.ts`, `*.input.ts`
-- Query Builders: `*.qb.ts`

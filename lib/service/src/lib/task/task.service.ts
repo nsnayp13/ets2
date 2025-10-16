@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
-import { InjectRepository } from '@mikro-orm/nestjs';
+import { EntityManager } from '@mikro-orm/postgresql';
 import { Transform } from 'class-transformer';
 import { IsArray, IsOptional } from 'class-validator';
 
@@ -10,10 +9,9 @@ import { HitEntity } from '../hit/hit.entity';
 import { UserEntity } from '../user/user.entity';
 import { ClientEntity } from '../entity/client.entity';
 import { CompanyEntity } from '../entity/company.entity';
-import { PartnerEntity } from '../department/partner.entity';
+import { DepartmentEntity } from '../department/department.entity';
 
 import { HitService } from '../hit/hit.service';
-import { UserService } from '../user/user.service';
 import { ProductService } from '../product/product.service';
 import { ClientService } from '../client/client.service';
 import { TaskQb } from './task.qb';
@@ -22,6 +20,7 @@ import { diffInMinutes } from '../utils/date.utils';
 import { AccountEntity } from '../account/account.entity';
 import { AccountRepository } from '../account/account.repository';
 import { PeriodService } from '../utils/period.service';
+import { UserRepository } from '../user/user.repository';
 
 export class TaskFilterParams {
 	@Transform(({ value }) =>
@@ -47,12 +46,9 @@ export class TaskService {
 
 	constructor(
 		private readonly em: EntityManager,
-		@InjectRepository(TaskEntity) private taskRepository: EntityRepository<TaskEntity>,
-		@InjectRepository(TaskTypeEntity)
-		private taskTypeRepository: EntityRepository<TaskTypeEntity>,
 		private hitService: HitService,
 		private clientService: ClientService,
-		private userService: UserService,
+		private userRepo: UserRepository,
 		private productService: ProductService,
 		private taskQb: TaskQb,
 		private accountRepo: AccountRepository,
@@ -202,11 +198,11 @@ export class TaskService {
 		if (user.isFake) return false;
 		const WORK_HOURS = durationHours;
 		const entityType = await this.taskTypeRepo.findOneOrFail(entityTypeId);
-		const department = user.partner as PartnerEntity;
+		const department = user.department as DepartmentEntity;
 		const dateWaitEnd = this.addWorkHours(department?.timezone || 0, WORK_HOURS);
 		const task = new TaskEntity();
 		task.user = user;
-		task.owner = owner || this.userService.getRepo().getReference(37);
+		task.owner = owner || this.userRepo.getReference(37);
 		task.entityId = entityId.toString();
 		task.entityType = entityType;
 		task.dateCreate = new Date();
@@ -234,9 +230,9 @@ export class TaskService {
 		content =
 			content +
 			`Посмотреть пробои за сегодня, позвонить клиенту. \n<a href="http://old.etsgroup.ru/admin/hitdeal?hit_id=${hit.id}"  target="_blank">Посмотреть пробои</a>`;
-		const owner = this.userService.getRepo().getReference(37);
+		const owner = this.userRepo.getReference(37);
 		const entityType = await this.taskTypeRepo.findOneOrFail(2);
-		const department = account.client.department as PartnerEntity;
+		const department = account.client.department as DepartmentEntity;
 		const dateWaitEnd = this.periodService.addWorkingMinutes(
 			WORK_HOURS,
 			new Date(),

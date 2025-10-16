@@ -1,6 +1,7 @@
 import { Entity, PrimaryKey, Property } from '@mikro-orm/core';
+import { PriceTypeRepository } from './price-type.repository';
 
-@Entity({ schema: 'prdt', tableName: 'price_type' })
+@Entity({ schema: 'prdt', tableName: 'price_type', repository: () => PriceTypeRepository })
 export class PriceTypeEntity {
 	@PrimaryKey()
 	id!: number;

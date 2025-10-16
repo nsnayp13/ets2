@@ -8,14 +8,14 @@ export const GET_USERS = gql`
 			secondName
 			lastName
 			active
+			sectionId
+			accountId
 			departmentId
-			customerId
-			partnerId
 			phoneWork
 			email
 			showInListManager
 			showInMonitor
-			partner {
+			department {
 				id
 			}
 		}

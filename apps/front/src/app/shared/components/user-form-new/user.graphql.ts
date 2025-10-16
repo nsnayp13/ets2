@@ -9,12 +9,12 @@ export const GET_USERS = gql`
 			secondName
 			lastName
 			active
+			sectionId
+			accountId
 			departmentId
-			customerId
-			partnerId
-			partner {
+			department {
 				id
-				name
+				title
 			}
 			email
 			phoneWork
@@ -33,9 +33,9 @@ export const GET_USER = gql`
 			secondName
 			lastName
 			active
+			sectionId
+			accountId
 			departmentId
-			customerId
-			partnerId
 			email
 			phoneWork
 			showInListManager
@@ -58,9 +58,9 @@ export const CREATE_USER = gql`
 			secondName
 			lastName
 			active
+			sectionId
+			accountId
 			departmentId
-			customerId
-			partnerId
 			email
 			phoneWork
 			showInListManager
@@ -83,9 +83,9 @@ export const UPDATE_USER = gql`
 			secondName
 			lastName
 			active
+			sectionId
+			accountId
 			departmentId
-			customerId
-			partnerId
 			email
 			phoneWork
 			showInListManager
@@ -114,7 +114,7 @@ export interface UserResponse {
 	lastName?: string;
 	active?: boolean;
 	departmentId?: number;
-	customerId?: number;
+	accountId?: number;
 	partnerId?: number;
 	partner?: {
 		id: number;

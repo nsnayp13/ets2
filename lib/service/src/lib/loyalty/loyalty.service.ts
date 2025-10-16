@@ -6,14 +6,14 @@ import { LoyaltyBrandRateEntity } from './loyalty-brand-rate.entity';
 import { LoyaltyProductParamEntity } from './loyalty-product-param.entity';
 import { LoyaltyProductOfferEntity } from './loyalty-product-offer.entity';
 import { LoyaltyRealizationEntity } from './loyalty-realization.entity';
-import { PartnerEntity } from '../department/partner.entity';
+import { DepartmentEntity } from '../department/department.entity';
 import { AccountEntity } from '../account/account.entity';
 import { BrandEntity } from '../testEntity/brand.entity';
 import { LoyaltyReportStatInterface } from './loyalty.interface';
 import { BonusPersonEntity } from '../bonus/bonus-person.entity';
 import { LoyaltyProductOrderEntity } from './loyalty-product-order.entity';
 import { LoyaltyProductEntity } from './loyalty-product.entity';
-import { PartnerMapEntity } from '../testEntity/partner-map.entity';
+import { DepartmentMapEntity } from '../department/department-map/department-map.entity';
 import { LoyaltyOrderStatInterface } from './loyalty.interface';
 import { ItemEntity } from '../order/item.entity';
 
@@ -283,7 +283,7 @@ export class LoyaltyService {
 		const startDate = new Date(now.getFullYear(), now.getMonth() - MONTHS_NUM + 1, 1, 0, 0, 0);
 
 		// bulk-загрузка всех департаментов
-		const departments = await this.em.find(PartnerEntity, {});
+		const departments = await this.em.find(DepartmentEntity, {});
 
 		// bulk-загрузка всех LoyaltyProductParam с нужными связями
 		const lProductsParams = await this.em.find(
@@ -306,7 +306,7 @@ export class LoyaltyService {
 		const allRealizations = await this.em.find(
 			LoyaltyRealizationEntity,
 			{ product: allProductIds, realization: { period: { $gte: startDate } } },
-			{ populate: ['realization.partner'] },
+			{ populate: ['realization.department'] },
 		);
 
 		// Индексируем офферы и реализации для быстрого доступа
@@ -368,7 +368,7 @@ export class LoyaltyService {
 						return (
 							period.getFullYear() === startMonth.getFullYear() &&
 							period.getMonth() === startMonth.getMonth() &&
-							realization.partner?.id === department.id
+							realization.department?.id === department.id
 						);
 					});
 					stat['month' + (i + 1)] = reals.reduce((acc, lr) => acc + (lr.qty ?? 0), 0);
@@ -410,7 +410,7 @@ export class LoyaltyService {
 		const client = account.client;
 
 		const departmentMap = await this.em.find(
-			PartnerMapEntity,
+			DepartmentMapEntity,
 			{},
 			{ populate: ['from', 'to'] },
 		);

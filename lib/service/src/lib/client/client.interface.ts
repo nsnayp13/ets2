@@ -1,13 +1,53 @@
 import { RealizationFilterInterface } from '../realization/realization.interface';
+import { IDNumber } from '../base-types';
+
+export type ClientID = IDNumber;
 
 export interface ClientWithSaleFilterInterface {
 	withSale?: RealizationFilterInterface;
 	withoutSale?: RealizationFilterInterface;
 }
 
-export interface ClientFilterInterface extends ClientWithSaleFilterInterface {
+/**
+ * Client Filter With Sale Interface - Интерфейс фильтра с учетом продаж
+ *
+ * @description Используется в ClientService.filter() для сложных фильтров с продажами.
+ * Расширяет ClientWithSaleFilterInterface и добавляет id для точечного поиска.
+ */
+export interface ClientFilterWithSaleInterface extends ClientWithSaleFilterInterface {
 	id?: number;
 }
+
+/**
+ * Client Filter Interface - Интерфейс фильтра для ClientRepository
+ *
+ * @description Используется в ClientRepository.filter() для построения where условий.
+ * Все поля опциональны и могут комбинироваться.
+ */
+export interface ClientFilterInterface {
+	ids?: ClientID[];
+	companyIds?: number[];
+	departmentIds?: number[];
+	responsibleIds?: number[];
+	accountIds?: number[];
+}
+
+/**
+ * Client Filter Type - Тип для GraphQL Input
+ *
+ * @description Используется в ClientFilterInput (apps/back).
+ * Совпадает с ClientFilterInterface для обеспечения типобезопасности.
+ */
+export type ClientFilterType = ClientFilterInterface;
+
+export type ClientCreateType = {
+	companyId: number;
+	departmentId: number;
+	responsibleId: number;
+	potential?: number | null;
+};
+
+export type ClientUpdateType = Partial<ClientCreateType> & { id: ClientID };
 
 export interface UpdateClientResponsibleInterface {
 	clientsNowPlan?: number | null;

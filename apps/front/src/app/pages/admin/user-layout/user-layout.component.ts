@@ -26,10 +26,9 @@ const GET_USERS = gql`
 			email
 			phoneWork
 			departmentId
-			partnerId
 			showInListManager
 			showInMonitor
-			partner {
+			department {
 				id
 				title
 			}

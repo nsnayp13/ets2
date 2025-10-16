@@ -1,53 +1,63 @@
 import { Resolver, Query, Mutation, Args, Int, ResolveField, Parent } from '@nestjs/graphql';
-import { EntityManager } from '@mikro-orm/postgresql';
 import { AccountCtx } from '../../decorators/context.decorator';
-import { AccountEntity, PriceListService, PriceListFields, PriceListEntity } from '@ets/service';
+import {
+	AccountEntity,
+	PriceListService,
+	PriceListRepository,
+	DepartmentEntity,
+	PriceTypeEntity,
+	MultiplicitySaleTemplateEntity,
+} from '@ets/service';
 import { PriceListOutput } from './model/price-list.output';
+import { PriceListFilterInput } from './model/price-list-filter.input';
 import { PricelistCreateInput } from './dto/pricelist-create.input';
 import { PriceListUpdateInput } from './dto/price-list-update.input';
 import { UseGuards } from '@nestjs/common';
 import { Role } from '../../enums/role.enum';
 import { AuthGuard, Roles } from '../../guards/auth.guard';
-import { PartnerOutput } from '../partner/partner.output';
+import { DepartmentOutput } from '../department/department.output';
 import { PriceTypeOutput } from './model/price-type.output';
 import { MultiplicitySaleTemplateOutput } from './model/multiplicity-sale-template.output';
 import { PriceListUploadOutput } from '../price-list-upload/price-list-upload.output';
 import { PriceListUploadDataLoader } from './loaders/price-upload.loader';
 import { PriceListUploadOutputMapper } from '../price-list-upload/price-list-upload-output.mapper';
 import { PriceListUploadFilterInput } from '../price-list-upload/price-list-upload-filter.input';
+import { FKDataLoader } from '../loaders/universal.loader';
+import { PriceListOutputMapper } from './price-list-output.mapper';
+import { DepartmentOutputMapper } from '../department/department-output.mapper';
+import { PriceTypeOutputMapper } from './mappers/price-type-output.mapper';
+import { MultiplicitySaleTemplateOutputMapper } from './mappers/multiplicity-sale-template-output.mapper';
 
 @UseGuards(AuthGuard)
 @Roles(Role.MANAGER)
 @Resolver(() => PriceListOutput)
 export class PricelistResolver {
 	constructor(
-		private readonly em: EntityManager,
+		private readonly priceListRepository: PriceListRepository,
 		private readonly priceListService: PriceListService,
 		private readonly priceListUploadDataLoader: PriceListUploadDataLoader,
 		private readonly priceListUploadOutputMapper: PriceListUploadOutputMapper,
+		private readonly fkDataLoader: FKDataLoader,
+		private readonly priceListOutputMapper: PriceListOutputMapper,
+		private readonly departmentOutputMapper: DepartmentOutputMapper,
+		private readonly priceTypeOutputMapper: PriceTypeOutputMapper,
+		private readonly multiplicitySaleTemplateOutputMapper: MultiplicitySaleTemplateOutputMapper,
 	) {}
 
-	/** Должно мапиться через мапер, нелоьзя возвращать entity*/
 	@Query(() => [PriceListOutput])
-	async pricelists(@AccountCtx() _account: AccountEntity) {
-		const data = this.em
-			.getRepository(PriceListEntity)
-			.findAll({ populate: ['type', 'multiplicitySaleTemplate', 'department'] });
-		return data;
+	async pricelists(
+		@Args('filter', { type: () => PriceListFilterInput, nullable: true })
+		filter?: PriceListFilterInput,
+		@AccountCtx() _account?: AccountEntity,
+	): Promise<PriceListOutput[]> {
+		const entities = await this.priceListRepository.filter(filter || {});
+		return entities.map(entity => this.priceListOutputMapper.entityToOutput(entity));
 	}
 
-	/** Должно мапиться через мапер, нелоьзя возвращать entity*/
-	@Query(() => PriceListOutput)
-	async pricelist(@Args('id', { type: () => Int }) id: number) {
-		const data = this.em
-			.getRepository(PriceListEntity)
-			.findOne(id, { populate: ['type', 'multiplicitySaleTemplate', 'department'] });
-		return data;
-	}
-
-	@ResolveField(() => Int)
-	departmentId(@Parent() priceList: PriceListFields): number {
-		return priceList.department?.id ?? priceList.departmentId;
+	@Query(() => PriceListOutput, { nullable: true })
+	async pricelist(@Args('id', { type: () => Int }) id: number): Promise<PriceListOutput | null> {
+		const entities = await this.priceListRepository.filter({ ids: [id] });
+		return entities[0] ? this.priceListOutputMapper.entityToOutput(entities[0]) : null;
 	}
 
 	@ResolveField(() => PriceListUploadOutput, { nullable: true })
@@ -88,31 +98,44 @@ export class PricelistResolver {
 		});
 	}
 
-	@ResolveField(() => PartnerOutput, { nullable: true })
-	department(@Parent() priceList: PriceListFields): PartnerOutput | null {
-		return priceList.department ?? null;
-	}
-
-	@ResolveField(() => Int)
-	typeId(@Parent() priceList: PriceListFields): number {
-		return priceList.type?.id ?? null;
+	@ResolveField(() => DepartmentOutput, { nullable: true })
+	async department(@Parent() priceList: PriceListOutput): Promise<DepartmentOutput | null> {
+		const departmentId = priceList.departmentId;
+		if (!departmentId) {
+			return null;
+		}
+		const departmentEntity = await this.fkDataLoader
+			.create(DepartmentEntity)
+			.load(departmentId);
+		return departmentEntity
+			? this.departmentOutputMapper.entityToOutput(departmentEntity)
+			: null;
 	}
 
 	@ResolveField(() => PriceTypeOutput, { nullable: true })
-	type(@Parent() priceList: PriceListFields): PriceTypeOutput | null {
-		return priceList.type ?? null;
-	}
-
-	@ResolveField(() => Int)
-	multiplicitySaleTemplateId(@Parent() priceList: PriceListFields): number {
-		return priceList.multiplicitySaleTemplate?.id ?? priceList.multiplicitySaleTemplateId;
+	async type(@Parent() priceList: PriceListOutput): Promise<PriceTypeOutput | null> {
+		const typeId = priceList.typeId;
+		if (!typeId) {
+			return null;
+		}
+		const typeEntity = await this.fkDataLoader.create(PriceTypeEntity).load(typeId);
+		return typeEntity ? this.priceTypeOutputMapper.entityToOutput(typeEntity) : null;
 	}
 
 	@ResolveField(() => MultiplicitySaleTemplateOutput, { nullable: true })
-	multiplicitySaleTemplate(
-		@Parent() priceList: PriceListFields,
-	): MultiplicitySaleTemplateOutput | null {
-		return priceList.multiplicitySaleTemplate ?? null;
+	async multiplicitySaleTemplate(
+		@Parent() priceList: PriceListOutput,
+	): Promise<MultiplicitySaleTemplateOutput | null> {
+		const templateId = priceList.multiplicitySaleTemplateId;
+		if (!templateId) {
+			return null;
+		}
+		const templateEntity = await this.fkDataLoader
+			.create(MultiplicitySaleTemplateEntity)
+			.load(templateId);
+		return templateEntity
+			? this.multiplicitySaleTemplateOutputMapper.entityToOutput(templateEntity)
+			: null;
 	}
 
 	@Mutation(() => PriceListOutput)

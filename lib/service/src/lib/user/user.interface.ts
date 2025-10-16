@@ -1,27 +1,31 @@
-import { CreateType, IDNumber, UpdateType } from '../base-types';
-import type { UserExtFieldsType } from '../user-ext/user-ext.interface';
-import type { PartnerFields } from '../department/partner.interface';
-import type { DepartmentFields } from '../entity/department.interface';
+import { IDNumber } from '../base-types';
 
 export type UserID = IDNumber;
 
-export type UserFieldsType = {
-	id: UserID;
-	name: string;
-	secondName: string;
-	lastName: string;
-	active: boolean;
-	departmentId: number;
-	customerId: number;
-	partnerId: number;
-	email: string;
-	phoneWork: string;
-	showInListManager: boolean;
-	showInMonitor: boolean;
-	userExts: UserExtFieldsType[];
-	partner: PartnerFields;
-	department: DepartmentFields;
+export type UserCreateType = {
+	name?: string | null;
+	secondName?: string | null;
+	lastName?: string | null;
+	active?: boolean;
+	sectionId?: number | null;
+	accountId?: number | null;
+	departmentId?: number | null;
+	email?: string | null;
+	phoneWork?: string | null;
+	showInListManager?: boolean;
+	showInMonitor?: boolean;
+	isFake?: boolean;
+	userExts?: {
+		id?: number;
+		providerId: number;
+		ext: string;
+	}[];
 };
 
-export type UserUpdateType = UpdateType<UserFieldsType>;
-export type UserCreateType = CreateType<UserFieldsType>;
+export type UserUpdateType = Partial<UserCreateType> & { id: UserID };
+
+export type UserFilterType = {
+	active?: boolean;
+	isFake?: boolean;
+	ids?: UserID[];
+};

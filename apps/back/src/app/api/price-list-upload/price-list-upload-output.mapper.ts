@@ -12,7 +12,7 @@ export class PriceListUploadOutputMapper {
 			status: entity.status,
 			dateCreate: entity.dateCreate,
 			dateUpdate: entity.dateUpdate,
-			...(entity.user?.id ? { user: { id: entity.user?.id } } : undefined),
+			userId: entity?.user?.id,
 		};
 	}
 }

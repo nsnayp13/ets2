@@ -1,8 +1,9 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { UserEntity } from '../../../user/user.entity';
 import { LEAD_STATUS } from './lead-status.enum';
+import { LeadRepository } from '../lead.repository';
 
-@Entity({ tableName: 'lead' })
+@Entity({ tableName: 'lead', repository: () => LeadRepository })
 export class LeadEntity {
 	@PrimaryKey()
 	id!: number;

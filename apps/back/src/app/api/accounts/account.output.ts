@@ -1,0 +1,56 @@
+import { ObjectType, Field, Int } from '@nestjs/graphql';
+
+/**
+ * Account Output - GraphQL модель аккаунта
+ *
+ * @description Output модель для GraphQL API. Содержит только простые данные (ID и скалярные поля).
+ * Связи (client, branch, contractorDefault, clientAccount) не включаются в Output модель.
+ * Они разрешаются через ResolveField методы в резолвере, которые используют DataLoader для батчинга.
+ *
+ * Архитектурные принципы:
+ * - Output модель содержит только простые данные без связей
+ * - Все связи представлены как ID для последующего разрешения через ResolveField
+ * - Использует GraphQL декораторы (@ObjectType, @Field)
+ * - Маппится из Entity через соответствующий Mapper
+ */
+@ObjectType()
+export class AccountOutput {
+	@Field(() => Int)
+	id: number;
+
+	@Field({ nullable: true })
+	email?: string | null;
+
+	@Field(() => Int, { nullable: true })
+	phone?: number | null;
+
+	@Field({ nullable: true })
+	active?: boolean;
+
+	@Field({ nullable: true })
+	apiEnabled?: boolean;
+
+	@Field({ nullable: true })
+	complexEnabled?: boolean;
+
+	@Field({ nullable: true })
+	hideCheap?: boolean;
+
+	@Field(() => Int, { nullable: true })
+	hideCheapValue?: number;
+
+	@Field(() => Int, { nullable: true })
+	maxHitCount?: number | null;
+
+	@Field(() => Int, { nullable: true })
+	minOrderSum?: number;
+
+	@Field(() => Int, { nullable: true })
+	branchId?: number;
+
+	@Field(() => Int, { nullable: true })
+	contractorDefaultId?: number;
+
+	@Field({ nullable: true })
+	dateCreate?: Date;
+}

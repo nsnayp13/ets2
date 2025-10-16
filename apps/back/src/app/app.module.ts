@@ -12,15 +12,16 @@ import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { join } from 'path';
 import { RealizationResolver } from './api/orders/realization.resolver';
-import { PartnerResolver } from './api/partner/partner.resolver';
 import { DepartmentResolver } from './api/department/department.resolver';
+import { SectionResolver } from './api/section/section.resolver';
 import { UserResolver } from './api/users/user.resolver';
 import { OrderResolver } from './api/orders/order.resolver';
 import { ProductResolver } from './api/products/product.resolver';
 import { ProfileResolver } from './api/profile/profile.resolver';
 import { OfferCalculatedResolver } from './api/offer/offer-calculated.resolver';
 import { KitResolver } from './api/kit/kit.resolver';
-import { AccountResolver } from './api/auth/account.resolver';
+import { AccountResolver } from './api/accounts/account.resolver';
+import { LegacyAccountResolver } from './api/accounts/legacy-account.resolver';
 import { AlternativeResolver } from './api/alternative/alternative.resolver';
 import { BasketResolver } from './api/basket/basket.resolver';
 import { AuthService } from './jwt/auth.service';
@@ -33,30 +34,29 @@ import { GraphQLContextInterceptor } from './graphql-context.interceptor';
 import { LoyaltyResolver } from './api/reports/loyalty.resolver';
 import { WarehouseOrderResolver } from './api/warehouse/warehouse-order.resolver';
 import { RefundRequestResolver } from './api/refund-request/refund-request.resolver';
-import { ClientResolver } from './api/clients/client.resolver';
-import { CompanyResolver } from './api/reports/company.resolver';
+import { ClientResolver } from './api/client/client.resolver';
+import { CompanyResolver } from './api/company/company.resolver';
 import { AuthorSummaryLoaderService } from './services/author-summary-loader.service';
 import { PricelistResolver } from './api/pricelist/pricelist.resolver';
 import { PricelistFileController } from './api/pricelist/pricelist-file.controller';
 import { PricelistFileService } from './api/pricelist/pricelist-file.service';
 import { PriceListUploadResolver } from './api/price-list-upload/price-list-upload.resolver';
 import { PriceListUploadDataLoader } from './api/pricelist/loaders/price-upload.loader';
-import { userDataLoader } from './api/users/loaders/user.loader';
+import { UserExtDataLoader } from './api/users/loaders/user-ext.loader';
 import { UserOutputMapper } from './api/users/mappers/user-output.mapper';
+import { UserExtOutputMapper } from './api/users/mappers/user-ext-output.mapper';
+import { DepartmentOutputMapper } from './api/department/department-output.mapper';
+import { SectionOutputMapper } from './api/section/section-output.mapper';
+import { AccountBaseOutputMapper } from './api/accounts/mappers/account-base-output.mapper';
 import { PrometheusModule } from './prometheus/prometheus.module';
 import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
-import { CompanyLoader } from './services/company.loader';
-import { UserLoader } from './services/user.loader';
-import { AccountLoader } from './services/account.loader';
-import { ContractorLoader } from './services/contractor.loader';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 import { AuthController } from './api/auth/auth.controller';
 import { Ka1cController } from './api/integrations/ka1c.controller';
-import { ProductController } from './api/products/product.controller';
 import { OfferController } from './api/offer/offer.controller';
-import { ClientController } from './api/clients/client.controller';
+import { ClientController } from './api/client/client.controller';
 import { RealizationController } from './api/orders/realization.controller';
-import { ContractorController } from './api/clients/contractor.controller';
+import { ContractorController } from './api/contractor/contractor.controller';
 import { LoyaltyController } from './api/reports/loyalty.controller';
 import { EventController } from './api/integrations/event.controller';
 import { WorkTimeController } from './api/system/work-time.controller';
@@ -67,6 +67,18 @@ import { CatalogLevelResolver } from './api/catalog/catalog-level.resolver';
 import { CatalogProductResolver } from './api/catalog/catalog-product.resolver';
 import { UserBaseOutputMapper } from './api/users/mappers/user-base-output.mapper';
 import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-upload-output.mapper';
+import { ClientDataLoader } from './api/client/loaders/client.loader';
+import { CompanyDataLoader } from './api/company/loaders/company.loader';
+import { AccountDataLoader } from './api/accounts/loaders/account.loader';
+import { ContractorDataLoader } from './api/contractor/loaders/contractor.loader';
+import { ClientOutputMapper } from './api/client/mappers/client-output.mapper';
+import { CompanyOutputMapper } from './api/company/mappers/company-output.mapper';
+import { AccountOutputMapper } from './api/accounts/mappers/account-output.mapper';
+import { ContractorOutputMapper } from './api/contractor/mappers/contractor-output.mapper';
+import { FKDataLoader } from './api/loaders/universal.loader';
+import { PriceListOutputMapper } from './api/pricelist/price-list-output.mapper';
+import { PriceTypeOutputMapper } from './api/pricelist/mappers/price-type-output.mapper';
+import { MultiplicitySaleTemplateOutputMapper } from './api/pricelist/mappers/multiplicity-sale-template-output.mapper';
 
 @Module({
 	imports: [
@@ -151,7 +163,6 @@ import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-
 	controllers: [
 		AuthController,
 		Ka1cController,
-		ProductController,
 		OfferController,
 		ClientController,
 		RealizationController,
@@ -167,8 +178,8 @@ import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-
 		AuthService,
 		JwtService,
 		EventService,
-		PartnerResolver,
 		DepartmentResolver,
+		SectionResolver,
 		UserResolver,
 		// RealizationQB,
 		OrderResolver,
@@ -177,6 +188,7 @@ import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-
 		OfferCalculatedResolver,
 		KitResolver,
 		AccountResolver,
+		LegacyAccountResolver,
 		AlternativeResolver,
 		BasketResolver,
 		RealizationResolver,
@@ -189,21 +201,32 @@ import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-
 		CompanyResolver,
 		AuthorSummaryLoaderService,
 		PricelistResolver,
-		PricelistFileController,
 		PricelistFileService,
 		PriceListUploadResolver,
-		CompanyLoader,
-		UserLoader,
-		AccountLoader,
-		ContractorLoader,
 		PriceListUploadDataLoader,
-		userDataLoader,
+		UserExtDataLoader,
 		UserOutputMapper,
+		UserExtOutputMapper,
+		DepartmentOutputMapper,
+		SectionOutputMapper,
+		AccountBaseOutputMapper,
 		UserExtResolver,
 		CatalogLevelResolver,
 		CatalogProductResolver,
 		UserBaseOutputMapper,
 		PriceListUploadOutputMapper,
+		ClientDataLoader,
+		CompanyDataLoader,
+		AccountDataLoader,
+		ContractorDataLoader,
+		ClientOutputMapper,
+		CompanyOutputMapper,
+		AccountOutputMapper,
+		ContractorOutputMapper,
+		FKDataLoader,
+		PriceListOutputMapper,
+		PriceTypeOutputMapper,
+		MultiplicitySaleTemplateOutputMapper,
 	],
 })
 export class AppModule implements NestModule {

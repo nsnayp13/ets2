@@ -5,8 +5,9 @@ import { OrderEntity } from './order.entity';
 import { BasketEntity } from './basket.entity';
 import { ItemStatusEntity } from './item-status.entity';
 import { HitEntity } from '../hit/hit.entity';
+import { ItemRepository } from './item.repository';
 
-@Entity({ schema: 'ordr', tableName: 'item' })
+@Entity({ schema: 'ordr', tableName: 'item', repository: () => ItemRepository })
 export class ItemEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: number;

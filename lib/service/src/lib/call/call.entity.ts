@@ -2,8 +2,9 @@ import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 
 import { ClientEntity } from '../entity/client.entity';
 import { UserEntity } from '../user/user.entity';
+import { CallRepository } from './call.repository';
 
-@Entity({ schema: 'cstmr', tableName: 'calls' })
+@Entity({ schema: 'cstmr', tableName: 'calls', repository: () => CallRepository })
 export class CallEntity {
 	@Property({ nullable: true })
 	bitrixUserId?: number;

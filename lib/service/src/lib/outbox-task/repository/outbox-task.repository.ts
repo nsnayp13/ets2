@@ -1,16 +1,11 @@
-import { EntityManager, EntityRepository, wrap } from '@mikro-orm/postgresql';
+import { EntityRepository, wrap } from '@mikro-orm/postgresql';
 import { OutboxTaskEntity } from '../domain/outbox-task.entity';
-import { Injectable } from '@nestjs/common';
 import { OUTBOX_TASK_STATUS } from '../domain/enums/status.enum';
 
-@Injectable()
 export class OutboxTaskRepository extends EntityRepository<OutboxTaskEntity> {
-	constructor(em: EntityManager) {
-		super(em, OutboxTaskEntity);
-	}
 	async save(entity: OutboxTaskEntity): Promise<OutboxTaskEntity> {
 		if (entity.id) {
-			const existing = await this.em.findOne(OutboxTaskEntity, entity.id);
+			const existing = await this.findOne(entity.id);
 			if (existing) {
 				wrap(existing).assign(entity);
 				await this.em.flush();

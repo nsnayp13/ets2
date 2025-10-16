@@ -1,8 +1,13 @@
 import { Entity, ManyToOne, PrimaryKey, Property, Unique } from '@mikro-orm/core';
-import { PartnerEntity } from '../department/partner.entity';
+import { DepartmentEntity } from '../department/department.entity';
 import { ProductEntity } from '../product/product.entity';
+import { LoyaltyProductOfferRepository } from './loyalty-product-offer.repository';
 
-@Entity({ schema: 'public', tableName: 'loyalty_product_offer' })
+@Entity({
+	schema: 'public',
+	tableName: 'loyalty_product_offer',
+	repository: () => LoyaltyProductOfferRepository,
+})
 @Unique({ name: 'loyalty_product_offer_idx', properties: ['department', 'product'] })
 export class LoyaltyProductOfferEntity {
 	@PrimaryKey()
@@ -11,8 +16,8 @@ export class LoyaltyProductOfferEntity {
 	@ManyToOne({ entity: () => ProductEntity })
 	product!: ProductEntity;
 
-	@ManyToOne({ entity: () => PartnerEntity })
-	department!: PartnerEntity;
+	@ManyToOne({ entity: () => DepartmentEntity })
+	department!: DepartmentEntity;
 
 	@Property({ columnType: 'int2' })
 	qty!: number;

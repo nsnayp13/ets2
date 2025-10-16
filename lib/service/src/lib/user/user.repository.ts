@@ -1,34 +1,54 @@
-import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
-import { Injectable, Logger } from '@nestjs/common';
+import { EntityRepository, FilterQuery } from '@mikro-orm/postgresql';
+import { Logger } from '@nestjs/common';
 import { UserEntity } from './user.entity';
 import { RoleEntity } from '../rights/role.entity';
 import { UserRoleEntity } from '../rights/user-role.entity';
+import { UserFilterType } from './user.interface';
 
-@Injectable()
 export class UserRepository extends EntityRepository<UserEntity> {
 	private readonly logger = new Logger(UserRepository.name);
-	constructor(em: EntityManager) {
-		super(em, UserEntity);
+
+	async filter(filter: UserFilterType): Promise<UserEntity[]> {
+		const q: FilterQuery<UserEntity> = {};
+
+		// Фильтр по активности
+		if (filter.active !== undefined) {
+			q.active = filter.active;
+		}
+
+		// Фильтр по фейковости
+		if (filter.isFake !== undefined) {
+			q.isFake = filter.isFake;
+		}
+
+		// Фильтр по ID
+		if (filter.ids && filter.ids.length > 0) {
+			q.id = { $in: filter.ids };
+		}
+
+		// Используем сформированный объект условий, а не весь filter,
+		// иначе MikroORM попытается интерпретировать вложенные поля как where
+		return this.find(q);
 	}
 
 	async findSubordinatesByHeadUserId(headUserId: number): Promise<UserEntity[]> {
 		try {
 			const sql = `
       WITH RECURSIVE department_hierarchy AS (
-        SELECT 
-          id, 
-          parent_id, 
+        SELECT
+          id,
+          parent_id,
           head_user_id,
           ARRAY[id] as path,
           false as is_cycle
-        FROM mngr.department 
+        FROM mngr.department
         WHERE head_user_id = ?
 
         UNION ALL
 
-        SELECT 
-          d.id, 
-          d.parent_id, 
+        SELECT
+          d.id,
+          d.parent_id,
           d.head_user_id,
           dh.path || d.id,
           d.id = ANY(dh.path) as is_cycle
@@ -59,7 +79,7 @@ export class UserRepository extends EntityRepository<UserEntity> {
 	async findHeadByUserId(userId: number): Promise<UserEntity | null> {
 		try {
 			const sql = `
-      SELECT uh.* 
+      SELECT uh.*
       FROM mngr."user" u
       INNER JOIN mngr.department d ON u.department_id = d.id
       INNER JOIN mngr."user" uh ON d.head_user_id = uh.id

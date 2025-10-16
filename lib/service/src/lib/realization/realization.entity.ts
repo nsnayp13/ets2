@@ -10,13 +10,14 @@ import {
 // import {swaggerClass, swaggerProperty} from 'koa-swagger-decorator';
 
 import { RealizationProductEntity } from '../realization-product/realization-product.entity';
-import { PartnerEntity } from '../department/partner.entity';
+import { DepartmentEntity } from '../department/department.entity';
 import { ContractorEntity } from '../entity/contractor.entity';
 import { LoyaltyRewardEntity } from '../loyalty/loyalty-reward.entity';
 import { BonusPersonRewardEntity } from '../bonus/bonus-person-reward.entity';
+import { RealizationRepository } from './realization.repository';
 
 // @swaggerClass()
-@Entity({ schema: 'ordr', tableName: 'realization' })
+@Entity({ schema: 'ordr', tableName: 'realization', repository: () => RealizationRepository })
 export class RealizationEntity {
 	// @swaggerProperty({type: 'string', required: true})
 	// @Index({name: 'realization_idx1'})
@@ -44,8 +45,8 @@ export class RealizationEntity {
 	@Property({ length: 255 })
 	businessTrans!: string;
 
-	@ManyToOne({ entity: () => PartnerEntity, nullable: false })
-	partner: PartnerEntity;
+	@ManyToOne({ entity: () => DepartmentEntity, nullable: false })
+	department: DepartmentEntity;
 
 	// @swaggerProperty({type: 'string', required: true})
 	// @Index({name: 'realization_idx3'})

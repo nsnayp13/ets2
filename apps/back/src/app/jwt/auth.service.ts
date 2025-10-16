@@ -4,7 +4,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import * as bcrypt from 'bcrypt';
 
 import { JwtService } from './jwt.service';
-import { AccountEntity, JwtRefreshTokenEntity, PartnerEntity } from '@ets/service';
+import { AccountEntity, JwtRefreshTokenEntity, DepartmentEntity } from '@ets/service';
 import { InjectQueue } from '@nestjs/bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { Queue } from 'bullmq';
@@ -33,7 +33,7 @@ export class AuthService {
 	}
 
 	async signup(email: string, password: string, phone: number, departmentId: number) {
-		const department = await this.em.getRepository(PartnerEntity).findOne(departmentId);
+		const department = await this.em.getRepository(DepartmentEntity).findOne(departmentId);
 		if (!department) {
 			throw new HttpException(`Подразделение ${departmentId} не найдено`, 400);
 		}
@@ -74,7 +74,7 @@ export class AuthService {
 		email: string,
 		phone: number,
 		password: string,
-		partner: PartnerEntity,
+		partner: DepartmentEntity,
 	): Promise<AccountEntity> {
 		const saltRounds = 10;
 		const hashedPassword = await bcrypt.hash(password, saltRounds);

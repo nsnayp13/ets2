@@ -9,7 +9,7 @@ import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component'
 import { CardComponent } from '@ui/components/card/card.component';
 import { ImgComponent } from '@ui/components/img/img.component';
 import { GlobalService } from '@common/global-service';
-import { PartnerOutput } from '@common/back-gql/graphql';
+import { DepartmentOutput } from '@common/back-gql/graphql';
 
 interface CarouselOptions {
 	items: number;
@@ -47,7 +47,7 @@ interface CarouselOptions {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContactsTabsComponent implements OnInit, OnDestroy {
-	@Input() data: PartnerOutput[] | undefined;
+	@Input() data: DepartmentOutput[] | undefined;
 	public carouselOptionsBrands: CarouselOptions = {
 		items: 8,
 		loop: true,

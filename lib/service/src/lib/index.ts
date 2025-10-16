@@ -3,9 +3,11 @@ export * from './enums';
 
 // Account module
 export * from './account/account.entity';
+export * from './account/account.repository';
+
 // export * from './account/account.resolver';
 export * from './account/account.service';
-export * from './account/account.qb';
+export * from './account/account.interface';
 export * from './account/account-base.interface';
 export * from './account/account-search.interface';
 export * from './account/account-detail.interface';
@@ -75,7 +77,8 @@ export * from './client/client.qb';
 export * from './company/company.qb';
 
 // Company module
-export * from './company/company.service';
+export * from './company/company.repository';
+export * from './company/company.interface';
 
 // Complex module
 export * from './complex/complex-replace.entity';
@@ -87,8 +90,8 @@ export * from './complex/complex-replace.interface';
 // Department module
 // export * from './department/department.controller';
 export * from './department/department.service';
-export * from './department/partner.entity';
-export * from './department/partner.interface';
+export * from './department/department.entity';
+export * from './department/department.interface';
 // export * from './department/partner.resolver';
 
 // Entity module
@@ -100,8 +103,8 @@ export * from './entity/client-contact.entity';
 export * from './entity/discount-brand.entity';
 export * from './entity/client.entity';
 export * from './entity/contractor.entity';
-export * from './entity/department.entity';
-export * from './entity/department.interface';
+export * from './section/section.entity';
+export * from './department/department.interface';
 export * from './entity/client-contractor.entity';
 export * from './entity/company.entity';
 export * from './entity/contact.entity';
@@ -211,9 +214,10 @@ export * from './testEntity/cross-group.entity';
 export * from './testEntity/discount.entity';
 export * from './testEntity/multiplicity-sale-template.entity';
 export * from './testEntity/multiplicity-sale-template.interface';
-export * from './testEntity/partner-map.entity';
+export * from './department/department-map/department-map.entity';
 export * from './testEntity/product-type.entity';
 export * from './pricelist/price-list.entity';
+export * from './pricelist/price-list.repository';
 export * from './pricelist/price-list.service';
 export * from './pricelist/pricelist.interface';
 export * from './testEntity/price-type.entity';
@@ -313,3 +317,7 @@ export * from './entity/email-watcher-state.entity';
 // ChatGPT module
 export * from './chatgpt/chatgpt.service';
 export * from './chatgpt/chatgpt.interface';
+
+export * from './section/section.repository';
+export * from './department/department.repository';
+export * from './department/department-map/department-map.repository';

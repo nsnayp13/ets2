@@ -1,8 +1,9 @@
 import { Entity, ManyToOne, OneToMany, PrimaryKey, Property, Unique } from '@mikro-orm/core';
-import { PartnerEntity } from '../department/partner.entity';
+import { DepartmentEntity } from '../department/department.entity';
 import { Collection } from '@mikro-orm/core';
+import { WarehouseRepository } from './warehouse.repository';
 
-@Entity({ schema: 'public', tableName: 'warehouse' })
+@Entity({ schema: 'public', tableName: 'warehouse', repository: () => WarehouseRepository })
 export class WarehouseEntity {
 	@PrimaryKey({ columnType: 'smallint', type: 'int' })
 	id!: number;
@@ -15,11 +16,11 @@ export class WarehouseEntity {
 	name!: string;
 
 	@ManyToOne({
-		entity: () => PartnerEntity,
+		entity: () => DepartmentEntity,
 		nullable: false,
 		fieldName: 'department_id',
 	})
-	department!: PartnerEntity;
+	department!: DepartmentEntity;
 
 	@Property({ default: false, fieldName: 'is_transit' })
 	isTransit = false;
@@ -58,6 +59,6 @@ export class WarehouseEntity {
 	@Property({ nullable: true, fieldName: 'idref_1c_binary' })
 	idref1cBinary?: Buffer;
 
-	@OneToMany(() => PartnerEntity, partner => partner.warehouse)
-	partners = new Collection<PartnerEntity>(this);
+	@OneToMany(() => DepartmentEntity, department => department.warehouse)
+	departments = new Collection<DepartmentEntity>(this);
 }

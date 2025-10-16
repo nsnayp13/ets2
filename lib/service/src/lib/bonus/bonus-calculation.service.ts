@@ -146,7 +146,7 @@ export class BonusCalculationService {
 		const description = 'Реализация id ' + realization.id;
 		const personHasDepartment = await this.em.findOne(BonusPersonDepartmentEntity, {
 			bonusPerson,
-			department: realization.partner,
+			department: realization.department,
 		});
 
 		const rewardScope = await this.calculateBonusPersonScope(bonusPerson, realization);

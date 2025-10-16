@@ -7,14 +7,14 @@ import {
 	withMethods,
 	withState,
 } from '@ngrx/signals';
-import { PartnerOutput, UserOutput } from '@common/back-gql/graphql';
+import { DepartmentOutput, UserOutput } from '@common/back-gql/graphql';
 import { updateState, withDevtools } from '@angular-architects/ngrx-toolkit';
 import { ContactsUseCase } from './contacts.use-case';
 import { UsersGraphqlService } from '../../../../shared/graphql/users/users.graphql';
 
 interface ContactsState {
 	users: UserOutput[];
-	partners: PartnerOutput[];
+	departments: DepartmentOutput[];
 	loading: boolean;
 }
 
@@ -23,21 +23,21 @@ export const ContactsStore = signalStore(
 
 	withState<ContactsState>({
 		users: [],
-		partners: [],
+		departments: [],
 		loading: false,
 	}),
 
 	withDevtools('ContactsStore'),
 
-	withComputed(({ users, partners }) => ({
+	withComputed(({ users, departments }) => ({
 		partnersWithUsers: computed(() => {
 			const userList = users();
-			const partnerList = partners();
+			const partnerList = departments();
 
 			const usersByPartnerId = userList
-				.filter(user => !!user.partner?.id)
+				.filter(user => !!user.department?.id)
 				.reduce((map, user) => {
-					const key = Number(user.partner?.id);
+					const key = Number(user.department?.id);
 
 					const existing = map.get(key);
 					if (existing) {
@@ -49,9 +49,9 @@ export const ContactsStore = signalStore(
 				}, new Map<number, UserOutput[]>());
 
 			// Добавляем к партнёрам список пользователей
-			return partnerList.map(partner => ({
-				...partner,
-				users: usersByPartnerId.get(Number(partner.id)) ?? [],
+			return partnerList.map(department => ({
+				...department,
+				users: usersByPartnerId.get(Number(department.id)) ?? [],
 			}));
 		}),
 	})),
@@ -84,12 +84,12 @@ export const ContactsStore = signalStore(
 				patchState(store, { loading: true });
 
 				contactsUseCase.execute().subscribe({
-					next: (partners: PartnerOutput[]) => {
-						updateState(store, '[Contacts] Партнеры', { partners, loading: false });
+					next: (departments: DepartmentOutput[]) => {
+						updateState(store, '[Contacts] Партнеры', { departments, loading: false });
 					},
 					error: () => {
 						updateState(store, '[Contacts] Партнеры Ошибка', {
-							partners: [],
+							departments: [],
 							loading: false,
 						});
 					},

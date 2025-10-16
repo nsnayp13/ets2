@@ -52,7 +52,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 		const period = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
 		const users = await this.userRepo.find({
 			active: true,
-			department: { parent: { id: { $in: [3, 15] } } },
+			section: { parent: { id: { $in: [3, 15] } } },
 		});
 
 		for await (const user of users) {
@@ -203,7 +203,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 
 		const items = await this.reportRepo.find({ ...filter }, { populate: ['user'] });
 		const users = await this.userRepo.find({
-			department: { parent: { id: { $in: [3, 15] } } },
+			section: { parent: { id: { $in: [3, 15] } } },
 		});
 
 		return items
@@ -231,7 +231,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 
 						user: `${i.user.lastName} ${i.user.name}`,
 						userId: i.user.id,
-						userCustomerId: i.user.customerId,
+						userCustomerId: i.user.account?.id,
 					},
 				};
 				(i as any) = {
@@ -344,7 +344,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			//if (user?.departmentsHead?.length === 0) {
 			res.push({
 				userId: user.id,
-				userCustomerId: user.customerId,
+				userCustomerId: user.account?.id,
 				// userFullName: `${user.lastName} ${user.name}`,
 				clientsNow: clientsNow.length,
 				clientsNew: clientsNew.length,

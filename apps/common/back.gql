@@ -2,12 +2,6 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
-type AccountBase {
-  active: Boolean!
-  email: String!
-  id: Int!
-}
-
 type AccountDetail {
   active: Boolean!
   apiEnabled: Boolean!
@@ -16,6 +10,54 @@ type AccountDetail {
   email: String!
   id: Int!
   minOrderSum: Float!
+}
+
+input AccountFilterInput {
+  """Фильтр по активности"""
+  active: Boolean
+
+  """Фильтр по ID клиентов"""
+  clientIds: [Int!]
+
+  """Фильтр по ID компаний"""
+  companyIds: [Int!]
+
+  """Фильтр по email (частичное совпадение)"""
+  email: String
+
+  """Фильтр по ID аккаунтов"""
+  ids: [Int!]
+}
+
+input AccountFilterInputClientCtx {
+  """Фильтр по активности"""
+  active: Boolean
+
+  """Фильтр по email (частичное совпадение)"""
+  email: String
+
+  """Фильтр по ID аккаунтов"""
+  ids: [Int!]
+}
+
+type AccountOutput {
+  active: Boolean
+  apiEnabled: Boolean
+  branch: DepartmentOutput
+  branchId: Int
+  client: ClientOutput
+  company: CompanyOutput
+  complexEnabled: Boolean
+  contractorDefault: ContractorOutput
+  contractorDefaultId: Int
+  dateCreate: DateTime
+  email: String
+  hideCheap: Boolean
+  hideCheapValue: Int
+  id: Int!
+  maxHitCount: Int
+  minOrderSum: Int
+  phone: Int
 }
 
 type AccountSearch {
@@ -127,6 +169,12 @@ type ClientAccountModel {
 }
 
 input ClientFilterInput {
+  """Filter by account IDs"""
+  accountIds: [Int!]
+
+  """Filter by company IDs"""
+  companyIds: [Int!]
+
   """Filter by department IDs"""
   departmentIds: [Int!]
 
@@ -137,12 +185,6 @@ input ClientFilterInput {
   responsibleIds: [Int!]
 }
 
-type ClientListModel {
-  company: CompanyListModel
-  id: Int!
-  potential: Int
-}
-
 type ClientModel {
   company: CompanyModel
   department: DepartmentModel
@@ -151,12 +193,16 @@ type ClientModel {
 }
 
 type ClientOutput {
-  account: [AccountBase!]
-  company: CompanyListModel
-  contractor: [ContractorOutput!]
+  accounts(filter: AccountFilterInputClientCtx): [AccountOutput!]
+  company: CompanyOutput
+  companyId: Int!
+  contractors: [ContractorOutput!]
+  department: DepartmentOutput
+  departmentId: Int!
   id: Int!
   potential: Int
   responsible: UserOutput
+  responsibleId: Int!
 }
 
 type CompanyDto {
@@ -166,14 +212,28 @@ type CompanyDto {
   responsibleId: Int
 }
 
-type CompanyListModel {
-  clients: [ClientListModel!]
-  id: Int!
-  name: String
+input CompanyFilterInput {
+  """Filter by client IDs"""
+  clientIds: [Int!]
+
+  """Filter by department IDs"""
+  departmentIds: [Int!]
+
+  """Filter by company IDs"""
+  ids: [Int!]
 }
 
 type CompanyModel {
   id: String!
+  name: String
+}
+
+type CompanyOutput {
+  active: Boolean
+  clients: [ClientOutput!]
+  code1c: String
+  dateCreate: DateTime
+  id: Int!
   name: String
 }
 
@@ -214,9 +274,17 @@ type ComponentRightModel {
 }
 
 type ContractorOutput {
+  code1c: String
+  firstName: String
+  fullName: String
   id: Int!
   inn: String
+  kpp: String
+  lastName: String
+  secondName: String
   title: String
+  typeId: Int!
+  uid1c: String
 }
 
 type CustomerModel {
@@ -236,8 +304,18 @@ type DepartmentModel {
 }
 
 type DepartmentOutput {
+  address: String
+  email: String
   id: Int!
+  linkYaMap: String
+  linkYaNavi: String
+  map: String
+  shortName: String
+  telephone: String
+  timezone: Int
   title: String
+  warehouseCode: String
+  workTime: String
 }
 
 """Поля для группировки отчетов"""
@@ -483,19 +561,11 @@ type PartNumberSearchResult {
   part_number: String!
 }
 
-type PartnerOutput {
-  address: String
-  email: String
-  id: Int!
-  linkYaMap: String
-  linkYaNavi: String
-  map: String
-  shortName: String
-  telephone: String
-  timezone: Int
-  title: String
-  warehouseCode: String
-  workTime: String
+input PriceListFilterInput {
+  departmentId: Int
+  ids: [Int!]
+  status: String
+  typeId: Int
 }
 
 type PriceListOutput {
@@ -508,13 +578,13 @@ type PriceListOutput {
   deliveryDays: Int
   deliveryProb: Int
   deliveryProbId: Int
-  department: PartnerOutput
-  departmentId: Int!
+  department: DepartmentOutput
+  departmentId: Int
   id: Int!
   lastUpload(filter: PriceListUploadFilterInput): PriceListUploadOutput
   minSum: String
   multiplicitySaleTemplate: MultiplicitySaleTemplateOutput
-  multiplicitySaleTemplateId: Int!
+  multiplicitySaleTemplateId: Int
   name: String!
   offersCount: Int
   onecId: String
@@ -523,7 +593,7 @@ type PriceListOutput {
   status: String!
   trusted: Boolean
   type: PriceTypeOutput
-  typeId: Int!
+  typeId: Int
   updateDays: Int
   uploads(filter: PriceListUploadFilterInput): [PriceListUploadOutput!]
 }
@@ -567,6 +637,7 @@ type PriceListUploadOutput {
   originalRowNumber: Int!
   status: status!
   user: UserBaseOutput
+  userId: Int!
   validRows: Int
 }
 
@@ -673,8 +744,10 @@ type ProfileModel {
 }
 
 type Query {
+  account(id: Int!): AccountOutput
   accountDetail(id: Float!): AccountDetail!
   accountSearch(query: String!): [AccountSearch!]!
+  accounts(filter: AccountFilterInput): [AccountOutput!]!
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
@@ -682,10 +755,13 @@ type Query {
   catalogLevels(ids: [Int!], limit: Int, productId: String): [CatalogLevelOutput!]!
   catalogProducts(catalogLevelId: Int!): [CatalogProductOutput!]!
 
-  """Get clients with optional filtering"""
+  """Получение списка клиентов с фильтрацией"""
   clients(filter: ClientFilterInput): [ClientOutput!]!
-  companies: [CompanyListModel!]!
-  department(id: Int!): DepartmentOutput
+
+  """Получение списка компаний с фильтрацией"""
+  companies(filter: CompanyFilterInput): [CompanyOutput!]!
+  company(id: Int!): CompanyOutput
+  department(id: Int!): DepartmentOutput!
   departments: [DepartmentOutput!]!
   getRefundRequestProducts: [RefundRequestProductModel!]!
   getWarehouseOrderReport(endDate: String!, groupBy: String, onlyWorkDays: Boolean, startDate: String!, warehouseIds: [String!]): [WarehouseOrderReportFlatModel!]!
@@ -694,22 +770,22 @@ type Query {
   loyaltyReportStat: [LoyaltyReportStatDto!]!
   offers(basketId: Float, hitId: Float!, inStock: Boolean, pricelistIds: [Float!], productId: Float!, productIdOnly: Float): [OfferCalculated!]!
   orders: [Order!]!
-  partner(id: Int!): PartnerOutput!
-  partners: [PartnerOutput!]!
 
   """Get price list uploads with optional filtering"""
   priceListUploads(filter: PriceListUploadFilterInput): [PriceListUploadOutput!]!
-  pricelist(id: Int!): PriceListOutput!
-  pricelists: [PriceListOutput!]!
+  pricelist(id: Int!): PriceListOutput
+  pricelists(filter: PriceListFilterInput): [PriceListOutput!]!
   productHitHistory: [ProductHitHistory!]!
   productHitHistoryByUser: [ProductHitHistory!]!
   productOffer(basketId: Float, hitId: Float!, productId: Float!): ProductOffer!
   productSearch(brand: String, query: String!, type: Float): [ProductSearch!]!
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!, type: Float): [PartNumberSearchResult!]!
   profile: ProfileModel!
+  section(id: Int!): SectionOutput
+  sections: [SectionOutput!]!
   summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], excludeCompanyIds: [Float!], excludeContractorIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
   user(id: Int!): UserOutput
-  users(active: Boolean, ids: [Int!], isFake: Boolean): [UserOutput!]!
+  users(filter: UserFilterInput): [UserOutput!]!
 }
 
 type RefundRequestModel {
@@ -767,6 +843,11 @@ type SaleSummary {
   year: String
 }
 
+type SectionOutput {
+  id: Int!
+  title: String
+}
+
 type StatObjectDto {
   month1: Int!
   month2: Int!
@@ -804,15 +885,16 @@ type UserBaseOutput {
 }
 
 input UserCreateInput {
-  active: Boolean!
-  customerId: Int
+  accountId: Int
+  active: Boolean
   departmentId: Int
   email: String
+  isFake: Boolean
   lastName: String
-  name: String!
-  partnerId: Int
+  name: String
   phoneWork: String
   secondName: String
+  sectionId: Int
   showInListManager: Boolean
   showInMonitor: Boolean
   userExts: [UserExtInput!]
@@ -831,35 +913,51 @@ type UserExtOutput {
   providerId: Int
 }
 
-type UserOutput {
+input UserFilterInput {
+  """Filter by active status"""
   active: Boolean
-  customerId: Int
+
+  """Filter by user IDs"""
+  ids: [Int!]
+
+  """Filter by fake status"""
+  isFake: Boolean
+}
+
+type UserOutput {
+  account: AccountOutput
+  accountId: Int
+  active: Boolean
   department: DepartmentOutput
   departmentId: Int
   email: String
+  fullName: String
   id: Int!
+  isFake: Boolean
   lastName: String
   name: String
-  partner: PartnerOutput
-  partnerId: Int
   phoneWork: String
   secondName: String
+  section: SectionOutput
+  sectionId: Int
+  shortName: String
   showInListManager: Boolean
   showInMonitor: Boolean
   userExts: [UserExtOutput!]
 }
 
 input UserUpdateInput {
+  accountId: Int
   active: Boolean
-  customerId: Int
   departmentId: Int
   email: String
   id: Int!
+  isFake: Boolean
   lastName: String
   name: String
-  partnerId: Int
   phoneWork: String
   secondName: String
+  sectionId: Int
   showInListManager: Boolean
   showInMonitor: Boolean
   userExts: [UserExtInput!]

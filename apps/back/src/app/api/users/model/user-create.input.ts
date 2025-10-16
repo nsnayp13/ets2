@@ -6,9 +6,10 @@ import { Type } from 'class-transformer';
 
 @InputType()
 export class UserCreateInput implements UserCreateType {
-	@Field()
+	@Field({ nullable: true })
+	@IsOptional()
 	@IsString()
-	name: string;
+	name?: string;
 
 	@Field({ nullable: true })
 	@IsOptional()
@@ -20,24 +21,25 @@ export class UserCreateInput implements UserCreateType {
 	@IsString()
 	lastName?: string;
 
-	@Field()
+	@Field({ nullable: true })
+	@IsOptional()
 	@IsBoolean()
-	active: boolean;
+	active?: boolean;
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsInt()
+	sectionId?: number;
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsInt()
+	accountId?: number;
 
 	@Field(() => Int, { nullable: true })
 	@IsOptional()
 	@IsInt()
 	departmentId?: number;
-
-	@Field(() => Int, { nullable: true })
-	@IsOptional()
-	@IsInt()
-	customerId?: number;
-
-	@Field(() => Int, { nullable: true })
-	@IsOptional()
-	@IsInt()
-	partnerId?: number;
 
 	@Field({ nullable: true })
 	@IsOptional()
@@ -58,6 +60,11 @@ export class UserCreateInput implements UserCreateType {
 	@IsOptional()
 	@IsBoolean()
 	showInMonitor?: boolean;
+
+	@Field({ nullable: true })
+	@IsOptional()
+	@IsBoolean()
+	isFake?: boolean;
 
 	@Field(() => [UserExtInput], { nullable: true })
 	@IsOptional()

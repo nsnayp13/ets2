@@ -3,8 +3,9 @@ import { Collection, Entity, OneToMany, OneToOne, PrimaryKey, Property } from '@
 import { ClientContactEntity } from './client-contact.entity';
 import { ContactPhoneEntity } from './contact-phone.entity';
 import { BonusPersonEntity } from '../bonus/bonus-person.entity';
+import { ContactRepository } from './contact.repository';
 
-@Entity({ schema: 'cstmr', tableName: 'contact_person' })
+@Entity({ schema: 'cstmr', tableName: 'contact_person', repository: () => ContactRepository })
 export class ContactEntity {
 	@PrimaryKey()
 	id!: number;

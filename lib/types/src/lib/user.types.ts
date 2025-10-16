@@ -4,7 +4,7 @@ export type UserResponse = {
 	lastName: string;
 	active: boolean;
 	headId?: number | null;
-	partnerId?: number | null;
+	departmentId?: number | null;
 };
 
 export type UsersState = {

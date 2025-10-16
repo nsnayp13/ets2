@@ -21,7 +21,7 @@ export class ProfileResolver {
 		if (!accountEntity) {
 			throw new NotFoundException(`Account with id ${account.id} not found`);
 		}
-		const user = await this.em.getRepository(UserEntity).findOne({ customerId: account.id });
+		const user = await this.em.getRepository(UserEntity).findOne({ account: account.id });
 
 		const profile: ProfileModel = {
 			accountId: account.id,

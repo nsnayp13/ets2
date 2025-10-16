@@ -7,7 +7,7 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/core';
-import { PartnerEntity } from '../department/partner.entity';
+import { DepartmentEntity } from '../department/department.entity';
 import { MovementProductEntity } from './movement-product.entity';
 
 @Entity({ schema: 'alfa', tableName: 'movement' })
@@ -19,11 +19,11 @@ export class MovementEntity {
 	@Property({ length: 36, nullable: false, fieldName: 'ref_key' })
 	refKey!: string;
 
-	@ManyToOne({ entity: () => PartnerEntity, nullable: false })
-	departmentFrom!: PartnerEntity;
+	@ManyToOne({ entity: () => DepartmentEntity, nullable: false })
+	departmentFrom!: DepartmentEntity;
 
-	@ManyToOne({ entity: () => PartnerEntity, nullable: false })
-	departmentTo!: PartnerEntity;
+	@ManyToOne({ entity: () => DepartmentEntity, nullable: false })
+	departmentTo!: DepartmentEntity;
 
 	@Property({ length: 6, defaultRaw: 'now()', fieldName: 'dc' })
 	dateCreate!: Date;

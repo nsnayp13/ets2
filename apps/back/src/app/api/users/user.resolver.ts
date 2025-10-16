@@ -1,129 +1,322 @@
-import { Query, Resolver, Mutation, Args, Int, ResolveField, Parent } from '@nestjs/graphql';
-import { UserFieldsType, UserService } from '@ets/service';
-import { UseGuards } from '@nestjs/common';
-import { AuthGuard } from '../../guards/auth.guard';
-import { AuthorSummaryLoaderService } from '../../services/author-summary-loader.service';
-import { DepartmentOutput } from '../department/department.model';
-import { PartnerOutput } from '../partner/partner.output';
+import { Query, Resolver, Args, Int, ResolveField, Parent, Mutation } from '@nestjs/graphql';
+import {
+	AccountEntity,
+	SectionEntity,
+	DepartmentEntity,
+	UserID,
+	UserRepository,
+	UserService,
+} from '@ets/service';
+import { DepartmentOutput } from '../department/department.output';
+import { SectionOutput } from '../section/section-output';
 import { UserOutput } from './model/user.output';
 import { UserExtOutput } from './model/user-ext.output';
+import { UserFilterInput } from './model/user-filter.input';
+import { UserExtDataLoader } from './loaders/user-ext.loader';
+import { DepartmentOutputMapper } from '../department/department-output.mapper';
+import { SectionOutputMapper } from '../section/section-output.mapper';
+import { AccountBaseOutputMapper } from '../accounts/mappers/account-base-output.mapper';
+import { UserExtOutputMapper } from './mappers/user-ext-output.mapper';
+import { UserOutputMapper } from './mappers/user-output.mapper';
+import { AccountOutput } from '../accounts/account.output';
+import { UseGuards } from '@nestjs/common';
+import { AuthGuard } from '../../guards/auth.guard';
 import { UserCreateInput } from './model/user-create.input';
 import { UserUpdateInput } from './model/user-update.input';
+import { FKDataLoader } from '../loaders/universal.loader';
 
+/**
+ * User Resolver - Резолвер для работы с пользователями
+ *
+ * @description GraphQL резолвер для управления пользователями. Следует архитектурным принципам:
+ * - Output модель не содержит связей, только простые данные
+ * - ResolveField всегда Parent имеет тип основной модели Output
+ * - ResolveField всегда запрашивает даталоадер, который ищет entity, и обязательно мапит их в другой Output
+ * - ResolveField всегда возвращает тип связанного Output
+ * - Все функции должны быть типизированы
+ * - Все Input должны иметь валидаторы и иметь соответствующий тип в lib/service
+ */
 @Resolver(() => UserOutput)
 export class UserResolver {
 	constructor(
-		private userService: UserService,
-		private authorSummaryLoader: AuthorSummaryLoaderService,
+		private readonly userService: UserService,
+		private readonly userRepo: UserRepository,
+		private readonly userExtDataLoader: UserExtDataLoader,
+		private readonly departmentOutputMapper: DepartmentOutputMapper,
+		private readonly sectionOutputMapper: SectionOutputMapper,
+		private readonly accountBaseOutputMapper: AccountBaseOutputMapper,
+		private readonly userExtOutputMapper: UserExtOutputMapper,
+		private readonly userOutputMapper: UserOutputMapper,
+		private readonly fkDataLoader: FKDataLoader,
 	) {}
 
+	/**
+	 * Получение списка пользователей с фильтрацией
+	 *
+	 * @description Query для получения массива пользователей. Output модель содержит только простые данные без связей.
+	 * Связи (department, partner, account, userExts) разрешаются через ResolveField методы.
+	 *
+	 * @param filter - Опциональный фильтр типа UserFilterInput с валидаторами
+	 * @returns Promise<UserOutput[]> - Массив Output моделей пользователей
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   users(filter: { ids: [1, 2, 3] }) {
+	 *     id
+	 *     name
+	 *     departmentId
+	 *     accountId
+	 *   }
+	 * }
+	 * ```
+	 */
 	@Query(() => [UserOutput])
 	async users(
-		@Args('active', { type: () => Boolean, nullable: true }) active?: boolean,
-		@Args('isFake', { type: () => Boolean, nullable: true }) isFake?: boolean,
-		@Args('ids', { type: () => [Int], nullable: true }) ids?: number[],
-	) {
-		const filter: any = {};
-		if (active !== undefined) {
-			filter.active = active;
-		}
-		if (isFake !== undefined) {
-			filter.isFake = isFake;
-		}
-		if (ids && ids.length > 0) {
-			filter.id = { $in: ids };
-		}
-		return this.userService
-			.getRepo()
-			.find(filter, { populate: ['userExts.provider', 'partner', 'department'] });
+		@Args('filter', { type: () => UserFilterInput, nullable: true }) filter?: UserFilterInput,
+	): Promise<UserOutput[]> {
+		const entities = await this.userRepo.filter(filter);
+		return entities.map(entity => this.userOutputMapper.entityToOutput(entity));
 	}
 
+	/**
+	 * Получение пользователя по ID
+	 *
+	 * @description Query для получения одного пользователя по идентификатору. Output модель содержит только простые данные.
+	 * Связи разрешаются через ResolveField методы.
+	 *
+	 * @param id - Идентификатор пользователя (типизированный как number)
+	 * @returns Promise<UserOutput | null> - Output модель пользователя или null если не найден
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   user(id: 1) {
+	 *     id
+	 *     name
+	 *     email
+	 *   }
+	 * }
+	 * ```
+	 */
 	@Query(() => UserOutput, { nullable: true })
-	async user(@Args('id', { type: () => Int }) id: number) {
-		return this.userService
-			.getRepo()
-			.findOne({ id }, { populate: ['userExts.provider', 'partner', 'department'] });
+	async user(@Args('id', { type: () => Int }) id: number): Promise<UserOutput | null> {
+		const entities = await this.userRepo.filter({ ids: [id] });
+		return entities[0] ? this.userOutputMapper.entityToOutput(entities[0]) : null;
 	}
 
-	@ResolveField(() => Int, { nullable: true })
-	customerId(@Parent() user: UserFieldsType): number | null {
-		return user.customerId ?? null;
+	/**
+	 * Разрешение связи с отделом пользователя
+	 *
+	 * @description ResolveField для получения связанного отдела. Parent всегда имеет тип основной модели Output (UserOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (DepartmentOutput).
+	 *
+	 * @param user - Parent объект типа UserOutput (основная модель)
+	 * @returns Promise<DepartmentOutput | null> - Связанный Output тип отдела или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   users {
+	 *     id
+	 *     name
+	 *     department {
+	 *       id
+	 *       name
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => SectionOutput, { nullable: true })
+	async section(@Parent() user: UserOutput): Promise<SectionOutput | null> {
+		const sectionId = user.sectionId;
+		if (!sectionId) {
+			return null;
+		}
+		const entity = await this.fkDataLoader.create(SectionEntity).load(sectionId);
+		return entity ? this.sectionOutputMapper.entityToOutput(entity) : null;
 	}
 
-	@ResolveField(() => Int, { nullable: true })
-	partnerId(@Parent() user: UserFieldsType): number | null {
-		return user.partner?.id ?? null;
-	}
-
-	@ResolveField(() => PartnerOutput, { nullable: true })
-	partner(@Parent() user: UserFieldsType): PartnerOutput | null {
-		return user.partner ?? null;
-	}
-
-	@ResolveField(() => Int, { nullable: true })
-	departmentId(@Parent() user: UserFieldsType): number | null {
-		return user.department?.id ?? null;
-	}
-
+	/**
+	 * Разрешение связи с партнером пользователя
+	 *
+	 * @description ResolveField для получения связанного партнера. Parent всегда имеет тип основной модели Output (UserOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (DepartmentOutput).
+	 *
+	 * @param user - Parent объект типа UserOutput (основная модель)
+	 * @returns Promise<DepartmentOutput | null> - Связанный Output тип партнера или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   users {
+	 *     id
+	 *     name
+	 *     department {
+	 *       id
+	 *       title
+	 *       address
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
 	@ResolveField(() => DepartmentOutput, { nullable: true })
-	department(@Parent() user: UserFieldsType): DepartmentOutput | null {
-		return user.department;
+	async department(@Parent() user: UserOutput): Promise<DepartmentOutput | null> {
+		const departmentId = user.departmentId;
+		if (!departmentId) {
+			return null;
+		}
+		const entity = await this.fkDataLoader.create(DepartmentEntity).load(departmentId);
+		return entity ? this.departmentOutputMapper.entityToOutput(entity) : null;
 	}
 
+	/**
+	 * Разрешение связи с аккаунтом пользователя
+	 *
+	 * @description ResolveField для получения связанного аккаунта. Parent всегда имеет тип основной модели Output (UserOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (AccountOutput).
+	 *
+	 * @param user - Parent объект типа UserOutput (основная модель)
+	 * @returns Promise<AccountOutput | null> - Связанный Output тип аккаунта или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   users {
+	 *     id
+	 *     name
+	 *     account {
+	 *       id
+	 *       name
+	 *       balance
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => AccountOutput, { nullable: true })
+	async account(@Parent() user: UserOutput): Promise<AccountOutput | null> {
+		const accountId = user.accountId;
+		if (!accountId) {
+			return null;
+		}
+		const entity = await this.fkDataLoader.create(AccountEntity).load(accountId);
+		return entity ? this.accountBaseOutputMapper.entityToOutput(entity) : null;
+	}
+
+	/**
+	 * Разрешение связи с расширенными данными пользователя
+	 *
+	 * @description ResolveField для получения связанных расширенных данных пользователя. Parent всегда имеет тип основной модели Output (UserOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (UserExtOutput[]).
+	 *
+	 * @param user - Parent объект типа UserOutput (основная модель)
+	 * @returns Promise<UserExtOutput[]> - Массив связанных Output типов расширенных данных
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   users {
+	 *     id
+	 *     name
+	 *     userExts {
+	 *       id
+	 *       field
+	 *       value
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
 	@ResolveField(() => [UserExtOutput], { nullable: true })
-	userExts(@Parent() user: UserFieldsType): UserExtOutput[] | null {
-		return user.userExts;
+	async userExts(@Parent() user: UserOutput): Promise<UserExtOutput[]> {
+		const userExtEntities = await this.userExtDataLoader.userExts().load(user.id);
+		return userExtEntities.map(entity => this.userExtOutputMapper.entityToOutput(entity));
 	}
 
+	/**
+	 * Создание нового пользователя
+	 *
+	 * @description Mutation для создания пользователя. Input имеет валидаторы и соответствующий тип в lib/service.
+	 * Функция типизирована и возвращает Output модель с простыми данными.
+	 *
+	 * @param input - Input модель UserCreateInput с валидаторами
+	 * @returns Promise<UserOutput> - Output модель созданного пользователя
+	 *
+	 * @example
+	 * ```graphql
+	 * mutation {
+	 *   createUser(input: {
+	 *     name: "Иван Иванов"
+	 *     email: "ivan@example.com"
+	 *     departmentId: 1
+	 *   }) {
+	 *     id
+	 *     name
+	 *     email
+	 *   }
+	 * }
+	 * ```
+	 */
 	@Mutation(() => UserOutput)
 	@UseGuards(AuthGuard)
-	async createUser(@Args('input') input: UserCreateInput) {
-		return this.userService.create(input);
+	async createUser(@Args('input') input: UserCreateInput): Promise<UserOutput> {
+		const entity = await this.userService.create(input);
+		return this.userOutputMapper.entityToOutput(entity);
 	}
 
+	/**
+	 * Обновление существующего пользователя
+	 *
+	 * @description Mutation для обновления пользователя. Input имеет валидаторы и соответствующий тип в lib/service.
+	 * Функция типизирована и возвращает Output модель с простыми данными.
+	 *
+	 * @param input - Input модель UserUpdateInput с валидаторами (содержит id для обновления)
+	 * @returns Promise<UserOutput> - Output модель обновленного пользователя
+	 *
+	 * @example
+	 * ```graphql
+	 * mutation {
+	 *   updateUser(input: {
+	 *     id: 1
+	 *     name: "Иван Петров"
+	 *     email: "ivan.petrov@example.com"
+	 *   }) {
+	 *     id
+	 *     name
+	 *     email
+	 *   }
+	 * }
+	 * ```
+	 */
 	@Mutation(() => UserOutput)
 	@UseGuards(AuthGuard)
-	async updateUser(@Args('input') input: UserUpdateInput) {
-		return this.userService.update(input.id, input);
+	async updateUser(@Args('input') input: UserUpdateInput): Promise<UserOutput> {
+		const entity = await this.userService.update(input.id, input);
+		return this.userOutputMapper.entityToOutput(entity);
 	}
 
+	/**
+	 * Удаление пользователя
+	 *
+	 * @description Mutation для удаления пользователя по ID. Параметр типизирован как UserID.
+	 * Функция типизирована и возвращает boolean результат операции.
+	 *
+	 * @param id - Идентификатор пользователя (типизированный как UserID)
+	 * @returns Promise<boolean> - Результат операции удаления
+	 *
+	 * @example
+	 * ```graphql
+	 * mutation {
+	 *   deleteUser(id: 1)
+	 * }
+	 * ```
+	 */
 	@Mutation(() => Boolean)
 	@UseGuards(AuthGuard)
-	async deleteUser(@Args('id', { type: () => Int }) id: number) {
+	async deleteUser(@Args('id', { type: () => Int }) id: UserID): Promise<boolean> {
 		return this.userService.delete(id);
 	}
-
-	// @ResolveField(() => [SaleSummary])
-	// async summary(
-	// 	@Parent() user: User,
-	// 	@Args('groupBy', { type: () => [GroupBy], nullable: true }) groupBy?: GroupBy[],
-	// 	@Args('period', { type: () => [String], nullable: true }) period?: [string, string],
-	// 	@Args('productIds', { type: () => [Number], nullable: true }) productIds?: number[],
-	// 	@Args('brandIds', { type: () => [Number], nullable: true }) brandIds?: number[],
-	// 	@Args('groupIds', { type: () => [Number], nullable: true }) groupIds?: number[],
-	// 	@Args('departmentIds', { type: () => [Number], nullable: true }) departmentIds?: number[],
-	// 	@Args('clientIds', { type: () => [Number], nullable: true }) clientIds?: number[],
-	// 	@Args('onlyWorkDays', { type: () => Boolean, nullable: true }) onlyWorkDays?: boolean,
-	// 	@Args('excludeContractorIds', { type: () => [Number], nullable: true })
-	// 	excludeContractorIds?: number[],
-	// 	@Args('excludeCompanyIds', { type: () => [Number], nullable: true })
-	// 	excludeCompanyIds?: number[],
-	// ) {
-	// 	const filters: RealizationSummaryFilterDto = {
-	// 		groupBy,
-	// 		period: period ? [new Date(period[0]), new Date(period[1])] : undefined,
-	// 		productIds,
-	// 		brandIds,
-	// 		groupIds,
-	// 		departmentIds,
-	// 		authorIds: [user.id], // Фильтруем по конкретному автору
-	// 		clientIds,
-	// 		onlyWorkDays,
-	// 		excludeContractorIds,
-	// 		excludeCompanyIds,
-	// 	};
-	//
-	// 	// Используем DataLoader для оптимизации запросов
-	// 	return this.authorSummaryLoader.load(user.id, filters);
-	// }
 }

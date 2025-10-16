@@ -1,8 +1,9 @@
 import { Entity, Index, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { HitEntity } from './hit.entity';
 import { OfferEntity } from '../offer/offer.entity';
+import { HitOfferRepository } from './hit-offer.repository';
 
-@Entity({ schema: 'hstry', tableName: 'hit_offer' })
+@Entity({ schema: 'hstry', tableName: 'hit_offer', repository: () => HitOfferRepository })
 export class HitOffer {
 	@ManyToOne({
 		entity: () => HitEntity,

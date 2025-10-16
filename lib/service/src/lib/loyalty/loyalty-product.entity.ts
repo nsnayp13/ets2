@@ -1,8 +1,13 @@
 import { Collection, Entity, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
 import { LoyaltyProductParamEntity } from './loyalty-product-param.entity';
 import { LoyaltyProductImagesEntity } from './loyalty-product-images.entity';
+import { LoyaltyProductRepository } from './loyalty-product.repository';
 
-@Entity({ schema: 'public', tableName: 'loyalty_product' })
+@Entity({
+	schema: 'public',
+	tableName: 'loyalty_product',
+	repository: () => LoyaltyProductRepository,
+})
 export class LoyaltyProductEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: string;

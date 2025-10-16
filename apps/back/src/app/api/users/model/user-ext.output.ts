@@ -1,9 +1,8 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
-import { UserExtFieldsType } from '@ets/service';
 import { CallProviderOutput } from '../../calls/call-provider/call-provider.output';
 
 @ObjectType()
-export class UserExtOutput implements UserExtFieldsType {
+export class UserExtOutput {
 	@Field(() => Int)
 	id: number;
 

@@ -1,6 +1,7 @@
 import { Entity, PrimaryKey, Property } from '@mikro-orm/core';
+import { DiscountRepository } from './discount.repository';
 
-@Entity({ tableName: '_d_discount_type', schema: 'ordr' })
+@Entity({ tableName: '_d_discount_type', schema: 'ordr', repository: () => DiscountRepository })
 export class DiscountEntity {
 	@PrimaryKey()
 	id!: number;

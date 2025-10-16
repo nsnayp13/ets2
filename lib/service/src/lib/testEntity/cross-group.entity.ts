@@ -1,7 +1,8 @@
 import { Collection, Entity, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
 import { ProductEntity } from '../product/product.entity';
+import { CrossGroupRepository } from './cross-group.repository';
 
-@Entity({ schema: 'prdt', tableName: 'cross_group' })
+@Entity({ schema: 'prdt', tableName: 'cross_group', repository: () => CrossGroupRepository })
 export class CrossGroupEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: number;

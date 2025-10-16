@@ -1,0 +1,28 @@
+import { CreateType, IDNumber, UpdateType } from '../base-types';
+
+export type AccountID = IDNumber;
+
+export type AccountFields = {
+	id: AccountID;
+	dateCreate?: Date;
+	email?: string | null;
+	phone?: number | null;
+	maxHitCount?: number | null;
+	active?: boolean;
+	apiEnabled: boolean;
+	hideCheap?: boolean;
+	hideCheapValue?: number;
+	complexEnabled: boolean;
+	minOrderSum?: number;
+};
+
+export type AccountCreateType = CreateType<AccountFields>;
+export type AccountUpdateType = UpdateType<AccountFields>;
+
+export interface AccountFilterInterface {
+	ids?: number[];
+	companyIds?: number[];
+	clientIds?: number[];
+	active?: boolean;
+	email?: string;
+}

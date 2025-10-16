@@ -1,7 +1,8 @@
 import { Entity, Enum, PrimaryKey, Property } from '@mikro-orm/core';
 import { OUTBOX_TASK_STATUS } from './enums/status.enum';
+import { OutboxTaskRepository } from '../repository/outbox-task.repository';
 
-@Entity({ tableName: 'outbox_tasks' })
+@Entity({ tableName: 'outbox_tasks', repository: () => OutboxTaskRepository })
 export class OutboxTaskEntity {
 	@PrimaryKey()
 	id!: number;

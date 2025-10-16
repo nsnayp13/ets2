@@ -8,14 +8,16 @@ import {
 	Property,
 } from '@mikro-orm/core';
 
-import { DepartmentEntity } from '../entity/department.entity';
+import { SectionEntity } from '../section/section.entity';
 import { CallEntity } from '../call/call.entity';
 import { ClientResponsibleMonthHistoryEntity } from '../client/client-responsible-report/client-responsible-month-history.entity';
-import { PartnerEntity } from '../department/partner.entity';
+import { DepartmentEntity } from '../department/department.entity';
 import { EmployeOnecEntity } from '../entity/employe-onec.entity';
 import { UserExtEntity } from '../user-ext/user-ext.entity';
+import { AccountEntity } from '../account/account.entity';
+import { UserRepository } from './user.repository';
 
-@Entity({ schema: 'mngr', tableName: 'user' })
+@Entity({ schema: 'mngr', tableName: 'user', repository: () => UserRepository })
 export class UserEntity {
 	@PrimaryKey()
 	id!: number;
@@ -32,14 +34,14 @@ export class UserEntity {
 	@Property({ default: true })
 	active?: boolean = true;
 
-	@Property({ nullable: true })
-	customerId: number | null;
+	@ManyToOne({ entity: () => DepartmentEntity, nullable: true, fieldName: 'customer_id' })
+	account: AccountEntity | null;
 
-	@OneToMany(() => DepartmentEntity, department => department.userHead)
-	departmentsHead = new Collection<DepartmentEntity>(this);
+	@OneToMany(() => SectionEntity, department => department.userHead)
+	departmentsHead = new Collection<SectionEntity>(this);
 
-	@ManyToOne({ entity: () => DepartmentEntity, nullable: true, fieldName: 'department_id' })
-	department: DepartmentEntity | null;
+	@ManyToOne({ entity: () => SectionEntity, nullable: true, fieldName: 'department_id' })
+	section: SectionEntity | null;
 
 	@OneToMany(() => CallEntity, product => product.user)
 	calls = new Collection<CallEntity>(this);
@@ -47,8 +49,8 @@ export class UserEntity {
 	@OneToMany(() => ClientResponsibleMonthHistoryEntity, product => product.user)
 	clientResponsibleMonthHistory = new Collection<ClientResponsibleMonthHistoryEntity>(this);
 
-	@ManyToOne({ entity: () => PartnerEntity, nullable: true, fieldName: 'partner_id' })
-	partner: PartnerEntity | null;
+	@ManyToOne({ entity: () => DepartmentEntity, nullable: true, fieldName: 'partner_id' })
+	department: DepartmentEntity | null;
 
 	@Property({ length: 100, nullable: true })
 	email?: string | null;

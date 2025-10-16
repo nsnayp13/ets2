@@ -27,8 +27,8 @@ async createUser(@Args('input') input: UserUpdateInput)
 
 ```typescript
 User { 
-  partnerId: number, 
-  partner: Entity 
+  accountId: number, 
+  account: Entity 
 }
 ```
 

@@ -1,0 +1,32 @@
+import { ObjectType, Field, Int } from '@nestjs/graphql';
+
+/**
+ * Client Output - GraphQL модель клиента
+ *
+ * @description Output модель для GraphQL API. Содержит только простые данные (ID и скалярные поля).
+ * Связи (company, department, responsible, accounts, contractors) не включаются в Output модель.
+ * Они разрешаются через ResolveField методы в резолвере, которые используют DataLoader для батчинга.
+ *
+ * Архитектурные принципы:
+ * - Output модель содержит только простые данные без связей
+ * - Все связи представлены как ID для последующего разрешения через ResolveField
+ * - Использует GraphQL декораторы (@ObjectType, @Field)
+ * - Маппится из Entity через соответствующий Mapper
+ */
+@ObjectType()
+export class ClientOutput {
+	@Field(() => Int)
+	id: number;
+
+	@Field(() => Int, { nullable: true })
+	potential?: number | null;
+
+	@Field(() => Int)
+	companyId: number;
+
+	@Field(() => Int)
+	departmentId: number;
+
+	@Field(() => Int)
+	responsibleId: number;
+}

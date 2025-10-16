@@ -1,78 +1,47 @@
 import { Injectable } from '@nestjs/common';
 import { UserEntity } from '@ets/service';
 import { UserOutput } from '../model/user.output';
-import { PartnerOutput } from '../../partner/partner.output';
-import { UserExtOutput } from '../model/user-ext.output';
-import { CallProviderOutput } from '../../calls/call-provider/call-provider.output';
 
+/**
+ * User Output Mapper - Маппер для преобразования Entity в Output
+ *
+ * @description Маппер для преобразования UserEntity (из lib/service) в UserOutput (GraphQL модель).
+ * Принимает Entity с полными данными и связями, возвращает Output модель только с простыми данными.
+ * Связи (department, partner, account) извлекаются как ID и разрешаются через ResolveField методы.
+ *
+ * @param entity - UserEntity из lib/service с полными данными и связями
+ * @returns UserOutput - GraphQL Output модель только с простыми данными
+ */
 @Injectable()
 export class UserOutputMapper {
+	/**
+	 * Преобразование Entity в Output модель
+	 *
+	 * @description Преобразует UserEntity в UserOutput, извлекая только простые данные.
+	 * Связи (department, partner, account) преобразуются в ID для последующего разрешения через ResolveField.
+	 *
+	 * @param entity - UserEntity с полными данными и связями из lib/service
+	 * @returns UserOutput - GraphQL Output модель только с простыми данными
+	 */
 	entityToOutput(entity: UserEntity): UserOutput {
 		const output = new UserOutput();
 
-		// Базовые поля
 		output.id = entity.id;
-		output.name = entity.name || '';
+		output.name = entity.name || undefined;
 		output.secondName = entity.secondName || undefined;
 		output.lastName = entity.lastName || undefined;
 		output.active = entity.active ?? true;
-		output.customerId = entity.customerId || undefined;
+		output.sectionId = entity.section?.id || null;
+		output.accountId = entity.account?.id || undefined;
+		output.departmentId = entity.department?.id || null;
 		output.email = entity.email || undefined;
 		output.phoneWork = entity.phoneWork || undefined;
 		output.showInListManager = entity.showInListManager || undefined;
 		output.showInMonitor = entity.showInMonitor || undefined;
-
-		// Связанные сущности
-		output.departmentId = entity.department?.id || null;
-		output.partnerId = entity.partner?.id || null;
-
-		// Если есть связанные сущности, маппим их
-		if (entity.partner) {
-			output.partner = this.mapPartner(entity.partner);
-		}
-
-		if (entity.userExts && entity.userExts.isInitialized()) {
-			output.userExts = entity.userExts.getItems().map(userExt => this.mapUserExt(userExt));
-		}
+		output.isFake = entity.isFake || undefined;
+		output.shortName = `${entity.lastName} ${entity.name[0]}.`;
+		output.fullName = `${entity.lastName} ${entity.name}`;
 
 		return output;
-	}
-
-	private mapPartner(partner: any): PartnerOutput {
-		const partnerOutput = new PartnerOutput();
-		partnerOutput.id = partner.id;
-		partnerOutput.title = partner.title || partner.name || undefined;
-		partnerOutput.address = partner.address || undefined;
-		partnerOutput.workTime = partner.workTime || undefined;
-		partnerOutput.telephone = partner.telephone || undefined;
-		partnerOutput.email = partner.email || undefined;
-		partnerOutput.map = partner.map || undefined;
-		partnerOutput.timezone = partner.timezone || undefined;
-		partnerOutput.warehouseCode = partner.warehouseCode || undefined;
-		partnerOutput.shortName = partner.shortName || undefined;
-		partnerOutput.linkYaMap = partner.linkYaMap || undefined;
-		partnerOutput.linkYaNavi = partner.linkYaNavi || undefined;
-		return partnerOutput;
-	}
-
-	private mapUserExt(userExt: any): UserExtOutput {
-		const userExtOutput = new UserExtOutput();
-		userExtOutput.id = userExt.id;
-		userExtOutput.ext = userExt.ext || undefined;
-		userExtOutput.providerId = userExt.provider?.id || userExt.providerId || null;
-
-		// Если есть провайдер, маппим его
-		if (userExt.provider) {
-			userExtOutput.provider = this.mapCallProvider(userExt.provider);
-		}
-
-		return userExtOutput;
-	}
-
-	private mapCallProvider(provider: any): CallProviderOutput {
-		const providerOutput = new CallProviderOutput();
-		providerOutput.id = provider.id;
-		providerOutput.name = provider.name || undefined;
-		return providerOutput;
 	}
 }

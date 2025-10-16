@@ -1,12 +1,10 @@
+import { UserID } from '@ets/service';
 import { Field, Int, ObjectType } from '@nestjs/graphql';
-import { UserExtOutput } from './user-ext.output';
-import { UserUpdateInput } from './user-update.input';
-import { PartnerOutput } from '../../partner/partner.output';
 
 @ObjectType()
-export class UserOutput extends UserUpdateInput {
+export class UserOutput {
 	@Field(() => Int)
-	id: number;
+	id: UserID;
 
 	@Field({ nullable: true })
 	name?: string;
@@ -21,16 +19,13 @@ export class UserOutput extends UserUpdateInput {
 	active?: boolean;
 
 	@Field(() => Int, { nullable: true })
+	sectionId?: number | null;
+
+	@Field(() => Int, { nullable: true })
+	accountId?: number;
+
+	@Field(() => Int, { nullable: true })
 	departmentId?: number | null;
-
-	@Field(() => Int, { nullable: true })
-	customerId?: number;
-
-	@Field(() => Int, { nullable: true })
-	partnerId?: number | null;
-
-	@Field(() => PartnerOutput, { nullable: true })
-	partner?: PartnerOutput | null;
 
 	@Field({ nullable: true })
 	email?: string;
@@ -44,6 +39,12 @@ export class UserOutput extends UserUpdateInput {
 	@Field({ nullable: true })
 	showInMonitor?: boolean;
 
-	@Field(() => [UserExtOutput], { nullable: true })
-	userExts?: UserExtOutput[];
+	@Field({ nullable: true })
+	isFake?: boolean;
+
+	@Field({ nullable: true })
+	shortName?: string;
+
+	@Field({ nullable: true })
+	fullName?: string;
 }

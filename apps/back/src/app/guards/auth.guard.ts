@@ -82,8 +82,8 @@ export class AuthGuard implements CanActivate {
 			}
 			req['account'] = accountOrigin;
 
-			// Ищем пользователя по customerId (ссылка на account)
-			const user = await this.em.findOne(UserEntity, { customerId: accountOrigin.id });
+			// Ищем пользователя по accountId (ссылка на account)
+			const user = await this.em.findOne(UserEntity, { account: accountOrigin.id });
 			if (!user) {
 				throw new UnauthorizedException('User not found');
 			}
@@ -129,7 +129,7 @@ export class AuthGuard implements CanActivate {
 				throw new UnauthorizedException('Account not found');
 			}
 			req['account'] = account;
-			const user = await this.em.findOne(UserEntity, { customerId: account.id });
+			const user = await this.em.findOne(UserEntity, { account: account.id });
 			if (user) {
 				req['user'] = user;
 				req['role'] = Role.MANAGER;
@@ -156,7 +156,7 @@ export class AuthGuard implements CanActivate {
 		req['account'] = accountOrigin;
 
 		// Ищем пользователя по customerId (ссылка на account)
-		const user = await this.em.findOne(UserEntity, { customerId: accountOrigin.id });
+		const user = await this.em.findOne(UserEntity, { account: accountOrigin.id });
 		if (!user) {
 			throw new UnauthorizedException('User not found');
 		}

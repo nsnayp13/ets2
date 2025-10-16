@@ -1,8 +1,13 @@
 import { Entity, ManyToOne, OneToOne, OptionalProps, PrimaryKey, Property } from '@mikro-orm/core';
 import { LoyaltyEntity } from './loyalty.entity';
 import { RealizationEntity } from '../realization/realization.entity';
+import { LoyaltyRewardRepository } from './loyalty-reward.repository';
 
-@Entity({ schema: 'public', tableName: 'loyalty_reward' })
+@Entity({
+	schema: 'public',
+	tableName: 'loyalty_reward',
+	repository: () => LoyaltyRewardRepository,
+})
 export class LoyaltyRewardEntity {
 	[OptionalProps]?: 'available' | 'dateCreate';
 

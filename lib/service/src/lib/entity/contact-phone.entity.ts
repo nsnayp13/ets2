@@ -1,7 +1,12 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { ContactEntity } from './contact.entity';
+import { ContactPhoneRepository } from './contact-phone.repository';
 
-@Entity({ schema: 'cstmr', tableName: 'contact_person_phone' })
+@Entity({
+	schema: 'cstmr',
+	tableName: 'contact_person_phone',
+	repository: () => ContactPhoneRepository,
+})
 export class ContactPhoneEntity {
 	@PrimaryKey()
 	id!: number;

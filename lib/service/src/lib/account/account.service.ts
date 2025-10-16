@@ -1,32 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { EntityManager, EntityRepository, raw } from '@mikro-orm/postgresql';
-import { InjectRepository } from '@mikro-orm/nestjs';
-import { MikroORM } from '@mikro-orm/core';
-import { AccountEntity } from './account.entity';
-import { DepartmentEntity } from '../entity/department.entity';
+import { AccountRepository } from './account.repository';
 import { UserEntity } from '../user/user.entity';
+import { UserRepository } from '../user/user.repository';
+import { SectionRepository } from '../section/section.repository';
 
 @Injectable()
 export class AccountService {
 	constructor(
-		private readonly em: EntityManager,
-		@InjectRepository(AccountEntity) private accountRepo: EntityRepository<AccountEntity>,
-		@InjectRepository(DepartmentEntity)
-		private readonly departmentRepo: EntityRepository<DepartmentEntity>,
-		@InjectRepository(UserEntity)
-		private readonly userRepo: EntityRepository<UserEntity>,
-		private readonly orm: MikroORM,
+		private readonly accountRepo: AccountRepository,
+		private readonly sectionRepository: SectionRepository,
+		private readonly userRepo: UserRepository,
 	) {}
-
-	async search(query: string) {
-		return this.em
-			.createQueryBuilder(AccountEntity, 'account')
-			.where(raw(`account.id::text LIKE '${query}%'`));
-	}
-
-	async findById(id: number): Promise<AccountEntity | null> {
-		return this.em.findOne(AccountEntity, { id });
-	}
 
 	async assignResponsible(accountId: number): Promise<UserEntity> {
 		const account = await this.accountRepo.findOne(accountId, {
@@ -47,9 +31,9 @@ export class AccountService {
 			return this.getRandomMoscowManager();
 		}
 
-		const department = await this.departmentRepo.findOne(
+		const department = await this.sectionRepository.findOne(
 			{
-				partner: branch,
+				department: branch,
 			},
 			{
 				populate: ['userHead'],

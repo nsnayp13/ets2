@@ -8,11 +8,12 @@ import {
 	PriceListID,
 	PriceListUpdateType,
 } from './pricelist.interface';
-import { PartnerEntity } from '../department/partner.entity';
+import { DepartmentEntity } from '../department/department.entity';
 import { PriceTypeEntity } from '../testEntity/price-type.entity';
 import { MultiplicitySaleTemplateEntity } from '../testEntity/multiplicity-sale-template.entity';
 import { PricelistOdataService } from '../odata/pricelist-odata.service';
 import { CoreConfig, Environments } from '@ets/config';
+import { DepartmentRepository } from '../department/department.repository';
 
 @Injectable()
 export class PriceListService {
@@ -20,8 +21,7 @@ export class PriceListService {
 		private readonly em: EntityManager,
 		@InjectRepository(PriceListEntity)
 		private readonly priceListRepository: EntityRepository<PriceListEntity>,
-		@InjectRepository(PartnerEntity)
-		private readonly partnerRepository: EntityRepository<PartnerEntity>,
+		private readonly departmentRepository: DepartmentRepository,
 		@InjectRepository(PriceTypeEntity)
 		private readonly priceTypeRepository: EntityRepository<PriceTypeEntity>,
 		@InjectRepository(MultiplicitySaleTemplateEntity)
@@ -32,8 +32,8 @@ export class PriceListService {
 
 	async createPricelist(dto: PriceListCreateType): Promise<PriceListFields> {
 		// Получаем партнера
-		const partner = await this.partnerRepository.findOne({ id: dto.departmentId });
-		if (!partner) {
+		const department = await this.departmentRepository.findOne({ id: dto.departmentId });
+		if (!department) {
 			throw new Error(`Партнер с id ${dto.departmentId} не найден`);
 		}
 
@@ -59,7 +59,7 @@ export class PriceListService {
 			coef: dto.coef,
 			deliveryDays: dto.deliveryDays,
 			updateDays: dto.updateDays || 999,
-			department: partner,
+			department: department,
 			type: priceType,
 			multiplicitySaleTemplate,
 			status: dto.status,
@@ -80,7 +80,7 @@ export class PriceListService {
 		if (this.coreConfig.env === Environments.PRODUCTION) {
 			try {
 				// Отправляем данные в 1С через OData
-				const result = await this.sendTo1C(priceList, partner);
+				const result = await this.sendTo1C(priceList, department);
 
 				// Проверяем результат от 1С
 				if (!result || result.error) {
@@ -161,11 +161,11 @@ export class PriceListService {
 
 		// Обновляем партнера, если передан
 		if (dto.departmentId !== undefined) {
-			const partner = await this.partnerRepository.findOne({ id: dto.departmentId });
-			if (!partner) {
+			const department = await this.departmentRepository.findOne({ id: dto.departmentId });
+			if (!department) {
 				throw new Error(`Партнер с id ${dto.departmentId} не найден`);
 			}
-			priceList.department = partner;
+			priceList.department = department;
 		}
 
 		// Обновляем тип цены, если передан
@@ -209,9 +209,9 @@ export class PriceListService {
 		return this.mapToModel(priceList);
 	}
 
-	private async sendTo1C(priceList: PriceListEntity, partner: PartnerEntity): Promise<any> {
+	private async sendTo1C(priceList: PriceListEntity, department: DepartmentEntity): Promise<any> {
 		// Отправляем данные в 1С
-		const result = await this.pricelistOdataService.createPricelist(priceList, partner);
+		const result = await this.pricelistOdataService.createPricelist(priceList, department);
 		return result;
 	}
 

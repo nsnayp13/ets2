@@ -55,7 +55,7 @@ export class RealizationService {
 
 		// Фильтр по подразделениям
 		if (filter.departmentIds) {
-			q.partner = { id: { $in: filter.departmentIds } };
+			q.department = { id: { $in: filter.departmentIds } };
 		}
 
 		// Фильтр по авторам
@@ -245,7 +245,7 @@ export class RealizationService {
 	async summary(filter: RealizationSummaryFilterInterface) {
 		const qb = this.em.createQueryBuilder(RealizationEntity, 'real');
 
-		qb.leftJoin('partner', 'partner')
+		qb.leftJoin('department', 'department')
 			.leftJoin('realizationProducts', 'rp')
 			.leftJoin('rp.product', 'product')
 			.leftJoin('product.brand', 'brand');
@@ -266,8 +266,8 @@ export class RealizationService {
 				groupBy.push('product.id');
 			}
 			if (filter.groupBy.includes(GroupBy.DEPARTMENT)) {
-				qb.addSelect('partner.id as departmentId');
-				groupBy.push('partner.id');
+				qb.addSelect('department.id as departmentId');
+				groupBy.push('department.id');
 			}
 			if (filter.groupBy.includes(GroupBy.GROUP)) {
 				qb.addSelect('product.product_group_id as groupId');

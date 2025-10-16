@@ -1,6 +1,6 @@
 import { Entity, ManyToOne, PrimaryKey, Unique } from '@mikro-orm/core';
 import { BonusPersonEntity } from './bonus-person.entity';
-import { PartnerEntity } from '../department/partner.entity';
+import { DepartmentEntity } from '../department/department.entity';
 
 @Entity({ schema: 'public', tableName: 'bonus_person_department' })
 @Unique({
@@ -14,6 +14,6 @@ export class BonusPersonDepartmentEntity {
 	@ManyToOne({ entity: () => BonusPersonEntity, fieldName: 'bonus_person_id' })
 	bonusPerson!: BonusPersonEntity;
 
-	@ManyToOne({ entity: () => PartnerEntity, fieldName: 'department_id' })
-	department!: PartnerEntity;
+	@ManyToOne({ entity: () => DepartmentEntity, fieldName: 'department_id' })
+	department!: DepartmentEntity;
 }

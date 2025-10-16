@@ -7,12 +7,26 @@ export class PriceListOutputMapper {
 	entityToOutput(entity: PriceListEntity): PriceListOutput {
 		return {
 			id: entity.id,
-			// originalRowNumber: entity.originalRowNumber,
-			// filename: entity.filename,
-			// status: entity.status,
-			// dateCreate: entity.dateCreate,
-			// dateUpdate: entity.dateUpdate,
-			// user: { id: entity.user?.id },
+			dateCreate: entity.dateCreate?.toISOString(),
+			status: entity.status,
+			currencyId: entity.currencyId,
+			deliveryDays: entity.deliveryDays,
+			coef: entity.coef,
+			name: entity.name,
+			priceCode1c: entity.priceCode1c,
+			updateDays: entity.updateDays,
+			trusted: entity.trusted,
+			deliveryProb: entity.deliveryProb,
+			deliveryProbId: entity.deliveryProbId,
+			minSum: entity.minSum,
+			autoLoadingFormulas: entity.autoLoadingFormulas,
+			autoLoadingEmail: entity.autoLoadingEmail,
+			autoLoadingEnabled: entity.autoLoadingEnabled,
+			onecId: entity.onecId,
+			// FK поля для DataLoaders
+			departmentId: entity.department?.id,
+			typeId: entity.type?.id,
+			multiplicitySaleTemplateId: entity.multiplicitySaleTemplate?.id,
 		};
 	}
 }

@@ -1,8 +1,9 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { UserEntity } from '../user/user.entity';
 import { CallProviderEntity } from '../call-provider/call-provider.entity';
+import { UserExtRepository } from './user-ext.repository';
 
-@Entity({ schema: 'mngr', tableName: 'user_ext' })
+@Entity({ schema: 'mngr', tableName: 'user_ext', repository: () => UserExtRepository })
 export class UserExtEntity {
 	@PrimaryKey()
 	id!: number;

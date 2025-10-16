@@ -1,0 +1,346 @@
+import { Query, Resolver, Args, ResolveField, Parent } from '@nestjs/graphql';
+import { ClientRepository, UserEntity, DepartmentEntity, CompanyEntity } from '@ets/service';
+import { ClientOutput } from './model/client.output';
+import { ClientFilterInput } from './model/client-filter.input';
+import { AccountFilterInputClientCtx } from '../accounts/model/account-filter.input';
+import { CompanyOutput } from '../company/model/company.output';
+import { AccountOutput } from '../accounts/account.output';
+import { ContractorOutput } from '../contractor/model/contractor.output';
+import { UserOutput } from '../users/model/user.output';
+import { AccountDataLoader } from '../accounts/loaders/account.loader';
+import { ContractorDataLoader } from '../contractor/loaders/contractor.loader';
+import { FKDataLoader } from '../loaders/universal.loader';
+import { CompanyOutputMapper } from '../company/mappers/company-output.mapper';
+import { AccountOutputMapper } from '../accounts/mappers/account-output.mapper';
+import { ContractorOutputMapper } from '../contractor/mappers/contractor-output.mapper';
+import { UserOutputMapper } from '../users/mappers/user-output.mapper';
+import { ClientOutputMapper } from './mappers/client-output.mapper';
+import { UseGuards } from '@nestjs/common';
+import { AuthGuard } from '../../guards/auth.guard';
+import { DepartmentOutput } from '../department/department.output';
+import { DepartmentOutputMapper } from '../department/department-output.mapper';
+
+/**
+ * Client Resolver - Резолвер для работы с клиентами
+ *
+ * @description GraphQL резолвер для управления клиентами. Следует архитектурным принципам:
+ * - Output модель не содержит связей, только простые данные
+ * - ResolveField всегда Parent имеет тип основной модели Output
+ * - ResolveField всегда запрашивает даталоадер, который ищет entity, и обязательно мапит их в другой Output
+ * - ResolveField всегда возвращает тип связанного Output
+ * - Все функции должны быть типизированы
+ * - Все Input должны иметь валидаторы и иметь соответствующий тип в lib/service
+ */
+@Resolver(() => ClientOutput)
+@UseGuards(AuthGuard)
+export class ClientResolver {
+	constructor(
+		private readonly clientRepository: ClientRepository,
+		private readonly accountDataLoader: AccountDataLoader,
+		private readonly contractorDataLoader: ContractorDataLoader,
+		private readonly fkDataLoader: FKDataLoader,
+		private readonly companyOutputMapper: CompanyOutputMapper,
+		private readonly accountOutputMapper: AccountOutputMapper,
+		private readonly contractorOutputMapper: ContractorOutputMapper,
+		private readonly userOutputMapper: UserOutputMapper,
+		private readonly departmentOutputMapper: DepartmentOutputMapper,
+		private readonly clientOutputMapper: ClientOutputMapper,
+	) {}
+
+	/**
+	 * Получение списка клиентов с фильтрацией
+	 *
+	 * @description Query для получения массива клиентов. Output модель содержит только простые данные без связей.
+	 * Связи (company, department, responsible, accounts, contractors) разрешаются через ResolveField методы.
+	 * Использует ClientRepository.filter() напрямую для получения Entity.
+	 *
+	 * @param filter - Опциональный фильтр типа ClientFilterInput с валидаторами
+	 * @returns Promise<ClientOutput[]> - Массив Output моделей клиентов
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients(filter: { ids: [1, 2, 3] }) {
+	 *     id
+	 *     potential
+	 *     companyId
+	 *     departmentId
+	 *     responsibleId
+	 *   }
+	 * }
+	 * ```
+	 */
+	@Query(() => [ClientOutput], {
+		name: 'clients',
+		description: 'Получение списка клиентов с фильтрацией',
+	})
+	async clients(
+		@Args('filter', { type: () => ClientFilterInput, nullable: true })
+		filter?: ClientFilterInput,
+	): Promise<ClientOutput[]> {
+		// ✅ Вызываем репозиторий напрямую для фильтрации
+		const entities = await this.clientRepository.filter(filter || {});
+		return entities.map(entity => this.clientOutputMapper.entityToOutput(entity));
+	}
+
+	/**
+	 * Разрешение связи с компанией клиента
+	 *
+	 * @description ResolveField для получения связанной компании. Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (CompanyOutput).
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<CompanyOutput | null> - Связанный Output тип компании или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     company {
+	 *       id
+	 *       name
+	 *       code1c
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => CompanyOutput, { nullable: true })
+	async company(@Parent() client: ClientOutput): Promise<CompanyOutput | null> {
+		const companyId = client.companyId;
+		if (!companyId) {
+			return null;
+		}
+		const companyEntity = await this.fkDataLoader.create(CompanyEntity).load(companyId);
+		return companyEntity ? this.companyOutputMapper.entityToOutput(companyEntity) : null;
+	}
+
+	/**
+	 * Разрешение связи с отделом (филиалом) клиента
+	 *
+	 * @description ResolveField для получения связанного отдела/филиала. Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (DepartmentOutput).
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<DepartmentOutput | null> - Связанный Output тип отдела или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     department {
+	 *       id
+	 *       title
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => DepartmentOutput, { nullable: true })
+	async department(@Parent() client: ClientOutput): Promise<DepartmentOutput | null> {
+		const departmentId = client.departmentId;
+		if (!departmentId) {
+			return null;
+		}
+		const departmentEntity = await this.fkDataLoader
+			.create(DepartmentEntity)
+			.load(departmentId);
+		return departmentEntity
+			? this.departmentOutputMapper.entityToOutput(departmentEntity)
+			: null;
+	}
+
+	/**
+	 * Разрешение связи с ответственным менеджером клиента
+	 *
+	 * @description ResolveField для получения связанного ответственного пользователя. Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (UserOutput).
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<UserOutput | null> - Связанный Output тип пользователя или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     responsible {
+	 *       id
+	 *       name
+	 *       email
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => UserOutput, { nullable: true })
+	async responsible(@Parent() client: ClientOutput): Promise<UserOutput | null> {
+		const responsibleId = client.responsibleId;
+		if (!responsibleId) {
+			return null;
+		}
+		const userEntity = await this.fkDataLoader.create(UserEntity).load(responsibleId);
+		return userEntity ? this.userOutputMapper.entityToOutput(userEntity) : null;
+	}
+
+	/**
+	 * Разрешение связи с аккаунтами клиента
+	 *
+	 * @description ResolveField для получения связанных аккаунтов клиента. Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (AccountOutput[]).
+	 * Поддерживает фильтрацию аккаунтов через AccountFilterInputClientCtx (без поля clientIds).
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @param filter - Опциональный фильтр типа AccountFilterInputClientCtx для фильтрации аккаунтов
+	 * @returns Promise<AccountOutput[]> - Массив связанных Output типов аккаунтов
+	 * ids?: number[];
+	 *  companyIds?: number[];
+	 *  clientIds?: number[];
+	 *  active?: boolean;
+	 *  email?: string;
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients(filter:{}) {
+	 *     id
+	 *     accounts(filter: { active: true, clientIds:[1] }) {
+	 *       id
+	 *       email
+	 *       active
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => [AccountOutput], { nullable: true })
+	async accounts(
+		@Parent() client: ClientOutput,
+		@Args('filter', { type: () => AccountFilterInputClientCtx, nullable: true })
+		filter?: AccountFilterInputClientCtx,
+	): Promise<AccountOutput[]> {
+		// Используем составной ключ с фильтром
+		const accountEntities = await this.accountDataLoader
+			.accountsByClient()
+			.load({ clientId: client.id, filter });
+
+		return accountEntities.map(entity => this.accountOutputMapper.entityToOutput(entity));
+	}
+
+	/**
+	 * Разрешение связи с контрагентами клиента
+	 *
+	 * @description ResolveField для получения связанных контрагентов клиента. Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (ContractorOutput[]).
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<ContractorOutput[]> - Массив связанных Output типов контрагентов
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     contractors {
+	 *       id
+	 *       inn
+	 *       title
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => [ContractorOutput], { nullable: true })
+	async contractors(@Parent() client: ClientOutput): Promise<ContractorOutput[]> {
+		const contractorEntities = await this.contractorDataLoader
+			.contractorsByClient()
+			.load(client.id);
+		return contractorEntities.map(entity => this.contractorOutputMapper.entityToOutput(entity));
+	}
+
+	// /**
+	//  * Создание нового клиента
+	//  *
+	//  * @description Mutation для создания клиента. Input имеет валидаторы и соответствующий тип в lib/service.
+	//  * Функция типизирована и возвращает Output модель с простыми данными.
+	//  *
+	//  * @param input - Input модель ClientCreateInput с валидаторами
+	//  * @returns Promise<ClientOutput> - Output модель созданного клиента
+	//  *
+	//  * @example
+	//  * ```graphql
+	//  * mutation {
+	//  *   createClient(input: {
+	//  *     companyId: 1
+	//  *     departmentId: 1
+	//  *     responsibleId: 1
+	//  *     potential: 10000
+	//  *   }) {
+	//  *     id
+	//  *     companyId
+	//  *     departmentId
+	//  *     responsibleId
+	//  *     potential
+	//  *   }
+	//  * }
+	//  * ```
+	//  */
+	// @Mutation(() => ClientOutput)
+	// @UseGuards(AuthGuard)
+	// async createClient(@Args('input') input: ClientCreateInput): Promise<ClientOutput> {
+	// 	const entity = await this.clientService.create(input);
+	// 	return this.clientOutputMapper.entityToOutput(entity);
+	// }
+
+	// /**
+	//  * Обновление существующего клиента
+	//  *
+	//  * @description Mutation для обновления клиента. Input имеет валидаторы и соответствующий тип в lib/service.
+	//  * Функция типизирована и возвращает Output модель с простыми данными.
+	//  *
+	//  * @param input - Input модель ClientUpdateInput с валидаторами (содержит id для обновления)
+	//  * @returns Promise<ClientOutput> - Output модель обновленного клиента
+	//  *
+	//  * @example
+	//  * ```graphql
+	//  * mutation {
+	//  *   updateClient(input: {
+	//  *     id: 1
+	//  *     potential: 15000
+	//  *   }) {
+	//  *     id
+	//  *     potential
+	//  *   }
+	//  * }
+	//  * ```
+	//  */
+	// @Mutation(() => ClientOutput)
+	// @UseGuards(AuthGuard)
+	// async updateClient(@Args('input') input: ClientUpdateInput): Promise<ClientOutput> {
+	// 	const entity = await this.clientService.update(input.id, input);
+	// 	return this.clientOutputMapper.entityToOutput(entity);
+	// }
+
+	// /**
+	//  * Удаление клиента
+	//  *
+	//  * @description Mutation для удаления клиента по ID. Параметр типизирован как ClientID.
+	//  * Функция типизирована и возвращает boolean результат операции.
+	//  *
+	//  * @param id - Идентификатор клиента (типизированный как ClientID)
+	//  * @returns Promise<boolean> - Результат операции удаления
+	//  *
+	//  * @example
+	//  * ```graphql
+	//  * mutation {
+	//  *   deleteClient(id: 1)
+	//  * }
+	//  * ```
+	//  */
+	// @Mutation(() => Boolean)
+	// @UseGuards(AuthGuard)
+	// async deleteClient(@Args('id', { type: () => Int }) id: ClientID): Promise<boolean> {
+	// 	return this.clientService.delete(id);
+	// }
+}

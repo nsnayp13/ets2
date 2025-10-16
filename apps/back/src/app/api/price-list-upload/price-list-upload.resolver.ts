@@ -1,11 +1,11 @@
 import { Args, Query, Resolver, ResolveField, Parent } from '@nestjs/graphql';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { PriceListUploadEntity } from '@ets/service';
+import { PriceListUploadEntity, UserEntity } from '@ets/service';
 import { PriceListUploadFilterInput } from './price-list-upload-filter.input';
 import { PriceListUploadOutput } from './price-list-upload.output';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
-import { userDataLoader } from '../users/loaders/user.loader';
+import { FKDataLoader } from '../loaders/universal.loader';
 import { UserBaseOutput } from '../users/model/user-base.output';
 import { UserBaseOutputMapper } from '../users/mappers/user-base-output.mapper';
 import { PriceListUploadOutputMapper } from './price-list-upload-output.mapper';
@@ -15,7 +15,7 @@ import { PriceListUploadOutputMapper } from './price-list-upload-output.mapper';
 export class PriceListUploadResolver {
 	constructor(
 		private readonly em: EntityManager,
-		private readonly userDataLoader: userDataLoader,
+		private readonly fkDataLoader: FKDataLoader,
 		private readonly userBaseOutputMapper: UserBaseOutputMapper,
 		private readonly priceListUploadOutputMapper: PriceListUploadOutputMapper,
 	) {}
@@ -35,16 +35,15 @@ export class PriceListUploadResolver {
 		const entities = await this.em.find(PriceListUploadEntity, where, {
 			orderBy: [{ dateCreate: 'DESC' }],
 		});
-
 		return entities.map(entity => this.priceListUploadOutputMapper.entityToOutput(entity));
 	}
 
 	@ResolveField(() => UserBaseOutput, { nullable: true })
 	async user(@Parent() priceListUpload: PriceListUploadOutput): Promise<UserBaseOutput> {
-		if (!priceListUpload.user?.id) {
+		if (!priceListUpload.userId) {
 			return null;
 		}
-		const userEntity = await this.userDataLoader.user().load(priceListUpload.user.id);
+		const userEntity = await this.fkDataLoader.create(UserEntity).load(priceListUpload.userId);
 		return userEntity ? this.userBaseOutputMapper.entityToOutput(userEntity) : null;
 	}
 }

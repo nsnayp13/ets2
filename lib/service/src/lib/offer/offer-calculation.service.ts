@@ -54,7 +54,7 @@ export class OfferCalculationService {
 			specialPriceProducts, // Спец. цены на продукты
 			rivalPrices, // Цены конкурентов по этим продуктам
 			accountDiscounts, // Скидки по бренду для аккаунта
-			partnerMaps, // Карта партнёрских коэффициентов и сроков
+			departmentMaps, // Карта партнёрских коэффициентов и сроков
 			loyaltyInfo, // Информация о лояльности пользователя
 			ourPriceListIds, // Список id наших прайс-листов (складов)
 		] = await Promise.all([
@@ -84,7 +84,7 @@ export class OfferCalculationService {
 				const basketItem = basket ? basketItemsMap.get(o.id) : null;
 
 				// --- Находим партнёрский коэффициент и срок доставки ---
-				const vector = partnerMaps.find(
+				const vector = departmentMaps.find(
 					p =>
 						p.to.id === account.client.department.id &&
 						p.from.id === o.priceList.department.id,

@@ -2,7 +2,7 @@ import { computed, Injectable, signal } from '@angular/core';
 import { DxgridStore } from '../dxgrid.store';
 import { DxgridUseCase } from './dxgrid.use-case';
 import { BehaviorSubject } from 'rxjs';
-import { PartnerOutput } from '@common/back-gql/graphql';
+import { DepartmentOutput } from '@common/back-gql/graphql';
 
 @Injectable({ providedIn: 'root' })
 export class DxgridFacade {
@@ -15,10 +15,10 @@ export class DxgridFacade {
 	readonly items = this.store.items;
 	readonly loading = this.store.loading;
 
-	private readonly Dxgrid$ = new BehaviorSubject<PartnerOutput[]>([]);
+	private readonly Dxgrid$ = new BehaviorSubject<DepartmentOutput[]>([]);
 
 	// Локальный сигнал для получения данных напрямую
-	private readonly Dxgrid = signal<PartnerOutput[]>([]);
+	private readonly Dxgrid = signal<DepartmentOutput[]>([]);
 
 	// Доступ к сигналу
 	readonly DxgridSignal = computed(() => this.Dxgrid()); // только для чтения
@@ -42,7 +42,7 @@ export class DxgridFacade {
 
 	// Получение данных из stora
 	// loadDxgrid() {
-	//   this.getAllDxgrid.execute().subscribe((data: PartnerOutput[]) => {
+	//   this.getAllDxgrid.execute().subscribe((data: DepartmentOutput[]) => {
 	//     console.log('loadDxgrid facade', data);
 	//     this.Dxgrid.set(data);
 	//   });
@@ -50,7 +50,7 @@ export class DxgridFacade {
 
 	// Получение данных из qraphql
 	loadDxgrid() {
-		this.getAllDxgrid.execute().subscribe((Dxgrid: PartnerOutput[]) => {
+		this.getAllDxgrid.execute().subscribe((Dxgrid: DepartmentOutput[]) => {
 			console.log('loadDxgrid facade', Dxgrid);
 
 			this.Dxgrid$.next(Dxgrid);

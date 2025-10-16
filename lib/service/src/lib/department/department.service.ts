@@ -1,30 +1,27 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@mikro-orm/nestjs';
-import { EntityRepository } from '@mikro-orm/postgresql';
-import { PartnerEntity } from './partner.entity';
-import { EntityManager, MikroORM } from '@mikro-orm/core';
-import { PartnerMapEntity } from '../testEntity/partner-map.entity';
+import { DepartmentEntity } from './department.entity';
+import { DepartmentMapEntity } from './department-map/department-map.entity';
+import { DepartmentMapRepository } from './department-map/department-map.repository';
+import { DepartmentRepository } from './department.repository';
 
 @Injectable()
 export class DepartmentService {
 	constructor(
-		@InjectRepository(PartnerEntity)
-		private readonly departmentRepository: EntityRepository<PartnerEntity>,
-		private readonly orm: MikroORM,
-		private readonly em: EntityManager,
-		@InjectRepository(PartnerMapEntity)
-		private readonly partnerMapRepo: EntityRepository<PartnerMapEntity>,
+		@InjectRepository(DepartmentEntity)
+		private readonly departmentRepository: DepartmentRepository,
+		private readonly departmentMapRepo: DepartmentMapRepository,
 	) {}
 
 	getRepo() {
 		return this.departmentRepository;
 	}
 
-	async findOne(id: number): Promise<PartnerEntity> {
+	async findOne(id: number): Promise<DepartmentEntity> {
 		return this.departmentRepository.findOne(id);
 	}
 
-	async findAll(): Promise<PartnerEntity[]> {
+	async findAll(): Promise<DepartmentEntity[]> {
 		return this.departmentRepository.findAll();
 	}
 
@@ -36,26 +33,26 @@ export class DepartmentService {
 	// }
 
 	async delete(id: number): Promise<boolean> {
-		const partner = await this.departmentRepository.findOne(id);
-		if (!partner) {
-			throw new Error('Partner not found');
+		const department = await this.departmentRepository.findOne(id);
+		if (!department) {
+			throw new Error('Department not found');
 		}
-		await this.departmentRepository.nativeDelete(partner);
+		await this.departmentRepository.nativeDelete(department);
 		return true;
 	}
 
 	/**
 	 * Получить PartnerMapEntity[] по fromId и toId (или массивам id)
 	 */
-	async getDepartmentMapByIds(): Promise<PartnerMapEntity[]> {
-		return this.partnerMapRepo.findAll({ populate: ['to', 'from'] });
+	async getDepartmentMapByIds(): Promise<DepartmentMapEntity[]> {
+		return this.departmentMapRepo.findAll({ populate: ['to', 'from'] });
 	}
 
 	/**
 	 * Получить id всех priceList, являющихся localPrice у партнёров ("наши" priceList)
 	 */
 	async getOurPriceListIds(): Promise<number[]> {
-		const partners = await this.departmentRepository.findAll({ populate: ['localPrice'] });
-		return partners.map(p => p.localPrice?.id).filter((id): id is number => !!id);
+		const departments = await this.departmentRepository.findAll({ populate: ['localPrice'] });
+		return departments.map(p => p.localPrice?.id).filter((id): id is number => !!id);
 	}
 }

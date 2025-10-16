@@ -1,19 +1,18 @@
 import { Resolver, Query, Args, Int } from '@nestjs/graphql';
-import { EntityManager } from '@mikro-orm/core';
-import { DepartmentEntity } from '@ets/service';
-import { DepartmentOutput } from './department.model';
+import { DepartmentOutput } from './department.output';
+import { DepartmentRepository } from '@ets/service';
 
 @Resolver(() => DepartmentOutput)
 export class DepartmentResolver {
-	constructor(private readonly em: EntityManager) {}
+	constructor(private readonly departmentRepo: DepartmentRepository) {}
 
 	@Query(() => [DepartmentOutput])
 	async departments(): Promise<DepartmentOutput[]> {
-		return this.em.find(DepartmentEntity, {});
+		return this.departmentRepo.findAll();
 	}
 
-	@Query(() => DepartmentOutput, { nullable: true })
+	@Query(() => DepartmentOutput)
 	async department(@Args('id', { type: () => Int }) id: number): Promise<DepartmentOutput> {
-		return this.em.findOne(DepartmentEntity, { id });
+		return this.departmentRepo.findOne(id);
 	}
 }

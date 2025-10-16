@@ -4,9 +4,7 @@ import { Scenes } from 'telegraf';
 import { TelegramService } from './telegram.service';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { HttpService } from '@nestjs/axios';
 import {
-	UserService,
 	RoleEntity,
 	UserTgEntity,
 	PeriodService,
@@ -15,6 +13,7 @@ import {
 	PlanReportService,
 	RealizationService,
 	DepartmentService,
+	UserRepository,
 } from '@ets/service';
 
 export type TelegrafContext = Scenes.SceneContext;
@@ -51,13 +50,12 @@ export class TelegramUpdate {
 	constructor(
 		private em: EntityManager,
 		private telegramService: TelegramService,
-		private userService: UserService,
 		private realService: RealizationService,
 		private departmentService: DepartmentService,
 		private clientResponsibleMonthHistoryService: ClientResponsibleMonthHistoryService,
 		private planReportService: PlanReportService,
-		private http: HttpService,
 		private periodService: PeriodService,
+		private userRepo: UserRepository,
 	) {}
 
 	private async getUserRolesFlags(userId: number): Promise<{ isAdmin: boolean; isRop: boolean }> {
@@ -176,7 +174,7 @@ export class TelegramUpdate {
 			const reportUsers = (
 				await this.clientResponsibleMonthHistoryService.report(fdm)
 			).filter(r => r.plan > 0);
-			const users = await this.userService.findAll();
+			const users = await this.userRepo.findAll();
 
 			const planReport = await this.planReportService.planYearDepartmentReport();
 			const planCompanyReport = await this.planReportService.planYearCompanyReport();
@@ -322,7 +320,7 @@ export class TelegramUpdate {
 		});
 
 		const departments = await this.departmentService.findAll();
-		const users = await this.userService.findAll();
+		const users = await this.userRepo.findAll();
 
 		let title = '';
 		if (periodType === 'today' || periodType === 'yesterday') {

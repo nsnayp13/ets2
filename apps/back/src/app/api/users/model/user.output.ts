@@ -1,9 +1,10 @@
+import { UserID } from '@ets/service';
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 
 @ObjectType()
 export class UserOutput {
 	@Field(() => Int)
-	id: number;
+	id: UserID;
 
 	@Field({ nullable: true })
 	name?: string;
@@ -18,13 +19,13 @@ export class UserOutput {
 	active?: boolean;
 
 	@Field(() => Int, { nullable: true })
+	sectionId?: number | null;
+
+	@Field(() => Int, { nullable: true })
+	accountId?: number;
+
+	@Field(() => Int, { nullable: true })
 	departmentId?: number | null;
-
-	@Field(() => Int, { nullable: true })
-	customerId?: number;
-
-	@Field(() => Int, { nullable: true })
-	partnerId?: number | null;
 
 	@Field({ nullable: true })
 	email?: string;
@@ -38,9 +39,12 @@ export class UserOutput {
 	@Field({ nullable: true })
 	showInMonitor?: boolean;
 
-	// Связанные объекты реализованы через @ResolveField в UserResolver с использованием DataLoader:
-	// - department (через @ResolveField + DepartmentDataLoader)
-	// - partner (через @ResolveField + PartnerDataLoader)
-	// - customer (через @ResolveField + CustomerDataLoader)
-	// - userExts (через @ResolveField + UserExtDataLoader)
+	@Field({ nullable: true })
+	isFake?: boolean;
+
+	@Field({ nullable: true })
+	shortName?: string;
+
+	@Field({ nullable: true })
+	fullName?: string;
 }

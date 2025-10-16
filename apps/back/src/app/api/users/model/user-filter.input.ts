@@ -1,0 +1,22 @@
+import { UserFilterType, UserID } from '@ets/service';
+import { InputType, Field, Int } from '@nestjs/graphql';
+import { IsNumber, IsOptional, IsBoolean, IsArray } from 'class-validator';
+
+@InputType()
+export class UserFilterInput implements UserFilterType {
+	@Field(() => Boolean, { nullable: true, description: 'Filter by active status' })
+	@IsOptional()
+	@IsBoolean()
+	active?: boolean;
+
+	@Field(() => Boolean, { nullable: true, description: 'Filter by fake status' })
+	@IsOptional()
+	@IsBoolean()
+	isFake?: boolean;
+
+	@Field(() => [Int], { nullable: true, description: 'Filter by user IDs' })
+	@IsOptional()
+	@IsArray()
+	@IsNumber({}, { each: true })
+	ids?: UserID[];
+}

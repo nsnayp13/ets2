@@ -1,5 +1,4 @@
 import { ObjectType, Field, Int, registerEnumType } from '@nestjs/graphql';
-import { UserBaseOutput } from '../users/model/user-base.output';
 import { PriceListUploadStatus } from '@ets/service';
 
 registerEnumType(PriceListUploadStatus, {
@@ -39,15 +38,6 @@ export class PriceListUploadOutput {
 	@Field()
 	dateUpdate: Date;
 
-	// @Field(() => Int, { nullable: true })
-	// priceListId?: number | null;
-	//
-	// @Field(() => Int, { nullable: true })
-	// userId?: number | null;
-
-	// @Field(() => PriceListOutput, { nullable: true })
-	// priceList?: PriceListOutput | null;
-
-	@Field(() => UserBaseOutput, { nullable: true })
-	user?: UserBaseOutput | null;
+	@Field(() => Int)
+	userId: number;
 }

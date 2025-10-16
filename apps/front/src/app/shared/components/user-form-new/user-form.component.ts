@@ -117,7 +117,7 @@ export class UserFormComponent implements OnInit {
 				lastName: null,
 				active: true,
 				departmentId: null,
-				customerId: null,
+				accountId: null,
 				partnerId: null,
 				email: null,
 				phoneWork: null,

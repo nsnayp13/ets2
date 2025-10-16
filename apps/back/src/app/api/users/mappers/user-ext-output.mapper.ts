@@ -14,7 +14,7 @@ export class UserExtOutputMapper {
 						id: entity.provider.id,
 						name: entity.provider.name,
 					}
-				: undefined,
+				: null,
 		};
 	}
 }

@@ -1,8 +1,13 @@
 import { Entity, ManyToOne, OneToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { ProductEntity } from '../product/product.entity';
 import { RealizationEntity } from '../realization/realization.entity';
+import { LoyaltyRealizationRepository } from './loyalty-realization.repository';
 
-@Entity({ schema: 'public', tableName: 'loyalty_realization' })
+@Entity({
+	schema: 'public',
+	tableName: 'loyalty_realization',
+	repository: () => LoyaltyRealizationRepository,
+})
 export class LoyaltyRealizationEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: string;

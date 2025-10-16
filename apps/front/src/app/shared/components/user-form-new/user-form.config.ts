@@ -55,8 +55,8 @@ export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 		required: false,
 		min: 1,
 	}),
-	customerId: createHasuraConstraintField('Клиент', CUSTOMERS_CONFIG, {
-		placeholder: 'Введите email клиента для поиска',
+	accountId: createHasuraConstraintField('Аккаунт', CUSTOMERS_CONFIG, {
+		placeholder: 'Введите email аккаунта для поиска',
 		required: false,
 	}),
 	partnerId: createHasuraConstraintField('Партнер', PARTNERS_CONFIG, {

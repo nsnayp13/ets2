@@ -3,14 +3,14 @@ import {
 	ContractorRepository,
 	OdataBuilderServiceKA,
 	ODATA_REPO_KA,
-	PartnerEntity,
+	DepartmentEntity,
 	LoyaltyProductOrderEntity,
 	OfferEntity,
 	DiscountBrandEntity,
 	ContractorEntity,
 	Product1cEntity,
 	PriceListEntity,
-	PartnerMapEntity,
+	DepartmentMapEntity,
 } from '@ets/service';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
@@ -77,7 +77,7 @@ export class Order1cProcessor extends WorkerHost {
 					'account.contractorDefault',
 					'account.clientAccount.client.department.warehouse',
 					'account.clientAccount.client.company',
-					'account.clientAccount.client.responsible.department.userHead',
+					'account.clientAccount.client.responsible.section.userHead',
 					'items.offer.product.product1c',
 					'items.offer.product.brand.brand1c',
 					'items.offer.priceList.documentOnec',
@@ -145,7 +145,7 @@ export class Order1cProcessor extends WorkerHost {
 
 		const loyaltyOrder = await this.loyaltyService.findLoyaltyOrder(order.id);
 		const department = await this.em
-			.getRepository(PartnerEntity)
+			.getRepository(DepartmentEntity)
 			.findOne(account.department.id, { populate: ['warehouse', 'localPrice'] });
 
 		const items: Partial<OdataKA.Document_ЗаказКлиента_Товары_RowType>[] = [];
@@ -219,7 +219,7 @@ export class Order1cProcessor extends WorkerHost {
 			}
 
 			const srokBetweenPartner = await this.em
-				.getRepository(PartnerMapEntity)
+				.getRepository(DepartmentMapEntity)
 				.findOne({ from: item.offer.priceList.department, to: account.department.id });
 
 			const srok = item.offer.priceList.deliveryDays + (srokBetweenPartner?.srok || 0);

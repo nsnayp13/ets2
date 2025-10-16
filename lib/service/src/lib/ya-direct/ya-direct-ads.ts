@@ -9,8 +9,8 @@ export class YaDirectAds {
 	@OneToOne(() => ProductEntity, { nullable: false, fieldName: 'product_id' })
 	product: ProductEntity;
 
-	@Property({ nullable: true })
-	partnerId: number | null;
+	@Property({ nullable: true, fieldName: 'partner_id' })
+	departmentId: number | null;
 
 	@Property({ nullable: true })
 	companyId: number | null;

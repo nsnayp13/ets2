@@ -1,7 +1,7 @@
 import { Entity, PrimaryKey, Property, OneToOne, ManyToOne } from '@mikro-orm/core';
 import { ClientAccountEntity } from '../entity/client-account.entity';
 import { ClientEntity } from '../entity/client.entity';
-import { PartnerEntity } from '../department/partner.entity';
+import { DepartmentEntity } from '../department/department.entity';
 import { ContractorEntity } from '../entity/contractor.entity';
 import { AccountRepository } from './account.repository';
 import { CompanyEntity } from '../entity/company.entity';
@@ -177,7 +177,7 @@ export class AccountEntity {
 		return this.clientAccount?.client || null;
 	}
 
-	get department(): PartnerEntity | null {
+	get department(): DepartmentEntity | null {
 		const client = this.client;
 		if (client) {
 			return client.department;
@@ -193,8 +193,8 @@ export class AccountEntity {
 		return null;
 	}
 
-	@ManyToOne(() => PartnerEntity, { nullable: true, fieldName: 'branch_id' })
-	branch?: PartnerEntity;
+	@ManyToOne(() => DepartmentEntity, { nullable: true, fieldName: 'branch_id' })
+	branch?: DepartmentEntity;
 
 	// Контрагент по умолчанию для аккаунта
 	@ManyToOne(() => ContractorEntity, { nullable: true, fieldName: 'default_requisite_id' })

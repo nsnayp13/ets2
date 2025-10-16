@@ -2,9 +2,10 @@ import { Collection, Entity, OneToMany, OneToOne, PrimaryKey, Property } from '@
 
 import { ClientEntity } from './client.entity';
 import { LoyaltyEntity } from '../loyalty/loyalty.entity';
+import { CompanyRepository } from '../company/company.repository';
 //import {UserEntity} from "../user/user.entity";
 
-@Entity({ schema: 'cstmr', tableName: 'company' })
+@Entity({ schema: 'cstmr', tableName: 'company', repository: () => CompanyRepository })
 export class CompanyEntity {
 	@PrimaryKey()
 	//({ columnType: 'int8' })

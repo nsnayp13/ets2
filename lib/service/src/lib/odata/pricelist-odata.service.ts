@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PriceListEntity } from '../pricelist/price-list.entity';
-import { PartnerEntity } from '../department/partner.entity';
+import { DepartmentEntity } from '../department/department.entity';
 import {
 	OdataBuilderServiceALFA,
 	ODATA_REPO_ALFA,
@@ -25,8 +25,8 @@ export class PricelistOdataService {
 	/**
 	 * Создает прайс-лист в 1С
 	 */
-	async createPricelist(priceList: PriceListEntity, partner: PartnerEntity): Promise<any> {
-		const odataData = this.createOdataData(priceList, partner);
+	async createPricelist(priceList: PriceListEntity, department: DepartmentEntity): Promise<any> {
+		const odataData = this.createOdataData(priceList, department);
 		return this.alfa
 			.getRepository(ODATA_REPO_ALFA.Catalog_ПрайсЛистыКонтрагентов)
 			.create(odataData);
@@ -59,7 +59,7 @@ export class PricelistOdataService {
 	 */
 	private createOdataData(
 		priceList: PriceListEntity,
-		partner: PartnerEntity,
+		department: DepartmentEntity,
 	): Partial<Pricelist1CData> {
 		// Логируем входные данные для отладки
 		this.logger.log('Создание данных для 1С:');
@@ -69,9 +69,9 @@ export class PricelistOdataService {
 			coef: priceList.coef,
 			deliveryDays: priceList.deliveryDays,
 		});
-		this.logger.log('partner:', {
-			id: partner.id,
-			title: partner.title,
+		this.logger.log('department:', {
+			id: department.id,
+			title: department.title,
 		});
 		return {
 			Owner_Key: '577ba0a5-5a9d-11e8-80f3-00155d0a0c03',
@@ -102,7 +102,7 @@ export class PricelistOdataService {
 			ЦенаВключаетНДС: false,
 			СтавкаНДС_Key: '3c7ddaab-029a-11e9-8127-00155d0a0c03',
 			_ЛВГ_НазваниеССайта: priceList.name, // name
-			_ЛВГ_РегионПрайса: partner.title || 'Москва', // partner.title
+			_ЛВГ_РегионПрайса: department.title || 'Москва',
 		};
 	}
 
@@ -111,14 +111,14 @@ export class PricelistOdataService {
 	 */
 	private createPartialOdataData(
 		priceList: PriceListEntity,
-		partner: PartnerEntity,
+		department: DepartmentEntity,
 	): Partial<Pricelist1CData> {
 		this.logger.log('Создание частичных данных для обновления в 1С:');
 		this.logger.log('Обновляем только Description и _ЛВГ_РегионПрайса');
 
 		return {
 			Description: priceList.id.toString(), // ID прайса из нашей БД
-			_ЛВГ_РегионПрайса: partner.title || 'Москва', // partner.title (подразделение)
+			_ЛВГ_РегионПрайса: department.title || 'Москва', // partner.title (подразделение)
 		};
 	}
 }

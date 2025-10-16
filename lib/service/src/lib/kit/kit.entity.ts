@@ -1,8 +1,9 @@
 import { Entity, ManyToOne, OptionalProps, Property } from '@mikro-orm/core';
 import { ProductEntity } from '../product/product.entity';
 import { KitMainEntity } from './kit-main.entity';
+import { KitRepository } from './kit.repository';
 
-@Entity({ schema: 'prdt', tableName: 'kit' })
+@Entity({ schema: 'prdt', tableName: 'kit', repository: () => KitRepository })
 export class KitEntity {
 	[OptionalProps]?: 'dc' | 'qnt';
 

@@ -33,17 +33,17 @@ export class UserUpdateInput implements UserUpdateType {
 	@Field(() => Int, { nullable: true })
 	@IsOptional()
 	@IsInt()
+	sectionId?: number;
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsInt()
+	accountId?: number;
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsInt()
 	departmentId?: number;
-
-	@Field(() => Int, { nullable: true })
-	@IsOptional()
-	@IsInt()
-	customerId?: number;
-
-	@Field(() => Int, { nullable: true })
-	@IsOptional()
-	@IsInt()
-	partnerId?: number;
 
 	@Field({ nullable: true })
 	@IsOptional()
@@ -64,6 +64,11 @@ export class UserUpdateInput implements UserUpdateType {
 	@IsOptional()
 	@IsBoolean()
 	showInMonitor?: boolean;
+
+	@Field({ nullable: true })
+	@IsOptional()
+	@IsBoolean()
+	isFake?: boolean;
 
 	@Field(() => [UserExtInput], { nullable: true })
 	@IsOptional()

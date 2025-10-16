@@ -175,7 +175,7 @@ export class SalesNotifierService {
 		const managerUserRoles = await this.em.find(
 			UserRoleEntity,
 			{ role: { name: 'manager' } },
-			{ populate: ['user', 'user.partner'] },
+			{ populate: ['user', 'user.department'] },
 		);
 
 		const managerUserIds = managerUserRoles.map(ur => ur.user.id);
@@ -185,7 +185,7 @@ export class SalesNotifierService {
 		const tgLinks = await this.em.find(
 			UserTgEntity,
 			{ user: { id: { $in: managerUserIds } }, tgid: { $ne: null } } as any,
-			{ populate: ['user', 'user.partner'] },
+			{ populate: ['user', 'user.department'] },
 		);
 		this.logger.log(`Manager tg links: ${tgLinks.length}`);
 
@@ -198,7 +198,7 @@ export class SalesNotifierService {
 
 			const user = link.user;
 			if (!user) continue;
-			const tz = user.partner?.timezone ?? 0;
+			const tz = user.department?.timezone ?? 0;
 			recipients.push({ user, telegramChatId: chatId, timezoneOffsetHours: tz });
 		}
 		return recipients;
@@ -218,7 +218,7 @@ export class SalesNotifierService {
 			const tgLinks = await this.em.find(
 				UserTgEntity,
 				{ user: { id: { $in: ropUserIds } }, tgid: { $ne: null } },
-				{ populate: ['user', 'user.partner'] },
+				{ populate: ['user', 'user.department'] },
 			);
 
 			this.logger.log(`ROP telegram links found: ${tgLinks.length}`);
@@ -245,7 +245,7 @@ export class SalesNotifierService {
 
 					if (subordinates.length > 0) {
 						withSubordinatesCount++;
-						const tz = link.user.partner?.timezone ?? 0;
+						const tz = link.user.department?.timezone ?? 0;
 						recipients.push({
 							user: link.user,
 							telegramChatId: chatId,

@@ -2,11 +2,12 @@ import { Entity, ManyToOne, OneToMany, OneToOne, PrimaryKey, Property } from '@m
 
 import { PriceTypeEntity } from '../testEntity/price-type.entity';
 import { MultiplicitySaleTemplateEntity } from '../testEntity/multiplicity-sale-template.entity';
-import { PartnerEntity } from '../department/partner.entity';
+import { DepartmentEntity } from '../department/department.entity';
 import { DocumentOnecEntity } from '../entity/document-onec.entity';
 import { PriceListUploadEntity } from '../entity/price-list-upload.entity';
+import { PriceListRepository } from './price-list.repository';
 
-@Entity({ schema: 'prdt', tableName: 'price' })
+@Entity({ schema: 'prdt', tableName: 'price', repository: () => PriceListRepository })
 export class PriceListEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: number;
@@ -56,8 +57,8 @@ export class PriceListEntity {
 	// @Property({nullable: true})
 	// partnerId?: number;
 
-	@ManyToOne({ entity: () => PartnerEntity, nullable: false, fieldName: 'partner_id' })
-	department!: PartnerEntity;
+	@ManyToOne({ entity: () => DepartmentEntity, nullable: false, fieldName: 'partner_id' })
+	department!: DepartmentEntity;
 
 	// @Property({length: 10, nullable: true})
 	// priceCode1c?: string;

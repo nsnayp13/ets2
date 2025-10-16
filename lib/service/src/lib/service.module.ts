@@ -1,19 +1,16 @@
 import { Module } from '@nestjs/common';
-import { getRepositoryToken, MikroOrmModule } from '@mikro-orm/nestjs';
+import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { HttpModule } from '@nestjs/axios';
 
 // Entities
 import { ALL_ENTITIES } from './entities';
 import { OffersOutgoingEntity } from './offer/offers-outgoing.entity';
-import { OutboxTaskEntity } from './outbox-task/domain/outbox-task.entity';
-import { UserEntity } from './user/user.entity';
 
 // Services
 import { UserService } from './user/user.service';
 
 import { CallProviderService } from './call-provider/call-provider.service';
 import { ClientService } from './client/client.service';
-import { CompanyService } from './company/company.service';
 import { ContractorService } from './client/contractor/contractor.service';
 import { OfferService } from './offer/offer.service';
 import { ClientResponsibleMonthHistoryService } from './client/client-responsible-report/client-responsible-month-history.service';
@@ -63,10 +60,6 @@ import { PricelistOdataService } from './odata/pricelist-odata.service';
 import { CatalogLevelService } from './catalog/catalog-level.service';
 import { ChatGptService } from './chatgpt/chatgpt.service';
 
-// Repositories
-import { OutboxTaskRepository } from './outbox-task/repository/outbox-task.repository';
-import { UserRepository } from './user/user.repository';
-
 import { DataPreloaderService } from './graphql/data-preloader.service';
 import { EnvConfigModule } from '@ets/config';
 import { CallService } from './call/call.service';
@@ -74,17 +67,6 @@ import { LeadService } from './client/lead/lead.service';
 import { ClientStatService } from './client/stat/client-stat.service';
 import { OdataBuilderServiceKA, OdataBuilderServiceALFA } from './odata/odata-builder.service';
 import { OneSDocumentStreamService } from './odata/one-s-document-stream.service';
-
-const repositories = [
-	{
-		provide: getRepositoryToken(OutboxTaskEntity),
-		useClass: OutboxTaskRepository,
-	},
-	{
-		provide: getRepositoryToken(UserEntity),
-		useClass: UserRepository,
-	},
-];
 
 @Module({
 	imports: [
@@ -99,7 +81,6 @@ const repositories = [
 		LeadService,
 		CallProviderService,
 		ClientService,
-		CompanyService,
 		ContractorService,
 		OfferService,
 		ClientResponsibleMonthHistoryService,
@@ -154,8 +135,6 @@ const repositories = [
 
 		OfferFacade,
 		DataPreloaderService,
-
-		...repositories,
 	],
 	exports: [
 		MikroOrmModule,
@@ -165,7 +144,6 @@ const repositories = [
 		LeadService,
 		CallProviderService,
 		ClientService,
-		CompanyService,
 		ContractorService,
 		OfferService,
 		ClientResponsibleMonthHistoryService,
@@ -221,8 +199,6 @@ const repositories = [
 		OfferFacade,
 
 		DataPreloaderService,
-
-		...repositories.map(repo => repo.provide),
 	],
 })
 export class ServiceModule {}

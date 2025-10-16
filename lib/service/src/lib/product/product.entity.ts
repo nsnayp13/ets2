@@ -24,8 +24,9 @@ import { LoyaltyProductOfferEntity } from '../loyalty/loyalty-product-offer.enti
 import { LoyaltyRealizationEntity } from '../loyalty/loyalty-realization.entity';
 import { Product1cEntity } from './product-1c.entity';
 import { ProductParamEntity } from './product-param.entity';
+import { ProductRepository } from './product.repository';
 
-@Entity({ schema: 'prdt', tableName: 'product' })
+@Entity({ schema: 'prdt', tableName: 'product', repository: () => ProductRepository })
 export class ProductEntity {
 	@PrimaryKey({ columnType: 'bigint', type: 'int' })
 	id!: number;

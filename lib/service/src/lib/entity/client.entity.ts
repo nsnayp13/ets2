@@ -12,7 +12,7 @@ import { ClientAccountEntity } from './client-account.entity';
 import { ClientContactEntity } from './client-contact.entity';
 import { ClientContractorEntity } from './client-contractor.entity';
 
-import { PartnerEntity } from '../department/partner.entity';
+import { DepartmentEntity } from '../department/department.entity';
 import { UserEntity } from '../user/user.entity';
 import { ClientInfoEntity } from '../client/client-info.entity';
 import { CallEntity } from '../call/call.entity';
@@ -27,8 +27,8 @@ export class ClientEntity {
 	@ManyToOne({ entity: () => CompanyEntity, nullable: false })
 	company!: CompanyEntity;
 
-	@ManyToOne({ entity: () => PartnerEntity, nullable: false })
-	department!: PartnerEntity;
+	@ManyToOne({ entity: () => DepartmentEntity, nullable: false })
+	department!: DepartmentEntity;
 
 	@ManyToOne({ entity: () => UserEntity, nullable: false })
 	responsible!: UserEntity;

@@ -110,7 +110,7 @@ export class OzonProcessor extends WorkerHost {
 					{ isPaid: true },
 					{ bonusPersonReward: null },
 					{ datePayment: { $gte: period[0], $lte: period[1] } },
-					{ partner: { $ne: null } },
+					{ department: { $ne: null } },
 					{ contractor: { $ne: null } },
 					{ 'bp.approved': true },
 				],

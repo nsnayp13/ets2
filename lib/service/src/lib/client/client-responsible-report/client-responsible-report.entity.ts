@@ -1,8 +1,12 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { UserEntity } from '../../user/user.entity';
 import { ClientResponsibleReportFields } from './client-responsible.type';
+import { ClientResponsibleReportRepository } from './client-responsible-report.repository';
 
-@Entity({ tableName: 'client_responsible_report' })
+@Entity({
+	tableName: 'client_responsible_report',
+	repository: () => ClientResponsibleReportRepository,
+})
 export class ClientResponsibleReportEntity
 	implements Omit<ClientResponsibleReportFields, 'userId'>
 {

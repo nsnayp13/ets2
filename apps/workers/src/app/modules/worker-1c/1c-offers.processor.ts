@@ -65,7 +65,7 @@ export class OneSOffersProcessor extends WorkerHost {
 			// 2. Поиск склада
 			const warehouse = await this.warehouseRepository.findOne(
 				{ idref1c: warehouseGuid },
-				{ populate: ['partners.localPrice'] },
+				{ populate: ['departments.localPrice'] },
 			);
 
 			if (!warehouse) {
@@ -76,7 +76,7 @@ export class OneSOffersProcessor extends WorkerHost {
 				throw new Error(`Warehouse is not main ${warehouse.name}`);
 			}
 
-			const priceList = warehouse?.partners[0]?.localPrice;
+			const priceList = warehouse?.departments[0]?.localPrice;
 
 			if (!priceList) {
 				throw new Error(`PriceList for ${warehouse.name} not found`);

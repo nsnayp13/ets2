@@ -12,16 +12,16 @@ import { ClientAccountEntity } from './entity/client-account.entity';
 import { CompanyEntity } from './entity/company.entity';
 import { ContactEntity } from './entity/contact.entity';
 import { ContactPhoneEntity } from './entity/contact-phone.entity';
-import { DepartmentEntity } from './entity/department.entity';
+import { SectionEntity } from './section/section.entity';
 import { BrandEntity } from './testEntity/brand.entity';
 import { Brand1cEntity } from './testEntity/brand-1c.entity';
-import { PartnerEntity } from './department/partner.entity';
+import { DepartmentEntity } from './department/department.entity';
 import { ProductEntity } from './product/product.entity';
 import { Product1cEntity } from './product/product-1c.entity';
 import { ProductTypeEntity } from './testEntity/product-type.entity';
 import { ProductImageEntity } from './product/image/product-image.entity';
 import { OfferEntity } from './offer/offer.entity';
-import { PartnerMapEntity } from './testEntity/partner-map.entity';
+import { DepartmentMapEntity } from './department/department-map/department-map.entity';
 import { DiscountBrandEntity } from './entity/discount-brand.entity';
 import { AccountEntity } from './account/account.entity';
 import { RealizationEntity } from './realization/realization.entity';
@@ -107,15 +107,15 @@ export const ALL_ENTITIES = [
 	CompanyEntity,
 	ContactEntity,
 	ContactPhoneEntity,
-	DepartmentEntity,
+	SectionEntity,
 	BrandEntity,
-	PartnerEntity,
+	DepartmentEntity,
 	ProductEntity,
 	Product1cEntity,
 	ProductTypeEntity,
 	ProductImageEntity,
 	OfferEntity,
-	PartnerMapEntity,
+	DepartmentMapEntity,
 	DiscountBrandEntity,
 	AccountEntity,
 	RealizationEntity,

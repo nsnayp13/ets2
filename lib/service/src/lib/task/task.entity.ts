@@ -1,8 +1,9 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { UserEntity } from '../user/user.entity';
 import { TaskTypeEntity } from './task-type.entity';
+import { TaskRepository } from './task.repository';
 
-@Entity({ schema: 'mngr', tableName: 'task' })
+@Entity({ schema: 'mngr', tableName: 'task', repository: () => TaskRepository })
 export class TaskEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: string;

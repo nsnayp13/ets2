@@ -1,84 +1,24 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
-import { InjectRepository } from '@mikro-orm/nestjs';
-import { UserCreateType, UserUpdateType, UserFieldsType } from './user.interface';
+import { EntityManager } from '@mikro-orm/postgresql';
+import { UserCreateType, UserUpdateType, UserID } from './user.interface';
 import { UserEntity } from './user.entity';
-import { MikroORM } from '@mikro-orm/core';
 import { ClientRepository } from '../client/client.repository';
 import { AccountEntity } from '../account/account.entity';
-import { UserExtEntity } from '../user-ext/user-ext.entity';
-import { CallProviderEntity } from '../call-provider/call-provider.entity';
-import { DepartmentEntity } from '../entity/department.entity';
-import { PartnerEntity } from '../department/partner.entity';
+import { SectionEntity } from '../section/section.entity';
+import { DepartmentEntity } from '../department/department.entity';
+import { UserRepository } from './user.repository';
+import { UserExtRepository } from '../user-ext/user-ext.repository';
+import { CallProviderRepository } from '../call-provider/call-provider.repository';
 
 @Injectable()
 export class UserService {
 	constructor(
 		private readonly em: EntityManager,
-		@InjectRepository(UserEntity) private userRepo: EntityRepository<UserEntity>,
-		@InjectRepository(UserExtEntity) private userExtRepo: EntityRepository<UserExtEntity>,
-		@InjectRepository(CallProviderEntity)
-		private providerRepo: EntityRepository<CallProviderEntity>,
+		private userRepo: UserRepository,
+		private userExtRepo: UserExtRepository,
+		private providerRepo: CallProviderRepository,
 		private readonly clientRepo: ClientRepository,
-		private readonly orm: MikroORM,
 	) {}
-
-	getRepo() {
-		return this.userRepo;
-	}
-
-	/**
-	 * Маппинг Entity → Fields (чистый TypeScript тип)
-	 */
-	private entityToFields(entity: UserEntity): UserFieldsType {
-		// Получаем FK ID через wrap().getReference() для ManyToOne без populate
-		const departmentId = entity.department ? entity.department.id : null;
-		const partnerId = entity.partner ? entity.partner.id : null;
-
-		return {
-			id: entity.id,
-			name: entity.name ?? null,
-			secondName: entity.secondName ?? null,
-			lastName: entity.lastName ?? null,
-			active: entity.active ?? true,
-			departmentId,
-			customerId: entity.customerId ?? null,
-			partnerId,
-			email: entity.email ?? null,
-			phoneWork: entity.phoneWork ?? null,
-			showInListManager: entity.showInListManager ?? false,
-			showInMonitor: entity.showInMonitor ?? false,
-			userExts: entity.userExts?.isInitialized()
-				? entity.userExts.getItems().map(ext => ({
-						id: ext.id,
-						ext: ext.ext,
-						providerId: ext.provider?.id ?? null,
-					}))
-				: [],
-			partner: entity.partner
-				? {
-						id: entity.partner.id,
-						title: entity.partner.title,
-						address: entity.partner.address,
-						workTime: entity.partner.workTime,
-						telephone: entity.partner.telephone,
-						email: entity.partner.email,
-						map: entity.partner.map,
-						timezone: entity.partner.timezone,
-						warehouseCode: entity.partner.warehouseCode,
-						shortName: entity.partner.shortName,
-						linkYaMap: entity.partner.linkYaMap,
-						linkYaNavi: entity.partner.linkYaNavi,
-					}
-				: null,
-			department: entity.department
-				? {
-						id: entity.department.id,
-						title: entity.department.title ?? null,
-					}
-				: null,
-		};
-	}
 
 	async findUserResponsibleByAccount(account: AccountEntity): Promise<UserEntity> {
 		const client = await this.clientRepo.findClientByAccount(account);
@@ -87,102 +27,66 @@ export class UserService {
 		}
 	}
 
-	async findAll(): Promise<UserFieldsType[]> {
-		const entities = await this.userRepo.findAll({
-			populate: ['partner', 'department', 'userExts.provider'],
-		});
-		return entities.map(e => this.entityToFields(e));
-	}
+	async create(dto: UserCreateType): Promise<UserEntity> {
+		// Извлекаем простые поля (без связей)
+		const { sectionId, departmentId, accountId, userExts, ...simpleFields } = dto;
 
-	/**
-	 * Поиск пользователей по фильтру (без populate связей)
-	 * Используется в GraphQL резолвере, где связи загружаются через DataLoader
-	 */
-	async findMany(filter: Record<string, unknown> = {}): Promise<UserFieldsType[]> {
-		// Загружаем без populate - связи будут загружены через DataLoader в резолвере
-		const entities = await this.userRepo.find(filter);
-		return entities.map(e => this.entityToFields(e));
-	}
-
-	async findOne(id: number): Promise<UserFieldsType | null> {
-		// Загружаем все связи для поддержки GraphQL запросов
-		// user { partner { id }, department { id }, userExts { provider { id } } }
-		const entity = await this.userRepo.findOne(id, {
-			populate: ['userExts.provider', 'partner', 'department'],
-		});
-		return entity ? this.entityToFields(entity) : null;
-	}
-
-	async create(dto: UserCreateType): Promise<UserFieldsType> {
 		const user = this.userRepo.create({
-			name: dto.name,
-			secondName: dto.secondName,
-			lastName: dto.lastName,
-			active: dto.active ?? true,
-			email: dto.email,
-			phoneWork: dto.phoneWork,
-			showInListManager: dto.showInListManager ?? false,
-			showInMonitor: dto.showInMonitor ?? false,
+			...simpleFields,
+			active: simpleFields.active ?? true,
+			showInListManager: simpleFields.showInListManager ?? false,
+			showInMonitor: simpleFields.showInMonitor ?? false,
+			isFake: simpleFields.isFake ?? false,
 		});
 
-		// Устанавливаем связи если переданы
-		if (dto.departmentId) {
-			user.department = this.em.getReference(DepartmentEntity, dto.departmentId);
+		// Устанавливаем связи
+		if (sectionId) {
+			user.section = this.em.getReference(SectionEntity, sectionId);
 		}
-		if (dto.partnerId) {
-			user.partner = this.em.getReference(PartnerEntity, dto.partnerId);
+		if (departmentId) {
+			user.department = this.em.getReference(DepartmentEntity, departmentId);
+		}
+		if (accountId) {
+			user.account = this.em.getReference(AccountEntity, accountId);
 		}
 
 		await this.em.persistAndFlush(user);
 
-		// Загружаем с populate для корректного маппинга
-		const created = await this.userRepo.findOne(user.id, {
-			populate: ['partner', 'department', 'userExts.provider'],
-		});
-		return this.entityToFields(created);
+		if (userExts !== undefined) {
+			await this.syncUserExts(user, userExts);
+		}
+		return user;
 	}
 
-	async update(id: number, dto: UserUpdateType): Promise<UserFieldsType> {
+	async update(id: UserID, dto: UserUpdateType): Promise<UserEntity> {
 		const userEntity = await this.userRepo.findOne(id, {
-			populate: ['partner', 'department', 'userExts.provider'],
+			populate: ['section', 'department', 'userExts.provider'],
 		});
 
 		if (!userEntity) {
 			throw new NotFoundException(`user with id ${id} not found`);
 		}
 
-		// Обновляем основные поля пользователя
-		if (dto.name !== undefined) userEntity.name = dto.name;
-		if (dto.lastName !== undefined) userEntity.lastName = dto.lastName;
-		if (dto.secondName !== undefined) userEntity.secondName = dto.secondName;
-		if (dto.active !== undefined) userEntity.active = dto.active;
-		if (dto.departmentId !== undefined)
-			userEntity.department = dto.departmentId
-				? this.em.getReference(DepartmentEntity, dto.departmentId)
-				: null;
-		if (dto.customerId !== undefined) userEntity.customerId = dto.customerId;
-		if (dto.partnerId !== undefined)
-			userEntity.partner = dto.partnerId
-				? this.em.getReference(PartnerEntity, dto.partnerId)
-				: null;
-		if (dto.email !== undefined) userEntity.email = dto.email;
-		if (dto.phoneWork !== undefined) userEntity.phoneWork = dto.phoneWork;
-		if (dto.showInListManager !== undefined)
-			userEntity.showInListManager = dto.showInListManager;
-		if (dto.showInMonitor !== undefined) userEntity.showInMonitor = dto.showInMonitor;
+		const { sectionId, departmentId, accountId, userExts, ...simpleFields } = dto;
+		Object.assign(userEntity, simpleFields);
 
-		// Синхронизируем user_exts если переданы
-		if (dto.userExts !== undefined) {
-			await this.syncUserExts(userEntity, dto.userExts);
+		// Обновляем связи
+		if (sectionId !== undefined) {
+			userEntity.section = sectionId ? this.em.getReference(SectionEntity, sectionId) : null;
 		}
-
+		if (accountId !== undefined) {
+			userEntity.account = accountId ? this.em.getReference(AccountEntity, accountId) : null;
+		}
+		if (departmentId !== undefined) {
+			userEntity.department = departmentId
+				? this.em.getReference(DepartmentEntity, departmentId)
+				: null;
+		}
+		if (userExts !== undefined) {
+			await this.syncUserExts(userEntity, userExts);
+		}
 		await this.em.persistAndFlush(userEntity);
-
-		// Перезагружаем с populate для корректного маппинга
-		const updated = await this.userRepo.findOne(id, {
-			populate: ['partner', 'department', 'userExts.provider'],
-		});
-		return this.entityToFields(updated);
+		return userEntity;
 	}
 
 	/**
@@ -243,8 +147,8 @@ export class UserService {
 		}
 	}
 
-	async delete(id: number): Promise<boolean> {
-		const user = await this.findOne(id);
+	async delete(id: UserID): Promise<boolean> {
+		const user = await this.userRepo.findOne(id);
 		if (!user) {
 			throw new NotFoundException(`user with id ${id} not found`);
 		}

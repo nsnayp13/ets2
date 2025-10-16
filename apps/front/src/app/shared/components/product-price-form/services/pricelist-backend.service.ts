@@ -119,12 +119,12 @@ export class PricelistBackendService {
 		return {
 			id: backend.id,
 			name: backend.name,
-			department_id: backend.departmentId,
+			department_id: backend.departmentId || 0,
 			price_code1c: backend.priceCode1c || '',
 			status: backend.status,
 			update_days: backend.updateDays || 0,
 			delivery_days: backend.deliveryDays || 0, // Обрабатываем nullable
-			multiplicity_sale_template_id: backend.multiplicitySaleTemplateId,
+			multiplicity_sale_template_id: backend.multiplicitySaleTemplateId || 0,
 			currency_value: null, // Это поле не используется в Backend
 			currency_id: backend.currencyId,
 			type_id: backend.typeId || 0, // Оставляем как number, соответствует типу в ProductPriceFormData

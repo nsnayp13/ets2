@@ -2,7 +2,7 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import { AccountService, TaskService } from '@ets/service';
+import { AccountRepository, AccountService, TaskService } from '@ets/service';
 import { Job } from 'bullmq';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
@@ -18,6 +18,7 @@ export class AccountProcessor extends WorkerHost {
 		private em: EntityManager,
 		private readonly taskService: TaskService,
 		private readonly accountService: AccountService,
+		private readonly accountRepo: AccountRepository,
 		@InjectQueue(BULL_QUEUES.NOTIFICATIONS) private readonly notificationsQueue: Queue,
 	) {
 		super();
@@ -32,7 +33,7 @@ export class AccountProcessor extends WorkerHost {
 		try {
 			const [responsible, customer] = await Promise.all([
 				this.accountService.assignResponsible(accountId),
-				this.accountService.findById(accountId),
+				this.accountRepo.findById(accountId),
 			]);
 
 			const task = await this.taskService.create(

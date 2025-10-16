@@ -1,32 +1,38 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { EntityManager, EntityRepository, raw } from '@mikro-orm/postgresql';
-import { InjectRepository } from '@mikro-orm/nestjs';
+import { EntityManager, raw } from '@mikro-orm/postgresql';
 import { ClientEntity } from '../entity/client.entity';
-import { AddressEntity } from '../entity/address.entity';
+import { ClientRepository } from './client.repository';
+import { AddressRepository } from '../entity/address.repository';
 import { ClientQb } from './client.qb';
 import { UserEntity } from '../user/user.entity';
 import { ClientResponsibleMonthHistoryEntity } from './client-responsible-report/client-responsible-month-history.entity';
+import { ClientResponsibleMonthHistoryRepository } from './client-responsible-report/client-responsible-month-history.repository';
 import { CallEntity } from '../call/call.entity';
 import { MeetingEntity } from './meeting.entity';
 import { RealizationEntity } from '../realization/realization.entity';
 import { RealizationService } from '../realization/realization.service';
-import { ClientFilterInterface } from './client.interface';
+import {
+	ClientFilterWithSaleInterface,
+	ClientCreateType,
+	ClientUpdateType,
+	ClientID,
+} from './client.interface';
 import { AccountEntity } from '../account/account.entity';
-import { PartnerEntity } from '../department/partner.entity';
+import { DepartmentEntity } from '../department/department.entity';
+import { CompanyEntity } from '../entity/company.entity';
 
 @Injectable()
 export class ClientService {
 	constructor(
 		private readonly em: EntityManager,
-		@InjectRepository(ClientEntity) private clientRepo: EntityRepository<ClientEntity>,
-		@InjectRepository(AddressEntity) private addressRepo: EntityRepository<AddressEntity>,
-		@InjectRepository(ClientResponsibleMonthHistoryEntity)
-		private clientResponsibleRepo: EntityRepository<ClientResponsibleMonthHistoryEntity>,
+		private clientRepo: ClientRepository,
+		private addressRepo: AddressRepository,
+		private clientResponsibleRepo: ClientResponsibleMonthHistoryRepository,
 		private clientQb: ClientQb,
 		private realizationService: RealizationService,
 	) {}
 
-	getRepo(): EntityRepository<ClientEntity> {
+	getRepo(): ClientRepository {
 		return this.clientRepo;
 	}
 
@@ -49,58 +55,9 @@ export class ClientService {
 		);
 	}
 
-	/**
-	 * Получает первого клиента для аккаунта (для обратной совместимости)
-	 */
-	async getFirstClientByAccount(account: AccountEntity): Promise<ClientEntity | null> {
-		const accountWithClient = await this.em.findOne(AccountEntity, account.id, {
-			populate: [
-				'clientAccount',
-				'clientAccount.client',
-				'clientAccount.client.department',
-				'clientAccount.client.responsible',
-			],
-		});
-		return accountWithClient?.client || null;
-	}
-
-	/**
-	 * Получает всех клиентов для аккаунта
-	 */
-	async getAllClientsByAccount(account: AccountEntity): Promise<ClientEntity[]> {
-		const accountWithClient = await this.em.findOne(AccountEntity, account.id, {
-			populate: [
-				'clientAccount',
-				'clientAccount.client',
-				'clientAccount.client.department',
-				'clientAccount.client.responsible',
-			],
-		});
-		return accountWithClient?.client ? [accountWithClient.client] : [];
-	}
-
-	async getDepartmentByAccount(account: AccountEntity): Promise<PartnerEntity> {
-		const client = await this.getClientByAccount(account);
-		if (client) {
-			return client.department;
-		}
-		return null;
-	}
-	/**@deprecated moved to userservice */
-	async getResponsibleByAccount(account: AccountEntity): Promise<UserEntity> {
-		const client = await this.getClientByAccount(account);
-		if (client) {
-			return client.responsible;
-		}
-	}
-
 	async getCompanyDepartment(account: AccountEntity): Promise<ClientEntity | null> {
 		const client = await this.getClientByAccount(account);
 		return client || null;
-	}
-
-	async getAddresses(client: ClientEntity): Promise<AddressEntity[]> {
-		return this.addressRepo.find({ clientAddress: { client } });
 	}
 
 	/* Возвращает список клиентов, которые не покупали (реализации) за период, */
@@ -197,7 +154,7 @@ export class ClientService {
 			.find({ $in: clients, calls: { user: user, dateCreate: { $gte: period } } });
 	}
 
-	async filter(filter: ClientFilterInterface): Promise<ClientEntity[]> {
+	async filter(filter: ClientFilterWithSaleInterface): Promise<ClientEntity[]> {
 		const qb = this.em.createQueryBuilder(ClientEntity, 'client');
 
 		if (filter.id) {
@@ -231,7 +188,7 @@ export class ClientService {
 		return qb.getResult();
 	}
 
-	async filterSaleSum(filter: ClientFilterInterface): Promise<ClientEntity[]> {
+	async filterSaleSum(filter: ClientFilterWithSaleInterface): Promise<ClientEntity[]> {
 		const qb = this.em.createQueryBuilder(ClientEntity, 'client');
 
 		if (filter.id) {
@@ -283,25 +240,74 @@ export class ClientService {
 		);
 	}
 
-	async findWithFilters(filters: {
-		ids?: number[];
-		departmentIds?: number[];
-		responsibleIds?: number[];
-	}): Promise<ClientEntity[]> {
-		const qb = this.em.createQueryBuilder(ClientEntity, 'client');
-
-		if (filters.ids?.length) {
-			qb.andWhere({ id: { $in: filters.ids } });
+	async create(dto: ClientCreateType): Promise<ClientEntity> {
+		const company = await this.em.findOne(CompanyEntity, dto.companyId);
+		if (!company) {
+			throw new NotFoundException(`Company with ID ${dto.companyId} not found`);
 		}
 
-		if (filters.departmentIds?.length) {
-			qb.andWhere({ department: { id: { $in: filters.departmentIds } } });
+		const department = await this.em.findOne(DepartmentEntity, dto.departmentId);
+		if (!department) {
+			throw new NotFoundException(`Department with ID ${dto.departmentId} not found`);
 		}
 
-		if (filters.responsibleIds?.length) {
-			qb.andWhere({ responsible: { id: { $in: filters.responsibleIds } } });
+		const responsible = await this.em.findOne(UserEntity, dto.responsibleId);
+		if (!responsible) {
+			throw new NotFoundException(`User with ID ${dto.responsibleId} not found`);
 		}
 
-		return qb.getResult();
+		const client = this.clientRepo.create({
+			company,
+			department,
+			responsible,
+			potential: dto.potential ?? null,
+		});
+
+		await this.em.persistAndFlush(client);
+		return client;
+	}
+
+	async update(id: ClientID, dto: ClientUpdateType): Promise<ClientEntity> {
+		const client = await this.findOne(id);
+
+		if (dto.companyId !== undefined) {
+			const company = await this.em.findOne(CompanyEntity, dto.companyId);
+			if (!company) {
+				throw new NotFoundException(`Company with ID ${dto.companyId} not found`);
+			}
+			client.company = company;
+		}
+
+		if (dto.departmentId !== undefined) {
+			const department = await this.em.findOne(DepartmentEntity, dto.departmentId);
+			if (!department) {
+				throw new NotFoundException(`Department with ID ${dto.departmentId} not found`);
+			}
+			client.department = department;
+		}
+
+		if (dto.responsibleId !== undefined) {
+			const responsible = await this.em.findOne(UserEntity, dto.responsibleId);
+			if (!responsible) {
+				throw new NotFoundException(`User with ID ${dto.responsibleId} not found`);
+			}
+			client.responsible = responsible;
+		}
+
+		if (dto.potential !== undefined) {
+			client.potential = dto.potential;
+		}
+
+		await this.em.persistAndFlush(client);
+		return client;
+	}
+
+	async delete(id: ClientID): Promise<boolean> {
+		const client = await this.clientRepo.findOne(id);
+		if (!client) {
+			return false;
+		}
+		await this.em.removeAndFlush(client);
+		return true;
 	}
 }

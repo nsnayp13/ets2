@@ -1,7 +1,8 @@
 import { Entity, OneToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { ClientAddressEntity } from './client-address.entity';
+import { AddressRepository } from './address.repository';
 
-@Entity({ schema: 'cstmr', tableName: 'address_data' })
+@Entity({ schema: 'cstmr', tableName: 'address_data', repository: () => AddressRepository })
 export class AddressEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: string;

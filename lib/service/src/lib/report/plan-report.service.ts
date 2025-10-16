@@ -1,13 +1,13 @@
-import { UserService } from '../user/user.service';
 import { Injectable } from '@nestjs/common';
 import { RealizationService } from '../realization/realization.service';
 import { GroupBy } from '../enums';
+import { UserRepository } from '../user/user.repository';
 
 @Injectable()
 export class PlanReportService {
 	constructor(
-		private userService: UserService,
 		private realService: RealizationService,
+		private userRepo: UserRepository,
 	) {}
 
 	private getDayOfYear(date: Date): number {
@@ -111,7 +111,7 @@ export class PlanReportService {
 			},
 		];
 
-		const users = await this.userService.getRepo().findAll({ populate: ['department'] });
+		const users = await this.userRepo.findAll({ populate: ['department'] });
 		const salesByAuthor = await this.realService.summary({
 			period: [new Date('2025-01-01'), new Date()],
 			groupBy: [GroupBy.AUTHOR],
@@ -123,7 +123,7 @@ export class PlanReportService {
 				// 	.getDepartmentList()
 				// 	.filter(d => i.ids.includes(d.id));
 				const departmentUsers = users.filter(
-					u => u.department && i.ids.includes(u.department.id),
+					u => u.section && i.ids.includes(u.section.id),
 				);
 
 				const sum = salesByAuthor

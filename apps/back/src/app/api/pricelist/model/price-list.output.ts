@@ -35,9 +35,9 @@ export class PriceListOutput {
 	// @Field(() => Int)
 	// partnerId?: number;
 	//
-	// /** @deprecated Нужноиспользовать dataloader если тип будет зависеть от контекста, например если не нужны поля из PartnerOutput */
-	// @Field(() => PartnerOutput, { nullable: true })
-	// partner?: PartnerOutput;
+	// /** @deprecated Нужноиспользовать dataloader если тип будет зависеть от контекста, например если не нужны поля из DepartmentOutput */
+	// @Field(() => DepartmentOutput, { nullable: true })
+	// partner?: DepartmentOutput;
 	//
 	// @Field(() => Int)
 	// type?: number;
@@ -72,6 +72,16 @@ export class PriceListOutput {
 
 	@Field(() => String, { nullable: true })
 	onecId?: string;
+
+	// FK поля для DataLoaders
+	@Field(() => Int, { nullable: true })
+	departmentId?: number;
+
+	@Field(() => Int, { nullable: true })
+	typeId?: number;
+
+	@Field(() => Int, { nullable: true })
+	multiplicitySaleTemplateId?: number;
 
 	// @Field(() => PriceListUploadOutput, { nullable: true })
 	// priceListUploadLast?: PriceListUploadOutput | null;

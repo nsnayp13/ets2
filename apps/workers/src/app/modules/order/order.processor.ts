@@ -51,7 +51,7 @@ export class OrderProcessor extends WorkerHost {
 				populate: [
 					'account.contractorDefault',
 					'account.clientAccount.client.company',
-					'account.clientAccount.client.responsible.department.userHead',
+					'account.clientAccount.client.responsible.section.userHead',
 					'items.offer.product.product1c',
 				],
 			},
@@ -61,7 +61,7 @@ export class OrderProcessor extends WorkerHost {
 		const responsible = order.account.clientAccount.client.responsible;
 		const company = order.account.clientAccount.client.company;
 		const totalSum = order.items.reduce((acc, item) => acc + item.price * item.qty, 0);
-		const headUser = responsible?.department?.userHead;
+		const headUser = responsible?.section?.userHead;
 
 		// receiverIds.add(5);
 		receiverIds.add(responsible.id);

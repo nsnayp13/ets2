@@ -1,16 +1,145 @@
 <!-- DatePicker с режимом просмотра 2 месяцев -->
-<div class="datepicker-container">
-	<p-datepicker
-		[(ngModel)]="selectedDate"
-		[numberOfMonths]="calendarConfig.numberOfMonths"
-		[showIcon]="calendarConfig.showIcon"
-		[showButtonBar]="calendarConfig.showButtonBar"
-		[showTime]="calendarConfig.showTime"
-		[showSeconds]="calendarConfig.showSeconds"
-		[hourFormat]="calendarConfig.hourFormat"
-		[placeholder]="calendarConfig.placeholder"
-		[dateFormat]="calendarConfig.dateFormat"
-	></p-datepicker>
-</div>
 
-<ui-dx-data-grid class="SmallTable" (dgInstance)="onDgInstance($event)"></ui-dx-data-grid>
+<ng-template #customTemplate>
+	<!-- Settings Button (показывается если включен календарь или состояния) -->
+	<p-button
+		*ngIf="showCalendar || (showStateManager && tableName)"
+		icon="pi pi-cog"
+		(click)="clickBtn($event)"
+		[text]="true"
+		[rounded]="false"
+		severity="primary"
+		[size]="'small'"
+		[label]="'Настройки'"
+		tooltipPosition="bottom"
+	></p-button>
+</ng-template>
+
+<!-- Calendar Popover -->
+<p-popover #popover [style]="{ width: '500px' }">
+	<div class="p-3 flex flex-col gap-3">
+		<!-- State Manager (если showStateManager = true) -->
+		<div *ngIf="showStateManager && tableName" class="state-manager">
+			<h6 class="m-0 mb-2">Сохраненные настройки</h6>
+			<div class="flex gap-2">
+				<p-select
+					[options]="states()"
+					[ngModel]="activeState()"
+					(ngModelChange)="activeState.set($event)"
+					(onChange)="applyState($event.value)"
+					placeholder="Выбрать настройку"
+					optionLabel="name"
+					[size]="'small'"
+					class="flex-1"
+				>
+					<ng-template #item let-option>
+						<div class="flex justify-content-between align-items-center w-full">
+							<div class="flex flex-row justify-between w-full">
+								<div>{{ option.name }}</div>
+								<div class="text-sm bg-red-200 rounded px-2">
+									{{ getPeriodLabel(option.dateSuggestType) }}
+								</div>
+							</div>
+						</div>
+					</ng-template>
+					<ng-template #selectedItem let-option>
+						<div class="flex justify-content-between align-items-center w-full">
+							<div class="flex flex-row content-between">
+								<div>{{ option.name }}</div>
+								<div>{{ getPeriodLabel(option.dateSuggestType) }}</div>
+							</div>
+						</div>
+					</ng-template>
+				</p-select>
+				<p-button
+					icon="pi pi-trash"
+					[size]="'small'"
+					severity="danger"
+					[outlined]="true"
+					pTooltip="Удалить выбранную настройку"
+					[disabled]="!activeState()"
+					(onClick)="deleteState(activeState()!)"
+				/>
+			</div>
+		</div>
+
+		<h5 class="m-0">Выберите период</h5>
+
+		<!-- Period Buttons -->
+		<div class="flex flex-row gap-2 flex-wrap">
+			@for (period of periodOptions; track period.type) {
+				<button
+					[class]="
+						selectedPeriodType() === period.type ? 'u-soft u-soft--active' : 'u-soft'
+					"
+					(click)="selectPeriod(period.type)"
+				>
+					{{ period.label }}
+				</button>
+			}
+		</div>
+
+		<!-- Date Range Picker -->
+		<p-datepicker
+			[(ngModel)]="dateRange"
+			[numberOfMonths]="calendarConfig.numberOfMonths"
+			[defaultDate]="calendarConfig.defaultDate"
+			[showIcon]="false"
+			[showSeconds]="calendarConfig.showSeconds"
+			[hourFormat]="calendarConfig.hourFormat"
+			[placeholder]="calendarConfig.placeholder"
+			[dateFormat]="calendarConfig.dateFormat"
+			[firstDayOfWeek]="1"
+			[inline]="true"
+			[size]="'small'"
+			selectionMode="range"
+			(onSelect)="onCustomDateSelect($event)"
+			class="calendar-theme-compact"
+		></p-datepicker>
+
+		<!-- Save State Section -->
+		<div *ngIf="tableName" class="border-t pt-3 mt-3">
+			<p class="text-sm text-gray-600 mb-2">
+				Вы можете отфильтровать, отсортировать, сгруппировать таблицу и сохранить ее
+				состояние
+			</p>
+			<div class="flex flex-col gap-2">
+				<div class="flex gap-2">
+					<input
+						type="text"
+						pInputText
+						[ngModel]="newStateName()"
+						(ngModelChange)="newStateName.set($event)"
+						placeholder="Введите название настройки"
+						class="flex-1"
+						size="small"
+						pSize="small"
+						(keyup.enter)="saveCurrentState(newStateName(), newStateShared())"
+					/>
+					<p-button
+						icon="pi pi-save"
+						[size]="'small'"
+						pTooltip="Сохранить настройку"
+						(onClick)="saveCurrentState(newStateName(), newStateShared())"
+						[disabled]="!newStateName().trim()"
+					/>
+				</div>
+				<div class="flex align-items-center gap-2">
+					<p-checkbox
+						[ngModel]="newStateShared()"
+						(ngModelChange)="newStateShared.set($event)"
+						[binary]="true"
+						inputId="shared-checkbox"
+					/>
+					<label for="shared-checkbox" class="text-sm">Сделать доступной всем</label>
+				</div>
+			</div>
+		</div>
+	</div>
+</p-popover>
+
+<ui-dx-data-grid
+	[id]="dxId"
+	class="SmallTable"
+	(dgInstance)="onDgInstance($event)"
+></ui-dx-data-grid>

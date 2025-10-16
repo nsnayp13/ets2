@@ -59,6 +59,7 @@ import { PriceListService } from './pricelist/price-list.service';
 import { PricelistOdataService } from './odata/pricelist-odata.service';
 import { CatalogLevelService } from './catalog/catalog-level.service';
 import { ChatGptService } from './chatgpt/chatgpt.service';
+import { UserTableFilterService } from './user-table-filter/user-table-filter.service';
 
 import { DataPreloaderService } from './graphql/data-preloader.service';
 import { EnvConfigModule } from '@ets/config';
@@ -118,6 +119,7 @@ import { OneSDocumentStreamService } from './odata/one-s-document-stream.service
 		ClientStatService,
 		CatalogLevelService,
 		ChatGptService,
+		UserTableFilterService,
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,
@@ -179,6 +181,7 @@ import { OneSDocumentStreamService } from './odata/one-s-document-stream.service
 		ClientStatService,
 		CatalogLevelService,
 		ChatGptService,
+		UserTableFilterService,
 		YadirectService,
 		BitrixService,
 		// OData Services

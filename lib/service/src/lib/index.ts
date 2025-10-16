@@ -264,6 +264,9 @@ export * from './user-ext/user-ext.interface';
 // Utils
 export * from './utils/period.service';
 
+// User Table Filter
+export * from './user-table-filter';
+
 // Interfaces - moved to respective domain folders
 
 // Service Module

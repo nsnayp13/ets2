@@ -79,6 +79,7 @@ import { FKDataLoader } from './api/loaders/universal.loader';
 import { PriceListOutputMapper } from './api/pricelist/price-list-output.mapper';
 import { PriceTypeOutputMapper } from './api/pricelist/mappers/price-type-output.mapper';
 import { MultiplicitySaleTemplateOutputMapper } from './api/pricelist/mappers/multiplicity-sale-template-output.mapper';
+import { UserTableFilterResolver } from './api/user-table-filter/user-table-filter.resolver';
 
 @Module({
 	imports: [
@@ -227,6 +228,7 @@ import { MultiplicitySaleTemplateOutputMapper } from './api/pricelist/mappers/mu
 		PriceListOutputMapper,
 		PriceTypeOutputMapper,
 		MultiplicitySaleTemplateOutputMapper,
+		UserTableFilterResolver,
 	],
 })
 export class AppModule implements NestModule {

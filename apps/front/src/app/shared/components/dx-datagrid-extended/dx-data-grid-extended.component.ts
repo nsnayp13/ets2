@@ -1,27 +1,130 @@
-import { Component, EventEmitter, Output, ChangeDetectionStrategy } from '@angular/core';
+import {
+	Component,
+	EventEmitter,
+	Output,
+	Input,
+	ChangeDetectionStrategy,
+	ViewChild,
+	TemplateRef,
+	Injector,
+	ViewContainerRef,
+	signal,
+	inject,
+	OnInit,
+	effect,
+} from '@angular/core';
 import { DxDataGridComponent } from '@ui/components/dx-datagrid';
 import { DatePicker } from 'primeng/datepicker';
+import { Popover } from 'primeng/popover';
+import { Button } from 'primeng/button';
+import { Tooltip } from 'primeng/tooltip';
 import { FormsModule } from '@angular/forms';
-
+import { TableStateService } from './services/table-state.service';
+import { TableState, SaveTableStateInput } from './models/table-state.interface';
+import { PERIOD_OPTIONS, PeriodOption, Period } from '@ets/types';
+import { periodToDate } from '@ets/types';
+import { CommonModule } from '@angular/common';
+import { Select } from 'primeng/select';
+import { InputText } from 'primeng/inputtext';
+import { Checkbox } from 'primeng/checkbox';
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
 @Component({
 	selector: 'ets-dx-data-grid-extended',
 	templateUrl: './dx-data-grid-extended.component.html',
 	styleUrls: ['./dx-data-grid-extended.component.scss'],
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [DxDataGridComponent, DatePicker, FormsModule],
+	imports: [
+		CommonModule,
+		DxDataGridComponent,
+		DatePicker,
+		Popover,
+		Button,
+		Tooltip,
+		FormsModule,
+		Select,
+		InputText,
+		Checkbox,
+	],
+	host: {
+		class: 'calendar-theme-compact',
+	},
 })
 /** Это чистая обертка расширенная, с календарем, сохраненными настройкми. Таблица из админки в общем. Если нужна просто таблица то это ui-dx-data-grid*/
-export class DxDataGridExtendedComponent {
+export class DxDataGridExtendedComponent implements OnInit {
+	dxId: string = this.generateUniqueId();
+
+	private stateService = inject(TableStateService);
+	private dxInstance: Any = null;
+
+	constructor(private injector: Injector) {
+		// Инициализируем период по умолчанию
+		effect(() => {
+			const periodType = this.selectedPeriodType();
+			if (periodType) {
+				const dates = periodToDate(periodType);
+				this.selectedDates.set(dates);
+				this.periodChange.emit(dates);
+			}
+		});
+
+		// Синхронизируем dateRange с selectedDates
+		effect(() => {
+			const dates = this.selectedDates();
+			if (dates) {
+				this.dateRange = dates;
+			}
+		});
+	}
+
+	ngOnInit(): void {
+		// Загружаем состояния если указано имя таблицы
+		if (this.tableName) {
+			this.loadStates();
+		}
+
+		// Инициализируем период по умолчанию
+		this.selectPeriod(Period.TODAY);
+	}
+
+	// === INPUTS ===
+	@Input() showCalendar = false; // показывать календарь/период
+	@Input() showStateManager = true; // показывать управление стейтами
+	@Input() tableName?: string; // ключ таблицы для сохранения стейтов
+	@Input() keyExpr = 'id'; // ключевое поле для таблицы
+	@Input() set initialStateId(id: number | undefined) {
+		if (id && this.tableName) {
+			this.loadAndApplyState(id);
+		}
+	}
+
+	// === OUTPUTS ===
 	@Output() dgInstance = new EventEmitter<CustomEvent>();
+	@Output() periodChange = new EventEmitter<[Date, Date] | null>(); // изменение периода
+	@Output() stateChange = new EventEmitter<TableState | null>(); // изменение стейта
+
+	// === PERIOD STATE ===
+	periodOptions: PeriodOption[] = PERIOD_OPTIONS;
+	selectedPeriodType = signal<Period | null>(Period.TODAY);
+	selectedDates = signal<[Date, Date] | null>(null);
+
+	// === TABLE STATE ===
+	states = signal<TableState[]>([]);
+	activeState = signal<TableState | null>(null);
+	newStateName = signal<string>('');
+	newStateShared = signal<boolean>(false);
 
 	// Свойства для DatePicker
-	selectedDate: Date | null = null;
 	dateRange: Date[] | null = null;
+
+	@ViewChild('customTemplate', { static: false }) customTemplate!: TemplateRef<Any>;
+	@ViewChild('popover', { static: false }) popover!: Popover;
 
 	// Настройки календаря
 	calendarConfig = {
 		numberOfMonths: 2,
+		defaultDate: new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1), // Показываем предыдущий месяц первым
 		showIcon: true,
 		showButtonBar: true,
 		showTime: false,
@@ -29,11 +132,206 @@ export class DxDataGridExtendedComponent {
 		hourFormat: '24' as const,
 		dateFormat: 'dd.mm.yy',
 		placeholder: 'Выберите дату',
-		locale: 'ru',
 	};
 
-	onDgInstance(event: Event): void {
+	// === PERIOD METHODS ===
+	/**
+	 * Выбрать предустановленный период
+	 */
+	selectPeriod(type: Period): void {
+		this.selectedPeriodType.set(type);
+		const dates = periodToDate(type);
+		this.selectedDates.set(dates);
+		this.periodChange.emit(dates);
+	}
+
+	/**
+	 * Открыть календарь для ручного выбора
+	 */
+	openCalendar(event: Event): void {
+		this.popover.toggle(event);
+	}
+
+	/**
+	 * Обработка ручного выбора дат в календаре
+	 */
+	onCustomDateSelect(event: Any): void {
+		// PrimeNG DatePicker в режиме range возвращает массив дат
+		const dates = Array.isArray(event) ? event : [event];
+
+		if (dates && dates.length >= 2) {
+			const selectedDates: [Date, Date] = [dates[0], dates[1]];
+			this.selectedDates.set(selectedDates);
+			// При ручном выборе дат сбрасываем выбранный период
+			this.selectedPeriodType.set(null);
+			this.periodChange.emit(selectedDates);
+			this.popover.hide();
+		} else if (dates && dates.length === 1) {
+			// Если выбрана только одна дата, тоже сбрасываем период
+			this.selectedPeriodType.set(null);
+		}
+	}
+
+	// === STATE METHODS ===
+	/**
+	 * Загрузить все состояния для таблицы
+	 */
+	private loadStates(): void {
+		if (!this.tableName) return;
+
+		this.stateService.getStates({ tableName: this.tableName }).subscribe(states => {
+			this.states.set(states);
+		});
+	}
+
+	/**
+	 * Загрузить и применить конкретное состояние
+	 */
+	private loadAndApplyState(stateId: number): void {
+		const state = this.states().find(s => s.id === stateId);
+		if (state) {
+			this.applyState(state);
+		}
+	}
+
+	/**
+	 * Применить состояние к таблице
+	 */
+	applyState(state: TableState): void {
+		// Применяем состояние DevExtreme
+		if (this.dxInstance) {
+			const parsedState = JSON.parse(state.dxState);
+			this.dxInstance.state(parsedState);
+		}
+
+		// Применяем период если есть
+		if (state.dateSuggestType) {
+			this.selectPeriod(state.dateSuggestType);
+		}
+
+		this.activeState.set(state);
+		this.stateChange.emit(state);
+	}
+
+	/**
+	 * Сохранить текущее состояние таблицы
+	 */
+	saveCurrentState(name: string, shared = false): void {
+		if (!this.tableName || !name.trim()) return;
+
+		// Получаем текущее состояние DevExtreme
+		const dxState = this.dxInstance?.state() || {};
+
+		const input: SaveTableStateInput = {
+			tableName: this.tableName,
+			name: name.trim(),
+			dxState: JSON.stringify(dxState),
+			dateSuggestType: this.selectedPeriodType() || null,
+			shared,
+		};
+
+		this.stateService.saveState(input).subscribe(newState => {
+			this.states.update(states => [...states, newState]);
+			this.activeState.set(newState);
+			this.stateChange.emit(newState);
+			this.newStateName.set('');
+			this.newStateShared.set(false);
+		});
+	}
+
+	/**
+	 * Удалить состояние
+	 */
+	deleteState(state: TableState): void {
+		if (!this.tableName) return;
+
+		this.stateService.deleteState(state.id, this.tableName).subscribe(() => {
+			this.states.update(states => states.filter(s => s.id !== state.id));
+			if (this.activeState()?.id === state.id) {
+				this.activeState.set(null);
+				this.stateChange.emit(null);
+			}
+		});
+	}
+
+	onDgInstance(event: Any): void {
 		const customEvent = event as CustomEvent;
+		this.dxInstance = customEvent.detail.component; // Сохраняем instance
 		this.dgInstance.emit(customEvent);
+
+		setTimeout(() => {
+			const componentElement = document.getElementById(this.dxId);
+			const toolbarAfter = componentElement?.querySelector('.dx-toolbar-after');
+			if (toolbarAfter) {
+				// Очищаем предыдущие кастомные элементы
+				const existingContainers = toolbarAfter.querySelectorAll(
+					'.custom-toolbar-template',
+				);
+				existingContainers.forEach(container => {
+					const viewRef = (container as Any)._viewRef;
+					if (viewRef) {
+						viewRef.destroy();
+					}
+					container.remove();
+				});
+
+				// Создаем контейнер для шаблона
+				const container = document.createElement('div');
+				container.className = 'custom-toolbar-template';
+				toolbarAfter.appendChild(container);
+				const viewContainerRef = this.createViewContainerForElement(container);
+				const viewRef = viewContainerRef.createEmbeddedView(this.customTemplate);
+				// Запускаем change detection
+				viewRef.detectChanges();
+				// Перемещаем созданные элементы внутрь контейнера
+				const rootNodes = viewRef.rootNodes;
+				rootNodes.forEach(node => {
+					if (node.nodeType === Node.ELEMENT_NODE) {
+						container.appendChild(node);
+					}
+				});
+
+				// Сохраняем ссылку
+				(container as Any)._viewRef = viewRef;
+			}
+		}, 500);
+
+		// Передаем в option()
+		//const customElement = this.createCustomToolbarElement();
+
+		// Передаем в option()
+		// event.detail.component.option('toolbar', {
+		// 	items: [
+		// 		{
+		// 			location: 'after',
+		// 			template: this.customTemplate,
+		// 		},
+		// 	],
+		// });
+	}
+
+	private createViewContainerForElement(element: HTMLElement): ViewContainerRef {
+		const viewContainerRef = this.injector.get(ViewContainerRef);
+		(viewContainerRef as Any)._element = element;
+		return viewContainerRef;
+	}
+
+	clickBtn(event: Event) {
+		this.popover.toggle(event);
+	}
+
+	/**
+	 * Получить label периода по его типу
+	 */
+	getPeriodLabel(periodType: Period | string | null | undefined): string {
+		if (!periodType) return '';
+		// Преобразуем строку в enum если нужно
+		const periodEnum = typeof periodType === 'string' ? (periodType as Period) : periodType;
+		const option = this.periodOptions.find(opt => opt.type === periodEnum);
+		return option?.label || '';
+	}
+
+	private generateUniqueId(): string {
+		return 'dx-grid-' + Math.random().toString(36).substr(2, 9) + '-' + Date.now();
 	}
 }

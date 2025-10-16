@@ -317,6 +317,28 @@ export class PricelistLayoutComponent implements OnInit {
 		// Дефолтные настройки уже применены в DxDatagridComponent
 		// Здесь добавляем только специфичные для этого компонента настройки
 		setTimeout(() => {
+			// event.detail.component.option('toolbar', {
+			// 	items: [
+			// 		{
+			// 			location: 'after',
+			// 			widget: 'dxButton',
+			// 			name: 'test',
+			// 			options: {
+			// 				name: 'test',
+			// 				text: 'Новая кнопка',
+			// 				onClick: function () {
+			// 					// Действие при нажатии
+			// 				},
+			// 			},
+			// 		},
+			// 		'columnChooserButton',
+			// 		'searchPanel',
+			// 		'groupPanel',
+			// 		'exportButton',
+			// 	],
+			// });
+			// event.detail.component.repaint();
+
 			event.detail.component.option({
 				summary: {
 					totalItems: [
@@ -380,7 +402,9 @@ export class PricelistLayoutComponent implements OnInit {
 					},
 				],
 				dataSource: this.pricelistData$.value,
+
 				onCellPrepared: (cell: Any) => {
+					//console.log(cell);
 					if (cell.rowType === 'data' && cell.column?.cellTpl) {
 						if (cell.column?.cellTpl) {
 							const container = cell.cellElement;

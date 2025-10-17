@@ -1,5 +1,5 @@
 import { ObjectType, Field, Int } from '@nestjs/graphql';
-import { Period } from '@ets/types';
+import { Period } from '@ets/types/period';
 import '../../period/period.graphql';
 
 @ObjectType()

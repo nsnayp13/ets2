@@ -1,16 +1,10 @@
-/**
- * Периоды времени (чистый TS, без зависимостей от NestJS)
- */
 export enum Period {
-    // Существующие значения из бэкенда (НЕ ИЗМЕНЯТЬ!)
     LAST_24H = 'LAST_24H',
     TODAY = 'TODAY',
     YESTERDAY = 'YESTERDAY',
     THIS_MONTH = 'THIS_MONTH',
     PREV_MONTH = 'PREV_MONTH',
     THIS_YEAR = 'THIS_YEAR',
-
-    // Новые значения для фронтенда
     THIS_WEEK = 'THIS_WEEK',
     PREV_WEEK = 'PREV_WEEK',
     PREV_YEAR = 'PREV_YEAR',

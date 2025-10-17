@@ -8,13 +8,13 @@ import {
 	RoleEntity,
 	UserTgEntity,
 	PeriodService,
-	Period,
 	ClientResponsibleMonthHistoryService,
 	PlanReportService,
 	RealizationService,
 	DepartmentService,
 	UserRepository,
 } from '@ets/service';
+import { Period } from '@ets/types/period';
 
 export type TelegrafContext = Scenes.SceneContext;
 

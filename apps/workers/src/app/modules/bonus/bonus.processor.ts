@@ -7,12 +7,11 @@ import {
 	BonusCalculationService,
 	LoyaltyEntity,
 	LoyaltyRewardEntity,
-	LoyaltyService,
-	Period,
 	PeriodService,
 	RealizationEntity,
 	RealizationService,
 } from '@ets/service';
+import { Period } from '@ets/types/period';
 
 @Processor(BULL_QUEUES.LOYALTY)
 export class BonusProcessor extends WorkerHost {
@@ -20,7 +19,7 @@ export class BonusProcessor extends WorkerHost {
 
 	constructor(
 		private em: EntityManager,
-		private loyaltyService: LoyaltyService,
+
 		private realizationService: RealizationService,
 		private bonusCalculationService: BonusCalculationService,
 		private periodService: PeriodService,

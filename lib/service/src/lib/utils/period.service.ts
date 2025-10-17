@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Period } from '@ets/types';
-import { periodToDate } from '@ets/types';
+import { periodToDate, Period } from '@ets/types/period';
 
 @Injectable()
 export class PeriodService {

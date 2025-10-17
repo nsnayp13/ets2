@@ -1,5 +1,5 @@
 import { registerEnumType } from '@nestjs/graphql';
-import { Period } from '@ets/types';
+import { Period } from '@ets/types/period';
 
 // Регистрируем enum для GraphQL (только для бэкенда)
 registerEnumType(Period, {

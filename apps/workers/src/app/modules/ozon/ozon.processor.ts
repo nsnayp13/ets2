@@ -5,11 +5,11 @@ import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager, raw } from '@mikro-orm/postgresql';
 import {
 	BonusCalculationService,
-	Period,
 	PeriodService,
 	RealizationEntity,
 	RealizationService,
 } from '@ets/service';
+import { Period } from '@ets/types/period';
 
 @Processor(BULL_QUEUES.OZON)
 export class OzonProcessor extends WorkerHost {

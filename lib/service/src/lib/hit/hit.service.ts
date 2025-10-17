@@ -4,7 +4,7 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { HitEntity } from './hit.entity';
 import { HitQb } from './hit.qb';
 import { AccountEntity } from '../account/account.entity';
-import { Period } from '@ets/types';
+import { Period } from '@ets/types/period';
 import { HitOffer } from './hit-offer.entity';
 import { OfferCalculatedInterface } from '../offer/offer-calculated.interface';
 import { OfferEntity } from '../offer/offer.entity';

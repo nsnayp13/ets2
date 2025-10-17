@@ -1,4 +1,4 @@
-import { Period } from '@ets/types';
+import { Period } from '@ets/types/period';
 
 /**
  * @description Поиск по `HitEntity`

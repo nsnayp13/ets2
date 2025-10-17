@@ -24,7 +24,9 @@
 			"@ets/dto": ["lib/dto/src/index.ts"],
 			"@ets/migrations": ["lib/migrations/src/index.ts"],
 			"@ets/service": ["lib/service/src/index.ts"],
+      "@ets/types/period": ["lib/types/src/lib/period/index.ts"],
 			"@ets/types": ["lib/types/src/index.ts"],
+
 			"@form/*": ["apps/front/src/app/shared/form/*"],
 			"@src/*": ["apps/front/src/*"],
 			"@common/*": ["apps/common/*"],

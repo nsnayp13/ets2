@@ -19,6 +19,11 @@
       "factory": "./src/generators/comp-dx-grid/generator",
       "schema": "./src/generators/comp-dx-grid/schema.json",
       "description": "comp-dx-grid generator"
+    },
+    "graphql-entity": {
+      "factory": "./src/generators/graphql-entity/generator",
+      "schema": "./src/generators/graphql-entity/schema.json",
+      "description": "Generate full GraphQL entity structure (Entity, Types, Repository, Service, Resolver, Output, Inputs, Mapper)"
     }
   }
 }

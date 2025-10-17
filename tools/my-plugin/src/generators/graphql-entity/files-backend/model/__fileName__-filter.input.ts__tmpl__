@@ -1,0 +1,28 @@
+import { <%= className %>FilterType, <%= className %>ID } from '@ets/service';
+import { InputType, Field, Int } from '@nestjs/graphql';
+import { IsNumber, IsOptional, IsArray } from 'class-validator';
+
+/**
+ * <%= className %> Filter Input
+ * 
+ * @description GraphQL InputType для фильтрации <%= className %>.
+ * ВСЕ поля опциональны.
+ * Валидаторы для каждого поля.
+ * Имплементирует <%= className %>FilterType из lib/service.
+ */
+@InputType()
+export class <%= className %>FilterInput implements <%= className %>FilterType {
+	@Field(() => [Int], { nullable: true, description: 'Filter by <%= className %> IDs' })
+	@IsOptional()
+	@IsArray()
+	@IsNumber({}, { each: true })
+	ids?: <%= className %>ID[];
+
+	// TODO: Добавьте поля фильтра здесь
+	// Пример:
+	// @Field(() => String, { nullable: true, description: 'Filter by name' })
+	// @IsOptional()
+	// @IsString()
+	// name?: string;
+}
+

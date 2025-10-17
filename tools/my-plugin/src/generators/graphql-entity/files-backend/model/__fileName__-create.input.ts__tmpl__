@@ -1,0 +1,31 @@
+import { Field, InputType } from '@nestjs/graphql';
+import { <%= className %>CreateType } from '@ets/service';
+import { IsString, IsOptional } from 'class-validator';
+
+/**
+ * <%= className %> Create Input
+ * 
+ * @description GraphQL InputType для создания <%= className %>.
+ * Имплементирует <%= className %>CreateType из lib/service.
+ * Все поля валидируются через class-validator.
+ */
+@InputType()
+export class <%= className %>CreateInput implements <%= className %>CreateType {
+	@Field({ nullable: true })
+	@IsOptional()
+	@IsString()
+	name?: string;
+
+	// TODO: Добавьте поля для создания здесь с валидаторами
+	// Пример:
+	// @Field({ nullable: true })
+	// @IsOptional()
+	// @IsString()
+	// description?: string;
+	//
+	// @Field(() => Int, { nullable: true })
+	// @IsOptional()
+	// @IsInt()
+	// otherId?: number;
+}
+

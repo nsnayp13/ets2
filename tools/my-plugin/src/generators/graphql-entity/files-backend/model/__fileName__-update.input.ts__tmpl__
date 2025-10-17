@@ -1,0 +1,35 @@
+import { Field, Int, InputType } from '@nestjs/graphql';
+import { <%= className %>UpdateType } from '@ets/service';
+import { IsString, IsInt, IsOptional } from 'class-validator';
+
+/**
+ * <%= className %> Update Input
+ * 
+ * @description GraphQL InputType для обновления <%= className %>.
+ * Имплементирует <%= className %>UpdateType из lib/service.
+ * Все поля валидируются через class-validator.
+ */
+@InputType()
+export class <%= className %>UpdateInput implements <%= className %>UpdateType {
+	@Field(() => Int)
+	@IsInt()
+	id: number;
+
+	@Field({ nullable: true })
+	@IsOptional()
+	@IsString()
+	name?: string;
+
+	// TODO: Добавьте поля для обновления здесь с валидаторами
+	// Пример:
+	// @Field({ nullable: true })
+	// @IsOptional()
+	// @IsString()
+	// description?: string;
+	//
+	// @Field(() => Int, { nullable: true })
+	// @IsOptional()
+	// @IsInt()
+	// otherId?: number;
+}
+

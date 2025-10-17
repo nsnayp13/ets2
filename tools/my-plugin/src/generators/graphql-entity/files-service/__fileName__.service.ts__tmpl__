@@ -1,0 +1,82 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { EntityManager } from '@mikro-orm/postgresql';
+import { <%= className %>CreateType, <%= className %>UpdateType, <%= className %>ID } from './<%= fileName %>.types';
+import { <%= className %>Entity } from './<%= fileName %>.entity';
+import { <%= className %>Repository } from './<%= fileName %>.repository';
+
+/**
+ * <%= className %> Service
+ * 
+ * @description Оркестратор бизнес-логики для <%= className %>.
+ * Использует Repository для запросов к БД.
+ * НЕ знает о GraphQL (Input/Output типах).
+ * Работает ТОЛЬКО с Entity и Types из lib/service.
+ */
+@Injectable()
+export class <%= className %>Service {
+	constructor(
+		private readonly em: EntityManager,
+		private readonly <%= propertyName %>Repo: <%= className %>Repository,
+	) {}
+
+	/**
+	 * Создание нового <%= className %>
+	 * 
+	 * @param data - Данные для создания типа <%= className %>CreateType
+	 * @returns Promise<<%= className %>Entity> - Созданная сущность
+	 */
+	async create(data: <%= className %>CreateType): Promise<<%= className %>Entity> {
+		const entity = this.em.create(<%= className %>Entity, {
+			name: data.name,
+			dateCreate: new Date(),
+			// TODO: Добавьте маппинг полей
+		});
+
+		await this.em.persistAndFlush(entity);
+		return entity;
+	}
+
+	/**
+	 * Обновление существующего <%= className %>
+	 * 
+	 * @param id - ID сущности
+	 * @param data - Данные для обновления типа <%= className %>UpdateType
+	 * @returns Promise<<%= className %>Entity> - Обновленная сущность
+	 */
+	async update(id: <%= className %>ID, data: <%= className %>UpdateType): Promise<<%= className %>Entity> {
+		const entity = await this.em.findOne(<%= className %>Entity, { id });
+
+		if (!entity) {
+			throw new NotFoundException(`<%= className %> with ID ${id} not found`);
+		}
+
+		if (data.name !== undefined) {
+			entity.name = data.name;
+		}
+
+		// TODO: Добавьте обновление полей
+
+		await this.em.flush();
+		return entity;
+	}
+
+	/**
+	 * Удаление <%= className %>
+	 * 
+	 * @param id - ID сущности для удаления
+	 * @returns Promise<boolean> - Результат операции
+	 */
+	async delete(id: <%= className %>ID): Promise<boolean> {
+		const entity = await this.em.findOne(<%= className %>Entity, { id });
+
+		if (!entity) {
+			throw new NotFoundException(`<%= className %> with ID ${id} not found`);
+		}
+
+		await this.em.removeAndFlush(entity);
+		return true;
+	}
+
+	// TODO: Добавьте дополнительные бизнес-методы здесь
+}
+

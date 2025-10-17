@@ -1,0 +1,23 @@
+import { Entity, PrimaryKey, Property } from '@mikro-orm/core';
+import { <%= className %>Repository } from './<%= fileName %>.repository';
+
+@Entity({ schema: 'mngr', tableName: '<%= fileName %>', repository: () => <%= className %>Repository })
+export class <%= className %>Entity {
+	@PrimaryKey()
+	id!: number;
+
+	@Property({ length: 255, nullable: true })
+	name?: string | null;
+
+	@Property({ nullable: false, default: 'now()' })
+	dateCreate: Date = new Date();
+
+	// TODO: Добавьте свои поля здесь
+	// Пример:
+	// @Property({ length: 100, nullable: true })
+	// description?: string | null;
+	//
+	// @ManyToOne({ entity: () => OtherEntity, nullable: true, fieldName: 'other_id' })
+	// other?: OtherEntity | null;
+}
+

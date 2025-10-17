@@ -1,0 +1,23 @@
+/**
+ * <%= className %> API Module Exports
+ * 
+ * Централизованный экспорт всех файлов API модуля <%= className %>
+ */
+
+// Resolver
+export * from './<%= fileName %>.resolver';
+
+// Output
+export * from './model/<%= fileName %>.output';
+
+// Inputs
+export * from './model/<%= fileName %>-filter.input';
+export * from './model/<%= fileName %>-create.input';
+export * from './model/<%= fileName %>-update.input';
+
+// Mapper
+export * from './mappers/<%= fileName %>-output.mapper';
+
+// TODO: Добавьте экспорты DataLoaders здесь когда создадите
+// export * from './loaders/<%= fileName %>-something.loader';
+

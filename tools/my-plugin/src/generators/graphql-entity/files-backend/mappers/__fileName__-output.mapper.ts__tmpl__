@@ -1,0 +1,35 @@
+import { Injectable } from '@nestjs/common';
+import { <%= className %>Entity } from '@ets/service';
+import { <%= className %>Output } from '../model/<%= fileName %>.output';
+
+/**
+ * <%= className %> Output Mapper
+ *
+ * @description Синхронный маппер для преобразования <%= className %>Entity в <%= className %>Output.
+ * НЕ выполняет запросов к БД.
+ * FK связи преобразуются в ID для последующего разрешения через @ResolveField.
+ */
+@Injectable()
+export class <%= className %>OutputMapper {
+	/**
+	 * Преобразование Entity в Output модель
+	 *
+	 * @param entity - <%= className %>Entity с полными данными из lib/service
+	 * @returns <%= className %>Output - GraphQL Output модель только с простыми данными
+	 */
+	entityToOutput(entity: <%= className %>Entity): <%= className %>Output {
+		const output = new <%= className %>Output();
+
+		output.id = entity.id;
+		output.name = entity.name || undefined;
+		output.dateCreate = entity.dateCreate;
+
+		// TODO: Добавьте маппинг полей здесь
+		// Пример:
+		// output.description = entity.description || undefined;
+		// output.otherId = entity.other?.id || undefined;
+
+		return output;
+	}
+}
+

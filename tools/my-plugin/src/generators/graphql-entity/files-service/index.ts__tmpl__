@@ -1,0 +1,18 @@
+/**
+ * <%= className %> Module Exports
+ * 
+ * Централизованный экспорт всех файлов модуля <%= className %>
+ */
+
+// Entity
+export * from './<%= fileName %>.entity';
+
+// Types
+export * from './<%= fileName %>.types';
+
+// Repository
+export * from './<%= fileName %>.repository';
+
+// Service
+export * from './<%= fileName %>.service';
+

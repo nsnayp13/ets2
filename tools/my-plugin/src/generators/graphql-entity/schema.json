@@ -1,0 +1,19 @@
+{
+	"$schema": "https://json-schema.org/schema",
+	"$id": "GraphqlEntity",
+	"title": "GraphQL Entity Generator",
+	"type": "object",
+	"properties": {
+		"name": {
+			"type": "string",
+			"description": "Имя сущности (например: product, client, order)",
+			"$default": {
+				"$source": "argv",
+				"index": 0
+			},
+			"x-prompt": "Введите имя сущности (например: product, client)"
+		}
+	},
+	"required": ["name"]
+}
+

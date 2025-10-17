@@ -1,0 +1,30 @@
+import { <%= className %>ID } from '@ets/service';
+import { Field, Int, ObjectType } from '@nestjs/graphql';
+
+/**
+ * <%= className %> Output
+ * 
+ * @description GraphQL ObjectType модель для возврата данных клиенту.
+ * Содержит ТОЛЬКО примитивы и ID полей (без вложенных объектов).
+ * FK связи преобразуются в ID поля и разрешаются через @ResolveField в резолвере.
+ */
+@ObjectType()
+export class <%= className %>Output {
+	@Field(() => Int)
+	id: <%= className %>ID;
+
+	@Field({ nullable: true })
+	name?: string;
+
+	@Field({ nullable: false })
+	dateCreate: Date;
+
+	// TODO: Добавьте поля Output здесь
+	// Пример:
+	// @Field({ nullable: true })
+	// description?: string;
+	//
+	// @Field(() => Int, { nullable: true })
+	// otherId?: number;
+}
+

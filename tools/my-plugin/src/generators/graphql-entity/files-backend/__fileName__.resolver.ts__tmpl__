@@ -1,0 +1,98 @@
+import { Query, Resolver, Args, Int, Mutation } from '@nestjs/graphql';
+import { <%= className %>Entity, <%= className %>ID, <%= className %>Repository, <%= className %>Service } from '@ets/service';
+import { <%= className %>Output } from './model/<%= fileName %>.output';
+import { <%= className %>FilterInput } from './model/<%= fileName %>-filter.input';
+import { <%= className %>CreateInput } from './model/<%= fileName %>-create.input';
+import { <%= className %>UpdateInput } from './model/<%= fileName %>-update.input';
+import { <%= className %>OutputMapper } from './mappers/<%= fileName %>-output.mapper';
+
+/**
+ * <%= className %> Resolver - Резолвер для работы с <%= className %>
+ *
+ * @description GraphQL резолвер для управления <%= className %>. Следует архитектурным принципам:
+ * - Output модель не содержит связей, только простые данные
+ * - ResolveField всегда Parent имеет тип основной модели Output
+ * - ResolveField всегда запрашивает даталоадер, который ищет entity, и обязательно мапит их в другой Output
+ * - Все функции должны быть типизированы
+ * - Все Input должны иметь валидаторы и иметь соответствующий тип в lib/service
+ */
+@Resolver(() => <%= className %>Output)
+export class <%= className %>Resolver {
+	constructor(
+		private readonly <%= propertyName %>Service: <%= className %>Service,
+		private readonly <%= propertyName %>Repo: <%= className %>Repository,
+		private readonly <%= propertyName %>OutputMapper: <%= className %>OutputMapper,
+	) {}
+
+	/**
+	 * Получение списка <%= className %> с фильтрацией
+	 *
+	 * @param filter - Опциональный фильтр типа <%= className %>FilterInput
+	 * @returns Promise<<%= className %>Output[]> - Массив Output моделей
+	 */
+	@Query(() => [<%= className %>Output])
+	async <%= propertyName %>s(
+		@Args('filter', { type: () => <%= className %>FilterInput, nullable: true }) filter?: <%= className %>FilterInput,
+	): Promise<<%= className %>Output[]> {
+		const entities = await this.<%= propertyName %>Repo.filter(filter);
+		return entities.map(entity => this.<%= propertyName %>OutputMapper.entityToOutput(entity));
+	}
+
+	/**
+	 * Получение <%= className %> по ID
+	 *
+	 * @param id - Идентификатор <%= className %>
+	 * @returns Promise<<%= className %>Output | null> - Output модель или null
+	 */
+	@Query(() => <%= className %>Output, { nullable: true })
+	async <%= propertyName %>(@Args('id', { type: () => Int }) id: number): Promise<<%= className %>Output | null> {
+		const entities = await this.<%= propertyName %>Repo.filter({ ids: [id] });
+		return entities[0] ? this.<%= propertyName %>OutputMapper.entityToOutput(entities[0]) : null;
+	}
+
+	/**
+	 * Создание нового <%= className %>
+	 *
+	 * @param input - Input модель <%= className %>CreateInput с валидаторами
+	 * @returns Promise<<%= className %>Output> - Output модель созданного <%= className %>
+	 */
+	@Mutation(() => <%= className %>Output)
+	async create<%= className %>(@Args('input') input: <%= className %>CreateInput): Promise<<%= className %>Output> {
+		const entity = await this.<%= propertyName %>Service.create(input);
+		return this.<%= propertyName %>OutputMapper.entityToOutput(entity);
+	}
+
+	/**
+	 * Обновление существующего <%= className %>
+	 *
+	 * @param input - Input модель <%= className %>UpdateInput с валидаторами
+	 * @returns Promise<<%= className %>Output> - Output модель обновленного <%= className %>
+	 */
+	@Mutation(() => <%= className %>Output)
+	async update<%= className %>(@Args('input') input: <%= className %>UpdateInput): Promise<<%= className %>Output> {
+		const entity = await this.<%= propertyName %>Service.update(input.id, input);
+		return this.<%= propertyName %>OutputMapper.entityToOutput(entity);
+	}
+
+	/**
+	 * Удаление <%= className %>
+	 *
+	 * @param id - Идентификатор <%= className %>
+	 * @returns Promise<boolean> - Результат операции удаления
+	 */
+	@Mutation(() => Boolean)
+	async delete<%= className %>(@Args('id', { type: () => Int }) id: <%= className %>ID): Promise<boolean> {
+		return this.<%= propertyName %>Service.delete(id);
+	}
+
+	// TODO: Добавьте @ResolveField методы для связей здесь
+	// Пример:
+	// @ResolveField(() => OtherOutput, { nullable: true })
+	// async other(@Parent() <%= propertyName %>: <%= className %>Output): Promise<OtherOutput | null> {
+	//   const otherId = <%= propertyName %>.otherId;
+	//   if (!otherId) return null;
+	//   const entity = await this.fkDataLoader.create(OtherEntity).load(otherId);
+	//   return entity ? this.otherOutputMapper.entityToOutput(entity) : null;
+	// }
+}
+

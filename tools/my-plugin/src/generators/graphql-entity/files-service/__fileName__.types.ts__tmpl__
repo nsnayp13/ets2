@@ -1,0 +1,28 @@
+import { IDNumber } from '../base-types';
+
+export type <%= className %>ID = IDNumber;
+
+/**
+ * Тип для создания <%= className %>
+ * Используется в Service и имплементируется в GraphQL Input
+ */
+export type <%= className %>CreateType = {
+	name?: string | null;
+	// TODO: Добавьте поля для создания
+};
+
+/**
+ * Тип для обновления <%= className %>
+ * Используется в Service и имплементируется в GraphQL Input
+ */
+export type <%= className %>UpdateType = Partial<<%= className %>CreateType> & { id: <%= className %>ID };
+
+/**
+ * Тип для фильтрации <%= className %>
+ * Используется в Repository и имплементируется в GraphQL Input
+ */
+export type <%= className %>FilterType = {
+	ids?: <%= className %>ID[];
+	// TODO: Добавьте поля для фильтрации
+};
+

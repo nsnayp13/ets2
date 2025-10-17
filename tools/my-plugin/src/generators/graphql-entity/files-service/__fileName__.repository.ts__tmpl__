@@ -1,0 +1,41 @@
+import { EntityRepository, FilterQuery } from '@mikro-orm/postgresql';
+import { Logger } from '@nestjs/common';
+import { <%= className %>Entity } from './<%= fileName %>.entity';
+import { <%= className %>FilterType } from './<%= fileName %>.types';
+
+/**
+ * <%= className %> Repository
+ * 
+ * @description Слой доступа к данным для <%= className %>.
+ * Возвращает чистые Entity БЕЗ populate связей.
+ * Решение о populate принимает вызывающий контекст (Service, DataLoader, Resolver).
+ */
+export class <%= className %>Repository extends EntityRepository<<%= className %>Entity> {
+	private readonly logger = new Logger(<%= className %>Repository.name);
+
+	/**
+	 * Фильтрация <%= className %> по заданным критериям
+	 * 
+	 * @param filter - Фильтр типа <%= className %>FilterType
+	 * @returns Promise<<%= className %>Entity[]> - Массив Entity БЕЗ populate связей
+	 */
+	async filter(filter: <%= className %>FilterType = {}): Promise<<%= className %>Entity[]> {
+		const q: FilterQuery<<%= className %>Entity> = {};
+
+		// Фильтр по ID
+		if (filter.ids && filter.ids.length > 0) {
+			q.id = { $in: filter.ids };
+		}
+
+		// TODO: Добавьте свои фильтры здесь
+		// Пример:
+		// if (filter.name) {
+		//   q.name = { $ilike: `%${filter.name}%` };
+		// }
+
+		return this.find(q);
+	}
+
+	// TODO: Добавьте дополнительные методы репозитория здесь
+}
+

@@ -25,6 +25,7 @@ import { SplitterModule } from 'primeng/splitter';
 import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { TabsModule } from 'primeng/tabs';
 import { PriceListUploadTableComponent } from '../price-list-upload-table/price-list-upload-table.component';
+import { DxDataGridExtendedComponent } from '../dx-datagrid-extended/dx-data-grid-extended.component';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -40,6 +41,7 @@ type Any = any;
 		ScrollPanelModule,
 		TabsModule,
 		PriceListUploadTableComponent,
+		DxDataGridExtendedComponent,
 	],
 	styles: [
 		`
@@ -51,7 +53,7 @@ type Any = any;
 		`,
 	],
 	template: `
-		<div *ngIf="isFormReady; else loadingTemplate" class="flexfullwh">
+		<div *ngIf="isFormReady; else loadingTemplate" class="wh-full">
 			<p-splitter
 				[panelSizes]="[50, 50]"
 				[style]="{ height: '100%', border: 0, width: '100%' }"
@@ -64,7 +66,7 @@ type Any = any;
 					>
 						<ets-form-base
 							[autoRenderFields]="true"
-							class="flexfullwh flex-col px-4 pb-4"
+							class="wh-full flex-col px-4 pb-4"
 							[config]="formConfig"
 							[isEditMode]="isEditMode"
 							[loading]="loading"
@@ -78,7 +80,7 @@ type Any = any;
 								{{ formBase.form.get('onecId')?.value }}
 							</div>
 
-							<div *ngIf="!template" class="flexfullwh flex-col">
+							<div *ngIf="!template" class="wh-full flex-col">
 								<!--								<p-divider align="left">-->
 								<!--									<b>Основные настройки</b>-->
 								<!--								</p-divider>-->
@@ -215,13 +217,22 @@ type Any = any;
 					</p-scrollpanel>
 				</ng-template>
 				<ng-template #panel>
-					<p-tabs value="0">
-						<p-tablist>
-							<p-tab value="0">Загрузка файлов</p-tab>
+					<p-tabs
+						lazy
+						value="0"
+						class="h-full"
+						[style.--p-tabs-tab-padding]="'8px 12px'"
+						style="display: flex; flex-direction: column; height: 100%"
+					>
+						<p-tablist style="overflow: visible !important; flex: 0 0 auto">
+							<p-tab value="0">Header I</p-tab>
 							<p-tab value="1">Header II</p-tab>
 							<p-tab value="2">Header III</p-tab>
 						</p-tablist>
-						<p-tabpanels>
+						<p-tabpanels
+							class="h-full"
+							style="flex: 1 1 auto; min-height: 0; overflow: hidden"
+						>
 							<p-tabpanel value="0">
 								<ets-price-list-upload-table
 									*ngIf="formData?.id"
@@ -229,7 +240,7 @@ type Any = any;
 								></ets-price-list-upload-table>
 								<div
 									*ngIf="!formData?.id"
-									class="flex align-items-center justify-content-center p-4"
+									class="flex  align-items-center justify-content-center p-4"
 								>
 									<div class="text-center">
 										<i class="pi pi-info-circle text-4xl text-400 mb-3"></i>
@@ -240,31 +251,64 @@ type Any = any;
 								</div>
 							</p-tabpanel>
 							<p-tabpanel value="1">
-								<p class="m-0">
-									Sed ut perspiciatis unde omnis iste natus error sit voluptatem
-									accusantium doloremque laudantium, totam rem aperiam, eaque ipsa
-									quae ab illo inventore veritatis et quasi architecto beatae
-									vitae dicta sunt explicabo. Nemo enim ipsam voluptatem quia
-									voluptas sit aspernatur aut odit aut fugit, sed quia
-									consequuntur magni dolores eos qui ratione voluptatem sequi
-									nesciunt. Consectetur, adipisci velit, sed quia non numquam eius
-									modi.
-								</p>
+								<ng-template #content>2</ng-template>
 							</p-tabpanel>
 							<p-tabpanel value="2">
-								<p class="m-0">
-									At vero eos et accusamus et iusto odio dignissimos ducimus qui
-									blanditiis praesentium voluptatum deleniti atque corrupti quos
-									dolores et quas molestias excepturi sint occaecati cupiditate
-									non provident, similique sunt in culpa qui officia deserunt
-									mollitia animi, id est laborum et dolorum fuga. Et harum quidem
-									rerum facilis est et expedita distinctio. Nam libero tempore,
-									cum soluta nobis est eligendi optio cumque nihil impedit quo
-									minus.
-								</p>
+								<ng-template #content>3</ng-template>
 							</p-tabpanel>
 						</p-tabpanels>
 					</p-tabs>
+
+					<!--					<p-tabs value="0">-->
+					<!--						<p-tablist>-->
+					<!--							<p-tab value="0">Загрузка файлов</p-tab>-->
+					<!--							<p-tab value="1">Header II</p-tab>-->
+					<!--							<p-tab value="2">Header III</p-tab>-->
+					<!--						</p-tablist>-->
+					<!--						<p-tabpanels>-->
+					<!--							<p-tabpanel value="0">-->
+					<!--								<ets-price-list-upload-table-->
+					<!--									*ngIf="formData?.id"-->
+					<!--									[priceListId]="formData!.id!"-->
+					<!--								></ets-price-list-upload-table>-->
+					<!--								<div-->
+					<!--									*ngIf="!formData?.id"-->
+					<!--									class="flex align-items-center justify-content-center p-4"-->
+					<!--								>-->
+					<!--									<div class="text-center">-->
+					<!--										<i class="pi pi-info-circle text-4xl text-400 mb-3"></i>-->
+					<!--										<p class="text-500 m-0">-->
+					<!--											Сохраните прайс-лист для просмотра истории загрузок-->
+					<!--										</p>-->
+					<!--									</div>-->
+					<!--								</div>-->
+					<!--							</p-tabpanel>-->
+					<!--							<p-tabpanel value="1">-->
+					<!--								<p class="m-0">-->
+					<!--									Sed ut perspiciatis unde omnis iste natus error sit voluptatem-->
+					<!--									accusantium doloremque laudantium, totam rem aperiam, eaque ipsa-->
+					<!--									quae ab illo inventore veritatis et quasi architecto beatae-->
+					<!--									vitae dicta sunt explicabo. Nemo enim ipsam voluptatem quia-->
+					<!--									voluptas sit aspernatur aut odit aut fugit, sed quia-->
+					<!--									consequuntur magni dolores eos qui ratione voluptatem sequi-->
+					<!--									nesciunt. Consectetur, adipisci velit, sed quia non numquam eius-->
+					<!--									modi.-->
+					<!--								</p>-->
+					<!--							</p-tabpanel>-->
+					<!--							<p-tabpanel value="2">-->
+					<!--								<p class="m-0">-->
+					<!--									At vero eos et accusamus et iusto odio dignissimos ducimus qui-->
+					<!--									blanditiis praesentium voluptatum deleniti atque corrupti quos-->
+					<!--									dolores et quas molestias excepturi sint occaecati cupiditate-->
+					<!--									non provident, similique sunt in culpa qui officia deserunt-->
+					<!--									mollitia animi, id est laborum et dolorum fuga. Et harum quidem-->
+					<!--									rerum facilis est et expedita distinctio. Nam libero tempore,-->
+					<!--									cum soluta nobis est eligendi optio cumque nihil impedit quo-->
+					<!--									minus.-->
+					<!--								</p>-->
+					<!--							</p-tabpanel>-->
+					<!--						</p-tabpanels>-->
+					<!--					</p-tabs>-->
 				</ng-template>
 			</p-splitter>
 		</div>

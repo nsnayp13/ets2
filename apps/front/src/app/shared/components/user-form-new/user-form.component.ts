@@ -27,10 +27,10 @@ import { TabsModule } from 'primeng/tabs';
 	standalone: true,
 	imports: [CommonModule, FormBaseComponent, CardModule, DividerModule, TabsModule],
 	template: `
-		<div *ngIf="isFormReady; else loadingTemplate" class="flexfullwh">
+		<div *ngIf="isFormReady; else loadingTemplate" class="wh-full">
 			<ets-form-base
 				[autoRenderFields]="true"
-				class="flexfullwh flex-col px-4 pb-4"
+				class="wh-full flex-col px-4 pb-4"
 				[config]="formConfig"
 				[isEditMode]="isEditMode"
 				[loading]="loading"

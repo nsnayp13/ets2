@@ -13,6 +13,7 @@ import { FileUploadModule } from 'primeng/fileupload';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { environment } from '../../../../environments/environment';
+import { RelativeTimePipe } from '../../pipes';
 // GraphQL запрос для получения данных о загрузках
 const GET_PRICELIST_UPLOADS = gql`
 	query GetPriceListUploads($filter: PriceListUploadFilterInput) {
@@ -47,12 +48,13 @@ const GET_PRICELIST_UPLOADS = gql`
 		TooltipModule,
 		FileUploadModule,
 		ToastModule,
+		RelativeTimePipe,
 	],
 	providers: [MessageService],
 	template: `
 		<p-toast />
-		<div class="upload-table-container">
-			<div class="flex justify-content-between align-items-center mb-3">
+		<div class="wh-full upload-table-container flex flex-col">
+			<div class="h-self justify-content-between align-items-center mb-3">
 				<div class="flex gap-2">
 					<p-fileupload
 						mode="basic"
@@ -82,14 +84,16 @@ const GET_PRICELIST_UPLOADS = gql`
 				</div>
 			</div>
 			<p-table
+				class="h-fill"
 				[size]="'small'"
 				[value]="uploadData"
 				[loading]="loading"
 				[rows]="10"
 				[showCurrentPageReport]="true"
 				currentPageReportTemplate="Показано {first} - {last} из {totalRecords} записей"
-				[style]="{ height: '100%' }"
 				[scrollable]="true"
+				[scrollHeight]="'100%'"
+				[style]="{ height: '100%' }"
 			>
 				<ng-template pTemplate="header">
 					<tr>
@@ -106,7 +110,7 @@ const GET_PRICELIST_UPLOADS = gql`
 					<tr>
 						<td>
 							<div class="text-sm">
-								{{ upload.dateCreate | date: 'dd.MM.yyyy HH:mm' }}
+								{{ upload.dateCreate | relativeTime }}
 							</div>
 						</td>
 						<td>
@@ -125,13 +129,9 @@ const GET_PRICELIST_UPLOADS = gql`
 						</td>
 						<td>
 							<div class="flex flex-column gap-1">
-								<p-tag
-									[value]="
-										upload.status + ' ' + getLoadingPercentage(upload) + '%'
-									"
-									[severity]="getStatusSeverity(upload.status)"
-									[rounded]="true"
-								></p-tag>
+								<div class="bg-red-500 text-xs rounded text-white">
+									{{ upload.status + ' ' + getLoadingPercentage(upload) + '%' }}
+								</div>
 							</div>
 						</td>
 						<td>

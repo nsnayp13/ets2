@@ -86,3 +86,8 @@ kubectl create secret docker-registry gitlab-registry-secret \
  --docker-username=nikaglichev \
  --docker-password=glpat-YICR0snbjSM1nbKZFChyQW86MQp1Ojhoc29hCw.01.121642ooa \
  --docker-email=nikaglichev@gmail.com
+
+
+
+Генератор для создани gql resolver и всей структуры entity repo service crud filter, output итд
+yarn nx generate @ets/my-plugin:graphql-entity testbnameclass --intercative

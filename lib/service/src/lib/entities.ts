@@ -57,7 +57,7 @@ import { LoyaltyBrandRateEntity } from './loyalty/loyalty-brand-rate.entity';
 import { LoyaltyProductEntity } from './loyalty/loyalty-product.entity';
 import { LoyaltyProductImagesEntity } from './loyalty/loyalty-product-images.entity';
 import { LoyaltyProductOrderEntity } from './loyalty/loyalty-product-order.entity';
-import { JwtRefreshTokenEntity } from './jwt/jwt-refresh-token.entity';
+import { SessionEntity } from './session/session.entity';
 import { ProductPriceEntity } from './product/price/product-price.entity';
 import { UserTgEntity } from './user/user-tg.entity';
 import { BonusPersonEntity } from './bonus/bonus-person.entity';
@@ -152,7 +152,7 @@ export const ALL_ENTITIES = [
 	LoyaltyProductEntity,
 	LoyaltyProductImagesEntity,
 	LoyaltyProductOrderEntity,
-	JwtRefreshTokenEntity,
+	SessionEntity,
 	ProductPriceEntity,
 	UserTgEntity,
 	BonusPersonEntity,

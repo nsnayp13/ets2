@@ -11,5 +11,5 @@
 		"importHelpers": true
 	},
 	"exclude": ["jest.config.ts", "src/**/*.spec.ts", "src/**/*.test.ts"],
-	"include": ["src/**/*.ts", "../../lib/service/src/lib/jwt/jwt-refresh-token.entity.ts"]
+	"include": ["src/**/*.ts", "../../lib/service/src/lib/session/session.entity.ts"]
 }

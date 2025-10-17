@@ -336,6 +336,7 @@ type Mutation {
   createPricelistIn1C(id: Int!): PriceListOutput!
   createUser(input: UserCreateInput!): UserOutput!
   deleteUser(id: Int!): Boolean!
+  invalidateSessions(sessionIds: [Int!]!): Boolean!
   orderCreate(basketId: Float!, comment: String): Order!
   updatePricelist(input: PriceListUpdateInput!): PriceListOutput!
   updateUser(input: UserUpdateInput!): UserOutput!
@@ -675,6 +676,7 @@ type ProfileModel {
 type Query {
   accountDetail(id: Float!): AccountDetail!
   accountSearch(query: String!): [AccountSearch!]!
+  accountSessions(accountId: Int!): [SessionOutput!]!
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
@@ -765,6 +767,15 @@ type SaleSummary {
   profit: Float!
   sum: Float!
   year: String
+}
+
+type SessionOutput {
+  accountId: Int!
+  deviceName: String
+  expiresAt: DateTime!
+  id: Int!
+  ip: String
+  tokenIssuedAt: DateTime
 }
 
 type StatObjectDto {

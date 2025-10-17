@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nes
 import { IsEmail, IsNumber, IsString, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
+import { Trim } from '../../../decorators/trim.decorator';
 
 export class SignInDto {
 	@ApiProperty({
@@ -11,10 +12,12 @@ export class SignInDto {
 		description: 'email',
 		required: true,
 	})
+	@Trim()
 	@IsEmail({}, { message: 'Некорректный формат email' })
 	email: string;
 
 	@ApiProperty({ example: 'PassWord12', type: 'string', description: 'password', required: true })
+	@Trim()
 	@IsString()
 	password: string;
 }
@@ -26,17 +29,15 @@ export class SignUpDto {
 		description: 'email',
 		required: true,
 	})
+	@Trim()
 	@IsEmail({}, { message: 'Некорректный формат email' })
 	email: string;
 
-	@ApiProperty({ example: 'PassWord12', type: 'string', description: 'password', required: true })
-	@IsString()
-	password: string;
-
 	@ApiProperty({ example: '9997771122', type: 'number', description: 'phone', required: true })
+	@Trim()
 	@IsNumber()
 	@Matches(/^\+?[0-9]{10,11}$/, {
-		message: 'Телефон должен содержать 10-11 цифр',
+		message: 'Телефон должен содержать 10 или 11 цифр',
 	})
 	@Transform(({ value }) => {
 		let phoneStr = value.toString().replace(/^\+/, '');
@@ -60,6 +61,43 @@ export class SignUpDto {
 	@ApiProperty({ example: '1', type: 'number', description: 'Id подразделения', required: true })
 	@IsNumber()
 	departmentId: number;
+}
+
+export class RequestPasswordChangeDto {
+	@ApiProperty({
+		example: 'ivanov@etsgroup.ru',
+		type: 'string',
+		description: 'Email адрес',
+		required: true,
+	})
+	@Trim()
+	@IsEmail({}, { message: 'Некорректный формат email' })
+	email: string;
+}
+
+export class ConfirmPasswordChangeDto {
+	@ApiProperty({
+		example: 'ivanov@etsgroup.ru',
+		type: 'string',
+		description: 'Email адрес',
+		required: true,
+	})
+	@Trim()
+	@IsEmail({}, { message: 'Некорректный формат email' })
+	email: string;
+
+	@ApiProperty({
+		example: '123456',
+		type: 'string',
+		description: 'Код подтверждения (6 цифр)',
+		required: true,
+	})
+	@Trim()
+	@IsString()
+	@Matches(/^[0-9]{6}$/, {
+		message: 'Код должен содержать 6 цифр',
+	})
+	code: string;
 }
 
 export const AuthSwagger = {
@@ -92,15 +130,18 @@ export const AuthSwagger = {
 
 	signup: () =>
 		applyDecorators(
-			ApiOperation({ summary: 'Регистрация пользователя' }),
+			ApiOperation({
+				summary: 'Регистрация пользователя',
+				description:
+					'Пароль генерируется автоматически и отправляется на email после подтверждения',
+			}),
 			ApiBody({
 				type: SignUpDto,
 				description: 'Данные для регистрации',
 			}),
 			ApiResponse({
 				status: 201,
-				description: 'Токен',
-				type: String,
+				description: 'Аккаунт создан, код подтверждения отправлен на email',
 			}),
 		),
 
@@ -146,6 +187,68 @@ export const AuthSwagger = {
 						},
 					},
 				},
+			}),
+		),
+
+	requestPasswordChange: () =>
+		applyDecorators(
+			ApiOperation({ summary: 'Запросить смену пароля (отправить код на email)' }),
+			ApiBody({
+				type: RequestPasswordChangeDto,
+				description: 'Email для смены пароля',
+			}),
+			ApiResponse({
+				status: 200,
+				description: 'Код подтверждения отправлен на email',
+			}),
+			ApiResponse({
+				status: 404,
+				description: 'Аккаунт не найден',
+			}),
+			ApiResponse({
+				status: 429,
+				description: 'Слишком частые запросы',
+			}),
+		),
+
+	confirmPasswordChange: () =>
+		applyDecorators(
+			ApiOperation({
+				summary: 'Подтвердить смену пароля кодом',
+				description: 'После подтверждения новый пароль будет отправлен на email',
+			}),
+			ApiBody({
+				type: ConfirmPasswordChangeDto,
+				description: 'Email и код подтверждения',
+			}),
+			ApiResponse({
+				status: 200,
+				description: 'Пароль изменен, новый пароль отправлен на email',
+			}),
+			ApiResponse({
+				status: 400,
+				description: 'Неверный код или код истек',
+			}),
+			ApiResponse({
+				status: 404,
+				description: 'Аккаунт не найден',
+			}),
+		),
+
+	logout: () =>
+		applyDecorators(
+			ApiBearerAuth(),
+			ApiOperation({
+				summary: 'Выход из системы',
+				description: 'Удаляет текущую сессию, делая токены недействительными',
+			}),
+			ApiResponse({
+				status: 200,
+				description: 'Успешный выход из системы',
+			}),
+			ApiResponse({
+				status: 401,
+				description: 'Неавторизован или сессия невалидна',
 			}),
 		),
 };

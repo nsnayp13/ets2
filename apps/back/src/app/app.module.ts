@@ -17,6 +17,7 @@ import { DepartmentResolver } from './api/department/department.resolver';
 import { UserResolver } from './api/users/user.resolver';
 import { OrderResolver } from './api/orders/order.resolver';
 import { ProductResolver } from './api/products/product.resolver';
+import { SessionResolver } from './api/sessions/session.resolver';
 import { ProfileResolver } from './api/profile/profile.resolver';
 import { OfferCalculatedResolver } from './api/offer/offer-calculated.resolver';
 import { KitResolver } from './api/kit/kit.resolver';
@@ -141,6 +142,9 @@ import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-
 			name: BULL_QUEUES.ACCOUNT,
 		}),
 		BullModule.registerQueue({
+			name: BULL_QUEUES.NOTIFICATIONS,
+		}),
+		BullModule.registerQueue({
 			name: BULL_QUEUES.ONE_S,
 		}),
 		BullModule.registerQueue({
@@ -170,6 +174,7 @@ import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-
 		PartnerResolver,
 		DepartmentResolver,
 		UserResolver,
+		SessionResolver,
 		// RealizationQB,
 		OrderResolver,
 		ProductResolver,

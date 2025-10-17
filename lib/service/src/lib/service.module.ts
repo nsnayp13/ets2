@@ -9,6 +9,7 @@ import { OutboxTaskEntity } from './outbox-task/domain/outbox-task.entity';
 import { UserEntity } from './user/user.entity';
 
 // Services
+import { SessionService } from './session/session.service';
 import { UserService } from './user/user.service';
 
 import { CallProviderService } from './call-provider/call-provider.service';
@@ -94,6 +95,7 @@ const repositories = [
 	],
 	providers: [
 		// Services
+		SessionService,
 		UserService,
 		CallService,
 		LeadService,
@@ -160,6 +162,7 @@ const repositories = [
 	exports: [
 		MikroOrmModule,
 		// Services
+		SessionService,
 		UserService,
 		CallService,
 		LeadService,

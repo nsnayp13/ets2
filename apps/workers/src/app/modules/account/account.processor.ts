@@ -1,5 +1,5 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { BULL_QUEUES } from '@ets/config';
+import { BULL_QUEUES, WORKERS_PROCESS_NAMES } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { AccountService, TaskService } from '@ets/service';
@@ -7,7 +7,6 @@ import { Job } from 'bullmq';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import type { EmailMessage } from '../notification/notification.processor';
-import { WORKERS_PROCESS_NAMES } from '../../shared/enums/process-names.enum';
 import { EventInterface } from '../../shared/interfaces/event.interface';
 
 @Processor(BULL_QUEUES.ACCOUNT)

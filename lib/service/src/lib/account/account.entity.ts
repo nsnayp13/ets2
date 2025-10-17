@@ -23,6 +23,12 @@ export class AccountEntity {
 	@Property({ columnType: 'int8', nullable: true })
 	phone: number | null;
 
+	@Property({ length: 6, nullable: true, fieldName: 'verification_code' })
+	verificationCode?: string | null;
+
+	@Property({ length: 6, nullable: true, fieldName: 'verification_code_expires_at' })
+	verificationCodeExpiresAt?: Date | null;
+
 	// @Property({length: 6, nullable: true, defaultRaw: 'now()'})
 	// dm?: Date;
 

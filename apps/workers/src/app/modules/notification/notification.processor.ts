@@ -11,6 +11,10 @@ export interface EmailMessage {
 	content: string;
 }
 
+export interface WelcomeEmailMessage extends EmailMessage {
+	password: string;
+}
+
 @Processor(BULL_QUEUES.NOTIFICATIONS)
 export class NotificationProcessor extends WorkerHost {
 	private readonly logger = new Logger(NotificationProcessor.name);
@@ -27,6 +31,10 @@ export class NotificationProcessor extends WorkerHost {
 		switch (job.name) {
 			case 'account_registration_email':
 				return this.processAccountRegistrationEmail(job);
+			case 'email_verification_code':
+				return this.processEmailVerificationCode(job);
+			case 'welcome_email_with_password':
+				return this.processWelcomeEmailWithPassword(job);
 			default:
 				throw new Error(`Unknown job type: ${job.name}`);
 		}
@@ -46,6 +54,46 @@ export class NotificationProcessor extends WorkerHost {
 		} catch (error) {
 			this.logger.error(
 				`Failed to send email to ${payload.email}: ${error.message}`,
+				error.stack,
+			);
+			throw error;
+		}
+	}
+
+	async processEmailVerificationCode(job: Job<EmailMessage>): Promise<void> {
+		const payload = job.data;
+		this.logger.log(`Job ${job.name}: sending verification code to ${payload.email}`);
+
+		try {
+			await this.mailerService.sendMail({
+				to: payload.email,
+				subject: payload.title,
+				html: payload.content,
+			});
+			this.logger.log(`Verification code sent successfully to ${payload.email}`);
+		} catch (error) {
+			this.logger.error(
+				`Failed to send verification code to ${payload.email}: ${error.message}`,
+				error.stack,
+			);
+			throw error;
+		}
+	}
+
+	async processWelcomeEmailWithPassword(job: Job<WelcomeEmailMessage>): Promise<void> {
+		const payload = job.data;
+		this.logger.log(`Job ${job.name}: sending welcome email with password to ${payload.email}`);
+
+		try {
+			await this.mailerService.sendMail({
+				to: payload.email,
+				subject: payload.title,
+				html: payload.content,
+			});
+			this.logger.log(`Welcome email sent successfully to ${payload.email}`);
+		} catch (error) {
+			this.logger.error(
+				`Failed to send welcome email to ${payload.email}: ${error.message}`,
 				error.stack,
 			);
 			throw error;

@@ -1,8 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { BULL_QUEUES } from '@ets/config';
-import { WORKERS_PROCESS_NAMES } from '../../shared/enums/process-names.enum';
+import { BULL_QUEUES, WORKERS_PROCESS_NAMES } from '@ets/config';
 
 /**
  * @deprecated

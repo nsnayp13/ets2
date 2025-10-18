@@ -7,6 +7,7 @@ export type FormDataType =
 	| 'string'
 	| 'number'
 	| 'constraint'
+	| 'constraint-array'
 	| 'boolean'
 	| 'date'
 	| 'email'

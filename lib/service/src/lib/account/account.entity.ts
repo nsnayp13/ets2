@@ -162,7 +162,7 @@ export class AccountEntity {
 	@Property({ default: false })
 	complexEnabled = false;
 	//
-	@Property({ fieldName: 'min_order_sum_id' })
+	@Property({ fieldName: 'min_order_sum_id', nullable: true })
 	minOrderSum?: number;
 	//
 	// @Property({default: true})

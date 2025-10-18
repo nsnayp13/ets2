@@ -72,4 +72,10 @@ export class UserCreateInput implements UserCreateType {
 	@ValidateNested({ each: true })
 	@Type(() => UserExtInput)
 	userExts?: UserExtInput[];
+
+	@Field(() => [Int], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	@IsInt({ each: true })
+	roles?: number[];
 }

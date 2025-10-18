@@ -1306,6 +1306,7 @@ export type UserCreateInput = {
   lastName?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   phoneWork?: InputMaybe<Scalars['String']['input']>;
+  roles?: InputMaybe<Array<Scalars['Int']['input']>>;
   secondName?: InputMaybe<Scalars['String']['input']>;
   sectionId?: InputMaybe<Scalars['Int']['input']>;
   showInListManager?: InputMaybe<Scalars['Boolean']['input']>;
@@ -1315,7 +1316,7 @@ export type UserCreateInput = {
 
 export type UserExtInput = {
   ext?: InputMaybe<Scalars['String']['input']>;
-  id: Scalars['Int']['input'];
+  id?: InputMaybe<Scalars['Int']['input']>;
   providerId: Scalars['Int']['input'];
 };
 
@@ -1395,6 +1396,7 @@ export type UserUpdateInput = {
   lastName?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   phoneWork?: InputMaybe<Scalars['String']['input']>;
+  roles?: InputMaybe<Array<Scalars['Int']['input']>>;
   secondName?: InputMaybe<Scalars['String']['input']>;
   sectionId?: InputMaybe<Scalars['Int']['input']>;
   showInListManager?: InputMaybe<Scalars['Boolean']['input']>;

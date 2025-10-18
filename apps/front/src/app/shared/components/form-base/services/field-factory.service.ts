@@ -5,6 +5,7 @@ import { FieldComputedData } from '../types/field.types';
 // Импорты компонентов полей
 import { StringFieldComponent } from '../components/string-field/string-field.component';
 import { ConstraintFieldComponent } from '../components/constraint-field/constraint-field.component';
+import { ConstraintArrayFieldComponent } from '../components/constraint-array-field/constraint-array-field.component';
 import { BooleanFieldComponent } from '../components/boolean-field/boolean-field.component';
 import { StringArrayFieldComponent } from '../components/string-array-field/string-array-field.component';
 
@@ -31,6 +32,7 @@ export class FieldFactoryService {
 		['email', StringFieldComponent],
 		['number', StringFieldComponent],
 		['constraint', ConstraintFieldComponent],
+		['constraint-array', ConstraintArrayFieldComponent],
 		['boolean', BooleanFieldComponent],
 		['string-array', StringArrayFieldComponent],
 		// Добавляем поддержку для будущих типов
@@ -94,6 +96,13 @@ export class FieldFactoryService {
 				);
 				break;
 
+			case 'constraint-array':
+				this.setupConstraintArrayField(
+					componentRef as ComponentRef<ConstraintArrayFieldComponent>,
+					fieldConfig,
+				);
+				break;
+
 			case 'string-array':
 				this.setupStringArrayField(
 					componentRef as ComponentRef<StringArrayFieldComponent>,
@@ -113,6 +122,22 @@ export class FieldFactoryService {
 	 */
 	private setupConstraintField(
 		componentRef: ComponentRef<ConstraintFieldComponent>,
+		fieldConfig: FormFieldConfig,
+	): void {
+		// Подписываемся на события фильтрации, если это поисковое поле
+		if (fieldConfig.dynamicData?.search) {
+			componentRef.instance.filterChange.subscribe(_event => {
+				// Эмитим событие поиска через компонент
+				// Это будет обрабатываться в родительском компоненте
+			});
+		}
+	}
+
+	/**
+	 * Настройка constraint-array поля
+	 */
+	private setupConstraintArrayField(
+		componentRef: ComponentRef<ConstraintArrayFieldComponent>,
 		fieldConfig: FormFieldConfig,
 	): void {
 		// Подписываемся на события фильтрации, если это поисковое поле

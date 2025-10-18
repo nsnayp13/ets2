@@ -9,10 +9,12 @@ import {
 } from '../form-base/form-config.helper';
 import {
 	createHasuraConstraintField,
+	createHasuraConstraintArrayField,
 	setHasuraApolloClient,
 	CALL_PROVIDERS_CONFIG,
 	CUSTOMERS_CONFIG,
 	PARTNERS_CONFIG,
+	ROLES_CONFIG,
 } from '../form-base/form-hasura.helper';
 import { ApolloClient } from '@apollo/client';
 
@@ -50,17 +52,12 @@ export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 		placeholder: 'Пользователь активен',
 		required: false,
 	}),
-	departmentId: createNumberField('ID отдела', {
-		placeholder: 'Введите ID отдела',
+	departmentId: createHasuraConstraintField('Подразделение', PARTNERS_CONFIG, {
+		placeholder: 'Введите название',
 		required: false,
-		min: 1,
 	}),
 	accountId: createHasuraConstraintField('Аккаунт', CUSTOMERS_CONFIG, {
 		placeholder: 'Введите email аккаунта для поиска',
-		required: false,
-	}),
-	partnerId: createHasuraConstraintField('Партнер', PARTNERS_CONFIG, {
-		placeholder: 'Введите название партнера для поиска',
 		required: false,
 	}),
 	email: createStringField('Email', {
@@ -85,6 +82,11 @@ export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 	userExts: createArrayField(
 		'Добавочные номера',
 		{
+			id: createNumberField('ID', {
+				hidden: true,
+				required: false,
+				defaultValue: null, // Изначально null, а не 0
+			}),
 			ext: createStringField('Номер', {
 				placeholder: 'Введите добавочный номер',
 				required: true,
@@ -96,8 +98,12 @@ export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 			}),
 		},
 		{
-			displayItemCallback: (item: { ext: string; providerId: number }) =>
+			displayItemCallback: (item: { id?: number; ext: string; providerId: number }) =>
 				`${item.ext || 'Без номера'}`,
 		},
 	),
+	roles: createHasuraConstraintArrayField('Роли', ROLES_CONFIG, {
+		placeholder: 'Выберите роли пользователя',
+		required: false,
+	}),
 });

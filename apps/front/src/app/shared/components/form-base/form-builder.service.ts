@@ -88,6 +88,11 @@ export class FormBuilderService {
 	 * Получает значение по умолчанию для типа данных
 	 */
 	private getDefaultValue(fieldConfig: FormFieldConfig): unknown {
+		// Если указано defaultValue, используем его
+		if (fieldConfig.defaultValue !== undefined) {
+			return fieldConfig.defaultValue;
+		}
+
 		switch (fieldConfig.datatype) {
 			case 'string':
 			case 'email':

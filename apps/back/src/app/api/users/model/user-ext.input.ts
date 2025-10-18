@@ -3,9 +3,10 @@ import { IsString, IsInt, IsOptional } from 'class-validator';
 
 @InputType()
 export class UserExtInput {
-	@Field(() => Int)
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
 	@IsInt()
-	id: number;
+	id?: number;
 
 	@Field({ nullable: true })
 	@IsOptional()

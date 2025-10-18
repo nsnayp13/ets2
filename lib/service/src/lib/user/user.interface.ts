@@ -20,6 +20,7 @@ export type UserCreateType = {
 		providerId: number;
 		ext: string;
 	}[];
+	roles?: number[];
 };
 
 export type UserUpdateType = Partial<UserCreateType> & { id: UserID };

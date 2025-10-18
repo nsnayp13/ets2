@@ -118,12 +118,12 @@ export class UserFormComponent implements OnInit {
 				active: true,
 				departmentId: null,
 				accountId: null,
-				partnerId: null,
 				email: null,
 				phoneWork: null,
 				showInListManager: false,
 				showInMonitor: false,
 				userExts: [],
+				roles: [],
 			};
 			this.isFormReady = true;
 		}
@@ -138,13 +138,14 @@ export class UserFormComponent implements OnInit {
 		this.cdr.detectChanges();
 
 		try {
-			// Загружаем данные пользователя через UserResolver (теперь включает userExts)
+			// Загружаем данные пользователя через UserResolver (теперь включает userExts и roles)
 			const userData = await this.userBackendService.getUser(id).toPromise();
 
 			this.formData = {
 				...userData,
 				name: userData?.name || '',
 				userExts: userData?.userExts || [],
+				roles: userData?.roles || [], // Service уже преобразовал в number[]
 			};
 
 			this.isFormReady = true;
@@ -178,6 +179,11 @@ export class UserFormComponent implements OnInit {
 			// Если userExts изменились или присутствуют, передаем полный массив
 			if (data.values.userExts !== undefined) {
 				updateData.userExts = data.values.userExts;
+			}
+
+			// Если roles изменились или присутствуют, передаем полный массив ID
+			if (data.values.roles !== undefined) {
+				updateData.roles = data.values.roles;
 			}
 
 			// Обновление существующего пользователя

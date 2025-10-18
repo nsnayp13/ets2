@@ -18,8 +18,10 @@
 - `string` - текстовые поля
 - `number` - числовые поля
 - `boolean` - переключатели
-- `constraint` - выпадающие списки
+- `constraint` - выпадающие списки (одиночный выбор)
+- `constraint-array` - множественный выбор из справочника (multiselect, value: number[])
 - `array` - массивы объектов
+- `string-array` - массивы строк
 - `email` - email поля
 - `date` - поля даты
 
@@ -32,17 +34,17 @@
 ```typescript
 // my-form.interface.ts
 export interface MyFormData {
-  id: number | null;
-  name: string;
-  description: string;
-  category_id: number | null;
-  is_active: boolean;
-  price: number;
-  tags: string[];
-  metadata: {
-    created_by: string;
-    priority: number;
-  };
+	id: number | null;
+	name: string;
+	description: string;
+	category_id: number | null;
+	is_active: boolean;
+	price: number;
+	tags: string[];
+	metadata: {
+		created_by: string;
+		priority: number;
+	};
 }
 ```
 
@@ -55,75 +57,75 @@ export interface MyFormData {
 import { TypedFormConfig } from '../form-builder.interface';
 import { MyFormData } from './my-form.interface';
 import {
-  createFormConfig,
-  createStringField,
-  createNumberField,
-  createConstraintField,
-  createCallbackConstraintField,
+	createFormConfig,
+	createStringField,
+	createNumberField,
+	createConstraintField,
+	createCallbackConstraintField,
 } from '../form-config.helper';
 
 // Callback для поиска категорий
 const searchCategoriesCallback = async (
-  searchTerm: string
+	searchTerm: string,
 ): Promise<{ value: string | number; label: string }[]> => {
-  // Ваша логика поиска категорий
-  return [
-    { value: 1, label: `Категория 1 (${searchTerm})` },
-    { value: 2, label: `Категория 2 (${searchTerm})` },
-  ];
+	// Ваша логика поиска категорий
+	return [
+		{ value: 1, label: `Категория 1 (${searchTerm})` },
+		{ value: 2, label: `Категория 2 (${searchTerm})` },
+	];
 };
 
 // Callback для получения категории по ID
 const getCategoryByIdCallback = async (
-  id: string | number
+	id: string | number,
 ): Promise<{ value: string | number; label: string }[]> => {
-  // Ваша логика получения категории по ID
-  return [{ value: id, label: `Категория ${id}` }];
+	// Ваша логика получения категории по ID
+	return [{ value: id, label: `Категория ${id}` }];
 };
 
 // Конфигурация формы
 export const MyFormConfig: TypedFormConfig<MyFormData> = createFormConfig({
-  id: createNumberField('ID', { 
-    disabled: true,
-    required: false 
-  }),
-  
-  name: createStringField('Название', {
-    placeholder: 'Введите название',
-    required: true,
-    minLength: 2,
-    maxLength: 255,
-  }),
-  
-  description: createStringField('Описание', {
-    placeholder: 'Введите описание',
-    required: false,
-    maxLength: 1000,
-  }),
-  
-  category_id: createCallbackConstraintField(
-    'Категория',
-    searchCategoriesCallback,
-    getCategoryByIdCallback,
-    {
-      placeholder: 'Введите название категории для поиска',
-      required: true,
-      minSearchLength: 1,
-    }
-  ),
-  
-  is_active: createFieldConfig({
-    datatype: 'boolean',
-    label: 'Активен',
-    required: false,
-  }),
-  
-  price: createNumberField('Цена', {
-    placeholder: '0.00',
-    required: true,
-    min: 0,
-    max: 999999.99,
-  }),
+	id: createNumberField('ID', {
+		disabled: true,
+		required: false,
+	}),
+
+	name: createStringField('Название', {
+		placeholder: 'Введите название',
+		required: true,
+		minLength: 2,
+		maxLength: 255,
+	}),
+
+	description: createStringField('Описание', {
+		placeholder: 'Введите описание',
+		required: false,
+		maxLength: 1000,
+	}),
+
+	category_id: createCallbackConstraintField(
+		'Категория',
+		searchCategoriesCallback,
+		getCategoryByIdCallback,
+		{
+			placeholder: 'Введите название категории для поиска',
+			required: true,
+			minSearchLength: 1,
+		},
+	),
+
+	is_active: createFieldConfig({
+		datatype: 'boolean',
+		label: 'Активен',
+		required: false,
+	}),
+
+	price: createNumberField('Цена', {
+		placeholder: '0.00',
+		required: true,
+		min: 0,
+		max: 999999.99,
+	}),
 });
 ```
 
@@ -134,192 +136,192 @@ export const MyFormConfig: TypedFormConfig<MyFormData> = createFormConfig({
 ```typescript
 // my-form.component.ts
 import {
-  Component,
-  EventEmitter,
-  Input,
-  Output,
-  TemplateRef,
-  OnInit,
-  ViewChild,
-  ChangeDetectorRef,
+	Component,
+	EventEmitter,
+	Input,
+	Output,
+	TemplateRef,
+	OnInit,
+	ViewChild,
+	ChangeDetectorRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-  FormBaseComponent,
-  FormBaseConfig,
-  FormSubmitData,
+	FormBaseComponent,
+	FormBaseConfig,
+	FormSubmitData,
 } from '../form-base/form-base.component';
 import { MyFormData } from './my-form.interface';
 import { MyFormConfig } from './my-form.config';
 
 @Component({
-  selector: 'ets-my-form',
-  standalone: true,
-  imports: [CommonModule, FormBaseComponent],
-  template: `
-    <div *ngIf="isFormReady; else loadingTemplate">
-      <ets-form-base
-        [config]="formConfig"
-        [isEditMode]="isEditMode"
-        [loading]="loading"
-        (formSubmit)="onFormSubmit($event)"
-        (formCancel)="onFormCancel()"
-        (formReset)="onFormReset()"
-        (templateInit)="onTemplateInit($event)"
-        (searchRequest)="onSearchRequest($event)"
-      >
-        <div *ngIf="template">
-          <!-- Размещение полей формы -->
-          <div class="form-row">
-            <ng-container
-              *ngTemplateOutlet="template; context: { $implicit: 'name' }"
-            ></ng-container>
-            <ng-container
-              *ngTemplateOutlet="template; context: { $implicit: 'category_id' }"
-            ></ng-container>
-          </div>
-          
-          <ng-container
-            *ngTemplateOutlet="template; context: { $implicit: 'description' }"
-          ></ng-container>
-          
-          <div class="form-row">
-            <ng-container
-              *ngTemplateOutlet="template; context: { $implicit: 'price' }"
-            ></ng-container>
-            <ng-container
-              *ngTemplateOutlet="template; context: { $implicit: 'is_active' }"
-            ></ng-container>
-          </div>
-        </div>
-      </ets-form-base>
-    </div>
+	selector: 'ets-my-form',
+	standalone: true,
+	imports: [CommonModule, FormBaseComponent],
+	template: `
+		<div *ngIf="isFormReady; else loadingTemplate">
+			<ets-form-base
+				[config]="formConfig"
+				[isEditMode]="isEditMode"
+				[loading]="loading"
+				(formSubmit)="onFormSubmit($event)"
+				(formCancel)="onFormCancel()"
+				(formReset)="onFormReset()"
+				(templateInit)="onTemplateInit($event)"
+				(searchRequest)="onSearchRequest($event)"
+			>
+				<div *ngIf="template">
+					<!-- Размещение полей формы -->
+					<div class="form-row">
+						<ng-container
+							*ngTemplateOutlet="template; context: { $implicit: 'name' }"
+						></ng-container>
+						<ng-container
+							*ngTemplateOutlet="template; context: { $implicit: 'category_id' }"
+						></ng-container>
+					</div>
 
-    <ng-template #loadingTemplate>
-      <div class="flex align-items-center justify-content-center p-4">
-        <i class="pi pi-spin pi-spinner mr-2"></i>
-        <span>Загрузка данных формы...</span>
-      </div>
-    </ng-template>
-  `,
+					<ng-container
+						*ngTemplateOutlet="template; context: { $implicit: 'description' }"
+					></ng-container>
+
+					<div class="form-row">
+						<ng-container
+							*ngTemplateOutlet="template; context: { $implicit: 'price' }"
+						></ng-container>
+						<ng-container
+							*ngTemplateOutlet="template; context: { $implicit: 'is_active' }"
+						></ng-container>
+					</div>
+				</div>
+			</ets-form-base>
+		</div>
+
+		<ng-template #loadingTemplate>
+			<div class="flex align-items-center justify-content-center p-4">
+				<i class="pi pi-spin pi-spinner mr-2"></i>
+				<span>Загрузка данных формы...</span>
+			</div>
+		</ng-template>
+	`,
 })
 export class MyFormComponent implements OnInit {
-  @Input() isEditMode = false;
-  @Input() loading = false;
-  @Input() initialData: MyFormData | null = null;
-  @Input() itemId: string | null = null;
+	@Input() isEditMode = false;
+	@Input() loading = false;
+	@Input() initialData: MyFormData | null = null;
+	@Input() itemId: string | null = null;
 
-  @Output() formSubmit = new EventEmitter<FormSubmitData<MyFormData>>();
-  @Output() formCancel = new EventEmitter<void>();
-  @Output() formReset = new EventEmitter<void>();
+	@Output() formSubmit = new EventEmitter<FormSubmitData<MyFormData>>();
+	@Output() formCancel = new EventEmitter<void>();
+	@Output() formReset = new EventEmitter<void>();
 
-  public template: TemplateRef<any> | null = null;
-  public isLoading = false;
-  public formData: MyFormData | null = null;
-  public isFormReady = false;
+	public template: TemplateRef<any> | null = null;
+	public isLoading = false;
+	public formData: MyFormData | null = null;
+	public isFormReady = false;
 
-  // Конфигурация формы
-  public get formConfig(): FormBaseConfig<MyFormData> {
-    return {
-      formConfig: MyFormConfig,
-      initialData: this.formData,
-      submitButtonText: 'Сохранить',
-      cancelButtonText: 'Отмена',
-      resetButtonText: 'Сбросить',
-      showResetButton: true,
-    };
-  }
+	// Конфигурация формы
+	public get formConfig(): FormBaseConfig<MyFormData> {
+		return {
+			formConfig: MyFormConfig,
+			initialData: this.formData,
+			submitButtonText: 'Сохранить',
+			cancelButtonText: 'Отмена',
+			resetButtonText: 'Сбросить',
+			showResetButton: true,
+		};
+	}
 
-  @ViewChild(FormBaseComponent) formBase!: FormBaseComponent<MyFormData>;
+	@ViewChild(FormBaseComponent) formBase!: FormBaseComponent<MyFormData>;
 
-  constructor(private readonly cdr: ChangeDetectorRef) {}
+	constructor(private readonly cdr: ChangeDetectorRef) {}
 
-  ngOnInit(): void {
-    // Если есть ID, загружаем данные
-    if (this.itemId) {
-      this.loadItemData(this.itemId);
-    } else if (this.initialData) {
-      // Если переданы начальные данные, используем их
-      this.formData = this.initialData;
-      this.isFormReady = true;
-    } else {
-      // Если нет данных, создаем пустую форму
-      this.isFormReady = true;
-    }
-  }
+	ngOnInit(): void {
+		// Если есть ID, загружаем данные
+		if (this.itemId) {
+			this.loadItemData(this.itemId);
+		} else if (this.initialData) {
+			// Если переданы начальные данные, используем их
+			this.formData = this.initialData;
+			this.isFormReady = true;
+		} else {
+			// Если нет данных, создаем пустую форму
+			this.isFormReady = true;
+		}
+	}
 
-  /**
-   * Загружает данные элемента
-   */
-  private async loadItemData(id: string): Promise<void> {
-    this.isLoading = true;
-    this.cdr.detectChanges();
+	/**
+	 * Загружает данные элемента
+	 */
+	private async loadItemData(id: string): Promise<void> {
+		this.isLoading = true;
+		this.cdr.detectChanges();
 
-    try {
-      // Ваша логика загрузки данных
-      // const result = await this.dataService.getItem(id);
-      // this.formData = this.transformDataToFormData(result);
-      
-      // Заглушка для примера
-      this.formData = {
-        id: parseInt(id, 10),
-        name: 'Пример элемента',
-        description: 'Описание элемента',
-        category_id: 1,
-        is_active: true,
-        price: 100.50,
-        tags: ['tag1', 'tag2'],
-        metadata: {
-          created_by: 'user1',
-          priority: 1,
-        },
-      };
-      
-      this.isFormReady = true;
-      this.cdr.detectChanges();
-    } catch (error) {
-      console.error('Error loading item data:', error);
-      this.isFormReady = true;
-    } finally {
-      this.isLoading = false;
-      this.cdr.detectChanges();
-    }
-  }
+		try {
+			// Ваша логика загрузки данных
+			// const result = await this.dataService.getItem(id);
+			// this.formData = this.transformDataToFormData(result);
 
-  // Обработчики событий
-  public onTemplateInit(template: TemplateRef<any>): void {
-    this.template = template;
-  }
+			// Заглушка для примера
+			this.formData = {
+				id: parseInt(id, 10),
+				name: 'Пример элемента',
+				description: 'Описание элемента',
+				category_id: 1,
+				is_active: true,
+				price: 100.5,
+				tags: ['tag1', 'tag2'],
+				metadata: {
+					created_by: 'user1',
+					priority: 1,
+				},
+			};
 
-  public onFormSubmit(data: FormSubmitData<MyFormData>): void {
-    console.log('Form submitted - All values:', data.values);
-    console.log('Form submitted - Changed values:', data.valuesChanges);
+			this.isFormReady = true;
+			this.cdr.detectChanges();
+		} catch (error) {
+			console.error('Error loading item data:', error);
+			this.isFormReady = true;
+		} finally {
+			this.isLoading = false;
+			this.cdr.detectChanges();
+		}
+	}
 
-    // Отправляем только измененные данные
-    if (Object.keys(data.valuesChanges).length > 0) {
-      this.sendChangedDataToServer(data.valuesChanges);
-    }
+	// Обработчики событий
+	public onTemplateInit(template: TemplateRef<any>): void {
+		this.template = template;
+	}
 
-    this.formSubmit.emit(data);
-  }
+	public onFormSubmit(data: FormSubmitData<MyFormData>): void {
+		console.log('Form submitted - All values:', data.values);
+		console.log('Form submitted - Changed values:', data.valuesChanges);
 
-  public onSearchRequest(event: { fieldName: string; searchTerm: string }): void {
-    console.log('Search request:', event);
-    // Обработка поисковых запросов для полей с динамическими данными
-  }
+		// Отправляем только измененные данные
+		if (Object.keys(data.valuesChanges).length > 0) {
+			this.sendChangedDataToServer(data.valuesChanges);
+		}
 
-  private sendChangedDataToServer(changedData: Partial<MyFormData>): void {
-    // Ваша логика отправки данных на сервер
-    console.log('Sending to server:', changedData);
-  }
+		this.formSubmit.emit(data);
+	}
 
-  public onFormCancel(): void {
-    this.formCancel.emit();
-  }
+	public onSearchRequest(event: { fieldName: string; searchTerm: string }): void {
+		console.log('Search request:', event);
+		// Обработка поисковых запросов для полей с динамическими данными
+	}
 
-  public onFormReset(): void {
-    this.formReset.emit();
-  }
+	private sendChangedDataToServer(changedData: Partial<MyFormData>): void {
+		// Ваша логика отправки данных на сервер
+		console.log('Sending to server:', changedData);
+	}
+
+	public onFormCancel(): void {
+		this.formCancel.emit();
+	}
+
+	public onFormReset(): void {
+		this.formReset.emit();
+	}
 }
 ```
 
@@ -434,7 +436,7 @@ items: createFieldConfig({
 public onFormSubmit(data: FormSubmitData<MyFormData>): void {
   // data.values - все данные формы
   // data.valuesChanges - только измененные поля
-  
+
   if (Object.keys(data.valuesChanges).length > 0) {
     // Отправляем только изменения
     this.updateItem(data.valuesChanges);
@@ -498,22 +500,22 @@ name: createStringField('Название', {
 
 ```scss
 .form {
-  .form-row {
-    display: flex;
-    gap: 1rem;
-    margin-bottom: 1rem;
-    
-    .form-field {
-      flex: 1;
-    }
-  }
-  
-  .form-actions {
-    display: flex;
-    gap: 0.5rem;
-    justify-content: flex-end;
-    margin-top: 2rem;
-  }
+	.form-row {
+		display: flex;
+		gap: 1rem;
+		margin-bottom: 1rem;
+
+		.form-field {
+			flex: 1;
+		}
+	}
+
+	.form-actions {
+		display: flex;
+		gap: 0.5rem;
+		justify-content: flex-end;
+		margin-top: 2rem;
+	}
 }
 ```
 

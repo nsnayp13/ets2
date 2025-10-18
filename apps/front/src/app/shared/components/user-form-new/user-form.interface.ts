@@ -7,13 +7,12 @@ export interface UserFormData {
 	active?: boolean;
 	departmentId?: number | null;
 	accountId?: number | null;
-	partnerId?: number | null;
 	email?: string | null;
 	phoneWork?: string | null;
 	showInListManager?: boolean;
 	showInMonitor?: boolean;
 	userExts?: UserExtData[];
-	roles?: RoleData[];
+	roles?: number[]; // Массив ID ролей
 }
 
 // Интерфейс для опций партнера
@@ -30,7 +29,7 @@ export interface DepartmentOption {
 
 // Интерфейс для user_exts
 export interface UserExtData {
-	id: number;
+	id?: number; // Опционально, т.к. при создании нового элемента id нет
 	ext: string | null;
 	providerId?: number;
 }

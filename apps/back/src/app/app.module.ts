@@ -86,6 +86,7 @@ import { OfferOutputMapper } from './api/offer/mappers/offer-output.mapper';
 import { BrandOutputMapper } from './api/brand/brand-output.mapper';
 import { ProductOutputMapper } from './api/products/mappers/product-output.mapper';
 import { ProductResolver } from './api/products/product.resolver';
+import { CallProviderResolver } from './api/calls/call-provider/call-provider.resolver';
 
 @Module({
 	imports: [
@@ -241,6 +242,7 @@ import { ProductResolver } from './api/products/product.resolver';
 		BrandOutputMapper,
 		ProductOutputMapper,
 		ProductResolver,
+		CallProviderResolver,
 	],
 })
 export class AppModule implements NestModule {

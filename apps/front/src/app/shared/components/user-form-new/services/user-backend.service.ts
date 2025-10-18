@@ -81,17 +81,20 @@ export class UserBackendService {
 			active: data.active,
 			departmentId: data.departmentId,
 			accountId: data.accountId,
-			partnerId: data.partnerId,
 			email: data.email,
 			phoneWork: data.phoneWork,
 			showInListManager: data.showInListManager,
 			showInMonitor: data.showInMonitor,
-			// Передаем userExts для синхронизации
-			userExts: data.userExts?.map(ext => ({
-				id: ext.id,
-				ext: ext.ext,
-				providerId: ext.providerId,
-			})),
+			// Фильтруем userExts: передаем только заполненные элементы (с providerId)
+			userExts: data.userExts
+				?.filter(ext => ext.providerId !== null && ext.providerId !== undefined)
+				.map(ext => ({
+					id: ext.id || undefined, // Передаем id только если он есть
+					ext: ext.ext || '',
+					providerId: ext.providerId,
+				})),
+			// Передаем массив ID ролей
+			roles: data.roles,
 		};
 
 		return this.apollo
@@ -140,13 +143,12 @@ export class UserBackendService {
 			active: backend.active ?? true,
 			departmentId: backend.departmentId || null,
 			accountId: backend.accountId || null,
-			partnerId: backend.partnerId || null,
 			email: backend.email || null,
 			phoneWork: backend.phoneWork || null,
 			showInListManager: backend.showInListManager ?? false,
 			showInMonitor: backend.showInMonitor ?? false,
 			userExts: backend.userExts || [],
-			roles: backend.roles || [],
+			roles: backend.roles?.map(role => role.id) || [], // Преобразуем объекты ролей в массив ID
 		};
 	}
 
@@ -161,16 +163,19 @@ export class UserBackendService {
 			active: form.active ?? true,
 			departmentId: form.departmentId || undefined,
 			accountId: form.accountId || undefined,
-			partnerId: form.partnerId || undefined,
 			email: form.email || undefined,
 			phoneWork: form.phoneWork || undefined,
 			showInListManager: form.showInListManager ?? false,
 			showInMonitor: form.showInMonitor ?? false,
-			userExts: form.userExts?.map(ext => ({
-				id: ext.id,
-				ext: ext.ext,
-				providerId: ext.providerId,
-			})),
+			// Фильтруем userExts: передаем только заполненные элементы (с providerId)
+			userExts: form.userExts
+				?.filter(ext => ext.providerId !== null && ext.providerId !== undefined)
+				.map(ext => ({
+					id: ext.id || undefined, // Передаем id только если он есть
+					ext: ext.ext || '',
+					providerId: ext.providerId,
+				})),
+			roles: form.roles || [], // Передаем массив ID ролей
 		};
 	}
 }

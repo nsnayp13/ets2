@@ -225,7 +225,150 @@ export const HASURA_CONFIGS = {
 		limit: 100,
 		preload: true, // Предзагружаем все валюты
 	},
+	roles: {
+		tableName: 'membership_role',
+		valueField: 'id',
+		labelField: 'title',
+		searchFields: ['title'] as string[],
+		orderBy: { title: 'asc' as const },
+		limit: 100,
+		preload: true, // Предзагружаем все роли
+		where: { module_id: { _eq: 5 } }, // Фильтруем по module_id = 5
+	},
 };
+
+/**
+ * Создает универсальное Hasura constraint-array поле (multiselect) с поиском или предзагрузкой
+ */
+export function createHasuraConstraintArrayField(
+	label: string,
+	config: HasuraConstraintConfig,
+	fieldConfig: Partial<FormFieldConfig> = {},
+): FormFieldConfig {
+	// Если включена предзагрузка, загружаем все данные
+	const loadDataCallback = async (searchTerm = '') => {
+		if (!apolloClient) {
+			//console.warn('Apollo client not set for Hasura helper');
+			return [];
+		}
+
+		let whereCondition = config.where || {};
+
+		// Если есть поисковый термин и это не режим предзагрузки
+		if (searchTerm && !config.preload) {
+			const searchConditions = config.searchFields.map(field => ({
+				[field]: { _ilike: `%${searchTerm}%` },
+			}));
+			whereCondition = {
+				_or: searchConditions,
+				...config.where,
+			};
+		}
+
+		const tableName = config.tableName;
+		const query = gql`
+			query Load${tableName.replace(/_/g, '')}($where: ${tableName}_bool_exp, $limit: Int!, $orderBy: [${tableName}_order_by!]) {
+				${tableName}(where: $where, limit: $limit, order_by: $orderBy) {
+					${config.valueField}
+					${config.labelField}
+				}
+			}
+		`;
+
+		try {
+			const result = await apolloClient.query({
+				query,
+				variables: {
+					where: whereCondition,
+					limit: config.limit || (config.preload ? 100 : 20),
+					orderBy: config.orderBy || { [config.labelField]: 'asc' },
+				},
+				fetchPolicy: config.preload ? 'cache-first' : 'network-only',
+			});
+
+			return result.data[config.tableName].map((item: Any) => ({
+				value: item[config.valueField],
+				label: item[config.labelField],
+			}));
+			// eslint-disable-next-line unused-imports/no-unused-vars
+		} catch (error) {
+			//console.error(`Error loading ${config.tableName}:`, error);
+			return [];
+		}
+	};
+
+	const searchCallback = async (searchTerm: string) => {
+		return loadDataCallback(searchTerm);
+	};
+
+	const getByIdCallback = async (ids: string | number | number[]) => {
+		if (!apolloClient) {
+			//console.warn('Apollo client not set for Hasura helper');
+			return [];
+		}
+
+		// Преобразуем в массив ID
+		const idArray = Array.isArray(ids) ? ids : [ids];
+		const numericIds = idArray.map(id => (typeof id === 'string' ? parseInt(id, 10) : id));
+
+		// Определяем тип для GraphQL переменной
+		const valueType = config.valueFieldType || 'Int';
+
+		// Создаем GraphQL запрос для получения по ID
+		const tableName = config.tableName;
+		const query = gql`
+			query Get${tableName.replace(/_/g, '')}ByIds($ids: [${valueType}!]!) {
+				${tableName}(where: { ${config.valueField}: { _in: $ids } }) {
+					${config.valueField}
+					${config.labelField}
+				}
+			}
+		`;
+
+		try {
+			const result = await apolloClient.query({
+				query,
+				variables: { ids: numericIds },
+				fetchPolicy: 'network-only',
+			});
+
+			return result.data[config.tableName].map((item: Any) => ({
+				value: item[config.valueField],
+				label: item[config.labelField],
+			}));
+			// eslint-disable-next-line unused-imports/no-unused-vars
+		} catch (error) {
+			//console.error(`Error getting ${config.tableName} by IDs:`, error);
+			return [];
+		}
+	};
+
+	const isSearchMode = !config.preload;
+
+	return createFieldConfig({
+		datatype: 'constraint-array',
+		label,
+		placeholder:
+			fieldConfig.placeholder ||
+			(isSearchMode
+				? `Введите для поиска ${label.toLowerCase()}...`
+				: `Выберите ${label.toLowerCase()}`),
+		required: fieldConfig.required || false,
+		dynamicData: {
+			type: 'callback',
+			search: isSearchMode,
+			callbackConfig: {
+				type: 'callback',
+				searchCallback,
+				getByIdCallback,
+				minSearchLength: isSearchMode ? 1 : 0,
+				loadingText: 'Загрузка...',
+				emptyText: isSearchMode ? 'Введите для поиска' : 'Нет данных',
+			},
+		},
+		...fieldConfig,
+	});
+}
 
 /**
  * Экспортируем конфигурации для использования с createHasuraConstraintField
@@ -237,3 +380,4 @@ export const PRICE_TYPES_CONFIG = HASURA_CONFIGS.price_types;
 export const CALL_PROVIDERS_CONFIG = HASURA_CONFIGS.call_providers;
 export const CUSTOMERS_CONFIG = HASURA_CONFIGS.customers;
 export const CURRENCY_CONFIG = HASURA_CONFIGS.currencies;
+export const ROLES_CONFIG = HASURA_CONFIGS.roles;

@@ -841,6 +841,8 @@ type Query {
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
+  callProvider(id: Int!): CallProviderOutput
+  callProviders: [CallProviderOutput!]!
   catalogLevelIdsByProductId(productId: String!): [Int!]!
   catalogLevels(ids: [Int!], limit: Int, productId: String): [CatalogLevelOutput!]!
   catalogProducts(catalogLevelId: Int!): [CatalogProductOutput!]!
@@ -997,6 +999,7 @@ input UserCreateInput {
   lastName: String
   name: String
   phoneWork: String
+  roles: [Int!]
   secondName: String
   sectionId: Int
   showInListManager: Boolean
@@ -1006,7 +1009,7 @@ input UserCreateInput {
 
 input UserExtInput {
   ext: String
-  id: Int!
+  id: Int
   providerId: Int!
 }
 
@@ -1085,6 +1088,7 @@ input UserUpdateInput {
   lastName: String
   name: String
   phoneWork: String
+  roles: [Int!]
   secondName: String
   sectionId: Int
   showInListManager: Boolean

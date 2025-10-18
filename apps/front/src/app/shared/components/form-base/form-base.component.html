@@ -17,6 +17,9 @@
 					(addItem)="addArrayItem(fieldName)"
 					(removeItem)="removeArrayItem(fieldName, $event)"
 					(itemSubmit)="onArrayItemSubmit(fieldName, $event.index, $event.data)"
+					(itemValueChange)="
+						onArrayItemValueChange(fieldName, $event.index, $event.value)
+					"
 					(itemReset)="onArrayItemReset(fieldName, $event)"
 					(templateInit)="onArrayTemplateInit(fieldName, $event.index, $event.template)"
 					(searchRequest)="onArraySearchRequest(fieldName, $event.index, $event.event)"
@@ -56,6 +59,15 @@
 						[fieldName]="fieldName"
 						(filterChange)="onFilterChange(fieldName, $event)"
 					></ets-constraint-field>
+
+					<!-- Constraint Array поля (multiselect) -->
+					<ets-constraint-array-field
+						*ngIf="isFieldTypeConstraintArray(fieldName)"
+						[fieldData]="fieldData"
+						[editMode]="isEditMode"
+						[fieldName]="fieldName"
+						(filterChange)="onFilterChange(fieldName, $event)"
+					></ets-constraint-array-field>
 
 					<!-- Boolean поля -->
 					<ets-boolean-field

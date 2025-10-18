@@ -5,6 +5,8 @@ import {
 	EventEmitter,
 	OnInit,
 	OnDestroy,
+	OnChanges,
+	SimpleChanges,
 	signal,
 	computed,
 	ChangeDetectionStrategy,
@@ -51,6 +53,7 @@ import { FieldController } from './field-controller';
 import { BaseFieldComponent } from './components/base-field/base-field.component';
 import { StringFieldComponent } from './components/string-field/string-field.component';
 import { ConstraintFieldComponent } from './components/constraint-field/constraint-field.component';
+import { ConstraintArrayFieldComponent } from './components/constraint-array-field/constraint-array-field.component';
 import { BooleanFieldComponent } from './components/boolean-field/boolean-field.component';
 import { StringArrayFieldComponent } from './components/string-array-field/string-array-field.component';
 import { ArrayFieldComponent } from './components/array-field/array-field.component';
@@ -108,6 +111,7 @@ export type FormSubmitData<T = Record<string, unknown>> = FormSubmitEvent<T>;
 		BaseFieldComponent,
 		StringFieldComponent,
 		ConstraintFieldComponent,
+		ConstraintArrayFieldComponent,
 		BooleanFieldComponent,
 		StringArrayFieldComponent,
 		ArrayFieldComponent,
@@ -116,7 +120,7 @@ export type FormSubmitData<T = Record<string, unknown>> = FormSubmitEvent<T>;
 	styleUrl: './form-base.component.scss',
 })
 export class FormBaseComponent<T = Record<string, unknown>>
-	implements OnInit, AfterViewInit, OnDestroy
+	implements OnInit, OnChanges, AfterViewInit, OnDestroy
 {
 	@Input() config!: FormBaseConfig<T>;
 	@Input() isEditMode = false;
@@ -131,6 +135,7 @@ export class FormBaseComponent<T = Record<string, unknown>>
 	@Output() searchRequest = new EventEmitter<SearchEvent>();
 	@Output() formSubmitSuccess = new EventEmitter<FormSubmitEvent<T>>();
 	@Output() formSubmitError = new EventEmitter<{ data: FormSubmitEvent<T>; error: unknown }>();
+	@Output() formValueChange = new EventEmitter<T>(); // Эмитит текущие значения формы
 
 	@ViewChild('fieldTemplate', { static: false }) fieldTemplate!: TemplateRef<unknown>;
 
@@ -178,7 +183,13 @@ export class FormBaseComponent<T = Record<string, unknown>>
 		const fieldDataMap = this.fieldDataMap();
 		const map = new Map<
 			string,
-			'array' | 'stringArray' | 'string' | 'constraint' | 'boolean' | 'other'
+			| 'array'
+			| 'stringArray'
+			| 'string'
+			| 'constraint'
+			| 'constraintArray'
+			| 'boolean'
+			| 'other'
 		>();
 
 		names.forEach(name => {
@@ -191,6 +202,8 @@ export class FormBaseComponent<T = Record<string, unknown>>
 				map.set(name, 'stringArray');
 			} else if (fieldData?.config?.datatype === 'boolean') {
 				map.set(name, 'boolean');
+			} else if (fieldData?.config?.datatype === 'constraint-array') {
+				map.set(name, 'constraintArray');
 			} else if (fieldData?.isConstraint) {
 				map.set(name, 'constraint');
 			} else if (this.isStringField(fieldData?.config)) {
@@ -312,6 +325,21 @@ export class FormBaseComponent<T = Record<string, unknown>>
 		private readonly messageService: MessageService,
 	) {}
 
+	ngOnChanges(changes: SimpleChanges): void {
+		// Отслеживаем изменения config.initialData
+		if (changes['config'] && !changes['config'].firstChange) {
+			const currentConfig = changes['config'].currentValue as FormBaseConfig<T>;
+			const previousConfig = changes['config'].previousValue as FormBaseConfig<T>;
+
+			// Проверяем, изменились ли initialData
+			if (currentConfig?.initialData !== previousConfig?.initialData && this.form) {
+				// Обновляем значения формы
+				this.form.patchValue(currentConfig.initialData || {});
+				this.cdr.detectChanges();
+			}
+		}
+	}
+
 	async ngOnInit(): Promise<void> {
 		this.initializeForm();
 		this.setupFormValidation();
@@ -403,6 +431,9 @@ export class FormBaseComponent<T = Record<string, unknown>>
 
 				// Обновляем ошибки
 				this.fieldStateService.updateFormErrors(this.form);
+
+				// Эмитим текущие значения для родительской формы (если это вложенная форма)
+				this.formValueChange.emit(formValue as T);
 
 				// Обновляем предыдущие значения
 				this.previousFormValues = { ...formValue };
@@ -765,6 +796,17 @@ export class FormBaseComponent<T = Record<string, unknown>>
 		this.form.get(fieldName)?.setValue([...currentArray]);
 	}
 
+	public onArrayItemValueChange(fieldName: string, index: number, value: unknown): void {
+		// Синхронизируем значение вложенной формы с массивом в родительской форме
+		const currentArray = this.form.get(fieldName)?.value || [];
+		if (JSON.stringify(currentArray[index]) !== JSON.stringify(value)) {
+			const updatedArray = [...currentArray];
+			updatedArray[index] = value;
+			this.form.get(fieldName)?.setValue(updatedArray, { emitEvent: false });
+			this.form.get(fieldName)?.markAsDirty();
+		}
+	}
+
 	public onArrayItemReset(fieldName: string, index: number): void {
 		// Сбрасываем элемент к начальному состоянию
 		const fieldConfig = this.getFieldConfig(fieldName);
@@ -901,6 +943,10 @@ export class FormBaseComponent<T = Record<string, unknown>>
 
 	public isFieldTypeConstraint(fieldName: string): boolean {
 		return this.getFieldTypeFromMap(fieldName) === 'constraint';
+	}
+
+	public isFieldTypeConstraintArray(fieldName: string): boolean {
+		return this.getFieldTypeFromMap(fieldName) === 'constraintArray';
 	}
 
 	public isFieldTypeBoolean(fieldName: string): boolean {

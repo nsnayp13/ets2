@@ -36,7 +36,7 @@ export class DynamicDataService {
 				promises.push(promise);
 			}
 			// Случай 2: Загрузка опций по существующему значению (для search полей)
-			else if (currentValue !== null && currentValue !== undefined && currentValue !== '') {
+			else if (this.hasValue(currentValue)) {
 				const promise = this.loadFieldData(
 					fieldName,
 					fieldConfig,
@@ -144,7 +144,9 @@ export class DynamicDataService {
 	 * Проверка, является ли поле constraint полем
 	 */
 	private isConstraintFieldConfig(fieldConfig: FormFieldConfig | undefined): boolean {
-		return fieldConfig?.datatype === 'constraint';
+		return (
+			fieldConfig?.datatype === 'constraint' || fieldConfig?.datatype === 'constraint-array'
+		);
 	}
 
 	/**
@@ -190,5 +192,14 @@ export class DynamicDataService {
 	 */
 	getEmptyText(fieldConfig: FormFieldConfig | undefined): string {
 		return fieldConfig?.dynamicData?.emptyText || 'Нет данных';
+	}
+
+	/**
+	 * Проверка, имеет ли поле значение (для одиночных значений и массивов)
+	 */
+	private hasValue(value: unknown): boolean {
+		if (value === null || value === undefined || value === '') return false;
+		if (Array.isArray(value)) return value.length > 0;
+		return true;
 	}
 }

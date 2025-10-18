@@ -54,19 +54,17 @@ import { FormBaseComponent, FormBaseConfig, FormSubmitData } from '../../form-ba
 				<!-- Элементы массива -->
 				<div
 					*ngFor="let item of items; let i = index; trackBy: trackByIndex"
-					class="array-item"
+					class="array-item relative"
 				>
-					<div class="array-item-header">
-						<p-button
-							*ngIf="arrayConfig?.allowRemove !== false"
-							severity="danger"
-							size="small"
-							type="button"
-							(onClick)="onRemoveItem(i)"
-						>
-							Удалить
-						</p-button>
-					</div>
+					<p-button
+						class="absolute top-0 right-0 z-10"
+						*ngIf="arrayConfig?.allowRemove !== false"
+						severity="secondary"
+						size="small"
+						type="button"
+						icon="pi pi-trash"
+						(onClick)="onRemoveItem(i)"
+					></p-button>
 
 					<!-- Рекурсивный вызов FormBase для каждого элемента массива -->
 					<ets-form-base
@@ -77,6 +75,7 @@ import { FormBaseComponent, FormBaseConfig, FormSubmitData } from '../../form-ba
 						[apolloClient]="apolloClient"
 						(formSubmit)="onItemSubmit(i, $event)"
 						(formReset)="onItemReset(i)"
+						(formValueChange)="onItemValueChange(i, $event)"
 						(templateInit)="onTemplateInit(i, $event)"
 						(searchRequest)="onSearchRequest(i, $event)"
 					></ets-form-base>
@@ -108,7 +107,6 @@ import { FormBaseComponent, FormBaseConfig, FormSubmitData } from '../../form-ba
 				border: 1px solid var(--border-color, #dee2e6);
 				border-radius: 0.375rem;
 				padding: 0.75rem;
-				background-color: var(--surface-ground, #f8f9fa);
 			}
 
 			.array-item-header {
@@ -146,6 +144,7 @@ export class ArrayFieldComponent {
 	@Output() removeItem = new EventEmitter<number>();
 	@Output() itemSubmit = new EventEmitter<{ index: number; data: FormSubmitData }>();
 	@Output() itemReset = new EventEmitter<number>();
+	@Output() itemValueChange = new EventEmitter<{ index: number; value: unknown }>();
 	@Output() templateInit = new EventEmitter<{ index: number; template: TemplateRef<unknown> }>();
 	@Output() searchRequest = new EventEmitter<{
 		index: number;
@@ -219,7 +218,7 @@ export class ArrayFieldComponent {
 			submitButtonText: 'Сохранить',
 			cancelButtonText: 'Отмена',
 			showResetButton: false,
-			hideActionButtons: true,
+			hideActionButtons: true, // Скрываем кнопки - данные берутся из form.value при submit родителя
 			apolloClient: this.apolloClient,
 		};
 	}
@@ -243,6 +242,13 @@ export class ArrayFieldComponent {
 	 */
 	onItemSubmit(index: number, data: FormSubmitData): void {
 		this.itemSubmit.emit({ index, data });
+	}
+
+	/**
+	 * Изменение значения вложенной формы
+	 */
+	onItemValueChange(index: number, value: unknown): void {
+		this.itemValueChange.emit({ index, value });
 	}
 
 	/**

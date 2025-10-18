@@ -24,6 +24,7 @@ export class FullLayoutsComponent implements OnInit {
 		{ label: 'Деловая активность', link: '/admin/business-activity' },
 		{ label: 'Прайс-листы', link: '/admin/pricelists' },
 		{ label: 'Пользователи', link: '/admin/users' },
+		{ label: 'Проценки', link: '/admin/offer-request' },
 	];
 
 	public showMenu = true;

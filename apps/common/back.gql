@@ -852,8 +852,8 @@ type Query {
   loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatDto!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!
   offer(id: Int!): OfferOutput
-  offers(basketId: Float, hitId: Float!, inStock: Boolean, pricelistIds: [Float!], productId: Float!, productIdOnly: Float): [OfferCalculated!]!
-  offers_test(filter: OfferFilterInput): [OfferOutput!]!
+  offers(filter: OfferFilterInput): [OfferOutput!]!
+  offersCalculated(basketId: Float, hitId: Float!, inStock: Boolean, pricelistIds: [Float!], productId: Float!, productIdOnly: Float): [OfferCalculated!]!
   orders: [Order!]!
 
   """Get price list uploads with optional filtering"""

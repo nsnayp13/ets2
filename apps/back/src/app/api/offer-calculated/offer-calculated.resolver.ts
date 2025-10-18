@@ -20,7 +20,7 @@ export class OfferCalculatedResolver {
 	) {}
 
 	@Query(() => [OfferCalculated])
-	async offers(
+	async offersCalculated(
 		@AccountCtx() account: AccountEntity,
 		@Args('hitId') hitId: number,
 		@Args('productId') productId: number,

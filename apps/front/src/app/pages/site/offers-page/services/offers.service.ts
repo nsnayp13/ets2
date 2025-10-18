@@ -137,7 +137,7 @@ export class OffersService {
 		}
 
 		return this.apollo
-			.watchQuery<{ offers: OfferCalculated[] }>({
+			.watchQuery<{ offersCalculated: OfferCalculated[] }>({
 				query: GET_OFFERS,
 				variables: {
 					productId: productIdNum,
@@ -160,7 +160,7 @@ export class OffersService {
 						throw new Error('Данные не найдены');
 					}
 
-					return result.data.offers || [];
+					return result.data.offersCalculated || [];
 				}),
 				catchError(error => {
 					const contextError = new Error(

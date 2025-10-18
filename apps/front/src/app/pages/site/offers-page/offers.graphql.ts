@@ -174,7 +174,7 @@ export const GET_PRODUCT_OFFER = gql`
 `;
 
 export const GET_OFFERS = gql`
-	query Offers(
+	query OffersCalculated(
 		$productId: Float!
 		$hitId: Float!
 		$basketId: Float
@@ -182,7 +182,7 @@ export const GET_OFFERS = gql`
 		$pricelistIds: [Float!]
 		$productIdOnly: Float
 	) {
-		offers(
+		offersCalculated(
 			productId: $productId
 			hitId: $hitId
 			basketId: $basketId

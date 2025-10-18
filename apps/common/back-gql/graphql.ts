@@ -119,6 +119,17 @@ export type BrandModel = {
   id: Scalars['String']['output'];
 };
 
+export type BrandOutput = {
+  __typename?: 'BrandOutput';
+  code: Scalars['String']['output'];
+  dateCreate: Scalars['DateTime']['output'];
+  id: Scalars['Int']['output'];
+  mainBrandId: Scalars['Int']['output'];
+  markDeletion: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+  treated: Scalars['Boolean']['output'];
+};
+
 export type CallProviderOutput = {
   __typename?: 'CallProviderOutput';
   id: Scalars['Int']['output'];
@@ -441,8 +452,10 @@ export type Mutation = {
   createPricelist: PriceListOutput;
   createPricelistIn1C: PriceListOutput;
   createUser: UserOutput;
+  deleteTableState: Scalars['Boolean']['output'];
   deleteUser: Scalars['Boolean']['output'];
   orderCreate: Order;
+  saveTableState: UserTableFilterOutput;
   updatePricelist: PriceListOutput;
   updateUser: UserOutput;
 };
@@ -505,6 +518,11 @@ export type MutationCreateUserArgs = {
 };
 
 
+export type MutationDeleteTableStateArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
 export type MutationDeleteUserArgs = {
   id: Scalars['Int']['input'];
 };
@@ -513,6 +531,11 @@ export type MutationDeleteUserArgs = {
 export type MutationOrderCreateArgs = {
   basketId: Scalars['Float']['input'];
   comment?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type MutationSaveTableStateArgs = {
+  input: UserTableFilterCreateInput;
 };
 
 
@@ -607,6 +630,35 @@ export type OfferCalculatedRivalPrice = {
   price: Scalars['Float']['output'];
 };
 
+export type OfferFilterInput = {
+  active?: InputMaybe<Scalars['Boolean']['input']>;
+  basketIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  brandIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  priceListIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  productIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+export type OfferOutput = {
+  __typename?: 'OfferOutput';
+  /** is_actual db name */
+  active: Scalars['Boolean']['output'];
+  brand?: Maybe<BrandOutput>;
+  cost?: Maybe<Scalars['String']['output']>;
+  dateCreate: Scalars['DateTime']['output'];
+  id: Scalars['String']['output'];
+  minPrice?: Maybe<Scalars['Float']['output']>;
+  multQtySale: Scalars['Int']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  price: Scalars['Float']['output'];
+  priceList?: Maybe<PriceListOutput>;
+  priceListId?: Maybe<Scalars['Int']['output']>;
+  product?: Maybe<ProductOutput>;
+  productId: Scalars['Int']['output'];
+  rest: Scalars['Int']['output'];
+  weight?: Maybe<Scalars['String']['output']>;
+};
+
 export type Order = {
   __typename?: 'Order';
   comment?: Maybe<Scalars['String']['output']>;
@@ -647,6 +699,28 @@ export type PartNumberSearchResult = {
   found?: Maybe<ProductSearch>;
   part_number: Scalars['String']['output'];
 };
+
+/** Периоды времени для фильтрации данных */
+export enum Period {
+  /** Последние 24 часа */
+  Last_24H = 'LAST_24H',
+  /** Прошлый месяц */
+  PrevMonth = 'PREV_MONTH',
+  /** Прошлая неделя */
+  PrevWeek = 'PREV_WEEK',
+  /** Прошлый год */
+  PrevYear = 'PREV_YEAR',
+  /** Этот месяц */
+  ThisMonth = 'THIS_MONTH',
+  /** Эта неделя */
+  ThisWeek = 'THIS_WEEK',
+  /** Этот год */
+  ThisYear = 'THIS_YEAR',
+  /** Сегодня */
+  Today = 'TODAY',
+  /** Вчера */
+  Yesterday = 'YESTERDAY'
+}
 
 export type PriceListFilterInput = {
   departmentId?: InputMaybe<Scalars['Int']['input']>;
@@ -812,6 +886,20 @@ export type ProductOffer = {
   product: ProductBase;
 };
 
+export type ProductOutput = {
+  __typename?: 'ProductOutput';
+  brandId: Scalars['Int']['output'];
+  crossGroupId?: Maybe<Scalars['Int']['output']>;
+  crossGroupIdOld?: Maybe<Scalars['Int']['output']>;
+  dateCreate: Scalars['DateTime']['output'];
+  groupId?: Maybe<Scalars['Int']['output']>;
+  id: Scalars['Int']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  oem: Scalars['String']['output'];
+  typeId?: Maybe<Scalars['Int']['output']>;
+  weight?: Maybe<Scalars['String']['output']>;
+};
+
 export type ProductParam = {
   __typename?: 'ProductParam';
   id: Scalars['Float']['output'];
@@ -876,7 +964,9 @@ export type Query = {
   kits: Array<Kit>;
   loyaltyReportOrderStat: Array<LoyaltyOrderStatDto>;
   loyaltyReportStat: Array<LoyaltyReportStatDto>;
-  offers: Array<OfferCalculated>;
+  offer?: Maybe<OfferOutput>;
+  offers: Array<OfferOutput>;
+  offersCalculated: Array<OfferCalculated>;
   orders: Array<Order>;
   /** Get price list uploads with optional filtering */
   priceListUploads: Array<PriceListUploadOutput>;
@@ -891,6 +981,7 @@ export type Query = {
   section?: Maybe<SectionOutput>;
   sections: Array<SectionOutput>;
   summary: Array<SaleSummary>;
+  tableStates: Array<UserTableFilterOutput>;
   user?: Maybe<UserOutput>;
   users: Array<UserOutput>;
 };
@@ -982,7 +1073,17 @@ export type QueryLoyaltyReportOrderStatArgs = {
 };
 
 
+export type QueryOfferArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
 export type QueryOffersArgs = {
+  filter?: InputMaybe<OfferFilterInput>;
+};
+
+
+export type QueryOffersCalculatedArgs = {
   basketId?: InputMaybe<Scalars['Float']['input']>;
   hitId: Scalars['Float']['input'];
   inStock?: InputMaybe<Scalars['Boolean']['input']>;
@@ -1044,6 +1145,11 @@ export type QuerySummaryArgs = {
   onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
   period?: InputMaybe<Array<Scalars['String']['input']>>;
   productIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+};
+
+
+export type QueryTableStatesArgs = {
+  filter: UserTableFilterFilterInput;
 };
 
 
@@ -1222,6 +1328,31 @@ export type UserOutput = {
   showInListManager?: Maybe<Scalars['Boolean']['output']>;
   showInMonitor?: Maybe<Scalars['Boolean']['output']>;
   userExts?: Maybe<Array<UserExtOutput>>;
+};
+
+export type UserTableFilterCreateInput = {
+  dateSuggestType?: InputMaybe<Period>;
+  dxState: Scalars['String']['input'];
+  name: Scalars['String']['input'];
+  shared?: InputMaybe<Scalars['Boolean']['input']>;
+  tableName: Scalars['String']['input'];
+};
+
+export type UserTableFilterFilterInput = {
+  shared?: InputMaybe<Scalars['Boolean']['input']>;
+  tableName?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type UserTableFilterOutput = {
+  __typename?: 'UserTableFilterOutput';
+  dateCreate: Scalars['DateTime']['output'];
+  dateSuggestType?: Maybe<Period>;
+  dxState: Scalars['String']['output'];
+  id: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
+  shared: Scalars['Boolean']['output'];
+  tableName: Scalars['String']['output'];
+  userId: Scalars['Int']['output'];
 };
 
 export type UserUpdateInput = {

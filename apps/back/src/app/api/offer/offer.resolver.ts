@@ -26,7 +26,7 @@ export class OfferResolver {
 	) {}
 
 	@Query(() => [OfferOutput])
-	async offers_test(
+	async offers(
 		@Args('filter', { type: () => OfferFilterInput, nullable: true })
 		filter?: OfferFilterInput,
 	): Promise<OfferOutput[]> {
@@ -34,10 +34,9 @@ export class OfferResolver {
 		return entities.map(entity => this.offerOutputMapper.entityToOutput(entity));
 	}
 
-	// TODO Переименовать
 	@Query(() => OfferOutput, { nullable: true })
 	async offer(@Args('id', { type: () => Int }) id: number): Promise<OfferOutput | null> {
-		return (await this.offers_test({ ids: [id] }))[0];
+		return (await this.offers({ ids: [id] }))[0];
 	}
 
 	@ResolveField(() => ProductOutput, { nullable: true })

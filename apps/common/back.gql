@@ -923,6 +923,15 @@ enum RoleFront {
   MANAGER
 }
 
+type RoleOutput {
+  description: String
+  id: Int!
+  moduleId: Int!
+  name: String!
+  priority: Int
+  title: String
+}
+
 type SaleSummary {
   authorId: Int
   brandId: Int
@@ -1032,6 +1041,7 @@ type UserOutput {
   lastName: String
   name: String
   phoneWork: String
+  roles: [RoleOutput!]
   secondName: String
   section: SectionOutput
   sectionId: Int

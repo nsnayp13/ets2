@@ -13,6 +13,7 @@ export interface UserFormData {
 	showInListManager?: boolean;
 	showInMonitor?: boolean;
 	userExts?: UserExtData[];
+	roles?: RoleData[];
 }
 
 // Интерфейс для опций партнера
@@ -32,4 +33,12 @@ export interface UserExtData {
 	id: number;
 	ext: string | null;
 	providerId?: number;
+}
+
+// Интерфейс для ролей пользователя
+export interface RoleData {
+	id: number;
+	name: string;
+	title?: string;
+	description?: string;
 }

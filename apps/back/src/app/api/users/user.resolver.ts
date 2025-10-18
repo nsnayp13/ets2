@@ -13,12 +13,15 @@ import { UserOutput } from './model/user.output';
 import { UserExtOutput } from './model/user-ext.output';
 import { UserFilterInput } from './model/user-filter.input';
 import { UserExtDataLoader } from './loaders/user-ext.loader';
+import { UserRolesDataLoader } from './loaders/user-roles.loader';
 import { DepartmentOutputMapper } from '../department/department-output.mapper';
 import { SectionOutputMapper } from '../section/section-output.mapper';
 import { AccountBaseOutputMapper } from '../accounts/mappers/account-base-output.mapper';
 import { UserExtOutputMapper } from './mappers/user-ext-output.mapper';
 import { UserOutputMapper } from './mappers/user-output.mapper';
+import { RoleOutputMapper } from '../roles/mappers/role-output.mapper';
 import { AccountOutput } from '../accounts/account.output';
+import { RoleOutput } from '../roles/model/role.output';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
 import { UserCreateInput } from './model/user-create.input';
@@ -42,11 +45,13 @@ export class UserResolver {
 		private readonly userService: UserService,
 		private readonly userRepo: UserRepository,
 		private readonly userExtDataLoader: UserExtDataLoader,
+		private readonly userRolesDataLoader: UserRolesDataLoader,
 		private readonly departmentOutputMapper: DepartmentOutputMapper,
 		private readonly sectionOutputMapper: SectionOutputMapper,
 		private readonly accountBaseOutputMapper: AccountBaseOutputMapper,
 		private readonly userExtOutputMapper: UserExtOutputMapper,
 		private readonly userOutputMapper: UserOutputMapper,
+		private readonly roleOutputMapper: RoleOutputMapper,
 		private readonly fkDataLoader: FKDataLoader,
 	) {}
 
@@ -234,6 +239,36 @@ export class UserResolver {
 	async userExts(@Parent() user: UserOutput): Promise<UserExtOutput[]> {
 		const userExtEntities = await this.userExtDataLoader.userExts().load(user.id);
 		return userExtEntities.map(entity => this.userExtOutputMapper.entityToOutput(entity));
+	}
+
+	/**
+	 * Разрешение связи с ролями пользователя
+	 *
+	 * @description ResolveField для получения связанных ролей пользователя. Parent всегда имеет тип основной модели Output (UserOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (RoleOutput[]).
+	 *
+	 * @param user - Parent объект типа UserOutput (основная модель)
+	 * @returns Promise<RoleOutput[]> - Массив связанных Output типов ролей
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   users {
+	 *     id
+	 *     name
+	 *     roles {
+	 *       id
+	 *       name
+	 *       title
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => [RoleOutput], { nullable: true })
+	async roles(@Parent() user: UserOutput): Promise<RoleOutput[]> {
+		const roleEntities = await this.userRolesDataLoader.userRoles().load(user.id);
+		return roleEntities.map(entity => this.roleOutputMapper.entityToOutput(entity));
 	}
 
 	/**

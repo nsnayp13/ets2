@@ -45,6 +45,12 @@ export const GET_USER = gql`
 				ext
 				providerId
 			}
+			roles {
+				id
+				name
+				title
+				description
+			}
 		}
 	}
 `;
@@ -70,6 +76,12 @@ export const CREATE_USER = gql`
 				ext
 				providerId
 			}
+			roles {
+				id
+				name
+				title
+				description
+			}
 		}
 	}
 `;
@@ -94,6 +106,12 @@ export const UPDATE_USER = gql`
 				id
 				ext
 				providerId
+			}
+			roles {
+				id
+				name
+				title
+				description
 			}
 		}
 	}
@@ -128,6 +146,12 @@ export interface UserResponse {
 		id: number;
 		ext: string | null;
 		providerId: number;
+	}[];
+	roles?: {
+		id: number;
+		name: string;
+		title?: string;
+		description?: string;
 	}[];
 }
 

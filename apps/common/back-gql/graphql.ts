@@ -643,7 +643,6 @@ export type OfferOutput = {
   __typename?: 'OfferOutput';
   /** is_actual db name */
   active: Scalars['Boolean']['output'];
-  brand?: Maybe<BrandOutput>;
   cost?: Maybe<Scalars['String']['output']>;
   dateCreate: Scalars['DateTime']['output'];
   id: Scalars['String']['output'];
@@ -850,6 +849,13 @@ export type ProductBase = {
   oem?: Maybe<Scalars['String']['output']>;
 };
 
+export type ProductFilterInput = {
+  brandIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  oem?: InputMaybe<Scalars['String']['input']>;
+  typeIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
 export type ProductHitHistory = {
   __typename?: 'ProductHitHistory';
   brand?: Maybe<Scalars['String']['output']>;
@@ -888,6 +894,7 @@ export type ProductOffer = {
 
 export type ProductOutput = {
   __typename?: 'ProductOutput';
+  brand: BrandOutput;
   brandId: Scalars['Int']['output'];
   crossGroupId?: Maybe<Scalars['Int']['output']>;
   crossGroupIdOld?: Maybe<Scalars['Int']['output']>;
@@ -972,11 +979,13 @@ export type Query = {
   priceListUploads: Array<PriceListUploadOutput>;
   pricelist?: Maybe<PriceListOutput>;
   pricelists: Array<PriceListOutput>;
+  product?: Maybe<ProductOutput>;
   productHitHistory: Array<ProductHitHistory>;
   productHitHistoryByUser: Array<ProductHitHistory>;
   productOffer: ProductOffer;
   productSearch: Array<ProductSearch>;
   productSearchByPartNumbers: Array<PartNumberSearchResult>;
+  products: Array<ProductOutput>;
   profile: ProfileModel;
   section?: Maybe<SectionOutput>;
   sections: Array<SectionOutput>;
@@ -1108,6 +1117,11 @@ export type QueryPricelistsArgs = {
 };
 
 
+export type QueryProductArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
 export type QueryProductOfferArgs = {
   basketId?: InputMaybe<Scalars['Float']['input']>;
   hitId: Scalars['Float']['input'];
@@ -1125,6 +1139,11 @@ export type QueryProductSearchArgs = {
 export type QueryProductSearchByPartNumbersArgs = {
   items: Array<PartNumberSearchInput>;
   type?: InputMaybe<Scalars['Float']['input']>;
+};
+
+
+export type QueryProductsArgs = {
+  filter?: InputMaybe<ProductFilterInput>;
 };
 
 
@@ -1206,6 +1225,16 @@ export enum RoleFront {
   Client = 'CLIENT',
   Manager = 'MANAGER'
 }
+
+export type RoleOutput = {
+  __typename?: 'RoleOutput';
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  moduleId: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
+  priority?: Maybe<Scalars['Int']['output']>;
+  title?: Maybe<Scalars['String']['output']>;
+};
 
 export type SaleSummary = {
   __typename?: 'SaleSummary';
@@ -1321,6 +1350,7 @@ export type UserOutput = {
   lastName?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
   phoneWork?: Maybe<Scalars['String']['output']>;
+  roles?: Maybe<Array<RoleOutput>>;
   secondName?: Maybe<Scalars['String']['output']>;
   section?: Maybe<SectionOutput>;
   sectionId?: Maybe<Scalars['Int']['output']>;

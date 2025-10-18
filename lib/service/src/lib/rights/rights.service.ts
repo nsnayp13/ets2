@@ -13,7 +13,7 @@ export class RightsService {
 	async getComponentsByUser(user: UserEntity): Promise<ComponentEntity[]> {
 		const roleComponents = await this.em
 			.getRepository(ComponentEntity)
-			.find({ module: { id: MODULE_ID }, roleComponents: { role: { roleUsers: { user } } } });
+			.find({ module: { id: MODULE_ID }, roleComponents: { role: { users: user } } });
 
 		const userComponents = await this.em.getRepository(ComponentEntity).find({
 			module: { id: MODULE_ID },

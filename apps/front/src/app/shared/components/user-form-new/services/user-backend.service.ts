@@ -146,6 +146,7 @@ export class UserBackendService {
 			showInListManager: backend.showInListManager ?? false,
 			showInMonitor: backend.showInMonitor ?? false,
 			userExts: backend.userExts || [],
+			roles: backend.roles || [],
 		};
 	}
 

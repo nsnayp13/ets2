@@ -28,4 +28,5 @@ export type UserFilterType = {
 	active?: boolean;
 	isFake?: boolean;
 	ids?: UserID[];
+	roleIds?: number[];
 };

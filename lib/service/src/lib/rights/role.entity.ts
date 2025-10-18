@@ -1,7 +1,16 @@
-import { Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
+import {
+	Collection,
+	Entity,
+	ManyToOne,
+	ManyToMany,
+	OneToMany,
+	PrimaryKey,
+	Property,
+} from '@mikro-orm/core';
 import { ModuleEntity } from './module.entity';
 import { ComponentRoleEntity } from './component-role.entity';
 import { UserRoleEntity } from './user-role.entity';
+import { UserEntity } from '../user/user.entity';
 
 @Entity({ schema: 'membership', tableName: 'role' })
 export class RoleEntity {
@@ -26,6 +35,10 @@ export class RoleEntity {
 	@OneToMany(() => ComponentRoleEntity, product => product.role)
 	roleComponents = new Collection<ComponentRoleEntity>(this);
 
-	@OneToMany(() => UserRoleEntity, product => product.role)
-	roleUsers = new Collection<UserRoleEntity>(this);
+	@ManyToMany({
+		entity: () => UserEntity,
+		pivotEntity: () => UserRoleEntity,
+		inversedBy: 'roles',
+	})
+	users = new Collection<UserEntity>(this);
 }

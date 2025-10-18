@@ -43,11 +43,13 @@ import { PricelistFileService } from './api/pricelist/pricelist-file.service';
 import { PriceListUploadResolver } from './api/price-list-upload/price-list-upload.resolver';
 import { PriceListUploadDataLoader } from './api/pricelist/loaders/price-upload.loader';
 import { UserExtDataLoader } from './api/users/loaders/user-ext.loader';
+import { UserRolesDataLoader } from './api/users/loaders/user-roles.loader';
 import { UserOutputMapper } from './api/users/mappers/user-output.mapper';
 import { UserExtOutputMapper } from './api/users/mappers/user-ext-output.mapper';
 import { DepartmentOutputMapper } from './api/department/department-output.mapper';
 import { SectionOutputMapper } from './api/section/section-output.mapper';
 import { AccountBaseOutputMapper } from './api/accounts/mappers/account-base-output.mapper';
+import { RoleOutputMapper } from './api/roles/mappers/role-output.mapper';
 import { PrometheusModule } from './prometheus/prometheus.module';
 import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
@@ -209,11 +211,13 @@ import { ProductResolver } from './api/products/product.resolver';
 		PriceListUploadResolver,
 		PriceListUploadDataLoader,
 		UserExtDataLoader,
+		UserRolesDataLoader,
 		UserOutputMapper,
 		UserExtOutputMapper,
 		DepartmentOutputMapper,
 		SectionOutputMapper,
 		AccountBaseOutputMapper,
+		RoleOutputMapper,
 		UserExtResolver,
 		CatalogLevelResolver,
 		CatalogProductResolver,

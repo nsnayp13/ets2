@@ -1,8 +1,6 @@
 import { EntityRepository, FilterQuery } from '@mikro-orm/postgresql';
 import { Logger } from '@nestjs/common';
 import { UserEntity } from './user.entity';
-import { RoleEntity } from '../rights/role.entity';
-import { UserRoleEntity } from '../rights/user-role.entity';
 import { UserFilterType } from './user.interface';
 
 export class UserRepository extends EntityRepository<UserEntity> {
@@ -24,6 +22,10 @@ export class UserRepository extends EntityRepository<UserEntity> {
 		// Фильтр по ID
 		if (filter.ids && filter.ids.length > 0) {
 			q.id = { $in: filter.ids };
+		}
+
+		if (filter.roleIds && filter.roleIds.length > 0) {
+			q.roles = { $in: filter.roleIds, module: 5 };
 		}
 
 		// Используем сформированный объект условий, а не весь filter,
@@ -98,39 +100,6 @@ export class UserRepository extends EntityRepository<UserEntity> {
 		} catch (error) {
 			this.logger.error(`Error finding head for user ${userId}:`, error);
 			return null;
-		}
-	}
-
-	async findUsersByRole(role: RoleEntity): Promise<UserEntity[]> {
-		try {
-			// Используем QueryBuilder для корректной фильтрации по связанным сущностям
-			const qb = this.em.createQueryBuilder(UserEntity, 'u');
-
-			qb.select('u.*')
-				.join('membership.user_role', 'ur', { 'u.id': 'ur.user_id' })
-				.where({ 'ur.role_id': role.id });
-
-			const rows = await qb.execute();
-			return rows.map((r: any) => this.em.map(UserEntity, r));
-		} catch (error) {
-			this.logger.error(`Error finding users by role ${role.id}:`, error);
-			return [];
-		}
-	}
-
-	async findUsersByRoleName(roleName: string): Promise<UserEntity[]> {
-		try {
-			// Используем EntityManager.find с правильным синтаксисом
-			const userRoles = await this.em.find(
-				UserRoleEntity,
-				{ role: { name: roleName } },
-				{ populate: ['user'] },
-			);
-
-			return userRoles.map(ur => ur.user).filter(Boolean);
-		} catch (error) {
-			this.logger.error(`Error finding users by role name ${roleName}:`, error);
-			return [];
 		}
 	}
 }

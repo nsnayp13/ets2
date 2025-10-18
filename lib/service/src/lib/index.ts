@@ -149,11 +149,13 @@ export * from './loyalty/loyalty.interface';
 // Offer module
 // export * from './offer/offer-calculated.resolver';
 export * from './offer/offer.entity';
+export * from './offer/offer.repository';
 export * from './offer/offer.service';
 export * from './offer/offer.qb';
 export * from './offer/offers-outgoing.entity';
 export * from './offer/offer.interface';
 export * from './offer/offer-calculated.interface';
+export * from './offer/offer.types';
 
 // Order module
 export * from './order/basket.entity';

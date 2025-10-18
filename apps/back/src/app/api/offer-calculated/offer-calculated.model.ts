@@ -1,6 +1,6 @@
 import { Field, ObjectType } from '@nestjs/graphql';
 import { OfferCalculatedType } from './offer-calculated.type';
-import { ItemModel } from '../../basket/model/item.model';
+import { ItemModel } from '../basket/model/item.model';
 
 @ObjectType()
 export class OfferCalculatedDelivery {

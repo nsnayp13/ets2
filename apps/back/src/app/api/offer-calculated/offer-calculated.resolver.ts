@@ -7,7 +7,7 @@ import { ProductService } from '@ets/service';
 import { BasketService } from '@ets/service';
 import { AccountCtx } from '../../decorators/context.decorator';
 import { AuthGuard } from '../../guards/auth.guard';
-import { OfferCalculated } from './model/offer-calculated.model';
+import { OfferCalculated } from './offer-calculated.model';
 
 @Resolver(() => OfferCalculated)
 @UseGuards(AuthGuard)

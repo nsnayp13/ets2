@@ -53,7 +53,8 @@ export class OfferQb {
 			merge(where, {
 				isActual: filter.inSale,
 				rest: { $gt: 0 },
-				priceList: { status: 'Wk', deliveryDays: 0 },
+				price: { $gt: 0 },
+				priceList: { status: 'Wk' },
 			});
 		}
 

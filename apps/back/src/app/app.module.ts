@@ -18,7 +18,7 @@ import { UserResolver } from './api/users/user.resolver';
 import { OrderResolver } from './api/orders/order.resolver';
 import { ProductResolver } from './api/products/product.resolver';
 import { ProfileResolver } from './api/profile/profile.resolver';
-import { OfferCalculatedResolver } from './api/offer/offer-calculated.resolver';
+import { OfferCalculatedResolver } from './api/offer-calculated/offer-calculated.resolver';
 import { KitResolver } from './api/kit/kit.resolver';
 import { AccountResolver } from './api/accounts/account.resolver';
 import { LegacyAccountResolver } from './api/accounts/legacy-account.resolver';
@@ -53,7 +53,6 @@ import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 import { AuthController } from './api/auth/auth.controller';
 import { Ka1cController } from './api/integrations/ka1c.controller';
-import { OfferController } from './api/offer/offer.controller';
 import { ClientController } from './api/client/client.controller';
 import { RealizationController } from './api/orders/realization.controller';
 import { ContractorController } from './api/contractor/contractor.controller';
@@ -80,6 +79,10 @@ import { PriceListOutputMapper } from './api/pricelist/price-list-output.mapper'
 import { PriceTypeOutputMapper } from './api/pricelist/mappers/price-type-output.mapper';
 import { MultiplicitySaleTemplateOutputMapper } from './api/pricelist/mappers/multiplicity-sale-template-output.mapper';
 import { UserTableFilterResolver } from './api/user-table-filter/user-table-filter.resolver';
+import { OfferResolver } from './api/offer/offer.resolver';
+import { OfferOutputMapper } from './api/offer/mappers/offer-output.mapper';
+import { BrandOutputMapper } from './api/brand/brand-output.mapper';
+import { ProductOutputMapper } from './api/products/mappers/product-output.mapper';
 
 @Module({
 	imports: [
@@ -164,7 +167,6 @@ import { UserTableFilterResolver } from './api/user-table-filter/user-table-filt
 	controllers: [
 		AuthController,
 		Ka1cController,
-		OfferController,
 		ClientController,
 		RealizationController,
 		ContractorController,
@@ -229,6 +231,10 @@ import { UserTableFilterResolver } from './api/user-table-filter/user-table-filt
 		PriceTypeOutputMapper,
 		MultiplicitySaleTemplateOutputMapper,
 		UserTableFilterResolver,
+		OfferResolver,
+		OfferOutputMapper,
+		BrandOutputMapper,
+		ProductOutputMapper,
 	],
 })
 export class AppModule implements NestModule {

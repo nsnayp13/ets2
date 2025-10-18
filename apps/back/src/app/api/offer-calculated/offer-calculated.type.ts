@@ -1,4 +1,4 @@
-import { ItemModel } from '../../basket/model/item.model';
+import { ItemModel } from '../basket/model/item.model';
 
 export type OfferCalculatedType = {
 	id: number;

@@ -112,6 +112,16 @@ type BrandModel {
   id: String!
 }
 
+type BrandOutput {
+  code: String!
+  dateCreate: DateTime!
+  id: Int!
+  mainBrandId: Int!
+  markDeletion: Boolean!
+  name: String!
+  treated: Boolean!
+}
+
 type CallProviderOutput {
   id: Int!
   name: String
@@ -526,6 +536,34 @@ type OfferCalculatedRivalPrice {
   price: Float!
 }
 
+input OfferFilterInput {
+  active: Boolean
+  basketIds: [Int!]
+  brandIds: [Int!]
+  ids: [Int!]
+  priceListIds: [Int!]
+  productIds: [Int!]
+}
+
+type OfferOutput {
+  """is_actual db name"""
+  active: Boolean!
+  brand: BrandOutput
+  cost: String
+  dateCreate: DateTime!
+  id: String!
+  minPrice: Float
+  multQtySale: Int!
+  name: String
+  price: Float!
+  priceList: PriceListOutput
+  priceListId: Int
+  product: ProductOutput
+  productId: Int!
+  rest: Int!
+  weight: String
+}
+
 type Order {
   comment: String
   dateCreate: DateTime!
@@ -739,6 +777,19 @@ type ProductOffer {
   product: ProductBase!
 }
 
+type ProductOutput {
+  brandId: Int!
+  crossGroupId: Int
+  crossGroupIdOld: Int
+  dateCreate: DateTime!
+  groupId: Int
+  id: Int!
+  name: String
+  oem: String!
+  typeId: Int
+  weight: String
+}
+
 type ProductParam {
   id: Float!
   name: String!
@@ -800,7 +851,9 @@ type Query {
   kits(productId: Float!): [Kit!]!
   loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatDto!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!
+  offer(id: Int!): OfferOutput
   offers(basketId: Float, hitId: Float!, inStock: Boolean, pricelistIds: [Float!], productId: Float!, productIdOnly: Float): [OfferCalculated!]!
+  offers_test(filter: OfferFilterInput): [OfferOutput!]!
   orders: [Order!]!
 
   """Get price list uploads with optional filtering"""

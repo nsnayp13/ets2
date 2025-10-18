@@ -1,5 +1,5 @@
 import { Field, ID, ObjectType, InputType } from '@nestjs/graphql';
-import { OfferCalculated } from '../../offer/model/offer-calculated.model';
+import { OfferCalculated } from '../../offer-calculated/offer-calculated.model';
 
 @InputType()
 export class CreateBasketInput {

@@ -236,69 +236,6 @@
         ]
       }
     },
-    "/api/offer/filter": {
-      "post": {
-        "operationId": "OfferController_filter",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OfferFilterDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Список найденных предложений",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "number"
-                      },
-                      "name": {
-                        "type": "string"
-                      },
-                      "price": {
-                        "type": "number"
-                      },
-                      "rest": {
-                        "type": "number"
-                      },
-                      "product": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "number"
-                          },
-                          "oem": {
-                            "type": "string"
-                          },
-                          "brand": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Поиск предложений по фильтру",
-        "tags": [
-          "offer"
-        ]
-      }
-    },
     "/api/client/reportResponsible": {
       "get": {
         "operationId": "ClientController_reportResponsible",
@@ -1041,35 +978,6 @@
           "phone",
           "departmentId"
         ]
-      },
-      "OfferFilterDto": {
-        "type": "object",
-        "properties": {
-          "ids": {
-            "type": "number",
-            "example": [
-              1
-            ],
-            "description": "Массив offerId"
-          },
-          "productIds": {
-            "type": "number",
-            "example": [
-              1778
-            ],
-            "description": "Массив productId"
-          },
-          "crossGroupIdOld": {
-            "type": "number",
-            "example": -1568002,
-            "description": "crossGroupId old"
-          },
-          "inSale": {
-            "type": "boolean",
-            "example": true,
-            "description": "Если параметр указан, то игнорирует priceListActive"
-          }
-        }
       },
       "UpdateClientResponsibleDto": {
         "type": "object",

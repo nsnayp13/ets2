@@ -4,7 +4,7 @@ import { Kit } from '../../kit/model/kit.model';
 import { Alternative } from '../../alternative/model/alternative.model';
 import { ComplexReplace } from '../../complex/model/complex-replace.model';
 import { ProductStockModel } from './product-stock.model';
-import { OfferCalculated } from '../../offer/model/offer-calculated.model';
+import { OfferCalculated } from '../../offer-calculated/offer-calculated.model';
 import { ProductParam } from './product-param.model';
 
 @ObjectType()

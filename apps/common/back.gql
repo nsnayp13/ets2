@@ -548,7 +548,6 @@ input OfferFilterInput {
 type OfferOutput {
   """is_actual db name"""
   active: Boolean!
-  brand: BrandOutput
   cost: String
   dateCreate: DateTime!
   id: String!
@@ -745,6 +744,13 @@ type ProductBase {
   oem: String
 }
 
+input ProductFilterInput {
+  brandIds: [Int!]
+  ids: [Int!]
+  oem: String
+  typeIds: [Int!]
+}
+
 type ProductHitHistory {
   brand: String
   dateCreate: DateTime!
@@ -778,6 +784,7 @@ type ProductOffer {
 }
 
 type ProductOutput {
+  brand: BrandOutput!
   brandId: Int!
   crossGroupId: Int
   crossGroupIdOld: Int
@@ -860,11 +867,13 @@ type Query {
   priceListUploads(filter: PriceListUploadFilterInput): [PriceListUploadOutput!]!
   pricelist(id: Int!): PriceListOutput
   pricelists(filter: PriceListFilterInput): [PriceListOutput!]!
+  product(id: Int!): ProductOutput
   productHitHistory: [ProductHitHistory!]!
   productHitHistoryByUser: [ProductHitHistory!]!
   productOffer(basketId: Float, hitId: Float!, productId: Float!): ProductOffer!
   productSearch(brand: String, query: String!, type: Float): [ProductSearch!]!
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!, type: Float): [PartNumberSearchResult!]!
+  products(filter: ProductFilterInput): [ProductOutput!]!
   profile: ProfileModel!
   section(id: Int!): SectionOutput
   sections: [SectionOutput!]!

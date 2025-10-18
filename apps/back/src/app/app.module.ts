@@ -16,7 +16,7 @@ import { DepartmentResolver } from './api/department/department.resolver';
 import { SectionResolver } from './api/section/section.resolver';
 import { UserResolver } from './api/users/user.resolver';
 import { OrderResolver } from './api/orders/order.resolver';
-import { ProductResolver } from './api/products/product.resolver';
+import { ProductCalculatedResolver } from './api/product-calculated/product-calculated.resolver';
 import { ProfileResolver } from './api/profile/profile.resolver';
 import { OfferCalculatedResolver } from './api/offer-calculated/offer-calculated.resolver';
 import { KitResolver } from './api/kit/kit.resolver';
@@ -83,6 +83,7 @@ import { OfferResolver } from './api/offer/offer.resolver';
 import { OfferOutputMapper } from './api/offer/mappers/offer-output.mapper';
 import { BrandOutputMapper } from './api/brand/brand-output.mapper';
 import { ProductOutputMapper } from './api/products/mappers/product-output.mapper';
+import { ProductResolver } from './api/products/product.resolver';
 
 @Module({
 	imports: [
@@ -186,7 +187,7 @@ import { ProductOutputMapper } from './api/products/mappers/product-output.mappe
 		UserResolver,
 		// RealizationQB,
 		OrderResolver,
-		ProductResolver,
+		ProductCalculatedResolver,
 		ProfileResolver,
 		OfferCalculatedResolver,
 		KitResolver,
@@ -235,6 +236,7 @@ import { ProductOutputMapper } from './api/products/mappers/product-output.mappe
 		OfferOutputMapper,
 		BrandOutputMapper,
 		ProductOutputMapper,
+		ProductResolver,
 	],
 })
 export class AppModule implements NestModule {

@@ -1,5 +1,6 @@
 import { EntityRepository } from '@mikro-orm/postgresql';
 import { ProductEntity } from './product.entity';
+import { ProductFilterType } from './product.types';
 
 export class ProductRepository extends EntityRepository<ProductEntity> {
 	/**
@@ -50,5 +51,34 @@ export class ProductRepository extends EntityRepository<ProductEntity> {
 	 */
 	async findByGroup(groupId: number): Promise<ProductEntity[]> {
 		return this.find({ groupId });
+	}
+
+	/**
+	 * Фильтр продуктов согласно архитектурным правилам
+	 * Возвращает ТОЛЬКО Entity[] БЕЗ populate связей
+	 *
+	 * @param filter - Фильтр для поиска продуктов
+	 * @returns Promise<ProductEntity[]> - Список продуктов БЕЗ связей
+	 */
+	async filter(filter: ProductFilterType): Promise<ProductEntity[]> {
+		const qb = this.createQueryBuilder('p');
+
+		if (filter.ids && filter.ids.length > 0) {
+			qb.andWhere({ id: { $in: filter.ids } });
+		}
+
+		if (filter.oem) {
+			qb.andWhere({ oem: filter.oem });
+		}
+
+		if (filter.brandIds && filter.brandIds.length > 0) {
+			qb.andWhere({ brand: { id: { $in: filter.brandIds } } });
+		}
+
+		if (filter.typeIds && filter.typeIds.length > 0) {
+			qb.andWhere({ productType: { id: { $in: filter.typeIds } } });
+		}
+
+		return qb.getResult();
 	}
 }

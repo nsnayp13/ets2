@@ -176,6 +176,8 @@ export * from './product/product-param.entity';
 export * from './product/image/product-image.entity';
 // export * from './product/product.resolver';
 export * from './product/product.service';
+export * from './product/product.repository';
+export * from './product/product.types';
 export * from './product/stock/product-stock.service';
 export * from './product/product.qb';
 export * from './product/stock/stock-type.enum';

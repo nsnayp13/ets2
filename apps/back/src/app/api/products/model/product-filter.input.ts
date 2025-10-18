@@ -1,0 +1,29 @@
+import { Field, InputType, Int } from '@nestjs/graphql';
+import { IsOptional, IsString, IsArray, IsNumber } from 'class-validator';
+import { ProductFilterType } from '@ets/service';
+
+@InputType()
+export class ProductFilterInput implements ProductFilterType {
+	@Field(() => [Int], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	@IsNumber({}, { each: true })
+	ids?: number[];
+
+	@Field({ nullable: true })
+	@IsOptional()
+	@IsString()
+	oem?: string;
+
+	@Field(() => [Int], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	@IsNumber({}, { each: true })
+	brandIds?: number[];
+
+	@Field(() => [Int], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	@IsNumber({}, { each: true })
+	typeIds?: number[];
+}

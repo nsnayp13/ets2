@@ -1,245 +1,67 @@
-import { Args, Query, Resolver } from '@nestjs/graphql';
-import { EntityManager } from '@mikro-orm/postgresql';
-import {
-	AccountEntity,
-	HitService,
-	OfferQb,
-	HitEntity,
-	ProductService,
-	ProductQb,
-} from '@ets/service';
-import { ProductSearch } from './model/product-search.model';
-import { ProductHitHistory } from './model/product-hit-history.model';
-import { ProductOffer } from './model/product-offer.model';
+import { Query, Resolver, Args, Int, ResolveField, Parent } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
-import { Field, InputType, ObjectType } from '@nestjs/graphql';
-import { AccountCtx, ResolveFields } from '../../decorators/context.decorator';
+import { ProductRepository } from '@ets/service';
 import { AuthGuard } from '../../guards/auth.guard';
+import { ProductOutput } from './model/product.output';
+import { ProductFilterInput } from './model/product-filter.input';
+import { BrandOutput } from '../brand/brand.output';
+import { FKDataLoader } from '../loaders/universal.loader';
+import { ProductOutputMapper } from './mappers/product-output.mapper';
+import { BrandOutputMapper } from '../brand/brand-output.mapper';
+import { BrandEntity } from '@ets/service';
 
-@InputType()
-export class PartNumberSearchInput {
-	@Field()
-	part_number: string;
-
-	@Field({ nullable: true })
-	brand?: string;
-}
-
-@ObjectType()
-export class PartNumberSearchResult {
-	@Field()
-	part_number: string;
-
-	@Field({ nullable: true })
-	brand?: string;
-
-	@Field(() => ProductSearch, { nullable: true })
-	found?: ProductSearch;
-}
-
-@Resolver(() => ProductSearch)
+@Resolver(() => ProductOutput)
 @UseGuards(AuthGuard)
 export class ProductResolver {
 	constructor(
-		private readonly em: EntityManager,
-		private productService: ProductService,
-		private hitService: HitService,
-		private offerQb: OfferQb,
-		private productQb: ProductQb,
+		private readonly productRepository: ProductRepository,
+		private readonly fkDataLoader: FKDataLoader,
+		private readonly productOutputMapper: ProductOutputMapper,
+		private readonly brandOutputMapper: BrandOutputMapper,
 	) {}
 
-	@Query(() => [ProductHitHistory])
-	async productHitHistory(@AccountCtx() account: AccountEntity): Promise<ProductHitHistory[]> {
-		const hits = await this.hitService.getRepo().find(
-			{ account, product: { $ne: null } },
-			{
-				limit: 10,
-				orderBy: { id: 'desc' },
-				populate: ['product.brand'],
-			},
-		);
-		return hits.map<ProductHitHistory>(hit => ({
-			id: hit.id,
-			name: hit.product.name,
-			brand: hit.product.brand.code,
-			oem: hit.product.oem,
-			productId: hit.product.id,
-			dateCreate: hit.dateCreate,
-		}));
+	@Query(() => [ProductOutput])
+	async products(
+		@Args('filter', { type: () => ProductFilterInput, nullable: true })
+		filter?: ProductFilterInput,
+	): Promise<ProductOutput[]> {
+		const entities = await this.productRepository.filter(filter || {});
+		return entities.map(entity => this.productOutputMapper.entityToOutput(entity));
 	}
 
-	@Query(() => [ProductHitHistory])
-	async productHitHistoryByUser(
-		@AccountCtx() account: AccountEntity,
-	): Promise<ProductHitHistory[]> {
-		const hits = await this.hitService.getRepo().find(
-			{ account, product: { $ne: null } },
-			{
-				limit: 10,
-				orderBy: { id: 'desc' },
-				populate: ['product.brand'],
-			},
-		);
-		return hits.map<ProductHitHistory>(hit => ({
-			id: hit.id,
-			name: hit.product.name,
-			brand: hit.product.brand.code,
-			oem: hit.product.oem,
-			productId: hit.product.id,
-			dateCreate: hit.dateCreate,
-		}));
+	@Query(() => ProductOutput, { nullable: true })
+	async product(@Args('id', { type: () => Int }) id: number): Promise<ProductOutput | null> {
+		const entities = await this.productRepository.filter({ ids: [id] });
+		return entities[0] ? this.productOutputMapper.entityToOutput(entities[0]) : null;
 	}
 
-	// добавить type в hit
-	@Query(() => [ProductSearch])
-	async productSearch(
-		@AccountCtx() account: AccountEntity,
-		@Args('query') query: string,
-		@Args('brand', { nullable: true }) brand?: string,
-		@Args('type', { nullable: true }) type?: number,
-	): Promise<ProductSearch[]> {
-		const qb = this.productQb
-			.create()
-			.withStockTypes(account.client.department.id)
-			.withBrand()
-			.filterOem(query)
-			.filterActiveBrand();
-
-		if (brand) {
-			qb.filterBrand(brand);
-		}
-
-		// Загружаем параметры продуктов
-		//qb.qb.leftJoinAndSelect('product.params', 'params');
-
-		const products = await qb.qb.getResult();
-
-		const hit = new HitEntity();
-		hit.account = account;
-		hit.text = query;
-		hit.dateCreate = new Date();
-		hit.type = type;
-		await this.em.persistAndFlush(hit);
-
-		const res: ProductSearch[] = [];
-
-		for await (const product of products) {
-			res.push({
-				brand: product.brand.code,
-				hitKey: 'Qwe123',
-				hitId: hit.id,
-				id: product.id,
-				name: product.name,
-				oem: product.oem,
-				stockType: product.stockType,
-				total: await this.offerQb
-					.create()
-					.filter({
-						productIds: [product.id],
-						inSale: true,
-					})
-					.qb.select('id')
-					.count(),
-				// params: product.params?.getItems().map(param => ({
-				// 	id: param.id,
-				// 	name: param.name,
-				// 	value: param.value,
-				// 	typeId: param.typeId,
-				// })),
-			});
-		}
-
-		return res;
+	@ResolveField(() => BrandOutput)
+	async brand(@Parent() product: ProductOutput): Promise<BrandOutput> {
+		const brandEntity = await this.fkDataLoader.create(BrandEntity).load(product.brandId);
+		return this.brandOutputMapper.entityToOutput(brandEntity);
 	}
 
-	@Query(() => ProductOffer)
-	async productOffer(
-		@AccountCtx() account: AccountEntity,
-		@Args('productId') productId: number,
-		@Args('hitId') hitId: number,
-		@ResolveFields() fields: string[],
-		@Args('basketId', { nullable: true }) basketId?: number,
-	): Promise<ProductOffer> {
-		// Типизированная функция для проверки наличия поля
-		const hasField = (field: keyof ProductOffer) => fields.includes(field);
+	// TODO: Добавить ResolveField для productType когда будет создан ProductTypeOutput
+	// @ResolveField(() => ProductTypeOutput, { nullable: true })
+	// async productType(@Parent() product: ProductOutput): Promise<ProductTypeOutput | null> {
+	// 	if (!product.typeId) return null;
+	// 	const typeEntity = await this.fkDataLoader.create(ProductTypeEntity).load(product.typeId);
+	// 	return typeEntity ? this.productTypeOutputMapper.entityToOutput(typeEntity) : null;
+	// }
 
-		const withKits = hasField('kits');
-		const withAlternatives = hasField('alternatives');
-		const withComplexReplaces = hasField('complexReplaces');
-		const withAssociated = hasField('associated');
-		const withParams = hasField('params');
+	// TODO: Добавить ResolveField для crossGroup когда будет создан CrossGroupOutput
+	// @ResolveField(() => CrossGroupOutput, { nullable: true })
+	// async crossGroup(@Parent() product: ProductOutput): Promise<CrossGroupOutput | null> {
+	// 	if (!product.crossGroupId) return null;
+	// 	const crossGroupEntity = await this.fkDataLoader.create(CrossGroupEntity).load(product.crossGroupId);
+	// 	return crossGroupEntity ? this.crossGroupOutputMapper.entityToOutput(crossGroupEntity) : null;
+	// }
 
-		return this.productService.productOffer(
-			account,
-			productId,
-			hitId,
-			basketId,
-			withKits,
-			withAlternatives,
-			withComplexReplaces,
-			withAssociated,
-			withParams,
-		);
-	}
-
-	@Query(() => [PartNumberSearchResult])
-	async productSearchByPartNumbers(
-		@AccountCtx() account: AccountEntity,
-		@Args('items', { type: () => [PartNumberSearchInput] }) items: PartNumberSearchInput[],
-		@Args('type', { nullable: true }) type?: number,
-	): Promise<PartNumberSearchResult[]> {
-		const results: PartNumberSearchResult[] = [];
-
-		for (const item of items) {
-			const qb = this.productQb
-				.create()
-				.withStockTypes(account.client.department.id)
-				.withBrand()
-				.filterOem(item.part_number)
-				.filterActiveBrand();
-
-			if (item.brand) {
-				qb.filterBrand(item.brand);
-			}
-
-			const products = await qb.qb.getResult();
-
-			const hit = new HitEntity();
-			hit.account = account;
-			hit.text = item.part_number;
-			hit.type = type;
-			hit.dateCreate = new Date();
-			await this.em.persistAndFlush(hit);
-
-			const result: PartNumberSearchResult = {
-				part_number: item.part_number,
-				brand: item.brand,
-			};
-
-			if (products.length > 0) {
-				const product = products[0];
-				result.found = {
-					brand: product.brand.code,
-					hitKey: 'Qwe123',
-					hitId: hit.id,
-					id: product.id,
-					name: product.name,
-					oem: product.oem,
-					stockType: product.stockType,
-					total: await this.offerQb
-						.create()
-						.filter({
-							productIds: [product.id],
-							inSale: true,
-						})
-						.qb.select('id')
-						.count(),
-				};
-			}
-
-			results.push(result);
-		}
-
-		return results;
-	}
+	// TODO: Добавить ResolveField для offers когда понадобится
+	// Потребует создания специализированного DataLoader так как это OneToMany связь
+	// @ResolveField(() => [OfferOutput])
+	// async offers(@Parent() product: ProductOutput): Promise<OfferOutput[]> {
+	// 	const offerEntities = await this.offersDataLoader.load(product.id);
+	// 	return offerEntities.map(entity => this.offerOutputMapper.entityToOutput(entity));
+	// }
 }

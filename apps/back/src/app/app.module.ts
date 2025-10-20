@@ -69,6 +69,7 @@ import { CatalogProductResolver } from './api/catalog/catalog-product.resolver';
 import { UserBaseOutputMapper } from './api/users/mappers/user-base-output.mapper';
 import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-upload-output.mapper';
 import { ClientDataLoader } from './api/client/loaders/client.loader';
+import { ClientStatDataLoader } from './api/client/loaders/client-stat.loader';
 import { CompanyDataLoader } from './api/company/loaders/company.loader';
 import { AccountDataLoader } from './api/accounts/loaders/account.loader';
 import { ContractorDataLoader } from './api/contractor/loaders/contractor.loader';
@@ -225,6 +226,7 @@ import { CallProviderResolver } from './api/calls/call-provider/call-provider.re
 		UserBaseOutputMapper,
 		PriceListUploadOutputMapper,
 		ClientDataLoader,
+		ClientStatDataLoader,
 		CompanyDataLoader,
 		AccountDataLoader,
 		ContractorDataLoader,

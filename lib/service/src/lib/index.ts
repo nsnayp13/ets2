@@ -55,6 +55,8 @@ export * from './client/client.service';
 export * from './client/meeting.entity';
 export * from './client/stat/client-stat.service';
 export * from './client/stat/client-stat-day.entity';
+export * from './client/stat/client-stat-day.repository';
+export * from './client/stat/client-stat.interface';
 export * from './client/contractor/contractor.repository';
 export * from './client/client.repository';
 export * from './client/client.interface';

@@ -19,6 +19,8 @@ import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
 import { DepartmentOutput } from '../department/department.output';
 import { DepartmentOutputMapper } from '../department/department-output.mapper';
+import { ClientStatDataLoader } from './loaders/client-stat.loader';
+import { ClientStatFilterInput } from './model/client-stat-filter.input';
 
 /**
  * Client Resolver - Резолвер для работы с клиентами
@@ -45,6 +47,7 @@ export class ClientResolver {
 		private readonly userOutputMapper: UserOutputMapper,
 		private readonly departmentOutputMapper: DepartmentOutputMapper,
 		private readonly clientOutputMapper: ClientOutputMapper,
+		private readonly clientStatDataLoader: ClientStatDataLoader,
 	) {}
 
 	/**
@@ -257,6 +260,15 @@ export class ClientResolver {
 			.contractorsByClient()
 			.load(client.id);
 		return contractorEntities.map(entity => this.contractorOutputMapper.entityToOutput(entity));
+	}
+
+	@ResolveField(() => String, { nullable: true, name: 'statSaleSum' })
+	async statSaleSum(
+		@Parent() client: ClientOutput,
+		@Args('filter', { type: () => ClientStatFilterInput }) filter: ClientStatFilterInput,
+	): Promise<string> {
+		// DataLoader ожидает уже преобразованные даты в фильтре
+		return this.clientStatDataLoader.statSaleSum().load({ clientId: client.id, filter });
 	}
 
 	// /**

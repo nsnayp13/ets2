@@ -213,6 +213,12 @@ type ClientOutput {
   potential: Int
   responsible: UserOutput
   responsibleId: Int!
+  statSaleSum(filter: ClientStatFilterInput!): String
+}
+
+input ClientStatFilterInput {
+  clientIds: [Float!]
+  period: [String!]
 }
 
 type CompanyDto {

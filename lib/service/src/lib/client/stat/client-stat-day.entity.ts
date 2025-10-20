@@ -1,7 +1,12 @@
 import { Entity, ManyToOne, PrimaryKey, Property, Ref } from '@mikro-orm/core';
+import { ClientStatDayRepository } from './client-stat-day.repository';
 import { ClientEntity } from '../../entity/client.entity';
 
-@Entity({ schema: 'reports', tableName: 'company_department_stat_day' })
+@Entity({
+	schema: 'reports',
+	tableName: 'company_department_stat_day',
+	repository: () => ClientStatDayRepository,
+})
 export class ClientStatDayEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: string;

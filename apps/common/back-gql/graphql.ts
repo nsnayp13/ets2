@@ -224,11 +224,22 @@ export type ClientOutput = {
   potential?: Maybe<Scalars['Int']['output']>;
   responsible?: Maybe<UserOutput>;
   responsibleId: Scalars['Int']['output'];
+  statSaleSum?: Maybe<Scalars['String']['output']>;
 };
 
 
 export type ClientOutputAccountsArgs = {
   filter?: InputMaybe<AccountFilterInputClientCtx>;
+};
+
+
+export type ClientOutputStatSaleSumArgs = {
+  filter: ClientStatFilterInput;
+};
+
+export type ClientStatFilterInput = {
+  clientIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  period?: InputMaybe<Array<Scalars['String']['input']>>;
 };
 
 export type CompanyDto = {
@@ -956,6 +967,8 @@ export type Query = {
   alternatives: Array<Alternative>;
   basket?: Maybe<BasketModel>;
   baskets: Array<BasketModel>;
+  callProvider?: Maybe<CallProviderOutput>;
+  callProviders: Array<CallProviderOutput>;
   catalogLevelIdsByProductId: Array<Scalars['Int']['output']>;
   catalogLevels: Array<CatalogLevelOutput>;
   catalogProducts: Array<CatalogProductOutput>;
@@ -1023,6 +1036,11 @@ export type QueryAlternativesArgs = {
 
 export type QueryBasketArgs = {
   id: Scalars['Float']['input'];
+};
+
+
+export type QueryCallProviderArgs = {
+  id: Scalars['Int']['input'];
 };
 
 

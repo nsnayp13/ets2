@@ -89,6 +89,7 @@ export interface FormFieldConfig {
 	disabled?: boolean;
 	readonly?: boolean;
 	hidden?: boolean; // Скрыть поле визуально (но значение остается в форме)
+	defaultValue?: unknown; // Значение по умолчанию для поля
 	min?: number;
 	max?: number;
 	minLength?: number;

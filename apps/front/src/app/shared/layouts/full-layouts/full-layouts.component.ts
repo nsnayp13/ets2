@@ -1,13 +1,14 @@
 import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { MenuComponent } from '../../components/menu/menu.component';
 import { NgIf } from '@angular/common';
 import { PopupDynamicLayoutComponent } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.component';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
+import { MegaMenu } from 'primeng/megamenu';
 
 @Component({
 	selector: 'ets-full-layouts',
-	imports: [RouterOutlet, MenuComponent, NgIf, PopupDynamicLayoutComponent],
+	imports: [RouterOutlet, MenuComponent, NgIf, PopupDynamicLayoutComponent, MegaMenu],
 	templateUrl: './full-layouts.component.html',
 	styleUrl: './full-layouts.component.scss',
 	providers: [PopupDynamicLayoutService],
@@ -20,16 +21,56 @@ export class FullLayoutsComponent implements OnInit {
 	// { label: 'Сайт', link: '/' },
 
 	menuItems = [
-		{ label: 'Клиенты', link: '/admin/clients' },
-		{ label: 'Деловая активность', link: '/admin/business-activity' },
-		{ label: 'Прайс-листы', link: '/admin/pricelists' },
-		{ label: 'Пользователи', link: '/admin/users' },
+		{
+			label: 'Клиенты',
+			icon: 'pi pi-palette',
+			items: [
+				[
+					{
+						label: 'Клиенты',
+						items: [{ label: 'Клиенты', routerLink: '/admin/clients' }],
+					},
+				],
+			],
+		},
+		{
+			label: 'Прайслисты',
+			icon: 'pi pi-palette',
+			items: [
+				[
+					{
+						label: 'Прайслисты',
+						items: [{ label: 'Прайслисты', routerLink: '/admin/pricelists' }],
+					},
+				],
+			],
+		},
+		{
+			label: 'Пользователи',
+			icon: 'pi pi-palette',
+			items: [
+				[
+					{
+						label: 'Пользователи',
+						items: [{ label: 'Пользователи', routerLink: '/admin/users' }],
+					},
+				],
+			],
+		},
+
+		// { label: 'Клиенты', link: '/admin/clients' },
+		// { label: 'Деловая активность', link: '/admin/business-activity' },
+		// { label: 'Прайс-листы', link: '/admin/pricelists' },
+		// { label: 'Пользователи', link: '/admin/users' },
 		{ label: 'Проценки', link: '/admin/offer-request' },
 	];
 
 	public showMenu = true;
 
-	constructor(private route: ActivatedRoute) {}
+	constructor(
+		private route: ActivatedRoute,
+		private router: Router,
+	) {}
 
 	ngOnInit() {
 		this.route.queryParams.subscribe(params => {

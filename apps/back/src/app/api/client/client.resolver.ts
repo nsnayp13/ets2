@@ -21,6 +21,8 @@ import { DepartmentOutput } from '../department/department.output';
 import { DepartmentOutputMapper } from '../department/department-output.mapper';
 import { ClientStatDataLoader } from './loaders/client-stat.loader';
 import { ClientStatFilterInput } from './model/client-stat-filter.input';
+import { ClientStatDayOutput } from './model/client-stat-day.output';
+import { ClientStatDayOutputMapper } from './mappers/client-stat-day-output.mapper';
 
 /**
  * Client Resolver - Резолвер для работы с клиентами
@@ -48,6 +50,7 @@ export class ClientResolver {
 		private readonly departmentOutputMapper: DepartmentOutputMapper,
 		private readonly clientOutputMapper: ClientOutputMapper,
 		private readonly clientStatDataLoader: ClientStatDataLoader,
+		private readonly clientStatDayOutputMapper: ClientStatDayOutputMapper,
 	) {}
 
 	/**
@@ -262,13 +265,16 @@ export class ClientResolver {
 		return contractorEntities.map(entity => this.contractorOutputMapper.entityToOutput(entity));
 	}
 
-	@ResolveField(() => String, { nullable: true, name: 'statSaleSum' })
-	async statSaleSum(
+	@ResolveField(() => ClientStatDayOutput, { nullable: true, name: 'clientStatDay' })
+	async clientStatDay(
 		@Parent() client: ClientOutput,
 		@Args('filter', { type: () => ClientStatFilterInput }) filter: ClientStatFilterInput,
-	): Promise<string> {
-		// DataLoader ожидает уже преобразованные даты в фильтре
-		return this.clientStatDataLoader.statSaleSum().load({ clientId: client.id, filter });
+	): Promise<ClientStatDayOutput | null> {
+		const row = await this.clientStatDataLoader
+			.aggregate()
+			.load({ clientId: client.id, filter });
+		if (!row) return null;
+		return this.clientStatDayOutputMapper.entityToOutput(client.id, row);
 	}
 
 	// /**

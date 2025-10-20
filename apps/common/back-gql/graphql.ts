@@ -215,6 +215,7 @@ export type ClientModel = {
 export type ClientOutput = {
   __typename?: 'ClientOutput';
   accounts?: Maybe<Array<AccountOutput>>;
+  clientStatDay?: Maybe<ClientStatDayOutput>;
   company?: Maybe<CompanyOutput>;
   companyId: Scalars['Int']['output'];
   contractors?: Maybe<Array<ContractorOutput>>;
@@ -224,7 +225,6 @@ export type ClientOutput = {
   potential?: Maybe<Scalars['Int']['output']>;
   responsible?: Maybe<UserOutput>;
   responsibleId: Scalars['Int']['output'];
-  statSaleSum?: Maybe<Scalars['String']['output']>;
 };
 
 
@@ -233,8 +233,49 @@ export type ClientOutputAccountsArgs = {
 };
 
 
-export type ClientOutputStatSaleSumArgs = {
+export type ClientOutputClientStatDayArgs = {
   filter: ClientStatFilterInput;
+};
+
+export type ClientStatDayOutput = {
+  __typename?: 'ClientStatDayOutput';
+  accountsReceivable?: Maybe<Scalars['Float']['output']>;
+  callCount?: Maybe<Scalars['Int']['output']>;
+  callDuration?: Maybe<Scalars['Int']['output']>;
+  cashInflow?: Maybe<Scalars['Float']['output']>;
+  clientId: Scalars['Int']['output'];
+  daysAccountsReceivable?: Maybe<Scalars['Int']['output']>;
+  daysPastDue?: Maybe<Scalars['Int']['output']>;
+  forthcomingReceivables?: Maybe<Scalars['Float']['output']>;
+  hitCount?: Maybe<Scalars['Int']['output']>;
+  hitSum?: Maybe<Scalars['Float']['output']>;
+  hitsCount?: Maybe<Scalars['Int']['output']>;
+  hitsMobile?: Maybe<Scalars['Int']['output']>;
+  hitsNalCount?: Maybe<Scalars['Int']['output']>;
+  hitsNalPrice?: Maybe<Scalars['Float']['output']>;
+  hitsOrderedCount?: Maybe<Scalars['Int']['output']>;
+  hitsOrderedSum?: Maybe<Scalars['Float']['output']>;
+  hitsPrice?: Maybe<Scalars['Float']['output']>;
+  hitsUniqCount?: Maybe<Scalars['Int']['output']>;
+  hitsUniqNalCount?: Maybe<Scalars['Int']['output']>;
+  hitsUniqNalPrice?: Maybe<Scalars['Float']['output']>;
+  hitsUniqNalPriceFast?: Maybe<Scalars['Float']['output']>;
+  hitsUniqPrice?: Maybe<Scalars['Float']['output']>;
+  orderCount?: Maybe<Scalars['Int']['output']>;
+  orderSum?: Maybe<Scalars['Float']['output']>;
+  orderSumFast?: Maybe<Scalars['Float']['output']>;
+  orderUniqNalPrice?: Maybe<Scalars['Float']['output']>;
+  ordersCount?: Maybe<Scalars['Int']['output']>;
+  ordersSum?: Maybe<Scalars['Float']['output']>;
+  outstandingReceivables?: Maybe<Scalars['Float']['output']>;
+  saleCostSum?: Maybe<Scalars['Float']['output']>;
+  saleSum?: Maybe<Scalars['Float']['output']>;
+  taskCntAuto?: Maybe<Scalars['Int']['output']>;
+  taskCntDoneAuto?: Maybe<Scalars['Int']['output']>;
+  taskCntDoneManual?: Maybe<Scalars['Int']['output']>;
+  taskCntExpiredAuto?: Maybe<Scalars['Int']['output']>;
+  taskCntExpiredManual?: Maybe<Scalars['Int']['output']>;
+  taskCntManual?: Maybe<Scalars['Int']['output']>;
 };
 
 export type ClientStatFilterInput = {

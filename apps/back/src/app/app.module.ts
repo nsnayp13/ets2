@@ -79,6 +79,7 @@ import { AccountOutputMapper } from './api/accounts/mappers/account-output.mappe
 import { ContractorOutputMapper } from './api/contractor/mappers/contractor-output.mapper';
 import { FKDataLoader } from './api/loaders/universal.loader';
 import { PriceListOutputMapper } from './api/pricelist/price-list-output.mapper';
+import { ClientStatDayOutputMapper } from './api/client/mappers/client-stat-day-output.mapper';
 import { PriceTypeOutputMapper } from './api/pricelist/mappers/price-type-output.mapper';
 import { MultiplicitySaleTemplateOutputMapper } from './api/pricelist/mappers/multiplicity-sale-template-output.mapper';
 import { UserTableFilterResolver } from './api/user-table-filter/user-table-filter.resolver';
@@ -231,6 +232,7 @@ import { CallProviderResolver } from './api/calls/call-provider/call-provider.re
 		AccountDataLoader,
 		ContractorDataLoader,
 		ClientOutputMapper,
+		ClientStatDayOutputMapper,
 		CompanyOutputMapper,
 		AccountOutputMapper,
 		ContractorOutputMapper,

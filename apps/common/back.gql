@@ -204,6 +204,7 @@ type ClientModel {
 
 type ClientOutput {
   accounts(filter: AccountFilterInputClientCtx): [AccountOutput!]
+  clientStatDay(filter: ClientStatFilterInput!): ClientStatDayOutput
   company: CompanyOutput
   companyId: Int!
   contractors: [ContractorOutput!]
@@ -213,7 +214,46 @@ type ClientOutput {
   potential: Int
   responsible: UserOutput
   responsibleId: Int!
-  statSaleSum(filter: ClientStatFilterInput!): String
+}
+
+type ClientStatDayOutput {
+  accountsReceivable: Float
+  callCount: Int
+  callDuration: Int
+  cashInflow: Float
+  clientId: Int!
+  daysAccountsReceivable: Int
+  daysPastDue: Int
+  forthcomingReceivables: Float
+  hitCount: Int
+  hitSum: Float
+  hitsCount: Int
+  hitsMobile: Int
+  hitsNalCount: Int
+  hitsNalPrice: Float
+  hitsOrderedCount: Int
+  hitsOrderedSum: Float
+  hitsPrice: Float
+  hitsUniqCount: Int
+  hitsUniqNalCount: Int
+  hitsUniqNalPrice: Float
+  hitsUniqNalPriceFast: Float
+  hitsUniqPrice: Float
+  orderCount: Int
+  orderSum: Float
+  orderSumFast: Float
+  orderUniqNalPrice: Float
+  ordersCount: Int
+  ordersSum: Float
+  outstandingReceivables: Float
+  saleCostSum: Float
+  saleSum: Float
+  taskCntAuto: Int
+  taskCntDoneAuto: Int
+  taskCntDoneManual: Int
+  taskCntExpiredAuto: Int
+  taskCntExpiredManual: Int
+  taskCntManual: Int
 }
 
 input ClientStatFilterInput {

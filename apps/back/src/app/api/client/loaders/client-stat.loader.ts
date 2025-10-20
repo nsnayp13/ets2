@@ -2,14 +2,14 @@ import { Injectable } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { ClientStatDayRepository, ClientStatFilterInterface } from '@ets/service';
 
-type StatSaleSumKey = { clientId: number; filter: ClientStatFilterInterface };
+type StatAggKey = { clientId: number; filter: ClientStatFilterInterface };
 
 @Injectable()
 export class ClientStatDataLoader {
-	private statSaleSumLoader: DataLoader<StatSaleSumKey, string, string>;
+	private statAggLoader: DataLoader<StatAggKey, any, string>;
 
 	constructor(private readonly clientStatDayRepository: ClientStatDayRepository) {
-		this.statSaleSumLoader = new DataLoader<StatSaleSumKey, string, string>(
+		this.statAggLoader = new DataLoader<StatAggKey, any, string>(
 			async keys => {
 				if (!keys.length) return [];
 
@@ -17,11 +17,11 @@ export class ClientStatDataLoader {
 				// Берём фильтр из первого ключа и подмешиваем clientIds батча
 				const baseFilter = keys[0].filter || {};
 				const filter: ClientStatFilterInterface = { ...baseFilter, clientIds };
-				const sums = await this.clientStatDayRepository.sumSale(filter);
-				return keys.map(key => sums.get(key.clientId) || '0');
+				const rows = await this.clientStatDayRepository.aggregateAll(filter);
+				return keys.map(key => rows.get(key.clientId) || null);
 			},
 			{
-				cacheKeyFn: (key: StatSaleSumKey) =>
+				cacheKeyFn: (key: StatAggKey) =>
 					`${key.clientId}:${key.filter?.period?.[0]?.toISOString?.() ?? ''}:${
 						key.filter?.period?.[1]?.toISOString?.() ?? ''
 					}`,
@@ -29,7 +29,7 @@ export class ClientStatDataLoader {
 		);
 	}
 
-	statSaleSum() {
-		return this.statSaleSumLoader;
+	aggregate() {
+		return this.statAggLoader;
 	}
 }

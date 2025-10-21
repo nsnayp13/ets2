@@ -62,6 +62,7 @@ export * from './client/client.repository';
 export * from './client/client.interface';
 export * from './client/contractor.interface';
 export * from './client/client-responsible-report.interface';
+export * from './client/client-history.entity';
 
 // export * from './client/lead/lead.controller';
 export * from './client/lead/lead.service';

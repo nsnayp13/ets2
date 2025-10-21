@@ -35,7 +35,7 @@ async function bootstrap() {
 	];
 
 	app.enableCors({
-		credentials: false,
+		credentials: true, // ✅ Включаем credentials для cookies
 		origin: allowedOrigins,
 		methods: 'GET, POST, PUT, DELETE, OPTIONS',
 		allowedHeaders: 'Content-Type, Authorization, Account-Id, Customer, X-GraphQL-Operation',

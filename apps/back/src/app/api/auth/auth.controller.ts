@@ -39,7 +39,12 @@ export class AuthController {
 
 		const tokens = await this.authService.signin(body, deviceName, ip);
 
-		res.cookie('refreshToken', tokens.refreshToken, { httpOnly: true, secure: true });
+		res.cookie('refreshToken', tokens.refreshToken, {
+			httpOnly: true,
+			secure: true,
+			sameSite: 'none', // ✅ Позволяет cookies на разных доменах
+			// domain: '.etsgroup.ru', // ✅ Раскомментировать для поддоменов
+		});
 
 		return res.json({ accessToken: tokens.accessToken });
 	}
@@ -75,7 +80,12 @@ export class AuthController {
 	async refresh(@JwtPayload() payload: JwtPayloadType, @Res() res) {
 		const tokens = await this.authService.extendSession(payload);
 
-		res.cookie('refreshToken', tokens.refreshToken, { httpOnly: true, secure: true });
+		res.cookie('refreshToken', tokens.refreshToken, {
+			httpOnly: true,
+			secure: true,
+			sameSite: 'none', // ✅ Позволяет cookies на разных доменах
+			// domain: '.etsgroup.ru', // ✅ Раскомментировать для поддоменов
+		});
 
 		return { accessToken: tokens.accessToken };
 	}

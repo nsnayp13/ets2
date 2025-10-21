@@ -58,7 +58,7 @@ export class LocalStorageService {
 			return;
 		}
 		localStorage.removeItem('access_token');
-		localStorage.removeItem('refresh_token');
+		// refresh_token теперь в cookies, не удаляем из localStorage
 		localStorage.removeItem('user');
 	}
 

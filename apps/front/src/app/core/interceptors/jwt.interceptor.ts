@@ -9,14 +9,12 @@ import { Observable, switchMap, tap, throwError } from 'rxjs';
 import { inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { AuthenticationService } from '../services/authentication.service';
-import { environment } from '@environments/environment';
 import { catchError } from 'rxjs/operators';
 
 export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEvent<unknown>> => {
 	const platformId = inject(PLATFORM_ID);
 	const isBrowser = isPlatformBrowser(platformId);
 
-	const refreshToken = isBrowser ? localStorage.getItem('refresh_token') : null;
 	const accessToken = isBrowser ? localStorage.getItem('access_token') : null;
 
 	const authService = inject(AuthenticationService);
@@ -25,13 +23,11 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEve
 		req = addTokenToRequest(req, accessToken);
 	}
 
-	if (req.url.includes(`${environment.apiUrl}/auth/refresh_token`) && refreshToken) {
-		req = addTokenToRequest(req, refreshToken);
-	}
+	// refresh_token теперь в cookies, не нужно добавлять в заголовки
 
 	return next(req).pipe(
 		tap({
-			error: error => console.error('Ошибка от сервера:', error),
+			error: error => error,
 		}),
 		catchError(error => {
 			if (error instanceof HttpErrorResponse && error.status === 401) {

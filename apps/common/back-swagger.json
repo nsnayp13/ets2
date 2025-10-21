@@ -840,35 +840,6 @@
           "code"
         ]
       },
-      "OfferFilterDto": {
-        "type": "object",
-        "properties": {
-          "ids": {
-            "type": "number",
-            "example": [
-              1
-            ],
-            "description": "Массив offerId"
-          },
-          "productIds": {
-            "type": "number",
-            "example": [
-              1778
-            ],
-            "description": "Массив productId"
-          },
-          "crossGroupIdOld": {
-            "type": "number",
-            "example": -1568002,
-            "description": "crossGroupId old"
-          },
-          "inSale": {
-            "type": "boolean",
-            "example": true,
-            "description": "Если параметр указан, то игнорирует priceListActive"
-          }
-        }
-      },
       "UpdateClientResponsibleDto": {
         "type": "object",
         "properties": {

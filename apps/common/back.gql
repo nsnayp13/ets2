@@ -1017,6 +1017,11 @@ type SaleSummary {
   year: String
 }
 
+type SectionOutput {
+  id: Int!
+  title: String
+}
+
 type SessionOutput {
   accountId: Int!
   deviceName: String

@@ -22,7 +22,7 @@ export class AccountOutput {
 	email?: string | null;
 
 	@Field(() => Int, { nullable: true })
-	phone?: number | null;
+	phone?: string | null;
 
 	@Field({ nullable: true })
 	active?: boolean;

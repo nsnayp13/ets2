@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { BehaviorSubject, map, Observable, throwError } from 'rxjs';
@@ -9,6 +9,7 @@ import { JwtHelperService } from '@auth0/angular-jwt';
 import { catchError } from 'rxjs/operators';
 import { LoggerService } from './logger.service';
 import { PrimarySessionFacade } from '../facades/primary-session.facade';
+import { isPlatformBrowser } from '@angular/common';
 
 @Injectable({ providedIn: 'root' })
 export class AuthenticationService {
@@ -52,6 +53,7 @@ export class AuthenticationService {
 		private jwtHelper: JwtHelperService,
 		private loggerService: LoggerService,
 		private primarySessionFacade: PrimarySessionFacade,
+		@Inject(PLATFORM_ID) private platformId: object,
 	) {}
 
 	public get userValue(): IUserToken | null {
@@ -71,6 +73,21 @@ export class AuthenticationService {
 		}
 	}
 
+	private getRefreshTokenFromCookies(): string | null {
+		if (!isPlatformBrowser(this.platformId)) {
+			return null;
+		}
+
+		const cookies = document.cookie.split(';');
+		for (const cookie of cookies) {
+			const [name, value] = cookie.trim().split('=');
+			if (name === 'refresh_token') {
+				return decodeURIComponent(value);
+			}
+		}
+		return null;
+	}
+
 	public login(email: string, password: string) {
 		return this.http
 			.post<IUser>(
@@ -81,6 +98,7 @@ export class AuthenticationService {
 					observe: 'body',
 					responseType: 'json',
 					reportProgress: true,
+					withCredentials: true, // ✅ Включаем cookies для аутентификации
 				},
 			)
 			.pipe(
@@ -93,7 +111,7 @@ export class AuthenticationService {
 							email: tokenInfo.email,
 						});
 
-						this.localStorageService.setItem(this.REFRESH_TOKEN_KEY, user.refreshToken);
+						// refresh_token теперь приходит в cookies, не сохраняем в localStorage
 						this.localStorageService.setItem(this.ACCESS_TOKEN_KEY, user.accessToken);
 
 						this.userSubject.next({
@@ -130,41 +148,49 @@ export class AuthenticationService {
 	}
 
 	// Сохранение токенов
-	public saveTokens(accessToken: string, refreshToken: string | null | undefined): void {
+	public saveTokens(accessToken: string, _refreshToken: string | null | undefined): void {
 		this.localStorageService.setItem(this.ACCESS_TOKEN_KEY, accessToken);
-		this.localStorageService.setItem(this.REFRESH_TOKEN_KEY, refreshToken);
+		// refresh_token теперь хранится в cookies, не сохраняем в localStorage
 	}
 
 	refreshToken() {
-		const refreshToken = this.localStorageService.getItem(this.REFRESH_TOKEN_KEY); // Получаем refresh token
+		const refreshToken = this.getRefreshTokenFromCookies(); // Получаем refresh token из cookies
 
 		if (!refreshToken) {
 			this.logout();
-			throw new Error('No refresh token found (');
+			throw new Error('No refresh token found in cookies');
 		}
 
-		return this.http.post<IUser>(`${environment.apiUrl}/auth/refresh_token`, {}, {}).pipe(
-			map(user => {
-				this.userSubject.next(user);
+		return this.http
+			.post<IUser>(
+				`${environment.apiUrl}/auth/refresh_token`,
+				{},
+				{
+					withCredentials: true, // ✅ Включаем cookies для refresh token
+				},
+			)
+			.pipe(
+				map(user => {
+					this.userSubject.next(user);
 
-				if (!user.accessToken) {
-					throw new Error('No access token found');
-				}
+					if (!user.accessToken) {
+						throw new Error('No access token found');
+					}
 
-				this.saveTokens(user.accessToken, user.refreshToken);
-				this.startRefreshTokenTimer();
+					this.saveTokens(user.accessToken, user.refreshToken);
+					this.startRefreshTokenTimer();
 
-				return user;
-			}),
-			catchError(error => {
-				this.logout();
-				return throwError(error);
-			}),
-		);
+					return user;
+				}),
+				catchError(error => {
+					this.logout();
+					return throwError(error);
+				}),
+			);
 	}
 
 	getRefreshToken(): string | null {
-		return this.localStorageService.getItem(this.REFRESH_TOKEN_KEY); // Получаем refresh token
+		return this.getRefreshTokenFromCookies(); // Получаем refresh token из cookies
 	}
 
 	getAccessToken(): string | null {
@@ -185,7 +211,7 @@ export class AuthenticationService {
 	}
 
 	isRefreshTokenExpired(): boolean {
-		const refreshToken: string | null = this.getRefreshToken();
+		const refreshToken: string | null = this.getRefreshTokenFromCookies();
 
 		// если нет токена
 		if (!refreshToken) {

@@ -509,6 +509,7 @@ export type Mutation = {
   createUser: UserOutput;
   deleteTableState: Scalars['Boolean']['output'];
   deleteUser: Scalars['Boolean']['output'];
+  invalidateSessions: Scalars['Boolean']['output'];
   orderCreate: Order;
   saveTableState: UserTableFilterOutput;
   updatePricelist: PriceListOutput;
@@ -580,6 +581,11 @@ export type MutationDeleteTableStateArgs = {
 
 export type MutationDeleteUserArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type MutationInvalidateSessionsArgs = {
+  sessionIds: Array<Scalars['Int']['input']>;
 };
 
 
@@ -1007,6 +1013,7 @@ export type Query = {
   account?: Maybe<AccountOutput>;
   accountDetail: AccountDetail;
   accountSearch: Array<AccountSearch>;
+  accountSessions: Array<SessionOutput>;
   accounts: Array<AccountOutput>;
   alternatives: Array<Alternative>;
   basket?: Maybe<BasketModel>;
@@ -1065,6 +1072,11 @@ export type QueryAccountDetailArgs = {
 
 export type QueryAccountSearchArgs = {
   query: Scalars['String']['input'];
+};
+
+
+export type QueryAccountSessionsArgs = {
+  accountId: Scalars['Int']['input'];
 };
 
 
@@ -1324,6 +1336,16 @@ export type SectionOutput = {
   __typename?: 'SectionOutput';
   id: Scalars['Int']['output'];
   title?: Maybe<Scalars['String']['output']>;
+};
+
+export type SessionOutput = {
+  __typename?: 'SessionOutput';
+  accountId: Scalars['Int']['output'];
+  deviceName?: Maybe<Scalars['String']['output']>;
+  expiresAt: Scalars['DateTime']['output'];
+  id: Scalars['Int']['output'];
+  ip?: Maybe<Scalars['String']['output']>;
+  tokenIssuedAt?: Maybe<Scalars['DateTime']['output']>;
 };
 
 export type StatObjectDto = {

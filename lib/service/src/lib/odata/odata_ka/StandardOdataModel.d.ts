@@ -95552,7 +95552,7 @@ export interface Document_ЗаказКлиента_Товары_RowType {
 	Отменено: boolean | null;
 	КлючСвязи: string | null;
 	Склад_Key: string | null;
-	СрокПоставки: string | null;
+	СрокПоставки: number | null;
 	Содержание: string | null;
 	СтатусУказанияСерий: number | null;
 	ВариантОбеспечения: string | null;

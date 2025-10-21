@@ -244,7 +244,7 @@ export class Order1cProcessor extends WorkerHost {
 				СуммаСНДС: (item.qty * price).toString(),
 				ЕТС_IDСайта: `site-${item.id}`,
 				ДатаОтгрузки: date.toISOString(),
-				СрокПоставки: `${srok}`,
+				СрокПоставки: srok,
 			});
 
 			this.log(
@@ -277,7 +277,7 @@ export class Order1cProcessor extends WorkerHost {
 			`Менеджер_Key: ${orderOdata.Менеджер_Key}, менеджер ${user.id} ${user.lastName} ${user.name} employeOnec?.uuid ${user.employeOnec?.uuid}`,
 		);
 		this.log(
-			`Контрагент_Key: ${orderOdata.Контрагент_Key}, контрагент ${contractor.id} ${contractor.title} uid1c ${contractor.uid1c}`,
+			`Контрагент_Key: ${orderOdata.Контрагент_Key}, контрагент ${contractor?.id} ${contractor?.title} uid1c ${contractor?.uid1c}`,
 		);
 
 		this.log(`Department ${department.id}`);
@@ -472,6 +472,8 @@ export class Order1cProcessor extends WorkerHost {
 				const product1c = new Product1cEntity();
 				product1c.product = product;
 				product1c.idref1c = send.Ref_Key;
+				product1c.code1c = '';
+				product1c.name1c = cleanedName;
 				await this.em.persistAndFlush(product1c);
 			}
 

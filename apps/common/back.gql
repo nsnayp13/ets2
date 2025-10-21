@@ -475,6 +475,7 @@ type Mutation {
   createUser(input: UserCreateInput!): UserOutput!
   deleteTableState(id: Int!): Boolean!
   deleteUser(id: Int!): Boolean!
+  invalidateSessions(sessionIds: [Int!]!): Boolean!
   orderCreate(basketId: Float!, comment: String): Order!
   saveTableState(input: UserTableFilterCreateInput!): UserTableFilterOutput!
   updatePricelist(input: PriceListUpdateInput!): PriceListOutput!
@@ -887,6 +888,7 @@ type Query {
   account(id: Int!): AccountOutput
   accountDetail(id: Float!): AccountDetail!
   accountSearch(query: String!): [AccountSearch!]!
+  accountSessions(accountId: Int!): [SessionOutput!]!
   accounts(filter: AccountFilterInput): [AccountOutput!]!
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
@@ -1015,9 +1017,13 @@ type SaleSummary {
   year: String
 }
 
-type SectionOutput {
+type SessionOutput {
+  accountId: Int!
+  deviceName: String
+  expiresAt: DateTime!
   id: Int!
-  title: String
+  ip: String
+  tokenIssuedAt: DateTime
 }
 
 type StatObjectDto {

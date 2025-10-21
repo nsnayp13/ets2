@@ -4,59 +4,90 @@ import {
 	HttpStatus,
 	Post,
 	Res,
-	UnauthorizedException,
 	UseGuards,
 	Get,
 	Headers,
+	HttpCode,
 } from '@nestjs/common';
-
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { AuthService } from '../../jwt/auth.service';
+import { extractRealIp } from '../../utils/ip.utils';
 import { JwtPayload } from '../../jwt/jwt-payload.decorator';
-import { JwtToken } from '../../jwt/jwt-token.decorator';
 import { JwtPayloadType } from '../../jwt/jwt.type';
-import { JwtService } from '../../jwt/jwt.service';
-import { AuthGuard } from '../../guards/auth.guard';
-import { AuthSwagger, SignUpDto } from './swagger/auth.swagger';
+import { JwtCookieGuard } from '../../guards/jwt-cookie.guard';
+import {
+	AuthSwagger,
+	SignInDto,
+	SignUpDto,
+	RequestPasswordChangeDto,
+	ConfirmPasswordChangeDto,
+} from './swagger/auth.swagger';
 
 @AuthSwagger.controller()
+@UseGuards(ThrottlerGuard)
+@Throttle({ strict: {} })
 @Controller('auth')
 export class AuthController {
-	constructor(
-		private readonly authService: AuthService,
-		private readonly jwtService: JwtService,
-	) {}
+	constructor(private readonly authService: AuthService) {}
 
 	@AuthSwagger.signin()
 	@Post('signin')
-	async signin(@Body() body, @Res() res) {
-		const tokens = await this.authService.signin(body.email, body.password);
-		//await this.authService.setCookie(res, jwt);
-		res.status(HttpStatus.OK).json({ ...tokens });
+	@HttpCode(HttpStatus.CREATED)
+	async signin(@Body() body: SignInDto, @Headers() headers: Record<string, string>, @Res() res) {
+		const deviceName = headers['user-agent'] || null;
+		const ip = extractRealIp(headers);
+
+		const tokens = await this.authService.signin(body, deviceName, ip);
+
+		res.cookie('refreshToken', tokens.refreshToken, { httpOnly: true, secure: true });
+
+		return res.json({ accessToken: tokens.accessToken });
 	}
 
 	@AuthSwagger.signup()
 	@Post('signup')
-	async signup(@Body() body: SignUpDto, @Res() res) {
-		const tokens = await this.authService.signup(
-			body.email.trim(),
-			body.password,
-			body.phone,
-			body.departmentId,
-		);
-		//await this.authService.setCookie(res, jwt);
-		res.status(HttpStatus.OK).json({ ...tokens });
+	@HttpCode(HttpStatus.CREATED)
+	async signup(@Body() body: SignUpDto): Promise<void> {
+		await this.authService.signup(body);
+		return;
+	}
+
+	@AuthSwagger.requestPasswordChange()
+	@Post('request-password-change')
+	@HttpCode(HttpStatus.OK)
+	async requestPasswordChange(@Body() body: RequestPasswordChangeDto): Promise<void> {
+		await this.authService.requestPasswordChange(body.email);
+		return;
+	}
+
+	@AuthSwagger.confirmPasswordChange()
+	@Post('confirm-password-change')
+	@HttpCode(HttpStatus.OK)
+	async confirmPasswordChange(@Body() body: ConfirmPasswordChangeDto): Promise<void> {
+		await this.authService.confirmPasswordChange(body.email, body.code);
+		return;
 	}
 
 	@AuthSwagger.refreshToken()
-	@UseGuards(AuthGuard)
+	@UseGuards(JwtCookieGuard)
 	@Post('refresh_token')
-	async refresh(@JwtPayload() payload: JwtPayloadType, @JwtToken() token: string) {
-		const refreshToken = await this.jwtService.find(token);
-		if (!refreshToken) {
-			throw new UnauthorizedException({ description: `Токен не существует` });
-		}
-		const accessToken = this.jwtService.jwtAccessCreate(payload);
-		return { accessToken };
+	@HttpCode(HttpStatus.OK)
+	async refresh(@JwtPayload() payload: JwtPayloadType, @Res() res) {
+		const tokens = await this.authService.extendSession(payload);
+
+		res.cookie('refreshToken', tokens.refreshToken, { httpOnly: true, secure: true });
+
+		return { accessToken: tokens.accessToken };
+	}
+
+	@AuthSwagger.logout()
+	@UseGuards(JwtCookieGuard)
+	@Post('logout')
+	@HttpCode(HttpStatus.OK)
+	async logout(@JwtPayload() payload: JwtPayloadType): Promise<void> {
+		console.warn('payload logout', payload);
+		await this.authService.logout(payload.sessionId);
+		return;
 	}
 
 	@AuthSwagger.testHeaders()

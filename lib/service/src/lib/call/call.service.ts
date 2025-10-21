@@ -227,8 +227,8 @@ export class CallService {
 			});
 		}
 
-		// Поиск через аккаунты
-		const account = await this.accountRepo.findOne({ phone: parseInt(phone) });
+		// Поиск через аккаунты (телефон хранится как строка 7XXXXXXXXXX)
+		const account = await this.accountRepo.findOne({ phone });
 		if (account?.client) {
 			return account.client;
 		}

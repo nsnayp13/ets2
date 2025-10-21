@@ -107,6 +107,9 @@ export class CoreConfig {
 	@IsNotEmpty()
 	ONEC_ODATA_URL_ALFA: string = this.configService.get<string>('ONEC_ODATA_URL_ALFA') ?? '';
 
+	@IsNotEmpty()
+	recoveryPasswordTtl: string = this.configService.get<string>('RECOVERY_PASSWORD_TTL') ?? '';
+
 	constructor(private configService: ConfigService<any, true>) {
 		configValidationUtility.validateConfig(this);
 	}

@@ -7,6 +7,7 @@ import { ALL_ENTITIES } from './entities';
 import { OffersOutgoingEntity } from './offer/offers-outgoing.entity';
 
 // Services
+import { SessionService } from './session/session.service';
 import { UserService } from './user/user.service';
 
 import { CallProviderService } from './call-provider/call-provider.service';
@@ -77,6 +78,7 @@ import { OneSDocumentStreamService } from './odata/one-s-document-stream.service
 	],
 	providers: [
 		// Services
+		SessionService,
 		UserService,
 		CallService,
 		LeadService,
@@ -141,6 +143,7 @@ import { OneSDocumentStreamService } from './odata/one-s-document-stream.service
 	exports: [
 		MikroOrmModule,
 		// Services
+		SessionService,
 		UserService,
 		CallService,
 		LeadService,

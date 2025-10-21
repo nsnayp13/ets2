@@ -1,6 +1,7 @@
 import { configModule, BULL_QUEUES, EnvConfigModule, CoreConfig, Environments } from '@ets/config';
 import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { BullModule } from '@nestjs/bullmq';
 import { MikroOrmMiddleware, MikroOrmModule } from '@mikro-orm/nestjs';
 import { ServiceModule } from '@ets/service';
@@ -17,6 +18,7 @@ import { SectionResolver } from './api/section/section.resolver';
 import { UserResolver } from './api/users/user.resolver';
 import { OrderResolver } from './api/orders/order.resolver';
 import { ProductCalculatedResolver } from './api/product-calculated/product-calculated.resolver';
+import { SessionResolver } from './api/sessions/session.resolver';
 import { ProfileResolver } from './api/profile/profile.resolver';
 import { OfferCalculatedResolver } from './api/offer-calculated/offer-calculated.resolver';
 import { KitResolver } from './api/kit/kit.resolver';
@@ -98,6 +100,20 @@ import * as ENUMS from './enums';
 		JwtConfigModule,
 		HttpModule,
 		ScheduleModule.forRoot(),
+		ThrottlerModule.forRoot({
+			throttlers: [
+				{
+					name: 'strict', // Строгий - для auth
+					ttl: 60000,
+					limit: 15,
+				},
+				{
+					name: 'normal', // Обычный - для остальных
+					ttl: 60000,
+					limit: 100,
+				},
+			],
+		}),
 		MikroOrmModule.forRootAsync({
 			driver: PostgreSqlDriver,
 			imports: [DataBaseModule],
@@ -164,6 +180,9 @@ import * as ENUMS from './enums';
 			name: BULL_QUEUES.ACCOUNT,
 		}),
 		BullModule.registerQueue({
+			name: BULL_QUEUES.NOTIFICATIONS,
+		}),
+		BullModule.registerQueue({
 			name: BULL_QUEUES.ONE_S,
 		}),
 		BullModule.registerQueue({
@@ -188,6 +207,7 @@ import * as ENUMS from './enums';
 		DepartmentResolver,
 		SectionResolver,
 		UserResolver,
+		SessionResolver,
 		// RealizationQB,
 		OrderResolver,
 		ProductCalculatedResolver,

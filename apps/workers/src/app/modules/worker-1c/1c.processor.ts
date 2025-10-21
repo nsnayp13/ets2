@@ -1,6 +1,6 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job, Queue } from 'bullmq';
-import { BULL_QUEUES, CoreConfig, REDIS_STREAMS } from '@ets/config';
+import { BULL_QUEUES, CoreConfig, REDIS_STREAMS, WORKERS_PROCESS_NAMES } from '@ets/config';
 import { Logger, OnModuleDestroy } from '@nestjs/common';
 import { CreateRequestContext } from '@mikro-orm/core';
 import Redis from 'ioredis';
@@ -16,7 +16,6 @@ import {
 import { OneSDocumentsPayloadType } from '@ets/types';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
-import { WORKERS_PROCESS_NAMES } from '../../shared/enums/process-names.enum';
 
 /**
  * Type guard для проверки payload документов из 1С

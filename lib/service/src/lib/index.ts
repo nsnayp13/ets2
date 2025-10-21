@@ -280,7 +280,9 @@ export * from './user-table-filter';
 // Service Module
 export * from './service.module';
 
-export * from './jwt/jwt-refresh-token.entity';
+export * from './session/session.entity';
+export * from './session/session.service';
+export * from './session/session.types';
 export * from './token/token.entity';
 
 // Entities

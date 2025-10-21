@@ -20,8 +20,14 @@ export class AccountEntity {
 	@Property({ nullable: true, fieldName: 'password' })
 	password: string | null;
 
-	@Property({ columnType: 'int8', nullable: true })
-	phone: number | null;
+	@Property({ columnType: 'varchar', length: 20, nullable: true })
+	phone: string | null;
+
+	@Property({ length: 6, nullable: true, fieldName: 'verification_code' })
+	verificationCode?: string | null;
+
+	@Property({ length: 6, nullable: true, fieldName: 'verification_code_expires_at' })
+	verificationCodeExpiresAt?: Date | null;
 
 	// @Property({length: 6, nullable: true, defaultRaw: 'now()'})
 	// dm?: Date;

@@ -9,11 +9,12 @@ import {
 	Headers,
 	HttpCode,
 } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { AuthService } from '../../jwt/auth.service';
+import { extractRealIp } from '../../utils/ip.utils';
 import { JwtPayload } from '../../jwt/jwt-payload.decorator';
 import { JwtPayloadType } from '../../jwt/jwt.type';
-import { JwtService } from '../../jwt/jwt.service';
-import { SessionGuard } from '../../guards/session.guard';
+import { JwtCookieGuard } from '../../guards/jwt-cookie.guard';
 import {
 	AuthSwagger,
 	SignInDto,
@@ -23,25 +24,24 @@ import {
 } from './swagger/auth.swagger';
 
 @AuthSwagger.controller()
+@UseGuards(ThrottlerGuard)
+@Throttle({ strict: {} })
 @Controller('auth')
 export class AuthController {
-	constructor(
-		private readonly authService: AuthService,
-		private readonly jwtService: JwtService,
-	) {}
+	constructor(private readonly authService: AuthService) {}
 
 	@AuthSwagger.signin()
 	@Post('signin')
-	@HttpCode(HttpStatus.OK)
+	@HttpCode(HttpStatus.CREATED)
 	async signin(@Body() body: SignInDto, @Headers() headers: Record<string, string>, @Res() res) {
 		const deviceName = headers['user-agent'] || null;
-		const ip = headers['x-forwarded-for'] || headers['x-real-ip'] || null;
+		const ip = extractRealIp(headers);
 
 		const tokens = await this.authService.signin(body, deviceName, ip);
 
 		res.cookie('refreshToken', tokens.refreshToken, { httpOnly: true, secure: true });
 
-		return { accessToken: tokens.accessToken };
+		return res.json({ accessToken: tokens.accessToken });
 	}
 
 	@AuthSwagger.signup()
@@ -69,10 +69,11 @@ export class AuthController {
 	}
 
 	@AuthSwagger.refreshToken()
-	@UseGuards(SessionGuard)
+	@UseGuards(JwtCookieGuard)
 	@Post('refresh_token')
+	@HttpCode(HttpStatus.OK)
 	async refresh(@JwtPayload() payload: JwtPayloadType, @Res() res) {
-		const tokens = await this.jwtService.refreshPair(payload);
+		const tokens = await this.authService.extendSession(payload);
 
 		res.cookie('refreshToken', tokens.refreshToken, { httpOnly: true, secure: true });
 
@@ -80,10 +81,11 @@ export class AuthController {
 	}
 
 	@AuthSwagger.logout()
-	@UseGuards(SessionGuard)
+	@UseGuards(JwtCookieGuard)
 	@Post('logout')
 	@HttpCode(HttpStatus.OK)
 	async logout(@JwtPayload() payload: JwtPayloadType): Promise<void> {
+		console.warn('payload logout', payload);
 		await this.authService.logout(payload.sessionId);
 		return;
 	}

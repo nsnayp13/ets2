@@ -12,12 +12,12 @@ export class SessionEntity {
 	@Property({ nullable: true })
 	ip?: string;
 
-	@Property({ nullable: false })
-	tokenIssuedAt!: Date;
+	@Property({ nullable: true, fieldName: 'token_issued_at' })
+	tokenIssuedAt?: Date | null;
 
-	@Property({ nullable: false })
+	@Property({ nullable: false, fieldName: 'expires_at' })
 	expiresAt!: Date;
 
-	@ManyToOne(() => AccountEntity)
+	@ManyToOne(() => AccountEntity, { fieldName: 'account_id', nullable: false })
 	account!: AccountEntity;
 }

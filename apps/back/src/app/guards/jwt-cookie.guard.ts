@@ -5,7 +5,7 @@ import { JwtConfig } from '../jwt/jwt.config';
 import { JwtPayloadType } from '../jwt/jwt.type';
 
 @Injectable()
-export class SessionGuard implements CanActivate {
+export class JwtCookieGuard implements CanActivate {
 	constructor(
 		private readonly jwtService: JwtService,
 		private readonly sessionService: SessionService,
@@ -14,8 +14,7 @@ export class SessionGuard implements CanActivate {
 
 	async canActivate(context: ExecutionContext): Promise<boolean> {
 		const request = context.switchToHttp().getRequest();
-		const token = this.extractTokenFromHeader(request);
-
+		const token = this.extractTokenFromCookie(request);
 		if (!token) {
 			throw new UnauthorizedException('Token not found');
 		}
@@ -42,7 +41,7 @@ export class SessionGuard implements CanActivate {
 			}
 
 			// Сохраняем payload в request для использования в контроллере
-			request['tokenPayload'] = payload;
+			request.user = payload;
 
 			return true;
 		} catch (error) {
@@ -53,13 +52,30 @@ export class SessionGuard implements CanActivate {
 		}
 	}
 
-	private extractTokenFromHeader(request: {
-		headers: Record<string, string>;
-	}): string | undefined {
-		const authHeader = request.headers.authorization;
-		if (!authHeader) return undefined;
+	private extractTokenFromCookie(request: any): string | undefined {
+		// Пробуем разные способы извлечения cookie
+		if (request.cookies && request.cookies.refreshToken) {
+			return request.cookies.refreshToken;
+		}
 
-		const [type, token] = authHeader.split(' ');
-		return type === 'Bearer' ? token : undefined;
+		// Если cookies не парсятся автоматически, извлекаем из заголовка Cookie
+		const cookieHeader = request.headers?.cookie;
+		if (cookieHeader) {
+			const cookies = this.parseCookieHeader(cookieHeader);
+			return cookies.refreshToken;
+		}
+
+		return undefined;
+	}
+
+	private parseCookieHeader(cookieHeader: string): Record<string, string> {
+		const cookies: Record<string, string> = {};
+		cookieHeader.split(';').forEach(cookie => {
+			const [name, ...rest] = cookie.trim().split('=');
+			if (name && rest.length > 0) {
+				cookies[name] = rest.join('=');
+			}
+		});
+		return cookies;
 	}
 }

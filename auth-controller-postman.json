@@ -1,0 +1,361 @@
+{
+	"info": {
+		"_postman_id": "auth-controller-tests",
+		"name": "ETS Auth Controller Tests",
+		"description": "Коллекция для тестирования auth controller в ETS проекте",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Auth Tests",
+			"item": [
+				{
+					"name": "1. Sign Up (Регистрация)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"test@etsgroup.ru\",\n  \"phone\": 79991234567,\n  \"departmentId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/signup",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "signup"]
+						},
+						"description": "Регистрация нового пользователя. Пароль генерируется автоматически и отправляется на email после подтверждения."
+					},
+					"response": []
+				},
+				{
+					"name": "2. Sign In (Вход)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "User-Agent",
+								"value": "PostmanTest/1.0"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"test@etsgroup.ru\",\n  \"password\": \"PassWord12\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/signin",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "signin"]
+						},
+						"description": "Вход в систему. Возвращает access token и устанавливает refresh token в cookie."
+					},
+					"response": []
+				},
+				{
+					"name": "3. Request Password Change (Запрос смены пароля)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"test@etsgroup.ru\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/request-password-change",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "request-password-change"]
+						},
+						"description": "Запрос смены пароля. Отправляет код подтверждения на email."
+					},
+					"response": []
+				},
+				{
+					"name": "4. Confirm Password Change (Подтверждение смены пароля)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"test@etsgroup.ru\",\n  \"code\": \"123456\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/confirm-password-change",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "confirm-password-change"]
+						},
+						"description": "Подтверждение смены пароля кодом. После подтверждения новый пароль отправляется на email."
+					},
+					"response": []
+				},
+				{
+					"name": "5. Refresh Token (Обновление токена)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": ""
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/refresh_token",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "refresh_token"]
+						},
+						"description": "Обновление токена доступа. Требует валидный access token в заголовке Authorization."
+					},
+					"response": []
+				},
+				{
+					"name": "6. Logout (Выход)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": ""
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/logout",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "logout"]
+						},
+						"description": "Выход из системы. Удаляет текущую сессию, делая токены недействительными."
+					},
+					"response": []
+				},
+				{
+					"name": "7. Test Headers (Тест заголовков)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Account-Id",
+								"value": "12345"
+							},
+							{
+								"key": "User-Agent",
+								"value": "PostmanTest/1.0"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/test-headers",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "test-headers"]
+						},
+						"description": "Тестовый эндпоинт для проверки заголовков. Логирует все заголовки в консоль."
+					},
+					"response": []
+				}
+			],
+			"description": "Основные тесты для auth controller"
+		},
+		{
+			"name": "Error Cases (Тесты ошибок)",
+			"item": [
+				{
+					"name": "Sign In - Invalid Email",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"invalid-email\",\n  \"password\": \"PassWord12\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/signin",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "signin"]
+						},
+						"description": "Тест с некорректным email форматом"
+					},
+					"response": []
+				},
+				{
+					"name": "Sign In - Wrong Password",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"test@etsgroup.ru\",\n  \"password\": \"WrongPassword\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/signin",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "signin"]
+						},
+						"description": "Тест с неверным паролем"
+					},
+					"response": []
+				},
+				{
+					"name": "Sign Up - Invalid Phone",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"test@etsgroup.ru\",\n  \"phone\": 123,\n  \"departmentId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/signup",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "signup"]
+						},
+						"description": "Тест с некорректным номером телефона"
+					},
+					"response": []
+				},
+				{
+					"name": "Confirm Password Change - Invalid Code",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"test@etsgroup.ru\",\n  \"code\": \"12345\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/confirm-password-change",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "confirm-password-change"]
+						},
+						"description": "Тест с некорректным кодом (5 цифр вместо 6)"
+					},
+					"response": []
+				},
+				{
+					"name": "Refresh Token - No Auth",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": ""
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/refresh_token",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "refresh_token"]
+						},
+						"description": "Тест refresh token без авторизации"
+					},
+					"response": []
+				},
+				{
+					"name": "Logout - No Auth",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": ""
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/logout",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "logout"]
+						},
+						"description": "Тест logout без авторизации"
+					},
+					"response": []
+				}
+			],
+			"description": "Тесты для проверки обработки ошибок"
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [""]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [""]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3000",
+			"type": "string"
+		},
+		{
+			"key": "accessToken",
+			"value": "",
+			"type": "string"
+		}
+	]
+}

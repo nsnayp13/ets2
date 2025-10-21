@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { HttpException, Injectable } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { SessionEntity } from './session.entity';
 import { AccountEntity } from '../account/account.entity';
@@ -40,7 +40,7 @@ export class SessionService {
 	async updateSession(sessionId: number, issuedAt: Date, expiresAt: Date): Promise<void> {
 		const session = await this.em.getRepository(SessionEntity).findOne({ id: sessionId });
 		if (!session) {
-			throw new Error('Session not found');
+			throw new HttpException('Session not found', 404);
 		}
 		session.tokenIssuedAt = issuedAt;
 		session.expiresAt = expiresAt;
@@ -50,9 +50,9 @@ export class SessionService {
 	async invalidateSession(sessionId: number): Promise<void> {
 		const session = await this.em.getRepository(SessionEntity).findOne({ id: sessionId });
 		if (!session) {
-			throw new Error('Session not found');
+			throw new HttpException('Session not found', 404);
 		}
-		// Инвалидируем сессию, очищая tokenIssuedAt
+
 		session.tokenIssuedAt = null;
 		await this.em.persistAndFlush(session);
 	}

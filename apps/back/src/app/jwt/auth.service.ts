@@ -2,11 +2,15 @@ import { HttpException, Injectable, UnauthorizedException } from '@nestjs/common
 import { EntityManager } from '@mikro-orm/postgresql';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from './jwt.service';
+import { JwtConfig } from './jwt.config';
+import { CoreConfig } from '@ets/config';
+import { JwtPayloadType } from './jwt.type';
 import { AccountEntity, PartnerEntity, SessionService } from '@ets/service';
 import { InjectQueue } from '@nestjs/bullmq';
 import { BULL_QUEUES, WORKERS_PROCESS_NAMES } from '@ets/config';
 import { Queue } from 'bullmq';
 import { SignInDto, SignUpDto } from '../api/auth/swagger/auth.swagger';
+import { parseTtlToMs, getTtlText } from '../utils/ttl.utils';
 
 @Injectable()
 export class AuthService {
@@ -14,6 +18,8 @@ export class AuthService {
 		private readonly em: EntityManager,
 		private jwtService: JwtService,
 		private readonly sessionService: SessionService,
+		private readonly jwtConfig: JwtConfig,
+		private readonly coreConfig: CoreConfig,
 		@InjectQueue(BULL_QUEUES.ACCOUNT) private accountQueue: Queue,
 		@InjectQueue(BULL_QUEUES.NOTIFICATIONS) private notificationsQueue: Queue,
 	) {}
@@ -28,11 +34,24 @@ export class AuthService {
 		const isPasswordMatch = await bcrypt.compare(password, hashedPassword);
 		if (!isPasswordMatch) throw new UnauthorizedException('Неверный логин или пароль');
 
-		return await this.jwtService.pairCreate(account, deviceName, ip);
+		const now = new Date();
+		const refreshTtlMs = parseTtlToMs(this.jwtConfig.refreshTtlMin);
+		const refreshExpiresAt = new Date(now.getTime() + refreshTtlMs);
+
+		const session = await this.sessionService.create(
+			account.id,
+			deviceName,
+			ip,
+			now,
+			refreshExpiresAt,
+		);
+
+		return await this.jwtService.pairCreate(account.id, session.id, now);
 	}
 
 	async signup(signUpDto: SignUpDto): Promise<void> {
 		const { email, phone, departmentId } = signUpDto;
+		const phoneStr = String(phone);
 		const department = await this.em.getRepository(PartnerEntity).findOne(departmentId);
 		if (!department) {
 			throw new HttpException(`Подразделение ${departmentId} не найдено`, 400);
@@ -41,7 +60,7 @@ export class AuthService {
 		if (account) {
 			throw new HttpException(`Аккаунт с таким адресом почты ${email} уже существует`, 400);
 		}
-		account = await this.em.getRepository(AccountEntity).findOne({ phone });
+		account = await this.em.getRepository(AccountEntity).findOne({ phone: phoneStr });
 		if (account) {
 			throw new HttpException(
 				`Аккаунт с таким номером телефона ${phone} уже существует`,
@@ -54,7 +73,7 @@ export class AuthService {
 		const saltRounds = 10;
 		const hashedPassword = await bcrypt.hash(plainPassword, saltRounds);
 
-		account = await this.create(email, phone, department);
+		account = await this.create(email, phoneStr, department);
 		account.password = hashedPassword;
 
 		await this.em.persistAndFlush(account);
@@ -89,7 +108,8 @@ export class AuthService {
 		// Защита от спама: проверяем, не прошло ли меньше минуты с последней отправки
 		if (account.verificationCodeExpiresAt) {
 			const now = new Date();
-			const lastSent = new Date(account.verificationCodeExpiresAt.getTime() - 15 * 60 * 1000);
+			const recoveryTtlMs = parseTtlToMs(this.coreConfig.recoveryPasswordTtl);
+			const lastSent = new Date(account.verificationCodeExpiresAt.getTime() - recoveryTtlMs);
 			const timeSinceLastSent = now.getTime() - lastSent.getTime();
 			const oneMinuteInMs = 60 * 1000;
 
@@ -105,7 +125,8 @@ export class AuthService {
 		// Генерируем код подтверждения
 		const verificationCode = this.generateVerificationCode();
 		account.verificationCode = verificationCode;
-		account.verificationCodeExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
+		const recoveryTtlMs = parseTtlToMs(this.coreConfig.recoveryPasswordTtl);
+		account.verificationCodeExpiresAt = new Date(Date.now() + recoveryTtlMs);
 
 		await this.em.persistAndFlush(account);
 
@@ -117,6 +138,23 @@ export class AuthService {
 		await this.sessionService.invalidateSession(sessionId);
 	}
 
+	async extendSession(
+		oldPayload: JwtPayloadType,
+	): Promise<{ refreshToken: string; accessToken: string }> {
+		const account = await this.em.getRepository(AccountEntity).findOne(oldPayload.id);
+		if (!account) {
+			throw new HttpException('Account not found', 404);
+		}
+
+		const now = new Date();
+		const refreshTtlMs = parseTtlToMs(this.jwtConfig.refreshTtlMin);
+		const refreshExpiresAt = new Date(now.getTime() + refreshTtlMs);
+
+		await this.sessionService.updateSession(oldPayload.sessionId, now, refreshExpiresAt);
+
+		return await this.jwtService.pairCreate(account.id, oldPayload.sessionId, now);
+	}
+
 	async confirmPasswordChange(email: string, code: string): Promise<void> {
 		const account = await this.em.getRepository(AccountEntity).findOne({ email });
 
@@ -125,11 +163,11 @@ export class AuthService {
 		}
 
 		if (!account.verificationCode || !account.verificationCodeExpiresAt) {
-			throw new HttpException('Код подтверждения не найден', 400);
+			throw new HttpException('Неверный код подтверждения', 400);
 		}
 
 		if (account.verificationCodeExpiresAt < new Date()) {
-			throw new HttpException('Код подтверждения истек', 400);
+			throw new HttpException('Неверный код подтверждения', 400);
 		}
 
 		if (account.verificationCode !== code) {
@@ -152,6 +190,7 @@ export class AuthService {
 	}
 
 	private async sendVerificationEmail(email: string, code: string): Promise<void> {
+		const ttlText = getTtlText(this.coreConfig.recoveryPasswordTtl);
 		try {
 			await this.notificationsQueue.add(
 				WORKERS_PROCESS_NAMES.EMAIL_VERIFICATION_CODE,
@@ -161,7 +200,7 @@ export class AuthService {
 					content: `
 						<h2>Код подтверждения</h2>
 						<p>Ваш код подтверждения: <strong style="font-size: 24px; letter-spacing: 2px;">${code}</strong></p>
-						<p>Код действителен в течение 15 минут.</p>
+						<p>Код действителен в течение ${ttlText}.</p>
 					`,
 				},
 				{
@@ -243,13 +282,13 @@ export class AuthService {
 
 	private async create(
 		email: string,
-		phone: number,
+		phone: string,
 		partner: PartnerEntity,
 	): Promise<AccountEntity> {
 		const user = new AccountEntity();
 		user.email = email;
 		user.phone = phone;
-		user.branch.id = partner.id;
+		user.branch = partner;
 
 		return user;
 	}

@@ -20,8 +20,8 @@ export class AccountEntity {
 	@Property({ nullable: true, fieldName: 'password' })
 	password: string | null;
 
-	@Property({ columnType: 'int8', nullable: true })
-	phone: number | null;
+	@Property({ columnType: 'varchar', length: 20, nullable: true })
+	phone: string | null;
 
 	@Property({ length: 6, nullable: true, fieldName: 'verification_code' })
 	verificationCode?: string | null;
@@ -168,7 +168,7 @@ export class AccountEntity {
 	@Property({ default: false })
 	complexEnabled = false;
 	//
-	@Property({ fieldName: 'min_order_sum_id' })
+	@Property({ nullable: true, fieldName: 'min_order_sum_id' })
 	minOrderSum?: number;
 	//
 	// @Property({default: true})

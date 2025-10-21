@@ -4067,6 +4067,7 @@ __metadata:
     "@html-eslint/eslint-plugin": "npm:^0.33.0"
     "@html-eslint/parser": "npm:^0.33.0"
     "@nestjs/config": "npm:^4.0.2"
+    "@nestjs/throttler": "npm:^6.4.0"
     "@nx/devkit": "npm:19.8.4"
     "@nx/eslint": "npm:20.3.2"
     "@nx/eslint-plugin": "npm:20.3.2"
@@ -7344,6 +7345,17 @@ __metadata:
     "@nestjs/platform-express":
       optional: true
   checksum: 10c0/128e8608fc54f26fc07db5ff6c8230da50269d4d55a64a4ab3a5018c268b97b8c3d79233cbd36d70e9d872920680375be2650a0dcc6338a190c26e024fe5e2f2
+  languageName: node
+  linkType: hard
+
+"@nestjs/throttler@npm:^6.4.0":
+  version: 6.4.0
+  resolution: "@nestjs/throttler@npm:6.4.0"
+  peerDependencies:
+    "@nestjs/common": ^7.0.0 || ^8.0.0 || ^9.0.0 || ^10.0.0 || ^11.0.0
+    "@nestjs/core": ^7.0.0 || ^8.0.0 || ^9.0.0 || ^10.0.0 || ^11.0.0
+    reflect-metadata: ^0.1.13 || ^0.2.0
+  checksum: 10c0/796134644e341aad4a403b7431524db97adc31ae8771fc1160a4694a24c295b7a3dd15abcb72b9ea3a0702247b929f501fc5dc74a3f30d915f2667a39ba5c5d7
   languageName: node
   linkType: hard
 

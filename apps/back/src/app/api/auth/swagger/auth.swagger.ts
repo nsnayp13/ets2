@@ -1,6 +1,6 @@
-import { applyDecorators } from '@nestjs/common';
+import { applyDecorators, HttpException, HttpStatus } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { IsEmail, IsNumber, IsString, Matches } from 'class-validator';
+import { IsEmail, IsString, Matches, IsNumber } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { Trim } from '../../../decorators/trim.decorator';
@@ -33,30 +33,45 @@ export class SignUpDto {
 	@IsEmail({}, { message: 'Некорректный формат email' })
 	email: string;
 
-	@ApiProperty({ example: '9997771122', type: 'number', description: 'phone', required: true })
+	@ApiProperty({
+		example: '+79997771122',
+		type: 'string',
+		description: 'phone',
+		required: true,
+	})
 	@Trim()
-	@IsNumber()
-	@Matches(/^\+?[0-9]{10,11}$/, {
-		message: 'Телефон должен содержать 10 или 11 цифр',
-	})
+	@IsString()
 	@Transform(({ value }) => {
-		let phoneStr = value.toString().replace(/^\+/, '');
+		const strValue = String(value);
 
-		if (phoneStr.length === 10) {
-			phoneStr = '7' + phoneStr;
-		} else if (phoneStr.length === 11 && phoneStr.startsWith('8')) {
-			phoneStr = '7' + phoneStr.substring(1);
-		} else {
-			throw new Error('Недопустимый формат номера телефона');
+		// Проверяем базовый формат
+		if (!/^(\+7|7|8)\d+$/.test(strValue.replace(/\D/g, ''))) {
+			throw new HttpException(
+				'Телефон должен быть в формате +7XXXXXXXXXX, 7XXXXXXXXXX или 8XXXXXXXXXX',
+				HttpStatus.BAD_REQUEST,
+			);
 		}
 
-		const number = parseInt(phoneStr, 10);
-		if (isNaN(number)) {
-			throw new Error('Недопустимый номер телефона');
+		// Оставляем только цифры
+		const digitsOnly = strValue.replace(/\D/g, '');
+
+		if (digitsOnly.length !== 11) {
+			throw new HttpException('Телефон должен содержать 11 цифр', HttpStatus.BAD_REQUEST);
 		}
-		return number;
+
+		const normalized = digitsOnly.startsWith('8')
+			? '7' + digitsOnly.substring(1)
+			: digitsOnly.startsWith('7')
+				? digitsOnly
+				: '7' + digitsOnly.substring(2); // для +7
+
+		if (!normalized.startsWith('7')) {
+			throw new HttpException('Недопустимый код страны', HttpStatus.BAD_REQUEST);
+		}
+
+		return normalized;
 	})
-	phone: number;
+	phone: string;
 
 	@ApiProperty({ example: '1', type: 'number', description: 'Id подразделения', required: true })
 	@IsNumber()
@@ -89,13 +104,13 @@ export class ConfirmPasswordChangeDto {
 	@ApiProperty({
 		example: '123456',
 		type: 'string',
-		description: 'Код подтверждения (6 цифр)',
+		description: 'Код подтверждения',
 		required: true,
 	})
 	@Trim()
 	@IsString()
 	@Matches(/^[0-9]{6}$/, {
-		message: 'Код должен содержать 6 цифр',
+		message: 'Код подтверждения неверный',
 	})
 	code: string;
 }

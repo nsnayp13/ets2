@@ -1269,8 +1269,8 @@
             "description": "email"
           },
           "phone": {
-            "type": "number",
-            "example": "9997771122",
+            "type": "string",
+            "example": "+79997771122",
             "description": "phone"
           },
           "departmentId": {
@@ -1309,7 +1309,7 @@
           "code": {
             "type": "string",
             "example": "123456",
-            "description": "Код подтверждения (6 цифр)"
+            "description": "Код подтверждения"
           }
         },
         "required": [

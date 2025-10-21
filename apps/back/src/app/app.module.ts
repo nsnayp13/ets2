@@ -1,6 +1,7 @@
 import { configModule, BULL_QUEUES, EnvConfigModule, CoreConfig, Environments } from '@ets/config';
 import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { BullModule } from '@nestjs/bullmq';
 import { MikroOrmMiddleware, MikroOrmModule } from '@mikro-orm/nestjs';
 import { ServiceModule } from '@ets/service';
@@ -76,6 +77,20 @@ import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-
 		JwtConfigModule,
 		HttpModule,
 		ScheduleModule.forRoot(),
+		ThrottlerModule.forRoot({
+			throttlers: [
+				{
+					name: 'strict', // Строгий - для auth
+					ttl: 60000,
+					limit: 15,
+				},
+				{
+					name: 'normal', // Обычный - для остальных
+					ttl: 60000,
+					limit: 100,
+				},
+			],
+		}),
 		MikroOrmModule.forRootAsync({
 			driver: PostgreSqlDriver,
 			imports: [DataBaseModule],

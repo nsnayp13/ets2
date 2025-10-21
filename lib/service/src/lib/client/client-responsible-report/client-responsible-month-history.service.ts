@@ -9,6 +9,7 @@ import { ClientService } from '../client.service';
 import { RealizationEntity } from '../../realization/realization.entity';
 import { ClientResponsibleReportFields } from './client-responsible.type';
 import { ManagerService } from '../../user/manager.service';
+import { ClientHistoryEntity } from '../client-history.entity';
 import {
 	ClientResponsibleReportResponseInterface,
 	UpdateClientResponsibleInterface,
@@ -275,12 +276,91 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 
 			const clientsHistory = await this.clientService.firstDayMonthByUserHistory(user);
 
+			// Получаем все продажи за текущий месяц
+			const realizationClientsNow = await this.em.getRepository(RealizationEntity).find(
+				{
+					contractor: {
+						clientContractors: { client: { $in: clientsNow } },
+					},
+					period: { $gte: startDate },
+				},
+				{ populate: ['realizationProducts'] },
+			);
+
+			// Получаем продажи новым клиентам
 			const realizationClientsNew = await this.em.getRepository(RealizationEntity).find({
 				contractor: {
 					clientContractors: { client: { $in: clientsNew } },
 				},
 				period: { $gte: startDate },
 			});
+
+			// Получаем продажи старым клиентам (clientsFDM)
+			const realizationClientsFDM = await this.em.getRepository(RealizationEntity).find({
+				contractor: {
+					clientContractors: { client: { $in: clientsFDM } },
+				},
+				period: { $gte: startDate },
+			});
+
+			// Для старых клиентов проверяем первые продажи
+			const clientHistoryRepo = this.em.getRepository(ClientHistoryEntity);
+			const realizationClientsFDMFirstSales = [];
+
+			for (const client of clientsFDM) {
+				// Находим когда менеджер стал ответственным за клиента (последняя запись)
+				const lastHistoryRecord = await clientHistoryRepo.findOne(
+					{
+						client: client.id,
+						responsible: user.id,
+					},
+					{
+						orderBy: { dateCreate: 'DESC' },
+						populate: ['client', 'responsible'],
+					},
+				);
+
+				let becameResponsibleDate: Date;
+
+				if (lastHistoryRecord) {
+					// Берем дату последней записи
+					becameResponsibleDate = lastHistoryRecord.dateCreate;
+				} else {
+					// Если истории нет - считаем 3 месяца назад
+					becameResponsibleDate = new Date(
+						now.getFullYear(),
+						now.getMonth() - 3,
+						1,
+						3,
+						0,
+						0,
+						0,
+					);
+				}
+
+				// Проверяем, были ли продажи с момента назначения до начала текущего месяца
+				const salesBeforeCurrentMonth = await this.em
+					.getRepository(RealizationEntity)
+					.find({
+						contractor: {
+							clientContractors: { client: client.id },
+						},
+						period: {
+							$gte: becameResponsibleDate,
+							$lt: startDate,
+						},
+					});
+
+				// Если продаж не было, засчитываем продажи текущего месяца
+				if (salesBeforeCurrentMonth.length === 0) {
+					const currentMonthSales = realizationClientsFDM.filter(r =>
+						r.contractor.clientContractors
+							.getItems()
+							.some(cc => cc.client.id === client.id),
+					);
+					realizationClientsFDMFirstSales.push(...currentMonthSales);
+				}
+			}
 
 			const сlientsNewRealization = await this.em.getRepository(ClientEntity).find({
 				$in: clientsNew,
@@ -291,14 +371,18 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				},
 			});
 
-			const realizationClientsNow = await this.em.getRepository(RealizationEntity).find(
-				{
-					contractor: {
-						clientContractors: { client: { $in: clientsNow } },
-					},
-					period: { $gte: startDate },
-				},
-				{ populate: ['realizationProducts'] },
+			// Рассчитываем промежуточные суммы для избежания дублирования
+			const realizationClientsNewSum = realizationClientsNew.reduce(
+				(a, b) => (a = a + b.debit),
+				0,
+			);
+			const realizationClientsFDMFirstSalesSum = realizationClientsFDMFirstSales.reduce(
+				(a, b) => (a = a + b.debit),
+				0,
+			);
+			const totalRealizationSum = realizationClientsNow.reduce(
+				(a, b) => (a = a + b.debit),
+				0,
 			);
 
 			const potentialFDM = clientsFDM.reduce((a, b) => (a = a + b.potential), 0);
@@ -359,14 +443,13 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 					await this.clientService.clientsWithCalls(clientsFDM, user, startDate)
 				).length,
 				realizationClientsNew: сlientsNewRealization.length,
-				realizationClientsNewSum: realizationClientsNew.reduce(
-					(a, b) => (a = a + b.debit),
-					0,
-				),
-				realizationClientsNowSum: realizationClientsNow.reduce(
-					(a, b) => (a = a + b.debit),
-					0,
-				),
+				// realizationClientsNewSum = продажи новым клиентам + первые продажи старым клиентам
+				realizationClientsNewSum:
+					realizationClientsNewSum + realizationClientsFDMFirstSalesSum,
+				// realizationClientsNowSum = общая сумма всех продаж - realizationClientsNewSum
+				realizationClientsNowSum:
+					totalRealizationSum -
+					(realizationClientsNewSum + realizationClientsFDMFirstSalesSum),
 				potentialPositive,
 				potentialNegative,
 				potentialFDM,

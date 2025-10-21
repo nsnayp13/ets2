@@ -1,14 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { RealizationService, PeriodService } from '@ets/service';
+import { RealizationService, PeriodService, RoleEntity } from '@ets/service';
 import { UserTgEntity } from '@ets/service';
 import { UserEntity } from '@ets/service';
-import { GroupBy } from '@ets/service';
+import { GroupBy } from '@ets/types/ts';
 import { Cron } from '@nestjs/schedule';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { UserRoleEntity } from '@ets/service';
 import { TelegramService } from './telegram.service';
-import { InjectRepository } from '@mikro-orm/nestjs';
 import { UserRepository } from '@ets/service';
 
 interface ManagerRecipient {
@@ -29,7 +28,7 @@ export class SalesNotifierService {
 		private readonly telegramService: TelegramService,
 		private readonly realizationService: RealizationService,
 		private readonly periodService: PeriodService,
-		@InjectRepository(UserEntity) private readonly userRepo: UserRepository,
+		private readonly userRepo: UserRepository,
 	) {}
 
 	@Cron('* * * * *')
@@ -206,7 +205,10 @@ export class SalesNotifierService {
 
 	private async getRopRecipients(): Promise<ManagerRecipient[]> {
 		try {
-			const ropUsers = await this.userRepo.findUsersByRoleName('rop');
+			const roleRop = await this.em
+				.getRepository(RoleEntity)
+				.findOne({ name: 'rop', module: 5 });
+			const ropUsers = await this.userRepo.filter({ roleIds: [roleRop.id] });
 
 			this.logger.log(`ROP users found: ${ropUsers.length}`);
 

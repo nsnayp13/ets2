@@ -21,7 +21,7 @@ import { Tooltip } from 'primeng/tooltip';
 import { FormsModule } from '@angular/forms';
 import { TableStateService } from './services/table-state.service';
 import { TableState, SaveTableStateInput } from './models/table-state.interface';
-import { PERIOD_OPTIONS, PeriodOption, Period, periodToDate } from '@ets/types/period';
+import { PERIOD_OPTIONS, PeriodOption, Period, periodToDate } from '@ets/types/ts';
 import { CommonModule } from '@angular/common';
 import { Select } from 'primeng/select';
 import { InputText } from 'primeng/inputtext';

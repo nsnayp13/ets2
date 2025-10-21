@@ -1,4 +1,4 @@
-import { Period } from './period.types';
+import { Period } from './period.enum';
 
 /**
  * Преобразует период в диапазон дат

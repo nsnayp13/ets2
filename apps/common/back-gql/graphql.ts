@@ -13,6 +13,8 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
+  /** BigInt custom scalar type */
+  BigInt: { input: number; output: number; }
   /** A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format. */
   DateTime: { input: any; output: any; }
 };
@@ -410,6 +412,7 @@ export enum GroupBy {
   Group = 'GROUP',
   Month = 'MONTH',
   Product = 'PRODUCT',
+  Section = 'SECTION',
   Year = 'YEAR'
 }
 
@@ -1212,17 +1215,7 @@ export type QuerySectionArgs = {
 
 
 export type QuerySummaryArgs = {
-  authorIds?: InputMaybe<Array<Scalars['Float']['input']>>;
-  brandIds?: InputMaybe<Array<Scalars['Float']['input']>>;
-  clientIds?: InputMaybe<Array<Scalars['Float']['input']>>;
-  departmentIds?: InputMaybe<Array<Scalars['Float']['input']>>;
-  excludeCompanyIds?: InputMaybe<Array<Scalars['Float']['input']>>;
-  excludeContractorIds?: InputMaybe<Array<Scalars['Float']['input']>>;
-  groupBy?: InputMaybe<Array<GroupBy>>;
-  groupIds?: InputMaybe<Array<Scalars['Float']['input']>>;
-  onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
-  period?: InputMaybe<Array<Scalars['String']['input']>>;
-  productIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  filter: RealizationSummaryFilterInput;
 };
 
 
@@ -1238,6 +1231,21 @@ export type QueryUserArgs = {
 
 export type QueryUsersArgs = {
   filter?: InputMaybe<UserFilterInput>;
+};
+
+export type RealizationSummaryFilterInput = {
+  authorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  brandIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  departmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  excludeCompanyIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  excludeContractorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  groupBy?: InputMaybe<Array<GroupBy>>;
+  groupIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
+  period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  productIds?: InputMaybe<Array<Scalars['BigInt']['input']>>;
+  sectionIds?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
 
 export type RefundRequestModel = {
@@ -1305,8 +1313,9 @@ export type SaleSummary = {
   groupId?: Maybe<Scalars['Int']['output']>;
   margin: Scalars['Float']['output'];
   month?: Maybe<Scalars['String']['output']>;
-  productId?: Maybe<Scalars['Int']['output']>;
+  productId?: Maybe<Scalars['BigInt']['output']>;
   profit: Scalars['Float']['output'];
+  sectionId?: Maybe<Scalars['Int']['output']>;
   sum: Scalars['Float']['output'];
   year?: Maybe<Scalars['String']['output']>;
 };

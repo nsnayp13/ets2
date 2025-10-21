@@ -1,9 +1,9 @@
 import { EntityManager, QBFilterQuery, raw, QueryBuilder } from '@mikro-orm/postgresql';
 import { RealizationEntity } from './realization.entity';
 import { Injectable } from '@nestjs/common';
-import { RealizationFilterInterface } from './realization.interface';
-import { RealizationSummaryFilterInterface } from './realization-summary.interface';
-import { GroupBy } from '../enums';
+import { RealizationFilterType } from './realization-filter.type';
+import { RealizationSummaryFilterType } from './realization-summary-filter.type';
+import { GroupBy } from '@ets/types/ts';
 import { PeriodService } from '../utils/period.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository } from '@mikro-orm/core';
@@ -25,7 +25,7 @@ export class RealizationService {
 		return this.em.createQueryBuilder(RealizationEntity);
 	}
 
-	getFilterQuery(filter: RealizationFilterInterface): QBFilterQuery<RealizationEntity> {
+	getFilterQuery(filter: RealizationFilterType): QBFilterQuery<RealizationEntity> {
 		const q: QBFilterQuery<RealizationEntity> = {};
 
 		// Фильтр по ID
@@ -60,7 +60,13 @@ export class RealizationService {
 
 		// Фильтр по авторам
 		if (filter.authorIds) {
-			q.authorId = { $in: filter.authorIds };
+			q.author = { id: { $in: filter.authorIds } };
+		}
+
+		// Фильтр по секциям
+		if (filter.sectionIds) {
+			q.author = q.author || {};
+			q.author.section = { id: { $in: filter.sectionIds } };
 		}
 
 		// Фильтр по названию документа
@@ -151,7 +157,7 @@ export class RealizationService {
 	 */
 	private applyFiltersWithExcludeCompany(
 		qb: QueryBuilder<RealizationEntity>,
-		filter: RealizationFilterInterface,
+		filter: RealizationFilterType,
 	) {
 		// Создаем копию фильтра без excludeCompanyIds для базовых фильтров
 		const baseFilter = { ...filter };
@@ -189,7 +195,7 @@ export class RealizationService {
 		}
 	}
 
-	async filter(filter: RealizationFilterInterface) {
+	async filter(filter: RealizationFilterType) {
 		const qb = this.em.createQueryBuilder(RealizationEntity);
 
 		// Если есть excludeCompanyIds, используем специальный метод
@@ -242,11 +248,13 @@ export class RealizationService {
 		);
 	}
 
-	async summary(filter: RealizationSummaryFilterInterface) {
+	async summary(filter: RealizationSummaryFilterType) {
 		const qb = this.em.createQueryBuilder(RealizationEntity, 'real');
 
-		qb.leftJoin('department', 'department')
-			.leftJoin('realizationProducts', 'rp')
+		qb.leftJoin('real.department', 'department')
+			.leftJoin('real.author', 'author')
+			.leftJoin('author.section', 'section')
+			.leftJoin('real.realizationProducts', 'rp')
 			.leftJoin('rp.product', 'product')
 			.leftJoin('product.brand', 'brand');
 
@@ -254,8 +262,8 @@ export class RealizationService {
 
 		if (filter?.groupBy) {
 			if (filter.groupBy.includes(GroupBy.AUTHOR)) {
-				qb.addSelect('real.author_id as authorId');
-				groupBy.push('real.author_id');
+				qb.addSelect('author.id as authorId');
+				groupBy.push('author.id');
 			}
 			if (filter.groupBy.includes(GroupBy.BRAND)) {
 				qb.addSelect('brand.id as brandId');
@@ -268,6 +276,10 @@ export class RealizationService {
 			if (filter.groupBy.includes(GroupBy.DEPARTMENT)) {
 				qb.addSelect('department.id as departmentId');
 				groupBy.push('department.id');
+			}
+			if (filter.groupBy.includes(GroupBy.SECTION)) {
+				qb.addSelect('section.id as sectionId');
+				groupBy.push('section.id');
 			}
 			if (filter.groupBy.includes(GroupBy.GROUP)) {
 				qb.addSelect('product.product_group_id as groupId');
@@ -331,7 +343,7 @@ export class RealizationService {
 		const withoutFilter = allRealizations.length;
 
 		// Получаем реализации с фильтром excludeCompanyIds
-		const filter: RealizationFilterInterface = { excludeCompanyIds };
+		const filter: RealizationFilterType = { excludeCompanyIds };
 		const filteredRealizations = await this.filter(filter);
 		const withFilter = filteredRealizations.length;
 

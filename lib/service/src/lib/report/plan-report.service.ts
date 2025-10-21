@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RealizationService } from '../realization/realization.service';
-import { GroupBy } from '../enums';
+import { GroupBy } from '@ets/types/ts';
 import { UserRepository } from '../user/user.repository';
 
 @Injectable()

@@ -3,7 +3,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { UserTableFilterEntity } from './user-table-filter.entity';
 import { UserTableFilterFields, UserTableFilterFilterType } from './user-table-filter.types';
 import { UserEntity } from '../user/user.entity';
-import { Period } from '@ets/types/period';
+import { Period } from '@ets/types/ts';
 
 @Injectable()
 export class UserTableFilterService {

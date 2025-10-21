@@ -14,6 +14,7 @@ import { DepartmentEntity } from '../department/department.entity';
 import { ContractorEntity } from '../entity/contractor.entity';
 import { LoyaltyRewardEntity } from '../loyalty/loyalty-reward.entity';
 import { BonusPersonRewardEntity } from '../bonus/bonus-person-reward.entity';
+import { UserEntity } from '../user/user.entity';
 import { RealizationRepository } from './realization.repository';
 
 // @swaggerClass()
@@ -45,7 +46,7 @@ export class RealizationEntity {
 	@Property({ length: 255 })
 	businessTrans!: string;
 
-	@ManyToOne({ entity: () => DepartmentEntity, nullable: false })
+	@ManyToOne({ entity: () => DepartmentEntity, nullable: false, fieldName: 'partner_id' })
 	department: DepartmentEntity;
 
 	// @swaggerProperty({type: 'string', required: true})
@@ -57,9 +58,8 @@ export class RealizationEntity {
 	@Property({ length: 250, nullable: true })
 	docName?: string;
 
-	// @swaggerProperty({type: 'string', required: true})
-	@Property({ nullable: true })
-	authorId?: number;
+	@ManyToOne({ entity: () => UserEntity, nullable: true, fieldName: 'author_id' })
+	author?: UserEntity;
 
 	// @swaggerProperty({type: 'boolean', required: true})
 	//   @Property({default: false})

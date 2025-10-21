@@ -195,9 +195,10 @@ export * from './product/product-stock.interface';
 // export * from './realization/realization.controller';
 export * from './realization/realization.service';
 export * from './realization/realization.entity';
-export * from './realization/realization.interface';
-export * from './realization/sale-summary.interface';
-export * from './realization/realization-summary.interface';
+export * from './realization/realization.repository';
+export * from './realization/realization-product-filter.type';
+export * from './realization/realization-filter.type';
+export * from './realization/realization-summary-filter.type';
 
 // Realization-product module
 export * from './realization-product/realization-product.entity';

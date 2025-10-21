@@ -9,7 +9,7 @@ import {
 	RealizationEntity,
 	RealizationService,
 } from '@ets/service';
-import { Period } from '@ets/types/period';
+import { Period } from '@ets/types/ts';
 
 @Processor(BULL_QUEUES.OZON)
 export class OzonProcessor extends WorkerHost {

@@ -1,6 +1,5 @@
-import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
-import { ClientResponsibleMonthHistoryService, ClientService } from '@ets/service';
-import { ClientFilterDto } from './dto/client-filter.dto';
+import { Body, Controller, Get, Param, Put, Query } from '@nestjs/common';
+import { ClientResponsibleMonthHistoryService } from '@ets/service';
 import { UpdateClientResponsibleDto } from './dto/update-client-responsible.dto';
 import { ClientResponsibleReportResponseDto } from './dto/client-responsible-report-response.dto';
 import { ClientSwagger } from './swagger/client.swagger';
@@ -10,7 +9,6 @@ import { ClientSwagger } from './swagger/client.swagger';
 export class ClientController {
 	constructor(
 		private clientResponsibleMonthHistoryService: ClientResponsibleMonthHistoryService,
-		private clientService: ClientService,
 	) {}
 
 	@ClientSwagger.reportResponsible()
@@ -26,11 +24,5 @@ export class ClientController {
 	@Put('reportResponsible/:id')
 	updateClientReport(@Param('id') id: number, @Body() updateDto: UpdateClientResponsibleDto) {
 		return this.clientResponsibleMonthHistoryService.update(id, updateDto);
-	}
-
-	@ClientSwagger.filter()
-	@Post('filter')
-	async filter(@Body() filter: ClientFilterDto): Promise<any> {
-		return await this.clientService.filter(filter);
 	}
 }

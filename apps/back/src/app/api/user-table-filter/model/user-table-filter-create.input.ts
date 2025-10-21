@@ -1,6 +1,6 @@
 import { InputType, Field } from '@nestjs/graphql';
 import { IsString, IsBoolean, IsOptional, MinLength, IsEnum } from 'class-validator';
-import { Period } from '@ets/types/period';
+import { Period } from '@ets/types/ts';
 
 @InputType()
 export class UserTableFilterCreateInput {

@@ -14,7 +14,7 @@ import {
 	DepartmentService,
 	UserRepository,
 } from '@ets/service';
-import { Period } from '@ets/types/period';
+import { Period } from '@ets/types/ts';
 
 export type TelegrafContext = Scenes.SceneContext;
 
@@ -61,7 +61,7 @@ export class TelegramUpdate {
 	private async getUserRolesFlags(userId: number): Promise<{ isAdmin: boolean; isRop: boolean }> {
 		const roles = await this.em.getRepository(RoleEntity).find({
 			module: { id: 5 },
-			roleUsers: { user: userId },
+			users: userId,
 		});
 
 		const normalize = (v?: string | null) => (v ?? '').trim().toLowerCase();

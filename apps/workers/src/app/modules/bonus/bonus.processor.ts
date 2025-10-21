@@ -11,7 +11,7 @@ import {
 	RealizationEntity,
 	RealizationService,
 } from '@ets/service';
-import { Period } from '@ets/types/period';
+import { Period } from '@ets/types/ts';
 
 @Processor(BULL_QUEUES.LOYALTY)
 export class BonusProcessor extends WorkerHost {

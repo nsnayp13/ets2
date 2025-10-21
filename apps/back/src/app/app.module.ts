@@ -11,7 +11,7 @@ import { HttpModule } from '@nestjs/axios';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { join } from 'path';
-import { RealizationResolver } from './api/orders/realization.resolver';
+import { RealizationResolver } from './api/realization/realization.resolver';
 import { DepartmentResolver } from './api/department/department.resolver';
 import { SectionResolver } from './api/section/section.resolver';
 import { UserResolver } from './api/users/user.resolver';
@@ -36,7 +36,6 @@ import { WarehouseOrderResolver } from './api/warehouse/warehouse-order.resolver
 import { RefundRequestResolver } from './api/refund-request/refund-request.resolver';
 import { ClientResolver } from './api/client/client.resolver';
 import { CompanyResolver } from './api/company/company.resolver';
-import { AuthorSummaryLoaderService } from './services/author-summary-loader.service';
 import { PricelistResolver } from './api/pricelist/pricelist.resolver';
 import { PricelistFileController } from './api/pricelist/pricelist-file.controller';
 import { PricelistFileService } from './api/pricelist/pricelist-file.service';
@@ -57,13 +56,10 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 import { AuthController } from './api/auth/auth.controller';
 import { Ka1cController } from './api/integrations/ka1c.controller';
 import { ClientController } from './api/client/client.controller';
-import { RealizationController } from './api/orders/realization.controller';
-import { ContractorController } from './api/contractor/contractor.controller';
 import { LoyaltyController } from './api/reports/loyalty.controller';
 import { EventController } from './api/integrations/event.controller';
 import { WorkTimeController } from './api/system/work-time.controller';
 import { TelegramController } from './api/integrations/telegram.controller';
-import { LeadController } from './api/orders/lead.controller';
 import { UserExtResolver } from './api/users/user-ext.resolver';
 import { CatalogLevelResolver } from './api/catalog/catalog-level.resolver';
 import { CatalogProductResolver } from './api/catalog/catalog-product.resolver';
@@ -90,6 +86,10 @@ import { BrandOutputMapper } from './api/brand/brand-output.mapper';
 import { ProductOutputMapper } from './api/products/mappers/product-output.mapper';
 import { ProductResolver } from './api/products/product.resolver';
 import { CallProviderResolver } from './api/calls/call-provider/call-provider.resolver';
+import { BigIntScalar } from './scalars/bigint.scalar';
+
+//Регистрируем все ENUM для регистрации в gql
+import * as ENUMS from './enums';
 
 @Module({
 	imports: [
@@ -175,13 +175,10 @@ import { CallProviderResolver } from './api/calls/call-provider/call-provider.re
 		AuthController,
 		Ka1cController,
 		ClientController,
-		RealizationController,
-		ContractorController,
 		LoyaltyController,
 		EventController,
 		WorkTimeController,
 		TelegramController,
-		LeadController,
 		PricelistFileController,
 	],
 	providers: [
@@ -209,7 +206,6 @@ import { CallProviderResolver } from './api/calls/call-provider/call-provider.re
 		RefundRequestResolver,
 		ClientResolver,
 		CompanyResolver,
-		AuthorSummaryLoaderService,
 		PricelistResolver,
 		PricelistFileService,
 		PriceListUploadResolver,
@@ -249,9 +245,11 @@ import { CallProviderResolver } from './api/calls/call-provider/call-provider.re
 		ProductOutputMapper,
 		ProductResolver,
 		CallProviderResolver,
+		BigIntScalar,
 	],
 })
 export class AppModule implements NestModule {
+	enums = ENUMS;
 	configure(consumer: MiddlewareConsumer) {
 		consumer.apply(MikroOrmMiddleware).forRoutes('*');
 		consumer.apply(PrometheusMiddleware).forRoutes('*');

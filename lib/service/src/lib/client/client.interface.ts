@@ -1,11 +1,11 @@
-import { RealizationFilterInterface } from '../realization/realization.interface';
+import { RealizationFilterType } from '../realization/realization-filter.type';
 import { IDNumber } from '../base-types';
 
 export type ClientID = IDNumber;
 
 export interface ClientWithSaleFilterInterface {
-	withSale?: RealizationFilterInterface;
-	withoutSale?: RealizationFilterInterface;
+	withSale?: RealizationFilterType;
+	withoutSale?: RealizationFilterType;
 }
 
 /**

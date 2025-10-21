@@ -1,22 +1,5 @@
 import { ObjectType, Field, Int, Float } from '@nestjs/graphql';
-
-import { registerEnumType } from '@nestjs/graphql';
-
-export enum GroupBy {
-	AUTHOR = 'authorId',
-	MONTH = 'month',
-	BRAND = 'brandId',
-	PRODUCT = 'productId',
-	DEPARTMENT = 'departmentId',
-	DAY = 'day',
-	YEAR = 'year',
-	GROUP = 'groupId',
-}
-
-registerEnumType(GroupBy, {
-	name: 'GroupBy',
-	description: 'Field to group sales by',
-});
+import { BigIntScalar } from '../../../scalars/bigint.scalar';
 
 @ObjectType()
 export class SaleSummary {
@@ -26,11 +9,14 @@ export class SaleSummary {
 	@Field(() => Int, { nullable: true })
 	brandId?: number;
 
-	@Field(() => Int, { nullable: true })
+	@Field(() => BigIntScalar, { nullable: true })
 	productId?: number;
 
 	@Field(() => Int, { nullable: true })
 	departmentId?: number;
+
+	@Field(() => Int, { nullable: true })
+	sectionId?: number;
 
 	@Field(() => Int, { nullable: true })
 	groupId?: number;

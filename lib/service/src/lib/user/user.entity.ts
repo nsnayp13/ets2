@@ -18,6 +18,7 @@ import { UserExtEntity } from '../user-ext/user-ext.entity';
 import { AccountEntity } from '../account/account.entity';
 import { UserRoleEntity } from '../rights/user-role.entity';
 import { RoleEntity } from '../rights/role.entity';
+import { RealizationEntity } from '../realization/realization.entity';
 import { UserRepository } from './user.repository';
 
 @Entity({ schema: 'mngr', tableName: 'user', repository: () => UserRepository })
@@ -78,4 +79,7 @@ export class UserEntity {
 
 	@ManyToMany({ entity: () => RoleEntity, pivotEntity: () => UserRoleEntity, mappedBy: 'users' })
 	roles = new Collection<RoleEntity>(this);
+
+	@OneToMany(() => RealizationEntity, realization => realization.author)
+	realizations = new Collection<RealizationEntity>(this);
 }

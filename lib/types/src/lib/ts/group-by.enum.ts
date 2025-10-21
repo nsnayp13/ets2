@@ -4,6 +4,7 @@ export enum GroupBy {
 	BRAND = 'brandId',
 	PRODUCT = 'productId',
 	DEPARTMENT = 'departmentId',
+	SECTION = 'sectionId',
 	DAY = 'day',
 	YEAR = 'year',
 	GROUP = 'groupId',

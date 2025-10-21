@@ -107,6 +107,9 @@ type BasketModel {
   visible: Boolean
 }
 
+"""BigInt custom scalar type"""
+scalar BigInt
+
 type BrandModel {
   code: String
   id: String!
@@ -383,6 +386,7 @@ enum GroupBy {
   GROUP
   MONTH
   PRODUCT
+  SECTION
   YEAR
 }
 
@@ -925,10 +929,25 @@ type Query {
   profile: ProfileModel!
   section(id: Int!): SectionOutput
   sections: [SectionOutput!]!
-  summary(authorIds: [Float!], brandIds: [Float!], clientIds: [Float!], departmentIds: [Float!], excludeCompanyIds: [Float!], excludeContractorIds: [Float!], groupBy: [GroupBy!], groupIds: [Float!], onlyWorkDays: Boolean, period: [String!], productIds: [Float!]): [SaleSummary!]!
+  summary(filter: RealizationSummaryFilterInput!): [SaleSummary!]!
   tableStates(filter: UserTableFilterFilterInput!): [UserTableFilterOutput!]!
   user(id: Int!): UserOutput
   users(filter: UserFilterInput): [UserOutput!]!
+}
+
+input RealizationSummaryFilterInput {
+  authorIds: [Int!]
+  brandIds: [Int!]
+  clientIds: [Int!]
+  departmentIds: [Int!]
+  excludeCompanyIds: [Int!]
+  excludeContractorIds: [Int!]
+  groupBy: [GroupBy!]
+  groupIds: [Int!]
+  onlyWorkDays: Boolean
+  period: [DateTime!]
+  productIds: [BigInt!]
+  sectionIds: [Int!]
 }
 
 type RefundRequestModel {
@@ -989,8 +1008,9 @@ type SaleSummary {
   groupId: Int
   margin: Float!
   month: String
-  productId: Int
+  productId: BigInt
   profit: Float!
+  sectionId: Int
   sum: Float!
   year: String
 }

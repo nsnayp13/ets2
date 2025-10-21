@@ -50,17 +50,4 @@ export const ClientSwagger = {
 				},
 			}),
 		),
-
-	filter: () =>
-		applyDecorators(
-			ApiOperation({ summary: 'Фильтрация клиентов' }),
-			ApiResponse({
-				status: 200,
-				description: 'Отфильтрованный список клиентов',
-				schema: {
-					type: 'object',
-					additionalProperties: true,
-				},
-			}),
-		),
 };

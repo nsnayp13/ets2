@@ -1,6 +1,6 @@
 import { ObjectType, Field, Int } from '@nestjs/graphql';
-import { Period } from '@ets/types/period';
-import '../../period/period.graphql';
+import { Period } from '@ets/types/ts';
+import '../../../enums/period.graphql';
 
 @ObjectType()
 export class UserTableFilterOutput {

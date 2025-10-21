@@ -23,6 +23,8 @@ import { ClientStatDataLoader } from './loaders/client-stat.loader';
 import { ClientStatFilterInput } from './model/client-stat-filter.input';
 import { ClientStatDayOutput } from './model/client-stat-day.output';
 import { ClientStatDayOutputMapper } from './mappers/client-stat-day-output.mapper';
+import { ClientAccountFirstDateDataLoader } from './loaders/client-account-first-date.loader';
+import { ClientHasAccountEnabledDataLoader } from './loaders/client-has-account-enabled.loader';
 
 /**
  * Client Resolver - Резолвер для работы с клиентами
@@ -51,6 +53,8 @@ export class ClientResolver {
 		private readonly clientOutputMapper: ClientOutputMapper,
 		private readonly clientStatDataLoader: ClientStatDataLoader,
 		private readonly clientStatDayOutputMapper: ClientStatDayOutputMapper,
+		private readonly clientAccountFirstDateDataLoader: ClientAccountFirstDateDataLoader,
+		private readonly clientHasAccountEnabledDataLoader: ClientHasAccountEnabledDataLoader,
 	) {}
 
 	/**
@@ -361,4 +365,54 @@ export class ClientResolver {
 	// async deleteClient(@Args('id', { type: () => Int }) id: ClientID): Promise<boolean> {
 	// 	return this.clientService.delete(id);
 	// }
+
+	/**
+	 * Разрешение поля accountFirstDateCreate - дата создания самого раннего аккаунта клиента
+	 *
+	 * @description ResolveField для получения даты создания самого раннего аккаунта клиента.
+	 * Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Использует DataLoader для батчинга запросов и оптимизации производительности.
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<Date | null> - Дата создания самого раннего аккаунта или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     accountFirstDateCreate
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => Date, { nullable: true })
+	async accountFirstDateCreate(@Parent() client: ClientOutput): Promise<Date | null> {
+		return this.clientAccountFirstDateDataLoader.accountFirstDateCreate().load(client.id);
+	}
+
+	/**
+	 * Разрешение поля isHasAccountEnabled - проверка наличия активных аккаунтов у клиента
+	 *
+	 * @description ResolveField для проверки наличия хотя бы одного активного аккаунта у клиента.
+	 * Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Использует DataLoader для батчинга запросов и оптимизации производительности.
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<boolean> - true если есть активные аккаунты, false если нет
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     isHasAccountEnabled
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => Boolean)
+	async isHasAccountEnabled(@Parent() client: ClientOutput): Promise<boolean> {
+		return this.clientHasAccountEnabledDataLoader.hasAccountEnabled().load(client.id);
+	}
 }

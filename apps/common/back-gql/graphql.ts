@@ -216,6 +216,7 @@ export type ClientModel = {
 
 export type ClientOutput = {
   __typename?: 'ClientOutput';
+  accountFirstDateCreate?: Maybe<Scalars['DateTime']['output']>;
   accounts?: Maybe<Array<AccountOutput>>;
   clientStatDay?: Maybe<ClientStatDayOutput>;
   company?: Maybe<CompanyOutput>;
@@ -224,6 +225,7 @@ export type ClientOutput = {
   department?: Maybe<DepartmentOutput>;
   departmentId: Scalars['Int']['output'];
   id: Scalars['Int']['output'];
+  isHasAccountEnabled: Scalars['Boolean']['output'];
   potential?: Maybe<Scalars['Int']['output']>;
   responsible?: Maybe<UserOutput>;
   responsibleId: Scalars['Int']['output'];

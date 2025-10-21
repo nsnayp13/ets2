@@ -206,6 +206,7 @@ type ClientModel {
 }
 
 type ClientOutput {
+  accountFirstDateCreate: DateTime
   accounts(filter: AccountFilterInputClientCtx): [AccountOutput!]
   clientStatDay(filter: ClientStatFilterInput!): ClientStatDayOutput
   company: CompanyOutput
@@ -214,6 +215,7 @@ type ClientOutput {
   department: DepartmentOutput
   departmentId: Int!
   id: Int!
+  isHasAccountEnabled: Boolean!
   potential: Int
   responsible: UserOutput
   responsibleId: Int!

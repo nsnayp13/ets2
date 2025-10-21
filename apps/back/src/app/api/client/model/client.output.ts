@@ -29,4 +29,10 @@ export class ClientOutput {
 
 	@Field(() => Int)
 	responsibleId: number;
+
+	@Field(() => Date, { nullable: true })
+	accountFirstDateCreate?: Date | null;
+
+	@Field(() => Boolean)
+	isHasAccountEnabled?: boolean;
 }

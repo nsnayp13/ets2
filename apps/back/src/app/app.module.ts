@@ -89,6 +89,7 @@ import { BrandOutputMapper } from './api/brand/brand-output.mapper';
 import { ProductOutputMapper } from './api/products/mappers/product-output.mapper';
 import { ProductResolver } from './api/products/product.resolver';
 import { CallProviderResolver } from './api/calls/call-provider/call-provider.resolver';
+import { Bitrix24Module } from './api/integrations/bitrix24.module';
 
 @Module({
 	imports: [
@@ -169,6 +170,7 @@ import { CallProviderResolver } from './api/calls/call-provider/call-provider.re
 			name: BULL_QUEUES.PRICELIST_UPLOADS,
 		}),
 		CacheModule.register(),
+		Bitrix24Module,
 	],
 	controllers: [
 		AuthController,

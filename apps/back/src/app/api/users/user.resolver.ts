@@ -10,15 +10,18 @@ import {
 import { DepartmentOutput } from '../department/department.output';
 import { SectionOutput } from '../section/section-output';
 import { UserOutput } from './model/user.output';
+import { UserBaseOutput } from './model/user-base.output';
 import { UserExtOutput } from './model/user-ext.output';
 import { UserFilterInput } from './model/user-filter.input';
 import { UserExtDataLoader } from './loaders/user-ext.loader';
 import { UserRolesDataLoader } from './loaders/user-roles.loader';
+import { HeadUserDataLoader } from './loaders/head-user.loader';
 import { DepartmentOutputMapper } from '../department/department-output.mapper';
 import { SectionOutputMapper } from '../section/section-output.mapper';
 import { AccountBaseOutputMapper } from '../accounts/mappers/account-base-output.mapper';
 import { UserExtOutputMapper } from './mappers/user-ext-output.mapper';
 import { UserOutputMapper } from './mappers/user-output.mapper';
+import { UserBaseOutputMapper } from './mappers/user-base-output.mapper';
 import { RoleOutputMapper } from '../roles/mappers/role-output.mapper';
 import { AccountOutput } from '../accounts/account.output';
 import { RoleOutput } from '../roles/model/role.output';
@@ -46,11 +49,13 @@ export class UserResolver {
 		private readonly userRepo: UserRepository,
 		private readonly userExtDataLoader: UserExtDataLoader,
 		private readonly userRolesDataLoader: UserRolesDataLoader,
+		private readonly headUserDataLoader: HeadUserDataLoader,
 		private readonly departmentOutputMapper: DepartmentOutputMapper,
 		private readonly sectionOutputMapper: SectionOutputMapper,
 		private readonly accountBaseOutputMapper: AccountBaseOutputMapper,
 		private readonly userExtOutputMapper: UserExtOutputMapper,
 		private readonly userOutputMapper: UserOutputMapper,
+		private readonly userBaseOutputMapper: UserBaseOutputMapper,
 		private readonly roleOutputMapper: RoleOutputMapper,
 		private readonly fkDataLoader: FKDataLoader,
 	) {}
@@ -269,6 +274,37 @@ export class UserResolver {
 	async roles(@Parent() user: UserOutput): Promise<RoleOutput[]> {
 		const roleEntities = await this.userRolesDataLoader.userRoles().load(user.id);
 		return roleEntities.map(entity => this.roleOutputMapper.entityToOutput(entity));
+	}
+
+	/**
+	 * Разрешение связи с ответственным пользователем (headUser)
+	 *
+	 * @description ResolveField для получения ответственного пользователя. Parent всегда имеет тип основной модели Output (UserOutput).
+	 * Использует HeadUserDataLoader для батчинга запросов и оптимизации производительности (избегает N+1 проблему).
+	 *
+	 * @param user - Parent объект типа UserOutput (основная модель)
+	 * @returns Promise<UserBaseOutput | null> - Связанный Output тип ответственного пользователя или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   users {
+	 *     id
+	 *     name
+	 *     headUser {
+	 *       id
+	 *       name
+	 *       lastName
+	 *       shortName
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => UserBaseOutput, { nullable: true })
+	async headUser(@Parent() user: UserOutput): Promise<UserBaseOutput | null> {
+		const headUserEntity = await this.headUserDataLoader.headUser().load(user.id);
+		return headUserEntity ? this.userBaseOutputMapper.entityToOutput(headUserEntity) : null;
 	}
 
 	/**

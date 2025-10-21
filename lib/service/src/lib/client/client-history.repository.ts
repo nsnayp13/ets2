@@ -1,4 +1,4 @@
-import { EntityRepository } from '@mikro-orm/core';
+import { EntityRepository } from '@mikro-orm/postgresql';
 import { ClientHistoryEntity } from './client-history.entity';
 import { ClientHistoryFilterInterface } from './client-history.types';
 

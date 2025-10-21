@@ -1,5 +1,6 @@
 import { UserID } from '@ets/service';
 import { Field, Int, ObjectType } from '@nestjs/graphql';
+import { UserBaseOutput } from './user-base.output';
 
 @ObjectType()
 export class UserOutput {
@@ -47,4 +48,7 @@ export class UserOutput {
 
 	@Field({ nullable: true })
 	fullName?: string;
+
+	@Field(() => UserBaseOutput, { nullable: true })
+	headUser?: UserBaseOutput;
 }

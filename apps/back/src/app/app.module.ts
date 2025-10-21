@@ -44,6 +44,7 @@ import { PriceListUploadResolver } from './api/price-list-upload/price-list-uplo
 import { PriceListUploadDataLoader } from './api/pricelist/loaders/price-upload.loader';
 import { UserExtDataLoader } from './api/users/loaders/user-ext.loader';
 import { UserRolesDataLoader } from './api/users/loaders/user-roles.loader';
+import { HeadUserDataLoader } from './api/users/loaders/head-user.loader';
 import { UserOutputMapper } from './api/users/mappers/user-output.mapper';
 import { UserExtOutputMapper } from './api/users/mappers/user-ext-output.mapper';
 import { DepartmentOutputMapper } from './api/department/department-output.mapper';
@@ -215,6 +216,7 @@ import { CallProviderResolver } from './api/calls/call-provider/call-provider.re
 		PriceListUploadDataLoader,
 		UserExtDataLoader,
 		UserRolesDataLoader,
+		HeadUserDataLoader,
 		UserOutputMapper,
 		UserExtOutputMapper,
 		DepartmentOutputMapper,

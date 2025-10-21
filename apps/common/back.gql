@@ -1085,6 +1085,7 @@ type UserOutput {
   departmentId: Int
   email: String
   fullName: String
+  headUser: UserBaseOutput
   id: Int!
   isFake: Boolean
   lastName: String

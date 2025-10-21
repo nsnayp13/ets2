@@ -1405,6 +1405,7 @@ export type UserOutput = {
   departmentId?: Maybe<Scalars['Int']['output']>;
   email?: Maybe<Scalars['String']['output']>;
   fullName?: Maybe<Scalars['String']['output']>;
+  headUser?: Maybe<UserBaseOutput>;
   id: Scalars['Int']['output'];
   isFake?: Maybe<Scalars['Boolean']['output']>;
   lastName?: Maybe<Scalars['String']['output']>;

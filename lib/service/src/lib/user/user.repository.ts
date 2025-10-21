@@ -77,29 +77,4 @@ export class UserRepository extends EntityRepository<UserEntity> {
 			return [];
 		}
 	}
-
-	async findHeadByUserId(userId: number): Promise<UserEntity | null> {
-		try {
-			const sql = `
-      SELECT uh.*
-      FROM mngr."user" u
-      INNER JOIN mngr.department d ON u.department_id = d.id
-      INNER JOIN mngr."user" uh ON d.head_user_id = uh.id
-      WHERE u.id = ?;
-    `;
-
-			const connection = this.em.getConnection();
-			const rows = await connection.execute(sql, [userId]);
-
-			if (rows.length === 0) {
-				this.logger.debug(`No head found for user ${userId}`);
-				return null;
-			}
-
-			return this.em.map(UserEntity, rows[0]);
-		} catch (error) {
-			this.logger.error(`Error finding head for user ${userId}:`, error);
-			return null;
-		}
-	}
 }

@@ -30,6 +30,7 @@
 		"@nestjs/platform-socket.io": "^11.1.3",
 		"@nestjs/schedule": "^4.1.0",
 		"@nestjs/swagger": "^8.0.7",
+		"@nestjs/throttler": "^6.4.0",
 		"@nestjs/websockets": "^11.1.3",
 		"@willsoto/nestjs-prometheus": "^6.0.2",
 		"apollo-server-express": "^3.13.0",

@@ -86,17 +86,9 @@ export class CallService {
 
 		await this.em.persistAndFlush(call);
 
-		// Отправляем webhook с информацией о звонке только если за последние 3 месяца не было звонков по этому номеру
-		if (call.linkRecord && call.phoneNumber) {
-			const hasRecentCalls = await this.hasRecentCalls(call.phoneNumber);
-			if (!hasRecentCalls) {
-				await this.sendCallWebhook(
-					call.id,
-					call.linkRecord,
-					call.phoneNumber,
-					call.user?.id,
-				);
-			}
+		// Отправляем webhook с информацией о звонке только если длительность от 15 до 300 секунд
+		if (call.linkRecord && call.phoneNumber && this.shouldSendWebhook(call.duration)) {
+			await this.sendCallWebhook(call.id, call.linkRecord, call.phoneNumber, call.user?.id);
 		}
 
 		return call;
@@ -203,17 +195,9 @@ export class CallService {
 
 		await this.em.persistAndFlush(call);
 
-		// Отправляем webhook с информацией о звонке только если за последние 3 месяца не было звонков по этому номеру
-		if (call.linkRecord && call.phoneNumber) {
-			const hasRecentCalls = await this.hasRecentCalls(call.phoneNumber);
-			if (!hasRecentCalls) {
-				await this.sendCallWebhook(
-					call.id,
-					call.linkRecord,
-					call.phoneNumber,
-					call.user?.id,
-				);
-			}
+		// Отправляем webhook с информацией о звонке только если длительность от 15 до 300 секунд
+		if (call.linkRecord && call.phoneNumber && this.shouldSendWebhook(call.duration)) {
+			await this.sendCallWebhook(call.id, call.linkRecord, call.phoneNumber, call.user?.id);
 		}
 
 		return call;
@@ -339,18 +323,22 @@ export class CallService {
 	}
 
 	/**
-	 * Проверяет, были ли звонки по номеру телефона за последние 3 месяца
+	 * Проверяет, подходит ли звонок для отправки webhook по длительности (15-300 секунд)
 	 */
-	private async hasRecentCalls(phoneNumber: string): Promise<boolean> {
-		const threeMonthsAgo = new Date();
-		threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
+	private shouldSendWebhook(duration?: number): boolean {
+		if (!duration) {
+			this.logger.debug(`Webhook skipped: no duration`);
+			return false;
+		}
 
-		const recentCalls = await this.callRepo.find({
-			phoneNumber: phoneNumber,
-			dateCreate: { $gte: threeMonthsAgo },
-		});
+		const shouldSend = duration >= 15 && duration <= 300;
+		if (!shouldSend) {
+			this.logger.debug(`Webhook skipped: duration ${duration}s is outside range 15-300s`);
+		} else {
+			this.logger.debug(`Webhook approved: duration ${duration}s is within range 15-300s`);
+		}
 
-		return recentCalls.length > 0;
+		return shouldSend;
 	}
 
 	/**

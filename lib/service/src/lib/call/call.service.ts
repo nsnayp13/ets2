@@ -5,6 +5,7 @@ import { CallEntity } from './call.entity';
 import { CallStatusEntity } from './call-status.entity';
 import { CallProviderEntity } from '../call-provider/call-provider.entity';
 import { UserExtEntity } from '../user-ext/user-ext.entity';
+import { UserEntity } from '../user/user.entity';
 import { ClientEntity } from '../entity/client.entity';
 import { AccountEntity } from '../account/account.entity';
 import { ContactPhoneEntity } from '../entity/contact-phone.entity';
@@ -12,6 +13,7 @@ import { parseProviderDate } from '../utils/date.utils';
 import * as https from 'https';
 import * as fs from 'fs';
 import * as path from 'path';
+import { HttpService } from '@nestjs/axios';
 
 @Injectable()
 export class CallService {
@@ -27,6 +29,7 @@ export class CallService {
 		@InjectRepository(UserExtEntity) private userExtRepo: EntityRepository<UserExtEntity>,
 		@InjectRepository(ClientEntity) private clientRepo: EntityRepository<ClientEntity>,
 		@InjectRepository(AccountEntity) private accountRepo: EntityRepository<AccountEntity>,
+		private httpService: HttpService,
 	) {}
 
 	/**
@@ -56,6 +59,7 @@ export class CallService {
 			phoneNumber: payload.phone,
 			ext: payload.ext,
 		});
+
 		if (existCall) return existCall;
 
 		const call = new CallEntity();
@@ -81,6 +85,20 @@ export class CallService {
 		}
 
 		await this.em.persistAndFlush(call);
+
+		// Отправляем webhook с информацией о звонке только если за последние 3 месяца не было звонков по этому номеру
+		if (call.linkRecord && call.phoneNumber) {
+			const hasRecentCalls = await this.hasRecentCalls(call.phoneNumber);
+			if (!hasRecentCalls) {
+				await this.sendCallWebhook(
+					call.id,
+					call.linkRecord,
+					call.phoneNumber,
+					call.user?.id,
+				);
+			}
+		}
+
 		return call;
 	}
 
@@ -184,6 +202,20 @@ export class CallService {
 		call.params = payload.uniqueid;
 
 		await this.em.persistAndFlush(call);
+
+		// Отправляем webhook с информацией о звонке только если за последние 3 месяца не было звонков по этому номеру
+		if (call.linkRecord && call.phoneNumber) {
+			const hasRecentCalls = await this.hasRecentCalls(call.phoneNumber);
+			if (!hasRecentCalls) {
+				await this.sendCallWebhook(
+					call.id,
+					call.linkRecord,
+					call.phoneNumber,
+					call.user?.id,
+				);
+			}
+		}
+
 		return call;
 	}
 
@@ -304,5 +336,74 @@ export class CallService {
 
 		// В БД сохраняем относительную часть пути от корня nas
 		call.linkRecord = `${relativePathBd}/${newFileName}`;
+	}
+
+	/**
+	 * Проверяет, были ли звонки по номеру телефона за последние 3 месяца
+	 */
+	private async hasRecentCalls(phoneNumber: string): Promise<boolean> {
+		const threeMonthsAgo = new Date();
+		threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
+
+		const recentCalls = await this.callRepo.find({
+			phoneNumber: phoneNumber,
+			dateCreate: { $gte: threeMonthsAgo },
+		});
+
+		return recentCalls.length > 0;
+	}
+
+	/**
+	 * Отправляет webhook с информацией о звонке
+	 */
+	private async sendCallWebhook(
+		callId: string | number,
+		link: string,
+		phoneNumber?: string,
+		userId?: number,
+	): Promise<void> {
+		const webhookUrl = 'https://ns.etsgroup.ru/webhook/34228da0-42c2-42df-b4c6-398d7b7b39e6';
+
+		let userInfo = null;
+		if (userId) {
+			// Получаем информацию о пользователе
+			const user = await this.em.findOne(UserEntity, { id: userId });
+			if (user) {
+				userInfo = {
+					userId: user.id,
+					name: user.name || null,
+					lastName: user.lastName || null,
+				};
+			}
+		}
+
+		const payload = {
+			id: callId,
+			link: link,
+			phoneNumber: phoneNumber || null,
+			...userInfo,
+		};
+
+		this.logger.log(`Starting webhook send for call ${callId} with link: ${link}`);
+		this.logger.debug(`Webhook URL: ${webhookUrl}`);
+		this.logger.debug(`Webhook payload:`, payload);
+
+		try {
+			const response = await this.httpService.post(webhookUrl, payload).toPromise();
+			this.logger.log(
+				`Webhook sent successfully for call ${callId}. Response status: ${response?.status}`,
+			);
+			this.logger.debug(`Webhook response data:`, response?.data);
+		} catch (error) {
+			this.logger.error(`Failed to send webhook for call ${callId}:`, error);
+			if (error.response) {
+				this.logger.error(`Webhook response status: ${error.response.status}`);
+				this.logger.error(`Webhook response data:`, error.response.data);
+			} else if (error.request) {
+				this.logger.error(`Webhook request failed - no response received:`, error.request);
+			} else {
+				this.logger.error(`Webhook error:`, error.message);
+			}
+		}
 	}
 }

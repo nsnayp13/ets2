@@ -36,6 +36,9 @@ export class CallService {
 	 * Обрабатывает звонок от провайдера Мегафон
 	 */
 	async processMegafonCall(payload: any): Promise<CallEntity> {
+		console.log('=== CallService: processMegafonCall STARTED ===');
+		this.logger.log('=== CallService: processMegafonCall STARTED ===');
+		this.logger.debug('Megafon payload:', payload);
 		enum STATUS {
 			Success = 'success',
 			Missed = 'missed',
@@ -91,6 +94,8 @@ export class CallService {
 			await this.sendCallWebhook(call.id, call.linkRecord, call.phoneNumber, call.user?.id);
 		}
 
+		console.log('=== CallService: processMegafonCall COMPLETED ===');
+		this.logger.log('=== CallService: processMegafonCall COMPLETED ===');
 		return call;
 	}
 
@@ -98,7 +103,9 @@ export class CallService {
 	 * Обрабатывает звонок от Asterisk
 	 */
 	async processAsteriskCall(payload: any): Promise<CallEntity> {
-		this.logger.debug(payload);
+		console.log('=== CallService: processAsteriskCall STARTED ===');
+		this.logger.log('=== CallService: processAsteriskCall STARTED ===');
+		this.logger.debug('Asterisk payload:', payload);
 		// Парсим имя файла записи, если есть
 		let parsedFilename = null;
 		if (payload.recordingfile) {
@@ -200,6 +207,8 @@ export class CallService {
 			await this.sendCallWebhook(call.id, call.linkRecord, call.phoneNumber, call.user?.id);
 		}
 
+		console.log('=== CallService: processAsteriskCall COMPLETED ===');
+		this.logger.log('=== CallService: processAsteriskCall COMPLETED ===');
 		return call;
 	}
 

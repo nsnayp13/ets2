@@ -10,7 +10,9 @@ process.env.TZ = 'Europe/Moscow';
 async function bootstrap() {
 	const enabledWorkers = parseWorkerFlags();
 
-	const app = await NestFactory.create(AppModule.forRoot(enabledWorkers));
+	const app = await NestFactory.create(AppModule.forRoot(enabledWorkers), {
+		logger: ['log', 'error', 'warn', 'debug', 'verbose'], // Включаем все уровни логирования
+	});
 
 	const coreConfig = app.get<CoreConfig>(CoreConfig);
 

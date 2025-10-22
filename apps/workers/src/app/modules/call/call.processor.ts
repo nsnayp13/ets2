@@ -23,14 +23,20 @@ export class CallProcessor extends WorkerHost {
 		const eventDto = jobData.eventDto;
 		const payload = jobData.payload || eventDto.payload;
 
-		this.logger.debug(jobData);
+		this.logger.debug('=== CallProcessor: job data ===', jobData);
 
 		if (jobData.type === 'mango-event') {
 			//return this.mangoEventProcess(job);
 		} else if (jobData.type === 'megafon') {
-			return this.callService.processMegafonCall(payload);
+			this.logger.debug('=== CallProcessor: calling processMegafonCall ===');
+			const result = await this.callService.processMegafonCall(payload);
+			this.logger.debug('=== CallProcessor: processMegafonCall completed ===');
+			return result;
 		} else if (jobData.type === 'asterisk') {
-			return this.callService.processAsteriskCall(payload);
+			this.logger.debug('=== CallProcessor: calling processAsteriskCall ===');
+			const result = await this.callService.processAsteriskCall(payload);
+			this.logger.debug('=== CallProcessor: processAsteriskCall completed ===');
+			return result;
 		}
 	}
 

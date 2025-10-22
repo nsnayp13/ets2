@@ -381,26 +381,16 @@ export class CallService {
 			...userInfo,
 		};
 
-		this.logger.log(`Starting webhook send for call ${callId} with link: ${link}`);
-		this.logger.debug(`Webhook URL: ${webhookUrl}`);
-		this.logger.debug(`Webhook payload:`, payload);
+		console.log(`Webhook payload:`, payload);
 
 		try {
 			const response = await this.httpService.post(webhookUrl, payload).toPromise();
 			this.logger.log(
 				`Webhook sent successfully for call ${callId}. Response status: ${response?.status}`,
 			);
-			this.logger.debug(`Webhook response data:`, response?.data);
+			console.log('webhook response data:', response?.data);
 		} catch (error) {
-			this.logger.error(`Failed to send webhook for call ${callId}:`, error);
-			if (error.response) {
-				this.logger.error(`Webhook response status: ${error.response.status}`);
-				this.logger.error(`Webhook response data:`, error.response.data);
-			} else if (error.request) {
-				this.logger.error(`Webhook request failed - no response received:`, error.request);
-			} else {
-				this.logger.error(`Webhook error:`, error.message);
-			}
+			console.log('=== CallService: sendCallWebhook ERROR ===', error);
 		}
 	}
 }

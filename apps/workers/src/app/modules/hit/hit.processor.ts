@@ -26,11 +26,10 @@ export class HitProcessor extends WorkerHost {
 	@CreateRequestContext()
 	async process(job: Job): Promise<any> {
 		if (job.name === 'hit') {
-			this.logger.debug('hit', job.data);
+			// this.logger.debug('hit', job.data);
 			const hitRepo = this.hitService.getRepo();
 			const hit = await hitRepo.findOneOrFail({ id: job.data.payload.id });
 			const task = await this.taskService.processHitStock(hit);
-
 			// --- Статистика ---
 			const client = await this.clientService.getCompanyDepartment(hit.account);
 			const bestOffer = await this.hitService.getBestHitOffer(hit);

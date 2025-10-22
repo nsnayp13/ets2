@@ -1,48 +1,24 @@
-import { Controller, Post, Body, Logger, HttpCode, HttpStatus, Get } from '@nestjs/common';
+import { Controller, Logger, Get, Query, Post, Body } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { Bitrix24Service, Bitrix24WebhookEvent } from '../../services/bitrix24.service';
+import { BitrixService } from '@ets/service';
+import { CoreConfig } from '@ets/config';
 
 @ApiTags('Bitrix24 Integration')
-@Controller('api/integrations/bitrix24')
+@Controller('integrations/bitrix24')
 export class Bitrix24Controller {
 	private readonly logger = new Logger(Bitrix24Controller.name);
 
-	constructor(private readonly bitrix24Service: Bitrix24Service) {}
-
-	@Post('webhook')
-	@HttpCode(HttpStatus.OK)
-	@ApiOperation({ summary: 'Webhook для получения событий от Битрикс24' })
-	@ApiResponse({ status: 200, description: 'Событие успешно обработано' })
-	async handleWebhook(
-		@Body() event: Bitrix24WebhookEvent,
-	): Promise<{ success: boolean; message: string }> {
-		try {
-			this.logger.log(
-				`Получено событие от Битрикс24: ${event.event}`,
-				JSON.stringify(event.data),
-			);
-
-			// Обрабатываем только события пользователей
-			if (event.event === 'OnUserAdd' || event.event === 'OnUserUpdate') {
-				await this.bitrix24Service.handleUserEvent(event);
-			} else {
-				this.logger.log(`Событие ${event.event} не обрабатывается`);
-				return { success: true, message: 'Событие не требует обработки' };
-			}
-
-			return { success: true, message: 'Событие успешно обработано' };
-		} catch (error) {
-			this.logger.error('Ошибка обработки webhook от Битрикс24:', error);
-			return { success: false, message: 'Ошибка обработки события' };
-		}
-	}
+	constructor(
+		private readonly bitrixService: BitrixService,
+		private readonly coreConfig: CoreConfig,
+	) {}
 
 	@Get('test-connection')
 	@ApiOperation({ summary: 'Тестирование подключения к Битрикс24' })
 	@ApiResponse({ status: 200, description: 'Результат тестирования подключения' })
 	async testConnection(): Promise<{ success: boolean; message: string }> {
 		try {
-			const isConnected = await this.bitrix24Service.testConnection();
+			const isConnected = await this.bitrixService.testConnection();
 
 			if (isConnected) {
 				return { success: true, message: 'Подключение к Битрикс24 успешно' };
@@ -52,6 +28,70 @@ export class Bitrix24Controller {
 		} catch (error) {
 			this.logger.error('Ошибка тестирования подключения к Битрикс24:', error);
 			return { success: false, message: 'Ошибка тестирования подключения' };
+		}
+	}
+
+	@Get('oauth/authorize')
+	@ApiOperation({ summary: 'Получение URL для OAuth авторизации' })
+	@ApiResponse({ status: 200, description: 'URL для авторизации' })
+	async getOAuthUrl(@Query('redirect_uri') redirectUri?: string): Promise<{ authUrl: string }> {
+		const appUrl = this.coreConfig.appUrl;
+		const defaultRedirectUri =
+			redirectUri || `${appUrl}/api/integrations/bitrix24/oauth/callback`;
+		const authUrl = this.bitrixService.getOAuthUrl(defaultRedirectUri);
+
+		return { authUrl };
+	}
+
+	@Get('oauth/callback')
+	@ApiOperation({ summary: 'OAuth callback для получения токена' })
+	@ApiResponse({ status: 200, description: 'Токен получен' })
+	async oauthCallback(
+		@Query('code') code: string,
+	): Promise<{ success: boolean; message: string; tokens?: any }> {
+		try {
+			if (!code) {
+				return { success: false, message: 'Код авторизации не получен' };
+			}
+
+			const appUrl = this.coreConfig.appUrl;
+			const redirectUri = `${appUrl}/api/integrations/bitrix24/oauth/callback`;
+			const tokens = await this.bitrixService.exchangeCodeForToken(code, redirectUri);
+
+			this.logger.log('OAuth токены успешно получены');
+			return {
+				success: true,
+				message: 'Авторизация успешна',
+				tokens,
+			};
+		} catch (error) {
+			this.logger.error('Ошибка OAuth callback:', error);
+			return { success: false, message: 'Ошибка авторизации' };
+		}
+	}
+
+	@Post('oauth/refresh')
+	@ApiOperation({ summary: 'Обновление токена доступа' })
+	@ApiResponse({ status: 200, description: 'Токен обновлен' })
+	async refreshToken(
+		@Body('refresh_token') refreshToken: string,
+	): Promise<{ success: boolean; message: string; tokens?: any }> {
+		try {
+			if (!refreshToken) {
+				return { success: false, message: 'Refresh token не предоставлен' };
+			}
+
+			const tokens = await this.bitrixService.refreshAccessToken(refreshToken);
+
+			this.logger.log('Токен успешно обновлен');
+			return {
+				success: true,
+				message: 'Токен обновлен',
+				tokens,
+			};
+		} catch (error) {
+			this.logger.error('Ошибка обновления токена:', error);
+			return { success: false, message: 'Ошибка обновления токена' };
 		}
 	}
 }

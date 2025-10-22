@@ -100,6 +100,7 @@ export * from './department/department.interface';
 export * from './entity/address.entity';
 export * from './call/call.entity';
 export * from './entity/client-account.entity';
+export * from './entity/bitrix-token.entyty';
 export * from './entity/client-address.entity';
 export * from './entity/client-contact.entity';
 export * from './entity/discount-brand.entity';

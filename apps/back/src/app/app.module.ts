@@ -169,6 +169,9 @@ import { Bitrix24Module } from './api/integrations/bitrix24.module';
 		BullModule.registerQueue({
 			name: BULL_QUEUES.PRICELIST_UPLOADS,
 		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.BITRIX,
+		}),
 		CacheModule.register(),
 		Bitrix24Module,
 	],

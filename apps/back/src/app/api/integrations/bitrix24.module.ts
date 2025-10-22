@@ -1,12 +1,13 @@
 import { Module } from '@nestjs/common';
 import { Bitrix24Controller } from './bitrix24.controller';
-import { Bitrix24Service } from '../../services/bitrix24.service';
 import { ServiceModule } from '@ets/service';
+import { BullModule } from '@nestjs/bullmq';
+import { BULL_QUEUES } from '@ets/config';
 
 @Module({
-	imports: [ServiceModule],
+	imports: [ServiceModule, BullModule.registerQueue({ name: BULL_QUEUES.BITRIX })],
 	controllers: [Bitrix24Controller],
-	providers: [Bitrix24Service],
-	exports: [Bitrix24Service],
+	providers: [],
+	exports: [],
 })
 export class Bitrix24Module {}

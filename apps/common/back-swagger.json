@@ -910,6 +910,92 @@
           "Metrics"
         ]
       }
+    },
+    "/api/integrations/bitrix24/test-connection": {
+      "get": {
+        "operationId": "Bitrix24Controller_testConnection",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Результат тестирования подключения"
+          }
+        },
+        "summary": "Тестирование подключения к Битрикс24",
+        "tags": [
+          "Bitrix24 Integration"
+        ]
+      }
+    },
+    "/api/integrations/bitrix24/oauth/authorize": {
+      "get": {
+        "operationId": "Bitrix24Controller_getOAuthUrl",
+        "parameters": [
+          {
+            "name": "redirect_uri",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "URL для авторизации"
+          }
+        },
+        "summary": "Получение URL для OAuth авторизации",
+        "tags": [
+          "Bitrix24 Integration"
+        ]
+      }
+    },
+    "/api/integrations/bitrix24/oauth/callback": {
+      "get": {
+        "operationId": "Bitrix24Controller_oauthCallback",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Токен получен"
+          }
+        },
+        "summary": "OAuth callback для получения токена",
+        "tags": [
+          "Bitrix24 Integration"
+        ]
+      }
+    },
+    "/api/integrations/bitrix24/oauth/refresh": {
+      "post": {
+        "operationId": "Bitrix24Controller_refreshToken",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Токен обновлен"
+          }
+        },
+        "summary": "Обновление токена доступа",
+        "tags": [
+          "Bitrix24 Integration"
+        ]
+      }
     }
   },
   "info": {

@@ -1,29 +1,23 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { IsOptional, IsString } from 'class-validator';
+import { IsNotEmpty, IsString } from 'class-validator';
 import { configValidationUtility } from '../config-validation.utility';
 
 @Injectable()
 export class Bitrix24Config {
-	@IsOptional()
+	@IsNotEmpty({ message: 'BITRIX24_DOMAIN is required for OAuth integration' })
 	@IsString()
 	domain: string = this.configService.get<string>('BITRIX24_DOMAIN') ?? '';
 
-	@IsOptional()
+	@IsNotEmpty({ message: 'BITRIX24_CLIENT_ID is required for OAuth integration' })
 	@IsString()
 	clientId: string = this.configService.get<string>('BITRIX24_CLIENT_ID') ?? '';
 
-	@IsOptional()
+	@IsNotEmpty({ message: 'BITRIX24_CLIENT_SECRET is required for OAuth integration' })
 	@IsString()
 	clientSecret: string = this.configService.get<string>('BITRIX24_CLIENT_SECRET') ?? '';
 
-	@IsOptional()
-	@IsString()
-	webhookUrl: string = this.configService.get<string>('BITRIX24_WEBHOOK_URL') ?? '';
-
-	@IsOptional()
-	@IsString()
-	accessToken: string = this.configService.get<string>('BITRIX24_ACCESS_TOKEN') ?? '';
+	// Токены теперь хранятся в базе данных, не нужны в env
 
 	constructor(private configService: ConfigService<any, true>) {
 		configValidationUtility.validateConfig(this);

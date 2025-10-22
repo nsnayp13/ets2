@@ -14,6 +14,7 @@ import { ServiceModule } from '@ets/service';
 		BullModule.registerQueue({ name: BULL_QUEUES.LOYALTY }),
 		BullModule.registerQueue({ name: BULL_QUEUES.OZON }),
 		BullModule.registerQueue({ name: BULL_QUEUES.PRICELIST_UPLOADS }),
+		BullModule.registerQueue({ name: BULL_QUEUES.BITRIX }),
 	],
 	providers: [CronService],
 	exports: [CronService],

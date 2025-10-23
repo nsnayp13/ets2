@@ -71,6 +71,9 @@ export class UserEntity {
 	@Property({ default: false, nullable: false })
 	isFake = false;
 
+	@Property({ length: 50, nullable: true })
+	bitrixId?: string | null;
+
 	@OneToOne(() => EmployeOnecEntity, employeOnec => employeOnec.user, { nullable: true })
 	employeOnec?: EmployeOnecEntity | null;
 

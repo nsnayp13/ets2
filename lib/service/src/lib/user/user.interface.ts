@@ -15,6 +15,7 @@ export type UserCreateType = {
 	showInListManager?: boolean;
 	showInMonitor?: boolean;
 	isFake?: boolean;
+	bitrixId?: string | null;
 	userExts?: {
 		id?: number;
 		providerId: number;
@@ -30,4 +31,6 @@ export type UserFilterType = {
 	isFake?: boolean;
 	ids?: UserID[];
 	roleIds?: number[];
+	bitrixId?: string;
+	email?: string;
 };

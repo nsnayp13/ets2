@@ -92,6 +92,7 @@ import { CatalogLevelEntity } from './catalog/catalog-level.entity';
 import { CatalogProductEntity } from './catalog/catalog-product.entity';
 import { UserTableFilterEntity } from './user-table-filter/user-table-filter.entity';
 import { ClientHistoryEntity } from './client/client-history.entity';
+import { Bitrix24TokenEntity } from './entity/bitrix-token.entyty';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -188,4 +189,5 @@ export const ALL_ENTITIES = [
 	CatalogProductEntity,
 	UserTableFilterEntity,
 	ClientHistoryEntity,
+	Bitrix24TokenEntity,
 ];

@@ -91,6 +91,7 @@ import { ProductOutputMapper } from './api/products/mappers/product-output.mappe
 import { ProductResolver } from './api/products/product.resolver';
 import { CallProviderResolver } from './api/calls/call-provider/call-provider.resolver';
 import { BigIntScalar } from './scalars/bigint.scalar';
+import { Bitrix24Module } from './api/integrations/bitrix24.module';
 
 //Регистрируем все ENUM для регистрации в gql
 import * as ENUMS from './enums';
@@ -190,7 +191,11 @@ import * as ENUMS from './enums';
 		BullModule.registerQueue({
 			name: BULL_QUEUES.PRICELIST_UPLOADS,
 		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.BITRIX,
+		}),
 		CacheModule.register(),
+		Bitrix24Module,
 	],
 	controllers: [
 		AuthController,

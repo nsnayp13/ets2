@@ -86,6 +86,9 @@ export class CoreConfig {
 	@IsNotEmpty()
 	emailFilesPassword: string = this.configService.get<string>('FILES_EMAIL_PASSWORD') ?? '';
 
+	@IsNotEmpty({ message: 'Set Env variable APP_URL, example: https://api.etsgroup.ru' })
+	appUrl: string = this.configService.get<string>('APP_URL') ?? '';
+
 	@IsNotEmpty({ message: 'Set Env variable FOLDER_NAS, example: nas' })
 	folderNas: string = this.configService.get<string>('FOLDER_NAS') ?? '';
 

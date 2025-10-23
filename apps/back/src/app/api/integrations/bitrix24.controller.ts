@@ -1,7 +1,9 @@
 import { Controller, Logger, Get, Query, Post, Body } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BitrixService } from '@ets/service';
-import { CoreConfig } from '@ets/config';
+import { CoreConfig, BULL_QUEUES, BITRIX_JOBS } from '@ets/config';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
 
 @ApiTags('Bitrix24 Integration')
 @Controller('integrations/bitrix24')
@@ -11,7 +13,30 @@ export class Bitrix24Controller {
 	constructor(
 		private readonly bitrixService: BitrixService,
 		private readonly coreConfig: CoreConfig,
+		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
 	) {}
+
+	@Post('webhook')
+	@ApiOperation({ summary: 'Webhook handler для событий от Bitrix24' })
+	@ApiResponse({ status: 200, description: 'Событие принято' })
+	async handleWebhook(@Body() body: any): Promise<{ success: boolean }> {
+		try {
+			this.logger.log('Received webhook from Bitrix24:', JSON.stringify(body, null, 2));
+
+			// Отправляем событие в очередь для обработки
+			await this.bitrixQueue.add(BITRIX_JOBS.WEBHOOK_EVENT, body, {
+				removeOnComplete: { count: 100 },
+				removeOnFail: { count: 50 },
+			});
+
+			this.logger.log(`Webhook event sent to queue: ${body.event || 'unknown'}`);
+
+			return { success: true };
+		} catch (error) {
+			this.logger.error('Error handling webhook:', error);
+			return { success: false };
+		}
+	}
 
 	@Get('test-connection')
 	@ApiOperation({ summary: 'Тестирование подключения к Битрикс24' })

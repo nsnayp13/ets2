@@ -5,7 +5,19 @@ import { BULL_QUEUES } from '@ets/config';
 import { BitrixProcessor } from './bitrix.processor';
 
 @Module({
-	imports: [ServiceModule, BullModule.registerQueue({ name: BULL_QUEUES.BITRIX })],
+	imports: [
+		ServiceModule,
+		BullModule.registerQueue({
+			name: BULL_QUEUES.BITRIX,
+			defaultJobOptions: {
+				attempts: 5,
+				backoff: {
+					type: 'exponential',
+					delay: 10000,
+				},
+			},
+		}),
+	],
 	providers: [BitrixProcessor],
 	exports: [BitrixProcessor],
 })

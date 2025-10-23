@@ -3,7 +3,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { CreateRequestContext } from '@mikro-orm/postgresql';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { BULL_QUEUES } from '@ets/config';
+import { BULL_QUEUES, BITRIX_JOBS } from '@ets/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ClientResponsibleMonthHistoryService, UserEntity } from '@ets/service';
 
@@ -49,7 +49,7 @@ export class CronService {
 		await this.clientResponsibleMonthHistoryService.updateReports();
 	}
 
-	@Cron(CronExpression.EVERY_10_MINUTES)
+	@Cron(CronExpression.EVERY_10_SECONDS)
 	@CreateRequestContext()
 	async syncBitrixUsers() {
 		try {
@@ -57,7 +57,7 @@ export class CronService {
 
 			// Получаем пользователей без bitrixId
 			const usersWithoutBitrixId = await this.em.getRepository(UserEntity).find({
-				$or: [{ bitrixId: null }, { bitrixId: '' }],
+				bitrixId: null,
 				email: { $ne: null },
 			});
 
@@ -68,11 +68,10 @@ export class CronService {
 				return;
 			}
 
-			// Добавляем задачи для синхронизации каждого пользователя с rate limiting
-			for (let i = 0; i < usersWithoutBitrixId.length; i++) {
-				const user = usersWithoutBitrixId[i];
+			// Добавляем задачи для синхронизации каждого пользователя
+			for (const user of usersWithoutBitrixId) {
 				await this.bitrixQueue.add(
-					'syncUserByEmail',
+					BITRIX_JOBS.SYNC_USER_BY_EMAIL,
 					{
 						userId: user.id,
 						email: user.email,
@@ -80,12 +79,6 @@ export class CronService {
 					{
 						removeOnComplete: { count: 100 },
 						removeOnFail: { count: 50 },
-						delay: i * 1000, // Задержка 1 секунда между задачами для rate limiting
-						attempts: 3, // Повторные попытки при ошибке
-						backoff: {
-							type: 'exponential',
-							delay: 5000, // Начальная задержка 5 секунд, затем экспоненциально растет
-						},
 					},
 				);
 			}

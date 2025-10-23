@@ -746,6 +746,21 @@
         ]
       }
     },
+    "/api/integrations/bitrix24/webhook": {
+      "post": {
+        "operationId": "Bitrix24Controller_handleWebhook",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Событие принято"
+          }
+        },
+        "summary": "Webhook handler для событий от Bitrix24",
+        "tags": [
+          "Bitrix24 Integration"
+        ]
+      }
+    },
     "/api/integrations/bitrix24/test-connection": {
       "get": {
         "operationId": "Bitrix24Controller_testConnection",
@@ -791,14 +806,6 @@
         "parameters": [
           {
             "name": "code",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "state",
             "required": true,
             "in": "query",
             "schema": {

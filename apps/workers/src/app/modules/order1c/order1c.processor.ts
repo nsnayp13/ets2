@@ -245,6 +245,7 @@ export class Order1cProcessor extends WorkerHost {
 				ЕТС_IDСайта: `site-${item.id}`,
 				ДатаОтгрузки: date.toISOString(),
 				СрокПоставки: srok,
+				ЕТС_СрокПоставки: srok,
 			});
 
 			this.log(
@@ -262,6 +263,7 @@ export class Order1cProcessor extends WorkerHost {
 			Организация_Key: GuidETS,
 			Подразделение_Key: department?.uid1c,
 			Менеджер_Key: user.employeOnec?.uuid ?? this.ka.guidConst.adminUser,
+			Автор: user.employeOnec?.uuid ?? this.ka.guidConst.adminUser,
 			DeletionMark: false,
 			ЕТС_НомерЗаказаКлиентаНаСайте: order.id.toString(),
 			ЕТС_ДатаЗаказаНаСайте: this.formatDateFor1C(order.dateCreate),

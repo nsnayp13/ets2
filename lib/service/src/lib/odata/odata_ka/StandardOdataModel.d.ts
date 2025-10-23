@@ -95576,6 +95576,7 @@ export interface Document_ЗаказКлиента_Товары_RowType {
   ЕТС_IDСайта: string | null;
   ЕТС_ПрайсВПути: string | null;
   ЕТС_Guid_Перемещения : string | null;
+  ЕТС_СрокПоставки:number | string|null
 }
 
 export interface Document_ЗаказКлиента_ЭтапыГрафикаОплаты_RowType {

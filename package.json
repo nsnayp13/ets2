@@ -66,7 +66,6 @@
 	],
 	"private": true,
 	"dependencies": {
-		"@nestjs/config": "^4.0.2",
 		"install": "^0.13.0",
 		"pm2": "^5.4.2"
 	},

@@ -249,7 +249,7 @@ export class Order1cProcessor extends WorkerHost {
 			});
 
 			this.log(
-				`Товар OfferId ${item.offer.id} : Pricelist ${item.offer.priceList.id} ${item.offer.priceList.onecId}, Product ${item.offer.product.oem} ${productKey}`,
+				`Товар OfferId ${item.offer.id} : Pricelist ${item.offer.priceList.id} ${item.offer.priceList.onecId}, Product ${item.offer.product.oem} ${productKey} srok ${srok}`,
 			);
 		}
 
@@ -278,6 +278,7 @@ export class Order1cProcessor extends WorkerHost {
 		this.log(
 			`Менеджер_Key: ${orderOdata.Менеджер_Key}, менеджер ${user.id} ${user.lastName} ${user.name} employeOnec?.uuid ${user.employeOnec?.uuid}`,
 		);
+		this.log(`Автор: ${orderOdata.Автор}`);
 		this.log(
 			`Контрагент_Key: ${orderOdata.Контрагент_Key}, контрагент ${contractor?.id} ${contractor?.title} uid1c ${contractor?.uid1c}`,
 		);

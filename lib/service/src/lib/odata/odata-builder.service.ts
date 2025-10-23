@@ -252,7 +252,7 @@ export class OdataRepository<T> {
 	 * @returns Promise с результатом проведения
 	 */
 	async postDocument(guid: string): Promise<Partial<T>> {
-		const url = `${this.urlConnection}${this.name}(guid'${guid}')/Post?PostingModeOperational=false?$format=${this.format}`;
+		const url = `${this.urlConnection}${this.name}(guid'${guid}')/Post?PostingModeOperational=false&$format=${this.format}`;
 		try {
 			this.logger.debug(`Проведение документа: ${url}`);
 			const response = await firstValueFrom(

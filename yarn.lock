@@ -4080,7 +4080,6 @@ __metadata:
     "@eslint/js": "npm:^9.8.0"
     "@html-eslint/eslint-plugin": "npm:^0.33.0"
     "@html-eslint/parser": "npm:^0.33.0"
-    "@nestjs/config": "npm:^4.0.2"
     "@nx/devkit": "npm:19.8.4"
     "@nx/eslint": "npm:20.3.2"
     "@nx/eslint-plugin": "npm:20.3.2"

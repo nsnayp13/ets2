@@ -134,6 +134,11 @@ export class BitrixService {
 					await this.forceRefreshToken();
 					return this.restCall<T>(method, params);
 				}
+				if (data.error === 'QUERY_LIMIT_EXCEEDED') {
+					// Rate limit достигнут - пробрасываем ошибку для retry через BullMQ
+					this.logger.warn('Bitrix24 rate limit exceeded, will retry later...');
+					throw new Error('QUERY_LIMIT_EXCEEDED');
+				}
 				throw new Error(
 					`Bitrix24 API error: ${data.error} - ${data.error_description || ''}`,
 				);

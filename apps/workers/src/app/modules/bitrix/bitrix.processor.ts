@@ -3,8 +3,15 @@ import { Job } from 'bullmq';
 import { Logger } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { UserEntity, BitrixService } from '@ets/service';
+import { CreateRequestContext } from '@mikro-orm/core';
+import { BULL_QUEUES, BITRIX_JOBS } from '@ets/config';
 
-@Processor('BITRIX')
+@Processor(BULL_QUEUES.BITRIX, {
+	limiter: {
+		max: 1,
+		duration: 2000,
+	},
+})
 export class BitrixProcessor extends WorkerHost {
 	private logger = new Logger(BitrixProcessor.name);
 
@@ -19,8 +26,10 @@ export class BitrixProcessor extends WorkerHost {
 		this.logger.debug(`Processing Bitrix24 job: ${job.name}`);
 
 		switch (job.name) {
-			case 'syncUserByEmail':
+			case BITRIX_JOBS.SYNC_USER_BY_EMAIL:
 				return await this.syncUserByEmail(job.data);
+			case BITRIX_JOBS.WEBHOOK_EVENT:
+				return await this.handleWebhookEvent(job.data);
 			default:
 				this.logger.warn(`Unknown job name: ${job.name}`);
 				return null;
@@ -30,34 +39,31 @@ export class BitrixProcessor extends WorkerHost {
 	/**
 	 * Синхронизирует конкретного пользователя по email с Bitrix24
 	 */
+	@CreateRequestContext()
 	private async syncUserByEmail(data: { userId: number; email: string }): Promise<void> {
 		const { userId, email } = data;
 
 		try {
 			this.logger.log(`Syncing user ${userId} with email ${email}`);
 
-			// Получаем пользователя из локальной БД
 			const user = await this.em.getRepository(UserEntity).findOne({ id: userId });
 			if (!user) {
 				this.logger.warn(`User ${userId} not found in local database`);
 				return;
 			}
 
-			// Проверяем, есть ли уже bitrixId
 			if (user.bitrixId) {
 				this.logger.debug(`User ${userId} already has bitrixId ${user.bitrixId}, skipping`);
 				return;
 			}
 
-			// Ищем пользователя в Bitrix24 по email
 			const bitrixUser = await this.bitrixService.getUserByEmail(email);
 			if (!bitrixUser) {
 				this.logger.log(`User with email ${email} not found in Bitrix24`);
 				return;
 			}
 
-			// Обновляем bitrixId в локальной БД
-			user.bitrixId = bitrixUser.id;
+			user.bitrixId = Number(bitrixUser.id);
 			await this.em.persistAndFlush(user);
 
 			this.logger.log(
@@ -65,6 +71,54 @@ export class BitrixProcessor extends WorkerHost {
 			);
 		} catch (error) {
 			this.logger.error(`Error syncing user by email ${email}:`, error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Обрабатывает webhook события от Bitrix24
+	 */
+	@CreateRequestContext()
+	private async handleWebhookEvent(eventData: any): Promise<void> {
+		try {
+			this.logger.log('Processing webhook event:', JSON.stringify(eventData, null, 2));
+
+			const event = eventData.event;
+			const data = eventData.data;
+
+			// Обрабатываем только события пользователей
+			if (event === 'ONUSERADD' || event === 'ONUSERUPDATE') {
+				const userId = data?.FIELDS?.ID || data?.ID;
+				const email = data?.FIELDS?.EMAIL;
+
+				this.logger.log(`User event: ${event}, ID: ${userId}, Email: ${email}`);
+
+				if (!email) {
+					this.logger.warn(`No email in webhook event for user ${userId}`);
+					return;
+				}
+
+				// Находим пользователя по email
+				const user = await this.em.getRepository(UserEntity).findOne({ email });
+				if (!user) {
+					this.logger.log(`User with email ${email} not found in local database`);
+					return;
+				}
+
+				// Обновляем bitrixId если его нет или он изменился
+				if (!user.bitrixId || user.bitrixId !== userId) {
+					user.bitrixId = userId;
+					await this.em.persistAndFlush(user);
+
+					this.logger.log(
+						`Updated bitrixId for user ${user.id} (email: ${email}) to ${userId} via webhook`,
+					);
+				}
+			} else {
+				this.logger.log(`Event ${event} is not a user event, skipping`);
+			}
+		} catch (error) {
+			this.logger.error('Error handling webhook event:', error);
 			throw error;
 		}
 	}

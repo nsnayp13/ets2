@@ -264,6 +264,7 @@ export class Order1cProcessor extends WorkerHost {
 			Подразделение_Key: department?.uid1c,
 			Менеджер_Key: user.employeOnec?.uuid ?? this.ka.guidConst.adminUser,
 			Автор: user.employeOnec?.uuid ?? this.ka.guidConst.adminUser,
+			Автор_Type: 'StandardODATA.Catalog_Пользователи',
 			DeletionMark: false,
 			ЕТС_НомерЗаказаКлиентаНаСайте: order.id.toString(),
 			ЕТС_ДатаЗаказаНаСайте: this.formatDateFor1C(order.dateCreate),

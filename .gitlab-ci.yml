@@ -1,25 +1,19 @@
 # GitLab CI/CD Pipeline для ETS проекта
 # Простой и быстрый pipeline для веток (кроме dev и main)
 # Выполняет: lint → test → build для front
-#
-# Для максимальной скорости используйте .gitlab-ci-simple.yml
-# (все этапы в одном job = ~5-8 минут вместо ~8-13 минут)
 
 image: node:20-alpine
 
-# Глобальные переменные
 variables:
     YARN_ENABLE_IMMUTABLE_INSTALLS: 'false'
     NODE_ENV: 'production'
 
-# Кэширование
 cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
         - node_modules/
         - .yarn/cache/
 
-# Этапы CI/CD
 stages:
     - prepare
     - lint
@@ -31,17 +25,13 @@ stages:
 # ============================================
 install:
     stage: prepare
-    only:
-        refs:
-            - branches
-        except:
-            - dev
-            - main
-        changes:
-            - 'apps/front/**/*'
-            - 'package.json'
-            - 'yarn.lock'
-            - 'nx.json'
+    rules:
+        - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "dev" && $CI_COMMIT_BRANCH != "main"'
+          changes:
+              - 'apps/front/**/*'
+              - 'package.json'
+              - 'yarn.lock'
+              - 'nx.json'
     script:
         - echo "📦 Установка зависимостей..."
         - yarn install --frozen-lockfile
@@ -56,39 +46,30 @@ install:
 # ============================================
 lint:front:
     stage: lint
-    only:
-        refs:
-            - branches
-        except:
-            - dev
-            - main
-        changes:
-            - 'apps/front/**/*'
-            - 'package.json'
-            - 'yarn.lock'
+    rules:
+        - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "dev" && $CI_COMMIT_BRANCH != "main"'
+          changes:
+              - 'apps/front/**/*'
+              - 'package.json'
+              - 'yarn.lock'
     dependencies:
         - install
     script:
         - echo "🔍 Запуск линтинга front..."
         - yarn nx lint front --skip-nx-cache || echo "⚠️ Есть замечания линтера"
         - echo "✅ Линтинг проверен"
-    allow_failure: false
 
 # ============================================
 # Stage 3: Test - Unit тесты
 # ============================================
 test:front:
     stage: test
-    only:
-        refs:
-            - branches
-        except:
-            - dev
-            - main
-        changes:
-            - 'apps/front/**/*'
-            - 'package.json'
-            - 'yarn.lock'
+    rules:
+        - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "dev" && $CI_COMMIT_BRANCH != "main"'
+          changes:
+              - 'apps/front/**/*'
+              - 'package.json'
+              - 'yarn.lock'
     dependencies:
         - install
     script:
@@ -99,23 +80,18 @@ test:front:
         paths:
             - coverage/
         expire_in: 1 week
-    allow_failure: false
 
 # ============================================
 # Stage 4: Build - Сборка проекта
 # ============================================
 build:front:
     stage: build
-    only:
-        refs:
-            - branches
-        except:
-            - dev
-            - main
-        changes:
-            - 'apps/front/**/*'
-            - 'package.json'
-            - 'yarn.lock'
+    rules:
+        - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "dev" && $CI_COMMIT_BRANCH != "main"'
+          changes:
+              - 'apps/front/**/*'
+              - 'package.json'
+              - 'yarn.lock'
     dependencies:
         - install
     script:
@@ -126,4 +102,3 @@ build:front:
             - dist/apps/front/browser/
             - dist/apps/front/server/
         expire_in: 1 day
-    allow_failure: false

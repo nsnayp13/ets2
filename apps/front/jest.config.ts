@@ -18,8 +18,4 @@ export default {
 		'jest-preset-angular/build/serializers/ng-snapshot',
 		'jest-preset-angular/build/serializers/html-comment',
 	],
-	testEnvironment: 'jsdom',
-	testTimeout: 10000,
-	// Игнорируем E2E тесты (они для Playwright)
-	testMatch: ['<rootDir>/src/**/*.spec.ts', '!<rootDir>/e2e/**/*.spec.ts'],
 };

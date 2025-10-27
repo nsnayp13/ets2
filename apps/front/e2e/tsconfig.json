@@ -1,10 +1,9 @@
 {
-	"extends": "../tsconfig.json",
+	"extends": "../tsconfig.spec.json",
 	"compilerOptions": {
 		"module": "commonjs",
 		"sourceMap": false,
 		"types": ["node", "@playwright/test"]
 	},
-	"include": ["**/*.ts", "**/*.spec.ts"],
-	"exclude": ["../src/test-setup.ts"]
+	"include": ["**/*.ts", "**/*.spec.ts"]
 }

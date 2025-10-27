@@ -59,15 +59,15 @@
 	</div>
 
 	<div class="h-fill dev-extreme">
-		<div *ngIf="clientsData | async">
-			<div class="select-box">
+		<div *ngIf="clientsData | async" class="wh-full">
+			<div class="select-box h-self">
 				<dev-extreme
 					[type]="'SelectBox'"
 					(selectBoxInstance)="sbInstance($event)"
 				></dev-extreme>
 			</div>
 
-			<dev-extreme (dgInstance)="dgInstance($event)"></dev-extreme>
+			<dev-extreme class="h-fill" (dgInstance)="dgInstance($event)"></dev-extreme>
 		</div>
 	</div>
 </div>

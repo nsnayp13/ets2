@@ -1004,10 +1004,12 @@ type RoleOutput {
 }
 
 type SaleSummary {
+  author: UserOutput
   authorId: Int
   brandId: Int
   costsum: Float!
   day: String
+  department: DepartmentOutput
   departmentId: Int
   groupId: Int
   margin: Float!

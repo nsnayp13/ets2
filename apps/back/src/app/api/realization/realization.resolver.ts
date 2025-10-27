@@ -1,17 +1,51 @@
-import { Resolver, Query, Args } from '@nestjs/graphql';
-import { RealizationService } from '@ets/service';
+import { Resolver, Query, Args, ResolveField, Parent } from '@nestjs/graphql';
+import { RealizationService, UserEntity, DepartmentEntity } from '@ets/service';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
 import { RealizationSummaryFilterInput } from './model/realization-summary-filter.input';
 import { SaleSummary } from './model/realization-filter.output';
+import { FKDataLoader } from '../loaders/universal.loader';
+import { UserOutputMapper } from '../users/mappers/user-output.mapper';
+import { UserOutput } from '../users/model/user.output';
+import { DepartmentOutputMapper } from '../department/department-output.mapper';
+import { DepartmentOutput } from '../department/department.output';
 
-@Resolver()
+@Resolver(() => SaleSummary)
 @UseGuards(AuthGuard)
 export class RealizationResolver {
-	constructor(private readonly realService: RealizationService) {}
+	constructor(
+		private readonly realService: RealizationService,
+		private readonly fkDataLoader: FKDataLoader,
+		private readonly userOutputMapper: UserOutputMapper,
+		private readonly departmentOutputMapper: DepartmentOutputMapper,
+	) {}
 
 	@Query(() => [SaleSummary])
 	async summary(@Args('filter') filter: RealizationSummaryFilterInput): Promise<SaleSummary[]> {
 		return this.realService.summary(filter);
+	}
+
+	@ResolveField(() => UserOutput, { nullable: true })
+	async author(@Parent() saleSummary: SaleSummary): Promise<UserOutput | null> {
+		if (!saleSummary.authorId) {
+			return null;
+		}
+
+		const userLoader = this.fkDataLoader.create(UserEntity);
+		const user = await userLoader.load(saleSummary.authorId);
+
+		return user ? this.userOutputMapper.entityToOutput(user) : null;
+	}
+
+	@ResolveField(() => DepartmentOutput, { nullable: true })
+	async department(@Parent() saleSummary: SaleSummary): Promise<DepartmentOutput | null> {
+		if (!saleSummary.departmentId) {
+			return null;
+		}
+
+		const departmentLoader = this.fkDataLoader.create(DepartmentEntity);
+		const department = await departmentLoader.load(saleSummary.departmentId);
+
+		return department ? this.departmentOutputMapper.entityToOutput(department) : null;
 	}
 }

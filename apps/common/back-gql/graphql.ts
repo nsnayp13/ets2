@@ -1319,10 +1319,12 @@ export type RoleOutput = {
 
 export type SaleSummary = {
   __typename?: 'SaleSummary';
+  author?: Maybe<UserOutput>;
   authorId?: Maybe<Scalars['Int']['output']>;
   brandId?: Maybe<Scalars['Int']['output']>;
   costsum: Scalars['Float']['output'];
   day?: Maybe<Scalars['String']['output']>;
+  department?: Maybe<DepartmentOutput>;
   departmentId?: Maybe<Scalars['Int']['output']>;
   groupId?: Maybe<Scalars['Int']['output']>;
   margin: Scalars['Float']['output'];

@@ -1,0 +1,135 @@
+# GitLab CI/CD Pipeline для ETS проекта
+# Запуск по умолчанию - только при изменениях в front
+# Дополнительно: можно запустить вручную или коммитом с "front:" в сообщении
+
+image: node:20-alpine
+
+variables:
+    YARN_ENABLE_IMMUTABLE_INSTALLS: 'false'
+    NODE_ENV: 'production'
+
+cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+        - node_modules/
+        - .yarn/cache/
+
+stages:
+    - prepare
+    - lint
+    - test
+    - build
+
+# ============================================
+# Stage 1: Prepare - Установка зависимостей
+# ============================================
+install:
+    stage: prepare
+    # Запуск если:
+    # 1. Изменены файлы front (apps/front/**)
+    # 2. Коммит содержит "front:" в сообщении
+    # 3. Запущено вручную
+    only:
+        - branches
+        - merge_requests
+    except:
+        - dev
+        - main
+    rules:
+        # Запускаем если есть изменения в front
+        - if: '$CI_COMMIT_MESSAGE =~ /.*front:.*/'
+        - changes:
+              - 'apps/front/**/*'
+              - 'package.json'
+              - 'yarn.lock'
+              - 'nx.json'
+    script:
+        - echo "📦 Установка зависимостей..."
+        - yarn install --frozen-lockfile
+        - echo "✅ Зависимости установлены"
+    artifacts:
+        paths:
+            - node_modules/
+        expire_in: 1 hour
+
+# ============================================
+# Stage 2: Lint - Проверка кода
+# ============================================
+lint:front:
+    stage: lint
+    only:
+        - branches
+        - merge_requests
+    except:
+        - dev
+        - main
+    rules:
+        - if: '$CI_COMMIT_MESSAGE =~ /.*front:.*/'
+        - changes:
+              - 'apps/front/**/*'
+              - 'package.json'
+              - 'yarn.lock'
+    dependencies:
+        - install
+    script:
+        - echo "🔍 Запуск линтинга front..."
+        - yarn lint:f && echo "✅ Линтинг прошел успешно!" || (echo "❌ Линтинг провалился!" && exit 1)
+    allow_failure: false
+
+# ============================================
+# Stage 3: Test - Unit тесты
+# ============================================
+test:front:
+    stage: test
+    only:
+        - branches
+        - merge_requests
+    except:
+        - dev
+        - main
+    rules:
+        - if: '$CI_COMMIT_MESSAGE =~ /.*front:.*/'
+        - changes:
+              - 'apps/front/**/*'
+              - 'package.json'
+              - 'yarn.lock'
+    dependencies:
+        - install
+    script:
+        - echo "🧪 Запуск unit тестов front..."
+        - yarn nx test front --coverage=false --skip-nx-cache && echo "✅ Тесты прошли успешно!" || (echo "❌ Тесты провалились!" && exit 1)
+    artifacts:
+        when: on_failure
+        paths:
+            - coverage/
+        expire_in: 1 week
+    allow_failure: false
+
+# ============================================
+# Stage 4: Build - Сборка проекта
+# ============================================
+build:front:
+    stage: build
+    only:
+        - branches
+        - merge_requests
+    except:
+        - dev
+        - main
+    rules:
+        - if: '$CI_COMMIT_MESSAGE =~ /.*front:.*/'
+        - changes:
+              - 'apps/front/**/*'
+              - 'package.json'
+              - 'yarn.lock'
+    dependencies:
+        - install
+    script:
+        - echo "🏗️  Запуск сборки front..."
+        - yarn build:f && echo "✅ Сборка прошла успешно!" || (echo "❌ Сборка провалилась!" && exit 1)
+    artifacts:
+        paths:
+            - dist/apps/front/browser/
+            - dist/apps/front/server/
+        expire_in: 1 day
+    allow_failure: false

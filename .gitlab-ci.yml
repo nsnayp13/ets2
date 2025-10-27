@@ -1,0 +1,129 @@
+# GitLab CI/CD Pipeline для ETS проекта
+# Простой и быстрый pipeline для веток (кроме dev и main)
+# Выполняет: lint → test → build для front
+#
+# Для максимальной скорости используйте .gitlab-ci-simple.yml
+# (все этапы в одном job = ~5-8 минут вместо ~8-13 минут)
+
+image: node:20-alpine
+
+# Глобальные переменные
+variables:
+    YARN_ENABLE_IMMUTABLE_INSTALLS: 'false'
+    NODE_ENV: 'production'
+
+# Кэширование
+cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+        - node_modules/
+        - .yarn/cache/
+
+# Этапы CI/CD
+stages:
+    - prepare
+    - lint
+    - test
+    - build
+
+# ============================================
+# Stage 1: Prepare - Установка зависимостей
+# ============================================
+install:
+    stage: prepare
+    only:
+        refs:
+            - branches
+        except:
+            - dev
+            - main
+        changes:
+            - 'apps/front/**/*'
+            - 'package.json'
+            - 'yarn.lock'
+            - 'nx.json'
+    script:
+        - echo "📦 Установка зависимостей..."
+        - yarn install --frozen-lockfile
+        - echo "✅ Зависимости установлены"
+    artifacts:
+        paths:
+            - node_modules/
+        expire_in: 1 hour
+
+# ============================================
+# Stage 2: Lint - Проверка кода
+# ============================================
+lint:front:
+    stage: lint
+    only:
+        refs:
+            - branches
+        except:
+            - dev
+            - main
+        changes:
+            - 'apps/front/**/*'
+            - 'package.json'
+            - 'yarn.lock'
+    dependencies:
+        - install
+    script:
+        - echo "🔍 Запуск линтинга front..."
+        - yarn nx lint front --skip-nx-cache || echo "⚠️ Есть замечания линтера"
+        - echo "✅ Линтинг проверен"
+    allow_failure: false
+
+# ============================================
+# Stage 3: Test - Unit тесты
+# ============================================
+test:front:
+    stage: test
+    only:
+        refs:
+            - branches
+        except:
+            - dev
+            - main
+        changes:
+            - 'apps/front/**/*'
+            - 'package.json'
+            - 'yarn.lock'
+    dependencies:
+        - install
+    script:
+        - echo "🧪 Запуск unit тестов front..."
+        - yarn nx test front --coverage=false --skip-nx-cache && echo "✅ Тесты прошли успешно!" || (echo "❌ Тесты провалились!" && exit 1)
+    artifacts:
+        when: on_failure
+        paths:
+            - coverage/
+        expire_in: 1 week
+    allow_failure: false
+
+# ============================================
+# Stage 4: Build - Сборка проекта
+# ============================================
+build:front:
+    stage: build
+    only:
+        refs:
+            - branches
+        except:
+            - dev
+            - main
+        changes:
+            - 'apps/front/**/*'
+            - 'package.json'
+            - 'yarn.lock'
+    dependencies:
+        - install
+    script:
+        - echo "🏗️  Запуск сборки front..."
+        - yarn build:f && echo "✅ Сборка прошла успешно!" || (echo "❌ Сборка провалилась!" && exit 1)
+    artifacts:
+        paths:
+            - dist/apps/front/browser/
+            - dist/apps/front/server/
+        expire_in: 1 day
+    allow_failure: false

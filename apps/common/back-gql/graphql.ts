@@ -1331,6 +1331,7 @@ export type SaleSummary = {
   month?: Maybe<Scalars['String']['output']>;
   productId?: Maybe<Scalars['BigInt']['output']>;
   profit: Scalars['Float']['output'];
+  section?: Maybe<SectionOutput>;
   sectionId?: Maybe<Scalars['Int']['output']>;
   sum: Scalars['Float']['output'];
   year?: Maybe<Scalars['String']['output']>;

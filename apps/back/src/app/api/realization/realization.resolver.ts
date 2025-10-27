@@ -1,5 +1,5 @@
 import { Resolver, Query, Args, ResolveField, Parent } from '@nestjs/graphql';
-import { RealizationService, UserEntity, DepartmentEntity } from '@ets/service';
+import { RealizationService, UserEntity, DepartmentEntity, SectionEntity } from '@ets/service';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
 import { RealizationSummaryFilterInput } from './model/realization-summary-filter.input';
@@ -9,6 +9,8 @@ import { UserOutputMapper } from '../users/mappers/user-output.mapper';
 import { UserOutput } from '../users/model/user.output';
 import { DepartmentOutputMapper } from '../department/department-output.mapper';
 import { DepartmentOutput } from '../department/department.output';
+import { SectionOutputMapper } from '../section/section-output.mapper';
+import { SectionOutput } from '../section/section-output';
 
 @Resolver(() => SaleSummary)
 @UseGuards(AuthGuard)
@@ -18,6 +20,7 @@ export class RealizationResolver {
 		private readonly fkDataLoader: FKDataLoader,
 		private readonly userOutputMapper: UserOutputMapper,
 		private readonly departmentOutputMapper: DepartmentOutputMapper,
+		private readonly sectionOutputMapper: SectionOutputMapper,
 	) {}
 
 	@Query(() => [SaleSummary])
@@ -47,5 +50,17 @@ export class RealizationResolver {
 		const department = await departmentLoader.load(saleSummary.departmentId);
 
 		return department ? this.departmentOutputMapper.entityToOutput(department) : null;
+	}
+
+	@ResolveField(() => SectionOutput, { nullable: true })
+	async section(@Parent() saleSummary: SaleSummary): Promise<SectionOutput | null> {
+		if (!saleSummary.sectionId) {
+			return null;
+		}
+
+		const sectionLoader = this.fkDataLoader.create(SectionEntity);
+		const section = await sectionLoader.load(saleSummary.sectionId);
+
+		return section ? this.sectionOutputMapper.entityToOutput(section) : null;
 	}
 }

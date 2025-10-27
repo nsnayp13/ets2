@@ -1016,6 +1016,7 @@ type SaleSummary {
   month: String
   productId: BigInt
   profit: Float!
+  section: SectionOutput
   sectionId: Int
   sum: Float!
   year: String

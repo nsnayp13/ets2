@@ -1,5 +1,11 @@
 import { Resolver, Query, Args, ResolveField, Parent } from '@nestjs/graphql';
-import { RealizationService, UserEntity, DepartmentEntity, SectionEntity } from '@ets/service';
+import {
+	RealizationService,
+	UserEntity,
+	DepartmentEntity,
+	SectionEntity,
+	BrandEntity,
+} from '@ets/service';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
 import { RealizationSummaryFilterInput } from './model/realization-summary-filter.input';
@@ -11,6 +17,8 @@ import { DepartmentOutputMapper } from '../department/department-output.mapper';
 import { DepartmentOutput } from '../department/department.output';
 import { SectionOutputMapper } from '../section/section-output.mapper';
 import { SectionOutput } from '../section/section-output';
+import { BrandOutputMapper } from '../brand/brand-output.mapper';
+import { BrandOutput } from '../brand/brand.output';
 
 @Resolver(() => SaleSummary)
 @UseGuards(AuthGuard)
@@ -21,6 +29,7 @@ export class RealizationResolver {
 		private readonly userOutputMapper: UserOutputMapper,
 		private readonly departmentOutputMapper: DepartmentOutputMapper,
 		private readonly sectionOutputMapper: SectionOutputMapper,
+		private readonly brandOutputMapper: BrandOutputMapper,
 	) {}
 
 	@Query(() => [SaleSummary])
@@ -62,5 +71,17 @@ export class RealizationResolver {
 		const section = await sectionLoader.load(saleSummary.sectionId);
 
 		return section ? this.sectionOutputMapper.entityToOutput(section) : null;
+	}
+
+	@ResolveField(() => BrandOutput, { nullable: true })
+	async brand(@Parent() saleSummary: SaleSummary): Promise<BrandOutput | null> {
+		if (!saleSummary.brandId) {
+			return null;
+		}
+
+		const brandLoader = this.fkDataLoader.create(BrandEntity);
+		const brand = await brandLoader.load(saleSummary.brandId);
+
+		return brand ? this.brandOutputMapper.entityToOutput(brand) : null;
 	}
 }

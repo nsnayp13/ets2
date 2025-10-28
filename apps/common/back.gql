@@ -1006,6 +1006,7 @@ type RoleOutput {
 type SaleSummary {
   author: UserOutput
   authorId: Int
+  brand: BrandOutput
   brandId: Int
   costsum: Float!
   day: String

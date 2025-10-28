@@ -1321,6 +1321,7 @@ export type SaleSummary = {
   __typename?: 'SaleSummary';
   author?: Maybe<UserOutput>;
   authorId?: Maybe<Scalars['Int']['output']>;
+  brand?: Maybe<BrandOutput>;
   brandId?: Maybe<Scalars['Int']['output']>;
   costsum: Scalars['Float']['output'];
   day?: Maybe<Scalars['String']['output']>;

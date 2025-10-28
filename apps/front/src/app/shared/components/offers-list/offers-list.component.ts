@@ -85,9 +85,13 @@ export class OffersListComponent {
 		// Сортируем предложения внутри каждой группы
 		Object.values(groups).forEach(groupOffers => {
 			groupOffers.sort((a, b) => {
-				// Приоритет 1: срок доставки (меньше = лучше)
-				const srokA = a.delivery?.srok || Number.MAX_SAFE_INTEGER;
-				const srokB = b.delivery?.srok || Number.MAX_SAFE_INTEGER;
+				// Приоритет 1: срок доставки (0 — всегда первый, затем меньше = лучше)
+				const rawSrokA = a.delivery?.srok;
+				const rawSrokB = b.delivery?.srok;
+				if (rawSrokA === 0 && rawSrokB !== 0) return -1;
+				if (rawSrokB === 0 && rawSrokA !== 0) return 1;
+				const srokA = rawSrokA ?? Number.MAX_SAFE_INTEGER;
+				const srokB = rawSrokB ?? Number.MAX_SAFE_INTEGER;
 
 				if (srokA !== srokB) {
 					return srokA - srokB;
@@ -111,9 +115,13 @@ export class OffersListComponent {
 			const bestOfferA = a.offers[0]; // Первое предложение уже отсортировано как лучшее
 			const bestOfferB = b.offers[0];
 
-			// Приоритет 1: срок доставки лучшего предложения
-			const srokA = bestOfferA.delivery?.srok || Number.MAX_SAFE_INTEGER;
-			const srokB = bestOfferB.delivery?.srok || Number.MAX_SAFE_INTEGER;
+			// Приоритет 1: срок доставки лучшего предложения (0 — всегда первый)
+			const rawSrokA = bestOfferA.delivery?.srok;
+			const rawSrokB = bestOfferB.delivery?.srok;
+			if (rawSrokA === 0 && rawSrokB !== 0) return -1;
+			if (rawSrokB === 0 && rawSrokA !== 0) return 1;
+			const srokA = rawSrokA ?? Number.MAX_SAFE_INTEGER;
+			const srokB = rawSrokB ?? Number.MAX_SAFE_INTEGER;
 
 			if (srokA !== srokB) {
 				return srokA - srokB;

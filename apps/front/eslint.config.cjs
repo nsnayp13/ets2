@@ -79,6 +79,7 @@ module.exports = [
 			'**/dx-instances-clients-facade.service.ts',
 			'**/dx-instances-user-ext-facade.service.ts',
 			'**/user-ext-facade.ts',
+			'**/e2e/**', // Игнорируем E2E тесты
 		],
 	},
 	{

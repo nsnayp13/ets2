@@ -28,7 +28,10 @@ export class FullLayoutsComponent implements OnInit {
 				[
 					{
 						label: 'Клиенты',
-						items: [{ label: 'Клиенты', routerLink: '/admin/clients' }],
+						items: [
+							{ label: 'Клиенты', routerLink: '/admin/clients' },
+							{ label: 'Клиенты 2', routerLink: '/admin/clients2' },
+						],
 					},
 				],
 			],

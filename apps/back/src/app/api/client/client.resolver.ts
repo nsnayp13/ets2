@@ -24,6 +24,7 @@ import { ClientStatFilterInput } from './model/client-stat-filter.input';
 import { ClientStatDayOutput } from './model/client-stat-day.output';
 import { ClientStatDayOutputMapper } from './mappers/client-stat-day-output.mapper';
 import { ClientAccountFirstDateDataLoader } from './loaders/client-account-first-date.loader';
+import { ClientMeetingLastDateDataLoader } from './loaders/client-meeting-last-date.loader';
 import { ClientHasAccountEnabledDataLoader } from './loaders/client-has-account-enabled.loader';
 
 /**
@@ -55,6 +56,7 @@ export class ClientResolver {
 		private readonly clientStatDayOutputMapper: ClientStatDayOutputMapper,
 		private readonly clientAccountFirstDateDataLoader: ClientAccountFirstDateDataLoader,
 		private readonly clientHasAccountEnabledDataLoader: ClientHasAccountEnabledDataLoader,
+		private readonly clientMeetingLastDateDataLoader: ClientMeetingLastDateDataLoader,
 	) {}
 
 	/**
@@ -414,5 +416,13 @@ export class ClientResolver {
 	@ResolveField(() => Boolean)
 	async isHasAccountEnabled(@Parent() client: ClientOutput): Promise<boolean> {
 		return this.clientHasAccountEnabledDataLoader.hasAccountEnabled().load(client.id);
+	}
+
+	/**
+	 * Разрешение поля meetingLastDateCreate - дата создания последней встречи клиента
+	 */
+	@ResolveField(() => Date, { nullable: true })
+	async meetingLastDateCreate(@Parent() client: ClientOutput): Promise<Date | null> {
+		return this.clientMeetingLastDateDataLoader.meetingLastDateCreate().load(client.id);
 	}
 }

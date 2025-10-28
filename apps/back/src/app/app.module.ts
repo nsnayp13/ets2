@@ -70,6 +70,7 @@ import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-
 import { ClientDataLoader } from './api/client/loaders/client.loader';
 import { ClientStatDataLoader } from './api/client/loaders/client-stat.loader';
 import { ClientAccountFirstDateDataLoader } from './api/client/loaders/client-account-first-date.loader';
+import { ClientMeetingLastDateDataLoader } from './api/client/loaders/client-meeting-last-date.loader';
 import { ClientHasAccountEnabledDataLoader } from './api/client/loaders/client-has-account-enabled.loader';
 import { CompanyDataLoader } from './api/company/loaders/company.loader';
 import { AccountDataLoader } from './api/accounts/loaders/account.loader';
@@ -254,6 +255,7 @@ import * as ENUMS from './enums';
 		ClientDataLoader,
 		ClientStatDataLoader,
 		ClientAccountFirstDateDataLoader,
+		ClientMeetingLastDateDataLoader,
 		ClientHasAccountEnabledDataLoader,
 		CompanyDataLoader,
 		AccountDataLoader,

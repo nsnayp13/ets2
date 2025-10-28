@@ -13,6 +13,11 @@ export const adminRoutes: Route[] = [
 			),
 	},
 	{
+		path: 'clients2',
+		loadComponent: () =>
+			import('./client-layout/client-layout.component').then(m => m.ClientLayoutComponent),
+	},
+	{
 		path: 'offer-request',
 		loadComponent: () =>
 			import('./offer-request/offer-request.component').then(m => m.OfferRequestComponent),

@@ -216,6 +216,7 @@ type ClientOutput {
   departmentId: Int!
   id: Int!
   isHasAccountEnabled: Boolean!
+  meetingLastDateCreate: DateTime
   potential: Int
   responsible: UserOutput
   responsibleId: Int!

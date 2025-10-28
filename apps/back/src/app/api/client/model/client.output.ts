@@ -33,6 +33,9 @@ export class ClientOutput {
 	@Field(() => Date, { nullable: true })
 	accountFirstDateCreate?: Date | null;
 
+	@Field(() => Date, { nullable: true })
+	meetingLastDateCreate?: Date | null;
+
 	@Field(() => Boolean)
 	isHasAccountEnabled?: boolean;
 }

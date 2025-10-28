@@ -1,0 +1,73 @@
+<!-- Шаблоны для ячеек -->
+<ng-template #idTpl let-data>
+	<div class="flex items-center gap-2">
+		<a
+			class="font-bold text-blue-600"
+			href="javascript:void(0)"
+			(click)="openProductPopup(data.id)"
+		>
+			{{ data.id }}
+		</a>
+	</div>
+</ng-template>
+
+
+
+<div class="h-full w-full flex flex-col">
+	<p-splitter
+		[panelSizes]="[50, 50]"
+		layout="vertical"
+		[style]="{ height: '100%', border: 0, width: '100%' }"
+		class="mb-8"
+	>
+		<ng-template #panel>
+			<div *ngIf="clientData$ | async as clientData" class="h-full w-full flex">
+				<ets-dx-data-grid-extended
+					[tableName]="'client-table'"
+					[showCalendar]="false"
+					[showStateManager]="true"
+					(dgInstance)="dgInstance($event)"
+				></ets-dx-data-grid-extended>
+			</div>
+		</ng-template>
+
+		<ng-template #panel>
+			<p-tabs
+				lazy
+				value="0"
+				class="h-full"
+				[style.--p-tabs-tab-padding]="'8px 12px'"
+				style="display: flex; flex-direction: column; height: 100%"
+			>
+				<p-tablist style="overflow: visible !important; flex: 0 0 auto">
+					<p-tab value="0">Аккаунты</p-tab>
+					<p-tab value="1">Контрагенты</p-tab>
+					<p-tab value="2">Статистика</p-tab>
+				</p-tablist>
+				<p-tabpanels
+					class="h-full"
+					style="padding: 0 !important; flex: 1 1 auto; min-height: 0; overflow: hidden"
+				>
+					<p-tabpanel value="0">
+						<div class="p-4">
+							<h3 class="text-lg font-semibold mb-4">Аккаунты клиента</h3>
+							<p class="text-gray-600">Здесь будет отображаться информация об аккаунтах выбранного клиента</p>
+						</div>
+					</p-tabpanel>
+					<p-tabpanel value="1">
+						<div class="p-4">
+							<h3 class="text-lg font-semibold mb-4">Контрагенты клиента</h3>
+							<p class="text-gray-600">Здесь будет отображаться информация о контрагентах выбранного клиента</p>
+						</div>
+					</p-tabpanel>
+					<p-tabpanel value="2">
+						<div class="p-4">
+							<h3 class="text-lg font-semibold mb-4">Статистика клиента</h3>
+							<p class="text-gray-600">Здесь будет отображаться статистика по выбранному клиенту</p>
+						</div>
+					</p-tabpanel>
+				</p-tabpanels>
+			</p-tabs>
+		</ng-template>
+	</p-splitter>
+</div>

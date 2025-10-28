@@ -19,20 +19,35 @@ export class CartPageFacade {
 		return this.cartStore.offers;
 	}
 
-	// Сортировка offers по дате добавления для страницы корзины
+	// Сортировка для корзины: сначала по delivery.srok (0 — первые, затем по возрастанию),
+	// затем по цене (возрастание). В качестве последнего tie-breaker — дата добавления.
 	readonly sortedOffers = computed(() => {
 		const offers = this.offers();
 		if (!offers || offers.length === 0) return [];
 
-		// Сортируем по дате добавления (самые старые сначала, новые в конец)
 		return [...offers].sort((a, b) => {
+			// 1) delivery.srok: 0 всегда впереди, null/undefined — в конец
+			const rawSrokA = a.delivery?.srok;
+			const rawSrokB = b.delivery?.srok;
+			if (rawSrokA === 0 && rawSrokB !== 0) return -1;
+			if (rawSrokB === 0 && rawSrokA !== 0) return 1;
+			const srokA = rawSrokA ?? Number.MAX_SAFE_INTEGER;
+			const srokB = rawSrokB ?? Number.MAX_SAFE_INTEGER;
+			if (srokA !== srokB) return srokA - srokB;
+
+			// 2) price: меньше — лучше
+			const priceA = a.prices?.price ?? Number.MAX_SAFE_INTEGER;
+			const priceB = b.prices?.price ?? Number.MAX_SAFE_INTEGER;
+			if (priceA !== priceB) return priceA - priceB;
+
+			// 3) tie-breaker: дата добавления (старее — выше)
 			const dateA = a.basketItem?.dateCreate
 				? new Date(a.basketItem.dateCreate).getTime()
 				: 0;
 			const dateB = b.basketItem?.dateCreate
 				? new Date(b.basketItem.dateCreate).getTime()
 				: 0;
-			return dateA - dateB; // По возрастанию (старые сначала, новые в конец)
+			return dateA - dateB;
 		});
 	});
 

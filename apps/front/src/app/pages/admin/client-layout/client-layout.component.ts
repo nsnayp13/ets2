@@ -24,62 +24,9 @@ import { DxDataGridExtendedComponent } from '../../../shared/components/dx-datag
 import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { GET_CLIENTS, UPDATE_CLIENT_POTENTIAL } from './client.graphql';
+import { ClientOutput } from '@common/back-gql/graphql';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
-
-// Интерфейс для данных клиентов
-interface ClientData {
-	id: number;
-	potential?: number | null;
-	companyId: number;
-	departmentId: number;
-	responsibleId: number;
-	accountFirstDateCreate?: Date | null;
-	meetingLastDateCreate?: Date | null;
-	isHasAccountEnabled?: boolean;
-	company?: {
-		id: number;
-		name: string;
-		code1c: string;
-	} | null;
-	department?: {
-		id: number;
-		title: string;
-	} | null;
-	responsible?: {
-		id: number;
-		firstName: string;
-		secondName: string;
-		lastName: string;
-		fullName: string;
-	} | null;
-	accounts?: {
-		id: number;
-		email?: string | null;
-		phone?: string | null;
-		active?: boolean;
-		apiEnabled?: boolean;
-		complexEnabled?: boolean;
-		hideCheap?: boolean;
-		hideCheapValue?: number;
-		maxHitCount?: number | null;
-		minOrderSum?: number;
-		dateCreate?: Date;
-	}[];
-	contractors?: {
-		id: number;
-		title?: string;
-		inn?: string;
-		kpp?: string;
-		code1c?: string;
-		uid1c?: string | null;
-		firstName?: string;
-		secondName?: string;
-		lastName?: string;
-		fullName?: string;
-		typeId: number;
-	}[];
-}
 
 @Component({
 	selector: 'ets-client-layout',
@@ -110,7 +57,7 @@ export class ClientLayoutComponent implements OnInit {
 	@ViewChild('idTpl', { static: true }) idTpl!: TemplateRef<Any>;
 
 	// Данные клиентов
-	public clientData$ = new BehaviorSubject<ClientData[]>([]);
+	public clientData$ = new BehaviorSubject<ClientOutput[]>([]);
 	public loading = new BehaviorSubject<boolean>(false);
 
 	// Флаг для предотвращения множественных обновлений
@@ -146,7 +93,7 @@ export class ClientLayoutComponent implements OnInit {
 		this.loading.next(true);
 
 		return this.apollo
-			.query<{ clients: ClientData[] }>({
+			.query<{ clients: ClientOutput[] }>({
 				query: GET_CLIENTS,
 				fetchPolicy: 'network-only',
 			})
@@ -230,11 +177,23 @@ export class ClientLayoutComponent implements OnInit {
 						dataField: 'id',
 						cellTpl: this.idTpl,
 					},
+
 					{
 						caption: 'Потенциал',
-						dataType: 'number',
-						dataField: 'potential',
+						columns: [
+							{
+								caption: 'Текущний',
+								dataType: 'number',
+								dataField: 'potential',
+							},
+							{
+								caption: 'Метка потенциала',
+								dataType: 'string',
+								dataField: 'pontentialLabel',
+							},
+						],
 					},
+
 					{
 						caption: 'Компания',
 						dataType: 'string',

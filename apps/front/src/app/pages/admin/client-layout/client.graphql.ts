@@ -5,6 +5,7 @@ export const GET_CLIENTS = gql`
 		clients(filter: $filter) {
 			id
 			potential
+			pontentialLabel
 			companyId
 			departmentId
 			responsibleId

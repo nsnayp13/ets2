@@ -425,4 +425,48 @@ export class ClientResolver {
 	async meetingLastDateCreate(@Parent() client: ClientOutput): Promise<Date | null> {
 		return this.clientMeetingLastDateDataLoader.meetingLastDateCreate().load(client.id);
 	}
+
+	/**
+	 * Разрешение поля pontentialLabel - метка потенциала клиента на основе значения potential
+	 *
+	 * @description ResolveField для расчета метки потенциала клиента на основе значения potential.
+	 * Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Логика расчета:
+	 * - C [<300 т.р.] - если potential < 300000
+	 * - B [>=300 т.р.] - если potential >= 300000 и < 500000
+	 * - A [>=500 т.р.] - если potential >= 500000
+	 * - пустая строка - если potential не определен
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<string | null> - Метка потенциала или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     potential
+	 *     pontentialLabel
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => String, { nullable: true })
+	async pontentialLabel(@Parent() client: ClientOutput): Promise<string | null> {
+		const potential = client.potential;
+
+		if (potential === null || potential === undefined) {
+			return null;
+		}
+
+		if (potential < 300000) {
+			return 'C [<300 т.р.]';
+		} else if (potential >= 300000 && potential < 500000) {
+			return 'B [>=300 т.р.]';
+		} else if (potential >= 500000) {
+			return 'A [>=500 т.р.]';
+		}
+
+		return null;
+	}
 }

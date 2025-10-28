@@ -227,6 +227,7 @@ export type ClientOutput = {
   id: Scalars['Int']['output'];
   isHasAccountEnabled: Scalars['Boolean']['output'];
   meetingLastDateCreate?: Maybe<Scalars['DateTime']['output']>;
+  pontentialLabel?: Maybe<Scalars['String']['output']>;
   potential?: Maybe<Scalars['Int']['output']>;
   responsible?: Maybe<UserOutput>;
   responsibleId: Scalars['Int']['output'];

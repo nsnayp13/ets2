@@ -38,4 +38,7 @@ export class ClientOutput {
 
 	@Field(() => Boolean)
 	isHasAccountEnabled?: boolean;
+
+	@Field(() => String, { nullable: true })
+	pontentialLabel?: string | null;
 }

@@ -19,4 +19,9 @@ export class UserFilterInput implements UserFilterType {
 	@IsArray()
 	@IsNumber({}, { each: true })
 	ids?: UserID[];
+
+	@Field(() => Boolean, { nullable: true, description: 'Filter by show in contacts status' })
+	@IsOptional()
+	@IsBoolean()
+	showInContacts?: boolean;
 }

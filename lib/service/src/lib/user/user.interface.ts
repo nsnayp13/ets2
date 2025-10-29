@@ -14,8 +14,10 @@ export type UserCreateType = {
 	phoneWork?: string | null;
 	showInListManager?: boolean;
 	showInMonitor?: boolean;
+	showInContacts?: boolean;
 	isFake?: boolean;
 	bitrixId?: number | null;
+	position?: string | null;
 	userExts?: {
 		id?: number;
 		providerId: number;
@@ -33,4 +35,5 @@ export type UserFilterType = {
 	roleIds?: number[];
 	bitrixId?: number;
 	email?: string;
+	showInContacts?: boolean;
 };

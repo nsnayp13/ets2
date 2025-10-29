@@ -96,6 +96,7 @@ import { Bitrix24Module } from './api/integrations/bitrix24.module';
 
 //Регистрируем все ENUM для регистрации в gql
 import * as ENUMS from './enums';
+import { HitResolver, HitOutputMapper } from './api/hit';
 
 @Module({
 	imports: [
@@ -277,6 +278,8 @@ import * as ENUMS from './enums';
 		ProductResolver,
 		CallProviderResolver,
 		BigIntScalar,
+		HitResolver,
+		HitOutputMapper,
 	],
 })
 export class AppModule implements NestModule {

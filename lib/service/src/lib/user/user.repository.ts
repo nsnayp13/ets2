@@ -28,6 +28,11 @@ export class UserRepository extends EntityRepository<UserEntity> {
 			q.roles = { $in: filter.roleIds, module: 5 };
 		}
 
+		// Фильтр по показу в контактах
+		if (filter.showInContacts !== undefined) {
+			q.showInContacts = filter.showInContacts;
+		}
+
 		// Используем сформированный объект условий, а не весь filter,
 		// иначе MikroORM попытается интерпретировать вложенные поля как where
 		return this.find(q);

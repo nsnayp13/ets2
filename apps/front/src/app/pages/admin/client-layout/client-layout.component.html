@@ -11,8 +11,6 @@
 	</div>
 </ng-template>
 
-
-
 <div class="h-full w-full flex flex-col">
 	<p-splitter
 		[panelSizes]="[50, 50]"
@@ -24,9 +22,11 @@
 			<div *ngIf="clientData$ | async as clientData" class="h-full w-full flex">
 				<ets-dx-data-grid-extended
 					[tableName]="'client-table'"
-					[showCalendar]="false"
+					[showCalendar]="true"
 					[showStateManager]="true"
+					[loading]="(loading | async) ?? false"
 					(dgInstance)="dgInstance($event)"
+					(periodChange)="onClientPeriodChange($event)"
 				></ets-dx-data-grid-extended>
 			</div>
 		</ng-template>
@@ -40,7 +40,7 @@
 				style="display: flex; flex-direction: column; height: 100%"
 			>
 				<p-tablist style="overflow: visible !important; flex: 0 0 auto">
-					<p-tab value="0">Аккаунты</p-tab>
+					<p-tab value="0">Пробои</p-tab>
 					<p-tab value="1">Контрагенты</p-tab>
 					<p-tab value="2">Статистика</p-tab>
 				</p-tablist>
@@ -49,21 +49,44 @@
 					style="padding: 0 !important; flex: 1 1 auto; min-height: 0; overflow: hidden"
 				>
 					<p-tabpanel value="0">
-						<div class="p-4">
-							<h3 class="text-lg font-semibold mb-4">Аккаунты клиента</h3>
-							<p class="text-gray-600">Здесь будет отображаться информация об аккаунтах выбранного клиента</p>
-						</div>
+						<p-splitter
+							[panelSizes]="[60, 40]"
+							layout="horizontal"
+							[style]="{ height: '100%', border: 0, width: '100%' }"
+							class="mb-8"
+						>
+							<ng-template #panel>
+								<div class="h-full w-full flex flex-col">
+									<div class="h-full w-full">
+										<ets-dx-data-grid-extended
+											[tableName]="'hit-table'"
+											[showCalendar]="true"
+											[showStateManager]="true"
+											[loading]="(hitLoading | async) ?? false"
+											(dgInstance)="hitDgInstance($event)"
+											(periodChange)="onHitPeriodChange($event)"
+										></ets-dx-data-grid-extended>
+									</div>
+								</div>
+							</ng-template>
+							<ng-template #panel></ng-template>
+						</p-splitter>
 					</p-tabpanel>
 					<p-tabpanel value="1">
 						<div class="p-4">
 							<h3 class="text-lg font-semibold mb-4">Контрагенты клиента</h3>
-							<p class="text-gray-600">Здесь будет отображаться информация о контрагентах выбранного клиента</p>
+							<p class="text-gray-600">
+								Здесь будет отображаться информация о контрагентах выбранного
+								клиента
+							</p>
 						</div>
 					</p-tabpanel>
 					<p-tabpanel value="2">
 						<div class="p-4">
 							<h3 class="text-lg font-semibold mb-4">Статистика клиента</h3>
-							<p class="text-gray-600">Здесь будет отображаться статистика по выбранному клиенту</p>
+							<p class="text-gray-600">
+								Здесь будет отображаться статистика по выбранному клиенту
+							</p>
 						</div>
 					</p-tabpanel>
 				</p-tabpanels>

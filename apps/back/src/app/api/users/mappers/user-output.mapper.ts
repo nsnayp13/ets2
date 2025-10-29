@@ -41,6 +41,7 @@ export class UserOutputMapper {
 		output.isFake = entity.isFake || undefined;
 		output.shortName = `${entity.lastName} ${entity.name[0]}.`;
 		output.fullName = `${entity.lastName} ${entity.name}`;
+		output.position = entity.position || undefined;
 
 		return output;
 	}

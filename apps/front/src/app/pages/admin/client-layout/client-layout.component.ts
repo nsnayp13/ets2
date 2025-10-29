@@ -23,8 +23,8 @@ import { FormsModule } from '@angular/forms';
 import { DxDataGridExtendedComponent } from '../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
 import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
-import { GET_CLIENTS, UPDATE_CLIENT_POTENTIAL } from './client.graphql';
-import { ClientOutput } from '@common/back-gql/graphql';
+import { GET_CLIENTS, UPDATE_CLIENT_POTENTIAL, GET_HITS } from './client.graphql';
+import { ClientOutput, HitOutput } from '@common/back-gql/graphql';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -60,6 +60,20 @@ export class ClientLayoutComponent implements OnInit {
 	public clientData$ = new BehaviorSubject<ClientOutput[]>([]);
 	public loading = new BehaviorSubject<boolean>(false);
 
+	// Данные пробоев
+	public hitData$ = new BehaviorSubject<HitOutput[]>([]);
+	public hitLoading = new BehaviorSubject<boolean>(false);
+
+	// Выбранные клиенты
+	public selectedClientIds: number[] = [];
+	public selectedAccountIds: number[] = [];
+
+	// Выбранный период для hits
+	public selectedHitPeriod: [Date, Date] | null = null;
+
+	// Выбранный период для клиентов (для статистики)
+	public selectedClientPeriod: [Date, Date] | null = null;
+
 	// Флаг для предотвращения множественных обновлений
 	private updatingPotentials = new Set<number>();
 
@@ -88,13 +102,73 @@ export class ClientLayoutComponent implements OnInit {
 		this.loadClientData();
 	}
 
+	// Загрузка данных пробоев
+	private loadHitData(): Promise<void> {
+		// Если нет выбранных клиентов или периода, очищаем данные
+		if (this.selectedClientIds.length === 0 || !this.selectedHitPeriod) {
+			this.hitData$.next([]);
+			this.hitLoading.next(false);
+			return Promise.resolve();
+		}
+
+		this.hitLoading.next(true);
+
+		return this.apollo
+			.query<{ hits: HitOutput[] }>({
+				query: GET_HITS,
+				variables: {
+					filter: {
+						clientIds: this.selectedClientIds,
+						period: this.selectedHitPeriod,
+					},
+				},
+				fetchPolicy: 'network-only',
+			})
+			.toPromise()
+			.then(result => {
+				const data = result?.data?.hits || [];
+				this.hitData$.next(data);
+
+				this.hitLoading.next(false);
+				this.cdr.markForCheck();
+			})
+			.catch(_error => {
+				this.hitLoading.next(false);
+			});
+	}
+
+	// Обработка выбора клиентов
+	onClientSelectionChange(selectedRows: ClientOutput[]): void {
+		this.selectedClientIds = selectedRows.map(client => client.id);
+		this.loadHitData();
+	}
+
+	// Обработка изменения периода для hits
+	onHitPeriodChange(period: [Date, Date] | null): void {
+		this.selectedHitPeriod = period;
+		this.loadHitData();
+	}
+
+	// Обработка изменения периода для клиентов
+	onClientPeriodChange(period: [Date, Date] | null): void {
+		this.selectedClientPeriod = period;
+		this.loadClientData();
+	}
+
 	// Загрузка данных клиентов
 	private loadClientData(): Promise<void> {
 		this.loading.next(true);
 
+		// Формируем период для статистики
+		const statPeriod = this.selectedClientPeriod;
+
 		return this.apollo
 			.query<{ clients: ClientOutput[] }>({
 				query: GET_CLIENTS,
+				variables: {
+					filter: {},
+					statPeriod: statPeriod,
+				},
 				fetchPolicy: 'network-only',
 			})
 			.toPromise()
@@ -221,7 +295,7 @@ export class ClientLayoutComponent implements OnInit {
 					},
 					{
 						caption: 'Аккаунт включен',
-						dataType: 'boolean',
+						dataType: 'string',
 						dataField: 'isHasAccountEnabled',
 					},
 
@@ -251,6 +325,15 @@ export class ClientLayoutComponent implements OnInit {
 				],
 
 				dataSource: this.clientData$.value,
+				selection: {
+					mode: 'multiple',
+					showCheckBoxesMode: 'always',
+				},
+
+				onSelectionChanged: (e: Any) => {
+					const selectedRows = e.component.getSelectedRowsData();
+					this.onClientSelectionChange(selectedRows);
+				},
 
 				onCellPrepared: (cell: Any) => {
 					//console.log(cell);
@@ -279,6 +362,81 @@ export class ClientLayoutComponent implements OnInit {
 			});
 
 			this.clientData$.subscribe(data => {
+				event.detail.component.option('dataSource', data);
+			});
+		}, 0);
+	}
+
+	hitDgInstance(event: Any) {
+		setTimeout(() => {
+			event.detail.component.option({
+				summary: {
+					totalItems: [
+						{
+							column: 'id',
+							summaryType: 'count',
+							displayFormat: '{0}',
+							valueFormat: '#,###',
+						},
+					],
+				},
+				columns: [
+					{
+						caption: 'ID',
+						dataType: 'number',
+						dataField: 'id',
+					},
+					{
+						caption: 'Текст',
+						dataType: 'string',
+						dataField: 'text',
+					},
+					{
+						caption: 'Дата создания',
+						dataType: 'datetime',
+						dataField: 'dateCreate',
+					},
+					{
+						caption: 'Тип',
+						dataType: 'number',
+						dataField: 'type',
+					},
+					{
+						caption: 'В наличии',
+						dataType: 'boolean',
+						dataField: 'inStock',
+					},
+					{
+						caption: 'Количество лучшего предложения',
+						dataType: 'number',
+						dataField: 'qtyBestOffer',
+					},
+					{
+						caption: 'Цена лучшего предложения',
+						dataType: 'string',
+						dataField: 'priceBestOffer',
+					},
+					{
+						caption: 'Продукт',
+						dataType: 'string',
+						dataField: 'product.name',
+					},
+					{
+						caption: 'Аккаунт',
+						dataType: 'string',
+						dataField: 'account.name',
+					},
+					{
+						caption: 'Пользователь',
+						dataType: 'string',
+						dataField: 'user.shortName',
+					},
+				],
+
+				dataSource: this.hitData$.value,
+			});
+
+			this.hitData$.subscribe(data => {
 				event.detail.component.option('dataSource', data);
 			});
 		}, 0);

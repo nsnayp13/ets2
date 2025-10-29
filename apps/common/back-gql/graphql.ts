@@ -420,6 +420,36 @@ export enum GroupBy {
   Year = 'YEAR'
 }
 
+export type HitFilterInput = {
+  /** Filter by Account IDs */
+  accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Client IDs */
+  clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Hit IDs */
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by dateCreate period [from, to] */
+  period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Filter by Product IDs */
+  productIds?: InputMaybe<Array<Scalars['BigInt']['input']>>;
+};
+
+export type HitOutput = {
+  __typename?: 'HitOutput';
+  account?: Maybe<AccountOutput>;
+  accountId: Scalars['Int']['output'];
+  dateCreate: Scalars['DateTime']['output'];
+  id: Scalars['Int']['output'];
+  inStock?: Maybe<Scalars['Boolean']['output']>;
+  priceBestOffer?: Maybe<Scalars['String']['output']>;
+  product?: Maybe<ProductOutput>;
+  productId?: Maybe<Scalars['BigInt']['output']>;
+  qtyBestOffer?: Maybe<Scalars['Int']['output']>;
+  text?: Maybe<Scalars['String']['output']>;
+  type?: Maybe<Scalars['Int']['output']>;
+  user?: Maybe<UserOutput>;
+  userId?: Maybe<Scalars['Int']['output']>;
+};
+
 export type ItemModel = {
   __typename?: 'ItemModel';
   avia?: Maybe<Scalars['Boolean']['output']>;
@@ -964,8 +994,8 @@ export type ProductOutput = {
   crossGroupId?: Maybe<Scalars['Int']['output']>;
   crossGroupIdOld?: Maybe<Scalars['Int']['output']>;
   dateCreate: Scalars['DateTime']['output'];
-  groupId?: Maybe<Scalars['Int']['output']>;
-  id: Scalars['Int']['output'];
+  groupId?: Maybe<Scalars['BigInt']['output']>;
+  id: Scalars['BigInt']['output'];
   name?: Maybe<Scalars['String']['output']>;
   oem: Scalars['String']['output'];
   typeId?: Maybe<Scalars['Int']['output']>;
@@ -1036,6 +1066,8 @@ export type Query = {
   departments: Array<DepartmentOutput>;
   getRefundRequestProducts: Array<RefundRequestProductModel>;
   getWarehouseOrderReport: Array<WarehouseOrderReportFlatModel>;
+  hit?: Maybe<HitOutput>;
+  hits: Array<HitOutput>;
   kits: Array<Kit>;
   loyaltyReportOrderStat: Array<LoyaltyOrderStatDto>;
   loyaltyReportStat: Array<LoyaltyReportStatDto>;
@@ -1147,6 +1179,16 @@ export type QueryGetWarehouseOrderReportArgs = {
   onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
   startDate: Scalars['String']['input'];
   warehouseIds?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+
+export type QueryHitArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
+export type QueryHitsArgs = {
+  filter?: InputMaybe<HitFilterInput>;
 };
 
 
@@ -1433,6 +1475,8 @@ export type UserFilterInput = {
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by fake status */
   isFake?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter by show in contacts status */
+  showInContacts?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 export type UserOutput = {
@@ -1450,6 +1494,7 @@ export type UserOutput = {
   lastName?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
   phoneWork?: Maybe<Scalars['String']['output']>;
+  position?: Maybe<Scalars['String']['output']>;
   roles?: Maybe<Array<RoleOutput>>;
   secondName?: Maybe<Scalars['String']['output']>;
   section?: Maybe<SectionOutput>;

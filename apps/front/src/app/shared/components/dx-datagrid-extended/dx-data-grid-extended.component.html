@@ -4,7 +4,7 @@
 	<!-- Settings Button (показывается если включен календарь или состояния) -->
 	<p-button
 		*ngIf="showCalendar || (showStateManager && tableName)"
-		icon="pi pi-cog"
+		[icon]="isLoading() ? 'pi pi-spin pi-spinner' : 'pi pi-cog'"
 		(click)="clickBtn($event)"
 		[text]="true"
 		[rounded]="false"
@@ -12,6 +12,7 @@
 		[size]="'small'"
 		[label]="'Настройки'"
 		tooltipPosition="bottom"
+		[disabled]="isLoading()"
 	></p-button>
 </ng-template>
 
@@ -79,23 +80,24 @@
 			}
 		</div>
 
-		<!-- Date Range Picker -->
-		<p-datepicker
-			[(ngModel)]="dateRange"
-			[numberOfMonths]="calendarConfig.numberOfMonths"
-			[defaultDate]="calendarConfig.defaultDate"
-			[showIcon]="false"
-			[showSeconds]="calendarConfig.showSeconds"
-			[hourFormat]="calendarConfig.hourFormat"
-			[placeholder]="calendarConfig.placeholder"
-			[dateFormat]="calendarConfig.dateFormat"
-			[firstDayOfWeek]="1"
-			[inline]="true"
-			[size]="'small'"
-			selectionMode="range"
-			(onSelect)="onCustomDateSelect($event)"
-			class="calendar-theme-compact"
-		></p-datepicker>
+	<!-- Date Range Picker -->
+	<p-datepicker
+		#datepicker
+		[ngModel]="calendarValue()"
+		(ngModelChange)="onCalendarValueChange($event)"
+		[numberOfMonths]="calendarConfig.numberOfMonths"
+		[defaultDate]="calendarConfig.defaultDate"
+		[showIcon]="false"
+		[showSeconds]="calendarConfig.showSeconds"
+		[hourFormat]="calendarConfig.hourFormat"
+		[placeholder]="calendarConfig.placeholder"
+		[dateFormat]="calendarConfig.dateFormat"
+		[firstDayOfWeek]="1"
+		[inline]="true"
+		[size]="'small'"
+		selectionMode="range"
+		class="calendar-theme-compact"
+	></p-datepicker>
 
 		<!-- Save State Section -->
 		<div *ngIf="tableName" class="border-t pt-3 mt-3">

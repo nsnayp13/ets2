@@ -56,25 +56,26 @@ export class DxDataGridExtendedComponent implements OnInit {
 
 	private stateService = inject(TableStateService);
 	private dxInstance: Any = null;
+	private customTemplateViewRef: Any = null;
 
 	constructor(private injector: Injector) {
-		// Инициализируем период по умолчанию
+		// Эмитим событие при изменении selectedDates
 		effect(() => {
-			const periodType = this.selectedPeriodType();
-			if (periodType) {
-				const dates = periodToDate(periodType);
-				this.selectedDates.set(dates);
+			const dates = this.selectedDates();
+			if (dates && dates.length === 2) {
 				this.periodChange.emit(dates);
 			}
 		});
 
-		// Синхронизируем dateRange с selectedDates
-		effect(() => {
-			const dates = this.selectedDates();
-			if (dates) {
-				this.dateRange = dates;
-			}
-		});
+		// Триггерим change detection когда меняется loading
+		// effect(() => {
+		// 	const loading = this.isLoading();
+		// 	console.log('[DX Extended] isLoading signal changed:', loading);
+		// 	if (this.customTemplateViewRef) {
+		// 		console.log('[DX Extended] Triggering detectChanges for custom template');
+		// 		this.customTemplateViewRef.detectChanges();
+		// 	}
+		// });
 	}
 
 	ngOnInit(): void {
@@ -92,6 +93,11 @@ export class DxDataGridExtendedComponent implements OnInit {
 	@Input() showStateManager = true; // показывать управление стейтами
 	@Input() tableName?: string; // ключ таблицы для сохранения стейтов
 	@Input() keyExpr = 'id'; // ключевое поле для таблицы
+	@Input() set loading(value: boolean) {
+		this.isLoading.set(value);
+		this.updateDxLoading(value);
+	}
+
 	@Input() set initialStateId(id: number | undefined) {
 		if (id && this.tableName) {
 			this.loadAndApplyState(id);
@@ -102,6 +108,9 @@ export class DxDataGridExtendedComponent implements OnInit {
 	@Output() dgInstance = new EventEmitter<CustomEvent>();
 	@Output() periodChange = new EventEmitter<[Date, Date] | null>(); // изменение периода
 	@Output() stateChange = new EventEmitter<TableState | null>(); // изменение стейта
+
+	// === LOADING STATE ===
+	isLoading = signal<boolean>(true);
 
 	// === PERIOD STATE ===
 	periodOptions: PeriodOption[] = PERIOD_OPTIONS;
@@ -114,11 +123,12 @@ export class DxDataGridExtendedComponent implements OnInit {
 	newStateName = signal<string>('');
 	newStateShared = signal<boolean>(false);
 
-	// Свойства для DatePicker
-	dateRange: Date[] | null = null;
+	// === CALENDAR STATE ===
+	calendarValue = signal<Date[] | null>(null);
 
 	@ViewChild('customTemplate', { static: false }) customTemplate!: TemplateRef<Any>;
 	@ViewChild('popover', { static: false }) popover!: Popover;
+	@ViewChild('datepicker', { static: false }) datepicker!: DatePicker;
 
 	// Настройки календаря
 	calendarConfig = {
@@ -140,8 +150,21 @@ export class DxDataGridExtendedComponent implements OnInit {
 	selectPeriod(type: Period): void {
 		this.selectedPeriodType.set(type);
 		const dates = periodToDate(type);
-		this.selectedDates.set(dates);
-		this.periodChange.emit(dates);
+
+		// Обновляем визуальное представление календаря
+		if (dates && dates.length === 2) {
+			this.calendarValue.set([dates[0], dates[1]]);
+		}
+
+		// Устанавливаем selectedDates с временем
+		const startDate = new Date(dates[0]);
+		startDate.setHours(0, 0, 0, 0);
+
+		const endDate = new Date(dates[1]);
+		endDate.setHours(23, 59, 59, 999);
+
+		this.selectedDates.set([startDate, endDate]);
+		// Событие periodChange вызовется автоматически через effect
 	}
 
 	/**
@@ -152,22 +175,36 @@ export class DxDataGridExtendedComponent implements OnInit {
 	}
 
 	/**
-	 * Обработка ручного выбора дат в календаре
+	 * Обработка выбора даты в календаре через ngModel
 	 */
-	onCustomDateSelect(event: Any): void {
-		// PrimeNG DatePicker в режиме range возвращает массив дат
-		const dates = Array.isArray(event) ? event : [event];
+	onCalendarValueChange(value: Date[] | null): void {
+		if (!value || value.length === 0) {
+			return;
+		}
 
-		if (dates && dates.length >= 2) {
-			const selectedDates: [Date, Date] = [dates[0], dates[1]];
-			this.selectedDates.set(selectedDates);
-			// При ручном выборе дат сбрасываем выбранный период
-			this.selectedPeriodType.set(null);
-			this.periodChange.emit(selectedDates);
-			this.popover.hide();
-		} else if (dates && dates.length === 1) {
-			// Если выбрана только одна дата, тоже сбрасываем период
-			this.selectedPeriodType.set(null);
+		// При ручном выборе дат сбрасываем выбранный период
+		this.selectedPeriodType.set(null);
+
+		if (value.length === 2 && value[0] && value[1]) {
+			// Выбраны две даты - устанавливаем диапазон
+			const startDate = new Date(value[0]);
+			startDate.setHours(0, 0, 0, 0);
+
+			const endDate = new Date(value[1]);
+			endDate.setHours(23, 59, 59, 999);
+
+			this.selectedDates.set([startDate, endDate]);
+			// Событие periodChange вызовется автоматически через effect
+		} else if (value.length === 1 && value[0]) {
+			// Выбрана только одна дата - создаем диапазон для одного дня
+			const startDate = new Date(value[0]);
+			startDate.setHours(0, 0, 0, 0);
+
+			const endDate = new Date(value[0]);
+			endDate.setHours(23, 59, 59, 999);
+
+			this.selectedDates.set([startDate, endDate]);
+			// Событие periodChange вызовется автоматически через effect
 		}
 	}
 
@@ -256,6 +293,20 @@ export class DxDataGridExtendedComponent implements OnInit {
 	onDgInstance(event: Any): void {
 		const customEvent = event as CustomEvent;
 		this.dxInstance = customEvent.detail.component; // Сохраняем instance
+
+		// Настраиваем обработчик клика на строку для выбора только одной строки
+		if (this.dxInstance) {
+			this.dxInstance.option('onRowClick', (e: Any) => {
+				// Снимаем выделение со всех строк
+				this.dxInstance.deselectAll();
+				// Выбираем только кликнутую строку
+				this.dxInstance.selectRows([e.key], false);
+			});
+
+			// Включаем selection mode если еще не включен
+			this.dxInstance.option('selection', { mode: 'multiple' });
+		}
+
 		this.dgInstance.emit(customEvent);
 
 		setTimeout(() => {
@@ -280,6 +331,10 @@ export class DxDataGridExtendedComponent implements OnInit {
 				toolbarAfter.appendChild(container);
 				const viewContainerRef = this.createViewContainerForElement(container);
 				const viewRef = viewContainerRef.createEmbeddedView(this.customTemplate);
+
+				// Сохраняем ссылку для effect
+				this.customTemplateViewRef = viewRef;
+
 				// Запускаем change detection
 				viewRef.detectChanges();
 				// Перемещаем созданные элементы внутрь контейнера
@@ -332,5 +387,18 @@ export class DxDataGridExtendedComponent implements OnInit {
 
 	private generateUniqueId(): string {
 		return 'dx-grid-' + Math.random().toString(36).substr(2, 9) + '-' + Date.now();
+	}
+
+	/**
+	 * Обновить состояние loading в DevExtreme таблице
+	 */
+	private updateDxLoading(loading: boolean): void {
+		if (this.dxInstance) {
+			if (loading) {
+				this.dxInstance.beginCustomLoading();
+			} else {
+				this.dxInstance.endCustomLoading();
+			}
+		}
 	}
 }

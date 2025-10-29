@@ -1,7 +1,7 @@
 import { gql } from 'apollo-angular';
 
 export const GET_CLIENTS = gql`
-	query GetClients($filter: ClientFilterInput) {
+	query GetClients($filter: ClientFilterInput, $statPeriod: [String!]!) {
 		clients(filter: $filter) {
 			id
 			potential
@@ -25,7 +25,7 @@ export const GET_CLIENTS = gql`
 				id
 				shortName
 			}
-			clientStatDay(filter: { period: ["2025-03-28", "2025-03-29"] }) {
+			clientStatDay(filter: { period: $statPeriod }) {
 				hitsUniqNalPrice
 				hitsCount
 				saleSum
@@ -39,6 +39,40 @@ export const UPDATE_CLIENT_POTENTIAL = gql`
 		updateClient(input: { id: $id, potential: $potential }) {
 			id
 			potential
+		}
+	}
+`;
+
+export const GET_HITS = gql`
+	query GetHits($filter: HitFilterInput!) {
+		hits(filter: $filter) {
+			id
+			text
+			dateCreate
+			type
+			inStock
+			qtyBestOffer
+			priceBestOffer
+			productId
+			accountId
+			userId
+			product {
+				id
+				name
+				oem
+				brand {
+					id
+					name
+				}
+			}
+			account {
+				id
+				email
+			}
+			user {
+				id
+				shortName
+			}
 		}
 	}
 `;

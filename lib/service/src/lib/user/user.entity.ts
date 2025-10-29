@@ -68,8 +68,14 @@ export class UserEntity {
 	@Property({ default: false, nullable: false })
 	showInMonitor?: boolean = false;
 
+	@Property({ default: false, nullable: false, fieldName: 'visible_in_contacts' })
+	showInContacts?: boolean = false;
+
 	@Property({ default: false, nullable: false })
 	isFake = false;
+
+	@Property({ length: 100, nullable: true })
+	position?: string | null;
 
 	@Property({ columnType: 'int8', nullable: true })
 	bitrixId?: number | null;

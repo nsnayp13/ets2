@@ -49,6 +49,9 @@ export class UserOutput {
 	@Field({ nullable: true })
 	fullName?: string;
 
+	@Field({ nullable: true })
+	position?: string;
+
 	@Field(() => UserBaseOutput, { nullable: true })
 	headUser?: UserBaseOutput;
 }

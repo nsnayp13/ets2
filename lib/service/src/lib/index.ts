@@ -120,11 +120,9 @@ export * from './refund-request/refund-request-status.entity';
 export * from './refund-request/refund-request.service';
 
 // Hit module
-export * from './hit/hit.entity';
 export * from './hit/hit-offer.entity';
-export * from './hit/hit.service';
 export * from './hit/hit.qb';
-
+export * from './hit';
 // Kit module
 export * from './kit/kit.entity';
 export * from './kit/kit-main.entity';

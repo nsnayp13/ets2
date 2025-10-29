@@ -65,6 +65,7 @@ import { TelegramController } from './api/integrations/telegram.controller';
 import { UserExtResolver } from './api/users/user-ext.resolver';
 import { CatalogLevelResolver } from './api/catalog/catalog-level.resolver';
 import { CatalogProductResolver } from './api/catalog/catalog-product.resolver';
+import { CatalogLevelOutputMapper } from './api/catalog/mappers/catalog-level-output.mapper';
 import { UserBaseOutputMapper } from './api/users/mappers/user-base-output.mapper';
 import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-upload-output.mapper';
 import { ClientDataLoader } from './api/client/loaders/client.loader';
@@ -97,6 +98,7 @@ import { Bitrix24Module } from './api/integrations/bitrix24.module';
 //Регистрируем все ENUM для регистрации в gql
 import * as ENUMS from './enums';
 import { HitResolver, HitOutputMapper } from './api/hit';
+import { HitItemStatusDataLoader } from './api/hit/loaders/hit-item-status.loader';
 import { HitOfferResolver, HitOfferOutputMapper } from './api/hit-offer';
 
 @Module({
@@ -252,6 +254,7 @@ import { HitOfferResolver, HitOfferOutputMapper } from './api/hit-offer';
 		UserExtResolver,
 		CatalogLevelResolver,
 		CatalogProductResolver,
+		CatalogLevelOutputMapper,
 		UserBaseOutputMapper,
 		PriceListUploadOutputMapper,
 		ClientDataLoader,
@@ -281,6 +284,7 @@ import { HitOfferResolver, HitOfferOutputMapper } from './api/hit-offer';
 		BigIntScalar,
 		HitResolver,
 		HitOutputMapper,
+		HitItemStatusDataLoader,
 		HitOfferResolver,
 		HitOfferOutputMapper,
 	],

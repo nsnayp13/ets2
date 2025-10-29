@@ -56,6 +56,7 @@ export const GET_HITS = gql`
 			productId
 			accountId
 			userId
+			catalogLevelId
 			product {
 				id
 				name
@@ -72,6 +73,45 @@ export const GET_HITS = gql`
 			user {
 				id
 				shortName
+			}
+			catalogLevel {
+				id
+				name
+			}
+			isInBasket
+			isInOrder
+		}
+	}
+`;
+
+export const GET_HIT_OFFERS = gql`
+	query GetHitOffers($filter: HitOfferFilterInput!) {
+		hitOffers(filter: $filter) {
+			id
+			price
+			srok
+			rest
+			hitId
+			offerId
+			offer {
+				id
+				price
+				rest
+				productId
+				priceListId
+				product {
+					id
+					name
+					oem
+					brand {
+						id
+						name
+					}
+				}
+				priceList {
+					id
+					name
+				}
 			}
 		}
 	}

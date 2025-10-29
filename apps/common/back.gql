@@ -424,10 +424,10 @@ input HitOfferFilterInput {
 
 type HitOfferOutput {
   hit: HitOutput
-  hitId: Int!
-  id: Int!
+  hitId: BigInt!
+  id: BigInt!
   offer: OfferOutput
-  offerId: Int!
+  offerId: BigInt!
   price: Float!
   rest: Int
   srok: Int
@@ -436,9 +436,13 @@ type HitOfferOutput {
 type HitOutput {
   account: AccountOutput
   accountId: Int!
+  catalogLevel: CatalogLevelOutput
+  catalogLevelId: Int
   dateCreate: DateTime!
   id: Int!
   inStock: Boolean
+  isInBasket: Boolean
+  isInOrder: Boolean
   priceBestOffer: String
   product: ProductOutput
   productId: BigInt
@@ -668,7 +672,7 @@ type OfferOutput {
   priceList: PriceListOutput
   priceListId: Int
   product: ProductOutput
-  productId: Int!
+  productId: BigInt!
   rest: Int!
   weight: String
 }

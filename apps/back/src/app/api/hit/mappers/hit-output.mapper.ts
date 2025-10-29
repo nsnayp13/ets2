@@ -27,11 +27,12 @@ export class HitOutputMapper {
 		output.inStock = entity.inStock || undefined;
 		output.qtyBestOffer = entity.qtyBestOffer || undefined;
 		output.priceBestOffer = entity.priceBestOffer || undefined;
-
 		// FK поля - используем MikroORM Reference для получения ID без populate
 		output.productId = entity.product?.id || undefined;
 		output.accountId = entity.account.id; // account обязательное поле
 		output.userId = entity.user?.id || undefined;
+		// Заполняется только через populate из HitResolver (намерено - получить это поле больше никак нельзя)
+		output.catalogLevelId = entity?.hitCatalog?.catalogLevel?.id || undefined;
 
 		return output;
 	}

@@ -1,5 +1,6 @@
 import { HitID, HitOfferID } from '@ets/service';
 import { Field, Int, ObjectType, Float } from '@nestjs/graphql';
+import { BigIntScalar } from '../../../scalars/bigint.scalar';
 
 /**
  * HitOffer Output
@@ -10,7 +11,7 @@ import { Field, Int, ObjectType, Float } from '@nestjs/graphql';
  */
 @ObjectType()
 export class HitOfferOutput {
-	@Field(() => Int)
+	@Field(() => BigIntScalar)
 	id: HitOfferID;
 
 	@Field(() => Float)
@@ -23,9 +24,9 @@ export class HitOfferOutput {
 	rest?: number;
 
 	// FK поля для DataLoaders
-	@Field(() => Int)
+	@Field(() => BigIntScalar)
 	hitId!: HitID;
 
-	@Field(() => Int)
+	@Field(() => BigIntScalar)
 	offerId!: number;
 }

@@ -4,10 +4,26 @@
 		<a
 			class="font-bold text-blue-600"
 			href="javascript:void(0)"
-			(click)="openProductPopup(data.id)"
+			(click)="openCompanyFormPopup(data.company?.id)"
 		>
 			{{ data.id }}
 		</a>
+	</div>
+</ng-template>
+
+<ng-template #catalogLevelNameTpl let-data>
+	<div class="flex items-center gap-2">
+		<a
+			*ngIf="data.catalogLevel?.id"
+			class="font-bold text-blue-600"
+			href="javascript:void(0)"
+			(click)="openCatalogTreePopup(data.catalogLevel.id)"
+		>
+			{{ data.catalogLevel?.name || '' }}
+		</a>
+		<span *ngIf="!data.catalogLevel?.id">
+			{{ data.catalogLevel?.name || '' }}
+		</span>
 	</div>
 </ng-template>
 
@@ -50,7 +66,7 @@
 				>
 					<p-tabpanel value="0">
 						<p-splitter
-							[panelSizes]="[60, 40]"
+							[panelSizes]="[50, 50]"
 							layout="horizontal"
 							[style]="{ height: '100%', border: 0, width: '100%' }"
 							class="mb-8"
@@ -69,7 +85,19 @@
 									</div>
 								</div>
 							</ng-template>
-							<ng-template #panel></ng-template>
+							<ng-template #panel>
+								<div class="h-full w-full flex flex-col">
+									<div class="h-full w-full">
+										<ets-dx-data-grid-extended
+											[tableName]="'hit-offer-table'"
+											[showCalendar]="false"
+											[showStateManager]="true"
+											[loading]="(hitOfferLoading | async) ?? false"
+											(dgInstance)="hitOfferDgInstance($event)"
+										></ets-dx-data-grid-extended>
+									</div>
+								</div>
+							</ng-template>
 						</p-splitter>
 					</p-tabpanel>
 					<p-tabpanel value="1">

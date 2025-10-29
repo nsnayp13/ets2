@@ -93,6 +93,7 @@ import { UserTableFilterEntity } from './user-table-filter/user-table-filter.ent
 import { ClientHistoryEntity } from './client/client-history.entity';
 import { Bitrix24TokenEntity } from './entity/bitrix-token.entyty';
 import { HitOfferEntity } from './hit-offer';
+import { HitCatalogEntity } from './hit-catalog/hit-catalog.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -190,4 +191,5 @@ export const ALL_ENTITIES = [
 	ClientHistoryEntity,
 	Bitrix24TokenEntity,
 	HitOfferEntity,
+	HitCatalogEntity,
 ];

@@ -6,13 +6,16 @@
 		*ngIf="showCalendar || (showStateManager && tableName)"
 		[icon]="isLoading() ? 'pi pi-spin pi-spinner' : 'pi pi-cog'"
 		(click)="clickBtn($event)"
-		[text]="true"
+		variant="outlined"
+		
 		[rounded]="false"
-		severity="primary"
+		severity="secondary"
 		[size]="'small'"
 		[label]="'Настройки'"
 		tooltipPosition="bottom"
 		[disabled]="isLoading()"
+		[class]="'ml-4 bg-white'"
+
 	></p-button>
 </ng-template>
 

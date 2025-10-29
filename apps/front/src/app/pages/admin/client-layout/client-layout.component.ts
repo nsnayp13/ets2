@@ -13,6 +13,7 @@ import { AsyncPipe, NgIf } from '@angular/common';
 import { Apollo } from 'apollo-angular';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
 import { ProductPriceFormComponent } from '../../../shared/components/product-price-form/product-price-form.component';
+import { IframePopupComponent } from '../../../shared/components/iframe-popup/iframe-popup.component';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -23,8 +24,14 @@ import { FormsModule } from '@angular/forms';
 import { DxDataGridExtendedComponent } from '../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
 import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
-import { GET_CLIENTS, UPDATE_CLIENT_POTENTIAL, GET_HITS } from './client.graphql';
-import { ClientOutput, HitOutput } from '@common/back-gql/graphql';
+import { GET_CLIENTS, UPDATE_CLIENT_POTENTIAL, GET_HITS, GET_HIT_OFFERS } from './client.graphql';
+import { ClientOutput, HitOutput, HitOfferOutput } from '@common/back-gql/graphql';
+import { CatalogTreeComponent } from '../../../shared/modules/catalog-tree/catalog-tree.component';
+import { CatalogFacade } from '../../../shared/facades/catalog.facade';
+import { CatalogProductsStore } from '../../../shared/signal-store/catalog-products.signal-store';
+import { signal, computed, inject } from '@angular/core';
+import type { TreeNode } from 'primeng/api';
+import type { CatalogLevelOutput, CatalogProductOutput } from '@common/back-gql/graphql';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -55,6 +62,7 @@ type Any = any;
 })
 export class ClientLayoutComponent implements OnInit {
 	@ViewChild('idTpl', { static: true }) idTpl!: TemplateRef<Any>;
+	@ViewChild('catalogLevelNameTpl', { static: true }) catalogLevelNameTpl!: TemplateRef<Any>;
 
 	// Данные клиентов
 	public clientData$ = new BehaviorSubject<ClientOutput[]>([]);
@@ -64,9 +72,16 @@ export class ClientLayoutComponent implements OnInit {
 	public hitData$ = new BehaviorSubject<HitOutput[]>([]);
 	public hitLoading = new BehaviorSubject<boolean>(false);
 
+	// Данные hit-offer
+	public hitOfferData$ = new BehaviorSubject<HitOfferOutput[]>([]);
+	public hitOfferLoading = new BehaviorSubject<boolean>(false);
+
 	// Выбранные клиенты
 	public selectedClientIds: number[] = [];
 	public selectedAccountIds: number[] = [];
+
+	// Выбранные пробои
+	public selectedHitIds: number[] = [];
 
 	// Выбранный период для hits
 	public selectedHitPeriod: [Date, Date] | null = null;
@@ -76,6 +91,14 @@ export class ClientLayoutComponent implements OnInit {
 
 	// Флаг для предотвращения множественных обновлений
 	private updatingPotentials = new Set<number>();
+
+	// Для CatalogTree
+	private catalogFacade = inject(CatalogFacade);
+	private catalogProducts = inject(CatalogProductsStore);
+	public catalogLevels = computed<CatalogLevelOutput[]>(() => this.catalogFacade.levels() ?? []);
+	public dataCatalog = computed<CatalogProductOutput[]>(() => this.catalogProducts.products());
+	public activeCardId = signal<number | null>(null);
+	public menuOpenForId = signal<number | null>(null);
 
 	constructor(
 		private apollo: Apollo,
@@ -96,6 +119,100 @@ export class ClientLayoutComponent implements OnInit {
 			},
 			{ id: productId },
 		);
+	}
+
+	openCompanyFormPopup(companyId: number | null | undefined) {
+		if (!companyId) {
+			return;
+		}
+		const url = `https://etsgroup.ru/companyForm?fullScreen=true&companyId=${companyId}`;
+		this.popupDynamicLayoutService.addPopup(
+			IframePopupComponent,
+			{
+				hideOnOutsideClick: false,
+				resizeEnabled: true,
+				shading: false,
+				width: '1000px',
+				height: '90vh',
+			},
+			{ url },
+		);
+	}
+
+	openCatalogTreePopup(catalogLevelId: number) {
+		// Загружаем дерево каталога
+		this.catalogFacade.loadTree({ limit: 1000 });
+
+		// Загружаем продукты для выбранного уровня каталога
+		this.catalogProducts.loadFor(catalogLevelId);
+
+		this.popupDynamicLayoutService.addPopup(
+			CatalogTreeComponent,
+			{
+				hideOnOutsideClick: false,
+				resizeEnabled: true,
+				shading: false,
+				width: '1200px',
+				height: '800px',
+			},
+			{
+				treeData: this.buildTree(this.catalogLevels()),
+				products: this.dataCatalog(),
+				catalogLevels: this.catalogLevels(),
+				panelSizes: [20, 20, 60],
+				imageSrc: null,
+				activeId: this.activeCardId(),
+				menuOpenId: this.menuOpenForId(),
+				stateOptions: [],
+				stateValue: null,
+				nodeClick: (nodeId: string | number | null) => this.onCatalogNodeClick(nodeId),
+				activeToggle: (id: number) => this.toggleActiveCard(id),
+				menuToggle: (id: number) => this.toggleMenu(id),
+				menuClose: () => this.closeMenu(),
+			},
+		);
+	}
+
+	onCatalogNodeClick(nodeId: string | number | null) {
+		if (nodeId) {
+			this.catalogProducts.loadFor(Number(nodeId));
+		}
+	}
+
+	toggleActiveCard(id: number) {
+		this.activeCardId.set(this.activeCardId() === id ? null : id);
+	}
+
+	toggleMenu(id: number) {
+		this.menuOpenForId.set(this.menuOpenForId() === id ? null : id);
+	}
+
+	closeMenu() {
+		this.menuOpenForId.set(null);
+	}
+
+	private buildTree(levels: CatalogLevelOutput[]): TreeNode[] {
+		if (!Array.isArray(levels) || levels.length === 0) return [];
+		const byParent = new Map<number | null, CatalogLevelOutput[]>();
+		const idSet = new Set<number>(levels.map(l => l.id as number));
+		for (const item of levels) {
+			const pid = (item.parentId as number | null) ?? null;
+			let list = byParent.get(pid);
+			if (!list) {
+				list = [];
+				byParent.set(pid, list);
+			}
+			list.push(item);
+		}
+		const toNode = (item: CatalogLevelOutput): TreeNode => ({
+			key: String(item.id),
+			label: item.name ?? '',
+			data: item,
+			leaf: item.hasChild === false || !byParent.get(item.id)?.length,
+			children: (byParent.get(item.id) ?? []).map(toNode),
+		});
+		const roots = levels.filter(x => !x.parentId || !idSet.has(x.parentId as number));
+		return roots.map(toNode);
 	}
 
 	ngOnInit() {
@@ -137,10 +254,50 @@ export class ClientLayoutComponent implements OnInit {
 			});
 	}
 
+	// Загрузка данных hit-offer
+	private loadHitOfferData(): Promise<void> {
+		// Если нет выбранных пробоев, очищаем данные
+		if (this.selectedHitIds.length === 0) {
+			this.hitOfferData$.next([]);
+			this.hitOfferLoading.next(false);
+			return Promise.resolve();
+		}
+
+		this.hitOfferLoading.next(true);
+
+		return this.apollo
+			.query<{ hitOffers: HitOfferOutput[] }>({
+				query: GET_HIT_OFFERS,
+				variables: {
+					filter: {
+						hitIds: this.selectedHitIds,
+					},
+				},
+				fetchPolicy: 'network-only',
+			})
+			.toPromise()
+			.then(result => {
+				const data = result?.data?.hitOffers || [];
+				this.hitOfferData$.next(data);
+
+				this.hitOfferLoading.next(false);
+				this.cdr.markForCheck();
+			})
+			.catch(_error => {
+				this.hitOfferLoading.next(false);
+			});
+	}
+
 	// Обработка выбора клиентов
 	onClientSelectionChange(selectedRows: ClientOutput[]): void {
 		this.selectedClientIds = selectedRows.map(client => client.id);
 		this.loadHitData();
+	}
+
+	// Обработка выбора пробоев
+	onHitSelectionChange(selectedRows: HitOutput[]): void {
+		this.selectedHitIds = selectedRows.map(hit => hit.id);
+		this.loadHitOfferData();
 	}
 
 	// Обработка изменения периода для hits
@@ -403,7 +560,7 @@ export class ClientLayoutComponent implements OnInit {
 					},
 					{
 						caption: 'В наличии',
-						dataType: 'boolean',
+						dataType: 'string',
 						dataField: 'inStock',
 					},
 					{
@@ -424,19 +581,127 @@ export class ClientLayoutComponent implements OnInit {
 					{
 						caption: 'Аккаунт',
 						dataType: 'string',
-						dataField: 'account.name',
+						dataField: 'account.email',
 					},
 					{
 						caption: 'Пользователь',
 						dataType: 'string',
 						dataField: 'user.shortName',
 					},
+					{
+						caption: 'Уровень каталога',
+						dataType: 'string',
+						dataField: 'catalogLevel.name',
+						cellTpl: this.catalogLevelNameTpl,
+					},
+					{
+						caption: 'В корзине',
+						dataType: 'boolean',
+						dataField: 'isInBasket',
+					},
+					{
+						caption: 'В заказе',
+						dataType: 'boolean',
+						dataField: 'isInOrder',
+					},
 				],
 
 				dataSource: this.hitData$.value,
+
+				onSelectionChanged: (e: Any) => {
+					const selectedRows = e.component.getSelectedRowsData();
+					this.onHitSelectionChange(selectedRows);
+				},
+
+				onCellPrepared: (cell: Any) => {
+					if (cell.rowType === 'data' && cell.column?.cellTpl) {
+						const container = cell.cellElement;
+						container.innerHTML = '';
+
+						// Создаём embedded view из нужного template
+						const viewRef = cell.column?.cellTpl.createEmbeddedView({
+							$implicit: cell.data, // данные передаём как let-data
+						});
+
+						// Присоединяем к change detection
+						this.app.attachView(viewRef);
+
+						// Вставляем DOM элементы в контейнер
+						viewRef.rootNodes.forEach((node: Any) => {
+							container.appendChild(node);
+						});
+					}
+				},
 			});
 
 			this.hitData$.subscribe(data => {
+				event.detail.component.option('dataSource', data);
+			});
+		}, 0);
+	}
+
+	hitOfferDgInstance(event: Any) {
+		setTimeout(() => {
+			event.detail.component.option({
+				summary: {
+					totalItems: [
+						{
+							column: 'id',
+							summaryType: 'count',
+							displayFormat: '{0}',
+							valueFormat: '#,###',
+						},
+					],
+				},
+				columns: [
+					{
+						caption: 'ID',
+						dataType: 'number',
+						dataField: 'id',
+					},
+					{
+						caption: 'Цена',
+						dataType: 'number',
+						dataField: 'price',
+						format: '#,###.##',
+					},
+					{
+						caption: 'Срок',
+						dataType: 'number',
+						dataField: 'srok',
+					},
+					{
+						caption: 'Остаток',
+						dataType: 'number',
+						dataField: 'rest',
+					},
+					{
+						caption: 'Hit ID',
+						dataType: 'number',
+						dataField: 'hitId',
+					},
+					{
+						caption: 'Offer ID',
+						dataType: 'number',
+						dataField: 'offerId',
+					},
+
+					{
+						caption: 'Продукт',
+						dataType: 'string',
+						dataField: 'offer.product.name',
+					},
+					{
+						caption: 'Прайслист',
+						dataType: 'string',
+						dataField: 'offer.priceList.name',
+					},
+				],
+
+				dataSource: this.hitOfferData$.value,
+			});
+
+			this.hitOfferData$.subscribe(data => {
 				event.detail.component.option('dataSource', data);
 			});
 		}, 0);

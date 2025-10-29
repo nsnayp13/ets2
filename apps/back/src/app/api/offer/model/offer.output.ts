@@ -1,4 +1,5 @@
 import { Field, ObjectType, Int, Float } from '@nestjs/graphql';
+import { BigIntScalar } from '../../../scalars/bigint.scalar';
 
 @ObjectType()
 export class OfferOutput {
@@ -8,7 +9,7 @@ export class OfferOutput {
 	@Field()
 	dateCreate!: Date;
 
-	@Field(() => Int)
+	@Field(() => BigIntScalar)
 	productId!: number;
 
 	@Field(() => Int, { nullable: true })

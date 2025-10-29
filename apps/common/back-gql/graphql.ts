@@ -445,10 +445,10 @@ export type HitOfferFilterInput = {
 export type HitOfferOutput = {
   __typename?: 'HitOfferOutput';
   hit?: Maybe<HitOutput>;
-  hitId: Scalars['Int']['output'];
-  id: Scalars['Int']['output'];
+  hitId: Scalars['BigInt']['output'];
+  id: Scalars['BigInt']['output'];
   offer?: Maybe<OfferOutput>;
-  offerId: Scalars['Int']['output'];
+  offerId: Scalars['BigInt']['output'];
   price: Scalars['Float']['output'];
   rest?: Maybe<Scalars['Int']['output']>;
   srok?: Maybe<Scalars['Int']['output']>;
@@ -458,9 +458,13 @@ export type HitOutput = {
   __typename?: 'HitOutput';
   account?: Maybe<AccountOutput>;
   accountId: Scalars['Int']['output'];
+  catalogLevel?: Maybe<CatalogLevelOutput>;
+  catalogLevelId?: Maybe<Scalars['Int']['output']>;
   dateCreate: Scalars['DateTime']['output'];
   id: Scalars['Int']['output'];
   inStock?: Maybe<Scalars['Boolean']['output']>;
+  isInBasket?: Maybe<Scalars['Boolean']['output']>;
+  isInOrder?: Maybe<Scalars['Boolean']['output']>;
   priceBestOffer?: Maybe<Scalars['String']['output']>;
   product?: Maybe<ProductOutput>;
   productId?: Maybe<Scalars['BigInt']['output']>;
@@ -769,7 +773,7 @@ export type OfferOutput = {
   priceList?: Maybe<PriceListOutput>;
   priceListId?: Maybe<Scalars['Int']['output']>;
   product?: Maybe<ProductOutput>;
-  productId: Scalars['Int']['output'];
+  productId: Scalars['BigInt']['output'];
   rest: Scalars['Int']['output'];
   weight?: Maybe<Scalars['String']['output']>;
 };

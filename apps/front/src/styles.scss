@@ -136,10 +136,24 @@ dx-data-grid {
 		padding-top: 0px;
 		padding-bottom: 0px;
 	}
+	.dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused):not(.dx-row-lines)>td{
+		border-bottom: 1px solid #fff;
+		border-top: 1px solid #fff;
+	}
+	.dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused).dx-column-lines>td, .dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused).dx-column-lines>tr>td, .dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused):hover.dx-column-lines>td, .dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused):hover.dx-column-lines>tr>td{
+		border-left-color: #fff;
+    	border-right-color: #fff;
+	}
+
 
 	.dx-datagrid-rowsview .dx-row.dx-group-row:not(.dx-row-focused) {
 		color: darken(#f8fafc, 65%);
 		background-color: unset;
+	}
+
+	.dx-group-panel-item{
+		background: #fff;
+    	border-radius: 4px;
 	}
 
 	.dx-datagrid-group-text-content {

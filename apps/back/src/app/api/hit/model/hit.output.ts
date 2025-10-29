@@ -41,4 +41,14 @@ export class HitOutput {
 
 	@Field(() => Int, { nullable: true })
 	userId?: number;
+
+	@Field(() => Int, { nullable: true })
+	catalogLevelId?: number;
+
+	// ResolveField поля для проверки статуса ItemEntity
+	@Field({ nullable: true })
+	isInBasket?: boolean;
+
+	@Field({ nullable: true })
+	isInOrder?: boolean;
 }

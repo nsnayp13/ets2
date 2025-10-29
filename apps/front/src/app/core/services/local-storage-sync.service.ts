@@ -53,7 +53,6 @@ export class LocalStorageSyncService {
 	 */
 	userEmail = signal<string>(this.userStore?.email);
 
-	// userEmail = signal<string>('empty');
 	/**
 	 * Объект клиента (кеш UI) из localStorage, если есть.
 	 */

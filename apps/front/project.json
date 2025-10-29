@@ -106,6 +106,40 @@
 				"jestConfig": "apps/front/jest.config.ts"
 			}
 		},
+		"e2e": {
+			"executor": "@nx/playwright:playwright",
+			"outputs": ["{workspaceRoot}/dist/.playwright/apps/front"],
+			"options": {
+				"config": "apps/front/playwright.config.ts",
+				"skipInstall": true
+			},
+			"configurations": {
+				"ui": {
+					"ui": true
+				},
+				"chromium": {
+					"project": ["chromium"]
+				},
+				"firefox": {
+					"project": ["firefox"]
+				},
+				"webkit": {
+					"project": ["webkit"]
+				},
+				"mobile-chrome": {
+					"project": ["mobile-chrome"]
+				},
+				"mobile-safari": {
+					"project": ["mobile-safari"]
+				}
+			}
+		},
+		"e2e:install": {
+			"executor": "nx:run-commands",
+			"options": {
+				"command": "playwright install chromium"
+			}
+		},
 		"storybook": {
 			"executor": "@storybook/angular:start-storybook",
 			"options": {

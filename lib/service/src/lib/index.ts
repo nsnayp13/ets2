@@ -120,7 +120,7 @@ export * from './refund-request/refund-request-status.entity';
 export * from './refund-request/refund-request.service';
 
 // Hit module
-export * from './hit/hit-offer.entity';
+export * from './hit-offer/hit-offer.entity';
 export * from './hit/hit.qb';
 export * from './hit';
 // Kit module
@@ -333,3 +333,5 @@ export * from './chatgpt/chatgpt.interface';
 export * from './section/section.repository';
 export * from './department/department.repository';
 export * from './department/department-map/department-map.repository';
+
+export * from './hit-offer';

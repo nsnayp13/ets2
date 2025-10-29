@@ -36,7 +36,6 @@ import { AvitoLocationsEntity } from './avito/avito-locations.entity';
 import { OrderEntity } from './order/order.entity';
 import { ItemEntity } from './order/item.entity';
 import { HitEntity } from './hit/hit.entity';
-import { HitOffer } from './hit/hit-offer.entity';
 import { ComponentEntity } from './rights/component.entity';
 import { RoleEntity } from './rights/role.entity';
 import { ComponentUserEntity } from './rights/component-user.entity';
@@ -93,6 +92,7 @@ import { CatalogProductEntity } from './catalog/catalog-product.entity';
 import { UserTableFilterEntity } from './user-table-filter/user-table-filter.entity';
 import { ClientHistoryEntity } from './client/client-history.entity';
 import { Bitrix24TokenEntity } from './entity/bitrix-token.entyty';
+import { HitOfferEntity } from './hit-offer';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -134,7 +134,6 @@ export const ALL_ENTITIES = [
 	OrderEntity,
 	ItemEntity,
 	HitEntity,
-	HitOffer,
 	ComponentEntity,
 	RoleEntity,
 	ComponentUserEntity,
@@ -190,4 +189,5 @@ export const ALL_ENTITIES = [
 	UserTableFilterEntity,
 	ClientHistoryEntity,
 	Bitrix24TokenEntity,
+	HitOfferEntity,
 ];

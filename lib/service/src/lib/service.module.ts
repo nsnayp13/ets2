@@ -69,6 +69,7 @@ import { LeadService } from './client/lead/lead.service';
 import { ClientStatService } from './client/stat/client-stat.service';
 import { OdataBuilderServiceKA, OdataBuilderServiceALFA } from './odata/odata-builder.service';
 import { OneSDocumentStreamService } from './odata/one-s-document-stream.service';
+import { HitOfferService } from './hit-offer';
 
 @Module({
 	imports: [
@@ -139,6 +140,7 @@ import { OneSDocumentStreamService } from './odata/one-s-document-stream.service
 
 		OfferFacade,
 		DataPreloaderService,
+		HitOfferService,
 	],
 	exports: [
 		MikroOrmModule,
@@ -205,6 +207,7 @@ import { OneSDocumentStreamService } from './odata/one-s-document-stream.service
 		OfferFacade,
 
 		DataPreloaderService,
+		HitOfferService,
 	],
 })
 export class ServiceModule {}

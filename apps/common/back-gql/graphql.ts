@@ -433,6 +433,27 @@ export type HitFilterInput = {
   productIds?: InputMaybe<Array<Scalars['BigInt']['input']>>;
 };
 
+export type HitOfferFilterInput = {
+  /** Filter by Hit IDs */
+  hitIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by HitOffer IDs */
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Offer IDs */
+  offerIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+export type HitOfferOutput = {
+  __typename?: 'HitOfferOutput';
+  hit?: Maybe<HitOutput>;
+  hitId: Scalars['Int']['output'];
+  id: Scalars['Int']['output'];
+  offer?: Maybe<OfferOutput>;
+  offerId: Scalars['Int']['output'];
+  price: Scalars['Float']['output'];
+  rest?: Maybe<Scalars['Int']['output']>;
+  srok?: Maybe<Scalars['Int']['output']>;
+};
+
 export type HitOutput = {
   __typename?: 'HitOutput';
   account?: Maybe<AccountOutput>;
@@ -1067,6 +1088,8 @@ export type Query = {
   getRefundRequestProducts: Array<RefundRequestProductModel>;
   getWarehouseOrderReport: Array<WarehouseOrderReportFlatModel>;
   hit?: Maybe<HitOutput>;
+  hitOffer?: Maybe<HitOfferOutput>;
+  hitOffers: Array<HitOfferOutput>;
   hits: Array<HitOutput>;
   kits: Array<Kit>;
   loyaltyReportOrderStat: Array<LoyaltyOrderStatDto>;
@@ -1184,6 +1207,16 @@ export type QueryGetWarehouseOrderReportArgs = {
 
 export type QueryHitArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type QueryHitOfferArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
+export type QueryHitOffersArgs = {
+  filter?: InputMaybe<HitOfferFilterInput>;
 };
 
 

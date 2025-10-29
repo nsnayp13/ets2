@@ -1,7 +1,8 @@
-import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import { Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
 import { ProductEntity } from '../product/product.entity';
 import { AccountEntity } from '../account/account.entity';
 import { UserEntity } from '../user/user.entity';
+import { HitOfferEntity } from '../hit-offer/hit-offer.entity';
 import { HitRepository } from './hit.repository';
 
 @Entity({ schema: 'hstry', tableName: 'hit', repository: () => HitRepository })
@@ -41,6 +42,9 @@ export class HitEntity {
 
 	@Property({ columnType: 'numeric', nullable: true })
 	priceBestOffer: string | null;
+
+	@OneToMany(() => HitOfferEntity, hitOffer => hitOffer.hit)
+	hitOffers = new Collection<HitOfferEntity>(this);
 
 	// @ManyToMany({entity: () => CatalogLevel, joinColumn: 'hit_id', inverseJoinColumn: 'catalog_level_id'})
 	// catalog = new Collection<CatalogLevel>(this);

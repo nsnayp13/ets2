@@ -411,6 +411,28 @@ input HitFilterInput {
   productIds: [BigInt!]
 }
 
+input HitOfferFilterInput {
+  """Filter by Hit IDs"""
+  hitIds: [Int!]
+
+  """Filter by HitOffer IDs"""
+  ids: [Int!]
+
+  """Filter by Offer IDs"""
+  offerIds: [Int!]
+}
+
+type HitOfferOutput {
+  hit: HitOutput
+  hitId: Int!
+  id: Int!
+  offer: OfferOutput
+  offerId: Int!
+  price: Float!
+  rest: Int
+  srok: Int
+}
+
 type HitOutput {
   account: AccountOutput
   accountId: Int!
@@ -947,6 +969,8 @@ type Query {
   getRefundRequestProducts: [RefundRequestProductModel!]!
   getWarehouseOrderReport(endDate: String!, groupBy: String, onlyWorkDays: Boolean, startDate: String!, warehouseIds: [String!]): [WarehouseOrderReportFlatModel!]!
   hit(id: Int!): HitOutput
+  hitOffer(id: Int!): HitOfferOutput
+  hitOffers(filter: HitOfferFilterInput): [HitOfferOutput!]!
   hits(filter: HitFilterInput): [HitOutput!]!
   kits(productId: Float!): [Kit!]!
   loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatDto!]!

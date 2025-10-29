@@ -3,10 +3,9 @@ import { PriceListEntity } from '../pricelist/price-list.entity';
 import { ProductEntity } from '../product/product.entity';
 import { Collection } from '@mikro-orm/core';
 import { ItemEntity } from '../order/item.entity';
+import { HitOfferEntity } from '../hit-offer/hit-offer.entity';
 import { EntityRepositoryType } from '@mikro-orm/core';
 import { OfferRepository } from './offer.repository';
-
-// import {HitOffer} from './HitOffer';
 
 @Entity({ schema: 'prdt', tableName: 'offer', repository: () => OfferRepository })
 export class OfferEntity {
@@ -70,8 +69,8 @@ export class OfferEntity {
 	@OneToMany(() => ItemEntity, item => item.offer)
 	items = new Collection<ItemEntity>(this);
 
-	// @OneToMany(() => HitOffer, (item) => item.offer)
-	// hitOffers = new Collection<HitOffer>(this);
+	@OneToMany(() => HitOfferEntity, hitOffer => hitOffer.offer)
+	hitOffers = new Collection<HitOfferEntity>(this);
 
 	[EntityRepositoryType]?: OfferRepository;
 }

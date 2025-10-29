@@ -5,7 +5,7 @@ import { HitEntity } from './hit.entity';
 import { HitQb } from './hit.qb';
 import { AccountEntity } from '../account/account.entity';
 import { Period } from '@ets/types/ts';
-import { HitOffer } from './hit-offer.entity';
+import { HitOfferEntity } from '../hit-offer/hit-offer.entity';
 import { OfferCalculatedInterface } from '../offer/offer-calculated.interface';
 import { OfferEntity } from '../offer/offer.entity';
 
@@ -14,7 +14,7 @@ export class HitService {
 	constructor(
 		private readonly em: EntityManager,
 		@InjectRepository(HitEntity) private hitRepo: EntityRepository<HitEntity>,
-		@InjectRepository(HitOffer) private hitOfferRepo: EntityRepository<HitOffer>,
+		@InjectRepository(HitOfferEntity) private hitOfferRepo: EntityRepository<HitOfferEntity>,
 		private hitQb: HitQb,
 	) {}
 
@@ -37,11 +37,14 @@ export class HitService {
 		return hitsCount < account.maxHitCount;
 	}
 
-	async createHitOffers(offers: OfferCalculatedInterface[], hit: HitEntity): Promise<HitOffer[]> {
-		const hitOffers: HitOffer[] = [];
+	async createHitOffers(
+		offers: OfferCalculatedInterface[],
+		hit: HitEntity,
+	): Promise<HitOfferEntity[]> {
+		const hitOffers: HitOfferEntity[] = [];
 
 		for (const offer of offers) {
-			const hitOffer = new HitOffer();
+			const hitOffer = new HitOfferEntity();
 			hitOffer.hit = hit;
 			hitOffer.price = offer.prices.price;
 			hitOffer.srok = offer.delivery.srok;
@@ -64,11 +67,11 @@ export class HitService {
 		return hitOffers;
 	}
 
-	async getBestHitOffer(hit: HitEntity): Promise<HitOffer | null> {
+	async getBestHitOffer(hit: HitEntity): Promise<HitOfferEntity | null> {
 		return await this.hitOfferRepo.findOne({ hit }, { orderBy: { id: 'asc' } });
 	}
 
-	async bestOfferTaskMatch(bestHitOffer: HitOffer): Promise<boolean> {
+	async bestOfferTaskMatch(bestHitOffer: HitOfferEntity): Promise<boolean> {
 		const minPrice = 3000;
 		const brands = [
 			'24',
@@ -120,7 +123,7 @@ export class HitService {
 		);
 	}
 
-	async getHitOfferStock(hit: HitEntity): Promise<HitOffer[]> {
+	async getHitOfferStock(hit: HitEntity): Promise<HitOfferEntity[]> {
 		return this.hitOfferRepo.find(
 			{ hit },
 			{

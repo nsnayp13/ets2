@@ -27,7 +27,12 @@
 
 		<div>
 			<div class="hidden md:flex w-full gap-2">
-				<lib-tag style="display: none;" size="xs" [bgColor]="'bg-gray-500'" class="cursor-help">
+				<lib-tag
+					style="display: none"
+					size="xs"
+					[bgColor]="'bg-gray-500'"
+					class="cursor-help"
+				>
 					<lib-tooltip
 						text="Уровень цен"
 						size="sm"
@@ -43,7 +48,7 @@
 					padding="0"
 					class="hidden md:flex items-center cursor-pointer"
 					[routerLink]="['/cart']"
-          size="xs"
+					size="xs"
 				>
 					<div class="flex items-center gap-2 justify-center mx-2">
 						<lucide-icon
@@ -96,7 +101,7 @@
 			<lib-card
 				#popupMenu
 				class="flex absolute w-full top-[4.2rem] rounded z-10 shadow-md"
-        [size]="'md'"
+				[size]="'md'"
 				[color]="'bg-white'"
 			>
 				<div class="flex-[4] w-full">

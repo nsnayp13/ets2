@@ -1,8 +1,8 @@
 <div class="h-full w-full flex flex-col">
 	<div *ngIf="hasuraData$ | async as hasuraData" class="h-full w-full">
-		<p-table 
+		<p-table
 			#dt
-			[value]="hasuraData" 
+			[value]="hasuraData"
 			[loading]="loading | async"
 			[scrollable]="true"
 			scrollHeight="flex"
@@ -12,28 +12,29 @@
 			[globalFilterFields]="['id', 'name', 'last_name', 'email']"
 			styleClass="p-datatable-sm p-datatable-gridlines"
 			tableStyleClass="w-full"
-			tableLayout="fixed">
-			
+			tableLayout="fixed"
+		>
 			<ng-template pTemplate="caption">
 				<div class="flex justify-between items-center">
 					<span class="text-lg font-semibold">Пользователи</span>
 					<div class="flex items-center gap-2">
-						<button 
-							pButton 
-							pRipple 
-							label="Добавить пользователя" 
-							icon="pi pi-plus" 
+						<button
+							pButton
+							pRipple
+							label="Добавить пользователя"
+							icon="pi pi-plus"
 							class="p-button-success p-button-sm"
 							(click)="addUserPopup()"
 						></button>
 						<i class="pi pi-search"></i>
-						<input 
-							type="text" 
-							pInputText 
-							placeholder="Поиск по ID, имени, email..." 
-							(input)="onGlobalFilter($event)" 
+						<input
+							type="text"
+							pInputText
+							placeholder="Поиск по ID, имени, email..."
+							(input)="onGlobalFilter($event)"
 							[value]="globalFilterValue"
-							class="w-64" />
+							class="w-64"
+						/>
 					</div>
 				</div>
 			</ng-template>
@@ -62,9 +63,7 @@
 						Партнер
 						<p-sortIcon field="partner.title"></p-sortIcon>
 					</th>
-					<th style="width: 10%; min-width: 80px">
-						Отдел ID
-					</th>
+					<th style="width: 10%; min-width: 80px">Отдел ID</th>
 					<th pSortableColumn="active" style="width: 5%; min-width: 40px">
 						Статус
 						<p-sortIcon field="active"></p-sortIcon>
@@ -76,11 +75,12 @@
 				<tr>
 					<td>{{ user.id }}</td>
 					<td>
-						<a 
-							href="javascript:void(0)" 
+						<a
+							href="javascript:void(0)"
 							class="text-blue-600 hover:text-blue-800 underline cursor-pointer"
 							(click)="openUserPopup(user.id)"
-							pTooltip="Открыть в popup">
+							pTooltip="Открыть в popup"
+						>
 							Открыть
 						</a>
 					</td>
@@ -91,9 +91,10 @@
 					<td>{{ user.partner?.title || '-' }}</td>
 					<td>{{ user.departmentId || '-' }}</td>
 					<td>
-						<span 
+						<span
 							class="px-2 py-1 text-xs rounded"
-							[class]="getActiveClass(user.active)">
+							[class]="getActiveClass(user.active)"
+						>
 							{{ getActiveText(user.active) }}
 						</span>
 					</td>
@@ -122,4 +123,3 @@
 		<span>Загрузка данных...</span>
 	</div>
 </div>
-

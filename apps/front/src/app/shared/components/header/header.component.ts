@@ -188,7 +188,7 @@ export class HeaderComponent implements OnInit {
 		{ url: '/contacts', label: 'Контакты', icon: 'contact' },
 		{ url: '/back', label: 'Возврат', icon: 'search' },
 		{ url: '/api', label: 'API', icon: 'file-text' },
-		{ url: '/bonus', label: 'Бонусная программа', icon: 'gift' },
+		{ url: '/loyalty', label: 'Бонусная программа', icon: 'gift' },
 		{ url: '/create-cabinet', label: 'Создать клиента', icon: 'file-user' },
 		{ url: '/admin', label: 'Админ панель', icon: 'sliders-horizontal' },
 		{ url: '/new-amdin-panel', label: 'Новая админка (версия для теста)', icon: 'monitor-cog' },

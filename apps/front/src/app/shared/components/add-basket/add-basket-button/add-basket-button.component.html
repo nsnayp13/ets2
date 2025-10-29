@@ -1,17 +1,17 @@
 <button
-  [ngClass]="[
-    buttonClass(),
-    isAdded ? 'bg-red-500 text-white hover:bg-red-600' : 'bg-gray-300 hover:bg-gray-400',
-    disabled ? 'disabled' : '',
-  ]"
-  [attr.aria-pressed]="isAdded"
-  [type]="'button'"
-  (click)="onClick()"
+	[ngClass]="[
+		buttonClass(),
+		isAdded ? 'bg-red-500 text-white hover:bg-red-600' : 'bg-gray-300 hover:bg-gray-400',
+		disabled ? 'disabled' : '',
+	]"
+	[attr.aria-pressed]="isAdded"
+	[type]="'button'"
+	(click)="onClick()"
 >
-  <i class="fa" [class.fa-shopping-cart]="!isAdded" [class.fa-times]="isAdded"></i>
+	<i class="fa" [class.fa-shopping-cart]="!isAdded" [class.fa-times]="isAdded"></i>
 </button>
 
 <!-- Бейдж количества -->
 <div *ngIf="isAdded && addedQuantity > 0" class="quantity-badge">
-  {{ addedQuantity }}
+	{{ addedQuantity }}
 </div>

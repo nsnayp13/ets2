@@ -18,7 +18,6 @@
 		padding: 0 !important;
 	}
 
-	/* Blue shades for selected node using CSS custom properties without !important */
 	.p-tree-node-content.p-tree-node-selected {
 		background: var(--lib-tree-selected-bg, var(--p-tree-node-selected-background)) !important;
 		color: var(--lib-tree-selected-color, var(--p-tree-node-selected-color)) !important;

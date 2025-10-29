@@ -1,8 +1,8 @@
 import { gql } from 'apollo-angular';
 
 export const GET_USERS = gql`
-	query GetUsers {
-		users {
+	query GetUsers($filter: UserFilterInput) {
+		users(filter: $filter) {
 			id
 			name
 			secondName

@@ -43,7 +43,8 @@ svg {
 
 /* Ховер без активации: бледно-розовая заливка и без тени */
 .hover-only {
-	background-color: rgba(255, 105, 180, 0.35); /* pale pink */
+	// background-color: rgba(255, 105, 180, 0.35); /* pale pink */
+	background-color: rgba(255, 153, 173, 1); /* pale pink */
 	box-shadow: none !important;
 }
 

@@ -9,7 +9,9 @@ import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component'
 import { CardComponent } from '@ui/components/card/card.component';
 import { ImgComponent } from '@ui/components/img/img.component';
 import { GlobalService } from '@common/global-service';
-import { DepartmentOutput } from '@common/back-gql/graphql';
+import { DepartmentOutput, UserOutput } from '@common/back-gql/graphql';
+import { Apollo } from 'apollo-angular';
+import { GET_USERS } from '../../graphql/users/users.query';
 
 interface CarouselOptions {
 	items: number;
@@ -69,9 +71,12 @@ export class ContactsTabsComponent implements OnInit, OnDestroy {
 	};
 	public userUrlImg: string = this.globalService.userImg;
 
+	private usersByDepartment: Record<number, UserOutput[]> = {};
+
 	constructor(
 		public globalService: GlobalService,
 		private sanitizer: DomSanitizer,
+		private apollo: Apollo,
 	) {
 		this.checkScreenSize();
 	}
@@ -88,6 +93,27 @@ export class ContactsTabsComponent implements OnInit, OnDestroy {
 			window.addEventListener('resize', this.checkScreenSize.bind(this));
 			this.carouselOptions();
 		}
+
+		// Загрузим список пользователей и сгруппируем по departmentId
+		this.apollo
+			.query<{ users: Array<UserOutput> }>({
+				query: GET_USERS,
+				variables: { filter: { showInContacts: true } },
+				fetchPolicy: 'cache-first',
+			})
+			.subscribe(({ data }) => {
+				const next: typeof this.usersByDepartment = {};
+				for (const u of data?.users ?? []) {
+					const deptId: number | null =
+						(u?.departmentId as number | null) ??
+						(u?.department?.id != null ? Number(u.department.id) : null);
+					if (deptId == null) continue;
+					if (u?.showInListManager === false) continue;
+					next[deptId] = next[deptId] || [];
+					next[deptId].push(u);
+				}
+				this.usersByDepartment = next;
+			});
 	}
 
 	ngOnDestroy() {
@@ -155,12 +181,21 @@ export class ContactsTabsComponent implements OnInit, OnDestroy {
 	};
 
 	get tabsData() {
-		return (
+		const items =
 			this.data?.map(partner => ({
 				...partner,
 				title: partner.title || partner.shortName || 'Без названия',
-				users: [], // Пока оставим пустой массив, так как в типе Partner нет поля users
-			})) || []
+				users: this.usersByDepartment[partner.id] || [],
+			})) || [];
+		return items.sort((a, b) =>
+			String(a.title ?? '')
+				.trim()
+				.toLocaleLowerCase('ru-RU')
+				.localeCompare(
+					String(b.title ?? '')
+						.trim()
+						.toLocaleLowerCase('ru-RU'),
+				),
 		);
 	}
 }

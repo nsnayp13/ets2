@@ -5,18 +5,18 @@
 	</div>
 	<div class="cart-item-actions">
 		<div class="cart-item-actions-inner">
-      <button
-			class="cart-item-btn"
-			[class.active]="isActiveBasket()"
-			title="Выбрать"
-			(click)="onSelect()"
-		>
-			<i class="fa fa-check"></i>
-		</button>
-		<button class="cart-item-btn" title="Редактировать"><i class="fa fa-pen"></i></button>
-    @if (!isActiveBasket()) {
-      <button class="cart-item-btn" title="Удалить"><i class="fa fa-trash"></i></button>
-    }
-    </div>
+			<button
+				class="cart-item-btn"
+				[class.active]="isActiveBasket()"
+				title="Выбрать"
+				(click)="onSelect()"
+			>
+				<i class="fa fa-check"></i>
+			</button>
+			<button class="cart-item-btn" title="Редактировать"><i class="fa fa-pen"></i></button>
+			@if (!isActiveBasket()) {
+				<button class="cart-item-btn" title="Удалить"><i class="fa fa-trash"></i></button>
+			}
+		</div>
 	</div>
 </div>

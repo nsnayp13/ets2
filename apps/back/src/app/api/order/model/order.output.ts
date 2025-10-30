@@ -1,5 +1,5 @@
 import { OrderID } from '@ets/service';
-import { Field, Int, ObjectType } from '@nestjs/graphql';
+import { Field, Float, Int, ObjectType } from '@nestjs/graphql';
 
 /**
  * Order Output
@@ -24,4 +24,7 @@ export class OrderOutput {
 
 	@Field(() => Int)
 	accountId!: number;
+
+	@Field(() => Float, { nullable: true })
+	sum?: number;
 }

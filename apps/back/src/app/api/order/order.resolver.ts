@@ -1,4 +1,4 @@
-import { Query, Resolver, Args, Mutation, ResolveField, Parent } from '@nestjs/graphql';
+import { Query, Resolver, Args, Mutation, ResolveField, Parent, Float } from '@nestjs/graphql';
 import {
 	AccountEntity,
 	BasketService,
@@ -175,6 +175,19 @@ export class OrderResolver {
 	async items(@Parent() parent: OrderOutput): Promise<ItemOutput[]> {
 		const entities = await this.orderItemsLoader.byOrder().load(parent.id);
 		return (entities ?? []).map(e => this.itemOutputMapper.entityToOutput(e));
+	}
+
+	/**
+	 * ResolveField: sum
+	 *
+	 * Использует уже существующий DataLoader позиций заказа, чтобы переиспользовать кэш
+	 * и не делать второй запрос, если поле items тоже запрошено.
+	 */
+	@ResolveField(() => Float, { name: 'sum', nullable: true })
+	async sum(@Parent() parent: OrderOutput): Promise<number | null> {
+		const items = await this.orderItemsLoader.byOrder().load(parent.id);
+		if (!items || items.length === 0) return 0;
+		return items.reduce((acc, it) => acc + (it.price ?? 0) * (it.qty ?? 0), 0);
 	}
 
 	@ResolveField(() => AccountOutput, { nullable: true })

@@ -895,6 +895,7 @@ export type OrderOutput = {
   dateCreate?: Maybe<Scalars['DateTime']['output']>;
   id: Scalars['Int']['output'];
   items: Array<ItemOutput>;
+  sum?: Maybe<Scalars['Float']['output']>;
   uuid: Scalars['String']['output'];
 };
 

@@ -6,6 +6,7 @@ import { Queue } from 'bullmq';
 import { BULL_QUEUES, BITRIX_JOBS } from '@ets/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ClientResponsibleMonthHistoryService, UserEntity } from '@ets/service';
+import { CallEntity } from '@ets/service';
 
 @Injectable()
 export class CronService {
@@ -88,6 +89,55 @@ export class CronService {
 			);
 		} catch (error) {
 			this.logger.error('Error in syncBitrixUsers:', error);
+		}
+	}
+
+	@Cron(CronExpression.EVERY_10_MINUTES)
+	@CreateRequestContext()
+	async attachClientsToRecentCalls() {
+		try {
+			this.logger.log('Starting attachClientsToRecentCalls...');
+
+			const sixMonthsAgo = new Date();
+			sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+
+			// Получаем callId и clientId через один SQL с группировкой
+			const rows: Array<{ callId: string; clientId: number | null }> = await this.em
+				.getConnection()
+				.execute(
+					`select
+						c.id as "callId",
+						cdcp.company_department_id as "clientId"
+					from cstmr.calls c
+					left join cstmr.contact_person_phone cpp on cpp.phone_number = c.phone_number
+					left join cstmr.company_department_contact_person cdcp on cdcp.contact_person_id = cpp.contact_person_id
+					where c.company_department_id is null
+					  and c.dc >= ?
+					  and c.phone_number is not null
+					  and cdcp.company_department_id is not null and cpp.phone_number is not null
+					group by c.id, cdcp.company_department_id`,
+					[sixMonthsAgo],
+				);
+
+			if (!rows.length) {
+				this.logger.log('No calls found for processing');
+				return;
+			}
+
+			let updated = 0;
+			for (const row of rows) {
+				if (!row.clientId) continue;
+				await this.em.nativeUpdate(
+					CallEntity,
+					{ id: row.callId },
+					{ client: row.clientId as unknown as any },
+				);
+				updated += 1;
+			}
+
+			this.logger.log(`attachClientsToRecentCalls completed. Updated: ${updated}`);
+		} catch (error) {
+			this.logger.error('Error in attachClientsToRecentCalls:', error);
 		}
 	}
 }

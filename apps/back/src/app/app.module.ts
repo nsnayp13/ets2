@@ -101,6 +101,7 @@ import { HitResolver, HitOutputMapper } from './api/hit';
 import { HitItemStatusDataLoader } from './api/hit/loaders/hit-item-status.loader';
 import { HitOfferResolver, HitOfferOutputMapper } from './api/hit-offer';
 import { ItemResolver, ItemOutputMapper } from './api/item';
+import { CallResolver, CallOutputMapper } from './api/call';
 
 @Module({
 	imports: [
@@ -290,6 +291,8 @@ import { ItemResolver, ItemOutputMapper } from './api/item';
 		HitOfferOutputMapper,
 		ItemResolver,
 		ItemOutputMapper,
+		CallResolver,
+		CallOutputMapper,
 	],
 })
 export class AppModule implements NestModule {

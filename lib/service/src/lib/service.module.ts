@@ -64,12 +64,12 @@ import { UserTableFilterService } from './user-table-filter/user-table-filter.se
 
 import { DataPreloaderService } from './graphql/data-preloader.service';
 import { EnvConfigModule } from '@ets/config';
-import { CallService } from './call/call.service';
 import { LeadService } from './client/lead/lead.service';
 import { ClientStatService } from './client/stat/client-stat.service';
 import { OdataBuilderServiceKA, OdataBuilderServiceALFA } from './odata/odata-builder.service';
 import { OneSDocumentStreamService } from './odata/one-s-document-stream.service';
 import { HitOfferService } from './hit-offer';
+import { CallService } from './call';
 
 @Module({
 	imports: [

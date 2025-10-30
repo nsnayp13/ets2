@@ -1,0 +1,62 @@
+import { Query, Resolver, Args, ResolveField, Parent } from '@nestjs/graphql';
+import { CallRepository, CallService, ClientEntity, UserEntity } from '@ets/service';
+import { CallOutput } from './model/call.output';
+import { CallFilterInput } from './model/call-filter.input';
+import { CallOutputMapper } from './mappers/call-output.mapper';
+import { FKDataLoader } from '../loaders/universal.loader';
+import { UserOutput } from '../users/model/user.output';
+import { UserOutputMapper } from '../users/mappers/user-output.mapper';
+import { ClientOutput } from '../client/model/client.output';
+import { ClientOutputMapper } from '../client/mappers/client-output.mapper';
+
+/**
+ * Call Resolver - Резолвер для работы с Call
+ *
+ * @description GraphQL резолвер для управления Call. Следует архитектурным принципам:
+ * - Output модель не содержит связей, только простые данные
+ * - ResolveField всегда Parent имеет тип основной модели Output
+ * - ResolveField всегда запрашивает даталоадер, который ищет entity, и обязательно мапит их в другой Output
+ * - Все функции должны быть типизированы
+ * - Все Input должны иметь валидаторы и иметь соответствующий тип в lib/service
+ */
+@Resolver(() => CallOutput)
+export class CallResolver {
+	constructor(
+		private readonly callService: CallService,
+		private readonly callRepo: CallRepository,
+		private readonly callOutputMapper: CallOutputMapper,
+		private readonly fkDataLoader: FKDataLoader,
+		private readonly userOutputMapper: UserOutputMapper,
+		private readonly clientOutputMapper: ClientOutputMapper,
+	) {}
+
+	/**
+	 * Получение списка Call с фильтрацией
+	 *
+	 * @param filter - Опциональный фильтр типа CallFilterInput
+	 * @returns Promise<CallOutput[]> - Массив Output моделей
+	 */
+	@Query(() => [CallOutput])
+	async calls(
+		@Args('filter', { type: () => CallFilterInput, nullable: true }) filter?: CallFilterInput,
+	): Promise<CallOutput[]> {
+		const entities = await this.callRepo.filter(filter);
+		return entities.map(entity => this.callOutputMapper.entityToOutput(entity));
+	}
+
+	@ResolveField(() => UserOutput, { nullable: true })
+	async user(@Parent() parent: CallOutput): Promise<UserOutput | null> {
+		if (!parent.userId) return null;
+		const loader = this.fkDataLoader.create<UserEntity>(UserEntity);
+		const entity = await loader.load(parent.userId as any);
+		return entity ? this.userOutputMapper.entityToOutput(entity) : null;
+	}
+
+	@ResolveField(() => ClientOutput, { nullable: true })
+	async client(@Parent() parent: CallOutput): Promise<ClientOutput | null> {
+		if (!parent.clientId) return null;
+		const loader = this.fkDataLoader.create<ClientEntity>(ClientEntity);
+		const entity = await loader.load(parent.clientId as any);
+		return entity ? this.clientOutputMapper.entityToOutput(entity) : null;
+	}
+}

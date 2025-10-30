@@ -125,6 +125,32 @@ type BrandOutput {
   treated: Boolean!
 }
 
+input CallFilterInput {
+  """Filter by Client IDs"""
+  clientIds: [Int!]
+
+  """Filter by Call IDs"""
+  ids: [Int!]
+
+  """Filter by User IDs"""
+  userIds: [Int!]
+}
+
+type CallOutput {
+  client: ClientOutput
+  clientId: Int
+  dateCreate: DateTime
+  duration: Int
+  ext: Int
+  id: Int!
+  incoming: Boolean
+  linkRecord: String
+  name: String
+  phoneNumber: String
+  user: UserOutput
+  userId: Int
+}
+
 type CallProviderOutput {
   id: Int!
   name: String
@@ -988,6 +1014,7 @@ type Query {
   baskets: [BasketModel!]!
   callProvider(id: Int!): CallProviderOutput
   callProviders: [CallProviderOutput!]!
+  calls(filter: CallFilterInput): [CallOutput!]!
   catalogLevelIdsByProductId(productId: String!): [Int!]!
   catalogLevels(ids: [Int!], limit: Int, productId: String): [CatalogLevelOutput!]!
   catalogProducts(catalogLevelId: Int!): [CatalogProductOutput!]!

@@ -1,0 +1,30 @@
+import { IDString } from '../base-types';
+import { UserID } from '../user/user.interface';
+import { ClientID } from '../client/client.interface';
+
+export type CallID = IDString;
+
+/**
+ * Тип для создания Call
+ * Используется в Service и имплементируется в GraphQL Input
+ */
+export type CallCreateType = {
+	name?: string | null;
+	// TODO: Добавьте поля для создания
+};
+
+/**
+ * Тип для обновления Call
+ * Используется в Service и имплементируется в GraphQL Input
+ */
+export type CallUpdateType = Partial<CallCreateType> & { id: CallID };
+
+/**
+ * Тип для фильтрации Call
+ * Используется в Repository и имплементируется в GraphQL Input
+ */
+export type CallFilterType = {
+	ids?: CallID[];
+	userIds?: UserID[];
+	clientIds?: ClientID[];
+};

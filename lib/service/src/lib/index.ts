@@ -336,3 +336,4 @@ export * from './department/department-map/department-map.repository';
 
 export * from './hit-offer';
 export * from './item';
+export * from './call';

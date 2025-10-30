@@ -1,7 +1,30 @@
 import { EntityRepository } from '@mikro-orm/postgresql';
 import { CallEntity } from './call.entity';
+import { CallFilterType } from './call.types';
 
 export class CallRepository extends EntityRepository<CallEntity> {
+	/**
+	 * Фильтрация звонков
+	 *
+	 * @param filter - CallFilterType с опциональными полями ids, userIds, clientIds
+	 */
+	async filter(filter?: CallFilterType): Promise<CallEntity[]> {
+		const where: any = {};
+
+		if (filter?.ids?.length) {
+			where.id = { $in: filter.ids };
+		}
+
+		if (filter?.userIds?.length) {
+			where.user = { id: { $in: filter.userIds } };
+		}
+
+		if (filter?.clientIds?.length) {
+			where.client = { id: { $in: filter.clientIds } };
+		}
+
+		return this.find(where);
+	}
 	/**
 	 * Поиск звонка по ID
 	 *

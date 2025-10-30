@@ -1,4 +1,4 @@
-import { Query, Resolver, Args, ResolveField, Parent } from '@nestjs/graphql';
+import { Query, Resolver, Args, ResolveField, Parent, Mutation } from '@nestjs/graphql';
 import { CallRepository, CallService, ClientEntity, UserEntity } from '@ets/service';
 import { CallOutput } from './model/call.output';
 import { CallFilterInput } from './model/call-filter.input';
@@ -8,6 +8,7 @@ import { UserOutput } from '../users/model/user.output';
 import { UserOutputMapper } from '../users/mappers/user-output.mapper';
 import { ClientOutput } from '../client/model/client.output';
 import { ClientOutputMapper } from '../client/mappers/client-output.mapper';
+import { CallUpdateInput } from './model/call-update.input';
 
 /**
  * Call Resolver - Резолвер для работы с Call
@@ -58,5 +59,20 @@ export class CallResolver {
 		const loader = this.fkDataLoader.create<ClientEntity>(ClientEntity);
 		const entity = await loader.load(parent.clientId as any);
 		return entity ? this.clientOutputMapper.entityToOutput(entity) : null;
+	}
+
+	@Mutation(() => CallOutput)
+	async callUpdate(
+		@Args('input', { type: () => CallUpdateInput }) input: CallUpdateInput,
+	): Promise<CallOutput> {
+		const entity = await this.callRepo.findById(input.id);
+		if (!entity) {
+			throw new Error(`Call with id ${input.id} not found`);
+		}
+
+		entity.transcribe = input.transcribe ?? null;
+		await this.callRepo.getEntityManager().persistAndFlush(entity);
+
+		return this.callOutputMapper.entityToOutput(entity);
 	}
 }

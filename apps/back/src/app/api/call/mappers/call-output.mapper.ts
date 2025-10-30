@@ -29,6 +29,7 @@ export class CallOutputMapper {
 		output.incoming = entity.incoming ?? null;
 		output.phoneNumber = entity.phoneNumber ?? null;
 		output.ext = entity.ext ?? null;
+		output.transcribe = entity.transcribe ?? null;
 
 		return output;
 	}

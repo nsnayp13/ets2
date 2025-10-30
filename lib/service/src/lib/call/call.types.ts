@@ -10,6 +10,7 @@ export type CallID = IDString;
  */
 export type CallCreateType = {
 	name?: string | null;
+	transcribe?: string | null;
 	// TODO: Добавьте поля для создания
 };
 

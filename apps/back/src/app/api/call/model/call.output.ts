@@ -1,5 +1,5 @@
 import { CallID } from '@ets/service';
-import { Field, Int, ObjectType } from '@nestjs/graphql';
+import { Field, Int, ObjectType, ID } from '@nestjs/graphql';
 
 /**
  * Call Output
@@ -10,7 +10,7 @@ import { Field, Int, ObjectType } from '@nestjs/graphql';
  */
 @ObjectType()
 export class CallOutput {
-	@Field(() => Int)
+	@Field(() => ID)
 	id: CallID;
 
 	@Field({ nullable: true })
@@ -39,4 +39,7 @@ export class CallOutput {
 
 	@Field(() => Int, { nullable: true })
 	ext?: number | null;
+
+	@Field({ nullable: true })
+	transcribe?: string | null;
 }

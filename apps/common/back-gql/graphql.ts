@@ -160,11 +160,12 @@ export type CallOutput = {
   dateCreate?: Maybe<Scalars['DateTime']['output']>;
   duration?: Maybe<Scalars['Int']['output']>;
   ext?: Maybe<Scalars['Int']['output']>;
-  id: Scalars['Int']['output'];
+  id: Scalars['ID']['output'];
   incoming?: Maybe<Scalars['Boolean']['output']>;
   linkRecord?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
   phoneNumber?: Maybe<Scalars['String']['output']>;
+  transcribe?: Maybe<Scalars['String']['output']>;
   user?: Maybe<UserOutput>;
   userId?: Maybe<Scalars['Int']['output']>;
 };
@@ -173,6 +174,11 @@ export type CallProviderOutput = {
   __typename?: 'CallProviderOutput';
   id: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
+};
+
+export type CallUpdateInput = {
+  id: Scalars['ID']['input'];
+  transcribe?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type CatalogLevelOutput = {
@@ -633,6 +639,7 @@ export type Mutation = {
   basketAddItem: ItemModel;
   basketRemoveItem: Scalars['Boolean']['output'];
   basketUpdateItem: ItemModel;
+  callUpdate: CallOutput;
   createBasket: BasketModel;
   createPricelist: PriceListOutput;
   createPricelistIn1C: PriceListOutput;
@@ -680,6 +687,11 @@ export type MutationBasketUpdateItemArgs = {
   itemId: Scalars['Float']['input'];
   price: Scalars['Float']['input'];
   qty: Scalars['Float']['input'];
+};
+
+
+export type MutationCallUpdateArgs = {
+  input: CallUpdateInput;
 };
 
 

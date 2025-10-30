@@ -1,13 +1,40 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { TabsComponent } from '@ui/components/tabs/tabs.component';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
-import { TextComponent } from '@ui/components/typography/text/text.component';
+import { CardComponent } from '@ui/components/card/card.component';
+import { HrComponent } from '@ui/components/hr/hr.component';
 
 @Component({
 	selector: 'ets-loyalty-page',
-	imports: [CommonModule, HeadlineComponent, TextComponent],
+	imports: [CommonModule, TabsComponent, HeadlineComponent, CardComponent, HrComponent],
 	templateUrl: './loyalty-page.component.html',
 	styleUrl: './loyalty-page.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LoyaltyPageComponent {}
+export class LoyaltyPageComponent {
+	// Мок-данные для lib-tabs
+	tabsData = [
+		{
+			title: 'Одежда',
+			content:
+				'Добро пожаловать в программу лояльности. Здесь краткая сводка по вашим бонусам.',
+		},
+		{
+			title: 'Спецодежда',
+			content: 'Здесь отображается история операций: начисления и списания бонусов.',
+		},
+		{
+			title: 'Аксессуары',
+			content: 'Подробные условия участия и правила использования бонусных Аксессуары.',
+		},
+		{
+			title: 'Инструмент',
+			content: 'Подробные условия участия и правила использования Инструмент.',
+		},
+		{
+			title: 'Все сувениры',
+			content: 'Подробные условия участия и правила использования Все сувениры.',
+		},
+	];
+}

@@ -4,10 +4,11 @@ import { CartComponent } from '../../../components/cart/cart.component';
 import { SidebarComponent } from '@ui/components/sidebar/sidebar.component';
 import { OfferItemComponent } from '../../../shared/components/offers-list/item/offer-item.component';
 import { CartPageFacade } from './cart-page.facade';
+import { TextComponent } from '@ui/components/typography/text/text.component';
 
 @Component({
 	selector: 'ets-cart-page',
-	imports: [CommonModule, CartComponent, SidebarComponent, OfferItemComponent],
+	imports: [CommonModule, CartComponent, SidebarComponent, OfferItemComponent, TextComponent],
 	templateUrl: './cart-page.component.html',
 	styleUrl: './cart-page.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

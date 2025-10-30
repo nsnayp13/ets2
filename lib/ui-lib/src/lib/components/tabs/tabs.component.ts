@@ -32,6 +32,11 @@ export class TabsComponent implements AfterViewInit, OnDestroy {
 	@Input() destroyOnChange = false;
 	@Input() height?: string; // Максимальная высота контейнера
 	@Input() maxWidth?: string; // Максимальная ширина полоски табов
+	// Новые опции отображения
+	@Input() orientation: 'horizontal' | 'vertical' = 'horizontal';
+	@Input() underline = true; // подчеркивание пунктов табов
+	@Input() tabsWidthPercent: number = 30; // для вертикального режима
+	@Input() contentWidthPercent: number = 70; // для вертикального режима
 	@Output() tabChange = new EventEmitter<any>();
 
 	activeTabIndex = 0;

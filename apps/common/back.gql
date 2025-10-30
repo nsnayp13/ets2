@@ -132,6 +132,20 @@ input CallFilterInput {
   """Filter by Call IDs"""
   ids: [Int!]
 
+  """Filter by dateCreate period [from, to]"""
+  period: [DateTime!]
+
+  """Filter by User IDs"""
+  userIds: [Int!]
+}
+
+input CallFilterInputClientCtx {
+  """Filter by Call IDs"""
+  ids: [Int!]
+
+  """Filter by dateCreate period [from, to]"""
+  period: [DateTime!]
+
   """Filter by User IDs"""
   userIds: [Int!]
 }
@@ -234,6 +248,7 @@ type ClientModel {
 type ClientOutput {
   accountFirstDateCreate: DateTime
   accounts(filter: AccountFilterInputClientCtx): [AccountOutput!]
+  calls(filter: CallFilterInputClientCtx): [CallOutput!]
   clientStatDay(filter: ClientStatFilterInput!): ClientStatDayOutput
   company: CompanyOutput
   companyId: Int!

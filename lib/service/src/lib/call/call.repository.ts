@@ -23,6 +23,17 @@ export class CallRepository extends EntityRepository<CallEntity> {
 			where.client = { id: { $in: filter.clientIds } };
 		}
 
+		if (filter?.period && filter.period.length === 2) {
+			const [from, to] = filter.period;
+			if (from && to) {
+				where.dateCreate = { $gte: from, $lte: to };
+			} else if (from) {
+				where.dateCreate = { $gte: from };
+			} else if (to) {
+				where.dateCreate = { $lte: to };
+			}
+		}
+
 		return this.find(where);
 	}
 	/**

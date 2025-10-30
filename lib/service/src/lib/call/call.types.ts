@@ -27,4 +27,5 @@ export type CallFilterType = {
 	ids?: CallID[];
 	userIds?: UserID[];
 	clientIds?: ClientID[];
+	period?: [Date, Date];
 };

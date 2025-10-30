@@ -132,6 +132,42 @@ export type BrandOutput = {
   treated: Scalars['Boolean']['output'];
 };
 
+export type CallFilterInput = {
+  /** Filter by Client IDs */
+  clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Call IDs */
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by dateCreate period [from, to] */
+  period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Filter by User IDs */
+  userIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+export type CallFilterInputClientCtx = {
+  /** Filter by Call IDs */
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by dateCreate period [from, to] */
+  period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Filter by User IDs */
+  userIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+export type CallOutput = {
+  __typename?: 'CallOutput';
+  client?: Maybe<ClientOutput>;
+  clientId?: Maybe<Scalars['Int']['output']>;
+  dateCreate?: Maybe<Scalars['DateTime']['output']>;
+  duration?: Maybe<Scalars['Int']['output']>;
+  ext?: Maybe<Scalars['Int']['output']>;
+  id: Scalars['Int']['output'];
+  incoming?: Maybe<Scalars['Boolean']['output']>;
+  linkRecord?: Maybe<Scalars['String']['output']>;
+  name?: Maybe<Scalars['String']['output']>;
+  phoneNumber?: Maybe<Scalars['String']['output']>;
+  user?: Maybe<UserOutput>;
+  userId?: Maybe<Scalars['Int']['output']>;
+};
+
 export type CallProviderOutput = {
   __typename?: 'CallProviderOutput';
   id: Scalars['Int']['output'];
@@ -218,6 +254,7 @@ export type ClientOutput = {
   __typename?: 'ClientOutput';
   accountFirstDateCreate?: Maybe<Scalars['DateTime']['output']>;
   accounts?: Maybe<Array<AccountOutput>>;
+  calls?: Maybe<Array<CallOutput>>;
   clientStatDay?: Maybe<ClientStatDayOutput>;
   company?: Maybe<CompanyOutput>;
   companyId: Scalars['Int']['output'];
@@ -236,6 +273,11 @@ export type ClientOutput = {
 
 export type ClientOutputAccountsArgs = {
   filter?: InputMaybe<AccountFilterInputClientCtx>;
+};
+
+
+export type ClientOutputCallsArgs = {
+  filter?: InputMaybe<CallFilterInputClientCtx>;
 };
 
 
@@ -500,7 +542,7 @@ export type ItemModel = {
 export type ItemOutput = {
   __typename?: 'ItemOutput';
   account?: Maybe<AccountOutput>;
-  accountId: Scalars['Int']['output'];
+  accountId?: Maybe<Scalars['Int']['output']>;
   avia?: Maybe<Scalars['Boolean']['output']>;
   basketId?: Maybe<Scalars['Int']['output']>;
   dateCreate?: Maybe<Scalars['DateTime']['output']>;
@@ -508,7 +550,7 @@ export type ItemOutput = {
   hitId?: Maybe<Scalars['BigInt']['output']>;
   id: Scalars['BigInt']['output'];
   offer?: Maybe<OfferOutput>;
-  offerId: Scalars['BigInt']['output'];
+  offerId?: Maybe<Scalars['BigInt']['output']>;
   orderId?: Maybe<Scalars['Int']['output']>;
   price: Scalars['Float']['output'];
   qty?: Maybe<Scalars['Float']['output']>;
@@ -1106,6 +1148,7 @@ export type Query = {
   baskets: Array<BasketModel>;
   callProvider?: Maybe<CallProviderOutput>;
   callProviders: Array<CallProviderOutput>;
+  calls: Array<CallOutput>;
   catalogLevelIdsByProductId: Array<Scalars['Int']['output']>;
   catalogLevels: Array<CatalogLevelOutput>;
   catalogProducts: Array<CatalogProductOutput>;
@@ -1188,6 +1231,11 @@ export type QueryBasketArgs = {
 
 export type QueryCallProviderArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type QueryCallsArgs = {
+  filter?: InputMaybe<CallFilterInput>;
 };
 
 

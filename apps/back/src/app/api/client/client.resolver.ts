@@ -15,6 +15,10 @@ import { AccountOutputMapper } from '../accounts/mappers/account-output.mapper';
 import { ContractorOutputMapper } from '../contractor/mappers/contractor-output.mapper';
 import { UserOutputMapper } from '../users/mappers/user-output.mapper';
 import { ClientOutputMapper } from './mappers/client-output.mapper';
+import { CallOutput } from '../call/model/call.output';
+import { CallOutputMapper } from '../call/mappers/call-output.mapper';
+import { CallDataLoader } from '../call/loaders/call.loader';
+import { CallFilterInputClientCtx } from '../call/model/call-filter.input';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
 import { DepartmentOutput } from '../department/department.output';
@@ -57,6 +61,8 @@ export class ClientResolver {
 		private readonly clientAccountFirstDateDataLoader: ClientAccountFirstDateDataLoader,
 		private readonly clientHasAccountEnabledDataLoader: ClientHasAccountEnabledDataLoader,
 		private readonly clientMeetingLastDateDataLoader: ClientMeetingLastDateDataLoader,
+		private readonly callDataLoader: CallDataLoader,
+		private readonly callOutputMapper: CallOutputMapper,
 	) {}
 
 	/**
@@ -238,6 +244,25 @@ export class ClientResolver {
 			.load({ clientId: client.id, filter });
 
 		return accountEntities.map(entity => this.accountOutputMapper.entityToOutput(entity));
+	}
+
+	/**
+	 * Разрешение связи со звонками клиента
+	 *
+	 * @description ResolveField для получения связанных звонков клиента. Использует специализированный
+	 * DataLoader с контекстным фильтром без поля clientIds.
+	 */
+	@ResolveField(() => [CallOutput], { nullable: true })
+	async calls(
+		@Parent() client: ClientOutput,
+		@Args('filter', { type: () => CallFilterInputClientCtx, nullable: true })
+		filter?: CallFilterInputClientCtx,
+	): Promise<CallOutput[]> {
+		const callEntities = await this.callDataLoader
+			.callsByClient()
+			.load({ clientId: client.id, filter });
+
+		return callEntities.map(entity => this.callOutputMapper.entityToOutput(entity));
 	}
 
 	/**

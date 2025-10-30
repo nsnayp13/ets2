@@ -102,6 +102,7 @@ import { HitItemStatusDataLoader } from './api/hit/loaders/hit-item-status.loade
 import { HitOfferResolver, HitOfferOutputMapper } from './api/hit-offer';
 import { ItemResolver, ItemOutputMapper } from './api/item';
 import { CallResolver, CallOutputMapper } from './api/call';
+import { CallDataLoader } from './api/call/loaders/call.loader';
 
 @Module({
 	imports: [
@@ -266,6 +267,7 @@ import { CallResolver, CallOutputMapper } from './api/call';
 		ClientHasAccountEnabledDataLoader,
 		CompanyDataLoader,
 		AccountDataLoader,
+		CallDataLoader,
 		ContractorDataLoader,
 		ClientOutputMapper,
 		ClientStatDayOutputMapper,

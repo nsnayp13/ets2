@@ -1,6 +1,7 @@
 import { CallFilterType, CallID } from '@ets/service';
-import { InputType, Field, Int } from '@nestjs/graphql';
-import { IsNumber, IsOptional, IsArray } from 'class-validator';
+import { InputType, Field, Int, OmitType } from '@nestjs/graphql';
+import { IsNumber, IsOptional, IsArray, IsDate } from 'class-validator';
+import { Type } from 'class-transformer';
 
 /**
  * Call Filter Input
@@ -29,4 +30,20 @@ export class CallFilterInput implements CallFilterType {
 	@IsArray()
 	@IsNumber({}, { each: true })
 	clientIds?: number[];
+
+	@Field(() => [Date], { nullable: true, description: 'Filter by dateCreate period [from, to]' })
+	@IsOptional()
+	@IsArray()
+	@Type(() => Date)
+	@IsDate({ each: true })
+	period?: [Date, Date];
 }
+
+/**
+ * Call Filter Input Client Context
+ *
+ * @description Контекстная версия фильтра для ResolveField клиента.
+ * Исключает поле clientIds, так как клиент известен из @Parent().
+ */
+@InputType()
+export class CallFilterInputClientCtx extends OmitType(CallFilterInput, ['clientIds'] as const) {}

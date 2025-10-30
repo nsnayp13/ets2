@@ -10,4 +10,5 @@ export type ItemFilterType = {
 	ids?: ItemID[];
 	clientIds?: number[];
 	isInOrder?: boolean;
+	orderIds?: number[];
 };

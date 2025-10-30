@@ -16,7 +16,6 @@ import { RealizationResolver } from './api/realization/realization.resolver';
 import { DepartmentResolver } from './api/department/department.resolver';
 import { SectionResolver } from './api/section/section.resolver';
 import { UserResolver } from './api/users/user.resolver';
-import { OrderResolver } from './api/orders/order.resolver';
 import { ProductCalculatedResolver } from './api/product-calculated/product-calculated.resolver';
 import { SessionResolver } from './api/sessions/session.resolver';
 import { ProfileResolver } from './api/profile/profile.resolver';
@@ -103,6 +102,14 @@ import { HitOfferResolver, HitOfferOutputMapper } from './api/hit-offer';
 import { ItemResolver, ItemOutputMapper } from './api/item';
 import { CallResolver, CallOutputMapper } from './api/call';
 import { CallDataLoader } from './api/call/loaders/call.loader';
+import {
+	OrderResolver,
+	OrderOutputMapper,
+	OrderItemsDataLoader,
+	OrderByAccountDataLoader,
+	OrderByCompanyDataLoader,
+	OrderByClientDataLoader,
+} from './api/order';
 
 @Module({
 	imports: [
@@ -295,6 +302,11 @@ import { CallDataLoader } from './api/call/loaders/call.loader';
 		ItemOutputMapper,
 		CallResolver,
 		CallOutputMapper,
+		OrderOutputMapper,
+		OrderItemsDataLoader,
+		OrderByAccountDataLoader,
+		OrderByCompanyDataLoader,
+		OrderByClientDataLoader,
 	],
 })
 export class AppModule implements NestModule {

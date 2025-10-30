@@ -1,6 +1,9 @@
 import { Query, Resolver, Args, ResolveField, Parent } from '@nestjs/graphql';
 import { ClientRepository, UserEntity, DepartmentEntity, CompanyEntity } from '@ets/service';
 import { ClientOutput } from './model/client.output';
+import { OrderOutput } from '../order/model/order.output';
+import { OrderOutputMapper } from '../order/mappers/order-output.mapper';
+import { OrderByClientDataLoader } from '../order/loaders/order-by-client.loader';
 import { ClientFilterInput } from './model/client-filter.input';
 import { AccountFilterInputClientCtx } from '../accounts/model/account-filter.input';
 import { CompanyOutput } from '../company/model/company.output';
@@ -63,6 +66,8 @@ export class ClientResolver {
 		private readonly clientMeetingLastDateDataLoader: ClientMeetingLastDateDataLoader,
 		private readonly callDataLoader: CallDataLoader,
 		private readonly callOutputMapper: CallOutputMapper,
+		private readonly orderByClientLoader: OrderByClientDataLoader,
+		private readonly orderOutputMapper: OrderOutputMapper,
 	) {}
 
 	/**
@@ -493,5 +498,15 @@ export class ClientResolver {
 		}
 
 		return null;
+	}
+
+	/**
+	 * Разрешение связи с заказами клиента
+	 * Загрузка заказов по companyId клиента через DataLoader с батчингом.
+	 */
+	@ResolveField(() => [OrderOutput], { nullable: true })
+	async orders(@Parent() client: ClientOutput): Promise<OrderOutput[]> {
+		const entities = await this.orderByClientLoader.byClient().load(client.id);
+		return (entities ?? []).map(e => this.orderOutputMapper.entityToOutput(e));
 	}
 }

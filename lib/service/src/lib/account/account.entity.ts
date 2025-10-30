@@ -1,10 +1,19 @@
-import { Entity, PrimaryKey, Property, OneToOne, ManyToOne } from '@mikro-orm/core';
+import {
+	Entity,
+	PrimaryKey,
+	Property,
+	OneToOne,
+	ManyToOne,
+	OneToMany,
+	Collection,
+} from '@mikro-orm/core';
 import { ClientAccountEntity } from '../entity/client-account.entity';
 import { ClientEntity } from '../entity/client.entity';
 import { DepartmentEntity } from '../department/department.entity';
 import { ContractorEntity } from '../entity/contractor.entity';
 import { AccountRepository } from './account.repository';
 import { CompanyEntity } from '../entity/company.entity';
+import { OrderEntity } from '../order/order.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'customer', repository: () => AccountRepository })
 export class AccountEntity {
@@ -205,4 +214,8 @@ export class AccountEntity {
 	// Контрагент по умолчанию для аккаунта
 	@ManyToOne(() => ContractorEntity, { nullable: true, fieldName: 'default_requisite_id' })
 	contractorDefault?: ContractorEntity;
+
+	// Связь: заказы аккаунта
+	@OneToMany(() => OrderEntity, order => order.account)
+	orders = new Collection<OrderEntity>(this);
 }

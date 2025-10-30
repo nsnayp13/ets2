@@ -70,6 +70,7 @@ export type AccountOutput = {
   id: Scalars['Int']['output'];
   maxHitCount?: Maybe<Scalars['Int']['output']>;
   minOrderSum?: Maybe<Scalars['Int']['output']>;
+  orders: Array<OrderOutput>;
   phone?: Maybe<Scalars['Int']['output']>;
 };
 
@@ -264,6 +265,7 @@ export type ClientOutput = {
   id: Scalars['Int']['output'];
   isHasAccountEnabled: Scalars['Boolean']['output'];
   meetingLastDateCreate?: Maybe<Scalars['DateTime']['output']>;
+  orders?: Maybe<Array<OrderOutput>>;
   pontentialLabel?: Maybe<Scalars['String']['output']>;
   potential?: Maybe<Scalars['Int']['output']>;
   responsible?: Maybe<UserOutput>;
@@ -863,6 +865,15 @@ export type OrderDto = {
   sumWirksam: Scalars['Float']['output'];
 };
 
+export type OrderFilterInput = {
+  /** Filter by Account IDs */
+  accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Company IDs */
+  companyIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Order IDs */
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
 export type OrderItem = {
   __typename?: 'OrderItem';
   brand?: Maybe<Scalars['String']['output']>;
@@ -874,6 +885,17 @@ export type OrderItem = {
   priceId?: Maybe<Scalars['Float']['output']>;
   productId?: Maybe<Scalars['Float']['output']>;
   qty?: Maybe<Scalars['Float']['output']>;
+};
+
+export type OrderOutput = {
+  __typename?: 'OrderOutput';
+  account?: Maybe<AccountOutput>;
+  accountId: Scalars['Int']['output'];
+  comment?: Maybe<Scalars['String']['output']>;
+  dateCreate?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['Int']['output'];
+  items: Array<ItemOutput>;
+  uuid: Scalars['String']['output'];
 };
 
 export type PartNumberSearchInput = {
@@ -1172,7 +1194,8 @@ export type Query = {
   offer?: Maybe<OfferOutput>;
   offers: Array<OfferOutput>;
   offersCalculated: Array<OfferCalculated>;
-  orders: Array<Order>;
+  orders: Array<OrderOutput>;
+  ordersAccountCtx: Array<Order>;
   /** Get price list uploads with optional filtering */
   priceListUploads: Array<PriceListUploadOutput>;
   pricelist?: Maybe<PriceListOutput>;
@@ -1337,6 +1360,11 @@ export type QueryOffersCalculatedArgs = {
   pricelistIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   productId: Scalars['Float']['input'];
   productIdOnly?: InputMaybe<Scalars['Float']['input']>;
+};
+
+
+export type QueryOrdersArgs = {
+  filter?: InputMaybe<OrderFilterInput>;
 };
 
 

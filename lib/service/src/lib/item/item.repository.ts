@@ -38,6 +38,11 @@ export class ItemRepository extends EntityRepository<ItemEntity> {
 			}
 		}
 
+		// Фильтр по списку заказов
+		if (filter.orderIds && filter.orderIds.length > 0) {
+			q.order = { ...(q.order as object), id: { $in: filter.orderIds } } as any;
+		}
+
 		return this.find(q);
 	}
 }

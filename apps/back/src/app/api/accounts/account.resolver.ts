@@ -18,6 +18,9 @@ import { DepartmentOutputMapper } from '../department/department-output.mapper';
 import { ContractorOutputMapper } from '../contractor/mappers/contractor-output.mapper';
 import { CompanyOutputMapper } from '../company/mappers/company-output.mapper';
 import { DepartmentEntity } from '@ets/service';
+import { OrderByAccountDataLoader } from '../order/loaders/order-by-account.loader';
+import { OrderOutput } from '../order/model/order.output';
+import { OrderOutputMapper } from '../order/mappers/order-output.mapper';
 
 @Resolver(() => AccountOutput)
 @UseGuards(AuthGuard)
@@ -33,6 +36,8 @@ export class AccountResolver {
 		private readonly departmentOutputMapper: DepartmentOutputMapper,
 		private readonly contractorOutputMapper: ContractorOutputMapper,
 		private readonly companyOutputMapper: CompanyOutputMapper,
+		private readonly orderByAccountLoader: OrderByAccountDataLoader,
+		private readonly orderOutputMapper: OrderOutputMapper,
 	) {}
 
 	@Query(() => [AccountOutput])
@@ -90,5 +95,11 @@ export class AccountResolver {
 		}
 		const companyEntity = await this.companyDataLoader.company().load(companyId);
 		return companyEntity ? this.companyOutputMapper.entityToOutput(companyEntity) : null;
+	}
+
+	@ResolveField(() => [OrderOutput])
+	async orders(@Parent() account: AccountOutput): Promise<OrderOutput[]> {
+		const entities = await this.orderByAccountLoader.byAccount().load(account.id);
+		return (entities ?? []).map(e => this.orderOutputMapper.entityToOutput(e));
 	}
 }

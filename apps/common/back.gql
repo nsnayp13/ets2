@@ -57,6 +57,7 @@ type AccountOutput {
   id: Int!
   maxHitCount: Int
   minOrderSum: Int
+  orders: [OrderOutput!]!
   phone: Int
 }
 
@@ -258,6 +259,7 @@ type ClientOutput {
   id: Int!
   isHasAccountEnabled: Boolean!
   meetingLastDateCreate: DateTime
+  orders: [OrderOutput!]
   pontentialLabel: String
   potential: Int
   responsible: UserOutput
@@ -762,6 +764,17 @@ type OrderDto {
   sumWirksam: Float!
 }
 
+input OrderFilterInput {
+  """Filter by Account IDs"""
+  accountIds: [Int!]
+
+  """Filter by Company IDs"""
+  companyIds: [Int!]
+
+  """Filter by Order IDs"""
+  ids: [Int!]
+}
+
 type OrderItem {
   brand: String
   id: Int!
@@ -772,6 +785,16 @@ type OrderItem {
   priceId: Float
   productId: Float
   qty: Float
+}
+
+type OrderOutput {
+  account: AccountOutput
+  accountId: Int!
+  comment: String
+  dateCreate: DateTime
+  id: Int!
+  items: [ItemOutput!]!
+  uuid: String!
 }
 
 input PartNumberSearchInput {
@@ -1055,7 +1078,8 @@ type Query {
   offer(id: Int!): OfferOutput
   offers(filter: OfferFilterInput): [OfferOutput!]!
   offersCalculated(basketId: Float, hitId: Float!, inStock: Boolean, pricelistIds: [Float!], productId: Float!, productIdOnly: Float): [OfferCalculated!]!
-  orders: [Order!]!
+  orders(filter: OrderFilterInput): [OrderOutput!]!
+  ordersAccountCtx: [Order!]!
 
   """Get price list uploads with optional filtering"""
   priceListUploads(filter: PriceListUploadFilterInput): [PriceListUploadOutput!]!

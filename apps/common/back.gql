@@ -453,6 +453,19 @@ type HitOutput {
   userId: Int
 }
 
+input ItemFilterInput {
+  """Filter by Client IDs"""
+  clientIds: [Int!]
+
+  """Filter by Item IDs"""
+  ids: [Int!]
+
+  """
+  Filter by items in order (false: order is null, true: order is not null)
+  """
+  isInOrder: Boolean
+}
+
 type ItemModel {
   avia: Boolean
   dateCreate: DateTime
@@ -463,6 +476,23 @@ type ItemModel {
   productId: String
   quantity: Float!
   sum: Float
+}
+
+type ItemOutput {
+  account: AccountOutput
+  accountId: Int
+  avia: Boolean
+  basketId: Int
+  dateCreate: DateTime
+  hit: HitOutput
+  hitId: BigInt
+  id: BigInt!
+  offer: OfferOutput
+  offerId: BigInt
+  orderId: Int
+  price: Float!
+  qty: Float
+  statusId: Int
 }
 
 type Kit {
@@ -976,6 +1006,7 @@ type Query {
   hitOffer(id: Int!): HitOfferOutput
   hitOffers(filter: HitOfferFilterInput): [HitOfferOutput!]!
   hits(filter: HitFilterInput): [HitOutput!]!
+  items(filter: ItemFilterInput): [ItemOutput!]!
   kits(productId: Float!): [Kit!]!
   loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatDto!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!

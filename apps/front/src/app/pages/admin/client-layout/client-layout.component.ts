@@ -24,8 +24,15 @@ import { FormsModule } from '@angular/forms';
 import { DxDataGridExtendedComponent } from '../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
 import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
-import { GET_CLIENTS, UPDATE_CLIENT_POTENTIAL, GET_HITS, GET_HIT_OFFERS } from './client.graphql';
-import { ClientOutput, HitOutput, HitOfferOutput } from '@common/back-gql/graphql';
+import {
+	GET_CLIENTS,
+	UPDATE_CLIENT_POTENTIAL,
+	GET_HITS,
+	GET_HIT_OFFERS,
+	GET_ITEMS,
+} from './client.graphql';
+import { Period } from '@ets/types/ts';
+import { ClientOutput, HitOutput, HitOfferOutput, ItemOutput } from '@common/back-gql/graphql';
 import { CatalogTreeComponent } from '../../../shared/modules/catalog-tree/catalog-tree.component';
 import { CatalogFacade } from '../../../shared/facades/catalog.facade';
 import { CatalogProductsStore } from '../../../shared/signal-store/catalog-products.signal-store';
@@ -76,6 +83,14 @@ export class ClientLayoutComponent implements OnInit {
 	public hitOfferData$ = new BehaviorSubject<HitOfferOutput[]>([]);
 	public hitOfferLoading = new BehaviorSubject<boolean>(false);
 
+	// Данные items (корзина)
+	public itemData$ = new BehaviorSubject<ItemOutput[]>([]);
+	public itemLoading = new BehaviorSubject<boolean>(false);
+
+	// Данные items (заказы)
+	public orderItemData$ = new BehaviorSubject<ItemOutput[]>([]);
+	public orderItemLoading = new BehaviorSubject<boolean>(false);
+
 	// Выбранные клиенты
 	public selectedClientIds: number[] = [];
 	public selectedAccountIds: number[] = [];
@@ -88,6 +103,20 @@ export class ClientLayoutComponent implements OnInit {
 
 	// Выбранный период для клиентов (для статистики)
 	public selectedClientPeriod: [Date, Date] | null = null;
+
+	// Метки периодов для табов
+	public hitLabel = 'за период';
+	public basketLabel = 'за все время';
+	public orderLabel = 'за все время';
+
+	// Табы (лейблы будут синхронизироваться методом updateTabLabels)
+	public tabs = [
+		{ route: '0', label: `Пробои (${this.hitLabel})`, icon: 'fa fa-bullseye' },
+		{ route: '1', label: `Корзина (${this.basketLabel})`, icon: 'fa fa-shopping-cart' },
+		{ route: '2', label: `Заказы  (${this.orderLabel})`, icon: 'fa fa-shopping-bag' },
+	];
+
+	public Period = Period;
 
 	// Флаг для предотвращения множественных обновлений
 	private updatingPotentials = new Set<number>();
@@ -217,6 +246,7 @@ export class ClientLayoutComponent implements OnInit {
 
 	ngOnInit() {
 		this.loadClientData();
+		this.updateTabLabels();
 	}
 
 	// Загрузка данных пробоев
@@ -288,10 +318,82 @@ export class ClientLayoutComponent implements OnInit {
 			});
 	}
 
+	// Загрузка данных items (корзина)
+	private loadItemData(): Promise<void> {
+		// Если нет выбранных клиентов, очищаем данные
+		if (this.selectedClientIds.length === 0) {
+			this.itemData$.next([]);
+			this.itemLoading.next(false);
+			return Promise.resolve();
+		}
+
+		this.itemLoading.next(true);
+
+		return this.apollo
+			.query<{ items: ItemOutput[] }>({
+				query: GET_ITEMS,
+				variables: {
+					filter: {
+						clientIds: this.selectedClientIds,
+						isInOrder: false, // Только элементы корзины (не в заказе)
+					},
+				},
+				fetchPolicy: 'network-only',
+			})
+			.toPromise()
+			.then(result => {
+				const data = result?.data?.items || [];
+				this.itemData$.next(data);
+
+				this.itemLoading.next(false);
+				this.cdr.markForCheck();
+			})
+			.catch(_error => {
+				this.itemLoading.next(false);
+			});
+	}
+
+	// Загрузка данных items (заказы)
+	private loadOrderItemData(): Promise<void> {
+		// Если нет выбранных клиентов, очищаем данные
+		if (this.selectedClientIds.length === 0) {
+			this.orderItemData$.next([]);
+			this.orderItemLoading.next(false);
+			return Promise.resolve();
+		}
+
+		this.orderItemLoading.next(true);
+
+		return this.apollo
+			.query<{ items: ItemOutput[] }>({
+				query: GET_ITEMS,
+				variables: {
+					filter: {
+						clientIds: this.selectedClientIds,
+						isInOrder: true, // Только элементы заказов (в заказе)
+					},
+				},
+				fetchPolicy: 'network-only',
+			})
+			.toPromise()
+			.then(result => {
+				const data = result?.data?.items || [];
+				this.orderItemData$.next(data);
+
+				this.orderItemLoading.next(false);
+				this.cdr.markForCheck();
+			})
+			.catch(_error => {
+				this.orderItemLoading.next(false);
+			});
+	}
+
 	// Обработка выбора клиентов
 	onClientSelectionChange(selectedRows: ClientOutput[]): void {
 		this.selectedClientIds = selectedRows.map(client => client.id);
 		this.loadHitData();
+		this.loadItemData();
+		this.loadOrderItemData();
 	}
 
 	// Обработка выбора пробоев
@@ -304,6 +406,29 @@ export class ClientLayoutComponent implements OnInit {
 	onHitPeriodChange(period: [Date, Date] | null): void {
 		this.selectedHitPeriod = period;
 		this.loadHitData();
+	}
+
+	// Подписки на лейблы периодов из дочерних таблиц
+	onHitLabel(label: string): void {
+		this.hitLabel = label || 'за период';
+		this.updateTabLabels();
+	}
+
+	onItemLabel(label: string): void {
+		this.basketLabel = label || 'за все время';
+		this.updateTabLabels();
+	}
+
+	onOrderLabel(label: string): void {
+		this.orderLabel = label || 'за все время';
+		this.updateTabLabels();
+	}
+
+	private updateTabLabels(): void {
+		this.tabs[0].label = `Пробои (${this.hitLabel})`;
+		this.tabs[1].label = `Корзина (${this.basketLabel})`;
+		this.tabs[2].label = `Заказы  (${this.orderLabel})`;
+		this.cdr.markForCheck();
 	}
 
 	// Обработка изменения периода для клиентов
@@ -702,6 +827,225 @@ export class ClientLayoutComponent implements OnInit {
 			});
 
 			this.hitOfferData$.subscribe(data => {
+				event.detail.component.option('dataSource', data);
+			});
+		}, 0);
+	}
+
+	itemDgInstance(event: Any) {
+		setTimeout(() => {
+			event.detail.component.option({
+				summary: {
+					totalItems: [
+						{
+							column: 'id',
+							summaryType: 'count',
+							displayFormat: '{0}',
+							valueFormat: '#,###',
+						},
+					],
+				},
+				columns: [
+					{
+						caption: 'ID',
+						dataType: 'number',
+						dataField: 'id',
+					},
+					{
+						caption: 'Дата создания',
+						dataType: 'datetime',
+						dataField: 'dateCreate',
+					},
+					{
+						caption: 'Количество',
+						dataType: 'number',
+						dataField: 'qty',
+						format: '#,###.##',
+					},
+					{
+						caption: 'Цена',
+						dataType: 'number',
+						dataField: 'price',
+						format: '#,###.##',
+					},
+					{
+						caption: 'Авиа',
+						dataType: 'boolean',
+						dataField: 'avia',
+					},
+					{
+						caption: 'Статус ID',
+						dataType: 'number',
+						dataField: 'statusId',
+					},
+					{
+						caption: 'Аккаунт',
+						dataType: 'string',
+						dataField: 'account.email',
+					},
+					{
+						caption: 'Hit ID',
+						dataType: 'number',
+						dataField: 'hitId',
+					},
+					{
+						caption: 'Hit текст',
+						dataType: 'string',
+						dataField: 'hit.text',
+					},
+					{
+						caption: 'Продукт',
+						dataType: 'string',
+						dataField: 'offer.product.name',
+					},
+					{
+						caption: 'OEM',
+						dataType: 'string',
+						dataField: 'offer.product.oem',
+					},
+					{
+						caption: 'Бренд',
+						dataType: 'string',
+						dataField: 'offer.product.brand.name',
+					},
+					{
+						caption: 'Прайслист',
+						dataType: 'string',
+						dataField: 'offer.priceList.name',
+					},
+					{
+						caption: 'Остаток',
+						dataType: 'number',
+						dataField: 'offer.rest',
+					},
+					{
+						caption: 'Цена предложения',
+						dataType: 'number',
+						dataField: 'offer.price',
+						format: '#,###.##',
+					},
+				],
+
+				dataSource: this.itemData$.value,
+			});
+
+			this.itemData$.subscribe(data => {
+				event.detail.component.option('dataSource', data);
+			});
+		}, 0);
+	}
+
+	orderItemDgInstance(event: Any) {
+		setTimeout(() => {
+			event.detail.component.option({
+				summary: {
+					totalItems: [
+						{
+							column: 'id',
+							summaryType: 'count',
+							displayFormat: '{0}',
+							valueFormat: '#,###',
+						},
+					],
+				},
+				grouping: {
+					autoExpandAll: false,
+				},
+				sorting: {
+					mode: 'multiple',
+				},
+				columns: [
+					{
+						caption: 'ID',
+						dataType: 'number',
+						dataField: 'id',
+					},
+					{
+						caption: 'Order ID',
+						dataType: 'number',
+						dataField: 'orderId',
+						groupIndex: 0,
+						sortOrder: 'desc',
+					},
+					{
+						caption: 'Дата создания',
+						dataType: 'datetime',
+						dataField: 'dateCreate',
+					},
+					{
+						caption: 'Количество',
+						dataType: 'number',
+						dataField: 'qty',
+						format: '#,###.##',
+					},
+					{
+						caption: 'Цена',
+						dataType: 'number',
+						dataField: 'price',
+						format: '#,###.##',
+					},
+					{
+						caption: 'Авиа',
+						dataType: 'boolean',
+						dataField: 'avia',
+					},
+					{
+						caption: 'Статус ID',
+						dataType: 'number',
+						dataField: 'statusId',
+					},
+					{
+						caption: 'Аккаунт',
+						dataType: 'string',
+						dataField: 'account.email',
+					},
+					{
+						caption: 'Hit ID',
+						dataType: 'number',
+						dataField: 'hitId',
+					},
+					{
+						caption: 'Hit текст',
+						dataType: 'string',
+						dataField: 'hit.text',
+					},
+					{
+						caption: 'Продукт',
+						dataType: 'string',
+						dataField: 'offer.product.name',
+					},
+					{
+						caption: 'OEM',
+						dataType: 'string',
+						dataField: 'offer.product.oem',
+					},
+					{
+						caption: 'Бренд',
+						dataType: 'string',
+						dataField: 'offer.product.brand.name',
+					},
+					{
+						caption: 'Прайслист',
+						dataType: 'string',
+						dataField: 'offer.priceList.name',
+					},
+					{
+						caption: 'Остаток',
+						dataType: 'number',
+						dataField: 'offer.rest',
+					},
+					{
+						caption: 'Цена предложения',
+						dataType: 'number',
+						dataField: 'offer.price',
+						format: '#,###.##',
+					},
+				],
+
+				dataSource: this.orderItemData$.value,
+			});
+
+			this.orderItemData$.subscribe(data => {
 				event.detail.component.option('dataSource', data);
 			});
 		}, 0);

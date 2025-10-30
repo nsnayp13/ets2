@@ -100,6 +100,7 @@ import * as ENUMS from './enums';
 import { HitResolver, HitOutputMapper } from './api/hit';
 import { HitItemStatusDataLoader } from './api/hit/loaders/hit-item-status.loader';
 import { HitOfferResolver, HitOfferOutputMapper } from './api/hit-offer';
+import { ItemResolver, ItemOutputMapper } from './api/item';
 
 @Module({
 	imports: [
@@ -287,6 +288,8 @@ import { HitOfferResolver, HitOfferOutputMapper } from './api/hit-offer';
 		HitItemStatusDataLoader,
 		HitOfferResolver,
 		HitOfferOutputMapper,
+		ItemResolver,
+		ItemOutputMapper,
 	],
 })
 export class AppModule implements NestModule {

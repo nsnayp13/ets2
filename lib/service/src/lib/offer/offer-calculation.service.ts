@@ -7,7 +7,7 @@ import { AccountEntity } from '../account/account.entity';
 import { BasketEntity } from '../order/basket.entity';
 import { ProductPriceRepository } from '../product/price/product-price.repository';
 import { LoyaltyService } from '../loyalty/loyalty.service';
-import { ItemService } from '../order/item.service';
+import { ItemService } from '../item/item.service';
 import { DiscountBrandRepository } from '../entity/discount-brand.repository';
 import { DepartmentService } from '../department/department.service';
 import { BasketItemActualityService } from '../order/basket-item-actuality.service';

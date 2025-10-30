@@ -1,6 +1,6 @@
 import { Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property } from '@mikro-orm/core';
 import { AccountEntity } from '../account/account.entity';
-import { ItemEntity } from './item.entity';
+import { ItemEntity } from '../item/item.entity';
 import { OrderRepository } from './order.repository';
 
 @Entity({ schema: 'ordr', tableName: 'order', repository: () => OrderRepository })

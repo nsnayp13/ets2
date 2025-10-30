@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository } from '@mikro-orm/postgresql';
 import { ItemEntity } from './item.entity';
-import { BasketEntity } from './basket.entity';
+import { BasketEntity } from '../order/basket.entity';
 
 @Injectable()
 export class ItemService {

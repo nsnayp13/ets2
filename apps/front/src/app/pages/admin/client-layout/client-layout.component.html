@@ -56,9 +56,12 @@
 				style="display: flex; flex-direction: column; height: 100%"
 			>
 				<p-tablist style="overflow: visible !important; flex: 0 0 auto">
-					<p-tab value="0">Пробои</p-tab>
-					<p-tab value="1">Контрагенты</p-tab>
-					<p-tab value="2">Статистика</p-tab>
+					@for(tab of tabs; track tab.route){
+						<p-tab [value]="tab.route" >
+							<i [class]="tab.icon" class="mr-2"></i>
+							<span>{{ tab.label }}</span>
+						</p-tab>
+					}
 				</p-tablist>
 				<p-tabpanels
 					class="h-full"
@@ -81,6 +84,7 @@
 											[loading]="(hitLoading | async) ?? false"
 											(dgInstance)="hitDgInstance($event)"
 											(periodChange)="onHitPeriodChange($event)"
+											(periodLabel)="onHitLabel($event)"
 										></ets-dx-data-grid-extended>
 									</div>
 								</div>
@@ -101,20 +105,33 @@
 						</p-splitter>
 					</p-tabpanel>
 					<p-tabpanel value="1">
-						<div class="p-4">
-							<h3 class="text-lg font-semibold mb-4">Контрагенты клиента</h3>
-							<p class="text-gray-600">
-								Здесь будет отображаться информация о контрагентах выбранного
-								клиента
-							</p>
+						<div class="h-full w-full flex flex-col">
+							<div class="h-full w-full">
+								<ets-dx-data-grid-extended
+									[tableName]="'item-table'"
+									[showCalendar]="false"
+									[showStateManager]="true"
+									[loading]="(itemLoading | async) ?? false"
+									[period]="Period.THIS_YEAR"
+									(periodLabel)="onItemLabel($event)"
+									(dgInstance)="itemDgInstance($event)"
+								></ets-dx-data-grid-extended>
+							</div>
 						</div>
 					</p-tabpanel>
 					<p-tabpanel value="2">
-						<div class="p-4">
-							<h3 class="text-lg font-semibold mb-4">Статистика клиента</h3>
-							<p class="text-gray-600">
-								Здесь будет отображаться статистика по выбранному клиенту
-							</p>
+						<div class="h-full w-full flex flex-col">
+							<div class="h-full w-full">
+								<ets-dx-data-grid-extended
+									[tableName]="'order-item-table'"
+									[showCalendar]="false"
+									[showStateManager]="true"
+									[loading]="(orderItemLoading | async) ?? false"
+									[period]="Period.THIS_YEAR"
+									(periodLabel)="onOrderLabel($event)"
+									(dgInstance)="orderItemDgInstance($event)"
+								></ets-dx-data-grid-extended>
+							</div>
 						</div>
 					</p-tabpanel>
 				</p-tabpanels>

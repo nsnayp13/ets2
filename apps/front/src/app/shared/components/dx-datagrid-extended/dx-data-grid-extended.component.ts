@@ -84,8 +84,8 @@ export class DxDataGridExtendedComponent implements OnInit {
 			this.loadStates();
 		}
 
-		// Инициализируем период по умолчанию
-		this.selectPeriod(Period.TODAY);
+		// Инициализируем период по умолчанию (если передан через @Input, то используем его)
+		this.selectPeriod(this.period ?? Period.TODAY);
 	}
 
 	// === INPUTS ===
@@ -98,6 +98,11 @@ export class DxDataGridExtendedComponent implements OnInit {
 		this.updateDxLoading(value);
 	}
 
+	/**
+	 * Подсказка периода: если задан, компонент при инициализации выставит этот период по умолчанию.
+	 */
+	@Input() period?: Period; // Предустановленная подсказка периода
+
 	@Input() set initialStateId(id: number | undefined) {
 		if (id && this.tableName) {
 			this.loadAndApplyState(id);
@@ -106,7 +111,15 @@ export class DxDataGridExtendedComponent implements OnInit {
 
 	// === OUTPUTS ===
 	@Output() dgInstance = new EventEmitter<CustomEvent>();
-	@Output() periodChange = new EventEmitter<[Date, Date] | null>(); // изменение периода
+	/**
+	 * Только для получения фактических дат периода (начало, конец)
+	 */
+	@Output() periodChange = new EventEmitter<[Date, Date] | null>(); // изменение периода (только даты)
+	/**
+	 * Текстовая метка периода: название предустановленного периода или форматированный диапазон дат
+	 * Например: "Сегодня" или "2 окт 2025 - 4 окт 2025" для кастомного диапазона
+	 */
+	@Output() periodLabel = new EventEmitter<string>();
 	@Output() stateChange = new EventEmitter<TableState | null>(); // изменение стейта
 
 	// === LOADING STATE ===
@@ -125,6 +138,8 @@ export class DxDataGridExtendedComponent implements OnInit {
 
 	// === CALENDAR STATE ===
 	calendarValue = signal<Date[] | null>(null);
+	// === LABEL STATE ===
+	periodLabelText = signal<string>('');
 
 	@ViewChild('customTemplate', { static: false }) customTemplate!: TemplateRef<Any>;
 	@ViewChild('popover', { static: false }) popover!: Popover;
@@ -165,6 +180,7 @@ export class DxDataGridExtendedComponent implements OnInit {
 
 		this.selectedDates.set([startDate, endDate]);
 		// Событие periodChange вызовется автоматически через effect
+		this.emitPeriodLabel();
 	}
 
 	/**
@@ -195,6 +211,7 @@ export class DxDataGridExtendedComponent implements OnInit {
 
 			this.selectedDates.set([startDate, endDate]);
 			// Событие periodChange вызовется автоматически через effect
+			this.emitPeriodLabel();
 		} else if (value.length === 1 && value[0]) {
 			// Выбрана только одна дата - создаем диапазон для одного дня
 			const startDate = new Date(value[0]);
@@ -205,6 +222,7 @@ export class DxDataGridExtendedComponent implements OnInit {
 
 			this.selectedDates.set([startDate, endDate]);
 			// Событие periodChange вызовется автоматически через effect
+			this.emitPeriodLabel();
 		}
 	}
 
@@ -383,6 +401,57 @@ export class DxDataGridExtendedComponent implements OnInit {
 		const periodEnum = typeof periodType === 'string' ? (periodType as Period) : periodType;
 		const option = this.periodOptions.find(opt => opt.type === periodEnum);
 		return option?.label || '';
+	}
+
+	/**
+	 * Эмитит текстовую метку периода
+	 */
+	private emitPeriodLabel(): void {
+		const type = this.selectedPeriodType();
+		if (type) {
+			const label = this.getPeriodLabel(type);
+			this.periodLabelText.set(label);
+			this.periodLabel.emit(label);
+			return;
+		}
+		const dates = this.selectedDates();
+		if (dates && dates[0] && dates[1]) {
+			const start = dates[0];
+			const end = dates[1];
+			const sameDay =
+				start.getFullYear() === end.getFullYear() &&
+				start.getMonth() === end.getMonth() &&
+				start.getDate() === end.getDate();
+			const label = sameDay
+				? this.formatDateRu(start)
+				: `${this.formatDateRu(start)} - ${this.formatDateRu(end)}`;
+			this.periodLabelText.set(label);
+			this.periodLabel.emit(label);
+			return;
+		}
+		this.periodLabelText.set('');
+		this.periodLabel.emit('');
+	}
+
+	private formatDateRu(date: Date): string {
+		const months = [
+			'янв',
+			'фев',
+			'мар',
+			'апр',
+			'май',
+			'июн',
+			'июл',
+			'авг',
+			'сен',
+			'окт',
+			'ноя',
+			'дек',
+		];
+		const d = date.getDate();
+		const m = months[date.getMonth()];
+		const y = date.getFullYear();
+		return `${d} ${m} ${y}`;
 	}
 
 	private generateUniqueId(): string {

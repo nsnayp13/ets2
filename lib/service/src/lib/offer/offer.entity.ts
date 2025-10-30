@@ -2,7 +2,7 @@ import { Entity, ManyToOne, PrimaryKey, Property, OneToMany } from '@mikro-orm/c
 import { PriceListEntity } from '../pricelist/price-list.entity';
 import { ProductEntity } from '../product/product.entity';
 import { Collection } from '@mikro-orm/core';
-import { ItemEntity } from '../order/item.entity';
+import { ItemEntity } from '../item/item.entity';
 import { HitOfferEntity } from '../hit-offer/hit-offer.entity';
 import { EntityRepositoryType } from '@mikro-orm/core';
 import { OfferRepository } from './offer.repository';

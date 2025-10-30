@@ -15,7 +15,7 @@ import { LoyaltyProductOrderEntity } from './loyalty-product-order.entity';
 import { LoyaltyProductEntity } from './loyalty-product.entity';
 import { DepartmentMapEntity } from '../department/department-map/department-map.entity';
 import { LoyaltyOrderStatInterface } from './loyalty.interface';
-import { ItemEntity } from '../order/item.entity';
+import { ItemEntity } from '../item/item.entity';
 
 @Injectable()
 export class LoyaltyService {

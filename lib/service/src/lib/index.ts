@@ -163,9 +163,9 @@ export * from './offer/offer.types';
 export * from './order/basket.entity';
 // export * from './order/basket.resolver';
 export * from './order/basket.service';
-export * from './order/item.entity';
-export * from './order/item-status.entity';
-export * from './order/item.service';
+export * from './item/item.entity';
+export * from './item/item-status.entity';
+export * from './item/item.service';
 // export * from './order/order.resolver';
 export * from './order/order.service';
 export * from './order/order.entity';
@@ -335,3 +335,4 @@ export * from './department/department.repository';
 export * from './department/department-map/department-map.repository';
 
 export * from './hit-offer';
+export * from './item';

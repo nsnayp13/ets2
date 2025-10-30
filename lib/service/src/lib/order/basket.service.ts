@@ -5,12 +5,12 @@ import { Injectable } from '@nestjs/common';
 import { BasketEntity } from './basket.entity';
 import { AccountEntity } from '../account/account.entity';
 // Basket and Item models moved to apps/back, using interfaces instead
-import { ItemEntity } from './item.entity';
+import { ItemEntity } from '../item/item.entity';
 import { BasketInterface, ItemInterface } from './basket.interface';
 import { OfferCalculationService } from '../offer/offer-calculation.service';
 import { OfferEntity } from '../offer/offer.entity';
 import { NotFoundException } from '@nestjs/common';
-import { ItemStatusEntity } from './item-status.entity';
+import { ItemStatusEntity } from '../item/item-status.entity';
 import { HitEntity } from '../hit/hit.entity';
 import { OfferCalculatedInterface } from '../offer/offer-calculated.interface';
 import { OfferFacade } from '../offer/offer.facade';

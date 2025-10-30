@@ -475,6 +475,15 @@ export type HitOutput = {
   userId?: Maybe<Scalars['Int']['output']>;
 };
 
+export type ItemFilterInput = {
+  /** Filter by Client IDs */
+  clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Item IDs */
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by items in order (false: order is null, true: order is not null) */
+  isInOrder?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
 export type ItemModel = {
   __typename?: 'ItemModel';
   avia?: Maybe<Scalars['Boolean']['output']>;
@@ -486,6 +495,24 @@ export type ItemModel = {
   productId?: Maybe<Scalars['String']['output']>;
   quantity: Scalars['Float']['output'];
   sum?: Maybe<Scalars['Float']['output']>;
+};
+
+export type ItemOutput = {
+  __typename?: 'ItemOutput';
+  account?: Maybe<AccountOutput>;
+  accountId: Scalars['Int']['output'];
+  avia?: Maybe<Scalars['Boolean']['output']>;
+  basketId?: Maybe<Scalars['Int']['output']>;
+  dateCreate?: Maybe<Scalars['DateTime']['output']>;
+  hit?: Maybe<HitOutput>;
+  hitId?: Maybe<Scalars['BigInt']['output']>;
+  id: Scalars['BigInt']['output'];
+  offer?: Maybe<OfferOutput>;
+  offerId: Scalars['BigInt']['output'];
+  orderId?: Maybe<Scalars['Int']['output']>;
+  price: Scalars['Float']['output'];
+  qty?: Maybe<Scalars['Float']['output']>;
+  statusId?: Maybe<Scalars['Int']['output']>;
 };
 
 export type Kit = {
@@ -1095,6 +1122,7 @@ export type Query = {
   hitOffer?: Maybe<HitOfferOutput>;
   hitOffers: Array<HitOfferOutput>;
   hits: Array<HitOutput>;
+  items: Array<ItemOutput>;
   kits: Array<Kit>;
   loyaltyReportOrderStat: Array<LoyaltyOrderStatDto>;
   loyaltyReportStat: Array<LoyaltyReportStatDto>;
@@ -1226,6 +1254,11 @@ export type QueryHitOffersArgs = {
 
 export type QueryHitsArgs = {
   filter?: InputMaybe<HitFilterInput>;
+};
+
+
+export type QueryItemsArgs = {
+  filter?: InputMaybe<ItemFilterInput>;
 };
 
 

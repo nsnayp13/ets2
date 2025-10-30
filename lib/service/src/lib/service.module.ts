@@ -38,7 +38,7 @@ import { ProductService } from './product/product.service';
 import { TaskService } from './task/task.service';
 import { WarehouseOrderService } from './alfa-avto/warehouse-order.service';
 import { OdataService } from './odata/odata.service';
-import { ItemService } from './order/item.service';
+import { ItemService } from './item/item.service';
 import { OutboxTaskService } from './outbox-task/outbox-task.service';
 
 // Query Builders

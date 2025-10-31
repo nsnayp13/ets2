@@ -32,24 +32,22 @@ export class OrderRepository extends EntityRepository<OrderEntity> {
 			q.account = { id: { $in: filter.accountIds } } as any;
 		}
 
-		// Фильтр по Company IDs (через account -> clientAccount -> client -> company)
+		// Фильтры по Client IDs и Company IDs (через account -> clientAccount -> client)
+		// Объединяем условия, чтобы они работали вместе при одновременном использовании
+		const clientFilter: any = {};
+		if (filter.clientIds && filter.clientIds.length > 0) {
+			clientFilter.id = { $in: filter.clientIds };
+		}
 		if (filter.companyIds && filter.companyIds.length > 0) {
-			q.account = {
-				...(q.account as object),
-				clientAccount: {
-					client: {
-						company: { id: { $in: filter.companyIds } },
-					},
-				},
-			} as any;
+			clientFilter.company = { id: { $in: filter.companyIds } };
 		}
 
-		// Фильтр по Client IDs (через account -> clientAccount -> client)
-		if (filter.clientIds && filter.clientIds.length > 0) {
+		// Применяем фильтр по client, если задан хотя бы один из критериев
+		if (Object.keys(clientFilter).length > 0) {
 			q.account = {
 				...(q.account as object),
 				clientAccount: {
-					client: { id: { $in: filter.clientIds } },
+					client: clientFilter,
 				},
 			} as any;
 		}

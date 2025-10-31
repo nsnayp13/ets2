@@ -31,6 +31,7 @@ export class ClientOutputMapper {
 		output.companyId = entity.company.id;
 		output.departmentId = entity.department.id;
 		output.responsibleId = entity.responsible.id;
+		output.createdAt = entity.createdAt;
 
 		return output;
 	}

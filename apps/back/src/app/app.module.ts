@@ -96,7 +96,7 @@ import { Bitrix24Module } from './api/integrations/bitrix24.module';
 
 //Регистрируем все ENUM для регистрации в gql
 import * as ENUMS from './enums';
-import { HitResolver, HitOutputMapper } from './api/hit';
+import { HitResolver, HitOutputMapper, HitSumDataLoader } from './api/hit';
 import { HitItemStatusDataLoader } from './api/hit/loaders/hit-item-status.loader';
 import { HitOfferResolver, HitOfferOutputMapper } from './api/hit-offer';
 import { ItemResolver, ItemOutputMapper } from './api/item';
@@ -296,6 +296,7 @@ import {
 		HitResolver,
 		HitOutputMapper,
 		HitItemStatusDataLoader,
+		HitSumDataLoader,
 		HitOfferResolver,
 		HitOfferOutputMapper,
 		ItemResolver,

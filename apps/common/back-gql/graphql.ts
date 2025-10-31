@@ -266,8 +266,10 @@ export type ClientOutput = {
   company?: Maybe<CompanyOutput>;
   companyId: Scalars['Int']['output'];
   contractors?: Maybe<Array<ContractorOutput>>;
+  createdAt: Scalars['DateTime']['output'];
   department?: Maybe<DepartmentOutput>;
   departmentId: Scalars['Int']['output'];
+  hitsSum: Scalars['Float']['output'];
   id: Scalars['Int']['output'];
   isHasAccountEnabled: Scalars['Boolean']['output'];
   meetingLastDateCreate?: Maybe<Scalars['DateTime']['output']>;
@@ -291,6 +293,11 @@ export type ClientOutputCallsArgs = {
 
 export type ClientOutputClientStatDayArgs = {
   filter: ClientStatFilterInput;
+};
+
+
+export type ClientOutputHitsSumArgs = {
+  filter?: InputMaybe<HitFilterInputClientCtx>;
 };
 
 export type ClientStatDayOutput = {
@@ -477,6 +484,21 @@ export type HitFilterInput = {
   clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by Hit IDs */
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by manager: true = user is not null, false = user is null */
+  isManager?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter by dateCreate period [from, to] */
+  period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Filter by Product IDs */
+  productIds?: InputMaybe<Array<Scalars['BigInt']['input']>>;
+};
+
+export type HitFilterInputClientCtx = {
+  /** Filter by Account IDs */
+  accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Hit IDs */
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by manager: true = user is not null, false = user is null */
+  isManager?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by dateCreate period [from, to] */
   period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
   /** Filter by Product IDs */
@@ -880,6 +902,8 @@ export type OrderDto = {
 export type OrderFilterInput = {
   /** Filter by Account IDs */
   accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Client IDs */
+  clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by Company IDs */
   companyIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by Order IDs */

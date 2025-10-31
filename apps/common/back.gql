@@ -260,8 +260,10 @@ type ClientOutput {
   company: CompanyOutput
   companyId: Int!
   contractors: [ContractorOutput!]
+  createdAt: DateTime!
   department: DepartmentOutput
   departmentId: Int!
+  hitsSum(filter: HitFilterInputClientCtx): Float!
   id: Int!
   isHasAccountEnabled: Boolean!
   meetingLastDateCreate: DateTime
@@ -452,6 +454,26 @@ input HitFilterInput {
 
   """Filter by Hit IDs"""
   ids: [Int!]
+
+  """Filter by manager: true = user is not null, false = user is null"""
+  isManager: Boolean
+
+  """Filter by dateCreate period [from, to]"""
+  period: [DateTime!]
+
+  """Filter by Product IDs"""
+  productIds: [BigInt!]
+}
+
+input HitFilterInputClientCtx {
+  """Filter by Account IDs"""
+  accountIds: [Int!]
+
+  """Filter by Hit IDs"""
+  ids: [Int!]
+
+  """Filter by manager: true = user is not null, false = user is null"""
+  isManager: Boolean
 
   """Filter by dateCreate period [from, to]"""
   period: [DateTime!]
@@ -774,6 +796,9 @@ type OrderDto {
 input OrderFilterInput {
   """Filter by Account IDs"""
   accountIds: [Int!]
+
+  """Filter by Client IDs"""
+  clientIds: [Int!]
 
   """Filter by Company IDs"""
   companyIds: [Int!]

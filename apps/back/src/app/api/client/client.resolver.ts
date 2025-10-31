@@ -33,6 +33,8 @@ import { ClientStatDayOutputMapper } from './mappers/client-stat-day-output.mapp
 import { ClientAccountFirstDateDataLoader } from './loaders/client-account-first-date.loader';
 import { ClientMeetingLastDateDataLoader } from './loaders/client-meeting-last-date.loader';
 import { ClientHasAccountEnabledDataLoader } from './loaders/client-has-account-enabled.loader';
+import { HitFilterInputClientCtx } from '../hit/model/hit-filter.input';
+import { HitSumDataLoader } from '../hit/loaders/hit-sum.loader';
 
 /**
  * Client Resolver - Резолвер для работы с клиентами
@@ -68,6 +70,7 @@ export class ClientResolver {
 		private readonly callOutputMapper: CallOutputMapper,
 		private readonly orderByClientLoader: OrderByClientDataLoader,
 		private readonly orderOutputMapper: OrderOutputMapper,
+		private readonly hitSumDataLoader: HitSumDataLoader,
 	) {}
 
 	/**
@@ -508,5 +511,35 @@ export class ClientResolver {
 	async orders(@Parent() client: ClientOutput): Promise<OrderOutput[]> {
 		const entities = await this.orderByClientLoader.byClient().load(client.id);
 		return (entities ?? []).map(e => this.orderOutputMapper.entityToOutput(e));
+	}
+
+	/**
+	 * Разрешение поля hitsSum - подсчет количества hits клиента по фильтру
+	 *
+	 * @description ResolveField для подсчета количества hits клиента с учетом фильтра.
+	 * Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Использует DataLoader для батчинга запросов и оптимизации производительности.
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @param filter - Опциональный фильтр типа HitFilterInputClientCtx для фильтрации hits
+	 * @returns Promise<number> - Количество hits для клиента
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     hitsSum(filter: { period: ["2024-01-01", "2024-12-31"] })
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => Number)
+	async hitsSum(
+		@Parent() client: ClientOutput,
+		@Args('filter', { type: () => HitFilterInputClientCtx, nullable: true })
+		filter?: HitFilterInputClientCtx,
+	): Promise<number> {
+		return this.hitSumDataLoader.sumByClient().load({ clientId: client.id, filter });
 	}
 }

@@ -1,6 +1,6 @@
 import { HitFilterType, HitID } from '@ets/service';
-import { InputType, Field, Int } from '@nestjs/graphql';
-import { IsNumber, IsOptional, IsArray, IsDate } from 'class-validator';
+import { InputType, Field, Int, OmitType } from '@nestjs/graphql';
+import { IsNumber, IsOptional, IsArray, IsDate, IsBoolean } from 'class-validator';
 import { Type } from 'class-transformer';
 import { BigIntScalar } from '../../../scalars/bigint.scalar';
 
@@ -44,4 +44,21 @@ export class HitFilterInput implements HitFilterType {
 	@Type(() => Date)
 	@IsDate({ each: true })
 	period?: [Date, Date];
+
+	@Field(() => Boolean, {
+		nullable: true,
+		description: 'Filter by manager: true = user is not null, false = user is null',
+	})
+	@IsOptional()
+	@IsBoolean()
+	isManager?: boolean;
 }
+
+/**
+ * Hit Filter Input Client Context
+ *
+ * @description Контекстная версия фильтра для ResolveField клиента.
+ * Исключает поле clientIds, так как клиент известен из @Parent().
+ */
+@InputType()
+export class HitFilterInputClientCtx extends OmitType(HitFilterInput, ['clientIds'] as const) {}

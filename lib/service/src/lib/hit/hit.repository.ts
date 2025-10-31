@@ -48,6 +48,15 @@ export class HitRepository extends EntityRepository<HitEntity> {
 			q.dateCreate = { $gte: from, $lte: to } as any;
 		}
 
+		// Фильтр по наличию менеджера (isManager)
+		if (filter.isManager !== undefined) {
+			if (filter.isManager === true) {
+				q.user = { $ne: null };
+			} else {
+				q.user = null;
+			}
+		}
+
 		return this.find(q);
 	}
 

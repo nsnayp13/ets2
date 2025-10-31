@@ -41,4 +41,7 @@ export class ClientOutput {
 
 	@Field(() => String, { nullable: true })
 	pontentialLabel?: string | null;
+
+	@Field(() => Date)
+	createdAt: Date;
 }

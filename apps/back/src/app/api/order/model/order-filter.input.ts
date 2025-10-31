@@ -29,4 +29,10 @@ export class OrderFilterInput implements OrderFilterType {
 	@IsArray()
 	@IsNumber({}, { each: true })
 	companyIds?: number[];
+
+	@Field(() => [Int], { nullable: true, description: 'Filter by Client IDs' })
+	@IsOptional()
+	@IsArray()
+	@IsNumber({}, { each: true })
+	clientIds?: number[];
 }

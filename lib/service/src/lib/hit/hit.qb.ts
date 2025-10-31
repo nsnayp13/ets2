@@ -44,6 +44,14 @@ export class HitQb {
 				where.dateCreate = { $gte: period[0], $lte: period[1] };
 			}
 		}
+		// Фильтр по наличию менеджера (isManager)
+		if (filter.isManager !== undefined) {
+			if (filter.isManager === true) {
+				where.user = { $ne: null };
+			} else {
+				where.user = null;
+			}
+		}
 		this.qb.where({ ...where });
 
 		return this;

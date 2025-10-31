@@ -16,5 +16,6 @@ export * from './model/hit-filter.input';
 // Mapper
 export * from './mappers/hit-output.mapper';
 
-// TODO: Добавьте экспорты DataLoaders здесь когда создадите
-// export * from './loaders/hit-something.loader';
+// DataLoaders
+export * from './loaders/hit-item-status.loader';
+export * from './loaders/hit-sum.loader';

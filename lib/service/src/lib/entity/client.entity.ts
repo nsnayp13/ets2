@@ -39,6 +39,14 @@ export class ClientEntity {
 	@Property({ columnType: 'int8', nullable: true })
 	potential: number | null;
 
+	@Property({
+		type: 'timestamptz',
+		nullable: false,
+		columnType: 'timestamptz(6)',
+		onCreate: () => new Date(),
+	})
+	createdAt: Date = new Date();
+
 	// Оставить OneToMany clientAccounts
 	@OneToMany(() => ClientAccountEntity, clientAccount => clientAccount.client)
 	clientAccounts = new Collection<ClientAccountEntity>(this);

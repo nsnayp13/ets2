@@ -9,4 +9,5 @@ export type HitFilterType = {
 	accountIds?: number[];
 	brandIds?: number[];
 	period?: [Date, Date] | Period;
+	isManager?: boolean;
 };

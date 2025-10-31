@@ -1,8 +1,8 @@
 import { Field, ObjectType, Int, Float } from '@nestjs/graphql';
 import { LoyaltyOrderStatInterface } from '@ets/service';
 import { LoyaltyProductParamDto } from './loyalty-product-param.dto';
-import { CompanyDto } from './company.dto';
-import { OrderDto } from './order.dto';
+import { CompanyDto } from '../../reports/dto/company.dto';
+import { OrderDto } from '../../reports/dto/order.dto';
 
 @ObjectType()
 export class LoyaltyOrderStatDto implements LoyaltyOrderStatInterface {

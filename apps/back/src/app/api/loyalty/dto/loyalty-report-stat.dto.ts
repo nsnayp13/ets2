@@ -1,7 +1,7 @@
 import { Field, ObjectType } from '@nestjs/graphql';
 import { LoyaltyReportStatInterface } from '@ets/service';
-import { StatObjectDto } from './stat-object.dto';
-import { StatRealIdsObjectDto } from './stat-real-ids-object.dto';
+import { StatObjectDto } from '../../reports/dto/stat-object.dto';
+import { StatRealIdsObjectDto } from '../../reports/dto/stat-real-ids-object.dto';
 
 @ObjectType()
 export class LoyaltyReportStatDto implements LoyaltyReportStatInterface {

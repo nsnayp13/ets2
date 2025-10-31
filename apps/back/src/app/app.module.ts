@@ -32,7 +32,8 @@ import { JwtConfigModule } from './jwt/jwt.config.module';
 import { JwtService } from './jwt/jwt.service';
 import { AppGateway } from './app.gateway';
 import { GraphQLContextInterceptor } from './graphql-context.interceptor';
-import { LoyaltyResolver } from './api/reports/loyalty.resolver';
+import { LoyaltyResolver } from './api/loyalty/loyalty.resolver';
+import { LoyaltyProductOutputMapper } from './api/loyalty/mappers/loyalty-product-output.mapper';
 import { WarehouseOrderResolver } from './api/warehouse/warehouse-order.resolver';
 import { RefundRequestResolver } from './api/refund-request/refund-request.resolver';
 import { ClientResolver } from './api/client/client.resolver';
@@ -57,7 +58,7 @@ import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 import { AuthController } from './api/auth/auth.controller';
 import { Ka1cController } from './api/integrations/ka1c.controller';
 import { ClientController } from './api/client/client.controller';
-import { LoyaltyController } from './api/reports/loyalty.controller';
+import { LoyaltyController } from './api/loyalty/loyalty.controller';
 import { EventController } from './api/integrations/event.controller';
 import { WorkTimeController } from './api/system/work-time.controller';
 import { TelegramController } from './api/integrations/telegram.controller';
@@ -242,6 +243,7 @@ import {
 		BasketResolver,
 		RealizationResolver,
 		LoyaltyResolver,
+		LoyaltyProductOutputMapper,
 		WarehouseOrderResolver,
 		AppGateway,
 		GraphQLContextInterceptor,

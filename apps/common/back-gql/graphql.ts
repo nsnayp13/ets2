@@ -620,11 +620,60 @@ export type LoyaltyOrderStatDto = {
   type: Scalars['Int']['output'];
 };
 
+export type LoyaltyProductImageOutput = {
+  __typename?: 'LoyaltyProductImageOutput';
+  blob?: Maybe<Scalars['String']['output']>;
+  extension?: Maybe<Scalars['String']['output']>;
+  id: Scalars['String']['output'];
+  name: Scalars['String']['output'];
+  path: Scalars['String']['output'];
+};
+
+export type LoyaltyProductOfferOutput = {
+  __typename?: 'LoyaltyProductOfferOutput';
+  departmentId: Scalars['Int']['output'];
+  id: Scalars['Int']['output'];
+  price: Scalars['Float']['output'];
+  qty: Scalars['Int']['output'];
+  srok: Scalars['Int']['output'];
+};
+
+export type LoyaltyProductOutput = {
+  __typename?: 'LoyaltyProductOutput';
+  basketProgram: Scalars['Boolean']['output'];
+  basketProgramMinSum?: Maybe<Scalars['Float']['output']>;
+  description?: Maybe<Scalars['String']['output']>;
+  enabled: Scalars['Boolean']['output'];
+  id: Scalars['String']['output'];
+  images: Array<LoyaltyProductImageOutput>;
+  name: Scalars['String']['output'];
+  onOrder?: Maybe<Scalars['Boolean']['output']>;
+  price: Scalars['Float']['output'];
+  products: Array<LoyaltyProductParamOutput>;
+  selfmade: Scalars['Boolean']['output'];
+  typeId?: Maybe<Scalars['Int']['output']>;
+};
+
 export type LoyaltyProductParamDto = {
   __typename?: 'LoyaltyProductParamDto';
   id: Scalars['String']['output'];
   name: Scalars['String']['output'];
   param?: Maybe<Scalars['String']['output']>;
+};
+
+export type LoyaltyProductParamOutput = {
+  __typename?: 'LoyaltyProductParamOutput';
+  brand: Scalars['String']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['String']['output'];
+  images: Array<LoyaltyProductImageOutput>;
+  max?: Maybe<Scalars['Float']['output']>;
+  name: Scalars['String']['output'];
+  oem: Scalars['String']['output'];
+  offers: Array<LoyaltyProductOfferOutput>;
+  param?: Maybe<Scalars['String']['output']>;
+  price: Scalars['Float']['output'];
+  productId: Scalars['String']['output'];
 };
 
 export type LoyaltyReportStatDto = {
@@ -1226,6 +1275,7 @@ export type Query = {
   hits: Array<HitOutput>;
   items: Array<ItemOutput>;
   kits: Array<Kit>;
+  loyaltyProductsAccountCtx: Array<LoyaltyProductOutput>;
   loyaltyReportOrderStat: Array<LoyaltyOrderStatDto>;
   loyaltyReportStat: Array<LoyaltyReportStatDto>;
   offer?: Maybe<OfferOutput>;

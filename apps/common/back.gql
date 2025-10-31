@@ -596,10 +596,55 @@ type LoyaltyOrderStatDto {
   type: Int!
 }
 
+type LoyaltyProductImageOutput {
+  blob: String
+  extension: String
+  id: String!
+  name: String!
+  path: String!
+}
+
+type LoyaltyProductOfferOutput {
+  departmentId: Int!
+  id: Int!
+  price: Float!
+  qty: Int!
+  srok: Int!
+}
+
+type LoyaltyProductOutput {
+  basketProgram: Boolean!
+  basketProgramMinSum: Float
+  description: String
+  enabled: Boolean!
+  id: String!
+  images: [LoyaltyProductImageOutput!]!
+  name: String!
+  onOrder: Boolean
+  price: Float!
+  products: [LoyaltyProductParamOutput!]!
+  selfmade: Boolean!
+  typeId: Int
+}
+
 type LoyaltyProductParamDto {
   id: String!
   name: String!
   param: String
+}
+
+type LoyaltyProductParamOutput {
+  brand: String!
+  description: String
+  id: String!
+  images: [LoyaltyProductImageOutput!]!
+  max: Float
+  name: String!
+  oem: String!
+  offers: [LoyaltyProductOfferOutput!]!
+  param: String
+  price: Float!
+  productId: String!
 }
 
 type LoyaltyReportStatDto {
@@ -1106,6 +1151,7 @@ type Query {
   hits(filter: HitFilterInput): [HitOutput!]!
   items(filter: ItemFilterInput): [ItemOutput!]!
   kits(productId: Float!): [Kit!]!
+  loyaltyProductsAccountCtx: [LoyaltyProductOutput!]!
   loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatDto!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!
   offer(id: Int!): OfferOutput

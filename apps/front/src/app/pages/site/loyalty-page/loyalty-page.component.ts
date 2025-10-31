@@ -4,10 +4,22 @@ import { TabsComponent } from '@ui/components/tabs/tabs.component';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { CardComponent } from '@ui/components/card/card.component';
 import { HrComponent } from '@ui/components/hr/hr.component';
+import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 
 @Component({
 	selector: 'ets-loyalty-page',
-	imports: [CommonModule, TabsComponent, HeadlineComponent, CardComponent, HrComponent],
+	imports: [
+		CommonModule,
+		TabsComponent,
+		HeadlineComponent,
+		CardComponent,
+		HrComponent,
+		Tabs,
+		TabList,
+		Tab,
+		TabPanels,
+		TabPanel,
+	],
 	templateUrl: './loyalty-page.component.html',
 	styleUrl: './loyalty-page.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

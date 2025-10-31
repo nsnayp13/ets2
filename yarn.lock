@@ -4081,6 +4081,7 @@ __metadata:
   resolution: "@ets/source@workspace:."
   dependencies:
     "@eslint/js": "npm:^9.8.0"
+    "@fancyapps/ui": "npm:^6.1.2"
     "@html-eslint/eslint-plugin": "npm:^0.33.0"
     "@html-eslint/parser": "npm:^0.33.0"
     "@nx/devkit": "npm:19.8.4"
@@ -4174,6 +4175,13 @@ __metadata:
     unzipper: "npm:0.10.14"
   languageName: unknown
   linkType: soft
+
+"@fancyapps/ui@npm:^6.1.2":
+  version: 6.1.2
+  resolution: "@fancyapps/ui@npm:6.1.2"
+  checksum: 10c0/c90e00a183bb7da885b3fc979836fcf23fdc3eecef7d0c945e2525ff41623098798d93be0c9b8ed23235f5877f12aff7a66546168fe9270a5ff881687cc47ab6
+  languageName: node
+  linkType: hard
 
 "@fastify/busboy@npm:^3.1.1":
   version: 3.2.0

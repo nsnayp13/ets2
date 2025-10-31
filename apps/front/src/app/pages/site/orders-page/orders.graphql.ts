@@ -2,7 +2,7 @@ import { gql } from 'apollo-angular';
 
 export const GET_ORDERS = gql`
 	query {
-		orders {
+		ordersAccountCtx {
 			id
 			sum
 			comment

@@ -25,9 +25,8 @@
 			"@ets/service": ["lib/service/src/index.ts"],
 			"@ets/shared": ["lib/shared/src/index.ts"],
 			"@ets/testmycomp": ["libs/testmycomp/src/index.ts"],
-			"@ets/types/ts": ["lib/types/src/lib/ts/index.ts"],
 			"@ets/types": ["lib/types/src/index.ts"],
-
+			"@ets/types/ts": ["lib/types/src/lib/ts/index.ts"],
 			"@form/*": ["apps/front/src/app/shared/form/*"],
 			"@src/*": ["apps/front/src/*"],
 			"@ui/*": ["lib/ui-lib/src/lib/*"]

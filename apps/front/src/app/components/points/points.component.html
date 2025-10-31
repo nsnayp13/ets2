@@ -1,0 +1,83 @@
+<lib-text class="flex justify-center items-center text-white bg-blue-500 mt-2 rounded-md py-2">
+	<span>У вас 0 баллов. Накопите баллы и забирайте подарки</span>
+</lib-text>
+
+<div class="flex justify-star gap-2 mt-2">
+	<lib-card>
+		<div class="flex items-start gap-2">
+			<div class="rounded-md w-[112px] overflow-hidden" *ngIf="galleryItems?.length">
+				<lib-swiper
+					[items]="galleryItems"
+					[itemTemplate]="imgTpl"
+					[centeredSlideContent]="false"
+					[customOptions]="{
+						slidesPerView: 1,
+						spaceBetween: 0,
+						centeredSlides: false,
+						loop: true,
+						autoplay: { delay: 3000, disableOnInteraction: false },
+						pagination: { clickable: true },
+					}"
+				></lib-swiper>
+
+				<ng-template #imgTpl let-img>
+					<div class="block w-[112px]">
+						<a class="block" [href]="img.src" data-fancybox="points-gallery">
+							<img
+								[src]="img.src"
+								alt="Фото"
+								class="block w-[112px] h-auto object-contain"
+							/>
+						</a>
+					</div>
+				</ng-template>
+			</div>
+
+			<div class="flex-1">
+				<div class="text-blue-900 font-semibold text-base leading-snug">
+					Паста очищающая
+				</div>
+				<div class="text-sm text-red-500 mt-1">еще 11 135 руб wirksam</div>
+			</div>
+		</div>
+	</lib-card>
+
+  <lib-card>
+		<div class="flex items-start gap-2">
+			<div class="rounded-md w-[112px] overflow-hidden" *ngIf="galleryItems?.length">
+				<lib-swiper
+					[items]="galleryItems"
+					[itemTemplate]="imgTpl"
+					[centeredSlideContent]="false"
+					[customOptions]="{
+						slidesPerView: 1,
+						spaceBetween: 0,
+						centeredSlides: false,
+						loop: true,
+						autoplay: { delay: 3000, disableOnInteraction: false },
+						pagination: { clickable: true },
+					}"
+				></lib-swiper>
+
+				<ng-template #imgTpl let-img>
+					<div class="block w-[112px]">
+						<a class="block" [href]="img.src" data-fancybox="points-gallery">
+							<img
+								[src]="img.src"
+								alt="Фото"
+								class="block w-[112px] h-auto object-contain"
+							/>
+						</a>
+					</div>
+				</ng-template>
+			</div>
+
+			<div class="flex-1">
+				<div class="text-blue-900 font-semibold text-base leading-snug">
+					Паста очищающая
+				</div>
+				<div class="text-sm text-red-500 mt-1">еще 11 135 руб wirksam</div>
+			</div>
+		</div>
+	</lib-card>
+</div>

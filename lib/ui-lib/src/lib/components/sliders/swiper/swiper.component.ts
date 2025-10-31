@@ -41,8 +41,18 @@ export class SwiperComponent implements AfterViewInit {
 		afterNextRender(() =>
 			setTimeout(() => {
 				register();
-				Object.assign(this.swiperRef?.nativeElement, this.customOptions);
-				this.swiper = this.swiperRef?.nativeElement.swiper;
+				if (this.swiperRef?.nativeElement) {
+					// Пробрасываем конфиг в web-component <swiper-container>
+					Object.assign(this.swiperRef.nativeElement, this.customOptions || {});
+					// Инициируем компонент, чтобы применились модули и опции (autoplay/pagination)
+					this.swiperRef.nativeElement.initialize?.();
+					// Получаем инстанс Swiper для дальнейших вызовов API
+					this.swiper = this.swiperRef.nativeElement.swiper;
+					// Явно запускаем autoplay, если он задан в конфиге
+					if (this.customOptions?.autoplay && this.swiper?.autoplay) {
+						this.swiper.autoplay.start();
+					}
+				}
 			}, 100),
 		);
 	}

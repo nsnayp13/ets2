@@ -74,6 +74,7 @@
 	],
 	"private": true,
 	"dependencies": {
+		"@fancyapps/ui": "^6.1.2",
 		"install": "^0.13.0",
 		"pm2": "^5.4.2"
 	},

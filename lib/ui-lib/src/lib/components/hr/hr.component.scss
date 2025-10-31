@@ -1,3 +1,7 @@
+:host {
+	@apply block;
+}
+
 .border {
 	@apply border-b border-red-900 relative;
 }

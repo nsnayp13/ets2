@@ -1,29 +1,78 @@
 <div class="tabs-container">
-	<!-- Заголовки табов с горизонтальным скроллом -->
-	<lib-custom-scroll [direction]="'horizontal'">
-		<div class="text-sm">
-			<ul class="flex border-b border-gray-200">
-				<li *ngFor="let item of data; let i = index; trackBy: trackByIndex" class="mr-1">
-					<button
-						(click)="setActiveTab(i)"
-						class="inline-block p-4 border-b-2 font-medium text-sm leading-tight uppercase tracking-wider"
-						[class]="activeTabIndex === i ? 'active-tab' : 'inactive-tab'"
+	<!-- Горизонтальный режим -->
+	<ng-container *ngIf="orientation === 'horizontal'">
+		<lib-custom-scroll [direction]="'horizontal'">
+			<div class="text-sm">
+				<ul class="flex" [ngClass]="underline ? 'border-b border-gray-200' : ''">
+					<li
+						*ngFor="let item of data; let i = index; trackBy: trackByIndex"
+						class="mr-1"
 					>
-						<ng-container
-							*ngTemplateOutlet="tabTemplate; context: { $implicit: item }"
-						></ng-container>
-					</button>
-				</li>
-			</ul>
-		</div>
-	</lib-custom-scroll>
+						<button
+							(click)="setActiveTab(i)"
+							class="inline-block p-2 font-medium text-sm leading-tight uppercase tracking-wider"
+							[ngClass]="[
+								activeTabIndex === i ? 'active-tab' : 'inactive-tab',
+								underline ? 'border-b-2' : '',
+							]"
+						>
+							<ng-container
+								*ngTemplateOutlet="tabTemplate; context: { $implicit: item }"
+							></ng-container>
+						</button>
+					</li>
+				</ul>
+			</div>
+		</lib-custom-scroll>
 
-	<!-- Контент табов с вертикальным скроллом -->
-	<lib-custom-scroll [maxHeight]="height || 'none'" [direction]="'vertical'">
-		<ng-container *ngIf="data?.length && data[activeTabIndex]">
-			<ng-container
-				*ngTemplateOutlet="tabContentTemplate; context: { $implicit: data[activeTabIndex] }"
-			></ng-container>
-		</ng-container>
-	</lib-custom-scroll>
+		<lib-custom-scroll [maxHeight]="height || 'none'" [direction]="'vertical'">
+			<ng-container *ngIf="data?.length && data[activeTabIndex]">
+				<ng-container
+					*ngTemplateOutlet="
+						tabContentTemplate;
+						context: { $implicit: data[activeTabIndex] }
+					"
+				></ng-container>
+			</ng-container>
+		</lib-custom-scroll>
+	</ng-container>
+
+	<!-- Вертикальный режим: слева табы, справа контент -->
+	<div *ngIf="orientation === 'vertical'" class="flex w-full">
+		<div class="pr-2" [style.width.%]="tabsWidthPercent">
+			<div class="text-sm">
+				<ul class="flex flex-col" [ngClass]="underline ? 'border-r border-gray-200' : ''">
+					<li
+						*ngFor="let item of data; let i = index; trackBy: trackByIndex"
+						class="mb-1"
+					>
+						<button
+							(click)="setActiveTab(i)"
+							class="block w-full text-left p-1 font-medium text-sm leading-tight uppercase tracking-wider"
+							[ngClass]="[
+								activeTabIndex === i ? 'active-tab' : 'inactive-tab',
+								underline ? 'border-r-2' : '',
+							]"
+						>
+							<ng-container
+								*ngTemplateOutlet="tabTemplate; context: { $implicit: item }"
+							></ng-container>
+						</button>
+					</li>
+				</ul>
+			</div>
+		</div>
+		<div class="pl-2" [style.width.%]="contentWidthPercent">
+			<lib-custom-scroll [maxHeight]="height || 'none'" [direction]="'vertical'">
+				<ng-container *ngIf="data?.length && data[activeTabIndex]">
+					<ng-container
+						*ngTemplateOutlet="
+							tabContentTemplate;
+							context: { $implicit: data[activeTabIndex] }
+						"
+					></ng-container>
+				</ng-container>
+			</lib-custom-scroll>
+		</div>
+	</div>
 </div>

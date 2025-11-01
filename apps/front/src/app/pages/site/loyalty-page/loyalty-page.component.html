@@ -3,7 +3,11 @@
 <div class="container">
 	<p-tabs value="0">
 		<div class="flex gap-4 justify-between items-center bg-red-500 rounded-t-md text-white">
-			<p-tablist class="custom-tabs">
+			<p-tablist
+				class="custom-tabs"
+				[style.--p-tabs-tab-padding]="'0.25rem 1.25rem'"
+				[style.--p-tabs-active-bar-background]="'#0D0D0D'"
+			>
 				<p-tab value="0">Каталог</p-tab>
 				<p-tab value="1">История операций</p-tab>
 			</p-tablist>
@@ -20,7 +24,7 @@
 				<!-- <div class="content bg-blue-700 rounded-md mt-2 pt-4 pb-2 px-6"> -->
 				<lib-tabs
 					[data]="tabsData"
-          [activeIndex]="4"
+					[activeIndex]="4"
 					[orientation]="'vertical'"
 					[contentWidthPercent]="80"
 					[underline]="false"
@@ -81,20 +85,21 @@
 			<p-tabpanel value="1">
 				<div class="md:flex justify-between">
 					<div class="w-4/5">
-            Вы можете получить бонусные баллы за каждый новый заказ! Баллы начисляются за
-					оплаченные реализации через 14 календарных дней с момента отгрузки. При выборе
-					запчасти в нашем каталоге рядом с актуальной стоимостью товара отображается
-					кол-во баллов, которые начисляться Вам после проведенной реализации.
-          </div>
-          <div class="md:mt-0 mt-4">
-            <span>Начислится баллов: </span>
-            <span>0</span>
-          </div>
-        </div>
+						Вы можете получить бонусные баллы за каждый новый заказ! Баллы начисляются
+						за оплаченные реализации через 14 календарных дней с момента отгрузки. При
+						выборе запчасти в нашем каталоге рядом с актуальной стоимостью товара
+						отображается кол-во баллов, которые начисляться Вам после проведенной
+						реализации.
+					</div>
+					<div class="md:mt-0 mt-4">
+						<span>Начислится баллов:</span>
+						<span>0</span>
+					</div>
+				</div>
 
-        <div>
-          <lib-headline [level]="'h3'">ИСТОРИЯ ОПЕРАЦИЙ</lib-headline>
-        </div>
+				<div>
+					<lib-headline [level]="'h3'">ИСТОРИЯ ОПЕРАЦИЙ</lib-headline>
+				</div>
 			</p-tabpanel>
 		</p-tabpanels>
 	</p-tabs>

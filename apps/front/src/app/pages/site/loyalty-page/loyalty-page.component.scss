@@ -1,12 +1,14 @@
 /* PrimeNG tabs custom colors */
 :host ::ng-deep .custom-tabs {
-  border-top-left-radius: 8px!important;
+	border-top-left-radius: 8px !important;
+	--p-tabs-active-bar-background: #0d0d0d;
 
 	.p-tablist-tab-list {
 		background-color: #b14d40; /* red-500 */
 		display: flex;
 		justify-content: center;
 		align-items: center;
+		--p-tabs-active-bar-background: #0d0d0d;
 	}
 
 	.p-tab {
@@ -23,11 +25,16 @@
 	.p-tab.p-tab-active {
 		background-color: #aa3323;
 		color: #ffffff;
+		border-color: #165fbe;
 	}
 }
 
-
 .p-tabpanels {
-  border-bottom-left-radius: 8px!important;
-  border-bottom-right-radius: 8px!important;
+	border-bottom-left-radius: 8px !important;
+	border-bottom-right-radius: 8px !important;
+}
+
+.p-tab:not(.p-tab-active):not(.p-disabled):hover {
+	background-color: #b22222;
+	color: #0d0d0d;
 }

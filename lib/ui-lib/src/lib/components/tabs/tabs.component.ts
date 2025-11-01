@@ -13,6 +13,9 @@ import {
 	PLATFORM_ID,
 	OnChanges,
 	SimpleChanges,
+	ViewChild,
+	ElementRef,
+	ChangeDetectorRef,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -50,7 +53,18 @@ export class TabsComponent implements AfterViewInit, OnDestroy, OnChanges {
 
 	public isBrowser: boolean;
 
-	constructor(@Inject(PLATFORM_ID) private platformId: object) {
+	@ViewChild('tabsListContainer', { static: false }) tabsListContainer?: ElementRef<HTMLElement>;
+	@ViewChild('tabsList', { static: false }) tabsList?: ElementRef<HTMLElement>;
+
+	showLeftArrow = false;
+	showRightArrow = false;
+	private scrollPosition = 0;
+	private readonly scrollStep = 150;
+
+	constructor(
+		@Inject(PLATFORM_ID) private platformId: object,
+		private cdr: ChangeDetectorRef,
+	) {
 		this.isBrowser = isPlatformBrowser(this.platformId);
 	}
 
@@ -60,6 +74,12 @@ export class TabsComponent implements AfterViewInit, OnDestroy, OnChanges {
 		const src = this.activeIndex ?? this.initialActiveIndex ?? 0;
 		const idx = Math.min(Math.max(src, 0), Math.max(count - 1, 0));
 		this.activeTabIndex = idx;
+
+		if (this.isBrowser && this.orientation === 'horizontal') {
+			setTimeout(() => {
+				this.updateArrowsVisibility();
+			}, 0);
+		}
 	}
 
 	ngOnChanges(changes: SimpleChanges): void {
@@ -67,6 +87,15 @@ export class TabsComponent implements AfterViewInit, OnDestroy, OnChanges {
 			const count = Array.isArray(this.data) ? this.data.length : 0;
 			const idx = Math.min(Math.max(this.activeIndex, 0), Math.max(count - 1, 0));
 			this.activeTabIndex = idx;
+		}
+		if (
+			('data' in changes || 'orientation' in changes) &&
+			this.isBrowser &&
+			this.orientation === 'horizontal'
+		) {
+			setTimeout(() => {
+				this.updateArrowsVisibility();
+			}, 0);
 		}
 	}
 
@@ -77,7 +106,9 @@ export class TabsComponent implements AfterViewInit, OnDestroy, OnChanges {
 
 	@HostListener('window:resize')
 	onResize() {
-		// Обработка изменения размера окна
+		if (this.isBrowser && this.orientation === 'horizontal') {
+			this.updateArrowsVisibility();
+		}
 	}
 
 	setActiveTab(index: number) {
@@ -96,10 +127,102 @@ export class TabsComponent implements AfterViewInit, OnDestroy, OnChanges {
 
 		this.activeTabIndex = index;
 		this.activeIndexChange.emit(index);
+
+		// Прокручиваем к активному табу, если он вне видимой области
+		if (this.isBrowser && this.orientation === 'horizontal') {
+			setTimeout(() => {
+				this.scrollToActiveTab(index);
+			}, 0);
+		}
+	}
+
+	scrollToActiveTab(index: number): void {
+		if (!this.tabsList?.nativeElement || !this.tabsListContainer?.nativeElement) return;
+
+		const list = this.tabsList.nativeElement;
+		const container = this.tabsListContainer.nativeElement;
+		const tabItems = list.querySelectorAll('li');
+
+		if (!tabItems[index]) return;
+
+		const activeTab = tabItems[index] as HTMLElement;
+		const containerWidth = container.clientWidth;
+		const tabLeft = activeTab.offsetLeft;
+		const tabWidth = activeTab.offsetWidth;
+		const currentScroll = this.scrollPosition;
+
+		// Реальная позиция таба с учетом текущей прокрутки
+		const tabRelativeLeft = tabLeft - currentScroll;
+
+		// Если таб находится слева от видимой области
+		if (tabRelativeLeft < 0) {
+			this.scrollPosition = Math.max(0, tabLeft - 10);
+			list.style.transform = `translateX(-${this.scrollPosition}px)`;
+		}
+		// Если таб находится справа от видимой области
+		else if (tabRelativeLeft + tabWidth > containerWidth) {
+			this.scrollPosition = tabLeft + tabWidth - containerWidth + 10;
+			const maxScroll = Math.max(0, list.scrollWidth - containerWidth);
+			this.scrollPosition = Math.min(maxScroll, this.scrollPosition);
+			list.style.transform = `translateX(-${this.scrollPosition}px)`;
+		}
+
+		this.updateArrowsVisibility();
 	}
 
 	// Метод для оптимизации производительности ngFor
 	trackByIndex(index: number, _item: any): number {
 		return index;
+	}
+
+	updateArrowsVisibility(): void {
+		if (
+			!this.isBrowser ||
+			!this.tabsListContainer?.nativeElement ||
+			!this.tabsList?.nativeElement
+		) {
+			return;
+		}
+
+		const container = this.tabsListContainer.nativeElement;
+		const list = this.tabsList.nativeElement;
+
+		const containerWidth = container.clientWidth;
+		const listWidth = list.scrollWidth;
+
+		// Проверяем, есть ли переполнение вообще
+		const hasOverflow = listWidth > containerWidth;
+
+		if (!hasOverflow) {
+			this.showLeftArrow = false;
+			this.showRightArrow = false;
+			this.scrollPosition = 0;
+			list.style.transform = '';
+		} else {
+			this.showLeftArrow = this.scrollPosition > 0;
+			this.showRightArrow = this.scrollPosition < listWidth - containerWidth - 1;
+		}
+
+		this.cdr.detectChanges();
+	}
+
+	scrollLeft(): void {
+		if (!this.tabsList?.nativeElement) return;
+
+		this.scrollPosition = Math.max(0, this.scrollPosition - this.scrollStep);
+		this.tabsList.nativeElement.style.transform = `translateX(-${this.scrollPosition}px)`;
+		this.updateArrowsVisibility();
+	}
+
+	scrollRight(): void {
+		if (!this.tabsList?.nativeElement || !this.tabsListContainer?.nativeElement) return;
+
+		const container = this.tabsListContainer.nativeElement;
+		const list = this.tabsList.nativeElement;
+		const maxScroll = list.scrollWidth - container.clientWidth;
+
+		this.scrollPosition = Math.min(maxScroll, this.scrollPosition + this.scrollStep);
+		this.tabsList.nativeElement.style.transform = `translateX(-${this.scrollPosition}px)`;
+		this.updateArrowsVisibility();
 	}
 }

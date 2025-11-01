@@ -12,30 +12,69 @@
 }
 
 // Стили для заголовков табов
-.text-sm {
-	// Принудительно делаем контейнер шире для горизонтального скролла
+// Контейнер для табов с навигацией
+.tabs-header-wrapper {
+	position: relative;
 	width: 100%;
-	min-width: 100%;
 
-	ul {
-		// Принудительно делаем контент шире для горизонтального скролла
-		display: flex !important;
-		flex-wrap: nowrap !important;
-		min-width: max-content !important;
-		white-space: nowrap !important;
-		width: max-content !important;
+	.tabs-list-container {
+		overflow: hidden;
+		position: relative;
+		width: 100%;
+
+		.text-sm {
+			width: 100%;
+
+			ul {
+				display: flex;
+				flex-wrap: nowrap;
+				width: max-content;
+				min-width: 100%;
+				white-space: nowrap;
+				margin: 0;
+				padding: 0;
+			}
+
+			li {
+				flex-shrink: 0;
+				white-space: nowrap;
+				list-style: none;
+			}
+		}
 	}
 
-	li {
-		// Предотвращаем сжатие табов
-		flex-shrink: 0 !important;
-		white-space: nowrap !important;
-	}
-}
+	.tab-nav-button {
+		position: absolute;
+		top: 3px;
+		bottom: 0;
+		width: 26px;
+		height: 26px;
+		background: rgba(#4d79bc, 0.9);
+		border: none;
+		z-index: 10;
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		transition: background-color 0.2s;
+		box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+		border-radius: 4px;
 
-// Убрать горизонтальный скролл у табов (на всякий случай)
-.text-sm ul {
-	overflow-x: unset !important;
-	min-width: unset !important;
-	flex-wrap: wrap !important;
+		&:hover {
+			background: rgba(255, 255, 255, 1);
+		}
+
+		&.tab-nav-left {
+			left: 0;
+		}
+
+		&.tab-nav-right {
+			right: 0;
+		}
+
+		i {
+			color: #333;
+			font-size: 14px;
+		}
+	}
 }

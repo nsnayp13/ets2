@@ -55,16 +55,53 @@
 			</button>
 		</div>
 
-		<lib-custom-scroll [maxHeight]="height || 'none'" [direction]="'vertical'">
-			<ng-container *ngIf="data?.length && data[activeTabIndex]">
-				<ng-container
-					*ngTemplateOutlet="
-						tabContentTemplate;
-						context: { $implicit: data[activeTabIndex] }
-					"
-				></ng-container>
-			</ng-container>
-		</lib-custom-scroll>
+		<div
+			class="tab-content-wrapper"
+			[class.has-max-height]="maxContentHeight && !isExpanded(activeTabIndex)"
+		>
+			<lib-custom-scroll
+				[maxHeight]="
+					maxContentHeight && !isExpanded(activeTabIndex)
+						? maxContentHeight
+						: height || 'none'
+				"
+				[direction]="'vertical'"
+			>
+				<ng-container *ngIf="data?.length && data[activeTabIndex]">
+					<ng-container
+						*ngTemplateOutlet="
+							tabContentTemplate;
+							context: { $implicit: data[activeTabIndex] }
+						"
+					></ng-container>
+				</ng-container>
+			</lib-custom-scroll>
+			<!-- Градиент и кнопка "Подробнее" -->
+			<div
+				*ngIf="showExpandButton && maxContentHeight && !isExpanded(activeTabIndex)"
+				class="expand-overlay"
+			>
+				<div class="expand-gradient"></div>
+				<button type="button" class="expand-button" (click)="toggleExpand(activeTabIndex)">
+					Подробнее
+					<i class="fa fa-chevron-down ml-1"></i>
+				</button>
+			</div>
+			<!-- Кнопка "Свернуть" когда контент развернут -->
+			<div
+				*ngIf="showExpandButton && maxContentHeight && isExpanded(activeTabIndex)"
+				class="collapse-button-wrapper"
+			>
+				<button
+					type="button"
+					class="collapse-button"
+					(click)="toggleExpand(activeTabIndex)"
+				>
+					Свернуть
+					<i class="fa fa-chevron-up ml-1"></i>
+				</button>
+			</div>
+		</div>
 	</ng-container>
 
 	<!-- Вертикальный режим: слева табы, справа контент -->
@@ -93,16 +130,57 @@
 			</div>
 		</div>
 		<div class="pl-2" [style.width.%]="contentWidthPercent">
-			<lib-custom-scroll [maxHeight]="height || 'none'" [direction]="'vertical'">
-				<ng-container *ngIf="data?.length && data[activeTabIndex]">
-					<ng-container
-						*ngTemplateOutlet="
-							tabContentTemplate;
-							context: { $implicit: data[activeTabIndex] }
-						"
-					></ng-container>
-				</ng-container>
-			</lib-custom-scroll>
+			<div
+				class="tab-content-wrapper"
+				[class.has-max-height]="maxContentHeight && !isExpanded(activeTabIndex)"
+			>
+				<lib-custom-scroll
+					[maxHeight]="
+						maxContentHeight && !isExpanded(activeTabIndex)
+							? maxContentHeight
+							: height || 'none'
+					"
+					[direction]="'vertical'"
+				>
+					<ng-container *ngIf="data?.length && data[activeTabIndex]">
+						<ng-container
+							*ngTemplateOutlet="
+								tabContentTemplate;
+								context: { $implicit: data[activeTabIndex] }
+							"
+						></ng-container>
+					</ng-container>
+				</lib-custom-scroll>
+				<!-- Градиент и кнопка "Подробнее" -->
+				<div
+					*ngIf="showExpandButton && maxContentHeight && !isExpanded(activeTabIndex)"
+					class="expand-overlay"
+				>
+					<div class="expand-gradient"></div>
+					<button
+						type="button"
+						class="expand-button"
+						(click)="toggleExpand(activeTabIndex)"
+					>
+						Подробнее
+						<i class="fa fa-chevron-down ml-1"></i>
+					</button>
+				</div>
+				<!-- Кнопка "Свернуть" когда контент развернут -->
+				<div
+					*ngIf="showExpandButton && maxContentHeight && isExpanded(activeTabIndex)"
+					class="collapse-button-wrapper"
+				>
+					<button
+						type="button"
+						class="collapse-button"
+						(click)="toggleExpand(activeTabIndex)"
+					>
+						Свернуть
+						<i class="fa fa-chevron-up ml-1"></i>
+					</button>
+				</div>
+			</div>
 		</div>
 	</div>
 </div>

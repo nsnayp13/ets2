@@ -3,10 +3,11 @@ import { ContactsUseCase } from './services/contacts.use-case';
 import { CommonModule } from '@angular/common';
 import { ContactsStore } from './services/contacts.signal-store';
 import { ContactsTabsComponent } from '../../../shared/modules/contacts-tabs/contacts-tabs.component';
+import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 
 @Component({
 	selector: 'ets-contacts',
-	imports: [CommonModule, ContactsTabsComponent],
+	imports: [CommonModule, ContactsTabsComponent, HeadlineComponent],
 	providers: [ContactsUseCase],
 	templateUrl: './contacts.component.html',
 	styleUrls: ['./contacts.component.scss'],

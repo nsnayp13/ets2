@@ -1,5 +1,17 @@
 <div class="flex flex-col min-h-screen">
 	<ets-header></ets-header>
+  <!-- С настройками -->
+  <!-- Убрать -->
+
+  <ets-background-animate
+    weather="snow"
+    [count]="30"
+    [intensity]="'light'"
+    [minSpeed]="1"
+    [maxSpeed]="3">
+  </ets-background-animate>
+
+  <!-- Контент -->
 	<main class="flex-grow container mx-auto px-4 sm:px-0 mt-16 sm:mt-[123px]">
 		<div class="carousel hidden sm:block rounded-md overflow-hidden mb-2">
 			<lib-slider

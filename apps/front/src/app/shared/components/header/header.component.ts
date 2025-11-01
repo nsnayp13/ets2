@@ -18,7 +18,7 @@ import { CardComponent } from '@ui/components/card/card.component';
 import { TooltipComponent } from '@ui/components/tooltip/tooltip.component';
 import { TruncateTextDirective } from '@shared/directives/truncate-text.directive';
 import { FormsModule } from '@angular/forms';
-import { SelectComponent } from '@ui/components/select/select.component';
+import { SelectModule } from 'primeng/select';
 import { SearchInputComponent } from '@ui/components/inputs/search-input/search-input.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LocalStorageService } from '../../../core/services/local-storage.service';
@@ -63,7 +63,7 @@ import { PrimarySessionFacade } from '../../../core/facades/primary-session.faca
 		TruncateTextDirective,
 		FormsModule,
 		NgForOf,
-		SelectComponent,
+		SelectModule,
 		SearchInputComponent,
 		NgIf,
 		RouterLink,
@@ -82,6 +82,9 @@ export class HeaderComponent implements OnInit {
 
 	@ViewChild('popupMenu', { static: false }) popupMenu!: CardComponent;
 	@ViewChild('buttonRef', { static: false }) buttonRef: ElementRef | undefined;
+	@ViewChild('profileMobileButton', { static: false }) profileMobileButton:
+		| ElementRef
+		| undefined;
 
 	public notificationToastService = inject(NotificationToastService);
 
@@ -202,6 +205,7 @@ export class HeaderComponent implements OnInit {
 		{ value: '10', label: '+ 10%' },
 		{ value: '20', label: '20%' },
 	];
+	selectedMarkup: { value: string; label: string } | null = null;
 
 	clients = [
 		{ value: 'active', label: 'Активный' },
@@ -222,10 +226,18 @@ export class HeaderComponent implements OnInit {
 
 	@HostListener('document:click', ['$event'])
 	onClickOutside(event: Event) {
-		if (this.buttonRef && this.buttonRef.nativeElement.contains(event.target)) {
+		// Проверяем клик по десктопной или мобильной кнопке
+		const isClickOnDesktopButton =
+			this.buttonRef && this.buttonRef.nativeElement.contains(event.target);
+		const isClickOnMobileButton =
+			this.profileMobileButton &&
+			this.profileMobileButton.nativeElement.contains(event.target);
+
+		if (isClickOnDesktopButton || isClickOnMobileButton) {
 			return;
 		}
 
+		// Если клик не по кнопкам и не по popup, закрываем popup
 		if (this.popupMenu && this.popupMenu.el && this.popupMenu.el.nativeElement) {
 			if (!this.popupMenu.el.nativeElement.contains(event.target)) {
 				this.isPopupOpen = false;

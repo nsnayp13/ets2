@@ -37,6 +37,8 @@ export class TabsComponent implements AfterViewInit, OnDestroy, OnChanges {
 	@Input() destroyOnChange = false;
 	@Input() height?: string; // Максимальная высота контейнера
 	@Input() maxWidth?: string; // Максимальная ширина полоски табов
+	@Input() maxContentHeight?: string; // Максимальная высота контента таба (например, '300px')
+	@Input() showExpandButton = false; // Показывать ли кнопку "Подробнее"
 	// Новые опции отображения
 	@Input() orientation: 'horizontal' | 'vertical' = 'horizontal';
 	@Input() underline = true; // подчеркивание пунктов табов
@@ -60,6 +62,9 @@ export class TabsComponent implements AfterViewInit, OnDestroy, OnChanges {
 	showRightArrow = false;
 	private scrollPosition = 0;
 	private readonly scrollStep = 150;
+
+	// Состояние развернутости контента для каждого таба
+	expandedTabs = new Set<number>();
 
 	constructor(
 		@Inject(PLATFORM_ID) private platformId: object,
@@ -224,5 +229,18 @@ export class TabsComponent implements AfterViewInit, OnDestroy, OnChanges {
 		this.scrollPosition = Math.min(maxScroll, this.scrollPosition + this.scrollStep);
 		this.tabsList.nativeElement.style.transform = `translateX(-${this.scrollPosition}px)`;
 		this.updateArrowsVisibility();
+	}
+
+	isExpanded(index: number): boolean {
+		return this.expandedTabs.has(index);
+	}
+
+	toggleExpand(index: number): void {
+		if (this.expandedTabs.has(index)) {
+			this.expandedTabs.delete(index);
+		} else {
+			this.expandedTabs.add(index);
+		}
+		this.cdr.detectChanges();
 	}
 }

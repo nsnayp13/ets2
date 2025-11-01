@@ -1,0 +1,24 @@
+<div class="weather-container">
+	<!-- Снег -->
+	<div *ngIf="weather === 'snow'" class="snow-wrapper">
+		<div
+			class="snowflake"
+			*ngFor="let flake of snowflakes"
+			[style.left.%]="flake.left"
+			[style.animation-delay]="flake.delay + 's'"
+			[style.animation-duration]="flake.duration + 's'"
+		></div>
+	</div>
+
+	<!-- Дождь -->
+	<div *ngIf="weather === 'rain'" class="rain-wrapper">
+		<div
+			class="raindrop"
+			*ngFor="let drop of raindrops"
+			[style.left.%]="drop.left"
+			[style.animation-delay]="drop.delay + 's'"
+			[style.animation-duration]="drop.duration + 's'"
+			[style.height.px]="drop.length"
+		></div>
+	</div>
+</div>

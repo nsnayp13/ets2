@@ -4,6 +4,8 @@ import {
 	HostListener,
 	Inject,
 	Input,
+	Output,
+	EventEmitter,
 	PLATFORM_ID,
 } from '@angular/core';
 import { isPlatformBrowser, NgClass, NgForOf, NgIf } from '@angular/common';
@@ -19,6 +21,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 })
 export class MenuComponent {
 	@Input() open: boolean | undefined;
+	@Output() menuClose = new EventEmitter<void>();
 
 	@Input() menuItems: {
 		label: string;
@@ -61,5 +64,16 @@ export class MenuComponent {
 
 	toggleSubmenu(index: number) {
 		this.expandedItems[index] = !this.expandedItems[index];
+	}
+
+	closeMenu(): void {
+		this.menuClose.emit();
+	}
+
+	onMenuItemClick(): void {
+		// Закрываем меню при клике на пункт меню
+		if (this.open) {
+			this.closeMenu();
+		}
 	}
 }

@@ -1,6 +1,8 @@
 .cart-page-layout {
 	display: flex;
 	flex-direction: row;
+	width: 100%;
+	overflow-x: hidden;
 
 	.cart-sidebar-wrapper {
 		height: 100%;
@@ -10,12 +12,13 @@
 
 	.cart-content {
 		flex: 1;
+		min-width: 0; // Предотвращает переполнение flex-элемента
 		padding: 0 0px 0px 8px;
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
+		overflow-x: hidden; // Предотвращает горизонтальный скролл
 	}
-
 
 	@media (max-width: 900px) {
 		flex-direction: column;
@@ -26,7 +29,11 @@
 		}
 
 		.cart-content {
-			padding: 12px;
+			margin-top: 12px;
 		}
+
+    .cart-content {
+      padding: 0;
+    }
 	}
 }

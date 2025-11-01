@@ -35,5 +35,6 @@
 	"workbench.tree.renderIndentGuides": "onHover",
 	"workbench.tree.stickyScrollMaxItemCount": 7,
 	"editor.peekWidgetDefaultFocus": "tree",
-	"scm.inputFontSize": 14
+	"scm.inputFontSize": 14,
+	"vsicons.presets.nestjs": true
 }

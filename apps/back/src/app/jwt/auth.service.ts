@@ -46,7 +46,7 @@ export class AuthService {
 			refreshExpiresAt,
 		);
 
-		return await this.jwtService.pairCreate(account.id, session.id, now);
+		return await this.jwtService.pairCreate(account.id, account.email, session.id, now);
 	}
 
 	async signup(signUpDto: SignUpDto): Promise<void> {
@@ -152,7 +152,12 @@ export class AuthService {
 
 		await this.sessionService.updateSession(oldPayload.sessionId, now, refreshExpiresAt);
 
-		return await this.jwtService.pairCreate(account.id, oldPayload.sessionId, now);
+		return await this.jwtService.pairCreate(
+			account.id,
+			account.email,
+			oldPayload.sessionId,
+			now,
+		);
 	}
 
 	async confirmPasswordChange(email: string, code: string): Promise<void> {

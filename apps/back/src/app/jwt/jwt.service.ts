@@ -10,20 +10,20 @@ export class JwtService {
 		private jwtConfig: JwtConfig,
 	) {}
 
-	async pairCreate(accountId: number, sessionId: number, issuedAt: Date) {
+	async pairCreate(accountId: number, email: string, sessionId: number, issuedAt: Date) {
 		const payload: JwtPayloadType = {
 			id: accountId,
-
+			email: email,
 			sessionId: sessionId,
 			issuedAt: issuedAt.toISOString(),
 		};
 
-		const refreshToken = this.jwtServiceNest.sign(payload, {
+		const refreshToken = this.jwtServiceNest.sign(payload as Record<string, unknown>, {
 			expiresIn: this.jwtConfig.refreshTtlMin,
 			secret: this.jwtConfig.secret,
 		});
 
-		const accessToken = this.jwtServiceNest.sign(payload, {
+		const accessToken = this.jwtServiceNest.sign(payload as Record<string, unknown>, {
 			expiresIn: this.jwtConfig.accessTtlMin,
 			secret: this.jwtConfig.secret,
 		});

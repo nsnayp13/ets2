@@ -1,6 +1,6 @@
 <owl-carousel-o
 	(translated)="onSlideChange()"
-	*ngIf="carouselVisible && minWidthForUpdate"
+	*ngIf="isBrowser && carouselVisible && minWidthForUpdate"
 	[options]="customOptions"
 	class="carousel min-h-[150px]"
 >

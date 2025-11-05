@@ -28,7 +28,7 @@ export class HeadlineComponent implements AfterViewInit {
 	@Input() align: 'text-left' | 'text-center' | 'text-right' = 'text-left';
 	@Input() color: string = 'text-black-500';
 	@Input() caps: 'uppercase' | 'lowercase' | 'capitalize' = 'uppercase';
-	@Input() animate: boolean = true; // Можно отключить анимацию, если нужно
+	@Input() animate: boolean = false; // Можно отключить анимацию, если нужно
 
 	animationState = 'hidden';
 

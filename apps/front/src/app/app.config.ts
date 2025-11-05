@@ -6,7 +6,12 @@ import {
 	Injector,
 	isDevMode,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import {
+	PreloadAllModules,
+	provideRouter,
+	withPreloading,
+	withViewTransitions,
+} from '@angular/router';
 import { appRoutes } from './app.routes';
 import { provideClientHydration } from '@angular/platform-browser';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
@@ -112,7 +117,7 @@ export const appConfig: ApplicationConfig = {
 		provideStore({}),
 		provideEffects(),
 		provideClientHydration(),
-		provideRouter(appRoutes),
+		provideRouter(appRoutes, withPreloading(PreloadAllModules), withViewTransitions()),
 		provideEntityData(entityConfig, withEffects()),
 		provideStoreDevtools({
 			maxAge: 25, // Retains last 25 states

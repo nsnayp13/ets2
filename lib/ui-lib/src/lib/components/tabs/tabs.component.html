@@ -1,4 +1,4 @@
-<div class="tabs-container">
+<div class="tabs-container" *ngIf="isBrowser">
 	<!-- Горизонтальный режим -->
 	<ng-container *ngIf="orientation === 'horizontal'">
 		<div class="tabs-header-wrapper relative">

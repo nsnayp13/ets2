@@ -1,7 +1,7 @@
 <lib-headline [level]="'h2'">Бонусная программа</lib-headline>
 
 <div class="container">
-	<p-tabs value="0">
+	<p-tabs *ngIf="isBrowser" value="0">
 		<div class="flex gap-4 justify-between items-center bg-red-500 rounded-t-md text-white">
 			<p-tablist
 				class="custom-tabs"
@@ -33,86 +33,98 @@
 					<ng-template #tabContent let-item>
 						<!-- <div class="p-1 text-blue-500">{{ item.content }}</div> -->
 
-						<ng-container *ngIf="loyaltyItems()?.length as count">
-							<ng-container
-								*ngFor="let p of loyaltyItems(); let i = index; count as count"
-							>
-								<div class="md:flex justify-between">
-									<lib-card [color]="'bg-white-500'" class="md:w-[70%]">
-										<div class="max-w-sm w-full lg:max-w-full lg:flex">
-											<div
-												class="flex flex-col md:flex-row items-start gap-2 mb-2"
-											>
+						<ng-container *ngIf="loyaltyItems(); else loyaltyLoading">
+							<ng-container *ngIf="loyaltyItems()?.length as count">
+								<ng-container
+									*ngFor="let p of loyaltyItems(); let i = index; count as count"
+								>
+									<div class="md:flex justify-between">
+										<lib-card [color]="'bg-white-500'" class="md:w-[70%]">
+											<div class="max-w-sm w-full lg:max-w-full lg:flex">
 												<div
-													class="order-1 md:order-2 bg-white flex flex-col justify-between leading-normal md:ml-2 w-full"
+													class="flex flex-col md:flex-row items-start gap-2 mb-2"
 												>
-													<div class="mb-2 text-left">
-														<div
-															class="text-blue-900 underline font-bold text-sm md:text-base"
-														>
-															{{ p?.name || 'Без названия' }}
+													<div
+														class="order-1 md:order-2 bg-white flex flex-col justify-between leading-normal md:ml-2 w-full"
+													>
+														<div class="mb-2 text-left">
+															<div
+																class="text-blue-900 underline font-bold text-sm md:text-base"
+															>
+																{{ p?.name || 'Без названия' }}
+															</div>
+
+															<img
+																class="order-2 md:order-1 w-32 md:w-40 lg:w-48 h-auto object-contain mx-auto rounded pt-2 md:hidden block"
+																[src]="
+																	p?.images?.[0]?.path
+																		? apiUrlImages +
+																			'/' +
+																			p.images[0].path
+																		: 'https://via.placeholder.com/150'
+																"
+																[alt]="p?.name || 'item'"
+															/>
+
+															<p
+																class="text-gray-400 text-xs md:text-sm mt-2 md:mt-1"
+																*ngIf="p?.description"
+															>
+																{{ p.description }}
+															</p>
 														</div>
-
-                            <img
-                              class="order-2 md:order-1 w-32 md:w-40 lg:w-48 h-auto object-contain mx-auto rounded pt-2 md:hidden block"
-                              [src]="
-                                p?.images?.[0]?.path
-                                  ? apiUrlImages + '/' + p.images[0].path
-                                  : 'https://via.placeholder.com/150'
-                              "
-                              [alt]="p?.name || 'item'"
-                            />
-
-														<p
-															class="text-gray-400 text-xs md:text-sm mt-2 md:mt-1"
-															*ngIf="p?.description"
-														>
-															{{ p.description }}
-														</p>
 													</div>
+
+													<img
+														class="order-2 md:order-1 w-32 md:w-40 lg:w-48 h-auto object-contain mx-auto rounded hidden md:block"
+														[src]="
+															p?.images?.[0]?.path
+																? apiUrlImages +
+																	'/' +
+																	p.images[0].path
+																: 'https://via.placeholder.com/150'
+														"
+														[alt]="p?.name || 'item'"
+													/>
 												</div>
-
-                        <img
-													class="order-2 md:order-1 w-32 md:w-40 lg:w-48 h-auto object-contain mx-auto rounded hidden md:block"
-													[src]="
-														p?.images?.[0]?.path
-															? apiUrlImages + '/' + p.images[0].path
-															: 'https://via.placeholder.com/150'
-													"
-													[alt]="p?.name || 'item'"
-												/>
-
 											</div>
-										</div>
-									</lib-card>
-
-									<div class="balls">
-										<lib-card
-											[size]="'md'"
-											class="flex flex-col items-center justify-center md:mt-0 mt-4"
-										>
-											<span class="text-red-900 font-bold text-xl">
-												117 000 баллов
-											</span>
-											<span
-												class="text-blue-900 line-through font-bold text-md"
-											>
-												152 100 баллов
-											</span>
-											<span class="text-red-400 text-base">Мало баллов</span>
 										</lib-card>
-									</div>
-								</div>
 
-								<lib-hr
-									[img]="
-										'https://siteapi.etsgroup.ru/media/images/site/remont/%D1%88%D0%B5%D1%81%D1%82%D0%B5%D1%80%D0%BD%D1%8F%20%D0%BA%D1%80%D0%B0%D1%81%D0%BD%D0%B0%D1%8F.png'
-									"
-									[width]="'w-[36%]'"
-									class="py-6"
-								></lib-hr>
+										<div class="balls">
+											<lib-card
+												[size]="'md'"
+												class="flex flex-col items-center justify-center md:mt-0 mt-4"
+											>
+												<span class="text-red-900 font-bold text-xl">
+													117 000 баллов
+												</span>
+												<span
+													class="text-blue-900 line-through font-bold text-md"
+												>
+													152 100 баллов
+												</span>
+												<span class="text-red-400 text-base">
+													Мало баллов
+												</span>
+											</lib-card>
+										</div>
+									</div>
+
+									<lib-hr
+										[img]="
+											'https://siteapi.etsgroup.ru/media/images/site/remont/%D1%88%D0%B5%D1%81%D1%82%D0%B5%D1%80%D0%BD%D1%8F%20%D0%BA%D1%80%D0%B0%D1%81%D0%BD%D0%B0%D1%8F.png'
+										"
+										[width]="'w-[36%]'"
+										class="py-6"
+									></lib-hr>
+								</ng-container>
 							</ng-container>
 						</ng-container>
+						<ng-template #loyaltyLoading>
+							<div class="flex justify-center items-center py-6">
+								<lib-loading-spinner [size]="'medium'"></lib-loading-spinner>
+							</div>
+						</ng-template>
 					</ng-template>
 				</lib-tabs>
 				<!-- </div> -->

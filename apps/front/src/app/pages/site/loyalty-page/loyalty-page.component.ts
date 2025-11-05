@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { CommonModule } from '@angular/common';
 import { TabsComponent } from '@ui/components/tabs/tabs.component';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { CardComponent } from '@ui/components/card/card.component';
 import { HrComponent } from '@ui/components/hr/hr.component';
+import { LoadingSpinnerComponent } from '@ui/components/loading-spinner/loading-spinner.component';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { LoyaltyService } from '../../../shared/services/loyalty.service';
 import { LoyaltyStore } from '../../../shared/signal-store/loyalty.signal-store';
@@ -22,6 +25,7 @@ import { environment } from '../../../../environments/environment';
 		Tab,
 		TabPanels,
 		TabPanel,
+		LoadingSpinnerComponent,
 	],
 	templateUrl: './loyalty-page.component.html',
 	styleUrl: './loyalty-page.component.scss',
@@ -30,9 +34,11 @@ import { environment } from '../../../../environments/environment';
 export class LoyaltyPageComponent {
 	private loyaltyService = inject(LoyaltyService);
 	private loyaltyStore = inject(LoyaltyStore);
+	private platformId = inject(PLATFORM_ID);
 
 	loyaltyItems = this.loyaltyStore.items;
 	apiUrlImages = environment.apiUrlImages;
+	isBrowser = isPlatformBrowser(this.platformId);
 
 	constructor() {
 		this.loyaltyService.initQuery();

@@ -5,7 +5,6 @@ import { AuthGuard } from './core/guards/auth.guard';
 import { NoAuthGuard } from './core/guards/no-auth.guard';
 
 export const appRoutes: Route[] = [
-	{ path: '', pathMatch: 'full', redirectTo: '' },
 	{
 		path: 'auth',
 		canActivate: [NoAuthGuard],

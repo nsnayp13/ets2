@@ -8,6 +8,7 @@ import {
 	OnInit,
 	ViewChild,
 } from '@angular/core';
+import { animate, style, transition, trigger } from '@angular/animations';
 import { AsyncPipe, CurrencyPipe, NgClass, NgForOf, NgIf } from '@angular/common';
 import { MenuComponent } from '../menu/menu.component';
 import { IconComponent } from '@ui/components/icon/icon.component';
@@ -74,6 +75,18 @@ import { PrimarySessionFacade } from '../../../core/facades/primary-session.faca
 	styleUrl: './header.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
+	animations: [
+		trigger('fadeSlide', [
+			transition(':enter', [
+				style({ opacity: 0, transform: 'translateY(-8px)' }),
+				animate('180ms ease-out', style({ opacity: 1, transform: 'translateY(0)' })),
+			]),
+			transition(':leave', [
+				style({ opacity: 1, transform: 'translateY(0)' }),
+				animate('140ms ease-in', style({ opacity: 0, transform: 'translateY(-8px)' })),
+			]),
+		]),
+	],
 })
 export class HeaderComponent implements OnInit {
 	public lastlogedIn$ = new BehaviorSubject<LoggedIn[]>([]);

@@ -1,0 +1,3 @@
+export * from '../<%= fileName %>.store';
+
+

@@ -5,7 +5,7 @@ import { TagComponent } from '@ui/components/tag/tag.component';
 import { ImgComponent } from '@ui/components/img/img.component';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { ActivatedRoute } from '@angular/router';
-import { SliderComponent } from '@ui/components/sliders/slider/slider.component';
+import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component';
 import { Brand } from './brands.service';
 
 @Component({
@@ -16,7 +16,7 @@ import { Brand } from './brands.service';
 		TagComponent,
 		ImgComponent,
 		HeadlineComponent,
-		SliderComponent,
+		SwiperComponent,
 	],
 	templateUrl: './brands.component.html',
 	styleUrl: './brands.component.scss',
@@ -31,23 +31,30 @@ export class BrandsComponent implements OnInit {
 		this.brands = this.route.snapshot.data['brands'];
 	}
 
-	carouselOptionsBrands = {
-		items: 1,
+	swiperOptionsBrands = {
+		slidesPerView: 1,
+		spaceBetween: 12,
 		loop: true,
-		margin: 12,
-		nav: false,
-		dots: false,
-		autoplay: true,
-		autoplayTimeout: 3000,
-		responsiveRefreshRate: 200,
-		smartSpeed: 1000,
-		animateOut: 'fadeOut',
-		animateIn: 'fadeIn',
-		responsive: {
-			0: { items: 1, autoWidth: false },
-			360: { items: 1, autoWidth: false },
-			400: { items: 2, autoWidth: false },
-			600: { items: 3, autoWidth: false },
+		autoplay: {
+			delay: 3000,
+			disableOnInteraction: false,
+		},
+		pagination: {
+			clickable: true,
+		},
+		breakpoints: {
+			0: {
+				slidesPerView: 1,
+			},
+			360: {
+				slidesPerView: 1,
+			},
+			400: {
+				slidesPerView: 2,
+			},
+			600: {
+				slidesPerView: 3,
+			},
 		},
 	};
 }

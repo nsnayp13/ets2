@@ -1,3 +1,7 @@
-<div [ngClass]="['headline', level, align, color, caps]">
+<div
+	[ngClass]="['headline', level, align, color, caps]"
+	[@fadeInSlideDown]="animationState"
+	[@.disabled]="!animate"
+>
 	<ng-content></ng-content>
 </div>

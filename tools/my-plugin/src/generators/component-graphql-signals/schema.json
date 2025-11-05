@@ -1,28 +1,61 @@
 {
 	"$schema": "https://json-schema.org/schema",
 	"$id": "ComponentGraphqlSignals",
-	"title": "",
+  "title": "Generator: Component with GraphQL + Signals",
 	"type": "object",
 	"properties": {
 		"name": {
 			"type": "string",
-			"description": "",
+      "title": "Component name",
+      "description": "Имя компонента. Используется для имени селектора (ets-<name>), классов и файлов. Пример: orders",
 			"$default": {
 				"$source": "argv",
 				"index": 0
 			},
 			"x-prompt": "Введите имя компонента"
 		},
-    "nameQuery": {
+    "graphqlConst": {
       "type": "string",
-      "description": "Имя запроса graphql",
-      "x-prompt": "Введите имя запроса из graphql"
+      "title": "GraphQL const name",
+      "description": "Имя экспортируемой константы GraphQL из файла <name>.graphql.ts. Пример: GET_ORDERS",
+      "x-prompt": "Имя константы GraphQL (например GET_ORDERS)"
     },
-    "nameType": {
+    "operationName": {
       "type": "string",
-      "description": "Имя типа из graphql",
-      "x-prompt": "Введите имя типа/интерфейса из graphql"
+      "title": "Operation name (optional)",
+      "description": "Необязательное имя операции GraphQL для запроса. Пример: Orders",
+      "x-prompt": "Имя операции GraphQL (опционально)"
+    },
+    "dataField": {
+      "type": "string",
+      "title": "Root data field",
+      "description": "Корневое поле данных в ответе, по которому достаём массив сущностей. Пример: ordersAccountCtx",
+      "x-prompt": "Поле данных из ответа (например ordersAccountCtx)"
+    },
+    "entityType": {
+      "type": "string",
+      "title": "Entity type",
+      "description": "Имя типа элемента из @common/back-gql/graphql. Пример: Order",
+      "x-prompt": "Имя типа элемента (например Order)"
+    },
+    "dest": {
+      "type": "string",
+      "title": "Destination path",
+      "description": "Путь для генерации файлов (папка компонента будет добавлена автоматически). По умолчанию: apps/front/src/app/components/generates",
+      "default": "apps/front/src/app/components/generates"
+    },
+    "includeSessionRefetch": {
+      "type": "boolean",
+      "title": "Refetch on session change",
+      "description": "Добавить перезапрос данных при смене сессии (через SessionService). По умолчанию: true",
+      "default": true
+    },
+    "addModelInterface": {
+      "type": "boolean",
+      "title": "Generate local interface",
+      "description": "Если true — сгенерировать локальный интерфейс <ClassName> в <name>.model.ts. По умолчанию: false",
+      "default": false
     }
   },
-	"required": ["name"]
+  "required": ["name", "graphqlConst", "dataField", "entityType"]
 }

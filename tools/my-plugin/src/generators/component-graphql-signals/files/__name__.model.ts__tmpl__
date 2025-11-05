@@ -1,0 +1,7 @@
+<% if (addModelInterface) { %>
+export interface <%= className %> {
+  id: string | number;
+  title?: string;
+}
+<% } %>
+

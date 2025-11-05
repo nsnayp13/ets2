@@ -1,0 +1,11 @@
+import { gql } from 'apollo-angular';
+
+export const <%= graphqlConst %> = gql`
+  query <%= operationName || '' %> {
+    <%= dataField %> {
+      id
+    }
+  }
+`;
+
+

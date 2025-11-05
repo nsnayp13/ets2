@@ -249,7 +249,9 @@ export class CatalogTreeComponent implements OnChanges {
 		const base = environment.apiUrlImages?.replace(/\/$/, '') ?? '';
 		// Гарантируем ведущий слеш у относительного пути
 		const normalized = '/' + trimmed.replace(/^\/+/, '');
-		return `${base}/catalogs${normalized}`;
+
+		// TODO: Поправить путь в GraphQL запросе
+		return `${base}/media/images/catalogs${normalized}`;
 	}
 
 	public handleProductClick(payload: ProductClickPayload): void {

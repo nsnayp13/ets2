@@ -3,7 +3,7 @@
 	[ngClass]="{ 'bg-white shadow-lg': isScrolled, 'bg-transparent': !isScrolled }"
 >
 	<div class="container mx-auto flex items-center justify-between py-2 relative px-4 sm:px-0">
-		<div class="flex items-center gap-2">
+		<div class="flex items-center gap-2" [routerLink]="['/']">
 			<lib-icon height="60" name="logo" class="logo-icon"></lib-icon>
 
 			<lib-caption
@@ -99,8 +99,9 @@
 
 		<ng-container *ngIf="isPopupOpen">
 			<lib-card
+				[@fadeSlide]
 				#popupMenu
-				class="flex absolute w-full top-[4.2rem] rounded z-10 shadow-md"
+				class="flex absolute w-full md:top-[4.2rem] top-[4rem] left-0 right-0 rounded z-10 shadow-md"
 				[size]="'md'"
 				[color]="'bg-white'"
 			>
@@ -139,15 +140,19 @@
 
 				<div class="flex-[4]">
 					<div class="flex flex-col gap-4">
-						<div class="flex items-center gap-2">
-							<lib-select
-								label="Выбор наценки"
-								size="md"
-								[data]="markup"
+						<div class="flex flex-col md:flex-row md:items-center gap-2">
+							<div>
+								<label for="markup" class="text-md text-gray-500">
+									Выбор наценки
+								</label>
+							</div>
+							<p-select
+								[options]="markup"
+								[(ngModel)]="selectedMarkup"
+								optionLabel="label"
 								placeholder="Выберите наценку"
-								(selectionChange)="onMarkupChange($event)"
-								class="w-48"
-							></lib-select>
+								class="w-full md:w-56"
+							/>
 						</div>
 						<div class="flex flex-col items-center gap-2">
 							<lib-search-input
@@ -303,9 +308,26 @@
 				[ngClass]="{ '-rotate-45 -translate-y-2.5': isMenuOpen }"
 			></span>
 		</button>
+
+		<div
+			class="profile-mobile relative flex md:hidden items-center pl-2 cursor-pointer"
+			#profileMobileButton
+			(click)="togglePopup(); $event.stopPropagation()"
+		>
+			<i class="fa fa-user text-blue-500 text-[26px] leading-none"></i>
+			<span
+				class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-blue-500 rounded-full border border-white shadow-sm flex items-center justify-center transition-transform duration-200"
+				[ngClass]="{ 'rotate-90': isPopupOpen }"
+			>
+				<i
+					class="fa fa-chevron-right text-white text-[8px] leading-none"
+					aria-hidden="true"
+				></i>
+			</span>
+		</div>
 	</div>
 
 	<div class="container mx-auto flex items-center justify-between mb-2">
-		<ets-menu [open]="isMenuOpen" [menuItems]="menuItems"></ets-menu>
+		<ets-menu [open]="isMenuOpen" [menuItems]="menuItems" (menuClose)="toggleMenu()"></ets-menu>
 	</div>
 </header>

@@ -2,10 +2,13 @@
 	<span>У вас 0 баллов. Накопите баллы и забирайте подарки</span>
 </lib-text>
 
-<div class="flex justify-star gap-2 mt-2">
-	<lib-card>
+<div class="points-container grid grid-cols-1 md:grid-cols-2 gap-2 mt-2 w-full">
+	<lib-card class="points-card min-w-0">
 		<div class="flex items-start gap-2">
-			<div class="rounded-md w-[112px] overflow-hidden" *ngIf="galleryItems?.length">
+			<div
+				class="rounded-md w-20 md:w-28 flex-shrink-0 overflow-hidden"
+				*ngIf="galleryItems?.length"
+			>
 				<lib-swiper
 					[items]="galleryItems"
 					[itemTemplate]="imgTpl"
@@ -21,30 +24,35 @@
 				></lib-swiper>
 
 				<ng-template #imgTpl let-img>
-					<div class="block w-[112px]">
+					<div class="block w-full">
 						<a class="block" [href]="img.src" data-fancybox="points-gallery">
 							<img
 								[src]="img.src"
 								alt="Фото"
-								class="block w-[112px] h-auto object-contain"
+								class="block w-full h-auto object-contain"
 							/>
 						</a>
 					</div>
 				</ng-template>
 			</div>
 
-			<div class="flex-1">
-				<div class="text-blue-900 font-semibold text-base leading-snug">
+			<div class="flex-1 min-w-0">
+				<div class="text-blue-900 font-semibold text-sm md:text-base leading-snug truncate">
 					Паста очищающая
 				</div>
-				<div class="text-sm text-red-500 mt-1">еще 11 135 руб wirksam</div>
+				<div class="text-xs md:text-sm text-red-500 mt-1 truncate">
+					еще 11 135 руб wirksam
+				</div>
 			</div>
 		</div>
 	</lib-card>
 
-  <lib-card>
+	<lib-card class="points-card min-w-0">
 		<div class="flex items-start gap-2">
-			<div class="rounded-md w-[112px] overflow-hidden" *ngIf="galleryItems?.length">
+			<div
+				class="rounded-md w-20 md:w-28 flex-shrink-0 overflow-hidden"
+				*ngIf="galleryItems?.length"
+			>
 				<lib-swiper
 					[items]="galleryItems"
 					[itemTemplate]="imgTpl"
@@ -54,29 +62,31 @@
 						spaceBetween: 0,
 						centeredSlides: false,
 						loop: true,
-						autoplay: { delay: 3000, disableOnInteraction: false },
+						autoplay: { delay: 5000, disableOnInteraction: false },
 						pagination: { clickable: true },
 					}"
 				></lib-swiper>
 
 				<ng-template #imgTpl let-img>
-					<div class="block w-[112px]">
+					<div class="block w-full">
 						<a class="block" [href]="img.src" data-fancybox="points-gallery">
 							<img
 								[src]="img.src"
 								alt="Фото"
-								class="block w-[112px] h-auto object-contain"
+								class="block w-full h-auto object-contain"
 							/>
 						</a>
 					</div>
 				</ng-template>
 			</div>
 
-			<div class="flex-1">
-				<div class="text-blue-900 font-semibold text-base leading-snug">
+			<div class="flex-1 min-w-0">
+				<div class="text-blue-900 font-semibold text-sm md:text-base leading-snug truncate">
 					Паста очищающая
 				</div>
-				<div class="text-sm text-red-500 mt-1">еще 11 135 руб wirksam</div>
+				<div class="text-xs md:text-sm text-red-500 mt-1 truncate">
+					еще 11 135 руб wirksam
+				</div>
 			</div>
 		</div>
 	</lib-card>

@@ -17,19 +17,20 @@
 
 <div class="block sm:hidden w-full overflow-hidden mt-2">
 	<div class="carousel">
-		<lib-slider
+		<lib-swiper
 			[items]="brands"
-			[customOptions]="carouselOptionsBrands"
+			[customOptions]="swiperOptionsBrands"
 			[itemTemplate]="brandTemplate"
-		></lib-slider>
+			[centeredSlideContent]="false"
+		></lib-swiper>
 
-		<ng-template #brandTemplate let-img>
+		<ng-template #brandTemplate let-brand>
 			<lib-card class="brands__item p-2">
 				<div>
-					<lib-tag class="flex justify-center mb-2">{{ img.name }}</lib-tag>
+					<lib-tag class="flex justify-center mb-2">{{ brand.name }}</lib-tag>
 
-					<a [href]="img.link" class="mt-2">
-						<lib-img [src]="img.src" height="108px"></lib-img>
+					<a [href]="brand.link" class="mt-2">
+						<lib-img [src]="brand.src" height="108px"></lib-img>
 					</a>
 					<div class="flex justify-center mt-2">
 						<lib-tag [size]="'xs'" text="О бренде"></lib-tag>

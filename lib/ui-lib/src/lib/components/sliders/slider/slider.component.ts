@@ -6,11 +6,14 @@ import {
 	CUSTOM_ELEMENTS_SCHEMA,
 	ElementRef,
 	HostListener,
+	Inject,
 	Input,
 	OnInit,
+	PLATFORM_ID,
 	TemplateRef,
 	ViewChild,
 } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { CommonModule } from '@angular/common';
 import { CarouselModule, CarouselComponent } from 'ngx-owl-carousel-o';
 
@@ -35,17 +38,24 @@ export class SliderComponent implements OnInit, AfterViewInit {
 
 	carouselVisible = true;
 	currentIndex = 0;
+	isBrowser = false;
 
-	constructor(private cdr: ChangeDetectorRef) {}
+	constructor(
+		private cdr: ChangeDetectorRef,
+		@Inject(PLATFORM_ID) private platformId: Object,
+	) {
+		this.isBrowser = isPlatformBrowser(this.platformId);
+	}
 
 	ngOnInit() {
+		if (!this.isBrowser) return; // избегаем инициализации на сервере
 		this.updateCarouselOptions();
 	}
 
 	@HostListener('window:resize', ['$event'])
 	onResize(): void {
-		// Для тестирования адаптивности в браузере
-		if (window.innerWidth <= this.minWidthForUpdate) {
+		if (!this.isBrowser) return;
+		if (typeof window !== 'undefined' && window.innerWidth <= this.minWidthForUpdate) {
 			this.refreshCarousel();
 		}
 	}
@@ -66,6 +76,7 @@ export class SliderComponent implements OnInit, AfterViewInit {
 	}
 
 	ngAfterViewInit() {
+		if (!this.isBrowser) return;
 		this.refreshCarousel();
 	}
 

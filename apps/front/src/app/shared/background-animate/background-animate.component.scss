@@ -1,0 +1,262 @@
+.weather-container {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	overflow: hidden;
+	z-index: 1;
+}
+
+.snow-wrapper,
+.rain-wrapper {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.snowflake {
+	position: absolute;
+	top: -10px;
+	width: 8px;
+	height: 8px;
+	background: white;
+	border-radius: 50%;
+	opacity: 0.9;
+	box-shadow:
+		0 0 2px rgba(255, 255, 255, 0.9),
+		0 0 4px rgba(255, 255, 255, 0.6),
+		0 0 6px rgba(255, 255, 255, 0.3);
+	animation: snowfall linear infinite;
+	filter: blur(0.5px);
+}
+
+.snowflake::before {
+	content: '❄';
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	font-size: 8px;
+	opacity: 0.8;
+	color: white;
+}
+
+.snowflake::after {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	width: 4px;
+	height: 4px;
+	background: rgba(255, 255, 255, 0.6);
+	border-radius: 50%;
+	box-shadow: 0 0 3px rgba(255, 255, 255, 0.8);
+}
+
+@keyframes snowfall {
+	0% {
+		transform: translateY(0) translateX(0) rotate(0deg);
+		opacity: 0.8;
+	}
+	25% {
+		transform: translateY(25vh) translateX(10px) rotate(90deg);
+		opacity: 0.9;
+	}
+	50% {
+		transform: translateY(50vh) translateX(-5px) rotate(180deg);
+		opacity: 0.7;
+	}
+	75% {
+		transform: translateY(75vh) translateX(8px) rotate(270deg);
+		opacity: 0.8;
+	}
+	100% {
+		transform: translateY(100vh) translateX(0) rotate(360deg);
+		opacity: 0;
+	}
+}
+
+// Разные размеры снежинок
+.snowflake:nth-child(3n) {
+	width: 6px;
+	height: 6px;
+
+	&::before {
+		font-size: 6px;
+	}
+}
+
+.snowflake:nth-child(5n) {
+	width: 12px;
+	height: 12px;
+
+	&::before {
+		font-size: 10px;
+	}
+}
+
+.snowflake:nth-child(7n) {
+	width: 4px;
+	height: 4px;
+
+	&::before {
+		font-size: 4px;
+	}
+}
+
+// Разная скорость горизонтального смещения
+.snowflake:nth-child(odd) {
+	animation-name: snowfall-left;
+}
+
+.snowflake:nth-child(even) {
+	animation-name: snowfall-right;
+}
+
+@keyframes snowfall-left {
+	0% {
+		transform: translateY(0) translateX(0) rotate(0deg);
+		opacity: 0.8;
+	}
+	25% {
+		transform: translateY(25vh) translateX(-15px) rotate(90deg);
+		opacity: 0.9;
+	}
+	50% {
+		transform: translateY(50vh) translateX(5px) rotate(180deg);
+		opacity: 0.7;
+	}
+	75% {
+		transform: translateY(75vh) translateX(-10px) rotate(270deg);
+		opacity: 0.8;
+	}
+	100% {
+		transform: translateY(100vh) translateX(0) rotate(360deg);
+		opacity: 0;
+	}
+}
+
+@keyframes snowfall-right {
+	0% {
+		transform: translateY(0) translateX(0) rotate(0deg);
+		opacity: 0.8;
+	}
+	25% {
+		transform: translateY(25vh) translateX(15px) rotate(90deg);
+		opacity: 0.9;
+	}
+	50% {
+		transform: translateY(50vh) translateX(-5px) rotate(180deg);
+		opacity: 0.7;
+	}
+	75% {
+		transform: translateY(75vh) translateX(12px) rotate(270deg);
+		opacity: 0.8;
+	}
+	100% {
+		transform: translateY(100vh) translateX(0) rotate(360deg);
+		opacity: 0;
+	}
+}
+
+// ==================== СТИЛИ ДЛЯ ДОЖДЯ ====================
+
+.raindrop {
+	position: absolute;
+	top: -20px;
+	width: 2px;
+	background: linear-gradient(
+		to bottom,
+		rgba(173, 216, 230, 0.8) 0%,
+		rgba(135, 206, 250, 0.9) 50%,
+		rgba(135, 206, 250, 1) 100%
+	);
+	border-radius: 0 0 2px 2px;
+	animation: rainfall linear infinite;
+	box-shadow: 0 0 2px rgba(135, 206, 250, 0.8);
+}
+
+.raindrop::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 50%;
+	transform: translateX(-50%);
+	width: 3px;
+	height: 3px;
+	background: rgba(255, 255, 255, 0.6);
+	border-radius: 50%;
+	box-shadow: 0 0 4px rgba(255, 255, 255, 0.8);
+}
+
+@keyframes rainfall {
+	0% {
+		transform: translateY(0) translateX(0);
+		opacity: 1;
+	}
+	50% {
+		transform: translateY(50vh) translateX(5px);
+		opacity: 0.9;
+	}
+	100% {
+		transform: translateY(100vh) translateX(10px);
+		opacity: 0;
+	}
+}
+
+// Разная толщина капель
+.raindrop:nth-child(3n) {
+	width: 1.5px;
+}
+
+.raindrop:nth-child(5n) {
+	width: 2.5px;
+}
+
+.raindrop:nth-child(7n) {
+	width: 3px;
+}
+
+// Разная скорость и направление
+.raindrop:nth-child(odd) {
+	animation-name: rainfall-left;
+}
+
+.raindrop:nth-child(even) {
+	animation-name: rainfall-right;
+}
+
+@keyframes rainfall-left {
+	0% {
+		transform: translateY(0) translateX(0);
+		opacity: 1;
+	}
+	50% {
+		transform: translateY(50vh) translateX(-8px);
+		opacity: 0.9;
+	}
+	100% {
+		transform: translateY(100vh) translateX(-15px);
+		opacity: 0;
+	}
+}
+
+@keyframes rainfall-right {
+	0% {
+		transform: translateY(0) translateX(0);
+		opacity: 1;
+	}
+	50% {
+		transform: translateY(50vh) translateX(8px);
+		opacity: 0.9;
+	}
+	100% {
+		transform: translateY(100vh) translateX(15px);
+		opacity: 0;
+	}
+}

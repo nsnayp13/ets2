@@ -1,0 +1,34 @@
+// __fileName__.component.ts
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { <%= className %>Store } from './services/<%= fileName %>.signal-store';
+import { <%= className %>Service } from './services/<%= fileName %>.service';
+import { SessionService } from '../../../core/services/session.service';
+
+@Component({
+  selector: '<%= selectorName %>',
+  imports: [CommonModule],
+  templateUrl: './<%= fileName %>.component.html',
+  styleUrls: ['./<%= fileName %>.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: true,
+})
+export class <%= className %>Component {
+  private readonly store = inject(<%= className %>Store);
+  private readonly service = inject(<%= className %>Service);
+  private readonly sessionService = inject(SessionService);
+
+  data = this.store.items;
+
+  constructor() {
+    this.service.initQuery();
+    <% if (includeSessionRefetch) { %>
+    effect(() => {
+      this.sessionService.getSession();
+      this.service.refetch();
+    });
+    <% } %>
+  }
+}
+
+

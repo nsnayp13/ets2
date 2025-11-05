@@ -1,0 +1,22 @@
+import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
+import { <%= entityType %> } from '@common/back-gql/graphql';
+
+interface <%= className %>State {
+  items: <%= entityType %>[];
+  loading: boolean;
+}
+
+export const <%= className %>Store = signalStore(
+  { providedIn: 'root' },
+  withState<<%= className %>State>({ items: [], loading: true }),
+  withMethods(store => ({
+    setData(items: <%= entityType %>[]) {
+      patchState(store, { items, loading: false });
+    },
+    setLoading(loading: boolean) {
+      patchState(store, { loading });
+    }
+  }))
+);
+
+

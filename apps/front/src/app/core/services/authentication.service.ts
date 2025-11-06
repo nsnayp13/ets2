@@ -147,6 +147,37 @@ export class AuthenticationService {
 		this.router.navigate(['/auth/sign-in']);
 	}
 
+	// Запрос на восстановление пароля
+	public requestPasswordChange(loginOrEmail: string) {
+		return this.http.post(
+			`${environment.apiUrl}/auth/request-password-change`,
+			{ email: loginOrEmail },
+			{
+				headers: this.headers,
+				observe: 'body',
+				responseType: 'json',
+				reportProgress: true,
+				withCredentials: true,
+			},
+		);
+	}
+
+	// Подтверждение кода и вход
+	public confirmPasswordChange(loginOrEmail: string, code: string) {
+		// Бекенд возвращает void и присылает новый пароль на email
+		return this.http.post<void>(
+			`${environment.apiUrl}/auth/confirm-password-change`,
+			{ email: loginOrEmail, code },
+			{
+				headers: this.headers,
+				observe: 'body',
+				responseType: 'json',
+				reportProgress: true,
+				withCredentials: true,
+			},
+		);
+	}
+
 	// Сохранение токенов
 	public saveTokens(accessToken: string, _refreshToken: string | null | undefined): void {
 		this.localStorageService.setItem(this.ACCESS_TOKEN_KEY, accessToken);

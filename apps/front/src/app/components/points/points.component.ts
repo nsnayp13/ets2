@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, AfterViewInit, OnDestroy } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	AfterViewInit,
+	OnDestroy,
+	inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TextComponent } from '@ui/components/typography/text/text.component';
 import { CardComponent } from '@ui/components/card/card.component';
@@ -7,6 +13,9 @@ import { GalleriaModule } from 'primeng/galleria';
 import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component';
 import { Fancybox } from '@fancyapps/ui';
 import '@fancyapps/ui/dist/fancybox/fancybox.css';
+import { LoyaltyService } from '../../shared/services/loyalty.service';
+import { LoyaltyStore } from '../../shared/signal-store/loyalty.signal-store';
+import { environment } from '../../../environments/environment';
 
 @Component({
 	selector: 'ets-points',
@@ -23,13 +32,25 @@ import '@fancyapps/ui/dist/fancybox/fancybox.css';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PointsComponent implements AfterViewInit, OnDestroy {
-	images: string[] = [
-		'https://siteapi.etsgroup.ru/media/images/meetings/17618257794e1c25af0da6dbbf9173171ef1927f82.png',
-		'https://siteapi.etsgroup.ru/media/images/meetings/1692007522d87cd5d73d3f9e80eef89ccfc5f047a2.png',
-		'https://siteapi.etsgroup.ru/media/images/meetings/173432968161cccaa9f08311e23bd7705e702d9607.webp',
-	];
-	// Подготовленный один раз массив для lib-swiper (избегаем пересоздания массива на каждом CD)
-	galleryItems = this.images.map(src => ({ src }));
+	private loyaltyService = inject(LoyaltyService);
+	private loyaltyStore = inject(LoyaltyStore);
+
+	loyaltyItems = this.loyaltyStore.items;
+	apiUrlImages = environment.apiUrlImages;
+
+	constructor() {
+		this.loyaltyService.initQuery();
+	}
+
+	getGalleryItems(images: Array<{ path: string }> | undefined): Array<{ src: string }> {
+		if (!images || images.length === 0) return [];
+		return images
+			.filter(img => img.path)
+			.map(img => ({
+				src: `${this.apiUrlImages}/${img.path}`,
+			}));
+	}
+
 	ngAfterViewInit(): void {
 		Fancybox.bind("[data-fancybox='points-gallery']");
 	}

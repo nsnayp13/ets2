@@ -1,5 +1,6 @@
 .active {
-	@apply bg-blue-500 text-white rounded-md px-2 py-1;
+	/* @apply bg-blue-500 text-white rounded-md px-2 py-1; */
+	@apply underline;
 }
 
 .menu-item {
@@ -7,5 +8,5 @@
 }
 
 .menu-item:hover {
-	background-color: rgba(59, 130, 246, 0.1);
+	/* background-color: rgba(59, 130, 246, 0.1); */
 }

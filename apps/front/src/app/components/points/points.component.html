@@ -3,14 +3,21 @@
 </lib-text>
 
 <div class="points-container grid grid-cols-1 md:grid-cols-2 gap-2 mt-2 w-full">
-	<lib-card class="points-card min-w-0">
+	<lib-card
+		class="relative points-card min-w-0"
+		*ngFor="let item of loyaltyItems(); let i = index"
+	>
 		<div class="flex items-start gap-2">
+			<div class="search-point absolute top-4 left-4 z-10 w-5 h-5 bg-white rounded-full flex items-center justify-center">
+          <i class="fa fa-search-plus text-sm"></i>
+			</div>
+
 			<div
 				class="rounded-md w-20 md:w-28 flex-shrink-0 overflow-hidden"
-				*ngIf="galleryItems?.length"
+				*ngIf="getGalleryItems(item?.images)?.length"
 			>
 				<lib-swiper
-					[items]="galleryItems"
+					[items]="getGalleryItems(item?.images)"
 					[itemTemplate]="imgTpl"
 					[centeredSlideContent]="false"
 					[customOptions]="{
@@ -38,54 +45,10 @@
 
 			<div class="flex-1 min-w-0">
 				<div class="text-blue-900 font-semibold text-sm md:text-base leading-snug truncate">
-					Паста очищающая
+					{{ item?.name || 'Без названия' }}
 				</div>
 				<div class="text-xs md:text-sm text-red-500 mt-1 truncate">
-					еще 11 135 руб wirksam
-				</div>
-			</div>
-		</div>
-	</lib-card>
-
-	<lib-card class="points-card min-w-0">
-		<div class="flex items-start gap-2">
-			<div
-				class="rounded-md w-20 md:w-28 flex-shrink-0 overflow-hidden"
-				*ngIf="galleryItems?.length"
-			>
-				<lib-swiper
-					[items]="galleryItems"
-					[itemTemplate]="imgTpl"
-					[centeredSlideContent]="false"
-					[customOptions]="{
-						slidesPerView: 1,
-						spaceBetween: 0,
-						centeredSlides: false,
-						loop: true,
-						autoplay: { delay: 5000, disableOnInteraction: false },
-						pagination: { clickable: true },
-					}"
-				></lib-swiper>
-
-				<ng-template #imgTpl let-img>
-					<div class="block w-full">
-						<a class="block" [href]="img.src" data-fancybox="points-gallery">
-							<img
-								[src]="img.src"
-								alt="Фото"
-								class="block w-full h-auto object-contain"
-							/>
-						</a>
-					</div>
-				</ng-template>
-			</div>
-
-			<div class="flex-1 min-w-0">
-				<div class="text-blue-900 font-semibold text-sm md:text-base leading-snug truncate">
-					Паста очищающая
-				</div>
-				<div class="text-xs md:text-sm text-red-500 mt-1 truncate">
-					еще 11 135 руб wirksam
+					еще {{ item?.price || 0 | number: '1.0-0' }} руб wirksam
 				</div>
 			</div>
 		</div>

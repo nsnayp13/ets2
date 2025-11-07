@@ -110,6 +110,15 @@ export class CartPageComponent implements OnDestroy {
 		this.createBasketForm.markAsPristine();
 	}
 
+	onToggleCreateForm(show: boolean): void {
+		if (show) {
+			this.showCreateForm = true;
+			this.creationError = null;
+		} else {
+			this.onCancelCreate();
+		}
+	}
+
 	private getErrorMessage(error: unknown): string {
 		if (!error) return 'Не удалось создать корзину';
 		if (typeof error === 'string') return error;

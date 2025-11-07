@@ -1,111 +1,38 @@
-<ng-container *ngIf="baskets().length === 0; else cartContent">
-	<div class="cart-page-empty">
-		<div class="cart-page-empty__card">
-			<h2 class="cart-page-empty__title">У вас пока нет корзин</h2>
-			<p class="cart-page-empty__description">
-				Создайте первую корзину, чтобы добавлять в неё товары и оформлять заказ.
-			</p>
-			<div class="cart-page-empty__create-block">
-				<button
-					class="cart-page-empty__create-link"
-					type="button"
-					*ngIf="!showCreateForm"
-					(click)="showCreateForm = true"
-				>
-					Создать корзину
-				</button>
-				<form
-					*ngIf="showCreateForm"
-					[formGroup]="createBasketForm"
-					(ngSubmit)="onCreateBasket()"
-					class="cart-page-empty__form"
-				>
-					<div class="cart-page-empty__field">
-						<label for="basket-title">Название корзины</label>
-						<div class="cart-page-empty__input-row">
-							<input
-								id="basket-title"
-								type="text"
-								formControlName="title"
-								[class.invalid]="
-									createBasketForm.controls.title.invalid &&
-									createBasketForm.controls.title.touched
-								"
-								placeholder="Например, “Основная корзина”"
-							/>
-							<div class="cart-page-empty__form-actions">
-								<button
-									type="submit"
-									class="cart-page-empty__action cart-page-empty__action--confirm"
-									[disabled]="createBasketForm.invalid || creatingBasket"
-									title="Создать"
-								>
-									+
-								</button>
-								<button
-									type="button"
-									class="cart-page-empty__action cart-page-empty__action--cancel"
-									title="Отмена"
-									(click)="onCancelCreate()"
-								>
-									×
-								</button>
-							</div>
-						</div>
-						<div
-							class="cart-page-empty__field-error"
-							*ngIf="
-								createBasketForm.controls.title.invalid &&
-								createBasketForm.controls.title.touched
-							"
-						>
-							{{
-								createBasketForm.controls.title.hasError('required')
-									? 'Введите название корзины'
-									: 'Название слишком длинное'
-							}}
-						</div>
-					</div>
-					<label class="cart-page-empty__checkbox">
-						<input type="checkbox" formControlName="visible" />
-						<span>Сделать корзину доступной коллегам</span>
-					</label>
-					<div class="cart-page-empty__error" *ngIf="creationError">
-						{{ creationError }}
-					</div>
-				</form>
+<div class="cart-page-layout">
+	<div class="cart-sidebar-wrapper">
+		<lib-sidebar [width]="sidebarWidth">
+			<ets-cart
+				[baskets]="baskets()"
+				[offers]="offers()"
+				[showCreateForm]="showCreateForm"
+				[createBasketForm]="createBasketForm"
+				[creatingBasket]="creatingBasket"
+				[creationError]="creationError"
+				(toggleCreateForm)="onToggleCreateForm($event)"
+				(submitCreateBasket)="onCreateBasket()"
+				(cancelCreateBasket)="onCancelCreate()"
+			></ets-cart>
+		</lib-sidebar>
+	</div>
+	<div class="cart-content">
+		<!-- Loader при загрузке данных, если нужно: <div *ngIf="isLoading">...</div> -->
+		<ng-container *ngIf="offers().length === 0">
+			<div class="empty-state-container">
+				<p>Предложения не найдены</p>
 			</div>
-		</div>
-	</div>
-</ng-container>
-
-<ng-template #cartContent>
-	<div class="cart-page-layout">
-		<div class="cart-sidebar-wrapper">
-			<lib-sidebar [width]="sidebarWidth">
-				<ets-cart [baskets]="baskets()" [offers]="offers()"></ets-cart>
-			</lib-sidebar>
-		</div>
-		<div class="cart-content">
-			<!-- Loader при загрузке данных, если нужно: <div *ngIf="isLoading">...</div> -->
-			<ng-container *ngIf="offers().length === 0">
-				<div class="empty-state-container">
-					<p>Предложения не найдены</p>
-				</div>
+		</ng-container>
+		<ng-container *ngIf="offers().length > 0">
+			<ng-container
+				*ngFor="let offer of offers(); trackBy: trackByOfferId; let offerIndex = index"
+			>
+				<ets-offer-item
+					[offer]="offer"
+					[addBasketControl]="'remove'"
+					[showAddToCartButton]="true"
+				></ets-offer-item>
 			</ng-container>
-			<ng-container *ngIf="offers().length > 0">
-				<ng-container
-					*ngFor="let offer of offers(); trackBy: trackByOfferId; let offerIndex = index"
-				>
-					<ets-offer-item
-						[offer]="offer"
-						[addBasketControl]="'remove'"
-						[showAddToCartButton]="true"
-					></ets-offer-item>
-				</ng-container>
-			</ng-container>
+		</ng-container>
 
-			<ets-points></ets-points>
-		</div>
+		<ets-points></ets-points>
 	</div>
-</ng-template>
+</div>

@@ -36,7 +36,11 @@
 						<ng-container *ngIf="loyaltyItems(); else loyaltyLoading">
 							<ng-container *ngIf="loyaltyItems()?.length as count">
 								<ng-container
-									*ngFor="let p of loyaltyItems(); let i = index; count as count"
+									*ngFor="
+										let p of loyaltyItems().slice(0, 5);
+										let i = index;
+										count as count
+									"
 								>
 									<div class="md:flex justify-between">
 										<lib-card [color]="'bg-white-500'" class="md:w-[70%]">

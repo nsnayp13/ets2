@@ -98,13 +98,9 @@ export class ProductCalculatedResolver {
 		@Args('brand', { nullable: true }) brand?: string,
 		@Args('type', { nullable: true }) type?: number,
 	): Promise<ProductSearch[]> {
-		const department = account.department;
-		if (!department) {
-			throw new Error('Account department not found');
-		}
 		const qb = this.productQb
 			.create()
-			.withStockTypes(department.id)
+			.withStockTypes(account.client.department.id)
 			.withBrand()
 			.filterOem(query)
 			.filterActiveBrand();
@@ -193,9 +189,7 @@ export class ProductCalculatedResolver {
 		@Args('type', { nullable: true }) type?: number,
 	): Promise<PartNumberSearchResult[]> {
 		const department = account.department;
-		if (!department) {
-			throw new Error('Account department not found');
-		}
+
 		const results: PartNumberSearchResult[] = [];
 
 		for (const item of items) {

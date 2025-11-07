@@ -36,9 +36,14 @@ export class AlternativeService {
 			return [];
 		}
 
+		const department = account.client?.department ?? account.branch;
+		if (!department) {
+			throw new Error('Account department not found');
+		}
+
 		await this.productStockService.updateProductsStockType(
 			alters.map(alter => alter.product),
-			account.client.department.id,
+			department.id,
 		);
 
 		return alters;

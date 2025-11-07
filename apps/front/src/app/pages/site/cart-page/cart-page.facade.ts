@@ -4,6 +4,7 @@ import { LocalStorageSyncService } from '../../../core/services/local-storage-sy
 import { SessionService } from '../../../core/services/session.service';
 import { BasketStore } from '../../../shared/store/basket-store.store';
 import { BasketFacade } from '../../../shared/facades/basket.facade';
+import { tap } from 'rxjs/operators';
 
 @Injectable({ providedIn: 'root' })
 export class CartPageFacade {
@@ -53,6 +54,20 @@ export class CartPageFacade {
 
 	get baskets() {
 		return this.basketStore.baskets;
+	}
+
+	createBasket(title: string, visible: boolean) {
+		return this.basketFacade.createBasket({ title, visible }).pipe(
+			tap(basket => {
+				const id = Number(basket.id);
+				if (!Number.isNaN(id)) {
+					this.localStorageSyncService.setBasketActiveId(id);
+					this.sessionService.updateCurrentUserBasketActiveId(id);
+					this.cartStore.loadOffersByBasketId(id);
+				}
+				this.basketStore.loadBaskets();
+			}),
+		);
 	}
 
 	constructor() {

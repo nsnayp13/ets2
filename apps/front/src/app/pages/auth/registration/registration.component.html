@@ -12,12 +12,32 @@
 				size="small"
 				formControlName="login"
 				placeholder="Email"
-				error="{{ loginForm.getError('unauthorized') }}"
+				[error]="getEmailError() || loginForm.getError('unauthorized')"
 			></lib-input>
 
-			<lib-select size="sm" error="{{ loginForm.getError('unauthorized') }}"></lib-select>
+			<p-select
+				[options]="departmentOptionsFromStore"
+				[(ngModel)]="selectedDepartment"
+				[ngModelOptions]="{ standalone: true }"
+				variant="filled"
+				optionLabel="name"
+				placeholder="Выберите подразделение"
+				class="w-full registration-select"
+				(ngModelChange)="loginForm.controls.department.setValue($event?.code || null)"
+			/>
+			<lib-caption *ngIf="isDepartmentInvalid()" class="text-red-500">
+				Выберите подразделение
+			</lib-caption>
 
-			<lib-phone-input size="medium"></lib-phone-input>
+			<!-- <lib-select size="sm" error="{{ loginForm.getError('unauthorized') }}"></lib-select> -->
+
+			<lib-phone-input
+				size="medium"
+				[masks]="masks"
+				formControlName="phone"
+				[error]="getPhoneError()"
+				(maskSelected)="selectedMask = $event"
+			></lib-phone-input>
 		</fieldset>
 
 		<lib-button
@@ -26,8 +46,10 @@
 			color="blue"
 			size="md"
 			(buttonClicked)="onSubmit()"
-			[disabled]="false"
-		></lib-button>
+			[disabled]="loading || loginForm.invalid"
+		>
+			Зарегистрироваться
+		</lib-button>
 
 		<div class="registration justify-center">
 			<lib-caption [routerLink]="['/auth/sign-in']">Я уже зарегистрирован</lib-caption>

@@ -46,15 +46,17 @@ export class KitService {
 			return [];
 		}
 
+		const department = account.client?.department ?? account.branch;
+		if (!department) {
+			throw new Error('Account department not found');
+		}
+
 		const products = [
 			...kits.map(kit => kit.product),
 			...kits.flatMap(kit => kit.parts.map(part => part.product)),
 		];
 
-		await this.productStockService.updateProductsStockType(
-			products,
-			account.client.department.id,
-		);
+		await this.productStockService.updateProductsStockType(products, department.id);
 
 		return kits;
 	}

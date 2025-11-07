@@ -77,6 +77,11 @@ export class OfferCalculationService {
 			rivalPricesMap.get(p.product.id)?.push(p);
 		});
 
+		const department = account.client?.department ?? account.branch;
+		if (!department) {
+			throw new Error('Account department not found');
+		}
+
 		// 4. Основной цикл по офферам: рассчитываем каждое предложение
 		const result = offers
 			.map<OfferCalculatedType | null>(o => {
@@ -85,9 +90,7 @@ export class OfferCalculationService {
 
 				// --- Находим партнёрский коэффициент и срок доставки ---
 				const vector = departmentMaps.find(
-					p =>
-						p.to.id === account.client.department.id &&
-						p.from.id === o.priceList.department.id,
+					p => p.to.id === department.id && p.from.id === o.priceList.department.id,
 				);
 
 				// --- Находим скидку по бренду ---

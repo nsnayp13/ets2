@@ -27,6 +27,7 @@ export type iOdataEntity<T> = new (...args: any[]) => T;
 export enum OdataSource {
 	KA = 'ka',
 	ALFA = 'alfa',
+	KA_TEST_PEREHOD = 'ka_test_perehod',
 }
 
 // Репозитории для KA версии 1С
@@ -106,6 +107,24 @@ export class OdataBuilderServiceALFA extends OdataBuilderService {
 }
 
 @Injectable()
+export class OdataBuilderServiceKATestPerehod extends OdataBuilderService {
+	guidConst = {
+		organizationEts: 'e6a2139b-ebb5-11e7-80e4-00155d0a0c03', // те же GUID что и в KA
+		rub: '74e2f18f-ccb9-11ee-9457-00155d0a0c11',
+		adminUser: '95e1f4c6-cf50-11ee-9458-00155d0a0c11',
+	};
+
+	constructor(httpService: HttpService, coreConfig: CoreConfig) {
+		super(httpService, coreConfig, OdataSource.KA_TEST_PEREHOD);
+	}
+
+	// Переопределяем общий метод с типизацией для KA_TEST_PEREHOD версии
+	getRepository<T>(name: ODATA_REPO_KA): OdataRepository<T> {
+		return new OdataRepository<T>(name, this.httpService, this.coreConfig, this.source);
+	}
+}
+
+@Injectable()
 export class OdataRepository<T> {
 	private logger = new Logger(OdataRepository.name);
 	private filter: Set<string> = new Set();
@@ -132,6 +151,8 @@ export class OdataRepository<T> {
 		switch (source) {
 			case OdataSource.KA:
 				return this.coreConfig.ONEC_ODATA_URL_KA;
+			case OdataSource.KA_TEST_PEREHOD:
+				return this.coreConfig.ONEC_ODATA_URL_KA_TEST_PEREHOD;
 			case OdataSource.ALFA:
 				return this.coreConfig.ONEC_ODATA_URL_ALFA;
 			default:

@@ -45,6 +45,16 @@ export class OrderProcessor extends WorkerHost {
 			},
 		);
 
+		this.order1cQueue.add(
+			'ORDER_1C_PEREHOD_CREATE',
+			{ id: job.data.payload.id },
+			{
+				removeOnComplete: 100,
+				attempts: 2,
+				backoff: { type: 'fixed', delay: 1000 * 60 },
+			},
+		);
+
 		const order = await this.em.getRepository(OrderEntity).findOne(
 			{ id: job.data.payload.id },
 			{

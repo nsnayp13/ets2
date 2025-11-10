@@ -66,7 +66,11 @@ import { DataPreloaderService } from './graphql/data-preloader.service';
 import { EnvConfigModule } from '@ets/config';
 import { LeadService } from './client/lead/lead.service';
 import { ClientStatService } from './client/stat/client-stat.service';
-import { OdataBuilderServiceKA, OdataBuilderServiceALFA } from './odata/odata-builder.service';
+import {
+	OdataBuilderServiceKA,
+	OdataBuilderServiceALFA,
+	OdataBuilderServiceKATestPerehod,
+} from './odata/odata-builder.service';
 import { OneSDocumentStreamService } from './odata/one-s-document-stream.service';
 import { HitOfferService } from './hit-offer';
 import { CallService } from './call';
@@ -126,6 +130,7 @@ import { CallService } from './call';
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,
+		OdataBuilderServiceKATestPerehod,
 		OneSDocumentStreamService,
 		// Query Builders
 		OfferQb,
@@ -192,6 +197,7 @@ import { CallService } from './call';
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,
+		OdataBuilderServiceKATestPerehod,
 		OneSDocumentStreamService,
 		// Query Builders
 		OfferQb,

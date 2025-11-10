@@ -24,6 +24,7 @@ import { inject } from '@angular/core';
 import { ContactsStore } from '../../site/contacts/services/contacts.signal-store';
 import { DepartmentOutput } from '@common/back-gql/graphql';
 import { LoggerService } from '../../../core/services/logger.service';
+import { SelectPComponent } from '@ui/components/selects/select-p/select-p.component';
 
 @UntilDestroy()
 @Component({
@@ -42,6 +43,7 @@ import { LoggerService } from '../../../core/services/logger.service';
 		Select,
 		PhoneInputComponent,
 		NgIf,
+		SelectPComponent,
 	],
 	templateUrl: './registration.component.html',
 	styleUrl: './registration.component.scss',

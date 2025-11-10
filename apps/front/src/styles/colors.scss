@@ -1,5 +1,5 @@
 @use 'apps/front/src/assets/scss/_pallete.scss' as *;
-
+// Удалить стили глобальные в tailwind
 $main: $red-light;
 $main-outline: $red;
 

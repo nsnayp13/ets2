@@ -2,7 +2,7 @@ import { InjectQueue, Processor, WorkerHost, OnWorkerEvent } from '@nestjs/bullm
 import { OdataBuilderServiceKA, OdataBuilderServiceKATestPerehod } from '@ets/service';
 import { Logger } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
-import { CreateRequestContext } from '@mikro-orm/postgresql';
+import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { BULL_JOBS_TELEGRAM, BULL_QUEUES } from '@ets/config';
 import { Job, Queue } from 'bullmq';
 import { Order1cService } from './order1c.service';
@@ -18,6 +18,7 @@ export class Order1cProcessor extends WorkerHost {
 		private kaTestPerehodWww: OdataBuilderServiceKATestPerehod,
 		private moduleRef: ModuleRef,
 		@InjectQueue(BULL_QUEUES.TELEGRAM) private telegramQueue: Queue<Job<any>>,
+		private en: EntityManager,
 	) {
 		super();
 	}

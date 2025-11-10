@@ -148,10 +148,19 @@ export class ClientService {
 			.find({ user, dateCreate: { $gte: period }, client: { $in: clients } });
 	}
 
-	clientsWithCalls(clients: ClientEntity[], user: UserEntity, period: Date) {
-		return this.em
-			.getRepository(ClientEntity)
-			.find({ $in: clients, calls: { user: user, dateCreate: { $gte: period } } });
+	async clientsWithCalls(
+		clients: ClientEntity[],
+		user: UserEntity,
+		period: Date,
+	): Promise<ClientEntity[]> {
+		if (!clients.length) {
+			return [];
+		}
+
+		return this.em.getRepository(ClientEntity).find({
+			id: { $in: clients.map(client => client.id) },
+			calls: { user, dateCreate: { $gte: period } },
+		});
 	}
 
 	async filter(filter: ClientFilterWithSaleInterface): Promise<ClientEntity[]> {

@@ -83,30 +83,24 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 		const getCl = (plan: number) => {
 			let clientsNewPlan = 40;
 			let realizationClientsNewPlan = 8;
-			let callsClientsFDMPlan = 10;
 
 			// Новая логика согласно таблице планов: планы по новым клиентам и планы продаж по новым клиентам
-			// callsClientsFDMPlan устанавливается равным плану по новым клиентам
 			if (plan >= 20000000) {
 				// от 20 млн: планы по новым клиентам = 2, планы продаж = 1
 				clientsNewPlan = 2;
 				realizationClientsNewPlan = 1;
-				callsClientsFDMPlan = 2;
 			} else if (plan >= 10000000) {
 				// от 10 до 20 млн: планы по новым клиентам = 3, планы продаж = 1
 				clientsNewPlan = 3;
 				realizationClientsNewPlan = 1;
-				callsClientsFDMPlan = 3;
 			} else if (plan >= 5000000) {
 				// от 5 до 10 млн: планы по новым клиентам = 5, планы продаж = 2
 				clientsNewPlan = 5;
 				realizationClientsNewPlan = 2;
-				callsClientsFDMPlan = 5;
 			} else if (plan >= 1000000) {
 				// от 1 до 5 млн: планы по новым клиентам = 10, планы продаж = 3
 				clientsNewPlan = 10;
 				realizationClientsNewPlan = 3;
-				callsClientsFDMPlan = 10;
 			}
 			// Если план < 1 млн, используются значения по умолчанию
 
@@ -115,7 +109,6 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				potentialPositivePlan: clientsNewPlan * 100000,
 				realizationClientsNewPlan,
 				realizationClientsNewSumPlan: realizationClientsNewPlan * 100000,
-				callsClientsFDMPlan,
 			};
 		};
 
@@ -156,7 +149,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				found.margin = item.margin;
 				found.meetings = item.meetings;
 
-				found.callsClientsFDMPlan = a.callsClientsFDMPlan;
+				found.callsClientsFDMPlan = item.clientsFDM;
 				found.meetingsPlan = 5;
 				found.marginPlan = 40;
 				found.potentialFillPlan = 50;
@@ -277,10 +270,6 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			const clientsNow = await this.clientService.currentByUser(user);
 			const clientsNew = await this.clientService.newByUser(user);
 			const clientsFDM = await this.clientService.firstDayMonthByUser(user);
-			const clientsAll = [...clientsFDM, ...clientsNew];
-			const clientsRemoved = await this.clientService.removeByUser(user);
-
-			const clientsHistory = await this.clientService.firstDayMonthByUserHistory(user);
 
 			// Получаем все продажи за текущий месяц
 			const realizationClientsNow = await this.em.getRepository(RealizationEntity).find(
@@ -394,31 +383,6 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			const potentialFDM = clientsFDM.reduce((a, b) => (a = a + b.potential), 0);
 			const potentialNow = clientsNow.reduce((a, b) => (a = a + b.potential), 0);
 
-			const potentialPositive = clientsAll.reduce((a, client) => {
-				const potentialWas =
-					clientsHistory.find(h => h.client.id === client.id)?.potential ?? 0;
-				const diff = client.potential - potentialWas;
-				a = a + (diff > 0 ? diff : 0);
-				return a;
-			}, 0);
-
-			let potentialNegative = clientsAll.reduce((a, client) => {
-				const potentialWas =
-					clientsHistory.find(h => h.client.id === client.id)?.potential ?? 0;
-				const diff = potentialWas - client.potential;
-				a = a + (diff < 0 ? +diff : 0);
-				return a;
-			}, 0);
-
-			potentialNegative =
-				potentialNegative +
-				clientsRemoved.reduce((a, client) => {
-					const potentialWas =
-						clientsHistory.find(h => h.client.id === client.id)?.potential ?? 0;
-					a = a + (potentialWas > 0 ? potentialWas : 0);
-					return a;
-				}, 0);
-
 			const costSum =
 				realizationClientsNow.reduce(
 					(a, b) =>
@@ -456,8 +420,8 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				realizationClientsNowSum:
 					totalRealizationSum -
 					(realizationClientsNewSum + realizationClientsFDMFirstSalesSum),
-				potentialPositive,
-				potentialNegative,
+				potentialPositive: 0,
+				potentialNegative: 0,
 				potentialFDM,
 				potentialNow,
 				potentialDiff: potentialNow - potentialFDM,

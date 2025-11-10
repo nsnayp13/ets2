@@ -1,13 +1,13 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job, Queue } from 'bullmq';
 import { BULL_QUEUES } from '@ets/config';
-import { Logger } from '@nestjs/common';
+import { Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { AvitoService } from '@ets/service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Processor(BULL_QUEUES.AVITO)
-export class AvitoProcessor extends WorkerHost {
+export class AvitoProcessor extends WorkerHost implements OnApplicationBootstrap {
 	private logger = new Logger(AvitoProcessor.name);
 
 	constructor(
@@ -21,6 +21,12 @@ export class AvitoProcessor extends WorkerHost {
 	@Cron(CronExpression.EVERY_DAY_AT_9AM)
 	addJob() {
 		this.avitoQ.add('makeFile', {});
+	}
+
+	async onApplicationBootstrap() {
+		// this.logger.log('Начинаем обработку Avito файла');
+		// const result = await this.avitoService.makeFile();
+		// this.logger.log(`Обработка завершена. `);
 	}
 
 	@CreateRequestContext()

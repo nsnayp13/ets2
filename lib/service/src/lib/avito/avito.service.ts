@@ -95,9 +95,7 @@ export class AvitoService implements OnApplicationBootstrap {
 ✔️ Бесплатная доставка в регионы
 ✔️ Отсрочка платежа
 ✔️ Организациям приятные бонусы
-
-Нас ищут по этим словам: запчасти для грузовиков, автозапчасти для грузовиков, запчасти для грузовых автомобилей, автозапчасти для грузовых, запчасти для китайских грузовиков, автозапчасти для грузовых автомобилей, магазин запчастей для грузовиков, магазин автозапчастей для грузовых, запчасти для грузовых авто, магазин автозапчастей для грузовых автомобилей,
-купить запчасти для грузовиков`;
+`;
 
 	async onApplicationBootstrap() {
 		//await this.makeFile();
@@ -214,7 +212,7 @@ ${AvitoService.STATIC_DESCRIPTION}`;
 					Id: `${productPrice.product.id}_${location.id}`,
 					Originality: '',
 					AvitoDateEnd: date.toJSON(),
-					Title: `${productPrice.product.oem} ${productPrice.product.brand.code} ${productPrice.product.name}`,
+					Title: `${productPrice.product.name} ${productPrice.product.oem} ${productPrice.product.brand.code}`,
 					Brand: productPrice.product.brand.code,
 					Technic: 'Грузовики',
 					CompanyName: '',

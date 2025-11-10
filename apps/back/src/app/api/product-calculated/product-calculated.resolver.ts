@@ -188,12 +188,14 @@ export class ProductCalculatedResolver {
 		@Args('items', { type: () => [PartNumberSearchInput] }) items: PartNumberSearchInput[],
 		@Args('type', { nullable: true }) type?: number,
 	): Promise<PartNumberSearchResult[]> {
+		const department = account.department;
+
 		const results: PartNumberSearchResult[] = [];
 
 		for (const item of items) {
 			const qb = this.productQb
 				.create()
-				.withStockTypes(account.client.department.id)
+				.withStockTypes(department.id)
 				.withBrand()
 				.filterOem(item.part_number)
 				.filterActiveBrand();

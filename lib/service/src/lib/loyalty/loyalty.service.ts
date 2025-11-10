@@ -403,18 +403,16 @@ export class LoyaltyService {
 	 * Получает продукты Wirksam для клиента
 	 */
 	async productWirksam(account: AccountEntity): Promise<any[]> {
-		if (!account?.client?.department) {
-			throw new Error('no department customer found');
+		const department = account.client?.department ?? account.branch;
+		if (!department) {
+			throw new Error('no department found for account');
 		}
-
-		const client = account.client;
 
 		const departmentMap = await this.em.find(
 			DepartmentMapEntity,
 			{},
 			{ populate: ['from', 'to'] },
 		);
-		const department = client.department;
 
 		const srokFromMoscow = departmentMap.find(
 			d => d.from.id === 1 && d.to.id === department.id,

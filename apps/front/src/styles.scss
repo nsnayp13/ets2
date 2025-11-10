@@ -7,6 +7,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Подключаем Tailwind-палитру поверх PrimeNG */
+@import 'styles/primeng-tailwind-theme.scss';
+
 /* Спец класс, чтобы занимать 100% высоты и не больше*/
 .wh-full{
   @apply flex h-full w-full flex-col;
@@ -18,10 +21,6 @@
 .h-fill{
   @apply flex flex-shrink flex-grow min-h-0
 }
-
-
-
-
 
 
 .dx-popup-title.dx-toolbar {
@@ -215,4 +214,12 @@ dx-data-grid {
     color: #333;
   }
 
+}
+
+
+// Кастомизация стилей prime ng
+
+// p-Select
+.p-component.p-component-overlay.p-select-overlay {
+  overflow: hidden; // Что бы скролл не выходил за грани и скруглялся
 }

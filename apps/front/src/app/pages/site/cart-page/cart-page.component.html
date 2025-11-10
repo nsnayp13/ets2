@@ -1,7 +1,17 @@
 <div class="cart-page-layout">
 	<div class="cart-sidebar-wrapper">
 		<lib-sidebar [width]="sidebarWidth">
-			<ets-cart [baskets]="baskets()" [offers]="offers()"></ets-cart>
+			<ets-cart
+				[baskets]="baskets()"
+				[offers]="offers()"
+				[showCreateForm]="showCreateForm"
+				[createBasketForm]="createBasketForm"
+				[creatingBasket]="creatingBasket"
+				[creationError]="creationError"
+				(toggleCreateForm)="onToggleCreateForm($event)"
+				(submitCreateBasket)="onCreateBasket()"
+				(cancelCreateBasket)="onCancelCreate()"
+			></ets-cart>
 		</lib-sidebar>
 	</div>
 	<div class="cart-content">
@@ -23,6 +33,6 @@
 			</ng-container>
 		</ng-container>
 
-    <ets-points></ets-points>
+		<ets-points></ets-points>
 	</div>
 </div>

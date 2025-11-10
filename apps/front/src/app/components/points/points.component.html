@@ -5,11 +5,13 @@
 <div class="points-container grid grid-cols-1 md:grid-cols-2 gap-2 mt-2 w-full">
 	<lib-card
 		class="relative points-card min-w-0"
-		*ngFor="let item of loyaltyItems(); let i = index"
+		*ngFor="let item of loyaltyItems().slice(0, 5); let i = index"
 	>
 		<div class="flex items-start gap-2">
-			<div class="search-point absolute top-4 left-4 z-10 w-5 h-5 bg-white rounded-full flex items-center justify-center">
-          <i class="fa fa-search-plus text-sm"></i>
+			<div
+				class="search-point absolute top-4 left-4 z-10 w-5 h-5 bg-white rounded-full flex items-center justify-center"
+			>
+				<i class="fa fa-search-plus text-sm"></i>
 			</div>
 
 			<div

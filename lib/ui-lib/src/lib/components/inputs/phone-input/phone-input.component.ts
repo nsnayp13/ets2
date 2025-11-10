@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, Input, Optional, Self } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	EventEmitter,
+	Input,
+	OnInit,
+	Output,
+	Optional,
+	Self,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, FormsModule, NgControl } from '@angular/forms';
 
@@ -14,15 +23,15 @@ import { IconComponent } from '../../icon/icon.component';
 	styleUrl: './phone-input.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PhoneInputComponent {
-	masks = [
-		{ label: 'Телефон (Россия)', value: '+7 (999) 999-99-99' },
-		{ label: 'Телефон (США)', value: '(999) 999-9999' },
-		{ label: 'Телефон (без скобок)', value: '999-999-9999' },
+export class PhoneInputComponent implements OnInit {
+	// Можно переопределить из родителя: [{ label, value }]
+	@Input() public masks: Array<{ label: string; value: string }> = [
+		{ label: 'Россия', value: '+7 (999) 999-99-99' },
 	];
 
+	@Output() public maskSelected = new EventEmitter<{ label: string; value: string }>();
+
 	isOpen = false;
-	options = ['Option 1', 'Option 2', 'Option 3'];
 
 	@Input() public size: 'large' | 'medium' | 'small' = 'medium';
 	@Input() public disabled: boolean = false;
@@ -33,6 +42,21 @@ export class PhoneInputComponent {
 	@Input() public maxlength: string = '256';
 
 	@Input() public value: any = '';
+
+	ngOnInit() {
+		// Инициализируем код страны из первой маски или текущей маски
+		if (this.masks && this.masks.length > 0) {
+			this.countryCode = this.extractCountryCode(this.masks[0].value);
+			this.mask = this.masks[0].value;
+			this.localMask = this.extractLocalMask(this.mask);
+			this.selectedLabel = this.masks[0].label ?? null;
+			// Уведомляем родительский компонент о начальной маске
+			this.maskSelected.emit(this.masks[0]);
+		} else if (this.mask) {
+			this.countryCode = this.extractCountryCode(this.mask);
+			this.localMask = this.extractLocalMask(this.mask);
+		}
+	}
 
 	public constructor(
 		// Retrieve the dependency only from the local injector,
@@ -49,20 +73,62 @@ export class PhoneInputComponent {
 	}
 
 	mask = '(999) 999-99-99';
+	localMask = '(999) 999-99-99';
+	countryCode = '+7'; // Код страны по умолчанию
+
+	// Маппинг кода страны на ISO код флага (уникальные ключи)
+	private countryCodeToFlag: Record<string, string> = {
+		'+7': 'ru',
+		'+375': 'by',
+	};
 
 	form = new FormGroup({
 		text: new FormControl('12345'),
 	});
 
+	selectedLabel: string | null = null;
+
+	/**
+	 * Возвращает путь к флагу на основе кода страны + выбранной маски (для +7 различаем РФ/КЗ по label)
+	 */
+	getFlagPath(): string {
+		let flagCode = this.countryCodeToFlag[this.countryCode] || 'ru';
+		if (this.countryCode === '+7' && this.selectedLabel) {
+			flagCode = this.selectedLabel.includes('Казахстан') ? 'kz' : 'ru';
+		}
+		return `/assets/images/flags/${flagCode}.png`;
+	}
+
+	/**
+	 * Извлекает код страны из маски (например, "+375 (99) 999-99-99" -> "+375")
+	 * Извлекает все цифры после "+" до первого нецифрового символа
+	 */
+	private extractCountryCode(maskValue: string): string {
+		const match = maskValue.match(/^\+(\d+)/);
+		return match ? `+${match[1]}` : '+7';
+	}
+
+	private extractLocalMask(maskValue: string): string {
+		return maskValue.replace(/^\+\d+\s*/, '');
+	}
+
 	changeMask() {
-		this.mask = '00000||00000-0000';
+		// оставлено для совместимости; конкретная маска выбирается из списка masks
 	}
 
 	toggleDropdown() {
 		this.isOpen = !this.isOpen;
 	}
 
-	selectOption(option: string) {
+	selectOption(option: { label: string; value: string }) {
+		if (option?.value) {
+			this.mask = option.value;
+			this.countryCode = this.extractCountryCode(option.value);
+			this.localMask = this.extractLocalMask(option.value);
+			this.selectedLabel = option.label ?? null;
+			// Уведомляем родительский компонент о выборе маски
+			this.maskSelected.emit(option);
+		}
 		this.isOpen = false; // Закрываем dropdown после выбора
 	}
 

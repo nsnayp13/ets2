@@ -62,9 +62,14 @@ export class ComplexReplaceService {
 			return [];
 		}
 
+		const department = account.client?.department ?? account.branch;
+		if (!department) {
+			throw new Error('Account department not found');
+		}
+
 		await this.productStockService.updateProductsStockType(
 			complexes.flatMap(complex => complex.complexProducts.map(cp => cp.product)),
-			account.client.department.id,
+			department.id,
 		);
 
 		return complexes;

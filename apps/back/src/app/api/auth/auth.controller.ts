@@ -39,7 +39,7 @@ export class AuthController {
 
 		const tokens = await this.authService.signin(body, deviceName, ip);
 
-		res.cookie('refreshToken', tokens.refreshToken, {
+		res.cookie('refresh_token', tokens.refreshToken, {
 			httpOnly: true,
 			secure: true,
 			sameSite: 'none', // ✅ Позволяет cookies на разных доменах
@@ -80,7 +80,7 @@ export class AuthController {
 	async refresh(@JwtPayload() payload: JwtPayloadType, @Res() res) {
 		const tokens = await this.authService.extendSession(payload);
 
-		res.cookie('refreshToken', tokens.refreshToken, {
+		res.cookie('refresh_token', tokens.refreshToken, {
 			httpOnly: true,
 			secure: true,
 			sameSite: 'none', // ✅ Позволяет cookies на разных доменах

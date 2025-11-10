@@ -51,12 +51,10 @@ export class LoyaltyResolver {
 	): Promise<LoyaltyProductOutput[]> {
 		// Популируем account с client и department
 
-		if (!account?.client?.department) {
-			throw new Error('no department customer found');
+		const department = account.department;
+		if (!department) {
+			throw new Error('no department found for account');
 		}
-
-		const client = account.client;
-		const department = client.department;
 
 		// Получаем Москву (id = 1)
 		const moscowDepartment = await this.em.findOne(DepartmentEntity, { id: 1 });

@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import { UserEntity } from '@ets/service';
+import { AccountEntity, UserEntity } from '@ets/service';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { AccountRepository } from 'lib/service/src/lib/account/account.repository';
 import { TokenEntity } from '@ets/service';
@@ -128,16 +128,14 @@ export class AuthGuard implements CanActivate {
 			if (!account) {
 				throw new UnauthorizedException('Account not found');
 			}
+
+			await this.em.populate(account, ['branch', 'clientAccount.client.department']);
 			req['account'] = account;
-			const user = await this.em.findOne(UserEntity, { account: account.id });
-			if (user) {
-				req['user'] = user;
-				req['role'] = Role.MANAGER;
-				if (user.active === false) {
-					throw new UnauthorizedException('User is not active');
-				}
-			} else {
-				req['role'] = Role.CLIENT;
+			const user = await this.ensureUserForAccount(account);
+			req['user'] = user;
+			req['role'] = user.isFake ? Role.CLIENT : Role.MANAGER;
+			if (!user.isFake && user.active === false) {
+				throw new UnauthorizedException('User is not active');
 			}
 			return true;
 		}
@@ -147,31 +145,40 @@ export class AuthGuard implements CanActivate {
 			secret: this.jwtConfig.secret,
 		});
 
-		const accountOrigin = await this.accountRepo.findByIdWithClient(payload.id);
+		let accountOrigin = await this.accountRepo.findByIdWithClient(payload.id);
+
+		if (!accountOrigin) {
+			accountOrigin = await this.accountRepo.findById(payload.id);
+		}
 
 		if (!accountOrigin) {
 			throw new UnauthorizedException('Account not found');
 		}
 
+		await this.em.populate(accountOrigin, ['branch', 'clientAccount.client.department']);
+
 		req['account'] = accountOrigin;
 
 		// Ищем пользователя по customerId (ссылка на account)
-		const user = await this.em.findOne(UserEntity, { account: accountOrigin.id });
-		if (!user) {
-			throw new UnauthorizedException('User not found');
-		}
+		const user = await this.ensureUserForAccount(accountOrigin);
 		req['user'] = user;
-		req['role'] = Role.MANAGER;
+		req['role'] = user.isFake ? Role.CLIENT : Role.MANAGER;
 
 		if (accountId) {
-			if (!user.active) {
+			if (user && !user.active) {
 				throw new UnauthorizedException('User is not active');
 			}
-			const account = await this.accountRepo.findByIdWithClient(Number(accountId));
+			let account = await this.accountRepo.findByIdWithClient(Number(accountId));
+
+			if (!account) {
+				account = await this.accountRepo.findById(Number(accountId));
+			}
 
 			if (!account) {
 				throw new UnauthorizedException('Account not found');
 			}
+
+			await this.em.populate(account, ['branch', 'clientAccount.client.department']);
 			req['accountOrigin'] = accountOrigin;
 			req['account'] = account;
 		}
@@ -187,6 +194,24 @@ export class AuthGuard implements CanActivate {
 		}
 
 		return true;
+	}
+
+	private async ensureUserForAccount(account: AccountEntity): Promise<UserEntity> {
+		let user = await this.em.findOne(UserEntity, { account: account.id });
+		if (user) {
+			return user;
+		}
+
+		user = this.em.create(UserEntity, {
+			account,
+			email: account.email,
+			department: account.branch ?? null,
+			active: true,
+			isFake: true,
+		});
+
+		await this.em.persistAndFlush(user);
+		return user;
 	}
 
 	private extractAccountIdFromHeader(request: {

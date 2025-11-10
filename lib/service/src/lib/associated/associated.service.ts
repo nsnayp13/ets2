@@ -35,9 +35,14 @@ export class AssociatedService {
 			return [];
 		}
 
+		const department = account.client?.department ?? account.branch;
+		if (!department) {
+			throw new Error('Account department not found');
+		}
+
 		await this.productStockService.updateProductsStockType(
 			associated.map(a => a.product),
-			account.client.department.id,
+			department.id,
 		);
 
 		return associated;

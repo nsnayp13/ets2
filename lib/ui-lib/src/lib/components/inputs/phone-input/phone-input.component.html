@@ -1,28 +1,7 @@
 <div class="dropdown">
 	<lib-caption size="1">{{ label }}</lib-caption>
 
-	<div class="input">
-		<!--    <div-->
-		<!--      class="input-prefix flex items-center gap-4 p-3 border rounded-md w-fit cursor-pointer"-->
-		<!--      (click)="toggleDropdown(); changeMask()">-->
-
-		<!--&lt;!&ndash;      <div class="container flex items-center gap-4">&ndash;&gt;-->
-		<!--        &lt;!&ndash; Флаг &ndash;&gt;-->
-		<!--        <div class="flag flex items-center">-->
-		<!--          <lib-icon name="iconRuFlag" class="h-6 w-6"></lib-icon>-->
-		<!--        </div>-->
-
-		<!--        &lt;!&ndash; Код страны &ndash;&gt;-->
-		<!--      <div class="code text-lg font-medium">+7</div>-->
-
-		<!--      &lt;!&ndash; Стрелка &ndash;&gt;-->
-		<!--      <div class="arrow flex items-center text-gray-500 text-lg">-->
-		<!--        &#x25BC; &lt;!&ndash; ▼ Unicode-символ стрелки вниз &ndash;&gt;-->
-		<!--      </div>-->
-		<!--&lt;!&ndash;      </div>&ndash;&gt;-->
-
-		<!--    </div>-->
-
+	<div ngClass="input {{ size }}">
 		<div>
 			<div
 				class="input-prefix flex items-center gap-2 p-3 border rounded-md w-fit cursor-pointer"
@@ -30,20 +9,15 @@
 			>
 				<!-- Флаг -->
 				<div class="flag flex items-center">
-					<img
-						src="https://flagcdn.com/w40/ru.png"
-						alt="Flag"
-						class="h-6 w-6 rounded-full"
-					/>
+					<img [src]="getFlagPath()" [alt]="countryCode" class="h-6 w-6 rounded-full" />
 				</div>
 
 				<!-- Код страны -->
-				<div class="code text-lg font-medium">+7</div>
+				<div class="code text-lg font-medium min-w-8 max-w-8">{{ countryCode }}</div>
 
 				<!-- Стрелка -->
 				<div class="arrow flex items-center text-gray-500 text-lg">
-					&#x25BC;
-					<!-- ▼ Unicode-символ стрелки вниз -->
+					<i class="fa-solid fa-chevron-down"></i>
 				</div>
 			</div>
 		</div>
@@ -60,8 +34,9 @@
 			[attr.inputmode]="'numeric'"
 			type="text"
 			[validation]="true"
-			[mask]="mask"
-			[showMaskTyped]="mask !== ''"
+			[mask]="localMask"
+			[showMaskTyped]="true"
+			[dropSpecialCharacters]="true"
 			#input
 		/>
 		<lib-icon
@@ -74,8 +49,8 @@
 	<lib-caption class="error">{{ error }}</lib-caption>
 
 	<div *ngIf="isOpen" class="dropdown-content">
-		<div *ngFor="let option of options" (click)="selectOption(option)">
-			{{ option }}
+		<div class="dropdown-item" *ngFor="let option of masks" (click)="selectOption(option)">
+			{{ option.label }}
 		</div>
 		<!--    <ng-content></ng-content>-->
 	</div>

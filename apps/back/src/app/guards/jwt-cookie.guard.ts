@@ -54,15 +54,15 @@ export class JwtCookieGuard implements CanActivate {
 
 	private extractTokenFromCookie(request: any): string | undefined {
 		// Пробуем разные способы извлечения cookie
-		if (request.cookies && request.cookies.refreshToken) {
-			return request.cookies.refreshToken;
+		if (request.cookies && request.cookies.refresh_token) {
+			return request.cookies.refresh_token;
 		}
 
 		// Если cookies не парсятся автоматически, извлекаем из заголовка Cookie
 		const cookieHeader = request.headers?.cookie;
 		if (cookieHeader) {
 			const cookies = this.parseCookieHeader(cookieHeader);
-			return cookies.refreshToken;
+			return cookies.refresh_token;
 		}
 
 		return undefined;

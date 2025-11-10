@@ -1,7 +1,7 @@
 import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { BehaviorSubject, map, Observable, throwError } from 'rxjs';
+import { BehaviorSubject, map, Observable, throwError, tap } from 'rxjs';
 import { IUser, IUserToken } from '../../pages/auth/models/user';
 import { environment } from '@environments/environment';
 import { LocalStorageService } from './local-storage.service';
@@ -145,6 +145,73 @@ export class AuthenticationService {
 		// this.authSessionService.clearAllSessions;
 		this.stopRefreshTokenTimer();
 		this.router.navigate(['/auth/sign-in']);
+	}
+
+	// Выход через бэкенд (удаление cookies на сервере)
+	public logoutCookies() {
+		return this.http
+			.post<void>(
+				`${environment.apiUrl}/auth/logout`,
+				{},
+				{
+					headers: this.headers,
+					observe: 'body',
+					responseType: 'json',
+					reportProgress: true,
+					withCredentials: true,
+				},
+			)
+			.pipe(
+				tap(() => {
+					this.loggerService.info('Logout cookies request succeeded');
+				}),
+				catchError(error => {
+					this.loggerService.error('Logout cookies request failed', error);
+					return throwError(() => error);
+				}),
+			);
+	}
+
+	// Регистрация
+	public signup(payload: { email: string; phone: string; departmentId: number }) {
+		return this.http.post<void>(`${environment.apiUrl}/auth/signup`, payload, {
+			headers: this.headers,
+			observe: 'body',
+			responseType: 'json',
+			reportProgress: true,
+			withCredentials: true,
+		});
+	}
+
+	// Запрос на восстановление пароля
+	public requestPasswordChange(loginOrEmail: string) {
+		return this.http.post(
+			`${environment.apiUrl}/auth/request-password-change`,
+			{ email: loginOrEmail },
+			{
+				headers: this.headers,
+				observe: 'body',
+				responseType: 'json',
+				reportProgress: true,
+				withCredentials: true,
+			},
+		);
+	}
+
+	// Подтверждение кода и вход
+	public confirmPasswordChange(loginOrEmail: string, code: string) {
+		// Бекенд возвращает void и присылает новый пароль на email
+		return this.http.post<void>(
+			`${environment.apiUrl}/auth/confirm-password-change`,
+			{ email: loginOrEmail, code },
+			{
+				headers: this.headers,
+				observe: 'body',
+				responseType: 'json',
+				reportProgress: true,
+				withCredentials: true,
+			},
+		);
 	}
 
 	// Сохранение токенов

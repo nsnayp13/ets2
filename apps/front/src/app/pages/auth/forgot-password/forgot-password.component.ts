@@ -14,8 +14,12 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthenticationService } from '../../../core/services/authentication.service';
-import { untilDestroyed } from '@ngneat/until-destroy';
+import { LoggerService } from '../../../core/services/logger.service';
+import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
+import { NgIf } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 
+@UntilDestroy()
 @Component({
 	selector: 'ets-forgot-password',
 	standalone: true,
@@ -28,32 +32,41 @@ import { untilDestroyed } from '@ngneat/until-destroy';
 		InputComponent,
 		ReactiveFormsModule,
 		RouterLink,
+		NgIf,
 	],
 	templateUrl: './forgot-password.component.html',
 	styleUrl: './forgot-password.component.scss',
 })
 export class ForgotPasswordComponent implements OnInit {
 	protected loginForm!: FormGroup<{
-		password: FormControl<string | null>;
 		login: FormControl<string | null>;
+		code: FormControl<string | null>;
 	}>;
 
 	public loading = false;
 
-	public passwordVisible = false;
-	public password?: string;
+	public success = false;
+	public awaitingCode = false;
+	public codeError: string | null = null;
 
 	public constructor(
 		private readonly formBuilder: FormBuilder,
 		private readonly route: ActivatedRoute,
 		private readonly router: Router,
 		private readonly authenticationService: AuthenticationService,
+		private readonly logger: LoggerService,
 	) {}
 
 	public ngOnInit() {
 		this.loginForm = new FormGroup({
 			login: new FormControl<string>('', [Validators.required]),
-			password: new FormControl<string>('', Validators.required),
+			code: new FormControl<string | null>(''),
+		});
+
+		// Сбрасываем текст ошибки при изменении кода
+		this.loginForm.controls.code.valueChanges.pipe(untilDestroyed(this)).subscribe(() => {
+			this.codeError = null;
+			this.loginForm.controls.code.setErrors(null);
 		});
 	}
 
@@ -68,23 +81,61 @@ export class ForgotPasswordComponent implements OnInit {
 
 		this.loading = true;
 		this.authenticationService
-			.login(
+			.requestPasswordChange(this.loginForm.controls.login.value || '')
+			.pipe(untilDestroyed(this))
+			.subscribe({
+				next: () => {
+					this.success = true;
+					this.awaitingCode = true;
+					this.loginForm.controls.code.addValidators([Validators.required]);
+					this.loginForm.controls.code.updateValueAndValidity();
+					this.loading = false;
+				},
+				error: (err: unknown) => {
+					this.loading = false;
+					this.logger.error('ForgotPassword requestPasswordChange error', err);
+					this.loginForm.setErrors({ unauthorized: 'Ошибка восстановления пароля' });
+				},
+			});
+	}
+
+	public onConfirmCode() {
+		if (this.loginForm.invalid) {
+			return;
+		}
+
+		this.loading = true;
+		this.authenticationService
+			.confirmPasswordChange(
 				this.loginForm.controls.login.value || '',
-				this.loginForm.controls.password.value || '',
+				this.loginForm.controls.code.value || '',
 			)
 			.pipe(untilDestroyed(this))
 			.subscribe({
 				next: () => {
-					// const returnUrl = this.route.snapshot.queryParams || '/';
-
+					this.loading = false;
+					// Пароль выслан на почту — перенаправляем на страницу входа
 					setTimeout(() => {
-						this.router.navigateByUrl('/');
+						this.router.navigateByUrl('/auth/sign-in');
 					}, 0);
 				},
 				error: (err: unknown) => {
 					this.loading = false;
-					console.error('HTTP Error', err);
-					this.loginForm.setErrors({ unauthorized: 'Неверный логин или пароль' });
+					this.logger.error('ForgotPassword confirmPasswordChange error', err);
+					let backendMsg: string | undefined;
+					if (err instanceof HttpErrorResponse) {
+						const payload = err.error as
+							| { message?: string }
+							| string
+							| null
+							| undefined;
+						backendMsg = typeof payload === 'string' ? payload : payload?.message;
+					}
+					this.codeError = Array.isArray(backendMsg)
+						? backendMsg.join(' ')
+						: backendMsg || 'Неверный код подтверждения';
+					this.loginForm.controls.code.setErrors({ invalidCode: true });
+					this.loginForm.controls.code.markAsTouched();
 				},
 			});
 	}

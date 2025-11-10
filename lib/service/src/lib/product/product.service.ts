@@ -159,6 +159,11 @@ export class ProductService {
 			throw new HttpException(`Account has no access`, 405);
 		}
 
+		const department = account.client?.department ?? account.branch;
+		if (!department) {
+			throw new HttpException('Account department not found', 400);
+		}
+
 		const [basket, hit, product] = await Promise.all([
 			basketId ? this.basketService.getRepo().findOne({ id: basketId, account }) : null,
 			this.hitService.getRepo().findOne({ id: hitId, account }),
@@ -213,10 +218,7 @@ export class ProductService {
 		];
 
 		if (productsToUpdate.length > 0) {
-			await this.productStockService.updateProductsStockType(
-				productsToUpdate,
-				account.client.department.id,
-			);
+			await this.productStockService.updateProductsStockType(productsToUpdate, department.id);
 		}
 
 		const result: ProductOfferInterface = {

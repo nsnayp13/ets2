@@ -2,3 +2,75 @@
 	<!-- Список корзин -->
 	<ets-cart-item *ngFor="let basket of baskets" [item]="basket"></ets-cart-item>
 </div>
+
+<div class="cart-page-empty__create-block">
+	<button
+		class="cart-page-empty__create-link mt-4"
+		type="button"
+		*ngIf="!showCreateForm"
+		(click)="onToggleCreate(true)"
+	>
+		<i class="fa fa-plus mr-1"></i>
+		Создать корзину
+	</button>
+
+	<form
+		*ngIf="showCreateForm"
+		[formGroup]="createBasketForm"
+		(ngSubmit)="onSubmitCreate()"
+		class="cart-page-empty__form mt-4"
+	>
+		<div class="cart-page-empty__field">
+			<div class="cart-page-empty__input-row">
+				<input
+					id="basket-title"
+					type="text"
+					formControlName="title"
+					[class.invalid]="
+						createBasketForm.controls.title.invalid &&
+						createBasketForm.controls.title.touched
+					"
+					placeholder="Название корзины"
+				/>
+				<div class="cart-page-empty__form-actions">
+					<button
+						type="submit"
+						class="cart-page-empty__action cart-page-empty__action--confirm"
+						[disabled]="createBasketForm.invalid || creatingBasket"
+						title="Создать"
+					>
+						+
+					</button>
+					<button
+						type="button"
+						class="cart-page-empty__action cart-page-empty__action--cancel"
+						title="Отмена"
+						(click)="onCancelCreate()"
+					>
+						×
+					</button>
+				</div>
+			</div>
+			<div
+				class="cart-page-empty__field-error"
+				*ngIf="
+					createBasketForm.controls.title.invalid &&
+					createBasketForm.controls.title.touched
+				"
+			>
+				{{
+					createBasketForm.controls.title.hasError('required')
+						? 'Введите название корзины'
+						: 'Название слишком длинное'
+				}}
+			</div>
+		</div>
+		<label class="cart-page-empty__checkbox">
+			<input type="checkbox" formControlName="visible" />
+			<span>Сделать корзину доступной коллегам</span>
+		</label>
+		<div class="cart-page-empty__error" *ngIf="creationError">
+			{{ creationError }}
+		</div>
+	</form>
+</div>

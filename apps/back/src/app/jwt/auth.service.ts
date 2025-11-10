@@ -5,7 +5,14 @@ import { JwtService } from './jwt.service';
 import { JwtConfig } from './jwt.config';
 import { CoreConfig } from '@ets/config';
 import { JwtPayloadType } from './jwt.type';
-import { AccountEntity, DepartmentEntity, SessionService } from '@ets/service';
+import {
+	AccountEntity,
+	ClientAccountEntity,
+	ClientEntity,
+	DepartmentEntity,
+	SessionService,
+	UserEntity,
+} from '@ets/service';
 import { InjectQueue } from '@nestjs/bullmq';
 import { BULL_QUEUES, WORKERS_PROCESS_NAMES } from '@ets/config';
 import { Queue } from 'bullmq';
@@ -76,7 +83,36 @@ export class AuthService {
 		account = await this.create(email, phoneStr, department);
 		account.password = hashedPassword;
 
-		await this.em.persistAndFlush(account);
+		const user = this.em.create(UserEntity, {
+			account,
+			department,
+			email,
+			phoneWork: phoneStr,
+			active: true,
+		});
+
+		const clientForDepartment = await this.em
+			.getRepository(ClientEntity)
+			.findOne({ department }, { populate: ['company'] });
+
+		if (clientForDepartment) {
+			const clientAccountLink = this.em.create(ClientAccountEntity, {
+				client: clientForDepartment,
+				account,
+			});
+			this.em.persist(clientAccountLink);
+		} else {
+			console.warn(
+				`Client for department ${departmentId} not found; account ${email} will operate without client bindings`,
+			);
+		}
+
+		this.em.persist(account);
+		this.em.persist(user);
+		await this.em.flush();
+
+		const createdUser = await this.em.findOne(UserEntity, { account: account.id });
+		console.log('New account created', account.id, 'user exists?', !!createdUser);
 
 		// Отправляем приветственное письмо с паролем сразу
 		await this.sendWelcomeEmail(account.email, plainPassword);

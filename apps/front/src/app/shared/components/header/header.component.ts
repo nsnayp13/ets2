@@ -40,7 +40,7 @@ import { AuthSessionService } from '../../../core/services/auth-session.service'
 import { SessionService } from '../../../core/services/session.service';
 import { Client, ClientWithId, LoggedIn } from '../../interfaces/client-localstorage';
 import { Theme } from '../../enums/theme.enum';
-import { map } from 'rxjs/operators';
+import { map, take } from 'rxjs/operators';
 import { AuthenticationService } from '../../../core/services/authentication.service';
 import { LoggerService } from '../../../core/services/logger.service';
 import { BasketSignalStore } from '../../../shared/signal-store/basket.signal-store';
@@ -285,6 +285,16 @@ export class HeaderComponent implements OnInit {
 					this.logger.error('Navigation failed during logout', err);
 				});
 			});
+
+			this.authService
+				.logoutCookies()
+				.pipe(take(1))
+				.subscribe({
+					next: () => {
+						this.logger.info('Logout cookies request succeeded');
+					},
+					error: err => this.logger.error('Logout cookies request failed', err),
+				});
 		} catch (err) {
 			this.logger.error('An error occurred during logout', err);
 			// В случае любой ошибки, все равно пытаемся перенаправить пользователя

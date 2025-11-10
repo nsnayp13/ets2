@@ -27,18 +27,25 @@ import { OdataKA } from '@ets/service';
 export class Order1cService {
 	private logger = new Logger(Order1cService.name);
 	private ka: OdataBuilderServiceKA | OdataBuilderServiceKATestPerehod;
+	private em: EntityManager;
 
 	constructor(
 		private contractorRepository: ContractorRepository,
-		private em: EntityManager,
+		em: EntityManager,
 		private userService: UserService,
 		private loyaltyService: LoyaltyService,
 		private chatGptService: ChatGptService,
 		@InjectQueue(BULL_QUEUES.TELEGRAM) private telegramQueue: Queue<Job<any>>,
-	) {}
+	) {
+		this.em = em;
+	}
 
 	setKa(ka: OdataBuilderServiceKA | OdataBuilderServiceKATestPerehod) {
 		this.ka = ka;
+	}
+
+	setEm(em: EntityManager) {
+		this.em = em;
 	}
 
 	/**

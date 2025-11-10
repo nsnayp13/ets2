@@ -18,7 +18,7 @@ export class Order1cProcessor extends WorkerHost {
 		private kaTestPerehodWww: OdataBuilderServiceKATestPerehod,
 		private moduleRef: ModuleRef,
 		@InjectQueue(BULL_QUEUES.TELEGRAM) private telegramQueue: Queue<Job<any>>,
-		private en: EntityManager,
+		private em: EntityManager,
 	) {
 		super();
 	}
@@ -32,6 +32,8 @@ export class Order1cProcessor extends WorkerHost {
 	async process(job: Job<any>): Promise<any> {
 		this.activeJob = job;
 		const service = await this.moduleRef.resolve(Order1cService);
+		// Устанавливаем EntityManager с правильным контекстом запроса
+		service.setEm(this.em);
 
 		switch (job.name) {
 			case 'ORDER_1C_CREATE':

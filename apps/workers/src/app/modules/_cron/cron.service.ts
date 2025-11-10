@@ -3,7 +3,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { CreateRequestContext } from '@mikro-orm/postgresql';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { BULL_QUEUES, BITRIX_JOBS } from '@ets/config';
+import { BULL_QUEUES, BITRIX_JOBS, CoreConfig, Environments } from '@ets/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ClientResponsibleMonthHistoryService, UserEntity } from '@ets/service';
 import { CallEntity } from '@ets/service';
@@ -18,6 +18,7 @@ export class CronService {
 		@InjectQueue(BULL_QUEUES.OZON) private ozonQueue: Queue,
 		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
 		private clientResponsibleMonthHistoryService: ClientResponsibleMonthHistoryService,
+		private coreConfig: CoreConfig,
 	) {}
 
 	@Cron(CronExpression.EVERY_HOUR)
@@ -40,6 +41,10 @@ export class CronService {
 	@Cron(CronExpression.EVERY_1ST_DAY_OF_MONTH_AT_MIDNIGHT)
 	@CreateRequestContext()
 	async addPlans() {
+		if (this.coreConfig.env !== Environments.PRODUCTION) {
+			this.logger.debug('addPlans skipped: not in production environment');
+			return;
+		}
 		await this.clientResponsibleMonthHistoryService.getData();
 		await this.clientResponsibleMonthHistoryService.addPlans();
 	}
@@ -47,6 +52,10 @@ export class CronService {
 	@Cron(CronExpression.EVERY_HOUR)
 	@CreateRequestContext()
 	async updateReports() {
+		if (this.coreConfig.env !== Environments.PRODUCTION) {
+			this.logger.debug('updateReports skipped: not in production environment');
+			return;
+		}
 		await this.clientResponsibleMonthHistoryService.updateReports();
 	}
 

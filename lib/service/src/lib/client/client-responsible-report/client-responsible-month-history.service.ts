@@ -83,34 +83,39 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 		const getCl = (plan: number) => {
 			let clientsNewPlan = 40;
 			let realizationClientsNewPlan = 8;
-			if (plan >= 6000000 && plan < 9000000) {
-				clientsNewPlan = 25;
-				realizationClientsNewPlan = 5;
-			} else if (plan >= 9000000 && plan < 10000000) {
-				clientsNewPlan = 20;
-				realizationClientsNewPlan = 4;
-			} else if (plan >= 10000000 && plan < 13000000) {
-				clientsNewPlan = 15;
-				realizationClientsNewPlan = 3;
-			} else if (plan >= 13000000 && plan < 15000000) {
-				clientsNewPlan = 10;
-				realizationClientsNewPlan = 2;
-			} else if (plan >= 15000000 && plan < 18000000) {
-				clientsNewPlan = 5;
-				realizationClientsNewPlan = 2;
-			} else if (plan >= 18000000 && plan < 20000000) {
-				clientsNewPlan = 5;
+			let callsClientsFDMPlan = 10;
+
+			// Новая логика согласно таблице планов: планы по новым клиентам и планы продаж по новым клиентам
+			// callsClientsFDMPlan устанавливается равным плану по новым клиентам
+			if (plan >= 20000000) {
+				// от 20 млн: планы по новым клиентам = 2, планы продаж = 1
+				clientsNewPlan = 2;
 				realizationClientsNewPlan = 1;
-			} else if (plan >= 20000000) {
+				callsClientsFDMPlan = 2;
+			} else if (plan >= 10000000) {
+				// от 10 до 20 млн: планы по новым клиентам = 3, планы продаж = 1
 				clientsNewPlan = 3;
 				realizationClientsNewPlan = 1;
+				callsClientsFDMPlan = 3;
+			} else if (plan >= 5000000) {
+				// от 5 до 10 млн: планы по новым клиентам = 5, планы продаж = 2
+				clientsNewPlan = 5;
+				realizationClientsNewPlan = 2;
+				callsClientsFDMPlan = 5;
+			} else if (plan >= 1000000) {
+				// от 1 до 5 млн: планы по новым клиентам = 10, планы продаж = 3
+				clientsNewPlan = 10;
+				realizationClientsNewPlan = 3;
+				callsClientsFDMPlan = 10;
 			}
+			// Если план < 1 млн, используются значения по умолчанию
 
 			return {
 				clientsNewPlan,
 				potentialPositivePlan: clientsNewPlan * 100000,
 				realizationClientsNewPlan,
 				realizationClientsNewSumPlan: realizationClientsNewPlan * 100000,
+				callsClientsFDMPlan,
 			};
 		};
 
@@ -151,7 +156,8 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				found.margin = item.margin;
 				found.meetings = item.meetings;
 
-				found.callsClientsFDMPlan = item.clientsFDM;
+				found.callsClientsFDMPlan = a.callsClientsFDMPlan;
+				found.meetingsPlan = 5;
 				found.marginPlan = 40;
 				found.potentialFillPlan = 50;
 				found.clientsNewPlan = a.clientsNewPlan;

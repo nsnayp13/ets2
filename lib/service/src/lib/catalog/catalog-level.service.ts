@@ -7,6 +7,8 @@ import { UserEntity } from '../user/user.entity';
 import { ProductStockService } from '../product/stock/product-stock.service';
 import { StockType } from '../product/stock/stock-type.enum';
 
+const CATALOG_TOP_ID = 9009337;
+
 export interface CatalogLevelChain {
 	id: number;
 	parentId: number | null;
@@ -20,6 +22,7 @@ export interface CatalogLevelChain {
 	catalogLevelTypeId: number | null;
 	isFoundProduct: boolean;
 	hasChild: boolean | null;
+	hitsCount?: number | null;
 }
 
 @Injectable()
@@ -126,6 +129,7 @@ export class CatalogLevelService {
 			catalogLevelTypeId: row.catalog_level_type_id,
 			isFoundProduct: row.is_found_product,
 			hasChild: row.has_child ?? false,
+			hitsCount: null,
 		}));
 	}
 
@@ -177,6 +181,84 @@ export class CatalogLevelService {
 		}
 
 		return [];
+	}
+
+	@CreateRequestContext()
+	async getChainsByHitId(
+		hitId: number,
+		limit = 1000,
+		user: UserEntity,
+	): Promise<CatalogLevelChain[]> {
+		const safeHitId = Number(hitId);
+		if (!Number.isInteger(safeHitId)) {
+			return [];
+		}
+
+		const isManager = !!user;
+		const allowedClause = isManager
+			? 'cl.allowed_for_managers = true'
+			: 'cl.allowed_for_clients = true';
+
+		const query = `
+			WITH c AS (
+				SELECT
+					h1.id AS hit_id,
+					p1.id AS product_id,
+					p1.cross_group_id,
+					cp.catalog_level_id
+				FROM hstry.hit h
+				LEFT JOIN hstry.hit h1
+					ON h.customer_id = h1.customer_id
+					AND h.dc::date = h1.dc::date
+				LEFT JOIN prdt.product p ON p.id = h1.product_id
+				LEFT JOIN prdt.product p1 ON p1.cross_group_id = p.cross_group_id
+				LEFT JOIN catalog.catalog_product cp ON cp.original_product_id = p1.id
+				LEFT JOIN catalog.catalog_level cl ON cl.id = cp.catalog_level_id
+				WHERE h.id = ${safeHitId}
+					AND h.product_id IS NOT NULL
+					AND h1.product_id IS NOT NULL
+					AND p1.id IS NOT NULL
+					AND cp.catalog_level_id IS NOT NULL
+					AND cl.top_id = ${CATALOG_TOP_ID}
+					AND ${allowedClause}
+			)
+			SELECT
+				x.catalog_level_id,
+				x.hits_count
+			FROM (
+				SELECT
+					catalog_level_id,
+					COUNT(cross_group_id) AS hits_count
+				FROM c
+				GROUP BY catalog_level_id
+			) x
+			LEFT JOIN c ON c.catalog_level_id = x.catalog_level_id
+			WHERE x.hits_count > 1
+				AND c.hit_id = ${safeHitId}
+			ORDER BY x.hits_count DESC
+		`;
+
+		const raw = await this.em.getConnection().execute(query);
+
+		const hitsCountMap = new Map<number, number>();
+		for (const row of raw as Array<{ catalog_level_id: number; hits_count: number }>) {
+			if (row.catalog_level_id !== null && row.catalog_level_id !== undefined) {
+				const catalogLevelId = Number(row.catalog_level_id);
+				hitsCountMap.set(catalogLevelId, Number(row.hits_count));
+			}
+		}
+
+		if (hitsCountMap.size === 0) {
+			return [];
+		}
+
+		const catalogLevelIds = Array.from(hitsCountMap.keys());
+		const chains = await this.getOneChainByIds(catalogLevelIds, limit, user);
+
+		return chains.map(chain => ({
+			...chain,
+			hitsCount: hitsCountMap.get(chain.id) ?? chain.hitsCount ?? null,
+		}));
 	}
 
 	@CreateRequestContext()
@@ -233,6 +315,7 @@ export class CatalogLevelService {
 			catalogLevelTypeId: level.catalog_level_type_id,
 			isFoundProduct: false,
 			hasChild: parentsWithChildrenSet.has(level.id),
+			hitsCount: null,
 		}));
 	}
 

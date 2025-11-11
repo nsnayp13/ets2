@@ -34,6 +34,7 @@ export class CatalogLevelOutputMapper {
 		// Значения по умолчанию для полей, требующих дополнительных запросов
 		output.isFoundProduct = false;
 		output.hasChild = null;
+		output.hitsCount = null;
 
 		return output;
 	}

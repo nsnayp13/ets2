@@ -48,10 +48,12 @@ input:focus {
 input.medium {
 	height: 38px;
 	font-weight: 400;
-	font-size: 18px;
+	font-size: 16px;
+}
 
+.medium {
   .input-prefix {
-    padding: 3px 3px;
+    padding: 5px 12px !important;
   }
 }
 
@@ -59,15 +61,11 @@ input.large {
 	height: 52px;
 	font-weight: 600;
 	font-size: 18px;
-
-  .input-prefix {
-    padding: 3px 3px;
-  }
 }
 
 .large {
   .input-prefix {
-    padding: 4px 12px;
+    padding: 12px 12px;
   }
 }
 

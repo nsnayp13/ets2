@@ -181,6 +181,7 @@ type CatalogLevelOutput {
   catalogLevelTypeId: Int
   description: String
   hasChild: Boolean
+  hitsCount: Int
   id: Int!
   imagePath: String
   isFoundProduct: Boolean!
@@ -449,6 +450,11 @@ input HitFilterInput {
   """Filter by Account IDs"""
   accountIds: [Int!]
 
+  """
+  Anchor hit ID. When provided, backend returns all hits of the same account for the anchor day (00:00-23:59).
+  """
+  anchorHitId: Int
+
   """Filter by Client IDs"""
   clientIds: [Int!]
 
@@ -468,6 +474,11 @@ input HitFilterInput {
 input HitFilterInputClientCtx {
   """Filter by Account IDs"""
   accountIds: [Int!]
+
+  """
+  Anchor hit ID. When provided, backend returns all hits of the same account for the anchor day (00:00-23:59).
+  """
+  anchorHitId: Int
 
   """Filter by Hit IDs"""
   ids: [Int!]
@@ -1132,7 +1143,7 @@ type Query {
   callProviders: [CallProviderOutput!]!
   calls(filter: CallFilterInput): [CallOutput!]!
   catalogLevelIdsByProductId(productId: String!): [Int!]!
-  catalogLevels(ids: [Int!], limit: Int, productId: String): [CatalogLevelOutput!]!
+  catalogLevels(hitId: Int, ids: [Int!], limit: Int, productId: String): [CatalogLevelOutput!]!
   catalogProducts(catalogLevelId: Int!): [CatalogProductOutput!]!
 
   """Получение списка клиентов с фильтрацией"""

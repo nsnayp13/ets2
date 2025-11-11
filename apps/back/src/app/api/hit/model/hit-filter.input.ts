@@ -52,6 +52,15 @@ export class HitFilterInput implements HitFilterType {
 	@IsOptional()
 	@IsBoolean()
 	isManager?: boolean;
+
+	@Field(() => Int, {
+		nullable: true,
+		description:
+			'Anchor hit ID. When provided, backend returns all hits of the same account for the anchor day (00:00-23:59).',
+	})
+	@IsOptional()
+	@IsNumber()
+	anchorHitId?: HitID;
 }
 
 /**

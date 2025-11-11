@@ -37,4 +37,7 @@ export class CatalogLevelOutput {
 
 	@Field({ nullable: true })
 	hasChild: boolean | null;
+
+	@Field(() => Int, { nullable: true })
+	hitsCount?: number | null;
 }

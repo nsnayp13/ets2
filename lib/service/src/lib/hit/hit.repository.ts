@@ -20,41 +20,62 @@ export class HitRepository extends EntityRepository<HitEntity> {
 	 * @returns Promise<HitEntity[]> - Массив Entity БЕЗ populate связей
 	 */
 	async filter(filter: HitFilterType = {}): Promise<HitEntity[]> {
+		const { anchorHitId, ...plainFilter } = filter;
 		const q: FilterQuery<HitEntity> = {};
 
 		// Фильтр по ID
-		if (filter.ids && filter.ids.length > 0) {
-			q.id = { $in: filter.ids };
+		if (plainFilter.ids && plainFilter.ids.length > 0) {
+			q.id = { $in: plainFilter.ids };
 		}
 
 		// Фильтр по Account IDs
-		if (filter.accountIds && filter.accountIds.length > 0) {
-			q.account = { $in: filter.accountIds };
+		if (plainFilter.accountIds && plainFilter.accountIds.length > 0) {
+			q.account = { $in: plainFilter.accountIds };
 		}
 
 		// Фильтр по Product IDs
-		if (filter.productIds && filter.productIds.length > 0) {
-			q.product = { $in: filter.productIds };
+		if (plainFilter.productIds && plainFilter.productIds.length > 0) {
+			q.product = { $in: plainFilter.productIds };
 		}
 
 		// Фильтр по Client IDs (через JOIN с Account -> ClientAccount -> Client)
-		if (filter.clientIds && filter.clientIds.length > 0) {
-			q.account = { clientAccount: { client: { $in: filter.clientIds } } };
+		if (plainFilter.clientIds && plainFilter.clientIds.length > 0) {
+			q.account = { clientAccount: { client: { $in: plainFilter.clientIds } } };
 		}
 
 		// Фильтр по периоду (dateCreate)
-		if (filter.period && filter.period.length === 2) {
-			const [from, to] = filter.period;
+		if (plainFilter.period && plainFilter.period.length === 2) {
+			const [from, to] = plainFilter.period;
 			q.dateCreate = { $gte: from, $lte: to } as any;
 		}
 
 		// Фильтр по наличию менеджера (isManager)
-		if (filter.isManager !== undefined) {
-			if (filter.isManager === true) {
+		if (plainFilter.isManager !== undefined) {
+			if (plainFilter.isManager === true) {
 				q.user = { $ne: null };
 			} else {
 				q.user = null;
 			}
+		}
+
+		if (anchorHitId !== undefined) {
+			const anchorHit = await this.findOne({ id: anchorHitId });
+
+			if (!anchorHit) {
+				this.logger.warn(
+					`Anchor hit with id ${anchorHitId} not found. Returning empty result.`,
+				);
+				return [];
+			}
+
+			const startOfDay = new Date(anchorHit.dateCreate);
+			startOfDay.setHours(0, 0, 0, 0);
+
+			const endOfDay = new Date(anchorHit.dateCreate);
+			endOfDay.setHours(23, 59, 59, 999);
+
+			q.account = anchorHit.account;
+			q.dateCreate = { $gte: startOfDay, $lte: endOfDay } as any;
 		}
 
 		return this.find(q);

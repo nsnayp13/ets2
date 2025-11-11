@@ -20,9 +20,14 @@ export class CatalogLevelResolver {
 		@Args('productId', { nullable: true }) productId?: string,
 		@Args('ids', { type: () => [Int], nullable: true }) ids?: number[],
 		@Args('limit', { type: () => Int, nullable: true }) limit?: number,
+		@Args('hitId', { type: () => Int, nullable: true }) hitId?: number,
 	): Promise<CatalogLevelOutput[]> {
 		// Если account null, передаем пустой объект как клиента
 		const userAccount = account || ({} as UserEntity);
+
+		if (hitId !== undefined && hitId !== null) {
+			return this.catalogLevelService.getChainsByHitId(hitId, limit, userAccount);
+		}
 
 		// Если переданы ID, используем getOneChainByIds
 		if (ids && ids.length > 0) {

@@ -18,6 +18,7 @@ interface TreeState {
 	error: string | null;
 	limit: number | null;
 	productId: string | null;
+	hitId: number | null;
 }
 
 export const TreeStore = signalStore(
@@ -28,6 +29,7 @@ export const TreeStore = signalStore(
 		error: null,
 		limit: null,
 		productId: null,
+		hitId: null,
 	}),
 
 	withDevtools('TreeStore'),
@@ -50,7 +52,11 @@ export const TreeStore = signalStore(
 			 * Если переданы параметры — они будут сохранены и использованы в запросе.
 			 * Повторный вызов отменяет предыдущую подписку, чтобы избегать гонок данных.
 			 */
-			load(params?: { limit?: number | null; productId?: string | null }) {
+			load(params?: {
+				limit?: number | null;
+				productId?: string | null;
+				hitId?: number | null;
+			}) {
 				if (params) {
 					const { limit = null, productId = null } = params;
 					patchState(store, { limit, productId });
@@ -64,13 +70,17 @@ export const TreeStore = signalStore(
 				patchState(store, { loading: true, error: null });
 
 				// Формируем переменные запроса: сперва используем переданные params, затем fallback к состоянию
-				const variables: { limit?: number; productId?: string } = {};
+				const variables: { limit?: number; productId?: string; hitId?: number } = {};
 				const limitVal = params?.limit ?? store.limit();
 				const productIdVal = params?.productId ?? store.productId();
+				const hitIdVal = params?.hitId ?? store.hitId();
+
 				if (limitVal !== null && limitVal !== undefined)
 					variables.limit = limitVal as number;
 				if (productIdVal !== null && productIdVal !== undefined)
 					variables.productId = productIdVal as string;
+				if (hitIdVal !== null && hitIdVal !== undefined)
+					variables.hitId = hitIdVal as number;
 
 				currentSub = api.getCatalogTree(variables).subscribe({
 					next: result => {

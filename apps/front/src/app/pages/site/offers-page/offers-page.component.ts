@@ -216,7 +216,8 @@ export class OffersPageComponent implements OnInit {
 	}
 
 	ngOnInit(): void {
-		this.catalog.loadTree({ productId: '1778', limit: 5000 });
+		// this.catalog.loadTree({ productId: '1778', limit: 1000 });
+		this.catalog.loadTree({ productId: '192922 ', limit: 1000, hitId: 33553489 });
 
 		this.onCatalogNodeClick();
 		// TODO: не работает функционал восстановления вкладки

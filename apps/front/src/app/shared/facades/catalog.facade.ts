@@ -24,7 +24,11 @@ export class CatalogFacade {
 	 * Устанавливает параметры для запроса дерева каталога.
 	 * Не запускает загрузку, только обновляет параметры в сервисе.
 	 */
-	setTreeParams(params: { limit?: number | null; productId?: string | null }) {
+	setTreeParams(params: {
+		limit?: number | null;
+		productId?: string | null;
+		hitId?: number | null;
+	}) {
 		this.tree.setParams(params);
 	}
 
@@ -32,7 +36,7 @@ export class CatalogFacade {
 	 * Загружает дерево каталога.
 	 * Параметры можно передать здесь (они будут применены сразу) либо предварительно через setTreeParams.
 	 */
-	loadTree(params?: { limit?: number | null; productId?: string | null }) {
+	loadTree(params?: { limit?: number | null; productId?: string | null; hitId?: number | null }) {
 		this.tree.load(params);
 	}
 

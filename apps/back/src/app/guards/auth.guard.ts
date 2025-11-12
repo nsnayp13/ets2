@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import { AccountEntity, UserEntity } from '@ets/service';
+import { UserEntity } from '@ets/service';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { AccountRepository } from 'lib/service/src/lib/account/account.repository';
 import { TokenEntity } from '@ets/service';
@@ -131,10 +131,13 @@ export class AuthGuard implements CanActivate {
 
 			await this.em.populate(account, ['branch', 'clientAccount.client.department']);
 			req['account'] = account;
-			const user = await this.ensureUserForAccount(account);
+			const user = await this.em.findOne(UserEntity, { account: account.id });
+			if (!user) {
+				throw new UnauthorizedException('User not found');
+			}
 			req['user'] = user;
-			req['role'] = user.isFake ? Role.CLIENT : Role.MANAGER;
-			if (!user.isFake && user.active === false) {
+			req['role'] = Role.MANAGER;
+			if (user.active === false) {
 				throw new UnauthorizedException('User is not active');
 			}
 			return true;
@@ -160,9 +163,12 @@ export class AuthGuard implements CanActivate {
 		req['account'] = accountOrigin;
 
 		// Ищем пользователя по customerId (ссылка на account)
-		const user = await this.ensureUserForAccount(accountOrigin);
+		const user = await this.em.findOne(UserEntity, { account: accountOrigin.id });
+		if (!user) {
+			throw new UnauthorizedException('User not found');
+		}
 		req['user'] = user;
-		req['role'] = user.isFake ? Role.CLIENT : Role.MANAGER;
+		req['role'] = Role.MANAGER;
 
 		if (accountId) {
 			if (user && !user.active) {
@@ -194,24 +200,6 @@ export class AuthGuard implements CanActivate {
 		}
 
 		return true;
-	}
-
-	private async ensureUserForAccount(account: AccountEntity): Promise<UserEntity> {
-		let user = await this.em.findOne(UserEntity, { account: account.id });
-		if (user) {
-			return user;
-		}
-
-		user = this.em.create(UserEntity, {
-			account,
-			email: account.email,
-			department: account.branch ?? null,
-			active: true,
-			isFake: true,
-		});
-
-		await this.em.persistAndFlush(user);
-		return user;
 	}
 
 	private extractAccountIdFromHeader(request: {

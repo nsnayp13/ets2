@@ -57,21 +57,22 @@ export class AuthGuard implements CanActivate {
 		// === Проверка токена 1С ===
 		if (token === this.ka1cToken) {
 			req['1c'] = true;
+			req['role'] = Role.ALFAAUTO;
 			return true;
 		}
 
 		if (token === this.evgenToken) {
 			req['evgen'] = true;
+			req['role'] = Role.EVGEN;
 			return true;
 		}
 
 		// === Проверка токенов n8n/node ===
 		if (token === this.n8nToken || token === this.nodeToken) {
-			req['n8n'] = true;
-
 			if (token === this.nodeToken) {
 				req['node'] = true;
 			} else if (token === this.n8nToken) {
+				req['role'] = Role.N8N;
 				req['n8n'] = true;
 			}
 

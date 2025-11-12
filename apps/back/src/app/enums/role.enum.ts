@@ -1,4 +1,8 @@
 export enum Role {
 	CLIENT = 'CLIENT',
 	MANAGER = 'MANAGER',
+	ADMIN = 'ADMIN',
+	N8N = 'N8N',
+	ALFAAUTO = 'ALFAAUTO',
+	EVGEN = 'EVGEN',
 }

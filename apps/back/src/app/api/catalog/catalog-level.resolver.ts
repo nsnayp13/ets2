@@ -25,10 +25,6 @@ export class CatalogLevelResolver {
 		// Если account null, передаем пустой объект как клиента
 		const userAccount = account || ({} as UserEntity);
 
-		if (hitId !== undefined && hitId !== null) {
-			return this.catalogLevelService.getChainsByHitId(hitId, limit, userAccount);
-		}
-
 		// Если переданы ID, используем getOneChainByIds
 		if (ids && ids.length > 0) {
 			return this.catalogLevelService.getOneChainByIds(ids, limit, userAccount);
@@ -37,6 +33,10 @@ export class CatalogLevelResolver {
 		// Если передан productId, ищем по продукту
 		if (productId) {
 			return this.catalogLevelService.getChainsByProductId(productId, limit, userAccount);
+		}
+
+		if (hitId !== undefined && hitId !== null) {
+			return this.catalogLevelService.getChainsByHitId(hitId, limit, userAccount);
 		}
 
 		// По умолчанию возвращаем все уровни каталога

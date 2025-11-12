@@ -13,4 +13,5 @@ export type HitFilterType = {
 	productIds?: number[];
 	period?: [Date, Date];
 	isManager?: boolean;
+	anchorHitId?: HitID;
 };

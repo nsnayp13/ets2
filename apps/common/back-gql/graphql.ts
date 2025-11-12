@@ -186,6 +186,7 @@ export type CatalogLevelOutput = {
   catalogLevelTypeId?: Maybe<Scalars['Int']['output']>;
   description?: Maybe<Scalars['String']['output']>;
   hasChild?: Maybe<Scalars['Boolean']['output']>;
+  hitsCount?: Maybe<Scalars['Int']['output']>;
   id: Scalars['Int']['output'];
   imagePath?: Maybe<Scalars['String']['output']>;
   isFoundProduct: Scalars['Boolean']['output'];
@@ -480,6 +481,8 @@ export enum GroupBy {
 export type HitFilterInput = {
   /** Filter by Account IDs */
   accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Anchor hit ID. When provided, returns hits of the same account for the anchor day (00:00-23:59). */
+  anchorHitId?: InputMaybe<Scalars['Int']['input']>;
   /** Filter by Client IDs */
   clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by Hit IDs */
@@ -495,6 +498,8 @@ export type HitFilterInput = {
 export type HitFilterInputClientCtx = {
   /** Filter by Account IDs */
   accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Anchor hit ID. When provided, returns hits of the same account for the anchor day (00:00-23:59). */
+  anchorHitId?: InputMaybe<Scalars['Int']['input']>;
   /** Filter by Hit IDs */
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by manager: true = user is not null, false = user is null */
@@ -1355,6 +1360,7 @@ export type QueryCatalogLevelIdsByProductIdArgs = {
 
 
 export type QueryCatalogLevelsArgs = {
+  hitId?: InputMaybe<Scalars['Int']['input']>;
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   limit?: InputMaybe<Scalars['Int']['input']>;
   productId?: InputMaybe<Scalars['String']['input']>;

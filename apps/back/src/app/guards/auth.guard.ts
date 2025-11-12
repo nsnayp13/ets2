@@ -128,17 +128,16 @@ export class AuthGuard implements CanActivate {
 			if (!account) {
 				throw new UnauthorizedException('Account not found');
 			}
-
-			await this.em.populate(account, ['branch', 'clientAccount.client.department']);
 			req['account'] = account;
 			const user = await this.em.findOne(UserEntity, { account: account.id });
-			if (!user) {
-				throw new UnauthorizedException('User not found');
-			}
-			req['user'] = user;
-			req['role'] = Role.MANAGER;
-			if (user.active === false) {
-				throw new UnauthorizedException('User is not active');
+			if (user) {
+				req['user'] = user;
+				req['role'] = Role.MANAGER;
+				if (user.active === false) {
+					throw new UnauthorizedException('User is not active');
+				}
+			} else {
+				req['role'] = Role.CLIENT;
 			}
 			return true;
 		}
@@ -148,17 +147,11 @@ export class AuthGuard implements CanActivate {
 			secret: this.jwtConfig.secret,
 		});
 
-		let accountOrigin = await this.accountRepo.findByIdWithClient(payload.id);
-
-		if (!accountOrigin) {
-			accountOrigin = await this.accountRepo.findById(payload.id);
-		}
+		const accountOrigin = await this.accountRepo.findByIdWithClient(payload.id);
 
 		if (!accountOrigin) {
 			throw new UnauthorizedException('Account not found');
 		}
-
-		await this.em.populate(accountOrigin, ['branch', 'clientAccount.client.department']);
 
 		req['account'] = accountOrigin;
 
@@ -171,20 +164,14 @@ export class AuthGuard implements CanActivate {
 		req['role'] = Role.MANAGER;
 
 		if (accountId) {
-			if (user && !user.active) {
+			if (!user.active) {
 				throw new UnauthorizedException('User is not active');
 			}
-			let account = await this.accountRepo.findByIdWithClient(Number(accountId));
-
-			if (!account) {
-				account = await this.accountRepo.findById(Number(accountId));
-			}
+			const account = await this.accountRepo.findByIdWithClient(Number(accountId));
 
 			if (!account) {
 				throw new UnauthorizedException('Account not found');
 			}
-
-			await this.em.populate(account, ['branch', 'clientAccount.client.department']);
 			req['accountOrigin'] = accountOrigin;
 			req['account'] = account;
 		}

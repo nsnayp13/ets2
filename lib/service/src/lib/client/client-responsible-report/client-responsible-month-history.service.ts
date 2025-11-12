@@ -291,12 +291,15 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			});
 
 			// Получаем продажи старым клиентам (clientsFDM)
-			const realizationClientsFDM = await this.em.getRepository(RealizationEntity).find({
-				contractor: {
-					clientContractors: { client: { $in: clientsFDM } },
+			const realizationClientsFDM = await this.em.getRepository(RealizationEntity).find(
+				{
+					contractor: {
+						clientContractors: { client: { $in: clientsFDM } },
+					},
+					period: { $gte: startDate },
 				},
-				period: { $gte: startDate },
-			});
+				{ populate: ['contractor.clientContractors'] },
+			);
 
 			// Для старых клиентов проверяем первые продажи
 			const clientHistoryRepo = this.em.getRepository(ClientHistoryEntity);
@@ -349,9 +352,9 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				// Если продаж не было, засчитываем продажи текущего месяца
 				if (salesBeforeCurrentMonth.length === 0) {
 					const currentMonthSales = realizationClientsFDM.filter(r =>
-						r.contractor.clientContractors
-							.getItems()
-							.some(cc => cc.client.id === client.id),
+						r.contractor?.clientContractors
+							?.getItems()
+							?.some(cc => cc.client.id === client.id),
 					);
 					realizationClientsFDMFirstSales.push(...currentMonthSales);
 				}

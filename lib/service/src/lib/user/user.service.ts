@@ -9,7 +9,9 @@ import { SectionEntity } from '../section/section.entity';
 import { DepartmentEntity } from '../department/department.entity';
 import { UserRepository } from './user.repository';
 import { UserExtRepository } from '../user-ext/user-ext.repository';
+import { UserExtEntity } from '../user-ext/user-ext.entity';
 import { CallProviderRepository } from '../call-provider/call-provider.repository';
+import { CallProviderEntity } from '../call-provider/call-provider.entity';
 import { RoleEntity } from '../rights/role.entity';
 import { UserRoleEntity } from '../rights/user-role.entity';
 import { ClientAccountEntity } from '../entity/client-account.entity';
@@ -158,7 +160,9 @@ export class UserService {
 				: null;
 		}
 
-		await this.updateAccountActiveStatus(userEntity.account, userEntity.active);
+		if (userEntity.account) {
+			await this.updateAccountActiveStatus(userEntity.account, userEntity.active);
+		}
 
 		if (userExts !== undefined) {
 			this.logger.log(`Updating user ${id} with userExts: ${JSON.stringify(userExts)}`);
@@ -220,47 +224,58 @@ export class UserService {
 	): Promise<void> {
 		this.logger.log(`syncUserExts called for user ${user.id} with ${newExts.length} exts`);
 
-		// Загружаем текущие user_exts
-		await this.em.populate(user, ['userExts']);
+		await this.em.populate(user, ['userExts', 'userExts.provider']);
 
-		// Получаем ID существующих exts
+		const existingExts = new Map<number, UserExtEntity>();
+		for (const ext of user.userExts.getItems()) {
+			if (ext.id) {
+				existingExts.set(ext.id, ext);
+			}
+		}
 
-		const newIds = newExts.filter(ext => ext.id).map(ext => ext.id);
+		const incomingIds = new Set<number>(
+			newExts.filter(ext => typeof ext.id === 'number').map(ext => ext.id as number),
+		);
 
-		// 1. СНАЧАЛА УДАЛЯЕМ те, которых нет в новом массиве
-		const toRemove = user.userExts.getItems().filter(ext => ext.id && !newIds.includes(ext.id));
-		toRemove.forEach(ext => {
-			this.logger.log(`Removing ext ${ext.id} (not in new array)`);
-			user.userExts.remove(ext);
-		});
+		for (const ext of [...user.userExts.getItems()]) {
+			if (ext.id && !incomingIds.has(ext.id)) {
+				this.logger.log(`Removing ext ${ext.id} (not in new array)`);
+				user.userExts.remove(ext);
+				this.em.remove(ext);
+			}
+		}
 
-		// 2. ПОТОМ обновляем или создаем новые
+		const getProviderReference = (providerId: number) =>
+			this.em.getReference(CallProviderEntity, providerId);
+
 		for (const extData of newExts) {
 			if (extData.id) {
-				// ЕСТЬ ID - ОБНОВЛЯЕМ
-				const existing = user.userExts.getItems().find(e => e.id === extData.id);
-				if (existing) {
-					existing.ext = extData.ext;
-					// Обновляем provider если изменился
-					if (existing.provider.id !== extData.providerId) {
-						const provider = await this.providerRepo.findOne({
-							id: extData.providerId,
-						});
-						if (provider) {
-							existing.provider = provider;
-						}
-					}
-				}
-			} else {
-				const provider = await this.providerRepo.findOne({ id: extData.providerId });
-				if (provider) {
+				const existing = existingExts.get(extData.id);
+				if (!existing) {
 					const newExt = this.userExtRepo.create({
-						user: user,
-						provider: provider,
+						user,
+						provider: getProviderReference(extData.providerId),
 						ext: extData.ext,
 					});
 					user.userExts.add(newExt);
+					this.em.persist(newExt);
+					continue;
 				}
+
+				const providerChanged = existing.provider?.id !== extData.providerId;
+				existing.ext = extData.ext;
+				if (providerChanged) {
+					existing.provider = getProviderReference(extData.providerId);
+				}
+				this.em.persist(existing);
+			} else {
+				const newExt = this.userExtRepo.create({
+					user,
+					provider: getProviderReference(extData.providerId),
+					ext: extData.ext,
+				});
+				user.userExts.add(newExt);
+				this.em.persist(newExt);
 			}
 		}
 	}

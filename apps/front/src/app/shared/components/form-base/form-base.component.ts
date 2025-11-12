@@ -26,7 +26,6 @@ import {
 } from './form-builder.interface';
 import { FormBuilderService } from './form-builder.service';
 import { ButtonModule } from 'primeng/button';
-import { CardComponent } from '@ui/components/card/card.component';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
 import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
@@ -96,7 +95,6 @@ export type FormSubmitData<T = Record<string, unknown>> = FormSubmitEvent<T>;
 		CommonModule,
 		ReactiveFormsModule,
 		ButtonModule,
-		CardComponent,
 		HeadlineComponent,
 		ControlWrapComponent,
 		ControlViewComponent,

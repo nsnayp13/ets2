@@ -15,7 +15,6 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
-import { TagComponent } from '../../tag/tag.component';
 import { ProductHitHistory, ProductSearch } from '@common/back-gql/graphql';
 import { BehaviorSubject, distinctUntilChanged, Observable } from 'rxjs';
 import { take } from 'rxjs/operators';
@@ -29,7 +28,6 @@ import { TruncateTextDirective } from '../../../../../../shared/src/lib/directiv
 		CommonModule,
 		ReactiveFormsModule,
 		LucideAngularModule,
-		TagComponent,
 		TruncateTextDirective,
 		CircleStatusComponent,
 	],

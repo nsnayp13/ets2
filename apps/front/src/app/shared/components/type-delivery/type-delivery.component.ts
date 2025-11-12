@@ -8,14 +8,14 @@ import {
 	computed,
 	OnChanges,
 } from '@angular/core';
-import { NgIf, NgClass } from '@angular/common';
+import { NgIf } from '@angular/common';
 import { OfferCalculated } from '@common/back-gql/graphql';
 import { OffersFacade } from '../../facades/offers.facade';
 
 @Component({
 	selector: 'ets-type-delivery',
 	standalone: true,
-	imports: [NgIf, NgClass],
+	imports: [NgIf],
 	templateUrl: './type-delivery.component.html',
 	styleUrl: './type-delivery.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

@@ -3,7 +3,7 @@
 	<div class="w-full h-40 bg-gray-100 flex items-center justify-center mb-2">
 		<img
 			*ngIf="images?.length; else noImg"
-			[src]="'https://old.etsgroup.ru/assets/product/350' + (images[0]?.path ?? '')"
+			[src]="'https://old.etsgroup.ru/assets/product/350' + images[0].path ? images[0].path : ''"
 			alt="main"
 			class="max-h-40 max-w-full object-contain"
 		/>
@@ -35,7 +35,7 @@
 		(click)="toggleKits()"
 		class="w-full flex items-center gap-2 mt-4 mb-2 text-blue-900 bg-gray-100 p-2 rounded-md"
 	>
-		<span class="font-semibold text-xs uppercase">Комплекты: {{ kits?.length }}</span>
+		<span class="font-semibold text-xs uppercase">Комплекты: {{ kits.length ? kits.length : '' }}</span>
 		<i class="fa ml-auto" [ngClass]="showKits ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
 	</button>
 
@@ -124,7 +124,7 @@
 		*ngIf="alternatives?.length"
 	>
 		<span class="font-semibold text-xs uppercase">
-			Альтернативы: {{ alternatives?.length }}
+			Альтернативы: {{ alternatives.length ? alternatives.length : ''}}
 		</span>
 		<i
 			class="fa ml-auto"

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { BULL_QUEUES } from '@ets/config';
+import { BULL_QUEUES, BITRIX_JOBS } from '@ets/config';
 import { EventDto } from '../app/api/integrations/dto/event.dto';
 import { OneSDocumentsType } from '@ets/types';
 import { EventSubject } from './event-subject.enum';
@@ -21,6 +21,7 @@ export class EventService {
 		@InjectQueue(BULL_QUEUES.ACCOUNT) private accountQueue: Queue,
 		@InjectQueue(BULL_QUEUES.ORDERS) private orderQueue: Queue,
 		@InjectQueue(BULL_QUEUES.ONE_S) private oneSQueue: Queue,
+		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
 	) {}
 
 	async processEvent(eventDto: EventDto): Promise<EventDto> {
@@ -49,6 +50,30 @@ export class EventService {
 		await this.accountQueue.add('registration', eventDto, {
 			removeOnComplete: { count: 100 },
 		});
+
+		// Отправляем задачу в Битрикс для создания лида
+		// Извлекаем accountId из payload (структура: eventDto.payload.accountId)
+		// email и phone будут получены в BitrixProcessor из БД по accountId
+		const accountId = eventDto.payload?.accountId;
+		if (accountId) {
+			await this.bitrixQueue.add(
+				BITRIX_JOBS.CREATE_LEAD_FROM_REGISTRATION,
+				{
+					accountId: accountId,
+				},
+				{
+					removeOnComplete: { count: 100 },
+					attempts: 3,
+					backoff: { type: 'exponential', delay: 5000 },
+				},
+			);
+			console.log(`Bitrix lead creation task added for account ${accountId}`);
+		} else {
+			console.warn(
+				`Cannot create Bitrix lead: accountId not found in payload. Payload:`,
+				eventDto.payload,
+			);
+		}
 	}
 
 	public async processHitEvent(eventDto: EventDto): Promise<void> {

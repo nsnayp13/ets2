@@ -2,7 +2,7 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { Logger } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { UserEntity, BitrixService } from '@ets/service';
+import { UserEntity, BitrixService, AccountEntity } from '@ets/service';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { BULL_QUEUES, BITRIX_JOBS } from '@ets/config';
 
@@ -30,6 +30,8 @@ export class BitrixProcessor extends WorkerHost {
 				return await this.syncUserByEmail(job.data);
 			case BITRIX_JOBS.WEBHOOK_EVENT:
 				return await this.handleWebhookEvent(job.data);
+			case BITRIX_JOBS.CREATE_LEAD_FROM_REGISTRATION:
+				return await this.createLeadFromRegistration(job.data);
 			default:
 				this.logger.warn(`Unknown job name: ${job.name}`);
 				return null;
@@ -119,6 +121,67 @@ export class BitrixProcessor extends WorkerHost {
 			}
 		} catch (error) {
 			this.logger.error('Error handling webhook event:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Создает лид в Битрикс24 из регистрации на сайте
+	 */
+	@CreateRequestContext()
+	private async createLeadFromRegistration(data: { accountId: number }): Promise<void> {
+		const { accountId } = data;
+
+		try {
+			this.logger.log(`Creating Bitrix24 lead for account ${accountId}`);
+
+			// Получаем данные аккаунта из БД
+			const account = await this.em.getRepository(AccountEntity).findOne(accountId);
+			if (!account) {
+				this.logger.warn(`Account ${accountId} not found`);
+				return;
+			}
+
+			// Извлекаем email и phone из аккаунта
+			const email = account.email;
+			const phone = account.phone;
+
+			// Формируем данные для лида в Битрикс24
+			const leadFields: any = {
+				TITLE: `Регистрация на сайте - ${email || phone || `ID: ${accountId}`}`,
+				SOURCE_ID: 'WEB', // Источник - веб-сайт
+				STATUS_ID: 'NEW', // Статус - новый лид
+			};
+
+			// Добавляем email если есть
+			if (email) {
+				leadFields.EMAIL = [{ VALUE: email, VALUE_TYPE: 'WORK' }];
+			}
+
+			// Добавляем телефон если есть
+			if (phone) {
+				leadFields.PHONE = [{ VALUE: phone, VALUE_TYPE: 'WORK' }];
+			}
+
+			// Добавляем комментарий с информацией о регистрации
+			leadFields.COMMENTS = `Регистрация на сайте. ID аккаунта: ${accountId}`;
+
+			// Создаем лид в Битрикс24
+			// Оборачиваем в fields для соответствия формату Битрикс24 API
+			const result = await this.bitrixService.createLead({ fields: leadFields });
+
+			if (result && result.result) {
+				this.logger.log(
+					`Successfully created Bitrix24 lead ${result.result} for account ${accountId}`,
+				);
+			} else {
+				this.logger.warn(
+					`Bitrix24 lead creation returned unexpected result for account ${accountId}:`,
+					result,
+				);
+			}
+		} catch (error) {
+			this.logger.error(`Error creating Bitrix24 lead for account ${accountId}:`, error);
 			throw error;
 		}
 	}

@@ -14,7 +14,7 @@ import {
 	UserEntity,
 } from '@ets/service';
 import { InjectQueue } from '@nestjs/bullmq';
-import { BULL_QUEUES, WORKERS_PROCESS_NAMES } from '@ets/config';
+import { BULL_QUEUES, WORKERS_PROCESS_NAMES, BITRIX_JOBS } from '@ets/config';
 import { Queue } from 'bullmq';
 import { SignInDto, SignUpDto } from '../api/auth/swagger/auth.swagger';
 import { parseTtlToMs, getTtlText } from '../utils/ttl.utils';
@@ -29,6 +29,7 @@ export class AuthService {
 		private readonly coreConfig: CoreConfig,
 		@InjectQueue(BULL_QUEUES.ACCOUNT) private accountQueue: Queue,
 		@InjectQueue(BULL_QUEUES.NOTIFICATIONS) private notificationsQueue: Queue,
+		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
 	) {}
 
 	async signin(signInDto: SignInDto, deviceName: string | null = null, ip: string | null = null) {
@@ -131,6 +132,24 @@ export class AuthService {
 			console.log(`Task added for new account: ${account.id}`);
 		} catch (error) {
 			console.error(`Failed to add task for account ${account.id}:`, error);
+		}
+
+		// Отправляем задачу в Битрикс для создания лида
+		try {
+			await this.bitrixQueue.add(
+				BITRIX_JOBS.CREATE_LEAD_FROM_REGISTRATION,
+				{
+					accountId: account.id,
+				},
+				{
+					removeOnComplete: { count: 100 },
+					attempts: 3,
+					backoff: { type: 'exponential', delay: 5000 },
+				},
+			);
+			console.log(`Bitrix lead creation task added for account ${account.id}`);
+		} catch (error) {
+			console.error(`Failed to add Bitrix task for account ${account.id}:`, error);
 		}
 	}
 

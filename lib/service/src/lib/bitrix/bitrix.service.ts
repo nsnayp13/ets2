@@ -52,10 +52,23 @@ export class BitrixService {
 		}
 	}
 
-	async createDeal(fields: any) {
-		const url = this.url + 'crm.deal.add';
-		this.logger.debug(url);
-		return (await firstValueFrom(this.httpService.post(url, { ...fields }))).data;
+	/**
+	 * Создает сделку в Битрикс24 через OAuth API
+	 * @param fields - Поля сделки (должны быть обернуты в { fields: {...} })
+	 */
+	async createDeal(fields: any): Promise<{ result: number }> {
+		try {
+			// Если fields уже обернуты в { fields: {...} }, используем их напрямую
+			// Если нет, оборачиваем
+			const params = fields.fields ? fields : { fields };
+
+			const result = await this.restCall<number>('crm.deal.add', params);
+
+			return { result };
+		} catch (error) {
+			this.logger.error('Ошибка создания сделки в Битрикс24:', error);
+			throw error;
+		}
 	}
 
 	// ========== Новые методы для OAuth и синхронизации пользователей ==========

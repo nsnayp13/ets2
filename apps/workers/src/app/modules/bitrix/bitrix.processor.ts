@@ -126,14 +126,14 @@ export class BitrixProcessor extends WorkerHost {
 	}
 
 	/**
-	 * Создает лид в Битрикс24 из регистрации на сайте
+	 * Создает сделку в Битрикс24 из регистрации на сайте с категорией 1
 	 */
 	@CreateRequestContext()
 	private async createLeadFromRegistration(data: { accountId: number }): Promise<void> {
 		const { accountId } = data;
 
 		try {
-			this.logger.log(`Creating Bitrix24 lead for account ${accountId}`);
+			this.logger.log(`Creating Bitrix24 deal for account ${accountId}`);
 
 			// Получаем данные аккаунта из БД
 			const account = await this.em.getRepository(AccountEntity).findOne(accountId);
@@ -146,42 +146,42 @@ export class BitrixProcessor extends WorkerHost {
 			const email = account.email;
 			const phone = account.phone;
 
-			// Формируем данные для лида в Битрикс24
-			const leadFields: any = {
+			// Формируем данные для сделки в Битрикс24
+			const dealFields: any = {
 				TITLE: `Регистрация на сайте - ${email || phone || `ID: ${accountId}`}`,
-				SOURCE_ID: 'WEB', // Источник - веб-сайт
-				STATUS_ID: 'NEW', // Статус - новый лид
+				CATEGORY_ID: 1, // Категория сделки - 1 (kanban категория)
+				STAGE_ID: 'NEW', // Статус - новый
 			};
 
 			// Добавляем email если есть
 			if (email) {
-				leadFields.EMAIL = [{ VALUE: email, VALUE_TYPE: 'WORK' }];
+				dealFields.EMAIL = [{ VALUE: email, VALUE_TYPE: 'WORK' }];
 			}
 
 			// Добавляем телефон если есть
 			if (phone) {
-				leadFields.PHONE = [{ VALUE: phone, VALUE_TYPE: 'WORK' }];
+				dealFields.PHONE = [{ VALUE: phone, VALUE_TYPE: 'WORK' }];
 			}
 
 			// Добавляем комментарий с информацией о регистрации
-			leadFields.COMMENTS = `Регистрация на сайте. ID аккаунта: ${accountId}`;
+			dealFields.COMMENTS = `Регистрация на сайте. ID аккаунта: ${accountId}`;
 
-			// Создаем лид в Битрикс24
+			// Создаем сделку в Битрикс24
 			// Оборачиваем в fields для соответствия формату Битрикс24 API
-			const result = await this.bitrixService.createLead({ fields: leadFields });
+			const result = await this.bitrixService.createDeal({ fields: dealFields });
 
 			if (result && result.result) {
 				this.logger.log(
-					`Successfully created Bitrix24 lead ${result.result} for account ${accountId}`,
+					`Successfully created Bitrix24 deal ${result.result} (category 1) for account ${accountId}`,
 				);
 			} else {
 				this.logger.warn(
-					`Bitrix24 lead creation returned unexpected result for account ${accountId}:`,
+					`Bitrix24 deal creation returned unexpected result for account ${accountId}:`,
 					result,
 				);
 			}
 		} catch (error) {
-			this.logger.error(`Error creating Bitrix24 lead for account ${accountId}:`, error);
+			this.logger.error(`Error creating Bitrix24 deal for account ${accountId}:`, error);
 			throw error;
 		}
 	}

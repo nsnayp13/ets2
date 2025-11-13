@@ -51,7 +51,7 @@ export class EventService {
 			removeOnComplete: { count: 100 },
 		});
 
-		// Отправляем задачу в Битрикс для создания лида
+		// Отправляем задачу в Битрикс для создания сделки с категорией 1
 		// Извлекаем accountId из payload (структура: eventDto.payload.accountId)
 		// email и phone будут получены в BitrixProcessor из БД по accountId
 		const accountId = eventDto.payload?.accountId;
@@ -67,10 +67,10 @@ export class EventService {
 					backoff: { type: 'exponential', delay: 5000 },
 				},
 			);
-			console.log(`Bitrix lead creation task added for account ${accountId}`);
+			console.log(`Bitrix deal creation task added for account ${accountId}`);
 		} else {
 			console.warn(
-				`Cannot create Bitrix lead: accountId not found in payload. Payload:`,
+				`Cannot create Bitrix deal: accountId not found in payload. Payload:`,
 				eventDto.payload,
 			);
 		}

@@ -134,7 +134,7 @@ export class AuthService {
 			console.error(`Failed to add task for account ${account.id}:`, error);
 		}
 
-		// Отправляем задачу в Битрикс для создания лида
+		// Отправляем задачу в Битрикс для создания сделки с категорией 1
 		try {
 			await this.bitrixQueue.add(
 				BITRIX_JOBS.CREATE_LEAD_FROM_REGISTRATION,
@@ -147,7 +147,7 @@ export class AuthService {
 					backoff: { type: 'exponential', delay: 5000 },
 				},
 			);
-			console.log(`Bitrix lead creation task added for account ${account.id}`);
+			console.log(`Bitrix deal creation task added for account ${account.id}`);
 		} catch (error) {
 			console.error(`Failed to add Bitrix task for account ${account.id}:`, error);
 		}

@@ -4,10 +4,12 @@ import { BasketModel } from './model/basket.model';
 import { ItemModel } from './model/item.model';
 import { UseGuards } from '@nestjs/common';
 import { AccountCtx, UserCtx } from '../../decorators/context.decorator';
-import { AuthGuard } from '../../guards/auth.guard';
+import { AuthGuard, Roles } from '../../guards/auth.guard';
+import { Role } from '../../enums';
 
 @Resolver(() => BasketModel)
 @UseGuards(AuthGuard)
+@Roles(Role.MANAGER, Role.CLIENT)
 export class BasketResolver {
 	constructor(private readonly basketService: BasketService) {}
 

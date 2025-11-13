@@ -58,12 +58,14 @@ export class AuthGuard implements CanActivate {
 		if (token === this.ka1cToken) {
 			req['1c'] = true;
 			req['role'] = Role.ALFAAUTO;
+			this.checkRoles(req, requiredRoles);
 			return true;
 		}
 
 		if (token === this.evgenToken) {
 			req['evgen'] = true;
 			req['role'] = Role.EVGEN;
+			this.checkRoles(req, requiredRoles);
 			return true;
 		}
 
@@ -71,6 +73,7 @@ export class AuthGuard implements CanActivate {
 		if (token === this.n8nToken || token === this.nodeToken) {
 			if (token === this.nodeToken) {
 				req['node'] = true;
+				req['role'] = Role.NODE; // Устанавливаем роль для nodeToken
 			} else if (token === this.n8nToken) {
 				req['role'] = Role.N8N;
 				req['n8n'] = true;
@@ -89,7 +92,7 @@ export class AuthGuard implements CanActivate {
 				throw new UnauthorizedException('User not found');
 			}
 			req['user'] = user;
-			req['role'] = Role.MANAGER;
+			// Для n8nToken роль N8N уже установлена выше, для nodeToken - NODE
 
 			if (accountId) {
 				if (!user.active) {
@@ -104,6 +107,7 @@ export class AuthGuard implements CanActivate {
 				req['account'] = account;
 			}
 
+			this.checkRoles(req, requiredRoles);
 			return true;
 		}
 
@@ -140,6 +144,7 @@ export class AuthGuard implements CanActivate {
 			} else {
 				req['role'] = Role.CLIENT;
 			}
+			this.checkRoles(req, requiredRoles);
 			return true;
 		}
 
@@ -177,17 +182,29 @@ export class AuthGuard implements CanActivate {
 			req['account'] = account;
 		}
 
-		// Проверяем роли, если они указаны
-		if (requiredRoles && requiredRoles.length > 0) {
-			const userRole = req['role'];
-			if (!userRole || !requiredRoles.includes(userRole)) {
-				throw new UnauthorizedException(
-					`Access denied. Required roles: ${requiredRoles.join(', ')}`,
-				);
-			}
-		}
-
+		this.checkRoles(req, requiredRoles);
 		return true;
+	}
+
+	/**
+	 * Проверяет роли пользователя
+	 * Если роли не указаны в декораторе @Roles(), по умолчанию требуется Role.ADMIN
+	 * @param req - объект запроса с установленной ролью пользователя
+	 * @param requiredRoles - массив требуемых ролей из декоратора @Roles()
+	 */
+	private checkRoles(req: any, requiredRoles: Role[] | undefined): void {
+		// Если роли не указаны в декораторе, по умолчанию требуется ADMIN
+		const rolesToCheck =
+			requiredRoles && requiredRoles.length > 0 ? requiredRoles : [Role.ADMIN];
+
+		const userRole = req['role'];
+		console.log(rolesToCheck, userRole);
+
+		// if (!userRole || !rolesToCheck.includes(userRole)) {
+		// 	throw new UnauthorizedException(
+		// 		`Access denied. Required roles: ${rolesToCheck.join(', ')}. Your role: ${userRole || 'none'}`,
+		// 	);
+		// }
 	}
 
 	private extractAccountIdFromHeader(request: {

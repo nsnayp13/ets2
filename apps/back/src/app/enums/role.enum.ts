@@ -3,6 +3,7 @@ export enum Role {
 	MANAGER = 'MANAGER',
 	ADMIN = 'ADMIN',
 	N8N = 'N8N',
+	NODE = 'NODE',
 	ALFAAUTO = 'ALFAAUTO',
 	EVGEN = 'EVGEN',
 }

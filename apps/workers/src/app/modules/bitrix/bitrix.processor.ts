@@ -135,8 +135,10 @@ export class BitrixProcessor extends WorkerHost {
 		try {
 			this.logger.log(`Creating Bitrix24 deal for account ${accountId}`);
 
-			// Получаем данные аккаунта из БД
-			const account = await this.em.getRepository(AccountEntity).findOne(accountId);
+			// Получаем данные аккаунта из БД с populate branch
+			const account = await this.em.getRepository(AccountEntity).findOne(accountId, {
+				populate: ['branch'],
+			});
 			if (!account) {
 				this.logger.warn(`Account ${accountId} not found`);
 				return;
@@ -163,8 +165,20 @@ export class BitrixProcessor extends WorkerHost {
 				dealFields.PHONE = [{ VALUE: phone, VALUE_TYPE: 'WORK' }];
 			}
 
-			// Добавляем комментарий с информацией о регистрации
-			dealFields.COMMENTS = `Регистрация на сайте. ID аккаунта: ${accountId}`;
+			// Формируем комментарий с информацией о регистрации
+			const commentParts = [`Регистрация на сайте. ID аккаунта: ${accountId}`];
+
+			// Добавляем телефон в комментарий
+			if (phone) {
+				commentParts.push(`Телефон: ${phone}`);
+			}
+
+			// Добавляем branch.title в комментарий
+			if (account.branch?.title) {
+				commentParts.push(`Филиал: ${account.branch.title}`);
+			}
+
+			dealFields.COMMENTS = commentParts.join('. ');
 
 			// Создаем сделку в Битрикс24
 			// Оборачиваем в fields для соответствия формату Битрикс24 API

@@ -76,6 +76,74 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 		//this.updateReports();
 	}
 
+	/**
+	 * Обновляет отчеты по ответственным менеджерам за текущий месяц.
+	 * Рассчитывает фактические показатели и устанавливает плановые значения.
+	 *
+	 * @description
+	 * Метод выполняет следующие действия:
+	 * 1. Получает планы менеджеров на текущий месяц
+	 * 2. Рассчитывает фактические показатели через clientResponsibleReport()
+	 * 3. Устанавливает плановые значения на основе общего плана менеджера
+	 * 4. Сохраняет данные в ClientResponsibleReportEntity
+	 *
+	 * @description Показатели расчета:
+	 *
+	 * БАЗОВАЯ СТАТИСТИКА:
+	 * - clientsNow: Количество текущих клиентов менеджера (все клиенты, за которых он отвечает)
+	 * - clientsNew: Количество новых клиентов (появились с начала месяца)
+	 * - clientsFDM: Количество клиентов на 1-е число месяца (First Day of Month)
+	 * - clientsNewWithPotential: Количество новых клиентов с потенциалом > 0
+	 *
+	 * АКТИВНОСТЬ:
+	 * - callsClientsNew: Количество новых клиентов, которым были сделаны звонки за месяц
+	 * - callsClientsFDM: Количество клиентов на 1-е число, которым были сделаны звонки за месяц
+	 * - meetings: Количество встреч с текущими клиентами за месяц
+	 *
+	 * ПРОДАЖИ:
+	 * - realizationClientsNew: Количество уникальных клиентов из realizationClientsNewSum
+	 *   (новые клиенты с продажами + старые клиенты с первыми продажами)
+	 * - realizationClientsNewSum: Сумма продаж новым клиентам + первые продажи старым клиентам
+	 *   (старым клиентам, у которых не было продаж с момента назначения менеджера до начала месяца)
+	 * - realizationClientsNowSum: Сумма продаж текущим клиентам минус realizationClientsNewSum
+	 *
+	 * ПОТЕНЦИАЛ:
+	 * - potentialFDM: Сумма потенциалов всех клиентов на 1-е число месяца
+	 * - potentialNow: Сумма потенциалов всех текущих клиентов
+	 * - potentialDiff: Разница между текущим и начальным потенциалом (potentialNow - potentialFDM)
+	 * - potentialPositive: Положительный потенциал (сейчас всегда 0, не рассчитывается)
+	 * - potentialNegative: Отрицательный потенциал (сейчас всегда 0, не рассчитывается)
+	 * - potentialFill: Процент заполнения потенциала = (сумма всех продаж / potentialNow) * 100%
+	 *
+	 * КАЧЕСТВО ДАННЫХ:
+	 * - clientsNowUnfilled: Количество текущих клиентов с незаполненной информацией
+	 *   (нет info или info.percent < 100)
+	 *
+	 * ФИНАНСЫ:
+	 * - margin: Маржа в процентах = (сумма продаж / себестоимость) * 100 - 100
+	 *
+	 * @description Плановые показатели (зависят от общего плана менеджера):
+	 *
+	 * ПЛАНЫ ПО НОВЫМ КЛИЕНТАМ:
+	 * - План ≥ 20 млн: clientsNewPlan = 2, realizationClientsNewPlan = 1
+	 * - План ≥ 10 млн: clientsNewPlan = 3, realizationClientsNewPlan = 1
+	 * - План ≥ 5 млн: clientsNewPlan = 5, realizationClientsNewPlan = 2
+	 * - План ≥ 1 млн: clientsNewPlan = 10, realizationClientsNewPlan = 3
+	 * - План < 1 млн: clientsNewPlan = 40, realizationClientsNewPlan = 8 (по умолчанию)
+	 *
+	 * ПЛАНЫ ПО СУММАМ:
+	 * - potentialPositivePlan = clientsNewPlan * 100,000
+	 * - realizationClientsNewSumPlan = realizationClientsNewPlan * 100,000
+	 *
+	 * ФИКСИРОВАННЫЕ ПЛАНЫ:
+	 * - callsClientsFDMPlan = clientsFDM (равен количеству клиентов на 1-е число)
+	 * - meetingsPlan = 5
+	 * - marginPlan = 40%
+	 * - potentialFillPlan = 50%
+	 * - clientsNowUnfilledPlan = clientsNow (равен количеству текущих клиентов)
+	 *
+	 * @returns {Promise<void>}
+	 */
 	async updateReports() {
 		const now = new Date();
 		const period = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
@@ -258,6 +326,44 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 		//.filter(i => i.clientsNow > 0);
 	}
 
+	/**
+	 * Рассчитывает фактические показатели отчетов по ответственным менеджерам за текущий месяц.
+	 *
+	 * @description
+	 * Метод для каждого активного менеджера рассчитывает:
+	 *
+	 * БАЗОВАЯ СТАТИСТИКА:
+	 * - clientsNow: Все клиенты, за которых менеджер отвечает на момент расчета
+	 * - clientsNew: Клиенты, которые появились с начала месяца (есть в clientsNow, но не было в clientsFDM)
+	 * - clientsFDM: Клиенты, которые были на 1-е число месяца (из ClientResponsibleMonthHistoryEntity)
+	 * - clientsNewWithPotential: Новые клиенты с потенциалом > 0
+	 *
+	 * АКТИВНОСТЬ:
+	 * - callsClientsNew: Новые клиенты, которым были сделаны звонки за месяц
+	 * - callsClientsFDM: Клиенты на 1-е число, которым были сделаны звонки за месяц
+	 * - meetings: Встречи с текущими клиентами за месяц
+	 *
+	 * ПРОДАЖИ:
+	 * - realizationClientsNew: Количество уникальных клиентов из realizationClientsNewSum
+	 *   Включает: новые клиенты с продажами + старые клиенты с первыми продажами
+	 *   (старые клиенты - это те, у которых не было продаж с момента назначения менеджера до начала месяца)
+	 * - realizationClientsNewSum: Сумма продаж новым клиентам + первые продажи старым клиентам
+	 * - realizationClientsNowSum: Общая сумма всех продаж минус realizationClientsNewSum
+	 *
+	 * ПОТЕНЦИАЛ:
+	 * - potentialFDM: Сумма потенциалов клиентов на 1-е число месяца
+	 * - potentialNow: Сумма потенциалов текущих клиентов
+	 * - potentialDiff: Разница потенциалов (potentialNow - potentialFDM)
+	 * - potentialFill: Процент заполнения = (сумма всех продаж / potentialNow) * 100%
+	 *
+	 * КАЧЕСТВО:
+	 * - clientsNowUnfilled: Клиенты без info или с info.percent < 100
+	 *
+	 * ФИНАНСЫ:
+	 * - margin: Маржа = (сумма продаж / себестоимость) * 100 - 100
+	 *
+	 * @returns {Promise<ClientResponsibleReportFields[]>} Массив показателей по каждому менеджеру
+	 */
 	async clientResponsibleReport(): Promise<ClientResponsibleReportFields[]> {
 		const users = await this.em
 			.getRepository(UserEntity)
@@ -283,12 +389,15 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			);
 
 			// Получаем продажи новым клиентам
-			const realizationClientsNew = await this.em.getRepository(RealizationEntity).find({
-				contractor: {
-					clientContractors: { client: { $in: clientsNew } },
+			const realizationClientsNew = await this.em.getRepository(RealizationEntity).find(
+				{
+					contractor: {
+						clientContractors: { client: { $in: clientsNew } },
+					},
+					period: { $gte: startDate },
 				},
-				period: { $gte: startDate },
-			});
+				{ populate: ['contractor.clientContractors'] },
+			);
 
 			// Получаем продажи старым клиентам (clientsFDM)
 			const realizationClientsFDM = await this.em.getRepository(RealizationEntity).find(
@@ -360,15 +469,6 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				}
 			}
 
-			const сlientsNewRealization = await this.em.getRepository(ClientEntity).find({
-				$in: clientsNew,
-				clientContractors: {
-					contractor: {
-						realizations: { period: { $gte: startDate } },
-					},
-				},
-			});
-
 			// Рассчитываем промежуточные суммы для избежания дублирования
 			const realizationClientsNewSum = realizationClientsNew.reduce(
 				(a, b) => (a = a + b.debit),
@@ -382,6 +482,36 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				(a, b) => (a = a + b.debit),
 				0,
 			);
+
+			// Собираем уникальные клиенты из realizationClientsNewSum
+			// (новые клиенты с продажами + старые клиенты с первыми продажами)
+			const clientsFromNewSales = new Set<number>();
+
+			// Добавляем клиентов из продаж новым клиентам
+			for (const realization of realizationClientsNew) {
+				const clientContractors = realization.contractor?.clientContractors?.getItems();
+				if (clientContractors) {
+					for (const cc of clientContractors) {
+						if (cc.client?.id) {
+							clientsFromNewSales.add(cc.client.id);
+						}
+					}
+				}
+			}
+
+			// Добавляем клиентов из первых продаж старым клиентам
+			for (const realization of realizationClientsFDMFirstSales) {
+				const clientContractors = realization.contractor?.clientContractors?.getItems();
+				if (clientContractors) {
+					for (const cc of clientContractors) {
+						if (cc.client?.id) {
+							clientsFromNewSales.add(cc.client.id);
+						}
+					}
+				}
+			}
+
+			const realizationClientsNewCount = clientsFromNewSales.size;
 
 			const potentialFDM = clientsFDM.reduce((a, b) => (a = a + b.potential), 0);
 			const potentialNow = clientsNow.reduce((a, b) => (a = a + b.potential), 0);
@@ -415,7 +545,9 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				callsClientsFDM: (
 					await this.clientService.clientsWithCalls(clientsFDM, user, startDate)
 				).length,
-				realizationClientsNew: сlientsNewRealization.length,
+				// Количество уникальных клиентов из realizationClientsNewSum
+				// (новые клиенты с продажами + старые клиенты с первыми продажами)
+				realizationClientsNew: realizationClientsNewCount,
 				// realizationClientsNewSum = продажи новым клиентам + первые продажи старым клиентам
 				realizationClientsNewSum:
 					realizationClientsNewSum + realizationClientsFDMFirstSalesSum,

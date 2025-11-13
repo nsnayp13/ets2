@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { CreateRequestContext } from '@mikro-orm/postgresql';
 import { InjectQueue } from '@nestjs/bullmq';
@@ -9,7 +9,7 @@ import { ClientResponsibleMonthHistoryService, UserEntity } from '@ets/service';
 import { CallEntity } from '@ets/service';
 
 @Injectable()
-export class CronService {
+export class CronService implements OnApplicationBootstrap {
 	private logger = new Logger(CronService.name);
 
 	constructor(
@@ -57,6 +57,12 @@ export class CronService {
 			return;
 		}
 		await this.clientResponsibleMonthHistoryService.updateReports();
+	}
+	@CreateRequestContext()
+	onApplicationBootstrap() {
+		this.logger.debug('START');
+		this.updateReports();
+		this.logger.debug('END');
 	}
 
 	@Cron(CronExpression.EVERY_HOUR)

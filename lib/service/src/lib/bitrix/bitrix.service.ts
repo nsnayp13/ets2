@@ -33,10 +33,23 @@ export class BitrixService {
 		return (await firstValueFrom(this.httpService.post(url, { ...fields }))).data;
 	}
 
-	async createLead(fields: any) {
-		const url = this.url + 'crm.lead.add';
-		this.logger.debug(url);
-		return (await firstValueFrom(this.httpService.post(url, { ...fields }))).data;
+	/**
+	 * Создает лид в Битрикс24 через OAuth API
+	 * @param fields - Поля лида (должны быть обернуты в { fields: {...} })
+	 */
+	async createLead(fields: any): Promise<{ result: number }> {
+		try {
+			// Если fields уже обернуты в { fields: {...} }, используем их напрямую
+			// Если нет, оборачиваем
+			const params = fields.fields ? fields : { fields };
+
+			const result = await this.restCall<number>('crm.lead.add', params);
+
+			return { result };
+		} catch (error) {
+			this.logger.error('Ошибка создания лида в Битрикс24:', error);
+			throw error;
+		}
 	}
 
 	async createDeal(fields: any) {

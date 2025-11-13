@@ -3,10 +3,15 @@ import { authFixtures } from '../fixtures/auth.fixtures';
 import { SignInPage } from '../fixtures/page-objects';
 
 // Используем кастомные фикстуры с методами авторизации
-const authenticatedTest = test.extend(authFixtures);
+// const authenticatedTest = test.extend(authFixtures);
+const baseURL = process.env['BASE_URL'];
 
 test.describe('Authentication', () => {
 	test('should navigate to sign-in page', async ({ page }) => {
+
+    console.log('Testing with baseURL:', baseURL);
+
+
 		const signInPage = new SignInPage(page);
 		await signInPage.goto();
 

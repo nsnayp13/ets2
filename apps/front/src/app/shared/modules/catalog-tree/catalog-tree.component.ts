@@ -4,11 +4,11 @@ import {
 	ElementRef,
 	EventEmitter,
 	Input,
+	OnChanges,
 	Output,
 	signal,
-	ViewChild,
-	OnChanges,
 	SimpleChanges,
+	ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import type { TreeNode } from 'primeng/api';
@@ -25,6 +25,7 @@ import { CaptionComponent } from '@ui/components/typography/caption/caption.comp
 import { PanZoomComponent } from '@ui/components/pan-zoom/pan-zoom.component';
 import type { PanZoomModel } from '@ui/components/pan-zoom/types';
 import { LoggerService } from '../../../core/services/logger.service';
+import { CatalogFacade } from '../../facades/catalog.facade';
 
 // Strong types for event payloads (avoid any)
 type NodeDataWithImage = { imagePath?: string | null };
@@ -75,7 +76,10 @@ export class CatalogTreeComponent implements OnChanges {
 		pan: { x: 0, y: 0 },
 	});
 
-	constructor(private readonly logger: LoggerService) {}
+	constructor(
+		private readonly logger: LoggerService,
+		private readonly catalogFacade: CatalogFacade,
+	) {}
 
 	zoomInView(): void {
 		this.panZoom?.zoomIn('viewCenter');
@@ -121,6 +125,12 @@ export class CatalogTreeComponent implements OnChanges {
 		const num = typeof id === 'string' ? Number(id) : id;
 		if (!Number.isFinite(num)) return;
 		this.activeCardId.set(this.activeCardId() === num ? null : (num as number));
+	}
+
+	public onStateValueChange(value: unknown): void {
+		const productId = typeof value === 'string' && value.trim().length > 0 ? value : '123123';
+		this.catalogFacade.setTreeParams({ productId });
+		this.catalogFacade.loadTree({ productId });
 	}
 
 	public onActiveToggle(id: number): void {

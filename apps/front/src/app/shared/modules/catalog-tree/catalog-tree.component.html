@@ -2,7 +2,11 @@
 	Выберите аналог, чтобы посмотреть его в каталогах
 </lib-caption>
 <lib-card class="flex" [size]="'xs'">
-	<lib-select-button [options]="stateOptions" [(ngModel)]="stateValue" />
+	<lib-select-button
+		[options]="stateOptions"
+		[(ngModel)]="stateValue"
+		(valueChange)="onStateValueChange($event)"
+	/>
 </lib-card>
 
 <p-splitter

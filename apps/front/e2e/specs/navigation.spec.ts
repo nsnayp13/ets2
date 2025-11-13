@@ -19,7 +19,7 @@ test.describe('Navigation', () => {
 	test('should navigate to different pages', async ({ page }) => {
 		const navigationHelper = new NavigationHelper(page);
 
-		await page.goto('/');
+		await page.goto('http://localhost:5000/');
 
 		// Пример проверки перехода на другую страницу
 		// Раскомментируйте и адаптируйте под ваш маршрутинг

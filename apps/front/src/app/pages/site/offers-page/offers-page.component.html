@@ -4,7 +4,7 @@
 	[height]="'700px'"
 	(tabChange)="onTabChange($event)"
 >
-	<ng-template #tab let-item>{{ item.title }}</ng-template>
+	<ng-template #tab let-item>{{ item.title }}</ng-template> 
 	<ng-template #tabContent let-item>
 		<ng-container *ngIf="item.title === 'Предложения'">
 			<div class="offers-tab-content rounded-md" data-tab="Предложения">

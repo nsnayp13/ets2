@@ -1,17 +1,20 @@
-<lib-caption size="xs" color="text-gray-900">
-	Выберите аналог, чтобы посмотреть его в каталогах
-</lib-caption>
-<lib-card class="flex" [size]="'xs'">
-	<lib-select-button
-		[options]="stateOptions"
-		[(ngModel)]="stateValue"
-		(valueChange)="onStateValueChange($event)"
-	/>
-</lib-card>
+@if(analogue) {
+  <lib-caption size="xs" color="text-gray-900">
+    Выберите аналог, чтобы посмотреть его в каталогах
+  </lib-caption>
+
+  <lib-card class="flex" [size]="'xs'">
+    <lib-select-button
+      [options]="stateOptionsView()"
+      [(ngModel)]="boundStateValue"
+      (valueChange)="onStateValueChange($event)"
+    />
+  </lib-card>
+}
 
 <p-splitter
 	[style]="{ height: '500px', width: '100%' }"
-	[panelSizes]="panelSizes"
+	[panelSizes]="panelSizesValue()"
 	class="mb-2 mt-2"
 	*ngIf="true"
 >
@@ -19,7 +22,7 @@
 		<div class="flex h-full w-full">
 			<div class="w-full h-full overflow-auto p-2">
 				<lib-tree
-					[value]="treeData"
+					[value]="effectiveTreeData()"
 					(labelClick)="handleNodeClick($event)"
 					styleClass="w-full !p-0"
 				></lib-tree>
@@ -31,7 +34,7 @@
 		<div class="flex h-full w-full">
 			<div class="w-full h-full overflow-auto p-2">
 				<ets-catalog-products
-					[products]="products"
+					[products]="effectiveProducts()"
 					[activeId]="activeCardId()"
 					(activeToggle)="onActiveToggle($event)"
 					(productClick)="handleProductClick($event)"
@@ -77,7 +80,7 @@
 								>
 									<img
 										#imgEl
-										*ngIf="imageSrcTree() ?? imageSrc as src"
+										*ngIf="resolvedImageSrc() as src"
 										[src]="src"
 										alt="catalog image"
 										(load)="onImageLoad($event)"
@@ -87,9 +90,9 @@
 									/>
 									<ets-coordinates-image
 										class="absolute inset-0"
-										[products]="products"
+										[products]="effectiveProducts()"
 										[coordinates]="coordinatesImage()"
-										[activeId]="activeId"
+										[activeId]="effectiveActiveId()"
 										[hover]="true"
 										[hoverCoordinates]="hoverCoords()"
 									></ets-coordinates-image>

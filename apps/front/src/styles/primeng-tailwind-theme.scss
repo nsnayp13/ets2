@@ -22,6 +22,12 @@
   /* Surface & Background */
   --p-surface-ground: theme('colors.slate.900') !important;
   --p-surface-card: theme('colors.slate.800') !important;
-  --p-text-color: theme('colors.slate.100') !important;
+  // --p-text-color: theme('colors.slate.100') !important;
   --p-border-color: theme('colors.slate.600') !important;
+
+  /* datepicker */
+  --p-datepicker-date-range-selected-background: theme('colors.sky.100') !important;
+  --p-datepicker-date-range-selected-color: theme('colors.blue.900') !important;
+
+  --tw-bg-opacity-color: theme('colors.white') !important;
 }

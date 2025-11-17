@@ -9,6 +9,7 @@
 
 /* Подключаем Tailwind-палитру поверх PrimeNG */
 @import 'styles/primeng-tailwind-theme.scss';
+@import 'styles/primeng-custom.scss';
 
 /* Спец класс, чтобы занимать 100% высоты и не больше*/
 .wh-full{

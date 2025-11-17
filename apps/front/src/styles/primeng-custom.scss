@@ -1,0 +1,53 @@
+:root {
+  // Создать свои компонеты по возможности, чтобы убрать лишние зависимости и вынести стили
+
+  .full-layout {
+    .p-megamenu-overlay {
+      z-index: 3!important;
+    }
+
+    .p-megamenu  {
+      background: theme('colors.blue.900') !important;
+
+      span {
+        color: theme('colors.white') !important;
+      }
+    }
+
+    .p-megamenu-item-content {
+      color: theme('colors.white') !important;
+    }
+
+    .p-megamenu-item:not(.p-disabled) > .p-megamenu-item-content:hover {
+      color: theme('colors.white') !important;
+      background: theme('colors.blue.700') !important;
+    }
+
+    .p-megamenu-item-active > .p-megamenu-item-content
+    {
+      background: theme('colors.blue.400') !important;;
+    }
+
+    .p-megamenu-overlay {
+      top: 56px;
+
+      span {
+        color: theme('colors.blue.900') !important;
+      }
+
+      .p-megamenu-item:not(.p-disabled) > .p-megamenu-item-content:hover {
+         background: theme('colors.blue.700') !important;
+
+         span {
+          color: theme('colors.white') !important;
+        }
+      }
+
+      .p-megamenu-submenu-label {
+        font-size: 18px;
+        font-weight: 700;
+      }
+    }
+  }
+
+}

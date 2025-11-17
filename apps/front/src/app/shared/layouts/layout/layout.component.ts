@@ -5,6 +5,7 @@ import { HeaderComponent } from '../../components/header/header.component';
 import { fadeAnimation } from '../../../pages/site/animations';
 import { FooterComponent } from '../../components/footer/footer.component';
 import { SliderComponent } from '@ui/components/sliders/slider/slider.component';
+import { BackgroundAnimateComponent } from '../../background-animate/background-animate.component';
 
 @Component({
 	selector: 'ets-new-layout',
@@ -15,6 +16,7 @@ import { SliderComponent } from '@ui/components/sliders/slider/slider.component'
 		HeaderComponent,
 		FooterComponent,
 		SliderComponent,
+		BackgroundAnimateComponent,
 	],
 	templateUrl: './layout.component.html',
 	styleUrls: ['./layout.component.scss'],

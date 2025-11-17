@@ -74,7 +74,11 @@ export const TreeStore = signalStore(
 				patchState(store, { loading: true, error: null });
 
 				// Формируем переменные запроса: сперва используем переданные params, затем fallback к состоянию
-				const variables: { limit?: number; productId?: string; hitId?: number } = {};
+				const variables: {
+					limit?: number;
+					productId?: string;
+					hitId?: number;
+				} = {};
 				const limitVal = params?.limit ?? store.limit();
 				const productIdVal = params?.productId ?? store.productId();
 				const hitIdVal = params?.hitId ?? store.hitId();

@@ -4,11 +4,12 @@ import {
 	ElementRef,
 	EventEmitter,
 	Input,
-	OnChanges,
 	Output,
 	signal,
-	SimpleChanges,
 	ViewChild,
+	computed,
+	effect,
+	inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import type { TreeNode } from 'primeng/api';
@@ -26,6 +27,7 @@ import { PanZoomComponent } from '@ui/components/pan-zoom/pan-zoom.component';
 import type { PanZoomModel } from '@ui/components/pan-zoom/types';
 import { LoggerService } from '../../../core/services/logger.service';
 import { CatalogFacade } from '../../facades/catalog.facade';
+import { CatalogProductsStore } from '../../signal-store/catalog-products.signal-store';
 
 // Strong types for event payloads (avoid any)
 type NodeDataWithImage = { imagePath?: string | null };
@@ -52,17 +54,7 @@ type ProductClickPayload = { placemarkX?: number | null; placemarkY?: number | n
 	styleUrl: './catalog-tree.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CatalogTreeComponent implements OnChanges {
-	@Input() treeData: TreeNode[] = [];
-	@Input() catalogLevels: CatalogLevelOutput[] = [];
-	@Input() products: CatalogProductOutput[] = [];
-	@Input() panelSizes: number[] = [25, 35, 40];
-	@Input() imageSrc: string | null = null;
-	@Input() activeId: number | null = null;
-	@Input() menuOpenId: number | null = null;
-	@Input() stateOptions: { label: string; value: string }[] = [];
-	@Input() stateValue: string | null = null;
-
+export class CatalogTreeComponent {
 	@Output() nodeClick = new EventEmitter<string | number | null>();
 	@Output() activeToggle = new EventEmitter<number>();
 	@Output() menuToggle = new EventEmitter<number>();
@@ -76,10 +68,158 @@ export class CatalogTreeComponent implements OnChanges {
 		pan: { x: 0, y: 0 },
 	});
 
+	private readonly treeDataInput = signal<TreeNode[]>([]);
+	private readonly catalogLevelsInput = signal<CatalogLevelOutput[]>([]);
+	private readonly productsInput = signal<CatalogProductOutput[]>([]);
+	private readonly panelSizesInput = signal<number[]>([25, 35, 40]);
+	private readonly imageSrcInput = signal<string | null>(null);
+	private readonly activeIdInput = signal<number | null>(null);
+	private readonly menuOpenIdInput = signal<number | null>(null);
+	private readonly stateOptionsInput = signal<{ label: string; value: string }[]>([]);
+	private readonly stateValueSignal = signal<string | null>(null);
+
+	@Input() analogue = false;
+
+	@Input()
+	set treeData(value: TreeNode[] | null | undefined) {
+		this.treeDataInput.set(Array.isArray(value) ? value : []);
+	}
+
+	@Input()
+	set catalogLevels(value: CatalogLevelOutput[] | null | undefined) {
+		this.catalogLevelsInput.set(Array.isArray(value) ? value : []);
+	}
+
+	@Input()
+	set products(value: CatalogProductOutput[] | null | undefined) {
+		this.productsInput.set(Array.isArray(value) ? value : []);
+	}
+
+	@Input()
+	set panelSizes(value: number[] | null | undefined) {
+		this.panelSizesInput.set(Array.isArray(value) && value.length > 0 ? value : [25, 35, 40]);
+	}
+
+	@Input()
+	set imageSrc(value: string | null) {
+		this.imageSrcInput.set(value ?? null);
+	}
+
+	@Input()
+	set activeId(value: number | null) {
+		this.activeIdInput.set(value ?? null);
+	}
+
+	@Input()
+	set menuOpenId(value: number | null) {
+		this.menuOpenIdInput.set(value ?? null);
+	}
+
+	@Input()
+	set stateOptions(value: { label: string; value: string }[] | null | undefined) {
+		this.stateOptionsInput.set(Array.isArray(value) ? value : []);
+	}
+
+	@Input()
+	set stateValue(value: string | null) {
+		this.stateValueSignal.set(value ?? null);
+	}
+
 	constructor(
 		private readonly logger: LoggerService,
 		private readonly catalogFacade: CatalogFacade,
 	) {}
+
+	private readonly catalogProducts = inject(CatalogProductsStore);
+	private readonly catalogLevelsFromStore = computed(() => this.catalogFacade.levels() ?? []);
+	private readonly productsFromStore = computed(() => this.catalogProducts.products());
+
+	private buildTree(levels: CatalogLevelOutput[]): TreeNode[] {
+		if (!Array.isArray(levels) || levels.length === 0) {
+			return [];
+		}
+		const byParent = new Map<number | null, CatalogLevelOutput[]>();
+		const idSet = new Set<number>(levels.map(l => l.id as number));
+		for (const item of levels) {
+			const pid = (item.parentId as number | null) ?? null;
+			let list = byParent.get(pid);
+			if (!list) {
+				list = [];
+				byParent.set(pid, list);
+			}
+			list.push(item);
+		}
+		const toNode = (item: CatalogLevelOutput): TreeNode => ({
+			key: String(item.id),
+			label: item.name ?? '',
+			data: item,
+			leaf: item.hasChild === false || !byParent.get(item.id)?.length,
+			children: (byParent.get(item.id) ?? []).map(toNode),
+		});
+		const roots = levels.filter(x => !x.parentId || !idSet.has(x.parentId as number));
+		return roots.map(toNode);
+	}
+
+	public readonly effectiveCatalogLevels = computed(() => {
+		const inputLevels = this.catalogLevelsInput();
+		return inputLevels.length > 0 ? inputLevels : this.catalogLevelsFromStore();
+	});
+
+	public readonly effectiveProducts = computed(() => {
+		const inputProducts = this.productsInput();
+		return inputProducts.length > 0 ? inputProducts : this.productsFromStore();
+	});
+
+	public readonly effectiveTreeData = computed(() => {
+		const inputTree = this.treeDataInput();
+		return inputTree.length > 0 ? inputTree : this.buildTree(this.effectiveCatalogLevels());
+	});
+
+	public readonly panelSizesValue = computed(() => this.panelSizesInput());
+	public readonly stateOptionsView = computed(() => this.stateOptionsInput());
+	public readonly resolvedImageSrc = computed(() => this.imageSrcTree() ?? this.imageSrcInput());
+	public readonly effectiveActiveId = computed(() => this.activeIdInput() ?? this.activeCardId());
+	public readonly effectiveMenuId = computed(
+		() => this.menuOpenIdInput() ?? this.menuOpenForId(),
+	);
+	public get boundStateValue(): string | null {
+		return this.stateValueSignal();
+	}
+	public set boundStateValue(value: string | null) {
+		this.stateValueSignal.set(value ?? null);
+	}
+
+	private readonly syncExternalActiveEffect = effect(() => {
+		const external = this.activeIdInput();
+		if (external === null || external === undefined) {
+			return;
+		}
+		if (this.activeCardId() !== external) {
+			this.activeCardId.set(external);
+		}
+	});
+
+	private readonly syncExternalMenuEffect = effect(() => {
+		const external = this.menuOpenIdInput();
+		if (external === null || external === undefined) {
+			return;
+		}
+		if (this.menuOpenForId() !== external) {
+			this.menuOpenForId.set(external);
+		}
+	});
+
+	private readonly ensureActiveFromProductsEffect = effect(() => {
+		const current = this.activeCardId();
+		const products = this.effectiveProducts();
+		if ((current ?? null) !== null || products.length === 0) {
+			return;
+		}
+		const firstId = Number(products[0]?.id);
+		if (Number.isFinite(firstId)) {
+			this.activeCardId.set(firstId);
+		}
+	});
 
 	zoomInView(): void {
 		this.panZoom?.zoomIn('viewCenter');
@@ -128,7 +268,12 @@ export class CatalogTreeComponent implements OnChanges {
 	}
 
 	public onStateValueChange(value: unknown): void {
-		const productId = typeof value === 'string' && value.trim().length > 0 ? value : '123123';
+		const productId =
+			typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+		this.stateValueSignal.set(productId);
+		if (!productId) {
+			return;
+		}
 		this.catalogFacade.setTreeParams({ productId });
 		this.catalogFacade.loadTree({ productId });
 	}
@@ -200,26 +345,10 @@ export class CatalogTreeComponent implements OnChanges {
 			path = (payload?.data as NodeDataWithImage | undefined)?.imagePath ?? null;
 		} else {
 			const key = String(payload ?? CatalogTreeComponent.EMPTY_STRING);
-			const node = this.findNodeByKey(this.treeData, key);
+			const node = this.findNodeByKey(this.effectiveTreeData(), key);
 			path = (node?.data as NodeDataWithImage | undefined)?.imagePath ?? null;
 		}
 		if (path) this.imageSrcTree.set(this.normalizeImagePath(path));
-	}
-
-	ngOnChanges(changes: SimpleChanges): void {
-		if ('products' in changes) {
-			// Если актив не выбран, выставим первый товар
-			if (
-				(this.activeCardId() ?? null) === null &&
-				Array.isArray(this.products) &&
-				this.products.length > 0
-			) {
-				const firstId = Number(this.products[0]?.id);
-				if (Number.isFinite(firstId)) {
-					this.activeCardId.set(firstId);
-				}
-			}
-		}
 	}
 
 	public onImageLoad(ev: Event): void {

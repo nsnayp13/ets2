@@ -5,21 +5,22 @@ import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/p
 import { MegaMenu } from 'primeng/megamenu';
 
 @Component({
-  selector: 'ets-full-layouts',
-  imports: [RouterOutlet, PopupDynamicLayoutComponent, MegaMenu],
-  templateUrl: './full-layouts.component.html',
-  styleUrl: './full-layouts.component.scss',
-  providers: [PopupDynamicLayoutService],
-  standalone: true
+	selector: 'ets-full-layouts',
+	imports: [RouterOutlet, PopupDynamicLayoutComponent, MegaMenu],
+	templateUrl: './full-layouts.component.html',
+	styleUrl: './full-layouts.component.scss',
+	providers: [PopupDynamicLayoutService],
+	standalone: true,
 })
 export class FullLayoutsComponent implements OnInit {
 	isMenuOpen = false;
 
-	// { label: 'Доска', link: '/admin/dashboard' },
-	// { label: 'Главная', link: '/admin' },
-	// { label: 'Сайт', link: '/' },
-
 	menuItems = [
+		{
+			label: '',
+			routerLink: '/',
+			icon: 'pi pi-home',
+		},
 		{
 			label: 'Клиенты',
 			icon: 'pi pi-palette',

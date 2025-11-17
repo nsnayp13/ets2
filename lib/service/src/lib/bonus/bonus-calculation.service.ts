@@ -143,6 +143,21 @@ export class BonusCalculationService {
 		bonusPerson: BonusPersonEntity,
 		realization: RealizationEntity,
 	): Promise<BonusPersonRewardEntity | undefined> {
+		// Проверяем, не была ли уже создана награда за эту реализацию
+		const rewardBefore = await this.em.findOne(BonusPersonRewardEntity, { realization });
+
+		if (rewardBefore) {
+			throw new BonusCalculationError({
+				message: 'Реализация выплачена ранее',
+				reason: 'Выплата по реализации уже была произведена',
+				payload: {
+					rewardId: rewardBefore.id,
+					value: rewardBefore.value,
+					date: rewardBefore.dateCreate,
+				},
+			});
+		}
+
 		const description = 'Реализация id ' + realization.id;
 		const personHasDepartment = await this.em.findOne(BonusPersonDepartmentEntity, {
 			bonusPerson,
@@ -154,7 +169,8 @@ export class BonusCalculationService {
 		if (personHasDepartment && rewardScope > 0) {
 			const reward = new BonusPersonRewardEntity();
 			reward.value = rewardScope;
-			reward.dateCreate = new Date();
+			// Используем дату оплаты реализации, если она есть, иначе текущую дату
+			reward.dateCreate = realization.datePayment || new Date();
 			reward.title = 'Реализация от ' + new Date(realization.period).toLocaleString();
 			reward.description = description;
 			reward.bonusPerson = bonusPerson;

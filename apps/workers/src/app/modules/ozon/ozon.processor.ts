@@ -30,6 +30,19 @@ export class OzonProcessor extends WorkerHost {
 		return await this.handleOzonRewards(this.periodService.toDate(Period.TODAY));
 	}
 
+	// @CreateRequestContext()
+	// async onApplicationBootstrap() {
+	// 	try {
+	// 		this.logger.log('Starting bonus rewards processing on application bootstrap');
+	// 		await this.handleOzonRewards([new Date('2025-09-01'), new Date('2025-11-30')]);
+	// 	} catch (error) {
+	// 		this.logger.error(
+	// 			`Error in onApplicationBootstrap: ${error instanceof Error ? error.message : 'Unknown error'}`,
+	// 			error instanceof Error ? error.stack : undefined,
+	// 		);
+	// 	}
+	// }
+
 	/**
 	 * Обрабатывает создание бонусных наград для реализаций OZON
 	 *
@@ -98,7 +111,7 @@ export class OzonProcessor extends WorkerHost {
 		const realizations = await readEm
 			.createQueryBuilder(RealizationEntity, 'r')
 			.leftJoinAndSelect('r.contractor', 'c')
-			.leftJoinAndSelect('r.partner', 'p')
+			.leftJoinAndSelect('r.department', 'd')
 			.leftJoinAndSelect('c.clientContractors', 'cc')
 			.leftJoinAndSelect('cc.client', 'cl')
 			.leftJoinAndSelect('cl.clientContacts', 'clc')
@@ -115,45 +128,54 @@ export class OzonProcessor extends WorkerHost {
 					{ 'bp.approved': true },
 				],
 			})
-			.andWhere(raw('bpd.department_id = p.id')) // Проверяем, что подразделение бонусного лица совпадает с подразделением реализации
+			.andWhere(raw('bpd.department_id = d.id')) // Проверяем, что подразделение бонусного лица совпадает с подразделением реализации
 			.andWhere(raw('bp.date_create < r.period')) // Проверяем дату создания
 			.getResult();
 
 		const results: Array<{ realizationId: number; reward: number | string }> = [];
 		this.logger.log(`Found ${realizations.length} realizations to process`);
 
+		let createdCount = 0;
+		let errorCount = 0;
+
 		for await (const realization of realizations) {
-			//try {
-			if (!realization.contractor) continue;
+			try {
+				if (!realization.contractor) continue;
 
-			// Получаем бонусное лицо из уже загруженных данных
-			const bonusPerson =
-				realization.contractor.clientContractors[0]?.client.clientContacts[0]?.contact
-					.bonusPerson;
+				// Получаем бонусное лицо из уже загруженных данных
+				const bonusPerson =
+					realization.contractor.clientContractors[0]?.client.clientContacts[0]?.contact
+						.bonusPerson;
 
-			if (!bonusPerson) continue;
+				if (!bonusPerson) continue;
 
-			const reward = await this.bonusCalculationService.createBonusPersonReward(
-				bonusPerson,
-				realization,
-			);
+				const reward = await this.bonusCalculationService.createBonusPersonReward(
+					bonusPerson,
+					realization,
+				);
 
-			if (reward) {
-				await this.em.persistAndFlush(reward);
+				if (reward) {
+					await this.em.persistAndFlush(reward);
+					createdCount++;
+					results.push({
+						realizationId: realization.id,
+						reward: reward.id,
+					});
+				}
+			} catch (error) {
+				errorCount++;
 				results.push({
 					realizationId: realization.id,
-					reward: reward.id,
+					reward: error instanceof Error ? error.message : 'Unknown error',
 				});
 			}
-			//} catch (error) {
-			//	results.push({
-			//		realizationId: realization.id,
-			//		reward: error instanceof Error ? error.message : 'Unknown error',
-			//	});
-			//}
 		}
 
 		await this.em.flush();
+
+		this.logger.log(
+			`Bonus rewards processing completed: ${createdCount} created, ${errorCount} errors, ${realizations.length} total`,
+		);
 
 		return results;
 	}

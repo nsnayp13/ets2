@@ -148,12 +148,56 @@ export class BitrixProcessor extends WorkerHost {
 			const email = account.email;
 			const phone = account.phone;
 
+			// Ищем или создаем контакт в Битрикс24
+			let contactId: number | null = null;
+
+			if (phone) {
+				// Ищем контакт по телефону
+				contactId = await this.bitrixService.findContactByPhone(phone);
+
+				// Если контакт не найден - создаем новый
+				if (!contactId) {
+					this.logger.log(`Creating new contact for phone ${phone}`);
+
+					const contactFields: any = {
+						PHONE: [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
+					};
+
+					// Добавляем email если есть
+					if (email) {
+						contactFields.EMAIL = [{ VALUE: email, VALUE_TYPE: 'WORK' }];
+					}
+
+					// Добавляем имя из email или телефона
+					const contactName = email || phone || `Контакт ${accountId}`;
+					contactFields.NAME = contactName;
+
+					const contactResult = await this.bitrixService.createContact({
+						fields: contactFields,
+					});
+
+					if (contactResult && contactResult.result) {
+						contactId = contactResult.result;
+						this.logger.log(
+							`Successfully created contact ${contactId} for phone ${phone}`,
+						);
+					} else {
+						this.logger.warn(`Failed to create contact for phone ${phone}`);
+					}
+				}
+			}
+
 			// Формируем данные для сделки в Битрикс24
 			const dealFields: any = {
 				TITLE: `Регистрация на сайте - ${email || phone || `ID: ${accountId}`}`,
 				CATEGORY_ID: 1, // Категория сделки - 1 (kanban категория)
 				STAGE_ID: 'NEW', // Статус - новый
 			};
+
+			// Привязываем контакт к сделке если он найден или создан
+			if (contactId) {
+				dealFields.CONTACT_ID = contactId;
+			}
 
 			// Добавляем email если есть
 			if (email) {
@@ -186,7 +230,7 @@ export class BitrixProcessor extends WorkerHost {
 
 			if (result && result.result) {
 				this.logger.log(
-					`Successfully created Bitrix24 deal ${result.result} (category 1) for account ${accountId}`,
+					`Successfully created Bitrix24 deal ${result.result} (category 1) for account ${accountId}${contactId ? ` with contact ${contactId}` : ''}`,
 				);
 			} else {
 				this.logger.warn(

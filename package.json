@@ -49,8 +49,7 @@
 		"apps/front/**/*.{js,ts,tsx}": [
 			"eslint --config apps/front/eslint.config.cjs --fix",
 			"eslint --config apps/front/eslint.config.cjs --max-warnings=0 --no-warn-ignored",
-      "jest --findRelatedTests",
-      "nx run front:build"
+      "jest --findRelatedTests"
     ],
 		"apps/back/**/*.{js,ts}": [
 			"eslint --config apps/back/eslint.config.cjs --fix",

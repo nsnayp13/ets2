@@ -1,8 +1,8 @@
 import { gql } from 'apollo-angular';
 
 export const GET_CATALOG_TREE = gql`
-	query getCatalogTree($limit: Int, $productId: String) {
-		catalogLevels(limit: $limit, productId: $productId) {
+	query getCatalogTree($limit: Int, $productId: String, $hitId: Int) {
+		catalogLevels(limit: $limit, productId: $productId, hitId: $hitId) {
 			catalogLevelTypeId
 			description
 			hasChild

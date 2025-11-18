@@ -1,14 +1,7 @@
 @defer {
-	<div class="content wh-full flex-col" style="background: #f8fafc">
-		<div class="container py-4 h-self">
-			<!--			<ets-menu-->
-			<!--				*ngIf="showMenu"-->
-			<!--				[open]="isMenuOpen"-->
-			<!--				[menuItems]="menuItems"-->
-			<!--				class="block pl-4"-->
-			<!--			></ets-menu>-->
-
-			<p-megamenu [model]="menuItems" />
+	<div class="full-layout content wh-full flex-col" style="background: #f8fafc">
+		<div class="container py-2 h-self">
+			<p-megamenu [model]="menuItems" class=""/>
 		</div>
 		<div class="outlet h-fill flex-col">
 			<router-outlet></router-outlet>

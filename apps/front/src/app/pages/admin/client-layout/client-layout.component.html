@@ -17,7 +17,13 @@
 			*ngIf="data.catalogLevel?.id"
 			class="font-bold text-blue-600"
 			href="javascript:void(0)"
-			(click)="openCatalogTreePopup(data.catalogLevel.id)"
+			(click)="
+				openCatalogTreePopup(
+					data.id,
+					data.catalogLevel?.id ?? data.catalogLevelId ?? null,
+					data.product?.id ?? data.productId ?? null
+				)
+			"
 		>
 			{{ data.catalogLevel?.name || '' }}
 		</a>
@@ -56,8 +62,8 @@
 				style="display: flex; flex-direction: column; height: 100%"
 			>
 				<p-tablist style="overflow: visible !important; flex: 0 0 auto">
-					@for(tab of tabs; track tab.route){
-						<p-tab [value]="tab.route" >
+					@for (tab of tabs; track tab.route) {
+						<p-tab [value]="tab.route">
 							<i [class]="tab.icon" class="mr-2"></i>
 							<span>{{ tab.label }}</span>
 						</p-tab>

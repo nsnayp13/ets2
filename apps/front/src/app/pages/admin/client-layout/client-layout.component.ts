@@ -37,6 +37,7 @@ import { CatalogTreeComponent } from '../../../shared/modules/catalog-tree/catal
 import { CatalogFacade } from '../../../shared/facades/catalog.facade';
 import { CatalogProductsStore } from '../../../shared/signal-store/catalog-products.signal-store';
 import { signal, computed, inject } from '@angular/core';
+import { LoggerService } from '../../../core/services/logger.service';
 import type { TreeNode } from 'primeng/api';
 import type { CatalogLevelOutput, CatalogProductOutput } from '@common/back-gql/graphql';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -70,6 +71,44 @@ type Any = any;
 export class ClientLayoutComponent implements OnInit {
 	@ViewChild('idTpl', { static: true }) idTpl!: TemplateRef<Any>;
 	@ViewChild('catalogLevelNameTpl', { static: true }) catalogLevelNameTpl!: TemplateRef<Any>;
+
+	private readonly catalog = inject(CatalogFacade);
+	private readonly logger = inject(LoggerService);
+
+	/** Текущий список продуктов выбранного уровня каталога */
+	public dataCatalog = computed<CatalogProductOutput[]>(() => this.catalogProducts.products());
+
+	public catalogLevels = this.catalog.levels;
+	public catalogLoading = this.catalog.loading;
+	public catalogError = this.catalog.error;
+
+	// Преобразование catalogLevels -> TreeNode[] для p-tree
+	private buildTree(levels: CatalogLevelOutput[]): TreeNode[] {
+		if (!Array.isArray(levels) || levels.length === 0) return [];
+		const byParent = new Map<number | null, CatalogLevelOutput[]>();
+		const idSet = new Set<number>(levels.map(l => l.id as number));
+		for (const item of levels) {
+			const pid = (item.parentId as number | null) ?? null;
+			let list = byParent.get(pid);
+			if (!list) {
+				list = [];
+				byParent.set(pid, list);
+			}
+			list.push(item);
+		}
+		const toNode = (item: CatalogLevelOutput): TreeNode => ({
+			key: String(item.id),
+			label: item.name ?? '',
+			data: item,
+			leaf: item.hasChild === false || !byParent.get(item.id)?.length,
+			children: (byParent.get(item.id) ?? []).map(toNode),
+		});
+		// Корни: те, у кого parentId отсутствует или нет родителя в наборе id
+		const roots = levels.filter(x => !x.parentId || !idSet.has(x.parentId as number));
+		return roots.map(toNode);
+	}
+
+	public catalogTree = computed<TreeNode[]>(() => this.buildTree(this.catalogLevels() ?? []));
 
 	// Данные клиентов
 	public clientData$ = new BehaviorSubject<ClientOutput[]>([]);
@@ -124,8 +163,6 @@ export class ClientLayoutComponent implements OnInit {
 	// Для CatalogTree
 	private catalogFacade = inject(CatalogFacade);
 	private catalogProducts = inject(CatalogProductsStore);
-	public catalogLevels = computed<CatalogLevelOutput[]>(() => this.catalogFacade.levels() ?? []);
-	public dataCatalog = computed<CatalogProductOutput[]>(() => this.catalogProducts.products());
 	public activeCardId = signal<number | null>(null);
 	public menuOpenForId = signal<number | null>(null);
 
@@ -168,12 +205,42 @@ export class ClientLayoutComponent implements OnInit {
 		);
 	}
 
-	openCatalogTreePopup(catalogLevelId: number) {
-		// Загружаем дерево каталога
-		this.catalogFacade.loadTree({ limit: 1000 });
+	private readonly catalogTreeLimit = 1000;
+	private lastCatalogTreeLoadKey: string | null = null;
 
-		// Загружаем продукты для выбранного уровня каталога
-		this.catalogProducts.loadFor(catalogLevelId);
+	openCatalogTreePopup(
+		hitId: number,
+		catalogLevelId?: number | null,
+		productId?: number | null,
+	): void {
+		const parsedHitId = Number(hitId);
+		const resolvedHitId = Number.isFinite(parsedHitId) ? parsedHitId : null;
+		const catalogLevelIdNumber =
+			catalogLevelId !== null && catalogLevelId !== undefined ? Number(catalogLevelId) : null;
+		const resolvedCatalogLevelId =
+			catalogLevelIdNumber !== null && Number.isFinite(catalogLevelIdNumber)
+				? catalogLevelIdNumber
+				: null;
+		const resolvedProductId =
+			productId !== null && productId !== undefined ? String(productId) : null;
+
+		this.loadCatalogTree({
+			hitId: resolvedHitId,
+			productId: resolvedProductId,
+			ids: resolvedCatalogLevelId ? [resolvedCatalogLevelId] : null,
+		});
+
+		if (resolvedCatalogLevelId !== null) {
+			this.catalogProducts.loadFor(resolvedCatalogLevelId);
+		} else {
+			this.logger.warn(
+				'[ClientLayout] catalogLevelId отсутствует, пропускаем загрузку продуктов',
+				{
+					hitId: resolvedHitId,
+				},
+			);
+			this.catalogProducts.load({ catalogLevelId: null });
+		}
 
 		this.popupDynamicLayoutService.addPopup(
 			CatalogTreeComponent,
@@ -185,11 +252,12 @@ export class ClientLayoutComponent implements OnInit {
 				height: '800px',
 			},
 			{
-				treeData: this.buildTree(this.catalogLevels()),
-				products: this.dataCatalog(),
-				catalogLevels: this.catalogLevels(),
+				treeData: [],
+				products: [],
+				catalogLevels: [],
 				panelSizes: [20, 20, 60],
 				imageSrc: null,
+				analogue: false,
 				activeId: this.activeCardId(),
 				menuOpenId: this.menuOpenForId(),
 				stateOptions: [],
@@ -203,9 +271,48 @@ export class ClientLayoutComponent implements OnInit {
 	}
 
 	onCatalogNodeClick(nodeId: string | number | null) {
-		if (nodeId) {
-			this.catalogProducts.loadFor(Number(nodeId));
+		const numericId =
+			typeof nodeId === 'string' ? Number(nodeId) : (nodeId as number | null | undefined);
+		if (!Number.isFinite(numericId as number)) {
+			return;
 		}
+		this.catalogProducts.loadFor(numericId as number);
+	}
+
+	private loadCatalogTree(params: {
+		hitId?: number | null;
+		productId?: string | null;
+		ids?: number[] | null;
+	}): void {
+		const limit = this.catalogTreeLimit;
+		const hitId = params.hitId ?? null;
+		const productId =
+			params.productId !== null &&
+			params.productId !== undefined &&
+			String(params.productId).trim() !== ''
+				? String(params.productId)
+				: null;
+		const ids = params.ids ?? null;
+
+		if (hitId === null && !productId && (!ids || ids.length === 0)) {
+			this.logger.warn('[ClientLayout] loadCatalogTree: нет hitId, productId или ids');
+			return;
+		}
+
+		const key = `${hitId ?? ''}|${productId ?? ''}|${ids?.join(',') ?? ''}|${limit}`;
+		if (this.lastCatalogTreeLoadKey === key) {
+			this.logger.info('[ClientLayout] loadCatalogTree: пропуск (данные уже загружены)', {
+				key,
+			});
+			return;
+		}
+		this.lastCatalogTreeLoadKey = key;
+
+		this.catalogFacade.loadTree({
+			limit,
+			hitId,
+			productId,
+		});
 	}
 
 	toggleActiveCard(id: number) {
@@ -218,30 +325,6 @@ export class ClientLayoutComponent implements OnInit {
 
 	closeMenu() {
 		this.menuOpenForId.set(null);
-	}
-
-	private buildTree(levels: CatalogLevelOutput[]): TreeNode[] {
-		if (!Array.isArray(levels) || levels.length === 0) return [];
-		const byParent = new Map<number | null, CatalogLevelOutput[]>();
-		const idSet = new Set<number>(levels.map(l => l.id as number));
-		for (const item of levels) {
-			const pid = (item.parentId as number | null) ?? null;
-			let list = byParent.get(pid);
-			if (!list) {
-				list = [];
-				byParent.set(pid, list);
-			}
-			list.push(item);
-		}
-		const toNode = (item: CatalogLevelOutput): TreeNode => ({
-			key: String(item.id),
-			label: item.name ?? '',
-			data: item,
-			leaf: item.hasChild === false || !byParent.get(item.id)?.length,
-			children: (byParent.get(item.id) ?? []).map(toNode),
-		});
-		const roots = levels.filter(x => !x.parentId || !idSet.has(x.parentId as number));
-		return roots.map(toNode);
 	}
 
 	ngOnInit() {

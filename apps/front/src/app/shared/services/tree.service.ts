@@ -1,6 +1,12 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { TreeStore } from '../signal-store/tree.signal-store';
 
+export interface TreeParams {
+	limit?: number | null;
+	productId?: string | null;
+	hitId?: number | null;
+}
+
 @Injectable({
 	providedIn: 'root',
 })
@@ -11,11 +17,11 @@ export class TreeService {
 	loading = computed(() => this.store.loading());
 	error = computed(() => this.store.error());
 
-	setParams(params: { limit?: number | null; productId?: string | null }) {
+	setParams(params: TreeParams) {
 		this.store.setParams(params);
 	}
 
-	load(params?: { limit?: number | null; productId?: string | null }) {
+	load(params?: TreeParams) {
 		this.store.load(params);
 	}
 }

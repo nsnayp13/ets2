@@ -43,7 +43,7 @@ export class PopupDynamicLayoutService {
 		dxPopupProps?: DxPopupProps,
 		componentProps?: any,
 	): ComponentRef<PopupDynamicComponent> {
-		if (dxPopupProps) dxPopupProps.title = 'Окошечко редактирования';
+		if (dxPopupProps) dxPopupProps.title = 'Окошечко ) редактирования';
 
 		const order = this.popups.length;
 		const popupRef = this.createComponent<PopupDynamicComponent>(

@@ -55,6 +55,7 @@ apps/front/
 ```bash
 # Запуск всех E2E тестов
 yarn test:e2e
+npx playwright test front/e2e
 
 # Запуск через nx
 nx e2e front

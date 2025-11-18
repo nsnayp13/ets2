@@ -512,7 +512,7 @@ name: createStringField('Название', {
 
 	.form-actions {
 		display: flex;
-		gap: 0.5rem;
+		gap: 1rem;
 		justify-content: flex-end;
 		margin-top: 2rem;
 	}

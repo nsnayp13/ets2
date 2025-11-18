@@ -27,7 +27,7 @@
 	<div *ngIf="variant === 'badge'" class="delivery-badge">
 		<i [class]="currentType() === 'avia' ? 'fa fa-plane' : 'fa fa-truck'"></i>
 		<span>
-			{{ currentType() === 'avia' ? offer?.delivery?.aviaSrok : offer?.delivery?.srok }}
+			{{ currentType() === 'avia' ? offer.delivery?.aviaSrok : offer.delivery?.srok }}
 		</span>
 	</div>
 </ng-container>

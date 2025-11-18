@@ -19,7 +19,7 @@ export class SignInPage {
 	}
 
 	async goto() {
-		await this.page.goto('/auth/sign-in');
+		await this.page.goto('http://localhost:5000/auth/sign-in');
 	}
 
 	async fillLoginForm(email: string, password: string) {
@@ -53,9 +53,13 @@ export class HomePage {
 		this.menu = page.locator('nav, ets-menu');
 	}
 
-	async goto() {
-		await this.page.goto('/');
-	}
+	// async goto() {
+	// 	await this.page.goto('/');
+	// }
+
+  async goto() {
+    await this.page.goto('http://localhost:5000/');
+  }
 
 	async isLoaded() {
 		await this.header.waitFor({ timeout: 5000 });

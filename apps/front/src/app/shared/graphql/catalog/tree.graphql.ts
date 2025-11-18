@@ -7,7 +7,7 @@ import { CatalogLevelOutput } from '@common/back-gql/graphql';
 export class CatalogTreeGraphqlService {
 	private apollo = inject(Apollo);
 
-	getCatalogTree(variables?: { limit?: number; productId?: string }) {
+	getCatalogTree(variables?: { limit?: number; productId?: string; hitId?: number }) {
 		return this.apollo.watchQuery<{ catalogLevels: CatalogLevelOutput[] }>({
 			query: GET_CATALOG_TREE,
 			variables,

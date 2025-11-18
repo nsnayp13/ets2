@@ -9,6 +9,7 @@
 
 /* Подключаем Tailwind-палитру поверх PrimeNG */
 @import 'styles/primeng-tailwind-theme.scss';
+@import 'styles/primeng-custom.scss';
 
 /* Спец класс, чтобы занимать 100% высоты и не больше*/
 .wh-full{
@@ -21,7 +22,6 @@
 .h-fill{
   @apply flex flex-shrink flex-grow min-h-0
 }
-
 
 .dx-popup-title.dx-toolbar {
   padding: 4px 16px !important;
@@ -85,8 +85,14 @@ dx-data-grid {
 }
 
 .SmallTable {
+  $white: #f8fafc; // белый цвет
+
+  @function modern-darken($color, $amount) {
+    @return color-mix(in srgb, $color calc(100% - #{$amount}), black $amount);
+  }
+
 	.dx-datagrid.dx-gridbase-container{
-		background: #f8fafc;
+		background: $white;
 	}
 
 
@@ -96,7 +102,7 @@ dx-data-grid {
 	}
 
 	.dx-datagrid-rowsview .dx-group-row.dx-row > td {
-		border-right-color: #f8fafc !important;
+		border-right-color: $white !important;
 	}
 
 	.dx-popup-title.dx-toolbar {
@@ -146,11 +152,11 @@ dx-data-grid {
 
 
 	.dx-datagrid-rowsview .dx-row.dx-group-row:not(.dx-row-focused) {
-		color: darken(#f8fafc, 65%);
+		color: modern-darken($white, 65%);
 		background-color: unset;
 	}
 
-	.dx-group-panel-item{
+	.dx-group-panel-item {
 		background: #fff;
     	border-radius: 4px;
 	}
@@ -160,16 +166,16 @@ dx-data-grid {
 	}
 
 	.dx-datagrid-rowsview .dx-row.dx-group-row td{
-		border-bottom-color: darken(#f8fafc, 5%);
+		border-bottom-color: modern-darken($white, 5%);
 	}
 
 	.dx-datagrid-rowsview .dx-row {
-		border-top: 1px solid darken(#f8fafc, 5%)!important;
-		border-bottom: 1px solid darken(#f8fafc, 5%) !important		;
+		border-top: 1px solid modern-darken($white, 5%)!important;
+		border-bottom: 1px solid modern-darken($white, 5%) !important		;
 	}
 	.dx-datagrid .dx-column-lines>td {
-		border-left: 1px solid darken(#f8fafc, 5%);
-		border-right: 1px solid darken(#f8fafc, 5%)	;
+		border-left: 1px solid modern-darken($white, 5%);
+		border-right: 1px solid modern-darken($white, 5%)	;
 	}
 
 	.dx-datagrid-rowsview .dx-row.dx-group-row {
@@ -181,7 +187,7 @@ dx-data-grid {
 	}
 
 	tr:hover {
-		background: darken(#f8fafc, 5%) !important;
+		background: modern-darken($white, 5%) !important;
 	}
 
 	.summaryGroupLink {
@@ -196,7 +202,7 @@ dx-data-grid {
 	}
 
 	.dx-datagrid-content .dx-row:nth-child(odd) {
-		background: #f8fafc;
+		background: $white;
 	}
 	.dx-row.dx-header-row{
 		background: #fff !important;
@@ -210,7 +216,7 @@ dx-data-grid {
 	}
 
   .dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused):hover>td, .dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused):hover>tr>td, .dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused)>td, .dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused)>tr>td {
-    background-color: darken(#f8fafc, 12%) !important;
+    background-color: modern-darken($white, 12%) !important;
     color: #333;
   }
 

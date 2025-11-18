@@ -1,26 +1,26 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
-import { MenuComponent } from '../../components/menu/menu.component';
-import { NgIf } from '@angular/common';
 import { PopupDynamicLayoutComponent } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.component';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
 import { MegaMenu } from 'primeng/megamenu';
 
 @Component({
 	selector: 'ets-full-layouts',
-	imports: [RouterOutlet, MenuComponent, NgIf, PopupDynamicLayoutComponent, MegaMenu],
+	imports: [RouterOutlet, PopupDynamicLayoutComponent, MegaMenu],
 	templateUrl: './full-layouts.component.html',
 	styleUrl: './full-layouts.component.scss',
 	providers: [PopupDynamicLayoutService],
+	standalone: true,
 })
 export class FullLayoutsComponent implements OnInit {
 	isMenuOpen = false;
 
-	// { label: 'Доска', link: '/admin/dashboard' },
-	// { label: 'Главная', link: '/admin' },
-	// { label: 'Сайт', link: '/' },
-
 	menuItems = [
+		{
+			label: '',
+			routerLink: '/',
+			icon: 'pi pi-home',
+		},
 		{
 			label: 'Клиенты',
 			icon: 'pi pi-palette',

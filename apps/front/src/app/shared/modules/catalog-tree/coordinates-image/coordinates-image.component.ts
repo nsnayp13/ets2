@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { JsonPipe, NgForOf } from '@angular/common';
+import { NgForOf } from '@angular/common';
 
 @Component({
 	selector: 'ets-coordinates-image',
 	standalone: true,
-	imports: [NgForOf, JsonPipe],
+	imports: [NgForOf],
 	templateUrl: './coordinates-image.component.html',
 	styleUrls: ['./coordinates-image.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush,

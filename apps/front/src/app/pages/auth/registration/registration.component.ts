@@ -18,8 +18,6 @@ import { HeadlineComponent } from '@ui/components/typography/headline/headline.c
 import { IconComponent } from '@ui/components/icon/icon.component';
 import { InputComponent } from '@ui/components/inputs/input/input.component';
 import { PhoneInputComponent } from '@ui/components/inputs/phone-input/phone-input.component';
-import { Select } from 'primeng/select';
-import { NgIf } from '@angular/common';
 import { inject } from '@angular/core';
 import { ContactsStore } from '../../site/contacts/services/contacts.signal-store';
 import { DepartmentOutput } from '@common/back-gql/graphql';
@@ -40,9 +38,7 @@ import { SelectPComponent } from '@ui/components/selects/select-p/select-p.compo
 		ReactiveFormsModule,
 		RouterLink,
 		FormsModule,
-		Select,
 		PhoneInputComponent,
-		NgIf,
 		SelectPComponent,
 	],
 	templateUrl: './registration.component.html',

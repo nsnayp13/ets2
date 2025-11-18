@@ -32,8 +32,7 @@ import { GetDataFromUrlService } from '../../../shared/components/header/service
 import type { TreeNode } from 'primeng/api';
 import { NodeService } from './services/node.service';
 import { CatalogFacade } from '../../../shared/facades/catalog.facade';
-import { CardComponent } from '@ui/components/card/card.component';
-import { SelectButtonComponent as LibSelectButton } from '@ui/components/select-button/select-button.component';
+import { TreeParams } from '../../../shared/services/tree.service';
 import { CatalogProductsStore } from '../../../shared/signal-store/catalog-products.signal-store';
 import { CatalogTreeComponent } from '../../../shared/modules/catalog-tree/catalog-tree.component';
 
@@ -47,8 +46,6 @@ import { CatalogTreeComponent } from '../../../shared/modules/catalog-tree/catal
 		OffersLeftPanelComponent,
 		CustomScrollComponent,
 		SelectButtonModule,
-		CardComponent,
-		LibSelectButton,
 		CatalogTreeComponent,
 	],
 	templateUrl: './offers-page.component.html',
@@ -58,8 +55,8 @@ import { CatalogTreeComponent } from '../../../shared/modules/catalog-tree/catal
 })
 export class OffersPageComponent implements OnInit {
 	@Input() stateOptions: { label: string; value: string }[] = [
-		{ label: ' ER 0146232', value: ' ER 0146232' },
-		{ label: ' CEI 11922', value: ' CEI 11922' },
+		{ label: ' ER 0146232', value: '0146232' },
+		{ label: ' CEI 11922', value: '192922' },
 	];
 
 	@Input() stateValue = 'off';
@@ -79,6 +76,8 @@ export class OffersPageComponent implements OnInit {
 	public productOffer$: Observable<ProductOffer> | null = null;
 	public error: string | null = null;
 	public productOfferData = signal<ProductOfferData | null>(null);
+	private readonly treeLimit = 1000;
+	private lastTreeLoadKey: string | null = null;
 
 	// Единый сигнал представления предложений из store
 	public offersSig = computed(() => {
@@ -213,11 +212,24 @@ export class OffersPageComponent implements OnInit {
 				this.notificationToastService.addToast(error, 'error');
 			}
 		});
+
+		// Загружаем дерево каталога при появлении данных о последнем запросе
+		effect(() => {
+			const lastRequest = this.offersStore.lastRequest();
+			if (!lastRequest) {
+				this.lastTreeLoadKey = null;
+				return;
+			}
+
+			this.loadCatalogTree({
+				limit: this.treeLimit,
+				hitId: lastRequest.hitId ? Number(lastRequest.hitId) : null,
+				productId: lastRequest.productId ?? null,
+			});
+		});
 	}
 
 	ngOnInit(): void {
-		this.catalog.loadTree({ productId: '1778', limit: 5000 });
-
 		this.onCatalogNodeClick();
 		// TODO: не работает функционал восстановления вкладки
 		// Восстанавливаем активную корзину при перезагрузке
@@ -278,8 +290,16 @@ export class OffersPageComponent implements OnInit {
 	}
 
 	// Обработчик выбора продукта из поиска (для использования в других компонентах)
-	public onProductSelected(event: { productId: number; hitId: number }): void {
-		this.offersStore.loadByIds(String(event.productId), String(event.hitId));
+	public onProductSelected(event: { productId?: number | null; hitId?: number | null }): void {
+		if (event.productId != null && event.hitId != null) {
+			this.offersStore.loadByIds(String(event.productId), String(event.hitId));
+		}
+
+		this.loadCatalogTree({
+			limit: this.treeLimit,
+			productId: event.productId != null ? String(event.productId) : null,
+			hitId: event.hitId != null ? Number(event.hitId) : null,
+		});
 	}
 
 	// Публичные методы для обновления из других компонентов
@@ -331,5 +351,36 @@ export class OffersPageComponent implements OnInit {
 		const numericId = typeof id === 'string' ? Number(id) : (id as number);
 		if (!Number.isFinite(numericId)) return;
 		this.catalogProducts.loadFor(numericId, { networkOnly: false });
+	}
+
+	private loadCatalogTree(params: TreeParams): void {
+		const limit = params.limit ?? this.treeLimit;
+		let hitId: number | null = null;
+		if (params.hitId !== null && params.hitId !== undefined) {
+			const parsed = Number(params.hitId);
+			hitId = Number.isFinite(parsed) ? parsed : null;
+		}
+		const productId =
+			params.productId !== null &&
+			params.productId !== undefined &&
+			String(params.productId).trim() !== ''
+				? String(params.productId)
+				: null;
+
+		if (hitId === null && !productId) {
+			return;
+		}
+
+		const key = `${hitId ?? ''}|${productId ?? ''}|${limit ?? ''}`;
+		if (this.lastTreeLoadKey === key) {
+			return;
+		}
+		this.lastTreeLoadKey = key;
+
+		this.catalog.loadTree({
+			limit,
+			hitId,
+			productId,
+		});
 	}
 }

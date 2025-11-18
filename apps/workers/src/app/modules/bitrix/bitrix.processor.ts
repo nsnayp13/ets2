@@ -151,14 +151,16 @@ export class BitrixProcessor extends WorkerHost {
 			const phone = account.phone;
 
 			// Ищем или создаем контакт в Битрикс24
-			let contactId: number | null = null;
+			let contactId: string | null = null;
 
 			if (phone) {
 				// Ищем контакт по телефону
-				contactId = await this.bitrixService.findContactByPhone(phone);
-
-				// Если контакт не найден - создаем новый
-				if (!contactId) {
+				const existingContact = await this.bitrixService.findContactByPhone(phone);
+				if (existingContact) {
+					contactId = existingContact.id;
+					this.logger.log(`Found existing contact ${contactId} for phone ${phone}`);
+				} else {
+					// Если контакт не найден - создаем новый
 					this.logger.log(`Creating new contact for phone ${phone}`);
 
 					const contactFields: any = {
@@ -179,7 +181,7 @@ export class BitrixProcessor extends WorkerHost {
 					});
 
 					if (contactResult && contactResult.result) {
-						contactId = contactResult.result;
+						contactId = String(contactResult.result);
 						this.logger.log(
 							`Successfully created contact ${contactId} for phone ${phone}`,
 						);

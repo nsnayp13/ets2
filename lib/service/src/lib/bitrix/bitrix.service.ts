@@ -282,52 +282,6 @@ export class BitrixService {
 	}
 
 	/**
-	 * Ищет контакт в Битрикс24 по номеру телефона
-	 * @param phone - Номер телефона для поиска
-	 * @returns ID контакта или null если не найден
-	 */
-	async findContactByPhone(phone: string): Promise<number | null> {
-		try {
-			const result = await this.restCall<{ ID: string }[]>('crm.contact.list', {
-				filter: { PHONE: phone },
-				select: ['ID'],
-			});
-
-			if (result && result.length > 0) {
-				const contactId = Number(result[0].ID);
-				this.logger.log(`Найден контакт ${contactId} по телефону ${phone}`);
-				return contactId;
-			}
-
-			this.logger.log(`Контакт по телефону ${phone} не найден`);
-			return null;
-		} catch (error) {
-			this.logger.error(`Ошибка поиска контакта по телефону ${phone}:`, error);
-			return null;
-		}
-	}
-
-	/**
-	 * Создает контакт в Битрикс24 через OAuth API
-	 * @param fields - Поля контакта (должны быть обернуты в { fields: {...} })
-	 * @returns ID созданного контакта
-	 */
-	async createContact(fields: any): Promise<{ result: number }> {
-		try {
-			// Если fields уже обернуты в { fields: {...} }, используем их напрямую
-			// Если нет, оборачиваем
-			const params = fields.fields ? fields : { fields };
-
-			const result = await this.restCall<number>('crm.contact.add', params);
-
-			return { result };
-		} catch (error) {
-			this.logger.error('Ошибка создания контакта в Битрикс24:', error);
-			throw error;
-		}
-	}
-
-	/**
 	 * Получает URL для OAuth авторизации
 	 */
 	getOAuthUrl(redirectUri: string): string {

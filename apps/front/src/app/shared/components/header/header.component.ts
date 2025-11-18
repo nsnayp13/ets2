@@ -13,7 +13,6 @@ import { AsyncPipe, CurrencyPipe, NgClass, NgForOf, NgIf } from '@angular/common
 import { MenuComponent } from '../menu/menu.component';
 import { IconComponent } from '@ui/components/icon/icon.component';
 import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
-import { LucideAngularModule } from 'lucide-angular';
 import { TagComponent } from '@ui/components/tag/tag.component';
 import { CardComponent } from '@ui/components/card/card.component';
 import { TooltipComponent } from '@ui/components/tooltip/tooltip.component';
@@ -56,7 +55,6 @@ import { PrimarySessionFacade } from '../../../core/facades/primary-session.faca
 		IconComponent,
 		CaptionComponent,
 		SearchInputHistoryComponent,
-		LucideAngularModule,
 		CurrencyPipe,
 		TagComponent,
 		CardComponent,

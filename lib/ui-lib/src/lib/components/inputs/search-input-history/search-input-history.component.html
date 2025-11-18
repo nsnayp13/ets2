@@ -14,23 +14,30 @@
 			(click)="clearSearch()"
 			class="absolute right-8 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 cursor-pointer"
 		>
-			<lucide-icon name="X"></lucide-icon>
+			<!-- <lucide-icon name="X"></lucide-icon> -->
+      <i class="fa fa-close"></i>
 		</div>
 
 		<div class="absolute left-2 top-1/2 transform -translate-y-1/2 flex items-center h-full">
-			<lucide-icon
+			<!-- <lucide-icon
 				class="w-5 h-5 text-gray-500 cursor-pointer hover:text-gray-900 hover:scale-100 transform transition-all duration-200"
 				name="history"
 				(click)="openHistory()"
-			></lucide-icon>
+			></lucide-icon> -->
+      <i class="fa fa-history"></i>
 		</div>
 
 		<div class="absolute right-2 top-1/2 transform -translate-y-1/2 flex items-center h-full">
-			<lucide-icon
+			<!-- <lucide-icon
 				class="w-5 h-5 text-gray-500 cursor-pointer hover:text-blue-900 hover:scale-105 transform transition-all duration-200"
 				name="search"
 				(click)="performSearch()"
-			></lucide-icon>
+			></lucide-icon> -->
+
+      <i
+          class="fa fa-search w-5 h-5 text-gray-500 cursor-pointer hover:text-blue-900 hover:scale-105 transform transition-all duration-200"
+          (click)="performSearch()"
+      ></i>
 		</div>
 	</div>
 

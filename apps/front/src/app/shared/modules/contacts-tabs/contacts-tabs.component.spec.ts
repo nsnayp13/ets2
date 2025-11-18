@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ContactsTabsComponent } from './contacts-tabs.component';
+import { ApolloTestingModule } from 'apollo-angular/testing';
 
 describe('ContactsTabsComponent', () => {
 	let component: ContactsTabsComponent;
@@ -7,7 +8,7 @@ describe('ContactsTabsComponent', () => {
 
 	beforeEach(async () => {
 		await TestBed.configureTestingModule({
-			imports: [ContactsTabsComponent],
+			imports: [ContactsTabsComponent, ApolloTestingModule],
 		}).compileComponents();
 
 		fixture = TestBed.createComponent(ContactsTabsComponent);

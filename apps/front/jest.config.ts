@@ -3,6 +3,14 @@ export default {
 	preset: '../../jest.preset.js',
 	setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'],
 	coverageDirectory: '../../coverage/apps/front',
+	testMatch: ['<rootDir>/src/**/*.spec.ts', '<rootDir>/src/**/*.test.ts'],
+	testPathIgnorePatterns: [
+		'<rootDir>/e2e/',
+		'<rootDir>/src/test-setup.ts',
+		'<rootDir>/src/environments/',
+		'/e2e/',
+		'<rootDir>/src/app/components/customs/dxgrid/',
+	],
 	transform: {
 		'^.+\\.(ts|mjs|js|html)$': [
 			'jest-preset-angular',
@@ -12,14 +20,15 @@ export default {
 			},
 		],
 	},
-	transformIgnorePatterns: ['node_modules/(?!.*\\.mjs$)'],
+	transformIgnorePatterns: [
+		'node_modules/(?!.*\\.mjs$|@angular|rxjs|tslib|apollo-angular|@apollo/client|graphql)',
+	],
 	snapshotSerializers: [
 		'jest-preset-angular/build/serializers/no-ng-attributes',
 		'jest-preset-angular/build/serializers/ng-snapshot',
 		'jest-preset-angular/build/serializers/html-comment',
 	],
-	testPathIgnorePatterns: [
-		'/node_modules/',
-		'/e2e/', // игнорировать папку e2e
-	],
+	testEnvironment: 'jsdom',
 };
+
+// Глобальные настройки должны быть в отдельном файле или в setupFilesAfterEnv

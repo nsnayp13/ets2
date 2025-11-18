@@ -1,25 +1,21 @@
 <div class="relative inline-block group flex">
 	<div class="flex items-center gap-2">
-		<lucide-icon
-			*ngIf="status === 'error'"
-			name="alert-circle"
-			class="icon text-red-500"
-		></lucide-icon>
-		<lucide-icon
-			*ngIf="status === 'warning'"
-			name="help-circle"
-			class="icon text-yellow-500"
-		></lucide-icon>
-		<lucide-icon
-			*ngIf="status === 'base'"
-			name="help-circle"
-			class="icon text-gray-100"
-		></lucide-icon>
-		<lucide-icon
-			*ngIf="status === 'success'"
-			name="check-circle"
-			class="icon text-green-500"
-		></lucide-icon>
+    <i
+        *ngIf="status === 'error'"
+        class="fa fa-exclamation-circle icon text-red-500"
+    ></i>
+    <i
+        *ngIf="status === 'warning'"
+        class="fa fa-question-circle icon text-yellow-500"
+    ></i>
+    <i
+        *ngIf="status === 'base'"
+        class="fa fa-question-circle icon text-gray-100"
+    ></i>
+    <i
+        *ngIf="status === 'success'"
+        class="fa fa-check-circle icon text-green-500"
+    ></i>
 		<span><ng-content></ng-content></span>
 	</div>
 

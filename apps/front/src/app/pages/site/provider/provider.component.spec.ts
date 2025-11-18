@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ProviderComponent } from './provider.component';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
 describe('ProviderComponent', () => {
 	let component: ProviderComponent;
@@ -8,6 +9,7 @@ describe('ProviderComponent', () => {
 	beforeEach(async () => {
 		await TestBed.configureTestingModule({
 			imports: [ProviderComponent],
+			providers: [...provideNoopAnimations()],
 		}).compileComponents();
 
 		fixture = TestBed.createComponent(ProviderComponent);

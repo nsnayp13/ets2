@@ -1,29 +1,29 @@
 .select-base {
-	@apply block w-full border rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500;
+	/* стили перенесены в apply.css */
 }
 
 .sm {
-	@apply p-1 text-sm;
+	/* стили перенесены в apply.css */
 }
 
 .md {
-	@apply p-2 text-base;
+	/* стили перенесены в apply.css */
 }
 
 .lg {
-	@apply p-3 text-lg;
+	/* стили перенесены в apply.css */
 }
 
 .select-wrapper {
-	@apply mt-2 w-full;
+	/* стили перенесены в apply.css */
 }
 
 .error-text {
-	@apply text-red-500 text-xs mt-1;
+	/* стили перенесены в apply.css */
 }
 
 .custom-select {
-	@apply text-gray-700;
+	/* стили перенесены в apply.css */
 }
 
 .custom-select option[disabled][selected] {

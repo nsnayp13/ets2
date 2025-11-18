@@ -71,6 +71,9 @@ import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-
 import { ClientDataLoader } from './api/client/loaders/client.loader';
 import { ClientStatDataLoader } from './api/client/loaders/client-stat.loader';
 import { ClientAccountFirstDateDataLoader } from './api/client/loaders/client-account-first-date.loader';
+import { ClientCallFirstDateDataLoader } from './api/client/loaders/client-call-first-date.loader';
+import { ClientInfoDataLoader } from './api/client/loaders/client-info.loader';
+import { ClientCompanyHasRealizationDataLoader } from './api/client/loaders/client-company-has-realization.loader';
 import { ClientMeetingLastDateDataLoader } from './api/client/loaders/client-meeting-last-date.loader';
 import { ClientHasAccountEnabledDataLoader } from './api/client/loaders/client-has-account-enabled.loader';
 import { CompanyDataLoader } from './api/company/loaders/company.loader';
@@ -272,6 +275,9 @@ import {
 		ClientDataLoader,
 		ClientStatDataLoader,
 		ClientAccountFirstDateDataLoader,
+		ClientCallFirstDateDataLoader,
+		ClientInfoDataLoader,
+		ClientCompanyHasRealizationDataLoader,
 		ClientMeetingLastDateDataLoader,
 		ClientHasAccountEnabledDataLoader,
 		CompanyDataLoader,

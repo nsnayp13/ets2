@@ -1,4 +1,6 @@
 /* 🎨 PrimeNG + Tailwind Dark Blue Theme */
+@import "tailwindcss/theme" theme(reference);
+
 :root {
   /* Primary */
   --p-primary-color: theme('colors.blue.700') !important;

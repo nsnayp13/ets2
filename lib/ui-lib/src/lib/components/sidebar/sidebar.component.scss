@@ -1,5 +1,5 @@
 .sidebar {
-	@apply h-screen bg-gray-800 text-white flex flex-col p-2 transition-all duration-300 rounded-md shadow-lg;
+	/* стили перенесены в apply.css */
 	display: block;
 	flex-basis: var(--sidebar-basis, 340px);
 	flex-shrink: 0;
@@ -17,13 +17,13 @@
 }
 
 .toggle-btn {
-	@apply w-full flex items-center justify-center p-2 bg-gray-900 rounded-md hover:bg-gray-900 mb-4;
+	/* стили перенесены в apply.css */
 }
 
 .menu-item {
-	@apply flex items-center gap-4 p-3 rounded-md cursor-pointer hover:bg-gray-900 transition-all;
+	/* стили перенесены в apply.css */
 }
 
 .menu-item lucide-icon {
-	@apply text-xl;
+	/* стили перенесены в apply.css */
 }

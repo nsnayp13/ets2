@@ -1,11 +1,11 @@
 .modal-overlay {
-	@apply fixed inset-0 bg-black-900 bg-opacity-50 flex;
+	/* стили перенесены в apply.css */
 }
 
 .modal-container {
-	@apply bg-white p-6 rounded-md shadow-lg relative transition-transform transform scale-95;
+	/* стили перенесены в apply.css */
 }
 
 .modal-container:hover {
-	@apply scale-100;
+	/* стили перенесены в apply.css */
 }

@@ -13,15 +13,14 @@
 	background-color: #4a90e2;
 	color: white;
 	font-size: 20px;
-	@apply rounded-md;
 }
 
 .brands {
-	@apply hidden md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 w-full mt-2;
+	/* стили перенесены в apply.css */
 }
 
 .brands__item {
-	@apply flex items-center justify-center;
+	/* стили перенесены в apply.css */
 }
 
 .grid-cols-auto {
@@ -29,5 +28,5 @@
 }
 
 .carousel {
-	@apply rounded-md overflow-hidden;
+	/* применяем класс start-page-carousel из apply.css */
 }

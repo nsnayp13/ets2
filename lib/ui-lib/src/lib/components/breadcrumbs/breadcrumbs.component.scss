@@ -1,19 +1,19 @@
 .breadcrumbs {
-	@apply py-3 px-4 bg-gray-900 rounded-md;
+	/* стили перенесены в apply.css */
 }
 
 .breadcrumb-item {
-	@apply flex items-center text-gray-900;
+	/* стили перенесены в apply.css */
 }
 
 .breadcrumb-link {
-	@apply text-blue-500 hover:underline;
+	/* стили перенесены в apply.css */
 }
 
 .breadcrumb-text {
-	@apply font-semibold text-gray-500;
+	/* стили перенесены в apply.css */
 }
 
 .breadcrumb-icon {
-	@apply mx-2 text-gray-100;
+	/* стили перенесены в apply.css */
 }

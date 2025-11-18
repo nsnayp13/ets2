@@ -6,7 +6,6 @@ input {
 	align-items: center;
 	padding: 0 44px 0 122px;
 	width: 100%;
-	@apply rounded-md;
 	outline: none;
 	font-size: 1rem;
 	line-height: 17px;
@@ -129,7 +128,6 @@ lib-caption.error {
 	transform: translateY(-50%);
 	background-color: #f0f0f0;
 	// padding: 3px 5px;
-	@apply rounded-md;
 	z-index: 1;
 	cursor: pointer;
 
@@ -152,7 +150,6 @@ lib-caption.error {
 	padding: 10px; /* Отступы внутри input */
 	padding-left: 40px; /* Отступ слева для текста, чтобы не перекрывался с блоком */
 	border: 1px solid #ccc; /* Рамка */
-	@apply rounded-md;
 }
 
 .mask-example {
@@ -169,7 +166,6 @@ lib-caption.error {
 
 .selector selectors {
 	padding: 10px;
-	@apply rounded-md;
 	border: 1px solid #ccc;
 }
 
@@ -186,7 +182,6 @@ lib-caption.error {
 	box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.12);
 	z-index: 1;
 	margin-top: 6px; // чуть опускаем список
-	@apply rounded-lg; // скругляем
 }
 
 .dropdown-content .dropdown-item {

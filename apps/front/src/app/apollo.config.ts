@@ -92,18 +92,57 @@ export function createApollo(
 		return forward ? forward(operation) : null;
 	});
 
+	// Логирование запросов для отладки SSR (только в dev режиме)
+	const loggingLink = new ApolloLink((operation, forward) => {
+		if (!environment.production) {
+			// eslint-disable-next-line no-console
+			console.log(
+				'[Apollo] Starting request:',
+				operation.operationName,
+				'on',
+				typeof window === 'undefined' ? 'SERVER' : 'CLIENT',
+			);
+		}
+		const startTime = Date.now();
+
+		if (forward) {
+			return forward(operation).map(response => {
+				if (!environment.production) {
+					const duration = Date.now() - startTime;
+					// eslint-disable-next-line no-console
+					console.log(
+						`[Apollo] Completed ${operation.operationName} in ${duration}ms on`,
+						typeof window === 'undefined' ? 'SERVER' : 'CLIENT',
+					);
+				}
+				return response;
+			});
+		}
+		return null;
+	});
+
 	return {
 		cache: new InMemoryCache({
 			// Улучшенная конфигурация кэша для оффлайн режима
 		}),
 		link: from([
+			loggingLink,
 			errorLink,
 			authLink,
 			nameLink,
 			httpLink.create({ uri: `${environment.apiUrl}/graphql` }),
 		]),
-		// Настройки для оффлайн режима
-		defaultOptions: {},
+		// Настройки для оффлайн режима и SSR
+		defaultOptions: {
+			watchQuery: {
+				fetchPolicy: 'cache-and-network',
+				errorPolicy: 'all',
+			},
+			query: {
+				fetchPolicy: 'network-only',
+				errorPolicy: 'all',
+			},
+		},
 	};
 }
 

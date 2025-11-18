@@ -1,9 +1,9 @@
 .active-tab {
-	@apply text-blue-500 border-blue-100;
+	/* стили перенесены в apply.css */
 }
 
 .inactive-tab {
-	@apply hover:text-gray-500 hover:border-gray-100 border-transparent;
+	/* стили перенесены в apply.css */
 }
 
 // Контейнер для табов

@@ -3,31 +3,37 @@
 }
 
 .search-container {
-	@apply relative w-full max-w-md mx-auto;
+	/* стили перенесены в apply.css */
 }
 
 .search-wrapper {
-	@apply flex items-center border border-gray-300 rounded-md p-2 shadow-sm bg-white;
+	/* стили перенесены в apply.css */
 }
 
 .search-input {
-	@apply flex-1 outline-none px-2 text-gray-700;
+	/* применяем класс search-history-input из apply.css */
 }
 
 .icon {
-	@apply text-gray-500 cursor-pointer;
+	/* применяем класс search-icon из apply.css */
 }
 
 .icon-btn {
-	@apply text-gray-500 cursor-pointer p-1 rounded-md hover:bg-gray-100;
+	/* стили перенесены в apply.css */
 }
 
 .history-dropdown,
 .results-dropdown {
-	@apply absolute left-0 w-full bg-white shadow-md rounded-md mt-2 overflow-hidden border border-gray-200 z-10;
+	/* применяем класс results-dropdown из apply.css */
 }
 
 .history-dropdown li,
 .results-dropdown li {
-	@apply p-2 hover:bg-gray-100 cursor-pointer;
+	padding: 0.5rem;
+	cursor: pointer;
+}
+
+.history-dropdown li:hover,
+.results-dropdown li:hover {
+	background-color: #f3f4f6;
 }

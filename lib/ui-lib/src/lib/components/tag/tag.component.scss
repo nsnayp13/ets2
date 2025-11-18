@@ -3,18 +3,18 @@
 }
 
 .tag-base {
-	@apply inline-flex items-center rounded-md font-medium;
+	/* стили перенесены в apply.css */
 }
 
 .tag-xs {
-	@apply text-xs px-2 py-0.5;
+	/* стили перенесены в apply.css */
 }
 .tag-sm {
-	@apply text-sm px-3 py-1;
+	/* стили перенесены в apply.css */
 }
 .tag-md {
-	@apply text-base px-4 py-1.5;
+	/* стили перенесены в apply.css */
 }
 .tag-lg {
-	@apply text-lg px-5 py-2;
+	/* стили перенесены в apply.css */
 }

@@ -30,6 +30,8 @@ export interface ClientFilterInterface {
 	departmentIds?: number[];
 	responsibleIds?: number[];
 	accountIds?: number[];
+	createdAt?: [Date, Date];
+	infoFillPercent?: [number, number];
 }
 
 /**

@@ -115,7 +115,7 @@ import { StringArrayFieldConfig } from '../../form-builder.interface';
 			}
 
 			.string-array-remove-btn {
-				flex-shrink: 0;
+				shrink: 0;
 			}
 
 			.array-info {

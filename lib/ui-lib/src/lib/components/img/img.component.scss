@@ -1,11 +1,11 @@
 .img-container {
-	@apply overflow-hidden rounded-md;
+	/* стили перенесены в apply.css */
 }
 
 .img {
-	@apply object-cover w-full h-full;
+	/* стили перенесены в apply.css */
 }
 
 .img-placeholder {
-	@apply flex items-center justify-center w-full h-full text-gray-500 text-sm;
+	/* стили перенесены в apply.css */
 }

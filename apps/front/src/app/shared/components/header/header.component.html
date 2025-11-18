@@ -105,7 +105,7 @@
 				[size]="'md'"
 				[color]="'bg-white'"
 			>
-				<div class="flex-[4] w-full">
+				<div class="flex-4 w-full">
 					<div class="columns-1 sm:columns-2 gap-2 max-h-64 overflow-auto w-[80%]">
 						<div
 							*ngFor="let item of menuItemsPopup"
@@ -138,7 +138,7 @@
 					</div>
 				</div>
 
-				<div class="flex-[4]">
+				<div class="flex-4">
 					<div class="flex flex-col gap-4">
 						<div>
 							<div>
@@ -170,8 +170,8 @@
 									<div
 										class="flex items-center gap-2 p-1 hover:bg-gray-100 cursor-pointer"
 									>
-										<span class="flex-[0]">{{ item.id }}</span>
-										<span class="flex-[0]">
+										<span class="flex-0">{{ item.id }}</span>
+										<span class="flex-0">
 											<a
 												*ngIf="getSidByEmail(item.email) as sid"
 												href="javascript:void(0)"
@@ -184,21 +184,21 @@
 												<i class="fas fa-sign-in"></i>
 											</a>
 										</span>
-										<span class="flex-[5]">
+										<span class="flex-5">
 											@if (item.clientName) {
 												{{ item.clientName }}
 											} @else {
 												нет компании
 											}
 										</span>
-										<span class="flex-[3]">{{ item.email }}</span>
-										<span class="flex-[3]">{{ item.name }}</span>
-										<span class="flex-[2]">нет доступа</span>
+										<span class="flex-3">{{ item.email }}</span>
+										<span class="flex-3">{{ item.name }}</span>
+										<span class="flex-2">нет доступа</span>
 
 										@if (item.id !== Number(currentUserId)) {
 											<button
 												*ngIf="item.id !== currentUserId"
-												class="cursor-pointer underline hover:text-blue-900 flex-[2] flex justify-end"
+												class="cursor-pointer underline hover:text-blue-900 flex-2 flex justify-end"
 												(click)="selectClient(item)"
 											>
 												@if (!getSidByEmail(item.email)) {
@@ -207,7 +207,7 @@
 											</button>
 										} @else {
 											<span
-												class="flex-[2] text-gray-400 flex items-center gap-2 justify-end"
+												class="flex-2 text-gray-400 flex items-center gap-2 justify-end"
 												(click)="
 													logoutSession(item.email);
 													$event.stopPropagation()
@@ -229,8 +229,8 @@
 										<div
 											class="flex items-center gap-2 p-1 hover:bg-gray-100 cursor-pointer"
 										>
-											<span class="flex-[0]">{{ item.id }}</span>
-											<span class="flex-[0]">
+											<span class="flex-0">{{ item.id }}</span>
+											<span class="flex-0">
 												<ng-container
 													*ngIf="getSidByEmail(item.email) as sid"
 												>
@@ -251,21 +251,21 @@
 													</a>
 												</ng-container>
 											</span>
-											<span class="flex-[5]">
+											<span class="flex-5">
 												@if (item.clientName) {
 													{{ item.clientName }}
 												} @else {
 													нет компании
 												}
 											</span>
-											<span class="flex-[3]">{{ item.email }}</span>
-											<span class="flex-[3]">{{ item.name }}</span>
-											<span class="flex-[2]">нет доступа</span>
+											<span class="flex-3">{{ item.email }}</span>
+											<span class="flex-3">{{ item.name }}</span>
+											<span class="flex-2">нет доступа</span>
 
 											@if (item.id !== currentUserId) {
 												<button
 													*ngIf="item.id !== currentUserId"
-													class="cursor-pointer underline hover:text-blue-900 flex-[2] flex justify-end"
+													class="cursor-pointer underline hover:text-blue-900 flex-2 flex justify-end"
 													(click)="selectClient(item)"
 												>
 													@if (!getSidByEmail(item.email)) {
@@ -274,7 +274,7 @@
 												</button>
 											} @else {
 												<span
-													class="flex-[2] text-gray-400 flex items-center gap-2 justify-end"
+													class="flex-2 text-gray-400 flex items-center gap-2 justify-end"
 													(click)="
 														logoutSession(item.email);
 														$event.stopPropagation()

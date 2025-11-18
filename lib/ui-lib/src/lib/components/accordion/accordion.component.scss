@@ -1,47 +1,47 @@
 .accordion {
-	@apply flex flex-col w-full;
+	/* стили перенесены в apply.css */
 }
 
 .accordion-item {
-	@apply border-b border-gray-300 transition-all;
+	/* стили перенесены в apply.css */
 }
 
 .accordion-header {
-	@apply flex justify-between items-center w-full p-4 font-medium rounded-md cursor-pointer transition;
+	/* стили перенесены в apply.css */
 }
 
 .accordion-content {
-	@apply p-4 bg-gray-100 rounded-md text-black-500;
+	/* стили перенесены в apply.css */
 }
 
 .icon {
-	@apply text-gray-100;
+	/* применяем класс accordion-icon из apply.css */
 }
 
 .size-sm {
-	@apply text-sm p-2;
+	/* применяем класс accordion-sm из apply.css */
 }
 .size-md {
-	@apply text-base p-4;
+	/* применяем класс accordion-md из apply.css */
 }
 .size-lg {
-	@apply text-lg p-6;
+	/* применяем класс accordion-lg из apply.css */
 }
 
 .color-blue {
-	@apply bg-blue-500 text-white;
+	/* применяем класс accordion-blue из apply.css */
 }
 .color-green {
-	@apply bg-green-500 text-white;
+	/* применяем класс accordion-green из apply.css */
 }
 .color-red {
-	@apply bg-red-500 text-white;
+	/* применяем класс accordion-red из apply.css */
 }
 
 .accordion-header:hover {
-	@apply opacity-90;
+	/* стили перенесены в apply.css */
 }
 
 .active {
-	@apply bg-blue-500 text-white;
+	/* применяем класс accordion-active из apply.css */
 }

@@ -1,7 +1,7 @@
 @use 'apps/front/src/styles/colors.scss' as *;
 
 :host {
-	@apply rounded-b-md;
+	/* применяем класс header-host из apply.css */
 }
 
 :host-context(.purple) header {
@@ -16,9 +16,15 @@
 
 .last-logged {
 	width: 100%;
-	@apply bg-white;
+	background-color: #ffffff;
 }
 
 .last-logged-item {
-	@apply block cursor-pointer hover:bg-gray-100 border-b-[1px] border-gray-200;
+	display: block;
+	cursor: pointer;
+	border-bottom: 1px solid #e5e7eb;
+}
+
+.last-logged-item:hover {
+	background-color: #f3f4f6;
 }

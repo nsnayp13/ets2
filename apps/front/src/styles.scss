@@ -3,23 +3,22 @@
 @use './assets/fonts/font-сondensed.scss';
 @use './styles/scrollbar.scss';
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Tailwind CSS импортируется через tailwind.css файл */
+@import "tailwindcss/theme" theme(reference);
 
 /* Подключаем Tailwind-палитру поверх PrimeNG */
 @import 'styles/primeng-tailwind-theme.scss';
 
-/* Спец класс, чтобы занимать 100% высоты и не больше*/
+/* Спец класс, чтобы занимать 100% высоты и не больше - стили перенесены в apply.css */
 .wh-full{
-  @apply flex h-full w-full flex-col;
+  /* стили перенесены в apply.css */
 }
 .h-self {
-  @apply flex flex-shrink-0 flex-grow-0
+  /* стили перенесены в apply.css */
 }
 
 .h-fill{
-  @apply flex flex-shrink flex-grow min-h-0
+  /* стили перенесены в apply.css */
 }
 
 
@@ -50,15 +49,15 @@
 }
 
 .content {
-	@apply bg-white rounded-md shadow-md w-full;
+	/* стили перенесены в apply.css */
 }
 
 .row {
-	@apply flex flex-wrap justify-center w-full px-2 sm:px-0;
+	/* стили перенесены в apply.css */
 }
 
 .col {
-	@apply w-full md:w-10/12 lg:w-10/12;
+	/* стили перенесены в apply.css */
 }
 
 @layer utilities {

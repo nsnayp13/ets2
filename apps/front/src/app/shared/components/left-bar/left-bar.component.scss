@@ -1,37 +1,42 @@
 .offers-left-panel {
-	@apply w-full;
+	/* стили перенесены в apply.css */
 
 	.left-bar-content {
-		@apply w-full;
+		/* стили перенесены в apply.css */
 
 		// Анимация для мобильной версии
 		@media (max-width: 1023px) {
-			@apply animate-fade-in;
+			/* стили перенесены в apply.css */
 		}
 	}
 
 	// Кастомные стили для скроллбара
 	.scrollbar-thin {
 		&::-webkit-scrollbar {
-			@apply w-2;
+			/* стили перенесены в apply.css */
 		}
 
 		&::-webkit-scrollbar-track {
-			@apply bg-gray-100 rounded-full;
+			/* стили перенесены в apply.css */
 		}
 
 		&::-webkit-scrollbar-thumb {
-			@apply bg-gray-300 rounded-full hover:bg-gray-400 transition-colors duration-200;
+			/* стили перенесены в apply.css */
+		}
+
+		&::-webkit-scrollbar-thumb:hover {
+			/* стили перенесены в apply.css */
 		}
 	}
 
 	// Стили для hover эффектов
 	.hover\:bg-gray-50:hover {
-		@apply bg-gray-50;
+		background-color: #f9fafb;
 	}
 
 	// Адаптивные стили
 	@media (min-width: 1024px) {
-		@apply w-80 flex-shrink-0;
+		width: 20rem;
+		flex-shrink: 0;
 	}
 }

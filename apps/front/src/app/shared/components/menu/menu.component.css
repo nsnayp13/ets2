@@ -1,6 +1,5 @@
 .active {
-	/* @apply bg-blue-500 text-white rounded-md px-2 py-1; */
-	@apply underline;
+	/* применяем класс menu-active из apply.css */
 }
 
 .menu-item {

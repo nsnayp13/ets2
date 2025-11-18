@@ -50,6 +50,18 @@ export class ClientRepository extends EntityRepository<ClientEntity> {
 			qb.andWhere({ clientAccounts: { account: { id: { $in: filter.accountIds } } } });
 		}
 
+		// Фильтр по createdAt (период)
+		if (filter.createdAt && filter.createdAt.length === 2) {
+			const [from, to] = filter.createdAt;
+			if (from && to) {
+				qb.andWhere({ createdAt: { $gte: from, $lte: to } });
+			} else if (from) {
+				qb.andWhere({ createdAt: { $gte: from } });
+			} else if (to) {
+				qb.andWhere({ createdAt: { $lte: to } });
+			}
+		}
+
 		// ✅ Возвращаем Entity БЕЗ populate
 		return qb.getResultList();
 	}

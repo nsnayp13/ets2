@@ -1,7 +1,7 @@
 .delivery-item {
-	@apply flex flex-col justify-between md:flex-row items-center md:items-start rounded-md border-b py-2;
+	/* стили перенесены в apply.css */
 }
 
 .delivery-item:last-child {
-	@apply border-none;
+	/* стили перенесены в apply.css */
 }

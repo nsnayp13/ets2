@@ -77,18 +77,18 @@ ui-dx-datagrid {
 
 // Универсальный utility-класс на базе Tailwind для компактных светлых элементов
 .u-soft {
-	@apply px-3 py-1 rounded bg-gray-100 text-sm transition-colors duration-200 cursor-pointer;
+	/* стили перенесены в apply.css */
 	text-wrap: nowrap;
 	
 	&:hover {
-		@apply bg-gray-200;
+		/* стили перенесены в apply.css */
 	}
 	
 	&--active {
-		@apply bg-blue-500 text-white;
+		/* стили перенесены в apply.css */
 		
 		&:hover {
-			@apply bg-blue-600;
+			/* стили перенесены в apply.css */
 		}
 	}
 }

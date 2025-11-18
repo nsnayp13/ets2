@@ -1,39 +1,39 @@
 .input-container {
-	@apply relative w-full mt-2;
+	/* стили перенесены в apply.css */
 }
 
 input {
-	@apply block w-full border rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 transition;
+	/* применяем класс search-input из apply.css */
 }
 
 .sm {
-	@apply p-1 text-sm;
+	/* применяем класс search-input-sm из apply.css */
 }
 
 .md {
-	@apply p-2 text-base;
+	/* применяем класс search-input-md из apply.css */
 }
 
 .lg {
-	@apply p-3 text-lg;
+	/* применяем класс search-input-lg из apply.css */
 }
 
 .error {
-	@apply border-red-500 focus:ring-red-500 focus:border-red-500;
+	/* применяем класс search-input-error из apply.css */
 }
 
 .search-result {
-	@apply absolute left-0 w-full bg-white border border-gray-300 rounded-md mt-1 shadow-lg z-10;
+	/* стили перенесены в apply.css */
 }
 
 .search-result-item {
-	@apply block px-4 py-2 text-gray-500 cursor-pointer hover:bg-gray-100;
+	/* стили перенесены в apply.css */
 }
 
 .separator {
-	@apply h-px bg-gray-100;
+	/* применяем класс search-separator из apply.css */
 }
 
 .error-text {
-	@apply text-red-500 text-xs mt-1;
+	/* применяем класс search-error-text из apply.css */
 }

@@ -1,7 +1,7 @@
 :host {
-	@apply block;
+	/* применяем класс ui-hr из apply.css */
 }
 
 .border {
-	@apply border-b border-red-900 relative;
+	/* применяем класс ui-hr-border из apply.css */
 }

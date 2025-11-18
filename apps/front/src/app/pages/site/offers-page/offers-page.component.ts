@@ -7,8 +7,9 @@ import {
 	inject,
 	OnInit,
 	signal,
+	PLATFORM_ID,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { TabsComponent } from '@ui/components/tabs/tabs.component';
@@ -67,6 +68,7 @@ export class OffersPageComponent implements OnInit {
 	files!: TreeNode[];
 
 	// ===== Services =====
+	private readonly platformId = inject(PLATFORM_ID);
 	private readonly offersStore = inject(OffersStore);
 	private readonly offersOnlyStore = inject(OffersOnlyStore);
 	private readonly tabsService = inject(TabsService);
@@ -74,6 +76,8 @@ export class OffersPageComponent implements OnInit {
 	private readonly notificationToastService = inject(NotificationToastService);
 	private readonly getDataFromUrlService = inject(GetDataFromUrlService);
 	private readonly catalog = inject(CatalogFacade);
+	private readonly primarySessionFacade = inject(PrimarySessionFacade);
+	private readonly nodeService = inject(NodeService);
 
 	// ===== Data state =====
 	public productOffer$: Observable<ProductOffer> | null = null;
@@ -188,10 +192,7 @@ export class OffersPageComponent implements OnInit {
 	// Проксируем ProductOffer из store для шаблона
 	public productOfferView = computed(() => this.offersStore.productOffer());
 
-	constructor(
-		private primarySessionFacade: PrimarySessionFacade,
-		private nodeService: NodeService,
-	) {
+	constructor() {
 		// Эффект для отслеживания изменений в localStorage и обновления сигнала productOfferData
 		// effect(() => {
 		// 	const productOfferData = this.localStorageSyncService.getProductOffer()();
@@ -210,27 +211,36 @@ export class OffersPageComponent implements OnInit {
 		effect(() => {
 			const error = this.offersStore.error();
 			if (error) {
-				this.notificationToastService.addToast(error, 'error');
+				// Показываем тост только в браузере
+				if (isPlatformBrowser(this.platformId)) {
+					this.notificationToastService.addToast(error, 'error');
+				}
 			}
 		});
 	}
 
 	ngOnInit(): void {
-		this.catalog.loadTree({ productId: '1778', limit: 5000 });
-
-		this.onCatalogNodeClick();
-		// TODO: не работает функционал восстановления вкладки
-		// Восстанавливаем активную корзину при перезагрузке
-		const restoredBasketId = this.primarySessionFacade.getPrimaryActiveBasketId?.()
-			? this.primarySessionFacade.getPrimaryActiveBasketId()
-			: null;
-		if (restoredBasketId) {
-			this.localStorageSyncService.setBasketActiveId(restoredBasketId);
+		if (isPlatformBrowser(this.platformId)) {
+			this.catalog.loadTree({ productId: '1778', limit: 5000 });
 		}
 
-		// Загружаем дерево файлов (моки) для p-tree независимо от наличия OEM
-		this.nodeService.getFiles().then(data => (this.files = data));
+		// Операции с localStorage только в браузере
+		if (isPlatformBrowser(this.platformId)) {
+			this.onCatalogNodeClick();
+			// TODO: не работает функционал восстановления вкладки
+			// Восстанавливаем активную корзину при перезагрузке
+			const restoredBasketId = this.primarySessionFacade.getPrimaryActiveBasketId?.()
+				? this.primarySessionFacade.getPrimaryActiveBasketId()
+				: null;
+			if (restoredBasketId) {
+				this.localStorageSyncService.setBasketActiveId(restoredBasketId);
+			}
 
+			// Загружаем дерево файлов (моки) для p-tree независимо от наличия OEM
+			this.nodeService.getFiles().then(data => (this.files = data));
+		}
+
+		// GraphQL запросы выполняются и на SSR и в браузере
 		const oemCode = this.getDataFromUrlService.extractFromUrl(/\/offers\/[^/]+\/([^/#?]+)/, 1);
 		if (oemCode) {
 			this.offersStore.searchByOem(oemCode);
@@ -238,8 +248,10 @@ export class OffersPageComponent implements OnInit {
 			return;
 		}
 
-		// Если нет OEM в URL — показать тост
-		this.showSearchRequiredToast();
+		// Если нет OEM в URL — показать тост только в браузере
+		if (isPlatformBrowser(this.platformId)) {
+			this.showSearchRequiredToast();
+		}
 	}
 
 	/**

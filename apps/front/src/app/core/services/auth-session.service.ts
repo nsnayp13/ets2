@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 
 interface SessionUser {
@@ -15,8 +15,9 @@ interface SessionData {
 @Injectable({ providedIn: 'root' })
 export class AuthSessionService {
 	// Ленивый геттер, не создаёт цикл в DI на этапе конструирования
+	// public notificationToastService = inject(NotificationToastService);
 
-	public notificationToastService = inject(NotificationToastService);
+	constructor(private notificationToastService: NotificationToastService) {}
 
 	loginAsUser(id: string, email: string, name: string | undefined): void {
 		if (this.sessionExistsByEmail(email)) {

@@ -1,6 +1,6 @@
 <div class="notice {{ type }}">
 	<span *ngIf="isLabeled" class="icon">
-		<lucide-icon
+		<!-- <lucide-icon
 			*ngIf="type === 'error'"
 			name="circle-alert"
 			class="icon text-red-900"
@@ -15,7 +15,20 @@
 			*ngIf="type === 'ok'"
 			name="check-circle"
 			class="icon text-green-900"
-		></lucide-icon>
+		></lucide-icon> -->
+
+
+    <!-- Для ошибки -->
+    <i *ngIf="type === 'error'" class="fa fa-solid fa-circle-exclamation text-red-900"></i>
+
+    <!-- Для предупреждения -->
+    <i *ngIf="type === 'warning'" class="fa fa-solid fa-circle-question text-yellow-900"></i>
+
+    <!-- Для базового состояния -->
+    <i *ngIf="type === 'base'" class="fa fa-regular fa-thumbs-up text-gray-900"></i>
+
+    <!-- Для успешного состояния -->
+    <i *ngIf="type === 'ok'" class="fa fa-solid fa-circle-check text-green-900"></i>
 	</span>
 
 	<div class="title" *ngIf="title">

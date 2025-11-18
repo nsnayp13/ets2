@@ -4,7 +4,8 @@ import { AuthenticationService } from '../../../core/services/authentication.ser
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { JWT_OPTIONS, JwtHelperService } from '@auth0/angular-jwt';
-import { of } from 'rxjs';
+import { ApolloTestingModule } from 'apollo-angular/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
 describe('SignInComponent', () => {
 	let component: SignInComponent;
@@ -13,13 +14,14 @@ describe('SignInComponent', () => {
 
 	beforeEach(async () => {
 		await TestBed.configureTestingModule({
-			imports: [SignInComponent],
+			imports: [SignInComponent, ApolloTestingModule],
 			providers: [
 				AuthenticationService,
 				provideRouter([]),
 				provideHttpClient(),
 				{ provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
 				JwtHelperService,
+				...provideNoopAnimations(),
 			],
 		}).compileComponents();
 
@@ -35,10 +37,10 @@ describe('SignInComponent', () => {
 
 	it('should call AuthService.login on form submit', () => {
 		// spyOn(authService, 'login').and.callThrough();
-		const loginSpy = jest.spyOn(authService, 'login').mockImplementation(() => of({}));
+		const loginSpy = jest.spyOn(authService, 'login').mockImplementation();
 
-		component.login = 'test';
-		component.password = 'test';
+		component.login?.setValue('test');
+		component.password?.setValue('test');
 		component.onSubmit();
 
 		// expect(authService.login).toHaveBeenCalledWith({

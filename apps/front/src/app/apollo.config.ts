@@ -102,6 +102,7 @@ export function createApollo(
 			nameLink,
 			httpLink.create({ uri: `${environment.apiUrl}/graphql` }),
 		]),
+		devtools: { enabled: !environment.production },
 		// Настройки для оффлайн режима
 		defaultOptions: {},
 	};

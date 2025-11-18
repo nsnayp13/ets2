@@ -1,33 +1,30 @@
 import { AuthSessionService } from './auth-session.service';
 import { SessionService } from './session.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
-import type { Router } from '@angular/router';
 import type { LoggerService } from '../services/logger.service';
-import type { SimpleEncryptionService } from '../../shared/services/simple-encryption.service';
 
 describe('Session login flow', () => {
 	let authSessionService: AuthSessionService;
 	let sessionService: SessionService;
 	let notificationToastService: Pick<NotificationToastService, 'addToast'>;
-	let routerMock: Pick<Router, 'navigateByUrl'>;
+	// let routerMock: Pick<Router, 'navigateByUrl'>;
 
 	beforeEach(() => {
 		notificationToastService = { addToast: jest.fn() };
-		routerMock = { navigateByUrl: jest.fn() };
+		// routerMock = { navigateByUrl: jest.fn() };
 
 		localStorage.clear();
 		window.location.hash = '';
 
-		authSessionService = new AuthSessionService(routerMock, notificationToastService);
+		authSessionService = new AuthSessionService(
+			notificationToastService as NotificationToastService,
+		);
 
-		const cryptoMock: Pick<SimpleEncryptionService, 'encrypt' | 'decrypt'> = {
-			encrypt: <T>(v: T) => v,
-			decrypt: <T>(v: T) => v,
-		};
 		const loggerMock: Pick<LoggerService, 'warn'> = {
 			warn: jest.fn(),
 		};
-		sessionService = new SessionService(cryptoMock, loggerMock);
+
+		sessionService = new SessionService(loggerMock as LoggerService);
 	});
 
 	it('should create session and load it from hash', () => {

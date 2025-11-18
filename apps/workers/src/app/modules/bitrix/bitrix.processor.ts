@@ -2,7 +2,7 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { Logger } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { UserEntity, BitrixService, AccountEntity } from '@ets/service';
+import { UserEntity, BitrixService, AccountEntity, ContactPhoneEntity } from '@ets/service';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { BULL_QUEUES, BITRIX_JOBS } from '@ets/config';
 
@@ -32,6 +32,8 @@ export class BitrixProcessor extends WorkerHost {
 				return await this.handleWebhookEvent(job.data);
 			case BITRIX_JOBS.CREATE_LEAD_FROM_REGISTRATION:
 				return await this.createLeadFromRegistration(job.data);
+			case BITRIX_JOBS.CREATE_DEAL_FROM_MANGO_CALL:
+				return await this.createDealFromMangoCall(job.data);
 			default:
 				this.logger.warn(`Unknown job name: ${job.name}`);
 				return null;
@@ -196,6 +198,137 @@ export class BitrixProcessor extends WorkerHost {
 			}
 		} catch (error) {
 			this.logger.error(`Error creating Bitrix24 deal for account ${accountId}:`, error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Форматирует номер телефона
+	 */
+	private formatPhoneNumber(str: string): string {
+		if (!str) return str;
+
+		// Удаляем все нецифровые символы
+		const cleaned = str.replace(/\D/g, '');
+
+		// Обрабатываем номера в формате 8...
+		if (cleaned.startsWith('8') && cleaned.length === 11) {
+			return '7' + cleaned.slice(1);
+		}
+
+		// Обрабатываем номера без кода страны
+		if (cleaned.length === 10) {
+			return '7' + cleaned;
+		}
+
+		// Для номеров, которые уже в международном формате
+		if (cleaned.startsWith('7') && cleaned.length === 11) {
+			return cleaned;
+		}
+
+		// Для других случаев (например, номера с кодом другой страны)
+		return cleaned;
+	}
+
+	/**
+	 * Проверяет наличие номера телефона в БД (AccountEntity.phone и ContactPhoneEntity.phoneNumber)
+	 */
+	private async isPhoneInDatabase(phone: string): Promise<boolean> {
+		// Проверяем в AccountEntity
+		const account = await this.em.getRepository(AccountEntity).findOne({ phone });
+		if (account) {
+			return true;
+		}
+
+		// Проверяем в ContactPhoneEntity
+		const contactPhone = await this.em.getRepository(ContactPhoneEntity).findOne({
+			phoneNumber: phone,
+		});
+		return !!contactPhone;
+	}
+
+	/**
+	 * Создает сделку в Битрикс24 из звонка Mango
+	 */
+	@CreateRequestContext()
+	private async createDealFromMangoCall(data: Record<string, string>): Promise<void> {
+		try {
+			this.logger.log(`Creating Bitrix24 deal for Mango call: ${data.callId || 'unknown'}`);
+
+			// Получаем номер телефона из данных webhook (callerNumber или number)
+			const phoneRaw = data.callerNumber || data.number;
+			if (!phoneRaw) {
+				this.logger.warn('No phone number in Mango webhook data');
+				return;
+			}
+
+			// Форматируем номер телефона
+			const phone = this.formatPhoneNumber(phoneRaw);
+
+			// Проверяем наличие номера в БД
+			const isInDatabase = await this.isPhoneInDatabase(phone);
+			this.logger.debug(`Phone ${phone} is in database: ${isInDatabase}`);
+
+			// Если номера нет в БД, ищем или создаем контакт в Bitrix
+			let contactId: string | null = null;
+			if (!isInDatabase) {
+				this.logger.log(`Phone ${phone} not in database, searching in Bitrix...`);
+
+				// Ищем контакт в Bitrix
+				const existingContact = await this.bitrixService.findContactByPhone(phone);
+				if (existingContact) {
+					contactId = existingContact.id;
+					this.logger.log(`Found existing Bitrix contact: ${contactId}`);
+				} else {
+					// Создаем новый контакт в Bitrix
+					this.logger.log(`Creating new Bitrix contact for phone: ${phone}`);
+					const contactFields = {
+						PHONE: [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
+						NAME: `Клиент ${phone}`,
+					};
+					const createResult = await this.bitrixService.createContact({
+						fields: contactFields,
+					});
+					if (createResult && createResult.result) {
+						contactId = String(createResult.result);
+						this.logger.log(`Created new Bitrix contact: ${contactId}`);
+					} else {
+						this.logger.warn(`Failed to create Bitrix contact for phone: ${phone}`);
+					}
+				}
+			}
+
+			// Формируем данные для сделки в Битрикс24
+			const dealFields: any = {
+				TITLE: `Звонок манго - ${phone}`,
+				CATEGORY_ID: 1, // Категория сделки - 1 (kanban категория)
+				STAGE_ID: 'NEW', // Статус - новый
+				COMMENTS: `Звонок манго\n\n${JSON.stringify(data, null, 2)}`,
+			};
+
+			// Добавляем телефон в сделку
+			dealFields.PHONE = [{ VALUE: phone, VALUE_TYPE: 'WORK' }];
+
+			// Если есть контакт, связываем его со сделкой
+			if (contactId) {
+				dealFields.CONTACT_ID = contactId;
+			}
+
+			// Создаем сделку в Битрикс24
+			const result = await this.bitrixService.createDeal({ fields: dealFields });
+
+			if (result && result.result) {
+				this.logger.log(
+					`Successfully created Bitrix24 deal ${result.result} for Mango call ${data.callId || phone}`,
+				);
+			} else {
+				this.logger.warn(
+					`Bitrix24 deal creation returned unexpected result for Mango call ${data.callId || phone}:`,
+					result,
+				);
+			}
+		} catch (error) {
+			this.logger.error(`Error creating Bitrix24 deal for Mango call:`, error);
 			throw error;
 		}
 	}

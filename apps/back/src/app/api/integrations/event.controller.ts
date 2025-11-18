@@ -1,14 +1,23 @@
-import { Body, Controller, Post, HttpStatus, Res } from '@nestjs/common';
+import { Body, Controller, Post, HttpStatus, Res, Get, Query, Logger } from '@nestjs/common';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { EventDto } from './dto/event.dto';
 import { OneSKaEventDto } from './dto/one-s-document.dto';
 import { EventService } from '../../../event/event.service';
 import { EventSwagger } from './swagger/event.swagger';
 import { EventSubject } from '../../../event/event-subject.enum';
+import { BULL_QUEUES, BITRIX_JOBS } from '@ets/config';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
 
 @EventSwagger.controller()
 @Controller('event')
 export class EventController {
-	constructor(private readonly eventService: EventService) {}
+	private readonly logger = new Logger(EventController.name);
+
+	constructor(
+		private readonly eventService: EventService,
+		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
+	) {}
 
 	@EventSwagger.catch()
 	@Post('catch')
@@ -49,5 +58,29 @@ export class EventController {
 		res.status(HttpStatus.OK).json({
 			result: result,
 		});
+	}
+
+	@Get('call-mango')
+	@ApiOperation({ summary: 'Webhook handler для звонков от Mango' })
+	@ApiResponse({ status: 200, description: 'Событие принято' })
+	async handleMangoCall(@Query() query: Record<string, string>): Promise<{ success: boolean }> {
+		try {
+			this.logger.log('Received webhook from Mango:', JSON.stringify(query, null, 2));
+
+			// Отправляем событие в очередь для обработки
+			await this.bitrixQueue.add(BITRIX_JOBS.CREATE_DEAL_FROM_MANGO_CALL, query, {
+				removeOnComplete: { count: 100 },
+				removeOnFail: { count: 50 },
+				attempts: 3,
+				backoff: { type: 'exponential', delay: 5000 },
+			});
+
+			this.logger.log(`Mango call webhook sent to queue: ${query.callId || 'unknown'}`);
+
+			return { success: true };
+		} catch (error) {
+			this.logger.error('Error handling Mango webhook:', error);
+			return { success: false };
+		}
 	}
 }

@@ -34,6 +34,43 @@ export class BitrixService {
 	}
 
 	/**
+	 * Ищет контакт в Битрикс24 по номеру телефона через OAuth API
+	 */
+	async findContactByPhone(phone: string): Promise<{ id: string } | null> {
+		try {
+			const result = await this.restCall<any[]>('crm.contact.list', {
+				filter: {
+					PHONE: phone,
+				},
+				select: ['ID'],
+			});
+
+			if (result && result.length > 0) {
+				return { id: result[0].ID };
+			}
+
+			return null;
+		} catch (error) {
+			this.logger.error(`Ошибка поиска контакта по телефону ${phone} в Битрикс24:`, error);
+			return null;
+		}
+	}
+
+	/**
+	 * Создает контакт в Битрикс24 через OAuth API
+	 */
+	async createContact(fields: any): Promise<{ result: number }> {
+		try {
+			const params = fields.fields ? fields : { fields };
+			const result = await this.restCall<number>('crm.contact.add', params);
+			return { result };
+		} catch (error) {
+			this.logger.error('Ошибка создания контакта в Битрикс24:', error);
+			throw error;
+		}
+	}
+
+	/**
 	 * Создает лид в Битрикс24 через OAuth API
 	 * @param fields - Поля лида (должны быть обернуты в { fields: {...} })
 	 */

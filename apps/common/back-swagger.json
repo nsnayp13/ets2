@@ -593,6 +593,21 @@
         ]
       }
     },
+    "/api/event/call-mango": {
+      "get": {
+        "operationId": "EventController_handleMangoCall",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Событие принято"
+          }
+        },
+        "summary": "Webhook handler для звонков от Mango",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/worktime/addMinutes": {
       "get": {
         "description": "Добавляет указанное количество рабочих минут к дате с учетом рабочих дней, праздников и часовых поясов",

@@ -63,6 +63,11 @@ export class ProductRepository extends EntityRepository<ProductEntity> {
 	async filter(filter: ProductFilterType): Promise<ProductEntity[]> {
 		const qb = this.createQueryBuilder('p');
 
+		// Защита: если передан пустой массив ids, возвращаем пустой результат
+		if (filter.ids && filter.ids.length === 0) {
+			return [];
+		}
+
 		if (filter.ids && filter.ids.length > 0) {
 			qb.andWhere({ id: { $in: filter.ids } });
 		}
@@ -77,6 +82,10 @@ export class ProductRepository extends EntityRepository<ProductEntity> {
 
 		if (filter.typeIds && filter.typeIds.length > 0) {
 			qb.andWhere({ productType: { id: { $in: filter.typeIds } } });
+		}
+
+		if (filter.crossGroupIds && filter.crossGroupIds.length > 0) {
+			qb.andWhere({ crossGroup: { id: { $in: filter.crossGroupIds } } });
 		}
 
 		return qb.getResult();

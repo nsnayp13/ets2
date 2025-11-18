@@ -91,6 +91,7 @@ import { OfferOutputMapper } from './api/offer/mappers/offer-output.mapper';
 import { BrandOutputMapper } from './api/brand/brand-output.mapper';
 import { ProductOutputMapper } from './api/products/mappers/product-output.mapper';
 import { ProductResolver } from './api/products/product.resolver';
+import { ProductCrossesDataLoader } from './api/products/loaders/product-crosses.loader';
 import { CallProviderResolver } from './api/calls/call-provider/call-provider.resolver';
 import { BigIntScalar } from './scalars/bigint.scalar';
 import { Bitrix24Module } from './api/integrations/bitrix24.module';
@@ -293,6 +294,7 @@ import {
 		BrandOutputMapper,
 		ProductOutputMapper,
 		ProductResolver,
+		ProductCrossesDataLoader,
 		CallProviderResolver,
 		BigIntScalar,
 		HitResolver,

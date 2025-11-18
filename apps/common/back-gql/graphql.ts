@@ -481,7 +481,7 @@ export enum GroupBy {
 export type HitFilterInput = {
   /** Filter by Account IDs */
   accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
-  /** Anchor hit ID. When provided, returns hits of the same account for the anchor day (00:00-23:59). */
+  /** Anchor hit ID. When provided, backend returns all hits of the same account for the anchor day (00:00-23:59). */
   anchorHitId?: InputMaybe<Scalars['Int']['input']>;
   /** Filter by Client IDs */
   clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
@@ -498,7 +498,7 @@ export type HitFilterInput = {
 export type HitFilterInputClientCtx = {
   /** Filter by Account IDs */
   accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
-  /** Anchor hit ID. When provided, returns hits of the same account for the anchor day (00:00-23:59). */
+  /** Anchor hit ID. When provided, backend returns all hits of the same account for the anchor day (00:00-23:59). */
   anchorHitId?: InputMaybe<Scalars['Int']['input']>;
   /** Filter by Hit IDs */
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
@@ -1151,6 +1151,10 @@ export type ProductBase = {
   oem?: Maybe<Scalars['String']['output']>;
 };
 
+export type ProductCrossesFilterInput = {
+  hasCatalogs?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
 export type ProductFilterInput = {
   brandIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
@@ -1200,6 +1204,7 @@ export type ProductOutput = {
   brandId: Scalars['Int']['output'];
   crossGroupId?: Maybe<Scalars['Int']['output']>;
   crossGroupIdOld?: Maybe<Scalars['Int']['output']>;
+  crosses: Array<ProductOutput>;
   dateCreate: Scalars['DateTime']['output'];
   groupId?: Maybe<Scalars['BigInt']['output']>;
   id: Scalars['BigInt']['output'];
@@ -1207,6 +1212,11 @@ export type ProductOutput = {
   oem: Scalars['String']['output'];
   typeId?: Maybe<Scalars['Int']['output']>;
   weight?: Maybe<Scalars['String']['output']>;
+};
+
+
+export type ProductOutputCrossesArgs = {
+  filter?: InputMaybe<ProductCrossesFilterInput>;
 };
 
 export type ProductParam = {

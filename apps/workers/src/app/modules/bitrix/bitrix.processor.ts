@@ -34,6 +34,8 @@ export class BitrixProcessor extends WorkerHost {
 				return await this.createLeadFromRegistration(job.data);
 			case BITRIX_JOBS.CREATE_DEAL_FROM_MANGO_CALL:
 				return await this.createDealFromMangoCall(job.data);
+			case BITRIX_JOBS.CREATE_DEAL_FROM_CALLBACK_REQUEST:
+				return await this.createDealFromCallbackRequest(job.data);
 			default:
 				this.logger.warn(`Unknown job name: ${job.name}`);
 				return null;
@@ -375,6 +377,101 @@ export class BitrixProcessor extends WorkerHost {
 			}
 		} catch (error) {
 			this.logger.error(`Error creating Bitrix24 deal for Mango call:`, error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Создает сделку в Битрикс24 из заказа обратного звонка (ext 705)
+	 */
+	@CreateRequestContext()
+	private async createDealFromCallbackRequest(data: {
+		phone: string;
+		callId?: string;
+		ext?: number;
+		incoming?: boolean;
+		duration?: number;
+		dateCreate?: string;
+		payload?: any;
+	}): Promise<void> {
+		try {
+			const { phone, callId } = data;
+			this.logger.log(`Creating Bitrix24 deal for callback request: ${callId || phone}`);
+
+			if (!phone) {
+				this.logger.warn('No phone number in callback request data');
+				return;
+			}
+
+			// Форматируем номер телефона
+			const formattedPhone = this.formatPhoneNumber(phone);
+
+			// Проверяем наличие номера в БД
+			const isInDatabase = await this.isPhoneInDatabase(formattedPhone);
+			this.logger.debug(`Phone ${formattedPhone} is in database: ${isInDatabase}`);
+
+			// Если номера нет в БД, ищем или создаем контакт в Bitrix
+			let contactId: string | null = null;
+			if (!isInDatabase) {
+				this.logger.log(`Phone ${formattedPhone} not in database, searching in Bitrix...`);
+
+				// Ищем контакт в Bitrix
+				const existingContact = await this.bitrixService.findContactByPhone(formattedPhone);
+				if (existingContact) {
+					contactId = existingContact.id;
+					this.logger.log(`Found existing Bitrix contact: ${contactId}`);
+				} else {
+					// Создаем новый контакт в Bitrix
+					this.logger.log(`Creating new Bitrix contact for phone: ${formattedPhone}`);
+					const contactFields = {
+						PHONE: [{ VALUE: formattedPhone, VALUE_TYPE: 'WORK' }],
+						NAME: `Клиент ${formattedPhone}`,
+					};
+					const createResult = await this.bitrixService.createContact({
+						fields: contactFields,
+					});
+					if (createResult && createResult.result) {
+						contactId = String(createResult.result);
+						this.logger.log(`Created new Bitrix contact: ${contactId}`);
+					} else {
+						this.logger.warn(
+							`Failed to create Bitrix contact for phone: ${formattedPhone}`,
+						);
+					}
+				}
+			}
+
+			// Формируем данные для сделки в Битрикс24
+			const dealFields: any = {
+				TITLE: `Заказ обратного звонка - ${formattedPhone}`,
+				CATEGORY_ID: 1, // Категория сделки - 1 (kanban категория)
+				STAGE_ID: 'NEW', // Статус - новый
+				COMMENTS: `Заказ обратного звонка\n\n${JSON.stringify(data, null, 2)}`,
+			};
+
+			// Добавляем телефон в сделку
+			dealFields.PHONE = [{ VALUE: formattedPhone, VALUE_TYPE: 'WORK' }];
+
+			// Если есть контакт, связываем его со сделкой
+			if (contactId) {
+				dealFields.CONTACT_ID = contactId;
+			}
+
+			// Создаем сделку в Битрикс24
+			const result = await this.bitrixService.createDeal({ fields: dealFields });
+
+			if (result && result.result) {
+				this.logger.log(
+					`Successfully created Bitrix24 deal ${result.result} for callback request ${callId || formattedPhone}`,
+				);
+			} else {
+				this.logger.warn(
+					`Bitrix24 deal creation returned unexpected result for callback request ${callId || formattedPhone}:`,
+					result,
+				);
+			}
+		} catch (error) {
+			this.logger.error(`Error creating Bitrix24 deal for callback request:`, error);
 			throw error;
 		}
 	}

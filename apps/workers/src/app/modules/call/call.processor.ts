@@ -1,9 +1,11 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
-import { BULL_QUEUES } from '@ets/config';
+import { BULL_QUEUES, BITRIX_JOBS } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { CallEntity, LEAD_STATUS, LeadEntity, LeadService, CallService } from '@ets/service';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
 
 @Processor(BULL_QUEUES.CALLS)
 export class CallProcessor extends WorkerHost {
@@ -13,6 +15,7 @@ export class CallProcessor extends WorkerHost {
 		private em: EntityManager,
 		private leadService: LeadService,
 		private callService: CallService,
+		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
 	) {
 		super();
 	}
@@ -36,6 +39,32 @@ export class CallProcessor extends WorkerHost {
 			this.logger.debug('=== CallProcessor: calling processAsteriskCall ===');
 			const result = await this.callService.processAsteriskCall(payload);
 			this.logger.debug('=== CallProcessor: processAsteriskCall completed ===');
+
+			// Если звонок на ext 705 (заказ обратного звонка), отправляем в Bitrix
+			if (result && Number(result.ext) === 705 && result.phoneNumber) {
+				this.logger.log(
+					`Call to ext 705 detected, sending to Bitrix: ${result.phoneNumber}`,
+				);
+				await this.bitrixQueue.add(
+					BITRIX_JOBS.CREATE_DEAL_FROM_CALLBACK_REQUEST,
+					{
+						phone: result.phoneNumber,
+						callId: result.id,
+						ext: result.ext,
+						incoming: result.incoming,
+						duration: result.duration,
+						dateCreate: result.dateCreate?.toISOString(),
+						payload: payload,
+					},
+					{
+						removeOnComplete: { count: 100 },
+						removeOnFail: { count: 50 },
+						attempts: 3,
+						backoff: { type: 'exponential', delay: 5000 },
+					},
+				);
+			}
+
 			return result;
 		}
 	}

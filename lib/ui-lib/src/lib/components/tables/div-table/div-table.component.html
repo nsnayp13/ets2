@@ -22,11 +22,10 @@
 				class="w-4 h-4 inline text-blue-500"
 			></lucide-icon>
 
-      <!-- <i
-          *ngIf="sortColumnIndex === i"
-          [class]="sortDirection === 'asc' ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'"
-          class="w-4 h-4 inline text-blue-500"
-      ></i> -->
+      <i
+      class="fa fa-{{ sortDirection === 'asc' ? 'chevron-up' : 'chevron-down' }} text-[12px] text-blue-600"
+      *ngIf="sortColumnIndex === i"
+      ></i>
 		</div>
 	</div>
 

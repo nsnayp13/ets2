@@ -234,6 +234,8 @@ export * from './testEntity/price-type.interface';
 export * from './catalog/catalog-level.entity';
 export * from './catalog/catalog-level.service';
 export * from './catalog/catalog-product.entity';
+export * from './catalog/catalog-product.repository';
+export * from './catalog/catalog-product.types';
 export * from './catalog/catalog-product.model';
 export * from './catalog/catalog-product.interface';
 export * from './catalog/catalog-level.output';

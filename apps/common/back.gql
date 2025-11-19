@@ -1041,6 +1041,10 @@ type ProductBase {
   oem: String
 }
 
+input ProductCrossesFilterInput {
+  hasCatalogs: Boolean
+}
+
 input ProductFilterInput {
   brandIds: [Int!]
   ids: [Int!]
@@ -1085,6 +1089,7 @@ type ProductOutput {
   brandId: Int!
   crossGroupId: Int
   crossGroupIdOld: Int
+  crosses(filter: ProductCrossesFilterInput): [ProductOutput!]!
   dateCreate: DateTime!
   groupId: BigInt
   id: BigInt!

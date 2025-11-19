@@ -1,7 +1,12 @@
 import { Entity, Index, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { ProductEntity } from '../product/product.entity';
+import { CatalogProductRepository } from './catalog-product.repository';
 
-@Entity({ schema: 'catalog', tableName: 'catalog_product' })
+@Entity({
+	schema: 'catalog',
+	tableName: 'catalog_product',
+	repository: () => CatalogProductRepository,
+})
 export class CatalogProductEntity {
 	@PrimaryKey({ columnType: 'bigint', type: 'int' })
 	id!: number;

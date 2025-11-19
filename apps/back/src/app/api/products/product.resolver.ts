@@ -4,11 +4,13 @@ import { ProductRepository } from '@ets/service';
 import { AuthGuard } from '../../guards/auth.guard';
 import { ProductOutput } from './model/product.output';
 import { ProductFilterInput } from './model/product-filter.input';
+import { ProductCrossesFilterInput } from './model/product-crosses-filter.input';
 import { BrandOutput } from '../brand/brand.output';
 import { FKDataLoader } from '../loaders/universal.loader';
 import { ProductOutputMapper } from './mappers/product-output.mapper';
 import { BrandOutputMapper } from '../brand/brand-output.mapper';
 import { BrandEntity } from '@ets/service';
+import { ProductCrossesDataLoader } from './loaders/product-crosses.loader';
 
 @Resolver(() => ProductOutput)
 @UseGuards(AuthGuard)
@@ -18,6 +20,7 @@ export class ProductResolver {
 		private readonly fkDataLoader: FKDataLoader,
 		private readonly productOutputMapper: ProductOutputMapper,
 		private readonly brandOutputMapper: BrandOutputMapper,
+		private readonly productCrossesDataLoader: ProductCrossesDataLoader,
 	) {}
 
 	@Query(() => [ProductOutput])
@@ -39,6 +42,19 @@ export class ProductResolver {
 	async brand(@Parent() product: ProductOutput): Promise<BrandOutput> {
 		const brandEntity = await this.fkDataLoader.create(BrandEntity).load(product.brandId);
 		return this.brandOutputMapper.entityToOutput(brandEntity);
+	}
+
+	@ResolveField(() => [ProductOutput])
+	async crosses(
+		@Parent() product: ProductOutput,
+		@Args('filter', { type: () => ProductCrossesFilterInput, nullable: true })
+		filter?: ProductCrossesFilterInput,
+	): Promise<ProductOutput[]> {
+		const crossEntities = await this.productCrossesDataLoader
+			.crosses()
+			.load({ productId: product.id, filter });
+
+		return crossEntities.map(entity => this.productOutputMapper.entityToOutput(entity));
 	}
 
 	// TODO: Добавить ResolveField для productType когда будет создан ProductTypeOutput

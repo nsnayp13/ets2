@@ -29,4 +29,5 @@ export type ProductFilterType = {
 	oem?: string;
 	brandIds?: number[];
 	typeIds?: number[];
+	crossGroupIds?: number[];
 };

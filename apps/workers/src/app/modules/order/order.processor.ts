@@ -4,6 +4,7 @@ import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { BULL_JOBS_TELEGRAM, BULL_QUEUES } from '@ets/config';
 import { Job, Queue } from 'bullmq';
 import { numberFormat, OrderEntity } from '@ets/service';
+import { ORDER_1C_JOBS } from '../order1c/order1c-jobs.enum';
 
 type OrderCreateEvent = {
 	type: 'create';
@@ -35,26 +36,6 @@ export class OrderProcessor extends WorkerHost {
 	}
 
 	async processOrder(job: Job<OrderCreateEvent>): Promise<any> {
-		this.order1cQueue.add(
-			'ORDER_1C_CREATE',
-			{ id: job.data.payload.id },
-			{
-				removeOnComplete: 100,
-				attempts: 3,
-				backoff: { type: 'fixed', delay: 1000 * 60 },
-			},
-		);
-
-		this.order1cQueue.add(
-			'ORDER_1C_PEREHOD_CREATE',
-			{ id: job.data.payload.id },
-			{
-				removeOnComplete: 100,
-				attempts: 2,
-				backoff: { type: 'fixed', delay: 1000 * 60 },
-			},
-		);
-
 		const order = await this.em.getRepository(OrderEntity).findOne(
 			{ id: job.data.payload.id },
 			{
@@ -63,9 +44,48 @@ export class OrderProcessor extends WorkerHost {
 					'account.clientAccount.client.company',
 					'account.clientAccount.client.responsible.section.userHead',
 					'items.offer.product.product1c',
+					'items.offer.priceList.department.warehouse',
 				],
 			},
 		);
+
+		if (!order) {
+			this.logger.warn(`Заказ ${job.data.payload.id} не найден, задачи 1С не созданы`);
+			return;
+		}
+
+		await this.order1cQueue.add(
+			ORDER_1C_JOBS.ORDER_1C_CREATE,
+			{ id: job.data.payload.id },
+			{
+				removeOnComplete: 100,
+				attempts: 3,
+				backoff: { type: 'fixed', delay: 1000 * 60 },
+			},
+		);
+
+		await this.order1cQueue.add(
+			ORDER_1C_JOBS.ORDER_1C_PEREHOD_CREATE,
+			{ id: job.data.payload.id },
+			{
+				removeOnComplete: 100,
+				attempts: 2,
+				backoff: { type: 'fixed', delay: 1000 * 60 },
+			},
+		);
+
+		const companyId = order.account?.clientAccount?.client?.company?.id;
+		if (companyId === 39402) {
+			await this.order1cQueue.add(
+				ORDER_1C_JOBS.ORDER_1C_TRANSFER_CREATE,
+				{ id: job.data.payload.id },
+				{
+					removeOnComplete: 100,
+					attempts: 2,
+					backoff: { type: 'fixed', delay: 1000 * 60 },
+				},
+			);
+		}
 
 		const receiverIds: Set<number> = new Set();
 		const responsible = order.account.clientAccount.client.responsible;

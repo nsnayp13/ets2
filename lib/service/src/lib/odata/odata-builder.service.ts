@@ -33,6 +33,7 @@ export enum OdataSource {
 // Репозитории для KA версии 1С
 export enum ODATA_REPO_KA {
 	Document_ЗаказКлиента = 'Document_ЗаказКлиента',
+	Document_ЗаказНаПеремещение = 'Document_ЗаказНаПеремещение',
 	Catalog_ДоговорыКонтрагентов = 'Catalog_ДоговорыКонтрагентов',
 	Catalog_Номенклатура = 'Catalog_Номенклатура',
 	Catalog_Контрагенты = 'Catalog_Контрагенты',

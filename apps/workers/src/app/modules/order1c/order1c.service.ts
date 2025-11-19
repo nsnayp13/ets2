@@ -295,6 +295,122 @@ export class Order1cService {
 		return send.Ref_Key;
 	}
 
+	async createTransferOrder1C(orderId: number, log: (str: string) => void): Promise<string> {
+		const order = await this.em.getRepository(OrderEntity).findOne(
+			{ id: orderId },
+			{
+				populate: [
+					'account.branch.warehouse',
+					'account.contractorDefault',
+					'account.clientAccount.client.company',
+					'account.clientAccount.client.responsible.section.userHead',
+					'items.offer.product.product1c',
+					'items.offer.product.brand.brand1c',
+					'items.offer.priceList.department',
+					'items.offer.priceList.department.warehouse',
+					'items.offer.priceList.type',
+				],
+			},
+		);
+
+		if (!order) {
+			throw new Error(`Заказ ${orderId} не найден`);
+		}
+
+		const companyId = order.account?.clientAccount?.client?.company?.id;
+		if (companyId !== 39402) {
+			log(`Компания ${companyId} не требует создания заказа на перемещение, пропускаем`);
+			return 'SKIPPED';
+		}
+
+		const account = order.account;
+		if (!account?.department) {
+			throw new Error(`У аккаунта ${account.id} не задано подразделение`);
+		}
+
+		const department = await this.em
+			.getRepository(DepartmentEntity)
+			.findOne(account.department.id, { populate: ['warehouse'] });
+
+		if (!department) {
+			throw new Error(`Подразделение ${account.department.id} не найдено`);
+		}
+
+		if (!department.uid1c) {
+			throw new Error(`У подразделения ${department.id} нет uid1c`);
+		}
+
+		if (!department.warehouse?.uuid) {
+			throw new Error(`У склада подразделения ${department.id} нет GUID`);
+		}
+
+		const user = await this.userService.findUserResponsibleByAccount(account);
+		await this.em.populate(user, ['employeOnec']);
+
+		const sortedItems = order.items.getItems().sort((a, b) => {
+			const dateA = a.dateCreate?.getTime() || 0;
+			const dateB = b.dateCreate?.getTime() || 0;
+			return dateA - dateB;
+		});
+
+		if (!sortedItems.length) {
+			throw new Error(`Заказ ${order.id} не содержит товаров`);
+		}
+
+		const sourceWarehouseGuid =
+			sortedItems.find(item => item.offer?.priceList?.department?.warehouse?.uuid)?.offer
+				?.priceList?.department?.warehouse?.uuid ?? department.warehouse.uuid;
+
+		type TransferItemPayload = Pick<
+			OdataKA.Document_ЗаказНаПеремещение_Товары_RowType,
+			'LineNumber' | 'Количество' | 'КоличествоУпаковок' | 'Номенклатура_Key'
+		>;
+		const items: TransferItemPayload[] = [];
+		for await (const item of sortedItems) {
+			let productKey = item.offer.product?.product1c?.idref1c;
+			if (!productKey || productKey === '') {
+				log(`Продукт не найден id: ${item.offer.product.id}, создаем`);
+				productKey = await this.createProduct1c(item.offer, false, log);
+			}
+
+			items.push({
+				LineNumber: (items.length + 1).toString(),
+				Количество: item.qty.toString(),
+				КоличествоУпаковок: item.qty.toString(),
+				Номенклатура_Key: productKey,
+			});
+		}
+
+		const transferOrder: Partial<OdataKA.Document_ЗаказНаПеремещение> = {
+			Number: `transfer-${order.id}`,
+			Date: this.formatDateFor1C(order.dateCreate),
+			Организация_Key: this.ka.guidConst.organizationEts,
+			Подразделение_Key: department.uid1c,
+			СкладПолучатель_Key: department.warehouse.uuid,
+			СкладОтправитель_Key: sourceWarehouseGuid,
+			Ответственный_Key: user.employeOnec?.uuid ?? this.ka.guidConst.adminUser,
+			Автор_Key: user.employeOnec?.uuid ?? this.ka.guidConst.adminUser,
+			Комментарий: order.comment,
+			DeletionMark: false,
+			Товары: items as unknown as OdataKA.Document_ЗаказНаПеремещение_Товары_RowType[],
+		};
+
+		log(
+			`Создаем заказ на перемещение для заказа ${order.id}. Подразделение ${department.id}, склад ${department.warehouse.uuid}`,
+		);
+
+		const repo = this.ka.getRepository<OdataKA.Document_ЗаказНаПеремещение>(
+			ODATA_REPO_KA.Document_ЗаказНаПеремещение,
+		);
+		const created = await repo.create(transferOrder);
+		log(`Заказ на перемещение создан Ref_Key: ${created.Ref_Key}`);
+
+		await repo.postDocument(created.Ref_Key);
+		log(`Заказ на перемещение проведен Ref_Key: ${created.Ref_Key}`);
+
+		return created.Ref_Key;
+	}
+
 	private async findContractorOdata(
 		contractor: ContractorEntity,
 	): Promise<Partial<OdataKA.Catalog_Контрагенты>> {

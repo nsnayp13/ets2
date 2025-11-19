@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 .dxgrid-component {
-	@apply p-2 my-2 bg-gray-100 border border-black-100 rounded-md;
+	@apply p-2 my-2 bg-gray-100 rounded-md;
+	border: 1px solid var(--color-black-100);
 }
 

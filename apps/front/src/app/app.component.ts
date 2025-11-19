@@ -70,6 +70,19 @@ export class AppComponent {
 			// restoreAuth() всегда вызывает getProfile если есть токен
 			// и восстанавливает accountDetail из localStorage если есть sid
 			this.authService.restoreAuth().then(() => {
+				// НЕ восстанавливаем sid для /admin роутов
+				if (window.location.pathname.startsWith('/admin')) {
+					// Убираем sid из URL если он есть при переходе на /admin
+					if (window.location.hash.includes('sid=')) {
+						const newHash = window.location.hash
+							.replace(/sid=[^&]+&?/, '')
+							.replace(/^#&/, '#')
+							.replace(/^#$/, '');
+						window.location.hash = newHash;
+					}
+					return;
+				}
+
 				// Восстанавливаем primary-session ТОЛЬКО если sid уже есть в URL
 				// Если sid нет - не восстанавливаем автоматически (только при явном выборе клиента)
 				if (window.location.hash.includes('sid=')) {

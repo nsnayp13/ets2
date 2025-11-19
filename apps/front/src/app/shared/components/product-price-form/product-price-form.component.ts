@@ -4,10 +4,10 @@ import {
 	Input,
 	Output,
 	TemplateRef,
-	Inject,
 	OnInit,
 	ViewChild,
 	ChangeDetectorRef,
+	inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -19,6 +19,7 @@ import { ProductPriceFormData } from './product-price-form.interface';
 import { ProductPriceFormConfig, setApolloClient } from './product-price-form.config';
 import { PricelistBackendService } from './services/pricelist-backend.service';
 import { ApolloClient } from '@apollo/client';
+import { HASURA_APOLLO_CLIENT } from '../../../app.config';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
 import { SplitterModule } from 'primeng/splitter';
@@ -362,11 +363,9 @@ export class ProductPriceFormComponent implements OnInit {
 	// Добавляем ViewChild для доступа к FormBase
 	@ViewChild(FormBaseComponent) formBase!: FormBaseComponent<ProductPriceFormData>;
 
-	constructor(
-		@Inject('HASURA_APOLLO_CLIENT') private readonly apollo: ApolloClient,
-		private readonly cdr: ChangeDetectorRef,
-		private readonly pricelistBackendService: PricelistBackendService,
-	) {}
+	private readonly apollo = inject(HASURA_APOLLO_CLIENT);
+	private readonly cdr = inject(ChangeDetectorRef);
+	private readonly pricelistBackendService = inject(PricelistBackendService);
 
 	get apolloClient(): ApolloClient {
 		return this.apollo;

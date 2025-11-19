@@ -30,6 +30,23 @@ export class HashRoutingService {
 			.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
 			.subscribe(() => {
 				if (typeof window !== 'undefined') {
+					const currentUrl = this.router.url;
+					const isAdminRoute = currentUrl.startsWith('/admin');
+
+					// Если перешли на /admin роут - удаляем sid из URL и очищаем сохраненный sid
+					if (isAdminRoute) {
+						const currentHash = window.location.hash;
+						if (currentHash.includes('sid=')) {
+							const newHash = currentHash
+								.replace(/sid=[^&]+&?/, '')
+								.replace(/^#&/, '#')
+								.replace(/^#$/, '');
+							window.location.hash = newHash;
+						}
+						this.preservedSid = null;
+						return;
+					}
+
 					// Получаем текущий sid из hash после навигации
 					const currentHash = window.location.hash;
 					const sidMatch = currentHash.match(/sid=([^&]+)/);
@@ -40,9 +57,9 @@ export class HashRoutingService {
 						this.preservedSid = currentSid;
 					}
 					// Если sid был сохранен, но его нет в текущем URL - восстанавливаем
-					else if (this.preservedSid && !currentSid) {
+					// НЕ восстанавливаем sid для /admin роутов
+					else if (this.preservedSid && !currentSid && !isAdminRoute) {
 						// Восстанавливаем sid в hash
-						const currentUrl = this.router.url;
 						const separator = currentHash ? '&' : '#';
 						const newUrl = `${currentUrl}${separator}sid=${this.preservedSid}`;
 						this.router.navigateByUrl(newUrl, { replaceUrl: true });

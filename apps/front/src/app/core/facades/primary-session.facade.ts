@@ -93,10 +93,14 @@ export class PrimarySessionFacade {
 	 * Восстанавливает primary-session при отсутствии sid в URL:
 	 * - ищет session_* по id текущего пользователя (из UserSignalStore или localStorage для sid)
 	 * - если нашёл и в URL нет sid — проставляет sid в hash и инициализирует корзину/сумму
+	 * - НЕ проставляет sid для /admin роутов
 	 */
 	restorePrimarySessionIfExists(): void {
 		// Если sid уже есть в hash — ничего не делаем
 		if (typeof window !== 'undefined' && window.location.hash.includes('sid=')) return;
+
+		// НЕ проставляем sid для /admin роутов
+		if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) return;
 
 		// Получаем пользователя из store или localStorage (для случая с sid)
 		const userFromStore = this.userStore.user();

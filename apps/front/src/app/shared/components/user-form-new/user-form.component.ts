@@ -3,10 +3,10 @@ import {
 	EventEmitter,
 	Input,
 	Output,
-	Inject,
 	OnInit,
 	ViewChild,
 	ChangeDetectorRef,
+	inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -18,6 +18,7 @@ import { UserFormData } from './user-form.interface';
 import { UserFormConfig, setApolloClient } from './user-form.config';
 import { UserBackendService } from './services/user-backend.service';
 import { ApolloClient } from '@apollo/client';
+import { HASURA_APOLLO_CLIENT } from '../../../app.config';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
 import { TabsModule } from 'primeng/tabs';
@@ -88,11 +89,9 @@ export class UserFormComponent implements OnInit {
 
 	@ViewChild(FormBaseComponent) formBase!: FormBaseComponent<UserFormData>;
 
-	constructor(
-		@Inject('HASURA_APOLLO_CLIENT') private readonly apollo: ApolloClient,
-		private readonly cdr: ChangeDetectorRef,
-		private readonly userBackendService: UserBackendService,
-	) {}
+	private readonly apollo = inject(HASURA_APOLLO_CLIENT);
+	private readonly cdr = inject(ChangeDetectorRef);
+	private readonly userBackendService = inject(UserBackendService);
 
 	get apolloClient(): ApolloClient {
 		return this.apollo;

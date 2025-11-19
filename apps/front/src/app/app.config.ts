@@ -4,6 +4,7 @@ import {
 	importProvidersFrom,
 	inject,
 	Injector,
+	InjectionToken,
 	isDevMode,
 } from '@angular/core';
 import {
@@ -69,6 +70,9 @@ import { NGX_ECHARTS_CONFIG } from 'ngx-echarts';
 import { AuthenticationService } from './core/services/authentication.service';
 import { ApolloClient } from '@apollo/client/core';
 
+// InjectionToken для HASURA_APOLLO_CLIENT
+export const HASURA_APOLLO_CLIENT = new InjectionToken<ApolloClient>('HASURA_APOLLO_CLIENT');
+
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
 	clearIfNotMatch: true, // Очищать поле, если ввод не соответствует маске
@@ -104,7 +108,7 @@ export const appConfig: ApplicationConfig = {
 		}),
 		// Apollo клиент для Hasura
 		{
-			provide: 'HASURA_APOLLO_CLIENT',
+			provide: HASURA_APOLLO_CLIENT,
 			useFactory: () => {
 				const httpLink = inject(HttpLink);
 				const injector = inject(Injector);

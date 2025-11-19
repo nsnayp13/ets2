@@ -1,17 +1,9 @@
-import {
-	ChangeDetectionStrategy,
-	Component,
-	Inject,
-	OnInit,
-	ViewChild,
-	inject,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, ViewChild, inject } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { Table } from 'primeng/table';
 
 import { AsyncPipe, NgIf } from '@angular/common';
 import { gql } from 'apollo-angular';
-import { ApolloClient } from '@apollo/client/core';
 import { Apollo } from 'apollo-angular';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
 import { UserFormComponent } from '../../../shared/components/user-form-new/user-form.component';
@@ -20,6 +12,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
 import { RippleModule } from 'primeng/ripple';
+import { HASURA_APOLLO_CLIENT } from '../../../app.config';
 
 // GraphQL запрос через UserResolver
 const GET_USERS = gql`
@@ -115,7 +108,7 @@ export class UserLayoutComponent implements OnInit {
 
 	private apollo = inject(Apollo);
 	private popupDynamicLayoutService = inject(PopupDynamicLayoutService);
-	private hasuraClient = inject<ApolloClient>(Inject('HASURA_APOLLO_CLIENT'));
+	private hasuraClient = inject(HASURA_APOLLO_CLIENT);
 
 	/**
 	 * Открывает форму для создания нового пользователя

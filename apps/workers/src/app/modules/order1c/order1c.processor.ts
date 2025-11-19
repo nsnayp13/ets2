@@ -44,7 +44,7 @@ export class Order1cProcessor extends WorkerHost {
 				service.setKa(this.kaTestPerehodWww);
 				return service.createOrder1C(job.data.id, false, (str: string) => this.log(str));
 			case ORDER_1C_JOBS.ORDER_1C_TRANSFER_CREATE:
-				service.setKa(this.kaTestPerehodWww);
+				service.setKa(this.kaWww);
 				return service.createTransferOrder1C(job.data.id, (str: string) => this.log(str));
 			default:
 				throw new Error(`Unknown job type: ${job.name}`);

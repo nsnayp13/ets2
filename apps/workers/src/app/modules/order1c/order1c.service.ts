@@ -317,7 +317,9 @@ export class Order1cService {
 			throw new Error(`Заказ ${orderId} не найден`);
 		}
 
-		const companyId = order.account?.clientAccount?.client?.company?.id;
+		const companyId = Number(
+			order.account?.clientAccount?.client?.company?.id ?? order.account?.company?.id ?? 0,
+		);
 		if (companyId !== 39402) {
 			log(`Компания ${companyId} не требует создания заказа на перемещение, пропускаем`);
 			return 'SKIPPED';
@@ -363,7 +365,12 @@ export class Order1cService {
 
 		type TransferItemPayload = Pick<
 			OdataKA.Document_ЗаказНаПеремещение_Товары_RowType,
-			'LineNumber' | 'Количество' | 'КоличествоУпаковок' | 'Номенклатура_Key'
+			| 'LineNumber'
+			| 'Количество'
+			| 'КоличествоУпаковок'
+			| 'Номенклатура_Key'
+			| 'ВариантОбеспечения'
+			| 'НачалоОтгрузки'
 		>;
 		const items: TransferItemPayload[] = [];
 		for await (const item of sortedItems) {
@@ -378,11 +385,13 @@ export class Order1cService {
 				Количество: item.qty.toString(),
 				КоличествоУпаковок: item.qty.toString(),
 				Номенклатура_Key: productKey,
+				ВариантОбеспечения: 'Отгрузить',
+				НачалоОтгрузки: this.formatDateFor1C(new Date()),
 			});
 		}
 
 		const transferOrder: Partial<OdataKA.Document_ЗаказНаПеремещение> = {
-			Number: `transfer-${order.id}`,
+			Number: null,
 			Date: this.formatDateFor1C(order.dateCreate),
 			Организация_Key: this.ka.guidConst.organizationEts,
 			Подразделение_Key: department.uid1c,

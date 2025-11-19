@@ -1,13 +1,15 @@
-@import "tailwindcss";
+@import "tailwindcss/theme" theme(reference);
 
 .tooltip {
 	@apply absolute rounded text-white shadow-lg flex items-center gap-2 whitespace-nowrap z-50 opacity-0 invisible transition-opacity duration-200;
 }
 
+/* Показываем tooltip */
 .tooltip.show {
 	@apply opacity-100 visible;
 }
 
+/* Позиции tooltip */
 .tooltip-top {
 	@apply bottom-full left-1/2 transform -translate-x-1/2 mb-2;
 }
@@ -24,6 +26,7 @@
 	@apply left-full top-1/2 transform -translate-y-1/2 ml-2;
 }
 
+/* Стили для иконок */
 .icon {
 	@apply w-4 h-4;
 }

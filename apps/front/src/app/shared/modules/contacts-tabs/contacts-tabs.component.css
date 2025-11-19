@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss/theme" theme(reference);
 
 .hidden {
 	display: none;
@@ -23,7 +23,7 @@
 }
 
 .contacts {
-	font-size: 0.75rem;
+	@apply text-xs;
 }
 
 .grid-cols-auto {
@@ -31,17 +31,14 @@
 }
 
 .carousel {
-	border-radius: 0.375rem;
-	overflow: hidden;
+	@apply rounded-md overflow-hidden;
 }
 
 .img {
-	width: 56px;
+	@apply w-[56px];
 }
 
 .top-block {
-	display: flex;
-	gap: 0.5rem;
-	font-size: 0.875rem;
+	@apply flex gap-2 text-sm;
 }
 

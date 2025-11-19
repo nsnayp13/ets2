@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss/theme" theme(reference);
 
 .select-base {
 	@apply block w-full border rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500;

@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 	selector: 'ets-user-ext',
 	imports: [CommonModule],
 	templateUrl: './user-ext.component.html',
-	styleUrl: './user-ext.component.scss',
+	styleUrl: './user-ext.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserExtComponent {}

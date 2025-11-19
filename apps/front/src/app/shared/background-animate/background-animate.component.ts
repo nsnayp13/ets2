@@ -18,7 +18,7 @@ interface RainDrop {
 	selector: 'ets-background-animate',
 	imports: [CommonModule],
 	templateUrl: './background-animate.component.html',
-	styleUrl: './background-animate.component.scss',
+	styleUrl: './background-animate.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })

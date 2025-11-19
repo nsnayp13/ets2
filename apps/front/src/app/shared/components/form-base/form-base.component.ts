@@ -14,6 +14,7 @@ import {
 	ViewChild,
 	AfterViewInit,
 	ChangeDetectorRef,
+	inject,
 } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -117,7 +118,7 @@ export type FormSubmitData<T = Record<string, unknown>> = FormSubmitEvent<T>;
 		ArrayFieldComponent,
 	],
 	templateUrl: './form-base.component.html',
-	styleUrl: './form-base.component.scss',
+	styleUrl: './form-base.component.css',
 })
 export class FormBaseComponent<T = Record<string, unknown>>
 	implements OnInit, OnChanges, AfterViewInit, OnDestroy
@@ -144,6 +145,17 @@ export class FormBaseComponent<T = Record<string, unknown>>
 	private fieldController!: FieldController<T>;
 	private previousFormValues: Partial<T> = {};
 	private isProcessingCallbacks = false; // Флаг для предотвращения бесконечных циклов
+
+	// Инжектируем сервисы первыми
+	private readonly formBuilderService = inject(FormBuilderService);
+	private readonly cdr = inject(ChangeDetectorRef);
+	private readonly fieldStateService = inject(FieldStateService);
+	private readonly fieldSearchService = inject(FieldSearchService);
+	private readonly arrayFieldService = inject(ArrayFieldService);
+	private readonly formChangesService = inject(FormChangesService);
+	private readonly dynamicDataService = inject(DynamicDataService);
+	private readonly fieldFactoryService = inject(FieldFactoryService);
+	private readonly messageService = inject(MessageService);
 
 	// Computed свойства для кнопок
 	public readonly isFormInvalid = computed(() => this.form?.invalid || false);
@@ -312,18 +324,6 @@ export class FormBaseComponent<T = Record<string, unknown>>
 			return hasField && hasFieldData && !isHidden;
 		});
 	});
-
-	constructor(
-		private readonly formBuilderService: FormBuilderService,
-		private readonly cdr: ChangeDetectorRef,
-		private readonly fieldStateService: FieldStateService,
-		private readonly fieldSearchService: FieldSearchService,
-		private readonly arrayFieldService: ArrayFieldService,
-		private readonly formChangesService: FormChangesService,
-		private readonly dynamicDataService: DynamicDataService,
-		private readonly fieldFactoryService: FieldFactoryService,
-		private readonly messageService: MessageService,
-	) {}
 
 	ngOnChanges(changes: SimpleChanges): void {
 		// Отслеживаем изменения config.initialData

@@ -31,7 +31,7 @@ import { OfferItemComponent } from './item/offer-item.component';
 	selector: 'ets-offers-list',
 	imports: [NgForOf, NgIf, LoadingSpinnerComponent, OfferItemComponent],
 	templateUrl: './offers-list.component.html',
-	styleUrl: './offers-list.component.scss',
+	styleUrl: './offers-list.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })

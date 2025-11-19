@@ -1,48 +1,47 @@
-@import "tailwindcss";
-
-.offers-left-panel {
-	@apply w-full;
-}
-
-.left-bar-content {
-	@apply w-full;
-}
-
-@media (max-width: 1023px) {
-	.left-bar-content {
-		animation: fadeIn 0.3s ease-out;
-	}
-}
+@import "tailwindcss/theme" theme(reference);
 
 @keyframes fadeIn {
 	0% { opacity: 0; transform: translateY(5px); }
 	100% { opacity: 1; transform: translateY(0); }
 }
 
-.scrollbar-thin::-webkit-scrollbar {
+.offers-left-panel {
+	@apply w-full;
+}
+
+.offers-left-panel .left-bar-content {
+	@apply w-full;
+}
+
+/* Анимация для мобильной версии */
+@media (max-width: 1023px) {
+	.offers-left-panel .left-bar-content {
+		animation: fadeIn 0.3s ease-out; /* animate-fade-in */
+	}
+}
+
+/* Кастомные стили для скроллбара */
+.offers-left-panel .scrollbar-thin::-webkit-scrollbar {
 	@apply w-2;
 }
 
-.scrollbar-thin::-webkit-scrollbar-track {
+.offers-left-panel .scrollbar-thin::-webkit-scrollbar-track {
 	@apply bg-gray-100 rounded-full;
 }
 
-.scrollbar-thin::-webkit-scrollbar-thumb {
-	@apply bg-blue-500 rounded-full;
+.offers-left-panel .scrollbar-thin::-webkit-scrollbar-thumb {
+	@apply bg-gray-300 rounded-full hover:bg-gray-400 transition-colors duration-200;
 }
 
-.scrollbar-thin::-webkit-scrollbar-thumb:hover {
-	@apply bg-blue-600;
+/* Стили для hover эффектов */
+.offers-left-panel .hover\:bg-gray-50:hover {
+	@apply bg-gray-50;
 }
 
-.hover\:bg-gray-50:hover {
-	background-color: #f9fafb;
-}
-
+/* Адаптивные стили */
 @media (min-width: 1024px) {
 	.offers-left-panel {
-		width: 20rem;
-		flex-shrink: 0;
+		@apply w-80 flex-shrink-0;
 	}
 }
 

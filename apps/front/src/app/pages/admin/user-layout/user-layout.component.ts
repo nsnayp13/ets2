@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, Inject, OnInit, ViewChild } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	Inject,
+	OnInit,
+	ViewChild,
+	inject,
+} from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { Table } from 'primeng/table';
 
@@ -92,14 +99,12 @@ interface UserWithExts extends User {
 		RippleModule,
 	],
 	templateUrl: './user-layout.component.html',
-	styleUrl: './user-layout.component.scss',
+	styleUrl: './user-layout.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
 export class UserLayoutComponent implements OnInit {
 	@ViewChild('dt') table!: Table;
-
-	private hasuraClient: ApolloClient;
 
 	// Данные пользователей из UserResolver + Hasura (user_exts)
 	public hasuraData$ = new BehaviorSubject<UserWithExts[]>([]);
@@ -108,13 +113,9 @@ export class UserLayoutComponent implements OnInit {
 	// Для поиска
 	public globalFilterValue = '';
 
-	constructor(
-		@Inject('HASURA_APOLLO_CLIENT') hasuraClient: ApolloClient,
-		private apollo: Apollo,
-		private popupDynamicLayoutService: PopupDynamicLayoutService,
-	) {
-		this.hasuraClient = hasuraClient;
-	}
+	private apollo = inject(Apollo);
+	private popupDynamicLayoutService = inject(PopupDynamicLayoutService);
+	private hasuraClient = inject<ApolloClient>(Inject('HASURA_APOLLO_CLIENT'));
 
 	/**
 	 * Открывает форму для создания нового пользователя

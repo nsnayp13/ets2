@@ -1,0 +1,48 @@
+/* colors.css подключен глобально через project.json */
+
+p {
+	font-family: 'Condensed', serif;
+	letter-spacing: -0.01em;
+	margin: 0;
+}
+
+p.text-1 {
+	font-size: 16px;
+	line-height: 22px;
+}
+
+p.text-2 {
+	font-size: 14px;
+	line-height: 20px;
+}
+
+p.text-3 {
+	font-size: 13px;
+	line-height: 18px;
+}
+
+p.text-4 {
+	font-size: 10px;
+	line-height: 11px;
+}
+
+p.semi-bold {
+	font-weight: 600;
+}
+
+p.medium {
+	font-weight: 500;
+}
+
+p.regular {
+	font-weight: 400;
+}
+
+p.color-gray {
+	color: var(--lite-text-color, #6b7280);
+}
+
+p.color-black {
+	color: var(--text-color, #000000);
+}
+

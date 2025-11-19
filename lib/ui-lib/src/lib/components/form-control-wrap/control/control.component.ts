@@ -11,7 +11,7 @@ import { ControlInterface, CONTROL_TEMPLATE } from '../interfaces';
 @Component({
 	selector: 'lib-control',
 	templateUrl: './control.component.html',
-	styleUrls: ['./control.component.scss'],
+	styleUrls: ['./control.component.css'],
 	imports: [CommonModule],
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,

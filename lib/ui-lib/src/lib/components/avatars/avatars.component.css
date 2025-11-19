@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss/theme" theme(reference);
 
 .avatar-wrapper {
 	@apply relative w-12 h-12 cursor-pointer transition-transform duration-200;
@@ -10,9 +10,8 @@
 
 .tooltip {
 	@apply absolute bottom-full left-1/2 -translate-x-1/2 mb-2
-	px-2 py-1 text-white text-xs rounded-md
-	opacity-0 invisible transition-all duration-200;
-	background-color: #6B6B6B; /* bg-black-100 */
+  px-2 py-1 bg-black-100 text-white text-xs rounded-md
+  opacity-0 invisible transition-all duration-200;
 }
 
 .avatar-wrapper:hover .tooltip {
@@ -21,7 +20,7 @@
 
 .more-btn {
 	@apply w-12 h-12 flex items-center justify-center text-blue-500 font-semibold cursor-pointer
-	bg-white rounded-full border-2 border-white z-10;
+  bg-white rounded-full border-2 border-white z-10;
 }
 
 .more-btn:hover {

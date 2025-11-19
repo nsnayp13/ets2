@@ -1,0 +1,125 @@
+.cart-item-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 6px;
+	background: linear-gradient(90deg, #f7f7f7 0%, #fff 100%);
+	border-radius: 4px;
+	box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.03);
+	flex-wrap: wrap;
+}
+
+.cart-item-row.active {
+	background: #306faf;
+}
+
+.cart-item-row.active .cart-item-info div {
+	color: #fff;
+}
+
+@media (max-width: 600px) {
+	.cart-item-row {
+		align-items: stretch;
+		gap: 8px;
+		padding: 6px;
+		font-size: 12px;
+	}
+	.cart-item-actions {
+		margin-left: 0;
+		justify-content: flex-end;
+		gap: 6px;
+	}
+	.cart-item-info {
+		align-items: flex-start;
+	}
+}
+
+.cart-item-info {
+	display: flex;
+	flex-direction: column;
+	line-height: 16px;
+	min-width: 0;
+}
+
+.cart-item-title {
+	font-weight: 600;
+	font-size: 12px;
+	color: #111;
+}
+
+.cart-item-sum {
+	color: #888;
+	font-size: 12px;
+}
+
+.cart-item-actions {
+	/* Ширина, которая может сжиматься и не вылезать за пределы */
+	box-sizing: border-box;
+	flex: 0 1 77px; /* allow shrink */
+	max-width: 77px; /* верхняя граница ширины */
+	width: auto; /* рассчитывается флексом */
+	overflow: hidden; /* защита от переполнения */
+}
+
+.cart-item-actions-inner {
+	text-align: left;
+	display: flex;
+	justify-content: flex-start;
+	gap: 4px;
+	width: 100%;
+	flex-wrap: wrap; /* кнопки переносятся вместо переполнения */
+}
+
+.cart-item-btn {
+	background: #e9e9e9;
+	border: none;
+	border-radius: 4px;
+	padding: 2px 4px;
+	cursor: pointer;
+	font-size: 1rem;
+	color: #444;
+	opacity: 1;
+	transition:
+		background 0.2s,
+		color 0.2s;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.cart-item-btn i {
+	font-size: 0.75em;
+	padding: 2px;
+	color: #888; /* Серый цвет по умолчанию */
+	transition: color 0.2s ease;
+}
+
+.cart-item-btn:nth-child(1) {
+	background: #e9e9e9;
+}
+.cart-item-btn:nth-child(1):hover i {
+	color: #81c784; /* пастельный зелёный при наведении */
+}
+.cart-item-btn:nth-child(1).active {
+	background: #81c784; /* зелёный фон для активной корзины */
+}
+.cart-item-btn:nth-child(1).active i {
+	color: white; /* белая иконка для активной корзины */
+}
+.cart-item-btn:nth-child(2) {
+	background: #e9e9e9;
+}
+.cart-item-btn:nth-child(2):hover i {
+	color: #64b5f6; /* пастельный голубой при наведении */
+}
+.cart-item-btn:nth-child(3) {
+	background: #e9e9e9;
+}
+.cart-item-btn:nth-child(3):hover i {
+	color: #e57373; /* пастельный красный при наведении */
+}
+
+.cart-item-btn:hover {
+	filter: brightness(0.95);
+}
+

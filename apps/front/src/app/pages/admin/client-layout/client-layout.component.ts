@@ -63,7 +63,7 @@ type Any = any;
 		TabPanel,
 	],
 	templateUrl: './client-layout.component.html',
-	styleUrl: './client-layout.component.scss',
+	styleUrl: './client-layout.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
@@ -129,12 +129,10 @@ export class ClientLayoutComponent implements OnInit {
 	public activeCardId = signal<number | null>(null);
 	public menuOpenForId = signal<number | null>(null);
 
-	constructor(
-		private apollo: Apollo,
-		private popupDynamicLayoutService: PopupDynamicLayoutService,
-		private cdr: ChangeDetectorRef,
-		private app: ApplicationRef,
-	) {}
+	private apollo = inject(Apollo);
+	private popupDynamicLayoutService = inject(PopupDynamicLayoutService);
+	private cdr = inject(ChangeDetectorRef);
+	private app = inject(ApplicationRef);
 
 	openProductPopup(productId: number) {
 		this.popupDynamicLayoutService.addPopup(

@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss/theme" theme(reference);
 
 .accordion {
 	@apply flex flex-col w-full;
@@ -13,8 +13,7 @@
 }
 
 .accordion-content {
-	@apply p-4 bg-gray-100 rounded-md;
-	color: #4E4E4E; /* text-black-500 */
+	@apply p-4 bg-gray-100 rounded-md ;
 }
 
 .icon {
@@ -24,11 +23,9 @@
 .size-sm {
 	@apply text-sm p-2;
 }
-
 .size-md {
 	@apply text-base p-4;
 }
-
 .size-lg {
 	@apply text-lg p-6;
 }
@@ -36,11 +33,9 @@
 .color-blue {
 	@apply bg-blue-500 text-white;
 }
-
 .color-green {
 	@apply bg-green-500 text-white;
 }
-
 .color-red {
 	@apply bg-red-500 text-white;
 }

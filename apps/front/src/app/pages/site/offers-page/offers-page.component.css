@@ -1,44 +1,19 @@
-@import "tailwindcss";
+@import "tailwindcss/theme" theme(reference);
 
 .offers-tab-row {
 	@apply flex w-full min-h-[400px] h-full;
 }
-
 .offers-tab-col {
 	@apply p-2 text-white;
 }
-
 .offers-tab-col--left {
 	@apply flex-1 bg-blue-500 max-w-[25%];
 }
-
 .offers-tab-col--right {
 	@apply flex-[3] bg-white;
 }
-
 .offers-gallery {
 	@apply mt-2 mb-2 flex gap-2 overflow-x-auto;
-}
-
-.sidebar-overlay {
-	@apply fixed inset-0 z-30 transition-opacity duration-300 ease-in-out;
-	background-color: rgba(107, 107, 107, 0.3); /* bg-black-100/30 */
-}
-
-.sidebar-panel {
-	@apply relative top-0 left-0 h-full w-full max-w-[380px] bg-white shadow-2xl z-40 transition-transform duration-300 ease-in-out flex flex-col;
-}
-
-@media (max-width: 768px) {
-	.sidebar-panel {
-		@apply max-w-full;
-	}
-}
-
-@media (max-width: 640px) {
-	.sidebar-panel {
-		@apply max-w-full;
-	}
 }
 
 /* Стили для табов и скролла */
@@ -58,6 +33,16 @@ lib-tabs {
 	/* height: 300px !important; */
 	/* max-height: 300px !important; */
 	/* overflow: hidden !important; */
+}
+
+/* Стили для overlay и sidebar */
+.sidebar-overlay {
+	@apply fixed inset-0 z-30 transition-opacity duration-300 ease-in-out;
+	background-color: rgba(107, 107, 107, 0.3); /* bg-black-100/30 - black-100 с 30% прозрачности */
+}
+
+.sidebar-panel {
+	@apply relative top-0 left-0 h-full w-full max-w-[380px] bg-white shadow-2xl z-40 transition-transform duration-300 ease-in-out flex flex-col;
 }
 
 /* Мобильная панель с учетом header */
@@ -123,6 +108,7 @@ lib-tabs {
 	transform: scale(1.1);
 }
 
+/* Состояние когда панель открыта */
 .fab-expand--active {
 	opacity: 0.6;
 	background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -135,6 +121,12 @@ lib-tabs {
 
 .fab-expand--active > i {
 	opacity: 0.8;
+}
+
+@media (max-width: 640px) {
+	.sidebar-panel {
+		@apply max-w-full;
+	}
 }
 
 /* Скругления для custom-scroll компонента */
@@ -159,7 +151,7 @@ lib-tabs {
 }
 
 ::ng-deep .p-splitterpanel {
-	border-top-left-radius: 8px !important;
-	border-bottom-left-radius: 8px !important;
+  border-top-left-radius: 8px !important;
+  border-bottom-left-radius: 8px !important;
 }
 

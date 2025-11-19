@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss/theme" theme(reference);
 
 .active-tab {
 	@apply text-blue-500 border-blue-100;
@@ -8,10 +8,13 @@
 	@apply hover:text-gray-500 hover:border-gray-100 border-transparent;
 }
 
+/* Контейнер для табов */
 .tabs-container {
 	width: 100%;
 }
 
+/* Стили для заголовков табов */
+/* Контейнер для табов с навигацией */
 .tabs-header-wrapper {
 	position: relative;
 	width: 100%;
@@ -78,6 +81,7 @@
 	font-size: 14px;
 }
 
+/* Обертка для контента таба с ограничением высоты */
 .tab-content-wrapper {
 	position: relative;
 }

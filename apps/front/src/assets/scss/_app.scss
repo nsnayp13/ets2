@@ -1,8 +1,0 @@
-@use 'variables';
-@use 'reset';
-
-@use 'apps/front/src/styles/colors.scss' as *;
-
-body {
-	background-color: $background;
-}

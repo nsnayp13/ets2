@@ -6,6 +6,7 @@ import {
 	Input,
 	OnInit,
 	signal,
+	inject,
 } from '@angular/core';
 import { NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -30,7 +31,7 @@ import { RouteContextService } from '../../../../core/services/route-context.ser
 		RouterLink,
 	],
 	templateUrl: './offer-item.component.html',
-	styleUrl: './offer-item.component.scss',
+	styleUrl: './offer-item.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
@@ -130,12 +131,12 @@ export class OfferItemComponent implements OnInit {
 		return this.offer?.basketItem?.quantity || 1;
 	});
 
-	constructor(
-		private offersFacade: OffersFacade,
-		private basketFacade: BasketFacade,
-		private logger: LoggerService,
-		public routeContext: RouteContextService,
-	) {
+	private offersFacade = inject(OffersFacade);
+	private basketFacade = inject(BasketFacade);
+	private logger = inject(LoggerService);
+	public routeContext = inject(RouteContextService);
+
+	constructor() {
 		// Простой эффект для инициализации
 		effect(() => {
 			const offerId = this.offer?.id;

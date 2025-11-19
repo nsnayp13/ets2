@@ -1,4 +1,5 @@
-@import "tailwindcss";
+/* colors.css подключен глобально через project.json */
+@import "tailwindcss/theme" theme(reference);
 
 :host {
 	@apply rounded-b-md;
@@ -8,24 +9,16 @@
 	background-color: #ffffff;
 }
 
-.logo-icon {
-	::ng-deep svg g {
-		fill: #4D79BC;
-	}
+.logo-icon ::ng-deep svg g {
+	fill: var(--main-outline-color, #991b1b);
 }
 
 .last-logged {
 	width: 100%;
-	background-color: #ffffff;
+	@apply bg-white;
 }
 
 .last-logged-item {
-	display: block;
-	cursor: pointer;
-	border-bottom: 1px solid #e5e7eb;
-}
-
-.last-logged-item:hover {
-	background-color: #f3f4f6;
+	@apply block cursor-pointer hover:bg-gray-100 border-b-[1px] border-gray-200;
 }
 

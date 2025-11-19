@@ -11,7 +11,7 @@ import { SessionService } from '../../../core/services/session.service';
 	selector: 'ets-orders-page',
 	imports: [CommonModule, OrderComponent, HeadlineComponent, PaginationComponent],
 	templateUrl: './orders-page.component.html',
-	styleUrl: './orders-page.component.scss',
+	styleUrl: './orders-page.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrdersPageComponent {

@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 	selector: 'lib-progress-bar',
 	imports: [CommonModule],
 	templateUrl: './progress-bar.component.html',
-	styleUrl: './progress-bar.component.scss',
+	styleUrl: './progress-bar.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProgressBarComponent implements OnChanges {

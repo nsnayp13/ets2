@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 	selector: 'lib-radio',
 	imports: [CommonModule],
 	templateUrl: './radio.component.html',
-	styleUrl: './radio.component.scss',
+	styleUrl: './radio.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RadioComponent {}

@@ -19,11 +19,11 @@ import { SwiperOptions } from 'swiper/types';
 	selector: 'lib-swiper',
 	imports: [CommonModule],
 	templateUrl: './swiper.component.html',
-	styleUrl: './swiper.component.scss',
+	styleUrl: './swiper.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
 	standalone: true,
-})
+}) 
 export class SwiperComponent implements AfterViewInit {
 	@Input() items: any[] = [];
 	@Input() itemTemplate!: TemplateRef<any>;
@@ -57,6 +57,7 @@ export class SwiperComponent implements AfterViewInit {
 		);
 	}
 
+
 	trackById(index: number, item: any): string {
 		return item._id || index.toString();
 	}
@@ -77,6 +78,6 @@ export class SwiperComponent implements AfterViewInit {
 			if (this.swiperComponent) {
 				this.swiperComponent?.swiper?.update();
 			}
-		}, 100);
+		}, 100); 
 	}
 }

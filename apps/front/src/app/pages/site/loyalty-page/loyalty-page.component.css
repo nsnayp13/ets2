@@ -1,0 +1,42 @@
+/* PrimeNG tabs custom colors */
+:host ::ng-deep .custom-tabs {
+	border-top-left-radius: 8px !important;
+	--p-tabs-active-bar-background: #0d0d0d;
+}
+
+:host ::ng-deep .custom-tabs .p-tablist-tab-list {
+	background-color: #b14d40; /* red-500 */
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	--p-tabs-active-bar-background: #0d0d0d;
+}
+
+:host ::ng-deep .custom-tabs .p-tab {
+	color: #ffffff; /* white text */
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 1;
+}
+
+:host ::ng-deep .custom-tabs .p-tab .p-ripple {
+	color: #ffffff; /* ensure ripple label is white */
+}
+
+:host ::ng-deep .custom-tabs .p-tab.p-tab-active {
+	background-color: #aa3323;
+	color: #ffffff;
+	border-color: #165fbe;
+}
+
+.p-tabpanels {
+	border-bottom-left-radius: 8px !important;
+	border-bottom-right-radius: 8px !important;
+}
+
+.p-tab:not(.p-tab-active):not(.p-disabled):hover {
+	background-color: #b22222;
+	color: #0d0d0d;
+}
+

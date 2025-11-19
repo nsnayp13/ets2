@@ -20,7 +20,7 @@ import { LoggerService } from '../../../core/services/logger.service';
 		ReactiveFormsModule,
 	],
 	templateUrl: './cart-page.component.html',
-	styleUrl: './cart-page.component.scss',
+	styleUrl: './cart-page.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CartPageComponent implements OnDestroy {

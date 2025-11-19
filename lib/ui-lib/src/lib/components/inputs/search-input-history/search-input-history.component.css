@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss/theme" theme(reference);
 
 :host {
 	width: 100%;
@@ -31,12 +31,6 @@
 
 .history-dropdown li,
 .results-dropdown li {
-	padding: 0.5rem;
-	cursor: pointer;
-}
-
-.history-dropdown li:hover,
-.results-dropdown li:hover {
-	background-color: #f3f4f6;
+	@apply p-2 hover:bg-gray-100 cursor-pointer;
 }
 

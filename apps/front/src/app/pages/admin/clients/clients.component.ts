@@ -4,6 +4,7 @@ import {
 	Component,
 	CUSTOM_ELEMENTS_SCHEMA,
 	OnInit,
+	inject,
 } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ClientsFacade } from './clients-facade';
@@ -18,7 +19,7 @@ import { LazyLoadingScriptService } from '../user-ext/lazy-loading-scripts.servi
 	selector: 'ets-clients',
 	imports: [AsyncPipe, NgIf, TextComponent, ImgComponent],
 	templateUrl: './clients.component.html',
-	styleUrl: './clients.component.scss',
+	styleUrl: './clients.component.css',
 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: { ngSkipHydration: 'true' },
@@ -28,11 +29,9 @@ export class ClientsComponent implements OnInit, AfterViewInit {
 	public clients: Observable<ClientResponsibleReportResponseDto[]> | undefined;
 	public clientsData: Observable<ClientResponsibleReportResponseDto[]> | undefined;
 
-	constructor(
-		private clientsFacade: ClientsFacade,
-		private lazyLoadScriptService: LazyLoadingScriptService,
-		private dxInstancesClientsFacade: DxInstancesClientsFacadeService,
-	) {}
+	private clientsFacade = inject(ClientsFacade);
+	private lazyLoadScriptService = inject(LazyLoadingScriptService);
+	private dxInstancesClientsFacade = inject(DxInstancesClientsFacadeService);
 
 	ngOnInit() {
 		this.clientsData = this.clientsFacade.clients$;

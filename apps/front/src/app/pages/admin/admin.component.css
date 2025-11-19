@@ -1,0 +1,36 @@
+:host .button {
+	margin-top: 10px;
+	display: flex;
+	gap: 8px;
+}
+
+:host ::ng-deep #gridContainer {
+	height: 600px;
+}
+
+:host .options {
+	padding: 20px;
+	margin-top: 20px;
+	background-color: rgba(191, 191, 191, 0.15);
+}
+
+:host .caption {
+	margin-bottom: 10px;
+	font-weight: 500;
+	font-size: 18px;
+}
+
+:host .option {
+	margin-bottom: 10px;
+}
+
+:host .option > span {
+	position: relative;
+	margin-right: 10px;
+}
+
+:host ::ng-deep .option > div {
+	display: inline-block;
+	font-weight: bold;
+}
+

@@ -24,7 +24,7 @@ import { MenuItem } from 'primeng/api';
 		BreadcrumbModule,
 	],
 	templateUrl: './product-page.component.html',
-	styleUrl: './product-page.component.scss',
+	styleUrl: './product-page.component.css',
 	changeDetection: ChangeDetectionStrategy.Default,
 })
 export class ProductPageComponent {

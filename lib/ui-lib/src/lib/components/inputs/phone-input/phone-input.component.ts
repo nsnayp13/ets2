@@ -20,7 +20,7 @@ import { IconComponent } from '../../icon/icon.component';
 	standalone: true,
 	imports: [CommonModule, FormsModule, CaptionComponent, IconComponent, NgxMaskDirective],
 	templateUrl: './phone-input.component.html',
-	styleUrl: './phone-input.component.scss',
+	styleUrl: './phone-input.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PhoneInputComponent implements OnInit {

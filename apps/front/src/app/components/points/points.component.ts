@@ -28,7 +28,7 @@ import { environment } from '../../../environments/environment';
 		SwiperComponent,
 	],
 	templateUrl: './points.component.html',
-	styleUrl: './points.component.scss',
+	styleUrl: './points.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PointsComponent implements AfterViewInit, OnDestroy {

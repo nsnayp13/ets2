@@ -1,9 +1,9 @@
-@import "tailwindcss";
+@import "tailwindcss/theme" theme(reference);
 
 .custom-checkbox {
 	@apply appearance-none bg-white border border-gray-100 rounded-md
-	checked:bg-blue-500 checked:border-transparent focus:outline-none
-	flex items-center justify-center transition-all;
+  checked:bg-blue-500 checked:border-transparent focus:outline-none
+  flex items-center justify-center transition-all;
 }
 
 .custom-checkbox::after {

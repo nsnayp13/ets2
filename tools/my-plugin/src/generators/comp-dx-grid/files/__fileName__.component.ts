@@ -11,7 +11,7 @@ import { CommonModule } from '@angular/common';
   imports: [CommonModule],
   providers: [<%= className %>Store, <%= className %>Facade, <%= className %>UseCase],
   templateUrl: './<%= fileName %>.component.html',
-  styleUrls: ['./<%= fileName %>.component.scss'],
+  styleUrls: ['./<%= fileName %>.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
 })

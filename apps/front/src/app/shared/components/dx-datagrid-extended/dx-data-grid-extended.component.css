@@ -1,5 +1,3 @@
-@import "tailwindcss";
-
 :host {
 	display: block;
 	width: 100%;
@@ -15,11 +13,11 @@
 	box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
 }
 
-.datepicker-container ::ng-deep .p-datepicker {
+.datepicker-container :deep(.p-datepicker) {
 	width: 100%;
 }
 
-.datepicker-container ::ng-deep .p-datepicker .p-inputtext {
+.datepicker-container :deep(.p-datepicker) .p-inputtext {
 	width: 100%;
 	padding: 0.5rem 0.75rem;
 	border: 1px solid var(--surface-border, #e5e7eb);
@@ -28,13 +26,13 @@
 	transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 }
 
-.datepicker-container ::ng-deep .p-datepicker .p-inputtext:focus {
+.datepicker-container :deep(.p-datepicker) .p-inputtext:focus {
 	outline: none;
 	border-color: var(--primary-color, #3b82f6);
 	box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
-.datepicker-container ::ng-deep .p-datepicker .p-datepicker-trigger {
+.datepicker-container :deep(.p-datepicker) .p-datepicker-trigger {
 	background-color: var(--primary-color, #3b82f6);
 	border: 1px solid var(--primary-color, #3b82f6);
 	color: white;
@@ -44,28 +42,28 @@
 	transition: background-color 0.15s ease-in-out;
 }
 
-.datepicker-container ::ng-deep .p-datepicker .p-datepicker-trigger:hover {
+.datepicker-container :deep(.p-datepicker) .p-datepicker-trigger:hover {
 	background-color: var(--primary-color-dark, #2563eb);
 	border-color: var(--primary-color-dark, #2563eb);
 }
 
 /* Стили для календаря с 2 месяцами */
-.datepicker-container ::ng-deep .p-datepicker {
+.datepicker-container :deep(.p-datepicker) {
 	width: auto;
 	min-width: 600px; /* Минимальная ширина для 2 месяцев */
 }
 
-.datepicker-container ::ng-deep .p-datepicker .p-datepicker-header {
+.datepicker-container :deep(.p-datepicker) .p-datepicker-header {
 	background-color: var(--surface-50, #f9fafb);
 	border-bottom: 1px solid var(--surface-border, #e5e7eb);
 }
 
-.datepicker-container ::ng-deep .p-datepicker .p-datepicker-calendar-container {
+.datepicker-container :deep(.p-datepicker) .p-datepicker-calendar-container {
 	display: flex;
 	gap: 1rem;
 }
 
-.datepicker-container ::ng-deep .p-datepicker .p-datepicker-month {
+.datepicker-container :deep(.p-datepicker) .p-datepicker-month {
 	flex: 1;
 	min-width: 280px;
 }
@@ -77,6 +75,8 @@ ui-dx-datagrid {
 }
 
 /* Универсальный utility-класс на базе Tailwind для компактных светлых элементов */
+@import "tailwindcss/theme" theme(reference);
+
 .u-soft {
 	@apply px-3 py-1 rounded bg-gray-100 text-sm transition-colors duration-200 cursor-pointer;
 	text-wrap: nowrap;
@@ -96,7 +96,6 @@ ui-dx-datagrid {
 
 /* АГРЕССИВНОЕ переопределение стилей календаря */
 ::ng-deep .p-datepicker.calendar-theme-compact {
-	/* --p-datepicker-date-color: yellow !important; */
 	--p-datepicker-date-width: 16px;
 	--p-datepicker-date-height: 16px;
 	--p-datepicker-panel-padding: 0;
@@ -118,27 +117,21 @@ ui-dx-datagrid {
 ::ng-deep .p-datepicker.calendar-theme-compact .p-datepicker-weekheader th:nth-child(1)::after {
 	content: "Пн";
 }
-
 ::ng-deep .p-datepicker.calendar-theme-compact .p-datepicker-weekheader th:nth-child(2)::after {
 	content: "Вт";
 }
-
 ::ng-deep .p-datepicker.calendar-theme-compact .p-datepicker-weekheader th:nth-child(3)::after {
 	content: "Ср";
 }
-
 ::ng-deep .p-datepicker.calendar-theme-compact .p-datepicker-weekheader th:nth-child(4)::after {
 	content: "Чт";
 }
-
 ::ng-deep .p-datepicker.calendar-theme-compact .p-datepicker-weekheader th:nth-child(5)::after {
 	content: "Пт";
 }
-
 ::ng-deep .p-datepicker.calendar-theme-compact .p-datepicker-weekheader th:nth-child(6)::after {
 	content: "Сб";
 }
-
 ::ng-deep .p-datepicker.calendar-theme-compact .p-datepicker-weekheader th:nth-child(7)::after {
 	content: "Вс";
 }

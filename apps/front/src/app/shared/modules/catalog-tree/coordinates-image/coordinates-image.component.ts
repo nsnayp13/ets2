@@ -6,7 +6,7 @@ import { JsonPipe, NgForOf } from '@angular/common';
 	standalone: true,
 	imports: [NgForOf, JsonPipe],
 	templateUrl: './coordinates-image.component.html',
-	styleUrls: ['./coordinates-image.component.scss'],
+	styleUrls: ['./coordinates-image.component.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CoordinatesImageComponent {

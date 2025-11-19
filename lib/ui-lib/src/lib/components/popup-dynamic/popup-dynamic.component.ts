@@ -15,7 +15,7 @@ import { LazyLoadingScriptService } from '@shared/services/lazy-loading-scripts.
 	selector: 'lib-popup-dynamic',
 	imports: [],
 	templateUrl: './popup-dynamic.component.html',
-	styleUrl: './popup-dynamic.component.scss',
+	styleUrl: './popup-dynamic.component.css',
 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: { ngSkipHydration: 'true' },

@@ -22,7 +22,7 @@ import { SafeHtmlPipe } from '../../../../../../shared/src/lib/pipes/safe-html.p
 @Component({
 	selector: 'lib-control-wrap',
 	templateUrl: './control-wrap.component.html',
-	styleUrls: ['./control-wrap.component.scss'],
+	styleUrls: ['./control-wrap.component.css'],
 	imports: [CommonModule, KeyValuePipe, NgClass, SafeHtmlPipe],
 	standalone: true,
 })

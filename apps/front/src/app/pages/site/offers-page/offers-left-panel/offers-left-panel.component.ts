@@ -16,7 +16,7 @@ import { OffersOnlyStore } from '../../../../shared/signal-store/offers-only.sig
 	selector: 'ets-offers-left-panel',
 	standalone: true,
 	templateUrl: './offers-left-panel.component.html',
-	styleUrls: ['./offers-left-panel.component.scss'],
+	styleUrls: ['./offers-left-panel.component.css'],
 	imports: [NgClass, NgForOf, NgIf, NgTemplateOutlet, AccordionComponent, RouterLink],
 })
 export class OffersLeftPanelComponent {

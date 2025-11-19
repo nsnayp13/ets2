@@ -36,7 +36,7 @@ import {
 	selector: 'lib-pan-zoom',
 	imports: [],
 	templateUrl: './pan-zoom.component.html',
-	styleUrl: './pan-zoom.component.scss',
+	styleUrl: './pan-zoom.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PanZoomComponent

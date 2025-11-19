@@ -14,7 +14,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 @Component({
 	selector: 'lib-custom-scroll',
 	templateUrl: './custom-scroll.component.html',
-	styleUrls: ['./custom-scroll.component.scss'],
+	styleUrls: ['./custom-scroll.component.css'],
 	standalone: true,
 	imports: [CommonModule],
 })

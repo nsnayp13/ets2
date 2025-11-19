@@ -1,0 +1,45 @@
+:host {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+:host .select-box {
+	width: 200px;
+}
+
+/* Фиксация ширины столбцов для виртуального скролла */
+:host ::ng-deep .p-datatable {
+	table-layout: fixed !important;
+}
+
+:host ::ng-deep .p-datatable .p-datatable-thead > tr > th,
+:host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	word-wrap: break-word;
+}
+
+/* Специальные стили для столбца "Открыть" */
+:host ::ng-deep .p-datatable .p-datatable-thead > tr > th:nth-child(2),
+:host ::ng-deep .p-datatable .p-datatable-tbody > tr > td:nth-child(2) {
+	white-space: normal;
+	word-wrap: break-word;
+}
+
+/* Специальные стили для столбца "Название продукта" */
+:host ::ng-deep .p-datatable .p-datatable-thead > tr > th:nth-child(3),
+:host ::ng-deep .p-datatable .p-datatable-tbody > tr > td:nth-child(3) {
+	white-space: normal;
+	word-wrap: break-word;
+	line-height: 1.2;
+}
+
+/* Специальные стили для столбца "Партнер" */
+:host ::ng-deep .p-datatable .p-datatable-thead > tr > th:nth-child(4),
+:host ::ng-deep .p-datatable .p-datatable-tbody > tr > td:nth-child(4) {
+	white-space: normal;
+	word-wrap: break-word;
+}
+

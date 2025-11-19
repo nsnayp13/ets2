@@ -5,7 +5,7 @@ import { AppIcons } from '@ets/shared';
 @Component({
 	selector: 'lib-icon',
 	templateUrl: './icon.component.html',
-	styleUrls: ['./icon.component.scss'],
+	styleUrls: ['./icon.component.css'],
 	standalone: true,
 })
 export class IconComponent implements OnInit, OnChanges {

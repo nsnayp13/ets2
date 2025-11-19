@@ -4,6 +4,7 @@ import {
 	Component,
 	CUSTOM_ELEMENTS_SCHEMA,
 	OnInit,
+	inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Observable, switchMap } from 'rxjs';
@@ -44,7 +45,7 @@ import {
 		TextComponent,
 	],
 	templateUrl: './business-activity.component.html',
-	styleUrl: './business-activity.component.scss',
+	styleUrl: './business-activity.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
 	animations: [
@@ -151,10 +152,8 @@ export class BusinessActivityComponent implements OnInit, AfterViewInit {
 		header: 'Продает', // Заголовок колонки с названиями строк
 	};
 
-	constructor(
-		private businessActivityFacade: BusinessActivityFacade,
-		private lazyLoadScriptService: LazyLoadingScriptService,
-	) {}
+	private businessActivityFacade = inject(BusinessActivityFacade);
+	private lazyLoadScriptService = inject(LazyLoadingScriptService);
 
 	ngOnInit() {
 		this.businessActivityData = this.businessActivityFacade.businessActivity$;

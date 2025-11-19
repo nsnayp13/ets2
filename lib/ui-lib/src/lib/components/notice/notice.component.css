@@ -1,4 +1,5 @@
-@import "tailwindcss";
+/* colors.css подключен глобально через project.json */
+@import "tailwindcss/theme" theme(reference);
 
 :host {
 	width: 100%;
@@ -10,6 +11,7 @@
 	gap: 11px;
 	width: 100%;
 	padding: 8px 32px 8px 12px;
+	@apply rounded-md;
 	border: 1px solid;
 	position: relative;
 }
@@ -37,22 +39,18 @@
 	top: 12px;
 }
 
-.notice {
-	@apply rounded-md;
-}
-
 .error {
-	border-color: #ef4444;
-	background-color: #fee2e2;
+	border-color: var(--error-color, #dc2626);
+	background-color: var(--lite-error-color, #fee2e2);
 }
 
 .warning {
-	border-color: #f59e0b;
-	background-color: #fef3c7;
+	border-color: var(--warning-color, #f59e0b);
+	background-color: var(--lite-warning-color, #fef3c7);
 }
 
 .ok {
-	border-color: #10b981;
-	background-color: #d1fae5;
+	border-color: var(--ok-color, #10b981);
+	background-color: var(--lite-ok-color, #d1fae5);
 }
 

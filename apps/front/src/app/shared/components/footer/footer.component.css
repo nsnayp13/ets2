@@ -1,7 +1,9 @@
-@import "tailwindcss";
+@import "tailwindcss/theme" theme(reference);
 
 :host {
-	@apply mt-4 rounded-t-md;
-	background-color: #4E4E4E; /* bg-black-500 */
+	background-color: var(--color-black-500, #4E4E4E); /* bg-black-500 */
+	margin-top: 1rem; /* mt-4 */
+	border-top-left-radius: 0.375rem; /* rounded-t-md */
+	border-top-right-radius: 0.375rem; /* rounded-t-md */
 }
 

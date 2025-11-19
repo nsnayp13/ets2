@@ -1,0 +1,6 @@
+/* Глобальные стили приложения - конвертировано из SCSS */
+
+body {
+	background-color: var(--background-color, var(--background, #e0e0e0));
+}
+

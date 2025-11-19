@@ -4,7 +4,7 @@ import { NgClass } from '@angular/common';
 @Component({
 	selector: 'lib-text',
 	templateUrl: './text.component.html',
-	styleUrls: ['./text.component.scss'],
+	styleUrls: ['./text.component.css'],
 	imports: [NgClass],
 	standalone: true,
 })

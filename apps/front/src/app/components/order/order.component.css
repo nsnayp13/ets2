@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss/theme" theme(reference);
 
 .order {
 	@apply bg-white p-4 rounded-md shadow hover:shadow-md transition-all;
@@ -10,5 +10,17 @@
 
 .order-title {
 	@apply flex justify-between w-full;
+}
+
+.order-image {
+	@apply w-16 h-16 object-cover rounded-md;
+}
+
+.order-name {
+	@apply text-lg font-semibold text-gray-800;
+}
+
+.order-sum {
+	@apply font-bold;
 }
 

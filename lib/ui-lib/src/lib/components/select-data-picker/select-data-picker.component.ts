@@ -6,7 +6,7 @@ import { FormsModule } from '@angular/forms';
 	selector: 'lib-select-data-picker',
 	imports: [CommonModule, FormsModule],
 	templateUrl: './select-data-picker.component.html',
-	styleUrl: './select-data-picker.component.scss',
+	styleUrl: './select-data-picker.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SelectDataPickerComponent {

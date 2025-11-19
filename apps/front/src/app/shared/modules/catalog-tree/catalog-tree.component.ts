@@ -9,6 +9,7 @@ import {
 	ViewChild,
 	OnChanges,
 	SimpleChanges,
+	inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import type { TreeNode } from 'primeng/api';
@@ -48,7 +49,7 @@ type ProductClickPayload = { placemarkX?: number | null; placemarkY?: number | n
 		PanZoomComponent,
 	],
 	templateUrl: './catalog-tree.component.html',
-	styleUrl: './catalog-tree.component.scss',
+	styleUrl: './catalog-tree.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CatalogTreeComponent implements OnChanges {
@@ -75,7 +76,7 @@ export class CatalogTreeComponent implements OnChanges {
 		pan: { x: 0, y: 0 },
 	});
 
-	constructor(private readonly logger: LoggerService) {}
+	private readonly logger = inject(LoggerService);
 
 	zoomInView(): void {
 		this.panZoom?.zoomIn('viewCenter');

@@ -7,6 +7,7 @@ import {
 	signal,
 	computed,
 	OnChanges,
+	inject,
 } from '@angular/core';
 import { NgIf, NgClass } from '@angular/common';
 import { OfferCalculated } from '@common/back-gql/graphql';
@@ -17,7 +18,7 @@ import { OffersFacade } from '../../facades/offers.facade';
 	standalone: true,
 	imports: [NgIf, NgClass],
 	templateUrl: './type-delivery.component.html',
-	styleUrl: './type-delivery.component.scss',
+	styleUrl: './type-delivery.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TypeDeliveryComponent implements OnChanges {
@@ -46,7 +47,7 @@ export class TypeDeliveryComponent implements OnChanges {
 		return types;
 	});
 
-	constructor(private offersFacade: OffersFacade) {}
+	private offersFacade = inject(OffersFacade);
 
 	ngOnChanges() {
 		// Если товар в корзине — инициализируем из basketItem.avia, иначе по доступности

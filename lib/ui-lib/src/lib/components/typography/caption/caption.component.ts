@@ -4,7 +4,7 @@ import { NgClass } from '@angular/common';
 @Component({
 	selector: 'lib-caption',
 	templateUrl: './caption.component.html',
-	styleUrls: ['./caption.component.scss'],
+	styleUrls: ['./caption.component.css'],
 	standalone: true,
 	imports: [NgClass],
 })

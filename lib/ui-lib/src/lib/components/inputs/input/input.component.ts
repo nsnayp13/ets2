@@ -17,7 +17,7 @@ import { CaptionComponent } from '../../typography/caption/caption.component';
 	standalone: true,
 	imports: [CommonModule, IconComponent, CaptionComponent, CaptionComponent],
 	templateUrl: './input.component.html',
-	styleUrl: './input.component.scss',
+	styleUrl: './input.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InputComponent {

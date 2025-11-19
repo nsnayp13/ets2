@@ -1,0 +1,81 @@
+/* Глобальные стили для кастомного скролла */
+/* Применяются ко всем элементам с overflow-y: auto/scroll */
+
+/* Стандартный scroll */
+*::-webkit-scrollbar {
+	width: 4px; /* vertical */
+	height: 4px; /* horizontal */
+	transition: width 0.2s;
+}
+
+*::-webkit-scrollbar:hover {
+	width: 8px; /* vertical */
+	height: 8px; /* horizontal */
+}
+
+*::-webkit-scrollbar-track {
+	background: #f8fafc;
+	border-radius: 0;
+}
+
+*::-webkit-scrollbar-thumb {
+	background: #64748b;
+	border-radius: 0;
+	transition: background-color 0.2s;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+	background: #475569;
+}
+
+/* Для Firefox */
+* {
+	scrollbar-width: thin;
+	scrollbar-color: #64748b #f8fafc;
+}
+
+/* Кастомный scroll (custom-scroll.component) */
+.custom-scrollbar-track {
+	position: absolute;
+	right: 0;
+	top: 0;
+	width: 4px;
+	height: 100%;
+	background: #f8fafc;
+	border-radius: 0;
+	opacity: 1;
+	transition: width 0.2s;
+}
+
+.custom-scrollbar-track:hover,
+.custom-scrollbar-track .custom-scrollbar-thumb:hover {
+	width: 8px;
+}
+
+.custom-scrollbar-thumb {
+	position: absolute;
+	right: 0;
+	width: 100%;
+	background: #64748b;
+	border-radius: 0;
+	cursor: pointer;
+	transition: background-color 0.2s;
+}
+
+.custom-scrollbar-thumb:hover {
+	background: #475569;
+}
+
+.custom-scrollbar-thumb:active {
+	background: #334155; /* color.adjust($scroll-thumb-hover, $lightness: -10%) ≈ #475569 с -10% lightness */
+}
+
+/* Класс для скругленного скролла */
+.custom-scrollbar-rounded::-webkit-scrollbar-track {
+	border-radius: 2px;
+}
+
+.custom-scrollbar-rounded::-webkit-scrollbar-thumb {
+	border-radius: 2px;
+}
+

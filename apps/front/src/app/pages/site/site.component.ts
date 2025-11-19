@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 	selector: 'ets-site',
 	imports: [CommonModule],
 	templateUrl: './site.component.html',
-	styleUrl: './site.component.scss',
+	styleUrl: './site.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SiteComponent {}

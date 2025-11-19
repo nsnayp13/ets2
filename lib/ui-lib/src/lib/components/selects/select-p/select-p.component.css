@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss/theme" theme(reference);
 
 :host {
 	display: block;
@@ -17,6 +17,6 @@
 }
 
 .select-p-dropdown {
-	@apply text-sm;
+  @apply text-sm; /* ширина и размер шрифта */
 }
 

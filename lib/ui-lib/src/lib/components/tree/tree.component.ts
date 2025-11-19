@@ -18,7 +18,7 @@ import { PrimeTemplate } from 'primeng/api';
 	standalone: true,
 	imports: [CommonModule, Tree, PrimeTemplate],
 	templateUrl: './tree.component.html',
-	styleUrls: ['./tree.component.scss'],
+	styleUrls: ['./tree.component.css'],
 	host: { class: 'text-xs' },
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })

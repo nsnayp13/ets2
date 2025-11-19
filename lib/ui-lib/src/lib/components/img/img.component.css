@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss/theme" theme(reference);
 
 .img-container {
 	@apply overflow-hidden rounded-md;

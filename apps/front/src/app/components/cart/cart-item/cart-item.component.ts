@@ -11,7 +11,7 @@ import { CartStore } from '../../../pages/site/cart-page/store/cart.store';
 	standalone: true,
 	imports: [CommonModule, CurrencyFormatPipe],
 	templateUrl: './cart-item.component.html',
-	styleUrl: './cart-item.component.scss',
+	styleUrl: './cart-item.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CartItemComponent {

@@ -74,7 +74,9 @@ export class OrderProcessor extends WorkerHost {
 			},
 		);
 
-		const companyId = order.account?.clientAccount?.client?.company?.id;
+		const companyId = Number(
+			order.account?.clientAccount?.client?.company?.id ?? order.account?.company?.id ?? 0,
+		);
 		if (companyId === 39402) {
 			await this.order1cQueue.add(
 				ORDER_1C_JOBS.ORDER_1C_TRANSFER_CREATE,

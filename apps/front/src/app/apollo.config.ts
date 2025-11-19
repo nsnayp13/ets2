@@ -12,8 +12,8 @@ import { setContext } from '@apollo/client/link/context';
 import { AuthenticationService } from './core/services/authentication.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { Notifications } from './core/constants/notifications.constants';
-import { SessionService } from './core/services/session.service';
 import { environment } from '@environments/environment';
+import { AccountSignalStore } from './shared/signal-store/account.signal-store';
 
 // Основной Apollo клиент для NestJS GraphQL
 export function createApollo(
@@ -22,12 +22,14 @@ export function createApollo(
 ): ApolloClientOptions<NormalizedCacheObject> {
 	const authLink = setContext((operation, { headers }) => {
 		const authService = injector.get(AuthenticationService);
-		const sessionService = injector.get(SessionService);
+		const accountStore = injector.get(AccountSignalStore);
 
 		// const token = authService.getRefreshToken();
 		const token = authService.getAccessToken();
-		const session = sessionService.getSession();
-		const userId = session?.user?.id ?? null;
+
+		// Используем accountId из accountDetail для запросов к бэку
+		// accountDetail заполняется либо из profile.accountId (основной аккаунт), либо из поиска клиентов (вход под клиентом)
+		const accountId = accountStore.accountDetail()?.id ?? null;
 
 		const newHeaders = {
 			...headers,
@@ -37,8 +39,9 @@ export function createApollo(
 		// Добавляем имя GraphQL-операции для удобства дебага в DevTools
 		newHeaders['X-GraphQL-Operation'] = operation.operationName || 'Unnamed';
 
-		if (userId) {
-			newHeaders['Account-Id'] = userId;
+		// Используем accountId из accountDetail для заголовка Account-Id
+		if (accountId) {
+			newHeaders['Account-Id'] = String(accountId);
 		}
 
 		return {

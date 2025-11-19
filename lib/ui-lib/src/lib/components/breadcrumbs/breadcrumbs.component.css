@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+.breadcrumbs {
+	@apply py-3 px-4 bg-gray-900 rounded-md;
+}
+
+.breadcrumb-item {
+	@apply flex items-center text-gray-900;
+}
+
+.breadcrumb-link {
+	@apply text-blue-500 hover:underline;
+}
+
+.breadcrumb-text {
+	@apply font-semibold text-gray-500;
+}
+
+.breadcrumb-icon {
+	@apply mx-2 text-gray-100;
+}
+

@@ -13,7 +13,7 @@ import { LucideAngularModule } from 'lucide-angular';
 	selector: 'lib-modal',
 	imports: [CommonModule, LucideAngularModule],
 	templateUrl: './modal.component.html',
-	styleUrl: './modal.component.scss',
+	styleUrl: './modal.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModalComponent {

@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+.contacts-component {
+	@apply p-2 my-2 bg-gray-100 rounded-md;
+	border: 1px solid #6B6B6B; /* border-black-100 */
+}
+

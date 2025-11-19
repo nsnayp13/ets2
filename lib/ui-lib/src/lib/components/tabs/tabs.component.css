@@ -1,0 +1,155 @@
+@import "tailwindcss";
+
+.active-tab {
+	@apply text-blue-500 border-blue-100;
+}
+
+.inactive-tab {
+	@apply hover:text-gray-500 hover:border-gray-100 border-transparent;
+}
+
+.tabs-container {
+	width: 100%;
+}
+
+.tabs-header-wrapper {
+	position: relative;
+	width: 100%;
+}
+
+.tabs-header-wrapper .tabs-list-container {
+	overflow: hidden;
+	position: relative;
+	width: 100%;
+}
+
+.tabs-header-wrapper .tabs-list-container .text-sm {
+	width: 100%;
+}
+
+.tabs-header-wrapper .tabs-list-container .text-sm ul {
+	display: flex;
+	flex-wrap: nowrap;
+	width: max-content;
+	min-width: 100%;
+	white-space: nowrap;
+	margin: 0;
+	padding: 0;
+}
+
+.tabs-header-wrapper .tabs-list-container .text-sm li {
+	flex-shrink: 0;
+	white-space: nowrap;
+	list-style: none;
+}
+
+.tabs-header-wrapper .tab-nav-button {
+	position: absolute;
+	top: 3px;
+	bottom: 0;
+	width: 26px;
+	height: 26px;
+	background: rgba(77, 121, 188, 0.9);
+	border: none;
+	z-index: 10;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transition: background-color 0.2s;
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+	border-radius: 4px;
+}
+
+.tabs-header-wrapper .tab-nav-button:hover {
+	background: rgba(255, 255, 255, 1);
+}
+
+.tabs-header-wrapper .tab-nav-button.tab-nav-left {
+	left: 0;
+}
+
+.tabs-header-wrapper .tab-nav-button.tab-nav-right {
+	right: 0;
+}
+
+.tabs-header-wrapper .tab-nav-button i {
+	color: #333;
+	font-size: 14px;
+}
+
+.tab-content-wrapper {
+	position: relative;
+}
+
+.tab-content-wrapper.has-max-height {
+	overflow: hidden;
+}
+
+.tab-content-wrapper .expand-overlay {
+	position: absolute;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	z-index: 5;
+	pointer-events: none;
+}
+
+.tab-content-wrapper .expand-overlay .expand-gradient {
+	height: 80px;
+	background: linear-gradient(
+		to bottom,
+		rgba(255, 255, 255, 0),
+		rgba(255, 255, 255, 0.95)
+	);
+	margin-bottom: -40px;
+}
+
+.tab-content-wrapper .expand-overlay .expand-button {
+	pointer-events: all;
+	display: block;
+	width: 100%;
+	padding: 8px 16px;
+	background: rgba(255, 255, 255, 0.95);
+	border: none;
+	border-top: 1px solid rgba(0, 0, 0, 0.1);
+	cursor: pointer;
+	text-align: center;
+	font-size: 14px;
+	color: #4d79bc;
+	transition: background-color 0.2s;
+	margin-top: 32px;
+}
+
+.tab-content-wrapper .expand-overlay .expand-button:hover {
+	background: rgba(255, 255, 255, 1);
+}
+
+.tab-content-wrapper .expand-overlay .expand-button i {
+	font-size: 12px;
+}
+
+.tab-content-wrapper .collapse-button-wrapper {
+	margin-top: 12px;
+	text-align: center;
+}
+
+.tab-content-wrapper .collapse-button-wrapper .collapse-button {
+	padding: 8px 16px;
+	background: transparent;
+	border: 1px solid rgba(0, 0, 0, 0.1);
+	border-radius: 4px;
+	cursor: pointer;
+	font-size: 14px;
+	color: #4d79bc;
+	transition: background-color 0.2s;
+}
+
+.tab-content-wrapper .collapse-button-wrapper .collapse-button:hover {
+	background: rgba(77, 121, 188, 0.1);
+}
+
+.tab-content-wrapper .collapse-button-wrapper .collapse-button i {
+	font-size: 12px;
+}
+

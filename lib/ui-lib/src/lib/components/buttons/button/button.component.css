@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+.btn {
+	@apply font-bold px-4 py-2 rounded-md focus:outline-none focus:ring-2 transition-all duration-300;
+}
+
+.btn-sm {
+	@apply text-sm py-1 px-2;
+}
+
+.btn-md {
+	@apply text-base py-2 px-4;
+}
+
+.btn-lg {
+	@apply text-lg py-3 px-6;
+}
+
+.btn-primary {
+	@apply bg-blue-100 text-white hover:bg-blue-500 focus:ring-blue-500;
+}
+
+.btn-secondary {
+	@apply bg-gray-100 text-white hover:bg-gray-500 focus:ring-gray-500;
+}
+
+.btn-danger {
+	@apply bg-red-100 text-white hover:bg-red-500 focus:ring-red-500;
+}
+

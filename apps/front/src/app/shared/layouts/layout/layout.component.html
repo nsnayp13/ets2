@@ -14,19 +14,23 @@
 	<!-- Контент -->
 	<main class="grow container mx-auto px-4 sm:px-0 mt-16 sm:mt-[123px]">
 		<div class="carousel hidden sm:block rounded-md overflow-hidden mb-2">
-			<lib-slider
-				[items]="imageBanner"
-				[itemTemplate]="bannerTemplate"
-				[customOptions]="carouselOptionsBanner"
-			></lib-slider>
+			<!-- Резервируем место под баннер 1280x150 -->
+			<div class="w-full h-[150px] relative">
+				<lib-slider
+					[items]="imageBanner"
+					[itemTemplate]="bannerTemplate"
+					[customOptions]="carouselOptionsBanner"
+					class="absolute inset-0"
+				></lib-slider>
 
-			<ng-template #bannerTemplate let-img>
-				<img
-					[src]="img.src"
-					[alt]="img.alt || 'Image'"
-					class="w-full sm:w-3/4 md:w-1/2 lg:w-1/3 xl:w-1/4 mx-auto h-self min-h-[150px] rounded-md"
-				/>
-			</ng-template>
+				<ng-template #bannerTemplate let-img>
+					<img
+						[src]="img.src"
+						[alt]="img.alt || 'Image'"
+						class="w-full h-full object-contain rounded-md"
+					/>
+				</ng-template>
+			</div>
 		</div>
 
 		<div class="animate-fade-in">

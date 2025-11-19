@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+.grid-cols-3 {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.grid-cols-4 {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.grid-cols-5 {
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.div-table {
+	@apply w-full overflow-auto border rounded-md shadow-md;
+	/* scrollbar стили применяются через класс scrollbar-thin ниже в этом файле */
+}
+

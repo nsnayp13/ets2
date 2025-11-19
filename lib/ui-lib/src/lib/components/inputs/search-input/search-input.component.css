@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+.input-container {
+	@apply relative w-full mt-2;
+}
+
+input {
+	@apply block w-full border rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 transition;
+}
+
+.sm {
+	@apply p-1 text-sm;
+}
+
+.md {
+	@apply p-2 text-base;
+}
+
+.lg {
+	@apply p-3 text-lg;
+}
+
+.error {
+	@apply border-red-500 focus:ring-red-500 focus:border-red-500;
+}
+
+.search-result {
+	@apply absolute left-0 w-full bg-white border border-gray-300 rounded-md mt-1 shadow-lg z-10;
+}
+
+.search-result-item {
+	@apply block px-4 py-2 text-gray-500 cursor-pointer hover:bg-gray-100;
+}
+
+.separator {
+	@apply h-px bg-gray-100;
+}
+
+.error-text {
+	@apply text-red-500 text-xs mt-1;
+}
+

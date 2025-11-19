@@ -18,18 +18,16 @@ export class AuthSessionService {
 
 	public notificationToastService = inject(NotificationToastService);
 
-	loginAsUser(id: string, email: string, name: string | undefined): void {
-		if (this.sessionExistsByEmail(email)) {
-			this.notificationToastService.addToast(
-				`Сессия с пользователем ${email} уже существует`,
-				'warning',
-			);
-			return;
-		}
-
+	loginAsUser(id: string, email: string, name: string | undefined): string | null {
+		// Всегда создаем новую сессию при выборе клиента (даже если сессия уже существует)
+		// Это позволяет менять sid при каждом выборе клиента
 		const sid = this.createSession({ id, email, name });
-		location.hash = `sid=${sid}`;
+		// Устанавливаем sid в URL - это единственный способ установки sid (только при явном выборе клиента)
+		if (typeof window !== 'undefined') {
+			window.location.hash = `sid=${sid}`;
+		}
 		this.notificationToastService.addToast(`Запущенна сессия с пользователем ${email}`, 'ok');
+		return sid;
 	}
 
 	private createSession(user: SessionUser, clearAll = false): string {
@@ -50,7 +48,12 @@ export class AuthSessionService {
 		//Очищаем все старые сессии
 		Object.keys(localStorage)
 			.filter(key => key.startsWith('session_'))
-			.forEach(key => localStorage.removeItem(key));
+			.forEach(key => {
+				localStorage.removeItem(key);
+				// Удаляем также связанные accountDetail
+				const sid = key.replace('session_', '');
+				localStorage.removeItem(`accountDetail_${sid}`);
+			});
 	}
 
 	private sessionExistsByEmail(email: string): boolean {

@@ -6,7 +6,7 @@ import { LucideAngularModule } from 'lucide-angular';
 	selector: 'lib-sidebar',
 	imports: [CommonModule, LucideAngularModule],
 	templateUrl: './sidebar.component.html',
-	styleUrl: './sidebar.component.scss',
+	styleUrl: './sidebar.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SidebarComponent {

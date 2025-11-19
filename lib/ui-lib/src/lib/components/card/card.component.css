@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+:host {
+	@apply flex border border-gray-500;
+}
+

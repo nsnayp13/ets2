@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
 import { AsyncPipe, NgIf } from '@angular/common';
 import { Apollo } from 'apollo-angular';
@@ -38,10 +38,10 @@ import { Select } from 'primeng/select';
 		Select,
 	],
 	templateUrl: './offer-request.component.html',
-	styleUrl: './offer-request.component.scss',
+	styleUrl: './offer-request.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
 export class OfferRequestComponent {
-	constructor(private apollo: Apollo) {}
+	private apollo = inject(Apollo);
 }

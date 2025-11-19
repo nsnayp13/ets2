@@ -17,7 +17,7 @@ import { SliderComponent } from '@ui/components/sliders/slider/slider.component'
 		SliderComponent,
 	],
 	templateUrl: './provider.component.html',
-	styleUrl: './provider.component.scss',
+	styleUrl: './provider.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProviderComponent {}

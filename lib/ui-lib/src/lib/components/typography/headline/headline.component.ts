@@ -12,7 +12,7 @@ import { trigger, transition, style, animate, state } from '@angular/animations'
 	selector: 'lib-headline',
 	imports: [CommonModule],
 	templateUrl: './headline.component.html',
-	styleUrl: './headline.component.scss',
+	styleUrl: './headline.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 	animations: [

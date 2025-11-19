@@ -53,7 +53,7 @@ import { CatalogTreeComponent } from '../../../shared/modules/catalog-tree/catal
 		CatalogTreeComponent,
 	],
 	templateUrl: './offers-page.component.html',
-	styleUrl: './offers-page.component.scss',
+	styleUrl: './offers-page.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })

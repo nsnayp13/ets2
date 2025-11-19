@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardComponent } from '@ui/components/card/card.component';
 import { TagComponent } from '@ui/components/tag/tag.component';
@@ -19,13 +19,12 @@ import { Brand } from './brands.service';
 		SwiperComponent,
 	],
 	templateUrl: './brands.component.html',
-	styleUrl: './brands.component.scss',
+	styleUrl: './brands.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BrandsComponent implements OnInit {
 	brands: Brand[] = [];
-
-	constructor(private route: ActivatedRoute) {}
+	private route = inject(ActivatedRoute);
 
 	ngOnInit() {
 		this.brands = this.route.snapshot.data['brands'];

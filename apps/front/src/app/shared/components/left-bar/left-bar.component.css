@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+.offers-left-panel {
+	@apply w-full;
+}
+
+.left-bar-content {
+	@apply w-full;
+}
+
+@media (max-width: 1023px) {
+	.left-bar-content {
+		animation: fadeIn 0.3s ease-out;
+	}
+}
+
+@keyframes fadeIn {
+	0% { opacity: 0; transform: translateY(5px); }
+	100% { opacity: 1; transform: translateY(0); }
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+	@apply w-2;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+	@apply bg-gray-100 rounded-full;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+	@apply bg-blue-500 rounded-full;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+	@apply bg-blue-600;
+}
+
+.hover\:bg-gray-50:hover {
+	background-color: #f9fafb;
+}
+
+@media (min-width: 1024px) {
+	.offers-left-panel {
+		width: 20rem;
+		flex-shrink: 0;
+	}
+}
+

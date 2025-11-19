@@ -6,7 +6,7 @@ import { LucideAngularModule } from 'lucide-angular';
 	selector: 'lib-tooltip',
 	imports: [CommonModule, LucideAngularModule],
 	templateUrl: './tooltip.component.html',
-	styleUrl: './tooltip.component.scss',
+	styleUrl: './tooltip.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TooltipComponent {

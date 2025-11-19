@@ -31,7 +31,7 @@ type Any = any;
 @Component({
 	selector: 'ets-dx-data-grid-extended',
 	templateUrl: './dx-data-grid-extended.component.html',
-	styleUrls: ['./dx-data-grid-extended.component.scss'],
+	styleUrls: ['./dx-data-grid-extended.component.css'],
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	imports: [
@@ -57,8 +57,9 @@ export class DxDataGridExtendedComponent implements OnInit {
 	private stateService = inject(TableStateService);
 	private dxInstance: Any = null;
 	private customTemplateViewRef: Any = null;
+	private injector = inject(Injector);
 
-	constructor(private injector: Injector) {
+	constructor() {
 		// Эмитим событие при изменении selectedDates
 		effect(() => {
 			const dates = this.selectedDates();

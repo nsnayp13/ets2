@@ -10,7 +10,7 @@ import { HeadlineComponent } from '@ui/components/typography/headline/headline.c
 	imports: [CommonModule, ContactsTabsComponent, HeadlineComponent],
 	providers: [ContactsUseCase],
 	templateUrl: './contacts.component.html',
-	styleUrls: ['./contacts.component.scss'],
+	styleUrls: ['./contacts.component.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })

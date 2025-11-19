@@ -67,7 +67,6 @@ import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { HttpLink } from 'apollo-angular/http';
 import { NGX_ECHARTS_CONFIG } from 'ngx-echarts';
 import { AuthenticationService } from './core/services/authentication.service';
-import { LocalStorageSyncService } from './core/services/local-storage-sync.service';
 import { ApolloClient } from '@apollo/client/core';
 
 const maskConfig: Partial<IConfig> = {
@@ -87,9 +86,10 @@ export const appConfig: ApplicationConfig = {
 		{
 			provide: APP_INITIALIZER,
 			useFactory: (authService: AuthenticationService) => () => {
-				authService.init();
+				// Только инициализируем сервис, восстановление авторизации происходит в AppComponent
+				return authService.init();
 			},
-			deps: [AuthenticationService, LocalStorageSyncService],
+			deps: [AuthenticationService],
 			multi: true,
 		},
 		{ provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },

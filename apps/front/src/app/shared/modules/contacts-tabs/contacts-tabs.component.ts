@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	Input,
+	OnDestroy,
+	OnInit,
+	inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TabsComponent } from '@ui/components/tabs/tabs.component';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -45,7 +52,7 @@ interface CarouselOptions {
 		ImgComponent,
 	],
 	templateUrl: './contacts-tabs.component.html',
-	styleUrl: './contacts-tabs.component.scss',
+	styleUrl: './contacts-tabs.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContactsTabsComponent implements OnInit, OnDestroy {
@@ -69,15 +76,14 @@ export class ContactsTabsComponent implements OnInit, OnDestroy {
 			'600': { items: 3, autoWidth: false },
 		},
 	};
+	public globalService = inject(GlobalService);
 	public userUrlImg: string = this.globalService.userImg;
 
 	private usersByDepartment: Record<number, UserOutput[]> = {};
+	private sanitizer = inject(DomSanitizer);
+	private apollo = inject(Apollo);
 
-	constructor(
-		public globalService: GlobalService,
-		private sanitizer: DomSanitizer,
-		private apollo: Apollo,
-	) {
+	constructor() {
 		this.checkScreenSize();
 	}
 

@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+.order {
+	@apply bg-white p-4 rounded-md shadow hover:shadow-md transition-all;
+}
+
+.order-info {
+	@apply flex flex-row justify-between gap-4;
+}
+
+.order-title {
+	@apply flex justify-between w-full;
+}
+

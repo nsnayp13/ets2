@@ -42,11 +42,15 @@ import { Client, ClientWithId, LoggedIn } from '../../interfaces/client-localsto
 import { Theme } from '../../enums/theme.enum';
 import { map, take } from 'rxjs/operators';
 import { AuthenticationService } from '../../../core/services/authentication.service';
+import { computed } from '@angular/core';
 import { LoggerService } from '../../../core/services/logger.service';
 import { BasketSignalStore } from '../../../shared/signal-store/basket.signal-store';
 import { CartPageFacade } from '../../../pages/site/cart-page/cart-page.facade';
 import { OffersStore } from '../../signal-store/offers.signal-store';
 import { PrimarySessionFacade } from '../../../core/facades/primary-session.facade';
+import { UserSignalStore } from '../../signal-store/user.signal-store';
+import { AccountSignalStore } from '../../signal-store/account.signal-store';
+import { HashRoutingService } from '../../../core/services/hash-routing-service.service';
 
 @Component({
 	selector: 'ets-header',
@@ -72,7 +76,7 @@ import { PrimarySessionFacade } from '../../../core/facades/primary-session.faca
 		AsyncPipe,
 	],
 	templateUrl: './header.component.html',
-	styleUrl: './header.component.scss',
+	styleUrl: './header.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 	animations: [
@@ -110,7 +114,6 @@ export class HeaderComponent implements OnInit {
 
 	// Временно
 	email = '';
-	session = this.sessionService.getSession;
 
 	isMenuOpen = false; // Управление состоянием бургер-меню
 	isScrolled = false;
@@ -124,32 +127,77 @@ export class HeaderComponent implements OnInit {
 	headerFacade = inject(HeaderFacade);
 	authSessionService = inject(AuthSessionService);
 	primarySessionFacade = inject(PrimarySessionFacade);
+	userStore = inject(UserSignalStore);
+	accountStore = inject(AccountSignalStore);
+	hashRoutingService = inject(HashRoutingService);
 
-	get price() {
-		return this.basketSignalStore.sum();
+	// Используем прямой доступ к signal для session (после инициализации sessionService)
+	get session() {
+		return this.sessionService.sessionSignal;
 	}
 
-	get totalCartQuantity() {
-		// Используем количество товаров из корзины (offers.length)
-		return this.cartPageFacade.offers().length;
-	}
+	// Используем signals вместо геттеров для OnPush стратегии
+	price = computed(() => this.basketSignalStore.sum());
+	totalCartQuantity = computed(() => this.cartPageFacade.offers().length);
 
-	userEmail$ = this.localStorageSyncService.userEmail;
+	// Используем user из store вместо localStorage
+	userEmail = computed(() => this.userStore.user()?.email ?? null);
+
+	// Роль пользователя из store
+	userRole = computed(() => this.userStore.user()?.role ?? null);
+
+	// accountId из accountDetail (используется для запросов к бэку)
+	currentAccountId = computed(() => this.accountStore.accountDetail()?.id ?? null);
+
+	// Проверка авторизации - проверяем stores напрямую
+	isAuthenticated = computed(() => {
+		const user = this.userStore.user();
+		return !!user && !!user.id;
+	});
+
+	// Проверка нужно ли показывать кнопку "Войти под собой"
+	// Показываем если есть sid в URL (менеджер вошел под клиентом) - те же условия что и для установки темы purple
+	shouldShowLoginAsSelf = computed(() => {
+		// Проверяем наличие sid в URL через fragmentValue (отслеживается через route.fragment)
+		// или напрямую через window.location.hash если fragmentValue еще не установлен
+		const hasSidInUrl =
+			this.fragmentValue?.includes('sid=') ||
+			(typeof window !== 'undefined' && window.location.hash.includes('sid='));
+
+		// Получаем user из store
+		const user = this.userStore.user();
+		// Используем user.accountId если есть, иначе user.id (для обратной совместимости)
+		const userAccountId = user?.accountId ?? user?.id ?? null;
+
+		// Получаем accountDetail.id (может отличаться от user.accountId если менеджер вошел под клиентом)
+		const accountDetailId = this.accountStore.accountDetail()?.id ?? null;
+
+		// Показываем только для менеджеров и если есть sid в URL (те же условия что и для установки темы purple)
+		// Дополнительно проверяем что accountDetail.id отличается от user.accountId
+		// Это гарантирует, что менеджер действительно вошел под клиентом
+		return (
+			this.userRole() === 'MANAGER' &&
+			hasSidInUrl &&
+			accountDetailId !== null &&
+			userAccountId !== null &&
+			accountDetailId !== userAccountId
+		);
+	});
 
 	fragmentValue?: string | undefined | null; // Для авторизации под разными аккаунтами
 
 	public selectedAccountDetail: AccountDetail | null = null;
 
-	constructor(
-		private localStorage: LocalStorageService,
-		private router: Router,
-		private route: ActivatedRoute,
-		private authSession: AuthSessionService,
-		private sessionService: SessionService,
-		private authService: AuthenticationService,
-		private zone: NgZone,
-		private logger: LoggerService,
-	) {
+	private localStorage = inject(LocalStorageService);
+	private router = inject(Router);
+	private route = inject(ActivatedRoute);
+	private authSession = inject(AuthSessionService);
+	private sessionService = inject(SessionService);
+	private authService = inject(AuthenticationService);
+	private zone = inject(NgZone);
+	private logger = inject(LoggerService);
+
+	constructor() {
 		// Создаем эффект для отслеживания смены пользователя в сессии
 		// effect(() => {
 		// 	const session = this.sessionService.getSession(); // не используеться
@@ -167,9 +215,12 @@ export class HeaderComponent implements OnInit {
 			this.lastlogedIn$.next(this.clientStorage.logged_in);
 		}
 
-		this.route.fragment.subscribe(fragment => {
-			this.fragmentValue = fragment;
-		});
+		// Подписка на fragment только на клиенте, чтобы избежать ререндера при SSR
+		if (typeof window !== 'undefined') {
+			this.route.fragment.subscribe(fragment => {
+				this.fragmentValue = fragment;
+			});
+		}
 	}
 
 	toggleMenu() {
@@ -198,7 +249,7 @@ export class HeaderComponent implements OnInit {
 		this.isPopupOpen = !this.isPopupOpen;
 	}
 
-	menuItemsPopup = [
+	menuItemsPopup: Array<{ url: string; label: string; icon: string; role?: string }> = [
 		{ url: '/orders', label: 'Мои заказы', icon: 'file-text' },
 		{ url: '/cart', label: 'Мои корзины', icon: 'shopping-cart' },
 		{ url: '/contacts', label: 'Контакты', icon: 'contact' },
@@ -206,29 +257,34 @@ export class HeaderComponent implements OnInit {
 		{ url: '/api', label: 'API', icon: 'file-text' },
 		{ url: '/loyalty', label: 'Бонусная программа', icon: 'gift' },
 		{ url: '/create-cabinet', label: 'Создать клиента', icon: 'file-user' },
-		{ url: '/admin', label: 'Админ панель', icon: 'sliders-horizontal' },
-		{ url: '/new-amdin-panel', label: 'Новая админка (версия для теста)', icon: 'monitor-cog' },
+		{ url: '/admin', label: 'Админ панель', icon: 'sliders-horizontal', role: 'MANAGER' },
+		{
+			url: '/new-amdin-panel',
+			label: 'Новая админка (версия для теста)',
+			icon: 'monitor-cog',
+			role: 'MANAGER',
+		},
 		{ url: '/sale', label: 'Модель продаж', icon: 'chart-no-axes-combined' },
 		{ url: '/woki', label: 'База Знаний', icon: 'book-text' },
 		{ url: '/task', label: 'Задачи', icon: 'list-todo' },
 	];
 
-	markup = [
-		{ value: '0', label: '0' },
-		{ value: '10', label: '+ 10%' },
-		{ value: '20', label: '20%' },
-	];
-	selectedMarkup: { value: string; label: string } | null = null;
+	// Фильтрованные элементы меню в зависимости от роли
+	filteredMenuItemsPopup = computed(() => {
+		const role = this.userRole();
+		return this.menuItemsPopup.filter(item => {
+			// Если у элемента нет поля role - показываем всем авторизованным
+			if (!item.role) return true;
+			// Если есть role - показываем только если роль совпадает
+			return role === item.role;
+		});
+	});
 
 	clients = [
 		{ value: 'active', label: 'Активный' },
 		{ value: 'pending', label: 'Ожидание' },
 		{ value: 'closed', label: 'Закрыт' },
 	];
-
-	onMarkupChange(_event: string): void {
-		// TODO: Implement markup change handling if needed
-	}
 
 	categories = [
 		{ id: 1, name: 'Технический Центр ИНФОРКОМ ООО' },
@@ -350,63 +406,94 @@ export class HeaderComponent implements OnInit {
 		item: LoggedIn | { id: string | number; email: string; name?: string; clientname?: string },
 	) {
 		const clientWithId = this.convertToClientWithId(item);
+		const clientId = Number(clientWithId.id);
 
-		this.storeProfile.getProfile().subscribe(value => {
-			const clientStorage: Client | null = this.localStorage.getItem('client');
+		// Получаем accountDetail по id клиента
+		this.storeProfile.getAccountDetailByUserId(clientId).subscribe({
+			next: accountDetail => {
+				if (!accountDetail) {
+					this.logger.error('Не удалось получить accountDetail для клиента', clientId);
+					this.notificationToastService.addToast(
+						'Не удалось получить данные клиента',
+						'error',
+					);
+					return;
+				}
 
-			const loggedIn = clientStorage?.logged_in ?? [];
+				// Перезаписываем accountDetail в store
+				this.accountStore.setAccountDetail(accountDetail);
+				this.selectedAccountDetail = accountDetail;
 
-			if (value.data.profile.accountId) {
-				const client: Client = {
-					accountId: value.data.profile.accountId,
-					componentRights: value.data.profile.componentRights,
-					email: value.data.profile.email,
-					role: value.data.profile.role,
-					logged_in: [
-						...(loggedIn ?? []).filter(
-							(entry: LoggedIn) => entry.id !== clientWithId.id,
-						),
-						{
-							id: clientWithId.id,
-							email: clientWithId.email,
-							name: clientWithId.name,
-							clientName: clientWithId.clientName,
-						},
-					],
-					logged_in_as: {
-						id: clientWithId.id,
-						email: clientWithId.email,
-					},
-				};
-
-				this.localStorage.setItem('client', client);
-
-				// Возникает ошибка на сервере с получение продукта
-				this.authSession.loginAsUser(
+				// Устанавливаем sid для входа под клиентом
+				const sid = this.authSession.loginAsUser(
 					clientWithId.id,
 					clientWithId.email,
 					clientWithId.name,
 				);
 
-				this.localStorageSyncService.updateUserEmail(clientWithId.email);
-				this.localStorageSyncService.userEmail();
+				// Сохраняем accountDetail в localStorage для восстановления при наличии sid
+				if (sid) {
+					this.localStorage.setItem(
+						`accountDetail_${sid}`,
+						JSON.stringify(accountDetail),
+					);
+				}
 
-				this.localStorageSyncService.setTheme(Theme.purple);
-				this.localStorageSyncService.setUserRole(value.data.profile.role);
+				// Обновляем историю последних выбранных клиентов (максимум 5)
+				const clientStorage: Client | null = this.localStorage.getItem('client');
+				const loggedIn = clientStorage?.logged_in ?? [];
+				// Удаляем текущего клиента из списка если он там есть, затем добавляем в начало
+				const filteredLoggedIn = loggedIn.filter(
+					(entry: LoggedIn) => entry.id !== clientWithId.id,
+				);
+				const newEntry: LoggedIn = {
+					id: clientWithId.id,
+					email: clientWithId.email,
+					name: clientWithId.name,
+					clientName: clientWithId.clientName,
+				};
+				// Добавляем новый элемент в начало и ограничиваем до 5 элементов
+				const updatedLoggedIn = [newEntry, ...filteredLoggedIn].slice(0, 5);
 
-				this.lastlogedIn$.next(client.logged_in ?? []);
-			}
-		});
+				if (clientStorage) {
+					const updatedClient: Client = {
+						...clientStorage,
+						logged_in: updatedLoggedIn,
+						logged_in_as: {
+							id: clientWithId.id,
+							email: clientWithId.email,
+						},
+					};
+					this.localStorage.setItem('client', updatedClient);
+					this.lastlogedIn$.next(updatedLoggedIn);
+				} else {
+					// Если clientStorage не существует, создаем новый объект
+					const newClient: Client = {
+						accountId: undefined,
+						email: '',
+						role: undefined,
+						logged_in: updatedLoggedIn,
+						logged_in_as: {
+							id: clientWithId.id,
+							email: clientWithId.email,
+						},
+					};
+					this.localStorage.setItem('client', newClient);
+					this.lastlogedIn$.next(updatedLoggedIn);
+				}
 
-		// Получение данных для клиента из AccountDetail
-		// Поправить ошибку на сервере
-		// Сделать через сигнал + store и обновить данные
-		this.storeProfile.getAccountDetailByUserId(clientWithId.id).subscribe(detail => {
-			if (detail) {
-				this.selectedAccountDetail = detail;
-			} else {
-				this.selectedAccountDetail = null;
-			}
+				this.notificationToastService.addToast(
+					`Вход выполнен под клиентом ${clientWithId.clientName || clientWithId.email}`,
+					'ok',
+				);
+			},
+			error: error => {
+				this.logger.error('Ошибка при получении accountDetail', error);
+				this.notificationToastService.addToast(
+					'Ошибка при получении данных клиента',
+					'error',
+				);
+			},
 		});
 
 		// Ждем обновления контекста пользователя, затем выполняем поиск
@@ -426,6 +513,79 @@ export class HeaderComponent implements OnInit {
 		setTimeout(checkUserContext, 100);
 
 		this.isPopupOpen = false;
+	}
+
+	/**
+	 * Вход под собой (возврат к основной сессии менеджера).
+	 * Восстанавливает accountDetail по user.accountId без запроса profile.
+	 */
+	loginAsSelf(): void {
+		// Получаем accountId из user store (user.accountId или user.id)
+		const user = this.userStore.user();
+		const userAccountId = user?.accountId ?? user?.id ?? null;
+
+		if (!userAccountId) {
+			this.logger.error('Не удалось получить accountId для входа под собой');
+			this.notificationToastService.addToast(
+				'Не удалось получить данные пользователя',
+				'error',
+			);
+			return;
+		}
+
+		// Получаем accountDetail по user.accountId (без запроса profile)
+		this.storeProfile.getAccountDetailByUserId(userAccountId).subscribe({
+			next: accountDetail => {
+				if (!accountDetail) {
+					this.logger.error('Не удалось получить accountDetail для менеджера');
+					this.notificationToastService.addToast(
+						'Не удалось получить данные аккаунта',
+						'error',
+					);
+					return;
+				}
+
+				// Перезаписываем accountDetail в store
+				this.accountStore.setAccountDetail(accountDetail);
+				this.selectedAccountDetail = accountDetail;
+
+				// Убираем sid из URL (возврат к основной сессии)
+				if (typeof window !== 'undefined' && window.location.hash.includes('sid=')) {
+					const newHash = window.location.hash
+						.replace(/sid=[^&]+&?/, '')
+						.replace(/^#&/, '#')
+						.replace(/&$/, '');
+					window.location.hash = newHash === '#' ? '' : newHash;
+				}
+
+				// Очищаем logged_in_as из clientStorage, чтобы HashRoutingService не добавлял sid обратно
+				const clientStorage: Client | null = this.localStorage.getItem('client');
+				if (clientStorage) {
+					delete clientStorage.logged_in_as;
+					this.localStorage.setItem('client', clientStorage);
+				}
+
+				// Очищаем сохраненный sid в HashRoutingService, чтобы он не восстанавливался при навигации
+				this.hashRoutingService.clearPreservedSid();
+
+				// Восстанавливаем базовую тему (убираем purple индикатор)
+				this.localStorageSyncService.setTheme(Theme.base);
+
+				// Перезагружаем сессию из hash (или primary session)
+				this.sessionService.loadSessionFromHash();
+				this.primarySessionFacade.restorePrimarySessionSilently();
+
+				this.isPopupOpen = false;
+				this.notificationToastService.addToast('Вход выполнен под собой', 'ok');
+			},
+			error: error => {
+				this.logger.error('Ошибка при получении accountDetail для менеджера', error);
+				this.notificationToastService.addToast(
+					'Ошибка при получении данных аккаунта',
+					'error',
+				);
+			},
+		});
 	}
 
 	onSelectMenuItem(_event: MouseEvent) {
@@ -454,14 +614,17 @@ export class HeaderComponent implements OnInit {
 			}
 
 			// Восстанавливаем email основного пользователя в UI и сбрасываем тему
-			this.localStorageSyncService.syncUserEmailFromStorage();
-			const user = this.localStorage.getItem('user') as { id: string; email: string } | null;
-			if (!user) {
-				this.logger.error('Основной пользователь не найден в localStorage');
-				this.notificationToastService.addToast(
-					'Основной пользователь не найден в localStorage',
-					'error',
-				);
+			// Email теперь берется из UserSignalStore через computed signal в LocalStorageSyncService
+			// Проверяем наличие пользователя в store или localStorage (для случая с sid)
+			const userFromStore = this.userStore.user();
+			const userFromStorage = this.localStorage.getItem('user') as {
+				id: string;
+				email: string;
+			} | null;
+
+			if (!userFromStore && !userFromStorage) {
+				this.logger.error('Основной пользователь не найден');
+				this.notificationToastService.addToast('Основной пользователь не найден', 'error');
 			}
 			this.localStorageSyncService.setTheme(Theme.base);
 

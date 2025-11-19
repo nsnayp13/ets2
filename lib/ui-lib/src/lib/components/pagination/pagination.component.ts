@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 	selector: 'lib-pagination',
 	imports: [CommonModule],
 	templateUrl: './pagination.component.html',
-	styleUrl: './pagination.component.scss',
+	styleUrl: './pagination.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PaginationComponent {

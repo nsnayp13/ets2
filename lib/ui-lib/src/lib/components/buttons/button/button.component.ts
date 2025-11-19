@@ -6,7 +6,7 @@ import { CommonModule } from '@angular/common';
 	standalone: true,
 	imports: [CommonModule],
 	templateUrl: './button.component.html',
-	styleUrl: './button.component.scss',
+	styleUrl: './button.component.css',
 })
 export class ButtonComponent {
 	@Input() size: 'sm' | 'md' | 'lg' = 'md';

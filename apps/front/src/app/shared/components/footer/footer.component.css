@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+:host {
+	@apply mt-4 rounded-t-md;
+	background-color: #4E4E4E; /* bg-black-500 */
+}
+

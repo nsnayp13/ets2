@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+.delivery-item {
+	@apply flex flex-col justify-between md:flex-row items-center md:items-start rounded-md border-b py-2;
+}
+
+.delivery-item:last-child {
+	@apply border-none;
+}
+

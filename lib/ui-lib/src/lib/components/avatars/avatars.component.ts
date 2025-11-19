@@ -11,7 +11,7 @@ interface Avatar {
 	selector: 'lib-avatars',
 	imports: [CommonModule],
 	templateUrl: './avatars.component.html',
-	styleUrl: './avatars.component.scss',
+	styleUrl: './avatars.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AvatarsComponent {

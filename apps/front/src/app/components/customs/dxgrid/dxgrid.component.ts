@@ -10,7 +10,7 @@ import { CommonModule } from '@angular/common';
 	imports: [CommonModule],
 	providers: [DxgridStore, DxgridFacade, DxgridUseCase],
 	templateUrl: './dxgrid.component.html',
-	styleUrls: ['./dxgrid.component.scss'],
+	styleUrls: ['./dxgrid.component.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })

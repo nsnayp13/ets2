@@ -6,7 +6,7 @@ import { LucideAngularModule } from 'lucide-angular';
 	selector: 'lib-accordion',
 	imports: [CommonModule, LucideAngularModule],
 	templateUrl: './accordion.component.html',
-	styleUrl: './accordion.component.scss',
+	styleUrl: './accordion.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccordionComponent {

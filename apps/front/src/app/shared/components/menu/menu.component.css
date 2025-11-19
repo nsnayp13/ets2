@@ -1,5 +1,7 @@
+@import "tailwindcss";
+
 .active {
-	/* применяем класс menu-active из apply.css */
+	@apply underline;
 }
 
 .menu-item {

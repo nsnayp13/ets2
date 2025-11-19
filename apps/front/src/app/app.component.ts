@@ -1,13 +1,5 @@
-import { Component, signal } from '@angular/core';
-import {
-	NavigationCancel,
-	NavigationEnd,
-	NavigationError,
-	RouteConfigLoadEnd,
-	RouteConfigLoadStart,
-	Router,
-	RouterModule,
-} from '@angular/router';
+import { Component, signal, PLATFORM_ID, inject } from '@angular/core';
+import { Router, RouterModule } from '@angular/router';
 import { NotificationToastComponent } from '@ui/components/notification-toast/notification-toast.component';
 import { SearchPopupComponent } from '@ui/components/search-popup/search-popup.component';
 import { SessionService } from './core/services/session.service';
@@ -15,6 +7,7 @@ import { HashRoutingService } from './core/services/hash-routing-service.service
 import { PreloadComponent } from './shared/components/preload/preload.component';
 import { NgIf } from '@angular/common';
 import { PrimarySessionFacade } from './core/facades/primary-session.facade';
+import { AuthenticationService } from './core/services/authentication.service';
 
 @Component({
 	standalone: true,
@@ -33,33 +26,58 @@ export class AppComponent {
 	title = 'front';
 
 	loading = signal(false);
+	private isHydrating = true;
 
-	constructor(
-		private router: Router,
-		session: SessionService,
+	private router = inject(Router);
+	private session = inject(SessionService);
+	private hashRoutingService = inject(HashRoutingService);
+	private primarySessionFacade = inject(PrimarySessionFacade);
+	private authService = inject(AuthenticationService);
+	private platformId = inject(PLATFORM_ID);
 
-		hashRoutingService: HashRoutingService, // чтобы работал hash
-		private primarySessionFacade: PrimarySessionFacade,
-	) {
-		this.router.events.subscribe(event => {
-			if (event instanceof RouteConfigLoadStart) {
-				this.loading.set(true);
-			} else if (
-				event instanceof RouteConfigLoadEnd ||
-				event instanceof NavigationEnd ||
-				event instanceof NavigationError ||
-				event instanceof NavigationCancel
-			) {
-				this.loading.set(false);
-			}
-		});
+	constructor() {
+		// После первой навигации считаем гидратацию завершенной
+		// this.router.events.subscribe(event => {
+		// 	if (event instanceof NavigationEnd && this.isHydrating) {
+		// 		// Первая навигация после SSR - гидратация завершена
+		// 		setTimeout(() => {
+		// 			this.isHydrating = false;
+		// 		}, 100);
+		// 	}
+
+		// 	if (event instanceof RouteConfigLoadStart) {
+		// 		// Игнорируем события lazy loading во время гидратации
+		// 		if (!this.isHydrating && isPlatformBrowser(this.platformId)) {
+		// 			this.loading.set(true);
+		// 		}
+		// 	} else if (
+		// 		event instanceof RouteConfigLoadEnd ||
+		// 		event instanceof NavigationEnd ||
+		// 		event instanceof NavigationError ||
+		// 		event instanceof NavigationCancel
+		// 	) {
+		// 		this.loading.set(false);
+		// 	}
+		// });
 
 		if (typeof window !== 'undefined') {
-			session.loadSessionFromHash();
-			window.addEventListener('hashchange', () => session.loadSessionFromHash());
+			this.session.loadSessionFromHash();
+			window.addEventListener('hashchange', () => {
+				this.session.loadSessionFromHash();
+			});
 
-			// Тихо восстанавливаем primary-session, если нет активной другой сессии в hash
-			this.primarySessionFacade.restorePrimarySessionSilently();
+			// Восстанавливаем авторизацию если есть ключи (accessToken)
+			// restoreAuth() всегда вызывает getProfile если есть токен
+			// и восстанавливает accountDetail из localStorage если есть sid
+			this.authService.restoreAuth().then(() => {
+				// Восстанавливаем primary-session ТОЛЬКО если sid уже есть в URL
+				// Если sid нет - не восстанавливаем автоматически (только при явном выборе клиента)
+				if (window.location.hash.includes('sid=')) {
+					// Если sid есть в URL - восстанавливаем сессию тихо (без изменения URL)
+					this.primarySessionFacade.restorePrimarySessionSilently();
+				}
+				// Если sid нет - ничего не делаем, пользователь работает под основной сессией
+			});
 		}
 	}
 }

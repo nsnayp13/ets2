@@ -1,28 +1,26 @@
-<!-- Основное вертикальное меню (Desktop) -->
-
-<nav class="space-x-4 md:flex hidden md:space-x-4">
-	<div *ngFor="let item of menuItems" class="relative group">
-		<a
-			[routerLink]="item.link || '#'"
-			routerLinkActive="active"
-			[routerLinkActiveOptions]="{ exact: true }"
-			class="py-0 text-black-500 font-medium hover:text-blue-500"
-		>
-			{{ item.label }}
-		</a>
+<!-- Основное горизонтальное меню (Desktop) -->
+<nav class="hidden md:flex flex-row items-center gap-4">
+	<a
+		*ngFor="let item of menuItems"
+		[routerLink]="item.link || '#'"
+		routerLinkActive="active"
+		[routerLinkActiveOptions]="{ exact: true }"
+		class="relative group py-2 px-2 text-black-500 font-medium hover:text-blue-500 transition-colors whitespace-nowrap"
+	>
+		{{ item.label }}
 		<div
 			*ngIf="item.submenu"
-			class="absolute left-0 top-full mt-2 bg-white shadow-lg rounded-md w-48 overflow-hidden"
+			class="absolute left-0 top-full mt-2 bg-white shadow-lg rounded-md w-48 overflow-hidden opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50"
 		>
 			<a
 				*ngFor="let sub of item.submenu"
 				[routerLink]="sub.link"
-				class="block px-2 py-0 text-black-500 hover:bg-blue-500"
+				class="block px-4 py-2 text-black-500 hover:bg-blue-500 hover:text-white transition-colors"
 			>
 				{{ sub.label }}
 			</a>
 		</div>
-	</div>
+	</a>
 </nav>
 
 <!-- Мобильное вертикальное меню -->

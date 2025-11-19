@@ -12,7 +12,7 @@ import { CommonModule } from '@angular/common';
 	selector: 'ets-add-basket-button',
 	imports: [CommonModule],
 	templateUrl: './add-basket-button.component.html',
-	styleUrl: './add-basket-button.component.scss',
+	styleUrl: './add-basket-button.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddBasketButtonComponent {

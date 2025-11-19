@@ -5,7 +5,11 @@ import { CallProcessor } from './call.processor';
 import { ServiceModule } from '@ets/service';
 
 @Module({
-	imports: [ServiceModule, BullModule.registerQueue({ name: BULL_QUEUES.CALLS })],
+	imports: [
+		ServiceModule,
+		BullModule.registerQueue({ name: BULL_QUEUES.CALLS }),
+		BullModule.registerQueue({ name: BULL_QUEUES.BITRIX }),
+	],
 	providers: [CallProcessor],
 	exports: [CallProcessor],
 })

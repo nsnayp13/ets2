@@ -91,6 +91,9 @@ import { CatalogLevelEntity } from './catalog/catalog-level.entity';
 import { CatalogProductEntity } from './catalog/catalog-product.entity';
 import { UserTableFilterEntity } from './user-table-filter/user-table-filter.entity';
 import { ClientHistoryEntity } from './client/client-history.entity';
+import { ClientInfoEntity } from './client/client-info.entity';
+import { TypeServiceEntity } from './client/type-service.entity';
+import { ClientTypeServiceEntity } from './client/client-type-service.entity';
 import { Bitrix24TokenEntity } from './entity/bitrix-token.entyty';
 import { HitOfferEntity } from './hit-offer';
 import { HitCatalogEntity } from './hit-catalog/hit-catalog.entity';
@@ -189,6 +192,9 @@ export const ALL_ENTITIES = [
 	CatalogProductEntity,
 	UserTableFilterEntity,
 	ClientHistoryEntity,
+	ClientInfoEntity,
+	TypeServiceEntity,
+	ClientTypeServiceEntity,
 	Bitrix24TokenEntity,
 	HitOfferEntity,
 	HitCatalogEntity,

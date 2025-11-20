@@ -17,6 +17,8 @@ export type Scalars = {
   BigInt: { input: number; output: number; }
   /** A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format. */
   DateTime: { input: any; output: any; }
+  /** JSON custom scalar type */
+  JSON: { input: any; output: any; }
 };
 
 export type AccountDetail = {
@@ -242,10 +244,14 @@ export type ClientFilterInput = {
   accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by company IDs */
   companyIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by createdAt period [from, to] */
+  createdAt?: InputMaybe<Array<Scalars['DateTime']['input']>>;
   /** Filter by department IDs */
   departmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by client IDs */
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by infoFillPercent range [from, to] */
+  infoFillPercent?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by responsible user IDs */
   responsibleIds?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
@@ -262,16 +268,22 @@ export type ClientOutput = {
   __typename?: 'ClientOutput';
   accountFirstDateCreate?: Maybe<Scalars['DateTime']['output']>;
   accounts?: Maybe<Array<AccountOutput>>;
+  callFirstDate?: Maybe<Scalars['DateTime']['output']>;
   calls?: Maybe<Array<CallOutput>>;
   clientStatDay?: Maybe<ClientStatDayOutput>;
   company?: Maybe<CompanyOutput>;
+  companyHasRealization: Scalars['Boolean']['output'];
   companyId: Scalars['Int']['output'];
   contractors?: Maybe<Array<ContractorOutput>>;
   createdAt: Scalars['DateTime']['output'];
   department?: Maybe<DepartmentOutput>;
   departmentId: Scalars['Int']['output'];
+  hasAccountEnabledAccess: Scalars['Boolean']['output'];
+  hasAccountEnabledApi: Scalars['Boolean']['output'];
   hitsSum: Scalars['Float']['output'];
   id: Scalars['Int']['output'];
+  info?: Maybe<Scalars['JSON']['output']>;
+  infoFillPercent?: Maybe<Scalars['Int']['output']>;
   isHasAccountEnabled: Scalars['Boolean']['output'];
   meetingLastDateCreate?: Maybe<Scalars['DateTime']['output']>;
   orders?: Maybe<Array<OrderOutput>>;
@@ -279,6 +291,7 @@ export type ClientOutput = {
   potential?: Maybe<Scalars['Int']['output']>;
   responsible?: Maybe<UserOutput>;
   responsibleId: Scalars['Int']['output'];
+  typeService?: Maybe<Array<TypeServiceOutput>>;
 };
 
 
@@ -376,6 +389,8 @@ export type CompanyOutput = {
   clients?: Maybe<Array<ClientOutput>>;
   code1c?: Maybe<Scalars['String']['output']>;
   dateCreate?: Maybe<Scalars['DateTime']['output']>;
+  hasAccountEnabledAccess: Scalars['Boolean']['output'];
+  hasAccountEnabledApi: Scalars['Boolean']['output'];
   id: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
 };
@@ -1675,6 +1690,13 @@ export enum StockType {
   ProductInPartner = 'PRODUCT_IN_PARTNER',
   ProductInStock = 'PRODUCT_IN_STOCK'
 }
+
+export type TypeServiceOutput = {
+  __typename?: 'TypeServiceOutput';
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+};
 
 export type UserBaseOutput = {
   __typename?: 'UserBaseOutput';

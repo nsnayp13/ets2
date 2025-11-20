@@ -76,6 +76,11 @@ import { ClientInfoDataLoader } from './api/client/loaders/client-info.loader';
 import { ClientCompanyHasRealizationDataLoader } from './api/client/loaders/client-company-has-realization.loader';
 import { ClientMeetingLastDateDataLoader } from './api/client/loaders/client-meeting-last-date.loader';
 import { ClientHasAccountEnabledDataLoader } from './api/client/loaders/client-has-account-enabled.loader';
+import { ClientHasAccountEnabledApiDataLoader } from './api/client/loaders/client-has-account-enabled-api.loader';
+import { ClientTypeServiceDataLoader } from './api/client/loaders/client-type-service.loader';
+import { TypeServiceOutputMapper } from './api/client/mappers/type-service-output.mapper';
+import { CompanyHasAccountEnabledApiDataLoader } from './api/company/loaders/company-has-account-enabled-api.loader';
+import { CompanyHasAccountEnabledAccessDataLoader } from './api/company/loaders/company-has-account-enabled-access.loader';
 import { CompanyDataLoader } from './api/company/loaders/company.loader';
 import { AccountDataLoader } from './api/accounts/loaders/account.loader';
 import { ContractorDataLoader } from './api/contractor/loaders/contractor.loader';
@@ -97,6 +102,7 @@ import { ProductResolver } from './api/products/product.resolver';
 import { ProductCrossesDataLoader } from './api/products/loaders/product-crosses.loader';
 import { CallProviderResolver } from './api/calls/call-provider/call-provider.resolver';
 import { BigIntScalar } from './scalars/bigint.scalar';
+import { GraphQLJSONScalar } from './scalars/json.scalar';
 import { Bitrix24Module } from './api/integrations/bitrix24.module';
 
 //Регистрируем все ENUM для регистрации в gql
@@ -281,6 +287,11 @@ import {
 		ClientCompanyHasRealizationDataLoader,
 		ClientMeetingLastDateDataLoader,
 		ClientHasAccountEnabledDataLoader,
+		ClientHasAccountEnabledApiDataLoader,
+		ClientTypeServiceDataLoader,
+		TypeServiceOutputMapper,
+		CompanyHasAccountEnabledApiDataLoader,
+		CompanyHasAccountEnabledAccessDataLoader,
 		CompanyDataLoader,
 		AccountDataLoader,
 		CallDataLoader,
@@ -303,6 +314,7 @@ import {
 		ProductCrossesDataLoader,
 		CallProviderResolver,
 		BigIntScalar,
+		GraphQLJSONScalar,
 		HitResolver,
 		HitOutputMapper,
 		HitItemStatusDataLoader,

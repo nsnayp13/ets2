@@ -18,6 +18,7 @@ import { ClientInfoEntity } from '../client/client-info.entity';
 import { CallEntity } from '../call/call.entity';
 import { AccountEntity } from '../account/account.entity';
 import { ClientRepository } from '../client/client.repository';
+import { ClientTypeServiceEntity } from '../client/client-type-service.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'company_department', repository: () => ClientRepository })
 export class ClientEntity {
@@ -65,8 +66,8 @@ export class ClientEntity {
 	// )
 	// clientAccounts = new Collection<ClientAccountEntity>(this);
 
-	// @OneToMany(() => CompanyDepartmentTypeService, (serviceTypes) => serviceTypes.companyDepartment)
-	// serviceTypes = new Collection<CompanyDepartmentTypeService>(this);
+	@OneToMany(() => ClientTypeServiceEntity, serviceTypes => serviceTypes.client)
+	clientTypeServices = new Collection<ClientTypeServiceEntity>(this);
 
 	@OneToMany(
 		() => ClientContractorEntity,

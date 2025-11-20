@@ -51,7 +51,7 @@ type ProductClickPayload = { placemarkX?: number | null; placemarkY?: number | n
 		PanZoomComponent,
 	],
 	templateUrl: './catalog-tree.component.html',
-	styleUrl: './catalog-tree.component.scss',
+	styleUrl: './catalog-tree.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CatalogTreeComponent {
@@ -67,7 +67,7 @@ export class CatalogTreeComponent {
 		isPanning: false,
 		pan: { x: 0, y: 0 },
 	});
-
+	private readonly logger = inject(LoggerService);
 	private readonly treeDataInput = signal<TreeNode[]>([]);
 	private readonly catalogLevelsInput = signal<CatalogLevelOutput[]>([]);
 	private readonly productsInput = signal<CatalogProductOutput[]>([]);
@@ -125,11 +125,7 @@ export class CatalogTreeComponent {
 		this.stateValueSignal.set(value ?? null);
 	}
 
-	constructor(
-		private readonly logger: LoggerService,
-		private readonly catalogFacade: CatalogFacade,
-	) {}
-
+	private readonly catalogFacade = inject(CatalogFacade);
 	private readonly catalogProducts = inject(CatalogProductsStore);
 	private readonly catalogLevelsFromStore = computed(() => this.catalogFacade.levels() ?? []);
 	private readonly productsFromStore = computed(() => this.catalogProducts.products());

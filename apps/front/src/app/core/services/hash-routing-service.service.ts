@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { filter } from 'rxjs';
-import { NavigationStart, Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
 import { SessionService } from './session.service';
 import { LocalStorageService } from './local-storage.service';
 import { Client } from '../../shared/interfaces/client-localstorage';
@@ -13,42 +13,56 @@ export class HashRoutingService {
 	localStorage = inject(LocalStorageService);
 	/** Кеш клиента из localStorage (для определения logged_in_as). */
 	clientStorage: Client | undefined;
+	/** Сохраняем sid между навигациями */
+	private preservedSid: string | null = null;
+	private router = inject(Router);
 
-	constructor(private router: Router) {
-		// На каждое начало навигации проверяем, нужно ли проставить sid в hash
+	/**
+	 * Очищает сохраненный sid (используется при входе "под собой")
+	 */
+	clearPreservedSid(): void {
+		this.preservedSid = null;
+	}
+
+	constructor() {
+		// Сохраняем sid перед навигацией
 		this.router.events
-			.pipe(filter((e): e is NavigationStart => e instanceof NavigationStart))
-			.subscribe(event => {
+			.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+			.subscribe(() => {
 				if (typeof window !== 'undefined') {
-					const url = new URL(event.url, window.location.origin);
+					const currentUrl = this.router.url;
+					const isAdminRoute = currentUrl.startsWith('/admin');
 
-					// Альтернатива: брать sid из query (?sid=...), если решим поддерживать
-					// const sid = url.searchParams.get('sid');
-
-					this.clientStorage = this.localStorage.getItem('client') ?? undefined;
-
-					if (this.clientStorage?.logged_in_as?.id) {
-						const loggedAsId = this.clientStorage.logged_in_as.id ?? '';
-
-						if (loggedAsId) {
-							// Если уже загружена сессия для другого пользователя (например, primary),
-							// не подменяем URL и не переключаемся на гостевую.
-							const currentSessionUserId = this.session.getSession()?.user?.id;
-							if (
-								currentSessionUserId &&
-								String(currentSessionUserId) !== String(loggedAsId)
-							) {
-								return;
-							}
-							const sid = this.session.findSidByUserId(String(loggedAsId));
-
-							// Если у нас есть sid для гостевой/переключённой сессии,
-							// но в текущем URL отсутствует hash — проставим #sid=
-							if (sid && !url.hash) {
-								const newUrl = `${event.url}#sid=${sid}`;
-								this.router.navigateByUrl(newUrl, { replaceUrl: true });
-							}
+					// Если перешли на /admin роут - удаляем sid из URL и очищаем сохраненный sid
+					if (isAdminRoute) {
+						const currentHash = window.location.hash;
+						if (currentHash.includes('sid=')) {
+							const newHash = currentHash
+								.replace(/sid=[^&]+&?/, '')
+								.replace(/^#&/, '#')
+								.replace(/^#$/, '');
+							window.location.hash = newHash;
 						}
+						this.preservedSid = null;
+						return;
+					}
+
+					// Получаем текущий sid из hash после навигации
+					const currentHash = window.location.hash;
+					const sidMatch = currentHash.match(/sid=([^&]+)/);
+					const currentSid = sidMatch?.[1] ?? null;
+
+					// Если sid есть - сохраняем его для следующей навигации
+					if (currentSid) {
+						this.preservedSid = currentSid;
+					}
+					// Если sid был сохранен, но его нет в текущем URL - восстанавливаем
+					// НЕ восстанавливаем sid для /admin роутов
+					else if (this.preservedSid && !currentSid && !isAdminRoute) {
+						// Восстанавливаем sid в hash
+						const separator = currentHash ? '&' : '#';
+						const newUrl = `${currentUrl}${separator}sid=${this.preservedSid}`;
+						this.router.navigateByUrl(newUrl, { replaceUrl: true });
 					}
 				}
 			});

@@ -31,6 +31,9 @@ import { ClientStatFilterInput } from './model/client-stat-filter.input';
 import { ClientStatDayOutput } from './model/client-stat-day.output';
 import { ClientStatDayOutputMapper } from './mappers/client-stat-day-output.mapper';
 import { ClientAccountFirstDateDataLoader } from './loaders/client-account-first-date.loader';
+import { ClientCallFirstDateDataLoader } from './loaders/client-call-first-date.loader';
+import { ClientInfoDataLoader } from './loaders/client-info.loader';
+import { ClientCompanyHasRealizationDataLoader } from './loaders/client-company-has-realization.loader';
 import { ClientMeetingLastDateDataLoader } from './loaders/client-meeting-last-date.loader';
 import { ClientHasAccountEnabledDataLoader } from './loaders/client-has-account-enabled.loader';
 import { HitFilterInputClientCtx } from '../hit/model/hit-filter.input';
@@ -64,6 +67,9 @@ export class ClientResolver {
 		private readonly clientStatDataLoader: ClientStatDataLoader,
 		private readonly clientStatDayOutputMapper: ClientStatDayOutputMapper,
 		private readonly clientAccountFirstDateDataLoader: ClientAccountFirstDateDataLoader,
+		private readonly clientCallFirstDateDataLoader: ClientCallFirstDateDataLoader,
+		private readonly clientInfoDataLoader: ClientInfoDataLoader,
+		private readonly clientCompanyHasRealizationDataLoader: ClientCompanyHasRealizationDataLoader,
 		private readonly clientHasAccountEnabledDataLoader: ClientHasAccountEnabledDataLoader,
 		private readonly clientMeetingLastDateDataLoader: ClientMeetingLastDateDataLoader,
 		private readonly callDataLoader: CallDataLoader,
@@ -457,6 +463,83 @@ export class ClientResolver {
 	@ResolveField(() => Date, { nullable: true })
 	async meetingLastDateCreate(@Parent() client: ClientOutput): Promise<Date | null> {
 		return this.clientMeetingLastDateDataLoader.meetingLastDateCreate().load(client.id);
+	}
+
+	/**
+	 * Разрешение поля callFirstDate - дата создания самого раннего звонка клиента
+	 *
+	 * @description ResolveField для получения даты создания самого раннего звонка клиента.
+	 * Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Использует DataLoader для батчинга запросов и оптимизации производительности.
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<Date | null> - Дата создания самого раннего звонка или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     callFirstDate
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => Date, { nullable: true })
+	async callFirstDate(@Parent() client: ClientOutput): Promise<Date | null> {
+		return this.clientCallFirstDateDataLoader.callFirstDateCreate().load(client.id);
+	}
+
+	/**
+	 * Разрешение поля infoFillPercent - процент заполнения информации о клиенте
+	 *
+	 * @description ResolveField для получения процента заполнения информации о клиенте.
+	 * Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Использует DataLoader для батчинга запросов и оптимизации производительности.
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<number | null> - Процент заполнения информации (0-100) или null если информации нет
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     infoFillPercent
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => Number, { nullable: true })
+	async infoFillPercent(@Parent() client: ClientOutput): Promise<number | null> {
+		const clientInfo = await this.clientInfoDataLoader.infoByClient().load(client.id);
+		return clientInfo?.percent ?? null;
+	}
+
+	/**
+	 * Разрешение поля companyHasRealization - наличие продаж у компании клиента
+	 *
+	 * @description ResolveField для проверки наличия продаж (Realization) у контрагентов всех клиентов компании.
+	 * Проверяет наличие продаж у ВСЕХ контрагентов компании, а не только у контрагентов конкретного клиента.
+	 * Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Использует DataLoader для батчинга запросов и оптимизации производительности.
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<boolean> - true если есть хотя бы одна Realization у контрагентов компании, false если нет
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     companyHasRealization
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => Boolean)
+	async companyHasRealization(@Parent() client: ClientOutput): Promise<boolean> {
+		return this.clientCompanyHasRealizationDataLoader.companyHasRealization().load(client.id);
 	}
 
 	/**

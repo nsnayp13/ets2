@@ -24,7 +24,7 @@
 				<lib-tree
 					[value]="effectiveTreeData()"
 					(labelClick)="handleNodeClick($event)"
-					styleClass="w-full !p-0"
+					styleClass="w-full p-0!"
 				></lib-tree>
 			</div>
 		</div>
@@ -106,7 +106,7 @@
 					<button (click)="PanZoom.zoomOut('lastPoint')"></button>
 
 					<div
-						class="absolute bottom-4 left-1/2 -translate-x-1/2 z-[100] pointer-events-auto"
+						class="absolute bottom-4 left-1/2 -translate-x-1/2 z-100 pointer-events-auto"
 					>
 						<div
 							class="flex items-center gap-1 bg-gray-900/80 backdrop-blur text-white px-3 rounded-full shadow pointer-events-auto"

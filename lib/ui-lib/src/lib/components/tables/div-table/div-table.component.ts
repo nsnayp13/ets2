@@ -7,7 +7,7 @@ import { LucideAngularModule } from 'lucide-angular';
 	selector: 'lib-dv-table',
 	imports: [CommonModule, FormsModule, LucideAngularModule],
 	templateUrl: './div-table.component.html',
-	styleUrl: './div-table.component.scss',
+	styleUrl: './div-table.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DivTableComponent {

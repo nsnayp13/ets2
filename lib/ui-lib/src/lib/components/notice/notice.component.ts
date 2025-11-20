@@ -7,7 +7,7 @@ import { LucideAngularModule } from 'lucide-angular';
 @Component({
 	selector: 'lib-notice',
 	templateUrl: './notice.component.html',
-	styleUrls: ['./notice.component.scss'],
+	styleUrls: ['./notice.component.css'],
 	standalone: true,
 	imports: [TextComponent, IconComponent, NgIf, LucideAngularModule],
 })

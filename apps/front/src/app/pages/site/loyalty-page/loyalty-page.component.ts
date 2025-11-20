@@ -28,7 +28,7 @@ import { environment } from '../../../../environments/environment';
 		LoadingSpinnerComponent,
 	],
 	templateUrl: './loyalty-page.component.html',
-	styleUrl: './loyalty-page.component.scss',
+	styleUrl: './loyalty-page.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoyaltyPageComponent {

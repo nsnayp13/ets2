@@ -1,0 +1,17 @@
+/* colors.css подключен глобально через project.json */
+
+:host {
+	position: fixed;
+	bottom: 20px;
+	right: 20px;
+	width: 298px;
+	z-index: 999999999;
+}
+
+:host .toast-list {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	width: 100%;
+}
+

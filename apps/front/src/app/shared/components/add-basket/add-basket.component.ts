@@ -18,7 +18,7 @@ import { LoggerService } from '../../../core/services/logger.service';
 	selector: 'ets-add-basket',
 	imports: [CommonModule, AddBasketButtonComponent],
 	templateUrl: './add-basket.component.html',
-	styleUrl: './add-basket.component.scss',
+	styleUrl: './add-basket.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: { class: 'inline-flex items-center gap-2' },
 })
@@ -49,8 +49,7 @@ export class AddBasketComponent {
 	/** Событие для стратегии 'external': сообщает новое состояние и количество */
 	@Output() toggled = new EventEmitter<{ isAdded: boolean; quantity: number }>();
 
-	constructor(private readonly offers: OffersFacade) {}
-
+	private readonly offers = inject(OffersFacade);
 	private readonly logger = inject(LoggerService);
 
 	private addedOverride = signal<boolean | null>(null);

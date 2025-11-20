@@ -1,68 +1,103 @@
-import { APP_BASE_HREF } from '@angular/common';
-import { CommonEngine } from '@angular/ssr/node';
+import {
+	AngularNodeAppEngine,
+	createNodeRequestHandler,
+	isMainModule,
+	writeResponseToNodeResponse,
+} from '@angular/ssr/node';
 import express from 'express';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { dirname, join, resolve } from 'node:path';
-import bootstrap from './src/main.server';
 
-// The Express app is exported so that it can be used by serverless Functions.
-export function app(): express.Express {
-	const server = express();
-	const serverDistFolder = dirname(fileURLToPath(import.meta.url));
-	const browserDistFolder = resolve(serverDistFolder, '../browser');
-	const indexHtml = join(serverDistFolder, 'index.server.html');
+const serverDistFolder = dirname(fileURLToPath(import.meta.url));
+const browserDistFolder = resolve(serverDistFolder, '../browser');
 
-	const commonEngine = new CommonEngine();
+// Определяем режим разработки
+const isDev = process.env['NODE_ENV'] !== 'production';
+const indexHtmlPath = isDev
+	? resolve(process.cwd(), 'apps/front/src/index.html')
+	: resolve(browserDistFolder, 'index.html');
 
-	server.set('view engine', 'html');
-	server.set('views', browserDistFolder);
+console.log('[Server] Mode:', isDev ? 'DEVELOPMENT' : 'PRODUCTION');
+console.log('[Server] Index HTML path:', indexHtmlPath);
 
-	server.get('/health', (req, res) => {
-		res.status(200).json({
-			status: 'ok',
-			timestamp: new Date().toISOString(),
-			uptime: process.uptime(),
-		});
+const app = express();
+const angularApp = new AngularNodeAppEngine();
+
+/**
+ * Example Express Rest API endpoints can be defined here.
+ * Uncomment and define endpoints as necessary.
+ *
+ * Example:
+ * ```ts
+ * app.get('/api/**', (req, res) => {
+ *   // Handle API request
+ * });
+ * ```
+ */
+
+/**
+ * Health check endpoint
+ */
+app.get('/health', (req, res) => {
+	res.status(200).json({
+		status: 'ok',
+		timestamp: new Date().toISOString(),
+		uptime: process.uptime(),
 	});
+});
 
-	// Example Express Rest API endpoints
-	// server.get('/api/**', (req, res) => { });
-	// Serve static files from /browser
-	server.get(
-		'**',
-		express.static(browserDistFolder, {
-			maxAge: '1y',
-			index: 'index.html',
-		}),
-	);
+/**
+ * Serve static files from /browser
+ */
+app.use(
+	express.static(browserDistFolder, {
+		maxAge: '1y',
+		index: false,
+		redirect: false,
+	}),
+);
 
-	// All regular routes use the Angular engine
-	server.get('**', (req, res, next) => {
-		const { protocol, originalUrl, baseUrl, headers } = req;
+/**
+ * Handle all requests by rendering the Angular application with SSR.
+ */
+app.use('/**', (req, res, next) => {
+	const startTime = Date.now();
+	console.log('[SSR] Start rendering:', req.url);
 
-		commonEngine
-			.render({
-				bootstrap,
-				documentFilePath: indexHtml,
-				url: `${protocol}://${headers.host}${originalUrl}`,
-				publicPath: browserDistFolder,
-				providers: [{ provide: APP_BASE_HREF, useValue: baseUrl }],
-			})
-			.then(html => res.send(html))
-			.catch(err => next(err));
-	});
+	angularApp
+		.handle(req)
+		.then(async response => {
+			const renderDuration = Date.now() - startTime;
+			console.log(`[SSR] Angular rendered in ${renderDuration}ms:`, req.url);
 
-	return server;
-}
+			if (response) {
+				const writeStart = Date.now();
+				await writeResponseToNodeResponse(response, res);
+				const writeDuration = Date.now() - writeStart;
+				const totalDuration = Date.now() - startTime;
+				console.log(
+					`[SSR] Response sent in ${writeDuration}ms (total: ${totalDuration}ms):`,
+					req.url,
+				);
+			} else {
+				next();
+			}
+		})
+		.catch(next);
+});
 
-function run(): void {
+/**
+ * Start the server if this module is the main entry point.
+ * The server listens on the port defined by the `PORT` environment variable, or defaults to 4000.
+ */
+if (isMainModule(import.meta.url)) {
 	const port = process.env['PORT'] || 4000;
-
-	// Start up the Node server
-	const server = app();
-	server.listen(port, () => {
+	app.listen(port, () => {
 		console.log(`Node Express server listening on http://localhost:${port}`);
 	});
 }
 
-run();
+/**
+ * Request handler used by the Angular CLI (for dev-server and during build) or Firebase Cloud Functions.
+ */
+export const reqHandler = createNodeRequestHandler(app);

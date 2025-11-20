@@ -8,7 +8,7 @@ import { RouterOutlet } from '@angular/router';
 	standalone: true,
 	imports: [CommonModule, RouterOutlet],
 	templateUrl: './empty-layout.component.html',
-	styleUrls: ['./empty-layout.component.scss'],
+	styleUrls: ['./empty-layout.component.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmptyLayoutComponent {

@@ -6,7 +6,7 @@ import { CommonModule } from '@angular/common';
 	standalone: true,
 	imports: [CommonModule],
 	templateUrl: './card.component.html',
-	styleUrl: './card.component.scss',
+	styleUrl: './card.component.css',
 })
 export class CardComponent {
 	constructor(public el: ElementRef) {}

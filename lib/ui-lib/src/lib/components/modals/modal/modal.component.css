@@ -1,0 +1,14 @@
+@import "tailwindcss/theme" theme(reference);
+
+.modal-overlay {
+	@apply fixed inset-0 bg-black-900 bg-opacity-50 flex;
+}
+
+.modal-container {
+	@apply bg-white p-6 rounded-md shadow-lg relative transition-transform transform scale-95;
+}
+
+.modal-container:hover {
+	@apply scale-100;
+}
+

@@ -1,30 +1,28 @@
+import { TestBed } from '@angular/core/testing';
 import { AuthSessionService } from './auth-session.service';
 import { SessionService } from './session.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
-import type { LoggerService } from '../services/logger.service';
+import { LoggerService } from '../services/logger.service';
 
 describe('Session login flow', () => {
 	let authSessionService: AuthSessionService;
 	let sessionService: SessionService;
-	let notificationToastService: Pick<NotificationToastService, 'addToast'>;
-	// let routerMock: Pick<Router, 'navigateByUrl'>;
 
 	beforeEach(() => {
-		notificationToastService = { addToast: jest.fn() };
-		// routerMock = { navigateByUrl: jest.fn() };
-
 		localStorage.clear();
 		window.location.hash = '';
 
-		authSessionService = new AuthSessionService(
-			notificationToastService as NotificationToastService,
-		);
+		TestBed.configureTestingModule({
+			providers: [
+				AuthSessionService,
+				SessionService,
+				NotificationToastService,
+				LoggerService,
+			],
+		});
 
-		const loggerMock: Pick<LoggerService, 'warn'> = {
-			warn: jest.fn(),
-		};
-
-		sessionService = new SessionService(loggerMock as LoggerService);
+		authSessionService = TestBed.inject(AuthSessionService);
+		sessionService = TestBed.inject(SessionService);
 	});
 
 	it('should create session and load it from hash', () => {

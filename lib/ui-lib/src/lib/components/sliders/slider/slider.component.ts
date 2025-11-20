@@ -21,7 +21,7 @@ import { CarouselModule, CarouselComponent } from 'ngx-owl-carousel-o';
 	selector: 'lib-slider',
 	imports: [CommonModule, CarouselModule],
 	templateUrl: './slider.component.html',
-	styleUrl: './slider.component.scss',
+	styleUrl: './slider.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })

@@ -7,7 +7,7 @@ import { RouterLink } from '@angular/router';
 	selector: 'lib-breadcrumbs',
 	imports: [CommonModule, LucideAngularModule, RouterLink],
 	templateUrl: './breadcrumbs.component.html',
-	styleUrl: './breadcrumbs.component.scss',
+	styleUrl: './breadcrumbs.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BreadcrumbsComponent {

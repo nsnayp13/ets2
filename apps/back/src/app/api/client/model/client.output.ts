@@ -36,6 +36,9 @@ export class ClientOutput {
 	@Field(() => Date, { nullable: true })
 	meetingLastDateCreate?: Date | null;
 
+	@Field(() => Date, { nullable: true })
+	callFirstDate?: Date | null;
+
 	@Field(() => Boolean)
 	isHasAccountEnabled?: boolean;
 
@@ -44,4 +47,10 @@ export class ClientOutput {
 
 	@Field(() => Date)
 	createdAt: Date;
+
+	@Field(() => Int, { nullable: true })
+	infoFillPercent?: number | null;
+
+	@Field(() => Boolean)
+	companyHasRealization?: boolean;
 }

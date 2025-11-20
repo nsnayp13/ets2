@@ -21,7 +21,7 @@ import { SliderComponent } from '@ui/components/sliders/slider/slider.component'
 		SliderComponent,
 	],
 	templateUrl: './remont.component.html',
-	styleUrl: './remont.component.scss',
+	styleUrl: './remont.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RemontComponent {

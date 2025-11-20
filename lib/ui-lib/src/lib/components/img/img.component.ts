@@ -9,7 +9,7 @@ import { ImgboxDirective } from '../../../../../shared/src/lib/directives/imgbox
 	selector: 'lib-img',
 	imports: [NgClass, NgIf, LucideAngularModule, IconComponent, CaptionComponent, ImgboxDirective],
 	templateUrl: './img.component.html',
-	styleUrl: './img.component.scss',
+	styleUrl: './img.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })

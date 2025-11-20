@@ -1,0 +1,75 @@
+/* CSS Custom Properties - замена для colors.scss */
+
+:root {
+	/* Базовые цвета из палитры */
+	--color-red: #d15b4b;
+	--color-red-light: #ba827b;
+
+	--color-blue: #2f60b4;
+	--color-blue-light: #588ad6;
+
+	--color-green: #9db167;
+	--color-green-light: #9cb93d;
+
+	--color-yellow: #daac39;
+	--color-yellow-light: #f7c340;
+
+	--color-black: #191b15;
+	--color-black-light: #34372b;
+
+	--color-gray-bg: #e0e0e0; /* нейтральный серый для фона */
+	--color-gray: #93989e;
+	--color-gray-light: #d1d7e0;
+	--color-gray-more-light: #dde3ed; /* с оттенками синего */
+
+	/* Семантические переменные (аналоги SCSS переменных) */
+	--main-color: var(--color-red-light); /* $main: $red-light */
+	--main-outline-color: var(--color-red); /* $main-outline: $red */
+
+	--additional-color: var(--color-blue-light); /* $additional: $blue-light */
+	--additional-outline-color: var(--color-blue); /* $additional-outline: $blue */
+
+	--island-color: var(--color-gray-light); /* $island: $gray-light */
+	--island-outline-color: var(--color-gray); /* $island-outline: $gray */
+
+	--background-color: var(--color-gray-bg); /* $background: $gray-bg */
+	--white-color: #ffffff; /* $white: #ffffff */
+	--black-color: var(--color-black-light); /* $black: $black-light */
+
+	--text-color: var(--black-color); /* $text: $black */
+	--lite-text-color: var(--color-gray); /* $lite-text: $gray */
+	--bg-icon-color: var(--color-gray-light); /* $bg-icon: $gray-light */
+
+	--ok-color: var(--color-green); /* $ok: $green */
+	--error-color: var(--color-red); /* $error: $red */
+	--warning-color: var(--color-yellow); /* $warning: $yellow */
+
+	--lite-ok-color: var(--color-green-light); /* $lite-ok: $green-light */
+	--lite-error-color: var(--color-red-light); /* $lite-error: $red-light */
+	--lite-warning-color: var(--color-yellow-light); /* $lite-warning: $yellow-light */
+
+	--border-table-color: var(--color-gray-light); /* $border-table: $gray-light */
+
+	/* Обратная совместимость - старые имена переменных (если используются) */
+	--main: var(--main-color);
+	--main-outline: var(--main-outline-color);
+	--additional: var(--additional-color);
+	--additional-outline: var(--additional-outline-color);
+	--island: var(--island-color);
+	--island-outline: var(--island-outline-color);
+	--background: var(--background-color);
+	--white: var(--white-color);
+	--black: var(--black-color);
+	--text: var(--text-color);
+	--lite-text: var(--lite-text-color);
+	--bg-icon: var(--bg-icon-color);
+	--ok: var(--ok-color);
+	--error: var(--error-color);
+	--warning: var(--warning-color);
+	--lite-ok: var(--lite-ok-color);
+	--lite-error: var(--lite-error-color);
+	--lite-warning: var(--lite-warning-color);
+	--border-table: var(--border-table-color);
+}
+
+

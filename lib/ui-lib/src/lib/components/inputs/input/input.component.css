@@ -1,0 +1,90 @@
+/* colors.css подключен глобально через project.json */
+@import "tailwindcss/theme" theme(reference);
+
+input {
+	display: flex;
+	align-items: center;
+	padding: 0 44px 0 12px;
+	width: 100%;
+	@apply rounded-md;
+	outline: none;
+  font-size: 1rem;
+	line-height: 17px;
+	letter-spacing: -0.01em;
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+	-webkit-appearance: none;
+}
+
+.input {
+	position: relative;
+}
+
+.input lib-icon {
+	position: absolute;
+	right: 22px;
+	top: 16px;
+	cursor: pointer;
+}
+
+input.large ~ lib-icon {
+	top: 20px;
+}
+
+input.small ~ lib-icon {
+	top: 12px;
+}
+
+input::placeholder {
+	color: var(--lite-text-color, #6b7280);
+}
+
+input:focus {
+	border-color: var(--additional-outline-color, #2563eb);
+}
+
+input.medium {
+	height: 41px;
+	font-weight: 400;
+	background: #ffffff;
+}
+
+input.large {
+	height: 52px;
+	font-weight: 600;
+	background: #ffffff;
+}
+
+input.small {
+	height: 36px;
+	font-weight: 400;
+	background: #ffffff;
+}
+
+input.error {
+	border: 1px solid var(--error-color, #dc2626);
+	background-color: var(--lite-error-color, #fee2e2);
+}
+input.error:focus {
+	border: 1px solid var(--additional-outline-color, #2563eb);
+	background-color: var(--island-color, #f3f4f6);
+}
+
+lib-caption {
+	color: var(--lite-text-color, #6b7280);
+}
+
+lib-caption.error {
+	color: var(--error-color, #dc2626);
+}
+
+.invalid-input {
+	border-color: var(--error-color, #dc2626);
+}
+
+.invalid-input:focus {
+	border-color: var(--error-color, #dc2626) !important;
+}
+

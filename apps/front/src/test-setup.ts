@@ -1,25 +1,11 @@
-// Настройка ngJest test environment options
-(
-	globalThis as unknown as {
-		ngJest?: {
-			testEnvironmentOptions?: {
-				errorOnUnknownElements: boolean;
-				errorOnUnknownProperties: boolean;
-			};
-		};
-	}
-).ngJest = {
-	testEnvironmentOptions: {
-		errorOnUnknownElements: false,
-		errorOnUnknownProperties: false,
-	},
-};
-
 // Новый корректный импорт зон Angular для Jest
 import { setupZoneTestEnv } from 'jest-preset-angular/setup-env/zone/index.mjs';
 
-// Инициализация зон
-setupZoneTestEnv();
+// Инициализация зон с опциями (новый способ без deprecated globalThis.ngJest)
+setupZoneTestEnv({
+	errorOnUnknownElements: false,
+	errorOnUnknownProperties: false,
+});
 
 // Полифиллы — без них ломаются многие UI-компоненты
 Object.defineProperty(window, 'CSS', { value: null });

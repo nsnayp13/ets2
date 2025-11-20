@@ -8,7 +8,7 @@ import { CaptionComponent } from '@ui/components/typography/caption/caption.comp
 	selector: 'ets-delivery',
 	imports: [CommonModule, HeadlineComponent, TextComponent, CaptionComponent],
 	templateUrl: './delivery.component.html',
-	styleUrl: './delivery.component.scss',
+	styleUrl: './delivery.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeliveryComponent {

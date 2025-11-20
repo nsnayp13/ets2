@@ -49,8 +49,8 @@
 		"apps/front/**/*.{js,ts,tsx}": [
 			"eslint --config apps/front/eslint.config.cjs --fix",
 			"eslint --config apps/front/eslint.config.cjs --max-warnings=0 --no-warn-ignored",
-      "jest --findRelatedTests"
-    ],
+			"jest --findRelatedTests"
+		],
 		"apps/back/**/*.{js,ts}": [
 			"eslint --config apps/back/eslint.config.cjs --fix",
 			"eslint --config apps/back/eslint.config.cjs --max-warnings=0 --no-warn-ignored"
@@ -78,7 +78,8 @@
 	"dependencies": {
 		"@fancyapps/ui": "^6.1.2",
 		"install": "^0.13.0",
-		"pm2": "^5.4.2"
+		"pm2": "^5.4.2",
+		"tailwindcss": "^4.1.17"
 	},
 	"devDependencies": {
 		"@eslint/js": "^9.8.0",
@@ -118,7 +119,7 @@
 		"nx": "20.3.2",
 		"prettier": "^3.5.3",
 		"tslib": "^2.3.0",
-		"typescript": "5.6.1-rc",
+		"typescript": "~5.8.0",
 		"typescript-eslint": "^8.13.0"
 	},
 	"packageManager": "yarn@4.9.4"

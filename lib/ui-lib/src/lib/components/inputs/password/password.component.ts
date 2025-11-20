@@ -17,7 +17,7 @@ import { IconComponent } from '@ui/components/icon/icon.component';
 	standalone: true,
 	imports: [CommonModule, CaptionComponent, IconComponent],
 	templateUrl: './password.component.html',
-	styleUrl: './password.component.scss',
+	styleUrl: './password.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PasswordComponent {

@@ -1,0 +1,232 @@
+/* colors.css подключен глобально через project.json */
+/* @import './assets/scss/_reset.css'; */
+/* @import './assets/scss/_app.css'; */
+/* @import './assets/fonts/font-сondensed.css'; */
+/* @import './styles/scrollbar.css'; */
+
+/* Tailwind CSS импортируется глобально здесь */
+/* Для использования @apply в этом файле нужна ссылка на тему Tailwind */
+@import "tailwindcss";
+/* primeng-tailwind-theme.css подключен глобально через project.json */
+
+
+/* Спец класс, чтобы занимать 100% высоты и не больше */
+.wh-full{
+  @apply flex h-full w-full flex-col;
+}
+.h-self {
+  @apply flex flex-shrink-0 flex-grow-0;
+}
+
+.h-fill{
+  display: flex;
+  flex-shrink: 1;
+  flex-grow: 1;
+  min-height: 0; /* min-h-0 */
+}
+
+
+.dx-popup-title.dx-toolbar {
+  padding: 4px 16px !important;
+}
+.dx-popup-title.dx-toolbar .dx-toolbar-label{
+  font-size: 17px!important;
+}
+.dx-popup-content{padding: 0!important;}
+
+.p-overlay {
+	z-index: 1600 !important;
+}
+.dx-overlay-wrapper.dx-popup-wrapper {
+	background: #4b4b4b1a;
+}
+.dx-popup-wrapper .dx-state-focused.dx-overlay-content {
+	border: 1px solid #e7e7e7 !important;
+}
+.dx-popup-title {
+	border: none !important;
+	/* transition: background 0.2s ease; */
+	/* &:hover, */
+	/* &:focus { */
+	/* 	background: #f5f5f5 !important; */
+	/* } */
+}
+
+.content {
+	@apply bg-white rounded-md shadow-md w-full;
+}
+
+.row {
+	@apply flex flex-wrap justify-center w-full px-2 sm:px-0;
+}
+
+.col {
+	@apply w-full md:w-10/12 lg:w-10/12;
+}
+
+@utility scrollbar-rounded-md {
+	&::-webkit-scrollbar-thumb {
+		border-radius: 4px;
+	}
+}
+
+body {
+	font-family: 'Condensed', serif;
+	letter-spacing: -0.01em;
+}
+
+body.light {
+	background-color: #fff;
+}
+
+body.purple {
+	background-color: #ccd0e9;
+}
+
+dx-data-grid {
+	height: 100%;
+}
+
+.SmallTable .dx-datagrid.dx-gridbase-container{
+	background: #f8fafc;
+}
+
+
+.SmallTable .dx-datagrid .dx-row > td {
+	padding: 4px 4px;
+	font-size: 11.5px !important;
+}
+
+.SmallTable .dx-datagrid-rowsview .dx-group-row.dx-row > td {
+	border-right-color: #f8fafc !important;
+}
+
+.SmallTable .dx-popup-title.dx-toolbar {
+	padding: 4px 16px;
+}
+
+.SmallTable .dx-datagrid-borders > .dx-datagrid-filter-panel {
+	padding: 6px 16px;
+}
+
+.SmallTable dx-item dx-toolbar-item dx-toolbar-label {
+	max-width: 150px;
+}
+
+.SmallTable .dx-popup-title.dx-toolbar .dx-toolbar-item {
+	padding: 0;
+}
+
+.SmallTable .dx-datagrid-header-panel .dx-toolbar {
+	padding: 8px;
+	margin: 0;
+}
+
+.SmallTable .dx-datagrid-checkbox-size .dx-checkbox-icon {
+	height: 12px !important;
+	width: 12px !important;
+}
+
+.SmallTable .dx-datagrid-headers .dx-texteditor-input {
+	padding: 0px;
+	min-height: 25px;
+	font-size: 13px;
+}
+
+.SmallTable .dx-datagrid-total-footer > .dx-datagrid-content {
+	padding-top: 0px;
+	padding-bottom: 0px;
+}
+.SmallTable .dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused):not(.dx-row-lines)>td{
+	border-bottom: 1px solid #fff;
+	border-top: 1px solid #fff;
+}
+.SmallTable .dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused).dx-column-lines>td, 
+.SmallTable .dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused).dx-column-lines>tr>td, 
+.SmallTable .dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused):hover.dx-column-lines>td, 
+.SmallTable .dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused):hover.dx-column-lines>tr>td{
+	border-left-color: #fff;
+    border-right-color: #fff;
+}
+
+
+.SmallTable .dx-datagrid-rowsview .dx-row.dx-group-row:not(.dx-row-focused) {
+	color: #4a5568;
+	background-color: unset;
+}
+
+.SmallTable .dx-group-panel-item{
+	background: #fff;
+    border-radius: 4px;
+}
+
+.SmallTable .dx-datagrid-group-text-content {
+	font-weight: normal;
+}
+
+.SmallTable .dx-datagrid-rowsview .dx-row.dx-group-row td{
+	border-bottom-color: #f1f5f9;
+}
+
+.SmallTable .dx-datagrid-rowsview .dx-row {
+	border-top: 1px solid #f1f5f9!important;
+	border-bottom: 1px solid #f1f5f9 !important		;
+}
+.SmallTable .dx-datagrid .dx-column-lines>td {
+	border-left: 1px solid #f1f5f9;
+	border-right: 1px solid #f1f5f9	;
+}
+
+.SmallTable .dx-datagrid-rowsview .dx-row.dx-group-row {
+	font-weight: 100;
+}
+
+.SmallTable .dx-datagrid-table .dx-row .dx-command-expand.dx-datagrid-group-space {
+	padding-top: 3px;
+}
+
+.SmallTable tr:hover {
+	background: #f1f5f9 !important;
+}
+
+.SmallTable .summaryGroupLink {
+	color: #337ab7;
+	cursor: pointer;
+}
+
+.SmallTable .summaryGroupLink:hover {
+	color: #23527c;
+	cursor: pointer;
+	text-decoration: underline;
+}
+
+.SmallTable .dx-datagrid-content .dx-row:nth-child(odd) {
+	background: #f8fafc;
+}
+.SmallTable .dx-row.dx-header-row{
+	background: #fff !important;
+}
+
+.SmallTable .columnBlue {
+	background: #0087ff07;
+}
+.SmallTable .columnGray {
+	background: #0000000a;
+}
+
+.SmallTable .dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused):hover>td, 
+.SmallTable .dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused):hover>tr>td, 
+.SmallTable .dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused)>td, 
+.SmallTable .dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused)>tr>td {
+    background-color: #e2e8f0 !important;
+    color: #333;
+}
+
+
+/* Кастомизация стилей prime ng */
+
+/* p-Select */
+.p-component.p-component-overlay.p-select-overlay {
+  overflow: hidden; /* Что бы скролл не выходил за грани и скруглялся */
+}
+

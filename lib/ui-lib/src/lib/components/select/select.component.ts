@@ -13,7 +13,7 @@ interface SelectOption {
 	standalone: true,
 	imports: [CommonModule, CaptionComponent, ReactiveFormsModule],
 	templateUrl: './select.component.html',
-	styleUrl: './select.component.scss',
+	styleUrl: './select.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SelectComponent {

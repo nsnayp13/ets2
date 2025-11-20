@@ -4,6 +4,7 @@ import {
 	importProvidersFrom,
 	inject,
 	Injector,
+	InjectionToken,
 	isDevMode,
 } from '@angular/core';
 import {
@@ -67,8 +68,10 @@ import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { HttpLink } from 'apollo-angular/http';
 import { NGX_ECHARTS_CONFIG } from 'ngx-echarts';
 import { AuthenticationService } from './core/services/authentication.service';
-import { LocalStorageSyncService } from './core/services/local-storage-sync.service';
 import { ApolloClient } from '@apollo/client/core';
+
+// InjectionToken для HASURA_APOLLO_CLIENT
+export const HASURA_APOLLO_CLIENT = new InjectionToken<ApolloClient>('HASURA_APOLLO_CLIENT');
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -87,9 +90,10 @@ export const appConfig: ApplicationConfig = {
 		{
 			provide: APP_INITIALIZER,
 			useFactory: (authService: AuthenticationService) => () => {
-				authService.init();
+				// Только инициализируем сервис, восстановление авторизации происходит в AppComponent
+				return authService.init();
 			},
-			deps: [AuthenticationService, LocalStorageSyncService],
+			deps: [AuthenticationService],
 			multi: true,
 		},
 		{ provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },
@@ -104,7 +108,7 @@ export const appConfig: ApplicationConfig = {
 		}),
 		// Apollo клиент для Hasura
 		{
-			provide: 'HASURA_APOLLO_CLIENT',
+			provide: HASURA_APOLLO_CLIENT,
 			useFactory: () => {
 				const httpLink = inject(HttpLink);
 				const injector = inject(Injector);

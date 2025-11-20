@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { ButtonComponent } from '@ui/components/buttons/button/button.component';
 import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
 import { CardComponent } from '@ui/components/card/card.component';
@@ -35,7 +35,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 		NgIf,
 	],
 	templateUrl: './forgot-password.component.html',
-	styleUrl: './forgot-password.component.scss',
+	styleUrl: './forgot-password.component.css',
 })
 export class ForgotPasswordComponent implements OnInit {
 	protected loginForm!: FormGroup<{
@@ -49,13 +49,11 @@ export class ForgotPasswordComponent implements OnInit {
 	public awaitingCode = false;
 	public codeError: string | null = null;
 
-	public constructor(
-		private readonly formBuilder: FormBuilder,
-		private readonly route: ActivatedRoute,
-		private readonly router: Router,
-		private readonly authenticationService: AuthenticationService,
-		private readonly logger: LoggerService,
-	) {}
+	private readonly formBuilder = inject(FormBuilder);
+	private readonly route = inject(ActivatedRoute);
+	private readonly router = inject(Router);
+	private readonly authenticationService = inject(AuthenticationService);
+	private readonly logger = inject(LoggerService);
 
 	public ngOnInit() {
 		this.loginForm = new FormGroup({

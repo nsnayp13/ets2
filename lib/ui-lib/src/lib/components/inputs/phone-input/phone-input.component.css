@@ -1,0 +1,196 @@
+/* colors.css подключен глобально через project.json */
+@import "tailwindcss/theme" theme(reference);
+
+input {
+	position: relative;
+	display: flex;
+	align-items: center;
+	padding: 0 44px 0 122px;
+	width: 100%;
+	@apply rounded-md;
+	outline: none;
+	font-size: 1rem;
+	line-height: 17px;
+	letter-spacing: -0.01em;
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+	-webkit-appearance: none;
+}
+
+.input {
+	position: relative;
+}
+
+.input lib-icon {
+	position: absolute;
+	top: 5px;
+	cursor: pointer;
+}
+
+input.large ~ lib-icon {
+	top: 20px;
+}
+
+input.small ~ lib-icon {
+	top: 12px;
+}
+
+input::placeholder {
+	color: var(--lite-text-color, #6b7280);
+}
+
+input:focus {
+	border-color: var(--additional-outline-color, #2563eb);
+}
+
+input.medium {
+	height: 38px;
+	font-weight: 400;
+	font-size: 16px;
+}
+
+.medium .input-prefix {
+  padding: 5px 12px !important;
+}
+
+input.large {
+	height: 52px;
+	font-weight: 600;
+	font-size: 18px;
+}
+
+.large .input-prefix {
+  padding: 12px 12px;
+}
+
+input.small {
+	height: 36px;
+	font-weight: 400;
+	font-size: 14px;
+}
+
+.small .input-prefix {
+  padding: 2px 12px !important;
+}
+
+input.error {
+	border: 1px solid var(--error-color, #dc2626);
+	background-color: var(--lite-error-color, #fee2e2);
+}
+
+input.error:focus {
+	border: 1px solid var(--additional-outline-color, #2563eb);
+	background-color: var(--island-color, #f3f4f6);
+}
+
+lib-caption {
+	color: var(--lite-text-color, #6b7280);
+}
+
+lib-caption.error {
+	color: var(--error-color, #dc2626);
+}
+
+.input-wrapper {
+	display: flex;
+	flex-direction: column;
+	max-width: 400px;
+	margin: auto;
+}
+
+.input-group {
+	display: flex;
+	align-items: center;
+}
+
+.input-container {
+	flex-grow: 1;
+}
+
+.input-field {
+	position: relative;
+}
+
+.input-prefix {
+	position: absolute;
+	left: 1px;
+	top: 50%;
+	transform: translateY(-50%);
+	background-color: #f0f0f0;
+	@apply rounded-md;
+	z-index: 1;
+	cursor: pointer;
+}
+
+.input-prefix .container {
+	display: flex;
+	gap: 4px;
+}
+
+.input-prefix .container .flag {
+	width: 22px;
+  padding-left: 7px;
+}
+
+.input-prefix .container .arrow {
+	transform: rotate(91deg);
+}
+
+.input-element {
+	width: calc(100% - 40px);
+	padding: 10px;
+	padding-left: 40px;
+	border: 1px solid #ccc;
+	@apply rounded-md;
+}
+
+.mask-example {
+	position: absolute;
+	left: 10px;
+	top: 50%;
+	transform: translateY(-50%);
+	color: #aaa;
+}
+
+.mask-selector {
+	margin-left: 10px;
+}
+
+.selector selectors {
+	padding: 10px;
+	@apply rounded-md;
+	border: 1px solid #ccc;
+}
+
+.dropdown {
+	position: relative;
+	display: inline-block;
+  width: 100%;
+}
+
+.dropdown-content {
+	position: absolute;
+	background-color: #fff;
+	min-width: 220px;
+	box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.12);
+	z-index: 1;
+	margin-top: 6px;
+	@apply rounded-lg;
+}
+
+.dropdown-content .dropdown-item {
+  width: 100%;
+	color: black;
+	padding: 10px 14px;
+	text-decoration: none;
+	display: block;
+	cursor: pointer;
+	border-radius: 6px;
+}
+
+.dropdown-content .dropdown-item:hover {
+	background-color: #f5f6f7;
+}
+

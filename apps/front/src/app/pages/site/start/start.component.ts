@@ -3,7 +3,6 @@ import {
 	Component,
 	ComponentFactoryResolver,
 	inject,
-	Inject,
 	PLATFORM_ID,
 	ViewChild,
 	ViewContainerRef,
@@ -24,6 +23,7 @@ import { ContactsStore } from '../contacts/services/contacts.signal-store';
 	imports: [CommonModule, ImgComponent, CarouselModule, SwiperComponent, ContactsTabsComponent],
 	templateUrl: './start.component.html',
 	styleUrl: './start.component.css',
+	standalone: true,
 	animations: [
 		trigger('slideAnimation', [
 			transition(':enter', [
@@ -36,22 +36,17 @@ import { ContactsStore } from '../contacts/services/contacts.signal-store';
 })
 export class StartComponent implements AfterViewInit {
 	@ViewChild('table', { read: ViewContainerRef }) table!: ViewContainerRef;
-	isBrowser: boolean | undefined;
-	public loading = false;
+
+	private componentFactoryResolver = inject(ComponentFactoryResolver);
+	private platformId = inject(PLATFORM_ID);
+
+	isBrowser: boolean = isPlatformBrowser(this.platformId);
+	public loading = true;
 
 	store = inject(ContactsStore);
 
 	users = this.store.users;
 	partnersWithUsers = this.store.partnersWithUsers;
-
-	constructor(
-		private componentFactoryResolver: ComponentFactoryResolver,
-		@Inject(PLATFORM_ID) platformId: object,
-	) {
-		this.isBrowser = isPlatformBrowser(platformId);
-
-		this.loading = true;
-	}
 
 	ngAfterViewInit() {
 		if (this.isBrowser) {
@@ -128,15 +123,15 @@ export class StartComponent implements AfterViewInit {
 				spaceBetween: 10,
 			},
 			'@0.75': {
-				slidesPerView: 2,
+				slidesPerView: 4,
 				spaceBetween: 20,
 			},
 			'@1.00': {
-				slidesPerView: 3,
+				slidesPerView: 5,
 				spaceBetween: 40,
 			},
 			'@1.50': {
-				slidesPerView: 4,
+				slidesPerView: 6,
 				spaceBetween: 50,
 			},
 		},

@@ -4,20 +4,29 @@ import { GET_BASKET } from '../grpaphql/get-basket.query';
 import { BasketModel, OfferCalculated } from '@common/back-gql/graphql';
 import { Subscription } from 'rxjs';
 import { BasketSignalStore } from '../../../../shared/signal-store/basket.signal-store';
+import { AccountSignalStore } from '../../../../shared/signal-store/account.signal-store';
 
 @Injectable({ providedIn: 'root' })
 export class CartStore {
 	offers = signal<OfferCalculated[]>([]);
 	private basketQuerySub?: Subscription;
 	private basketSignalStore = inject(BasketSignalStore);
-
-	constructor(private apollo: Apollo) {}
+	private accountStore = inject(AccountSignalStore);
+	private apollo = inject(Apollo);
 
 	loadOffersByBasketId(basketId: number | null) {
 		if (this.basketQuerySub) {
 			this.basketQuerySub.unsubscribe();
 		}
 		if (basketId) {
+			// Проверяем что accountDetail установлен перед загрузкой корзины
+			const accountDetail = this.accountStore.accountDetail();
+			if (!accountDetail) {
+				// accountDetail не установлен - очищаем offers и выходим
+				this.offers.set([]);
+				return;
+			}
+
 			this.basketQuerySub = this.apollo
 				.watchQuery<{ basket: BasketModel }>({
 					query: GET_BASKET,

@@ -1,0 +1,12 @@
+/* colors.css подключен глобально через project.json */
+
+lib-caption {
+	text-decoration: underline;
+	color: var(--main-color, #dc2626);
+	cursor: pointer;
+}
+
+lib-caption ::ng-deep span {
+	font-weight: 600 !important;
+}
+

@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, inject } from '@angular/core';
 import { CardComponent } from '@ui/components/card/card.component';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import {
@@ -38,7 +38,7 @@ import { SignInFacade } from './sign-in.facade';
 		InputComponent,
 	],
 	templateUrl: './sign-in.component.html',
-	styleUrl: './sign-in.component.scss',
+	styleUrl: './sign-in.component.css',
 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class SignInComponent implements OnInit {
@@ -54,12 +54,10 @@ export class SignInComponent implements OnInit {
 	public hasErrorEmail = false;
 	public hasErrorPassword = false;
 
-	public constructor(
-		private readonly formBuilder: FormBuilder,
-		private readonly route: ActivatedRoute,
-		private readonly router: Router,
-		private readonly signInFacade: SignInFacade,
-	) {}
+	private readonly formBuilder = inject(FormBuilder);
+	private readonly route = inject(ActivatedRoute);
+	private readonly router = inject(Router);
+	private readonly signInFacade = inject(SignInFacade);
 
 	public ngOnInit() {
 		this.loginForm = new FormGroup({

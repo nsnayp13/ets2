@@ -1,0 +1,6 @@
+@import "tailwindcss/theme" theme(reference);
+
+:host{
+  @apply flex h-full w-full
+}
+

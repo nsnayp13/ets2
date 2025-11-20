@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 	selector: 'ets-tasktable-page',
 	imports: [CommonModule],
 	templateUrl: './tasktable-page.component.html',
-	styleUrl: './tasktable-page.component.scss',
+	styleUrl: './tasktable-page.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TasktablePageComponent {}

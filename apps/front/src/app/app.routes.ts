@@ -13,11 +13,24 @@ export const appRoutes: Route[] = [
 	{
 		path: '',
 		component: LayoutComponent,
-		canActivate: [AuthGuard],
+		// Главная страница без guard - доступна всем
 		children: [
 			{
 				path: '',
 				loadChildren: () => import('./pages/site/site.routes').then(m => m.siteRoutes),
+			},
+		],
+	},
+	{
+		path: 'product/:brand/:article',
+		component: LayoutComponent,
+		children: [
+			{
+				path: '',
+				loadComponent: () =>
+					import('./pages/site/product-page/product-page.component').then(
+						m => m.ProductPageComponent,
+					),
 			},
 		],
 	},

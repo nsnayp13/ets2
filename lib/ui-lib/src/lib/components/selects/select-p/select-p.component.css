@@ -1,0 +1,22 @@
+@import "tailwindcss/theme" theme(reference);
+
+:host {
+	display: block;
+}
+
+.lib-select-p__title {
+	font-weight: 500;
+	margin-bottom: 4px;
+	color: #1e293b;
+}
+
+.lib-select-p__error {
+	margin-top: 6px;
+	font-size: 13px;
+	color: #dc2626;
+}
+
+.select-p-dropdown {
+  @apply text-sm; /* ширина и размер шрифта */
+}
+

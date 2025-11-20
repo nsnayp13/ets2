@@ -37,7 +37,7 @@ const DEFAULT_DX_SETTINGS = {
 @Component({
 	selector: 'ui-dx-data-grid',
 	templateUrl: './dx-data-grid.component.html',
-	styleUrls: ['./dx-data-grid.component.scss'],
+	styleUrls: ['./dx-data-grid.component.css'],
 	standalone: true,
 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
 	changeDetection: ChangeDetectionStrategy.OnPush,

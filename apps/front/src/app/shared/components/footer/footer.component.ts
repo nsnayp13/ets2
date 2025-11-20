@@ -8,7 +8,7 @@ import { LucideAngularModule } from 'lucide-angular';
 	selector: 'ets-footer',
 	imports: [CommonModule, HeadlineComponent, VListComponent, LucideAngularModule],
 	templateUrl: './footer.component.html',
-	styleUrl: './footer.component.scss',
+	styleUrl: './footer.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FooterComponent {}

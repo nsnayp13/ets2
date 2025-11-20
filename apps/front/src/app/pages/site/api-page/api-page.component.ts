@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 	selector: 'ets-api-page',
 	imports: [CommonModule],
 	templateUrl: './api-page.component.html',
-	styleUrl: './api-page.component.scss',
+	styleUrl: './api-page.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ApiPageComponent {}

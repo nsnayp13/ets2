@@ -12,8 +12,8 @@ import { setContext } from '@apollo/client/link/context';
 import { AuthenticationService } from './core/services/authentication.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { Notifications } from './core/constants/notifications.constants';
-import { SessionService } from './core/services/session.service';
 import { environment } from '@environments/environment';
+import { AccountSignalStore } from './shared/signal-store/account.signal-store';
 
 // Основной Apollo клиент для NestJS GraphQL
 export function createApollo(
@@ -22,12 +22,14 @@ export function createApollo(
 ): ApolloClientOptions<NormalizedCacheObject> {
 	const authLink = setContext((operation, { headers }) => {
 		const authService = injector.get(AuthenticationService);
-		const sessionService = injector.get(SessionService);
+		const accountStore = injector.get(AccountSignalStore);
 
 		// const token = authService.getRefreshToken();
 		const token = authService.getAccessToken();
-		const session = sessionService.getSession();
-		const userId = session?.user?.id ?? null;
+
+		// Используем accountId из accountDetail для запросов к бэку
+		// accountDetail заполняется либо из profile.accountId (основной аккаунт), либо из поиска клиентов (вход под клиентом)
+		const accountId = accountStore.accountDetail()?.id ?? null;
 
 		const newHeaders = {
 			...headers,
@@ -37,8 +39,9 @@ export function createApollo(
 		// Добавляем имя GraphQL-операции для удобства дебага в DevTools
 		newHeaders['X-GraphQL-Operation'] = operation.operationName || 'Unnamed';
 
-		if (userId) {
-			newHeaders['Account-Id'] = userId;
+		// Используем accountId из accountDetail для заголовка Account-Id
+		if (accountId) {
+			newHeaders['Account-Id'] = String(accountId);
 		}
 
 		return {
@@ -92,19 +95,57 @@ export function createApollo(
 		return forward ? forward(operation) : null;
 	});
 
+	// Логирование запросов для отладки SSR (только в dev режиме)
+	const loggingLink = new ApolloLink((operation, forward) => {
+		if (!environment.production) {
+			// eslint-disable-next-line no-console
+			console.log(
+				'[Apollo] Starting request:',
+				operation.operationName,
+				'on',
+				typeof window === 'undefined' ? 'SERVER' : 'CLIENT',
+			);
+		}
+		const startTime = Date.now();
+
+		if (forward) {
+			return forward(operation).map(response => {
+				if (!environment.production) {
+					const duration = Date.now() - startTime;
+					// eslint-disable-next-line no-console
+					console.log(
+						`[Apollo] Completed ${operation.operationName} in ${duration}ms on`,
+						typeof window === 'undefined' ? 'SERVER' : 'CLIENT',
+					);
+				}
+				return response;
+			});
+		}
+		return null;
+	});
+
 	return {
 		cache: new InMemoryCache({
 			// Улучшенная конфигурация кэша для оффлайн режима
 		}),
 		link: from([
+			loggingLink,
 			errorLink,
 			authLink,
 			nameLink,
 			httpLink.create({ uri: `${environment.apiUrl}/graphql` }),
 		]),
-		devtools: { enabled: !environment.production },
-		// Настройки для оффлайн режима
-		defaultOptions: {},
+		// Настройки для оффлайн режима и SSR
+		defaultOptions: {
+			watchQuery: {
+				fetchPolicy: 'cache-and-network',
+				errorPolicy: 'all',
+			},
+			query: {
+				fetchPolicy: 'network-only',
+				errorPolicy: 'all',
+			},
+		},
 	};
 }
 

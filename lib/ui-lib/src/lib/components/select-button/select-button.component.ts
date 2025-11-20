@@ -16,7 +16,7 @@ type OptionItem = Record<string, unknown>;
 	standalone: true,
 	imports: [CommonModule],
 	templateUrl: './select-button.component.html',
-	styleUrls: ['./select-button.component.scss'],
+	styleUrls: ['./select-button.component.css'],
 	providers: [
 		{
 			provide: NG_VALUE_ACCESSOR,

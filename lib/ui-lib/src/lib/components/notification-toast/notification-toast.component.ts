@@ -10,7 +10,7 @@ import { NoticeComponent } from '../notice/notice.component';
 @Component({
 	selector: 'lib-notification-toast',
 	templateUrl: './notification-toast.component.html',
-	styleUrls: ['./notification-toast.component.scss'],
+	styleUrls: ['./notification-toast.component.css'],
 	standalone: true,
 	imports: [AsyncPipe, NoticeComponent, NgIf, NgForOf],
 })

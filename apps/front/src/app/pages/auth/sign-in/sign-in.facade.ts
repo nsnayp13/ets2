@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { AuthenticationService } from '../../../core/services/authentication.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { Theme } from '../../../shared/enums/theme.enum';
@@ -12,19 +12,19 @@ import { CartStore } from '../../site/cart-page/store/cart.store';
 import { Notifications } from '../../../core/constants/notifications.constants';
 import { Router } from '@angular/router';
 import { SessionService } from '../../../core/services/session.service';
+import { AccountSignalStore } from '../../../shared/signal-store/account.signal-store';
 
 @Injectable({ providedIn: 'root' })
 export class SignInFacade {
-	constructor(
-		private readonly authenticationService: AuthenticationService,
-		private readonly notificationToastService: NotificationToastService,
-		private readonly localStorageSyncService: LocalStorageSyncService,
-		private readonly logger: LoggerService,
-		private readonly apollo: Apollo,
-		private readonly cartStore: CartStore,
-		private readonly router: Router,
-		private readonly sessionService: SessionService,
-	) {}
+	private accountStore = inject(AccountSignalStore);
+	private authenticationService = inject(AuthenticationService);
+	private notificationToastService = inject(NotificationToastService);
+	private localStorageSyncService = inject(LocalStorageSyncService);
+	private logger = inject(LoggerService);
+	private apollo = inject(Apollo);
+	private cartStore = inject(CartStore);
+	private router = inject(Router);
+	private sessionService = inject(SessionService);
 
 	login(email: string, password: string): Observable<void> {
 		return new Observable<void>(observer => {
@@ -39,36 +39,56 @@ export class SignInFacade {
 							'ok',
 						);
 						this.localStorageSyncService.setTheme(Theme.base);
-						this.localStorageSyncService.syncUserEmailFromStorage();
+						// Email теперь берется из UserSignalStore автоматически через computed signal
 						// --- Установка basketActiveId после логина (пер-сессия) ---
-						this.apollo
-							.watchQuery<{ baskets: BasketModel[] }>({
-								query: GET_BASKETS,
-								fetchPolicy: 'network-only',
-							})
-							.valueChanges.pipe(take(1))
-							.subscribe({
-								next: ({ data }) => {
-									const baskets = data?.baskets || [];
-									if (baskets.length > 0) {
-										const firstId = Number(baskets[0].id);
-										// Ставим активную корзину в сигнал (локально для вкладки)
-										this.localStorageSyncService.setBasketActiveId(firstId);
-										// Обновляем basketActiveId в текущей сессии (sid)
-										this.sessionService.updateCurrentUserBasketActiveId(
-											firstId,
-										);
-										// --- Получаем сумму для первой корзины ---
-										this.cartStore.loadOffersByBasketId(firstId);
-									}
+						// Ждем установки accountDetail перед загрузкой корзин
+						const waitForAccountDetail = (attempt = 0) => {
+							const accountDetail = this.accountStore.accountDetail();
+							if (!accountDetail) {
+								if (attempt < 80) {
+									setTimeout(() => waitForAccountDetail(attempt + 1), 50);
+								} else {
+									this.logger.warn(
+										'Не удалось дождаться accountDetail при логине',
+									);
 									observer.next();
 									observer.complete();
-								},
-								error: err => {
-									this.logger.error('Ошибка при получении корзин', err);
-									observer.error(err);
-								},
-							});
+								}
+								return;
+							}
+
+							// accountDetail установлен - загружаем корзины
+							this.apollo
+								.watchQuery<{ baskets: BasketModel[] }>({
+									query: GET_BASKETS,
+									fetchPolicy: 'network-only',
+								})
+								.valueChanges.pipe(take(1))
+								.subscribe({
+									next: ({ data }) => {
+										const baskets = data?.baskets || [];
+										if (baskets.length > 0) {
+											const firstId = Number(baskets[0].id);
+											// Ставим активную корзину в сигнал (локально для вкладки)
+											this.localStorageSyncService.setBasketActiveId(firstId);
+											// Обновляем basketActiveId в текущей сессии (sid)
+											this.sessionService.updateCurrentUserBasketActiveId(
+												firstId,
+											);
+											// --- Получаем сумму для первой корзины ---
+											this.cartStore.loadOffersByBasketId(firstId);
+										}
+										observer.next();
+										observer.complete();
+									},
+									error: err => {
+										this.logger.error('Ошибка при получении корзин', err);
+										observer.error(err);
+									},
+								});
+						};
+
+						waitForAccountDetail();
 					},
 					error: (err: unknown) => {
 						this.logger.error('HTTP Error', err);

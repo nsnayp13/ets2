@@ -2,25 +2,40 @@
 	<lib-img [src]="'https://old.etsgroup.ru/assets/img/ets.jpg'" height="390px"></lib-img>
 </div>
 
-<div class="grid-cols-auto brands">
+<!-- <div class="grid-cols-auto brands">
 	@for (imageBrand of imageBrands; track $index) {
 		<div class="brands__item brands__item--small">
 			<lib-img [src]="imageBrand.src"></lib-img>
 		</div>
 	}
-</div>
+</div> --> 
 
-<div class="block md:hidden w-full overflow-hidden mt-2">
+<div class="block w-full overflow-hidden mt-2">
 	<div class="carousel">
-		<lib-swiper
-			[items]="imageBrands"
-			[itemTemplate]="brandTemplate"
-			[customOptions]="swiperOptionsBrands"
-			[centeredSlideContent]="true"
-		></lib-swiper>
-		<ng-template #brandTemplate let-img>
-			<img [src]="img.src" [alt]="img.alt || 'Image'" class="min-h-[150px] rounded-md" />
-		</ng-template>
+		@defer (on idle) {
+			<lib-swiper
+				[items]="imageBrands"
+				[itemTemplate]="brandTemplate"
+				[customOptions]="swiperOptionsBrands"
+				[centeredSlideContent]="true"
+			></lib-swiper>
+			<ng-template #brandTemplate let-img>
+				<img [src]="img.src" [alt]="img.alt || 'Image'" class="min-h-[150px] max-h-[300px] rounded-md" />
+			</ng-template> 
+		} @placeholder {
+			<div class="flex gap-2 overflow-x-auto">
+				@for (imageBrand of imageBrands; track $index) {
+					<div class="flex-shrink-0"> 
+						<img 
+							[src]="imageBrand.src" 
+							[alt]="imageBrand.alt || 'Image'" 
+							class="min-h-[150px] max-h-[300px] rounded-md" 
+						/>
+					</div>
+				}
+			</div>
+		}
+		
 	</div>
 </div>
 

@@ -6,7 +6,7 @@ import { CommonModule } from '@angular/common';
 	standalone: true,
 	imports: [CommonModule],
 	templateUrl: './kits-list.component.html',
-	styleUrl: './kits-list.component.scss',
+	styleUrl: './kits-list.component.css',
 })
 export class KitsListComponent {
 	@Input() title = '';

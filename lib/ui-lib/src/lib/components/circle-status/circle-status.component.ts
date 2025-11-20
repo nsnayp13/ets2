@@ -6,7 +6,7 @@ import { StockType } from '../../../../../../apps/common/back-gql/graphql';
 	selector: 'lib-circle-status',
 	imports: [CommonModule],
 	templateUrl: './circle-status.component.html',
-	styleUrl: './circle-status.component.scss',
+	styleUrl: './circle-status.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CircleStatusComponent {

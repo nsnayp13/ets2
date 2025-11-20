@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 	selector: 'ets-preload',
 	imports: [CommonModule],
 	templateUrl: './preload.component.html',
-	styleUrl: './preload.component.scss',
+	styleUrl: './preload.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PreloadComponent {}

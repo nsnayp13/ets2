@@ -6,6 +6,7 @@ import {
 	OnInit,
 	TemplateRef,
 	ViewChild,
+	inject,
 } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
@@ -100,7 +101,7 @@ interface PriceListData {
 		TabPanel,
 	],
 	templateUrl: './pricelist-layout.component.html',
-	styleUrl: './pricelist-layout.component.scss',
+	styleUrl: './pricelist-layout.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
@@ -118,12 +119,10 @@ export class PricelistLayoutComponent implements OnInit {
 	// Флаг для предотвращения множественных обновлений
 	private updatingStatuses = new Set<number>();
 
-	constructor(
-		private apollo: Apollo,
-		private popupDynamicLayoutService: PopupDynamicLayoutService,
-		private cdr: ChangeDetectorRef,
-		private app: ApplicationRef,
-	) {}
+	private apollo = inject(Apollo);
+	private popupDynamicLayoutService = inject(PopupDynamicLayoutService);
+	private cdr = inject(ChangeDetectorRef);
+	private app = inject(ApplicationRef);
 
 	addPopup() {
 		this.popupDynamicLayoutService.addPopup(

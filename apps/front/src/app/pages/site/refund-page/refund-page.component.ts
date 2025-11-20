@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 	selector: 'ets-refund-page',
 	imports: [CommonModule],
 	templateUrl: './refund-page.component.html',
-	styleUrl: './refund-page.component.scss',
+	styleUrl: './refund-page.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RefundPageComponent {}

@@ -1,0 +1,47 @@
+@import "tailwindcss/theme" theme(reference);
+
+@keyframes fadeIn {
+	0% { opacity: 0; transform: translateY(5px); }
+	100% { opacity: 1; transform: translateY(0); }
+}
+
+.offers-left-panel {
+	@apply w-full;
+}
+
+.offers-left-panel .left-bar-content {
+	@apply w-full;
+}
+
+/* Анимация для мобильной версии */
+@media (max-width: 1023px) {
+	.offers-left-panel .left-bar-content {
+		animation: fadeIn 0.3s ease-out; /* animate-fade-in */
+	}
+}
+
+/* Кастомные стили для скроллбара */
+.offers-left-panel .scrollbar-thin::-webkit-scrollbar {
+	@apply w-2;
+}
+
+.offers-left-panel .scrollbar-thin::-webkit-scrollbar-track {
+	@apply bg-gray-100 rounded-full;
+}
+
+.offers-left-panel .scrollbar-thin::-webkit-scrollbar-thumb {
+	@apply bg-gray-300 rounded-full hover:bg-gray-400 transition-colors duration-200;
+}
+
+/* Стили для hover эффектов */
+.offers-left-panel .hover\:bg-gray-50:hover {
+	@apply bg-gray-50;
+}
+
+/* Адаптивные стили */
+@media (min-width: 1024px) {
+	.offers-left-panel {
+		@apply w-80 flex-shrink-0;
+	}
+}
+

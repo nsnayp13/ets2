@@ -20,7 +20,7 @@ import { CheckboxComponent } from '@ui/components/checkbox/checkbox.component';
 		CheckboxComponent,
 	],
 	templateUrl: './left-bar.component.html',
-	styleUrl: './left-bar.component.scss',
+	styleUrl: './left-bar.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })

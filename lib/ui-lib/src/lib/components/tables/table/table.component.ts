@@ -7,7 +7,7 @@ import { TableColumn } from './table.types';
 	selector: 'lib-table',
 	imports: [CommonModule, NumberFormatPipe],
 	templateUrl: './table.component.html',
-	styleUrl: './table.component.scss',
+	styleUrl: './table.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TableComponent {

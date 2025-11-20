@@ -11,7 +11,7 @@ interface IItem {
 	selector: 'lib-v-list',
 	imports: [CommonModule, ImgComponent],
 	templateUrl: './v-list.component.html',
-	styleUrl: './v-list.component.scss',
+	styleUrl: './v-list.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })

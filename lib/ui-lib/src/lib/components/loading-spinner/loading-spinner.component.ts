@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 	selector: 'lib-loading-spinner',
 	imports: [CommonModule],
 	templateUrl: './loading-spinner.component.html',
-	styleUrl: './loading-spinner.component.scss',
+	styleUrl: './loading-spinner.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoadingSpinnerComponent {

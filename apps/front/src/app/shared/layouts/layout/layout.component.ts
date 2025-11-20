@@ -19,7 +19,7 @@ import { BackgroundAnimateComponent } from '../../background-animate/background-
 		BackgroundAnimateComponent,
 	],
 	templateUrl: './layout.component.html',
-	styleUrls: ['./layout.component.scss'],
+	styleUrls: ['./layout.component.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	animations: [fadeAnimation],
 })

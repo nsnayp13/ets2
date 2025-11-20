@@ -1,0 +1,50 @@
+@import "tailwindcss/theme" theme(reference);
+
+.accordion {
+	@apply flex flex-col w-full;
+}
+
+.accordion-item {
+	@apply border-b border-gray-300 transition-all;
+}
+
+.accordion-header {
+	@apply flex justify-between items-center w-full p-4 font-medium rounded-md cursor-pointer transition;
+}
+
+.accordion-content {
+	@apply p-4 bg-gray-100 rounded-md ;
+}
+
+.icon {
+	@apply text-gray-100;
+}
+
+.size-sm {
+	@apply text-sm p-2;
+}
+.size-md {
+	@apply text-base p-4;
+}
+.size-lg {
+	@apply text-lg p-6;
+}
+
+.color-blue {
+	@apply bg-blue-500 text-white;
+}
+.color-green {
+	@apply bg-green-500 text-white;
+}
+.color-red {
+	@apply bg-red-500 text-white;
+}
+
+.accordion-header:hover {
+	@apply opacity-90;
+}
+
+.active {
+	@apply bg-blue-500 text-white;
+}
+

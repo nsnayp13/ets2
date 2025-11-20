@@ -1,0 +1,16 @@
+@import "tailwindcss/theme" theme(reference);
+
+.grid-cols-3 {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.grid-cols-4 {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.grid-cols-5 {
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.div-table {
+	@apply w-full overflow-auto border rounded-md shadow-md scrollbar-thin scrollbar-thumb-blue-500 scrollbar-track-gray-200 scrollbar-rounded-md;
+}
+

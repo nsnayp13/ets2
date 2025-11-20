@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject, PLATFORM_ID } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { GET_BASKETS } from '../../components/cart/baskets.query';
 import { BasketModel } from '@common/back-gql/graphql';
@@ -9,22 +9,27 @@ import { SessionService } from '../services/session.service';
 import { AuthSessionService } from '../services/auth-session.service';
 import { LocalStorageService } from '../services/local-storage.service';
 import { take } from 'rxjs/operators';
+import { UserSignalStore } from '../../shared/signal-store/user.signal-store';
+import { AccountSignalStore } from '../../shared/signal-store/account.signal-store';
+import { isPlatformBrowser } from '@angular/common';
 
 @Injectable({ providedIn: 'root' })
 export class PrimarySessionFacade {
-	constructor(
-		private apollo: Apollo,
-		private localStorageSyncService: LocalStorageSyncService,
-		private cartStore: CartStore,
-		private logger: LoggerService,
-		private sessionService: SessionService,
-		private authSessionService: AuthSessionService,
-		private localStorage: LocalStorageService,
-	) {}
+	private userStore = inject(UserSignalStore);
+	private accountStore = inject(AccountSignalStore);
+	private apollo = inject(Apollo);
+	private localStorageSyncService = inject(LocalStorageSyncService);
+	private cartStore = inject(CartStore);
+	private logger = inject(LoggerService);
+	private sessionService = inject(SessionService);
+	private authSessionService = inject(AuthSessionService);
+	private localStorage = inject(LocalStorageService);
+	private platformId = inject(PLATFORM_ID);
 
 	/**
 	 * Инициализирует контекст основного пользователя после логина:
 	 * - загружает созданную session_* в sessionSignal
+	 * - ждет установки accountDetail
 	 * - выбирает активную корзину
 	 * - подгружает офферы для вычисления и фиксации суммы в сессии
 	 */
@@ -32,16 +37,21 @@ export class PrimarySessionFacade {
 		// Подгружаем только что созданную session_* в sessionSignal
 		this.sessionService.loadSessionForUserId(String(userId));
 
-		// Дожидаемся, пока sessionSignal обновится пользователем, затем один раз тянем корзины
-		const ensureSessionAndLoad = (attempt = 0) => {
+		// Дожидаемся, пока sessionSignal обновится пользователем и accountDetail установится
+		const ensureSessionAndAccountDetail = (attempt = 0) => {
 			const currentUserId = this.sessionService.getSession()?.user?.id;
-			if (String(currentUserId) !== String(userId)) {
-				if (attempt < 40) {
-					setTimeout(() => ensureSessionAndLoad(attempt + 1), 50);
+			const accountDetail = this.accountStore.accountDetail();
+
+			// Проверяем что сессия загружена и accountDetail установлен
+			if (String(currentUserId) !== String(userId) || !accountDetail) {
+				if (attempt < 80) {
+					// Увеличиваем количество попыток для ожидания accountDetail
+					setTimeout(() => ensureSessionAndAccountDetail(attempt + 1), 50);
 				}
 				return;
 			}
 
+			// accountDetail установлен - можно загружать корзины
 			this.apollo
 				.watchQuery<{ baskets: BasketModel[] }>({
 					query: GET_BASKETS,
@@ -65,7 +75,7 @@ export class PrimarySessionFacade {
 				});
 		};
 
-		ensureSessionAndLoad();
+		ensureSessionAndAccountDetail();
 	}
 
 	/**
@@ -81,36 +91,62 @@ export class PrimarySessionFacade {
 
 	/**
 	 * Восстанавливает primary-session при отсутствии sid в URL:
-	 * - ищет session_* по id текущего пользователя (из localStorage 'user')
+	 * - ищет session_* по id текущего пользователя (из UserSignalStore или localStorage для sid)
 	 * - если нашёл и в URL нет sid — проставляет sid в hash и инициализирует корзину/сумму
+	 * - НЕ проставляет sid для /admin роутов
 	 */
 	restorePrimarySessionIfExists(): void {
 		// Если sid уже есть в hash — ничего не делаем
 		if (typeof window !== 'undefined' && window.location.hash.includes('sid=')) return;
 
-		// Достаём основного пользователя из localStorage
-		const user = this.localStorage.getItem<{ id: string; email: string }>('user');
-		if (!user?.id) return;
+		// НЕ проставляем sid для /admin роутов
+		if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) return;
 
-		const sid = this.sessionService.findSidByUserId(String(user.id));
+		// Получаем пользователя из store или localStorage (для случая с sid)
+		const userFromStore = this.userStore.user();
+		let userId: string | null = null;
+
+		if (userFromStore?.id) {
+			userId = String(userFromStore.id);
+		} else if (isPlatformBrowser(this.platformId) && typeof window !== 'undefined') {
+			// Fallback для случая с sid (вход под клиентом)
+			const user = this.localStorage.getItem<{ id: string; email: string }>('user');
+			userId = user?.id ? String(user.id) : null;
+		}
+
+		if (!userId) return;
+
+		const sid = this.sessionService.findSidByUserId(userId);
 		if (!sid) return;
 
 		// Проставляем sid в URL для унификации с гостевыми сессиями
 		window.location.hash = `sid=${sid}`;
 
 		// Загружаем сессию в сигнал и инициализируем корзину
-		this.initPrimaryUserBasketAndSum(String(user.id));
+		this.initPrimaryUserBasketAndSum(userId);
 	}
 
 	/**
 	 * Восстанавливает primary-session без изменения URL (без добавления sid в hash):
-	 * - ищет session_* по id текущего пользователя (из localStorage 'user')
+	 * - ищет session_* по id текущего пользователя (из UserSignalStore или localStorage для sid)
 	 * - грузит session в sessionSignal и инициализирует корзину/сумму
 	 */
 	restorePrimarySessionSilently(): void {
-		const user = this.localStorage.getItem<{ id: string; email: string }>('user');
-		if (!user?.id) return;
-		const sid = this.sessionService.findSidByUserId(String(user.id));
+		// Получаем пользователя из store или localStorage (для случая с sid)
+		const userFromStore = this.userStore.user();
+		let userId: string | null = null;
+
+		if (userFromStore?.id) {
+			userId = String(userFromStore.id);
+		} else if (isPlatformBrowser(this.platformId) && typeof window !== 'undefined') {
+			// Fallback для случая с sid (вход под клиентом)
+			const user = this.localStorage.getItem<{ id: string; email: string }>('user');
+			userId = user?.id ? String(user.id) : null;
+		}
+
+		if (!userId) return;
+
+		const sid = this.sessionService.findSidByUserId(userId);
 		if (!sid) return;
 		// Если уже активна другая сессия (hash указывает на иной sid), не переключаемся молча
 		const activeSidMatch =
@@ -119,23 +155,34 @@ export class PrimarySessionFacade {
 		if (activeSid && activeSid !== sid) return;
 
 		// Без изменения URL — загружаем сессию и инициализируем корзину
-		this.sessionService.loadSessionForUserId(String(user.id));
-		this.initPrimaryUserBasketAndSum(String(user.id));
+		this.sessionService.loadSessionForUserId(userId);
+		this.initPrimaryUserBasketAndSum(userId);
 	}
 
 	/**
 	 * Возвращает активный basketActiveId для основного пользователя из session_ или null.
-	 * Пытается сначала прочитать текущий sessionSignal, затем делает фоллбек через localStorage.
+	 * Пытается сначала прочитать текущий sessionSignal, затем делает фоллбек через stores/localStorage.
 	 */
 	getPrimaryActiveBasketId(): number | null {
 		try {
 			const fromSignal = this.sessionService.getSession()?.basketActiveId;
 			if (typeof fromSignal === 'number') return fromSignal;
 
-			const user = this.localStorage.getItem<{ id?: string | number }>('user');
-			if (!user?.id) return null;
+			// Получаем userId из store или localStorage (для случая с sid)
+			const userFromStore = this.userStore.user();
+			let userId: string | null = null;
 
-			const sid = this.sessionService.findSidByUserId(String(user.id));
+			if (userFromStore?.id) {
+				userId = String(userFromStore.id);
+			} else if (isPlatformBrowser(this.platformId) && typeof window !== 'undefined') {
+				// Fallback для случая с sid (вход под клиентом)
+				const user = this.localStorage.getItem<{ id?: string | number }>('user');
+				userId = user?.id ? String(user.id) : null;
+			}
+
+			if (!userId) return null;
+
+			const sid = this.sessionService.findSidByUserId(userId);
 			if (!sid) return null;
 			const raw = localStorage.getItem(`session_${sid}`);
 			if (!raw) return null;

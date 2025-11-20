@@ -32,7 +32,7 @@ import { TruncateTextDirective } from '../../../../../../shared/src/lib/directiv
 		CircleStatusComponent,
 	],
 	templateUrl: './search-input-history.component.html',
-	styleUrl: './search-input-history.component.scss',
+	styleUrl: './search-input-history.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SearchInputHistoryComponent implements OnChanges, OnInit {

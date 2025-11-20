@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 	selector: 'lib-toggle',
 	imports: [CommonModule],
 	templateUrl: './toggle.component.html',
-	styleUrl: './toggle.component.scss',
+	styleUrl: './toggle.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ToggleComponent {}

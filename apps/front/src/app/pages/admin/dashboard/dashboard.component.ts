@@ -28,7 +28,7 @@ export type DashboardChartOption = ComposeOption<
 	selector: 'ets-dashboard',
 	imports: [CommonModule, NgxEchartsModule, HeadlineComponent],
 	templateUrl: './dashboard.component.html',
-	styleUrl: './dashboard.component.scss',
+	styleUrl: './dashboard.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardComponent implements OnInit {
@@ -42,7 +42,9 @@ export class DashboardComponent implements OnInit {
 	ordersService = inject(OrdersService);
 	ordersCount = computed(() => this.ordersStore.orders().length);
 
-	constructor(private wsService: WebsocketService) {
+	private wsService = inject(WebsocketService);
+
+	constructor() {
 		this.echartsExtentions = [
 			BarChart,
 			TooltipComponent,

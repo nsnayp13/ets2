@@ -6,9 +6,10 @@ import { NumberFormatPipe } from '@shared/pipes/number-format.pipe';
 
 @Component({
 	selector: 'ets-order',
+	standalone: true,
 	imports: [CommonModule, ImgComponent, NumberFormatPipe],
 	templateUrl: './order.component.html',
-	styleUrl: './order.component.scss',
+	styleUrl: './order.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrderComponent {

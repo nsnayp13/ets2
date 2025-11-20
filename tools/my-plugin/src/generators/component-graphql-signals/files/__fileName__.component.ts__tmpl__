@@ -9,7 +9,7 @@ import { SessionService } from '../../../core/services/session.service';
   selector: '<%= selectorName %>',
   imports: [CommonModule],
   templateUrl: './<%= fileName %>.component.html',
-  styleUrls: ['./<%= fileName %>.component.scss'],
+  styleUrls: ['./<%= fileName %>.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
 })

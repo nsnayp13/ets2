@@ -7,7 +7,7 @@ import { Select } from 'primeng/select';
 	selector: 'lib-select-p',
 	imports: [CommonModule, FormsModule, Select],
 	templateUrl: './select-p.component.html',
-	styleUrl: './select-p.component.scss',
+	styleUrl: './select-p.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SelectPComponent {

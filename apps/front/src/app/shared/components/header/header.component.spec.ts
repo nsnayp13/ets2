@@ -5,6 +5,23 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { JWT_OPTIONS, JwtHelperService } from '@auth0/angular-jwt';
 import { ApolloTestingModule } from 'apollo-angular/testing';
+import {
+	LucideAngularModule,
+	User,
+	ChevronDown,
+	ShoppingCart,
+	LogOut,
+	FileText,
+	Contact,
+	Search,
+	Gift,
+	FileUser,
+	SlidersHorizontal,
+	MonitorCog,
+	ChartNoAxesCombined,
+	BookText,
+	ListTodo,
+} from 'lucide-angular';
 
 describe('HeaderComponent', () => {
 	let component: HeaderComponent;
@@ -16,6 +33,22 @@ describe('HeaderComponent', () => {
 				HeaderComponent, // Standalone компонент
 				HttpClientTestingModule, // Подключаем HttpClient для сервисов
 				ApolloTestingModule,
+				LucideAngularModule.pick({
+					User,
+					ChevronDown,
+					ShoppingCart,
+					LogOut,
+					FileText,
+					Contact,
+					Search,
+					Gift,
+					FileUser,
+					SlidersHorizontal,
+					MonitorCog,
+					ChartNoAxesCombined,
+					BookText,
+					ListTodo,
+				}),
 			],
 			providers: [
 				provideRouter([]), // Мок маршрутов

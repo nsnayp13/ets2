@@ -6,7 +6,7 @@ import { NgIf } from '@angular/common';
 @Component({
 	selector: 'lib-link',
 	templateUrl: './link.component.html',
-	styleUrls: ['./link.component.scss'],
+	styleUrls: ['./link.component.css'],
 	standalone: true,
 	imports: [ButtonComponent, CaptionComponent, NgIf],
 })

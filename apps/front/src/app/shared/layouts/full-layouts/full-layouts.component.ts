@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { PopupDynamicLayoutComponent } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.component';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
@@ -8,7 +8,7 @@ import { MegaMenu } from 'primeng/megamenu';
 	selector: 'ets-full-layouts',
 	imports: [RouterOutlet, PopupDynamicLayoutComponent, MegaMenu],
 	templateUrl: './full-layouts.component.html',
-	styleUrl: './full-layouts.component.scss',
+	styleUrl: './full-layouts.component.css',
 	providers: [PopupDynamicLayoutService],
 	standalone: true,
 })
@@ -70,10 +70,8 @@ export class FullLayoutsComponent implements OnInit {
 
 	public showMenu = true;
 
-	constructor(
-		private route: ActivatedRoute,
-		private router: Router,
-	) {}
+	private route = inject(ActivatedRoute);
+	private router = inject(Router);
 
 	ngOnInit() {
 		this.route.queryParams.subscribe(params => {

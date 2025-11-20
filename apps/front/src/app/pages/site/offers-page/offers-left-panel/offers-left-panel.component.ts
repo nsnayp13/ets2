@@ -1,5 +1,6 @@
 import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { NgClass, NgForOf, NgIf, NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import {
 	Kit,
 	ProductBase,
@@ -15,8 +16,8 @@ import { OffersOnlyStore } from '../../../../shared/signal-store/offers-only.sig
 	selector: 'ets-offers-left-panel',
 	standalone: true,
 	templateUrl: './offers-left-panel.component.html',
-	styleUrls: ['./offers-left-panel.component.scss'],
-	imports: [NgClass, NgForOf, NgIf, NgTemplateOutlet, AccordionComponent],
+	styleUrls: ['./offers-left-panel.component.css'],
+	imports: [NgClass, NgForOf, NgIf, NgTemplateOutlet, AccordionComponent, RouterLink],
 })
 export class OffersLeftPanelComponent {
 	private readonly offersStore = inject(OffersOnlyStore);

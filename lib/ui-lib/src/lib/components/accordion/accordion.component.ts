@@ -3,12 +3,12 @@ import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
 
 @Component({
-  selector: 'lib-accordion',
-  imports: [CommonModule, LucideAngularModule],
-  templateUrl: './accordion.component.html',
-  styleUrl: './accordion.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true
+	selector: 'lib-accordion',
+	imports: [CommonModule, LucideAngularModule],
+	templateUrl: './accordion.component.html',
+	styleUrl: './accordion.component.css',
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	standalone: true,
 })
 export class AccordionComponent {
 	@Input() items: { title: string; content: string }[] = [];

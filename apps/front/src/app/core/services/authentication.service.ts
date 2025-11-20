@@ -1,7 +1,7 @@
-import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
+import { Injectable, inject, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { BehaviorSubject, map, Observable, throwError, tap } from 'rxjs';
+import { BehaviorSubject, map, Observable, throwError, tap, firstValueFrom, switchMap } from 'rxjs';
 import { IUser, IUserToken } from '../../pages/auth/models/user';
 import { environment } from '@environments/environment';
 import { LocalStorageService } from './local-storage.service';
@@ -10,6 +10,12 @@ import { catchError } from 'rxjs/operators';
 import { LoggerService } from './logger.service';
 import { PrimarySessionFacade } from '../facades/primary-session.facade';
 import { isPlatformBrowser } from '@angular/common';
+import { ProfileGraphqlService } from '../../shared/graphql/profile/profile.graphql';
+import { UserSignalStore } from '../../shared/signal-store/user.signal-store';
+import { AccountSignalStore } from '../../shared/signal-store/account.signal-store';
+import { LocalStorageSyncService } from './local-storage-sync.service';
+import { Theme } from '../../shared/enums/theme.enum';
+import { ProfileModel } from '@common/back-gql/graphql';
 
 @Injectable({ providedIn: 'root' })
 export class AuthenticationService {
@@ -28,13 +34,173 @@ export class AuthenticationService {
 		return user ?? null;
 	}
 
+	/**
+	 * Инициализация сервиса - только устанавливает флаг инициализации.
+	 * Восстановление авторизации происходит в AppComponent через restoreAuth().
+	 */
 	public init(): Promise<void> {
-		return new Promise(resolve => {
-			const user = this.getUserFromLocalStorage();
-			this.userSubject.next(user);
-			this.isInitialized$.next(true);
-			resolve();
-		});
+		// Просто устанавливаем флаг инициализации
+		// Восстановление авторизации будет происходить в AppComponent
+		this.isInitialized$.next(true);
+		return Promise.resolve();
+	}
+
+	/**
+	 * Восстанавливает авторизацию через getProfile и AccountDetail если есть accessToken.
+	 * Вызывается из AppComponent при старте приложения.
+	 * Если токенов нет - никаких запросов не происходит.
+	 */
+	public async restoreAuth(): Promise<void> {
+		// Проверяем наличие accessToken - getProfile должен вызываться всегда если есть токен
+		const accessToken = this.getAccessToken();
+		if (!accessToken) {
+			// Нет токена - пользователь не авторизован, никаких запросов не делаем
+			this.userSubject.next(null);
+			return;
+		}
+
+		// Проверяем наличие зависимостей
+		if (!this.profileService || !this.userStore || !this.accountStore) {
+			this.loggerService.warn('Зависимости для восстановления авторизации не доступны');
+			this.userSubject.next(null);
+			return;
+		}
+
+		// Проверяем наличие sid в URL
+		const hasSidInUrl =
+			isPlatformBrowser(this.platformId) &&
+			typeof window !== 'undefined' &&
+			window.location.hash.includes('sid=');
+
+		// Есть токен - всегда вызываем getProfile (независимо от наличия sid)
+		try {
+			// 1. Запрашиваем profile (там роль) - ВСЕГДА если есть accessToken
+			const profileResult = (await firstValueFrom(this.profileService.getProfile())) as {
+				data?: { profile?: ProfileModel };
+			};
+			const profile = profileResult.data?.profile;
+
+			if (!profile) {
+				// Нет профиля - токен невалидный или пользователь удален
+				this.userSubject.next(null);
+				return;
+			}
+
+			// Сохраняем user в store
+			this.userStore.setUserFromProfile(profile);
+
+			// 2. Восстанавливаем AccountDetail:
+			// ВСЕГДА загружаем accountDetail через запрос, даже если есть данные в localStorage
+			if (hasSidInUrl) {
+				// Если есть sid - восстанавливаем тему purple (визуальный индикатор входа под клиентом)
+				if (isPlatformBrowser(this.platformId) && typeof window !== 'undefined') {
+					try {
+						// Используем LocalStorageSyncService если доступен через опциональную инъекцию
+						if (this.localStorageSyncService) {
+							this.localStorageSyncService.setTheme(Theme.purple);
+						} else {
+							// Fallback: устанавливаем тему напрямую
+							document.body.classList.add('purple');
+							this.localStorageService.setItem('theme', Theme.purple);
+						}
+					} catch (error) {
+						// Если не удалось установить тему - продолжаем
+						this.loggerService.warn(
+							'Не удалось установить тему purple при восстановлении sid',
+							error,
+						);
+					}
+				}
+
+				// Если есть sid - получаем userId из сессии и загружаем accountDetail через API
+				const sidMatch = window.location.hash.match(/sid=([^&]+)/);
+				const sid = sidMatch?.[1];
+				if (sid) {
+					// Получаем id из сессии
+					const sessionRaw = localStorage.getItem(`session_${sid}`);
+					if (sessionRaw) {
+						try {
+							const session = JSON.parse(sessionRaw);
+							const userId = session?.user?.id;
+							if (userId && this.accountStore && this.profileService) {
+								// ВСЕГДА загружаем accountDetail через API для актуальности данных
+								try {
+									const accountDetailResult = await firstValueFrom(
+										this.profileService.getAccountDetailByUserId(
+											Number(userId),
+										),
+									);
+									if (accountDetailResult) {
+										this.accountStore.setAccountDetail(accountDetailResult);
+										// Сохраняем в localStorage для будущего использования (fallback)
+										localStorage.setItem(
+											`accountDetail_${sid}`,
+											JSON.stringify(accountDetailResult),
+										);
+										// accountDetail установлен - теперь можно загружать корзины
+										// BasketStore через effect() отследит изменение и загрузит корзины
+									}
+								} catch (error) {
+									this.loggerService.warn(
+										'Не удалось загрузить accountDetail для sid',
+										error,
+									);
+									// Fallback: пытаемся восстановить из localStorage если запрос не удался
+									const accountDetailRaw = localStorage.getItem(
+										`accountDetail_${sid}`,
+									);
+									if (accountDetailRaw) {
+										try {
+											const accountDetail = JSON.parse(accountDetailRaw);
+											this.accountStore.setAccountDetail(accountDetail);
+										} catch (parseError) {
+											this.loggerService.warn(
+												'Ошибка при восстановлении accountDetail из localStorage',
+												parseError,
+											);
+										}
+									}
+								}
+							}
+						} catch (error) {
+							this.loggerService.warn(
+								'Ошибка при чтении сессии из localStorage',
+								error,
+							);
+						}
+					}
+				}
+			} else {
+				// Если нет sid - получаем accountDetail по profile.accountId
+				if (profile.accountId && this.accountStore && this.profileService) {
+					try {
+						const accountDetailResult = await firstValueFrom(
+							this.profileService.getAccountDetailByUserId(profile.accountId),
+						);
+						if (accountDetailResult) {
+							this.accountStore.setAccountDetail(accountDetailResult);
+							// accountDetail установлен - теперь можно загружать корзины
+							// BasketStore через effect() отследит изменение и загрузит корзины
+						}
+					} catch (error) {
+						this.loggerService.warn('Не удалось загрузить accountDetail', error);
+						// Продолжаем даже если accountDetail не загрузился
+					}
+				}
+			}
+
+			// Обновляем userSubject для обратной совместимости
+			// RoleFront нужно преобразовать в Role для обратной совместимости
+			this.userSubject.next({
+				id: profile.accountId,
+				email: profile.email,
+				role: profile.role as unknown as IUser['role'],
+			});
+		} catch (error) {
+			// Ошибка при восстановлении - возможно токен истек
+			this.loggerService.error('Ошибка при восстановлении авторизации', error);
+			this.userSubject.next(null);
+		}
 	}
 
 	public user$: Observable<IUser | null> = this.userSubject.asObservable();
@@ -46,15 +212,17 @@ export class AuthenticationService {
 		.set('Accept', 'application/json')
 		.set('Content-Type', 'application/json');
 
-	public constructor(
-		private readonly router: Router,
-		private readonly http: HttpClient,
-		private readonly localStorageService: LocalStorageService,
-		private jwtHelper: JwtHelperService,
-		private loggerService: LoggerService,
-		private primarySessionFacade: PrimarySessionFacade,
-		@Inject(PLATFORM_ID) private platformId: object,
-	) {}
+	private router = inject(Router);
+	private http = inject(HttpClient);
+	private localStorageService = inject(LocalStorageService);
+	private jwtHelper = inject(JwtHelperService);
+	private loggerService = inject(LoggerService);
+	private primarySessionFacade = inject(PrimarySessionFacade);
+	private platformId = inject(PLATFORM_ID);
+	private profileService = inject(ProfileGraphqlService, { optional: true });
+	private userStore = inject(UserSignalStore, { optional: true });
+	private accountStore = inject(AccountSignalStore, { optional: true });
+	private localStorageSyncService = inject(LocalStorageSyncService, { optional: true });
 
 	public get userValue(): IUserToken | null {
 		return this.userSubject.value;
@@ -102,35 +270,71 @@ export class AuthenticationService {
 				},
 			)
 			.pipe(
-				map(user => {
+				switchMap(async user => {
 					const tokenInfo = this.decodeToken(user.accessToken); // decode token
 
-					if (tokenInfo?.id) {
-						this.localStorageService.setItem('user', {
-							id: tokenInfo.id,
-							email: tokenInfo.email,
-						});
-
-						// refresh_token теперь приходит в cookies, не сохраняем в localStorage
-						this.localStorageService.setItem(this.ACCESS_TOKEN_KEY, user.accessToken);
-
-						this.userSubject.next({
-							id: tokenInfo.id,
-							email: tokenInfo.email,
-						});
-
-						// Полный сценарий: создать primary session + инициализировать корзину/сумму через фасад
-						this.primarySessionFacade.setupPrimaryUserSessionAndBasket({
-							id: String(tokenInfo.id),
-							email: tokenInfo.email,
-							name: undefined,
-						});
-
-						// Инициализация активной корзины и суммы для основного пользователя — через фасад
-						this.primarySessionFacade.initPrimaryUserBasketAndSum(String(tokenInfo.id));
-					} else {
+					if (!tokenInfo?.id) {
 						throw 'Нет id в token';
 					}
+
+					// Сохраняем accessToken (refresh_token в cookies)
+					this.localStorageService.setItem(this.ACCESS_TOKEN_KEY, user.accessToken);
+
+					// Обновляем userSubject для обратной совместимости
+					this.userSubject.next({
+						id: tokenInfo.id,
+						email: tokenInfo.email,
+					});
+
+					// Загружаем profile и accountDetail через stores (если доступны)
+					if (this.profileService && this.userStore && this.accountStore) {
+						try {
+							// Запрашиваем profile
+							const profileResult = (await firstValueFrom(
+								this.profileService.getProfile(),
+							)) as { data?: { profile?: ProfileModel } };
+							const profile = profileResult.data?.profile;
+
+							if (profile) {
+								// Сохраняем user в store
+								this.userStore.setUserFromProfile(profile);
+
+								// Запрашиваем accountDetail
+								if (profile.accountId) {
+									try {
+										const accountDetailResult = await firstValueFrom(
+											this.profileService.getAccountDetailByUserId(
+												profile.accountId,
+											),
+										);
+										if (accountDetailResult) {
+											this.accountStore.setAccountDetail(accountDetailResult);
+										}
+									} catch (error) {
+										this.loggerService.warn(
+											'Не удалось загрузить accountDetail при логине',
+											error,
+										);
+									}
+								}
+							}
+						} catch (error) {
+							this.loggerService.warn(
+								'Не удалось загрузить profile при логине',
+								error,
+							);
+						}
+					}
+
+					// Полный сценарий: создать primary session + инициализировать корзину/сумму через фасад
+					this.primarySessionFacade.setupPrimaryUserSessionAndBasket({
+						id: String(tokenInfo.id),
+						email: tokenInfo.email,
+						name: undefined,
+					});
+
+					// Инициализация активной корзины и суммы для основного пользователя — через фасад
+					this.primarySessionFacade.initPrimaryUserBasketAndSum(String(tokenInfo.id));
 
 					this.startRefreshTokenTimer();
 
@@ -142,6 +346,15 @@ export class AuthenticationService {
 	public logout() {
 		this.userSubject.next(null as unknown as IUser);
 		this.localStorageService.clearAuthData();
+
+		// Очищаем stores
+		if (this.userStore) {
+			this.userStore.clearUser();
+		}
+		if (this.accountStore) {
+			this.accountStore.clearAccount();
+		}
+
 		// this.authSessionService.clearAllSessions;
 		this.stopRefreshTokenTimer();
 		this.router.navigate(['/auth/sign-in']);

@@ -13,7 +13,7 @@ type CreateBasketFormGroup = FormGroup<{
 	selector: 'ets-cart',
 	imports: [CommonModule, ReactiveFormsModule, CartItemComponent],
 	templateUrl: './cart.component.html',
-	styleUrl: './cart.component.scss',
+	styleUrl: './cart.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })

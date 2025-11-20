@@ -4,9 +4,10 @@ import { ImgComponent } from '../img/img.component';
 
 @Component({
 	selector: 'lib-hr',
+	standalone: true,
 	imports: [CommonModule, ImgComponent, ImgComponent],
 	templateUrl: './hr.component.html',
-	styleUrl: './hr.component.scss',
+	styleUrl: './hr.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrComponent {

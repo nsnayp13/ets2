@@ -1,6 +1,7 @@
 import { InputType, Field, Int, OmitType } from '@nestjs/graphql';
 import { ClientFilterType, ClientID } from '@ets/service';
-import { IsOptional, IsArray, IsNumber } from 'class-validator';
+import { IsOptional, IsArray, IsNumber, IsDate } from 'class-validator';
+import { Type } from 'class-transformer';
 
 @InputType()
 export class ClientFilterInput implements ClientFilterType {
@@ -33,6 +34,22 @@ export class ClientFilterInput implements ClientFilterType {
 	@IsArray()
 	@IsNumber({}, { each: true })
 	accountIds?: number[];
+
+	@Field(() => [Date], { nullable: true, description: 'Filter by createdAt period [from, to]' })
+	@IsOptional()
+	@IsArray()
+	@Type(() => Date)
+	@IsDate({ each: true })
+	createdAt?: [Date, Date];
+
+	@Field(() => [Int], {
+		nullable: true,
+		description: 'Filter by infoFillPercent range [from, to]',
+	})
+	@IsOptional()
+	@IsArray()
+	@IsNumber({}, { each: true })
+	infoFillPercent?: [number, number];
 }
 
 /**

@@ -1,0 +1,15 @@
+@import "tailwindcss/theme" theme(reference);
+
+:host {
+	display: inline-flex;
+	align-items: center;
+}
+
+.quantity-badge {
+	@apply ml-3 mr-2 flex items-center text-white;
+}
+:host {
+	display: flex;
+	justify-content: space-between;
+}
+

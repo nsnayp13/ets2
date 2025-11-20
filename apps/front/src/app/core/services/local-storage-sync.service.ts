@@ -1,8 +1,9 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal, computed } from '@angular/core';
 import { LocalStorageService } from './local-storage.service';
 import { Theme } from '../../shared/enums/theme.enum';
 import { Client } from '../../shared/interfaces/client-localstorage';
 import { SessionService } from './session.service';
+import { UserSignalStore } from '../../shared/signal-store/user.signal-store';
 
 /**
  * Интерфейс для данных выбранного предложения продукта
@@ -29,9 +30,8 @@ export class LocalStorageSyncService {
 	private currentTheme: Theme | null = null;
 	/** Доступ к сессии для синхронизации UI‑состояния с данными пользователя. */
 	private sessionService = inject(SessionService);
-
-	/** Кеш пользователя из localStorage при старте (используется для initial email). */
-	userStore = this.localStorage.getItem('user') as { id: string; email: string };
+	/** Store пользователя для получения email */
+	private userStore = inject(UserSignalStore);
 
 	/**
 	 * Тема интерфейса. Берётся из localStorage и синхронизируется между вкладками.
@@ -49,9 +49,18 @@ export class LocalStorageSyncService {
 	basketActiveId = signal<number | null>(null);
 
 	/**
-	 * Email текущего пользователя (UI-значение). Инициализируется из localStorage.
+	 * Email текущего пользователя (UI-значение). Берется из UserSignalStore.
+	 * Для обратной совместимости с sid (вход под клиентом) также проверяет localStorage.
 	 */
-	userEmail = signal<string>(this.userStore?.email);
+	userEmail = computed(() => {
+		const userFromStore = this.userStore.user();
+		if (userFromStore?.email) {
+			return userFromStore.email;
+		}
+		// Fallback для случая с sid (вход под клиентом)
+		const userFromStorage = this.localStorage.getItem<{ id: string; email: string }>('user');
+		return userFromStorage?.email ?? '';
+	});
 
 	/**
 	 * Объект клиента (кеш UI) из localStorage, если есть.
@@ -98,14 +107,15 @@ export class LocalStorageSyncService {
 		return this.client;
 	}
 
-	/** Возвращает сигнал email текущего пользователя. */
+	/** Возвращает computed signal email текущего пользователя. */
 	getUserEmail() {
 		return this.userEmail;
 	}
 
-	/** Обновляет email в локальном сигнале (без записи в localStorage). */
-	updateUserEmail(email: string) {
-		this.userEmail.set(email);
+	/** Обновляет email в store (устаревший метод, оставлен для обратной совместимости). */
+	updateUserEmail(_email: string) {
+		// Email теперь управляется через UserSignalStore, этот метод оставлен для совместимости
+		// Если нужно обновить email, используйте UserSignalStore.setUser() напрямую
 	}
 
 	/** Возвращает сигнал темы интерфейса. */
@@ -158,22 +168,40 @@ export class LocalStorageSyncService {
 		this.localStorage.setItem('userRole', role);
 	}
 
-	/** Перечитывает email пользователя из localStorage и обновляет сигнал. */
+	/** Перечитывает email пользователя (устаревший метод, оставлен для обратной совместимости). */
 	syncUserEmailFromStorage() {
-		const user = this.localStorage.getItem('user') as { id: string; email: string } | null;
-		this.userEmail.set(user?.email ?? '');
+		// Email теперь берется из UserSignalStore через computed signal
+		// Этот метод больше не нужен, но оставлен для обратной совместимости
+		// Для случая с sid (вход под клиентом) email берется из localStorage через computed
 	}
 
 	/**
-	 * Устанавливает активную корзину для текущей вкладки и синхронизирует её в сессии пользователя.
-	 * При `null` — очищает basketActiveId в сессии.
+	 * Устанавливает активную корзину для текущей вкладки и синхронизирует её в localStorage.
+	 * Если есть sid в URL - сохраняет в session_${sid}
+	 * Если нет sid - сохраняет напрямую в basketActiveId
 	 */
 	setBasketActiveId(basketId: number | null) {
 		this.basketActiveId.set(basketId);
-		if (basketId !== null) {
-			this.sessionService.updateCurrentUserBasketActiveId(basketId);
+
+		if (typeof window === 'undefined') return;
+
+		// Проверяем наличие sid в URL
+		const hasSid = window.location.hash.includes('sid=');
+
+		if (hasSid) {
+			// Если есть sid - сохраняем в session_${sid}
+			if (basketId !== null) {
+				this.sessionService.updateCurrentUserBasketActiveId(basketId);
+			} else {
+				this.sessionService.updateDataCurrentSession({ basketActiveId: undefined });
+			}
 		} else {
-			this.sessionService.updateDataCurrentSession({ basketActiveId: undefined });
+			// Если нет sid - сохраняем напрямую в basketActiveId
+			if (basketId !== null) {
+				localStorage.setItem('basketActiveId', String(basketId));
+			} else {
+				localStorage.removeItem('basketActiveId');
+			}
 		}
 	}
 

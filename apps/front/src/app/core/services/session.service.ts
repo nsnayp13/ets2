@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, inject } from '@angular/core';
 import { LoggedIn } from '../../shared/interfaces/client-localstorage';
 import { LoggerService } from '../services/logger.service';
 
@@ -17,7 +17,7 @@ export class SessionService {
 	public sessionSignal = signal<SessionData | null>(null);
 	getSession = () => this.sessionSignal();
 
-	constructor(private logger: LoggerService) {}
+	private logger = inject(LoggerService);
 
 	findSidByUserId(userId: string): string | null {
 		for (let i = 0; i < localStorage.length; i++) {
@@ -41,14 +41,19 @@ export class SessionService {
 		return null; // Не нашли
 	}
 
-	switchToSessionByUserId(userId: string): void {
-		const sid = this.findSidByUserId(userId);
-		if (sid) {
-			location.hash = `sid=${sid}`;
-			location.reload(); // или sessionService.loadSessionFromHash()
-		} else {
-			this.logger.warn('Сессия с таким пользователем не найдена.');
-		}
+	switchToSessionByUserId(_userId: string): void {
+		// НЕ используем этот метод для автоматического восстановления sid
+		// sid должен устанавливаться только при явном выборе клиента
+		// const sid = this.findSidByUserId(userId);
+		// if (sid) {
+		// 	location.hash = `sid=${sid}`;
+		// 	location.reload(); // или sessionService.loadSessionFromHash()
+		// } else {
+		// 	this.logger.warn('Сессия с таким пользователем не найдена.');
+		// }
+		this.logger.warn(
+			'switchToSessionByUserId: метод отключен - sid должен устанавливаться только при явном выборе клиента',
+		);
 	}
 
 	// Old
@@ -59,7 +64,7 @@ export class SessionService {
 		const raw = localStorage.getItem(`session_${sid}`);
 		this.sessionSignal.set(raw ? JSON.parse(raw) : null);
 
-		// Подгружаем актуальные данные пользователя
+		// accountDetail восстанавливается в AppComponent.restoreAccountDetailFromSid()
 	}
 
 	private getSessionIdFromHash(): string | null {
@@ -123,7 +128,11 @@ export class SessionService {
 
 	logout(): void {
 		const sid = this.getSessionIdFromHash();
-		if (sid) localStorage.removeItem(`session_${sid}`);
+		if (sid) {
+			localStorage.removeItem(`session_${sid}`);
+			// Удаляем также accountDetail связанный с этой сессией
+			localStorage.removeItem(`accountDetail_${sid}`);
+		}
 
 		// Удалить только sid из hash из url
 		if (window.location.hash.includes('sid=')) {

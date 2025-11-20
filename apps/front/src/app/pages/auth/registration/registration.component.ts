@@ -42,7 +42,7 @@ import { SelectPComponent } from '@ui/components/selects/select-p/select-p.compo
 		SelectPComponent,
 	],
 	templateUrl: './registration.component.html',
-	styleUrl: './registration.component.scss',
+	styleUrl: './registration.component.css',
 })
 export class RegistrationComponent implements OnInit {
 	protected loginForm!: FormGroup<{
@@ -78,13 +78,11 @@ export class RegistrationComponent implements OnInit {
 		{ label: 'Партнер', value: 'partner' },
 	];
 
-	public constructor(
-		private readonly formBuilder: FormBuilder,
-		private readonly route: ActivatedRoute,
-		private readonly router: Router,
-		private readonly authenticationService: AuthenticationService,
-		private readonly logger: LoggerService,
-	) {}
+	private readonly formBuilder = inject(FormBuilder);
+	private readonly route = inject(ActivatedRoute);
+	private readonly router = inject(Router);
+	private readonly authenticationService = inject(AuthenticationService);
+	private readonly logger = inject(LoggerService);
 
 	public ngOnInit() {
 		this.loginForm = new FormGroup({

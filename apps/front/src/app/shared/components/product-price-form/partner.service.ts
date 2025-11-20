@@ -1,9 +1,9 @@
-import { Injectable, Inject } from '@angular/core';
-import { ApolloClient } from '@apollo/client/core';
+import { Injectable, inject } from '@angular/core';
 import { map, from } from 'rxjs';
 
 import { PartnerOption } from './product-price-form.interface';
 import { gql } from 'apollo-angular';
+import { HASURA_APOLLO_CLIENT } from '../../../app.config';
 
 export const GET_PARTNERS_HASURA = gql`
 	query Partners {
@@ -25,7 +25,7 @@ interface PartnersResponse {
 
 @Injectable({ providedIn: 'root' })
 export class PartnersService {
-	constructor(@Inject('HASURA_APOLLO_CLIENT') private hasuraApollo: ApolloClient) {}
+	private hasuraApollo = inject(HASURA_APOLLO_CLIENT);
 
 	/**
 	 * Получает список партнеров из Hasura GraphQL

@@ -6,7 +6,7 @@ import { FormsModule } from '@angular/forms';
 	selector: 'lib-checkbox',
 	imports: [CommonModule, FormsModule],
 	templateUrl: './checkbox.component.html',
-	styleUrl: './checkbox.component.scss',
+	styleUrl: './checkbox.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CheckboxComponent {

@@ -1,0 +1,56 @@
+/* colors.css подключен глобально через project.json */
+@import "tailwindcss/theme" theme(reference);
+
+:host {
+	width: 100%;
+}
+
+.notice {
+	display: flex;
+	align-items: center;
+	gap: 11px;
+	width: 100%;
+	padding: 8px 32px 8px 12px;
+	@apply rounded-md;
+	border: 1px solid;
+	position: relative;
+}
+
+.notice .icon {
+	font-size: 24px;
+}
+
+.notice .message {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	border: none !important;
+	flex-grow: 1;
+}
+
+.notice .message ::ng-deep p.medium {
+	opacity: 96% !important;
+}
+
+.notice lib-icon {
+	cursor: pointer;
+	position: absolute;
+	right: 12px;
+	top: 12px;
+}
+
+.error {
+	border-color: var(--error-color, #dc2626);
+	background-color: var(--lite-error-color, #fee2e2);
+}
+
+.warning {
+	border-color: var(--warning-color, #f59e0b);
+	background-color: var(--lite-warning-color, #fef3c7);
+}
+
+.ok {
+	border-color: var(--ok-color, #10b981);
+	background-color: var(--lite-ok-color, #d1fae5);
+}
+

@@ -25,7 +25,7 @@ import { CustomScrollComponent } from '../custom-scroll/custom-scroll.component'
 	selector: 'lib-tabs',
 	imports: [CommonModule, FormsModule, CustomScrollComponent],
 	templateUrl: './tabs.component.html',
-	styleUrl: './tabs.component.scss',
+	styleUrl: './tabs.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TabsComponent implements AfterViewInit, OnDestroy, OnChanges {

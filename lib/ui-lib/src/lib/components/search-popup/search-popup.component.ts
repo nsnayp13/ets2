@@ -7,7 +7,7 @@ import { NgForOf, NgIf } from '@angular/common';
 	selector: 'lib-search-popup',
 	imports: [FormsModule, NgIf, NgForOf],
 	templateUrl: './search-popup.component.html',
-	styleUrl: './search-popup.component.scss',
+	styleUrl: './search-popup.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })

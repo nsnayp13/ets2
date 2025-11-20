@@ -6,7 +6,7 @@ import { LucideAngularModule } from 'lucide-angular';
 	selector: 'lib-avatar',
 	imports: [CommonModule, LucideAngularModule],
 	templateUrl: './avatar.component.html',
-	styleUrl: './avatar.component.scss',
+	styleUrl: './avatar.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })

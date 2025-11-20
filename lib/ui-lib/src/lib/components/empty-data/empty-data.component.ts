@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 	selector: 'lib-empty-data',
 	imports: [CommonModule],
 	templateUrl: './empty-data.component.html',
-	styleUrl: './empty-data.component.scss',
+	styleUrl: './empty-data.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmptyDataComponent {}

@@ -145,7 +145,7 @@
 		*ngIf="associated?.length"
 	>
 		<span class="font-semibold text-xs uppercase">
-			Сопутствующие товары : {{ associated?.length }}
+			Сопутствующие товары : {{ associated.length }}
 		</span>
 		<i class="fa ml-auto" [ngClass]="showAssociated ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
 	</button>
@@ -163,7 +163,7 @@
 		*ngIf="complexReplaces?.length"
 	>
 		<span class="font-semibold text-xs uppercase">
-			Комплексные замены: {{ complexReplaces?.length }}
+			Комплексные замены: {{ complexReplaces.length }}
 		</span>
 		<i
 			class="fa ml-auto"
@@ -191,7 +191,7 @@
 					<ng-container
 						[ngTemplateOutlet]="linkList"
 						[ngTemplateOutletContext]="{
-							items: cr.products?.productsFrom,
+							items: cr.products.productsFrom,
 							isSource: true,
 						}"
 					></ng-container>
@@ -200,7 +200,7 @@
 					<ng-container
 						[ngTemplateOutlet]="linkList"
 						[ngTemplateOutletContext]="{
-							items: cr.products?.productsTo,
+							items: cr.products.productsTo,
 							isSource: false,
 						}"
 					></ng-container>

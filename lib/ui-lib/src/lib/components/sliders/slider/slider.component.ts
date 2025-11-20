@@ -19,6 +19,7 @@ import { CarouselModule, CarouselComponent } from 'ngx-owl-carousel-o';
 
 @Component({
 	selector: 'lib-slider',
+	standalone: true,
 	imports: [CommonModule, CarouselModule],
 	templateUrl: './slider.component.html',
 	styleUrl: './slider.component.css',

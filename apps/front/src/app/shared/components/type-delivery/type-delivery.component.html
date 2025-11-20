@@ -11,7 +11,7 @@
 			[class.inactive]="currentType() !== 'truck'"
 		>
 			<i class="fa fa-truck text-xs mr-1"></i>
-			<span class="text-xs font-medium">{{ offer?.delivery?.srok }}</span>
+			<span class="text-xs font-medium">{{ offer.delivery.srok }}</span>
 		</div>
 
 		<div
@@ -20,14 +20,14 @@
 			[class.inactive]="currentType() !== 'avia'"
 		>
 			<i class="fa fa-plane text-xs mr-1"></i>
-			<span class="text-xs font-medium">{{ offer?.delivery?.aviaSrok }}</span>
+			<span class="text-xs font-medium">{{ offer.delivery.aviaSrok }}</span>
 		</div>
 	</div>
 
 	<div *ngIf="variant === 'badge'" class="delivery-badge">
 		<i [class]="currentType() === 'avia' ? 'fa fa-plane' : 'fa fa-truck'"></i>
 		<span>
-			{{ currentType() === 'avia' ? offer.delivery?.aviaSrok : offer.delivery?.srok }}
+			{{ currentType() === 'avia' ? offer.delivery.aviaSrok : offer.delivery.srok }}
 		</span>
 	</div>
 </ng-container>

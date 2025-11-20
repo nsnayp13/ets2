@@ -5,19 +5,11 @@ import { HeaderComponent } from '../../components/header/header.component';
 import { fadeAnimation } from '../../../pages/site/animations';
 import { FooterComponent } from '../../components/footer/footer.component';
 import { SliderComponent } from '@ui/components/sliders/slider/slider.component';
-import { BackgroundAnimateComponent } from '../../background-animate/background-animate.component';
 
 @Component({
 	selector: 'ets-new-layout',
 	standalone: true,
-	imports: [
-		CommonModule,
-		RouterOutlet,
-		HeaderComponent,
-		FooterComponent,
-		SliderComponent,
-		BackgroundAnimateComponent,
-	],
+	imports: [CommonModule, RouterOutlet, HeaderComponent, FooterComponent, SliderComponent],
 	templateUrl: './layout.component.html',
 	styleUrls: ['./layout.component.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,

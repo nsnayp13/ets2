@@ -23,6 +23,7 @@ import { CustomScrollComponent } from '../custom-scroll/custom-scroll.component'
 
 @Component({
 	selector: 'lib-tabs',
+	standalone: true,
 	imports: [CommonModule, FormsModule, CustomScrollComponent],
 	templateUrl: './tabs.component.html',
 	styleUrl: './tabs.component.css',

@@ -27,10 +27,6 @@ import {
 } from './form-builder.interface';
 import { FormBuilderService } from './form-builder.service';
 import { ButtonModule } from 'primeng/button';
-import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
-import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
-import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
-import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputMaskModule } from 'primeng/inputmask';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -50,7 +46,6 @@ import { FieldFactoryService } from './services/field-factory.service';
 import { FieldController } from './field-controller';
 
 // Импорты микро-компонентов полей
-import { BaseFieldComponent } from './components/base-field/base-field.component';
 import { StringFieldComponent } from './components/string-field/string-field.component';
 import { ConstraintFieldComponent } from './components/constraint-field/constraint-field.component';
 import { ConstraintArrayFieldComponent } from './components/constraint-array-field/constraint-array-field.component';
@@ -96,10 +91,6 @@ export type FormSubmitData<T = Record<string, unknown>> = FormSubmitEvent<T>;
 		CommonModule,
 		ReactiveFormsModule,
 		ButtonModule,
-		HeadlineComponent,
-		ControlWrapComponent,
-		ControlViewComponent,
-		ControlComponent,
 		InputTextModule,
 		InputMaskModule,
 		InputNumberModule,
@@ -107,7 +98,6 @@ export type FormSubmitData<T = Record<string, unknown>> = FormSubmitEvent<T>;
 		ToggleSwitchModule,
 		ToastModule,
 		// Новые микро-компоненты
-		BaseFieldComponent,
 		StringFieldComponent,
 		ConstraintFieldComponent,
 		ConstraintArrayFieldComponent,

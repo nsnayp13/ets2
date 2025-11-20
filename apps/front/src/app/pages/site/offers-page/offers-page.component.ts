@@ -33,8 +33,6 @@ import { GetDataFromUrlService } from '../../../shared/components/header/service
 import type { TreeNode } from 'primeng/api';
 import { NodeService } from './services/node.service';
 import { CatalogFacade } from '../../../shared/facades/catalog.facade';
-import { CardComponent } from '@ui/components/card/card.component';
-import { SelectButtonComponent as LibSelectButton } from '@ui/components/select-button/select-button.component';
 import { CatalogProductsStore } from '../../../shared/signal-store/catalog-products.signal-store';
 import { CatalogTreeComponent } from '../../../shared/modules/catalog-tree/catalog-tree.component';
 import { TreeParams } from '../../../shared/services/tree.service';
@@ -49,8 +47,6 @@ import { TreeParams } from '../../../shared/services/tree.service';
 		OffersLeftPanelComponent,
 		CustomScrollComponent,
 		SelectButtonModule,
-		CardComponent,
-		LibSelectButton,
 		CatalogTreeComponent,
 	],
 	templateUrl: './offers-page.component.html',

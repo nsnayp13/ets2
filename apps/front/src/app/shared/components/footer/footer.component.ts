@@ -6,6 +6,7 @@ import { LucideAngularModule } from 'lucide-angular';
 
 @Component({
 	selector: 'ets-footer',
+	standalone: true,
 	imports: [CommonModule, HeadlineComponent, VListComponent, LucideAngularModule],
 	templateUrl: './footer.component.html',
 	styleUrl: './footer.component.css',

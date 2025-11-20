@@ -26,7 +26,6 @@ import { SplitterModule } from 'primeng/splitter';
 import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { TabsModule } from 'primeng/tabs';
 import { PriceListUploadTableComponent } from '../price-list-upload-table/price-list-upload-table.component';
-import { DxDataGridExtendedComponent } from '../dx-datagrid-extended/dx-data-grid-extended.component';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -42,7 +41,6 @@ type Any = any;
 		ScrollPanelModule,
 		TabsModule,
 		PriceListUploadTableComponent,
-		DxDataGridExtendedComponent,
 	],
 	styles: [
 		`

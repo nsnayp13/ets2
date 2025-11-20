@@ -48,6 +48,16 @@
         font-weight: 700;
       }
     }
+
+    .p-megamenu-item-link-active {
+      background: theme('colors.blue.700') !important;
+      border-radius: 4px;
+
+      span {
+        color: theme('colors.white') !important;
+      }
+    }
+
   }
 
 }

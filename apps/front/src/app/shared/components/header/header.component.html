@@ -51,10 +51,7 @@
 					size="xs"
 				>
 					<div class="flex items-center gap-2 justify-center mx-2">
-						<!-- <lucide-icon
-							class="w-4 h-4 text-blue-900"
-							name="shopping-cart"
-						></lucide-icon> -->
+            <i class="fa fa-shopping-cart text-[16px] text-blue-500"></i>
 
 						<span
 							class="cursor-pointer bg-gray-100 p-1 rounded-[4px] items-center justify-center text-sm"
@@ -91,7 +88,7 @@
 
 						<span class="text-blue-500 ml-2">| +20%</span>
 						<button class="ml-2 rounded-md">
-							<!-- <lucide-icon class="w-4 h-4" name="chevron-down"></lucide-icon> -->
+              <i class="fa fa-chevron-down text-[12px] text-blue-600"></i>
 						</button>
 					</div>
 				</lib-card>
@@ -112,10 +109,7 @@
 							*ngFor="let item of menuItemsPopup"
 							class="break-inside-avoid flex items-center gap-2 mb-2"
 						>
-							<!-- <lucide-icon
-								[name]="item.icon"
-								class="w-4 h-4 text-black-500"
-							></lucide-icon> -->
+              <i class="fa fa-{{ item.icon }} text-[12px] text-blue-600"></i>
 							<span
 								class="text-blue-100 cursor-pointer"
 								[routerLink]="item.url"
@@ -125,13 +119,7 @@
 							</span>
 						</div>
 						<div class="break-inside-avoid flex items-center gap-2 mb-2">
-							<!-- <lucide-icon
-								name="log-out"
-								class="w-4 h-4 text-black-500"
-							></lucide-icon> -->
-
-              <i class="fa fa-sign-out"></i>
-
+              <i class="fa fa-sign-out text-[12px] text-blue-600"></i>
 							<span
 								class="text-blue-100 cursor-pointer"
 								(click)="logout(); $event.stopPropagation()"

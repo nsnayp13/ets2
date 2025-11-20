@@ -5,6 +5,10 @@
 	}
 }
 
+.carousel {
+  background-color: #fff;
+}
+
 .slide {
 	display: flex;
 	align-items: center;

@@ -1,23 +1,6 @@
 <div class="notice {{ type }}">
 	<span *ngIf="isLabeled" class="icon">
-		<!-- <lucide-icon
-			*ngIf="type === 'error'"
-			name="circle-alert"
-			class="icon text-red-900"
-		></lucide-icon>
-		<lucide-icon
-			*ngIf="type === 'warning'"
-			name="help-circle"
-			class="icon text-yellow-900"
-		></lucide-icon>
-		<lucide-icon *ngIf="type === 'base'" name="like" class="icon text-gray-900"></lucide-icon>
-		<lucide-icon
-			*ngIf="type === 'ok'"
-			name="check-circle"
-			class="icon text-green-900"
-		></lucide-icon> -->
-
-
+	
     <!-- Для ошибки -->
     <i *ngIf="type === 'error'" class="fa fa-solid fa-circle-exclamation text-red-900"></i>
 

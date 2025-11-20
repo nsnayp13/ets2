@@ -1,26 +1,37 @@
-import { Injectable } from '@angular/core';
-import { Resolve, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
+import { Injectable, inject } from '@angular/core';
+import { Resolve, ActivatedRouteSnapshot } from '@angular/router';
 import { Observable, of } from 'rxjs';
-
-// Интерфейс для данных продукта
-export interface ProductData {
-	brand: string;
-	article: string;
-	name?: string;
-	// Добавьте другие поля по необходимости
-}
+import { map, catchError } from 'rxjs/operators';
+import { Apollo } from 'apollo-angular';
+import { GET_PRODUCT } from './product.graphql';
+import { ProductOutput } from '@common/back-gql/graphql';
 
 @Injectable({ providedIn: 'root' })
-export class ProductResolver implements Resolve<ProductData> {
-	resolve(route: ActivatedRouteSnapshot, _state: RouterStateSnapshot): Observable<ProductData> {
-		const brand = route.params['brand'] as string;
-		const article = route.params['article'] as string;
+export class ProductResolver implements Resolve<ProductOutput | null> {
+	private apollo = inject(Apollo);
 
-		// TODO: Реализовать загрузку данных продукта через сервис или GraphQL
-		// Пока возвращаем базовые данные из параметров роута
-		return of({
-			brand,
-			article,
-		});
+	resolve(route: ActivatedRouteSnapshot): Observable<ProductOutput | null> {
+		const brand = route.params['brand'] || route.parent?.params['brand'];
+		const article = route.params['article'] || route.parent?.params['article'];
+
+		if (!brand || !article) {
+			return of(null);
+		}
+
+		return this.apollo
+			.query<{ products: ProductOutput[] }>({
+				query: GET_PRODUCT,
+				variables: {
+					filter: {
+						brand,
+						oem: article,
+					},
+				},
+				errorPolicy: 'all',
+			})
+			.pipe(
+				map(result => result.data?.products?.[0] || null),
+				catchError(() => of(null)),
+			);
 	}
 }

@@ -7,6 +7,11 @@
 
 .carousel {
   background-color: #fff;
+  min-height: 115px;
+}
+
+.carousel swiper-container {
+  min-height: 115px;
 }
 
 .slide {

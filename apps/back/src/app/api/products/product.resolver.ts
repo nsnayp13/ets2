@@ -1,7 +1,5 @@
 import { Query, Resolver, Args, Int, ResolveField, Parent } from '@nestjs/graphql';
-import { UseGuards } from '@nestjs/common';
 import { ProductRepository } from '@ets/service';
-import { AuthGuard } from '../../guards/auth.guard';
 import { ProductOutput } from './model/product.output';
 import { ProductFilterInput } from './model/product-filter.input';
 import { ProductCrossesFilterInput } from './model/product-crosses-filter.input';
@@ -11,9 +9,14 @@ import { ProductOutputMapper } from './mappers/product-output.mapper';
 import { BrandOutputMapper } from '../brand/brand-output.mapper';
 import { BrandEntity } from '@ets/service';
 import { ProductCrossesDataLoader } from './loaders/product-crosses.loader';
+import { ProductImagesDataLoader } from './loaders/product-images.loader';
+import { ProductParamsDataLoader } from './loaders/product-params.loader';
+import { ProductImageOutputMapper } from './mappers/product-image-output.mapper';
+import { ProductParamOutputMapper } from './mappers/product-param-output.mapper';
+import { ProductImageOutput } from './model/product-image.output';
+import { ProductParamOutput } from './model/product-param.output';
 
 @Resolver(() => ProductOutput)
-@UseGuards(AuthGuard)
 export class ProductResolver {
 	constructor(
 		private readonly productRepository: ProductRepository,
@@ -21,6 +24,10 @@ export class ProductResolver {
 		private readonly productOutputMapper: ProductOutputMapper,
 		private readonly brandOutputMapper: BrandOutputMapper,
 		private readonly productCrossesDataLoader: ProductCrossesDataLoader,
+		private readonly productImagesDataLoader: ProductImagesDataLoader,
+		private readonly productParamsDataLoader: ProductParamsDataLoader,
+		private readonly productImageOutputMapper: ProductImageOutputMapper,
+		private readonly productParamOutputMapper: ProductParamOutputMapper,
 	) {}
 
 	@Query(() => [ProductOutput])
@@ -55,6 +62,18 @@ export class ProductResolver {
 			.load({ productId: product.id, filter });
 
 		return crossEntities.map(entity => this.productOutputMapper.entityToOutput(entity));
+	}
+
+	@ResolveField(() => [ProductImageOutput])
+	async images(@Parent() product: ProductOutput): Promise<ProductImageOutput[]> {
+		const imageEntities = await this.productImagesDataLoader.byProduct().load(product.id);
+		return imageEntities.map(entity => this.productImageOutputMapper.entityToOutput(entity));
+	}
+
+	@ResolveField(() => [ProductParamOutput])
+	async params(@Parent() product: ProductOutput): Promise<ProductParamOutput[]> {
+		const paramEntities = await this.productParamsDataLoader.byProduct().load(product.id);
+		return paramEntities.map(entity => this.productParamOutputMapper.entityToOutput(entity));
 	}
 
 	// TODO: Добавить ResolveField для productType когда будет создан ProductTypeOutput

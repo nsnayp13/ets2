@@ -227,11 +227,6 @@ export class HeaderComponent implements OnInit {
 		this.isMenuOpen = !this.isMenuOpen;
 	}
 
-	@HostListener('window:scroll', [])
-	onWindowScroll() {
-		this.isScrolled = window.scrollY > 50;
-	}
-
 	menuItems = [
 		{ label: 'Главная', link: '/' },
 		{ label: 'Бренды', link: '/brands' },

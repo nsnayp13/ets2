@@ -93,8 +93,12 @@ import { OfferResolver } from './api/offer/offer.resolver';
 import { OfferOutputMapper } from './api/offer/mappers/offer-output.mapper';
 import { BrandOutputMapper } from './api/brand/brand-output.mapper';
 import { ProductOutputMapper } from './api/products/mappers/product-output.mapper';
+import { ProductImageOutputMapper } from './api/products/mappers/product-image-output.mapper';
+import { ProductParamOutputMapper } from './api/products/mappers/product-param-output.mapper';
 import { ProductResolver } from './api/products/product.resolver';
 import { ProductCrossesDataLoader } from './api/products/loaders/product-crosses.loader';
+import { ProductImagesDataLoader } from './api/products/loaders/product-images.loader';
+import { ProductParamsDataLoader } from './api/products/loaders/product-params.loader';
 import { CallProviderResolver } from './api/calls/call-provider/call-provider.resolver';
 import { BigIntScalar } from './scalars/bigint.scalar';
 import { Bitrix24Module } from './api/integrations/bitrix24.module';
@@ -299,8 +303,12 @@ import {
 		OfferOutputMapper,
 		BrandOutputMapper,
 		ProductOutputMapper,
+		ProductImageOutputMapper,
+		ProductParamOutputMapper,
 		ProductResolver,
 		ProductCrossesDataLoader,
+		ProductImagesDataLoader,
+		ProductParamsDataLoader,
 		CallProviderResolver,
 		BigIntScalar,
 		HitResolver,

@@ -242,10 +242,14 @@ export type ClientFilterInput = {
   accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by company IDs */
   companyIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by createdAt period [from, to] */
+  createdAt?: InputMaybe<Array<Scalars['DateTime']['input']>>;
   /** Filter by department IDs */
   departmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by client IDs */
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by infoFillPercent range [from, to] */
+  infoFillPercent?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by responsible user IDs */
   responsibleIds?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
@@ -262,9 +266,11 @@ export type ClientOutput = {
   __typename?: 'ClientOutput';
   accountFirstDateCreate?: Maybe<Scalars['DateTime']['output']>;
   accounts?: Maybe<Array<AccountOutput>>;
+  callFirstDate?: Maybe<Scalars['DateTime']['output']>;
   calls?: Maybe<Array<CallOutput>>;
   clientStatDay?: Maybe<ClientStatDayOutput>;
   company?: Maybe<CompanyOutput>;
+  companyHasRealization: Scalars['Boolean']['output'];
   companyId: Scalars['Int']['output'];
   contractors?: Maybe<Array<ContractorOutput>>;
   createdAt: Scalars['DateTime']['output'];
@@ -272,6 +278,7 @@ export type ClientOutput = {
   departmentId: Scalars['Int']['output'];
   hitsSum: Scalars['Float']['output'];
   id: Scalars['Int']['output'];
+  infoFillPercent?: Maybe<Scalars['Int']['output']>;
   isHasAccountEnabled: Scalars['Boolean']['output'];
   meetingLastDateCreate?: Maybe<Scalars['DateTime']['output']>;
   orders?: Maybe<Array<OrderOutput>>;
@@ -1156,6 +1163,7 @@ export type ProductCrossesFilterInput = {
 };
 
 export type ProductFilterInput = {
+  brand?: InputMaybe<Scalars['String']['input']>;
   brandIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   oem?: InputMaybe<Scalars['String']['input']>;
@@ -1177,6 +1185,13 @@ export type ProductImage = {
   id: Scalars['Float']['output'];
   path: Scalars['String']['output'];
   productId?: Maybe<Scalars['Float']['output']>;
+};
+
+export type ProductImageOutput = {
+  __typename?: 'ProductImageOutput';
+  id: Scalars['BigInt']['output'];
+  path: Scalars['String']['output'];
+  productId: Scalars['BigInt']['output'];
 };
 
 export type ProductModel = {
@@ -1208,8 +1223,10 @@ export type ProductOutput = {
   dateCreate: Scalars['DateTime']['output'];
   groupId?: Maybe<Scalars['BigInt']['output']>;
   id: Scalars['BigInt']['output'];
+  images: Array<ProductImageOutput>;
   name?: Maybe<Scalars['String']['output']>;
   oem: Scalars['String']['output'];
+  params: Array<ProductParamOutput>;
   typeId?: Maybe<Scalars['Int']['output']>;
   weight?: Maybe<Scalars['String']['output']>;
 };
@@ -1224,6 +1241,15 @@ export type ProductParam = {
   id: Scalars['Float']['output'];
   name: Scalars['String']['output'];
   typeId?: Maybe<Scalars['Float']['output']>;
+  value?: Maybe<Scalars['String']['output']>;
+};
+
+export type ProductParamOutput = {
+  __typename?: 'ProductParamOutput';
+  id: Scalars['BigInt']['output'];
+  name: Scalars['String']['output'];
+  productId: Scalars['BigInt']['output'];
+  typeId?: Maybe<Scalars['Int']['output']>;
   value?: Maybe<Scalars['String']['output']>;
 };
 

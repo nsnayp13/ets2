@@ -9,10 +9,25 @@
 		<link rel="icon" type="image/x-icon" href="favicon.ico" />
 		<link rel="manifest" href="manifest.webmanifest" />
 		<meta name="theme-color" content="#1976d2" />
+		<meta name="robots" content="noindex, nofollow" />
+		<link rel="preconnect" href="https://siteapi.etsgroup.ru" />
+		<link rel="preconnect" href="https://api.etsgroup.ru" />
+		<!-- Критические стили Tailwind для быстрой загрузки -->
+		<style>
+			/* Критические стили Tailwind CSS для быстрой загрузки */
+			/* Эти стили встроены в <head> для улучшения FCP (First Contentful Paint) */
+			
+			/* Часто используемые utility-классы для spacing */
+			.space-y-1 > * + * { margin-top: 0.25rem; }
+			.space-y-2 > * + * { margin-top: 0.5rem; }
+			.space-y-4 > * + * { margin-top: 1rem; }
+			.space-y-6 > * + * { margin-top: 1.5rem; }
+			
+		</style>
 	</head>
 
 	<body>
 		<ets-root></ets-root>
-		<noscript>Please enable JavaScript to continue using this application.</noscript>
+
 	</body>
 </html>

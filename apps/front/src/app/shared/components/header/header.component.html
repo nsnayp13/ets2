@@ -1,13 +1,13 @@
 <header
-	class="fixed top-0 left-0 w-full z-50 transition-all duration-300 rounded-b-md"
-	[ngClass]="{ 'bg-white shadow-lg': isScrolled, 'bg-transparent': !isScrolled }"
+	class="fixed top-0 left-0 w-full z-50 bg-white shadow-lg rounded-b-md"
 >
-	<div class="container mx-auto flex items-center justify-between py-2 relative px-4 sm:px-0">
-		<div class="flex items-center gap-2" [routerLink]="['/']">
+	<div class="max-w-7xl mx-auto flex items-center justify-between py-2 relative px-4 sm:px-6 lg:px-8 gap-2">
+		<!-- Логотип слева -->
+		<div class="flex items-center gap-2 flex-shrink-0 z-10" [routerLink]="['/']">
 			<lib-icon height="60" name="logo" class="logo-icon"></lib-icon>
 
 			<lib-caption
-				class="w-36 hidden md:flex max-w-md"
+				class="w-36 hidden lg:flex max-w-md"
 				[textSize]="'text-[9px]'"
 				[color]="'text-black-500'"
 			>
@@ -15,7 +15,8 @@
 			</lib-caption>
 		</div>
 
-		<div class="md:flex w-full max-w-md px-2 xl:px-0 rounded-md">
+		<!-- Поиск в центре -->
+		<div class="flex-1 min-w-0 px-2 lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:flex-none lg:w-[65%] lg:max-w-md z-0 lg:px-0">
 			<lib-search-input-history
 				[searchValues$]="productSearchResult$"
 				(searchProduct)="searchProduct($event)"
@@ -25,8 +26,9 @@
 			></lib-search-input-history>
 		</div>
 
-		<div>
-			<div class="hidden md:flex w-full gap-2">
+		<!-- Меню справа -->
+		<div class="flex items-center gap-2 flex-shrink-0 z-10">
+			<div class="hidden lg:flex gap-2">
 				<!-- Для авторизованных пользователей -->
 				@if (isAuthenticated()) {
 					<lib-tag
@@ -48,7 +50,7 @@
 
 					<lib-card
 						padding="0"
-						class="hidden md:flex items-center cursor-pointer"
+						class="hidden lg:flex items-center cursor-pointer"
 						[routerLink]="['/cart']"
 						size="xs"
 					>
@@ -65,9 +67,9 @@
 						</div>
 					</lib-card>
 
-					<lib-card class="hidden sm:flex" size="xs">
+					<lib-card class="hidden lg:flex" size="xs">
 						<div
-							class="hidden md:flex justify-end items-center p-1 cursor-pointer"
+							class="hidden lg:flex justify-end items-center p-1 cursor-pointer"
 							#buttonRef
 							(click)="togglePopup()"
 						>
@@ -96,7 +98,7 @@
 				} @else {
 					<!-- Для неавторизованных пользователей -->
 					<lib-card
-						class="hidden md:flex items-center cursor-pointer"
+						class="hidden lg:flex items-center cursor-pointer"
 						[routerLink]="['/auth/sign-in']"
 						size="xs"
 					>
@@ -107,6 +109,48 @@
 					</lib-card>
 				}
 			</div>
+
+			<!-- Мобильные кнопки -->
+			<button class="lg:hidden flex flex-col justify-between w-8 h-6" (click)="toggleMenu()">
+				<span
+					class="block bg-black-500 h-1 w-full transition-transform duration-100"
+					[ngClass]="{ 'rotate-45 translate-y-2.5': isMenuOpen }"
+				></span>
+				<span
+					class="block bg-black-500 h-1 w-full transition-opacity duration-100"
+					[ngClass]="{ 'opacity-0': isMenuOpen }"
+				></span>
+				<span
+					class="block bg-black-500 h-1 w-full transition-transform duration-100"
+					[ngClass]="{ '-rotate-45 -translate-y-2.5': isMenuOpen }"
+				></span>
+			</button>
+
+			@if (isAuthenticated()) {
+				<div
+					class="profile-mobile relative flex lg:hidden items-center pl-2 cursor-pointer"
+					#profileMobileButton
+					(click)="togglePopup(); $event.stopPropagation()"
+				>
+					<i class="fa fa-user text-blue-500 text-[26px] leading-none"></i>
+					<span
+						class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-blue-500 rounded-full border border-white shadow-sm flex items-center justify-center transition-transform duration-200"
+						[ngClass]="{ 'rotate-90': isPopupOpen }"
+					>
+						<i
+							class="fa fa-chevron-right text-white text-[8px] leading-none"
+							aria-hidden="true"
+						></i>
+					</span>
+				</div>
+			} @else {
+				<div
+					class="profile-mobile relative flex lg:hidden items-center pl-2 cursor-pointer"
+					[routerLink]="['/auth/sign-in']"
+				>
+					<i class="fa fa-sign-in-alt text-blue-500 text-[26px] leading-none"></i>
+				</div>
+			}
 		</div>
 
 		<!-- Попап меню только для авторизованных пользователей -->
@@ -114,7 +158,7 @@
 			<lib-card
 				[@fadeSlide]
 				#popupMenu
-				class="flex flex-row absolute w-full md:top-[4.2rem] top-[4rem] left-0 right-0 rounded z-10 shadow-md"
+				class="flex flex-row absolute w-full lg:top-[4.2rem] top-[4rem] left-0 right-0 rounded z-10 shadow-md"
 				[size]="'md'"
 				[color]="'bg-white'"
 			>
@@ -269,50 +313,9 @@
 				</div>
 			</lib-card>
 		}
-
-		<button class="md:hidden flex flex-col justify-between w-8 h-6" (click)="toggleMenu()">
-			<span
-				class="block bg-black-500 h-1 w-full transition-transform duration-100"
-				[ngClass]="{ 'rotate-45 translate-y-2.5': isMenuOpen }"
-			></span>
-			<span
-				class="block bg-black-500 h-1 w-full transition-opacity duration-100"
-				[ngClass]="{ 'opacity-0': isMenuOpen }"
-			></span>
-			<span
-				class="block bg-black-500 h-1 w-full transition-transform duration-100"
-				[ngClass]="{ '-rotate-45 -translate-y-2.5': isMenuOpen }"
-			></span>
-		</button>
-
-		@if (isAuthenticated()) {
-			<div
-				class="profile-mobile relative flex md:hidden items-center pl-2 cursor-pointer"
-				#profileMobileButton
-				(click)="togglePopup(); $event.stopPropagation()"
-			>
-				<i class="fa fa-user text-blue-500 text-[26px] leading-none"></i>
-				<span
-					class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-blue-500 rounded-full border border-white shadow-sm flex items-center justify-center transition-transform duration-200"
-					[ngClass]="{ 'rotate-90': isPopupOpen }"
-				>
-					<i
-						class="fa fa-chevron-right text-white text-[8px] leading-none"
-						aria-hidden="true"
-					></i>
-				</span>
-			</div>
-		} @else {
-			<div
-				class="profile-mobile relative flex md:hidden items-center pl-2 cursor-pointer"
-				[routerLink]="['/auth/sign-in']"
-			>
-				<i class="fa fa-sign-in-alt text-blue-500 text-[26px] leading-none"></i>
-			</div>
-		}
 	</div>
 
-	<div class="container mx-auto mb-2 px-4 sm:px-0">
+	<div class="max-w-7xl mx-auto mb-2 px-4 sm:px-6 lg:px-8">
 		<ets-menu [open]="isMenuOpen" [menuItems]="menuItems" (menuClose)="toggleMenu()"></ets-menu>
 	</div>
 </header>

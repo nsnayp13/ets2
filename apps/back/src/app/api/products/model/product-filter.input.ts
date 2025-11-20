@@ -15,6 +15,11 @@ export class ProductFilterInput implements ProductFilterType {
 	@IsString()
 	oem?: string;
 
+	@Field({ nullable: true })
+	@IsOptional()
+	@IsString()
+	brand?: string;
+
 	@Field(() => [Int], { nullable: true })
 	@IsOptional()
 	@IsArray()

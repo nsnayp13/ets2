@@ -20,16 +20,16 @@
 				[centeredSlideContent]="true"
 			></lib-swiper>
 			<ng-template #brandTemplate let-img>
-				<img [src]="img.src" [alt]="img.alt || 'Image'" class="min-h-[150px] max-h-[300px] rounded-md" />
+				<img [src]="img.src" [alt]="img.alt || 'Image'" class="min-h-[115px] max-h-[300px] rounded-md" />
 			</ng-template> 
 		} @placeholder {
-			<div class="flex gap-2 overflow-x-auto">
+			<div class="flex gap-2 overflow-x-auto items-center min-h-[115px]">
 				@for (imageBrand of imageBrands; track $index) {
-					<div class="flex-shrink-0"> 
+					<div class="flex-shrink-0 flex items-center justify-center"> 
 						<img 
 							[src]="imageBrand.src" 
 							[alt]="imageBrand.alt || 'Image'" 
-							class="min-h-[150px] max-h-[300px] rounded-md" 
+							class="min-h-[115px] max-h-[300px] rounded-md" 
 						/>
 					</div>
 				}

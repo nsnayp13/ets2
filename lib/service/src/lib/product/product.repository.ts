@@ -76,6 +76,11 @@ export class ProductRepository extends EntityRepository<ProductEntity> {
 			qb.andWhere({ oem: filter.oem });
 		}
 
+		if (filter.brand) {
+			qb.innerJoin('p.brand', 'b');
+			qb.andWhere({ 'b.name': filter.brand });
+		}
+
 		if (filter.brandIds && filter.brandIds.length > 0) {
 			qb.andWhere({ brand: { id: { $in: filter.brandIds } } });
 		}

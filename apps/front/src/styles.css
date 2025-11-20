@@ -71,8 +71,9 @@
 }
 
 body {
-	font-family: 'Condensed', serif;
+	font-family: 'Segoe UI', 'Roboto', Helvetica, Arial, sans-serif;
 	letter-spacing: -0.01em;
+	background-color: #f8fafd;
 }
 
 body.light {

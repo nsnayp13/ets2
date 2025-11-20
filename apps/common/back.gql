@@ -1055,6 +1055,7 @@ input ProductCrossesFilterInput {
 }
 
 input ProductFilterInput {
+  brand: String
   brandIds: [Int!]
   ids: [Int!]
   oem: String
@@ -1074,6 +1075,12 @@ type ProductImage {
   id: Float!
   path: String!
   productId: Float
+}
+
+type ProductImageOutput {
+  id: BigInt!
+  path: String!
+  productId: BigInt!
 }
 
 type ProductModel {
@@ -1102,8 +1109,10 @@ type ProductOutput {
   dateCreate: DateTime!
   groupId: BigInt
   id: BigInt!
+  images: [ProductImageOutput!]!
   name: String
   oem: String!
+  params: [ProductParamOutput!]!
   typeId: Int
   weight: String
 }
@@ -1112,6 +1121,14 @@ type ProductParam {
   id: Float!
   name: String!
   typeId: Float
+  value: String
+}
+
+type ProductParamOutput {
+  id: BigInt!
+  name: String!
+  productId: BigInt!
+  typeId: Int
   value: String
 }
 

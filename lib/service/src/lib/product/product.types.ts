@@ -27,6 +27,7 @@ export type UpdateProductType = {
 export type ProductFilterType = {
 	ids?: number[];
 	oem?: string;
+	brand?: string;
 	brandIds?: number[];
 	typeIds?: number[];
 	crossGroupIds?: number[];

@@ -3,6 +3,7 @@ import { LayoutComponent } from './shared/layouts/layout/layout.component';
 import { FullLayoutsComponent } from './shared/layouts/full-layouts/full-layouts.component';
 import { AuthGuard } from './core/guards/auth.guard';
 import { NoAuthGuard } from './core/guards/no-auth.guard';
+import { ProductResolver } from './pages/site/product-page/product.resolver';
 
 export const appRoutes: Route[] = [
 	{
@@ -24,6 +25,9 @@ export const appRoutes: Route[] = [
 	{
 		path: 'product/:brand/:article',
 		component: LayoutComponent,
+		resolve: {
+			product: ProductResolver,
+		},
 		children: [
 			{
 				path: '',

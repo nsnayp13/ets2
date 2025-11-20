@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject, signal, OnInit } from '@angular/core';
+import { CommonModule, NgOptimizedImage } from '@angular/common';
+import { Router, ActivatedRoute } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { BadgeModule } from 'primeng/badge';
 import { DividerModule } from 'primeng/divider';
@@ -9,12 +9,14 @@ import { TagModule } from 'primeng/tag';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { BreadcrumbModule } from 'primeng/breadcrumb';
 import { MenuItem } from 'primeng/api';
+import { ProductOutput } from '@common/back-gql/graphql';
 
 @Component({
 	selector: 'ets-product-page',
 	standalone: true,
 	imports: [
 		CommonModule,
+		NgOptimizedImage,
 		ButtonModule,
 		BadgeModule,
 		DividerModule,
@@ -27,56 +29,42 @@ import { MenuItem } from 'primeng/api';
 	styleUrl: './product-page.component.css',
 	changeDetection: ChangeDetectionStrategy.Default,
 })
-export class ProductPageComponent {
+export class ProductPageComponent implements OnInit {
 	router = inject(Router);
+	route = inject(ActivatedRoute);
 
 	quantity = signal<number>(1);
-
-	// Моковые данные для демонстрации
-	product = signal({
-		name: 'Синхронизатор КПП ZF 16S1650',
-		brand: 'ZF',
-		article: '16S1650',
-		price: 12500,
-		oldPrice: 15000,
-		stock: 15,
-		inStock: true,
-		images: ['https://api.etsgroup.ru/productImages/er/81171542.jpg'],
-		description: `
-			Синхронизатор коробки передач ZF 16S1650 предназначен для грузовых автомобилей с механической коробкой передач ZF.
-			Оригинальная запчасть от производителя, обеспечивает плавное переключение передач и длительный срок службы.
-			Подходит для моделей: Mercedes Actros, MAN TGA, Volvo FH, Scania R-Series.
-		`,
-		characteristics: [
-			{ label: 'Производитель', value: 'ZF Friedrichshafen AG' },
-			{ label: 'Артикул', value: '16S1650' },
-			{ label: 'Тип', value: 'Синхронизатор КПП' },
-			{ label: 'Применение', value: 'Грузовые автомобили' },
-			{ label: 'КПП', value: 'ZF 16S' },
-			{ label: 'Вес', value: '0.85 кг' },
-			{ label: 'Материал', value: 'Сталь, латунь' },
-			{ label: 'Гарантия', value: '12 месяцев' },
-		],
-		compatibility: [
-			{ brand: 'Mercedes-Benz', models: ['Actros', 'Atego', 'Axor'] },
-			{ brand: 'MAN', models: ['TGA', 'TGX', 'TGL'] },
-			{ brand: 'Volvo', models: ['FH', 'FM', 'FMX'] },
-			{ brand: 'Scania', models: ['R-Series', 'P-Series', 'G-Series'] },
-		],
-		analogs: [
-			{ article: '16S1651', brand: 'ZF', name: 'Синхронизатор КПП ZF 16S1651', price: 12800 },
-			{ article: '16S1652', brand: 'ZF', name: 'Синхронизатор КПП ZF 16S1652', price: 13000 },
-		],
-	});
+	loading = signal<boolean>(false);
+	product = signal<ProductOutput | null>(null);
+	selectedImageIndex = signal(0);
 
 	breadcrumbItems: MenuItem[] = [
 		{ label: 'Главная', routerLink: '/' },
 		{ label: 'Каталог', routerLink: '/offers' },
-		{ label: 'Запчасти КПП', routerLink: '/offers' },
-		{ label: 'Синхронизатор КПП ZF 16S1650' },
 	];
 
-	selectedImageIndex = signal(0);
+	ngOnInit() {
+		const productData = (this.route.snapshot.data['product'] ||
+			this.route.parent?.snapshot.data['product']) as ProductOutput | null;
+
+		if (productData) {
+			this.product.set(productData);
+			const productName =
+				productData.name ||
+				(productData.brand
+					? `${productData.brand.name} ${productData.oem}`
+					: productData.oem);
+			this.breadcrumbItems = [
+				{ label: 'Главная', routerLink: '/' },
+				{ label: 'Каталог', routerLink: '/offers' },
+				{ label: productName },
+			];
+		}
+	}
+
+	getImageUrl(path: string): string {
+		return `https://api.etsgroup.ru/productImages/${path}`;
+	}
 
 	selectImage(index: number) {
 		this.selectedImageIndex.set(index);
@@ -85,8 +73,8 @@ export class ProductPageComponent {
 	addToCart() {
 		// Логика добавления в корзину
 		// TODO: реализовать добавление в корзину
-		// brand: this.product().brand,
-		// article: this.product().article,
+		// brand: this.product()?.brand.code,
+		// article: this.product()?.oem,
 		// quantity: this.quantity(),
 	}
 

@@ -11,6 +11,7 @@ import { CacheModule } from '@nestjs/cache-manager';
 import { HttpModule } from '@nestjs/axios';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import { GraphQLJSON } from 'graphql-type-json';
 import { join } from 'path';
 import { RealizationResolver } from './api/realization/realization.resolver';
 import { DepartmentResolver } from './api/department/department.resolver';
@@ -102,7 +103,6 @@ import { ProductResolver } from './api/products/product.resolver';
 import { ProductCrossesDataLoader } from './api/products/loaders/product-crosses.loader';
 import { CallProviderResolver } from './api/calls/call-provider/call-provider.resolver';
 import { BigIntScalar } from './scalars/bigint.scalar';
-import { GraphQLJSONScalar } from './scalars/json.scalar';
 import { Bitrix24Module } from './api/integrations/bitrix24.module';
 
 //Регистрируем все ENUM для регистрации в gql
@@ -159,6 +159,7 @@ import {
 				autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
 				sortSchema: true,
 				path: '/api/graphql',
+				resolvers: { JSON: GraphQLJSON },
 				context: ({ req, res }) => {
 					return {
 						req,
@@ -314,7 +315,6 @@ import {
 		ProductCrossesDataLoader,
 		CallProviderResolver,
 		BigIntScalar,
-		GraphQLJSONScalar,
 		HitResolver,
 		HitOutputMapper,
 		HitItemStatusDataLoader,

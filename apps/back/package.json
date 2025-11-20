@@ -47,6 +47,7 @@
 		"express-basic-auth": "^1.2.1",
 		"graphql": "^16.10.0",
 		"graphql-fields": "^2.0.3",
+		"graphql-type-json": "^0.3.2",
 		"keyv": "^4.5.4",
 		"lodash": "^4.17.21",
 		"moment": "^2.30.1",

@@ -1,4 +1,5 @@
 import { Query, Resolver, Args, ResolveField, Parent } from '@nestjs/graphql';
+import { GraphQLJSON } from 'graphql-type-json';
 import { ClientRepository, UserEntity, DepartmentEntity, CompanyEntity } from '@ets/service';
 import { ClientOutput } from './model/client.output';
 import { OrderOutput } from '../order/model/order.output';
@@ -649,7 +650,7 @@ export class ClientResolver {
 	/**
 	 * Разрешение поля info - JSON информация о клиенте
 	 */
-	@ResolveField(() => Object, { nullable: true })
+	@ResolveField(() => GraphQLJSON, { nullable: true })
 	async info(@Parent() client: ClientOutput): Promise<unknown | null> {
 		const clientInfo = await this.clientInfoDataLoader.infoByClient().load(client.id);
 		if (!clientInfo || !clientInfo.info) {

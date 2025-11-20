@@ -60,8 +60,8 @@ import { TreeParams } from '../../../shared/services/tree.service';
 })
 export class OffersPageComponent implements OnInit {
 	@Input() stateOptions: { label: string; value: string }[] = [
-		{ label: ' ER 0146232', value: '0146232' },
-		{ label: ' CEI 11922', value: '192922' },
+		{ label: ' ER 0146232 ', value: '0146232' },
+		{ label: ' CEI 11922 ', value: '192922' },
 	];
 
 	@Input() stateValue = 'off';

@@ -252,21 +252,21 @@ export class HeaderComponent implements OnInit {
 	menuItemsPopup: Array<{ url: string; label: string; icon: string; role?: string }> = [
 		{ url: '/orders', label: 'Мои заказы', icon: 'file-text' },
 		{ url: '/cart', label: 'Мои корзины', icon: 'shopping-cart' },
-		{ url: '/contacts', label: 'Контакты', icon: 'contact' },
+		{ url: '/contacts', label: 'Контакты', icon: 'address-book' },
 		{ url: '/back', label: 'Возврат', icon: 'search' },
 		{ url: '/api', label: 'API', icon: 'file-text' },
 		{ url: '/loyalty', label: 'Бонусная программа', icon: 'gift' },
-		{ url: '/create-cabinet', label: 'Создать клиента', icon: 'file-user' },
-		{ url: '/admin', label: 'Админ панель', icon: 'sliders-horizontal', role: 'MANAGER' },
+		{ url: '/create-cabinet', label: 'Создать клиента', icon: 'user' },
+		{ url: '/admin', label: 'Админ панель', icon: 'area-chart', role: 'MANAGER' },
 		{
 			url: '/new-amdin-panel',
 			label: 'Новая админка (версия для теста)',
 			icon: 'monitor-cog',
 			role: 'MANAGER',
 		},
-		{ url: '/sale', label: 'Модель продаж', icon: 'chart-no-axes-combined' },
-		{ url: '/woki', label: 'База Знаний', icon: 'book-text' },
-		{ url: '/task', label: 'Задачи', icon: 'list-todo' },
+		{ url: '/sale', label: 'Модель продаж', icon: 'line-chart' },
+		{ url: '/woki', label: 'База Знаний', icon: 'book' },
+		{ url: '/task', label: 'Задачи', icon: 'list' },
 	];
 
 	// Фильтрованные элементы меню в зависимости от роли

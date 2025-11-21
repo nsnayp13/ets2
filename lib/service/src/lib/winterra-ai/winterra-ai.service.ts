@@ -7,6 +7,7 @@ import {
 	WinterraAITokenResponse,
 	WinterraAICreateTaskRequest,
 	WinterraAICreateTaskResponse,
+	WinterraAICreateTaskResult,
 } from './winterra-ai.types';
 
 @Injectable()
@@ -63,7 +64,7 @@ export class WinterraAIService {
 			});
 
 			// API WinterraAI возвращает токен в поле data
-			const tokenData = response.data.data || response.data;
+			const tokenData = response.data.data;
 
 			if (response.data.success && tokenData.access_token) {
 				this.accessToken = tokenData.access_token;
@@ -74,7 +75,7 @@ export class WinterraAIService {
 			}
 
 			this.logger.error('Invalid token response:', {
-				success: response.data?.success,
+				success: response.data.success,
 				hasAccessToken: !!tokenData?.access_token,
 				fullResponse: response.data,
 			});
@@ -115,7 +116,7 @@ export class WinterraAIService {
 			);
 
 			// API WinterraAI возвращает токен в поле data
-			const tokenData = response.data.data || response.data;
+			const tokenData = response.data.data;
 
 			if (response.data.success && tokenData.access_token) {
 				this.accessToken = tokenData.access_token;
@@ -134,7 +135,7 @@ export class WinterraAIService {
 	/**
 	 * Создает задачу на транскрибацию/анализ звонка
 	 */
-	async createTask(request: WinterraAICreateTaskRequest): Promise<WinterraAICreateTaskResponse> {
+	async createTask(request: WinterraAICreateTaskRequest): Promise<WinterraAICreateTaskResult> {
 		try {
 			const token = await this.getToken();
 
@@ -165,19 +166,19 @@ export class WinterraAIService {
 				data: response.data,
 			});
 
-			// API WinterraAI может возвращать ответ в поле data
-			const taskData = (response.data as any).data || response.data;
+			// API WinterraAI возвращает ответ в поле data
+			const taskData = response.data.data;
 
 			if (response.data.success && taskData.task_id) {
 				this.logger.log(`Задача WinterraAI создана: ${taskData.task_id}`);
-				// Возвращаем данные с task_id на верхнем уровне для совместимости
+				// Возвращаем данные в упрощенном формате для удобства использования
 				return {
 					success: true,
 					task_id: taskData.task_id,
 					status: taskData.status || 'created',
 					created_at: taskData.created_at || new Date().toISOString(),
 					estimated_time_seconds: taskData.estimated_time_seconds,
-				};
+				} as WinterraAICreateTaskResult;
 			}
 
 			this.logger.error('Invalid create task response:', {

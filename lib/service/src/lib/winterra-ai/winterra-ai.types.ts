@@ -1,17 +1,12 @@
 export interface WinterraAITokenResponse {
 	success: boolean;
-	data?: {
+	data: {
 		access_token: string;
 		refresh_token: string;
 		token_type: string;
 		expires_in: number;
 		refresh_expires_in?: number;
 	};
-	// Поддержка старого формата (если токен на верхнем уровне)
-	access_token?: string;
-	refresh_token?: string;
-	token_type?: string;
-	expires_in?: number;
 }
 
 export interface WinterraAITaskMetadata {
@@ -47,17 +42,25 @@ export interface WinterraAICreateTaskRequest {
 	metadata?: WinterraAITaskMetadata;
 }
 
+// Ответ от API WinterraAI при создании задачи
 export interface WinterraAICreateTaskResponse {
 	success: boolean;
-	data?: {
+	data: {
 		task_id: string;
 		status: string;
-		created_at: string;
+		created_at?: string;
+		message?: string;
+		company_id?: number | null;
+		manager_id?: number | null;
 		estimated_time_seconds?: number;
 	};
-	// Поддержка старого формата (если данные на верхнем уровне)
-	task_id?: string;
-	status?: string;
-	created_at?: string;
+}
+
+// Тип возврата метода createTask (упрощенный формат для удобства использования)
+export interface WinterraAICreateTaskResult {
+	success: boolean;
+	task_id: string;
+	status: string;
+	created_at: string;
 	estimated_time_seconds?: number;
 }

@@ -1,9 +1,19 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { Observable } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
-import { GET_PRODUCT_OFFER, GET_OFFERS, GET_PRODUCT_SEARCH } from '../offers.graphql';
-import { ProductOffer, ProductSearch, OfferCalculated } from '@common/back-gql/graphql';
+import {
+	GET_OFFERS,
+	GET_PRODUCT_CROSSES,
+	GET_PRODUCT_OFFER,
+	GET_PRODUCT_SEARCH,
+} from '../offers.graphql';
+import {
+	OfferCalculated,
+	ProductOffer,
+	ProductOutput,
+	ProductSearch,
+} from '@common/back-gql/graphql';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 
 export interface ProductOfferVariables {
@@ -25,10 +35,8 @@ export interface OffersVariables {
 	providedIn: 'root',
 })
 export class OffersService {
-	constructor(
-		private apollo: Apollo,
-		private notificationToastService: NotificationToastService,
-	) {}
+	private readonly apollo = inject(Apollo);
+	private readonly notificationToastService = inject(NotificationToastService);
 
 	watchProductSearchList(query?: string, type = 0) {
 		return this.apollo
@@ -174,6 +182,34 @@ export class OffersService {
 
 					throw contextError;
 				}),
+			);
+	}
+
+	getProductsCrosses(productId: string, hasCatalogs = true) {
+		const productIdNum = Number(productId);
+
+		if (isNaN(productIdNum)) {
+			throw new Error('Invalid product ID');
+		}
+
+		return this.apollo
+			.watchQuery<{ product: ProductOutput }>({
+				query: GET_PRODUCT_CROSSES,
+				variables: {
+					productId: productIdNum,
+					hasCatalogs,
+				},
+				errorPolicy: 'all',
+				fetchPolicy: 'network-only',
+			})
+			.valueChanges.pipe(
+				map(result =>
+					// Преобразуем в { label, value } для select
+					result.data.product.crosses.map(cross => ({
+						label: `${cross.brand.code} ${cross.oem}`,
+						value: String(cross.id),
+					})),
+				),
 			);
 	}
 }

@@ -236,3 +236,25 @@ export const GET_OFFERS = gql`
 		}
 	}
 `;
+
+// Для получение аналогов
+export const GET_PRODUCT_CROSSES = gql`
+	query GetProductCrosses($productId: Int!, $hasCatalogs: Boolean) {
+		product(id: $productId) {
+			id
+			name
+			brand {
+				code
+			}
+			oem
+			crosses(filter: { hasCatalogs: $hasCatalogs }) {
+				id
+				name
+				brand {
+					code
+				}
+				oem
+			}
+		}
+	}
+`;

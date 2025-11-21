@@ -74,6 +74,7 @@ import {
 import { OneSDocumentStreamService } from './odata/one-s-document-stream.service';
 import { HitOfferService } from './hit-offer';
 import { CallService } from './call';
+import { WinterraAIService } from './winterra-ai/winterra-ai.service';
 
 @Module({
 	imports: [
@@ -127,6 +128,7 @@ import { CallService } from './call';
 		CatalogLevelService,
 		ChatGptService,
 		UserTableFilterService,
+		WinterraAIService,
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,
@@ -194,6 +196,7 @@ import { CallService } from './call';
 		UserTableFilterService,
 		YadirectService,
 		BitrixService,
+		WinterraAIService,
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,

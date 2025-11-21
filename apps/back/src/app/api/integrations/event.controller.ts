@@ -83,4 +83,21 @@ export class EventController {
 			return { success: false };
 		}
 	}
+
+	@Post('winterra')
+	@ApiOperation({ summary: 'Webhook handler для событий от WinterraAI' })
+	@ApiResponse({ status: 200, description: 'Событие принято' })
+	async handleWinterraWebhook(@Body() data: any): Promise<{ success: boolean }> {
+		try {
+			this.logger.log('Received webhook from WinterraAI:', JSON.stringify(data, null, 2));
+
+			// Пока просто принимаем и логируем все данные от WinterraAI
+			// В дальнейшем можно добавить обработку конкретных событий
+
+			return { success: true };
+		} catch (error) {
+			this.logger.error('Error handling WinterraAI webhook:', error);
+			return { success: false };
+		}
+	}
 }

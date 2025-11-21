@@ -89,6 +89,9 @@ export class CoreConfig {
 	@IsNotEmpty({ message: 'Set Env variable APP_URL, example: https://api.etsgroup.ru' })
 	appUrl: string = this.configService.get<string>('APP_URL') ?? '';
 
+	// MEDIA_URL опциональный, по умолчанию используется siteapi.etsgroup.ru для медиа-файлов
+	mediaUrl: string = this.configService.get<string>('MEDIA_URL') ?? 'https://siteapi.etsgroup.ru';
+
 	@IsNotEmpty({ message: 'Set Env variable FOLDER_NAS, example: nas' })
 	folderNas: string = this.configService.get<string>('FOLDER_NAS') ?? '';
 
@@ -108,7 +111,8 @@ export class CoreConfig {
 	ONEC_ODATA_URL_KA: string = this.configService.get<string>('ONEC_ODATA_URL_KA') ?? '';
 
 	@IsNotEmpty()
-	ONEC_ODATA_URL_KA_TEST_PEREHOD: string = this.configService.get<string>('ONEC_ODATA_URL_KA_TEST_PEREHOD') ?? '';
+	ONEC_ODATA_URL_KA_TEST_PEREHOD: string =
+		this.configService.get<string>('ONEC_ODATA_URL_KA_TEST_PEREHOD') ?? '';
 
 	@IsNotEmpty()
 	ONEC_ODATA_URL_ALFA: string = this.configService.get<string>('ONEC_ODATA_URL_ALFA') ?? '';

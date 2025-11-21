@@ -18,6 +18,8 @@ export class ProductResolver implements Resolve<ProductOutput | null> {
 			return of(null);
 		}
 
+		// Используем cache-first - кэш будет восстановлен из TransferState на клиенте
+		// если данные были загружены на сервере
 		return this.apollo
 			.query<{ products: ProductOutput[] }>({
 				query: GET_PRODUCT,
@@ -28,6 +30,7 @@ export class ProductResolver implements Resolve<ProductOutput | null> {
 					},
 				},
 				errorPolicy: 'all',
+				fetchPolicy: 'cache-first',
 			})
 			.pipe(
 				map(result => result.data?.products?.[0] || null),

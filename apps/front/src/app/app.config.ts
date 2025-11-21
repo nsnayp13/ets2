@@ -6,6 +6,8 @@ import {
 	Injector,
 	InjectionToken,
 	isDevMode,
+	PLATFORM_ID,
+	TransferState,
 } from '@angular/core';
 import {
 	PreloadAllModules,
@@ -104,7 +106,9 @@ export const appConfig: ApplicationConfig = {
 		provideApollo(() => {
 			const httpLink = inject(HttpLink);
 			const injector = inject(Injector);
-			return createApollo(httpLink, injector);
+			const platformId = inject(PLATFORM_ID);
+			const transferState = inject(TransferState);
+			return createApollo(httpLink, injector, platformId, transferState);
 		}),
 		// Apollo клиент для Hasura
 		{

@@ -1,4 +1,4 @@
-import { Injector } from '@angular/core';
+import { Injector, TransferState } from '@angular/core';
 import { HttpLink } from 'apollo-angular/http';
 import {
 	ApolloClientOptions,
@@ -9,17 +9,22 @@ import {
 } from '@apollo/client/core';
 import { onError } from '@apollo/client/link/error';
 import { setContext } from '@apollo/client/link/context';
+import { isPlatformBrowser } from '@angular/common';
 import { AuthenticationService } from './core/services/authentication.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { Notifications } from './core/constants/notifications.constants';
 import { environment } from '@environments/environment';
 import { AccountSignalStore } from './shared/signal-store/account.signal-store';
+import { APOLLO_STATE } from './core/services/apollo-state.service';
 
 // Основной Apollo клиент для NestJS GraphQL
 export function createApollo(
 	httpLink: HttpLink,
 	injector: Injector,
+	platformId: object,
+	transferState: TransferState,
 ): ApolloClientOptions<NormalizedCacheObject> {
+	const isBrowser = isPlatformBrowser(platformId);
 	const authLink = setContext((operation, { headers }) => {
 		const authService = injector.get(AuthenticationService);
 		const accountStore = injector.get(AccountSignalStore);
@@ -124,10 +129,21 @@ export function createApollo(
 		return null;
 	});
 
+	// Создаем кэш и восстанавливаем состояние на клиенте
+	const cache = new InMemoryCache({
+		// Улучшенная конфигурация кэша для оффлайн режима
+	});
+
+	// На клиенте восстанавливаем кэш из TransferState
+	if (isBrowser) {
+		const state = transferState.get(APOLLO_STATE, null);
+		if (state) {
+			cache.restore(state);
+		}
+	}
+
 	return {
-		cache: new InMemoryCache({
-			// Улучшенная конфигурация кэша для оффлайн режима
-		}),
+		cache,
 		link: from([
 			loggingLink,
 			errorLink,
@@ -135,6 +151,8 @@ export function createApollo(
 			nameLink,
 			httpLink.create({ uri: `${environment.apiUrl}/graphql` }),
 		]),
+		// Включаем SSR режим на сервере
+		ssrMode: !isBrowser,
 		// Настройки для оффлайн режима и SSR
 		defaultOptions: {
 			watchQuery: {
@@ -142,7 +160,10 @@ export function createApollo(
 				errorPolicy: 'all',
 			},
 			query: {
-				fetchPolicy: 'network-only',
+				// Используем cache-first для предотвращения двойных запросов при SSR
+				// Resolver загружает данные на сервере, Apollo кэширует их,
+				// и при гидратации на клиенте данные берутся из кэша
+				fetchPolicy: 'cache-first',
 				errorPolicy: 'all',
 			},
 		},

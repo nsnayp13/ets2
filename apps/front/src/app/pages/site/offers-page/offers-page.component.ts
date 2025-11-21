@@ -36,6 +36,8 @@ import { CatalogFacade } from '../../../shared/facades/catalog.facade';
 import { CatalogProductsStore } from '../../../shared/signal-store/catalog-products.signal-store';
 import { CatalogTreeComponent } from '../../../shared/modules/catalog-tree/catalog-tree.component';
 import { TreeParams } from '../../../shared/services/tree.service';
+import { OffersService } from './services/offers.service';
+import { LoggerService } from '../../../core/services/logger.service';
 
 @Component({
 	selector: 'ets-offers-page',
@@ -55,11 +57,7 @@ import { TreeParams } from '../../../shared/services/tree.service';
 	standalone: true,
 })
 export class OffersPageComponent implements OnInit {
-	@Input() stateOptions: { label: string; value: string }[] = [
-		{ label: ' ER 0146232 ', value: '0146232' },
-		{ label: ' CEI 11922 ', value: '192922' },
-	];
-
+	@Input() stateOptions: { label: string; value: string }[] = [];
 	@Input() stateValue = 'off';
 
 	files!: TreeNode[];
@@ -75,10 +73,10 @@ export class OffersPageComponent implements OnInit {
 	private readonly catalog = inject(CatalogFacade);
 	private readonly primarySessionFacade = inject(PrimarySessionFacade);
 	private readonly nodeService = inject(NodeService);
+	private readonly offersService = inject(OffersService);
 
 	// ===== Data state =====
 	public productOffer$: Observable<ProductOffer> | null = null;
-	public error: string | null = null;
 	public productOfferData = signal<ProductOfferData | null>(null);
 	private readonly treeLimit = 1000;
 	private lastTreeLoadKey: string | null = null;
@@ -109,16 +107,15 @@ export class OffersPageComponent implements OnInit {
 	public dataFromUrl = computed(() => this.getDataFromUrlService.getPathSegments());
 	public clickedOem = signal<string | null>(null);
 
-	// public selectedCatalogId = signal<number | string | null>(null);
-
 	// Сигналы для активной карточки и открытого меню (используются каталог-продуктами)
 	public activeCardId = signal<number | null>(null);
 	public menuOpenForId = signal<number | null>(null);
 
+	error = signal<string | null>(null);
+
 	private readonly catalogProducts = inject(CatalogProductsStore);
 	/** Текущий список продуктов выбранного уровня каталога */
 	public dataCatalog = computed<CatalogProductOutput[]>(() => this.catalogProducts.products());
-
 	public catalogLevels = this.catalog.levels;
 	public catalogLoading = this.catalog.loading;
 	public catalogError = this.catalog.error;
@@ -190,19 +187,14 @@ export class OffersPageComponent implements OnInit {
 
 	// Проксируем ProductOffer из store для шаблона
 	public productOfferView = computed(() => this.offersStore.productOffer());
+	private logger = inject(LoggerService);
 
 	constructor() {
-		// Эффект для отслеживания изменений в localStorage и обновления сигнала productOfferData
-		// effect(() => {
-		// 	const productOfferData = this.localStorageSyncService.getProductOffer()();
-		// 	this.productOfferData.set(productOfferData);
-		// });
-
 		// Подписка на store: обновляем вкладки при изменении productOffer
 		effect(() => {
 			const productOffersData = this.offersStore.productOffer();
 			if (!productOffersData) return;
-			this.error = null;
+			this.error.set(null);
 			this.updateTabsWithRealData(productOffersData);
 		});
 
@@ -225,6 +217,15 @@ export class OffersPageComponent implements OnInit {
 				return;
 			}
 
+			this.offersService.getProductsCrosses(lastRequest.productId).subscribe({
+				next: options => {
+					this.stateOptions = options; // перезаписываем Input
+				},
+				error: err => {
+					this.logger.error('Failed to load crosses', err);
+				},
+			});
+
 			this.loadCatalogTree({
 				limit: this.treeLimit,
 				hitId: lastRequest.hitId ? Number(lastRequest.hitId) : null,
@@ -234,10 +235,6 @@ export class OffersPageComponent implements OnInit {
 	}
 
 	ngOnInit(): void {
-		if (isPlatformBrowser(this.platformId)) {
-			this.catalog.loadTree({ productId: '1778', limit: 5000 });
-		}
-
 		// Операции с localStorage только в браузере
 		if (isPlatformBrowser(this.platformId)) {
 			this.onCatalogNodeClick();

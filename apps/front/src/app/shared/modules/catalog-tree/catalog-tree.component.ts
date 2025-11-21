@@ -78,7 +78,7 @@ export class CatalogTreeComponent {
 	private readonly stateOptionsInput = signal<{ label: string; value: string }[]>([]);
 	private readonly stateValueSignal = signal<string | null>(null);
 
-	@Input() analogue = false;
+	@Input() analogueVisible = false;
 
 	@Input()
 	set treeData(value: TreeNode[] | null | undefined) {
@@ -116,7 +116,7 @@ export class CatalogTreeComponent {
 	}
 
 	@Input()
-	set stateOptions(value: { label: string; value: string }[] | null | undefined) {
+	set analogue(value: { label: string; value: string }[] | null | undefined) {
 		this.stateOptionsInput.set(Array.isArray(value) ? value : []);
 	}
 

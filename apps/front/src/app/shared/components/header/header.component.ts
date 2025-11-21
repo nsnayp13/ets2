@@ -355,7 +355,12 @@ export class HeaderComponent implements OnInit {
 
 	searchProduct($event: unknown): void {
 		if ($event && typeof $event === 'string') {
-			this.productSearchResult$ = this.store.getProductSearch($event);
+			// Для авторизованных используем productSearch, для неавторизованных - products
+			if (this.isAuthenticated()) {
+				this.productSearchResult$ = this.store.getProductSearch($event);
+			} else {
+				this.productSearchResult$ = this.store.getProductsSearch($event);
+			}
 		}
 	}
 

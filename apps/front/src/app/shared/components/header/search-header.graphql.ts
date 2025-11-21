@@ -52,3 +52,18 @@ export const GET_ACCOUNT_SEARCH = gql`
 		}
 	}
 `;
+
+export const GET_PRODUCTS_SEARCH = gql`
+	query Query($filter: ProductFilterInput) {
+		products(filter: $filter) {
+			id
+			oem
+			name
+			brand {
+				id
+				code
+				name
+			}
+		}
+	}
+`;

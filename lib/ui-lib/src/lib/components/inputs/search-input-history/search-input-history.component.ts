@@ -52,6 +52,8 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	@Input() searchHistoryValues$!: Observable<ProductHitHistory[]>;
 	@Output() searchHistoryProduct = new EventEmitter<unknown>();
 
+	@Input() isAuthenticated: boolean = false;
+
 	// Новое событие для передачи данных productOffer
 	@Output() productOfferSelected = new EventEmitter<{
 		productId: number;
@@ -95,36 +97,54 @@ export class SearchInputHistoryComponent implements OnChanges, OnInit {
 	}
 
 	/**
-	 * Создает URL для страницы offers
+	 * Создает URL для страницы товара
+	 * Для авторизованных: /offers/brand/article
+	 * Для неавторизованных: /product/brand/article
 	 */
 	createOffersUrl(product: ProductSearch | ProductHitHistory): string {
-		const brand = product.brand?.toUpperCase() || '';
+		// brand может быть строкой (код бренда) или объектом с полем code
+		const brand =
+			typeof product.brand === 'string'
+				? product.brand.toUpperCase()
+				: (product.brand as any)?.code?.toUpperCase() || '';
 		const oem = product.oem || '';
 
-		return `/offers/${brand}/${oem}`;
+		// Для авторизованных: /offers/brand/article
+		// Для неавторизованных: /product/brand/article
+		const basePath = this.isAuthenticated ? '/offers' : '/product';
+
+		return `${basePath}/${brand}/${oem}`;
 	}
 
 	/**
 	 * Переходит на страницу товара
 	 */
-
-	// поправить логику убрать тестовые данные
-	// FIXME: что это она нужна ли и почему basketId undefined
 	navigateToProduct(product: ProductSearch | ProductHitHistory): void {
-		// Подготавливаем данные для передачи
-		const productId = Number(product.id) || 0;
-		const hitId = 'hitId' in product ? Number(product.hitId) : Number(product.productId);
-		const basketId = undefined; // basketId не доступен в этих типах
+		// Для авторизованных пользователей отправляем событие productOfferSelected
+		// Для неавторизованных просто переходим на страницу товара
+		if (this.isAuthenticated) {
+			// Подготавливаем данные для передачи
+			const productId = Number(product.id) || 0;
+			const hitId =
+				'hitId' in product && product.hitId
+					? Number(product.hitId)
+					: 'productId' in product
+						? Number(product.productId)
+						: 0;
+			const basketId = undefined; // basketId не доступен в этих типах
 
-		// Создаем объект с данными для localStorage
-		const productOfferData = {
-			productId,
-			hitId,
-			basketId,
-		};
+			// Создаем объект с данными для localStorage
+			const productOfferData = {
+				productId,
+				hitId,
+				basketId,
+			};
 
-		// Отправляем событие с данными
-		this.productOfferSelected.emit(productOfferData);
+			// Отправляем событие с данными только если hitId валиден
+			if (hitId > 0) {
+				this.productOfferSelected.emit(productOfferData);
+			}
+		}
 
 		const url = this.createOffersUrl(product);
 		this.router.navigate([url]);

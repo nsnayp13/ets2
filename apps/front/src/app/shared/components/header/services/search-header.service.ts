@@ -5,11 +5,13 @@ import {
 	GET_ACCOUNT_SEARCH,
 	GET_HISTORY_PRODUCT_SEARCH,
 	GET_PRODUCT_SEARCH,
+	GET_PRODUCTS_SEARCH,
 	GET_PROFILE,
 } from '../search-header.graphql';
 import {
 	AccountSearch,
 	ProductHitHistory,
+	ProductOutput,
 	ProductSearch,
 	ProfileModel,
 } from '@common/back-gql/graphql';
@@ -29,6 +31,45 @@ export class SearchHeaderService {
 				fetchPolicy: 'network-only',
 			})
 			.valueChanges.pipe(map(result => result.data.productSearch));
+	}
+
+	/**
+	 * Поиск товаров для неавторизованных пользователей
+	 * Использует запрос products с фильтром по oem (article)
+	 */
+	getProductsSearch(article: string) {
+		return this.apollo
+			.watchQuery<{ products: ProductOutput[] }>({
+				query: GET_PRODUCTS_SEARCH,
+				variables: {
+					filter: {
+						oem: article,
+					},
+				},
+				fetchPolicy: 'network-only',
+			})
+			.valueChanges.pipe(
+				map(result => {
+					// Адаптируем ProductOutput[] к формату ProductSearch[]
+					// Без hitId и stockType, как указано в требованиях
+					return result.data.products.map(
+						product =>
+							({
+								id: product.id,
+								brand: product.brand?.code || '',
+								oem: product.oem || '',
+								name: product.name || '',
+								groupId: product.groupId,
+								// Поля, которых нет в ProductOutput для неавторизованных:
+								hitId: 0, // Заглушка, но не используется
+								hitKey: undefined,
+								total: undefined,
+								stockType: undefined,
+								department: undefined,
+							}) as ProductSearch,
+					);
+				}),
+			);
 	}
 
 	getHistoryProductSearch() {

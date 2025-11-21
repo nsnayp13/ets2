@@ -5,8 +5,8 @@
 			[formControl]="searchControl"
 			class="w-full p-2 pl-8 pr-10 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
 			placeholder="Поиск по номеру запчасти"
-			(keydown.enter)="performSearch()"
-			(click)="recoveryPerformSearch()"
+			(keydown)="onKeyDown($event)"
+			(click)="recoveryPerformSearch($event)"
 		/>
 
 		<div
@@ -19,80 +19,78 @@
 
 		<div class="absolute left-2 top-1/2 transform -translate-y-1/2 flex items-center h-full">
       <i
+        #historyIcon
         class="fa fa-history text-[16px] text-gray-500 cursor-pointer"
-        (click)="openHistory()"
+        (click)="openHistory($event)"
       ></i>
 		</div>
 
 		<div class="absolute right-2 top-1/2 transform -translate-y-1/2 flex items-center h-full">
       <i
+          #searchIcon
           class="fa fa-search w-5 h-5 text-gray-500 cursor-pointer hover:text-blue-900 hover:scale-105 transform transition-all duration-200"
-          (click)="performSearch()"
+          (click)="performSearch($event)"
       ></i>
 		</div>
 	</div>
 
-	<!-- Универсальный шаблон для списка результатов -->
-	<ng-template #resultsList let-stream let-isHistory="isHistory">
-		<ul
-			class="absolute left-0 right-0 w-full mt-1 pt-1 pb-1 bg-white border rounded-md shadow z-10 max-h-80 overflow-y-auto overflow-x-hidden custom-scrollbar-rounded"
-		>
+	<!-- Popover для результатов поиска -->
+	<p-popover
+		#searchPopover
+		[style]="{ width: containerWidth, maxWidth: '100vw' }"
+		styleClass="p-popover-search-results"
+	>
+		<ul #searchList class="list-none p-0 m-0 max-h-80  overflow-x-hidden custom-scrollbar-rounded">
 			<li
-				*ngFor="let result of stream | async"
-				class="flex items-center gap-1 p-1 cursor-pointer hover:bg-gray-200 transition-colors"
+				*ngFor="let result of searchResults$ | async; let i = index"
+				class="flex items-center gap-1 p-1 cursor-pointer hover:bg-blue-50 transition-colors"
+				[ngClass]="{ 'bg-blue-50': i === selectedSearchIndex }"
 				(click)="onProductClick(result)"
 				[title]="'Перейти на страницу: ' + createOffersUrl(result)"
 			>
-				<div
-					class="flex items-center gap-2 w-full"
-					[ngClass]="isHistory ? 'justify-start' : 'justify-between'"
-				>
-					<div class="flex items-center">
-						<i
-							class="fa w-5 h-5 text-gray-500 ml-1"
-							[ngClass]="isHistory ? 'fa-book' : 'fa-search'"
-						></i>
-					</div>
-					<span class="text-blue-100">{{ result.oem }}</span>
-					<span class="text-blue-100">{{ result.brand }}</span>
-					<span
-						*ngIf="!isHistory"
-						class="grow"
-						[truncateText]="23"
-						[fullText]="result.name"
-					></span>
-					<span *ngIf="!isHistory">
+				<div class="flex items-center gap-2 w-full justify-between">
+					<!-- <div class="flex items-center">
+						<i class="fa fa-search w-5 h-5 text-gray-500 ml-1"></i>
+					</div> -->
+					<span class="text-blue-100 whitespace-nowrap">{{ result.oem }}</span>
+					<span class="text-blue-100 whitespace-nowrap">{{ result.brand }}</span>
+					<span class="grow text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis">{{result.name}}</span>
+					<span>
 						<lib-circle-status
 							class="relative right-0.5"
 							[stockType]="result.stockType"
 						></lib-circle-status>
 					</span>
-					<span *ngIf="isHistory" class="flex-1 text-right text-gray-500 mr-1">
+				</div>
+			</li>
+		</ul>
+	</p-popover>
+
+	<!-- Popover для истории поиска -->
+	<p-popover
+		#historyPopover
+		[style]="{ width: containerWidth, maxWidth: '100vw' }"
+		styleClass="p-popover-history-results"
+	>
+		<ul #historyList class="list-none p-0 m-0 max-h-80  overflow-x-hidden custom-scrollbar-rounded">
+			<li
+				*ngFor="let result of searchHistoryResults$ | async; let i = index"
+				class="flex items-center gap-1 p-1 cursor-pointer hover:bg-gray-200 transition-colors"
+				[ngClass]="{ 'bg-blue-100': i === selectedHistoryIndex }"
+				(click)="onProductClick(result)"
+				[title]="'Перейти на страницу: ' + createOffersUrl(result)"
+			>
+				<div class="flex items-center gap-2 w-full justify-start">
+					<div class="flex items-center">
+						<i class="fa fa-book w-5 h-5 text-gray-500 ml-1"></i>
+					</div>
+					<span class="text-blue-100">{{ result.oem }}</span>
+					<span class="text-blue-100">{{ result.brand }}</span>
+					<span class="flex-1 text-right text-gray-500 mr-1">
 						{{ result.dateCreate | date: 'dd.MM.yyyy hh:mm' }}
 					</span>
 				</div>
 			</li>
 		</ul>
-	</ng-template>
-
-	<!-- Рендер: результаты поиска -->
-	<!-- DEBUG: showSearch = {{ showSearch }} -->
-	<ng-container *ngIf="showSearch">
-		<ng-container
-			*ngTemplateOutlet="
-				resultsList;
-				context: { $implicit: searchResults$, isHistory: false }
-			"
-		></ng-container>
-	</ng-container>
-
-	<!-- Рендер: история поиска -->
-	<ng-container *ngIf="showHistory">
-		<ng-container
-			*ngTemplateOutlet="
-				resultsList;
-				context: { $implicit: searchHistoryResults$, isHistory: true }
-			"
-		></ng-container>
-	</ng-container>
+	</p-popover>
 </div>

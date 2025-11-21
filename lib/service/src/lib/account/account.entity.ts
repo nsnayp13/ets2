@@ -44,15 +44,14 @@ export class AccountEntity {
 	// @ManyToOne({entity: () => CompanyEntity, nullable: true, index: 'customer_idx', ref: true})
 	// company?: Ref<CompanyEntity>;
 
-	// @Property({length: 150, nullable: true})
-	// name?: string;
-	//
-	// @Property({length: 150, nullable: true})
-	// secondName?: string;
-	//
-	// @Property({length: 150, nullable: true})
-	// lastName?: string;
-	//
+	@Property({ length: 150, nullable: true })
+	name?: string;
+
+	@Property({ length: 150, nullable: true })
+	secondName?: string;
+
+	@Property({ length: 150, nullable: true })
+	lastName?: string;
 
 	//
 	// @Property({columnType: 'int8', nullable: true})

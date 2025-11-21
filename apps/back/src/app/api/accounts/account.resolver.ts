@@ -1,9 +1,10 @@
-import { Query, Resolver, Args, Int, ResolveField, Parent } from '@nestjs/graphql';
+import { Query, Resolver, Args, Int, ResolveField, Parent, Mutation } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
-import { AccountRepository } from '@ets/service';
+import { AccountRepository, AccountService } from '@ets/service';
 import { AuthGuard } from '../../guards/auth.guard';
 import { AccountOutput } from './account.output';
 import { AccountFilterInput } from './model/account-filter.input';
+import { AccountUpdateInput } from './model/account-update.input';
 import { ClientOutput } from '../client/model/client.output';
 import { DepartmentOutput } from '../department/department.output';
 import { ContractorOutput } from '../contractor/model/contractor.output';
@@ -27,6 +28,7 @@ import { OrderOutputMapper } from '../order/mappers/order-output.mapper';
 export class AccountResolver {
 	constructor(
 		private readonly accountRepository: AccountRepository,
+		private readonly accountService: AccountService,
 		private readonly clientDataLoader: ClientDataLoader,
 		private readonly fkDataLoader: FKDataLoader,
 		private readonly contractorDataLoader: ContractorDataLoader,
@@ -101,5 +103,11 @@ export class AccountResolver {
 	async orders(@Parent() account: AccountOutput): Promise<OrderOutput[]> {
 		const entities = await this.orderByAccountLoader.byAccount().load(account.id);
 		return (entities ?? []).map(e => this.orderOutputMapper.entityToOutput(e));
+	}
+
+	@Mutation(() => AccountOutput)
+	async updateAccount(@Args('input') input: AccountUpdateInput): Promise<AccountOutput> {
+		const entity = await this.accountService.update(input.id, input);
+		return this.accountOutputMapper.entityToOutput(entity);
 	}
 }

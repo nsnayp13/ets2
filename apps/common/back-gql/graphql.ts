@@ -82,6 +82,16 @@ export type AccountSearch = {
   id: Scalars['Int']['output'];
 };
 
+export type AccountUpdateInput = {
+  apiEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  email?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['Int']['input'];
+  lastName?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+  secondName?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type Alternative = {
   __typename?: 'Alternative';
   brand?: Maybe<Scalars['String']['output']>;
@@ -732,6 +742,7 @@ export type Mutation = {
   invalidateSessions: Scalars['Boolean']['output'];
   orderCreate: Order;
   saveTableState: UserTableFilterOutput;
+  updateAccount: AccountOutput;
   updatePricelist: PriceListOutput;
   updateUser: UserOutput;
 };
@@ -822,6 +833,11 @@ export type MutationOrderCreateArgs = {
 
 export type MutationSaveTableStateArgs = {
   input: UserTableFilterCreateInput;
+};
+
+
+export type MutationUpdateAccountArgs = {
+  input: AccountUpdateInput;
 };
 
 

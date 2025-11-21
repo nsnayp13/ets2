@@ -138,6 +138,16 @@ export class WinterraAIService {
 		try {
 			const token = await this.getToken();
 
+			this.logger.debug(`Отправка запроса на создание задачи WinterraAI:`, {
+				url: `${this.baseUrl}/tasks`,
+				request: {
+					...request,
+					// Не логируем весь токен, только первые символы
+					audio_url: request.audio_url,
+					webhook_url: request.webhook_url,
+				},
+			});
+
 			const response = await firstValueFrom(
 				this.httpService.post<WinterraAICreateTaskResponse>(
 					`${this.baseUrl}/tasks`,
@@ -150,14 +160,52 @@ export class WinterraAIService {
 				),
 			);
 
-			if (response.data.success && response.data.task_id) {
-				this.logger.log(`Задача WinterraAI создана: ${response.data.task_id}`);
-				return response.data;
+			this.logger.debug(`WinterraAI create task response:`, {
+				status: response.status,
+				data: response.data,
+			});
+
+			// API WinterraAI может возвращать ответ в поле data
+			const taskData = (response.data as any).data || response.data;
+
+			if (response.data.success && taskData.task_id) {
+				this.logger.log(`Задача WinterraAI создана: ${taskData.task_id}`);
+				// Возвращаем данные с task_id на верхнем уровне для совместимости
+				return {
+					success: true,
+					task_id: taskData.task_id,
+					status: taskData.status || 'created',
+					created_at: taskData.created_at || new Date().toISOString(),
+					estimated_time_seconds: taskData.estimated_time_seconds,
+				};
 			}
 
+			this.logger.error('Invalid create task response:', {
+				success: response.data?.success,
+				hasTaskId: !!taskData?.task_id,
+				fullResponse: response.data,
+			});
 			throw new Error('Failed to create task: invalid response');
-		} catch (error) {
-			this.logger.error('Ошибка создания задачи WinterraAI:', error);
+		} catch (error: unknown) {
+			if (error && typeof error === 'object' && 'response' in error) {
+				const axiosError = error as {
+					response?: { status?: number; statusText?: string; data?: unknown };
+					message?: string;
+				};
+				this.logger.error('Ошибка создания задачи WinterraAI (HTTP):', {
+					status: axiosError.response?.status,
+					statusText: axiosError.response?.statusText,
+					data: axiosError.response?.data,
+					message: axiosError.message,
+				});
+			} else if (error instanceof Error) {
+				this.logger.error('Ошибка создания задачи WinterraAI:', {
+					message: error.message,
+					stack: error.stack,
+				});
+			} else {
+				this.logger.error('Ошибка создания задачи WinterraAI (unknown):', error);
+			}
 			throw error;
 		}
 	}

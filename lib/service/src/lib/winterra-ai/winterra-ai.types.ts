@@ -49,8 +49,15 @@ export interface WinterraAICreateTaskRequest {
 
 export interface WinterraAICreateTaskResponse {
 	success: boolean;
-	task_id: string;
-	status: string;
-	created_at: string;
+	data?: {
+		task_id: string;
+		status: string;
+		created_at: string;
+		estimated_time_seconds?: number;
+	};
+	// Поддержка старого формата (если данные на верхнем уровне)
+	task_id?: string;
+	status?: string;
+	created_at?: string;
 	estimated_time_seconds?: number;
 }

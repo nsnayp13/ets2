@@ -1,69 +1,59 @@
-<lib-card class="login" radius="4px">
-	<div class="login-header">
-		<lib-icon height="30" name="logo" class="logo-icon"></lib-icon>
-		<lib-headline size="h2" weight="semi-bold">Авторизация</lib-headline>
-	</div>
+<p-card class="login shadow-xl">
+	<ng-template pTemplate="header">
+		<div class="login-header">
+			<lib-icon height="30" name="logo" class="logo-icon"></lib-icon>
+			<h2 class="text-2xl font-semibold">Авторизация</h2>
+		</div>
+	</ng-template>
 
 	<form class="login-form flex gap-2" [formGroup]="loginForm">
 		<fieldset class="login-form-inputs">
-			<lib-input
-				size="small"
-				formControlName="login"
-				placeholder="Логин"
-				(focusInput)="onFocusLogin($event)"
-				(blurInput)="onBlur($event)"
-				[hasError]="hasErrorEmail"
-			></lib-input>
+			<div class="p-field">
+				<input
+					id="login"
+					type="text"
+					pInputText
+					formControlName="login"
+					placeholder="Email"
+					[class.p-invalid]="isFieldInvalid('login')"
+					class="w-full"
+				/>
+				<small *ngIf="isFieldInvalid('login')" class="p-error">
+					{{ getErrorMessage('login') }}
+				</small>
+			</div>
 
-			<lib-password
-				size="small"
-				formControlName="password"
-				placeholder="Пароль"
-				(focusInput)="onFocusPassword($event)"
-				(blurInput)="onBlur($event)"
-				[hasError]="hasErrorPassword"
-			></lib-password>
+			<div class="p-field">
+				<p-password
+					id="password"
+					formControlName="password"
+					placeholder="Пароль"
+					[inputStyleClass]="isFieldInvalid('password') ? 'p-invalid w-full' : 'w-full'"
+					[feedback]="false"
+					[toggleMask]="true"
+					styleClass="w-full"
+					[class.p-invalid]="isFieldInvalid('password')"
+				></p-password>
+				<small *ngIf="isFieldInvalid('password')" class="p-error">
+					{{ getErrorMessage('password') }}
+				</small>
+			</div>
 		</fieldset>
 
+		<div class="p-field">
+			<p-checkbox
+				formControlName="privacyAgreement"
+				[disabled]="true"
+				binary="true"
+				inputId="privacy-agreement"
+			></p-checkbox>
+			<label for="privacy-agreement" class="ml-2">
+				Я согласен(а) с обработкой персональных данных в соответствии с Федеральным законом №
+				152-ФЗ «О персональных данных»
+			</label>
+		</div>
+
 		<ng-container class="flex flex-col gap-2">
-			<!-- Ошибка email -->
-			<ng-container
-				*ngIf="isFocusedEmail && (login?.dirty || login?.touched) && login?.invalid"
-			>
-				<lib-notice
-					*ngIf="login?.errors?.['required']"
-					type="error"
-					size="3"
-					text="Email обязательное поле"
-				></lib-notice>
-				<lib-notice
-					*ngIf="login?.errors?.['email']"
-					type="error"
-					size="3"
-					text="Некорректный email"
-				></lib-notice>
-			</ng-container>
-
-			<!-- Ошибка password -->
-			<ng-container
-				*ngIf="
-					isFocusedPassword && (password?.dirty || password?.touched) && password?.invalid
-				"
-			>
-				<lib-notice
-					*ngIf="password?.errors?.['required']"
-					type="error"
-					size="3"
-					text="Пароль обязательное поле"
-				></lib-notice>
-				<lib-notice
-					*ngIf="password?.errors?.['minlength']"
-					type="error"
-					size="3"
-					text="Минимум 8 символов"
-				></lib-notice>
-			</ng-container>
-
 			<lib-notice
 				*ngIf="loginForm.getError('unauthorized')"
 				type="error"
@@ -72,24 +62,23 @@
 			></lib-notice>
 		</ng-container>
 
-		<lib-button
-			class="flex justify-center"
-			size="md"
-			type="primary"
-			(buttonClicked)="onSubmit()"
-			[disabled]="
-				(isFocusedEmail! && (login?.dirty || login?.touched!) && login?.invalid!) ||
-				(isFocusedPassword! &&
-					(password?.dirty || password?.touched!) &&
-					password?.invalid!)
-			"
+		<p-button
+			severity="primary"
+			type="button"
+			(onClick)="onSubmit()"
+			[disabled]="loading || loginForm.invalid"
+			class="w-full flex justify-center"
 		>
 			Войти
-		</lib-button>
+		</p-button>
 
 		<div class="registration justify-center">
-			<lib-caption [routerLink]="['/auth/registration']">Зарегистрироваться</lib-caption>
-			<lib-caption [routerLink]="['/auth/forgot-password']">Изменить пароль</lib-caption>
+			<a [routerLink]="['/auth/registration']">
+				<lib-caption>Зарегистрироваться</lib-caption>
+			</a>
+			<a [routerLink]="['/auth/forgot-password']">
+				<lib-caption>Изменить пароль</lib-caption>
+			</a>
 		</div>
 	</form>
-</lib-card>
+</p-card>

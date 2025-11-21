@@ -1,58 +1,110 @@
-<lib-card class="login" radius="4px">
-	<div class="login-header">
-		<lib-icon height="30" name="logo" class="logo-icon"></lib-icon>
-		<lib-headline size="h2" weight="semi-bold">Регистрация</lib-headline>
-		<lib-caption>
-			Укажите реальные данные, на почту мы отправим ваш пароль. Телефон останется только у нас
-		</lib-caption>
-	</div>
+<p-card class="login shadow-xl">
+	<ng-template pTemplate="header">
+		<div class="login-header">
+			<lib-icon height="30" name="logo" class="logo-icon"></lib-icon>
+			<h2 class="text-2xl font-semibold">Регистрация</h2>
+			<lib-caption>
+				Укажите реальные данные, на почту мы отправим ваш пароль. Телефон останется только у нас
+			</lib-caption>
+		</div>
+	</ng-template>
 	<form class="login-form flex gap-2" [formGroup]="loginForm">
 		<fieldset class="login-form-inputs">
-			<lib-input
-				size="small"
-				formControlName="login"
-				placeholder="Email"
-				[error]="getEmailError() || loginForm.getError('unauthorized')"
-			></lib-input>
+			<div class="p-field">
+				<input
+					id="email"
+					type="email"
+					pInputText
+					formControlName="login"
+					placeholder="Email"
+					[class.p-invalid]="isEmailInvalid() || loginForm.getError('unauthorized')"
+					class="w-full"
+				/>
+				<small *ngIf="isEmailInvalid()" class="p-error">
+					{{ getEmailError() }}
+				</small>
+				<small *ngIf="loginForm.getError('unauthorized') && !isEmailInvalid()" class="p-error">
+					{{ loginForm.getError('unauthorized') }}
+				</small>
+			</div>
 
-			<lib-select-p
-				[options]="departmentOptionsFromStore"
-				[optionLabel]="'name'"
-				[required]="true"
-				[selected]="selectedDepartment"
-				(selectedChange)="
-					selectedDepartment = $event;
-					loginForm.controls.department.setValue(
-						$event && $event.code != null ? '' + $event.code : null
-					)
-				"
-			></lib-select-p>
+			<div class="p-field">
+				<p-select
+					formControlName="department"
+					[options]="departmentOptionsFromStore"
+					optionLabel="name"
+					optionValue="code"
+					placeholder="Выберите подразделение"
+					[class.p-invalid]="isDepartmentInvalid()"
+					class="w-full"
+				></p-select>
+				<small *ngIf="isDepartmentInvalid()" class="p-error">
+					{{ getDepartmentError() }}
+				</small>
+			</div>
 
-			<!-- <lib-select size="sm" error="{{ loginForm.getError('unauthorized') }}"></lib-select> -->
-
-			<lib-phone-input
-				size="medium"
-				[masks]="masks"
-				formControlName="phone"
-				[error]="getPhoneError()"
-				(maskSelected)="selectedMask = $event"
-			></lib-phone-input>
+			<div class="p-field">
+				<p-inputGroup>
+					<p-inputGroupAddon>
+						<p-select
+							formControlName="countryCode"
+							[options]="countryOptions"
+							optionLabel="label"
+							optionValue="code"
+							[class.p-invalid]="isPhoneInvalid()"
+							[style]="{ border: '0' }"
+							styleClass="border-0"
+						></p-select>
+					</p-inputGroupAddon>
+					<p-inputMask
+						id="phone"
+						formControlName="phone"
+						[mask]="phoneMask"
+						slotChar=" "
+						[unmask]="false"
+						[autoClear]="false"
+						[required]="true"
+						placeholder="Номер телефона"
+						[class.p-invalid]="isPhoneInvalid()"
+						styleClass="w-full"
+					></p-inputMask>
+				</p-inputGroup>
+				<small *ngIf="isPhoneInvalid()" class="p-error">
+					{{ getPhoneError() }}
+				</small>
+			</div>
 		</fieldset>
 
-		<lib-button
-			class="flex justify-center"
-			label="Зарегистрироваться"
-			color="blue"
-			size="md"
-			(buttonClicked)="onSubmit()"
+		<div class="p-field">
+			<p-checkbox
+				formControlName="privacyAgreement"
+				[disabled]="true"
+				binary="true"
+				inputId="privacy-agreement-reg"
+			></p-checkbox>
+			<label for="privacy-agreement-reg" class="ml-2">
+				Я согласен(а) с обработкой персональных данных в соответствии с Федеральным законом №
+				152-ФЗ «О персональных данных»
+			</label>
+		</div>
+
+		<p-button
+			severity="primary"
+			type="button"
+			(onClick)="onSubmit()"
 			[disabled]="loading || loginForm.invalid"
+			class="w-full flex justify-center"
 		>
 			Зарегистрироваться
-		</lib-button>
+		</p-button>
 
 		<div class="registration justify-center">
-			<lib-caption [routerLink]="['/auth/sign-in']">Я уже зарегистрирован</lib-caption>
-			<lib-caption [routerLink]="['/auth/forgot-password']">Изменить пароль</lib-caption>
+			<a [routerLink]="['/auth/sign-in']">
+				<lib-caption>Я уже зарегистрирован</lib-caption>
+			</a>
+			<a [routerLink]="['/auth/forgot-password']">
+				<lib-caption>Изменить пароль</lib-caption>
+			</a>
 		</div>
 	</form>
-</lib-card>
+</p-card>

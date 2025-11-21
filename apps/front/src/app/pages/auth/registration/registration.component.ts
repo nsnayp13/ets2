@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import {
 	FormBuilder,
 	FormControl,
@@ -11,35 +12,40 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthenticationService } from '../../../core/services/authentication.service';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
-import { ButtonComponent } from '@ui/components/buttons/button/button.component';
 import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
-import { CardComponent } from '@ui/components/card/card.component';
-import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { IconComponent } from '@ui/components/icon/icon.component';
-import { InputComponent } from '@ui/components/inputs/input/input.component';
-import { PhoneInputComponent } from '@ui/components/inputs/phone-input/phone-input.component';
 import { inject } from '@angular/core';
 import { ContactsStore } from '../../site/contacts/services/contacts.signal-store';
 import { DepartmentOutput } from '@common/back-gql/graphql';
 import { LoggerService } from '../../../core/services/logger.service';
-import { SelectPComponent } from '@ui/components/selects/select-p/select-p.component';
+import { InputTextModule } from 'primeng/inputtext';
+import { CardModule } from 'primeng/card';
+import { ButtonModule } from 'primeng/button';
+import { SelectModule } from 'primeng/select';
+import { CheckboxModule } from 'primeng/checkbox';
+import { InputGroupModule } from 'primeng/inputgroup';
+import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
+import { InputMaskModule } from 'primeng/inputmask';
 
 @UntilDestroy()
 @Component({
 	selector: 'ets-registration',
 	standalone: true,
 	imports: [
-		ButtonComponent,
+		CommonModule,
 		CaptionComponent,
-		CardComponent,
-		HeadlineComponent,
 		IconComponent,
-		InputComponent,
 		ReactiveFormsModule,
 		RouterLink,
 		FormsModule,
-		PhoneInputComponent,
-		SelectPComponent,
+		InputTextModule,
+		CardModule,
+		ButtonModule,
+		SelectModule,
+		CheckboxModule,
+		InputGroupModule,
+		InputGroupAddonModule,
+		InputMaskModule,
 	],
 	templateUrl: './registration.component.html',
 	styleUrl: './registration.component.css',
@@ -48,7 +54,9 @@ export class RegistrationComponent implements OnInit {
 	protected loginForm!: FormGroup<{
 		login: FormControl<string | null>;
 		department: FormControl<string | null>;
+		countryCode: FormControl<string | null>;
 		phone: FormControl<string | null>;
+		privacyAgreement: FormControl<boolean | null>;
 	}>;
 
 	public loading = false;
@@ -63,14 +71,12 @@ export class RegistrationComponent implements OnInit {
 		}));
 	}
 
-	public masks: Array<{ label: string; value: string }> = [
-		{ label: 'Россия', value: '+7 (999) 999-99-99' },
-		{ label: 'Беларусь', value: '+375 (99) 999-99-99' },
-		{ label: 'Казахстан', value: '+7 (999) 999-99-99' },
+	public countryOptions: Array<{ label: string; code: string }> = [
+		{ label: '+7', code: '+7' },
+		{ label: '+375', code: '+375' },
 	];
 
-	public selectedDepartment: { name: string; code: number } | null = null;
-	public selectedMask: { label: string; value: string } | null = null;
+	public phoneMask = '(999) 999-99-99';
 
 	public departmentOptions: { label: string; value: string }[] = [
 		{ label: 'Выберите подразделение', value: '' },
@@ -88,13 +94,33 @@ export class RegistrationComponent implements OnInit {
 		this.loginForm = new FormGroup({
 			login: new FormControl<string>('', [Validators.required, Validators.email]),
 			department: new FormControl<string | null>(null, [Validators.required]),
+			countryCode: new FormControl<string>('+7', [Validators.required]),
 			phone: new FormControl<string | null>(null, [
 				Validators.required,
 				this.phoneValidator.bind(this),
 			]),
+			privacyAgreement: new FormControl<boolean>(true, [Validators.requiredTrue]),
 		});
-		// Устанавливаем первую маску по умолчанию
-		this.selectedMask = this.masks[0] || null;
+
+		// Обновляем маску при изменении кода страны
+		this.loginForm.controls.countryCode.valueChanges
+			.pipe(untilDestroyed(this))
+			.subscribe(code => {
+				this.phoneMask = this.getPhoneMask(code || '+7');
+				// Перевалидируем телефон при смене кода страны
+				this.loginForm.controls.phone.updateValueAndValidity();
+			});
+	}
+
+	private getPhoneMask(countryCode: string): string {
+		switch (countryCode) {
+			case '+7':
+				return '(999) 999-99-99';
+			case '+375':
+				return '(99) 999-99-99';
+			default:
+				return '(999) 999-99-99';
+		}
 	}
 
 	// Кастомный валидатор телефона
@@ -104,8 +130,13 @@ export class RegistrationComponent implements OnInit {
 		}
 		// Убираем все нецифровые символы
 		const digitsOnly = String(control.value).replace(/\D/g, '');
-		// Проверяем длину (7-15 цифр)
-		if (digitsOnly.length < 7 || digitsOnly.length > 15) {
+
+		// Получаем текущий код страны для определения требуемой длины
+		const countryCode = this.loginForm?.controls.countryCode?.value || '+7';
+		const expectedLength = countryCode === '+375' ? 9 : 10; // +375 требует 9 цифр, +7 требует 10
+
+		// Проверяем длину
+		if (digitsOnly.length !== expectedLength) {
 			return { phoneInvalid: true };
 		}
 		return null;
@@ -123,7 +154,8 @@ export class RegistrationComponent implements OnInit {
 		this.loading = true;
 		const email = this.loginForm.controls.login.value || '';
 		const phoneRaw = this.loginForm.controls.phone.value || '';
-		const phone = this.formatPhoneWithCountryCode(phoneRaw);
+		const countryCode = this.loginForm.controls.countryCode.value || '+7';
+		const phone = this.formatPhoneWithCountryCode(phoneRaw, countryCode);
 		const departmentId = Number(this.loginForm.controls.department.value) || 1;
 		this.authenticationService
 			.signup({ email, phone, departmentId })
@@ -145,14 +177,9 @@ export class RegistrationComponent implements OnInit {
 	}
 
 	// Форматирует телефон в формат "код страны(111) 111-11-11"
-	private formatPhoneWithCountryCode(value: string): string {
+	private formatPhoneWithCountryCode(value: string, countryCode: string): string {
 		// Убираем все нецифровые символы
 		const digitsOnly = String(value).replace(/\D/g, '');
-
-		// Получаем код страны из выбранной маски
-		const countryCode = this.selectedMask
-			? this.extractCountryCode(this.selectedMask.value)
-			: '+7';
 
 		// Если цифр меньше 10, возвращаем как есть
 		if (digitsOnly.length < 10) {
@@ -169,18 +196,17 @@ export class RegistrationComponent implements OnInit {
 		return `${countryCode}(${a}) ${b}-${c}-${e}`;
 	}
 
-	// Извлекает код страны из маски (например, "+375 (99) 999-99-99" -> "+375")
-	private extractCountryCode(maskValue: string): string {
-		const match = maskValue.match(/^\+(\d+)/);
-		return match ? `+${match[1]}` : '+7';
-	}
-
 	// UI helpers for errors
 	public getEmailError(): string {
 		const c = this.loginForm.controls.login;
 		if (c.hasError('required') && (c.touched || c.dirty)) return 'Введите email';
 		if (c.hasError('email') && (c.touched || c.dirty)) return 'Некорректный email';
 		return '';
+	}
+
+	public isEmailInvalid(): boolean {
+		const c = this.loginForm.controls.login;
+		return c.invalid && (c.touched || c.dirty);
 	}
 
 	public getPhoneError(): string {
@@ -191,8 +217,19 @@ export class RegistrationComponent implements OnInit {
 		return '';
 	}
 
+	public isPhoneInvalid(): boolean {
+		const c = this.loginForm.controls.phone;
+		return c.invalid && (c.touched || c.dirty);
+	}
+
 	public isDepartmentInvalid(): boolean {
 		const c = this.loginForm.controls.department;
 		return c.invalid && (c.touched || c.dirty);
+	}
+
+	public getDepartmentError(): string {
+		const c = this.loginForm.controls.department;
+		if (c.hasError('required') && (c.touched || c.dirty)) return 'Выберите подразделение';
+		return '';
 	}
 }

@@ -19,7 +19,23 @@
 	width: 400px;
 	padding: 32px;
 	gap: 32px;
-	box-shadow: 4px 4px 10px #00000014;
+}
+
+/* Стили для PrimeNG Card */
+:host ::ng-deep .login.p-card {
+	border-radius: 4px;
+}
+
+:host ::ng-deep .login.p-card .p-card-body {
+	padding: 0;
+}
+
+:host ::ng-deep .login.p-card .p-card-content {
+	padding: 0;
+}
+
+:host ::ng-deep .login.p-card .p-card-header {
+	padding: 0;
 }
 
 .login .login-header {
@@ -31,6 +47,11 @@
 
 .login .login-header .logo-icon {
 	color: var(--main-color, #dc2626);
+}
+
+.login .login-header h2 {
+	margin: 0;
+	color: var(--p-text-color, #333);
 }
 
 .login .login-form {

@@ -1,10 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { ButtonComponent } from '@ui/components/buttons/button/button.component';
 import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
-import { CardComponent } from '@ui/components/card/card.component';
-import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { IconComponent } from '@ui/components/icon/icon.component';
-import { InputComponent } from '@ui/components/inputs/input/input.component';
 import {
 	FormBuilder,
 	FormControl,
@@ -18,21 +14,23 @@ import { LoggerService } from '../../../core/services/logger.service';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { NgIf } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { InputTextModule } from 'primeng/inputtext';
+import { CardModule } from 'primeng/card';
+import { ButtonModule } from 'primeng/button';
 
 @UntilDestroy()
 @Component({
 	selector: 'ets-forgot-password',
 	standalone: true,
 	imports: [
-		ButtonComponent,
 		CaptionComponent,
-		CardComponent,
-		HeadlineComponent,
 		IconComponent,
-		InputComponent,
 		ReactiveFormsModule,
 		RouterLink,
 		NgIf,
+		InputTextModule,
+		CardModule,
+		ButtonModule,
 	],
 	templateUrl: './forgot-password.component.html',
 	styleUrl: './forgot-password.component.css',
@@ -70,6 +68,32 @@ export class ForgotPasswordComponent implements OnInit {
 
 	public getControl(name: string) {
 		return this.loginForm.get(name) as FormControl;
+	}
+
+	public getErrorMessage(fieldName: string): string {
+		const control = this.loginForm.get(fieldName);
+		if (!control || !control.errors || (!control.dirty && !control.touched)) {
+			return '';
+		}
+
+		if (fieldName === 'code' && this.codeError) {
+			return this.codeError;
+		}
+
+		if (control.errors['required']) {
+			return fieldName === 'login' ? 'Логин или Email обязательное поле' : 'Введите код';
+		}
+
+		if (control.errors['invalidCode']) {
+			return 'Неверный код подтверждения';
+		}
+
+		return '';
+	}
+
+	public isFieldInvalid(fieldName: string): boolean {
+		const control = this.loginForm.get(fieldName);
+		return !!(control && control.invalid && (control.dirty || control.touched));
 	}
 
 	public onSubmit() {

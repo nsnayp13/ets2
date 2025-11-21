@@ -1,5 +1,4 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, inject } from '@angular/core';
-import { CardComponent } from '@ui/components/card/card.component';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import {
 	FormBuilder,
@@ -10,32 +9,32 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IconComponent } from '@ui/components/icon/icon.component';
-import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
-import { ButtonComponent } from '@ui/components/buttons/button/button.component';
-import { PasswordComponent } from '@ui/components/inputs/password/password.component';
 import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
 import { NgIf } from '@angular/common';
 import { NoticeComponent } from '@ui/components/notice/notice.component';
-import { InputComponent } from '@ui/components/inputs/input/input.component';
 import { SignInFacade } from './sign-in.facade';
+import { InputTextModule } from 'primeng/inputtext';
+import { PasswordModule } from 'primeng/password';
+import { CardModule } from 'primeng/card';
+import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 
 @UntilDestroy()
 @Component({
 	selector: 'ets-sign-in',
 	standalone: true,
 	imports: [
-		CardComponent,
 		ReactiveFormsModule,
 		IconComponent,
-		HeadlineComponent,
-		ButtonComponent,
-		InputComponent,
-		PasswordComponent,
 		RouterLink,
 		CaptionComponent,
 		NgIf,
 		NoticeComponent,
-		InputComponent,
+		InputTextModule,
+		PasswordModule,
+		CardModule,
+		ButtonModule,
+		CheckboxModule,
 	],
 	templateUrl: './sign-in.component.html',
 	styleUrl: './sign-in.component.css',
@@ -45,14 +44,11 @@ export class SignInComponent implements OnInit {
 	protected loginForm!: FormGroup<{
 		password: FormControl<string | null>;
 		login: FormControl<string | null>;
+		privacyAgreement: FormControl<boolean | null>;
 	}>;
 
 	public authChecked = false;
 	public loading = false;
-	public isFocusedEmail = false;
-	public isFocusedPassword = false;
-	public hasErrorEmail = false;
-	public hasErrorPassword = false;
 
 	private readonly formBuilder = inject(FormBuilder);
 	private readonly route = inject(ActivatedRoute);
@@ -63,10 +59,7 @@ export class SignInComponent implements OnInit {
 		this.loginForm = new FormGroup({
 			login: new FormControl<string>('', [Validators.required, Validators.email]),
 			password: new FormControl<string>('', [Validators.required, Validators.minLength(8)]),
-		});
-
-		this.loginForm.valueChanges.pipe(untilDestroyed(this)).subscribe(() => {
-			this.checkErrors();
+			privacyAgreement: new FormControl<boolean>(true, [Validators.requiredTrue]),
 		});
 	}
 
@@ -105,37 +98,29 @@ export class SignInComponent implements OnInit {
 			});
 	}
 
-	onFocusLogin(_e: MouseEvent) {
-		this.isFocusedEmail = true;
-	}
-
-	onFocusPassword(_e: MouseEvent) {
-		this.isFocusedPassword = true;
-	}
-
-	// Клик вне input
-	onBlur(_e: MouseEvent) {
-		// this.isFocusedEmail = false;
-		// this.isFocusedPassword = false;
-	}
-
-	checkErrors(fieldName?: string) {
-		if (!fieldName || fieldName === 'email') this.hasErrorEmail = false;
-		if (!fieldName || fieldName === 'password') this.hasErrorPassword = false;
-
-		if (fieldName) {
-			const control = this.loginForm.get(fieldName);
-			if (control && (control.dirty || control.touched) && control.errors) {
-				if (fieldName === 'login') this.hasErrorEmail = true;
-				if (fieldName === 'password') this.hasErrorPassword = true;
-			}
-		} else {
-			for (const [field, control] of Object.entries(this.loginForm.controls)) {
-				if ((control.dirty || control.touched) && control.errors) {
-					if (field === 'login') this.hasErrorEmail = true;
-					if (field === 'password') this.hasErrorPassword = true;
-				}
-			}
+	public getErrorMessage(fieldName: string): string {
+		const control = this.loginForm.get(fieldName);
+		if (!control || !control.errors || (!control.dirty && !control.touched)) {
+			return '';
 		}
+
+		if (control.errors['required']) {
+			return fieldName === 'login' ? 'Email обязательное поле' : 'Пароль обязательное поле';
+		}
+
+		if (control.errors['email']) {
+			return 'Некорректный email';
+		}
+
+		if (control.errors['minlength']) {
+			return 'Минимум 8 символов';
+		}
+
+		return '';
+	}
+
+	public isFieldInvalid(fieldName: string): boolean {
+		const control = this.loginForm.get(fieldName);
+		return !!(control && control.invalid && (control.dirty || control.touched));
 	}
 }

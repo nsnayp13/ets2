@@ -7,15 +7,12 @@ import { isPlatformServer } from '@angular/common';
 @Injectable({ providedIn: 'root' })
 export class NoAuthGuard implements CanActivate {
 	private platformId = inject(PLATFORM_ID);
-
-	constructor(
-		private readonly router: Router,
-		private readonly authenticationService: AuthenticationService,
-	) {}
+	private readonly router = inject(Router);
+	private readonly authenticationService = inject(AuthenticationService);
 
 	canActivate(): Observable<boolean> {
 		if (isPlatformServer(this.platformId)) {
-			return of(false); // На сервере всегда блокируем, чтобы избежать редиректа
+			return of(true); // На сервере всегда разрешаем, чтобы избежать проблем с SSR
 		}
 		return this.authenticationService.initialized$.pipe(
 			filter(isInitialized => isInitialized),

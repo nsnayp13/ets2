@@ -22,7 +22,7 @@ import { take, throttleTime } from 'rxjs/operators';
 import { fromEvent } from 'rxjs';
 import { CircleStatusComponent } from '../../circle-status/circle-status.component';
 import { Router } from '@angular/router';
-import { TruncateTextDirective } from '../../../../../../shared/src/lib/directives/truncate-text.directive';
+
 import { Popover } from 'primeng/popover';
 
 @Component({
@@ -32,7 +32,6 @@ import { Popover } from 'primeng/popover';
 		CommonModule,
 		ReactiveFormsModule,
 		LucideAngularModule,
-		TruncateTextDirective,
 		CircleStatusComponent,
 		Popover,
 		DatePipe,

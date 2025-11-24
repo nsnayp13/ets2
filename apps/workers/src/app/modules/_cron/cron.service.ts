@@ -6,7 +6,6 @@ import { Queue } from 'bullmq';
 import { BULL_QUEUES, BITRIX_JOBS, CoreConfig, Environments } from '@ets/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ClientResponsibleMonthHistoryService, UserEntity } from '@ets/service';
-import { CallEntity } from '@ets/service';
 
 @Injectable()
 export class CronService implements OnApplicationBootstrap {
@@ -142,12 +141,13 @@ export class CronService implements OnApplicationBootstrap {
 			let updated = 0;
 			for (const row of rows) {
 				if (!row.clientId) continue;
-				// Используем прямое поле company_department_id вместо отношения client
-				await this.em.nativeUpdate(
-					CallEntity,
-					{ id: row.callId },
-					{ company_department_id: row.clientId },
-				);
+				// Используем raw SQL для обновления, чтобы избежать проблем с типами и отношениями
+				await this.em
+					.getConnection()
+					.execute(`update cstmr.calls set company_department_id = ? where id = ?`, [
+						row.clientId,
+						row.callId,
+					]);
 				updated += 1;
 			}
 

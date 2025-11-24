@@ -1,4 +1,5 @@
 import { StockType } from '../product/stock/stock-type.enum';
+import { CatalogProductActionType } from './catalog-product-action-type.enum';
 
 export interface CatalogProductImage {
 	link: string;
@@ -29,4 +30,5 @@ export interface CatalogProductDto {
 	brand: string | null;
 	images: CatalogProductImage[];
 	stockType?: StockType;
+	actionType?: CatalogProductActionType;
 }

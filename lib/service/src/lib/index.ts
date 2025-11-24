@@ -238,6 +238,7 @@ export * from './catalog/catalog-product.repository';
 export * from './catalog/catalog-product.types';
 export * from './catalog/catalog-product.model';
 export * from './catalog/catalog-product.interface';
+export * from './catalog/catalog-product-action-type.enum';
 export * from './catalog/catalog-level.output';
 
 // Bonus module

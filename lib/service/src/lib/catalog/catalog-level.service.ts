@@ -6,6 +6,11 @@ import { CatalogProductDto } from './catalog-product.interface';
 import { UserEntity } from '../user/user.entity';
 import { ProductStockService } from '../product/stock/product-stock.service';
 import { StockType } from '../product/stock/stock-type.enum';
+import { HitEntity } from '../hit/hit.entity';
+import { ItemEntity } from '../item/item.entity';
+import { ItemStatusEntity } from '../item/item-status.entity';
+import { CatalogProductActionType } from './catalog-product-action-type.enum';
+import { ProductEntity } from '../product/product.entity';
 
 const CATALOG_TOP_ID = 9009337;
 
@@ -323,6 +328,7 @@ export class CatalogLevelService {
 	async getCatalogProductsByLevelId(
 		catalogLevelId: number,
 		departmentId?: number,
+		hitId?: number,
 	): Promise<CatalogProductDto[]> {
 		const catalogProducts = await this.em.find(
 			CatalogProductEntity,
@@ -331,7 +337,7 @@ export class CatalogLevelService {
 				isActual: true,
 			},
 			{
-				populate: ['product', 'product.brand', 'product.images'],
+				populate: ['product', 'product.brand', 'product.images', 'product.crossGroup'],
 				orderBy: { positionNumber: 'ASC', id: 'ASC' },
 			},
 		);
@@ -354,6 +360,109 @@ export class CatalogLevelService {
 						productsWithStockType.set(p.id, p.stockType);
 					}
 				});
+			}
+		}
+
+		// Если передан hitId, получаем информацию о хитах и заказах
+		const actionTypeMap = new Map<number, CatalogProductActionType>();
+		if (hitId) {
+			const anchorHit = await this.em.findOne(
+				HitEntity,
+				{ id: hitId },
+				{ populate: ['account'] },
+			);
+			if (anchorHit) {
+				// Получаем дату начала дня для сравнения
+				const hitDate = new Date(anchorHit.dateCreate);
+				hitDate.setHours(0, 0, 0, 0);
+				const hitDateEnd = new Date(hitDate);
+				hitDateEnd.setHours(23, 59, 59, 999);
+
+				// Получаем все хиты того же клиента и даты
+				const accountId = anchorHit.account.id;
+				const hits = await this.em.find(
+					HitEntity,
+					{
+						account: accountId,
+						dateCreate: {
+							$gte: hitDate,
+							$lte: hitDateEnd,
+						},
+					},
+					{
+						populate: ['product', 'product.crossGroup'],
+					},
+				);
+
+				// Получаем статус 'O.' для проверки заказов
+				const orderStatus = await this.em.findOne(ItemStatusEntity, { code: 'O.' });
+
+				// Создаем мапу hitId -> crossGroupId для быстрого поиска
+				const hitCrossGroupMap = new Map<number, number | null>();
+				const hitIds: number[] = [];
+				for (const hit of hits) {
+					const crossGroupId = hit.product?.crossGroup?.id ?? null;
+					hitCrossGroupMap.set(hit.id, crossGroupId);
+					hitIds.push(hit.id);
+				}
+
+				// Получаем все заказы для этих хитов одним запросом
+				const orderedHitIds = new Set<number>();
+				if (orderStatus && hitIds.length > 0) {
+					const orderItems = await this.em.find(ItemEntity, {
+						hit: { $in: hitIds },
+						status: orderStatus,
+					});
+					orderItems.forEach(item => {
+						if (item.hit?.id) {
+							orderedHitIds.add(item.hit.id);
+						}
+					});
+				}
+
+				// Собираем все originalProductId для товаров без product
+				const originalProductIds = catalogProducts
+					.filter(cp => !cp.product && cp.originalProductId)
+					.map(cp => Number(cp.originalProductId))
+					.filter((id): id is number => !isNaN(id));
+
+				// Загружаем продукты по originalProductId одним запросом
+				const originalProductsMap = new Map<number, ProductEntity>();
+				if (originalProductIds.length > 0) {
+					const originalProducts = await this.em.find(
+						ProductEntity,
+						{ id: { $in: originalProductIds } },
+						{ populate: ['crossGroup'] },
+					);
+					originalProducts.forEach(p => {
+						originalProductsMap.set(p.id, p);
+					});
+				}
+
+				// Для каждого товара проверяем, есть ли хит с таким же cross_group_id
+				for (const cp of catalogProducts) {
+					// Используем product или originalProduct (как в PHP: COALESCE(cp.product_id, cp.original_product_id))
+					const product =
+						cp.product ||
+						(cp.originalProductId
+							? originalProductsMap.get(Number(cp.originalProductId))
+							: null);
+					const productCrossGroupId = product?.crossGroup?.id ?? null;
+					if (productCrossGroupId) {
+						// Ищем хит с таким же cross_group_id
+						for (const [hId, hCrossGroupId] of hitCrossGroupMap.entries()) {
+							if (hCrossGroupId === productCrossGroupId) {
+								// Проверяем, был ли товар заказан
+								if (orderedHitIds.has(hId)) {
+									actionTypeMap.set(cp.id, CatalogProductActionType.ORDER);
+								} else {
+									actionTypeMap.set(cp.id, CatalogProductActionType.HIT);
+								}
+								break;
+							}
+						}
+					}
+				}
 			}
 		}
 
@@ -386,6 +495,7 @@ export class CatalogLevelService {
 						description: img.path,
 					})) || [],
 				stockType: cp.product?.id ? productsWithStockType.get(cp.product.id) : undefined,
+				actionType: actionTypeMap.get(cp.id),
 			}),
 		);
 	}

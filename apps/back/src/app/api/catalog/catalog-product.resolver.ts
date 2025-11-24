@@ -17,8 +17,13 @@ export class CatalogProductResolver {
 	async catalogProducts(
 		@AccountCtx() account: AccountEntity | null,
 		@Args('catalogLevelId', { type: () => Int }) catalogLevelId: number,
+		@Args('hitId', { type: () => Int, nullable: true }) hitId?: number,
 	): Promise<CatalogProductOutput[]> {
 		const departmentId = account?.client?.department?.id;
-		return this.catalogLevelService.getCatalogProductsByLevelId(catalogLevelId, departmentId);
+		return this.catalogLevelService.getCatalogProductsByLevelId(
+			catalogLevelId,
+			departmentId,
+			hitId,
+		);
 	}
 }

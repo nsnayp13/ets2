@@ -15,6 +15,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { HttpService } from '@nestjs/axios';
 import { CallRepository } from './call.repository';
+import { WinterraAIService } from '../winterra-ai/winterra-ai.service';
 
 /**
  * Call Service
@@ -39,6 +40,7 @@ export class CallService {
 		@InjectRepository(AccountEntity) private accountRepo: EntityRepository<AccountEntity>,
 		private httpService: HttpService,
 		private readonly callRepo: CallRepository,
+		private readonly winterraAIService?: WinterraAIService,
 	) {}
 
 	/**
@@ -103,6 +105,11 @@ export class CallService {
 			await this.sendCallWebhook(call.id, call.linkRecord, call.phoneNumber, call.user?.id);
 		}
 
+		// Отправляем звонок на транскрибацию в WinterraAI
+		if (call.linkRecord && call.phoneNumber && this.shouldSendWebhook(call.duration)) {
+			await this.sendCallToWinterraAI(call);
+		}
+
 		console.log('=== CallService: processMegafonCall COMPLETED ===');
 		this.logger.log('=== CallService: processMegafonCall COMPLETED ===');
 		return call;
@@ -118,15 +125,32 @@ export class CallService {
 		// Парсим имя файла записи, если есть
 		let parsedFilename = null;
 		if (payload.recordingfile) {
-			const filenameParts = payload.recordingfile.split('-');
-			if (filenameParts.length >= 4) {
-				const fyear = filenameParts[3].substr(0, 4);
-				const fmonth = filenameParts[3].substr(4, 2);
-				const fday = filenameParts[3].substr(6, 2);
+			this.logger.debug(`Parsing recordingfile: ${payload.recordingfile}`);
+			// Если recordingfile уже является полным путем (начинается с media/), используем его напрямую
+			if (payload.recordingfile.startsWith('media/')) {
 				parsedFilename = {
-					type: filenameParts[0],
-					filename: `${fyear}/${fmonth}/${fday}`,
+					type: 'direct',
+					filename: null,
+					fullPath: payload.recordingfile,
 				};
+				this.logger.debug(`Using full path: ${parsedFilename.fullPath}`);
+			} else {
+				// Старый формат: парсим имя файла типа in-20250120-101530-79123456789.wav
+				const filenameParts = payload.recordingfile.split('-');
+				if (filenameParts.length >= 4) {
+					const fyear = filenameParts[3].substr(0, 4);
+					const fmonth = filenameParts[3].substr(4, 2);
+					const fday = filenameParts[3].substr(6, 2);
+					parsedFilename = {
+						type: filenameParts[0],
+						filename: `${fyear}/${fmonth}/${fday}`,
+					};
+					this.logger.debug(`Parsed filename: ${parsedFilename.filename}`);
+				} else {
+					this.logger.debug(
+						`Could not parse recordingfile format: ${payload.recordingfile}`,
+					);
+				}
 			}
 		}
 
@@ -165,9 +189,20 @@ export class CallService {
 		if (payload.disposition === 'ANSWERED') {
 			statusId = 1;
 
-			linkRecord = parsedFilename
-				? `${parsedFilename.filename}/${payload.recordingfile}`
-				: null;
+			if (parsedFilename) {
+				if (parsedFilename.fullPath) {
+					// Если это уже полный путь, используем его
+					linkRecord = parsedFilename.fullPath;
+					this.logger.debug(`Using full path for linkRecord: ${linkRecord}`);
+				} else {
+					// Старый формат: собираем путь из parsedFilename
+					linkRecord = `${parsedFilename.filename}/${payload.recordingfile}`;
+					this.logger.debug(`Using parsed path for linkRecord: ${linkRecord}`);
+				}
+			} else {
+				linkRecord = null;
+				this.logger.debug('No parsedFilename, linkRecord will be null');
+			}
 		} else if (payload.disposition === 'BUSY') {
 			statusId = 3;
 			linkRecord = null;
@@ -209,11 +244,24 @@ export class CallService {
 		call.linkRecord = linkRecord;
 		call.params = payload.uniqueid;
 
+		this.logger.debug(
+			`Before persist: linkRecord=${linkRecord}, phoneNumber=${call.phoneNumber}, duration=${call.duration}`,
+		);
+
 		await this.em.persistAndFlush(call);
+
+		this.logger.debug(
+			`After persist: linkRecord=${call.linkRecord}, phoneNumber=${call.phoneNumber}, duration=${call.duration}`,
+		);
 
 		// Отправляем webhook с информацией о звонке только если длительность от 15 до 300 секунд
 		if (call.linkRecord && call.phoneNumber && this.shouldSendWebhook(call.duration)) {
 			await this.sendCallWebhook(call.id, call.linkRecord, call.phoneNumber, call.user?.id);
+		}
+
+		// Отправляем звонок на транскрибацию в WinterraAI
+		if (call.linkRecord && call.phoneNumber && this.shouldSendWebhook(call.duration)) {
+			await this.sendCallToWinterraAI(call);
 		}
 
 		console.log('=== CallService: processAsteriskCall COMPLETED ===');
@@ -400,6 +448,82 @@ export class CallService {
 			console.log('webhook response data:', response?.data);
 		} catch (error) {
 			console.log('=== CallService: sendCallWebhook ERROR ===', error);
+		}
+	}
+
+	/**
+	 * Отправляет звонок на транскрибацию в WinterraAI
+	 */
+	private async sendCallToWinterraAI(call: CallEntity): Promise<void> {
+		if (!this.winterraAIService) {
+			this.logger.debug('WinterraAIService не настроен, пропускаем транскрибацию');
+			return;
+		}
+
+		try {
+			// Популируем связи для получения company и user
+			await this.em.populate(call, ['client', 'client.company', 'user']);
+
+			const audioUrl = this.winterraAIService.buildAudioUrl(call.linkRecord);
+			const webhookUrl = this.winterraAIService.getWebhookUrl();
+
+			this.logger.debug(`Отправка звонка ${call.id} в WinterraAI:`, {
+				linkRecord: call.linkRecord,
+				audioUrl: audioUrl,
+				webhookUrl: webhookUrl,
+			});
+
+			const request = {
+				external_call_id: call.id.toString(),
+				audio_url: audioUrl,
+				task_type: 'transcription' as const,
+				language: 'ru',
+				call_date: call.dateCreate?.toISOString(),
+				call_direction: call.incoming ? ('incoming' as const) : ('outgoing' as const),
+				call_duration: call.duration || undefined,
+				phone_number: call.phoneNumber || undefined,
+				company_id: call.client?.company?.id || undefined,
+				manager_id: call.user?.id || undefined,
+				webhook_url: webhookUrl,
+				metadata: {
+					call_id: call.id,
+					ext: call.ext,
+					provider_id: call.providerId,
+					status: call.status,
+					...(call.client
+						? {
+								company: {
+									id: call.client.company.id,
+									name: call.client.company.name || undefined,
+								},
+								client_id: call.client.id,
+							}
+						: {}),
+					...(call.user
+						? {
+								user: {
+									id: call.user.id,
+									name: call.user.name,
+									lastName: call.user.lastName,
+								},
+							}
+						: {}),
+				},
+			};
+
+			const result = await this.winterraAIService.createTask(request);
+			call.winterraTaskId = result.task_id;
+			await this.em.persistAndFlush(call);
+
+			this.logger.log(
+				`Звонок ${call.id} отправлен на транскрибацию WinterraAI. Task ID: ${result.task_id}`,
+			);
+		} catch (error) {
+			this.logger.error(
+				`Ошибка отправки звонка ${call.id} на транскрибацию WinterraAI:`,
+				error,
+			);
+			// Не прерываем процесс создания звонка при ошибке
 		}
 	}
 }

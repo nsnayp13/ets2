@@ -10,3 +10,4 @@ export * from './lib/enums/redis-streams.enum';
 export * from './lib/enums/redis-pubsub.enum';
 export * from './lib/enums/workers-process-names.enum';
 export * from './lib/env/bitrix24.config';
+export * from './lib/env/winterra-ai.config';

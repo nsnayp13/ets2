@@ -60,6 +60,9 @@ export class CallEntity {
 	@Property({ columnType: 'text', nullable: true })
 	transcribe?: string;
 
+	@Property({ columnType: 'text', nullable: true })
+	winterraTaskId?: string;
+
 	@ManyToOne({ entity: () => ClientEntity, nullable: true, fieldName: 'company_department_id' })
 	client: ClientEntity | null;
 

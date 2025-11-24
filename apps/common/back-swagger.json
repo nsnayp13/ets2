@@ -608,6 +608,21 @@
         ]
       }
     },
+    "/api/event/winterra": {
+      "post": {
+        "operationId": "EventController_handleWinterraWebhook",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Событие принято"
+          }
+        },
+        "summary": "Webhook handler для событий от WinterraAI",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/worktime/addMinutes": {
       "get": {
         "description": "Добавляет указанное количество рабочих минут к дате с учетом рабочих дней, праздников и часовых поясов",

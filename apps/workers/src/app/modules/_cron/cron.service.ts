@@ -116,11 +116,11 @@ export class CronService implements OnApplicationBootstrap {
 			const sixMonthsAgo = new Date();
 			sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
 
-			// Получаем callId и clientId через один SQL с группировкой
+			// Получаем callId и clientId через один SQL с DISTINCT ON для избежания дубликатов
 			const rows: Array<{ callId: string; clientId: number | null }> = await this.em
 				.getConnection()
 				.execute(
-					`select
+					`select distinct on (c.id)
 						c.id as "callId",
 						cdcp.company_department_id as "clientId"
 					from cstmr.calls c
@@ -130,7 +130,7 @@ export class CronService implements OnApplicationBootstrap {
 					  and c.dc >= ?
 					  and c.phone_number is not null
 					  and cdcp.company_department_id is not null and cpp.phone_number is not null
-					group by c.id, cdcp.company_department_id`,
+					order by c.id, cdcp.company_department_id`,
 					[sixMonthsAgo],
 				);
 
@@ -142,10 +142,11 @@ export class CronService implements OnApplicationBootstrap {
 			let updated = 0;
 			for (const row of rows) {
 				if (!row.clientId) continue;
+				// Используем прямое поле company_department_id вместо отношения client
 				await this.em.nativeUpdate(
 					CallEntity,
 					{ id: row.callId },
-					{ client: row.clientId as unknown as any },
+					{ company_department_id: row.clientId },
 				);
 				updated += 1;
 			}

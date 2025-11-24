@@ -89,10 +89,15 @@ export function createApollo(
 		}
 	});
 
+	// Выбираем URL в зависимости от платформы для nameLink
+	const baseGraphqlUrl = isBrowser
+		? `${environment.apiUrl}/graphql`
+		: `${environment.apiUrlSsr || environment.apiUrl}/graphql`;
+
 	// Добавляем operationName в query string, чтобы имя было видно в колонке Name в DevTools
 	const nameLink = new ApolloLink((operation, forward) => {
 		operation.setContext(({ uri }: { uri?: string }) => {
-			const baseUri = uri || `${environment.apiUrl}/graphql`;
+			const baseUri = uri || baseGraphqlUrl;
 			const opName = operation.operationName || 'Unnamed';
 			const sep = baseUri.includes('?') ? '&' : '?';
 			return { uri: `${baseUri}${sep}op=${encodeURIComponent(opName)}` };
@@ -142,6 +147,11 @@ export function createApollo(
 		}
 	}
 
+	// Выбираем URL в зависимости от платформы: SSR использует внутренний адрес k3s, клиент - внешний
+	const graphqlUrl = isBrowser
+		? `${environment.apiUrl}/graphql`
+		: `${environment.apiUrlSsr || environment.apiUrl}/graphql`;
+
 	return {
 		cache,
 		link: from([
@@ -149,7 +159,7 @@ export function createApollo(
 			errorLink,
 			authLink,
 			nameLink,
-			httpLink.create({ uri: `${environment.apiUrl}/graphql` }),
+			httpLink.create({ uri: graphqlUrl }),
 		]),
 		// Включаем SSR режим на сервере
 		ssrMode: !isBrowser,

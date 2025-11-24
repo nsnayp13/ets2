@@ -25,10 +25,26 @@ export class WinterraAIService {
 	) {}
 
 	/**
+	 * Сбрасывает кэшированные токены (используется при ошибке 401)
+	 */
+	private resetTokens(): void {
+		this.logger.warn('Сброс кэшированных токенов WinterraAI из-за ошибки авторизации');
+		this.accessToken = null;
+		this.cachedRefreshToken = null;
+		this.tokenExpiresAt = 0;
+	}
+
+	/**
 	 * Получает актуальный JWT токен доступа от WinterraAI
 	 * Автоматически проверяет истечение и обновляет токен при необходимости
+	 * @param forceRefresh - принудительно получить новый токен, игнорируя кэш
 	 */
-	async getToken(): Promise<string> {
+	async getToken(forceRefresh = false): Promise<string> {
+		// Если принудительное обновление, сбрасываем токены
+		if (forceRefresh) {
+			this.resetTokens();
+		}
+
 		// Если токен еще не истек, возвращаем его
 		if (this.accessToken && Date.now() < this.tokenExpiresAt) {
 			this.logger.debug('Используем кэшированный токен WinterraAI');
@@ -59,10 +75,23 @@ export class WinterraAIService {
 					return this.accessToken;
 				}
 			} catch (error) {
-				this.logger.warn(
-					'Не удалось обновить токен через refresh_token, получаем новый токен',
-					error,
-				);
+				// Если refresh_token отозван (401), очищаем его
+				if (
+					error &&
+					typeof error === 'object' &&
+					'response' in error &&
+					(error as { response?: { status?: number } }).response?.status === 401
+				) {
+					this.logger.warn(
+						'Refresh token отозван (401), очищаем кэш и получаем новый токен',
+					);
+					this.cachedRefreshToken = null;
+				} else {
+					this.logger.warn(
+						'Не удалось обновить токен через refresh_token, получаем новый токен',
+						error,
+					);
+				}
 				// Продолжаем получать новый токен
 			}
 		}
@@ -130,98 +159,159 @@ export class WinterraAIService {
 	 * Создает задачу на транскрибацию/анализ звонка
 	 */
 	async createTask(request: WinterraAICreateTaskRequest): Promise<WinterraAICreateTaskResult> {
-		try {
-			// getToken() автоматически проверит истечение и обновит токен при необходимости
-			const token = await this.getToken();
+		let retryCount = 0;
+		const maxRetries = 1; // Повторяем только один раз при 401
 
-			this.logger.debug(`Отправка запроса на создание задачи WinterraAI:`, {
-				url: `${this.baseUrl}/tasks`,
-				audio_url: request.audio_url,
-				webhook_url: request.webhook_url,
-			});
+		while (retryCount <= maxRetries) {
+			try {
+				// getToken() автоматически проверит истечение и обновит токен при необходимости
+				const token = await this.getToken();
 
-			const response = await firstValueFrom(
-				this.httpService.post<WinterraAICreateTaskResponse>(
-					`${this.baseUrl}/tasks`,
-					request,
-					{
-						headers: {
-							Authorization: `Bearer ${token}`,
+				this.logger.debug(`Отправка запроса на создание задачи WinterraAI:`, {
+					url: `${this.baseUrl}/tasks`,
+					audio_url: request.audio_url,
+					webhook_url: request.webhook_url,
+					retryCount,
+				});
+
+				const response = await firstValueFrom(
+					this.httpService.post<WinterraAICreateTaskResponse>(
+						`${this.baseUrl}/tasks`,
+						request,
+						{
+							headers: {
+								Authorization: `Bearer ${token}`,
+							},
 						},
-					},
-				),
-			);
+					),
+				);
 
-			this.logger.debug(`WinterraAI create task response:`, {
-				status: response.status,
-				data: response.data,
-			});
-
-			// API WinterraAI возвращает ответ в поле data
-			const taskData = response.data.data;
-
-			if (response.data.success && taskData.task_id) {
-				this.logger.log(`Задача WinterraAI создана: ${taskData.task_id}`);
-				return {
-					success: true,
-					task_id: taskData.task_id,
-					status: taskData.status || 'created',
-					created_at: taskData.created_at || new Date().toISOString(),
-					estimated_time_seconds: taskData.estimated_time_seconds,
-				} as WinterraAICreateTaskResult;
-			}
-
-			this.logger.error('Invalid create task response:', {
-				success: response.data?.success,
-				hasTaskId: !!taskData?.task_id,
-				fullResponse: response.data,
-			});
-			throw new Error('Failed to create task: invalid response');
-		} catch (error: unknown) {
-			if (error && typeof error === 'object' && 'response' in error) {
-				const axiosError = error as {
-					response?: { status?: number; statusText?: string; data?: unknown };
-					message?: string;
-				};
-				this.logger.error('Ошибка создания задачи WinterraAI (HTTP):', {
-					status: axiosError.response?.status,
-					statusText: axiosError.response?.statusText,
-					data: axiosError.response?.data,
-					message: axiosError.message,
+				this.logger.debug(`WinterraAI create task response:`, {
+					status: response.status,
+					data: response.data,
 				});
-			} else if (error instanceof Error) {
-				this.logger.error('Ошибка создания задачи WinterraAI:', {
-					message: error.message,
-					stack: error.stack,
+
+				// API WinterraAI возвращает ответ в поле data
+				const taskData = response.data.data;
+
+				if (response.data.success && taskData.task_id) {
+					this.logger.log(`Задача WinterraAI создана: ${taskData.task_id}`);
+					return {
+						success: true,
+						task_id: taskData.task_id,
+						status: taskData.status || 'created',
+						created_at: taskData.created_at || new Date().toISOString(),
+						estimated_time_seconds: taskData.estimated_time_seconds,
+					} as WinterraAICreateTaskResult;
+				}
+
+				this.logger.error('Invalid create task response:', {
+					success: response.data?.success,
+					hasTaskId: !!taskData?.task_id,
+					fullResponse: response.data,
 				});
-			} else {
-				this.logger.error('Ошибка создания задачи WinterraAI (unknown):', error);
+				throw new Error('Failed to create task: invalid response');
+			} catch (error: unknown) {
+				if (error && typeof error === 'object' && 'response' in error) {
+					const axiosError = error as {
+						response?: { status?: number; statusText?: string; data?: unknown };
+						message?: string;
+					};
+
+					// Если получили 401 и еще не исчерпали попытки - сбрасываем токены и повторяем
+					if (axiosError.response?.status === 401 && retryCount < maxRetries) {
+						this.logger.warn(
+							`Получена ошибка 401 при создании задачи. Сбрасываем токены и повторяем запрос (попытка ${retryCount + 1}/${maxRetries + 1})`,
+						);
+						this.resetTokens();
+						retryCount++;
+						continue; // Повторяем запрос с новым токеном
+					}
+
+					this.logger.error('Ошибка создания задачи WinterraAI (HTTP):', {
+						status: axiosError.response?.status,
+						statusText: axiosError.response?.statusText,
+						data: axiosError.response?.data,
+						message: axiosError.message,
+						retryCount,
+					});
+				} else if (error instanceof Error) {
+					this.logger.error('Ошибка создания задачи WinterraAI:', {
+						message: error.message,
+						stack: error.stack,
+						retryCount,
+					});
+				} else {
+					this.logger.error('Ошибка создания задачи WinterraAI (unknown):', {
+						error,
+						retryCount,
+					});
+				}
+				throw error;
 			}
-			throw error;
 		}
+
+		// Этот код не должен выполняться, но TypeScript требует возврат
+		throw new Error('Failed to create task: max retries exceeded');
 	}
 
 	/**
 	 * Получает детали задачи
 	 */
 	async getTask(taskId: string): Promise<unknown> {
-		try {
-			// getToken() автоматически проверит истечение и обновит токен при необходимости
-			const token = await this.getToken();
+		let retryCount = 0;
+		const maxRetries = 1; // Повторяем только один раз при 401
 
-			const response = await firstValueFrom(
-				this.httpService.get(`${this.baseUrl}/tasks/${taskId}`, {
-					headers: {
-						Authorization: `Bearer ${token}`,
-					},
-				}),
-			);
+		while (retryCount <= maxRetries) {
+			try {
+				// getToken() автоматически проверит истечение и обновит токен при необходимости
+				const token = await this.getToken();
 
-			return response.data;
-		} catch (error) {
-			this.logger.error(`Ошибка получения задачи WinterraAI ${taskId}:`, error);
-			throw error;
+				const response = await firstValueFrom(
+					this.httpService.get(`${this.baseUrl}/tasks/${taskId}`, {
+						headers: {
+							Authorization: `Bearer ${token}`,
+						},
+					}),
+				);
+
+				return response.data;
+			} catch (error: unknown) {
+				if (error && typeof error === 'object' && 'response' in error) {
+					const axiosError = error as {
+						response?: { status?: number; statusText?: string; data?: unknown };
+						message?: string;
+					};
+
+					// Если получили 401 и еще не исчерпали попытки - сбрасываем токены и повторяем
+					if (axiosError.response?.status === 401 && retryCount < maxRetries) {
+						this.logger.warn(
+							`Получена ошибка 401 при получении задачи ${taskId}. Сбрасываем токены и повторяем запрос (попытка ${retryCount + 1}/${maxRetries + 1})`,
+						);
+						this.resetTokens();
+						retryCount++;
+						continue; // Повторяем запрос с новым токеном
+					}
+
+					this.logger.error(`Ошибка получения задачи WinterraAI ${taskId}:`, {
+						status: axiosError.response?.status,
+						statusText: axiosError.response?.statusText,
+						data: axiosError.response?.data,
+						message: axiosError.message,
+						retryCount,
+					});
+				} else {
+					this.logger.error(`Ошибка получения задачи WinterraAI ${taskId}:`, {
+						error,
+						retryCount,
+					});
+				}
+				throw error;
+			}
 		}
+
+		// Этот код не должен выполняться, но TypeScript требует возврат
+		throw new Error(`Failed to get task ${taskId}: max retries exceeded`);
 	}
 
 	/**

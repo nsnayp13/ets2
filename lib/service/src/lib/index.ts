@@ -342,3 +342,4 @@ export * from './item';
 export * from './call';
 export * from './order';
 export * from './winterra-ai/winterra-ai.service';
+export * from './winterra-ai/winterra-ai.types';

@@ -34,8 +34,8 @@ export class CatalogProductOutput {
 	@Field({ nullable: true })
 	productId: string | null;
 
-	@Field(() => Int, { nullable: true })
-	productIdInt: number | null;
+	@Field(() => String, { nullable: true })
+	productIdInt: string | null;
 
 	@Field({ nullable: true })
 	productNumber?: string;

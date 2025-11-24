@@ -14,7 +14,7 @@ export interface CatalogProductDto {
 	description: string | null;
 	positionNumber: string | null;
 	productId: string | null;
-	productIdInt: number | null;
+	productIdInt: string | null;
 	productNumber: string | null;
 	originalProductId: string | null;
 	originalProductNumber: string | null;

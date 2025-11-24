@@ -224,7 +224,7 @@ type CatalogProductOutput {
   placemarkY: Float
   positionNumber: String
   productId: String
-  productIdInt: Int
+  productIdInt: String
   productNumber: String
   qty: String
   stockType: StockType

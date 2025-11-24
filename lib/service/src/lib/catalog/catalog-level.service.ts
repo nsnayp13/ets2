@@ -364,6 +364,7 @@ export class CatalogLevelService {
 		}
 
 		// Если передан hitId, получаем информацию о хитах и заказах
+		// ВАЖНО: Для формирования actionType используется аккаунт из хита, а не из контекста
 		const actionTypeMap = new Map<number, CatalogProductActionType>();
 		if (hitId) {
 			const anchorHit = await this.em.findOne(
@@ -379,6 +380,7 @@ export class CatalogLevelService {
 				hitDateEnd.setHours(23, 59, 59, 999);
 
 				// Получаем все хиты того же клиента и даты
+				// Используем аккаунт из хита для проверки actionType
 				const accountId = anchorHit.account.id;
 				const hits = await this.em.find(
 					HitEntity,
@@ -475,7 +477,7 @@ export class CatalogLevelService {
 				description: cp.description,
 				positionNumber: cp.positionNumber,
 				productId: cp.product?.id ? String(cp.product.id) : null,
-				productIdInt: cp.product?.id || null,
+				productIdInt: cp.product?.id ? String(cp.product.id) : null,
 				productNumber: cp.productNumber,
 				originalProductId: cp.originalProductId,
 				originalProductNumber: cp.originalProductNumber,

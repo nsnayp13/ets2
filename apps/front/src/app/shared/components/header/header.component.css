@@ -25,7 +25,7 @@
 /* Стили для Popover меню */
 :host ::ng-deep .header-menu-popover {
 	max-width: calc(100vw - 2rem) !important;
-	width: 1280px !important; /* Ширина как у основного контента (max-w-7xl) */
+
 }
 
 :host ::ng-deep .header-menu-popover .p-popover-content {

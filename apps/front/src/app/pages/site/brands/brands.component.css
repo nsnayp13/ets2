@@ -1,14 +1,29 @@
 @import "tailwindcss/theme" theme(reference);
 
 .brands {
-	@apply hidden sm:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 w-full mt-1;
+	@apply grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 w-full mt-1;
 }
 
 .brands__item {
-	@apply flex items-center justify-center bg-white;
+	@apply flex items-center justify-center;
 }
 
-.grid-cols-auto {
-	grid-template-columns: repeat(auto-fit, minmax(200px, 2fr));
+.brands__item ::ng-deep .p-card {
+	@apply bg-white;
+	border-radius: 4px;
+	height: 100%;
+}
+
+.brands__item ::ng-deep .p-card-body {
+	padding: 0;
+}
+
+.brands__item ::ng-deep .p-card-content {
+	padding: 0;
+}
+
+.brand-image-wrapper {
+	min-height: 82px;
+	@apply flex items-center justify-center;
 }
 

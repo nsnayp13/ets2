@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 
 @Component({
 	selector: 'lib-tag',
+	standalone: true,
 	imports: [CommonModule],
 	templateUrl: './tag.component.html',
 	styleUrls: ['./tag.component.css'],

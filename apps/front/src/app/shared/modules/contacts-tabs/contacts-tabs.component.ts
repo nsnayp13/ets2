@@ -95,17 +95,19 @@ export class ContactsTabsComponent implements OnInit, OnDestroy {
 	isContactVisible = true;
 
 	ngOnInit() {
+		// Работа с window только на клиенте
 		if (typeof window !== 'undefined') {
 			window.addEventListener('resize', this.checkScreenSize.bind(this));
 			this.carouselOptions();
 		}
 
 		// Загрузим список пользователей и сгруппируем по departmentId
+		// Этот запрос должен работать и на SSR, и на клиенте
 		this.apollo
 			.query<{ users: Array<UserOutput> }>({
 				query: GET_USERS,
 				variables: { filter: { showInContacts: true } },
-				fetchPolicy: 'cache-first',
+				fetchPolicy: 'cache-first', // Используем cache-first для SSR - данные будут из кэша на клиенте
 			})
 			.subscribe(({ data }) => {
 				const next: typeof this.usersByDepartment = {};

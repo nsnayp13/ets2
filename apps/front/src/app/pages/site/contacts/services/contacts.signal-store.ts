@@ -100,6 +100,21 @@ export const ContactsStore = signalStore(
 				this.loadUsers();
 				this.loadPartners();
 			},
+
+			// Методы для прямого обновления состояния (используются в resolver)
+			setUsers(users: UserOutput[]) {
+				updateState(store, '[Users] Пользователи (Resolver)', {
+					users,
+					loading: false,
+				});
+			},
+
+			setDepartments(departments: DepartmentOutput[]) {
+				updateState(store, '[Contacts] Партнеры (Resolver)', {
+					departments,
+					loading: false,
+				});
+			},
 		};
 	}),
 

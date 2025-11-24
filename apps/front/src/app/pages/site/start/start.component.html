@@ -1,52 +1,264 @@
-<div class="banner mt-2">
-	<lib-img [src]="'https://old.etsgroup.ru/assets/img/ets.jpg'" height="390px"></lib-img>
-</div>
-
-<!-- <div class="grid-cols-auto brands">
-	@for (imageBrand of imageBrands; track $index) {
-		<div class="brands__item brands__item--small">
-			<lib-img [src]="imageBrand.src"></lib-img>
-		</div>
-	}
-</div> --> 
-
-<div class="block w-full overflow-hidden mt-2">
-	<div class="carousel">
-		@defer (on idle) {
-			<lib-swiper
-				[items]="imageBrands"
-				[itemTemplate]="brandTemplate"
-				[customOptions]="swiperOptionsBrands"
-				[centeredSlideContent]="true"
-			></lib-swiper>
-			<ng-template #brandTemplate let-img>
-				<img [src]="img.src" [alt]="img.alt || 'Image'" class="min-h-[115px] max-h-[300px] rounded-md" />
-			</ng-template> 
-		} @placeholder {
-			<div class="flex gap-2 overflow-x-auto items-center min-h-[115px]">
-				@for (imageBrand of imageBrands; track $index) {
-					<div class="flex-shrink-0 flex items-center justify-center"> 
-						<img 
-							[src]="imageBrand.src" 
-							[alt]="imageBrand.alt || 'Image'" 
-							class="min-h-[115px] max-h-[300px] rounded-md" 
-						/>
-					</div>
-				}
+<!-- Hero Section -->
+<section class="relative bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white py-16 md:py-24 rounded-lg overflow-hidden mb-8">
+	<div class="absolute inset-0 bg-black/20"></div>
+	<div class="container mx-auto px-4 relative z-10">
+		<div class="max-w-4xl mx-auto text-center">
+			<h1 class="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 leading-tight">
+				Оригинальные автозапчасти для грузовых автомобилей и спецтехники
+			</h1>
+			<p class="text-xl md:text-2xl text-gray-300 mb-8 leading-relaxed">
+				Запчасти для MAN, IVECO, DAF, SCANIA, VOLVO, MERCEDES и RVI
+			</p>
+			<div class="flex flex-col sm:flex-row gap-4 justify-center">
+				<button
+					(click)="navigateToCatalog()"
+					class="bg-orange-600 hover:bg-orange-700 text-white font-bold py-4 px-8 rounded-lg shadow-lg hover:shadow-xl text-lg transition-all transform hover:scale-105"
+				>
+					Перейти в каталог
+				</button>
+				<a
+					href="tel:+74997531418"
+					class="bg-white/10 hover:bg-white/20 text-white font-semibold py-4 px-8 rounded-lg border-2 border-white/20 text-lg transition-all"
+				>
+					+7 (499) 753-14-18
+				</a>
 			</div>
-		}
-		
+		</div>
 	</div>
-</div>
+</section>
 
-<div class="w-full">
-	<!--  <div class="table-user-ext">-->
-	<!--    <ng-container #table></ng-container>-->
-	<!--  </div>-->
+<!-- О компании -->
+<section class="bg-white rounded-lg shadow-sm p-8 md:p-12 mb-8">
+	<div class="max-w-4xl mx-auto">
+		<div class="text-center mb-8">
+			<h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">О компании ЕТС</h2>
+			<div class="w-24 h-1 bg-orange-600 mx-auto mb-6"></div>
+		</div>
+		<div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+			<div>
+				<p class="text-lg text-gray-700 leading-relaxed mb-4">
+					Компания «ЕТС» была основана в 2012 году и зарекомендовала себя как надежный поставщик запчастей для грузового и специализированного транспорта.
+				</p>
+				<p class="text-lg text-gray-700 leading-relaxed mb-4">
+					Мы специализируемся на оптовой продаже оригинальных автозапчастей для таких марок, как MAN, IVECO, DAF, SCANIA, VOLVO, MERCEDES и RVI.
+				</p>
+				<p class="text-lg text-gray-700 leading-relaxed">
+					Наши филиалы и склады расположены в 10 городах России, что позволяет оперативно удовлетворять потребности клиентов по всей стране.
+				</p>
+			</div>
+			<div class="bg-gray-50 rounded-lg p-6">
+				<h3 class="text-xl font-bold text-gray-900 mb-4">Филиалы компании</h3>
+				<div class="grid grid-cols-2 gap-3 text-sm">
+					<div class="flex items-center gap-2">
+						<svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+						</svg>
+						<span>Москва</span>
+					</div>
+					<div class="flex items-center gap-2">
+						<svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+						</svg>
+						<span>Санкт-Петербург</span>
+					</div>
+					<div class="flex items-center gap-2">
+						<svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+						</svg>
+						<span>Красноярск</span>
+					</div>
+					<div class="flex items-center gap-2">
+						<svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+						</svg>
+						<span>Новосибирск</span>
+					</div>
+					<div class="flex items-center gap-2">
+						<svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+						</svg>
+						<span>Екатеринбург</span>
+					</div>
+					<div class="flex items-center gap-2">
+						<svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+						</svg>
+						<span>Казань</span>
+					</div>
+					<div class="flex items-center gap-2">
+						<svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+						</svg>
+						<span>Краснодар</span>
+					</div>
+					<div class="flex items-center gap-2">
+						<svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+						</svg>
+						<span>Ростов-на-Дону</span>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
 
-	<!--  <lib-button (click)="loadTableUserExt()" class="load-table" type="secondary" size="medium">Add Table</lib-button>-->
-</div>
+<!-- Преимущества -->
+<section class="bg-gray-900 rounded-lg shadow-xl p-8 md:p-12 text-white mb-8">
+	<div class="max-w-6xl mx-auto">
+		<header class="text-center mb-10">
+			<h2 class="text-3xl md:text-4xl font-bold mb-3">Почему выбирают нас</h2>
+			<p class="text-gray-400 text-lg">Профессиональный подход к каждому клиенту</p>
+		</header>
+		<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+			<article class="bg-white/5 rounded-lg p-6 border border-white/10 hover:bg-white/10 transition">
+				<div class="w-14 h-14 bg-orange-600 rounded-lg flex items-center justify-center mb-4">
+					<svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+					</svg>
+				</div>
+				<h3 class="text-lg font-bold mb-2">Проверенное качество</h3>
+				<p class="text-gray-400 text-sm leading-relaxed">Работаем только с проверенными поставщиками. Каждая запчасть проходит контроль качества</p>
+			</article>
 
-<div class="mt-2">
+			<article class="bg-white/5 rounded-lg p-6 border border-white/10 hover:bg-white/10 transition">
+				<div class="w-14 h-14 bg-orange-600 rounded-lg flex items-center justify-center mb-4">
+					<svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+					</svg>
+				</div>
+				<h3 class="text-lg font-bold mb-2">Быстрая доставка</h3>
+				<p class="text-gray-400 text-sm leading-relaxed">Собственная доставка по Москве и области. Отправка транспортными компаниями по всей России</p>
+			</article>
+
+			<article class="bg-white/5 rounded-lg p-6 border border-white/10 hover:bg-white/10 transition">
+				<div class="w-14 h-14 bg-orange-600 rounded-lg flex items-center justify-center mb-4">
+					<svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+					</svg>
+				</div>
+				<h3 class="text-lg font-bold mb-2">Опытные менеджеры</h3>
+				<p class="text-gray-400 text-sm leading-relaxed">Персональные менеджеры с многолетним опытом помогут подобрать нужную запчасть</p>
+			</article>
+
+			<article class="bg-white/5 rounded-lg p-6 border border-white/10 hover:bg-white/10 transition">
+				<div class="w-14 h-14 bg-orange-600 rounded-lg flex items-center justify-center mb-4">
+					<svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+					</svg>
+				</div>
+				<h3 class="text-lg font-bold mb-2">Выгодные цены</h3>
+				<p class="text-gray-400 text-sm leading-relaxed">Оптовые цены для автопарков. Специальные условия при заказе от 3 единиц</p>
+			</article>
+		</div>
+	</div>
+</section>
+
+<!-- Бренды-партнеры -->
+<section class="bg-white rounded-lg shadow-sm p-8 mb-8">
+	<div class="max-w-6xl mx-auto">
+		<header class="text-center mb-8">
+			<h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-3">Наши партнеры</h2>
+			<p class="text-gray-600 text-lg">Официальные дистрибьюторы ведущих производителей</p>
+		</header>
+		<div class="grid grid-rows-2 grid-flow-col gap-4 items-center justify-center">
+			@for (imageBrand of imageBrands; track $index) {
+				<div class="flex items-center justify-center bg-gray-50 rounded-lg hover:bg-gray-100 transition">
+					<img [src]="imageBrand.src" [alt]="imageBrand.alt || 'Brand'" class="max-h-32 w-auto object-contain" />
+				</div>
+			}
+		</div>
+	</div>
+</section>
+
+<!-- Статистика -->
+<section class="bg-orange-600 rounded-lg shadow-xl p-8 md:p-12 text-white mb-8">
+	<div class="max-w-5xl mx-auto">
+		<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+			<article class="text-center">
+				<div class="text-5xl font-bold mb-2">12+</div>
+				<div class="text-lg font-semibold mb-3">Лет на рынке</div>
+				<div class="text-white/80 text-sm">С 2012 года успешно работаем с клиентами</div>
+			</article>
+			<article class="text-center">
+				<div class="text-5xl font-bold mb-2">15 000+</div>
+				<div class="text-lg font-semibold mb-3">Запчастей в каталоге</div>
+				<div class="text-white/80 text-sm">Всегда в наличии на складе</div>
+			</article>
+			<article class="text-center">
+				<div class="text-5xl font-bold mb-2">10</div>
+				<div class="text-lg font-semibold mb-3">Городов присутствия</div>
+				<div class="text-white/80 text-sm">Филиалы и склады по всей России</div>
+			</article>
+		</div>
+	</div>
+</section>
+
+<!-- Услуги -->
+<section class="bg-white rounded-lg shadow-sm p-8 md:p-12 mb-8">
+	<div class="max-w-6xl mx-auto">
+		<header class="text-center mb-10">
+			<h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Наши услуги</h2>
+			<p class="text-gray-600 text-lg max-w-2xl mx-auto">Комплексный подход к обслуживанию грузовой техники</p>
+		</header>
+		<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+			<article class="border border-gray-200 rounded-lg p-6 hover:shadow-md hover:border-orange-600 transition">
+				<div class="flex items-start gap-4">
+					<div class="w-16 h-16 bg-orange-600 rounded-lg flex items-center justify-center flex-shrink-0">
+						<svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+						</svg>
+					</div>
+					<div class="flex-1">
+						<h3 class="text-lg font-bold text-gray-900 mb-2">Ремонт агрегатов</h3>
+						<p class="text-gray-600 mb-4 leading-relaxed text-sm">
+							Комплексный ремонт агрегатной продукции европейского производства: MAN, VOLVO TRUCKS, IVECO, MERCEDES-BENZ, DAF, SCANIA и др. Сертифицированные мастера с опытом более 11 лет. Гарантия на работы и запчасти 6 месяцев.
+						</p>
+						<a href="/remont" class="text-orange-600 hover:text-orange-700 font-semibold text-sm inline-flex items-center gap-2">
+							Узнать подробнее
+							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+							</svg>
+						</a>
+					</div>
+				</div>
+			</article>
+
+			<article class="border border-gray-200 rounded-lg p-6 hover:shadow-md hover:border-gray-700 transition">
+				<div class="flex items-start gap-4">
+					<div class="w-16 h-16 bg-gray-700 rounded-lg flex items-center justify-center flex-shrink-0">
+						<svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
+						</svg>
+					</div>
+					<div class="flex-1">
+						<h3 class="text-lg font-bold text-gray-900 mb-2">Оригинальные каталоги онлайн</h3>
+						<p class="text-gray-600 mb-4 leading-relaxed text-sm">
+							Доступ к оригинальным каталогам производителей. Точный подбор запчастей по артикулу. Бесплатный доступ для всех клиентов.
+						</p>
+						<a href="/kpp" class="text-gray-700 hover:text-gray-900 font-semibold text-sm inline-flex items-center gap-2">
+							Открыть каталог
+							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+							</svg>
+						</a>
+					</div>
+				</div>
+			</article>
+		</div>
+	</div>
+</section>
+
+<!-- Контакты -->
+<section class="mb-8">
 	<ets-contacts-tabs [data]="partnersWithUsers()"></ets-contacts-tabs>
-</div>
+</section>

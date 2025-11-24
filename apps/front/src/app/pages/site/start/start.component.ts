@@ -8,19 +8,18 @@ import {
 	ViewContainerRef,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { Router } from '@angular/router';
 import { UntilDestroy } from '@ngneat/until-destroy';
 import { ImgComponent } from '@ui/components/img/img.component';
 import { CarouselModule } from 'ngx-owl-carousel-o';
 import { animate, style, transition, trigger } from '@angular/animations';
-import { SwiperComponent } from '@ui/components/sliders/swiper/swiper.component';
-import { SwiperOptions } from 'swiper/types';
 import { ContactsTabsComponent } from '../../../shared/modules/contacts-tabs/contacts-tabs.component';
 import { ContactsStore } from '../contacts/services/contacts.signal-store';
 
 @UntilDestroy()
 @Component({
 	selector: 'ets-start',
-	imports: [CommonModule, ImgComponent, CarouselModule, SwiperComponent, ContactsTabsComponent],
+	imports: [CommonModule, ImgComponent, CarouselModule, ContactsTabsComponent],
 	templateUrl: './start.component.html',
 	styleUrl: './start.component.css',
 	standalone: true,
@@ -39,6 +38,7 @@ export class StartComponent implements AfterViewInit {
 
 	private componentFactoryResolver = inject(ComponentFactoryResolver);
 	private platformId = inject(PLATFORM_ID);
+	private router = inject(Router);
 
 	isBrowser: boolean = isPlatformBrowser(this.platformId);
 	public loading = true;
@@ -111,29 +111,7 @@ export class StartComponent implements AfterViewInit {
 		},
 	};
 
-	swiperOptionsBrands: SwiperOptions = {
-		slidesPerView: 1,
-		spaceBetween: 10,
-		pagination: {
-			clickable: true,
-		},
-		breakpoints: {
-			'@0.00': {
-				slidesPerView: 1,
-				spaceBetween: 10,
-			},
-			'@0.75': {
-				slidesPerView: 4,
-				spaceBetween: 20,
-			},
-			'@1.00': {
-				slidesPerView: 5,
-				spaceBetween: 40,
-			},
-			'@1.50': {
-				slidesPerView: 6,
-				spaceBetween: 50,
-			},
-		},
-	};
+	navigateToCatalog() {
+		this.router.navigate(['/offers']);
+	}
 }

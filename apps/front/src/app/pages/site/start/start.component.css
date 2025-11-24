@@ -1,41 +1,26 @@
 :host {
-	.load-table {
-		width: 200px;
-		margin-top: 20px;
+	display: block;
+	width: 100%;
+}
+
+.container {
+	max-width: 1280px;
+	margin-left: auto;
+	margin-right: auto;
+	padding-left: 1rem;
+	padding-right: 1rem;
+}
+
+@media (min-width: 640px) {
+	.container {
+		padding-left: 1.5rem;
+		padding-right: 1.5rem;
 	}
 }
 
-.carousel {
-  background-color: #fff;
-  min-height: 115px;
-}
-
-.carousel swiper-container {
-  min-height: 115px;
-}
-
-.slide {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	height: 200px;
-	background-color: #4a90e2;
-	color: white;
-	font-size: 20px;
-}
-
-.brands {
-	/* стили перенесены в apply.css */
-}
-
-.brands__item {
-	/* стили перенесены в apply.css */
-}
-
-.grid-cols-auto {
-	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-}
-
-.carousel {
-	/* применяем класс start-page-carousel из apply.css */
+@media (min-width: 1024px) {
+	.container {
+		padding-left: 2rem;
+		padding-right: 2rem;
+	}
 }

@@ -1,11 +1,13 @@
 import { Route } from '@angular/router';
 import { BrandsResolver } from './brands/brands.resolver';
 import { AuthGuard } from '../../core/guards/auth.guard';
+import { StartResolver } from './start/start.resolver';
 
 export const siteRoutes: Route[] = [
 	{
 		path: '',
 		loadComponent: () => import('./start/start.component').then(m => m.StartComponent),
+		resolve: { contacts: StartResolver },
 	},
 	{
 		path: 'sandbox',

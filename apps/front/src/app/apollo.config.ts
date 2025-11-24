@@ -105,28 +105,22 @@ export function createApollo(
 		return forward ? forward(operation) : null;
 	});
 
-	// Логирование запросов для отладки SSR (только на сервере)
+	// Логирование запросов GraphQL
 	const loggingLink = new ApolloLink((operation, forward) => {
 		const startTime = Date.now();
+		const operationName = operation.operationName || 'Unnamed';
 
 		if (forward) {
 			return forward(operation).map(response => {
-				// Логируем только на SSR
-				if (!isBrowser) {
-					const duration = Date.now() - startTime;
-					const operationName = operation.operationName || 'Unnamed';
-					// Определяем статус по наличию ошибок
-					const statusCode =
-						response.errors && response.errors.length > 0 ? 'ERROR' : '200';
-					// Получаем URL из контекста операции или используем базовый URL
-					const context = operation.getContext();
-					const url = (context['uri'] as string) || baseGraphqlUrl;
+				const duration = Date.now() - startTime;
+				// Определяем статус по наличию ошибок
+				const statusCode = response.errors && response.errors.length > 0 ? 'ERROR' : '200';
+				// Получаем URL из контекста операции или используем базовый URL
+				const context = operation.getContext();
+				const url = (context['uri'] as string) || baseGraphqlUrl;
 
-					// eslint-disable-next-line no-console
-					console.log(
-						`[GraphQL SSR] ${operationName} - ${statusCode} - ${duration}ms - ${url}`,
-					);
-				}
+				// eslint-disable-next-line no-console
+				console.log(`[GraphQL] ${operationName} - ${statusCode} - ${duration}ms - ${url}`);
 				return response;
 			});
 		}

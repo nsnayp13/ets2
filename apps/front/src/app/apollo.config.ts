@@ -54,9 +54,25 @@ export function createApollo(
 		};
 	});
 
-	const errorLink = onError(({ graphQLErrors }) => {
+	const errorLink = onError(({ graphQLErrors, networkError, operation }) => {
 		const authService = injector.get(AuthenticationService);
 		const notificationToastService = injector.get(NotificationToastService);
+		const operationName = operation?.operationName || 'Unnamed';
+
+		// Логируем ошибки для SSR
+		if (!isBrowser) {
+			if (networkError) {
+				// eslint-disable-next-line no-console
+				console.error(
+					`[SSR GraphQL] Network error for ${operationName}:`,
+					networkError.message || networkError,
+				);
+			}
+			if (graphQLErrors && graphQLErrors.length > 0) {
+				// eslint-disable-next-line no-console
+				console.error(`[SSR GraphQL] GraphQL errors for ${operationName}:`, graphQLErrors);
+			}
+		}
 
 		if (graphQLErrors) {
 			for (const err of graphQLErrors) {
@@ -69,21 +85,25 @@ export function createApollo(
 					status === 'jwt expired' ||
 					err.message === 'jwt expired'
 				) {
-					notificationToastService.addToast(
-						Notifications.APOLLO_UNAUTHENTICATED_TEXT || 'UNAUTHENTICATED',
-						'warning',
-					);
-					authService.logout();
+					if (isBrowser) {
+						notificationToastService.addToast(
+							Notifications.APOLLO_UNAUTHENTICATED_TEXT || 'UNAUTHENTICATED',
+							'warning',
+						);
+						authService.logout();
+					}
 				}
 				// Обработка ошибки non-nullable field
 				if (
 					err.message &&
 					err.message.includes('Cannot return null for non-nullable field')
 				) {
-					notificationToastService.addToast(
-						'Ошибка данных: сервер вернул null для обязательного поля. Обратитесь к администратору.',
-						'error',
-					);
+					if (isBrowser) {
+						notificationToastService.addToast(
+							'Ошибка данных: сервер вернул null для обязательного поля. Обратитесь к администратору.',
+							'error',
+						);
+					}
 				}
 			}
 		}
@@ -109,18 +129,22 @@ export function createApollo(
 	const loggingLink = new ApolloLink((operation, forward) => {
 		const startTime = Date.now();
 		const operationName = operation.operationName || 'Unnamed';
+		const context = operation.getContext();
+		const url = (context['uri'] as string) || baseGraphqlUrl;
+		const prefix = isBrowser ? '[GraphQL]' : '[SSR GraphQL]';
+
+		// Логируем начало запроса
+		// eslint-disable-next-line no-console
+		console.log(`${prefix} Starting: ${operationName} -> ${url}`);
 
 		if (forward) {
 			return forward(operation).map(response => {
 				const duration = Date.now() - startTime;
 				// Определяем статус по наличию ошибок
 				const statusCode = response.errors && response.errors.length > 0 ? 'ERROR' : '200';
-				// Получаем URL из контекста операции или используем базовый URL
-				const context = operation.getContext();
-				const url = (context['uri'] as string) || baseGraphqlUrl;
 
 				// eslint-disable-next-line no-console
-				console.log(`[GraphQL] ${operationName} - ${statusCode} - ${duration}ms - ${url}`);
+				console.log(`${prefix} ${operationName} - ${statusCode} - ${duration}ms - ${url}`);
 				return response;
 			});
 		}

@@ -41,28 +41,34 @@
 				"outputMode": "server"
 			},
 			"configurations": {
-				"production": {
-					"budgets": [
-						{
-							"type": "initial",
-							"maximumWarning": "500kb",
-							"maximumError": "2mb"
-						},
-						{
-							"type": "anyComponentStyle",
-							"maximumWarning": "2kb",
-							"maximumError": "6kb"
-						}
-					],
-					"outputHashing": "all",
-					"optimization": {
-						"styles": {
-							"inlineCritical": true,
-							"minify": true
-						}
+			"production": {
+				"budgets": [
+					{
+						"type": "initial",
+						"maximumWarning": "500kb",
+						"maximumError": "2mb"
 					},
-					"serviceWorker": "apps/front/ngsw-config.json"
+					{
+						"type": "anyComponentStyle",
+						"maximumWarning": "2kb",
+						"maximumError": "6kb"
+					}
+				],
+				"outputHashing": "all",
+				"optimization": {
+					"styles": {
+						"inlineCritical": true,
+						"minify": true
+					}
 				},
+				"serviceWorker": "apps/front/ngsw-config.json",
+				"fileReplacements": [
+					{
+						"replace": "apps/front/src/environments/environment.ts",
+						"with": "apps/front/src/environments/environment.production.ts"
+					}
+				]
+			},
 				"development": {
 					"optimization": {
 						"scripts": false,

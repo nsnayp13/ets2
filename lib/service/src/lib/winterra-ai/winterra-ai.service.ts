@@ -8,6 +8,7 @@ import {
 	WinterraAICreateTaskRequest,
 	WinterraAICreateTaskResponse,
 	WinterraAICreateTaskResult,
+	WinterraAIGetTaskResponse,
 } from './winterra-ai.types';
 
 @Injectable()
@@ -204,13 +205,13 @@ export class WinterraAIService {
 	/**
 	 * Получает детали задачи
 	 */
-	async getTask(taskId: string): Promise<unknown> {
+	async getTask(taskId: string): Promise<WinterraAIGetTaskResponse> {
 		try {
 			// getToken() автоматически проверит истечение и обновит токен при необходимости
 			const token = await this.getToken();
 
 			const response = await firstValueFrom(
-				this.httpService.get(`${this.baseUrl}/tasks/${taskId}`, {
+				this.httpService.get<WinterraAIGetTaskResponse>(`${this.baseUrl}/tasks/${taskId}`, {
 					headers: {
 						Authorization: `Bearer ${token}`,
 					},

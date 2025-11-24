@@ -68,9 +68,13 @@
 						</div>
 					</lib-card>
 
-					<lib-card class="hidden lg:flex" size="xs">
+					<lib-card 
+						class="hidden lg:flex flex-shrink-0" 
+						size="xs"
+						#menuButtonCard
+					>
 						<div
-							class="hidden lg:flex justify-end items-center p-1 cursor-pointer"
+							class="hidden lg:flex justify-end items-center p-1 cursor-pointer flex-shrink-0"
 							#buttonRef
 							#menuButton
 							(click)="togglePopup($event)"
@@ -160,12 +164,11 @@
 		@if (isAuthenticated()) {
 			<p-popover
 				#menuPopover
-				[appendTo]="'document'"
-				[style]="{ width: '1280px', maxWidth: 'calc(100vw - 2rem)' }"
+				[appendTo]="'body'"
 				styleClass="header-menu-popover"
 			>
-				<div class="flex flex-row w-full">
-					<div class="flex-1 w-full p-4">
+				<div class="flex flex-row w-full min-w-0">
+					<div class="flex-1 min-w-0 p-4">
 						<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-auto">
 							<div
 								*ngFor="let item of filteredMenuItemsPopup()"
@@ -198,7 +201,7 @@
 						</div>
 					</div>
 
-					<div class="flex-1 p-4 border-l border-gray-200">
+					<div class="flex-1 min-w-0 p-4 border-l border-gray-200">
 						<div class="flex flex-col gap-4">
 							<!-- Поиск аккаунтов только для менеджеров -->
 							@if (userRole() === 'MANAGER') {

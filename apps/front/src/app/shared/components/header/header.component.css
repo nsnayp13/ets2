@@ -23,17 +23,14 @@
 }
 
 /* Стили для Popover меню */
-:host ::ng-deep .header-menu-popover {
-	max-width: calc(100vw - 2rem) !important;
-
+/* Сам элемент p-popover в шаблоне не должен занимать место */
+:host ::ng-deep p-popover {
+	display: contents !important;
 }
 
-:host ::ng-deep .header-menu-popover .p-popover-content {
+:host ::ng-deep .header-menu-popover .p-popover-content,
+body .header-menu-popover .p-popover-content {
 	padding: 0;
-}
-
-/* Убеждаемся, что Popover не влияет на позиционирование кнопки */
-:host ::ng-deep .header-menu-popover {
-	position: absolute !important;
+	overflow: hidden;
 }
 

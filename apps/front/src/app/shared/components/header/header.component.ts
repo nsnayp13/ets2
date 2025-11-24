@@ -103,6 +103,7 @@ export class HeaderComponent implements OnInit {
 	@ViewChild('menuPopover', { static: false }) menuPopover!: Popover;
 	@ViewChild('buttonRef', { static: false }) buttonRef: ElementRef | undefined;
 	@ViewChild('menuButton', { static: false }) menuButton: ElementRef | undefined;
+	@ViewChild('menuButtonCard', { static: false }) menuButtonCard: ElementRef | undefined;
 	@ViewChild('profileMobileButton', { static: false }) profileMobileButton:
 		| ElementRef
 		| undefined;
@@ -257,8 +258,9 @@ export class HeaderComponent implements OnInit {
 			// Устанавливаем target для popover в зависимости от кнопки
 			if (isMobileButton && this.menuMobileButton) {
 				this.menuPopover.target = this.menuMobileButton.nativeElement;
-			} else if (isDesktopButton && this.menuButton) {
-				this.menuPopover.target = this.menuButton.nativeElement;
+			} else if (isDesktopButton && this.menuButtonCard) {
+				// Используем lib-card как target для правильного позиционирования
+				this.menuPopover.target = this.menuButtonCard.nativeElement;
 			}
 
 			this.menuPopover.toggle(event);

@@ -15,6 +15,7 @@ export class WinterraAIService {
 	private readonly logger = new Logger(WinterraAIService.name);
 	private readonly baseUrl = 'https://winterra-ai.ru/api/v1';
 	private accessToken: string | null = null;
+	private cachedRefreshToken: string | null = null;
 	private tokenExpiresAt = 0;
 
 	constructor(
@@ -24,7 +25,8 @@ export class WinterraAIService {
 	) {}
 
 	/**
-	 * Получает JWT токен доступа от WinterraAI
+	 * Получает актуальный JWT токен доступа от WinterraAI
+	 * Автоматически проверяет истечение и обновляет токен при необходимости
 	 */
 	async getToken(): Promise<string> {
 		// Если токен еще не истек, возвращаем его
@@ -33,7 +35,40 @@ export class WinterraAIService {
 			return this.accessToken;
 		}
 
-		this.logger.log('Начало получения токена WinterraAI');
+		// Токен истек или отсутствует - нужно получить новый
+		// Сначала пытаемся обновить через refresh_token, если он есть
+		if (this.cachedRefreshToken) {
+			try {
+				this.logger.debug('Попытка обновить токен через refresh_token');
+				const response = await firstValueFrom(
+					this.httpService.post<WinterraAITokenResponse>(`${this.baseUrl}/auth/refresh`, {
+						refresh_token: this.cachedRefreshToken,
+					}),
+				);
+
+				const tokenData = response.data.data;
+				if (response.data.success && tokenData.access_token) {
+					this.accessToken = tokenData.access_token;
+					if (tokenData.refresh_token) {
+						this.cachedRefreshToken = tokenData.refresh_token;
+					}
+					// Сохраняем время истечения (минус 5 минут для запаса)
+					this.tokenExpiresAt =
+						Date.now() + ((tokenData.expires_in || 3600) - 300) * 1000;
+					this.logger.log('WinterraAI token обновлен через refresh_token');
+					return this.accessToken;
+				}
+			} catch (error) {
+				this.logger.warn(
+					'Не удалось обновить токен через refresh_token, получаем новый токен',
+					error,
+				);
+				// Продолжаем получать новый токен
+			}
+		}
+
+		// Получаем новый токен через api_key/api_secret
+		this.logger.log('Получение нового токена WinterraAI');
 
 		if (!this.winterraAIConfig.apiKey || !this.winterraAIConfig.apiSecret) {
 			const error = 'WINTERRA_AI_API_KEY или WINTERRA_AI_API_SECRET не установлены';
@@ -42,32 +77,19 @@ export class WinterraAIService {
 		}
 
 		try {
-			const requestUrl = `${this.baseUrl}/auth/token`;
-			const requestPayload = {
-				api_key: this.winterraAIConfig.apiKey,
-				api_secret: this.winterraAIConfig.apiSecret,
-			};
-
-			this.logger.debug(`Отправка запроса на получение токена WinterraAI:`, {
-				url: requestUrl,
-				hasApiKey: !!requestPayload.api_key,
-				hasApiSecret: !!requestPayload.api_secret,
-			});
-
 			const response = await firstValueFrom(
-				this.httpService.post<WinterraAITokenResponse>(requestUrl, requestPayload),
+				this.httpService.post<WinterraAITokenResponse>(`${this.baseUrl}/auth/token`, {
+					api_key: this.winterraAIConfig.apiKey,
+					api_secret: this.winterraAIConfig.apiSecret,
+				}),
 			);
 
-			this.logger.debug(`WinterraAI token response:`, {
-				status: response.status,
-				data: response.data,
-			});
-
-			// API WinterraAI возвращает токен в поле data
 			const tokenData = response.data.data;
-
 			if (response.data.success && tokenData.access_token) {
 				this.accessToken = tokenData.access_token;
+				if (tokenData.refresh_token) {
+					this.cachedRefreshToken = tokenData.refresh_token;
+				}
 				// Сохраняем время истечения (минус 5 минут для запаса)
 				this.tokenExpiresAt = Date.now() + ((tokenData.expires_in || 3600) - 300) * 1000;
 				this.logger.log('WinterraAI token получен успешно');
@@ -105,48 +127,17 @@ export class WinterraAIService {
 	}
 
 	/**
-	 * Обновляет access токен используя refresh токен
-	 */
-	async refreshToken(refreshToken: string): Promise<string> {
-		try {
-			const response = await firstValueFrom(
-				this.httpService.post<WinterraAITokenResponse>(`${this.baseUrl}/auth/refresh`, {
-					refresh_token: refreshToken,
-				}),
-			);
-
-			// API WinterraAI возвращает токен в поле data
-			const tokenData = response.data.data;
-
-			if (response.data.success && tokenData.access_token) {
-				this.accessToken = tokenData.access_token;
-				this.tokenExpiresAt = Date.now() + ((tokenData.expires_in || 3600) - 300) * 1000;
-				this.logger.log('WinterraAI token обновлен успешно');
-				return this.accessToken;
-			}
-
-			throw new Error('Failed to refresh token: invalid response');
-		} catch (error) {
-			this.logger.error('Ошибка обновления токена WinterraAI:', error);
-			throw error;
-		}
-	}
-
-	/**
 	 * Создает задачу на транскрибацию/анализ звонка
 	 */
 	async createTask(request: WinterraAICreateTaskRequest): Promise<WinterraAICreateTaskResult> {
 		try {
+			// getToken() автоматически проверит истечение и обновит токен при необходимости
 			const token = await this.getToken();
 
 			this.logger.debug(`Отправка запроса на создание задачи WinterraAI:`, {
 				url: `${this.baseUrl}/tasks`,
-				request: {
-					...request,
-					// Не логируем весь токен, только первые символы
-					audio_url: request.audio_url,
-					webhook_url: request.webhook_url,
-				},
+				audio_url: request.audio_url,
+				webhook_url: request.webhook_url,
 			});
 
 			const response = await firstValueFrom(
@@ -171,7 +162,6 @@ export class WinterraAIService {
 
 			if (response.data.success && taskData.task_id) {
 				this.logger.log(`Задача WinterraAI создана: ${taskData.task_id}`);
-				// Возвращаем данные в упрощенном формате для удобства использования
 				return {
 					success: true,
 					task_id: taskData.task_id,
@@ -216,6 +206,7 @@ export class WinterraAIService {
 	 */
 	async getTask(taskId: string): Promise<unknown> {
 		try {
+			// getToken() автоматически проверит истечение и обновит токен при необходимости
 			const token = await this.getToken();
 
 			const response = await firstValueFrom(

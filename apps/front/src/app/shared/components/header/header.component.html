@@ -72,7 +72,8 @@
 						<div
 							class="hidden lg:flex justify-end items-center p-1 cursor-pointer"
 							#buttonRef
-							(click)="togglePopup()"
+							#menuButton
+							(click)="togglePopup($event)"
 						>
 							<ng-container *ngIf="session() as s; else showUserEmail">
 								<span
@@ -131,7 +132,8 @@
 				<div
 					class="profile-mobile relative flex lg:hidden items-center pl-2 cursor-pointer"
 					#profileMobileButton
-					(click)="togglePopup(); $event.stopPropagation()"
+					#menuMobileButton
+					(click)="togglePopup($event); $event.stopPropagation()"
 				>
 					<i class="fa fa-user text-blue-500 text-[26px] leading-none"></i>
 					<span
@@ -154,165 +156,166 @@
 			}
 		</div>
 
-		<!-- Попап меню только для авторизованных пользователей -->
-		@if (isAuthenticated() && isPopupOpen) {
-			<lib-card
-				[@fadeSlide]
-				#popupMenu
-				class="flex flex-row absolute w-full lg:top-[4.2rem] top-[4rem] left-0 right-0 rounded z-10 shadow-md"
-				[size]="'md'"
-				[color]="'bg-white'"
+		<!-- Popover меню только для авторизованных пользователей -->
+		@if (isAuthenticated()) {
+			<p-popover
+				#menuPopover
+				[appendTo]="'document'"
+				[style]="{ width: '1280px', maxWidth: 'calc(100vw - 2rem)' }"
+				styleClass="header-menu-popover"
 			>
-				<div class="flex-1 w-full p-4">
-					<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-auto">
-						<div
-							*ngFor="let item of filteredMenuItemsPopup()"
-							class="flex items-center gap-2 mb-2"
-						>
-							<lucide-icon
-								[name]="item.icon"
-								class="w-4 h-4 text-black-500"
-							></lucide-icon>
-							<span
-								class="text-blue-100 cursor-pointer"
-								[routerLink]="item.url"
-								(click)="onSelectMenuItem($event)"
+				<div class="flex flex-row w-full">
+					<div class="flex-1 w-full p-4">
+						<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-auto">
+							<div
+								*ngFor="let item of filteredMenuItemsPopup()"
+								class="flex items-center gap-2 mb-2"
 							>
-								{{ item.label }}
-							</span>
-						</div>
-						<div class="flex items-center gap-2 mb-2">
-							<lucide-icon
-								name="log-out"
-								class="w-4 h-4 text-black-500"
-							></lucide-icon>
-							<span
-								class="text-blue-100 cursor-pointer"
-								(click)="logout(); $event.stopPropagation()"
-							>
-								Выход из кабинета
-							</span>
-						</div>
-					</div>
-				</div>
-
-				<div class="flex-1 p-4 border-l border-gray-200">
-					<div class="flex flex-col gap-4">
-						<!-- Поиск аккаунтов только для менеджеров -->
-						@if (userRole() === 'MANAGER') {
-							<div class="flex flex-col items-center gap-2">
-								<!-- Кнопка "Войти под собой" если менеджер вошел под клиентом -->
-								@if (shouldShowLoginAsSelf()) {
-									<button
-										type="button"
-										(click)="loginAsSelf()"
-										class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors mb-2"
-									>
-										Войти под собой
-									</button>
-								}
-
-								<lib-search-input
-									label="Выбор клиента"
-									size="md"
-									placeholder="Поиск по названию, инн, email и тд"
-									(valueChange)="onValueChanged($event)"
-									[items]="(this.accountSearchResult$ | async) ?? []"
-									[clear]="true"
-									class="w-full"
+								<lucide-icon
+									[name]="item.icon"
+									class="w-4 h-4 text-black-500"
+								></lucide-icon>
+								<span
+									class="text-blue-100 cursor-pointer"
+									[routerLink]="item.url"
+									(click)="onSelectMenuItem($event)"
 								>
-									<ng-template let-item>
-										<div
-											class="flex items-center gap-2 p-1 hover:bg-gray-100 cursor-pointer"
-											(click)="selectClient(item)"
-										>
-											<span class="flex-0">{{ item.id }}</span>
-											<span class="flex-5">
-												@if (item.clientName) {
-													{{ item.clientName }}
-												} @else {
-													нет компании
-												}
-											</span>
-											<span class="flex-3">{{ item.email }}</span>
-											<span class="flex-3">{{ item.name }}</span>
-											<span class="flex-2">нет доступа</span>
-
-											@if (item.id !== Number(currentAccountId())) {
-												<button
-													class="cursor-pointer underline hover:text-blue-900 flex-2 flex justify-end"
-													(click)="
-														selectClient(item); $event.stopPropagation()
-													"
-												>
-													выбрать
-												</button>
-											} @else {
-												<span
-													class="flex-2 text-gray-400 flex items-center gap-2 justify-end"
-												>
-													активен
-												</span>
-											}
-										</div>
-									</ng-template>
-								</lib-search-input>
-
-								<!-- Последние выбранные клиенты (под строкой поиска) -->
-								@if ((this.lastlogedIn$ | async)?.length) {
-									<div class="w-full mt-2">
-										<div class="text-sm text-gray-600 mb-2">
-											Последние выбранные:
-										</div>
-										<div class="space-y-1 max-h-48 overflow-y-auto">
-											@for (
-												item of this.lastlogedIn$ | async;
-												track item.id
-											) {
-												<div
-													class="flex items-center gap-2 p-2 hover:bg-gray-100 cursor-pointer rounded border border-gray-200"
-													(click)="selectClient(item)"
-												>
-													<span class="flex-0 text-xs text-gray-500">
-														{{ item.id }}
-													</span>
-													<span class="flex-1 text-sm font-medium">
-														@if (item.clientName) {
-															{{ item.clientName }}
-														} @else {
-															нет компании
-														}
-													</span>
-													<span
-														class="flex-1 text-xs text-gray-600 truncate"
-													>
-														{{ item.email }}
-													</span>
-													@if (Number(item.id) !== currentAccountId()) {
-														<button
-															class="text-blue-600 hover:text-blue-800 text-xs px-2 py-1 rounded"
-															(click)="
-																selectClient(item);
-																$event.stopPropagation()
-															"
-														>
-															выбрать
-														</button>
-													} @else {
-														<span class="text-xs text-gray-400">
-															активен
-														</span>
-													}
-												</div>
-											}
-										</div>
-									</div>
-								}
+									{{ item.label }}
+								</span>
 							</div>
-						}
+							<div class="flex items-center gap-2 mb-2">
+								<lucide-icon
+									name="log-out"
+									class="w-4 h-4 text-black-500"
+								></lucide-icon>
+								<span
+									class="text-blue-100 cursor-pointer"
+									(click)="logout(); $event.stopPropagation()"
+								>
+									Выход из кабинета
+								</span>
+							</div>
+						</div>
+					</div>
+
+					<div class="flex-1 p-4 border-l border-gray-200">
+						<div class="flex flex-col gap-4">
+							<!-- Поиск аккаунтов только для менеджеров -->
+							@if (userRole() === 'MANAGER') {
+								<div class="flex flex-col items-center gap-2">
+									<!-- Кнопка "Войти под собой" если менеджер вошел под клиентом -->
+									@if (shouldShowLoginAsSelf()) {
+										<button
+											type="button"
+											(click)="loginAsSelf()"
+											class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors mb-2"
+										>
+											Войти под собой
+										</button>
+									}
+
+									<lib-search-input
+										label="Выбор клиента"
+										size="md"
+										placeholder="Поиск по названию, инн, email и тд"
+										(valueChange)="onValueChanged($event)"
+										[items]="(this.accountSearchResult$ | async) ?? []"
+										[clear]="true"
+										class="w-full"
+									>
+										<ng-template let-item>
+											<div
+												class="flex items-center gap-2 p-1 hover:bg-gray-100 cursor-pointer"
+												(click)="selectClient(item)"
+											>
+												<span class="flex-0">{{ item.id }}</span>
+												<span class="flex-5">
+													@if (item.clientName) {
+														{{ item.clientName }}
+													} @else {
+														нет компании
+													}
+												</span>
+												<span class="flex-3">{{ item.email }}</span>
+												<span class="flex-3">{{ item.name }}</span>
+												<span class="flex-2">нет доступа</span>
+
+												@if (item.id !== Number(currentAccountId())) {
+													<button
+														class="cursor-pointer underline hover:text-blue-900 flex-2 flex justify-end"
+														(click)="
+															selectClient(item); $event.stopPropagation()
+														"
+													>
+														выбрать
+													</button>
+												} @else {
+													<span
+														class="flex-2 text-gray-400 flex items-center gap-2 justify-end"
+													>
+														активен
+													</span>
+												}
+											</div>
+										</ng-template>
+									</lib-search-input>
+
+									<!-- Последние выбранные клиенты (под строкой поиска) -->
+									@if ((this.lastlogedIn$ | async)?.length) {
+										<div class="w-full mt-2">
+											<div class="text-sm text-gray-600 mb-2">
+												Последние выбранные:
+											</div>
+											<div class="space-y-1 max-h-48 overflow-y-auto">
+												@for (
+													item of this.lastlogedIn$ | async;
+													track item.id
+												) {
+													<div
+														class="flex items-center gap-2 p-2 hover:bg-gray-100 cursor-pointer rounded border border-gray-200"
+														(click)="selectClient(item)"
+													>
+														<span class="flex-0 text-xs text-gray-500">
+															{{ item.id }}
+														</span>
+														<span class="flex-1 text-sm font-medium">
+															@if (item.clientName) {
+																{{ item.clientName }}
+															} @else {
+																нет компании
+															}
+														</span>
+														<span
+															class="flex-1 text-xs text-gray-600 truncate"
+														>
+															{{ item.email }}
+														</span>
+														@if (Number(item.id) !== currentAccountId()) {
+															<button
+																class="text-blue-600 hover:text-blue-800 text-xs px-2 py-1 rounded"
+																(click)="
+																	selectClient(item);
+																	$event.stopPropagation()
+																"
+															>
+																выбрать
+															</button>
+														} @else {
+															<span class="text-xs text-gray-400">
+																активен
+															</span>
+														}
+													</div>
+												}
+											</div>
+										</div>
+									}
+								</div>
+							}
+						</div>
 					</div>
 				</div>
-			</lib-card>
+			</p-popover>
 		}
 	</div>
 

@@ -6,7 +6,6 @@
 	display: flex;
 	justify-content: center;
 	align-items: center;
-	background: center url('../../../../assets/images/background/red_drawing.png');
 }
 
 .logo-icon ::ng-deep svg g {
@@ -43,6 +42,12 @@
 	flex-direction: column;
 	gap: 16px;
 	align-items: center;
+}
+
+.login .login-header .logo-link {
+	text-decoration: none;
+	cursor: pointer;
+	display: inline-block;
 }
 
 .login .login-header .logo-icon {
@@ -122,4 +127,34 @@
 	background-color: #eff6ff;
 	color: #1e40af;
 }
+
+/* Стили для выравнивания высоты элементов в InputGroup */
+:host ::ng-deep p-inputGroup .p-inputgroupaddon {
+	display: flex;
+	align-items: stretch;
+	padding: 0;
+}
+
+:host ::ng-deep p-inputGroup .p-inputgroupaddon p-select {
+	display: flex;
+	height: 100%;
+}
+
+:host ::ng-deep p-inputGroup .p-inputgroupaddon p-select .p-select {
+	height: 100%;
+	display: flex;
+	align-items: stretch;
+}
+
+:host ::ng-deep p-inputGroup .p-inputgroupaddon p-select .p-select .p-select-trigger {
+	height: 100%;
+	display: flex;
+	align-items: center;
+	padding: 0.5rem 0.75rem;
+}
+
+:host ::ng-deep p-inputGroup p-inputMask .p-inputtext {
+	height: 100%;
+}
+
 

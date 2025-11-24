@@ -51,6 +51,7 @@ import { UserSignalStore } from '../../signal-store/user.signal-store';
 import { AccountSignalStore } from '../../signal-store/account.signal-store';
 import { HashRoutingService } from '../../../core/services/hash-routing-service.service';
 import { LucideAngularModule } from 'lucide-angular';
+import { Popover } from 'primeng/popover';
 
 @Component({
 	selector: 'ets-header',
@@ -74,6 +75,7 @@ import { LucideAngularModule } from 'lucide-angular';
 		SearchInputHistoryComponent,
 		AsyncPipe,
 		LucideAngularModule,
+		Popover,
 	],
 	templateUrl: './header.component.html',
 	styleUrl: './header.component.css',
@@ -98,10 +100,13 @@ export class HeaderComponent implements OnInit {
 	private clientStorage: Client | null = null;
 
 	@ViewChild('popupMenu', { static: false }) popupMenu!: CardComponent;
+	@ViewChild('menuPopover', { static: false }) menuPopover!: Popover;
 	@ViewChild('buttonRef', { static: false }) buttonRef: ElementRef | undefined;
+	@ViewChild('menuButton', { static: false }) menuButton: ElementRef | undefined;
 	@ViewChild('profileMobileButton', { static: false }) profileMobileButton:
 		| ElementRef
 		| undefined;
+	@ViewChild('menuMobileButton', { static: false }) menuMobileButton: ElementRef | undefined;
 
 	public notificationToastService = inject(NotificationToastService);
 
@@ -240,8 +245,26 @@ export class HeaderComponent implements OnInit {
 
 	isPopupOpen = false;
 
-	togglePopup() {
-		this.isPopupOpen = !this.isPopupOpen;
+	togglePopup(event?: Event) {
+		if (event && this.menuPopover) {
+			// Определяем, какая кнопка была нажата (десктопная или мобильная)
+			const target = event.target as HTMLElement;
+			const isMobileButton =
+				this.menuMobileButton && this.menuMobileButton.nativeElement.contains(target);
+			const isDesktopButton =
+				this.menuButton && this.menuButton.nativeElement.contains(target);
+
+			// Устанавливаем target для popover в зависимости от кнопки
+			if (isMobileButton && this.menuMobileButton) {
+				this.menuPopover.target = this.menuMobileButton.nativeElement;
+			} else if (isDesktopButton && this.menuButton) {
+				this.menuPopover.target = this.menuButton.nativeElement;
+			}
+
+			this.menuPopover.toggle(event);
+		} else {
+			this.isPopupOpen = !this.isPopupOpen;
+		}
 	}
 
 	menuItemsPopup: Array<{ url: string; label: string; icon: string; role?: string }> = [
@@ -301,12 +324,8 @@ export class HeaderComponent implements OnInit {
 			return;
 		}
 
-		// Если клик не по кнопкам и не по popup, закрываем popup
-		if (this.popupMenu && this.popupMenu.el && this.popupMenu.el.nativeElement) {
-			if (!this.popupMenu.el.nativeElement.contains(event.target)) {
-				this.isPopupOpen = false;
-			}
-		}
+		// Popover сам управляет закрытием при клике вне его области
+		// Метод оставлен для обратной совместимости, но Popover управляет закрытием самостоятельно
 	}
 
 	logout(): void {
@@ -513,6 +532,9 @@ export class HeaderComponent implements OnInit {
 		setTimeout(checkUserContext, 100);
 
 		this.isPopupOpen = false;
+		if (this.menuPopover) {
+			this.menuPopover.hide();
+		}
 	}
 
 	/**
@@ -576,6 +598,9 @@ export class HeaderComponent implements OnInit {
 				this.primarySessionFacade.restorePrimarySessionSilently();
 
 				this.isPopupOpen = false;
+				if (this.menuPopover) {
+					this.menuPopover.hide();
+				}
 				this.notificationToastService.addToast('Вход выполнен под собой', 'ok');
 			},
 			error: error => {
@@ -590,6 +615,9 @@ export class HeaderComponent implements OnInit {
 
 	onSelectMenuItem(_event: MouseEvent) {
 		this.isPopupOpen = false;
+		if (this.menuPopover) {
+			this.menuPopover.hide();
+		}
 	}
 
 	logoutSession(email: string): void {

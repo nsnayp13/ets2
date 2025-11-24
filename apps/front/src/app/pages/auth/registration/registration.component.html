@@ -1,7 +1,9 @@
 <p-card class="login shadow-xl">
 	<ng-template pTemplate="header">
 		<div class="login-header">
-			<lib-icon height="30" name="logo" class="logo-icon"></lib-icon>
+			<a [routerLink]="['/']" class="logo-link">
+				<lib-icon height="30" name="logo" class="logo-icon"></lib-icon>
+			</a>
 			<h2 class="text-2xl font-semibold">Регистрация</h2>
 			<lib-caption>
 				Укажите реальные данные, на почту мы отправим ваш пароль. Телефон останется только у нас
@@ -82,7 +84,7 @@
 				binary="true"
 				inputId="privacy-agreement-reg"
 			></p-checkbox>
-			<label for="privacy-agreement-reg" class="ml-2">
+			<label for="privacy-agreement-reg" class="ml-2 text-xs">
 				Я согласен(а) с обработкой персональных данных в соответствии с Федеральным законом №
 				152-ФЗ «О персональных данных»
 			</label>
@@ -99,12 +101,8 @@
 		</p-button>
 
 		<div class="registration justify-center">
-			<a [routerLink]="['/auth/sign-in']">
-				<lib-caption>Я уже зарегистрирован</lib-caption>
-			</a>
-			<a [routerLink]="['/auth/forgot-password']">
-				<lib-caption>Изменить пароль</lib-caption>
-			</a>
+			<a [routerLink]="['/auth/sign-in']">Я уже зарегистрирован</a>
+			<a [routerLink]="['/auth/forgot-password']">Изменить пароль</a>
 		</div>
 	</form>
 </p-card>

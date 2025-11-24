@@ -198,6 +198,12 @@ export type CatalogLevelOutput = {
   url?: Maybe<Scalars['String']['output']>;
 };
 
+/** Тип действия с товаром: пробит или заказан */
+export enum CatalogProductActionType {
+  Hit = 'HIT',
+  Order = 'ORDER'
+}
+
 export type CatalogProductImageModel = {
   __typename?: 'CatalogProductImageModel';
   description?: Maybe<Scalars['String']['output']>;
@@ -206,6 +212,7 @@ export type CatalogProductImageModel = {
 
 export type CatalogProductOutput = {
   __typename?: 'CatalogProductOutput';
+  actionType?: Maybe<CatalogProductActionType>;
   brand?: Maybe<Scalars['String']['output']>;
   catalogLevelId: Scalars['Int']['output'];
   catalogProductId: Scalars['Int']['output'];
@@ -224,7 +231,7 @@ export type CatalogProductOutput = {
   placemarkY?: Maybe<Scalars['Float']['output']>;
   positionNumber?: Maybe<Scalars['String']['output']>;
   productId?: Maybe<Scalars['String']['output']>;
-  productIdInt?: Maybe<Scalars['Int']['output']>;
+  productIdInt?: Maybe<Scalars['String']['output']>;
   productNumber?: Maybe<Scalars['String']['output']>;
   qty?: Maybe<Scalars['String']['output']>;
   stockType?: Maybe<StockType>;
@@ -1405,6 +1412,7 @@ export type QueryCatalogLevelsArgs = {
 
 export type QueryCatalogProductsArgs = {
   catalogLevelId: Scalars['Int']['input'];
+  hitId?: InputMaybe<Scalars['Int']['input']>;
 };
 
 

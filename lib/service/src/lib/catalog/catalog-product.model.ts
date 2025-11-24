@@ -1,5 +1,6 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { StockType } from '../product/stock/stock-type.enum';
+import { CatalogProductActionType } from './catalog-product-action-type.enum';
 
 @ObjectType()
 export class CatalogProductImageModel {
@@ -33,8 +34,8 @@ export class CatalogProductOutput {
 	@Field({ nullable: true })
 	productId: string | null;
 
-	@Field(() => Int, { nullable: true })
-	productIdInt: number | null;
+	@Field(() => String, { nullable: true })
+	productIdInt: string | null;
 
 	@Field({ nullable: true })
 	productNumber?: string;
@@ -80,4 +81,7 @@ export class CatalogProductOutput {
 
 	@Field(() => StockType, { nullable: true })
 	stockType?: StockType;
+
+	@Field(() => CatalogProductActionType, { nullable: true })
+	actionType?: CatalogProductActionType;
 }

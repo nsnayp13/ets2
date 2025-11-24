@@ -193,12 +193,19 @@ type CatalogLevelOutput {
   url: String
 }
 
+"""Тип действия с товаром: пробит или заказан"""
+enum CatalogProductActionType {
+  HIT
+  ORDER
+}
+
 type CatalogProductImageModel {
   description: String
   link: String!
 }
 
 type CatalogProductOutput {
+  actionType: CatalogProductActionType
   brand: String
   catalogLevelId: Int!
   catalogProductId: Int!
@@ -217,7 +224,7 @@ type CatalogProductOutput {
   placemarkY: Float
   positionNumber: String
   productId: String
-  productIdInt: Int
+  productIdInt: String
   productNumber: String
   qty: String
   stockType: StockType
@@ -1175,7 +1182,7 @@ type Query {
   calls(filter: CallFilterInput): [CallOutput!]!
   catalogLevelIdsByProductId(productId: String!): [Int!]!
   catalogLevels(hitId: Int, ids: [Int!], limit: Int, productId: String): [CatalogLevelOutput!]!
-  catalogProducts(catalogLevelId: Int!): [CatalogProductOutput!]!
+  catalogProducts(catalogLevelId: Int!, hitId: Int): [CatalogProductOutput!]!
 
   """Получение списка клиентов с фильтрацией"""
   clients(filter: ClientFilterInput): [ClientOutput!]!

@@ -1,9 +1,16 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
-import { BULL_QUEUES, BITRIX_JOBS } from '@ets/config';
+import { BULL_QUEUES, BITRIX_JOBS, CALL_JOBS } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import { CallEntity, LEAD_STATUS, LeadEntity, LeadService, CallService } from '@ets/service';
+import {
+	CallEntity,
+	LEAD_STATUS,
+	LeadEntity,
+	LeadService,
+	CallService,
+	WinterraAIService,
+} from '@ets/service';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 
@@ -15,18 +22,25 @@ export class CallProcessor extends WorkerHost {
 		private em: EntityManager,
 		private leadService: LeadService,
 		private callService: CallService,
+		private winterraAIService: WinterraAIService,
 		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
+		@InjectQueue(BULL_QUEUES.CALLS) private callsQueue: Queue,
 	) {
 		super();
 	}
 
 	@CreateRequestContext()
 	async process(job: Job): Promise<any> {
+		this.logger.debug('=== CallProcessor: job data ===', { name: job.name, data: job.data });
+
+		// Обработка задачи на получение транскрибации
+		if (job.name === CALL_JOBS.FETCH_WINTERRA_TRANSCRIPT) {
+			return await this.fetchWinterraTranscript(job.data);
+		}
+
 		const jobData = job.data;
 		const eventDto = jobData.eventDto;
-		const payload = jobData.payload || eventDto.payload;
-
-		this.logger.debug('=== CallProcessor: job data ===', jobData);
+		const payload = jobData.payload || eventDto?.payload;
 
 		if (jobData.type === 'mango-event') {
 			//return this.mangoEventProcess(job);
@@ -34,6 +48,9 @@ export class CallProcessor extends WorkerHost {
 			this.logger.debug('=== CallProcessor: calling processMegafonCall ===');
 			const result = await this.callService.processMegafonCall(payload);
 			this.logger.debug('=== CallProcessor: processMegafonCall completed ===');
+			// Перезагружаем call из БД, чтобы получить обновленный winterraTaskId
+			const call = await this.em.getRepository(CallEntity).findOne({ id: result.id });
+			await this.scheduleTranscriptFetch(call);
 			return result;
 		} else if (jobData.type === 'asterisk') {
 			this.logger.debug('=== CallProcessor: calling processAsteriskCall ===');
@@ -65,6 +82,9 @@ export class CallProcessor extends WorkerHost {
 				);
 			}
 
+			// Перезагружаем call из БД, чтобы получить обновленный winterraTaskId
+			const call = await this.em.getRepository(CallEntity).findOne({ id: result.id });
+			await this.scheduleTranscriptFetch(call);
 			return result;
 		}
 	}
@@ -106,5 +126,90 @@ export class CallProcessor extends WorkerHost {
 			return { callId: call?.id, new: true };
 		}
 		return 'call not found';
+	}
+
+	/**
+	 * Ставит задачу на получение транскрибации через 30 минут, если у звонка есть winterraTaskId
+	 */
+	private async scheduleTranscriptFetch(call: CallEntity | null): Promise<void> {
+		if (!call || !call.winterraTaskId) {
+			return;
+		}
+
+		try {
+			await this.callsQueue.add(
+				CALL_JOBS.FETCH_WINTERRA_TRANSCRIPT,
+				{
+					callId: call.id,
+					taskId: call.winterraTaskId,
+				},
+				{
+					delay: 30 * 60 * 1000, // 30 минут
+					removeOnComplete: { count: 100 },
+					removeOnFail: { count: 50 },
+					attempts: 3,
+					backoff: { type: 'exponential', delay: 5000 },
+				},
+			);
+			this.logger.log(
+				`Задача на получение транскрибации поставлена для звонка ${call.id}, taskId: ${call.winterraTaskId}`,
+			);
+		} catch (error) {
+			this.logger.error(
+				`Ошибка постановки задачи на получение транскрибации для звонка ${call.id}:`,
+				error,
+			);
+		}
+	}
+
+	/**
+	 * Получает транскрибацию от WinterraAI и сохраняет в call.transcribe
+	 */
+	@CreateRequestContext()
+	private async fetchWinterraTranscript(data: { callId: string; taskId: string }): Promise<void> {
+		const { callId, taskId } = data;
+
+		try {
+			this.logger.log(`Получение транскрибации для звонка ${callId}, taskId: ${taskId}`);
+
+			const taskResponse = await this.winterraAIService.getTask(taskId);
+
+			if (!taskResponse.success || !taskResponse.data) {
+				this.logger.warn(
+					`Неуспешный ответ от WinterraAI для задачи ${taskId}:`,
+					taskResponse,
+				);
+				return;
+			}
+
+			const transcript = taskResponse.data.result?.transcript;
+
+			if (!transcript) {
+				this.logger.warn(
+					`Транскрибация не найдена в ответе для задачи ${taskId}. Статус: ${taskResponse.data.status}`,
+				);
+				return;
+			}
+
+			const call = await this.em.getRepository(CallEntity).findOne({ id: callId });
+
+			if (!call) {
+				this.logger.warn(`Звонок ${callId} не найден`);
+				return;
+			}
+
+			call.transcribe = transcript;
+			await this.em.persistAndFlush(call);
+
+			this.logger.log(
+				`Транскрибация успешно сохранена для звонка ${callId}, длина: ${transcript.length} символов`,
+			);
+		} catch (error) {
+			this.logger.error(
+				`Ошибка получения транскрибации для звонка ${callId}, taskId: ${taskId}:`,
+				error,
+			);
+			throw error;
+		}
 	}
 }

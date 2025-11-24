@@ -341,3 +341,4 @@ export * from './hit-offer';
 export * from './item';
 export * from './call';
 export * from './order';
+export * from './winterra-ai/winterra-ai.service';

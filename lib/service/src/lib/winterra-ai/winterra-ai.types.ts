@@ -64,3 +64,27 @@ export interface WinterraAICreateTaskResult {
 	created_at: string;
 	estimated_time_seconds?: number;
 }
+
+// Ответ от API WinterraAI при получении задачи
+export interface WinterraAIGetTaskResponse {
+	success: boolean;
+	data: {
+		task_id: string;
+		status: string;
+		audio_url?: string;
+		language?: string;
+		created_at?: string;
+		processing_time_seconds?: number;
+		result?: {
+			transcript?: string;
+			analysis?: unknown;
+		};
+		cost?: {
+			transcription?: number;
+			analysis?: number;
+			total?: number;
+		};
+		completed_at?: string;
+		metadata?: WinterraAITaskMetadata;
+	};
+}

@@ -68,6 +68,16 @@ type AccountSearch {
   id: Int!
 }
 
+input AccountUpdateInput {
+  apiEnabled: Boolean
+  email: String
+  id: Int!
+  lastName: String
+  name: String
+  phone: String
+  secondName: String
+}
+
 type Alternative {
   brand: String
   groupId: Float
@@ -715,6 +725,7 @@ type Mutation {
   invalidateSessions(sessionIds: [Int!]!): Boolean!
   orderCreate(basketId: Float!, comment: String): Order!
   saveTableState(input: UserTableFilterCreateInput!): UserTableFilterOutput!
+  updateAccount(input: AccountUpdateInput!): AccountOutput!
   updatePricelist(input: PriceListUpdateInput!): PriceListOutput!
   updateUser(input: UserUpdateInput!): UserOutput!
 }

@@ -6,7 +6,10 @@ export type AccountFields = {
 	id: AccountID;
 	dateCreate?: Date;
 	email?: string | null;
-	phone?: number | null;
+	phone?: string | null;
+	name?: string;
+	secondName?: string;
+	lastName?: string;
 	maxHitCount?: number | null;
 	active?: boolean;
 	apiEnabled: boolean;

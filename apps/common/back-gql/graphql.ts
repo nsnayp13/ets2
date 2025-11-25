@@ -17,7 +17,7 @@ export type Scalars = {
   BigInt: { input: number; output: number; }
   /** A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format. */
   DateTime: { input: any; output: any; }
-  /** JSON custom scalar type */
+  /** The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
   JSON: { input: any; output: any; }
 };
 
@@ -299,8 +299,8 @@ export type ClientOutput = {
   hasAccountEnabledApi: Scalars['Boolean']['output'];
   hitsSum: Scalars['Float']['output'];
   id: Scalars['Int']['output'];
-  infoFillPercent?: Maybe<Scalars['Int']['output']>;
   info?: Maybe<Scalars['JSON']['output']>;
+  infoFillPercent?: Maybe<Scalars['Int']['output']>;
   isHasAccountEnabled: Scalars['Boolean']['output'];
   meetingLastDateCreate?: Maybe<Scalars['DateTime']['output']>;
   orders?: Maybe<Array<OrderOutput>>;

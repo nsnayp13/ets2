@@ -9,7 +9,7 @@ export class AccountOutputMapper {
 
 		output.id = entity.id;
 		output.email = entity.email || null;
-		output.phone = entity.phone || null;
+		output.phone = entity.phone ? Number(entity.phone) : null;
 		output.active = entity.active ?? undefined;
 		output.apiEnabled = entity.apiEnabled ?? false;
 		output.complexEnabled = entity.complexEnabled ?? false;

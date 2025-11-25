@@ -58,7 +58,7 @@ type AccountOutput {
   maxHitCount: Int
   minOrderSum: Int
   orders: [OrderOutput!]!
-  phone: Int
+  phone: BigInt
 }
 
 type AccountSearch {

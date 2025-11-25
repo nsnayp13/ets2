@@ -73,7 +73,7 @@ export type AccountOutput = {
   maxHitCount?: Maybe<Scalars['Int']['output']>;
   minOrderSum?: Maybe<Scalars['Int']['output']>;
   orders: Array<OrderOutput>;
-  phone?: Maybe<Scalars['Int']['output']>;
+  phone?: Maybe<Scalars['BigInt']['output']>;
 };
 
 export type AccountSearch = {

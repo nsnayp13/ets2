@@ -1,4 +1,5 @@
 import { ObjectType, Field, Int } from '@nestjs/graphql';
+import { BigIntScalar } from '../../scalars/bigint.scalar';
 
 /**
  * Account Output - GraphQL модель аккаунта
@@ -21,8 +22,8 @@ export class AccountOutput {
 	@Field({ nullable: true })
 	email?: string | null;
 
-	@Field(() => Int, { nullable: true })
-	phone?: string | null;
+	@Field(() => BigIntScalar, { nullable: true })
+	phone?: number | null;
 
 	@Field({ nullable: true })
 	active?: boolean;

@@ -58,9 +58,9 @@ export class CronService implements OnApplicationBootstrap {
 		await this.clientResponsibleMonthHistoryService.updateReports();
 	}
 	@CreateRequestContext()
-	onApplicationBootstrap() {
+	async onApplicationBootstrap() {
 		this.logger.debug('START');
-		this.updateReports();
+		await this.updateReports();
 		this.logger.debug('END');
 	}
 

@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { EntityManager, EntityRepository, FilterQuery } from '@mikro-orm/postgresql';
+import { EntityManager, EntityRepository, FilterQuery, raw } from '@mikro-orm/postgresql';
 import { ClientEntity } from '../../entity/client.entity';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { ClientResponsibleMonthHistoryEntity } from './client-responsible-month-history.entity';
@@ -10,6 +10,9 @@ import { RealizationEntity } from '../../realization/realization.entity';
 import { ClientResponsibleReportFields } from './client-responsible.type';
 import { ManagerService } from '../../user/manager.service';
 import { ClientHistoryEntity } from '../client-history.entity';
+import { CallEntity } from '../../call/call.entity';
+import { MeetingEntity } from '../meeting.entity';
+import { ClientInfoEntity } from '../client-info.entity';
 import {
 	ClientResponsibleReportResponseInterface,
 	UpdateClientResponsibleInterface,
@@ -145,6 +148,9 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 	 * @returns {Promise<void>}
 	 */
 	async updateReports() {
+		this.logger.log('Начало обновления отчетов по ответственным менеджерам');
+		// Очищаем кэш EntityManager для избежания проблем с обновлением связанных сущностей
+		await this.em.clear();
 		const now = new Date();
 		const period = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
 
@@ -185,7 +191,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 		);
 		// this.logger.debug(plans);
 		const data = await this.clientResponsibleReport();
-
+		await this.em.clear();
 		for await (const item of data) {
 			const plan = plans.find(i => i.user_id === item.userId);
 			const a = getCl(plan ? plan?.plan : 0);
@@ -198,42 +204,45 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			});
 
 			if (found) {
-				found.clientsNow = item.clientsNow;
+				// Основные поля (нужные)
 				found.clientsNew = item.clientsNew;
 				found.clientsFDM = item.clientsFDM;
-				found.clientsNewWithPotential = item.clientsNewWithPotential;
-				found.callsClientsNew = item.callsClientsNew;
 				found.callsClientsFDM = item.callsClientsFDM;
 				found.realizationClientsNew = item.realizationClientsNew;
 				found.realizationClientsNewSum = item.realizationClientsNewSum;
-				found.realizationClientsNowSum = item.realizationClientsNowSum;
-				found.potentialPositive = item.potentialPositive;
-				found.potentialNegative = item.potentialNegative;
-				found.potentialFDM = item.potentialFDM;
-				found.potentialNow = item.potentialNow;
-				found.potentialDiff = item.potentialDiff;
-				found.clientsNowUnfilled = item.clientsNow - item.clientsNowUnfilled;
-				found.potentialFill = item.potentialFill;
 				found.margin = item.margin;
 				found.meetings = item.meetings;
 
-				found.callsClientsFDMPlan = item.clientsFDM;
+				// Планы (нужные)
+				found.clientsNewPlan = a.clientsNewPlan;
+				found.callsClientsFDMPlan = item.clientsFDM; // План равен количеству клиентов на 1-е число
 				found.meetingsPlan = 5;
 				found.marginPlan = 40;
-				found.potentialFillPlan = 50;
-				found.clientsNewPlan = a.clientsNewPlan;
 				found.realizationClientsNewPlan = a.realizationClientsNewPlan;
-				found.potentialPositivePlan = a.potentialPositivePlan;
 				found.realizationClientsNewSumPlan = a.realizationClientsNewSumPlan;
-				found.clientsNowUnfilledPlan = item.clientsNow;
 				found.plan = plan ? plan?.plan : 0;
+
+				// Остальные поля (для обратной совместимости, но не используются)
+				found.clientsNow = item.clientsNow;
+				found.clientsNewWithPotential = item.clientsNewWithPotential ?? 0;
+				found.callsClientsNew = 0; // Не используется
+				found.realizationClientsNowSum = item.realizationClientsNowSum;
+				found.potentialPositive = item.potentialPositive ?? 0;
+				found.potentialNegative = item.potentialNegative ?? 0;
+				found.potentialFDM = item.potentialFDM ?? 0;
+				found.potentialNow = item.potentialNow ?? 0;
+				found.potentialDiff = 0; // Не используется
+				found.clientsNowUnfilled = item.clientsNowUnfilled ?? 0;
+				found.potentialFill = item.potentialFill ?? 0;
+				found.potentialPositivePlan = a.potentialPositivePlan;
+				found.clientsNowUnfilledPlan = item.clientsNow; // План = общее количество клиентов
 
 				this.em.persist(found);
 			}
 		}
 
 		await this.em.flush();
-		// this.logger.debug('END');
+		this.logger.log('Завершение обновления отчетов по ответственным менеджерам');
 	}
 
 	findOne() {
@@ -328,253 +337,333 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 
 	/**
 	 * Рассчитывает фактические показатели отчетов по ответственным менеджерам за текущий месяц.
-	 *
-	 * @description
-	 * Метод для каждого активного менеджера рассчитывает:
-	 *
-	 * БАЗОВАЯ СТАТИСТИКА:
-	 * - clientsNow: Все клиенты, за которых менеджер отвечает на момент расчета
-	 * - clientsNew: Клиенты, которые появились с начала месяца (есть в clientsNow, но не было в clientsFDM)
-	 * - clientsFDM: Клиенты, которые были на 1-е число месяца (из ClientResponsibleMonthHistoryEntity)
-	 * - clientsNewWithPotential: Новые клиенты с потенциалом > 0
-	 *
-	 * АКТИВНОСТЬ:
-	 * - callsClientsNew: Новые клиенты, которым были сделаны звонки за месяц
-	 * - callsClientsFDM: Клиенты на 1-е число, которым были сделаны звонки за месяц
-	 * - meetings: Встречи с текущими клиентами за месяц
-	 *
-	 * ПРОДАЖИ:
-	 * - realizationClientsNew: Количество уникальных клиентов из realizationClientsNewSum
-	 *   Включает: новые клиенты с продажами + старые клиенты с первыми продажами
-	 *   (старые клиенты - это те, у которых не было продаж с момента назначения менеджера до начала месяца)
-	 * - realizationClientsNewSum: Сумма продаж новым клиентам + первые продажи старым клиентам
-	 * - realizationClientsNowSum: Общая сумма всех продаж минус realizationClientsNewSum
-	 *
-	 * ПОТЕНЦИАЛ:
-	 * - potentialFDM: Сумма потенциалов клиентов на 1-е число месяца
-	 * - potentialNow: Сумма потенциалов текущих клиентов
-	 * - potentialDiff: Разница потенциалов (potentialNow - potentialFDM)
-	 * - potentialFill: Процент заполнения = (сумма всех продаж / potentialNow) * 100%
-	 *
-	 * КАЧЕСТВО:
-	 * - clientsNowUnfilled: Клиенты без info или с info.percent < 100
-	 *
-	 * ФИНАНСЫ:
-	 * - margin: Маржа = (сумма продаж / себестоимость) * 100 - 100
+	 * Оптимизированная версия на Query Builder с использованием агрегатных функций.
 	 *
 	 * @returns {Promise<ClientResponsibleReportFields[]>} Массив показателей по каждому менеджеру
 	 */
 	async clientResponsibleReport(): Promise<ClientResponsibleReportFields[]> {
-		const users = await this.em
-			.getRepository(UserEntity)
-			.find({ active: true }, { populate: ['departmentsHead'] });
 		const res: ClientResponsibleReportFields[] = [];
 		const now = new Date();
+		// Создаем дату начала месяца с временем для фильтрации по period (datetime поля)
 		const startDate = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
 
-		for await (const user of users) {
-			const clientsNow = await this.clientService.currentByUser(user);
-			const clientsNew = await this.clientService.newByUser(user);
-			const clientsFDM = await this.clientService.firstDayMonthByUser(user);
+		const startDateOnly = new Date(now.getFullYear(), now.getMonth(), 1, 12, 0, 0, 0);
 
-			// Получаем все продажи за текущий месяц
-			const realizationClientsNow = await this.em.getRepository(RealizationEntity).find(
-				{
-					contractor: {
-						clientContractors: { client: { $in: clientsNow } },
-					},
-					period: { $gte: startDate },
-				},
-				{ populate: ['realizationProducts'] },
+		const defaultBecameResponsibleDate = new Date(now.getFullYear(), now.getMonth() - 3, 1);
+		defaultBecameResponsibleDate.setHours(0, 0, 0, 0);
+
+		// Получаем только ID активных пользователей с lastName для логирования (исключаем фейковых)
+		const users = await this.em
+			.createQueryBuilder(UserEntity, 'u')
+			.select(['u.id', 'u.account', 'u.lastName'])
+			.where({ active: true, isFake: false })
+			.getResult();
+
+		for (const user of users) {
+			const userId = user.id;
+			this.logger.debug(`Обработка пользователя ID: ${userId}`);
+
+			// 1. Получаем ID клиентов для дальнейших запросов
+			const clientsNowIds = await this.em
+				.createQueryBuilder(ClientEntity, 'c')
+				.select('c.id')
+				.where({ responsible: userId })
+				.getResult();
+
+			// Получаем ID клиентов на 1-е число из таблицы истории
+			// Используем строковое сравнение даты для корректной работы с типом date в БД (без timezone)
+			const clientsFDMIdsRawQ = this.em
+				.createQueryBuilder(ClientResponsibleMonthHistoryEntity, 'h')
+				.select(raw('h.client_id'))
+				.where({
+					user: userId,
+					period: raw(`DATE '${startDateOnly.toISOString()}'`),
+				});
+
+			this.logger.log(clientsFDMIdsRawQ.getFormattedQuery());
+			const clientsFDMIdsRaw = await clientsFDMIdsRawQ.execute();
+
+			const clientsNowIdArray = clientsNowIds.map(c => c.id);
+			// Извлекаем client_id из результатов запроса (поле называется 'client')
+			const clientsFDMIdArray = (clientsFDMIdsRaw as any[])
+				.map((h: any) => Number(h.client))
+				.filter((id: number) => id > 0);
+
+			// Если нет клиентов, пропускаем
+			if (clientsNowIdArray.length === 0) {
+				continue;
+			}
+
+			// Базовые счетчики для отчетности
+			const clientsNowCount = clientsNowIdArray.length;
+			const clientsFDMCount = clientsFDMIdArray.length;
+
+			// Новые клиенты - те что есть в clientsNow, но НЕТ в clientsFDM (реально новые)
+			// Если истории нет (clientsFDMCount === 0), все текущие клиенты считаются новыми
+			const clientsNewIds = clientsNowIdArray.filter(id => !clientsFDMIdArray.includes(id));
+			const clientsNewCount = clientsNewIds.length;
+
+			// Логируем информацию по каждому менеджеру
+			const lastName = user.lastName || 'Без фамилии';
+			this.logger.log(
+				`Менеджер: ${lastName} (ID: ${userId}) | На 1-е число: ${clientsFDMCount} | Текущих: ${clientsNowCount} | Новых: ${clientsNewCount}`,
 			);
 
-			// Получаем продажи новым клиентам
-			const realizationClientsNew = await this.em.getRepository(RealizationEntity).find(
-				{
-					contractor: {
-						clientContractors: { client: { $in: clientsNew } },
-					},
-					period: { $gte: startDate },
-				},
-				{ populate: ['contractor.clientContractors'] },
-			);
+			// 3. Звонки клиентам на 1-е число (clientsCallFDM) - COUNT DISTINCT клиентов с звонками
+			// Считаем количество уникальных клиентов из clientsFDM, которым были сделаны звонки
+			const callsClientsFDMCount =
+				clientsFDMIdArray.length > 0
+					? await this.em
+							.createQueryBuilder(CallEntity, 'call')
+							.select(raw('COUNT(DISTINCT call.company_department_id) as count'))
+							.where({
+								user: userId,
+								dateCreate: { $gte: startDate },
+								client: { $in: clientsFDMIdArray },
+							})
+							.execute()
+							.then((r: any[]) => Number(r[0]?.count || 0))
+					: 0;
 
-			// Получаем продажи старым клиентам (clientsFDM)
-			const realizationClientsFDM = await this.em.getRepository(RealizationEntity).find(
-				{
-					contractor: {
-						clientContractors: { client: { $in: clientsFDM } },
-					},
-					period: { $gte: startDate },
-				},
-				{ populate: ['contractor.clientContractors'] },
-			);
+			// 4. Встречи - COUNT
+			const meetingsCount =
+				clientsNowIdArray.length > 0
+					? await this.em
+							.createQueryBuilder(MeetingEntity, 'm')
+							.count()
+							.where({
+								user: userId,
+								dateCreate: { $gte: startDate },
+								client: { $in: clientsNowIdArray },
+							})
+							.getCount()
+					: 0;
 
-			// Для старых клиентов проверяем первые продажи
-			const clientHistoryRepo = this.em.getRepository(ClientHistoryEntity);
-			const realizationClientsFDMFirstSales = [];
+			// 5. Продажи новым клиентам - SUM и COUNT DISTINCT через JOIN
+			let realizationClientsNewSum = 0;
+			let realizationClientsNewCount = 0;
 
-			for (const client of clientsFDM) {
-				// Находим когда менеджер стал ответственным за клиента (последняя запись)
-				const lastHistoryRecord = await clientHistoryRepo.findOne(
-					{
-						client: client.id,
-						responsible: user.id,
-					},
-					{
-						orderBy: { dateCreate: 'DESC' },
-						populate: ['client', 'responsible'],
-					},
-				);
+			if (clientsNewIds.length > 0) {
+				const newSalesResult = await this.em
+					.createQueryBuilder(RealizationEntity, 'r')
+					.select([
+						raw('COALESCE(SUM(r.debit), 0) as sum'),
+						raw('COUNT(DISTINCT cc.company_department_id) as clients_count'),
+					])
+					.join('r.contractor', 'contractor')
+					.join('contractor.clientContractors', 'cc')
+					.where({
+						'cc.client': { $in: clientsNewIds },
+						period: { $gte: startDate },
+					})
+					.execute();
 
-				let becameResponsibleDate: Date;
+				const result = newSalesResult[0] as any;
+				realizationClientsNewSum = Number(result?.sum || 0);
+				realizationClientsNewCount = Number(result?.clients_count || 0);
+			}
 
-				if (lastHistoryRecord) {
-					// Берем дату последней записи
-					becameResponsibleDate = lastHistoryRecord.dateCreate;
-				} else {
-					// Если истории нет - считаем 3 месяца назад
-					becameResponsibleDate = new Date(
-						now.getFullYear(),
-						now.getMonth() - 3,
-						1,
-						3,
-						0,
-						0,
-						0,
+			// 6. Первые продажи старым клиентам (clientsFDM) - через подзапрос
+			// Находим клиентов, у которых не было продаж с момента назначения до начала месяца
+			let realizationClientsFDMFirstSalesSum = 0;
+			let realizationClientsFDMFirstSalesCount = 0;
+
+			if (clientsFDMIdArray.length > 0) {
+				// Получаем даты назначения для каждого клиента из clientsFDM
+				const becameResponsibleDates = await this.em
+					.createQueryBuilder(ClientHistoryEntity, 'ch')
+					.select([
+						raw('ch.company_department_id as client_id'),
+						raw('MAX(ch.date_create) as maxDate'),
+					])
+					.where({
+						client: { $in: clientsFDMIdArray },
+						responsible: userId,
+					})
+					.groupBy(raw('ch.company_department_id'))
+					.execute();
+
+				// Создаем мапу: clientId -> дата назначения (или дефолтная)
+				const clientBecameDateMap = new Map<number, Date>();
+				for (const clientId of clientsFDMIdArray) {
+					const historyRecord = (becameResponsibleDates as any[]).find(
+						(hr: any) => Number(hr.client_id) === clientId,
+					);
+					clientBecameDateMap.set(
+						clientId,
+						historyRecord?.maxDate
+							? new Date(historyRecord.maxDate)
+							: defaultBecameResponsibleDate,
 					);
 				}
 
-				// Проверяем, были ли продажи с момента назначения до начала текущего месяца
-				const salesBeforeCurrentMonth = await this.em
-					.getRepository(RealizationEntity)
-					.find({
-						contractor: {
-							clientContractors: { client: client.id },
-						},
-						period: {
-							$gte: becameResponsibleDate,
-							$lt: startDate,
-						},
-					});
+				// Для каждого клиента проверяем, были ли продажи до начала месяца
+				// Используем подзапрос для оптимизации
+				const clientsWithFirstSales: number[] = [];
 
-				// Если продаж не было, засчитываем продажи текущего месяца
-				if (salesBeforeCurrentMonth.length === 0) {
-					const currentMonthSales = realizationClientsFDM.filter(r =>
-						r.contractor?.clientContractors
-							?.getItems()
-							?.some(cc => cc.client.id === client.id),
-					);
-					realizationClientsFDMFirstSales.push(...currentMonthSales);
-				}
-			}
+				for (const clientId of clientsFDMIdArray) {
+					const becameDate = clientBecameDateMap.get(clientId);
 
-			// Рассчитываем промежуточные суммы для избежания дублирования
-			const realizationClientsNewSum = realizationClientsNew.reduce(
-				(a, b) => (a = a + b.debit),
-				0,
-			);
-			const realizationClientsFDMFirstSalesSum = realizationClientsFDMFirstSales.reduce(
-				(a, b) => (a = a + b.debit),
-				0,
-			);
-			const totalRealizationSum = realizationClientsNow.reduce(
-				(a, b) => (a = a + b.debit),
-				0,
-			);
+					// Проверяем наличие продаж до начала месяца
+					const hasSalesBefore = await this.em
+						.createQueryBuilder(RealizationEntity, 'r')
+						.count()
+						.join('r.contractor', 'contractor')
+						.join('contractor.clientContractors', 'cc')
+						.where({
+							'cc.client': clientId,
+							period: {
+								$gte: becameDate,
+								$lt: startDate,
+							},
+						})
+						.getCount();
 
-			// Собираем уникальные клиенты из realizationClientsNewSum
-			// (новые клиенты с продажами + старые клиенты с первыми продажами)
-			const clientsFromNewSales = new Set<number>();
-
-			// Добавляем клиентов из продаж новым клиентам
-			for (const realization of realizationClientsNew) {
-				const clientContractors = realization.contractor?.clientContractors?.getItems();
-				if (clientContractors) {
-					for (const cc of clientContractors) {
-						if (cc.client?.id) {
-							clientsFromNewSales.add(cc.client.id);
-						}
+					if (hasSalesBefore === 0) {
+						clientsWithFirstSales.push(clientId);
 					}
 				}
-			}
 
-			// Добавляем клиентов из первых продаж старым клиентам
-			for (const realization of realizationClientsFDMFirstSales) {
-				const clientContractors = realization.contractor?.clientContractors?.getItems();
-				if (clientContractors) {
-					for (const cc of clientContractors) {
-						if (cc.client?.id) {
-							clientsFromNewSales.add(cc.client.id);
-						}
-					}
+				// Считаем сумму и количество первых продаж
+				if (clientsWithFirstSales.length > 0) {
+					const firstSalesResult = await this.em
+						.createQueryBuilder(RealizationEntity, 'r')
+						.select([
+							raw('COALESCE(SUM(r.debit), 0) as sum'),
+							raw('COUNT(DISTINCT cc.company_department_id) as clients_count'),
+						])
+						.join('r.contractor', 'contractor')
+						.join('contractor.clientContractors', 'cc')
+						.where({
+							'cc.client': { $in: clientsWithFirstSales },
+							period: { $gte: startDate },
+						})
+						.execute();
+
+					const firstResult = firstSalesResult[0] as any;
+					realizationClientsFDMFirstSalesSum = Number(firstResult?.sum || 0);
+					realizationClientsFDMFirstSalesCount = Number(firstResult?.clients_count || 0);
 				}
 			}
 
-			const realizationClientsNewCount = clientsFromNewSales.size;
+			// Итоговые показатели по новым клиентам (включая первые продажи старым)
+			const totalRealizationClientsNewSum =
+				realizationClientsNewSum + realizationClientsFDMFirstSalesSum;
+			const totalRealizationClientsNewCount =
+				realizationClientsNewCount + realizationClientsFDMFirstSalesCount;
 
-			const potentialFDM = clientsFDM.reduce((a, b) => (a = a + b.potential), 0);
-			const potentialNow = clientsNow.reduce((a, b) => (a = a + b.potential), 0);
+			// 7. Общая сумма всех продаж текущим клиентам
+			const totalRealizationSum =
+				clientsNowIdArray.length > 0
+					? await this.em
+							.createQueryBuilder(RealizationEntity, 'r')
+							.select(raw('COALESCE(SUM(r.debit), 0) as sum'))
+							.join('r.contractor', 'contractor')
+							.join('contractor.clientContractors', 'cc')
+							.where({
+								'cc.client': { $in: clientsNowIdArray },
+								period: { $gte: startDate },
+							})
+							.execute()
+							.then((r: any[]) => Number(r[0]?.sum || 0))
+					: 0;
 
-			const costSum =
-				realizationClientsNow.reduce(
-					(a, b) =>
-						(a = a + b.realizationProducts.reduce((c, d) => (c += +d.costSum), 0)),
-					0,
-				) ?? 0;
-			const realSum =
-				realizationClientsNow.reduce(
-					(a, b) => (a = a + b.realizationProducts.reduce((c, d) => (c += +d.sum), 0)),
-					0,
-				) ?? 0;
+			// 8. Margin - удержание наценки свыше 40%
+			// Считаем все продажи по автору (менеджеру), независимо от клиента
+			let margin = 0;
+			const marginResult = await this.em
+				.createQueryBuilder(RealizationEntity, 'r')
+				.select([
+					raw('COALESCE(SUM(CAST(rp.sum AS DECIMAL)), 0) as realSum'),
+					raw('COALESCE(SUM(CAST(rp.cost_sum AS DECIMAL)), 0) as costSum'),
+				])
+				.join('r.realizationProducts', 'rp')
+				.where({
+					author: userId, // Все продажи по автору (менеджеру)
+					period: { $gte: startDate },
+				})
+				.execute();
 
-			//if (user?.departmentsHead?.length === 0) {
+			const realSum = Number((marginResult[0] as any)?.realSum || 0);
+			const costSum = Number((marginResult[0] as any)?.costSum || 0);
+
+			if (realSum > 0 && costSum > 0) {
+				margin = Math.round((realSum / costSum) * 100 - 100);
+			}
+
+			// 9. Потенциалы - считаем только процент заполнения (potentialFill)
+			// Сумма потенциалов текущих клиентов (по ответственному менеджеру)
+			const potentialNow = await this.em
+				.createQueryBuilder(ClientEntity, 'c')
+				.select(raw('COALESCE(SUM(c.potential), 0) as sum'))
+				.where({ responsible: userId })
+				.execute()
+				.then((r: any[]) => Number(r[0]?.sum || 0));
+
+			// Сумма продаж по автору за месяц (author_id = userId, не по ответственному!)
+			// Это все продажи, где пользователь является автором, независимо от клиента
+			const salesByAuthorSum = await this.em
+				.createQueryBuilder(RealizationEntity, 'r')
+				.select(raw('COALESCE(SUM(r.debit), 0) as sum'))
+				.where({
+					author: userId,
+					period: { $gte: startDate },
+				})
+				.execute()
+				.then((r: any[]) => Number(r[0]?.sum || 0));
+
+			// Процент заполнения потенциала: (продажи автора за месяц / потенциал текущих клиентов) * 100
+			const potentialFill =
+				potentialNow > 0 ? Math.round((salesByAuthorSum / potentialNow) * 100) : 0;
+
+			// potentialFDM не нужен для расчета, но оставляем для обратной совместимости
+			const potentialFDM = await this.em
+				.createQueryBuilder(ClientResponsibleMonthHistoryEntity, 'h')
+				.select(raw('COALESCE(SUM(h.potential), 0) as sum'))
+				.where({ user: userId, period: startDate })
+				.execute()
+				.then((r: any[]) => Number(r[0]?.sum || 0));
+
+			// Заполнение карточек клиентов
+			// План = общее количество текущих клиентов (clientsNow)
+			// Факт = количество текущих клиентов с заполнением >= 90%
+			const clientsNowFilledCount =
+				clientsNowIdArray.length > 0
+					? await this.em
+							.createQueryBuilder(ClientInfoEntity, 'info')
+							.count()
+							.join('info.client', 'c')
+							.where({
+								'c.id': { $in: clientsNowIdArray }, // Только текущие клиенты
+								'info.percent': { $gte: 90 }, // Процент заполнения >= 90
+							})
+							.getCount()
+					: 0;
+
 			res.push({
-				userId: user.id,
-				userCustomerId: user.account?.id,
-				// userFullName: `${user.lastName} ${user.name}`,
-				clientsNow: clientsNow.length,
-				clientsNew: clientsNew.length,
-				clientsFDM: clientsFDM.length,
-				clientsNewWithPotential: clientsNew.filter(c => c.potential > 0).length,
-				meetings: (await this.clientService.meetingsByClients(clientsNow, user, startDate))
-					.length,
-				callsClientsNew: (
-					await this.clientService.clientsWithCalls(clientsNew, user, startDate)
-				).length,
-				callsClientsFDM: (
-					await this.clientService.clientsWithCalls(clientsFDM, user, startDate)
-				).length,
-				// Количество уникальных клиентов из realizationClientsNewSum
-				// (новые клиенты с продажами + старые клиенты с первыми продажами)
-				realizationClientsNew: realizationClientsNewCount,
-				// realizationClientsNewSum = продажи новым клиентам + первые продажи старым клиентам
-				realizationClientsNewSum:
-					realizationClientsNewSum + realizationClientsFDMFirstSalesSum,
-				// realizationClientsNowSum = общая сумма всех продаж - realizationClientsNewSum
-				realizationClientsNowSum:
-					totalRealizationSum -
-					(realizationClientsNewSum + realizationClientsFDMFirstSalesSum),
-				potentialPositive: 0,
-				potentialNegative: 0,
+				userId,
+				userCustomerId: user.account?.id || null,
+				clientsNow: clientsNowCount,
+				clientsNew: clientsNewCount,
+				clientsFDM: clientsFDMCount,
+				clientsNewWithPotential: 0, // Не используется, можно убрать
+				callsClientsNew: 0, // Не используется
+				callsClientsFDM: callsClientsFDMCount,
+				realizationClientsNew: totalRealizationClientsNewCount,
+				realizationClientsNewSum: totalRealizationClientsNewSum,
+				realizationClientsNowSum: totalRealizationSum - totalRealizationClientsNewSum,
+				potentialPositive: 0, // Не используется
+				potentialNegative: 0, // Не используется
 				potentialFDM,
 				potentialNow,
-				potentialDiff: potentialNow - potentialFDM,
-				clientsNowUnfilled:
-					clientsNow.filter(client => !client?.info || client?.info?.percent < 100)
-						.length ?? 0,
-				potentialFill:
-					potentialNow > 0
-						? Math.round(
-								(realizationClientsNow.reduce((a, b) => (a = a + b.debit), 0) /
-									potentialNow) *
-									100,
-							)
-						: 0,
-				margin: Math.round(realSum > 0 ? (realSum / costSum) * 100 - 100 : 0),
+				potentialDiff: 0, // Не используется
+				clientsNowUnfilled: clientsNowFilledCount, // Количество клиентов с заполнением >= 90%
+				potentialFill, // Процент заполнения: (продажи автора / потенциал текущих клиентов) * 100
+				margin,
+				meetings: meetingsCount,
 			});
-			//}
 		}
+
 		return res.filter(i => i.clientsNow > 0);
 	}
 }

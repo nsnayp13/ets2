@@ -311,12 +311,12 @@ export class ClientService {
 		return client;
 	}
 
-	async delete(id: ClientID): Promise<boolean> {
-		const client = await this.clientRepo.findOne(id);
-		if (!client) {
-			return false;
-		}
-		await this.em.removeAndFlush(client);
-		return true;
-	}
+	// async delete(id: ClientID): Promise<boolean> {
+	// 	const client = await this.clientRepo.findOne(id);
+	// 	if (!client) {
+	// 		return false;
+	// 	}
+	// 	await this.em.removeAndFlush(client);
+	// 	return true;
+	// }
 }

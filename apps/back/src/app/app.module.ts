@@ -117,6 +117,11 @@ import { HitOfferResolver, HitOfferOutputMapper } from './api/hit-offer';
 import { ItemResolver, ItemOutputMapper } from './api/item';
 import { CallResolver, CallOutputMapper } from './api/call';
 import { CallDataLoader } from './api/call/loaders/call.loader';
+import { AddressDataLoader } from './api/address/loaders/address.loader';
+import { AddressOutputMapper } from './api/address/mappers/address-output.mapper';
+import { ContactDataLoader } from './api/contact/loaders/contact.loader';
+import { ContactOutputMapper } from './api/contact/mappers/contact-output.mapper';
+import { ContactPhoneOutputMapper } from './api/contact/mappers/contact-phone-output.mapper';
 import {
 	OrderResolver,
 	OrderOutputMapper,
@@ -338,6 +343,11 @@ import {
 		OrderByAccountDataLoader,
 		OrderByCompanyDataLoader,
 		OrderByClientDataLoader,
+		AddressDataLoader,
+		AddressOutputMapper,
+		ContactDataLoader,
+		ContactOutputMapper,
+		ContactPhoneOutputMapper,
 	],
 })
 export class AppModule implements NestModule {

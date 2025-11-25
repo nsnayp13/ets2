@@ -43,6 +43,12 @@ import { TypeServiceOutput } from './model/type-service.output';
 import { TypeServiceOutputMapper } from './mappers/type-service-output.mapper';
 import { HitFilterInputClientCtx } from '../hit/model/hit-filter.input';
 import { HitSumDataLoader } from '../hit/loaders/hit-sum.loader';
+import { AddressOutput } from '../address/model/address.output';
+import { AddressDataLoader } from '../address/loaders/address.loader';
+import { AddressOutputMapper } from '../address/mappers/address-output.mapper';
+import { ContactOutput } from '../contact/model/contact.output';
+import { ContactDataLoader } from '../contact/loaders/contact.loader';
+import { ContactOutputMapper } from '../contact/mappers/contact-output.mapper';
 
 /**
  * Client Resolver - Резолвер для работы с клиентами
@@ -85,6 +91,10 @@ export class ClientResolver {
 		private readonly orderByClientLoader: OrderByClientDataLoader,
 		private readonly orderOutputMapper: OrderOutputMapper,
 		private readonly hitSumDataLoader: HitSumDataLoader,
+		private readonly addressDataLoader: AddressDataLoader,
+		private readonly addressOutputMapper: AddressOutputMapper,
+		private readonly contactDataLoader: ContactDataLoader,
+		private readonly contactOutputMapper: ContactOutputMapper,
 	) {}
 
 	/**
@@ -681,5 +691,35 @@ export class ClientResolver {
 	@ResolveField(() => Boolean)
 	async hasAccountEnabledAccess(@Parent() client: ClientOutput): Promise<boolean> {
 		return this.clientHasAccountEnabledDataLoader.hasAccountEnabled().load(client.id);
+	}
+
+	/**
+	 * Разрешение связи с адресом клиента
+	 *
+	 * @description ResolveField для получения связанного адреса клиента. Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (AddressOutput).
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<AddressOutput | null> - Связанный Output тип адреса или null
+	 */
+	@ResolveField(() => AddressOutput, { nullable: true })
+	async address(@Parent() client: ClientOutput): Promise<AddressOutput | null> {
+		const addressEntity = await this.addressDataLoader.addressByClient().load(client.id);
+		return addressEntity ? this.addressOutputMapper.entityToOutput(addressEntity) : null;
+	}
+
+	/**
+	 * Разрешение связи с контактом клиента (contact_person + contact_person_phones)
+	 *
+	 * @description ResolveField для получения связанного контакта клиента с телефонами. Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (ContactOutput с телефонами).
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<ContactOutput | null> - Связанный Output тип контакта с телефонами или null
+	 */
+	@ResolveField(() => ContactOutput, { nullable: true })
+	async contact(@Parent() client: ClientOutput): Promise<ContactOutput | null> {
+		const contactEntity = await this.contactDataLoader.contactByClient().load(client.id);
+		return contactEntity ? this.contactOutputMapper.entityToOutput(contactEntity) : null;
 	}
 }

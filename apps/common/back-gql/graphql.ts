@@ -92,6 +92,84 @@ export type AccountUpdateInput = {
   secondName?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type AddressOutput = {
+  __typename?: 'AddressOutput';
+  addressCustom?: Maybe<Scalars['String']['output']>;
+  addressString?: Maybe<Scalars['String']['output']>;
+  area?: Maybe<Scalars['String']['output']>;
+  areaFiasId?: Maybe<Scalars['String']['output']>;
+  areaKladrId?: Maybe<Scalars['String']['output']>;
+  areaType?: Maybe<Scalars['String']['output']>;
+  areaTypeFull?: Maybe<Scalars['String']['output']>;
+  areaWithType?: Maybe<Scalars['String']['output']>;
+  beltwayDistance?: Maybe<Scalars['String']['output']>;
+  beltwayHit?: Maybe<Scalars['String']['output']>;
+  block?: Maybe<Scalars['String']['output']>;
+  blockType?: Maybe<Scalars['String']['output']>;
+  blockTypeFull?: Maybe<Scalars['String']['output']>;
+  capitalMarker?: Maybe<Scalars['String']['output']>;
+  city?: Maybe<Scalars['String']['output']>;
+  cityArea?: Maybe<Scalars['String']['output']>;
+  cityDistrict?: Maybe<Scalars['String']['output']>;
+  cityDistrictFiasId?: Maybe<Scalars['String']['output']>;
+  cityDistrictKladrId?: Maybe<Scalars['String']['output']>;
+  cityDistrictType?: Maybe<Scalars['String']['output']>;
+  cityDistrictTypeFull?: Maybe<Scalars['String']['output']>;
+  cityDistrictWithType?: Maybe<Scalars['String']['output']>;
+  cityFiasId?: Maybe<Scalars['String']['output']>;
+  cityKladrId?: Maybe<Scalars['String']['output']>;
+  cityType?: Maybe<Scalars['String']['output']>;
+  cityTypeFull?: Maybe<Scalars['String']['output']>;
+  cityWithType?: Maybe<Scalars['String']['output']>;
+  country?: Maybe<Scalars['String']['output']>;
+  fiasId?: Maybe<Scalars['String']['output']>;
+  fiasLevel?: Maybe<Scalars['String']['output']>;
+  flat?: Maybe<Scalars['String']['output']>;
+  flatArea?: Maybe<Scalars['String']['output']>;
+  flatPrice?: Maybe<Scalars['String']['output']>;
+  flatType?: Maybe<Scalars['String']['output']>;
+  flatTypeFull?: Maybe<Scalars['String']['output']>;
+  geoLat?: Maybe<Scalars['String']['output']>;
+  geoLon?: Maybe<Scalars['String']['output']>;
+  historyValues?: Maybe<Scalars['String']['output']>;
+  house?: Maybe<Scalars['String']['output']>;
+  houseFiasId?: Maybe<Scalars['String']['output']>;
+  houseKladrId?: Maybe<Scalars['String']['output']>;
+  houseType?: Maybe<Scalars['String']['output']>;
+  houseTypeFull?: Maybe<Scalars['String']['output']>;
+  id: Scalars['String']['output'];
+  kladrId?: Maybe<Scalars['String']['output']>;
+  metro?: Maybe<Scalars['String']['output']>;
+  okato?: Maybe<Scalars['String']['output']>;
+  oktmo?: Maybe<Scalars['String']['output']>;
+  postalBox?: Maybe<Scalars['String']['output']>;
+  postalCode?: Maybe<Scalars['String']['output']>;
+  qcGeo?: Maybe<Scalars['String']['output']>;
+  region?: Maybe<Scalars['String']['output']>;
+  regionFiasId?: Maybe<Scalars['String']['output']>;
+  regionKladrId?: Maybe<Scalars['String']['output']>;
+  regionType?: Maybe<Scalars['String']['output']>;
+  regionTypeFull?: Maybe<Scalars['String']['output']>;
+  regionWithType?: Maybe<Scalars['String']['output']>;
+  settlement?: Maybe<Scalars['String']['output']>;
+  settlementFiasId?: Maybe<Scalars['String']['output']>;
+  settlementKladrId?: Maybe<Scalars['String']['output']>;
+  settlementType?: Maybe<Scalars['String']['output']>;
+  settlementTypeFull?: Maybe<Scalars['String']['output']>;
+  settlementWithType?: Maybe<Scalars['String']['output']>;
+  source?: Maybe<Scalars['String']['output']>;
+  squareMeterPrice?: Maybe<Scalars['String']['output']>;
+  street?: Maybe<Scalars['String']['output']>;
+  streetFiasId?: Maybe<Scalars['String']['output']>;
+  streetKladrId?: Maybe<Scalars['String']['output']>;
+  streetType?: Maybe<Scalars['String']['output']>;
+  streetTypeFull?: Maybe<Scalars['String']['output']>;
+  streetWithType?: Maybe<Scalars['String']['output']>;
+  taxOffice?: Maybe<Scalars['String']['output']>;
+  taxOfficeLegal?: Maybe<Scalars['String']['output']>;
+  timezone?: Maybe<Scalars['String']['output']>;
+};
+
 export type Alternative = {
   __typename?: 'Alternative';
   brand?: Maybe<Scalars['String']['output']>;
@@ -283,12 +361,14 @@ export type ClientOutput = {
   __typename?: 'ClientOutput';
   accountFirstDateCreate?: Maybe<Scalars['DateTime']['output']>;
   accounts?: Maybe<Array<AccountOutput>>;
+  address?: Maybe<AddressOutput>;
   callFirstDate?: Maybe<Scalars['DateTime']['output']>;
   calls?: Maybe<Array<CallOutput>>;
   clientStatDay?: Maybe<ClientStatDayOutput>;
   company?: Maybe<CompanyOutput>;
   companyHasRealization: Scalars['Boolean']['output'];
   companyId: Scalars['Int']['output'];
+  contact?: Maybe<ContactOutput>;
   contractors?: Maybe<Array<ContractorOutput>>;
   createdAt: Scalars['DateTime']['output'];
   department?: Maybe<DepartmentOutput>;
@@ -443,6 +523,23 @@ export type ComponentRightModel = {
   __typename?: 'ComponentRightModel';
   id: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
+};
+
+export type ContactOutput = {
+  __typename?: 'ContactOutput';
+  enabled: Scalars['Boolean']['output'];
+  id: Scalars['Int']['output'];
+  lastName?: Maybe<Scalars['String']['output']>;
+  name?: Maybe<Scalars['String']['output']>;
+  phones?: Maybe<Array<ContactPhoneOutput>>;
+  secondName?: Maybe<Scalars['String']['output']>;
+};
+
+export type ContactPhoneOutput = {
+  __typename?: 'ContactPhoneOutput';
+  ext?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  phoneNumber?: Maybe<Scalars['String']['output']>;
 };
 
 export type ContractorOutput = {

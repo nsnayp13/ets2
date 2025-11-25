@@ -78,6 +78,83 @@ input AccountUpdateInput {
   secondName: String
 }
 
+type AddressOutput {
+  addressCustom: String
+  addressString: String
+  area: String
+  areaFiasId: String
+  areaKladrId: String
+  areaType: String
+  areaTypeFull: String
+  areaWithType: String
+  beltwayDistance: String
+  beltwayHit: String
+  block: String
+  blockType: String
+  blockTypeFull: String
+  capitalMarker: String
+  city: String
+  cityArea: String
+  cityDistrict: String
+  cityDistrictFiasId: String
+  cityDistrictKladrId: String
+  cityDistrictType: String
+  cityDistrictTypeFull: String
+  cityDistrictWithType: String
+  cityFiasId: String
+  cityKladrId: String
+  cityType: String
+  cityTypeFull: String
+  cityWithType: String
+  country: String
+  fiasId: String
+  fiasLevel: String
+  flat: String
+  flatArea: String
+  flatPrice: String
+  flatType: String
+  flatTypeFull: String
+  geoLat: String
+  geoLon: String
+  historyValues: String
+  house: String
+  houseFiasId: String
+  houseKladrId: String
+  houseType: String
+  houseTypeFull: String
+  id: String!
+  kladrId: String
+  metro: String
+  okato: String
+  oktmo: String
+  postalBox: String
+  postalCode: String
+  qcGeo: String
+  region: String
+  regionFiasId: String
+  regionKladrId: String
+  regionType: String
+  regionTypeFull: String
+  regionWithType: String
+  settlement: String
+  settlementFiasId: String
+  settlementKladrId: String
+  settlementType: String
+  settlementTypeFull: String
+  settlementWithType: String
+  source: String
+  squareMeterPrice: String
+  street: String
+  streetFiasId: String
+  streetKladrId: String
+  streetType: String
+  streetTypeFull: String
+  streetWithType: String
+  taxOffice: String
+  taxOfficeLegal: String
+  timezone: String
+}
+
 type Alternative {
   brand: String
   groupId: Float
@@ -279,12 +356,14 @@ type ClientModel {
 type ClientOutput {
   accountFirstDateCreate: DateTime
   accounts(filter: AccountFilterInputClientCtx): [AccountOutput!]
+  address: AddressOutput
   callFirstDate: DateTime
   calls(filter: CallFilterInputClientCtx): [CallOutput!]
   clientStatDay(filter: ClientStatFilterInput!): ClientStatDayOutput
   company: CompanyOutput
   companyHasRealization: Boolean!
   companyId: Int!
+  contact: ContactOutput
   contractors: [ContractorOutput!]
   createdAt: DateTime!
   department: DepartmentOutput
@@ -412,6 +491,21 @@ type ComplexReplaceProducts {
 type ComponentRightModel {
   id: Int!
   name: String
+}
+
+type ContactOutput {
+  enabled: Boolean!
+  id: Int!
+  lastName: String
+  name: String
+  phones: [ContactPhoneOutput!]
+  secondName: String
+}
+
+type ContactPhoneOutput {
+  ext: String
+  id: Int!
+  phoneNumber: String
 }
 
 type ContractorOutput {

@@ -694,32 +694,32 @@ export class ClientResolver {
 	}
 
 	/**
-	 * Разрешение связи с адресом клиента
+	 * Разрешение связи с адресами клиента
 	 *
-	 * @description ResolveField для получения связанного адреса клиента. Parent всегда имеет тип основной модели Output (ClientOutput).
-	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (AddressOutput).
+	 * @description ResolveField для получения связанных адресов клиента. Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (AddressOutput[]).
 	 *
 	 * @param client - Parent объект типа ClientOutput (основная модель)
-	 * @returns Promise<AddressOutput | null> - Связанный Output тип адреса или null
+	 * @returns Promise<AddressOutput[]> - Массив связанных Output типов адресов
 	 */
-	@ResolveField(() => AddressOutput, { nullable: true })
-	async address(@Parent() client: ClientOutput): Promise<AddressOutput | null> {
-		const addressEntity = await this.addressDataLoader.addressByClient().load(client.id);
-		return addressEntity ? this.addressOutputMapper.entityToOutput(addressEntity) : null;
+	@ResolveField(() => [AddressOutput], { nullable: true })
+	async addresses(@Parent() client: ClientOutput): Promise<AddressOutput[]> {
+		const addressEntities = await this.addressDataLoader.addressesByClient().load(client.id);
+		return addressEntities.map(entity => this.addressOutputMapper.entityToOutput(entity));
 	}
 
 	/**
-	 * Разрешение связи с контактом клиента (contact_person + contact_person_phones)
+	 * Разрешение связи с контактами клиента (contact_person + contact_person_phones)
 	 *
-	 * @description ResolveField для получения связанного контакта клиента с телефонами. Parent всегда имеет тип основной модели Output (ClientOutput).
-	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (ContactOutput с телефонами).
+	 * @description ResolveField для получения связанных контактов клиента с телефонами. Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (ContactOutput[] с телефонами).
 	 *
 	 * @param client - Parent объект типа ClientOutput (основная модель)
-	 * @returns Promise<ContactOutput | null> - Связанный Output тип контакта с телефонами или null
+	 * @returns Promise<ContactOutput[]> - Массив связанных Output типов контактов с телефонами
 	 */
-	@ResolveField(() => ContactOutput, { nullable: true })
-	async contact(@Parent() client: ClientOutput): Promise<ContactOutput | null> {
-		const contactEntity = await this.contactDataLoader.contactByClient().load(client.id);
-		return contactEntity ? this.contactOutputMapper.entityToOutput(contactEntity) : null;
+	@ResolveField(() => [ContactOutput], { nullable: true })
+	async contacts(@Parent() client: ClientOutput): Promise<ContactOutput[]> {
+		const contactEntities = await this.contactDataLoader.contactsByClient().load(client.id);
+		return contactEntities.map(entity => this.contactOutputMapper.entityToOutput(entity));
 	}
 }

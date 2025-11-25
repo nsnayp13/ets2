@@ -12,11 +12,11 @@ import { EntityManager } from '@mikro-orm/postgresql';
  */
 @Injectable()
 export class ContactDataLoader {
-	private contactByClientLoader: DataLoader<number, ContactEntity | null>;
+	private contactsByClientLoader: DataLoader<number, ContactEntity[]>;
 
 	constructor(private em: EntityManager) {
-		// Загрузка контакта по clientId через ClientContactEntity
-		this.contactByClientLoader = new DataLoader<number, ContactEntity | null>(
+		// Загрузка контактов по clientId через ClientContactEntity
+		this.contactsByClientLoader = new DataLoader<number, ContactEntity[]>(
 			async (clientIds: readonly number[]) => {
 				if (!clientIds.length) return [];
 
@@ -30,28 +30,31 @@ export class ContactDataLoader {
 					await this.em.populate(clientContacts, ['client', 'contact', 'contact.phones']);
 				}
 
-				// Создаем Map: clientId -> ContactEntity
-				const contactMap = new Map<number, ContactEntity | null>();
+				// Создаем Map: clientId -> ContactEntity[]
+				const contactsMap = new Map<number, ContactEntity[]>();
 				for (const clientContact of clientContacts) {
 					const clientId = clientContact.client?.id;
 					const contact = clientContact.contact;
 					if (clientId && contact) {
-						contactMap.set(clientId, contact);
+						if (!contactsMap.has(clientId)) {
+							contactsMap.set(clientId, []);
+						}
+						contactsMap.get(clientId).push(contact);
 					}
 				}
 
 				// Возвращаем результаты в том же порядке, что и входные ключи
-				return clientIds.map(clientId => contactMap.get(clientId) || null);
+				return clientIds.map(clientId => contactsMap.get(clientId) || []);
 			},
 		);
 	}
 
 	/**
-	 * Получение DataLoader для контакта по clientId
+	 * Получение DataLoader для контактов по clientId
 	 *
-	 * @returns DataLoader для загрузки ContactEntity для каждого client
+	 * @returns DataLoader для загрузки ContactEntity[] для каждого client
 	 */
-	contactByClient() {
-		return this.contactByClientLoader;
+	contactsByClient() {
+		return this.contactsByClientLoader;
 	}
 }

@@ -12,11 +12,11 @@ import { EntityManager } from '@mikro-orm/postgresql';
  */
 @Injectable()
 export class AddressDataLoader {
-	private addressByClientLoader: DataLoader<number, AddressEntity | null>;
+	private addressesByClientLoader: DataLoader<number, AddressEntity[]>;
 
 	constructor(private em: EntityManager) {
-		// Загрузка адреса по clientId через ClientAddressEntity
-		this.addressByClientLoader = new DataLoader<number, AddressEntity | null>(
+		// Загрузка адресов по clientId через ClientAddressEntity
+		this.addressesByClientLoader = new DataLoader<number, AddressEntity[]>(
 			async (clientIds: readonly number[]) => {
 				if (!clientIds.length) return [];
 
@@ -30,28 +30,31 @@ export class AddressDataLoader {
 					await this.em.populate(clientAddresses, ['client', 'address']);
 				}
 
-				// Создаем Map: clientId -> AddressEntity
-				const addressMap = new Map<number, AddressEntity | null>();
+				// Создаем Map: clientId -> AddressEntity[]
+				const addressesMap = new Map<number, AddressEntity[]>();
 				for (const clientAddress of clientAddresses) {
 					const clientId = clientAddress.client?.id;
 					const address = clientAddress.address;
 					if (clientId && address) {
-						addressMap.set(clientId, address);
+						if (!addressesMap.has(clientId)) {
+							addressesMap.set(clientId, []);
+						}
+						addressesMap.get(clientId).push(address);
 					}
 				}
 
 				// Возвращаем результаты в том же порядке, что и входные ключи
-				return clientIds.map(clientId => addressMap.get(clientId) || null);
+				return clientIds.map(clientId => addressesMap.get(clientId) || []);
 			},
 		);
 	}
 
 	/**
-	 * Получение DataLoader для адреса по clientId
+	 * Получение DataLoader для адресов по clientId
 	 *
-	 * @returns DataLoader для загрузки AddressEntity для каждого client
+	 * @returns DataLoader для загрузки AddressEntity[] для каждого client
 	 */
-	addressByClient() {
-		return this.addressByClientLoader;
+	addressesByClient() {
+		return this.addressesByClientLoader;
 	}
 }

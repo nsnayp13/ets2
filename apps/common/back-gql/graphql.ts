@@ -363,14 +363,14 @@ export type ClientOutput = {
   __typename?: 'ClientOutput';
   accountFirstDateCreate?: Maybe<Scalars['DateTime']['output']>;
   accounts?: Maybe<Array<AccountOutput>>;
-  address?: Maybe<AddressOutput>;
+  addresses?: Maybe<Array<AddressOutput>>;
   callFirstDate?: Maybe<Scalars['DateTime']['output']>;
   calls?: Maybe<Array<CallOutput>>;
   clientStatDay?: Maybe<ClientStatDayOutput>;
   company?: Maybe<CompanyOutput>;
   companyHasRealization: Scalars['Boolean']['output'];
   companyId: Scalars['Int']['output'];
-  contact?: Maybe<ContactOutput>;
+  contacts?: Maybe<Array<ContactOutput>>;
   contractors?: Maybe<Array<ContractorOutput>>;
   createdAt: Scalars['DateTime']['output'];
   department?: Maybe<DepartmentOutput>;

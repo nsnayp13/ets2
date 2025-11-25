@@ -320,14 +320,35 @@ export class WinterraAIService {
 
 	/**
 	 * Формирует полный URL для аудиофайла
+	 * @param linkRecord - относительный путь к файлу записи
+	 * @param providerId - ID провайдера (3 для Asterisk, 5 для Megafon)
 	 */
-	buildAudioUrl(linkRecord: string): string {
+	buildAudioUrl(linkRecord: string, providerId?: number): string {
 		// Используем MEDIA_URL для медиа-файлов (по умолчанию https://siteapi.etsgroup.ru)
 		const baseUrl = this.coreConfig.mediaUrl.replace(/\/$/, '');
-		// linkRecord хранится как относительный путь от nas/, но в URL нужно от корня
-		const cleanPath = linkRecord.startsWith('/') ? linkRecord : `/${linkRecord}`;
+
+		let cleanPath = linkRecord.startsWith('/') ? linkRecord : `/${linkRecord}`;
+
+		// Для Asterisk (providerId = 3) преобразуем путь в формат call_records/...
+		if (providerId === 3) {
+			// Убираем префикс media/ если есть
+			cleanPath = cleanPath.replace(/^\/media\//, '/');
+			// Преобразуем callrecords в call_records (с подчеркиванием)
+			cleanPath = cleanPath.replace(/\/callrecords\//, '/call_records/');
+			// Если путь не начинается с call_records/, добавляем префикс
+			// (для старых форматов типа 2025/11/24/...)
+			if (!cleanPath.startsWith('/call_records/')) {
+				// Проверяем, начинается ли путь с года (4 цифры) - это старый формат
+				if (/^\/\d{4}\//.test(cleanPath)) {
+					cleanPath = `/call_records${cleanPath}`;
+				}
+			}
+		}
+
 		const fullUrl = `${baseUrl}${cleanPath}`;
-		this.logger.debug(`Building audio URL: ${linkRecord} -> ${fullUrl} (baseUrl: ${baseUrl})`);
+		this.logger.debug(
+			`Building audio URL: ${linkRecord} -> ${fullUrl} (baseUrl: ${baseUrl}, providerId: ${providerId})`,
+		);
 		return fullUrl;
 	}
 

@@ -464,7 +464,7 @@ export class CallService {
 			// Популируем связи для получения company и user
 			await this.em.populate(call, ['client', 'client.company', 'user']);
 
-			const audioUrl = this.winterraAIService.buildAudioUrl(call.linkRecord);
+			const audioUrl = this.winterraAIService.buildAudioUrl(call.linkRecord, call.providerId);
 			const webhookUrl = this.winterraAIService.getWebhookUrl();
 
 			this.logger.debug(`Отправка звонка ${call.id} в WinterraAI:`, {

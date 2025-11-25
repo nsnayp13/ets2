@@ -17,6 +17,9 @@ import {
 	ClientResponsibleReportResponseInterface,
 	UpdateClientResponsibleInterface,
 } from '../client.interface';
+import { RealizationService } from '../../realization/realization.service';
+import { PeriodService } from '../../utils/period.service';
+import { Period } from '@ets/types/ts';
 
 @Injectable()
 export class ClientResponsibleMonthHistoryService implements OnApplicationBootstrap {
@@ -30,6 +33,8 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 		private reportRepo: EntityRepository<ClientResponsibleReportEntity>,
 		private clientService: ClientService,
 		private managerService: ManagerService,
+		private realizationService: RealizationService,
+		private periodService: PeriodService,
 	) {}
 
 	async getData() {
@@ -344,8 +349,8 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 	async clientResponsibleReport(): Promise<ClientResponsibleReportFields[]> {
 		const res: ClientResponsibleReportFields[] = [];
 		const now = new Date();
-		// Создаем дату начала месяца с временем для фильтрации по period (datetime поля)
-		const startDate = new Date(now.getFullYear(), now.getMonth(), 1, 3, 0, 0, 0);
+		// Получаем даты текущего месяца через periodService
+		const [startDate, endDate] = this.periodService.toDate(Period.THIS_MONTH);
 
 		const startDateOnly = new Date(now.getFullYear(), now.getMonth(), 1, 12, 0, 0, 0);
 
@@ -426,18 +431,18 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 					: 0;
 
 			// 4. Встречи - COUNT
-			const meetingsCount =
-				clientsNowIdArray.length > 0
-					? await this.em
-							.createQueryBuilder(MeetingEntity, 'm')
-							.count()
-							.where({
-								user: userId,
-								dateCreate: { $gte: startDate },
-								client: { $in: clientsNowIdArray },
-							})
-							.getCount()
-					: 0;
+			// Встречи считаются по ответственному за клиента (client.responsible), а не по автору встречи
+			// Используется дата встречи (date), а не дата создания (dateCreate)
+			// Встречи не зависят от текущих клиентов или клиентов на 1-е число - независимый запрос
+			const meetingsCount = await this.em
+				.createQueryBuilder(MeetingEntity, 'm')
+				.join('m.client', 'client')
+				.count()
+				.where({
+					'client.responsible': userId,
+					date: { $gte: startDate, $lte: endDate },
+				})
+				.getCount();
 
 			// 5. Продажи новым клиентам - SUM и COUNT DISTINCT через JOIN
 			let realizationClientsNewSum = 0;
@@ -454,7 +459,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 					.join('contractor.clientContractors', 'cc')
 					.where({
 						'cc.client': { $in: clientsNewIds },
-						period: { $gte: startDate },
+						period: { $gte: startDate, $lte: endDate },
 					})
 					.execute();
 
@@ -536,7 +541,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 						.join('contractor.clientContractors', 'cc')
 						.where({
 							'cc.client': { $in: clientsWithFirstSales },
-							period: { $gte: startDate },
+							period: { $gte: startDate, $lte: endDate },
 						})
 						.execute();
 
@@ -562,33 +567,22 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 							.join('contractor.clientContractors', 'cc')
 							.where({
 								'cc.client': { $in: clientsNowIdArray },
-								period: { $gte: startDate },
+								period: { $gte: startDate, $lte: endDate },
 							})
 							.execute()
 							.then((r: any[]) => Number(r[0]?.sum || 0))
 					: 0;
 
 			// 8. Margin - удержание наценки свыше 40%
-			// Считаем все продажи по автору (менеджеру), независимо от клиента
+			// Считаем все продажи по автору (менеджеру) в текущем месяце, независимо от клиента
 			let margin = 0;
-			const marginResult = await this.em
-				.createQueryBuilder(RealizationEntity, 'r')
-				.select([
-					raw('COALESCE(SUM(CAST(rp.sum AS DECIMAL)), 0) as realSum'),
-					raw('COALESCE(SUM(CAST(rp.cost_sum AS DECIMAL)), 0) as costSum'),
-				])
-				.join('r.realizationProducts', 'rp')
-				.where({
-					author: userId, // Все продажи по автору (менеджеру)
-					period: { $gte: startDate },
-				})
-				.execute();
+			const summaryResult = await this.realizationService.summary({
+				authorIds: [userId],
+				period: [startDate, endDate],
+			});
 
-			const realSum = Number((marginResult[0] as any)?.realSum || 0);
-			const costSum = Number((marginResult[0] as any)?.costSum || 0);
-
-			if (realSum > 0 && costSum > 0) {
-				margin = Math.round((realSum / costSum) * 100 - 100);
+			if (summaryResult && summaryResult.length > 0) {
+				margin = summaryResult[0].margin || 0;
 			}
 
 			// 9. Потенциалы - считаем только процент заполнения (potentialFill)
@@ -607,7 +601,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				.select(raw('COALESCE(SUM(r.debit), 0) as sum'))
 				.where({
 					author: userId,
-					period: { $gte: startDate },
+					period: { $gte: startDate, $lte: endDate },
 				})
 				.execute()
 				.then((r: any[]) => Number(r[0]?.sum || 0));

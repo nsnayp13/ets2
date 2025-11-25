@@ -289,8 +289,11 @@ type ClientOutput {
   createdAt: DateTime!
   department: DepartmentOutput
   departmentId: Int!
+  hasAccountEnabledAccess: Boolean!
+  hasAccountEnabledApi: Boolean!
   hitsSum(filter: HitFilterInputClientCtx): Float!
   id: Int!
+  info: JSON
   infoFillPercent: Int
   isHasAccountEnabled: Boolean!
   meetingLastDateCreate: DateTime
@@ -299,6 +302,7 @@ type ClientOutput {
   potential: Int
   responsible: UserOutput
   responsibleId: Int!
+  typeService: [TypeServiceOutput!]
 }
 
 type ClientStatDayOutput {
@@ -374,6 +378,8 @@ type CompanyOutput {
   clients: [ClientOutput!]
   code1c: String
   dateCreate: DateTime
+  hasAccountEnabledAccess: Boolean!
+  hasAccountEnabledApi: Boolean!
   id: Int!
   name: String
 }
@@ -602,6 +608,11 @@ type ItemOutput {
   qty: Float
   statusId: Int
 }
+
+"""
+The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
+"""
+scalar JSON
 
 type Kit {
   brand: String
@@ -1363,6 +1374,12 @@ enum StockType {
   NO_ONE
   PRODUCT_IN_PARTNER
   PRODUCT_IN_STOCK
+}
+
+type TypeServiceOutput {
+  description: String
+  id: Int!
+  name: String
 }
 
 type UserBaseOutput {

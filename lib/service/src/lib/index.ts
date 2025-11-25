@@ -51,6 +51,8 @@ export * from './utils/price-calculation.utils';
 // Client module
 // export * from './client/client.controller';
 export * from './client/client-info.entity';
+export * from './client/type-service.entity';
+export * from './client/client-type-service.entity';
 export * from './client/client.service';
 export * from './client/meeting.entity';
 export * from './client/stat/client-stat.service';

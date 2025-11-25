@@ -1,4 +1,5 @@
 import { Query, Resolver, Args, ResolveField, Parent } from '@nestjs/graphql';
+import { GraphQLJSON } from 'graphql-type-json';
 import { ClientRepository, UserEntity, DepartmentEntity, CompanyEntity } from '@ets/service';
 import { ClientOutput } from './model/client.output';
 import { OrderOutput } from '../order/model/order.output';
@@ -36,6 +37,10 @@ import { ClientInfoDataLoader } from './loaders/client-info.loader';
 import { ClientCompanyHasRealizationDataLoader } from './loaders/client-company-has-realization.loader';
 import { ClientMeetingLastDateDataLoader } from './loaders/client-meeting-last-date.loader';
 import { ClientHasAccountEnabledDataLoader } from './loaders/client-has-account-enabled.loader';
+import { ClientHasAccountEnabledApiDataLoader } from './loaders/client-has-account-enabled-api.loader';
+import { ClientTypeServiceDataLoader } from './loaders/client-type-service.loader';
+import { TypeServiceOutput } from './model/type-service.output';
+import { TypeServiceOutputMapper } from './mappers/type-service-output.mapper';
 import { HitFilterInputClientCtx } from '../hit/model/hit-filter.input';
 import { HitSumDataLoader } from '../hit/loaders/hit-sum.loader';
 
@@ -71,6 +76,9 @@ export class ClientResolver {
 		private readonly clientInfoDataLoader: ClientInfoDataLoader,
 		private readonly clientCompanyHasRealizationDataLoader: ClientCompanyHasRealizationDataLoader,
 		private readonly clientHasAccountEnabledDataLoader: ClientHasAccountEnabledDataLoader,
+		private readonly clientHasAccountEnabledApiDataLoader: ClientHasAccountEnabledApiDataLoader,
+		private readonly clientTypeServiceDataLoader: ClientTypeServiceDataLoader,
+		private readonly typeServiceOutputMapper: TypeServiceOutputMapper,
 		private readonly clientMeetingLastDateDataLoader: ClientMeetingLastDateDataLoader,
 		private readonly callDataLoader: CallDataLoader,
 		private readonly callOutputMapper: CallOutputMapper,
@@ -624,5 +632,54 @@ export class ClientResolver {
 		filter?: HitFilterInputClientCtx,
 	): Promise<number> {
 		return this.hitSumDataLoader.sumByClient().load({ clientId: client.id, filter });
+	}
+
+	/**
+	 * Разрешение поля typeService - типы сервисов клиента
+	 */
+	@ResolveField(() => [TypeServiceOutput], { nullable: true })
+	async typeService(@Parent() client: ClientOutput): Promise<TypeServiceOutput[]> {
+		const typeServiceEntities = await this.clientTypeServiceDataLoader
+			.typeServicesByClient()
+			.load(client.id);
+		return typeServiceEntities.map(entity =>
+			this.typeServiceOutputMapper.entityToOutput(entity),
+		);
+	}
+
+	/**
+	 * Разрешение поля info - JSON информация о клиенте
+	 */
+	@ResolveField(() => GraphQLJSON, { nullable: true })
+	async info(@Parent() client: ClientOutput): Promise<unknown | null> {
+		const clientInfo = await this.clientInfoDataLoader.infoByClient().load(client.id);
+		if (!clientInfo || !clientInfo.info) {
+			return null;
+		}
+		// Если info уже объект, возвращаем как есть, иначе парсим JSON строку
+		if (typeof clientInfo.info === 'string') {
+			try {
+				return JSON.parse(clientInfo.info);
+			} catch {
+				return clientInfo.info;
+			}
+		}
+		return clientInfo.info;
+	}
+
+	/**
+	 * Разрешение поля hasAccountEnabledApi - есть ли аккаунт с включенным API
+	 */
+	@ResolveField(() => Boolean)
+	async hasAccountEnabledApi(@Parent() client: ClientOutput): Promise<boolean> {
+		return this.clientHasAccountEnabledApiDataLoader.hasAccountEnabledApi().load(client.id);
+	}
+
+	/**
+	 * Разрешение поля hasAccountEnabledAccess - есть ли активный аккаунт
+	 */
+	@ResolveField(() => Boolean)
+	async hasAccountEnabledAccess(@Parent() client: ClientOutput): Promise<boolean> {
+		return this.clientHasAccountEnabledDataLoader.hasAccountEnabled().load(client.id);
 	}
 }

@@ -11,6 +11,7 @@ import { CacheModule } from '@nestjs/cache-manager';
 import { HttpModule } from '@nestjs/axios';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import { GraphQLJSON } from 'graphql-type-json';
 import { join } from 'path';
 import { RealizationResolver } from './api/realization/realization.resolver';
 import { DepartmentResolver } from './api/department/department.resolver';
@@ -76,6 +77,11 @@ import { ClientInfoDataLoader } from './api/client/loaders/client-info.loader';
 import { ClientCompanyHasRealizationDataLoader } from './api/client/loaders/client-company-has-realization.loader';
 import { ClientMeetingLastDateDataLoader } from './api/client/loaders/client-meeting-last-date.loader';
 import { ClientHasAccountEnabledDataLoader } from './api/client/loaders/client-has-account-enabled.loader';
+import { ClientHasAccountEnabledApiDataLoader } from './api/client/loaders/client-has-account-enabled-api.loader';
+import { ClientTypeServiceDataLoader } from './api/client/loaders/client-type-service.loader';
+import { TypeServiceOutputMapper } from './api/client/mappers/type-service-output.mapper';
+import { CompanyHasAccountEnabledApiDataLoader } from './api/company/loaders/company-has-account-enabled-api.loader';
+import { CompanyHasAccountEnabledAccessDataLoader } from './api/company/loaders/company-has-account-enabled-access.loader';
 import { CompanyDataLoader } from './api/company/loaders/company.loader';
 import { AccountDataLoader } from './api/accounts/loaders/account.loader';
 import { ContractorDataLoader } from './api/contractor/loaders/contractor.loader';
@@ -157,6 +163,7 @@ import {
 				autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
 				sortSchema: true,
 				path: '/api/graphql',
+				resolvers: { JSON: GraphQLJSON },
 				context: ({ req, res }) => {
 					return {
 						req,
@@ -285,6 +292,11 @@ import {
 		ClientCompanyHasRealizationDataLoader,
 		ClientMeetingLastDateDataLoader,
 		ClientHasAccountEnabledDataLoader,
+		ClientHasAccountEnabledApiDataLoader,
+		ClientTypeServiceDataLoader,
+		TypeServiceOutputMapper,
+		CompanyHasAccountEnabledApiDataLoader,
+		CompanyHasAccountEnabledAccessDataLoader,
 		CompanyDataLoader,
 		AccountDataLoader,
 		CallDataLoader,

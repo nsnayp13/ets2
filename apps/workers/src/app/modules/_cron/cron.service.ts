@@ -5,7 +5,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { BULL_QUEUES, BITRIX_JOBS, CoreConfig, Environments } from '@ets/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { ClientResponsibleMonthHistoryService, UserEntity } from '@ets/service';
+import { ClientResponsibleMonthHistoryService } from '@ets/service';
 
 @Injectable()
 export class CronService implements OnApplicationBootstrap {
@@ -70,37 +70,17 @@ export class CronService implements OnApplicationBootstrap {
 		try {
 			this.logger.log('Starting Bitrix24 user sync...');
 
-			// Получаем пользователей без bitrixId
-			const usersWithoutBitrixId = await this.em.getRepository(UserEntity).find({
-				bitrixId: null,
-				email: { $ne: null },
-			});
-
-			this.logger.log(`Found ${usersWithoutBitrixId.length} users without bitrixId`);
-
-			if (usersWithoutBitrixId.length === 0) {
-				this.logger.log('No users to sync');
-				return;
-			}
-
-			// Добавляем задачи для синхронизации каждого пользователя
-			for (const user of usersWithoutBitrixId) {
-				await this.bitrixQueue.add(
-					BITRIX_JOBS.SYNC_USER_BY_EMAIL,
-					{
-						userId: user.id,
-						email: user.email,
-					},
-					{
-						removeOnComplete: { count: 100 },
-						removeOnFail: { count: 50 },
-					},
-				);
-			}
-
-			this.logger.log(
-				`Successfully added ${usersWithoutBitrixId.length} sync tasks to queue`,
+			// Добавляем одну задачу для синхронизации всех пользователей
+			await this.bitrixQueue.add(
+				BITRIX_JOBS.SYNC_USERS,
+				{},
+				{
+					removeOnComplete: { count: 100 },
+					removeOnFail: { count: 50 },
+				},
 			);
+
+			this.logger.log('Successfully added sync users task to queue');
 		} catch (error) {
 			this.logger.error('Error in syncBitrixUsers:', error);
 		}

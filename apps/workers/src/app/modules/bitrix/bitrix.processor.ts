@@ -26,8 +26,8 @@ export class BitrixProcessor extends WorkerHost {
 		this.logger.debug(`Processing Bitrix24 job: ${job.name}`);
 
 		switch (job.name) {
-			case BITRIX_JOBS.SYNC_USER_BY_EMAIL:
-				return await this.syncUserByEmail(job.data);
+			case BITRIX_JOBS.SYNC_USERS:
+				return await this.syncUsers(job.data);
 			case BITRIX_JOBS.WEBHOOK_EVENT:
 				return await this.handleWebhookEvent(job.data);
 			case BITRIX_JOBS.CREATE_LEAD_FROM_REGISTRATION:
@@ -43,40 +43,70 @@ export class BitrixProcessor extends WorkerHost {
 	}
 
 	/**
-	 * Синхронизирует конкретного пользователя по email с Bitrix24
+	 * Синхронизирует всех пользователей без bitrixId с Bitrix24
 	 */
 	@CreateRequestContext()
-	private async syncUserByEmail(data: { userId: number; email: string }): Promise<void> {
-		const { userId, email } = data;
-
+	private async syncUsers(_data: any): Promise<void> {
 		try {
-			this.logger.log(`Syncing user ${userId} with email ${email}`);
+			this.logger.log('Starting Bitrix24 users sync...');
 
-			const user = await this.em.getRepository(UserEntity).findOne({ id: userId });
-			if (!user) {
-				this.logger.warn(`User ${userId} not found in local database`);
+			// Получаем всех пользователей без bitrixId
+			const usersWithoutBitrixId = await this.em.getRepository(UserEntity).find({
+				bitrixId: null,
+				email: { $ne: null },
+			});
+
+			this.logger.log(`Found ${usersWithoutBitrixId.length} users without bitrixId`);
+
+			if (usersWithoutBitrixId.length === 0) {
+				this.logger.log('No users to sync');
 				return;
 			}
 
-			if (user.bitrixId) {
-				this.logger.debug(`User ${userId} already has bitrixId ${user.bitrixId}, skipping`);
-				return;
-			}
+			let syncedCount = 0;
+			let skippedCount = 0;
+			let errorCount = 0;
 
-			const bitrixUser = await this.bitrixService.getUserByEmail(email);
-			if (!bitrixUser) {
-				this.logger.log(`User with email ${email} not found in Bitrix24`);
-				return;
-			}
+			// Синхронизируем каждого пользователя
+			for (const user of usersWithoutBitrixId) {
+				try {
+					if (user.bitrixId) {
+						this.logger.debug(
+							`User ${user.id} already has bitrixId ${user.bitrixId}, skipping`,
+						);
+						skippedCount++;
+						continue;
+					}
 
-			user.bitrixId = Number(bitrixUser.id);
-			await this.em.persistAndFlush(user);
+					const bitrixUser = await this.bitrixService.getUserByEmail(user.email);
+					if (!bitrixUser) {
+						this.logger.log(`User with email ${user.email} not found in Bitrix24`);
+						skippedCount++;
+						continue;
+					}
+
+					user.bitrixId = Number(bitrixUser.id);
+					await this.em.persistAndFlush(user);
+
+					this.logger.log(
+						`Successfully synced user ${user.id} (email: ${user.email}) with Bitrix24 ID ${bitrixUser.id}`,
+					);
+					syncedCount++;
+				} catch (error) {
+					this.logger.error(
+						`Error syncing user ${user.id} by email ${user.email}:`,
+						error,
+					);
+					errorCount++;
+					// Продолжаем обработку остальных пользователей даже при ошибке
+				}
+			}
 
 			this.logger.log(
-				`Successfully synced user ${user.id} (email: ${email}) with Bitrix24 ID ${bitrixUser.id}`,
+				`Bitrix24 users sync completed. Synced: ${syncedCount}, Skipped: ${skippedCount}, Errors: ${errorCount}`,
 			);
 		} catch (error) {
-			this.logger.error(`Error syncing user by email ${email}:`, error);
+			this.logger.error('Error in syncUsers:', error);
 			throw error;
 		}
 	}

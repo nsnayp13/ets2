@@ -1533,6 +1533,7 @@ type UserOutput {
   account: AccountOutput
   accountId: Int
   active: Boolean
+  bitrixId: Int
   department: DepartmentOutput
   departmentId: Int
   email: String
@@ -1549,6 +1550,7 @@ type UserOutput {
   section: SectionOutput
   sectionId: Int
   shortName: String
+  showInContacts: Boolean
   showInListManager: Boolean
   showInMonitor: Boolean
   userExts: [UserExtOutput!]

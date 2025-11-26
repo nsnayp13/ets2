@@ -52,6 +52,12 @@ export class UserOutput {
 	@Field({ nullable: true })
 	position?: string;
 
+	@Field({ nullable: true })
+	showInContacts?: boolean;
+
+	@Field(() => Int, { nullable: true })
+	bitrixId?: number | null;
+
 	@Field(() => UserBaseOutput, { nullable: true })
 	headUser?: UserBaseOutput;
 }

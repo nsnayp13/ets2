@@ -1895,6 +1895,7 @@ export type UserOutput = {
   account?: Maybe<AccountOutput>;
   accountId?: Maybe<Scalars['Int']['output']>;
   active?: Maybe<Scalars['Boolean']['output']>;
+  bitrixId?: Maybe<Scalars['Int']['output']>;
   department?: Maybe<DepartmentOutput>;
   departmentId?: Maybe<Scalars['Int']['output']>;
   email?: Maybe<Scalars['String']['output']>;
@@ -1911,6 +1912,7 @@ export type UserOutput = {
   section?: Maybe<SectionOutput>;
   sectionId?: Maybe<Scalars['Int']['output']>;
   shortName?: Maybe<Scalars['String']['output']>;
+  showInContacts?: Maybe<Scalars['Boolean']['output']>;
   showInListManager?: Maybe<Scalars['Boolean']['output']>;
   showInMonitor?: Maybe<Scalars['Boolean']['output']>;
   userExts?: Maybe<Array<UserExtOutput>>;

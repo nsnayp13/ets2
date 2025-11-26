@@ -1,18 +1,23 @@
-import { ChangeDetectionStrategy, Component, OnInit, ViewChild, inject } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	OnInit,
+	TemplateRef,
+	ViewChild,
+	inject,
+	ApplicationRef,
+} from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
-import { Table } from 'primeng/table';
 
 import { AsyncPipe, NgIf } from '@angular/common';
 import { gql } from 'apollo-angular';
 import { Apollo } from 'apollo-angular';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
 import { UserFormComponent } from '../../../shared/components/user-form-new/user-form.component';
-import { TableModule } from 'primeng/table';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { TooltipModule } from 'primeng/tooltip';
-import { RippleModule } from 'primeng/ripple';
-import { HASURA_APOLLO_CLIENT } from '../../../app.config';
+import { DxDataGridExtendedComponent } from '../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
+import { UserOutput } from '@common/back-gql/graphql';
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
 
 // GraphQL запрос через UserResolver
 const GET_USERS = gql`
@@ -22,93 +27,57 @@ const GET_USERS = gql`
 			name
 			secondName
 			lastName
+			fullName
 			active
 			email
 			phoneWork
 			departmentId
+			sectionId
+			accountId
 			showInListManager
 			showInMonitor
+			showInContacts
+			isFake
+			position
+			bitrixId
+			shortName
 			department {
 				id
 				title
+			}
+			userExts {
+				id
+				ext
+				providerId
+				provider {
+					id
+					name
+				}
 			}
 		}
 	}
 `;
 
-// GraphQL запрос для получения user_exts через Hasura (отдельно)
-const GET_USER_EXTS = gql`
-	query GetUserExts {
-		mngr_user_ext {
-			id
-			ext
-			provider_id
-			user_id
-		}
-	}
-`;
-
-// Интерфейс для данных пользователя из UserResolver
-interface User {
-	id: number;
-	name?: string;
-	secondName?: string;
-	lastName?: string;
-	active?: boolean;
-	email?: string;
-	phoneWork?: string;
-	departmentId?: number;
-	partnerId?: number;
-	showInListManager?: boolean;
-	showInMonitor?: boolean;
-	partner?: {
-		id: number;
-		title: string;
-	};
-}
-
-// Интерфейс для user_exts
-interface UserExt {
-	id: number;
-	ext: string;
-	provider_id: number;
-	user_id: number;
-}
-
-// Расширенный интерфейс для таблицы
-interface UserWithExts extends User {
-	user_exts: UserExt[];
-}
-
 @Component({
 	selector: 'ets-user-layout',
-	imports: [
-		AsyncPipe,
-		NgIf,
-		TableModule,
-		ButtonModule,
-		InputTextModule,
-		TooltipModule,
-		RippleModule,
-	],
+	imports: [AsyncPipe, NgIf, DxDataGridExtendedComponent],
 	templateUrl: './user-layout.component.html',
 	styleUrl: './user-layout.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
 export class UserLayoutComponent implements OnInit {
-	@ViewChild('dt') table!: Table;
+	@ViewChild('idTpl', { static: true }) idTpl!: TemplateRef<Any>;
+	@ViewChild('openTpl', { static: true }) openTpl!: TemplateRef<Any>;
+	@ViewChild('statusTpl', { static: true }) statusTpl!: TemplateRef<Any>;
 
-	// Данные пользователей из UserResolver + Hasura (user_exts)
-	public hasuraData$ = new BehaviorSubject<UserWithExts[]>([]);
+	// Данные пользователей из UserResolver
+	public userData$ = new BehaviorSubject<UserOutput[]>([]);
 	public loading = new BehaviorSubject<boolean>(false);
-
-	// Для поиска
-	public globalFilterValue = '';
 
 	private apollo = inject(Apollo);
 	private popupDynamicLayoutService = inject(PopupDynamicLayoutService);
-	private hasuraClient = inject(HASURA_APOLLO_CLIENT);
+	private app = inject(ApplicationRef);
 
 	/**
 	 * Открывает форму для создания нового пользователя
@@ -145,112 +114,223 @@ export class UserLayoutComponent implements OnInit {
 	}
 
 	ngOnInit() {
-		this.loadHasuraData();
+		this.loadUserData();
 	}
 
 	/**
-	 * Загрузка данных пользователей из UserResolver и user_exts из Hasura
+	 * Загрузка данных пользователей из UserResolver через Apollo
 	 */
-	private async loadHasuraData(): Promise<void> {
+	private loadUserData(): Promise<void> {
 		this.loading.next(true);
 
-		try {
-			// Загружаем пользователей через UserResolver (используем обычный Apollo для backend)
-			const usersResult = await this.apollo.client.query<{ users: User[] }>({
+		return this.apollo
+			.query<{ users: UserOutput[] }>({
 				query: GET_USERS,
 				fetchPolicy: 'network-only',
+			})
+			.toPromise()
+			.then(result => {
+				const data = result?.data?.users || [];
+				this.userData$.next(data);
+				this.loading.next(false);
+			})
+			.catch(_error => {
+				this.loading.next(false);
 			});
-
-			// Загружаем user_exts через Hasura (используем hasuraClient)
-			const extsResult = await this.hasuraClient.query<{ mngr_user_ext: UserExt[] }>({
-				query: GET_USER_EXTS,
-				fetchPolicy: 'network-only',
-			});
-
-			const users = usersResult.data?.users || [];
-			const exts = extsResult.data?.mngr_user_ext || [];
-
-			// Объединяем данные: добавляем user_exts к каждому пользователю
-			const usersWithExts: UserWithExts[] = users.map(user => ({
-				...user,
-				user_exts: exts.filter(ext => ext.user_id === user.id),
-			}));
-
-			this.hasuraData$.next(usersWithExts);
-			this.loading.next(false);
-			// eslint-disable-next-line unused-imports/no-unused-vars
-		} catch (_error) {
-			this.loading.next(false);
-		}
 	}
 
 	/**
-	 * Глобальный поиск по таблице
+	 * Форматирование добавочных номеров с провайдером
+	 * Формат: "Название провайдера номер"
 	 */
-	onGlobalFilter(event: Event): void {
-		const target = event.target as HTMLInputElement;
-		this.globalFilterValue = target.value;
-		this.table.filterGlobal(this.globalFilterValue, 'contains');
-	}
-
-	/**
-	 * Форматирование добавочных номеров через запятую
-	 */
-	formatExts(userExts: Array<{ ext: string }>): string {
+	formatExts(
+		userExts?: Array<{ ext: string | null; provider?: { name?: string | null } | null }>,
+	): string {
 		if (!userExts || userExts.length === 0) return '-';
-		return userExts.map(ext => ext.ext).join(', ');
+
+		const formatted = userExts
+			.filter(ext => ext.ext) // Фильтруем только те, у которых есть номер
+			.map(ext => {
+				const providerName = ext.provider?.name || 'Неизвестно';
+				const extNumber = ext.ext || '';
+				return `${providerName} ${extNumber}`;
+			})
+			.join(', ');
+
+		return formatted || '-';
 	}
 
 	/**
 	 * Получение CSS класса для статуса активности
 	 */
-	getActiveClass(active: boolean): string {
+	getActiveClass(active?: boolean): string {
 		return active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
 	}
 
 	/**
 	 * Получение текста статуса активности
 	 */
-	getActiveText(active: boolean): string {
-		return active ? 'Активен' : 'Неактивен';
+	getActiveText(active?: boolean): string {
+		return active ? 'Да' : 'Нет';
 	}
 
 	/**
-	 * Полное имя пользователя
+	 * Настройка DevExtreme таблицы
 	 */
-	getFullName(user: UserWithExts): string {
-		const parts = [user.lastName, user.name, user.secondName].filter(Boolean);
-		return parts.join(' ') || '-';
-	}
+	dgInstance(event: Any) {
+		setTimeout(() => {
+			event.detail.component.option({
+				summary: {
+					totalItems: [
+						{
+							column: 'id',
+							summaryType: 'count',
+							displayFormat: '{0}',
+							valueFormat: '#,###',
+						},
+					],
+				},
+				sorting: {
+					mode: 'multiple',
+				},
+				columns: [
+					{
+						caption: 'ID',
+						dataType: 'number',
+						dataField: 'id',
+						cellTpl: this.idTpl,
+						sortOrder: 'desc',
+					},
+					{
+						caption: 'Открыть',
+						dataType: 'string',
+						dataField: 'id',
+						cellTpl: this.openTpl,
+					},
+					{
+						caption: 'ФИО',
+						dataType: 'string',
+						dataField: 'fullName',
+					},
+					{
+						caption: 'Добавочные номера',
+						dataType: 'string',
+						dataField: 'userExts',
+						customizeText: (cellInfo: Any) => {
+							return this.formatExts(cellInfo.value);
+						},
+					},
+					{
+						caption: 'Email',
+						dataType: 'string',
+						dataField: 'email',
+					},
+					{
+						caption: 'Рабочий телефон',
+						dataType: 'string',
+						dataField: 'phoneWork',
+					},
+					{
+						caption: 'Отдел',
+						dataType: 'string',
+						dataField: 'department.title',
+					},
+					{
+						caption: 'Отдел ID',
+						dataType: 'number',
+						dataField: 'departmentId',
+					},
+					{
+						caption: 'Секция ID',
+						dataType: 'number',
+						dataField: 'sectionId',
+					},
+					{
+						caption: 'Аккаунт ID',
+						dataType: 'number',
+						dataField: 'accountId',
+					},
+					{
+						caption: 'Имя',
+						dataType: 'string',
+						dataField: 'name',
+					},
+					{
+						caption: 'Отчество',
+						dataType: 'string',
+						dataField: 'secondName',
+					},
+					{
+						caption: 'Фамилия',
+						dataType: 'string',
+						dataField: 'lastName',
+					},
+					{
+						caption: 'Короткое имя',
+						dataType: 'string',
+						dataField: 'shortName',
+					},
+					{
+						caption: 'Должность',
+						dataType: 'string',
+						dataField: 'position',
+					},
+					{
+						caption: 'Bitrix ID',
+						dataType: 'number',
+						dataField: 'bitrixId',
+					},
+					{
+						caption: 'Показывать в списке менеджеров',
+						dataType: 'boolean',
+						dataField: 'showInListManager',
+					},
+					{
+						caption: 'Показывать в мониторе',
+						dataType: 'boolean',
+						dataField: 'showInMonitor',
+					},
+					{
+						caption: 'Показывать в контактах',
+						dataType: 'boolean',
+						dataField: 'showInContacts',
+					},
+					{
+						caption: 'Фейковый',
+						dataType: 'boolean',
+						dataField: 'isFake',
+					},
+					{
+						caption: 'Статус',
+						dataType: 'boolean',
+						dataField: 'active',
+					},
+				],
+				dataSource: this.userData$.value,
+				onCellPrepared: (cell: Any) => {
+					if (cell.rowType === 'data' && cell.column?.cellTpl) {
+						const container = cell.cellElement;
+						container.innerHTML = '';
 
-	/**
-	 * Получение диапазона ID для footer
-	 */
-	getTotalIds(data: UserWithExts[]): string {
-		if (!data || data.length === 0) return '0';
+						// Создаём embedded view из нужного template
+						const viewRef = cell.column?.cellTpl.createEmbeddedView({
+							$implicit: cell.data,
+						});
 
-		const ids = data.map(item => item.id).sort((a, b) => a - b);
-		const minId = Math.min(...ids);
-		const maxId = Math.max(...ids);
+						// Присоединяем к change detection
+						this.app.attachView(viewRef);
 
-		if (minId === maxId) {
-			return minId.toString();
-		}
+						// Вставляем DOM элементы в контейнер
+						viewRef.rootNodes.forEach((node: Any) => {
+							container.appendChild(node);
+						});
+					}
+				},
+			});
 
-		return `${minId}-${maxId}`;
-	}
-
-	/**
-	 * Получение текущего времени для footer
-	 */
-	getCurrentTime(): string {
-		return new Date().toLocaleString('ru-RU', {
-			day: '2-digit',
-			month: '2-digit',
-			year: 'numeric',
-			hour: '2-digit',
-			minute: '2-digit',
-			second: '2-digit',
-		});
+			this.userData$.subscribe(data => {
+				event.detail.component.option('dataSource', data);
+			});
+		}, 0);
 	}
 }

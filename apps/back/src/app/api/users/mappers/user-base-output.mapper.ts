@@ -12,7 +12,14 @@ export class UserBaseOutputMapper {
 		output.name = entity.name || '';
 
 		output.lastName = entity.lastName || undefined;
-		output.shortName = `${entity.lastName} ${entity.name[0]}.`;
+
+		// Формирование shortName с проверками на пустые значения
+		if (entity.lastName && entity.name && entity.name.length > 0) {
+			output.shortName = `${entity.lastName} ${entity.name[0]}.`;
+		} else {
+			output.shortName = undefined;
+		}
+
 		return output;
 	}
 }

@@ -38,9 +38,24 @@ export class UserOutputMapper {
 		output.phoneWork = entity.phoneWork || undefined;
 		output.showInListManager = entity.showInListManager || undefined;
 		output.showInMonitor = entity.showInMonitor || undefined;
+		output.showInContacts = entity.showInContacts || undefined;
 		output.isFake = entity.isFake || undefined;
-		output.shortName = `${entity.lastName} ${entity.name[0]}.`;
-		output.fullName = `${entity.lastName} ${entity.name}`;
+		output.bitrixId = entity.bitrixId || null;
+
+		// Формирование shortName с проверками на пустые значения
+		if (entity.lastName && entity.name && entity.name.length > 0) {
+			output.shortName = `${entity.lastName} ${entity.name[0]}.`;
+		} else {
+			output.shortName = undefined;
+		}
+
+		// Формирование fullName с проверками на пустые значения
+		if (entity.lastName && entity.name) {
+			output.fullName = `${entity.lastName} ${entity.name}`;
+		} else {
+			output.fullName = undefined;
+		}
+
 		output.position = entity.position || undefined;
 
 		return output;

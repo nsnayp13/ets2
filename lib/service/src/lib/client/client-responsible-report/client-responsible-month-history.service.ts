@@ -220,7 +220,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 
 				// Планы (нужные)
 				found.clientsNewPlan = a.clientsNewPlan;
-				found.callsClientsFDMPlan = item.clientsFDM; // План равен количеству клиентов на 1-е число
+				found.callsClientsFDMPlan = item.clientsNow; // План равен количеству текущих клиентов
 				found.meetingsPlan = 5;
 				found.marginPlan = 40;
 				found.realizationClientsNewPlan = a.realizationClientsNewPlan;
@@ -417,14 +417,14 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			// 3. Звонки клиентам на 1-е число (clientsCallFDM) - COUNT DISTINCT клиентов с звонками
 			// Считаем количество уникальных клиентов из clientsFDM, которым были сделаны звонки
 			const callsClientsFDMCount =
-				clientsFDMIdArray.length > 0
+				clientsNowIdArray.length > 0
 					? await this.em
 							.createQueryBuilder(CallEntity, 'call')
 							.select(raw('COUNT(DISTINCT call.company_department_id) as count'))
 							.where({
 								user: userId,
 								dateCreate: { $gte: startDate },
-								client: { $in: clientsFDMIdArray },
+								client: { $in: clientsNowIdArray },
 							})
 							.execute()
 							.then((r: any[]) => Number(r[0]?.count || 0))

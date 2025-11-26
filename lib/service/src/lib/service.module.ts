@@ -12,6 +12,7 @@ import { UserService } from './user/user.service';
 
 import { CallProviderService } from './call-provider/call-provider.service';
 import { ClientService } from './client/client.service';
+import { ClientHistoryService } from './client/client-history.service';
 import { ContractorService } from './client/contractor/contractor.service';
 import { OfferService } from './offer/offer.service';
 import { ClientResponsibleMonthHistoryService } from './client/client-responsible-report/client-responsible-month-history.service';
@@ -90,6 +91,7 @@ import { WinterraAIService } from './winterra-ai/winterra-ai.service';
 		LeadService,
 		CallProviderService,
 		ClientService,
+		ClientHistoryService,
 		ContractorService,
 		OfferService,
 		ClientResponsibleMonthHistoryService,
@@ -158,6 +160,7 @@ import { WinterraAIService } from './winterra-ai/winterra-ai.service';
 		LeadService,
 		CallProviderService,
 		ClientService,
+		ClientHistoryService,
 		ContractorService,
 		OfferService,
 		ClientResponsibleMonthHistoryService,

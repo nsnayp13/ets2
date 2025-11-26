@@ -15,8 +15,10 @@ import {
 	ClientFilterWithSaleInterface,
 	ClientCreateType,
 	ClientUpdateType,
+	ClientPatchType,
 	ClientID,
 } from './client.interface';
+import { ClientInfoEntity } from './client-info.entity';
 import { AccountEntity } from '../account/account.entity';
 import { DepartmentEntity } from '../department/department.entity';
 import { CompanyEntity } from '../entity/company.entity';
@@ -305,6 +307,59 @@ export class ClientService {
 
 		if (dto.potential !== undefined) {
 			client.potential = dto.potential;
+		}
+
+		await this.em.persistAndFlush(client);
+		return client;
+	}
+
+	async patch(id: ClientID, dto: ClientPatchType): Promise<ClientEntity> {
+		const client = await this.findOne(id);
+
+		if (dto.companyId !== undefined) {
+			const company = await this.em.findOne(CompanyEntity, dto.companyId);
+			if (!company) {
+				throw new NotFoundException(`Company with ID ${dto.companyId} not found`);
+			}
+			client.company = company;
+		}
+
+		if (dto.departmentId !== undefined) {
+			const department = await this.em.findOne(DepartmentEntity, dto.departmentId);
+			if (!department) {
+				throw new NotFoundException(`Department with ID ${dto.departmentId} not found`);
+			}
+			client.department = department;
+		}
+
+		if (dto.responsibleId !== undefined) {
+			const responsible = await this.em.findOne(UserEntity, dto.responsibleId);
+			if (!responsible) {
+				throw new NotFoundException(`User with ID ${dto.responsibleId} not found`);
+			}
+			client.responsible = responsible;
+		}
+
+		if (dto.potential !== undefined) {
+			client.potential = dto.potential;
+		}
+
+		// Обновление info через ClientInfoEntity
+		if (dto.info !== undefined) {
+			let clientInfo = await this.em.findOne(ClientInfoEntity, { client });
+
+			if (!clientInfo) {
+				clientInfo = this.em.create(ClientInfoEntity, {
+					client,
+					info: typeof dto.info === 'string' ? dto.info : JSON.stringify(dto.info),
+					percent: 0, // TODO: calculate percent if needed
+				});
+			} else {
+				clientInfo.info =
+					typeof dto.info === 'string' ? dto.info : JSON.stringify(dto.info);
+			}
+
+			await this.em.persist(clientInfo);
 		}
 
 		await this.em.persistAndFlush(client);

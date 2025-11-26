@@ -384,6 +384,15 @@ type ClientOutput {
   typeService: [TypeServiceOutput!]
 }
 
+input ClientPatchInput {
+  companyId: Int
+  departmentId: Int
+  id: Int!
+  info: JSON
+  potential: Int
+  responsibleId: Int
+}
+
 type ClientStatDayOutput {
   accountsReceivable: Float
   callCount: Int
@@ -829,6 +838,7 @@ type Mutation {
   deleteUser(id: Int!): Boolean!
   invalidateSessions(sessionIds: [Int!]!): Boolean!
   orderCreate(basketId: Float!, comment: String): Order!
+  patchClient(input: ClientPatchInput!): ClientOutput!
   saveTableState(input: UserTableFilterCreateInput!): UserTableFilterOutput!
   updateAccount(input: AccountUpdateInput!): AccountOutput!
   updatePricelist(input: PriceListUpdateInput!): PriceListOutput!

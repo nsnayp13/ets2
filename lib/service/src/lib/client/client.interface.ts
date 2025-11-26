@@ -51,6 +51,15 @@ export type ClientCreateType = {
 
 export type ClientUpdateType = Partial<ClientCreateType> & { id: ClientID };
 
+export type ClientPatchType = {
+	id: ClientID;
+	companyId?: number;
+	departmentId?: number;
+	responsibleId?: number;
+	potential?: number | null;
+	info?: unknown;
+};
+
 export interface UpdateClientResponsibleInterface {
 	clientsNowPlan?: number | null;
 	clientsNewPlan?: number | null;

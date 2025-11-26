@@ -411,6 +411,15 @@ export type ClientOutputHitsSumArgs = {
   filter?: InputMaybe<HitFilterInputClientCtx>;
 };
 
+export type ClientPatchInput = {
+  companyId?: InputMaybe<Scalars['Int']['input']>;
+  departmentId?: InputMaybe<Scalars['Int']['input']>;
+  id: Scalars['Int']['input'];
+  info?: InputMaybe<Scalars['JSON']['input']>;
+  potential?: InputMaybe<Scalars['Int']['input']>;
+  responsibleId?: InputMaybe<Scalars['Int']['input']>;
+};
+
 export type ClientStatDayOutput = {
   __typename?: 'ClientStatDayOutput';
   accountsReceivable?: Maybe<Scalars['Float']['output']>;
@@ -853,6 +862,7 @@ export type Mutation = {
   deleteUser: Scalars['Boolean']['output'];
   invalidateSessions: Scalars['Boolean']['output'];
   orderCreate: Order;
+  patchClient: ClientOutput;
   saveTableState: UserTableFilterOutput;
   updateAccount: AccountOutput;
   updatePricelist: PriceListOutput;
@@ -940,6 +950,11 @@ export type MutationInvalidateSessionsArgs = {
 export type MutationOrderCreateArgs = {
   basketId: Scalars['Float']['input'];
   comment?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type MutationPatchClientArgs = {
+  input: ClientPatchInput;
 };
 
 

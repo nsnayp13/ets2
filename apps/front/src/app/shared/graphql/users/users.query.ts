@@ -5,6 +5,7 @@ export const GET_USERS = gql`
 		users(filter: $filter) {
 			id
 			name
+			name1c
 			secondName
 			lastName
 			active
@@ -17,6 +18,10 @@ export const GET_USERS = gql`
 			showInMonitor
 			department {
 				id
+			}
+			section {
+				id
+				title
 			}
 		}
 	}

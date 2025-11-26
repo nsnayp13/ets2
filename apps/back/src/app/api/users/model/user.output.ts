@@ -11,6 +11,9 @@ export class UserOutput {
 	name?: string;
 
 	@Field({ nullable: true })
+	name1c?: string;
+
+	@Field({ nullable: true })
 	secondName?: string;
 
 	@Field({ nullable: true })

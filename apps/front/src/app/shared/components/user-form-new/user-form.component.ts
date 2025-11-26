@@ -112,15 +112,20 @@ export class UserFormComponent implements OnInit {
 			// Если нет данных, создаем пустую форму
 			this.formData = {
 				name: '',
+				name1c: null,
 				secondName: null,
 				lastName: null,
 				active: true,
 				departmentId: null,
+				sectionId: null,
 				accountId: null,
 				email: null,
 				phoneWork: null,
+				position: null,
 				showInListManager: false,
 				showInMonitor: false,
+				showInContacts: false,
+				isFake: false,
 				userExts: [],
 				roles: [],
 			};

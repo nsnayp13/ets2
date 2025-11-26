@@ -1856,10 +1856,13 @@ export type UserCreateInput = {
   isFake?: InputMaybe<Scalars['Boolean']['input']>;
   lastName?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
+  name1c?: InputMaybe<Scalars['String']['input']>;
   phoneWork?: InputMaybe<Scalars['String']['input']>;
+  position?: InputMaybe<Scalars['String']['input']>;
   roles?: InputMaybe<Array<Scalars['Int']['input']>>;
   secondName?: InputMaybe<Scalars['String']['input']>;
   sectionId?: InputMaybe<Scalars['Int']['input']>;
+  showInContacts?: InputMaybe<Scalars['Boolean']['input']>;
   showInListManager?: InputMaybe<Scalars['Boolean']['input']>;
   showInMonitor?: InputMaybe<Scalars['Boolean']['input']>;
   userExts?: InputMaybe<Array<UserExtInput>>;
@@ -1905,6 +1908,7 @@ export type UserOutput = {
   isFake?: Maybe<Scalars['Boolean']['output']>;
   lastName?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
+  name1c?: Maybe<Scalars['String']['output']>;
   phoneWork?: Maybe<Scalars['String']['output']>;
   position?: Maybe<Scalars['String']['output']>;
   roles?: Maybe<Array<RoleOutput>>;
@@ -1952,10 +1956,13 @@ export type UserUpdateInput = {
   isFake?: InputMaybe<Scalars['Boolean']['input']>;
   lastName?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
+  name1c?: InputMaybe<Scalars['String']['input']>;
   phoneWork?: InputMaybe<Scalars['String']['input']>;
+  position?: InputMaybe<Scalars['String']['input']>;
   roles?: InputMaybe<Array<Scalars['Int']['input']>>;
   secondName?: InputMaybe<Scalars['String']['input']>;
   sectionId?: InputMaybe<Scalars['Int']['input']>;
+  showInContacts?: InputMaybe<Scalars['Boolean']['input']>;
   showInListManager?: InputMaybe<Scalars['Boolean']['input']>;
   showInMonitor?: InputMaybe<Scalars['Boolean']['input']>;
   userExts?: InputMaybe<Array<UserExtInput>>;

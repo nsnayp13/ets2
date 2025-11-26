@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { Observable, map } from 'rxjs';
 import {
@@ -20,7 +20,7 @@ import { UserFormData } from '../user-form.interface';
 	providedIn: 'root',
 })
 export class UserBackendService {
-	constructor(private apollo: Apollo) {}
+	private apollo = inject(Apollo);
 
 	/**
 	 * Получение одного пользователя по ID
@@ -76,15 +76,20 @@ export class UserBackendService {
 		const input = {
 			id: data.id,
 			name: data.name,
+			name1c: data.name1c,
 			secondName: data.secondName,
 			lastName: data.lastName,
 			active: data.active,
 			departmentId: data.departmentId,
+			sectionId: data.sectionId,
 			accountId: data.accountId,
 			email: data.email,
 			phoneWork: data.phoneWork,
+			position: data.position,
 			showInListManager: data.showInListManager,
 			showInMonitor: data.showInMonitor,
+			showInContacts: data.showInContacts,
+			isFake: data.isFake,
 			// Фильтруем userExts: передаем только заполненные элементы (с providerId)
 			userExts: data.userExts
 				?.filter(ext => ext.providerId !== null && ext.providerId !== undefined)
@@ -138,15 +143,20 @@ export class UserBackendService {
 		return {
 			id: backend.id,
 			name: backend.name || '',
+			name1c: backend.name1c || null,
 			secondName: backend.secondName || null,
 			lastName: backend.lastName || null,
 			active: backend.active ?? true,
 			departmentId: backend.departmentId || null,
+			sectionId: backend.sectionId || null,
 			accountId: backend.accountId || null,
 			email: backend.email || null,
 			phoneWork: backend.phoneWork || null,
+			position: backend.position || null,
 			showInListManager: backend.showInListManager ?? false,
 			showInMonitor: backend.showInMonitor ?? false,
+			showInContacts: backend.showInContacts ?? false,
+			isFake: backend.isFake ?? false,
 			userExts: backend.userExts || [],
 			roles: backend.roles?.map(role => role.id) || [], // Преобразуем объекты ролей в массив ID
 		};
@@ -158,15 +168,20 @@ export class UserBackendService {
 	private transformFormToInput(form: UserFormData): Omit<UserFormData, 'id'> {
 		return {
 			name: form.name,
+			name1c: form.name1c || undefined,
 			secondName: form.secondName || undefined,
 			lastName: form.lastName || undefined,
 			active: form.active ?? true,
 			departmentId: form.departmentId || undefined,
+			sectionId: form.sectionId || undefined,
 			accountId: form.accountId || undefined,
 			email: form.email || undefined,
 			phoneWork: form.phoneWork || undefined,
+			position: form.position || undefined,
 			showInListManager: form.showInListManager ?? false,
 			showInMonitor: form.showInMonitor ?? false,
+			showInContacts: form.showInContacts ?? false,
+			isFake: form.isFake ?? false,
 			// Фильтруем userExts: передаем только заполненные элементы (с providerId)
 			userExts: form.userExts
 				?.filter(ext => ext.providerId !== null && ext.providerId !== undefined)

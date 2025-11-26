@@ -2,15 +2,20 @@
 export interface UserFormData {
 	id?: number | null;
 	name?: string;
+	name1c?: string | null;
 	secondName?: string | null;
 	lastName?: string | null;
 	active?: boolean;
 	departmentId?: number | null;
+	sectionId?: number | null;
 	accountId?: number | null;
 	email?: string | null;
 	phoneWork?: string | null;
+	position?: string | null;
 	showInListManager?: boolean;
 	showInMonitor?: boolean;
+	showInContacts?: boolean;
+	isFake?: boolean;
 	userExts?: UserExtData[];
 	roles?: number[]; // Массив ID ролей
 }

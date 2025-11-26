@@ -235,6 +235,15 @@ export const HASURA_CONFIGS = {
 		preload: true, // Предзагружаем все роли
 		where: { module_id: { _eq: 5 } }, // Фильтруем по module_id = 5
 	},
+	sections: {
+		tableName: 'mngr_department',
+		valueField: 'id',
+		labelField: 'title',
+		searchFields: ['title'] as string[],
+		orderBy: { title: 'asc' as const },
+		limit: 20,
+		preload: true,
+	},
 };
 
 /**
@@ -381,3 +390,4 @@ export const CALL_PROVIDERS_CONFIG = HASURA_CONFIGS.call_providers;
 export const CUSTOMERS_CONFIG = HASURA_CONFIGS.customers;
 export const CURRENCY_CONFIG = HASURA_CONFIGS.currencies;
 export const ROLES_CONFIG = HASURA_CONFIGS.roles;
+export const SECTIONS_CONFIG = HASURA_CONFIGS.sections;

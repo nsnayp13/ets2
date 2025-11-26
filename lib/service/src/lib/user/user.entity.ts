@@ -29,6 +29,9 @@ export class UserEntity {
 	@Property({ length: 30, nullable: true })
 	name?: string | null;
 
+	@Property({ length: 100, nullable: true, fieldName: 'name_1c' })
+	name1c?: string | null;
+
 	@Property({ length: 30, nullable: true })
 	secondName?: string | null;
 

@@ -14,6 +14,11 @@ export class UserCreateInput implements UserCreateType {
 	@Field({ nullable: true })
 	@IsOptional()
 	@IsString()
+	name1c?: string;
+
+	@Field({ nullable: true })
+	@IsOptional()
+	@IsString()
 	secondName?: string;
 
 	@Field({ nullable: true })
@@ -53,6 +58,11 @@ export class UserCreateInput implements UserCreateType {
 
 	@Field({ nullable: true })
 	@IsOptional()
+	@IsString()
+	position?: string;
+
+	@Field({ nullable: true })
+	@IsOptional()
 	@IsBoolean()
 	showInListManager?: boolean;
 
@@ -60,6 +70,11 @@ export class UserCreateInput implements UserCreateType {
 	@IsOptional()
 	@IsBoolean()
 	showInMonitor?: boolean;
+
+	@Field({ nullable: true })
+	@IsOptional()
+	@IsBoolean()
+	showInContacts?: boolean;
 
 	@Field({ nullable: true })
 	@IsOptional()

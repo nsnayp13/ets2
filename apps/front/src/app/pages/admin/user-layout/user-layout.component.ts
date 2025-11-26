@@ -25,6 +25,7 @@ const GET_USERS = gql`
 		users {
 			id
 			name
+			name1c
 			secondName
 			lastName
 			fullName
@@ -239,6 +240,11 @@ export class UserLayoutComponent implements OnInit {
 						caption: 'ФИО',
 						dataType: 'string',
 						dataField: 'fullName',
+					},
+					{
+						caption: 'Имя 1С',
+						dataType: 'string',
+						dataField: 'name1c',
 					},
 					{
 						caption: 'Добавочные номера',

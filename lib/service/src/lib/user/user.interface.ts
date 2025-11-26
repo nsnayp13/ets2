@@ -4,6 +4,7 @@ export type UserID = IDNumber;
 
 export type UserCreateType = {
 	name?: string | null;
+	name1c?: string | null;
 	secondName?: string | null;
 	lastName?: string | null;
 	active?: boolean;

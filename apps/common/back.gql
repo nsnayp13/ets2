@@ -1493,10 +1493,13 @@ input UserCreateInput {
   isFake: Boolean
   lastName: String
   name: String
+  name1c: String
   phoneWork: String
+  position: String
   roles: [Int!]
   secondName: String
   sectionId: Int
+  showInContacts: Boolean
   showInListManager: Boolean
   showInMonitor: Boolean
   userExts: [UserExtInput!]
@@ -1543,6 +1546,7 @@ type UserOutput {
   isFake: Boolean
   lastName: String
   name: String
+  name1c: String
   phoneWork: String
   position: String
   roles: [RoleOutput!]
@@ -1589,10 +1593,13 @@ input UserUpdateInput {
   isFake: Boolean
   lastName: String
   name: String
+  name1c: String
   phoneWork: String
+  position: String
   roles: [Int!]
   secondName: String
   sectionId: Int
+  showInContacts: Boolean
   showInListManager: Boolean
   showInMonitor: Boolean
   userExts: [UserExtInput!]

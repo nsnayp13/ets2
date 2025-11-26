@@ -6,6 +6,7 @@ export const GET_USERS = gql`
 		users(active: $active, isFake: $isFake, ids: $ids) {
 			id
 			name
+			name1c
 			secondName
 			lastName
 			active
@@ -13,6 +14,10 @@ export const GET_USERS = gql`
 			accountId
 			departmentId
 			department {
+				id
+				title
+			}
+			section {
 				id
 				title
 			}
@@ -30,16 +35,24 @@ export const GET_USER = gql`
 		user(id: $id) {
 			id
 			name
+			name1c
 			secondName
 			lastName
 			active
 			sectionId
 			accountId
 			departmentId
+			section {
+				id
+				title
+			}
 			email
 			phoneWork
+			position
 			showInListManager
 			showInMonitor
+			showInContacts
+			isFake
 			userExts {
 				id
 				ext
@@ -128,20 +141,29 @@ export const DELETE_USER = gql`
 export interface UserResponse {
 	id: number;
 	name?: string;
+	name1c?: string;
 	secondName?: string;
 	lastName?: string;
 	active?: boolean;
 	departmentId?: number;
+	sectionId?: number;
 	accountId?: number;
 	partnerId?: number;
 	partner?: {
 		id: number;
 		name: string;
 	};
+	section?: {
+		id: number;
+		title: string | null;
+	};
 	email?: string;
 	phoneWork?: string;
+	position?: string;
 	showInListManager?: boolean;
 	showInMonitor?: boolean;
+	showInContacts?: boolean;
+	isFake?: boolean;
 	userExts?: {
 		id: number;
 		ext: string | null;

@@ -28,6 +28,7 @@ export class UserOutputMapper {
 
 		output.id = entity.id;
 		output.name = entity.name || undefined;
+		output.name1c = entity.name1c || undefined;
 		output.secondName = entity.secondName || undefined;
 		output.lastName = entity.lastName || undefined;
 		output.active = entity.active ?? true;

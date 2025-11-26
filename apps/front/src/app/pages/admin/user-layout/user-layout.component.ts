@@ -45,6 +45,10 @@ const GET_USERS = gql`
 				id
 				title
 			}
+			section {
+				id
+				title
+			}
 			userExts {
 				id
 				ext
@@ -53,6 +57,11 @@ const GET_USERS = gql`
 					id
 					name
 				}
+			}
+			roles {
+				id
+				name
+				title
 			}
 		}
 	}
@@ -161,6 +170,25 @@ export class UserLayoutComponent implements OnInit {
 	}
 
 	/**
+	 * Форматирование ролей
+	 * Формат: "Название роли" или "ID роли" если нет названия
+	 */
+	formatRoles(
+		roles?: Array<{ id: number; name?: string | null; title?: string | null }>,
+	): string {
+		if (!roles || roles.length === 0) return '-';
+
+		const formatted = roles
+			.map(role => {
+				// Используем title, если есть, иначе name, иначе id
+				return role.title || role.name || `ID: ${role.id}`;
+			})
+			.join(', ');
+
+		return formatted || '-';
+	}
+
+	/**
 	 * Получение CSS класса для статуса активности
 	 */
 	getActiveClass(active?: boolean): string {
@@ -221,6 +249,14 @@ export class UserLayoutComponent implements OnInit {
 						},
 					},
 					{
+						caption: 'Роли',
+						dataType: 'string',
+						dataField: 'roles',
+						customizeText: (cellInfo: Any) => {
+							return this.formatRoles(cellInfo.value);
+						},
+					},
+					{
 						caption: 'Email',
 						dataType: 'string',
 						dataField: 'email',
@@ -241,34 +277,14 @@ export class UserLayoutComponent implements OnInit {
 						dataField: 'departmentId',
 					},
 					{
-						caption: 'Секция ID',
-						dataType: 'number',
-						dataField: 'sectionId',
+						caption: 'Секция',
+						dataType: 'string',
+						dataField: 'section.title',
 					},
 					{
 						caption: 'Аккаунт ID',
 						dataType: 'number',
 						dataField: 'accountId',
-					},
-					{
-						caption: 'Имя',
-						dataType: 'string',
-						dataField: 'name',
-					},
-					{
-						caption: 'Отчество',
-						dataType: 'string',
-						dataField: 'secondName',
-					},
-					{
-						caption: 'Фамилия',
-						dataType: 'string',
-						dataField: 'lastName',
-					},
-					{
-						caption: 'Короткое имя',
-						dataType: 'string',
-						dataField: 'shortName',
 					},
 					{
 						caption: 'Должность',

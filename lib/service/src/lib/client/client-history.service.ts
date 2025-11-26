@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EntityManager } from '@mikro-orm/postgresql';
+import { EntityManager } from '@mikro-orm/core';
 import { ClientHistoryEntity } from './client-history.entity';
 import { ClientEntity } from '../entity/client.entity';
 import { UserEntity } from '../user/user.entity';
@@ -16,6 +16,7 @@ export class ClientHistoryService {
 	 * @param responsible - Новый ответственный (новый client.responsible)
 	 * @param comment - Опциональный комментарий
 	 * @param flush - Флаг, нужно ли выполнять flush (по умолчанию true)
+	 * @param entityManager - Опциональный EntityManager для использования (если не указан, используется инжектированный)
 	 */
 	async createHistory(
 		client: ClientEntity,
@@ -23,18 +24,21 @@ export class ClientHistoryService {
 		responsible: UserEntity,
 		comment?: string | null,
 		flush = true,
+		entityManager?: EntityManager,
 	): Promise<ClientHistoryEntity> {
-		const history = this.em.create(ClientHistoryEntity, {
+		const em = entityManager || this.em;
+
+		const history = em.create(ClientHistoryEntity, {
 			client,
 			user: user || null,
 			responsible,
 			comment: comment || null,
 		});
 
-		this.em.persist(history);
+		em.persist(history);
 
 		if (flush) {
-			await this.em.flush();
+			await em.flush();
 		}
 
 		return history;

@@ -34,7 +34,7 @@ import { JwtService } from './jwt/jwt.service';
 import { AppGateway } from './app.gateway';
 import { GraphQLContextInterceptor } from './graphql-context.interceptor';
 import { RequestContextService } from './context/request-context.service';
-import { ClientResponsibleSubscriber } from './subscribers/client-responsible.subscriber';
+
 import { LoyaltyResolver } from './api/loyalty/loyalty.resolver';
 import { LoyaltyProductOutputMapper } from './api/loyalty/mappers/loyalty-product-output.mapper';
 import { WarehouseOrderResolver } from './api/warehouse/warehouse-order.resolver';
@@ -81,6 +81,7 @@ import { ClientMeetingLastDateDataLoader } from './api/client/loaders/client-mee
 import { ClientHasAccountEnabledDataLoader } from './api/client/loaders/client-has-account-enabled.loader';
 import { ClientHasAccountEnabledApiDataLoader } from './api/client/loaders/client-has-account-enabled-api.loader';
 import { ClientTypeServiceDataLoader } from './api/client/loaders/client-type-service.loader';
+import { ClientResponsibleSubscriber } from './subscribers/client-responsible.subscriber';
 import { TypeServiceOutputMapper } from './api/client/mappers/type-service-output.mapper';
 import { CompanyHasAccountEnabledApiDataLoader } from './api/company/loaders/company-has-account-enabled-api.loader';
 import { CompanyHasAccountEnabledAccessDataLoader } from './api/company/loaders/company-has-account-enabled-access.loader';

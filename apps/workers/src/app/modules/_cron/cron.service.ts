@@ -64,7 +64,7 @@ export class CronService implements OnApplicationBootstrap {
 		this.logger.debug('END');
 	}
 
-	@Cron(CronExpression.EVERY_HOUR)
+	@Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
 	@CreateRequestContext()
 	async syncBitrixUsers() {
 		try {

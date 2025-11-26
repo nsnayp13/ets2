@@ -33,6 +33,8 @@ import { JwtConfigModule } from './jwt/jwt.config.module';
 import { JwtService } from './jwt/jwt.service';
 import { AppGateway } from './app.gateway';
 import { GraphQLContextInterceptor } from './graphql-context.interceptor';
+import { RequestContextService } from './context/request-context.service';
+import { ClientResponsibleSubscriber } from './subscribers/client-responsible.subscriber';
 import { LoyaltyResolver } from './api/loyalty/loyalty.resolver';
 import { LoyaltyProductOutputMapper } from './api/loyalty/mappers/loyalty-product-output.mapper';
 import { WarehouseOrderResolver } from './api/warehouse/warehouse-order.resolver';
@@ -247,6 +249,8 @@ import {
 		AuthService,
 		JwtService,
 		EventService,
+		RequestContextService,
+		ClientResponsibleSubscriber,
 		DepartmentResolver,
 		SectionResolver,
 		UserResolver,

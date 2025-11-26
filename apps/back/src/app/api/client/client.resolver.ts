@@ -1,6 +1,12 @@
-import { Query, Resolver, Args, ResolveField, Parent } from '@nestjs/graphql';
+import { Query, Resolver, Args, ResolveField, Parent, Mutation } from '@nestjs/graphql';
 import { GraphQLJSON } from 'graphql-type-json';
-import { ClientRepository, UserEntity, DepartmentEntity, CompanyEntity } from '@ets/service';
+import {
+	ClientRepository,
+	UserEntity,
+	DepartmentEntity,
+	CompanyEntity,
+	ClientService,
+} from '@ets/service';
 import { ClientOutput } from './model/client.output';
 import { OrderOutput } from '../order/model/order.output';
 import { OrderOutputMapper } from '../order/mappers/order-output.mapper';
@@ -49,6 +55,7 @@ import { AddressOutputMapper } from '../address/mappers/address-output.mapper';
 import { ContactOutput } from '../contact/model/contact.output';
 import { ContactDataLoader } from '../contact/loaders/contact.loader';
 import { ContactOutputMapper } from '../contact/mappers/contact-output.mapper';
+import { ClientPatchInput } from './model/client-patch.input';
 
 /**
  * Client Resolver - Резолвер для работы с клиентами
@@ -66,6 +73,7 @@ import { ContactOutputMapper } from '../contact/mappers/contact-output.mapper';
 export class ClientResolver {
 	constructor(
 		private readonly clientRepository: ClientRepository,
+		private readonly clientService: ClientService,
 		private readonly accountDataLoader: AccountDataLoader,
 		private readonly contractorDataLoader: ContractorDataLoader,
 		private readonly fkDataLoader: FKDataLoader,
@@ -721,5 +729,37 @@ export class ClientResolver {
 	async contacts(@Parent() client: ClientOutput): Promise<ContactOutput[]> {
 		const contactEntities = await this.contactDataLoader.contactsByClient().load(client.id);
 		return contactEntities.map(entity => this.contactOutputMapper.entityToOutput(entity));
+	}
+
+	/**
+	 * PATCH мутация для обновления клиента
+	 *
+	 * @description Мутация для частичного обновления клиента. Принимает опциональные поля.
+	 * При изменении поля responsible автоматически создается запись в истории через Event Subscriber.
+	 * Поддерживает обновление поля info в формате JSON.
+	 *
+	 * @param input - Input модель ClientPatchInput с опциональными полями для обновления
+	 * @returns Promise<ClientOutput> - Output модель обновленного клиента
+	 *
+	 * @example
+	 * ```graphql
+	 * mutation {
+	 *   patchClient(input: {
+	 *     id: 1
+	 *     responsibleId: 2
+	 *     potential: 50000
+	 *     info: { "key": "value" }
+	 *   }) {
+	 *     id
+	 *     responsibleId
+	 *     potential
+	 *   }
+	 * }
+	 * ```
+	 */
+	@Mutation(() => ClientOutput)
+	async patchClient(@Args('input') input: ClientPatchInput): Promise<ClientOutput> {
+		const entity = await this.clientService.patch(input.id, input);
+		return this.clientOutputMapper.entityToOutput(entity);
 	}
 }

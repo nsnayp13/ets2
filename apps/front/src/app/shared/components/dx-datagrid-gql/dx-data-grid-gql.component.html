@@ -1,0 +1,14 @@
+<ets-dx-data-grid-extended
+	[showCalendar]="showCalendar"
+	[showStateManager]="showStateManager"
+	[tableName]="tableName"
+	[keyExpr]="keyExpr"
+	[loading]="(loadingSubject | async) ?? false"
+	[period]="period"
+	[initialStateId]="initialStateId"
+	(dgInstance)="onDgInstance($event)"
+	(periodChange)="onPeriodChange($event)"
+	(periodLabel)="onPeriodLabel($event)"
+	(stateChange)="onStateChange($event)"
+></ets-dx-data-grid-extended>
+

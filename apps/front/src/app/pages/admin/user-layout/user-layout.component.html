@@ -29,13 +29,16 @@
 </ng-template>
 
 <div class="h-full w-full flex flex-col">
-	<div *ngIf="userData$ | async as userData" class="h-full w-full flex">
-		<ets-dx-data-grid-extended
+	<ets-dx-data-grid-gql
+		[columns]="columns"
+		[gqlQuery]="'users'"
+		[gqlFilterType]="'UserFilterInput'"
 			[tableName]="'users-table'"
 			[showCalendar]="false"
 			[showStateManager]="true"
 			[loading]="(loading | async) ?? false"
 			(dgInstance)="dgInstance($event)"
-		></ets-dx-data-grid-extended>
-	</div>
+		(data$)="onDataChange($event)"
+		(loading$)="onLoadingChange($event)"
+	></ets-dx-data-grid-gql>
 </div>

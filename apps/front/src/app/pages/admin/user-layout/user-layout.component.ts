@@ -5,72 +5,20 @@ import {
 	TemplateRef,
 	ViewChild,
 	inject,
-	ApplicationRef,
 } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
 import { AsyncPipe, NgIf } from '@angular/common';
-import { gql } from 'apollo-angular';
-import { Apollo } from 'apollo-angular';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
 import { UserFormComponent } from '../../../shared/components/user-form-new/user-form.component';
-import { DxDataGridExtendedComponent } from '../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
+import { DxDataGridGqlComponent } from '../../../shared/components/dx-datagrid-gql/dx-data-grid-gql.component';
 import { UserOutput } from '@common/back-gql/graphql';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
-// GraphQL запрос через UserResolver
-const GET_USERS = gql`
-	query GetUsers {
-		users {
-			id
-			name
-			name1c
-			secondName
-			lastName
-			fullName
-			active
-			email
-			phoneWork
-			departmentId
-			sectionId
-			accountId
-			showInListManager
-			showInMonitor
-			showInContacts
-			isFake
-			position
-			bitrixId
-			shortName
-			department {
-				id
-				title
-			}
-			section {
-				id
-				title
-			}
-			userExts {
-				id
-				ext
-				providerId
-				provider {
-					id
-					name
-				}
-			}
-			roles {
-				id
-				name
-				title
-			}
-		}
-	}
-`;
-
 @Component({
 	selector: 'ets-user-layout',
-	imports: [AsyncPipe, NgIf, DxDataGridExtendedComponent],
+	imports: [AsyncPipe, NgIf, DxDataGridGqlComponent],
 	templateUrl: './user-layout.component.html',
 	styleUrl: './user-layout.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -81,13 +29,14 @@ export class UserLayoutComponent implements OnInit {
 	@ViewChild('openTpl', { static: true }) openTpl!: TemplateRef<Any>;
 	@ViewChild('statusTpl', { static: true }) statusTpl!: TemplateRef<Any>;
 
-	// Данные пользователей из UserResolver
+	// Данные пользователей
 	public userData$ = new BehaviorSubject<UserOutput[]>([]);
 	public loading = new BehaviorSubject<boolean>(false);
 
-	private apollo = inject(Apollo);
 	private popupDynamicLayoutService = inject(PopupDynamicLayoutService);
-	private app = inject(ApplicationRef);
+
+	// Колонки таблицы
+	public columns: Any[] = [];
 
 	/**
 	 * Открывает форму для создания нового пользователя
@@ -124,29 +73,121 @@ export class UserLayoutComponent implements OnInit {
 	}
 
 	ngOnInit() {
-		this.loadUserData();
-	}
-
-	/**
-	 * Загрузка данных пользователей из UserResolver через Apollo
-	 */
-	private loadUserData(): Promise<void> {
-		this.loading.next(true);
-
-		return this.apollo
-			.query<{ users: UserOutput[] }>({
-				query: GET_USERS,
-				fetchPolicy: 'network-only',
-			})
-			.toPromise()
-			.then(result => {
-				const data = result?.data?.users || [];
-				this.userData$.next(data);
-				this.loading.next(false);
-			})
-			.catch(_error => {
-				this.loading.next(false);
-			});
+		// Определяем столбцы
+		this.columns = [
+			{
+				caption: 'ID',
+				dataType: 'number',
+				dataField: 'id',
+				cellTpl: this.idTpl,
+				sortOrder: 'desc',
+			},
+			{
+				caption: 'Открыть',
+				dataType: 'string',
+				dataField: 'id',
+				cellTpl: this.openTpl,
+			},
+			{
+				caption: 'ФИО',
+				dataType: 'string',
+				dataField: 'fullName',
+				visible: false,
+			},
+			{
+				caption: 'Имя 1С',
+				dataType: 'string',
+				dataField: 'name1c',
+				visible: false,
+			},
+			{
+				caption: 'Добавочные номера',
+				dataType: 'string',
+				dataField: 'userExts',
+				gql: 'userExts { id ext providerId provider { id name } }',
+				customizeText: (cellInfo: Any) => {
+					return this.formatExts(cellInfo.value);
+				},
+				visible: false,
+			},
+			{
+				caption: 'Роли',
+				dataType: 'string',
+				dataField: 'roles',
+				gql: 'roles { id name title }',
+				customizeText: (cellInfo: Any) => {
+					return this.formatRoles(cellInfo.value);
+				},
+				visible: false,
+			},
+			{
+				caption: 'Email',
+				dataType: 'string',
+				dataField: 'email',
+				visible: false,
+			},
+			{
+				caption: 'Рабочий телефон',
+				dataType: 'string',
+				dataField: 'phoneWork',
+				visible: false,
+			},
+			{
+				caption: 'Отдел',
+				dataType: 'string',
+				dataField: 'department.title',
+			},
+			{
+				caption: 'Отдел ID',
+				dataType: 'number',
+				dataField: 'departmentId',
+			},
+			{
+				caption: 'Секция',
+				dataType: 'string',
+				dataField: 'section.title',
+			},
+			{
+				caption: 'Аккаунт ID',
+				dataType: 'number',
+				dataField: 'accountId',
+			},
+			{
+				caption: 'Должность',
+				dataType: 'string',
+				dataField: 'position',
+			},
+			{
+				caption: 'Bitrix ID',
+				dataType: 'number',
+				dataField: 'bitrixId',
+			},
+			{
+				caption: 'Показывать в списке менеджеров',
+				dataType: 'boolean',
+				dataField: 'showInListManager',
+			},
+			{
+				caption: 'Показывать в мониторе',
+				dataType: 'boolean',
+				dataField: 'showInMonitor',
+			},
+			{
+				caption: 'Показывать в контактах',
+				dataType: 'boolean',
+				dataField: 'showInContacts',
+			},
+			{
+				caption: 'Фейковый',
+				dataType: 'boolean',
+				dataField: 'isFake',
+			},
+			{
+				caption: 'Статус',
+				dataType: 'boolean',
+				dataField: 'active',
+			},
+		];
 	}
 
 	/**
@@ -204,11 +245,15 @@ export class UserLayoutComponent implements OnInit {
 	}
 
 	/**
-	 * Настройка DevExtreme таблицы
+	 * Обработчик события dgInstance от ets-dx-data-grid-gql
+	 * Настраивает дополнительные опции таблицы (summary, sorting)
 	 */
 	dgInstance(event: Any) {
 		setTimeout(() => {
-			event.detail.component.option({
+			const dxInstance = event.detail.component;
+
+			// Настраиваем дополнительные опции таблицы
+			dxInstance.option({
 				summary: {
 					totalItems: [
 						{
@@ -222,137 +267,21 @@ export class UserLayoutComponent implements OnInit {
 				sorting: {
 					mode: 'multiple',
 				},
-				columns: [
-					{
-						caption: 'ID',
-						dataType: 'number',
-						dataField: 'id',
-						cellTpl: this.idTpl,
-						sortOrder: 'desc',
-					},
-					{
-						caption: 'Открыть',
-						dataType: 'string',
-						dataField: 'id',
-						cellTpl: this.openTpl,
-					},
-					{
-						caption: 'ФИО',
-						dataType: 'string',
-						dataField: 'fullName',
-					},
-					{
-						caption: 'Имя 1С',
-						dataType: 'string',
-						dataField: 'name1c',
-					},
-					{
-						caption: 'Добавочные номера',
-						dataType: 'string',
-						dataField: 'userExts',
-						customizeText: (cellInfo: Any) => {
-							return this.formatExts(cellInfo.value);
-						},
-					},
-					{
-						caption: 'Роли',
-						dataType: 'string',
-						dataField: 'roles',
-						customizeText: (cellInfo: Any) => {
-							return this.formatRoles(cellInfo.value);
-						},
-					},
-					{
-						caption: 'Email',
-						dataType: 'string',
-						dataField: 'email',
-					},
-					{
-						caption: 'Рабочий телефон',
-						dataType: 'string',
-						dataField: 'phoneWork',
-					},
-					{
-						caption: 'Отдел',
-						dataType: 'string',
-						dataField: 'department.title',
-					},
-					{
-						caption: 'Отдел ID',
-						dataType: 'number',
-						dataField: 'departmentId',
-					},
-					{
-						caption: 'Секция',
-						dataType: 'string',
-						dataField: 'section.title',
-					},
-					{
-						caption: 'Аккаунт ID',
-						dataType: 'number',
-						dataField: 'accountId',
-					},
-					{
-						caption: 'Должность',
-						dataType: 'string',
-						dataField: 'position',
-					},
-					{
-						caption: 'Bitrix ID',
-						dataType: 'number',
-						dataField: 'bitrixId',
-					},
-					{
-						caption: 'Показывать в списке менеджеров',
-						dataType: 'boolean',
-						dataField: 'showInListManager',
-					},
-					{
-						caption: 'Показывать в мониторе',
-						dataType: 'boolean',
-						dataField: 'showInMonitor',
-					},
-					{
-						caption: 'Показывать в контактах',
-						dataType: 'boolean',
-						dataField: 'showInContacts',
-					},
-					{
-						caption: 'Фейковый',
-						dataType: 'boolean',
-						dataField: 'isFake',
-					},
-					{
-						caption: 'Статус',
-						dataType: 'boolean',
-						dataField: 'active',
-					},
-				],
-				dataSource: this.userData$.value,
-				onCellPrepared: (cell: Any) => {
-					if (cell.rowType === 'data' && cell.column?.cellTpl) {
-						const container = cell.cellElement;
-						container.innerHTML = '';
-
-						// Создаём embedded view из нужного template
-						const viewRef = cell.column?.cellTpl.createEmbeddedView({
-							$implicit: cell.data,
-						});
-
-						// Присоединяем к change detection
-						this.app.attachView(viewRef);
-
-						// Вставляем DOM элементы в контейнер
-						viewRef.rootNodes.forEach((node: Any) => {
-							container.appendChild(node);
-						});
-					}
-				},
-			});
-
-			this.userData$.subscribe(data => {
-				event.detail.component.option('dataSource', data);
 			});
 		}, 0);
+	}
+
+	/**
+	 * Обработчик данных от ets-dx-data-grid-gql
+	 */
+	onDataChange(data: UserOutput[]): void {
+		this.userData$.next(data);
+	}
+
+	/**
+	 * Обработчик состояния загрузки от ets-dx-data-grid-gql
+	 */
+	onLoadingChange(loading: boolean): void {
+		this.loading.next(loading);
 	}
 }

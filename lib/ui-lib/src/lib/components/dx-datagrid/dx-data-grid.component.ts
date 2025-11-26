@@ -20,6 +20,7 @@ const DEFAULT_DX_SETTINGS = {
 	filterSyncEnabled: true,
 	columnResizingMode: 'nextColumn',
 	columnFixing: { enabled: true },
+	columnChooser: { enabled: true, mode: 'select' },
 	export: { enabled: true },
 	headerFilter: { visible: true, allowSearch: true },
 	filterRow: { visible: true, applyFilter: 'auto' },

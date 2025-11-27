@@ -28,6 +28,7 @@ export class UserLayoutComponent implements OnInit {
 	@ViewChild('idTpl', { static: true }) idTpl!: TemplateRef<Any>;
 	@ViewChild('openTpl', { static: true }) openTpl!: TemplateRef<Any>;
 	@ViewChild('statusTpl', { static: true }) statusTpl!: TemplateRef<Any>;
+	@ViewChild('dataGrid') dataGrid!: DxDataGridGqlComponent;
 
 	// Данные пользователей
 	public userData$ = new BehaviorSubject<UserOutput[]>([]);
@@ -52,6 +53,7 @@ export class UserLayoutComponent implements OnInit {
 				height: '700px',
 			},
 			{},
+			() => this.refreshTable(),
 		);
 	}
 
@@ -69,6 +71,7 @@ export class UserLayoutComponent implements OnInit {
 				height: '700px',
 			},
 			{ id: userId },
+			() => this.refreshTable(),
 		);
 	}
 
@@ -269,6 +272,16 @@ export class UserLayoutComponent implements OnInit {
 				},
 			});
 		}, 0);
+	}
+
+	/**
+	 * Обновляет данные таблицы после сохранения формы
+	 */
+	private refreshTable(): void {
+		if (this.dataGrid) {
+			// Вызываем метод refresh компонента для перезагрузки данных через GraphQL
+			this.dataGrid.refresh();
+		}
 	}
 
 	/**

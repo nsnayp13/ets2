@@ -55,6 +55,7 @@ export class UserFormComponent implements OnInit {
 	@Input() loading = false;
 	@Input() initialData: UserFormData | null = null;
 	@Input() componentProps!: { id?: number };
+	@Input() callback?: () => void;
 
 	@Output() formSubmit = new EventEmitter<FormSubmitData<UserFormData>>();
 	@Output() formCancel = new EventEmitter<void>();
@@ -197,6 +198,10 @@ export class UserFormComponent implements OnInit {
 					this.formSubmit.emit(data);
 					// Обрабатываем успешное сохранение с toast уведомлением
 					this.formBase.handleSubmitSuccess(data);
+					// Вызываем callback если он задан
+					if (this.callback) {
+						this.callback();
+					}
 				},
 				error: error => {
 					// Обрабатываем ошибку с toast уведомлением
@@ -214,6 +219,10 @@ export class UserFormComponent implements OnInit {
 					this.formSubmit.emit(data);
 					// Обрабатываем успешное создание с toast уведомлением
 					this.formBase.handleSubmitSuccess(data);
+					// Вызываем callback если он задан
+					if (this.callback) {
+						this.callback();
+					}
 				},
 				error: error => {
 					// Обрабатываем ошибку с toast уведомлением

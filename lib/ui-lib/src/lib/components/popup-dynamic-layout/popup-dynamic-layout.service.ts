@@ -1,4 +1,10 @@
-import { ComponentRef, Injectable, Type, ViewContainerRef } from '@angular/core';
+import {
+	ComponentRef,
+	Injectable,
+	Type,
+	ViewContainerRef,
+	ChangeDetectorRef,
+} from '@angular/core';
 import { PopupDynamicComponent } from '../popup-dynamic/popup-dynamic.component';
 
 export interface PopupProps {
@@ -26,8 +32,13 @@ export class PopupDynamicLayoutService {
 		this.popupVcr = vcr;
 	}
 
-	addPopup<C>(className: Type<C>, dxPopupProps?: DxPopupProps, componentProps?: any) {
-		this.createPopup<C>(this.popupVcr, className, dxPopupProps, componentProps);
+	addPopup<C>(
+		className: Type<C>,
+		dxPopupProps?: DxPopupProps,
+		componentProps?: any,
+		callback?: () => void,
+	) {
+		this.createPopup<C>(this.popupVcr, className, dxPopupProps, componentProps, callback);
 	}
 
 	private removePopup(orderIndex: number) {
@@ -42,6 +53,7 @@ export class PopupDynamicLayoutService {
 		className: Type<C>,
 		dxPopupProps?: DxPopupProps,
 		componentProps?: any,
+		callback?: () => void,
 	): ComponentRef<PopupDynamicComponent> {
 		if (dxPopupProps) dxPopupProps.title = 'Окошечко ) редактирования';
 
@@ -72,6 +84,20 @@ export class PopupDynamicLayoutService {
 					// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 					// @ts-expect-error
 					componentRef.instance['componentProps'] = componentProps;
+				}
+				// Прокидываем callback в дочерний компонент, если у него есть такой input
+				if (callback) {
+					// Устанавливаем callback с небольшой задержкой, чтобы компонент успел инициализироваться
+					setTimeout(() => {
+						const instance = componentRef.instance;
+						if (instance) {
+							// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+							// @ts-expect-error
+							instance['callback'] = callback;
+							// Принудительно запускаем change detection
+							componentRef.injector.get(ChangeDetectorRef).markForCheck();
+						}
+					}, 0);
 				}
 			}, 100);
 		});

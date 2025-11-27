@@ -792,4 +792,20 @@ ${allFields}
 	private capitalizeFirst(str: string): string {
 		return str.charAt(0).toUpperCase() + str.slice(1);
 	}
+
+	/**
+	 * Публичный метод для обновления данных таблицы через GraphQL запрос
+	 */
+	public refresh(): void {
+		if (!this.dxInstance || this.isDestroyed) {
+			return;
+		}
+
+		// Получаем видимые колонки
+		const visibleColumns = this.getVisibleColumnsRecursive(this.dxInstance);
+		// Извлекаем поля из колонок
+		const requiredFields = this.extractFieldsFromColumns(visibleColumns);
+		// Загружаем данные с указанными полями
+		this.loadDataWithFields(requiredFields);
+	}
 }

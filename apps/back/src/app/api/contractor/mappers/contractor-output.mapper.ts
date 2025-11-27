@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { ContractorEntity } from '@ets/service';
+import { ContractorEntity, ContractorTypeEntity } from '@ets/service';
 import { ContractorOutput } from '../model/contractor.output';
+import { ContractorTypeOutput } from '../model/contractor-type.output';
+import { DadataContractorData } from '@ets/service';
 
 @Injectable()
 export class ContractorOutputMapper {
@@ -18,7 +20,39 @@ export class ContractorOutputMapper {
 		output.lastName = entity.lastName || undefined;
 		output.fullName = entity.fullName || undefined;
 		output.typeId = entity.type.id;
+		output.type = this.typeEntityToOutput(entity.type);
 
+		return output;
+	}
+
+	dadataToOutput(data: DadataContractorData): ContractorOutput {
+		const output = new ContractorOutput();
+
+		output.id = null;
+		output.title = data.title || undefined;
+		output.inn = data.inn || undefined;
+		output.kpp = data.kpp || undefined;
+		output.code1c = undefined;
+		output.uid1c = null;
+		output.firstName = undefined;
+		output.secondName = undefined;
+		output.lastName = undefined;
+		output.fullName = data.fullName || undefined;
+		output.typeId = data.typeId;
+		output.type = this.typeIdToOutput(data.typeId);
+
+		return output;
+	}
+
+	typeEntityToOutput(entity: ContractorTypeEntity): ContractorTypeOutput {
+		const output = new ContractorTypeOutput();
+		output.id = entity.id;
+		return output;
+	}
+
+	typeIdToOutput(typeId: number): ContractorTypeOutput {
+		const output = new ContractorTypeOutput();
+		output.id = typeId;
 		return output;
 	}
 }

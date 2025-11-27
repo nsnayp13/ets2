@@ -527,14 +527,27 @@ type ContractorOutput {
   code1c: String
   firstName: String
   fullName: String
-  id: Int!
+  id: Int
   inn: String
   kpp: String
   lastName: String
   secondName: String
   title: String
-  typeId: Int!
+  type: ContractorTypeOutput
+  typeId: Int
   uid1c: String
+}
+
+input ContractorSearchFilterInput {
+  """Использовать поиск через dadata API если ничего не найдено в БД"""
+  dadata: Boolean = false
+
+  """Поисковый запрос (ИНН или название)"""
+  searchQuery: String
+}
+
+type ContractorTypeOutput {
+  id: Int!
 }
 
 type CustomerModel {
@@ -1347,6 +1360,9 @@ type Query {
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!, type: Float): [PartNumberSearchResult!]!
   products(filter: ProductFilterInput): [ProductOutput!]!
   profile: ProfileModel!
+
+  """Поиск контрагентов в БД и/или через dadata API"""
+  searchContractors(filter: ContractorSearchFilterInput!): [ContractorOutput!]!
   section(id: Int!): SectionOutput
   sections: [SectionOutput!]!
   summary(filter: RealizationSummaryFilterInput!): [SaleSummary!]!

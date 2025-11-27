@@ -1,4 +1,5 @@
 import { ObjectType, Field, Int } from '@nestjs/graphql';
+import { ContractorTypeOutput } from './contractor-type.output';
 
 /**
  * Contractor Output - GraphQL модель контрагента
@@ -12,11 +13,12 @@ import { ObjectType, Field, Int } from '@nestjs/graphql';
  * - Все связи представлены как ID для последующего разрешения через ResolveField
  * - Использует GraphQL декораторы (@ObjectType, @Field)
  * - Маппится из Entity через соответствующий Mapper
+ * - id может быть null для контрагентов из внешних источников (dadata)
  */
 @ObjectType()
 export class ContractorOutput {
-	@Field(() => Int)
-	id: number;
+	@Field(() => Int, { nullable: true })
+	id?: number | null;
 
 	@Field({ nullable: true })
 	title?: string;
@@ -45,6 +47,9 @@ export class ContractorOutput {
 	@Field({ nullable: true })
 	fullName?: string;
 
-	@Field(() => Int)
-	typeId: number;
+	@Field(() => Int, { nullable: true })
+	typeId?: number;
+
+	@Field(() => ContractorTypeOutput, { nullable: true })
+	type?: ContractorTypeOutput;
 }

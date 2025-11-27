@@ -7,7 +7,13 @@ import { ContactPhoneEntity } from '../../entity/contact-phone.entity';
 import { ContactEntity } from '../../entity/contact.entity';
 import { RealizationEntity } from '../../realization/realization.entity';
 import { RealizationService } from '../../realization/realization.service';
-import { ContractorFilterInterface } from '../contractor.interface';
+import {
+	ContractorFilterInterface,
+	ContractorSearchType,
+	ContractorSearchResult,
+} from '../contractor.interface';
+import { ContractorRepository } from './contractor.repository';
+import { DadataService } from '../../dadata/dadata.service';
 
 @Injectable()
 export class ContractorService {
@@ -20,6 +26,7 @@ export class ContractorService {
 		private phoneRepo: EntityRepository<ContactPhoneEntity>,
 		@InjectRepository(ContactEntity) private contactRepo: EntityRepository<ContactEntity>,
 		private realizationService: RealizationService,
+		private dadataService: DadataService,
 	) {}
 
 	getRepo(): EntityRepository<ContractorEntity> {
@@ -106,5 +113,45 @@ export class ContractorService {
 		// qb2.where({ id: { $in: idsSum.map(i => i.id) } });
 		//
 		// const res = await qb2.execute();
+	}
+
+	/**
+	 * Поиск контрагентов в БД и/или через dadata API
+	 *
+	 * @description Ищет контрагентов сначала в БД по ИНН и названию.
+	 * Если ничего не найдено и включен флаг dadata, делает запрос в dadata API.
+	 *
+	 * @param search - Параметры поиска (searchQuery, dadata)
+	 * @returns Результат поиска с контрагентами из БД и/или dadata
+	 */
+	async search(search: ContractorSearchType): Promise<ContractorSearchResult> {
+		const result: ContractorSearchResult = {
+			dbContractors: [],
+			dadataContractors: [],
+		};
+
+		// Поиск в БД
+		if (search.searchQuery) {
+			const contractorRepository = this.em.getRepository(
+				ContractorEntity,
+			) as ContractorRepository;
+			const dbContractors = await contractorRepository.searchByInnAndTitle(
+				search.searchQuery,
+			);
+
+			// Популируем связи для контрагентов из БД
+			await this.em.populate(dbContractors, ['type']);
+
+			result.dbContractors = dbContractors;
+		}
+
+		// Если ничего не найдено в БД и включен поиск через dadata
+		if (result.dbContractors.length === 0 && search.dadata && search.searchQuery) {
+			result.dadataContractors = await this.dadataService.searchContractors(
+				search.searchQuery,
+			);
+		}
+
+		return result;
 	}
 }

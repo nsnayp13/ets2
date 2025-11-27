@@ -564,14 +564,27 @@ export type ContractorOutput = {
   code1c?: Maybe<Scalars['String']['output']>;
   firstName?: Maybe<Scalars['String']['output']>;
   fullName?: Maybe<Scalars['String']['output']>;
-  id: Scalars['Int']['output'];
+  id?: Maybe<Scalars['Int']['output']>;
   inn?: Maybe<Scalars['String']['output']>;
   kpp?: Maybe<Scalars['String']['output']>;
   lastName?: Maybe<Scalars['String']['output']>;
   secondName?: Maybe<Scalars['String']['output']>;
   title?: Maybe<Scalars['String']['output']>;
-  typeId: Scalars['Int']['output'];
+  type?: Maybe<ContractorTypeOutput>;
+  typeId?: Maybe<Scalars['Int']['output']>;
   uid1c?: Maybe<Scalars['String']['output']>;
+};
+
+export type ContractorSearchFilterInput = {
+  /** Использовать поиск через dadata API если ничего не найдено в БД */
+  dadata?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Поисковый запрос (ИНН или название) */
+  searchQuery?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type ContractorTypeOutput = {
+  __typename?: 'ContractorTypeOutput';
+  id: Scalars['Int']['output'];
 };
 
 export type CustomerModel = {
@@ -1479,6 +1492,8 @@ export type Query = {
   productSearchByPartNumbers: Array<PartNumberSearchResult>;
   products: Array<ProductOutput>;
   profile: ProfileModel;
+  /** Поиск контрагентов в БД и/или через dadata API */
+  searchContractors: Array<ContractorOutput>;
   section?: Maybe<SectionOutput>;
   sections: Array<SectionOutput>;
   summary: Array<SaleSummary>;
@@ -1683,6 +1698,11 @@ export type QueryProductSearchByPartNumbersArgs = {
 
 export type QueryProductsArgs = {
   filter?: InputMaybe<ProductFilterInput>;
+};
+
+
+export type QuerySearchContractorsArgs = {
+  filter: ContractorSearchFilterInput;
 };
 
 

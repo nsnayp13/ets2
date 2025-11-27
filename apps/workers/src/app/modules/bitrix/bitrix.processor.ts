@@ -2,9 +2,17 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { Logger } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { UserEntity, BitrixService, AccountEntity, ContactPhoneEntity } from '@ets/service';
+import {
+	AccountEntity,
+	BitrixService,
+	CallEntity,
+	ContactPhoneEntity,
+	UserEntity,
+} from '@ets/service';
 import { CreateRequestContext } from '@mikro-orm/core';
-import { BULL_QUEUES, BITRIX_JOBS } from '@ets/config';
+import { BITRIX_JOBS, BULL_QUEUES } from '@ets/config';
+import * as fs from 'fs';
+import * as path from 'path';
 
 @Processor(BULL_QUEUES.BITRIX, {
 	limiter: {
@@ -205,8 +213,7 @@ export class BitrixProcessor extends WorkerHost {
 					}
 
 					// Добавляем имя из email или телефона
-					const contactName = email || phone || `Контакт ${accountId}`;
-					contactFields.NAME = contactName;
+					contactFields.NAME = email || phone || `Контакт ${accountId}`;
 
 					const contactResult = await this.bitrixService.createContact({
 						fields: contactFields,
@@ -343,11 +350,32 @@ export class BitrixProcessor extends WorkerHost {
 			// Форматируем номер телефона
 			const phone = this.formatPhoneNumber(phoneRaw);
 
+			// Ищем последний звонок по callerNumber за последний час
+			const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+			const callEntity = await this.em.getRepository(CallEntity).findOne(
+				{
+					phoneNumber: phone,
+					dateCreate: { $gte: oneHourAgo },
+				},
+				{
+					populate: ['user'],
+					orderBy: { dateCreate: 'DESC' },
+				},
+			);
+
+			let assignedById: number | null = null;
+			if (callEntity?.user?.bitrixId) {
+				assignedById = callEntity.user.bitrixId;
+				this.logger.log(
+					`Found call entity with user bitrixId: ${assignedById} for phone ${phone}`,
+				);
+			}
+
 			// Проверяем наличие номера в БД
 			const isInDatabase = await this.isPhoneInDatabase(phone);
 			this.logger.debug(`Phone ${phone} is in database: ${isInDatabase}`);
 
-			// Если номера нет в БД, ищем или создаем контакт в Bitrix
+			// Ищем или создаем контакт в Bitrix (как в задаче обратного звонка)
 			let contactId: string | null = null;
 			if (!isInDatabase) {
 				this.logger.log(`Phone ${phone} not in database, searching in Bitrix...`);
@@ -374,6 +402,13 @@ export class BitrixProcessor extends WorkerHost {
 						this.logger.warn(`Failed to create Bitrix contact for phone: ${phone}`);
 					}
 				}
+			} else {
+				// Если номер есть в БД, все равно ищем контакт в Bitrix для привязки записи
+				const existingContact = await this.bitrixService.findContactByPhone(phone);
+				if (existingContact) {
+					contactId = existingContact.id;
+					this.logger.log(`Found existing Bitrix contact: ${contactId}`);
+				}
 			}
 
 			// Формируем данные для сделки в Битрикс24
@@ -392,6 +427,12 @@ export class BitrixProcessor extends WorkerHost {
 				dealFields.CONTACT_ID = contactId;
 			}
 
+			// Если найден ответственный, добавляем его
+			if (assignedById) {
+				dealFields.ASSIGNED_BY_ID = assignedById;
+				this.logger.log(`Setting assigned by ID: ${assignedById}`);
+			}
+
 			// Создаем сделку в Битрикс24
 			const result = await this.bitrixService.createDeal({ fields: dealFields });
 
@@ -399,6 +440,11 @@ export class BitrixProcessor extends WorkerHost {
 				this.logger.log(
 					`Successfully created Bitrix24 deal ${result.result} for Mango call ${data.callId || phone}`,
 				);
+
+				// Если есть запись звонка и контакт, пытаемся загрузить файл в Битрикс
+				if (callEntity?.linkRecord && contactId) {
+					await this.uploadCallRecordToBitrix(callEntity.linkRecord, contactId);
+				}
 			} else {
 				this.logger.warn(
 					`Bitrix24 deal creation returned unexpected result for Mango call ${data.callId || phone}:`,
@@ -408,6 +454,53 @@ export class BitrixProcessor extends WorkerHost {
 		} catch (error) {
 			this.logger.error(`Error creating Bitrix24 deal for Mango call:`, error);
 			throw error;
+		}
+	}
+
+	/**
+	 * Загружает запись звонка в Битрикс24 и привязывает к контакту
+	 */
+	private async uploadCallRecordToBitrix(linkRecord: string, contactId: string): Promise<void> {
+		try {
+			this.logger.log(`Attempting to upload call record to Bitrix for contact ${contactId}`);
+
+			// Формируем полный путь к файлу
+			const filePath = this.buildCallRecordPath(linkRecord);
+
+			// Проверяем существование файла
+			if (!fs.existsSync(filePath)) {
+				this.logger.warn(`Call record file not found: ${filePath}`);
+				return;
+			}
+
+			// Читаем файл
+			const fileBuffer = fs.readFileSync(filePath);
+			const fileName = path.basename(filePath);
+
+			// Загружаем файл в Битрикс через API
+			const uploadResult = await this.bitrixService.uploadFile(fileBuffer, fileName);
+
+			if (uploadResult && uploadResult.id) {
+				// Обновляем контакт, добавляя файл
+				// В Битрикс24 файлы привязываются через поле FILE с массивом ID файлов
+				await this.bitrixService.updateContact(contactId, {
+					fields: {
+						FILE: [uploadResult.id],
+					},
+				});
+
+				this.logger.log(
+					`Successfully uploaded call record ${fileName} (ID: ${uploadResult.id}) to Bitrix for contact ${contactId}`,
+				);
+			} else {
+				this.logger.warn(`Failed to upload call record to Bitrix for contact ${contactId}`);
+			}
+		} catch (error) {
+			this.logger.error(
+				`Error uploading call record to Bitrix for contact ${contactId}:`,
+				error,
+			);
+			// Не пробрасываем ошибку, чтобы не сломать создание сделки
 		}
 	}
 
@@ -504,5 +597,26 @@ export class BitrixProcessor extends WorkerHost {
 			this.logger.error(`Error creating Bitrix24 deal for callback request:`, error);
 			throw error;
 		}
+	}
+
+	/**
+	 * Формирует полный путь к файлу записи звонка на основе linkRecord
+	 * Поддерживает форматы:
+	 * - media/callrecords/2025/01/15/... (для Megafon)
+	 * - call_records/2025/11/24/... (для Asterisk)
+	 */
+	private buildCallRecordPath(linkRecord: string): string {
+		let cleanPath = linkRecord.startsWith('/') ? linkRecord.slice(1) : linkRecord;
+
+		// Убираем префикс media/ если есть
+		if (cleanPath.startsWith('media/')) {
+			cleanPath = cleanPath.replace(/^media\//, '');
+		}
+
+		// Преобразуем callrecords в call_records для единообразия
+		cleanPath = cleanPath.replace(/^callrecords\//, 'call_records/');
+
+		// Формируем полный путь: nas/media/call_records/... или nas/media/...
+		return path.resolve(process.cwd(), 'nas', 'media', cleanPath);
 	}
 }

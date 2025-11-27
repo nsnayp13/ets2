@@ -167,6 +167,8 @@ export class UserService {
 		if (userExts !== undefined) {
 			this.logger.log(`Updating user ${id} with userExts: ${JSON.stringify(userExts)}`);
 			await this.syncUserExts(userEntity, userExts);
+			// Убеждаемся, что userEntity помечен для сохранения после изменений в коллекции
+			this.em.persist(userEntity);
 		}
 
 		if (roles !== undefined) {
@@ -174,6 +176,7 @@ export class UserService {
 		}
 
 		await this.em.persistAndFlush(userEntity);
+
 		return userEntity;
 	}
 
@@ -216,7 +219,7 @@ export class UserService {
 	 * Умная синхронизация user_exts
 	 * - С id - обновить существующий
 	 * - Без id - создать новый
-	 * - Отсутствующие в новом массиве - удалить (orphanRemoval)
+	 * - Отсутствующие в новом массиве - удалить
 	 */
 	private async syncUserExts(
 		user: UserEntity,
@@ -224,8 +227,14 @@ export class UserService {
 	): Promise<void> {
 		this.logger.log(`syncUserExts called for user ${user.id} with ${newExts.length} exts`);
 
-		await this.em.populate(user, ['userExts', 'userExts.provider']);
+		// Популируем userExts только если user уже сохранен в БД (имеет id)
+		// Для нового user коллекция будет пустой, populate не нужен
+		// Важно: populate только если коллекция еще не загружена
+		if (user.id && !user.userExts.isInitialized()) {
+			await this.em.populate(user, ['userExts', 'userExts.provider']);
+		}
 
+		// Создаем Map существующих ext'ов по id для быстрого поиска
 		const existingExts = new Map<number, UserExtEntity>();
 		for (const ext of user.userExts.getItems()) {
 			if (ext.id) {
@@ -233,10 +242,13 @@ export class UserService {
 			}
 		}
 
+		// Создаем Set id'ов из нового массива для проверки удаления
 		const incomingIds = new Set<number>(
 			newExts.filter(ext => typeof ext.id === 'number').map(ext => ext.id as number),
 		);
 
+		// ШАГ 1: Удаляем ext'ы, которые отсутствуют в новом массиве
+		// Важно: делаем это первым, чтобы избежать коллизий
 		for (const ext of [...user.userExts.getItems()]) {
 			if (ext.id && !incomingIds.has(ext.id)) {
 				this.logger.log(`Removing ext ${ext.id} (not in new array)`);
@@ -248,34 +260,52 @@ export class UserService {
 		const getProviderReference = (providerId: number) =>
 			this.em.getReference(CallProviderEntity, providerId);
 
+		// ШАГ 2: Обрабатываем каждый элемент нового массива
 		for (const extData of newExts) {
 			if (extData.id) {
+				// Есть id - проверяем, существует ли такой ext
 				const existing = existingExts.get(extData.id);
-				if (!existing) {
-					const newExt = this.userExtRepo.create({
+				if (existing) {
+					// Обновляем существующий ext
+					// Убеждаемся, что provider загружен
+					if (!existing.provider) {
+						await this.em.populate(existing, ['provider']);
+					}
+					const providerChanged = existing.provider.id !== extData.providerId;
+					existing.ext = extData.ext;
+					if (providerChanged) {
+						existing.provider = getProviderReference(extData.providerId);
+					}
+					this.em.persist(existing);
+					this.logger.log(
+						`Updated ext ${existing.id}: ext=${extData.ext}, providerId=${extData.providerId}`,
+					);
+				} else {
+					// Id передан, но ext не найден - создаем новый (игнорируя переданный id)
+					this.logger.log(`Ext with id ${extData.id} not found, creating new one`);
+					const newExt = this.em.create(UserExtEntity, {
 						user,
 						provider: getProviderReference(extData.providerId),
 						ext: extData.ext,
 					});
 					user.userExts.add(newExt);
 					this.em.persist(newExt);
-					continue;
+					this.logger.log(
+						`Created new ext: ext=${extData.ext}, providerId=${extData.providerId}`,
+					);
 				}
-
-				const providerChanged = existing.provider?.id !== extData.providerId;
-				existing.ext = extData.ext;
-				if (providerChanged) {
-					existing.provider = getProviderReference(extData.providerId);
-				}
-				this.em.persist(existing);
 			} else {
-				const newExt = this.userExtRepo.create({
+				// Нет id - создаем новый ext
+				const newExt = this.em.create(UserExtEntity, {
 					user,
 					provider: getProviderReference(extData.providerId),
 					ext: extData.ext,
 				});
 				user.userExts.add(newExt);
 				this.em.persist(newExt);
+				this.logger.log(
+					`Created new ext (no id): ext=${extData.ext}, providerId=${extData.providerId}`,
+				);
 			}
 		}
 	}

@@ -30,6 +30,7 @@ import { AuthGuard } from '../../guards/auth.guard';
 import { UserCreateInput } from './model/user-create.input';
 import { UserUpdateInput } from './model/user-update.input';
 import { FKDataLoader } from '../loaders/universal.loader';
+import { EntityManager } from '@mikro-orm/postgresql';
 
 /**
  * User Resolver - Резолвер для работы с пользователями
@@ -45,6 +46,7 @@ import { FKDataLoader } from '../loaders/universal.loader';
 @Resolver(() => UserOutput)
 export class UserResolver {
 	constructor(
+		private readonly em: EntityManager,
 		private readonly userService: UserService,
 		private readonly userRepo: UserRepository,
 		private readonly userExtDataLoader: UserExtDataLoader,
@@ -242,6 +244,7 @@ export class UserResolver {
 	 */
 	@ResolveField(() => [UserExtOutput], { nullable: true })
 	async userExts(@Parent() user: UserOutput): Promise<UserExtOutput[]> {
+		this.userExtDataLoader.userExts().clear(user.id);
 		const userExtEntities = await this.userExtDataLoader.userExts().load(user.id);
 		return userExtEntities.map(entity => this.userExtOutputMapper.entityToOutput(entity));
 	}

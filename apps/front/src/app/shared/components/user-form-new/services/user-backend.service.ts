@@ -106,6 +106,19 @@ export class UserBackendService {
 			.mutate<UpdateUserResponse>({
 				mutation: UPDATE_USER,
 				variables: { input },
+				// Не кешируем результат мутации, всегда получаем свежие данные с сервера
+				fetchPolicy: 'no-cache',
+				// Перезапрашиваем данные пользователя после мутации для обновления кеша
+				refetchQueries: [
+					{
+						query: GET_USER,
+						variables: { id: data.id },
+						// Принудительно получаем данные с сервера, игнорируя кеш
+						fetchPolicy: 'network-only',
+					},
+				],
+				// Ждем завершения перезапроса перед возвратом результата
+				awaitRefetchQueries: true,
 			})
 			.pipe(
 				map(result => {

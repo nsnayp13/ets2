@@ -16,6 +16,9 @@ import { RoleEntity } from '../rights/role.entity';
 import { UserRoleEntity } from '../rights/user-role.entity';
 import { ClientAccountEntity } from '../entity/client-account.entity';
 
+/** ID модуля для ролей, которые можно обновлять через syncRoles */
+const ROLE_MODULE_ID = 3;
+
 @Injectable()
 export class UserService {
 	private readonly logger = new Logger(UserService.name);
@@ -181,29 +184,60 @@ export class UserService {
 	}
 
 	/**
-	 * Умная синхронизация ролей пользователя
-	 * - Всегда передается полный массив ID ролей (roleEntity.id)
-	 * - Определяем какие роли нужно добавить (новые)
-	 * - Определяем какие роли нужно удалить (отсутствующие в новом массиве)
-	 * - Не трогаем те, которые уже существуют
+	 * Умная синхронизация ролей пользователя с модулем 3
+	 * - Всегда передается полный массив ID ролей с модулем 3 (roleEntity.id)
+	 * - Проверяет, что все переданные роли имеют модуль 3
+	 * - Определяем какие роли модуля 3 нужно добавить (новые)
+	 * - Определяем какие роли модуля 3 нужно удалить (отсутствующие в новом массиве)
+	 * - Роли других модулей не трогаются
 	 */
 	private async syncRoles(user: UserEntity, roleIds: number[]): Promise<void> {
-		// Загружаем существующие связи user_role для данного пользователя
-		const existingUserRoles = await this.em.find(UserRoleEntity, { user: user.id });
-		const existingRoleIds = existingUserRoles.map(ur => ur.role.id);
+		// Проверяем, что все переданные роли имеют модуль 3
+		if (roleIds.length > 0) {
+			const roles = await this.em.find(
+				RoleEntity,
+				{ id: { $in: roleIds } },
+				{ populate: ['module'] },
+			);
+			const invalidRoles = roles.filter(role => role.module.id !== ROLE_MODULE_ID);
+			if (invalidRoles.length > 0) {
+				const invalidRoleIds = invalidRoles.map(r => r.id);
+				throw new Error(
+					`Роли с ID [${invalidRoleIds.join(', ')}] не принадлежат модулю ${ROLE_MODULE_ID}`,
+				);
+			}
+		}
 
-		// Определяем какие роли нужно добавить (есть в новом массиве, но нет в существующих)
-		const rolesToAdd = roleIds.filter(roleId => !existingRoleIds.includes(roleId));
+		// Загружаем существующие связи user_role для данного пользователя с populate модуля
+		const existingUserRoles = await this.em.find(
+			UserRoleEntity,
+			{ user: user.id },
+			{ populate: ['role.module'] },
+		);
 
-		// Определяем какие роли нужно удалить (есть в существующих, но нет в новом массиве)
-		const rolesToRemove = existingUserRoles.filter(ur => !roleIds.includes(ur.role.id));
+		// Разделяем существующие связи: роли модуля 3 и роли других модулей
+		const existingModule3Roles = existingUserRoles.filter(
+			ur => ur.role.module.id === ROLE_MODULE_ID,
+		);
+		const _existingOtherModuleRoles = existingUserRoles.filter(
+			ur => ur.role.module.id !== ROLE_MODULE_ID,
+		);
 
-		// Удаляем только ненужные связи
+		// Работаем только с ролями модуля 3
+		const existingModule3RoleIds = existingModule3Roles.map(ur => ur.role.id);
+
+		// Определяем какие роли модуля 3 нужно добавить (есть в новом массиве, но нет в существующих)
+		const rolesToAdd = roleIds.filter(roleId => !existingModule3RoleIds.includes(roleId));
+
+		// Определяем какие роли модуля 3 нужно удалить (есть в существующих, но нет в новом массиве)
+		const rolesToRemove = existingModule3Roles.filter(ur => !roleIds.includes(ur.role.id));
+
+		// Удаляем только ненужные связи с ролями модуля 3
 		for (const userRole of rolesToRemove) {
 			this.em.remove(userRole);
 		}
 
-		// Создаем только новые связи
+		// Создаем только новые связи с ролями модуля 3
 		for (const roleId of rolesToAdd) {
 			const userRole = this.em.create(UserRoleEntity, {
 				user: this.em.getReference(UserEntity, user.id),
@@ -211,6 +245,8 @@ export class UserService {
 			});
 			this.em.persist(userRole);
 		}
+
+		// Роли других модулей (_existingOtherModuleRoles) не трогаются - они остаются как есть
 
 		// Flush будет выполнен в вызывающем методе (create/update)
 	}

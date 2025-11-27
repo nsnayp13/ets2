@@ -354,7 +354,8 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 
 		const startDateOnly = new Date(now.getFullYear(), now.getMonth(), 1, 12, 0, 0, 0);
 
-		const defaultBecameResponsibleDate = new Date(now.getFullYear(), now.getMonth() - 3, 1);
+		// Дефолтная дата - 6 месяцев назад (если дата назначения не найдена)
+		const defaultBecameResponsibleDate = new Date(now.getFullYear(), now.getMonth() - 6, 1);
 		defaultBecameResponsibleDate.setHours(0, 0, 0, 0);
 
 		// Получаем только ID активных пользователей с lastName для логирования (исключаем фейковых)
@@ -445,6 +446,9 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				.getCount();
 
 			// 5. Продажи новым клиентам - SUM и COUNT DISTINCT через JOIN
+			// Логика: Если клиента на менеджере не было в начале месяца и была продажа в текущем месяце - засчитываем продажу
+			// clientsNewIds - это клиенты, которых не было на 1-е число месяца
+			// Запрос фильтрует только продажи в текущем месяце, поэтому автоматически засчитываются только те новые клиенты, у которых есть продажи
 			let realizationClientsNewSum = 0;
 			let realizationClientsNewCount = 0;
 
@@ -468,8 +472,15 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				realizationClientsNewCount = Number(result?.clients_count || 0);
 			}
 
-			// 6. Первые продажи старым клиентам (clientsFDM) - через подзапрос
-			// Находим клиентов, у которых не было продаж с момента назначения до начала месяца
+			// 6. Первые продажи старым клиентам (clientsFDM)
+			// Логика:
+			// - Если клиент был в начале месяца (clientsFDM):
+			//   1. Ищем дату назначения текущего менеджера ответственным за контрагента
+			//   2. Если дата есть: проверяем продажи от даты назначения до начала месяца
+			//      - Если не было продаж до начала месяца И есть продажи в текущем месяце - засчитываем
+			//   3. Если даты нет: используем 6 месяцев назад, проверяем продажи за последние 6 месяцев до начала месяца
+			//      - Если не было продаж за 6 месяцев до начала месяца И есть продажи в текущем месяце - засчитываем
+			// - Все остальное не засчитываем
 			let realizationClientsFDMFirstSalesSum = 0;
 			let realizationClientsFDMFirstSalesCount = 0;
 
@@ -488,28 +499,30 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 					.groupBy(raw('ch.company_department_id'))
 					.execute();
 
-				// Создаем мапу: clientId -> дата назначения (или дефолтная)
-				const clientBecameDateMap = new Map<number, Date>();
+				// Создаем мапу: clientId -> дата назначения (или null если нет)
+				const clientBecameDateMap = new Map<number, Date | null>();
 				for (const clientId of clientsFDMIdArray) {
 					const historyRecord = (becameResponsibleDates as any[]).find(
 						(hr: any) => Number(hr.client_id) === clientId,
 					);
 					clientBecameDateMap.set(
 						clientId,
-						historyRecord?.maxDate
-							? new Date(historyRecord.maxDate)
-							: defaultBecameResponsibleDate,
+						historyRecord?.maxDate ? new Date(historyRecord.maxDate) : null,
 					);
 				}
 
-				// Для каждого клиента проверяем, были ли продажи до начала месяца
-				// Используем подзапрос для оптимизации
+				// Для каждого клиента проверяем условия для зачета первых продаж
 				const clientsWithFirstSales: number[] = [];
 
 				for (const clientId of clientsFDMIdArray) {
 					const becameDate = clientBecameDateMap.get(clientId);
 
-					// Проверяем наличие продаж до начала месяца
+					// Определяем дату начала проверки:
+					// - Если дата назначения есть - используем её
+					// - Если даты нет - используем 6 месяцев назад
+					const checkStartDate = becameDate || defaultBecameResponsibleDate;
+
+					// Проверяем наличие продаж до начала месяца (от даты назначения/6 месяцев назад до начала месяца)
 					const hasSalesBefore = await this.em
 						.createQueryBuilder(RealizationEntity, 'r')
 						.count()
@@ -518,14 +531,32 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 						.where({
 							'cc.client': clientId,
 							period: {
-								$gte: becameDate,
+								$gte: checkStartDate,
 								$lt: startDate,
 							},
 						})
 						.getCount();
 
+					// Если продаж до начала месяца не было, проверяем наличие продаж в текущем месяце
 					if (hasSalesBefore === 0) {
-						clientsWithFirstSales.push(clientId);
+						const hasSalesInCurrentMonth = await this.em
+							.createQueryBuilder(RealizationEntity, 'r')
+							.count()
+							.join('r.contractor', 'contractor')
+							.join('contractor.clientContractors', 'cc')
+							.where({
+								'cc.client': clientId,
+								period: {
+									$gte: startDate,
+									$lte: endDate,
+								},
+							})
+							.getCount();
+
+						// Засчитываем только если есть продажи в текущем месяце
+						if (hasSalesInCurrentMonth > 0) {
+							clientsWithFirstSales.push(clientId);
+						}
 					}
 				}
 
@@ -552,10 +583,9 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			}
 
 			// Итоговые показатели по новым клиентам (включая первые продажи старым)
-			const totalRealizationClientsNewSum =
-				realizationClientsNewSum + realizationClientsFDMFirstSalesSum;
-			const totalRealizationClientsNewCount =
-				realizationClientsNewCount + realizationClientsFDMFirstSalesCount;
+			// Складываем продажи новых клиентов и первые продажи старых клиентов в одно поле
+			realizationClientsNewSum += realizationClientsFDMFirstSalesSum;
+			realizationClientsNewCount += realizationClientsFDMFirstSalesCount;
 
 			// 7. Общая сумма всех продаж текущим клиентам
 			const totalRealizationSum =
@@ -643,9 +673,9 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				clientsNewWithPotential: 0, // Не используется, можно убрать
 				callsClientsNew: 0, // Не используется
 				callsClientsFDM: callsClientsFDMCount,
-				realizationClientsNew: totalRealizationClientsNewCount,
-				realizationClientsNewSum: totalRealizationClientsNewSum,
-				realizationClientsNowSum: totalRealizationSum - totalRealizationClientsNewSum,
+				realizationClientsNew: realizationClientsNewCount,
+				realizationClientsNewSum: realizationClientsNewSum,
+				realizationClientsNowSum: totalRealizationSum - realizationClientsNewSum,
 				potentialPositive: 0, // Не используется
 				potentialNegative: 0, // Не используется
 				potentialFDM,

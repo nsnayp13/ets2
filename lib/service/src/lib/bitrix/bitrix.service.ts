@@ -71,6 +71,108 @@ export class BitrixService {
 	}
 
 	/**
+	 * Обновляет контакт в Битрикс24 через OAuth API
+	 */
+	async updateContact(contactId: string, fields: any): Promise<{ result: boolean }> {
+		try {
+			const params = {
+				id: contactId,
+				...(fields.fields ? fields : { fields }),
+			};
+			const result = await this.restCall<boolean>('crm.contact.update', params);
+			return { result };
+		} catch (error) {
+			this.logger.error(`Ошибка обновления контакта ${contactId} в Битрикс24:`, error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Добавляет комментарий в timeline контакта/сделки с прикрепленным файлом
+	 * Файл будет виден в карточке в разделе "История"
+	 */
+	async addTimelineComment(
+		entityType: 'contact' | 'deal',
+		entityId: string,
+		comment: string,
+		fileId: number,
+	): Promise<{ result: boolean }> {
+		try {
+			this.logger.log(
+				`Adding timeline comment to ${entityType} ${entityId} with file ${fileId}: ${comment}`,
+			);
+			const params = {
+				fields: {
+					ENTITY_ID: entityId,
+					ENTITY_TYPE_ID: entityType === 'contact' ? 3 : 2, // 3 = contact, 2 = deal
+					COMMENT: comment,
+					FILES: [fileId],
+				},
+			};
+			this.logger.debug(`Timeline comment params: ${JSON.stringify(params, null, 2)}`);
+			const result = await this.restCall<boolean>(`crm.timeline.comment.add`, params);
+			this.logger.log(`Timeline comment added successfully to ${entityType} ${entityId}`);
+			return { result };
+		} catch (error) {
+			this.logger.error(
+				`Ошибка добавления комментария в timeline для ${entityType} ${entityId}:`,
+				error,
+			);
+			throw error;
+		}
+	}
+
+	/**
+	 * Загружает файл в Битрикс24 и возвращает ID файла
+	 */
+	async uploadFile(fileBuffer: Buffer, fileName: string): Promise<{ id: number } | null> {
+		try {
+			this.logger.log(
+				`Starting file upload to Bitrix24: ${fileName}, size: ${fileBuffer.length} bytes`,
+			);
+			const token = await this.getValidAccessToken();
+			const domain = (this.bitrix24Config.domain || '').replace(/\/$/, '');
+
+			// В Node.js FormData принимает Buffer напрямую
+			const formData = new FormData();
+			// Преобразуем Buffer в Blob для совместимости
+			const blob = new Blob([new Uint8Array(fileBuffer)], { type: 'audio/mpeg' });
+			formData.append('file', blob, fileName);
+
+			// Загружаем файл через disk.file.uploadfile
+			const url = `${domain}/rest/disk.file.uploadfile.json?auth=${encodeURIComponent(token)}`;
+			this.logger.debug(`Uploading file to: ${url}`);
+
+			const response = await fetch(url, {
+				method: 'POST',
+				body: formData,
+			});
+
+			const data = await response.json();
+			this.logger.debug(`File upload response: ${JSON.stringify(data, null, 2)}`);
+
+			const shouldRetry = await this.handleBitrixError(data);
+			if (shouldRetry) {
+				this.logger.log(`Retrying file upload after token refresh: ${fileName}`);
+				return this.uploadFile(fileBuffer, fileName);
+			}
+
+			if (data.result && data.result.ID) {
+				this.logger.log(
+					`File uploaded successfully: ${fileName}, fileId: ${data.result.ID}`,
+				);
+				return { id: Number(data.result.ID) };
+			}
+
+			this.logger.warn(`File upload returned unexpected result: ${JSON.stringify(data)}`);
+			return null;
+		} catch (error) {
+			this.logger.error(`Ошибка загрузки файла ${fileName} в Битрикс24:`, error);
+			return null;
+		}
+	}
+
+	/**
 	 * Создает лид в Битрикс24 через OAuth API
 	 * @param fields - Поля лида (должны быть обернуты в { fields: {...} })
 	 */
@@ -191,20 +293,9 @@ export class BitrixService {
 			const data = await response.json();
 
 			// Проверка на ошибки Bitrix24 API
-			if (data.error) {
-				if (data.error === 'expired_token' || data.error === 'invalid_token') {
-					this.logger.warn('Token expired, forcing refresh...');
-					await this.forceRefreshToken();
-					return this.restCall<T>(method, params);
-				}
-				if (data.error === 'QUERY_LIMIT_EXCEEDED') {
-					// Rate limit достигнут - пробрасываем ошибку для retry через BullMQ
-					this.logger.warn('Bitrix24 rate limit exceeded, will retry later...');
-					throw new Error('QUERY_LIMIT_EXCEEDED');
-				}
-				throw new Error(
-					`Bitrix24 API error: ${data.error} - ${data.error_description || ''}`,
-				);
+			const shouldRetry = await this.handleBitrixError(data);
+			if (shouldRetry) {
+				return this.restCall<T>(method, params);
 			}
 
 			return 'result' in data ? (data.result as T) : (data as T);
@@ -377,5 +468,31 @@ export class BitrixService {
 			this.logger.error('Ошибка обновления токена:', error);
 			throw error;
 		}
+	}
+
+	/**
+	 * Обрабатывает ошибки Bitrix24 API
+	 * @returns true если нужно повторить запрос после обновления токена
+	 */
+	private async handleBitrixError(data: {
+		error?: string;
+		error_description?: string;
+	}): Promise<boolean> {
+		if (!data.error) {
+			return false;
+		}
+
+		if (data.error === 'expired_token' || data.error === 'invalid_token') {
+			this.logger.warn('Token expired, forcing refresh...');
+			await this.forceRefreshToken();
+			return true;
+		}
+
+		if (data.error === 'QUERY_LIMIT_EXCEEDED') {
+			this.logger.warn('Bitrix24 rate limit exceeded, will retry later...');
+			throw new Error('QUERY_LIMIT_EXCEEDED');
+		}
+
+		throw new Error(`Bitrix24 API error: ${data.error} - ${data.error_description || ''}`);
 	}
 }

@@ -67,12 +67,13 @@ export class EventController {
 		try {
 			this.logger.log('Received webhook from Mango:', JSON.stringify(query, null, 2));
 
-			// Отправляем событие в очередь для обработки
+			// Отправляем событие в очередь для обработки с задержкой 10 минут
 			await this.bitrixQueue.add(BITRIX_JOBS.CREATE_DEAL_FROM_MANGO_CALL, query, {
 				removeOnComplete: { count: 100 },
 				removeOnFail: { count: 50 },
 				attempts: 3,
 				backoff: { type: 'exponential', delay: 5000 },
+				delay: 10 * 60 * 1000, // 10 минут в миллисекундах
 			});
 
 			this.logger.log(`Mango call webhook sent to queue: ${query.callId || 'unknown'}`);

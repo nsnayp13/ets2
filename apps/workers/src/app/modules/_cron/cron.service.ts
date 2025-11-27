@@ -96,20 +96,36 @@ export class CronService implements OnApplicationBootstrap {
 			sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
 
 			// Получаем callId и clientId через один SQL с DISTINCT ON для избежания дубликатов
+			// Приоритет: сначала контактные лица, если не найдено - account
+			// Выбираем ТОЛЬКО звонки без связи (company_department_id is null) и ищем связь либо по контактам, либо по регистрациям
 			const rows: Array<{ callId: string; clientId: number | null }> = await this.em
 				.getConnection()
 				.execute(
 					`select distinct on (c.id)
 						c.id as "callId",
-						cdcp.company_department_id as "clientId"
+						COALESCE(
+							cdcp.company_department_id,
+							cda.company_department_id
+						) as "clientId"
 					from cstmr.calls c
 					left join cstmr.contact_person_phone cpp on cpp.phone_number = c.phone_number
 					left join cstmr.company_department_contact_person cdcp on cdcp.contact_person_id = cpp.contact_person_id
+					left join cstmr.customer acc on acc.phone = c.phone_number
+					left join cstmr.company_department_account cda on cda.account_id = acc.id
 					where c.company_department_id is null
 					  and c.dc >= ?
 					  and c.phone_number is not null
-					  and cdcp.company_department_id is not null and cpp.phone_number is not null
-					order by c.id, cdcp.company_department_id`,
+					  and (
+						-- Найдена связь через контактное лицо
+						cdcp.company_department_id is not null
+						or
+						-- Найдена связь через регистрацию (account)
+						cda.company_department_id is not null
+					  )
+					order by c.id, 
+						-- Приоритет: сначала контакты (0), потом account (1)
+						case when cdcp.company_department_id is not null then 0 else 1 end,
+						COALESCE(cdcp.company_department_id, cda.company_department_id)`,
 					[sixMonthsAgo],
 				);
 

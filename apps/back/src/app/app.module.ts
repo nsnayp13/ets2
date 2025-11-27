@@ -85,6 +85,7 @@ import { CompanyHasAccountEnabledAccessDataLoader } from './api/company/loaders/
 import { CompanyDataLoader } from './api/company/loaders/company.loader';
 import { AccountDataLoader } from './api/accounts/loaders/account.loader';
 import { ContractorDataLoader } from './api/contractor/loaders/contractor.loader';
+import { ContractorResolver } from './api/contractor/contractor.resolver';
 import { ClientOutputMapper } from './api/client/mappers/client-output.mapper';
 import { CompanyOutputMapper } from './api/company/mappers/company-output.mapper';
 import { AccountOutputMapper } from './api/accounts/mappers/account-output.mapper';
@@ -270,6 +271,7 @@ import {
 		RefundRequestResolver,
 		ClientResolver,
 		CompanyResolver,
+		ContractorResolver,
 		PricelistResolver,
 		PricelistFileService,
 		PriceListUploadResolver,

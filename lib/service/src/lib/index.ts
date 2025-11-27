@@ -109,6 +109,7 @@ export * from './entity/client-contact.entity';
 export * from './entity/discount-brand.entity';
 export * from './entity/client.entity';
 export * from './entity/contractor.entity';
+export * from './entity/contractor-type.entity';
 export * from './section/section.entity';
 export * from './department/department.interface';
 export * from './entity/client-contractor.entity';
@@ -345,3 +346,6 @@ export * from './call';
 export * from './order';
 export * from './winterra-ai/winterra-ai.service';
 export * from './winterra-ai/winterra-ai.types';
+
+// Dadata module
+export * from './dadata/dadata.service';

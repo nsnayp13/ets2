@@ -75,6 +75,7 @@ import { OneSDocumentStreamService } from './odata/one-s-document-stream.service
 import { HitOfferService } from './hit-offer';
 import { CallService } from './call';
 import { WinterraAIService } from './winterra-ai/winterra-ai.service';
+import { DadataService } from './dadata/dadata.service';
 
 @Module({
 	imports: [
@@ -129,6 +130,7 @@ import { WinterraAIService } from './winterra-ai/winterra-ai.service';
 		ChatGptService,
 		UserTableFilterService,
 		WinterraAIService,
+		DadataService,
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,
@@ -197,6 +199,7 @@ import { WinterraAIService } from './winterra-ai/winterra-ai.service';
 		YadirectService,
 		BitrixService,
 		WinterraAIService,
+		DadataService,
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,

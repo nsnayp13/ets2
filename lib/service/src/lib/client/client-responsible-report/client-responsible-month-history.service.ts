@@ -422,7 +422,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 							.createQueryBuilder(CallEntity, 'call')
 							.select(raw('COUNT(DISTINCT call.company_department_id) as count'))
 							.where({
-								user: userId,
+								duration: { $gt: 0 },
 								dateCreate: { $gte: startDate },
 								client: { $in: clientsNowIdArray },
 							})

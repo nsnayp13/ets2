@@ -451,6 +451,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			// Запрос фильтрует только продажи в текущем месяце, поэтому автоматически засчитываются только те новые клиенты, у которых есть продажи
 			let realizationClientsNewSum = 0;
 			let realizationClientsNewCount = 0;
+			const newClientsCompanyIds: number[] = [];
 
 			if (clientsNewIds.length > 0) {
 				const newSalesResult = await this.em
@@ -470,6 +471,24 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				const result = newSalesResult[0] as any;
 				realizationClientsNewSum = Number(result?.sum || 0);
 				realizationClientsNewCount = Number(result?.clients_count || 0);
+
+				// Получаем company_id новых клиентов с продажами
+				const newClientsWithSales = await this.em
+					.createQueryBuilder(RealizationEntity, 'r')
+					.select(raw('DISTINCT company.id as company_id'))
+					.join('r.contractor', 'contractor')
+					.join('contractor.clientContractors', 'cc')
+					.join('cc.client', 'client')
+					.join('client.company', 'company')
+					.where({
+						'cc.client': { $in: clientsNewIds },
+						period: { $gte: startDate, $lte: endDate },
+					})
+					.execute();
+
+				newClientsCompanyIds.push(
+					...(newClientsWithSales as any[]).map((item: any) => Number(item.company_id)),
+				);
 			}
 
 			// 6. Первые продажи старым клиентам (clientsFDM)
@@ -483,6 +502,7 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			// - Все остальное не засчитываем
 			let realizationClientsFDMFirstSalesSum = 0;
 			let realizationClientsFDMFirstSalesCount = 0;
+			const oldClientsFirstSalesCompanyIds: number[] = [];
 
 			if (clientsFDMIdArray.length > 0) {
 				// Получаем даты назначения для каждого клиента из clientsFDM
@@ -579,6 +599,26 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 					const firstResult = firstSalesResult[0] as any;
 					realizationClientsFDMFirstSalesSum = Number(firstResult?.sum || 0);
 					realizationClientsFDMFirstSalesCount = Number(firstResult?.clients_count || 0);
+
+					// Получаем company_id старых клиентов с первыми продажами
+					const oldClientsWithFirstSales = await this.em
+						.createQueryBuilder(RealizationEntity, 'r')
+						.select(raw('DISTINCT company.id as company_id'))
+						.join('r.contractor', 'contractor')
+						.join('contractor.clientContractors', 'cc')
+						.join('cc.client', 'client')
+						.join('client.company', 'company')
+						.where({
+							'cc.client': { $in: clientsWithFirstSales },
+							period: { $gte: startDate, $lte: endDate },
+						})
+						.execute();
+
+					oldClientsFirstSalesCompanyIds.push(
+						...(oldClientsWithFirstSales as any[]).map((item: any) =>
+							Number(item.company_id),
+						),
+					);
 				}
 			}
 
@@ -586,6 +626,17 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 			// Складываем продажи новых клиентов и первые продажи старых клиентов в одно поле
 			realizationClientsNewSum += realizationClientsFDMFirstSalesSum;
 			realizationClientsNewCount += realizationClientsFDMFirstSalesCount;
+
+			// Объединяем companyId всех клиентов с первыми продажами (новые + старые)
+			const allFirstSalesCompanyIds = [
+				...newClientsCompanyIds,
+				...oldClientsFirstSalesCompanyIds,
+			];
+			if (allFirstSalesCompanyIds.length > 0) {
+				this.logger.log(
+					`Менеджер: ${lastName} (ID: ${userId}) | Клиенты с первыми продажами (companyId): [${allFirstSalesCompanyIds.join(', ')}]`,
+				);
+			}
 
 			// 7. Общая сумма всех продаж текущим клиентам
 			const totalRealizationSum =

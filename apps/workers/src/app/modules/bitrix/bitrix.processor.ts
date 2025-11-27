@@ -349,9 +349,9 @@ export class BitrixProcessor extends WorkerHost {
 
 			// Форматируем номер телефона
 			const phone = this.formatPhoneNumber(phoneRaw);
-
+			this.logger.log(`Phone ${phone}`);
 			// Ищем последний звонок по callerNumber за последний час
-			const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+			const oneHourAgo = new Date(Date.now() - 4 * 60 * 60 * 1000);
 			const callEntity = await this.em.getRepository(CallEntity).findOne(
 				{
 					phoneNumber: phone,
@@ -362,7 +362,7 @@ export class BitrixProcessor extends WorkerHost {
 					orderBy: { dateCreate: 'DESC' },
 				},
 			);
-
+			this.logger.log(`CallEntityId ${callEntity?.id}`);
 			let assignedById: number | null = null;
 			if (callEntity?.user?.bitrixId) {
 				assignedById = callEntity.user.bitrixId;

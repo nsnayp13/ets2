@@ -392,19 +392,45 @@ export class BitrixProcessor extends WorkerHost {
 			if (existingContact) {
 				contactId = existingContact.id;
 				this.logger.log(`Found existing Bitrix contact: ${contactId}`);
+
+				// Если у существующего контакта нет ответственного, а у нас есть - обновляем
+				if (assignedById) {
+					try {
+						await this.bitrixService.updateContact(contactId, {
+							fields: { ASSIGNED_BY_ID: assignedById },
+						});
+						this.logger.log(
+							`Updated contact ${contactId} with assigned by ID: ${assignedById}`,
+						);
+					} catch (error) {
+						this.logger.warn(
+							`Failed to update contact ${contactId} with assigned by ID:`,
+							error,
+						);
+					}
+				}
 			} else {
 				// Создаем новый контакт в Bitrix
 				this.logger.log(`Creating new Bitrix contact for phone: ${phone}`);
-				const contactFields = {
+				const contactFields: any = {
 					PHONE: [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
 					NAME: `Клиент ${phone}`,
 				};
+
+				// Ставим ответственного на контакт, если есть
+				if (assignedById) {
+					contactFields.ASSIGNED_BY_ID = assignedById;
+					this.logger.log(`Setting contact assigned by ID: ${assignedById}`);
+				}
+
 				const createResult = await this.bitrixService.createContact({
 					fields: contactFields,
 				});
 				if (createResult && createResult.result) {
 					contactId = String(createResult.result);
-					this.logger.log(`Created new Bitrix contact: ${contactId}`);
+					this.logger.log(
+						`Created new Bitrix contact: ${contactId} with assigned by ID: ${assignedById || 'none'}`,
+					);
 				} else {
 					this.logger.warn(`Failed to create Bitrix contact for phone: ${phone}`);
 					// Если не удалось создать контакт, прекращаем обработку
@@ -527,7 +553,15 @@ export class BitrixProcessor extends WorkerHost {
 			// Получаем длительность звонка из callEntity
 			const callDuration = callEntity.duration || undefined;
 
+			// Получаем bitrixUserId и incoming из callEntity
+			const bitrixUserId = callEntity.bitrixUserId || undefined;
+			const incoming = callEntity.incoming;
+
 			const fileName = path.basename(linkRecord);
+
+			this.logger.log(
+				`[UPLOAD_CALL_RECORD] Call params: phone=${phoneNumber}, duration=${callDuration}, bitrixUserId=${bitrixUserId}, incoming=${incoming}`,
+			);
 
 			// Создаем активность "Звонок" для контакта
 			try {
@@ -539,6 +573,8 @@ export class BitrixProcessor extends WorkerHost {
 					publicRecordUrl,
 					phoneNumber,
 					callDuration,
+					bitrixUserId,
+					incoming,
 				);
 				this.logger.log(
 					`[UPLOAD_CALL_RECORD] Call activity created for contact successfully`,
@@ -561,6 +597,8 @@ export class BitrixProcessor extends WorkerHost {
 						publicRecordUrl,
 						phoneNumber,
 						callDuration,
+						bitrixUserId,
+						incoming,
 					);
 					this.logger.log(
 						`[UPLOAD_CALL_RECORD] Call activity created for deal successfully`,

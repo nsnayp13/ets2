@@ -92,6 +92,8 @@ export class BitrixService {
 	 * Использует telephony.externalcall API для правильного отображения записи как аудиоплеера
 	 * Это правильный способ для интеграции внешней телефонии с Bitrix24
 	 * @param recordUrl - Публичный URL файла записи звонка (например, https://siteapi.etsgroup.ru/path/to/file.mp3)
+	 * @param bitrixUserId - ID пользователя Bitrix24 из CallEntity (по умолчанию 17)
+	 * @param incoming - true = входящий (TYPE=1), false = исходящий (TYPE=2)
 	 */
 	async addCallActivity(
 		entityType: 'contact' | 'deal',
@@ -100,6 +102,8 @@ export class BitrixService {
 		recordUrl: string,
 		phoneNumber?: string,
 		duration?: number,
+		bitrixUserId?: number,
+		incoming?: boolean,
 	): Promise<{ result: number }> {
 		try {
 			this.logger.log(
@@ -112,46 +116,90 @@ export class BitrixService {
 
 			this.logger.log(`Using public record URL: ${recordUrl}`);
 
+			// Используем bitrixUserId из CallEntity, если не передан - используем 17 как дефолт
+			const userId = bitrixUserId || 17;
+			// TYPE: 1 = входящий, 2 = исходящий (incoming=true → 1, incoming=false → 2)
+			const callType = incoming === false ? 2 : 1;
+			this.logger.log(
+				`Using Bitrix user ID: ${userId}, call type: ${callType} (incoming: ${incoming})`,
+			);
+
 			// Регистрируем внешний звонок через telephony.externalcall.register
-			const callRegisterResult = await this.restCall<{ CALL_ID: string }>(
+			const registerParams = {
+				USER_ID: userId, // ID пользователя Bitrix24 - ОБЯЗАТЕЛЬНО!
+				PHONE_NUMBER: phoneNumber || 'unknown', // Номер внешнего абонента
+				TYPE: callType, // 1 = входящий, 2 = исходящий
+				CALL_START_DATE: new Date().toISOString(),
+				CRM_CREATE: 0, // Не создавать новые CRM сущности, мы уже имеем контакт/сделку
+				SHOW: 0, // Не показывать карточку звонка (звонок уже завершен)
+			};
+
+			this.logger.log(
+				`telephony.externalcall.register params: ${JSON.stringify(registerParams)}`,
+			);
+
+			const callRegisterResult = await this.restCall<any>(
 				'telephony.externalcall.register',
-				{
-					USER_PHONE_INNER: phoneNumber || '',
-					USER_ID: undefined, // Можно указать ID пользователя, если известен
-					PHONE_NUMBER: phoneNumber || '',
-					TYPE: 1, // 1 = входящий, 2 = исходящий
-					CALL_START_DATE: new Date().toISOString(),
-					CRM_ENTITY_TYPE: entityType === 'contact' ? 'CONTACT' : 'DEAL',
-					CRM_ENTITY_ID: entityId,
-				},
+				registerParams,
+			);
+
+			this.logger.log(
+				`telephony.externalcall.register response: ${JSON.stringify(callRegisterResult)}`,
 			);
 
 			if (!callRegisterResult || !callRegisterResult.CALL_ID) {
-				throw new Error('Failed to register external call');
+				this.logger.error(
+					`Failed to register external call. Response: ${JSON.stringify(callRegisterResult)}`,
+				);
+				throw new Error(
+					`Failed to register external call. Response: ${JSON.stringify(callRegisterResult)}`,
+				);
 			}
 
 			const callId = callRegisterResult.CALL_ID;
 			this.logger.log(`External call registered, callId: ${callId}`);
 
 			// Завершаем звонок и прикрепляем запись через telephony.externalcall.finish
-			const finishResult = await this.restCall<{ RESULT: boolean }>(
-				'telephony.externalcall.finish',
-				{
-					CALL_ID: callId,
-					DURATION: duration || 0,
-					STATUS_CODE: 200, // 200 = успешный звонок
-					RECORD_URL: recordUrl,
-				},
+			const finishParams = {
+				CALL_ID: callId,
+				USER_ID: userId,
+				DURATION: duration || 0,
+				STATUS_CODE: 200, // 200 = успешный звонок
+				RECORD_URL: recordUrl,
+				ADD_TO_CHAT: 0, // Не добавлять в чат
+				// Привязываем к CRM сущности
+				CRM_ENTITY_TYPE: entityType === 'contact' ? 'CONTACT' : 'DEAL',
+				CRM_ENTITY_ID: Number(entityId),
+			};
+
+			this.logger.log(
+				`telephony.externalcall.finish params: ${JSON.stringify(finishParams)}`,
 			);
 
-			if (!finishResult || !finishResult.RESULT) {
-				throw new Error('Failed to finish external call with recording');
+			const finishResult = await this.restCall<any>(
+				'telephony.externalcall.finish',
+				finishParams,
+			);
+
+			this.logger.log(
+				`telephony.externalcall.finish response: ${JSON.stringify(finishResult)}`,
+			);
+
+			// Bitrix24 может вернуть разные структуры ответа
+			// Иногда RESULT: true, иногда просто объект с данными
+			if (!finishResult) {
+				this.logger.error(
+					`Failed to finish external call. Response: ${JSON.stringify(finishResult)}`,
+				);
+				throw new Error(
+					`Failed to finish external call. Response: ${JSON.stringify(finishResult)}`,
+				);
 			}
 
 			this.logger.log(
 				`Call activity added successfully via telephony.externalcall API to ${entityType} ${entityId}, callId: ${callId}`,
 			);
-			return { result: Number(callId.replace(/\D/g, '')) || 0 };
+			return { result: Number(String(callId).replace(/\D/g, '')) || 0 };
 		} catch (error) {
 			this.logger.error(
 				`Ошибка добавления активности звонка через telephony.externalcall для ${entityType} ${entityId}:`,

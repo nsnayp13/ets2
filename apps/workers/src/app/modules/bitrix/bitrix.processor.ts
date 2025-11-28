@@ -363,12 +363,15 @@ export class BitrixProcessor extends WorkerHost {
 				},
 			);
 			this.logger.log(`CallEntityId ${callEntity?.id}`);
-			let assignedById: number | null = null;
+			// Получаем ответственного из callEntity.user.bitrixId, fallback на 17
+			let assignedById = 17;
 			if (callEntity?.user?.bitrixId) {
 				assignedById = callEntity.user.bitrixId;
 				this.logger.log(
 					`Found call entity with user bitrixId: ${assignedById} for phone ${phone}`,
 				);
+			} else {
+				this.logger.log(`No user bitrixId found, using default: ${assignedById}`);
 			}
 
 			// Проверяем наличие номера в БД (ContactPhoneEntity)
@@ -467,12 +470,12 @@ export class BitrixProcessor extends WorkerHost {
 					`Successfully created Bitrix24 deal ${dealId} for Mango call ${data.callId || phone} with contact ${contactId}`,
 				);
 
-				// Загружаем запись разговора к контакту и сделке (если есть)
+				// Загружаем запись разговора к контакту (он автоматически отобразится в связанной сделке)
 				if (callEntity?.linkRecord && contactId) {
 					this.logger.log(
-						`Uploading call record to contact and deal. linkRecord: ${callEntity.linkRecord}, contactId: ${contactId}, dealId: ${dealId}`,
+						`Uploading call record to contact. linkRecord: ${callEntity.linkRecord}, contactId: ${contactId}, assignedById: ${assignedById}`,
 					);
-					await this.uploadCallRecordToBitrix(callEntity, contactId, dealId);
+					await this.uploadCallRecordToBitrix(callEntity, contactId, assignedById);
 				} else {
 					this.logger.log(
 						`No call record to upload. linkRecord: ${callEntity?.linkRecord || 'none'}, contactId: ${contactId || 'none'}`,
@@ -491,13 +494,14 @@ export class BitrixProcessor extends WorkerHost {
 	}
 
 	/**
-	 * Загружает запись звонка в Битрикс24 и привязывает к контакту и сделке
-	 * Создает активность типа "Звонок" (TYPE_ID = 2) с прикрепленной записью
+	 * Загружает запись звонка в Битрикс24 и привязывает к контакту
+	 * Создает активность типа "Звонок" с прикрепленной записью
+	 * Звонок автоматически отобразится в связанной сделке через связь контакта
 	 */
 	private async uploadCallRecordToBitrix(
 		callEntity: CallEntity,
 		contactId: string,
-		dealId?: number,
+		assignedById: number,
 	): Promise<void> {
 		try {
 			const linkRecord = callEntity.linkRecord;
@@ -507,7 +511,7 @@ export class BitrixProcessor extends WorkerHost {
 			}
 
 			this.logger.log(
-				`[UPLOAD_CALL_RECORD] Starting upload process. linkRecord: ${linkRecord}, contactId: ${contactId}, dealId: ${dealId || 'none'}`,
+				`[UPLOAD_CALL_RECORD] Starting upload process. linkRecord: ${linkRecord}, contactId: ${contactId}, assignedById: ${assignedById}`,
 			);
 
 			// Формируем полный путь к файлу
@@ -552,9 +556,11 @@ export class BitrixProcessor extends WorkerHost {
 			// Получаем длительность звонка из callEntity
 			const callDuration = callEntity.duration || undefined;
 
-			// Получаем bitrixUserId и incoming из callEntity
-			const bitrixUserId = callEntity.bitrixUserId || undefined;
+			// Получаем incoming из callEntity (направление звонка)
 			const incoming = callEntity.incoming;
+
+			// Используем assignedById как ответственного за звонок (уже с fallback на 17)
+			const bitrixUserId = assignedById;
 
 			const fileName = path.basename(linkRecord);
 
@@ -563,6 +569,7 @@ export class BitrixProcessor extends WorkerHost {
 			);
 
 			// Создаем активность "Звонок" для контакта
+			// Звонок автоматически отобразится в связанной сделке через связь контакта
 			try {
 				this.logger.log(`[UPLOAD_CALL_RECORD] Creating call activity for contact...`);
 				await this.bitrixService.addCallActivity(
@@ -586,34 +593,8 @@ export class BitrixProcessor extends WorkerHost {
 				);
 			}
 
-			// Создаем активность "Звонок" для сделки, если сделка создана
-			if (dealId) {
-				try {
-					this.logger.log(`[UPLOAD_CALL_RECORD] Creating call activity for deal...`);
-					await this.bitrixService.addCallActivity(
-						'deal',
-						String(dealId),
-						`Запись разговора: ${fileName}`,
-						fileBuffer,
-						fileName,
-						phoneNumber,
-						callDuration,
-						bitrixUserId,
-						incoming,
-					);
-					this.logger.log(
-						`[UPLOAD_CALL_RECORD] Call activity created for deal successfully`,
-					);
-				} catch (error) {
-					this.logger.error(
-						`[UPLOAD_CALL_RECORD] Error creating call activity for deal:`,
-						error,
-					);
-				}
-			}
-
 			this.logger.log(
-				`[UPLOAD_CALL_RECORD] Successfully completed. ContactId: ${contactId}, DealId: ${dealId || 'none'}`,
+				`[UPLOAD_CALL_RECORD] Successfully completed. ContactId: ${contactId}, AssignedById: ${bitrixUserId}`,
 			);
 		} catch (error) {
 			this.logger.error(`[UPLOAD_CALL_RECORD] Error in upload process:`, error);

@@ -64,7 +64,7 @@ export class CronService implements OnApplicationBootstrap {
 		this.logger.debug('END');
 	}
 
-	@Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+	@Cron(CronExpression.EVERY_10_MINUTES)
 	@CreateRequestContext()
 	async syncBitrixUsers() {
 		try {
@@ -122,7 +122,7 @@ export class CronService implements OnApplicationBootstrap {
 						-- Найдена связь через регистрацию (account)
 						cda.company_department_id is not null
 					  )
-					order by c.id, 
+					order by c.id,
 						-- Приоритет: сначала контакты (0), потом account (1)
 						case when cdcp.company_department_id is not null then 0 else 1 end,
 						COALESCE(cdcp.company_department_id, cda.company_department_id)`,

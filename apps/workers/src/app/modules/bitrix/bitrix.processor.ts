@@ -351,11 +351,11 @@ export class BitrixProcessor extends WorkerHost {
 			const phone = this.formatPhoneNumber(phoneRaw);
 			this.logger.log(`Phone ${phone}`);
 			// Ищем последний звонок по callerNumber за последний час
-			const oneHourAgo = new Date(Date.now() - 4 * 60 * 60 * 1000);
+			const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 			const callEntity = await this.em.getRepository(CallEntity).findOne(
 				{
 					phoneNumber: phone,
-					dateCreate: { $gte: oneHourAgo },
+					dateCreate: { $gte: oneDayAgo },
 				},
 				{
 					populate: ['user'],
@@ -478,15 +478,15 @@ export class BitrixProcessor extends WorkerHost {
 				`[UPLOAD_CALL_RECORD] Starting upload process. linkRecord: ${linkRecord}, contactId: ${contactId}, dealId: ${dealId || 'none'}`,
 			);
 
-			// Формируем полный путь к файлу
-			const filePath = this.buildCallRecordPath(linkRecord);
-			this.logger.log(`[UPLOAD_CALL_RECORD] Built file path: ${filePath}`);
-
-			// Проверяем существование файла
-			if (!fs.existsSync(filePath)) {
-				this.logger.warn(`[UPLOAD_CALL_RECORD] File not found: ${filePath}`);
+			// Формируем полный путь к файлу и пробуем альтернативные варианты
+			const filePath = this.findCallRecordFile(linkRecord);
+			if (!filePath) {
+				this.logger.warn(
+					`[UPLOAD_CALL_RECORD] File not found after trying all path variants. Original linkRecord: ${linkRecord}`,
+				);
 				return;
 			}
+			this.logger.log(`[UPLOAD_CALL_RECORD] Found file at: ${filePath}`);
 
 			// Получаем информацию о файле
 			const fileStats = fs.statSync(filePath);
@@ -494,11 +494,33 @@ export class BitrixProcessor extends WorkerHost {
 				`[UPLOAD_CALL_RECORD] File exists. Size: ${fileStats.size} bytes, Modified: ${fileStats.mtime}`,
 			);
 
+			// Проверяем, что файл не пустой
+			if (!fileStats.size || fileStats.size === 0) {
+				this.logger.warn(`[UPLOAD_CALL_RECORD] File is empty (size = 0): ${filePath}`);
+				return;
+			}
+
+			// Проверяем, что файл доступен для чтения
+			try {
+				fs.accessSync(filePath, fs.constants.R_OK);
+			} catch (error) {
+				this.logger.error(`[UPLOAD_CALL_RECORD] File is not readable: ${filePath}`, error);
+				return;
+			}
+
 			// Читаем файл
 			const fileBuffer = fs.readFileSync(filePath);
 			const fileName = path.basename(filePath);
+
+			// Проверяем, что размер буфера соответствует размеру файла
+			if (fileBuffer.length !== fileStats.size) {
+				this.logger.warn(
+					`[UPLOAD_CALL_RECORD] Buffer size (${fileBuffer.length}) does not match file size (${fileStats.size}): ${filePath}`,
+				);
+			}
+
 			this.logger.log(
-				`[UPLOAD_CALL_RECORD] File read successfully: ${fileName}, buffer size: ${fileBuffer.length}`,
+				`[UPLOAD_CALL_RECORD] File read successfully: ${fileName}, buffer size: ${fileBuffer.length} bytes`,
 			);
 
 			// Загружаем файл в Битрикс через API
@@ -660,23 +682,67 @@ export class BitrixProcessor extends WorkerHost {
 	}
 
 	/**
-	 * Формирует полный путь к файлу записи звонка на основе linkRecord
-	 * Поддерживает форматы:
-	 * - media/callrecords/2025/01/15/... (для Megafon)
-	 * - call_records/2025/11/24/... (для Asterisk)
+	 * Ищет файл записи звонка, пробуя разные варианты путей
+	 *
+	 * Реальные URL показывают:
+	 * - Asterisk: https://siteapi.etsgroup.ru/call_records/2025/11/28/in-...wav
+	 *   В БД: 2025/11/28/in-...wav (без префикса)
+	 *   Возможные пути на диске:
+	 *     - nas/call_records/2025/11/28/in-...wav
+	 *     - nas/media/call_records/2025/11/28/in-...wav
+	 *
+	 * - Megafon: https://siteapi.etsgroup.ru/call_records/media/callrecords/2025/11/28/091433_303_79324712919.mp3
+	 *   В БД: media/callrecords/2025/11/28/091433_303_79324712919.mp3
+	 *   Путь на диске: nas/media/callrecords/2025/11/28/091433_303_79324712919.mp3
 	 */
-	private buildCallRecordPath(linkRecord: string): string {
-		let cleanPath = linkRecord.startsWith('/') ? linkRecord.slice(1) : linkRecord;
+	private findCallRecordFile(linkRecord: string): string | null {
+		const cleanPath = linkRecord.startsWith('/') ? linkRecord.slice(1) : linkRecord;
+		const baseDir = path.resolve(process.cwd(), 'nas');
 
-		// Убираем префикс media/ если есть
+		// Варианты путей для проверки
+		const pathVariants: string[] = [];
+
+		// Если путь начинается с media/, значит это Megafon
 		if (cleanPath.startsWith('media/')) {
-			cleanPath = cleanPath.replace(/^media\//, '');
+			// nas/media/callrecords/...
+			pathVariants.push(path.resolve(baseDir, cleanPath));
+		} else if (/^\d{4}\//.test(cleanPath)) {
+			// Asterisk: путь начинается с года
+			// Вариант 1: nas/call_records/YYYY/MM/DD/...
+			pathVariants.push(path.resolve(baseDir, 'call_records', cleanPath));
+			// Вариант 2: nas/media/call_records/YYYY/MM/DD/...
+			pathVariants.push(path.resolve(baseDir, 'media', 'call_records', cleanPath));
+		} else if (cleanPath.startsWith('call_records/')) {
+			// Если уже есть префикс call_records/
+			pathVariants.push(path.resolve(baseDir, cleanPath));
+			// Также пробуем с media/
+			const withoutPrefix = cleanPath.replace(/^call_records\//, '');
+			pathVariants.push(path.resolve(baseDir, 'media', 'call_records', withoutPrefix));
+		} else {
+			// По умолчанию пробуем разные варианты
+			pathVariants.push(path.resolve(baseDir, 'media', cleanPath));
+			pathVariants.push(path.resolve(baseDir, 'call_records', cleanPath));
+			pathVariants.push(path.resolve(baseDir, 'media', 'call_records', cleanPath));
 		}
 
-		// Преобразуем callrecords в call_records для единообразия
-		cleanPath = cleanPath.replace(/^callrecords\//, 'call_records/');
+		// Пробуем каждый вариант
+		for (const variant of pathVariants) {
+			if (fs.existsSync(variant)) {
+				this.logger.debug(
+					`[FIND_CALL_RECORD] Found file at variant: ${variant} (original: ${linkRecord})`,
+				);
+				return variant;
+			}
+		}
 
-		// Формируем полный путь: nas/media/call_records/... или nas/media/...
-		return path.resolve(process.cwd(), 'nas', 'media', cleanPath);
+		// Логируем все попытки для отладки
+		this.logger.debug(
+			`[FIND_CALL_RECORD] Tried ${pathVariants.length} variants for ${linkRecord}:`,
+		);
+		pathVariants.forEach((variant, index) => {
+			this.logger.debug(`[FIND_CALL_RECORD]   ${index + 1}. ${variant}`);
+		});
+
+		return null;
 	}
 }

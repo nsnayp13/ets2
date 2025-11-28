@@ -109,11 +109,15 @@ export class BitrixProcessor extends WorkerHost {
 					}
 
 					// Обновляем phoneWork из поля Рабочий телефон (WORK_PHONE)
-					if (bitrixUser.phoneWork && bitrixUser.phoneWork !== user.phoneWork) {
-						user.phoneWork = bitrixUser.phoneWork;
+					// Очищаем номер до 11 цифр российского формата 79990002233
+					// Если номер невалидный - записываем null
+					// Записываем номер всегда, даже если он уже такой же (в Битриксе у нескольких пользователей может быть один номер)
+					if (bitrixUser.phoneWork) {
+						const formattedPhone = this.formatPhoneNumber(bitrixUser.phoneWork);
+						user.phoneWork = formattedPhone;
 						phoneUpdatedCount++;
 						this.logger.log(
-							`Updated phoneWork for user ${user.id} (email: ${user.email}) to ${bitrixUser.phoneWork}`,
+							`Updated phoneWork for user ${user.id} (email: ${user.email}) to ${formattedPhone ?? 'null'} (raw: ${bitrixUser.phoneWork})`,
 						);
 					}
 
@@ -350,10 +354,11 @@ export class BitrixProcessor extends WorkerHost {
 	}
 
 	/**
-	 * Форматирует номер телефона
+	 * Форматирует номер телефона в российский формат 79990002233 (11 цифр)
+	 * Возвращает null если номер не удаётся привести к валидному формату
 	 */
-	private formatPhoneNumber(str: string): string {
-		if (!str) return str;
+	private formatPhoneNumber(str: string): string | null {
+		if (!str) return null;
 
 		// Удаляем все нецифровые символы
 		const cleaned = str.replace(/\D/g, '');
@@ -363,8 +368,8 @@ export class BitrixProcessor extends WorkerHost {
 			return '7' + cleaned.slice(1);
 		}
 
-		// Обрабатываем номера без кода страны
-		if (cleaned.length === 10) {
+		// Обрабатываем номера без кода страны (10 цифр, начинаются с 9)
+		if (cleaned.length === 10 && cleaned.startsWith('9')) {
 			return '7' + cleaned;
 		}
 
@@ -373,8 +378,8 @@ export class BitrixProcessor extends WorkerHost {
 			return cleaned;
 		}
 
-		// Для других случаев (например, номера с кодом другой страны)
-		return cleaned;
+		// Номер не соответствует российскому формату - возвращаем null
+		return null;
 	}
 
 	/**
@@ -411,6 +416,10 @@ export class BitrixProcessor extends WorkerHost {
 
 			// Форматируем номер телефона
 			const phone = this.formatPhoneNumber(phoneRaw);
+			if (!phone) {
+				this.logger.warn(`Invalid phone number format: ${phoneRaw}`);
+				return;
+			}
 			this.logger.log(`Phone ${phone}`);
 			// Ищем последний звонок по callerNumber за последний час
 			const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -689,6 +698,10 @@ export class BitrixProcessor extends WorkerHost {
 
 			// Форматируем номер телефона
 			const formattedPhone = this.formatPhoneNumber(phone);
+			if (!formattedPhone) {
+				this.logger.warn(`Invalid phone number format: ${phone}`);
+				return;
+			}
 			this.logger.log(`Phone ${formattedPhone}`);
 
 			// Ищем звонок по callId или по phoneNumber и dateCreate

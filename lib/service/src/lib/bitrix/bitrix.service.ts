@@ -121,7 +121,7 @@ export class BitrixService {
 			// Используем bitrixUserId из CallEntity, если не передан - используем 17 как дефолт
 			const userId = bitrixUserId || 17;
 			// TYPE: 1 = входящий, 2 = исходящий (incoming=true → 1, incoming=false → 2)
-			const callType = incoming === false ? 2 : 1;
+			const callType = incoming === false ? 1 : 2;
 			this.logger.log(
 				`Using Bitrix user ID: ${userId}, call type: ${callType} (incoming: ${incoming})`,
 			);

@@ -540,12 +540,11 @@ export class BitrixProcessor extends WorkerHost {
 				return;
 			}
 
-			// Формируем публичный URL для файла записи
-			// Убираем ведущий слэш из linkRecord, если есть
-			const cleanLinkRecord = linkRecord.startsWith('/') ? linkRecord.slice(1) : linkRecord;
-			const publicRecordUrl = `https://siteapi.etsgroup.ru/${cleanLinkRecord}`;
-
-			this.logger.log(`[UPLOAD_CALL_RECORD] Public record URL: ${publicRecordUrl}`);
+			// Читаем файл в buffer для отправки в Bitrix24
+			const fileBuffer = fs.readFileSync(filePath);
+			this.logger.log(
+				`[UPLOAD_CALL_RECORD] File read into buffer, size: ${fileBuffer.length} bytes`,
+			);
 
 			// Получаем номер телефона из callEntity, если есть
 			const phoneNumber = callEntity.phoneNumber || undefined;
@@ -570,7 +569,8 @@ export class BitrixProcessor extends WorkerHost {
 					'contact',
 					contactId,
 					`Запись разговора: ${fileName}`,
-					publicRecordUrl,
+					fileBuffer,
+					fileName,
 					phoneNumber,
 					callDuration,
 					bitrixUserId,
@@ -594,7 +594,8 @@ export class BitrixProcessor extends WorkerHost {
 						'deal',
 						String(dealId),
 						`Запись разговора: ${fileName}`,
-						publicRecordUrl,
+						fileBuffer,
+						fileName,
 						phoneNumber,
 						callDuration,
 						bitrixUserId,

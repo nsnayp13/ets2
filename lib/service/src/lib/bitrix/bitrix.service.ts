@@ -91,7 +91,8 @@ export class BitrixService {
 	 * Создает активность типа "Звонок" с прикрепленной записью разговора
 	 * Использует telephony.externalcall API для правильного отображения записи как аудиоплеера
 	 * Это правильный способ для интеграции внешней телефонии с Bitrix24
-	 * @param recordUrl - Публичный URL файла записи звонка (например, https://siteapi.etsgroup.ru/path/to/file.mp3)
+	 * @param fileBuffer - Buffer файла записи звонка (читается из NAS)
+	 * @param fileName - Имя файла записи
 	 * @param bitrixUserId - ID пользователя Bitrix24 из CallEntity (по умолчанию 17)
 	 * @param incoming - true = входящий (TYPE=1), false = исходящий (TYPE=2)
 	 */
@@ -99,7 +100,8 @@ export class BitrixService {
 		entityType: 'contact' | 'deal',
 		entityId: string,
 		subject: string,
-		recordUrl: string,
+		fileBuffer: Buffer,
+		fileName: string,
 		phoneNumber?: string,
 		duration?: number,
 		bitrixUserId?: number,
@@ -107,14 +109,14 @@ export class BitrixService {
 	): Promise<{ result: number }> {
 		try {
 			this.logger.log(
-				`Adding call activity to ${entityType} ${entityId} with recording URL: ${recordUrl}`,
+				`Adding call activity to ${entityType} ${entityId} with file: ${fileName}, size: ${fileBuffer?.length || 0} bytes`,
 			);
 
-			if (!recordUrl) {
-				throw new Error('Record URL is required');
+			if (!fileBuffer || fileBuffer.length === 0) {
+				throw new Error('File buffer is required');
 			}
 
-			this.logger.log(`Using public record URL: ${recordUrl}`);
+			this.logger.log(`File buffer size: ${fileBuffer.length} bytes`);
 
 			// Используем bitrixUserId из CallEntity, если не передан - используем 17 как дефолт
 			const userId = bitrixUserId || 17;
@@ -131,6 +133,8 @@ export class BitrixService {
 				TYPE: callType, // 1 = входящий, 2 = исходящий
 				CALL_START_DATE: new Date().toISOString(),
 				CRM_CREATE: 0, // Не создавать новые CRM сущности, мы уже имеем контакт/сделку
+				CRM_ENTITY_TYPE: entityType === 'contact' ? 'CONTACT' : 'DEAL', // Привязка к CRM
+				CRM_ENTITY_ID: Number(entityId), // ID сущности CRM
 				SHOW: 0, // Не показывать карточку звонка (звонок уже завершен)
 			};
 
@@ -159,17 +163,13 @@ export class BitrixService {
 			const callId = callRegisterResult.CALL_ID;
 			this.logger.log(`External call registered, callId: ${callId}`);
 
-			// Завершаем звонок и прикрепляем запись через telephony.externalcall.finish
+			// Завершаем звонок через telephony.externalcall.finish (БЕЗ RECORD_URL - запись прикрепим отдельно)
 			const finishParams = {
 				CALL_ID: callId,
 				USER_ID: userId,
 				DURATION: duration || 0,
 				STATUS_CODE: 200, // 200 = успешный звонок
-				RECORD_URL: recordUrl,
 				ADD_TO_CHAT: 0, // Не добавлять в чат
-				// Привязываем к CRM сущности
-				CRM_ENTITY_TYPE: entityType === 'contact' ? 'CONTACT' : 'DEAL',
-				CRM_ENTITY_ID: Number(entityId),
 			};
 
 			this.logger.log(
@@ -186,7 +186,6 @@ export class BitrixService {
 			);
 
 			// Bitrix24 может вернуть разные структуры ответа
-			// Иногда RESULT: true, иногда просто объект с данными
 			if (!finishResult) {
 				this.logger.error(
 					`Failed to finish external call. Response: ${JSON.stringify(finishResult)}`,
@@ -194,6 +193,32 @@ export class BitrixService {
 				throw new Error(
 					`Failed to finish external call. Response: ${JSON.stringify(finishResult)}`,
 				);
+			}
+
+			// Прикрепляем запись через отдельный метод telephony.externalcall.attachRecord
+			// Передаём файл как base64 через параметры FILENAME и FILE_CONTENT
+			const base64Content = fileBuffer.toString('base64');
+			const attachParams = {
+				CALL_ID: callId,
+				FILENAME: fileName,
+				FILE_CONTENT: base64Content,
+			};
+
+			this.logger.log(
+				`telephony.externalcall.attachRecord params: CALL_ID=${callId}, FILENAME=${fileName}, FILE_CONTENT length=${base64Content.length} chars`,
+			);
+
+			try {
+				const attachResult = await this.restCall<any>(
+					'telephony.externalcall.attachRecord',
+					attachParams,
+				);
+				this.logger.log(
+					`telephony.externalcall.attachRecord response: ${JSON.stringify(attachResult)}`,
+				);
+			} catch (attachError) {
+				this.logger.warn(`Failed to attach record via attachRecord, error: ${attachError}`);
+				// Не прерываем выполнение, звонок уже зарегистрирован
 			}
 
 			this.logger.log(

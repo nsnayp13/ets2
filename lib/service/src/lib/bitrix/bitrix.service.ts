@@ -91,74 +91,26 @@ export class BitrixService {
 	 * Создает активность типа "Звонок" с прикрепленной записью разговора
 	 * Использует telephony.externalcall API для правильного отображения записи как аудиоплеера
 	 * Это правильный способ для интеграции внешней телефонии с Bitrix24
+	 * @param recordUrl - Публичный URL файла записи звонка (например, https://siteapi.etsgroup.ru/path/to/file.mp3)
 	 */
 	async addCallActivity(
 		entityType: 'contact' | 'deal',
 		entityId: string,
 		subject: string,
-		fileBuffer: Buffer,
-		fileName: string,
+		recordUrl: string,
 		phoneNumber?: string,
 		duration?: number,
 	): Promise<{ result: number }> {
 		try {
 			this.logger.log(
-				`Adding call activity to ${entityType} ${entityId} with recording ${fileName}: ${subject}`,
+				`Adding call activity to ${entityType} ${entityId} with recording URL: ${recordUrl}`,
 			);
 
-			// Сначала загружаем файл на диск Bitrix24 и получаем его ID
-			const fileUploadResult = await this.uploadFileForActivity(fileBuffer, fileName);
-			if (!fileUploadResult || !fileUploadResult.id) {
-				throw new Error(`Failed to upload file ${fileName} to Bitrix24`);
-			}
-
-			const fileId = fileUploadResult.id;
-			this.logger.log(`File uploaded successfully, fileId: ${fileId}`);
-
-			// Получаем URL файла для использования в telephony.externalcall.finish
-			// Для этого нужно получить информацию о файле
-			let recordUrl: string | null = null;
-			try {
-				const fileInfo = await this.restCall<any>('disk.file.get', {
-					id: fileId,
-				});
-
-				// Пробуем разные варианты получения URL
-				recordUrl =
-					fileInfo?.DOWNLOAD_URL ||
-					fileInfo?.URL ||
-					fileInfo?.downloadUrl ||
-					fileInfo?.url ||
-					null;
-
-				// Если URL не найден напрямую, формируем его из domain и ID
-				if (!recordUrl && fileInfo) {
-					const domain = (this.bitrix24Config.domain || '').replace(/\/$/, '');
-					recordUrl = `${domain}/rest/disk.file.download?auth=${encodeURIComponent(await this.getValidAccessToken())}&id=${fileId}`;
-				}
-			} catch (error) {
-				this.logger.warn(`Could not get file info, will try to form URL:`, error);
-				// Формируем URL напрямую
-				const domain = (this.bitrix24Config.domain || '').replace(/\/$/, '');
-				const token = await this.getValidAccessToken();
-				recordUrl = `${domain}/rest/disk.file.download?auth=${encodeURIComponent(token)}&id=${fileId}`;
-			}
-
 			if (!recordUrl) {
-				// Если не получили URL, пробуем создать активность через crm.activity.add с ID файла
-				this.logger.warn(
-					`Could not get file URL, using crm.activity.add with file ID instead`,
-				);
-				return await this.addCallActivityViaCrmActivity(
-					entityType,
-					entityId,
-					subject,
-					fileId,
-					phoneNumber,
-				);
+				throw new Error('Record URL is required');
 			}
 
-			this.logger.log(`File URL obtained: ${recordUrl}`);
+			this.logger.log(`Using public record URL: ${recordUrl}`);
 
 			// Регистрируем внешний звонок через telephony.externalcall.register
 			const callRegisterResult = await this.restCall<{ CALL_ID: string }>(
@@ -205,22 +157,6 @@ export class BitrixService {
 				`Ошибка добавления активности звонка через telephony.externalcall для ${entityType} ${entityId}:`,
 				error,
 			);
-			// Если telephony.externalcall не работает, пробуем через crm.activity.add
-			this.logger.log('Trying fallback method via crm.activity.add...');
-			try {
-				const fileUploadResult = await this.uploadFileForActivity(fileBuffer, fileName);
-				if (fileUploadResult && fileUploadResult.id) {
-					return await this.addCallActivityViaCrmActivity(
-						entityType,
-						entityId,
-						subject,
-						fileUploadResult.id,
-						phoneNumber,
-					);
-				}
-			} catch (fallbackError) {
-				this.logger.error('Fallback method also failed:', fallbackError);
-			}
 			throw error;
 		}
 	}
@@ -744,6 +680,18 @@ export class BitrixService {
 			this.logger.warn('Token expired, forcing refresh...');
 			await this.forceRefreshToken();
 			return true;
+		}
+
+		if (data.error === 'insufficient_scope') {
+			this.logger.error(
+				`Bitrix24 API error: insufficient_scope - Токен не имеет достаточных прав доступа. ` +
+					`После обновления прав доступа в настройках OAuth приложения Bitrix24 необходимо переполучить токен. ` +
+					`Используйте endpoint /integrations/bitrix24/oauth для повторной авторизации. ` +
+					`Refresh token не поможет, так как он был выдан со старыми правами.`,
+			);
+			throw new Error(
+				`INSUFFICIENT_SCOPE: Токен не имеет достаточных прав. Необходимо переполучить токен через OAuth авторизацию после обновления прав доступа.`,
+			);
 		}
 
 		if (data.error === 'QUERY_LIMIT_EXCEEDED') {

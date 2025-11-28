@@ -6,10 +6,9 @@ import { ClientResponsibleMonthHistoryEntity } from './client-responsible-month-
 import { UserEntity } from '../../user/user.entity';
 import { ClientResponsibleReportEntity } from './client-responsible-report.entity';
 import { ClientService } from '../client.service';
-import { RealizationEntity } from '../../realization/realization.entity';
+import { ClientStatDayEntity } from '../../client/stat/client-stat-day.entity';
 import { ClientResponsibleReportFields } from './client-responsible.type';
 import { ManagerService } from '../../user/manager.service';
-import { ClientHistoryEntity } from '../client-history.entity';
 import { CallEntity } from '../../call/call.entity';
 import { MeetingEntity } from '../meeting.entity';
 import { ClientInfoEntity } from '../client-info.entity';
@@ -445,131 +444,46 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				})
 				.getCount();
 
-			// 5. Продажи новым клиентам - SUM и COUNT DISTINCT через JOIN
-			// Логика: Если клиента на менеджере не было в начале месяца и была продажа в текущем месяце - засчитываем продажу
-			// clientsNewIds - это клиенты, которых не было на 1-е число месяца
-			// Запрос фильтрует только продажи в текущем месяце, поэтому автоматически засчитываются только те новые клиенты, у которых есть продажи
+			// 5. Первые продажи - для всех текущих клиентов
+			// Логика: Если у клиента не было продаж полгода до начала месяца И есть продажи в текущем месяце - засчитываем как первые продажи
 			let realizationClientsNewSum = 0;
 			let realizationClientsNewCount = 0;
-			const newClientsCompanyIds: number[] = [];
+			const allFirstSalesCompanyIds: number[] = [];
 
-			if (clientsNewIds.length > 0) {
-				const newSalesResult = await this.em
-					.createQueryBuilder(RealizationEntity, 'r')
-					.select([
-						raw('COALESCE(SUM(r.debit), 0) as sum'),
-						raw('COUNT(DISTINCT cc.company_department_id) as clients_count'),
-					])
-					.join('r.contractor', 'contractor')
-					.join('contractor.clientContractors', 'cc')
-					.where({
-						'cc.client': { $in: clientsNewIds },
-						period: { $gte: startDate, $lte: endDate },
-					})
-					.execute();
-
-				const result = newSalesResult[0] as any;
-				realizationClientsNewSum = Number(result?.sum || 0);
-				realizationClientsNewCount = Number(result?.clients_count || 0);
-
-				// Получаем company_id новых клиентов с продажами
-				const newClientsWithSales = await this.em
-					.createQueryBuilder(RealizationEntity, 'r')
-					.select(raw('DISTINCT company.id as company_id'))
-					.join('r.contractor', 'contractor')
-					.join('contractor.clientContractors', 'cc')
-					.join('cc.client', 'client')
-					.join('client.company', 'company')
-					.where({
-						'cc.client': { $in: clientsNewIds },
-						period: { $gte: startDate, $lte: endDate },
-					})
-					.execute();
-
-				newClientsCompanyIds.push(
-					...(newClientsWithSales as any[]).map((item: any) => Number(item.company_id)),
-				);
-			}
-
-			// 6. Первые продажи старым клиентам (clientsFDM)
-			// Логика:
-			// - Если клиент был в начале месяца (clientsFDM):
-			//   1. Ищем дату назначения текущего менеджера ответственным за контрагента
-			//   2. Если дата есть: проверяем продажи от даты назначения до начала месяца
-			//      - Если не было продаж до начала месяца И есть продажи в текущем месяце - засчитываем
-			//   3. Если даты нет: используем 6 месяцев назад, проверяем продажи за последние 6 месяцев до начала месяца
-			//      - Если не было продаж за 6 месяцев до начала месяца И есть продажи в текущем месяце - засчитываем
-			// - Все остальное не засчитываем
-			let realizationClientsFDMFirstSalesSum = 0;
-			let realizationClientsFDMFirstSalesCount = 0;
-			const oldClientsFirstSalesCompanyIds: number[] = [];
-
-			if (clientsFDMIdArray.length > 0) {
-				// Получаем даты назначения для каждого клиента из clientsFDM
-				const becameResponsibleDates = await this.em
-					.createQueryBuilder(ClientHistoryEntity, 'ch')
-					.select([
-						raw('ch.company_department_id as client_id'),
-						raw('MAX(ch.date_create) as maxDate'),
-					])
-					.where({
-						client: { $in: clientsFDMIdArray },
-						responsible: userId,
-					})
-					.groupBy(raw('ch.company_department_id'))
-					.execute();
-
-				// Создаем мапу: clientId -> дата назначения (или null если нет)
-				const clientBecameDateMap = new Map<number, Date | null>();
-				for (const clientId of clientsFDMIdArray) {
-					const historyRecord = (becameResponsibleDates as any[]).find(
-						(hr: any) => Number(hr.client_id) === clientId,
-					);
-					clientBecameDateMap.set(
-						clientId,
-						historyRecord?.maxDate ? new Date(historyRecord.maxDate) : null,
-					);
-				}
-
+			if (clientsNowIdArray.length > 0) {
 				// Для каждого клиента проверяем условия для зачета первых продаж
 				const clientsWithFirstSales: number[] = [];
 
-				for (const clientId of clientsFDMIdArray) {
-					const becameDate = clientBecameDateMap.get(clientId);
+				for (const clientId of clientsNowIdArray) {
+					// Всегда используем 6 месяцев назад как дату начала проверки
+					const checkStartDate = defaultBecameResponsibleDate;
 
-					// Определяем дату начала проверки:
-					// - Если дата назначения есть - используем её
-					// - Если даты нет - используем 6 месяцев назад
-					const checkStartDate = becameDate || defaultBecameResponsibleDate;
-
-					// Проверяем наличие продаж до начала месяца (от даты назначения/6 месяцев назад до начала месяца)
+					// Проверяем наличие продаж до начала месяца (за последние 6 месяцев до начала месяца)
 					const hasSalesBefore = await this.em
-						.createQueryBuilder(RealizationEntity, 'r')
+						.createQueryBuilder(ClientStatDayEntity, 's')
 						.count()
-						.join('r.contractor', 'contractor')
-						.join('contractor.clientContractors', 'cc')
 						.where({
-							'cc.client': clientId,
+							companyDepartment: clientId,
 							period: {
 								$gte: checkStartDate,
 								$lt: startDate,
 							},
+							saleSum: { $ne: null },
 						})
 						.getCount();
 
 					// Если продаж до начала месяца не было, проверяем наличие продаж в текущем месяце
 					if (hasSalesBefore === 0) {
 						const hasSalesInCurrentMonth = await this.em
-							.createQueryBuilder(RealizationEntity, 'r')
+							.createQueryBuilder(ClientStatDayEntity, 's')
 							.count()
-							.join('r.contractor', 'contractor')
-							.join('contractor.clientContractors', 'cc')
 							.where({
-								'cc.client': clientId,
+								companyDepartment: clientId,
 								period: {
 									$gte: startDate,
 									$lte: endDate,
 								},
+								saleSum: { $ne: null },
 							})
 							.getCount();
 
@@ -583,71 +497,55 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				// Считаем сумму и количество первых продаж
 				if (clientsWithFirstSales.length > 0) {
 					const firstSalesResult = await this.em
-						.createQueryBuilder(RealizationEntity, 'r')
+						.createQueryBuilder(ClientStatDayEntity, 's')
 						.select([
-							raw('COALESCE(SUM(r.debit), 0) as sum'),
-							raw('COUNT(DISTINCT cc.company_department_id) as clients_count'),
+							raw('COALESCE(SUM(s.sale_sum::numeric), 0) as sum'),
+							raw('COUNT(DISTINCT s.company_department_id) as clients_count'),
 						])
-						.join('r.contractor', 'contractor')
-						.join('contractor.clientContractors', 'cc')
 						.where({
-							'cc.client': { $in: clientsWithFirstSales },
+							companyDepartment: { $in: clientsWithFirstSales },
 							period: { $gte: startDate, $lte: endDate },
 						})
 						.execute();
 
 					const firstResult = firstSalesResult[0] as any;
-					realizationClientsFDMFirstSalesSum = Number(firstResult?.sum || 0);
-					realizationClientsFDMFirstSalesCount = Number(firstResult?.clients_count || 0);
+					realizationClientsNewSum = Number(firstResult?.sum || 0);
+					realizationClientsNewCount = Number(firstResult?.clients_count || 0);
 
-					// Получаем company_id старых клиентов с первыми продажами
-					const oldClientsWithFirstSales = await this.em
-						.createQueryBuilder(RealizationEntity, 'r')
+					// Получаем company_id клиентов с первыми продажами
+					const clientsWithFirstSalesCompany = await this.em
+						.createQueryBuilder(ClientStatDayEntity, 's')
 						.select(raw('DISTINCT company.id as company_id'))
-						.join('r.contractor', 'contractor')
-						.join('contractor.clientContractors', 'cc')
-						.join('cc.client', 'client')
+						.join('s.companyDepartment', 'client')
 						.join('client.company', 'company')
 						.where({
-							'cc.client': { $in: clientsWithFirstSales },
+							companyDepartment: { $in: clientsWithFirstSales },
 							period: { $gte: startDate, $lte: endDate },
 						})
 						.execute();
 
-					oldClientsFirstSalesCompanyIds.push(
-						...(oldClientsWithFirstSales as any[]).map((item: any) =>
+					allFirstSalesCompanyIds.push(
+						...(clientsWithFirstSalesCompany as any[]).map((item: any) =>
 							Number(item.company_id),
 						),
 					);
 				}
-			}
 
-			// Итоговые показатели по новым клиентам (включая первые продажи старым)
-			// Складываем продажи новых клиентов и первые продажи старых клиентов в одно поле
-			realizationClientsNewSum += realizationClientsFDMFirstSalesSum;
-			realizationClientsNewCount += realizationClientsFDMFirstSalesCount;
-
-			// Объединяем companyId всех клиентов с первыми продажами (новые + старые)
-			const allFirstSalesCompanyIds = [
-				...newClientsCompanyIds,
-				...oldClientsFirstSalesCompanyIds,
-			];
-			if (allFirstSalesCompanyIds.length > 0) {
-				this.logger.log(
-					`Менеджер: ${lastName} (ID: ${userId}) | Клиенты с первыми продажами (companyId): [${allFirstSalesCompanyIds.join(', ')}]`,
-				);
+				if (allFirstSalesCompanyIds.length > 0) {
+					this.logger.log(
+						`Менеджер: ${lastName} (ID: ${userId}) | Клиенты с первыми продажами (companyId): [${allFirstSalesCompanyIds.join(', ')}]`,
+					);
+				}
 			}
 
 			// 7. Общая сумма всех продаж текущим клиентам
 			const totalRealizationSum =
 				clientsNowIdArray.length > 0
 					? await this.em
-							.createQueryBuilder(RealizationEntity, 'r')
-							.select(raw('COALESCE(SUM(r.debit), 0) as sum'))
-							.join('r.contractor', 'contractor')
-							.join('contractor.clientContractors', 'cc')
+							.createQueryBuilder(ClientStatDayEntity, 's')
+							.select(raw('COALESCE(SUM(s.sale_sum::numeric), 0) as sum'))
 							.where({
-								'cc.client': { $in: clientsNowIdArray },
+								companyDepartment: { $in: clientsNowIdArray },
 								period: { $gte: startDate, $lte: endDate },
 							})
 							.execute()
@@ -675,17 +573,20 @@ export class ClientResponsibleMonthHistoryService implements OnApplicationBootst
 				.execute()
 				.then((r: any[]) => Number(r[0]?.sum || 0));
 
-			// Сумма продаж по автору за месяц (author_id = userId, не по ответственному!)
-			// Это все продажи, где пользователь является автором, независимо от клиента
-			const salesByAuthorSum = await this.em
-				.createQueryBuilder(RealizationEntity, 'r')
-				.select(raw('COALESCE(SUM(r.debit), 0) as sum'))
-				.where({
-					author: userId,
-					period: { $gte: startDate, $lte: endDate },
-				})
-				.execute()
-				.then((r: any[]) => Number(r[0]?.sum || 0));
+			// Сумма продаж по клиентам, где менеджер является ответственным
+			// Используем ClientStatDayEntity для подсчета продаж
+			const salesByAuthorSum =
+				clientsNowIdArray.length > 0
+					? await this.em
+							.createQueryBuilder(ClientStatDayEntity, 's')
+							.select(raw('COALESCE(SUM(s.sale_sum::numeric), 0) as sum'))
+							.where({
+								companyDepartment: { $in: clientsNowIdArray },
+								period: { $gte: startDate, $lte: endDate },
+							})
+							.execute()
+							.then((r: any[]) => Number(r[0]?.sum || 0))
+					: 0;
 
 			// Процент заполнения потенциала: (продажи автора за месяц / потенциал текущих клиентов) * 100
 			const potentialFill =

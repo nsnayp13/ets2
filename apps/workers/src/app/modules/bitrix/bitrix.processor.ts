@@ -514,31 +514,20 @@ export class BitrixProcessor extends WorkerHost {
 				return;
 			}
 
-			// Читаем файл
-			const fileBuffer = fs.readFileSync(filePath);
-			const fileName = path.basename(filePath);
+			// Формируем публичный URL для файла записи
+			// Убираем ведущий слэш из linkRecord, если есть
+			const cleanLinkRecord = linkRecord.startsWith('/') ? linkRecord.slice(1) : linkRecord;
+			const publicRecordUrl = `https://siteapi.etsgroup.ru/${cleanLinkRecord}`;
 
-			// Проверяем, что размер буфера соответствует размеру файла
-			if (fileBuffer.length !== fileStats.size) {
-				this.logger.warn(
-					`[UPLOAD_CALL_RECORD] Buffer size (${fileBuffer.length}) does not match file size (${fileStats.size}): ${filePath}`,
-				);
-			}
-
-			this.logger.log(
-				`[UPLOAD_CALL_RECORD] File read successfully: ${fileName}, buffer size: ${fileBuffer.length} bytes`,
-			);
-
-			// В Bitrix24 для записей звонков используется crm.activity.add с TYPE_ID = 2 (Звонок)
-			// Это создает активность типа "Звонок" с прикрепленной записью разговора
-			// Чтобы запись была видна и в истории контакта, и в истории сделки,
-			// нужно создать активность для каждой сущности отдельно
+			this.logger.log(`[UPLOAD_CALL_RECORD] Public record URL: ${publicRecordUrl}`);
 
 			// Получаем номер телефона из callEntity, если есть
 			const phoneNumber = callEntity.phoneNumber || undefined;
 
 			// Получаем длительность звонка из callEntity
 			const callDuration = callEntity.duration || undefined;
+
+			const fileName = path.basename(linkRecord);
 
 			// Создаем активность "Звонок" для контакта
 			try {
@@ -547,8 +536,7 @@ export class BitrixProcessor extends WorkerHost {
 					'contact',
 					contactId,
 					`Запись разговора: ${fileName}`,
-					fileBuffer,
-					fileName,
+					publicRecordUrl,
 					phoneNumber,
 					callDuration,
 				);
@@ -570,8 +558,7 @@ export class BitrixProcessor extends WorkerHost {
 						'deal',
 						String(dealId),
 						`Запись разговора: ${fileName}`,
-						fileBuffer,
-						fileName,
+						publicRecordUrl,
 						phoneNumber,
 						callDuration,
 					);

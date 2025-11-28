@@ -8,6 +8,7 @@ import { Bitrix24Config } from '@ets/config';
 export interface Bitrix24User {
 	id: string;
 	email: string;
+	phoneInner?: string | null;
 }
 
 @Injectable()
@@ -579,7 +580,7 @@ export class BitrixService {
 		try {
 			const result = await this.restCall<any[]>('user.get', {
 				filter: { ID: userId },
-				select: ['ID', 'EMAIL'],
+				select: ['ID', 'EMAIL', 'UF_PHONE_INNER'],
 			});
 
 			if (result && result.length > 0) {
@@ -587,6 +588,7 @@ export class BitrixService {
 				return {
 					id: user.ID,
 					email: user.EMAIL || '',
+					phoneInner: user.UF_PHONE_INNER || null,
 				};
 			}
 
@@ -604,7 +606,7 @@ export class BitrixService {
 		try {
 			const result = await this.restCall<any[]>('user.get', {
 				filter: { EMAIL: email },
-				select: ['ID', 'EMAIL'],
+				select: ['ID', 'EMAIL', 'UF_PHONE_INNER'],
 			});
 
 			if (result && result.length > 0) {
@@ -612,6 +614,7 @@ export class BitrixService {
 				return {
 					id: user.ID,
 					email: user.EMAIL || '',
+					phoneInner: user.UF_PHONE_INNER || null,
 				};
 			}
 
@@ -622,6 +625,30 @@ export class BitrixService {
 				error,
 			);
 			return null;
+		}
+	}
+
+	/**
+	 * Получает всех пользователей из Битрикс24
+	 */
+	async getAllUsers(): Promise<Bitrix24User[]> {
+		try {
+			const result = await this.restCall<any[]>('user.get', {
+				select: ['ID', 'EMAIL', 'UF_PHONE_INNER'],
+			});
+
+			if (result && result.length > 0) {
+				return result.map(user => ({
+					id: user.ID,
+					email: user.EMAIL || '',
+					phoneInner: user.UF_PHONE_INNER || null,
+				}));
+			}
+
+			return [];
+		} catch (error) {
+			this.logger.error('Ошибка получения всех пользователей из Битрикс24:', error);
+			return [];
 		}
 	}
 

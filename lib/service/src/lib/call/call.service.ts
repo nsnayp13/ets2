@@ -62,8 +62,16 @@ export class CallService {
 
 		const callDate = new Date(parseProviderDate(payload.start).getTime());
 		const providerId = 5;
-		const provider = await this.callProviderRepo.findOneOrFail(5);
-		const user = await this.userExtRepo.findOne({ ext: payload.ext, provider });
+
+		// Определяем пользователя по telnum через phoneWork (только активные пользователи)
+		let userEntity: UserEntity | null = null;
+		if (payload.telnum) {
+			userEntity = await this.em.getRepository(UserEntity).findOne({
+				phoneWork: payload.telnum,
+				active: true,
+			});
+		}
+
 		const status = await this.callStatusRepo.findOneOrFail({ status: payload.status });
 
 		const companyDepartment = await this.findClientByPhone(payload.phone);
@@ -83,7 +91,7 @@ export class CallService {
 		call.phoneNumber = payload.phone;
 		call.incoming = payload.type === 'in';
 		call.providerId = providerId;
-		if (user) call.user = user.user;
+		if (userEntity) call.user = userEntity;
 		call.status = status.id;
 		call.statusCode = 400;
 		call.recordFetched = false;

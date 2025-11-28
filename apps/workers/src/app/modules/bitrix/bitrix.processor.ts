@@ -6,8 +6,10 @@ import {
 	AccountEntity,
 	BitrixService,
 	CallEntity,
+	CallProviderEntity,
 	ContactPhoneEntity,
 	UserEntity,
+	UserExtEntity,
 } from '@ets/service';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { BITRIX_JOBS, BULL_QUEUES } from '@ets/config';
@@ -51,49 +53,109 @@ export class BitrixProcessor extends WorkerHost {
 	}
 
 	/**
-	 * Синхронизирует всех пользователей без bitrixId с Bitrix24
+	 * Синхронизирует всех пользователей с Bitrix24
+	 * Обновляет phoneWork из поля Внутренний телефон (UF_PHONE_INNER)
+	 * Перепривязывает ext с providerId=3 по внутреннему телефону
 	 */
 	@CreateRequestContext()
 	private async syncUsers(_data: any): Promise<void> {
 		try {
 			this.logger.log('Starting Bitrix24 users sync...');
 
-			// Получаем всех пользователей без bitrixId
-			const usersWithoutBitrixId = await this.em.getRepository(UserEntity).find({
-				bitrixId: null,
+			// Получаем всех пользователей с email (включая тех, у кого уже есть bitrixId)
+			const users = await this.em.getRepository(UserEntity).find({
 				email: { $ne: null },
+				active: true, // Только активные пользователи
 			});
 
-			this.logger.log(`Found ${usersWithoutBitrixId.length} users without bitrixId`);
+			this.logger.log(`Found ${users.length} users with email to sync`);
 
-			if (usersWithoutBitrixId.length === 0) {
+			if (users.length === 0) {
 				this.logger.log('No users to sync');
+				return;
+			}
+
+			// Получаем провайдер с id=3 (Asterisk)
+			const provider3 = await this.em.getRepository(CallProviderEntity).findOne(3);
+			if (!provider3) {
+				this.logger.error('Provider with id=3 not found');
 				return;
 			}
 
 			let syncedCount = 0;
 			let skippedCount = 0;
 			let errorCount = 0;
+			let phoneUpdatedCount = 0;
+			let extReassignedCount = 0;
 
 			// Синхронизируем каждого пользователя
-			for (const user of usersWithoutBitrixId) {
+			for (const user of users) {
 				try {
+					// Получаем пользователя из Битрикс по email или bitrixId
+					let bitrixUser;
 					if (user.bitrixId) {
-						this.logger.debug(
-							`User ${user.id} already has bitrixId ${user.bitrixId}, skipping`,
-						);
-						skippedCount++;
-						continue;
+						bitrixUser = await this.bitrixService.getUserById(String(user.bitrixId));
+					} else {
+						bitrixUser = await this.bitrixService.getUserByEmail(user.email);
+						if (bitrixUser) {
+							user.bitrixId = Number(bitrixUser.id);
+						}
 					}
 
-					const bitrixUser = await this.bitrixService.getUserByEmail(user.email);
 					if (!bitrixUser) {
 						this.logger.log(`User with email ${user.email} not found in Bitrix24`);
 						skippedCount++;
 						continue;
 					}
 
-					user.bitrixId = Number(bitrixUser.id);
+					// Обновляем phoneWork из поля Внутренний телефон (UF_PHONE_INNER)
+					if (bitrixUser.phoneInner && bitrixUser.phoneInner !== user.phoneWork) {
+						user.phoneWork = bitrixUser.phoneInner;
+						phoneUpdatedCount++;
+						this.logger.log(
+							`Updated phoneWork for user ${user.id} (email: ${user.email}) to ${bitrixUser.phoneInner}`,
+						);
+					}
+
+					// Если есть внутренний телефон, ищем и перепривязываем ext с providerId=3
+					if (bitrixUser.phoneInner) {
+						const phoneInner = bitrixUser.phoneInner.trim();
+						// Ищем ext с providerId=3, который соответствует этому внутреннему телефону
+						const existingExt = await this.em.getRepository(UserExtEntity).findOne(
+							{
+								ext: phoneInner,
+								provider: provider3,
+							},
+							{
+								populate: ['user'],
+							},
+						);
+
+						if (existingExt) {
+							// Если ext связан с другим пользователем, перепривязываем его
+							if (existingExt.user.id !== user.id) {
+								const oldUserId = existingExt.user.id;
+								existingExt.user = user;
+								await this.em.persist(existingExt);
+								extReassignedCount++;
+								this.logger.log(
+									`Reassigned ext ${phoneInner} (providerId=3) from user ${oldUserId} to user ${user.id}`,
+								);
+							}
+						} else {
+							// Если ext не существует, создаем новый
+							const newExt = this.em.create(UserExtEntity, {
+								user: user,
+								provider: provider3,
+								ext: phoneInner,
+							});
+							await this.em.persist(newExt);
+							this.logger.log(
+								`Created new ext ${phoneInner} (providerId=3) for user ${user.id}`,
+							);
+						}
+					}
+
 					await this.em.persistAndFlush(user);
 
 					this.logger.log(
@@ -111,7 +173,7 @@ export class BitrixProcessor extends WorkerHost {
 			}
 
 			this.logger.log(
-				`Bitrix24 users sync completed. Synced: ${syncedCount}, Skipped: ${skippedCount}, Errors: ${errorCount}`,
+				`Bitrix24 users sync completed. Synced: ${syncedCount}, Skipped: ${skippedCount}, Errors: ${errorCount}, Phones updated: ${phoneUpdatedCount}, Exts reassigned: ${extReassignedCount}`,
 			);
 		} catch (error) {
 			this.logger.error('Error in syncUsers:', error);
@@ -604,6 +666,7 @@ export class BitrixProcessor extends WorkerHost {
 
 	/**
 	 * Создает сделку в Битрикс24 из заказа обратного звонка (ext 705)
+	 * Работает аналогично createDealFromMangoCall
 	 */
 	@CreateRequestContext()
 	private async createDealFromCallbackRequest(data: {
@@ -626,39 +689,115 @@ export class BitrixProcessor extends WorkerHost {
 
 			// Форматируем номер телефона
 			const formattedPhone = this.formatPhoneNumber(phone);
+			this.logger.log(`Phone ${formattedPhone}`);
 
-			// Проверяем наличие номера в БД
+			// Ищем звонок по callId или по phoneNumber и dateCreate
+			let callEntity: CallEntity | null = null;
+			if (callId) {
+				callEntity = await this.em.getRepository(CallEntity).findOne(
+					{ id: callId },
+					{
+						populate: ['user'],
+					},
+				);
+			} else if (data.dateCreate) {
+				const callDate = new Date(data.dateCreate);
+				// Ищем звонок в диапазоне ±5 минут от указанной даты для более точного поиска
+				const fiveMinutesBefore = new Date(callDate.getTime() - 5 * 60 * 1000);
+				const fiveMinutesAfter = new Date(callDate.getTime() + 5 * 60 * 1000);
+				callEntity = await this.em.getRepository(CallEntity).findOne(
+					{
+						phoneNumber: formattedPhone,
+						dateCreate: {
+							$gte: fiveMinutesBefore,
+							$lte: fiveMinutesAfter,
+						},
+					},
+					{
+						populate: ['user'],
+						orderBy: { dateCreate: 'DESC' },
+					},
+				);
+			}
+			this.logger.log(`CallEntityId ${callEntity?.id}`);
+
+			// Получаем ответственного из callEntity.user.bitrixId, fallback на 17
+			let assignedById = 17;
+			if (callEntity?.user?.bitrixId) {
+				assignedById = callEntity.user.bitrixId;
+				this.logger.log(
+					`Found call entity with user bitrixId: ${assignedById} for phone ${formattedPhone}`,
+				);
+			} else {
+				this.logger.log(`No user bitrixId found, using default: ${assignedById}`);
+			}
+
+			// Проверяем наличие номера в БД (ContactPhoneEntity)
 			const isInDatabase = await this.isPhoneInDatabase(formattedPhone);
 			this.logger.debug(`Phone ${formattedPhone} is in database: ${isInDatabase}`);
 
-			// Если номера нет в БД, ищем или создаем контакт в Bitrix
-			let contactId: string | null = null;
-			if (!isInDatabase) {
-				this.logger.log(`Phone ${formattedPhone} not in database, searching in Bitrix...`);
+			// Если номер есть в БД - ничего не делаем в Bitrix
+			if (isInDatabase) {
+				this.logger.log(
+					`Phone ${formattedPhone} is in database (ContactPhoneEntity), skipping Bitrix operations`,
+				);
+				return;
+			}
 
-				// Ищем контакт в Bitrix
-				const existingContact = await this.bitrixService.findContactByPhone(formattedPhone);
-				if (existingContact) {
-					contactId = existingContact.id;
-					this.logger.log(`Found existing Bitrix contact: ${contactId}`);
-				} else {
-					// Создаем новый контакт в Bitrix
-					this.logger.log(`Creating new Bitrix contact for phone: ${formattedPhone}`);
-					const contactFields = {
-						PHONE: [{ VALUE: formattedPhone, VALUE_TYPE: 'WORK' }],
-						NAME: `Клиент ${formattedPhone}`,
-					};
-					const createResult = await this.bitrixService.createContact({
-						fields: contactFields,
-					});
-					if (createResult && createResult.result) {
-						contactId = String(createResult.result);
-						this.logger.log(`Created new Bitrix contact: ${contactId}`);
-					} else {
+			// Номера нет в БД - работаем с Bitrix
+			this.logger.log(`Phone ${formattedPhone} not in database, processing in Bitrix...`);
+
+			// Ищем контакт в Bitrix
+			let contactId: string | null = null;
+			const existingContact = await this.bitrixService.findContactByPhone(formattedPhone);
+			if (existingContact) {
+				contactId = existingContact.id;
+				this.logger.log(`Found existing Bitrix contact: ${contactId}`);
+
+				// Если у существующего контакта нет ответственного, а у нас есть - обновляем
+				if (assignedById) {
+					try {
+						await this.bitrixService.updateContact(contactId, {
+							fields: { ASSIGNED_BY_ID: assignedById },
+						});
+						this.logger.log(
+							`Updated contact ${contactId} with assigned by ID: ${assignedById}`,
+						);
+					} catch (error) {
 						this.logger.warn(
-							`Failed to create Bitrix contact for phone: ${formattedPhone}`,
+							`Failed to update contact ${contactId} with assigned by ID:`,
+							error,
 						);
 					}
+				}
+			} else {
+				// Создаем новый контакт в Bitrix
+				this.logger.log(`Creating new Bitrix contact for phone: ${formattedPhone}`);
+				const contactFields: any = {
+					PHONE: [{ VALUE: formattedPhone, VALUE_TYPE: 'WORK' }],
+					NAME: `Клиент ${formattedPhone}`,
+				};
+
+				// Ставим ответственного на контакт, если есть
+				if (assignedById) {
+					contactFields.ASSIGNED_BY_ID = assignedById;
+					this.logger.log(`Setting contact assigned by ID: ${assignedById}`);
+				}
+
+				const createResult = await this.bitrixService.createContact({
+					fields: contactFields,
+				});
+				if (createResult && createResult.result) {
+					contactId = String(createResult.result);
+					this.logger.log(
+						`Created new Bitrix contact: ${contactId} with assigned by ID: ${assignedById || 'none'}`,
+					);
+				} else {
+					this.logger.warn(
+						`Failed to create Bitrix contact for phone: ${formattedPhone}`,
+					);
+					// Если не удалось создать контакт, прекращаем обработку
+					return;
 				}
 			}
 
@@ -673,18 +812,35 @@ export class BitrixProcessor extends WorkerHost {
 			// Добавляем телефон в сделку
 			dealFields.PHONE = [{ VALUE: formattedPhone, VALUE_TYPE: 'WORK' }];
 
-			// Если есть контакт, связываем его со сделкой
-			if (contactId) {
-				dealFields.CONTACT_ID = contactId;
+			// Привязываем контакт к сделке
+			dealFields.CONTACT_ID = contactId;
+
+			// Если найден ответственный, добавляем его
+			if (assignedById) {
+				dealFields.ASSIGNED_BY_ID = assignedById;
+				this.logger.log(`Setting assigned by ID: ${assignedById}`);
 			}
 
 			// Создаем сделку в Битрикс24
 			const result = await this.bitrixService.createDeal({ fields: dealFields });
 
 			if (result && result.result) {
+				const dealId = result.result;
 				this.logger.log(
-					`Successfully created Bitrix24 deal ${result.result} for callback request ${callId || formattedPhone}`,
+					`Successfully created Bitrix24 deal ${dealId} for callback request ${callId || formattedPhone} with contact ${contactId}`,
 				);
+
+				// Загружаем запись разговора к контакту (он автоматически отобразится в связанной сделке)
+				if (callEntity?.linkRecord && contactId) {
+					this.logger.log(
+						`Uploading call record to contact. linkRecord: ${callEntity.linkRecord}, contactId: ${contactId}, assignedById: ${assignedById}`,
+					);
+					await this.uploadCallRecordToBitrix(callEntity, contactId, assignedById);
+				} else {
+					this.logger.log(
+						`No call record to upload. linkRecord: ${callEntity?.linkRecord || 'none'}, contactId: ${contactId || 'none'}`,
+					);
+				}
 			} else {
 				this.logger.warn(
 					`Bitrix24 deal creation returned unexpected result for callback request ${callId || formattedPhone}:`,

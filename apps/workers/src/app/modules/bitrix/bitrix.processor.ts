@@ -371,43 +371,44 @@ export class BitrixProcessor extends WorkerHost {
 				);
 			}
 
-			// Проверяем наличие номера в БД
+			// Проверяем наличие номера в БД (ContactPhoneEntity)
 			const isInDatabase = await this.isPhoneInDatabase(phone);
 			this.logger.debug(`Phone ${phone} is in database: ${isInDatabase}`);
 
-			// Ищем или создаем контакт в Bitrix (как в задаче обратного звонка)
-			let contactId: string | null = null;
-			if (!isInDatabase) {
-				this.logger.log(`Phone ${phone} not in database, searching in Bitrix...`);
+			// Если номер есть в БД - ничего не делаем в Bitrix
+			if (isInDatabase) {
+				this.logger.log(
+					`Phone ${phone} is in database (ContactPhoneEntity), skipping Bitrix operations`,
+				);
+				return;
+			}
 
-				// Ищем контакт в Bitrix
-				const existingContact = await this.bitrixService.findContactByPhone(phone);
-				if (existingContact) {
-					contactId = existingContact.id;
-					this.logger.log(`Found existing Bitrix contact: ${contactId}`);
-				} else {
-					// Создаем новый контакт в Bitrix
-					this.logger.log(`Creating new Bitrix contact for phone: ${phone}`);
-					const contactFields = {
-						PHONE: [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
-						NAME: `Клиент ${phone}`,
-					};
-					const createResult = await this.bitrixService.createContact({
-						fields: contactFields,
-					});
-					if (createResult && createResult.result) {
-						contactId = String(createResult.result);
-						this.logger.log(`Created new Bitrix contact: ${contactId}`);
-					} else {
-						this.logger.warn(`Failed to create Bitrix contact for phone: ${phone}`);
-					}
-				}
+			// Номера нет в БД - работаем с Bitrix
+			this.logger.log(`Phone ${phone} not in database, processing in Bitrix...`);
+
+			// Ищем контакт в Bitrix
+			let contactId: string | null = null;
+			const existingContact = await this.bitrixService.findContactByPhone(phone);
+			if (existingContact) {
+				contactId = existingContact.id;
+				this.logger.log(`Found existing Bitrix contact: ${contactId}`);
 			} else {
-				// Если номер есть в БД, все равно ищем контакт в Bitrix для привязки записи
-				const existingContact = await this.bitrixService.findContactByPhone(phone);
-				if (existingContact) {
-					contactId = existingContact.id;
-					this.logger.log(`Found existing Bitrix contact: ${contactId}`);
+				// Создаем новый контакт в Bitrix
+				this.logger.log(`Creating new Bitrix contact for phone: ${phone}`);
+				const contactFields = {
+					PHONE: [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
+					NAME: `Клиент ${phone}`,
+				};
+				const createResult = await this.bitrixService.createContact({
+					fields: contactFields,
+				});
+				if (createResult && createResult.result) {
+					contactId = String(createResult.result);
+					this.logger.log(`Created new Bitrix contact: ${contactId}`);
+				} else {
+					this.logger.warn(`Failed to create Bitrix contact for phone: ${phone}`);
+					// Если не удалось создать контакт, прекращаем обработку
+					return;
 				}
 			}
 
@@ -422,10 +423,8 @@ export class BitrixProcessor extends WorkerHost {
 			// Добавляем телефон в сделку
 			dealFields.PHONE = [{ VALUE: phone, VALUE_TYPE: 'WORK' }];
 
-			// Если есть контакт, связываем его со сделкой
-			if (contactId) {
-				dealFields.CONTACT_ID = contactId;
-			}
+			// Привязываем контакт к сделке
+			dealFields.CONTACT_ID = contactId;
 
 			// Если найден ответственный, добавляем его
 			if (assignedById) {
@@ -439,13 +438,13 @@ export class BitrixProcessor extends WorkerHost {
 			if (result && result.result) {
 				const dealId = result.result;
 				this.logger.log(
-					`Successfully created Bitrix24 deal ${dealId} for Mango call ${data.callId || phone}`,
+					`Successfully created Bitrix24 deal ${dealId} for Mango call ${data.callId || phone} with contact ${contactId}`,
 				);
 
-				// Если есть запись звонка и контакт, пытаемся загрузить файл в Битрикс
+				// Загружаем запись разговора к контакту и сделке (если есть)
 				if (callEntity?.linkRecord && contactId) {
 					this.logger.log(
-						`Call record found. linkRecord: ${callEntity.linkRecord}, contactId: ${contactId}, dealId: ${dealId}`,
+						`Uploading call record to contact and deal. linkRecord: ${callEntity.linkRecord}, contactId: ${contactId}, dealId: ${dealId}`,
 					);
 					await this.uploadCallRecordToBitrix(callEntity.linkRecord, contactId, dealId);
 				} else {
@@ -532,7 +531,12 @@ export class BitrixProcessor extends WorkerHost {
 					`[UPLOAD_CALL_RECORD] File uploaded successfully. FileId: ${uploadResult.id}`,
 				);
 
-				// Добавляем файл в timeline контакта
+				// В Bitrix24 API метод crm.timeline.comment.add добавляет комментарий с файлом
+				// в timeline конкретной сущности (контакта или сделки).
+				// Чтобы файл был виден и в истории контакта, и в истории сделки,
+				// нужно вызвать метод дважды - отдельно для каждой сущности.
+
+				// Добавляем файл в timeline контакта (история контакта)
 				try {
 					this.logger.log(`[UPLOAD_CALL_RECORD] Adding file to contact timeline...`);
 					await this.bitrixService.addTimelineComment(
@@ -551,7 +555,7 @@ export class BitrixProcessor extends WorkerHost {
 					);
 				}
 
-				// Добавляем файл в timeline сделки, если есть
+				// Добавляем файл в timeline сделки (история сделки), если сделка создана
 				if (dealId) {
 					try {
 						this.logger.log(`[UPLOAD_CALL_RECORD] Adding file to deal timeline...`);

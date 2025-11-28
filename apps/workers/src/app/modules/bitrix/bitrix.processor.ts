@@ -446,7 +446,7 @@ export class BitrixProcessor extends WorkerHost {
 					this.logger.log(
 						`Uploading call record to contact and deal. linkRecord: ${callEntity.linkRecord}, contactId: ${contactId}, dealId: ${dealId}`,
 					);
-					await this.uploadCallRecordToBitrix(callEntity.linkRecord, contactId, dealId);
+					await this.uploadCallRecordToBitrix(callEntity, contactId, dealId);
 				} else {
 					this.logger.log(
 						`No call record to upload. linkRecord: ${callEntity?.linkRecord || 'none'}, contactId: ${contactId || 'none'}`,
@@ -466,18 +466,25 @@ export class BitrixProcessor extends WorkerHost {
 
 	/**
 	 * Загружает запись звонка в Битрикс24 и привязывает к контакту и сделке
+	 * Создает активность типа "Звонок" (TYPE_ID = 2) с прикрепленной записью
 	 */
 	private async uploadCallRecordToBitrix(
-		linkRecord: string,
+		callEntity: CallEntity,
 		contactId: string,
 		dealId?: number,
 	): Promise<void> {
 		try {
+			const linkRecord = callEntity.linkRecord;
+			if (!linkRecord) {
+				this.logger.warn(`[UPLOAD_CALL_RECORD] No linkRecord in callEntity`);
+				return;
+			}
+
 			this.logger.log(
 				`[UPLOAD_CALL_RECORD] Starting upload process. linkRecord: ${linkRecord}, contactId: ${contactId}, dealId: ${dealId || 'none'}`,
 			);
 
-			// Формируем полный путь к файлу и пробуем альтернативные варианты
+			// Формируем полный путь к файлу
 			const filePath = this.findCallRecordFile(linkRecord);
 			if (!filePath) {
 				this.logger.warn(
@@ -522,68 +529,66 @@ export class BitrixProcessor extends WorkerHost {
 				`[UPLOAD_CALL_RECORD] File read successfully: ${fileName}, buffer size: ${fileBuffer.length} bytes`,
 			);
 
-			// Загружаем файл в Битрикс через API
-			this.logger.log(`[UPLOAD_CALL_RECORD] Uploading file to Bitrix24...`);
-			const uploadResult = await this.bitrixService.uploadFile(fileBuffer, fileName);
+			// В Bitrix24 для записей звонков используется crm.activity.add с TYPE_ID = 2 (Звонок)
+			// Это создает активность типа "Звонок" с прикрепленной записью разговора
+			// Чтобы запись была видна и в истории контакта, и в истории сделки,
+			// нужно создать активность для каждой сущности отдельно
 
-			if (uploadResult && uploadResult.id) {
-				this.logger.log(
-					`[UPLOAD_CALL_RECORD] File uploaded successfully. FileId: ${uploadResult.id}`,
+			// Получаем номер телефона из callEntity, если есть
+			const phoneNumber = callEntity.phoneNumber || undefined;
+
+			// Получаем длительность звонка из callEntity
+			const callDuration = callEntity.duration || undefined;
+
+			// Создаем активность "Звонок" для контакта
+			try {
+				this.logger.log(`[UPLOAD_CALL_RECORD] Creating call activity for contact...`);
+				await this.bitrixService.addCallActivity(
+					'contact',
+					contactId,
+					`Запись разговора: ${fileName}`,
+					fileBuffer,
+					fileName,
+					phoneNumber,
+					callDuration,
 				);
+				this.logger.log(
+					`[UPLOAD_CALL_RECORD] Call activity created for contact successfully`,
+				);
+			} catch (error) {
+				this.logger.error(
+					`[UPLOAD_CALL_RECORD] Error creating call activity for contact:`,
+					error,
+				);
+			}
 
-				// В Bitrix24 API метод crm.timeline.comment.add добавляет комментарий с файлом
-				// в timeline конкретной сущности (контакта или сделки).
-				// Чтобы файл был виден и в истории контакта, и в истории сделки,
-				// нужно вызвать метод дважды - отдельно для каждой сущности.
-
-				// Добавляем файл в timeline контакта (история контакта)
+			// Создаем активность "Звонок" для сделки, если сделка создана
+			if (dealId) {
 				try {
-					this.logger.log(`[UPLOAD_CALL_RECORD] Adding file to contact timeline...`);
-					await this.bitrixService.addTimelineComment(
-						'contact',
-						contactId,
+					this.logger.log(`[UPLOAD_CALL_RECORD] Creating call activity for deal...`);
+					await this.bitrixService.addCallActivity(
+						'deal',
+						String(dealId),
 						`Запись разговора: ${fileName}`,
-						uploadResult.id,
+						fileBuffer,
+						fileName,
+						phoneNumber,
+						callDuration,
 					);
 					this.logger.log(
-						`[UPLOAD_CALL_RECORD] File added to contact timeline successfully`,
+						`[UPLOAD_CALL_RECORD] Call activity created for deal successfully`,
 					);
 				} catch (error) {
 					this.logger.error(
-						`[UPLOAD_CALL_RECORD] Error adding file to contact timeline:`,
+						`[UPLOAD_CALL_RECORD] Error creating call activity for deal:`,
 						error,
 					);
 				}
-
-				// Добавляем файл в timeline сделки (история сделки), если сделка создана
-				if (dealId) {
-					try {
-						this.logger.log(`[UPLOAD_CALL_RECORD] Adding file to deal timeline...`);
-						await this.bitrixService.addTimelineComment(
-							'deal',
-							String(dealId),
-							`Запись разговора: ${fileName}`,
-							uploadResult.id,
-						);
-						this.logger.log(
-							`[UPLOAD_CALL_RECORD] File added to deal timeline successfully`,
-						);
-					} catch (error) {
-						this.logger.error(
-							`[UPLOAD_CALL_RECORD] Error adding file to deal timeline:`,
-							error,
-						);
-					}
-				}
-
-				this.logger.log(
-					`[UPLOAD_CALL_RECORD] Successfully completed. FileId: ${uploadResult.id}, ContactId: ${contactId}, DealId: ${dealId || 'none'}`,
-				);
-			} else {
-				this.logger.warn(
-					`[UPLOAD_CALL_RECORD] Failed to upload file. Upload result: ${JSON.stringify(uploadResult)}`,
-				);
 			}
+
+			this.logger.log(
+				`[UPLOAD_CALL_RECORD] Successfully completed. ContactId: ${contactId}, DealId: ${dealId || 'none'}`,
+			);
 		} catch (error) {
 			this.logger.error(`[UPLOAD_CALL_RECORD] Error in upload process:`, error);
 			// Не пробрасываем ошибку, чтобы не сломать создание сделки

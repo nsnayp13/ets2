@@ -88,83 +88,341 @@ export class BitrixService {
 	}
 
 	/**
-	 * Добавляет комментарий в timeline контакта/сделки с прикрепленным файлом
-	 * Файл будет виден в карточке в разделе "История"
+	 * Создает активность типа "Звонок" с прикрепленной записью разговора
+	 * Использует telephony.externalcall API для правильного отображения записи как аудиоплеера
+	 * Это правильный способ для интеграции внешней телефонии с Bitrix24
 	 */
-	async addTimelineComment(
+	async addCallActivity(
 		entityType: 'contact' | 'deal',
 		entityId: string,
-		comment: string,
-		fileId: number,
-	): Promise<{ result: boolean }> {
+		subject: string,
+		fileBuffer: Buffer,
+		fileName: string,
+		phoneNumber?: string,
+		duration?: number,
+	): Promise<{ result: number }> {
 		try {
 			this.logger.log(
-				`Adding timeline comment to ${entityType} ${entityId} with file ${fileId}: ${comment}`,
+				`Adding call activity to ${entityType} ${entityId} with recording ${fileName}: ${subject}`,
 			);
-			const params = {
-				fields: {
-					ENTITY_ID: entityId,
-					ENTITY_TYPE_ID: entityType === 'contact' ? 3 : 2, // 3 = contact, 2 = deal
-					COMMENT: comment,
-					FILES: [fileId],
+
+			// Сначала загружаем файл на диск Bitrix24 и получаем его ID
+			const fileUploadResult = await this.uploadFileForActivity(fileBuffer, fileName);
+			if (!fileUploadResult || !fileUploadResult.id) {
+				throw new Error(`Failed to upload file ${fileName} to Bitrix24`);
+			}
+
+			const fileId = fileUploadResult.id;
+			this.logger.log(`File uploaded successfully, fileId: ${fileId}`);
+
+			// Получаем URL файла для использования в telephony.externalcall.finish
+			// Для этого нужно получить информацию о файле
+			let recordUrl: string | null = null;
+			try {
+				const fileInfo = await this.restCall<any>('disk.file.get', {
+					id: fileId,
+				});
+
+				// Пробуем разные варианты получения URL
+				recordUrl =
+					fileInfo?.DOWNLOAD_URL ||
+					fileInfo?.URL ||
+					fileInfo?.downloadUrl ||
+					fileInfo?.url ||
+					null;
+
+				// Если URL не найден напрямую, формируем его из domain и ID
+				if (!recordUrl && fileInfo) {
+					const domain = (this.bitrix24Config.domain || '').replace(/\/$/, '');
+					recordUrl = `${domain}/rest/disk.file.download?auth=${encodeURIComponent(await this.getValidAccessToken())}&id=${fileId}`;
+				}
+			} catch (error) {
+				this.logger.warn(`Could not get file info, will try to form URL:`, error);
+				// Формируем URL напрямую
+				const domain = (this.bitrix24Config.domain || '').replace(/\/$/, '');
+				const token = await this.getValidAccessToken();
+				recordUrl = `${domain}/rest/disk.file.download?auth=${encodeURIComponent(token)}&id=${fileId}`;
+			}
+
+			if (!recordUrl) {
+				// Если не получили URL, пробуем создать активность через crm.activity.add с ID файла
+				this.logger.warn(
+					`Could not get file URL, using crm.activity.add with file ID instead`,
+				);
+				return await this.addCallActivityViaCrmActivity(
+					entityType,
+					entityId,
+					subject,
+					fileId,
+					phoneNumber,
+				);
+			}
+
+			this.logger.log(`File URL obtained: ${recordUrl}`);
+
+			// Регистрируем внешний звонок через telephony.externalcall.register
+			const callRegisterResult = await this.restCall<{ CALL_ID: string }>(
+				'telephony.externalcall.register',
+				{
+					USER_PHONE_INNER: phoneNumber || '',
+					USER_ID: undefined, // Можно указать ID пользователя, если известен
+					PHONE_NUMBER: phoneNumber || '',
+					TYPE: 1, // 1 = входящий, 2 = исходящий
+					CALL_START_DATE: new Date().toISOString(),
+					CRM_ENTITY_TYPE: entityType === 'contact' ? 'CONTACT' : 'DEAL',
+					CRM_ENTITY_ID: entityId,
 				},
-			};
-			this.logger.debug(`Timeline comment params: ${JSON.stringify(params, null, 2)}`);
-			const result = await this.restCall<boolean>(`crm.timeline.comment.add`, params);
-			this.logger.log(`Timeline comment added successfully to ${entityType} ${entityId}`);
-			return { result };
+			);
+
+			if (!callRegisterResult || !callRegisterResult.CALL_ID) {
+				throw new Error('Failed to register external call');
+			}
+
+			const callId = callRegisterResult.CALL_ID;
+			this.logger.log(`External call registered, callId: ${callId}`);
+
+			// Завершаем звонок и прикрепляем запись через telephony.externalcall.finish
+			const finishResult = await this.restCall<{ RESULT: boolean }>(
+				'telephony.externalcall.finish',
+				{
+					CALL_ID: callId,
+					DURATION: duration || 0,
+					STATUS_CODE: 200, // 200 = успешный звонок
+					RECORD_URL: recordUrl,
+				},
+			);
+
+			if (!finishResult || !finishResult.RESULT) {
+				throw new Error('Failed to finish external call with recording');
+			}
+
+			this.logger.log(
+				`Call activity added successfully via telephony.externalcall API to ${entityType} ${entityId}, callId: ${callId}`,
+			);
+			return { result: Number(callId.replace(/\D/g, '')) || 0 };
 		} catch (error) {
 			this.logger.error(
-				`Ошибка добавления комментария в timeline для ${entityType} ${entityId}:`,
+				`Ошибка добавления активности звонка через telephony.externalcall для ${entityType} ${entityId}:`,
 				error,
 			);
+			// Если telephony.externalcall не работает, пробуем через crm.activity.add
+			this.logger.log('Trying fallback method via crm.activity.add...');
+			try {
+				const fileUploadResult = await this.uploadFileForActivity(fileBuffer, fileName);
+				if (fileUploadResult && fileUploadResult.id) {
+					return await this.addCallActivityViaCrmActivity(
+						entityType,
+						entityId,
+						subject,
+						fileUploadResult.id,
+						phoneNumber,
+					);
+				}
+			} catch (fallbackError) {
+				this.logger.error('Fallback method also failed:', fallbackError);
+			}
 			throw error;
 		}
 	}
 
 	/**
+	 * Альтернативный метод создания активности через crm.activity.add
+	 * Используется как fallback, если telephony.externalcall недоступен
+	 */
+	private async addCallActivityViaCrmActivity(
+		entityType: 'contact' | 'deal',
+		entityId: string,
+		subject: string,
+		fileId: number,
+		phoneNumber?: string,
+	): Promise<{ result: number }> {
+		const params: any = {
+			fields: {
+				OWNER_TYPE_ID: entityType === 'contact' ? 3 : 2,
+				OWNER_ID: entityId,
+				TYPE_ID: 2, // Тип активности: 2 — Звонок
+				SUBJECT: subject,
+				COMPLETED: 'Y',
+				FILES: [fileId], // Используем ID загруженного файла
+			},
+		};
+
+		if (phoneNumber) {
+			params.fields['COMMUNICATIONS'] = [
+				{
+					ENTITY_ID: entityId,
+					ENTITY_TYPE_ID: entityType === 'contact' ? 3 : 2,
+					TYPE: 'PHONE',
+					VALUE: phoneNumber,
+				},
+			];
+		}
+
+		const result = await this.restCall<number>('crm.activity.add', params);
+		this.logger.log(
+			`Call activity added via crm.activity.add to ${entityType} ${entityId}, activityId: ${result}`,
+		);
+		return { result };
+	}
+
+	/**
+	 * Загружает файл в Bitrix24 для использования в CRM активностях
+	 * Использует disk.folder.uploadfile с правильным форматом fileData
+	 */
+	private async uploadFileForActivity(
+		fileBuffer: Buffer,
+		fileName: string,
+	): Promise<{ id: number } | null> {
+		try {
+			this.logger.log(
+				`Uploading file for activity: ${fileName}, size: ${fileBuffer.length} bytes`,
+			);
+
+			// Получаем текущего пользователя
+			const currentUser = await this.restCall<any>('user.current');
+			if (!currentUser || !currentUser.ID) {
+				this.logger.error('Failed to get current user');
+				return null;
+			}
+
+			// Пытаемся найти папку "Телефония — записи звонков" на общем диске
+			// Если не найдем, используем корневую папку общего диска
+			let folderId: string | null = null;
+
+			try {
+				// Пытаемся получить корневую папку общего диска
+				const sharedFolder = await this.restCall<any>('disk.folder.get', {
+					id: 'shared_files_s1',
+				});
+				folderId = sharedFolder?.ID || null;
+
+				// Пытаемся найти папку "Телефония — записи звонков"
+				if (folderId) {
+					const folders = await this.restCall<any[]>('disk.folder.getchildren', {
+						id: folderId,
+					});
+					const phoneFolder = folders?.find(
+						(f: any) => f.NAME === 'Телефония — записи звонков',
+					);
+					if (phoneFolder) {
+						folderId = phoneFolder.ID;
+						this.logger.log(`Found "Телефония — записи звонков" folder: ${folderId}`);
+					}
+				}
+			} catch (error) {
+				this.logger.warn(`Error finding phone records folder, using root folder:`, error);
+			}
+
+			// Если не нашли папку, используем корневую папку общего диска
+			if (!folderId) {
+				try {
+					const sharedFolder = await this.restCall<any>('disk.folder.get', {
+						id: 'shared_files_s1',
+					});
+					folderId = sharedFolder?.ID || null;
+				} catch (error) {
+					this.logger.warn(`Error getting shared folder, trying user folder:`, error);
+					// В крайнем случае используем папку пользователя
+					const userFolder = await this.restCall<any>('disk.folder.get', {
+						id: `user_${currentUser.ID}`,
+					});
+					folderId = userFolder?.ID || null;
+				}
+			}
+
+			if (!folderId) {
+				this.logger.error('Failed to get disk folder ID');
+				return null;
+			}
+
+			// Преобразуем Buffer в base64
+			const base64Content = fileBuffer.toString('base64');
+
+			// Загружаем файл через disk.folder.uploadfile с правильным форматом fileData
+			// Формат: fileData: [fileName, base64Content]
+			const uploadResult = await this.restCall<{ ID: number }>('disk.folder.uploadfile', {
+				id: folderId,
+				fileData: [fileName, base64Content],
+			});
+
+			if (uploadResult && uploadResult.ID) {
+				this.logger.log(
+					`File uploaded successfully for activity: ${fileName}, fileId: ${uploadResult.ID}`,
+				);
+				return { id: Number(uploadResult.ID) };
+			}
+
+			this.logger.warn(
+				`File upload returned unexpected result: ${JSON.stringify(uploadResult)}`,
+			);
+			return null;
+		} catch (error) {
+			this.logger.error(
+				`Ошибка загрузки файла ${fileName} для активности в Битрикс24:`,
+				error,
+			);
+			return null;
+		}
+	}
+
+	/**
 	 * Загружает файл в Битрикс24 и возвращает ID файла
+	 * Использует disk.folder.uploadfile для загрузки файла в корневую папку диска
 	 */
 	async uploadFile(fileBuffer: Buffer, fileName: string): Promise<{ id: number } | null> {
 		try {
 			this.logger.log(
 				`Starting file upload to Bitrix24: ${fileName}, size: ${fileBuffer.length} bytes`,
 			);
-			const token = await this.getValidAccessToken();
-			const domain = (this.bitrix24Config.domain || '').replace(/\/$/, '');
 
-			// В Node.js FormData принимает Buffer напрямую
-			const formData = new FormData();
-			// Преобразуем Buffer в Blob для совместимости
-			const blob = new Blob([new Uint8Array(fileBuffer)], { type: 'audio/mpeg' });
-			formData.append('file', blob, fileName);
+			// Получаем ID корневой папки диска пользователя
+			const currentUser = await this.restCall<any>('user.current');
+			if (!currentUser || !currentUser.ID) {
+				this.logger.error('Failed to get current user');
+				return null;
+			}
 
-			// Загружаем файл через disk.file.uploadfile
-			const url = `${domain}/rest/disk.file.uploadfile.json?auth=${encodeURIComponent(token)}`;
-			this.logger.debug(`Uploading file to: ${url}`);
-
-			const response = await fetch(url, {
-				method: 'POST',
-				body: formData,
+			// Получаем корневую папку диска
+			const diskFolder = await this.restCall<any>('disk.folder.get', {
+				id: 'shared_files_s1', // Корневая папка общего диска
 			});
 
-			const data = await response.json();
-			this.logger.debug(`File upload response: ${JSON.stringify(data, null, 2)}`);
-
-			const shouldRetry = await this.handleBitrixError(data);
-			if (shouldRetry) {
-				this.logger.log(`Retrying file upload after token refresh: ${fileName}`);
-				return this.uploadFile(fileBuffer, fileName);
+			// Если не получилось, пробуем получить папку пользователя
+			let folderId = diskFolder?.ID;
+			if (!folderId) {
+				const userFolder = await this.restCall<any>('disk.folder.get', {
+					id: `user_${currentUser.ID}`,
+				});
+				folderId = userFolder?.ID;
 			}
 
-			if (data.result && data.result.ID) {
+			if (!folderId) {
+				this.logger.error('Failed to get disk folder ID');
+				return null;
+			}
+
+			// Преобразуем Buffer в base64
+			const base64Content = fileBuffer.toString('base64');
+
+			// Загружаем файл через disk.folder.uploadfile
+			const uploadResult = await this.restCall<{ ID: number }>('disk.folder.uploadfile', {
+				id: folderId,
+				data: {
+					NAME: fileName,
+					fileContent: base64Content,
+				},
+			});
+
+			if (uploadResult && uploadResult.ID) {
 				this.logger.log(
-					`File uploaded successfully: ${fileName}, fileId: ${data.result.ID}`,
+					`File uploaded successfully: ${fileName}, fileId: ${uploadResult.ID}`,
 				);
-				return { id: Number(data.result.ID) };
+				return { id: Number(uploadResult.ID) };
 			}
 
-			this.logger.warn(`File upload returned unexpected result: ${JSON.stringify(data)}`);
+			this.logger.warn(
+				`File upload returned unexpected result: ${JSON.stringify(uploadResult)}`,
+			);
 			return null;
 		} catch (error) {
 			this.logger.error(`Ошибка загрузки файла ${fileName} в Битрикс24:`, error);

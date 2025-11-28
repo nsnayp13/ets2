@@ -54,8 +54,8 @@ export class BitrixProcessor extends WorkerHost {
 
 	/**
 	 * Синхронизирует всех пользователей с Bitrix24
-	 * Обновляет phoneWork из поля Внутренний телефон (UF_PHONE_INNER)
-	 * Перепривязывает ext с providerId=3 по внутреннему телефону
+	 * Обновляет phoneWork из поля Рабочий телефон (WORK_PHONE)
+	 * Перепривязывает ext с providerId=3 по внутреннему телефону (UF_PHONE_INNER)
 	 */
 	@CreateRequestContext()
 	private async syncUsers(_data: any): Promise<void> {
@@ -108,16 +108,16 @@ export class BitrixProcessor extends WorkerHost {
 						continue;
 					}
 
-					// Обновляем phoneWork из поля Внутренний телефон (UF_PHONE_INNER)
-					if (bitrixUser.phoneInner && bitrixUser.phoneInner !== user.phoneWork) {
-						user.phoneWork = bitrixUser.phoneInner;
+					// Обновляем phoneWork из поля Рабочий телефон (WORK_PHONE)
+					if (bitrixUser.phoneWork && bitrixUser.phoneWork !== user.phoneWork) {
+						user.phoneWork = bitrixUser.phoneWork;
 						phoneUpdatedCount++;
 						this.logger.log(
-							`Updated phoneWork for user ${user.id} (email: ${user.email}) to ${bitrixUser.phoneInner}`,
+							`Updated phoneWork for user ${user.id} (email: ${user.email}) to ${bitrixUser.phoneWork}`,
 						);
 					}
 
-					// Если есть внутренний телефон, ищем и перепривязываем ext с providerId=3
+					// Если есть внутренний телефон (UF_PHONE_INNER), ищем и перепривязываем ext с providerId=3
 					if (bitrixUser.phoneInner) {
 						const phoneInner = bitrixUser.phoneInner.trim();
 						// Ищем ext с providerId=3, который соответствует этому внутреннему телефону

@@ -686,67 +686,16 @@ export class BitrixProcessor extends WorkerHost {
 	}
 
 	/**
-	 * Ищет файл записи звонка, пробуя разные варианты путей
-	 *
-	 * Реальные URL показывают:
-	 * - Asterisk: https://siteapi.etsgroup.ru/call_records/2025/11/28/in-...wav
-	 *   В БД: 2025/11/28/in-...wav (без префикса)
-	 *   Возможные пути на диске:
-	 *     - nas/call_records/2025/11/28/in-...wav
-	 *     - nas/media/call_records/2025/11/28/in-...wav
-	 *
-	 * - Megafon: https://siteapi.etsgroup.ru/call_records/media/callrecords/2025/11/28/091433_303_79324712919.mp3
-	 *   В БД: media/callrecords/2025/11/28/091433_303_79324712919.mp3
-	 *   Путь на диске: nas/media/callrecords/2025/11/28/091433_303_79324712919.mp3
+	 * Формирует путь к файлу записи звонка
+	 * Просто добавляет nas/ к linkRecord из БД
 	 */
 	private findCallRecordFile(linkRecord: string): string | null {
+		// Убираем ведущий слэш, если есть
 		const cleanPath = linkRecord.startsWith('/') ? linkRecord.slice(1) : linkRecord;
-		const baseDir = path.resolve(process.cwd(), 'nas');
 
-		// Варианты путей для проверки
-		const pathVariants: string[] = [];
+		// Формируем полный путь: nas/ + linkRecord
+		const filePath = path.resolve(process.cwd(), 'nas', cleanPath);
 
-		// Если путь начинается с media/, значит это Megafon
-		if (cleanPath.startsWith('media/')) {
-			// nas/media/callrecords/...
-			pathVariants.push(path.resolve(baseDir, cleanPath));
-		} else if (/^\d{4}\//.test(cleanPath)) {
-			// Asterisk: путь начинается с года
-			// Вариант 1: nas/call_records/YYYY/MM/DD/...
-			pathVariants.push(path.resolve(baseDir, 'call_records', cleanPath));
-			// Вариант 2: nas/media/call_records/YYYY/MM/DD/...
-			pathVariants.push(path.resolve(baseDir, 'media', 'call_records', cleanPath));
-		} else if (cleanPath.startsWith('call_records/')) {
-			// Если уже есть префикс call_records/
-			pathVariants.push(path.resolve(baseDir, cleanPath));
-			// Также пробуем с media/
-			const withoutPrefix = cleanPath.replace(/^call_records\//, '');
-			pathVariants.push(path.resolve(baseDir, 'media', 'call_records', withoutPrefix));
-		} else {
-			// По умолчанию пробуем разные варианты
-			pathVariants.push(path.resolve(baseDir, 'media', cleanPath));
-			pathVariants.push(path.resolve(baseDir, 'call_records', cleanPath));
-			pathVariants.push(path.resolve(baseDir, 'media', 'call_records', cleanPath));
-		}
-
-		// Пробуем каждый вариант
-		for (const variant of pathVariants) {
-			if (fs.existsSync(variant)) {
-				this.logger.debug(
-					`[FIND_CALL_RECORD] Found file at variant: ${variant} (original: ${linkRecord})`,
-				);
-				return variant;
-			}
-		}
-
-		// Логируем все попытки для отладки
-		this.logger.debug(
-			`[FIND_CALL_RECORD] Tried ${pathVariants.length} variants for ${linkRecord}:`,
-		);
-		pathVariants.forEach((variant, index) => {
-			this.logger.debug(`[FIND_CALL_RECORD]   ${index + 1}. ${variant}`);
-		});
-
-		return null;
+		return filePath;
 	}
 }

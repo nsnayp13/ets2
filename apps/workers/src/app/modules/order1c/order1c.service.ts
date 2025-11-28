@@ -465,8 +465,6 @@ export class Order1cService {
 		const data: Partial<OdataKA.Catalog_Партнеры> = {
 			Description: contractor.title,
 			НаименованиеПолное: contractor.fullName,
-			Code: contractor.code1c,
-			Клиент: true,
 		};
 		const send = await this.ka
 			.getRepository<OdataKA.Catalog_Партнеры>(ODATA_REPO_KA.Catalog_Партнеры)
@@ -488,7 +486,6 @@ export class Order1cService {
 			НаименованиеПолное: contractor.fullName,
 			НалоговыйНомер: contractor.code1c,
 			КодАльфа: contractor.code1c,
-
 			ЮридическоеФизическоеЛицо:
 				contractor.type.id === 1 ? 'ЮридическоеЛицо' : 'ФизическоеЛицо',
 			ИНН: contractor.inn,
@@ -579,6 +576,11 @@ export class Order1cService {
 
 			// Очищаем наименование товара через ChatGPT
 			const originalName = offer.product.name ?? offer.name;
+			if (!originalName || originalName.trim() === '') {
+				throw new Error(
+					`Нельзя создать товар без наименования. Product ID: ${offer.product.id}, OEM: ${offer.product.oem}`,
+				);
+			}
 			const cleanedName = await this.cleanProductName(originalName, log);
 
 			const productData: Partial<OdataKA.Catalog_Номенклатура> = {

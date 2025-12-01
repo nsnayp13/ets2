@@ -82,7 +82,8 @@ export class ClientDataLoader {
 				// Создаем Map: companyId -> clients[]
 				const clientsByCompanyMap = new Map<number, ClientEntity[]>();
 				for (const client of clients) {
-					const companyId = client.company?.id;
+					// ✅ Преобразуем company.id в число (MikroORM может вернуть строку)
+					const companyId = Number(client.company?.id);
 					if (companyId) {
 						if (!clientsByCompanyMap.has(companyId)) {
 							clientsByCompanyMap.set(companyId, []);

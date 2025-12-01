@@ -17,7 +17,7 @@ import { UserRoleEntity } from '../rights/user-role.entity';
 import { ClientAccountEntity } from '../entity/client-account.entity';
 
 /** ID модуля для ролей, которые можно обновлять через syncRoles */
-const ROLE_MODULE_ID = 3;
+const ROLE_MODULE_ID = 5;
 
 @Injectable()
 export class UserService {
@@ -184,15 +184,15 @@ export class UserService {
 	}
 
 	/**
-	 * Умная синхронизация ролей пользователя с модулем 3
-	 * - Всегда передается полный массив ID ролей с модулем 3 (roleEntity.id)
-	 * - Проверяет, что все переданные роли имеют модуль 3
-	 * - Определяем какие роли модуля 3 нужно добавить (новые)
-	 * - Определяем какие роли модуля 3 нужно удалить (отсутствующие в новом массиве)
+	 * Умная синхронизация ролей пользователя с модулем 5
+	 * - Всегда передается полный массив ID ролей с модулем 5 (roleEntity.id)
+	 * - Проверяет, что все переданные роли имеют модуль 5
+	 * - Определяем какие роли модуля 5 нужно добавить (новые)
+	 * - Определяем какие роли модуля 5 нужно удалить (отсутствующие в новом массиве)
 	 * - Роли других модулей не трогаются
 	 */
 	private async syncRoles(user: UserEntity, roleIds: number[]): Promise<void> {
-		// Проверяем, что все переданные роли имеют модуль 3
+		// Проверяем, что все переданные роли имеют модуль 5
 		if (roleIds.length > 0) {
 			const roles = await this.em.find(
 				RoleEntity,
@@ -215,29 +215,29 @@ export class UserService {
 			{ populate: ['role.module'] },
 		);
 
-		// Разделяем существующие связи: роли модуля 3 и роли других модулей
-		const existingModule3Roles = existingUserRoles.filter(
+		// Разделяем существующие связи: роли модуля 5 и роли других модулей
+		const existingModule5Roles = existingUserRoles.filter(
 			ur => ur.role.module.id === ROLE_MODULE_ID,
 		);
 		const _existingOtherModuleRoles = existingUserRoles.filter(
 			ur => ur.role.module.id !== ROLE_MODULE_ID,
 		);
 
-		// Работаем только с ролями модуля 3
-		const existingModule3RoleIds = existingModule3Roles.map(ur => ur.role.id);
+		// Работаем только с ролями модуля 5
+		const existingModule5RoleIds = existingModule5Roles.map(ur => ur.role.id);
 
-		// Определяем какие роли модуля 3 нужно добавить (есть в новом массиве, но нет в существующих)
-		const rolesToAdd = roleIds.filter(roleId => !existingModule3RoleIds.includes(roleId));
+		// Определяем какие роли модуля 5 нужно добавить (есть в новом массиве, но нет в существующих)
+		const rolesToAdd = roleIds.filter(roleId => !existingModule5RoleIds.includes(roleId));
 
-		// Определяем какие роли модуля 3 нужно удалить (есть в существующих, но нет в новом массиве)
-		const rolesToRemove = existingModule3Roles.filter(ur => !roleIds.includes(ur.role.id));
+		// Определяем какие роли модуля 5 нужно удалить (есть в существующих, но нет в новом массиве)
+		const rolesToRemove = existingModule5Roles.filter(ur => !roleIds.includes(ur.role.id));
 
-		// Удаляем только ненужные связи с ролями модуля 3
+		// Удаляем только ненужные связи с ролями модуля 5
 		for (const userRole of rolesToRemove) {
 			this.em.remove(userRole);
 		}
 
-		// Создаем только новые связи с ролями модуля 3
+		// Создаем только новые связи с ролями модуля 5
 		for (const roleId of rolesToAdd) {
 			const userRole = this.em.create(UserRoleEntity, {
 				user: this.em.getReference(UserEntity, user.id),

@@ -24,9 +24,9 @@ export class AvitoProcessor extends WorkerHost implements OnApplicationBootstrap
 	}
 
 	async onApplicationBootstrap() {
-		// this.logger.log('Начинаем обработку Avito файла');
-		// const result = await this.avitoService.makeFile();
-		// this.logger.log(`Обработка завершена. `);
+		this.logger.log('Начинаем обработку Avito файла');
+		const result = await this.avitoService.makeFile();
+		this.logger.log(`Обработка завершена. Результат: ${result}`);
 	}
 
 	@CreateRequestContext()

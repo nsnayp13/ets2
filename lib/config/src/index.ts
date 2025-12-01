@@ -12,3 +12,4 @@ export * from './lib/enums/workers-process-names.enum';
 export * from './lib/env/bitrix24.config';
 export * from './lib/env/winterra-ai.config';
 export * from './lib/env/dadata.config';
+export * from './lib/mappings/mango-to-bitrix.mapping';

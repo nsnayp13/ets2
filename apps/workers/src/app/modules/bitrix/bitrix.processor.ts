@@ -12,7 +12,12 @@ import {
 	UserExtEntity,
 } from '@ets/service';
 import { CreateRequestContext } from '@mikro-orm/core';
-import { BITRIX_JOBS, BULL_QUEUES } from '@ets/config';
+import {
+	BITRIX_JOBS,
+	BULL_QUEUES,
+	MANGO_TO_BITRIX_FIELD_MAPPING,
+	BitrixFieldType,
+} from '@ets/config';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -400,6 +405,79 @@ export class BitrixProcessor extends WorkerHost {
 	}
 
 	/**
+	 * Получает значение из source (строка или функция)
+	 */
+	private getSourceValue(
+		source: string | ((data: Record<string, string>) => string | undefined),
+		data: Record<string, string>,
+	): string | undefined {
+		if (typeof source === 'function') {
+			return source(data);
+		}
+		return data[source];
+	}
+
+	/**
+	 * Применяет маппинг полей Mango в поля Bitrix24
+	 * @param data - данные из Mango webhook
+	 * @param formatPhoneNumber - функция для форматирования номера телефона
+	 * @returns объект с замапленными полями
+	 */
+	private applyMangoToBitrixMapping(
+		data: Record<string, string>,
+		formatPhoneNumber: (phone: string) => string | null,
+	): Record<string, string | number | Array<{ VALUE: string; VALUE_TYPE: string }> | undefined> {
+		const mappedFields: Record<
+			string,
+			string | number | Array<{ VALUE: string; VALUE_TYPE: string }> | undefined
+		> = {};
+
+		for (const [bitrixField, mapping] of Object.entries(MANGO_TO_BITRIX_FIELD_MAPPING)) {
+			// Получаем значение из source
+			const rawValue = this.getSourceValue(mapping.source, data);
+
+			// Если значение не получено, используем defaultValue если он есть
+			let value: string | number | undefined = rawValue;
+			if (value === undefined || value === '') {
+				if (mapping.defaultValue !== undefined) {
+					value =
+						typeof mapping.defaultValue === 'function'
+							? mapping.defaultValue()
+							: mapping.defaultValue;
+				} else {
+					continue; // Пропускаем поле, если нет значения и нет defaultValue
+				}
+			}
+
+			// Обрабатываем в зависимости от типа поля
+			switch (mapping.type) {
+				case BitrixFieldType.NUMBER:
+					mappedFields[bitrixField] = Number(value);
+					break;
+
+				case BitrixFieldType.PHONE_ARRAY:
+					// Для PHONE_ARRAY форматируем номер и создаем массив объектов
+					if (typeof value === 'string') {
+						const formattedPhone = formatPhoneNumber(value);
+						if (formattedPhone) {
+							mappedFields[bitrixField] = [
+								{ VALUE: formattedPhone, VALUE_TYPE: 'WORK' },
+							];
+						}
+					}
+					break;
+
+				case BitrixFieldType.STRING:
+				default:
+					mappedFields[bitrixField] = String(value);
+					break;
+			}
+		}
+
+		return mappedFields;
+	}
+
+	/**
 	 * Создает сделку в Битрикс24 из звонка Mango
 	 */
 	@CreateRequestContext()
@@ -512,16 +590,33 @@ export class BitrixProcessor extends WorkerHost {
 				}
 			}
 
+			// Применяем маппинг полей Mango в поля Bitrix24
+			const mappedFields = this.applyMangoToBitrixMapping(
+				data,
+				this.formatPhoneNumber.bind(this),
+			);
+
 			// Формируем данные для сделки в Битрикс24
 			const dealFields: any = {
-				TITLE: `Звонок манго - ${phone}`,
-				CATEGORY_ID: 1, // Категория сделки - 1 (kanban категория)
+				...mappedFields,
 				STAGE_ID: 'NEW', // Статус - новый
 				COMMENTS: `Звонок манго\n\n${JSON.stringify(data, null, 2)}`,
 			};
 
-			// Добавляем телефон в сделку
-			dealFields.PHONE = [{ VALUE: phone, VALUE_TYPE: 'WORK' }];
+			// TITLE: если не заполнен через маппинг, используем fallback
+			if (!dealFields.TITLE) {
+				dealFields.TITLE = `Звонок манго - ${phone}`;
+			}
+
+			// CATEGORY_ID: если не заполнен через маппинг, используем значение по умолчанию
+			if (!dealFields.CATEGORY_ID) {
+				dealFields.CATEGORY_ID = 1; // Категория сделки - 1 (kanban категория)
+			}
+
+			// PHONE: если не заполнен через маппинг (например, если callerNumber был невалидным), используем отформатированный phone
+			if (!dealFields.PHONE) {
+				dealFields.PHONE = [{ VALUE: phone, VALUE_TYPE: 'WORK' }];
+			}
 
 			// Привязываем контакт к сделке
 			dealFields.CONTACT_ID = contactId;

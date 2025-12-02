@@ -78,6 +78,82 @@ input AccountUpdateInput {
   secondName: String
 }
 
+input AddressCreateInput {
+  addressCustom: String
+  addressString: String
+  area: String
+  areaFiasId: String
+  areaKladrId: String
+  areaType: String
+  areaTypeFull: String
+  areaWithType: String
+  beltwayDistance: String
+  beltwayHit: String
+  block: String
+  blockType: String
+  blockTypeFull: String
+  capitalMarker: String
+  city: String
+  cityArea: String
+  cityDistrict: String
+  cityDistrictFiasId: String
+  cityDistrictKladrId: String
+  cityDistrictType: String
+  cityDistrictTypeFull: String
+  cityDistrictWithType: String
+  cityFiasId: String
+  cityKladrId: String
+  cityType: String
+  cityTypeFull: String
+  cityWithType: String
+  country: String
+  fiasId: String
+  fiasLevel: String
+  flat: String
+  flatArea: String
+  flatPrice: String
+  flatType: String
+  flatTypeFull: String
+  geoLat: String
+  geoLon: String
+  historyValues: String
+  house: String
+  houseFiasId: String
+  houseKladrId: String
+  houseType: String
+  houseTypeFull: String
+  kladrId: String
+  metro: String
+  okato: String
+  oktmo: String
+  postalBox: String
+  postalCode: String
+  qcGeo: String
+  region: String
+  regionFiasId: String
+  regionKladrId: String
+  regionType: String
+  regionTypeFull: String
+  regionWithType: String
+  settlement: String
+  settlementFiasId: String
+  settlementKladrId: String
+  settlementType: String
+  settlementTypeFull: String
+  settlementWithType: String
+  source: String
+  squareMeterPrice: String
+  street: String
+  streetFiasId: String
+  streetKladrId: String
+  streetType: String
+  streetTypeFull: String
+  streetWithType: String
+  taxOffice: String
+  taxOfficeLegal: String
+  timezone: String
+}
+
 type AddressOutput {
   addressCustom: String
   addressString: String
@@ -920,6 +996,7 @@ type Mutation {
   basketRemoveItem(basketId: Float!, offerId: Float!): Boolean!
   basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): ItemModel!
   callUpdate(input: CallUpdateInput!): CallOutput!
+  createAddress(input: AddressCreateInput!): AddressOutput!
   createBasket(title: String!, visible: Boolean!): BasketModel!
   createPricelist(input: PricelistCreateInput!): PriceListOutput!
   createPricelistIn1C(id: Int!): PriceListOutput!

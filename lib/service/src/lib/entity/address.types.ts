@@ -4,8 +4,11 @@
  * @description Типы без GraphQL декораторов для использования в Service и Repository
  */
 
-export type AddressUpdateType = {
-	id: string;
+/**
+ * Базовый тип для полей адреса
+ * Используется для композиции в Create и Update типах
+ */
+type AddressFieldsType = {
 	area?: string | null;
 	areaFiasId?: string | null;
 	areaKladrId?: string | null;
@@ -79,4 +82,16 @@ export type AddressUpdateType = {
 	timezone?: string | null;
 	addressString?: string | null;
 	addressCustom?: string | null;
+};
+
+/**
+ * Тип для создания адреса - все поля опциональны
+ */
+export type AddressCreateType = AddressFieldsType;
+
+/**
+ * Тип для обновления адреса - наследует все поля + обязательный id
+ */
+export type AddressUpdateType = AddressFieldsType & {
+	id: string;
 };

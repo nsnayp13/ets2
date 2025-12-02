@@ -94,6 +94,82 @@ export type AccountUpdateInput = {
   secondName?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type AddressCreateInput = {
+  addressCustom?: InputMaybe<Scalars['String']['input']>;
+  addressString?: InputMaybe<Scalars['String']['input']>;
+  area?: InputMaybe<Scalars['String']['input']>;
+  areaFiasId?: InputMaybe<Scalars['String']['input']>;
+  areaKladrId?: InputMaybe<Scalars['String']['input']>;
+  areaType?: InputMaybe<Scalars['String']['input']>;
+  areaTypeFull?: InputMaybe<Scalars['String']['input']>;
+  areaWithType?: InputMaybe<Scalars['String']['input']>;
+  beltwayDistance?: InputMaybe<Scalars['String']['input']>;
+  beltwayHit?: InputMaybe<Scalars['String']['input']>;
+  block?: InputMaybe<Scalars['String']['input']>;
+  blockType?: InputMaybe<Scalars['String']['input']>;
+  blockTypeFull?: InputMaybe<Scalars['String']['input']>;
+  capitalMarker?: InputMaybe<Scalars['String']['input']>;
+  city?: InputMaybe<Scalars['String']['input']>;
+  cityArea?: InputMaybe<Scalars['String']['input']>;
+  cityDistrict?: InputMaybe<Scalars['String']['input']>;
+  cityDistrictFiasId?: InputMaybe<Scalars['String']['input']>;
+  cityDistrictKladrId?: InputMaybe<Scalars['String']['input']>;
+  cityDistrictType?: InputMaybe<Scalars['String']['input']>;
+  cityDistrictTypeFull?: InputMaybe<Scalars['String']['input']>;
+  cityDistrictWithType?: InputMaybe<Scalars['String']['input']>;
+  cityFiasId?: InputMaybe<Scalars['String']['input']>;
+  cityKladrId?: InputMaybe<Scalars['String']['input']>;
+  cityType?: InputMaybe<Scalars['String']['input']>;
+  cityTypeFull?: InputMaybe<Scalars['String']['input']>;
+  cityWithType?: InputMaybe<Scalars['String']['input']>;
+  country?: InputMaybe<Scalars['String']['input']>;
+  fiasId?: InputMaybe<Scalars['String']['input']>;
+  fiasLevel?: InputMaybe<Scalars['String']['input']>;
+  flat?: InputMaybe<Scalars['String']['input']>;
+  flatArea?: InputMaybe<Scalars['String']['input']>;
+  flatPrice?: InputMaybe<Scalars['String']['input']>;
+  flatType?: InputMaybe<Scalars['String']['input']>;
+  flatTypeFull?: InputMaybe<Scalars['String']['input']>;
+  geoLat?: InputMaybe<Scalars['String']['input']>;
+  geoLon?: InputMaybe<Scalars['String']['input']>;
+  historyValues?: InputMaybe<Scalars['String']['input']>;
+  house?: InputMaybe<Scalars['String']['input']>;
+  houseFiasId?: InputMaybe<Scalars['String']['input']>;
+  houseKladrId?: InputMaybe<Scalars['String']['input']>;
+  houseType?: InputMaybe<Scalars['String']['input']>;
+  houseTypeFull?: InputMaybe<Scalars['String']['input']>;
+  kladrId?: InputMaybe<Scalars['String']['input']>;
+  metro?: InputMaybe<Scalars['String']['input']>;
+  okato?: InputMaybe<Scalars['String']['input']>;
+  oktmo?: InputMaybe<Scalars['String']['input']>;
+  postalBox?: InputMaybe<Scalars['String']['input']>;
+  postalCode?: InputMaybe<Scalars['String']['input']>;
+  qcGeo?: InputMaybe<Scalars['String']['input']>;
+  region?: InputMaybe<Scalars['String']['input']>;
+  regionFiasId?: InputMaybe<Scalars['String']['input']>;
+  regionKladrId?: InputMaybe<Scalars['String']['input']>;
+  regionType?: InputMaybe<Scalars['String']['input']>;
+  regionTypeFull?: InputMaybe<Scalars['String']['input']>;
+  regionWithType?: InputMaybe<Scalars['String']['input']>;
+  settlement?: InputMaybe<Scalars['String']['input']>;
+  settlementFiasId?: InputMaybe<Scalars['String']['input']>;
+  settlementKladrId?: InputMaybe<Scalars['String']['input']>;
+  settlementType?: InputMaybe<Scalars['String']['input']>;
+  settlementTypeFull?: InputMaybe<Scalars['String']['input']>;
+  settlementWithType?: InputMaybe<Scalars['String']['input']>;
+  source?: InputMaybe<Scalars['String']['input']>;
+  squareMeterPrice?: InputMaybe<Scalars['String']['input']>;
+  street?: InputMaybe<Scalars['String']['input']>;
+  streetFiasId?: InputMaybe<Scalars['String']['input']>;
+  streetKladrId?: InputMaybe<Scalars['String']['input']>;
+  streetType?: InputMaybe<Scalars['String']['input']>;
+  streetTypeFull?: InputMaybe<Scalars['String']['input']>;
+  streetWithType?: InputMaybe<Scalars['String']['input']>;
+  taxOffice?: InputMaybe<Scalars['String']['input']>;
+  taxOfficeLegal?: InputMaybe<Scalars['String']['input']>;
+  timezone?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type AddressOutput = {
   __typename?: 'AddressOutput';
   addressCustom?: Maybe<Scalars['String']['output']>;
@@ -944,6 +1020,7 @@ export type Mutation = {
   basketRemoveItem: Scalars['Boolean']['output'];
   basketUpdateItem: ItemModel;
   callUpdate: CallOutput;
+  createAddress: AddressOutput;
   createBasket: BasketModel;
   createPricelist: PriceListOutput;
   createPricelistIn1C: PriceListOutput;
@@ -999,6 +1076,11 @@ export type MutationBasketUpdateItemArgs = {
 
 export type MutationCallUpdateArgs = {
   input: CallUpdateInput;
+};
+
+
+export type MutationCreateAddressArgs = {
+  input: AddressCreateInput;
 };
 
 

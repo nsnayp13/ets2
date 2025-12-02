@@ -5,6 +5,7 @@ import { AddressOutput } from './model/address.output';
 import { AddressRepository } from '@ets/service';
 import { AddressOutputMapper } from './mappers/address-output.mapper';
 import { AddressUpdateInput } from './model/address-update.input';
+import { AddressCreateInput } from './model/address-create.input';
 import { EntityManager } from '@mikro-orm/postgresql';
 
 /**
@@ -40,6 +41,21 @@ export class AddressResolver {
 	): Promise<AddressOutput[]> {
 		const entities = await this.addressRepository.find({ id: { $in: ids } });
 		return entities.map(entity => this.addressOutputMapper.entityToOutput(entity));
+	}
+
+	/**
+	 * Мутация для создания адреса
+	 *
+	 * @description Создает новый адрес. Принимает Input с валидированными данными.
+	 * AddressRepository создает entity, затем mapper преобразует его в output со всеми полями.
+	 *
+	 * @param input - Input модель с данными для создания (имплементирует AddressCreateType)
+	 * @returns Promise<AddressOutput> - Созданный output со всеми полями (кроме связей)
+	 */
+	@Mutation(() => AddressOutput)
+	async createAddress(@Args('input') input: AddressCreateInput): Promise<AddressOutput> {
+		const entity = await this.addressRepository.createAddress(input);
+		return this.addressOutputMapper.entityToOutput(entity);
 	}
 
 	/**

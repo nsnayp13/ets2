@@ -103,6 +103,8 @@ export * from './department/department.interface';
 
 // Entity module
 export * from './entity/address.entity';
+export * from './entity/address.repository';
+export * from './entity/address.types';
 export * from './call/call.entity';
 export * from './entity/client-account.entity';
 export * from './entity/bitrix-token.entyty';

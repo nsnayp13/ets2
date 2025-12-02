@@ -123,6 +123,7 @@ import { CallResolver, CallOutputMapper } from './api/call';
 import { CallDataLoader } from './api/call/loaders/call.loader';
 import { AddressDataLoader } from './api/address/loaders/address.loader';
 import { AddressOutputMapper } from './api/address/mappers/address-output.mapper';
+import { AddressResolver } from './api/address/address.resolver';
 import { ContactDataLoader } from './api/contact/loaders/contact.loader';
 import { ContactOutputMapper } from './api/contact/mappers/contact-output.mapper';
 import { ContactPhoneOutputMapper } from './api/contact/mappers/contact-phone-output.mapper';
@@ -352,6 +353,7 @@ import {
 		OrderByClientDataLoader,
 		AddressDataLoader,
 		AddressOutputMapper,
+		AddressResolver,
 		ContactDataLoader,
 		ContactOutputMapper,
 		ContactPhoneOutputMapper,

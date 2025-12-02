@@ -5,6 +5,7 @@ import {
 	DepartmentEntity,
 	SectionEntity,
 	BrandEntity,
+	ClientEntity,
 } from '@ets/service';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
@@ -19,6 +20,8 @@ import { SectionOutputMapper } from '../section/section-output.mapper';
 import { SectionOutput } from '../section/section-output';
 import { BrandOutputMapper } from '../brand/brand-output.mapper';
 import { BrandOutput } from '../brand/brand.output';
+import { ClientOutputMapper } from '../client/mappers/client-output.mapper';
+import { ClientOutput } from '../client/model/client.output';
 
 @Resolver(() => SaleSummary)
 @UseGuards(AuthGuard)
@@ -30,6 +33,7 @@ export class RealizationResolver {
 		private readonly departmentOutputMapper: DepartmentOutputMapper,
 		private readonly sectionOutputMapper: SectionOutputMapper,
 		private readonly brandOutputMapper: BrandOutputMapper,
+		private readonly clientOutputMapper: ClientOutputMapper,
 	) {}
 
 	@Query(() => [SaleSummary])
@@ -83,5 +87,17 @@ export class RealizationResolver {
 		const brand = await brandLoader.load(saleSummary.brandId);
 
 		return brand ? this.brandOutputMapper.entityToOutput(brand) : null;
+	}
+
+	@ResolveField(() => ClientOutput, { nullable: true })
+	async client(@Parent() saleSummary: SaleSummary): Promise<ClientOutput | null> {
+		if (!saleSummary.clientId) {
+			return null;
+		}
+
+		const clientLoader = this.fkDataLoader.create(ClientEntity);
+		const client = await clientLoader.load(saleSummary.clientId);
+
+		return client ? this.clientOutputMapper.entityToOutput(client) : null;
 	}
 }

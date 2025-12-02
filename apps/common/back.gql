@@ -585,6 +585,7 @@ type DepartmentOutput {
 enum GroupBy {
   AUTHOR
   BRAND
+  CLIENT
   DAY
   DEPARTMENT
   GROUP
@@ -1440,6 +1441,8 @@ type SaleSummary {
   authorId: Int
   brand: BrandOutput
   brandId: Int
+  client: ClientOutput
+  clientId: Int
   costsum: Float!
   day: String
   department: DepartmentOutput

@@ -19,6 +19,9 @@ export class SaleSummary {
 	sectionId?: number;
 
 	@Field(() => Int, { nullable: true })
+	clientId?: number;
+
+	@Field(() => Int, { nullable: true })
 	groupId?: number;
 
 	@Field({ nullable: true })

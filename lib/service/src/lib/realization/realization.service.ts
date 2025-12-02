@@ -76,10 +76,7 @@ export class RealizationService {
 
 		// Фильтр по клиентам
 		if (filter.clientIds) {
-			q.contractor = q.contractor || {};
-			q.contractor.clientContractors = {
-				client: { id: { $in: filter.clientIds } },
-			};
+			q.client = { id: { $in: filter.clientIds } };
 		}
 
 		//TODO фильтр перезаписывается, что неверно
@@ -254,6 +251,7 @@ export class RealizationService {
 		qb.leftJoin('real.department', 'department')
 			.leftJoin('real.author', 'author')
 			.leftJoin('author.section', 'section')
+			.leftJoin('real.client', 'client')
 			.leftJoin('real.realizationProducts', 'rp')
 			.leftJoin('rp.product', 'product')
 			.leftJoin('product.brand', 'brand');
@@ -280,6 +278,10 @@ export class RealizationService {
 			if (filter.groupBy.includes(GroupBy.SECTION)) {
 				qb.addSelect('section.id as sectionId');
 				groupBy.push('section.id');
+			}
+			if (filter.groupBy.includes(GroupBy.CLIENT)) {
+				qb.addSelect('client.id as clientId');
+				groupBy.push('client.id');
 			}
 			if (filter.groupBy.includes(GroupBy.GROUP)) {
 				qb.addSelect('product.product_group_id as groupId');

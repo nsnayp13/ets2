@@ -12,6 +12,7 @@ import {
 import { RealizationProductEntity } from '../realization-product/realization-product.entity';
 import { DepartmentEntity } from '../department/department.entity';
 import { ContractorEntity } from '../entity/contractor.entity';
+import { ClientEntity } from '../entity/client.entity';
 import { LoyaltyRewardEntity } from '../loyalty/loyalty-reward.entity';
 import { BonusPersonRewardEntity } from '../bonus/bonus-person-reward.entity';
 import { UserEntity } from '../user/user.entity';
@@ -69,6 +70,9 @@ export class RealizationEntity {
 
 	@ManyToOne({ entity: () => ContractorEntity, fieldName: 'contractor_id' })
 	contractor: ContractorEntity;
+
+	@ManyToOne({ entity: () => ClientEntity, nullable: true, fieldName: 'company_department_id' })
+	client?: ClientEntity;
 
 	@OneToMany(() => RealizationProductEntity, product => product.realization)
 	realizationProducts = new Collection<RealizationProductEntity>(this);

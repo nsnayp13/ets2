@@ -472,6 +472,16 @@ export class CallService {
 			// Популируем связи для получения company и user
 			await this.em.populate(call, ['client', 'client.company', 'user']);
 
+			// Проверяем, является ли это первым звонком на данный номер
+			let isFirstCall = false;
+			if (call.phoneNumber) {
+				const previousCallsCount = await this.em.getRepository(CallEntity).count({
+					phoneNumber: call.phoneNumber,
+					dateCreate: { $lt: call.dateCreate || new Date() },
+				});
+				isFirstCall = previousCallsCount === 0;
+			}
+
 			const audioUrl = this.winterraAIService.buildAudioUrl(call.linkRecord, call.providerId);
 			const webhookUrl = this.winterraAIService.getWebhookUrl();
 
@@ -479,6 +489,7 @@ export class CallService {
 				linkRecord: call.linkRecord,
 				audioUrl: audioUrl,
 				webhookUrl: webhookUrl,
+				isFirstCall,
 			});
 
 			const request = {
@@ -498,6 +509,7 @@ export class CallService {
 					ext: call.ext,
 					provider_id: call.providerId,
 					status: call.status,
+					is_first_call: call.phoneNumber ? isFirstCall : undefined,
 					...(call.client
 						? {
 								company: {
@@ -505,6 +517,7 @@ export class CallService {
 									name: call.client.company.name || undefined,
 								},
 								client_id: call.client.id,
+								client_created_at: call.client.createdAt?.toISOString(),
 							}
 						: {}),
 					...(call.user
@@ -524,7 +537,7 @@ export class CallService {
 			await this.em.persistAndFlush(call);
 
 			this.logger.log(
-				`Звонок ${call.id} отправлен на транскрибацию WinterraAI. Task ID: ${result.task_id}`,
+				`Звонок ${call.id} отправлен на транскрибацию WinterraAI. Task ID: ${result.task_id}, isFirstCall: ${isFirstCall}`,
 			);
 		} catch (error) {
 			this.logger.error(

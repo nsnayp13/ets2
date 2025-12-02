@@ -19,6 +19,8 @@ export interface WinterraAITaskMetadata {
 		name?: string;
 	};
 	client_id?: number;
+	client_created_at?: string;
+	is_first_call?: boolean;
 	user?: {
 		id: number;
 		name?: string;

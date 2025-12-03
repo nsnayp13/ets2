@@ -1,0 +1,41 @@
+<p-splitter
+	[style]="{ height: '500px', width: '100%' }"
+	[panelSizes]="panelSizesValue()"
+	class="mb-2 mt-2"
+	*ngIf="true"
+>
+	<ng-template #panel>
+		<div class="flex h-full w-full">
+			<div class="w-full h-full overflow-auto p-2">
+        <lib-tree-admin [treeData]="treeData()"></lib-tree-admin>
+			</div>
+
+		</div>
+	</ng-template>
+
+	<ng-template #panel>
+		<div class="flex h-full w-full">
+			<div class="w-full h-full overflow-auto p-2">
+				<p-tabs value="0">
+					<div
+						class="flex gap-4 justify-between items-center bg-red-500 rounded-t-md text-white"
+					>
+						<p-tablist
+							class="custom-tabs"
+							[style.--p-tabs-tab-padding]="'0.25rem 1.25rem'"
+							[style.--p-tabs-active-bar-background]="'#0D0D0D'"
+						>
+							<p-tab value="0">Каталог</p-tab>
+							<p-tab value="1">История операций</p-tab>
+						</p-tablist>
+					</div>
+
+					<p-tabpanels>
+						<p-tabpanel value="0">1</p-tabpanel>
+						<p-tabpanel value="1">2</p-tabpanel>
+					</p-tabpanels>
+				</p-tabs>
+			</div>
+		</div>
+	</ng-template>
+</p-splitter>

@@ -1,0 +1,33 @@
+:host ::ng-deep .accordion-header-content {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+:host ::ng-deep .accordion-icon {
+  margin-right: 8px;
+  transition: transform 0.3s ease;
+  font-size: 0.875rem;
+}
+
+:host ::ng-deep .pi-plus,
+:host ::ng-deep .pi-minus {
+  transition: all 0.3s ease;
+}
+
+:host ::ng-deep .p-accordion-header:not(.p-disabled) .p-accordion-header-link .accordion-icon {
+  transform: scale(1);
+}
+
+:host ::ng-deep .p-accordion-header:not(.p-disabled).p-highlight .p-accordion-header-link .accordion-icon {
+  transform: scale(1.1);
+}
+
+:host ::ng-deep .p-accordion-header-link {
+  display: flex;
+  align-items: center;
+}
+
+.ml-4 {
+  margin-left: 1rem;
+}

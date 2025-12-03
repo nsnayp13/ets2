@@ -3,7 +3,10 @@ import {
 	ChangeDetectionStrategy,
 	ChangeDetectorRef,
 	Component,
+	computed,
+	inject,
 	OnInit,
+	signal,
 	TemplateRef,
 	ViewChild,
 } from '@angular/core';
@@ -13,7 +16,6 @@ import { AsyncPipe, NgIf } from '@angular/common';
 import { Apollo } from 'apollo-angular';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
 import { ProductPriceFormComponent } from '../../../shared/components/product-price-form/product-price-form.component';
-import { IframePopupComponent } from '../../../shared/components/iframe-popup/iframe-popup.component';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -26,20 +28,20 @@ import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import {
 	GET_CLIENTS,
-	UPDATE_CLIENT_POTENTIAL,
-	GET_HITS,
 	GET_HIT_OFFERS,
+	GET_HITS,
 	GET_ITEMS,
+	UPDATE_CLIENT_POTENTIAL,
 } from './client.graphql';
 import { Period } from '@ets/types/ts';
-import { ClientOutput, HitOutput, HitOfferOutput, ItemOutput } from '@common/back-gql/graphql';
+import type { CatalogLevelOutput, CatalogProductOutput } from '@common/back-gql/graphql';
+import { ClientOutput, HitOfferOutput, HitOutput, ItemOutput } from '@common/back-gql/graphql';
 import { CatalogTreeComponent } from '../../../shared/modules/catalog-tree/catalog-tree.component';
 import { CatalogFacade } from '../../../shared/facades/catalog.facade';
 import { CatalogProductsStore } from '../../../shared/signal-store/catalog-products.signal-store';
-import { signal, computed, inject } from '@angular/core';
 import { LoggerService } from '../../../core/services/logger.service';
 import type { TreeNode } from 'primeng/api';
-import type { CatalogLevelOutput, CatalogProductOutput } from '@common/back-gql/graphql';
+import { ClientPanelComponent } from '../../../components/admin/client-panel/client-panel.component';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -71,6 +73,8 @@ type Any = any;
 export class ClientLayoutComponent implements OnInit {
 	@ViewChild('idTpl', { static: true }) idTpl!: TemplateRef<Any>;
 	@ViewChild('catalogLevelNameTpl', { static: true }) catalogLevelNameTpl!: TemplateRef<Any>;
+
+	companyIdSignal = signal<number | null>(null);
 
 	private readonly catalog = inject(CatalogFacade);
 	private readonly logger = inject(LoggerService);
@@ -189,9 +193,24 @@ export class ClientLayoutComponent implements OnInit {
 		if (!companyId) {
 			return;
 		}
-		const url = `https://etsgroup.ru/companyForm?fullScreen=true&companyId=${companyId}`;
+
+		// TODO: удалить после замены iframe на реальный функционал
+
+		// const url = `https://etsgroup.ru/companyForm?fullScreen=true&companyId=${companyId}`;
+		// this.popupDynamicLayoutService.addPopup(
+		// 	IframePopupComponent,
+		// 	{
+		// 		hideOnOutsideClick: false,
+		// 		resizeEnabled: true,
+		// 		shading: false,
+		// 		width: '1000px',
+		// 		height: '90vh',
+		// 	},
+		// 	{ url },
+		// );
+
 		this.popupDynamicLayoutService.addPopup(
-			IframePopupComponent,
+			ClientPanelComponent,
 			{
 				hideOnOutsideClick: false,
 				resizeEnabled: true,
@@ -199,7 +218,7 @@ export class ClientLayoutComponent implements OnInit {
 				width: '1000px',
 				height: '90vh',
 			},
-			{ url },
+			{ companyId },
 		);
 	}
 

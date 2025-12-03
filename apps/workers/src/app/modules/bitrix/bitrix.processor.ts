@@ -48,7 +48,7 @@ export class BitrixProcessor extends WorkerHost {
 			case BITRIX_JOBS.CREATE_LEAD_FROM_REGISTRATION:
 				return await this.createLeadFromRegistration(job.data);
 			case BITRIX_JOBS.CREATE_DEAL_FROM_MANGO_CALL:
-				return await this.createDealFromMangoCall(job.data);
+				return await this.createDealFromMangoCall(job);
 			case BITRIX_JOBS.CREATE_DEAL_FROM_CALLBACK_REQUEST:
 				return await this.createDealFromCallbackRequest(job.data);
 			default:
@@ -481,13 +481,22 @@ export class BitrixProcessor extends WorkerHost {
 	 * Создает сделку в Битрикс24 из звонка Mango
 	 */
 	@CreateRequestContext()
-	private async createDealFromMangoCall(data: Record<string, string>): Promise<void> {
+	private async createDealFromMangoCall(job: Job): Promise<void> {
+		const data = job.data as Record<string, string>;
+
 		try {
+			await job.log(`[НАЧАЛО] Обработка webhook от Mango`);
+			await job.log(
+				`[ДАННЫЕ] Получены данные: callId=${data.callId || 'НЕТ'}, callerNumber=${data.callerNumber || 'НЕТ'}, webhookType=${data.webhookType || 'НЕТ'}`,
+			);
+			await job.log(`[ДАННЫЕ] Полный JSON: ${JSON.stringify(data, null, 2)}`);
+
 			this.logger.log(`Creating Bitrix24 deal for Mango call: ${data.callId || 'unknown'}`);
 
 			// Получаем номер телефона из данных webhook (callerNumber или number)
 			const phoneRaw = data.callerNumber || data.number;
 			if (!phoneRaw) {
+				await job.log(`[ОШИБКА] Отсутствует номер телефона в данных webhook`);
 				this.logger.warn('No phone number in Mango webhook data');
 				return;
 			}
@@ -495,11 +504,15 @@ export class BitrixProcessor extends WorkerHost {
 			// Форматируем номер телефона
 			const phone = this.formatPhoneNumber(phoneRaw);
 			if (!phone) {
+				await job.log(`[ОШИБКА] Невалидный формат номера: ${phoneRaw}`);
 				this.logger.warn(`Invalid phone number format: ${phoneRaw}`);
 				return;
 			}
+			await job.log(`[ТЕЛЕФОН] Отформатирован: ${phoneRaw} → ${phone}`);
 			this.logger.log(`Phone ${phone}`);
+
 			// Ищем последний звонок по callerNumber за последний час
+			await job.log(`[БД] Поиск звонка в БД по номеру ${phone} за последние 24 часа...`);
 			const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 			const callEntity = await this.em.getRepository(CallEntity).findOne(
 				{
@@ -511,24 +524,42 @@ export class BitrixProcessor extends WorkerHost {
 					orderBy: { dateCreate: 'DESC' },
 				},
 			);
+
+			if (callEntity) {
+				await job.log(
+					`[БД] Найден звонок: id=${callEntity.id}, user.bitrixId=${callEntity.user?.bitrixId || 'НЕТ'}, linkRecord=${callEntity.linkRecord ? 'ЕСТЬ' : 'НЕТ'}`,
+				);
+			} else {
+				await job.log(`[БД] Звонок НЕ найден в БД`);
+			}
 			this.logger.log(`CallEntityId ${callEntity?.id}`);
+
 			// Получаем ответственного из callEntity.user.bitrixId, fallback на 17
 			let assignedById = 17;
 			if (callEntity?.user?.bitrixId) {
 				assignedById = callEntity.user.bitrixId;
+				await job.log(`[ОТВЕТСТВЕННЫЙ] Найден bitrixId из звонка: ${assignedById}`);
 				this.logger.log(
 					`Found call entity with user bitrixId: ${assignedById} for phone ${phone}`,
 				);
 			} else {
+				await job.log(
+					`[ОТВЕТСТВЕННЫЙ] Не найден bitrixId, используется дефолтный: ${assignedById}`,
+				);
 				this.logger.log(`No user bitrixId found, using default: ${assignedById}`);
 			}
 
 			// Проверяем наличие номера в БД (ContactPhoneEntity)
+			await job.log(`[БД] Проверка номера ${phone} в ContactPhoneEntity...`);
 			const isInDatabase = await this.isPhoneInDatabase(phone);
+			await job.log(`[БД] Номер в ContactPhoneEntity: ${isInDatabase ? 'ДА' : 'НЕТ'}`);
 			this.logger.debug(`Phone ${phone} is in database: ${isInDatabase}`);
 
 			// Если номер есть в БД - ничего не делаем в Bitrix
 			if (isInDatabase) {
+				await job.log(
+					`[ПРОПУСК] Номер есть в ContactPhoneEntity, операции с Bitrix пропускаются`,
+				);
 				this.logger.log(
 					`Phone ${phone} is in database (ContactPhoneEntity), skipping Bitrix operations`,
 				);
@@ -536,25 +567,102 @@ export class BitrixProcessor extends WorkerHost {
 			}
 
 			// Номера нет в БД - работаем с Bitrix
+			await job.log(`[BITRIX] Номер не в БД, начинаем обработку в Bitrix...`);
 			this.logger.log(`Phone ${phone} not in database, processing in Bitrix...`);
 
+			// Проверяем, не создавалась ли уже сделка для этого callId (дедупликация)
+			const callId = data.callId;
+			if (callId) {
+				await job.log(`[ДЕДУПЛИКАЦИЯ] Проверка существующей сделки по callId=${callId}...`);
+				const existingDeal = await this.bitrixService.findDealByMangoCallId(callId);
+
+				if (existingDeal) {
+					await job.log(
+						`[ДЕДУПЛИКАЦИЯ] ✓ Сделка уже существует: dealId=${existingDeal}. Обновляем комментарий...`,
+					);
+					this.logger.log(
+						`Deal already exists for Mango callId ${callId} (dealId: ${existingDeal}). Updating comments...`,
+					);
+
+					// Получаем текущую сделку
+					await job.log(`[BITRIX] Получение данных сделки ${existingDeal}...`);
+					const deal = await this.bitrixService.getDealById(existingDeal);
+
+					if (deal) {
+						await job.log(`[BITRIX] Данные сделки получены. Обновление комментария...`);
+						// Обновляем комментарий, добавляя информацию о повторном webhook
+						const newComment = `${deal.COMMENTS || ''}\n\n--- Повторный webhook (${new Date().toISOString()}) ---\n${JSON.stringify(data, null, 2)}`;
+						await this.bitrixService.updateDeal(existingDeal, {
+							fields: {
+								COMMENTS: newComment,
+							},
+						});
+						await job.log(
+							`[BITRIX] ✓ Сделка ${existingDeal} обновлена с новым webhook`,
+						);
+						this.logger.log(
+							`Updated deal ${existingDeal} with new webhook data for callId ${callId}`,
+						);
+					} else {
+						await job.log(
+							`[BITRIX] ✗ Не удалось получить данные сделки ${existingDeal}`,
+						);
+					}
+
+					// Загружаем запись разговора, если она еще не загружена
+					if (callEntity?.linkRecord && deal?.CONTACT_ID) {
+						await job.log(`[ЗАПИСЬ] Загрузка записи звонка в существующую сделку...`);
+						this.logger.log(
+							`Uploading call record to existing deal. linkRecord: ${callEntity.linkRecord}, contactId: ${deal.CONTACT_ID}, assignedById: ${assignedById}`,
+						);
+						await this.uploadCallRecordToBitrix(
+							callEntity,
+							deal.CONTACT_ID,
+							assignedById,
+						);
+						await job.log(`[ЗАПИСЬ] ✓ Запись звонка загружена`);
+					}
+
+					await job.log(`[ЗАВЕРШЕНО] Обработка завершена (дубликат обновлён)`);
+					return;
+				} else {
+					await job.log(`[ДЕДУПЛИКАЦИЯ] ✓ Сделка не найдена, можно создавать новую`);
+				}
+			} else {
+				await job.log(
+					`[ДЕДУПЛИКАЦИЯ] ⚠ callId отсутствует, пропускаем проверку дубликатов`,
+				);
+			}
+
 			// Ищем контакт в Bitrix
+			await job.log(`[BITRIX] Поиск контакта по телефону ${phone}...`);
 			let contactId: string | null = null;
 			const existingContact = await this.bitrixService.findContactByPhone(phone);
+
 			if (existingContact) {
 				contactId = existingContact.id;
+				await job.log(`[BITRIX] ✓ Найден существующий контакт: ID=${contactId}`);
 				this.logger.log(`Found existing Bitrix contact: ${contactId}`);
 
 				// Если у существующего контакта нет ответственного, а у нас есть - обновляем
 				if (assignedById) {
 					try {
+						await job.log(
+							`[BITRIX] Обновление ответственного у контакта ${contactId} → ${assignedById}...`,
+						);
 						await this.bitrixService.updateContact(contactId, {
 							fields: { ASSIGNED_BY_ID: assignedById },
 						});
+						await job.log(
+							`[BITRIX] ✓ Контакт ${contactId} обновлён, ответственный: ${assignedById}`,
+						);
 						this.logger.log(
 							`Updated contact ${contactId} with assigned by ID: ${assignedById}`,
 						);
 					} catch (error) {
+						await job.log(
+							`[BITRIX] ✗ Ошибка обновления контакта: ${error instanceof Error ? error.message : String(error)}`,
+						);
 						this.logger.warn(
 							`Failed to update contact ${contactId} with assigned by ID:`,
 							error,
@@ -563,7 +671,9 @@ export class BitrixProcessor extends WorkerHost {
 				}
 			} else {
 				// Создаем новый контакт в Bitrix
+				await job.log(`[BITRIX] Контакт не найден. Создание нового контакта...`);
 				this.logger.log(`Creating new Bitrix contact for phone: ${phone}`);
+
 				const contactFields: any = {
 					PHONE: [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
 					NAME: `Клиент ${phone}`,
@@ -572,18 +682,27 @@ export class BitrixProcessor extends WorkerHost {
 				// Ставим ответственного на контакт, если есть
 				if (assignedById) {
 					contactFields.ASSIGNED_BY_ID = assignedById;
+					await job.log(`[BITRIX] Ответственный для нового контакта: ${assignedById}`);
 					this.logger.log(`Setting contact assigned by ID: ${assignedById}`);
 				}
 
+				await job.log(`[BITRIX] Отправка запроса на создание контакта в Bitrix...`);
 				const createResult = await this.bitrixService.createContact({
 					fields: contactFields,
 				});
+
 				if (createResult && createResult.result) {
 					contactId = String(createResult.result);
+					await job.log(
+						`[BITRIX] ✓ Создан новый контакт: ID=${contactId}, ответственный=${assignedById || 'не указан'}`,
+					);
 					this.logger.log(
 						`Created new Bitrix contact: ${contactId} with assigned by ID: ${assignedById || 'none'}`,
 					);
 				} else {
+					await job.log(
+						`[BITRIX] ✗ Не удалось создать контакт. Ответ: ${JSON.stringify(createResult)}`,
+					);
 					this.logger.warn(`Failed to create Bitrix contact for phone: ${phone}`);
 					// Если не удалось создать контакт, прекращаем обработку
 					return;
@@ -591,10 +710,12 @@ export class BitrixProcessor extends WorkerHost {
 			}
 
 			// Применяем маппинг полей Mango в поля Bitrix24
+			await job.log(`[МАППИНГ] Применение маппинга полей Mango → Bitrix...`);
 			const mappedFields = this.applyMangoToBitrixMapping(
 				data,
 				this.formatPhoneNumber.bind(this),
 			);
+			await job.log(`[МАППИНГ] ✓ Замапплено полей: ${Object.keys(mappedFields).length}`);
 
 			// Формируем данные для сделки в Битрикс24
 			const dealFields: any = {
@@ -627,33 +748,58 @@ export class BitrixProcessor extends WorkerHost {
 				this.logger.log(`Setting assigned by ID: ${assignedById}`);
 			}
 
+			await job.log(
+				`[BITRIX] Создание сделки в Bitrix. Поля: TITLE="${dealFields.TITLE}", CONTACT_ID=${contactId}, ASSIGNED_BY_ID=${assignedById}, CATEGORY_ID=${dealFields.CATEGORY_ID}`,
+			);
+			await job.log(`[BITRIX] Отправка запроса на создание сделки...`);
+
 			// Создаем сделку в Битрикс24
 			const result = await this.bitrixService.createDeal({ fields: dealFields });
 
 			if (result && result.result) {
 				const dealId = result.result;
+				await job.log(
+					`[BITRIX] ✓✓✓ Сделка успешно создана! dealId=${dealId}, callId=${data.callId || 'НЕТ'}, contactId=${contactId}`,
+				);
 				this.logger.log(
 					`Successfully created Bitrix24 deal ${dealId} for Mango call ${data.callId || phone} with contact ${contactId}`,
 				);
 
 				// Загружаем запись разговора к контакту (он автоматически отобразится в связанной сделке)
 				if (callEntity?.linkRecord && contactId) {
+					await job.log(`[ЗАПИСЬ] Загрузка записи звонка в контакт ${contactId}...`);
+					await job.log(`[ЗАПИСЬ] linkRecord: ${callEntity.linkRecord}`);
 					this.logger.log(
 						`Uploading call record to contact. linkRecord: ${callEntity.linkRecord}, contactId: ${contactId}, assignedById: ${assignedById}`,
 					);
 					await this.uploadCallRecordToBitrix(callEntity, contactId, assignedById);
+					await job.log(`[ЗАПИСЬ] ✓ Запись звонка загружена`);
 				} else {
+					await job.log(
+						`[ЗАПИСЬ] Запись не загружена. linkRecord=${callEntity?.linkRecord || 'НЕТ'}, contactId=${contactId || 'НЕТ'}`,
+					);
 					this.logger.log(
 						`No call record to upload. linkRecord: ${callEntity?.linkRecord || 'none'}, contactId: ${contactId || 'none'}`,
 					);
 				}
+
+				await job.log(
+					`[ЗАВЕРШЕНО] ✓✓✓ Обработка успешно завершена! Создана новая сделка ${dealId}`,
+				);
 			} else {
+				await job.log(
+					`[BITRIX] ✗✗✗ Неожиданный ответ при создании сделки: ${JSON.stringify(result)}`,
+				);
 				this.logger.warn(
 					`Bitrix24 deal creation returned unexpected result for Mango call ${data.callId || phone}:`,
 					result,
 				);
 			}
 		} catch (error) {
+			const errorMessage = error instanceof Error ? error.message : String(error);
+			const errorStack = error instanceof Error ? error.stack : '';
+			await job.log(`[ОШИБКА] ✗✗✗ Критическая ошибка при обработке webhook: ${errorMessage}`);
+			await job.log(`[ОШИБКА] Stack trace: ${errorStack}`);
 			this.logger.error(`Error creating Bitrix24 deal for Mango call:`, error);
 			throw error;
 		}

@@ -479,6 +479,67 @@ export class BitrixService {
 		}
 	}
 
+	/**
+	 * Ищет сделку по callId (UF_CRM_MGO_CC_ENTRY_ID)
+	 * @param callId - ID звонка из Mango
+	 * @returns ID сделки или null
+	 */
+	async findDealByMangoCallId(callId: string): Promise<string | null> {
+		try {
+			const result = await this.restCall<any[]>('crm.deal.list', {
+				filter: {
+					UF_CRM_MGO_CC_ENTRY_ID: callId,
+				},
+				select: ['ID'],
+			});
+
+			if (result && result.length > 0) {
+				this.logger.log(`Found existing deal ${result[0].ID} for Mango callId ${callId}`);
+				return result[0].ID;
+			}
+
+			return null;
+		} catch (error) {
+			this.logger.error(`Ошибка поиска сделки по Mango callId ${callId}:`, error);
+			return null;
+		}
+	}
+
+	/**
+	 * Обновляет сделку в Битрикс24
+	 * @param dealId - ID сделки
+	 * @param fields - Поля для обновления
+	 */
+	async updateDeal(dealId: string, fields: any): Promise<{ result: boolean }> {
+		try {
+			const params = {
+				id: dealId,
+				...(fields.fields ? fields : { fields }),
+			};
+			const result = await this.restCall<boolean>('crm.deal.update', params);
+			return { result };
+		} catch (error) {
+			this.logger.error(`Ошибка обновления сделки ${dealId} в Битрикс24:`, error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Получает сделку по ID
+	 * @param dealId - ID сделки
+	 */
+	async getDealById(dealId: string): Promise<any | null> {
+		try {
+			const result = await this.restCall<any>('crm.deal.get', {
+				id: dealId,
+			});
+			return result || null;
+		} catch (error) {
+			this.logger.error(`Ошибка получения сделки ${dealId} из Битрикс24:`, error);
+			return null;
+		}
+	}
+
 	// ========== Новые методы для OAuth и синхронизации пользователей ==========
 
 	private buildMethodUrl(method: string, token: string): string {

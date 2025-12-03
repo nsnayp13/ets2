@@ -643,32 +643,6 @@ export class BitrixProcessor extends WorkerHost {
 				contactId = existingContact.id;
 				await job.log(`[BITRIX] ✓ Найден существующий контакт: ID=${contactId}`);
 				this.logger.log(`Found existing Bitrix contact: ${contactId}`);
-
-				// Если у существующего контакта нет ответственного, а у нас есть - обновляем
-				if (assignedById) {
-					try {
-						await job.log(
-							`[BITRIX] Обновление ответственного у контакта ${contactId} → ${assignedById}...`,
-						);
-						await this.bitrixService.updateContact(contactId, {
-							fields: { ASSIGNED_BY_ID: assignedById },
-						});
-						await job.log(
-							`[BITRIX] ✓ Контакт ${contactId} обновлён, ответственный: ${assignedById}`,
-						);
-						this.logger.log(
-							`Updated contact ${contactId} with assigned by ID: ${assignedById}`,
-						);
-					} catch (error) {
-						await job.log(
-							`[BITRIX] ✗ Ошибка обновления контакта: ${error instanceof Error ? error.message : String(error)}`,
-						);
-						this.logger.warn(
-							`Failed to update contact ${contactId} with assigned by ID:`,
-							error,
-						);
-					}
-				}
 			} else {
 				// Создаем новый контакт в Bitrix
 				await job.log(`[BITRIX] Контакт не найден. Создание нового контакта...`);
@@ -1052,32 +1026,6 @@ export class BitrixProcessor extends WorkerHost {
 				contactId = existingContact.id;
 				await job.log(`[BITRIX] ✓ Найден существующий контакт: ID=${contactId}`);
 				this.logger.log(`Found existing Bitrix contact: ${contactId}`);
-
-				// Если у существующего контакта нет ответственного, а у нас есть - обновляем
-				if (assignedById) {
-					try {
-						await job.log(
-							`[BITRIX] Обновление ответственного у контакта ${contactId} → ${assignedById}...`,
-						);
-						await this.bitrixService.updateContact(contactId, {
-							fields: { ASSIGNED_BY_ID: assignedById },
-						});
-						await job.log(
-							`[BITRIX] ✓ Контакт ${contactId} обновлён, ответственный: ${assignedById}`,
-						);
-						this.logger.log(
-							`Updated contact ${contactId} with assigned by ID: ${assignedById}`,
-						);
-					} catch (error) {
-						await job.log(
-							`[BITRIX] ✗ Ошибка обновления контакта: ${error instanceof Error ? error.message : String(error)}`,
-						);
-						this.logger.warn(
-							`Failed to update contact ${contactId} with assigned by ID:`,
-							error,
-						);
-					}
-				}
 			} else {
 				// Создаем новый контакт в Bitrix
 				await job.log(`[BITRIX] Контакт не найден. Создание нового контакта...`);

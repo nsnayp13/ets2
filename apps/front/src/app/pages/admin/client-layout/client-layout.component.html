@@ -41,15 +41,21 @@
 		class="mb-8"
 	>
 		<ng-template #panel>
-			<div *ngIf="clientData$ | async as clientData" class="h-full w-full flex">
-				<ets-dx-data-grid-extended
+			<div class="h-full w-full flex flex-col">
+				<ets-dx-data-grid-gql
+					#dataGrid
+					[columns]="columns"
+					[gqlQuery]="'GetClients($filter: ClientStatFilterInput!)'"
+					[gqlName]="'clients'"
 					[tableName]="'client-table'"
 					[showCalendar]="true"
 					[showStateManager]="true"
 					[loading]="(loading | async) ?? false"
-					(dgInstance)="dgInstance($event)"
+					(dgInstance)="dgInstance($event)" 
 					(periodChange)="onClientPeriodChange($event)"
-				></ets-dx-data-grid-extended>
+					(data$)="onDataChange($event)"
+					(loading$)="onLoadingChange($event)"
+				></ets-dx-data-grid-gql>
 			</div>
 		</ng-template>
 

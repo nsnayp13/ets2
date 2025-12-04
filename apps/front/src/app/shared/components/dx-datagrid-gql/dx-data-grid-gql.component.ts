@@ -45,9 +45,7 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 
 	/** Название GraphQL запроса (например 'users', 'clients') */
 	@Input() gqlQuery!: string;
-
-	/** Тип фильтра GraphQL (например 'UserFilterInput', 'ClientFilterInput') */
-	@Input() gqlFilterType!: string;
+	@Input() gqlName!: string;
 
 	/** Прокидываем все Inputs из ets-dx-data-grid-extended */
 	@Input() showCalendar = false;
@@ -278,7 +276,7 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 					return;
 				}
 				const visibleColumns = this.getVisibleColumnsRecursive(this.dxInstance);
-				const requiredFields = this.extractFieldsFromColumns(visibleColumns);
+				const requiredFields = this.extractFieldsFromColumns(this.columns, visibleColumns);
 				this.loadDataWithFields(requiredFields);
 			}, 100);
 
@@ -297,7 +295,7 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 		// Если календарь включен и период изменился, перезагружаем данные
 		if (this.showCalendar && this.dxInstance && !this.isDestroyed) {
 			const visibleColumns = this.getVisibleColumnsRecursive(this.dxInstance);
-			const requiredFields = this.extractFieldsFromColumns(visibleColumns);
+			const requiredFields = this.extractFieldsFromColumns(this.columns, visibleColumns);
 			this.loadDataWithFields(requiredFields);
 		}
 	}
@@ -324,7 +322,7 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 
 				// Получаем видимые колонки после применения state
 				const visibleColumns = this.getVisibleColumnsRecursive(this.dxInstance);
-				const requiredFields = this.extractFieldsFromColumns(visibleColumns);
+				const requiredFields = this.extractFieldsFromColumns(this.columns, visibleColumns);
 				const fieldsToLoad = this.getFieldsToLoad(requiredFields);
 
 				// Если есть новые поля для загрузки, загружаем их
@@ -412,27 +410,98 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 
 	/**
 	 * Извлечь поля из столбцов и сгруппировать по связям
+	 * @param allColumns - все колонки (включая родительские с gql без dataField)
+	 * @param visibleColumns - только видимые колонки с dataField (для проверки видимости дочерних)
 	 */
-	private extractFieldsFromColumns(columns: Any[]): {
+	private extractFieldsFromColumns(
+		allColumns: Any[],
+		visibleColumns: Any[],
+	): {
 		baseFields: string[];
 		relations: Map<string, string>;
 	} {
 		const relations = new Map<string, string>();
 		const baseFieldsSet = new Set<string>();
+		// Отслеживаем связи, которые явно определены через gql (нельзя модифицировать)
+		const explicitRelations = new Set<string>();
+		// Создаем Set видимых dataField для быстрой проверки
+		const visibleDataFields = new Set(
+			visibleColumns.map((col: Any) => col.dataField).filter(Boolean),
+		);
 
-		columns.forEach(col => {
-			if (!col.dataField) return;
+		// Рекурсивная функция для обработки колонок
+		const processColumn = (col: Any, parentVisible = true) => {
+			// Проверяем видимость текущей колонки
+			const isVisible = parentVisible && col.visible !== false;
 
+			// Обрабатываем колонки с gql (даже если нет dataField)
 			if (col.gql) {
-				const relationMatch = col.gql.match(/^(\w+)\s*\{/);
-				if (relationMatch) {
-					const relation = relationMatch[1];
-					const normalizedGql = col.gql
-						.trim()
-						.split('\n')
-						.map((line: string) => line.trim())
-						.join('\n');
-					relations.set(relation, normalizedGql);
+				// Проверяем, есть ли видимые дочерние колонки
+				const hasVisibleChildren =
+					col.columns &&
+					Array.isArray(col.columns) &&
+					col.columns.some((childCol: Any) => {
+						return childCol.dataField && visibleDataFields.has(childCol.dataField);
+					});
+
+				// Обрабатываем gql только если колонка видна или есть видимые дочерние колонки
+				if (isVisible || hasVisibleChildren) {
+					const relationMatch = col.gql.match(/^(\w+)\s*\(/);
+					if (relationMatch) {
+						// Связь с параметрами (например, clientStatDay(filter: ...))
+						const relation = relationMatch[1];
+						const normalizedGql = col.gql
+							.trim()
+							.split('\n')
+							.map((line: string) => line.trim())
+							.join('\n');
+						relations.set(relation, normalizedGql);
+						// Помечаем как явно определенную (нельзя модифицировать)
+						explicitRelations.add(relation);
+					} else {
+						// Связь без параметров (например, company { ... })
+						const relationMatchSimple = col.gql.match(/^(\w+)\s*\{/);
+						if (relationMatchSimple) {
+							const relation = relationMatchSimple[1];
+							const normalizedGql = col.gql
+								.trim()
+								.split('\n')
+								.map((line: string) => line.trim())
+								.join('\n');
+							relations.set(relation, normalizedGql);
+							// Помечаем как явно определенную (нельзя модифицировать)
+							explicitRelations.add(relation);
+						}
+					}
+				}
+				// Продолжаем обработку дочерних колонок только если колонка видна или есть видимые дочерние
+				if (!col.dataField) {
+					if (isVisible || hasVisibleChildren) {
+						// Рекурсивно обрабатываем дочерние колонки
+						if (col.columns && Array.isArray(col.columns)) {
+							col.columns.forEach((childCol: Any) =>
+								processColumn(childCol, isVisible || hasVisibleChildren),
+							);
+						}
+					}
+					return;
+				}
+			}
+
+			// Если нет dataField и нет gql, пропускаем
+			if (!col.dataField) {
+				// Рекурсивно обрабатываем дочерние колонки
+				if (col.columns && Array.isArray(col.columns)) {
+					col.columns.forEach((childCol: Any) => processColumn(childCol, isVisible));
+				}
+				return;
+			}
+
+			// Проверяем видимость дочерних колонок - если колонка не видна, пропускаем
+			if (!isVisible || !visibleDataFields.has(col.dataField)) {
+				// Рекурсивно обрабатываем дочерние колонки
+				if (col.columns && Array.isArray(col.columns)) {
+					col.columns.forEach((childCol: Any) => processColumn(childCol, isVisible));
 				}
 				return;
 			}
@@ -445,17 +514,67 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 				const relation = parts[0];
 				const field = parts.slice(1).join('.');
 
-				if (!relations.has(relation)) {
-					relations.set(relation, `${relation} {\n\t\tid\n\t\t${field}\n\t}`);
-				} else {
+				// Проверяем, не определена ли уже связь через gql
+				// Если связь уже определена через gql (явно указан gql в колонке), не модифицируем её
+				if (relations.has(relation)) {
+					// Если связь явно определена через gql, пропускаем дочерние колонки
+					if (explicitRelations.has(relation)) {
+						return;
+					}
+
 					const existing = relations.get(relation);
-					if (existing && !existing.includes(`\n\t\t${field}\n`)) {
+					if (!existing) {
+						// Автогенерированная связь БЕЗ id
+						relations.set(relation, `${relation} {\n\t\t${field}\n\t}`);
+						return;
+					}
+
+					// Проверяем, является ли существующий gql явно определенным (не автогенерированным)
+					// Автогенерированный gql имеет формат: "relation {\n\t\tfield\n\t}"
+					// Явно определенный gql содержит параметры в скобках (например, "relation(filter: ...)")
+					// Простая проверка: если после имени связи есть скобка с параметрами, это явно определенный gql
+					const relationNameMatch = existing.match(/^(\w+)/);
+					if (relationNameMatch) {
+						const relationName = relationNameMatch[1];
+						// Проверяем, есть ли скобки с параметрами после имени связи
+						const hasParamsPattern = new RegExp(`^${relationName}\\s*\\(`);
+						if (hasParamsPattern.test(existing)) {
+							// Связь уже определена через gql с параметрами, пропускаем дочерние колонки
+							return;
+						}
+					}
+
+					// Проверяем, является ли это автогенерированным gql
+					// Автогенерированный формат: начинается с "relation {" без параметров
+					const isAutoGenerated = existing.match(/^\w+\s*\{/);
+					if (!isAutoGenerated) {
+						// Не автогенерированный формат, значит явно определенный, пропускаем
+						return;
+					}
+
+					// Если это автогенерированная связь, можем добавить поле
+					if (
+						!existing.includes(`\n\t\t${field}\n`) &&
+						!existing.includes(` ${field} `) &&
+						!existing.includes(` ${field}\n`)
+					) {
 						const updated = existing.replace(/\n\t\}/g, `\n\t\t${field}\n\t}`);
 						relations.set(relation, updated);
 					}
+				} else {
+					// Автогенерированная связь БЕЗ id
+					relations.set(relation, `${relation} {\n\t\t${field}\n\t}`);
 				}
 			}
-		});
+
+			// Рекурсивно обрабатываем дочерние колонки
+			if (col.columns && Array.isArray(col.columns)) {
+				col.columns.forEach((childCol: Any) => processColumn(childCol, isVisible));
+			}
+		};
+
+		// Обрабатываем все колонки (включая родительские с gql)
+		allColumns.forEach(col => processColumn(col));
 
 		return { baseFields: Array.from(baseFieldsSet), relations };
 	}
@@ -489,9 +608,14 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 	 */
 	private buildDynamicQuery(
 		fields: { baseFields: string[]; relations: Map<string, string> },
-		withFilter = false,
+		_withFilter = false,
 	): Any {
 		const baseFieldsList: string[] = [];
+		// Добавляем id в родительский запрос, если его нет
+		const hasId = fields.baseFields.includes('id');
+		if (!hasId) {
+			baseFieldsList.push(`\t\t\tid`);
+		}
 		fields.baseFields.forEach(f => {
 			baseFieldsList.push(`\t\t\t${f}`);
 		});
@@ -513,41 +637,12 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 			.filter(str => str.trim().length > 0)
 			.join('\n');
 
-		let query: Any;
-
-		if (allFields.trim().length === 0) {
-			const queryName = `Get${this.capitalizeFirst(this.gqlQuery)}`;
-			const queryString = withFilter
-				? `query ${queryName}($filter: ${this.gqlFilterType}) {
-	${this.gqlQuery}(filter: $filter) {
-		id
-	}
-}`
-				: `query ${queryName} {
-	${this.gqlQuery} {
-		id
-	}
-}`;
-			query = gql(queryString);
-		} else {
-			const queryName = `Get${this.capitalizeFirst(this.gqlQuery)}`;
-
-			if (withFilter) {
-				const queryString = `query ${queryName}($filter: ${this.gqlFilterType}) {
-	${this.gqlQuery}(filter: $filter) {
-${allFields}
-	}
-}`;
-				query = gql(queryString);
-			} else {
-				const queryString = `query ${queryName} {
-	${this.gqlQuery} {
-${allFields}
-	}
-}`;
-				query = gql(queryString);
+		const queryString = `query ${this.gqlQuery} {
+			${this.gqlName} {
+				${allFields}
 			}
-		}
+		}`;
+		const query = gql(queryString);
 
 		return query;
 	}
@@ -665,7 +760,7 @@ ${allFields}
 		this.columnsCache = null;
 
 		const visibleColumns = this.getVisibleColumnsRecursive(this.dxInstance);
-		const requiredFields = this.extractFieldsFromColumns(visibleColumns);
+		const requiredFields = this.extractFieldsFromColumns(this.columns, visibleColumns);
 		const fieldsToLoad = this.getFieldsToLoad(requiredFields);
 
 		if (fieldsToLoad.length > 0) {
@@ -731,7 +826,7 @@ ${allFields}
 				}
 				this.pendingQueries.delete(queryPromise);
 
-				const data = result?.data?.[this.gqlQuery];
+				const data = result?.data?.[this.gqlName];
 				if (data) {
 					this.mergeData(data);
 					this.updateLoadedFields(fieldsToLoad, requiredFields);
@@ -783,7 +878,7 @@ ${allFields}
 				}
 				this.pendingQueries.delete(queryPromise);
 
-				const data = result?.data?.[this.gqlQuery] || [];
+				const data = result?.data?.[this.gqlName] || [];
 				this.currentData = data;
 				this.dataSubject.next(this.currentData);
 
@@ -828,7 +923,7 @@ ${allFields}
 		// Получаем видимые колонки
 		const visibleColumns = this.getVisibleColumnsRecursive(this.dxInstance);
 		// Извлекаем поля из колонок
-		const requiredFields = this.extractFieldsFromColumns(visibleColumns);
+		const requiredFields = this.extractFieldsFromColumns(this.columns, visibleColumns);
 		// Загружаем данные с указанными полями
 		this.loadDataWithFields(requiredFields);
 	}

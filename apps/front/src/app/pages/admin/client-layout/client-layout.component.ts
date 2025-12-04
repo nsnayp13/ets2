@@ -22,15 +22,10 @@ import { RippleModule } from 'primeng/ripple';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { FormsModule } from '@angular/forms';
 import { DxDataGridExtendedComponent } from '../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
+import { DxDataGridGqlComponent } from '../../../shared/components/dx-datagrid-gql/dx-data-grid-gql.component';
 import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
-import {
-	GET_CLIENTS,
-	UPDATE_CLIENT_POTENTIAL,
-	GET_HITS,
-	GET_HIT_OFFERS,
-	GET_ITEMS,
-} from './client.graphql';
+import { UPDATE_CLIENT_POTENTIAL, GET_HITS, GET_HIT_OFFERS, GET_ITEMS } from './client.graphql';
 import { Period } from '@ets/types/ts';
 import { ClientOutput, HitOutput, HitOfferOutput, ItemOutput } from '@common/back-gql/graphql';
 import { CatalogTreeComponent } from '../../../shared/modules/catalog-tree/catalog-tree.component';
@@ -56,6 +51,7 @@ type Any = any;
 		ToggleSwitchModule,
 		FormsModule,
 		DxDataGridExtendedComponent,
+		DxDataGridGqlComponent,
 		Splitter,
 		Tab,
 		Tabs,
@@ -71,6 +67,7 @@ type Any = any;
 export class ClientLayoutComponent implements OnInit {
 	@ViewChild('idTpl', { static: true }) idTpl!: TemplateRef<Any>;
 	@ViewChild('catalogLevelNameTpl', { static: true }) catalogLevelNameTpl!: TemplateRef<Any>;
+	@ViewChild('dataGrid') dataGrid!: DxDataGridGqlComponent;
 
 	private readonly catalog = inject(CatalogFacade);
 	private readonly logger = inject(LoggerService);
@@ -113,6 +110,9 @@ export class ClientLayoutComponent implements OnInit {
 	// Данные клиентов
 	public clientData$ = new BehaviorSubject<ClientOutput[]>([]);
 	public loading = new BehaviorSubject<boolean>(false);
+
+	// Колонки таблицы клиентов
+	public columns: Any[] = [];
 
 	// Данные пробоев
 	public hitData$ = new BehaviorSubject<HitOutput[]>([]);
@@ -326,8 +326,97 @@ export class ClientLayoutComponent implements OnInit {
 	}
 
 	ngOnInit() {
-		this.loadClientData();
+		this.initColumns();
 		this.updateTabLabels();
+	}
+
+	/**
+	 * Инициализация колонок таблицы клиентов
+	 */
+	private initColumns(): void {
+		this.columns = [
+			{
+				caption: 'ID',
+				dataType: 'number',
+				dataField: 'id',
+				cellTpl: this.idTpl,
+				sortOrder: 'desc',
+			},
+			{
+				caption: 'Потенциал',
+				columns: [
+					{
+						caption: 'Текущий',
+						dataType: 'number',
+						dataField: 'potential',
+					},
+					{
+						caption: 'Метка потенциала',
+						dataType: 'string',
+						dataField: 'pontentialLabel',
+					},
+				],
+			},
+			{
+				caption: 'Компания',
+				dataType: 'string',
+				dataField: 'company.name',
+				gql: 'company { id name }',
+			},
+			{
+				caption: 'Отдел',
+				dataType: 'string',
+				dataField: 'department.title',
+				gql: 'department { id title }',
+			},
+			{
+				caption: 'Ответственный',
+				dataType: 'string',
+				dataField: 'responsible.shortName',
+			},
+			{
+				caption: 'Дата создания аккаунта',
+				dataType: 'datetime',
+				dataField: 'accountFirstDateCreate',
+				visible: false,
+			},
+			{
+				caption: 'Дата последней встречи',
+				dataType: 'datetime',
+				dataField: 'meetingLastDateCreate',
+				visible: false,
+			},
+			{
+				caption: 'Аккаунт включен',
+				dataType: 'boolean',
+				dataField: 'isHasAccountEnabled',
+			},
+			{
+				caption: 'Статистика',
+				gql: 'clientStatDay(filter: $filter) { hitsUniqNalPrice hitsCount saleSum }',
+
+				columns: [
+					{
+						caption: 'Сумма пробоев уник нал',
+						dataType: 'number',
+						dataField: 'clientStatDay.hitsUniqNalPrice',
+						format: '#,###',
+					},
+					{
+						caption: 'Кол пробоев',
+						dataType: 'number',
+						dataField: 'clientStatDay.hitsCount',
+						format: '#,###',
+					},
+					{
+						caption: 'Продажи',
+						dataType: 'number',
+						dataField: 'clientStatDay.saleSum',
+						format: '#,###',
+					},
+				],
+			},
+		];
 	}
 
 	// Загрузка данных пробоев
@@ -515,35 +604,7 @@ export class ClientLayoutComponent implements OnInit {
 	// Обработка изменения периода для клиентов
 	onClientPeriodChange(period: [Date, Date] | null): void {
 		this.selectedClientPeriod = period;
-		this.loadClientData();
-	}
-
-	// Загрузка данных клиентов
-	private loadClientData(): Promise<void> {
-		this.loading.next(true);
-
-		// Формируем период для статистики
-		const statPeriod = this.selectedClientPeriod;
-
-		return this.apollo
-			.query<{ clients: ClientOutput[] }>({
-				query: GET_CLIENTS,
-				variables: {
-					filter: {},
-					statPeriod: statPeriod,
-				},
-				fetchPolicy: 'network-only',
-			})
-			.toPromise()
-			.then(result => {
-				const data = result?.data?.clients || [];
-				this.clientData$.next(data);
-				this.loading.next(false);
-				this.cdr.markForCheck();
-			})
-			.catch(_error => {
-				this.loading.next(false);
-			});
+		// Период обрабатывается компонентом dx-gql автоматически
 	}
 
 	// Проверка - обновляется ли потенциал клиента
@@ -582,21 +643,28 @@ export class ClientLayoutComponent implements OnInit {
 				.toPromise();
 
 			// Перезагружаем данные ПОСЛЕ успешного обновления
-			await this.loadClientData();
+			this.refreshTable();
 			// eslint-disable-next-line unused-imports/no-unused-vars
 		} catch (_error) {
 			// console.error('Ошибка обновления потенциала:', error);
 			// При ошибке тоже перезагружаем, чтобы вернуть правильное состояние
-			await this.loadClientData();
+			this.refreshTable();
 		} finally {
 			// Снимаем блокировку
 			this.updatingPotentials.delete(clientId);
 		}
 	}
 
+	/**
+	 * Обработчик события dgInstance от ets-dx-data-grid-gql
+	 * Настраивает дополнительные опции таблицы (summary, selection)
+	 */
 	dgInstance(event: Any) {
 		setTimeout(() => {
-			event.detail.component.option({
+			const dxInstance = event.detail.component;
+
+			// Настраиваем дополнительные опции таблицы
+			dxInstance.option({
 				summary: {
 					totalItems: [
 						{
@@ -607,127 +675,43 @@ export class ClientLayoutComponent implements OnInit {
 						},
 					],
 				},
-				columns: [
-					{
-						caption: 'ID',
-						dataType: 'number',
-						dataField: 'id',
-						cellTpl: this.idTpl,
-					},
-
-					{
-						caption: 'Потенциал',
-						columns: [
-							{
-								caption: 'Текущний',
-								dataType: 'number',
-								dataField: 'potential',
-							},
-							{
-								caption: 'Метка потенциала',
-								dataType: 'string',
-								dataField: 'pontentialLabel',
-							},
-						],
-					},
-
-					{
-						caption: 'Компания',
-						dataType: 'string',
-						dataField: 'company.name',
-					},
-					{
-						caption: 'Отдел',
-						dataType: 'string',
-						dataField: 'department.title',
-					},
-					{
-						caption: 'Ответственный',
-						dataType: 'string',
-						dataField: 'responsible.shortName',
-					},
-					{
-						caption: 'Дата создания аккаунта',
-						dataType: 'datetime',
-						dataField: 'accountFirstDateCreate',
-					},
-					{
-						caption: 'Дата последней встречи',
-						dataType: 'datetime',
-						dataField: 'meetingLastDateCreate',
-					},
-					{
-						caption: 'Аккаунт включен',
-						dataType: 'string',
-						dataField: 'isHasAccountEnabled',
-					},
-
-					{
-						caption: 'Статистика',
-						columns: [
-							{
-								caption: 'Сумма пробоев уник нал',
-								dataType: 'number',
-								dataField: 'clientStatDay.hitsUniqNalPrice',
-								format: '#,###',
-							},
-							{
-								caption: 'Кол пробоев',
-								dataType: 'number',
-								dataField: 'clientStatDay.hitsCount',
-								format: '#,###',
-							},
-							{
-								caption: 'Продажи',
-								dataType: 'number',
-								dataField: 'clientStatDay.saleSum',
-								format: '#,###',
-							},
-						],
-					},
-				],
-
-				dataSource: this.clientData$.value,
 				selection: {
 					mode: 'multiple',
 					showCheckBoxesMode: 'always',
 				},
-
 				onSelectionChanged: (e: Any) => {
 					const selectedRows = e.component.getSelectedRowsData();
 					this.onClientSelectionChange(selectedRows);
 				},
-
-				onCellPrepared: (cell: Any) => {
-					//console.log(cell);
-					if (cell.rowType === 'data' && cell.column?.cellTpl) {
-						if (cell.column?.cellTpl) {
-							const container = cell.cellElement;
-							container.innerHTML = '';
-
-							// Создаём embedded view из нужного template
-							const viewRef = cell.column?.cellTpl.createEmbeddedView({
-								$implicit: cell.data, // данные передаём как let-data
-							});
-
-							// Присоединяем к change detection
-							this.app.attachView(viewRef);
-
-							// Вставляем DOM элементы в контейнер
-							viewRef.rootNodes.forEach((node: Any) => {
-								container.appendChild(node);
-							});
-						}
-					}
-
-					//console.log(cell);
+				sorting: {
+					mode: 'multiple',
 				},
 			});
-
-			this.clientData$.subscribe(data => {
-				event.detail.component.option('dataSource', data);
-			});
 		}, 0);
+	}
+
+	/**
+	 * Обработчик данных от ets-dx-data-grid-gql
+	 */
+	onDataChange(data: ClientOutput[]): void {
+		this.clientData$.next(data);
+	}
+
+	/**
+	 * Обработчик состояния загрузки от ets-dx-data-grid-gql
+	 */
+	onLoadingChange(loading: boolean): void {
+		this.loading.next(loading);
+	}
+
+	/**
+	 * Обновляет данные таблицы после сохранения формы
+	 */
+	private refreshTable(): void {
+		if (this.dataGrid) {
+			// Вызываем метод refresh компонента для перезагрузки данных через GraphQL
+			this.dataGrid.refresh();
+		}
 	}
 
 	hitDgInstance(event: Any) {

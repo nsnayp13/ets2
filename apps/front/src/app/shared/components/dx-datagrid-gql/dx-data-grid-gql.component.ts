@@ -80,6 +80,7 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 	private loadedFields = new Set<string>();
 	private loadedRelations = new Set<string>();
 	private currentData: Any[] = [];
+	private currentPeriodDates: [Date, Date] | null = null; // Текущие даты периода из календаря
 	private columnVisibilityChange$ = new Subject<void>();
 	private columnsCache: Any[] | null = null;
 	private visibilityTimeoutId: Any = null;
@@ -290,7 +291,15 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 	 * Прокидываем события от ets-dx-data-grid-extended
 	 */
 	onPeriodChange(dates: [Date, Date] | null): void {
+		this.currentPeriodDates = dates;
 		this.periodChange.emit(dates);
+
+		// Если календарь включен и период изменился, перезагружаем данные
+		if (this.showCalendar && this.dxInstance && !this.isDestroyed) {
+			const visibleColumns = this.getVisibleColumnsRecursive(this.dxInstance);
+			const requiredFields = this.extractFieldsFromColumns(visibleColumns);
+			this.loadDataWithFields(requiredFields);
+		}
 	}
 
 	onPeriodLabel(label: string): void {
@@ -698,12 +707,18 @@ ${allFields}
 
 		const query = this.buildDynamicQuery(fieldsToLoadMap, true);
 
+		// Формируем filter с учетом period, если showCalendar === true
+		const filter: Any = { ids: itemIds };
+		if (this.showCalendar && this.currentPeriodDates) {
+			filter.period = this.currentPeriodDates;
+		}
+
 		// Создаем промис запроса и отслеживаем его
 		const queryPromise = this.apollo
 			.query<Any>({
 				query,
 				variables: {
-					filter: { ids: itemIds },
+					filter,
 				},
 				fetchPolicy: 'network-only',
 			})
@@ -742,12 +757,21 @@ ${allFields}
 		this.loadingSubject.next(true);
 		this.loading$.emit(true);
 
-		const query = this.buildDynamicQuery(requiredFields);
+		// Если showCalendar === true и есть period, используем filter
+		const useFilter = this.showCalendar && !!this.currentPeriodDates;
+		const query = this.buildDynamicQuery(requiredFields, useFilter);
+
+		// Формируем variables с учетом period, если нужно
+		const variables: Any = {};
+		if (useFilter && this.currentPeriodDates) {
+			variables.filter = { period: this.currentPeriodDates };
+		}
 
 		// Создаем промис запроса и отслеживаем его
 		const queryPromise = this.apollo
 			.query<Any>({
 				query,
+				...(Object.keys(variables).length > 0 ? { variables } : {}),
 				fetchPolicy: 'network-only',
 			})
 			.toPromise()

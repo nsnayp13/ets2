@@ -392,6 +392,7 @@ input CallFilterInputClientCtx {
 }
 
 type CallOutput {
+  bitrixId: String
   client: ClientOutput
   clientId: Int
   dateCreate: DateTime

@@ -506,6 +506,71 @@ export class BitrixService {
 	}
 
 	/**
+	 * Получает все стадии воронки (категории) сделок
+	 * @param categoryId - ID воронки (категории)
+	 * @returns Массив стадий с ID и названиями
+	 */
+	async getDealStages(
+		categoryId: number,
+	): Promise<Array<{ id: string; name: string; sort: number }>> {
+		try {
+			const result = await this.restCall<any>('crm.dealcategory.stage.list', {
+				id: categoryId,
+			});
+
+			if (result && Array.isArray(result)) {
+				return result.map((stage: any) => ({
+					id: stage.STATUS_ID,
+					name: stage.NAME,
+					sort: stage.SORT || 0,
+				}));
+			}
+
+			return [];
+		} catch (error) {
+			this.logger.error(`Ошибка получения стадий воронки ${categoryId}:`, error);
+			return [];
+		}
+	}
+
+	/**
+	 * Ищет активную сделку по контакту в определенной воронке и стадиях
+	 * @param contactId - ID контакта в Битриксе
+	 * @param categoryId - ID воронки (например, 9)
+	 * @param stageIds - Массив ID стадий для проверки
+	 * @returns Данные сделки или null
+	 */
+	async findActiveDealByContact(
+		contactId: string,
+		categoryId: number,
+		stageIds: string[],
+	): Promise<{ id: string; stageId: string } | null> {
+		try {
+			const result = await this.restCall<any[]>('crm.deal.list', {
+				filter: {
+					CONTACT_ID: contactId,
+					CATEGORY_ID: categoryId,
+					STAGE_ID: stageIds,
+				},
+				select: ['ID', 'STAGE_ID'],
+				order: { DATE_CREATE: 'DESC' },
+			});
+
+			if (result && result.length > 0) {
+				this.logger.log(
+					`Found active deal ${result[0].ID} for contact ${contactId} in category ${categoryId}`,
+				);
+				return { id: result[0].ID, stageId: result[0].STAGE_ID };
+			}
+
+			return null;
+		} catch (error) {
+			this.logger.error(`Ошибка поиска активной сделки для контакта ${contactId}:`, error);
+			return null;
+		}
+	}
+
+	/**
 	 * Обновляет сделку в Битрикс24
 	 * @param dealId - ID сделки
 	 * @param fields - Поля для обновления
@@ -606,7 +671,7 @@ export class BitrixService {
 		await this.saveTokensToDatabase(newTokens);
 	}
 
-	private async restCall<T>(method: string, params?: Record<string, unknown>): Promise<T> {
+	async restCall<T>(method: string, params?: Record<string, unknown>): Promise<T> {
 		// Получаем актуальный токен (с автообновлением если нужно)
 		const token = await this.getValidAccessToken();
 		const url = this.buildMethodUrl(method, token);

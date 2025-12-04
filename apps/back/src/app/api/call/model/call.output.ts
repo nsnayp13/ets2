@@ -42,4 +42,7 @@ export class CallOutput {
 
 	@Field({ nullable: true })
 	transcribe?: string | null;
+
+	@Field({ nullable: true })
+	bitrixId?: string | null;
 }

@@ -17,6 +17,11 @@ import {
 	BULL_QUEUES,
 	MANGO_TO_BITRIX_FIELD_MAPPING,
 	BitrixFieldType,
+	BitrixDealCategory,
+	ACTIVE_DEAL_STAGE_NAMES,
+	FALLBACK_ACTIVE_STAGE_IDS,
+	DEFAULT_NEW_DEAL_STAGE,
+	UNLINKED_CALL_DEAL_TITLE,
 } from '@ets/config';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -51,6 +56,8 @@ export class BitrixProcessor extends WorkerHost {
 				return await this.createDealFromMangoCall(job);
 			case BITRIX_JOBS.CREATE_DEAL_FROM_CALLBACK_REQUEST:
 				return await this.createDealFromCallbackRequest(job);
+			case BITRIX_JOBS.PROCESS_UNLINKED_CALL:
+				return await this.processUnlinkedCall(job);
 			default:
 				this.logger.warn(`Unknown job name: ${job.name}`);
 				return null;
@@ -512,12 +519,12 @@ export class BitrixProcessor extends WorkerHost {
 			this.logger.log(`Phone ${phone}`);
 
 			// Ищем последний звонок по callerNumber за последний час
-			await job.log(`[БД] Поиск звонка в БД по номеру ${phone} за последние 24 часа...`);
-			const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+			await job.log(`[БД] Поиск звонка в БД по номеру ${phone} за последний час...`);
+			const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000); // 1 час
 			const callEntity = await this.em.getRepository(CallEntity).findOne(
 				{
 					phoneNumber: phone,
-					dateCreate: { $gte: oneDayAgo },
+					dateCreate: { $gte: oneHourAgo },
 				},
 				{
 					populate: ['user'],
@@ -549,26 +556,48 @@ export class BitrixProcessor extends WorkerHost {
 				this.logger.log(`No user bitrixId found, using default: ${assignedById}`);
 			}
 
-			// Проверяем наличие номера в БД (ContactPhoneEntity)
-			await job.log(`[БД] Проверка номера ${phone} в ContactPhoneEntity...`);
+			// Проверяем наличие номера в БД (ContactPhoneEntity и AccountEntity)
+			await job.log(`[БД] Проверка номера ${phone} в ContactPhoneEntity и AccountEntity...`);
 			const isInDatabase = await this.isPhoneInDatabase(phone);
-			await job.log(`[БД] Номер в ContactPhoneEntity: ${isInDatabase ? 'ДА' : 'НЕТ'}`);
+			await job.log(
+				`[БД] Номер связан с ContactPerson/Account: ${isInDatabase ? 'ДА' : 'НЕТ'}`,
+			);
 			this.logger.debug(`Phone ${phone} is in database: ${isInDatabase}`);
 
 			// Если номер есть в БД - ничего не делаем в Bitrix
 			if (isInDatabase) {
 				await job.log(
-					`[ПРОПУСК] Номер есть в ContactPhoneEntity, операции с Bitrix пропускаются`,
+					`[ПРОПУСК] Номер связан с ContactPerson или Account, операции с Bitrix пропускаются`,
 				);
 				this.logger.log(
-					`Phone ${phone} is in database (ContactPhoneEntity), skipping Bitrix operations`,
+					`Phone ${phone} is in database (ContactPerson/Account), skipping Bitrix operations`,
 				);
 				return;
 			}
 
-			// Номера нет в БД - работаем с Bitrix
-			await job.log(`[BITRIX] Номер не в БД, начинаем обработку в Bitrix...`);
-			this.logger.log(`Phone ${phone} not in database, processing in Bitrix...`);
+			// Номера нет в БД И есть CallEntity - вызываем processUnlinkedCall
+			if (callEntity) {
+				await job.log(
+					`[BITRIX] Номер не связан с ContactPerson/Account, используем processUnlinkedCall...`,
+				);
+				this.logger.log(
+					`Phone ${phone} not in database, delegating to processUnlinkedCall`,
+				);
+
+				// Делегируем обработку в processUnlinkedCall
+				await this.processUnlinkedCall({
+					...job,
+					data: { callId: callEntity.id },
+				} as Job);
+
+				return;
+			}
+
+			// Если CallEntity не найден - продолжаем старую логику (для совместимости)
+			await job.log(`[БД] CallEntity не найден, используем старую логику обработки...`);
+			this.logger.log(
+				`No CallEntity found for phone ${phone}, using legacy Bitrix processing`,
+			);
 
 			// Проверяем, не создавалась ли уже сделка для этого callId (дедупликация)
 			const callId = data.callId;
@@ -1165,5 +1194,290 @@ export class BitrixProcessor extends WorkerHost {
 		const filePath = path.resolve(process.cwd(), 'nas', cleanPath);
 
 		return filePath;
+	}
+
+	/**
+	 * Обрабатывает звонок, не связанный ни с каким ContactPerson и ни с каким Account
+	 * Создает звонок в Битрикс, ищет/создает контакт, ищет/создает сделку
+	 */
+	@CreateRequestContext()
+	private async processUnlinkedCall(job: Job): Promise<void> {
+		const { callId } = job.data as { callId: string };
+
+		try {
+			await job.log(`[НАЧАЛО] Обработка звонка без связей: callId=${callId}`);
+			this.logger.log(`Processing unlinked call: ${callId}`);
+
+			// Загружаем CallEntity с populate user
+			const callEntity = await this.em
+				.getRepository(CallEntity)
+				.findOne({ id: callId }, { populate: ['user'] });
+
+			if (!callEntity) {
+				await job.log(`[ОШИБКА] Звонок не найден: callId=${callId}`);
+				this.logger.warn(`Call entity not found: ${callId}`);
+				return;
+			}
+
+			const phoneNumber = callEntity.phoneNumber;
+			if (!phoneNumber) {
+				await job.log(`[ОШИБКА] Отсутствует номер телефона в звонке`);
+				this.logger.warn(`No phone number in call entity: ${callId}`);
+				return;
+			}
+
+			await job.log(`[ТЕЛЕФОН] Номер телефона: ${phoneNumber}`);
+
+			// Проверяем что номер НЕ связан ни с ContactPerson, ни с Account
+			const isInDatabase = await this.isPhoneInDatabase(phoneNumber);
+			if (isInDatabase) {
+				await job.log(`[ПРОПУСК] Номер ${phoneNumber} связан с ContactPerson или Account`);
+				this.logger.log(
+					`Phone ${phoneNumber} is already linked to ContactPerson or Account, skipping`,
+				);
+				return;
+			}
+
+			await job.log(
+				`[БД] Номер ${phoneNumber} НЕ связан с ContactPerson/Account, продолжаем`,
+			);
+
+			// Определяем параметры звонка
+			const isIncoming = callEntity.incoming ?? true;
+			const isSuccessful = (callEntity.duration ?? 0) > 0;
+			const bitrixUserId = callEntity.user?.bitrixId || 17;
+
+			await job.log(
+				`[ЗВОНОК] Тип: ${isIncoming ? 'входящий' : 'исходящий'}, Успешный: ${isSuccessful ? 'да' : 'нет'}, Ответственный: ${bitrixUserId}`,
+			);
+
+			// Шаг 1: Создаем звонок в Битриксе через telephony.externalcall.register
+			// Сначала регистрируем звонок БЕЗ привязки к сущности
+			const registerParams = {
+				USER_ID: bitrixUserId,
+				PHONE_NUMBER: phoneNumber,
+				TYPE: isIncoming ? 2 : 1, // 1 = исходящий, 2 = входящий
+				CALL_START_DATE: callEntity.dateCreate?.toISOString() || new Date().toISOString(),
+				CRM_CREATE: 0, // Не создаем автоматически сущности
+				SHOW: 0, // Не показываем карточку (звонок завершен)
+			};
+
+			await job.log(`[BITRIX] Регистрация звонка в Bitrix24...`);
+			this.logger.log(`Registering call in Bitrix: ${JSON.stringify(registerParams)}`);
+
+			const callRegisterResult = await this.bitrixService.restCall<{ CALL_ID: string }>(
+				'telephony.externalcall.register',
+				registerParams,
+			);
+
+			if (!callRegisterResult?.CALL_ID) {
+				await job.log(`[ОШИБКА] Не удалось зарегистрировать звонок в Bitrix24`);
+				this.logger.error('Failed to register call in Bitrix24');
+				return;
+			}
+
+			const bitrixCallId = callRegisterResult.CALL_ID;
+			await job.log(`[BITRIX] ✓ Звонок зарегистрирован: CALL_ID=${bitrixCallId}`);
+			this.logger.log(`Call registered in Bitrix with CALL_ID: ${bitrixCallId}`);
+
+			// Сохраняем bitrixId в CallEntity
+			callEntity.bitrixId = bitrixCallId;
+			await this.em.persistAndFlush(callEntity);
+			await job.log(`[БД] ✓ bitrixId сохранен в CallEntity`);
+
+			// Если есть запись звонка, прикрепляем её
+			if (callEntity.linkRecord) {
+				await job.log(`[ЗАПИСЬ] Прикрепление записи звонка...`);
+				try {
+					// Загружаем файл записи
+					const recordPath = callEntity.linkRecord;
+					let fileBuffer: Buffer | null = null;
+
+					// Проверяем существует ли файл
+					if (fs.existsSync(recordPath)) {
+						fileBuffer = fs.readFileSync(recordPath);
+						await job.log(
+							`[ЗАПИСЬ] Файл загружен: ${recordPath}, размер: ${fileBuffer.length} байт`,
+						);
+
+						const fileName = path.basename(recordPath);
+						const base64Content = fileBuffer.toString('base64');
+
+						const attachParams = {
+							CALL_ID: bitrixCallId,
+							FILENAME: fileName,
+							FILE_CONTENT: base64Content,
+						};
+
+						await this.bitrixService.restCall<unknown>(
+							'telephony.externalcall.attachRecord',
+							attachParams,
+						);
+						await job.log(`[ЗАПИСЬ] ✓ Запись прикреплена к звонку`);
+					} else {
+						await job.log(`[ЗАПИСЬ] Файл не найден: ${recordPath}`);
+					}
+				} catch (attachError) {
+					await job.log(`[ЗАПИСЬ] Ошибка прикрепления записи: ${attachError.message}`);
+					this.logger.warn(`Failed to attach call record: ${attachError}`);
+					// Продолжаем выполнение, запись не критична
+				}
+			}
+
+			// Шаг 2: Ищем контакт в Битриксе по номеру телефона
+			await job.log(`[BITRIX] Поиск контакта по номеру ${phoneNumber}...`);
+			let contactId: string | null = null;
+			const existingContact = await this.bitrixService.findContactByPhone(phoneNumber);
+
+			if (existingContact) {
+				contactId = existingContact.id;
+				await job.log(`[BITRIX] ✓ Контакт найден: ID=${contactId}`);
+				this.logger.log(`Found existing Bitrix contact: ${contactId}`);
+			} else {
+				// Создаем контакт без имени и описания
+				await job.log(`[BITRIX] Контакт не найден, создаем новый...`);
+				const contactFields = {
+					PHONE: [{ VALUE: phoneNumber, VALUE_TYPE: 'WORK' }],
+					ASSIGNED_BY_ID: bitrixUserId,
+				};
+
+				const createResult = await this.bitrixService.createContact({
+					fields: contactFields,
+				});
+
+				if (createResult?.result) {
+					contactId = String(createResult.result);
+					await job.log(`[BITRIX] ✓ Создан новый контакт: ID=${contactId}`);
+					this.logger.log(`Created new Bitrix contact: ${contactId}`);
+				} else {
+					await job.log(`[ОШИБКА] Не удалось создать контакт в Bitrix24`);
+					this.logger.error('Failed to create contact in Bitrix24');
+					return;
+				}
+			}
+
+			// Привязываем звонок к контакту через telephony.externalcall.finish
+			await job.log(`[BITRIX] Привязка звонка к контакту...`);
+			try {
+				const finishParams = {
+					CALL_ID: bitrixCallId,
+					USER_ID: bitrixUserId,
+					DURATION: callEntity.duration || 0,
+					STATUS_CODE: isSuccessful ? 200 : 304, // 200 = успешный, 304 = неуспешный
+					CRM_ENTITY_TYPE: 'CONTACT',
+					CRM_ENTITY_ID: Number(contactId),
+				};
+
+				await this.bitrixService.restCall<unknown>(
+					'telephony.externalcall.finish',
+					finishParams,
+				);
+				await job.log(`[BITRIX] ✓ Звонок привязан к контакту`);
+			} catch (finishError) {
+				await job.log(`[BITRIX] Ошибка привязки звонка: ${finishError.message}`);
+				this.logger.warn(`Failed to finish call: ${finishError}`);
+				// Продолжаем, это не критично
+			}
+
+			// Шаг 3: Если контакт существовал, ищем активную сделку в воронке
+			const funnelId = BitrixDealCategory.MAIN_SALES;
+
+			// Получаем все стадии воронки из Битрикса для определения активных
+			await job.log(`[BITRIX] Получение стадий воронки ${funnelId} из Bitrix24...`);
+			const allStages = await this.bitrixService.getDealStages(funnelId);
+
+			if (allStages.length > 0) {
+				await job.log(`[BITRIX] Найдено стадий: ${allStages.length}`);
+				await job.log(`[BITRIX] Список стадий:`);
+				allStages.forEach(stage => {
+					job.log(`  - ${stage.id}: ${stage.name} (sort: ${stage.sort})`);
+				});
+			} else {
+				await job.log(`[BITRIX] Стадии не найдены, используются fallback ID`);
+			}
+
+			// Определяем активные стадии по названиям из конфига
+			let activeStageIds = allStages
+				.filter(stage => ACTIVE_DEAL_STAGE_NAMES.includes(stage.name as any))
+				.map(stage => stage.id);
+
+			// Если не нашли стадии по названиям, используем fallback ID из конфига
+			if (activeStageIds.length === 0) {
+				await job.log(
+					`[BITRIX] ⚠ Не удалось найти стадии по названиям, используются fallback ID из конфига`,
+				);
+				activeStageIds = [...FALLBACK_ACTIVE_STAGE_IDS];
+			} else {
+				await job.log(`[BITRIX] ✓ Найдены активные стадии: ${activeStageIds.join(', ')}`);
+			}
+
+			let dealId: string | null = null;
+			let isNewDeal = false;
+
+			if (existingContact) {
+				await job.log(
+					`[BITRIX] Поиск активной сделки для контакта ${contactId} в воронке ${funnelId}...`,
+				);
+				const activeDeal = await this.bitrixService.findActiveDealByContact(
+					contactId,
+					funnelId,
+					activeStageIds,
+				);
+
+				if (activeDeal) {
+					dealId = activeDeal.id;
+					await job.log(
+						`[BITRIX] ✓ Найдена активная сделка: ID=${dealId}, стадия=${activeDeal.stageId}`,
+					);
+					this.logger.log(`Found active deal: ${dealId} for contact ${contactId}`);
+				} else {
+					await job.log(
+						`[BITRIX] Активная сделка не найдена или сделка неактивная, создаем новую`,
+					);
+					isNewDeal = true;
+				}
+			} else {
+				await job.log(`[BITRIX] Контакт был создан, создаем новую сделку`);
+				isNewDeal = true;
+			}
+
+			// Шаг 4: Если сделка неактивная или нет вообще - создаем новую
+			if (isNewDeal) {
+				await job.log(`[BITRIX] Создание новой сделки в воронке ${funnelId}...`);
+				const dealFields = {
+					TITLE: UNLINKED_CALL_DEAL_TITLE,
+					CATEGORY_ID: funnelId,
+					STAGE_ID: DEFAULT_NEW_DEAL_STAGE,
+					CONTACT_ID: contactId,
+					ASSIGNED_BY_ID: bitrixUserId,
+					COMMENTS: `Автоматически создана из звонка.\nТелефон: ${phoneNumber}\nCallID: ${callId}\nBitrix Call ID: ${bitrixCallId}`,
+				};
+
+				const createDealResult = await this.bitrixService.createDeal({
+					fields: dealFields,
+				});
+
+				if (createDealResult?.result) {
+					dealId = String(createDealResult.result);
+					await job.log(`[BITRIX] ✓ Создана новая сделка: ID=${dealId}`);
+					this.logger.log(`Created new deal: ${dealId}`);
+				} else {
+					await job.log(`[ОШИБКА] Не удалось создать сделку в Bitrix24`);
+					this.logger.error('Failed to create deal in Bitrix24');
+					return;
+				}
+			}
+
+			await job.log(
+				`[ЗАВЕРШЕНО] Обработка звонка завершена успешно. Контакт: ${contactId}, Сделка: ${dealId}, Bitrix Call ID: ${bitrixCallId}`,
+			);
+			this.logger.log(
+				`Successfully processed unlinked call ${callId}: contact=${contactId}, deal=${dealId}, bitrixCallId=${bitrixCallId}`,
+			);
+		} catch (error) {
+			this.logger.error('Error processing unlinked call:', error);
+			await job.log(`[ОШИБКА] Критическая ошибка: ${error.message}`);
+			throw error;
+		}
 	}
 }

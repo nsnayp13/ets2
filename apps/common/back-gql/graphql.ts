@@ -398,6 +398,7 @@ export type CallFilterInputClientCtx = {
 
 export type CallOutput = {
   __typename?: 'CallOutput';
+  bitrixId?: Maybe<Scalars['String']['output']>;
   client?: Maybe<ClientOutput>;
   clientId?: Maybe<Scalars['Int']['output']>;
   dateCreate?: Maybe<Scalars['DateTime']['output']>;
@@ -773,6 +774,7 @@ export type DepartmentOutput = {
 export enum GroupBy {
   Author = 'AUTHOR',
   Brand = 'BRAND',
+  Client = 'CLIENT',
   Day = 'DAY',
   Department = 'DEPARTMENT',
   Group = 'GROUP',
@@ -1977,6 +1979,8 @@ export type SaleSummary = {
   authorId?: Maybe<Scalars['Int']['output']>;
   brand?: Maybe<BrandOutput>;
   brandId?: Maybe<Scalars['Int']['output']>;
+  client?: Maybe<ClientOutput>;
+  clientId?: Maybe<Scalars['Int']['output']>;
   costsum: Scalars['Float']['output'];
   day?: Maybe<Scalars['String']['output']>;
   department?: Maybe<DepartmentOutput>;

@@ -30,6 +30,7 @@ export class CallOutputMapper {
 		output.phoneNumber = entity.phoneNumber ?? null;
 		output.ext = entity.ext ?? null;
 		output.transcribe = entity.transcribe ?? null;
+		output.bitrixId = entity.bitrixId ?? null;
 
 		return output;
 	}

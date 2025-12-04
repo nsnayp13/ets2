@@ -10,6 +10,8 @@ import {
 	LeadService,
 	CallService,
 	WinterraAIService,
+	ContactPhoneEntity,
+	AccountEntity,
 } from '@ets/service';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
@@ -82,6 +84,26 @@ export class CallProcessor extends WorkerHost {
 				);
 			}
 
+			// Если звонок не связан ни с ContactPerson, ни с Account - отправляем на обработку в Bitrix
+			if (result && result.phoneNumber && !result.client) {
+				const isLinked = await this.isPhoneLinked(result.phoneNumber);
+				if (!isLinked) {
+					this.logger.log(
+						`Call ${result.id} is not linked to ContactPerson or Account, sending to Bitrix for processing`,
+					);
+					await this.bitrixQueue.add(
+						BITRIX_JOBS.PROCESS_UNLINKED_CALL,
+						{ callId: result.id },
+						{
+							removeOnComplete: { count: 100 },
+							removeOnFail: { count: 50 },
+							attempts: 3,
+							backoff: { type: 'exponential', delay: 5000 },
+						},
+					);
+				}
+			}
+
 			// Перезагружаем call из БД, чтобы получить обновленный winterraTaskId
 			const call = await this.em.getRepository(CallEntity).findOne({ id: result.id });
 			await this.scheduleTranscriptFetch(call);
@@ -126,6 +148,27 @@ export class CallProcessor extends WorkerHost {
 			return { callId: call?.id, new: true };
 		}
 		return 'call not found';
+	}
+
+	/**
+	 * Проверяет, связан ли номер телефона с ContactPerson или Account
+	 */
+	private async isPhoneLinked(phoneNumber: string): Promise<boolean> {
+		// Проверяем в ContactPhoneEntity
+		const contactPhone = await this.em.getRepository(ContactPhoneEntity).findOne({
+			phoneNumber: phoneNumber,
+		});
+
+		if (contactPhone) {
+			return true;
+		}
+
+		// Проверяем в AccountEntity
+		const account = await this.em.getRepository(AccountEntity).findOne({
+			phone: phoneNumber,
+		});
+
+		return !!account;
 	}
 
 	/**

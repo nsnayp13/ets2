@@ -9,6 +9,9 @@ export class CallEntity {
 	@Property({ nullable: true })
 	bitrixUserId?: number;
 
+	@Property({ columnType: 'text', nullable: true })
+	bitrixId?: string;
+
 	@Property({ columnType: 'int8', nullable: true })
 	phoneNumber?: string;
 

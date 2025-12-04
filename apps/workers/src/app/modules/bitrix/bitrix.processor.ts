@@ -56,7 +56,11 @@ export class BitrixProcessor extends WorkerHost {
 			case BITRIX_JOBS.CREATE_DEAL_FROM_CALLBACK_REQUEST:
 				return await this.createDealFromCallbackRequest(job);
 			case BITRIX_JOBS.PROCESS_UNLINKED_CALL:
-				return await this.processUnlinkedCall(job.data.callId, job);
+				return await this.processUnlinkedCall(
+					job.data.callId,
+					job,
+					job.data.webhookData || {},
+				);
 			default:
 				this.logger.warn(`Unknown job name: ${job.name}`);
 				return null;
@@ -581,8 +585,8 @@ export class BitrixProcessor extends WorkerHost {
 				);
 				this.logger.log(`Phone ${phone} not in database, processing as unlinked call`);
 
-				// Вызываем метод обработки несвязанного звонка
-				await this.processUnlinkedCall(callEntity.id, job);
+				// Вызываем метод обработки несвязанного звонка с данными webhook
+				await this.processUnlinkedCall(callEntity.id, job, data);
 
 				return;
 			}
@@ -1196,9 +1200,14 @@ export class BitrixProcessor extends WorkerHost {
 	 *
 	 * @param callId - ID звонка для обработки
 	 * @param job - Job объект для логирования
+	 * @param webhookData - Данные webhook от Mango для маппинга полей (опционально)
 	 */
 	@CreateRequestContext()
-	private async processUnlinkedCall(callId: string, job: Job): Promise<void> {
+	private async processUnlinkedCall(
+		callId: string,
+		job: Job,
+		webhookData?: Record<string, string>,
+	): Promise<void> {
 		try {
 			await job.log(`[НАЧАЛО] Обработка звонка без связей: callId=${callId}`);
 			this.logger.log(`Processing unlinked call: ${callId}`);
@@ -1285,13 +1294,21 @@ export class BitrixProcessor extends WorkerHost {
 			if (callEntity.linkRecord) {
 				await job.log(`[ЗАПИСЬ] Прикрепление записи звонка...`);
 				try {
-					// Загружаем файл записи
-					const recordPath = callEntity.linkRecord;
-					let fileBuffer: Buffer | null = null;
+					// Формируем полный путь к файлу записи (nas/ + linkRecord)
+					const recordPath = this.findCallRecordFile(callEntity.linkRecord);
+
+					if (!recordPath) {
+						await job.log(
+							`[ЗАПИСЬ] Не удалось сформировать путь к файлу: ${callEntity.linkRecord}`,
+						);
+						throw new Error('Invalid record path');
+					}
+
+					await job.log(`[ЗАПИСЬ] Полный путь к файлу: ${recordPath}`);
 
 					// Проверяем существует ли файл
 					if (fs.existsSync(recordPath)) {
-						fileBuffer = fs.readFileSync(recordPath);
+						const fileBuffer = fs.readFileSync(recordPath);
 						await job.log(
 							`[ЗАПИСЬ] Файл загружен: ${recordPath}, размер: ${fileBuffer.length} байт`,
 						);
@@ -1417,14 +1434,35 @@ export class BitrixProcessor extends WorkerHost {
 			// Шаг 4: Если сделка неактивная или нет вообще - создаем новую
 			if (isNewDeal) {
 				await job.log(`[BITRIX] Создание новой сделки в воронке ${funnelId}...`);
-				const dealFields = {
-					TITLE: UNLINKED_CALL_DEAL_TITLE,
-					CATEGORY_ID: funnelId,
-					STAGE_ID: DEFAULT_NEW_DEAL_STAGE,
-					CONTACT_ID: contactId,
-					ASSIGNED_BY_ID: bitrixUserId,
+
+				// Применяем маппинг полей Mango → Bitrix (если есть данные webhook)
+				let mappedFields: Record<string, any> = {};
+				if (webhookData && Object.keys(webhookData).length > 0) {
+					await job.log(`[МАППИНГ] Применение маппинга полей Mango → Bitrix...`);
+					mappedFields = this.applyMangoToBitrixMapping(
+						webhookData,
+						this.formatPhoneNumber.bind(this),
+					);
+					await job.log(
+						`[МАППИНГ] ✓ Замапплено полей: ${Object.keys(mappedFields).length}`,
+					);
+					await job.log(`[МАППИНГ] Поля: ${JSON.stringify(Object.keys(mappedFields))}`);
+				}
+
+				// Формируем поля сделки: маппинг + обязательные поля
+				const dealFields: any = {
+					...mappedFields, // Поля из маппинга (UTM, callId, и т.д.)
+					TITLE: UNLINKED_CALL_DEAL_TITLE, // Переопределяем название
+					CATEGORY_ID: funnelId, // Воронка 9 (переопределяем маппинг где CATEGORY_ID=1)
+					STAGE_ID: DEFAULT_NEW_DEAL_STAGE, // Новая сделка
+					CONTACT_ID: contactId, // Привязка к контакту
+					ASSIGNED_BY_ID: bitrixUserId, // Ответственный
 					COMMENTS: `Автоматически создана из звонка.\nТелефон: ${phoneNumber}\nCallID: ${callId}\nBitrix Call ID: ${bitrixCallId}`,
 				};
+
+				await job.log(
+					`[BITRIX] Поля сделки (с маппингом): ${JSON.stringify(Object.keys(dealFields))}`,
+				);
 
 				const createDealResult = await this.bitrixService.createDeal({
 					fields: dealFields,

@@ -18,7 +18,6 @@ import {
 	MANGO_TO_BITRIX_FIELD_MAPPING,
 	BitrixFieldType,
 	BitrixDealCategory,
-	ACTIVE_DEAL_STAGE_NAMES,
 	FALLBACK_ACTIVE_STAGE_IDS,
 	DEFAULT_NEW_DEAL_STAGE,
 	UNLINKED_CALL_DEAL_TITLE,
@@ -1219,14 +1218,15 @@ export class BitrixProcessor extends WorkerHost {
 				return;
 			}
 
+			// Выводим данные CallEntity в логи
+			await job.log(`[CALL_ENTITY] Данные звонка: ${JSON.stringify(callEntity)}`);
+
 			const phoneNumber = callEntity.phoneNumber;
 			if (!phoneNumber) {
 				await job.log(`[ОШИБКА] Отсутствует номер телефона в звонке`);
 				this.logger.warn(`No phone number in call entity: ${callId}`);
 				return;
 			}
-
-			await job.log(`[ТЕЛЕФОН] Номер телефона: ${phoneNumber}`);
 
 			// Проверяем что номер НЕ связан ни с ContactPerson, ни с Account
 			const isInDatabase = await this.isPhoneInDatabase(phoneNumber);
@@ -1382,34 +1382,11 @@ export class BitrixProcessor extends WorkerHost {
 			// Шаг 3: Если контакт существовал, ищем активную сделку в воронке
 			const funnelId = BitrixDealCategory.MAIN_SALES;
 
-			// Получаем все стадии воронки из Битрикса для определения активных
-			await job.log(`[BITRIX] Получение стадий воронки ${funnelId} из Bitrix24...`);
-			const allStages = await this.bitrixService.getDealStages(funnelId);
-
-			if (allStages.length > 0) {
-				await job.log(`[BITRIX] Найдено стадий: ${allStages.length}`);
-				await job.log(`[BITRIX] Список стадий:`);
-				allStages.forEach(stage => {
-					job.log(`  - ${stage.id}: ${stage.name} (sort: ${stage.sort})`);
-				});
-			} else {
-				await job.log(`[BITRIX] Стадии не найдены, используются fallback ID`);
-			}
-
-			// Определяем активные стадии по названиям из конфига
-			let activeStageIds = allStages
-				.filter(stage => ACTIVE_DEAL_STAGE_NAMES.includes(stage.name as any))
-				.map(stage => stage.id);
-
-			// Если не нашли стадии по названиям, используем fallback ID из конфига
-			if (activeStageIds.length === 0) {
-				await job.log(
-					`[BITRIX] ⚠ Не удалось найти стадии по названиям, используются fallback ID из конфига`,
-				);
-				activeStageIds = [...FALLBACK_ACTIVE_STAGE_IDS];
-			} else {
-				await job.log(`[BITRIX] ✓ Найдены активные стадии: ${activeStageIds.join(', ')}`);
-			}
+			// Используем стадии из конфига (уже настроены под ваш Битрикс)
+			const activeStageIds = [...FALLBACK_ACTIVE_STAGE_IDS];
+			await job.log(
+				`[BITRIX] Используются активные стадии из конфига: ${activeStageIds.join(', ')}`,
+			);
 
 			let dealId: string | null = null;
 			let isNewDeal = false;

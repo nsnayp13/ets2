@@ -1,20 +1,32 @@
 import { ChangeDetectionStrategy, Component, computed, input, Input, OnInit, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, JsonPipe } from '@angular/common';
 import { Tree } from 'primeng/tree';
 import type { TreeNode } from 'primeng/api';
 import { PrimeTemplate } from 'primeng/api';
 import { Accordion, AccordionPanel, AccordionHeader, AccordionContent } from "primeng/accordion";
+import { AccountOutput, CompanyOutput, ContractorOutput } from 'apps/common/back-gql/graphql';
 
-@Component({
+interface ClientTreeNode extends TreeNode {
+	children: TreeNode<AccountOutput | ContractorOutput>[]
+}
+
+export interface TreeCompanyPanel  extends TreeNode{
+	data: CompanyOutput;
+	children: ClientTreeNode[];
+}
+
+
+
+@Component({  
 	selector: 'lib-tree-admin',
-	imports: [CommonModule, Tree, PrimeTemplate, Accordion, AccordionPanel, AccordionHeader, AccordionContent],
+	imports: [CommonModule,  JsonPipe, Tree, PrimeTemplate, Accordion, AccordionPanel, AccordionHeader, AccordionContent],
 	templateUrl: './tree-admin.component.html',
 	styleUrl: './tree-admin.component.css',
   host: { class: 'text-xs' },
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TreeAdminComponent implements OnInit {
-  treeData = input<TreeNode[]>([]); // Используем CustomTreeNode из сервиса
+  treeData = input<TreeCompanyPanel[]>([]); // Используем CustomTreeNode из сервиса
 
   ngOnInit(): void {
     // Чтобы получить значение сигнала, нужно вызвать его как функцию

@@ -11,11 +11,26 @@ export const GET_COMPANY_BY_ID = gql`
 			hasAccountEnabledAccess
 			hasAccountEnabledApi
 			clients {
+				department {
+					title
+				}
+				responsible {
+					shortName
+				}
 				id
 				companyId
 				departmentId
 				addresses {
 					id
+				}
+				accounts {
+					id
+					email
+				}
+				contractors {
+					id
+					title
+					inn
 				}
 			}
 		}

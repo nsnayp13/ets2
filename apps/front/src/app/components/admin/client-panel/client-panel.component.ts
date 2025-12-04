@@ -6,6 +6,7 @@ import {
 	inject,
 	OnInit,
 	PLATFORM_ID,
+	Signal,
 	signal,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
@@ -15,25 +16,37 @@ import { TreeService } from '../../../shared/services/tree.service';
 import { TreeAdminComponent } from '@ui/components/tree-admin/tree-admin.component';
 import { CompanyStore } from './services/company.signal-store';
 import { CompanyService } from './services/company.service';
-import { ClientOutput, CompanyOutput } from '@common/back-gql/graphql';
+import {
+	AccountOutput,
+	ClientOutput,
+	CompanyOutput,
+	ContractorOutput,
+} from '@common/back-gql/graphql';
 import { TreeNode } from 'primeng/api';
+import { PrimeTemplate } from 'primeng/api';
 
-interface CustomFields {
-	reg: string;
-	contacts?: string;
-	address?: string;
-	contractors?: string;
-	notes?: string;
+interface ClientTreeNode extends TreeNode {
+	children: TreeNode<AccountOutput | ContractorOutput>[];
 }
 
-interface CustomTreeNode extends TreeNode {
-	label: string; // гарантируем что label всегда string
-	customFields?: CustomFields;
+export interface TreeCompanyPanel extends TreeNode {
+	data: CompanyOutput;
+	children: ClientTreeNode[];
 }
 
 @Component({
 	selector: 'ets-client-panel',
-	imports: [CommonModule, Splitter, Tabs, TabList, Tab, TabPanels, TabPanel, TreeAdminComponent],
+	imports: [
+		CommonModule,
+		Splitter,
+		Tabs,
+		TabList,
+		Tab,
+		TabPanels,
+		TabPanel,
+		TreeAdminComponent,
+		PrimeTemplate,
+	],
 	templateUrl: './client-panel.component.html',
 	styleUrl: './client-panel.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,7 +80,7 @@ export class ClientPanelComponent implements OnInit {
 		return Array.isArray(items) ? items.length > 0 : false;
 	});
 
-	readonly treeData = computed(() => {
+	readonly treeData: Signal<TreeCompanyPanel[]> = computed(() => {
 		// Получаем данные
 		const data = this.store.items();
 
@@ -86,33 +99,55 @@ export class ClientPanelComponent implements OnInit {
 		return companiesArray.map(company => ({
 			key: `company_${company.id}`,
 			label: company.name ?? '', // Это исправит ошибку
-			data: {
-				// ✅ Только нужные поля, не весь объект
-				name: 'Регистрация',
-			},
-			icon: 'pi pi-user',
-			// Кастомные поля для компании
-			customFields: {
-				reg: `РЕГ`, // Регистрационный номер
-			},
+			data: { ...company },
 			children: this.buildClientNodes(company.clients || []),
 			leaf: false, // ✅ Указываем, что узел имеет детей
+			type: 'company',
 		}));
 	});
 
-	private buildClientNodes(clients: ClientOutput[]): CustomTreeNode[] {
+	private buildContractorNodes(contractors: ContractorOutput[]): TreeNode<ContractorOutput>[] {
+		return contractors.map(contractor => ({
+			key: `client_${contractor.id}`,
+			data: { ...contractor },
+			label: contractor.title ?? '',
+			icon: 'pi pi-user',
+			leaf: true,
+			type: 'contractor',
+		}));
+	}
+
+	private buildAccountNodes(accounts: AccountOutput[]): TreeNode<AccountOutput>[] {
+		return accounts.map(account => ({
+			key: `client_${account.id}`,
+			data: { ...account },
+			label: account.email ?? '',
+			icon: 'pi pi-user',
+			leaf: true,
+			type: 'account',
+		}));
+	}
+
+	private buildClientNodes(clients: ClientOutput[]): ClientTreeNode[] {
 		return clients.map(client => ({
 			key: `client_${client.id}`,
-			data: {
-				id: client.id ?? '',
-			},
-			label: String(client.id),
+			data: { ...client },
+			label: `${client.department?.title}, ${client.responsible?.shortName}`,
 			icon: 'pi pi-user',
-			// Кастомные поля для клиента
-			customFields: {
-				reg: `КЛИЕНТ-${client.id}  ?? ''`,
-			},
-			leaf: true,
+			leaf: false,
+			type: 'client',
+			children: [
+				{
+					label: 'Регистрации',
+					children: this.buildAccountNodes(client.accounts || []),
+					type: 'level',
+				},
+				{
+					label: 'Контрагенты',
+					children: this.buildContractorNodes(client.contractors || []),
+					type: 'level',
+				},
+			],
 		}));
 	}
 

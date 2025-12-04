@@ -1285,13 +1285,21 @@ export class BitrixProcessor extends WorkerHost {
 			if (callEntity.linkRecord) {
 				await job.log(`[ЗАПИСЬ] Прикрепление записи звонка...`);
 				try {
-					// Загружаем файл записи
-					const recordPath = callEntity.linkRecord;
-					let fileBuffer: Buffer | null = null;
+					// Формируем полный путь к файлу записи (nas/ + linkRecord)
+					const recordPath = this.findCallRecordFile(callEntity.linkRecord);
+
+					if (!recordPath) {
+						await job.log(
+							`[ЗАПИСЬ] Не удалось сформировать путь к файлу: ${callEntity.linkRecord}`,
+						);
+						throw new Error('Invalid record path');
+					}
+
+					await job.log(`[ЗАПИСЬ] Полный путь к файлу: ${recordPath}`);
 
 					// Проверяем существует ли файл
 					if (fs.existsSync(recordPath)) {
-						fileBuffer = fs.readFileSync(recordPath);
+						const fileBuffer = fs.readFileSync(recordPath);
 						await job.log(
 							`[ЗАПИСЬ] Файл загружен: ${recordPath}, размер: ${fileBuffer.length} байт`,
 						);

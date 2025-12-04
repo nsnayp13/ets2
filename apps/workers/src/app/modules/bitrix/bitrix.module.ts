@@ -3,7 +3,20 @@ import { ServiceModule } from '@ets/service';
 import { BullModule } from '@nestjs/bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { BitrixProcessor } from './bitrix.processor';
+import { BitrixCallHandlerService } from './services/bitrix-call-handler.service';
+import { BitrixDealHandlerService } from './services/bitrix-deal-handler.service';
+import { BitrixUserSyncService } from './services/bitrix-user-sync.service';
+import { BitrixLeadHandlerService } from './services/bitrix-lead-handler.service';
+import { BitrixPhoneUtils } from './utils/bitrix-phone.utils';
+import { BitrixMappingUtils } from './utils/bitrix-mapping.utils';
+import { BitrixFileUtils } from './utils/bitrix-file.utils';
 
+/**
+ * Bitrix Module
+ *
+ * @description Модуль для интеграции с Bitrix24.
+ * Содержит процессор очереди и специализированные сервисы для различных операций.
+ */
 @Module({
 	imports: [
 		ServiceModule,
@@ -18,7 +31,27 @@ import { BitrixProcessor } from './bitrix.processor';
 			},
 		}),
 	],
-	providers: [BitrixProcessor],
-	exports: [BitrixProcessor],
+	providers: [
+		// Processor (routing layer)
+		BitrixProcessor,
+
+		// Business Logic Services
+		BitrixCallHandlerService,
+		BitrixDealHandlerService,
+		BitrixUserSyncService,
+		BitrixLeadHandlerService,
+
+		// Utilities
+		BitrixPhoneUtils,
+		BitrixMappingUtils,
+		BitrixFileUtils,
+	],
+	exports: [
+		BitrixProcessor,
+		BitrixCallHandlerService,
+		BitrixDealHandlerService,
+		BitrixUserSyncService,
+		BitrixLeadHandlerService,
+	],
 })
 export class BitrixModule {}

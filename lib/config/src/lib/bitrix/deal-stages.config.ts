@@ -21,13 +21,13 @@ export enum BitrixDealStageId {
 	/** Новая сделка */
 	NEW = 'C9:NEW',
 	/** Контакт */
-	CONTACT = 'C9:PREPAYMENT_INVOICE',
+	CONTACT = 'C9:PREPARATION',
 	/** Клиент */
-	CLIENT = 'C9:UC_LDQOGG',
+	CLIENT = 'C9:PREPAYMENT_INVOICE',
 	/** Принятие решения */
-	DECISION = 'C9:PREPARATION',
+	DECISION = 'C9:EXECUTING',
 	/** Ожидание оплаты */
-	AWAITING_PAYMENT = 'C9:UC_D3QW9F',
+	AWAITING_PAYMENT = 'C9:FINAL_INVOICE',
 }
 
 /**

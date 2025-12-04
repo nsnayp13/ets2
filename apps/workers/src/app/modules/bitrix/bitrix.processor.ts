@@ -57,7 +57,7 @@ export class BitrixProcessor extends WorkerHost {
 			case BITRIX_JOBS.CREATE_DEAL_FROM_CALLBACK_REQUEST:
 				return await this.createDealFromCallbackRequest(job);
 			case BITRIX_JOBS.PROCESS_UNLINKED_CALL:
-				return await this.processUnlinkedCall(job);
+				return await this.processUnlinkedCall(job.data.callId, job);
 			default:
 				this.logger.warn(`Unknown job name: ${job.name}`);
 				return null;
@@ -575,20 +575,15 @@ export class BitrixProcessor extends WorkerHost {
 				return;
 			}
 
-			// Номера нет в БД И есть CallEntity - вызываем processUnlinkedCall
+			// Номера нет в БД И есть CallEntity - делегируем обработку
 			if (callEntity) {
 				await job.log(
-					`[BITRIX] Номер не связан с ContactPerson/Account, используем processUnlinkedCall...`,
+					`[BITRIX] Номер не связан с ContactPerson/Account, делегируем обработку...`,
 				);
-				this.logger.log(
-					`Phone ${phone} not in database, delegating to processUnlinkedCall`,
-				);
+				this.logger.log(`Phone ${phone} not in database, processing as unlinked call`);
 
-				// Делегируем обработку в processUnlinkedCall
-				await this.processUnlinkedCall({
-					...job,
-					data: { callId: callEntity.id },
-				} as Job);
+				// Вызываем метод обработки несвязанного звонка
+				await this.processUnlinkedCall(callEntity.id, job);
 
 				return;
 			}
@@ -1199,11 +1194,12 @@ export class BitrixProcessor extends WorkerHost {
 	/**
 	 * Обрабатывает звонок, не связанный ни с каким ContactPerson и ни с каким Account
 	 * Создает звонок в Битрикс, ищет/создает контакт, ищет/создает сделку
+	 *
+	 * @param callId - ID звонка для обработки
+	 * @param job - Job объект для логирования
 	 */
 	@CreateRequestContext()
-	private async processUnlinkedCall(job: Job): Promise<void> {
-		const { callId } = job.data as { callId: string };
-
+	private async processUnlinkedCall(callId: string, job: Job): Promise<void> {
 		try {
 			await job.log(`[НАЧАЛО] Обработка звонка без связей: callId=${callId}`);
 			this.logger.log(`Processing unlinked call: ${callId}`);

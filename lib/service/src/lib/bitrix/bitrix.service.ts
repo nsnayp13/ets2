@@ -226,7 +226,8 @@ export class BitrixService {
 			this.logger.log(
 				`Call activity added successfully via telephony.externalcall API to ${entityType} ${entityId}, callId: ${callId}`,
 			);
-			return { result: Number(String(callId).replace(/\D/g, '')) || 0 };
+			// Возвращаем оригинальный CALL_ID как строку для сохранения в bitrixId
+			return { result: callId };
 		} catch (error) {
 			this.logger.error(
 				`Ошибка добавления активности звонка через telephony.externalcall для ${entityType} ${entityId}:`,

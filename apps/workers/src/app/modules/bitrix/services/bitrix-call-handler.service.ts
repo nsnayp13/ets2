@@ -481,7 +481,7 @@ export class BitrixCallHandlerService {
 
 			const fileBuffer = fs.readFileSync(filePath);
 
-			await this.bitrixService.addCallActivity(
+			const result = await this.bitrixService.addCallActivity(
 				'contact',
 				contactId,
 				'Звонок',
@@ -492,6 +492,20 @@ export class BitrixCallHandlerService {
 				assignedById,
 				callEntity.incoming,
 			);
+
+			// Сохраняем bitrixId если его еще нет
+			// addCallActivity создает новый звонок и возвращает его CALL_ID
+			if (result?.result && !callEntity.bitrixId) {
+				callEntity.bitrixId = String(result.result);
+				await this.em.persistAndFlush(callEntity);
+				this.logger.log(
+					`[UPLOAD_CALL_RECORD] bitrixId сохранен в CallEntity: ${callEntity.bitrixId}`,
+				);
+			} else if (callEntity.bitrixId) {
+				this.logger.log(
+					`[UPLOAD_CALL_RECORD] bitrixId уже существует: ${callEntity.bitrixId}`,
+				);
+			}
 
 			this.logger.log(`[UPLOAD_CALL_RECORD] Successfully uploaded to Bitrix`);
 		} catch (error) {

@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
-import { AsyncPipe, NgIf } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { Apollo, gql } from 'apollo-angular';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
 import { ProductPriceFormComponent } from '../../../shared/components/product-price-form/product-price-form.component';
@@ -21,10 +21,10 @@ import { TooltipModule } from 'primeng/tooltip';
 import { RippleModule } from 'primeng/ripple';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { FormsModule } from '@angular/forms';
-import { DxDataGridExtendedComponent } from '../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
-import { GET_PRICELISTS } from '../../../shared/components/product-price-form/graphql/pricelist.graphql';
+import { DxDataGridGqlComponent } from '../../../shared/components/dx-datagrid-gql/dx-data-grid-gql.component';
 import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
+import { PriceListOutput } from '@common/back-gql/graphql';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -38,53 +38,10 @@ const UPDATE_PRICELIST_STATUS = gql`
 	}
 `;
 
-// Интерфейс для данных прайс-листов
-interface PriceListData {
-	id: number;
-	name: string;
-	status: string;
-	priceCode1c: string;
-	updateDays: number;
-	deliveryDays: number;
-	partnerId: number;
-	partner: {
-		id: number;
-		title: string;
-	};
-	department: {
-		id: number;
-		title: string;
-	};
-	lastUpload: {
-		filename: string;
-		dateCreate: string;
-		status: string;
-		user: {
-			shortName: string;
-		};
-		id: number;
-	} | null;
-	currencyId: string;
-	coef: number;
-	trusted: boolean;
-	type: number;
-	deliveryProb: number;
-	deliveryProbId: number;
-	minSum: string;
-	multiplicitySaleTemplateId: number;
-	autoLoadingFormulas: string[];
-	autoLoadingEmail: string;
-	autoLoadingEnabled: boolean;
-	onecId: string;
-	offerCount: number;
-	orderSum: number;
-}
-
 @Component({
 	selector: 'ets-pricelist-layout',
 	imports: [
 		AsyncPipe,
-		NgIf,
 		TableModule,
 		ButtonModule,
 		InputTextModule,
@@ -92,7 +49,7 @@ interface PriceListData {
 		RippleModule,
 		ToggleSwitchModule,
 		FormsModule,
-		DxDataGridExtendedComponent,
+		DxDataGridGqlComponent,
 		Splitter,
 		Tab,
 		Tabs,
@@ -108,13 +65,14 @@ interface PriceListData {
 export class PricelistLayoutComponent implements OnInit {
 	@ViewChild('idTpl', { static: true }) idTpl!: TemplateRef<Any>;
 	@ViewChild('statusTpl', { static: true }) statusTpl!: TemplateRef<Any>;
+	@ViewChild('dataGrid') dataGrid!: DxDataGridGqlComponent;
 
 	// Данные прайс-листов
-	public pricelistData$ = new BehaviorSubject<PriceListData[]>([]);
+	public pricelistData$ = new BehaviorSubject<PriceListOutput[]>([]);
 	public loading = new BehaviorSubject<boolean>(false);
 
-	// Для поиска
-	public globalFilterValue = '';
+	// Колонки таблицы прайс-листов
+	public columns: Any[] = [];
 
 	// Флаг для предотвращения множественных обновлений
 	private updatingStatuses = new Set<number>();
@@ -138,6 +96,27 @@ export class PricelistLayoutComponent implements OnInit {
 		);
 	}
 
+	/**
+	 * Открывает форму для создания нового прайс-листа
+	 */
+	createNewPricelist() {
+		this.popupDynamicLayoutService.addPopup(
+			ProductPriceFormComponent,
+			{
+				hideOnOutsideClick: false,
+				resizeEnabled: true,
+				shading: false,
+				width: '900px',
+				height: '800px',
+			},
+			{ id: 0 },
+			() => {
+				// Обновляем таблицу после закрытия формы
+				this.refreshTable();
+			},
+		);
+	}
+
 	openProductPopup(productId: number) {
 		this.popupDynamicLayoutService.addPopup(
 			ProductPriceFormComponent,
@@ -153,28 +132,159 @@ export class PricelistLayoutComponent implements OnInit {
 	}
 
 	ngOnInit() {
-		this.loadPricelistData();
+		this.initColumns();
 	}
 
-	// Загрузка данных прайс-листов
-	private loadPricelistData(): Promise<void> {
-		this.loading.next(true);
-
-		return this.apollo
-			.query<{ pricelists: PriceListData[] }>({
-				query: GET_PRICELISTS,
-				fetchPolicy: 'network-only', // Всегда загружаем свежие данные
-			})
-			.toPromise()
-			.then(result => {
-				const data = result?.data?.pricelists || [];
-				this.pricelistData$.next(data);
-				this.loading.next(false);
-				this.cdr.markForCheck();
-			})
-			.catch(_error => {
-				this.loading.next(false);
-			});
+	/**
+	 * Инициализация колонок таблицы прайс-листов
+	 */
+	private initColumns(): void {
+		this.columns = [
+			{
+				caption: 'ID',
+				dataType: 'number',
+				dataField: 'id',
+				cellTpl: this.idTpl,
+				sortOrder: 'desc',
+				visible: true,
+			},
+			{
+				caption: 'Название',
+				dataType: 'string',
+				dataField: 'name',
+				visible: true,
+			},
+			{
+				caption: 'Дата создания',
+				dataType: 'datetime',
+				dataField: 'dateCreate',
+				visible: true,
+			},
+			{
+				caption: 'Статус',
+				dataType: 'string',
+				dataField: 'status',
+				cellTpl: this.statusTpl,
+				visible: true,
+			},
+			{
+				caption: 'Валюта',
+				dataType: 'string',
+				dataField: 'currencyId',
+				visible: true,
+			},
+			{
+				caption: 'Дней доставки',
+				dataType: 'number',
+				dataField: 'deliveryDays',
+				visible: true,
+			},
+			{
+				caption: 'Коэффициент',
+				dataType: 'number',
+				dataField: 'coef',
+				format: '#,##0.00',
+				visible: true,
+			},
+			{
+				caption: 'Код 1С',
+				dataType: 'string',
+				dataField: 'priceCode1c',
+				visible: true,
+			},
+			{
+				caption: 'Дней обновления',
+				dataType: 'number',
+				dataField: 'updateDays',
+				visible: true,
+			},
+			{
+				caption: 'Доверенный',
+				dataType: 'boolean',
+				dataField: 'trusted',
+				visible: true,
+			},
+			{
+				caption: 'Вероятность доставки',
+				dataType: 'number',
+				dataField: 'deliveryProb',
+				visible: true,
+			},
+			{
+				caption: 'ID вероятности доставки',
+				dataType: 'number',
+				dataField: 'deliveryProbId',
+				visible: true,
+			},
+			{
+				caption: 'Минимальная сумма',
+				dataType: 'string',
+				dataField: 'minSum',
+				visible: true,
+			},
+			{
+				caption: 'Формулы автозагрузки',
+				dataType: 'string',
+				dataField: 'autoLoadingFormulas',
+				visible: true,
+			},
+			{
+				caption: 'Email автозагрузки',
+				dataType: 'string',
+				dataField: 'autoLoadingEmail',
+				visible: true,
+			},
+			{
+				caption: 'Автозагрузка включена',
+				dataType: 'boolean',
+				dataField: 'autoLoadingEnabled',
+				visible: true,
+			},
+			{
+				caption: 'ID 1С',
+				dataType: 'string',
+				dataField: 'onecId',
+				visible: true,
+			},
+			{
+				caption: 'Отдел',
+				dataType: 'string',
+				dataField: 'department.title',
+				visible: true,
+			},
+			{
+				caption: 'Тип прайслиста',
+				dataType: 'string',
+				dataField: 'type.name',
+				visible: true,
+			},
+			{
+				caption: 'Дата последней загрузки',
+				dataType: 'datetime',
+				dataField: 'lastUpload.dateCreate',
+				visible: false,
+			},
+			{
+				caption: 'Статус загрузки',
+				dataType: 'string',
+				dataField: 'lastUpload.status',
+				visible: false,
+			},
+			{
+				caption: 'Количество предложений',
+				dataType: 'number',
+				dataField: 'offersCount',
+				format: '#,###',
+				visible: false,
+			},
+			{
+				caption: 'Сумма заказов',
+				dataType: 'number',
+				dataField: 'orderSum',
+				format: 'currency',
+				visible: false,
+			},
+		];
 	}
 
 	// Проверка - обновляется ли статус прайс-листа
@@ -217,15 +327,25 @@ export class PricelistLayoutComponent implements OnInit {
 				.toPromise();
 
 			// Перезагружаем данные ПОСЛЕ успешного обновления
-			await this.loadPricelistData();
+			this.refreshTable();
 			// eslint-disable-next-line unused-imports/no-unused-vars
 		} catch (_error) {
 			// console.error('Ошибка обновления статуса:', error);
 			// При ошибке тоже перезагружаем, чтобы вернуть правильное состояние
-			await this.loadPricelistData();
+			this.refreshTable();
 		} finally {
 			// Снимаем блокировку
 			this.updatingStatuses.delete(pricelistId);
+		}
+	}
+
+	/**
+	 * Обновляет данные таблицы после сохранения формы
+	 */
+	private refreshTable(): void {
+		if (this.dataGrid) {
+			// Вызываем метод refresh компонента для перезагрузки данных через GraphQL
+			this.dataGrid.refresh();
 		}
 	}
 
@@ -246,19 +366,6 @@ export class PricelistLayoutComponent implements OnInit {
 	//
 	// 	componentRef.changeDetectorRef.detectChanges();
 	// }
-
-	// Методы для работы с PrimeNG таблицей
-	onGlobalFilter(event: Event): void {
-		const target = event.target as HTMLInputElement;
-		this.globalFilterValue = target.value;
-		//console.log('Global filter value:', this.globalFilterValue);
-
-		// Применяем фильтр к полю name
-		//this.table.filter(this.globalFilterValue, 'name', 'contains');
-		//this.table.filter(this.globalFilterValue, 'id', 'contains');
-
-		// Также применяем фильтр к полю id (если это число)
-	}
 
 	getStatusClass(status: string): string {
 		const upperStatus = status?.toUpperCase();
@@ -287,7 +394,7 @@ export class PricelistLayoutComponent implements OnInit {
 	}
 
 	// Методы для footer summary
-	getTotalIds(data: PriceListData[]): string {
+	getTotalIds(data: PriceListOutput[]): string {
 		if (!data || data.length === 0) return '0';
 
 		const ids = data.map(item => item.id).sort((a, b) => a - b);
@@ -312,33 +419,16 @@ export class PricelistLayoutComponent implements OnInit {
 		});
 	}
 
+	/**
+	 * Обработчик события dgInstance от ets-dx-data-grid-gql
+	 * Настраивает дополнительные опции таблицы (summary, selection)
+	 */
 	dgInstance(event: Any) {
-		// Дефолтные настройки уже применены в DxDatagridComponent
-		// Здесь добавляем только специфичные для этого компонента настройки
 		setTimeout(() => {
-			// event.detail.component.option('toolbar', {
-			// 	items: [
-			// 		{
-			// 			location: 'after',
-			// 			widget: 'dxButton',
-			// 			name: 'test',
-			// 			options: {
-			// 				name: 'test',
-			// 				text: 'Новая кнопка',
-			// 				onClick: function () {
-			// 					// Действие при нажатии
-			// 				},
-			// 			},
-			// 		},
-			// 		'columnChooserButton',
-			// 		'searchPanel',
-			// 		'groupPanel',
-			// 		'exportButton',
-			// 	],
-			// });
-			// event.detail.component.repaint();
+			const dxInstance = event.detail.component;
 
-			event.detail.component.option({
+			// Настраиваем дополнительные опции таблицы
+			dxInstance.option({
 				summary: {
 					totalItems: [
 						{
@@ -349,199 +439,24 @@ export class PricelistLayoutComponent implements OnInit {
 						},
 					],
 				},
-				columns: [
-					{
-						caption: 'id',
-						dataType: 'number',
-						dataField: 'id',
-						cellTpl: this.idTpl,
-					},
-					{
-						caption: 'name',
-						dataType: 'string',
-						dataField: 'name',
-					},
-					{
-						caption: 'partner',
-						dataType: 'string',
-						dataField: 'partner.title',
-					},
-					{
-						caption: 'department',
-						dataType: 'string',
-						dataField: 'department.title',
-					},
-					{
-						caption: 'lastUpload.dateCreate',
-						dataType: 'datetime',
-						dataField: 'lastUpload.dateCreate',
-					},
-					{
-						caption: 'lastUpload.status',
-						dataType: 'string',
-						dataField: 'lastUpload.status',
-					},
-					{
-						caption: 'offersCount',
-						dataType: 'number',
-						dataField: 'offersCount',
-						format: '#,###',
-					},
-					{
-						caption: 'orderSum',
-						dataType: 'number',
-						dataField: 'orderSum',
-						format: 'currency',
-					},
-					{
-						caption: 'status',
-						dataType: 'string',
-						dataField: 'status',
-						cellTpl: this.statusTpl,
-					},
-				],
-				dataSource: this.pricelistData$.value,
-
-				onCellPrepared: (cell: Any) => {
-					//console.log(cell);
-					if (cell.rowType === 'data' && cell.column?.cellTpl) {
-						if (cell.column?.cellTpl) {
-							const container = cell.cellElement;
-							container.innerHTML = '';
-
-							// Создаём embedded view из нужного template
-							const viewRef = cell.column?.cellTpl.createEmbeddedView({
-								$implicit: cell.data, // данные передаём как let-data
-							});
-
-							// Присоединяем к change detection
-							this.app.attachView(viewRef);
-
-							// Вставляем DOM элементы в контейнер
-							viewRef.rootNodes.forEach((node: Any) => {
-								container.appendChild(node);
-							});
-						}
-					}
-
-					//console.log(cell);
+				sorting: {
+					mode: 'multiple',
 				},
 			});
-
-			this.pricelistData$.subscribe(data => {
-				event.detail.component.option('dataSource', data);
-			});
 		}, 0);
+	}
 
-		// onCellPrepared: (cell: any) => {
-		//   if (cell.rowType === 'group') {
-		//     let filterData = {};
-		//     cell.dataGroup = this.findItemsInGroup(cell.data, this.keyExpr);
-		//
-		//     if (cell?.summaryItems && cell.summaryItems.length > 0) {
-		//       const foundSummaryGroup = this.summaryGroup.find(
-		//         (group) =>
-		//           group.column ===
-		//           (cell.summaryItems[0]?.column ?? cell.summaryItems[0]?.name)
-		//       );
-		//
-		//       if (foundSummaryGroup) {
-		//         const foundTemplateIndex = this.cellTemplate
-		//           .toArray()
-		//           .findIndex((t) => t.name === cell.column.name);
-		//         const foundTemplate =
-		//           this.cellTemplate2.toArray()[foundTemplateIndex];
-		//
-		//         const keys = cell.key;
-		//         const columns = this.table.instance.getVisibleColumns();
-		//         const groupColumns = columns.filter(
-		//           (column) => column.groupIndex >= 0
-		//         );
-		//         let filter = [];
-		//         groupColumns.forEach((gc) => {
-		//           typeof keys[gc.groupIndex] !== 'undefined' &&
-		//           filter.push({
-		//             dataField: gc.dataField,
-		//             key: gc.lookup
-		//               ? (gc.lookup as any).items.find(
-		//                 (i) =>
-		//                   i[(gc.lookup as any).displayExpr] ===
-		//                   keys[gc.groupIndex]
-		//               )[gc.lookup.valueExpr]
-		//               : keys[gc.groupIndex],
-		//           });
-		//         });
-		//         const notAllowGroup = filter.filter(
-		//           (f) => !foundSummaryGroup.dataFields.includes(f.dataField)
-		//         );
-		//
-		//         if (notAllowGroup.length == 0) {
-		//           let filterGroupByField = null;
-		//           if (foundSummaryGroup.filterField) {
-		//             filterGroupByField = this.findItemsInGroup(
-		//               cell.data,
-		//               foundSummaryGroup.filterField as string
-		//             );
-		//           }
-		//
-		//           if (
-		//             (this.filterValue && filterGroupByField) ||
-		//             !this.filterValue
-		//           ) {
-		//             const filterValue = filter.map((f) => [
-		//               f.dataField,
-		//               '=',
-		//               f.key,
-		//             ]);
-		//
-		//             filter.map((i) => (filterData[i.dataField] = i.key));
-		//             const element = cell.cellElement.children[0] as Element;
-		//             const displayValue = element.textContent;
-		//             let factory = this.resolver.resolveComponentFactory(
-		//               SummaryGroupTemplateComponent
-		//             );
-		//             const ref = factory.create(this.injector, [], element);
-		//
-		//             ref.instance.data = {
-		//               ...cell,
-		//               ...{
-		//                 displayValue,
-		//                 filterValue,
-		//                 filterData,
-		//                 filterGroupByField,
-		//                 data: fiFui-dx-datagridlterGroupByField,
-		//               },
-		//             };
-		//             cell.row.filterData = filterData;
-		//             cell.row.filterGroupByField = filterGroupByField;
-		//             ref.instance.template = foundTemplate;
-		//             this.app.attachView(ref.hostView);
-		//           }
-		//         }
-		//       }
-		//     }
-		//   } else if (cell.rowType === 'totalFooter') {
-		//     // console.log(cell)
-		//     if (this.summaryFooter.includes(cell.column.name)) {
-		//       const foundTemplateIndex = this.cellTemplate
-		//         .toArray()
-		//         .findIndex((t) => t.name === cell.column.name + '_footer');
-		//       const foundTemplate =
-		//         this.cellTemplate2.toArray()[foundTemplateIndex];
-		//       //const filterValue = filter.map((f) => [f.dataField, '=', f.key]);
-		//
-		//       // console.log(cell);
-		//       const element = cell.cellElement.children[0] as Element;
-		//       const displayValue = element.textContent;
-		//       let factory = this.resolver.resolveComponentFactory(
-		//         SummaryGroupTemplateComponent
-		//       );
-		//       const ref = factory.create(this.injector, [], element);
-		//       ref.instance.data = { displayValue };
-		//       ref.instance.template = foundTemplate;
-		//       this.app.attachView(ref.hostView);
-		//     }
-		//   }
-		// },
+	/**
+	 * Обработчик данных от ets-dx-data-grid-gql
+	 */
+	onDataChange(data: PriceListOutput[]): void {
+		this.pricelistData$.next(data);
+	}
+
+	/**
+	 * Обработчик состояния загрузки от ets-dx-data-grid-gql
+	 */
+	onLoadingChange(loading: boolean): void {
+		this.loading.next(loading);
 	}
 }

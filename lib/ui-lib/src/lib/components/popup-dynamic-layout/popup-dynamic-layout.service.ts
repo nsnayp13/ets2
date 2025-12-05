@@ -67,6 +67,9 @@ export class PopupDynamicLayoutService {
 		popupRef.instance.viewInitialized.subscribe(() => {
 			setTimeout(() => {
 				popupRef.instance.dxPopupInstance.option('onHidden', () => {
+					if (callback) {
+						callback();
+					}
 					this.removePopup(order);
 				});
 

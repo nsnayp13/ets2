@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { Observable, map } from 'rxjs';
 import {
@@ -20,7 +20,7 @@ import {
 	providedIn: 'root',
 })
 export class PricelistBackendService {
-	constructor(private apollo: Apollo) {}
+	private apollo = inject(Apollo);
 
 	/**
 	 * Получение одного прайс-листа по ID
@@ -144,20 +144,27 @@ export class PricelistBackendService {
 	 * Преобразование данных формы в PricelistCreateInput
 	 */
 	private transformFormToCreateDto(form: ProductPriceFormData): PricelistCreateInput {
+		// Вспомогательная функция для преобразования в число
+		const toInt = (value: number | string | null | undefined): number | undefined => {
+			if (value === null || value === undefined) return undefined;
+			const num = typeof value === 'string' ? parseInt(value, 10) : value;
+			return isNaN(num) ? undefined : num;
+		};
+
 		return {
 			name: form.name,
-			departmentId: form.department_id || 0,
+			departmentId: toInt(form.department_id) || 0,
 			priceCode1c: form.price_code1c || undefined,
 			status: form.status,
-			updateDays: form.update_days || undefined,
-			deliveryDays: form.delivery_days,
-			multiplicitySaleTemplateId: form.multiplicity_sale_template_id || 0,
+			updateDays: toInt(form.update_days),
+			deliveryDays: toInt(form.delivery_days) || 0,
+			multiplicitySaleTemplateId: toInt(form.multiplicity_sale_template_id) || 0,
 			currencyId: form.currency_id || 'RUB',
-			typeId: form.type_id, // Передаем как есть (number), соответствует типу в DTO
-			coef: form.coef,
+			typeId: toInt(form.type_id) || 0,
+			coef: typeof form.coef === 'string' ? parseFloat(form.coef) : form.coef,
 			trusted: form.trusted || undefined,
-			deliveryProb: form.delivery_prob || undefined,
-			deliveryProbId: form.delivery_prob_id || undefined,
+			deliveryProb: toInt(form.delivery_prob),
+			deliveryProbId: toInt(form.delivery_prob_id),
 			minSum: form.min_sum || undefined,
 			autoLoadingFormulas: form.auto_loading_formulas || undefined,
 			autoLoadingEmail: form.auto_loading_email || undefined,
@@ -171,21 +178,28 @@ export class PricelistBackendService {
 	 * Преобразование данных формы в PriceListUpdateInput
 	 */
 	private transformFormToUpdateDto(form: ProductPriceFormData): PriceListUpdateInput {
+		// Вспомогательная функция для преобразования в число
+		const toInt = (value: number | string | null | undefined): number | undefined => {
+			if (value === null || value === undefined) return undefined;
+			const num = typeof value === 'string' ? parseInt(value, 10) : value;
+			return isNaN(num) ? undefined : num;
+		};
+
 		return {
-			id: form.id || 0,
+			id: toInt(form.id) || 0,
 			name: form.name,
-			departmentId: form.department_id || undefined,
+			departmentId: toInt(form.department_id),
 			priceCode1c: form.price_code1c || undefined,
 			status: form.status,
-			updateDays: form.update_days || undefined,
-			deliveryDays: form.delivery_days,
-			multiplicitySaleTemplateId: form.multiplicity_sale_template_id || undefined,
+			updateDays: toInt(form.update_days),
+			deliveryDays: toInt(form.delivery_days),
+			multiplicitySaleTemplateId: toInt(form.multiplicity_sale_template_id),
 			currencyId: form.currency_id || undefined,
-			typeId: form.type_id, // Передаем как есть (number), соответствует типу в DTO
-			coef: form.coef,
+			typeId: toInt(form.type_id),
+			coef: typeof form.coef === 'string' ? parseFloat(form.coef) : form.coef,
 			trusted: form.trusted || undefined,
-			deliveryProb: form.delivery_prob || undefined,
-			deliveryProbId: form.delivery_prob_id || undefined,
+			deliveryProb: toInt(form.delivery_prob),
+			deliveryProbId: toInt(form.delivery_prob_id),
 			minSum: form.min_sum || undefined,
 			autoLoadingFormulas: form.auto_loading_formulas || undefined,
 			autoLoadingEmail: form.auto_loading_email || undefined,

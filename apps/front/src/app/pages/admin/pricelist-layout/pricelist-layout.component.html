@@ -37,13 +37,28 @@
 		class="mb-8"
 	>
 		<ng-template #panel>
-			<div *ngIf="pricelistData$ | async as pricelistData" class="h-full w-full flex">
-				<ets-dx-data-grid-extended
-					[tableName]="'pricelist-table-2'"
+			<div class="h-full w-full flex flex-col">
+				<div class="flex justify-end mb-2">
+					<p-button
+						label="Создать новый прайслист"
+						icon="pi pi-plus"
+						(click)="createNewPricelist()"
+						[style]="{ marginBottom: '8px' }"
+					></p-button>
+				</div>
+				<ets-dx-data-grid-gql
+					#dataGrid
+					[columns]="columns"
+					[gqlQuery]="'GetPricelists'"
+					[gqlName]="'pricelists'"
+					[tableName]="'pricelist-table'"
 					[showCalendar]="false"
 					[showStateManager]="true"
+					[loading]="(loading | async) ?? false"
 					(dgInstance)="dgInstance($event)"
-				></ets-dx-data-grid-extended>
+					(data$)="onDataChange($event)"
+					(loading$)="onLoadingChange($event)"
+				></ets-dx-data-grid-gql>
 			</div>
 		</ng-template>
 
@@ -76,16 +91,6 @@
 					</p-tabpanel>
 					<p-tabpanel value="1">
 						2
-						<ng-template #content>
-							<div class="h-full w-full flex">
-								<ets-dx-data-grid-extended
-									[tableName]="'pricelist-table-tab2'"
-									[showCalendar]="false"
-									[showStateManager]="true"
-									(dgInstance)="dgInstance($event)"
-								></ets-dx-data-grid-extended>
-							</div>
-						</ng-template>
 					</p-tabpanel>
 					<p-tabpanel value="2">
 						<ng-template #content>

@@ -401,6 +401,7 @@ type CallOutput {
   id: ID!
   incoming: Boolean
   linkRecord: String
+  mango: String
   name: String
   phoneNumber: String
   transcribe: String

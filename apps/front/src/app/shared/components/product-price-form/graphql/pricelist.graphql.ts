@@ -71,7 +71,7 @@ export const GET_PRICELISTS = gql`
 
 // Мутация для создания прайс-листа
 export const CREATE_PRICELIST = gql`
-	mutation CreatePricelist($input: CreatePricelistDto!) {
+	mutation CreatePricelist($input: PricelistCreateInput!) {
 		createPricelist(input: $input) {
 			id
 			name
@@ -98,7 +98,7 @@ export const CREATE_PRICELIST = gql`
 
 // Мутация для обновления прайс-листа
 export const UPDATE_PRICELIST = gql`
-	mutation UpdatePricelist($input: UpdatePricelistDto!) {
+	mutation UpdatePricelist($input: PriceListUpdateInput!) {
 		updatePricelist(input: $input) {
 			id
 			name

@@ -23,13 +23,59 @@ export class PricelistOdataService {
 	) {}
 
 	/**
-	 * Создает прайс-лист в 1С
+	 * Создает прайс-лист в Альфа
 	 */
 	async createPricelist(priceList: PriceListEntity, department: DepartmentEntity): Promise<any> {
 		const odataData = this.createOdataData(priceList, department);
 		return this.alfa
 			.getRepository(ODATA_REPO_ALFA.Catalog_ПрайсЛистыКонтрагентов)
 			.create(odataData);
+	}
+
+	/**
+	 * Создает прайс-лист в КА с Ref_Key из Альфа
+	 */
+	async createPricelistInKA(
+		priceList: PriceListEntity,
+		department: DepartmentEntity,
+		refKey: string,
+	): Promise<any> {
+		const kaData = this.createKAData(priceList, department, refKey);
+		return this.ka.getRepository<Catalog_ВидыЦен>(ODATA_REPO_KA.Catalog_ВидыЦен).create(kaData);
+	}
+
+	/**
+	 * Формирует данные для создания в КА
+	 */
+	private createKAData(
+		priceList: PriceListEntity,
+		department: DepartmentEntity,
+		refKey: string,
+	): Partial<Catalog_ВидыЦен> {
+		this.logger.log('Создание данных для КА:');
+		this.logger.log('priceList:', {
+			id: priceList.id,
+			name: priceList.name,
+		});
+		this.logger.log('refKey:', refKey);
+
+		// Получаем warehouse для department если нужно
+		const warehouseKey =
+			department.warehouse?.idref1c || '00000000-0000-0000-0000-000000000000';
+
+		return {
+			DeletionMark: false,
+			Description: priceList.id.toString(),
+			Идентификатор: priceList.id.toString(),
+			ЕТС_НазваниеССайта: priceList.name,
+			ЕТС_Склад_Key: warehouseKey,
+			ВалютаЦены_Key: '8a5394a1-8486-11e1-8169-002522796989', // RUB
+			ИспользоватьПриОптовойПродаже: true,
+			ЦенаВключаетНДС: false,
+			// Используем Ref_Key из Альфа как идентификатор для связи
+			// Примечание: OData не позволяет напрямую задать Ref_Key при создании,
+			// поэтому после создания нужно будет обновить через patch с refKey из Альфа
+		};
 	}
 
 	/** Обновляем данные по прайсам в обоих 1С, только название, подразделение */

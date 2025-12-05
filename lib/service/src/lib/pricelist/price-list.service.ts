@@ -79,21 +79,61 @@ export class PriceListService {
 		// Отправляем данные в 1С через OData только в production окружении
 		if (this.coreConfig.env === Environments.PRODUCTION) {
 			try {
-				// Отправляем данные в 1С через OData
-				const result = await this.sendTo1C(priceList, department);
+				// 1. Создаем в Альфа
+				const alfaResult = await this.sendTo1C(priceList, department);
 
-				// Проверяем результат от 1С
-				if (!result || result.error) {
-					throw new Error(`1С вернула ошибку: ${result?.error || 'Неизвестная ошибка'}`);
+				// Проверяем результат от Альфа
+				if (!alfaResult || alfaResult.error) {
+					throw new Error(
+						`Альфа вернула ошибку: ${alfaResult?.error || 'Неизвестная ошибка'}`,
+					);
 				}
 
-				// Обновляем price_code_1c из ответа 1С
-				if (result.Code) {
-					priceList.priceCode1c = result.Code;
-					await this.em.persistAndFlush(priceList);
+				// Получаем Ref_Key из ответа Альфа
+				const refKey = alfaResult.Ref_Key;
+				if (!refKey) {
+					throw new Error('Альфа не вернула Ref_Key');
 				}
 
-				console.log('Прайс-лист успешно создан в 1С:', result);
+				// Сохраняем Ref_Key в onecId
+				priceList.onecId = refKey;
+
+				// Обновляем price_code_1c из ответа Альфа
+				if (alfaResult.Code) {
+					priceList.priceCode1c = alfaResult.Code;
+				}
+
+				// Сохраняем изменения в БД
+				await this.em.persistAndFlush(priceList);
+
+				// 2. Создаем в КА
+				try {
+					await this.em.populate(priceList, ['department.warehouse']);
+					const warehouse = priceList.department.warehouse;
+
+					const kaResult = await this.pricelistOdataService.createPricelistInKA(
+						priceList,
+						department,
+						refKey,
+					);
+
+					// После создания в КА обновляем через patch с Ref_Key из Альфа
+					// чтобы связать записи в обеих системах (используем refKey из Альфа)
+					if (warehouse) {
+						// Используем refKey из Альфа для обновления в КА
+						// patchPriceList1c использует priceList.onecId, который уже установлен
+						await this.pricelistOdataService.patchPriceList1c(priceList, warehouse);
+					}
+
+					console.log('Прайс-лист успешно создан в КА:', kaResult);
+				} catch (kaError) {
+					// Если не удалось создать в КА, логируем ошибку, но не удаляем из БД
+					// т.к. запись в Альфа уже создана
+					console.error('Ошибка при создании прайс-листа в КА:', kaError);
+					// Можно добавить флаг или поле для отслеживания статуса синхронизации
+				}
+
+				console.log('Прайс-лист успешно создан в Альфа:', alfaResult);
 			} catch (error) {
 				// Если не удалось отправить в 1С или 1С вернула ошибку, удаляем прайс-лист из БД
 				console.error('Ошибка при отправке данных в 1С, удаляю прайс-лист из БД:', error);

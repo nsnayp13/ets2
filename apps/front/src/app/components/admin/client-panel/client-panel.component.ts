@@ -13,20 +13,21 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { TreeService } from '../../../shared/services/tree.service';
-import { TreeAdminComponent } from '@ui/components/tree-admin/tree-admin.component';
+import { TreeAdminComponent } from '../tree-company/tree-company.component';
 import { CompanyStore } from './services/company.signal-store';
 import { CompanyService } from './services/company.service';
 import {
 	AccountOutput,
+	AddressOutput,
 	ClientOutput,
 	CompanyOutput,
+	ContactOutput,
 	ContractorOutput,
 } from '@common/back-gql/graphql';
 import { TreeNode } from 'primeng/api';
-import { PrimeTemplate } from 'primeng/api';
 
 interface ClientTreeNode extends TreeNode {
-	children: TreeNode<AccountOutput | ContractorOutput>[];
+	children: TreeNode<AccountOutput | ContractorOutput | ContactOutput | AddressOutput>[];
 }
 
 export interface TreeCompanyPanel extends TreeNode {
@@ -36,17 +37,7 @@ export interface TreeCompanyPanel extends TreeNode {
 
 @Component({
 	selector: 'ets-client-panel',
-	imports: [
-		CommonModule,
-		Splitter,
-		Tabs,
-		TabList,
-		Tab,
-		TabPanels,
-		TabPanel,
-		TreeAdminComponent,
-		PrimeTemplate,
-	],
+	imports: [CommonModule, Splitter, Tabs, TabList, Tab, TabPanels, TabPanel, TreeAdminComponent],
 	templateUrl: './client-panel.component.html',
 	styleUrl: './client-panel.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,20 +51,16 @@ export class ClientPanelComponent implements OnInit {
 	private readonly platformId = inject(PLATFORM_ID);
 	readonly isBrowser = isPlatformBrowser(this.platformId);
 
-	// --- TREE BUILDER ---
 	private readonly treeBuilder = inject(TreeService);
 
 	private readonly panelSizesInput = signal<number[]>([25, 35, 40]);
 	readonly panelSizesValue = computed(() => this.panelSizesInput());
 
-	// --- DATA STORE ---
 	private readonly store = inject(CompanyStore);
 	private readonly service = inject(CompanyService);
 
-	// Получаем конкретные данные из store
 	readonly companies = this.store.items(); // Signal<CompanyOutput[]>
 	readonly dataCompany = this.store;
-	// readonly treeCompany = this.treeBuilder.buildTree(this.dataCompany);
 
 	readonly hasCompanies = computed(() => {
 		const items = this.companies;
@@ -81,10 +68,8 @@ export class ClientPanelComponent implements OnInit {
 	});
 
 	readonly treeData: Signal<TreeCompanyPanel[]> = computed(() => {
-		// Получаем данные
 		const data = this.store.items();
 
-		// Преобразуем в массив объектов
 		let companiesArray: CompanyOutput[] = [];
 
 		if (Array.isArray(data)) {
@@ -95,23 +80,42 @@ export class ClientPanelComponent implements OnInit {
 			companiesArray = [data];
 		}
 
-		// Теперь точно массив объектов
 		return companiesArray.map(company => ({
 			key: `company_${company.id}`,
-			label: company.name ?? '', // Это исправит ошибку
+			label: company.name ?? '',
 			data: { ...company },
 			children: this.buildClientNodes(company.clients || []),
-			leaf: false, // ✅ Указываем, что узел имеет детей
 			type: 'company',
 		}));
 	});
+
+	/* readonly treeData: Signal<TreeNode[]> = computed(() => {
+    const data = this.store.items();
+
+    let companiesArray: CompanyOutput[] = [];
+
+    if (Array.isArray(data)) {
+      companiesArray = data;
+    } else if (data && typeof data === 'object') {
+      companiesArray = [data];
+    }
+
+    // Если есть компании, берем детей из первой компании
+    if (companiesArray.length > 0) {
+      const firstCompany = companiesArray[0];
+
+      // Возвращаем не саму компанию, а ее клиентов как корневые узлы
+      return this.buildClientNodes(firstCompany.clients || []);
+    }
+
+    return [];
+  }); */
 
 	private buildContractorNodes(contractors: ContractorOutput[]): TreeNode<ContractorOutput>[] {
 		return contractors.map(contractor => ({
 			key: `client_${contractor.id}`,
 			data: { ...contractor },
 			label: contractor.title ?? '',
-			icon: 'pi pi-user',
 			leaf: true,
 			type: 'contractor',
 		}));
@@ -128,6 +132,28 @@ export class ClientPanelComponent implements OnInit {
 		}));
 	}
 
+	private buildContactsNodes(contacts: ContactOutput[]): TreeNode<ContactOutput>[] {
+		return contacts.map(contact => ({
+			key: `contact_${contact.id}`,
+			data: { ...contact },
+			label: contact.phones ? String(contact.phones) : '',
+			icon: 'pi pi-user',
+			leaf: true,
+			type: 'contact',
+		}));
+	}
+
+	private buildAddressesNodes(addresses: AddressOutput[]): TreeNode<AddressOutput>[] {
+		return addresses.map(address => ({
+			key: `addresses_${address.id}`,
+			data: { ...address },
+			label: address.city ?? '',
+			icon: 'pi pi-user',
+			leaf: true,
+			type: 'address',
+		}));
+	}
+
 	private buildClientNodes(clients: ClientOutput[]): ClientTreeNode[] {
 		return clients.map(client => ({
 			key: `client_${client.id}`,
@@ -140,6 +166,16 @@ export class ClientPanelComponent implements OnInit {
 				{
 					label: 'Регистрации',
 					children: this.buildAccountNodes(client.accounts || []),
+					type: 'level',
+				},
+				{
+					label: 'Контакты',
+					children: this.buildContactsNodes(client.contacts || []),
+					type: 'level',
+				},
+				{
+					label: 'Адреса',
+					children: this.buildAddressesNodes(client.addresses || []),
 					type: 'level',
 				},
 				{

@@ -1,0 +1,50 @@
+<!--<lib-headline>{{ treeData()[0].data.name }}</lib-headline>-->
+<h2>{{ treeData()[0].data.name }}</h2>
+
+<!--<lib-tag [size]="'sm'">Автопарк</lib-tag>-->
+<span>Автопарк</span>
+
+<p-tree [value]="treeData()">
+	<!-- Определяем шаблоны с #имя -->
+
+	<!-- companyTmpl -->
+	<ng-template let-node pTemplate="company" let-level="level">
+		<div class="company-node">
+			<span>{{ node.label }}</span>
+			<span class="badge">{{ node.children?.length || 0 }}</span>
+		</div>
+	</ng-template>
+
+	<!-- clientTmpl -->
+	<ng-template let-node pTemplate="client" let-level="level">
+		<div class="company-node">
+			<span>{{ node.label }}</span>
+			<span class="badge">{{ node.children?.length || 0 }}</span>
+		</div>
+	</ng-template>
+
+	<ng-template let-node pTemplate="address" let-level="level">
+		<div class="company-node">
+			<span>{{ node.label }}</span>
+			<!-- <span class="badge">{{ node.children?.length || 0 }}</span> -->
+		</div>
+	</ng-template>
+
+	<ng-template let-node pTemplate="contact" let-level="level">
+		<div class="company-node">
+			<span>{{ node.label }}</span>
+			<span class="badge">{{ node.children?.length || 0 }}</span>
+		</div>
+	</ng-template>
+
+	<ng-template let-node pTemplate="default" let-level="level">
+		<div class="client-accordion">
+			defaultTmpl {{ node.label }}
+
+			<div class="client-fields">
+				<div *ngIf="node.customFields?.phone">📞 {{ node.customFields.phone }}</div>
+				<div *ngIf="node.customFields?.address">📍 {{ node.customFields.address }}</div>
+			</div>
+		</div>
+	</ng-template>
+</p-tree>

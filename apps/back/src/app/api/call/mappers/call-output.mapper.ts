@@ -31,6 +31,7 @@ export class CallOutputMapper {
 		output.ext = entity.ext ?? null;
 		output.transcribe = entity.transcribe ?? null;
 		output.bitrixId = entity.bitrixId ?? null;
+		output.mango = entity.mango ? JSON.stringify(entity.mango) : null;
 
 		return output;
 	}

@@ -62,6 +62,11 @@ export class BitrixDealHandlerService {
 
 			if (callEntity) {
 				await job.log(`[БД] Найден звонок: id=${callEntity.id}`);
+
+				// Обновляем поле mango данными из webhook
+				callEntity.mango = data;
+				await this.em.persistAndFlush(callEntity);
+				await job.log(`[БД] ✓ Данные Mango сохранены в CallEntity.mango`);
 			} else {
 				await job.log(`[БД] Звонок НЕ найден в БД`);
 			}

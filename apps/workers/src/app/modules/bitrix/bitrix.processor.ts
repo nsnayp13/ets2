@@ -51,6 +51,9 @@ export class BitrixProcessor extends WorkerHost {
 					job.data.webhookData || {},
 				);
 
+			case BITRIX_JOBS.CREATE_DEAL_UNKNOWN_PHONE:
+				return await this.callHandler.createDealFromUnknownPhone(job.data.callId, job);
+
 			default:
 				this.logger.warn(`Unknown job name: ${job.name}`);
 				return null;

@@ -535,6 +535,7 @@ type ClientOutput {
   potential: Int
   responsible: UserOutput
   responsibleId: Int!
+  summary(filter: RealizationSummaryFilterInputClientCtx): [SaleSummary!]
   typeService: [TypeServiceOutput!]
 }
 
@@ -1533,6 +1534,20 @@ input RealizationSummaryFilterInput {
   authorIds: [Int!]
   brandIds: [Int!]
   clientIds: [Int!]
+  departmentIds: [Int!]
+  excludeCompanyIds: [Int!]
+  excludeContractorIds: [Int!]
+  groupBy: [GroupBy!]
+  groupIds: [Int!]
+  onlyWorkDays: Boolean
+  period: [DateTime!]
+  productIds: [BigInt!]
+  sectionIds: [Int!]
+}
+
+input RealizationSummaryFilterInputClientCtx {
+  authorIds: [Int!]
+  brandIds: [Int!]
   departmentIds: [Int!]
   excludeCompanyIds: [Int!]
   excludeContractorIds: [Int!]

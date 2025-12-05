@@ -1,4 +1,4 @@
-import { InputType, Field, Int } from '@nestjs/graphql';
+import { InputType, Field, Int, OmitType } from '@nestjs/graphql';
 import { IsArray, IsBoolean, IsOptional, IsEnum, IsDate } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RealizationSummaryFilterType } from '@ets/service';
@@ -70,3 +70,15 @@ export class RealizationSummaryFilterInput implements RealizationSummaryFilterTy
 	@IsArray()
 	excludeCompanyIds?: number[];
 }
+
+/**
+ * Realization Summary Filter Input Client Context
+ *
+ * @description Контекстная версия фильтра для ResolveField клиента.
+ * Исключает поле clientIds, так как клиент известен из @Parent().
+ */
+@InputType()
+export class RealizationSummaryFilterInputClientCtx extends OmitType(
+	RealizationSummaryFilterInput,
+	['clientIds'] as const,
+) {}

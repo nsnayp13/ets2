@@ -1,4 +1,4 @@
-import { configModule, BULL_QUEUES, EnvConfigModule, CoreConfig, Environments } from '@ets/config';
+import { configModule, BULL_QUEUES, EnvConfigModule, CoreConfig } from '@ets/config';
 import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -14,6 +14,7 @@ import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { GraphQLJSON } from 'graphql-type-json';
 import { join } from 'path';
 import { RealizationResolver } from './api/realization/realization.resolver';
+import { RealizationSummaryByClientDataLoader } from './api/realization/loaders/realization-summary-by-client.loader';
 import { DepartmentResolver } from './api/department/department.resolver';
 import { SectionResolver } from './api/section/section.resolver';
 import { UserResolver } from './api/users/user.resolver';
@@ -169,7 +170,7 @@ import {
 			driver: ApolloDriver,
 			imports: [EnvConfigModule],
 			inject: [CoreConfig],
-			useFactory: (coreConfig: CoreConfig) => ({
+			useFactory: (_coreConfig: CoreConfig) => ({
 				autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
 				sortSchema: true,
 				path: '/api/graphql',
@@ -180,8 +181,8 @@ import {
 						res,
 					};
 				},
-				playground: coreConfig.env === Environments.DEVELOPMENT,
-				introspection: coreConfig.env === Environments.DEVELOPMENT,
+				playground: true, //coreConfig.env === Environments.DEVELOPMENT,
+				introspection: true, //coreConfig.env === Environments.DEVELOPMENT,
 			}),
 		}),
 		JwtModule.registerAsync({
@@ -269,6 +270,7 @@ import {
 		AlternativeResolver,
 		BasketResolver,
 		RealizationResolver,
+		RealizationSummaryByClientDataLoader,
 		LoyaltyResolver,
 		LoyaltyProductOutputMapper,
 		WarehouseOrderResolver,

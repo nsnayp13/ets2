@@ -56,6 +56,9 @@ import { ContactOutput } from '../contact/model/contact.output';
 import { ContactDataLoader } from '../contact/loaders/contact.loader';
 import { ContactOutputMapper } from '../contact/mappers/contact-output.mapper';
 import { ClientPatchInput } from './model/client-patch.input';
+import { SaleSummary } from '../realization/model/realization-filter.output';
+import { RealizationSummaryFilterInputClientCtx } from '../realization/model/realization-summary-filter.input';
+import { RealizationSummaryByClientDataLoader } from '../realization/loaders/realization-summary-by-client.loader';
 
 /**
  * Client Resolver - Резолвер для работы с клиентами
@@ -103,6 +106,7 @@ export class ClientResolver {
 		private readonly addressOutputMapper: AddressOutputMapper,
 		private readonly contactDataLoader: ContactDataLoader,
 		private readonly contactOutputMapper: ContactOutputMapper,
+		private readonly realizationSummaryByClientDataLoader: RealizationSummaryByClientDataLoader,
 	) {}
 
 	/**
@@ -729,6 +733,45 @@ export class ClientResolver {
 	async contacts(@Parent() client: ClientOutput): Promise<ContactOutput[]> {
 		const contactEntities = await this.contactDataLoader.contactsByClient().load(client.id);
 		return contactEntities.map(entity => this.contactOutputMapper.entityToOutput(entity));
+	}
+
+	/**
+	 * Разрешение связи с summary (реализациями) клиента
+	 *
+	 * @description ResolveField для получения связанных summary (реализаций) клиента. Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Запрашивает даталоадер, который ищет summary, и возвращает массив SaleSummary.
+	 * Поддерживает фильтрацию summary через RealizationSummaryFilterInputClientCtx (без поля clientIds).
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @param filter - Опциональный фильтр типа RealizationSummaryFilterInputClientCtx для фильтрации summary
+	 * @returns Promise<SaleSummary[]> - Массив связанных SaleSummary
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     summary(filter: { period: ["2024-01-01", "2024-12-31"], groupBy: [CLIENT] }) {
+	 *       sum
+	 *       margin
+	 *       costsum
+	 *       profit
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => [SaleSummary], { nullable: true })
+	async summary(
+		@Parent() client: ClientOutput,
+		@Args('filter', { type: () => RealizationSummaryFilterInputClientCtx, nullable: true })
+		filter?: RealizationSummaryFilterInputClientCtx,
+	): Promise<SaleSummary[]> {
+		const summaries = await this.realizationSummaryByClientDataLoader
+			.summaryByClient()
+			.load({ clientId: client.id, filter });
+
+		return summaries;
 	}
 
 	/**

@@ -419,9 +419,11 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 	): {
 		baseFields: string[];
 		relations: Map<string, string>;
+		variables: Map<string, { type: string; defaultValue?: Any }>;
 	} {
 		const relations = new Map<string, string>();
 		const baseFieldsSet = new Set<string>();
+		const variables = new Map<string, { type: string; defaultValue?: Any }>();
 		// Отслеживаем связи, которые явно определены через gql (нельзя модифицировать)
 		const explicitRelations = new Set<string>();
 		// Создаем Set видимых dataField для быстрой проверки
@@ -432,7 +434,13 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 		// Рекурсивная функция для обработки колонок
 		const processColumn = (col: Any, parentVisible = true) => {
 			// Проверяем видимость текущей колонки
-			const isVisible = parentVisible && col.visible !== false;
+			// Если есть dataField, проверяем его наличие в visibleDataFields (реальное состояние из DevExtreme)
+			// Иначе используем col.visible из конфигурации
+			const isVisibleByConfig = parentVisible && col.visible !== false;
+			const isVisibleByDataField = col.dataField
+				? visibleDataFields.has(col.dataField)
+				: isVisibleByConfig;
+			const isVisible = isVisibleByDataField;
 
 			// Обрабатываем колонки с gql (даже если нет dataField)
 			if (col.gql) {
@@ -446,23 +454,186 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 
 				// Обрабатываем gql только если колонка видна или есть видимые дочерние колонки
 				if (isVisible || hasVisibleChildren) {
-					const relationMatch = col.gql.match(/^(\w+)\s*\(/);
-					if (relationMatch) {
-						// Связь с параметрами (например, clientStatDay(filter: ...))
-						const relation = relationMatch[1];
-						const normalizedGql = col.gql
-							.trim()
-							.split('\n')
-							.map((line: string) => line.trim())
-							.join('\n');
-						relations.set(relation, normalizedGql);
-						// Помечаем как явно определенную (нельзя модифицировать)
-						explicitRelations.add(relation);
-					} else {
-						// Связь без параметров (например, company { ... })
-						const relationMatchSimple = col.gql.match(/^(\w+)\s*\{/);
-						if (relationMatchSimple) {
-							const relation = relationMatchSimple[1];
+					// Новый формат: объект gql
+					if (typeof col.gql === 'object' && col.gql !== null) {
+						const gqlConfig = col.gql;
+
+						// Добавляем переменную, если указаны nameRaw, valueRaw, typeRaw
+						if (gqlConfig.nameRaw && gqlConfig.valueRaw && gqlConfig.typeRaw) {
+							const varName = gqlConfig.valueRaw.replace('$', '');
+							variables.set(varName, {
+								type: gqlConfig.typeRaw,
+								defaultValue: gqlConfig.defaultValue,
+							});
+						}
+
+						// Определяем имя поля для GraphQL запроса
+						const fieldName = gqlConfig.nameField || col.dataField || '';
+						if (!fieldName) {
+							// Если нет имени поля, пропускаем
+							if (col.columns && Array.isArray(col.columns)) {
+								col.columns.forEach((childCol: Any) =>
+									processColumn(childCol, isVisible || hasVisibleChildren),
+								);
+							}
+							return;
+						}
+
+						// Определяем имя связи и алиас
+						// Если nameField содержит двоеточие (например, "june: clientStatDay")
+						// то алиас - это часть до двоеточия, а имя связи - после двоеточия
+						let relationName: string;
+						let relationKey: string; // Ключ для Map (алиас или имя связи)
+
+						if (gqlConfig.nameField?.includes(':')) {
+							const parts = gqlConfig.nameField
+								.split(':')
+								.map((s: string) => s.trim());
+							relationKey = parts[0]; // Алиас (например, "june")
+							relationName = parts[1] || parts[0]; // Имя связи (например, "clientStatDay")
+						} else {
+							// Извлекаем имя связи (до точки или двоеточия)
+							// eslint-disable-next-line no-useless-escape
+							const fieldMatch = fieldName.match(/^([^:\.]+)/);
+							if (!fieldMatch) {
+								if (col.columns && Array.isArray(col.columns)) {
+									col.columns.forEach((childCol: Any) =>
+										processColumn(childCol, isVisible || hasVisibleChildren),
+									);
+								}
+								return;
+							}
+							relationName = fieldMatch[1];
+							relationKey = relationName;
+						}
+
+						// Определяем базовое имя связи (без алиаса) для сравнения с dataField
+						const baseRelationName = relationName;
+
+						// Собираем поля из дочерних колонок
+						const childFields: string[] = [];
+						if (col.columns && Array.isArray(col.columns)) {
+							col.columns.forEach((childCol: Any) => {
+								if (
+									childCol.dataField &&
+									visibleDataFields.has(childCol.dataField)
+								) {
+									// Проверяем, относится ли поле к этой связи
+									// dataField может быть: "june.hitsUniqNalPrice" или "clientStatDay.hitsUniqNalPrice" или "wirksam[0].sum"
+									// Убираем индексы из начала для сравнения
+
+									const childDataFieldWithoutIndex = childCol.dataField.replace(
+										/^[^[\]]+\[\d+\]\./,
+										'',
+									);
+									const childParts = childDataFieldWithoutIndex.split('.');
+
+									// Извлекаем имя связи (до точки или квадратных скобок)
+
+									const childRelationMatch =
+										childCol.dataField.match(/^([^[\].]+)/);
+									const childRelation = childRelationMatch
+										? childRelationMatch[1]
+										: null;
+
+									if (childParts.length > 1) {
+										const childField = childParts.slice(1).join('.');
+
+										// Если дочернее поле начинается с алиаса (relationKey) или базового имени связи
+										if (
+											childRelation === relationKey ||
+											childRelation === baseRelationName
+										) {
+											childFields.push(childField);
+										}
+									} else if (
+										childRelation === relationKey ||
+										childRelation === baseRelationName
+									) {
+										// Если dataField начинается с имени связи, извлекаем поле после точки или индекса
+
+										const fieldMatch =
+											childCol.dataField.match(/\[.*?\]\.(.+)$|\.(.+)$/);
+										if (fieldMatch) {
+											childFields.push(fieldMatch[1] || fieldMatch[2]);
+										} else if (
+											childCol.dataField === fieldName ||
+											childCol.dataField === baseRelationName ||
+											childCol.dataField === relationKey
+										) {
+											childFields.push(childCol.dataField);
+										}
+									}
+								}
+								processColumn(childCol, isVisible || hasVisibleChildren);
+							});
+						}
+
+						// Если нет дочерних колонок, но есть dataField у самой колонки с полем
+						// (например, "wirksam[0].sum"), извлекаем поле и добавляем его
+						if (childFields.length === 0 && col.dataField && isVisible) {
+							// Проверяем, относится ли dataField к этой связи
+							// eslint-disable-next-line no-useless-escape
+							const dataFieldRelationMatch = col.dataField.match(/^([^\[\]\.]+)/);
+							const dataFieldRelation = dataFieldRelationMatch
+								? dataFieldRelationMatch[1]
+								: null;
+
+							if (
+								dataFieldRelation === relationKey ||
+								dataFieldRelation === baseRelationName
+							) {
+								// Извлекаем поле после точки или индекса
+
+								const fieldMatch = col.dataField.match(/\[.*?\]\.(.+)$|\.(.+)$/);
+								if (fieldMatch) {
+									childFields.push(fieldMatch[1] || fieldMatch[2]);
+								}
+							}
+						}
+
+						// Формируем GraphQL строку для связи
+						let gqlString = '';
+						if (gqlConfig.nameField) {
+							// Если есть nameField, используем его как есть (может содержать алиас)
+							gqlString = gqlConfig.nameField;
+						} else {
+							gqlString = relationName;
+						}
+
+						// Добавляем фильтр, если есть переменная
+						if (gqlConfig.valueRaw && gqlConfig.nameRaw) {
+							gqlString += `(${gqlConfig.nameRaw}: ${gqlConfig.valueRaw})`;
+						}
+
+						// Добавляем поля
+						if (childFields.length > 0) {
+							gqlString += ` {\n\t\t\t${childFields.join('\n\t\t\t')}\n\t\t}`;
+						} else {
+							// Если нет дочерних полей, но есть dataField у самой колонки и колонка видима
+							// или нет dataField (родительская колонка с gql)
+							// Добавляем __typename как минимальное поле (GraphQL не допускает пустых объектов)
+							if ((col.dataField && isVisible) || !col.dataField) {
+								gqlString += ' {\n\t\t\t__typename\n\t\t}';
+							}
+						}
+
+						// Используем relationKey (алиас или имя связи) как ключ для Map
+						// Добавляем связь только если есть поля или колонка видима
+						if (
+							childFields.length > 0 ||
+							(col.dataField && isVisible) ||
+							!col.dataField
+						) {
+							relations.set(relationKey, gqlString);
+							explicitRelations.add(relationKey);
+						}
+					} else if (typeof col.gql === 'string') {
+						// Старый формат: строка gql (для обратной совместимости)
+						const relationMatch = col.gql.match(/^(\w+)\s*\(/);
+						if (relationMatch) {
+							// Связь с параметрами (например, clientStatDay(filter: ...))
+							const relation = relationMatch[1];
 							const normalizedGql = col.gql
 								.trim()
 								.split('\n')
@@ -471,6 +642,20 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 							relations.set(relation, normalizedGql);
 							// Помечаем как явно определенную (нельзя модифицировать)
 							explicitRelations.add(relation);
+						} else {
+							// Связь без параметров (например, company { ... })
+							const relationMatchSimple = col.gql.match(/^(\w+)\s*\{/);
+							if (relationMatchSimple) {
+								const relation = relationMatchSimple[1];
+								const normalizedGql = col.gql
+									.trim()
+									.split('\n')
+									.map((line: string) => line.trim())
+									.join('\n');
+								relations.set(relation, normalizedGql);
+								// Помечаем как явно определенную (нельзя модифицировать)
+								explicitRelations.add(relation);
+							}
 						}
 					}
 				}
@@ -486,6 +671,17 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 					}
 					return;
 				}
+				// Если колонка с gql имеет dataField и была обработана, не обрабатываем её дальше как обычное поле
+				// (она уже добавлена в relations через gql конфигурацию)
+				if (col.dataField && (isVisible || hasVisibleChildren)) {
+					// Рекурсивно обрабатываем дочерние колонки, если они есть
+					if (col.columns && Array.isArray(col.columns)) {
+						col.columns.forEach((childCol: Any) =>
+							processColumn(childCol, isVisible || hasVisibleChildren),
+						);
+					}
+					return;
+				}
 			}
 
 			// Если нет dataField и нет gql, пропускаем
@@ -498,7 +694,8 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 			}
 
 			// Проверяем видимость дочерних колонок - если колонка не видна, пропускаем
-			if (!isVisible || !visibleDataFields.has(col.dataField)) {
+			// isVisible уже учитывает visibleDataFields, поэтому дополнительная проверка не нужна
+			if (!isVisible) {
 				// Рекурсивно обрабатываем дочерние колонки
 				if (col.columns && Array.isArray(col.columns)) {
 					col.columns.forEach((childCol: Any) => processColumn(childCol, isVisible));
@@ -576,7 +773,7 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 		// Обрабатываем все колонки (включая родительские с gql)
 		allColumns.forEach(col => processColumn(col));
 
-		return { baseFields: Array.from(baseFieldsSet), relations };
+		return { baseFields: Array.from(baseFieldsSet), relations, variables };
 	}
 
 	/**
@@ -607,7 +804,11 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 	 * Построить GraphQL запрос для указанных полей
 	 */
 	private buildDynamicQuery(
-		fields: { baseFields: string[]; relations: Map<string, string> },
+		fields: {
+			baseFields: string[];
+			relations: Map<string, string>;
+			variables: Map<string, { type: string; defaultValue?: Any }>;
+		},
 		_withFilter = false,
 	): Any {
 		const baseFieldsList: string[] = [];
@@ -637,7 +838,15 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 			.filter(str => str.trim().length > 0)
 			.join('\n');
 
-		const queryString = `query ${this.gqlQuery} {
+		// Формируем переменные запроса
+		const variablesList: string[] = [];
+		fields.variables.forEach((varConfig, varName) => {
+			variablesList.push(`$${varName}: ${varConfig.type}`);
+		});
+
+		const variablesString = variablesList.length > 0 ? `(${variablesList.join(', ')})` : '';
+
+		const queryString = `query ${this.gqlQuery}${variablesString} {
 			${this.gqlName} {
 				${allFields}
 			}
@@ -773,7 +982,11 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 	 */
 	private loadAdditionalFields(
 		fieldsToLoad: string[],
-		requiredFields: { baseFields: string[]; relations: Map<string, string> },
+		requiredFields: {
+			baseFields: string[];
+			relations: Map<string, string>;
+			variables: Map<string, { type: string; defaultValue?: Any }>;
+		},
 	): void {
 		const itemIds = this.currentData.map((item: Any) => item.id);
 
@@ -782,39 +995,91 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 			return;
 		}
 
-		const fieldsToLoadMap: { baseFields: string[]; relations: Map<string, string> } = {
+		const fieldsToLoadMap: {
+			baseFields: string[];
+			relations: Map<string, string>;
+			variables: Map<string, { type: string; defaultValue?: Any }>;
+		} = {
 			baseFields: ['id'],
 			relations: new Map(),
+			variables: new Map(),
 		};
 
+		// Включаем только новые поля из fieldsToLoad (те, которые стали видимыми)
+		// Существующие поля уже есть в datasource и сохранятся при merge
 		fieldsToLoad.forEach(field => {
 			if (requiredFields.relations.has(field)) {
+				// Это связь - добавляем её в запрос
 				const relationGql = requiredFields.relations.get(field);
 				if (relationGql) {
 					fieldsToLoadMap.relations.set(field, relationGql);
 				}
 			} else {
-				if (field !== 'id') {
+				// Это базовое поле
+				if (field !== 'id' && !fieldsToLoadMap.baseFields.includes(field)) {
 					fieldsToLoadMap.baseFields.push(field);
 				}
 			}
 		});
 
-		const query = this.buildDynamicQuery(fieldsToLoadMap, true);
+		// Собираем переменные только для тех связей, которые есть в fieldsToLoadMap.relations
+		// Проходим по колонкам и находим переменные для новых связей
+		const processColumnsForVariables = (cols: Any[]): void => {
+			cols.forEach(col => {
+				if (col.gql && typeof col.gql === 'object' && col.gql !== null) {
+					const gqlConfig = col.gql;
+					if (gqlConfig.nameRaw && gqlConfig.valueRaw && gqlConfig.typeRaw) {
+						const varName = gqlConfig.valueRaw.replace('$', '');
 
-		// Формируем filter с учетом period, если showCalendar === true
-		const filter: Any = { ids: itemIds };
-		if (this.showCalendar && this.currentPeriodDates) {
-			filter.period = this.currentPeriodDates;
-		}
+						// Определяем имя связи для этой колонки
+						let relationKey: string | null = null;
+						if (gqlConfig.nameField?.includes(':')) {
+							const parts = gqlConfig.nameField
+								.split(':')
+								.map((s: string) => s.trim());
+							relationKey = parts[0]; // Алиас
+						} else {
+							const fieldName = gqlConfig.nameField || col.dataField || '';
+							if (fieldName) {
+								// eslint-disable-next-line no-useless-escape
+								const fieldMatch = fieldName.match(/^([^:\.]+)/);
+								if (fieldMatch) {
+									relationKey = fieldMatch[1];
+								}
+							}
+						}
+
+						// Если эта связь есть в fieldsToLoadMap.relations, добавляем переменную
+						if (relationKey && fieldsToLoadMap.relations.has(relationKey)) {
+							fieldsToLoadMap.variables.set(varName, {
+								type: gqlConfig.typeRaw,
+								defaultValue: gqlConfig.defaultValue,
+							});
+						}
+					}
+				}
+
+				// Рекурсивно обрабатываем дочерние колонки
+				if (col.columns && Array.isArray(col.columns)) {
+					processColumnsForVariables(col.columns);
+				}
+			});
+		};
+
+		processColumnsForVariables(this.columns);
+
+		const query = this.buildDynamicQuery(fieldsToLoadMap);
+
+		// Формируем variables только для новых полей (из fieldsToLoadMap)
+		// НЕ добавляем ids - запрос вернет все данные, которые потом по id вставятся в datasource через merge
+		const variables = this.buildVariablesForFields(fieldsToLoadMap);
 
 		// Создаем промис запроса и отслеживаем его
+		// Передаем variables только если они не пустые
 		const queryPromise = this.apollo
 			.query<Any>({
 				query,
-				variables: {
-					filter,
-				},
+				...(Object.keys(variables).length > 0 ? { variables } : {}),
 				fetchPolicy: 'network-only',
 			})
 			.toPromise()
@@ -843,24 +1108,149 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 	}
 
 	/**
+	 * Формирует переменные GraphQL на основе конфигурации колонок
+	 * Только для видимых колонок (связи должны быть в requiredFields.relations)
+	 */
+	private buildVariables(requiredFields: {
+		baseFields: string[];
+		relations: Map<string, string>;
+		variables: Map<string, { type: string; defaultValue?: Any }>;
+	}): Any {
+		const variables: Any = {};
+
+		// Проходим по всем колонкам для поиска конфигурации gql
+		const processColumns = (cols: Any[]): void => {
+			cols.forEach(col => {
+				if (col.gql && typeof col.gql === 'object' && col.gql !== null) {
+					const gqlConfig = col.gql;
+					if (gqlConfig.nameRaw && gqlConfig.valueRaw && gqlConfig.typeRaw) {
+						const varName = gqlConfig.valueRaw.replace('$', '');
+
+						// Определяем имя связи для проверки видимости
+						let relationKey: string | null = null;
+						if (gqlConfig.nameField?.includes(':')) {
+							const parts = gqlConfig.nameField
+								.split(':')
+								.map((s: string) => s.trim());
+							relationKey = parts[0]; // Алиас
+						} else {
+							const fieldName = gqlConfig.nameField || col.dataField || '';
+							if (fieldName) {
+								// eslint-disable-next-line no-useless-escape
+								const fieldMatch = fieldName.match(/^([^:\.]+)/);
+								if (fieldMatch) {
+									relationKey = fieldMatch[1];
+								}
+							}
+						}
+
+						// Проверяем, видима ли колонка (связь должна быть в requiredFields.relations)
+						// Если связи нет в requiredFields.relations, колонка скрыта и переменную не добавляем
+						if (!relationKey || !requiredFields.relations.has(relationKey)) {
+							// Рекурсивно обрабатываем дочерние колонки
+							if (col.columns && Array.isArray(col.columns)) {
+								processColumns(col.columns);
+							}
+							return;
+						}
+
+						// Формируем значение переменной
+						const varValue: Any = { ...gqlConfig.defaultValue };
+
+						// Если usePeriod === true, добавляем период из календаря
+						if (gqlConfig.usePeriod && this.showCalendar && this.currentPeriodDates) {
+							varValue.period = this.currentPeriodDates;
+						}
+
+						// Если usePeriod === false, но есть defaultValue.period, используем его
+						if (!gqlConfig.usePeriod && gqlConfig.defaultValue?.period) {
+							varValue.period = gqlConfig.defaultValue.period;
+						}
+
+						variables[varName] = varValue;
+					}
+				}
+
+				// Рекурсивно обрабатываем дочерние колонки
+				if (col.columns && Array.isArray(col.columns)) {
+					processColumns(col.columns);
+				}
+			});
+		};
+
+		processColumns(this.columns);
+
+		return variables;
+	}
+
+	/**
+	 * Формирует переменные GraphQL только для полей из fieldsToLoadMap
+	 */
+	private buildVariablesForFields(fieldsToLoadMap: {
+		baseFields: string[];
+		relations: Map<string, string>;
+		variables: Map<string, { type: string; defaultValue?: Any }>;
+	}): Any {
+		const variables: Any = {};
+
+		// Проходим по всем колонкам для поиска конфигурации gql
+		const processColumns = (cols: Any[]): void => {
+			cols.forEach(col => {
+				if (col.gql && typeof col.gql === 'object' && col.gql !== null) {
+					const gqlConfig = col.gql;
+					if (gqlConfig.nameRaw && gqlConfig.valueRaw && gqlConfig.typeRaw) {
+						const varName = gqlConfig.valueRaw.replace('$', '');
+
+						// Проверяем, есть ли эта переменная в fieldsToLoadMap.variables
+						// (т.е. нужна ли она для новых полей)
+						if (!fieldsToLoadMap.variables.has(varName)) {
+							return;
+						}
+
+						// Формируем значение переменной
+						const varValue: Any = { ...gqlConfig.defaultValue };
+
+						// Если usePeriod === true, добавляем период из календаря
+						if (gqlConfig.usePeriod && this.showCalendar && this.currentPeriodDates) {
+							varValue.period = this.currentPeriodDates;
+						}
+
+						// Если usePeriod === false, но есть defaultValue.period, используем его
+						if (!gqlConfig.usePeriod && gqlConfig.defaultValue?.period) {
+							varValue.period = gqlConfig.defaultValue.period;
+						}
+
+						variables[varName] = varValue;
+					}
+				}
+
+				// Рекурсивно обрабатываем дочерние колонки
+				if (col.columns && Array.isArray(col.columns)) {
+					processColumns(col.columns);
+				}
+			});
+		};
+
+		processColumns(this.columns);
+
+		return variables;
+	}
+
+	/**
 	 * Загрузить данные с указанными полями
 	 */
 	private loadDataWithFields(requiredFields: {
 		baseFields: string[];
 		relations: Map<string, string>;
+		variables: Map<string, { type: string; defaultValue?: Any }>;
 	}): Promise<void> {
 		this.loadingSubject.next(true);
 		this.loading$.emit(true);
 
-		// Если showCalendar === true и есть period, используем filter
-		const useFilter = this.showCalendar && !!this.currentPeriodDates;
-		const query = this.buildDynamicQuery(requiredFields, useFilter);
+		const query = this.buildDynamicQuery(requiredFields);
 
-		// Формируем variables с учетом period, если нужно
-		const variables: Any = {};
-		if (useFilter && this.currentPeriodDates) {
-			variables.filter = { period: this.currentPeriodDates };
-		}
+		// Формируем variables на основе конфигурации gql
+		const variables = this.buildVariables(requiredFields);
 
 		// Создаем промис запроса и отслеживаем его
 		const queryPromise = this.apollo

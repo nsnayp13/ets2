@@ -393,28 +393,82 @@ export class ClientLayoutComponent implements OnInit {
 			},
 			{
 				caption: 'Статистика',
-				gql: 'clientStatDay(filter: $filter) { hitsUniqNalPrice hitsCount saleSum }',
-
+				visible: false,
+				gql: {
+					nameField: 'clientStatDay',
+					nameRaw: 'filter',
+					valueRaw: '$filter',
+					typeRaw: 'ClientStatFilterInput!',
+					usePeriod: true,
+				},
 				columns: [
 					{
 						caption: 'Сумма пробоев уник нал',
 						dataType: 'number',
 						dataField: 'clientStatDay.hitsUniqNalPrice',
 						format: '#,###',
+						visible: true,
 					},
 					{
 						caption: 'Кол пробоев',
 						dataType: 'number',
 						dataField: 'clientStatDay.hitsCount',
 						format: '#,###',
+						visible: true,
 					},
 					{
 						caption: 'Продажи',
 						dataType: 'number',
 						dataField: 'clientStatDay.saleSum',
 						format: '#,###',
+						visible: true,
 					},
 				],
+			},
+			{
+				caption: 'Статистика за ИЮНЬ',
+				visible: false,
+				gql: {
+					nameField: 'june: clientStatDay',
+					nameRaw: 'filter',
+					valueRaw: '$filterJune',
+					typeRaw: 'ClientStatFilterInput!',
+					defaultValue: {
+						period: [new Date('2025-06-01'), new Date('2025-06-30')],
+					},
+					usePeriod: false,
+				},
+				columns: [
+					{
+						caption: 'Сумма пробоев уник нал',
+						dataType: 'number',
+						dataField: 'june.hitsUniqNalPrice',
+						format: '#,###',
+						visible: true,
+					},
+					{
+						caption: 'Продажи',
+						dataType: 'number',
+						dataField: 'june.saleSum',
+						format: '#,###',
+						visible: true,
+					},
+				],
+			},
+			{
+				caption: 'Wirksam',
+				visible: false,
+				dataField: 'wirksam[0].sum',
+				gql: {
+					nameField: 'wirksam: summary',
+					nameRaw: 'filter',
+					valueRaw: '$wirksamFilter',
+					typeRaw: 'RealizationSummaryFilterInputClientCtx',
+					defaultValue: {
+						period: [new Date('2025-06-01'), new Date('2025-06-30')],
+					},
+					usePeriod: false,
+				},
 			},
 		];
 	}

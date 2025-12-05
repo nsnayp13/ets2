@@ -542,6 +542,7 @@ export type ClientOutput = {
   potential?: Maybe<Scalars['Int']['output']>;
   responsible?: Maybe<UserOutput>;
   responsibleId: Scalars['Int']['output'];
+  summary?: Maybe<Array<SaleSummary>>;
   typeService?: Maybe<Array<TypeServiceOutput>>;
 };
 
@@ -563,6 +564,11 @@ export type ClientOutputClientStatDayArgs = {
 
 export type ClientOutputHitsSumArgs = {
   filter?: InputMaybe<HitFilterInputClientCtx>;
+};
+
+
+export type ClientOutputSummaryArgs = {
+  filter?: InputMaybe<RealizationSummaryFilterInputClientCtx>;
 };
 
 export type ClientPatchInput = {
@@ -1907,6 +1913,20 @@ export type RealizationSummaryFilterInput = {
   authorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   brandIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  departmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  excludeCompanyIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  excludeContractorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  groupBy?: InputMaybe<Array<GroupBy>>;
+  groupIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
+  period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  productIds?: InputMaybe<Array<Scalars['BigInt']['input']>>;
+  sectionIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+export type RealizationSummaryFilterInputClientCtx = {
+  authorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  brandIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   departmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   excludeCompanyIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   excludeContractorIds?: InputMaybe<Array<Scalars['Int']['input']>>;

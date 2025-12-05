@@ -14,3 +14,4 @@ export * from './lib/env/winterra-ai.config';
 export * from './lib/env/dadata.config';
 export * from './lib/mappings/mango-to-bitrix.mapping';
 export * from './lib/bitrix/deal-stages.config';
+export * from './lib/phone-numbers/excluded-phones.config';

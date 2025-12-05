@@ -125,7 +125,7 @@ export class BitrixCallHandlerService {
 			);
 
 			// Находим или создаем сделку
-			await this.findOrCreateDeal(
+			const dealId = await this.findOrCreateDeal(
 				contactId,
 				bitrixUserId,
 				phoneNumber,
@@ -135,11 +135,25 @@ export class BitrixCallHandlerService {
 				job,
 			);
 
+			// Загружаем запись звонка как активность к контакту (отобразится в сделке)
+			if (callEntity.linkRecord && contactId) {
+				await job.log(`[АКТИВНОСТЬ] Создание активности с записью для контакта...`);
+				try {
+					await this.uploadCallRecordToBitrix(callEntity, contactId, bitrixUserId);
+					await job.log(`[АКТИВНОСТЬ] ✓ Активность создана, запись видна в Битриксе`);
+				} catch (activityError) {
+					await job.log(
+						`[АКТИВНОСТЬ] Ошибка создания активности: ${activityError.message}`,
+					);
+					this.logger.warn('Failed to create activity:', activityError);
+				}
+			}
+
 			await job.log(
-				`[ЗАВЕРШЕНО] Обработка звонка завершена успешно. Контакт: ${contactId}, Bitrix Call ID: ${bitrixCallId}`,
+				`[ЗАВЕРШЕНО] Обработка звонка завершена успешно. Контакт: ${contactId}, Сделка: ${dealId}, Bitrix Call ID: ${bitrixCallId}`,
 			);
 			this.logger.log(
-				`Successfully processed unlinked call ${callId}: contact=${contactId}, bitrixCallId=${bitrixCallId}`,
+				`Successfully processed unlinked call ${callId}: contact=${contactId}, deal=${dealId}, bitrixCallId=${bitrixCallId}`,
 			);
 		} catch (error) {
 			this.logger.error('Error processing unlinked call:', error);

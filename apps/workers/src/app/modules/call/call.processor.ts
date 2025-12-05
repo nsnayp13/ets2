@@ -254,6 +254,7 @@ export class CallProcessor extends WorkerHost {
 				removeOnFail: { count: 50 },
 				attempts: 3,
 				backoff: { type: 'exponential', delay: 5000 },
+				delay: 10 * 60 * 1000, // 10 минут задержки
 			},
 		);
 	}

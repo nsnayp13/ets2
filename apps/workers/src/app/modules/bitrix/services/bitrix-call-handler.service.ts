@@ -577,39 +577,57 @@ export class BitrixCallHandlerService {
 			// Шаг 3: Создаем сделку в воронке 1 (на КАЖДЫЙ звонок, без проверки существующих)
 			await job.log(`[BITRIX] Создание сделки в воронке 1...`);
 
-			// Используем данные из mango если есть
-			const mangoData = (callEntity.mango as Record<string, any>) || {};
+			// Получаем первую стадию воронки 1 (или используем fallback)
+			let stageId = 'C1:NEW'; // Fallback для воронки 1
+			try {
+				const stages = await this.bitrixService.getDealStages(1);
+				if (stages.length > 0) {
+					// Берем первую стадию (обычно это "Новая сделка")
+					stageId = stages[0].id;
+					await job.log(`[BITRIX] Используется стадия: ${stages[0].name} (${stageId})`);
+				} else {
+					await job.log(`[BITRIX] Стадии не найдены, используется fallback: ${stageId}`);
+				}
+			} catch (error) {
+				await job.log(
+					`[BITRIX] Ошибка получения стадий, используется fallback: ${stageId}`,
+				);
+				this.logger.warn('Failed to get deal stages, using fallback:', error);
+			}
 
+			// Применяем маппинг полей из callEntity.mango (если есть)
+			let mappedFields: Record<string, any> = {};
+			const mangoData = (callEntity.mango as Record<string, string>) || {};
+
+			if (Object.keys(mangoData).length > 0) {
+				await job.log(`[МАППИНГ] Применение маппинга полей Mango → Bitrix...`);
+				mappedFields = this.mappingUtils.applyMangoToBitrixMapping(
+					mangoData,
+					this.phoneUtils.formatPhoneNumber.bind(this.phoneUtils),
+				);
+				await job.log(`[МАППИНГ] ✓ Замапплено полей: ${Object.keys(mappedFields).length}`);
+				await job.log(`[МАППИНГ] Поля: ${JSON.stringify(Object.keys(mappedFields))}`);
+			}
+
+			// Формируем поля сделки: маппинг + обязательные поля
 			const dealFields: any = {
+				...mappedFields,
 				TITLE: 'Звонок',
 				CATEGORY_ID: 1, // Воронка 1
-				STAGE_ID: 'NEW', // Новая сделка
+				STAGE_ID: stageId,
 				CONTACT_ID: contactId,
 				ASSIGNED_BY_ID: bitrixUserId,
 				COMMENTS: `Автоматически создана из звонка.\nТелефон: ${phoneNumber}\nCallID: ${callId}\nBitrix Call ID: ${bitrixCallId}`,
 			};
 
-			// Если есть данные от Mango, добавляем их
-			if (Object.keys(mangoData).length > 0) {
-				await job.log(`[MANGO] Найдены данные от Mango, добавляем UTM и город...`);
-
-				if (mangoData.utmSource) {
-					dealFields.UTM_SOURCE = mangoData.utmSource;
-				}
-				if (mangoData.utmMedium) {
-					dealFields.UTM_MEDIUM = mangoData.utmMedium;
-				}
-				if (mangoData.utmCampaign) {
-					dealFields.UTM_CAMPAIGN = mangoData.utmCampaign;
-				}
-				if (mangoData.city) {
-					dealFields.ADDRESS_CITY = mangoData.city;
-				}
-
-				await job.log(
-					`[MANGO] UTM данные добавлены: source=${mangoData.utmSource}, medium=${mangoData.utmMedium}, city=${mangoData.city}`,
-				);
+			// Если TITLE был перезаписан маппингом, оставляем его, иначе используем дефолт
+			if (!dealFields.TITLE || dealFields.TITLE === '') {
+				dealFields.TITLE = 'Звонок';
 			}
+
+			await job.log(
+				`[BITRIX] Поля сделки (с маппингом): ${JSON.stringify(Object.keys(dealFields))}`,
+			);
 
 			const createDealResult = await this.bitrixService.createDeal({
 				fields: dealFields,

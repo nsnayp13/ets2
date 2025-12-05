@@ -45,4 +45,7 @@ export class CallOutput {
 
 	@Field({ nullable: true })
 	bitrixId?: string | null;
+
+	@Field(() => String, { nullable: true })
+	mango?: string | null;
 }

@@ -12,6 +12,9 @@ export class CallEntity {
 	@Property({ columnType: 'text', nullable: true })
 	bitrixId?: string;
 
+	@Property({ columnType: 'jsonb', nullable: true })
+	mango?: Record<string, unknown>;
+
 	@Property({ columnType: 'int8', nullable: true })
 	phoneNumber?: string;
 

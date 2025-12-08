@@ -131,8 +131,8 @@ export class CallService {
 			await this.sendCallWebhook(call.id, call.linkRecord, call.phoneNumber, call.user?.id);
 		}
 
-		// Отправляем звонок на транскрибацию в WinterraAI
-		if (call.linkRecord && call.phoneNumber && this.shouldSendWebhook(call.duration)) {
+		// Отправляем звонок на транскрибацию в WinterraAI (минимум 15 секунд, без максимума)
+		if (call.linkRecord && call.phoneNumber && this.shouldSendToWinterraAI(call.duration)) {
 			await this.sendCallToWinterraAI(call);
 		}
 
@@ -310,8 +310,8 @@ export class CallService {
 			await this.sendCallWebhook(call.id, call.linkRecord, call.phoneNumber, call.user?.id);
 		}
 
-		// Отправляем звонок на транскрибацию в WinterraAI
-		if (call.linkRecord && call.phoneNumber && this.shouldSendWebhook(call.duration)) {
+		// Отправляем звонок на транскрибацию в WinterraAI (минимум 15 секунд, без максимума)
+		if (call.linkRecord && call.phoneNumber && this.shouldSendToWinterraAI(call.duration)) {
 			await this.sendCallToWinterraAI(call);
 		}
 
@@ -453,6 +453,25 @@ export class CallService {
 			this.logger.debug(`Webhook skipped: duration ${duration}s is outside range 15-300s`);
 		} else {
 			this.logger.debug(`Webhook approved: duration ${duration}s is within range 15-300s`);
+		}
+
+		return shouldSend;
+	}
+
+	/**
+	 * Проверяет, подходит ли звонок для отправки в WinterraAI по длительности (минимум 15 секунд, без максимума)
+	 */
+	private shouldSendToWinterraAI(duration?: number): boolean {
+		if (!duration) {
+			this.logger.debug(`WinterraAI skipped: no duration`);
+			return false;
+		}
+
+		const shouldSend = duration >= 15;
+		if (!shouldSend) {
+			this.logger.debug(`WinterraAI skipped: duration ${duration}s is less than 15s`);
+		} else {
+			this.logger.debug(`WinterraAI approved: duration ${duration}s is >= 15s`);
 		}
 
 		return shouldSend;

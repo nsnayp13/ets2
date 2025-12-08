@@ -9,6 +9,7 @@ import { ServiceModule } from '@ets/service';
 		ServiceModule,
 		BullModule.registerQueue({ name: BULL_QUEUES.CALLS }),
 		BullModule.registerQueue({ name: BULL_QUEUES.BITRIX }),
+		BullModule.registerQueue({ name: BULL_QUEUES.WINTERRA }),
 	],
 	providers: [CallProcessor],
 	exports: [CallProcessor],

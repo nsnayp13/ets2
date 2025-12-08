@@ -13,6 +13,7 @@ export enum MODULE_NAMES {
 	HIT = 'hit',
 	CALL = 'call',
 	MANGO = 'mango',
+	WINTERRA = 'winterra',
 	REALIZATION = 'realization',
 	CRON = 'cron',
 	PRICE_UPLOAD = 'price-upload',

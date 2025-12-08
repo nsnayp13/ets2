@@ -1,6 +1,6 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
-import { BULL_QUEUES, BITRIX_JOBS, CALL_JOBS, isExcludedPhoneNumber } from '@ets/config';
+import { BULL_QUEUES, BITRIX_JOBS, WINTERRA_JOBS, isExcludedPhoneNumber } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -9,7 +9,6 @@ import {
 	LeadEntity,
 	LeadService,
 	CallService,
-	WinterraAIService,
 	ContactPhoneEntity,
 	AccountEntity,
 } from '@ets/service';
@@ -24,9 +23,8 @@ export class CallProcessor extends WorkerHost {
 		private em: EntityManager,
 		private leadService: LeadService,
 		private callService: CallService,
-		private winterraAIService: WinterraAIService,
 		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
-		@InjectQueue(BULL_QUEUES.CALLS) private callsQueue: Queue,
+		@InjectQueue(BULL_QUEUES.WINTERRA) private winterraQueue: Queue,
 	) {
 		super();
 	}
@@ -34,11 +32,6 @@ export class CallProcessor extends WorkerHost {
 	@CreateRequestContext()
 	async process(job: Job): Promise<any> {
 		this.logger.debug('=== CallProcessor: job data ===', { name: job.name, data: job.data });
-
-		// Обработка задачи на получение транскрибации
-		if (job.name === CALL_JOBS.FETCH_WINTERRA_TRANSCRIPT) {
-			return await this.fetchWinterraTranscript(job.data);
-		}
 
 		const jobData = job.data;
 		const eventDto = jobData.eventDto;
@@ -203,8 +196,8 @@ export class CallProcessor extends WorkerHost {
 		}
 
 		try {
-			await this.callsQueue.add(
-				CALL_JOBS.FETCH_WINTERRA_TRANSCRIPT,
+			await this.winterraQueue.add(
+				WINTERRA_JOBS.FETCH_WINTERRA_TRANSCRIPT,
 				{
 					callId: call.id,
 					taskId: call.winterraTaskId,
@@ -213,69 +206,18 @@ export class CallProcessor extends WorkerHost {
 					delay: 30 * 60 * 1000, // 30 минут
 					removeOnComplete: { count: 100 },
 					removeOnFail: { count: 50 },
-					attempts: 3,
-					backoff: { type: 'exponential', delay: 5000 },
+					attempts: 10, // Максимум 10 попыток
+					backoff: { type: 'fixed', delay: 30 * 60 * 1000 }, // Каждые 30 минут
 				},
 			);
 			this.logger.log(
-				`Задача на получение транскрибации поставлена для звонка ${call.id}, taskId: ${call.winterraTaskId}`,
+				`Задача на получение транскрибации поставлена в очередь WINTERRA для звонка ${call.id}, taskId: ${call.winterraTaskId}`,
 			);
 		} catch (error) {
 			this.logger.error(
 				`Ошибка постановки задачи на получение транскрибации для звонка ${call.id}:`,
 				error,
 			);
-		}
-	}
-
-	/**
-	 * Получает транскрибацию от WinterraAI и сохраняет в call.transcribe
-	 */
-	@CreateRequestContext()
-	private async fetchWinterraTranscript(data: { callId: string; taskId: string }): Promise<void> {
-		const { callId, taskId } = data;
-
-		try {
-			this.logger.log(`Получение транскрибации для звонка ${callId}, taskId: ${taskId}`);
-
-			const taskResponse = await this.winterraAIService.getTask(taskId);
-
-			if (!taskResponse.success || !taskResponse.data) {
-				this.logger.warn(
-					`Неуспешный ответ от WinterraAI для задачи ${taskId}:`,
-					taskResponse,
-				);
-				return;
-			}
-
-			const transcript = taskResponse.data.result?.transcript;
-
-			if (!transcript) {
-				this.logger.warn(
-					`Транскрибация не найдена в ответе для задачи ${taskId}. Статус: ${taskResponse.data.status}`,
-				);
-				return;
-			}
-
-			const call = await this.em.getRepository(CallEntity).findOne({ id: callId });
-
-			if (!call) {
-				this.logger.warn(`Звонок ${callId} не найден`);
-				return;
-			}
-
-			call.transcribe = transcript;
-			await this.em.persistAndFlush(call);
-
-			this.logger.log(
-				`Транскрибация успешно сохранена для звонка ${callId}, длина: ${transcript.length} символов`,
-			);
-		} catch (error) {
-			this.logger.error(
-				`Ошибка получения транскрибации для звонка ${callId}, taskId: ${taskId}:`,
-				error,
-			);
-			throw error;
 		}
 	}
 }

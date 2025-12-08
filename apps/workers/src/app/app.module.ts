@@ -21,6 +21,7 @@ import { BitrixModule } from './modules/bitrix/bitrix.module';
 import { NotificationModule } from './modules/notification/notification.module';
 import { HitModule } from './modules/hit/hit.module';
 import { CallModule } from './modules/call/call.module';
+import { MangoModule } from './modules/mango/mango.module';
 import { RealizationModule } from './modules/realization/realization.module';
 import { PriceUploadModule } from './modules/price-upload/price-upload.module';
 import { TelegramModule } from './modules/telegram/telegram.module';
@@ -74,7 +75,11 @@ export class AppModule {
 			},
 			[MODULE_NAMES.CALL]: {
 				class: CallModule,
-				queues: [BULL_QUEUES.CALLS],
+				queues: [BULL_QUEUES.CALLS, BULL_QUEUES.BITRIX],
+			},
+			[MODULE_NAMES.MANGO]: {
+				class: MangoModule,
+				queues: [BULL_QUEUES.MANGO],
 			},
 			[MODULE_NAMES.HIT]: {
 				class: HitModule,

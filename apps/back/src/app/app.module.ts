@@ -214,6 +214,9 @@ import {
 			name: BULL_QUEUES.CALLS,
 		}),
 		BullModule.registerQueue({
+			name: BULL_QUEUES.MANGO,
+		}),
+		BullModule.registerQueue({
 			name: BULL_QUEUES.ORDERS,
 		}),
 		BullModule.registerQueue({

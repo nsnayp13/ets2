@@ -17,6 +17,7 @@ export class EventController {
 	constructor(
 		private readonly eventService: EventService,
 		@InjectQueue(BULL_QUEUES.CALLS) private callsQueue: Queue,
+		@InjectQueue(BULL_QUEUES.MANGO) private mangoQueue: Queue,
 	) {}
 
 	@EventSwagger.catch()
@@ -67,15 +68,15 @@ export class EventController {
 		try {
 			this.logger.log('Received webhook from Mango:', JSON.stringify(query, null, 2));
 
-			// Отправляем событие в очередь CALLS с повторами каждую минуту в течение 10 минут
-			await this.callsQueue.add(CALL_JOBS.MANGO_CALL_EVENT, query, {
+			// Отправляем событие в очередь MANGO с повторами каждую минуту в течение 10 минут
+			await this.mangoQueue.add(CALL_JOBS.MANGO_CALL_EVENT, query, {
 				removeOnComplete: { count: 100 },
 				removeOnFail: { count: 50 },
 				attempts: 10, // 10 попыток
 				backoff: { type: 'fixed', delay: 60 * 1000 }, // Каждую минуту
 			});
 
-			this.logger.log(`Mango call event sent to queue: ${query.callId || 'unknown'}`);
+			this.logger.log(`Mango call event sent to MANGO queue: ${query.callId || 'unknown'}`);
 
 			return { success: true };
 		} catch (error) {

@@ -12,6 +12,7 @@ export enum MODULE_NAMES {
 	WORKER_AVITO = 'avito',
 	HIT = 'hit',
 	CALL = 'call',
+	MANGO = 'mango',
 	REALIZATION = 'realization',
 	CRON = 'cron',
 	PRICE_UPLOAD = 'price-upload',

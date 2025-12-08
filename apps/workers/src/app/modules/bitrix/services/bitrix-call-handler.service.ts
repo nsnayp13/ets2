@@ -628,6 +628,27 @@ export class BitrixCallHandlerService {
 				await job.log(`[МАППИНГ] Поля: ${JSON.stringify(Object.keys(mappedFields))}`);
 			}
 
+			// Определяем значение поля UF_CRM_1765188062323 (тип звонка)
+			// 468 = "Заказ обратного перезвонка" (Asterisk ext 705)
+			// 464 = "Звонок манго" (если есть данные mango)
+			// 462 = "Звонок внтуренний (ни с кем не связанный)" (по умолчанию)
+			let callTypeValue: number;
+			if (callEntity.providerId === 3 && callEntity.ext === 705) {
+				// Asterisk и ext 705 = обратный звонок
+				callTypeValue = 468;
+				await job.log(`[ТИП ЗВОНКА] Определен как "Заказ обратного перезвонка" (468)`);
+			} else if (callEntity.mango && Object.keys(callEntity.mango).length > 0) {
+				// Есть данные от Mango
+				callTypeValue = 464;
+				await job.log(`[ТИП ЗВОНКА] Определен как "Звонок манго" (464)`);
+			} else {
+				// По умолчанию - внутренний звонок
+				callTypeValue = 462;
+				await job.log(
+					`[ТИП ЗВОНКА] Определен как "Звонок внтуренний (ни с кем не связанный)" (462)`,
+				);
+			}
+
 			// Формируем поля сделки: маппинг + обязательные поля
 			const dealFields: any = {
 				...mappedFields,
@@ -636,6 +657,7 @@ export class BitrixCallHandlerService {
 				STAGE_ID: stageId,
 				CONTACT_ID: contactId,
 				ASSIGNED_BY_ID: bitrixUserId,
+				UF_CRM_1765188062323: callTypeValue, // Тип звонка
 				COMMENTS: `Автоматически создана из звонка.\nТелефон: ${phoneNumber}\nCallID: ${callId}\nBitrix Call ID: ${bitrixCallId}`,
 			};
 

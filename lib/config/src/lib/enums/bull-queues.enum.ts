@@ -7,6 +7,7 @@ export enum BULL_QUEUES {
 	Events = 'events',
 	PRICELIST_UPLOADS = 'PRICELIST_UPLOADS',
 	CALLS = 'CALLS', // обрабатывает события звонков с астериска и мегафон
+	MANGO = 'MANGO', // обрабатывает события от Mango
 	HIT = 'HIT', // обрабатывает каждый пробой на сайте
 	TELEGRAM = 'TELEGRAM',
 	AVITO = 'AVITO',

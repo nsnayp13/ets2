@@ -1,14 +1,14 @@
 import {
 	ChangeDetectionStrategy,
 	Component,
+	inject,
 	OnInit,
 	TemplateRef,
 	ViewChild,
-	inject,
 } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
-import { AsyncPipe, NgIf } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
 import { UserFormComponent } from '../../../shared/components/user-form-new/user-form.component';
 import { DxDataGridGqlComponent } from '../../../shared/components/dx-datagrid-gql/dx-data-grid-gql.component';
@@ -18,7 +18,7 @@ type Any = any;
 
 @Component({
 	selector: 'ets-user-layout',
-	imports: [AsyncPipe, NgIf, DxDataGridGqlComponent],
+	imports: [AsyncPipe, DxDataGridGqlComponent],
 	templateUrl: './user-layout.component.html',
 	styleUrl: './user-layout.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,

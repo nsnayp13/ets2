@@ -51,7 +51,7 @@ export class DxgridFacade {
 	// Получение данных из qraphql
 	loadDxgrid() {
 		this.getAllDxgrid.execute().subscribe((Dxgrid: DepartmentOutput[]) => {
-			console.log('loadDxgrid facade', Dxgrid);
+			// console.log('loadDxgrid facade', Dxgrid);
 
 			this.Dxgrid$.next(Dxgrid);
 		});

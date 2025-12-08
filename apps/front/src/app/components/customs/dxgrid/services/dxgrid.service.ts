@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Apollo } from 'apollo-angular';
-import { GET_DXGRID, CREATE_DXGRID, UPDATE_DXGRID, DELETE_DXGRID } from '../dxgrid.graphql';
+import { CREATE_DXGRID, DELETE_DXGRID, GET_DXGRID, UPDATE_DXGRID } from '../dxgrid.graphql';
 import { DepartmentOutput } from '@common/back-gql/graphql';
 import { map } from 'rxjs';
 
@@ -19,7 +19,7 @@ export class DxgridService {
 			})
 			.valueChanges.pipe(
 				map(result => {
-					console.log('GraphQL result service', result.data.departments);
+					// console.log('GraphQL result service', result.data.departments);
 					return result.data.departments;
 				}),
 			);

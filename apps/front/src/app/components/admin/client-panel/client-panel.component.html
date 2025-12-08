@@ -24,14 +24,20 @@
 							[style.--p-tabs-tab-padding]="'0.25rem 1.25rem'"
 							[style.--p-tabs-active-bar-background]="'#0D0D0D'"
 						>
-							<p-tab value="0">Каталог</p-tab>
-							<p-tab value="1">История операций</p-tab>
+							<p-tab value="0">Редактор</p-tab>
+							<p-tab value="1">Уровень цен</p-tab>
 						</p-tablist>
 					</div>
 
 					<p-tabpanels>
-						<p-tabpanel value="0">1</p-tabpanel>
-						<p-tabpanel value="1">2</p-tabpanel>
+						<p-tabpanel value="0">
+
+              <!-- Тут нужно передать даные в форму -->
+              <ets-client-form [isEditMode]="false"></ets-client-form>
+
+            </p-tabpanel>
+
+						<p-tabpanel value="1"></p-tabpanel>
 					</p-tabpanels>
 				</p-tabs>
 			</div>

@@ -27,7 +27,7 @@ export class DxgridComponent implements OnInit {
 
 		// Partner
 		this.Dxgrid$.subscribe((value_Dxgrid: any) => {
-			console.log('Dxgrid$ component', value_Dxgrid);
+			// console.log('Dxgrid$ component', value_Dxgrid);
 		});
 	}
 }

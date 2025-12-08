@@ -1,6 +1,12 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
-import { BULL_QUEUES, BITRIX_JOBS, WINTERRA_JOBS, isExcludedPhoneNumber } from '@ets/config';
+import {
+	BULL_QUEUES,
+	BITRIX_JOBS,
+	WINTERRA_JOBS,
+	isExcludedPhoneNumber,
+	isInternalPhoneNumber,
+} from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -57,27 +63,34 @@ export class CallProcessor extends WorkerHost {
 
 			// Если звонок на ext 705 (заказ обратного звонка), отправляем в Bitrix
 			if (result && Number(result.ext) === 705 && result.phoneNumber) {
-				this.logger.log(
-					`Call to ext 705 detected, sending to Bitrix: ${result.phoneNumber}`,
-				);
-				await this.bitrixQueue.add(
-					BITRIX_JOBS.CREATE_DEAL_FROM_CALLBACK_REQUEST,
-					{
-						phone: result.phoneNumber,
-						callId: result.id,
-						ext: result.ext,
-						incoming: result.incoming,
-						duration: result.duration,
-						dateCreate: result.dateCreate?.toISOString(),
-						payload: payload,
-					},
-					{
-						removeOnComplete: { count: 100 },
-						removeOnFail: { count: 50 },
-						attempts: 3,
-						backoff: { type: 'exponential', delay: 5000 },
-					},
-				);
+				// Проверяем, что номер не внутренний (меньше 11 цифр)
+				if (isInternalPhoneNumber(result.phoneNumber)) {
+					this.logger.log(
+						`Call to ext 705 with internal phone number (${result.phoneNumber}), skipping Bitrix`,
+					);
+				} else {
+					this.logger.log(
+						`Call to ext 705 detected, sending to Bitrix: ${result.phoneNumber}`,
+					);
+					await this.bitrixQueue.add(
+						BITRIX_JOBS.CREATE_DEAL_FROM_CALLBACK_REQUEST,
+						{
+							phone: result.phoneNumber,
+							callId: result.id,
+							ext: result.ext,
+							incoming: result.incoming,
+							duration: result.duration,
+							dateCreate: result.dateCreate?.toISOString(),
+							payload: payload,
+						},
+						{
+							removeOnComplete: { count: 100 },
+							removeOnFail: { count: 50 },
+							attempts: 3,
+							backoff: { type: 'exponential', delay: 5000 },
+						},
+					);
+				}
 			}
 
 			// Проверяем условия для создания сделки
@@ -137,7 +150,15 @@ export class CallProcessor extends WorkerHost {
 			return;
 		}
 
-		// Проверка 1: Номер НЕ является одним из наших
+		// Проверка 1: Номер НЕ является внутренним (меньше 11 цифр)
+		if (isInternalPhoneNumber(result.phoneNumber)) {
+			this.logger.log(
+				`Phone ${result.phoneNumber} is internal (less than 11 digits), skipping deal creation`,
+			);
+			return;
+		}
+
+		// Проверка 2: Номер НЕ является одним из наших
 		if (isExcludedPhoneNumber(result.phoneNumber)) {
 			this.logger.log(
 				`Phone ${result.phoneNumber} is in excluded list, skipping deal creation`,
@@ -145,7 +166,7 @@ export class CallProcessor extends WorkerHost {
 			return;
 		}
 
-		// Проверка 2: Номер НЕ связан с ContactPerson
+		// Проверка 3: Номер НЕ связан с ContactPerson
 		const contactPhone = await this.em.getRepository(ContactPhoneEntity).findOne({
 			phoneNumber: result.phoneNumber,
 		});
@@ -157,7 +178,7 @@ export class CallProcessor extends WorkerHost {
 			return;
 		}
 
-		// Проверка 3: Номер НЕ связан с Account
+		// Проверка 4: Номер НЕ связан с Account
 		const account = await this.em.getRepository(AccountEntity).findOne({
 			phone: result.phoneNumber,
 		});

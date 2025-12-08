@@ -8,6 +8,7 @@ import {
 	FALLBACK_ACTIVE_STAGE_IDS,
 	DEFAULT_NEW_DEAL_STAGE,
 	UNLINKED_CALL_DEAL_TITLE,
+	isInternalPhoneNumber,
 } from '@ets/config';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -66,6 +67,17 @@ export class BitrixCallHandlerService {
 			if (!phoneNumber) {
 				await job.log(`[ОШИБКА] Отсутствует номер телефона в звонке`);
 				this.logger.warn(`No phone number in call entity: ${callId}`);
+				return;
+			}
+
+			// Проверяем, что номер не внутренний (меньше 11 цифр)
+			if (isInternalPhoneNumber(phoneNumber)) {
+				await job.log(
+					`[ПРОПУСК] Номер ${phoneNumber} является внутренним (меньше 11 цифр), пропускаем отправку в Bitrix`,
+				);
+				this.logger.log(
+					`Phone ${phoneNumber} is internal (less than 11 digits), skipping Bitrix processing`,
+				);
 				return;
 			}
 
@@ -548,6 +560,17 @@ export class BitrixCallHandlerService {
 			if (!phoneNumber) {
 				await job.log(`[ОШИБКА] Отсутствует номер телефона в звонке`);
 				this.logger.warn(`No phone number in call entity: ${callId}`);
+				return;
+			}
+
+			// Проверяем, что номер не внутренний (меньше 11 цифр)
+			if (isInternalPhoneNumber(phoneNumber)) {
+				await job.log(
+					`[ПРОПУСК] Номер ${phoneNumber} является внутренним (меньше 11 цифр), пропускаем отправку в Bitrix`,
+				);
+				this.logger.log(
+					`Phone ${phoneNumber} is internal (less than 11 digits), skipping Bitrix processing`,
+				);
 				return;
 			}
 

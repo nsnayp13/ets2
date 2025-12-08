@@ -3,6 +3,7 @@ import { Job } from 'bullmq';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { CallEntity, BitrixService } from '@ets/service';
 import { CreateRequestContext } from '@mikro-orm/core';
+import { isInternalPhoneNumber } from '@ets/config';
 import { BitrixPhoneUtils } from '../utils/bitrix-phone.utils';
 import { BitrixMappingUtils } from '../utils/bitrix-mapping.utils';
 import { BitrixCallHandlerService } from './bitrix-call-handler.service';
@@ -273,6 +274,17 @@ export class BitrixDealHandlerService {
 			}
 
 			await job.log(`[ТЕЛЕФОН] Отформатирован: ${data.phone} → ${formattedPhone}`);
+
+			// Проверяем, что номер не внутренний (меньше 11 цифр)
+			if (isInternalPhoneNumber(formattedPhone)) {
+				await job.log(
+					`[ПРОПУСК] Номер ${formattedPhone} является внутренним (меньше 11 цифр), пропускаем отправку в Bitrix`,
+				);
+				this.logger.log(
+					`Phone ${formattedPhone} is internal (less than 11 digits), skipping Bitrix processing`,
+				);
+				return;
+			}
 
 			// Загружаем CallEntity
 			const callEntity = await this.em

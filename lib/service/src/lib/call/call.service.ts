@@ -93,17 +93,35 @@ export class CallService {
 		call.providerId = providerId;
 		if (userEntity) call.user = userEntity;
 		call.status = status.id;
-		call.statusCode = 400;
 		call.recordFetched = false;
 		if (companyDepartment) call.client = companyDepartment;
 
-		// Если звонок успешный — скачиваем запись
-		if (status.status?.toLowerCase() === STATUS.Success) {
+		// Маппинг статусов Мегафон к statusCode для Bitrix24
+		const statusLower = status.status?.toLowerCase();
+		if (statusLower === STATUS.Success) {
+			// Успешный звонок
 			call.statusCode = 200;
 			call.recordFetched = true;
 			if (payload.link) {
 				await this.downloadCallRecord(payload.link, call, callDate);
 			}
+		} else if (statusLower === STATUS.Busy) {
+			// Занято
+			call.statusCode = 486;
+		} else if (statusLower === STATUS.Missed) {
+			// Пропущенный
+			call.statusCode = 304;
+		} else if (
+			statusLower === STATUS.NotAvailable ||
+			statusLower === STATUS.NotAllowed ||
+			statusLower === STATUS.Cancel ||
+			statusLower === STATUS.NotFound
+		) {
+			// Отклонено
+			call.statusCode = 603;
+		} else {
+			// Неизвестный статус - используем дефолт
+			call.statusCode = 400;
 		}
 
 		await this.em.persistAndFlush(call);
@@ -246,8 +264,33 @@ export class CallService {
 		call.providerId = 3;
 		if (user) call.user = user.user;
 		call.status = status.id;
-		call.statusCode = 200;
-		call.recordFetched = true;
+		// Маппинг статусов Asterisk к statusCode для Bitrix24
+		if (payload.disposition === 'ANSWERED') {
+			// Успешный звонок
+			call.statusCode = 200;
+			call.recordFetched = true;
+		} else if (payload.disposition === 'BUSY') {
+			// Занято
+			call.statusCode = 486;
+			call.recordFetched = false;
+		} else if (payload.disposition === 'NO ANSWER') {
+			// Пропущенный
+			call.statusCode = 304;
+			call.recordFetched = false;
+		} else if (
+			payload.disposition === 'FAILED' ||
+			payload.disposition === 'CONGESTION' ||
+			payload.disposition === 'CHANUNAVAIL' ||
+			payload.disposition === 'CANCEL'
+		) {
+			// Отклонено
+			call.statusCode = 603;
+			call.recordFetched = false;
+		} else {
+			// Неизвестный статус - используем дефолт
+			call.statusCode = 200;
+			call.recordFetched = true;
+		}
 		if (companyDepartment) call.client = companyDepartment;
 		call.linkRecord = linkRecord;
 		call.params = payload.uniqueid;

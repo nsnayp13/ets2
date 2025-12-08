@@ -85,11 +85,13 @@ export class BitrixCallHandlerService {
 
 			// Определяем параметры звонка
 			const isIncoming = callEntity.incoming ?? true;
-			const isSuccessful = (callEntity.duration ?? 0) > 0;
 			const bitrixUserId = callEntity.user?.bitrixId || 17;
+			// Определяем statusCode: используем из callEntity, если нет - fallback на основе duration
+			const statusCode =
+				callEntity.statusCode ?? ((callEntity.duration ?? 0) > 0 ? 200 : 304);
 
 			await job.log(
-				`[ЗВОНОК] Тип: ${isIncoming ? 'входящий' : 'исходящий'}, Успешный: ${isSuccessful ? 'да' : 'нет'}, Ответственный: ${bitrixUserId}`,
+				`[ЗВОНОК] Тип: ${isIncoming ? 'входящий' : 'исходящий'}, Статус: ${statusCode}, Ответственный: ${bitrixUserId}`,
 			);
 
 			// Регистрируем звонок в Битриксе
@@ -119,7 +121,7 @@ export class BitrixCallHandlerService {
 				bitrixCallId,
 				bitrixUserId,
 				callEntity.duration || 0,
-				isSuccessful,
+				statusCode,
 				contactId,
 				job,
 			);
@@ -303,22 +305,23 @@ export class BitrixCallHandlerService {
 
 	/**
 	 * Завершает звонок и привязывает к контакту
+	 * @param statusCode - Код статуса звонка для Bitrix24 (200=успешный, 304=пропущенный, 486=занято, 603=отклонено)
 	 */
 	private async finishCall(
 		bitrixCallId: string,
 		bitrixUserId: number,
 		duration: number,
-		isSuccessful: boolean,
+		statusCode: number,
 		contactId: string,
 		job: Job,
 	): Promise<void> {
-		await job.log(`[BITRIX] Привязка звонка к контакту...`);
+		await job.log(`[BITRIX] Привязка звонка к контакту со статусом ${statusCode}...`);
 		try {
 			const finishParams = {
 				CALL_ID: bitrixCallId,
 				USER_ID: bitrixUserId,
 				DURATION: duration,
-				STATUS_CODE: isSuccessful ? 200 : 304,
+				STATUS_CODE: statusCode,
 				CRM_ENTITY_TYPE: 'CONTACT',
 				CRM_ENTITY_ID: Number(contactId),
 			};
@@ -549,11 +552,13 @@ export class BitrixCallHandlerService {
 			}
 
 			const isIncoming = callEntity.incoming ?? true;
-			const isSuccessful = (callEntity.duration ?? 0) > 0;
 			const bitrixUserId = callEntity.user?.bitrixId || 17;
+			// Определяем statusCode: используем из callEntity, если нет - fallback на основе duration
+			const statusCode =
+				callEntity.statusCode ?? ((callEntity.duration ?? 0) > 0 ? 200 : 304);
 
 			await job.log(
-				`[ЗВОНОК] Телефон: ${phoneNumber}, Тип: ${isIncoming ? 'входящий' : 'исходящий'}, Ответственный: ${bitrixUserId}`,
+				`[ЗВОНОК] Телефон: ${phoneNumber}, Тип: ${isIncoming ? 'входящий' : 'исходящий'}, Статус: ${statusCode}, Ответственный: ${bitrixUserId}`,
 			);
 
 			// Шаг 1: Регистрируем звонок в Битриксе (ВСЕГДА)
@@ -583,7 +588,7 @@ export class BitrixCallHandlerService {
 				bitrixCallId,
 				bitrixUserId,
 				callEntity.duration || 0,
-				isSuccessful,
+				statusCode,
 				contactId,
 				job,
 			);

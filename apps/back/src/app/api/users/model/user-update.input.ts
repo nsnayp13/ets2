@@ -97,4 +97,10 @@ export class UserUpdateInput implements UserUpdateType {
 	@IsArray()
 	@IsInt({ each: true })
 	roles?: number[];
+
+	@Field(() => [Int], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	@IsInt({ each: true })
+	accessDepartments?: number[];
 }

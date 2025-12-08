@@ -17,7 +17,7 @@ import { FieldComputedData } from '../../types/field.types';
 	imports: [CommonModule, ControlWrapComponent, ControlViewComponent, ControlComponent],
 	template: `
 		<lib-control-wrap
-			[label]="fieldData?.config?.label || ''"
+			[label]="dynamicLabel || fieldData?.config?.label || ''"
 			[description]="fieldData?.config?.placeholder || ''"
 			[editMode]="editMode"
 			[errors]="fieldData?.hasError ? { message: fieldData?.errorMessage } : null"
@@ -63,6 +63,7 @@ export class BaseFieldComponent {
 	@Input() fieldData?: FieldComputedData;
 	@Input() editMode = false;
 	@Input() fieldName = '';
+	@Input() dynamicLabel?: string;
 
 	/**
 	 * Получение отображаемого значения с fallback

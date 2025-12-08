@@ -18,6 +18,7 @@ export interface UserFormData {
 	isFake?: boolean;
 	userExts?: UserExtData[];
 	roles?: number[]; // Массив ID ролей
+	accessDepartments?: number[]; // Массив ID подразделений доступа
 }
 
 // Интерфейс для опций партнера

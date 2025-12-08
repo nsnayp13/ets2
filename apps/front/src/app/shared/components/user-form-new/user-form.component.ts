@@ -191,6 +191,11 @@ export class UserFormComponent implements OnInit {
 				updateData.roles = data.values.roles;
 			}
 
+			// Если accessDepartments изменились или присутствуют, передаем полный массив ID
+			if (data.values.accessDepartments !== undefined) {
+				updateData.accessDepartments = data.values.accessDepartments;
+			}
+
 			// Обновление существующего пользователя
 			this.userBackendService.updateUser(updateData).subscribe({
 				next: updatedData => {

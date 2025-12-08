@@ -25,6 +25,7 @@ export type UserCreateType = {
 		ext: string;
 	}[];
 	roles?: number[];
+	accessDepartments?: number[];
 };
 
 export type UserUpdateType = Partial<UserCreateType> & { id: UserID };

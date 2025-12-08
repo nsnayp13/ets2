@@ -129,4 +129,8 @@ export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 		placeholder: 'Выберите роли пользователя',
 		required: false,
 	}),
+	accessDepartments: createHasuraConstraintArrayField('Доступ в подразделения', PARTNERS_CONFIG, {
+		placeholder: 'Выберите подразделения доступа',
+		required: false,
+	}),
 });

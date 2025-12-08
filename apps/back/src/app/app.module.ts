@@ -48,6 +48,7 @@ import { PricelistFileService } from './api/pricelist/pricelist-file.service';
 import { PriceListUploadResolver } from './api/price-list-upload/price-list-upload.resolver';
 import { PriceListUploadDataLoader } from './api/pricelist/loaders/price-upload.loader';
 import { UserExtDataLoader } from './api/users/loaders/user-ext.loader';
+import { UserDepartmentsDataLoader } from './api/users/loaders/user-departments.loader';
 import { UserRolesDataLoader } from './api/users/loaders/user-roles.loader';
 import { HeadUserDataLoader } from './api/users/loaders/head-user.loader';
 import { UserOutputMapper } from './api/users/mappers/user-output.mapper';
@@ -286,6 +287,7 @@ import {
 		PriceListUploadDataLoader,
 		UserExtDataLoader,
 		UserRolesDataLoader,
+		UserDepartmentsDataLoader,
 		HeadUserDataLoader,
 		UserOutputMapper,
 		UserExtOutputMapper,

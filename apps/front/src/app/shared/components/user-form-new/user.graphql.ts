@@ -64,6 +64,10 @@ export const GET_USER = gql`
 				title
 				description
 			}
+			accessDepartments {
+				id
+				title
+			}
 		}
 	}
 `;
@@ -95,6 +99,10 @@ export const CREATE_USER = gql`
 				title
 				description
 			}
+			accessDepartments {
+				id
+				title
+			}
 		}
 	}
 `;
@@ -125,6 +133,10 @@ export const UPDATE_USER = gql`
 				name
 				title
 				description
+			}
+			accessDepartments {
+				id
+				title
 			}
 		}
 	}
@@ -174,6 +186,10 @@ export interface UserResponse {
 		name: string;
 		title?: string;
 		description?: string;
+	}[];
+	accessDepartments?: {
+		id: number;
+		title?: string;
 	}[];
 }
 

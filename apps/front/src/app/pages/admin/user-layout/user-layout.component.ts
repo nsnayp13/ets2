@@ -125,6 +125,16 @@ export class UserLayoutComponent implements OnInit {
 				visible: false,
 			},
 			{
+				caption: 'Доступ в подразделения',
+				dataType: 'string',
+				dataField: 'accessDepartments',
+				gql: 'accessDepartments { id title }',
+				customizeText: (cellInfo: Any) => {
+					return this.formatAccessDepartments(cellInfo.value);
+				},
+				visible: false,
+			},
+			{
 				caption: 'Email',
 				dataType: 'string',
 				dataField: 'email',
@@ -232,6 +242,24 @@ export class UserLayoutComponent implements OnInit {
 			.join(', ');
 
 		return formatted || '-';
+	}
+
+	/**
+	 * Форматирование подразделений доступа
+	 * Формат: "(количество) Название1, Название2" или "ID подразделения" если нет названия
+	 */
+	formatAccessDepartments(departments?: Array<{ id: number; title?: string | null }>): string {
+		if (!departments || departments.length === 0) return '-';
+
+		const count = departments.length;
+		const formatted = departments
+			.map(dept => {
+				// Используем title, если есть, иначе id
+				return dept.title || `ID: ${dept.id}`;
+			})
+			.join(', ');
+
+		return `(${count}) ${formatted}`;
 	}
 
 	/**

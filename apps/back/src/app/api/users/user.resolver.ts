@@ -15,6 +15,7 @@ import { UserExtOutput } from './model/user-ext.output';
 import { UserFilterInput } from './model/user-filter.input';
 import { UserExtDataLoader } from './loaders/user-ext.loader';
 import { UserRolesDataLoader } from './loaders/user-roles.loader';
+import { UserDepartmentsDataLoader } from './loaders/user-departments.loader';
 import { HeadUserDataLoader } from './loaders/head-user.loader';
 import { DepartmentOutputMapper } from '../department/department-output.mapper';
 import { SectionOutputMapper } from '../section/section-output.mapper';
@@ -51,6 +52,7 @@ export class UserResolver {
 		private readonly userRepo: UserRepository,
 		private readonly userExtDataLoader: UserExtDataLoader,
 		private readonly userRolesDataLoader: UserRolesDataLoader,
+		private readonly userDepartmentsDataLoader: UserDepartmentsDataLoader,
 		private readonly headUserDataLoader: HeadUserDataLoader,
 		private readonly departmentOutputMapper: DepartmentOutputMapper,
 		private readonly sectionOutputMapper: SectionOutputMapper,
@@ -277,6 +279,38 @@ export class UserResolver {
 	async roles(@Parent() user: UserOutput): Promise<RoleOutput[]> {
 		const roleEntities = await this.userRolesDataLoader.userRoles().load(user.id);
 		return roleEntities.map(entity => this.roleOutputMapper.entityToOutput(entity));
+	}
+
+	/**
+	 * Разрешение связи с подразделениями доступа пользователя
+	 *
+	 * @description ResolveField для получения связанных подразделений доступа пользователя. Parent всегда имеет тип основной модели Output (UserOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (DepartmentOutput[]).
+	 *
+	 * @param user - Parent объект типа UserOutput (основная модель)
+	 * @returns Promise<DepartmentOutput[]> - Массив связанных Output типов подразделений
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   users {
+	 *     id
+	 *     name
+	 *     accessDepartments {
+	 *       id
+	 *       title
+	 *       address
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => [DepartmentOutput], { nullable: true })
+	async accessDepartments(@Parent() user: UserOutput): Promise<DepartmentOutput[]> {
+		const departmentEntities = await this.userDepartmentsDataLoader
+			.userDepartments()
+			.load(user.id);
+		return departmentEntities.map(entity => this.departmentOutputMapper.entityToOutput(entity));
 	}
 
 	/**

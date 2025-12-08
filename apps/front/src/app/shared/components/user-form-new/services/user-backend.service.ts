@@ -100,6 +100,8 @@ export class UserBackendService {
 				})),
 			// Передаем массив ID ролей
 			roles: data.roles,
+			// Передаем массив ID подразделений доступа
+			accessDepartments: data.accessDepartments,
 		};
 
 		return this.apollo
@@ -172,6 +174,7 @@ export class UserBackendService {
 			isFake: backend.isFake ?? false,
 			userExts: backend.userExts || [],
 			roles: backend.roles?.map(role => role.id) || [], // Преобразуем объекты ролей в массив ID
+			accessDepartments: backend.accessDepartments?.map(dept => dept.id) || [], // Преобразуем объекты подразделений в массив ID
 		};
 	}
 
@@ -204,6 +207,7 @@ export class UserBackendService {
 					providerId: ext.providerId,
 				})),
 			roles: form.roles || [], // Передаем массив ID ролей
+			accessDepartments: form.accessDepartments || [], // Передаем массив ID подразделений доступа
 		};
 	}
 }

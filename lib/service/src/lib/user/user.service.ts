@@ -14,6 +14,7 @@ import { CallProviderRepository } from '../call-provider/call-provider.repositor
 import { CallProviderEntity } from '../call-provider/call-provider.entity';
 import { RoleEntity } from '../rights/role.entity';
 import { UserRoleEntity } from '../rights/user-role.entity';
+import { UserAccessDepartmentEntity } from './user-access-department.entity';
 import { ClientAccountEntity } from '../entity/client-account.entity';
 
 /** ID модуля для ролей, которые можно обновлять через syncRoles */
@@ -102,7 +103,15 @@ export class UserService {
 
 	async create(dto: UserCreateType): Promise<UserEntity> {
 		// Извлекаем простые поля (без связей)
-		const { sectionId, departmentId, accountId, userExts, roles, ...simpleFields } = dto;
+		const {
+			sectionId,
+			departmentId,
+			accountId,
+			userExts,
+			roles,
+			accessDepartments,
+			...simpleFields
+		} = dto;
 
 		const user = this.userRepo.create({
 			...simpleFields,
@@ -138,6 +147,10 @@ export class UserService {
 			await this.syncRoles(user, roles);
 		}
 
+		if (accessDepartments !== undefined) {
+			await this.syncAccessDepartments(user, accessDepartments);
+		}
+
 		await this.em.flush();
 
 		return user;
@@ -152,7 +165,15 @@ export class UserService {
 			throw new NotFoundException(`user with id ${id} not found`);
 		}
 
-		const { sectionId, departmentId, accountId, userExts, roles, ...simpleFields } = dto;
+		const {
+			sectionId,
+			departmentId,
+			accountId,
+			userExts,
+			roles,
+			accessDepartments,
+			...simpleFields
+		} = dto;
 
 		Object.assign(userEntity, simpleFields);
 
@@ -182,6 +203,10 @@ export class UserService {
 
 		if (roles !== undefined) {
 			await this.syncRoles(userEntity, roles);
+		}
+
+		if (accessDepartments !== undefined) {
+			await this.syncAccessDepartments(userEntity, accessDepartments);
 		}
 
 		await this.em.persistAndFlush(userEntity);
@@ -253,6 +278,64 @@ export class UserService {
 		}
 
 		// Роли других модулей (_existingOtherModuleRoles) не трогаются - они остаются как есть
+
+		// Flush будет выполнен в вызывающем методе (create/update)
+	}
+
+	/**
+	 * Умная синхронизация подразделений доступа пользователя
+	 * - Всегда передается полный массив ID подразделений
+	 * - Определяем какие подразделения нужно добавить (новые)
+	 * - Определяем какие подразделения нужно удалить (отсутствующие в новом массиве)
+	 */
+	private async syncAccessDepartments(user: UserEntity, departmentIds: number[]): Promise<void> {
+		// Проверяем, что все переданные подразделения существуют
+		if (departmentIds.length > 0) {
+			const departments = await this.em.find(DepartmentEntity, {
+				id: { $in: departmentIds },
+			});
+			if (departments.length !== departmentIds.length) {
+				const foundIds = departments.map(d => d.id);
+				const missingIds = departmentIds.filter(id => !foundIds.includes(id));
+				throw new Error(`Подразделения с ID [${missingIds.join(', ')}] не найдены`);
+			}
+		}
+
+		// Загружаем существующие связи user_access_department для данного пользователя
+		const existingUserDepartments = await this.em.find(
+			UserAccessDepartmentEntity,
+			{
+				user: user.id,
+			},
+			{ populate: ['department'] },
+		);
+
+		// Работаем с подразделениями
+		const existingDepartmentIds = existingUserDepartments.map(ud => ud.department.id);
+
+		// Определяем какие подразделения нужно добавить (есть в новом массиве, но нет в существующих)
+		const departmentsToAdd = departmentIds.filter(
+			departmentId => !existingDepartmentIds.includes(departmentId),
+		);
+
+		// Определяем какие подразделения нужно удалить (есть в существующих, но нет в новом массиве)
+		const departmentsToRemove = existingUserDepartments.filter(
+			ud => !departmentIds.includes(ud.department.id),
+		);
+
+		// Удаляем ненужные связи
+		for (const userDepartment of departmentsToRemove) {
+			this.em.remove(userDepartment);
+		}
+
+		// Создаем новые связи
+		for (const departmentId of departmentsToAdd) {
+			const userDepartment = this.em.create(UserAccessDepartmentEntity, {
+				user: this.em.getReference(UserEntity, user.id),
+				department: this.em.getReference(DepartmentEntity, departmentId),
+			});
+			this.em.persist(userDepartment);
+		}
 
 		// Flush будет выполнен в вызывающем методе (create/update)
 	}

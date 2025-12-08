@@ -16,7 +16,12 @@ import { FieldComputedData, ConstraintOption, FieldValue } from '../../types/fie
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	imports: [CommonModule, ReactiveFormsModule, MultiSelectModule, BaseFieldComponent],
 	template: `
-		<ets-base-field [fieldData]="fieldData" [editMode]="editMode" [fieldName]="fieldName">
+		<ets-base-field
+			[fieldData]="fieldData"
+			[editMode]="editMode"
+			[fieldName]="fieldName"
+			[dynamicLabel]="fieldName === 'accessDepartments' ? dynamicLabel : undefined"
+		>
 			<!-- View режим -->
 			<span slot="view">
 				<span *ngIf="displayValue; else placeholderTemplate">
@@ -115,7 +120,24 @@ export class ConstraintArrayFieldComponent {
 	@Output() filterChange = new EventEmitter<{ filter: string }>();
 
 	/**
+	 * Динамический label с количеством выбранных элементов
+	 * Формат: "(количество) Доступ в подразделения"
+	 */
+	get dynamicLabel(): string {
+		const value = this.control?.value;
+		const baseLabel = this.fieldData?.config?.label || 'Доступ в подразделения';
+
+		if (!value || !Array.isArray(value) || value.length === 0) {
+			return baseLabel;
+		}
+
+		const count = value.length;
+		return `(${count}) ${baseLabel}`;
+	}
+
+	/**
 	 * Получение отображаемого значения
+	 * Формат: "(количество) Название1, Название2..."
 	 */
 	get displayValue(): string {
 		const value = this.control?.value;
@@ -129,13 +151,11 @@ export class ConstraintArrayFieldComponent {
 			return '';
 		}
 
-		// Отображаем до 3 элементов, если больше - показываем "и еще N"
+		const count = selectedOptions.length;
 		const labels = selectedOptions.map(opt => opt.label);
-		if (labels.length <= 3) {
-			return labels.join(', ');
-		}
 
-		return `${labels.slice(0, 3).join(', ')} и еще ${labels.length - 3}`;
+		// Отображаем все элементы с количеством в начале
+		return `(${count}) ${labels.join(', ')}`;
 	}
 
 	/**

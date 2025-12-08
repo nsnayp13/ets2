@@ -171,7 +171,8 @@ export const HASURA_CONFIGS = {
 		labelField: 'title',
 		searchFields: ['title'] as string[],
 		orderBy: { title: 'asc' as const },
-		limit: 20,
+		limit: 100,
+		preload: true, // Предзагружаем все подразделения для быстрого доступа
 	},
 	users: {
 		tableName: 'users',

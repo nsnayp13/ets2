@@ -93,4 +93,10 @@ export class UserCreateInput implements UserCreateType {
 	@IsArray()
 	@IsInt({ each: true })
 	roles?: number[];
+
+	@Field(() => [Int], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	@IsInt({ each: true })
+	accessDepartments?: number[];
 }

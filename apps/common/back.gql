@@ -1688,6 +1688,7 @@ type UserBaseOutput {
 }
 
 input UserCreateInput {
+  accessDepartments: [Int!]
   accountId: Int
   active: Boolean
   departmentId: Int
@@ -1735,6 +1736,7 @@ input UserFilterInput {
 }
 
 type UserOutput {
+  accessDepartments: [DepartmentOutput!]
   account: AccountOutput
   accountId: Int
   active: Boolean
@@ -1787,6 +1789,7 @@ type UserTableFilterOutput {
 }
 
 input UserUpdateInput {
+  accessDepartments: [Int!]
   accountId: Int
   active: Boolean
   departmentId: Int

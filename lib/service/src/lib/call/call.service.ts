@@ -209,6 +209,17 @@ export class CallService {
 			}
 		}
 
+		// Нормализуем ext: преобразуем строку в число или null, если пустая строка
+		if (ext !== null && ext !== undefined) {
+			if (typeof ext === 'string') {
+				ext = ext.trim() === '' ? null : Number(ext);
+			}
+			// Если после преобразования получили NaN, устанавливаем null
+			if (isNaN(ext as number)) {
+				ext = null;
+			}
+		}
+
 		// Определяем статус и путь к записи
 		let statusId = null;
 		let linkRecord = null;

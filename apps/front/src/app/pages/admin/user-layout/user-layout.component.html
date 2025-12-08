@@ -29,6 +29,14 @@
 </ng-template>
 
 <div class="h-full w-full flex flex-col">
+	<div class="flex justify-end mb-2">
+		<p-button
+			label="Добавить нового пользователя"
+			icon="pi pi-plus"
+			(click)="addUserPopup()"
+			[style]="{ marginBottom: '8px' }"
+		></p-button>
+	</div>
 	<ets-dx-data-grid-gql
 		#dataGrid
 		[columns]="columns"

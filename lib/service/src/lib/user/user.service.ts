@@ -42,13 +42,19 @@ export class UserService {
 	/**
 	 * Создает Account и связывает с существующим Client для пользователя
 	 * @param user - Пользователь для которого создается Account
+	 * @param email - Email для аккаунта
+	 * @param active - Статус активности аккаунта (берется из user.active)
 	 * @returns Promise<AccountEntity> - Созданный Account
 	 */
-	private async createAccountForUser(user: UserEntity): Promise<AccountEntity> {
+	private async createAccountForUser(
+		user: UserEntity,
+		email: string | null | undefined,
+		active: boolean,
+	): Promise<AccountEntity> {
 		// Создаем Account
 		const account = this.accountRepo.create({
-			active: true,
-			email: user.email,
+			active: active,
+			email: email || null,
 			maxHitCount: 100,
 		});
 
@@ -116,7 +122,7 @@ export class UserService {
 
 		// Если accountId не передан, создаем новый Account и Client автоматически
 		if (!accountId && user.department) {
-			const account = await this.createAccountForUser(user);
+			const account = await this.createAccountForUser(user, dto.email, user.active);
 			user.account = account;
 		} else if (accountId) {
 			user.account = this.em.getReference(AccountEntity, accountId);

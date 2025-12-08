@@ -13,12 +13,13 @@ import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/p
 import { UserFormComponent } from '../../../shared/components/user-form-new/user-form.component';
 import { DxDataGridGqlComponent } from '../../../shared/components/dx-datagrid-gql/dx-data-grid-gql.component';
 import { UserOutput } from '@common/back-gql/graphql';
+import { ButtonModule } from 'primeng/button';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
 @Component({
 	selector: 'ets-user-layout',
-	imports: [AsyncPipe, NgIf, DxDataGridGqlComponent],
+	imports: [AsyncPipe, NgIf, DxDataGridGqlComponent, ButtonModule],
 	templateUrl: './user-layout.component.html',
 	styleUrl: './user-layout.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,

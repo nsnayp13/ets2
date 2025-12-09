@@ -1,9 +1,9 @@
-import { UserFormData } from './user-form.interface';
+import { AccountFormData } from './user-form.interface';
 import {
-	createFormConfig,
-	createStringField,
-	createNumberField,
 	createBooleanField,
+	createFormConfig,
+	createNumberField,
+	createStringField,
 } from '../../../../shared/components/form-base/form-config.helper';
 
 import { ApolloClient } from '@apollo/client';
@@ -24,7 +24,7 @@ export function setApolloClient(client: ApolloClient): void {
 }
 
 // Основная конфигурация формы пользователя
-export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
+export const UserFormConfig: TypedFormConfig<AccountFormData> = createFormConfig({
 	id: createNumberField('ID', {
 		hidden: true,
 	}),

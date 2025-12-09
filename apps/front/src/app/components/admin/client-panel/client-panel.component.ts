@@ -26,6 +26,7 @@ import {
 } from '@common/back-gql/graphql';
 import { TreeNode } from 'primeng/api';
 import { ClientFormComponent } from './client-form/client-form.component';
+import { AccountService } from './services/account.service';
 
 interface ClientTreeNode extends TreeNode {
 	children: TreeNode<AccountOutput | ContractorOutput | ContactOutput | AddressOutput>[];
@@ -54,10 +55,24 @@ export interface TreeCompanyPanel extends TreeNode {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClientPanelComponent implements OnInit {
+	public idFieldForForm: { id?: number } = {}; // не обновляеться ссылка
+
+	// альтернатива для получения id
+	// 1. Сигнал для хранения ID
+	selectedId = signal<number | null>(null);
+
+	// 2. Вычисляемый сигнал для формы (автоматически обновляется при изменении selectedId)
+	formProps = computed(() => {
+		const id = this.selectedId();
+		return { id: id ?? undefined }; // Преобразуем null в undefined
+	});
+
 	// private componentProps!: { companyId: number };
 	private componentProps!: { companyId: number };
 	private companyId!: number;
 	companyIdSignal = signal<number | null>(null);
+
+	private accountService = inject(AccountService);
 
 	private readonly platformId = inject(PLATFORM_ID);
 	readonly isBrowser = isPlatformBrowser(this.platformId);
@@ -99,28 +114,6 @@ export class ClientPanelComponent implements OnInit {
 			type: 'company',
 		}));
 	});
-
-	/* readonly treeData: Signal<TreeNode[]> = computed(() => {
-    const data = this.store.items();
-
-    let companiesArray: CompanyOutput[] = [];
-
-    if (Array.isArray(data)) {
-      companiesArray = data;
-    } else if (data && typeof data === 'object') {
-      companiesArray = [data];
-    }
-
-    // Если есть компании, берем детей из первой компании
-    if (companiesArray.length > 0) {
-      const firstCompany = companiesArray[0];
-
-      // Возвращаем не саму компанию, а ее клиентов как корневые узлы
-      return this.buildClientNodes(firstCompany.clients || []);
-    }
-
-    return [];
-  }); */
 
 	private buildContractorNodes(contractors: ContractorOutput[]): TreeNode<ContractorOutput>[] {
 		return contractors.map(contractor => ({
@@ -214,5 +207,21 @@ export class ClientPanelComponent implements OnInit {
 				this.service.initQuery(this.componentProps?.companyId);
 			}
 		}
+
+		// тестовый вывод данных об аккаунте c зашитым
+		// this.accountService.initQuery(20344);
+
+		// this.onTreeNodeClick();
+	}
+
+	openFormAccount(id: number) {
+		this.accountService.initQuery(id);
+	}
+
+	onTreeNodeClick(event: { type: string; node: TreeNode }) {
+		this.idFieldForForm = { id: event.node.data.id };
+
+		this.selectedId.set(event.node.data.id);
+		this.openFormAccount(event.node.data.id);
 	}
 }

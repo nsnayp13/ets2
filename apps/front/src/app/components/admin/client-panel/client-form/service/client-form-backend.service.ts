@@ -1,20 +1,16 @@
-import { Injectable, inject } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Apollo } from 'apollo-angular';
-import { Observable, map } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import {
-	GET_USER,
-	GET_USERS,
-	CREATE_USER,
-	UPDATE_USER,
-	DELETE_USER,
-	UserResponse,
-	GetUserResponse,
-	GetUsersResponse,
-	CreateUserResponse,
-	UpdateUserResponse,
-	DeleteUserResponse,
+	AccountResponse,
+	CREATE_ACCOUNT,
+	CreateAccountResponse,
+	GET_ACCOUNT,
+	GetAccountResponse,
+	UPDATE_ACCOUNT,
+	UpdateAccountResponse,
 } from '../client-form.graphql';
-import { UserFormData } from '../user-form.interface';
+import { AccountFormData } from '../user-form.interface';
 
 @Injectable({
 	providedIn: 'root',
@@ -25,46 +21,80 @@ export class ClientFormBackendService {
 	/**
 	 * Получение одного пользователя по ID
 	 */
-	getUser(id: number): Observable<UserFormData> {
+	getAccount(id: number): Observable<AccountFormData> {
 		return this.apollo
-			.query<GetUserResponse>({
-				query: GET_USER,
+			.query<GetAccountResponse>({
+				query: GET_ACCOUNT,
 				variables: { id },
-				fetchPolicy: 'network-only',
+				errorPolicy: 'all',
 			})
-			.pipe(map(result => this.transformBackendToForm(result.data.user)));
+			.pipe(map(result => this.transformBackendToForm(result.data.account)));
 	}
+
+	/**
+	 * Получение одного пользователя по ID
+	 */
+	// getUser(id: number): Observable<UserFormData> {
+	// 	return this.apollo
+	// 		.query<GetUserResponse>({
+	// 			query: GET_USER,
+	// 			variables: { id },
+	// 			fetchPolicy: 'network-only',
+	// 		})
+	// 		.pipe(map(result => this.transformBackendToForm(result.data.user)));
+	// }
 
 	/**
 	 * Получение всех пользователей
 	 */
-	getUsers(active?: boolean, isFake?: boolean, ids?: number[]): Observable<UserFormData[]> {
-		return this.apollo
-			.query<GetUsersResponse>({
-				query: GET_USERS,
-				variables: { active, isFake, ids },
-				fetchPolicy: 'cache-first',
-			})
-			.pipe(map(result => result.data.users.map(user => this.transformBackendToForm(user))));
-	}
+	// getUsers(active?: boolean, isFake?: boolean, ids?: number[]): Observable<UserFormData[]> {
+	// 	return this.apollo
+	// 		.query<GetUsersResponse>({
+	// 			query: GET_USERS,
+	// 			variables: { active, isFake, ids },
+	// 			fetchPolicy: 'cache-first',
+	// 		})
+	// 		.pipe(map(result => result.data.users.map(user => this.transformBackendToForm(user))));
+	// }
 
 	/**
 	 * Создание нового пользователя
 	 */
-	createUser(data: UserFormData): Observable<UserFormData> {
+	// createUser(data: UserFormData): Observable<UserFormData> {
+	// 	const input = this.transformFormToInput(data);
+
+	// 	return this.apollo
+	// 		.mutate<CreateUserResponse>({
+	// 			mutation: CREATE_USER,
+	// 			variables: { input },
+	// 		})
+	// 		.pipe(
+	// 			map(result => {
+	// 				if (!result.data?.createUser) {
+	// 					throw new Error('Ошибка создания пользователя');
+	// 				}
+	// 				return this.transformBackendToForm(result.data.createUser);
+	// 			}),
+	// 		);
+	// }
+
+	/**
+	 * Создание нового аккаунта
+	 */
+	createAccount(data: AccountFormData): Observable<AccountFormData> {
 		const input = this.transformFormToInput(data);
 
 		return this.apollo
-			.mutate<CreateUserResponse>({
-				mutation: CREATE_USER,
+			.mutate<CreateAccountResponse>({
+				mutation: CREATE_ACCOUNT,
 				variables: { input },
 			})
 			.pipe(
 				map(result => {
-					if (!result.data?.createUser) {
+					if (!result.data?.createAccount) {
 						throw new Error('Ошибка создания пользователя');
 					}
-					return this.transformBackendToForm(result.data.createUser);
+					return this.transformBackendToForm(result.data.createAccount);
 				}),
 			);
 	}
@@ -72,46 +102,90 @@ export class ClientFormBackendService {
 	/**
 	 * Обновление существующего пользователя
 	 */
-	updateUser(data: UserFormData): Observable<UserFormData> {
+	// updateUser(data: UserFormData): Observable<UserFormData> {
+	// 	const input = {
+	// 		id: data.id,
+	// 		name: data.name,
+	// 		name1c: data.name1c,
+	// 		secondName: data.secondName,
+	// 		lastName: data.lastName,
+	// 		active: data.active,
+	// 		departmentId: data.departmentId,
+	// 		sectionId: data.sectionId,
+	// 		accountId: data.accountId,
+	// 		email: data.email,
+	// 		phoneWork: data.phoneWork,
+	// 		position: data.position,
+	// 		showInListManager: data.showInListManager,
+	// 		showInMonitor: data.showInMonitor,
+	// 		showInContacts: data.showInContacts,
+	// 		isFake: data.isFake,
+	// 		// Фильтруем userExts: передаем только заполненные элементы (с providerId)
+	// 		userExts: data.userExts
+	// 			?.filter(ext => ext.providerId !== null && ext.providerId !== undefined)
+	// 			.map(ext => ({
+	// 				id: ext.id || undefined, // Передаем id только если он есть
+	// 				ext: ext.ext || '',
+	// 				providerId: ext.providerId,
+	// 			})),
+	// 		// Передаем массив ID ролей
+	// 		roles: data.roles,
+	// 	};
+
+	// 	return this.apollo
+	// 		.mutate<UpdateAccountResponse>({
+	// 			mutation: UPDATE_USER,
+	// 			variables: { input },
+	// 			// Не кешируем результат мутации, всегда получаем свежие данные с сервера
+	// 			fetchPolicy: 'no-cache',
+	// 			// Перезапрашиваем данные пользователя после мутации для обновления кеша
+	// 			refetchQueries: [
+	// 				{
+	// 					query: GET_USER,
+	// 					variables: { id: data.id },
+	// 					// Принудительно получаем данные с сервера, игнорируя кеш
+	// 					fetchPolicy: 'network-only',
+	// 				},
+	// 			],
+	// 			// Ждем завершения перезапроса перед возвратом результата
+	// 			awaitRefetchQueries: true,
+	// 		})
+	// 		.pipe(
+	// 			map(result => {
+	// 				if (!result.data?.updateUser) {
+	// 					throw new Error('Ошибка обновления пользователя');
+	// 				}
+	// 				return this.transformBackendToForm(result.data.updateUser);
+	// 			}),
+	// 		);
+	// }
+
+	/**
+	 * Обновление существующего пользователя
+	 */
+	updateAccount(data: AccountFormData): Observable<AccountFormData> {
 		const input = {
 			id: data.id,
+			email: data.email,
+			phone: data.phone,
 			name: data.name,
-			name1c: data.name1c,
-			secondName: data.secondName,
 			lastName: data.lastName,
 			active: data.active,
-			departmentId: data.departmentId,
-			sectionId: data.sectionId,
-			accountId: data.accountId,
-			email: data.email,
-			phoneWork: data.phoneWork,
-			position: data.position,
-			showInListManager: data.showInListManager,
-			showInMonitor: data.showInMonitor,
-			showInContacts: data.showInContacts,
-			isFake: data.isFake,
-			// Фильтруем userExts: передаем только заполненные элементы (с providerId)
-			userExts: data.userExts
-				?.filter(ext => ext.providerId !== null && ext.providerId !== undefined)
-				.map(ext => ({
-					id: ext.id || undefined, // Передаем id только если он есть
-					ext: ext.ext || '',
-					providerId: ext.providerId,
-				})),
-			// Передаем массив ID ролей
-			roles: data.roles,
+			apiEnabled: data.apiEnabled,
+			complexEnabled: data.complexEnabled,
+			minOrderSum: data.minOrderSum,
 		};
 
 		return this.apollo
-			.mutate<UpdateUserResponse>({
-				mutation: UPDATE_USER,
+			.mutate<UpdateAccountResponse>({
+				mutation: UPDATE_ACCOUNT,
 				variables: { input },
 				// Не кешируем результат мутации, всегда получаем свежие данные с сервера
 				fetchPolicy: 'no-cache',
 				// Перезапрашиваем данные пользователя после мутации для обновления кеша
 				refetchQueries: [
 					{
-						query: GET_USER,
+						query: GET_ACCOUNT,
 						variables: { id: data.id },
 						// Принудительно получаем данные с сервера, игнорируя кеш
 						fetchPolicy: 'network-only',
@@ -122,10 +196,10 @@ export class ClientFormBackendService {
 			})
 			.pipe(
 				map(result => {
-					if (!result.data?.updateUser) {
+					if (!result.data?.updateAccount) {
 						throw new Error('Ошибка обновления пользователя');
 					}
-					return this.transformBackendToForm(result.data.updateUser);
+					return this.transformBackendToForm(result.data.updateAccount);
 				}),
 			);
 	}
@@ -133,77 +207,45 @@ export class ClientFormBackendService {
 	/**
 	 * Удаление пользователя
 	 */
-	deleteUser(id: number): Observable<boolean> {
-		return this.apollo
-			.mutate<DeleteUserResponse>({
-				mutation: DELETE_USER,
-				variables: { id },
-			})
-			.pipe(
-				map(result => {
-					if (result.data?.deleteUser === undefined) {
-						throw new Error('Ошибка удаления пользователя');
-					}
-					return result.data.deleteUser;
-				}),
-			);
-	}
+	// deleteUser(id: number): Observable<boolean> {
+	// 	return this.apollo
+	// 		.mutate<DeleteUserResponse>({
+	// 			mutation: DELETE_USER,
+	// 			variables: { id },
+	// 		})
+	// 		.pipe(
+	// 			map(result => {
+	// 				if (result.data?.deleteUser === undefined) {
+	// 					throw new Error('Ошибка удаления пользователя');
+	// 				}
+	// 				return result.data.deleteUser;
+	// 			}),
+	// 		);
+	// }
 
 	/**
 	 * Преобразование данных из Backend в формат формы
 	 */
-	private transformBackendToForm(backend: UserResponse): UserFormData {
+	private transformBackendToForm(backend: AccountResponse): AccountFormData {
 		return {
 			id: backend.id,
 			name: backend.name || '',
-			name1c: backend.name1c || null,
-			secondName: backend.secondName || null,
-			lastName: backend.lastName || null,
-			active: backend.active ?? true,
-			departmentId: backend.departmentId || null,
-			sectionId: backend.sectionId || null,
-			accountId: backend.accountId || null,
-			email: backend.email || null,
-			phoneWork: backend.phoneWork || null,
-			position: backend.position || null,
-			showInListManager: backend.showInListManager ?? false,
-			showInMonitor: backend.showInMonitor ?? false,
-			showInContacts: backend.showInContacts ?? false,
-			isFake: backend.isFake ?? false,
-			userExts: backend.userExts || [],
-			roles: backend.roles?.map(role => role.id) || [], // Преобразуем объекты ролей в массив ID
+			email: backend.email,
+			phone: backend.phone,
+			lastName: backend.lastName,
+			active: backend.active,
+			apiEnabled: backend.apiEnabled,
+			complexEnabled: backend.complexEnabled,
+			minOrderSum: backend.minOrderSum,
 		};
 	}
 
 	/**
 	 * Преобразование данных формы в Input для создания/обновления
 	 */
-	private transformFormToInput(form: UserFormData): Omit<UserFormData, 'id'> {
+	private transformFormToInput(form: AccountFormData): Omit<AccountFormData, 'id'> {
 		return {
 			name: form.name,
-			name1c: form.name1c || undefined,
-			secondName: form.secondName || undefined,
-			lastName: form.lastName || undefined,
-			active: form.active ?? true,
-			departmentId: form.departmentId || undefined,
-			sectionId: form.sectionId || undefined,
-			accountId: form.accountId || undefined,
-			email: form.email || undefined,
-			phoneWork: form.phoneWork || undefined,
-			position: form.position || undefined,
-			showInListManager: form.showInListManager ?? false,
-			showInMonitor: form.showInMonitor ?? false,
-			showInContacts: form.showInContacts ?? false,
-			isFake: form.isFake ?? false,
-			// Фильтруем userExts: передаем только заполненные элементы (с providerId)
-			userExts: form.userExts
-				?.filter(ext => ext.providerId !== null && ext.providerId !== undefined)
-				.map(ext => ({
-					id: ext.id || undefined, // Передаем id только если он есть
-					ext: ext.ext || '',
-					providerId: ext.providerId,
-				})),
-			roles: form.roles || [], // Передаем массив ID ролей
 		};
 	}
 }

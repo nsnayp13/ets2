@@ -113,4 +113,12 @@ export class TreeAdminComponent {
 
 		this.nodeClick.emit({ type, node });
 	}
+
+	// Метод, который эмитит событие
+	onNodeSelect(event: { type: string; node: TreeNode }) {
+		this.nodeClick.emit({
+			type: event.node.data?.type || 'unknown',
+			node: event.node,
+		});
+	}
 }

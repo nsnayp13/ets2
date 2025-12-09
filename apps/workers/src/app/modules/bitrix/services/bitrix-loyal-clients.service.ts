@@ -151,10 +151,10 @@ export class BitrixLoyalClientsService {
 			{
 				responsible: {
 					isFake: false,
-					bitrixId: { $ne: null },
+					bitrixId: 147,
 				},
 			},
-			{ populate: ['company', 'responsible'], limit: 10 },
+			{ populate: ['company', 'responsible'] },
 		);
 
 		return clients;

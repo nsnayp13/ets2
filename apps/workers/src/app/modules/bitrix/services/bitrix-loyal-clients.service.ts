@@ -2,8 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { CreateRequestContext } from '@mikro-orm/core';
 import {
-	ClientEntity,
 	BitrixService,
+	ClientEntity,
 	RealizationService,
 	RealizationSummaryFilterType,
 } from '@ets/service';
@@ -12,7 +12,7 @@ import { BitrixDealCategory } from '@ets/config';
 
 interface SaleSummary {
 	clientId?: number;
-	month?: Date;
+	month?: string; // Строка в формате "YYYY-MM-DD" из date_trunc('month', ...)
 	sum?: number;
 }
 
@@ -65,8 +65,30 @@ export class BitrixLoyalClientsService {
 			const clientIds = clients.map(c => c.id);
 			const salesSummary = await this.getSalesSummary(clientIds);
 
+			this.logger.log(
+				`Получено ${salesSummary.length} записей статистики продаж для ${clientIds.length} клиентов`,
+			);
+
+			// Логируем примеры статистики для диагностики
+			if (salesSummary.length > 0) {
+				const sample = salesSummary.slice(0, 5);
+				this.logger.debug(`Примеры статистики продаж: ${JSON.stringify(sample, null, 2)}`);
+
+				// Статистика по суммам
+				const withSum = salesSummary.filter(s => (s.sum ?? 0) > 0).length;
+				const withZeroSum = salesSummary.filter(s => (s.sum ?? 0) === 0).length;
+				this.logger.log(`Записей с суммой > 0: ${withSum}, с суммой = 0: ${withZeroSum}`);
+			}
+
 			// 3. Группируем статистику по клиентам
 			const salesByClient = this.groupSalesByClient(salesSummary);
+
+			// Логируем распределение по клиентам
+			const clientsWithSales = Array.from(salesByClient.keys()).length;
+			const clientsWithoutSales = clientIds.length - clientsWithSales;
+			this.logger.log(
+				`Клиентов со статистикой: ${clientsWithSales}, без статистики: ${clientsWithoutSales}`,
+			);
 
 			// 4. Обрабатываем каждого клиента
 			const clientsToUpdate: Array<{
@@ -150,11 +172,9 @@ export class BitrixLoyalClientsService {
 		// Например, если сейчас декабрь, то берем с 1 июня
 		const startDate = new Date(now.getFullYear(), now.getMonth() - 6, 1);
 		// Конец периода: сегодня
-		const endDate = now;
-
 		const filter: RealizationSummaryFilterType = {
 			clientIds,
-			period: [startDate, endDate],
+			period: [startDate, now],
 			groupBy: [GroupBy.CLIENT, GroupBy.MONTH],
 		};
 
@@ -185,6 +205,16 @@ export class BitrixLoyalClientsService {
 	}
 
 	/**
+	 * Преобразует строку месяца в Date объект
+	 */
+	private parseMonth(month: string | null | undefined): Date | null {
+		if (!month) return null;
+		// month может быть строкой в формате "YYYY-MM-DD" (начало месяца из date_trunc)
+		const date = new Date(month);
+		return isNaN(date.getTime()) ? null : date;
+	}
+
+	/**
 	 * Определяет стадию на основе статистики продаж
 	 */
 	private determineStage(clientSales: SaleSummary[]): string {
@@ -195,31 +225,62 @@ export class BitrixLoyalClientsService {
 		const now = new Date();
 		const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
+		// Логируем все продажи клиента для диагностики
+		this.logger.debug(
+			`Определение стадии для клиента. Всего продаж: ${clientSales.length}, суммы: ${clientSales.map(s => s.sum).join(', ')}`,
+		);
+
 		// Фильтруем только продажи с суммой > 0 и сортируем по месяцам (от новых к старым)
+		// month из summary это строка (начало месяца из date_trunc)
 		const sortedSales = clientSales
-			.filter(s => s.month != null && (s.sum ?? 0) > 0)
+			.filter(s => {
+				if (!s.month) {
+					this.logger.debug(`Пропущена продажа без месяца: ${JSON.stringify(s)}`);
+					return false;
+				}
+				if ((s.sum ?? 0) <= 0) {
+					this.logger.debug(
+						`Пропущена продажа с суммой <= 0: month=${s.month}, sum=${s.sum}`,
+					);
+					return false;
+				}
+				const monthDate = this.parseMonth(s.month);
+				if (!monthDate) {
+					this.logger.debug(`Не удалось распарсить месяц: ${s.month}`);
+					return false;
+				}
+				return true;
+			})
 			.sort((a, b) => {
-				if (!a.month || !b.month) return 0;
-				return b.month.getTime() - a.month.getTime();
+				const dateA = this.parseMonth(a.month);
+				const dateB = this.parseMonth(b.month);
+				if (!dateA || !dateB) return 0;
+				return dateB.getTime() - dateA.getTime();
 			});
+
+		this.logger.debug(`После фильтрации осталось ${sortedSales.length} продаж с суммой > 0`);
 
 		if (sortedSales.length === 0) {
 			return LOYAL_CLIENTS_STAGES.MORE_THAN_6;
 		}
 
 		const lastSale = sortedSales[0];
-		if (!lastSale.month) {
+		const lastSaleMonth = this.parseMonth(lastSale.month);
+		if (!lastSaleMonth) {
 			return LOYAL_CLIENTS_STAGES.MORE_THAN_6;
 		}
 
 		// Проверяем текущий месяц
-		// month из summary это начало месяца (date_trunc('month', ...))
-		if (lastSale.month.getTime() === currentMonthStart.getTime()) {
+		// Сравниваем по году и месяцу, так как month это начало месяца (date_trunc('month', ...))
+		if (
+			lastSaleMonth.getFullYear() === currentMonthStart.getFullYear() &&
+			lastSaleMonth.getMonth() === currentMonthStart.getMonth()
+		) {
 			return LOYAL_CLIENTS_STAGES.CURRENT_MONTH;
 		}
 
 		// Вычисляем разницу в месяцах между последней продажей и текущим месяцем
-		const monthsDiff = this.getMonthsDifference(lastSale.month, now);
+		const monthsDiff = this.getMonthsDifference(lastSaleMonth, now);
 
 		if (monthsDiff === 1) {
 			return LOYAL_CLIENTS_STAGES.MONTH_1;
@@ -263,14 +324,17 @@ export class BitrixLoyalClientsService {
 		const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
 		// Фильтруем продажи с суммой > 0
-		const validSales = sales.filter(s => s.month != null && (s.sum ?? 0) > 0);
+		const validSales = sales.filter(s => {
+			if (!s.month || (s.sum ?? 0) <= 0) return false;
+			return this.parseMonth(s.month) != null;
+		});
 
 		// Разделяем на текущий календарный месяц и остальные
 		const currentMonthSales = validSales.filter(s => {
-			if (!s.month) return false;
+			const saleMonth = this.parseMonth(s.month);
+			if (!saleMonth) return false;
 			// s.month из БД это начало месяца (date_trunc('month', ...))
 			// Сравниваем по году и месяцу для точности
-			const saleMonth = new Date(s.month);
 			return (
 				saleMonth.getFullYear() === currentMonthStart.getFullYear() &&
 				saleMonth.getMonth() === currentMonthStart.getMonth()
@@ -278,8 +342,8 @@ export class BitrixLoyalClientsService {
 		});
 
 		const otherMonthsSales = validSales.filter(s => {
-			if (!s.month) return false;
-			const saleMonth = new Date(s.month);
+			const saleMonth = this.parseMonth(s.month);
+			if (!saleMonth) return false;
 			return !(
 				saleMonth.getFullYear() === currentMonthStart.getFullYear() &&
 				saleMonth.getMonth() === currentMonthStart.getMonth()
@@ -297,8 +361,8 @@ export class BitrixLoyalClientsService {
 		const sixMonthsAgoStart = new Date(now.getFullYear(), now.getMonth() - 6, 1);
 		const sixMonthsSum = otherMonthsSales
 			.filter(s => {
-				if (!s.month) return false;
-				const saleMonth = new Date(s.month);
+				const saleMonth = this.parseMonth(s.month);
+				if (!saleMonth) return false;
 				// Проверяем, что месяц попадает в диапазон [sixMonthsAgoStart, currentMonthStart)
 				return saleMonth >= sixMonthsAgoStart && saleMonth < currentMonthStart;
 			})
@@ -423,25 +487,39 @@ export class BitrixLoyalClientsService {
 		const dealsToCreate = validClients.map(({ dealFields }) => ({ fields: dealFields }));
 		const results = await this.bitrixService.createDealsBatch(dealsToCreate);
 
+		this.logger.log(
+			`Результаты создания сделок (${results.length} результатов): ${JSON.stringify(results)}`,
+		);
+
 		const clientsToPersist: ClientEntity[] = [];
 
 		for (let i = 0; i < validClients.length; i++) {
 			const { client, stage } = validClients[i];
 			const dealId = results[i];
 
-			if (dealId != null) {
+			this.logger.debug(
+				`Клиент ${client.id}: dealId=${dealId} (тип: ${typeof dealId}), stage=${stage}`,
+			);
+
+			if (dealId != null && dealId !== 0 && !isNaN(Number(dealId))) {
 				client.bitrix = { dealId: String(dealId), stage };
 				clientsToPersist.push(client);
-				this.logger.debug(
-					`Создана сделка ${dealId} для клиента ${client.id}, стадия: ${stage}`,
+				this.logger.log(
+					`Создана сделка ${dealId} для клиента ${client.id}, стадия: ${stage}. Сохраняем в БД.`,
 				);
 			} else {
-				this.logger.warn(`Не удалось создать сделку для клиента ${client.id}`);
+				this.logger.warn(
+					`Не удалось создать сделку для клиента ${client.id}, результат: ${dealId}`,
+				);
 			}
 		}
 
 		if (clientsToPersist.length > 0) {
+			this.logger.log(`Сохраняем ${clientsToPersist.length} клиентов с данными bitrix в БД`);
 			await this.em.persistAndFlush(clientsToPersist);
+			this.logger.log(`Успешно сохранено ${clientsToPersist.length} клиентов в БД`);
+		} else {
+			this.logger.warn('Нет клиентов для сохранения в БД - все сделки вернули null или 0');
 		}
 	}
 }

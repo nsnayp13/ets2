@@ -289,8 +289,8 @@ const formConfig: TypedFormConfig<MyFormData> = {
 		datatype: 'constraint-array',
 		label: 'Категории',
 		onValueChange: ({ value, previousValue, controller }) => {
-			console.log('Выбранные категории:', value);
-			console.log('Предыдущие категории:', previousValue);
+			// console.log('Выбранные категории:', value);
+			// console.log('Предыдущие категории:', previousValue);
 
 			// Можно управлять другими полями
 			if (value.length > 3) {

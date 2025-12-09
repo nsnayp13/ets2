@@ -1,0 +1,22 @@
+<div *ngIf="isFormReady; else loadingTemplate" class="wh-full">
+  {{ isEditMode | json }}
+
+  <ets-form-base
+    [autoRenderFields]="true"
+    class="wh-full flex-col px-4 pb-4"
+    [config]="formConfig"
+    [isEditMode]="isEditMode"
+    [loading]="loading"
+    [apolloClient]="apolloClient"
+    (formSubmit)="onFormSubmit($event)"
+    (formCancel)="onFormCancel()"
+    (formReset)="onFormReset()"
+  ></ets-form-base>
+</div>
+
+<ng-template #loadingTemplate>
+  <div class="flex align-items-center justify-content-center p-4">
+    <i class="pi pi-spin pi-spinner mr-2"></i>
+    <span>Загрузка данных пользователя...</span>
+  </div>
+</ng-template>

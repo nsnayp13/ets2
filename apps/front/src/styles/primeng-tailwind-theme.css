@@ -26,6 +26,10 @@
 	--p-surface-card: #1e293b !important; /* slate-800 - приблизительно */
 	--p-text-color: #333 !important; /* Прямое значение вместо var(--color-slate-100), чтобы избежать #f1f5f9 */
 	--p-border-color: var(--color-slate-600, #475569) !important;
+
+  /* Tree */
+  --p-tree-node-padding: 0!important;
+  --p-tree-padding: 0!important;
 }
 
 

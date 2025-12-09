@@ -9,7 +9,6 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IconComponent } from '@ui/components/icon/icon.component';
-import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
 import { NgIf } from '@angular/common';
 import { NoticeComponent } from '@ui/components/notice/notice.component';
 import { SignInFacade } from './sign-in.facade';
@@ -27,7 +26,6 @@ import { CheckboxModule } from 'primeng/checkbox';
 		ReactiveFormsModule,
 		IconComponent,
 		RouterLink,
-		CaptionComponent,
 		NgIf,
 		NoticeComponent,
 		InputTextModule,

@@ -1,0 +1,59 @@
+<!-- <lib-tag [size]="'sm'">Автопарк</lib-tag> -->
+<span>Автопарк!</span>
+
+<p-tree [value]="treeData()" styleClass="clickable-tree">
+
+  <!-- companyTmpl -->
+  <ng-template let-node pTemplate="company">
+    <div class="node-wrapper company" (click)="handleClick('company', node, $event)">
+      <!-- <i class="pi pi-building"></i> -->
+      <span class="node-label">{{ node.label }}</span>
+      <span class="node-badge">{{ node.children?.length || 0 }}</span>
+    </div>
+  </ng-template>
+
+  <!-- clientTmpl -->
+  <ng-template let-node pTemplate="client">
+    <div class="node-wrapper client" (click)="handleClick('client', node, $event)">
+      <!-- <i class="pi pi-user"></i> -->
+      <span class="node-label">{{ node.label }}</span>
+      <span class="node-badge">{{ node.children?.length || 0 }}</span>
+    </div>
+  </ng-template>
+
+  <!-- addressTmpl -->
+  <ng-template let-node pTemplate="address">
+    <div class="node-wrapper address" (click)="handleClick('address', node, $event)">
+      <!-- <i class="pi pi-map-marker"></i> -->
+      <span class="node-label">{{ node.label }}</span>
+    </div>
+  </ng-template>
+
+  <!-- contactTmpl -->
+  <ng-template let-node pTemplate="contact">
+    <div class="node-wrapper contact" (click)="handleClick('contact', node, $event)">
+      <!-- <i class="pi pi-id-card"></i> -->
+      <span class="node-label">{{ node.label }}</span>
+      <span class="node-badge">{{ node.data?.phone || '' }}</span>
+    </div>
+  </ng-template>
+
+  <!-- Для регистраций -->
+  <ng-template let-node pTemplate="account">
+    <div class="node-wrapper account" (click)="handleClick('account', node, $event)">
+      <!-- <i class="pi pi-envelope"></i> -->
+      <span class="node-label">{{ node.label }}</span>
+      <span class="node-status" [class.active]="node.data?.status === 'active'">
+        {{ node.data?.status === 'active' ? '✓' : '✗' }}
+      </span>
+    </div>
+  </ng-template>
+
+  <!-- default для всего остального -->
+  <ng-template let-node pTemplate="default">
+    <div class="node-wrapper default" (click)="handleClick(node.type || 'default', node, $event)">
+      {{ node.label }}
+    </div>
+  </ng-template>
+
+</p-tree>

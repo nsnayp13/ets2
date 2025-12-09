@@ -10,7 +10,6 @@ import {
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import { UntilDestroy } from '@ngneat/until-destroy';
-import { ImgComponent } from '@ui/components/img/img.component';
 import { CarouselModule } from 'ngx-owl-carousel-o';
 import { animate, style, transition, trigger } from '@angular/animations';
 import { ContactsTabsComponent } from '../../../shared/modules/contacts-tabs/contacts-tabs.component';
@@ -19,7 +18,7 @@ import { ContactsStore } from '../contacts/services/contacts.signal-store';
 @UntilDestroy()
 @Component({
 	selector: 'ets-start',
-	imports: [CommonModule, ImgComponent, CarouselModule, ContactsTabsComponent],
+	imports: [CommonModule, CarouselModule, ContactsTabsComponent],
 	templateUrl: './start.component.html',
 	styleUrl: './start.component.css',
 	standalone: true,

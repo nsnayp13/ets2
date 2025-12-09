@@ -188,11 +188,11 @@ export class BitrixLoyalClientsService {
 		for (const summary of salesSummary) {
 			if (summary.clientId == null) continue;
 
-			if (!map.has(summary.clientId)) {
-				map.set(summary.clientId, []);
+			if (!map.has(+summary.clientId)) {
+				map.set(+summary.clientId, []);
 			}
 
-			const clientSales = map.get(summary.clientId);
+			const clientSales = map.get(+summary.clientId);
 			if (clientSales) {
 				clientSales.push(summary);
 			}
@@ -315,7 +315,7 @@ export class BitrixLoyalClientsService {
 	private calculateAdditionalFields(
 		client: ClientEntity,
 		sales: SaleSummary[],
-	): Record<string, number> {
+	): Record<string, number | string> {
 		const now = new Date();
 		// Начало текущего календарного месяца (1-е число текущего месяца)
 		const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -365,11 +365,17 @@ export class BitrixLoyalClientsService {
 			})
 			.reduce((sum, s) => sum + (s.sum ?? 0), 0);
 
+		// Генерируем ссылку на клиента
+		const clientLink = client.company?.id
+			? `https://etsgroup.ru/admin/layout/Client?fullScreen=true&companyId=${client.company.id}`
+			: '';
+
 		return {
 			UF_CRM_1765267879936: client.potential ?? 0, // client.potential
 			UF_CRM_1765266809503: monthsWithSales, // количество календарных месяцев с продажами (кроме текущего)
 			UF_CRM_1765267921858: Math.round(sixMonthsSum), // сумма продаж за 6 календарных месяцев (кроме текущего)
 			OPPORTUNITY: Math.round(currentMonthSum), // сумма продаж за текущий календарный месяц или 0
+			UF_CRM_1765277709366: clientLink, // ссылка на клиента в админке
 		};
 	}
 

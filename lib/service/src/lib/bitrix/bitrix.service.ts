@@ -620,20 +620,21 @@ export class BitrixService {
 		result_error: Record<string, any>;
 	}> {
 		try {
-			const result = await this.restCall<{
-				result: {
-					result: Record<string, any>;
-					result_error: Record<string, any>;
-				};
-			}>('batch', {
+			const response = await this.restCall<any>('batch', {
 				halt: halt ? 1 : 0,
 				cmd: commands,
 			});
 
-			// Возвращаем структурированный результат
+			this.logger.debug('Batch API raw response:', JSON.stringify(response, null, 2));
+
+			// restCall возвращает data.result если оно есть, иначе сам data
+			// Согласно документации Bitrix24, ответ batch имеет структуру:
+			// { result: { result: {...}, result_error: {...} } }
+			// restCall извлекает result, поэтому получаем: { result: {...}, result_error: {...} }
+			// То есть response уже содержит { result: {...}, result_error: {...} }
 			return {
-				result: result?.result?.result || {},
-				result_error: result?.result?.result_error || {},
+				result: response?.result || {},
+				result_error: response?.result_error || {},
 			};
 		} catch (error) {
 			this.logger.error('Ошибка выполнения batch-запроса в Битрикс24:', error);
@@ -717,6 +718,11 @@ export class BitrixService {
 
 			try {
 				const batchResult = await this.batch(commands, false);
+				this.logger.debug(
+					`Batch результат создания сделок (пакет ${Math.floor(i / BATCH_LIMIT) + 1}):`,
+					JSON.stringify(batchResult, null, 2),
+				);
+
 				const batchIds = batch.map((_, index) => {
 					const cmdName = `deal${i + index}`;
 					const result = batchResult.result[cmdName];
@@ -728,7 +734,11 @@ export class BitrixService {
 					}
 
 					// crm.deal.add возвращает число (ID сделки)
-					return result ? Number(result) : null;
+					const dealId = result != null ? Number(result) : null;
+					this.logger.debug(
+						`Сделка ${cmdName}: result=${JSON.stringify(result)}, dealId=${dealId}`,
+					);
+					return dealId;
 				});
 				results.push(...batchIds);
 			} catch (error) {

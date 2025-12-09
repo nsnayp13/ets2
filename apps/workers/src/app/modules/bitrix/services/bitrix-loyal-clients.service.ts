@@ -157,6 +157,13 @@ export class BitrixLoyalClientsService {
 						`обработано клиентов=${clients.length}, ` +
 						`всего обработано=${totalProcessed}, обновлено=${totalUpdated}, создано=${totalCreated}`,
 				);
+
+				// Небольшая задержка между батчами для работы сборщика мусора
+				// Дает время освободить память перед следующим батчем
+				if (batchIndex < totalBatches - 1) {
+					// Не делаем задержку после последнего батча
+					await new Promise(resolve => setTimeout(resolve, 100));
+				}
 			}
 
 			this.logger.log(
@@ -179,7 +186,7 @@ export class BitrixLoyalClientsService {
 			.leftJoin('client.responsible', 'responsible')
 			.where({
 				'responsible.isFake': false,
-				'responsible.bitrixId': 147,
+				'responsible.bitrixId': { $ne: null },
 			})
 			.orderBy({ 'client.id': 'ASC' });
 

@@ -1,0 +1,447 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { EntityManager } from '@mikro-orm/postgresql';
+import { CreateRequestContext } from '@mikro-orm/core';
+import {
+	ClientEntity,
+	BitrixService,
+	RealizationService,
+	RealizationSummaryFilterType,
+} from '@ets/service';
+import { GroupBy } from '@ets/types/ts';
+import { BitrixDealCategory } from '@ets/config';
+
+interface SaleSummary {
+	clientId?: number;
+	month?: Date;
+	sum?: number;
+}
+
+/**
+ * Маппинг стадий для воронки "Постоянные клиенты" (C12)
+ */
+const LOYAL_CLIENTS_STAGES = {
+	CURRENT_MONTH: 'C12:UC_BQSVQQ', // Купил в текущем месяце
+	MONTH_1: 'C12:NEW', // 1 месяц
+	MONTH_2: 'C12:PREPARATION', // 2 месяц
+	MONTH_3: 'C12:PREPAYMENT_INVOIC', // 3 месяц
+	MONTH_4: 'C12:EXECUTING', // 4 месяц
+	MONTH_5: 'C12:FINAL_INVOICE', // 5 месяц
+	MONTH_6: 'C12:UC_N09UAC', // 6 месяц
+	MORE_THAN_6: 'C12:UC_1YZEGU', // Более 6 месяцев
+} as const;
+
+@Injectable()
+export class BitrixLoyalClientsService {
+	private readonly logger = new Logger(BitrixLoyalClientsService.name);
+
+	constructor(
+		private readonly em: EntityManager,
+		private readonly bitrixService: BitrixService,
+		private readonly realizationService: RealizationService,
+	) {}
+
+	/**
+	 * Основной метод обработки постоянных клиентов
+	 */
+	@CreateRequestContext()
+	async processLoyalClients(): Promise<void> {
+		this.logger.log('Начало обработки постоянных клиентов');
+
+		try {
+			// 1. Получаем всех клиентов с условиями:
+			// - responsible.isFake = false
+			// - responsible.bitrixId is not null
+			// - company.bitrixId is not null (если нужно, но в задаче не указано)
+			const clients = await this.getEligibleClients();
+
+			if (clients.length === 0) {
+				this.logger.log('Нет клиентов для обработки');
+				return;
+			}
+
+			this.logger.log(`Найдено ${clients.length} клиентов для обработки`);
+
+			// 2. Получаем статистику продаж за 7 месяцев для всех клиентов
+			const clientIds = clients.map(c => c.id);
+			const salesSummary = await this.getSalesSummary(clientIds);
+
+			// 3. Группируем статистику по клиентам
+			const salesByClient = this.groupSalesByClient(salesSummary);
+
+			// 4. Обрабатываем каждого клиента
+			const clientsToUpdate: Array<{
+				client: ClientEntity;
+				stage: string;
+				dealId: string;
+				sales: SaleSummary[];
+			}> = [];
+			const clientsToCreate: Array<{
+				client: ClientEntity;
+				stage: string;
+				sales: SaleSummary[];
+			}> = [];
+
+			for (const client of clients) {
+				const clientSales = salesByClient.get(client.id) || [];
+				const stage = this.determineStage(clientSales);
+
+				if (client.bitrix?.dealId) {
+					// Сделка уже существует - обновляем stage для всех
+					clientsToUpdate.push({
+						client,
+						stage,
+						dealId: client.bitrix.dealId,
+						sales: clientSales,
+					});
+				} else {
+					// Сделки нет - нужно создать
+					clientsToCreate.push({ client, stage, sales: clientSales });
+				}
+			}
+
+			this.logger.log(
+				`Клиентов для обновления: ${clientsToUpdate.length}, для создания: ${clientsToCreate.length}`,
+			);
+
+			// 5. Обновляем существующие сделки батчингом
+			if (clientsToUpdate.length > 0) {
+				await this.updateDealsBatch(clientsToUpdate);
+			}
+
+			// 6. Создаем новые сделки батчингом
+			if (clientsToCreate.length > 0) {
+				await this.createDealsBatch(clientsToCreate);
+			}
+
+			this.logger.log('Обработка постоянных клиентов завершена');
+		} catch (error) {
+			this.logger.error('Ошибка при обработке постоянных клиентов:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Получает клиентов, подходящих для обработки
+	 */
+	private async getEligibleClients(): Promise<ClientEntity[]> {
+		const clients = await this.em
+			.createQueryBuilder(ClientEntity, 'client')
+			.innerJoin('client.responsible', 'responsible')
+			.where({
+				'responsible.isFake': false,
+			})
+			.andWhere('responsible.bitrixId IS NOT NULL')
+			.getResult();
+
+		// Загружаем связи
+		if (clients.length > 0) {
+			await this.em.populate(clients, ['company', 'responsible']);
+		}
+
+		return clients;
+	}
+
+	/**
+	 * Получает статистику продаж за 7 месяцев (включая текущий)
+	 */
+	private async getSalesSummary(clientIds: number[]): Promise<SaleSummary[]> {
+		const now = new Date();
+		// Начало периода: 1-е число 6 месяцев назад (включая текущий = 7 месяцев)
+		// Например, если сейчас декабрь, то берем с 1 июня
+		const startDate = new Date(now.getFullYear(), now.getMonth() - 6, 1);
+		// Конец периода: сегодня
+		const endDate = now;
+
+		const filter: RealizationSummaryFilterType = {
+			clientIds,
+			period: [startDate, endDate],
+			groupBy: [GroupBy.CLIENT, GroupBy.MONTH],
+		};
+
+		const summaries = await this.realizationService.summary(filter);
+		return summaries as SaleSummary[];
+	}
+
+	/**
+	 * Группирует статистику по клиентам
+	 */
+	private groupSalesByClient(salesSummary: SaleSummary[]): Map<number, SaleSummary[]> {
+		const map = new Map<number, SaleSummary[]>();
+
+		for (const summary of salesSummary) {
+			if (summary.clientId == null) continue;
+
+			if (!map.has(summary.clientId)) {
+				map.set(summary.clientId, []);
+			}
+
+			const clientSales = map.get(summary.clientId);
+			if (clientSales) {
+				clientSales.push(summary);
+			}
+		}
+
+		return map;
+	}
+
+	/**
+	 * Определяет стадию на основе статистики продаж
+	 */
+	private determineStage(clientSales: SaleSummary[]): string {
+		if (clientSales.length === 0) {
+			return LOYAL_CLIENTS_STAGES.MORE_THAN_6;
+		}
+
+		const now = new Date();
+		const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+		// Фильтруем только продажи с суммой > 0 и сортируем по месяцам (от новых к старым)
+		const sortedSales = clientSales
+			.filter(s => s.month != null && (s.sum ?? 0) > 0)
+			.sort((a, b) => {
+				if (!a.month || !b.month) return 0;
+				return b.month.getTime() - a.month.getTime();
+			});
+
+		if (sortedSales.length === 0) {
+			return LOYAL_CLIENTS_STAGES.MORE_THAN_6;
+		}
+
+		const lastSale = sortedSales[0];
+		if (!lastSale.month) {
+			return LOYAL_CLIENTS_STAGES.MORE_THAN_6;
+		}
+
+		// Проверяем текущий месяц
+		// month из summary это начало месяца (date_trunc('month', ...))
+		if (lastSale.month.getTime() === currentMonthStart.getTime()) {
+			return LOYAL_CLIENTS_STAGES.CURRENT_MONTH;
+		}
+
+		// Вычисляем разницу в месяцах между последней продажей и текущим месяцем
+		const monthsDiff = this.getMonthsDifference(lastSale.month, now);
+
+		if (monthsDiff === 1) {
+			return LOYAL_CLIENTS_STAGES.MONTH_1;
+		} else if (monthsDiff === 2) {
+			return LOYAL_CLIENTS_STAGES.MONTH_2;
+		} else if (monthsDiff === 3) {
+			return LOYAL_CLIENTS_STAGES.MONTH_3;
+		} else if (monthsDiff === 4) {
+			return LOYAL_CLIENTS_STAGES.MONTH_4;
+		} else if (monthsDiff === 5) {
+			return LOYAL_CLIENTS_STAGES.MONTH_5;
+		} else if (monthsDiff === 6) {
+			return LOYAL_CLIENTS_STAGES.MONTH_6;
+		} else {
+			return LOYAL_CLIENTS_STAGES.MORE_THAN_6;
+		}
+	}
+
+	/**
+	 * Вычисляет разницу в месяцах между двумя датами
+	 * date1 - дата последней продажи (начало месяца)
+	 * date2 - текущая дата
+	 * Возвращает количество месяцев между ними
+	 */
+	private getMonthsDifference(date1: Date, date2: Date): number {
+		const yearDiff = date2.getFullYear() - date1.getFullYear();
+		const monthDiff = date2.getMonth() - date1.getMonth();
+		return yearDiff * 12 + monthDiff;
+	}
+
+	/**
+	 * Вычисляет дополнительные поля для сделки на основе статистики продаж
+	 * Все расчеты основаны на календарных месяцах (не 30 дней)
+	 */
+	private calculateAdditionalFields(
+		client: ClientEntity,
+		sales: SaleSummary[],
+	): Record<string, number> {
+		const now = new Date();
+		// Начало текущего календарного месяца (1-е число текущего месяца)
+		const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+		// Фильтруем продажи с суммой > 0
+		const validSales = sales.filter(s => s.month != null && (s.sum ?? 0) > 0);
+
+		// Разделяем на текущий календарный месяц и остальные
+		const currentMonthSales = validSales.filter(s => {
+			if (!s.month) return false;
+			// s.month из БД это начало месяца (date_trunc('month', ...))
+			// Сравниваем по году и месяцу для точности
+			const saleMonth = new Date(s.month);
+			return (
+				saleMonth.getFullYear() === currentMonthStart.getFullYear() &&
+				saleMonth.getMonth() === currentMonthStart.getMonth()
+			);
+		});
+
+		const otherMonthsSales = validSales.filter(s => {
+			if (!s.month) return false;
+			const saleMonth = new Date(s.month);
+			return !(
+				saleMonth.getFullYear() === currentMonthStart.getFullYear() &&
+				saleMonth.getMonth() === currentMonthStart.getMonth()
+			);
+		});
+
+		// OPPORTUNITY - сумма продаж за текущий календарный месяц или 0
+		const currentMonthSum = currentMonthSales.reduce((sum, s) => sum + (s.sum ?? 0), 0);
+
+		// Количество календарных месяцев с продажами (кроме текущего)
+		const monthsWithSales = otherMonthsSales.length;
+
+		// Сумма продаж за 6 календарных месяцев (кроме текущего)
+		// Берем последние 6 календарных месяцев: с начала месяца 6 месяцев назад до начала текущего месяца
+		const sixMonthsAgoStart = new Date(now.getFullYear(), now.getMonth() - 6, 1);
+		const sixMonthsSum = otherMonthsSales
+			.filter(s => {
+				if (!s.month) return false;
+				const saleMonth = new Date(s.month);
+				// Проверяем, что месяц попадает в диапазон [sixMonthsAgoStart, currentMonthStart)
+				return saleMonth >= sixMonthsAgoStart && saleMonth < currentMonthStart;
+			})
+			.reduce((sum, s) => sum + (s.sum ?? 0), 0);
+
+		return {
+			UF_CRM_1765267879936: client.potential ?? 0, // client.potential
+			UF_CRM_1765266809503: monthsWithSales, // количество календарных месяцев с продажами (кроме текущего)
+			UF_CRM_1765267921858: Math.round(sixMonthsSum), // сумма продаж за 6 календарных месяцев (кроме текущего)
+			OPPORTUNITY: Math.round(currentMonthSum), // сумма продаж за текущий календарный месяц или 0
+		};
+	}
+
+	/**
+	 * Обновляет сделки батчингом
+	 */
+	private async updateDealsBatch(
+		clients: Array<{
+			client: ClientEntity;
+			stage: string;
+			dealId: string;
+			sales: SaleSummary[];
+		}>,
+	): Promise<void> {
+		this.logger.log(`Обновление ${clients.length} сделок батчингом`);
+
+		if (clients.length === 0) {
+			return;
+		}
+
+		const dealsToUpdate = clients.map(({ dealId, stage, client, sales }) => {
+			const additionalFields = this.calculateAdditionalFields(client, sales);
+			return {
+				id: dealId,
+				fields: {
+					STAGE_ID: stage,
+					...additionalFields,
+				},
+			};
+		});
+
+		const results = await this.bitrixService.updateDealsBatch(dealsToUpdate);
+
+		const clientsToPersist: ClientEntity[] = [];
+
+		for (let i = 0; i < clients.length; i++) {
+			const { client, stage, dealId } = clients[i];
+			const success = results[i];
+
+			if (success === true) {
+				client.bitrix = { dealId, stage };
+				clientsToPersist.push(client);
+				this.logger.debug(
+					`Обновлена сделка ${dealId} для клиента ${client.id}, стадия: ${stage}`,
+				);
+			} else {
+				this.logger.error(
+					`Ошибка обновления сделки ${dealId} для клиента ${client.id}, результат: ${success}`,
+				);
+			}
+		}
+
+		if (clientsToPersist.length > 0) {
+			await this.em.persistAndFlush(clientsToPersist);
+		}
+	}
+
+	/**
+	 * Создает сделки батчингом
+	 */
+	private async createDealsBatch(
+		clients: Array<{ client: ClientEntity; stage: string; sales: SaleSummary[] }>,
+	): Promise<void> {
+		this.logger.log(`Создание ${clients.length} сделок батчингом`);
+
+		if (clients.length === 0) {
+			return;
+		}
+
+		// Загружаем связи для всех клиентов сразу
+		const allClients = clients.map(c => c.client);
+		await this.em.populate(allClients, ['company', 'responsible']);
+
+		// Фильтруем клиентов с валидными данными и формируем массив для batch
+		const validClients: Array<{
+			client: ClientEntity;
+			stage: string;
+			dealFields: any;
+		}> = [];
+
+		for (const { client, stage, sales } of clients) {
+			const companyName = client.company?.name || `Клиент ${client.id}`;
+			const responsibleBitrixId = client.responsible?.bitrixId;
+
+			if (!responsibleBitrixId) {
+				this.logger.warn(
+					`У клиента ${client.id} нет bitrixId у ответственного, пропускаем`,
+				);
+				continue;
+			}
+
+			const additionalFields = this.calculateAdditionalFields(client, sales);
+
+			validClients.push({
+				client,
+				stage,
+				dealFields: {
+					TITLE: companyName,
+					CATEGORY_ID: BitrixDealCategory.LOYAL_CLIENTS,
+					STAGE_ID: stage,
+					ASSIGNED_BY_ID: responsibleBitrixId,
+					...additionalFields,
+				},
+			});
+		}
+
+		if (validClients.length === 0) {
+			this.logger.warn('Нет клиентов с валидными данными для создания сделок');
+			return;
+		}
+
+		const dealsToCreate = validClients.map(({ dealFields }) => ({ fields: dealFields }));
+		const results = await this.bitrixService.createDealsBatch(dealsToCreate);
+
+		const clientsToPersist: ClientEntity[] = [];
+
+		for (let i = 0; i < validClients.length; i++) {
+			const { client, stage } = validClients[i];
+			const dealId = results[i];
+
+			if (dealId != null) {
+				client.bitrix = { dealId: String(dealId), stage };
+				clientsToPersist.push(client);
+				this.logger.debug(
+					`Создана сделка ${dealId} для клиента ${client.id}, стадия: ${stage}`,
+				);
+			} else {
+				this.logger.warn(`Не удалось создать сделку для клиента ${client.id}`);
+			}
+		}
+
+		if (clientsToPersist.length > 0) {
+			await this.em.persistAndFlush(clientsToPersist);
+		}
+	}
+}

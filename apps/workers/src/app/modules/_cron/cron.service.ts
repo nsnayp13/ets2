@@ -6,6 +6,7 @@ import { Queue } from 'bullmq';
 import { BULL_QUEUES, BITRIX_JOBS, CoreConfig, Environments } from '@ets/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ClientResponsibleMonthHistoryService } from '@ets/service';
+import { BitrixLoyalClientsService } from '../bitrix/services/bitrix-loyal-clients.service';
 
 @Injectable()
 export class CronService implements OnApplicationBootstrap {
@@ -17,6 +18,7 @@ export class CronService implements OnApplicationBootstrap {
 		@InjectQueue(BULL_QUEUES.OZON) private ozonQueue: Queue,
 		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
 		private clientResponsibleMonthHistoryService: ClientResponsibleMonthHistoryService,
+		private bitrixLoyalClientsService: BitrixLoyalClientsService,
 		private coreConfig: CoreConfig,
 	) {}
 
@@ -83,6 +85,18 @@ export class CronService implements OnApplicationBootstrap {
 			this.logger.log('Successfully added sync users task to queue');
 		} catch (error) {
 			this.logger.error('Error in syncBitrixUsers:', error);
+		}
+	}
+
+	@Cron(CronExpression.EVERY_HOUR)
+	@CreateRequestContext()
+	async processLoyalClients() {
+		try {
+			this.logger.log('Запуск обработки постоянных клиентов');
+			await this.bitrixLoyalClientsService.processLoyalClients();
+			this.logger.log('Обработка постоянных клиентов завершена');
+		} catch (error) {
+			this.logger.error('Ошибка при обработке постоянных клиентов:', error);
 		}
 	}
 

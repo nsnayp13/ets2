@@ -606,6 +606,202 @@ export class BitrixService {
 		}
 	}
 
+	/**
+	 * Выполняет batch-запрос к Bitrix24 API
+	 * @param commands - Объект с командами, где ключ - имя команды, значение - метод API (может содержать параметры в URL)
+	 * @param halt - Прерывать ли выполнение при ошибке (по умолчанию false)
+	 * @returns Результаты выполнения команд в формате { result: { [cmdName]: result }, result_error: {...} }
+	 */
+	async batch(
+		commands: Record<string, string>,
+		halt = false,
+	): Promise<{
+		result: Record<string, any>;
+		result_error: Record<string, any>;
+	}> {
+		try {
+			const result = await this.restCall<{
+				result: {
+					result: Record<string, any>;
+					result_error: Record<string, any>;
+				};
+			}>('batch', {
+				halt: halt ? 1 : 0,
+				cmd: commands,
+			});
+
+			// Возвращаем структурированный результат
+			return {
+				result: result?.result?.result || {},
+				result_error: result?.result?.result_error || {},
+			};
+		} catch (error) {
+			this.logger.error('Ошибка выполнения batch-запроса в Битрикс24:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Преобразует объект в URL-encoded строку для Bitrix24 API
+	 * Формат: fields[TITLE]=value&fields[CATEGORY_ID]=value
+	 */
+	private objectToUrlParams(obj: Record<string, any>, prefix = ''): string {
+		const params: string[] = [];
+
+		for (const [key, value] of Object.entries(obj)) {
+			if (value === null || value === undefined) {
+				continue;
+			}
+
+			const paramKey = prefix ? `${prefix}[${key}]` : key;
+
+			if (Array.isArray(value)) {
+				this.addArrayParams(params, value, paramKey);
+			} else if (typeof value === 'object') {
+				params.push(this.objectToUrlParams(value, paramKey));
+			} else {
+				params.push(this.encodeParam(paramKey, String(value)));
+			}
+		}
+
+		return params.join('&');
+	}
+
+	/**
+	 * Добавляет параметры массива в URL-строку
+	 */
+	private addArrayParams(params: string[], array: any[], paramKey: string): void {
+		array.forEach((item, index) => {
+			const arrayKey = `${paramKey}[${index}]`;
+
+			if (typeof item === 'object' && item !== null) {
+				params.push(this.objectToUrlParams(item, arrayKey));
+			} else {
+				params.push(this.encodeParam(arrayKey, String(item)));
+			}
+		});
+	}
+
+	/**
+	 * Кодирует параметр в формат key=value
+	 */
+	private encodeParam(key: string, value: string): string {
+		return `${encodeURIComponent(key)}=${encodeURIComponent(value)}`;
+	}
+
+	/**
+	 * Создает несколько сделок батчингом (до 50 за раз)
+	 * @param deals - Массив объектов с полями сделок
+	 * @returns Массив ID созданных сделок в том же порядке
+	 */
+	async createDealsBatch(deals: Array<{ fields: any }>): Promise<Array<number | null>> {
+		if (deals.length === 0) {
+			return [];
+		}
+
+		// Bitrix24 ограничивает batch до 50 команд
+		const BATCH_LIMIT = 50;
+		const results: Array<number | null> = [];
+
+		for (let i = 0; i < deals.length; i += BATCH_LIMIT) {
+			const batch = deals.slice(i, i + BATCH_LIMIT);
+			const commands: Record<string, string> = {};
+
+			// Формируем команды с параметрами в URL (URL-encoded)
+			batch.forEach((deal, index) => {
+				const cmdName = `deal${i + index}`;
+				// Преобразуем fields в URL формат: fields[TITLE]=value&fields[CATEGORY_ID]=value
+				const fieldsParams = this.objectToUrlParams(deal.fields, 'fields');
+				commands[cmdName] = `crm.deal.add?${fieldsParams}`;
+			});
+
+			try {
+				const batchResult = await this.batch(commands, false);
+				const batchIds = batch.map((_, index) => {
+					const cmdName = `deal${i + index}`;
+					const result = batchResult.result[cmdName];
+					const error = batchResult.result_error[cmdName];
+
+					if (error) {
+						this.logger.warn(`Ошибка создания сделки ${cmdName}:`, error);
+						return null;
+					}
+
+					// crm.deal.add возвращает число (ID сделки)
+					return result ? Number(result) : null;
+				});
+				results.push(...batchIds);
+			} catch (error) {
+				this.logger.error(
+					`Ошибка batch создания сделок (пакет ${Math.floor(i / BATCH_LIMIT) + 1}):`,
+					error,
+				);
+				// В случае ошибки добавляем null для всех сделок в этом батче
+				results.push(...new Array(batch.length).fill(null));
+			}
+		}
+
+		return results;
+	}
+
+	/**
+	 * Обновляет несколько сделок батчингом (до 50 за раз)
+	 * @param deals - Массив объектов с ID и полями для обновления
+	 * @returns Массив результатов обновления (true/false) в том же порядке
+	 */
+	async updateDealsBatch(
+		deals: Array<{ id: string; fields: any }>,
+	): Promise<Array<boolean | null>> {
+		if (deals.length === 0) {
+			return [];
+		}
+
+		// Bitrix24 ограничивает batch до 50 команд
+		const BATCH_LIMIT = 50;
+		const results: Array<boolean | null> = [];
+
+		for (let i = 0; i < deals.length; i += BATCH_LIMIT) {
+			const batch = deals.slice(i, i + BATCH_LIMIT);
+			const commands: Record<string, string> = {};
+
+			// Формируем команды с параметрами в URL (URL-encoded)
+			batch.forEach((deal, index) => {
+				const cmdName = `deal${i + index}`;
+				// Преобразуем fields в URL формат: fields[STAGE_ID]=value
+				const fieldsParams = this.objectToUrlParams(deal.fields, 'fields');
+				commands[cmdName] =
+					`crm.deal.update?id=${encodeURIComponent(deal.id)}&${fieldsParams}`;
+			});
+
+			try {
+				const batchResult = await this.batch(commands, false);
+				const batchResults = batch.map((_, index) => {
+					const cmdName = `deal${i + index}`;
+					const result = batchResult.result[cmdName];
+					const error = batchResult.result_error[cmdName];
+
+					if (error) {
+						this.logger.warn(`Ошибка обновления сделки ${cmdName}:`, error);
+						return null;
+					}
+
+					// crm.deal.update возвращает boolean
+					return result === true;
+				});
+				results.push(...batchResults);
+			} catch (error) {
+				this.logger.error(
+					`Ошибка batch обновления сделок (пакет ${Math.floor(i / BATCH_LIMIT) + 1}):`,
+					error,
+				);
+				// В случае ошибки добавляем null для всех сделок в этом батче
+				results.push(...new Array(batch.length).fill(null));
+			}
+		}
+
+		return results;
+	}
+
 	// ========== Новые методы для OAuth и синхронизации пользователей ==========
 
 	private buildMethodUrl(method: string, token: string): string {

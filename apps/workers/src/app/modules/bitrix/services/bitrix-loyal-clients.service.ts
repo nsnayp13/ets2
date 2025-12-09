@@ -105,7 +105,7 @@ export class BitrixLoyalClientsService {
 
 			for (const client of clients) {
 				const clientSales = salesByClient.get(client.id) || [];
-				const stage = this.determineStage(clientSales);
+				const stage = this.determineStage(client, clientSales);
 
 				if (client.bitrix?.dealId) {
 					// Сделка уже существует - обновляем stage для всех
@@ -212,19 +212,15 @@ export class BitrixLoyalClientsService {
 	}
 
 	/**
-	 * Определяет стадию на основе статистики продаж
+	 * Определяет стадию на основе статистики продаж или даты создания клиента
 	 */
-	private determineStage(clientSales: SaleSummary[]): string {
-		if (clientSales.length === 0) {
-			return LOYAL_CLIENTS_STAGES.MORE_THAN_6;
-		}
-
+	private determineStage(client: ClientEntity, clientSales: SaleSummary[]): string {
 		const now = new Date();
 		const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
 		// Логируем все продажи клиента для диагностики
 		this.logger.debug(
-			`Определение стадии для клиента. Всего продаж: ${clientSales.length}, суммы: ${clientSales.map(s => s.sum).join(', ')}`,
+			`Определение стадии для клиента ${client.id}. Всего продаж: ${clientSales.length}, суммы: ${clientSales.map(s => s.sum).join(', ')}`,
 		);
 
 		// Фильтруем только продажи с суммой > 0 и сортируем по месяцам (от новых к старым)
@@ -257,14 +253,16 @@ export class BitrixLoyalClientsService {
 
 		this.logger.debug(`После фильтрации осталось ${sortedSales.length} продаж с суммой > 0`);
 
+		// Если нет продаж с суммой > 0, используем дату создания клиента
 		if (sortedSales.length === 0) {
-			return LOYAL_CLIENTS_STAGES.MORE_THAN_6;
+			return this.determineStageByCreatedAt(client, now, currentMonthStart);
 		}
 
 		const lastSale = sortedSales[0];
 		const lastSaleMonth = this.parseMonth(lastSale.month);
 		if (!lastSaleMonth) {
-			return LOYAL_CLIENTS_STAGES.MORE_THAN_6;
+			// Если не удалось распарсить месяц последней продажи, используем дату создания
+			return this.determineStageByCreatedAt(client, now, currentMonthStart);
 		}
 
 		// Проверяем текущий месяц
@@ -278,6 +276,53 @@ export class BitrixLoyalClientsService {
 
 		// Вычисляем разницу в месяцах между последней продажей и текущим месяцем
 		const monthsDiff = this.getMonthsDifference(lastSaleMonth, now);
+
+		if (monthsDiff === 1) {
+			return LOYAL_CLIENTS_STAGES.MONTH_1;
+		} else if (monthsDiff === 2) {
+			return LOYAL_CLIENTS_STAGES.MONTH_2;
+		} else if (monthsDiff === 3) {
+			return LOYAL_CLIENTS_STAGES.MONTH_3;
+		} else if (monthsDiff === 4) {
+			return LOYAL_CLIENTS_STAGES.MONTH_4;
+		} else if (monthsDiff === 5) {
+			return LOYAL_CLIENTS_STAGES.MONTH_5;
+		} else if (monthsDiff === 6) {
+			return LOYAL_CLIENTS_STAGES.MONTH_6;
+		} else {
+			return LOYAL_CLIENTS_STAGES.MORE_THAN_6;
+		}
+	}
+
+	/**
+	 * Определяет стадию на основе даты создания клиента (для клиентов без продаж)
+	 */
+	private determineStageByCreatedAt(
+		client: ClientEntity,
+		now: Date,
+		currentMonthStart: Date,
+	): string {
+		const createdAt = client.createdAt;
+		if (!createdAt) {
+			this.logger.warn(
+				`У клиента ${client.id} нет даты создания, используем этап "более 6 месяцев"`,
+			);
+			return LOYAL_CLIENTS_STAGES.MORE_THAN_6;
+		}
+
+		// Начало месяца создания клиента
+		const createdAtMonthStart = new Date(createdAt.getFullYear(), createdAt.getMonth(), 1);
+
+		// Проверяем текущий месяц
+		if (
+			createdAtMonthStart.getFullYear() === currentMonthStart.getFullYear() &&
+			createdAtMonthStart.getMonth() === currentMonthStart.getMonth()
+		) {
+			return LOYAL_CLIENTS_STAGES.CURRENT_MONTH;
+		}
+
+		// Вычисляем разницу в месяцах между датой создания и текущим месяцем
+		const monthsDiff = this.getMonthsDifference(createdAtMonthStart, now);
 
 		if (monthsDiff === 1) {
 			return LOYAL_CLIENTS_STAGES.MONTH_1;

@@ -512,7 +512,11 @@ export class BitrixLoyalClientsService {
 		}
 
 		if (clientsToPersist.length > 0) {
+			this.logger.log(
+				`Сохраняем ${clientsToPersist.length} клиентов с обновленными данными bitrix в БД`,
+			);
 			await this.em.persistAndFlush(clientsToPersist);
+			this.logger.log(`✓ Успешно сохранено ${clientsToPersist.length} клиентов в БД`);
 		}
 	}
 

@@ -4,6 +4,7 @@ import { BULL_QUEUES } from '@ets/config';
 import { CronService } from './cron.service';
 import { ServiceModule } from '@ets/service';
 import { BitrixModule } from '../bitrix/bitrix.module';
+import { BitrixLoyalClientsService } from '../bitrix/services/bitrix-loyal-clients.service';
 
 /**
  * @description
@@ -18,7 +19,10 @@ import { BitrixModule } from '../bitrix/bitrix.module';
 		BullModule.registerQueue({ name: BULL_QUEUES.PRICELIST_UPLOADS }),
 		BullModule.registerQueue({ name: BULL_QUEUES.BITRIX }),
 	],
-	providers: [CronService],
+	providers: [
+		CronService,
+		BitrixLoyalClientsService, // Используется только в CronService
+	],
 	exports: [CronService],
 })
 export class CronModule {}

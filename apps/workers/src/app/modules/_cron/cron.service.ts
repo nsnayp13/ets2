@@ -62,11 +62,11 @@ export class CronService implements OnApplicationBootstrap {
 	@CreateRequestContext()
 	async onApplicationBootstrap() {
 		this.logger.debug('START');
-		await this.updateReports();
+		await this.processLoyalClients();
 		this.logger.debug('END');
 	}
 
-	@Cron(CronExpression.EVERY_10_MINUTES)
+	@Cron(CronExpression.EVERY_HOUR)
 	@CreateRequestContext()
 	async syncBitrixUsers() {
 		try {

@@ -129,8 +129,8 @@ export class BitrixLoyalClientsService {
 			.innerJoin('client.responsible', 'responsible')
 			.where({
 				'responsible.isFake': false,
+				'responsible.bitrixId': { $ne: null },
 			})
-			.andWhere('responsible.bitrixId IS NOT NULL')
 			.getResult();
 
 		// Загружаем связи

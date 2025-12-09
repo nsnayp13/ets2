@@ -146,19 +146,16 @@ export class BitrixLoyalClientsService {
 	 * Получает клиентов, подходящих для обработки
 	 */
 	private async getEligibleClients(): Promise<ClientEntity[]> {
-		const clients = await this.em
-			.createQueryBuilder(ClientEntity, 'client')
-			.innerJoin('client.responsible', 'responsible')
-			.where({
-				'responsible.isFake': false,
-				'responsible.bitrixId': { $ne: null },
-			})
-			.getResult();
-
-		// Загружаем связи
-		if (clients.length > 0) {
-			await this.em.populate(clients, ['company', 'responsible']);
-		}
+		const clients = await this.em.find(
+			ClientEntity,
+			{
+				responsible: {
+					isFake: false,
+					bitrixId: { $ne: null },
+				},
+			},
+			{ populate: ['company', 'responsible'], limit: 10 },
+		);
 
 		return clients;
 	}

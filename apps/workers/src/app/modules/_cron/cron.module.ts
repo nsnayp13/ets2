@@ -3,6 +3,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { CronService } from './cron.service';
 import { ServiceModule } from '@ets/service';
+import { BitrixModule } from '../bitrix/bitrix.module';
 
 /**
  * @description
@@ -11,6 +12,7 @@ import { ServiceModule } from '@ets/service';
 @Module({
 	imports: [
 		ServiceModule,
+		BitrixModule,
 		BullModule.registerQueue({ name: BULL_QUEUES.LOYALTY }),
 		BullModule.registerQueue({ name: BULL_QUEUES.OZON }),
 		BullModule.registerQueue({ name: BULL_QUEUES.PRICELIST_UPLOADS }),

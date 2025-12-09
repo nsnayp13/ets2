@@ -11,6 +11,8 @@
 export enum BitrixDealCategory {
 	/** Основная воронка продаж */
 	MAIN_SALES = 9,
+	/** Воронка постоянных клиентов */
+	LOYAL_CLIENTS = 12,
 }
 
 /**

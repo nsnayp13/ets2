@@ -40,6 +40,9 @@ export class ClientEntity {
 	@Property({ columnType: 'int8', nullable: true })
 	potential: number | null;
 
+	@Property({ columnType: 'jsonb', nullable: true })
+	bitrix: { dealId: string; stage: string } | null;
+
 	@Property({
 		type: 'timestamptz',
 		nullable: false,

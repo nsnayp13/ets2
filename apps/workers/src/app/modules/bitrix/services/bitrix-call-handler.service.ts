@@ -639,7 +639,7 @@ export class BitrixCallHandlerService {
 
 			// Применяем маппинг полей из callEntity.mango (если есть)
 			let mappedFields: Record<string, any> = {};
-			const mangoData = (callEntity.mango as Record<string, string>) || {};
+			const mangoData = (callEntity.mango as Record<string, any>) || {};
 
 			if (Object.keys(mangoData).length > 0) {
 				await job.log(`[МАППИНГ] Применение маппинга полей Mango → Bitrix...`);
@@ -652,18 +652,38 @@ export class BitrixCallHandlerService {
 			}
 
 			// Определяем значение поля UF_CRM_1765188062323 (тип звонка)
+			// 470 = "Звонок манго (Авито)" (number: 74996382499)
+			// 472 = "Звонок манго (Директ)" (number: 74952152355)
+			// 474 = "Звонок манго (Qwep)" (number: 74953748141)
+			// 464 = "Звонок манго" (если есть данные mango, но номер не один из трех)
 			// 468 = "Заказ обратного перезвонка" (Asterisk ext 705)
-			// 464 = "Звонок манго" (если есть данные mango)
 			// 462 = "Звонок внтуренний (ни с кем не связанный)" (по умолчанию)
 			let callTypeValue: number;
-			if (callEntity.providerId === 3 && callEntity.ext === 705) {
+			const mangoNumber = mangoData?.number ? String(mangoData.number) : undefined;
+
+			if (Object.keys(mangoData).length > 0) {
+				// Есть данные от Mango, проверяем номер
+				if (mangoNumber === '74952152355') {
+					// 7 (495) 215-23-55 - Я.Директ
+					callTypeValue = 472;
+					await job.log(`[ТИП ЗВОНКА] Определен как "Звонок манго (Директ)" (472)`);
+				} else if (mangoNumber === '74953748141') {
+					// 7 (495) 374-81-41 - Реклама.Qwep
+					callTypeValue = 474;
+					await job.log(`[ТИП ЗВОНКА] Определен как "Звонок манго (Qwep)" (474)`);
+				} else if (mangoNumber === '74996382499') {
+					// 7 (499) 638-24-99 - Авито
+					callTypeValue = 470;
+					await job.log(`[ТИП ЗВОНКА] Определен как "Звонок манго (Авито)" (470)`);
+				} else {
+					// Есть данные mango, но номер отсутствует или не один из трех
+					callTypeValue = 464;
+					await job.log(`[ТИП ЗВОНКА] Определен как "Звонок манго" (464)`);
+				}
+			} else if (callEntity.providerId === 3 && callEntity.ext === 705) {
 				// Asterisk и ext 705 = обратный звонок
 				callTypeValue = 468;
 				await job.log(`[ТИП ЗВОНКА] Определен как "Заказ обратного перезвонка" (468)`);
-			} else if (callEntity.mango && Object.keys(callEntity.mango).length > 0) {
-				// Есть данные от Mango
-				callTypeValue = 464;
-				await job.log(`[ТИП ЗВОНКА] Определен как "Звонок манго" (464)`);
 			} else {
 				// По умолчанию - внутренний звонок
 				callTypeValue = 462;

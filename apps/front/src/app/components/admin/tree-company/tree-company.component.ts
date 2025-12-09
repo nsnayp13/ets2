@@ -4,6 +4,7 @@ import { Tree } from 'primeng/tree';
 import type { TreeNode } from 'primeng/api';
 import { PrimeTemplate } from 'primeng/api';
 import { AccountOutput, CompanyOutput, ContractorOutput } from '@common/back-gql/graphql';
+import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 
 interface ClientTreeNode extends TreeNode {
 	children: TreeNode<AccountOutput | ContractorOutput>[];
@@ -16,7 +17,7 @@ export interface TreeCompanyPanel extends TreeNode {
 
 @Component({
 	selector: 'ets-tree-company',
-	imports: [CommonModule, Tree, PrimeTemplate],
+	imports: [CommonModule, Tree, PrimeTemplate, HeadlineComponent],
 	templateUrl: './tree-company.component.html',
 	styleUrl: './tree-company.component.css',
 	host: { class: 'text-xs' },

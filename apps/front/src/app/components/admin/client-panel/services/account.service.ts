@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { Apollo, QueryRef } from 'apollo-angular';
 import { AccountStore } from './account.signal-store';
 import { AccountOutput } from '@common/back-gql/graphql';
-import { GET_ACCOUNT } from '../graphql/account.graphql';
+import { GET_ACCOUNT } from '../client-form/client-form.graphql';
 
 @Injectable({ providedIn: 'root' })
 export class AccountService {
@@ -11,8 +11,6 @@ export class AccountService {
 	private queryRef: QueryRef<{ account: AccountOutput[] }, { id: number }> | undefined;
 
 	initQuery(companyId: number) {
-		// if (this.queryRef) return;
-
 		this.store.setLoading(true);
 		this.queryRef = this.apollo.watchQuery<{ account: AccountOutput[] }, { id: number }>({
 			query: GET_ACCOUNT,

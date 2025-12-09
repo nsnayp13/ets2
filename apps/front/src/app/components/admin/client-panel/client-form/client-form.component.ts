@@ -6,7 +6,6 @@ import {
 	inject,
 	Input,
 	OnChanges,
-	OnInit,
 	Output,
 	ViewChild,
 } from '@angular/core';
@@ -30,16 +29,12 @@ import { ClientFormBackendService } from './service/client-form-backend.service'
 	styleUrl: './client-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ClientFormComponent implements OnInit, OnChanges {
+export class ClientFormComponent implements OnChanges {
 	@Input() isEditMode = false;
 	@Input() loading = false;
 	@Input() initialData: AccountFormData | null = null;
 	@Input() componentProps!: { id?: number };
-
-	// componentProps = input<{ id?: number }>({});
-
 	@Input() callback?: () => void;
-
 	@Output() formSubmit = new EventEmitter<FormSubmitData<AccountFormData>>();
 	@Output() formCancel = new EventEmitter<void>();
 	@Output() formReset = new EventEmitter<void>();
@@ -75,7 +70,6 @@ export class ClientFormComponent implements OnInit, OnChanges {
 
 	private readonly apollo = inject(HASURA_APOLLO_CLIENT);
 	private readonly cdr = inject(ChangeDetectorRef);
-	// private readonly userBackendService = inject(UserBackendService);
 	private readonly clientBackendService = inject(ClientFormBackendService);
 
 	get apolloClient(): ApolloClient {
@@ -105,55 +99,9 @@ export class ClientFormComponent implements OnInit, OnChanges {
 		}
 	}
 
-	// constructor(private formState: FormStateService) {
-	// 	// Подписываемся на изменения из сервиса
-	// 	// TODO: настрить через сигналы
-	// 	// effect(() => {
-	// 	//   const props = this.formState.formProps();
-	// 	//   console.log('Форма: новые props из сервиса:', props);
-	// 	//   if (props.id) {
-	// 	//     // this.loadUserDataFromBackend(props.id);
-	// 	//   }
-	// 	// });
-	// }
-
-	ngOnInit(): void {
+	constructor() {
 		// Инициализируем Apollo Client в конфигурации
 		setApolloClient(this.apollo);
-
-		// console.log('componentProps');
-
-		// // Если есть ID, загружаем данные из Backend
-		// if (this.componentProps?.id) {
-		// 	this.loadUserDataFromBackend(this.componentProps.id);
-		// } else if (this.initialData) {
-		// 	// Если переданы начальные данные, используем их
-		// 	this.formData = this.initialData;
-		// 	this.isFormReady = true;
-		// } else {
-		// 	// Если нет данных, создаем пустую форму
-		// 	this.formData = {
-		// 		name: '',
-		// 		name1c: null,
-		// 		secondName: null,
-		// 		lastName: null,
-		// 		active: true,
-		// 		departmentId: null,
-		// 		sectionId: null,
-		// 		accountId: null,
-		// 		email: null,
-		// 		phoneWork: null,
-		// 		position: null,
-		// 		showInListManager: false,
-		// 		showInMonitor: false,
-		// 		showInContacts: false,
-		// 		isFake: false,
-		// 		userExts: [],
-		// 		roles: [],
-		// 	};
-		// 	this.isFormReady = true;
-		// }
-		this.cdr.detectChanges();
 	}
 
 	/**
@@ -199,6 +147,7 @@ export class ClientFormComponent implements OnInit, OnChanges {
 	public onFormSubmit(data: FormSubmitData<AccountFormData>): void {
 		// Определяем, создание это или обновление
 		// Проверяем this.formData.id т.к. disabled поля могут не попадать в values
+
 		if (this.formData?.id) {
 			// Для обновления используем только измененные поля + ID
 			// НО для userExts всегда передаем полный массив (желаемое состояние)
@@ -206,16 +155,6 @@ export class ClientFormComponent implements OnInit, OnChanges {
 				...data.valuesChanges,
 				id: this.formData.id,
 			} as AccountFormData;
-
-			// Если userExts изменились или присутствуют, передаем полный массив
-			// if (data.values.userExts !== undefined) {
-			// 	updateData.userExts = data.values.userExts;
-			// }
-
-			// Если roles изменились или присутствуют, передаем полный массив ID
-			// if (data.values.roles !== undefined) {
-			// 	updateData.roles = data.values.roles;
-			// }
 
 			// Обновление существующего пользователя
 			this.clientBackendService.updateAccount(updateData).subscribe({

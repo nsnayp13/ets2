@@ -12,7 +12,6 @@ import {
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
-import { TreeService } from '../../../shared/services/tree.service';
 import { TreeAdminComponent } from '../tree-company/tree-company.component';
 import { CompanyStore } from './services/company.signal-store';
 import { CompanyService } from './services/company.service';
@@ -26,17 +25,14 @@ import {
 } from '@common/back-gql/graphql';
 import { TreeNode } from 'primeng/api';
 import { ClientFormComponent } from './client-form/client-form.component';
-import { AccountService } from './services/account.service';
 
 interface ClientTreeNode extends TreeNode {
 	children: TreeNode<AccountOutput | ContractorOutput | ContactOutput | AddressOutput>[];
 }
-
 export interface TreeCompanyPanel extends TreeNode {
 	data: CompanyOutput;
 	children: ClientTreeNode[];
 }
-
 @Component({
 	selector: 'ets-client-panel',
 	imports: [
@@ -55,10 +51,6 @@ export interface TreeCompanyPanel extends TreeNode {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClientPanelComponent implements OnInit {
-	public idFieldForForm: { id?: number } = {}; // не обновляеться ссылка
-
-	// альтернатива для получения id
-	// 1. Сигнал для хранения ID
 	selectedId = signal<number | null>(null);
 
 	// 2. Вычисляемый сигнал для формы (автоматически обновляется при изменении selectedId)
@@ -67,17 +59,11 @@ export class ClientPanelComponent implements OnInit {
 		return { id: id ?? undefined }; // Преобразуем null в undefined
 	});
 
-	// private componentProps!: { companyId: number };
 	private componentProps!: { companyId: number };
-	private companyId!: number;
 	companyIdSignal = signal<number | null>(null);
-
-	private accountService = inject(AccountService);
 
 	private readonly platformId = inject(PLATFORM_ID);
 	readonly isBrowser = isPlatformBrowser(this.platformId);
-
-	private readonly treeBuilder = inject(TreeService);
 
 	private readonly panelSizesInput = signal<number[]>([25, 35, 40]);
 	readonly panelSizesValue = computed(() => this.panelSizesInput());
@@ -99,7 +85,6 @@ export class ClientPanelComponent implements OnInit {
 		let companiesArray: CompanyOutput[] = [];
 
 		if (Array.isArray(data)) {
-			// Уже массив
 			companiesArray = data;
 		} else if (data && typeof data === 'object') {
 			// Один объект - делаем массив из одного элемента
@@ -200,28 +185,15 @@ export class ClientPanelComponent implements OnInit {
 	ngOnInit(): void {
 		this.store.setData(this.store.items());
 		if (this.componentProps?.companyId) {
-			this.companyId = this.componentProps.companyId;
 			this.companyIdSignal.set(this.componentProps.companyId);
 
 			if (this.componentProps?.companyId) {
 				this.service.initQuery(this.componentProps?.companyId);
 			}
 		}
-
-		// тестовый вывод данных об аккаунте c зашитым
-		// this.accountService.initQuery(20344);
-
-		// this.onTreeNodeClick();
-	}
-
-	openFormAccount(id: number) {
-		this.accountService.initQuery(id);
 	}
 
 	onTreeNodeClick(event: { type: string; node: TreeNode }) {
-		this.idFieldForForm = { id: event.node.data.id };
-
 		this.selectedId.set(event.node.data.id);
-		this.openFormAccount(event.node.data.id);
 	}
 }

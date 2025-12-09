@@ -795,6 +795,12 @@ export class BitrixService {
 						return null;
 					}
 
+					// Если результат отсутствует, возвращаем null
+					if (result === undefined) {
+						this.logger.warn(`Отсутствует результат обновления сделки ${cmdName}`);
+						return null;
+					}
+
 					// crm.deal.update возвращает boolean
 					return result === true;
 				});

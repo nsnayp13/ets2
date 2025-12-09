@@ -42,100 +42,131 @@ export class BitrixLoyalClientsService {
 
 	/**
 	 * Основной метод обработки постоянных клиентов
+	 * Обрабатывает клиентов батчами для снижения потребления памяти
 	 */
 	@CreateRequestContext()
 	async processLoyalClients(): Promise<void> {
 		this.logger.log('Начало обработки постоянных клиентов');
 
 		try {
-			// 1. Получаем всех клиентов с условиями:
-			// - responsible.isFake = false
-			// - responsible.bitrixId is not null
-			// - company.bitrixId is not null (если нужно, но в задаче не указано)
-			const clients = await this.getEligibleClients();
+			const BATCH_SIZE = 50; // Размер батча для обработки клиентов (соответствует лимиту Bitrix API)
+			let offset = 0;
+			let totalProcessed = 0;
+			let totalUpdated = 0;
+			let totalCreated = 0;
 
-			if (clients.length === 0) {
-				this.logger.log('Нет клиентов для обработки');
-				return;
-			}
+			// Обрабатываем клиентов батчами
+			while (true) {
+				// 1. Получаем батч клиентов
+				const clients = await this.getEligibleClientsBatch(offset, BATCH_SIZE);
 
-			this.logger.log(`Найдено ${clients.length} клиентов для обработки`);
+				if (clients.length === 0) {
+					this.logger.log(`Нет больше клиентов для обработки (offset=${offset})`);
+					break;
+				}
 
-			// 2. Получаем статистику продаж за 7 месяцев для всех клиентов
-			const clientIds = clients.map(c => c.id);
-			const salesSummary = await this.getSalesSummary(clientIds);
+				this.logger.log(
+					`Обработка батча: offset=${offset}, получено клиентов=${clients.length}, ` +
+						`диапазон ID: ${clients[0]?.id} - ${clients[clients.length - 1]?.id}`,
+				);
 
-			this.logger.log(
-				`Получено ${salesSummary.length} записей статистики продаж для ${clientIds.length} клиентов`,
-			);
+				// 2. Получаем статистику продаж только для текущего батча
+				const clientIds = clients.map(c => c.id);
+				const salesSummary = await this.getSalesSummary(clientIds);
 
-			// Логируем примеры статистики для диагностики
-			if (salesSummary.length > 0) {
-				const sample = salesSummary.slice(0, 5);
-				this.logger.debug(`Примеры статистики продаж: ${JSON.stringify(sample, null, 2)}`);
+				// 3. Группируем статистику по клиентам
+				const salesByClient = this.groupSalesByClient(salesSummary);
 
-				// Статистика по суммам
-				const withSum = salesSummary.filter(s => (s.sum ?? 0) > 0).length;
-				const withZeroSum = salesSummary.filter(s => (s.sum ?? 0) === 0).length;
-				this.logger.log(`Записей с суммой > 0: ${withSum}, с суммой = 0: ${withZeroSum}`);
-			}
+				// 4. Разделяем клиентов на обновление и создание
+				const clientsToUpdate: Array<{
+					client: ClientEntity;
+					stage: string;
+					dealId: string;
+					sales: SaleSummary[];
+				}> = [];
+				const clientsToCreate: Array<{
+					client: ClientEntity;
+					stage: string;
+					sales: SaleSummary[];
+				}> = [];
 
-			// 3. Группируем статистику по клиентам
-			const salesByClient = this.groupSalesByClient(salesSummary);
+				for (const client of clients) {
+					const clientSales = salesByClient.get(client.id) || [];
+					const stage = this.determineStage(client, clientSales);
 
-			// Логируем распределение по клиентам
-			const clientsWithSales = Array.from(salesByClient.keys()).length;
-			const clientsWithoutSales = clientIds.length - clientsWithSales;
-			this.logger.log(
-				`Клиентов со статистикой: ${clientsWithSales}, без статистики: ${clientsWithoutSales}`,
-			);
+					if (client.bitrix?.dealId) {
+						clientsToUpdate.push({
+							client,
+							stage,
+							dealId: client.bitrix.dealId,
+							sales: clientSales,
+						});
+					} else {
+						clientsToCreate.push({ client, stage, sales: clientSales });
+					}
+				}
 
-			// 4. Обрабатываем каждого клиента
-			const clientsToUpdate: Array<{
-				client: ClientEntity;
-				stage: string;
-				dealId: string;
-				sales: SaleSummary[];
-			}> = [];
-			const clientsToCreate: Array<{
-				client: ClientEntity;
-				stage: string;
-				sales: SaleSummary[];
-			}> = [];
+				// 5. Обновляем существующие сделки батчингом (отправляем одним batch запросом в Bitrix)
+				if (clientsToUpdate.length > 0) {
+					this.logger.log(
+						`Отправка ${clientsToUpdate.length} сделок на обновление в Bitrix одним batch запросом`,
+					);
+					await this.updateDealsBatch(clientsToUpdate);
+					totalUpdated += clientsToUpdate.length;
+					this.logger.log(`✓ Обновлено ${clientsToUpdate.length} сделок в Bitrix`);
+				}
 
-			for (const client of clients) {
-				const clientSales = salesByClient.get(client.id) || [];
-				const stage = this.determineStage(client, clientSales);
+				// 6. Создаем новые сделки батчингом (отправляем одним batch запросом в Bitrix)
+				if (clientsToCreate.length > 0) {
+					this.logger.log(
+						`Отправка ${clientsToCreate.length} сделок на создание в Bitrix одним batch запросом`,
+					);
+					await this.createDealsBatch(clientsToCreate);
+					totalCreated += clientsToCreate.length;
+					this.logger.log(`✓ Создано ${clientsToCreate.length} сделок в Bitrix`);
+				}
 
-				if (client.bitrix?.dealId) {
-					// Сделка уже существует - обновляем stage для всех
-					clientsToUpdate.push({
-						client,
-						stage,
-						dealId: client.bitrix.dealId,
-						sales: clientSales,
-					});
-				} else {
-					// Сделки нет - нужно создать
-					clientsToCreate.push({ client, stage, sales: clientSales });
+				const batchSize = clients.length;
+				totalProcessed += batchSize;
+
+				// Увеличиваем offset для следующего батча
+				offset += batchSize;
+
+				// Очищаем память - явно удаляем ссылки
+				clients.length = 0;
+				salesSummary.length = 0;
+				salesByClient.clear();
+				clientsToUpdate.length = 0;
+				clientsToCreate.length = 0;
+
+				// Очищаем EntityManager для освобождения памяти (удаляет все сущности из Identity Map)
+				// Это критически важно для предотвращения роста потребления памяти
+				this.em.clear();
+
+				// Принудительная сборка мусора (если доступна)
+				if (global.gc) {
+					global.gc();
+				}
+
+				this.logger.log(
+					`Батч завершен: обработано клиентов=${batchSize}, ` +
+						`всего обработано=${totalProcessed}, обновлено=${totalUpdated}, создано=${totalCreated}, ` +
+						`следующий offset=${offset}`,
+				);
+
+				// Если получили меньше батча, значит это последний батч
+				if (batchSize < BATCH_SIZE) {
+					this.logger.log(
+						`Получен последний батч (${batchSize} < ${BATCH_SIZE}), завершаем обработку`,
+					);
+					break;
 				}
 			}
 
 			this.logger.log(
-				`Клиентов для обновления: ${clientsToUpdate.length}, для создания: ${clientsToCreate.length}`,
+				`Обработка постоянных клиентов завершена. Всего обработано: ${totalProcessed}, ` +
+					`обновлено: ${totalUpdated}, создано: ${totalCreated}`,
 			);
-
-			// 5. Обновляем существующие сделки батчингом
-			if (clientsToUpdate.length > 0) {
-				await this.updateDealsBatch(clientsToUpdate);
-			}
-
-			// 6. Создаем новые сделки батчингом
-			if (clientsToCreate.length > 0) {
-				await this.createDealsBatch(clientsToCreate);
-			}
-
-			this.logger.log('Обработка постоянных клиентов завершена');
 		} catch (error) {
 			this.logger.error('Ошибка при обработке постоянных клиентов:', error);
 			throw error;
@@ -143,18 +174,25 @@ export class BitrixLoyalClientsService {
 	}
 
 	/**
-	 * Получает клиентов, подходящих для обработки
+	 * Получает батч клиентов, подходящих для обработки
+	 * @param offset - Смещение для пагинации
+	 * @param limit - Размер батча
 	 */
-	private async getEligibleClients(): Promise<ClientEntity[]> {
+	private async getEligibleClientsBatch(offset: number, limit: number): Promise<ClientEntity[]> {
 		const clients = await this.em.find(
 			ClientEntity,
 			{
 				responsible: {
 					isFake: false,
-					bitrixId: 147,
+					bitrixId: { $ne: null },
 				},
 			},
-			{ populate: ['company', 'responsible'] },
+			{
+				populate: ['company', 'responsible'],
+				limit,
+				offset,
+				orderBy: { id: 'ASC' }, // Для стабильной пагинации
+			},
 		);
 
 		return clients;

@@ -33,6 +33,7 @@ const LOYAL_CLIENTS_STAGES = {
 @Injectable()
 export class BitrixLoyalClientsService {
 	private readonly logger = new Logger(BitrixLoyalClientsService.name);
+	private readonly CHUNK_SIZE = 500; // Размер чанка для обработки клиентов
 
 	constructor(
 		private readonly em: EntityManager,
@@ -42,57 +43,38 @@ export class BitrixLoyalClientsService {
 
 	/**
 	 * Основной метод обработки постоянных клиентов
-	 * Обрабатывает клиентов батчами для снижения потребления памяти
+	 * Обрабатывает клиентов по чанкам для предотвращения утечек памяти
 	 */
 	@CreateRequestContext()
 	async processLoyalClients(): Promise<void> {
 		this.logger.log('Начало обработки постоянных клиентов');
 
 		try {
-			const BATCH_SIZE = 50; // Размер батча для обработки клиентов (соответствует лимиту Bitrix API)
-
-			// 1. Получаем все clientId одним запросом
-			const allClientIds = await this.getAllEligibleClientIds();
-			this.logger.log(`Найдено ${allClientIds.length} клиентов для обработки`);
-
-			if (allClientIds.length === 0) {
-				this.logger.log('Нет клиентов для обработки');
-				return;
-			}
-
-			const totalBatches = Math.ceil(allClientIds.length / BATCH_SIZE);
-			this.logger.log(`Будет обработано ${totalBatches} батчей по ${BATCH_SIZE} клиентов`);
-
+			let lastProcessedId = 0;
 			let totalProcessed = 0;
 			let totalUpdated = 0;
 			let totalCreated = 0;
 
-			// 2. Обрабатываем клиентов батчами по clientId
-			for (let batchIndex = 0; batchIndex < totalBatches; batchIndex++) {
-				const startIndex = batchIndex * BATCH_SIZE;
-				const endIndex = Math.min(startIndex + BATCH_SIZE, allClientIds.length);
-				const batchClientIds = allClientIds.slice(startIndex, endIndex);
-
-				this.logger.log(
-					`Обработка батча ${batchIndex + 1}/${totalBatches}: ` +
-						`клиенты ${startIndex + 1}-${endIndex} (${batchClientIds.length} шт.)`,
-				);
-
-				// 3. Загружаем клиентов с связями для текущего батча
-				const clients = await this.getClientsByIds(batchClientIds);
+			while (true) {
+				// 1. Получаем клиентов порциями (Keyset Pagination - эффективнее чем OFFSET)
+				const clients = await this.getEligibleClients(lastProcessedId, this.CHUNK_SIZE);
 
 				if (clients.length === 0) {
-					this.logger.warn(`Не удалось загрузить клиентов для батча ${batchIndex + 1}`);
-					continue;
+					break;
 				}
 
-				// 4. Получаем статистику продаж для текущего батча
-				const salesSummary = await this.getSalesSummary(batchClientIds);
+				this.logger.log(
+					`Обработка чанка: ${clients.length} клиентов (начиная с id > ${lastProcessedId})`,
+				);
 
-				// 5. Группируем статистику по клиентам
+				// 2. Получаем статистику продаж для текущего чанка
+				const clientIds = clients.map(c => c.id);
+				const salesSummary = await this.getSalesSummary(clientIds);
+
+				// 3. Группируем статистику по клиентам
 				const salesByClient = this.groupSalesByClient(salesSummary);
 
-				// 6. Разделяем клиентов на обновление и создание
+				// 4. Обрабатываем каждого клиента
 				const clientsToUpdate: Array<{
 					client: ClientEntity;
 					stage: string;
@@ -121,54 +103,35 @@ export class BitrixLoyalClientsService {
 					}
 				}
 
-				// 7. Обновляем существующие сделки батчингом (отправляем одним batch запросом в Bitrix)
+				// 5. Обновляем существующие сделки батчингом
 				if (clientsToUpdate.length > 0) {
-					this.logger.log(
-						`Отправка ${clientsToUpdate.length} сделок на обновление в Bitrix одним batch запросом`,
-					);
 					await this.updateDealsBatch(clientsToUpdate);
 					totalUpdated += clientsToUpdate.length;
-					this.logger.log(`✓ Обновлено ${clientsToUpdate.length} сделок в Bitrix`);
 				}
 
-				// 8. Создаем новые сделки батчингом (отправляем одним batch запросом в Bitrix)
+				// 6. Создаем новые сделки батчингом
 				if (clientsToCreate.length > 0) {
-					this.logger.log(
-						`Отправка ${clientsToCreate.length} сделок на создание в Bitrix одним batch запросом`,
-					);
 					await this.createDealsBatch(clientsToCreate);
 					totalCreated += clientsToCreate.length;
-					this.logger.log(`✓ Создано ${clientsToCreate.length} сделок в Bitrix`);
 				}
 
 				totalProcessed += clients.length;
 
-				// Очищаем EntityManager для освобождения памяти (удаляет все сущности из Identity Map)
-				// Это критически важно для предотвращения роста потребления памяти
+				// Запоминаем последний обработанный ID для следующей итерации
+				lastProcessedId = clients[clients.length - 1].id;
+
+				// Очищаем EntityManager после каждого чанка для освобождения памяти
+				// Это удаляет все сущности из Identity Map
 				this.em.clear();
 
-				// Принудительная сборка мусора (если доступна)
-				if (global.gc) {
-					global.gc();
-				}
-
-				this.logger.log(
-					`Батч ${batchIndex + 1}/${totalBatches} завершен: ` +
-						`обработано клиентов=${clients.length}, ` +
-						`всего обработано=${totalProcessed}, обновлено=${totalUpdated}, создано=${totalCreated}`,
-				);
-
-				// Небольшая задержка между батчами для работы сборщика мусора
-				// Дает время освободить память перед следующим батчем
-				if (batchIndex < totalBatches - 1) {
-					// Не делаем задержку после последнего батча
-					await new Promise(resolve => setTimeout(resolve, 100));
+				// Если получили меньше клиентов, чем размер чанка, значит это последний чанк
+				if (clients.length < this.CHUNK_SIZE) {
+					break;
 				}
 			}
 
 			this.logger.log(
-				`Обработка постоянных клиентов завершена. Всего обработано: ${totalProcessed}, ` +
-					`обновлено: ${totalUpdated}, создано: ${totalCreated}`,
+				`Обработка постоянных клиентов завершена. Всего обработано: ${totalProcessed}, обновлено: ${totalUpdated}, создано: ${totalCreated}`,
 			);
 		} catch (error) {
 			this.logger.error('Ошибка при обработке постоянных клиентов:', error);
@@ -177,41 +140,30 @@ export class BitrixLoyalClientsService {
 	}
 
 	/**
-	 * Получает все clientId клиентов, подходящих для обработки
-	 * @returns Массив ID клиентов
+	 * Получает клиентов, подходящих для обработки
+	 * Использует Keyset Pagination (cursor-based) вместо OFFSET для эффективности
+	 * @param lastProcessedId - последний обработанный ID (для пагинации)
+	 * @param limit - количество клиентов для получения
 	 */
-	private async getAllEligibleClientIds(): Promise<number[]> {
-		const qb = this.em.createQueryBuilder(ClientEntity, 'client');
-		qb.select('client.id')
-			.leftJoin('client.responsible', 'responsible')
+	private async getEligibleClients(lastProcessedId = 0, limit?: number): Promise<ClientEntity[]> {
+		const chunkSize = limit ?? this.CHUNK_SIZE;
+		const qb = this.em
+			.createQueryBuilder(ClientEntity, 'client')
+			.innerJoin('client.responsible', 'responsible')
 			.where({
 				'responsible.isFake': false,
-				'responsible.bitrixId': { $ne: null },
 			})
-			.orderBy({ 'client.id': 'ASC' });
+			.andWhere('responsible.bitrixId IS NOT NULL')
+			.andWhere('client.id > ?', [lastProcessedId])
+			.orderBy({ 'client.id': 'ASC' })
+			.limit(chunkSize);
 
-		const results = await qb.getResult();
-		return results.map(r => r.id);
-	}
+		const clients = await qb.getResult();
 
-	/**
-	 * Получает клиентов по массиву ID с загрузкой связей
-	 * @param clientIds - Массив ID клиентов
-	 */
-	private async getClientsByIds(clientIds: number[]): Promise<ClientEntity[]> {
-		if (clientIds.length === 0) {
-			return [];
+		// Загружаем связи
+		if (clients.length > 0) {
+			await this.em.populate(clients, ['company', 'responsible']);
 		}
-
-		const clients = await this.em.find(
-			ClientEntity,
-			{
-				id: { $in: clientIds },
-			},
-			{
-				populate: ['company', 'responsible'],
-			},
-		);
 
 		return clients;
 	}
@@ -514,11 +466,7 @@ export class BitrixLoyalClientsService {
 		}
 
 		if (clientsToPersist.length > 0) {
-			this.logger.log(
-				`Сохраняем ${clientsToPersist.length} клиентов с обновленными данными bitrix в БД`,
-			);
 			await this.em.persistAndFlush(clientsToPersist);
-			this.logger.log(`✓ Успешно сохранено ${clientsToPersist.length} клиентов в БД`);
 		}
 	}
 
@@ -534,8 +482,7 @@ export class BitrixLoyalClientsService {
 			return;
 		}
 
-		// Связи уже загружены в getEligibleClientsBatch, но делаем populate для гарантии
-		// (после em.clear() в предыдущем батче связи могли быть потеряны)
+		// Загружаем связи для всех клиентов сразу
 		const allClients = clients.map(c => c.client);
 		await this.em.populate(allClients, ['company', 'responsible']);
 
@@ -580,8 +527,10 @@ export class BitrixLoyalClientsService {
 		const dealsToCreate = validClients.map(({ dealFields }) => ({ fields: dealFields }));
 		const results = await this.bitrixService.createDealsBatch(dealsToCreate);
 
+		// Логируем только количество успешных/неуспешных, а не весь массив
+		const successCount = results.filter(r => r != null && r !== 0 && !isNaN(Number(r))).length;
 		this.logger.log(
-			`Результаты создания сделок (${results.length} результатов): ${JSON.stringify(results)}`,
+			`Результаты создания сделок: ${successCount} успешно из ${results.length} попыток`,
 		);
 
 		const clientsToPersist: ClientEntity[] = [];

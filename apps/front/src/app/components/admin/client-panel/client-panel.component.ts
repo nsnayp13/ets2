@@ -12,7 +12,6 @@ import {
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
-import { TreeService } from '../../../shared/services/tree.service';
 import { TreeAdminComponent } from '../tree-company/tree-company.component';
 import { CompanyStore } from './services/company.signal-store';
 import { CompanyService } from './services/company.service';
@@ -30,12 +29,10 @@ import { ClientFormComponent } from './client-form/client-form.component';
 interface ClientTreeNode extends TreeNode {
 	children: TreeNode<AccountOutput | ContractorOutput | ContactOutput | AddressOutput>[];
 }
-
 export interface TreeCompanyPanel extends TreeNode {
 	data: CompanyOutput;
 	children: ClientTreeNode[];
 }
-
 @Component({
 	selector: 'ets-client-panel',
 	imports: [
@@ -54,15 +51,19 @@ export interface TreeCompanyPanel extends TreeNode {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClientPanelComponent implements OnInit {
-	// private componentProps!: { companyId: number };
+	selectedId = signal<number | null>(null);
+
+	// 2. Вычисляемый сигнал для формы (автоматически обновляется при изменении selectedId)
+	formProps = computed(() => {
+		const id = this.selectedId();
+		return { id: id ?? undefined }; // Преобразуем null в undefined
+	});
+
 	private componentProps!: { companyId: number };
-	private companyId!: number;
 	companyIdSignal = signal<number | null>(null);
 
 	private readonly platformId = inject(PLATFORM_ID);
 	readonly isBrowser = isPlatformBrowser(this.platformId);
-
-	private readonly treeBuilder = inject(TreeService);
 
 	private readonly panelSizesInput = signal<number[]>([25, 35, 40]);
 	readonly panelSizesValue = computed(() => this.panelSizesInput());
@@ -84,7 +85,6 @@ export class ClientPanelComponent implements OnInit {
 		let companiesArray: CompanyOutput[] = [];
 
 		if (Array.isArray(data)) {
-			// Уже массив
 			companiesArray = data;
 		} else if (data && typeof data === 'object') {
 			// Один объект - делаем массив из одного элемента
@@ -99,28 +99,6 @@ export class ClientPanelComponent implements OnInit {
 			type: 'company',
 		}));
 	});
-
-	/* readonly treeData: Signal<TreeNode[]> = computed(() => {
-    const data = this.store.items();
-
-    let companiesArray: CompanyOutput[] = [];
-
-    if (Array.isArray(data)) {
-      companiesArray = data;
-    } else if (data && typeof data === 'object') {
-      companiesArray = [data];
-    }
-
-    // Если есть компании, берем детей из первой компании
-    if (companiesArray.length > 0) {
-      const firstCompany = companiesArray[0];
-
-      // Возвращаем не саму компанию, а ее клиентов как корневые узлы
-      return this.buildClientNodes(firstCompany.clients || []);
-    }
-
-    return [];
-  }); */
 
 	private buildContractorNodes(contractors: ContractorOutput[]): TreeNode<ContractorOutput>[] {
 		return contractors.map(contractor => ({
@@ -207,12 +185,15 @@ export class ClientPanelComponent implements OnInit {
 	ngOnInit(): void {
 		this.store.setData(this.store.items());
 		if (this.componentProps?.companyId) {
-			this.companyId = this.componentProps.companyId;
 			this.companyIdSignal.set(this.componentProps.companyId);
 
 			if (this.componentProps?.companyId) {
 				this.service.initQuery(this.componentProps?.companyId);
 			}
 		}
+	}
+
+	onTreeNodeClick(event: { type: string; node: TreeNode }) {
+		this.selectedId.set(event.node.data.id);
 	}
 }

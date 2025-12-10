@@ -1,5 +1,5 @@
 <!-- <lib-tag [size]="'sm'">Автопарк</lib-tag> -->
-<span>Автопарк!</span>
+<lib-headline level="h3">{{ treeData()[0].label }}</lib-headline>
 
 <p-tree [value]="treeData()" styleClass="clickable-tree">
 
@@ -8,7 +8,7 @@
     <div class="node-wrapper company" (click)="handleClick('company', node, $event)">
       <!-- <i class="pi pi-building"></i> -->
       <span class="node-label">{{ node.label }}</span>
-      <span class="node-badge">{{ node.children?.length || 0 }}</span>
+      <!-- <span class="node-badge">{{ node.children?.length || 0 }}</span> -->
     </div>
   </ng-template>
 

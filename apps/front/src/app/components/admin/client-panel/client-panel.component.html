@@ -7,7 +7,10 @@
 	<ng-template #panel>
 		<div class="flex h-full w-full">
 			<div class="w-full h-full overflow-auto p-2">
-        <ets-tree-company [treeData]="treeData()"></ets-tree-company>
+				<ets-tree-company
+					[treeData]="treeData()"
+					(nodeClick)="onTreeNodeClick($event)"
+				></ets-tree-company>
 			</div>
 		</div>
 	</ng-template>
@@ -31,11 +34,11 @@
 
 					<p-tabpanels>
 						<p-tabpanel value="0">
-
-              <!-- Тут нужно передать даные в форму -->
-              <ets-client-form [isEditMode]="false"></ets-client-form>
-
-            </p-tabpanel>
+							<ets-client-form
+								[isEditMode]="false"
+								[componentProps]="formProps()"
+							></ets-client-form>
+						</p-tabpanel>
 
 						<p-tabpanel value="1"></p-tabpanel>
 					</p-tabpanels>

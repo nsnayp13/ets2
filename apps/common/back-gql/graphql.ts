@@ -70,10 +70,13 @@ export type AccountOutput = {
   hideCheap?: Maybe<Scalars['Boolean']['output']>;
   hideCheapValue?: Maybe<Scalars['Int']['output']>;
   id: Scalars['Int']['output'];
+  lastName?: Maybe<Scalars['String']['output']>;
   maxHitCount?: Maybe<Scalars['Int']['output']>;
   minOrderSum?: Maybe<Scalars['Int']['output']>;
+  name?: Maybe<Scalars['String']['output']>;
   orders: Array<OrderOutput>;
   phone?: Maybe<Scalars['BigInt']['output']>;
+  secondName?: Maybe<Scalars['String']['output']>;
 };
 
 export type AccountSearch = {
@@ -85,10 +88,18 @@ export type AccountSearch = {
 };
 
 export type AccountUpdateInput = {
+  active?: InputMaybe<Scalars['Boolean']['input']>;
   apiEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  branchId?: InputMaybe<Scalars['Int']['input']>;
+  complexEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  contractorDefaultId?: InputMaybe<Scalars['Int']['input']>;
   email?: InputMaybe<Scalars['String']['input']>;
+  hideCheap?: InputMaybe<Scalars['Boolean']['input']>;
+  hideCheapValue?: InputMaybe<Scalars['Int']['input']>;
   id: Scalars['Int']['input'];
   lastName?: InputMaybe<Scalars['String']['input']>;
+  maxHitCount?: InputMaybe<Scalars['Int']['input']>;
+  minOrderSum?: InputMaybe<Scalars['Int']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   phone?: InputMaybe<Scalars['String']['input']>;
   secondName?: InputMaybe<Scalars['String']['input']>;
@@ -407,6 +418,7 @@ export type CallOutput = {
   id: Scalars['ID']['output'];
   incoming?: Maybe<Scalars['Boolean']['output']>;
   linkRecord?: Maybe<Scalars['String']['output']>;
+  mango?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
   phoneNumber?: Maybe<Scalars['String']['output']>;
   transcribe?: Maybe<Scalars['String']['output']>;
@@ -2079,6 +2091,7 @@ export type UserBaseOutput = {
 };
 
 export type UserCreateInput = {
+  accessDepartments?: InputMaybe<Array<Scalars['Int']['input']>>;
   accountId?: InputMaybe<Scalars['Int']['input']>;
   active?: InputMaybe<Scalars['Boolean']['input']>;
   departmentId?: InputMaybe<Scalars['Int']['input']>;
@@ -2125,6 +2138,7 @@ export type UserFilterInput = {
 
 export type UserOutput = {
   __typename?: 'UserOutput';
+  accessDepartments?: Maybe<Array<DepartmentOutput>>;
   account?: Maybe<AccountOutput>;
   accountId?: Maybe<Scalars['Int']['output']>;
   active?: Maybe<Scalars['Boolean']['output']>;
@@ -2178,6 +2192,7 @@ export type UserTableFilterOutput = {
 };
 
 export type UserUpdateInput = {
+  accessDepartments?: InputMaybe<Array<Scalars['Int']['input']>>;
   accountId?: InputMaybe<Scalars['Int']['input']>;
   active?: InputMaybe<Scalars['Boolean']['input']>;
   departmentId?: InputMaybe<Scalars['Int']['input']>;

@@ -17,6 +17,8 @@ export type AccountFields = {
 	hideCheapValue?: number;
 	complexEnabled: boolean;
 	minOrderSum?: number;
+	branchId?: number | null;
+	contractorDefaultId?: number | null;
 };
 
 export type AccountCreateType = CreateType<AccountFields>;

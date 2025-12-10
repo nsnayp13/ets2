@@ -72,10 +72,18 @@ type AccountSearch {
 }
 
 input AccountUpdateInput {
+  active: Boolean
   apiEnabled: Boolean
+  branchId: Int
+  complexEnabled: Boolean
+  contractorDefaultId: Int
   email: String
+  hideCheap: Boolean
+  hideCheapValue: Int
   id: Int!
   lastName: String
+  maxHitCount: Int
+  minOrderSum: Int
   name: String
   phone: String
   secondName: String

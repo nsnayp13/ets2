@@ -1,25 +1,215 @@
-import {
-	ChangeDetectionStrategy,
-	ChangeDetectorRef,
-	Component,
-	EventEmitter,
-	inject,
-	Input,
-	OnChanges,
-	Output,
-	ViewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import {
-	FormBaseComponent,
-	FormBaseConfig,
-	FormSubmitData,
-} from '../../../../shared/components/form-base/form-base.component';
-import { AccountFormData } from './account-form.interface';
-import { setApolloClient, AccountFormConfig } from './account-form.config';
+import { BaseGqlFormComponent } from '../../../../shared/components/base-gql-form/base-gql-form.component';
+import { FormBaseComponent } from '../../../../shared/components/form-base/form-base.component';
+import { setHasuraApolloClient } from '../../../../shared/components/form-base/form-hasura.helper';
 import { HASURA_APOLLO_CLIENT } from '../../../../app.config';
+import { AccountOutput, AccountUpdateInput } from '@common/back-gql/graphql';
 import { ApolloClient } from '@apollo/client';
-import { AccountFormBackendService } from './service/account-form-backend.service';
+import { GqlFormConfig } from '../../../../shared/components/base-gql-form/base-gql-form.config';
+import {
+	createBooleanField,
+	createFormConfig,
+	createNumberField,
+	createStringField,
+} from '../../../../shared/components/form-base/form-config.helper';
+import { TypedFormConfig } from '../../../../shared/components/form-base/form-builder.interface';
+import {
+	createHasuraConstraintField,
+	PARTNERS_CONFIG,
+} from '../../../../shared/components/form-base/form-hasura.helper';
+import {
+	GET_ACCOUNT,
+	UPDATE_ACCOUNT,
+	GetAccountResponse,
+	UpdateAccountResponse,
+} from './account-form.graphql';
+
+// Интерфейс данных формы аккаунта
+export interface AccountFormData {
+	id?: number | null;
+	email?: string | null;
+	phone?: string | null;
+	name?: string | null;
+	secondName?: string | null;
+	lastName?: string | null;
+	active?: boolean | null;
+	apiEnabled?: boolean | null;
+	complexEnabled?: boolean | null;
+	hideCheap?: boolean | null;
+	hideCheapValue?: number | null;
+	maxHitCount?: number | null;
+	minOrderSum?: number | null;
+	branchId?: number | null;
+	contractorDefaultId?: number | null;
+	dateCreate?: string | null;
+}
+
+// Конфигурация полей формы
+const AccountFormFieldsConfig: TypedFormConfig<AccountFormData> = createFormConfig({
+	id: createNumberField('ID', {
+		hidden: true,
+	}),
+	email: createStringField('Email', {
+		placeholder: 'Введите Email аккаунта',
+		required: true,
+		minLength: 2,
+		maxLength: 150,
+		pattern: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$',
+	}),
+	phone: createStringField('Телефон при регистрации', {
+		placeholder: 'Введите телефон',
+		required: false,
+		maxLength: 20,
+	}),
+	name: createStringField('Имя', {
+		placeholder: 'Введите имя',
+		required: false,
+		maxLength: 150,
+	}),
+	secondName: createStringField('Отчество', {
+		placeholder: 'Введите отчество',
+		required: false,
+		maxLength: 150,
+	}),
+	lastName: createStringField('Фамилия', {
+		placeholder: 'Введите фамилию',
+		required: false,
+		maxLength: 150,
+	}),
+	active: createBooleanField('Доступ на сайт', {
+		placeholder: 'Аккаунт активен',
+		required: false,
+	}),
+	apiEnabled: createBooleanField('Доступ к API', {
+		placeholder: 'Доступ к API включен',
+		required: false,
+	}),
+	complexEnabled: createBooleanField('Доступ к комплексным заменам', {
+		placeholder: 'Доступ к комплексным заменам включен',
+		required: false,
+	}),
+	hideCheap: createBooleanField('Скрывать дешевые товары', {
+		placeholder: 'Скрывать дешевые товары',
+		required: false,
+	}),
+	hideCheapValue: createNumberField('Порог скрытия дешевых товаров', {
+		placeholder: 'Введите сумму',
+		required: false,
+	}),
+	maxHitCount: createNumberField('Максимальное количество запросов', {
+		placeholder: 'Введите количество',
+		required: false,
+	}),
+	minOrderSum: createNumberField('Минимальная сумма заказа', {
+		placeholder: 'Введите сумму',
+		required: false,
+	}),
+	branchId: createHasuraConstraintField('Подразделение', PARTNERS_CONFIG, {
+		placeholder: 'Выберите подразделение',
+		required: false,
+	}),
+	contractorDefaultId: createHasuraConstraintField(
+		'Контрагент для заказов по умолчанию',
+		PARTNERS_CONFIG,
+		{
+			placeholder: 'Выберите контрагента',
+			required: false,
+		},
+	),
+	dateCreate: createStringField('Дата создания', {
+		placeholder: 'Дата создания аккаунта',
+		required: false,
+		readonly: true,
+	}),
+});
+
+// Полная конфигурация формы с GQL запросами и мапперами
+const AccountFormFullConfig: GqlFormConfig<
+	AccountFormData,
+	AccountOutput,
+	never, // Create не поддерживается
+	AccountUpdateInput
+> = {
+	formConfig: AccountFormFieldsConfig,
+	gql: {
+		get: GET_ACCOUNT,
+		update: UPDATE_ACCOUNT,
+	},
+	mapper: {
+		backendToForm: (backend: AccountOutput): AccountFormData => ({
+			id: backend.id,
+			email: backend.email ?? null,
+			phone: backend.phone ? String(backend.phone) : null,
+			name: backend.name ?? null,
+			secondName: backend.secondName ?? null,
+			lastName: backend.lastName ?? null,
+			active: backend.active ?? null,
+			apiEnabled: backend.apiEnabled ?? null,
+			complexEnabled: backend.complexEnabled ?? null,
+			hideCheap: backend.hideCheap ?? null,
+			hideCheapValue: backend.hideCheapValue ?? null,
+			maxHitCount: backend.maxHitCount ?? null,
+			minOrderSum: backend.minOrderSum ?? null,
+			branchId: backend.branchId ?? null,
+			contractorDefaultId: backend.contractorDefaultId ?? null,
+			dateCreate: backend.dateCreate
+				? typeof backend.dateCreate === 'string'
+					? backend.dateCreate
+					: backend.dateCreate instanceof Date
+						? backend.dateCreate.toLocaleString('ru-RU')
+						: String(backend.dateCreate)
+				: null,
+		}),
+		formToUpdateInput: (form: AccountFormData): AccountUpdateInput => {
+			if (!form.id) {
+				throw new Error('ID аккаунта обязателен для обновления');
+			}
+			return {
+				id: form.id,
+				email: form.email ?? undefined,
+				phone: form.phone ?? undefined,
+				name: form.name ?? undefined,
+				secondName: form.secondName ?? undefined,
+				lastName: form.lastName ?? undefined,
+				active: form.active ?? undefined,
+				apiEnabled: form.apiEnabled ?? undefined,
+				complexEnabled: form.complexEnabled ?? undefined,
+				hideCheap: form.hideCheap ?? undefined,
+				hideCheapValue: form.hideCheapValue ?? undefined,
+				maxHitCount: form.maxHitCount ?? undefined,
+				minOrderSum: form.minOrderSum ?? undefined,
+				branchId: form.branchId ?? undefined,
+				contractorDefaultId: form.contractorDefaultId ?? undefined,
+			};
+		},
+		extractGetResponse: (response: GetAccountResponse): AccountOutput => response.account,
+		extractUpdateResponse: (response: UpdateAccountResponse): AccountOutput =>
+			response.updateAccount,
+	},
+	meta: {
+		entityName: 'аккаунт',
+		loadingMessage: 'Загрузка данных аккаунта...',
+		canCreate: false,
+		emptyFormData: (): AccountFormData => ({
+			email: null,
+			phone: null,
+			name: null,
+			secondName: null,
+			lastName: null,
+			active: true,
+			apiEnabled: null,
+			complexEnabled: null,
+			hideCheap: null,
+			hideCheapValue: null,
+			maxHitCount: null,
+			minOrderSum: null,
+			branchId: null,
+			contractorDefaultId: null,
+			dateCreate: null,
+		}),
+	},
+};
 
 @Component({
 	selector: 'ets-account-form',
@@ -29,174 +219,24 @@ import { AccountFormBackendService } from './service/account-form-backend.servic
 	styleUrl: './account-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AccountFormComponent implements OnChanges {
-	@Input() isEditMode = false;
-	@Input() loading = false;
-	@Input() initialData: AccountFormData | null = null;
-	@Input() componentProps!: { id?: number };
-	@Input() callback?: () => void;
-	@Output() formSubmit = new EventEmitter<FormSubmitData<AccountFormData>>();
-	@Output() formCancel = new EventEmitter<void>();
-	@Output() formReset = new EventEmitter<void>();
-
-	public isLoading = false;
-	public formData: AccountFormData | null = null;
-	public isFormReady = false;
-
-	// Конфигурация формы - геттер
-	public get formConfig(): FormBaseConfig<AccountFormData> {
-		return {
-			formConfig: AccountFormConfig,
-			initialData: this.formData,
-			submitButtonText: this.formData?.id ? 'Сохранить изменения' : 'Создать аккаунт',
-			cancelButtonText: 'Отмена',
-			resetButtonText: 'Сбросить',
-			showResetButton: true,
-			apolloClient: this.apolloClient,
-			// Конфигурация toast уведомлений
-			toastConfig: {
-				successMessage: this.formData?.id
-					? 'Аккаунт успешно обновлен!'
-					: 'Аккаунт успешно создан!',
-				errorMessage: this.formData?.id
-					? 'Ошибка при обновлении аккаунта'
-					: 'Ошибка при создании аккаунта',
-				showAutoToast: true,
-			},
-		};
-	}
-
-	@ViewChild(FormBaseComponent) formBase!: FormBaseComponent<AccountFormData>;
-
-	private readonly apollo = inject(HASURA_APOLLO_CLIENT);
-	private readonly cdr = inject(ChangeDetectorRef);
-	private readonly accountBackendService = inject(AccountFormBackendService);
-
-	get apolloClient(): ApolloClient {
-		return this.apollo;
-	}
-
-	ngOnChanges(): void {
-		if (this.componentProps?.id) {
-			this.loadAccountDataFromBackend(this.componentProps.id);
-		} else if (this.initialData) {
-			// Если переданы начальные данные, используем их
-			this.formData = this.initialData;
-			this.isFormReady = true;
-		} else {
-			// Если нет данных, создаем пустую форму
-			this.formData = {
-				email: null,
-				phone: null,
-				name: null,
-				secondName: null,
-				lastName: null,
-				active: true,
-				apiEnabled: null,
-				complexEnabled: null,
-				hideCheap: null,
-				hideCheapValue: null,
-				maxHitCount: null,
-				minOrderSum: null,
-				branchId: null,
-				contractorDefaultId: null,
-			};
-			this.isFormReady = true;
-		}
-	}
+export class AccountFormComponent extends BaseGqlFormComponent<
+	AccountFormData,
+	AccountOutput,
+	never,
+	AccountUpdateInput
+> {
+	private readonly hasuraApollo = inject(HASURA_APOLLO_CLIENT);
 
 	constructor() {
-		// Инициализируем Apollo Client в конфигурации
-		setApolloClient(this.apollo);
+		super();
+		setHasuraApolloClient(this.hasuraApollo);
 	}
 
-	/**
-	 * Загружает данные аккаунта из Backend через AccountResolver
-	 */
-	private async loadAccountDataFromBackend(id: number): Promise<void> {
-		this.isLoading = true;
-		this.cdr.detectChanges();
-
-		try {
-			// Загружаем данные аккаунта через AccountResolver
-			const accountData = await this.accountBackendService.getAccount(id).toPromise();
-
-			this.formData = {
-				...accountData,
-				email: accountData?.email,
-				phone: accountData?.phone,
-				name: accountData?.name,
-				secondName: accountData?.secondName,
-				lastName: accountData?.lastName,
-				active: accountData?.active,
-				apiEnabled: accountData?.apiEnabled,
-				complexEnabled: accountData?.complexEnabled,
-				hideCheap: accountData?.hideCheap,
-				hideCheapValue: accountData?.hideCheapValue,
-				maxHitCount: accountData?.maxHitCount,
-				minOrderSum: accountData?.minOrderSum,
-				branchId: accountData?.branchId,
-				contractorDefaultId: accountData?.contractorDefaultId,
-			};
-
-			this.isFormReady = true;
-			this.isLoading = false;
-			this.cdr.detectChanges();
-		} catch (_error) {
-			this.isFormReady = true;
-			this.isLoading = false;
-			this.cdr.detectChanges();
-			// Показываем toast уведомление об ошибке загрузки
-			if (this.formBase) {
-				this.formBase.showErrorToast('Ошибка при загрузке данных аккаунта' + `${_error}`);
-			}
-		}
+	override get apolloClient(): ApolloClient {
+		return this.hasuraApollo;
 	}
 
-	// Обработчики событий
-	public onFormSubmit(data: FormSubmitData<AccountFormData>): void {
-		// Определяем, создание это или обновление
-		// Проверяем this.formData.id т.к. disabled поля могут не попадать в values
-
-		if (this.formData?.id) {
-			// Для обновления используем только измененные поля + ID
-			const updateData = {
-				...data.valuesChanges,
-				id: this.formData.id,
-			} as AccountFormData;
-
-			// Обновление существующего аккаунта
-			this.accountBackendService.updateAccount(updateData).subscribe({
-				next: updatedData => {
-					this.formData = updatedData;
-
-					this.formSubmit.emit(data);
-					// Обрабатываем успешное сохранение с toast уведомлением
-					this.formBase.handleSubmitSuccess(data);
-					// Вызываем callback если он задан
-					if (this.callback) {
-						this.callback();
-					}
-				},
-				error: error => {
-					// Обрабатываем ошибку с toast уведомлением
-					this.formBase.handleSubmitError(error, data);
-				},
-			});
-		} else {
-			// Создание аккаунта через форму не поддерживается
-			// Аккаунты создаются через механизм регистрации (signup)
-			this.formBase.showErrorToast(
-				'Создание аккаунта через форму не поддерживается. Используйте механизм регистрации.',
-			);
-		}
-	}
-
-	public onFormCancel(): void {
-		this.formCancel.emit();
-	}
-
-	public onFormReset(): void {
-		this.formReset.emit();
+	protected getConfig() {
+		return AccountFormFullConfig;
 	}
 }

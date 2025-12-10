@@ -1,4 +1,5 @@
 import { gql } from '@apollo/client';
+import { AccountOutput } from '@common/back-gql/graphql';
 
 export const GET_ACCOUNT = gql`
 	query GetAccount($id: Int!) {
@@ -34,6 +35,14 @@ export const UPDATE_ACCOUNT = gql`
 			lastName
 			active
 			apiEnabled
+			complexEnabled
+			hideCheap
+			hideCheapValue
+			maxHitCount
+			minOrderSum
+			branchId
+			contractorDefaultId
+			dateCreate
 		}
 	}
 `;
@@ -41,25 +50,6 @@ export const UPDATE_ACCOUNT = gql`
 // Примечание: Мутация createAccount отсутствует в GraphQL схеме
 // Создание аккаунтов происходит через другой механизм (например, signup)
 // export const CREATE_ACCOUNT = gql`...`;
-
-export interface AccountResponse {
-	id?: number | null;
-	email?: string | null;
-	phone?: string | null;
-	name?: string | null;
-	secondName?: string | null;
-	lastName?: string | null;
-	active?: boolean | null;
-	apiEnabled?: boolean | null;
-	complexEnabled?: boolean | null;
-	hideCheap?: boolean | null;
-	hideCheapValue?: number | null;
-	maxHitCount?: number | null;
-	minOrderSum?: number | null;
-	branchId?: number | null;
-	contractorDefaultId?: number | null;
-	dateCreate?: Date | null;
-}
 
 // GraphQL мутация для удаления аккаунта
 export const DELETE_ACCOUNT = gql`
@@ -69,15 +59,15 @@ export const DELETE_ACCOUNT = gql`
 `;
 
 export interface GetAccountResponse {
-	account: AccountResponse;
+	account: AccountOutput;
 }
 
 // export interface CreateAccountResponse {
-// 	createAccount: AccountResponse;
+// 	createAccount: AccountOutput;
 // }
 
 export interface UpdateAccountResponse {
-	updateAccount: AccountResponse;
+	updateAccount: AccountOutput;
 }
 
 export interface DeleteAccountResponse {

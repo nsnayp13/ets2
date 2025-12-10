@@ -6,6 +6,8 @@ import { AccountEntity } from './account.entity';
 import { UserEntity } from '../user/user.entity';
 import { UserRepository } from '../user/user.repository';
 import { SectionRepository } from '../section/section.repository';
+import { DepartmentEntity } from '../department/department.entity';
+import { ContractorEntity } from '../entity/contractor.entity';
 
 @Injectable()
 export class AccountService {
@@ -76,7 +78,21 @@ export class AccountService {
 			throw new NotFoundException(`Account with id ${id} not found`);
 		}
 
-		Object.assign(accountEntity, dto);
+		const { branchId, contractorDefaultId, ...simpleFields } = dto;
+
+		Object.assign(accountEntity, simpleFields);
+
+		// Обновляем связи
+		if (branchId !== undefined) {
+			accountEntity.branch = branchId
+				? this.em.getReference(DepartmentEntity, branchId)
+				: null;
+		}
+		if (contractorDefaultId !== undefined) {
+			accountEntity.contractorDefault = contractorDefaultId
+				? this.em.getReference(ContractorEntity, contractorDefaultId)
+				: null;
+		}
 
 		await this.em.persistAndFlush(accountEntity);
 		return accountEntity;

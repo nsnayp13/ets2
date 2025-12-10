@@ -6,6 +6,7 @@ import { BitrixCallHandlerService } from './services/bitrix-call-handler.service
 import { BitrixDealHandlerService } from './services/bitrix-deal-handler.service';
 import { BitrixUserSyncService } from './services/bitrix-user-sync.service';
 import { BitrixLeadHandlerService } from './services/bitrix-lead-handler.service';
+import { BitrixLoyalClientsService } from './services/bitrix-loyal-clients.service';
 
 @Processor(BULL_QUEUES.BITRIX, {
 	limiter: {
@@ -21,6 +22,7 @@ export class BitrixProcessor extends WorkerHost {
 		private readonly dealHandler: BitrixDealHandlerService,
 		private readonly userSync: BitrixUserSyncService,
 		private readonly leadHandler: BitrixLeadHandlerService,
+		private readonly loyalClientsService: BitrixLoyalClientsService,
 	) {
 		super();
 	}
@@ -53,6 +55,14 @@ export class BitrixProcessor extends WorkerHost {
 
 			case BITRIX_JOBS.CREATE_DEAL_UNKNOWN_PHONE:
 				return await this.callHandler.createDealFromUnknownPhone(job.data.callId, job);
+
+			case BITRIX_JOBS.PROCESS_LOYAL_CLIENTS: {
+				const result = await this.loyalClientsService.processLoyalClients();
+				this.logger.log(
+					`Обработка постоянных клиентов завершена. Обработано: ${result.totalProcessed}, обновлено: ${result.totalUpdated}, создано: ${result.totalCreated}`,
+				);
+				return result;
+			}
 
 			default:
 				this.logger.warn(`Unknown job name: ${job.name}`);

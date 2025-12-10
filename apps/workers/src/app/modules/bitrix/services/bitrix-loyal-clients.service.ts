@@ -44,9 +44,14 @@ export class BitrixLoyalClientsService {
 	/**
 	 * Основной метод обработки постоянных клиентов
 	 * Обрабатывает клиентов по чанкам для предотвращения утечек памяти
+	 * @returns Статистика обработки: количество обработанных, обновленных и созданных клиентов
 	 */
 	@CreateRequestContext()
-	async processLoyalClients(): Promise<void> {
+	async processLoyalClients(): Promise<{
+		totalProcessed: number;
+		totalUpdated: number;
+		totalCreated: number;
+	}> {
 		this.logger.log('Начало обработки постоянных клиентов');
 
 		try {
@@ -130,9 +135,17 @@ export class BitrixLoyalClientsService {
 				}
 			}
 
+			const result = {
+				totalProcessed,
+				totalUpdated,
+				totalCreated,
+			};
+
 			this.logger.log(
 				`Обработка постоянных клиентов завершена. Всего обработано: ${totalProcessed}, обновлено: ${totalUpdated}, создано: ${totalCreated}`,
 			);
+
+			return result;
 		} catch (error) {
 			this.logger.error('Ошибка при обработке постоянных клиентов:', error);
 			throw error;
@@ -153,7 +166,7 @@ export class BitrixLoyalClientsService {
 			.where({
 				'responsible.isFake': false,
 			})
-			.andWhere('responsible.bitrixId IS NOT NULL')
+			.andWhere('responsible.bitrix_id IS NOT NULL')
 			.andWhere('client.id > ?', [lastProcessedId])
 			.orderBy({ 'client.id': 'ASC' })
 			.limit(chunkSize);

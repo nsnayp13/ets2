@@ -6,7 +6,6 @@ import { Queue } from 'bullmq';
 import { BULL_QUEUES, BITRIX_JOBS, CoreConfig, Environments } from '@ets/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ClientResponsibleMonthHistoryService } from '@ets/service';
-import { BitrixLoyalClientsService } from '../bitrix/services/bitrix-loyal-clients.service';
 
 @Injectable()
 export class CronService implements OnApplicationBootstrap {
@@ -18,7 +17,6 @@ export class CronService implements OnApplicationBootstrap {
 		@InjectQueue(BULL_QUEUES.OZON) private ozonQueue: Queue,
 		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
 		private clientResponsibleMonthHistoryService: ClientResponsibleMonthHistoryService,
-		private bitrixLoyalClientsService: BitrixLoyalClientsService,
 		private coreConfig: CoreConfig,
 	) {}
 
@@ -59,9 +57,9 @@ export class CronService implements OnApplicationBootstrap {
 		}
 		await this.clientResponsibleMonthHistoryService.updateReports();
 	}
-	@CreateRequestContext()
 	async onApplicationBootstrap() {
 		this.logger.debug('START');
+		// Запускаем обработку постоянных клиентов при старте через очередь
 		await this.processLoyalClients();
 		this.logger.debug('END');
 	}
@@ -89,14 +87,19 @@ export class CronService implements OnApplicationBootstrap {
 	}
 
 	@Cron(CronExpression.EVERY_HOUR)
-	@CreateRequestContext()
 	async processLoyalClients() {
 		try {
-			this.logger.log('Запуск обработки постоянных клиентов');
-			await this.bitrixLoyalClientsService.processLoyalClients();
-			this.logger.log('Обработка постоянных клиентов завершена');
+			this.logger.log('Добавление задачи обработки постоянных клиентов в очередь');
+			await this.bitrixQueue.add(
+				BITRIX_JOBS.PROCESS_LOYAL_CLIENTS,
+				{},
+				{
+					removeOnComplete: { count: 10 },
+				},
+			);
+			this.logger.log('Задача обработки постоянных клиентов добавлена в очередь');
 		} catch (error) {
-			this.logger.error('Ошибка при обработке постоянных клиентов:', error);
+			this.logger.error('Ошибка при добавлении задачи обработки постоянных клиентов:', error);
 		}
 	}
 

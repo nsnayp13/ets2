@@ -7,6 +7,7 @@ import { BitrixCallHandlerService } from './services/bitrix-call-handler.service
 import { BitrixDealHandlerService } from './services/bitrix-deal-handler.service';
 import { BitrixUserSyncService } from './services/bitrix-user-sync.service';
 import { BitrixLeadHandlerService } from './services/bitrix-lead-handler.service';
+import { BitrixLoyalClientsService } from './services/bitrix-loyal-clients.service';
 import { BitrixPhoneUtils } from './utils/bitrix-phone.utils';
 import { BitrixMappingUtils } from './utils/bitrix-mapping.utils';
 import { BitrixFileUtils } from './utils/bitrix-file.utils';
@@ -40,7 +41,7 @@ import { BitrixFileUtils } from './utils/bitrix-file.utils';
 		BitrixDealHandlerService,
 		BitrixUserSyncService,
 		BitrixLeadHandlerService,
-		// BitrixLoyalClientsService - перемещен в CronModule, так как используется только там
+		BitrixLoyalClientsService,
 
 		// Utilities
 		BitrixPhoneUtils,
@@ -53,7 +54,7 @@ import { BitrixFileUtils } from './utils/bitrix-file.utils';
 		BitrixDealHandlerService,
 		BitrixUserSyncService,
 		BitrixLeadHandlerService,
-		// BitrixLoyalClientsService - используется только в CronModule, не экспортируем
+		BitrixLoyalClientsService,
 	],
 })
 export class BitrixModule {}

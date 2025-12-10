@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { CreateRequestContext } from '@mikro-orm/core';
+import { Job } from 'bullmq';
 import {
 	BitrixService,
 	ClientEntity,
@@ -44,23 +45,29 @@ export class BitrixLoyalClientsService {
 	/**
 	 * Основной метод обработки постоянных клиентов
 	 * Обрабатывает клиентов по чанкам для предотвращения утечек памяти
+	 * @param job - Job объект для логирования (опционально)
 	 * @returns Статистика обработки: количество обработанных, обновленных и созданных клиентов
 	 */
 	@CreateRequestContext()
-	async processLoyalClients(): Promise<{
+	async processLoyalClients(job?: Job): Promise<{
 		totalProcessed: number;
 		totalUpdated: number;
 		totalCreated: number;
 	}> {
 		this.logger.log('Начало обработки постоянных клиентов');
+		if (job) {
+			await job.log('Начало обработки постоянных клиентов');
+		}
 
 		try {
 			let lastProcessedId = 0;
 			let totalProcessed = 0;
 			let totalUpdated = 0;
 			let totalCreated = 0;
+			let batchNumber = 0;
 
 			while (true) {
+				batchNumber++;
 				// 1. Получаем клиентов порциями (Keyset Pagination - эффективнее чем OFFSET)
 				const clients = await this.getEligibleClients(lastProcessedId, this.CHUNK_SIZE);
 
@@ -104,23 +111,40 @@ export class BitrixLoyalClientsService {
 							sales: clientSales,
 						});
 					} else {
+						// Все клиенты уже отфильтрованы по bitrix_id IS NOT NULL в getEligibleClients()
 						clientsToCreate.push({ client, stage, sales: clientSales });
 					}
 				}
 
 				// 5. Обновляем существующие сделки батчингом
+				let updatedCount = 0;
 				if (clientsToUpdate.length > 0) {
-					await this.updateDealsBatch(clientsToUpdate);
-					totalUpdated += clientsToUpdate.length;
+					updatedCount = await this.updateDealsBatch(clientsToUpdate);
+					totalUpdated += updatedCount;
 				}
 
 				// 6. Создаем новые сделки батчингом
+				let createdCount = 0;
 				if (clientsToCreate.length > 0) {
-					await this.createDealsBatch(clientsToCreate);
-					totalCreated += clientsToCreate.length;
+					this.logger.log(
+						`Чанк: отправляем ${clientsToCreate.length} клиентов на создание сделок`,
+					);
+					createdCount = await this.createDealsBatch(clientsToCreate);
+					this.logger.log(
+						`Чанк: реально создано и сохранено ${createdCount} из ${clientsToCreate.length} клиентов`,
+					);
+					totalCreated += createdCount;
 				}
 
-				totalProcessed += clients.length;
+				// Логируем детальную статистику по батчу
+				const batchLog = `Батч #${batchNumber}: Выборка=${clients.length}, На обновление=${clientsToUpdate.length}, На создание=${clientsToCreate.length}, Обновлено=${updatedCount}, Создано=${createdCount}`;
+				this.logger.log(batchLog);
+				if (job) {
+					await job.log(batchLog);
+				}
+
+				// Считаем только реально обработанных клиентов (тех, кто попал в батчи)
+				totalProcessed += clientsToUpdate.length + clientsToCreate.length;
 
 				// Запоминаем последний обработанный ID для следующей итерации
 				lastProcessedId = clients[clients.length - 1].id;
@@ -431,6 +455,7 @@ export class BitrixLoyalClientsService {
 
 	/**
 	 * Обновляет сделки батчингом
+	 * @returns Количество реально обновленных и сохраненных записей
 	 */
 	private async updateDealsBatch(
 		clients: Array<{
@@ -439,11 +464,11 @@ export class BitrixLoyalClientsService {
 			dealId: string;
 			sales: SaleSummary[];
 		}>,
-	): Promise<void> {
+	): Promise<number> {
 		this.logger.log(`Обновление ${clients.length} сделок батчингом`);
 
 		if (clients.length === 0) {
-			return;
+			return 0;
 		}
 
 		const dealsToUpdate = clients.map(({ dealId, stage, client, sales }) => {
@@ -481,25 +506,29 @@ export class BitrixLoyalClientsService {
 		if (clientsToPersist.length > 0) {
 			await this.em.persistAndFlush(clientsToPersist);
 		}
+
+		return clientsToPersist.length;
 	}
 
 	/**
 	 * Создает сделки батчингом
+	 * @returns Количество реально созданных и сохраненных записей
 	 */
 	private async createDealsBatch(
 		clients: Array<{ client: ClientEntity; stage: string; sales: SaleSummary[] }>,
-	): Promise<void> {
+	): Promise<number> {
 		this.logger.log(`Создание ${clients.length} сделок батчингом`);
 
 		if (clients.length === 0) {
-			return;
+			return 0;
 		}
 
 		// Загружаем связи для всех клиентов сразу
 		const allClients = clients.map(c => c.client);
-		await this.em.populate(allClients, ['company', 'responsible']);
+		await this.em.populate(allClients, ['company', 'responsible', 'department']);
 
-		// Фильтруем клиентов с валидными данными и формируем массив для batch
+		// Формируем массив для batch
+		// Все клиенты уже отфильтрованы по bitrix_id IS NOT NULL в getEligibleClients()
 		const validClients: Array<{
 			client: ClientEntity;
 			stage: string;
@@ -507,12 +536,15 @@ export class BitrixLoyalClientsService {
 		}> = [];
 
 		for (const { client, stage, sales } of clients) {
-			const companyName = client.company?.name || `Клиент ${client.id}`;
+			const companyName =
+				client.company?.name && client.department?.title
+					? `${client.company.name}, ${client.department.title}`
+					: client.company?.name || client.department?.title || `Клиент ${client.id}`;
 			const responsibleBitrixId = client.responsible?.bitrixId;
 
 			if (!responsibleBitrixId) {
-				this.logger.warn(
-					`У клиента ${client.id} нет bitrixId у ответственного, пропускаем`,
+				this.logger.error(
+					`КРИТИЧЕСКАЯ ОШИБКА: У клиента ${client.id} нет bitrixId, хотя он прошел фильтр SQL!`,
 				);
 				continue;
 			}
@@ -534,16 +566,21 @@ export class BitrixLoyalClientsService {
 
 		if (validClients.length === 0) {
 			this.logger.warn('Нет клиентов с валидными данными для создания сделок');
-			return;
+			return 0;
 		}
+
+		this.logger.log(
+			`Подготовлено ${validClients.length} валидных клиентов для создания сделок в Bitrix`,
+		);
 
 		const dealsToCreate = validClients.map(({ dealFields }) => ({ fields: dealFields }));
 		const results = await this.bitrixService.createDealsBatch(dealsToCreate);
 
-		// Логируем только количество успешных/неуспешных, а не весь массив
+		// Логируем детальную статистику
 		const successCount = results.filter(r => r != null && r !== 0 && !isNaN(Number(r))).length;
+		const failedCount = results.length - successCount;
 		this.logger.log(
-			`Результаты создания сделок: ${successCount} успешно из ${results.length} попыток`,
+			`Результаты создания сделок в Bitrix: ${successCount} успешно, ${failedCount} неудачно из ${results.length} попыток`,
 		);
 
 		const clientsToPersist: ClientEntity[] = [];
@@ -576,5 +613,7 @@ export class BitrixLoyalClientsService {
 		} else {
 			this.logger.warn('Нет клиентов для сохранения в БД - все сделки вернули null или 0');
 		}
+
+		return clientsToPersist.length;
 	}
 }

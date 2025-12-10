@@ -24,7 +24,8 @@ import {
 	ContractorOutput,
 } from '@common/back-gql/graphql';
 import { TreeNode } from 'primeng/api';
-import { ClientFormComponent } from './client-form/client-form.component';
+import { AccountFormComponent } from './client-form/account-form.component';
+import { ScrollPanel } from 'primeng/scrollpanel';
 
 interface ClientTreeNode extends TreeNode {
 	children: TreeNode<AccountOutput | ContractorOutput | ContactOutput | AddressOutput>[];
@@ -35,6 +36,7 @@ export interface TreeCompanyPanel extends TreeNode {
 }
 @Component({
 	selector: 'ets-client-panel',
+	standalone: true,
 	imports: [
 		CommonModule,
 		Splitter,
@@ -44,11 +46,15 @@ export interface TreeCompanyPanel extends TreeNode {
 		TabPanels,
 		TabPanel,
 		TreeAdminComponent,
-		ClientFormComponent,
+		AccountFormComponent,
+		ScrollPanel,
 	],
 	templateUrl: './client-panel.component.html',
 	styleUrl: './client-panel.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
+	host: {
+		class: 'wh-full',
+	},
 })
 export class ClientPanelComponent implements OnInit {
 	selectedId = signal<number | null>(null);

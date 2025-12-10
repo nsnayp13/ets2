@@ -1,4 +1,4 @@
-import { AccountFormData } from './user-form.interface';
+import { AccountFormData } from './account-form.interface';
 import {
 	createBooleanField,
 	createFormConfig,
@@ -23,54 +23,75 @@ export function setApolloClient(client: ApolloClient): void {
 	setHasuraApolloClient(client);
 }
 
-// Основная конфигурация формы пользователя
-export const UserFormConfig: TypedFormConfig<AccountFormData> = createFormConfig({
+// Основная конфигурация формы аккаунта
+export const AccountFormConfig: TypedFormConfig<AccountFormData> = createFormConfig({
 	id: createNumberField('ID', {
 		hidden: true,
 	}),
 	email: createStringField('Email', {
-		placeholder: 'Введите Email пользователя',
+		placeholder: 'Введите Email аккаунта',
 		required: true,
 		minLength: 2,
-		maxLength: 30,
+		maxLength: 150,
+		pattern: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$',
 	}),
 	phone: createStringField('Телефон при регистрации', {
 		placeholder: 'Введите телефон',
 		required: false,
-		maxLength: 30,
+		maxLength: 20,
 	}),
 	name: createStringField('Имя', {
 		placeholder: 'Введите имя',
 		required: false,
-		maxLength: 30,
+		maxLength: 150,
+	}),
+	secondName: createStringField('Отчество', {
+		placeholder: 'Введите отчество',
+		required: false,
+		maxLength: 150,
 	}),
 	lastName: createStringField('Фамилия', {
 		placeholder: 'Введите фамилию',
 		required: false,
-		maxLength: 30,
+		maxLength: 150,
 	}),
 	active: createBooleanField('Доступ на сайт', {
-		placeholder: 'Пользователь активен',
+		placeholder: 'Аккаунт активен',
 		required: false,
 	}),
 	apiEnabled: createBooleanField('Доступ к API', {
-		placeholder: 'Пользователь активен',
+		placeholder: 'Доступ к API включен',
 		required: false,
 	}),
 	complexEnabled: createBooleanField('Доступ к комплексным заменам', {
-		placeholder: 'Введите название',
+		placeholder: 'Доступ к комплексным заменам включен',
 		required: false,
 	}),
-	minOrderSum: createStringField('Минимальная сумма заказа', {
-		placeholder: 'Введите должность',
+	hideCheap: createBooleanField('Скрывать дешевые товары', {
+		placeholder: 'Скрывать дешевые товары',
 		required: false,
-		maxLength: 100,
 	}),
-	contractorDefault: createHasuraConstraintField(
+	hideCheapValue: createNumberField('Порог скрытия дешевых товаров', {
+		placeholder: 'Введите сумму',
+		required: false,
+	}),
+	maxHitCount: createNumberField('Максимальное количество запросов', {
+		placeholder: 'Введите количество',
+		required: false,
+	}),
+	minOrderSum: createNumberField('Минимальная сумма заказа', {
+		placeholder: 'Введите сумму',
+		required: false,
+	}),
+	branchId: createHasuraConstraintField('Подразделение', PARTNERS_CONFIG, {
+		placeholder: 'Выберите подразделение',
+		required: false,
+	}),
+	contractorDefaultId: createHasuraConstraintField(
 		'Контрагент для заказов по умолчанию',
 		PARTNERS_CONFIG,
 		{
-			placeholder: 'Введите название',
+			placeholder: 'Выберите контрагента',
 			required: false,
 		},
 	),

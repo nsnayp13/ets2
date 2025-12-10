@@ -20,6 +20,9 @@ export class AccountOutputMapper {
 		output.branchId = entity.branch?.id || undefined;
 		output.contractorDefaultId = entity.contractorDefault?.id || undefined;
 		output.dateCreate = entity.dateCreate || undefined;
+		output.name = entity.name || undefined;
+		output.secondName = entity.secondName || undefined;
+		output.lastName = entity.lastName || undefined;
 
 		return output;
 	}

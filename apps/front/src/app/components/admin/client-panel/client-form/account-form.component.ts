@@ -15,21 +15,21 @@ import {
 	FormBaseConfig,
 	FormSubmitData,
 } from '../../../../shared/components/form-base/form-base.component';
-import { AccountFormData } from './user-form.interface';
-import { setApolloClient, UserFormConfig } from './user-form.config';
+import { AccountFormData } from './account-form.interface';
+import { setApolloClient, AccountFormConfig } from './account-form.config';
 import { HASURA_APOLLO_CLIENT } from '../../../../app.config';
 import { ApolloClient } from '@apollo/client';
-import { ClientFormBackendService } from './service/client-form-backend.service';
+import { AccountFormBackendService } from './service/account-form-backend.service';
 
-// TODO: сделать создание форм через nx генератор с нужными параметрами, например именами сущностей
 @Component({
-	selector: 'ets-client-form',
+	selector: 'ets-account-form',
+	standalone: true,
 	imports: [CommonModule, FormBaseComponent],
-	templateUrl: './client-form.component.html',
-	styleUrl: './client-form.component.css',
+	templateUrl: './account-form.component.html',
+	styleUrl: './account-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ClientFormComponent implements OnChanges {
+export class AccountFormComponent implements OnChanges {
 	@Input() isEditMode = false;
 	@Input() loading = false;
 	@Input() initialData: AccountFormData | null = null;
@@ -46,9 +46,9 @@ export class ClientFormComponent implements OnChanges {
 	// Конфигурация формы - геттер
 	public get formConfig(): FormBaseConfig<AccountFormData> {
 		return {
-			formConfig: UserFormConfig,
+			formConfig: AccountFormConfig,
 			initialData: this.formData,
-			submitButtonText: this.formData?.id ? 'Сохранить изменения' : 'Создать пользователя',
+			submitButtonText: this.formData?.id ? 'Сохранить изменения' : 'Создать аккаунт',
 			cancelButtonText: 'Отмена',
 			resetButtonText: 'Сбросить',
 			showResetButton: true,
@@ -56,11 +56,11 @@ export class ClientFormComponent implements OnChanges {
 			// Конфигурация toast уведомлений
 			toastConfig: {
 				successMessage: this.formData?.id
-					? 'Пользователь успешно обновлен!'
-					: 'Пользователь успешно создан!',
+					? 'Аккаунт успешно обновлен!'
+					: 'Аккаунт успешно создан!',
 				errorMessage: this.formData?.id
-					? 'Ошибка при обновлении пользователя'
-					: 'Ошибка при создании пользователя',
+					? 'Ошибка при обновлении аккаунта'
+					: 'Ошибка при создании аккаунта',
 				showAutoToast: true,
 			},
 		};
@@ -70,7 +70,7 @@ export class ClientFormComponent implements OnChanges {
 
 	private readonly apollo = inject(HASURA_APOLLO_CLIENT);
 	private readonly cdr = inject(ChangeDetectorRef);
-	private readonly clientBackendService = inject(ClientFormBackendService);
+	private readonly accountBackendService = inject(AccountFormBackendService);
 
 	get apolloClient(): ApolloClient {
 		return this.apollo;
@@ -78,7 +78,7 @@ export class ClientFormComponent implements OnChanges {
 
 	ngOnChanges(): void {
 		if (this.componentProps?.id) {
-			this.loadClientDataFromBackend(this.componentProps.id);
+			this.loadAccountDataFromBackend(this.componentProps.id);
 		} else if (this.initialData) {
 			// Если переданы начальные данные, используем их
 			this.formData = this.initialData;
@@ -86,14 +86,20 @@ export class ClientFormComponent implements OnChanges {
 		} else {
 			// Если нет данных, создаем пустую форму
 			this.formData = {
-				name: '',
-				lastName: null,
-				active: true,
 				email: null,
 				phone: null,
+				name: null,
+				secondName: null,
+				lastName: null,
+				active: true,
 				apiEnabled: null,
 				complexEnabled: null,
+				hideCheap: null,
+				hideCheapValue: null,
+				maxHitCount: null,
 				minOrderSum: null,
+				branchId: null,
+				contractorDefaultId: null,
 			};
 			this.isFormReady = true;
 		}
@@ -105,26 +111,32 @@ export class ClientFormComponent implements OnChanges {
 	}
 
 	/**
-	 * Загружает данные пользователя из Backend через UserResolver (включая userExts)
+	 * Загружает данные аккаунта из Backend через AccountResolver
 	 */
-	private async loadClientDataFromBackend(id: number): Promise<void> {
+	private async loadAccountDataFromBackend(id: number): Promise<void> {
 		this.isLoading = true;
 		this.cdr.detectChanges();
 
 		try {
-			// Загружаем данные пользователя через UserResolver (теперь включает userExts и roles)
-			const userData = await this.clientBackendService.getAccount(id).toPromise();
+			// Загружаем данные аккаунта через AccountResolver
+			const accountData = await this.accountBackendService.getAccount(id).toPromise();
 
 			this.formData = {
-				...userData,
-				name: userData?.name || '',
-				email: userData?.email,
-				phone: userData?.phone,
-				lastName: userData?.lastName,
-				active: userData?.active,
-				apiEnabled: userData?.apiEnabled,
-				complexEnabled: userData?.complexEnabled,
-				minOrderSum: userData?.minOrderSum,
+				...accountData,
+				email: accountData?.email,
+				phone: accountData?.phone,
+				name: accountData?.name,
+				secondName: accountData?.secondName,
+				lastName: accountData?.lastName,
+				active: accountData?.active,
+				apiEnabled: accountData?.apiEnabled,
+				complexEnabled: accountData?.complexEnabled,
+				hideCheap: accountData?.hideCheap,
+				hideCheapValue: accountData?.hideCheapValue,
+				maxHitCount: accountData?.maxHitCount,
+				minOrderSum: accountData?.minOrderSum,
+				branchId: accountData?.branchId,
+				contractorDefaultId: accountData?.contractorDefaultId,
 			};
 
 			this.isFormReady = true;
@@ -136,9 +148,7 @@ export class ClientFormComponent implements OnChanges {
 			this.cdr.detectChanges();
 			// Показываем toast уведомление об ошибке загрузки
 			if (this.formBase) {
-				this.formBase.showErrorToast(
-					'Ошибка при загрузке данных пользователя' + `${_error}`,
-				);
+				this.formBase.showErrorToast('Ошибка при загрузке данных аккаунта' + `${_error}`);
 			}
 		}
 	}
@@ -150,14 +160,13 @@ export class ClientFormComponent implements OnChanges {
 
 		if (this.formData?.id) {
 			// Для обновления используем только измененные поля + ID
-			// НО для userExts всегда передаем полный массив (желаемое состояние)
 			const updateData = {
 				...data.valuesChanges,
 				id: this.formData.id,
 			} as AccountFormData;
 
-			// Обновление существующего пользователя
-			this.clientBackendService.updateAccount(updateData).subscribe({
+			// Обновление существующего аккаунта
+			this.accountBackendService.updateAccount(updateData).subscribe({
 				next: updatedData => {
 					this.formData = updatedData;
 
@@ -175,26 +184,11 @@ export class ClientFormComponent implements OnChanges {
 				},
 			});
 		} else {
-			// Для создания используем все данные формы
-			const formData = data.values;
-
-			// Создание нового пользователя
-			this.clientBackendService.createAccount(formData).subscribe({
-				next: createdData => {
-					this.formData = createdData;
-					this.formSubmit.emit(data);
-					// Обрабатываем успешное создание с toast уведомлением
-					this.formBase.handleSubmitSuccess(data);
-					// Вызываем callback если он задан
-					if (this.callback) {
-						this.callback();
-					}
-				},
-				error: error => {
-					// Обрабатываем ошибку с toast уведомлением
-					this.formBase.handleSubmitError(error, data);
-				},
-			});
+			// Создание аккаунта через форму не поддерживается
+			// Аккаунты создаются через механизм регистрации (signup)
+			this.formBase.showErrorToast(
+				'Создание аккаунта через форму не поддерживается. Используйте механизм регистрации.',
+			);
 		}
 	}
 

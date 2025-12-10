@@ -54,4 +54,13 @@ export class AccountOutput {
 
 	@Field({ nullable: true })
 	dateCreate?: Date;
+
+	@Field({ nullable: true })
+	name?: string;
+
+	@Field({ nullable: true })
+	secondName?: string;
+
+	@Field({ nullable: true })
+	lastName?: string;
 }

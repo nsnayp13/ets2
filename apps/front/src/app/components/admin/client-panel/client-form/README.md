@@ -1,27 +1,26 @@
-# User Form Component (New API)
+# Account Form Component
 
-Компонент формы для создания и редактирования пользователей с использованием GraphQL API через Apollo.
+Компонент формы для редактирования аккаунтов с использованием GraphQL API через Apollo.
 
 ## Описание
 
-Это новая реализация формы пользователя, которая использует:
-- GraphQL через UserResolver (backend)
+Это реализация формы аккаунта, которая использует:
+- GraphQL через AccountResolver (backend)
 - FormBaseComponent для рендеринга полей
-- UserBackendService для работы с API
-- Hasura для получения дополнительных данных (user_exts)
+- AccountFormBackendService для работы с API
+- Hasura для получения дополнительных данных (подразделения, контрагенты)
 
 ## Структура файлов
 
 ```
-user-form-new/
-├── user-form.component.ts       # Основной компонент формы
-├── user-form.config.ts          # Конфигурация полей формы
-├── user-form.interface.ts       # Интерфейсы TypeScript
-├── client-form.graphql.ts              # GraphQL запросы для пользователей
-├── user-ext.graphql.ts          # GraphQL запросы для user_exts (Hasura)
-├── services/
-│   └── user-backend.service.ts  # Сервис для работы с backend
-└── README.md                    # Этот файл
+client-form/
+├── account-form.component.ts       # Основной компонент формы
+├── account-form.config.ts          # Конфигурация полей формы
+├── account-form.interface.ts       # Интерфейсы TypeScript
+├── account-form.graphql.ts         # GraphQL запросы для аккаунтов
+├── service/
+│   └── account-form-backend.service.ts  # Сервис для работы с backend
+└── README.md                       # Этот файл
 ```
 
 ## Использование
@@ -29,177 +28,121 @@ user-form-new/
 ### Основное использование
 
 ```typescript
-import { UserFormComponent } from './shared/components/user-form-new/user-form.component';
+import { AccountFormComponent } from './client-form/account-form.component';
 
-// Открытие формы для создания нового пользователя
+// Открытие формы для редактирования существующего аккаунта
 this.popupService.addPopup(
-  UserFormComponent,
+  AccountFormComponent,
   {
     width: '700px',
     height: '700px',
   },
-  {} // Пустой объект для создания
-);
-
-// Открытие формы для редактирования существующего пользователя
-this.popupService.addPopup(
-  UserFormComponent,
-  {
-    width: '700px',
-    height: '700px',
-  },
-  { id: 5 } // ID пользователя для редактирования
+  { id: 5 } // ID аккаунта для редактирования
 );
 ```
 
 ### Пример в таблице
 
-См. `apps/front/src/app/pages/admin/user-layout` для полного примера использования с таблицей PrimeNG.
+См. `apps/front/src/app/components/admin/client-panel` для полного примера использования.
 
 ## API
 
 ### GraphQL Queries
 
-**GetUsers** - получение списка пользователей
+**GetAccount** - получение одного аккаунта
 ```graphql
-query GetUsers($active: Boolean, $isFake: Boolean, $ids: [Int!]) {
-  users(active: $active, isFake: $isFake, ids: $ids) {
+query GetAccount($id: Int!) {
+  account(id: $id) {
     id
-    name
-    secondName
-    lastName
+    email
+    phone
     active
-    # ... другие поля
-  }
-}
-```
-
-**GetUser** - получение одного пользователя
-```graphql
-query GetUser($id: Int!) {
-  user(id: $id) {
-    id
-    name
-    # ... другие поля
+    apiEnabled
+    complexEnabled
+    hideCheap
+    hideCheapValue
+    maxHitCount
+    minOrderSum
+    branchId
+    contractorDefaultId
+    dateCreate
   }
 }
 ```
 
 ### GraphQL Mutations
 
-**CreateUser** - создание пользователя
+**UpdateAccount** - обновление аккаунта
 ```graphql
-mutation CreateUser($input: UserCreateInput!) {
-  createUser(input: $input) {
+mutation UpdateAccount($input: AccountUpdateInput!) {
+  updateAccount(input: $input) {
     id
+    email
+    phone
     name
-    # ... другие поля
+    secondName
+    lastName
+    active
+    apiEnabled
   }
 }
 ```
 
-**UpdateUser** - обновление пользователя
-```graphql
-mutation UpdateUser($input: UserUpdateInput!) {
-  updateUser(input: $input) {
-    id
-    name
-    # ... другие поля
-  }
-}
-```
-
-**DeleteUser** - удаление пользователя
-```graphql
-mutation DeleteUser($id: Int!) {
-  deleteUser(id: $id)
-}
-```
+**Примечание**: Создание аккаунтов через форму не поддерживается. Аккаунты создаются через механизм регистрации (signup).
 
 ## Поля формы
 
 | Поле | Тип | Обязательное | Описание |
 |------|-----|--------------|----------|
-| id | number | Нет | ID пользователя (только для чтения) |
-| name | string | Да | Имя пользователя |
+| id | number | Нет | ID аккаунта (только для чтения) |
+| email | string | Да | Email аккаунта |
+| phone | string | Нет | Телефон при регистрации |
+| name | string | Нет | Имя |
 | secondName | string | Нет | Отчество |
 | lastName | string | Нет | Фамилия |
-| active | boolean | Нет | Активен ли пользователь |
-| departmentId | number | Нет | ID отдела |
-| partnerId | number | Нет | ID партнера |
-| email | string | Нет | Email адрес |
-| phoneWork | string | Нет | Рабочий телефон |
-| showInListManager | boolean | Нет | Показывать в списке менеджеров |
-| showInMonitor | boolean | Нет | Показывать в мониторе |
+| active | boolean | Нет | Доступ на сайт |
+| apiEnabled | boolean | Нет | Доступ к API |
+| complexEnabled | boolean | Нет | Доступ к комплексным заменам |
+| hideCheap | boolean | Нет | Скрывать дешевые товары |
+| hideCheapValue | number | Нет | Порог скрытия дешевых товаров |
+| maxHitCount | number | Нет | Максимальное количество запросов |
+| minOrderSum | number | Нет | Минимальная сумма заказа |
+| branchId | number | Нет | ID подразделения |
+| contractorDefaultId | number | Нет | ID контрагента для заказов по умолчанию |
+| dateCreate | Date | Нет | Дата создания (только для чтения) |
 
 ## Валидация
 
-- **name**: минимум 2 символа, максимум 30 символов, обязательное
-- **email**: валидация email адреса через регулярное выражение
-- **secondName, lastName**: максимум 30 символов
-- **phoneWork**: максимум 30 символов
+- **email**: валидация email адреса через регулярное выражение, обязательное, минимум 2 символа, максимум 150 символов
+- **phone**: максимум 20 символов
+- **name, secondName, lastName**: максимум 150 символов
 
 ## Сервисы
 
-### UserBackendService
+### AccountFormBackendService
 
 Сервис для работы с backend через GraphQL:
 
 ```typescript
-// Получение пользователя
-userBackendService.getUser(id: number): Observable<UserFormData>
+// Получение аккаунта
+accountFormBackendService.getAccount(id: number): Observable<AccountFormData>
 
-// Получение списка пользователей
-userBackendService.getUsers(active?: boolean, isFake?: boolean, ids?: number[]): Observable<UserFormData[]>
-
-// Создание пользователя
-userBackendService.createUser(data: UserFormData): Observable<UserFormData>
-
-// Обновление пользователя
-userBackendService.updateUser(data: UserFormData): Observable<UserFormData>
-
-// Удаление пользователя
-userBackendService.deleteUser(id: number): Observable<boolean>
+// Обновление аккаунта
+accountFormBackendService.updateAccount(data: AccountFormData): Observable<AccountFormData>
 ```
 
-## Связь с UserResolver
+## Связь с AccountResolver
 
-Форма использует следующие методы из `UserResolver` (backend):
+Форма использует следующие методы из `AccountResolver` (backend):
 
-- `users()` - Query для получения списка пользователей
-- `user(id)` - Query для получения одного пользователя
-- `createUser(input)` - Mutation для создания
-- `updateUser(input)` - Mutation для обновления
-- `deleteUser(id)` - Mutation для удаления
-
-## User Exts (Добавочные номера)
-
-Для получения добавочных номеров используется Hasura напрямую:
-
-```graphql
-query GetUserExts($userId: Int) {
-  mngr_user_ext(where: { user_id: { _eq: $userId } }) {
-    id
-    ext
-    provider_id
-    user_id
-  }
-}
-```
+- `account(id)` - Query для получения одного аккаунта
+- `updateAccount(input)` - Mutation для обновления
 
 ## Примечания
 
 - Форма использует FormBaseComponent для автоматического рендеринга полей
 - Используется Apollo Client для GraphQL запросов
 - Toast уведомления настроены автоматически
-- Поддерживается режим создания и редактирования
+- Поддерживается только режим редактирования (создание через signup)
 - Валидация происходит на уровне формы
-
-## Отличия от старой формы (user-form)
-
-1. **API**: Использует GraphQL через Apollo вместо Hasura напрямую
-2. **Backend**: Работает через UserResolver вместо прямых запросов к Hasura
-3. **Сервис**: UserBackendService вместо встроенной логики в компоненте
-4. **Трансформация данных**: Автоматическое преобразование между форматами backend и формы
-5. **Типизация**: Полная типизация через TypeScript интерфейсы
-
+- Все поля из AccountOutput включены в форму

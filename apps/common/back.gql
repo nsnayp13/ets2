@@ -55,10 +55,13 @@ type AccountOutput {
   hideCheap: Boolean
   hideCheapValue: Int
   id: Int!
+  lastName: String
   maxHitCount: Int
   minOrderSum: Int
+  name: String
   orders: [OrderOutput!]!
   phone: BigInt
+  secondName: String
 }
 
 type AccountSearch {

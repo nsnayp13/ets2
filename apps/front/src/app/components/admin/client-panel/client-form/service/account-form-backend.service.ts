@@ -3,23 +3,21 @@ import { Apollo } from 'apollo-angular';
 import { map, Observable } from 'rxjs';
 import {
 	AccountResponse,
-	CREATE_ACCOUNT,
-	CreateAccountResponse,
 	GET_ACCOUNT,
 	GetAccountResponse,
 	UPDATE_ACCOUNT,
 	UpdateAccountResponse,
-} from '../client-form.graphql';
-import { AccountFormData } from '../user-form.interface';
+} from '../account-form.graphql';
+import { AccountFormData } from '../account-form.interface';
 
 @Injectable({
 	providedIn: 'root',
 })
-export class ClientFormBackendService {
+export class AccountFormBackendService {
 	private apollo = inject(Apollo);
 
 	/**
-	 * Получение одного пользователя по ID
+	 * Получение одного аккаунта по ID
 	 */
 	getAccount(id: number): Observable<AccountFormData> {
 		return this.apollo
@@ -33,35 +31,31 @@ export class ClientFormBackendService {
 
 	/**
 	 * Создание нового аккаунта
+	 * Примечание: Мутация createAccount отсутствует в GraphQL схеме
+	 * Создание аккаунтов происходит через другой механизм (например, signup)
 	 */
-	createAccount(data: AccountFormData): Observable<AccountFormData> {
-		const input = this.transformFormToInput(data);
-
-		return this.apollo
-			.mutate<CreateAccountResponse>({
-				mutation: CREATE_ACCOUNT,
-				variables: { input },
-			})
-			.pipe(
-				map(result => {
-					if (!result.data?.createAccount) {
-						throw new Error('Ошибка создания пользователя');
-					}
-					return this.transformBackendToForm(result.data.createAccount);
-				}),
-			);
+	createAccount(_data: AccountFormData): Observable<AccountFormData> {
+		throw new Error(
+			'Создание аккаунта через форму не поддерживается. Используйте механизм регистрации.',
+		);
 	}
 
 	/**
-	 * Обновление существующего пользователя
+	 * Обновление существующего аккаунта
 	 */
 	updateAccount(data: AccountFormData): Observable<AccountFormData> {
+		if (!data.id) {
+			throw new Error('ID аккаунта обязателен для обновления');
+		}
+
 		const input = {
 			id: data.id,
 			email: data.email,
 			phone: data.phone,
 			name: data.name,
+			secondName: data.secondName,
 			lastName: data.lastName,
+			apiEnabled: data.apiEnabled,
 		};
 
 		return this.apollo
@@ -70,7 +64,7 @@ export class ClientFormBackendService {
 				variables: { input },
 				// Не кешируем результат мутации, всегда получаем свежие данные с сервера
 				fetchPolicy: 'no-cache',
-				// Перезапрашиваем данные пользователя после мутации для обновления кеша
+				// Перезапрашиваем данные аккаунта после мутации для обновления кеша
 				refetchQueries: [
 					{
 						query: GET_ACCOUNT,
@@ -85,7 +79,7 @@ export class ClientFormBackendService {
 			.pipe(
 				map(result => {
 					if (!result.data?.updateAccount) {
-						throw new Error('Ошибка обновления пользователя');
+						throw new Error('Ошибка обновления аккаунта');
 					}
 					return this.transformBackendToForm(result.data.updateAccount);
 				}),
@@ -98,10 +92,21 @@ export class ClientFormBackendService {
 	private transformBackendToForm(backend: AccountResponse): AccountFormData {
 		return {
 			id: backend.id,
-			name: backend.name || '',
 			email: backend.email,
 			phone: backend.phone,
+			name: backend.name,
+			secondName: backend.secondName,
 			lastName: backend.lastName,
+			active: backend.active,
+			apiEnabled: backend.apiEnabled,
+			complexEnabled: backend.complexEnabled,
+			hideCheap: backend.hideCheap,
+			hideCheapValue: backend.hideCheapValue,
+			maxHitCount: backend.maxHitCount,
+			minOrderSum: backend.minOrderSum,
+			branchId: backend.branchId,
+			contractorDefaultId: backend.contractorDefaultId,
+			dateCreate: backend.dateCreate,
 		};
 	}
 
@@ -110,7 +115,20 @@ export class ClientFormBackendService {
 	 */
 	private transformFormToInput(form: AccountFormData): Omit<AccountFormData, 'id'> {
 		return {
+			email: form.email,
+			phone: form.phone,
 			name: form.name,
+			secondName: form.secondName,
+			lastName: form.lastName,
+			active: form.active,
+			apiEnabled: form.apiEnabled,
+			complexEnabled: form.complexEnabled,
+			hideCheap: form.hideCheap,
+			hideCheapValue: form.hideCheapValue,
+			maxHitCount: form.maxHitCount,
+			minOrderSum: form.minOrderSum,
+			branchId: form.branchId,
+			contractorDefaultId: form.contractorDefaultId,
 		};
 	}
 }

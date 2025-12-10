@@ -57,7 +57,7 @@ export class BitrixProcessor extends WorkerHost {
 				return await this.callHandler.createDealFromUnknownPhone(job.data.callId, job);
 
 			case BITRIX_JOBS.PROCESS_LOYAL_CLIENTS: {
-				const result = await this.loyalClientsService.processLoyalClients();
+				const result = await this.loyalClientsService.processLoyalClients(job);
 				this.logger.log(
 					`Обработка постоянных клиентов завершена. Обработано: ${result.totalProcessed}, обновлено: ${result.totalUpdated}, создано: ${result.totalCreated}`,
 				);

@@ -14,6 +14,7 @@ import { CallProviderService } from './call-provider/call-provider.service';
 import { ClientService } from './client/client.service';
 import { ClientHistoryService } from './client/client-history.service';
 import { ContractorService } from './client/contractor/contractor.service';
+import { Contractor1cService } from './client/contractor/contractor-1c.service';
 import { OfferService } from './offer/offer.service';
 import { ClientResponsibleMonthHistoryService } from './client/client-responsible-report/client-responsible-month-history.service';
 import { AvitoService } from './avito/avito.service';
@@ -94,6 +95,7 @@ import { DadataService } from './dadata/dadata.service';
 		ClientService,
 		ClientHistoryService,
 		ContractorService,
+		Contractor1cService,
 		OfferService,
 		ClientResponsibleMonthHistoryService,
 		AvitoService,
@@ -164,6 +166,7 @@ import { DadataService } from './dadata/dadata.service';
 		ClientService,
 		ClientHistoryService,
 		ContractorService,
+		Contractor1cService,
 		OfferService,
 		ClientResponsibleMonthHistoryService,
 		AvitoService,

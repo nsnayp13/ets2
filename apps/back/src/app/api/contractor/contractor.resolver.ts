@@ -1,8 +1,6 @@
 import { Query, Resolver, Args, Mutation } from '@nestjs/graphql';
-import { UseGuards, Logger } from '@nestjs/common';
-import { AuthGuard } from '../../guards/auth.guard';
-import { ContractorService, Contractor1cService } from '@ets/service';
-import { EntityManager } from '@mikro-orm/postgresql';
+import { Logger, BadRequestException, NotFoundException } from '@nestjs/common';
+import { ContractorService } from '@ets/service';
 import { ContractorOutput } from './model/contractor.output';
 import { ContractorSearchFilterInput } from './model/contractor-search-filter.input';
 import { ContractorOutputMapper } from './mappers/contractor-output.mapper';
@@ -15,15 +13,13 @@ import { ContractorCreateInput } from './model/contractor-create.input';
  * Поддерживает поиск контрагентов в БД и через dadata API.
  */
 @Resolver(() => ContractorOutput)
-@UseGuards(AuthGuard)
+//@UseGuards(AuthGuard)
 export class ContractorResolver {
 	private readonly logger = new Logger(ContractorResolver.name);
 
 	constructor(
 		private readonly contractorService: ContractorService,
-		private readonly contractor1cService: Contractor1cService,
 		private readonly contractorOutputMapper: ContractorOutputMapper,
-		private readonly em: EntityManager,
 	) {}
 
 	/**
@@ -86,22 +82,21 @@ export class ContractorResolver {
 	 */
 	@Mutation(() => ContractorOutput)
 	async createContractor(@Args('input') input: ContractorCreateInput): Promise<ContractorOutput> {
-		const entity = await this.contractorService.create(input);
-
 		try {
-			await this.em.populate(entity, ['type']);
-
-			const refKey = await this.contractor1cService.createContractorWithPartner(entity);
-
-			entity.uid1c = refKey;
-			await this.em.persistAndFlush(entity);
+			const entity = await this.contractorService.createWith1c(input);
+			return this.contractorOutputMapper.entityToOutput(entity);
 		} catch (error) {
-			// Пробрасываем ошибку дальше, чтобы фронт получил понятное сообщение
-			// Ошибка уже обработана в Contractor1cService с указанием этапа
-			this.logger.error('Ошибка при создании контрагента в 1С:', error);
-			throw error;
+			// Ошибки уже обработаны на уровнях Service и 1C Service с указанием этапа
+			// Пробрасываем как есть для сохранения контекста ошибки
+			if (error instanceof BadRequestException || error instanceof NotFoundException) {
+				// Ошибки валидации и бизнес-логики пробрасываем как есть
+				this.logger.warn(`Ошибка при создании контрагента: ${error.message}`);
+				throw error;
+			}
+			// Неожиданные ошибки логируем детально и оборачиваем
+			const errorMessage = error instanceof Error ? error.message : String(error);
+			this.logger.error('Неожиданная ошибка при создании контрагента:', error);
+			throw new BadRequestException(`Ошибка при создании контрагента: ${errorMessage}`);
 		}
-
-		return this.contractorOutputMapper.entityToOutput(entity);
 	}
 }

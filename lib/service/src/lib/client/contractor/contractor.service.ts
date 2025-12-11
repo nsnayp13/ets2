@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { EntityManager, EntityRepository, raw } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { ContractorEntity } from '../../entity/contractor.entity';
@@ -15,10 +15,12 @@ import {
 import { ContractorRepository } from './contractor.repository';
 import { DadataService } from '../../dadata/dadata.service';
 import { ContractorCreateType } from './contractor.types';
-import { ContractorTypeEntity } from '../../entity/contractor-type.entity';
+import { Contractor1cService } from './contractor-1c.service';
 
 @Injectable()
 export class ContractorService {
+	private readonly logger = new Logger(ContractorService.name);
+
 	constructor(
 		private em: EntityManager,
 		@InjectRepository(ContractorEntity)
@@ -29,6 +31,7 @@ export class ContractorService {
 		@InjectRepository(ContactEntity) private contactRepo: EntityRepository<ContactEntity>,
 		private realizationService: RealizationService,
 		private dadataService: DadataService,
+		private contractor1cService: Contractor1cService,
 	) {}
 
 	getRepo(): EntityRepository<ContractorEntity> {
@@ -136,7 +139,7 @@ export class ContractorService {
 		if (search.searchQuery) {
 			const contractorRepository = this.em.getRepository(
 				ContractorEntity,
-			) as ContractorRepository;
+			) as unknown as ContractorRepository;
 			const dbContractors = await contractorRepository.searchByInnAndTitle(
 				search.searchQuery,
 			);
@@ -158,43 +161,98 @@ export class ContractorService {
 	}
 
 	/**
-	 * Создание нового контрагента
+	 * Создание нового контрагента с интеграцией в 1С
+	 *
+	 * @description Создает контрагента в БД, затем создает партнера и контрагента в 1С,
+	 * сохраняет refKey в поле uid1c. Возвращает контрагента с загруженными связями.
+	 *
+	 * @param input - Данные для создания контрагента (ContractorCreateType)
+	 * @returns Promise<ContractorEntity> - Созданный контрагент с uid1c и загруженными связями
+	 * @throws NotFoundException если не найден тип контрагента
+	 * @throws BadRequestException если ошибка при создании в 1С
+	 */
+	async createWith1c(input: ContractorCreateType): Promise<ContractorEntity> {
+		const contractorRepository = this.em.getRepository(
+			ContractorEntity,
+		) as unknown as ContractorRepository;
+
+		let contractor: ContractorEntity;
+
+		try {
+			// 1. Создаем контрагента в БД через репозиторий
+			contractor = await contractorRepository.createContractor(this.em, input);
+		} catch (error) {
+			if (error instanceof NotFoundException) {
+				throw error; // Пробрасываем NotFoundException как есть
+			}
+			// Обрабатываем другие ошибки БД (constraint violations, connection errors и т.д.)
+			const errorMessage = error instanceof Error ? error.message : String(error);
+			throw new BadRequestException(`Ошибка при создании контрагента в БД: ${errorMessage}`);
+		}
+
+		// 2. Популируем связи для работы с 1С
+		await this.em.populate(contractor, ['type']);
+
+		// Проверяем, что type загружен
+		if (!contractor.type) {
+			throw new NotFoundException(
+				`ContractorType не загружен для контрагента ${contractor.id}`,
+			);
+		}
+
+		let refKey: string;
+		try {
+			// 3. Создаем партнера и контрагента в 1С
+			refKey = await this.contractor1cService.createContractorWithPartner(contractor);
+		} catch (error) {
+			// Ошибка уже обработана в Contractor1cService с указанием этапа
+			// Логируем для контекста, что контрагент создан в БД, но не в 1С
+			this.logger.error(
+				`Контрагент ${contractor.id} создан в БД, но не создан в 1С. Ошибка: ${error instanceof Error ? error.message : String(error)}`,
+			);
+			throw error;
+		}
+
+		try {
+			// 4. Обновляем uid1c через репозиторий
+			const updatedContractor = await contractorRepository.updateUid1c(
+				this.em,
+				contractor.id,
+				refKey,
+			);
+
+			// 5. Популируем связи для возврата
+			await this.em.populate(updatedContractor, ['type']);
+
+			return updatedContractor;
+		} catch (error) {
+			// Если не удалось обновить uid1c, но контрагент уже создан в БД и в 1С
+			// Это критическая ситуация - контрагент в БД и в 1С, но uid1c не сохранен
+			const errorMessage = error instanceof Error ? error.message : String(error);
+			this.logger.error(
+				`КРИТИЧЕСКАЯ ОШИБКА: Контрагент ${contractor.id} создан в БД и в 1С (refKey: ${refKey}), но не удалось сохранить uid1c: ${errorMessage}`,
+			);
+			throw new BadRequestException(
+				`Контрагент создан в БД и в 1С (refKey: ${refKey}), но не удалось сохранить uid1c: ${errorMessage}`,
+			);
+		}
+	}
+
+	/**
+	 * Создание нового контрагента (без интеграции в 1С)
 	 *
 	 * @description Создает контрагента в БД. Загружает тип контрагента если передан typeId.
+	 * Используется для внутренних целей, для создания с 1С используйте createWith1c.
 	 *
 	 * @param input - Данные для создания контрагента (ContractorCreateType)
 	 * @returns Promise<ContractorEntity> - Созданный контрагент
 	 */
 	async create(input: ContractorCreateType): Promise<ContractorEntity> {
-		const contractor = new ContractorEntity();
+		const contractorRepository = this.em.getRepository(
+			ContractorEntity,
+		) as unknown as ContractorRepository;
 
-		contractor.title = input.title ?? null;
-		contractor.inn = input.inn ?? null;
-		contractor.kpp = input.kpp ?? null;
-		// code1c не устанавливаем - поле deprecated и nullable
-		contractor.uid1c = input.uid1c ?? null;
-		contractor.firstName = input.firstName ?? null;
-		contractor.secondName = input.secondName ?? null;
-		contractor.lastName = input.lastName ?? null;
-		contractor.fullName = input.fullName ?? null;
-
-		// Загружаем тип контрагента если передан typeId
-		if (input.typeId) {
-			const type = await this.em.findOne(ContractorTypeEntity, { id: input.typeId });
-			if (!type) {
-				throw new NotFoundException(`ContractorType with id ${input.typeId} not found`);
-			}
-			contractor.type = type;
-		} else {
-			// Если тип не передан, используем дефолтный тип (1 - Юридическое лицо)
-			const defaultType = await this.em.findOne(ContractorTypeEntity, { id: 1 });
-			if (!defaultType) {
-				throw new NotFoundException('Default ContractorType with id 1 not found');
-			}
-			contractor.type = defaultType;
-		}
-
-		await this.em.persistAndFlush(contractor);
+		const contractor = await contractorRepository.createContractor(this.em, input);
 		await this.em.populate(contractor, ['type']);
 
 		return contractor;

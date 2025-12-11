@@ -1661,11 +1661,14 @@ export type Query = {
   catalogLevelIdsByProductId: Array<Scalars['Int']['output']>;
   catalogLevels: Array<CatalogLevelOutput>;
   catalogProducts: Array<CatalogProductOutput>;
+  client?: Maybe<ClientOutput>;
   /** Получение списка клиентов с фильтрацией */
   clients: Array<ClientOutput>;
   /** Получение списка компаний с фильтрацией */
   companies: Array<CompanyOutput>;
   company?: Maybe<CompanyOutput>;
+  contact?: Maybe<ContactOutput>;
+  contacts: Array<ContactOutput>;
   department: DepartmentOutput;
   departments: Array<DepartmentOutput>;
   getRefundRequestProducts: Array<RefundRequestProductModel>;
@@ -1776,6 +1779,11 @@ export type QueryCatalogProductsArgs = {
 };
 
 
+export type QueryClientArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
 export type QueryClientsArgs = {
   filter?: InputMaybe<ClientFilterInput>;
 };
@@ -1788,6 +1796,16 @@ export type QueryCompaniesArgs = {
 
 export type QueryCompanyArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type QueryContactArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
+export type QueryContactsArgs = {
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
 
 

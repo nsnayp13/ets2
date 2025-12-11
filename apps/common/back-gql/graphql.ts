@@ -731,6 +731,18 @@ export type ContactPhoneOutput = {
   phoneNumber?: Maybe<Scalars['String']['output']>;
 };
 
+export type ContractorCreateInput = {
+  firstName?: InputMaybe<Scalars['String']['input']>;
+  fullName?: InputMaybe<Scalars['String']['input']>;
+  inn?: InputMaybe<Scalars['String']['input']>;
+  kpp?: InputMaybe<Scalars['String']['input']>;
+  lastName?: InputMaybe<Scalars['String']['input']>;
+  secondName?: InputMaybe<Scalars['String']['input']>;
+  title?: InputMaybe<Scalars['String']['input']>;
+  typeId?: InputMaybe<Scalars['Int']['input']>;
+  uid1c?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type ContractorOutput = {
   __typename?: 'ContractorOutput';
   code1c?: Maybe<Scalars['String']['output']>;
@@ -1042,6 +1054,7 @@ export type Mutation = {
   callUpdate: CallOutput;
   createAddress: AddressOutput;
   createBasket: BasketModel;
+  createContractor: ContractorOutput;
   createPricelist: PriceListOutput;
   createPricelistIn1C: PriceListOutput;
   createUser: UserOutput;
@@ -1107,6 +1120,11 @@ export type MutationCreateAddressArgs = {
 export type MutationCreateBasketArgs = {
   title: Scalars['String']['input'];
   visible: Scalars['Boolean']['input'];
+};
+
+
+export type MutationCreateContractorArgs = {
+  input: ContractorCreateInput;
 };
 
 

@@ -27,8 +27,8 @@ export class ContractorEntity {
 	//
 
 	/* @deprecated */
-	@Property({ fieldName: 'code_1c', length: 8 })
-	code1c!: string;
+	@Property({ fieldName: 'code_1c', length: 8, nullable: true })
+	code1c?: string;
 
 	@Property({ length: 100, nullable: true, fieldName: 'idrref_1c', columnType: 'uuid' })
 	uid1c: string | null;

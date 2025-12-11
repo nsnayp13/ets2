@@ -14,6 +14,8 @@ import {
 } from '../contractor.interface';
 import { ContractorRepository } from './contractor.repository';
 import { DadataService } from '../../dadata/dadata.service';
+import { ContractorCreateType } from './contractor.types';
+import { ContractorTypeEntity } from '../../entity/contractor-type.entity';
 
 @Injectable()
 export class ContractorService {
@@ -153,5 +155,48 @@ export class ContractorService {
 		}
 
 		return result;
+	}
+
+	/**
+	 * Создание нового контрагента
+	 *
+	 * @description Создает контрагента в БД. Загружает тип контрагента если передан typeId.
+	 *
+	 * @param input - Данные для создания контрагента (ContractorCreateType)
+	 * @returns Promise<ContractorEntity> - Созданный контрагент
+	 */
+	async create(input: ContractorCreateType): Promise<ContractorEntity> {
+		const contractor = new ContractorEntity();
+
+		contractor.title = input.title ?? null;
+		contractor.inn = input.inn ?? null;
+		contractor.kpp = input.kpp ?? null;
+		// code1c не устанавливаем - поле deprecated и nullable
+		contractor.uid1c = input.uid1c ?? null;
+		contractor.firstName = input.firstName ?? null;
+		contractor.secondName = input.secondName ?? null;
+		contractor.lastName = input.lastName ?? null;
+		contractor.fullName = input.fullName ?? null;
+
+		// Загружаем тип контрагента если передан typeId
+		if (input.typeId) {
+			const type = await this.em.findOne(ContractorTypeEntity, { id: input.typeId });
+			if (!type) {
+				throw new NotFoundException(`ContractorType with id ${input.typeId} not found`);
+			}
+			contractor.type = type;
+		} else {
+			// Если тип не передан, используем дефолтный тип (1 - Юридическое лицо)
+			const defaultType = await this.em.findOne(ContractorTypeEntity, { id: 1 });
+			if (!defaultType) {
+				throw new NotFoundException('Default ContractorType with id 1 not found');
+			}
+			contractor.type = defaultType;
+		}
+
+		await this.em.persistAndFlush(contractor);
+		await this.em.populate(contractor, ['type']);
+
+		return contractor;
 	}
 }

@@ -690,6 +690,18 @@ type ContactPhoneOutput {
   phoneNumber: String
 }
 
+input ContractorCreateInput {
+  firstName: String
+  fullName: String
+  inn: String
+  kpp: String
+  lastName: String
+  secondName: String
+  title: String
+  typeId: Int
+  uid1c: String
+}
+
 type ContractorOutput {
   code1c: String
   firstName: String
@@ -1013,6 +1025,7 @@ type Mutation {
   callUpdate(input: CallUpdateInput!): CallOutput!
   createAddress(input: AddressCreateInput!): AddressOutput!
   createBasket(title: String!, visible: Boolean!): BasketModel!
+  createContractor(input: ContractorCreateInput!): ContractorOutput!
   createPricelist(input: PricelistCreateInput!): PriceListOutput!
   createPricelistIn1C(id: Int!): PriceListOutput!
   createUser(input: UserCreateInput!): UserOutput!

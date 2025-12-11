@@ -63,6 +63,7 @@ export * from './client/contractor/contractor.repository';
 export * from './client/client.repository';
 export * from './client/client.interface';
 export * from './client/contractor.interface';
+export * from './client/contractor/contractor.types';
 export * from './client/client-responsible-report.interface';
 export * from './client/client-history.entity';
 export * from './client/client-history.service';
@@ -75,6 +76,7 @@ export * from './client/lead/lead.interface';
 
 // export * from './client/contractor/contractor.controller';
 export * from './client/contractor/contractor.service';
+export * from './client/contractor/contractor-1c.service';
 export * from './client/client-responsible-report/client-responsible-month-history.service';
 export * from './client/client-responsible-report/client-responsible-month-history.entity';
 export * from './client/client-responsible-report/client-responsible-report.entity';

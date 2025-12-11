@@ -5,6 +5,8 @@ import { ContractorOutput } from './model/contractor.output';
 import { ContractorSearchFilterInput } from './model/contractor-search-filter.input';
 import { ContractorOutputMapper } from './mappers/contractor-output.mapper';
 import { ContractorCreateInput } from './model/contractor-create.input';
+import { UseGuards } from '@nestjs/common';
+import { AuthGuard } from '../../guards/auth.guard';
 
 /**
  * Contractor Resolver - Резолвер для работы с контрагентами
@@ -13,7 +15,7 @@ import { ContractorCreateInput } from './model/contractor-create.input';
  * Поддерживает поиск контрагентов в БД и через dadata API.
  */
 @Resolver(() => ContractorOutput)
-//@UseGuards(AuthGuard)
+@UseGuards(AuthGuard)
 export class ContractorResolver {
 	private readonly logger = new Logger(ContractorResolver.name);
 

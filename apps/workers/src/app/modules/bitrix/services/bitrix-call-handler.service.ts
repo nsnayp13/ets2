@@ -146,6 +146,7 @@ export class BitrixCallHandlerService {
 				callId,
 				bitrixCallId,
 				webhookData,
+				callEntity,
 				job,
 			);
 
@@ -296,7 +297,6 @@ export class BitrixCallHandlerService {
 		await job.log(`[BITRIX] Контакт не найден, создаем новый...`);
 		const contactFields = {
 			PHONE: [{ VALUE: phoneNumber, VALUE_TYPE: 'WORK' }],
-			ASSIGNED_BY_ID: bitrixUserId,
 		};
 
 		const createResult = await this.bitrixService.createContact({
@@ -359,6 +359,7 @@ export class BitrixCallHandlerService {
 		callId: string,
 		bitrixCallId: string,
 		webhookData: Record<string, string> | undefined,
+		callEntity: CallEntity,
 		job: Job,
 	): Promise<string | null> {
 		const funnelId = BitrixDealCategory.MAIN_SALES;
@@ -397,6 +398,7 @@ export class BitrixCallHandlerService {
 			bitrixCallId,
 			funnelId,
 			webhookData,
+			callEntity,
 			job,
 		);
 	}
@@ -412,6 +414,7 @@ export class BitrixCallHandlerService {
 		bitrixCallId: string,
 		funnelId: number,
 		webhookData: Record<string, string> | undefined,
+		callEntity: CallEntity,
 		job: Job,
 	): Promise<string | null> {
 		await job.log(`[BITRIX] Создание новой сделки в воронке ${funnelId}...`);
@@ -435,7 +438,7 @@ export class BitrixCallHandlerService {
 			CATEGORY_ID: funnelId,
 			STAGE_ID: DEFAULT_NEW_DEAL_STAGE,
 			CONTACT_ID: contactId,
-			ASSIGNED_BY_ID: bitrixUserId,
+			UF_CRM_1765458042: callEntity.user?.bitrixId,
 			COMMENTS: `Автоматически создана из звонка.\nТелефон: ${phoneNumber}\nCallID: ${callId}\nBitrix Call ID: ${bitrixCallId}`,
 		};
 
@@ -699,7 +702,7 @@ export class BitrixCallHandlerService {
 				CATEGORY_ID: 1, // Воронка 1
 				STAGE_ID: stageId,
 				CONTACT_ID: contactId,
-				ASSIGNED_BY_ID: bitrixUserId,
+				UF_CRM_1765458042: callEntity.user?.bitrixId,
 				UF_CRM_1765188062323: callTypeValue, // Тип звонка
 				COMMENTS: `Автоматически создана из звонка.\nТелефон: ${phoneNumber}\nCallID: ${callId}\nBitrix Call ID: ${bitrixCallId}`,
 			};

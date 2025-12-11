@@ -183,7 +183,6 @@ export class BitrixDealHandlerService {
 		const contactFields = {
 			PHONE: [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
 			NAME: `Клиент ${phone}`,
-			ASSIGNED_BY_ID: assignedById,
 		};
 
 		const createResult = await this.bitrixService.createContact({ fields: contactFields });
@@ -220,7 +219,7 @@ export class BitrixDealHandlerService {
 			STAGE_ID: 'NEW',
 			COMMENTS: `Звонок манго\n\n${JSON.stringify(data, null, 2)}`,
 			CONTACT_ID: contactId,
-			ASSIGNED_BY_ID: assignedById,
+			UF_CRM_1765458042: callEntity?.user?.bitrixId,
 		};
 
 		// Fallback значения если не заполнены через маппинг
@@ -333,7 +332,7 @@ export class BitrixDealHandlerService {
 				COMMENTS: `Заказ обратного звонка\n\n${JSON.stringify(data, null, 2)}`,
 				PHONE: [{ VALUE: formattedPhone, VALUE_TYPE: 'WORK' }],
 				CONTACT_ID: contactId,
-				ASSIGNED_BY_ID: assignedById,
+				UF_CRM_1765458042: callEntity.user?.bitrixId,
 			};
 
 			await job.log(`[BITRIX] Создание сделки...`);

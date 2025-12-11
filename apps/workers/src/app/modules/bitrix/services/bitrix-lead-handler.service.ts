@@ -49,6 +49,7 @@ export class BitrixLeadHandlerService {
 					const contactFields: any = {
 						PHONE: [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
 						NAME: email || phone || `Контакт ${accountId}`,
+						ASSIGNED_BY_ID: 17,
 					};
 
 					if (email) {
@@ -75,6 +76,7 @@ export class BitrixLeadHandlerService {
 				CATEGORY_ID: 1,
 				STAGE_ID: 'NEW',
 				COMMENTS: `Регистрация на сайте\nAccount ID: ${accountId}\nEmail: ${email || 'нет'}\nPhone: ${phone || 'нет'}`,
+				ASSIGNED_BY_ID: 17,
 				UF_CRM_1765188062323: 466, // Регистрация на сайте
 			};
 

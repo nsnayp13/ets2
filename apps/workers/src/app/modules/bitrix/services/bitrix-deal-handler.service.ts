@@ -183,6 +183,7 @@ export class BitrixDealHandlerService {
 		const contactFields = {
 			PHONE: [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
 			NAME: `Клиент ${phone}`,
+			ASSIGNED_BY_ID: 17,
 		};
 
 		const createResult = await this.bitrixService.createContact({ fields: contactFields });
@@ -219,6 +220,7 @@ export class BitrixDealHandlerService {
 			STAGE_ID: 'NEW',
 			COMMENTS: `Звонок манго\n\n${JSON.stringify(data, null, 2)}`,
 			CONTACT_ID: contactId,
+			ASSIGNED_BY_ID: 17,
 			UF_CRM_1765458042: callEntity?.user?.bitrixId,
 		};
 
@@ -332,6 +334,7 @@ export class BitrixDealHandlerService {
 				COMMENTS: `Заказ обратного звонка\n\n${JSON.stringify(data, null, 2)}`,
 				PHONE: [{ VALUE: formattedPhone, VALUE_TYPE: 'WORK' }],
 				CONTACT_ID: contactId,
+				ASSIGNED_BY_ID: 17,
 				UF_CRM_1765458042: callEntity.user?.bitrixId,
 			};
 

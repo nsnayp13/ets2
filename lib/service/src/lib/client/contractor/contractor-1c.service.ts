@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { ContractorEntity } from '../../entity/contractor.entity';
 import { OdataBuilderServiceKATestPerehod, ODATA_REPO_KA } from '../../odata/odata-builder.service';
 import * as OdataKA from '../../odata/odata_ka/StandardOdataModel';
@@ -16,11 +16,33 @@ export class Contractor1cService {
 	 * Создает партнера и контрагента в 1С
 	 * @param contractor - Контрагент из БД
 	 * @returns Ref_Key созданного контрагента
+	 * @throws BadRequestException с понятным сообщением о этапе ошибки
 	 */
 	async createContractorWithPartner(contractor: ContractorEntity): Promise<string> {
 		this.logger.log(`Создаем партнера и контрагента: ${contractor.title}`);
-		const partnerKey = await this.createPartner(contractor);
-		const contractorKey = await this.createContractor(contractor, partnerKey);
+
+		let partnerKey: string;
+		try {
+			partnerKey = await this.createPartner(contractor);
+		} catch (error) {
+			const errorMessage = error instanceof Error ? error.message : String(error);
+			this.logger.error(
+				`Ошибка при создании партнера в 1С для контрагента ${contractor.id} (${contractor.title}): ${errorMessage}`,
+			);
+			throw new BadRequestException(`Ошибка при создании партнера в 1С: ${errorMessage}`);
+		}
+
+		let contractorKey: string;
+		try {
+			contractorKey = await this.createContractor(contractor, partnerKey);
+		} catch (error) {
+			const errorMessage = error instanceof Error ? error.message : String(error);
+			this.logger.error(
+				`Ошибка при создании контрагента в 1С для контрагента ${contractor.id} (${contractor.title}): ${errorMessage}. Партнер создан: ${partnerKey}`,
+			);
+			throw new BadRequestException(`Ошибка при создании контрагента в 1С: ${errorMessage}`);
+		}
+
 		return contractorKey;
 	}
 

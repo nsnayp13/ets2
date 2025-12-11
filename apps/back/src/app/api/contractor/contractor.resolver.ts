@@ -96,7 +96,10 @@ export class ContractorResolver {
 			entity.uid1c = refKey;
 			await this.em.persistAndFlush(entity);
 		} catch (error) {
+			// Пробрасываем ошибку дальше, чтобы фронт получил понятное сообщение
+			// Ошибка уже обработана в Contractor1cService с указанием этапа
 			this.logger.error('Ошибка при создании контрагента в 1С:', error);
+			throw error;
 		}
 
 		return this.contractorOutputMapper.entityToOutput(entity);

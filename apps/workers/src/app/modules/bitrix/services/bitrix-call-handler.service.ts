@@ -141,7 +141,6 @@ export class BitrixCallHandlerService {
 			// Находим или создаем сделку
 			const dealId = await this.findOrCreateDeal(
 				contactId,
-				bitrixUserId,
 				phoneNumber,
 				callId,
 				bitrixCallId,
@@ -354,7 +353,6 @@ export class BitrixCallHandlerService {
 	 */
 	private async findOrCreateDeal(
 		contactId: string,
-		bitrixUserId: number,
 		phoneNumber: string,
 		callId: string,
 		bitrixCallId: string,
@@ -392,7 +390,6 @@ export class BitrixCallHandlerService {
 		await job.log(`[BITRIX] Активная сделка не найдена или сделка неактивная, создаем новую`);
 		return await this.createNewDeal(
 			contactId,
-			bitrixUserId,
 			phoneNumber,
 			callId,
 			bitrixCallId,
@@ -408,7 +405,6 @@ export class BitrixCallHandlerService {
 	 */
 	private async createNewDeal(
 		contactId: string,
-		bitrixUserId: number,
 		phoneNumber: string,
 		callId: string,
 		bitrixCallId: string,

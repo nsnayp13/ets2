@@ -85,7 +85,6 @@ export class ContractorResolver {
 	 * ```
 	 */
 	@Mutation(() => ContractorOutput)
-	@UseGuards(AuthGuard)
 	async createContractor(@Args('input') input: ContractorCreateInput): Promise<ContractorOutput> {
 		const entity = await this.contractorService.create(input);
 

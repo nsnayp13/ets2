@@ -37,12 +37,6 @@ export class ContractorCreateInput implements ContractorCreateType {
 	@Field({ nullable: true })
 	@IsOptional()
 	@IsString()
-	@Length(0, 8)
-	code1c?: string;
-
-	@Field({ nullable: true })
-	@IsOptional()
-	@IsString()
 	@Length(0, 100)
 	uid1c?: string | null;
 

@@ -13,7 +13,6 @@ type ContractorFieldsType = {
 	typeId?: number;
 	inn?: string | null;
 	kpp?: string | null;
-	code1c?: string;
 	uid1c?: string | null;
 	firstName?: string | null;
 	secondName?: string | null;

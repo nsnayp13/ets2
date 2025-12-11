@@ -680,7 +680,6 @@ type ContactPhoneOutput {
 }
 
 input ContractorCreateInput {
-  code1c: String
   firstName: String
   fullName: String
   inn: String

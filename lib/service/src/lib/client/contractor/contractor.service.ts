@@ -160,8 +160,7 @@ export class ContractorService {
 	/**
 	 * Создание нового контрагента
 	 *
-	 * @description Создает контрагента в БД. Генерирует code1c если не передан.
-	 * Загружает тип контрагента если передан typeId.
+	 * @description Создает контрагента в БД. Загружает тип контрагента если передан typeId.
 	 *
 	 * @param input - Данные для создания контрагента (ContractorCreateType)
 	 * @returns Promise<ContractorEntity> - Созданный контрагент
@@ -172,7 +171,7 @@ export class ContractorService {
 		contractor.title = input.title ?? null;
 		contractor.inn = input.inn ?? null;
 		contractor.kpp = input.kpp ?? null;
-		contractor.code1c = input.code1c ?? '';
+		// code1c не устанавливаем - поле deprecated и nullable
 		contractor.uid1c = input.uid1c ?? null;
 		contractor.firstName = input.firstName ?? null;
 		contractor.secondName = input.secondName ?? null;

@@ -2,7 +2,7 @@ import { computed, inject, Injectable } from '@angular/core';
 import { TreeStore } from '../signal-store/tree.signal-store';
 import { TreeNode } from 'primeng/api';
 
-//TODO: протестировать сервис для подготовки данных
+// TODO: протестировать сервис для подготовки данных
 export interface TreeParams {
 	limit?: number | null;
 	productId?: string | null;

@@ -1,8 +1,8 @@
 import { gql } from 'apollo-angular';
 
 export const GET_CATALOG_PRODUCTS = gql`
-	query GetCatalogProducts($catalogLevelId: Int!) {
-		catalogProducts(catalogLevelId: $catalogLevelId) {
+	query GetCatalogProducts($catalogLevelId: Int!, $hitId: Int) {
+		catalogProducts(catalogLevelId: $catalogLevelId, hitId: $hitId) {
 			brand
 			catalogLevelId
 			catalogProductId
@@ -28,6 +28,7 @@ export const GET_CATALOG_PRODUCTS = gql`
 			productNumber
 			qty
 			stockType
+			actionType
 			url
 		}
 	}

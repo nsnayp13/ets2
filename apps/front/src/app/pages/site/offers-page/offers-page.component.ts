@@ -110,6 +110,7 @@ export class OffersPageComponent implements OnInit {
 	// Сигналы для активной карточки и открытого меню (используются каталог-продуктами)
 	public activeCardId = signal<number | null>(null);
 	public menuOpenForId = signal<number | null>(null);
+	private currentHitId: number | null = null;
 
 	error = signal<string | null>(null);
 
@@ -361,7 +362,8 @@ export class OffersPageComponent implements OnInit {
 		if (id === null || id === undefined) return;
 		const numericId = typeof id === 'string' ? Number(id) : (id as number);
 		if (!Number.isFinite(numericId)) return;
-		this.catalogProducts.loadFor(numericId, { networkOnly: false });
+		// Используем сохраненный hitId при загрузке продуктов
+		this.catalogProducts.loadFor(numericId, { hitId: this.currentHitId, networkOnly: false });
 	}
 
 	private loadCatalogTree(params: TreeParams): void {
@@ -387,6 +389,9 @@ export class OffersPageComponent implements OnInit {
 			return;
 		}
 		this.lastTreeLoadKey = key;
+
+		// Сохраняем hitId для использования при загрузке продуктов
+		this.currentHitId = hitId;
 
 		this.catalog.loadTree({
 			limit,

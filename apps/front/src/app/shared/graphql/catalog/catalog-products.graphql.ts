@@ -7,17 +7,17 @@ import { GET_CATALOG_PRODUCTS } from './catalog-products.query';
 export class CatalogProductsGraphqlService {
 	apollo = inject(Apollo);
 
-	public getCatalogProducts(catalogLevelId: number) {
+	public getCatalogProducts(catalogLevelId: number, hitId?: number | null) {
 		return this.apollo.watchQuery<{ catalogProducts: CatalogProductOutput[] }>({
 			query: GET_CATALOG_PRODUCTS,
-			variables: { catalogLevelId },
+			variables: { catalogLevelId, hitId: hitId ?? undefined },
 		});
 	}
 
-	public getCatalogProductsLoader(catalogLevelId: number) {
+	public getCatalogProductsLoader(catalogLevelId: number, hitId?: number | null) {
 		return this.apollo.watchQuery<{ catalogProducts: CatalogProductOutput[] }>({
 			query: GET_CATALOG_PRODUCTS,
-			variables: { catalogLevelId },
+			variables: { catalogLevelId, hitId: hitId ?? undefined },
 			fetchPolicy: 'network-only',
 		});
 	}

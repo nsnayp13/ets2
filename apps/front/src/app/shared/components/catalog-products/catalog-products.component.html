@@ -9,7 +9,13 @@
 		<!-- Первая строка -->
 		<div class="flex justify-between">
 			<div class="flex gap-1 min-w-0">
-				<lib-circle-status [stockType]="p.stockType"></lib-circle-status>
+				<lib-circle-status [stockType]="p?.stockType ?? null"></lib-circle-status>
+        <span
+					*ngIf="p?.actionType"
+					class="bg-green-500 text-white px-1.5 py-0.5 rounded text-xs"
+				>
+					{{ getActionTypeLabel(p?.actionType) }}
+				</span>
 				<span class="font-semibold text-xs truncate">{{ p.positionNumber }}</span>
 			</div>
 			<div class="flex items-center gap-2">

@@ -42,7 +42,11 @@ export const CatalogProductsStore = signalStore(
 			},
 
 			/** Загружает продукты каталога по текущему или переданному catalogLevelId */
-			load(params?: { catalogLevelId?: number | null; networkOnly?: boolean }) {
+			load(params?: {
+				catalogLevelId?: number | null;
+				hitId?: number | null;
+				networkOnly?: boolean;
+			}) {
 				const nextId = params?.catalogLevelId ?? store.catalogLevelId();
 				if (nextId === null || nextId === undefined) {
 					// Нет параметра — очищаем данные и выходим
@@ -63,9 +67,10 @@ export const CatalogProductsStore = signalStore(
 
 				patchState(store, { loading: true, error: null });
 
+				const hitId = params?.hitId ?? null;
 				const query = params?.networkOnly
-					? api.getCatalogProductsLoader(nextId)
-					: api.getCatalogProducts(nextId);
+					? api.getCatalogProductsLoader(nextId, hitId)
+					: api.getCatalogProducts(nextId, hitId);
 
 				currentSub = query.valueChanges.subscribe({
 					next: result => {
@@ -87,8 +92,11 @@ export const CatalogProductsStore = signalStore(
 			},
 
 			/** Удобный алиас: загрузить конкретный catalogLevelId */
-			loadFor(catalogLevelId: number, opts?: { networkOnly?: boolean }) {
-				this.load({ catalogLevelId, networkOnly: opts?.networkOnly });
+			loadFor(
+				catalogLevelId: number,
+				opts?: { hitId?: number | null; networkOnly?: boolean },
+			) {
+				this.load({ catalogLevelId, hitId: opts?.hitId, networkOnly: opts?.networkOnly });
 			},
 		};
 	}),

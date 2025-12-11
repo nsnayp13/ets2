@@ -129,6 +129,7 @@ import { AddressResolver } from './api/address/address.resolver';
 import { ContactDataLoader } from './api/contact/loaders/contact.loader';
 import { ContactOutputMapper } from './api/contact/mappers/contact-output.mapper';
 import { ContactPhoneOutputMapper } from './api/contact/mappers/contact-phone-output.mapper';
+import { ContactResolver } from './api/contact/contact.resolver';
 import {
 	OrderResolver,
 	OrderOutputMapper,
@@ -361,6 +362,7 @@ import {
 		AddressDataLoader,
 		AddressOutputMapper,
 		AddressResolver,
+		ContactResolver,
 		ContactDataLoader,
 		ContactOutputMapper,
 		ContactPhoneOutputMapper,

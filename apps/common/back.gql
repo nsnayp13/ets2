@@ -1493,8 +1493,6 @@ type Query {
   catalogLevelIdsByProductId(productId: String!): [Int!]!
   catalogLevels(hitId: Int, ids: [Int!], limit: Int, productId: String): [CatalogLevelOutput!]!
   catalogProducts(catalogLevelId: Int!, hitId: Int): [CatalogProductOutput!]!
-
-  """Получение одного клиента по ID"""
   client(id: Int!): ClientOutput
 
   """Получение списка клиентов с фильтрацией"""

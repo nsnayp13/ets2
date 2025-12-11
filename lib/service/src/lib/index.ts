@@ -119,6 +119,7 @@ export * from './department/department.interface';
 export * from './entity/client-contractor.entity';
 export * from './entity/company.entity';
 export * from './entity/contact.entity';
+export * from './entity/contact.repository';
 export * from './entity/contact-phone.entity';
 export * from './refund-request';
 export * from './refund-request/refund-request-products.entity';

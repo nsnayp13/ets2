@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { Apollo, QueryRef } from 'apollo-angular';
 import { AccountStore } from './account.signal-store';
 import { AccountOutput } from '@common/back-gql/graphql';
-import { GET_ACCOUNT } from '../client-form/account-form.graphql';
+import { GET_ACCOUNT } from '../account-form/account-form.graphql';
 
 @Injectable({ providedIn: 'root' })
 export class AccountService {

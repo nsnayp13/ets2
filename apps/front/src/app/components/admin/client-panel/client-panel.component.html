@@ -44,10 +44,23 @@ class="mb-8"
 						[style]="{ width: '100%', height: '100%' }"
 					>
 							<ets-account-form
+							*ngIf="isAccountType()"
 							class="wh-full" 
 								[isEditMode]="false"
 								[componentProps]="formProps()"
 							></ets-account-form>
+							<ets-client-form
+							*ngIf="isClientType()"
+							class="wh-full" 
+								[isEditMode]="false"
+								[componentProps]="formProps()"
+							></ets-client-form>
+							<ets-contact-form
+							*ngIf="isContactType()"
+							class="wh-full" 
+								[isEditMode]="false"
+								[componentProps]="formProps()"
+							></ets-contact-form>
 							</p-scrollpanel>
 					</p-tabpanel>
 					<p-tabpanel value="1">

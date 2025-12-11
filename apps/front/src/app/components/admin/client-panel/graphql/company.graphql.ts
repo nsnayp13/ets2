@@ -25,9 +25,15 @@ export const GET_COMPANY_BY_ID = gql`
 					city
 				}
 				contacts {
+					id
 					name
+					secondName
+					lastName
+					enabled
 					phones {
+						id
 						phoneNumber
+						ext
 					}
 				}
 				accounts {

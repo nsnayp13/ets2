@@ -1,4 +1,4 @@
-import { Query, Resolver, Args, ResolveField, Parent, Mutation } from '@nestjs/graphql';
+import { Query, Resolver, Args, Int, ResolveField, Parent, Mutation } from '@nestjs/graphql';
 import { GraphQLJSON } from 'graphql-type-json';
 import {
 	ClientRepository,
@@ -143,6 +143,33 @@ export class ClientResolver {
 		// ✅ Вызываем репозиторий напрямую для фильтрации
 		const entities = await this.clientRepository.filter(filter || {});
 		return entities.map(entity => this.clientOutputMapper.entityToOutput(entity));
+	}
+
+	/**
+	 * Получение одного клиента по ID
+	 *
+	 * @description Query для получения одного клиента по идентификатору.
+	 * Использует метод clients() с фильтром по ID.
+	 *
+	 * @param id - Идентификатор клиента
+	 * @returns Promise<ClientOutput | null> - Output модель клиента или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   client(id: 1) {
+	 *     id
+	 *     potential
+	 *     companyId
+	 *     departmentId
+	 *     responsibleId
+	 *   }
+	 * }
+	 * ```
+	 */
+	@Query(() => ClientOutput, { nullable: true })
+	async client(@Args('id', { type: () => Int }) id: number): Promise<ClientOutput | null> {
+		return (await this.clients({ ids: [id] }))[0];
 	}
 
 	/**

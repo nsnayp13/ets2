@@ -3,20 +3,26 @@ import { CommonModule } from '@angular/common';
 import { Tree } from 'primeng/tree';
 import type { TreeNode } from 'primeng/api';
 import { PrimeTemplate } from 'primeng/api';
-import { AccountOutput, CompanyOutput, ContractorOutput } from '@common/back-gql/graphql';
 import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
+import { TreeNodeData, TreeNodeType } from '../client-panel/client-panel.component';
 
 interface ClientTreeNode extends TreeNode {
-	children: TreeNode<AccountOutput | ContractorOutput>[];
+	children: TreeNode<TreeNodeData>[];
 }
 
 export interface TreeCompanyPanel extends TreeNode {
-	data: CompanyOutput;
+	data: TreeNodeData;
 	children: ClientTreeNode[];
+}
+
+export interface TreeNodeClickEvent {
+	id: number;
+	levelType: TreeNodeType;
 }
 
 @Component({
 	selector: 'ets-tree-company',
+	standalone: true,
 	imports: [CommonModule, Tree, PrimeTemplate, HeadlineComponent],
 	templateUrl: './tree-company.component.html',
 	styleUrl: './tree-company.component.css',
@@ -35,7 +41,7 @@ export class TreeAdminComponent {
 	selectedClient: unknown = null;
 
 	// Добавьте EventEmitter если нужно
-	@Output() nodeClick = new EventEmitter<{ type: string; node: TreeNode }>();
+	@Output() nodeClick = new EventEmitter<TreeNodeClickEvent>();
 
 	// Инициализируйте onDefaultClick правильно
 	onDefaultClick() {
@@ -64,8 +70,14 @@ export class TreeAdminComponent {
 				this.onDefaultClick();
 		}
 
-		// Эмитим событие
-		this.nodeClick.emit({ type: node.type || 'default', node: node });
+		// Эмитим событие с данными узла
+		const nodeData = node.data as TreeNodeData;
+		if (nodeData && nodeData.id != null && nodeData.levelType) {
+			this.nodeClick.emit({
+				id: nodeData.id,
+				levelType: nodeData.levelType,
+			});
+		}
 	}
 
 	// onDefaultClick(node: TreeNode<any>) {
@@ -107,19 +119,28 @@ export class TreeAdminComponent {
 	// Обработчик клика
 	handleClick(type: string, node: TreeNode, event: MouseEvent) {
 		event.stopPropagation();
-		// console.log(`Клик по ${type}:`, node.label);
 
 		// Общий обработчик
 		this.selectedNode = node;
 
-		this.nodeClick.emit({ type, node });
+		// Эмитим событие с данными узла
+		const nodeData = node.data as TreeNodeData;
+		if (nodeData && typeof nodeData.id === 'number' && nodeData.levelType) {
+			this.nodeClick.emit({
+				id: nodeData.id,
+				levelType: nodeData.levelType,
+			});
+		}
 	}
 
-	// Метод, который эмитит событие
-	onNodeSelect(event: { type: string; node: TreeNode }) {
-		this.nodeClick.emit({
-			type: event.node.data?.type || 'unknown',
-			node: event.node,
-		});
+	// Метод, который эмитит событие (вызывается PrimeNG Tree при выборе узла)
+	onNodeSelect(event: { node: TreeNode }) {
+		const nodeData = event.node.data as TreeNodeData;
+		if (nodeData && typeof nodeData.id === 'number' && nodeData.levelType) {
+			this.nodeClick.emit({
+				id: nodeData.id,
+				levelType: nodeData.levelType,
+			});
+		}
 	}
 }

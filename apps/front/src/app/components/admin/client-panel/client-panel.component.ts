@@ -12,7 +12,7 @@ import {
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
-import { TreeAdminComponent } from '../tree-company/tree-company.component';
+import { TreeAdminComponent, TreeNodeClickEvent } from '../tree-company/tree-company.component';
 import { CompanyStore } from './services/company.signal-store';
 import { CompanyService } from './services/company.service';
 import {
@@ -24,14 +24,32 @@ import {
 	ContractorOutput,
 } from '@common/back-gql/graphql';
 import { TreeNode } from 'primeng/api';
-import { AccountFormComponent } from './client-form/account-form.component';
+import { AccountFormComponent } from './account-form/account-form.component';
+import { ClientFormComponent } from './client-form/client-form.component';
+import { ContactFormComponent } from './contact-form/contact-form.component';
 import { ScrollPanel } from 'primeng/scrollpanel';
 
+export type TreeNodeType =
+	| 'account'
+	| 'client'
+	| 'address'
+	| 'contact'
+	| 'contractor'
+	| 'company'
+	| 'level';
+
+export interface TreeNodeData {
+	id: number;
+	levelType: TreeNodeType;
+	[key: string]: unknown; // Для хранения оригинальных данных
+}
+
 interface ClientTreeNode extends TreeNode {
-	children: TreeNode<AccountOutput | ContractorOutput | ContactOutput | AddressOutput>[];
+	data: TreeNodeData;
+	children: TreeNode<TreeNodeData>[];
 }
 export interface TreeCompanyPanel extends TreeNode {
-	data: CompanyOutput;
+	data: TreeNodeData;
 	children: ClientTreeNode[];
 }
 @Component({
@@ -47,6 +65,8 @@ export interface TreeCompanyPanel extends TreeNode {
 		TabPanel,
 		TreeAdminComponent,
 		AccountFormComponent,
+		ClientFormComponent,
+		ContactFormComponent,
 		ScrollPanel,
 	],
 	templateUrl: './client-panel.component.html',
@@ -57,12 +77,30 @@ export interface TreeCompanyPanel extends TreeNode {
 	},
 })
 export class ClientPanelComponent implements OnInit {
-	selectedId = signal<number | null>(null);
+	selectedNodeData = signal<TreeNodeData | null>(null);
 
-	// 2. Вычисляемый сигнал для формы (автоматически обновляется при изменении selectedId)
+	// 2. Вычисляемый сигнал для формы (автоматически обновляется при изменении selectedNodeData)
 	formProps = computed(() => {
-		const id = this.selectedId();
-		return { id: id ?? undefined }; // Преобразуем null в undefined
+		const nodeData = this.selectedNodeData();
+		return { id: nodeData?.id ?? undefined }; // Преобразуем null в undefined
+	});
+
+	// Проверка, является ли выбранный узел типом 'account'
+	isAccountType = computed(() => {
+		const nodeData = this.selectedNodeData();
+		return nodeData?.levelType === 'account';
+	});
+
+	// Проверка, является ли выбранный узел типом 'client'
+	isClientType = computed(() => {
+		const nodeData = this.selectedNodeData();
+		return nodeData?.levelType === 'client';
+	});
+
+	// Проверка, является ли выбранный узел типом 'contact'
+	isContactType = computed(() => {
+		const nodeData = this.selectedNodeData();
+		return nodeData?.levelType === 'contact';
 	});
 
 	private componentProps!: { companyId: number };
@@ -97,89 +135,168 @@ export class ClientPanelComponent implements OnInit {
 			companiesArray = [data];
 		}
 
-		return companiesArray.map(company => ({
-			key: `company_${company.id}`,
-			label: company.name ?? '',
-			data: { ...company },
-			children: this.buildClientNodes(company.clients || []),
-			type: 'company',
-		}));
+		return companiesArray.map(company => {
+			const { id, ...rest } = company;
+			return {
+				key: `company_${id}`,
+				label: company.name ?? '',
+				data: {
+					id,
+					levelType: 'company' as TreeNodeType,
+					...rest,
+				},
+				children: this.buildClientNodes(company.clients || []),
+				type: 'company',
+			};
+		});
 	});
 
-	private buildContractorNodes(contractors: ContractorOutput[]): TreeNode<ContractorOutput>[] {
-		return contractors.map(contractor => ({
-			key: `client_${contractor.id}`,
-			data: { ...contractor },
-			label: contractor.title ?? '',
-			leaf: true,
-			type: 'contractor',
-		}));
+	private buildContractorNodes(contractors: ContractorOutput[]): TreeNode<TreeNodeData>[] {
+		return contractors
+			.filter(contractor => contractor.id != null)
+			.map(contractor => {
+				const { id, ...rest } = contractor;
+				if (id == null) {
+					throw new Error('Contractor id is required');
+				}
+				return {
+					key: `contractor_${id}`,
+					data: {
+						id,
+						levelType: 'contractor' as TreeNodeType,
+						...rest,
+					},
+					label: contractor.title ?? '',
+					leaf: true,
+					type: 'contractor',
+				};
+			});
 	}
 
-	private buildAccountNodes(accounts: AccountOutput[]): TreeNode<AccountOutput>[] {
-		return accounts.map(account => ({
-			key: `client_${account.id}`,
-			data: { ...account },
-			label: account.email ?? '',
-			icon: 'pi pi-user',
-			leaf: true,
-			type: 'account',
-		}));
+	private buildAccountNodes(accounts: AccountOutput[]): TreeNode<TreeNodeData>[] {
+		return accounts.map(account => {
+			const { id, ...rest } = account;
+			return {
+				key: `account_${id}`,
+				data: {
+					id,
+					levelType: 'account' as TreeNodeType,
+					...rest,
+				},
+				label: account.email ?? '',
+				icon: 'pi pi-user',
+				leaf: true,
+				type: 'account',
+			};
+		});
 	}
 
-	private buildContactsNodes(contacts: ContactOutput[]): TreeNode<ContactOutput>[] {
-		return contacts.map(contact => ({
-			key: `contact_${contact.id}`,
-			data: { ...contact },
-			label: contact.phones ? String(contact.phones) : '',
-			icon: 'pi pi-user',
-			leaf: true,
-			type: 'contact',
-		}));
+	private buildContactsNodes(contacts: ContactOutput[]): TreeNode<TreeNodeData>[] {
+		return contacts.map(contact => {
+			const { id, ...rest } = contact;
+			// Формируем label: имя или телефон или ID
+			let label = '';
+			const nameParts = [contact.name, contact.secondName, contact.lastName].filter(Boolean);
+			if (nameParts.length > 0) {
+				label = nameParts.join(' ');
+			} else if (contact.phones && contact.phones.length > 0) {
+				const firstPhone = contact.phones[0];
+				label = firstPhone.phoneNumber || `Контакт #${id}`;
+				if (firstPhone.ext) {
+					label += ` (${firstPhone.ext})`;
+				}
+			} else {
+				label = `Контакт #${id}`;
+			}
+			return {
+				key: `contact_${id}`,
+				data: {
+					id,
+					levelType: 'contact' as TreeNodeType,
+					...rest,
+				},
+				label,
+				icon: 'pi pi-user',
+				leaf: true,
+				type: 'contact',
+			};
+		});
 	}
 
-	private buildAddressesNodes(addresses: AddressOutput[]): TreeNode<AddressOutput>[] {
-		return addresses.map(address => ({
-			key: `addresses_${address.id}`,
-			data: { ...address },
-			label: address.city ?? '',
-			icon: 'pi pi-user',
-			leaf: true,
-			type: 'address',
-		}));
+	private buildAddressesNodes(addresses: AddressOutput[]): TreeNode<TreeNodeData>[] {
+		return addresses.map(address => {
+			const { id, ...rest } = address;
+			// AddressOutput.id это строка, преобразуем в число
+			const numericId = typeof id === 'string' ? parseInt(id, 10) : id;
+			return {
+				key: `address_${id}`,
+				data: {
+					id: numericId,
+					levelType: 'address' as TreeNodeType,
+					...rest,
+				},
+				label: address.city ?? '',
+				icon: 'pi pi-user',
+				leaf: true,
+				type: 'address',
+			};
+		});
 	}
 
 	private buildClientNodes(clients: ClientOutput[]): ClientTreeNode[] {
-		return clients.map(client => ({
-			key: `client_${client.id}`,
-			data: { ...client },
-			label: `${client.department?.title}, ${client.responsible?.shortName}`,
-			icon: 'pi pi-user',
-			leaf: false,
-			type: 'client',
-			children: [
-				{
-					label: 'Регистрации',
-					children: this.buildAccountNodes(client.accounts || []),
-					type: 'level',
+		return clients.map(client => {
+			const { id, ...rest } = client;
+			return {
+				key: `client_${id}`,
+				data: {
+					id,
+					levelType: 'client' as TreeNodeType,
+					...rest,
 				},
-				{
-					label: 'Контакты',
-					children: this.buildContactsNodes(client.contacts || []),
-					type: 'level',
-				},
-				{
-					label: 'Адреса',
-					children: this.buildAddressesNodes(client.addresses || []),
-					type: 'level',
-				},
-				{
-					label: 'Контрагенты',
-					children: this.buildContractorNodes(client.contractors || []),
-					type: 'level',
-				},
-			],
-		}));
+				label: `${client.department?.title}, ${client.responsible?.shortName}`,
+				icon: 'pi pi-user',
+				leaf: false,
+				type: 'client',
+				children: [
+					{
+						label: 'Регистрации',
+						children: this.buildAccountNodes(client.accounts || []),
+						type: 'level',
+						data: {
+							id: 0,
+							levelType: 'level' as TreeNodeType,
+						},
+					},
+					{
+						label: 'Контакты',
+						children: this.buildContactsNodes(client.contacts || []),
+						type: 'level',
+						data: {
+							id: 0,
+							levelType: 'level' as TreeNodeType,
+						},
+					},
+					{
+						label: 'Адреса',
+						children: this.buildAddressesNodes(client.addresses || []),
+						type: 'level',
+						data: {
+							id: 0,
+							levelType: 'level' as TreeNodeType,
+						},
+					},
+					{
+						label: 'Контрагенты',
+						children: this.buildContractorNodes(client.contractors || []),
+						type: 'level',
+						data: {
+							id: 0,
+							levelType: 'level' as TreeNodeType,
+						},
+					},
+				],
+			};
+		});
 	}
 
 	constructor() {
@@ -199,7 +316,10 @@ export class ClientPanelComponent implements OnInit {
 		}
 	}
 
-	onTreeNodeClick(event: { type: string; node: TreeNode }) {
-		this.selectedId.set(event.node.data.id);
+	onTreeNodeClick(event: TreeNodeClickEvent) {
+		this.selectedNodeData.set({
+			id: event.id,
+			levelType: event.levelType,
+		});
 	}
 }

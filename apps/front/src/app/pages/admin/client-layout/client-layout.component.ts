@@ -138,6 +138,7 @@ export class ClientLayoutComponent implements OnInit {
 
 	// Выбранные пробои
 	public selectedHitIds: number[] = [];
+	private currentHitId: number | null = null;
 
 	// Выбранный период для hits
 	public selectedHitPeriod: [Date, Date] | null = null;
@@ -229,8 +230,11 @@ export class ClientLayoutComponent implements OnInit {
 			ids: resolvedCatalogLevelId ? [resolvedCatalogLevelId] : null,
 		});
 
+		// Сохраняем hitId для использования при загрузке продуктов
+		this.currentHitId = resolvedHitId;
+
 		if (resolvedCatalogLevelId !== null) {
-			this.catalogProducts.loadFor(resolvedCatalogLevelId);
+			this.catalogProducts.loadFor(resolvedCatalogLevelId, { hitId: resolvedHitId });
 		} else {
 			this.logger.warn(
 				'[ClientLayout] catalogLevelId отсутствует, пропускаем загрузку продуктов',
@@ -275,7 +279,8 @@ export class ClientLayoutComponent implements OnInit {
 		if (!Number.isFinite(numericId as number)) {
 			return;
 		}
-		this.catalogProducts.loadFor(numericId as number);
+		// Используем сохраненный hitId при загрузке продуктов
+		this.catalogProducts.loadFor(numericId as number, { hitId: this.currentHitId });
 	}
 
 	private loadCatalogTree(params: {

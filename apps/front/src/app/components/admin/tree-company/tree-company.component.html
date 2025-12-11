@@ -1,5 +1,5 @@
 <!-- <lib-tag [size]="'sm'">Автопарк</lib-tag> -->
-<lib-headline level="h3">{{ treeData()[0].label }}</lib-headline>
+<lib-headline level="h3">{{ treeData()[0]?.label || '' }}</lib-headline>
 
 <p-tree [value]="treeData()" styleClass="clickable-tree">
 

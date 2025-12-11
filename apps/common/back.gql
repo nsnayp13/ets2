@@ -1494,12 +1494,17 @@ type Query {
   catalogLevels(hitId: Int, ids: [Int!], limit: Int, productId: String): [CatalogLevelOutput!]!
   catalogProducts(catalogLevelId: Int!, hitId: Int): [CatalogProductOutput!]!
 
+  """Получение одного клиента по ID"""
+  client(id: Int!): ClientOutput
+
   """Получение списка клиентов с фильтрацией"""
   clients(filter: ClientFilterInput): [ClientOutput!]!
 
   """Получение списка компаний с фильтрацией"""
   companies(filter: CompanyFilterInput): [CompanyOutput!]!
   company(id: Int!): CompanyOutput
+  contact(id: Int!): ContactOutput
+  contacts(ids: [Int!]): [ContactOutput!]!
   department(id: Int!): DepartmentOutput!
   departments: [DepartmentOutput!]!
   getRefundRequestProducts: [RefundRequestProductModel!]!

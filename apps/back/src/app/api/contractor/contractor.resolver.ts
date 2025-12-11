@@ -87,21 +87,16 @@ export class ContractorResolver {
 	@Mutation(() => ContractorOutput)
 	@UseGuards(AuthGuard)
 	async createContractor(@Args('input') input: ContractorCreateInput): Promise<ContractorOutput> {
-		// 1. Создаем контрагента в БД
 		const entity = await this.contractorService.create(input);
 
-		// 2. Создаем партнера и контрагента в 1С через КА perehod
 		try {
-			// Убеждаемся, что type загружен
 			await this.em.populate(entity, ['type']);
 
 			const refKey = await this.contractor1cService.createContractorWithPartner(entity);
 
-			// 3. Сохраняем refKey в поле uid1c
 			entity.uid1c = refKey;
 			await this.em.persistAndFlush(entity);
 		} catch (error) {
-			// Логируем ошибку, но не прерываем выполнение - контрагент уже создан в БД
 			this.logger.error('Ошибка при создании контрагента в 1С:', error);
 		}
 

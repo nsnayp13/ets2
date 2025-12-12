@@ -69,6 +69,9 @@ export class CallEntity {
 	@Property({ columnType: 'text', nullable: true })
 	winterraTaskId?: string;
 
+	@Property({ columnType: 'jsonb', nullable: true })
+	winterra?: Record<string, unknown>;
+
 	@ManyToOne({ entity: () => ClientEntity, nullable: true, fieldName: 'company_department_id' })
 	client: ClientEntity | null;
 

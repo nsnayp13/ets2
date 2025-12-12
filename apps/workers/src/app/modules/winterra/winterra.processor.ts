@@ -31,6 +31,7 @@ export class WinterraProcessor extends WorkerHost {
 
 	/**
 	 * Получает транскрибацию от WinterraAI и сохраняет в call.transcribe
+	 * Сохраняет полный ответ от API в call.winterra
 	 */
 	@CreateRequestContext()
 	private async fetchWinterraTranscript(data: { callId: string; taskId: string }): Promise<void> {
@@ -49,15 +50,6 @@ export class WinterraProcessor extends WorkerHost {
 				return;
 			}
 
-			const transcript = taskResponse.data.result?.transcript;
-
-			if (!transcript) {
-				this.logger.warn(
-					`Транскрибация не найдена в ответе для задачи ${taskId}. Статус: ${taskResponse.data.status}`,
-				);
-				return;
-			}
-
 			const call = await this.em.getRepository(CallEntity).findOne({ id: callId });
 
 			if (!call) {
@@ -65,11 +57,26 @@ export class WinterraProcessor extends WorkerHost {
 				return;
 			}
 
-			call.transcribe = transcript;
+			// Сохраняем полный ответ от API в winterra
+			call.winterra = taskResponse.data as Record<string, unknown>;
+
+			// Сохраняем транскрибацию в transcribe для обратной совместимости
+			const transcript = taskResponse.data.result?.transcript;
+			if (transcript) {
+				call.transcribe = transcript;
+				this.logger.log(
+					`Транскрибация успешно сохранена для звонка ${callId}, длина: ${transcript.length} символов`,
+				);
+			} else {
+				this.logger.warn(
+					`Транскрибация не найдена в ответе для задачи ${taskId}. Статус: ${taskResponse.data.status}`,
+				);
+			}
+
 			await this.em.persistAndFlush(call);
 
 			this.logger.log(
-				`Транскрибация успешно сохранена для звонка ${callId}, длина: ${transcript.length} символов`,
+				`Данные WinterraAI успешно сохранены для звонка ${callId}, taskId: ${taskId}`,
 			);
 		} catch (error) {
 			this.logger.error(

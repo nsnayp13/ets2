@@ -542,16 +542,27 @@ export class CallService {
 		}
 
 		try {
-			// Популируем связи для получения company и user
 			await this.em.populate(call, ['client', 'client.company', 'user']);
 
 			// Проверяем, является ли это первым звонком на данный номер
+			// Звонок уже сохранен в БД (persistAndFlush выполнен до вызова этого метода),
+			// поэтому используем ID для исключения текущего звонка
+			// Также используем dateCreate для дополнительной надежности
 			let isFirstCall = false;
-			if (call.phoneNumber) {
-				const previousCallsCount = await this.em.getRepository(CallEntity).count({
+			if (call.phoneNumber && call.id) {
+				const whereCondition: any = {
 					phoneNumber: call.phoneNumber,
-					dateCreate: { $lt: call.dateCreate || new Date() },
-				});
+					id: { $ne: call.id },
+				};
+
+				// Дополнительно фильтруем по времени для надежности
+				if (call.dateCreate) {
+					whereCondition.dateCreate = { $lt: call.dateCreate };
+				}
+
+				const previousCallsCount = await this.em
+					.getRepository(CallEntity)
+					.count(whereCondition);
 				isFirstCall = previousCallsCount === 0;
 			}
 

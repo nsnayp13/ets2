@@ -1,0 +1,39 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ContractorCreateFormComponent } from './contractor-create-form/contractor-create-form.component';
+import { ContractorViewFormComponent } from './contractor-view-form/contractor-view-form.component';
+
+// Интерфейс данных формы контрагента
+export interface ContractorFormData {
+	id?: number | null;
+	title?: string | null;
+	inn?: string | null;
+	kpp?: string | null;
+	code1c?: string | null;
+	uid1c?: string | null;
+	firstName?: string | null;
+	secondName?: string | null;
+	lastName?: string | null;
+	fullName?: string | null;
+	typeId?: number | null;
+}
+
+@Component({
+	selector: 'ets-contractor-form',
+	standalone: true,
+	imports: [CommonModule, ContractorCreateFormComponent, ContractorViewFormComponent],
+	templateUrl: './contractor-form.component.html',
+	styleUrl: './contractor-form.component.css',
+	changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ContractorFormComponent {
+	// Входные параметры компонента
+	readonly componentProps = input<{ id?: number } | undefined>(undefined);
+	readonly isEditMode = input<boolean>(false);
+
+	// Проверка, находится ли форма в режиме создания
+	protected readonly isCreateMode = computed(() => {
+		const props = this.componentProps();
+		return !props?.id || props.id === 0;
+	});
+}

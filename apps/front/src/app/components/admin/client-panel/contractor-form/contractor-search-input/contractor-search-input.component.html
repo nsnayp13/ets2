@@ -1,0 +1,69 @@
+<div class="contractor-search-input-wrapper relative">
+	<p-autoComplete
+		[(ngModel)]="contractorModel"
+		[suggestions]="suggestions"
+		(completeMethod)="searchContractors($event)"
+		(onSelect)="onContractorSelect($event)"
+		(onClear)="onContractorClear()"
+		[placeholder]="placeholder"
+		[dropdown]="false"
+		[forceSelection]="false"
+		[showEmptyMessage]="true"
+		emptyMessage="Контрагенты не найдены"
+		class="w-full"
+		[showClear]="true"
+		optionLabel="inn"
+		[autoHighlight]="true"
+	>
+		<ng-template pTemplate="header" *ngIf="isSearching()">
+			<div class="flex align-items-center justify-content-center p-2">
+				<i class="pi pi-spin pi-spinner mr-2"></i>
+				<span>Поиск...</span>
+			</div>
+		</ng-template>
+		<ng-template let-contractor pTemplate="item">
+			<div class="flex flex-col contractor-item">
+				<div class="flex align-items-center gap-2 text-sm flex-wrap py-2 px-2">
+					<span class="font-semibold">
+						{{ contractor.title || 'Без названия' }}
+					</span>
+					<span class="text-color-secondary" *ngIf="contractor.inn">
+						ИНН: {{ contractor.inn }}
+					</span>
+					<span class="text-color-secondary" *ngIf="contractor.kpp">
+						КПП: {{ contractor.kpp }}
+					</span>
+					<span class="text-color-secondary" *ngIf="contractor.fullName">
+						{{ contractor.fullName }}
+					</span>
+					<span class="text-color-secondary" *ngIf="contractor.code1c">
+						Код 1С: {{ contractor.code1c }}
+					</span>
+					<span
+						class="text-color-secondary"
+						*ngIf="contractor.firstName || contractor.lastName"
+					>
+						{{ formatContractorName(contractor) }}
+					</span>
+					<span
+						class="text-xs text-primary bg-primary-50 px-2 py-1 border-round"
+						*ngIf="contractor.typeId"
+					>
+						Тип: {{ contractor.typeId }}
+					</span>
+				</div>
+				<!-- Кнопка создания и связывания контрагента -->
+				<div class="px-2 pb-2">
+					<button
+						pButton
+						type="button"
+						label="Создать и связать контрагента"
+						[class.p-button-primary]="true"
+						(click)="onCreateAndLink(contractor, $event)"
+						class="w-full"
+					></button>
+				</div>
+			</div>
+		</ng-template>
+	</p-autoComplete>
+</div>

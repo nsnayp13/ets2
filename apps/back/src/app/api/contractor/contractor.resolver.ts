@@ -1,4 +1,4 @@
-import { Query, Resolver, Args, Mutation } from '@nestjs/graphql';
+import { Query, Resolver, Args, Mutation, Int } from '@nestjs/graphql';
 import { Logger, BadRequestException, NotFoundException } from '@nestjs/common';
 import { ContractorService } from '@ets/service';
 import { ContractorOutput } from './model/contractor.output';
@@ -23,6 +23,51 @@ export class ContractorResolver {
 		private readonly contractorService: ContractorService,
 		private readonly contractorOutputMapper: ContractorOutputMapper,
 	) {}
+
+	/**
+	 * Получение контрагента по ID
+	 *
+	 * @description Query для получения одного контрагента по идентификатору.
+	 *
+	 * @param id - Идентификатор контрагента
+	 * @returns Promise<ContractorOutput | null> - Output модель контрагента или null если не найден
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   contractor(id: 1) {
+	 *     id
+	 *     title
+	 *     inn
+	 *     kpp
+	 *     code1c
+	 *     uid1c
+	 *     firstName
+	 *     secondName
+	 *     lastName
+	 *     fullName
+	 *     typeId
+	 *     type {
+	 *       id
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
+	@Query(() => ContractorOutput, { nullable: true })
+	async contractor(
+		@Args('id', { type: () => Int }) id: number,
+	): Promise<ContractorOutput | null> {
+		try {
+			const entity = await this.contractorService.findOne({ id });
+			return this.contractorOutputMapper.entityToOutput(entity);
+		} catch (error) {
+			if (error instanceof NotFoundException) {
+				return null;
+			}
+			throw error;
+		}
+	}
 
 	/**
 	 * Поиск контрагентов

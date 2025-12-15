@@ -20,6 +20,7 @@ export interface GqlFormConfig<
 		get?: DocumentNode; // Query для получения одной сущности
 		create?: DocumentNode; // Mutation для создания
 		update?: DocumentNode; // Mutation для обновления
+		delete?: DocumentNode; // Mutation для удаления
 	};
 
 	// Мапперы
@@ -31,7 +32,7 @@ export interface GqlFormConfig<
 		formToCreateInput?: (form: TFormData) => TCreateInput;
 
 		// FormData -> Update Input (для мутации обновления)
-		formToUpdateInput: (form: TFormData) => TUpdateInput;
+		formToUpdateInput?: (form: TFormData) => TUpdateInput;
 
 		// Извлечение данных из GraphQL ответа
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -39,14 +40,18 @@ export interface GqlFormConfig<
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		extractCreateResponse?: (response: any) => TBackendResponse;
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		extractUpdateResponse: (response: any) => TBackendResponse;
+		extractUpdateResponse?: (response: any) => TBackendResponse;
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		extractDeleteResponse?: (response: any) => boolean;
 	};
 
 	// Метаданные
 	meta: {
 		entityName: string; // "аккаунт" | "пользователь"
 		loadingMessage: string; // "Загрузка данных аккаунта..."
-		canCreate?: boolean; // Поддерживается ли создание (по умолчанию true)
+		canCreate?: boolean; // Поддерживается ли создание (по умолчанию false)
+		canUpdate?: boolean; // Поддерживается ли обновление (по умолчанию true)
+		canDelete?: boolean; // Поддерживается ли удаление (по умолчанию false)
 		emptyFormData: () => TFormData; // Функция для создания пустой формы
 	};
 

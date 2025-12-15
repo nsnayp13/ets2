@@ -1,0 +1,17 @@
+<div class="wh-full flex-col">
+	<!-- Компонент для создания контрагента -->
+	<ets-contractor-create-form
+		*ngIf="isCreateMode()"
+		[componentProps]="componentProps()"
+		[isEditMode]="isEditMode()"
+		class="wh-full"
+	></ets-contractor-create-form>
+
+	<!-- Компонент для просмотра/редактирования контрагента -->
+	<ets-contractor-view-form
+		*ngIf="!isCreateMode()"
+		[componentProps]="componentProps()"
+		[isEditMode]="isEditMode()"
+		class="wh-full"
+	></ets-contractor-view-form>
+</div>

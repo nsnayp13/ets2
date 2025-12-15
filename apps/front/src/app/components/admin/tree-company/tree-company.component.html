@@ -2,60 +2,85 @@
 <lib-headline level="h3">{{ treeData()[0]?.label || '' }}</lib-headline>
 
 <p-tree [value]="treeData()" styleClass="clickable-tree" (onNodeSelect)="onNodeSelect($event)">
+	<!-- companyTmpl -->
+	<ng-template let-node pTemplate="company">
+		<div class="node-wrapper company" (click)="handleClick('company', node, $event)">
+			<!-- <i class="pi pi-building"></i> -->
+			<span class="node-label">{{ node.label }}</span>
+			<span class="node-badge">{{ node.children?.length || 0 }}</span>
+		</div>
+	</ng-template>
 
-  <!-- companyTmpl -->
-  <ng-template let-node pTemplate="company">
-    <div class="node-wrapper company" (click)="handleClick('company', node, $event)">
-      <!-- <i class="pi pi-building"></i> -->
-      <span class="node-label">{{ node.label }}</span>
-      <!-- <span class="node-badge">{{ node.children?.length || 0 }}</span> -->
-    </div>
-  </ng-template>
+	<!-- clientTmpl -->
+	<ng-template let-node pTemplate="client">
+		<div class="node-wrapper client" (click)="handleClick('client', node, $event)">
+			<!-- <i class="pi pi-user"></i> -->
+			<span class="node-label">{{ node.label }}</span>
+			<span class="node-badge">{{ node.children?.length || 0 }}</span>
+		</div>
+	</ng-template>
 
-  <!-- clientTmpl -->
-  <ng-template let-node pTemplate="client">
-    <div class="node-wrapper client" (click)="handleClick('client', node, $event)">
-      <!-- <i class="pi pi-user"></i> -->
-      <span class="node-label">{{ node.label }}</span>
-      <span class="node-badge">{{ node.children?.length || 0 }}</span>
-    </div>
-  </ng-template>
+	<!-- addressTmpl -->
+	<ng-template let-node pTemplate="address">
+		<div class="node-wrapper address" (click)="handleClick('address', node, $event)">
+			<!-- <i class="pi pi-map-marker"></i> -->
+			<span class="node-label">{{ node.label }}</span>
+		</div>
+	</ng-template>
 
-  <!-- addressTmpl -->
-  <ng-template let-node pTemplate="address">
-    <div class="node-wrapper address" (click)="handleClick('address', node, $event)">
-      <!-- <i class="pi pi-map-marker"></i> -->
-      <span class="node-label">{{ node.label }}</span>
-    </div>
-  </ng-template>
+	<!-- contactTmpl -->
+	<ng-template let-node pTemplate="contact">
+		<div class="node-wrapper contact" (click)="handleClick('contact', node, $event)">
+			<!-- <i class="pi pi-id-card"></i> -->
+			<span class="node-label">{{ node.label }}</span>
+			<span class="node-badge" *ngIf="node.data?.phones && node.data.phones.length > 0">
+				{{ node.data.phones[0]?.phoneNumber || '' }}
+			</span>
+		</div>
+	</ng-template>
 
-  <!-- contactTmpl -->
-  <ng-template let-node pTemplate="contact">
-    <div class="node-wrapper contact" (click)="handleClick('contact', node, $event)">
-      <!-- <i class="pi pi-id-card"></i> -->
-      <span class="node-label">{{ node.label }}</span>
-      <span class="node-badge" *ngIf="node.data?.phones && node.data.phones.length > 0">
-        {{ node.data.phones[0]?.phoneNumber || '' }}
-      </span>
-    </div>
-  </ng-template>
+	<!-- Для регистраций -->
+	<ng-template let-node pTemplate="account">
+		<div class="node-wrapper account" (click)="handleClick('account', node, $event)">
+			<!-- <i class="pi pi-envelope"></i> -->
+			<span class="node-label">{{ node.label }}</span>
+			<span class="node-status" [class.active]="node.data?.status === 'active'">
+				{{ node.data?.status === 'active' ? '✓' : '✗' }}
+			</span>
+		</div>
+	</ng-template>
 
-  <!-- Для регистраций -->
-  <ng-template let-node pTemplate="account">
-    <div class="node-wrapper account" (click)="handleClick('account', node, $event)">
-      <!-- <i class="pi pi-envelope"></i> -->
-      <span class="node-label">{{ node.label }}</span>
-      <span class="node-status" [class.active]="node.data?.status === 'active'">
-        {{ node.data?.status === 'active' ? '✓' : '✗' }}
-      </span>
-    </div>
-  </ng-template>
+	<!-- contractorTmpl -->
+	<ng-template let-node pTemplate="contractor">
+		<div class="node-wrapper contractor" (click)="handleClick('contractor', node, $event)">
+			<!-- <i class="pi pi-briefcase"></i> -->
+			<span class="node-label">{{ node.label }}</span>
+		</div>
+	</ng-template>
 
-  <!-- default для всего остального -->
-  <ng-template let-node pTemplate="default">
-    <div class="node-wrapper default" (click)="handleClick(node.type || 'default', node, $event)">
-      {{ node.label }}
-    </div>
-  </ng-template>
+	<!-- levelTmpl для узлов уровня (Регистрации, Контакты, Адреса, Контрагенты) -->
+	<ng-template let-node pTemplate="level">
+		<div
+			class="node-wrapper level flex align-items-center justify-content-between"
+			(click)="handleClick(node.type || 'level', node, $event)"
+		>
+			<span class="node-label">{{ node.label }}</span>
+			<i
+				*ngIf="node.label?.toLowerCase().includes('контрагент')"
+				class="pi pi-plus add-icon ml-2 pointer"
+				(click)="handleAddClick(node, $event)"
+				title="Добавить контрагента"
+			></i>
+		</div>
+	</ng-template>
 
+	<!-- default для всего остального -->
+	<ng-template let-node pTemplate="default">
+		<div
+			class="node-wrapper default"
+			(click)="handleClick(node.type || 'default', node, $event)"
+		>
+			{{ node.label }}
+		</div>
+	</ng-template>
 </p-tree>

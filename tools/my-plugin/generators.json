@@ -24,6 +24,11 @@
       "factory": "./src/generators/graphql-entity/generator",
       "schema": "./src/generators/graphql-entity/schema.json",
       "description": "Generate full GraphQL entity structure (Entity, Types, Repository, Service, Resolver, Output, Inputs, Mapper)"
+    },
+    "gql-form": {
+      "factory": "./src/generators/gql-form/generator",
+      "schema": "./src/generators/gql-form/schema.json",
+      "description": "Generate GraphQL form component with CRUD support (Create, Read, Update, Delete) using signals"
     }
   }
 }

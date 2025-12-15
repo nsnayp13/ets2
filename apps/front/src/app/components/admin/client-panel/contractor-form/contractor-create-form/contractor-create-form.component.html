@@ -1,0 +1,107 @@
+<div class="wh-full flex-col">
+	<!-- Блок выбора типа контрагента -->
+	<div *ngIf="showTypeSelection()" class="flex-1 flex-col">
+		<!-- Заголовок: Добавьте нового контрагента -->
+		<div class="px-2 py-2 bg-surface-0">
+			<h3 class="text-lg font-semibold text-color m-0">Добавьте нового контрагента</h3>
+			<p class="text-sm text-color-secondary mt-2 mb-0">
+				Выберите тип контрагента для создания
+			</p>
+		</div>
+
+		<!-- Кнопки выбора типа контрагента -->
+		<div class="flex gap-3 px-2 pb-2 bg-surface-0">
+			<button
+				pButton
+				type="button"
+				label="Юридическое лицо"
+				[class.p-button-outlined]="contractorType() !== 'legal'"
+				[class.p-button-primary]="contractorType() === 'legal'"
+				(click)="selectContractorType('legal')"
+				class="flex-1"
+			></button>
+			<button
+				pButton
+				type="button"
+				label="Частное лицо"
+				[class.p-button-outlined]="contractorType() !== 'individual'"
+				[class.p-button-primary]="contractorType() === 'individual'"
+				(click)="selectContractorType('individual')"
+				class="flex-1"
+			></button>
+		</div>
+	</div>
+
+	<!-- Блок формы с кнопкой возврата -->
+	<div *ngIf="!showTypeSelection()" class="flex-1 flex-col p-2">
+		<div>
+			<!-- Кнопка возврата в левом верхнем углу -->
+			<div class="">
+				<button
+					pButton
+					type="button"
+					icon="pi pi-arrow-left"
+					label="Вернуться к выбору типа"
+					[class.p-button-text]="true"
+					[class.p-button-sm]="true"
+					(click)="resetTypeSelection()"
+					class="p-0"
+				></button>
+			</div>
+
+			<!-- Форма для юридического лица (только в режиме создания) -->
+			<div *ngIf="contractorType() === 'legal'" class="flex-1 flex-col mt-2">
+				<ng-container *ngIf="isFormReady(); else loadingTemplate">
+					<div class="flex-1 flex-col w-full">
+						<div class="px-2 py-2 w-full">
+							<label class="block mb-2 font-semibold">ИИН</label>
+							<ets-contractor-search-input
+								placeholder="Введите ИИН для поиска существующего контрагента"
+								(contractorSelect)="onContractorSelectFromSearch($event)"
+								(contractorLink)="createAndLinkContractor($event)"
+								(contractorClear)="onContractorClear()"
+							></ets-contractor-search-input>
+						</div>
+					</div>
+				</ng-container>
+			</div>
+
+			<!-- Форма для частного лица (только в режиме создания) -->
+			<div *ngIf="contractorType() === 'individual'" class="flex-1 flex-col">
+				<ng-container *ngIf="isFormReady(); else loadingTemplate">
+					<div class="flex-1 flex-col w-full">
+						<ets-form-base
+							[autoRenderFields]="true"
+							class="flex-1 flex-col px-4 pb-4"
+							[config]="formConfig()"
+							[isEditMode]="_isEditMode()"
+							[loading]="isLoading()"
+							[apolloClient]="apolloClient"
+							(formSubmit)="onFormSubmit($event)"
+							(formCancel)="onFormCancel()"
+							(formReset)="onFormReset()"
+						></ets-form-base>
+					</div>
+				</ng-container>
+			</div>
+
+			<!-- Сообщение при отсутствии выбора типа (только в режиме создания) -->
+			<div
+				*ngIf="contractorType() === null"
+				class="flex align-items-center justify-content-center p-8 flex-1"
+			>
+				<div class="text-center">
+					<i class="pi pi-info-circle text-4xl text-color-secondary mb-3"></i>
+					<p class="text-color-secondary text-lg m-0">Выберите тип контрагента</p>
+				</div>
+			</div>
+
+			<ng-template #loadingTemplate>
+				<div class="flex align-items-center justify-content-center p-4">
+					<i class="pi pi-spin pi-spinner mr-2"></i>
+					<span>{{ loadingMessage() }}</span>
+				</div>
+			</ng-template>
+		</div>
+	</div>
+</div>

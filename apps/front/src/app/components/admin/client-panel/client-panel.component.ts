@@ -27,6 +27,7 @@ import { TreeNode } from 'primeng/api';
 import { AccountFormComponent } from './account-form/account-form.component';
 import { ClientFormComponent } from './client-form/client-form.component';
 import { ContactFormComponent } from './contact-form/contact-form.component';
+import { ContractorFormComponent } from './contractor-form/contractor-form.component';
 import { ScrollPanel } from 'primeng/scrollpanel';
 
 export type TreeNodeType =
@@ -67,6 +68,7 @@ export interface TreeCompanyPanel extends TreeNode {
 		AccountFormComponent,
 		ClientFormComponent,
 		ContactFormComponent,
+		ContractorFormComponent,
 		ScrollPanel,
 	],
 	templateUrl: './client-panel.component.html',
@@ -80,9 +82,15 @@ export class ClientPanelComponent implements OnInit {
 	selectedNodeData = signal<TreeNodeData | null>(null);
 
 	// 2. Вычисляемый сигнал для формы (автоматически обновляется при изменении selectedNodeData)
-	formProps = computed(() => {
+	formProps = computed<{ id?: number } | undefined>(() => {
 		const nodeData = this.selectedNodeData();
-		return { id: nodeData?.id ?? undefined }; // Преобразуем null в undefined
+		if (!nodeData) {
+			return undefined;
+		}
+		// Если id === 0, это режим создания - не передаем id
+		const id = nodeData.id === 0 ? undefined : nodeData.id;
+		// Если id не определен, возвращаем undefined, иначе объект с id
+		return id !== undefined ? { id } : undefined;
 	});
 
 	// Проверка, является ли выбранный узел типом 'account'
@@ -101,6 +109,12 @@ export class ClientPanelComponent implements OnInit {
 	isContactType = computed(() => {
 		const nodeData = this.selectedNodeData();
 		return nodeData?.levelType === 'contact';
+	});
+
+	// Проверка, является ли выбранный узел типом 'contractor'
+	isContractorType = computed(() => {
+		const nodeData = this.selectedNodeData();
+		return nodeData?.levelType === 'contractor';
 	});
 
 	private componentProps!: { companyId: number };
@@ -317,9 +331,20 @@ export class ClientPanelComponent implements OnInit {
 	}
 
 	onTreeNodeClick(event: TreeNodeClickEvent) {
-		this.selectedNodeData.set({
-			id: event.id,
-			levelType: event.levelType,
-		});
+		// Если это событие создания новой сущности, устанавливаем id как undefined
+		if (event.isCreate) {
+			this.selectedNodeData.set({
+				id: 0, // Используем 0 для режима создания (форма поймет, что это новый объект)
+				levelType: event.levelType,
+			});
+		} else {
+			// Проверяем, что id существует
+			if (event.id !== undefined) {
+				this.selectedNodeData.set({
+					id: event.id,
+					levelType: event.levelType,
+				});
+			}
+		}
 	}
 }

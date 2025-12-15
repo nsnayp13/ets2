@@ -1,0 +1,64 @@
+import { gql } from '@apollo/client';
+import { <%= entityOutputType %> } from '@common/back-gql/graphql';
+
+export const <%= gqlQueryConst %> = gql`
+	query Get<%= entityClassName %>($id: Int!) {
+		<%= gqlQueryName %>(id: $id) {
+			id
+			// TODO: Добавьте поля для получения
+		}
+	}
+`;
+
+<% if (canCreate && gqlCreateMutationConst) { %>
+export const <%= gqlCreateMutationConst %> = gql`
+	mutation Create<%= entityClassName %>($input: <%= entityCreateInputType %>!) {
+		<%= gqlCreateMutationName %>(input: $input) {
+			id
+			// TODO: Добавьте поля для возврата после создания
+		}
+	}
+`;
+<% } %>
+
+<% if (canUpdate && gqlUpdateMutationConst) { %>
+export const <%= gqlUpdateMutationConst %> = gql`
+	mutation Update<%= entityClassName %>($input: <%= entityUpdateInputType %>!) {
+		<%= gqlUpdateMutationName %>(input: $input) {
+			id
+			// TODO: Добавьте поля для возврата после обновления
+		}
+	}
+`;
+<% } %>
+
+<% if (canDelete && gqlDeleteMutationConst) { %>
+export const <%= gqlDeleteMutationConst %> = gql`
+	mutation Delete<%= entityClassName %>($input: <%= entityDeleteInputType %>!) {
+		<%= gqlDeleteMutationName %>(input: $input)
+	}
+`;
+<% } %>
+
+export interface Get<%= entityClassName %>Response {
+	<%= responseField %>: <%= entityOutputType %> | null;
+}
+
+<% if (canCreate) { %>
+export interface Create<%= entityClassName %>Response {
+	<%= gqlCreateMutationName %>: <%= entityOutputType %>;
+}
+<% } %>
+
+<% if (canUpdate) { %>
+export interface Update<%= entityClassName %>Response {
+	<%= gqlUpdateMutationName %>: <%= entityOutputType %>;
+}
+<% } %>
+
+<% if (canDelete) { %>
+export interface Delete<%= entityClassName %>Response {
+	<%= gqlDeleteMutationName %>: boolean;
+}
+<% } %>
+

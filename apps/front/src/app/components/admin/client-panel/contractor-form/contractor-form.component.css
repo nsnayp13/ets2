@@ -1,0 +1,59 @@
+/* Улучшенная стилизация формы контрагента */
+:host {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	background: var(--p-surface-0);
+}
+
+/* Стили для заголовков секций */
+h3 {
+	letter-spacing: 0.01em;
+	line-height: 1.5;
+}
+
+h4 {
+	letter-spacing: 0.01em;
+	line-height: 1.5;
+}
+
+/* Улучшенная стилизация карточек найденных контрагентов */
+.contractor-card {
+	transition: all 0.2s ease;
+}
+
+.contractor-card:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+	border-color: var(--p-primary-color) !important;
+}
+
+/* Стили для поля поиска ИИН */
+.inn-search-container {
+	background: var(--p-surface-0);
+}
+
+/* Улучшенная стилизация кнопок выбора типа */
+:host ::ng-deep .p-button {
+	font-weight: 500;
+	transition: all 0.2s ease;
+	min-height: 2.5rem;
+}
+
+:host ::ng-deep .p-button:hover {
+	transform: translateY(-1px);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+:host ::ng-deep .p-button:active {
+	transform: translateY(0);
+}
+
+/* Улучшенная стилизация полей ввода */
+:host ::ng-deep .p-inputtext {
+	transition: all 0.2s ease;
+}
+
+:host ::ng-deep .p-inputtext:focus {
+	box-shadow: 0 0 0 0.2rem var(--p-focus-ring);
+}

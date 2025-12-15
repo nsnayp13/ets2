@@ -1,0 +1,140 @@
+{
+	"$schema": "https://json-schema.org/schema",
+	"$id": "GqlForm",
+	"title": "Generator: GraphQL Form Component",
+	"type": "object",
+	"properties": {
+		"name": {
+			"type": "string",
+			"title": "Form component name",
+			"description": "Имя компонента формы. Пример: client-form, account-form",
+			"$default": {
+				"$source": "argv",
+				"index": 0
+			},
+			"x-prompt": "Введите имя компонента формы"
+		},
+		"entityName": {
+			"type": "string",
+			"title": "Entity name",
+			"description": "Имя сущности для GraphQL типов. Пример: Client, Account, Contact",
+			"x-prompt": "Имя сущности (например Client)"
+		},
+		"entityOutputType": {
+			"type": "string",
+			"title": "Entity Output Type",
+			"description": "Тип Output из @common/back-gql/graphql. Пример: ClientOutput, AccountOutput",
+			"x-prompt": "Тип Output (например ClientOutput)"
+		},
+		"entityCreateInputType": {
+			"type": "string",
+			"title": "Entity Create Input Type (optional)",
+			"description": "Тип Create Input для GraphQL мутации. Пример: ClientCreateInput. Оставьте пустым если создание не поддерживается",
+			"x-prompt": "Тип Create Input (опционально, например ClientCreateInput)"
+		},
+		"entityUpdateInputType": {
+			"type": "string",
+			"title": "Entity Update Input Type (optional)",
+			"description": "Тип Update Input для GraphQL мутации. Пример: ClientPatchInput. Оставьте пустым если обновление не поддерживается",
+			"x-prompt": "Тип Update Input (опционально, например ClientPatchInput)"
+		},
+		"entityDeleteInputType": {
+			"type": "string",
+			"title": "Entity Delete Input Type (optional)",
+			"description": "Тип Delete Input для GraphQL мутации. Пример: ClientDeleteInput. Оставьте пустым если удаление не поддерживается",
+			"x-prompt": "Тип Delete Input (опционально, например ClientDeleteInput)"
+		},
+		"gqlQueryName": {
+			"type": "string",
+			"title": "GraphQL Query Name",
+			"description": "Имя GraphQL query для получения данных. Пример: client, account, contact",
+			"x-prompt": "Имя GraphQL query (например client)"
+		},
+		"gqlQueryConst": {
+			"type": "string",
+			"title": "GraphQL Query Const Name",
+			"description": "Имя константы для GET query. Пример: GET_CLIENT, GET_ACCOUNT",
+			"x-prompt": "Имя константы GET query (например GET_CLIENT)"
+		},
+		"gqlCreateMutationName": {
+			"type": "string",
+			"title": "GraphQL Create Mutation Name (optional)",
+			"description": "Имя GraphQL mutation для создания. Пример: createClient, createAccount",
+			"x-prompt": "Имя GraphQL create mutation (опционально)"
+		},
+		"gqlCreateMutationConst": {
+			"type": "string",
+			"title": "GraphQL Create Mutation Const Name (optional)",
+			"description": "Имя константы для CREATE mutation. Пример: CREATE_CLIENT",
+			"x-prompt": "Имя константы CREATE mutation (опционально)"
+		},
+		"gqlUpdateMutationName": {
+			"type": "string",
+			"title": "GraphQL Update Mutation Name (optional)",
+			"description": "Имя GraphQL mutation для обновления. Пример: patchClient, updateAccount",
+			"x-prompt": "Имя GraphQL update mutation (опционально)"
+		},
+		"gqlUpdateMutationConst": {
+			"type": "string",
+			"title": "GraphQL Update Mutation Const Name (optional)",
+			"description": "Имя константы для UPDATE mutation. Пример: PATCH_CLIENT, UPDATE_ACCOUNT",
+			"x-prompt": "Имя константы UPDATE mutation (опционально)"
+		},
+		"gqlDeleteMutationName": {
+			"type": "string",
+			"title": "GraphQL Delete Mutation Name (optional)",
+			"description": "Имя GraphQL mutation для удаления. Пример: deleteClient, deleteAccount",
+			"x-prompt": "Имя GraphQL delete mutation (опционально)"
+		},
+		"gqlDeleteMutationConst": {
+			"type": "string",
+			"title": "GraphQL Delete Mutation Const Name (optional)",
+			"description": "Имя константы для DELETE mutation. Пример: DELETE_CLIENT",
+			"x-prompt": "Имя константы DELETE mutation (опционально)"
+		},
+		"responseField": {
+			"type": "string",
+			"title": "Response Field Name",
+			"description": "Имя поля в ответе GraphQL query. Пример: client, account, contact",
+			"x-prompt": "Имя поля в ответе (например client)"
+		},
+		"useHasura": {
+			"type": "boolean",
+			"title": "Use Hasura Apollo Client",
+			"description": "Использовать Hasura Apollo Client вместо основного. По умолчанию: false",
+			"default": false
+		},
+		"canCreate": {
+			"type": "boolean",
+			"title": "Can Create",
+			"description": "Поддерживает ли форма создание новых записей. По умолчанию: false",
+			"default": false
+		},
+		"canUpdate": {
+			"type": "boolean",
+			"title": "Can Update",
+			"description": "Поддерживает ли форма обновление записей. По умолчанию: true",
+			"default": true
+		},
+		"canDelete": {
+			"type": "boolean",
+			"title": "Can Delete",
+			"description": "Поддерживает ли форма удаление записей. По умолчанию: false",
+			"default": false
+		},
+		"entityDisplayName": {
+			"type": "string",
+			"title": "Entity Display Name",
+			"description": "Отображаемое имя сущности (в родительном падеже). Пример: клиента, аккаунта, контакта",
+			"x-prompt": "Отображаемое имя сущности (например клиента)"
+		},
+		"dest": {
+			"type": "string",
+			"title": "Destination path",
+			"description": "Путь для генерации файлов. По умолчанию: apps/front/src/app/components/admin/client-panel",
+			"default": "apps/front/src/app/components/admin/client-panel"
+		}
+	},
+	"required": ["name", "entityName", "entityOutputType", "gqlQueryName", "gqlQueryConst", "responseField", "entityDisplayName"]
+}
+

@@ -16,8 +16,9 @@ export interface TreeCompanyPanel extends TreeNode {
 }
 
 export interface TreeNodeClickEvent {
-	id: number;
+	id?: number;
 	levelType: TreeNodeType;
+	isCreate?: boolean; // Флаг для создания новой сущности
 }
 
 @Component({
@@ -142,5 +143,31 @@ export class TreeAdminComponent {
 				levelType: nodeData.levelType,
 			});
 		}
+	}
+
+	// Обработчик клика на иконку добавления
+	handleAddClick(node: TreeNode, event: MouseEvent) {
+		event.stopPropagation();
+		event.preventDefault();
+
+		// Определяем тип сущности для создания на основе label узла
+		const label = node.label?.toLowerCase() || '';
+		let levelType: TreeNodeType = 'contractor';
+
+		if (label.includes('контрагент')) {
+			levelType = 'contractor';
+		} else if (label.includes('контакт')) {
+			levelType = 'contact';
+		} else if (label.includes('адрес')) {
+			levelType = 'address';
+		} else if (label.includes('регистрац')) {
+			levelType = 'account';
+		}
+
+		// Эмитим событие создания без id
+		this.nodeClick.emit({
+			levelType,
+			isCreate: true,
+		});
 	}
 }

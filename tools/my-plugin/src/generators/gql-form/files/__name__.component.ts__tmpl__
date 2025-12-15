@@ -1,0 +1,162 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { BaseGqlFormSignalsComponent } from '../../../../shared/components/base-gql-form/base-gql-form-signals.component';
+import { FormBaseComponent } from '../../../../shared/components/form-base/form-base.component';
+<% if (useHasura) { %>import { HASURA_APOLLO_CLIENT } from '../../../../app.config';
+import { setHasuraApolloClient } from '../../../../shared/components/form-base/form-hasura.helper';
+import { ApolloClient } from '@apollo/client';<% } %>
+import { <%= entityOutputType %><% if (entityCreateInputType) { %>, <%= entityCreateInputType %><% } %><% if (entityUpdateInputType) { %>, <%= entityUpdateInputType %><% } %><% if (entityDeleteInputType) { %>, <%= entityDeleteInputType %><% } %> } from '@common/back-gql/graphql';
+import { GqlFormConfig } from '../../../../shared/components/base-gql-form/base-gql-form.config';
+import {
+	createFormConfig,
+	createNumberField,
+	createStringField,
+	createBooleanField,
+} from '../../../../shared/components/form-base/form-config.helper';
+import { TypedFormConfig } from '../../../../shared/components/form-base/form-builder.interface';
+import {
+	<%= gqlQueryConst %>,
+	<% if (gqlCreateMutationConst) { %><%= gqlCreateMutationConst %>,<% } %>
+	<% if (gqlUpdateMutationConst) { %><%= gqlUpdateMutationConst %>,<% } %>
+	<% if (gqlDeleteMutationConst) { %><%= gqlDeleteMutationConst %>,<% } %>
+	Get<%= entityClassName %>Response,
+	<% if (canCreate) { %>Create<%= entityClassName %>Response,<% } %>
+	<% if (canUpdate) { %>Update<%= entityClassName %>Response,<% } %>
+	<% if (canDelete) { %>Delete<%= entityClassName %>Response,<% } %>
+} from './<%= fileName %>.graphql';
+
+// Интерфейс данных формы <%= entityDisplayName %>
+export interface <%= entityClassName %>FormData {
+	id?: number | null;
+	// TODO: Добавьте поля формы здесь
+	// Пример:
+	// name?: string | null;
+	// email?: string | null;
+}
+
+// Конфигурация полей формы
+const <%= entityClassName %>FormFieldsConfig: TypedFormConfig<<%= entityClassName %>FormData> = createFormConfig({
+	id: createNumberField('ID', {
+		hidden: true,
+	}),
+	// TODO: Добавьте конфигурацию полей здесь
+	// Пример:
+	// name: createStringField('Название', {
+	// 	placeholder: 'Введите название',
+	// 	required: true,
+	// }),
+});
+
+// Полная конфигурация формы с GQL запросами и мапперами
+const <%= entityClassName %>FormFullConfig: GqlFormConfig<
+	<%= entityClassName %>FormData,
+	<%= entityOutputType %>,
+	<% if (canCreate) { %><%= entityCreateInputType %><% } else { %>never<% } %>,
+	<% if (canUpdate) { %><%= entityUpdateInputType %><% } else { %>never<% } %>
+> = {
+	formConfig: <%= entityClassName %>FormFieldsConfig,
+	gql: {
+		get: <%= gqlQueryConst %>,
+		<% if (canCreate && gqlCreateMutationConst) { %>create: <%= gqlCreateMutationConst %>,<% } %>
+		<% if (canUpdate && gqlUpdateMutationConst) { %>update: <%= gqlUpdateMutationConst %>,<% } %>
+		<% if (canDelete && gqlDeleteMutationConst) { %>delete: <%= gqlDeleteMutationConst %>,<% } %>
+	},
+	mapper: {
+		backendToForm: (backend: <%= entityOutputType %>): <%= entityClassName %>FormData => ({
+			id: backend.id,
+			// TODO: Добавьте маппинг полей из backend в form
+			// Пример:
+			// name: backend.name ?? null,
+			// email: backend.email ?? null,
+		}),
+		<% if (canUpdate) { %>
+		formToUpdateInput: (form: <%= entityClassName %>FormData): <%= entityUpdateInputType %> => {
+			if (!form.id) {
+				throw new Error('ID <%= entityDisplayName %> обязателен для обновления');
+			}
+			return {
+				id: form.id,
+				// TODO: Добавьте маппинг полей из form в update input
+				// Пример:
+				// name: form.name ?? undefined,
+				// email: form.email ?? undefined,
+			} as <%= entityUpdateInputType %>;
+		},
+		<% } %>
+		<% if (canCreate) { %>
+		formToCreateInput: (form: <%= entityClassName %>FormData): <%= entityCreateInputType %> => {
+			// TODO: Добавьте маппинг полей из form в create input
+			// Пример:
+			// return {
+			// 	name: form.name ?? '',
+			// 	email: form.email ?? '',
+			// };
+			return {} as <%= entityCreateInputType %>;
+		},
+		<% } %>
+		extractGetResponse: (response: Get<%= entityClassName %>Response): <%= entityOutputType %> => {
+			if (!response.<%= responseField %>) {
+				throw new Error('<%= entityDisplayName %> не найден');
+			}
+			return response.<%= responseField %>;
+		},
+		<% if (canUpdate) { %>
+		extractUpdateResponse: (response: Update<%= entityClassName %>Response): <%= entityOutputType %> =>
+			response.<%= gqlUpdateMutationName %>,
+		<% } %>
+		<% if (canCreate) { %>
+		extractCreateResponse: (response: Create<%= entityClassName %>Response): <%= entityOutputType %> =>
+			response.<%= gqlCreateMutationName %>,
+		<% } %>
+		<% if (canDelete) { %>
+		extractDeleteResponse: (response: Delete<%= entityClassName %>Response): boolean =>
+			response.<%= gqlDeleteMutationName %>,
+		<% } %>
+	},
+	meta: {
+		entityName: '<%= entityDisplayName %>',
+		loadingMessage: 'Загрузка данных <%= entityDisplayName %>...',
+		canCreate: <%= canCreate %>,
+		canUpdate: <%= canUpdate %>,
+		canDelete: <%= canDelete %>,
+		emptyFormData: (): <%= entityClassName %>FormData => ({
+			// TODO: Добавьте пустые значения для создания
+			// Пример:
+			// name: null,
+			// email: null,
+		}),
+	},
+};
+
+@Component({
+	selector: '<%= selectorName %>',
+	standalone: true,
+	imports: [CommonModule, FormBaseComponent],
+	templateUrl: './<%= fileName %>.component.html',
+	styleUrl: './<%= fileName %>.component.css',
+	changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class <%= entityClassName %>FormComponent extends BaseGqlFormSignalsComponent<
+	<%= entityClassName %>FormData,
+	<%= entityOutputType %>,
+	<% if (canCreate) { %><%= entityCreateInputType %><% } else { %>never<% } %>,
+	<% if (canUpdate) { %><%= entityUpdateInputType %><% } else { %>never<% } %>
+> {
+	<% if (useHasura) { %>
+	private readonly hasuraApollo = inject(HASURA_APOLLO_CLIENT);
+
+	constructor() {
+		super();
+		setHasuraApolloClient(this.hasuraApollo);
+	}
+
+	override get apolloClient(): ApolloClient {
+		return this.hasuraApollo;
+	}
+	<% } %>
+
+	protected getConfig() {
+		return <%= entityClassName %>FormFullConfig;
+	}
+}
+

@@ -1,0 +1,210 @@
+:host {
+	display: block;
+	position: relative;
+	width: 100%;
+	overflow: visible;
+	z-index: auto;
+}
+
+.contractor-search-input-wrapper {
+	position: relative;
+	width: 100%;
+	max-width: 100%;
+	display: block;
+	overflow: visible;
+	z-index: 1;
+}
+
+/* Убираем overflow у родительских элементов, чтобы панель не обрезалась */
+:host ::ng-deep .p-autocomplete {
+	position: relative !important;
+	overflow: visible !important;
+}
+
+/* Убеждаемся, что p-autocomplete занимает всю ширину */
+:host ::ng-deep .p-autocomplete {
+	width: 100% !important;
+	display: block !important;
+}
+
+:host ::ng-deep .p-autocomplete .p-inputtext {
+	width: 100% !important;
+}
+
+.contractor-item {
+	border-bottom: 1px solid var(--p-border-color);
+	min-width: 0;
+}
+
+.contractor-item:last-child {
+	border-bottom: none;
+}
+
+/* Настройка позиционирования выпадающего списка */
+:host ::ng-deep .p-autocomplete-panel {
+	width: 100% !important;
+	min-width: 0 !important;
+	max-width: 100% !important;
+	z-index: 11000 !important;
+	display: block !important;
+	visibility: visible !important;
+	opacity: 1 !important;
+	box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15) !important;
+	background: var(--p-surface-0) !important;
+	border: 1px solid var(--p-border-color) !important;
+	border-radius: var(--p-border-radius) !important;
+	pointer-events: auto !important;
+	max-height: 500px !important;
+	min-height: auto !important;
+	height: auto !important;
+	overflow: visible !important;
+}
+
+:host ::ng-deep .p-autocomplete-items-wrapper {
+	max-height: 500px !important;
+	overflow-y: auto !important;
+	overflow-x: hidden !important;
+	width: 100% !important;
+	min-width: 0 !important;
+	max-width: 100% !important;
+	box-sizing: border-box !important;
+	display: block !important;
+}
+
+/* Убираем горизонтальный скролл у элементов списка */
+:host ::ng-deep .p-autocomplete-item {
+	width: 100% !important;
+	min-width: 0 !important;
+	max-width: 100% !important;
+	overflow: visible !important;
+	box-sizing: border-box !important;
+	padding: 0 !important;
+	margin: 0 !important;
+	display: block !important;
+	visibility: visible !important;
+	opacity: 1 !important;
+	height: auto !important;
+}
+
+:host ::ng-deep .contractor-item {
+	width: 100% !important;
+	min-width: 0 !important;
+	max-width: 100% !important;
+	overflow-x: hidden !important;
+	word-wrap: break-word;
+	word-break: break-word;
+	box-sizing: border-box !important;
+	display: flex !important;
+	flex-direction: column !important;
+	visibility: visible !important;
+	opacity: 1 !important;
+}
+
+:host ::ng-deep .contractor-item > div:first-child {
+	width: 100% !important;
+	min-width: 0 !important;
+	max-width: 100% !important;
+	overflow-x: hidden !important;
+	flex-wrap: wrap !important;
+	box-sizing: border-box !important;
+	display: flex !important;
+	flex-direction: row !important;
+	align-items: center !important;
+}
+
+/* Убираем горизонтальный скролл у всех внутренних элементов */
+:host ::ng-deep .contractor-item span {
+	max-width: 100% !important;
+	overflow-x: hidden !important;
+	word-wrap: break-word;
+	word-break: break-word;
+	white-space: normal !important;
+}
+
+/* Убираем горизонтальный скролл у элементов панели */
+:host ::ng-deep .p-autocomplete-panel .p-autocomplete-list {
+	width: 100% !important;
+	min-width: 0 !important;
+	max-width: 100% !important;
+	box-sizing: border-box !important;
+}
+
+:host ::ng-deep .p-autocomplete-panel .p-autocomplete-list-item {
+	width: 100% !important;
+	min-width: 0 !important;
+	max-width: 100% !important;
+	box-sizing: border-box !important;
+	overflow-x: hidden !important;
+	display: block !important;
+	visibility: visible !important;
+	opacity: 1 !important;
+}
+
+/* Убеждаемся, что элементы видны */
+:host ::ng-deep .p-autocomplete-item .contractor-item {
+	display: flex !important;
+	flex-direction: column !important;
+	visibility: visible !important;
+	opacity: 1 !important;
+	height: auto !important;
+	min-height: 80px !important;
+	width: 100% !important;
+}
+
+/* Стилизация сообщения "Контрагенты не найдены" */
+:host ::ng-deep .p-autocomplete-empty-message {
+	padding: 1rem !important;
+	text-align: center !important;
+	color: var(--p-text-color-secondary) !important;
+	font-size: 0.875rem !important;
+	display: block !important;
+	visibility: visible !important;
+	opacity: 1 !important;
+	width: 100% !important;
+	min-width: 0 !important;
+	max-width: 100% !important;
+	box-sizing: border-box !important;
+}
+
+/* Улучшенная стилизация элементов списка */
+:host ::ng-deep .p-autocomplete-item {
+	padding: 0 !important;
+	margin: 0 !important;
+	cursor: pointer !important;
+	transition: background-color 0.2s ease !important;
+}
+
+:host ::ng-deep .p-autocomplete-item:hover {
+	background-color: var(--p-surface-hover) !important;
+}
+
+:host ::ng-deep .p-autocomplete-item.p-highlight {
+	background-color: var(--p-highlight-bg) !important;
+}
+
+/* Улучшенная стилизация кнопки в элементе */
+:host ::ng-deep .contractor-item button {
+	margin-top: 0.5rem !important;
+	width: calc(100% - 1rem) !important;
+}
+
+/* Улучшенная стилизация элементов списка - правильные отступы */
+:host ::ng-deep .p-autocomplete-item .contractor-item {
+	padding: 0 !important;
+	margin: 0 !important;
+}
+
+:host ::ng-deep .p-autocomplete-item .contractor-item > div:first-child {
+	padding: 0.5rem !important;
+}
+
+/* Улучшенная стилизация для лучшей читаемости */
+:host ::ng-deep .contractor-item .font-semibold {
+	font-weight: 600 !important;
+	color: var(--p-text-color) !important;
+}
+
+:host ::ng-deep .contractor-item .text-color-secondary {
+	color: var(--p-text-color-secondary) !important;
+	font-size: 0.875rem !important;
+}

@@ -64,7 +64,7 @@ export abstract class BaseGqlFormComponent<
 	@Input() initialData: TFormData | null = null;
 	private _componentProps: { id?: number } | undefined;
 	@Input()
-	set componentProps(value: { id?: number }) {
+	set componentProps(value: { id?: number } | undefined) {
 		const previousId = this._componentProps?.id;
 		const newId = value?.id;
 		this._componentProps = value;
@@ -312,6 +312,10 @@ export abstract class BaseGqlFormComponent<
 			throw new Error('GQL mutation update не определена');
 		}
 
+		if (!config.mapper.formToUpdateInput) {
+			throw new Error('formToUpdateInput не определен');
+		}
+
 		const updateData = {
 			...data.valuesChanges,
 			id: this.formData.id,
@@ -339,6 +343,10 @@ export abstract class BaseGqlFormComponent<
 				map(result => {
 					if (!result?.data) {
 						throw new Error('Пустой ответ от сервера при обновлении');
+					}
+
+					if (!config.mapper.extractUpdateResponse) {
+						throw new Error('extractUpdateResponse не определен');
 					}
 
 					const backendData = config.mapper.extractUpdateResponse(result.data);

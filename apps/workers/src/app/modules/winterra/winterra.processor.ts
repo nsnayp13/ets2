@@ -33,7 +33,6 @@ export class WinterraProcessor extends WorkerHost {
 	 * Получает транскрибацию от WinterraAI и сохраняет в call.transcribe
 	 * Сохраняет полный ответ от API в call.winterra
 	 */
-	@CreateRequestContext()
 	private async fetchWinterraTranscript(data: { callId: string; taskId: string }): Promise<void> {
 		const { callId, taskId } = data;
 
@@ -41,6 +40,12 @@ export class WinterraProcessor extends WorkerHost {
 			this.logger.log(`Получение транскрибации для звонка ${callId}, taskId: ${taskId}`);
 
 			const taskResponse = await this.winterraAIService.getTask(taskId);
+
+			this.logger.debug(`Полный ответ от WinterraAI для задачи ${taskId}:`, {
+				success: taskResponse.success,
+				hasData: !!taskResponse.data,
+				dataKeys: taskResponse.data ? Object.keys(taskResponse.data) : [],
+			});
 
 			if (!taskResponse.success || !taskResponse.data) {
 				this.logger.warn(
@@ -57,8 +62,19 @@ export class WinterraProcessor extends WorkerHost {
 				return;
 			}
 
+			this.logger.debug(`Найден звонок ${callId}, текущее значение winterra:`, {
+				hasWinterra: !!call.winterra,
+				winterraKeys: call.winterra ? Object.keys(call.winterra) : [],
+			});
+
 			// Сохраняем полный ответ от API в winterra
 			call.winterra = taskResponse.data as Record<string, unknown>;
+
+			// Логируем то, что будет сохранено в БД
+			this.logger.log(
+				`Данные для сохранения в call.winterra (callId: ${callId}, taskId: ${taskId}):`,
+				JSON.stringify(call.winterra, null, 2),
+			);
 
 			// Сохраняем транскрибацию в transcribe для обратной совместимости
 			const transcript = taskResponse.data.result?.transcript;
@@ -73,7 +89,16 @@ export class WinterraProcessor extends WorkerHost {
 				);
 			}
 
-			await this.em.persistAndFlush(call);
+			// Явно помечаем сущность для сохранения
+			this.em.persist(call);
+			await this.em.flush();
+
+			// Проверяем, что данные действительно сохранились
+			await this.em.refresh(call);
+			this.logger.debug(`После сохранения, значение winterra в БД:`, {
+				hasWinterra: !!call.winterra,
+				winterraKeys: call.winterra ? Object.keys(call.winterra) : [],
+			});
 
 			this.logger.log(
 				`Данные WinterraAI успешно сохранены для звонка ${callId}, taskId: ${taskId}`,

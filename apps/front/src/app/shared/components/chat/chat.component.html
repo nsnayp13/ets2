@@ -1,0 +1,136 @@
+<div class="h-full flex flex-col">
+	<!-- История сообщений -->
+	<div class="flex-1 overflow-y-auto p-4 space-y-3">
+		<div
+			*ngFor="let message of messages(); trackBy: trackByMessageId"
+			class="flex gap-3"
+			[class.flex-row-reverse]="message.isOwn"
+		>
+			<!-- Аватар -->
+			<div class="flex-shrink-0">
+				<p-avatar
+					[label]="message.avatarLabel || '?'"
+					[image]="message.avatar"
+					shape="circle"
+					[style]="{ 'background-color': message.isOwn ? '#3b82f6' : '#6b7280', color: '#fff' }"
+				/>
+			</div>
+
+			<!-- Сообщение -->
+			<div
+				class="flex-1 max-w-[70%]"
+				[class.items-end]="message.isOwn"
+			>
+				<div
+					class="rounded-lg p-3"
+					[ngClass]="{
+						'bg-blue-100 dark:bg-blue-900 text-right': message.isOwn,
+						'bg-gray-100 dark:bg-gray-800': !message.isOwn,
+						'opacity-60': message.isPending
+					}"
+				>
+					<!-- Изображение (если есть) -->
+					<img
+						*ngIf="message.image"
+						[src]="message.image"
+						class="max-w-full rounded mb-2"
+						alt="Attachment"
+					/>
+
+					<!-- Аудио плеер (если есть) -->
+					<audio
+						*ngIf="message.audioUrl"
+						[src]="message.audioUrl"
+						controls
+						class="w-full mb-2 max-w-xs"
+					></audio>
+
+					<!-- Текст -->
+					<p class="text-sm whitespace-pre-wrap break-words">{{ message.text }}</p>
+
+					<!-- Время и статус -->
+					<div class="flex items-center gap-1 text-xs opacity-70 mt-1">
+						<span>{{ message.timestamp | date: 'HH:mm' }}</span>
+						<i *ngIf="message.isPending" class="pi pi-clock text-xs"></i>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Заглушка, если нет сообщений -->
+		<div *ngIf="messages().length === 0" class="text-center text-gray-500 dark:text-gray-400 py-8">
+			<p class="text-sm">Начните диалог с AI-ассистентом</p>
+			<p class="text-xs mt-2">Опишите, какие товары нужно добавить, или отправьте фото/аудио</p>
+		</div>
+	</div>
+
+	<!-- Форма ввода -->
+	<div class="border-t border-gray-200 dark:border-gray-700 p-4">
+		<!-- Прикрепленные файлы -->
+		<div *ngIf="attachedFiles().length > 0" class="mb-2 flex flex-wrap gap-2">
+			<div
+				*ngFor="let file of attachedFiles()"
+				class="flex items-center gap-2 px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded-full text-sm"
+			>
+				<i class="pi pi-file text-gray-600 dark:text-gray-400"></i>
+				<span class="text-gray-700 dark:text-gray-300">{{ file.name }}</span>
+				<button
+					type="button"
+					(click)="onFileRemove(file)"
+					class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+				>
+					<i class="pi pi-times text-xs"></i>
+				</button>
+			</div>
+		</div>
+
+		<!-- Поле ввода -->
+		<div class="flex gap-2 items-end">
+			<!-- Textarea -->
+			<textarea
+				pTextarea
+				[(ngModel)]="messageText"
+				(keydown)="onEnterKey($event)"
+				[rows]="2"
+				[autoResize]="true"
+				placeholder="Напишите сообщение... (Enter для отправки)"
+				class="flex-1"
+			></textarea>
+
+			<!-- Кнопки -->
+			<div class="flex gap-1">
+				<!-- Прикрепить файл -->
+				<input
+					#fileInput
+					type="file"
+					accept="image/*"
+					class="hidden"
+					(change)="onFileSelect($event)"
+				/>
+				<p-button
+					icon="pi pi-paperclip"
+					[text]="true"
+					[rounded]="true"
+					severity="secondary"
+					(onClick)="onFileSelectClick()"
+					title="Прикрепить изображение"
+				/>
+
+				<!-- Аудио рекордер -->
+				<ets-audio-recorder
+					(audioRecorded)="onAudioRecorded($event)"
+				/>
+
+				<!-- Отправить -->
+				<p-button
+					icon="pi pi-send"
+					[rounded]="true"
+					(onClick)="onSendMessage()"
+					[disabled]="!messageText().trim() && attachedFiles().length === 0"
+					title="Отправить"
+				/>
+			</div>
+		</div>
+	</div>
+</div>
+

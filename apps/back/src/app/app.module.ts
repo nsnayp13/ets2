@@ -138,6 +138,15 @@ import {
 	OrderByCompanyDataLoader,
 	OrderByClientDataLoader,
 } from './api/order';
+import {
+	OfferRequestResolver,
+	OfferRequestItemResolver,
+} from './api/offer-request/offer-request.resolver';
+import { OfferRequestController } from './api/offer-request/offer-request.controller';
+import { OfferRequestOutputMapper } from './api/offer-request/mappers/offer-request-output.mapper';
+import { OfferRequestItemOutputMapper } from './api/offer-request/mappers/offer-request-item-output.mapper';
+import { OfferRequestMessageOutputMapper } from './api/offer-request/mappers/offer-request-message-output.mapper';
+import { pubSubProvider } from './pubsub/pubsub.provider';
 
 @Module({
 	imports: [
@@ -176,8 +185,21 @@ import {
 				autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
 				sortSchema: true,
 				path: '/api/graphql',
-				resolvers: { JSON: GraphQLJSON },
-				context: ({ req, res }) => {
+				resolvers: {
+					JSON: GraphQLJSON,
+				},
+				context: ({ req, res, connection, extra: _extra }) => {
+					// Для WebSocket subscriptions
+					if (connection) {
+						// connection.context содержит данные из onConnect
+						const headers = connection.context || {};
+						return {
+							req: {
+								headers,
+							},
+						};
+					}
+					// Для обычных HTTP запросов
 					return {
 						req,
 						res,
@@ -185,6 +207,27 @@ import {
 				},
 				playground: true, //coreConfig.env === Environments.DEVELOPMENT,
 				introspection: true, //coreConfig.env === Environments.DEVELOPMENT,
+				subscriptions: {
+					'graphql-ws': {
+						onConnect: (context: any) => {
+							// Получаем connectionParams и преобразуем в формат headers
+							const { connectionParams } = context;
+
+							// if (!connectionParams) {
+							// 	console.warn('[GraphQL WS] No connectionParams provided');
+							// 	return {};
+							// }
+							// Возвращаем в формате headers для AuthGuard
+							const headers = {
+								authorization: connectionParams.Authorization || '',
+								'account-id': connectionParams['Account-Id'] || '',
+							};
+							console.log('[GraphQL WS] Returning headers:', headers);
+							return headers;
+						},
+					},
+					'subscriptions-transport-ws': false,
+				},
 			}),
 		}),
 		JwtModule.registerAsync({
@@ -253,8 +296,10 @@ import {
 		WorkTimeController,
 		TelegramController,
 		PricelistFileController,
+		OfferRequestController,
 	],
 	providers: [
+		pubSubProvider,
 		AuthService,
 		JwtService,
 		EventService,
@@ -335,6 +380,11 @@ import {
 		OfferResolver,
 		OfferOutputMapper,
 		BrandOutputMapper,
+		OfferRequestResolver,
+		OfferRequestItemResolver,
+		OfferRequestOutputMapper,
+		OfferRequestItemOutputMapper,
+		OfferRequestMessageOutputMapper,
 		ProductOutputMapper,
 		ProductImageOutputMapper,
 		ProductParamOutputMapper,

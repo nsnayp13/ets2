@@ -132,6 +132,8 @@
 			[avia]="deliveryType() === 'avia'"
 			[control]="addBasketControl"
 			[readonly]="false"
+			[basketId]="basketId"
+			[hitId]="hitId"
 			(toggled)="addBasketControl === 'remove' ? onAddBasketToggled($event) : null"
 		></ets-add-basket>
 	</div>

@@ -762,6 +762,47 @@
         ]
       }
     },
+    "/api/api/offer-request/send-message": {
+      "post": {
+        "operationId": "OfferRequestController_sendMessage",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "offerRequestId": {
+                    "type": "number"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Аудио или изображение"
+                  }
+                },
+                "required": [
+                  "offerRequestId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Отправить сообщение в проценку",
+        "tags": [
+          "offer-request"
+        ]
+      }
+    },
     "/metrics": {
       "get": {
         "operationId": "MetricsController_getMetrics",

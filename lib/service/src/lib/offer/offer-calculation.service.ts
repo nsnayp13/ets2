@@ -223,6 +223,7 @@ export class OfferCalculationService {
 									dateCreate: basketItem.dateCreate,
 									isActual,
 									avia: basketItem.avia,
+									hitId: basketItem.hit?.id,
 								}
 							: null,
 					oem: o.product.oem,

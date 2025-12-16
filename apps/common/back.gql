@@ -729,6 +729,19 @@ type ContractorTypeOutput {
   id: Int!
 }
 
+input CreateOfferRequestInput {
+  accountId: Int!
+  title: String
+}
+
+input CreateOfferRequestItemInput {
+  hitId: BigInt!
+  offerRequestId: Int!
+  order: Int
+  productId: BigInt!
+  quantity: Int!
+}
+
 type CustomerModel {
   clientAccount: ClientAccountModel
   email: String
@@ -879,6 +892,9 @@ input ItemFilterInput {
 type ItemModel {
   avia: Boolean
   dateCreate: DateTime
+
+  """Идентификатор hit (пробоя) для товара в корзине"""
+  hitId: Float
   id: ID!
   isActual: Boolean
   name: String
@@ -1019,6 +1035,7 @@ type MultiplicitySaleTemplateOutput {
 
 type Mutation {
   addItemToBasket(avia: Boolean, basketId: Float!, hitId: Float!, ignoreMultyQty: Boolean = false, offerId: Float!, price: Float!, qty: Float!): Boolean!
+  addOfferRequestItem(input: CreateOfferRequestItemInput!): OfferRequestItemOutput!
   basketAddItem(avia: Boolean, basketId: Float!, hitId: Float!, ignoreMultyQty: Boolean = false, offerId: Float!, price: Float!, qty: Float!): ItemModel!
   basketRemoveItem(basketId: Float!, offerId: Float!): Boolean!
   basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): ItemModel!
@@ -1026,17 +1043,23 @@ type Mutation {
   createAddress(input: AddressCreateInput!): AddressOutput!
   createBasket(title: String!, visible: Boolean!): BasketModel!
   createContractor(input: ContractorCreateInput!): ContractorOutput!
+  createOfferRequest(input: CreateOfferRequestInput!): OfferRequestOutput!
   createPricelist(input: PricelistCreateInput!): PriceListOutput!
   createPricelistIn1C(id: Int!): PriceListOutput!
   createUser(input: UserCreateInput!): UserOutput!
+  deleteOfferRequest(id: Int!): Boolean!
   deleteTableState(id: Int!): Boolean!
   deleteUser(id: Int!): Boolean!
   invalidateSessions(sessionIds: [Int!]!): Boolean!
   orderCreate(basketId: Float!, comment: String): Order!
   patchClient(input: ClientPatchInput!): ClientOutput!
+  removeOfferRequestItem(id: Int!): Boolean!
   saveTableState(input: UserTableFilterCreateInput!): UserTableFilterOutput!
+  sendOfferRequestMessage(input: SendOfferRequestMessageInput!): String!
   updateAccount(input: AccountUpdateInput!): AccountOutput!
   updateAddress(input: AddressUpdateInput!): AddressOutput!
+  updateOfferRequest(id: Int!, input: UpdateOfferRequestInput!): OfferRequestOutput!
+  updateOfferRequestItem(id: Int!, input: UpdateOfferRequestItemInput!): OfferRequestItemOutput!
   updatePricelist(input: PriceListUpdateInput!): PriceListOutput!
   updateUser(input: UserUpdateInput!): UserOutput!
 }
@@ -1171,6 +1194,48 @@ type OfferOutput {
   productId: BigInt!
   rest: Int!
   weight: String
+}
+
+input OfferRequestFilterInput {
+  accountId: Int
+  basketId: Int
+  id: Int
+  status: String
+}
+
+type OfferRequestItemOutput {
+  dateCreate: DateTime!
+  hitId: BigInt!
+  id: Int!
+  offerRequestId: Int!
+  order: Int!
+  product: ProductOutput
+  productId: BigInt!
+  quantity: Int!
+}
+
+type OfferRequestMessageOutput {
+  attachmentType: String!
+  attachmentUrl: String
+  content: String!
+  dateCreate: DateTime!
+  id: Int!
+  offerRequestId: Int!
+  role: String!
+}
+
+type OfferRequestOutput {
+  accountId: Int!
+  basket: BasketModel
+  basketId: Int!
+  dateCreate: DateTime!
+  dateModified: DateTime!
+  id: Int!
+  items: [OfferRequestItemOutput!]!
+  messages(limit: Int = 100): [OfferRequestMessageOutput!]!
+  status: String!
+  title: String
+  userId: Int!
 }
 
 type Order {
@@ -1531,6 +1596,8 @@ type Query {
   loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatDto!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!
   offer(id: Int!): OfferOutput
+  offerRequest(id: Int!): OfferRequestOutput
+  offerRequests(filter: OfferRequestFilterInput): [OfferRequestOutput!]!
   offers(filter: OfferFilterInput): [OfferOutput!]!
   offersCalculated(basketId: Float, hitId: Float!, inStock: Boolean, pricelistIds: [Float!], productId: Float!, productIdOnly: Float): [OfferCalculated!]!
   orders(filter: OrderFilterInput): [OrderOutput!]!
@@ -1664,6 +1731,13 @@ type SectionOutput {
   title: String
 }
 
+input SendOfferRequestMessageInput {
+  audioFile: Upload
+  imageFile: Upload
+  offerRequestId: Int!
+  text: String
+}
+
 type SessionOutput {
   accountId: Int!
   deviceName: String
@@ -1700,11 +1774,28 @@ enum StockType {
   PRODUCT_IN_STOCK
 }
 
+type Subscription {
+  offerRequestMessageAdded(offerRequestId: Int!): OfferRequestMessageOutput!
+}
+
 type TypeServiceOutput {
   description: String
   id: Int!
   name: String
 }
+
+input UpdateOfferRequestInput {
+  status: String
+  title: String
+}
+
+input UpdateOfferRequestItemInput {
+  order: Int
+  quantity: Int
+}
+
+"""The `Upload` scalar type represents a file upload."""
+scalar Upload
 
 type UserBaseOutput {
   active: Boolean

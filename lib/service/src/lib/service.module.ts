@@ -78,6 +78,9 @@ import { HitOfferService } from './hit-offer';
 import { CallService } from './call';
 import { WinterraAIService } from './winterra-ai/winterra-ai.service';
 import { DadataService } from './dadata/dadata.service';
+import { OfferRequestService } from './offer-request/offer-request.service';
+import { OfferRequestAIService } from './offer-request/offer-request-ai.service';
+import { FileStorageService } from './file-storage/file-storage.service';
 
 @Module({
 	imports: [
@@ -135,6 +138,9 @@ import { DadataService } from './dadata/dadata.service';
 		UserTableFilterService,
 		WinterraAIService,
 		DadataService,
+		OfferRequestService,
+		OfferRequestAIService,
+		FileStorageService,
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,
@@ -206,6 +212,9 @@ import { DadataService } from './dadata/dadata.service';
 		BitrixService,
 		WinterraAIService,
 		DadataService,
+		OfferRequestService,
+		OfferRequestAIService,
+		FileStorageService,
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,

@@ -51,6 +51,20 @@ export class OfferItemComponent implements OnInit {
 	/** Показывать ли кнопку добавления в корзину */
 	@Input() showAddToCartButton = true;
 
+	/**
+	 * Опциональный ID корзины для переопределения активной корзины при добавлении товаров.
+	 * Если не указан, используется активная корзина из session/localStorage.
+	 * Передается из OffersListComponent для специальных случаев (например, компонент проценки).
+	 */
+	@Input() basketId?: number | null;
+
+	/**
+	 * Опциональный hitId для использования при добавлении товаров в корзину.
+	 * Если не указан, используется значение по умолчанию (0).
+	 * Передается из OffersListComponent для корректной работы с корзиной.
+	 */
+	@Input() hitId?: number | null;
+
 	public isLoading = true;
 
 	/** Включить ли функциональность изменения состояния после добавления (работает только на странице offers) */
@@ -258,7 +272,14 @@ export class OfferItemComponent implements OnInit {
 		this.localQuantity.set(1);
 
 		// Используем OffersFacade для добавления товара (он сам обновит локальное состояние)
-		this.offersFacade.addItemToBasket(this.offer, quantity, avia);
+		// Передаем basketId и hitId если они указаны, иначе используются значения по умолчанию
+		this.offersFacade.addItemToBasket(
+			this.offer,
+			quantity,
+			avia,
+			this.basketId ?? undefined,
+			this.hitId ?? undefined,
+		);
 	}
 
 	/**
@@ -476,8 +497,8 @@ export class OfferItemComponent implements OnInit {
 		// Локальный сигнал всегда имеет приоритет
 		this.addedLocal.set(false);
 
-		// Вызываем фасад асинхронно (обновление backend/stores)
-		this.offersFacade.removeItemFromBasket(this.offer);
+		// Передаем basketId если он указан, иначе используется активная корзина из session/localStorage
+		this.offersFacade.removeItemFromBasket(this.offer, this.basketId ?? undefined);
 	}
 
 	// handleAddToCart(isAdded: boolean) {}

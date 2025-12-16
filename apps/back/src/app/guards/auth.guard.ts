@@ -42,7 +42,7 @@ export class AuthGuard implements CanActivate {
 
 		const token = this.extractTokenFromHeader(req);
 		const accountId = this.extractAccountIdFromHeader(req);
-		const customerHeader = req.headers['customer'] ?? req.headers['Customer'];
+		const customerHeader = req?.headers?.['customer'] ?? req?.headers?.['Customer'];
 
 		if (!token) {
 			throw new UnauthorizedException();
@@ -210,6 +210,11 @@ export class AuthGuard implements CanActivate {
 	private extractAccountIdFromHeader(request: {
 		headers: Record<string, string>;
 	}): string | undefined {
+		// Безопасная проверка на наличие headers
+		if (!request || !request.headers) {
+			return undefined;
+		}
+
 		const authHeader =
 			request.headers['account-id'] ??
 			request.headers['Account-id'] ??
@@ -224,6 +229,11 @@ export class AuthGuard implements CanActivate {
 	private extractTokenFromHeader(request: {
 		headers: Record<string, string>;
 	}): string | undefined {
+		// Безопасная проверка на наличие headers
+		if (!request || !request.headers) {
+			return undefined;
+		}
+
 		const authHeader = request.headers.authorization;
 		if (!authHeader) return undefined;
 

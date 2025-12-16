@@ -162,11 +162,29 @@ export class OffersFacade {
 
 	/**
 	 * Добавить товар в корзину обновлением UI
+	 *
+	 * @param offer - Предложение для добавления
+	 * @param quantity - Количество товара
+	 * @param avia - Тип доставки (true - авиа, false - обычная)
+	 * @param basketId - Опциональный ID корзины для переопределения активной корзины.
+	 *                   Если не указан, используется активная корзина из session/localStorage.
+	 *                   Используется для специальных случаев (например, компонент проценки).
+	 * @param hitId - Опциональный hitId для использования при добавлении товара в корзину.
+	 *                Если не указан, используется значение по умолчанию (0).
 	 */
-	addItemToBasket(offer: OfferCalculated, quantity: number, avia: boolean): void {
+	addItemToBasket(
+		offer: OfferCalculated,
+		quantity: number,
+		avia: boolean,
+		basketId?: number,
+		hitId?: number,
+	): void {
 		if (!offer?.id) return;
 
+		// Если basketId передан явно - используем его, иначе берем из session/localStorage
+		// Это позволяет переопределить активную корзину для конкретного компонента
 		const activeBasketId =
+			basketId ??
 			this.sessionService.getSession()?.basketActiveId ??
 			this.localStorageSyncService.basketActiveId();
 		if (!activeBasketId) {
@@ -201,7 +219,7 @@ export class OffersFacade {
 			.addItemToBasket({
 				basketId: activeBasketId,
 				offerId: Number(offer.id),
-				hitId: 0, // TODO: получить из offer
+				hitId: hitId ?? 0,
 				qty: quantity,
 				price: offer.prices.price,
 				avia,
@@ -225,11 +243,19 @@ export class OffersFacade {
 
 	/**
 	 * Удалить товар из корзины с мгновенным обновлением UI
+	 *
+	 * @param offer - Предложение для удаления
+	 * @param basketId - Опциональный ID корзины для переопределения активной корзины.
+	 *                   Если не указан, используется активная корзина из session/localStorage.
+	 *                   Используется для специальных случаев (например, компонент проценки).
 	 */
-	removeItemFromBasket(offer: OfferCalculated): void {
+	removeItemFromBasket(offer: OfferCalculated, basketId?: number): void {
 		if (!offer?.id) return;
 
+		// Если basketId передан явно - используем его, иначе берем из session/localStorage
+		// Это позволяет переопределить активную корзину для конкретного компонента
 		const activeBasketId =
+			basketId ??
 			this.sessionService.getSession()?.basketActiveId ??
 			this.localStorageSyncService.basketActiveId();
 		if (!activeBasketId) {

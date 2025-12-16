@@ -4,6 +4,7 @@ import { StockType } from '../../../../../../apps/common/back-gql/graphql';
 
 @Component({
 	selector: 'lib-circle-status',
+	standalone: true,
 	imports: [CommonModule],
 	templateUrl: './circle-status.component.html',
 	styleUrl: './circle-status.component.css',

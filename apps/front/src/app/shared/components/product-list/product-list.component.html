@@ -1,0 +1,159 @@
+<div class="h-full w-full flex flex-col gap-4 overflow-auto">
+	<!-- Блок выбора товаров - группа select'ов -->
+	<div class="flex flex-col gap-2">
+		<label class="text-sm font-semibold">Товары</label>
+		<div class="flex flex-col gap-2">
+			<div
+				*ngFor="let selectedProduct of selectedProducts(); let i = index; trackBy: trackByIndex"
+				class="flex gap-2 items-center"
+			>
+				<!-- DEBUG: index={{i}}, product={{selectedProduct ? 'yes' : 'null'}}, editing={{isProductInEditingMode(i)}} -->
+				
+				<!-- Режим редактирования или пустой select: показываем select -->
+				<ng-container *ngIf="isProductInEditingMode(i) || selectedProduct === null">
+					<p-select
+						[options]="getProductsForSelect(i)"
+						[ngModel]="getEditingProductHitIdForSelect(i)"
+						(ngModelChange)="onProductSelectByHitId($event, i)"
+						(onFilter)="onSearch($event, i)"
+						optionLabel="name"
+						optionValue="_hitId"
+						[filter]="true"
+						filterBy="name,oem"
+						placeholder="Введите артикул" 
+						[loading]="isLoadingForSelect(i)"
+						[showClear]="true"
+						styleClass="flex-1"
+						[style]="{ flex: '1 1 auto' }"
+						appendTo="body"
+					>
+						<ng-template let-product pTemplate="item">
+							<div class="flex items-center gap-2 w-full justify-between">
+								<span class="text-blue-600 whitespace-nowrap">{{ product.oem || 'Без артикула' }}</span>
+								<span class="text-blue-600 whitespace-nowrap">{{ product.brand?.name || 'Без бренда' }}</span>
+								<span class="grow text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis">{{ product.name || '' }}</span>
+								<span *ngIf="getProductStockType(product)">
+									<lib-circle-status
+										class="relative right-0.5"
+										[stockType]="getProductStockType(product)"
+									></lib-circle-status>
+								</span>
+							</div>
+						</ng-template>
+						<ng-template pTemplate="empty">
+							<div class="p-2 text-sm text-gray-500">
+								{{ getSearchQueryForSelect(i).length >= 2 ? 'Товары не найдены' : 'Введите минимум 2 символа для поиска' }}
+							</div>
+						</ng-template>
+					</p-select>
+					<input
+						type="number"
+						[ngModel]="getQuantityForSelect(i)"
+						(ngModelChange)="onQuantityChange($event, i)"
+						min="1"
+						class="w-20 px-2 py-2 border rounded text-sm"
+						placeholder="Кол-во"
+					/>
+				</ng-container>
+
+				<!-- Режим просмотра: показываем строку с данными товара -->
+				<ng-container *ngIf="!isProductInEditingMode(i) && selectedProduct !== null">
+					<div class="flex-1 flex flex-col gap-1">
+						<!-- Основная строка товара -->
+						<div
+							class="flex items-center justify-between gap-2 px-3 py-2 border rounded cursor-pointer transition-all hover:shadow-sm"
+							(click)="onProductRowClick(i)"
+						>
+							<div class="flex items-center gap-2 w-full justify-between flex-1 min-w-0">
+								<div class="flex items-center gap-2 flex-1 min-w-0">
+									<span class="text-blue-600 whitespace-nowrap">{{ selectedProduct.oem || 'Без артикула' }}</span>
+									<span class="text-blue-600 whitespace-nowrap">{{ selectedProduct.brand?.name || 'Без бренда' }}</span>
+									<span class="grow text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis">{{ selectedProduct.name || '' }}</span>
+									<span *ngIf="getProductStockType(selectedProduct)" class="flex-shrink-0">
+										<lib-circle-status
+											class="relative right-0.5"
+											[stockType]="getProductStockType(selectedProduct)"
+										></lib-circle-status>
+									</span>
+									<span class="text-sm text-gray-600 dark:text-gray-300 font-semibold whitespace-nowrap ml-2">
+										× {{ getQuantityForSelect(i) }}
+									</span>
+								</div>
+								<p-button
+									icon="pi pi-pencil"
+									[text]="true"
+									[rounded]="true"
+									severity="secondary"
+									size="small"
+									(onClick)="onEditProduct(i); $event.stopPropagation()"
+									[title]="'Редактировать'"
+									class="flex-shrink-0"
+								></p-button>
+							</div>
+						</div>
+
+						<!-- Товары из корзины для этого товара (по hitId) -->
+						<div
+							*ngIf="getBasketItemsForProduct(i).length > 0"
+							class="pl-4 mt-2"
+						>
+							<!-- Кнопка аккордиона -->
+							<button
+								type="button"
+								(click)="toggleBasketItemsAccordion(i)"
+								class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors mb-1"
+							>
+								<i
+									class="pi transition-transform duration-200"
+									[ngClass]="{
+										'pi-chevron-down': !isBasketItemsExpanded(i),
+										'pi-chevron-up': isBasketItemsExpanded(i)
+									}"
+								></i>
+								<span>Товары в корзине ({{ getBasketItemsForProduct(i).length }})</span>
+							</button>
+
+							<!-- Таблица с товарами из корзины -->
+							<div
+								class="overflow-hidden transition-all duration-200"
+								[class.max-h-0]="!isBasketItemsExpanded(i)"
+								[class.max-h-96]="isBasketItemsExpanded(i)"
+							>
+								<table class="w-full text-xs border-collapse bg-white dark:bg-gray-900 rounded border border-gray-200 dark:border-gray-700">
+									<thead>
+										<tr class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+											<th class="px-2 py-1 text-left text-gray-700 dark:text-gray-300 font-semibold bg-white dark:bg-gray-900">Прайс-лист</th>
+											<th class="px-2 py-1 text-center text-gray-700 dark:text-gray-300 font-semibold bg-white dark:bg-gray-900">Кол-во</th>
+											<th class="px-2 py-1 text-right text-gray-700 dark:text-gray-300 font-semibold bg-white dark:bg-gray-900">Цена</th>
+											<th class="px-2 py-1 text-right text-gray-700 dark:text-gray-300 font-semibold bg-white dark:bg-gray-900">Сумма</th>
+										</tr>
+									</thead>
+									<tbody>
+										<tr
+											*ngFor="let basketOffer of getBasketItemsForProduct(i)"
+											class="border-b border-gray-100 dark:border-gray-800 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
+										>
+											<td class="px-2 py-1 text-gray-800 dark:text-gray-200">
+												{{ basketOffer.pricelist?.name || '-' }}
+											</td>
+											<td class="px-2 py-1 text-center text-gray-800 dark:text-gray-200 font-medium">
+												{{ basketOffer.basketItem?.qty || 0 }}
+											</td>
+											<td class="px-2 py-1 text-right text-gray-800 dark:text-gray-200">
+												{{ basketOffer.basketItem?.price || 0 | number: '1.2-2' }} ₽
+											</td>
+											<td class="px-2 py-1 text-right text-gray-800 dark:text-gray-200 font-semibold">
+												{{ (basketOffer.basketItem?.price || 0) * (basketOffer.basketItem?.qty || 0) | number: '1.2-2' }} ₽
+											</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+						</div>
+					</div>
+				</ng-container>
+			</div>
+		</div>
+	</div>
+</div>
+

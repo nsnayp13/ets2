@@ -199,6 +199,39 @@ export class OffersListComponent {
 		this.enableReactiveSync.set(value || false);
 	}
 
+	/**
+	 * Опциональный ID корзины для переопределения активной корзины при добавлении товаров.
+	 * Если не указан, компоненты используют активную корзину из session/localStorage.
+	 * Используется для специальных случаев, когда нужно работать с конкретной корзиной
+	 * независимо от активной корзины пользователя (например, компонент проценки).
+	 */
+	private basketIdOverride = signal<number | null>(null);
+
+	@Input()
+	set basketId(value: number | null | undefined) {
+		this.basketIdOverride.set(value ?? null);
+	}
+
+	get basketId(): number | null {
+		return this.basketIdOverride();
+	}
+
+	/**
+	 * Опциональный hitId для использования при добавлении товаров в корзину.
+	 * Если не указан, используется значение по умолчанию (0).
+	 * Передается из родительского компонента для корректной работы с корзиной.
+	 */
+	private hitIdOverride = signal<number | null>(null);
+
+	@Input()
+	set hitId(value: number | null | undefined) {
+		this.hitIdOverride.set(value ?? null);
+	}
+
+	get hitId(): number | null {
+		return this.hitIdOverride();
+	}
+
 	/** Включить ли функциональность изменения состояния после добавления товара в корзину */
 	// @Input() enableAddedState = false;
 

@@ -6,9 +6,13 @@ import {
 	from,
 	InMemoryCache,
 	NormalizedCacheObject,
+	split,
 } from '@apollo/client/core';
 import { onError } from '@apollo/client/link/error';
 import { setContext } from '@apollo/client/link/context';
+import { getMainDefinition } from '@apollo/client/utilities';
+import { GraphQLWsLink } from '@apollo/client/link/subscriptions';
+import { createClient } from 'graphql-ws';
 import { isPlatformBrowser } from '@angular/common';
 import { AuthenticationService } from './core/services/authentication.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
@@ -169,15 +173,56 @@ export function createApollo(
 		? `${environment.apiUrl}/graphql`
 		: `${environment.apiUrlSsr || environment.apiUrl}/graphql`;
 
+	// Создаем HTTP link
+	const httpLinkInstance = httpLink.create({ uri: graphqlUrl });
+
+	// Создаем WebSocket link для subscriptions (только на клиенте)
+	let link: ApolloLink;
+
+	if (isBrowser) {
+		// WebSocket URL (заменяем http на ws)
+		const wsUrl = environment.apiUrl.replace(/^http/, 'ws') + '/graphql';
+
+		const wsLink = new GraphQLWsLink(
+			createClient({
+				url: wsUrl,
+				connectionParams: () => {
+					// Lazy injection - получаем сервисы только при установке соединения
+					const authService = injector.get(AuthenticationService);
+					const accountStore = injector.get(AccountSignalStore);
+					const token = authService.getAccessToken();
+					const accountId = accountStore.accountDetail()?.id ?? null;
+
+					return {
+						Authorization: token ? `Bearer ${token}` : '',
+						'Account-Id': accountId ? String(accountId) : '',
+					};
+				},
+			}),
+		);
+
+		// Используем split для разделения запросов: subscriptions через WS, остальное через HTTP
+		const splitLink = split(
+			({ query }) => {
+				const definition = getMainDefinition(query);
+				return (
+					definition.kind === 'OperationDefinition' &&
+					definition.operation === 'subscription'
+				);
+			},
+			wsLink,
+			httpLinkInstance,
+		);
+
+		link = from([loggingLink, errorLink, authLink, nameLink, splitLink]);
+	} else {
+		// На SSR не используем WebSocket
+		link = from([loggingLink, errorLink, authLink, nameLink, httpLinkInstance]);
+	}
+
 	return {
 		cache,
-		link: from([
-			loggingLink,
-			errorLink,
-			authLink,
-			nameLink,
-			httpLink.create({ uri: graphqlUrl }),
-		]),
+		link,
 		// Включаем SSR режим на сервере
 		ssrMode: !isBrowser,
 		// Настройки для оффлайн режима и SSR

@@ -97,6 +97,9 @@ import { ClientTypeServiceEntity } from './client/client-type-service.entity';
 import { Bitrix24TokenEntity } from './entity/bitrix-token.entyty';
 import { HitOfferEntity } from './hit-offer';
 import { HitCatalogEntity } from './hit-catalog/hit-catalog.entity';
+import { OfferRequestEntity } from './offer-request/offer-request.entity';
+import { OfferRequestItemEntity } from './offer-request/offer-request-item.entity';
+import { OfferRequestMessageEntity } from './offer-request/offer-request-message.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -198,4 +201,7 @@ export const ALL_ENTITIES = [
 	Bitrix24TokenEntity,
 	HitOfferEntity,
 	HitCatalogEntity,
+	OfferRequestEntity,
+	OfferRequestItemEntity,
+	OfferRequestMessageEntity,
 ];

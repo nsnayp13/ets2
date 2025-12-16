@@ -7,16 +7,15 @@ import {
 	OnDestroy,
 	OnInit,
 	signal,
-	ViewChild,
-	ElementRef,
+	PLATFORM_ID,
 } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { trigger, state, style, transition, animate } from '@angular/animations';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { Splitter } from 'primeng/splitter';
-import { Select } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { ButtonModule } from 'primeng/button';
 import { FileUploadModule } from 'primeng/fileupload';
@@ -28,14 +27,16 @@ import { ProductOutput, OfferCalculated, ProductSearch, StockType } from '@commo
 import { Subject, debounceTime, distinctUntilChanged, switchMap, takeUntil, map } from 'rxjs';
 import { OffersListComponent } from '../../../shared/components/offers-list/offers-list.component';
 import { OffersService } from '../../site/offers-page/services/offers.service';
-import { CircleStatusComponent } from '@ui/components/circle-status/circle-status.component';
 import { GET_BASKET } from '../../../pages/site/cart-page/grpaphql/get-basket.query';
 import { BasketModel } from '@common/back-gql/graphql';
 import { BasketFacade } from '../../../shared/facades/basket.facade';
 import { OfferRequestFacade } from '../../../shared/facades/offer-request.facade';
-import { AudioRecorderComponent } from '../../../shared/components/audio-recorder/audio-recorder.component';
-import { ProductListComponent } from '../../../shared/components/product-list/product-list.component';
-import { OFFER_REQUEST_MESSAGE_ADDED } from './graphql/offer-request.subscriptions';
+import {
+	ProductListComponent,
+	ProductSelectedEvent,
+} from '../../../shared/components/product-list/product-list.component';
+import { ChatComponent } from '../../../shared/components/chat/chat.component';
+import { LoggerService } from '../../../core/services/logger.service';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -61,7 +62,6 @@ interface ProductOutputExtended extends ProductOutput {
 		CommonModule,
 		FormsModule,
 		Splitter,
-		Select,
 		TextareaModule,
 		ButtonModule,
 		FileUploadModule,
@@ -69,9 +69,8 @@ interface ProductOutputExtended extends ProductOutput {
 		AvatarModule,
 		MenuModule,
 		OffersListComponent,
-		CircleStatusComponent,
-		AudioRecorderComponent,
 		ProductListComponent,
+		ChatComponent,
 	],
 	providers: [MessageService],
 	templateUrl: './procenki.component.html',
@@ -103,9 +102,11 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 	private messageService = inject(MessageService);
 	private offersService = inject(OffersService);
 	private basketFacade = inject(BasketFacade);
-	private offerRequestFacade = inject(OfferRequestFacade);
+	offerRequestFacade = inject(OfferRequestFacade);
 	private route = inject(ActivatedRoute);
 	private router = inject(Router);
+	private platformId = inject(PLATFORM_ID);
+	private logger = inject(LoggerService);
 
 	// ID текущей проценки
 	currentOfferRequestId = signal<number | null>(null);
@@ -134,24 +135,20 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 	// Состояние открытия/закрытия аккордиона с товарами из корзины для каждого товара (по индексу)
 	basketItemsExpanded = signal<Map<number, boolean>>(new Map());
 
-	// Активный товар (индекс) и его offers
-	activeProductIndex = signal<number | null>(null);
+	// Активный товар и его offers
 	offers = signal<OfferCalculated[]>([]);
 	loadingOffers = signal<boolean>(false);
 
-	// Computed сигналы для получения productId и hitId активного товара
-	activeProductId = computed(() => {
-		const index = this.activeProductIndex();
-		if (index === null) return null;
-		const product = this.selectedProducts()[index];
-		return product?.id ?? null;
+	// Храним данные активного товара
+	activeProductData = signal<{ productId: number; hitId: number } | null>(null);
+
+	// Computed сигнал для получения hitId активного товара
+	activeHitId = computed(() => {
+		return this.activeProductData()?.hitId ?? null;
 	});
 
-	activeHitId = computed(() => {
-		const index = this.activeProductIndex();
-		if (index === null) return null;
-		return this.productHitIds().get(index) ?? null;
-	});
+	// Временный сигнал для обратной совместимости (если где-то используется старый код)
+	activeProductIndex = signal<number | null>(null);
 
 	// Сумма корзины проценки
 	basketSum = signal<number | null>(null);
@@ -177,52 +174,26 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 	private searchSubjects = new Map<number, Subject<string>>();
 	private destroy$ = new Subject<void>();
 
-	// Данные для чата
-	messageText = '';
-	attachedFiles: File[] = [];
-	messages = signal<
-		Array<{
-			id: number;
-			text: string;
-			isOwn: boolean;
-			avatar?: string;
-			avatarLabel?: string;
-			image?: string;
-			audioUrl?: string;
-			timestamp: Date;
-		}>
-	>([]);
-
-	@ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
-
 	constructor() {
-		// Подписываемся на изменения корзины через BasketFacade
-		// При любом изменении корзины (добавление, удаление, обновление) перезагружаем корзину проценки
-		effect(() => {
-			this.basketFacade.basketUpdated(); // Отслеживаем изменения корзины
-			// Перезагружаем корзину проценки при любом изменении корзины
-			// Это безопасно, так как запрос идет только для конкретной корзины (PROCENKI_BASKET_ID)
-			this.loadBasketSum();
-		});
-
-		// Синхронизируем messages из facade с локальным состоянием
-		effect(() => {
-			const facadeMessages = this.offerRequestFacade.messages();
-			this.messages.set(
-				facadeMessages.map(msg => ({
-					id: msg.id,
-					text: msg.content,
-					isOwn: msg.role === 'user',
-					avatarLabel: msg.role === 'user' ? 'Я' : 'AI',
-					image: msg.attachmentType === 'image' ? msg.attachmentUrl : undefined,
-					audioUrl: msg.attachmentType === 'audio' ? msg.attachmentUrl : undefined,
-					timestamp: new Date(msg.dateCreate),
-				})),
-			);
-		});
+		// ВАЖНО: effects выполняются только на клиенте
+		if (isPlatformBrowser(this.platformId)) {
+			// Подписываемся на изменения корзины через BasketFacade
+			// При любом изменении корзины (добавление, удаление, обновление) перезагружаем корзину проценки
+			effect(() => {
+				this.basketFacade.basketUpdated(); // Отслеживаем изменения корзины
+				// Перезагружаем корзину проценки при любом изменении корзины
+				// Это безопасно, так как запрос идет только для конкретной корзины (PROCENKI_BASKET_ID)
+				this.loadBasketSum();
+			});
+		}
 	}
 
 	async ngOnInit(): Promise<void> {
+		// ВАЖНО: Все запросы выполняем только на клиенте, не на сервере
+		if (!isPlatformBrowser(this.platformId)) {
+			return;
+		}
+
 		// Проверяем параметр id в роуте ПЕРВЫМ ДЕЛОМ
 		const id = this.route.snapshot.paramMap.get('id');
 
@@ -234,9 +205,6 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 			await this.createNewOfferRequest();
 		}
 
-		// Подписываемся на новые сообщения в чате
-		this.subscribeToMessages();
-
 		// Инициализируем поиск для первого select
 		this.initSearchForSelect(0);
 		// Первый select по умолчанию в режиме редактирования (так как он пустой)
@@ -246,6 +214,9 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 
 		// Загружаем состояние корзины проценки
 		this.loadBasketSum();
+
+		// Подписка на сообщения создается в loadExistingOfferRequest/createNewOfferRequest
+		// после установки currentOfferRequestId
 	}
 
 	/**
@@ -377,6 +348,8 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 			const offerRequest = await this.offerRequestFacade.createOfferRequest('Новая проценка');
 			this.currentOfferRequestId.set(offerRequest.id);
 
+			// Сообщения теперь обрабатываются в ChatComponent
+
 			// Обновляем URL без перезагрузки страницы
 			this.router.navigate(['/admin/procenki', offerRequest.id], { replaceUrl: true });
 
@@ -420,46 +393,6 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 					this.basketSum.set(null);
 					this.basketOffers.set([]);
 					this.loadingBasketSum.set(false);
-				},
-			});
-	}
-
-	/**
-	 * Подписка на новые сообщения в чате через WebSocket
-	 */
-	private subscribeToMessages(): void {
-		const offerRequestId = this.currentOfferRequestId();
-
-		if (!offerRequestId) {
-			return;
-		}
-
-		this.apollo
-			.subscribe({
-				query: OFFER_REQUEST_MESSAGE_ADDED,
-				variables: { offerRequestId },
-			})
-			.pipe(takeUntil(this.destroy$))
-			.subscribe({
-				next: (result: Any) => {
-					const newMessage = result.data.offerRequestMessageAdded;
-
-					// Добавляем новое сообщение в facade
-					this.offerRequestFacade.messages.update(messages => [
-						...messages,
-						{
-							id: newMessage.id,
-							offerRequestId: newMessage.offerRequestId,
-							role: newMessage.role,
-							content: newMessage.content,
-							attachmentType: newMessage.attachmentType,
-							attachmentUrl: newMessage.attachmentUrl,
-							dateCreate: new Date(newMessage.dateCreate),
-						},
-					]);
-				},
-				error: _error => {
-					// Subscription error handled silently
 				},
 			});
 	}
@@ -716,7 +649,7 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 					await this.offerRequestFacade.addItem(
 						offerRequestId,
 						Number(productToSave.id),
-						productToSave._hitId,
+						Number(productToSave._hitId),
 						quantity,
 						index,
 					);
@@ -744,12 +677,13 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 				}
 			}
 
-			// Устанавливаем активный товар, чтобы hitId сразу был доступен в OffersListComponent
-			this.activeProductIndex.set(index);
-			this.loadOfferListForProduct(productToSave, index, true); // true = сохранить в стор
+			// Товар выбран - offers будут загружены через событие productSelected от ProductListComponent
 		} else {
-			// Если товар очищен, очищаем offerList для этого индекса
-			this.clearOfferListForIndex(index);
+			// Если товар очищен (productToSave === null), очищаем offers
+			// Это старый код для работы с select'ами, теперь используется ProductListComponent
+			// Просто очищаем активный товар если он был установлен
+			this.activeProductData.set(null);
+			this.offers.set([]);
 		}
 	}
 
@@ -783,34 +717,53 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 		// hitId останется сохраненным для этого индекса
 
 		// Если редактировали активный товар, сбрасываем активность
-		if (this.activeProductIndex() === index) {
-			this.activeProductIndex.set(null);
-			this.offers.set([]);
+		const activeData = this.activeProductData();
+		if (activeData) {
+			const product = this.selectedProducts()[index];
+			if (product && activeData.productId === Number(product.id)) {
+				this.activeProductData.set(null);
+				this.offers.set([]);
+			}
 		}
 	}
 
 	/**
-	 * Обработчик клика на строку товара в режиме просмотра
+	 * Обработчик события выбора товара из ProductListComponent
 	 */
-	onProductRowClick(index: number): void {
-		const product = this.selectedProducts()[index];
-		if (!product) return;
+	onProductSelected(event: ProductSelectedEvent): void {
+		this.logger.info('[Procenki] onProductSelected called, event:', event);
+		const { product, hitId } = event;
 
-		// Проверяем наличие hitId для этого товара
-		const hitId = this.productHitIds().get(index);
-		if (!hitId) {
+		if (!product || !product.id || !hitId) {
+			this.logger.warn('[Procenki] Invalid product data:', { product, hitId });
 			this.messageService.add({
 				severity: 'warn',
 				summary: 'Предупреждение',
-				detail: 'Не удалось найти идентификатор поиска товара. Пожалуйста, выберите товар заново.',
+				detail: 'Не удалось получить данные товара',
 			});
 			return;
 		}
 
-		// Устанавливаем активный товар только если hitId существует
-		this.activeProductIndex.set(index);
+		// Получаем basketId из проценки
+		const currentOfferRequest = this.offerRequestFacade.currentOfferRequest();
+		const basketId = currentOfferRequest?.basketId || currentOfferRequest?.basket?.id;
 
-		// Проверяем стор: если offers старше 1 часа - перезапросить, иначе показать из стора
+		if (!basketId) {
+			this.messageService.add({
+				severity: 'error',
+				summary: 'Ошибка',
+				detail: 'Не удалось найти корзину проценки',
+			});
+			return;
+		}
+
+		// Сохраняем данные активного товара
+		this.activeProductData.set({
+			productId: Number(product.id),
+			hitId: hitId,
+		});
+
+		// Проверяем кэш: если offers старше 1 часа - перезапросить, иначе показать из кэша
 		const productId = String(product.id);
 		const cachedData = this.offersStore().get(productId);
 
@@ -819,54 +772,57 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 			const cacheAge = now.getTime() - cachedData.timestamp.getTime();
 
 			if (cacheAge < this.OFFERS_CACHE_TTL) {
-				// Кэш актуален (меньше 1 часа) - показываем из стора
+				// Кэш актуален (меньше 1 часа) - показываем из кэша
 				this.offers.set(cachedData.offers);
 				this.loadingOffers.set(false);
 				return;
 			}
 		}
 
-		// Загружаем offers для этого товара (с сохранением в стор)
-		this.loadOfferListForProduct(product, index, true);
-	}
-
-	/**
-	 * Загрузка offerList для выбранного товара
-	 * @param product - Товар для загрузки offers
-	 * @param index - Индекс товара в selectedProducts
-	 * @param saveToStore - Сохранить ли offers в стор (по умолчанию false)
-	 */
-	loadOfferListForProduct(
-		product: ProductOutputExtended,
-		index: number,
-		saveToStore = false,
-	): void {
-		if (!product || !product.id) {
-			this.offers.set([]);
-			return;
-		}
-
-		// Получаем сохраненный hitId для этого товара
-		const hitId = this.productHitIds().get(index);
-		if (!hitId) {
+		// Загружаем offers для этого товара
+		const productIdNum = Number(product.id);
+		if (isNaN(productIdNum)) {
+			this.logger.error('[Procenki] Invalid productId:', product.id);
 			this.messageService.add({
 				severity: 'error',
 				summary: 'Ошибка',
-				detail: 'Не удалось найти идентификатор поиска товара',
+				detail: 'Неверный ID товара',
 			});
+			return;
+		}
+		this.logger.info('[Procenki] Loading offers for product:', {
+			productId: productIdNum,
+			hitId,
+			basketId,
+		});
+		this.loadOffersForProduct(productIdNum, hitId, basketId);
+	}
+
+	/**
+	 * Загрузка offers для товара
+	 * @param productId - ID товара
+	 * @param hitId - ID hit для поиска
+	 * @param basketId - ID корзины проценки
+	 */
+	loadOffersForProduct(productId: number, hitId: number, basketId: number): void {
+		this.logger.info('[Procenki] loadOffersForProduct called:', { productId, hitId, basketId });
+		if (!productId || !hitId || !basketId) {
+			this.logger.warn('[Procenki] Missing required parameters');
 			this.offers.set([]);
+			this.loadingOffers.set(false);
 			return;
 		}
 
 		this.loadingOffers.set(true);
+		this.logger.info('[Procenki] Calling offersService.getOffers');
 
-		// Преобразуем productId в строку (OffersService ожидает строку)
-		const productId = String(product.id);
+		// Преобразуем в строки (OffersService ожидает строки)
+		const productIdStr = String(productId);
 		const hitIdStr = String(hitId);
-		const basketIdStr = String(PROCENKI_BASKET_ID);
+		const basketIdStr = String(basketId);
 
 		this.offersService
-			.getOffers(productId, hitIdStr, basketIdStr)
+			.getOffers(productIdStr, hitIdStr, basketIdStr)
 			.pipe(takeUntil(this.destroy$))
 			.subscribe({
 				next: offers => {
@@ -874,15 +830,13 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 					this.offers.set(offersList);
 					this.loadingOffers.set(false);
 
-					// Сохраняем в стор если требуется
-					if (saveToStore) {
-						const currentStore = new Map(this.offersStore());
-						currentStore.set(productId, {
-							offers: offersList,
-							timestamp: new Date(),
-						});
-						this.offersStore.set(currentStore);
-					}
+					// Сохраняем в кэш
+					const currentStore = new Map(this.offersStore());
+					currentStore.set(productIdStr, {
+						offers: offersList,
+						timestamp: new Date(),
+					});
+					this.offersStore.set(currentStore);
 				},
 				error: _error => {
 					this.messageService.add({
@@ -894,24 +848,6 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 					this.loadingOffers.set(false);
 				},
 			});
-	}
-
-	/**
-	 * Очистка offerList для индекса
-	 */
-	clearOfferListForIndex(index: number): void {
-		// Если очищаем активный товар, сбрасываем активность
-		if (this.activeProductIndex() === index) {
-			this.activeProductIndex.set(null);
-			this.offers.set([]);
-		}
-	}
-
-	/**
-	 * Проверка, является ли товар активным
-	 */
-	isProductActive(index: number): boolean {
-		return this.activeProductIndex() === index;
 	}
 
 	/**
@@ -995,103 +931,6 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 				});
 			}
 		}
-	}
-
-	async onSendMessage(): Promise<void> {
-		const offerRequestId = this.currentOfferRequestId();
-
-		if (!offerRequestId) {
-			this.messageService.add({
-				severity: 'error',
-				summary: 'Ошибка',
-				detail: 'Проценка не создана',
-			});
-			return;
-		}
-
-		if (!this.messageText.trim() && this.attachedFiles.length === 0) {
-			this.messageService.add({
-				severity: 'warn',
-				summary: 'Предупреждение',
-				detail: 'Введите сообщение или прикрепите файл',
-			});
-			return;
-		}
-
-		try {
-			const file = this.attachedFiles.length > 0 ? this.attachedFiles[0] : undefined;
-
-			// Отправляем через AI сервис
-			const _response = await this.offerRequestFacade.sendMessage(
-				offerRequestId,
-				this.messageText.trim() || undefined,
-				file,
-			);
-
-			// Очистка формы
-			this.messageText = '';
-			this.attachedFiles = [];
-
-			// Сообщения уже обновлены через effect в facade
-			// Перезагружаем товары (могли быть добавлены через AI)
-			const _items = this.offerRequestFacade.items();
-			// TODO: Обновить selectedProducts из items
-
-			// Обновляем offers для активного товара
-			const activeIndex = this.activeProductIndex();
-			if (activeIndex !== null) {
-				const index = activeIndex;
-				const product = this.selectedProducts()[index];
-				if (product) {
-					this.loadOfferListForProduct(product, index, true);
-				}
-			}
-
-			this.messageService.add({
-				severity: 'success',
-				summary: 'Сообщение отправлено',
-				detail: 'AI обработал ваш запрос',
-			});
-		} catch (error: Any) {
-			this.messageService.add({
-				severity: 'error',
-				summary: 'Ошибка',
-				detail: error.message || 'Не удалось отправить сообщение',
-			});
-		}
-	}
-
-	onFileSelectClick(): void {
-		// Триггерим клик на скрытом input
-		if (this.fileInput?.nativeElement) {
-			this.fileInput.nativeElement.click();
-		}
-	}
-
-	onFileSelect(event: Any): void {
-		const files = event.target?.files || event.files || [];
-		const fileArray = Array.isArray(files) ? files : Array.from(files);
-		this.attachedFiles = [...this.attachedFiles, ...fileArray];
-	}
-
-	onAudioRecorded(audioFile: File): void {
-		this.attachedFiles = [audioFile];
-		this.messageService.add({
-			severity: 'info',
-			summary: 'Аудио записано',
-			detail: 'Голосовое сообщение готово к отправке',
-		});
-	}
-
-	onEnterKey(event: KeyboardEvent): void {
-		if (event.key === 'Enter' && !event.shiftKey) {
-			event.preventDefault();
-			this.onSendMessage();
-		}
-	}
-
-	onFileRemove(file: File): void {
-		this.attachedFiles = this.attachedFiles.filter(f => f !== file);
 	}
 
 	getProductLabel(product: ProductOutputExtended): string {

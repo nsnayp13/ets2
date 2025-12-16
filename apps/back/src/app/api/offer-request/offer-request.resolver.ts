@@ -18,7 +18,9 @@ import {
 	OfferRequestService,
 	OfferRequestAIService,
 	ProductEntity,
+	OfferRequestItemRepository,
 } from '@ets/service';
+import { EntityManager } from '@mikro-orm/postgresql';
 import { PUB_SUB } from '../../pubsub/pubsub.provider';
 import { OfferRequestOutput } from './model/offer-request.output';
 import { OfferRequestItemOutput } from './model/offer-request-item.output';
@@ -32,6 +34,7 @@ import { SendOfferRequestMessageInput } from './model/send-message.input';
 import { OfferRequestOutputMapper } from './mappers/offer-request-output.mapper';
 import { OfferRequestItemOutputMapper } from './mappers/offer-request-item-output.mapper';
 import { OfferRequestMessageOutputMapper } from './mappers/offer-request-message-output.mapper';
+import { OfferRequestItemChangedOutput } from './model/offer-request-item-changed.output';
 import { BasketModel } from '../basket/model/basket.model';
 import { ProductOutput } from '../products/model/product.output';
 import { ProductOutputMapper } from '../products/mappers/product-output.mapper';
@@ -44,7 +47,6 @@ import { FKDataLoader } from '../loaders/universal.loader';
  * Обрабатывает Query, Mutation и ResolveField с использованием DataLoaders.
  */
 @Resolver(() => OfferRequestOutput)
-@UseGuards(AuthGuard)
 export class OfferRequestResolver {
 	private readonly logger = new Logger(OfferRequestResolver.name);
 
@@ -53,6 +55,8 @@ export class OfferRequestResolver {
 		private readonly offerRequestAIService: OfferRequestAIService,
 		private readonly fkDataLoader: FKDataLoader,
 		private readonly productOutputMapper: ProductOutputMapper,
+		private readonly offerRequestItemRepo: OfferRequestItemRepository,
+		private readonly em: EntityManager,
 		@Inject(PUB_SUB) private readonly pubSub: PubSub,
 	) {}
 
@@ -64,6 +68,7 @@ export class OfferRequestResolver {
 	 * Получить одну проценку по ID
 	 */
 	@Query(() => OfferRequestOutput, { nullable: true })
+	@UseGuards(AuthGuard)
 	async offerRequest(
 		@Args('id', { type: () => Int }) id: number,
 		@AccountCtx() account: AccountEntity,
@@ -86,6 +91,7 @@ export class OfferRequestResolver {
 	 * Получить список проценок по фильтру
 	 */
 	@Query(() => [OfferRequestOutput])
+	@UseGuards(AuthGuard)
 	async offerRequests(
 		@Args('filter', { type: () => OfferRequestFilterInput, nullable: true })
 		filter: OfferRequestFilterInput,
@@ -106,6 +112,7 @@ export class OfferRequestResolver {
 	 * Создать новую проценку
 	 */
 	@Mutation(() => OfferRequestOutput)
+	@UseGuards(AuthGuard)
 	async createOfferRequest(
 		@Args('input') input: CreateOfferRequestInput,
 		@UserCtx() user: UserEntity,
@@ -125,6 +132,7 @@ export class OfferRequestResolver {
 	 * Обновить проценку
 	 */
 	@Mutation(() => OfferRequestOutput)
+	@UseGuards(AuthGuard)
 	async updateOfferRequest(
 		@Args('id', { type: () => Int }) id: number,
 		@Args('input') input: UpdateOfferRequestInput,
@@ -146,6 +154,7 @@ export class OfferRequestResolver {
 	 * Удалить проценку
 	 */
 	@Mutation(() => Boolean)
+	@UseGuards(AuthGuard)
 	async deleteOfferRequest(
 		@Args('id', { type: () => Int }) id: number,
 		@AccountCtx() account: AccountEntity,
@@ -166,6 +175,7 @@ export class OfferRequestResolver {
 	 * Добавить товар в проценку
 	 */
 	@Mutation(() => OfferRequestItemOutput)
+	@UseGuards(AuthGuard)
 	async addOfferRequestItem(
 		@Args('input') input: CreateOfferRequestItemInput,
 		@AccountCtx() account: AccountEntity,
@@ -179,13 +189,31 @@ export class OfferRequestResolver {
 		const entity = await this.offerRequestService.addItem(input);
 		this.logger.log(`Added item ${entity.id} to offer request ${input.offerRequestId}`);
 
-		return OfferRequestItemOutputMapper.map(entity);
+		// Популируем связи для публикации
+		await this.em.populate(entity, ['product', 'product.brand', 'hit']);
+
+		const output = OfferRequestItemOutputMapper.map(entity);
+
+		// Публикуем событие для подписчиков
+		if (this.pubSub) {
+			await this.pubSub.publish('offerRequestItemChanged', {
+				offerRequestItemChanged: {
+					...output,
+					action: 'added',
+					offerRequestId: input.offerRequestId,
+				},
+			});
+			this.logger.log(`Published item added event for item ${entity.id}`);
+		}
+
+		return output;
 	}
 
 	/**
 	 * Обновить товар в проценке
 	 */
 	@Mutation(() => OfferRequestItemOutput)
+	@UseGuards(AuthGuard)
 	async updateOfferRequestItem(
 		@Args('id', { type: () => Int }) id: number,
 		@Args('input') input: UpdateOfferRequestItemInput,
@@ -196,18 +224,53 @@ export class OfferRequestResolver {
 		const entity = await this.offerRequestService.updateItem(id, input);
 		this.logger.log(`Updated item ${id}`);
 
-		return OfferRequestItemOutputMapper.map(entity);
+		// Популируем связи для публикации
+		await this.em.populate(entity, ['product', 'product.brand', 'hit', 'offerRequest']);
+
+		const output = OfferRequestItemOutputMapper.map(entity);
+
+		// Публикуем событие для подписчиков
+		if (this.pubSub) {
+			await this.pubSub.publish('offerRequestItemChanged', {
+				offerRequestItemChanged: {
+					...output,
+					action: 'updated',
+					offerRequestId: entity.offerRequest.id,
+				},
+			});
+			this.logger.log(`Published item updated event for item ${id}`);
+		}
+
+		return output;
 	}
 
 	/**
 	 * Удалить товар из проценки
 	 */
 	@Mutation(() => Boolean)
+	@UseGuards(AuthGuard)
 	async removeOfferRequestItem(@Args('id', { type: () => Int }) id: number): Promise<boolean> {
 		// TODO: Добавить проверку прав доступа через получение item и проверку offerRequest
 
+		// Получаем item перед удалением для публикации события
+		const item = await this.offerRequestItemRepo.findOne(id, {
+			populate: ['offerRequest'],
+		});
+
 		const success = await this.offerRequestService.removeItem(id);
 		this.logger.log(`Removed item ${id}: ${success}`);
+
+		// Публикуем событие для подписчиков
+		if (success && item && this.pubSub) {
+			await this.pubSub.publish('offerRequestItemChanged', {
+				offerRequestItemChanged: {
+					id,
+					action: 'removed',
+					offerRequestId: item.offerRequest.id,
+				},
+			});
+			this.logger.log(`Published item removed event for item ${id}`);
+		}
 
 		return success;
 	}
@@ -216,6 +279,7 @@ export class OfferRequestResolver {
 	 * Отправить сообщение в чат проценки (с поддержкой AI)
 	 */
 	@Mutation(() => String)
+	@UseGuards(AuthGuard)
 	async sendOfferRequestMessage(
 		@Args('input') input: SendOfferRequestMessageInput,
 		@AccountCtx() account: AccountEntity,
@@ -314,17 +378,49 @@ export class OfferRequestResolver {
 	 */
 	@Subscription(() => OfferRequestMessageOutput, {
 		filter: (payload, variables) => {
-			// Фильтруем события только для запрошенной проценки
-			return payload.offerRequestMessageAdded.offerRequestId === variables.offerRequestId;
+			// Фильтруем только по ID проценки, без авторизации
+			const eventOfferRequestId = payload.offerRequestMessageAdded.offerRequestId;
+			const requestedOfferRequestId = variables.offerRequestId;
+
+			return eventOfferRequestId === requestedOfferRequestId;
 		},
 		resolve: payload => payload.offerRequestMessageAdded,
 	})
 	offerRequestMessageAdded(
 		@Args('offerRequestId', { type: () => Int }) offerRequestId: number,
 	): AsyncIterator<any> {
-		this.logger.debug(`Subscription created for offer request ${offerRequestId}`);
-		// @ts-expect-error - graphql-subscriptions types are not perfect
-		return this.pubSub.asyncIterator('offerRequestMessageAdded');
+		// Без авторизации - просто подписка по offerRequestId
+		this.logger.log(
+			`[OfferRequestResolver] Subscription created for offer request ${offerRequestId} (no auth)`,
+		);
+
+		// Используем asyncIterableIterator из PubSub (для graphql-subscriptions 3.0.0+)
+		return (this.pubSub as any).asyncIterableIterator('offerRequestMessageAdded');
+	}
+
+	/**
+	 * Подписка на изменения товаров в проценке
+	 */
+	@Subscription(() => OfferRequestItemChangedOutput, {
+		filter: (payload, variables) => {
+			// Фильтруем только по ID проценки, без авторизации
+			const eventOfferRequestId = payload.offerRequestItemChanged.offerRequestId;
+			const requestedOfferRequestId = variables.offerRequestId;
+
+			return eventOfferRequestId === requestedOfferRequestId;
+		},
+		resolve: payload => payload.offerRequestItemChanged,
+	})
+	offerRequestItemChanged(
+		@Args('offerRequestId', { type: () => Int }) offerRequestId: number,
+	): AsyncIterator<any> {
+		// Без авторизации - просто подписка по offerRequestId
+		this.logger.log(
+			`[OfferRequestResolver] Subscription created for items in offer request ${offerRequestId} (no auth)`,
+		);
+
+		// Используем asyncIterableIterator из PubSub (для graphql-subscriptions 3.0.0+)
+		return (this.pubSub as any).asyncIterableIterator('offerRequestItemChanged');
 	}
 }
 

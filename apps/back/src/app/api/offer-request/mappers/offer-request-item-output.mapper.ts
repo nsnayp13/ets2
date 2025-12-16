@@ -14,7 +14,9 @@ export class OfferRequestItemOutputMapper {
 		output.id = entity.id;
 		output.offerRequestId = entity.offerRequest.id; // MikroORM Reference
 		output.productId = entity.product.id; // MikroORM Reference
-		output.hitId = entity.hit.id; // MikroORM Reference
+		// Убеждаемся что hitId это число (BigIntScalar ожидает number)
+		output.hitId =
+			typeof entity.hit.id === 'string' ? parseInt(entity.hit.id, 10) : Number(entity.hit.id);
 		output.quantity = entity.quantity;
 		output.order = entity.order;
 		output.dateCreate = entity.dateCreate;

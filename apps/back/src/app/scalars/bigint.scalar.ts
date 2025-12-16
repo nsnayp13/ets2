@@ -2,7 +2,7 @@ import { Scalar, CustomScalar } from '@nestjs/graphql';
 import { Kind, ValueNode } from 'graphql';
 
 @Scalar('BigInt')
-export class BigIntScalar implements CustomScalar<string, number> {
+export class BigIntScalar implements CustomScalar<number, number> {
 	description = 'BigInt custom scalar type';
 
 	parseValue(value: string | number): number {
@@ -20,9 +20,9 @@ export class BigIntScalar implements CustomScalar<string, number> {
 		throw new Error('Invalid BigInt value');
 	}
 
-	serialize(value: number): string {
-		// При сериализации возвращаем как строку для безопасности
-		return value.toString();
+	serialize(value: number): number {
+		// При сериализации возвращаем число (на фронте всегда number)
+		return value;
 	}
 
 	parseLiteral(ast: ValueNode): number {

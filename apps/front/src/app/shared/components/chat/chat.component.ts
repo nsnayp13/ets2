@@ -1,14 +1,19 @@
 import {
+	AfterViewChecked,
+	AfterViewInit,
 	ChangeDetectionStrategy,
 	Component,
+	effect,
 	ElementRef,
 	inject,
 	input,
-	output,
+	OnDestroy,
+	OnInit,
 	signal,
 	ViewChild,
+	ChangeDetectorRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { TextareaModule } from 'primeng/textarea';
@@ -16,9 +21,13 @@ import { AvatarModule } from 'primeng/avatar';
 import { MessageService } from 'primeng/api';
 import { OfferRequestFacade } from '../../facades/offer-request.facade';
 import { AudioRecorderComponent } from '../audio-recorder/audio-recorder.component';
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Any = any;
+import { Apollo } from 'apollo-angular';
+import { OFFER_REQUEST_MESSAGE_ADDED } from '../../../pages/admin/procenki/graphql/offer-request.subscriptions';
+import { Subject, takeUntil, Subscription } from 'rxjs';
+import { PLATFORM_ID } from '@angular/core';
+import { LoggerService } from '../../../core/services/logger.service';
+import { OfferRequestMessageOutput } from '../../facades/offer-request.facade';
+import { FetchResult } from '@apollo/client/core';
 
 /**
  * Сообщение чата для отображения
@@ -33,6 +42,7 @@ export interface ChatMessage {
 	audioUrl?: string;
 	timestamp: Date;
 	isPending?: boolean; // Оптимистичное сообщение (еще не подтверждено сервером)
+	_correlationTimestamp?: number; // Для matching optimistic с реальным сообщением
 }
 
 /**
@@ -59,11 +69,55 @@ export interface ChatMessage {
 	],
 	templateUrl: './chat.component.html',
 	styleUrl: './chat.component.css',
-	changeDetection: ChangeDetectionStrategy.OnPush,
+	changeDetection: ChangeDetectionStrategy.Default,
 })
-export class ChatComponent {
+export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked, AfterViewInit {
+	private apollo = inject(Apollo);
+	private platformId = inject(PLATFORM_ID);
+	private destroy$ = new Subject<void>();
 	private messageService = inject(MessageService);
 	private offerRequestFacade = inject(OfferRequestFacade);
+	private cdr = inject(ChangeDetectorRef);
+	private logger = inject(LoggerService);
+
+	/**
+	 * Флаг необходимости прокрутки
+	 */
+	private shouldScroll = false;
+
+	/**
+	 * Предыдущее количество сообщений для отслеживания изменений
+	 */
+	private previousMessagesCount = 0;
+
+	/**
+	 * ID последнего сообщения для отслеживания изменений
+	 */
+	private lastMessageId: number | null = null;
+
+	constructor() {
+		// Автоскролл вниз при изменении сообщений
+		effect(() => {
+			const msgs = this.messages();
+			if (isPlatformBrowser(this.platformId) && msgs.length > 0) {
+				// Получаем ID последнего сообщения
+				const currentLastId = msgs[msgs.length - 1]?.id;
+
+				// Проверяем, изменилось ли количество сообщений или последнее сообщение
+				const countChanged = msgs.length !== this.previousMessagesCount;
+				const lastMessageChanged = currentLastId !== this.lastMessageId;
+
+				if (countChanged || lastMessageChanged) {
+					this.previousMessagesCount = msgs.length;
+					this.lastMessageId = currentLastId;
+					// Устанавливаем флаг для прокрутки после обновления DOM
+					this.shouldScroll = true;
+					// Принудительно запускаем change detection для гарантии обновления
+					this.cdr.markForCheck();
+				}
+			}
+		});
+	}
 
 	// ============================================
 	// INPUTS
@@ -74,19 +128,9 @@ export class ChatComponent {
 	 */
 	offerRequestId = input.required<number>();
 
-	/**
-	 * Сообщения чата для отображения
-	 */
-	messages = input<ChatMessage[]>([]);
-
 	// ============================================
 	// OUTPUTS
 	// ============================================
-
-	/**
-	 * Событие отправки сообщения (успешно)
-	 */
-	messageSent = output<void>();
 
 	// ============================================
 	// SIGNALS - Internal State
@@ -102,11 +146,253 @@ export class ChatComponent {
 	 */
 	attachedFiles = signal<File[]>([]);
 
+	/**
+	 * Сообщения чата (внутреннее состояние)
+	 */
+	messages = signal<ChatMessage[]>([]);
+
+	/**
+	 * ID текущей подписки для отслеживания
+	 */
+	private currentSubscriptionOfferRequestId: number | null = null;
+	private currentSubscription: Subscription | null = null;
+
 	// ============================================
 	// VIEW CHILD
 	// ============================================
 
 	@ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
+	@ViewChild('messagesContainer') messagesContainer!: ElementRef<HTMLDivElement>;
+
+	// ============================================
+	// LIFECYCLE
+	// ============================================
+
+	async ngOnInit(): Promise<void> {
+		const offerRequestId = this.offerRequestId();
+		if (!offerRequestId) {
+			return;
+		}
+
+		this.logger.info('[Chat] ngOnInit, offerRequestId:', offerRequestId);
+
+		// Загружаем начальные сообщения из facade
+		await this.loadInitialMessages(offerRequestId);
+
+		// Подписываемся на новые сообщения
+		this.subscribeToMessages();
+
+		// Инициализируем отслеживание
+		const initialMessages = this.messages();
+		if (initialMessages.length > 0) {
+			this.previousMessagesCount = initialMessages.length;
+			this.lastMessageId = initialMessages[initialMessages.length - 1]?.id || null;
+		}
+	}
+
+	ngAfterViewInit(): void {
+		// Прокручиваем вниз при первой загрузке, если есть сообщения
+		if (isPlatformBrowser(this.platformId) && this.messages().length > 0) {
+			// Используем несколько попыток для гарантии, что DOM готов
+			setTimeout(() => {
+				this.scrollToBottom();
+				// Дополнительная попытка через requestAnimationFrame
+				requestAnimationFrame(() => {
+					this.scrollToBottom();
+				});
+			}, 100);
+		}
+	}
+
+	ngAfterViewChecked(): void {
+		// Прокручиваем после того, как Angular обновил DOM
+		if (this.shouldScroll && isPlatformBrowser(this.platformId)) {
+			this.shouldScroll = false;
+			// Используем комбинацию requestAnimationFrame и setTimeout для гарантии обновления DOM
+			requestAnimationFrame(() => {
+				requestAnimationFrame(() => {
+					this.scrollToBottom();
+					// Дополнительная прокрутка через небольшую задержку на случай, если DOM еще не полностью обновился
+					setTimeout(() => {
+						this.scrollToBottom();
+					}, 50);
+				});
+			});
+		}
+	}
+
+	/**
+	 * Прокрутить чат вниз
+	 */
+	private scrollToBottom(): void {
+		if (!this.messagesContainer?.nativeElement) {
+			return;
+		}
+
+		const container = this.messagesContainer.nativeElement;
+		container.scrollTop = container.scrollHeight;
+	}
+
+	ngOnDestroy(): void {
+		// Отписываемся от подписки
+		if (this.currentSubscription) {
+			this.currentSubscription.unsubscribe();
+			this.currentSubscription = null;
+		}
+		this.currentSubscriptionOfferRequestId = null;
+
+		this.destroy$.next();
+		this.destroy$.complete();
+	}
+
+	// ============================================
+	// PRIVATE METHODS
+	// ============================================
+
+	/**
+	 * Загрузить начальные сообщения из facade
+	 */
+	private async loadInitialMessages(offerRequestId: number): Promise<void> {
+		try {
+			// Загружаем проценку через facade (если еще не загружена)
+			const currentOfferRequest = this.offerRequestFacade.currentOfferRequest();
+			if (!currentOfferRequest || currentOfferRequest.id !== offerRequestId) {
+				await this.offerRequestFacade.loadOfferRequest(offerRequestId);
+			}
+
+			// Получаем сообщения из facade
+			const facadeMessages = this.offerRequestFacade.messages();
+			this.syncMessagesWithFacade(facadeMessages);
+		} catch (error) {
+			this.logger.error('[Chat] Error loading initial messages:', error);
+		}
+	}
+
+	/**
+	 * Синхронизировать сообщения из facade
+	 */
+	private syncMessagesWithFacade(facadeMessages: OfferRequestMessageOutput[]): void {
+		const chatMessages: ChatMessage[] = facadeMessages.map(msg => ({
+			id: msg.id,
+			text: msg.content,
+			isOwn: msg.role === 'user',
+			avatarLabel: msg.role === 'user' ? 'Я' : 'AI',
+			image: msg.attachmentType === 'image' ? msg.attachmentUrl : undefined,
+			audioUrl: msg.attachmentType === 'audio' ? msg.attachmentUrl : undefined,
+			timestamp: new Date(msg.dateCreate),
+			isPending: false,
+		}));
+
+		// Получаем текущие optimistic сообщения
+		const currentMessages = this.messages();
+		const optimisticMessages = currentMessages.filter(msg => msg.isPending);
+
+		// Объединяем реальные + optimistic (исключая те что уже есть в реальных)
+		const realMessageIds = new Set(chatMessages.map(m => m.id));
+		const remainingOptimistic = optimisticMessages.filter(msg => !realMessageIds.has(msg.id));
+
+		this.messages.set([...chatMessages, ...remainingOptimistic]);
+	}
+
+	/**
+	 * Подписка на новые сообщения через GraphQL subscription
+	 */
+	private subscribeToMessages(): void {
+		const offerRequestId = this.offerRequestId();
+
+		if (!offerRequestId) {
+			return;
+		}
+
+		// Если уже подписаны на этот offerRequestId, ничего не делаем
+		if (this.currentSubscriptionOfferRequestId === offerRequestId) {
+			this.logger.info(
+				`[Chat] subscribeToMessages: already subscribed to offerRequestId ${offerRequestId}, skipping`,
+			);
+			return;
+		}
+
+		this.logger.info(
+			`[Chat] subscribeToMessages: subscribing to offerRequestId ${offerRequestId}`,
+		);
+
+		// Отписываемся от предыдущей подписки
+		if (this.currentSubscription) {
+			this.logger.info(
+				`[Chat] subscribeToMessages: unsubscribing from previous subscription (offerRequestId: ${this.currentSubscriptionOfferRequestId})`,
+			);
+			this.currentSubscription.unsubscribe();
+			this.currentSubscription = null;
+		}
+
+		// Запоминаем новый offerRequestId
+		this.currentSubscriptionOfferRequestId = offerRequestId;
+
+		this.currentSubscription = this.apollo
+			.subscribe({
+				query: OFFER_REQUEST_MESSAGE_ADDED,
+				variables: { offerRequestId },
+			})
+			.pipe(takeUntil(this.destroy$))
+			.subscribe({
+				next: (result: FetchResult<unknown>) => {
+					this.logger.info('[Chat] Subscription received message:', result);
+					const typedResult = result as FetchResult<{
+						offerRequestMessageAdded: OfferRequestMessageOutput;
+					}>;
+					const newMessage = typedResult.data?.offerRequestMessageAdded;
+					if (!newMessage) {
+						return;
+					}
+
+					// Преобразуем в ChatMessage
+					const chatMessage: ChatMessage = {
+						id: newMessage.id,
+						text: newMessage.content,
+						isOwn: newMessage.role === 'user',
+						avatarLabel: newMessage.role === 'user' ? 'Я' : 'AI',
+						image:
+							newMessage.attachmentType === 'image'
+								? newMessage.attachmentUrl
+								: undefined,
+						audioUrl:
+							newMessage.attachmentType === 'audio'
+								? newMessage.attachmentUrl
+								: undefined,
+						timestamp: new Date(newMessage.dateCreate),
+						isPending: false,
+					};
+
+					// Добавляем в локальный список, заменяя optimistic если есть
+					this.messages.update(messages => {
+						// Если это сообщение пользователя, ищем optimistic для замены
+						if (chatMessage.isOwn) {
+							// Ищем optimistic сообщение пользователя (самое последнее pending)
+							let optimisticIndex = -1;
+							for (let i = messages.length - 1; i >= 0; i--) {
+								if (messages[i].isPending && messages[i].isOwn) {
+									optimisticIndex = i;
+									break;
+								}
+							}
+
+							if (optimisticIndex !== -1) {
+								// Заменяем optimistic на реальное
+								const newMessages = [...messages];
+								newMessages[optimisticIndex] = chatMessage;
+								return newMessages;
+							}
+						}
+
+						// Если не нашли для замены или это ответ от AI - просто добавляем
+						return [...messages, chatMessage];
+					});
+				},
+				error: (error: unknown) => {
+					this.logger.error('[Chat] Subscription error:', error);
+				},
+			});
+	}
 
 	// ============================================
 	// PUBLIC METHODS
@@ -133,50 +419,46 @@ export class ChatComponent {
 			text.trim() ||
 			(file?.type.startsWith('audio/') ? '🎤 Аудио сообщение' : '🖼️ Изображение');
 
-		// Оптимистичное обновление - добавляем сообщение сразу
+		// Создаем optimistic сообщение
+		const now = new Date();
 		const optimisticMessage: ChatMessage = {
-			id: Date.now(), // Временный ID
+			id: -Date.now(), // Отрицательный ID для optimistic сообщений
 			text: messageContent,
 			isOwn: true,
 			avatarLabel: 'Я',
-			timestamp: new Date(),
-			isPending: true, // Помечаем как ожидающее подтверждения
+			image: file?.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
+			audioUrl: file?.type.startsWith('audio/') ? URL.createObjectURL(file) : undefined,
+			timestamp: now,
+			isPending: true,
+			_correlationTimestamp: now.getTime(), // Для matching с реальным сообщением
 		};
-
-		// Добавляем оптимистичное сообщение в facade
-		this.offerRequestFacade.messages.update(messages => [
-			...messages,
-			{
-				id: optimisticMessage.id,
-				offerRequestId: this.offerRequestId(),
-				role: 'user',
-				content: messageContent,
-				attachmentType: 'none',
-				dateCreate: optimisticMessage.timestamp,
-			},
-		]);
 
 		// Очистка формы сразу
 		this.messageText.set('');
 		this.attachedFiles.set([]);
 
-		// Отправляем на сервер (fire-and-forget, подписка обновит когда придет ответ)
+		// Добавляем optimistic сообщение в список
+		this.messages.update(messages => [...messages, optimisticMessage]);
+
+		// Отправляем на сервер
 		this.offerRequestFacade
 			.sendMessage(this.offerRequestId(), text.trim() || undefined, file)
-			.catch((error: Any) => {
-				// Удаляем оптимистичное сообщение при ошибке
-				this.offerRequestFacade.messages.update(messages =>
+			.catch((error: unknown) => {
+				// Удаляем optimistic сообщение при ошибке
+				this.messages.update(messages =>
 					messages.filter(m => m.id !== optimisticMessage.id),
 				);
+				const errorMessage =
+					error instanceof Error ? error.message : 'Не удалось отправить сообщение';
 				this.messageService.add({
 					severity: 'error',
 					summary: 'Ошибка',
-					detail: error.message || 'Не удалось отправить сообщение',
+					detail: errorMessage,
 				});
 			});
 
-		// Уведомляем родителя
-		this.messageSent.emit();
+		// Прокручиваем вниз после отправки
+		this.shouldScroll = true;
 	}
 
 	/**

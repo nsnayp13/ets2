@@ -7,6 +7,10 @@ import { ServerRoute, RenderMode } from '@angular/ssr';
  */
 export const serverRoutes: ServerRoute[] = [
 	{
+		path: 'admin/procenki/**',
+		renderMode: RenderMode.Client,
+	},
+	{
 		path: 'admin/**',
 		renderMode: RenderMode.Client,
 	},

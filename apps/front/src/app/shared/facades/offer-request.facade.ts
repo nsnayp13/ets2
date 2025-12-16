@@ -1,8 +1,10 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Apollo } from 'apollo-angular';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subscription } from 'rxjs';
 import { environment } from '@environments/environment';
+import { LoggerService } from '../../core/services/logger.service';
+import { FetchResult } from '@apollo/client/core';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -18,6 +20,7 @@ import {
 	UPDATE_OFFER_REQUEST_ITEM,
 	REMOVE_OFFER_REQUEST_ITEM,
 } from '../../pages/admin/procenki/graphql/offer-request.mutations';
+import { OFFER_REQUEST_ITEM_CHANGED } from '../../pages/admin/procenki/graphql/offer-request.subscriptions';
 
 export interface OfferRequestOutput {
 	id: number;
@@ -75,6 +78,7 @@ export interface OfferRequestMessageOutput {
 export class OfferRequestFacade {
 	private apollo = inject(Apollo);
 	private http = inject(HttpClient);
+	private logger = inject(LoggerService);
 
 	// Signals
 	currentOfferRequest = signal<OfferRequestOutput | null>(null);
@@ -82,6 +86,10 @@ export class OfferRequestFacade {
 	messages = signal<OfferRequestMessageOutput[]>([]);
 	loading = signal<boolean>(false);
 	error = signal<string | null>(null);
+
+	// Подписка на изменения товаров
+	private currentItemsSubscriptionOfferRequestId: number | null = null;
+	private currentItemsSubscription: Subscription | null = null;
 
 	/**
 	 * Загрузить проценку по ID
@@ -103,6 +111,9 @@ export class OfferRequestFacade {
 			this.currentOfferRequest.set(offerRequest);
 			this.items.set(offerRequest.items || []);
 			this.messages.set(offerRequest.messages || []);
+
+			// Подписываемся на изменения товаров
+			this.subscribeToItemsChanges(id);
 		} catch (err: Any) {
 			this.error.set(err.message || 'Failed to load offer request');
 			throw err;
@@ -161,6 +172,9 @@ export class OfferRequestFacade {
 			this.currentOfferRequest.set(offerRequest);
 			this.items.set([]);
 			this.messages.set([]);
+
+			// Подписываемся на изменения товаров
+			this.subscribeToItemsChanges(offerRequest.id);
 
 			return offerRequest;
 		} catch (err: Any) {
@@ -239,7 +253,7 @@ export class OfferRequestFacade {
 	}
 
 	/**
-	 * Добавить товар в проценку
+	 * Добавить товар в проценку (fire-and-forget, обновления через pubsub)
 	 */
 	async addItem(
 		offerRequestId: number,
@@ -248,11 +262,12 @@ export class OfferRequestFacade {
 		quantity: number,
 		order?: number,
 	): Promise<void> {
-		this.loading.set(true);
 		this.error.set(null);
 
 		try {
-			const result = await firstValueFrom(
+			// Отправляем мутацию, но не обновляем локальное состояние
+			// Обновления придут через pubsub subscription
+			await firstValueFrom(
 				this.apollo.mutate<{ addOfferRequestItem: OfferRequestItemOutput }>({
 					mutation: ADD_OFFER_REQUEST_ITEM,
 					variables: {
@@ -260,128 +275,176 @@ export class OfferRequestFacade {
 					},
 				}),
 			);
-
-			if (!result.data?.addOfferRequestItem) {
-				throw new Error('Failed to add item: no data returned');
-			}
-
-			const newItem = result.data.addOfferRequestItem;
-			this.items.update(items => [...items, newItem]);
 		} catch (err: Any) {
 			this.error.set(err.message || 'Failed to add item');
 			throw err;
-		} finally {
-			this.loading.set(false);
 		}
 	}
 
 	/**
-	 * Обновить товар в проценке
+	 * Обновить товар в проценке (fire-and-forget, обновления через pubsub)
 	 */
 	async updateItem(itemId: number, input: { quantity?: number; order?: number }): Promise<void> {
-		this.loading.set(true);
 		this.error.set(null);
 
 		try {
-			const result = await firstValueFrom(
+			// Отправляем мутацию, но не обновляем локальное состояние
+			// Обновления придут через pubsub subscription
+			await firstValueFrom(
 				this.apollo.mutate<{ updateOfferRequestItem: OfferRequestItemOutput }>({
 					mutation: UPDATE_OFFER_REQUEST_ITEM,
 					variables: { id: itemId, input },
 				}),
 			);
-
-			if (!result.data?.updateOfferRequestItem) {
-				throw new Error('Failed to update item: no data returned');
-			}
-
-			const updatedItem = result.data.updateOfferRequestItem;
-			this.items.update(items =>
-				items.map(item => (item.id === itemId ? updatedItem : item)),
-			);
 		} catch (err: Any) {
 			this.error.set(err.message || 'Failed to update item');
 			throw err;
-		} finally {
-			this.loading.set(false);
 		}
 	}
 
 	/**
-	 * Удалить товар из проценки
+	 * Удалить товар из проценки (fire-and-forget, обновления через pubsub)
 	 */
 	async removeItem(itemId: number): Promise<void> {
-		this.loading.set(true);
 		this.error.set(null);
 
 		try {
+			// Отправляем мутацию, но не обновляем локальное состояние
+			// Обновления придут через pubsub subscription
 			await firstValueFrom(
 				this.apollo.mutate<{ removeOfferRequestItem: boolean }>({
 					mutation: REMOVE_OFFER_REQUEST_ITEM,
 					variables: { id: itemId },
 				}),
 			);
-
-			this.items.update(items => items.filter(item => item.id !== itemId));
 		} catch (err: Any) {
 			this.error.set(err.message || 'Failed to remove item');
 			throw err;
-		} finally {
-			this.loading.set(false);
 		}
 	}
 
 	/**
-	 * Отправить сообщение (с AI обработкой)
+	 * Отправить сообщение (fire-and-forget, обновления через pubsub)
 	 * Использует REST API для поддержки загрузки файлов
 	 */
-	async sendMessage(offerRequestId: number, text?: string, file?: File): Promise<string> {
-		this.loading.set(true);
-		this.error.set(null);
-
-		try {
-			// Валидация offerRequestId
-			if (!offerRequestId || offerRequestId === null || offerRequestId === undefined) {
-				throw new Error('offerRequestId is required');
-			}
-
-			// Создаем FormData для отправки файлов
-			const formData = new FormData();
-			formData.append('offerRequestId', offerRequestId.toString());
-
-			if (text) {
-				formData.append('text', text);
-			}
-
-			if (file) {
-				formData.append('file', file);
-			}
-
-			// Отправляем через REST API
-			const result = await firstValueFrom(
-				this.http.post<{ response: string }>(
-					`${environment.apiUrl}/api/offer-request/send-message`,
-					formData,
-				),
-			);
-
-			const response = result.response;
-
-			// Перезагружаем сообщения
-			await this.loadOfferRequest(offerRequestId);
-
-			return response;
-		} catch (err: Any) {
-			this.error.set(err.message || 'Failed to send message');
-			throw err;
-		} finally {
-			this.loading.set(false);
+	async sendMessage(offerRequestId: number, text?: string, file?: File): Promise<void> {
+		// Валидация offerRequestId
+		if (!offerRequestId || offerRequestId === null || offerRequestId === undefined) {
+			throw new Error('offerRequestId is required');
 		}
+
+		// Создаем FormData для отправки файлов
+		const formData = new FormData();
+		formData.append('offerRequestId', offerRequestId.toString());
+
+		if (text) {
+			formData.append('text', text);
+		}
+
+		if (file) {
+			formData.append('file', file);
+		}
+
+		// Отправляем через REST API (fire-and-forget)
+		// Не ждем ответа - все обновления придут через pubsub
+		return new Promise<void>((resolve, reject) => {
+			this.http
+				.post<{
+					response: string;
+				}>(`${environment.apiUrl}/api/offer-request/send-message`, formData)
+				.subscribe({
+					next: () => {
+						// Сообщение отправлено успешно, обновления придут через pubsub
+						resolve();
+					},
+					error: (err: unknown) => {
+						const errorMessage =
+							err instanceof Error ? err.message : 'Failed to send message';
+						this.error.set(errorMessage);
+						reject(err);
+					},
+				});
+		});
+	}
+
+	/**
+	 * Подписка на изменения товаров через GraphQL subscription
+	 */
+	private subscribeToItemsChanges(offerRequestId: number): void {
+		if (!offerRequestId) {
+			return;
+		}
+
+		// Если уже подписаны на этот offerRequestId, ничего не делаем
+		if (this.currentItemsSubscriptionOfferRequestId === offerRequestId) {
+			return;
+		}
+
+		// Отписываемся от предыдущей подписки
+		if (this.currentItemsSubscription) {
+			this.currentItemsSubscription.unsubscribe();
+			this.currentItemsSubscription = null;
+		}
+
+		// Запоминаем новый offerRequestId
+		this.currentItemsSubscriptionOfferRequestId = offerRequestId;
+
+		this.currentItemsSubscription = this.apollo
+			.subscribe({
+				query: OFFER_REQUEST_ITEM_CHANGED,
+				variables: { offerRequestId },
+			})
+			.subscribe({
+				next: (result: FetchResult<unknown>) => {
+					const typedResult = result as FetchResult<{
+						offerRequestItemChanged: OfferRequestItemOutput & { action: string };
+					}>;
+					const changedItem = typedResult.data?.offerRequestItemChanged;
+					if (!changedItem) {
+						return;
+					}
+					const action = changedItem.action;
+
+					// Обновляем локальное состояние в зависимости от действия
+					if (action === 'added') {
+						// Добавляем товар
+						this.items.update(items => {
+							// Проверяем, нет ли уже такого товара
+							const exists = items.some(item => item.id === changedItem.id);
+							if (exists) {
+								return items;
+							}
+							return [...items, changedItem];
+						});
+					} else if (action === 'updated') {
+						// Обновляем товар
+						this.items.update(items =>
+							items.map(item => (item.id === changedItem.id ? changedItem : item)),
+						);
+					} else if (action === 'removed') {
+						// Удаляем товар
+						this.items.update(items =>
+							items.filter(item => item.id !== changedItem.id),
+						);
+					}
+				},
+				error: (error: unknown) => {
+					this.logger.error('[OfferRequestFacade] Items subscription error:', error);
+				},
+			});
 	}
 
 	/**
 	 * Очистить текущую проценку
 	 */
 	clear(): void {
+		// Отписываемся от подписки на товары
+		if (this.currentItemsSubscription) {
+			this.currentItemsSubscription.unsubscribe();
+			this.currentItemsSubscription = null;
+		}
+		this.currentItemsSubscriptionOfferRequestId = null;
+
 		this.currentOfferRequest.set(null);
 		this.items.set([]);
 		this.messages.set([]);

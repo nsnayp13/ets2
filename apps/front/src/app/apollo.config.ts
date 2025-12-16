@@ -63,6 +63,11 @@ export function createApollo(
 		const notificationToastService = injector.get(NotificationToastService);
 		const operationName = operation?.operationName || 'Unnamed';
 
+		// Определяем тип операции (query, mutation, subscription)
+		const definition = operation?.query ? getMainDefinition(operation.query) : null;
+		const isSubscription =
+			definition?.kind === 'OperationDefinition' && definition.operation === 'subscription';
+
 		// Логируем ошибки для SSR
 		if (!isBrowser) {
 			if (networkError) {
@@ -78,16 +83,24 @@ export function createApollo(
 			}
 		}
 
+		// ВАЖНО: Для подписок полностью игнорируем все ошибки, включая авторизацию
+		// чтобы не было редиректа на страницу авторизации
+		if (isSubscription && isBrowser) {
+			// Для подписок не обрабатываем ошибки вообще
+			return;
+		}
+
 		if (graphQLErrors) {
 			for (const err of graphQLErrors) {
 				const extensions = err.extensions as Record<string, string | number> | undefined;
 				const status = extensions?.['status'] || extensions?.['code'];
 
-				//** Протестировать **/
+				// Обработка ошибок авторизации (только для запросов и мутаций)
 				if (
 					status === 'UNAUTHENTICATED' ||
 					status === 'jwt expired' ||
-					err.message === 'jwt expired'
+					err.message === 'jwt expired' ||
+					err.message === 'Unauthorized'
 				) {
 					if (isBrowser) {
 						notificationToastService.addToast(
@@ -193,10 +206,62 @@ export function createApollo(
 					const token = authService.getAccessToken();
 					const accountId = accountStore.accountDetail()?.id ?? null;
 
+					// Проверяем наличие токена перед подключением
+					if (!token && !environment.production) {
+						// eslint-disable-next-line no-console
+						console.warn(
+							'[GraphQL WS] No access token available, connection will be rejected',
+						);
+					}
+
 					return {
 						Authorization: token ? `Bearer ${token}` : '',
 						'Account-Id': accountId ? String(accountId) : '',
 					};
+				},
+				// Обработка ошибок соединения
+				on: {
+					error: (error: unknown) => {
+						if (!environment.production) {
+							// eslint-disable-next-line no-console
+							console.error('[GraphQL WS] Connection error:', error);
+						}
+					},
+					closed: (event: unknown) => {
+						if (!environment.production) {
+							const closeEvent = event as CloseEvent;
+							// eslint-disable-next-line no-console
+							console.log('[GraphQL WS] Connection closed', {
+								code: closeEvent?.code,
+								reason: closeEvent?.reason,
+								wasClean: closeEvent?.wasClean,
+							});
+						}
+					},
+					opened: (socket: unknown) => {
+						if (!environment.production) {
+							const ws = socket as WebSocket;
+							// eslint-disable-next-line no-console
+							console.log('[GraphQL WS] Connection opened', {
+								readyState: ws?.readyState,
+								protocol: ws?.protocol,
+								url: ws?.url,
+							});
+						}
+					},
+					connecting: () => {
+						if (!environment.production) {
+							// eslint-disable-next-line no-console
+							console.log('[GraphQL WS] Connecting...');
+						}
+					},
+				},
+				// Переподключение при ошибках
+				shouldRetry: () => true,
+				retryAttempts: 5,
+				retryWait: async () => {
+					// Ждем 1 секунду перед переподключением
+					await new Promise(resolve => setTimeout(resolve, 1000));
 				},
 			}),
 		);

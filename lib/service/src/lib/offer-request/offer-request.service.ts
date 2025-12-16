@@ -288,14 +288,28 @@ export class OfferRequestService {
 	}
 
 	/**
-	 * Получение сообщений проценки
+	 * Получение сообщений проценки (для фронта - хронологический порядок)
 	 *
 	 * @param offerRequestId - ID проценки
 	 * @param limit - Ограничение количества (по умолчанию 100)
-	 * @returns Promise<OfferRequestMessageEntity[]> - Список сообщений
+	 * @returns Promise<OfferRequestMessageEntity[]> - Список сообщений в хронологическом порядке
 	 */
 	async getMessages(offerRequestId: number, limit = 100): Promise<OfferRequestMessageEntity[]> {
 		return this.offerRequestMessageRepo.getRecentMessages(offerRequestId, limit);
+	}
+
+	/**
+	 * Получение последних сообщений для GPT (отсортированы по ID DESC)
+	 *
+	 * @param offerRequestId - ID проценки
+	 * @param limit - Ограничение количества (по умолчанию 10)
+	 * @returns Promise<OfferRequestMessageEntity[]> - Последние сообщения, отсортированные по ID DESC
+	 */
+	async getMessagesForGPT(
+		offerRequestId: number,
+		limit = 10,
+	): Promise<OfferRequestMessageEntity[]> {
+		return this.offerRequestMessageRepo.getRecentMessagesForGPT(offerRequestId, limit);
 	}
 
 	/**

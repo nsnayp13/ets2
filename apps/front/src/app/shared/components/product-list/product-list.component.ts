@@ -20,6 +20,7 @@ import { ProductOutput, StockType } from '@common/back-gql/graphql';
 import { OffersService } from '../../../pages/site/offers-page/services/offers.service';
 import { OfferRequestFacade, OfferRequestItemOutput } from '../../facades/offer-request.facade';
 import { CircleStatusComponent } from '@ui/components/circle-status/circle-status.component';
+import { LoggerService } from '../../../core/services/logger.service';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -66,6 +67,7 @@ export class ProductListComponent implements OnInit, OnDestroy {
 	private offersService = inject(OffersService);
 	private messageService = inject(MessageService);
 	private offerRequestFacade = inject(OfferRequestFacade);
+	private logger = inject(LoggerService);
 
 	// ============================================
 	// INPUTS
@@ -310,7 +312,7 @@ export class ProductListComponent implements OnInit, OnDestroy {
 				await this.offerRequestFacade.addItem(
 					this.offerRequestId(),
 					Number(productToSave.id),
-					productToSave._hitId,
+					Number(productToSave._hitId),
 					quantity,
 					index,
 				);
@@ -406,14 +408,26 @@ export class ProductListComponent implements OnInit, OnDestroy {
 	 * Обработчик клика на строку товара (для просмотра offers)
 	 */
 	onProductRowClick(index: number): void {
+		this.logger.info('[ProductList] onProductRowClick called, index:', index);
 		const product = this.selectedProducts()[index];
-		if (!product) return;
+		if (!product) {
+			this.logger.info('[ProductList] No product at index:', index);
+			return;
+		}
 
 		const hitId = this.productHitIds().get(index);
 		const itemId = this.productItemIds().get(index);
 		const quantity = this.getQuantityForSelect(index);
 
+		this.logger.info('[ProductList] Product data:', {
+			productId: product.id,
+			hitId,
+			itemId,
+			quantity,
+		});
+
 		if (!hitId || !itemId) {
+			this.logger.warn('[ProductList] Missing hitId or itemId:', { hitId, itemId });
 			this.messageService.add({
 				severity: 'warn',
 				summary: 'Предупреждение',
@@ -423,6 +437,7 @@ export class ProductListComponent implements OnInit, OnDestroy {
 		}
 
 		// Уведомляем родителя о выборе товара
+		this.logger.info('[ProductList] Emitting productSelected event');
 		this.productSelected.emit({
 			product,
 			itemId,
@@ -603,6 +618,12 @@ export class ProductListComponent implements OnInit, OnDestroy {
 		this.productHitIds.set(hitIds);
 		this.productItemIds.set(itemIds);
 		this.isEditingMode.set(editingMode);
+
+		this.logger.info('[ProductList] syncItemsToLocalState completed:', {
+			itemsCount: items.length,
+			hitIds: Array.from(hitIds.entries()),
+			itemIds: Array.from(itemIds.entries()),
+		});
 	}
 
 	/**

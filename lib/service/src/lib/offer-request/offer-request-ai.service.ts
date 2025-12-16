@@ -3,14 +3,17 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { ChatGptService } from '../chatgpt/chatgpt.service';
 import { FileStorageService } from '../file-storage/file-storage.service';
 import { OfferRequestService } from './offer-request.service';
+import { OfferRequestItemRepository } from './offer-request-item.repository';
 import { ChatGptMessage, ChatGptTool, ChatGptToolCall } from '../chatgpt/chatgpt.interface';
 import { OfferRequestMessageEntity } from './offer-request-message.entity';
 import { MessageRole, AttachmentType } from './offer-request.types';
-import { ProductEntity } from '../product/product.entity';
 import { HitEntity } from '../hit/hit.entity';
 import { AccountEntity } from '../account/account.entity';
 import { ItemEntity } from '../item/item.entity';
 import { OfferEntity } from '../offer/offer.entity';
+import { ProductQb } from '../product/product.qb';
+import { OfferQb } from '../offer/offer.qb';
+import { ProductService } from '../product/product.service';
 
 /**
  * OfferRequestAI Service
@@ -30,9 +33,19 @@ export class OfferRequestAIService {
 		private readonly chatGptService: ChatGptService,
 		private readonly fileStorageService: FileStorageService,
 		private readonly offerRequestService: OfferRequestService,
+		private readonly offerRequestItemRepo: OfferRequestItemRepository,
 		private readonly em: EntityManager,
+		private readonly productQb: ProductQb,
+		private readonly offerQb: OfferQb,
+		private readonly productService: ProductService,
 		@Optional() @Inject(PUB_SUB) private readonly pubSub?: any,
-	) {}
+	) {
+		if (this.pubSub) {
+			this.logger.log('PubSub injected successfully');
+		} else {
+			this.logger.warn('PubSub not injected - subscriptions will not work');
+		}
+	}
 
 	/**
 	 * Определение доступных tools для ChatGPT
@@ -66,7 +79,7 @@ export class OfferRequestAIService {
 				function: {
 					name: 'addProduct',
 					description:
-						'Добавить товар в список проценки. Требуется productId и hitId из результата searchProduct.',
+						'Добавить товар в список текущей проценки (работает в контексте проценки, указанной в системном сообщении). Требуется productId и hitId из результата searchProduct.',
 					parameters: {
 						type: 'object',
 						properties: {
@@ -91,7 +104,8 @@ export class OfferRequestAIService {
 				type: 'function',
 				function: {
 					name: 'removeProduct',
-					description: 'Удалить товар из списка проценки по ID товара в проценке.',
+					description:
+						'Удалить товар из списка текущей проценки (работает в контексте проценки, указанной в системном сообщении) по ID товара в проценке.',
 					parameters: {
 						type: 'object',
 						properties: {
@@ -109,7 +123,7 @@ export class OfferRequestAIService {
 				function: {
 					name: 'addToBasket',
 					description:
-						'Добавить товар в корзину проценки. Требуется offerId из предложений товара.',
+						'Добавить товар в корзину текущей проценки (работает в контексте проценки, указанной в системном сообщении). Требуется offerId из предложений товара.',
 					parameters: {
 						type: 'object',
 						properties: {
@@ -130,6 +144,45 @@ export class OfferRequestAIService {
 					},
 				},
 			},
+			{
+				type: 'function',
+				function: {
+					name: 'getOfferRequestItems',
+					description:
+						'Получить все товары (items) текущей проценки. Возвращает список товаров с ID, артикулом, брендом, названием и количеством.',
+					parameters: {
+						type: 'object',
+						properties: {},
+						required: [],
+					},
+				},
+			},
+			{
+				type: 'function',
+				function: {
+					name: 'updateOfferRequestItem',
+					description:
+						'Обновить товар в текущей проценке (работает в контексте проценки, указанной в системном сообщении): изменить количество или порядок отображения.',
+					parameters: {
+						type: 'object',
+						properties: {
+							itemId: {
+								type: 'number',
+								description: 'ID товара в проценке (OfferRequestItem ID)',
+							},
+							quantity: {
+								type: 'number',
+								description: 'Новое количество товара (опционально)',
+							},
+							order: {
+								type: 'number',
+								description: 'Новый порядок отображения товара (опционально)',
+							},
+						},
+						required: ['itemId'],
+					},
+				},
+			},
 		];
 	}
 
@@ -138,6 +191,274 @@ export class OfferRequestAIService {
 	 *
 	 * @param input - Входные данные
 	 * @returns Ответ ассистента
+	 */
+	/**
+	 * Сохранить сообщение пользователя и отправить pubsub (быстро, без ожидания GPT)
+	 */
+	async saveUserMessage(input: {
+		offerRequestId: number;
+		accountId: number;
+		text?: string;
+		audioFile?: { buffer: Buffer; mimeType: string };
+		imageFile?: { buffer: Buffer; mimeType: string };
+	}): Promise<OfferRequestMessageEntity> {
+		const { offerRequestId, text, audioFile, imageFile } = input;
+
+		this.logger.log(`Saving user message for offer request ${offerRequestId}`);
+
+		let userMessage = text || '';
+		let attachmentType: AttachmentType = AttachmentType.NONE;
+		let attachmentUrl: string | undefined;
+
+		// Обработка аудио - транскрипция через Whisper
+		if (audioFile) {
+			this.logger.debug('Processing audio file');
+			const extension = this.fileStorageService.getExtensionFromMimeType(audioFile.mimeType);
+
+			// Валидация размера
+			if (!this.fileStorageService.validateFileSize(audioFile.buffer, 'audio')) {
+				throw new Error('Audio file size exceeds maximum allowed (10MB)');
+			}
+
+			// Транскрипция
+			const transcribedText = await this.chatGptService.transcribeAudio(
+				audioFile.buffer,
+				extension,
+			);
+			userMessage = transcribedText;
+
+			// Сохранение файла
+			attachmentUrl = await this.fileStorageService.saveFile(
+				audioFile.buffer,
+				'audio',
+				extension,
+			);
+			attachmentType = AttachmentType.AUDIO;
+
+			this.logger.debug(`Audio transcribed: "${transcribedText}"`);
+		}
+
+		// Обработка изображения - анализ через Vision API
+		if (imageFile) {
+			this.logger.debug('Processing image file');
+
+			// Валидация размера
+			if (!this.fileStorageService.validateFileSize(imageFile.buffer, 'image')) {
+				throw new Error('Image file size exceeds maximum allowed (5MB)');
+			}
+
+			// Анализ изображения
+			const analysisResult = await this.chatGptService.analyzeImageForProducts(
+				imageFile.buffer,
+			);
+
+			// Сохранение файла
+			const extension = this.fileStorageService.getExtensionFromMimeType(imageFile.mimeType);
+			attachmentUrl = await this.fileStorageService.saveFile(
+				imageFile.buffer,
+				'image',
+				extension,
+			);
+			attachmentType = AttachmentType.IMAGE;
+
+			// Формируем текст из распознанных товаров
+			if (analysisResult.products.length > 0) {
+				const productsText = analysisResult.products
+					.map(
+						p =>
+							`Артикул: ${p.article}${p.brand ? `, бренд: ${p.brand}` : ''}${p.quantity ? `, количество: ${p.quantity}` : ''}`,
+					)
+					.join('\n');
+				userMessage = `На изображении найдены следующие товары:\n${productsText}`;
+			} else {
+				userMessage = 'На изображении не найдено товаров';
+			}
+
+			this.logger.debug(`Image analyzed: found ${analysisResult.products.length} products`);
+		}
+
+		if (!userMessage) {
+			throw new Error('No message content provided (text, audio, or image required)');
+		}
+
+		// Сохраняем сообщение пользователя в БД
+		const userMessageEntity = await this.offerRequestService.addMessage({
+			offerRequestId,
+			role: MessageRole.USER,
+			content: userMessage,
+			attachmentType,
+			attachmentUrl,
+		});
+
+		// Публикуем событие для подписчиков (если PubSub доступен)
+		if (this.pubSub) {
+			this.logger.log(`Publishing user message ${userMessageEntity.id} to pubsub`);
+			await this.pubSub.publish('offerRequestMessageAdded', {
+				offerRequestMessageAdded: {
+					id: userMessageEntity.id,
+					offerRequestId: userMessageEntity.offerRequest.id,
+					role: userMessageEntity.role,
+					content: userMessageEntity.content,
+					attachmentType: userMessageEntity.attachmentType,
+					attachmentUrl: userMessageEntity.attachmentUrl,
+					dateCreate: userMessageEntity.dateCreate,
+				},
+			});
+			this.logger.log(`Published user message ${userMessageEntity.id} to pubsub`);
+		} else {
+			this.logger.warn(
+				`PubSub not available, skipping publish for message ${userMessageEntity.id}`,
+			);
+		}
+
+		return userMessageEntity;
+	}
+
+	/**
+	 * Обработать ответ GPT в фоне (после сохранения сообщения пользователя)
+	 */
+	async processAIResponse(input: {
+		offerRequestId: number;
+		accountId: number;
+		userMessage: string;
+	}): Promise<void> {
+		const { offerRequestId, accountId, userMessage } = input;
+
+		try {
+			// Получаем последние 10 сообщений для GPT (отсортированы по ID DESC - новые первыми)
+			const messages = await this.offerRequestService.getMessagesForGPT(offerRequestId, 10);
+			// Переворачиваем массив для GPT (старые должны быть первыми для контекста)
+			const messagesReversed = [...messages].reverse();
+			const chatMessages = this.convertMessagesToGPTFormat(messagesReversed);
+
+			// Добавляем системное сообщение с контекстом проценки
+			chatMessages.unshift({
+				role: 'system',
+				content: `Ты помощник для работы с проценкой (offer request) ID: ${offerRequestId}. Ты работаешь в рамках этой конкретной проценки. Все операции с товарами (добавление, удаление, обновление) выполняются в контексте этой проценки. Используй доступные tools для работы с товарами проценки.
+
+ВАЖНО: Все артикулы товаров нужно писать БЕЗ точек и запятых. Например, если артикул "123.456" или "123,456", нужно использовать "123456".`,
+				tool_calls: undefined,
+			});
+
+			// Добавляем текущее сообщение пользователя
+			chatMessages.push({
+				role: MessageRole.USER,
+				content: userMessage,
+				tool_calls: undefined,
+			});
+
+			// Отправляем в ChatGPT с tools
+			const tools = this.getAvailableTools();
+			let assistantResponse = await this.chatGptService.sendMessageWithTools(
+				chatMessages,
+				tools,
+				{
+					model: 'gpt-4o-mini',
+					temperature: 0.2,
+				},
+			);
+
+			// Обработка tool calls (если есть)
+			let maxIterations = 5; // Защита от бесконечного цикла
+			while (
+				assistantResponse.toolCalls &&
+				assistantResponse.toolCalls.length > 0 &&
+				maxIterations > 0
+			) {
+				this.logger.debug(
+					`Processing ${assistantResponse.toolCalls.length} tool calls (iteration ${6 - maxIterations})`,
+				);
+
+				// Добавляем ответ ассистента с tool calls в историю
+				chatMessages.push({
+					role: MessageRole.ASSISTANT,
+					content: assistantResponse.content,
+					tool_calls: assistantResponse.toolCalls,
+				});
+
+				// Выполняем каждый tool call
+				for (const toolCall of assistantResponse.toolCalls) {
+					const toolResult = await this.executeToolCall(
+						toolCall,
+						offerRequestId,
+						accountId,
+					);
+
+					// Добавляем результат tool call в историю
+					chatMessages.push({
+						role: 'tool',
+						content: JSON.stringify(toolResult),
+						tool_call_id: toolCall.id,
+						tool_calls: undefined,
+					});
+				}
+
+				// Запрашиваем следующий ответ от ChatGPT
+				assistantResponse = await this.chatGptService.sendMessageWithTools(
+					chatMessages,
+					tools,
+					{
+						model: 'gpt-4o-mini',
+						temperature: 0.2,
+					},
+				);
+
+				maxIterations--;
+			}
+
+			if (maxIterations === 0) {
+				this.logger.warn('Max tool call iterations reached');
+			}
+
+			const finalResponse =
+				assistantResponse.content || 'Не удалось получить ответ от ассистента';
+
+			// Сохраняем финальный ответ ассистента в БД
+			const assistantMessageEntity = await this.offerRequestService.addMessage({
+				offerRequestId,
+				role: MessageRole.ASSISTANT,
+				content: finalResponse,
+			});
+
+			// Публикуем событие для подписчиков (если PubSub доступен)
+			if (this.pubSub) {
+				this.logger.log(
+					`Publishing assistant message ${assistantMessageEntity.id} to pubsub`,
+				);
+				await this.pubSub.publish('offerRequestMessageAdded', {
+					offerRequestMessageAdded: {
+						id: assistantMessageEntity.id,
+						offerRequestId: assistantMessageEntity.offerRequest.id,
+						role: assistantMessageEntity.role,
+						content: assistantMessageEntity.content,
+						attachmentType: assistantMessageEntity.attachmentType,
+						attachmentUrl: assistantMessageEntity.attachmentUrl,
+						dateCreate: assistantMessageEntity.dateCreate,
+					},
+				});
+				this.logger.log(
+					`Published assistant message ${assistantMessageEntity.id} to pubsub`,
+				);
+			} else {
+				this.logger.warn(
+					`PubSub not available, skipping publish for assistant message ${assistantMessageEntity.id}`,
+				);
+			}
+
+			this.logger.log(
+				`Processed AI response for offer request ${offerRequestId}: ${finalResponse.substring(0, 100)}...`,
+			);
+		} catch (error) {
+			this.logger.error(
+				`Error processing AI response for offer request ${offerRequestId}:`,
+				error,
+			);
+			throw error;
+		}
+	}
+
+	/**
+	 * @deprecated Используйте saveUserMessage + processAIResponse вместо этого метода
 	 */
 	async processUserMessage(input: {
 		offerRequestId: number;
@@ -249,9 +570,20 @@ export class OfferRequestAIService {
 			});
 		}
 
-		// Получаем историю сообщений
-		const messages = await this.offerRequestService.getMessages(offerRequestId, 20); // Последние 20 сообщений
-		const chatMessages = this.convertMessagesToGPTFormat(messages);
+		// Получаем последние 10 сообщений для GPT (отсортированы по ID DESC - новые первыми)
+		const messages = await this.offerRequestService.getMessagesForGPT(offerRequestId, 10);
+		// Переворачиваем массив для GPT (старые должны быть первыми для контекста)
+		const messagesReversed = [...messages].reverse();
+		const chatMessages = this.convertMessagesToGPTFormat(messagesReversed);
+
+		// Добавляем системное сообщение с контекстом проценки
+		chatMessages.unshift({
+			role: 'system',
+			content: `Ты помощник для работы с проценкой (offer request) ID: ${offerRequestId}. Ты работаешь в рамках этой конкретной проценки. Все операции с товарами (добавление, удаление, обновление) выполняются в контексте этой проценки. Используй доступные tools для работы с товарами проценки.
+
+ВАЖНО: Все артикулы товаров нужно писать БЕЗ точек и запятых. Например, если артикул "123.456" или "123,456", нужно использовать "123456".`,
+			tool_calls: undefined,
+		});
 
 		// Добавляем текущее сообщение пользователя
 		chatMessages.push({
@@ -389,6 +721,16 @@ export class OfferRequestAIService {
 						accountId,
 					);
 
+				case 'getOfferRequestItems':
+					return await this.toolGetOfferRequestItems(offerRequestId);
+
+				case 'updateOfferRequestItem':
+					return await this.toolUpdateOfferRequestItem(
+						args.itemId,
+						args.quantity,
+						args.order,
+					);
+
 				default:
 					this.logger.warn(`Unknown tool: ${functionName}`);
 					return { success: false, error: `Unknown tool: ${functionName}` };
@@ -401,55 +743,56 @@ export class OfferRequestAIService {
 
 	/**
 	 * Tool: Поиск товаров
+	 * Использует ProductService.searchProducts для правильного поиска с учетом stockTypes и других параметров
 	 */
 	private async toolSearchProduct(
 		query: string,
 		brand: string | undefined,
 		accountId: number,
 	): Promise<any> {
-		// Упрощенный поиск по товарам
-		// В реальности здесь нужно вызвать ProductCalculatedResolver.productSearch
-		// Но для простоты делаем прямой запрос к БД
+		try {
+			// Получаем account для определения departmentId
+			const account = await this.em.findOne(AccountEntity, accountId, {
+				populate: ['clientAccount.client.department'],
+			});
+			if (!account) {
+				return { success: false, error: 'Account not found' };
+			}
 
-		const qb = this.em
-			.createQueryBuilder(ProductEntity, 'p')
-			.select(['p.id', 'p.oem', 'p.name', 'b.code as brand'])
-			.leftJoin('p.brand', 'b')
-			.where({ oem: { $ilike: `%${query}%` } });
+			// Получаем departmentId из branch (Reference.id работает без populate)
+			const departmentId = account.client.department?.id;
+			if (!departmentId) {
+				return { success: false, error: 'Account department not found' };
+			}
 
-		if (brand) {
-			qb.andWhere({ 'b.code': { $ilike: `%${brand}%` } });
+			// Используем ProductService для поиска товаров
+			const results = await this.productService.searchProducts(
+				departmentId,
+				query,
+				accountId,
+				brand,
+				0,
+			);
+
+			// Преобразуем результаты в формат для GPT tool
+			const products = results.map(r => ({
+				productId: r.id,
+				hitId: r.hitId,
+				oem: r.oem,
+				brand: r.brand,
+				name: r.name,
+				stockType: r.stockType || null,
+				total: r.total,
+			}));
+
+			return {
+				success: true,
+				products: products,
+			};
+		} catch (error) {
+			this.logger.error(`Tool searchProduct failed: ${error.message}`, error.stack);
+			return { success: false, error: error.message, products: [] };
 		}
-
-		qb.limit(20);
-
-		const products = await qb.execute();
-
-		// Создаем Hit для поиска
-		const account = await this.em.findOneOrFail(AccountEntity, accountId);
-		const hit = this.em.create(HitEntity, {
-			account,
-			text: query,
-			dateCreate: new Date(),
-			type: 0,
-			product: null,
-			user: null,
-			inStock: false,
-			qtyBestOffer: null,
-			priceBestOffer: null,
-		});
-		await this.em.persistAndFlush(hit);
-
-		return {
-			success: true,
-			products: products.map(p => ({
-				productId: p.id,
-				hitId: hit.id,
-				oem: p.oem,
-				brand: p.brand || '',
-				name: p.name || '',
-			})),
-		};
 	}
 
 	/**
@@ -469,7 +812,33 @@ export class OfferRequestAIService {
 				quantity,
 			});
 
-			await this.em.populate(item, ['product', 'product.brand']);
+			await this.em.populate(item, ['product', 'product.brand', 'hit', 'offerRequest']);
+
+			// Публикуем событие для подписчиков (если PubSub доступен)
+			if (this.pubSub) {
+				// Используем mapper для преобразования в Output формат
+				const output = {
+					id: item.id,
+					offerRequestId: item.offerRequest.id,
+					productId: item.product.id,
+					hitId:
+						typeof item.hit.id === 'string'
+							? parseInt(item.hit.id, 10)
+							: Number(item.hit.id),
+					quantity: item.quantity,
+					order: item.order,
+					dateCreate: item.dateCreate,
+				};
+
+				await this.pubSub.publish('offerRequestItemChanged', {
+					offerRequestItemChanged: {
+						...output,
+						action: 'added',
+						offerRequestId,
+					},
+				});
+				this.logger.log(`Published item added event for item ${item.id} from tool`);
+			}
 
 			return {
 				success: true,
@@ -492,7 +861,25 @@ export class OfferRequestAIService {
 	 */
 	private async toolRemoveProduct(itemId: number): Promise<any> {
 		try {
+			// Получаем item перед удалением для публикации события
+			const item = await this.offerRequestItemRepo.findOne(itemId, {
+				populate: ['offerRequest'],
+			});
+
 			const success = await this.offerRequestService.removeItem(itemId);
+
+			// Публикуем событие для подписчиков (если PubSub доступен)
+			if (success && item && this.pubSub) {
+				await this.pubSub.publish('offerRequestItemChanged', {
+					offerRequestItemChanged: {
+						id: itemId,
+						action: 'removed',
+						offerRequestId: item.offerRequest.id,
+					},
+				});
+				this.logger.log(`Published item removed event for item ${itemId} from tool`);
+			}
+
 			return { success, message: success ? 'Товар удален' : 'Товар не найден' };
 		} catch (error) {
 			return { success: false, error: error.message };
@@ -538,6 +925,93 @@ export class OfferRequestAIService {
 				success: true,
 				message: `Товар добавлен в корзину (количество: ${quantity})`,
 				itemId: item.id,
+			};
+		} catch (error) {
+			return { success: false, error: error.message };
+		}
+	}
+
+	/**
+	 * Tool: Получить все товары проценки
+	 */
+	private async toolGetOfferRequestItems(offerRequestId: number): Promise<any> {
+		try {
+			const items = await this.offerRequestService.getItems(offerRequestId);
+
+			return {
+				success: true,
+				items: items.map(item => ({
+					itemId: item.id,
+					productId: item.product.id,
+					oem: item.product.oem,
+					brand: item.product.brand?.code || '',
+					name: item.product.name || '',
+					quantity: item.quantity,
+					order: item.order,
+				})),
+			};
+		} catch (error) {
+			return { success: false, error: error.message };
+		}
+	}
+
+	/**
+	 * Tool: Обновить товар в проценке
+	 */
+	private async toolUpdateOfferRequestItem(
+		itemId: number,
+		quantity?: number,
+		order?: number,
+	): Promise<any> {
+		try {
+			const updateData: any = {};
+			if (quantity !== undefined) {
+				updateData.quantity = quantity;
+			}
+			if (order !== undefined) {
+				updateData.order = order;
+			}
+
+			const item = await this.offerRequestService.updateItem(itemId, updateData);
+			await this.em.populate(item, ['product', 'product.brand', 'hit', 'offerRequest']);
+
+			// Публикуем событие для подписчиков (если PubSub доступен)
+			if (this.pubSub) {
+				// Используем mapper для преобразования в Output формат
+				const output = {
+					id: item.id,
+					offerRequestId: item.offerRequest.id,
+					productId: item.product.id,
+					hitId:
+						typeof item.hit.id === 'string'
+							? parseInt(item.hit.id, 10)
+							: Number(item.hit.id),
+					quantity: item.quantity,
+					order: item.order,
+					dateCreate: item.dateCreate,
+				};
+
+				await this.pubSub.publish('offerRequestItemChanged', {
+					offerRequestItemChanged: {
+						...output,
+						action: 'updated',
+						offerRequestId: item.offerRequest.id,
+					},
+				});
+				this.logger.log(`Published item updated event for item ${itemId} from tool`);
+			}
+
+			return {
+				success: true,
+				itemId: item.id,
+				product: {
+					id: item.product.id,
+					oem: item.product.oem,
+					brand: item.product.brand?.code || '',
+					name: item.product.name,
+				},
+				quantity: item.quantity,
+				order: item.order,
 			};
 		} catch (error) {
 			return { success: false, error: error.message };

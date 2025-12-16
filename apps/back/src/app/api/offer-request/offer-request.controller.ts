@@ -113,8 +113,8 @@ export class OfferRequestController {
 			}
 		}
 
-		// Обработка через AI сервис
-		const response = await this.offerRequestAIService.processUserMessage({
+		// Сохраняем сообщение пользователя и отправляем pubsub (быстро)
+		const userMessageEntity = await this.offerRequestAIService.saveUserMessage({
 			offerRequestId: dto.offerRequestId,
 			accountId: account.id,
 			text: dto.text,
@@ -122,8 +122,25 @@ export class OfferRequestController {
 			imageFile,
 		});
 
-		this.logger.log(`Processed AI message for offer request ${dto.offerRequestId}`);
+		// Обработку GPT запускаем в фоне (fire-and-forget)
+		this.offerRequestAIService
+			.processAIResponse({
+				offerRequestId: dto.offerRequestId,
+				accountId: account.id,
+				userMessage: userMessageEntity.content,
+			})
+			.catch(error => {
+				this.logger.error(
+					`Error processing AI response for offer request ${dto.offerRequestId}:`,
+					error,
+				);
+			});
 
-		return { response };
+		this.logger.log(
+			`Saved user message for offer request ${dto.offerRequestId}, AI processing started in background`,
+		);
+
+		// Сразу возвращаем ответ клиенту
+		return { response: 'Message sent' };
 	}
 }

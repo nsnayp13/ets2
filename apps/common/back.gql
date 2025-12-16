@@ -1203,6 +1203,17 @@ input OfferRequestFilterInput {
   status: String
 }
 
+type OfferRequestItemChangedOutput {
+  action: String!
+  dateCreate: DateTime
+  hitId: BigInt
+  id: Int
+  offerRequestId: Int
+  order: Int
+  productId: BigInt
+  quantity: Int
+}
+
 type OfferRequestItemOutput {
   dateCreate: DateTime!
   hitId: BigInt!
@@ -1775,6 +1786,7 @@ enum StockType {
 }
 
 type Subscription {
+  offerRequestItemChanged(offerRequestId: Int!): OfferRequestItemChangedOutput!
   offerRequestMessageAdded(offerRequestId: Int!): OfferRequestMessageOutput!
 }
 

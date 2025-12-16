@@ -47,11 +47,11 @@ export class OfferRequestMessageRepository extends EntityRepository<OfferRequest
 	}
 
 	/**
-	 * Получить последние N сообщений для проценки
+	 * Получить последние N сообщений для проценки (для фронта)
 	 *
 	 * @param offerRequestId - ID проценки
 	 * @param limit - Количество сообщений (по умолчанию 100)
-	 * @returns Promise<OfferRequestMessageEntity[]> - Последние сообщения
+	 * @returns Promise<OfferRequestMessageEntity[]> - Сообщения в хронологическом порядке (от старых к новым)
 	 */
 	async getRecentMessages(
 		offerRequestId: number,
@@ -60,7 +60,27 @@ export class OfferRequestMessageRepository extends EntityRepository<OfferRequest
 		return this.find(
 			{ offerRequest: { id: offerRequestId } as any },
 			{
-				orderBy: { dateCreate: 'DESC' },
+				orderBy: { dateCreate: 'ASC' },
+				limit,
+			},
+		);
+	}
+
+	/**
+	 * Получить последние N сообщений для GPT (отсортированы по ID DESC, новые первыми)
+	 *
+	 * @param offerRequestId - ID проценки
+	 * @param limit - Количество сообщений (по умолчанию 10)
+	 * @returns Promise<OfferRequestMessageEntity[]> - Последние сообщения, отсортированные по ID DESC
+	 */
+	async getRecentMessagesForGPT(
+		offerRequestId: number,
+		limit = 10,
+	): Promise<OfferRequestMessageEntity[]> {
+		return this.find(
+			{ offerRequest: { id: offerRequestId } as any },
+			{
+				orderBy: { id: 'DESC' },
 				limit,
 			},
 		);

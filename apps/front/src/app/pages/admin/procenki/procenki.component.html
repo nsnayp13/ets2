@@ -1,367 +1,72 @@
 <div class="h-full w-full flex flex-col p-4">
 	<p-toast />
 	<p-splitter
-		[panelSizes]="[25, 75]"
+		[panelSizes]="[25, 25, 50]"
 		layout="horizontal"
 		[style]="{ height: '100%', border: 0, width: '100%' }"
 	>
-		<!-- Левая панель -->
+		<!-- Левая панель - Чат (25%) -->
 		<ng-template #panel>
-			<p-splitter
-				[panelSizes]="[60, 40]"
-				layout="vertical"
-				[style]="{ height: '100%', border: 0, width: '100%' }"
-			>
-			<!-- Верхняя панель - Товары -->
-			<ng-template #panel>
-				<div class="h-full w-full p-4">
-					<ets-product-list
-						*ngIf="currentOfferRequestId()"
-						[offerRequestId]="currentOfferRequestId()!"
-						[basketOffers]="basketOffers()"
-					/>
-				</div>
-			</ng-template>
-
-			<!-- СТАРЫЙ КОД - УДАЛИТЬ ПОЗЖЕ -->
-			<ng-template #panel_OLD>
-				<div class="h-full w-full flex flex-col gap-4 p-4 overflow-auto">
-					<!-- Блок выбора товаров - группа select'ов -->
-					<div class="flex flex-col gap-2">
-					<label class="text-sm font-semibold">Товары</label>
-					<div class="flex flex-col gap-2">
-						<div
-							*ngFor="let selectedProduct of selectedProducts(); let i = index; trackBy: trackByIndex"
-							class="flex gap-2 items-center"
-						>
-							<!-- Режим редактирования или пустой select: показываем select -->
-							<ng-container *ngIf="isProductInEditingMode(i) || selectedProduct === null">
-								<p-select
-									[options]="getProductsForSelect(i)"
-									[ngModel]="getEditingProductHitIdForSelect(i)"
-									(ngModelChange)="onProductSelectByHitId($event, i)"
-									(onFilter)="onSearch($event, i)"
-									optionLabel="name"
-									optionValue="_hitId"
-									[filter]="true"
-									filterBy="name,oem"
-									placeholder="Введите артикул" 
-									[loading]="isLoadingForSelect(i)"
-									[showClear]="true"
-									styleClass="flex-1"
-									[style]="{ flex: '1 1 auto' }"
-                                    appendTo="body"
-								>
-									<ng-template let-product pTemplate="item">
-										<div class="flex items-center gap-2 w-full justify-between">
-											<span class="text-blue-600 whitespace-nowrap">{{ product.oem || 'Без артикула' }}</span>
-											<span class="text-blue-600 whitespace-nowrap">{{ product.brand?.name || 'Без бренда' }}</span>
-											<span class="grow text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis">{{ product.name || '' }}</span>
-											<span *ngIf="getProductStockType(product)">
-												<lib-circle-status
-													class="relative right-0.5"
-													[stockType]="getProductStockType(product)"
-												></lib-circle-status>
-											</span>
-										</div>
-									</ng-template>
-									<ng-template pTemplate="empty">
-										<div class="p-2 text-sm text-gray-500">
-											{{ getSearchQueryForSelect(i).length >= 2 ? 'Товары не найдены' : 'Введите минимум 2 символа для поиска' }}
-										</div>
-									</ng-template>
-								</p-select>
-								<input
-									type="number"
-									[ngModel]="getQuantityForSelect(i)"
-									(ngModelChange)="onQuantityChange($event, i)"
-									min="1"
-									class="w-20 px-2 py-2 border rounded text-sm"
-									placeholder="Кол-во"
-								/>
-							</ng-container>
-
-							<!-- Режим просмотра: показываем строку с данными товара -->
-							<ng-container *ngIf="!isProductInEditingMode(i) && selectedProduct !== null">
-								<div class="flex-1 flex flex-col gap-1">
-									<!-- Основная строка товара -->
-									<div
-										class="flex items-center justify-between gap-2 px-3 py-2 border rounded cursor-pointer transition-all hover:shadow-sm"
-										[ngClass]="{
-											'border-primary-500 bg-primary-100 dark:bg-primary-900/30 shadow-md': isProductActive(i),
-											'border-surface-200 bg-surface-50 dark:bg-surface-800 hover:border-surface-300': !isProductActive(i)
-										}"
-										(click)="onProductRowClick(i)"
-									>
-										<div class="flex items-center gap-2 w-full justify-between flex-1 min-w-0">
-											<div class="flex items-center gap-2 flex-1 min-w-0">
-												<span class="text-blue-600 whitespace-nowrap">{{ selectedProduct.oem || 'Без артикула' }}</span>
-												<span class="text-blue-600 whitespace-nowrap">{{ selectedProduct.brand?.name || 'Без бренда' }}</span>
-												<span class="grow text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis">{{ selectedProduct.name || '' }}</span>
-												<span *ngIf="getProductStockType(selectedProduct)" class="flex-shrink-0">
-													<lib-circle-status
-														class="relative right-0.5"
-														[stockType]="getProductStockType(selectedProduct)"
-													></lib-circle-status>
-												</span>
-												<span class="text-sm text-gray-600 dark:text-gray-300 font-semibold whitespace-nowrap ml-2">
-													× {{ getQuantityForSelect(i) }}
-												</span>
-											</div>
-											<p-button
-												icon="pi pi-pencil"
-												[text]="true"
-												[rounded]="true"
-												severity="secondary"
-												size="small"
-												(onClick)="onEditProduct(i); $event.stopPropagation()"
-												[title]="'Редактировать'"
-												class="flex-shrink-0"
-											></p-button>
-										</div>
-									</div>
-
-									<!-- Товары из корзины для этого товара (по hitId) -->
-									<div
-										*ngIf="getBasketItemsForProduct(i).length > 0"
-										class="pl-4 mt-2"
-									>
-										<!-- Кнопка аккордиона -->
-										<button
-											type="button"
-											(click)="toggleBasketItemsAccordion(i)"
-											class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors mb-1"
-										>
-											<i
-												class="pi transition-transform duration-200"
-												[ngClass]="{
-													'pi-chevron-down': !isBasketItemsExpanded(i),
-													'pi-chevron-up': isBasketItemsExpanded(i)
-												}"
-											></i>
-											<span>Товары в корзине ({{ getBasketItemsForProduct(i).length }})</span>
-										</button>
-
-										<!-- Таблица с анимацией открытия/закрытия -->
-										<div
-											[@slideToggle]="isBasketItemsExpanded(i) ? 'true' : 'false'"
-											class="overflow-hidden"
-										>
-											<table class="w-full text-xs border-collapse bg-white dark:bg-gray-900 rounded border border-gray-200 dark:border-gray-700">
-												<thead>
-													<tr class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
-														<th class="px-2 py-1 text-left text-gray-700 dark:text-gray-300 font-semibold bg-white dark:bg-gray-900">Прайс-лист</th>
-														<th class="px-2 py-1 text-center text-gray-700 dark:text-gray-300 font-semibold bg-white dark:bg-gray-900">Кол-во</th>
-														<th class="px-2 py-1 text-right text-gray-700 dark:text-gray-300 font-semibold bg-white dark:bg-gray-900">Цена</th>
-														<th class="px-2 py-1 text-right text-gray-700 dark:text-gray-300 font-semibold bg-white dark:bg-gray-900">Сумма</th>
-													</tr>
-												</thead>
-												<tbody>
-													<tr
-														*ngFor="let basketOffer of getBasketItemsForProduct(i)"
-														class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800/50"
-													>
-														<td class="px-2 py-1 text-gray-600 dark:text-gray-400 bg-white dark:bg-gray-900">
-															{{ basketOffer.pricelist?.shortName || basketOffer.pricelist?.name || 'Без прайс-листа' }}
-														</td>
-														<td class="px-2 py-1 text-center text-gray-600 dark:text-gray-400 bg-white dark:bg-gray-900">
-															{{ basketOffer.basketItem?.quantity || 0 }}
-														</td>
-														<td class="px-2 py-1 text-right text-gray-700 dark:text-gray-300 font-semibold bg-white dark:bg-gray-900">
-															{{ (basketOffer.basketItem?.price || 0) | number: '1.2-2' }} ₽
-														</td>
-														<td class="px-2 py-1 text-right text-gray-700 dark:text-gray-300 font-semibold bg-white dark:bg-gray-900">
-															{{ (basketOffer.basketItem?.sum || 0) | number: '1.2-2' }} ₽
-														</td>
-													</tr>
-												</tbody>
-											</table>
-										</div>
-									</div>
-								</div>
-							</ng-container>
-						</div>
-					</div>
-				</div>
-
-				<!-- Блок суммы корзины -->
-					<div class="flex items-center justify-between px-3 py-2 border rounded bg-surface-50 dark:bg-surface-800">
-							<span class="text-sm font-semibold text-gray-700 dark:text-gray-300">Сумма корзины:</span>
-							<span class="text-sm font-bold text-primary-600 dark:text-primary-400">
-								<span *ngIf="loadingBasketSum()">
-									<i class="pi pi-spin pi-spinner text-xs"></i>
-								</span>
-								<span *ngIf="!loadingBasketSum()">
-									{{ basketSum() !== null ? (basketSum() | number: '1.2-2') + ' ₽' : '0.00 ₽' }}
-								</span>
-							</span>
-					</div>
-				</div>
-				</ng-template>
-
-				<!-- Нижняя панель - Чат -->
-				<ng-template #panel>
-					<div class="h-full w-full flex flex-col min-h-0 border-x border-surface">
-					<!-- Шапка чата (пустая) -->
-					<div class="flex items-center p-4 gap-7 border-b border-surface">
-						<!-- Пустая шапка -->
-					</div>
-
-					<!-- Область сообщений -->
-					<div class="flex-1 overflow-y-auto flex flex-col gap-8 py-8 px-6">
-						<!-- Сообщения -->
-						<div
-							*ngFor="let message of messages()"
-							class="flex items-start min-w-64 w-fit max-w-[60%]"
-							[ngClass]="{
-								'ml-auto mr-0 flex-row-reverse': message.isOwn
-							}"
-						>
-							<!-- Аватар и хвостик -->
-							<div
-								class="flex items-center gap-2 sticky top-0 transition-all"
-								[ngClass]="{
-									'flex-row-reverse': message.isOwn
-								}"
-							>
-								<p-avatar
-									styleClass="w-10 h-10 text-sm font-medium"
-									shape="circle"
-									[ngClass]="{
-										'bg-primary-100 text-primary-950': message.isOwn && !message.avatar
-									}"
-								>
-									<img
-										*ngIf="message.avatar"
-										[src]="message.avatar"
-										alt="Avatar"
-									/>
-									<span *ngIf="!message.avatar" class="p-avatar-label">
-										{{ message.avatarLabel || 'U' }}
-									</span>
-								</p-avatar>
-								<!-- Хвостик сообщения -->
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									width="7"
-									height="11"
-									viewBox="0 0 7 11"
-									fill="none"
-									[ngClass]="{
-										'fill-surface-100 dark:fill-surface-800': !message.isOwn,
-										'fill-primary rotate-180': message.isOwn
-									}"
-								>
-									<path
-										d="M1.79256 7.09551C0.516424 6.31565 0.516426 4.46224 1.79256 3.68238L7 0.500055L7 10.2778L1.79256 7.09551Z"
-									></path>
-								</svg>
-							</div>
-
-							<!-- Текст сообщения -->
-							<div
-								class="flex-1 px-2 py-1 rounded-lg"
-								[ngClass]="{
-									'bg-surface-100 dark:bg-surface-800': !message.isOwn,
-									'bg-primary': message.isOwn
-								}"
-							>
-								<!-- Аудио плеер (если есть) -->
-								<audio
-									*ngIf="message.audioUrl"
-									[src]="message.audioUrl"
-									controls
-									class="w-full mb-2 max-w-xs"
-								></audio>
-
-								<p
-									class="leading-6 mb-0"
-									[ngClass]="{
-										'text-color': !message.isOwn,
-										'text-primary-contrast': message.isOwn
-									}"
-								>
-									{{ message.text }}
-								</p>
-								<!-- Изображение в сообщении -->
-								<div *ngIf="message.image" class="mt-2 w-full rounded-lg mb-0.5 hover:opacity-75 transition-all">
-									<img
-										[alt]="'Message Image'"
-										class="w-full h-auto block cursor-pointer rounded-lg"
-										[src]="message.image"
-									/>
-								</div>
-							</div>
-						</div>
-
-						<!-- Пустое состояние -->
-						<div *ngIf="messages().length === 0" class="text-sm text-gray-500 text-center py-4">
-							Сообщений пока нет. Начните переписку!
-						</div>
-					</div>
-
-					<!-- Область ввода -->
-					<div class="p-4 border-t border-surface flex items-end justify-between gap-2">
-						<div class="flex items-end gap-1 flex-1">
-							<p-button icon="pi pi-face-smile" [text]="true"></p-button>
-							<ets-audio-recorder (audioRecorded)="onAudioRecorded($event)"></ets-audio-recorder>
-							<p-button icon="pi pi-paperclip" [text]="true" (onClick)="onFileSelectClick()"></p-button>
-							<input
-								type="file"
-								#fileInput
-								accept="image/*"
-								style="display: none"
-								(change)="onFileSelect($event)"
-							/>
-							<textarea
-								pInputTextarea
-								[(ngModel)]="messageText"
-								placeholder="Напишите сообщение..."
-								[rows]="1"
-								[autoResize]="true"
-								class="ml-1 flex-1 border-0 shadow-none max-h-32 min-h-9 bg-emphasis overflow-auto"
-								(keydown.enter)="onEnterKey($any($event))"
-							></textarea>
-						</div>
-						<p-button
-							icon="pi pi-send"
-							(onClick)="onSendMessage()"
-							[disabled]="!messageText.trim() && attachedFiles.length === 0"
-						></p-button>
-					</div>
-				</div>
-				</ng-template>
-			</p-splitter>
+			<ets-chat *ngIf="currentOfferRequestId()" [offerRequestId]="currentOfferRequestId()!" />
+			<div *ngIf="!currentOfferRequestId()" class="p-4 text-gray-500">Загрузка чата...</div>
 		</ng-template>
 
-		<!-- Правая панель - OfferList -->
+		<!-- Средняя панель - Товары (25%) -->
+		<ng-template #panel>
+			<div class="h-full w-full p-4">
+				<ets-product-list
+					*ngIf="currentOfferRequestId()"
+					[offerRequestId]="currentOfferRequestId()!"
+					[basketOffers]="basketOffers()"
+					(productSelected)="onProductSelected($event)"
+				/>
+			</div>
+		</ng-template>
+
+		<!-- Правая панель - OfferList (50%) -->
 		<ng-template #panel>
 			<div class="h-full w-full flex flex-col p-4">
 				<div class="text-sm font-semibold mb-4">Предложения (Offers)</div>
 				<div class="flex-1 overflow-auto">
 					<!-- Пустое состояние когда товар не выбран -->
-					<div *ngIf="activeProductIndex() === null && !loadingOffers()" class="text-gray-400 text-center py-8">
+					<div
+						*ngIf="activeProductData() === null && !loadingOffers()"
+						class="text-gray-400 text-center py-8"
+					>
 						<i class="pi pi-info-circle text-4xl mb-2"></i>
 						<p class="text-sm">Выберите товар для просмотра предложений</p>
 					</div>
 
 					<!-- Индикатор загрузки -->
-					<div *ngIf="loadingOffers()" class="flex flex-col items-center justify-center py-12">
+					<div
+						*ngIf="loadingOffers()"
+						class="flex flex-col items-center justify-center py-12"
+					>
 						<i class="pi pi-spin pi-spinner text-4xl text-primary mb-4"></i>
-						<p class="text-sm text-gray-600 dark:text-gray-400">Загрузка предложений...</p>
+						<p class="text-sm text-gray-600 dark:text-gray-400">
+							Загрузка предложений...
+						</p>
 					</div>
 
 					<!-- Компонент списка предложений -->
 					<ets-offers-list
-						*ngIf="activeProductIndex() !== null && !loadingOffers()"
+						*ngIf="
+							activeProductData() !== null &&
+							!loadingOffers() &&
+							activeHitId() &&
+							(offerRequestFacade.currentOfferRequest()?.basketId ||
+								offerRequestFacade.currentOfferRequest()?.basket?.id)
+						"
 						[offers]="offers()"
 						[enableReactiveSyncInput]="false"
-						[basketId]="PROCENKI_BASKET_ID"
-						[hitId]="activeHitId()"
+						[basketId]="
+							(offerRequestFacade.currentOfferRequest()?.basketId ||
+								offerRequestFacade.currentOfferRequest()?.basket?.id)!
+						"
+						[hitId]="activeHitId()!"
 					></ets-offers-list>
 				</div>
 			</div>
 		</ng-template>
 	</p-splitter>
 </div>
-

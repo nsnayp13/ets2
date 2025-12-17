@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { CallEntity, BitrixService } from '@ets/service';
+import { CallEntity, AccountEntity, BitrixService } from '@ets/service';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { isInternalPhoneNumber } from '@ets/config';
 import { BitrixPhoneUtils } from '../utils/bitrix-phone.utils';
@@ -353,6 +353,107 @@ export class BitrixDealHandlerService {
 					await job.log(`[ЗАПИСЬ] ✓ Запись загружена`);
 				}
 
+				await job.log(`[ЗАВЕРШЕНО] ✓ Успешно`);
+			} else {
+				await job.log(`[ОШИБКА] Не удалось создать сделку`);
+			}
+		} catch (error) {
+			await job.log(`[ОШИБКА] ${error.message}`);
+			throw error;
+		}
+	}
+
+	/**
+	 * Создает сделку в Битрикс24 из события Mango по Account
+	 */
+	@CreateRequestContext()
+	async createDealFromMangoAccount(job: Job): Promise<void> {
+		const { accountId } = job.data as { accountId: number };
+
+		try {
+			await job.log(`[НАЧАЛО] Обработка события Mango для Account`);
+			await job.log(`[ДАННЫЕ] accountId=${accountId}`);
+
+			// Загружаем AccountEntity
+			const accountEntity = await this.em
+				.getRepository(AccountEntity)
+				.findOne({ id: accountId });
+
+			if (!accountEntity) {
+				await job.log(`[ОШИБКА] Account не найден: id=${accountId}`);
+				return;
+			}
+
+			await job.log(
+				`[БД] Найден account: id=${accountEntity.id}, phone=${accountEntity.phone}`,
+			);
+
+			const phone = accountEntity.phone;
+			if (!phone) {
+				await job.log(`[ОШИБКА] У Account отсутствует телефон`);
+				return;
+			}
+
+			const formattedPhone = this.phoneUtils.formatPhoneNumber(phone);
+			if (!formattedPhone) {
+				await job.log(`[ОШИБКА] Невалидный формат телефона: ${phone}`);
+				return;
+			}
+
+			await job.log(`[ТЕЛЕФОН] Отформатирован: ${phone} → ${formattedPhone}`);
+
+			// Проверяем, что номер не внутренний
+			if (isInternalPhoneNumber(formattedPhone)) {
+				await job.log(`[ПРОПУСК] Номер ${formattedPhone} является внутренним`);
+				return;
+			}
+
+			const mangoData = (accountEntity.mango as Record<string, string>) || {};
+			await job.log(`[MANGO] Данные: ${JSON.stringify(mangoData, null, 2)}`);
+
+			// Проверяем связь с ContactPerson
+			const isInDatabase = await this.phoneUtils.isPhoneInDatabase(formattedPhone);
+			await job.log(`[БД] Номер связан с ContactPerson: ${isInDatabase ? 'ДА' : 'НЕТ'}`);
+
+			if (isInDatabase) {
+				await job.log(`[ПРОПУСК] Операции с Bitrix пропускаются`);
+				return;
+			}
+
+			// Находим/создаем контакт
+			const contactId = await this.findOrCreateContactLegacy(formattedPhone, 17, job);
+			if (!contactId) {
+				return;
+			}
+
+			// Применяем маппинг Mango → Bitrix
+			let mappedFields: Record<string, unknown> = {};
+			if (Object.keys(mangoData).length > 0) {
+				await job.log(`[МАППИНГ] Применение маппинга полей Mango → Bitrix...`);
+				mappedFields = this.mappingUtils.applyMangoToBitrixMapping(
+					mangoData,
+					this.phoneUtils.formatPhoneNumber.bind(this.phoneUtils),
+				);
+				await job.log(`[МАППИНГ] ✓ Замапплено полей: ${Object.keys(mappedFields).length}`);
+			}
+
+			// Формируем поля сделки
+			const dealFields: Record<string, unknown> = {
+				...mappedFields,
+				TITLE: `Звонок манго (Account) - ${formattedPhone}`,
+				CATEGORY_ID: 1,
+				STAGE_ID: 'NEW',
+				COMMENTS: `Звонок манго по Account\nAccount ID: ${accountEntity.id}\n\n${JSON.stringify(mangoData, null, 2)}`,
+				PHONE: [{ VALUE: formattedPhone, VALUE_TYPE: 'WORK' }],
+				CONTACT_ID: contactId,
+				ASSIGNED_BY_ID: 17,
+			};
+
+			await job.log(`[BITRIX] Создание сделки...`);
+			const result = await this.bitrixService.createDeal({ fields: dealFields });
+
+			if (result?.result) {
+				await job.log(`[BITRIX] ✓ Сделка создана: ID=${result.result}`);
 				await job.log(`[ЗАВЕРШЕНО] ✓ Успешно`);
 			} else {
 				await job.log(`[ОШИБКА] Не удалось создать сделку`);

@@ -5,7 +5,11 @@ import { MangoProcessor } from './mango.processor';
 import { ServiceModule } from '@ets/service';
 
 @Module({
-	imports: [ServiceModule, BullModule.registerQueue({ name: BULL_QUEUES.MANGO })],
+	imports: [
+		ServiceModule,
+		BullModule.registerQueue({ name: BULL_QUEUES.MANGO }),
+		BullModule.registerQueue({ name: BULL_QUEUES.BITRIX }),
+	],
 	providers: [MangoProcessor],
 	exports: [MangoProcessor],
 })

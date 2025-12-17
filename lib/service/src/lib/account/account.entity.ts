@@ -175,6 +175,9 @@ export class AccountEntity {
 
 	@Property({ default: false })
 	complexEnabled = false;
+
+	@Property({ columnType: 'jsonb', nullable: true })
+	mango?: Record<string, unknown>;
 	//
 	@Property({ fieldName: 'min_order_sum_id', nullable: true })
 	minOrderSum?: number;

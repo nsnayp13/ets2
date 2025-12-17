@@ -64,6 +64,9 @@ export class BitrixProcessor extends WorkerHost {
 				return result;
 			}
 
+			case BITRIX_JOBS.CREATE_DEAL_FROM_MANGO_ACCOUNT:
+				return await this.dealHandler.createDealFromMangoAccount(job);
+
 			default:
 				this.logger.warn(`Unknown job name: ${job.name}`);
 				return null;

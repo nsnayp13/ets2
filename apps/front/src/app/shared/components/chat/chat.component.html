@@ -12,7 +12,7 @@
 					[label]="message.avatarLabel || '?'"
 					[image]="message.avatar"
 					shape="circle"
-					[style]="{ 'background-color': message.isOwn ? '#3b82f6' : '#6b7280', color: '#fff' }"
+					[style]="{ 'background-color': '#6b7280', color: '#fff' }"
 				/>
 			</div>
 
@@ -24,8 +24,7 @@
 				<div
 					class="rounded-lg p-3"
 					[ngClass]="{
-						'bg-blue-100 dark:bg-blue-900 text-right': message.isOwn,
-						'bg-gray-100 dark:bg-gray-800': !message.isOwn,
+						'bg-gray-100 dark:bg-gray-800': true,
 						'opacity-60': message.isPending
 					}"
 				>

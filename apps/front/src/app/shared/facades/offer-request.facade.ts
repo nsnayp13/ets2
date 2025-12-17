@@ -1,7 +1,8 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Apollo } from 'apollo-angular';
-import { firstValueFrom, Subscription } from 'rxjs';
+import { firstValueFrom, Subscription, Subject } from 'rxjs';
+import { concatMap } from 'rxjs/operators';
 import { environment } from '@environments/environment';
 import { LoggerService } from '../../core/services/logger.service';
 import { FetchResult } from '@apollo/client/core';
@@ -90,6 +91,11 @@ export class OfferRequestFacade {
 	// Подписка на изменения товаров
 	private currentItemsSubscriptionOfferRequestId: number | null = null;
 	private currentItemsSubscription: Subscription | null = null;
+	// Очередь для последовательной обработки сообщений (исключает гонки)
+	private itemsChangeQueue = new Subject<{
+		changedItem: OfferRequestItemOutput & { action: string };
+	}>();
+	private itemsChangeQueueSubscription: Subscription | null = null;
 
 	/**
 	 * Загрузить проценку по ID
@@ -389,6 +395,19 @@ export class OfferRequestFacade {
 		// Запоминаем новый offerRequestId
 		this.currentItemsSubscriptionOfferRequestId = offerRequestId;
 
+		// Отписываемся от предыдущей очереди обработки
+		if (this.itemsChangeQueueSubscription) {
+			this.itemsChangeQueueSubscription.unsubscribe();
+			this.itemsChangeQueueSubscription = null;
+		}
+
+		// Настраиваем очередь для последовательной обработки сообщений
+		// concatMap гарантирует, что сообщения обрабатываются последовательно, без гонок
+		this.itemsChangeQueueSubscription = this.itemsChangeQueue
+			.pipe(concatMap(({ changedItem }) => this.processItemChange(changedItem)))
+			.subscribe();
+
+		// Подписываемся на GraphQL subscription и добавляем сообщения в очередь
 		this.currentItemsSubscription = this.apollo
 			.subscribe({
 				query: OFFER_REQUEST_ITEM_CHANGED,
@@ -401,37 +420,162 @@ export class OfferRequestFacade {
 					}>;
 					const changedItem = typedResult.data?.offerRequestItemChanged;
 					if (!changedItem) {
+						this.logger.warn(
+							'[OfferRequestFacade] Received subscription message without changedItem',
+							result,
+						);
 						return;
 					}
-					const action = changedItem.action;
 
-					// Обновляем локальное состояние в зависимости от действия
-					if (action === 'added') {
-						// Добавляем товар
-						this.items.update(items => {
-							// Проверяем, нет ли уже такого товара
-							const exists = items.some(item => item.id === changedItem.id);
-							if (exists) {
-								return items;
-							}
-							return [...items, changedItem];
-						});
-					} else if (action === 'updated') {
-						// Обновляем товар
-						this.items.update(items =>
-							items.map(item => (item.id === changedItem.id ? changedItem : item)),
-						);
-					} else if (action === 'removed') {
-						// Удаляем товар
-						this.items.update(items =>
-							items.filter(item => item.id !== changedItem.id),
-						);
-					}
+					// Получаем текущее состояние для логирования
+					const currentItemsBeforeQueue = this.items();
+					this.logger.info(
+						`[OfferRequestFacade] Received subscription message: action=${changedItem.action}, itemId=${changedItem.id} (type: ${typeof changedItem.id}), offerRequestId=${changedItem.offerRequestId}. Current items count: ${currentItemsBeforeQueue.length}, IDs: [${currentItemsBeforeQueue.map(i => i.id).join(', ')}]`,
+					);
+
+					// Добавляем сообщение в очередь для последовательной обработки
+					this.itemsChangeQueue.next({ changedItem });
 				},
 				error: (error: unknown) => {
 					this.logger.error('[OfferRequestFacade] Items subscription error:', error);
 				},
 			});
+	}
+
+	/**
+	 * Обработка изменения товара (последовательная обработка без гонок)
+	 * Используется через очередь для гарантии актуального состояния
+	 */
+	private processItemChange(
+		changedItem: OfferRequestItemOutput & { action: string },
+	): Promise<void> {
+		return new Promise<void>(resolve => {
+			const action = changedItem.action;
+
+			this.logger.info(
+				`[OfferRequestFacade] Processing item change: action=${action}, itemId=${changedItem.id} (type: ${typeof changedItem.id}), offerRequestId=${changedItem.offerRequestId}`,
+			);
+
+			// Получаем актуальное состояние на момент обработки
+			const currentItems = this.items();
+
+			this.logger.info(
+				`[OfferRequestFacade] Current items before processing: [${currentItems.map(i => `${i.id} (type: ${typeof i.id})`).join(', ')}]`,
+			);
+
+			// Обновляем локальное состояние в зависимости от действия
+			if (action === 'added') {
+				// Добавляем товар
+				// Сравниваем с учетом возможных различий типов (number vs string)
+				const exists = currentItems.some(
+					item => Number(item.id) === Number(changedItem.id),
+				);
+				if (exists) {
+					this.logger.warn(
+						`[OfferRequestFacade] Item ${changedItem.id} already exists, skipping add`,
+					);
+					resolve();
+					return;
+				}
+				this.items.set([...currentItems, changedItem]);
+				this.logger.info(
+					`[OfferRequestFacade] Added item ${changedItem.id}. Total items: ${currentItems.length + 1}`,
+				);
+			} else if (action === 'updated') {
+				// Обновляем товар
+				// Сравниваем с учетом возможных различий типов (number vs string)
+				const exists = currentItems.some(
+					item => Number(item.id) === Number(changedItem.id),
+				);
+				if (!exists) {
+					this.logger.warn(
+						`[OfferRequestFacade] Item ${changedItem.id} not found for update, skipping. Current items: [${currentItems.map(i => i.id).join(', ')}]`,
+					);
+					resolve();
+					return;
+				}
+				this.items.set(
+					currentItems.map(item =>
+						Number(item.id) === Number(changedItem.id) ? changedItem : item,
+					),
+				);
+				this.logger.info(`[OfferRequestFacade] Updated item ${changedItem.id}`);
+			} else if (action === 'removed') {
+				// Удаляем товар
+				// ВАЖНО: При удалении бэкенд отправляет только id, action и offerRequestId
+				// Поэтому changedItem.id - это единственное, что нам нужно для удаления
+				if (!changedItem.id && changedItem.id !== 0) {
+					this.logger.error(
+						`[OfferRequestFacade] Cannot remove item: id is missing in changedItem`,
+						changedItem,
+					);
+					resolve();
+					return;
+				}
+
+				// Сравниваем с учетом возможных различий типов (number vs string)
+				const itemToRemoveId = Number(changedItem.id);
+
+				// Детальное логирование для отладки проблемы с последним товаром
+				this.logger.info(
+					`[OfferRequestFacade] Attempting to remove item ${itemToRemoveId}. Current items count: ${currentItems.length}`,
+				);
+
+				if (currentItems.length === 1) {
+					this.logger.info(
+						`[OfferRequestFacade] Last item removal attempt. Current item ID: ${currentItems[0].id} (type: ${typeof currentItems[0].id}), Item to remove ID: ${itemToRemoveId} (type: ${typeof changedItem.id}), Match: ${Number(currentItems[0].id) === itemToRemoveId}`,
+					);
+				}
+
+				const exists = currentItems.some(item => {
+					const itemId = Number(item.id);
+					const match = itemId === itemToRemoveId;
+					if (!match && currentItems.length === 1) {
+						this.logger.warn(
+							`[OfferRequestFacade] ID mismatch: current item ID=${itemId}, remove ID=${itemToRemoveId}`,
+						);
+					}
+					return match;
+				});
+
+				if (!exists) {
+					this.logger.warn(
+						`[OfferRequestFacade] Item ${itemToRemoveId} (type: ${typeof changedItem.id}) not found for removal, skipping. Current items: [${currentItems.map(i => `${i.id} (type: ${typeof i.id})`).join(', ')}]`,
+					);
+					resolve();
+					return;
+				}
+
+				// Удаляем товар из списка
+				const filtered = currentItems.filter(item => Number(item.id) !== itemToRemoveId);
+
+				// ВАЖНО: Всегда устанавливаем новое состояние, даже если список пустой
+				this.items.set(filtered);
+
+				this.logger.info(
+					`[OfferRequestFacade] Removed item ${itemToRemoveId}. Before: ${currentItems.length}, After: ${filtered.length}`,
+				);
+
+				// Дополнительная проверка: если список стал пустым, логируем это
+				if (filtered.length === 0) {
+					this.logger.info(`[OfferRequestFacade] All items removed. List is now empty.`);
+				}
+
+				// Проверяем, что состояние действительно обновилось
+				const verifyItems = this.items();
+				if (verifyItems.length !== filtered.length) {
+					this.logger.error(
+						`[OfferRequestFacade] State update failed! Expected length: ${filtered.length}, Actual length: ${verifyItems.length}`,
+					);
+				}
+			} else {
+				this.logger.warn(
+					`[OfferRequestFacade] Unknown action: ${action} for item ${changedItem.id}`,
+				);
+			}
+
+			resolve();
+		});
 	}
 
 	/**
@@ -443,6 +587,13 @@ export class OfferRequestFacade {
 			this.currentItemsSubscription.unsubscribe();
 			this.currentItemsSubscription = null;
 		}
+
+		// Отписываемся от очереди обработки
+		if (this.itemsChangeQueueSubscription) {
+			this.itemsChangeQueueSubscription.unsubscribe();
+			this.itemsChangeQueueSubscription = null;
+		}
+
 		this.currentItemsSubscriptionOfferRequestId = null;
 
 		this.currentOfferRequest.set(null);

@@ -4,3 +4,21 @@
 	width: 100%;
 }
 
+/* Уменьшаем отступы в заголовке accordion */
+::ng-deep .p-accordionheader {
+	padding: 0.25rem 0.5rem !important;
+}
+
+::ng-deep .p-accordionheader .p-accordionheader-toggle-icon {
+	margin-right: 0.25rem !important;
+}
+
+::ng-deep .p-accordioncontent {
+	padding: 0 !important;
+}
+
+::ng-deep .p-accordioncontent-content {
+	padding: 0 !important;
+}
+
+

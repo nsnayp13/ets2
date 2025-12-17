@@ -371,12 +371,22 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 	 * Загрузка суммы корзины проценки
 	 */
 	loadBasketSum(): void {
+		// Получаем basketId из проценки
+		const currentOfferRequest = this.offerRequestFacade.currentOfferRequest();
+		const basketId = currentOfferRequest?.basketId || currentOfferRequest?.basket?.id;
+
+		// Если корзина еще не загружена, не делаем запрос
+		if (!basketId) {
+			this.logger.warn('[Procenki] loadBasketSum: basketId not found, skipping');
+			return;
+		}
+
 		this.loadingBasketSum.set(true);
 
 		this.apollo
 			.query<{ basket: BasketModel }>({
 				query: GET_BASKET,
-				variables: { id: PROCENKI_BASKET_ID },
+				variables: { id: basketId },
 				fetchPolicy: 'network-only',
 			})
 			.pipe(takeUntil(this.destroy$))

@@ -14,6 +14,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
+import { Accordion, AccordionPanel, AccordionHeader, AccordionContent } from 'primeng/accordion';
 import { MessageService } from 'primeng/api';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, takeUntil, map } from 'rxjs';
 import { ProductOutput, StockType } from '@common/back-gql/graphql';
@@ -58,7 +59,17 @@ export interface ProductSelectedEvent {
 @Component({
 	selector: 'ets-product-list',
 	standalone: true,
-	imports: [CommonModule, FormsModule, Select, ButtonModule, CircleStatusComponent],
+	imports: [
+		CommonModule,
+		FormsModule,
+		Select,
+		ButtonModule,
+		Accordion,
+		AccordionPanel,
+		AccordionHeader,
+		AccordionContent,
+		CircleStatusComponent,
+	],
 	templateUrl: './product-list.component.html',
 	styleUrl: './product-list.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -166,13 +177,12 @@ export class ProductListComponent implements OnInit, OnDestroy {
 
 	constructor() {
 		// При изменении items из backend синхронизируем с локальным состоянием
+		// ВАЖНО: Вызываем syncItemsToLocalState даже когда список пустой,
+		// чтобы корректно обрабатывать удаление последнего товара
 		effect(
 			() => {
 				const items = this.items();
-
-				if (items.length > 0) {
-					this.syncItemsToLocalState(items);
-				}
+				this.syncItemsToLocalState(items);
 			},
 			{ allowSignalWrites: true },
 		);
@@ -543,6 +553,7 @@ export class ProductListComponent implements OnInit, OnDestroy {
 
 	/**
 	 * Синхронизация items из backend с локальным состоянием
+	 * ВАЖНО: Обрабатывает как пустой список (когда все товары удалены), так и список с товарами
 	 */
 	private syncItemsToLocalState(items: OfferRequestItemOutput[]): void {
 		const sortedItems = [...items].sort((a, b) => a.order - b.order);
@@ -553,6 +564,7 @@ export class ProductListComponent implements OnInit, OnDestroy {
 		const itemIds = new Map<number, number>();
 		const editingMode = new Map<number, boolean>();
 
+		// Обрабатываем все товары из списка
 		for (let i = 0; i < sortedItems.length; i++) {
 			const item = sortedItems[i];
 
@@ -607,7 +619,8 @@ export class ProductListComponent implements OnInit, OnDestroy {
 			this.initSearchForSelect(i);
 		}
 
-		// Добавляем пустой select в конце
+		// ВСЕГДА добавляем пустой select в конце для добавления нового товара
+		// Даже если список пустой, должен быть хотя бы один пустой select
 		products.push(null);
 		quantities.set(products.length - 1, 1);
 		editingMode.set(products.length - 1, true);
@@ -621,6 +634,7 @@ export class ProductListComponent implements OnInit, OnDestroy {
 
 		this.logger.info('[ProductList] syncItemsToLocalState completed:', {
 			itemsCount: items.length,
+			productsCount: products.length,
 			hitIds: Array.from(hitIds.entries()),
 			itemIds: Array.from(itemIds.entries()),
 		});

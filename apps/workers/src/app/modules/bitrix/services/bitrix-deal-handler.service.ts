@@ -257,7 +257,7 @@ export class BitrixDealHandlerService {
 	}
 
 	/**
-	 * Создает сделку из запроса обратного звонка (callback ext 705)
+	 * Создает сделку из запроса обратного звонка (callback ext 755)
 	 */
 	@CreateRequestContext()
 	async createDealFromCallbackRequest(job: Job): Promise<void> {

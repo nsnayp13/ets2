@@ -62,25 +62,25 @@ export class CallProcessor extends WorkerHost {
 			const result = await this.callService.processAsteriskCall(payload);
 			this.logger.debug('=== CallProcessor: processAsteriskCall completed ===');
 
-			// Если звонок на ext 705 (заказ обратного звонка), отправляем в Bitrix
-			if (result && Number(result.ext) === 705 && result.phoneNumber) {
+			// Если звонок на ext 755 (заказ обратного звонка), отправляем в Bitrix
+			if (result && Number(result.ext) === 755 && result.phoneNumber) {
 				// Проверяем, что номер не внутренний (меньше 11 цифр)
 				if (isInternalPhoneNumber(result.phoneNumber)) {
 					this.logger.log(
-						`Call to ext 705 with internal phone number (${result.phoneNumber}), skipping Bitrix`,
+						`Call to ext 755 with internal phone number (${result.phoneNumber}), skipping Bitrix`,
 					);
 				} else if (!result.user) {
-					this.logger.log(`Call to ext 705 has no user assigned, skipping Bitrix`);
+					this.logger.log(`Call to ext 755 has no user assigned, skipping Bitrix`);
 				} else {
 					// Проверяем роль менеджер
 					const hasManagerRole = await this.checkUserHasManagerRole(result.user.id);
 					if (!hasManagerRole) {
 						this.logger.log(
-							`User ${result.user.id} does not have manager role, skipping Bitrix for ext 705 call`,
+							`User ${result.user.id} does not have manager role, skipping Bitrix for ext 755 call`,
 						);
 					} else {
 						this.logger.log(
-							`Call to ext 705 detected, sending to Bitrix: ${result.phoneNumber}`,
+							`Call to ext 755 detected, sending to Bitrix: ${result.phoneNumber}`,
 						);
 						await this.bitrixQueue.add(
 							BITRIX_JOBS.CREATE_DEAL_FROM_CALLBACK_REQUEST,

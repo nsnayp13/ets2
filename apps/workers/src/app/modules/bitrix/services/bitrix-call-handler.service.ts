@@ -657,7 +657,7 @@ export class BitrixCallHandlerService {
 			// 472 = "Звонок манго (Директ)" (number: 74952152355)
 			// 474 = "Звонок манго (Qwep)" (number: 74953748141)
 			// 464 = "Звонок манго" (если есть данные mango, но номер не один из трех)
-			// 468 = "Заказ обратного перезвонка" (Asterisk ext 705)
+			// 468 = "Заказ обратного перезвонка" (Asterisk ext 755)
 			// 462 = "Звонок внтуренний (ни с кем не связанный)" (по умолчанию)
 			let callTypeValue: number;
 			const mangoNumber = mangoData?.number ? String(mangoData.number) : undefined;
@@ -681,8 +681,8 @@ export class BitrixCallHandlerService {
 					callTypeValue = 464;
 					await job.log(`[ТИП ЗВОНКА] Определен как "Звонок манго" (464)`);
 				}
-			} else if (callEntity.providerId === 3 && callEntity.ext === 705) {
-				// Asterisk и ext 705 = обратный звонок
+			} else if (callEntity.providerId === 3 && callEntity.ext === 755) {
+				// Asterisk и ext 755 = обратный звонок
 				callTypeValue = 468;
 				await job.log(`[ТИП ЗВОНКА] Определен как "Заказ обратного перезвонка" (468)`);
 			} else {

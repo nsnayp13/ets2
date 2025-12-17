@@ -623,6 +623,42 @@
         ]
       }
     },
+    "/api/event/bitrix": {
+      "post": {
+        "operationId": "EventController_handleBitrixDealWebhook",
+        "parameters": [
+          {
+            "name": "x-bitrix-token",
+            "required": false,
+            "in": "header",
+            "description": "Токен авторизации вебхука",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Событие принято"
+          },
+          "401": {
+            "description": "Неверный токен"
+          }
+        },
+        "summary": "Webhook handler для событий изменения сделок от Bitrix24",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/worktime/addMinutes": {
       "get": {
         "description": "Добавляет указанное количество рабочих минут к дате с учетом рабочих дней, праздников и часовых поясов",

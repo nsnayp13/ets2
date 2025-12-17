@@ -19,6 +19,10 @@ export class Bitrix24Config {
 
 	// Токены теперь хранятся в базе данных, не нужны в env
 
+	/** Токен для валидации входящих вебхуков от Битрикс24 */
+	@IsString()
+	webhookToken: string = this.configService.get<string>('BITRIX24_WEBHOOK_TOKEN') ?? '';
+
 	constructor(private configService: ConfigService<any, true>) {
 		configValidationUtility.validateConfig(this);
 	}

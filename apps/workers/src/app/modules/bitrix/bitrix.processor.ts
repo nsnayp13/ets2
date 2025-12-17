@@ -67,6 +67,18 @@ export class BitrixProcessor extends WorkerHost {
 			case BITRIX_JOBS.CREATE_DEAL_FROM_MANGO_ACCOUNT:
 				return await this.dealHandler.createDealFromMangoAccount(job);
 
+			case BITRIX_JOBS.DEAL_WEBHOOK_EVENT:
+				// Пока просто логируем все что пришло от Битрикса
+				this.logger.log(
+					'Received Bitrix deal webhook event:',
+					JSON.stringify(job.data, null, 2),
+				);
+				return {
+					processed: true,
+					receivedAt: job.data.receivedAt,
+					payload: job.data.payload,
+				};
+
 			default:
 				this.logger.warn(`Unknown job name: ${job.name}`);
 				return null;

@@ -1,11 +1,22 @@
-import { Body, Controller, Post, HttpStatus, Res, Get, Query, Logger } from '@nestjs/common';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import {
+	Body,
+	Controller,
+	Post,
+	HttpStatus,
+	Res,
+	Get,
+	Query,
+	Logger,
+	Headers,
+	UnauthorizedException,
+} from '@nestjs/common';
+import { ApiOperation, ApiResponse, ApiHeader } from '@nestjs/swagger';
 import { EventDto } from './dto/event.dto';
 import { OneSKaEventDto } from './dto/one-s-document.dto';
 import { EventService } from '../../../event/event.service';
 import { EventSwagger } from './swagger/event.swagger';
 import { EventSubject } from '../../../event/event-subject.enum';
-import { BULL_QUEUES, CALL_JOBS } from '@ets/config';
+import { BULL_QUEUES, CALL_JOBS, BITRIX_JOBS, Bitrix24Config } from '@ets/config';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 
@@ -16,8 +27,10 @@ export class EventController {
 
 	constructor(
 		private readonly eventService: EventService,
+		private readonly bitrix24Config: Bitrix24Config,
 		@InjectQueue(BULL_QUEUES.CALLS) private callsQueue: Queue,
 		@InjectQueue(BULL_QUEUES.MANGO) private mangoQueue: Queue,
+		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
 	) {}
 
 	@EventSwagger.catch()
@@ -98,6 +111,54 @@ export class EventController {
 			return { success: true };
 		} catch (error) {
 			this.logger.error('Error handling WinterraAI webhook:', error);
+			return { success: false };
+		}
+	}
+
+	@Post('bitrix')
+	@ApiOperation({ summary: 'Webhook handler для событий изменения сделок от Bitrix24' })
+	@ApiResponse({ status: 200, description: 'Событие принято' })
+	@ApiResponse({ status: 401, description: 'Неверный токен' })
+	@ApiHeader({
+		name: 'x-bitrix-token',
+		description: 'Токен авторизации вебхука',
+		required: false,
+	})
+	async handleBitrixDealWebhook(
+		@Body() data: Record<string, unknown>,
+		@Headers('x-bitrix-token') token?: string,
+		@Query('token') queryToken?: string,
+	): Promise<{ success: boolean }> {
+		const webhookToken = this.bitrix24Config.webhookToken;
+		const receivedToken = token || queryToken;
+
+		// Проверяем токен если он настроен
+		if (webhookToken && receivedToken !== webhookToken) {
+			this.logger.warn('Invalid Bitrix webhook token received');
+			throw new UnauthorizedException('Invalid webhook token');
+		}
+
+		try {
+			this.logger.log('Received Bitrix deal webhook:', JSON.stringify(data, null, 2));
+
+			// Добавляем в очередь для обработки
+			await this.bitrixQueue.add(
+				BITRIX_JOBS.DEAL_WEBHOOK_EVENT,
+				{
+					receivedAt: new Date().toISOString(),
+					payload: data,
+				},
+				{
+					removeOnComplete: { count: 100 },
+					removeOnFail: { count: 50 },
+				},
+			);
+
+			this.logger.log('Bitrix deal webhook event sent to queue');
+
+			return { success: true };
+		} catch (error) {
+			this.logger.error('Error handling Bitrix deal webhook:', error);
 			return { success: false };
 		}
 	}

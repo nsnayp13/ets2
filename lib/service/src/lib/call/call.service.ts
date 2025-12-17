@@ -131,10 +131,10 @@ export class CallService {
 			await this.sendCallWebhook(call.id, call.linkRecord, call.phoneNumber, call.user?.id);
 		}
 
-		// Отправляем звонок на транскрибацию в WinterraAI (минимум 15 секунд, без максимума)
-		if (call.linkRecord && call.phoneNumber && this.shouldSendToWinterraAI(call.duration)) {
-			await this.sendCallToWinterraAI(call);
-		}
+		// ОТКЛЮЧЕНО: Отправка звонков в WinterraAI временно отключена
+		// if (call.linkRecord && call.phoneNumber && this.shouldSendToWinterraAI(call.duration)) {
+		// 	await this.sendCallToWinterraAI(call);
+		// }
 
 		console.log('=== CallService: processMegafonCall COMPLETED ===');
 		this.logger.log('=== CallService: processMegafonCall COMPLETED ===');
@@ -321,10 +321,10 @@ export class CallService {
 			await this.sendCallWebhook(call.id, call.linkRecord, call.phoneNumber, call.user?.id);
 		}
 
-		// Отправляем звонок на транскрибацию в WinterraAI (минимум 15 секунд, без максимума)
-		if (call.linkRecord && call.phoneNumber && this.shouldSendToWinterraAI(call.duration)) {
-			await this.sendCallToWinterraAI(call);
-		}
+		// ОТКЛЮЧЕНО: Отправка звонков в WinterraAI временно отключена
+		// if (call.linkRecord && call.phoneNumber && this.shouldSendToWinterraAI(call.duration)) {
+		// 	await this.sendCallToWinterraAI(call);
+		// }
 
 		console.log('=== CallService: processAsteriskCall COMPLETED ===');
 		this.logger.log('=== CallService: processAsteriskCall COMPLETED ===');

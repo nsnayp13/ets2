@@ -17,6 +17,7 @@ import {
 	CallService,
 	ContactPhoneEntity,
 	AccountEntity,
+	RoleEntity,
 } from '@ets/service';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
@@ -68,28 +69,38 @@ export class CallProcessor extends WorkerHost {
 					this.logger.log(
 						`Call to ext 705 with internal phone number (${result.phoneNumber}), skipping Bitrix`,
 					);
+				} else if (!result.user) {
+					this.logger.log(`Call to ext 705 has no user assigned, skipping Bitrix`);
 				} else {
-					this.logger.log(
-						`Call to ext 705 detected, sending to Bitrix: ${result.phoneNumber}`,
-					);
-					await this.bitrixQueue.add(
-						BITRIX_JOBS.CREATE_DEAL_FROM_CALLBACK_REQUEST,
-						{
-							phone: result.phoneNumber,
-							callId: result.id,
-							ext: result.ext,
-							incoming: result.incoming,
-							duration: result.duration,
-							dateCreate: result.dateCreate?.toISOString(),
-							payload: payload,
-						},
-						{
-							removeOnComplete: { count: 100 },
-							removeOnFail: { count: 50 },
-							attempts: 3,
-							backoff: { type: 'exponential', delay: 5000 },
-						},
-					);
+					// Проверяем роль менеджер
+					const hasManagerRole = await this.checkUserHasManagerRole(result.user.id);
+					if (!hasManagerRole) {
+						this.logger.log(
+							`User ${result.user.id} does not have manager role, skipping Bitrix for ext 705 call`,
+						);
+					} else {
+						this.logger.log(
+							`Call to ext 705 detected, sending to Bitrix: ${result.phoneNumber}`,
+						);
+						await this.bitrixQueue.add(
+							BITRIX_JOBS.CREATE_DEAL_FROM_CALLBACK_REQUEST,
+							{
+								phone: result.phoneNumber,
+								callId: result.id,
+								ext: result.ext,
+								incoming: result.incoming,
+								duration: result.duration,
+								dateCreate: result.dateCreate?.toISOString(),
+								payload: payload,
+							},
+							{
+								removeOnComplete: { count: 100 },
+								removeOnFail: { count: 50 },
+								attempts: 3,
+								backoff: { type: 'exponential', delay: 5000 },
+							},
+						);
+					}
 				}
 			}
 
@@ -147,6 +158,20 @@ export class CallProcessor extends WorkerHost {
 	 */
 	private async checkAndCreateDealForUnknownPhone(result: CallEntity): Promise<void> {
 		if (!result || !result.phoneNumber) {
+			return;
+		}
+
+		// Проверка 0: У пользователя звонка должна быть роль "менеджер"
+		if (!result.user) {
+			this.logger.log(`Call ${result.id} has no user assigned, skipping deal creation`);
+			return;
+		}
+
+		const hasManagerRole = await this.checkUserHasManagerRole(result.user.id);
+		if (!hasManagerRole) {
+			this.logger.log(
+				`User ${result.user.id} does not have manager role, skipping deal creation for call ${result.id}`,
+			);
 			return;
 		}
 
@@ -240,5 +265,24 @@ export class CallProcessor extends WorkerHost {
 				error,
 			);
 		}
+	}
+
+	/**
+	 * Проверяет, есть ли у пользователя роль "менеджер"
+	 * Роли проверяются в модуле с id=5
+	 */
+	private async checkUserHasManagerRole(userId: number): Promise<boolean> {
+		const MANAGER_ROLE_VARIANTS = ['manager', 'менеджер'];
+
+		const roles = await this.em.getRepository(RoleEntity).find({
+			module: { id: 5 },
+			users: userId,
+		});
+
+		return roles.some(role => {
+			const name = (role.name ?? '').trim().toLowerCase();
+			const title = (role.title ?? '').trim().toLowerCase();
+			return MANAGER_ROLE_VARIANTS.some(v => name === v || title === v);
+		});
 	}
 }

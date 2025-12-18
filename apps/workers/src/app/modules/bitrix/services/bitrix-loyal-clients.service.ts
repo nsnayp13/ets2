@@ -9,13 +9,19 @@ import {
 	RealizationSummaryFilterType,
 } from '@ets/service';
 import { GroupBy } from '@ets/types/ts';
-import { BitrixDealCategory } from '@ets/config';
+import {
+	BitrixDealCategory,
+	BITRIX_DEAL_CLIENT_TYPE_UF_FIELD,
+	getBitrixClientTypeValueFromTypeServiceIds,
+} from '@ets/config';
 
 interface SaleSummary {
 	clientId?: number;
 	month?: string; // Строка в формате "YYYY-MM-DD" из date_trunc('month', ...)
 	sum?: number;
 }
+
+type BitrixDealFields = Record<string, string | number>;
 
 /**
  * Маппинг стадий для воронки "Постоянные клиенты" (C12)
@@ -199,7 +205,11 @@ export class BitrixLoyalClientsService {
 
 		// Загружаем связи
 		if (clients.length > 0) {
-			await this.em.populate(clients, ['company', 'responsible']);
+			await this.em.populate(clients, [
+				'company',
+				'responsible',
+				'clientTypeServices.typeService',
+			]);
 		}
 
 		return clients;
@@ -454,6 +464,29 @@ export class BitrixLoyalClientsService {
 	}
 
 	/**
+	 * Определяет значение UF_CRM_1766044137527 (тип клиента) для Bitrix.
+	 * Возвращает число (ID значения справочника Bitrix) или null, если не надо отправлять.
+	 */
+	private getBitrixClientTypeValue(client: ClientEntity): number | null {
+		// Клиент может быть без инициализированной коллекции, но в этом сервисе мы populate'им заранее.
+		const services = client.clientTypeServices?.isInitialized()
+			? client.clientTypeServices.getItems()
+			: [];
+
+		if (services.length === 0) return null;
+
+		const ids = new Set<number>();
+		for (const s of services) {
+			const typeId = s.typeService?.id;
+			if (typeof typeId === 'number') {
+				ids.add(typeId);
+			}
+		}
+
+		return getBitrixClientTypeValueFromTypeServiceIds(ids);
+	}
+
+	/**
 	 * Обновляет сделки батчингом
 	 * @returns Количество реально обновленных и сохраненных записей
 	 */
@@ -473,11 +506,17 @@ export class BitrixLoyalClientsService {
 
 		const dealsToUpdate = clients.map(({ dealId, stage, client, sales }) => {
 			const additionalFields = this.calculateAdditionalFields(client, sales);
+			const clientTypeValue = this.getBitrixClientTypeValue(client);
 			return {
 				id: dealId,
 				fields: {
 					STAGE_ID: stage,
 					...additionalFields,
+					...(clientTypeValue != null
+						? ({
+								[BITRIX_DEAL_CLIENT_TYPE_UF_FIELD]: clientTypeValue,
+							} as BitrixDealFields)
+						: {}),
 				},
 			};
 		});
@@ -525,14 +564,19 @@ export class BitrixLoyalClientsService {
 
 		// Загружаем связи для всех клиентов сразу
 		const allClients = clients.map(c => c.client);
-		await this.em.populate(allClients, ['company', 'responsible', 'department']);
+		await this.em.populate(allClients, [
+			'company',
+			'responsible',
+			'department',
+			'clientTypeServices.typeService',
+		]);
 
 		// Формируем массив для batch
 		// Все клиенты уже отфильтрованы по bitrix_id IS NOT NULL в getEligibleClients()
 		const validClients: Array<{
 			client: ClientEntity;
 			stage: string;
-			dealFields: any;
+			dealFields: BitrixDealFields;
 		}> = [];
 
 		for (const { client, stage, sales } of clients) {
@@ -550,6 +594,7 @@ export class BitrixLoyalClientsService {
 			}
 
 			const additionalFields = this.calculateAdditionalFields(client, sales);
+			const clientTypeValue = this.getBitrixClientTypeValue(client);
 
 			validClients.push({
 				client,
@@ -560,6 +605,11 @@ export class BitrixLoyalClientsService {
 					STAGE_ID: stage,
 					ASSIGNED_BY_ID: responsibleBitrixId,
 					...additionalFields,
+					...(clientTypeValue != null
+						? ({
+								[BITRIX_DEAL_CLIENT_TYPE_UF_FIELD]: clientTypeValue,
+							} as BitrixDealFields)
+						: {}),
 				},
 			});
 		}

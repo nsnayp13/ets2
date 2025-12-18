@@ -17,8 +17,6 @@ export class Bitrix24Config {
 	@IsString()
 	clientSecret: string = this.configService.get<string>('BITRIX24_CLIENT_SECRET') ?? '';
 
-	// Токены теперь хранятся в базе данных, не нужны в env
-
 	/** Токен для валидации входящих вебхуков от Битрикс24 */
 	@IsString()
 	webhookToken: string = this.configService.get<string>('BITRIX24_WEBHOOK_TOKEN') ?? '';

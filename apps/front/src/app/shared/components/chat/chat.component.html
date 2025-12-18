@@ -1,75 +1,101 @@
 <div class="h-full flex flex-col">
 	<!-- История сообщений -->
-	<div #messagesContainer class="flex-1 overflow-y-auto p-4 space-y-3">
-		<div
-			*ngFor="let message of messages(); trackBy: trackByMessageId"
-			class="flex gap-3"
-			[class.flex-row-reverse]="message.isOwn"
-		>
-			<!-- Аватар -->
-			<div class="flex-shrink-0">
-				<p-avatar
-					[label]="message.avatarLabel || '?'"
-					[image]="message.avatar"
-					shape="circle"
-					[style]="{ 'background-color': '#6b7280', color: '#fff' }"
-				/>
-			</div>
-
-			<!-- Сообщение -->
+	<p-scrollpanel
+		#messagesContainer
+		class="h-fill"
+	>
+		<div class="p-4 space-y-3">
+			<!-- Debug: показываем количество статусных сообщений -->
+			<!-- <div class="text-xs text-gray-500 mb-2">
+				Status messages: {{ messages().filter(m => m.isStatus).length }}
+			</div> -->
+			
 			<div
-				class="flex-1 max-w-[70%]"
-				[class.items-end]="message.isOwn"
+				*ngFor="let message of messages(); trackBy: trackByMessageId"
+				class="flex gap-3"
+				[class.flex-row-reverse]="message.isOwn"
 			>
-				<div
-					class="rounded-lg p-3"
-					[ngClass]="{
-						'bg-gray-100 dark:bg-gray-800': true,
-						'opacity-60': message.isPending
-					}"
-				>
-					<!-- Изображение (если есть) -->
-					<img
-						*ngIf="message.image"
-						[src]="message.image"
-						class="max-w-full rounded mb-2"
-						alt="Attachment"
+				<!-- Аватар -->
+				<div class="flex-shrink-0">
+					<p-avatar
+						[label]="message.avatarLabel || '?'"
+						[image]="message.avatar"
+						shape="circle"
+						[style]="{ 'background-color': '#6b7280', color: '#fff' }"
 					/>
+				</div>
 
-					<!-- Аудио плеер (если есть) -->
-					<audio
-						*ngIf="message.audioUrl"
-						[src]="message.audioUrl"
-						controls
-						class="w-full mb-2 max-w-xs"
-					></audio>
+				<!-- Сообщение -->
+				<div
+					class="flex-1 max-w-[70%]"
+					[class.items-end]="message.isOwn"
+				>
+					<div
+						class="rounded-lg p-3"
+						[ngClass]="{
+							'bg-gray-100': !message.isStatus,
+							'bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800': message.isStatus,
+							'opacity-60': message.isPending && !message.isStatus,
+							'animate-pulse': message.isStatus
+						}"
+						[attr.data-is-status]="message.isStatus"
+						[attr.data-status-type]="message.statusType"
+					>
+						<!-- Изображение (если есть) -->
+						<img
+							*ngIf="message.image"
+							[src]="message.image"
+							class="max-w-full rounded mb-2"
+							alt="Attachment"
+						/>
 
-					<!-- Текст -->
-					<p class="text-sm whitespace-pre-wrap break-words">{{ message.text }}</p>
+						<!-- Аудио плеер (если есть) -->
+						<audio
+							*ngIf="message.audioUrl"
+							[src]="message.audioUrl"
+							controls
+							class="w-full mb-2 max-w-xs"
+						></audio>
 
-					<!-- Время и статус -->
-					<div class="flex items-center gap-1 text-xs opacity-70 mt-1">
-						<span>{{ message.timestamp | date: 'HH:mm' }}</span>
-						<i *ngIf="message.isPending" class="pi pi-clock text-xs"></i>
+						<!-- Текст -->
+						<p 
+							class="text-sm whitespace-pre-wrap break-words"
+							[ngClass]="{
+								'text-blue-600 dark:text-blue-400': message.isStatus,
+								'italic': message.isStatus
+							}"
+						>
+							{{ message.text }}
+							<span *ngIf="message.isStatus" class="inline-block animate-bounce ml-1">...</span>
+						</p>
+
+						<!-- Время и статус -->
+						<div 
+							class="flex items-center gap-1 text-xs opacity-70 mt-1"
+							*ngIf="!message.isStatus"
+						>
+							<span>{{ message.timestamp | relativeTime }}</span>
+							<i *ngIf="message.isPending" class="pi pi-clock text-xs"></i>
+						</div>
 					</div>
 				</div>
 			</div>
-		</div>
 
-		<!-- Заглушка, если нет сообщений -->
-		<div *ngIf="messages().length === 0" class="text-center text-gray-500 dark:text-gray-400 py-8">
-			<p class="text-sm">Начните диалог с AI-ассистентом</p>
-			<p class="text-xs mt-2">Опишите, какие товары нужно добавить, или отправьте фото/аудио</p>
+			<!-- Заглушка, если нет сообщений -->
+			<div *ngIf="messages().length === 0" class="text-center text-gray-500 dark:text-gray-400 py-8">
+				<p class="text-sm">Начните диалог с AI-ассистентом</p>
+				<p class="text-xs mt-2">Опишите, какие товары нужно добавить, или отправьте фото/аудио</p>
+			</div>
 		</div>
-	</div>
+	</p-scrollpanel>
 
 	<!-- Форма ввода -->
-	<div class="border-t border-gray-200 dark:border-gray-700 p-4">
+	<div class="h-self p-4 flex flex-row w-full justify-between">
 		<!-- Прикрепленные файлы -->
 		<div *ngIf="attachedFiles().length > 0" class="mb-2 flex flex-wrap gap-2">
 			<div
 				*ngFor="let file of attachedFiles()"
-				class="flex items-center gap-2 px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded-full text-sm"
+				class="flex items-center gap-2 px-3 py-1 bg-gray-100 rounded-full text-sm"
 			>
 				<i class="pi pi-file text-gray-600 dark:text-gray-400"></i>
 				<span class="text-gray-700 dark:text-gray-300">{{ file.name }}</span>
@@ -84,7 +110,7 @@
 		</div>
 
 		<!-- Поле ввода -->
-		<div class="flex gap-2 items-end">
+		<div class="flex gap-2 items-end w-full justify-between">
 			<!-- Textarea -->
 			<textarea
 				pTextarea

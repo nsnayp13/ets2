@@ -50,12 +50,12 @@ export class OfferRequestMessageRepository extends EntityRepository<OfferRequest
 	 * Получить последние N сообщений для проценки (для фронта)
 	 *
 	 * @param offerRequestId - ID проценки
-	 * @param limit - Количество сообщений (по умолчанию 100)
+	 * @param limit - Количество сообщений (по умолчанию 1000)
 	 * @returns Promise<OfferRequestMessageEntity[]> - Сообщения в хронологическом порядке (от старых к новым)
 	 */
 	async getRecentMessages(
 		offerRequestId: number,
-		limit = 100,
+		limit = 1000,
 	): Promise<OfferRequestMessageEntity[]> {
 		return this.find(
 			{ offerRequest: { id: offerRequestId } as any },

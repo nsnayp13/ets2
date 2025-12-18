@@ -291,11 +291,25 @@ export class OfferRequestService {
 	 * Получение сообщений проценки (для фронта - хронологический порядок)
 	 *
 	 * @param offerRequestId - ID проценки
-	 * @param limit - Ограничение количества (по умолчанию 100)
+	 * @param limit - Ограничение количества (по умолчанию 1000)
 	 * @returns Promise<OfferRequestMessageEntity[]> - Список сообщений в хронологическом порядке
 	 */
-	async getMessages(offerRequestId: number, limit = 100): Promise<OfferRequestMessageEntity[]> {
-		return this.offerRequestMessageRepo.getRecentMessages(offerRequestId, limit);
+	async getMessages(offerRequestId: number, limit = 1000): Promise<OfferRequestMessageEntity[]> {
+		this.logger.log(
+			`[OfferRequestService] Getting messages for offer request ${offerRequestId}, limit: ${limit}`,
+		);
+		const messages = await this.offerRequestMessageRepo.getRecentMessages(
+			offerRequestId,
+			limit,
+		);
+		this.logger.log(
+			`[OfferRequestService] Found ${messages.length} messages for offer request ${offerRequestId}`,
+		);
+		// Популируем offerRequest для доступа к id через Reference
+		if (messages.length > 0) {
+			await this.em.populate(messages, ['offerRequest']);
+		}
+		return messages;
 	}
 
 	/**

@@ -1,7 +1,7 @@
 <div class="h-full w-full flex flex-col gap-2 overflow-auto">
 	<!-- Блок выбора товаров - группа select'ов -->
 	<div class="flex flex-col gap-1">
-		<label class="text-xs font-semibold">Товары</label>
+
 		<div class="flex flex-col gap-1">
 			<div
 				*ngFor="let selectedProduct of selectedProducts(); let i = index; trackBy: trackByIndex"
@@ -62,10 +62,17 @@
 						<p-accordion [multiple]="true" styleClass="w-full">
 							<p-accordion-panel [value]="i">
 								<p-accordion-header>
-									<div
-										class="flex items-center gap-1 w-full justify-between flex-1 min-w-0 pr-1"
+
+									<div class="flex flex-row gap-1 w-full justify-between">
+										<div
+										class="flex flex-col gap-1 w-full flex-1 min-w-0 px-2 py-1"
+										[class.border-l-4]="true"
+										[class.border-green-600]="getProductQuantityStatus(i) === 'exact'"
+										[class.border-yellow-600]="getProductQuantityStatus(i) === 'sufficient'"
+										[class.border-red-600]="getProductQuantityStatus(i) === 'insufficient'"
 										(click)="onProductRowClick(i); $event.stopPropagation()"
 									>
+										<!-- Первая строка: артикул, бренд, наименование, статус, количество, кнопка редактирования -->
 										<div class="flex items-center gap-1 flex-1 min-w-0">
 											<span class="text-xs text-blue-600 whitespace-nowrap">{{ selectedProduct.oem || 'Без артикула' }}</span>
 											<span class="text-xs text-blue-600 whitespace-nowrap">{{ selectedProduct.brand?.name || 'Без бренда' }}</span>
@@ -76,16 +83,19 @@
 													[stockType]="getProductStockType(selectedProduct)"
 												></lib-circle-status>
 											</span>
-											<span class="text-xs text-gray-600 dark:text-gray-300 font-semibold whitespace-nowrap ml-1">
-												× {{ getQuantityForSelect(i) }}
-											</span>
-											<span
-												*ngIf="getBasketItemsForProduct(i).length > 0"
-												class="text-[10px] text-gray-500 dark:text-gray-400 ml-1"
-											>
-												Товары в корзине ({{ getBasketItemsForProduct(i).length }})
-											</span>
+											
 										</div>
+										<!-- Вторая строка: описание статуса количества -->
+										<div class="text-[10px] text-gray-500 dark:text-gray-400">
+											{{ getProductQuantityStatusText(i) }}
+										</div>
+									</div>
+									</div>
+									<div>
+
+										<span class="text-xs text-gray-600 dark:text-gray-300 font-semibold whitespace-nowrap">
+											× {{ getQuantityForSelect(i) }}
+										</span>
 										<p-button
 											icon="pi pi-pencil"
 											[text]="true"
@@ -97,6 +107,7 @@
 											class="flex-shrink-0"
 										></p-button>
 									</div>
+									
 								</p-accordion-header>
 								<p-accordion-content>
 									<!-- Таблица с товарами из корзины -->

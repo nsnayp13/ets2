@@ -539,6 +539,78 @@ export class ProductListComponent implements OnInit, OnDestroy {
 		});
 	}
 
+	/**
+	 * Проверяет статус товара в корзине
+	 * @param index - Индекс товара в списке
+	 * @returns 'exact' - количество точно совпадает, 'sufficient' - достаточно, но не совпадает, 'insufficient' - недостаточно или нет товаров
+	 */
+	getProductQuantityStatus(index: number): 'exact' | 'sufficient' | 'insufficient' {
+		const basketItems = this.getBasketItemsForProduct(index);
+		if (basketItems.length === 0) {
+			return 'insufficient';
+		}
+
+		// Суммируем количество всех товаров в корзине для данного hitId
+		const totalQuantityInBasket = basketItems.reduce((sum, offer) => {
+			const quantity = offer.basketItem?.quantity || offer.basketItem?.qty || 0;
+			return sum + quantity;
+		}, 0);
+
+		// Получаем запрашиваемое количество
+		const requestedQuantity = this.getQuantityForSelect(index);
+
+		// Проверяем статус
+		if (totalQuantityInBasket === requestedQuantity) {
+			return 'exact';
+		} else if (totalQuantityInBasket >= requestedQuantity) {
+			return 'sufficient';
+		} else {
+			return 'insufficient';
+		}
+	}
+
+	/**
+	 * Получает описание статуса количества товаров в корзине
+	 * @param index - Индекс товара в списке
+	 * @returns Текстовое описание статуса
+	 */
+	getProductQuantityStatusText(index: number): string {
+		const status = this.getProductQuantityStatus(index);
+		const basketItems = this.getBasketItemsForProduct(index);
+
+		if (status === 'insufficient' && basketItems.length === 0) {
+			return 'Нет товаров в корзине';
+		}
+
+		// Суммируем количество всех товаров в корзине
+		const totalQuantityInBasket = basketItems.reduce((sum, offer) => {
+			const quantity = offer.basketItem?.quantity || offer.basketItem?.qty || 0;
+			return sum + quantity;
+		}, 0);
+
+		// Получаем запрашиваемое количество
+		const requestedQuantity = this.getQuantityForSelect(index);
+
+		if (status === 'exact') {
+			return 'Количество совпадает';
+		} else if (status === 'sufficient') {
+			return `Больше товаров в корзине (${totalQuantityInBasket} > ${requestedQuantity})`;
+		} else {
+			return `Меньше товаров в корзине (${totalQuantityInBasket} < ${requestedQuantity})`;
+		}
+	}
+
+	/**
+	 * Проверяет, достаточно ли товаров в корзине для данного товара
+	 * @param index - Индекс товара в списке
+	 * @returns true - если есть товары в корзине И сумма количеств >= запрашиваемому количеству, иначе false
+	 * @deprecated Используйте getProductQuantityStatus вместо этого метода
+	 */
+	isProductQuantitySatisfied(index: number): boolean {
+		const status = this.getProductQuantityStatus(index);
+		return status === 'exact' || status === 'sufficient';
+	}
+
 	isBasketItemsExpanded(index: number): boolean {
 		return this.basketItemsExpanded().get(index) || false;
 	}

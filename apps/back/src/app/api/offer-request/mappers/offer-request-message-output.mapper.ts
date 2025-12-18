@@ -12,7 +12,8 @@ export class OfferRequestMessageOutputMapper {
 		const output = new OfferRequestMessageOutput();
 
 		output.id = entity.id;
-		output.offerRequestId = entity.offerRequest.id; // MikroORM Reference
+		// MikroORM Reference: entity.offerRequest.id работает БЕЗ populate - FK хранится в Reference
+		output.offerRequestId = entity.offerRequest.id;
 		output.role = entity.role;
 		output.content = entity.content;
 		output.attachmentType = entity.attachmentType;

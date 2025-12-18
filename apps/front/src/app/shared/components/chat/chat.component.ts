@@ -18,11 +18,14 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { TextareaModule } from 'primeng/textarea';
 import { AvatarModule } from 'primeng/avatar';
+import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { MessageService } from 'primeng/api';
 import { OfferRequestFacade } from '../../facades/offer-request.facade';
 import { AudioRecorderComponent } from '../audio-recorder/audio-recorder.component';
+import { RelativeTimePipe } from '../../pipes/relative-time.pipe';
+import { ScrollPanel } from 'primeng/scrollpanel';
 import { Apollo } from 'apollo-angular';
-import { OFFER_REQUEST_MESSAGE_ADDED } from '../../../pages/admin/procenki/graphql/offer-request.subscriptions';
+import { OFFER_REQUEST_EVENT } from '../../../pages/admin/procenki/graphql/offer-request.subscriptions';
 import { Subject, takeUntil, Subscription } from 'rxjs';
 import { PLATFORM_ID } from '@angular/core';
 import { LoggerService } from '../../../core/services/logger.service';
@@ -33,7 +36,7 @@ import { FetchResult } from '@apollo/client/core';
  * Сообщение чата для отображения
  */
 export interface ChatMessage {
-	id: number;
+	id: number | string; // Может быть числом для обычных сообщений или строкой для статусных
 	text: string;
 	isOwn: boolean;
 	avatar?: string;
@@ -43,6 +46,8 @@ export interface ChatMessage {
 	timestamp: Date;
 	isPending?: boolean; // Оптимистичное сообщение (еще не подтверждено сервером)
 	_correlationTimestamp?: number; // Для matching optimistic с реальным сообщением
+	isStatus?: boolean; // Статусное сообщение (typing/processing и т.д.)
+	statusType?: 'typing' | 'analyzing' | 'processing' | 'searching' | 'thinking'; // Тип статуса
 }
 
 /**
@@ -65,7 +70,9 @@ export interface ChatMessage {
 		ButtonModule,
 		TextareaModule,
 		AvatarModule,
+		ScrollPanelModule,
 		AudioRecorderComponent,
+		RelativeTimePipe,
 	],
 	templateUrl: './chat.component.html',
 	styleUrl: './chat.component.css',
@@ -93,7 +100,7 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked, After
 	/**
 	 * ID последнего сообщения для отслеживания изменений
 	 */
-	private lastMessageId: number | null = null;
+	private lastMessageId: number | string | null = null;
 
 	constructor() {
 		// Автоскролл вниз при изменении сообщений
@@ -162,7 +169,7 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked, After
 	// ============================================
 
 	@ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
-	@ViewChild('messagesContainer') messagesContainer!: ElementRef<HTMLDivElement>;
+	@ViewChild('messagesContainer') messagesContainer!: ScrollPanel;
 
 	// ============================================
 	// LIFECYCLE
@@ -225,12 +232,15 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked, After
 	 * Прокрутить чат вниз
 	 */
 	private scrollToBottom(): void {
-		if (!this.messagesContainer?.nativeElement) {
+		if (!this.messagesContainer) {
 			return;
 		}
 
-		const container = this.messagesContainer.nativeElement;
-		container.scrollTop = container.scrollHeight;
+		// Используем API ScrollPanel для прокрутки
+		const scrollContainer = this.messagesContainer.contentViewChild?.nativeElement;
+		if (scrollContainer) {
+			scrollContainer.scrollTop = scrollContainer.scrollHeight;
+		}
 	}
 
 	ngOnDestroy(): void {
@@ -262,6 +272,14 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked, After
 
 			// Получаем сообщения из facade
 			const facadeMessages = this.offerRequestFacade.messages();
+			this.logger.info(
+				`[Chat] Loaded ${facadeMessages.length} messages from facade for offer request ${offerRequestId}`,
+			);
+			if (facadeMessages.length > 0) {
+				this.logger.info(
+					`[Chat] Messages: ${JSON.stringify(facadeMessages.map(m => ({ id: m.id, role: m.role, content: m.content.substring(0, 50) })))}`,
+				);
+			}
 			this.syncMessagesWithFacade(facadeMessages);
 		} catch (error) {
 			this.logger.error('[Chat] Error loading initial messages:', error);
@@ -330,68 +348,168 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked, After
 
 		this.currentSubscription = this.apollo
 			.subscribe({
-				query: OFFER_REQUEST_MESSAGE_ADDED,
+				query: OFFER_REQUEST_EVENT,
 				variables: { offerRequestId },
 			})
 			.pipe(takeUntil(this.destroy$))
 			.subscribe({
 				next: (result: FetchResult<unknown>) => {
-					this.logger.info('[Chat] Subscription received message:', result);
+					this.logger.info('[Chat] Subscription received event:', result);
 					const typedResult = result as FetchResult<{
-						offerRequestMessageAdded: OfferRequestMessageOutput;
+						offerRequestEvent: {
+							type: 'message' | 'item' | 'status';
+							offerRequestId: number;
+							message?: OfferRequestMessageOutput;
+							item?: unknown;
+							status?: {
+								offerRequestId: number;
+								status:
+									| 'typing'
+									| 'analyzing'
+									| 'processing'
+									| 'searching'
+									| 'thinking';
+								message?: string;
+								action: 'show' | 'hide';
+							};
+						};
 					}>;
-					const newMessage = typedResult.data?.offerRequestMessageAdded;
-					if (!newMessage) {
+					const event = typedResult.data?.offerRequestEvent;
+					if (!event) {
 						return;
 					}
 
-					// Преобразуем в ChatMessage
-					const chatMessage: ChatMessage = {
-						id: newMessage.id,
-						text: newMessage.content,
-						isOwn: newMessage.role === 'user',
-						avatarLabel: newMessage.role === 'user' ? 'Я' : 'AI',
-						image:
-							newMessage.attachmentType === 'image'
-								? newMessage.attachmentUrl
-								: undefined,
-						audioUrl:
-							newMessage.attachmentType === 'audio'
-								? newMessage.attachmentUrl
-								: undefined,
-						timestamp: new Date(newMessage.dateCreate),
-						isPending: false,
-					};
+					// Обработка статусных сообщений
+					if (event.type === 'status' && event.status) {
+						const status = event.status;
+						this.logger.info('[Chat] Received status event:', {
+							type: status.status,
+							action: status.action,
+							message: status.message,
+						});
 
-					// Добавляем в локальный список, заменяя optimistic если есть
-					this.messages.update(messages => {
-						// Если это сообщение пользователя, ищем optimistic для замены
-						if (chatMessage.isOwn) {
-							// Ищем optimistic сообщение пользователя (самое последнее pending)
-							let optimisticIndex = -1;
-							for (let i = messages.length - 1; i >= 0; i--) {
-								if (messages[i].isPending && messages[i].isOwn) {
-									optimisticIndex = i;
-									break;
+						this.messages.update(messages => {
+							const beforeCount = messages.length;
+							// Удаляем все существующие статусные сообщения
+							const filteredMessages = messages.filter(msg => !msg.isStatus);
+							const afterFilterCount = filteredMessages.length;
+
+							this.logger.info('[Chat] Status update:', {
+								beforeCount,
+								afterFilterCount,
+								action: status.action,
+							});
+
+							// Если action === 'show', добавляем новое статусное сообщение
+							if (status.action === 'show') {
+								const statusMessage: ChatMessage = {
+									id: `status-${status.status}-${Date.now()}`, // Уникальный ID для статуса
+									text: status.message || this.getStatusText(status.status),
+									isOwn: false,
+									avatarLabel: 'AI',
+									timestamp: new Date(),
+									isStatus: true,
+									statusType: status.status,
+								};
+								const newMessages = [...filteredMessages, statusMessage];
+								this.logger.info('[Chat] Adding status message:', {
+									statusMessage,
+									totalMessages: newMessages.length,
+									statusMessages: newMessages.filter(m => m.isStatus).length,
+								});
+								// Принудительно запускаем change detection
+								setTimeout(() => this.cdr.detectChanges(), 0);
+								return newMessages;
+							}
+
+							// Если action === 'hide', просто возвращаем отфильтрованные сообщения
+							this.logger.info(
+								'[Chat] Hiding status messages, remaining:',
+								filteredMessages.length,
+							);
+							setTimeout(() => this.cdr.detectChanges(), 0);
+							return filteredMessages;
+						});
+						return;
+					}
+
+					// Обработка обычных сообщений
+					if (event.type === 'message' && event.message) {
+						const newMessage = event.message;
+
+						// Преобразуем в ChatMessage
+						const chatMessage: ChatMessage = {
+							id: newMessage.id,
+							text: newMessage.content,
+							isOwn: newMessage.role === 'user',
+							avatarLabel: newMessage.role === 'user' ? 'Я' : 'AI',
+							image:
+								newMessage.attachmentType === 'image'
+									? newMessage.attachmentUrl
+									: undefined,
+							audioUrl:
+								newMessage.attachmentType === 'audio'
+									? newMessage.attachmentUrl
+									: undefined,
+							timestamp: new Date(newMessage.dateCreate),
+							isPending: false,
+						};
+
+						// Добавляем в локальный список, заменяя optimistic если есть
+						this.messages.update(messages => {
+							// Удаляем все статусные сообщения при получении финального ответа от AI
+							let filteredMessages = messages;
+							if (!chatMessage.isOwn) {
+								filteredMessages = messages.filter(msg => !msg.isStatus);
+							}
+
+							// Если это сообщение пользователя, ищем optimistic для замены
+							if (chatMessage.isOwn) {
+								// Ищем optimistic сообщение пользователя (самое последнее pending)
+								let optimisticIndex = -1;
+								for (let i = filteredMessages.length - 1; i >= 0; i--) {
+									if (
+										filteredMessages[i].isPending &&
+										filteredMessages[i].isOwn
+									) {
+										optimisticIndex = i;
+										break;
+									}
+								}
+
+								if (optimisticIndex !== -1) {
+									// Заменяем optimistic на реальное
+									const newMessages = [...filteredMessages];
+									newMessages[optimisticIndex] = chatMessage;
+									return newMessages;
 								}
 							}
 
-							if (optimisticIndex !== -1) {
-								// Заменяем optimistic на реальное
-								const newMessages = [...messages];
-								newMessages[optimisticIndex] = chatMessage;
-								return newMessages;
-							}
-						}
-
-						// Если не нашли для замены или это ответ от AI - просто добавляем
-						return [...messages, chatMessage];
-					});
+							// Если не нашли для замены или это ответ от AI - просто добавляем
+							return [...filteredMessages, chatMessage];
+						});
+					}
 				},
 				error: (error: unknown) => {
 					this.logger.error('[Chat] Subscription error:', error);
 				},
 			});
+	}
+
+	/**
+	 * Получить текст статуса по типу
+	 */
+	private getStatusText(
+		statusType: 'typing' | 'analyzing' | 'processing' | 'searching' | 'thinking',
+	): string {
+		const statusTexts: Record<string, string> = {
+			typing: 'Печатаю...',
+			analyzing: 'Анализирую запрос...',
+			processing: 'Обрабатываю...',
+			searching: 'Ищу товары...',
+			thinking: 'Думаю...',
+		};
+		return statusTexts[statusType] || 'Обрабатываю...';
 	}
 
 	// ============================================
@@ -513,7 +631,7 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked, After
 	/**
 	 * Track by для сообщений
 	 */
-	trackByMessageId(index: number, message: ChatMessage): number {
+	trackByMessageId(index: number, message: ChatMessage): number | string {
 		return message.id;
 	}
 }

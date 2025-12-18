@@ -21,7 +21,7 @@ import {
 	UPDATE_OFFER_REQUEST_ITEM,
 	REMOVE_OFFER_REQUEST_ITEM,
 } from '../../pages/admin/procenki/graphql/offer-request.mutations';
-import { OFFER_REQUEST_ITEM_CHANGED } from '../../pages/admin/procenki/graphql/offer-request.subscriptions';
+import { OFFER_REQUEST_EVENT } from '../../pages/admin/procenki/graphql/offer-request.subscriptions';
 
 export interface OfferRequestOutput {
 	id: number;
@@ -114,6 +114,14 @@ export class OfferRequestFacade {
 			);
 
 			const offerRequest = result.data.offerRequest;
+			this.logger.info(
+				`[OfferRequestFacade] Loaded offer request ${offerRequest.id}, items: ${offerRequest.items?.length || 0}, messages: ${offerRequest.messages?.length || 0}`,
+			);
+			if (offerRequest.messages && offerRequest.messages.length > 0) {
+				this.logger.info(
+					`[OfferRequestFacade] Messages: ${JSON.stringify(offerRequest.messages.map(m => ({ id: m.id, role: m.role, content: m.content.substring(0, 50) })))}`,
+				);
+			}
 			this.currentOfferRequest.set(offerRequest);
 			this.items.set(offerRequest.items || []);
 			this.messages.set(offerRequest.messages || []);
@@ -410,27 +418,44 @@ export class OfferRequestFacade {
 		// Подписываемся на GraphQL subscription и добавляем сообщения в очередь
 		this.currentItemsSubscription = this.apollo
 			.subscribe({
-				query: OFFER_REQUEST_ITEM_CHANGED,
+				query: OFFER_REQUEST_EVENT,
 				variables: { offerRequestId },
 			})
 			.subscribe({
 				next: (result: FetchResult<unknown>) => {
 					const typedResult = result as FetchResult<{
-						offerRequestItemChanged: OfferRequestItemOutput & { action: string };
+						offerRequestEvent: {
+							type: 'message' | 'item' | 'status';
+							offerRequestId: number;
+							message?: unknown;
+							item?: OfferRequestItemOutput & { action: string };
+							status?: unknown;
+						};
 					}>;
-					const changedItem = typedResult.data?.offerRequestItemChanged;
-					if (!changedItem) {
+					const event = typedResult.data?.offerRequestEvent;
+
+					// Логируем все события для отладки
+					this.logger.info(
+						`[OfferRequestFacade] Received subscription event: type=${event?.type}, hasItem=${!!event?.item}, hasMessage=${!!event?.message}, hasStatus=${!!event?.status}`,
+					);
+
+					if (!event || event.type !== 'item' || !event.item) {
+						if (event?.type === 'status') {
+							// Игнорируем статусные события - они обрабатываются в ChatComponent
+							return;
+						}
 						this.logger.warn(
-							'[OfferRequestFacade] Received subscription message without changedItem',
-							result,
+							`[OfferRequestFacade] Ignoring event: type=${event?.type}, hasItem=${!!event?.item}`,
 						);
 						return;
 					}
 
+					const changedItem = event.item;
+
 					// Получаем текущее состояние для логирования
 					const currentItemsBeforeQueue = this.items();
 					this.logger.info(
-						`[OfferRequestFacade] Received subscription message: action=${changedItem.action}, itemId=${changedItem.id} (type: ${typeof changedItem.id}), offerRequestId=${changedItem.offerRequestId}. Current items count: ${currentItemsBeforeQueue.length}, IDs: [${currentItemsBeforeQueue.map(i => i.id).join(', ')}]`,
+						`[OfferRequestFacade] Received item subscription: action=${changedItem.action}, itemId=${changedItem.id} (type: ${typeof changedItem.id}), offerRequestId=${changedItem.offerRequestId}. Current items count: ${currentItemsBeforeQueue.length}, IDs: [${currentItemsBeforeQueue.map(i => i.id).join(', ')}]`,
 					);
 
 					// Добавляем сообщение в очередь для последовательной обработки

@@ -40,6 +40,12 @@ export class OfferRequestItemEntity {
 	@Property({ nullable: false, default: 0 })
 	order!: number;
 
-	@Property({ length: 6, defaultRaw: 'now()', fieldName: 'date_create' })
+	@Property({
+		type: 'timestamptz',
+		nullable: false,
+		columnType: 'timestamptz(6)',
+		defaultRaw: 'now()',
+		fieldName: 'date_create',
+	})
 	dateCreate!: Date;
 }

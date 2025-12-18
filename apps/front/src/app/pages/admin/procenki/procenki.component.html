@@ -7,27 +7,53 @@
 	>
 		<!-- Левая панель - Чат (25%) -->
 		<ng-template #panel>
-			<ets-chat *ngIf="currentOfferRequestId()" [offerRequestId]="currentOfferRequestId()!" />
-			<div *ngIf="!currentOfferRequestId()" class="p-4 text-gray-500">Загрузка чата...</div>
+			<div class="h-full w-full flex flex-col">
+				<div class="h-self text-sm font-semibold mb-4 px-4 pt-4">Чат</div>
+				<div class="h-fill flex-1">
+					<ets-chat *ngIf="currentOfferRequestId()" [offerRequestId]="currentOfferRequestId()!" />
+					<div *ngIf="!currentOfferRequestId()" class="p-4 text-gray-500">Загрузка чата...</div>
+				</div>
+			</div>
 		</ng-template>
 
 		<!-- Средняя панель - Товары (25%) -->
 		<ng-template #panel>
-			<div class="h-full w-full p-4">
-				<ets-product-list
-					*ngIf="currentOfferRequestId()"
-					[offerRequestId]="currentOfferRequestId()!"
-					[basketOffers]="basketOffers()"
-					(productSelected)="onProductSelected($event)"
-				/>
+			<div class="h-full w-full flex flex-col">
+				<div class="h-self text-sm font-semibold mb-4 px-4 pt-4">Товары</div>
+				<div class="h-fill flex-1 p-4 pt-0">
+					<ets-product-list
+						*ngIf="currentOfferRequestId()"
+						[offerRequestId]="currentOfferRequestId()!"
+						[basketOffers]="basketOffers()"
+						(productSelected)="onProductSelected($event)"
+					/>
+				</div>
+				<!-- Сумма корзины -->
+				<div class="h-self  px-4 py-3">
+					<div class="flex justify-between items-center">
+						<span class="text-sm font-semibold ">Итого:</span>
+						<span class="text-sm font-bold ">
+							<span *ngIf="loadingBasketSum()" class="text-gray-500">
+								<i class="pi pi-spin pi-spinner text-xs mr-1"></i>
+								Загрузка...
+							</span>
+							<span *ngIf="!loadingBasketSum() && basketSum() !== null">
+								{{ basketSum()! | number: '1.2-2' }} ₽
+							</span>
+							<span *ngIf="!loadingBasketSum() && basketSum() === null" class="text-gray-500">
+								0.00 ₽
+							</span>
+						</span>
+					</div>
+				</div>
 			</div>
 		</ng-template>
 
 		<!-- Правая панель - OfferList (50%) -->
 		<ng-template #panel>
-			<div class="h-full w-full flex flex-col p-4">
-				<div class="text-sm font-semibold mb-4">Предложения (Offers)</div>
-				<div class="flex-1 overflow-auto">
+			<div class="h-full w-full flex flex-col">
+				<div class="text-sm font-semibold mb-4 px-4 pt-4">Предложения (Offers)</div>
+				<div class="flex-1 overflow-auto px-4 pb-4">
 					<!-- Пустое состояние когда товар не выбран -->
 					<div
 						*ngIf="activeProductData() === null && !loadingOffers()"

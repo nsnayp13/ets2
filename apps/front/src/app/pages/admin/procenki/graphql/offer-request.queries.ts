@@ -20,7 +20,7 @@ export const GET_OFFER_REQUEST = gql`
 			items {
 				...OfferRequestItemFragment
 			}
-			messages(limit: 100) {
+			messages(limit: 1000) {
 				...OfferRequestMessageFragment
 			}
 		}

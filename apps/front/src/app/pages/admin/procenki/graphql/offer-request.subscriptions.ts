@@ -34,3 +34,40 @@ export const OFFER_REQUEST_ITEM_CHANGED = gql`
 		}
 	}
 `;
+
+/**
+ * Объединенная подписка на события проценки (сообщения, товары и статусы)
+ */
+export const OFFER_REQUEST_EVENT = gql`
+	subscription OfferRequestEvent($offerRequestId: Int!) {
+		offerRequestEvent(offerRequestId: $offerRequestId) {
+			type
+			offerRequestId
+			message {
+				id
+				offerRequestId
+				role
+				content
+				attachmentType
+				attachmentUrl
+				dateCreate
+			}
+			item {
+				id
+				offerRequestId
+				productId
+				hitId
+				quantity
+				order
+				dateCreate
+				action
+			}
+			status {
+				offerRequestId
+				status
+				message
+				action
+			}
+		}
+	}
+`;

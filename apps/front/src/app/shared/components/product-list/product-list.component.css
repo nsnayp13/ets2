@@ -4,9 +4,10 @@
 	width: 100%;
 }
 
-/* Уменьшаем отступы в заголовке accordion */
+/* Убираем отступы в заголовке accordion */
 ::ng-deep .p-accordionheader {
-	padding: 0.25rem 0.5rem !important;
+	padding: 0 !important;
+	border-radius: 0 !important;
 }
 
 ::ng-deep .p-accordionheader .p-accordionheader-toggle-icon {

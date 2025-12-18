@@ -35,6 +35,7 @@ import { OfferRequestOutputMapper } from './mappers/offer-request-output.mapper'
 import { OfferRequestItemOutputMapper } from './mappers/offer-request-item-output.mapper';
 import { OfferRequestMessageOutputMapper } from './mappers/offer-request-message-output.mapper';
 import { OfferRequestItemChangedOutput } from './model/offer-request-item-changed.output';
+import { OfferRequestEventOutput } from './model/offer-request-event.output';
 import { BasketModel } from '../basket/model/basket.model';
 import { ProductOutput } from '../products/model/product.output';
 import { ProductOutputMapper } from '../products/mappers/product-output.mapper';
@@ -196,13 +197,26 @@ export class OfferRequestResolver {
 
 		// Публикуем событие для подписчиков
 		if (this.pubSub) {
+			const itemChangedPayload = {
+				...output,
+				action: 'added' as const,
+				offerRequestId: input.offerRequestId,
+			};
+
+			// Публикуем в старую подписку для обратной совместимости
 			await this.pubSub.publish('offerRequestItemChanged', {
-				offerRequestItemChanged: {
-					...output,
-					action: 'added',
+				offerRequestItemChanged: itemChangedPayload,
+			});
+
+			// Публикуем в объединенную подписку
+			await this.pubSub.publish('offerRequestEvent', {
+				offerRequestEvent: {
+					type: 'item',
 					offerRequestId: input.offerRequestId,
+					item: itemChangedPayload,
 				},
 			});
+
 			this.logger.log(`Published item added event for item ${entity.id}`);
 		}
 
@@ -231,13 +245,26 @@ export class OfferRequestResolver {
 
 		// Публикуем событие для подписчиков
 		if (this.pubSub) {
+			const itemChangedPayload = {
+				...output,
+				action: 'updated' as const,
+				offerRequestId: entity.offerRequest.id,
+			};
+
+			// Публикуем в старую подписку для обратной совместимости
 			await this.pubSub.publish('offerRequestItemChanged', {
-				offerRequestItemChanged: {
-					...output,
-					action: 'updated',
+				offerRequestItemChanged: itemChangedPayload,
+			});
+
+			// Публикуем в объединенную подписку
+			await this.pubSub.publish('offerRequestEvent', {
+				offerRequestEvent: {
+					type: 'item',
 					offerRequestId: entity.offerRequest.id,
+					item: itemChangedPayload,
 				},
 			});
+
 			this.logger.log(`Published item updated event for item ${id}`);
 		}
 
@@ -262,13 +289,26 @@ export class OfferRequestResolver {
 
 		// Публикуем событие для подписчиков
 		if (success && item && this.pubSub) {
+			const itemChangedPayload = {
+				id,
+				action: 'removed' as const,
+				offerRequestId: item.offerRequest.id,
+			};
+
+			// Публикуем в старую подписку для обратной совместимости
 			await this.pubSub.publish('offerRequestItemChanged', {
-				offerRequestItemChanged: {
-					id,
-					action: 'removed',
+				offerRequestItemChanged: itemChangedPayload,
+			});
+
+			// Публикуем в объединенную подписку
+			await this.pubSub.publish('offerRequestEvent', {
+				offerRequestEvent: {
+					type: 'item',
 					offerRequestId: item.offerRequest.id,
+					item: itemChangedPayload,
 				},
 			});
+
 			this.logger.log(`Published item removed event for item ${id}`);
 		}
 
@@ -363,10 +403,20 @@ export class OfferRequestResolver {
 	@ResolveField(() => [OfferRequestMessageOutput])
 	async messages(
 		@Parent() parent: OfferRequestOutput,
-		@Args('limit', { type: () => Int, nullable: true, defaultValue: 100 }) limit: number,
+		@Args('limit', { type: () => Int, nullable: true, defaultValue: 1000 }) limit: number,
 	): Promise<OfferRequestMessageOutput[]> {
+		this.logger.log(
+			`[OfferRequestResolver] Loading messages for offer request ${parent.id}, limit: ${limit}`,
+		);
 		const messages = await this.offerRequestService.getMessages(parent.id, limit);
-		return OfferRequestMessageOutputMapper.mapMany(messages);
+		this.logger.log(
+			`[OfferRequestResolver] Loaded ${messages.length} messages for offer request ${parent.id}`,
+		);
+		const mapped = OfferRequestMessageOutputMapper.mapMany(messages);
+		this.logger.log(
+			`[OfferRequestResolver] Mapped ${mapped.length} messages for offer request ${parent.id}`,
+		);
+		return mapped;
 	}
 
 	// ============================================
@@ -421,6 +471,31 @@ export class OfferRequestResolver {
 
 		// Используем asyncIterableIterator из PubSub (для graphql-subscriptions 3.0.0+)
 		return (this.pubSub as any).asyncIterableIterator('offerRequestItemChanged');
+	}
+
+	/**
+	 * Объединенная подписка на события проценки (сообщения и товары)
+	 */
+	@Subscription(() => OfferRequestEventOutput, {
+		filter: (payload, variables) => {
+			// Фильтруем только по ID проценки, без авторизации
+			const eventOfferRequestId = payload.offerRequestEvent.offerRequestId;
+			const requestedOfferRequestId = variables.offerRequestId;
+
+			return eventOfferRequestId === requestedOfferRequestId;
+		},
+		resolve: payload => payload.offerRequestEvent,
+	})
+	offerRequestEvent(
+		@Args('offerRequestId', { type: () => Int }) offerRequestId: number,
+	): AsyncIterator<any> {
+		// Без авторизации - просто подписка по offerRequestId
+		this.logger.log(
+			`[OfferRequestResolver] Unified subscription created for offer request ${offerRequestId} (no auth)`,
+		);
+
+		// Используем asyncIterableIterator из PubSub (для graphql-subscriptions 3.0.0+)
+		return (this.pubSub as any).asyncIterableIterator('offerRequestEvent');
 	}
 }
 

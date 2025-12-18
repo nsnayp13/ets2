@@ -1196,6 +1196,14 @@ type OfferOutput {
   weight: String
 }
 
+type OfferRequestEventOutput {
+  item: OfferRequestItemChangedOutput
+  message: OfferRequestMessageOutput
+  offerRequestId: Int!
+  status: OfferRequestStatusOutput
+  type: String!
+}
+
 input OfferRequestFilterInput {
   accountId: Int
   basketId: Int
@@ -1243,10 +1251,17 @@ type OfferRequestOutput {
   dateModified: DateTime!
   id: Int!
   items: [OfferRequestItemOutput!]!
-  messages(limit: Int = 100): [OfferRequestMessageOutput!]!
+  messages(limit: Int = 1000): [OfferRequestMessageOutput!]!
   status: String!
   title: String
   userId: Int!
+}
+
+type OfferRequestStatusOutput {
+  action: String!
+  message: String
+  offerRequestId: Int!
+  status: String!
 }
 
 type Order {
@@ -1786,6 +1801,7 @@ enum StockType {
 }
 
 type Subscription {
+  offerRequestEvent(offerRequestId: Int!): OfferRequestEventOutput!
   offerRequestItemChanged(offerRequestId: Int!): OfferRequestItemChangedOutput!
   offerRequestMessageAdded(offerRequestId: Int!): OfferRequestMessageOutput!
 }

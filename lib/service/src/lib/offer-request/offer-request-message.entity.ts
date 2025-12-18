@@ -36,6 +36,12 @@ export class OfferRequestMessageEntity {
 	@Property({ length: 500, nullable: true, fieldName: 'attachment_url' })
 	attachmentUrl?: string;
 
-	@Property({ length: 6, defaultRaw: 'now()', fieldName: 'date_create' })
+	@Property({
+		type: 'timestamptz',
+		nullable: false,
+		columnType: 'timestamptz(6)',
+		defaultRaw: 'now()',
+		fieldName: 'date_create',
+	})
 	dateCreate!: Date;
 }

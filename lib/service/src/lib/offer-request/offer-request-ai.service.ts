@@ -293,17 +293,30 @@ export class OfferRequestAIService {
 		// Публикуем событие для подписчиков (если PubSub доступен)
 		if (this.pubSub) {
 			this.logger.log(`Publishing user message ${userMessageEntity.id} to pubsub`);
+			const messagePayload = {
+				id: userMessageEntity.id,
+				offerRequestId: userMessageEntity.offerRequest.id,
+				role: userMessageEntity.role,
+				content: userMessageEntity.content,
+				attachmentType: userMessageEntity.attachmentType,
+				attachmentUrl: userMessageEntity.attachmentUrl,
+				dateCreate: userMessageEntity.dateCreate,
+			};
+
+			// Публикуем в старую подписку для обратной совместимости
 			await this.pubSub.publish('offerRequestMessageAdded', {
-				offerRequestMessageAdded: {
-					id: userMessageEntity.id,
+				offerRequestMessageAdded: messagePayload,
+			});
+
+			// Публикуем в объединенную подписку
+			await this.pubSub.publish('offerRequestEvent', {
+				offerRequestEvent: {
+					type: 'message',
 					offerRequestId: userMessageEntity.offerRequest.id,
-					role: userMessageEntity.role,
-					content: userMessageEntity.content,
-					attachmentType: userMessageEntity.attachmentType,
-					attachmentUrl: userMessageEntity.attachmentUrl,
-					dateCreate: userMessageEntity.dateCreate,
+					message: messagePayload,
 				},
 			});
+
 			this.logger.log(`Published user message ${userMessageEntity.id} to pubsub`);
 		} else {
 			this.logger.warn(
@@ -312,6 +325,40 @@ export class OfferRequestAIService {
 		}
 
 		return userMessageEntity;
+	}
+
+	/**
+	 * Отправить статусное сообщение в подписку
+	 */
+	private async publishStatus(
+		offerRequestId: number,
+		status: 'typing' | 'analyzing' | 'processing' | 'searching' | 'thinking',
+		action: 'show' | 'hide',
+		message?: string,
+	): Promise<void> {
+		if (!this.pubSub) {
+			return;
+		}
+
+		try {
+			await this.pubSub.publish('offerRequestEvent', {
+				offerRequestEvent: {
+					type: 'status',
+					offerRequestId,
+					status: {
+						offerRequestId,
+						status,
+						action,
+						message,
+					},
+				},
+			});
+			this.logger.debug(
+				`Published status event: ${status} (action: ${action}) for offer request ${offerRequestId}`,
+			);
+		} catch (error) {
+			this.logger.error(`Failed to publish status event: ${error.message}`);
+		}
 	}
 
 	/**
@@ -325,6 +372,8 @@ export class OfferRequestAIService {
 		const { offerRequestId, accountId, userMessage } = input;
 
 		try {
+			// Отправляем статус "печатаю" в начале обработки
+			await this.publishStatus(offerRequestId, 'typing', 'show', 'Печатаю...');
 			// Получаем последние 10 сообщений для GPT (отсортированы по ID DESC - новые первыми)
 			const messages = await this.offerRequestService.getMessagesForGPT(offerRequestId, 10);
 			// Переворачиваем массив для GPT (старые должны быть первыми для контекста)
@@ -369,6 +418,14 @@ export class OfferRequestAIService {
 					`Processing ${assistantResponse.toolCalls.length} tool calls (iteration ${6 - maxIterations})`,
 				);
 
+				// Отправляем статус "анализирую" при обработке tool calls
+				await this.publishStatus(
+					offerRequestId,
+					'analyzing',
+					'show',
+					'Анализирую запрос...',
+				);
+
 				// Добавляем ответ ассистента с tool calls в историю
 				chatMessages.push({
 					role: MessageRole.ASSISTANT,
@@ -378,6 +435,36 @@ export class OfferRequestAIService {
 
 				// Выполняем каждый tool call
 				for (const toolCall of assistantResponse.toolCalls) {
+					// Определяем статус в зависимости от типа tool call
+					let statusMessage = 'Обрабатываю...';
+					if (toolCall.function.name === 'searchProduct') {
+						statusMessage = 'Ищу товары...';
+						await this.publishStatus(
+							offerRequestId,
+							'searching',
+							'show',
+							statusMessage,
+						);
+					} else if (
+						toolCall.function.name === 'addProduct' ||
+						toolCall.function.name === 'addToBasket'
+					) {
+						statusMessage = 'Добавляю товар...';
+						await this.publishStatus(
+							offerRequestId,
+							'processing',
+							'show',
+							statusMessage,
+						);
+					} else {
+						await this.publishStatus(
+							offerRequestId,
+							'processing',
+							'show',
+							statusMessage,
+						);
+					}
+
 					const toolResult = await this.executeToolCall(
 						toolCall,
 						offerRequestId,
@@ -392,6 +479,9 @@ export class OfferRequestAIService {
 						tool_calls: undefined,
 					});
 				}
+
+				// Отправляем статус "думаю" перед следующим запросом к GPT
+				await this.publishStatus(offerRequestId, 'thinking', 'show', 'Думаю...');
 
 				// Запрашиваем следующий ответ от ChatGPT
 				assistantResponse = await this.chatGptService.sendMessageWithTools(
@@ -413,6 +503,9 @@ export class OfferRequestAIService {
 			const finalResponse =
 				assistantResponse.content || 'Не удалось получить ответ от ассистента';
 
+			// Скрываем статус перед отправкой финального ответа
+			await this.publishStatus(offerRequestId, 'typing', 'hide');
+
 			// Сохраняем финальный ответ ассистента в БД
 			const assistantMessageEntity = await this.offerRequestService.addMessage({
 				offerRequestId,
@@ -425,17 +518,30 @@ export class OfferRequestAIService {
 				this.logger.log(
 					`Publishing assistant message ${assistantMessageEntity.id} to pubsub`,
 				);
+				const messagePayload = {
+					id: assistantMessageEntity.id,
+					offerRequestId: assistantMessageEntity.offerRequest.id,
+					role: assistantMessageEntity.role,
+					content: assistantMessageEntity.content,
+					attachmentType: assistantMessageEntity.attachmentType,
+					attachmentUrl: assistantMessageEntity.attachmentUrl,
+					dateCreate: assistantMessageEntity.dateCreate,
+				};
+
+				// Публикуем в старую подписку для обратной совместимости
 				await this.pubSub.publish('offerRequestMessageAdded', {
-					offerRequestMessageAdded: {
-						id: assistantMessageEntity.id,
+					offerRequestMessageAdded: messagePayload,
+				});
+
+				// Публикуем в объединенную подписку
+				await this.pubSub.publish('offerRequestEvent', {
+					offerRequestEvent: {
+						type: 'message',
 						offerRequestId: assistantMessageEntity.offerRequest.id,
-						role: assistantMessageEntity.role,
-						content: assistantMessageEntity.content,
-						attachmentType: assistantMessageEntity.attachmentType,
-						attachmentUrl: assistantMessageEntity.attachmentUrl,
-						dateCreate: assistantMessageEntity.dateCreate,
+						message: messagePayload,
 					},
 				});
+
 				this.logger.log(
 					`Published assistant message ${assistantMessageEntity.id} to pubsub`,
 				);
@@ -449,6 +555,9 @@ export class OfferRequestAIService {
 				`Processed AI response for offer request ${offerRequestId}: ${finalResponse.substring(0, 100)}...`,
 			);
 		} catch (error) {
+			// Скрываем статус при ошибке
+			await this.publishStatus(offerRequestId, 'typing', 'hide');
+
 			this.logger.error(
 				`Error processing AI response for offer request ${offerRequestId}:`,
 				error,
@@ -557,15 +666,27 @@ export class OfferRequestAIService {
 
 		// Публикуем событие для подписчиков (если PubSub доступен)
 		if (this.pubSub) {
+			const messagePayload = {
+				id: userMessageEntity.id,
+				offerRequestId: userMessageEntity.offerRequest.id,
+				role: userMessageEntity.role,
+				content: userMessageEntity.content,
+				attachmentType: userMessageEntity.attachmentType,
+				attachmentUrl: userMessageEntity.attachmentUrl,
+				dateCreate: userMessageEntity.dateCreate,
+			};
+
+			// Публикуем в старую подписку для обратной совместимости
 			await this.pubSub.publish('offerRequestMessageAdded', {
-				offerRequestMessageAdded: {
-					id: userMessageEntity.id,
+				offerRequestMessageAdded: messagePayload,
+			});
+
+			// Публикуем в объединенную подписку
+			await this.pubSub.publish('offerRequestEvent', {
+				offerRequestEvent: {
+					type: 'message',
 					offerRequestId: userMessageEntity.offerRequest.id,
-					role: userMessageEntity.role,
-					content: userMessageEntity.content,
-					attachmentType: userMessageEntity.attachmentType,
-					attachmentUrl: userMessageEntity.attachmentUrl,
-					dateCreate: userMessageEntity.dateCreate,
+					message: messagePayload,
 				},
 			});
 		}
@@ -663,15 +784,27 @@ export class OfferRequestAIService {
 
 		// Публикуем событие для подписчиков (если PubSub доступен)
 		if (this.pubSub) {
+			const messagePayload = {
+				id: assistantMessageEntity.id,
+				offerRequestId: assistantMessageEntity.offerRequest.id,
+				role: assistantMessageEntity.role,
+				content: assistantMessageEntity.content,
+				attachmentType: assistantMessageEntity.attachmentType,
+				attachmentUrl: assistantMessageEntity.attachmentUrl,
+				dateCreate: assistantMessageEntity.dateCreate,
+			};
+
+			// Публикуем в старую подписку для обратной совместимости
 			await this.pubSub.publish('offerRequestMessageAdded', {
-				offerRequestMessageAdded: {
-					id: assistantMessageEntity.id,
+				offerRequestMessageAdded: messagePayload,
+			});
+
+			// Публикуем в объединенную подписку
+			await this.pubSub.publish('offerRequestEvent', {
+				offerRequestEvent: {
+					type: 'message',
 					offerRequestId: assistantMessageEntity.offerRequest.id,
-					role: assistantMessageEntity.role,
-					content: assistantMessageEntity.content,
-					attachmentType: assistantMessageEntity.attachmentType,
-					attachmentUrl: assistantMessageEntity.attachmentUrl,
-					dateCreate: assistantMessageEntity.dateCreate,
+					message: messagePayload,
 				},
 			});
 		}
@@ -830,13 +963,26 @@ export class OfferRequestAIService {
 					dateCreate: item.dateCreate,
 				};
 
+				const itemChangedPayload = {
+					...output,
+					action: 'added' as const,
+					offerRequestId,
+				};
+
+				// Публикуем в старую подписку для обратной совместимости
 				await this.pubSub.publish('offerRequestItemChanged', {
-					offerRequestItemChanged: {
-						...output,
-						action: 'added',
+					offerRequestItemChanged: itemChangedPayload,
+				});
+
+				// Публикуем в объединенную подписку
+				await this.pubSub.publish('offerRequestEvent', {
+					offerRequestEvent: {
+						type: 'item',
 						offerRequestId,
+						item: itemChangedPayload,
 					},
 				});
+
 				this.logger.log(`Published item added event for item ${item.id} from tool`);
 			}
 
@@ -870,13 +1016,26 @@ export class OfferRequestAIService {
 
 			// Публикуем событие для подписчиков (если PubSub доступен)
 			if (success && item && this.pubSub) {
+				const itemChangedPayload = {
+					id: itemId,
+					action: 'removed' as const,
+					offerRequestId: item.offerRequest.id,
+				};
+
+				// Публикуем в старую подписку для обратной совместимости
 				await this.pubSub.publish('offerRequestItemChanged', {
-					offerRequestItemChanged: {
-						id: itemId,
-						action: 'removed',
+					offerRequestItemChanged: itemChangedPayload,
+				});
+
+				// Публикуем в объединенную подписку
+				await this.pubSub.publish('offerRequestEvent', {
+					offerRequestEvent: {
+						type: 'item',
 						offerRequestId: item.offerRequest.id,
+						item: itemChangedPayload,
 					},
 				});
+
 				this.logger.log(`Published item removed event for item ${itemId} from tool`);
 			}
 
@@ -991,13 +1150,26 @@ export class OfferRequestAIService {
 					dateCreate: item.dateCreate,
 				};
 
+				const itemChangedPayload = {
+					...output,
+					action: 'updated' as const,
+					offerRequestId: item.offerRequest.id,
+				};
+
+				// Публикуем в старую подписку для обратной совместимости
 				await this.pubSub.publish('offerRequestItemChanged', {
-					offerRequestItemChanged: {
-						...output,
-						action: 'updated',
+					offerRequestItemChanged: itemChangedPayload,
+				});
+
+				// Публикуем в объединенную подписку
+				await this.pubSub.publish('offerRequestEvent', {
+					offerRequestEvent: {
+						type: 'item',
 						offerRequestId: item.offerRequest.id,
+						item: itemChangedPayload,
 					},
 				});
+
 				this.logger.log(`Published item updated event for item ${itemId} from tool`);
 			}
 

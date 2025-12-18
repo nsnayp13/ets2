@@ -18,6 +18,7 @@ import {
 	ContactPhoneEntity,
 	AccountEntity,
 	RoleEntity,
+	UserEntity,
 } from '@ets/service';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
@@ -211,6 +212,18 @@ export class CallProcessor extends WorkerHost {
 		if (account) {
 			this.logger.log(
 				`Phone ${result.phoneNumber} is linked to Account, skipping deal creation`,
+			);
+			return;
+		}
+
+		// Проверка 5: Номер НЕ связан с User.phoneWork
+		const user = await this.em.getRepository(UserEntity).findOne({
+			phoneWork: result.phoneNumber,
+		});
+
+		if (user) {
+			this.logger.log(
+				`Phone ${result.phoneNumber} is linked to User.phoneWork, skipping deal creation`,
 			);
 			return;
 		}

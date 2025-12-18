@@ -72,7 +72,7 @@ export class BitrixDealHandlerService {
 				await job.log(`[БД] Звонок НЕ найден в БД`);
 			}
 
-			const assignedById = callEntity?.user?.bitrixId || 17;
+			const assignedById = callEntity?.user?.bitrixId || 992;
 			await job.log(`[ОТВЕТСТВЕННЫЙ] ${assignedById}`);
 
 			// Проверяем связь с ContactPerson/Account
@@ -183,7 +183,7 @@ export class BitrixDealHandlerService {
 		const contactFields = {
 			PHONE: [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
 			NAME: `Клиент ${phone}`,
-			ASSIGNED_BY_ID: 17,
+			ASSIGNED_BY_ID: 992,
 		};
 
 		const createResult = await this.bitrixService.createContact({ fields: contactFields });
@@ -220,9 +220,13 @@ export class BitrixDealHandlerService {
 			STAGE_ID: 'NEW',
 			COMMENTS: `Звонок манго\n\n${JSON.stringify(data, null, 2)}`,
 			CONTACT_ID: contactId,
-			ASSIGNED_BY_ID: 17,
-			UF_CRM_1765458042: callEntity?.user?.bitrixId,
+			ASSIGNED_BY_ID: 992,
 		};
+
+		// Передаем user.bitrixId в кастомное поле только если он существует
+		if (callEntity?.user?.bitrixId) {
+			dealFields.UF_CRM_1765458042 = callEntity.user.bitrixId;
+		}
 
 		// Fallback значения если не заполнены через маппинг
 		if (!dealFields.TITLE) {
@@ -302,7 +306,7 @@ export class BitrixDealHandlerService {
 			// Выводим CallEntity
 			await job.log(`[CALL_ENTITY] ${JSON.stringify(callEntity)}`);
 
-			const assignedById = callEntity.user?.bitrixId || 17;
+			const assignedById = callEntity.user?.bitrixId || 992;
 			await job.log(`[ОТВЕТСТВЕННЫЙ] ${assignedById}`);
 
 			// Проверяем связь
@@ -327,16 +331,20 @@ export class BitrixDealHandlerService {
 			}
 
 			// Создаем сделку
-			const dealFields = {
+			const dealFields: any = {
 				TITLE: `Заказ обратного звонка - ${formattedPhone}`,
 				CATEGORY_ID: 1,
 				STAGE_ID: 'NEW',
 				COMMENTS: `Заказ обратного звонка\n\n${JSON.stringify(data, null, 2)}`,
 				PHONE: [{ VALUE: formattedPhone, VALUE_TYPE: 'WORK' }],
 				CONTACT_ID: contactId,
-				ASSIGNED_BY_ID: 17,
-				UF_CRM_1765458042: callEntity.user?.bitrixId,
+				ASSIGNED_BY_ID: 992,
 			};
+
+			// Передаем user.bitrixId в кастомное поле только если он существует
+			if (callEntity.user?.bitrixId) {
+				dealFields.UF_CRM_1765458042 = callEntity.user.bitrixId;
+			}
 
 			await job.log(`[BITRIX] Создание сделки...`);
 			const result = await this.bitrixService.createDeal({ fields: dealFields });
@@ -446,7 +454,7 @@ export class BitrixDealHandlerService {
 				COMMENTS: `Звонок манго по Account\nAccount ID: ${accountEntity.id}\n\n${JSON.stringify(mangoData, null, 2)}`,
 				PHONE: [{ VALUE: formattedPhone, VALUE_TYPE: 'WORK' }],
 				CONTACT_ID: contactId,
-				ASSIGNED_BY_ID: 17,
+				ASSIGNED_BY_ID: 992,
 			};
 
 			await job.log(`[BITRIX] Создание сделки...`);

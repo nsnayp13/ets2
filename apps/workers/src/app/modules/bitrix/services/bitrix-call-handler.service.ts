@@ -97,7 +97,7 @@ export class BitrixCallHandlerService {
 
 			// Определяем параметры звонка
 			const isIncoming = callEntity.incoming ?? true;
-			const bitrixUserId = callEntity.user?.bitrixId || 17;
+			const bitrixUserId = callEntity.user?.bitrixId || 992;
 			// Определяем statusCode: используем из callEntity, если нет - fallback на основе duration
 			const statusCode =
 				callEntity.statusCode ?? ((callEntity.duration ?? 0) > 0 ? 200 : 304);
@@ -296,7 +296,7 @@ export class BitrixCallHandlerService {
 		await job.log(`[BITRIX] Контакт не найден, создаем новый...`);
 		const contactFields = {
 			PHONE: [{ VALUE: phoneNumber, VALUE_TYPE: 'WORK' }],
-			ASSIGNED_BY_ID: 17,
+			ASSIGNED_BY_ID: 992,
 		};
 
 		const createResult = await this.bitrixService.createContact({
@@ -435,10 +435,14 @@ export class BitrixCallHandlerService {
 			CATEGORY_ID: funnelId,
 			STAGE_ID: DEFAULT_NEW_DEAL_STAGE,
 			CONTACT_ID: contactId,
-			ASSIGNED_BY_ID: 17,
-			UF_CRM_1765458042: callEntity.user?.bitrixId,
+			ASSIGNED_BY_ID: 992,
 			COMMENTS: `Автоматически создана из звонка.\nТелефон: ${phoneNumber}\nCallID: ${callId}\nBitrix Call ID: ${bitrixCallId}`,
 		};
+
+		// Передаем user.bitrixId в кастомное поле только если он существует
+		if (callEntity.user?.bitrixId) {
+			dealFields.UF_CRM_1765458042 = callEntity.user.bitrixId;
+		}
 
 		await job.log(
 			`[BITRIX] Поля сделки (с маппингом): ${JSON.stringify(Object.keys(dealFields))}`,
@@ -576,7 +580,7 @@ export class BitrixCallHandlerService {
 			}
 
 			const isIncoming = callEntity.incoming ?? true;
-			const bitrixUserId = callEntity.user?.bitrixId || 17;
+			const bitrixUserId = callEntity.user?.bitrixId || 992;
 			// Определяем statusCode: используем из callEntity, если нет - fallback на основе duration
 			const statusCode =
 				callEntity.statusCode ?? ((callEntity.duration ?? 0) > 0 ? 200 : 304);
@@ -700,11 +704,15 @@ export class BitrixCallHandlerService {
 				CATEGORY_ID: 1, // Воронка 1
 				STAGE_ID: stageId,
 				CONTACT_ID: contactId,
-				ASSIGNED_BY_ID: 17,
-				UF_CRM_1765458042: callEntity.user?.bitrixId,
+				ASSIGNED_BY_ID: 992,
 				UF_CRM_1765188062323: callTypeValue, // Тип звонка
 				COMMENTS: `Автоматически создана из звонка.\nТелефон: ${phoneNumber}\nCallID: ${callId}\nBitrix Call ID: ${bitrixCallId}`,
 			};
+
+			// Передаем user.bitrixId в кастомное поле только если он существует
+			if (callEntity.user?.bitrixId) {
+				dealFields.UF_CRM_1765458042 = callEntity.user.bitrixId;
+			}
 
 			// Если TITLE был перезаписан маппингом, оставляем его, иначе используем дефолт
 			if (!dealFields.TITLE || dealFields.TITLE === '') {

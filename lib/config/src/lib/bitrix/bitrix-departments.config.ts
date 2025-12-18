@@ -22,6 +22,7 @@ export const BITRIX_DEAL_DEPARTMENT_OPTIONS: ReadonlyArray<BitrixDepartmentOptio
 	{ NAME: 'Самара', VALUE: 504 },
 	{ NAME: 'Челябинск', VALUE: 506 },
 	{ NAME: 'Ростов-на-Дону', VALUE: 508 },
+	{ NAME: 'Казань', VALUE: 512 },
 ];
 
 const normalize = (s: string): string => s.trim().toLowerCase();

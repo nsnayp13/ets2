@@ -16,7 +16,7 @@ import { OneSKaEventDto } from './dto/one-s-document.dto';
 import { EventService } from '../../../event/event.service';
 import { EventSwagger } from './swagger/event.swagger';
 import { EventSubject } from '../../../event/event-subject.enum';
-import { BULL_QUEUES, CALL_JOBS, BITRIX_JOBS, Bitrix24Config } from '@ets/config';
+import { BULL_QUEUES, CALL_JOBS, Bitrix24Config } from '@ets/config';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 
@@ -142,19 +142,19 @@ export class EventController {
 			this.logger.log('Received Bitrix deal webhook:', JSON.stringify(data, null, 2));
 
 			// Добавляем в очередь для обработки
-			await this.bitrixQueue.add(
-				BITRIX_JOBS.DEAL_WEBHOOK_EVENT,
-				{
-					receivedAt: new Date().toISOString(),
-					payload: data,
-				},
-				{
-					removeOnComplete: { count: 100 },
-					removeOnFail: { count: 50 },
-				},
-			);
+			// await this.bitrixQueue.add(
+			// 	BITRIX_JOBS.DEAL_WEBHOOK_EVENT,
+			// 	{
+			// 		receivedAt: new Date().toISOString(),
+			// 		payload: data,
+			// 	},
+			// 	{
+			// 		removeOnComplete: { count: 100 },
+			// 		removeOnFail: { count: 50 },
+			// 	},
+			// );
 
-			this.logger.log('Bitrix deal webhook event sent to queue');
+			// this.logger.log('Bitrix deal webhook event sent to queue');
 
 			return { success: true };
 		} catch (error) {

@@ -12,8 +12,15 @@ import { GroupBy } from '@ets/types/ts';
 import {
 	BitrixDealCategory,
 	BITRIX_DEAL_CLIENT_TYPE_UF_FIELD,
+	BITRIX_DEAL_DEPARTMENT_UF_FIELD,
 	getBitrixClientTypeValueFromTypeServiceIds,
+	getBitrixDepartmentValueByTitle,
 } from '@ets/config';
+import {
+	BITRIX_ASSIGNED_BY_FALLBACK_ID,
+	MAX_DIFF_LOGS_PER_BATCH,
+} from '../constants/bitrix-loyal-clients.constants';
+import type { BitrixClientDealSnapshot } from '../types/bitrix-loyal-clients.types';
 
 interface SaleSummary {
 	clientId?: number;
@@ -22,6 +29,66 @@ interface SaleSummary {
 }
 
 type BitrixDealFields = Record<string, string | number>;
+
+const normalizeStoredSnapshot = (
+	bitrix: ClientEntity['bitrix'],
+): Partial<BitrixClientDealSnapshot> | null => {
+	if (!bitrix) return null;
+	return {
+		dealId: bitrix.dealId,
+		departmentValue: bitrix.departmentValue ?? null,
+		assignedById: bitrix.assignedById ?? BITRIX_ASSIGNED_BY_FALLBACK_ID,
+		clientTypeValue: bitrix.clientTypeValue ?? null,
+		potential: bitrix.potential ?? 0,
+		monthsWithSales: bitrix.monthsWithSales ?? 0,
+		opportunity: bitrix.opportunity ?? 0,
+		stageId: bitrix.stageId ?? bitrix.stage ?? null,
+	};
+};
+
+const isSameSnapshot = (
+	a: Partial<BitrixClientDealSnapshot> | null,
+	b: BitrixClientDealSnapshot,
+): boolean => {
+	if (!a) return false;
+	return (
+		a.dealId === b.dealId &&
+		(a.departmentValue ?? null) === b.departmentValue &&
+		(a.assignedById ?? BITRIX_ASSIGNED_BY_FALLBACK_ID) === b.assignedById &&
+		(a.clientTypeValue ?? null) === b.clientTypeValue &&
+		(a.potential ?? 0) === b.potential &&
+		(a.monthsWithSales ?? 0) === b.monthsWithSales &&
+		(a.opportunity ?? 0) === b.opportunity &&
+		(a.stageId ?? null) === b.stageId
+	);
+};
+
+const diffSnapshot = (
+	stored: Partial<BitrixClientDealSnapshot> | null,
+	next: BitrixClientDealSnapshot,
+): string[] => {
+	if (!stored) return ['no stored snapshot'];
+	const diffs: string[] = [];
+
+	const pushIf = (key: keyof BitrixClientDealSnapshot, a: unknown, b: unknown) => {
+		if (a !== b) diffs.push(`${String(key)}: ${String(a)} -> ${String(b)}`);
+	};
+
+	pushIf('dealId', stored.dealId, next.dealId);
+	pushIf('departmentValue', stored.departmentValue ?? null, next.departmentValue);
+	pushIf(
+		'assignedById',
+		stored.assignedById ?? BITRIX_ASSIGNED_BY_FALLBACK_ID,
+		next.assignedById,
+	);
+	pushIf('clientTypeValue', stored.clientTypeValue ?? null, next.clientTypeValue);
+	pushIf('potential', stored.potential ?? 0, next.potential);
+	pushIf('monthsWithSales', stored.monthsWithSales ?? 0, next.monthsWithSales);
+	pushIf('opportunity', stored.opportunity ?? 0, next.opportunity);
+	pushIf('stageId', stored.stageId ?? null, next.stageId);
+
+	return diffs;
+};
 
 /**
  * Маппинг стадий для воронки "Постоянные клиенты" (C12)
@@ -47,6 +114,12 @@ export class BitrixLoyalClientsService {
 		private readonly bitrixService: BitrixService,
 		private readonly realizationService: RealizationService,
 	) {}
+
+	private getClientLink(client: ClientEntity): string {
+		return client.company?.id
+			? `https://etsgroup.ru/admin/layout/Client?fullScreen=true&companyId=${client.company.id}`
+			: '';
+	}
 
 	/**
 	 * Основной метод обработки постоянных клиентов
@@ -93,16 +166,19 @@ export class BitrixLoyalClientsService {
 				const salesByClient = this.groupSalesByClient(salesSummary);
 
 				// 4. Обрабатываем каждого клиента
+				let unchangedSkipped = 0;
+				let diffLogsWritten = 0;
 				const clientsToUpdate: Array<{
 					client: ClientEntity;
-					stage: string;
 					dealId: string;
 					sales: SaleSummary[];
+					snapshot: BitrixClientDealSnapshot;
 				}> = [];
 				const clientsToCreate: Array<{
 					client: ClientEntity;
 					stage: string;
 					sales: SaleSummary[];
+					snapshot: Omit<BitrixClientDealSnapshot, 'dealId'>;
 				}> = [];
 
 				for (const client of clients) {
@@ -110,15 +186,44 @@ export class BitrixLoyalClientsService {
 					const stage = this.determineStage(client, clientSales);
 
 					if (client.bitrix?.dealId) {
-						clientsToUpdate.push({
+						const snapshot = this.buildDealSnapshot(stage, client, clientSales);
+						const normalizedStored = normalizeStoredSnapshot(client.bitrix);
+
+						if (!isSameSnapshot(normalizedStored, snapshot)) {
+							if (diffLogsWritten < MAX_DIFF_LOGS_PER_BATCH) {
+								const diffs = diffSnapshot(normalizedStored, snapshot);
+								const msg = `[LOYAL_CLIENTS][UPDATE] clientId=${client.id} dealId=${client.bitrix.dealId} diffs=${diffs.join(
+									'; ',
+								)}`;
+								this.logger.log(msg);
+								if (job) await job.log(msg);
+								diffLogsWritten++;
+							}
+							clientsToUpdate.push({
+								client,
+								dealId: client.bitrix.dealId,
+								sales: clientSales,
+								snapshot,
+							});
+						} else {
+							unchangedSkipped++;
+						}
+					} else {
+						const snapshot = this.buildDealSnapshot(stage, client, clientSales);
+						clientsToCreate.push({
 							client,
 							stage,
-							dealId: client.bitrix.dealId,
 							sales: clientSales,
+							snapshot: {
+								departmentValue: snapshot.departmentValue,
+								assignedById: snapshot.assignedById,
+								clientTypeValue: snapshot.clientTypeValue,
+								potential: snapshot.potential,
+								monthsWithSales: snapshot.monthsWithSales,
+								opportunity: snapshot.opportunity,
+								stageId: snapshot.stageId,
+							},
 						});
-					} else {
-						// Все клиенты уже отфильтрованы по bitrix_id IS NOT NULL в getEligibleClients()
-						clientsToCreate.push({ client, stage, sales: clientSales });
 					}
 				}
 
@@ -143,7 +248,7 @@ export class BitrixLoyalClientsService {
 				}
 
 				// Логируем детальную статистику по батчу
-				const batchLog = `Батч #${batchNumber}: Выборка=${clients.length}, На обновление=${clientsToUpdate.length}, На создание=${clientsToCreate.length}, Обновлено=${updatedCount}, Создано=${createdCount}`;
+				const batchLog = `Батч #${batchNumber}: Выборка=${clients.length}, На обновление=${clientsToUpdate.length}, На создание=${clientsToCreate.length}, Пропущено(без изменений)=${unchangedSkipped}, Обновлено=${updatedCount}, Создано=${createdCount}`;
 				this.logger.log(batchLog);
 				if (job) {
 					await job.log(batchLog);
@@ -192,11 +297,11 @@ export class BitrixLoyalClientsService {
 		const chunkSize = limit ?? this.CHUNK_SIZE;
 		const qb = this.em
 			.createQueryBuilder(ClientEntity, 'client')
-			.innerJoin('client.responsible', 'responsible')
+			.leftJoin('client.responsible', 'responsible')
 			.where({
 				'responsible.isFake': false,
 			})
-			.andWhere('responsible.bitrix_id IS NOT NULL')
+			.andWhere('(responsible.bitrix_id IS NOT NULL OR client.bitrix IS NOT NULL)')
 			.andWhere('client.id > ?', [lastProcessedId])
 			.orderBy({ 'client.id': 'ASC' })
 			.limit(chunkSize);
@@ -208,6 +313,7 @@ export class BitrixLoyalClientsService {
 			await this.em.populate(clients, [
 				'company',
 				'responsible',
+				'department',
 				'clientTypeServices.typeService',
 			]);
 		}
@@ -463,6 +569,53 @@ export class BitrixLoyalClientsService {
 		};
 	}
 
+	private buildDealSnapshot(
+		stage: string,
+		client: ClientEntity,
+		sales: SaleSummary[],
+	): BitrixClientDealSnapshot {
+		const additional = this.calculateAdditionalFields(client, sales);
+
+		const departmentValue = getBitrixDepartmentValueByTitle(client.department?.title ?? null);
+		const assignedById = client.responsible?.bitrixId ?? BITRIX_ASSIGNED_BY_FALLBACK_ID;
+		const clientTypeValue = this.getBitrixClientTypeValue(client);
+
+		return {
+			dealId: client.bitrix?.dealId ?? '',
+			departmentValue,
+			assignedById,
+			clientTypeValue,
+			potential: Number(additional.UF_CRM_1765267879936 ?? 0),
+			monthsWithSales: Number(additional.UF_CRM_1765266809503 ?? 0),
+			opportunity: Number(additional.OPPORTUNITY ?? 0),
+			stageId: stage,
+		};
+	}
+
+	private buildDealFields(
+		snapshot: BitrixClientDealSnapshot,
+		clientLink: string,
+	): BitrixDealFields {
+		const fields: BitrixDealFields = {
+			STAGE_ID: snapshot.stageId,
+			ASSIGNED_BY_ID: snapshot.assignedById,
+			UF_CRM_1765267879936: snapshot.potential,
+			UF_CRM_1765266809503: snapshot.monthsWithSales,
+			OPPORTUNITY: snapshot.opportunity,
+			UF_CRM_1765277709366: clientLink,
+		};
+
+		if (snapshot.departmentValue != null) {
+			fields[BITRIX_DEAL_DEPARTMENT_UF_FIELD] = snapshot.departmentValue;
+		}
+
+		if (snapshot.clientTypeValue != null) {
+			fields[BITRIX_DEAL_CLIENT_TYPE_UF_FIELD] = snapshot.clientTypeValue;
+		}
+
+		return fields;
+	}
+
 	/**
 	 * Определяет значение UF_CRM_1766044137527 (тип клиента) для Bitrix.
 	 * Возвращает число (ID значения справочника Bitrix) или null, если не надо отправлять.
@@ -493,9 +646,9 @@ export class BitrixLoyalClientsService {
 	private async updateDealsBatch(
 		clients: Array<{
 			client: ClientEntity;
-			stage: string;
 			dealId: string;
 			sales: SaleSummary[];
+			snapshot: BitrixClientDealSnapshot;
 		}>,
 	): Promise<number> {
 		this.logger.log(`Обновление ${clients.length} сделок батчингом`);
@@ -504,19 +657,12 @@ export class BitrixLoyalClientsService {
 			return 0;
 		}
 
-		const dealsToUpdate = clients.map(({ dealId, stage, client, sales }) => {
-			const additionalFields = this.calculateAdditionalFields(client, sales);
-			const clientTypeValue = this.getBitrixClientTypeValue(client);
+		const dealsToUpdate = clients.map(({ dealId, client, snapshot }) => {
+			const clientLink = this.getClientLink(client);
 			return {
 				id: dealId,
 				fields: {
-					STAGE_ID: stage,
-					...additionalFields,
-					...(clientTypeValue != null
-						? ({
-								[BITRIX_DEAL_CLIENT_TYPE_UF_FIELD]: clientTypeValue,
-							} as BitrixDealFields)
-						: {}),
+					...this.buildDealFields(snapshot, clientLink),
 				},
 			};
 		});
@@ -526,14 +672,23 @@ export class BitrixLoyalClientsService {
 		const clientsToPersist: ClientEntity[] = [];
 
 		for (let i = 0; i < clients.length; i++) {
-			const { client, stage, dealId } = clients[i];
+			const { client, dealId, snapshot } = clients[i];
 			const success = results[i];
 
 			if (success === true) {
-				client.bitrix = { dealId, stage };
+				client.bitrix = {
+					dealId,
+					departmentValue: snapshot.departmentValue,
+					assignedById: snapshot.assignedById,
+					clientTypeValue: snapshot.clientTypeValue,
+					potential: snapshot.potential,
+					monthsWithSales: snapshot.monthsWithSales,
+					opportunity: snapshot.opportunity,
+					stageId: snapshot.stageId,
+				};
 				clientsToPersist.push(client);
 				this.logger.debug(
-					`Обновлена сделка ${dealId} для клиента ${client.id}, стадия: ${stage}`,
+					`Обновлена сделка ${dealId} для клиента ${client.id}, стадия: ${snapshot.stageId}`,
 				);
 			} else {
 				this.logger.error(
@@ -554,7 +709,12 @@ export class BitrixLoyalClientsService {
 	 * @returns Количество реально созданных и сохраненных записей
 	 */
 	private async createDealsBatch(
-		clients: Array<{ client: ClientEntity; stage: string; sales: SaleSummary[] }>,
+		clients: Array<{
+			client: ClientEntity;
+			stage: string;
+			sales: SaleSummary[];
+			snapshot: Omit<BitrixClientDealSnapshot, 'dealId'>;
+		}>,
 	): Promise<number> {
 		this.logger.log(`Создание ${clients.length} сделок батчингом`);
 
@@ -577,39 +737,24 @@ export class BitrixLoyalClientsService {
 			client: ClientEntity;
 			stage: string;
 			dealFields: BitrixDealFields;
+			snapshot: Omit<BitrixClientDealSnapshot, 'dealId'>;
 		}> = [];
 
-		for (const { client, stage, sales } of clients) {
+		for (const { client, stage, snapshot } of clients) {
 			const companyName =
 				client.company?.name && client.department?.title
 					? `${client.company.name}, ${client.department.title}`
 					: client.company?.name || client.department?.title || `Клиент ${client.id}`;
-			const responsibleBitrixId = client.responsible?.bitrixId;
-
-			if (!responsibleBitrixId) {
-				this.logger.error(
-					`КРИТИЧЕСКАЯ ОШИБКА: У клиента ${client.id} нет bitrixId, хотя он прошел фильтр SQL!`,
-				);
-				continue;
-			}
-
-			const additionalFields = this.calculateAdditionalFields(client, sales);
-			const clientTypeValue = this.getBitrixClientTypeValue(client);
+			const clientLink = this.getClientLink(client);
 
 			validClients.push({
 				client,
 				stage,
+				snapshot,
 				dealFields: {
 					TITLE: companyName,
 					CATEGORY_ID: BitrixDealCategory.LOYAL_CLIENTS,
-					STAGE_ID: stage,
-					ASSIGNED_BY_ID: responsibleBitrixId,
-					...additionalFields,
-					...(clientTypeValue != null
-						? ({
-								[BITRIX_DEAL_CLIENT_TYPE_UF_FIELD]: clientTypeValue,
-							} as BitrixDealFields)
-						: {}),
+					...this.buildDealFields({ ...snapshot, dealId: '' }, clientLink),
 				},
 			});
 		}
@@ -636,7 +781,7 @@ export class BitrixLoyalClientsService {
 		const clientsToPersist: ClientEntity[] = [];
 
 		for (let i = 0; i < validClients.length; i++) {
-			const { client, stage } = validClients[i];
+			const { client, stage, snapshot } = validClients[i];
 			const dealId = results[i];
 
 			this.logger.debug(
@@ -644,7 +789,16 @@ export class BitrixLoyalClientsService {
 			);
 
 			if (dealId != null && dealId !== 0 && !isNaN(Number(dealId))) {
-				client.bitrix = { dealId: String(dealId), stage };
+				client.bitrix = {
+					dealId: String(dealId),
+					departmentValue: snapshot.departmentValue,
+					assignedById: snapshot.assignedById,
+					clientTypeValue: snapshot.clientTypeValue,
+					potential: snapshot.potential,
+					monthsWithSales: snapshot.monthsWithSales,
+					opportunity: snapshot.opportunity,
+					stageId: snapshot.stageId,
+				};
 				clientsToPersist.push(client);
 				this.logger.log(
 					`Создана сделка ${dealId} для клиента ${client.id}, стадия: ${stage}. Сохраняем в БД.`,

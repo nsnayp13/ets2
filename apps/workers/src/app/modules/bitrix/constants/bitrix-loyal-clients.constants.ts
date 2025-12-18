@@ -1,0 +1,2 @@
+export const BITRIX_ASSIGNED_BY_FALLBACK_ID = 992;
+export const MAX_DIFF_LOGS_PER_BATCH = 20;

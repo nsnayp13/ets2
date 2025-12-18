@@ -41,7 +41,30 @@ export class ClientEntity {
 	potential: number | null;
 
 	@Property({ columnType: 'jsonb', nullable: true })
-	bitrix: { dealId: string; stage: string } | null;
+	bitrix: {
+		/** ID сделки в Bitrix */
+		dealId: string;
+		/** Подразделение (UF_CRM_1766050478446) */
+		departmentValue?: number | null;
+		/** Ответственный (ASSIGNED_BY_ID) */
+		assignedById?: number | null;
+		/** Тип клиента (UF_CRM_1766044137527) */
+		clientTypeValue?: number | null;
+		/** Потенциал (UF_CRM_1765267879936) */
+		potential?: number | null;
+		/** Месяцев с продажами (UF_CRM_1765266809503) */
+		monthsWithSales?: number | null;
+		/** Сумма продаж в текущем месяце (OPPORTUNITY) */
+		opportunity?: number | null;
+		/** Этап сделки (STAGE_ID) */
+		stageId?: string | null;
+
+		/**
+		 * legacy поле (раньше хранили stage)
+		 * Оставляем для обратной совместимости чтения старых записей.
+		 */
+		stage?: string | null;
+	} | null;
 
 	@Property({
 		type: 'timestamptz',

@@ -12,7 +12,7 @@ export const BITRIX_DEAL_CLIENT_TYPE_UF_FIELD = 'UF_CRM_1766044137527' as const;
  * - STO (СТО общего назначения) -> 478
  * - Shop (Магазин / Перекуп) -> 480
  * - Autopark (Автопарк) -> 482
- * SpecialTech (Спецтехника) — игнорируем
+ * - SpecialTech (Спецтехника) -> 510 (самый последний)
  */
 const CLIENT_TYPE_PRIORITY: ReadonlyArray<{
 	typeServiceId: number;
@@ -22,6 +22,7 @@ const CLIENT_TYPE_PRIORITY: ReadonlyArray<{
 	{ typeServiceId: 3, bitrixValue: 478 },
 	{ typeServiceId: 1, bitrixValue: 480 },
 	{ typeServiceId: 12, bitrixValue: 482 },
+	{ typeServiceId: 10, bitrixValue: 510 },
 ];
 
 export function getBitrixClientTypeValueFromTypeServiceIds(

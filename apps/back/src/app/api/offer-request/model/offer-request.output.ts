@@ -23,6 +23,9 @@ export class OfferRequestOutput {
 	@Field(() => Int)
 	basketId: number;
 
+	@Field(() => Int, { nullable: true })
+	orderId?: number | null;
+
 	@Field(() => String)
 	status: string;
 }

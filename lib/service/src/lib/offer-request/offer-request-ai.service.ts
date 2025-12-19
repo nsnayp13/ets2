@@ -6,6 +6,7 @@ import { OfferRequestService } from './offer-request.service';
 import { OfferRequestItemRepository } from './offer-request-item.repository';
 import { ChatGptMessage, ChatGptTool, ChatGptToolCall } from '../chatgpt/chatgpt.interface';
 import { OfferRequestMessageEntity } from './offer-request-message.entity';
+import { OfferRequestItemEntity } from './offer-request-item.entity';
 import { MessageRole, AttachmentType } from './offer-request.types';
 import { HitEntity } from '../hit/hit.entity';
 import { AccountEntity } from '../account/account.entity';
@@ -57,17 +58,17 @@ export class OfferRequestAIService {
 				function: {
 					name: 'searchProduct',
 					description:
-						'Поиск товаров по артикулу или названию. Возвращает список найденных товаров с ID, артикулом, брендом и названием.',
+						'Поиск товаров по артикулу (OEM). Почти всегда поиск выполняется по артикулу. Реже по артикулу и бренду одновременно. Возвращает первый найденный товар с productId, hitId, артикулом, брендом, названием и stockType (тип наличия: PRODUCT_IN_STOCK - товар в наличии, PRODUCT_IN_PARTNER - у партнера, CROSS_IN_STOCK - кросс в наличии, CROSS_IN_PARTNER - кросс у партнера, NO_ONE - нет в наличии). ВАЖНО: Если найденный товар отсутствует в проценке (isInOfferRequest=false), это означает, что клиент хочет его добавить - используй addProduct для добавления.',
 					parameters: {
 						type: 'object',
 						properties: {
 							query: {
 								type: 'string',
-								description: 'Артикул или название товара для поиска',
+								description: 'Артикул (OEM) товара для поиска',
 							},
 							brand: {
 								type: 'string',
-								description: 'Бренд товара (опционально)',
+								description: 'Код бренда товара (опционально, используется реже)',
 							},
 						},
 						required: ['query'],
@@ -79,17 +80,19 @@ export class OfferRequestAIService {
 				function: {
 					name: 'addProduct',
 					description:
-						'Добавить товар в список текущей проценки (работает в контексте проценки, указанной в системном сообщении). Требуется productId и hitId из результата searchProduct.',
+						'Добавить товар в список запчастей текущей проценки (работает в контексте проценки, указанной в системном сообщении). ОБЯЗАТЕЛЬНО требуются productId и hitId из результата searchProduct - это самые важные идентификаторы для offer request items.',
 					parameters: {
 						type: 'object',
 						properties: {
 							productId: {
 								type: 'number',
-								description: 'ID товара из результата поиска',
+								description:
+									'ID товара (productId) из результата searchProduct - обязательный идентификатор',
 							},
 							hitId: {
 								type: 'number',
-								description: 'Hit ID товара из результата поиска',
+								description:
+									'Hit ID (hitId) из результата searchProduct - обязательный идентификатор',
 							},
 							quantity: {
 								type: 'number',
@@ -225,7 +228,11 @@ export class OfferRequestAIService {
 				audioFile.buffer,
 				extension,
 			);
-			userMessage = transcribedText;
+
+			// Постобработка транскрибации через GPT-4 mini для исправления артикулов и номеров
+			const correctedText =
+				await this.chatGptService.postProcessTranscription(transcribedText);
+			userMessage = correctedText;
 
 			// Сохранение файла
 			attachmentUrl = await this.fileStorageService.saveFile(
@@ -235,7 +242,9 @@ export class OfferRequestAIService {
 			);
 			attachmentType = AttachmentType.AUDIO;
 
-			this.logger.debug(`Audio transcribed: "${transcribedText}"`);
+			this.logger.debug(
+				`Audio transcribed and post-processed: "${correctedText}" (original: "${transcribedText}")`,
+			);
 		}
 
 		// Обработка изображения - анализ через Vision API
@@ -376,8 +385,31 @@ export class OfferRequestAIService {
 			await this.publishStatus(offerRequestId, 'typing', 'show', 'Печатаю...');
 			// Получаем последние 10 сообщений для GPT (отсортированы по ID DESC - новые первыми)
 			const messages = await this.offerRequestService.getMessagesForGPT(offerRequestId, 10);
+
 			// Переворачиваем массив для GPT (старые должны быть первыми для контекста)
 			const messagesReversed = [...messages].reverse();
+
+			// Проверяем, включено ли текущее сообщение пользователя в историю
+			// Если нет, добавляем его в конец (после переворота это будет последним элементом)
+			const lastMessage = messagesReversed[messagesReversed.length - 1];
+			const isCurrentMessageIncluded =
+				lastMessage &&
+				lastMessage.role === MessageRole.USER &&
+				lastMessage.content === userMessage;
+
+			// Логируем для отладки
+			this.logger.debug(
+				`[GPT History] Offer Request ${offerRequestId}: ${messagesReversed.length} messages, current message included: ${isCurrentMessageIncluded}`,
+			);
+			if (messagesReversed.length > 0) {
+				this.logger.debug(
+					`[GPT History] First message: ID=${messagesReversed[0].id}, role=${messagesReversed[0].role}, content="${messagesReversed[0].content.substring(0, 50)}..."`,
+				);
+				this.logger.debug(
+					`[GPT History] Last message: ID=${messagesReversed[messagesReversed.length - 1].id}, role=${messagesReversed[messagesReversed.length - 1].role}, content="${messagesReversed[messagesReversed.length - 1].content.substring(0, 50)}..."`,
+				);
+			}
+
 			const chatMessages = this.convertMessagesToGPTFormat(messagesReversed);
 
 			// Добавляем системное сообщение с контекстом проценки
@@ -385,16 +417,23 @@ export class OfferRequestAIService {
 				role: 'system',
 				content: `Ты помощник для работы с проценкой (offer request) ID: ${offerRequestId}. Ты работаешь в рамках этой конкретной проценки. Все операции с товарами (добавление, удаление, обновление) выполняются в контексте этой проценки. Используй доступные tools для работы с товарами проценки.
 
-ВАЖНО: Все артикулы товаров нужно писать БЕЗ точек и запятых. Например, если артикул "123.456" или "123,456", нужно использовать "123456".`,
+ВАЖНО: 
+1. Все артикулы товаров нужно писать БЕЗ точек и запятых. Например, если артикул "123.456" или "123,456", нужно использовать "123456".
+2. Если клиент просит найти товар, которого нет в проценке (isInOfferRequest=false в результате searchProduct), это означает, что клиент хочет его добавить - используй addProduct для добавления товара в проценку.`,
 				tool_calls: undefined,
 			});
 
-			// Добавляем текущее сообщение пользователя
-			chatMessages.push({
-				role: MessageRole.USER,
-				content: userMessage,
-				tool_calls: undefined,
-			});
+			// Добавляем текущее сообщение пользователя только если его нет в истории
+			if (!isCurrentMessageIncluded) {
+				this.logger.debug(
+					`[GPT History] Current message not found in history, adding it manually`,
+				);
+				chatMessages.push({
+					role: MessageRole.USER,
+					content: userMessage,
+					tool_calls: undefined,
+				});
+			}
 
 			// Отправляем в ChatGPT с tools
 			const tools = this.getAvailableTools();
@@ -599,7 +638,11 @@ export class OfferRequestAIService {
 				audioFile.buffer,
 				extension,
 			);
-			userMessage = transcribedText;
+
+			// Постобработка транскрибации через GPT-4 mini для исправления артикулов и номеров
+			const correctedText =
+				await this.chatGptService.postProcessTranscription(transcribedText);
+			userMessage = correctedText;
 
 			// Сохранение файла
 			attachmentUrl = await this.fileStorageService.saveFile(
@@ -609,7 +652,9 @@ export class OfferRequestAIService {
 			);
 			attachmentType = AttachmentType.AUDIO;
 
-			this.logger.debug(`Audio transcribed: "${transcribedText}"`);
+			this.logger.debug(
+				`Audio transcribed and post-processed: "${correctedText}" (original: "${transcribedText}")`,
+			);
 		}
 
 		// Обработка изображения - анализ через Vision API
@@ -693,8 +738,22 @@ export class OfferRequestAIService {
 
 		// Получаем последние 10 сообщений для GPT (отсортированы по ID DESC - новые первыми)
 		const messages = await this.offerRequestService.getMessagesForGPT(offerRequestId, 10);
+
 		// Переворачиваем массив для GPT (старые должны быть первыми для контекста)
 		const messagesReversed = [...messages].reverse();
+
+		// Проверяем, включено ли текущее сообщение пользователя в историю
+		const lastMessage = messagesReversed[messagesReversed.length - 1];
+		const isCurrentMessageIncluded =
+			lastMessage &&
+			lastMessage.role === MessageRole.USER &&
+			lastMessage.content === userMessage;
+
+		// Логируем для отладки
+		this.logger.debug(
+			`[GPT History - deprecated] Offer Request ${offerRequestId}: ${messagesReversed.length} messages, current message included: ${isCurrentMessageIncluded}`,
+		);
+
 		const chatMessages = this.convertMessagesToGPTFormat(messagesReversed);
 
 		// Добавляем системное сообщение с контекстом проценки
@@ -702,16 +761,23 @@ export class OfferRequestAIService {
 			role: 'system',
 			content: `Ты помощник для работы с проценкой (offer request) ID: ${offerRequestId}. Ты работаешь в рамках этой конкретной проценки. Все операции с товарами (добавление, удаление, обновление) выполняются в контексте этой проценки. Используй доступные tools для работы с товарами проценки.
 
-ВАЖНО: Все артикулы товаров нужно писать БЕЗ точек и запятых. Например, если артикул "123.456" или "123,456", нужно использовать "123456".`,
+ВАЖНО: 
+1. Все артикулы товаров нужно писать БЕЗ точек и запятых. Например, если артикул "123.456" или "123,456", нужно использовать "123456".
+2. Если клиент просит найти товар, которого нет в проценке (isInOfferRequest=false в результате searchProduct), это означает, что клиент хочет его добавить - используй addProduct для добавления товара в проценку.`,
 			tool_calls: undefined,
 		});
 
-		// Добавляем текущее сообщение пользователя
-		chatMessages.push({
-			role: MessageRole.USER,
-			content: userMessage,
-			tool_calls: undefined,
-		});
+		// Добавляем текущее сообщение пользователя только если его нет в истории
+		if (!isCurrentMessageIncluded) {
+			this.logger.debug(
+				`[GPT History - deprecated] Current message not found in history, adding it manually`,
+			);
+			chatMessages.push({
+				role: MessageRole.USER,
+				content: userMessage,
+				tool_calls: undefined,
+			});
+		}
 
 		// Отправляем в ChatGPT с tools
 		const tools = this.getAvailableTools();
@@ -832,7 +898,12 @@ export class OfferRequestAIService {
 		try {
 			switch (functionName) {
 				case 'searchProduct':
-					return await this.toolSearchProduct(args.query, args.brand, accountId);
+					return await this.toolSearchProduct(
+						offerRequestId,
+						args.query,
+						args.brand,
+						accountId,
+					);
 
 				case 'addProduct':
 					return await this.toolAddProduct(
@@ -877,13 +948,32 @@ export class OfferRequestAIService {
 	/**
 	 * Tool: Поиск товаров
 	 * Использует ProductService.searchProducts для правильного поиска с учетом stockTypes и других параметров
+	 * Поиск выполняется по артикулу (query) и опционально по бренду
+	 * Возвращает первый найденный товар с productId и hitId - самыми важными идентификаторами
 	 */
 	private async toolSearchProduct(
+		offerRequestId: number,
 		query: string,
 		brand: string | undefined,
 		accountId: number,
 	): Promise<any> {
 		try {
+			// Получаем offerRequest для получения basketId
+			const offerRequest = await this.offerRequestService.getById(offerRequestId);
+			if (!offerRequest) {
+				return { success: false, error: 'Offer request not found' };
+			}
+
+			// Получаем basketId из offerRequest (нужен для контекста поиска)
+			const basketId = offerRequest.basket?.id;
+			if (!basketId) {
+				return { success: false, error: 'Basket not found in offer request' };
+			}
+
+			this.logger.debug(
+				`[Tool searchProduct] Searching for product: query="${query}", brand="${brand || 'none'}", basketId=${basketId}, offerRequestId=${offerRequestId}`,
+			);
+
 			// Получаем account для определения departmentId
 			const account = await this.em.findOne(AccountEntity, accountId, {
 				populate: ['clientAccount.client.department'],
@@ -898,7 +988,8 @@ export class OfferRequestAIService {
 				return { success: false, error: 'Account department not found' };
 			}
 
-			// Используем ProductService для поиска товаров
+			// Используем ProductService для поиска товаров по артикулу
+			// Поиск всегда выполняется по артикулу (OEM), реже по артикулу и бренду
 			const results = await this.productService.searchProducts(
 				departmentId,
 				query,
@@ -907,24 +998,61 @@ export class OfferRequestAIService {
 				0,
 			);
 
-			// Преобразуем результаты в формат для GPT tool
-			const products = results.map(r => ({
-				productId: r.id,
-				hitId: r.hitId,
-				oem: r.oem,
-				brand: r.brand,
-				name: r.name,
-				stockType: r.stockType || null,
-				total: r.total,
-			}));
+			// Берем первый результат из списка
+			if (results.length === 0) {
+				this.logger.debug(
+					`[Tool searchProduct] No products found for query="${query}", brand="${brand || 'none'}"`,
+				);
+				return {
+					success: true,
+					product: null,
+					message: 'Товар не найден',
+				};
+			}
+
+			const firstResult = results[0];
+
+			this.logger.debug(
+				`[Tool searchProduct] Found product: productId=${firstResult.id}, hitId=${firstResult.hitId}, oem="${firstResult.oem}", brand="${firstResult.brand}"`,
+			);
+
+			// Проверяем, есть ли товар уже в проценке
+			const existingItems = await this.offerRequestService.getItems(offerRequestId);
+			const isInOfferRequest = existingItems.some(item => item.product.id === firstResult.id);
+
+			this.logger.debug(
+				`[Tool searchProduct] Product ${firstResult.id} isInOfferRequest=${isInOfferRequest}`,
+			);
+
+			// Преобразуем результат в формат для GPT tool
+			// productId и hitId - самые важные идентификаторы для offer request items
+			const productInfo = {
+				productId: firstResult.id,
+				hitId: firstResult.hitId,
+				oem: firstResult.oem,
+				brand: firstResult.brand,
+				name: firstResult.name,
+				stockType: firstResult.stockType || null,
+				total: firstResult.total,
+				isInOfferRequest: isInOfferRequest,
+			};
+
+			// Если товара нет в проценке, это означает, что клиент хочет его добавить
+			let message = `Найден товар: ${firstResult.brand} ${firstResult.oem} - ${firstResult.name}`;
+			if (!isInOfferRequest) {
+				message += ' (товар отсутствует в проценке - нужно добавить через addProduct)';
+			} else {
+				message += ' (товар уже есть в проценке)';
+			}
 
 			return {
 				success: true,
-				products: products,
+				product: productInfo,
+				message: message,
 			};
 		} catch (error) {
 			this.logger.error(`Tool searchProduct failed: ${error.message}`, error.stack);
-			return { success: false, error: error.message, products: [] };
+			return { success: false, error: error.message, product: null };
 		}
 	}
 
@@ -949,19 +1077,8 @@ export class OfferRequestAIService {
 
 			// Публикуем событие для подписчиков (если PubSub доступен)
 			if (this.pubSub) {
-				// Используем mapper для преобразования в Output формат
-				const output = {
-					id: item.id,
-					offerRequestId: item.offerRequest.id,
-					productId: item.product.id,
-					hitId:
-						typeof item.hit.id === 'string'
-							? parseInt(item.hit.id, 10)
-							: Number(item.hit.id),
-					quantity: item.quantity,
-					order: item.order,
-					dateCreate: item.dateCreate,
-				};
+				// Маппим в формат, который запрашивает фронт (OFFER_REQUEST_ITEM_FRAGMENT)
+				const output = this.mapItemToPubSubFormat(item);
 
 				const itemChangedPayload = {
 					...output,
@@ -1016,6 +1133,7 @@ export class OfferRequestAIService {
 
 			// Публикуем событие для подписчиков (если PubSub доступен)
 			if (success && item && this.pubSub) {
+				// Для удаления достаточно базовой информации
 				const itemChangedPayload = {
 					id: itemId,
 					action: 'removed' as const,
@@ -1092,17 +1210,29 @@ export class OfferRequestAIService {
 
 	/**
 	 * Tool: Получить все товары проценки
+	 * Загружает товары с populate связей для понимания контекста (артикулы, бренды)
+	 * Манипуляции выполняются только по ID
 	 */
 	private async toolGetOfferRequestItems(offerRequestId: number): Promise<any> {
 		try {
 			const items = await this.offerRequestService.getItems(offerRequestId);
+
+			// Populate связи для понимания контекста (артикулы, бренды)
+			// Это нужно для того, чтобы GPT понимал контекст товаров
+			for (const item of items) {
+				await this.em.populate(item, ['product', 'product.brand', 'hit']);
+			}
 
 			return {
 				success: true,
 				items: items.map(item => ({
 					itemId: item.id,
 					productId: item.product.id,
-					oem: item.product.oem,
+					hitId:
+						typeof item.hit.id === 'string'
+							? parseInt(item.hit.id, 10)
+							: Number(item.hit.id),
+					oem: item.product.oem || '',
 					brand: item.product.brand?.code || '',
 					name: item.product.name || '',
 					quantity: item.quantity,
@@ -1136,19 +1266,8 @@ export class OfferRequestAIService {
 
 			// Публикуем событие для подписчиков (если PubSub доступен)
 			if (this.pubSub) {
-				// Используем mapper для преобразования в Output формат
-				const output = {
-					id: item.id,
-					offerRequestId: item.offerRequest.id,
-					productId: item.product.id,
-					hitId:
-						typeof item.hit.id === 'string'
-							? parseInt(item.hit.id, 10)
-							: Number(item.hit.id),
-					quantity: item.quantity,
-					order: item.order,
-					dateCreate: item.dateCreate,
-				};
+				// Маппим в формат, который запрашивает фронт (OFFER_REQUEST_ITEM_FRAGMENT)
+				const output = this.mapItemToPubSubFormat(item);
 
 				const itemChangedPayload = {
 					...output,
@@ -1191,9 +1310,50 @@ export class OfferRequestAIService {
 	}
 
 	/**
+	 * Маппинг OfferRequestItemEntity в формат для pubsub (соответствует OFFER_REQUEST_ITEM_FRAGMENT)
+	 * Включает product с brand для полной структуры, которую запрашивает фронт
+	 */
+	private mapItemToPubSubFormat(item: OfferRequestItemEntity): any {
+		return {
+			id: item.id,
+			offerRequestId: item.offerRequest.id,
+			productId: item.product.id,
+			hitId:
+				typeof item.hit.id === 'string' ? parseInt(item.hit.id, 10) : Number(item.hit.id),
+			quantity: item.quantity,
+			order: item.order,
+			dateCreate: item.dateCreate,
+			product: {
+				id: item.product.id,
+				oem: item.product.oem || '',
+				name: item.product.name || '',
+				brand: item.product.brand
+					? {
+							id: item.product.brand.id,
+							name: item.product.brand.name || '',
+							code: item.product.brand.code || '',
+						}
+					: null,
+			},
+		};
+	}
+
+	/**
 	 * Конвертация истории сообщений в формат ChatGPT
+	 * Ожидается, что сообщения уже в правильном хронологическом порядке (старые первыми, новыми последними)
 	 */
 	private convertMessagesToGPTFormat(messages: OfferRequestMessageEntity[]): ChatGptMessage[] {
+		// Проверяем порядок сообщений для отладки
+		if (messages.length > 1) {
+			const firstId = messages[0].id;
+			const lastId = messages[messages.length - 1].id;
+			if (firstId > lastId) {
+				this.logger.warn(
+					`[GPT History] Warning: Messages may be in wrong order. First ID: ${firstId}, Last ID: ${lastId}. Expected: first < last (chronological order)`,
+				);
+			}
+		}
+
 		return messages.map(msg => ({
 			role: msg.role as 'system' | 'user' | 'assistant' | 'tool',
 			content: msg.content,

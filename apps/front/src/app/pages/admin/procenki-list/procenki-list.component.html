@@ -23,6 +23,7 @@
 				<th>ID</th>
 				<th>Название</th>
 				<th>Статус</th>
+				<th>Заказ</th>
 				<th>Дата создания</th>
 				<th>Дата изменения</th>
 			</tr>
@@ -33,9 +34,15 @@
 				<td>{{ offer.title || '(без названия)' }}</td>
 				<td>
 					<p-tag
-						[value]="getStatusLabel(offer.status)"
-						[severity]="$any(getStatusSeverity(offer.status))"
+						[value]="getStatusLabel(offer.status, offer.orderId)"
+						[severity]="$any(getStatusSeverity(offer.status, offer.orderId))"
 					></p-tag>
+				</td>
+				<td>
+					<span *ngIf="offer.orderId" class="text-sm font-semibold text-blue-600">
+						#{{ offer.orderId }}
+					</span>
+					<span *ngIf="!offer.orderId" class="text-sm text-gray-400">—</span>
 				</td>
 				<td>{{ offer.dateCreate | date: 'dd.MM.yyyy HH:mm' }}</td>
 				<td>{{ offer.dateModified | date: 'dd.MM.yyyy HH:mm' }}</td>
@@ -43,7 +50,7 @@
 		</ng-template>
 		<ng-template pTemplate="emptymessage">
 			<tr>
-				<td colspan="5" class="text-center py-4">
+				<td colspan="6" class="text-center py-4">
 					<div class="text-gray-500">
 						<i class="pi pi-inbox text-4xl mb-2"></i>
 						<p>Нет проценок</p>

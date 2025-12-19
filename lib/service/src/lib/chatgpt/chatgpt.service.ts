@@ -205,6 +205,77 @@ export class ChatGptService {
 	}
 
 	/**
+	 * Постобработка транскрибации через GPT-4 mini для исправления артикулов и номеров
+	 * Исправляет разбитые артикулы (например, "13, 15, 20, 20, 30, 7" → "1315202037")
+	 * и названия брендов, но не меняет формат и структуру сообщения
+	 * @param transcribedText Транскрибированный текст от Whisper
+	 * @returns Исправленный текст с объединенными артикулами и исправленными брендами
+	 */
+	async postProcessTranscription(transcribedText: string): Promise<string> {
+		if (!transcribedText || transcribedText.trim().length === 0) {
+			return transcribedText;
+		}
+
+		try {
+			this.logger.debug(
+				`Post-processing transcription (length: ${transcribedText.length} characters)`,
+			);
+
+			const messages: ChatGptMessage[] = [
+				{
+					role: 'system',
+					content: `Ты помощник для постобработки транскрибации аудио сообщений. 
+Твоя задача - исправить артикулы и номера запчастей, которые были неправильно разбиты при транскрибации.
+
+ПРАВИЛА:
+1. НЕ изменяй сообщение полностью - сохраняй его формат и структуру
+2. Если встречаешь последовательности чисел, разделенных запятыми или пробелами (например, "13, 15, 20, 20, 30, 7"), которые скорее всего являются артикулом запчасти, объедини их в одно число (например, "1315202037")
+3. Исправляй названия брендов запчастей, если они указаны неправильно (например, ZF, Euroricambi, CEI и другие производители)
+4. НЕ меняй остальной текст сообщения
+5. НЕ добавляй и не удаляй слова, кроме исправления артикулов и брендов
+6. Сохраняй пунктуацию и структуру предложений
+
+Примеры:
+- "13, 15, 20, 20, 30, 7" → "1315202037"
+- "артикул 1, 2, 3, 4, 5" → "артикул 12345"
+- "ZF артикул 13, 15, 20" → "ZF артикул 131520"
+- "Еврорикамби номер 1, 2, 3" → "Euroricambi номер 123"
+
+Верни исправленный текст БЕЗ дополнительных комментариев.`,
+					tool_calls: undefined,
+				},
+				{
+					role: 'user',
+					content: transcribedText,
+					tool_calls: undefined,
+				},
+			];
+
+			const request: ChatGptRequest = {
+				model: 'gpt-4o-mini',
+				messages,
+				temperature: 0.1, // Низкая температура для точности
+				max_tokens: Math.max(transcribedText.length * 2, 1000), // Достаточно токенов для ответа
+			};
+
+			const response = await this.http.post<ChatGptResponse>('/chat/completions', request);
+			const correctedText = response.data?.choices?.[0]?.message?.content ?? transcribedText;
+
+			this.logger.debug(
+				`Post-processing completed: ${correctedText.length} characters (original: ${transcribedText.length})`,
+			);
+
+			return correctedText.trim();
+		} catch (error) {
+			// В случае ошибки возвращаем оригинальный текст
+			this.logger.warn(
+				`Post-processing failed, returning original text: ${(error as Error).message}`,
+			);
+			return transcribedText;
+		}
+	}
+
+	/**
 	 * Анализ изображения для извлечения информации о товарах (артикулы, количество)
 	 * @param imageBuffer Буфер с изображением
 	 * @returns Массив товаров с артикулами, брендами и количеством

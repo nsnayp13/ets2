@@ -25,6 +25,7 @@ const GET_OFFER_REQUESTS = gql`
 			accountId
 			userId
 			basketId
+			orderId
 		}
 	}
 `;
@@ -62,6 +63,7 @@ interface OfferRequest {
 	accountId: number;
 	userId: number;
 	basketId: number;
+	orderId?: number | null;
 }
 
 interface AccountSearchResult {
@@ -236,7 +238,11 @@ export class ProcenkiListComponent implements OnInit {
 		this.router.navigate(['/admin/procenki', offerRequest.id]);
 	}
 
-	getStatusLabel(status: string): string {
+	getStatusLabel(status: string, orderId?: number | null): string {
+		// Если есть заказ, показываем как завершенную
+		if (orderId) {
+			return 'Завершена';
+		}
 		const labels: Record<string, string> = {
 			draft: 'Черновик',
 			active: 'Активна',
@@ -246,7 +252,11 @@ export class ProcenkiListComponent implements OnInit {
 		return labels[status] || status;
 	}
 
-	getStatusSeverity(status: string): string {
+	getStatusSeverity(status: string, orderId?: number | null): string {
+		// Если есть заказ, показываем как завершенную
+		if (orderId) {
+			return 'secondary';
+		}
 		const severity: Record<string, string> = {
 			draft: 'info',
 			active: 'success',

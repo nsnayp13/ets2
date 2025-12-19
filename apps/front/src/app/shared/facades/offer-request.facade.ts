@@ -6,6 +6,7 @@ import { concatMap } from 'rxjs/operators';
 import { environment } from '@environments/environment';
 import { LoggerService } from '../../core/services/logger.service';
 import { FetchResult } from '@apollo/client/core';
+import { BasketFacade } from './basket.facade';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -30,6 +31,7 @@ export interface OfferRequestOutput {
 	dateModified: Date;
 	accountId: number;
 	basketId: number;
+	orderId?: number | null;
 	status: string;
 	basket?: {
 		id: number;
@@ -80,6 +82,7 @@ export class OfferRequestFacade {
 	private apollo = inject(Apollo);
 	private http = inject(HttpClient);
 	private logger = inject(LoggerService);
+	private basketFacade = inject(BasketFacade);
 
 	// Signals
 	currentOfferRequest = signal<OfferRequestOutput | null>(null);
@@ -593,6 +596,13 @@ export class OfferRequestFacade {
 						`[OfferRequestFacade] State update failed! Expected length: ${filtered.length}, Actual length: ${verifyItems.length}`,
 					);
 				}
+
+				// Обновляем корзину при удалении товара из проценки
+				// Это необходимо, так как на беке товары удаляются из корзины по basketId и hitId
+				this.basketFacade.basketUpdated.set(this.basketFacade.basketUpdated() + 1);
+				this.logger.info(
+					`[OfferRequestFacade] Triggered basket update after removing item ${itemToRemoveId}`,
+				);
 			} else {
 				this.logger.warn(
 					`[OfferRequestFacade] Unknown action: ${action} for item ${changedItem.id}`,

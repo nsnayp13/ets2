@@ -21,6 +21,8 @@ import { UserEntity } from '../user/user.entity';
 import { BasketEntity } from '../order/basket.entity';
 import { ProductEntity } from '../product/product.entity';
 import { HitEntity } from '../hit/hit.entity';
+import { ItemEntity } from '../item/item.entity';
+import { ItemStatusEntity } from '../item/item-status.entity';
 
 /**
  * OfferRequest Service
@@ -237,13 +239,49 @@ export class OfferRequestService {
 	 */
 	async removeItem(id: number): Promise<boolean> {
 		const item = await this.offerRequestItemRepo.findOne(id, {
-			populate: ['offerRequest'],
+			populate: ['offerRequest', 'offerRequest.basket', 'hit'],
 		});
 		if (!item) {
 			return false;
 		}
 
 		const offerRequestId = item.offerRequest.id;
+		const basketId = item.offerRequest.basket?.id;
+		const hitId = item.hit?.id;
+
+		// Удаляем товары из корзины по basketId и hitId
+		if (basketId && hitId) {
+			try {
+				// Получаем статус 'B.' для товаров в корзине
+				const basketStatus = await this.em.findOne(ItemStatusEntity, { code: 'B.' });
+
+				if (basketStatus) {
+					// Находим все товары в корзине с данным basketId и hitId
+					const itemRepo = this.em.getRepository(ItemEntity);
+					const basketItems = await itemRepo.find(
+						{
+							basket: { id: basketId },
+							hit: { id: hitId },
+							status: basketStatus,
+						},
+						{ populate: ['basket', 'hit', 'status'] },
+					);
+
+					if (basketItems.length > 0) {
+						// Удаляем все найденные товары из корзины
+						await this.em.removeAndFlush(basketItems);
+						this.logger.log(
+							`Removed ${basketItems.length} basket item(s) for basketId=${basketId}, hitId=${hitId}`,
+						);
+					}
+				}
+			} catch (error) {
+				this.logger.error(
+					`Failed to remove basket items for basketId=${basketId}, hitId=${hitId}: ${error.message}`,
+				);
+				// Продолжаем удаление товара из проценки даже если удаление из корзины не удалось
+			}
+		}
 
 		await this.em.removeAndFlush(item);
 

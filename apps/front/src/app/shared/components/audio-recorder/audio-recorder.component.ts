@@ -1,4 +1,12 @@
-import { Component, EventEmitter, Input, Output, signal, OnDestroy } from '@angular/core';
+import {
+	Component,
+	EventEmitter,
+	Input,
+	Output,
+	signal,
+	OnDestroy,
+	HostListener,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 
@@ -26,15 +34,23 @@ type Any = any;
 			} @else {
 				<div class="flex items-center gap-2">
 					<p-button
-						icon="pi pi-stop"
+						icon="pi pi-trash"
 						severity="danger"
+						[text]="true"
 						[rounded]="true"
-						(onClick)="stopRecording()"
-						[title]="'Остановить запись'"
+						(onClick)="cancelRecording()"
+						[title]="'Удалить запись'"
 					></p-button>
 					<span class="text-sm text-red-600 font-mono">
 						{{ formatTime(recordingTime()) }}
 					</span>
+					<p-button
+						icon="pi pi-send"
+						severity="success"
+						[rounded]="true"
+						(onClick)="sendRecording()"
+						[title]="'Отправить запись'"
+					></p-button>
 				</div>
 			}
 		</div>
@@ -44,13 +60,44 @@ export class AudioRecorderComponent implements OnDestroy {
 	@Input() disabled = false;
 
 	@Output() audioRecorded = new EventEmitter<File>();
+	@Output() audioRecordedAndSend = new EventEmitter<File>();
+	@Output() recordingStateChanged = new EventEmitter<boolean>();
 
 	isRecording = signal(false);
 	recordingTime = signal(0);
 
+	/**
+	 * Обработчик нажатия клавиш во время записи
+	 */
+	@HostListener('window:keydown', ['$event'])
+	handleKeyDown(event: KeyboardEvent): void {
+		// Обрабатываем только если идет запись
+		if (!this.isRecording()) {
+			return;
+		}
+
+		// Enter - отправить запись
+		if (event.key === 'Enter' && !event.shiftKey) {
+			event.preventDefault();
+			event.stopPropagation();
+			this.sendRecording();
+			return;
+		}
+
+		// Escape - отменить запись
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			event.stopPropagation();
+			this.cancelRecording();
+			return;
+		}
+	}
+
 	private mediaRecorder: MediaRecorder | null = null;
 	private audioChunks: Blob[] = [];
 	private recordingInterval: Any = null;
+	private recordingStream: MediaStream | null = null;
+	private shouldEmitOnStop = true; // Флаг для контроля эмита события при остановке
 	private readonly MAX_RECORDING_TIME = 60; // 60 секунд
 
 	async startRecording(): Promise<void> {
@@ -67,20 +114,30 @@ export class AudioRecorderComponent implements OnDestroy {
 				}
 			};
 
+			this.recordingStream = stream;
+			this.shouldEmitOnStop = true; // Сбрасываем флаг при начале новой записи
+
 			this.mediaRecorder.onstop = () => {
-				const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm' });
-				const audioFile = new File([audioBlob], `audio-${Date.now()}.webm`, {
-					type: 'audio/webm',
-				});
-
-				this.audioRecorded.emit(audioFile);
-
 				// Остановка стрима
-				stream.getTracks().forEach(track => track.stop());
+				if (this.recordingStream) {
+					this.recordingStream.getTracks().forEach(track => track.stop());
+					this.recordingStream = null;
+				}
+
+				// Эмитим событие только если флаг установлен
+				if (this.shouldEmitOnStop && this.audioChunks.length > 0) {
+					const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm' });
+					const audioFile = new File([audioBlob], `audio-${Date.now()}.webm`, {
+						type: 'audio/webm',
+					});
+
+					this.audioRecorded.emit(audioFile);
+				}
 			};
 
 			this.mediaRecorder.start();
 			this.isRecording.set(true);
+			this.recordingStateChanged.emit(true);
 
 			// Таймер
 			this.recordingInterval = setInterval(() => {
@@ -101,6 +158,71 @@ export class AudioRecorderComponent implements OnDestroy {
 		if (this.mediaRecorder && this.isRecording()) {
 			this.mediaRecorder.stop();
 			this.isRecording.set(false);
+			this.recordingStateChanged.emit(false);
+
+			if (this.recordingInterval) {
+				clearInterval(this.recordingInterval);
+				this.recordingInterval = null;
+			}
+		}
+	}
+
+	/**
+	 * Отправить запись (остановить и эмитить событие для отправки)
+	 */
+	sendRecording(): void {
+		if (this.mediaRecorder && this.isRecording()) {
+			// Переопределяем обработчик onstop для эмита события отправки
+			this.mediaRecorder.onstop = () => {
+				// Остановка стрима
+				if (this.recordingStream) {
+					this.recordingStream.getTracks().forEach(track => track.stop());
+					this.recordingStream = null;
+				}
+
+				// Эмитим событие для немедленной отправки
+				if (this.audioChunks.length > 0) {
+					const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm' });
+					const audioFile = new File([audioBlob], `audio-${Date.now()}.webm`, {
+						type: 'audio/webm',
+					});
+
+					this.audioRecordedAndSend.emit(audioFile);
+				}
+			};
+
+			this.mediaRecorder.stop();
+			this.isRecording.set(false);
+			this.recordingStateChanged.emit(false);
+
+			if (this.recordingInterval) {
+				clearInterval(this.recordingInterval);
+				this.recordingInterval = null;
+			}
+		}
+	}
+
+	/**
+	 * Отменить запись (остановить без эмита события)
+	 */
+	cancelRecording(): void {
+		if (this.mediaRecorder && this.isRecording()) {
+			// Устанавливаем флаг, чтобы не эмитить событие
+			this.shouldEmitOnStop = false;
+
+			// Переопределяем обработчик onstop, чтобы не эмитить событие
+			this.mediaRecorder.onstop = () => {
+				// Остановка стрима без эмита события
+				if (this.recordingStream) {
+					this.recordingStream.getTracks().forEach(track => track.stop());
+					this.recordingStream = null;
+				}
+			};
+
+			this.mediaRecorder.stop();
+			this.isRecording.set(false);
+			this.recordingStateChanged.emit(false);
+			this.audioChunks = []; // Очищаем записанные данные
 
 			if (this.recordingInterval) {
 				clearInterval(this.recordingInterval);
@@ -116,6 +238,24 @@ export class AudioRecorderComponent implements OnDestroy {
 	}
 
 	ngOnDestroy(): void {
-		this.stopRecording();
+		// При уничтожении компонента отменяем запись без эмита события
+		if (this.mediaRecorder && this.isRecording()) {
+			this.shouldEmitOnStop = false;
+			this.mediaRecorder.onstop = () => {
+				if (this.recordingStream) {
+					this.recordingStream.getTracks().forEach(track => track.stop());
+					this.recordingStream = null;
+				}
+			};
+			this.mediaRecorder.stop();
+			this.isRecording.set(false);
+			this.recordingStateChanged.emit(false);
+			this.audioChunks = [];
+
+			if (this.recordingInterval) {
+				clearInterval(this.recordingInterval);
+				this.recordingInterval = null;
+			}
+		}
 	}
 }

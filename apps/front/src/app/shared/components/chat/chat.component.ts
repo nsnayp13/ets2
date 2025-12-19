@@ -154,6 +154,11 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked, After
 	attachedFiles = signal<File[]>([]);
 
 	/**
+	 * Флаг записи аудио
+	 */
+	isRecordingAudio = signal<boolean>(false);
+
+	/**
 	 * Сообщения чата (внутреннее состояние)
 	 */
 	messages = signal<ChatMessage[]>([]);
@@ -612,10 +617,24 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked, After
 	}
 
 	/**
+	 * Обработчик записи аудио с немедленной отправкой
+	 */
+	onAudioRecordedAndSend(audioFile: File): void {
+		this.attachedFiles.set([audioFile]);
+		// Немедленно отправляем сообщение
+		this.onSendMessage();
+	}
+
+	/**
 	 * Обработчик нажатия Enter (отправка без Shift)
+	 * Не отправляет, если идет запись аудио (Enter обрабатывается в audio-recorder)
 	 */
 	onEnterKey(event: KeyboardEvent): void {
 		if (event.key === 'Enter' && !event.shiftKey) {
+			// Если идет запись аудио, не обрабатываем Enter здесь
+			if (this.isRecordingAudio()) {
+				return;
+			}
 			event.preventDefault();
 			this.onSendMessage();
 		}

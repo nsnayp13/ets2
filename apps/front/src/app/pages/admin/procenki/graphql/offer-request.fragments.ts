@@ -8,6 +8,7 @@ export const OFFER_REQUEST_FRAGMENT = gql`
 		dateModified
 		accountId
 		basketId
+		orderId
 		status
 	}
 `;

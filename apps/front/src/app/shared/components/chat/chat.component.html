@@ -144,16 +144,20 @@
 				<!-- Аудио рекордер -->
 				<ets-audio-recorder
 					(audioRecorded)="onAudioRecorded($event)"
+					(audioRecordedAndSend)="onAudioRecordedAndSend($event)"
+					(recordingStateChanged)="isRecordingAudio.set($event)"
 				/>
 
-				<!-- Отправить -->
-				<p-button
-					icon="pi pi-send"
-					[rounded]="true"
-					(onClick)="onSendMessage()"
-					[disabled]="!messageText().trim() && attachedFiles().length === 0"
-					title="Отправить"
-				/>
+				<!-- Отправить (скрывается во время записи аудио) -->
+				@if (!isRecordingAudio()) {
+					<p-button
+						icon="pi pi-send"
+						[rounded]="true"
+						(onClick)="onSendMessage()"
+						[disabled]="!messageText().trim() && attachedFiles().length === 0"
+						title="Отправить"
+					/>
+				}
 			</div>
 		</div>
 	</div>

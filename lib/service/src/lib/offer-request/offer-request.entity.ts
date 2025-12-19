@@ -9,6 +9,7 @@ import {
 } from '@mikro-orm/core';
 import { AccountEntity } from '../account/account.entity';
 import { BasketEntity } from '../order/basket.entity';
+import { OrderEntity } from '../order/order.entity';
 import { UserEntity } from '../user/user.entity';
 import { OfferRequestItemEntity } from './offer-request-item.entity';
 import { OfferRequestMessageEntity } from './offer-request-message.entity';
@@ -63,6 +64,14 @@ export class OfferRequestEntity {
 		unique: true,
 	})
 	basket!: BasketEntity;
+
+	@OneToOne({
+		entity: () => OrderEntity,
+		nullable: true,
+		fieldName: 'order_id',
+		unique: true,
+	})
+	order?: OrderEntity | null;
 
 	@Property({ columnType: 'text', default: OfferRequestStatus.DRAFT })
 	status!: OfferRequestStatus;

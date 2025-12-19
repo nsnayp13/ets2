@@ -18,6 +18,7 @@ export class OfferRequestOutputMapper {
 		output.accountId = entity.account.id; // MikroORM Reference - доступ к .id БЕЗ populate
 		output.userId = entity.user.id; // MikroORM Reference - доступ к .id БЕЗ populate
 		output.basketId = entity.basket.id; // MikroORM Reference - доступ к .id БЕЗ populate
+		output.orderId = entity.order?.id ?? null; // MikroORM Reference - доступ к .id БЕЗ populate
 		output.status = entity.status;
 
 		return output;

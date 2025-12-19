@@ -1044,6 +1044,7 @@ type Mutation {
   createBasket(title: String!, visible: Boolean!): BasketModel!
   createContractor(input: ContractorCreateInput!): ContractorOutput!
   createOfferRequest(input: CreateOfferRequestInput!): OfferRequestOutput!
+  createOrder(basketId: Int!, comment: String, offerRequestId: Int): Order!
   createPricelist(input: PricelistCreateInput!): PriceListOutput!
   createPricelistIn1C(id: Int!): PriceListOutput!
   createUser(input: UserCreateInput!): UserOutput!
@@ -1252,6 +1253,7 @@ type OfferRequestOutput {
   id: Int!
   items: [OfferRequestItemOutput!]!
   messages(limit: Int = 1000): [OfferRequestMessageOutput!]!
+  orderId: Int
   status: String!
   title: String
   userId: Int!

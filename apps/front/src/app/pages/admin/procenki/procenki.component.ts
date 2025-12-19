@@ -23,6 +23,8 @@ import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { AvatarModule } from 'primeng/avatar';
 import { MenuModule } from 'primeng/menu';
+import { ScrollPanelModule } from 'primeng/scrollpanel';
+import { TagModule } from 'primeng/tag';
 import { ProductOutput, OfferCalculated, ProductSearch, StockType } from '@common/back-gql/graphql';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, takeUntil, map } from 'rxjs';
 import { OffersListComponent } from '../../../shared/components/offers-list/offers-list.component';
@@ -30,6 +32,8 @@ import { OffersService } from '../../site/offers-page/services/offers.service';
 import { GET_BASKET } from '../../../pages/site/cart-page/grpaphql/get-basket.query';
 import { BasketModel } from '@common/back-gql/graphql';
 import { BasketFacade } from '../../../shared/facades/basket.facade';
+import { CREATE_ORDER } from '../../../shared/graphql/basket/basket.mutations';
+import { firstValueFrom } from 'rxjs';
 import { OfferRequestFacade } from '../../../shared/facades/offer-request.facade';
 import {
 	ProductListComponent,
@@ -68,6 +72,8 @@ interface ProductOutputExtended extends ProductOutput {
 		ToastModule,
 		AvatarModule,
 		MenuModule,
+		ScrollPanelModule,
+		TagModule,
 		OffersListComponent,
 		ProductListComponent,
 		ChatComponent,
@@ -153,6 +159,8 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 	// Сумма корзины проценки
 	basketSum = signal<number | null>(null);
 	loadingBasketSum = signal<boolean>(false);
+	// Комментарий к заказу
+	orderComment = '';
 	// Товары из корзины проценки (для отображения под товарами в списке)
 	basketOffers = signal<OfferCalculated[]>([]);
 
@@ -964,6 +972,66 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 	 */
 	getProductStockType(product: ProductOutputExtended): StockType | null | undefined {
 		return product._stockType as StockType | null | undefined;
+	}
+
+	/**
+	 * Обработчик нажатия на кнопку "Оформить заказ"
+	 */
+	async onCreateOrder(): Promise<void> {
+		const currentOfferRequest = this.offerRequestFacade.currentOfferRequest();
+		const basketId = currentOfferRequest?.basketId || currentOfferRequest?.basket?.id;
+		const offerRequestId = currentOfferRequest?.id;
+
+		if (!basketId) {
+			this.messageService.add({
+				severity: 'error',
+				summary: 'Ошибка',
+				detail: 'Корзина не найдена',
+			});
+			return;
+		}
+
+		try {
+			this.logger.info(
+				`[Procenki] Creating order: basketId=${basketId}, offerRequestId=${offerRequestId}, comment="${this.orderComment}"`,
+			);
+
+			const result = await firstValueFrom(
+				this.apollo.mutate<{ createOrder: { id: number; sum?: number } }>({
+					mutation: CREATE_ORDER,
+					variables: {
+						basketId,
+						comment: this.orderComment || null,
+						offerRequestId: offerRequestId || null,
+					},
+					fetchPolicy: 'network-only',
+				}),
+			);
+
+			if (result.data?.createOrder) {
+				this.messageService.add({
+					severity: 'success',
+					summary: 'Успешно',
+					detail: `Заказ #${result.data.createOrder.id} создан`,
+				});
+
+				// Очищаем комментарий
+				this.orderComment = '';
+
+				// Обновляем корзину
+				this.basketFacade.basketUpdated.set(this.basketFacade.basketUpdated() + 1);
+				this.loadBasketSum();
+			}
+		} catch (error: unknown) {
+			this.logger.error('[Procenki] Error creating order:', error);
+			const errorMessage =
+				error instanceof Error ? error.message : 'Не удалось создать заказ';
+			this.messageService.add({
+				severity: 'error',
+				summary: 'Ошибка',
+				detail: errorMessage,
+			});
+		}
 	}
 
 	/**

@@ -29,6 +29,8 @@ export class OfferService {
 		const offers = await this.offerFacade.filter({
 			inSale: true,
 			crossGroupIdOld: product.crossGroupIdOld,
+			priceListTypeIds: [1, 2], // Фильтр по типам прайс-листов как в Symfony
+			onlyLimitedOffers: account.onlyLimitedOffers ?? false, // Фильтр для ограниченных клиентов
 		});
 		const offersCalculated = await this.offerCalculationService.calculatedOffers({
 			offers,

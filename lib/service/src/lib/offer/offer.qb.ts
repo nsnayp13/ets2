@@ -58,6 +58,20 @@ export class OfferQb {
 			});
 		}
 
+		if (filter.priceListTypeIds?.length) {
+			merge(where, {
+				priceList: {
+					type: { id: { $in: filter.priceListTypeIds } },
+				},
+			});
+		}
+
+		if (filter.onlyLimitedOffers === true) {
+			merge(where, {
+				isShared: true,
+			});
+		}
+
 		if (filter.departmentIds?.length) {
 			merge(where, {
 				priceList: {

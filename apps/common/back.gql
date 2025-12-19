@@ -59,6 +59,7 @@ type AccountOutput {
   maxHitCount: Int
   minOrderSum: Int
   name: String
+  onlyLimitedOffers: Boolean
   orders: [OrderOutput!]!
   phone: BigInt
   secondName: String
@@ -85,6 +86,7 @@ input AccountUpdateInput {
   maxHitCount: Int
   minOrderSum: Int
   name: String
+  onlyLimitedOffers: Boolean
   phone: String
   secondName: String
 }

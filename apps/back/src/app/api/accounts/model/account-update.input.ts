@@ -58,6 +58,11 @@ export class AccountUpdateInput implements AccountUpdateType {
 	@IsNumber()
 	hideCheapValue?: number;
 
+	@Field({ nullable: true })
+	@IsOptional()
+	@IsBoolean()
+	onlyLimitedOffers?: boolean;
+
 	@Field(() => Int, { nullable: true })
 	@IsOptional()
 	@IsInt()

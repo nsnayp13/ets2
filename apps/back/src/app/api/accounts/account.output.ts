@@ -40,6 +40,9 @@ export class AccountOutput {
 	@Field(() => Int, { nullable: true })
 	hideCheapValue?: number;
 
+	@Field({ nullable: true })
+	onlyLimitedOffers?: boolean;
+
 	@Field(() => Int, { nullable: true })
 	maxHitCount?: number | null;
 

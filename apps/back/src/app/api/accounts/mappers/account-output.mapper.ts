@@ -15,6 +15,7 @@ export class AccountOutputMapper {
 		output.complexEnabled = entity.complexEnabled ?? false;
 		output.hideCheap = entity.hideCheap ?? false;
 		output.hideCheapValue = entity.hideCheapValue ?? 5000;
+		output.onlyLimitedOffers = entity.onlyLimitedOffers ?? false;
 		output.maxHitCount = entity.maxHitCount || null;
 		output.minOrderSum = entity.minOrderSum || undefined;
 		output.branchId = entity.branch?.id || undefined;

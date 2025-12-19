@@ -29,6 +29,12 @@ export type OfferFilterType = {
 
 	/** @description Фильтрация по ID корзин */
 	basketIds?: number[];
+
+	/** @description Фильтр по типам прайс-листов (например, [1, 2] для типов 1 и 2) */
+	priceListTypeIds?: number[];
+
+	/** @description Если true, фильтрует только offers с isShared = true (для ограниченных клиентов) */
+	onlyLimitedOffers?: boolean;
 };
 
 export type OfferClientResponse = {

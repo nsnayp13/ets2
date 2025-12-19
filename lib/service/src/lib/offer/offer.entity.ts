@@ -66,6 +66,9 @@ export class OfferEntity {
 	@Property({ default: 1, nullable: false })
 	multQtySale = 1;
 
+	@Property({ nullable: true, default: false, fieldName: 'is_shared' })
+	isShared?: boolean = false;
+
 	@OneToMany(() => ItemEntity, item => item.offer)
 	items = new Collection<ItemEntity>(this);
 

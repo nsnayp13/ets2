@@ -93,9 +93,17 @@ export class OfferCalculationService {
 					p => p.to.id === department.id && p.from.id === o.priceList.department.id,
 				);
 
+				// --- Основная скидка клиента (как в Symfony) ---
+				// Сначала берем основную скидку из discountType клиента или дефолт 1.8
+				let discountCommon = account.discountType?.coef ?? 1.8;
+				if (!discountCommon) {
+					discountCommon = 1.8; // Дефолт как в Symfony
+				}
+
 				// --- Находим скидку по бренду ---
 				const discountBrand = discountBrandMap.get(o.product.brand.id);
-				let discountCoef = discountBrand?.discount?.coef ?? 1;
+				// Если есть скидка по бренду, она заменяет основную (как в Symfony)
+				let discountCoef = discountBrand?.discount?.coef ?? discountCommon;
 
 				// --- WIRKSAM сцепление: особая скидка для сцепления ---
 				if (o.product.groupId === 6 && o.product.brand.id === 344903) {
@@ -105,8 +113,15 @@ export class OfferCalculationService {
 					}
 				}
 
+				// --- Определяем наш ли склад через localPrice из department ---
+				// Наш склад = прайс-лист является localPrice у какого-либо department
+				const isOurSklad = ourPriceListIds.includes(o.priceList.id);
+
+				// --- discountForPosition: если не наш склад и discountCoef < 1, то = 1 ---
+				const discountForPosition = !isOurSklad && discountCoef < 1 ? 1 : discountCoef;
+
 				// --- Расчёт итоговой цены с учётом коэффициентов и скидок ---
-				let priceCalculated = Math.round(o.price * (vector?.coef ?? 1) * discountCoef);
+				let priceCalculated = o.price * (vector?.coef ?? 1) * discountForPosition;
 
 				// --- Спец. цена, если есть ---
 				const specialPrice = specialPriceMap.get(o.product.id)?.price ?? null;
@@ -118,7 +133,6 @@ export class OfferCalculationService {
 				const minPrice = o.minPrice ?? 0;
 
 				// --- Коррекция по складу: если не наш склад, подтягиваем цену с нашего склада ---
-				const isOurSklad = ourPriceListIds.includes(o.priceList.id);
 				let ourSkladOffer: OfferEntity | undefined;
 				if (!isOurSklad) {
 					ourSkladOffer = offers.find(
@@ -136,17 +150,18 @@ export class OfferCalculationService {
 					}
 				}
 
-				// --- Применяем minPrice, если задан ---
-				if (minPrice > 0) {
-					priceCalculated = Math.max(priceCalculated, minPrice);
+				// --- Применяем minPrice и округляем (как в Symfony) ---
+				// В Symfony: если minPrice > priceCalculated, то ceil(minPrice), иначе ceil(priceCalculated)
+				if (minPrice > 0 && minPrice > priceCalculated) {
+					priceCalculated = Math.ceil(minPrice);
+				} else {
+					priceCalculated = Math.ceil(priceCalculated);
 				}
 
 				// --- Скрываем дешёвые позиции, если включено в аккаунте ---
 				if (account.hideCheap && priceCalculated <= (account.hideCheapValue ?? 0)) {
 					return null;
 				}
-
-				priceCalculated = Math.round(priceCalculated);
 
 				// --- Расчёт баллов лояльности: только для наших складов ---
 				let loyaltyScope = 0;
@@ -186,10 +201,14 @@ export class OfferCalculationService {
 					crossGroupId: o.product?.crossGroup?.id,
 					multyQty: o.multQtySale ?? 1,
 					delivery: {
-						srok: vector?.srok ?? 0,
+						srok: vector
+							? vector.srok + (o.priceList.deliveryDays ?? 0)
+							: (o.priceList.deliveryDays ?? 0),
 						aviaSrok:
-							vector?.airTimeframe && vector.active ? vector?.airTimeframe : null,
-						aviaPrice: vector?.airPrice && vector.active ? vector?.airPrice : null,
+							vector?.airActive && vector.airTimeframe
+								? vector.airTimeframe + (o.priceList.deliveryDays ?? 0)
+								: 0,
+						aviaPrice: vector?.airActive && vector.airPrice ? vector.airPrice : 0,
 					},
 					prices: {
 						priceOrigin: o.price,
@@ -208,7 +227,11 @@ export class OfferCalculationService {
 						shortName: isOurSklad ? 'ЕТС' : 'ПС', // Можно расширить по бизнес-логике
 					},
 					rest: o.rest,
-					inSale: o.priceList.status === 'Wk' && o.isActual === true && o.rest > 0,
+					inSale:
+						o.priceList.status === 'Wk' &&
+						o.isActual === true &&
+						o.rest > 0 &&
+						o.price > 0,
 					isActual: o.isActual,
 					loyaltyScope,
 					basketItem:

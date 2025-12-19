@@ -15,6 +15,7 @@ export type AccountFields = {
 	apiEnabled: boolean;
 	hideCheap?: boolean;
 	hideCheapValue?: number;
+	onlyLimitedOffers?: boolean;
 	complexEnabled: boolean;
 	minOrderSum?: number;
 	branchId?: number | null;

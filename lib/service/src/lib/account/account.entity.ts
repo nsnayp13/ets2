@@ -14,6 +14,7 @@ import { ContractorEntity } from '../entity/contractor.entity';
 import { AccountRepository } from './account.repository';
 import { CompanyEntity } from '../entity/company.entity';
 import { OrderEntity } from '../order/order.entity';
+import { DiscountEntity } from '../testEntity/discount.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'customer', repository: () => AccountRepository })
 export class AccountEntity {
@@ -66,8 +67,8 @@ export class AccountEntity {
 	// @Property({length: 6, nullable: true})
 	// lastQueryDt?: Date;
 	//
-	// @ManyToOne({entity: () => DDiscountType, fieldName: 'discount_type', nullable: true, ref: true})
-	// discountType?: Ref<DDiscountType>;
+	@ManyToOne({ entity: () => DiscountEntity, fieldName: 'discount_type', nullable: true })
+	discountType?: DiscountEntity;
 	//
 	@Property({ nullable: true })
 	active?: boolean;
@@ -172,6 +173,9 @@ export class AccountEntity {
 	hideCheap?: boolean = false;
 	@Property({ nullable: true, default: 5000 })
 	hideCheapValue?: number = 5000;
+
+	@Property({ nullable: true, default: false, fieldName: 'only_limited_offers' })
+	onlyLimitedOffers?: boolean = false;
 
 	@Property({ default: false })
 	complexEnabled = false;

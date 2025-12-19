@@ -576,7 +576,20 @@ export class BitrixLoyalClientsService {
 	): BitrixClientDealSnapshot {
 		const additional = this.calculateAdditionalFields(client, sales);
 
-		const departmentValue = getBitrixDepartmentValueByTitle(client.department?.title ?? null);
+		const departmentTitle = client.department?.title ?? null;
+		const departmentValue = getBitrixDepartmentValueByTitle(departmentTitle);
+
+		// Логируем, если не удалось определить подразделение
+		if (departmentValue == null && departmentTitle != null) {
+			this.logger.warn(
+				`[LOYAL_CLIENTS] Не удалось определить departmentValue для clientId=${client.id}, department.title="${departmentTitle}"`,
+			);
+		} else if (departmentValue == null && departmentTitle == null) {
+			this.logger.warn(
+				`[LOYAL_CLIENTS] departmentValue=null для clientId=${client.id}, т.к. client.department=${client.department ? 'exists' : 'null'}, department.title=${departmentTitle}`,
+			);
+		}
+
 		const assignedById = client.responsible?.bitrixId ?? BITRIX_ASSIGNED_BY_FALLBACK_ID;
 		const clientTypeValue = this.getBitrixClientTypeValue(client);
 

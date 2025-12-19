@@ -6,6 +6,7 @@ import { Queue } from 'bullmq';
 import { BULL_QUEUES, BITRIX_JOBS, CoreConfig, Environments } from '@ets/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ClientResponsibleMonthHistoryService } from '@ets/service';
+//import { BitrixLoyalClientsService } from '../bitrix/services/bitrix-loyal-clients.service';
 
 @Injectable()
 export class CronService implements OnApplicationBootstrap {
@@ -18,7 +19,16 @@ export class CronService implements OnApplicationBootstrap {
 		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
 		private clientResponsibleMonthHistoryService: ClientResponsibleMonthHistoryService,
 		private coreConfig: CoreConfig,
+		//private loyalClientsService: BitrixLoyalClientsService,
 	) {}
+
+	@CreateRequestContext()
+	async onApplicationBootstrap() {
+		// this.logger.debug('START');
+		// await this.loyalClientsService.processLoyalClients({log : async (message:any)=>await this.logger.log(message)} as unknown as Job);
+		// //await this.clientResponsibleMonthHistoryService.updateReports();
+		// this.logger.debug('END');
+	}
 
 	@Cron(CronExpression.EVERY_HOUR)
 	@CreateRequestContext()
@@ -57,14 +67,8 @@ export class CronService implements OnApplicationBootstrap {
 		}
 		await this.clientResponsibleMonthHistoryService.updateReports();
 	}
-	async onApplicationBootstrap() {
-		this.logger.debug('START');
-		// Запускаем обработку постоянных клиентов при старте через очередь
-		await this.processLoyalClients();
-		this.logger.debug('END');
-	}
 
-	@Cron(CronExpression.EVERY_HOUR)
+	@Cron(CronExpression.EVERY_3_HOURS)
 	@CreateRequestContext()
 	async syncBitrixUsers() {
 		try {

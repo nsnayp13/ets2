@@ -298,9 +298,9 @@ export class BitrixLoyalClientsService {
 		const qb = this.em
 			.createQueryBuilder(ClientEntity, 'client')
 			.leftJoin('client.responsible', 'responsible')
-			.where({
-				'responsible.isFake': false,
-			})
+			// .where({
+			// 	'responsible.isFake': false,
+			// })
 			.andWhere('(responsible.bitrix_id IS NOT NULL OR client.bitrix IS NOT NULL)')
 			.andWhere('client.id > ?', [lastProcessedId])
 			.orderBy({ 'client.id': 'ASC' })
@@ -711,7 +711,13 @@ export class BitrixLoyalClientsService {
 		}
 
 		if (clientsToPersist.length > 0) {
+			this.logger.log(
+				`Сохраняем ${clientsToPersist.length} клиентов с обновленными данными bitrix в БД`,
+			);
 			await this.em.persistAndFlush(clientsToPersist);
+			this.logger.log(
+				`Успешно сохранено ${clientsToPersist.length} клиентов с обновленными данными bitrix в БД`,
+			);
 		}
 
 		return clientsToPersist.length;

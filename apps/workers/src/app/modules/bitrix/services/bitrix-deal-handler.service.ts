@@ -7,9 +7,11 @@ import {
 	BitrixService,
 	ClientEntity,
 	ClientRepository,
+	ClientStatDayEntity,
 } from '@ets/service';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { isInternalPhoneNumber } from '@ets/config';
+import { getBitrixClientTypeValueFromTypeServiceIds } from '@ets/config';
 import { BitrixPhoneUtils } from '../utils/bitrix-phone.utils';
 import { BitrixMappingUtils } from '../utils/bitrix-mapping.utils';
 import { BitrixCallHandlerService } from './bitrix-call-handler.service';
@@ -534,18 +536,22 @@ export class BitrixDealHandlerService {
 			// Проверяем, изменился ли ответственный на 992
 			if (currentAssignedById === 992 && previousAssignedById !== 992) {
 				this.logger.log(
-					`[WEBHOOK] Ответственный изменился на 992, перекидываем в воронку 16 на этап PREPARATION`,
+					`[WEBHOOK] Ответственный изменился на 992, перекидываем в воронку 16`,
 				);
 
-				// Перекидываем сделку в воронку 16 на этап PREPARATION
+				// Определяем стадию на основе условий
+				const stageId = await this.determineStageForFunnel16(client);
+				this.logger.log(`[WEBHOOK] Определена стадия для воронки 16: ${stageId}`);
+
+				// Перекидываем сделку в воронку 16 на определенную стадию
 				await this.bitrixService.updateDeal(dealId, {
 					fields: {
 						CATEGORY_ID: 16,
-						STAGE_ID: 'C16:PREPARATION',
+						STAGE_ID: stageId,
 					},
 				});
 
-				this.logger.log(`[WEBHOOK] ✓ Сделка перекинута в воронку 16 на этап PREPARATION`);
+				this.logger.log(`[WEBHOOK] ✓ Сделка перекинута в воронку 16 на этап ${stageId}`);
 
 				// Обновляем currentCategoryId после перекидывания
 				currentCategoryId = 16;
@@ -562,7 +568,7 @@ export class BitrixDealHandlerService {
 					client.bitrix = {
 						dealId,
 						assignedById: currentAssignedById,
-						stageId: 'C16:PREPARATION',
+						stageId,
 						dealTypeId: newDealTypeId,
 					};
 				} else {
@@ -570,7 +576,7 @@ export class BitrixDealHandlerService {
 						...client.bitrix,
 						dealId,
 						assignedById: currentAssignedById,
-						stageId: 'C16:PREPARATION',
+						stageId,
 						dealTypeId: newDealTypeId,
 					};
 				}
@@ -683,5 +689,95 @@ export class BitrixDealHandlerService {
 		};
 
 		return findId(payload);
+	}
+
+	/**
+	 * Определяет стадию для воронки 16 на основе условий клиента
+	 *
+	 * Логика распределения:
+	 * - C16:PREPARATION - Если была продажа хоть когда-нибудь или потенциал >=100.000 (статус не разовый id 9 и тип не Спецтехника)
+	 * - C16:PREPAYMENT_INVOIC - Если не подходит под первое условие, то если тип СТО или Аггрегатная
+	 * - C16:UC_2NBPFU - Если не подходит под первое условие, то если тип Магазин или Автопарк
+	 * - C16:EXECUTING - Остальные
+	 */
+	private async determineStageForFunnel16(client: ClientEntity): Promise<string> {
+		// Популируем необходимые связи
+		await this.em.populate(client, [
+			'clientTypeServices',
+			'clientTypeServices.typeService',
+			'status',
+		]);
+
+		// Получаем тип клиента
+		const clientTypeValue = this.getBitrixClientTypeValue(client);
+		const isSpecialTech = clientTypeValue === 510; // Спецтехника
+
+		// Проверяем наличие продаж когда-либо
+		const hasSalesEver = await this.hasClientSalesEver(client.id);
+
+		// Получаем потенциал
+		const potential = client.potential ?? 0;
+
+		// Проверка статуса разовый (id 9)
+		const isRazovyi = client.status?.id === 9;
+
+		// Первое условие: C16:PREPARATION
+		// Если была продажа хоть когда-нибудь или потенциал >=100.000 (статус не разовый id 9 и тип не Спецтехника)
+		if ((hasSalesEver || potential >= 100000) && !isRazovyi && !isSpecialTech) {
+			return 'C16:PREPARATION';
+		}
+
+		// Второе условие: C16:PREPAYMENT_INVOIC
+		// Если тип СТО (478) или Аггрегатная (476)
+		if (clientTypeValue === 478 || clientTypeValue === 476) {
+			return 'C16:PREPAYMENT_INVOIC';
+		}
+
+		// Третье условие: C16:UC_2NBPFU
+		// Если тип Магазин (480) или Автопарк (482)
+		if (clientTypeValue === 480 || clientTypeValue === 482) {
+			return 'C16:UC_2NBPFU';
+		}
+
+		// Остальные: C16:EXECUTING
+		return 'C16:EXECUTING';
+	}
+
+	/**
+	 * Получает тип клиента в формате Bitrix
+	 */
+	private getBitrixClientTypeValue(client: ClientEntity): number | null {
+		const services = client.clientTypeServices?.isInitialized()
+			? client.clientTypeServices.getItems()
+			: [];
+
+		if (services.length === 0) return null;
+
+		const ids = new Set<number>();
+		for (const s of services) {
+			const typeId = s.typeService?.id;
+			if (typeof typeId === 'number') {
+				ids.add(typeId);
+			}
+		}
+
+		return getBitrixClientTypeValueFromTypeServiceIds(ids);
+	}
+
+	/**
+	 * Проверяет наличие продаж у клиента когда-либо
+	 */
+	private async hasClientSalesEver(clientId: number): Promise<boolean> {
+		// Проверяем через ClientStatDayEntity наличие записей с saleSum > 0
+		// Используем raw SQL для проверки числового значения в numeric поле
+		const result = await this.em
+			.createQueryBuilder(ClientStatDayEntity, 'stat')
+			.where(
+				`stat.company_department_id = ? AND stat.sale_sum IS NOT NULL AND CAST(stat.sale_sum AS NUMERIC) > 0`,
+				[clientId],
+			)
+			.getCount();
+
+		return result > 0;
 	}
 }

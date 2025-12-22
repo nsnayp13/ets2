@@ -1,0 +1,117 @@
+<div class="wh-full flex-col">
+	<div class="flex flex-1 gap-4 p-4">
+		<!-- Левая часть - форма -->
+		<div class="flex-1 flex-col gap-4">
+			<!-- Заголовок -->
+			<div class="px-2 py-2 bg-surface-0">
+				<h3 class="text-lg font-semibold text-color m-0">Добавьте новый адрес</h3>
+				<p class="text-sm text-color-secondary mt-2 mb-0">
+					Заполните информацию об адресе
+				</p>
+			</div>
+
+			<!-- Поле адреса -->
+			<div class="px-2 py-2 bg-surface-0">
+				<label class="block mb-2 font-semibold text-color">Адрес</label>
+				<input
+					pInputText
+					type="text"
+					class="w-full"
+					placeholder="Введите адрес"
+					[ngModel]="addressString()"
+					(ngModelChange)="addressString.set($event)"
+				/>
+			</div>
+
+			<!-- Автокомплит города -->
+			<div class="px-2 py-2 bg-surface-0">
+				<label class="block mb-2 font-semibold text-color">Город</label>
+				<p-autoComplete
+					[ngModel]="selectedCity()"
+					(ngModelChange)="selectedCity.set($event)"
+					[suggestions]="filteredCities()"
+					(completeMethod)="filterCities($event)"
+					(onSelect)="onCitySelect($event)"
+					(onClear)="onCityClear()"
+					[dropdown]="true"
+					placeholder="Выберите или введите город"
+					field="name"
+					class="w-full"
+					[showEmptyMessage]="true"
+					emptyMessage="Город не найден"
+				>
+					<ng-template let-city pTemplate="item">
+						<div class="flex align-items-center gap-2">
+							<i class="pi pi-map-marker text-primary"></i>
+							<span>{{ city.name }}</span>
+						</div>
+					</ng-template>
+				</p-autoComplete>
+			</div>
+
+			<!-- Яндекс карта -->
+			<div class="px-2 py-2 bg-surface-0 flex-1 flex-col">
+				<label class="block mb-2 font-semibold text-color">Карта</label>
+				<div
+					#mapContainer
+					class="map-container"
+					[class.hidden]="!mapInitialized()"
+				></div>
+				<div *ngIf="!mapInitialized()" class="flex align-items-center justify-content-center p-4">
+					<i class="pi pi-spin pi-spinner mr-2"></i>
+					<span>Загрузка карты...</span>
+				</div>
+			</div>
+
+			<!-- Кнопки действий -->
+			<div class="px-2 py-2 bg-surface-0 flex gap-2">
+				<button
+					pButton
+					type="button"
+					label="Сохранить"
+					icon="pi pi-check"
+					class="flex-1"
+					(click)="onSave()"
+				></button>
+				<button
+					pButton
+					type="button"
+					label="Отмена"
+					icon="pi pi-times"
+					[class.p-button-outlined]="true"
+					class="flex-1"
+					(click)="onCancel()"
+				></button>
+			</div>
+		</div>
+
+		<!-- Правая часть - карточка с описанием -->
+		<div class="w-80 flex-shrink-0">
+			<p-card class="info-card">
+				<ng-template pTemplate="header">
+					<div class="card-header">
+						<h4 class="m-0 text-white">Информация</h4>
+					</div>
+				</ng-template>
+				<div class="card-content">
+					<p class="text-white mb-3">
+						Заполните форму для добавления нового адреса. Вы можете ввести адрес вручную
+						или выбрать город из списка.
+					</p>
+					<p class="text-white mb-3">
+						При выборе города на карте автоматически появится метка в центре города.
+						Вы также можете кликнуть на карте, чтобы указать точное местоположение.
+					</p>
+					<div *ngIf="selectedCity()" class="mt-4 p-3 bg-white bg-opacity-20 rounded">
+						<p class="text-white font-semibold mb-2">Выбранный город:</p>
+						<p class="text-white m-0">{{ selectedCity()?.name }}</p>
+						<p class="text-white text-sm mt-1 m-0">
+							Координаты: {{ selectedCity()?.lat }}, {{ selectedCity()?.lon }}
+						</p>
+					</div>
+				</div>
+			</p-card>
+		</div>
+	</div>
+</div>
+

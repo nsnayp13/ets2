@@ -129,3 +129,6 @@ registerFormComponent('address', AddressFormComponent);
 3. Обновить `ClientPanelComponent` для использования `DynamicFormComponent`
 4. Добавить поддержку удаления (DELETE операции) в BaseGqlFormSignalsComponent
 
+
+
+

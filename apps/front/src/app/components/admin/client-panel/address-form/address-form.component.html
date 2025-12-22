@@ -1,0 +1,20 @@
+<div class="wh-full flex-col">
+	<!-- Компонент для создания адреса -->
+	<ets-address-create-form
+		*ngIf="isCreateMode()"
+		[componentProps]="componentProps()"
+		[isEditMode]="isEditMode()"
+		class="wh-full"
+	></ets-address-create-form>
+
+	<!-- Компонент для просмотра/редактирования адреса -->
+	<ets-address-view-form
+		*ngIf="!isCreateMode()"
+		[componentProps]="componentProps()"
+		[isEditMode]="isEditMode()"
+		class="wh-full"
+	></ets-address-view-form>
+</div>
+
+
+

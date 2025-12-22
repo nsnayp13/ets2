@@ -28,6 +28,7 @@ import { AccountFormComponent } from './account-form/account-form.component';
 import { ClientFormComponent } from './client-form/client-form.component';
 import { ContactFormComponent } from './contact-form/contact-form.component';
 import { ContractorFormComponent } from './contractor-form/contractor-form.component';
+import { AddressFormComponent } from './address-form/address-form.component';
 import { ScrollPanel } from 'primeng/scrollpanel';
 
 export type TreeNodeType =
@@ -69,6 +70,7 @@ export interface TreeCompanyPanel extends TreeNode {
 		ClientFormComponent,
 		ContactFormComponent,
 		ContractorFormComponent,
+		AddressFormComponent,
 		ScrollPanel,
 	],
 	templateUrl: './client-panel.component.html',
@@ -115,6 +117,12 @@ export class ClientPanelComponent implements OnInit {
 	isContractorType = computed(() => {
 		const nodeData = this.selectedNodeData();
 		return nodeData?.levelType === 'contractor';
+	});
+
+	// Проверка, является ли выбранный узел типом 'address'
+	isAddressType = computed(() => {
+		const nodeData = this.selectedNodeData();
+		return nodeData?.levelType === 'address';
 	});
 
 	private componentProps!: { companyId: number };

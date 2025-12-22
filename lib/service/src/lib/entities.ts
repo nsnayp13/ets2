@@ -10,6 +10,7 @@ import { ClientContractorEntity } from './entity/client-contractor.entity';
 import { ClientContactEntity } from './entity/client-contact.entity';
 import { ClientAccountEntity } from './entity/client-account.entity';
 import { CompanyEntity } from './entity/company.entity';
+import { CompanyStatusEntity } from './company/company-status.entity';
 import { ContactEntity } from './entity/contact.entity';
 import { ContactPhoneEntity } from './entity/contact-phone.entity';
 import { SectionEntity } from './section/section.entity';
@@ -112,6 +113,7 @@ export const ALL_ENTITIES = [
 	ClientContactEntity,
 	ClientAccountEntity,
 	CompanyEntity,
+	CompanyStatusEntity,
 	ContactEntity,
 	ContactPhoneEntity,
 	SectionEntity,

@@ -19,6 +19,7 @@ import { CallEntity } from '../call/call.entity';
 import { AccountEntity } from '../account/account.entity';
 import { ClientRepository } from '../client/client.repository';
 import { ClientTypeServiceEntity } from '../client/client-type-service.entity';
+import { CompanyStatusEntity } from '../company/company-status.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'company_department', repository: () => ClientRepository })
 export class ClientEntity {
@@ -33,6 +34,13 @@ export class ClientEntity {
 
 	@ManyToOne({ entity: () => UserEntity, nullable: false })
 	responsible!: UserEntity;
+
+	@ManyToOne({
+		entity: () => CompanyStatusEntity,
+		nullable: true,
+		fieldName: 'company_status_id',
+	})
+	status?: CompanyStatusEntity;
 
 	@OneToOne({ entity: () => ClientInfoEntity, mappedBy: 'client' })
 	info: ClientInfoEntity;

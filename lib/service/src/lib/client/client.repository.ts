@@ -75,4 +75,22 @@ export class ClientRepository extends EntityRepository<ClientEntity> {
 			},
 		);
 	}
+
+	/**
+	 * Находит клиента по dealId через JSONB запрос
+	 *
+	 * @description Возвращает чистую Entity БЕЗ связей.
+	 * Populate делается в контексте вызова (Service, DataLoader, Resolver).
+	 *
+	 * @param dealId - ID сделки в Bitrix
+	 * @returns Promise<ClientEntity | null> - Найденный клиент или null
+	 */
+	async findByDealId(dealId: string): Promise<ClientEntity | null> {
+		// Используем raw SQL для точного поиска в JSONB
+		const result = await this.createQueryBuilder('client')
+			.where(`client.bitrix->>'dealId' = ?`, [dealId])
+			.getSingleResult();
+
+		return result || null;
+	}
 }

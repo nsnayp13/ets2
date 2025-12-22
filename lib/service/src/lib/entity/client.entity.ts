@@ -66,6 +66,8 @@ export class ClientEntity {
 		opportunity?: number | null;
 		/** Этап сделки (STAGE_ID) */
 		stageId?: string | null;
+		/** ID воронки сделки (CATEGORY_ID), формат: "16|12" для отслеживания изменений */
+		dealTypeId?: string | null;
 
 		/**
 		 * legacy поле (раньше хранили stage)

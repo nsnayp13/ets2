@@ -1,15 +1,16 @@
 import {
+	AfterViewInit,
 	ChangeDetectionStrategy,
 	Component,
+	computed,
+	ElementRef,
 	inject,
 	input,
-	signal,
-	PLATFORM_ID,
-	OnInit,
 	OnDestroy,
-	AfterViewInit,
+	OnInit,
+	PLATFORM_ID,
+	signal,
 	ViewChild,
-	ElementRef,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +18,101 @@ import { AutoCompleteModule, AutoCompleteSelectEvent } from 'primeng/autocomplet
 import { InputTextModule } from 'primeng/inputtext';
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
+import { ScrollPanel } from 'primeng/scrollpanel';
+import { SelectModule } from 'primeng/select';
+import { Apollo } from 'apollo-angular';
+import type { AddressCreateInput } from '@common/back-gql/graphql';
+import { CREATE_ADDRESS, type CreateAddressResponse } from '../address-form.graphql';
 import { LoggerService } from '../../../../../core/services/logger.service';
+import { TextComponent } from '@ui/components/typography/text/text.component';
+
+const RUSSIAN_REGIONS = [
+	'Алтайский край',
+	'Амурская область',
+	'Архангельская область',
+	'Астраханская область',
+	'Белгородская область',
+	'Брянская область',
+	'Владимирская область',
+	'Волгоградская область',
+	'Вологодская область',
+	'Воронежская область',
+	'Москва',
+	'Еврейская автономная область',
+	'Забайкальский край',
+	'Ивановская область',
+	'Иркутская область',
+	'Кабардино-Балкарская Республика',
+	'Калининградская область',
+	'Калужская область',
+	'Камчатский край',
+	'Карачаево-Черкесская Республика',
+	'Кемеровская область',
+	'Кировская область',
+	'Костромская область',
+	'Краснодарский край',
+	'Красноярский край',
+	'Курганская область',
+	'Курская область',
+	'Ленинградская область',
+	'Липецкая область',
+	'Магаданская область',
+	'Московская область',
+	'Мурманская область',
+	'Ненецкий автономный округ',
+	'Нижегородская область',
+	'Новгородская область',
+	'Новосибирская область',
+	'Омская область',
+	'Оренбургская область',
+	'Орловская область',
+	'Пензенская область',
+	'Пермский край',
+	'Приморский край',
+	'Псковская область',
+	'Республика Адыгея (Адыгея)',
+	'Республика Алтай',
+	'Республика Башкортостан',
+	'Республика Бурятия',
+	'Республика Дагестан',
+	'Республика Ингушетия',
+	'Республика Калмыкия',
+	'Республика Карелия',
+	'Республика Коми',
+	'Республика Крым',
+	'Республика Марий Эл',
+	'Республика Мордовия',
+	'Республика Саха (Якутия)',
+	'Республика Северная Осетия — Алания',
+	'Республика Татарстан (Татарстан)',
+	'Республика Тыва',
+	'Республика Хакасия',
+	'Ростовская область',
+	'Рязанская область',
+	'Самарская область',
+	'Санкт-Петербург',
+	'Саратовская область',
+	'Сахалинская область',
+	'Свердловская область',
+	'Севастополь',
+	'Смоленская область',
+	'Ставропольский край',
+	'Тамбовская область',
+	'Тверская область',
+	'Томская область',
+	'Тульская область',
+	'Тюменская область',
+	'Удмуртская Республика',
+	'Ульяновская область',
+	'Хабаровский край',
+	'Ханты-Мансийский автономный округ — Югра',
+	'Челябинская область',
+	'Чеченская Республика',
+	'Чувашская Республика — Чувашия',
+	'Чукотский автономный округ',
+	'Ямало-Ненецкий автономный округ',
+	'Ярославская область',
+];
 
 interface City {
 	name: string;
@@ -130,6 +225,9 @@ interface YandexGeocoderResponse {
 		InputTextModule,
 		CardModule,
 		ButtonModule,
+		ScrollPanel,
+		SelectModule,
+		TextComponent,
 	],
 	templateUrl: './address-create-form.component.html',
 	styleUrl: './address-create-form.component.css',
@@ -143,14 +241,25 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 	private readonly platformId = inject(PLATFORM_ID);
 	readonly isBrowser = isPlatformBrowser(this.platformId);
 	private readonly logger = inject(LoggerService);
+	private readonly apollo = inject(Apollo);
 
 	@ViewChild('mapContainer', { static: false }) mapContainer!: ElementRef<HTMLDivElement>;
 
 	// Сигналы для управления состоянием
+	protected readonly addressInput = signal<string>('');
 	protected readonly addressString = signal<string>('');
 	protected readonly selectedCity = signal<City | null>(null);
+	protected readonly selectedCityAutocomplete = signal<City | null>(null);
+	protected readonly selectedCitySelect = signal<City | null>(null);
+	protected readonly selectedRegion = signal<string>('');
 	protected readonly filteredCities = signal<City[]>([]);
 	protected readonly mapInitialized = signal(false);
+	protected readonly isSaving = signal(false);
+
+	protected readonly regions: string[] = RUSSIAN_REGIONS;
+	protected readonly regionOptions = computed(() =>
+		this.regions.map(region => ({ label: region, value: region })),
+	);
 
 	// Яндекс карта API
 	private ymaps: YandexMaps | null = null;
@@ -461,6 +570,20 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 		this.updateMapForCity(city);
 	}
 
+	// Обработка выбора города из первого автокомплита (по вводу адреса)
+	protected onCitySelectFromAutocomplete(event: AutoCompleteSelectEvent): void {
+		const city = event.value as City;
+
+		if (!city) {
+			return;
+		}
+
+		this.selectedCityAutocomplete.set(city);
+		this.addressInput.set(city.name);
+		this.selectedCity.set(city);
+		this.updateMapForCity(city);
+	}
+
 	// Обновление карты при выборе города (получаем координаты через Geocoder API)
 	private async updateMapForCity(city: City): Promise<void> {
 		if (!this.isBrowser) {
@@ -520,17 +643,77 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 		}
 	}
 
-	// Сохранение адреса (заглушка)
-	protected onSave(): void {
-		// TODO: Реализовать сохранение через GraphQL.
-		// Пример будущего payload (набросок):
-		// const input: AddressCreateInput = {
-		//   addressString: this.addressString(),
-		//   city: this.selectedCity()?.name ?? null,
-		//   geoLat: this.selectedCity()?.lat != null ? String(this.selectedCity()!.lat) : null,
-		//   geoLon: this.selectedCity()?.lon != null ? String(this.selectedCity()!.lon) : null,
-		// };
-		// this.apollo.mutate({ mutation: CREATE_ADDRESS, variables: { input } });
+	protected onCityClearFromAutocomplete(): void {
+		this.addressInput.set('');
+		this.selectedCityAutocomplete.set(null);
+		this.onCityClear();
+	}
+
+	// Обработка выбора города из второго автокомплита (селект города)
+	protected onCitySelectFromSelect(event: AutoCompleteSelectEvent): void {
+		const city = event.value as City;
+
+		if (!city) {
+			return;
+		}
+
+		this.selectedCitySelect.set(city);
+		this.selectedCity.set(city);
+		this.updateMapForCity(city);
+	}
+
+	private buildCreateInput(): AddressCreateInput | null {
+		const manualAddress = (this.addressInput() || '').trim();
+		const fullAddressFromCity = (this.addressString() || '').trim();
+		const region = (this.selectedRegion() || '').trim();
+
+		const cityFromAutocomplete = this.selectedCityAutocomplete();
+		const cityFromSelect = this.selectedCitySelect();
+		const city = cityFromAutocomplete || cityFromSelect || this.selectedCity();
+
+		if (!manualAddress && !city) {
+			return null;
+		}
+
+		const input: AddressCreateInput = {
+			addressCustom: manualAddress || undefined,
+			addressString: fullAddressFromCity || manualAddress || city?.name || undefined,
+			city: city?.name || undefined,
+			region: region || undefined,
+			geoLat: city && typeof city.lat === 'number' ? String(city.lat) : undefined,
+			geoLon: city && typeof city.lon === 'number' ? String(city.lon) : undefined,
+		};
+
+		// Удаляем undefined значения
+		Object.keys(input).forEach(key => {
+			if (input[key as keyof AddressCreateInput] === undefined) {
+				delete input[key as keyof AddressCreateInput];
+			}
+		});
+
+		return input;
+	}
+
+	// Сохранение адреса через GraphQL
+	protected async onSave(): Promise<void> {
+		const input = this.buildCreateInput();
+		if (!input) {
+			return;
+		}
+
+		this.isSaving.set(true);
+		try {
+			await this.apollo
+				.mutate<CreateAddressResponse, { input: AddressCreateInput }>({
+					mutation: CREATE_ADDRESS,
+					variables: { input },
+				})
+				.toPromise();
+		} catch (error) {
+			this.logger.error('[AddressCreateForm] CreateAddress mutation error', error);
+		} finally {
+			this.isSaving.set(false);
+		}
 	}
 
 	// Отмена

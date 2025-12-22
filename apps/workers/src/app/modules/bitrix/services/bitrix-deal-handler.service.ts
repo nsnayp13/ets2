@@ -1,7 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { CallEntity, AccountEntity, BitrixService, ClientEntity } from '@ets/service';
+import {
+	CallEntity,
+	AccountEntity,
+	BitrixService,
+	ClientEntity,
+	ClientRepository,
+} from '@ets/service';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { isInternalPhoneNumber } from '@ets/config';
 import { BitrixPhoneUtils } from '../utils/bitrix-phone.utils';
@@ -494,8 +500,9 @@ export class BitrixDealHandlerService {
 
 			this.logger.log(`[WEBHOOK] ID сделки: ${dealId}`);
 
-			// Находим клиента по dealId
-			const client = await this.findClientByDealId(dealId);
+			// Находим клиента по dealId через репозиторий
+			const clientRepository = this.em.getRepository(ClientEntity) as ClientRepository;
+			const client = await clientRepository.findByDealId(dealId);
 			if (!client) {
 				this.logger.log(`[WEBHOOK] Клиент не найден для сделки ${dealId}`);
 				return;
@@ -676,18 +683,5 @@ export class BitrixDealHandlerService {
 		};
 
 		return findId(payload);
-	}
-
-	/**
-	 * Находит клиента по dealId через JSONB запрос
-	 */
-	private async findClientByDealId(dealId: string): Promise<ClientEntity | null> {
-		// Используем raw SQL для точного поиска в JSONB
-		const result = await this.em
-			.createQueryBuilder(ClientEntity, 'client')
-			.where(`client.bitrix->>'dealId' = ?`, [dealId])
-			.getSingleResult();
-
-		return result || null;
 	}
 }

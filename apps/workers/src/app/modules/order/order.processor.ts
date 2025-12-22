@@ -74,20 +74,20 @@ export class OrderProcessor extends WorkerHost {
 			},
 		);
 
-		const companyId = Number(
-			order.account?.clientAccount?.client?.company?.id ?? order.account?.company?.id ?? 0,
-		);
-		if (companyId === 39402) {
-			await this.order1cQueue.add(
-				ORDER_1C_JOBS.ORDER_1C_TRANSFER_CREATE,
-				{ id: job.data.payload.id },
-				{
-					removeOnComplete: 100,
-					attempts: 2,
-					backoff: { type: 'fixed', delay: 1000 * 60 },
-				},
-			);
-		}
+		// const companyId = Number(
+		// 	order.account?.clientAccount?.client?.company?.id ?? order.account?.company?.id ?? 0,
+		// );
+		// if (companyId === 39402) {
+		// 	await this.order1cQueue.add(
+		// 		ORDER_1C_JOBS.ORDER_1C_TRANSFER_CREATE,
+		// 		{ id: job.data.payload.id },
+		// 		{
+		// 			removeOnComplete: 100,
+		// 			attempts: 2,
+		// 			backoff: { type: 'fixed', delay: 1000 * 60 },
+		// 		},
+		// 	);
+		// }
 
 		const receiverIds: Set<number> = new Set();
 		const responsible = order.account.clientAccount.client.responsible;

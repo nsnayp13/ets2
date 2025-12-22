@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { CallEntity, AccountEntity, BitrixService } from '@ets/service';
+import { CallEntity, AccountEntity, BitrixService, ClientEntity } from '@ets/service';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { isInternalPhoneNumber } from '@ets/config';
 import { BitrixPhoneUtils } from '../utils/bitrix-phone.utils';
@@ -470,5 +470,224 @@ export class BitrixDealHandlerService {
 			await job.log(`[ОШИБКА] ${error.message}`);
 			throw error;
 		}
+	}
+
+	/**
+	 * Обрабатывает webhook событие обновления сделки от Bitrix24
+	 */
+	@CreateRequestContext()
+	async handleDealWebhookEvent(job: Job): Promise<void> {
+		const payload = job.data.payload as Record<string, unknown>;
+
+		try {
+			this.logger.log(
+				`[WEBHOOK] Обработка события обновления сделки: ${JSON.stringify(payload, null, 2)}`,
+			);
+
+			// Получаем ID сделки из payload
+			// Bitrix webhook обычно содержит ID в поле data[FIELDS][ID] или просто ID
+			const dealId = this.extractDealIdFromPayload(payload);
+			if (!dealId) {
+				this.logger.warn(`[WEBHOOK] Не удалось извлечь ID сделки из payload`);
+				return;
+			}
+
+			this.logger.log(`[WEBHOOK] ID сделки: ${dealId}`);
+
+			// Находим клиента по dealId
+			const client = await this.findClientByDealId(dealId);
+			if (!client) {
+				this.logger.log(`[WEBHOOK] Клиент не найден для сделки ${dealId}`);
+				return;
+			}
+
+			this.logger.log(`[WEBHOOK] Найден клиент: id=${client.id}`);
+
+			// Получаем текущую сделку из Bitrix
+			const deal = await this.bitrixService.getDealById(dealId);
+			if (!deal) {
+				this.logger.warn(`[WEBHOOK] Сделка ${dealId} не найдена в Bitrix`);
+				return;
+			}
+
+			const currentAssignedById = Number(deal.ASSIGNED_BY_ID);
+			let currentCategoryId = Number(deal.CATEGORY_ID);
+			const previousAssignedById = client.bitrix?.assignedById ?? null;
+			const previousCategoryId = client.bitrix?.dealTypeId
+				? Number(client.bitrix.dealTypeId.split('|')[0])
+				: null;
+
+			this.logger.log(
+				`[WEBHOOK] Ответственный: предыдущий=${previousAssignedById}, текущий=${currentAssignedById}`,
+			);
+			this.logger.log(
+				`[WEBHOOK] Воронка: предыдущая=${previousCategoryId}, текущая=${currentCategoryId}`,
+			);
+
+			// Проверяем, изменился ли ответственный на 992
+			if (currentAssignedById === 992 && previousAssignedById !== 992) {
+				this.logger.log(
+					`[WEBHOOK] Ответственный изменился на 992, перекидываем в воронку 16 на этап PREPARATION`,
+				);
+
+				// Перекидываем сделку в воронку 16 на этап PREPARATION
+				await this.bitrixService.updateDeal(dealId, {
+					fields: {
+						CATEGORY_ID: 16,
+						STAGE_ID: 'C16:PREPARATION',
+					},
+				});
+
+				this.logger.log(`[WEBHOOK] ✓ Сделка перекинута в воронку 16 на этап PREPARATION`);
+
+				// Обновляем currentCategoryId после перекидывания
+				currentCategoryId = 16;
+
+				// Обновляем dealTypeId в формате "текущая|новая" (например "12|16")
+				const newDealTypeId = previousCategoryId
+					? `${previousCategoryId}|16`
+					: currentCategoryId !== 16
+						? `${currentCategoryId}|16`
+						: '16';
+
+				// Обновляем данные клиента
+				if (!client.bitrix) {
+					client.bitrix = {
+						dealId,
+						assignedById: currentAssignedById,
+						stageId: 'C16:PREPARATION',
+						dealTypeId: newDealTypeId,
+					};
+				} else {
+					client.bitrix = {
+						...client.bitrix,
+						dealId,
+						assignedById: currentAssignedById,
+						stageId: 'C16:PREPARATION',
+						dealTypeId: newDealTypeId,
+					};
+				}
+
+				await this.em.persistAndFlush(client);
+				this.logger.log(`[WEBHOOK] ✓ Обновлен dealTypeId: ${newDealTypeId}`);
+			} else {
+				// Обновляем только dealTypeId для отслеживания изменений воронки
+				let dealTypeId = client.bitrix?.dealTypeId;
+
+				if (currentCategoryId !== previousCategoryId) {
+					// Воронка изменилась, обновляем dealTypeId
+					if (dealTypeId) {
+						// Добавляем новую воронку к существующей истории
+						const history = dealTypeId.split('|');
+						if (!history.includes(String(currentCategoryId))) {
+							dealTypeId = `${dealTypeId}|${currentCategoryId}`;
+						}
+					} else {
+						// Первое сохранение, создаем запись
+						dealTypeId = previousCategoryId
+							? `${previousCategoryId}|${currentCategoryId}`
+							: String(currentCategoryId);
+					}
+
+					// Обновляем данные клиента
+					client.bitrix = {
+						...client.bitrix,
+						dealId,
+						assignedById: currentAssignedById,
+						stageId: deal.STAGE_ID as string,
+						dealTypeId,
+					};
+
+					await this.em.persistAndFlush(client);
+					this.logger.log(`[WEBHOOK] ✓ Обновлен dealTypeId: ${dealTypeId}`);
+				} else {
+					// Обновляем только базовые поля без изменения dealTypeId
+					// Если dealTypeId еще не установлен, устанавливаем текущую воронку
+					if (!client.bitrix) {
+						client.bitrix = {
+							dealId,
+							assignedById: currentAssignedById,
+							stageId: deal.STAGE_ID as string,
+							dealTypeId: String(currentCategoryId),
+						};
+					} else {
+						client.bitrix = {
+							...client.bitrix,
+							dealId,
+							assignedById: currentAssignedById,
+							stageId: deal.STAGE_ID as string,
+							dealTypeId: client.bitrix.dealTypeId || String(currentCategoryId),
+						};
+					}
+
+					await this.em.persistAndFlush(client);
+					this.logger.log(`[WEBHOOK] ✓ Обновлены базовые поля сделки`);
+				}
+			}
+		} catch (error) {
+			this.logger.error(`[WEBHOOK] Ошибка обработки webhook события:`, error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Извлекает ID сделки из payload webhook
+	 */
+	private extractDealIdFromPayload(payload: Record<string, unknown>): string | null {
+		// Bitrix webhook может иметь разную структуру
+		// Попробуем несколько вариантов
+		if (payload.data && typeof payload.data === 'object') {
+			const data = payload.data as Record<string, unknown>;
+			if (data.FIELDS && typeof data.FIELDS === 'object') {
+				const fields = data.FIELDS as Record<string, unknown>;
+				if (fields.ID) {
+					return String(fields.ID);
+				}
+			}
+			if (data.ID) {
+				return String(data.ID);
+			}
+		}
+
+		// Прямой доступ к ID
+		if (payload.ID) {
+			return String(payload.ID);
+		}
+
+		// Попробуем найти в любом вложенном объекте
+		const findId = (obj: unknown): string | null => {
+			if (typeof obj !== 'object' || obj === null) {
+				return null;
+			}
+
+			const record = obj as Record<string, unknown>;
+			if (record.ID) {
+				return String(record.ID);
+			}
+
+			for (const value of Object.values(record)) {
+				const found = findId(value);
+				if (found) {
+					return found;
+				}
+			}
+
+			return null;
+		};
+
+		return findId(payload);
+	}
+
+	/**
+	 * Находит клиента по dealId через JSONB запрос
+	 */
+	private async findClientByDealId(dealId: string): Promise<ClientEntity | null> {
+		// Используем raw SQL для точного поиска в JSONB
+		const result = await this.em
+			.createQueryBuilder(ClientEntity, 'client')
+			.where(`client.bitrix->>'dealId' = ?`, [dealId])
+			.getSingleResult();
+
+		return result || null;
 	}
 }

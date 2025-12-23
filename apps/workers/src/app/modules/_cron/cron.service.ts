@@ -2,11 +2,11 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { CreateRequestContext } from '@mikro-orm/postgresql';
 import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
+import { Job, Queue } from 'bullmq';
 import { BULL_QUEUES, BITRIX_JOBS, CoreConfig, Environments } from '@ets/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ClientResponsibleMonthHistoryService } from '@ets/service';
-//import { BitrixLoyalClientsService } from '../bitrix/services/bitrix-loyal-clients.service';
+import { BitrixLoyalClientsService } from '../bitrix/services/bitrix-loyal-clients.service';
 
 @Injectable()
 export class CronService implements OnApplicationBootstrap {
@@ -19,13 +19,15 @@ export class CronService implements OnApplicationBootstrap {
 		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
 		private clientResponsibleMonthHistoryService: ClientResponsibleMonthHistoryService,
 		private coreConfig: CoreConfig,
-		//private loyalClientsService: BitrixLoyalClientsService,
+		private loyalClientsService: BitrixLoyalClientsService,
 	) {}
 
 	@CreateRequestContext()
 	async onApplicationBootstrap() {
 		// this.logger.debug('START');
-		// await this.loyalClientsService.processLoyalClients({log : async (message:any)=>await this.logger.log(message)} as unknown as Job);
+		await this.loyalClientsService.processLoyalClients({
+			log: async (message: any) => await this.logger.log(message),
+		} as unknown as Job);
 		// //await this.clientResponsibleMonthHistoryService.updateReports();
 		// this.logger.debug('END');
 	}

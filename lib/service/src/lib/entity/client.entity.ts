@@ -52,6 +52,8 @@ export class ClientEntity {
 	bitrix: {
 		/** ID сделки в Bitrix */
 		dealId: string;
+		/** ID воронки сделки (CATEGORY_ID) */
+		categoryId?: number | null;
 		/** Подразделение (UF_CRM_1766050478446) */
 		departmentValue?: number | null;
 		/** Ответственный (ASSIGNED_BY_ID) */

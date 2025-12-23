@@ -572,7 +572,7 @@ export class BitrixService {
 	}
 
 	/**
-	 * Обновляет сделку в Битрикс24
+	 * Обновляет сделку в Битрикс24 через crm.deal.update
 	 * @param dealId - ID сделки
 	 * @param fields - Поля для обновления
 	 */
@@ -586,6 +586,45 @@ export class BitrixService {
 			return { result };
 		} catch (error) {
 			this.logger.error(`Ошибка обновления сделки ${dealId} в Битрикс24:`, error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Обновляет сделку в Битрикс24 через универсальный метод crm.item.update
+	 * Этот метод может поддерживать изменение CATEGORY_ID (нужно протестировать)
+	 * @param dealId - ID сделки
+	 * @param fields - Поля для обновления (включая CATEGORY_ID если нужно)
+	 */
+	async updateDealViaItem(dealId: string, fields: any): Promise<{ result: boolean }> {
+		try {
+			// Извлекаем поля: если передан объект { fields: {...} }, берем fields, иначе используем сам объект
+			const dealFields = fields.fields || fields;
+
+			// Преобразуем ID в число, так как Bitrix24 API ожидает числовой формат
+			const dealIdNum = Number(dealId);
+			if (isNaN(dealIdNum)) {
+				throw new Error(`Некорректный ID сделки: ${dealId}`);
+			}
+
+			// Проверяем существование сделки перед обновлением
+			const existingDeal = await this.getDealById(dealId);
+			if (!existingDeal) {
+				throw new Error(`Сделка с ID ${dealId} не найдена в Bitrix24`);
+			}
+
+			const params = {
+				entityTypeId: 2, // 2 = Deal (сделка)
+				id: dealIdNum, // ID должен быть числом
+				fields: dealFields, // Поля передаем напрямую
+			};
+			const result = await this.restCall<boolean>('crm.item.update', params);
+			return { result };
+		} catch (error) {
+			this.logger.error(
+				`Ошибка обновления сделки ${dealId} через crm.item.update в Битрикс24:`,
+				error,
+			);
 			throw error;
 		}
 	}
@@ -624,8 +663,6 @@ export class BitrixService {
 				halt: halt ? 1 : 0,
 				cmd: commands,
 			});
-
-			this.logger.debug('Batch API raw response:', JSON.stringify(response, null, 2));
 
 			// restCall возвращает data.result если оно есть, иначе сам data
 			// Согласно документации Bitrix24, ответ batch имеет структуру:
@@ -718,10 +755,6 @@ export class BitrixService {
 
 			try {
 				const batchResult = await this.batch(commands, false);
-				this.logger.debug(
-					`Batch результат создания сделок (пакет ${Math.floor(i / BATCH_LIMIT) + 1}):`,
-					JSON.stringify(batchResult, null, 2),
-				);
 
 				const batchIds = batch.map((_, index) => {
 					const cmdName = `deal${i + index}`;
@@ -729,17 +762,22 @@ export class BitrixService {
 					const error = batchResult.result_error[cmdName];
 
 					if (error) {
-						this.logger.warn(`Ошибка создания сделки ${cmdName}:`, error);
+						this.logger.error(`Ошибка создания сделки ${cmdName}:`, error);
 						return null;
 					}
 
 					// crm.deal.add возвращает число (ID сделки)
 					const dealId = result != null ? Number(result) : null;
-					this.logger.debug(
-						`Сделка ${cmdName}: result=${JSON.stringify(result)}, dealId=${dealId}`,
-					);
 					return dealId;
 				});
+
+				const successCount = batchIds.filter(id => id != null).length;
+				if (successCount > 0) {
+					this.logger.log(
+						`Успешно создано ${successCount} из ${batch.length} сделок (пакет ${Math.floor(i / BATCH_LIMIT) + 1})`,
+					);
+				}
+
 				results.push(...batchIds);
 			} catch (error) {
 				this.logger.error(
@@ -757,18 +795,20 @@ export class BitrixService {
 	/**
 	 * Обновляет несколько сделок батчингом (до 50 за раз)
 	 * @param deals - Массив объектов с ID и полями для обновления
-	 * @returns Массив результатов обновления (true/false) в том же порядке
+	 * @returns Объект с результатами и ошибками: { results: Array<boolean | null>, errors: Map<string, Error> }
 	 */
-	async updateDealsBatch(
-		deals: Array<{ id: string; fields: any }>,
-	): Promise<Array<boolean | null>> {
+	async updateDealsBatch(deals: Array<{ id: string; fields: any }>): Promise<{
+		results: Array<boolean | null>;
+		errors: Map<string, Error>;
+	}> {
 		if (deals.length === 0) {
-			return [];
+			return { results: [], errors: new Map() };
 		}
 
 		// Bitrix24 ограничивает batch до 50 команд
 		const BATCH_LIMIT = 50;
 		const results: Array<boolean | null> = [];
+		const errors = new Map<string, Error>();
 
 		for (let i = 0; i < deals.length; i += BATCH_LIMIT) {
 			const batch = deals.slice(i, i + BATCH_LIMIT);
@@ -785,37 +825,53 @@ export class BitrixService {
 
 			try {
 				const batchResult = await this.batch(commands, false);
-				const batchResults = batch.map((_, index) => {
+				const batchResults = batch.map((deal, index) => {
 					const cmdName = `deal${i + index}`;
 					const result = batchResult.result[cmdName];
 					const error = batchResult.result_error[cmdName];
 
 					if (error) {
-						this.logger.warn(`Ошибка обновления сделки ${cmdName}:`, error);
+						// Сохраняем ошибку
+						const errorObj = new Error(
+							typeof error === 'string' ? error : JSON.stringify(error),
+						);
+						errors.set(deal.id, errorObj);
+						this.logger.error(`Ошибка обновления сделки ${deal.id}:`, error);
 						return null;
 					}
 
 					// Если результат отсутствует, возвращаем null
 					if (result === undefined) {
-						this.logger.warn(`Отсутствует результат обновления сделки ${cmdName}`);
+						this.logger.error(`Отсутствует результат обновления сделки ${deal.id}`);
 						return null;
 					}
 
 					// crm.deal.update возвращает boolean
 					return result === true;
 				});
+
+				const successCount = batchResults.filter(r => r === true).length;
+				if (successCount > 0) {
+					this.logger.log(
+						`Успешно обновлено ${successCount} из ${batch.length} сделок (пакет ${Math.floor(i / BATCH_LIMIT) + 1})`,
+					);
+				}
+
 				results.push(...batchResults);
 			} catch (error) {
 				this.logger.error(
 					`Ошибка batch обновления сделок (пакет ${Math.floor(i / BATCH_LIMIT) + 1}):`,
 					error,
 				);
-				// В случае ошибки добавляем null для всех сделок в этом батче
+				// В случае ошибки добавляем null для всех сделок в этом батче и сохраняем ошибку
+				batch.forEach(deal => {
+					errors.set(deal.id, error as Error);
+				});
 				results.push(...new Array(batch.length).fill(null));
 			}
 		}
 
-		return results;
+		return { results, errors };
 	}
 
 	// ========== Новые методы для OAuth и синхронизации пользователей ==========

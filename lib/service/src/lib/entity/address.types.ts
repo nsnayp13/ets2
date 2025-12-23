@@ -8,7 +8,7 @@
  * Базовый тип для полей адреса
  * Используется для композиции в Create и Update типах
  */
-type AddressFieldsType = {
+export type AddressFieldsType = {
 	area?: string | null;
 	areaFiasId?: string | null;
 	areaKladrId?: string | null;
@@ -85,9 +85,11 @@ type AddressFieldsType = {
 };
 
 /**
- * Тип для создания адреса - все поля опциональны
+ * Тип для создания адреса - все поля опциональны, кроме clientId
  */
-export type AddressCreateType = AddressFieldsType;
+export type AddressCreateType = AddressFieldsType & {
+	clientId: number;
+};
 
 /**
  * Тип для обновления адреса - наследует все поля + обязательный id

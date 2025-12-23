@@ -130,3 +130,10 @@ registerFormComponent('myEntity', MyEntityFormComponent);
 - Полная поддержка CRUD операций
 - Интеграция с существующей архитектурой форм
 
+
+
+
+
+
+
+

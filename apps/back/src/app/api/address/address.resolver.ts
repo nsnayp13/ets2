@@ -1,8 +1,8 @@
 import { Query, Resolver, Args, Mutation } from '@nestjs/graphql';
-import { UseGuards } from '@nestjs/common';
+import { UseGuards, NotFoundException } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
 import { AddressOutput } from './model/address.output';
-import { AddressRepository } from '@ets/service';
+import { AddressRepository, ClientEntity, ClientAddressEntity } from '@ets/service';
 import { AddressOutputMapper } from './mappers/address-output.mapper';
 import { AddressUpdateInput } from './model/address-update.input';
 import { AddressCreateInput } from './model/address-create.input';
@@ -46,16 +46,35 @@ export class AddressResolver {
 	/**
 	 * Мутация для создания адреса
 	 *
-	 * @description Создает новый адрес. Принимает Input с валидированными данными.
-	 * AddressRepository создает entity, затем mapper преобразует его в output со всеми полями.
+	 * @description Создает новый адрес и связывает его с клиентом через ClientAddressEntity.
+	 * Принимает Input с валидированными данными, включая обязательный clientId.
+	 * AddressRepository создает entity, затем создается связь с клиентом, затем mapper преобразует в output.
 	 *
 	 * @param input - Input модель с данными для создания (имплементирует AddressCreateType)
 	 * @returns Promise<AddressOutput> - Созданный output со всеми полями (кроме связей)
 	 */
 	@Mutation(() => AddressOutput)
 	async createAddress(@Args('input') input: AddressCreateInput): Promise<AddressOutput> {
-		const entity = await this.addressRepository.createAddress(input);
-		return this.addressOutputMapper.entityToOutput(entity);
+		// Исключаем clientId из данных для создания адреса, так как это поле не относится к AddressEntity
+		const { clientId, ...addressData } = input;
+
+		// Проверяем существование клиента
+		const client = await this.em.findOne(ClientEntity, { id: clientId });
+		if (!client) {
+			throw new NotFoundException(`Client with id ${clientId} not found`);
+		}
+
+		// Создаем адрес
+		const addressEntity = await this.addressRepository.createAddress(addressData);
+
+		// Создаем связь между клиентом и адресом
+		const clientAddress = this.em.create(ClientAddressEntity, {
+			client,
+			address: addressEntity,
+		});
+		await this.em.persistAndFlush(clientAddress);
+
+		return this.addressOutputMapper.entityToOutput(addressEntity);
 	}
 
 	/**

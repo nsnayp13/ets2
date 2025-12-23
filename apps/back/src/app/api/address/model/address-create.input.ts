@@ -1,6 +1,6 @@
 import { Field, InputType } from '@nestjs/graphql';
 import { AddressCreateType } from '@ets/service';
-import { IsString, IsOptional } from 'class-validator';
+import { IsString, IsOptional, IsNumber } from 'class-validator';
 
 /**
  * Address Create Input - GraphQL InputType для создания адреса
@@ -375,4 +375,8 @@ export class AddressCreateInput implements AddressCreateType {
 	@IsOptional()
 	@IsString()
 	addressCustom?: string | null;
+
+	@Field(() => Number)
+	@IsNumber()
+	clientId!: number;
 }

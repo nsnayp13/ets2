@@ -63,3 +63,10 @@ registerFormComponent('myEntity', MyEntityFormComponent);
 - Заметки по использованию: `tools/my-plugin/src/generators/gql-form/NOTES.md`
 - Архитектура: `apps/front/src/app/components/admin/client-panel/ARCHITECTURE.md`
 
+
+
+
+
+
+
+

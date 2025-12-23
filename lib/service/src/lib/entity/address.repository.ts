@@ -1,17 +1,18 @@
 import { EntityRepository } from '@mikro-orm/postgresql';
 import { AddressEntity } from './address.entity';
-import { AddressCreateType, AddressUpdateType } from './address.types';
+import { AddressUpdateType, AddressFieldsType } from './address.types';
 
 export class AddressRepository extends EntityRepository<AddressEntity> {
 	/**
 	 * Создание адреса
 	 *
 	 * @description Создает новый адрес с переданными данными.
+	 * Принимает AddressFieldsType (без clientId), так как clientId используется только для создания связи.
 	 *
-	 * @param data - Данные для создания (AddressCreateType)
+	 * @param data - Данные для создания (AddressFieldsType, без clientId)
 	 * @returns Promise<AddressEntity> - Созданный entity
 	 */
-	async createAddress(data: AddressCreateType): Promise<AddressEntity> {
+	async createAddress(data: AddressFieldsType): Promise<AddressEntity> {
 		const entity = this.create(data);
 		await this.getEntityManager().persistAndFlush(entity);
 		return entity;

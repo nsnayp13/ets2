@@ -619,6 +619,53 @@ export class BitrixCallHandlerService {
 		// Определяем ответственного: используем user.bitrixId если есть, иначе 992
 		const assignedById = callEntity.user?.bitrixId || 992;
 
+		// Определяем значение поля UF_CRM_1765188062323 (тип звонка/источник)
+		// 470 = "Звонок манго (Авито)" (number: 74996382499)
+		// 472 = "Звонок манго (Директ)" (number: 74952152355)
+		// 474 = "Звонок манго (Qwep)" (number: 74953748141)
+		// 464 = "Звонок манго" (если есть данные mango, но номер не один из трех)
+		// 468 = "Заказ обратного перезвонка" (Asterisk ext 755)
+		// 462 = "Звонок внтуренний (ни с кем не связанный)" (по умолчанию)
+		const mangoData = (callEntity.mango as Record<string, unknown>) || {};
+		const mangoNumberFromEntity = mangoData?.number ? String(mangoData.number) : undefined;
+		const mangoNumberFromWebhook = webhookData?.number ? String(webhookData.number) : undefined;
+		const mangoNumber = mangoNumberFromWebhook || mangoNumberFromEntity;
+		let callTypeValue: number;
+
+		if (
+			(webhookData && Object.keys(webhookData).length > 0) ||
+			Object.keys(mangoData).length > 0
+		) {
+			// Есть данные от Mango, проверяем номер
+			if (mangoNumber === '74952152355') {
+				// 7 (495) 215-23-55 - Я.Директ
+				callTypeValue = 472;
+				await job.log(`[ТИП ЗВОНКА] Определен как "Звонок манго (Директ)" (472)`);
+			} else if (mangoNumber === '74953748141') {
+				// 7 (495) 374-81-41 - Реклама.Qwep
+				callTypeValue = 474;
+				await job.log(`[ТИП ЗВОНКА] Определен как "Звонок манго (Qwep)" (474)`);
+			} else if (mangoNumber === '74996382499') {
+				// 7 (499) 638-24-99 - Авито
+				callTypeValue = 470;
+				await job.log(`[ТИП ЗВОНКА] Определен как "Звонок манго (Авито)" (470)`);
+			} else {
+				// Есть данные mango, но номер отсутствует или не один из трех
+				callTypeValue = 464;
+				await job.log(`[ТИП ЗВОНКА] Определен как "Звонок манго" (464)`);
+			}
+		} else if (callEntity.providerId === 3 && callEntity.ext === 755) {
+			// Asterisk и ext 755 = обратный звонок
+			callTypeValue = 468;
+			await job.log(`[ТИП ЗВОНКА] Определен как "Заказ обратного перезвонка" (468)`);
+		} else {
+			// По умолчанию - внутренний звонок
+			callTypeValue = 462;
+			await job.log(
+				`[ТИП ЗВОНКА] Определен как "Звонок внтуренний (ни с кем не связанный)" (462)`,
+			);
+		}
+
 		// Формируем поля сделки: маппинг + обязательные поля
 		const dealFields: Record<string, unknown> = {
 			...mappedFields,
@@ -627,12 +674,14 @@ export class BitrixCallHandlerService {
 			STAGE_ID: stageId,
 			CONTACT_ID: contactId,
 			ASSIGNED_BY_ID: assignedById, // Заполняем ответственного напрямую
+			UF_CRM_1765188062323: callTypeValue, // Тип звонка/источник
 			COMMENTS: `Автоматически создана из звонка.\nТелефон: ${phoneNumber}\nCallID: ${callId}\nBitrix Call ID: ${bitrixCallId}`,
 		};
 
 		await job.log(
 			`[BITRIX] Поля сделки (с маппингом): ${JSON.stringify(Object.keys(dealFields))}`,
 		);
+		await job.log(`[BITRIX] Поле источника (UF_CRM_1765188062323): ${callTypeValue}`);
 
 		const createDealResult = await this.bitrixService.createDeal({
 			fields: dealFields,

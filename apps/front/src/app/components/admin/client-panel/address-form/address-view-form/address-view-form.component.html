@@ -14,7 +14,8 @@
 							type="text"
 							class="w-full"
 							placeholder="Введите адрес"
-							[ngModel]="addressInput()"
+							[ngModel]="addressCustom()"
+							(ngModelChange)="addressCustom.set($event)"
 						/>
 					</div>
 				</div>

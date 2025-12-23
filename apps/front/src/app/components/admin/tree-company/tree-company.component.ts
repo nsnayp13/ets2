@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, input, Output } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	EventEmitter,
+	input,
+	Output,
+	ViewChild,
+	effect,
+	ChangeDetectorRef,
+	inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Tree } from 'primeng/tree';
 import type { TreeNode } from 'primeng/api';
@@ -19,6 +29,10 @@ export interface TreeNodeClickEvent {
 	id?: number;
 	levelType: TreeNodeType;
 	isCreate?: boolean; // Флаг для создания новой сущности
+	/**
+	 * ID клиента, к которому относится действие (используется, например, при создании адреса)
+	 */
+	clientId?: number;
 }
 
 @Component({
@@ -34,15 +48,35 @@ export class TreeAdminComponent {
 	treeData = input<TreeCompanyPanel[]>([]); // Используем CustomTreeNode из сервиса
 	// treeData = input<TreeNode[]>([]); // Используем TreeNode без компании
 
-	// ngOnInit(): void {
-	// 	// console.log('🌳 Tree data: tree company', this.treeData());
-	// }
+	@ViewChild(Tree) treeComponent!: Tree;
 
 	selectedNode: TreeNode | null = null;
 	selectedClient: unknown = null;
 
+	// Сохраняем состояние раскрытых узлов по их ключам
+	private expandedKeys: Set<string> = new Set();
+
 	// Добавьте EventEmitter если нужно
 	@Output() nodeClick = new EventEmitter<TreeNodeClickEvent>();
+
+	private readonly cdr = inject(ChangeDetectorRef);
+
+	// Эффект для восстановления состояния раскрытых узлов при изменении treeData
+	private readonly restoreExpandedEffect = effect(() => {
+		const data = this.treeData();
+		if (data.length > 0) {
+			// Используем setTimeout с небольшой задержкой, чтобы дать время PrimeNG Tree обновить внутреннее состояние
+			setTimeout(() => {
+				this.restoreExpandedState(data);
+				// Дополнительная попытка восстановления после следующего тика
+				setTimeout(() => {
+					if (this.treeComponent?.value) {
+						this.restoreExpandedState(this.treeComponent.value);
+					}
+				}, 10);
+			}, 0);
+		}
+	});
 
 	// Инициализируйте onDefaultClick правильно
 	onDefaultClick() {
@@ -66,6 +100,9 @@ export class TreeAdminComponent {
 				break;
 			case 'client':
 				this.onClientClick(node);
+				break;
+			case 'level':
+				this.onLevelClick(node);
 				break;
 			default:
 				this.onDefaultClick();
@@ -100,11 +137,94 @@ export class TreeAdminComponent {
 		// console.log('Клик по компании:', node.data?.name);
 		// Переключить раскрытие
 		node.expanded = !node.expanded;
+		// Сохраняем состояние
+		this.saveExpandedState(node);
+	}
+
+	/**
+	 * Собирает состояние всех раскрытых узлов из дерева
+	 */
+	private collectExpandedState(nodes: TreeNode[]): void {
+		for (const node of nodes) {
+			if (node.key && node.expanded) {
+				this.expandedKeys.add(node.key);
+			} else if (node.key && !node.expanded) {
+				this.expandedKeys.delete(node.key);
+			}
+			// Рекурсивно собираем состояние дочерних узлов
+			if (node.children) {
+				this.collectExpandedState(node.children);
+			}
+		}
+	}
+
+	/**
+	 * Сохраняет состояние раскрытых узлов для одного узла
+	 */
+	private saveExpandedState(node: TreeNode): void {
+		if (node.key) {
+			if (node.expanded) {
+				this.expandedKeys.add(node.key);
+			} else {
+				this.expandedKeys.delete(node.key);
+			}
+		}
+		// Рекурсивно сохраняем состояние дочерних узлов
+		if (node.children) {
+			for (const child of node.children) {
+				if (child.expanded && child.key) {
+					this.expandedKeys.add(child.key);
+				}
+			}
+		}
+	}
+
+	/**
+	 * Восстанавливает состояние раскрытых узлов
+	 */
+	private restoreExpandedState(nodes: TreeNode[]): void {
+		let hasChanges = false;
+		for (const node of nodes) {
+			if (node.key && this.expandedKeys.has(node.key)) {
+				if (!node.expanded) {
+					node.expanded = true;
+					hasChanges = true;
+				}
+			} else if (node.key && !this.expandedKeys.has(node.key)) {
+				if (node.expanded) {
+					node.expanded = false;
+					hasChanges = true;
+				}
+			}
+			// Рекурсивно восстанавливаем состояние дочерних узлов
+			if (node.children) {
+				this.restoreExpandedState(node.children);
+			}
+		}
+		// Принудительно обновляем представление только если были изменения
+		if (hasChanges) {
+			this.cdr.markForCheck();
+		}
 	}
 
 	onClientClick(node: TreeNode) {
 		// console.log('Клик по клиенту:', node.data?.name);
 		this.selectedClient = node.data;
+		// Сохраняем состояние раскрытых узлов
+		if (this.treeComponent?.value) {
+			this.collectExpandedState(this.treeComponent.value);
+		}
+	}
+
+	onLevelClick(node: TreeNode) {
+		// Переключаем раскрытие для level-узлов (Адреса, Контакты и т.д.)
+		node.expanded = !node.expanded;
+		// Сохраняем состояние
+		this.saveExpandedState(node);
+		// Также сохраняем общее состояние дерева
+		if (this.treeComponent?.value) {
+			this.collectExpandedState(this.treeComponent.value);
+		}
 	}
 
 	// onAddressClick(node: TreeNode) {
@@ -124,6 +244,11 @@ export class TreeAdminComponent {
 		// Общий обработчик
 		this.selectedNode = node;
 
+		// Сохраняем состояние раскрытых узлов перед любыми изменениями
+		if (this.treeComponent?.value) {
+			this.collectExpandedState(this.treeComponent.value);
+		}
+
 		// Эмитим событие с данными узла
 		const nodeData = node.data as TreeNodeData;
 		if (nodeData && typeof nodeData.id === 'number' && nodeData.levelType) {
@@ -136,6 +261,11 @@ export class TreeAdminComponent {
 
 	// Метод, который эмитит событие (вызывается PrimeNG Tree при выборе узла)
 	onNodeSelect(event: { node: TreeNode }) {
+		// Сохраняем состояние раскрытых узлов
+		if (this.treeComponent?.value) {
+			this.collectExpandedState(this.treeComponent.value);
+		}
+
 		const nodeData = event.node.data as TreeNodeData;
 		if (nodeData && typeof nodeData.id === 'number' && nodeData.levelType) {
 			this.nodeClick.emit({
@@ -164,10 +294,22 @@ export class TreeAdminComponent {
 			levelType = 'account';
 		}
 
-		// Эмитим событие создания без id
+		let clientId: number | undefined;
+		if (levelType === 'address') {
+			// Для создания адреса берем id клиента из родительского узла уровня "Адреса"
+			// Структура: client -> level("Адреса") -> [address...]
+			const clientNode = node.parent;
+			const clientData = clientNode?.data as TreeNodeData | undefined;
+			if (clientData && typeof clientData.id === 'number') {
+				clientId = clientData.id;
+			}
+		}
+
+		// Эмитим событие создания без id, но с clientId (для адресов)
 		this.nodeClick.emit({
 			levelType,
 			isCreate: true,
+			clientId,
 		});
 	}
 }

@@ -21,9 +21,10 @@ import { ButtonModule } from 'primeng/button';
 import { ScrollPanel } from 'primeng/scrollpanel';
 import { SelectModule } from 'primeng/select';
 import { Apollo } from 'apollo-angular';
-import type { AddressCreateInput } from '@common/back-gql/graphql';
+import type { AddressCreateInput, AddressOutput } from '@common/back-gql/graphql';
 import { CREATE_ADDRESS, type CreateAddressResponse } from '../address-form.graphql';
 import { LoggerService } from '../../../../../core/services/logger.service';
+import { CompanyService } from '../../services/company.service';
 import { TextComponent } from '@ui/components/typography/text/text.component';
 
 const RUSSIAN_REGIONS = [
@@ -235,17 +236,19 @@ interface YandexGeocoderResponse {
 })
 export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDestroy {
 	// Входные параметры компонента
-	readonly componentProps = input<{ id?: number } | undefined>(undefined);
+	readonly componentProps = input<{ id?: number; clientId?: number } | undefined>(undefined);
 	readonly isEditMode = input<boolean>(false);
 
 	private readonly platformId = inject(PLATFORM_ID);
 	readonly isBrowser = isPlatformBrowser(this.platformId);
 	private readonly logger = inject(LoggerService);
 	private readonly apollo = inject(Apollo);
+	private readonly companyService = inject(CompanyService);
 
 	@ViewChild('mapContainer', { static: false }) mapContainer!: ElementRef<HTMLDivElement>;
 
 	// Сигналы для управления состоянием
+	protected readonly addressCustom = signal<string>('');
 	protected readonly addressInput = signal<string>('');
 	protected readonly addressString = signal<string>('');
 	protected readonly selectedCity = signal<City | null>(null);
@@ -662,7 +665,12 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 		this.updateMapForCity(city);
 	}
 
-	private buildCreateInput(): AddressCreateInput | null {
+	// Локальный тип: AddressCreateInput + обязательный clientId
+	private buildCreateInput(): (AddressCreateInput & { clientId: number }) | null {
+		const props = this.componentProps();
+		const clientId = props?.clientId ?? null;
+
+		const customAddress = (this.addressCustom() || '').trim();
 		const manualAddress = (this.addressInput() || '').trim();
 		const fullAddressFromCity = (this.addressString() || '').trim();
 		const region = (this.selectedRegion() || '').trim();
@@ -671,23 +679,29 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 		const cityFromSelect = this.selectedCitySelect();
 		const city = cityFromAutocomplete || cityFromSelect || this.selectedCity();
 
-		if (!manualAddress && !city) {
+		if (!customAddress && !manualAddress && !city) {
 			return null;
 		}
 
-		const input: AddressCreateInput = {
-			addressCustom: manualAddress || undefined,
+		if (clientId == null) {
+			return null;
+		}
+
+		const input: AddressCreateInput & { clientId: number } = {
+			addressCustom: customAddress || undefined,
 			addressString: fullAddressFromCity || manualAddress || city?.name || undefined,
 			city: city?.name || undefined,
 			region: region || undefined,
 			geoLat: city && typeof city.lat === 'number' ? String(city.lat) : undefined,
 			geoLon: city && typeof city.lon === 'number' ? String(city.lon) : undefined,
+			clientId,
 		};
 
-		// Удаляем undefined значения
+		// Удаляем undefined значения, но не трогаем clientId
 		Object.keys(input).forEach(key => {
-			if (input[key as keyof AddressCreateInput] === undefined) {
-				delete input[key as keyof AddressCreateInput];
+			const value = input[key as keyof typeof input];
+			if (value === undefined && key !== 'clientId') {
+				delete input[key as keyof typeof input];
 			}
 		});
 
@@ -703,13 +717,25 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 
 		this.isSaving.set(true);
 		try {
-			await this.apollo
-				.mutate<CreateAddressResponse, { input: AddressCreateInput }>({
+			const result = await this.apollo
+				.mutate<
+					CreateAddressResponse,
+					{ input: AddressCreateInput & { clientId: number } }
+				>({
 					mutation: CREATE_ADDRESS,
 					variables: { input },
+					refetchQueries: [], // Не обновляем кэш автоматически, т.к. обновляем реактивно
 				})
 				.toPromise();
-		} catch (error) {
+
+			const created = result?.data?.createAddress as AddressOutput | undefined;
+			const props = this.componentProps();
+			const clientId = props?.clientId;
+
+			if (created && typeof clientId === 'number') {
+				this.companyService.addAddressToClient(clientId, created);
+			}
+		} catch (error: unknown) {
 			this.logger.error('[AddressCreateForm] CreateAddress mutation error', error);
 		} finally {
 			this.isSaving.set(false);

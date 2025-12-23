@@ -23,7 +23,7 @@ export interface AddressFormData {
 })
 export class AddressFormComponent {
 	// Входные параметры компонента
-	readonly componentProps = input<{ id?: number } | undefined>(undefined);
+	readonly componentProps = input<{ id?: number; clientId?: number } | undefined>(undefined);
 	readonly isEditMode = input<boolean>(false);
 
 	// Проверка, находится ли форма в режиме создания

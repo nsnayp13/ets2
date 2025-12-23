@@ -2,7 +2,6 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
-	effect,
 	inject,
 	OnInit,
 	PLATFORM_ID,
@@ -43,6 +42,7 @@ export type TreeNodeType =
 export interface TreeNodeData {
 	id: number;
 	levelType: TreeNodeType;
+	clientId?: number; // Для создания адреса нужен clientId
 	[key: string]: unknown; // Для хранения оригинальных данных
 }
 
@@ -84,15 +84,28 @@ export class ClientPanelComponent implements OnInit {
 	selectedNodeData = signal<TreeNodeData | null>(null);
 
 	// 2. Вычисляемый сигнал для формы (автоматически обновляется при изменении selectedNodeData)
-	formProps = computed<{ id?: number } | undefined>(() => {
+	formProps = computed<{ id?: number; clientId?: number } | undefined>(() => {
 		const nodeData = this.selectedNodeData();
 		if (!nodeData) {
 			return undefined;
 		}
-		// Если id === 0, это режим создания - не передаем id
+
+		// Если id === 0, это режим создания - не передаем id в форму
 		const id = nodeData.id === 0 ? undefined : nodeData.id;
-		// Если id не определен, возвращаем undefined, иначе объект с id
-		return id !== undefined ? { id } : undefined;
+
+		const result: { id?: number; clientId?: number } = {};
+		if (id !== undefined) {
+			result.id = id;
+		}
+
+		// clientId может приехать, например, при создании адреса
+		const clientId = (nodeData as TreeNodeData & { clientId?: number }).clientId;
+		if (typeof clientId === 'number') {
+			result.clientId = clientId;
+		}
+
+		// Если нет ни id, ни clientId — ничего не передаем
+		return Object.keys(result).length > 0 ? result : undefined;
 	});
 
 	// Проверка, является ли выбранный узел типом 'account'
@@ -268,8 +281,9 @@ export class ClientPanelComponent implements OnInit {
 	private buildClientNodes(clients: ClientOutput[]): ClientTreeNode[] {
 		return clients.map(client => {
 			const { id, ...rest } = client;
+			const clientKey = `client_${id}`;
 			return {
-				key: `client_${id}`,
+				key: clientKey,
 				data: {
 					id,
 					levelType: 'client' as TreeNodeType,
@@ -281,6 +295,7 @@ export class ClientPanelComponent implements OnInit {
 				type: 'client',
 				children: [
 					{
+						key: `${clientKey}_level_accounts`,
 						label: 'Регистрации',
 						children: this.buildAccountNodes(client.accounts || []),
 						type: 'level',
@@ -290,6 +305,7 @@ export class ClientPanelComponent implements OnInit {
 						},
 					},
 					{
+						key: `${clientKey}_level_contacts`,
 						label: 'Контакты',
 						children: this.buildContactsNodes(client.contacts || []),
 						type: 'level',
@@ -299,6 +315,7 @@ export class ClientPanelComponent implements OnInit {
 						},
 					},
 					{
+						key: `${clientKey}_level_addresses`,
 						label: 'Адреса',
 						children: this.buildAddressesNodes(client.addresses || []),
 						type: 'level',
@@ -308,6 +325,7 @@ export class ClientPanelComponent implements OnInit {
 						},
 					},
 					{
+						key: `${clientKey}_level_contractors`,
 						label: 'Контрагенты',
 						children: this.buildContractorNodes(client.contractors || []),
 						type: 'level',
@@ -322,9 +340,8 @@ export class ClientPanelComponent implements OnInit {
 	}
 
 	constructor() {
-		effect(() => {
-			this.service.refetch();
-		});
+		// Убрали автоматический refetch, чтобы избежать полной перерисовки дерева
+		// Данные обновляются реактивно через методы addAddressToClient и updateAddressInClient
 	}
 
 	ngOnInit(): void {
@@ -344,6 +361,8 @@ export class ClientPanelComponent implements OnInit {
 			this.selectedNodeData.set({
 				id: 0, // Используем 0 для режима создания (форма поймет, что это новый объект)
 				levelType: event.levelType,
+				// Для создания адреса нам нужен clientId, чтобы связать новый адрес с клиентом
+				clientId: event.clientId,
 			});
 		} else {
 			// Проверяем, что id существует

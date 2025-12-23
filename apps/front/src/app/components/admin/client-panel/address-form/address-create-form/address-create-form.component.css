@@ -22,7 +22,7 @@
 
 .info-card.p-card.p-component {
 	overflow: hidden;
-  border-radius: 8px;
+	border-radius: 8px;
 }
 
 /* Скругление для самой карты внутри контейнера */

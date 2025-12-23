@@ -74,6 +74,7 @@ export type AccountOutput = {
   maxHitCount?: Maybe<Scalars['Int']['output']>;
   minOrderSum?: Maybe<Scalars['Int']['output']>;
   name?: Maybe<Scalars['String']['output']>;
+  onlyLimitedOffers?: Maybe<Scalars['Boolean']['output']>;
   orders: Array<OrderOutput>;
   phone?: Maybe<Scalars['BigInt']['output']>;
   secondName?: Maybe<Scalars['String']['output']>;
@@ -101,6 +102,7 @@ export type AccountUpdateInput = {
   maxHitCount?: InputMaybe<Scalars['Int']['input']>;
   minOrderSum?: InputMaybe<Scalars['Int']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
+  onlyLimitedOffers?: InputMaybe<Scalars['Boolean']['input']>;
   phone?: InputMaybe<Scalars['String']['input']>;
   secondName?: InputMaybe<Scalars['String']['input']>;
 };
@@ -1669,6 +1671,7 @@ export type Query = {
   company?: Maybe<CompanyOutput>;
   contact?: Maybe<ContactOutput>;
   contacts: Array<ContactOutput>;
+  contractor?: Maybe<ContractorOutput>;
   department: DepartmentOutput;
   departments: Array<DepartmentOutput>;
   getRefundRequestProducts: Array<RefundRequestProductModel>;
@@ -1806,6 +1809,11 @@ export type QueryContactArgs = {
 
 export type QueryContactsArgs = {
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+
+export type QueryContractorArgs = {
+  id: Scalars['Int']['input'];
 };
 
 

@@ -119,6 +119,7 @@ input AddressCreateInput {
   cityType: String
   cityTypeFull: String
   cityWithType: String
+  clientId: Float!
   country: String
   fiasId: String
   fiasLevel: String

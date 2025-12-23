@@ -132,53 +132,19 @@ export class BitrixCallHandlerService {
 				job,
 			);
 
-			// Проверяем, есть ли уже сделка для этого номера
-			// Ищем все звонки по номеру где dealId is not null
-			const existingCallsWithDeal = await this.em
-				.getRepository(CallEntity)
-				.find({ phoneNumber, dealId: { $ne: null } }, { limit: 1 });
-
-			let dealId: string | null = null;
-
-			if (existingCallsWithDeal.length === 0) {
-				// Создаем сделку только если нет ни одной сделки для этого номера
-				dealId = await this.createDealForPhone(
-					contactId,
-					phoneNumber,
-					callId,
-					bitrixCallId,
-					webhookData,
-					callEntity,
-					job,
-				);
-
-				// Сохраняем dealId в CallEntity
-				if (dealId) {
-					callEntity.dealId = dealId;
-					await this.em.persistAndFlush(callEntity);
-					await job.log(`[БД] ✓ dealId сохранен в CallEntity: ${dealId}`);
-				}
-			} else {
-				// Используем dealId из существующего звонка
-				dealId = existingCallsWithDeal[0].dealId || null;
-				await job.log(
-					`[ПРОПУСК] Для номера ${phoneNumber} уже существует сделка (${dealId}), пропускаем создание`,
-				);
-			}
+			// Проверяем и создаем сделку, если нужно
+			const dealId = await this.ensureDealForPhone(
+				callEntity,
+				phoneNumber,
+				callId,
+				bitrixCallId,
+				contactId,
+				webhookData,
+				job,
+			);
 
 			// Загружаем запись звонка как активность к контакту (отобразится в сделке)
-			if (callEntity.linkRecord && contactId) {
-				await job.log(`[АКТИВНОСТЬ] Создание активности с записью для контакта...`);
-				try {
-					await this.uploadCallRecordToBitrix(callEntity, contactId, bitrixUserId);
-					await job.log(`[АКТИВНОСТЬ] ✓ Активность создана, запись видна в Битриксе`);
-				} catch (activityError) {
-					await job.log(
-						`[АКТИВНОСТЬ] Ошибка создания активности: ${activityError.message}`,
-					);
-					this.logger.warn('Failed to create activity:', activityError);
-				}
-			}
+			await this.uploadCallRecordIfExists(callEntity, contactId, bitrixUserId, job);
 
 			await job.log(
 				`[ЗАВЕРШЕНО] Обработка звонка завершена успешно. Контакт: ${contactId}, Сделка: ${dealId}, Bitrix Call ID: ${bitrixCallId}`,
@@ -190,6 +156,255 @@ export class BitrixCallHandlerService {
 			this.logger.error('Error processing unlinked call:', error);
 			await job.log(`[ОШИБКА] Критическая ошибка: ${error.message}`);
 			throw error;
+		}
+	}
+
+	/**
+	 * Загружает запись звонка в Битрикс24 и привязывает к контакту
+	 */
+	async uploadCallRecordToBitrix(
+		callEntity: CallEntity,
+		contactId: string,
+		assignedById: number,
+	): Promise<void> {
+		try {
+			const linkRecord = callEntity.linkRecord;
+			if (!linkRecord) {
+				this.logger.warn(`[UPLOAD_CALL_RECORD] No linkRecord in callEntity`);
+				return;
+			}
+
+			this.logger.log(
+				`[UPLOAD_CALL_RECORD] Starting upload. linkRecord: ${linkRecord}, contactId: ${contactId}`,
+			);
+
+			const filePath = this.fileUtils.findCallRecordFile(linkRecord);
+			if (!filePath) {
+				this.logger.warn(`[UPLOAD_CALL_RECORD] File not found. linkRecord: ${linkRecord}`);
+				return;
+			}
+
+			this.logger.log(`[UPLOAD_CALL_RECORD] Found file at: ${filePath}`);
+
+			const fileStats = fs.statSync(filePath);
+			this.logger.log(`[UPLOAD_CALL_RECORD] File size: ${fileStats.size} bytes`);
+
+			if (!fileStats.size || fileStats.size === 0) {
+				this.logger.warn(`[UPLOAD_CALL_RECORD] File is empty: ${filePath}`);
+				return;
+			}
+
+			const fileBuffer = fs.readFileSync(filePath);
+
+			const result = await this.bitrixService.addCallActivity(
+				'contact',
+				contactId,
+				'Звонок',
+				fileBuffer,
+				path.basename(filePath),
+				callEntity.phoneNumber,
+				callEntity.duration,
+				assignedById,
+				callEntity.incoming,
+			);
+
+			// Сохраняем bitrixId если его еще нет
+			// addCallActivity создает новый звонок и возвращает его CALL_ID
+			if (result?.result && !callEntity.bitrixId) {
+				callEntity.bitrixId = String(result.result);
+				await this.em.persistAndFlush(callEntity);
+				this.logger.log(
+					`[UPLOAD_CALL_RECORD] bitrixId сохранен в CallEntity: ${callEntity.bitrixId}`,
+				);
+			} else if (callEntity.bitrixId) {
+				this.logger.log(
+					`[UPLOAD_CALL_RECORD] bitrixId уже существует: ${callEntity.bitrixId}`,
+				);
+			}
+
+			this.logger.log(`[UPLOAD_CALL_RECORD] Successfully uploaded to Bitrix`);
+		} catch (error) {
+			this.logger.error('[UPLOAD_CALL_RECORD] Error:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Создает сделку для звонка с неизвестным номером телефона
+	 * Создает звонок в Bitrix и сделку в воронке 14 (если еще нет сделки для номера)
+	 *
+	 * @param callId - ID звонка для обработки
+	 * @param job - Job объект для логирования
+	 */
+	@CreateRequestContext()
+	async createDealFromUnknownPhone(callId: string, job: Job): Promise<void> {
+		try {
+			await job.log(`[НАЧАЛО] Создание сделки для неизвестного номера: callId=${callId}`);
+			this.logger.log(`Creating deal for unknown phone, callId: ${callId}`);
+
+			// Загружаем CallEntity с populate user
+			const callEntity = await this.em
+				.getRepository(CallEntity)
+				.findOne({ id: callId }, { populate: ['user'] });
+
+			if (!callEntity) {
+				await job.log(`[ОШИБКА] Звонок не найден: callId=${callId}`);
+				this.logger.warn(`Call entity not found: ${callId}`);
+				return;
+			}
+
+			await job.log(`[CALL_ENTITY] ${JSON.stringify(callEntity)}`);
+
+			const phoneNumber = callEntity.phoneNumber;
+			if (!phoneNumber) {
+				await job.log(`[ОШИБКА] Отсутствует номер телефона в звонке`);
+				this.logger.warn(`No phone number in call entity: ${callId}`);
+				return;
+			}
+
+			// Проверяем, что номер не внутренний (меньше 11 цифр)
+			if (isInternalPhoneNumber(phoneNumber)) {
+				await job.log(
+					`[ПРОПУСК] Номер ${phoneNumber} является внутренним (меньше 11 цифр), пропускаем отправку в Bitrix`,
+				);
+				this.logger.log(
+					`Phone ${phoneNumber} is internal (less than 11 digits), skipping Bitrix processing`,
+				);
+				return;
+			}
+
+			const isIncoming = callEntity.incoming ?? true;
+			const bitrixUserId = callEntity.user?.bitrixId || 992;
+			// Определяем statusCode: используем из callEntity, если нет - fallback на основе duration
+			const statusCode =
+				callEntity.statusCode ?? ((callEntity.duration ?? 0) > 0 ? 200 : 304);
+
+			await job.log(
+				`[ЗВОНОК] Телефон: ${phoneNumber}, Тип: ${isIncoming ? 'входящий' : 'исходящий'}, Статус: ${statusCode}, Ответственный: ${bitrixUserId}`,
+			);
+
+			// Шаг 1: Регистрируем звонок в Битриксе (ВСЕГДА)
+			const bitrixCallId = await this.registerCallInBitrix(
+				callEntity,
+				bitrixUserId,
+				isIncoming,
+				job,
+			);
+
+			if (!bitrixCallId) {
+				return;
+			}
+
+			// Прикрепляем запись (если есть)
+			await this.attachCallRecord(callEntity, bitrixCallId, job);
+
+			// Шаг 2: Находим или создаем контакт
+			const contactId = await this.findOrCreateContact(phoneNumber, bitrixUserId, job);
+
+			if (!contactId) {
+				return;
+			}
+
+			// Привязываем звонок к контакту
+			await this.finishCall(
+				bitrixCallId,
+				bitrixUserId,
+				callEntity.duration || 0,
+				statusCode,
+				contactId,
+				job,
+			);
+
+			// Проверяем и создаем сделку, если нужно
+			const dealId = await this.ensureDealForPhone(
+				callEntity,
+				phoneNumber,
+				callId,
+				bitrixCallId,
+				contactId,
+				callEntity.mango as Record<string, string> | undefined,
+				job,
+			);
+
+			// Загружаем запись звонка как активность к контакту
+			await this.uploadCallRecordIfExists(callEntity, contactId, bitrixUserId, job);
+
+			await job.log(
+				`[ЗАВЕРШЕНО] Обработка завершена. Контакт: ${contactId}, Сделка: ${dealId || 'не создана'}, Bitrix Call ID: ${bitrixCallId}`,
+			);
+		} catch (error) {
+			this.logger.error('Error creating deal for unknown phone:', error);
+			await job.log(`[ОШИБКА] ${error.message}`);
+			throw error;
+		}
+	}
+
+	/**
+	 * Проверяет существование сделки для номера и создает её при необходимости
+	 * @returns dealId созданной или существующей сделки, или null
+	 */
+	private async ensureDealForPhone(
+		callEntity: CallEntity,
+		phoneNumber: string,
+		callId: string,
+		bitrixCallId: string,
+		contactId: string,
+		webhookData: Record<string, string> | undefined,
+		job: Job,
+	): Promise<string | null> {
+		// Оптимизированный запрос: ищем только один звонок с dealId
+		const existingCallWithDeal = await this.em
+			.getRepository(CallEntity)
+			.findOne({ phoneNumber, dealId: { $ne: null } }, { fields: ['dealId'] });
+
+		if (existingCallWithDeal?.dealId) {
+			await job.log(
+				`[ПРОПУСК] Для номера ${phoneNumber} уже существует сделка (${existingCallWithDeal.dealId}), пропускаем создание`,
+			);
+			return existingCallWithDeal.dealId;
+		}
+
+		// Создаем сделку только если нет ни одной сделки для этого номера
+		const dealId = await this.createDealForPhone(
+			contactId,
+			phoneNumber,
+			callId,
+			bitrixCallId,
+			webhookData,
+			callEntity,
+			job,
+		);
+
+		// Сохраняем dealId в CallEntity
+		if (dealId) {
+			callEntity.dealId = dealId;
+			await this.em.persistAndFlush(callEntity);
+			await job.log(`[БД] ✓ dealId сохранен в CallEntity: ${dealId}`);
+		}
+
+		return dealId;
+	}
+
+	/**
+	 * Загружает запись звонка как активность, если она существует
+	 */
+	private async uploadCallRecordIfExists(
+		callEntity: CallEntity,
+		contactId: string,
+		bitrixUserId: number,
+		job: Job,
+	): Promise<void> {
+		if (!callEntity.linkRecord || !contactId) {
+			return;
+		}
+
+		await job.log(`[АКТИВНОСТЬ] Создание активности с записью для контакта...`);
+		try {
+			await this.uploadCallRecordToBitrix(callEntity, contactId, bitrixUserId);
+			await job.log(`[АКТИВНОСТЬ] ✓ Активность создана, запись видна в Битриксе`);
+		} catch (activityError) {
+			await job.log(`[АКТИВНОСТЬ] Ошибка создания активности: ${activityError.message}`);
+			this.logger.warn('Failed to create activity:', activityError);
 		}
 	}
 
@@ -389,13 +604,15 @@ export class BitrixCallHandlerService {
 		);
 
 		// Применяем маппинг полей Mango → Bitrix (если есть данные webhook)
-		let mappedFields: Record<string, any> = {};
-		if (webhookData && Object.keys(webhookData).length > 0) {
-			await job.log(`[МАППИНГ] Применение маппинга полей Mango → Bitrix...`);
-			mappedFields = this.mappingUtils.applyMangoToBitrixMapping(
-				webhookData,
-				this.phoneUtils.formatPhoneNumber.bind(this.phoneUtils),
-			);
+		const mappedFields: Record<string, unknown> =
+			webhookData && Object.keys(webhookData).length > 0
+				? this.mappingUtils.applyMangoToBitrixMapping(
+						webhookData,
+						this.phoneUtils.formatPhoneNumber.bind(this.phoneUtils),
+					)
+				: {};
+
+		if (Object.keys(mappedFields).length > 0) {
 			await job.log(`[МАППИНГ] ✓ Замапплено полей: ${Object.keys(mappedFields).length}`);
 		}
 
@@ -403,7 +620,7 @@ export class BitrixCallHandlerService {
 		const assignedById = callEntity.user?.bitrixId || 992;
 
 		// Формируем поля сделки: маппинг + обязательные поля
-		const dealFields: any = {
+		const dealFields: Record<string, unknown> = {
 			...mappedFields,
 			TITLE: UNLINKED_CALL_DEAL_TITLE,
 			CATEGORY_ID: funnelId,
@@ -431,226 +648,5 @@ export class BitrixCallHandlerService {
 		await job.log(`[ОШИБКА] Не удалось создать сделку в Bitrix24`);
 		this.logger.error('Failed to create deal in Bitrix24');
 		return null;
-	}
-
-	/**
-	 * Загружает запись звонка в Битрикс24 и привязывает к контакту
-	 */
-	async uploadCallRecordToBitrix(
-		callEntity: CallEntity,
-		contactId: string,
-		assignedById: number,
-	): Promise<void> {
-		try {
-			const linkRecord = callEntity.linkRecord;
-			if (!linkRecord) {
-				this.logger.warn(`[UPLOAD_CALL_RECORD] No linkRecord in callEntity`);
-				return;
-			}
-
-			this.logger.log(
-				`[UPLOAD_CALL_RECORD] Starting upload. linkRecord: ${linkRecord}, contactId: ${contactId}`,
-			);
-
-			const filePath = this.fileUtils.findCallRecordFile(linkRecord);
-			if (!filePath) {
-				this.logger.warn(`[UPLOAD_CALL_RECORD] File not found. linkRecord: ${linkRecord}`);
-				return;
-			}
-
-			this.logger.log(`[UPLOAD_CALL_RECORD] Found file at: ${filePath}`);
-
-			const fileStats = fs.statSync(filePath);
-			this.logger.log(`[UPLOAD_CALL_RECORD] File size: ${fileStats.size} bytes`);
-
-			if (!fileStats.size || fileStats.size === 0) {
-				this.logger.warn(`[UPLOAD_CALL_RECORD] File is empty: ${filePath}`);
-				return;
-			}
-
-			const fileBuffer = fs.readFileSync(filePath);
-
-			const result = await this.bitrixService.addCallActivity(
-				'contact',
-				contactId,
-				'Звонок',
-				fileBuffer,
-				path.basename(filePath),
-				callEntity.phoneNumber,
-				callEntity.duration,
-				assignedById,
-				callEntity.incoming,
-			);
-
-			// Сохраняем bitrixId если его еще нет
-			// addCallActivity создает новый звонок и возвращает его CALL_ID
-			if (result?.result && !callEntity.bitrixId) {
-				callEntity.bitrixId = String(result.result);
-				await this.em.persistAndFlush(callEntity);
-				this.logger.log(
-					`[UPLOAD_CALL_RECORD] bitrixId сохранен в CallEntity: ${callEntity.bitrixId}`,
-				);
-			} else if (callEntity.bitrixId) {
-				this.logger.log(
-					`[UPLOAD_CALL_RECORD] bitrixId уже существует: ${callEntity.bitrixId}`,
-				);
-			}
-
-			this.logger.log(`[UPLOAD_CALL_RECORD] Successfully uploaded to Bitrix`);
-		} catch (error) {
-			this.logger.error('[UPLOAD_CALL_RECORD] Error:', error);
-			throw error;
-		}
-	}
-
-	/**
-	 * Создает сделку для звонка с неизвестным номером телефона
-	 * Создается на КАЖДЫЙ звонок (без проверки существующих сделок)
-	 * Воронка: CATEGORY_ID = 1
-	 *
-	 * @param callId - ID звонка для обработки
-	 * @param job - Job объект для логирования
-	 */
-	@CreateRequestContext()
-	async createDealFromUnknownPhone(callId: string, job: Job): Promise<void> {
-		try {
-			await job.log(`[НАЧАЛО] Создание сделки для неизвестного номера: callId=${callId}`);
-			this.logger.log(`Creating deal for unknown phone, callId: ${callId}`);
-
-			// Загружаем CallEntity с populate user
-			const callEntity = await this.em
-				.getRepository(CallEntity)
-				.findOne({ id: callId }, { populate: ['user'] });
-
-			if (!callEntity) {
-				await job.log(`[ОШИБКА] Звонок не найден: callId=${callId}`);
-				this.logger.warn(`Call entity not found: ${callId}`);
-				return;
-			}
-
-			await job.log(`[CALL_ENTITY] ${JSON.stringify(callEntity)}`);
-
-			const phoneNumber = callEntity.phoneNumber;
-			if (!phoneNumber) {
-				await job.log(`[ОШИБКА] Отсутствует номер телефона в звонке`);
-				this.logger.warn(`No phone number in call entity: ${callId}`);
-				return;
-			}
-
-			// Проверяем, что номер не внутренний (меньше 11 цифр)
-			if (isInternalPhoneNumber(phoneNumber)) {
-				await job.log(
-					`[ПРОПУСК] Номер ${phoneNumber} является внутренним (меньше 11 цифр), пропускаем отправку в Bitrix`,
-				);
-				this.logger.log(
-					`Phone ${phoneNumber} is internal (less than 11 digits), skipping Bitrix processing`,
-				);
-				return;
-			}
-
-			const isIncoming = callEntity.incoming ?? true;
-			const bitrixUserId = callEntity.user?.bitrixId || 992;
-			// Определяем statusCode: используем из callEntity, если нет - fallback на основе duration
-			const statusCode =
-				callEntity.statusCode ?? ((callEntity.duration ?? 0) > 0 ? 200 : 304);
-
-			await job.log(
-				`[ЗВОНОК] Телефон: ${phoneNumber}, Тип: ${isIncoming ? 'входящий' : 'исходящий'}, Статус: ${statusCode}, Ответственный: ${bitrixUserId}`,
-			);
-
-			// Шаг 1: Регистрируем звонок в Битриксе (ВСЕГДА)
-			const bitrixCallId = await this.registerCallInBitrix(
-				callEntity,
-				bitrixUserId,
-				isIncoming,
-				job,
-			);
-
-			if (!bitrixCallId) {
-				return;
-			}
-
-			// Прикрепляем запись (если есть)
-			await this.attachCallRecord(callEntity, bitrixCallId, job);
-
-			// Шаг 2: Находим или создаем контакт
-			const contactId = await this.findOrCreateContact(phoneNumber, bitrixUserId, job);
-
-			if (!contactId) {
-				return;
-			}
-
-			// Привязываем звонок к контакту
-			await this.finishCall(
-				bitrixCallId,
-				bitrixUserId,
-				callEntity.duration || 0,
-				statusCode,
-				contactId,
-				job,
-			);
-
-			// Проверяем, есть ли уже сделка для этого номера
-			// Ищем все звонки по номеру где dealId is not null
-			const existingCallsWithDeal = await this.em
-				.getRepository(CallEntity)
-				.find({ phoneNumber, dealId: { $ne: null } }, { limit: 1 });
-
-			if (existingCallsWithDeal.length === 0) {
-				// Создаем сделку только если нет ни одной сделки для этого номера
-				const dealId = await this.createDealForPhone(
-					contactId,
-					phoneNumber,
-					callId,
-					bitrixCallId,
-					callEntity.mango as Record<string, string> | undefined,
-					callEntity,
-					job,
-				);
-
-				// Сохраняем dealId в CallEntity
-				if (dealId) {
-					callEntity.dealId = dealId;
-					await this.em.persistAndFlush(callEntity);
-					await job.log(`[БД] ✓ dealId сохранен в CallEntity: ${dealId}`);
-				}
-
-				// Создаем активность с записью
-				if (callEntity.linkRecord && contactId) {
-					await job.log(`[АКТИВНОСТЬ] Создание активности с записью...`);
-					try {
-						await this.uploadCallRecordToBitrix(callEntity, contactId, bitrixUserId);
-						await job.log(`[АКТИВНОСТЬ] ✓ Активность создана, запись видна в Битриксе`);
-					} catch (activityError) {
-						await job.log(`[АКТИВНОСТЬ] Ошибка: ${activityError.message}`);
-						this.logger.warn('Failed to create activity:', activityError);
-					}
-				}
-
-				await job.log(
-					`[ЗАВЕРШЕНО] Сделка создана успешно. Контакт: ${contactId}, Сделка: ${dealId}, Bitrix Call ID: ${bitrixCallId}`,
-				);
-			} else {
-				await job.log(
-					`[ПРОПУСК] Для номера ${phoneNumber} уже существует сделка, пропускаем создание`,
-				);
-
-				// Создаем активность с записью даже если сделка не создана
-				if (callEntity.linkRecord && contactId) {
-					await job.log(`[АКТИВНОСТЬ] Создание активности с записью...`);
-					try {
-						await this.uploadCallRecordToBitrix(callEntity, contactId, bitrixUserId);
-						await job.log(`[АКТИВНОСТЬ] ✓ Активность создана, запись видна в Битриксе`);
-					} catch (activityError) {
-						await job.log(`[АКТИВНОСТЬ] Ошибка: ${activityError.message}`);
-						this.logger.warn('Failed to create activity:', activityError);
-					}
-				}
-			}
-		} catch (error) {
-			this.logger.error('Error creating deal for unknown phone:', error);
-			await job.log(`[ОШИБКА] ${error.message}`);
-			throw error;
-		}
 	}
 }

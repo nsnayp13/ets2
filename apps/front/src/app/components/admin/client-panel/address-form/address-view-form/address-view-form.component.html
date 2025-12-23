@@ -1,0 +1,146 @@
+<div class="wh-full flex-col">
+	<p-scrollpanel styleClass="custom-scrollpanel" [style]="{ width: '100%', height: '100%' }">
+		<div class="flex-col gap-4 scroll-content">
+			<!-- Блок 1: Card с описанием и синим фоном, внутри input -->
+			<p-card class="info-card">
+				<div class="card-content">
+					<p class="text-color mb-3">
+						Это поле попадет в 1С. Адрес можно написать с комментариями. Пример "Москва
+						Варшавское 148, пн-пт с 9 до 18, за час заказать пропуск"
+					</p>
+					<div class="mt-1">
+						<input
+							pInputText
+							type="text"
+							class="w-full"
+							placeholder="Введите адрес"
+							[ngModel]="addressCustom()"
+							(ngModelChange)="addressCustom.set($event)"
+						/>
+					</div>
+				</div>
+			</p-card>
+
+			<lib-text class="block mt-6">
+				Все, что ниже нужно, чтобы отметить клиента на карте - для аналитики
+			</lib-text>
+
+			<!-- Блок 2: Автокомплит с выбором города -->
+			<div class="py-2 bg-surface-0 rounded">
+				<p-autoComplete
+					[ngModel]="addressInput()"
+					(ngModelChange)="addressInput.set($event)"
+					[suggestions]="filteredCities()"
+					(completeMethod)="filterCities($event)"
+					(onSelect)="onCitySelectFromAutocomplete($event)"
+					(onClear)="onCityClearFromAutocomplete()"
+					placeholder="Выберите или введите город"
+					optionLabel="name"
+					class="w-full"
+					[showEmptyMessage]="true"
+					emptyMessage="Город не найден"
+				>
+					<ng-template let-city pTemplate="selectedItem">
+						<div class="flex align-items-center gap-2" *ngIf="city">
+							<i class="pi pi-map-marker text-primary"></i>
+							<span>{{ city.name }}</span>
+						</div>
+					</ng-template>
+					<ng-template let-city pTemplate="item">
+						<div class="flex align-items-center gap-2">
+							<i class="pi pi-map-marker text-primary"></i>
+							<span>
+								{{
+									city.name.length > 20
+										? (city.name | slice: 0 : 20) + '...'
+										: city.name
+								}}
+							</span>
+						</div>
+					</ng-template>
+				</p-autoComplete>
+			</div>
+
+			<!-- Блок 3: Яндекс карта -->
+			<div class="py-2 bg-surface-0 rounded">
+				<div #mapContainer class="map-container" [class.hidden]="!mapInitialized()"></div>
+				<div
+					*ngIf="!mapInitialized()"
+					class="flex align-items-center justify-content-center p-4"
+				>
+					<i class="pi pi-spin pi-spinner mr-2"></i>
+					<span>Загрузка карты...</span>
+				</div>
+			</div>
+
+			<!-- Выбор региона -->
+			<div class="py-2 bg-surface-0 rounded">
+				<label class="block mb-2 font-semibold text-color">Регион</label>
+				<p-select
+					[ngModel]="selectedRegion()"
+					(ngModelChange)="selectedRegion.set($event)"
+					[options]="regionOptions()"
+					optionLabel="label"
+					optionValue="value"
+					placeholder="Выберите регион"
+					class="w-full"
+					[filter]="true"
+					[showClear]="true"
+					filterPlaceholder="Поиск региона"
+				></p-select>
+			</div>
+
+			<!-- Select от PrimeNG с выбором городов (через autocomplete с dropdown) -->
+			<div class="py-2 bg-surface-0 rounded">
+				<label class="block mb-2 font-semibold text-color">Город</label>
+				<p-autoComplete
+					[ngModel]="selectedCitySelect()"
+					(ngModelChange)="selectedCitySelect.set($event)"
+					[suggestions]="filteredCities()"
+					(completeMethod)="filterCities($event)"
+					(onSelect)="onCitySelectFromSelect($event)"
+					(onClear)="selectedCitySelect.set(null)"
+					placeholder="Выберите город"
+					optionLabel="name"
+					class="w-full"
+					[showEmptyMessage]="false"
+					[forceSelection]="true"
+				>
+					<ng-template let-city pTemplate="selectedItem">
+						<div class="flex align-items-center gap-2" *ngIf="city">
+							<i class="pi pi-map-marker text-primary"></i>
+							<span>{{ city.name }}</span>
+						</div>
+					</ng-template>
+					<ng-template let-city pTemplate="item">
+						<div class="flex align-items-center gap-2">
+							<i class="pi pi-map-marker text-primary"></i>
+							<span>{{ city.name }}</span>
+						</div>
+					</ng-template>
+				</p-autoComplete>
+			</div>
+
+			<!-- Кнопки действий -->
+			<div class="py-2 bg-surface-0 rounded flex gap-2">
+				<button
+					pButton
+					type="button"
+					label="Сохранить"
+					icon="pi pi-check"
+					class="flex-1"
+					[disabled]="isSaving()"
+					(click)="onSave()"
+				></button>
+				<button
+					pButton
+					type="button"
+					label="Отмена"
+					icon="pi pi-times"
+					class="flex-1 p-button-outlined"
+					(click)="onCancel()"
+				></button>
+			</div>
+		</div>
+	</p-scrollpanel>
+</div>

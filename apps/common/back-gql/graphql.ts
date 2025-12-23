@@ -135,6 +135,7 @@ export type AddressCreateInput = {
   cityType?: InputMaybe<Scalars['String']['input']>;
   cityTypeFull?: InputMaybe<Scalars['String']['input']>;
   cityWithType?: InputMaybe<Scalars['String']['input']>;
+  clientId: Scalars['Float']['input'];
   country?: InputMaybe<Scalars['String']['input']>;
   fiasId?: InputMaybe<Scalars['String']['input']>;
   fiasLevel?: InputMaybe<Scalars['String']['input']>;

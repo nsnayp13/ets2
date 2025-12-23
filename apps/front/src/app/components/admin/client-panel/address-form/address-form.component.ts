@@ -1,0 +1,34 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { AddressCreateFormComponent } from './address-create-form/address-create-form.component';
+import { AddressViewFormComponent } from './address-view-form/address-view-form.component';
+
+// Интерфейс данных формы адреса
+export interface AddressFormData {
+	id?: string | null;
+	addressCustom?: string | null;
+	addressString?: string | null;
+	city?: string | null;
+	latitude?: number | null;
+	longitude?: number | null;
+}
+
+@Component({
+	selector: 'ets-address-form',
+	standalone: true,
+	imports: [CommonModule, AddressCreateFormComponent, AddressViewFormComponent],
+	templateUrl: './address-form.component.html',
+	styleUrl: './address-form.component.css',
+	changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AddressFormComponent {
+	// Входные параметры компонента
+	readonly componentProps = input<{ id?: number; clientId?: number } | undefined>(undefined);
+	readonly isEditMode = input<boolean>(false);
+
+	// Проверка, находится ли форма в режиме создания
+	protected readonly isCreateMode = computed(() => {
+		const props = this.componentProps();
+		return !props?.id || props.id === 0;
+	});
+}

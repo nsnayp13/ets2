@@ -20,13 +20,13 @@
 		</div>
 	</ng-template>
 
-	<!-- addressTmpl -->
-	<ng-template let-node pTemplate="address">
-		<div class="node-wrapper address" (click)="handleClick('address', node, $event)">
-			<!-- <i class="pi pi-map-marker"></i> -->
-			<span class="node-label">{{ node.label }}</span>
-		</div>
-	</ng-template>
+  <!-- addressTmpl -->
+  <ng-template let-node pTemplate="address">
+    <div class="node-wrapper address" (click)="handleClick('address', node, $event)">
+      <!-- <i class="pi pi-map-marker"></i> -->
+      <span class="node-label">{{ node.label }}</span>
+    </div>
+  </ng-template>
 
 	<!-- contactTmpl -->
 	<ng-template let-node pTemplate="contact">
@@ -71,6 +71,12 @@
 				(click)="handleAddClick(node, $event)"
 				title="Добавить контрагента"
 			></i>
+      <i
+      *ngIf="node.label?.toLowerCase().includes('адрес')"
+      class="pi pi-plus add-icon ml-2 pointer"
+      (click)="handleAddClick(node, $event)"
+      title="Добавить адрес"
+    ></i>
 		</div>
 	</ng-template>
 

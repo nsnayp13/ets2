@@ -1,4 +1,3 @@
-/* Стили для p-tabpanels - убираем черный фон и правильно настраиваем размеры */
 :host ::ng-deep p-tabpanels {
 	background-color: transparent !important;
 	flex: 1 1 auto;
@@ -37,4 +36,11 @@
 	flex-direction: column;
 	padding: 0 !important;
 }
+
+
+
+
+
+
+
 

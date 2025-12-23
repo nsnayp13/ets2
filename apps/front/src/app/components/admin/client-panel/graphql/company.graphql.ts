@@ -22,7 +22,19 @@ export const GET_COMPANY_BY_ID = gql`
 				departmentId
 				addresses {
 					id
+					addressString
+					addressCustom
 					city
+					region
+					country
+					street
+					cityArea
+					settlement
+					house
+					flat
+					postalCode
+					geoLat
+					geoLon
 				}
 				contacts {
 					id

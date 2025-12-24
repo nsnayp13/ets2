@@ -15,11 +15,9 @@ import {
 	BITRIX_DEAL_DEPARTMENT_UF_FIELD,
 	getBitrixClientTypeValueFromTypeServiceIds,
 	getBitrixDepartmentValueByTitle,
-} from '@ets/config';
-import {
 	BITRIX_ASSIGNED_BY_FALLBACK_ID,
-	MAX_DIFF_LOGS_PER_BATCH,
-} from '../constants/bitrix-loyal-clients.constants';
+} from '@ets/config';
+import { MAX_DIFF_LOGS_PER_BATCH } from '../constants/bitrix-loyal-clients.constants';
 import type { BitrixClientDealSnapshot } from '../types/bitrix-loyal-clients.types';
 
 interface SaleSummary {
@@ -192,8 +190,8 @@ export class BitrixLoyalClientsService {
 				const clientSales = salesByClient.get(client.id) || [];
 
 				// САМОЕ ГЛАВНОЕ: Сначала определяем ответственного
-				// ВАЖНО: 992 - это идентификатор пользователя в Bitrix
-				// Если в нашей БД bitrixId = null, то для Bitrix это становится assignedById = 992 и воронка 16
+				// ВАЖНО: BITRIX_ASSIGNED_BY_FALLBACK_ID - это идентификатор пользователя в Bitrix
+				// Если в нашей БД bitrixId = null, то для Bitrix это становится assignedById = BITRIX_ASSIGNED_BY_FALLBACK_ID и воронка 16
 				// Если bitrixId ≠ null → воронка 12
 				const bitrixId = client.responsible?.bitrixId;
 
@@ -203,9 +201,9 @@ export class BitrixLoyalClientsService {
 				let assignedById: number; // Для отправки в Bitrix
 
 				if (bitrixId === null) {
-					// Ответственный bitrixId = null (в БД) → для Bitrix assignedById = 992 и воронка 16
+					// Ответственный bitrixId = null (в БД) → для Bitrix assignedById = BITRIX_ASSIGNED_BY_FALLBACK_ID и воронка 16
 					categoryId = 16;
-					assignedById = 992; // Для Bitrix всегда 992 (если null в БД, то маппим в 992)
+					assignedById = BITRIX_ASSIGNED_BY_FALLBACK_ID; // Для Bitrix всегда BITRIX_ASSIGNED_BY_FALLBACK_ID (если null в БД, то маппим в BITRIX_ASSIGNED_BY_FALLBACK_ID)
 					stageId = await this.determineStageForFunnel16(client);
 				} else {
 					// Ответственный bitrixId ≠ null → воронка 12

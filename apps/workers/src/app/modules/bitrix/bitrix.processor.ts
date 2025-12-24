@@ -7,6 +7,7 @@ import { BitrixDealHandlerService } from './services/bitrix-deal-handler.service
 import { BitrixUserSyncService } from './services/bitrix-user-sync.service';
 import { BitrixLeadHandlerService } from './services/bitrix-lead-handler.service';
 import { BitrixLoyalClientsService } from './services/bitrix-loyal-clients.service';
+import { BitrixOrderHandlerService } from './services/bitrix-order-handler.service';
 
 @Processor(BULL_QUEUES.BITRIX, {
 	limiter: {
@@ -23,6 +24,7 @@ export class BitrixProcessor extends WorkerHost {
 		private readonly userSync: BitrixUserSyncService,
 		private readonly leadHandler: BitrixLeadHandlerService,
 		private readonly loyalClientsService: BitrixLoyalClientsService,
+		private readonly orderHandler: BitrixOrderHandlerService,
 	) {
 		super();
 	}
@@ -69,6 +71,14 @@ export class BitrixProcessor extends WorkerHost {
 
 			case BITRIX_JOBS.DEAL_WEBHOOK_EVENT:
 				return await this.dealHandler.handleDealWebhookEvent(job);
+
+			case BITRIX_JOBS.PROCESS_ORDERS: {
+				const result = await this.orderHandler.processOrders(job);
+				this.logger.log(
+					`Обработка заказов завершена. Обработано: ${result.totalProcessed}, создано: ${result.totalCreated}, обновлено: ${result.totalUpdated}`,
+				);
+				return result;
+			}
 
 			default:
 				this.logger.warn(`Unknown job name: ${job.name}`);

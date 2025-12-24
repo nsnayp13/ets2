@@ -3,7 +3,11 @@ import { Job } from 'bullmq';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { CallEntity, BitrixService } from '@ets/service';
 import { CreateRequestContext } from '@mikro-orm/core';
-import { UNLINKED_CALL_DEAL_TITLE, isInternalPhoneNumber } from '@ets/config';
+import {
+	UNLINKED_CALL_DEAL_TITLE,
+	isInternalPhoneNumber,
+	BITRIX_ASSIGNED_BY_FALLBACK_ID,
+} from '@ets/config';
 import * as fs from 'fs';
 import * as path from 'path';
 import { BitrixPhoneUtils } from '../utils/bitrix-phone.utils';
@@ -91,7 +95,7 @@ export class BitrixCallHandlerService {
 
 			// Определяем параметры звонка
 			const isIncoming = callEntity.incoming ?? true;
-			const bitrixUserId = callEntity.user?.bitrixId || 992;
+			const bitrixUserId = callEntity.user?.bitrixId || BITRIX_ASSIGNED_BY_FALLBACK_ID;
 			// Определяем statusCode: используем из callEntity, если нет - fallback на основе duration
 			const statusCode =
 				callEntity.statusCode ?? ((callEntity.duration ?? 0) > 0 ? 200 : 304);
@@ -274,7 +278,7 @@ export class BitrixCallHandlerService {
 			}
 
 			const isIncoming = callEntity.incoming ?? true;
-			const bitrixUserId = callEntity.user?.bitrixId || 992;
+			const bitrixUserId = callEntity.user?.bitrixId || BITRIX_ASSIGNED_BY_FALLBACK_ID;
 			// Определяем statusCode: используем из callEntity, если нет - fallback на основе duration
 			const statusCode =
 				callEntity.statusCode ?? ((callEntity.duration ?? 0) > 0 ? 200 : 304);
@@ -528,7 +532,7 @@ export class BitrixCallHandlerService {
 		await job.log(`[BITRIX] Контакт не найден, создаем новый...`);
 		const contactFields = {
 			PHONE: [{ VALUE: phoneNumber, VALUE_TYPE: 'WORK' }],
-			ASSIGNED_BY_ID: 992,
+			ASSIGNED_BY_ID: BITRIX_ASSIGNED_BY_FALLBACK_ID,
 		};
 
 		const createResult = await this.bitrixService.createContact({
@@ -616,8 +620,8 @@ export class BitrixCallHandlerService {
 			await job.log(`[МАППИНГ] ✓ Замапплено полей: ${Object.keys(mappedFields).length}`);
 		}
 
-		// Определяем ответственного: используем user.bitrixId если есть, иначе 992
-		const assignedById = callEntity.user?.bitrixId || 992;
+		// Определяем ответственного: используем user.bitrixId если есть, иначе BITRIX_ASSIGNED_BY_FALLBACK_ID
+		const assignedById = callEntity.user?.bitrixId || BITRIX_ASSIGNED_BY_FALLBACK_ID;
 
 		// Определяем значение поля UF_CRM_1765188062323 (тип звонка/источник)
 		// 470 = "Звонок манго (Авито)" (number: 74996382499)

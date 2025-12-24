@@ -21,6 +21,8 @@ export enum BITRIX_JOBS {
 	CREATE_DEAL_FROM_MANGO_ACCOUNT = 'CREATE_DEAL_FROM_MANGO_ACCOUNT',
 	/** Событие обновления сделки от вебхука Битрикс24 */
 	DEAL_WEBHOOK_EVENT = 'DEAL_WEBHOOK_EVENT',
+	/** Обработка заказов из order_onec_status для создания/обновления сделок в воронке 18 */
+	PROCESS_ORDERS = 'PROCESS_ORDERS',
 }
 
 export enum CALL_JOBS {

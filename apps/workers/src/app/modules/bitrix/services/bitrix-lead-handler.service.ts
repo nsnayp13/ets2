@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { AccountEntity, BitrixService } from '@ets/service';
 import { CreateRequestContext } from '@mikro-orm/core';
+import { BITRIX_ASSIGNED_BY_FALLBACK_ID } from '@ets/config';
 
 /**
  * Сервис для обработки лидов в контексте Bitrix интеграции
@@ -49,7 +50,7 @@ export class BitrixLeadHandlerService {
 					const contactFields: any = {
 						PHONE: [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
 						NAME: email || phone || `Контакт ${accountId}`,
-						ASSIGNED_BY_ID: 992,
+						ASSIGNED_BY_ID: BITRIX_ASSIGNED_BY_FALLBACK_ID,
 					};
 
 					if (email) {
@@ -76,7 +77,7 @@ export class BitrixLeadHandlerService {
 				CATEGORY_ID: 1,
 				STAGE_ID: 'NEW',
 				COMMENTS: `Регистрация на сайте\nAccount ID: ${accountId}\nEmail: ${email || 'нет'}\nPhone: ${phone || 'нет'}`,
-				ASSIGNED_BY_ID: 992,
+				ASSIGNED_BY_ID: BITRIX_ASSIGNED_BY_FALLBACK_ID,
 				UF_CRM_1765188062323: 466, // Регистрация на сайте
 			};
 

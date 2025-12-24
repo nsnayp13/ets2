@@ -173,6 +173,7 @@ export * from './offer/offer.types';
 export * from './order/basket.entity';
 // export * from './order/basket.resolver';
 export * from './order/basket.service';
+export * from './order-onec-status/order-onec-status.entity';
 export * from './item/item.entity';
 export * from './item/item-status.entity';
 export * from './item/item.service';

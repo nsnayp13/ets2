@@ -98,6 +98,7 @@ import { ClientTypeServiceEntity } from './client/client-type-service.entity';
 import { Bitrix24TokenEntity } from './entity/bitrix-token.entyty';
 import { HitOfferEntity } from './hit-offer';
 import { HitCatalogEntity } from './hit-catalog/hit-catalog.entity';
+import { OrderOnecStatusEntity } from './order-onec-status/order-onec-status.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -200,4 +201,5 @@ export const ALL_ENTITIES = [
 	Bitrix24TokenEntity,
 	HitOfferEntity,
 	HitCatalogEntity,
+	OrderOnecStatusEntity,
 ];

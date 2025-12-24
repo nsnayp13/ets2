@@ -10,8 +10,11 @@ import {
 	ClientStatDayEntity,
 } from '@ets/service';
 import { CreateRequestContext } from '@mikro-orm/core';
-import { isInternalPhoneNumber } from '@ets/config';
-import { getBitrixClientTypeValueFromTypeServiceIds } from '@ets/config';
+import {
+	isInternalPhoneNumber,
+	getBitrixClientTypeValueFromTypeServiceIds,
+	BITRIX_ASSIGNED_BY_FALLBACK_ID,
+} from '@ets/config';
 import { BitrixPhoneUtils } from '../utils/bitrix-phone.utils';
 import { BitrixMappingUtils } from '../utils/bitrix-mapping.utils';
 import { BitrixCallHandlerService } from './bitrix-call-handler.service';
@@ -80,7 +83,7 @@ export class BitrixDealHandlerService {
 				await job.log(`[БД] Звонок НЕ найден в БД`);
 			}
 
-			const assignedById = callEntity?.user?.bitrixId || 992;
+			const assignedById = callEntity?.user?.bitrixId || BITRIX_ASSIGNED_BY_FALLBACK_ID;
 			await job.log(`[ОТВЕТСТВЕННЫЙ] ${assignedById}`);
 
 			// Проверяем связь с ContactPerson/Account
@@ -191,7 +194,7 @@ export class BitrixDealHandlerService {
 		const contactFields = {
 			PHONE: [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
 			NAME: `Клиент ${phone}`,
-			ASSIGNED_BY_ID: 992,
+			ASSIGNED_BY_ID: BITRIX_ASSIGNED_BY_FALLBACK_ID,
 		};
 
 		const createResult = await this.bitrixService.createContact({ fields: contactFields });
@@ -228,7 +231,7 @@ export class BitrixDealHandlerService {
 			STAGE_ID: 'NEW',
 			COMMENTS: `Звонок манго\n\n${JSON.stringify(data, null, 2)}`,
 			CONTACT_ID: contactId,
-			ASSIGNED_BY_ID: 992,
+			ASSIGNED_BY_ID: BITRIX_ASSIGNED_BY_FALLBACK_ID,
 		};
 
 		// Передаем user.bitrixId в кастомное поле только если он существует
@@ -314,7 +317,7 @@ export class BitrixDealHandlerService {
 			// Выводим CallEntity
 			await job.log(`[CALL_ENTITY] ${JSON.stringify(callEntity)}`);
 
-			const assignedById = callEntity.user?.bitrixId || 992;
+			const assignedById = callEntity.user?.bitrixId || BITRIX_ASSIGNED_BY_FALLBACK_ID;
 			await job.log(`[ОТВЕТСТВЕННЫЙ] ${assignedById}`);
 
 			// Проверяем связь
@@ -346,7 +349,7 @@ export class BitrixDealHandlerService {
 				COMMENTS: `Заказ обратного звонка\n\n${JSON.stringify(data, null, 2)}`,
 				PHONE: [{ VALUE: formattedPhone, VALUE_TYPE: 'WORK' }],
 				CONTACT_ID: contactId,
-				ASSIGNED_BY_ID: 992,
+				ASSIGNED_BY_ID: BITRIX_ASSIGNED_BY_FALLBACK_ID,
 			};
 
 			// Передаем user.bitrixId в кастомное поле только если он существует
@@ -462,7 +465,7 @@ export class BitrixDealHandlerService {
 				COMMENTS: `Звонок манго по Account\nAccount ID: ${accountEntity.id}\n\n${JSON.stringify(mangoData, null, 2)}`,
 				PHONE: [{ VALUE: formattedPhone, VALUE_TYPE: 'WORK' }],
 				CONTACT_ID: contactId,
-				ASSIGNED_BY_ID: 992,
+				ASSIGNED_BY_ID: BITRIX_ASSIGNED_BY_FALLBACK_ID,
 			};
 
 			await job.log(`[BITRIX] Создание сделки...`);
@@ -533,10 +536,13 @@ export class BitrixDealHandlerService {
 				`[WEBHOOK] Воронка: предыдущая=${previousCategoryId}, текущая=${currentCategoryId}`,
 			);
 
-			// Проверяем, изменился ли ответственный на 992
-			if (currentAssignedById === 992 && previousAssignedById !== 992) {
+			// Проверяем, изменился ли ответственный на BITRIX_ASSIGNED_BY_FALLBACK_ID
+			if (
+				currentAssignedById === BITRIX_ASSIGNED_BY_FALLBACK_ID &&
+				previousAssignedById !== BITRIX_ASSIGNED_BY_FALLBACK_ID
+			) {
 				this.logger.log(
-					`[WEBHOOK] Ответственный изменился на 992, перекидываем в воронку 16`,
+					`[WEBHOOK] Ответственный изменился на ${BITRIX_ASSIGNED_BY_FALLBACK_ID}, перекидываем в воронку 16`,
 				);
 
 				// Определяем стадию на основе условий

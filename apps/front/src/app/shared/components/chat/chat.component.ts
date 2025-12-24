@@ -468,17 +468,49 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked, After
 								filteredMessages = messages.filter(msg => !msg.isStatus);
 							}
 
+							// Проверяем, нет ли уже сообщения с таким ID (защита от дубликатов)
+							const existingIndex = filteredMessages.findIndex(
+								msg => msg.id === chatMessage.id,
+							);
+							if (existingIndex !== -1) {
+								// Обновляем существующее сообщение
+								const newMessages = [...filteredMessages];
+								newMessages[existingIndex] = chatMessage;
+								return newMessages;
+							}
+
 							// Если это сообщение пользователя, ищем optimistic для замены
 							if (chatMessage.isOwn) {
-								// Ищем optimistic сообщение пользователя (самое последнее pending)
+								// Ищем optimistic сообщение пользователя
+								// Приоритет: сначала по типу вложения (image/audio), потом самое последнее pending
 								let optimisticIndex = -1;
-								for (let i = filteredMessages.length - 1; i >= 0; i--) {
-									if (
-										filteredMessages[i].isPending &&
-										filteredMessages[i].isOwn
-									) {
-										optimisticIndex = i;
-										break;
+
+								// Если у реального сообщения есть вложение (image или audio), ищем optimistic с таким же типом
+								if (chatMessage.image || chatMessage.audioUrl) {
+									for (let i = filteredMessages.length - 1; i >= 0; i--) {
+										const msg = filteredMessages[i];
+										if (
+											msg.isPending &&
+											msg.isOwn &&
+											((chatMessage.image && msg.image) ||
+												(chatMessage.audioUrl && msg.audioUrl))
+										) {
+											optimisticIndex = i;
+											break;
+										}
+									}
+								}
+
+								// Если не нашли по типу вложения, ищем самое последнее pending сообщение пользователя
+								if (optimisticIndex === -1) {
+									for (let i = filteredMessages.length - 1; i >= 0; i--) {
+										if (
+											filteredMessages[i].isPending &&
+											filteredMessages[i].isOwn
+										) {
+											optimisticIndex = i;
+											break;
+										}
 									}
 								}
 

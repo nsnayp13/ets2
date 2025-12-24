@@ -15,6 +15,7 @@ import { OfferEntity } from '../offer/offer.entity';
 import { ProductQb } from '../product/product.qb';
 import { OfferQb } from '../offer/offer.qb';
 import { ProductService } from '../product/product.service';
+import { AwsTextractService } from '../aws-textract/aws-textract.service';
 
 /**
  * OfferRequestAI Service
@@ -39,6 +40,7 @@ export class OfferRequestAIService {
 		private readonly productQb: ProductQb,
 		private readonly offerQb: OfferQb,
 		private readonly productService: ProductService,
+		private readonly awsTextractService: AwsTextractService,
 		@Optional() @Inject(PUB_SUB) private readonly pubSub?: any,
 	) {
 		if (this.pubSub) {
@@ -247,19 +249,14 @@ export class OfferRequestAIService {
 			);
 		}
 
-		// Обработка изображения - анализ через Vision API
+		// Обработка изображения - только сохраняем файл, обработка будет в фоне через Textract + GPT
 		if (imageFile) {
-			this.logger.debug('Processing image file');
+			this.logger.debug('Saving image file (processing will be done in background)');
 
 			// Валидация размера
 			if (!this.fileStorageService.validateFileSize(imageFile.buffer, 'image')) {
 				throw new Error('Image file size exceeds maximum allowed (5MB)');
 			}
-
-			// Анализ изображения
-			const analysisResult = await this.chatGptService.analyzeImageForProducts(
-				imageFile.buffer,
-			);
 
 			// Сохранение файла
 			const extension = this.fileStorageService.getExtensionFromMimeType(imageFile.mimeType);
@@ -270,20 +267,8 @@ export class OfferRequestAIService {
 			);
 			attachmentType = AttachmentType.IMAGE;
 
-			// Формируем текст из распознанных товаров
-			if (analysisResult.products.length > 0) {
-				const productsText = analysisResult.products
-					.map(
-						p =>
-							`Артикул: ${p.article}${p.brand ? `, бренд: ${p.brand}` : ''}${p.quantity ? `, количество: ${p.quantity}` : ''}`,
-					)
-					.join('\n');
-				userMessage = `На изображении найдены следующие товары:\n${productsText}`;
-			} else {
-				userMessage = 'На изображении не найдено товаров';
-			}
-
-			this.logger.debug(`Image analyzed: found ${analysisResult.products.length} products`);
+			// Временный текст для отображения в чате (будет заменен после обработки через Textract + GPT)
+			userMessage = '🖼️ Изображение отправлено';
 		}
 
 		if (!userMessage) {
@@ -377,10 +362,46 @@ export class OfferRequestAIService {
 		offerRequestId: number;
 		accountId: number;
 		userMessage: string;
+		userMessageId?: number;
+		imageAttachmentUrl?: string;
 	}): Promise<void> {
-		const { offerRequestId, accountId, userMessage } = input;
+		const {
+			offerRequestId,
+			accountId,
+			userMessage,
+			userMessageId: _userMessageId,
+			imageAttachmentUrl,
+		} = input;
 
 		try {
+			// Обработка изображения через Textract (если есть)
+			// Textract только извлекает данные, анализ и добавление товаров делает агент GPT с tools
+			let textractData: { text: string; tables: Array<Array<Array<string>>> } | null = null;
+			if (imageAttachmentUrl) {
+				await this.publishStatus(
+					offerRequestId,
+					'analyzing',
+					'show',
+					'Анализирую изображение...',
+				);
+
+				try {
+					// Загружаем изображение
+					const imageBuffer = await this.fileStorageService.loadFile(imageAttachmentUrl);
+
+					// Извлекаем таблицы и текст через AWS Textract
+					textractData =
+						await this.awsTextractService.extractTablesFromImage(imageBuffer);
+
+					this.logger.debug(
+						`Textract extracted: ${textractData.text.length} chars of text, ${textractData.tables.length} tables`,
+					);
+				} catch (error) {
+					this.logger.error('Error processing image with Textract:', error);
+					// Продолжаем обработку даже если Textract не удался
+				}
+			}
+
 			// Отправляем статус "печатаю" в начале обработки
 			await this.publishStatus(offerRequestId, 'typing', 'show', 'Печатаю...');
 			// Получаем последние 10 сообщений для GPT (отсортированы по ID DESC - новые первыми)
@@ -413,18 +434,43 @@ export class OfferRequestAIService {
 			const chatMessages = this.convertMessagesToGPTFormat(messagesReversed);
 
 			// Добавляем системное сообщение с контекстом проценки
-			chatMessages.unshift({
-				role: 'system',
-				content: `Ты помощник для работы с проценкой (offer request) ID: ${offerRequestId}. Ты работаешь в рамках этой конкретной проценки. Все операции с товарами (добавление, удаление, обновление) выполняются в контексте этой проценки. Используй доступные tools для работы с товарами проценки.
+			let systemMessage = `Ты помощник для работы с проценкой (offer request) ID: ${offerRequestId}. Ты работаешь в рамках этой конкретной проценки. Все операции с товарами (добавление, удаление, обновление) выполняются в контексте этой проценки. Используй доступные tools для работы с товарами проценки.
 
 ВАЖНО: 
 1. Все артикулы товаров нужно писать БЕЗ точек и запятых. Например, если артикул "123.456" или "123,456", нужно использовать "123456".
-2. Если клиент просит найти товар, которого нет в проценке (isInOfferRequest=false в результате searchProduct), это означает, что клиент хочет его добавить - используй addProduct для добавления товара в проценку.`,
+2. Если клиент просит найти товар, которого нет в проценке (isInOfferRequest=false в результате searchProduct), это означает, что клиент хочет его добавить - используй addProduct для добавления товара в проценку.`;
+
+			// Если есть данные от Textract, добавляем их в системное сообщение
+			if (textractData) {
+				systemMessage += `\n\nПОЛЬЗОВАТЕЛЬ ОТПРАВИЛ ИЗОБРАЖЕНИЕ, которое было обработано через AWS Textract. Извлеченные данные:\n\nТекст:\n${textractData.text}\n\n`;
+				if (textractData.tables.length > 0) {
+					systemMessage += `Таблицы:\n${textractData.tables.map((table, i) => `Таблица ${i + 1}:\n${table.map(row => row.join('\t')).join('\n')}`).join('\n\n')}\n\n`;
+				}
+				systemMessage += `Твоя задача: найти в этих данных артикулы товаров (возможно с брендами и количеством) и добавить их в проценку используя tools searchProduct и addProduct.`;
+			}
+
+			chatMessages.unshift({
+				role: 'system',
+				content: systemMessage,
 				tool_calls: undefined,
 			});
 
-			// Добавляем текущее сообщение пользователя только если его нет в истории
-			if (!isCurrentMessageIncluded) {
+			// Если есть данные Textract, добавляем инструкцию для агента
+			// Это нужно даже если сообщение уже в истории, чтобы GPT понял что делать с данными
+			if (textractData) {
+				// Добавляем сообщение с инструкцией после системного сообщения
+				const instructionMessage =
+					'Проанализируй данные из изображения (они находятся в системном сообщении выше) и добавь найденные товары в проценку используя tools searchProduct и addProduct.';
+				chatMessages.push({
+					role: MessageRole.USER,
+					content: instructionMessage,
+					tool_calls: undefined,
+				});
+				this.logger.debug(
+					`[GPT History] Added instruction message for Textract data processing. System message length: ${systemMessage.length}, Textract text: ${textractData.text.substring(0, 100)}...`,
+				);
+			} else if (!isCurrentMessageIncluded) {
+				// Добавляем текущее сообщение пользователя только если его нет в истории и нет данных Textract
 				this.logger.debug(
 					`[GPT History] Current message not found in history, adding it manually`,
 				);

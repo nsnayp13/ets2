@@ -1,5 +1,7 @@
 import {
+	AfterViewInit,
 	ChangeDetectionStrategy,
+	ChangeDetectorRef,
 	Component,
 	computed,
 	effect,
@@ -8,6 +10,7 @@ import {
 	OnInit,
 	signal,
 	PLATFORM_ID,
+	ViewChild,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { trigger, state, style, transition, animate } from '@angular/animations';
@@ -18,6 +21,7 @@ import { Apollo } from 'apollo-angular';
 import { Splitter } from 'primeng/splitter';
 import { TextareaModule } from 'primeng/textarea';
 import { ButtonModule } from 'primeng/button';
+import { Select } from 'primeng/select';
 import { FileUploadModule } from 'primeng/fileupload';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
@@ -74,6 +78,7 @@ interface ProductOutputExtended extends ProductOutput {
 		MenuModule,
 		ScrollPanelModule,
 		TagModule,
+		Select,
 		OffersListComponent,
 		ProductListComponent,
 		ChatComponent,
@@ -103,7 +108,7 @@ interface ProductOutputExtended extends ProductOutput {
 		]),
 	],
 })
-export class ProcenkiComponent implements OnInit, OnDestroy {
+export class ProcenkiComponent implements OnInit, OnDestroy, AfterViewInit {
 	private apollo = inject(Apollo);
 	private messageService = inject(MessageService);
 	private offersService = inject(OffersService);
@@ -113,6 +118,7 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 	private router = inject(Router);
 	private platformId = inject(PLATFORM_ID);
 	private logger = inject(LoggerService);
+	private cdr = inject(ChangeDetectorRef);
 
 	// ID текущей проценки
 	currentOfferRequestId = signal<number | null>(null);
@@ -148,6 +154,9 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 	// Храним данные активного товара
 	activeProductData = signal<{ productId: number; hitId: number } | null>(null);
 
+	// ViewChild для доступа к ProductListComponent через template reference
+	@ViewChild('productList') productListComponent!: ProductListComponent;
+
 	// Computed сигнал для получения hitId активного товара
 	activeHitId = computed(() => {
 		return this.activeProductData()?.hitId ?? null;
@@ -163,6 +172,44 @@ export class ProcenkiComponent implements OnInit, OnDestroy {
 	orderComment = '';
 	// Товары из корзины проценки (для отображения под товарами в списке)
 	basketOffers = signal<OfferCalculated[]>([]);
+
+	// Тип сортировки товаров
+	productSortType = signal<
+		'dateAdded' | 'dateAddedToBasket' | 'alphabetical' | 'inStock' | 'price'
+	>('dateAdded');
+
+	// Опции для сортировки
+	sortOptions = [
+		{ label: 'По дате добавления в проценку', value: 'dateAdded' },
+		{ label: 'По дате добавления в корзину', value: 'dateAddedToBasket' },
+		{ label: 'По алфавиту', value: 'alphabetical' },
+		{ label: 'По наличию в корзине', value: 'inStock' },
+		{ label: 'По цене за 1 шт', value: 'price' },
+	];
+
+	/**
+	 * Обработчик изменения типа сортировки
+	 */
+	onSortTypeChange(
+		value: 'dateAdded' | 'dateAddedToBasket' | 'alphabetical' | 'inStock' | 'price',
+	): void {
+		this.productSortType.set(value);
+		// ВАЖНО: Явно вызываем обновление сортировки в дочернем компоненте
+		// так как input signal не отслеживается правильно в effect
+		// ВАЖНО: Передаем новое значение напрямую в метод updateSort
+		// так как input signal не обновляется синхронно
+		setTimeout(() => {
+			if (this.productListComponent) {
+				this.productListComponent.updateSort(value);
+			}
+		}, 0);
+	}
+
+	// eslint-disable-next-line @angular-eslint/no-empty-lifecycle-method
+	ngAfterViewInit(): void {
+		// ViewChild доступен только после инициализации представления
+		// Метод требуется интерфейсом AfterViewInit, но логика не нужна
+	}
 
 	/**
 	 * Стор для кэширования offers по productId

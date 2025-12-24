@@ -154,4 +154,28 @@ export class FileStorageService {
 
 		return true;
 	}
+
+	/**
+	 * Загрузить файл по URL
+	 *
+	 * @param url - URL файла (например, '/media/offer-requests/images/uuid.jpg')
+	 * @returns Promise<Buffer> - Буфер с данными файла
+	 */
+	async loadFile(url: string): Promise<Buffer> {
+		if (!url || !url.startsWith(this.baseUrl)) {
+			throw new Error(`Invalid URL: ${url}`);
+		}
+
+		// Извлекаем относительный путь из URL
+		const relativePath = url.replace(this.baseUrl, '');
+		const filePath = path.join(this.baseDir, relativePath);
+
+		try {
+			const buffer = await fs.readFile(filePath);
+			return buffer;
+		} catch (error) {
+			this.logger.error(`Failed to load file: ${error.message}`);
+			throw new Error(`Failed to load file: ${error.message}`);
+		}
+	}
 }

@@ -1,11 +1,11 @@
-<div class="h-full w-full flex flex-col gap-2 overflow-auto">
+<div class="h-full w-full flex flex-col gap-2 ">
 	<!-- Блок выбора товаров - группа select'ов -->
-	<div class="flex flex-col gap-1">
+	<div class="flex flex-col gap-1 py-3">
 
-		<div class="flex flex-col gap-1">
+		<div class="flex flex-col ">
 			<div
 				*ngFor="let selectedProduct of selectedProducts(); let i = index; trackBy: trackByIndex"
-				class="flex gap-1 items-center"
+				class="flex gap-1 items-center min-w-0 max-w-full overflow-hidden "
 			>
 				<!-- DEBUG: index={{i}}, product={{selectedProduct ? 'yes' : 'null'}}, editing={{isProductInEditingMode(i)}} -->
 				
@@ -46,71 +46,88 @@
 							</div>
 						</ng-template>
 					</p-select>
-					<input
-						type="number"
+					<p-inputNumber
 						[ngModel]="getQuantityForSelect(i)"
 						(ngModelChange)="onQuantityChange($event, i)"
-						min="1"
-						class="w-16 px-1 py-1 border rounded text-xs"
+						[min]="1"
+						[showButtons]="false"
+						inputStyleClass="w-16 px-1 py-1 text-xs"
+						styleClass="w-16"
 						placeholder="Кол-во"
-					/>
+					></p-inputNumber>
 				</ng-container>
 
 				<!-- Режим просмотра: показываем accordion с товаром и товарами из корзины -->
 				<ng-container *ngIf="!isProductInEditingMode(i) && selectedProduct !== null">
-					<div class="flex-1">
-						<p-accordion [multiple]="true" styleClass="w-full">
+					<div class="flex-1 min-w-0 max-w-full overflow-hidden">
+
+						<div [class.bg-sky-50]="isProductSelected(i)" class="flex flex-row w-full min-w-0 max-w-full overflow-hidden items-center">
+							<div class="flex flex-row w-full justify-between min-w-0 max-w-full overflow-hidden"  >
+								<div
+								class="flex flex-col gap-1 flex-1 min-w-0 px-2 py-2 transition-colors"
+								[class.border-l-4]="getBasketItemsForProduct(i).length > 0"
+								[class.border-green-600]="getBasketItemsForProduct(i).length > 0 && getProductQuantityStatus(i) === 'exact'"
+								[class.border-yellow-600]="getBasketItemsForProduct(i).length > 0 && getProductQuantityStatus(i) === 'sufficient'"
+								[class.border-red-600]="getBasketItemsForProduct(i).length > 0 && getProductQuantityStatus(i) === 'insufficient'"
+								
+								
+								(click)="onProductRowClick(i); $event.stopPropagation()"
+							>
+								<!-- Первая строка: артикул, бренд, наименование, статус, количество, кнопка редактирования -->
+								<div class="flex items-center gap-1 flex-1 min-w-0">
+									<span class="text-sm text-blue-600 whitespace-nowrap flex-shrink-0">{{ selectedProduct.oem || 'Без артикула' }}</span>
+									<span class="text-sm text-blue-600 whitespace-nowrap flex-shrink-0">{{ selectedProduct.brand?.name || 'Без бренда' }}</span>
+									<span class="flex-1 text-sm text-gray-400 font-normal whitespace-nowrap overflow-hidden text-ellipsis min-w-0">{{ selectedProduct.name || '' }}</span>
+									<span *ngIf="getProductStockType(selectedProduct)" class="flex-shrink-0">
+										<lib-circle-status
+											class="relative right-0.5"
+											[stockType]="getProductStockType(selectedProduct)"
+										></lib-circle-status>
+									</span>
+									
+								</div>
+								<!-- Вторая строка: описание статуса количества -->
+								<div *ngIf="getBasketItemsForProduct(i).length > 0" class="text-[10px] text-gray-500 font-normal ">
+									{{ getProductQuantityStatusText(i) }}
+								</div>
+							</div>
+							</div>
+							<div class="flex items-center gap-1">
+
+								<span class="text-xs text-gray-600 dark:text-gray-500 font-semibold whitespace-nowrap">
+									× {{ getQuantityForSelect(i) }}
+								</span>
+								<p-button
+									icon="pi pi-pencil"
+									[text]="true"
+									[rounded]="true"
+									severity="secondary"
+									size="small"
+									(onClick)="onEditProduct(i); $event.stopPropagation()"
+									[title]="'Редактировать'"
+									class="flex-shrink-0"
+								></p-button>
+								<p-button
+									icon="pi pi-trash"
+									[text]="true"
+									[rounded]="true"
+									severity="danger"
+									size="small"
+									(onClick)="onDeleteProduct(i); $event.stopPropagation()"
+									[title]="'Удалить'"
+									class="flex-shrink-0"
+								></p-button>
+							</div>
+							</div>	
+
+						<!-- <p-accordion [multiple]="true" (onChange)="onAccordionChange($event)" [style.max-width]="'100%'" class="w-full max-w-full overflow-hidden">
 							<p-accordion-panel [value]="i">
-								<p-accordion-header>
-
-									<div class="flex flex-row gap-1 w-full justify-between">
-										<div
-										class="flex flex-col gap-1 w-full flex-1 min-w-0 px-2 py-1"
-										[class.border-l-4]="true"
-										[class.border-green-600]="getProductQuantityStatus(i) === 'exact'"
-										[class.border-yellow-600]="getProductQuantityStatus(i) === 'sufficient'"
-										[class.border-red-600]="getProductQuantityStatus(i) === 'insufficient'"
-										(click)="onProductRowClick(i); $event.stopPropagation()"
-									>
-										<!-- Первая строка: артикул, бренд, наименование, статус, количество, кнопка редактирования -->
-										<div class="flex items-center gap-1 flex-1 min-w-0">
-											<span class="text-xs text-blue-600 whitespace-nowrap">{{ selectedProduct.oem || 'Без артикула' }}</span>
-											<span class="text-xs text-blue-600 whitespace-nowrap">{{ selectedProduct.brand?.name || 'Без бренда' }}</span>
-											<span class="grow text-xs text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis">{{ selectedProduct.name || '' }}</span>
-											<span *ngIf="getProductStockType(selectedProduct)" class="flex-shrink-0">
-												<lib-circle-status
-													class="relative right-0.5"
-													[stockType]="getProductStockType(selectedProduct)"
-												></lib-circle-status>
-											</span>
-											
-										</div>
-										<!-- Вторая строка: описание статуса количества -->
-										<div class="text-[10px] text-gray-500 dark:text-gray-400">
-											{{ getProductQuantityStatusText(i) }}
-										</div>
-									</div>
-									</div>
-									<div>
-
-										<span class="text-xs text-gray-600 dark:text-gray-300 font-semibold whitespace-nowrap">
-											× {{ getQuantityForSelect(i) }}
-										</span>
-										<p-button
-											icon="pi pi-pencil"
-											[text]="true"
-											[rounded]="true"
-											severity="secondary"
-											size="small"
-											(onClick)="onEditProduct(i); $event.stopPropagation()"
-											[title]="'Редактировать'"
-											class="flex-shrink-0"
-										></p-button>
-									</div>
+								<p-accordion-header >
+									
 									
 								</p-accordion-header>
 								<p-accordion-content>
-									<!-- Таблица с товарами из корзины -->
+						
 									<div *ngIf="getBasketItemsForProduct(i).length > 0">
 										<table class="w-full text-[10px] border-collapse bg-white rounded border border-gray-200">
 											<thead>
@@ -146,12 +163,9 @@
 											</tbody>
 										</table>
 									</div>
-									<div *ngIf="getBasketItemsForProduct(i).length === 0" class="text-xs text-gray-500">
-										Нет товаров в корзине
-									</div>
 								</p-accordion-content>
 							</p-accordion-panel>
-						</p-accordion>
+						</p-accordion> -->
 					</div>
 				</ng-container>
 			</div>

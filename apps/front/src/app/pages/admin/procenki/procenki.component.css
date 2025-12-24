@@ -18,6 +18,19 @@
 	width: 100%;
 }
 
+/* Уменьшение размера Select для сортировки */
+:host ::ng-deep .p-select[size="small"] .p-select-label,
+:host ::ng-deep .p-select[size="small"] .p-select-trigger {
+	padding: 0.25rem 0.5rem;
+	font-size: 0.75rem;
+	height: auto;
+	min-height: 1.75rem;
+}
+
+:host ::ng-deep .p-select[size="small"] .p-select-label {
+	padding: 0.25rem 0.5rem;
+}
+
 /* Стили для чата */
 .chat-container {
 	display: flex;
@@ -51,7 +64,7 @@
 :host ::ng-deep .p-textarea {
 	border: none;
 	box-shadow: none;
-	background: transparent;
+	background: white !important;
 }
 
 /* Адаптивность */

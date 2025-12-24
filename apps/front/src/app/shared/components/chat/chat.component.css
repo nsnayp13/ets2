@@ -18,3 +18,12 @@
 	padding: 0;
 }
 
+/* Стили для textarea - белый фон */
+:host ::ng-deep .p-textarea {
+	background: white !important;
+}
+
+:host ::ng-deep .p-inputtextarea {
+	background: white !important;
+}
+

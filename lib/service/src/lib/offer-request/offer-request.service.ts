@@ -365,6 +365,49 @@ export class OfferRequestService {
 	}
 
 	/**
+	 * Обновление сообщения
+	 *
+	 * @param id - ID сообщения
+	 * @param data - Данные для обновления
+	 * @returns Promise<OfferRequestMessageEntity> - Обновленное сообщение
+	 */
+	async updateMessage(
+		id: number,
+		data: { content?: string },
+	): Promise<OfferRequestMessageEntity> {
+		const message = await this.offerRequestMessageRepo.findOneOrFail(id, {
+			populate: ['offerRequest'],
+		});
+
+		if (data.content !== undefined) {
+			message.content = data.content;
+		}
+
+		await this.em.flush();
+
+		// Обновляем дату модификации проценки
+		message.offerRequest.dateModified = new Date();
+		await this.em.flush();
+
+		this.logger.log(`Updated message ${id}`);
+
+		return message;
+	}
+
+	/**
+	 * Получение сообщения по ID
+	 *
+	 * @param id - ID сообщения
+	 * @returns Promise<OfferRequestMessageEntity | null> - Сообщение или null если не найдено
+	 */
+	async getMessageById(id: number): Promise<OfferRequestMessageEntity | null> {
+		const message = await this.offerRequestMessageRepo.findOne(id, {
+			populate: ['offerRequest'],
+		});
+		return message || null;
+	}
+
+	/**
 	 * Получение товаров проценки
 	 *
 	 * @param offerRequestId - ID проценки

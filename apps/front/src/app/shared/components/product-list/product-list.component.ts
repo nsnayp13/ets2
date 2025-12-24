@@ -15,6 +15,7 @@ import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { Accordion, AccordionPanel, AccordionHeader, AccordionContent } from 'primeng/accordion';
+import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageService } from 'primeng/api';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, takeUntil, map } from 'rxjs';
 import { ProductOutput, StockType } from '@common/back-gql/graphql';
@@ -22,6 +23,7 @@ import { OffersService } from '../../../pages/site/offers-page/services/offers.s
 import { OfferRequestFacade, OfferRequestItemOutput } from '../../facades/offer-request.facade';
 import { CircleStatusComponent } from '@ui/components/circle-status/circle-status.component';
 import { LoggerService } from '../../../core/services/logger.service';
+import { NumberFormatPipe } from '@shared/pipes/number-format.pipe';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -68,6 +70,7 @@ export interface ProductSelectedEvent {
 		AccordionPanel,
 		AccordionHeader,
 		AccordionContent,
+		InputNumberModule,
 		CircleStatusComponent,
 	],
 	templateUrl: './product-list.component.html',
@@ -94,6 +97,13 @@ export class ProductListComponent implements OnInit, OnDestroy {
 	 */
 	basketOffers = input<Any[]>([]);
 
+	/**
+	 * Тип сортировки товаров
+	 */
+	sortType = input<'dateAdded' | 'dateAddedToBasket' | 'alphabetical' | 'inStock' | 'price'>(
+		'dateAdded',
+	);
+
 	// ============================================
 	// OUTPUTS
 	// ============================================
@@ -108,6 +118,161 @@ export class ProductListComponent implements OnInit, OnDestroy {
 	 */
 	itemsChanged = output<void>();
 
+	/**
+	 * Публичный метод для явного обновления сортировки
+	 * Вызывается из родительского компонента при изменении sortType
+	 * @param newSortType - Новый тип сортировки (опционально, если не передан, используется текущий sortType)
+	 */
+	updateSort(
+		newSortType?: 'dateAdded' | 'dateAddedToBasket' | 'alphabetical' | 'inStock' | 'price',
+	): void {
+		// ВАЖНО: Создаем временный computed signal с новым sortType для правильной сортировки
+		// если передан новый тип сортировки
+		const items = this.items();
+		const basketOffers = this.basketOffers();
+
+		if (items.length === 0) {
+			this.syncItemsToLocalState([]);
+			return;
+		}
+
+		const sorted = [...items];
+
+		// Используем переданный sortType или текущий
+		const currentSortType = newSortType ?? this.sortType();
+
+		// Применяем сортировку вручную с учетом нового типа
+		let sortedItems: typeof items;
+		switch (currentSortType) {
+			case 'dateAdded':
+				sortedItems = sorted.sort((a, b) => {
+					const dateA = new Date(a.dateCreate).getTime();
+					const dateB = new Date(b.dateCreate).getTime();
+					return dateA - dateB; // Старые сначала
+				});
+				break;
+			case 'dateAddedToBasket':
+				sortedItems = sorted.sort((a, b) => {
+					const basketItemsA = basketOffers.filter((offer: Any) => {
+						const basketItemHitId = (offer.basketItem as Any)?.hitId;
+						return basketItemHitId === a.hitId && offer.basketItem;
+					});
+					const basketItemsB = basketOffers.filter((offer: Any) => {
+						const basketItemHitId = (offer.basketItem as Any)?.hitId;
+						return basketItemHitId === b.hitId && offer.basketItem;
+					});
+					const dateA =
+						basketItemsA.length > 0
+							? Math.min(
+									...basketItemsA.map((offer: Any) => {
+										const date = offer.basketItem?.dateCreate;
+										return date ? new Date(date).getTime() : Infinity;
+									}),
+								)
+							: Infinity;
+					const dateB =
+						basketItemsB.length > 0
+							? Math.min(
+									...basketItemsB.map((offer: Any) => {
+										const date = offer.basketItem?.dateCreate;
+										return date ? new Date(date).getTime() : Infinity;
+									}),
+								)
+							: Infinity;
+					if (dateA === Infinity && dateB === Infinity) return 0;
+					if (dateA === Infinity) return 1;
+					if (dateB === Infinity) return -1;
+					return dateB - dateA;
+				});
+				break;
+			case 'alphabetical':
+				sortedItems = sorted.sort((a, b) => {
+					const oemA = (a.product?.oem || '').toLowerCase();
+					const oemB = (b.product?.oem || '').toLowerCase();
+					return oemA.localeCompare(oemB, 'ru');
+				});
+				break;
+			case 'inStock':
+				sortedItems = sorted.sort((a, b) => {
+					const basketItemsA = basketOffers.filter((offer: Any) => {
+						const basketItemHitId = (offer.basketItem as Any)?.hitId;
+						return basketItemHitId === a.hitId && offer.basketItem;
+					});
+					const basketItemsB = basketOffers.filter((offer: Any) => {
+						const basketItemHitId = (offer.basketItem as Any)?.hitId;
+						return basketItemHitId === b.hitId && offer.basketItem;
+					});
+					const minSrokA =
+						basketItemsA.length > 0
+							? Math.min(
+									...basketItemsA.map(
+										(offer: Any) => offer.delivery?.srok ?? Infinity,
+									),
+								)
+							: Infinity;
+					const minSrokB =
+						basketItemsB.length > 0
+							? Math.min(
+									...basketItemsB.map(
+										(offer: Any) => offer.delivery?.srok ?? Infinity,
+									),
+								)
+							: Infinity;
+					if (minSrokA === 0 && minSrokB !== 0) return -1;
+					if (minSrokA !== 0 && minSrokB === 0) return 1;
+					if (minSrokA === Infinity && minSrokB === Infinity) return 0;
+					if (minSrokA === Infinity) return 1;
+					if (minSrokB === Infinity) return -1;
+					return minSrokA - minSrokB;
+				});
+				break;
+			case 'price':
+				sortedItems = sorted.sort((a, b) => {
+					const basketItemsA = basketOffers.filter((offer: Any) => {
+						const basketItemHitId = (offer.basketItem as Any)?.hitId;
+						return basketItemHitId === a.hitId && offer.basketItem;
+					});
+					const basketItemsB = basketOffers.filter((offer: Any) => {
+						const basketItemHitId = (offer.basketItem as Any)?.hitId;
+						return basketItemHitId === b.hitId && offer.basketItem;
+					});
+					const minPriceA =
+						basketItemsA.length > 0
+							? Math.min(
+									...basketItemsA.map((offer: Any) => {
+										return (
+											offer.basketItem?.price ??
+											offer.prices?.price ??
+											Infinity
+										);
+									}),
+								)
+							: Infinity;
+					const minPriceB =
+						basketItemsB.length > 0
+							? Math.min(
+									...basketItemsB.map((offer: Any) => {
+										return (
+											offer.basketItem?.price ??
+											offer.prices?.price ??
+											Infinity
+										);
+									}),
+								)
+							: Infinity;
+					if (minPriceA === Infinity && minPriceB === Infinity) return 0;
+					if (minPriceA === Infinity) return 1;
+					if (minPriceB === Infinity) return -1;
+					return minPriceB - minPriceA; // По убыванию цены (дорогие сверху)
+				});
+				break;
+			default:
+				sortedItems = sorted;
+		}
+
+		this.syncItemsToLocalState(sortedItems);
+	}
+
 	// ============================================
 	// SIGNALS - Internal State
 	// ============================================
@@ -116,6 +281,183 @@ export class ProductListComponent implements OnInit, OnDestroy {
 	 * Товары из backend (через facade)
 	 */
 	items = computed(() => this.offerRequestFacade.items());
+
+	/**
+	 * Computed signal для отслеживания изменений sortType
+	 * Используется для гарантии реактивности при изменении input signal
+	 */
+	private sortTypeTracked = computed(() => {
+		const sortType = this.sortType();
+		// Возвращаем объект для гарантии создания новой ссылки при изменении
+		return { sortType };
+	});
+
+	/**
+	 * Отсортированные товары согласно выбранному типу сортировки
+	 */
+	sortedItems = computed(() => {
+		// ВАЖНО: Читаем все зависимости В НАЧАЛЕ для правильного отслеживания
+		const items = this.items();
+		const sortType = this.sortType();
+		const basketOffers = this.basketOffers();
+
+		if (items.length === 0) return items;
+
+		// Создаем копию массива для безопасной сортировки
+		const sorted = [...items];
+
+		switch (sortType) {
+			case 'dateAdded':
+				// Сортировка по дате добавления в проценку (dateCreate)
+				sorted.sort((a, b) => {
+					const dateA = new Date(a.dateCreate).getTime();
+					const dateB = new Date(b.dateCreate).getTime();
+					return dateA - dateB; // Старые сначала
+				});
+				return sorted;
+
+			case 'dateAddedToBasket':
+				// Сортировка по дате добавления в корзину
+				sorted.sort((a, b) => {
+					const basketItemsA = basketOffers.filter((offer: Any) => {
+						const basketItemHitId = (offer.basketItem as Any)?.hitId;
+						return basketItemHitId === a.hitId && offer.basketItem;
+					});
+					const basketItemsB = basketOffers.filter((offer: Any) => {
+						const basketItemHitId = (offer.basketItem as Any)?.hitId;
+						return basketItemHitId === b.hitId && offer.basketItem;
+					});
+
+					// Находим самую раннюю дату добавления в корзину для каждого товара
+					const dateA =
+						basketItemsA.length > 0
+							? Math.min(
+									...basketItemsA.map((offer: Any) => {
+										const date = offer.basketItem?.dateCreate;
+										return date ? new Date(date).getTime() : Infinity;
+									}),
+								)
+							: Infinity;
+					const dateB =
+						basketItemsB.length > 0
+							? Math.min(
+									...basketItemsB.map((offer: Any) => {
+										const date = offer.basketItem?.dateCreate;
+										return date ? new Date(date).getTime() : Infinity;
+									}),
+								)
+							: Infinity;
+
+					// Товары без корзины идут в конец
+					if (dateA === Infinity && dateB === Infinity) return 0;
+					if (dateA === Infinity) return 1;
+					if (dateB === Infinity) return -1;
+
+					return dateB - dateA; // Новые сначала
+				});
+				return sorted;
+
+			case 'alphabetical':
+				// Сортировка по алфавиту (по артикулу - oem)
+				sorted.sort((a, b) => {
+					const oemA = (a.product?.oem || '').toLowerCase();
+					const oemB = (b.product?.oem || '').toLowerCase();
+					return oemA.localeCompare(oemB, 'ru');
+				});
+				return sorted;
+
+			case 'inStock':
+				// Сортировка по наличию в корзине (srok 0 приоритет)
+				sorted.sort((a, b) => {
+					const basketItemsA = basketOffers.filter((offer: Any) => {
+						const basketItemHitId = (offer.basketItem as Any)?.hitId;
+						return basketItemHitId === a.hitId && offer.basketItem;
+					});
+					const basketItemsB = basketOffers.filter((offer: Any) => {
+						const basketItemHitId = (offer.basketItem as Any)?.hitId;
+						return basketItemHitId === b.hitId && offer.basketItem;
+					});
+
+					// Находим минимальный srok для каждого товара (0 - в наличии)
+					const minSrokA =
+						basketItemsA.length > 0
+							? Math.min(
+									...basketItemsA.map(
+										(offer: Any) => offer.delivery?.srok ?? Infinity,
+									),
+								)
+							: Infinity;
+					const minSrokB =
+						basketItemsB.length > 0
+							? Math.min(
+									...basketItemsB.map(
+										(offer: Any) => offer.delivery?.srok ?? Infinity,
+									),
+								)
+							: Infinity;
+
+					// Товары с srok 0 идут первыми, затем по возрастанию srok
+					if (minSrokA === 0 && minSrokB !== 0) return -1;
+					if (minSrokA !== 0 && minSrokB === 0) return 1;
+					if (minSrokA === Infinity && minSrokB === Infinity) return 0;
+					if (minSrokA === Infinity) return 1;
+					if (minSrokB === Infinity) return -1;
+
+					return minSrokA - minSrokB;
+				});
+				return sorted;
+
+			case 'price':
+				// Сортировка по цене за 1 шт (минимальная цена по всем позициям в корзине)
+				sorted.sort((a, b) => {
+					const basketItemsA = basketOffers.filter((offer: Any) => {
+						const basketItemHitId = (offer.basketItem as Any)?.hitId;
+						return basketItemHitId === a.hitId && offer.basketItem;
+					});
+					const basketItemsB = basketOffers.filter((offer: Any) => {
+						const basketItemHitId = (offer.basketItem as Any)?.hitId;
+						return basketItemHitId === b.hitId && offer.basketItem;
+					});
+
+					// Находим минимальную цену для каждого товара
+					const minPriceA =
+						basketItemsA.length > 0
+							? Math.min(
+									...basketItemsA.map((offer: Any) => {
+										return (
+											offer.basketItem?.price ??
+											offer.prices?.price ??
+											Infinity
+										);
+									}),
+								)
+							: Infinity;
+					const minPriceB =
+						basketItemsB.length > 0
+							? Math.min(
+									...basketItemsB.map((offer: Any) => {
+										return (
+											offer.basketItem?.price ??
+											offer.prices?.price ??
+											Infinity
+										);
+									}),
+								)
+							: Infinity;
+
+					// Товары без корзины идут в конец
+					if (minPriceA === Infinity && minPriceB === Infinity) return 0;
+					if (minPriceA === Infinity) return 1;
+					if (minPriceB === Infinity) return -1;
+
+					return minPriceB - minPriceA; // По убыванию цены (дорогие сверху)
+				});
+				return sorted;
+
+			default:
+				return sorted;
+		}
+	});
 
 	/**
 	 * Локальное представление товаров для UI
@@ -164,6 +506,16 @@ export class ProductListComponent implements OnInit, OnDestroy {
 	 */
 	basketItemsExpanded = signal<Map<number, boolean>>(new Map());
 
+	/**
+	 * Открытые панели аккордиона (массив значений)
+	 */
+	activeAccordionPanels = signal<number[]>([]);
+
+	/**
+	 * Индекс выбранного товара для просмотра offers (для выделения аккордиона)
+	 */
+	selectedProductIndex = signal<number | null>(null);
+
 	// ============================================
 	// PRIVATE
 	// ============================================
@@ -179,10 +531,15 @@ export class ProductListComponent implements OnInit, OnDestroy {
 		// При изменении items из backend синхронизируем с локальным состоянием
 		// ВАЖНО: Вызываем syncItemsToLocalState даже когда список пустой,
 		// чтобы корректно обрабатывать удаление последнего товара
+		// Используем sortedItems для применения сортировки
 		effect(
 			() => {
-				const items = this.items();
-				this.syncItemsToLocalState(items);
+				// ВАЖНО: Явно читаем sortType для правильного отслеживания изменений input signal
+				const _sortType = this.sortType();
+				// Читаем sortedItems - это автоматически отследит все его зависимости
+				// (sortType уже прочитан выше, items, basketOffers)
+				const sortedItems = this.sortedItems();
+				this.syncItemsToLocalState(sortedItems);
 			},
 			{ allowSignalWrites: true },
 		);
@@ -194,6 +551,21 @@ export class ProductListComponent implements OnInit, OnDestroy {
 		const currentEditingMode = new Map(this.isEditingMode());
 		currentEditingMode.set(0, true);
 		this.isEditingMode.set(currentEditingMode);
+
+		// ВАЖНО: Effect для отслеживания изменений sortType создается в ngOnInit
+		// после инициализации input signals, чтобы гарантировать правильное отслеживание
+		// Используем sortTypeTracked computed signal для гарантии отслеживания изменений
+		// ВАЖНО: Этот effect должен отслеживать изменения sortType через sortTypeTracked
+		effect(
+			() => {
+				// Читаем sortTypeTracked для отслеживания изменений input signal
+				const _sortTypeTracked = this.sortTypeTracked();
+				// При изменении sortType явно вызываем синхронизацию с отсортированными данными
+				const sortedItems = this.sortedItems();
+				this.syncItemsToLocalState(sortedItems);
+			},
+			{ allowSignalWrites: true },
+		);
 	}
 
 	ngOnDestroy(): void {
@@ -415,6 +787,44 @@ export class ProductListComponent implements OnInit, OnDestroy {
 	}
 
 	/**
+	 * Обработчик удаления товара
+	 * Удаляет товар из проценки и из корзины
+	 */
+	async onDeleteProduct(index: number): Promise<void> {
+		const itemId = this.productItemIds().get(index);
+
+		// Если есть itemId, удаляем товар с бекенда (это также удалит товар из корзины)
+		if (itemId) {
+			try {
+				await this.offerRequestFacade.removeItem(itemId);
+
+				// ВАЖНО: После удаления товара с бекенда синхронизируем состояние
+				// Используем sortedItems() чтобы сохранить текущую сортировку
+				// Это перестроит массив selectedProducts правильно, убрав удаленный товар
+				// и оставив только одну форму добавления снизу
+				const sortedItems = this.sortedItems();
+				this.syncItemsToLocalState(sortedItems);
+
+				this.itemsChanged.emit();
+			} catch (error) {
+				this.messageService.add({
+					severity: 'error',
+					summary: 'Ошибка',
+					detail: 'Не удалось удалить товар',
+				});
+				this.logger.error('[ProductList] Failed to delete product:', error);
+			}
+		} else {
+			// Если нет itemId, просто синхронизируем состояние с отсортированными items
+			// Используем sortedItems() чтобы сохранить текущую сортировку
+			const sortedItems = this.sortedItems();
+			this.syncItemsToLocalState(sortedItems);
+
+			this.itemsChanged.emit();
+		}
+	}
+
+	/**
 	 * Обработчик клика на строку товара (для просмотра offers)
 	 */
 	onProductRowClick(index: number): void {
@@ -445,6 +855,9 @@ export class ProductListComponent implements OnInit, OnDestroy {
 			});
 			return;
 		}
+
+		// Сохраняем индекс выбранного товара для выделения аккордиона
+		this.selectedProductIndex.set(index);
 
 		// Уведомляем родителя о выборе товара
 		this.logger.info('[ProductList] Emitting productSelected event');
@@ -479,6 +892,34 @@ export class ProductListComponent implements OnInit, OnDestroy {
 		const currentValue = currentMap.get(index) || false;
 		currentMap.set(index, !currentValue);
 		this.basketItemsExpanded.set(currentMap);
+	}
+
+	/**
+	 * Обработчик изменения состояния аккордиона
+	 * @param event - Событие изменения аккордиона с массивом открытых значений
+	 */
+	onAccordionChange(event: { value?: number[] }): void {
+		if (event && event.value && Array.isArray(event.value)) {
+			this.activeAccordionPanels.set(event.value);
+		}
+	}
+
+	/**
+	 * Проверяет, открыта ли панель аккордиона с указанным индексом
+	 * @param index - Индекс панели
+	 * @returns true если панель открыта
+	 */
+	isAccordionPanelActive(index: number): boolean {
+		return this.activeAccordionPanels().includes(index);
+	}
+
+	/**
+	 * Проверяет, выбран ли товар для просмотра offers (для выделения аккордиона)
+	 * @param index - Индекс товара
+	 * @returns true если товар выбран
+	 */
+	isProductSelected(index: number): boolean {
+		return this.selectedProductIndex() === index;
 	}
 
 	// ============================================
@@ -572,32 +1013,25 @@ export class ProductListComponent implements OnInit, OnDestroy {
 	/**
 	 * Получает описание статуса количества товаров в корзине
 	 * @param index - Индекс товара в списке
-	 * @returns Текстовое описание статуса
+	 * @returns Текстовое описание статуса с информацией о товарах в корзине
 	 */
 	getProductQuantityStatusText(index: number): string {
-		const status = this.getProductQuantityStatus(index);
 		const basketItems = this.getBasketItemsForProduct(index);
 
-		if (status === 'insufficient' && basketItems.length === 0) {
-			return 'Нет товаров в корзине';
+		if (basketItems.length === 0) {
+			return '';
 		}
 
-		// Суммируем количество всех товаров в корзине
-		const totalQuantityInBasket = basketItems.reduce((sum, offer) => {
-			const quantity = offer.basketItem?.quantity || offer.basketItem?.qty || 0;
-			return sum + quantity;
-		}, 0);
+		// Формируем строку с информацией о всех товарах в корзине
+		const itemsInfo = basketItems.map(item => {
+			const brand = item.brand || '-';
+			const article = item.oem || '-';
+			const price = item.basketItem?.price || item.prices?.price || 0;
+			const qty = item.basketItem?.quantity || item.basketItem?.qty || 0;
+			return `${brand} ${article} x ${qty} шт x ${new NumberFormatPipe().transform(price)} ₽`;
+		});
 
-		// Получаем запрашиваемое количество
-		const requestedQuantity = this.getQuantityForSelect(index);
-
-		if (status === 'exact') {
-			return 'Количество совпадает';
-		} else if (status === 'sufficient') {
-			return `Больше товаров в корзине (${totalQuantityInBasket} > ${requestedQuantity})`;
-		} else {
-			return `Меньше товаров в корзине (${totalQuantityInBasket} < ${requestedQuantity})`;
-		}
+		return itemsInfo.join(' | ');
 	}
 
 	/**
@@ -615,8 +1049,13 @@ export class ProductListComponent implements OnInit, OnDestroy {
 		return this.basketItemsExpanded().get(index) || false;
 	}
 
-	trackByIndex(index: number): number {
-		return index;
+	trackByIndex(index: number, product: ProductOutputExtended | null): number | string {
+		// Используем ID товара для правильного отслеживания при сортировке
+		if (product && product.id) {
+			return product.id;
+		}
+		// Для пустых select используем индекс
+		return `empty-${index}`;
 	}
 
 	// ============================================
@@ -626,9 +1065,10 @@ export class ProductListComponent implements OnInit, OnDestroy {
 	/**
 	 * Синхронизация items из backend с локальным состоянием
 	 * ВАЖНО: Обрабатывает как пустой список (когда все товары удалены), так и список с товарами
+	 * ВАЖНО: items уже отсортированы в sortedItems computed signal, поэтому не сортируем повторно
 	 */
 	private syncItemsToLocalState(items: OfferRequestItemOutput[]): void {
-		const sortedItems = [...items].sort((a, b) => a.order - b.order);
+		const sortedItems = [...items]; // items уже отсортированы из sortedItems
 
 		const products: Array<ProductOutputExtended | null> = [];
 		const quantities = new Map<number, number>();
@@ -698,11 +1138,12 @@ export class ProductListComponent implements OnInit, OnDestroy {
 		editingMode.set(products.length - 1, true);
 		this.initSearchForSelect(products.length - 1);
 
-		this.selectedProducts.set(products);
-		this.productQuantities.set(quantities);
-		this.productHitIds.set(hitIds);
-		this.productItemIds.set(itemIds);
-		this.isEditingMode.set(editingMode);
+		// Принудительно создаем новый массив для гарантии обновления UI
+		this.selectedProducts.set([...products]);
+		this.productQuantities.set(new Map(quantities));
+		this.productHitIds.set(new Map(hitIds));
+		this.productItemIds.set(new Map(itemIds));
+		this.isEditingMode.set(new Map(editingMode));
 
 		this.logger.info('[ProductList] syncItemsToLocalState completed:', {
 			itemsCount: items.length,

@@ -30,7 +30,7 @@ export class BitrixOrderHandlerService {
 
 	/**
 	 * Основной метод обработки заказов
-	 * Получает записи за последние 30 дней и создает/обновляет сделки в Bitrix
+	 * Получает записи с датой >= 2025-12-24 00:00:00 или те, у которых bitrix не null
 	 */
 	@CreateRequestContext()
 	async processOrders(job: Job): Promise<{
@@ -42,17 +42,19 @@ export class BitrixOrderHandlerService {
 		await job.log('[НАЧАЛО] Обработка заказов из order_onec_status');
 
 		try {
-			// Получаем дату 30 дней назад
-			const thirtyDaysAgo = new Date();
-			thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+			// Дата отсечки: 2025-12-24 00:00:00
+			const cutoffDate = new Date('2025-12-24T00:00:00.000Z');
 
 			await job.log(
-				`[БД] Получение заказов за последние 30 дней (с ${thirtyDaysAgo.toISOString()})`,
+				`[БД] Получение заказов с датой >= ${cutoffDate.toISOString()} или с заполненным полем bitrix`,
 			);
 
-			// Получаем все заказы за последние 30 дней с populate user и contractor
-			const orders = await this.em.getRepository(OrderOnecStatusEntity).find(
-				{ dc: { $gte: thirtyDaysAgo } },
+			// Получаем заказы: dc >= cutoffDate ИЛИ bitrix IS NOT NULL
+			const orders = await this.em.find(
+				OrderOnecStatusEntity,
+				{
+					$or: [{ dc: { $gte: cutoffDate } }, { bitrix: { $ne: null } }],
+				},
 				{
 					populate: ['user', 'contractor'],
 					orderBy: { dc: 'DESC' },
@@ -107,27 +109,41 @@ export class BitrixOrderHandlerService {
 		job: Job,
 	): Promise<{ created: boolean; updated: boolean }> {
 		const existingDealId = order.bitrix?.dealId;
+		const existingStageId = order.bitrix?.stageId;
 
 		// Определяем стадию на основе статуса
-		const stageId = STATUS_TO_STAGE_MAP[order.status] || STATUS_TO_STAGE_MAP.new;
+		const newStageId = STATUS_TO_STAGE_MAP[order.status] || STATUS_TO_STAGE_MAP.new;
 
 		// Определяем ответственного
 		const assignedById = order.user?.bitrixId || this.DEFAULT_ASSIGNED_BY_ID;
 
-		// Название сделки - contractor.title или номер заказа
-		const dealTitle = order.contractor?.title || order.number;
+		// Название сделки - contractor.title с номером документа или номер заказа
+		const dealTitle = order.contractor?.title
+			? `${order.number}, ${order.contractor.title}`
+			: order.number;
 
 		// Сумма заказа
 		const opportunity = order.orderSum ? Number(order.orderSum) : 0;
 
 		if (existingDealId) {
-			// Обновляем существующую сделку
+			// Проверяем, изменился ли этап
+			const stageChanged = existingStageId !== newStageId;
+
+			if (!stageChanged) {
+				// Этап не изменился - не отправляем обновление в Bitrix
+				await job.log(
+					`[ПРОПУСК] Заказ ${order.id} (${order.number}), сделка: ${existingDealId}, этап не изменился (${newStageId})`,
+				);
+				return { created: false, updated: false };
+			}
+
+			// Обновляем существующую сделку только если этап изменился
 			await job.log(
-				`[ОБНОВЛЕНИЕ] Заказ ${order.id} (${order.number}), сделка: ${existingDealId}, стадия: ${stageId}`,
+				`[ОБНОВЛЕНИЕ] Заказ ${order.id} (${order.number}), сделка: ${existingDealId}, стадия изменена: ${existingStageId} -> ${newStageId}`,
 			);
 
 			const updateFields: Record<string, unknown> = {
-				STAGE_ID: stageId,
+				STAGE_ID: newStageId,
 				OPPORTUNITY: opportunity,
 				ASSIGNED_BY_ID: assignedById,
 				UF_CRM_1765458042: assignedById, // Поле ответственного
@@ -146,7 +162,7 @@ export class BitrixOrderHandlerService {
 					order.bitrix = {};
 				}
 				order.bitrix.dealId = existingDealId;
-				order.bitrix.stageId = stageId;
+				order.bitrix.stageId = newStageId;
 				await this.em.persistAndFlush(order);
 
 				await job.log(`[ОБНОВЛЕНО] ✓ Сделка ${existingDealId} обновлена`);
@@ -161,13 +177,13 @@ export class BitrixOrderHandlerService {
 		} else {
 			// Создаем новую сделку
 			await job.log(
-				`[СОЗДАНИЕ] Заказ ${order.id} (${order.number}), стадия: ${stageId}, ответственный: ${assignedById}`,
+				`[СОЗДАНИЕ] Заказ ${order.id} (${order.number}), стадия: ${newStageId}, ответственный: ${assignedById}`,
 			);
 
 			const createFields: Record<string, unknown> = {
 				TITLE: dealTitle,
 				CATEGORY_ID: this.FUNNEL_ID,
-				STAGE_ID: stageId,
+				STAGE_ID: newStageId,
 				OPPORTUNITY: opportunity,
 				ASSIGNED_BY_ID: assignedById,
 				UF_CRM_1765458042: assignedById, // Поле ответственного
@@ -188,7 +204,7 @@ export class BitrixOrderHandlerService {
 					order.bitrix = {};
 				}
 				order.bitrix.dealId = dealId;
-				order.bitrix.stageId = stageId;
+				order.bitrix.stageId = newStageId;
 				await this.em.persistAndFlush(order);
 
 				await job.log(`[СОЗДАНО] ✓ Сделка ${dealId} создана для заказа ${order.number}`);

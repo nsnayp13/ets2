@@ -79,12 +79,13 @@ export class RealizationResolver {
 
 	@ResolveField(() => BrandOutput, { nullable: true })
 	async brand(@Parent() saleSummary: SaleSummary): Promise<BrandOutput | null> {
-		if (!saleSummary.brandId) {
+		const brandId = saleSummary.brandId;
+		if (brandId == null) {
 			return null;
 		}
 
 		const brandLoader = this.fkDataLoader.create(BrandEntity);
-		const brand = await brandLoader.load(saleSummary.brandId);
+		const brand = await brandLoader.load(Number(brandId));
 
 		return brand ? this.brandOutputMapper.entityToOutput(brand) : null;
 	}

@@ -320,15 +320,26 @@ export class RealizationService {
 					),
 				)
 				.execute()
-		).map((i: any) => ({
-			...i,
-			...{
+		).map((i: any) => {
+			const result: any = {
+				...i,
 				sum: +i.sum,
 				costsum: +i.costsum,
 				margin: Math.round(+i.margin),
 				profit: +i.sum - +i.costsum,
-			},
-		}));
+			};
+
+			// Преобразуем ID поля в числа для корректной работы ResolveField
+			if (i.authorId != null) result.authorId = +i.authorId;
+			if (i.brandId != null) result.brandId = +i.brandId;
+			if (i.productId != null) result.productId = +i.productId;
+			if (i.departmentId != null) result.departmentId = +i.departmentId;
+			if (i.sectionId != null) result.sectionId = +i.sectionId;
+			if (i.clientId != null) result.clientId = +i.clientId;
+			if (i.groupId != null) result.groupId = +i.groupId;
+
+			return result;
+		});
 	}
 
 	/**

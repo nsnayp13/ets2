@@ -87,6 +87,12 @@ export class PopupDynamicLayoutService {
 					// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 					// @ts-expect-error
 					componentRef.instance['componentProps'] = componentProps;
+					// Если в componentProps есть isEditMode, устанавливаем его отдельно
+					if (componentProps.isEditMode !== undefined) {
+						// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+						// @ts-expect-error
+						componentRef.instance['isEditMode'] = componentProps.isEditMode;
+					}
 				}
 				// Прокидываем callback в дочерний компонент, если у него есть такой input
 				if (callback) {

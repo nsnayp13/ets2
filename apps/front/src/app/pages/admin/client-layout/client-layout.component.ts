@@ -184,7 +184,7 @@ export class ClientLayoutComponent implements OnInit {
 				width: '900px',
 				height: '800px',
 			},
-			{ id: productId },
+			{ id: productId, isEditMode: false },
 		);
 	}
 

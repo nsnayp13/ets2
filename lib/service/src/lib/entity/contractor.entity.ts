@@ -4,6 +4,7 @@ import { RealizationEntity } from '../realization/realization.entity';
 import { AccountEntity } from '../account/account.entity';
 import { ContractorRepository } from '../client/contractor/contractor.repository';
 import { ContractorTypeEntity } from './contractor-type.entity';
+import { PriceListEntity } from '../pricelist/price-list.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'requisite', repository: () => ContractorRepository })
 export class ContractorEntity {
@@ -132,4 +133,7 @@ export class ContractorEntity {
 	// Аккаунты, для которых этот контрагент является контрагентом по умолчанию
 	@OneToMany(() => AccountEntity, account => account.contractorDefault)
 	accounts = new Collection<AccountEntity>(this);
+
+	@OneToMany(() => PriceListEntity, priceList => priceList.contractor)
+	priceLists = new Collection<PriceListEntity>(this);
 }

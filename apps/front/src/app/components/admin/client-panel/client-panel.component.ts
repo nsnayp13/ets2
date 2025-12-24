@@ -3,9 +3,12 @@ import {
 	Component,
 	computed,
 	inject,
+	Input,
+	OnChanges,
 	OnInit,
 	PLATFORM_ID,
 	Signal,
+	SimpleChanges,
 	signal,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
@@ -29,6 +32,9 @@ import { ContactFormComponent } from './contact-form/contact-form.component';
 import { ContractorFormComponent } from './contractor-form/contractor-form.component';
 import { AddressFormComponent } from './address-form/address-form.component';
 import { ScrollPanel } from 'primeng/scrollpanel';
+import { Apollo } from 'apollo-angular';
+import { GET_CLIENT, GetClientResponse } from './client-form/client-form.graphql';
+import { map } from 'rxjs';
 
 export type TreeNodeType =
 	| 'account'
@@ -80,7 +86,7 @@ export interface TreeCompanyPanel extends TreeNode {
 		class: 'wh-full',
 	},
 })
-export class ClientPanelComponent implements OnInit {
+export class ClientPanelComponent implements OnInit, OnChanges {
 	selectedNodeData = signal<TreeNodeData | null>(null);
 
 	// 2. Вычисляемый сигнал для формы (автоматически обновляется при изменении selectedNodeData)
@@ -138,8 +144,9 @@ export class ClientPanelComponent implements OnInit {
 		return nodeData?.levelType === 'address';
 	});
 
-	private componentProps!: { companyId: number };
+	@Input() componentProps!: { companyId?: number; clientId?: number };
 	companyIdSignal = signal<number | null>(null);
+	clientIdSignal = signal<number | null>(null);
 
 	private readonly platformId = inject(PLATFORM_ID);
 	readonly isBrowser = isPlatformBrowser(this.platformId);
@@ -149,6 +156,7 @@ export class ClientPanelComponent implements OnInit {
 
 	private readonly store = inject(CompanyStore);
 	private readonly service = inject(CompanyService);
+	private readonly apollo = inject(Apollo);
 
 	readonly companies = this.store.items(); // Signal<CompanyOutput[]>
 	readonly dataCompany = this.store;
@@ -346,12 +354,71 @@ export class ClientPanelComponent implements OnInit {
 
 	ngOnInit(): void {
 		this.store.setData(this.store.items());
-		if (this.componentProps?.companyId) {
-			this.companyIdSignal.set(this.componentProps.companyId);
+		this.initCompany();
+	}
 
-			if (this.componentProps?.companyId) {
-				this.service.initQuery(this.componentProps?.companyId);
+	private initCompany(): void {
+		// Если передан clientId, сначала загружаем данные клиента
+		if (this.componentProps?.clientId) {
+			this.clientIdSignal.set(this.componentProps.clientId);
+			this.loadClientAndInitCompany(this.componentProps.clientId);
+		} else if (this.componentProps?.companyId) {
+			// Если передан companyId напрямую
+			this.companyIdSignal.set(this.componentProps.companyId);
+			this.service.initQuery(this.componentProps.companyId);
+		}
+	}
+
+	private loadClientAndInitCompany(clientId: number): void {
+		this.apollo
+			.query<GetClientResponse>({
+				query: GET_CLIENT,
+				variables: { id: clientId },
+				fetchPolicy: 'network-only',
+			})
+			.pipe(map(result => result.data.client))
+			.subscribe({
+				next: client => {
+					if (client?.companyId) {
+						this.companyIdSignal.set(client.companyId);
+						this.service.initQuery(client.companyId);
+						// После загрузки компании автоматически выбираем клиента в дереве
+						setTimeout(() => {
+							this.selectClientInTree(clientId);
+						}, 500); // Даем время на загрузку дерева
+					}
+				},
+				error: () => {
+					// Ошибка загрузки данных клиента - игнорируем, пользователь увидит пустое дерево
+				},
+			});
+	}
+
+	private selectClientInTree(clientId: number): void {
+		// Ищем клиента в дереве и выбираем его
+		const treeData = this.treeData();
+		for (const company of treeData) {
+			if (company.children) {
+				for (const clientNode of company.children) {
+					if (
+						clientNode.data?.id === clientId &&
+						clientNode.data?.levelType === 'client'
+					) {
+						this.selectedNodeData.set({
+							id: clientId,
+							levelType: 'client',
+						});
+						return;
+					}
+				}
 			}
+		}
+	}
+
+	ngOnChanges(changes: SimpleChanges): void {
+		// Обрабатываем изменения componentProps после загрузки данных клиента
+		if (changes['componentProps']) {
+			this.initCompany();
 		}
 	}
 

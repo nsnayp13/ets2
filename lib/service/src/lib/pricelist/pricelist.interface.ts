@@ -2,6 +2,7 @@ import { CreateType, IDNumber, UpdateType } from '../base-types';
 import type { DepartmentFields } from '../department/department.interface';
 import type { PriceTypeFields } from '../testEntity/price-type.interface';
 import type { MultiplicitySaleTemplateFields } from '../testEntity/multiplicity-sale-template.interface';
+import type { ContractorFields } from '../client/contractor/contractor.types';
 
 export type PriceListID = IDNumber;
 
@@ -29,6 +30,8 @@ export type PriceListFields = {
 	autoLoadingEmail: string;
 	autoLoadingEnabled: boolean;
 	onecId: string | null;
+	contractorId?: number | null;
+	contractor?: ContractorFields;
 };
 
 export type PriceListCreateType = CreateType<PriceListFields>;

@@ -20,6 +20,7 @@ import { ProductPriceFormConfig, setApolloClient } from './product-price-form.co
 import { PricelistBackendService } from './services/pricelist-backend.service';
 import { ApolloClient } from '@apollo/client';
 import { HASURA_APOLLO_CLIENT } from '../../../app.config';
+import { Apollo } from 'apollo-angular';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
 import { SplitterModule } from 'primeng/splitter';
@@ -99,6 +100,12 @@ type Any = any;
 									*ngTemplateOutlet="
 										template;
 										context: { $implicit: 'partner_id' }
+									"
+								></ng-container>
+								<ng-container
+									*ngTemplateOutlet="
+										template;
+										context: { $implicit: 'contractor_id' }
 									"
 								></ng-container>
 								<ng-container
@@ -361,17 +368,19 @@ export class ProductPriceFormComponent implements OnInit {
 	// Добавляем ViewChild для доступа к FormBase
 	@ViewChild(FormBaseComponent) formBase!: FormBaseComponent<ProductPriceFormData>;
 
-	private readonly apollo = inject(HASURA_APOLLO_CLIENT);
+	private readonly hasuraApollo = inject(HASURA_APOLLO_CLIENT);
+	private readonly backApollo = inject(Apollo);
 	private readonly cdr = inject(ChangeDetectorRef);
 	private readonly pricelistBackendService = inject(PricelistBackendService);
 
 	get apolloClient(): ApolloClient {
-		return this.apollo;
+		return this.hasuraApollo;
 	}
 
 	ngOnInit(): void {
 		// Инициализируем Apollo Client в конфигурации
-		setApolloClient(this.apollo);
+		// Hasura клиент для формы, основной Apollo для поиска контрагентов
+		setApolloClient(this.hasuraApollo, this.backApollo);
 		// alert(this.componentProps.id);
 		// Если есть ID, загружаем данные из Backend
 		if (this.componentProps.id) {

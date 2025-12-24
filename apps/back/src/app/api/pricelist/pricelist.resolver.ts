@@ -7,6 +7,7 @@ import {
 	DepartmentEntity,
 	PriceTypeEntity,
 	MultiplicitySaleTemplateEntity,
+	ContractorEntity,
 } from '@ets/service';
 import { PriceListOutput } from './model/price-list.output';
 import { PriceListFilterInput } from './model/price-list-filter.input';
@@ -27,6 +28,8 @@ import { PriceListOutputMapper } from './price-list-output.mapper';
 import { DepartmentOutputMapper } from '../department/department-output.mapper';
 import { PriceTypeOutputMapper } from './mappers/price-type-output.mapper';
 import { MultiplicitySaleTemplateOutputMapper } from './mappers/multiplicity-sale-template-output.mapper';
+import { ContractorOutput } from '../contractor/model/contractor.output';
+import { ContractorOutputMapper } from '../contractor/mappers/contractor-output.mapper';
 
 @UseGuards(AuthGuard)
 @Roles(Role.MANAGER)
@@ -42,6 +45,7 @@ export class PricelistResolver {
 		private readonly departmentOutputMapper: DepartmentOutputMapper,
 		private readonly priceTypeOutputMapper: PriceTypeOutputMapper,
 		private readonly multiplicitySaleTemplateOutputMapper: MultiplicitySaleTemplateOutputMapper,
+		private readonly contractorOutputMapper: ContractorOutputMapper,
 	) {}
 
 	@Query(() => [PriceListOutput])
@@ -135,6 +139,20 @@ export class PricelistResolver {
 			.load(templateId);
 		return templateEntity
 			? this.multiplicitySaleTemplateOutputMapper.entityToOutput(templateEntity)
+			: null;
+	}
+
+	@ResolveField(() => ContractorOutput, { nullable: true })
+	async contractor(@Parent() priceList: PriceListOutput): Promise<ContractorOutput | null> {
+		const contractorId = priceList.contractorId;
+		if (!contractorId) {
+			return null;
+		}
+		const contractorEntity = await this.fkDataLoader
+			.create(ContractorEntity)
+			.load(contractorId);
+		return contractorEntity
+			? this.contractorOutputMapper.entityToOutput(contractorEntity)
 			: null;
 	}
 

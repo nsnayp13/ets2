@@ -27,6 +27,7 @@ export class PriceListOutputMapper {
 			departmentId: entity.department?.id,
 			typeId: entity.type?.id,
 			multiplicitySaleTemplateId: entity.multiplicitySaleTemplate?.id,
+			contractorId: entity.contractor?.id,
 		};
 	}
 }

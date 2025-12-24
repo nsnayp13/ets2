@@ -137,6 +137,10 @@ export class PricelistBackendService {
 			auto_loading_email: backend.autoLoadingEmail || null,
 			auto_loading_enabled: backend.autoLoadingEnabled || null,
 			onecId: backend.onecId || null,
+			contractor_id:
+				'contractorId' in backend
+					? ((backend as { contractorId?: number | null }).contractorId ?? null)
+					: null,
 		};
 	}
 
@@ -171,7 +175,8 @@ export class PricelistBackendService {
 			autoLoadingEnabled:
 				form.auto_loading_enabled !== null ? form.auto_loading_enabled : undefined,
 			onecId: form.onecId || undefined,
-		};
+			contractorId: toInt(form.contractor_id),
+		} as PricelistCreateInput;
 	}
 
 	/**
@@ -206,6 +211,7 @@ export class PricelistBackendService {
 			autoLoadingEnabled:
 				form.auto_loading_enabled !== null ? form.auto_loading_enabled : undefined,
 			onecId: form.onecId || undefined,
-		};
+			contractorId: toInt(form.contractor_id),
+		} as PriceListUpdateInput;
 	}
 }

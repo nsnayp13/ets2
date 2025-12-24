@@ -5,6 +5,7 @@ import { MultiplicitySaleTemplateEntity } from '../testEntity/multiplicity-sale-
 import { DepartmentEntity } from '../department/department.entity';
 import { DocumentOnecEntity } from '../entity/document-onec.entity';
 import { PriceListUploadEntity } from '../entity/price-list-upload.entity';
+import { ContractorEntity } from '../entity/contractor.entity';
 import { PriceListRepository } from './price-list.repository';
 
 @Entity({ schema: 'prdt', tableName: 'price', repository: () => PriceListRepository })
@@ -120,6 +121,9 @@ export class PriceListEntity {
 
 	@OneToMany(() => PriceListUploadEntity, priceListUpload => priceListUpload.pricelist)
 	priceListUploads?: PriceListUploadEntity[];
+
+	@ManyToOne({ entity: () => ContractorEntity, nullable: true, fieldName: 'contractor_id' })
+	contractor?: ContractorEntity | null;
 
 	// @ManyToOne({
 	//     entity: () => Warehouse, nullable:

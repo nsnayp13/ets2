@@ -1280,6 +1280,8 @@ type PriceListOutput {
   autoLoadingEnabled: Boolean
   autoLoadingFormulas: [String!]
   coef: Float!
+  contractor: ContractorOutput
+  contractorId: Int
   currencyId: String!
   dateCreate: String
   deliveryDays: Int
@@ -1310,6 +1312,7 @@ input PriceListUpdateInput {
   autoLoadingEnabled: Boolean
   autoLoadingFormulas: [String!]
   coef: Float
+  contractorId: Int
   currencyId: String
   deliveryDays: Int
   deliveryProb: Int
@@ -1358,6 +1361,7 @@ input PricelistCreateInput {
   autoLoadingEnabled: Boolean
   autoLoadingFormulas: [String!]
   coef: Float!
+  contractorId: Int
   currencyId: String!
   deliveryDays: Int!
   deliveryProb: Int

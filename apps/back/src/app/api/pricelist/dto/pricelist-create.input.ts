@@ -91,4 +91,9 @@ export class PricelistCreateInput implements PriceListCreateType {
 	@IsOptional()
 	@IsString()
 	onecId?: string;
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsNumber()
+	contractorId?: number;
 }

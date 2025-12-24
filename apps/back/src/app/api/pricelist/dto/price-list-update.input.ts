@@ -102,4 +102,9 @@ export class PriceListUpdateInput implements PriceListUpdateType {
 	@IsOptional()
 	@IsString()
 	onecId?: string;
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsNumber()
+	contractorId?: number;
 }

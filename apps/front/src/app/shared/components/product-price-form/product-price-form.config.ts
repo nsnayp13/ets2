@@ -7,6 +7,7 @@ import {
 	createConstraintField,
 	createStringArrayField,
 	createBooleanField,
+	createCallbackConstraintField,
 } from '../form-base/form-config.helper';
 import {
 	setHasuraApolloClient,
@@ -16,12 +17,145 @@ import {
 	CURRENCY_CONFIG,
 } from '../form-base/form-hasura.helper';
 import { CustomValidators } from '../form-base/validators/custom-validators';
-import { ApolloClient } from '@apollo/client';
+import { ApolloClient, gql } from '@apollo/client';
 import type { FieldController } from '../form-base/field-controller';
+import { ContractorOutput } from '@common/back-gql/graphql';
+import { Apollo } from 'apollo-angular';
 
-// Функция для установки Apollo Client (теперь использует Hasura helper)
-export function setApolloClient(client: ApolloClient): void {
-	setHasuraApolloClient(client);
+// Глобальный Apollo Client для поиска контрагентов (основной Apollo Client для бэкенда)
+let backApollo: Apollo | null = null;
+
+// Функция для установки Apollo Client (Hasura для формы, основной Apollo для поиска контрагентов)
+export function setApolloClient(hasuraClient: ApolloClient, apollo?: Apollo): void {
+	setHasuraApolloClient(hasuraClient);
+	if (apollo) {
+		backApollo = apollo;
+	}
+}
+
+// GraphQL запрос для поиска контрагентов
+const SEARCH_CONTRACTORS = gql`
+	query SearchContractors($filter: ContractorSearchFilterInput!) {
+		searchContractors(filter: $filter) {
+			id
+			title
+			inn
+			fullName
+		}
+	}
+`;
+
+// GraphQL запрос для получения контрагента по ID
+const GET_CONTRACTOR = gql`
+	query GetContractor($id: Int!) {
+		contractor(id: $id) {
+			id
+			title
+			inn
+			kpp
+			fullName
+		}
+	}
+`;
+
+// Функция для получения метки контрагента
+function getContractorLabel(contractor: ContractorOutput | null): string {
+	if (!contractor) return '';
+
+	const parts: string[] = [];
+
+	// Название или полное имя
+	if (contractor.title) {
+		parts.push(contractor.title);
+	} else if (contractor.fullName) {
+		parts.push(contractor.fullName);
+	}
+
+	// ИНН
+	if (contractor.inn) {
+		parts.push(`ИНН: ${contractor.inn}`);
+	}
+
+	// КПП
+	if (contractor.kpp) {
+		parts.push(`КПП: ${contractor.kpp}`);
+	}
+
+	return parts.length > 0 ? parts.join(', ') : '';
+}
+
+// Функция поиска контрагентов
+async function searchContractors(searchTerm: string): Promise<{ value: number; label: string }[]> {
+	if (!backApollo || !searchTerm.trim()) {
+		return [];
+	}
+
+	try {
+		const result = await backApollo
+			.query<{ searchContractors: ContractorOutput[] }>({
+				query: SEARCH_CONTRACTORS,
+				variables: {
+					filter: {
+						searchQuery: searchTerm.trim(),
+						dadata: true,
+					},
+				},
+				fetchPolicy: 'network-only',
+			})
+			.toPromise();
+
+		if (!result?.data?.searchContractors) {
+			return [];
+		}
+
+		return result.data.searchContractors
+			.filter(contractor => contractor.id !== null && contractor.id !== undefined)
+			.map(contractor => ({
+				value: contractor.id as number,
+				label: getContractorLabel(contractor),
+			}));
+	} catch {
+		return [];
+	}
+}
+
+// Функция получения контрагента по ID
+async function getContractorById(id: number | string): Promise<{ value: number; label: string }[]> {
+	if (!backApollo) {
+		return [];
+	}
+
+	const numericId = typeof id === 'string' ? parseInt(id, 10) : id;
+	if (!numericId) {
+		return [];
+	}
+
+	try {
+		const result = await backApollo
+			.query<{ contractor: ContractorOutput | null }>({
+				query: GET_CONTRACTOR,
+				variables: { id: numericId },
+				fetchPolicy: 'network-only',
+			})
+			.toPromise();
+
+		if (!result?.data?.contractor) {
+			return [];
+		}
+
+		const contractor = result.data.contractor;
+		if (!contractor?.id) {
+			return [];
+		}
+		return [
+			{
+				value: contractor.id,
+				label: getContractorLabel(contractor),
+			},
+		];
+	} catch {
+		return [];
+	}
 }
 
 // Основная конфигурация с массивами
@@ -234,4 +368,16 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		hidden: true,
 		maxLength: 36,
 	}),
+	contractor_id: createCallbackConstraintField(
+		'Контрагент',
+		searchContractors,
+		getContractorById,
+		{
+			placeholder: 'Введите наименование контрагента для поиска',
+			required: false,
+			minSearchLength: 2,
+			loadingText: 'Поиск контрагентов...',
+			emptyText: 'Введите для поиска',
+		},
+	),
 });

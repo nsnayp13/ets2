@@ -83,6 +83,9 @@ export class PriceListOutput {
 	@Field(() => Int, { nullable: true })
 	multiplicitySaleTemplateId?: number;
 
+	@Field(() => Int, { nullable: true })
+	contractorId?: number;
+
 	// @Field(() => PriceListUploadOutput, { nullable: true })
 	// priceListUploadLast?: PriceListUploadOutput | null;
 

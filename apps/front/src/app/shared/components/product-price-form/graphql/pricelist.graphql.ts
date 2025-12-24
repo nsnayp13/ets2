@@ -23,6 +23,13 @@ export const GET_PRICELIST = gql`
 			autoLoadingEmail
 			autoLoadingEnabled
 			onecId
+			contractorId
+			contractor {
+				id
+				title
+				inn
+				fullName
+			}
 		}
 	}
 `;
@@ -54,6 +61,13 @@ export const GET_PRICELISTS = gql`
 			autoLoadingEmail
 			autoLoadingEnabled
 			onecId
+			contractorId
+			contractor {
+				id
+				title
+				inn
+				fullName
+			}
 			lastUpload {
 				filename
 				dateCreate
@@ -92,6 +106,13 @@ export const CREATE_PRICELIST = gql`
 			autoLoadingEmail
 			autoLoadingEnabled
 			onecId
+			contractorId
+			contractor {
+				id
+				title
+				inn
+				fullName
+			}
 		}
 	}
 `;
@@ -119,6 +140,13 @@ export const UPDATE_PRICELIST = gql`
 			autoLoadingEmail
 			autoLoadingEnabled
 			onecId
+			contractorId
+			contractor {
+				id
+				title
+				inn
+				fullName
+			}
 		}
 	}
 `;

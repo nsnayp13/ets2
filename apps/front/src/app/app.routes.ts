@@ -1,6 +1,7 @@
 import { Route } from '@angular/router';
 import { LayoutComponent } from './shared/layouts/layout/layout.component';
 import { FullLayoutsComponent } from './shared/layouts/full-layouts/full-layouts.component';
+import { EmptyLayoutComponent } from './shared/layouts/empty-layout/empty-layout.component';
 import { AuthGuard } from './core/guards/auth.guard';
 import { NoAuthGuard } from './core/guards/no-auth.guard';
 import { ProductResolver } from './pages/site/product-page/product.resolver';
@@ -34,6 +35,26 @@ export const appRoutes: Route[] = [
 				loadComponent: () =>
 					import('./pages/site/product-page/product-page.component').then(
 						m => m.ProductPageComponent,
+					),
+			},
+		],
+	},
+	{
+		path: '',
+		component: EmptyLayoutComponent,
+		children: [
+			{
+				path: 'admin/pricelists/:id',
+				loadComponent: () =>
+					import('./pages/admin/pricelist-form-page/pricelist-form-page.component').then(
+						m => m.PricelistFormPageComponent,
+					),
+			},
+			{
+				path: 'admin/client/:id',
+				loadComponent: () =>
+					import('./pages/admin/client-form-page/client-form-page.component').then(
+						m => m.ClientFormPageComponent,
 					),
 			},
 		],

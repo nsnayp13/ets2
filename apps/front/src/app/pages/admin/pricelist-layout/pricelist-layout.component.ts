@@ -109,7 +109,7 @@ export class PricelistLayoutComponent implements OnInit {
 				width: '900px',
 				height: '800px',
 			},
-			{ id: 0 },
+			{ id: 0, isEditMode: true },
 			() => {
 				// Обновляем таблицу после закрытия формы
 				this.refreshTable();
@@ -127,7 +127,7 @@ export class PricelistLayoutComponent implements OnInit {
 				width: '900px',
 				height: '800px',
 			},
-			{ id: productId },
+			{ id: productId, isEditMode: false },
 		);
 	}
 

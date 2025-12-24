@@ -11,6 +11,7 @@ import {
 import { DepartmentEntity } from '../department/department.entity';
 import { PriceTypeEntity } from '../testEntity/price-type.entity';
 import { MultiplicitySaleTemplateEntity } from '../testEntity/multiplicity-sale-template.entity';
+import { ContractorEntity } from '../entity/contractor.entity';
 import { PricelistOdataService } from '../odata/pricelist-odata.service';
 import { CoreConfig, Environments } from '@ets/config';
 import { DepartmentRepository } from '../department/department.repository';
@@ -53,6 +54,15 @@ export class PriceListService {
 			);
 		}
 
+		// Получаем контрагента, если передан contractorId
+		let contractor: ContractorEntity | null = null;
+		if (dto.contractorId !== undefined && dto.contractorId !== null) {
+			contractor = await this.em.findOne(ContractorEntity, { id: dto.contractorId });
+			if (!contractor) {
+				throw new Error(`Контрагент с id ${dto.contractorId} не найден`);
+			}
+		}
+
 		// Создаем прайс-лист
 		const priceList = this.priceListRepository.create({
 			name: dto.name,
@@ -72,6 +82,7 @@ export class PriceListService {
 			autoLoadingFormulas: dto.autoLoadingFormulas,
 			autoLoadingEmail: dto.autoLoadingEmail,
 			autoLoadingEnabled: dto.autoLoadingEnabled,
+			contractor: contractor,
 		});
 
 		await this.em.persistAndFlush(priceList);
@@ -230,6 +241,21 @@ export class PriceListService {
 			priceList.multiplicitySaleTemplate = multiplicitySaleTemplate;
 		}
 
+		// Обновляем контрагента, если передан
+		if (dto.contractorId !== undefined) {
+			if (dto.contractorId === null) {
+				priceList.contractor = null;
+			} else {
+				const contractor = await this.em.findOne(ContractorEntity, {
+					id: dto.contractorId,
+				});
+				if (!contractor) {
+					throw new Error(`Контрагент с id ${dto.contractorId} не найден`);
+				}
+				priceList.contractor = contractor;
+			}
+		}
+
 		// Явно помечаем сущность как изменённую и сохраняем
 		this.em.persist(priceList);
 		await this.em.flush();
@@ -306,6 +332,21 @@ export class PriceListService {
 			autoLoadingEmail: entity.autoLoadingEmail,
 			autoLoadingEnabled: entity.autoLoadingEnabled,
 			onecId: entity.onecId,
+			contractorId: entity.contractor?.id,
+			contractor: entity.contractor
+				? {
+						id: entity.contractor.id,
+						title: entity.contractor.title,
+						inn: entity.contractor.inn,
+						kpp: entity.contractor.kpp,
+						uid1c: entity.contractor.uid1c,
+						firstName: entity.contractor.firstName,
+						secondName: entity.contractor.secondName,
+						lastName: entity.contractor.lastName,
+						fullName: entity.contractor.fullName,
+						typeId: entity.contractor.type?.id,
+					}
+				: undefined,
 		};
 	}
 

@@ -105,9 +105,9 @@ export class ContractorRepository extends EntityRepository<ContractorEntity> {
 	}
 
 	/**
-	 * Поиск контрагентов по ИНН или названию
+	 * Поиск контрагентов по ИНН, названию или полному имени
 	 *
-	 * @param searchQuery - Поисковый запрос (ИНН или название)
+	 * @param searchQuery - Поисковый запрос (ИНН, название или полное имя)
 	 * @returns Массив найденных контрагентов
 	 */
 	async searchByInnAndTitle(searchQuery: string): Promise<ContractorEntity[]> {
@@ -118,7 +118,11 @@ export class ContractorRepository extends EntityRepository<ContractorEntity> {
 		const query = searchQuery.trim();
 
 		return this.find({
-			$or: [{ inn: { $ilike: `%${query}%` } }, { title: { $ilike: `%${query}%` } }],
+			$or: [
+				{ inn: { $ilike: `%${query}%` } },
+				{ title: { $ilike: `%${query}%` } },
+				{ fullName: { $ilike: `%${query}%` } },
+			],
 		});
 	}
 }

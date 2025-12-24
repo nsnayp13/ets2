@@ -307,8 +307,99 @@ export class RealizationService {
 			}
 		}
 
-		// Применяем фильтры с учетом excludeCompanyIds
-		this.applyFiltersWithExcludeCompany(qb, filter);
+		// Применяем фильтры напрямую через QueryBuilder для корректной работы с join'ами
+		// Фильтр по clientIds применяем напрямую через join'нутую таблицу
+		if (filter.clientIds && filter.clientIds.length > 0) {
+			qb.andWhere('client.id IN (?)', [filter.clientIds]);
+		}
+
+		// Фильтр по period
+		if (filter.period) {
+			if (filter.onlyWorkDays) {
+				// Получаем массив рабочих дней за период
+				const workDays = this.periodService.getWorkDays(filter.period[0], filter.period[1]);
+				if (workDays.length > 0) {
+					const orConditions = workDays.map(date => {
+						const start = new Date(
+							date.getFullYear(),
+							date.getMonth(),
+							date.getDate(),
+							0,
+							0,
+							0,
+							0,
+						);
+						const end = new Date(
+							date.getFullYear(),
+							date.getMonth(),
+							date.getDate() + 1,
+							0,
+							0,
+							0,
+							0,
+						);
+						return raw(`(real.period >= ? AND real.period < ?)`, [start, end]);
+					});
+					qb.andWhere(raw(`(${orConditions.map(() => '?').join(' OR ')})`, orConditions));
+				}
+			} else {
+				qb.andWhere('real.period >= ? AND real.period <= ?', [
+					filter.period[0],
+					filter.period[1],
+				]);
+			}
+		}
+
+		// Фильтр по brandIds
+		if (filter.brandIds && filter.brandIds.length > 0) {
+			qb.andWhere('brand.id IN (?)', [filter.brandIds]);
+		}
+
+		// Фильтр по departmentIds
+		if (filter.departmentIds && filter.departmentIds.length > 0) {
+			qb.andWhere('department.id IN (?)', [filter.departmentIds]);
+		}
+
+		// Фильтр по authorIds
+		if (filter.authorIds && filter.authorIds.length > 0) {
+			qb.andWhere('author.id IN (?)', [filter.authorIds]);
+		}
+
+		// Фильтр по sectionIds
+		if (filter.sectionIds && filter.sectionIds.length > 0) {
+			qb.andWhere('section.id IN (?)', [filter.sectionIds]);
+		}
+
+		// Фильтр по productIds
+		if (filter.productIds && filter.productIds.length > 0) {
+			qb.andWhere('product.id IN (?)', [filter.productIds]);
+		}
+
+		// Фильтр по groupIds
+		if (filter.groupIds && filter.groupIds.length > 0) {
+			qb.andWhere('product.product_group_id IN (?)', [filter.groupIds]);
+		}
+
+		// Фильтр исключения контрагентов
+		if (filter.excludeContractorIds && filter.excludeContractorIds.length > 0) {
+			qb.andWhere('real.contractor_id NOT IN (?)', [filter.excludeContractorIds]);
+		}
+
+		// Фильтр исключения компаний (через подзапрос)
+		if (filter.excludeCompanyIds && filter.excludeCompanyIds.length > 0) {
+			qb.andWhere(
+				raw(
+					`NOT EXISTS (
+					SELECT 1 FROM cstmr.company_department_contractor cc
+					JOIN cstmr.company_department cd ON cc.company_department_id = cd.id
+					JOIN cstmr.company c ON cd.company_id = c.id
+					WHERE cc.contractor_id = real.contractor_id
+					AND c.id IN (${filter.excludeCompanyIds.map(() => '?').join(',')})
+				)`,
+					filter.excludeCompanyIds,
+				),
+			);
+		}
 
 		return (
 			await qb

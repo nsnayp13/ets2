@@ -7,7 +7,7 @@
 		<div class="node-wrapper company" (click)="handleClick('company', node, $event)">
 			<!-- <i class="pi pi-building"></i> -->
 			<span class="node-label">{{ node.label }}</span>
-			<span class="node-badge">{{ node.children?.length || 0 }}</span>
+			<!-- <span class="node-badge">{{ node.children?.length || 0 }}</span> -->
 		</div>
 	</ng-template>
 
@@ -77,6 +77,7 @@
       (click)="handleAddClick(node, $event)"
       title="Добавить адрес"
     ></i>
+    <span class="node-badge pl-2">{{ node.children?.length || 0 }}</span>
 		</div>
 	</ng-template>
 

@@ -47,8 +47,9 @@
 		"docker:build:back": "yarn nx build back --configuration=production && docker build -f apps/back/Dockerfile -t ets-back:latest . && docker tag ets-back:latest registry.gitlab.com/nikaglichev/ets/ets-back:latest && docker push registry.gitlab.com/nikaglichev/ets/ets-back:latest",
 		"docker:build:front": "yarn nx build front --configuration=production && docker build -f apps/front/Dockerfile -t ets-front:latest . && docker tag ets-front:latest registry.gitlab.com/nikaglichev/ets/ets-front:latest && docker push registry.gitlab.com/nikaglichev/ets/ets-front:latest",
 		"docker:build:workers": "yarn nx build workers --configuration=production && docker build -f apps/workers/Dockerfile -t ets-workers:latest . && docker tag ets-workers:latest registry.gitlab.com/nikaglichev/ets/ets-workers:latest && docker push registry.gitlab.com/nikaglichev/ets/ets-workers:latest",
-		"docker:build:bull-board": "yarn nx build bull-board --configuration=production && docker build -f apps/bull-board/Dockerfile -t ets-bull-board:latest . && docker tag ets-bull-board:latest registry.gitlab.com/nikaglichev/ets/ets-bull-board:latest && docker push registry.gitlab.com/nikaglichev/ets/ets-bull-board:latest"
-	},
+		"docker:build:bull-board": "yarn nx build bull-board --configuration=production && docker build -f apps/bull-board/Dockerfile -t ets-bull-board:latest . && docker tag ets-bull-board:latest registry.gitlab.com/nikaglichev/ets/ets-bull-board:latest && docker push registry.gitlab.com/nikaglichev/ets/ets-bull-board:latest",
+    "start:front:hmr": "npx nx serve front --hmr"
+  },
 	"lint-staged": {
 		"apps/front/**/*.{js,ts,tsx}": [
 			"eslint --config apps/front/eslint.config.cjs --fix",

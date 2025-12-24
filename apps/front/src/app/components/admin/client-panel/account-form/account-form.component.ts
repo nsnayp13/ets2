@@ -24,6 +24,8 @@ import {
 	GetAccountResponse,
 	UpdateAccountResponse,
 } from './account-form.graphql';
+import { Card } from 'primeng/card';
+import { SalesSummaryWidgetComponent } from '../sales-summary-widget/sales-summary-widget.component';
 
 // Интерфейс данных формы аккаунта
 export interface AccountFormData {
@@ -214,7 +216,7 @@ const AccountFormFullConfig: GqlFormConfig<
 @Component({
 	selector: 'ets-account-form',
 	standalone: true,
-	imports: [CommonModule, FormBaseComponent],
+	imports: [CommonModule, FormBaseComponent, Card, SalesSummaryWidgetComponent],
 	templateUrl: './account-form.component.html',
 	styleUrl: './account-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,

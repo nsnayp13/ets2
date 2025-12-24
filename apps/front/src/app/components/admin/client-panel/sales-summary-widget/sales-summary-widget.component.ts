@@ -63,15 +63,15 @@ export class SalesSummaryWidgetComponent implements OnInit {
 
 	// Опции для SelectButton (выбор периода)
 	periodOptions = [
-		{ label: 'в этом месяце', value: 'month' },
 		{ label: 'за год', value: 'year' },
+		{ label: 'в этом месяце', value: 'month' },
 	];
 
 	// Выбранное значение бренда (model для двустороннего связывания с ngModel)
 	value = model<string>('all');
 
-	// Выбранный период (месяц или год) - по умолчанию месяц
-	selectedPeriod = model<string>('month');
+	// Выбранный период (месяц или год) - по умолчанию год
+	selectedPeriod = model<string>('year');
 
 	// ID бренда Wirksam
 	private readonly WIRKSAM_BRAND_ID = 344903;

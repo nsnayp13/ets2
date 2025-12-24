@@ -2,47 +2,34 @@ import { Injectable, inject } from '@angular/core';
 import { map, from } from 'rxjs';
 
 import { PartnerOption } from './product-price-form.interface';
-import { gql } from 'apollo-angular';
-import { HASURA_APOLLO_CLIENT } from '../../../app.config';
-
-export const GET_PARTNERS_HASURA = gql`
-	query Partners {
-		partner_partner {
-			id
-			title
-		}
-	}
-`;
-
-interface PartnerPartner {
-	id: number;
-	title: string;
-}
-
-interface PartnersResponse {
-	partner_partner: PartnerPartner[];
-}
+import { Apollo } from 'apollo-angular';
+import {
+	GET_DEPARTMENTS_QUERY,
+	DepartmentsResponse,
+} from '../../../shared/graphql/departments/departments.query';
 
 @Injectable({ providedIn: 'root' })
 export class PartnersService {
-	private hasuraApollo = inject(HASURA_APOLLO_CLIENT);
+	private apollo = inject(Apollo);
 
 	/**
-	 * Получает список партнеров из Hasura GraphQL
+	 * Получает список партнеров (подразделений) из бекенда GraphQL
 	 */
 	getPartners() {
 		return from(
-			this.hasuraApollo.query<PartnersResponse>({
-				query: GET_PARTNERS_HASURA,
+			this.apollo.query<DepartmentsResponse>({
+				query: GET_DEPARTMENTS_QUERY,
 				fetchPolicy: 'cache-first',
 			}),
 		).pipe(
 			map(result => {
-				const partners = result.data?.partner_partner || [];
-				return partners.map((partner: PartnerPartner) => ({
-					value: partner.id.toString(),
-					label: partner.title,
-				})) as PartnerOption[];
+				const departments = result.data?.departments || [];
+				return departments
+					.map(department => ({
+						value: department.id.toString(),
+						label: department.title || '',
+					}))
+					.sort((a, b) => a.label.localeCompare(b.label, 'ru')) as PartnerOption[];
 			}),
 		);
 	}

@@ -2,10 +2,15 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BaseGqlFormComponent } from '../../../../shared/components/base-gql-form/base-gql-form.component';
 import { FormBaseComponent } from '../../../../shared/components/form-base/form-base.component';
-import { setHasuraApolloClient } from '../../../../shared/components/form-base/form-hasura.helper';
+import {
+	setHasuraApolloClient,
+	setBackendApolloClient,
+	createDepartmentConstraintField,
+} from '../../../../shared/components/form-base/form-hasura.helper';
 import { HASURA_APOLLO_CLIENT } from '../../../../app.config';
 import { AccountOutput, AccountUpdateInput } from '@common/back-gql/graphql';
 import { ApolloClient } from '@apollo/client';
+import { Apollo } from 'apollo-angular';
 import { GqlFormConfig } from '../../../../shared/components/base-gql-form/base-gql-form.config';
 import {
 	createBooleanField,
@@ -14,10 +19,6 @@ import {
 	createStringField,
 } from '../../../../shared/components/form-base/form-config.helper';
 import { TypedFormConfig } from '../../../../shared/components/form-base/form-builder.interface';
-import {
-	createHasuraConstraintField,
-	PARTNERS_CONFIG,
-} from '../../../../shared/components/form-base/form-hasura.helper';
 import {
 	GET_ACCOUNT,
 	UPDATE_ACCOUNT,
@@ -107,18 +108,14 @@ const AccountFormFieldsConfig: TypedFormConfig<AccountFormData> = createFormConf
 		placeholder: 'Введите сумму',
 		required: false,
 	}),
-	branchId: createHasuraConstraintField('Подразделение', PARTNERS_CONFIG, {
+	branchId: createDepartmentConstraintField('Подразделение', {
 		placeholder: 'Выберите подразделение',
 		required: false,
 	}),
-	contractorDefaultId: createHasuraConstraintField(
-		'Контрагент для заказов по умолчанию',
-		PARTNERS_CONFIG,
-		{
-			placeholder: 'Выберите контрагента',
-			required: false,
-		},
-	),
+	contractorDefaultId: createDepartmentConstraintField('Контрагент для заказов по умолчанию', {
+		placeholder: 'Выберите контрагента',
+		required: false,
+	}),
 	dateCreate: createStringField('Дата создания', {
 		placeholder: 'Дата создания аккаунта',
 		required: false,
@@ -228,10 +225,12 @@ export class AccountFormComponent extends BaseGqlFormComponent<
 	AccountUpdateInput
 > {
 	private readonly hasuraApollo = inject(HASURA_APOLLO_CLIENT);
+	private readonly backendApollo = inject(Apollo);
 
 	constructor() {
 		super();
 		setHasuraApolloClient(this.hasuraApollo);
+		setBackendApolloClient(this.backendApollo);
 	}
 
 	override get apolloClient(): ApolloClient {

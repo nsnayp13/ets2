@@ -11,8 +11,9 @@ import {
 } from '../form-base/form-config.helper';
 import {
 	setHasuraApolloClient,
+	setBackendApolloClient,
+	createDepartmentConstraintField,
 	createHasuraConstraintField,
-	PARTNERS_CONFIG,
 	PRICE_TYPES_CONFIG,
 	CURRENCY_CONFIG,
 } from '../form-base/form-hasura.helper';
@@ -25,11 +26,12 @@ import { Apollo } from 'apollo-angular';
 // Глобальный Apollo Client для поиска контрагентов (основной Apollo Client для бэкенда)
 let backApollo: Apollo | null = null;
 
-// Функция для установки Apollo Client (Hasura для формы, основной Apollo для поиска контрагентов)
+// Функция для установки Apollo Client (Hasura для формы, основной Apollo для поиска контрагентов и Department)
 export function setApolloClient(hasuraClient: ApolloClient, apollo?: Apollo): void {
 	setHasuraApolloClient(hasuraClient);
 	if (apollo) {
 		backApollo = apollo;
+		setBackendApolloClient(apollo);
 	}
 }
 
@@ -172,8 +174,8 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		// Добавляем асинхронный валидатор для проверки уникальности названия
 		asyncValidators: [CustomValidators.uniqueName()],
 	}),
-	department_id: createHasuraConstraintField('Партнер', PARTNERS_CONFIG, {
-		placeholder: 'Введите название партнера для поиска',
+	department_id: createDepartmentConstraintField('Партнер', {
+		placeholder: 'Выберите партнера',
 		required: true,
 		// ✅ Пример: автоматически устанавливаем дни доставки для определенных партнеров
 		onValueChange: ({ value, controller }) => {
@@ -239,7 +241,13 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		placeholder: 'Выберите валюту',
 		required: true,
 		// ✅ Callback при изменении валюты - управление несколькими полями
-		onValueChange: ({ value, controller }) => {
+		onValueChange: ({
+			value,
+			controller,
+		}: {
+			value: unknown;
+			controller: FieldController<ProductPriceFormData>;
+		}) => {
 			// Изменилась валюта
 
 			const ctrl = controller as FieldController<ProductPriceFormData>;

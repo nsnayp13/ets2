@@ -1,18 +1,47 @@
 import { ApolloClient, gql } from '@apollo/client';
 import { FormFieldConfig } from './form-builder.interface';
 import { createFieldConfig } from './form-config.helper';
+import { Apollo } from 'apollo-angular';
+import {
+	GET_DEPARTMENTS_QUERY,
+	GET_DEPARTMENT_BY_ID_QUERY,
+	DepartmentsResponse,
+	DepartmentByIdResponse,
+} from '../../graphql/departments/departments.query';
+import {
+	GET_USERS_CONSTRAINT_QUERY,
+	GET_USER_BY_ID_CONSTRAINT_QUERY,
+	UsersConstraintResponse,
+	UserByIdConstraintResponse,
+} from '../../graphql/users/users-constraint.query';
+import {
+	GET_ACCOUNTS_CONSTRAINT_QUERY,
+	GET_ACCOUNT_BY_ID_CONSTRAINT_QUERY,
+	AccountsConstraintResponse,
+	AccountByIdConstraintResponse,
+} from '../../graphql/accounts/accounts-constraint.query';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
-// Глобальный Apollo Client
+// Глобальный Apollo Client для Hasura
 let apolloClient: ApolloClient | null = null;
+
+// Глобальный Apollo Client для бекенда
+let backendApollo: Apollo | null = null;
 
 /**
  * Устанавливает Apollo Client для использования в Hasura хелперах
  */
 export function setHasuraApolloClient(client: ApolloClient): void {
 	apolloClient = client;
+}
+
+/**
+ * Устанавливает Apollo Client для использования в бекенд хелперах
+ */
+export function setBackendApolloClient(client: Apollo): void {
+	backendApollo = client;
 }
 
 /**
@@ -377,6 +406,389 @@ export function createHasuraConstraintArrayField(
 			},
 		},
 		...fieldConfig,
+	});
+}
+
+/**
+ * Создает constraint поле для Department (подразделения) используя бекенд GraphQL API
+ * Предзагружает все данные без поиска
+ */
+export function createDepartmentConstraintField(
+	label: string,
+	fieldConfig: Partial<FormFieldConfig> = {},
+): FormFieldConfig {
+	const loadDataCallback = async () => {
+		if (!backendApollo) {
+			// console.warn('Backend Apollo client not set for Department helper');
+			return [];
+		}
+
+		try {
+			const result = await backendApollo
+				.query<DepartmentsResponse>({
+					query: GET_DEPARTMENTS_QUERY,
+					fetchPolicy: 'cache-first',
+				})
+				.toPromise();
+
+			const departments = result?.data?.departments || [];
+			return departments
+				.map(department => ({
+					value: department.id,
+					label: department.title || '',
+				}))
+				.sort((a, b) => a.label.localeCompare(b.label, 'ru'));
+		} catch {
+			// console.error('Error loading departments:', error);
+			return [];
+		}
+	};
+
+	const getByIdCallback = async (id: string | number) => {
+		if (!backendApollo) {
+			// console.warn('Backend Apollo client not set for Department helper');
+			return [];
+		}
+
+		const numericId = typeof id === 'string' ? parseInt(id, 10) : id;
+
+		try {
+			const result = await backendApollo
+				.query<DepartmentByIdResponse>({
+					query: GET_DEPARTMENT_BY_ID_QUERY,
+					variables: { id: numericId },
+					fetchPolicy: 'network-only',
+				})
+				.toPromise();
+
+			const department = result?.data?.department;
+			return department
+				? [
+						{
+							value: department.id,
+							label: department.title || '',
+						},
+					]
+				: [];
+		} catch {
+			// console.error('Error getting department by ID:', error);
+			return [];
+		}
+	};
+
+	return createFieldConfig({
+		datatype: 'constraint',
+		label,
+		placeholder: fieldConfig.placeholder || `Выберите ${label.toLowerCase()}`,
+		required: fieldConfig.required || false,
+		dynamicData: {
+			type: 'callback',
+			search: false, // Без поиска, предзагрузка всех данных
+			callbackConfig: {
+				type: 'callback',
+				searchCallback: loadDataCallback,
+				getByIdCallback,
+				minSearchLength: 0,
+				loadingText: 'Загрузка...',
+				emptyText: 'Нет данных',
+			},
+		},
+		...fieldConfig,
+	});
+}
+
+/**
+ * Создает constraint-array поле для Department (подразделения) используя бекенд GraphQL API
+ * Предзагружает все данные без поиска
+ */
+export function createDepartmentConstraintArrayField(
+	label: string,
+	fieldConfig: Partial<FormFieldConfig> = {},
+): FormFieldConfig {
+	const loadDataCallback = async () => {
+		if (!backendApollo) {
+			// console.warn('Backend Apollo client not set for Department helper');
+			return [];
+		}
+
+		try {
+			const result = await backendApollo
+				.query<DepartmentsResponse>({
+					query: GET_DEPARTMENTS_QUERY,
+					fetchPolicy: 'cache-first',
+				})
+				.toPromise();
+
+			const departments = result?.data?.departments || [];
+			return departments
+				.map(department => ({
+					value: department.id,
+					label: department.title || '',
+				}))
+				.sort((a, b) => a.label.localeCompare(b.label, 'ru'));
+		} catch {
+			// console.error('Error loading departments:', error);
+			return [];
+		}
+	};
+
+	const getByIdCallback = async (ids: string | number | number[]) => {
+		if (!backendApollo) {
+			// console.warn('Backend Apollo client not set for Department helper');
+			return [];
+		}
+
+		const idArray = Array.isArray(ids) ? ids : [ids];
+		const numericIds = idArray.map(id => (typeof id === 'string' ? parseInt(id, 10) : id));
+
+		try {
+			// Загружаем все departments и фильтруем по ID
+			const result = await backendApollo
+				.query<DepartmentsResponse>({
+					query: GET_DEPARTMENTS_QUERY,
+					fetchPolicy: 'network-only',
+				})
+				.toPromise();
+
+			const departments = result?.data?.departments || [];
+			return departments
+				.filter(dept => numericIds.includes(dept.id))
+				.map(department => ({
+					value: department.id,
+					label: department.title || '',
+				}));
+		} catch {
+			// console.error('Error getting departments by IDs:', error);
+			return [];
+		}
+	};
+
+	return createFieldConfig({
+		datatype: 'constraint-array',
+		label,
+		placeholder: fieldConfig.placeholder || `Выберите ${label.toLowerCase()}`,
+		required: fieldConfig.required || false,
+		dynamicData: {
+			type: 'callback',
+			search: false, // Без поиска, предзагрузка всех данных
+			callbackConfig: {
+				type: 'callback',
+				searchCallback: loadDataCallback,
+				getByIdCallback,
+				minSearchLength: 0,
+				loadingText: 'Загрузка...',
+				emptyText: 'Нет данных',
+			},
+		},
+		...fieldConfig,
+	});
+}
+
+/**
+ * Создает constraint поле для User (пользователя) используя бекенд GraphQL API
+ * Предзагружает все данные без поиска
+ */
+export function createUserConstraintField(
+	label: string,
+	fieldConfig: Partial<FormFieldConfig> = {},
+): FormFieldConfig {
+	const loadDataCallback = async () => {
+		if (!backendApollo) {
+			// console.warn('Backend Apollo client not set for User helper');
+			return [];
+		}
+
+		try {
+			const result = await backendApollo
+				.query<UsersConstraintResponse>({
+					query: GET_USERS_CONSTRAINT_QUERY,
+					fetchPolicy: 'cache-first',
+				})
+				.toPromise();
+
+			const users = result?.data?.users || [];
+			return users
+				.map(user => {
+					// Используем shortName если есть, иначе fullName, иначе email, иначе name
+					const label =
+						user.shortName ||
+						user.fullName ||
+						user.email ||
+						user.name ||
+						`ID: ${user.id}`;
+					return {
+						value: user.id,
+						label,
+					};
+				})
+				.sort((a, b) => a.label.localeCompare(b.label, 'ru'));
+		} catch {
+			// console.error('Error loading users:', error);
+			return [];
+		}
+	};
+
+	const getByIdCallback = async (id: string | number) => {
+		if (!backendApollo) {
+			// console.warn('Backend Apollo client not set for User helper');
+			return [];
+		}
+
+		const numericId = typeof id === 'string' ? parseInt(id, 10) : id;
+
+		try {
+			const result = await backendApollo
+				.query<UserByIdConstraintResponse>({
+					query: GET_USER_BY_ID_CONSTRAINT_QUERY,
+					variables: { id: numericId },
+					fetchPolicy: 'network-only',
+				})
+				.toPromise();
+
+			const user = result?.data?.user;
+			if (!user) {
+				return [];
+			}
+
+			const label =
+				user.shortName || user.fullName || user.email || user.name || `ID: ${user.id}`;
+			return [
+				{
+					value: user.id,
+					label,
+				},
+			];
+		} catch {
+			// console.error('Error getting user by ID:', error);
+			return [];
+		}
+	};
+
+	return createFieldConfig({
+		datatype: 'constraint',
+		label,
+		placeholder: fieldConfig.placeholder || `Выберите ${label.toLowerCase()}`,
+		required: fieldConfig.required || false,
+		dynamicData: {
+			type: 'callback',
+			search: false, // Без поиска, предзагрузка всех данных
+			callbackConfig: {
+				type: 'callback',
+				searchCallback: loadDataCallback,
+				getByIdCallback,
+				minSearchLength: 0,
+				loadingText: 'Загрузка...',
+				emptyText: 'Нет данных',
+			},
+		},
+		...fieldConfig,
+	});
+}
+
+/**
+ * Создает constraint поле для Account (аккаунт/клиент) используя бекенд GraphQL API
+ * Поддерживает поиск по email или предзагрузку всех данных
+ */
+export function createAccountConstraintField(
+	label: string,
+	fieldConfig: Partial<FormFieldConfig> & { preload?: boolean } = {},
+): FormFieldConfig {
+	const isPreload = fieldConfig.preload ?? false;
+
+	const loadDataCallback = async (searchTerm = '') => {
+		if (!backendApollo) {
+			// console.warn('Backend Apollo client not set for Account helper');
+			return [];
+		}
+
+		try {
+			// Если включена предзагрузка, загружаем все данные
+			// Если поиск включен, используем фильтр по email
+			const filter = isPreload || !searchTerm ? {} : { email: searchTerm };
+
+			const result = await backendApollo
+				.query<AccountsConstraintResponse>({
+					query: GET_ACCOUNTS_CONSTRAINT_QUERY,
+					variables: { filter },
+					fetchPolicy: isPreload ? 'cache-first' : 'network-only',
+				})
+				.toPromise();
+
+			const accounts = result?.data?.accounts || [];
+			return accounts
+				.map(account => ({
+					value: account.id,
+					label: account.email || `ID: ${account.id}`,
+				}))
+				.sort((a, b) => a.label.localeCompare(b.label, 'ru'));
+		} catch {
+			// console.error('Error loading accounts:', error);
+			return [];
+		}
+	};
+
+	const searchCallback = async (searchTerm: string) => {
+		return loadDataCallback(searchTerm);
+	};
+
+	const getByIdCallback = async (id: string | number) => {
+		if (!backendApollo) {
+			// console.warn('Backend Apollo client not set for Account helper');
+			return [];
+		}
+
+		const numericId = typeof id === 'string' ? parseInt(id, 10) : id;
+
+		try {
+			const result = await backendApollo
+				.query<AccountByIdConstraintResponse>({
+					query: GET_ACCOUNT_BY_ID_CONSTRAINT_QUERY,
+					variables: { id: numericId },
+					fetchPolicy: 'network-only',
+				})
+				.toPromise();
+
+			const account = result?.data?.account;
+			if (!account) {
+				return [];
+			}
+
+			return [
+				{
+					value: account.id,
+					label: account.email || `ID: ${account.id}`,
+				},
+			];
+		} catch {
+			// console.error('Error getting account by ID:', error);
+			return [];
+		}
+	};
+
+	const { preload: _preload, ...restFieldConfig } = fieldConfig;
+
+	return createFieldConfig({
+		datatype: 'constraint',
+		label,
+		placeholder:
+			restFieldConfig.placeholder ||
+			(isPreload
+				? `Выберите ${label.toLowerCase()}`
+				: `Введите email для поиска ${label.toLowerCase()}...`),
+		required: restFieldConfig.required || false,
+		dynamicData: {
+			type: 'callback',
+			search: !isPreload, // Поиск включен, если не включена предзагрузка
+			callbackConfig: {
+				type: 'callback',
+				searchCallback,
+				getByIdCallback,
+				minSearchLength: isPreload ? 0 : 1, // Минимум 1 символ для поиска
+				loadingText: 'Загрузка...',
+				emptyText: isPreload ? 'Нет данных' : 'Введите email для поиска',
+			},
+		},
+		...restFieldConfig,
 	});
 }
 

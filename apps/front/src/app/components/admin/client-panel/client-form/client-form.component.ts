@@ -16,9 +16,9 @@ import {
 } from '../../../../shared/components/form-base/form-config.helper';
 import { TypedFormConfig } from '../../../../shared/components/form-base/form-builder.interface';
 import {
-	createHasuraConstraintField,
-	PARTNERS_CONFIG,
 	setHasuraApolloClient,
+	setBackendApolloClient,
+	createDepartmentConstraintField,
 } from '../../../../shared/components/form-base/form-hasura.helper';
 import {
 	GET_CLIENT,
@@ -79,6 +79,7 @@ export class ClientFormComponent extends BaseGqlFormComponent<
 	constructor() {
 		super();
 		setHasuraApolloClient(this.hasuraApollo);
+		setBackendApolloClient(this.mainApollo);
 	}
 
 	override get apolloClient(): ApolloClient {
@@ -94,7 +95,7 @@ export class ClientFormComponent extends BaseGqlFormComponent<
 			id: createNumberField('ID', {
 				hidden: true,
 			}),
-			departmentId: createHasuraConstraintField('Подразделение', PARTNERS_CONFIG, {
+			departmentId: createDepartmentConstraintField('Подразделение', {
 				placeholder: 'Выберите подразделение',
 				required: true,
 			}),

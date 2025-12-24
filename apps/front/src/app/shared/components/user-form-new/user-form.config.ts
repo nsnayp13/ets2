@@ -11,21 +11,30 @@ import {
 	createHasuraConstraintField,
 	createHasuraConstraintArrayField,
 	setHasuraApolloClient,
+	setBackendApolloClient,
+	createDepartmentConstraintField,
+	createDepartmentConstraintArrayField,
+	createAccountConstraintField,
 	CALL_PROVIDERS_CONFIG,
-	CUSTOMERS_CONFIG,
-	PARTNERS_CONFIG,
 	ROLES_CONFIG,
 	SECTIONS_CONFIG,
 } from '../form-base/form-hasura.helper';
 import { ApolloClient } from '@apollo/client';
+import { Apollo } from 'apollo-angular';
 
 // eslint-disable-next-line unused-imports/no-unused-vars
 let apolloClient: ApolloClient | null = null;
+// eslint-disable-next-line unused-imports/no-unused-vars
+let backendApollo: Apollo | null = null;
 
 // Функция для установки Apollo Client
-export function setApolloClient(client: ApolloClient): void {
+export function setApolloClient(client: ApolloClient, backend?: Apollo): void {
 	apolloClient = client;
 	setHasuraApolloClient(client);
+	if (backend) {
+		backendApollo = backend;
+		setBackendApolloClient(backend);
+	}
 }
 
 // Основная конфигурация формы пользователя
@@ -58,17 +67,18 @@ export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 		placeholder: 'Пользователь активен',
 		required: false,
 	}),
-	departmentId: createHasuraConstraintField('Подразделение', PARTNERS_CONFIG, {
-		placeholder: 'Введите название',
+	departmentId: createDepartmentConstraintField('Подразделение', {
+		placeholder: 'Выберите подразделение',
 		required: false,
 	}),
 	sectionId: createHasuraConstraintField('Секция', SECTIONS_CONFIG, {
 		placeholder: 'Введите название',
 		required: false,
 	}),
-	accountId: createHasuraConstraintField('Аккаунт', CUSTOMERS_CONFIG, {
-		placeholder: 'Введите email аккаунта для поиска',
+	accountId: createAccountConstraintField('Аккаунт', {
+		placeholder: 'Введите email для поиска аккаунта',
 		required: false,
+		preload: false, // Поиск по email, не предзагрузка
 	}),
 	email: createStringField('Email', {
 		placeholder: 'example@domain.com',
@@ -129,7 +139,7 @@ export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 		placeholder: 'Выберите роли пользователя',
 		required: false,
 	}),
-	accessDepartments: createHasuraConstraintArrayField('Доступ в подразделения', PARTNERS_CONFIG, {
+	accessDepartments: createDepartmentConstraintArrayField('Доступ в подразделения', {
 		placeholder: 'Выберите подразделения доступа',
 		required: false,
 	}),

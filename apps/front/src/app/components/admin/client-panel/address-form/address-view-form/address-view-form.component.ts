@@ -264,7 +264,7 @@ interface GeocoderMetaData {
 		ButtonModule,
 	],
 	templateUrl: './address-view-form.component.html',
-	styleUrl: './address-view-form.component.css',
+	styleUrls: ['./address-view-form.component.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestroy {

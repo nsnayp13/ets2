@@ -1,4 +1,8 @@
-<div *ngIf="isFormReady; else loadingTemplate" class="wh-full">
+<ets-sales-summary-widget
+	[componentProps]="{ id: componentProps.id, clientId: componentProps.id }"
+></ets-sales-summary-widget>
+
+<!-- <div *ngIf="isFormReady; else loadingTemplate" class="wh-full">
   <ets-form-base
     [autoRenderFields]="true"
     class="wh-full flex-col px-4 pb-4"
@@ -17,4 +21,4 @@
     <i class="pi pi-spin pi-spinner mr-2"></i>
     <span>{{ loadingMessage }}</span>
   </div>
-</ng-template>
+</ng-template> -->

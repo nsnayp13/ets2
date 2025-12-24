@@ -35,6 +35,8 @@ import { ScrollPanel } from 'primeng/scrollpanel';
 import { Apollo } from 'apollo-angular';
 import { GET_CLIENT, GetClientResponse } from './client-form/client-form.graphql';
 import { map } from 'rxjs';
+import { Card } from 'primeng/card';
+import { SalesSummaryWidgetComponent } from './sales-summary-widget/sales-summary-widget.component';
 
 export type TreeNodeType =
 	| 'account'
@@ -78,6 +80,8 @@ export interface TreeCompanyPanel extends TreeNode {
 		ContractorFormComponent,
 		AddressFormComponent,
 		ScrollPanel,
+		Card,
+		SalesSummaryWidgetComponent,
 	],
 	templateUrl: './client-panel.component.html',
 	styleUrl: './client-panel.component.css',

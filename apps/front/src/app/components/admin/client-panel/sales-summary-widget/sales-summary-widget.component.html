@@ -1,0 +1,38 @@
+<p-card class="m-4">
+	<div class="sales-summary-widget">
+		<div class="header">
+			<div class="title-container flex-col">
+				<span class="title">Продажи</span>
+				<p-select
+					[options]="periodOptions"
+					[(ngModel)]="selectedPeriod"
+					optionLabel="label"
+					optionValue="value"
+					[style]="{ width: '180px' }"
+					placeholder="Выберите период"
+					size="small"
+					aria-labelledby="period"
+          class="mt-2"
+				/>
+			</div>
+			<p-selectbutton
+				[options]="stateOptions"
+				[(ngModel)]="value"
+				optionLabel="label"
+				optionValue="value"
+				aria-labelledby="brand"
+			/>
+		</div>
+
+		<div class="value-row">
+			<div class="sum">{{ totalSum() | number: '1.0-0' : 'ru-RU' }}&nbsp;₽</div>
+			<div class="month-sum" *ngIf="selectedPeriod() === 'year'">
+				{{ currentMonthSum() | number: '1.0-0' : 'ru-RU' }}&nbsp;₽ за текущий месяц
+			</div>
+		</div>
+
+		<div class="chart-container">
+			<div echarts [options]="chartOptions" class="chart"></div>
+		</div>
+	</div>
+</p-card>

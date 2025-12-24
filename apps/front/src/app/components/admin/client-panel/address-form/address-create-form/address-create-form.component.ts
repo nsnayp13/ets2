@@ -231,7 +231,7 @@ interface YandexGeocoderResponse {
 		TextComponent,
 	],
 	templateUrl: './address-create-form.component.html',
-	styleUrl: './address-create-form.component.css',
+	styleUrls: ['./address-create-form.component.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDestroy {

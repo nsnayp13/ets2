@@ -26,6 +26,8 @@ import {
 	GetClientResponse,
 	PatchClientResponse,
 } from './client-form.graphql';
+import { Card } from 'primeng/card';
+import { SalesSummaryWidgetComponent } from '../sales-summary-widget/sales-summary-widget.component';
 
 // Интерфейс данных формы клиента
 export interface ClientFormData {
@@ -60,7 +62,7 @@ const SEARCH_USERS = gql`
 @Component({
 	selector: 'ets-client-form',
 	standalone: true,
-	imports: [CommonModule, FormBaseComponent],
+	imports: [CommonModule, FormBaseComponent, Card, SalesSummaryWidgetComponent],
 	templateUrl: './client-form.component.html',
 	styleUrl: './client-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,19 +1,15 @@
 <div class="wh-full flex-col">
 	<p-scrollpanel styleClass="custom-scrollpanel" [style]="{ width: '100%', height: '100%' }">
 		<div class="flex-col gap-4 scroll-content">
-			<!-- Блок 1: Card с описанием и синим фоном, внутри input -->
+			<!-- Блок 1: Карточка с полем адреса для 1С (без повторяющегося описания) -->
 			<p-card class="info-card">
 				<div class="card-content">
-					<p class="text-color mb-3">
-						Это поле попадет в 1С. Адрес можно написать с комментариями. Пример "Москва
-						Варшавское 148, пн-пт с 9 до 18, за час заказать пропуск"
-					</p>
 					<div class="mt-1">
 						<input
 							pInputText
 							type="text"
 							class="w-full"
-							placeholder="Введите адрес"
+							placeholder="Введите адрес для 1С"
 							[ngModel]="addressCustom()"
 							(ngModelChange)="addressCustom.set($event)"
 						/>

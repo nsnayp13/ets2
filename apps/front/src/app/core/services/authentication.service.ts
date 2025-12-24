@@ -51,6 +51,28 @@ export class AuthenticationService {
 	 * Если токенов нет - никаких запросов не происходит.
 	 */
 	public async restoreAuth(): Promise<void> {
+		// TODO УДАЛИТЬ ПОСЛЕ ПЕРЕХОДА НА НОВУЮ АДМИНКУ
+		// ✅ Проверяем и подменяем старый токен из URL параметра accessTokenOld
+		if (isPlatformBrowser(this.platformId) && typeof window !== 'undefined') {
+			const urlParams = new URLSearchParams(window.location.search);
+			const oldToken = urlParams.get('accessTokenOld');
+
+			if (oldToken && oldToken.trim()) {
+				// Сохраняем старый токен в localStorage как access_token
+				this.localStorageService.setItem(this.ACCESS_TOKEN_KEY, oldToken.trim());
+
+				// Удаляем параметр из URL для безопасности
+				urlParams.delete('accessTokenOld');
+				const newSearch = urlParams.toString();
+				const newUrl =
+					window.location.pathname +
+					(newSearch ? '?' + newSearch : '') +
+					window.location.hash;
+
+				window.history.replaceState({}, '', newUrl);
+			}
+		}
+
 		// Проверяем наличие accessToken - getProfile должен вызываться всегда если есть токен
 		const accessToken = this.getAccessToken();
 		if (!accessToken) {

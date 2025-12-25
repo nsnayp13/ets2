@@ -130,6 +130,11 @@ import { ContactDataLoader } from './api/contact/loaders/contact.loader';
 import { ContactOutputMapper } from './api/contact/mappers/contact-output.mapper';
 import { ContactPhoneOutputMapper } from './api/contact/mappers/contact-phone-output.mapper';
 import { ContactResolver } from './api/contact/contact.resolver';
+import { DiscountResolver } from './api/discount/discount.resolver';
+import { DiscountOutputMapper } from './api/discount/discount-output.mapper';
+import { DiscountBrandResolver } from './api/discount-brand/discount-brand.resolver';
+import { DiscountBrandOutputMapper } from './api/discount-brand/discount-brand-output.mapper';
+import { BrandResolver } from './api/brand/brand.resolver';
 import {
 	OrderResolver,
 	OrderOutputMapper,
@@ -366,6 +371,11 @@ import {
 		ContactDataLoader,
 		ContactOutputMapper,
 		ContactPhoneOutputMapper,
+		DiscountResolver,
+		DiscountOutputMapper,
+		DiscountBrandResolver,
+		DiscountBrandOutputMapper,
+		BrandResolver,
 	],
 })
 export class AppModule implements NestModule {

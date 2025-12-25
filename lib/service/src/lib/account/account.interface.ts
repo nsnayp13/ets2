@@ -20,10 +20,31 @@ export type AccountFields = {
 	minOrderSum?: number;
 	branchId?: number | null;
 	contractorDefaultId?: number | null;
+	discountId?: number | null;
 };
 
 export type AccountCreateType = CreateType<AccountFields>;
 export type AccountUpdateType = UpdateType<AccountFields>;
+
+export type AccountPatchType = {
+	id: AccountID;
+	email?: string | null;
+	phone?: string | null;
+	name?: string;
+	secondName?: string;
+	lastName?: string;
+	maxHitCount?: number | null;
+	active?: boolean;
+	apiEnabled?: boolean;
+	hideCheap?: boolean;
+	hideCheapValue?: number;
+	onlyLimitedOffers?: boolean;
+	complexEnabled?: boolean;
+	minOrderSum?: number;
+	branchId?: number | null;
+	contractorDefaultId?: number | null;
+	discountId?: number | null;
+};
 
 export interface AccountFilterInterface {
 	ids?: number[];

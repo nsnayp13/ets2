@@ -24,6 +24,7 @@ export class AccountOutputMapper {
 		output.name = entity.name || undefined;
 		output.secondName = entity.secondName || undefined;
 		output.lastName = entity.lastName || undefined;
+		output.discountId = entity.discountType?.id || undefined;
 
 		return output;
 	}

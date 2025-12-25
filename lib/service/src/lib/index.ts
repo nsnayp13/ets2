@@ -113,6 +113,7 @@ export * from './entity/bitrix-token.entyty';
 export * from './entity/client-address.entity';
 export * from './entity/client-contact.entity';
 export * from './entity/discount-brand.entity';
+export * from './entity/discount-brand.repository';
 export * from './entity/client.entity';
 export * from './entity/contractor.entity';
 export * from './entity/contractor-type.entity';
@@ -228,8 +229,10 @@ export * from './rights/rights.service';
 export * from './rights/user-role.entity';
 // TestEntity module
 export * from './testEntity/brand.entity';
+export * from './testEntity/brand.repository';
 export * from './testEntity/cross-group.entity';
 export * from './testEntity/discount.entity';
+export * from './testEntity/discount.repository';
 export * from './testEntity/multiplicity-sale-template.entity';
 export * from './testEntity/multiplicity-sale-template.interface';
 export * from './department/department-map/department-map.entity';

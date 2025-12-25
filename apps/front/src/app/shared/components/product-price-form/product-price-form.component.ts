@@ -27,6 +27,7 @@ import { SplitterModule } from 'primeng/splitter';
 import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { TabsModule } from 'primeng/tabs';
 import { PriceListUploadTableComponent } from '../price-list-upload-table/price-list-upload-table.component';
+import { convertGuidFormat } from '@ets/shared';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -76,8 +77,18 @@ type Any = any;
 							(formReset)="onFormReset()"
 							(templateInit)="onTemplateInit($event)"
 						>
-							<div *ngIf="formBase?.form?.get('onecId')?.value">
-								{{ formBase.form.get('onecId')?.value }}
+							<div *ngIf="formBase?.form?.get('onecId')?.value" class="mb-3">
+								<a
+									[href]="
+										'http://10.0.20.167/ka_test_perehod_www/#e1cib/data/Справочник.ВидыЦен?ref=' +
+										(convertGuidFormat(formBase.form.get('onecId')?.value) ||
+											formBase.form.get('onecId')?.value)
+									"
+									target="_blank"
+									class="text-info underline"
+								>
+									Открыть в 1С
+								</a>
 							</div>
 
 							<div *ngIf="!template" class="wh-full flex-col">
@@ -375,6 +386,14 @@ export class ProductPriceFormComponent implements OnInit {
 
 	get apolloClient(): ApolloClient {
 		return this.hasuraApollo;
+	}
+
+	/**
+	 * Универсальная функция преобразования GUID ↔ refKey
+	 * Автоматически определяет формат и преобразует
+	 */
+	convertGuidFormat(value: string | null | undefined): string | null {
+		return convertGuidFormat(value);
 	}
 
 	ngOnInit(): void {

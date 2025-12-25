@@ -6,6 +6,7 @@ import {
 	ODATA_REPO_ALFA,
 	OdataBuilderServiceKA,
 	ODATA_REPO_KA,
+	OdataBuilderServiceKATestPerehod,
 } from './odata-builder.service';
 import { Catalog_ПрайсЛистыКонтрагентов } from './odata_alfa/StandardOdataModel';
 import { Catalog_ВидыЦен } from './odata_ka/StandardOdataModel';
@@ -20,6 +21,7 @@ export class PricelistOdataService {
 	constructor(
 		private readonly alfa: OdataBuilderServiceALFA,
 		private readonly ka: OdataBuilderServiceKA,
+		private readonly kaTestPerehod: OdataBuilderServiceKATestPerehod,
 	) {}
 
 	/**
@@ -89,14 +91,34 @@ export class PricelistOdataService {
 					Description: priceList.id.toString(),
 					_ЛВГ_НазваниеССайта: priceList.name,
 				});
-			await this.ka
+
+			// Определяем статус: "Действует" если status === 'Wk', иначе "НеДействует"
+			const status = priceList.status === 'Wk' ? 'Действует' : 'НеДействует';
+
+			// Получаем guid контрагента, если он есть
+			const conatractorGuid = priceList.contractor?.uid1c || null;
+
+			const kaPatchData: Partial<Catalog_ВидыЦен> & { ЕТС_Контрагент_Key?: string } = {
+				Description: priceList.id.toString(),
+				Идентификатор: priceList.id.toString(),
+				ЕТС_НазваниеССайта: priceList.name,
+				ЕТС_Склад_Key: warehouse.idref1c,
+				Статус: status,
+				ЦенаВключаетНДС: true,
+				ИспользоватьПриОптовойПродаже: true,
+				ИспользоватьПриПродаже: true,
+				СпособЗаданияЦены: 'Вручную',
+				Назначение: 'ИндивидуальныйДляСклада',
+			};
+
+			// Добавляем контрагента только если он есть
+			if (conatractorGuid) {
+				kaPatchData.ЕТС_Контрагент_Key = conatractorGuid;
+			}
+
+			await this.kaTestPerehod
 				.getRepository<Catalog_ВидыЦен>(ODATA_REPO_KA.Catalog_ВидыЦен)
-				.patch(priceList.onecId, {
-					Description: priceList.id.toString(),
-					Идентификатор: priceList.id.toString(),
-					ЕТС_НазваниеССайта: priceList.name,
-					ЕТС_Склад_Key: warehouse.idref1c,
-				});
+				.patch(priceList.onecId, kaPatchData);
 		}
 	}
 

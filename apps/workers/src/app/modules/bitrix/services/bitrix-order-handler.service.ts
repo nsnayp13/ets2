@@ -43,7 +43,7 @@ export class BitrixOrderHandlerService {
 
 		try {
 			// Дата отсечки: 2025-12-24 00:00:00
-			const cutoffDate = new Date('2025-12-24T00:00:00.000Z');
+			const cutoffDate = new Date('2025-12-25T00:00:00.000Z');
 
 			await job.log(
 				`[БД] Получение заказов с датой >= ${cutoffDate.toISOString()} или с заполненным полем bitrix`,
@@ -122,8 +122,15 @@ export class BitrixOrderHandlerService {
 			? `${order.number}, ${order.contractor.title}`
 			: order.number;
 
-		// Сумма заказа
-		const opportunity = order.orderSum ? Number(order.orderSum) : 0;
+		// Сумма заказа: если стадия closed, используем realization_sum, иначе order_sum
+		const isClosedStage = newStageId === STATUS_TO_STAGE_MAP.closed;
+		const opportunity = isClosedStage
+			? order.realizationSum
+				? Number(order.realizationSum)
+				: 0
+			: order.orderSum
+				? Number(order.orderSum)
+				: 0;
 
 		if (existingDealId) {
 			// Проверяем, изменился ли этап
@@ -180,6 +187,9 @@ export class BitrixOrderHandlerService {
 				`[СОЗДАНИЕ] Заказ ${order.id} (${order.number}), стадия: ${newStageId}, ответственный: ${assignedById}`,
 			);
 
+			// Форматируем дату заказа для поля BEGINDATE (формат YYYY-MM-DD)
+			const orderDate = order.dc.toISOString().split('T')[0];
+
 			const createFields: Record<string, unknown> = {
 				TITLE: dealTitle,
 				CATEGORY_ID: this.FUNNEL_ID,
@@ -187,6 +197,7 @@ export class BitrixOrderHandlerService {
 				OPPORTUNITY: opportunity,
 				ASSIGNED_BY_ID: assignedById,
 				UF_CRM_1765458042: assignedById, // Поле ответственного
+				BEGINDATE: orderDate, // Дата заказа
 				COMMENTS: `Автоматически создана из заказа 1С.\nНомер заказа: ${order.number}\nДата создания: ${order.dc.toISOString()}`,
 			};
 

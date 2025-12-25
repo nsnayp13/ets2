@@ -32,6 +32,9 @@ export class OrderOnecStatusEntity {
 	@Property({ columnType: 'numeric', nullable: true, fieldName: 'order_sum' })
 	orderSum?: number | null;
 
+	@Property({ columnType: 'numeric', nullable: true, fieldName: 'realization_sum' })
+	realizationSum?: number | null;
+
 	@Property({
 		columnType: 'jsonb',
 		nullable: true,

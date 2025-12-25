@@ -26,12 +26,12 @@ export class CronService implements OnApplicationBootstrap {
 
 	@CreateRequestContext()
 	async onApplicationBootstrap() {
-		// this.logger.debug('START');
+		this.logger.debug('START');
 		// await this.orderHandler.processOrders({
 		// 	log: async (message: any) => await this.logger.log(message),
 		// } as unknown as Job);
-		// //await this.clientResponsibleMonthHistoryService.updateReports();
-		// this.logger.debug('END');
+		//await this.clientResponsibleMonthHistoryService.updateReports();
+		this.logger.debug('END');
 	}
 
 	@Cron(CronExpression.EVERY_HOUR)

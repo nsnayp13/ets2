@@ -51,6 +51,7 @@ type AccountOutput {
   contractorDefault: ContractorOutput
   contractorDefaultId: Int
   dateCreate: DateTime
+  discountId: Int
   email: String
   hideCheap: Boolean
   hideCheapValue: Int
@@ -65,19 +66,13 @@ type AccountOutput {
   secondName: String
 }
 
-type AccountSearch {
-  active: Boolean!
-  clientName: String
-  email: String!
-  id: Int!
-}
-
-input AccountUpdateInput {
+input AccountPatchInput {
   active: Boolean
   apiEnabled: Boolean
   branchId: Int
   complexEnabled: Boolean
   contractorDefaultId: Int
+  discountId: Int
   email: String
   hideCheap: Boolean
   hideCheapValue: Int
@@ -89,6 +84,13 @@ input AccountUpdateInput {
   onlyLimitedOffers: Boolean
   phone: String
   secondName: String
+}
+
+type AccountSearch {
+  active: Boolean!
+  clientName: String
+  email: String!
+  id: Int!
 }
 
 input AddressCreateInput {
@@ -364,6 +366,10 @@ type BasketModel {
 
 """BigInt custom scalar type"""
 scalar BigInt
+
+input BrandFilterInput {
+  code: String
+}
 
 type BrandModel {
   code: String
@@ -763,6 +769,35 @@ type DepartmentOutput {
   workTime: String
 }
 
+input DiscountBrandItemInput {
+  active: Boolean!
+  brandId: Int!
+  discountId: Int!
+  discountNewId: Int
+  id: Int
+}
+
+type DiscountBrandOutput {
+  accountId: Int!
+  active: Boolean!
+  brandId: Int!
+  discountId: Int!
+  discountNewId: Int
+  id: Int!
+}
+
+input DiscountBrandUpdateInput {
+  accountId: Int!
+  items: [DiscountBrandItemInput!]!
+}
+
+type DiscountOutput {
+  coef: Float
+  id: Int!
+  name: String
+  s: Int
+}
+
 """Поля для группировки отчетов"""
 enum GroupBy {
   AUTHOR
@@ -1036,10 +1071,11 @@ type Mutation {
   deleteUser(id: Int!): Boolean!
   invalidateSessions(sessionIds: [Int!]!): Boolean!
   orderCreate(basketId: Float!, comment: String): Order!
+  patchAccount(input: AccountPatchInput!): AccountOutput!
   patchClient(input: ClientPatchInput!): ClientOutput!
   saveTableState(input: UserTableFilterCreateInput!): UserTableFilterOutput!
-  updateAccount(input: AccountUpdateInput!): AccountOutput!
   updateAddress(input: AddressUpdateInput!): AddressOutput!
+  updateDiscountBrands(input: DiscountBrandUpdateInput!): [DiscountBrandOutput!]!
   updatePricelist(input: PriceListUpdateInput!): PriceListOutput!
   updateUser(input: UserUpdateInput!): UserOutput!
 }
@@ -1507,6 +1543,8 @@ type Query {
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
+  brand(id: Int!): BrandOutput
+  brands(filter: BrandFilterInput): [BrandOutput!]!
   callProvider(id: Int!): CallProviderOutput
   callProviders: [CallProviderOutput!]!
   calls(filter: CallFilterInput): [CallOutput!]!
@@ -1526,6 +1564,8 @@ type Query {
   contractor(id: Int!): ContractorOutput
   department(id: Int!): DepartmentOutput!
   departments: [DepartmentOutput!]!
+  discountBrands(accountId: Int!): [DiscountBrandOutput!]!
+  discounts: [DiscountOutput!]!
   getRefundRequestProducts: [RefundRequestProductModel!]!
   getWarehouseOrderReport(endDate: String!, groupBy: String, onlyWorkDays: Boolean, startDate: String!, warehouseIds: [String!]): [WarehouseOrderReportFlatModel!]!
   hit(id: Int!): HitOutput

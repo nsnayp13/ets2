@@ -66,6 +66,7 @@ export type AccountOutput = {
   contractorDefault?: Maybe<ContractorOutput>;
   contractorDefaultId?: Maybe<Scalars['Int']['output']>;
   dateCreate?: Maybe<Scalars['DateTime']['output']>;
+  discountId?: Maybe<Scalars['Int']['output']>;
   email?: Maybe<Scalars['String']['output']>;
   hideCheap?: Maybe<Scalars['Boolean']['output']>;
   hideCheapValue?: Maybe<Scalars['Int']['output']>;
@@ -80,20 +81,13 @@ export type AccountOutput = {
   secondName?: Maybe<Scalars['String']['output']>;
 };
 
-export type AccountSearch = {
-  __typename?: 'AccountSearch';
-  active: Scalars['Boolean']['output'];
-  clientName?: Maybe<Scalars['String']['output']>;
-  email: Scalars['String']['output'];
-  id: Scalars['Int']['output'];
-};
-
-export type AccountUpdateInput = {
+export type AccountPatchInput = {
   active?: InputMaybe<Scalars['Boolean']['input']>;
   apiEnabled?: InputMaybe<Scalars['Boolean']['input']>;
   branchId?: InputMaybe<Scalars['Int']['input']>;
   complexEnabled?: InputMaybe<Scalars['Boolean']['input']>;
   contractorDefaultId?: InputMaybe<Scalars['Int']['input']>;
+  discountId?: InputMaybe<Scalars['Int']['input']>;
   email?: InputMaybe<Scalars['String']['input']>;
   hideCheap?: InputMaybe<Scalars['Boolean']['input']>;
   hideCheapValue?: InputMaybe<Scalars['Int']['input']>;
@@ -105,6 +99,14 @@ export type AccountUpdateInput = {
   onlyLimitedOffers?: InputMaybe<Scalars['Boolean']['input']>;
   phone?: InputMaybe<Scalars['String']['input']>;
   secondName?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type AccountSearch = {
+  __typename?: 'AccountSearch';
+  active: Scalars['Boolean']['output'];
+  clientName?: Maybe<Scalars['String']['output']>;
+  email: Scalars['String']['output'];
+  id: Scalars['Int']['output'];
 };
 
 export type AddressCreateInput = {
@@ -371,6 +373,10 @@ export type BasketModel = {
   title?: Maybe<Scalars['String']['output']>;
   /** Видимость корзины для пользователя */
   visible?: Maybe<Scalars['Boolean']['output']>;
+};
+
+export type BrandFilterInput = {
+  code?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type BrandModel = {
@@ -803,6 +809,37 @@ export type DepartmentOutput = {
   workTime?: Maybe<Scalars['String']['output']>;
 };
 
+export type DiscountBrandItemInput = {
+  active: Scalars['Boolean']['input'];
+  brandId: Scalars['Int']['input'];
+  discountId: Scalars['Int']['input'];
+  discountNewId?: InputMaybe<Scalars['Int']['input']>;
+  id?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type DiscountBrandOutput = {
+  __typename?: 'DiscountBrandOutput';
+  accountId: Scalars['Int']['output'];
+  active: Scalars['Boolean']['output'];
+  brandId: Scalars['Int']['output'];
+  discountId: Scalars['Int']['output'];
+  discountNewId?: Maybe<Scalars['Int']['output']>;
+  id: Scalars['Int']['output'];
+};
+
+export type DiscountBrandUpdateInput = {
+  accountId: Scalars['Int']['input'];
+  items: Array<DiscountBrandItemInput>;
+};
+
+export type DiscountOutput = {
+  __typename?: 'DiscountOutput';
+  coef?: Maybe<Scalars['Float']['output']>;
+  id: Scalars['Int']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  s?: Maybe<Scalars['Int']['output']>;
+};
+
 /** Поля для группировки отчетов */
 export enum GroupBy {
   Author = 'AUTHOR',
@@ -1065,10 +1102,11 @@ export type Mutation = {
   deleteUser: Scalars['Boolean']['output'];
   invalidateSessions: Scalars['Boolean']['output'];
   orderCreate: Order;
+  patchAccount: AccountOutput;
   patchClient: ClientOutput;
   saveTableState: UserTableFilterOutput;
-  updateAccount: AccountOutput;
   updateAddress: AddressOutput;
+  updateDiscountBrands: Array<DiscountBrandOutput>;
   updatePricelist: PriceListOutput;
   updateUser: UserOutput;
 };
@@ -1167,6 +1205,11 @@ export type MutationOrderCreateArgs = {
 };
 
 
+export type MutationPatchAccountArgs = {
+  input: AccountPatchInput;
+};
+
+
 export type MutationPatchClientArgs = {
   input: ClientPatchInput;
 };
@@ -1177,13 +1220,13 @@ export type MutationSaveTableStateArgs = {
 };
 
 
-export type MutationUpdateAccountArgs = {
-  input: AccountUpdateInput;
+export type MutationUpdateAddressArgs = {
+  input: AddressUpdateInput;
 };
 
 
-export type MutationUpdateAddressArgs = {
-  input: AddressUpdateInput;
+export type MutationUpdateDiscountBrandsArgs = {
+  input: DiscountBrandUpdateInput;
 };
 
 
@@ -1405,6 +1448,8 @@ export type PriceListOutput = {
   autoLoadingEnabled?: Maybe<Scalars['Boolean']['output']>;
   autoLoadingFormulas?: Maybe<Array<Scalars['String']['output']>>;
   coef: Scalars['Float']['output'];
+  contractor?: Maybe<ContractorOutput>;
+  contractorId?: Maybe<Scalars['Int']['output']>;
   currencyId: Scalars['String']['output'];
   dateCreate?: Maybe<Scalars['String']['output']>;
   deliveryDays?: Maybe<Scalars['Int']['output']>;
@@ -1445,6 +1490,7 @@ export type PriceListUpdateInput = {
   autoLoadingEnabled?: InputMaybe<Scalars['Boolean']['input']>;
   autoLoadingFormulas?: InputMaybe<Array<Scalars['String']['input']>>;
   coef?: InputMaybe<Scalars['Float']['input']>;
+  contractorId?: InputMaybe<Scalars['Int']['input']>;
   currencyId?: InputMaybe<Scalars['String']['input']>;
   deliveryDays?: InputMaybe<Scalars['Int']['input']>;
   deliveryProb?: InputMaybe<Scalars['Int']['input']>;
@@ -1495,6 +1541,7 @@ export type PricelistCreateInput = {
   autoLoadingEnabled?: InputMaybe<Scalars['Boolean']['input']>;
   autoLoadingFormulas?: InputMaybe<Array<Scalars['String']['input']>>;
   coef: Scalars['Float']['input'];
+  contractorId?: InputMaybe<Scalars['Int']['input']>;
   currencyId: Scalars['String']['input'];
   deliveryDays: Scalars['Int']['input'];
   deliveryProb?: InputMaybe<Scalars['Int']['input']>;
@@ -1658,6 +1705,8 @@ export type Query = {
   alternatives: Array<Alternative>;
   basket?: Maybe<BasketModel>;
   baskets: Array<BasketModel>;
+  brand?: Maybe<BrandOutput>;
+  brands: Array<BrandOutput>;
   callProvider?: Maybe<CallProviderOutput>;
   callProviders: Array<CallProviderOutput>;
   calls: Array<CallOutput>;
@@ -1675,6 +1724,8 @@ export type Query = {
   contractor?: Maybe<ContractorOutput>;
   department: DepartmentOutput;
   departments: Array<DepartmentOutput>;
+  discountBrands: Array<DiscountBrandOutput>;
+  discounts: Array<DiscountOutput>;
   getRefundRequestProducts: Array<RefundRequestProductModel>;
   getWarehouseOrderReport: Array<WarehouseOrderReportFlatModel>;
   hit?: Maybe<HitOutput>;
@@ -1754,6 +1805,16 @@ export type QueryBasketArgs = {
 };
 
 
+export type QueryBrandArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
+export type QueryBrandsArgs = {
+  filter?: InputMaybe<BrandFilterInput>;
+};
+
+
 export type QueryCallProviderArgs = {
   id: Scalars['Int']['input'];
 };
@@ -1820,6 +1881,11 @@ export type QueryContractorArgs = {
 
 export type QueryDepartmentArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type QueryDiscountBrandsArgs = {
+  accountId: Scalars['Int']['input'];
 };
 
 

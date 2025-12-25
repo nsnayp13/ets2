@@ -66,4 +66,7 @@ export class AccountOutput {
 
 	@Field({ nullable: true })
 	lastName?: string;
+
+	@Field(() => Int, { nullable: true })
+	discountId?: number;
 }

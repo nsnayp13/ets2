@@ -16,6 +16,7 @@ import { ContactPhoneEntity } from './entity/contact-phone.entity';
 import { SectionEntity } from './section/section.entity';
 import { BrandEntity } from './testEntity/brand.entity';
 import { Brand1cEntity } from './testEntity/brand-1c.entity';
+import { DiscountEntity } from './testEntity/discount.entity';
 import { DepartmentEntity } from './department/department.entity';
 import { ProductEntity } from './product/product.entity';
 import { Product1cEntity } from './product/product-1c.entity';
@@ -119,6 +120,7 @@ export const ALL_ENTITIES = [
 	ContactPhoneEntity,
 	SectionEntity,
 	BrandEntity,
+	DiscountEntity,
 	DepartmentEntity,
 	ProductEntity,
 	Product1cEntity,

@@ -1,13 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { AccountRepository } from './account.repository';
-import { AccountUpdateType, AccountID } from './account.interface';
+import { AccountUpdateType, AccountPatchType, AccountID } from './account.interface';
 import { AccountEntity } from './account.entity';
 import { UserEntity } from '../user/user.entity';
 import { UserRepository } from '../user/user.repository';
 import { SectionRepository } from '../section/section.repository';
 import { DepartmentEntity } from '../department/department.entity';
 import { ContractorEntity } from '../entity/contractor.entity';
+import { DiscountEntity } from '../testEntity/discount.entity';
 
 @Injectable()
 export class AccountService {
@@ -91,6 +92,38 @@ export class AccountService {
 		if (contractorDefaultId !== undefined) {
 			accountEntity.contractorDefault = contractorDefaultId
 				? this.em.getReference(ContractorEntity, contractorDefaultId)
+				: null;
+		}
+
+		await this.em.persistAndFlush(accountEntity);
+		return accountEntity;
+	}
+
+	async patch(id: AccountID, dto: AccountPatchType): Promise<AccountEntity> {
+		const accountEntity = await this.accountRepo.findOne(id);
+
+		if (!accountEntity) {
+			throw new NotFoundException(`Account with id ${id} not found`);
+		}
+
+		const { branchId, contractorDefaultId, discountId, ...simpleFields } = dto;
+
+		Object.assign(accountEntity, simpleFields);
+
+		// Обновляем связи
+		if (branchId !== undefined) {
+			accountEntity.branch = branchId
+				? this.em.getReference(DepartmentEntity, branchId)
+				: null;
+		}
+		if (contractorDefaultId !== undefined) {
+			accountEntity.contractorDefault = contractorDefaultId
+				? this.em.getReference(ContractorEntity, contractorDefaultId)
+				: null;
+		}
+		if (discountId !== undefined) {
+			accountEntity.discountType = discountId
+				? this.em.getReference(DiscountEntity, discountId)
 				: null;
 		}
 

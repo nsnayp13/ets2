@@ -4,7 +4,7 @@ import { AccountRepository, AccountService } from '@ets/service';
 import { AuthGuard } from '../../guards/auth.guard';
 import { AccountOutput } from './account.output';
 import { AccountFilterInput } from './model/account-filter.input';
-import { AccountUpdateInput } from './model/account-update.input';
+import { AccountPatchInput } from './model/account-patch.input';
 import { ClientOutput } from '../client/model/client.output';
 import { DepartmentOutput } from '../department/department.output';
 import { ContractorOutput } from '../contractor/model/contractor.output';
@@ -106,8 +106,8 @@ export class AccountResolver {
 	}
 
 	@Mutation(() => AccountOutput)
-	async updateAccount(@Args('input') input: AccountUpdateInput): Promise<AccountOutput> {
-		const entity = await this.accountService.update(input.id, input);
+	async patchAccount(@Args('input') input: AccountPatchInput): Promise<AccountOutput> {
+		const entity = await this.accountService.patch(input.id, input);
 		return this.accountOutputMapper.entityToOutput(entity);
 	}
 }

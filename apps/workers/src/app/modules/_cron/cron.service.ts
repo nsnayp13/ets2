@@ -27,7 +27,7 @@ export class CronService implements OnApplicationBootstrap {
 	@CreateRequestContext()
 	async onApplicationBootstrap() {
 		this.logger.debug('START');
-		// await this.orderHandler.processOrders({
+		// await this.loyalClientsService.processLoyalClients({
 		// 	log: async (message: any) => await this.logger.log(message),
 		// } as unknown as Job);
 		//await this.clientResponsibleMonthHistoryService.updateReports();
@@ -111,21 +111,21 @@ export class CronService implements OnApplicationBootstrap {
 		}
 	}
 
-	@Cron(CronExpression.EVERY_HOUR)
+	@Cron(CronExpression.EVERY_10_MINUTES)
 	async processOrders() {
-		// try {
-		// 	this.logger.log('Добавление задачи обработки заказов в очередь');
-		// 	await this.bitrixQueue.add(
-		// 		BITRIX_JOBS.PROCESS_ORDERS,
-		// 		{},
-		// 		{
-		// 			removeOnComplete: { count: 10 },
-		// 		},
-		// 	);
-		// 	this.logger.log('Задача обработки заказов добавлена в очередь');
-		// } catch (error) {
-		// 	this.logger.error('Ошибка при добавлении задачи обработки заказов:', error);
-		// }
+		try {
+			this.logger.log('Добавление задачи обработки заказов в очередь');
+			await this.bitrixQueue.add(
+				BITRIX_JOBS.PROCESS_ORDERS,
+				{},
+				{
+					removeOnComplete: { count: 10 },
+				},
+			);
+			this.logger.log('Задача обработки заказов добавлена в очередь');
+		} catch (error) {
+			this.logger.error('Ошибка при добавлении задачи обработки заказов:', error);
+		}
 	}
 
 	@Cron(CronExpression.EVERY_10_MINUTES)

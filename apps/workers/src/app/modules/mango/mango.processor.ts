@@ -61,7 +61,7 @@ export class MangoProcessor extends WorkerHost {
 				// dateEnd приходит в формате UTC: "2025-12-26T07:05:21.000Z"
 				const dateEndUtc = new Date(data.dateEnd);
 				// Конвертируем в московское время (UTC+3): добавляем 3 часа
-				dateEndMsk = new Date(dateEndUtc.getTime() + 3 * 60 * 60 * 1000);
+				dateEndMsk = new Date(dateEndUtc.getTime());
 				await job.log(
 					`[ДАТА] dateEnd из Mango (UTC): ${data.dateEnd} → Московское время: ${dateEndMsk.toISOString().replace('Z', '')}`,
 				);

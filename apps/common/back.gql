@@ -738,6 +738,14 @@ type ContractorTypeOutput {
   id: Int!
 }
 
+type CurrencyOutput {
+  code: String!
+  currencyCode: Float!
+  dt: DateTime!
+  name: String
+  rate: Float!
+}
+
 type CustomerModel {
   clientAccount: ClientAccountModel
   email: String
@@ -1562,6 +1570,7 @@ type Query {
   contact(id: Int!): ContactOutput
   contacts(ids: [Int!]): [ContactOutput!]!
   contractor(id: Int!): ContractorOutput
+  currencies: [CurrencyOutput!]!
   department(id: Int!): DepartmentOutput!
   departments: [DepartmentOutput!]!
   discountBrands(accountId: Int!): [DiscountBrandOutput!]!

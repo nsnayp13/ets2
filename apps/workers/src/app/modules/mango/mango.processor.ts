@@ -23,7 +23,7 @@ export class MangoProcessor extends WorkerHost {
 
 		// Обработка события от Mango
 		if (job.name === CALL_JOBS.MANGO_CALL_EVENT) {
-			return await this.processMangoCallEvent(job.data);
+			return await this.processMangoCallEvent(job.data, job);
 		}
 	}
 
@@ -35,22 +35,30 @@ export class MangoProcessor extends WorkerHost {
 	@CreateRequestContext()
 	private async processMangoCallEvent(
 		data: Record<string, string>,
+		job: Job,
 	): Promise<{ success: boolean; message: string }> {
-		console.log('processMangoCallEvent', data);
+		await job.log(`[НАЧАЛО] Обработка события Mango call event`);
+		await job.log(`[ДАННЫЕ] Получены данные: ${JSON.stringify(data, null, 2)}`);
+
 		try {
 			const phoneRaw = data.callerNumber || data.number;
 			if (!phoneRaw) {
 				const message = 'Отсутствует номер телефона в webhook от Mango';
+				await job.log(`[ОШИБКА] ${message}`);
 				this.logger.warn(message);
 				throw new Error(message);
 			}
 
 			// Форматируем номер (удаляем все кроме цифр)
 			const phone = phoneRaw.replace(/\D/g, '');
+			await job.log(`[ТЕЛЕФОН] Обработка события для телефона: ${phoneRaw} → ${phone}`);
 			this.logger.log(`Processing Mango event for phone: ${phone}`);
 
 			// Ищем звонок за последние 10 минут
 			const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
+			await job.log(
+				`[БД] Поиск звонка за последние 10 минут (с ${tenMinutesAgo.toISOString()})`,
+			);
 			const callEntity = await this.em.getRepository(CallEntity).findOne(
 				{
 					phoneNumber: phone,
@@ -62,31 +70,43 @@ export class MangoProcessor extends WorkerHost {
 			);
 
 			if (callEntity) {
+				await job.log(
+					`[БД] ✓ Найден звонок: id=${callEntity.id}, phone=${callEntity.phoneNumber}`,
+				);
 				this.logger.log(
 					`Found call entity: id=${callEntity.id}, phone=${callEntity.phoneNumber}`,
 				);
 
 				// Сохраняем данные Mango в поле mango
 				callEntity.mango = data as unknown as Record<string, unknown>;
+				await job.log(`[БД] Сохранение данных Mango в CallEntity.mango...`);
 				// Явно помечаем сущность для сохранения (важно для JSONB полей)
 				this.em.persist(callEntity);
 				await this.em.flush();
 
+				await job.log(
+					`[БД] ✓ Данные Mango сохранены в CallEntity ${callEntity.id}. Mango callId: ${data.callId}`,
+				);
 				this.logger.log(
 					`Successfully saved Mango data to CallEntity ${callEntity.id}. Mango callId: ${data.callId}`,
 				);
 			} else {
+				await job.log(`[БД] Звонок НЕ найден для телефона ${phone} за последние 10 минут`);
 				this.logger.log(`Call not found for phone ${phone} in last 10 minutes`);
 			}
 
 			// Ищем Account по телефону и сохраняем mango
-			await this.processMangoForAccount(phone, data);
+			await job.log(`[ACCOUNT] Поиск Account по телефону ${phone}...`);
+			await this.processMangoForAccount(phone, data, job);
 
-			return {
+			const result = {
 				success: true,
 				message: `Данные Mango обработаны для телефона ${phone}`,
 			};
+			await job.log(`[ЗАВЕРШЕНО] ✓ ${result.message}`);
+			return result;
 		} catch (error) {
+			await job.log(`[ОШИБКА] ${error.message}`);
 			this.logger.error('Error processing Mango call event:', error);
 			throw error; // Бросаем ошибку чтобы BullMQ повторил попытку
 		}
@@ -99,25 +119,37 @@ export class MangoProcessor extends WorkerHost {
 	private async processMangoForAccount(
 		phone: string,
 		data: Record<string, string>,
+		job: Job,
 	): Promise<void> {
 		const accountEntity = await this.em.getRepository(AccountEntity).findOne({ phone });
 
 		if (!accountEntity) {
+			await job.log(`[ACCOUNT] Account НЕ найден для телефона ${phone}`);
 			this.logger.log(`Account not found for phone ${phone}`);
 			return;
 		}
 
+		await job.log(
+			`[ACCOUNT] ✓ Найден Account: id=${accountEntity.id}, phone=${accountEntity.phone}`,
+		);
 		this.logger.log(`Found account: id=${accountEntity.id}, phone=${accountEntity.phone}`);
 
 		// Сохраняем данные Mango в поле mango
 		accountEntity.mango = data as unknown as Record<string, unknown>;
+		await job.log(`[ACCOUNT] Сохранение данных Mango в AccountEntity.mango...`);
 		await this.em.persistAndFlush(accountEntity);
 
+		await job.log(
+			`[ACCOUNT] ✓ Данные Mango сохранены в AccountEntity ${accountEntity.id}. Mango callId: ${data.callId}`,
+		);
 		this.logger.log(
 			`Successfully saved Mango data to AccountEntity ${accountEntity.id}. Mango callId: ${data.callId}`,
 		);
 
 		// Отправляем задачу на создание сделки в Битрикс с задержкой 10 минут
+		await job.log(
+			`[BITRIX] Отправка задачи на создание сделки в Битрикс (задержка 10 минут)...`,
+		);
 		await this.bitrixQueue.add(
 			BITRIX_JOBS.CREATE_DEAL_FROM_MANGO_ACCOUNT,
 			{ accountId: accountEntity.id },
@@ -130,6 +162,9 @@ export class MangoProcessor extends WorkerHost {
 			},
 		);
 
+		await job.log(
+			`[BITRIX] ✓ Задача на создание сделки отправлена для Account ${accountEntity.id} (задержка 10 минут)`,
+		);
 		this.logger.log(
 			`Scheduled Bitrix deal creation for account ${accountEntity.id} with 10 min delay`,
 		);

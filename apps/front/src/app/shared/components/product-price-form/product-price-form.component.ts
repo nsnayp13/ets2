@@ -26,7 +26,9 @@ import { DividerModule } from 'primeng/divider';
 import { SplitterModule } from 'primeng/splitter';
 import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { TabsModule } from 'primeng/tabs';
+import { AccordionModule } from 'primeng/accordion';
 import { PriceListUploadTableComponent } from '../price-list-upload-table/price-list-upload-table.component';
+import { convertGuidFormat } from '@ets/shared';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -41,6 +43,7 @@ type Any = any;
 		SplitterModule,
 		ScrollPanelModule,
 		TabsModule,
+		AccordionModule,
 		PriceListUploadTableComponent,
 	],
 	styles: [
@@ -54,6 +57,8 @@ type Any = any;
 	],
 	template: `
 		<div *ngIf="isFormReady; else loadingTemplate" class="wh-full">
+			<!-- Блок 1С над формой -->
+
 			<p-splitter
 				[panelSizes]="[50, 50]"
 				[style]="{ height: '100%', border: 0, width: '100%' }"
@@ -64,8 +69,50 @@ type Any = any;
 						styleClass="custom-scrollpanel"
 						[style]="{ width: '100%', height: '100%' }"
 					>
+						<div
+							*ngIf="
+								(formBase &&
+									formBase.form &&
+									(formBase.form.get('price_code1c')?.value ||
+										formBase.form.get('onecId')?.value)) ||
+								(formData && (formData.price_code1c || formData.onecId))
+							"
+							class="mb-4 px-4"
+						>
+							<div
+								class="flex align-items-center justify-content-between gap-3 bg-gray-100 p-2 rounded-md"
+							>
+								<div class="flex align-items-center gap-1 flex-col">
+									<div>
+										Альфа-Авто: {{ formData?.price_code1c ?? 'Не указан' }}
+									</div>
+									<div>
+										КА:
+										<a
+											*ngIf="formData?.onecId"
+											[href]="
+												'http://10.0.20.167/ka_test_perehod_www/#e1cib/data/Справочник.ВидыЦен?ref=' +
+												(convertGuidFormat(
+													(formBase &&
+														formBase.form?.get('onecId')?.value) ||
+														formData?.onecId
+												) ||
+													(formBase &&
+														formBase.form?.get('onecId')?.value) ||
+													formData?.onecId)
+											"
+											target="_blank"
+											class="text-info underline"
+										>
+											открыть в КА
+										</a>
+									</div>
+								</div>
+							</div>
+						</div>
+
 						<ets-form-base
-							[autoRenderFields]="true"
+							[autoRenderFields]="autoRenderFields"
 							class="wh-full flex-col px-4 pb-4"
 							[config]="formConfig"
 							[isEditMode]="isEditMode"
@@ -76,148 +123,164 @@ type Any = any;
 							(formReset)="onFormReset()"
 							(templateInit)="onTemplateInit($event)"
 						>
-							<div *ngIf="formBase?.form?.get('onecId')?.value">
-								{{ formBase.form.get('onecId')?.value }}
-							</div>
+							<div *ngIf="!autoRenderFields" class="flex-col mb-4">
+								<p-accordion value="0">
+									<p-accordion-panel value="0">
+										<p-accordion-header>
+											<span class="font-bold">Основные настройки</span>
+										</p-accordion-header>
+										<p-accordion-content>
+											<div class="flex flex-row gap-2">
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'name' }
+													"
+												></ng-container>
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'status' }
+													"
+												></ng-container>
+											</div>
+											<div class="flex flex-row gap-2">
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'department_id' }
+													"
+												></ng-container>
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'type_id' }
+													"
+												></ng-container>
+											</div>
+											<ng-container
+												*ngTemplateOutlet="
+													template;
+													context: { $implicit: 'contractor_id' }
+												"
+											></ng-container>
+											<div class="flex flex-row gap-2">
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'delivery_days' }
+													"
+												></ng-container>
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'update_days' }
+													"
+												></ng-container>
+											</div>
+											<div class="flex flex-row gap-2">
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'currency_id' }
+													"
+												></ng-container>
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'currency_value' }
+													"
+												></ng-container>
+											</div>
+											<div class="form-row">
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'type_id' }
+													"
+												></ng-container>
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'coef' }
+													"
+												></ng-container>
+											</div>
+											<div class="form-row">
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'min_sum' }
+													"
+												></ng-container>
+											</div>
+										</p-accordion-content>
+									</p-accordion-panel>
 
-							<div *ngIf="!template" class="wh-full flex-col">
-								<!--								<p-divider align="left">-->
-								<!--									<b>Основные настройки</b>-->
-								<!--								</p-divider>-->
-								<div class="flex flex-row gap-2">
-									<ng-container
-										*ngTemplateOutlet="template; context: { $implicit: 'name' }"
-									></ng-container>
-									<ng-container
-										*ngTemplateOutlet="
-											template;
-											context: { $implicit: 'status' }
-										"
-									></ng-container>
-								</div>
+									<p-accordion-panel value="2">
+										<p-accordion-header>
+											<span class="font-bold">Автозагрузка</span>
+										</p-accordion-header>
+										<p-accordion-content>
+											<div class="form-row">
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: {
+															$implicit: 'auto_loading_enabled',
+														}
+													"
+												></ng-container>
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'auto_loading_email' }
+													"
+												></ng-container>
+											</div>
+											<div class="form-row">
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: {
+															$implicit: 'auto_loading_formulas',
+														}
+													"
+												></ng-container>
+											</div>
+										</p-accordion-content>
+									</p-accordion-panel>
 
-								<ng-container
-									*ngTemplateOutlet="
-										template;
-										context: { $implicit: 'partner_id' }
-									"
-								></ng-container>
-								<ng-container
-									*ngTemplateOutlet="
-										template;
-										context: { $implicit: 'contractor_id' }
-									"
-								></ng-container>
-								<ng-container
-									*ngTemplateOutlet="
-										template;
-										context: { $implicit: 'price_code1c' }
-									"
-								></ng-container>
-
-								<div class="form-row">
-									<ng-container
-										*ngTemplateOutlet="
-											template;
-											context: { $implicit: 'update_days' }
-										"
-									></ng-container>
-									<ng-container
-										*ngTemplateOutlet="
-											template;
-											context: { $implicit: 'delivery_days' }
-										"
-									></ng-container>
-								</div>
-
-								<div class="form-row">
-									<ng-container
-										*ngTemplateOutlet="
-											template;
-											context: { $implicit: 'multiplicity_sale_template_id' }
-										"
-									></ng-container>
-									<ng-container
-										*ngTemplateOutlet="
-											template;
-											context: { $implicit: 'currency_value' }
-										"
-									></ng-container>
-								</div>
-								<p-divider align="left">
-									<b>Ценообразование</b>
-								</p-divider>
-
-								<div class="form-row">
-									<ng-container
-										*ngTemplateOutlet="
-											template;
-											context: { $implicit: 'currency_id' }
-										"
-									></ng-container>
-									<ng-container
-										*ngTemplateOutlet="template; context: { $implicit: 'type' }"
-									></ng-container>
-								</div>
-								<div class="form-row">
-									<ng-container
-										*ngTemplateOutlet="template; context: { $implicit: 'coef' }"
-									></ng-container>
-									<ng-container
-										*ngTemplateOutlet="
-											template;
-											context: { $implicit: 'trusted' }
-										"
-									></ng-container>
-								</div>
-								<div class="form-row">
-									<ng-container
-										*ngTemplateOutlet="
-											template;
-											context: { $implicit: 'delivery_prob' }
-										"
-									></ng-container>
-									<ng-container
-										*ngTemplateOutlet="
-											template;
-											context: { $implicit: 'delivery_prob_id' }
-										"
-									></ng-container>
-								</div>
-								<div class="form-row">
-									<ng-container
-										*ngTemplateOutlet="
-											template;
-											context: { $implicit: 'min_sum' }
-										"
-									></ng-container>
-								</div>
-
-								<p-divider align="left">
-									<b>Автозагрузка</b>
-								</p-divider>
-								<div class="form-row">
-									<ng-container
-										*ngTemplateOutlet="
-											template;
-											context: { $implicit: 'auto_loading_enabled' }
-										"
-									></ng-container>
-									<ng-container
-										*ngTemplateOutlet="
-											template;
-											context: { $implicit: 'auto_loading_email' }
-										"
-									></ng-container>
-								</div>
-								<div class="form-row">
-									<ng-container
-										*ngTemplateOutlet="
-											template;
-											context: { $implicit: 'auto_loading_formulas' }
-										"
-									></ng-container>
-								</div>
+									<p-accordion-panel value="1">
+										<p-accordion-header>
+											<span class="font-bold">Прочие настройки</span>
+										</p-accordion-header>
+										<p-accordion-content>
+											<div class="form-row">
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'trusted' }
+													"
+												></ng-container>
+											</div>
+											<div class="form-row">
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'delivery_prob' }
+													"
+												></ng-container>
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'delivery_prob_id' }
+													"
+												></ng-container>
+											</div>
+										</p-accordion-content>
+									</p-accordion-panel>
+								</p-accordion>
 							</div>
 						</ets-form-base>
 					</p-scrollpanel>
@@ -341,6 +404,7 @@ export class ProductPriceFormComponent implements OnInit {
 	public isLoading = false;
 	public formData: ProductPriceFormData | null = null;
 	public isFormReady = false; // Добавляем флаг готовности формы
+	public autoRenderFields = false; // Флаг для отслеживания autoRenderFields
 
 	// Конфигурация формы - теперь это геттер
 	public get formConfig(): FormBaseConfig<ProductPriceFormData> {
@@ -375,6 +439,14 @@ export class ProductPriceFormComponent implements OnInit {
 
 	get apolloClient(): ApolloClient {
 		return this.hasuraApollo;
+	}
+
+	/**
+	 * Универсальная функция преобразования GUID ↔ refKey
+	 * Автоматически определяет формат и преобразует
+	 */
+	convertGuidFormat(value: string | null | undefined): string | null {
+		return convertGuidFormat(value);
 	}
 
 	ngOnInit(): void {

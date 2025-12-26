@@ -8,7 +8,7 @@ import {
 	createDepartmentConstraintField,
 } from '../../../../shared/components/form-base/form-hasura.helper';
 import { HASURA_APOLLO_CLIENT } from '../../../../app.config';
-import { AccountOutput, AccountUpdateInput } from '@common/back-gql/graphql';
+import { AccountOutput, AccountPatchInput } from '@common/back-gql/graphql';
 import { ApolloClient } from '@apollo/client';
 import { Apollo } from 'apollo-angular';
 import { GqlFormConfig } from '../../../../shared/components/base-gql-form/base-gql-form.config';
@@ -128,7 +128,7 @@ const AccountFormFullConfig: GqlFormConfig<
 	AccountFormData,
 	AccountOutput,
 	never, // Create не поддерживается
-	AccountUpdateInput
+	AccountPatchInput
 > = {
 	formConfig: AccountFormFieldsConfig,
 	gql: {
@@ -160,7 +160,7 @@ const AccountFormFullConfig: GqlFormConfig<
 						: String(backend.dateCreate)
 				: null,
 		}),
-		formToUpdateInput: (form: AccountFormData): AccountUpdateInput => {
+		formToUpdateInput: (form: AccountFormData): AccountPatchInput => {
 			if (!form.id) {
 				throw new Error('ID аккаунта обязателен для обновления');
 			}
@@ -222,7 +222,7 @@ export class AccountFormComponent extends BaseGqlFormComponent<
 	AccountFormData,
 	AccountOutput,
 	never,
-	AccountUpdateInput
+	AccountPatchInput
 > {
 	private readonly hasuraApollo = inject(HASURA_APOLLO_CLIENT);
 	private readonly backendApollo = inject(Apollo);

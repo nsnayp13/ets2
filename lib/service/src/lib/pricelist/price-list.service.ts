@@ -160,7 +160,7 @@ export class PriceListService {
 		// Получаем существующий прайс-лист
 		const priceList = await this.priceListRepository.findOne(
 			{ id: dto.id },
-			{ populate: ['department', 'type', 'multiplicitySaleTemplate'] },
+			{ populate: ['department', 'type', 'multiplicitySaleTemplate', 'contractor'] },
 		);
 		if (!priceList) {
 			throw new Error(`Прайс-лист с id ${dto.id} не найден`);
@@ -263,7 +263,7 @@ export class PriceListService {
 		// Обновляем в 1С, если есть onecId и мы в production окружении (но это не должно влиять на БД)
 		if (priceList.onecId && this.coreConfig.env === Environments.PRODUCTION) {
 			try {
-				await this.em.populate(priceList, ['department.warehouse']);
+				await this.em.populate(priceList, ['department.warehouse', 'contractor']);
 				const warehouse = priceList.department.warehouse;
 				await this.pricelistOdataService.patchPriceList1c(priceList, warehouse);
 			} catch (error) {

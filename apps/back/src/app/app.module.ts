@@ -16,6 +16,8 @@ import { join } from 'path';
 import { RealizationResolver } from './api/realization/realization.resolver';
 import { RealizationSummaryByClientDataLoader } from './api/realization/loaders/realization-summary-by-client.loader';
 import { DepartmentResolver } from './api/department/department.resolver';
+import { CurrencyResolver } from './api/currency/currency.resolver';
+import { CurrencyOutputMapper } from './api/currency/mappers/currency-output.mapper';
 import { SectionResolver } from './api/section/section.resolver';
 import { UserResolver } from './api/users/user.resolver';
 import { ProductCalculatedResolver } from './api/product-calculated/product-calculated.resolver';
@@ -266,6 +268,8 @@ import {
 		RequestContextService,
 		ClientResponsibleSubscriber,
 		DepartmentResolver,
+		CurrencyResolver,
+		CurrencyOutputMapper,
 		SectionResolver,
 		UserResolver,
 		SessionResolver,

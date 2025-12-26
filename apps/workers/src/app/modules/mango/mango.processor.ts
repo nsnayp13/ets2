@@ -29,7 +29,8 @@ export class MangoProcessor extends WorkerHost {
 
 	/**
 	 * Обрабатывает событие звонка от Mango
-	 * Ищет звонок в БД за последние 10 минут и сохраняет данные webhook в CallEntity.mango
+	 * Ищет звонок в БД в диапазоне ±10 минут от dateEnd из события Mango (конвертируется из UTC в московское время)
+	 * и сохраняет данные webhook в CallEntity.mango
 	 * Также ищет Account по телефону и сохраняет mango + отправляет сделку в Битрикс
 	 */
 	@CreateRequestContext()
@@ -54,15 +55,39 @@ export class MangoProcessor extends WorkerHost {
 			await job.log(`[ТЕЛЕФОН] Обработка события для телефона: ${phoneRaw} → ${phone}`);
 			this.logger.log(`Processing Mango event for phone: ${phone}`);
 
-			// Ищем звонок за последние 10 минут
-			const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
+			// Получаем dateEnd из события Mango и конвертируем из UTC в московское время
+			let dateEndMsk: Date | null = null;
+			if (data.dateEnd) {
+				// dateEnd приходит в формате UTC: "2025-12-26T07:05:21.000Z"
+				const dateEndUtc = new Date(data.dateEnd);
+				// Конвертируем в московское время (UTC+3): добавляем 3 часа
+				dateEndMsk = new Date(dateEndUtc.getTime() + 3 * 60 * 60 * 1000);
+				await job.log(
+					`[ДАТА] dateEnd из Mango (UTC): ${data.dateEnd} → Московское время: ${dateEndMsk.toISOString().replace('Z', '')}`,
+				);
+			} else {
+				await job.log(
+					`[ПРЕДУПРЕЖДЕНИЕ] dateEnd отсутствует в данных, используем текущее время минус 10 минут`,
+				);
+				this.logger.warn('dateEnd отсутствует в данных Mango, используем fallback логику');
+			}
+
+			// Определяем диапазон поиска: ±10 минут от dateEnd (или от текущего времени, если dateEnd нет)
+			const searchDate = dateEndMsk || new Date();
+			const tenMinutesBefore = new Date(searchDate.getTime() - 10 * 60 * 1000);
+			const tenMinutesAfter = new Date(searchDate.getTime() + 10 * 60 * 1000);
+
 			await job.log(
-				`[БД] Поиск звонка за последние 10 минут (с ${tenMinutesAgo.toISOString()})`,
+				`[БД] Поиск звонка в диапазоне от ${tenMinutesBefore.toISOString().replace('Z', '')} до ${tenMinutesAfter.toISOString().replace('Z', '')} (±10 минут от dateEnd)`,
 			);
+
 			const callEntity = await this.em.getRepository(CallEntity).findOne(
 				{
 					phoneNumber: phone,
-					dateCreate: { $gte: tenMinutesAgo },
+					dateCreate: {
+						$gte: tenMinutesBefore,
+						$lte: tenMinutesAfter,
+					},
 				},
 				{
 					orderBy: { dateCreate: 'DESC' },

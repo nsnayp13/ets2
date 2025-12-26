@@ -10,6 +10,7 @@ export class PriceListOutputMapper {
 			dateCreate: entity.dateCreate?.toISOString(),
 			status: entity.status,
 			currencyId: entity.currencyId,
+			currencyValue: entity.currencyValue ? Number(entity.currencyValue) : undefined,
 			deliveryDays: entity.deliveryDays,
 			coef: entity.coef,
 			name: entity.name,

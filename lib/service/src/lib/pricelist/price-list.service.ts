@@ -74,6 +74,7 @@ export class PriceListService {
 			multiplicitySaleTemplate,
 			status: dto.status,
 			currencyId: dto.currencyId,
+			currencyValue: dto.currencyValue,
 			priceCode1c: dto.priceCode1c,
 			trusted: dto.trusted,
 			deliveryProb: dto.deliveryProb,
@@ -184,6 +185,9 @@ export class PriceListService {
 		}
 		if (dto.currencyId !== undefined) {
 			priceList.currencyId = dto.currencyId;
+		}
+		if (dto.currencyValue !== undefined) {
+			priceList.currencyValue = dto.currencyValue;
 		}
 		if (dto.priceCode1c !== undefined) {
 			priceList.priceCode1c = dto.priceCode1c;

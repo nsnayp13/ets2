@@ -13,8 +13,6 @@ import {
 	setHasuraApolloClient,
 	setBackendApolloClient,
 	createDepartmentConstraintField,
-	createHasuraConstraintField,
-	PRICE_TYPES_CONFIG,
 } from '../form-base/form-hasura.helper';
 import { CustomValidators } from '../form-base/validators/custom-validators';
 import { ApolloClient, gql } from '@apollo/client';
@@ -25,6 +23,10 @@ import {
 	GET_CURRENCIES_CONSTRAINT_QUERY,
 	CurrenciesConstraintResponse,
 } from '../../graphql/currencies/currencies-constraint.query';
+import {
+	GET_PRICE_TYPES_CONSTRAINT_QUERY,
+	PriceTypesConstraintResponse,
+} from '../../graphql/price-types/price-types-constraint.query';
 
 // Глобальный Apollo Client для поиска контрагентов (основной Apollo Client для бэкенда)
 let backApollo: Apollo | null = null;
@@ -243,6 +245,82 @@ async function getCurrencyByCode(
 	];
 }
 
+// Кэш для типов цен (чтобы не загружать каждый раз)
+let priceTypesCache: Array<{ id: number; name?: string }> | null = null;
+
+// Функция загрузки всех типов цен
+async function loadPriceTypes(): Promise<{ value: number; label: string }[]> {
+	if (!backApollo) {
+		return [];
+	}
+
+	// Используем кэш если есть
+	if (priceTypesCache) {
+		return priceTypesCache.map(priceType => ({
+			value: priceType.id,
+			label: priceType.name || `ID: ${priceType.id}`,
+		}));
+	}
+
+	try {
+		const result = await backApollo
+			.query<PriceTypesConstraintResponse>({
+				query: GET_PRICE_TYPES_CONSTRAINT_QUERY,
+				fetchPolicy: 'cache-first',
+			})
+			.toPromise();
+
+		if (!result?.data?.priceTypes) {
+			return [];
+		}
+
+		// Сохраняем в кэш
+		priceTypesCache = result.data.priceTypes.map(priceType => ({
+			id: priceType.id,
+			name: priceType.name,
+		}));
+
+		return result.data.priceTypes.map(priceType => ({
+			value: priceType.id,
+			label: priceType.name || `ID: ${priceType.id}`,
+		}));
+	} catch {
+		return [];
+	}
+}
+
+// Функция получения типа цены по ID
+async function getPriceTypeById(
+	id: number | string,
+): Promise<Array<{ value: number; label: string }>> {
+	if (!backApollo) {
+		return [];
+	}
+
+	const numericId = typeof id === 'string' ? parseInt(id, 10) : id;
+	if (!numericId) {
+		return [];
+	}
+
+	// Загружаем все типы цен если кэш пуст
+	if (!priceTypesCache) {
+		await loadPriceTypes();
+	}
+
+	// Ищем тип цены по ID
+	const priceType = priceTypesCache?.find(pt => pt.id === numericId);
+	if (!priceType) {
+		return [];
+	}
+
+	return [
+		{
+			value: priceType.id,
+			label: priceType.name || `ID: ${priceType.id}`,
+		},
+	];
+}
+
 // Основная конфигурация с массивами
 export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = createFormConfig({
 	id: createNumberField('ID', {
@@ -350,9 +428,11 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		// ✅ Callback при изменении валюты - управление несколькими полями
 		onValueChange: ({
 			value,
+			previousValue: _previousValue,
 			controller,
 		}: {
 			value: unknown;
+			previousValue: unknown;
 			controller: FieldController<ProductPriceFormData>;
 		}) => {
 			// Изменилась валюта
@@ -361,23 +441,15 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 			// Если валюта не выбрана - блокируем поле
 			if (!value) {
 				ctrl.disable('currency_value');
-				ctrl.setValue('currency_value', null);
-				ctrl.setPlaceholder('currency_value', 'Сначала выберите валюту');
 				ctrl.setMinMax('min_sum', 0);
-				ctrl.setPlaceholder('min_sum', 'Сначала выберите валюту');
 				return;
 			}
 
 			const currencyCode = String(value);
 
-			// Если выбран EUC - обнуляем и разблокируем поле
+			// Если выбран EUC
 			if (currencyCode === 'EUC') {
 				ctrl.enable('currency_value');
-				ctrl.setValue('currency_value', null);
-				ctrl.setRequired('currency_value', true);
-				ctrl.setPlaceholder('currency_value', 'Введите текущий курс EUC');
-				ctrl.setMinMax('min_sum', 0);
-				ctrl.setPlaceholder('min_sum', 'Введите минимальную сумму');
 				return;
 			}
 
@@ -389,24 +461,6 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 				if (currency) {
 					ctrl.disable('currency_value');
 					ctrl.setValue('currency_value', currency.rate);
-					ctrl.setPlaceholder(
-						'currency_value',
-						`Для ${currency.label} курс: ${currency.rate.toFixed(2)}`,
-					);
-					// Устанавливаем минимальную сумму в зависимости от валюты
-					if (currencyCode === 'RUB') {
-						ctrl.setMinMax('min_sum', 1000);
-						ctrl.setPlaceholder('min_sum', 'Минимум 1000 руб.');
-					} else if (currencyCode === 'USD') {
-						ctrl.setMinMax('min_sum', 10);
-						ctrl.setPlaceholder('min_sum', 'Минимум 10 USD');
-					} else if (currencyCode === 'EUR') {
-						ctrl.setMinMax('min_sum', 8);
-						ctrl.setPlaceholder('min_sum', 'Минимум 8 EUR');
-					} else {
-						ctrl.setMinMax('min_sum', 0);
-						ctrl.setPlaceholder('min_sum', 'Введите минимальную сумму');
-					}
 				}
 			});
 		},
@@ -421,10 +475,29 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		maxFractionDigits: 2, // Максимум 2 знака после запятой
 		useGrouping: false, // Без разделителей тысяч
 	}),
-	type_id: createHasuraConstraintField('Тип', PRICE_TYPES_CONFIG, {
+	type_id: {
+		datatype: 'constraint',
+		label: 'Тип',
 		placeholder: 'Выберите тип цены',
 		required: true,
-	}),
+		dynamicData: {
+			type: 'callback',
+			search: false, // Без поиска, предзагрузка всех данных
+			callbackConfig: {
+				type: 'callback',
+				searchCallback: async () => {
+					// Всегда возвращаем все типы цен (предзагрузка)
+					return await loadPriceTypes();
+				},
+				getByIdCallback: async (id: string | number) => {
+					return await getPriceTypeById(id);
+				},
+				minSearchLength: 0,
+				loadingText: 'Загрузка типов цен...',
+				emptyText: 'Нет данных',
+			},
+		},
+	},
 	// Добавляем недостающие поля
 	coef: createConstraintField(
 		'Наценка (коэффициент)',

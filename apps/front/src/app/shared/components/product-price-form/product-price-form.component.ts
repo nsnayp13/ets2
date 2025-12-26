@@ -196,12 +196,6 @@ type Any = any;
 												<ng-container
 													*ngTemplateOutlet="
 														template;
-														context: { $implicit: 'type_id' }
-													"
-												></ng-container>
-												<ng-container
-													*ngTemplateOutlet="
-														template;
 														context: { $implicit: 'coef' }
 													"
 												></ng-container>

@@ -1327,6 +1327,7 @@ type PriceListOutput {
   contractor: ContractorOutput
   contractorId: Int
   currencyId: String!
+  currencyValue: Float
   dateCreate: String
   deliveryDays: Int
   deliveryProb: Int
@@ -1358,6 +1359,7 @@ input PriceListUpdateInput {
   coef: Float
   contractorId: Int
   currencyId: String
+  currencyValue: Float
   deliveryDays: Int
   deliveryProb: Int
   deliveryProbId: Int
@@ -1398,6 +1400,7 @@ type PriceListUploadOutput {
 type PriceTypeOutput {
   id: Int!
   name: String
+  visible: Boolean!
 }
 
 input PricelistCreateInput {
@@ -1407,6 +1410,7 @@ input PricelistCreateInput {
   coef: Float!
   contractorId: Int
   currencyId: String!
+  currencyValue: Float
   deliveryDays: Int!
   deliveryProb: Int
   deliveryProbId: Int
@@ -1594,6 +1598,8 @@ type Query {
 
   """Get price list uploads with optional filtering"""
   priceListUploads(filter: PriceListUploadFilterInput): [PriceListUploadOutput!]!
+  priceType(id: Int!): PriceTypeOutput
+  priceTypes: [PriceTypeOutput!]!
   pricelist(id: Int!): PriceListOutput
   pricelists(filter: PriceListFilterInput): [PriceListOutput!]!
   product(id: Int!): ProductOutput

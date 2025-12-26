@@ -18,6 +18,7 @@ import { RealizationSummaryByClientDataLoader } from './api/realization/loaders/
 import { DepartmentResolver } from './api/department/department.resolver';
 import { CurrencyResolver } from './api/currency/currency.resolver';
 import { CurrencyOutputMapper } from './api/currency/mappers/currency-output.mapper';
+import { PriceTypeResolver } from './api/price-type/price-type.resolver';
 import { SectionResolver } from './api/section/section.resolver';
 import { UserResolver } from './api/users/user.resolver';
 import { ProductCalculatedResolver } from './api/product-calculated/product-calculated.resolver';
@@ -270,6 +271,7 @@ import {
 		DepartmentResolver,
 		CurrencyResolver,
 		CurrencyOutputMapper,
+		PriceTypeResolver,
 		SectionResolver,
 		UserResolver,
 		SessionResolver,

@@ -11,6 +11,7 @@ export type PriceListFields = {
 	dateCreate: string;
 	status: string;
 	currencyId: string;
+	currencyValue?: number | null;
 	deliveryDays: number;
 	coef: number;
 	name: string;

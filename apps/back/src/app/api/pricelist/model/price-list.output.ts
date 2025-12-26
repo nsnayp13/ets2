@@ -14,6 +14,9 @@ export class PriceListOutput {
 	@Field(() => String)
 	currencyId?: string;
 
+	@Field(() => Float, { nullable: true })
+	currencyValue?: number;
+
 	@Field(() => Int, { nullable: true })
 	deliveryDays?: number;
 

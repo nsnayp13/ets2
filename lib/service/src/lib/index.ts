@@ -242,6 +242,7 @@ export * from './pricelist/price-list.repository';
 export * from './pricelist/price-list.service';
 export * from './pricelist/pricelist.interface';
 export * from './testEntity/price-type.entity';
+export * from './testEntity/price-type.repository';
 export * from './testEntity/price-type.interface';
 export * from './testEntity/currency.entity';
 export * from './testEntity/currency.repository';

@@ -8,4 +8,7 @@ export class PriceTypeEntity {
 
 	@Property({ length: 255, nullable: true })
 	name: string | null;
+
+	@Property({ nullable: false, default: true })
+	visible!: boolean;
 }

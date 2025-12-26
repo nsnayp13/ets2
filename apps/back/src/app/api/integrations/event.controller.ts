@@ -90,6 +90,7 @@ export class EventController {
 			});
 
 			this.logger.log(`Mango call event sent to MANGO queue: ${query.callId || 'unknown'}`);
+			console.log('Mango call event sent to MANGO queue: ', query);
 
 			return { success: true };
 		} catch (error) {

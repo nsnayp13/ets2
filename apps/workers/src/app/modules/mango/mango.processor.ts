@@ -36,6 +36,7 @@ export class MangoProcessor extends WorkerHost {
 	private async processMangoCallEvent(
 		data: Record<string, string>,
 	): Promise<{ success: boolean; message: string }> {
+		console.log('processMangoCallEvent', data);
 		try {
 			const phoneRaw = data.callerNumber || data.number;
 			if (!phoneRaw) {
@@ -67,7 +68,9 @@ export class MangoProcessor extends WorkerHost {
 
 				// Сохраняем данные Mango в поле mango
 				callEntity.mango = data as unknown as Record<string, unknown>;
-				await this.em.persistAndFlush(callEntity);
+				// Явно помечаем сущность для сохранения (важно для JSONB полей)
+				this.em.persist(callEntity);
+				await this.em.flush();
 
 				this.logger.log(
 					`Successfully saved Mango data to CallEntity ${callEntity.id}. Mango callId: ${data.callId}`,

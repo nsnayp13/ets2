@@ -7,15 +7,16 @@ import { loadMessages, locale } from 'devextreme/localization';
 import ruMessages from 'devextreme/localization/messages/ru.json';
 import config from 'devextreme/core/config';
 
-config({
-	defaultCurrency: 'RUB',
-  });
-// Загружаем русские сообщения и устанавливаем локаль
-loadMessages(ruMessages);
-locale('ru');
+
 
 createApplication()
 	.then(app => {
+		config({
+			defaultCurrency: 'RUB',
+		  });
+		// Загружаем русские сообщения и устанавливаем локаль
+		loadMessages(ruMessages);
+		locale('ru');
 		const DevExtreme = createCustomElement(DevExtremeComponent, { injector: app.injector });
 		customElements!.define('dev-extreme', DevExtreme);
 	})

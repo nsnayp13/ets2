@@ -39,7 +39,8 @@ export class CallProcessor extends WorkerHost {
 
 	@CreateRequestContext()
 	async process(job: Job): Promise<any> {
-		this.logger.debug('=== CallProcessor: job data ===', { name: job.name, data: job.data });
+		await job.log(`[НАЧАЛО] Обработка задачи CallProcessor: ${job.name}`);
+		await job.log(`[ДАННЫЕ] Job data: ${JSON.stringify(job.data, null, 2)}`);
 
 		const jobData = job.data;
 		const eventDto = jobData.eventDto;
@@ -48,40 +49,47 @@ export class CallProcessor extends WorkerHost {
 		if (jobData.type === 'mango-event') {
 			//return this.mangoEventProcess(job);
 		} else if (jobData.type === 'megafon') {
-			this.logger.debug('=== CallProcessor: calling processMegafonCall ===');
+			await job.log(`[MEGAFON] Начало обработки звонка Megafon`);
 			const result = await this.callService.processMegafonCall(payload);
-			this.logger.debug('=== CallProcessor: processMegafonCall completed ===');
+			await job.log(
+				`[MEGAFON] ✓ Звонок обработан: id=${result.id}, phone=${result.phoneNumber}`,
+			);
 			// Проверяем условия для создания сделки
-			await this.checkAndCreateDealForUnknownPhone(result);
+			await this.checkAndCreateDealForUnknownPhone(result, job);
 
 			// Перезагружаем call из БД, чтобы получить обновленный winterraTaskId
 			const call = await this.em.getRepository(CallEntity).findOne({ id: result.id });
-			await this.scheduleTranscriptFetch(call);
+			await this.scheduleTranscriptFetch(call, job);
+			await job.log(`[ЗАВЕРШЕНО] ✓ Обработка звонка Megafon завершена`);
 			return result;
 		} else if (jobData.type === 'asterisk') {
-			this.logger.debug('=== CallProcessor: calling processAsteriskCall ===');
+			await job.log(`[ASTERISK] Начало обработки звонка Asterisk`);
 			const result = await this.callService.processAsteriskCall(payload);
-			this.logger.debug('=== CallProcessor: processAsteriskCall completed ===');
+			await job.log(
+				`[ASTERISK] ✓ Звонок обработан: id=${result.id}, phone=${result.phoneNumber}, ext=${result.ext}`,
+			);
 
 			// Если звонок на ext 755 (заказ обратного звонка), отправляем в Bitrix
 			if (result && Number(result.ext) === 755 && result.phoneNumber) {
 				// Проверяем, что номер не внутренний (меньше 11 цифр)
 				if (isInternalPhoneNumber(result.phoneNumber)) {
-					this.logger.log(
-						`Call to ext 755 with internal phone number (${result.phoneNumber}), skipping Bitrix`,
+					await job.log(
+						`[CALLBACK] Пропуск: номер ${result.phoneNumber} внутренний, пропускаем Bitrix`,
 					);
 				} else if (!result.user) {
-					this.logger.log(`Call to ext 755 has no user assigned, skipping Bitrix`);
+					await job.log(
+						`[CALLBACK] Пропуск: у звонка нет пользователя, пропускаем Bitrix`,
+					);
 				} else {
 					// Проверяем роль менеджер
 					const hasManagerRole = await this.checkUserHasManagerRole(result.user.id);
 					if (!hasManagerRole) {
-						this.logger.log(
-							`User ${result.user.id} does not have manager role, skipping Bitrix for ext 755 call`,
+						await job.log(
+							`[CALLBACK] Пропуск: пользователь ${result.user.id} не имеет роль менеджер`,
 						);
 					} else {
-						this.logger.log(
-							`Call to ext 755 detected, sending to Bitrix: ${result.phoneNumber}`,
+						await job.log(
+							`[CALLBACK] ✓ Обнаружен звонок на ext 755, отправка в Bitrix: ${result.phoneNumber}`,
 						);
 						await this.bitrixQueue.add(
 							BITRIX_JOBS.CREATE_DEAL_FROM_CALLBACK_REQUEST,
@@ -101,16 +109,18 @@ export class CallProcessor extends WorkerHost {
 								backoff: { type: 'exponential', delay: 5000 },
 							},
 						);
+						await job.log(`[CALLBACK] ✓ Задача отправлена в очередь Bitrix`);
 					}
 				}
 			}
 
 			// Проверяем условия для создания сделки
-			await this.checkAndCreateDealForUnknownPhone(result);
+			await this.checkAndCreateDealForUnknownPhone(result, job);
 
 			// Перезагружаем call из БД, чтобы получить обновленный winterraTaskId
 			const call = await this.em.getRepository(CallEntity).findOne({ id: result.id });
-			await this.scheduleTranscriptFetch(call);
+			await this.scheduleTranscriptFetch(call, job);
+			await job.log(`[ЗАВЕРШЕНО] ✓ Обработка звонка Asterisk завершена`);
 			return result;
 		}
 	}
@@ -157,38 +167,40 @@ export class CallProcessor extends WorkerHost {
 	/**
 	 * Проверяет условия и создает сделку для неизвестного номера
 	 */
-	private async checkAndCreateDealForUnknownPhone(result: CallEntity): Promise<void> {
+	private async checkAndCreateDealForUnknownPhone(result: CallEntity, job: Job): Promise<void> {
 		if (!result || !result.phoneNumber) {
 			return;
 		}
 
+		await job.log(
+			`[DEAL_CHECK] Проверка условий для создания сделки: phone=${result.phoneNumber}`,
+		);
+
 		// Проверка 0: У пользователя звонка должна быть роль "менеджер"
 		if (!result.user) {
-			this.logger.log(`Call ${result.id} has no user assigned, skipping deal creation`);
+			await job.log(`[DEAL_CHECK] Пропуск: у звонка ${result.id} нет пользователя`);
 			return;
 		}
 
 		const hasManagerRole = await this.checkUserHasManagerRole(result.user.id);
 		if (!hasManagerRole) {
-			this.logger.log(
-				`User ${result.user.id} does not have manager role, skipping deal creation for call ${result.id}`,
+			await job.log(
+				`[DEAL_CHECK] Пропуск: пользователь ${result.user.id} не имеет роль менеджер`,
 			);
 			return;
 		}
 
 		// Проверка 1: Номер НЕ является внутренним (меньше 11 цифр)
 		if (isInternalPhoneNumber(result.phoneNumber)) {
-			this.logger.log(
-				`Phone ${result.phoneNumber} is internal (less than 11 digits), skipping deal creation`,
+			await job.log(
+				`[DEAL_CHECK] Пропуск: номер ${result.phoneNumber} внутренний (меньше 11 цифр)`,
 			);
 			return;
 		}
 
 		// Проверка 2: Номер НЕ является одним из наших
 		if (isExcludedPhoneNumber(result.phoneNumber)) {
-			this.logger.log(
-				`Phone ${result.phoneNumber} is in excluded list, skipping deal creation`,
-			);
+			await job.log(`[DEAL_CHECK] Пропуск: номер ${result.phoneNumber} в списке исключений`);
 			return;
 		}
 
@@ -198,8 +210,8 @@ export class CallProcessor extends WorkerHost {
 		});
 
 		if (contactPhone) {
-			this.logger.log(
-				`Phone ${result.phoneNumber} is linked to ContactPerson, skipping deal creation`,
+			await job.log(
+				`[DEAL_CHECK] Пропуск: номер ${result.phoneNumber} связан с ContactPerson`,
 			);
 			return;
 		}
@@ -210,9 +222,7 @@ export class CallProcessor extends WorkerHost {
 		});
 
 		if (account) {
-			this.logger.log(
-				`Phone ${result.phoneNumber} is linked to Account, skipping deal creation`,
-			);
+			await job.log(`[DEAL_CHECK] Пропуск: номер ${result.phoneNumber} связан с Account`);
 			return;
 		}
 
@@ -222,15 +232,15 @@ export class CallProcessor extends WorkerHost {
 		});
 
 		if (user) {
-			this.logger.log(
-				`Phone ${result.phoneNumber} is linked to User.phoneWork, skipping deal creation`,
+			await job.log(
+				`[DEAL_CHECK] Пропуск: номер ${result.phoneNumber} связан с User.phoneWork`,
 			);
 			return;
 		}
 
 		// Все условия совпали - отправляем в Bitrix
-		this.logger.log(
-			`Call ${result.id} matches conditions, sending to Bitrix for deal creation`,
+		await job.log(
+			`[DEAL_CHECK] ✓ Все условия выполнены, отправка в Bitrix для создания сделки (задержка 10 минут)`,
 		);
 
 		await this.bitrixQueue.add(
@@ -244,17 +254,22 @@ export class CallProcessor extends WorkerHost {
 				delay: 10 * 60 * 1000, // 10 минут задержки
 			},
 		);
+
+		await job.log(`[DEAL_CHECK] ✓ Задача отправлена в очередь Bitrix`);
 	}
 
 	/**
 	 * Ставит задачу на получение транскрибации через 30 минут, если у звонка есть winterraTaskId
 	 */
-	private async scheduleTranscriptFetch(call: CallEntity | null): Promise<void> {
+	private async scheduleTranscriptFetch(call: CallEntity | null, job: Job): Promise<void> {
 		if (!call || !call.winterraTaskId) {
 			return;
 		}
 
 		try {
+			await job.log(
+				`[WINTERRA] Постановка задачи на получение транскрибации (задержка 30 минут): callId=${call.id}, taskId=${call.winterraTaskId}`,
+			);
 			await this.winterraQueue.add(
 				WINTERRA_JOBS.FETCH_WINTERRA_TRANSCRIPT,
 				{
@@ -269,10 +284,13 @@ export class CallProcessor extends WorkerHost {
 					backoff: { type: 'fixed', delay: 30 * 60 * 1000 }, // Каждые 30 минут
 				},
 			);
-			this.logger.log(
-				`Задача на получение транскрибации поставлена в очередь WINTERRA для звонка ${call.id}, taskId: ${call.winterraTaskId}`,
+			await job.log(
+				`[WINTERRA] ✓ Задача на получение транскрибации поставлена в очередь WINTERRA`,
 			);
 		} catch (error) {
+			await job.log(
+				`[WINTERRA] ОШИБКА постановки задачи на получение транскрибации для звонка ${call.id}: ${error.message}`,
+			);
 			this.logger.error(
 				`Ошибка постановки задачи на получение транскрибации для звонка ${call.id}:`,
 				error,

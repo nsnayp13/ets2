@@ -19,9 +19,13 @@ loadMessages(ruMessages);
 
 createApplication()
 	.then((app) => {
+		config({
+			defaultCurrency: 'RUB',
+		});
 		// Убеждаемся, что локализация применена перед созданием custom element
 		// Повторно устанавливаем локаль на случай, если компоненты уже загружены
 		locale('ru');
+		loadMessages(ruMessages);
 		
 		const DevExtreme = createCustomElement(DevExtremeComponent, { injector: app.injector });
 		customElements!.define('dev-extreme', DevExtreme);

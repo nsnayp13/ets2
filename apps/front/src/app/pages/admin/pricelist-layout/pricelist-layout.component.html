@@ -18,8 +18,8 @@
 			(ngModelChange)="onStatusChange(data.id, $event)"
 			[pTooltip]="getStatusBoolean(data.status) ? 'Включен (Wk)' : 'Выключен (CH)'"
 			[disabled]="isUpdating(data.id)"
+			[size]="'small'"
 		></p-toggleSwitch>
-		<span class="text-xs">{{ getStatusText(data.status) }}</span>
 	</div>
 </ng-template>
 

@@ -259,6 +259,26 @@ export class PricelistLayoutComponent implements OnInit {
 				visible: true,
 			},
 			{
+				caption: 'Контрагент',
+				dataType: 'string',
+				dataField: 'contractor',
+				gql: 'contractor {\n\t\tid\n\t\ttitle\n\t\tinn\n\t}',
+				calculateDisplayValue: (data: Any) => {
+					if (!data.contractor) {
+						return null;
+					}
+					const parts: string[] = [];
+					if (data.contractor.title) {
+						parts.push(data.contractor.title);
+					}
+					if (data.contractor.inn) {
+						parts.push(`ИНН: ${data.contractor.inn}`);
+					}
+					return parts.length > 0 ? parts.join(', ') : null;
+				},
+				visible: true,
+			},
+			{
 				caption: 'Дата последней загрузки',
 				dataType: 'datetime',
 				dataField: 'lastUpload.dateCreate',

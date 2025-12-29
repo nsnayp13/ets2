@@ -116,8 +116,12 @@ export class MangoProcessor extends WorkerHost {
 					`Successfully saved Mango data to CallEntity ${callEntity.id}. Mango callId: ${data.callId}`,
 				);
 			} else {
-				await job.log(`[БД] Звонок НЕ найден для телефона ${phone} за последние 10 минут`);
-				this.logger.log(`Call not found for phone ${phone} in last 10 minutes`);
+				const errorMessage = `Звонок НЕ найден для телефона ${phone} в диапазоне ±10 минут от dateEnd (${dateEndMsk?.toISOString() || 'не указано'}). Попытка ${job.attemptsMade || 0} из ${job.opts?.attempts || 10}`;
+				await job.log(`[ОШИБКА] ${errorMessage}`);
+				this.logger.warn(
+					`Call not found for phone ${phone}. Attempt ${job.attemptsMade || 0} of ${job.opts?.attempts || 10}`,
+				);
+				throw new Error(errorMessage);
 			}
 
 			// Ищем Account по телефону и сохраняем mango

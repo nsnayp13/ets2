@@ -225,6 +225,8 @@ export * from './rights/component-role.entity';
 export * from './rights/component-user.entity';
 export * from './rights/module.entity';
 export * from './rights/role.entity';
+export * from './rights/role.repository';
+export * from './rights/role.types';
 export * from './rights/rights.service';
 export * from './rights/user-role.entity';
 // TestEntity module

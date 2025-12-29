@@ -1770,6 +1770,8 @@ export type Query = {
   productSearchByPartNumbers: Array<PartNumberSearchResult>;
   products: Array<ProductOutput>;
   profile: ProfileModel;
+  role?: Maybe<RoleOutput>;
+  roles: Array<RoleOutput>;
   /** Поиск контрагентов в БД и/или через dadata API */
   searchContractors: Array<ContractorOutput>;
   section?: Maybe<SectionOutput>;
@@ -2021,6 +2023,16 @@ export type QueryProductSearchByPartNumbersArgs = {
 
 export type QueryProductsArgs = {
   filter?: InputMaybe<ProductFilterInput>;
+};
+
+
+export type QueryRoleArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
+export type QueryRolesArgs = {
+  moduleId?: InputMaybe<Scalars['Int']['input']>;
 };
 
 

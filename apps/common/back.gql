@@ -1610,6 +1610,8 @@ type Query {
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!, type: Float): [PartNumberSearchResult!]!
   products(filter: ProductFilterInput): [ProductOutput!]!
   profile: ProfileModel!
+  role(id: Int!): RoleOutput
+  roles(moduleId: Int): [RoleOutput!]!
 
   """Поиск контрагентов в БД и/или через dadata API"""
   searchContractors(filter: ContractorSearchFilterInput!): [ContractorOutput!]!

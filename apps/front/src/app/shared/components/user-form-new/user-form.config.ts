@@ -9,15 +9,14 @@ import {
 } from '../form-base/form-config.helper';
 import {
 	createHasuraConstraintField,
-	createHasuraConstraintArrayField,
 	setHasuraApolloClient,
 	setBackendApolloClient,
 	createDepartmentConstraintField,
 	createDepartmentConstraintArrayField,
 	createAccountConstraintField,
+	createRoleConstraintArrayField,
+	createSectionConstraintField,
 	CALL_PROVIDERS_CONFIG,
-	ROLES_CONFIG,
-	SECTIONS_CONFIG,
 } from '../form-base/form-hasura.helper';
 import { ApolloClient } from '@apollo/client';
 import { Apollo } from 'apollo-angular';
@@ -71,8 +70,8 @@ export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 		placeholder: 'Выберите подразделение',
 		required: false,
 	}),
-	sectionId: createHasuraConstraintField('Секция', SECTIONS_CONFIG, {
-		placeholder: 'Введите название',
+	sectionId: createSectionConstraintField('Секция', {
+		placeholder: 'Выберите секцию',
 		required: false,
 	}),
 	accountId: createAccountConstraintField('Аккаунт', {
@@ -135,10 +134,14 @@ export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 				`${item.ext || 'Без номера'}`,
 		},
 	),
-	roles: createHasuraConstraintArrayField('Роли', ROLES_CONFIG, {
-		placeholder: 'Выберите роли пользователя',
-		required: false,
-	}),
+	roles: createRoleConstraintArrayField(
+		'Роли',
+		{
+			placeholder: 'Выберите роли пользователя',
+			required: false,
+		},
+		5,
+	), // moduleId = 5 для фильтрации ролей
 	accessDepartments: createDepartmentConstraintArrayField('Доступ в подразделения', {
 		placeholder: 'Выберите подразделения доступа',
 		required: false,

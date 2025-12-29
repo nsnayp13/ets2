@@ -4,19 +4,25 @@ import 'zone.js';
 import { EtsDexPopupComponent } from './dex-popup/ets-dex-popup.component';
 import { DevExtremeComponent } from './dev-extreme/dev-extreme.component';
 import { loadMessages, locale } from 'devextreme/localization';
-import ruMessages from 'devextreme/localization/messages/ru.json';
 import config from 'devextreme/core/config';
+import { ruMessages } from './ru-messages';
 
+// Настраиваем конфигурацию
+config({
+	defaultCurrency: 'RUB',
+});
 
+// ВАЖНО: Сначала устанавливаем локаль, потом загружаем сообщения
+// Это критично для правильной работы локализации
+locale('ru');
+loadMessages(ruMessages);
 
 createApplication()
-	.then(app => {
-		config({
-			defaultCurrency: 'RUB',
-		  });
-		// Загружаем русские сообщения и устанавливаем локаль
-		loadMessages(ruMessages);
+	.then((app) => {
+		// Убеждаемся, что локализация применена перед созданием custom element
+		// Повторно устанавливаем локаль на случай, если компоненты уже загружены
 		locale('ru');
+		
 		const DevExtreme = createCustomElement(DevExtremeComponent, { injector: app.injector });
 		customElements!.define('dev-extreme', DevExtreme);
 	})

@@ -29,4 +29,9 @@
 	flex-shrink: 0;
 }
 
+/* Стили для кнопок действий формы */
+.form-actions {
+	padding-bottom: 2rem !important;
+}
+
 

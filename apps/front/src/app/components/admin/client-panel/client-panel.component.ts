@@ -26,7 +26,7 @@ import {
 	CompanyOutput,
 	ContactOutput,
 	ContractorOutput,
-} from '@common/back-gql/graphql';
+} from '../../../../../../common/back-gql/graphql';
 import { TreeNode } from 'primeng/api';
 import { AccountFormComponent } from './account-form/account-form.component';
 import { ClientFormComponent } from './client-form/client-form.component';
@@ -244,9 +244,15 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	// Отдельный эффект для обновления выбранного таба при изменении конфигурации
 	private readonly updateSelectedTabEffect = effect(() => {
 		const tabs = this.tabsConfig();
+		const currentTab = this.selectedTab();
+
 		if (tabs.length > 0) {
-			const firstTabValue = tabs[0].value;
-			if (this.selectedTab() !== firstTabValue) {
+			// Проверяем, существует ли текущая вкладка в новой конфигурации
+			const tabExists = tabs.some(tab => tab.value === currentTab);
+
+			if (!tabExists) {
+				// Если текущей вкладки нет в новой конфигурации, переключаемся на первую
+				const firstTabValue = tabs[0].value;
 				this.selectedTab.set(firstTabValue);
 			}
 		}
@@ -663,6 +669,9 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	}
 
 	onTreeNodeClick(event: TreeNodeClickEvent) {
+		// Сохраняем предыдущий тип узла для проверки изменения
+		const previousLevelType = this.selectedNodeData()?.levelType;
+
 		// Если это событие создания новой сущности, устанавливаем id как undefined
 		if (event.isCreate) {
 			this.selectedNodeData.set({
@@ -679,6 +688,26 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 					levelType: event.levelType,
 				});
 			}
+		}
+
+		// Если тип узла изменился, проверяем и переключаемся на первую вкладку, если нужно
+		if (previousLevelType !== event.levelType) {
+			// Используем setTimeout, чтобы дать время computed сигналу tabsConfig обновиться
+			setTimeout(() => {
+				const tabs = this.tabsConfig();
+				const currentTab = this.selectedTab();
+
+				if (tabs.length > 0) {
+					// Проверяем, существует ли текущая вкладка в новой конфигурации
+					const tabExists = tabs.some(tab => tab.value === currentTab);
+
+					if (!tabExists) {
+						// Если текущей вкладки нет в новой конфигурации, переключаемся на первую
+						const firstTabValue = tabs[0].value;
+						this.selectedTab.set(firstTabValue);
+					}
+				}
+			}, 0);
 		}
 	}
 }

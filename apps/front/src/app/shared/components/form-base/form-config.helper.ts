@@ -28,19 +28,44 @@ export function createFieldConfig(config: Partial<FormFieldConfig>): FormFieldCo
 export function createConstraintField(
 	label: string,
 	options: { value: string | number; label: string }[] = [],
-	config: Partial<FormFieldConfig> = {},
+	config: Partial<FormFieldConfig> & {
+		sortBy?: 'label' | 'value'; // Поле для сортировки опций (по умолчанию 'label')
+	} = {},
 ): FormFieldConfig {
-	// Сортируем опции по алфавиту по label только если они есть
+	// Объединяем опции из параметра и из config (если есть)
+	const allOptions = config.options || options;
+
+	// Определяем поле для сортировки (по умолчанию 'label')
+	const sortBy = config.sortBy || 'label';
+
+	// Всегда сортируем опции по выбранному полю
 	const sortedOptions =
-		options.length > 0 ? [...options].sort((a, b) => a.label.localeCompare(b.label, 'ru')) : [];
+		allOptions.length > 0
+			? [...allOptions].sort((a, b) => {
+					if (sortBy === 'value') {
+						// Сортировка по value (числовая или строковая)
+						if (typeof a.value === 'number' && typeof b.value === 'number') {
+							return a.value - b.value;
+						}
+						return String(a.value).localeCompare(String(b.value), 'ru');
+					} else {
+						// Сортировка по label (по умолчанию)
+						return a.label.localeCompare(b.label, 'ru');
+					}
+				})
+			: [];
+
+	// Удаляем sortBy из config, чтобы не передавать его в FormFieldConfig
+	const { sortBy: _, ...restConfig } = config;
 
 	return createFieldConfig({
 		datatype: 'constraint',
 		label,
-		options: sortedOptions,
 		displayKey: 'label',
 		valueKey: 'value',
-		...config,
+		...restConfig,
+		// Перезаписываем options отсортированными, чтобы они не были перезаписаны из config
+		options: sortedOptions,
 	});
 }
 

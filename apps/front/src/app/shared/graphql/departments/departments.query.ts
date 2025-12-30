@@ -1,4 +1,5 @@
 import { gql } from 'apollo-angular';
+import { DepartmentOutput } from '@common/back-gql/graphql';
 
 // GraphQL запрос для получения всех подразделений
 export const GET_DEPARTMENTS_QUERY = gql`
@@ -20,16 +21,11 @@ export const GET_DEPARTMENT_BY_ID_QUERY = gql`
 	}
 `;
 
-// Типы для GraphQL ответа
-export interface DepartmentResponse {
-	id: number;
-	title?: string | null;
-}
+// Типы для GraphQL ответа из @common
+export type DepartmentsResponse = {
+	departments: DepartmentOutput[];
+};
 
-export interface DepartmentsResponse {
-	departments: DepartmentResponse[];
-}
-
-export interface DepartmentByIdResponse {
-	department: DepartmentResponse;
-}
+export type DepartmentByIdResponse = {
+	department: DepartmentOutput;
+};

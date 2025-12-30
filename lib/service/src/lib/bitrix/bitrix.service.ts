@@ -874,6 +874,101 @@ export class BitrixService {
 		return { results, errors };
 	}
 
+	/**
+	 * Обновляет сделки через crm.item.update батчингом (до 50 за раз)
+	 * Используется для изменения CATEGORY_ID и других полей
+	 * @param deals - Массив объектов с ID и полями сделок
+	 * @returns Объект с результатами и ошибками
+	 */
+	async updateDealsViaItemBatch(deals: Array<{ id: string; fields: any }>): Promise<{
+		results: Array<boolean | null>;
+		errors: Map<string, Error>;
+	}> {
+		if (deals.length === 0) {
+			return { results: [], errors: new Map() };
+		}
+
+		// Bitrix24 ограничивает batch до 50 команд
+		const BATCH_LIMIT = 50;
+		const results: Array<boolean | null> = [];
+		const errors = new Map<string, Error>();
+
+		for (let i = 0; i < deals.length; i += BATCH_LIMIT) {
+			const batch = deals.slice(i, i + BATCH_LIMIT);
+			const commands: Record<string, string> = {};
+
+			// Формируем команды с параметрами в URL (URL-encoded)
+			batch.forEach((deal, index) => {
+				const cmdName = `deal${i + index}`;
+				const dealIdNum = Number(deal.id);
+				if (isNaN(dealIdNum)) {
+					errors.set(deal.id, new Error(`Некорректный ID сделки: ${deal.id}`));
+					return;
+				}
+
+				// Преобразуем fields в URL формат: fields[STAGE_ID]=value&fields[CATEGORY_ID]=value
+				const fieldsParams = this.objectToUrlParams(deal.fields, 'fields');
+				// Формируем команду для crm.item.update
+				commands[cmdName] =
+					`crm.item.update?entityTypeId=2&id=${dealIdNum}&${fieldsParams}`;
+			});
+
+			try {
+				const batchResult = await this.batch(commands, false);
+				const batchResults = batch.map((deal, index) => {
+					const cmdName = `deal${i + index}`;
+					const result = batchResult.result[cmdName];
+					const error = batchResult.result_error[cmdName];
+
+					if (error) {
+						// Сохраняем ошибку
+						const errorObj = new Error(
+							typeof error === 'string' ? error : JSON.stringify(error),
+						);
+						errors.set(deal.id, errorObj);
+						this.logger.error(
+							`Ошибка обновления сделки ${deal.id} через crm.item.update:`,
+							error,
+						);
+						return null;
+					}
+
+					// Если результат отсутствует, возвращаем null
+					if (result === undefined) {
+						this.logger.error(
+							`Отсутствует результат обновления сделки ${deal.id} через crm.item.update`,
+						);
+						return null;
+					}
+
+					// crm.item.update возвращает boolean
+					return result === true;
+				});
+
+				const successCount = batchResults.filter(r => r === true).length;
+				if (successCount > 0) {
+					this.logger.log(
+						`Успешно обновлено ${successCount} из ${batch.length} сделок через crm.item.update (пакет ${Math.floor(i / BATCH_LIMIT) + 1})`,
+					);
+				}
+
+				results.push(...batchResults);
+			} catch (error) {
+				this.logger.error(
+					`Ошибка batch обновления сделок через crm.item.update (пакет ${Math.floor(i / BATCH_LIMIT) + 1}):`,
+					error,
+				);
+				// В случае ошибки добавляем null для всех сделок в этом батче и сохраняем ошибку
+				batch.forEach(deal => {
+					errors.set(deal.id, error as Error);
+				});
+				results.push(...new Array(batch.length).fill(null));
+			}
+		}
+
+		return { results, errors };
+	}
+
 	// ========== Новые методы для OAuth и синхронизации пользователей ==========
 
 	private buildMethodUrl(method: string, token: string): string {

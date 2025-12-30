@@ -7,7 +7,8 @@ export class PriceTypeOutputMapper {
 	entityToOutput(entity: PriceTypeEntity): PriceTypeOutput {
 		return {
 			id: entity.id,
-			name: entity.name,
+			name: entity.name || undefined,
+			visible: entity.visible,
 		};
 	}
 }

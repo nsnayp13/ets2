@@ -1,18 +1,27 @@
 import { Resolver, Query, Args, Int } from '@nestjs/graphql';
 import { SectionRepository } from '@ets/service';
 import { SectionOutput } from './section-output';
+import { SectionOutputMapper } from './section-output.mapper';
 
 @Resolver(() => SectionOutput)
 export class SectionResolver {
-	constructor(private readonly sectionRepository: SectionRepository) {}
+	constructor(
+		private readonly sectionRepository: SectionRepository,
+		private readonly sectionOutputMapper: SectionOutputMapper,
+	) {}
 
 	@Query(() => [SectionOutput])
 	async sections(): Promise<SectionOutput[]> {
-		return this.sectionRepository.find({});
+		const entities = await this.sectionRepository.find({});
+		return entities.map(entity => this.sectionOutputMapper.entityToOutput(entity));
 	}
 
 	@Query(() => SectionOutput, { nullable: true })
-	async section(@Args('id', { type: () => Int }) id: number): Promise<SectionOutput> {
-		return this.sectionRepository.findOne({ id });
+	async section(@Args('id', { type: () => Int }) id: number): Promise<SectionOutput | null> {
+		const entity = await this.sectionRepository.findOne({ id });
+		if (!entity) {
+			return null;
+		}
+		return this.sectionOutputMapper.entityToOutput(entity);
 	}
 }

@@ -739,6 +739,14 @@ type ContractorTypeOutput {
   id: Int!
 }
 
+type CurrencyOutput {
+  code: String!
+  currencyCode: Float!
+  dt: DateTime!
+  name: String
+  rate: Float!
+}
+
 type CustomerModel {
   clientAccount: ClientAccountModel
   email: String
@@ -1320,6 +1328,7 @@ type PriceListOutput {
   contractor: ContractorOutput
   contractorId: Int
   currencyId: String!
+  currencyValue: Float
   dateCreate: String
   deliveryDays: Int
   deliveryProb: Int
@@ -1351,6 +1360,7 @@ input PriceListUpdateInput {
   coef: Float
   contractorId: Int
   currencyId: String
+  currencyValue: Float
   deliveryDays: Int
   deliveryProb: Int
   deliveryProbId: Int
@@ -1391,6 +1401,7 @@ type PriceListUploadOutput {
 type PriceTypeOutput {
   id: Int!
   name: String
+  visible: Boolean!
 }
 
 input PricelistCreateInput {
@@ -1400,6 +1411,7 @@ input PricelistCreateInput {
   coef: Float!
   contractorId: Int
   currencyId: String!
+  currencyValue: Float
   deliveryDays: Int!
   deliveryProb: Int
   deliveryProbId: Int
@@ -1563,6 +1575,7 @@ type Query {
   contact(id: Int!): ContactOutput
   contacts(ids: [Int!]): [ContactOutput!]!
   contractor(id: Int!): ContractorOutput
+  currencies: [CurrencyOutput!]!
   department(id: Int!): DepartmentOutput!
   departments: [DepartmentOutput!]!
   discountBrands(accountId: Int!): [DiscountBrandOutput!]!
@@ -1586,6 +1599,8 @@ type Query {
 
   """Get price list uploads with optional filtering"""
   priceListUploads(filter: PriceListUploadFilterInput): [PriceListUploadOutput!]!
+  priceType(id: Int!): PriceTypeOutput
+  priceTypes: [PriceTypeOutput!]!
   pricelist(id: Int!): PriceListOutput
   pricelists(filter: PriceListFilterInput): [PriceListOutput!]!
   product(id: Int!): ProductOutput
@@ -1596,6 +1611,8 @@ type Query {
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!, type: Float): [PartNumberSearchResult!]!
   products(filter: ProductFilterInput): [ProductOutput!]!
   profile: ProfileModel!
+  role(id: Int!): RoleOutput
+  roles(moduleId: Int): [RoleOutput!]!
 
   """Поиск контрагентов в БД и/или через dadata API"""
   searchContractors(filter: ContractorSearchFilterInput!): [ContractorOutput!]!

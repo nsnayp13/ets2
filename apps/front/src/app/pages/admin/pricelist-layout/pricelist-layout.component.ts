@@ -117,6 +117,16 @@ export class PricelistLayoutComponent implements OnInit {
 		);
 	}
 
+	/**
+	 * Конфигурация кнопки "Создать" для таблицы
+	 */
+	get createButtonConfig() {
+		return {
+			label: 'Создать прайс',
+			callback: () => this.createNewPricelist(),
+		};
+	}
+
 	openProductPopup(productId: number) {
 		this.popupDynamicLayoutService.addPopup(
 			ProductPriceFormComponent,
@@ -256,6 +266,26 @@ export class PricelistLayoutComponent implements OnInit {
 				caption: 'Тип прайслиста',
 				dataType: 'string',
 				dataField: 'type.name',
+				visible: true,
+			},
+			{
+				caption: 'Контрагент',
+				dataType: 'string',
+				dataField: 'contractor',
+				gql: 'contractor {\n\t\tid\n\t\ttitle\n\t\tinn\n\t}',
+				calculateDisplayValue: (data: Any) => {
+					if (!data.contractor) {
+						return null;
+					}
+					const parts: string[] = [];
+					if (data.contractor.title) {
+						parts.push(data.contractor.title);
+					}
+					if (data.contractor.inn) {
+						parts.push(`ИНН: ${data.contractor.inn}`);
+					}
+					return parts.length > 0 ? parts.join(', ') : null;
+				},
 				visible: true,
 			},
 			{

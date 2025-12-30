@@ -18,8 +18,8 @@
 			(ngModelChange)="onStatusChange(data.id, $event)"
 			[pTooltip]="getStatusBoolean(data.status) ? 'Включен (Wk)' : 'Выключен (CH)'"
 			[disabled]="isUpdating(data.id)"
+			[size]="'small'"
 		></p-toggleSwitch>
-		<span class="text-xs">{{ getStatusText(data.status) }}</span>
 	</div>
 </ng-template>
 
@@ -38,14 +38,6 @@
 	>
 		<ng-template #panel>
 			<div class="h-full w-full flex flex-col">
-				<div class="flex justify-end mb-2">
-					<p-button
-						label="Создать новый прайслист"
-						icon="pi pi-plus"
-						(click)="createNewPricelist()"
-						[style]="{ marginBottom: '8px' }"
-					></p-button>
-				</div>
 				<ets-dx-data-grid-gql
 					#dataGrid
 					[columns]="columns"
@@ -55,6 +47,7 @@
 					[showCalendar]="false"
 					[showStateManager]="true"
 					[loading]="(loading | async) ?? false"
+					[createButtonConfig]="createButtonConfig"
 					(dgInstance)="dgInstance($event)"
 					(data$)="onDataChange($event)"
 					(loading$)="onLoadingChange($event)"
@@ -89,9 +82,7 @@
 							</div>
 						</ng-template> -->
 					</p-tabpanel>
-					<p-tabpanel value="1">
-						2
-					</p-tabpanel>
+					<p-tabpanel value="1">2</p-tabpanel>
 					<p-tabpanel value="2">
 						<ng-template #content>
 							At vero eos et accusamus et iusto odio dignissimos ducimus qui

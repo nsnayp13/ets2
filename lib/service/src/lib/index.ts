@@ -225,6 +225,8 @@ export * from './rights/component-role.entity';
 export * from './rights/component-user.entity';
 export * from './rights/module.entity';
 export * from './rights/role.entity';
+export * from './rights/role.repository';
+export * from './rights/role.types';
 export * from './rights/rights.service';
 export * from './rights/user-role.entity';
 // TestEntity module
@@ -242,7 +244,10 @@ export * from './pricelist/price-list.repository';
 export * from './pricelist/price-list.service';
 export * from './pricelist/pricelist.interface';
 export * from './testEntity/price-type.entity';
+export * from './testEntity/price-type.repository';
 export * from './testEntity/price-type.interface';
+export * from './testEntity/currency.entity';
+export * from './testEntity/currency.repository';
 
 // Catalog module
 export * from './catalog/catalog-level.entity';

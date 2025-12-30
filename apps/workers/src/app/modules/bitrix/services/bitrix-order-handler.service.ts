@@ -43,7 +43,7 @@ export class BitrixOrderHandlerService {
 
 		try {
 			// Дата отсечки: 2025-12-24 00:00:00
-			const cutoffDate = new Date('2025-12-25T00:00:00.000Z');
+			const cutoffDate = new Date('2025-12-01T00:00:00.000Z');
 
 			await job.log(
 				`[БД] Получение заказов с датой >= ${cutoffDate.toISOString()} или с заполненным полем bitrix`,
@@ -54,6 +54,7 @@ export class BitrixOrderHandlerService {
 				OrderOnecStatusEntity,
 				{
 					$or: [{ dc: { $gte: cutoffDate } }, { bitrix: { $ne: null } }],
+					contractor: { id: { $nin: [23802, 1297] } },
 				},
 				{
 					populate: ['user', 'contractor'],
@@ -112,7 +113,15 @@ export class BitrixOrderHandlerService {
 		const existingStageId = order.bitrix?.stageId;
 
 		// Определяем стадию на основе статуса
-		const newStageId = STATUS_TO_STAGE_MAP[order.status] || STATUS_TO_STAGE_MAP.new;
+		let newStageId = STATUS_TO_STAGE_MAP[order.status] || STATUS_TO_STAGE_MAP.new;
+
+		// Для статуса "new" проверяем дату создания: если сегодня - C18:UC_RN1T9W, иначе C18:NEW
+		if (order.status === 'new') {
+			const todayStr = new Date().toISOString().split('T')[0];
+			const orderDateStr = order.dc.toISOString().split('T')[0];
+			const isToday = orderDateStr === todayStr;
+			newStageId = isToday ? 'C18:UC_RN1T9W' : 'C18:NEW';
+		}
 
 		// Определяем ответственного
 		const assignedById = order.user?.bitrixId || this.DEFAULT_ASSIGNED_BY_ID;

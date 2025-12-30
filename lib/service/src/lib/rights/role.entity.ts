@@ -11,8 +11,9 @@ import { ModuleEntity } from './module.entity';
 import { ComponentRoleEntity } from './component-role.entity';
 import { UserRoleEntity } from './user-role.entity';
 import { UserEntity } from '../user/user.entity';
+import { RoleRepository } from './role.repository';
 
-@Entity({ schema: 'membership', tableName: 'role' })
+@Entity({ schema: 'membership', tableName: 'role', repository: () => RoleRepository })
 export class RoleEntity {
 	@PrimaryKey()
 	id!: number;

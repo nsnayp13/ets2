@@ -62,14 +62,20 @@ export class UserService {
 		await this.em.persist(account);
 
 		// Находим существующий Client по company.id = 39402 и department из user
+		// Используем явный ID department для надежности поиска
+		const departmentId = user.department?.id;
+		if (!departmentId) {
+			throw new Error('User department is required to create account');
+		}
+
 		const client = await this.clientRepo.findOne({
 			company: { id: 39402 },
-			department: user.department,
+			department: { id: departmentId },
 		});
 
 		if (!client) {
 			throw new Error(
-				`Client not found for company.id=39402 and department.id=${user?.department?.id}`,
+				`Client not found for company.id=39402 and department.id=${departmentId}`,
 			);
 		}
 

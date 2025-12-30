@@ -46,6 +46,11 @@ export class PriceListUpdateInput implements PriceListUpdateType {
 	@IsString()
 	currencyId?: string;
 
+	@Field(() => Float, { nullable: true })
+	@IsOptional()
+	@IsNumber()
+	currencyValue?: number;
+
 	@Field(() => String, { nullable: true })
 	@IsOptional()
 	@IsString()

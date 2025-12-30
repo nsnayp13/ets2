@@ -125,7 +125,7 @@ export class PricelistBackendService {
 			update_days: backend.updateDays || 0,
 			delivery_days: backend.deliveryDays || 0, // Обрабатываем nullable
 			multiplicity_sale_template_id: backend.multiplicitySaleTemplateId || 0,
-			currency_value: null, // Это поле не используется в Backend
+			currency_value: backend.currencyValue || null,
 			currency_id: backend.currencyId,
 			type_id: backend.typeId || 0, // Оставляем как number, соответствует типу в ProductPriceFormData
 			coef: backend.coef,
@@ -164,6 +164,12 @@ export class PricelistBackendService {
 			deliveryDays: toInt(form.delivery_days) || 0,
 			multiplicitySaleTemplateId: toInt(form.multiplicity_sale_template_id) || 0,
 			currencyId: form.currency_id || 'RUB',
+			currencyValue:
+				form.currency_value !== null && form.currency_value !== undefined
+					? typeof form.currency_value === 'string'
+						? parseFloat(form.currency_value)
+						: form.currency_value
+					: undefined,
 			typeId: toInt(form.type_id) || 0,
 			coef: typeof form.coef === 'string' ? parseFloat(form.coef) : form.coef,
 			trusted: form.trusted || undefined,
@@ -200,6 +206,12 @@ export class PricelistBackendService {
 			deliveryDays: toInt(form.delivery_days),
 			multiplicitySaleTemplateId: toInt(form.multiplicity_sale_template_id),
 			currencyId: form.currency_id || undefined,
+			currencyValue:
+				form.currency_value !== null && form.currency_value !== undefined
+					? typeof form.currency_value === 'string'
+						? parseFloat(form.currency_value)
+						: form.currency_value
+					: undefined,
 			typeId: toInt(form.type_id),
 			coef: typeof form.coef === 'string' ? parseFloat(form.coef) : form.coef,
 			trusted: form.trusted || undefined,

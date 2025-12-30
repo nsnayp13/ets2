@@ -780,6 +780,15 @@ export type ContractorTypeOutput = {
   id: Scalars['Int']['output'];
 };
 
+export type CurrencyOutput = {
+  __typename?: 'CurrencyOutput';
+  code: Scalars['String']['output'];
+  currencyCode: Scalars['Float']['output'];
+  dt: Scalars['DateTime']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  rate: Scalars['Float']['output'];
+};
+
 export type CustomerModel = {
   __typename?: 'CustomerModel';
   clientAccount?: Maybe<ClientAccountModel>;
@@ -1451,6 +1460,7 @@ export type PriceListOutput = {
   contractor?: Maybe<ContractorOutput>;
   contractorId?: Maybe<Scalars['Int']['output']>;
   currencyId: Scalars['String']['output'];
+  currencyValue?: Maybe<Scalars['Float']['output']>;
   dateCreate?: Maybe<Scalars['String']['output']>;
   deliveryDays?: Maybe<Scalars['Int']['output']>;
   deliveryProb?: Maybe<Scalars['Int']['output']>;
@@ -1492,6 +1502,7 @@ export type PriceListUpdateInput = {
   coef?: InputMaybe<Scalars['Float']['input']>;
   contractorId?: InputMaybe<Scalars['Int']['input']>;
   currencyId?: InputMaybe<Scalars['String']['input']>;
+  currencyValue?: InputMaybe<Scalars['Float']['input']>;
   deliveryDays?: InputMaybe<Scalars['Int']['input']>;
   deliveryProb?: InputMaybe<Scalars['Int']['input']>;
   deliveryProbId?: InputMaybe<Scalars['Int']['input']>;
@@ -1534,6 +1545,7 @@ export type PriceTypeOutput = {
   __typename?: 'PriceTypeOutput';
   id: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
+  visible: Scalars['Boolean']['output'];
 };
 
 export type PricelistCreateInput = {
@@ -1543,6 +1555,7 @@ export type PricelistCreateInput = {
   coef: Scalars['Float']['input'];
   contractorId?: InputMaybe<Scalars['Int']['input']>;
   currencyId: Scalars['String']['input'];
+  currencyValue?: InputMaybe<Scalars['Float']['input']>;
   deliveryDays: Scalars['Int']['input'];
   deliveryProb?: InputMaybe<Scalars['Int']['input']>;
   deliveryProbId?: InputMaybe<Scalars['Int']['input']>;
@@ -1722,6 +1735,7 @@ export type Query = {
   contact?: Maybe<ContactOutput>;
   contacts: Array<ContactOutput>;
   contractor?: Maybe<ContractorOutput>;
+  currencies: Array<CurrencyOutput>;
   department: DepartmentOutput;
   departments: Array<DepartmentOutput>;
   discountBrands: Array<DiscountBrandOutput>;
@@ -1744,6 +1758,8 @@ export type Query = {
   ordersAccountCtx: Array<Order>;
   /** Get price list uploads with optional filtering */
   priceListUploads: Array<PriceListUploadOutput>;
+  priceType?: Maybe<PriceTypeOutput>;
+  priceTypes: Array<PriceTypeOutput>;
   pricelist?: Maybe<PriceListOutput>;
   pricelists: Array<PriceListOutput>;
   product?: Maybe<ProductOutput>;
@@ -1754,6 +1770,8 @@ export type Query = {
   productSearchByPartNumbers: Array<PartNumberSearchResult>;
   products: Array<ProductOutput>;
   profile: ProfileModel;
+  role?: Maybe<RoleOutput>;
+  roles: Array<RoleOutput>;
   /** Поиск контрагентов в БД и/или через dadata API */
   searchContractors: Array<ContractorOutput>;
   section?: Maybe<SectionOutput>;
@@ -1963,6 +1981,11 @@ export type QueryPriceListUploadsArgs = {
 };
 
 
+export type QueryPriceTypeArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
 export type QueryPricelistArgs = {
   id: Scalars['Int']['input'];
 };
@@ -2000,6 +2023,16 @@ export type QueryProductSearchByPartNumbersArgs = {
 
 export type QueryProductsArgs = {
   filter?: InputMaybe<ProductFilterInput>;
+};
+
+
+export type QueryRoleArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
+export type QueryRolesArgs = {
+  moduleId?: InputMaybe<Scalars['Int']['input']>;
 };
 
 

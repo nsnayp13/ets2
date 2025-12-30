@@ -30,6 +30,11 @@ export class PricelistCreateInput implements PriceListCreateType {
 	@IsString()
 	currencyId!: string;
 
+	@Field(() => Float, { nullable: true })
+	@IsOptional()
+	@IsNumber()
+	currencyValue?: number;
+
 	@Field(() => Int)
 	@IsNumber()
 	typeId!: number;

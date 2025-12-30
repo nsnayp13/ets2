@@ -67,8 +67,14 @@ export class PriceListEntity {
 	@ManyToOne({ entity: () => PriceTypeEntity, fieldName: 'type', nullable: false })
 	type: PriceTypeEntity;
 
-	// @Property({columnType: 'numeric', nullable: true})
-	// currencyValue?: string;
+	@Property({
+		columnType: 'numeric',
+		precision: 5,
+		scale: 2,
+		nullable: true,
+		fieldName: 'currency_value',
+	})
+	currencyValue?: number | null;
 	//
 	// @Property({columnType: 'numeric', nullable: true})
 	// coefAd?: string;

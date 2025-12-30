@@ -20,6 +20,13 @@ import {
 	AccountsConstraintResponse,
 	AccountByIdConstraintResponse,
 } from '../../graphql/accounts/accounts-constraint.query';
+import { GET_ROLES_QUERY, RolesResponse } from '../../graphql/roles/roles.query';
+import {
+	GET_SECTIONS_QUERY,
+	GET_SECTION_BY_ID_QUERY,
+	SectionsResponse,
+	SectionByIdResponse,
+} from '../../graphql/sections/sections.query';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -804,3 +811,181 @@ export const CUSTOMERS_CONFIG = HASURA_CONFIGS.customers;
 export const CURRENCY_CONFIG = HASURA_CONFIGS.currencies;
 export const ROLES_CONFIG = HASURA_CONFIGS.roles;
 export const SECTIONS_CONFIG = HASURA_CONFIGS.sections;
+
+/**
+ * Создает constraint-array поле для Role (роли) используя бекенд GraphQL API
+ * Предзагружает все данные без поиска
+ */
+export function createRoleConstraintArrayField(
+	label: string,
+	fieldConfig: Partial<FormFieldConfig> = {},
+	moduleId?: number,
+): FormFieldConfig {
+	const loadDataCallback = async () => {
+		if (!backendApollo) {
+			// console.warn('Backend Apollo client not set for Role helper');
+			return [];
+		}
+
+		try {
+			const result = await backendApollo
+				.query<RolesResponse>({
+					query: GET_ROLES_QUERY,
+					variables: moduleId !== undefined ? { moduleId } : {},
+					fetchPolicy: 'cache-first',
+				})
+				.toPromise();
+
+			const roles = result?.data?.roles || [];
+			return roles
+				.map(role => ({
+					value: role.id,
+					label: role.title || role.name || '',
+				}))
+				.sort((a, b) => a.label.localeCompare(b.label, 'ru'));
+		} catch {
+			// console.error('Error loading roles:', error);
+			return [];
+		}
+	};
+
+	const getByIdCallback = async (ids: string | number | number[]) => {
+		if (!backendApollo) {
+			// console.warn('Backend Apollo client not set for Role helper');
+			return [];
+		}
+
+		const idArray = Array.isArray(ids) ? ids : [ids];
+		const numericIds = idArray.map(id => (typeof id === 'string' ? parseInt(id, 10) : id));
+
+		try {
+			// Загружаем все roles и фильтруем по ID
+			const result = await backendApollo
+				.query<RolesResponse>({
+					query: GET_ROLES_QUERY,
+					variables: moduleId !== undefined ? { moduleId } : {},
+					fetchPolicy: 'network-only',
+				})
+				.toPromise();
+
+			const roles = result?.data?.roles || [];
+			return roles
+				.filter(role => numericIds.includes(role.id))
+				.map(role => ({
+					value: role.id,
+					label: role.title || role.name || '',
+				}));
+		} catch {
+			// console.error('Error getting roles by IDs:', error);
+			return [];
+		}
+	};
+
+	return createFieldConfig({
+		datatype: 'constraint-array',
+		label,
+		placeholder: fieldConfig.placeholder || `Выберите ${label.toLowerCase()}`,
+		required: fieldConfig.required || false,
+		dynamicData: {
+			type: 'callback',
+			search: false, // Без поиска, предзагрузка всех данных
+			callbackConfig: {
+				type: 'callback',
+				searchCallback: loadDataCallback,
+				getByIdCallback,
+				minSearchLength: 0,
+				loadingText: 'Загрузка...',
+				emptyText: 'Нет данных',
+			},
+		},
+		...fieldConfig,
+	});
+}
+
+/**
+ * Создает constraint поле для Section (секция) используя бекенд GraphQL API
+ * Предзагружает все данные без поиска
+ */
+export function createSectionConstraintField(
+	label: string,
+	fieldConfig: Partial<FormFieldConfig> = {},
+): FormFieldConfig {
+	const loadDataCallback = async () => {
+		if (!backendApollo) {
+			// console.warn('Backend Apollo client not set for Section helper');
+			return [];
+		}
+
+		try {
+			const result = await backendApollo
+				.query<SectionsResponse>({
+					query: GET_SECTIONS_QUERY,
+					fetchPolicy: 'cache-first',
+				})
+				.toPromise();
+
+			const sections = result?.data?.sections || [];
+			return sections
+				.map(section => ({
+					value: section.id,
+					label: section.title || '',
+				}))
+				.sort((a, b) => a.label.localeCompare(b.label, 'ru'));
+		} catch {
+			// console.error('Error loading sections:', error);
+			return [];
+		}
+	};
+
+	const getByIdCallback = async (id: string | number) => {
+		if (!backendApollo) {
+			// console.warn('Backend Apollo client not set for Section helper');
+			return [];
+		}
+
+		const numericId = typeof id === 'string' ? parseInt(id, 10) : id;
+
+		try {
+			const result = await backendApollo
+				.query<SectionByIdResponse>({
+					query: GET_SECTION_BY_ID_QUERY,
+					variables: { id: numericId },
+					fetchPolicy: 'network-only',
+				})
+				.toPromise();
+
+			const section = result?.data?.section;
+			return section
+				? [
+						{
+							value: section.id,
+							label: section.title || '',
+						},
+					]
+				: [];
+		} catch {
+			// console.error('Error getting section by ID:', error);
+			return [];
+		}
+	};
+
+	return createFieldConfig({
+		datatype: 'constraint',
+		label,
+		placeholder: fieldConfig.placeholder || `Выберите ${label.toLowerCase()}`,
+		required: fieldConfig.required || false,
+		dynamicData: {
+			type: 'callback',
+			search: false, // Без поиска, предзагрузка всех данных
+			callbackConfig: {
+				type: 'callback',
+				searchCallback: loadDataCallback,
+				getByIdCallback,
+				minSearchLength: 0,
+				loadingText: 'Загрузка...',
+				emptyText: 'Нет данных',
+			},
+		},
+		...fieldConfig,
+	});
+}

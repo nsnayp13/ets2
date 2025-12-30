@@ -8,6 +8,7 @@ export const GET_PRICELIST = gql`
 			name
 			status
 			currencyId
+			currencyValue
 			deliveryDays
 			coef
 			priceCode1c
@@ -42,6 +43,7 @@ export const GET_PRICELISTS = gql`
 			name
 			status
 			currencyId
+			currencyValue
 			deliveryDays
 			coef
 			priceCode1c
@@ -91,6 +93,7 @@ export const CREATE_PRICELIST = gql`
 			name
 			status
 			currencyId
+			currencyValue
 			deliveryDays
 			coef
 			priceCode1c
@@ -125,6 +128,7 @@ export const UPDATE_PRICELIST = gql`
 			name
 			status
 			currencyId
+			currencyValue
 			deliveryDays
 			coef
 			priceCode1c

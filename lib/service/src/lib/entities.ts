@@ -84,6 +84,7 @@ import { WarehouseEntity } from './alfa-avto/warehouse.entity';
 import { PriceListEntity } from './pricelist/price-list.entity';
 import { PriceTypeEntity } from './testEntity/price-type.entity';
 import { MultiplicitySaleTemplateEntity } from './testEntity/multiplicity-sale-template.entity';
+import { CurrencyEntity } from './testEntity/currency.entity';
 import { PriceListUploadEntity } from './entity/price-list-upload.entity';
 import { PriceListUploadProductEntity } from './entity/price-list-upload-product.entity';
 import { EmployeOnecEntity } from './entity/employe-onec.entity';
@@ -188,6 +189,7 @@ export const ALL_ENTITIES = [
 	PriceListEntity,
 	PriceTypeEntity,
 	MultiplicitySaleTemplateEntity,
+	CurrencyEntity,
 	EmployeOnecEntity,
 	DocumentOnecEntity,
 	PriceListUploadEntity,

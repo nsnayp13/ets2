@@ -85,7 +85,7 @@
 	<ng-content></ng-content>
 
 	<!-- Автоматическое отображение полей, если включен флаг autoRenderFields -->
-	<div *ngIf="showAutoFields" class="auto-form-fields">
+	<div *ngIf="showAutoFields()" class="auto-form-fields">
 		<ng-container *ngFor="let fieldName of fieldNames()">
 			<ng-container
 				*ngTemplateOutlet="fieldTemplate; context: { $implicit: fieldName }"

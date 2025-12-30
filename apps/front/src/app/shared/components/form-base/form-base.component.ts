@@ -115,7 +115,13 @@ export class FormBaseComponent<T = Record<string, unknown>>
 	@Input() isEditMode = false;
 	@Input() loading = false;
 	@Input() apolloClient?: ApolloClient;
-	@Input() autoRenderFields = false;
+	private _autoRenderFields = signal<boolean>(false);
+	@Input() set autoRenderFields(value: boolean) {
+		this._autoRenderFields.set(value);
+	}
+	get autoRenderFields(): boolean {
+		return this._autoRenderFields();
+	}
 
 	@Output() formSubmit = new EventEmitter<FormSubmitEvent<T>>();
 	@Output() formCancel = new EventEmitter<void>();
@@ -147,7 +153,7 @@ export class FormBaseComponent<T = Record<string, unknown>>
 
 	// Computed свойства для кнопок
 	public readonly isFormInvalid = computed(() => this.form?.invalid || false);
-	public readonly showAutoFields = computed(() => this.autoRenderFields && !!this.form);
+	public readonly showAutoFields = computed(() => this._autoRenderFields() && !!this.form);
 
 	// Делегируем состояния сервисам
 	public readonly fieldStates = this.fieldStateService.fieldStates;
@@ -314,6 +320,11 @@ export class FormBaseComponent<T = Record<string, unknown>>
 	});
 
 	ngOnChanges(changes: SimpleChanges): void {
+		// Отслеживаем изменения autoRenderFields
+		if (changes['autoRenderFields']) {
+			this._autoRenderFields.set(changes['autoRenderFields'].currentValue);
+		}
+
 		// Отслеживаем изменения config.initialData
 		if (changes['config'] && !changes['config'].firstChange) {
 			const currentConfig = changes['config'].currentValue as FormBaseConfig<T>;

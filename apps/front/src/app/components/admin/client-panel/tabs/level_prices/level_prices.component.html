@@ -1,4 +1,11 @@
-<div class="level-prices-container">
+<div class="loading-overlay" *ngIf="!allBrandsLoaded()">
+	<div class="loading-container">
+		<i class="pi pi-spin pi-spinner mr-2"></i>
+		<span>Загрузка брендов...</span>
+	</div>
+</div>
+
+<div class="level-prices-container" [hidden]="!allBrandsLoaded()">
 	<div class="general-discount">
 		<span class="label">Основная наценка:</span>
 		<p-select

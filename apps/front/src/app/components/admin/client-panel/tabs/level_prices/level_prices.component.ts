@@ -41,7 +41,11 @@ import {
 	UpdateDiscountBrandsResponse,
 	UpdateDiscountBrandsVariables,
 } from './level_prices.graphql';
-import { BrandOutput, DiscountBrandOutput, DiscountOutput } from '@common/back-gql/graphql';
+import {
+	BrandOutput,
+	DiscountBrandOutput,
+	DiscountOutput,
+} from '../../../../../../../../common/back-gql/graphql';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { LoggerService } from '../../../../../core/services/logger.service';
 
@@ -114,6 +118,7 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 
 	// Кеш всех брендов для использования в селектах (загружается один раз)
 	allBrands = signal<BrandOutput[]>([]);
+	allBrandsLoaded = signal<boolean>(false);
 
 	// Мемоизированные опции брендов для селектов
 	allBrandOptions = computed(() => {
@@ -322,10 +327,10 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 			}
 		}
 
-		// Ждем загрузки discountBrands перед добавлением строк
-		// Если discountBrands уже загружены, заполняем форму
+		// Ждем загрузки discountBrands и брендов перед добавлением строк
+		// Если discountBrands уже загружены и бренды загружены, заполняем форму
 		const discountBrands = this.discountBrands();
-		if (discountBrands.length > 0) {
+		if (discountBrands.length > 0 && this.allBrandsLoaded() && this.itemsListRef) {
 			this.populateFormFromDiscountBrands(discountBrands);
 		}
 		// Не добавляем пустую строку по умолчанию - пользователь может добавить её через кнопку "Добавить"
@@ -421,8 +426,12 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 	private loadAllBrands(): void {
 		// Проверяем, есть ли уже загруженные бренды в кеше
 		if (this.allBrands().length > 0) {
+			this.allBrandsLoaded.set(true);
 			return;
 		}
+
+		// Устанавливаем флаг загрузки
+		this.allBrandsLoaded.set(false);
 
 		this.apollo
 			.query<GetBrandsResponse, GetBrandsVariables>({
@@ -434,11 +443,22 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 			.subscribe({
 				next: allBrands => {
 					this.allBrands.set(allBrands);
+					this.allBrandsLoaded.set(true);
 					// Обновляем бренды во всех существующих строках
 					this.updateBrandsInRows();
+					// Если discountBrands уже загружены, но строки еще не созданы, создаем их
+					const discountBrands = this.discountBrands();
+					if (
+						discountBrands.length > 0 &&
+						this.itemsListRef &&
+						this.rowComponentsMap.size === 0
+					) {
+						this.populateFormFromDiscountBrands(discountBrands);
+					}
 				},
 				error: error => {
 					this.logger.error('Ошибка загрузки всех брендов:', error);
+					this.allBrandsLoaded.set(true); // Устанавливаем true даже при ошибке, чтобы не блокировать интерфейс
 				},
 			});
 	}
@@ -584,7 +604,8 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 
 					// Заполняем форму существующими данными, если ViewChild уже готов
 					// При первой загрузке или если форма пустая - заполняем полностью
-					if (this.itemsListRef) {
+					// Но только если бренды уже загружены
+					if (this.itemsListRef && this.allBrandsLoaded()) {
 						if (this.rowComponentsMap.size === 0) {
 							// Форма пустая - заполняем полностью
 							this.populateFormFromDiscountBrands(discountBrands);
@@ -593,6 +614,8 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 							this.updateRowsFromDiscountBrands(discountBrands);
 						}
 					}
+					// Если бренды еще не загружены, populateFormFromDiscountBrands будет вызван
+					// после загрузки брендов в loadAllBrands
 				},
 				error: error => {
 					this.logger.error('Ошибка загрузки discountBrands:', error);

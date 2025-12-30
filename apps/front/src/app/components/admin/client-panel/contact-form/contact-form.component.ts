@@ -13,6 +13,7 @@ import {
 } from '../../../../shared/components/form-base/form-config.helper';
 import { TypedFormConfig } from '../../../../shared/components/form-base/form-builder.interface';
 import { GET_CONTACT, GetContactResponse } from './contact-form.graphql';
+import { TabbedComponent, TabConfig } from '../tabs-config.interface';
 
 // Интерфейс для телефонов контакта
 export interface ContactPhoneData {
@@ -142,14 +143,17 @@ const ContactFormFullConfig: GqlFormConfig<
 	styleUrl: './contact-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ContactFormComponent extends BaseGqlFormComponent<
-	ContactFormData,
-	ContactOutput,
-	never,
-	never
-> {
+export class ContactFormComponent
+	extends BaseGqlFormComponent<ContactFormData, ContactOutput, never, never>
+	implements TabbedComponent
+{
 	constructor() {
 		super();
+	}
+
+	getTabsConfig(): TabConfig[] | null {
+		// По умолчанию только один таб "Информация"
+		return null;
 	}
 
 	protected getConfig() {

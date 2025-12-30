@@ -1,5 +1,13 @@
 import { Field, Int, InputType } from '@nestjs/graphql';
-import { IsInt, IsBoolean, IsOptional } from 'class-validator';
+import {
+	IsInt,
+	IsBoolean,
+	IsOptional,
+	IsArray,
+	ValidateNested,
+	ArrayMinSize,
+} from 'class-validator';
+import { Type } from 'class-transformer';
 
 @InputType()
 export class DiscountBrandUpdateInput {
@@ -8,6 +16,10 @@ export class DiscountBrandUpdateInput {
 	accountId!: number;
 
 	@Field(() => [DiscountBrandItemInput])
+	@IsArray()
+	@ArrayMinSize(0)
+	@ValidateNested({ each: true })
+	@Type(() => DiscountBrandItemInput)
 	items!: DiscountBrandItemInput[];
 }
 

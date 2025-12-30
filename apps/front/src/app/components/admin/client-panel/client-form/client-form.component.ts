@@ -26,8 +26,8 @@ import {
 	GetClientResponse,
 	PatchClientResponse,
 } from './client-form.graphql';
-import { Card } from 'primeng/card';
 import { SalesSummaryWidgetComponent } from '../sales-summary-widget/sales-summary-widget.component';
+import { TabbedComponent, TabConfig } from '../tabs-config.interface';
 
 // Интерфейс данных формы клиента
 export interface ClientFormData {
@@ -62,17 +62,15 @@ const SEARCH_USERS = gql`
 @Component({
 	selector: 'ets-client-form',
 	standalone: true,
-	imports: [CommonModule, FormBaseComponent, Card, SalesSummaryWidgetComponent],
+	imports: [CommonModule, FormBaseComponent, SalesSummaryWidgetComponent],
 	templateUrl: './client-form.component.html',
 	styleUrl: './client-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ClientFormComponent extends BaseGqlFormComponent<
-	ClientFormData,
-	ClientOutput,
-	never,
-	ClientPatchInput
-> {
+export class ClientFormComponent
+	extends BaseGqlFormComponent<ClientFormData, ClientOutput, never, ClientPatchInput>
+	implements TabbedComponent
+{
 	private readonly hasuraApollo = inject(HASURA_APOLLO_CLIENT);
 	private readonly mainApollo = inject(Apollo);
 
@@ -84,6 +82,22 @@ export class ClientFormComponent extends BaseGqlFormComponent<
 
 	override get apolloClient(): ApolloClient {
 		return this.hasuraApollo;
+	}
+
+	getTabsConfig(): TabConfig[] | null {
+		// По умолчанию только один таб "Информация"
+		return null;
+	}
+
+	// Геттер для безопасного доступа к componentProps для sales-summary-widget
+	get salesSummaryProps(): { id: number; clientId: number } | null {
+		if (!this.componentProps?.id) {
+			return null;
+		}
+		return {
+			id: this.componentProps.id,
+			clientId: this.componentProps.id,
+		};
 	}
 
 	protected getConfig(): GqlFormConfig<ClientFormData, ClientOutput, never, ClientPatchInput> {

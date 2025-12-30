@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { CommonModule } from '@angular/common';
 import { ContractorCreateFormComponent } from './contractor-create-form/contractor-create-form.component';
 import { ContractorViewFormComponent } from './contractor-view-form/contractor-view-form.component';
+import { TabbedComponent, TabConfig } from '../tabs-config.interface';
 
 // Интерфейс данных формы контрагента
 export interface ContractorFormData {
@@ -26,7 +27,7 @@ export interface ContractorFormData {
 	styleUrl: './contractor-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ContractorFormComponent {
+export class ContractorFormComponent implements TabbedComponent {
 	// Входные параметры компонента
 	readonly componentProps = input<{ id?: number } | undefined>(undefined);
 	readonly isEditMode = input<boolean>(false);
@@ -36,4 +37,9 @@ export class ContractorFormComponent {
 		const props = this.componentProps();
 		return !props?.id || props.id === 0;
 	});
+
+	getTabsConfig(): TabConfig[] | null {
+		// По умолчанию только один таб "Информация"
+		return null;
+	}
 }

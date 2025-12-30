@@ -7,4 +7,9 @@ export class BrandFilterInput {
 	@IsOptional()
 	@IsString()
 	code?: string;
+
+	@Field({ nullable: true })
+	@IsOptional()
+	@IsString()
+	name?: string;
 }

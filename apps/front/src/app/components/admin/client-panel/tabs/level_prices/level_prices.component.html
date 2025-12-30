@@ -1,0 +1,41 @@
+<div class="level-prices-container">
+	<div class="general-discount">
+		<span class="label">Основная наценка:</span>
+		<p-select
+			[options]="discountOptions()"
+			[ngModel]="selectedDiscountId()"
+			(ngModelChange)="onDiscountChange($event)"
+			placeholder="Выберите наценку"
+			optionLabel="label"
+			optionValue="value"
+			[showClear]="true"
+			size="small"
+		></p-select>
+	</div>
+
+	<div class="items-list" #itemsList>
+		<!-- Строки добавляются динамически через DOM -->
+	</div>
+
+	<div class="header">
+		<span>Добавление наценки на бренд</span>
+
+		<button
+			pButton
+			type="button"
+			icon="pi pi-plus"
+			class="p-button-text p-button-sm pl-2"
+			(click)="onAddItem()"
+		></button>
+	</div>
+
+	<div class="footer">
+		<button
+			pButton
+			type="button"
+			label="Сохранить"
+			class="p-button-primary"
+			(click)="onSave()"
+		></button>
+	</div>
+</div>

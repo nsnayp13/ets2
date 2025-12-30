@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { CommonModule } from '@angular/common';
 import { AddressCreateFormComponent } from './address-create-form/address-create-form.component';
 import { AddressViewFormComponent } from './address-view-form/address-view-form.component';
+import { TabbedComponent, TabConfig } from '../tabs-config.interface';
 
 // Интерфейс данных формы адреса
 export interface AddressFormData {
@@ -21,7 +22,7 @@ export interface AddressFormData {
 	styleUrl: './address-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AddressFormComponent {
+export class AddressFormComponent implements TabbedComponent {
 	// Входные параметры компонента
 	readonly componentProps = input<{ id?: number; clientId?: number } | undefined>(undefined);
 	readonly isEditMode = input<boolean>(false);
@@ -31,4 +32,9 @@ export class AddressFormComponent {
 		const props = this.componentProps();
 		return !props?.id || props.id === 0;
 	});
+
+	getTabsConfig(): TabConfig[] | null {
+		// По умолчанию только один таб "Информация"
+		return null;
+	}
 }

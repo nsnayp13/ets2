@@ -1,17 +1,21 @@
 import {
 	ChangeDetectionStrategy,
-	ChangeDetectorRef,
 	Component,
+	computed,
 	EventEmitter,
 	inject,
 	Input,
+	OnChanges,
+	OnDestroy,
 	OnInit,
 	Output,
+	signal,
+	SimpleChanges,
 	ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Apollo } from 'apollo-angular';
-import { map } from 'rxjs';
+import { Apollo, QueryRef } from 'apollo-angular';
+import { map, shareReplay, Subscription } from 'rxjs';
 import {
 	FormBaseComponent,
 	FormBaseConfig,
@@ -19,6 +23,11 @@ import {
 } from '../form-base/form-base.component';
 import { ApolloClient } from '@apollo/client';
 import { GqlFormConfig } from './base-gql-form.config';
+
+// Статический кэш для QueryRef запросов (предотвращает повторные запросы при пересоздании компонента)
+const queryRefCache = new Map<string, QueryRef<unknown, { id: number }>>();
+// Кэш для отслеживания активных запросов (предотвращает параллельные запросы)
+const activeRequests = new Set<string>();
 
 /**
  * Базовый компонент для форм с GraphQL API
@@ -29,11 +38,11 @@ import { GqlFormConfig } from './base-gql-form.config';
 	standalone: true,
 	imports: [CommonModule, FormBaseComponent],
 	template: `
-		<div *ngIf="isFormReady; else loadingTemplate" class="wh-full">
+		<div *ngIf="isFormReady(); else loadingTemplate" class="wh-full">
 			<ets-form-base
 				[autoRenderFields]="true"
 				class="wh-full flex-col px-4 pb-4"
-				[config]="formConfig"
+				[config]="formConfig()"
 				[isEditMode]="isEditMode"
 				[loading]="loading"
 				[apolloClient]="apolloClient"
@@ -46,59 +55,44 @@ import { GqlFormConfig } from './base-gql-form.config';
 		<ng-template #loadingTemplate>
 			<div class="flex align-items-center justify-content-center p-4">
 				<i class="pi pi-spin pi-spinner mr-2"></i>
-				<span>{{ loadingMessage }}</span>
+				<span>{{ loadingMessage() }}</span>
 			</div>
 		</ng-template>
 	`,
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export abstract class BaseGqlFormComponent<
-	TFormData extends { id?: number | null },
-	TBackendResponse,
-	TCreateInput = never,
-	TUpdateInput = never,
-> implements OnInit
+		TFormData extends { id?: number | null },
+		TBackendResponse,
+		TCreateInput = never,
+		TUpdateInput = never,
+	>
+	implements OnInit, OnChanges, OnDestroy
 {
 	@Input() isEditMode = false;
 	@Input() loading = false;
 	@Input() initialData: TFormData | null = null;
-	private _componentProps: { id?: number } | undefined;
-	@Input()
-	set componentProps(value: { id?: number } | undefined) {
-		const previousId = this._componentProps?.id;
-		const newId = value?.id;
-		this._componentProps = value;
-
-		// Если ID изменился и компонент уже инициализирован, загружаем данные
-		// Проверяем что ID действительно изменился (был другой или не было)
-		if (this._initialized && newId && newId !== previousId) {
-			// Сбрасываем состояние формы перед загрузкой новых данных
-			this.isFormReady = false;
-			this.formData = null;
-			this.isLoading = false;
-			this.loadDataFromBackend(newId);
-		}
-	}
-	get componentProps(): { id?: number } {
-		return this._componentProps ?? {};
-	}
+	@Input() componentProps: { id?: number } | undefined;
 	@Input() callback?: () => void;
 
+	private _lastLoadedId: number | undefined;
+	private _isLoading = false;
 	private _initialized = false;
+	private _currentQueryRef: QueryRef<unknown, { id: number }> | undefined;
+	private _subscription: Subscription | undefined;
 
 	@Output() formSubmit = new EventEmitter<FormSubmitData<TFormData>>();
 	@Output() formCancel = new EventEmitter<void>();
 	@Output() formReset = new EventEmitter<void>();
 
-	public isLoading = false;
-	public formData: TFormData | null = null;
-	public isFormReady = false;
-	public loadingMessage = 'Загрузка данных...';
+	public readonly isLoading = signal(false);
+	public readonly formData = signal<TFormData | null>(null);
+	public readonly isFormReady = signal(false);
+	public readonly loadingMessage = signal('Загрузка данных...');
 
 	@ViewChild(FormBaseComponent) formBase!: FormBaseComponent<TFormData>;
 
 	protected readonly apollo = inject(Apollo);
-	protected readonly cdr = inject(ChangeDetectorRef);
 
 	// Абстрактный метод - должен быть реализован в дочернем классе
 	protected abstract getConfig(): GqlFormConfig<
@@ -108,15 +102,27 @@ export abstract class BaseGqlFormComponent<
 		TUpdateInput
 	>;
 
-	// Геттер конфигурации формы для FormBaseComponent
-	public get formConfig(): FormBaseConfig<TFormData> {
+	// Кэш для formConfig, чтобы избежать пересоздания объекта
+	private _cachedFormConfig: FormBaseConfig<TFormData> | undefined;
+	private _cachedFormDataRef: TFormData | null | undefined = undefined;
+
+	// Computed сигнал конфигурации формы для FormBaseComponent
+	public readonly formConfig = computed<FormBaseConfig<TFormData>>(() => {
 		const config = this.getConfig();
 		const entityName = config.meta.entityName;
-		const isEdit = !!this.formData?.id;
+		const currentFormData = this.formData();
+		const isEdit = !!currentFormData?.id;
 
-		return {
+		// Проверяем, изменилась ли ссылка на formData
+		// Если ссылка та же, возвращаем кэшированный объект
+		if (currentFormData === this._cachedFormDataRef && this._cachedFormConfig !== undefined) {
+			return this._cachedFormConfig;
+		}
+
+		// Создаем новый объект только если formData изменился
+		const newConfig: FormBaseConfig<TFormData> = {
 			formConfig: config.formConfig,
-			initialData: this.formData,
+			initialData: currentFormData,
 			submitButtonText: isEdit ? 'Сохранить изменения' : `Создать ${entityName}`,
 			cancelButtonText: 'Отмена',
 			resetButtonText: 'Сбросить',
@@ -132,7 +138,13 @@ export abstract class BaseGqlFormComponent<
 				showAutoToast: true,
 			},
 		};
-	}
+
+		// Обновляем кэш
+		this._cachedFormConfig = newConfig;
+		this._cachedFormDataRef = currentFormData;
+
+		return newConfig;
+	});
 
 	// Геттер для ApolloClient, используемого в FormBaseComponent
 	// Может быть переопределен в дочерних компонентах для использования Hasura Apollo Client
@@ -142,69 +154,195 @@ export abstract class BaseGqlFormComponent<
 
 	ngOnInit(): void {
 		const config = this.getConfig();
-		this.loadingMessage = config.meta.loadingMessage;
+		this.loadingMessage.set(config.meta.loadingMessage);
 		this._initialized = true;
 
+		// Обрабатываем начальные данные
 		if (this.componentProps?.id) {
-			this.loadDataFromBackend(this.componentProps.id);
+			// Загружаем данные при инициализации, если есть ID
+			this.handleComponentPropsChange(this.componentProps.id, undefined);
 		} else if (this.initialData) {
-			this.formData = this.initialData;
-			this.isFormReady = true;
-			this.cdr.detectChanges();
+			this.formData.set(this.initialData);
+			this.isFormReady.set(true);
 		} else {
-			this.formData = config.meta.emptyFormData();
-			this.isFormReady = true;
-			this.cdr.detectChanges();
+			// Создаем пустую форму, если нет ID и initialData
+			this.formData.set(config.meta.emptyFormData());
+			this.isFormReady.set(true);
 		}
 	}
 
-	private async loadDataFromBackend(id: number): Promise<void> {
+	ngOnChanges(changes: SimpleChanges): void {
+		// Обрабатываем изменения componentProps только после инициализации
+		if (changes['componentProps'] && this._initialized) {
+			const previousValue = changes['componentProps'].previousValue;
+			const currentValue = changes['componentProps'].currentValue;
+
+			// Если componentProps стал undefined, не загружаем данные
+			if (!currentValue) {
+				return;
+			}
+
+			const previousId = previousValue?.id;
+			const newId = currentValue?.id;
+
+			// Загружаем данные только если ID действительно изменился
+			// Проверяем и по значению, и по ссылке объекта (если объект тот же, но id изменился)
+			const idChanged = newId !== undefined && newId !== previousId;
+			const isNewRequest = newId !== undefined && newId !== this._lastLoadedId;
+
+			// Дополнительная проверка: если объект тот же, но id не изменился, не делаем запрос
+			const isSameObject = previousValue === currentValue && previousId === newId;
+
+			if (idChanged && isNewRequest && !isSameObject) {
+				this.handleComponentPropsChange(newId, previousId);
+			}
+		}
+	}
+
+	private handleComponentPropsChange(newId: number, _previousId: number | undefined): void {
+		// Проверяем локальные флаги
+		if (newId === this._lastLoadedId || this._isLoading) {
+			return;
+		}
+
+		this._lastLoadedId = newId;
+
+		// Сбрасываем состояние формы перед загрузкой новых данных
+		this.isFormReady.set(false);
+		this.formData.set(null);
+		this.isLoading.set(false);
+		this.loadDataFromBackend(newId);
+	}
+
+	private loadDataFromBackend(id: number): void {
 		const config = this.getConfig();
 
 		if (!config.gql.get) {
 			throw new Error(`GQL query 'get' не определен в конфиге`);
 		}
 
-		this.isLoading = true;
-		this.cdr.detectChanges();
+		// Предотвращаем параллельные запросы
+		if (this._isLoading) {
+			return;
+		}
 
-		try {
-			const result = await this.apollo
-				.query({
-					query: config.gql.get,
-					variables: { id },
-					fetchPolicy: 'network-only',
-					errorPolicy: 'all',
-				})
-				.toPromise();
+		// Создаем уникальный ключ для кэширования запроса
+		// Используем имя класса компонента + ID для уникальности
+		const componentName = this.constructor.name;
+		const cacheKey = `${componentName}_${id}`;
 
-			if (!result?.data) {
-				throw new Error('Пустой ответ от сервера');
+		// Проверяем, есть ли уже QueryRef в кэше
+		let queryRef = queryRefCache.get(cacheKey);
+
+		// Если QueryRef уже существует, просто подписываемся на него
+		if (queryRef) {
+			// Помечаем запрос как активный, если еще не помечен
+			if (!activeRequests.has(cacheKey)) {
+				activeRequests.add(cacheKey);
 			}
+			// Подписываемся на существующий QueryRef
+			this.subscribeToQuery(queryRef, config, cacheKey);
+			return;
+		}
 
-			const backendData = config.mapper.extractGetResponse(result.data);
-			const formData = config.mapper.backendToForm(backendData);
+		// Создаем новый запрос
+		this._isLoading = true;
+		this.isLoading.set(true);
 
-			this.formData = formData;
+		// Помечаем запрос как активный
+		activeRequests.add(cacheKey);
 
-			if (config.hooks?.onAfterLoad) {
-				config.hooks.onAfterLoad(formData);
-			}
+		if (!queryRef) {
+			// Создаем новый watchQuery с кэшированием
+			// Используем cache-and-network для получения свежих данных
+			queryRef = this.apollo.watchQuery({
+				query: config.gql.get,
+				variables: { id },
+				fetchPolicy: 'cache-and-network', // Сначала кэш (быстро), потом сеть (свежие данные)
+				errorPolicy: 'all',
+			});
 
-			this.isFormReady = true;
-			this.isLoading = false;
-			this.cdr.detectChanges();
-		} catch (error) {
-			this.isFormReady = true;
-			this.isLoading = false;
-			this.cdr.detectChanges();
+			// Кэшируем QueryRef
+			queryRefCache.set(cacheKey, queryRef);
 
-			if (this.formBase) {
-				const errorMessage = error instanceof Error ? error.message : String(error);
-				this.formBase.showErrorToast(
-					`Ошибка при загрузке данных ${config.meta.entityName}: ${errorMessage}`,
-				);
-			}
+			// Очищаем кэш через 5 минут, чтобы не накапливать старые запросы
+			setTimeout(
+				() => {
+					queryRefCache.delete(cacheKey);
+					activeRequests.delete(cacheKey);
+				},
+				5 * 60 * 1000,
+			);
+		}
+
+		this._currentQueryRef = queryRef;
+		this.subscribeToQuery(queryRef, config, cacheKey);
+	}
+
+	private subscribeToQuery(
+		queryRef: QueryRef<unknown, { id: number }>,
+		config: GqlFormConfig<TFormData, TBackendResponse, TCreateInput, TUpdateInput>,
+		cacheKey: string,
+	): void {
+		// Отписываемся от предыдущей подписки, если она есть
+		if (this._subscription) {
+			this._subscription.unsubscribe();
+		}
+
+		// Используем shareReplay для предотвращения дублирования подписок
+		this._subscription = queryRef.valueChanges
+			.pipe(
+				shareReplay({ bufferSize: 1, refCount: false }), // Кэшируем последнее значение, не отписываемся автоматически
+				map(result => {
+					if (!result?.data) {
+						throw new Error('Пустой ответ от сервера');
+					}
+					return result.data;
+				}),
+			)
+			.subscribe({
+				next: data => {
+					const backendData = config.mapper.extractGetResponse(data);
+					const formData = config.mapper.backendToForm(backendData);
+
+					// Обновляем formData только если данные действительно изменились
+					const currentFormData = this.formData();
+					if (JSON.stringify(currentFormData) !== JSON.stringify(formData)) {
+						this.formData.set(formData);
+					}
+
+					if (config.hooks?.onAfterLoad) {
+						config.hooks.onAfterLoad(formData);
+					}
+
+					this.isFormReady.set(true);
+					this.isLoading.set(false);
+					this._isLoading = false;
+					// Удаляем из активных запросов после успешной загрузки
+					activeRequests.delete(cacheKey);
+				},
+				error: error => {
+					this.isFormReady.set(true);
+					this.isLoading.set(false);
+					this._isLoading = false;
+					// Удаляем из активных запросов при ошибке
+					activeRequests.delete(cacheKey);
+
+					if (this.formBase) {
+						const errorMessage = error instanceof Error ? error.message : String(error);
+						this.formBase.showErrorToast(
+							`Ошибка при загрузке данных ${config.meta.entityName}: ${errorMessage}`,
+						);
+					}
+				},
+			});
+	}
+
+	ngOnDestroy(): void {
+		// Отписываемся от подписки при уничтожении компонента
+		if (this._subscription) {
+			this._subscription.unsubscribe();
+			this._subscription = undefined;
 		}
 	}
 
@@ -221,7 +359,7 @@ export abstract class BaseGqlFormComponent<
 			data = { ...data, values: transformed };
 		}
 
-		if (this.formData?.id) {
+		if (this.formData()?.id) {
 			// Обновление
 			this.updateEntity(data, config);
 		} else {
@@ -283,7 +421,11 @@ export abstract class BaseGqlFormComponent<
 			)
 			.subscribe({
 				next: createdData => {
-					this.formData = createdData;
+					// Обновляем formData только если данные изменились
+					const currentFormData = this.formData();
+					if (JSON.stringify(currentFormData) !== JSON.stringify(createdData)) {
+						this.formData.set(createdData);
+					}
 					this.formSubmit.emit(data);
 					this.formBase.handleSubmitSuccess(data);
 
@@ -305,7 +447,8 @@ export abstract class BaseGqlFormComponent<
 		data: FormSubmitData<TFormData>,
 		config: GqlFormConfig<TFormData, TBackendResponse, TCreateInput, TUpdateInput>,
 	): void {
-		if (!this.formData?.id) {
+		const currentFormData = this.formData();
+		if (!currentFormData?.id) {
 			throw new Error('ID формы не определен для обновления');
 		}
 		if (!config.gql.update) {
@@ -318,7 +461,7 @@ export abstract class BaseGqlFormComponent<
 
 		const updateData = {
 			...data.valuesChanges,
-			id: this.formData.id,
+			id: currentFormData.id,
 		} as TFormData;
 
 		const input = config.mapper.formToUpdateInput(updateData);
@@ -332,7 +475,7 @@ export abstract class BaseGqlFormComponent<
 					? [
 							{
 								query: config.gql.get,
-								variables: { id: this.formData.id },
+								variables: { id: currentFormData.id },
 								fetchPolicy: 'network-only',
 							},
 						]
@@ -355,7 +498,11 @@ export abstract class BaseGqlFormComponent<
 			)
 			.subscribe({
 				next: updatedData => {
-					this.formData = updatedData;
+					// Обновляем formData только если данные изменились
+					const currentFormData = this.formData();
+					if (JSON.stringify(currentFormData) !== JSON.stringify(updatedData)) {
+						this.formData.set(updatedData);
+					}
 					this.formSubmit.emit(data);
 					this.formBase.handleSubmitSuccess(data);
 

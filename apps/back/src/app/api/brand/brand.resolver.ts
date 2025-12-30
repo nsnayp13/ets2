@@ -25,6 +25,10 @@ export class BrandResolver {
 			qb.andWhere({ code: { $like: `%${filter.code}%` } });
 		}
 
+		if (filter?.name) {
+			qb.andWhere({ name: { $like: `%${filter.name}%` } });
+		}
+
 		const entities = await qb.getResult();
 		return entities.map(entity => this.brandOutputMapper.entityToOutput(entity));
 	}

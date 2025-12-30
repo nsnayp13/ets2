@@ -25,8 +25,8 @@ export const GET_ACCOUNT = gql`
 `;
 
 export const UPDATE_ACCOUNT = gql`
-	mutation UpdateAccount($input: AccountUpdateInput!) {
-		updateAccount(input: $input) {
+	mutation UpdateAccount($input: AccountPatchInput!) {
+		patchAccount(input: $input) {
 			id
 			email
 			phone
@@ -67,7 +67,7 @@ export interface GetAccountResponse {
 // }
 
 export interface UpdateAccountResponse {
-	updateAccount: AccountOutput;
+	patchAccount: AccountOutput;
 }
 
 export interface DeleteAccountResponse {

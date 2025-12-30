@@ -1,13 +1,12 @@
 import {
 	ChangeDetectionStrategy,
 	Component,
+	effect,
 	EventEmitter,
 	input,
 	Output,
+	signal,
 	ViewChild,
-	effect,
-	ChangeDetectorRef,
-	inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Tree } from 'primeng/tree';
@@ -59,22 +58,30 @@ export class TreeAdminComponent {
 	// Добавьте EventEmitter если нужно
 	@Output() nodeClick = new EventEmitter<TreeNodeClickEvent>();
 
-	private readonly cdr = inject(ChangeDetectorRef);
+	// Флаг для отслеживания первой загрузки
+	private isFirstLoad = true;
 
-	// Эффект для восстановления состояния раскрытых узлов при изменении treeData
-	private readonly restoreExpandedEffect = effect(() => {
+	// Внутренний сигнал для хранения данных дерева с обновленным состоянием expanded
+	internalTreeData = signal<TreeCompanyPanel[]>([]);
+
+	// Эффект для обновления внутренних данных при изменении входных данных
+	private readonly updateTreeDataEffect = effect(() => {
 		const data = this.treeData();
 		if (data.length > 0) {
-			// Используем setTimeout с небольшой задержкой, чтобы дать время PrimeNG Tree обновить внутреннее состояние
-			setTimeout(() => {
-				this.restoreExpandedState(data);
-				// Дополнительная попытка восстановления после следующего тика
-				setTimeout(() => {
-					if (this.treeComponent?.value) {
-						this.restoreExpandedState(this.treeComponent.value);
-					}
-				}, 10);
-			}, 0);
+			if (this.isFirstLoad) {
+				// При первой загрузке раскрываем все узлы используя иммутабельный подход
+				const expandedData = data.map(node => this.expandRecursive(node, true));
+				this.internalTreeData.set(expandedData);
+				// Сохраняем все ключи в expandedKeys
+				this.collectAllKeys(expandedData);
+				this.isFirstLoad = false;
+			} else {
+				// При последующих загрузках восстанавливаем сохраненное состояние
+				const restoredData = data.map(node => this.restoreExpandedRecursive(node));
+				this.internalTreeData.set(restoredData);
+			}
+		} else {
+			this.internalTreeData.set([]);
 		}
 	});
 
@@ -108,13 +115,21 @@ export class TreeAdminComponent {
 				this.onDefaultClick();
 		}
 
-		// Эмитим событие с данными узла
+		// Эмитим событие с данными узла только если это новый узел
 		const nodeData = node.data as TreeNodeData;
 		if (nodeData && nodeData.id != null && nodeData.levelType) {
-			this.nodeClick.emit({
-				id: nodeData.id,
-				levelType: nodeData.levelType,
-			});
+			// Проверяем, не эмитили ли мы уже событие для этого узла
+			if (
+				this._lastEmittedId !== nodeData.id ||
+				this._lastEmittedLevelType !== nodeData.levelType
+			) {
+				this._lastEmittedId = nodeData.id;
+				this._lastEmittedLevelType = nodeData.levelType;
+				this.nodeClick.emit({
+					id: nodeData.id,
+					levelType: nodeData.levelType,
+				});
+			}
 		}
 	}
 
@@ -180,30 +195,62 @@ export class TreeAdminComponent {
 	}
 
 	/**
-	 * Восстанавливает состояние раскрытых узлов
+	 * Рекурсивно раскрывает или сворачивает узел и все его дочерние узлы (иммутабельный подход)
 	 */
-	private restoreExpandedState(nodes: TreeNode[]): void {
-		let hasChanges = false;
+	private expandRecursive<T extends TreeNode>(node: T, isExpand: boolean): T {
+		return {
+			...node,
+			expanded: isExpand,
+			children: node.children
+				? node.children.map(child => this.expandRecursive(child, isExpand))
+				: node.children,
+		} as T;
+	}
+
+	/**
+	 * Рекурсивно восстанавливает состояние expanded на основе expandedKeys (иммутабельный подход)
+	 */
+	private restoreExpandedRecursive<T extends TreeNode>(node: T): T {
+		const shouldExpand = node.key ? this.expandedKeys.has(node.key) : false;
+		return {
+			...node,
+			expanded: shouldExpand,
+			children: node.children
+				? node.children.map(child => this.restoreExpandedRecursive(child))
+				: node.children,
+		} as T;
+	}
+
+	/**
+	 * Собирает все ключи узлов, которые должны быть раскрыты
+	 */
+	private collectAllKeys(nodes: TreeNode[]): void {
 		for (const node of nodes) {
-			if (node.key && this.expandedKeys.has(node.key)) {
-				if (!node.expanded) {
-					node.expanded = true;
-					hasChanges = true;
-				}
-			} else if (node.key && !this.expandedKeys.has(node.key)) {
-				if (node.expanded) {
-					node.expanded = false;
-					hasChanges = true;
-				}
+			if (node.key && node.expanded) {
+				this.expandedKeys.add(node.key);
 			}
-			// Рекурсивно восстанавливаем состояние дочерних узлов
 			if (node.children) {
-				this.restoreExpandedState(node.children);
+				this.collectAllKeys(node.children);
 			}
 		}
-		// Принудительно обновляем представление только если были изменения
-		if (hasChanges) {
-			this.cdr.markForCheck();
+	}
+
+	/**
+	 * Раскрывает все узлы дерева рекурсивно
+	 */
+	private expandAllNodes(nodes: TreeNode[]): void {
+		for (const node of nodes) {
+			// Раскрываем узел, если у него есть дочерние элементы
+			if (node.children && node.children.length > 0) {
+				// Принудительно устанавливаем expanded = true
+				node.expanded = true;
+				// Сохраняем состояние в expandedKeys
+				if (node.key) {
+					this.expandedKeys.add(node.key);
+				}
+				// Рекурсивно обрабатываем дочерние узлы
+				this.expandAllNodes(node.children);
+			}
 		}
 	}
 
@@ -237,9 +284,14 @@ export class TreeAdminComponent {
 	// 	// Позвонить или написать
 	// }
 
+	// Флаг для предотвращения двойного эмита события
+	private _lastEmittedId: number | undefined;
+	private _lastEmittedLevelType: TreeNodeType | undefined;
+
 	// Обработчик клика
 	handleClick(type: string, node: TreeNode, event: MouseEvent) {
 		event.stopPropagation();
+		event.preventDefault();
 
 		// Общий обработчик
 		this.selectedNode = node;
@@ -249,13 +301,21 @@ export class TreeAdminComponent {
 			this.collectExpandedState(this.treeComponent.value);
 		}
 
-		// Эмитим событие с данными узла
+		// Эмитим событие с данными узла только если это новый узел
 		const nodeData = node.data as TreeNodeData;
 		if (nodeData && typeof nodeData.id === 'number' && nodeData.levelType) {
-			this.nodeClick.emit({
-				id: nodeData.id,
-				levelType: nodeData.levelType,
-			});
+			// Проверяем, не эмитили ли мы уже событие для этого узла
+			if (
+				this._lastEmittedId !== nodeData.id ||
+				this._lastEmittedLevelType !== nodeData.levelType
+			) {
+				this._lastEmittedId = nodeData.id;
+				this._lastEmittedLevelType = nodeData.levelType;
+				this.nodeClick.emit({
+					id: nodeData.id,
+					levelType: nodeData.levelType,
+				});
+			}
 		}
 	}
 
@@ -268,10 +328,19 @@ export class TreeAdminComponent {
 
 		const nodeData = event.node.data as TreeNodeData;
 		if (nodeData && typeof nodeData.id === 'number' && nodeData.levelType) {
-			this.nodeClick.emit({
-				id: nodeData.id,
-				levelType: nodeData.levelType,
-			});
+			// Проверяем, не эмитили ли мы уже событие для этого узла
+			// (handleClick мог уже эмитить событие)
+			if (
+				this._lastEmittedId !== nodeData.id ||
+				this._lastEmittedLevelType !== nodeData.levelType
+			) {
+				this._lastEmittedId = nodeData.id;
+				this._lastEmittedLevelType = nodeData.levelType;
+				this.nodeClick.emit({
+					id: nodeData.id,
+					levelType: nodeData.levelType,
+				});
+			}
 		}
 	}
 
@@ -304,6 +373,10 @@ export class TreeAdminComponent {
 				clientId = clientData.id;
 			}
 		}
+
+		// Сбрасываем флаги для событий создания (так как id = 0)
+		this._lastEmittedId = undefined;
+		this._lastEmittedLevelType = undefined;
 
 		// Эмитим событие создания без id, но с clientId (для адресов)
 		this.nodeClick.emit({

@@ -1,7 +1,6 @@
 import {
 	AfterViewInit,
 	ChangeDetectionStrategy,
-	ChangeDetectorRef,
 	Component,
 	ElementRef,
 	EventEmitter,
@@ -43,7 +42,6 @@ export class ContractorSearchInputComponent implements AfterViewInit, OnDestroy 
 	public readonly selectedContractor = signal<ContractorOutput | null>(null);
 
 	private readonly apollo = inject(Apollo);
-	private readonly cdr = inject(ChangeDetectorRef);
 	private readonly elementRef = inject(ElementRef);
 	private readonly logger = inject(LoggerService);
 	private resizeObserver?: ResizeObserver;
@@ -83,12 +81,10 @@ export class ContractorSearchInputComponent implements AfterViewInit, OnDestroy 
 		const query = event.query.trim();
 		if (!query) {
 			this.foundContractors.set([]);
-			this.cdr.markForCheck();
 			return;
 		}
 
 		this.isSearching.set(true);
-		this.cdr.markForCheck();
 		try {
 			const result = await firstValueFrom(
 				this.apollo.query<SearchContractorsResponse>({
@@ -104,14 +100,11 @@ export class ContractorSearchInputComponent implements AfterViewInit, OnDestroy 
 			);
 
 			this.foundContractors.set(result.data.searchContractors || []);
-			this.cdr.markForCheck();
 		} catch (error) {
 			this.logger.error('Ошибка при поиске контрагентов:', error as Error);
 			this.foundContractors.set([]);
-			this.cdr.markForCheck();
 		} finally {
 			this.isSearching.set(false);
-			this.cdr.markForCheck();
 		}
 	}
 

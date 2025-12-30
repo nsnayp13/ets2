@@ -20,13 +20,21 @@
 			<div class="w-full h-full">
 				<p-tabs
 					lazy
-					value="0"
+					[value]="selectedTab()"
+					(valueChange)="onTabChange($event)"
 					class="h-full"
 					[style.--p-tabs-tab-padding]="'8px 12px'"
 					style="display: flex; flex-direction: column; height: 100%"
 				>
 					<p-tablist style="overflow: visible !important; flex: 0 0 auto">
-						<p-tab value="0">Информация</p-tab>
+						<ng-container *ngFor="let tab of tabsConfig(); trackBy: trackByTabValue">
+							<p-tab
+								*ngIf="tab?.label && tab.label.trim() !== ''"
+								[value]="tab.value"
+							>
+								{{ tab.label }}
+							</p-tab>
+						</ng-container>
 					</p-tablist>
 					<p-tabpanels
 						class="h-full"
@@ -37,43 +45,65 @@
 							overflow: hidden;
 						"
 					>
-						<p-tabpanel value="0">
-							<p-scrollpanel
-								styleClass="custom-scrollpanel"
-								[style]="{ width: '100%', height: '100%' }"
+						<ng-container *ngFor="let tab of tabsConfig(); trackBy: trackByTabValue">
+							<p-tabpanel
+								*ngIf="tab?.value && tab?.label && tab.label.trim() !== ''"
+								[value]="tab.value"
 							>
-								<ets-account-form
-									*ngIf="isAccountType()"
-									class="wh-full"
-									[isEditMode]="false"
-									[componentProps]="formProps()"
-								></ets-account-form>
-								<ets-client-form
-									*ngIf="isClientType()"
-									class="wh-full"
-									[isEditMode]="false"
-									[componentProps]="formProps()"
-								></ets-client-form>
-								<ets-contact-form
-									*ngIf="isContactType()"
-									class="wh-full"
-									[isEditMode]="false"
-									[componentProps]="formProps()"
-								></ets-contact-form>
-								<ets-contractor-form
-									*ngIf="isContractorType()"
-									class="wh-full"
-									[isEditMode]="false"
-									[componentProps]="formProps()"
-								></ets-contractor-form>
-								<ets-address-form
-									*ngIf="isAddressType()"
-									class="wh-full"
-									[isEditMode]="false"
-									[componentProps]="formProps()"
-								></ets-address-form>
-							</p-scrollpanel>
-						</p-tabpanel>
+								<p-scrollpanel
+									styleClass="custom-scrollpanel"
+									[style]="{ width: '100%', height: '100%' }"
+								>
+									<!-- Контент для таба "Информация" (value="0") -->
+									<ng-container *ngIf="tab.value === '0'">
+										<ets-account-form
+											#accountFormRef
+											*ngIf="isAccountType()"
+											class="wh-full"
+											[isEditMode]="false"
+											[componentProps]="accountFormProps()"
+										></ets-account-form>
+										<ets-client-form
+											#clientFormRef
+											*ngIf="isClientType()"
+											class="wh-full"
+											[isEditMode]="false"
+											[componentProps]="clientFormProps()"
+										></ets-client-form>
+										<ets-contact-form
+											#contactFormRef
+											*ngIf="isContactType()"
+											class="wh-full"
+											[isEditMode]="false"
+											[componentProps]="contactFormProps()"
+										></ets-contact-form>
+										<ets-contractor-form
+											#contractorFormRef
+											*ngIf="isContractorType()"
+											class="wh-full"
+											[isEditMode]="false"
+											[componentProps]="contractorFormProps()"
+										></ets-contractor-form>
+										<ets-address-form
+											#addressFormRef
+											*ngIf="isAddressType()"
+											class="wh-full"
+											[isEditMode]="false"
+											[componentProps]="addressFormProps()"
+										></ets-address-form>
+									</ng-container>
+
+									<!-- Контент для таба "Уровень цен" (value="1") - только для account-form -->
+									<ng-container *ngIf="tab.value === '1' && isAccountType()">
+										<div>
+											<ets-level-prices
+												[componentProps]="accountFormProps()"
+											></ets-level-prices>
+										</div>
+									</ng-container>
+								</p-scrollpanel>
+							</p-tabpanel>
+						</ng-container>
 					</p-tabpanels>
 				</p-tabs>
 			</div>

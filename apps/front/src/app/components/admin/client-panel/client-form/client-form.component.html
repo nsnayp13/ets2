@@ -1,24 +1,25 @@
 <ets-sales-summary-widget
-	[componentProps]="{ id: componentProps.id, clientId: componentProps.id }"
+	*ngIf="salesSummaryProps"
+	[componentProps]="salesSummaryProps"
 ></ets-sales-summary-widget>
 
-<div *ngIf="isFormReady; else loadingTemplate" class="wh-full">
-  <ets-form-base
-    [autoRenderFields]="true"
-    class="wh-full flex-col px-2 pb-4"
-    [config]="formConfig"
-    [isEditMode]="isEditMode"
-    [loading]="loading"
-    [apolloClient]="apolloClient"
-    (formSubmit)="onFormSubmit($event)"
-    (formCancel)="onFormCancel()"
-    (formReset)="onFormReset()"
-  ></ets-form-base>
+<div *ngIf="isFormReady(); else loadingTemplate" class="wh-full">
+	<ets-form-base
+		[autoRenderFields]="true"
+		class="wh-full flex-col px-2 pb-4"
+		[config]="formConfig()"
+		[isEditMode]="isEditMode"
+		[loading]="loading"
+		[apolloClient]="apolloClient"
+		(formSubmit)="onFormSubmit($event)"
+		(formCancel)="onFormCancel()"
+		(formReset)="onFormReset()"
+	></ets-form-base>
 </div>
 
 <ng-template #loadingTemplate>
-  <div class="flex align-items-center justify-content-center p-4">
-    <i class="pi pi-spin pi-spinner mr-2"></i>
-    <span>{{ loadingMessage }}</span>
-  </div>
+	<div class="flex align-items-center justify-content-center p-4">
+		<i class="pi pi-spin pi-spinner mr-2"></i>
+		<span>{{ loadingMessage() }}</span>
+	</div>
 </ng-template>

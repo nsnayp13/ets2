@@ -38,6 +38,35 @@ export class DiscountBrandResolver {
 	async updateDiscountBrands(
 		@Args('input') input: DiscountBrandUpdateInput,
 	): Promise<DiscountBrandOutput[]> {
+		// Валидация входных данных
+		if (!input) {
+			throw new Error('Input is missing');
+		}
+
+		// Проверяем, что items существует и является массивом
+		if (!input.items) {
+			throw new Error('input.items is missing');
+		}
+
+		if (!Array.isArray(input.items)) {
+			// Пытаемся преобразовать в массив, если это объект
+			if (typeof input.items === 'object' && input.items !== null) {
+				// Если это объект с числовыми ключами, преобразуем в массив
+				const itemsArray = Object.values(input.items);
+				if (Array.isArray(itemsArray)) {
+					input.items = itemsArray as any;
+				} else {
+					throw new Error(
+						`input.items must be an array, but got ${typeof input.items}: ${JSON.stringify(input.items)}`,
+					);
+				}
+			} else {
+				throw new Error(
+					`input.items must be an array, but got ${typeof input.items}: ${JSON.stringify(input.items)}`,
+				);
+			}
+		}
+
 		const account = this.em.getReference(AccountEntity, input.accountId);
 
 		// Получаем все существующие записи для аккаунта

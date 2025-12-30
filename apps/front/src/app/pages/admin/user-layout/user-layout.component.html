@@ -19,35 +19,24 @@
 
 <ng-template #statusTpl let-data>
 	<div class="flex items-center gap-2">
-		<span
-			class="px-2 py-1 text-xs rounded"
-			[class]="getActiveClass(data.active)"
-		>
+		<span class="px-2 py-1 text-xs rounded" [class]="getActiveClass(data.active)">
 			{{ getActiveText(data.active) }}
 		</span>
 	</div>
 </ng-template>
 
 <div class="h-full w-full flex flex-col">
-	<div class="flex justify-end mb-2">
-		<p-button
-			label="Добавить нового пользователя"
-			icon="pi pi-plus"
-			(click)="addUserPopup()"
-			[style]="{ marginBottom: '8px' }"
-		></p-button>
-	</div>
 	<ets-dx-data-grid-gql
 		#dataGrid
 		[columns]="columns"
 		[gqlQuery]="'GetUsers'"
 		[gqlName]="'users'"
-
-			[tableName]="'users-table'"
-			[showCalendar]="false"
-			[showStateManager]="true"
-			[loading]="(loading | async) ?? false"
-			(dgInstance)="dgInstance($event)"
+		[tableName]="'users-table'"
+		[showCalendar]="false"
+		[showStateManager]="true"
+		[loading]="(loading | async) ?? false"
+		[createButtonConfig]="createButtonConfig"
+		(dgInstance)="dgInstance($event)"
 		(data$)="onDataChange($event)"
 		(loading$)="onLoadingChange($event)"
 	></ets-dx-data-grid-gql>

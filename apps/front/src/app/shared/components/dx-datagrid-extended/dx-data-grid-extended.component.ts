@@ -110,6 +110,15 @@ export class DxDataGridExtendedComponent implements OnInit {
 		}
 	}
 
+	/**
+	 * Конфигурация кнопки "Создать"
+	 * Если передан, кнопка будет отображаться в toolbar таблицы
+	 */
+	@Input() createButtonConfig?: {
+		label?: string;
+		callback?: () => void;
+	};
+
 	// === OUTPUTS ===
 	@Output() dgInstance = new EventEmitter<CustomEvent>();
 	/**
@@ -391,6 +400,15 @@ export class DxDataGridExtendedComponent implements OnInit {
 
 	clickBtn(event: Event) {
 		this.popover.toggle(event);
+	}
+
+	/**
+	 * Обработчик клика на кнопку "Создать"
+	 */
+	onCreateButtonClick(): void {
+		if (this.createButtonConfig?.callback) {
+			this.createButtonConfig.callback();
+		}
 	}
 
 	/**

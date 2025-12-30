@@ -59,6 +59,16 @@ export class UserLayoutComponent implements OnInit {
 	}
 
 	/**
+	 * Конфигурация кнопки "Создать" для таблицы
+	 */
+	get createButtonConfig() {
+		return {
+			label: 'Добавить пользователя',
+			callback: () => this.addUserPopup(),
+		};
+	}
+
+	/**
 	 * Открывает форму для редактирования пользователя
 	 */
 	openUserPopup(userId: number) {

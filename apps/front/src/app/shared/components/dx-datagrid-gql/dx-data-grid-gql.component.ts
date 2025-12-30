@@ -55,6 +55,10 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 	@Input() loading = false;
 	@Input() period?: Period;
 	@Input() initialStateId?: number;
+	@Input() createButtonConfig?: {
+		label?: string;
+		callback?: () => void;
+	};
 
 	// === OUTPUTS ===
 	/** Данные таблицы */

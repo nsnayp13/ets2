@@ -117,6 +117,16 @@ export class PricelistLayoutComponent implements OnInit {
 		);
 	}
 
+	/**
+	 * Конфигурация кнопки "Создать" для таблицы
+	 */
+	get createButtonConfig() {
+		return {
+			label: 'Создать прайс',
+			callback: () => this.createNewPricelist(),
+		};
+	}
+
 	openProductPopup(productId: number) {
 		this.popupDynamicLayoutService.addPopup(
 			ProductPriceFormComponent,

@@ -3,6 +3,12 @@
 	height: 100%;
 }
 
+
+.node-label {
+  cursor: pointer;
+}
+
+
 ::ng-deep {
 	.p-treenode-label span {
 		font-size: 13px;

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BaseGqlFormComponent } from '../../../../shared/components/base-gql-form/base-gql-form.component';
 import { FormBaseComponent } from '../../../../shared/components/form-base/form-base.component';
@@ -25,8 +25,7 @@ import {
 	GetAccountResponse,
 	UpdateAccountResponse,
 } from './account-form.graphql';
-import { Card } from 'primeng/card';
-import { SalesSummaryWidgetComponent } from '../sales-summary-widget/sales-summary-widget.component';
+import { TabbedComponent, TabConfig } from '../tabs-config.interface';
 
 // Интерфейс данных формы аккаунта
 export interface AccountFormData {
@@ -184,7 +183,7 @@ const AccountFormFullConfig: GqlFormConfig<
 		},
 		extractGetResponse: (response: GetAccountResponse): AccountOutput => response.account,
 		extractUpdateResponse: (response: UpdateAccountResponse): AccountOutput =>
-			response.updateAccount,
+			response.patchAccount,
 	},
 	meta: {
 		entityName: 'аккаунт',
@@ -213,17 +212,15 @@ const AccountFormFullConfig: GqlFormConfig<
 @Component({
 	selector: 'ets-account-form',
 	standalone: true,
-	imports: [CommonModule, FormBaseComponent, Card, SalesSummaryWidgetComponent],
+	imports: [CommonModule, FormBaseComponent],
 	templateUrl: './account-form.component.html',
 	styleUrl: './account-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AccountFormComponent extends BaseGqlFormComponent<
-	AccountFormData,
-	AccountOutput,
-	never,
-	AccountPatchInput
-> {
+export class AccountFormComponent
+	extends BaseGqlFormComponent<AccountFormData, AccountOutput, never, AccountPatchInput>
+	implements TabbedComponent
+{
 	private readonly hasuraApollo = inject(HASURA_APOLLO_CLIENT);
 	private readonly backendApollo = inject(Apollo);
 
@@ -239,5 +236,31 @@ export class AccountFormComponent extends BaseGqlFormComponent<
 
 	protected getConfig() {
 		return AccountFormFullConfig;
+	}
+
+	/**
+	 * Output для передачи контента таба "Уровень цен" родительскому компоненту
+	 */
+	priceLevelContent = output<{ accountId?: number }>();
+
+	/**
+	 * Возвращает конфигурацию табов для компонента аккаунта
+	 */
+	getTabsConfig(): TabConfig[] {
+		return [
+			{ value: '0', label: 'Информация' },
+			{ value: '1', label: 'Уровень цен' },
+		];
+	}
+
+	/**
+	 * Метод для инициализации контента таба "Уровень цен"
+	 * Вызывается родительским компонентом при активации таба
+	 */
+	initPriceLevelTab(): void {
+		const accountId = this.formData()?.id;
+		if (accountId) {
+			this.priceLevelContent.emit({ accountId });
+		}
 	}
 }

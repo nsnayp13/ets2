@@ -1,7 +1,11 @@
 <!-- <lib-tag [size]="'sm'">Автопарк</lib-tag> -->
-<lib-headline level="h3">{{ treeData()[0]?.label || '' }}</lib-headline>
+<lib-headline level="h3">{{ internalTreeData()[0]?.label || '' }}</lib-headline>
 
-<p-tree [value]="treeData()" styleClass="clickable-tree" (onNodeSelect)="onNodeSelect($event)">
+<p-tree
+	[value]="internalTreeData()"
+	styleClass="clickable-tree"
+	(onNodeSelect)="onNodeSelect($event)"
+>
 	<!-- companyTmpl -->
 	<ng-template let-node pTemplate="company">
 		<div class="node-wrapper company" (click)="handleClick('company', node, $event)">
@@ -20,13 +24,13 @@
 		</div>
 	</ng-template>
 
-  <!-- addressTmpl -->
-  <ng-template let-node pTemplate="address">
-    <div class="node-wrapper address" (click)="handleClick('address', node, $event)">
-      <!-- <i class="pi pi-map-marker"></i> -->
-      <span class="node-label">{{ node.label }}</span>
-    </div>
-  </ng-template>
+	<!-- addressTmpl -->
+	<ng-template let-node pTemplate="address">
+		<div class="node-wrapper address" (click)="handleClick('address', node, $event)">
+			<!-- <i class="pi pi-map-marker"></i> -->
+			<span class="node-label">{{ node.label }}</span>
+		</div>
+	</ng-template>
 
 	<!-- contactTmpl -->
 	<ng-template let-node pTemplate="contact">
@@ -67,17 +71,17 @@
 			<span class="node-label">{{ node.label }}</span>
 			<i
 				*ngIf="node.label?.toLowerCase().includes('контрагент')"
-				class="pi pi-plus add-icon ml-2 pointer"
+				class="pi pi-plus add-icon ml-2 cursor-pointer"
 				(click)="handleAddClick(node, $event)"
 				title="Добавить контрагента"
 			></i>
-      <i
-      *ngIf="node.label?.toLowerCase().includes('адрес')"
-      class="pi pi-plus add-icon ml-2 pointer"
-      (click)="handleAddClick(node, $event)"
-      title="Добавить адрес"
-    ></i>
-    <span class="node-badge pl-2">{{ node.children?.length || 0 }}</span>
+			<i
+				*ngIf="node.label?.toLowerCase().includes('адрес')"
+				class="pi pi-plus add-icon ml-2  cursor-pointer"
+				(click)="handleAddClick(node, $event)"
+				title="Добавить адрес"
+			></i>
+			<span class="node-badge pl-2">{{ node.children?.length || 0 }}</span>
 		</div>
 	</ng-template>
 

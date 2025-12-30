@@ -369,6 +369,7 @@ scalar BigInt
 
 input BrandFilterInput {
   code: String
+  name: String
 }
 
 type BrandModel {

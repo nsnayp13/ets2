@@ -1,7 +1,6 @@
 import {
 	AfterViewInit,
 	ChangeDetectionStrategy,
-	ChangeDetectorRef,
 	Component,
 	computed,
 	effect,
@@ -25,7 +24,6 @@ import { ButtonModule } from 'primeng/button';
 import { TextComponent } from '@ui/components/typography/text/text.component';
 import { Apollo } from 'apollo-angular';
 import { LoggerService } from '../../../../../core/services/logger.service';
-import { CompanyService } from '../../services/company.service';
 import type { AddressOutput, AddressUpdateInput } from '@common/back-gql/graphql';
 import {
 	GET_ADDRESS,
@@ -264,7 +262,7 @@ interface GeocoderMetaData {
 		ButtonModule,
 	],
 	templateUrl: './address-view-form.component.html',
-	styleUrls: ['./address-view-form.component.css'],
+	styleUrl: './address-view-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestroy {
@@ -276,8 +274,8 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 
 	@ViewChild('mapContainer', { static: false }) mapContainer!: ElementRef<HTMLDivElement>;
 
-	protected readonly addressCustom = signal<string>('');
 	protected readonly addressInput = signal<string>('');
+	protected readonly addressCustom = signal<string>('');
 	protected readonly addressStringSignal = signal<string>('');
 	protected readonly selectedCityAutocomplete = signal<City | null>(null);
 	protected readonly selectedCitySelect = signal<City | null>(null);
@@ -308,9 +306,7 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 	private readonly YANDEX_GEOCODER_API_KEY = 'f667fbfe-201b-4bd9-937b-0950f04ba746';
 
 	private readonly apollo = inject(Apollo);
-	private readonly cdr = inject(ChangeDetectorRef);
 	private readonly logger = inject(LoggerService);
-	private readonly companyService = inject(CompanyService);
 
 	protected readonly regions: string[] = RUSSIAN_REGIONS;
 
@@ -323,6 +319,7 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 		} else {
 			// Если id нет, очищаем форму
 			this.addressInput.set('');
+			this.addressCustom.set('');
 			this.addressStringSignal.set('');
 			this.selectedCityAutocomplete.set(null);
 			this.selectedCitySelect.set(null);
@@ -784,13 +781,10 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 						if (matchedRegion) {
 							// Устанавливаем регион
 							this.selectedRegion.set(matchedRegion);
-							// Принудительно обновляем представление
-							this.cdr.markForCheck();
 						} else {
 							// Если не нашли точное совпадение, но есть regionFromGeo, устанавливаем его как есть
 							// Это позволит пользователю видеть, что регион определен, даже если он не в списке
 							this.selectedRegion.set(regionFromGeo);
-							this.cdr.markForCheck();
 						}
 					}
 				} else {
@@ -829,7 +823,6 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 							const matchedRegion = this.findMatchingRegion(region);
 							if (matchedRegion) {
 								this.selectedRegion.set(matchedRegion);
-								this.cdr.markForCheck();
 							}
 							break;
 						}
@@ -1097,13 +1090,13 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 
 		const city = this.selectedCityAutocomplete();
 		const region = this.selectedRegion();
-		const customAddress = (this.addressCustom() || '').trim();
+		const manualAddress = (this.addressCustom() || '').trim();
 		const fullAddressFromCity = (this.addressStringSignal() || '').trim();
 		const coords = this.currentCoords();
 
 		const input: AddressUpdateInput = {
 			id: String(props.id),
-			addressCustom: customAddress || undefined,
+			addressCustom: manualAddress || undefined,
 			addressString: fullAddressFromCity || undefined,
 			city: city?.name || undefined,
 			region: region || undefined,
@@ -1136,22 +1129,12 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 
 		this.isSaving.set(true);
 		try {
-			const result = await this.apollo
+			await this.apollo
 				.mutate<UpdateAddressResponse, { input: AddressUpdateInput }>({
 					mutation: UPDATE_ADDRESS,
 					variables: { input },
-					refetchQueries: [], // Не обновляем кэш автоматически, т.к. обновляем реактивно
 				})
 				.toPromise();
-
-			const updated = result?.data?.updateAddress as AddressOutput | undefined;
-			if (updated) {
-				// Находим clientId для этого адреса и обновляем его реактивно в дереве
-				const clientId = this.companyService.findClientIdByAddressId(updated.id);
-				if (typeof clientId === 'number') {
-					this.companyService.updateAddressInClient(clientId, updated);
-				}
-			}
 		} catch (error: unknown) {
 			this.logger.error('[AddressViewForm] UpdateAddress mutation error', error);
 		} finally {
@@ -1190,13 +1173,13 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 			// Загружаем все поля из сохраненного адреса
 			const addressString = address.addressString ?? '';
 			this.addressStringSignal.set(addressString);
-			this.addressCustom.set(address.addressCustom ?? '');
-			this.addressInput.set(addressString || address.city || '');
+			const addressCustomValue = address.addressCustom || addressString || '';
+			this.addressInput.set(addressCustomValue);
+			this.addressCustom.set(address.addressCustom || '');
 
 			// Устанавливаем регион
 			if (address.region) {
 				this.selectedRegion.set(address.region);
-				this.cdr.markForCheck();
 			} else {
 				this.selectedRegion.set('');
 			}

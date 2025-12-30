@@ -94,6 +94,8 @@ export abstract class BaseGqlFormSignalsComponent<
 	@Input() callback?: () => void;
 
 	private _initialized = signal(false);
+	private _lastLoadedId: number | undefined;
+	private _isLoading = false;
 
 	@Output() formSubmit = new EventEmitter<FormSubmitData<TFormData>>();
 	@Output() formCancel = new EventEmitter<void>();
@@ -155,19 +157,21 @@ export abstract class BaseGqlFormSignalsComponent<
 		effect(() => {
 			const props = this._componentProps();
 			const initialized = this._initialized();
-			const newId = props?.id;
 
-			if (initialized && newId) {
-				const currentData = this.formData();
-				const previousId = currentData?.id;
+			// Если componentProps undefined, не загружаем данные
+			if (!props) {
+				return;
+			}
 
-				// Если ID изменился, загружаем новые данные
-				if (newId !== previousId) {
-					this.isFormReady.set(false);
-					this.formData.set(null);
-					this.isLoading.set(false);
-					this.loadDataFromBackend(newId);
-				}
+			const newId = props.id;
+
+			// Загружаем данные только после инициализации и только если ID изменился
+			if (initialized && newId && newId !== this._lastLoadedId && !this._isLoading) {
+				this._lastLoadedId = newId;
+				this.isFormReady.set(false);
+				this.formData.set(null);
+				this.isLoading.set(false);
+				this.loadDataFromBackend(newId);
 			}
 		});
 	}
@@ -175,9 +179,10 @@ export abstract class BaseGqlFormSignalsComponent<
 	ngOnInit(): void {
 		const config = this.getConfig();
 		this.loadingMessage.set(config.meta.loadingMessage);
-		this._initialized.set(true);
 
+		// Устанавливаем флаг инициализации в конце, чтобы effect не сработал раньше времени
 		if (this.componentProps?.id) {
+			this._lastLoadedId = this.componentProps.id;
 			this.loadDataFromBackend(this.componentProps.id);
 		} else if (this.initialData) {
 			this.formData.set(this.initialData);
@@ -186,15 +191,24 @@ export abstract class BaseGqlFormSignalsComponent<
 			this.formData.set(config.meta.emptyFormData());
 			this.isFormReady.set(true);
 		}
+
+		// Устанавливаем флаг инициализации после обработки начальных данных
+		this._initialized.set(true);
 	}
 
 	private async loadDataFromBackend(id: number): Promise<void> {
+		// Предотвращаем параллельные запросы
+		if (this._isLoading) {
+			return;
+		}
+
 		const config = this.getConfig();
 
 		if (!config.gql.get) {
 			throw new Error(`GQL query 'get' не определен в конфиге`);
 		}
 
+		this._isLoading = true;
 		this.isLoading.set(true);
 
 		try {
@@ -222,9 +236,11 @@ export abstract class BaseGqlFormSignalsComponent<
 
 			this.isFormReady.set(true);
 			this.isLoading.set(false);
+			this._isLoading = false;
 		} catch (error) {
 			this.isFormReady.set(true);
 			this.isLoading.set(false);
+			this._isLoading = false;
 
 			if (this.formBase) {
 				const errorMessage = error instanceof Error ? error.message : String(error);

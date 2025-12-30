@@ -330,11 +330,17 @@ export class FormBaseComponent<T = Record<string, unknown>>
 			const currentConfig = changes['config'].currentValue as FormBaseConfig<T>;
 			const previousConfig = changes['config'].previousValue as FormBaseConfig<T>;
 
-			// Проверяем, изменились ли initialData
-			if (currentConfig?.initialData !== previousConfig?.initialData && this.form) {
+			// Проверяем, изменились ли initialData (сравниваем по ссылке и содержимому)
+			const initialDataChanged =
+				currentConfig?.initialData !== previousConfig?.initialData &&
+				JSON.stringify(currentConfig?.initialData) !==
+					JSON.stringify(previousConfig?.initialData);
+
+			// Обновляем форму только если initialData действительно изменился
+			if (initialDataChanged && this.form && currentConfig?.initialData) {
 				// Обновляем значения формы
-				this.form.patchValue(currentConfig.initialData || {});
-				this.cdr.detectChanges();
+				this.form.patchValue(currentConfig.initialData);
+				// markForCheck не нужен, так как используется OnPush с сигналами
 			}
 		}
 	}

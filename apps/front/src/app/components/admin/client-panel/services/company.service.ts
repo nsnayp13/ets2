@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Apollo, QueryRef } from 'apollo-angular';
+import { distinctUntilChanged } from 'rxjs';
 import { CompanyStore } from './company.signal-store';
 import { AddressOutput, CompanyOutput } from '@common/back-gql/graphql';
 import { GET_COMPANY_BY_ID } from '../graphql/company.graphql';
@@ -12,17 +13,37 @@ export class CompanyService {
 	private queryRef: QueryRef<{ company: CompanyOutput[] }, { id: number }> | undefined;
 
 	initQuery(companyId: number) {
+		// Если запрос уже инициализирован с тем же companyId, не создаем новый
+		if (this.queryRef) {
+			const currentVariables = this.queryRef.variables;
+			if (currentVariables?.id === companyId) {
+				// Запрос уже существует для этого companyId, просто обновляем данные если нужно
+				return;
+			}
+		}
+
 		this.store.setLoading(true);
 		this.queryRef = this.apollo.watchQuery<{ company: CompanyOutput[] }, { id: number }>({
 			query: GET_COMPANY_BY_ID,
 			variables: { id: companyId },
-			fetchPolicy: 'network-only',
+			fetchPolicy: 'cache-and-network', // Изменено с network-only для уменьшения запросов
 			errorPolicy: 'all',
 		});
 
-		this.queryRef.valueChanges.subscribe(result => {
-			this.store.setData(result.data?.company ?? []);
-		});
+		// Используем distinctUntilChanged для предотвращения повторных обновлений
+		this.queryRef.valueChanges
+			.pipe(
+				distinctUntilChanged((prev, curr) => {
+					// Сравниваем данные, чтобы избежать обновлений при одинаковых данных
+					return JSON.stringify(prev.data) === JSON.stringify(curr.data);
+				}),
+			)
+			.subscribe(result => {
+				if (result.data?.company) {
+					this.store.setData(result.data.company);
+				}
+				this.store.setLoading(false);
+			});
 	}
 
 	async refetch() {

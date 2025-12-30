@@ -24,6 +24,17 @@ export const CompanyStore = signalStore(
 				itemsArray = [data];
 			}
 
+			// Проверяем, действительно ли данные изменились, чтобы избежать ненужных обновлений
+			const currentItems = store.items();
+			if (
+				Array.isArray(currentItems) &&
+				currentItems.length === itemsArray.length &&
+				JSON.stringify(currentItems) === JSON.stringify(itemsArray)
+			) {
+				// Данные не изменились, не обновляем состояние
+				return;
+			}
+
 			patchState(store, {
 				items: itemsArray,
 				loading: false,

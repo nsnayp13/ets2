@@ -26,7 +26,7 @@ import {
 	CompanyOutput,
 	ContactOutput,
 	ContractorOutput,
-} from '../../../../../../common/back-gql/graphql';
+} from '@common/back-gql/graphql';
 import { TreeNode } from 'primeng/api';
 import { AccountFormComponent } from './account-form/account-form.component';
 import { ClientFormComponent } from './client-form/client-form.component';
@@ -93,7 +93,7 @@ export interface TreeCompanyPanel extends TreeNode {
 	},
 })
 export class ClientPanelComponent implements OnInit, OnChanges {
-	private readonly logger = inject(LoggerService);
+	private logger = inject(LoggerService);
 
 	selectedNodeData = signal<TreeNodeData | null>(null);
 
@@ -666,6 +666,12 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 				this.accountFormComponent.initPriceLevelTab();
 			}
 		}
+	}
+
+	onPriceLevelContent(event: { accountId?: number }): void {
+		// Обработка события от account-form для таба "Уровень цен"
+		// Здесь можно загрузить данные уровня цен для accountId
+		this.logger.info('Уровень цен для accountId', event.accountId);
 	}
 
 	onTreeNodeClick(event: TreeNodeClickEvent) {

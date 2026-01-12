@@ -70,3 +70,4 @@ export interface Delete<%= entityClassName %>Response {
 
 
 
+

@@ -27,6 +27,7 @@ export class ProfileResolver {
 			accountId: account.id,
 			email: account.email,
 			role: user ? RoleFront.MANAGER : RoleFront.CLIENT,
+			userId: user?.id ?? null,
 		};
 
 		if (user) {

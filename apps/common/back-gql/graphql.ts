@@ -377,6 +377,7 @@ export type BasketModel = {
 
 export type BrandFilterInput = {
   code?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type BrandModel = {
@@ -719,6 +720,7 @@ export type ComplexReplaceProducts = {
 
 export type ComponentRightModel = {
   __typename?: 'ComponentRightModel';
+  fieldRights?: Maybe<Array<FieldRightModel>>;
   id: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
 };
@@ -847,6 +849,12 @@ export type DiscountOutput = {
   id: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
   s?: Maybe<Scalars['Int']['output']>;
+};
+
+export type FieldRightModel = {
+  __typename?: 'FieldRightModel';
+  canEdit: Scalars['Boolean']['output'];
+  fieldName: Scalars['String']['output'];
 };
 
 /** Поля для группировки отчетов */
@@ -1705,6 +1713,7 @@ export type ProfileModel = {
   componentRights?: Maybe<Array<ComponentRightModel>>;
   email: Scalars['String']['output'];
   role: RoleFront;
+  userId?: Maybe<Scalars['Int']['output']>;
 };
 
 export type Query = {

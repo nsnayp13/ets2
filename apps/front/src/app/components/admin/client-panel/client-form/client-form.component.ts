@@ -28,6 +28,7 @@ import {
 } from './client-form.graphql';
 import { SalesSummaryWidgetComponent } from '../sales-summary-widget/sales-summary-widget.component';
 import { TabbedComponent, TabConfig } from '../tabs-config.interface';
+import { UserSignalStore } from '../../../../shared/signal-store/user.signal-store';
 
 // Интерфейс данных формы клиента
 export interface ClientFormData {
@@ -55,6 +56,7 @@ const SEARCH_USERS = gql`
 			name
 			secondName
 			lastName
+			isFake
 		}
 	}
 `;
@@ -73,6 +75,7 @@ export class ClientFormComponent
 {
 	private readonly hasuraApollo = inject(HASURA_APOLLO_CLIENT);
 	private readonly mainApollo = inject(Apollo);
+	private readonly userStore = inject(UserSignalStore);
 
 	constructor() {
 		super();
@@ -98,6 +101,86 @@ export class ClientFormComponent
 			id: this.componentProps.id,
 			clientId: this.componentProps.id,
 		};
+	}
+
+	/**
+	 * Проверяет, может ли пользователь редактировать поле responsibleId.
+	 *
+	 * Логика (как в старом проекте):
+	 * 1. Если ответственный = текущий пользователь → можно редактировать (взять на себя)
+	 * 2. Если ответственного нет (null) → можно взять на себя
+	 * 3. Если ответственный != текущий пользователь → проверяем наличие компонента 'changeResponsible' в componentRights
+	 *
+	 * componentRights - это список компонентов, к которым у пользователя есть доступ.
+	 * Если компонент есть в массиве - есть право, если нет - нет права.
+	 *
+	 * @param fieldName - имя поля (например, "responsibleId")
+	 * @param currentValue - текущее значение поля в форме
+	 * @returns true если можно редактировать, false иначе
+	 */
+	/**
+	 * Проверяет, может ли пользователь редактировать поле responsibleId.
+	 *
+	 * Логика (как в старом проекте):
+	 * 1. Проверяем права пользователя на компонент 'changeResponsible'
+	 *    Если есть право → можно редактировать
+	 * 2. Если прав нет, проверяем можно ли сменить с фейкового на реального
+	 *    Если текущий ответственный фейковый (isFake === true) → можно сменить
+	 * 3. Иначе → нельзя редактировать
+	 *
+	 * componentRights - это список компонентов, к которым у пользователя есть доступ.
+	 * Если компонент есть в массиве - есть право, если нет - нет права.
+	 *
+	 * @param currentValue - текущее значение поля responsibleId в форме
+	 * @returns Promise<boolean> - true если можно редактировать, false иначе
+	 */
+	private async canEditResponsibleField(currentValue?: number | null): Promise<boolean> {
+		const user = this.userStore.user();
+
+		// 1. Проверяем права пользователя на компонент 'changeResponsible'
+		if (user?.componentRights) {
+			const hasChangeResponsibleRight = user.componentRights.some(
+				component => component.name === 'changeResponsible',
+			);
+			if (hasChangeResponsibleRight) {
+				return true;
+			}
+		}
+
+		// 2. Если прав нет, проверяем можно ли сменить с фейкового на реального
+		// Проверяем исходное значение из модели, а не текущее значение формы
+		if (currentValue) {
+			try {
+				// Получаем информацию о текущем ответственном из apollo cache
+				// Все пользователи уже загружены в apollo при старте приложения
+				// Используем cache-first, чтобы сначала проверить кэш, если нет - сделаем запрос
+				const result = await firstValueFrom(
+					this.mainApollo.query<{
+						users?: Array<{ id: number; isFake?: boolean | null }>;
+					}>({
+						query: SEARCH_USERS,
+						variables: {
+							filter: { ids: [currentValue] },
+						},
+						fetchPolicy: 'cache-first', // Сначала проверяем кэш, если нет - делаем запрос
+					}),
+				);
+
+				if (result.data?.users) {
+					const currentManager = result.data.users.find(u => u.id === currentValue);
+					// Если текущий выбранный менеджер фейковый, можно сменить
+					if (currentManager && currentManager.isFake === true) {
+						return true;
+					}
+				}
+			} catch {
+				// Если не удалось получить информацию о пользователе, запрещаем редактирование
+				return false;
+			}
+		}
+
+		// 3. Иначе → нельзя редактировать
+		return false;
 	}
 
 	protected getConfig(): GqlFormConfig<ClientFormData, ClientOutput, never, ClientPatchInput> {
@@ -341,6 +424,30 @@ export class ClientFormComponent
 					param9: null,
 					param10: null,
 				}),
+			},
+			hooks: {
+				onAfterLoad: async (formData: ClientFormData) => {
+					// После загрузки данных проверяем права на редактирование поля "Ответственный"
+					// Логика (как в старом проекте):
+					// 1. Если есть право 'changeResponsible' → можно редактировать
+					// 2. Если нет права, но текущий ответственный фейковый → можно сменить
+					// 3. Иначе → нельзя редактировать
+					const canEditResponsible = await this.canEditResponsibleField(
+						formData.responsibleId,
+					);
+
+					if (!canEditResponsible && this.formBase?.form) {
+						const control = this.formBase.form.get('responsibleId');
+						if (control && control.enabled) {
+							control.disable();
+						}
+					} else if (canEditResponsible && this.formBase?.form) {
+						const control = this.formBase.form.get('responsibleId');
+						if (control && control.disabled) {
+							control.enable();
+						}
+					}
+				},
 			},
 		};
 	}

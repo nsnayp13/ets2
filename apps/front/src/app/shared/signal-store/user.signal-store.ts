@@ -8,6 +8,7 @@ export interface UserState {
 		accountId: number | null; // accountId из profile (дублирует id для ясности)
 		email: string | null;
 		role: RoleFront | null;
+		userId: number | null; // userId из profile (ID пользователя UserEntity)
 		componentRights: ProfileModel['componentRights'];
 	} | null;
 }
@@ -32,6 +33,7 @@ export const UserSignalStore = signalStore(
 					accountId: profile.accountId, // Сохраняем accountId отдельно для ясности
 					email: profile.email,
 					role: profile.role,
+					userId: profile.userId ?? null,
 					componentRights: profile.componentRights,
 				},
 			});

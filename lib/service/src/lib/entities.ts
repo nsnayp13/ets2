@@ -43,6 +43,9 @@ import { RoleEntity } from './rights/role.entity';
 import { ComponentUserEntity } from './rights/component-user.entity';
 import { ComponentRoleEntity } from './rights/component-role.entity';
 import { ModuleEntity } from './rights/module.entity';
+import { RuleEntity } from './rights/rule.entity';
+import { UserRuleEntity } from './rights/user-rule.entity';
+import { RoleRuleEntity } from './rights/role-rule.entity';
 import { BasketEntity } from './order/basket.entity';
 import { KitEntity } from './kit/kit.entity';
 import { KitMainEntity } from './kit/kit-main.entity';
@@ -148,6 +151,9 @@ export const ALL_ENTITIES = [
 	RoleEntity,
 	ComponentUserEntity,
 	ComponentRoleEntity,
+	RuleEntity,
+	UserRuleEntity,
+	RoleRuleEntity,
 	ModuleEntity,
 	BasketEntity,
 	KitEntity,

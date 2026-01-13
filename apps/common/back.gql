@@ -1544,6 +1544,7 @@ type ProfileModel {
   componentRights: [ComponentRightModel!]
   email: String!
   role: RoleFront!
+  userId: Int
 }
 
 type Query {

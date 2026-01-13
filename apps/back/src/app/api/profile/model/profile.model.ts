@@ -24,4 +24,7 @@ export class ProfileModel {
 
 	@Field(() => RoleFront, { nullable: false })
 	role: RoleFront;
+
+	@Field(() => Int, { nullable: true })
+	userId?: number | null;
 }

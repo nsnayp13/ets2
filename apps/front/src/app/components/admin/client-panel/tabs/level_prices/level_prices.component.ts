@@ -41,13 +41,10 @@ import {
 	UpdateDiscountBrandsResponse,
 	UpdateDiscountBrandsVariables,
 } from './level_prices.graphql';
-import {
-	BrandOutput,
-	DiscountBrandOutput,
-	DiscountOutput,
-} from '../../../../../../../../common/back-gql/graphql';
+import { BrandOutput, DiscountBrandOutput, DiscountOutput } from '@common/back-gql/graphql';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { LoggerService } from '../../../../../core/services/logger.service';
+import { BrandsCacheService } from '../../../../../core/services/brands-cache.service';
 
 @Component({
 	selector: 'ets-level-prices',
@@ -99,6 +96,7 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 	private readonly apollo = inject(Apollo);
 	private readonly notificationToastService = inject(NotificationToastService);
 	private readonly logger = inject(LoggerService);
+	private readonly brandsCacheService = inject(BrandsCacheService);
 
 	// Хранилище данных строк и ссылок на компоненты
 	private rowDataMap = new Map<string, BrandRewardItem>();
@@ -107,18 +105,25 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 	// Счетчик для уникальных ID строк
 	private rowIdCounter = 0;
 
+	// Количество строк и флаг наличия строк
+	rowsCount = signal<number>(0);
+	hasRows = computed(() => this.rowsCount() > 0);
+
 	// Данные для отображения общего процента
 	accountId = signal<number | null>(null);
 	accountDiscountId = signal<number | null>(null); // Сохраненная наценка из account
 	selectedBrandId = signal<number | null>(null);
 	selectedDiscountId = signal<number | null>(null);
+	selectedDiscountIdTouched = signal<boolean>(false);
+	// Флаг для предотвращения установки значения по умолчанию после явной очистки
+	selectedDiscountIdCleared = signal<boolean>(false);
 	discounts = signal<DiscountOutput[]>([]);
 	discountBrands = signal<DiscountBrandOutput[]>([]);
 	brands = signal<BrandOutput[]>([]);
 
-	// Кеш всех брендов для использования в селектах (загружается один раз)
-	allBrands = signal<BrandOutput[]>([]);
-	allBrandsLoaded = signal<boolean>(false);
+	// Используем глобальный кеш брендов из сервиса
+	allBrands = this.brandsCacheService.getBrandsSignal();
+	allBrandsLoaded = this.brandsCacheService.getLoadedSignal();
 
 	// Мемоизированные опции брендов для селектов
 	allBrandOptions = computed(() => {
@@ -160,6 +165,11 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 			};
 		});
 	});
+
+	// Computed signal для валидации поля выбора наценки
+	isSelectedDiscountInvalid = computed(
+		() => this.selectedDiscountIdTouched() && !this.selectedDiscountId(),
+	);
 
 	// Общий процент для выбранной общей наценки аккаунта (DiscountOutput)
 	// Приоритет: 1) selectedDiscountId (выбранная в селекте - актуальное значение), 2) accountDiscountId (сохраненная из account), 3) discountNewId из discountBrands
@@ -224,6 +234,11 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 		effect(() => {
 			// Не устанавливаем значение по умолчанию во время сохранения
 			if (this.isSaving) {
+				return;
+			}
+
+			// Не устанавливаем значение по умолчанию, если пользователь явно очистил поле
+			if (this.selectedDiscountIdCleared()) {
 				return;
 			}
 
@@ -345,6 +360,8 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 		this.accountDiscountId.set(null);
 		this.selectedBrandId.set(null);
 		this.selectedDiscountId.set(null);
+		this.selectedDiscountIdTouched.set(false);
+		this.selectedDiscountIdCleared.set(false);
 		this.discounts.set([]);
 		this.discountBrands.set([]);
 		this.brands.set([]);
@@ -356,6 +373,7 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 		this.rowComponentsMap.clear();
 		this.rowDataMap.clear();
 		this.rowIdCounter = 0;
+		this.rowsCount.set(0);
 	}
 
 	/**
@@ -421,46 +439,56 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 	}
 
 	/**
-	 * Загружает все бренды один раз для кеширования и использования в селектах
+	 * Загружает все бренды через глобальный сервис кеширования
 	 */
 	private loadAllBrands(): void {
-		// Проверяем, есть ли уже загруженные бренды в кеше
-		if (this.allBrands().length > 0) {
-			this.allBrandsLoaded.set(true);
+		// Используем глобальный сервис кеширования
+		// Если кеш актуален и загружен, данные уже будут доступны через signal
+		if (this.brandsCacheService.isValid() && this.brandsCacheService.isLoaded()) {
+			this.logger.info('Brands cache is valid, using cached data', {
+				cacheSize: this.brandsCacheService.getBrands().length,
+			});
+			this.updateBrandsInRows();
+			// Если discountBrands уже загружены, но строки еще не созданы, создаем их
+			const discountBrands = this.discountBrands();
+			if (
+				discountBrands.length > 0 &&
+				this.itemsListRef &&
+				this.rowComponentsMap.size === 0
+			) {
+				this.populateFormFromDiscountBrands(discountBrands);
+			}
 			return;
 		}
 
-		// Устанавливаем флаг загрузки
-		this.allBrandsLoaded.set(false);
-
-		this.apollo
-			.query<GetBrandsResponse, GetBrandsVariables>({
-				query: GET_BRANDS,
-				variables: {},
-				fetchPolicy: 'cache-first', // Используем кеш Apollo, если есть
-			})
-			.pipe(map(result => result.data?.brands || []))
-			.subscribe({
-				next: allBrands => {
-					this.allBrands.set(allBrands);
-					this.allBrandsLoaded.set(true);
-					// Обновляем бренды во всех существующих строках
-					this.updateBrandsInRows();
-					// Если discountBrands уже загружены, но строки еще не созданы, создаем их
-					const discountBrands = this.discountBrands();
-					if (
-						discountBrands.length > 0 &&
-						this.itemsListRef &&
-						this.rowComponentsMap.size === 0
-					) {
-						this.populateFormFromDiscountBrands(discountBrands);
-					}
-				},
-				error: error => {
-					this.logger.error('Ошибка загрузки всех брендов:', error);
-					this.allBrandsLoaded.set(true); // Устанавливаем true даже при ошибке, чтобы не блокировать интерфейс
-				},
-			});
+		// Загружаем бренды через сервис (с автоматическим кешированием)
+		this.logger.info('Loading brands from service', {
+			isValid: this.brandsCacheService.isValid(),
+			isLoaded: this.brandsCacheService.isLoaded(),
+		});
+		this.brandsCacheService.loadBrands(false).subscribe({
+			next: allBrands => {
+				this.logger.info('Brands loaded from service', {
+					brandsCount: allBrands.length,
+				});
+				// Обновляем бренды во всех существующих строках
+				this.updateBrandsInRows();
+				// Если discountBrands уже загружены, но строки еще не созданы, создаем их
+				const discountBrands = this.discountBrands();
+				if (
+					discountBrands.length > 0 &&
+					this.itemsListRef &&
+					this.rowComponentsMap.size === 0
+				) {
+					this.populateFormFromDiscountBrands(discountBrands);
+				}
+			},
+			error: error => {
+				this.logger.error('Ошибка загрузки всех брендов:', error);
+				// Даже при ошибке обновляем строки (может быть частичный кеш)
+				this.updateBrandsInRows();
+			},
+		});
 	}
 
 	/**
@@ -478,6 +506,11 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 	private setDefaultDiscount(): void {
 		// Не перезаписываем, если уже выбрана наценка пользователем
 		if (this.selectedDiscountId() !== null) {
+			return;
+		}
+
+		// Не устанавливаем значение по умолчанию, если пользователь явно очистил поле
+		if (this.selectedDiscountIdCleared()) {
 			return;
 		}
 
@@ -507,7 +540,34 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 	 * Обработчик изменения общей наценки аккаунта (верхний селект)
 	 */
 	onDiscountChange(discountId: number | null): void {
+		this.selectedDiscountIdTouched.set(true);
 		this.selectedDiscountId.set(discountId || null);
+		// Если выбрано значение, сбрасываем флаг очистки
+		if (discountId !== null) {
+			this.selectedDiscountIdCleared.set(false);
+		}
+	}
+
+	onDiscountClear(): void {
+		// При очистке явно устанавливаем touched и null
+		// Устанавливаем флаг очистки, чтобы не устанавливалось значение по умолчанию
+		this.selectedDiscountIdCleared.set(true);
+		this.selectedDiscountId.set(null);
+		this.selectedDiscountIdTouched.set(true);
+
+		// Дополнительное обновление через requestAnimationFrame для гарантии срабатывания валидации
+		requestAnimationFrame(() => {
+			// Принудительно обновляем оба сигнала для гарантии, что computed пересчитается
+			this.selectedDiscountId.set(null);
+			this.selectedDiscountIdTouched.set(true);
+		});
+	}
+
+	onDiscountShow(): void {
+		// Помечаем как touched при открытии dropdown
+		if (!this.selectedDiscountIdTouched()) {
+			this.selectedDiscountIdTouched.set(true);
+		}
 	}
 
 	/**
@@ -691,6 +751,8 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 
 				this.rowComponentsMap.set(rowId, componentRef);
 				this.rowDataMap.set(rowId, initialData);
+				// Обновляем счетчик строк
+				this.rowsCount.set(this.rowsCount() + 1);
 			}
 		});
 	}
@@ -736,6 +798,10 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 				this.rowComponentsMap.set(rowId, componentRef);
 				this.rowDataMap.set(rowId, initialData);
 			});
+			// Обновляем счетчик строк
+			this.rowsCount.set(this.rowComponentsMap.size);
+		} else {
+			this.rowsCount.set(0);
 		}
 		// Не добавляем пустую строку по умолчанию - пользователь может добавить её через кнопку "Добавить"
 	}
@@ -758,11 +824,18 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 	}
 
 	onRemoveItem(rowId: string): void {
+		this.logger.info('Removing row component', { rowId });
 		const componentRef = this.rowComponentsMap.get(rowId);
 		if (componentRef) {
 			componentRef.destroy();
 			this.rowComponentsMap.delete(rowId);
 			this.rowDataMap.delete(rowId);
+			// Обновляем счетчик строк
+			this.rowsCount.set(Math.max(0, this.rowsCount() - 1));
+			this.logger.info('Row component removed', {
+				rowId,
+				remainingRows: this.rowComponentsMap.size,
+			});
 		}
 	}
 
@@ -793,6 +866,8 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 		// Сохраняем ссылки
 		this.rowComponentsMap.set(rowId, componentRef);
 		this.rowDataMap.set(rowId, initialData);
+		// Обновляем счетчик строк
+		this.rowsCount.set(this.rowsCount() + 1);
 	}
 
 	/**
@@ -817,7 +892,8 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 		if (this.rowComponentsMap.size === 0) {
 			return;
 		}
-		const allBrands = this.allBrands();
+		// Получаем бренды из глобального кеша
+		const allBrands = this.brandsCacheService.getBrands();
 		this.rowComponentsMap.forEach(componentRef => {
 			if (componentRef && componentRef.instance) {
 				componentRef.instance.allBrands = allBrands;
@@ -829,6 +905,30 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 		const accountId = this.accountId();
 		if (!accountId) {
 			this.logger.error('Account ID не установлен');
+			return;
+		}
+
+		// Валидируем поле выбора основной наценки
+		this.selectedDiscountIdTouched.set(true);
+		const isDiscountValid = !!this.selectedDiscountId();
+
+		// Валидируем все строки перед сохранением
+		let allRowsValid = true;
+		this.rowComponentsMap.forEach(componentRef => {
+			if (componentRef && componentRef.instance) {
+				const isValid = componentRef.instance.validateAll();
+				if (!isValid) {
+					allRowsValid = false;
+				}
+			}
+		});
+
+		// Если есть невалидные поля, не сохраняем и показываем сообщение
+		if (!isDiscountValid || !allRowsValid) {
+			this.notificationToastService.addToast(
+				'Пожалуйста, заполните все обязательные поля (помечены звездочкой *)',
+				'error',
+			);
 			return;
 		}
 

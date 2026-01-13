@@ -12,17 +12,22 @@
 			[options]="discountOptions()"
 			[ngModel]="selectedDiscountId()"
 			(ngModelChange)="onDiscountChange($event)"
+			(onClear)="onDiscountClear()"
+			(onShow)="onDiscountShow()"
 			placeholder="Выберите наценку"
 			optionLabel="label"
 			optionValue="value"
 			[showClear]="true"
 			size="small"
+			styleClass="w-full"
+			[invalid]="isSelectedDiscountInvalid()"
 		></p-select>
 	</div>
 
 	<div class="items-list" #itemsList>
 		<!-- Строки добавляются динамически через DOM -->
 	</div>
+	<div *ngIf="!hasRows()" class="empty-hint">Нет строк. Добавьте наценку для бренда.</div>
 
 	<div class="header">
 		<span>Добавление наценки на бренд</span>
@@ -43,6 +48,7 @@
 			label="Сохранить"
 			class="p-button-primary"
 			(click)="onSave()"
+			[disabled]="!hasRows()"
 		></button>
 	</div>
 </div>

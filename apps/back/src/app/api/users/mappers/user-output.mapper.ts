@@ -58,6 +58,7 @@ export class UserOutputMapper {
 		}
 
 		output.position = entity.position || undefined;
+		output.photoFileId = entity.photoFile?.id || null;
 
 		return output;
 	}

@@ -16,6 +16,7 @@ import { RoleEntity } from '../rights/role.entity';
 import { UserRoleEntity } from '../rights/user-role.entity';
 import { UserAccessDepartmentEntity } from './user-access-department.entity';
 import { ClientAccountEntity } from '../entity/client-account.entity';
+import { FileEntity } from '../file/file.entity';
 
 /** ID модуля для ролей, которые можно обновлять через syncRoles */
 const ROLE_MODULE_ID = 5;
@@ -113,6 +114,7 @@ export class UserService {
 			sectionId,
 			departmentId,
 			accountId,
+			photoFileId,
 			userExts,
 			roles,
 			accessDepartments,
@@ -141,6 +143,11 @@ export class UserService {
 			user.account = account;
 		} else if (accountId) {
 			user.account = this.em.getReference(AccountEntity, accountId);
+		}
+
+		// Устанавливаем связь с файлом фото
+		if (photoFileId) {
+			user.photoFile = this.em.getReference(FileEntity, photoFileId);
 		}
 
 		await this.em.persistAndFlush(user);
@@ -175,6 +182,7 @@ export class UserService {
 			sectionId,
 			departmentId,
 			accountId,
+			photoFileId,
 			userExts,
 			roles,
 			accessDepartments,
@@ -193,6 +201,11 @@ export class UserService {
 		if (departmentId !== undefined) {
 			userEntity.department = departmentId
 				? this.em.getReference(DepartmentEntity, departmentId)
+				: null;
+		}
+		if (photoFileId !== undefined) {
+			userEntity.photoFile = photoFileId
+				? this.em.getReference(FileEntity, photoFileId)
 				: null;
 		}
 

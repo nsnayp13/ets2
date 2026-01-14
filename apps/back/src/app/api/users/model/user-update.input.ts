@@ -103,4 +103,9 @@ export class UserUpdateInput implements UserUpdateType {
 	@IsArray()
 	@IsInt({ each: true })
 	accessDepartments?: number[];
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsInt()
+	photoFileId?: number | null;
 }

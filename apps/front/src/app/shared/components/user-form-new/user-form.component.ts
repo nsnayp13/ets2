@@ -131,6 +131,7 @@ export class UserFormComponent implements OnInit {
 				isFake: false,
 				userExts: [],
 				roles: [],
+				photoFileId: null,
 			};
 			this.isFormReady = true;
 		}

@@ -99,4 +99,9 @@ export class UserCreateInput implements UserCreateType {
 	@IsArray()
 	@IsInt({ each: true })
 	accessDepartments?: number[];
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsInt()
+	photoFileId?: number | null;
 }

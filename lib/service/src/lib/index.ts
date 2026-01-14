@@ -109,6 +109,9 @@ export * from './entity/address.repository';
 export * from './entity/address.types';
 export * from './call/call.entity';
 export * from './entity/client-account.entity';
+
+// File module
+export * from './file/file.entity';
 export * from './entity/bitrix-token.entyty';
 export * from './entity/client-address.entity';
 export * from './entity/client-contact.entity';

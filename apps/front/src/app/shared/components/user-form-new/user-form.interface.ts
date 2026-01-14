@@ -19,6 +19,7 @@ export interface UserFormData {
 	userExts?: UserExtData[];
 	roles?: number[]; // Массив ID ролей
 	accessDepartments?: number[]; // Массив ID подразделений доступа
+	photoFileId?: number | null; // ID файла фото
 }
 
 // Интерфейс для опций партнера

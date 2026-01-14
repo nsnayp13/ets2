@@ -21,6 +21,7 @@ import { RoleEntity } from '../rights/role.entity';
 import { RealizationEntity } from '../realization/realization.entity';
 import { UserAccessDepartmentEntity } from './user-access-department.entity';
 import { UserRepository } from './user.repository';
+import { FileEntity } from '../file/file.entity';
 
 @Entity({ schema: 'mngr', tableName: 'user', repository: () => UserRepository })
 export class UserEntity {
@@ -101,4 +102,7 @@ export class UserEntity {
 
 	@OneToMany(() => RealizationEntity, realization => realization.author)
 	realizations = new Collection<RealizationEntity>(this);
+
+	@ManyToOne({ entity: () => FileEntity, nullable: true, fieldName: 'photo_file_id' })
+	photoFile: FileEntity | null;
 }

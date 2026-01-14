@@ -1,0 +1,9 @@
+.photo-upload-container {
+	width: 100%;
+}
+
+.disabled {
+	pointer-events: none;
+	opacity: 0.5;
+}
+

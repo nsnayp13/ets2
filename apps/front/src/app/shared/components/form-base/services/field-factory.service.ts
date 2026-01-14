@@ -8,6 +8,7 @@ import { ConstraintFieldComponent } from '../components/constraint-field/constra
 import { ConstraintArrayFieldComponent } from '../components/constraint-array-field/constraint-array-field.component';
 import { BooleanFieldComponent } from '../components/boolean-field/boolean-field.component';
 import { StringArrayFieldComponent } from '../components/string-array-field/string-array-field.component';
+import { PhotoUploadFieldComponent } from '../components/photo-upload-field/photo-upload-field.component';
 
 /**
  * Интерфейс для базового поля компонента
@@ -35,6 +36,7 @@ export class FieldFactoryService {
 		['constraint-array', ConstraintArrayFieldComponent],
 		['boolean', BooleanFieldComponent],
 		['string-array', StringArrayFieldComponent],
+		['photo-upload', PhotoUploadFieldComponent],
 		// Добавляем поддержку для будущих типов
 		// ['array', ArrayFieldComponent],
 		// ['date', DateFieldComponent],

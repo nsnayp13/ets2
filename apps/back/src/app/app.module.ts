@@ -49,6 +49,8 @@ import { CompanyResolver } from './api/company/company.resolver';
 import { PricelistResolver } from './api/pricelist/pricelist.resolver';
 import { PricelistFileController } from './api/pricelist/pricelist-file.controller';
 import { PricelistFileService } from './api/pricelist/pricelist-file.service';
+import { FileController } from './api/file/file.controller';
+import { FileService } from './api/file/file.service';
 import { PriceListUploadResolver } from './api/price-list-upload/price-list-upload.resolver';
 import { PriceListUploadDataLoader } from './api/pricelist/loaders/price-upload.loader';
 import { UserExtDataLoader } from './api/users/loaders/user-ext.loader';
@@ -58,6 +60,7 @@ import { HeadUserDataLoader } from './api/users/loaders/head-user.loader';
 import { UserOutputMapper } from './api/users/mappers/user-output.mapper';
 import { UserExtOutputMapper } from './api/users/mappers/user-ext-output.mapper';
 import { DepartmentOutputMapper } from './api/department/department-output.mapper';
+import { FileOutputMapper } from './api/file/mappers/file-output.mapper';
 import { SectionOutputMapper } from './api/section/section-output.mapper';
 import { AccountBaseOutputMapper } from './api/accounts/mappers/account-base-output.mapper';
 import { RoleOutputMapper } from './api/roles/mappers/role-output.mapper';
@@ -262,6 +265,7 @@ import {
 		WorkTimeController,
 		TelegramController,
 		PricelistFileController,
+		FileController,
 	],
 	providers: [
 		AuthService,
@@ -300,6 +304,7 @@ import {
 		ContractorResolver,
 		PricelistResolver,
 		PricelistFileService,
+		FileService,
 		PriceListUploadResolver,
 		PriceListUploadDataLoader,
 		UserExtDataLoader,
@@ -312,6 +317,7 @@ import {
 		SectionOutputMapper,
 		AccountBaseOutputMapper,
 		RoleOutputMapper,
+		FileOutputMapper,
 		UserExtResolver,
 		CatalogLevelResolver,
 		CatalogProductResolver,

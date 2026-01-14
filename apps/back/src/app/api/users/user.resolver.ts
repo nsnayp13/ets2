@@ -32,6 +32,9 @@ import { UserCreateInput } from './model/user-create.input';
 import { UserUpdateInput } from './model/user-update.input';
 import { FKDataLoader } from '../loaders/universal.loader';
 import { EntityManager } from '@mikro-orm/postgresql';
+import { FileEntity } from '@ets/service';
+import { FileOutput } from '../file/model/file.output';
+import { FileOutputMapper } from '../file/mappers/file-output.mapper';
 
 /**
  * User Resolver - Резолвер для работы с пользователями
@@ -62,6 +65,7 @@ export class UserResolver {
 		private readonly userBaseOutputMapper: UserBaseOutputMapper,
 		private readonly roleOutputMapper: RoleOutputMapper,
 		private readonly fkDataLoader: FKDataLoader,
+		private readonly fileOutputMapper: FileOutputMapper,
 	) {}
 
 	/**
@@ -342,6 +346,41 @@ export class UserResolver {
 	async headUser(@Parent() user: UserOutput): Promise<UserBaseOutput | null> {
 		const headUserEntity = await this.headUserDataLoader.headUser().load(user.id);
 		return headUserEntity ? this.userBaseOutputMapper.entityToOutput(headUserEntity) : null;
+	}
+
+	/**
+	 * Разрешение связи с файлом фото пользователя
+	 *
+	 * @description ResolveField для получения файла фото пользователя. Parent всегда имеет тип основной модели Output (UserOutput).
+	 * Использует FKDataLoader для батчинга запросов и оптимизации производительности (избегает N+1 проблему).
+	 *
+	 * @param user - Parent объект типа UserOutput (основная модель)
+	 * @returns Promise<FileOutput | null> - Связанный Output тип файла или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   users {
+	 *     id
+	 *     name
+	 *     photoFile {
+	 *       id
+	 *       filename
+	 *       filepath
+	 *       mimeType
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => FileOutput, { nullable: true })
+	async photoFile(@Parent() user: UserOutput): Promise<FileOutput | null> {
+		const photoFileId = user.photoFileId;
+		if (!photoFileId) {
+			return null;
+		}
+		const entity = await this.fkDataLoader.create(FileEntity).load(photoFileId);
+		return entity ? this.fileOutputMapper.entityToOutput(entity) : null;
 	}
 
 	/**

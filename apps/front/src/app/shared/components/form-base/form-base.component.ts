@@ -52,6 +52,7 @@ import { ConstraintArrayFieldComponent } from './components/constraint-array-fie
 import { BooleanFieldComponent } from './components/boolean-field/boolean-field.component';
 import { StringArrayFieldComponent } from './components/string-array-field/string-array-field.component';
 import { ArrayFieldComponent } from './components/array-field/array-field.component';
+import { PhotoUploadFieldComponent } from './components/photo-upload-field/photo-upload-field.component';
 
 export interface FormBaseConfig<T = Record<string, unknown>> {
 	formConfig: TypedFormConfig<T>;
@@ -104,6 +105,7 @@ export type FormSubmitData<T = Record<string, unknown>> = FormSubmitEvent<T>;
 		BooleanFieldComponent,
 		StringArrayFieldComponent,
 		ArrayFieldComponent,
+		PhotoUploadFieldComponent,
 	],
 	templateUrl: './form-base.component.html',
 	styleUrl: './form-base.component.css',
@@ -195,6 +197,7 @@ export class FormBaseComponent<T = Record<string, unknown>>
 			| 'constraint'
 			| 'constraintArray'
 			| 'boolean'
+			| 'photoUpload'
 			| 'other'
 		>();
 
@@ -206,6 +209,8 @@ export class FormBaseComponent<T = Record<string, unknown>>
 				map.set(name, 'array');
 			} else if (fieldConfig?.stringArrayConfig) {
 				map.set(name, 'stringArray');
+			} else if (fieldData?.config?.datatype === 'photo-upload') {
+				map.set(name, 'photoUpload');
 			} else if (fieldData?.config?.datatype === 'boolean') {
 				map.set(name, 'boolean');
 			} else if (fieldData?.config?.datatype === 'constraint-array') {
@@ -244,6 +249,9 @@ export class FormBaseComponent<T = Record<string, unknown>>
 			if (fieldType === 'stringArray') {
 				const items = this.form?.get(name)?.value || [];
 				map.set(name, Array.isArray(items) ? items : []);
+			}
+			if (fieldType === 'photoUpload') {
+				// Для photo-upload не нужно хранить items, так как это обычное поле
 			}
 		});
 		return map;
@@ -956,6 +964,10 @@ export class FormBaseComponent<T = Record<string, unknown>>
 
 	public isFieldTypeBoolean(fieldName: string): boolean {
 		return this.getFieldTypeFromMap(fieldName) === 'boolean';
+	}
+
+	public isFieldTypePhotoUpload(fieldName: string): boolean {
+		return this.getFieldTypeFromMap(fieldName) === 'photoUpload';
 	}
 
 	public hasValidField(fieldName: string): boolean {

@@ -1,0 +1,138 @@
+<div class="bg-white rounded-lg shadow-xl w-full flex flex-col overflow-hidden" style="min-height: 500px; max-height: 80vh;">
+		<!-- Заголовок -->
+		<div class="flex items-center justify-between p-4 border-b border-gray-200 flex-shrink-0">
+			<h2 class="text-xl font-semibold text-gray-800">Редактирование изображения</h2>
+			<button
+				type="button"
+				(click)="onCancel()"
+				class="p-2 text-gray-400 hover:text-gray-600 transition-colors"
+			>
+				<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="2"
+						d="M6 18L18 6M6 6l12 12"
+					/>
+				</svg>
+			</button>
+		</div>
+
+		<!-- Редактор -->
+		<div class="flex-1 flex flex-col p-6 overflow-hidden">
+			<div
+				#container
+				class="relative flex-1 bg-gray-100 rounded-lg overflow-hidden min-h-0"
+			>
+				<canvas
+					#canvas
+					class="w-full h-full"
+					(mousedown)="onMouseDown($event)"
+					(mousemove)="onMouseMove($event); onMouseHover($event)"
+					(mouseup)="onMouseUp()"
+					(mouseleave)="onMouseUp(); onMouseLeave()"
+					(wheel)="onWheel($event)"
+				></canvas>
+				<img #image class="hidden" [src]="file.previewUrl" [alt]="file.filename" />
+			</div>
+
+			<!-- Панель управления -->
+			<div class="mt-4 flex items-center justify-between flex-shrink-0">
+				<div class="flex items-center gap-4">
+					<!-- Режимы обрезки -->
+					<div class="flex items-center gap-2">
+						<button
+							type="button"
+							(click)="setCropMode('square')"
+							class="px-4 py-2 rounded-lg transition-colors"
+							[class.bg-blue-500]="cropModeDisplay() === 'square'"
+							[class.text-white]="cropModeDisplay() === 'square'"
+							[class.bg-gray-200]="cropModeDisplay() !== 'square'"
+							[class.text-gray-700]="cropModeDisplay() !== 'square'"
+							[class.hover:bg-gray-300]="cropModeDisplay() !== 'square'"
+							title="Квадратная обрезка"
+						>
+							Square
+						</button>
+						<button
+							type="button"
+							(click)="setCropMode('free')"
+							class="px-4 py-2 rounded-lg transition-colors"
+							[class.bg-blue-500]="cropModeDisplay() === 'free'"
+							[class.text-white]="cropModeDisplay() === 'free'"
+							[class.bg-gray-200]="cropModeDisplay() !== 'free'"
+							[class.text-gray-700]="cropModeDisplay() !== 'free'"
+							[class.hover:bg-gray-300]="cropModeDisplay() !== 'free'"
+							title="Свободная обрезка"
+						>
+							Free
+						</button>
+					</div>
+
+					<!-- Кнопки изменения размера (только для square) -->
+					@if (cropModeDisplay() === 'square') {
+						<button
+							type="button"
+							(click)="resizeCrop('decrease')"
+							class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+							title="Уменьшить область обрезки"
+						>
+							<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+								<path
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									stroke-width="2"
+									d="M20 12H4"
+								/>
+							</svg>
+						</button>
+						<span class="text-sm text-gray-600">Размер</span>
+						<button
+							type="button"
+							(click)="resizeCrop('increase')"
+							class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+							title="Увеличить область обрезки"
+						>
+							<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+								<path
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									stroke-width="2"
+									d="M12 4v16m8-8H4"
+								/>
+							</svg>
+						</button>
+					}
+				</div>
+
+				<div class="flex items-center gap-2">
+					<button
+						type="button"
+						(click)="onCancel()"
+						class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+					>
+						Отмена
+					</button>
+					<button
+						type="button"
+						(click)="onSave()"
+						class="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+					>
+						Сохранить
+					</button>
+				</div>
+			</div>
+
+			<!-- Подсказки -->
+			<div class="mt-4 text-sm text-gray-500 flex-shrink-0">
+				@if (cropModeDisplay() === 'square') {
+					<p>• Перетащите область обрезки для перемещения</p>
+					<p>• Используйте кнопки для изменения размера квадратной области</p>
+				} @else {
+					<p>• Перетащите область обрезки для перемещения</p>
+					<p>• Перетащите углы для изменения размера области обрезки</p>
+				}
+			</div>
+		</div>
+</div>
+

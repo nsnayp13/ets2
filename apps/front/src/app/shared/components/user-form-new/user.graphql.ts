@@ -25,6 +25,7 @@ export const GET_USERS = gql`
 			phoneWork
 			showInListManager
 			showInMonitor
+			photoFileId
 		}
 	}
 `;
@@ -68,6 +69,7 @@ export const GET_USER = gql`
 				id
 				title
 			}
+			photoFileId
 		}
 	}
 `;
@@ -103,6 +105,7 @@ export const CREATE_USER = gql`
 				id
 				title
 			}
+			photoFileId
 		}
 	}
 `;
@@ -138,6 +141,7 @@ export const UPDATE_USER = gql`
 				id
 				title
 			}
+			photoFileId
 		}
 	}
 `;
@@ -191,6 +195,7 @@ export interface UserResponse {
 		id: number;
 		title?: string;
 	}[];
+	photoFileId?: number | null;
 }
 
 export interface GetUsersResponse {

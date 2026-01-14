@@ -61,6 +61,9 @@ export class UserOutput {
 	@Field(() => Int, { nullable: true })
 	bitrixId?: number | null;
 
+	@Field(() => Int, { nullable: true })
+	photoFileId?: number | null;
+
 	@Field(() => UserBaseOutput, { nullable: true })
 	headUser?: UserBaseOutput;
 }

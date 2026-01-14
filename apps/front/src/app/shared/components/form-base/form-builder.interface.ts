@@ -13,7 +13,8 @@ export type FormDataType =
 	| 'email'
 	| 'url'
 	| 'array'
-	| 'string-array';
+	| 'string-array'
+	| 'photo-upload';
 
 // Интерфейс для массивов
 export interface ArrayFieldConfig<T = Any> {
@@ -120,6 +121,12 @@ export interface FormFieldConfig {
 	arrayConfig?: ArrayFieldConfig;
 	// Для массивов строк - если datatype === 'string-array'
 	stringArrayConfig?: StringArrayFieldConfig;
+	// Для загрузки фото - если datatype === 'photo-upload'
+	photoUploadConfig?: {
+		multiple?: boolean; // Множественный выбор файлов
+		maxFiles?: number; // Максимальное количество файлов
+		requiredAspectRatio?: 'square'; // Требуемое соотношение сторон
+	};
 	// Callback при изменении значения поля
 	// Предоставляет FieldController для управления другими полями
 	onValueChange?: (params: {

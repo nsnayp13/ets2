@@ -192,6 +192,31 @@ export function createArrayField<T = Any>(
 }
 
 /**
+ * Утилитарная функция для создания поля загрузки фото
+ */
+export function createPhotoUploadField(
+	label: string,
+	config: Partial<FormFieldConfig> & {
+		multiple?: boolean; // Множественный выбор файлов
+		maxFiles?: number; // Максимальное количество файлов
+		requiredAspectRatio?: 'square'; // Требуемое соотношение сторон
+		validators?: ValidatorFn[];
+		asyncValidators?: AsyncValidatorFn[];
+	} = {},
+): FormFieldConfig {
+	return createFieldConfig({
+		datatype: 'photo-upload',
+		label,
+		photoUploadConfig: {
+			multiple: config.multiple || false,
+			maxFiles: config.maxFiles,
+			requiredAspectRatio: config.requiredAspectRatio,
+		},
+		...config,
+	});
+}
+
+/**
  * Создает конфигурацию для поля массива строк
  * @param label - Название поля
  * @param config - Дополнительные настройки

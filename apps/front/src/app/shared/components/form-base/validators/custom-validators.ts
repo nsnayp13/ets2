@@ -194,6 +194,14 @@ export class CustomValidatorErrorMessages {
 				return 'Коэффициент должен быть от 0 до 10';
 			case 'minSum':
 				return 'Введите корректную сумму (например: 100.50)';
+			case 'photoAspectRatio': {
+				const aspectError = errorValue as {
+					required: string;
+					actual: { width: number; height: number };
+					message: string;
+				};
+				return aspectError.message || 'Изображение должно быть квадратным';
+			}
 			default:
 				return 'Некорректное значение';
 		}

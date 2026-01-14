@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {
 	FormBuilder,
 	FormControl,
@@ -13,7 +13,7 @@ import { FormFieldConfig, TypedFormConfig } from './form-builder.interface';
 	providedIn: 'root',
 })
 export class FormBuilderService {
-	constructor(private readonly formBuilder: FormBuilder) {}
+	private readonly formBuilder = inject(FormBuilder);
 
 	// Удален неиспользуемый метод buildForm - используется только buildTypedForm
 
@@ -110,6 +110,9 @@ export class FormBuilderService {
 				return [];
 			case 'string-array':
 				return [];
+			case 'photo-upload':
+				// Для photo-upload возвращаем null для одиночного файла или [] для множественного
+				return fieldConfig.photoUploadConfig?.multiple ? [] : null;
 			default:
 				return null;
 		}

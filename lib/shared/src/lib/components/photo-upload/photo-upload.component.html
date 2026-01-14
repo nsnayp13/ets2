@@ -1,0 +1,198 @@
+<div class="photo-upload-container">
+	<!-- Индикатор загрузки -->
+	@if (loading()) {
+		<div class="flex items-center justify-center p-4">
+			<svg
+				class="animate-spin h-5 w-5 text-blue-500"
+				xmlns="http://www.w3.org/2000/svg"
+				fill="none"
+				viewBox="0 0 24 24"
+			>
+				<circle
+					class="opacity-25"
+					cx="12"
+					cy="12"
+					r="10"
+					stroke="currentColor"
+					stroke-width="4"
+				></circle>
+				<path
+					class="opacity-75"
+					fill="currentColor"
+					d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+				></path>
+			</svg>
+			<span class="ml-2 text-gray-600">Загрузка файлов...</span>
+		</div>
+	}
+
+	<!-- Список загруженных файлов -->
+	@if (!loading() && files().length > 0) {
+		<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+			@for (file of files(); track file.id) {
+				@if (editingFile()?.id === file.id) {
+					<!-- Редактор вместо thumbnail -->
+					<div class="col-span-2 md:col-span-4">
+						<ets-photo-editor
+							[file]="file"
+							(save)="onEditComplete($event)"
+							(cancel)="onEditCancel()"
+						/>
+					</div>
+				} @else {
+					<div class="relative group">
+						<!-- Квадратный thumb -->
+						<div
+							class="aspect-square rounded-lg overflow-hidden bg-gray-100 border border-gray-200"
+						>
+							<img
+								[src]="getImageUrl(file)"
+								[alt]="file.filename"
+								class="w-full h-full object-cover"
+							/>
+						</div>
+
+						<!-- Иконка ошибки валидации (всегда видна, левый верхний угол) -->
+						@if (hasValidationError(file)) {
+							<div
+								class="absolute top-2 left-2 p-1.5 bg-red-500 text-white rounded-full flex items-center justify-center shadow-lg"
+								title="Изображение должно быть квадратным"
+							>
+								<svg
+									class="w-4 h-4"
+									fill="none"
+									stroke="currentColor"
+									viewBox="0 0 24 24"
+								>
+									<path
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+									/>
+								</svg>
+							</div>
+						}
+
+						<!-- Кнопки управления -->
+						<div
+							class="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
+						>
+							<button
+								type="button"
+								(click)="editFile(file)"
+								class="p-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+								[disabled]="disabled"
+								title="Редактировать"
+							>
+								<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+									<path
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+									/>
+								</svg>
+							</button>
+
+							<button
+								type="button"
+								(click)="removeFile(file)"
+								class="p-1.5 bg-red-500 text-white rounded hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+								[disabled]="disabled"
+								title="Удалить"
+							>
+								<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+									<path
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										d="M6 18L18 6M6 6l12 12"
+									/>
+								</svg>
+							</button>
+						</div>
+					</div>
+				}
+			}
+		</div>
+	}
+
+	<!-- Drag and Drop область -->
+	@if (canAddMore()) {
+		<div
+			class="relative border-2 border-dashed rounded-lg p-8 text-center transition-colors"
+			[class.border-blue-500]="isDragging()"
+			[class.bg-blue-50]="isDragging()"
+			[class.border-gray-300]="!isDragging()"
+			[class.bg-gray-50]="!isDragging()"
+			[class.opacity-50]="disabled || uploading()"
+			[class.cursor-not-allowed]="disabled || uploading()"
+			[class.cursor-pointer]="!disabled && !uploading()"
+			(dragover)="onDragOver($event)"
+			(dragleave)="onDragLeave($event)"
+			(drop)="onDrop($event)"
+			(click)="!disabled && !uploading() && fileInputRef?.nativeElement?.click()"
+		>
+			@if (uploading()) {
+				<div class="flex flex-col items-center justify-center">
+					<svg
+						class="animate-spin h-8 w-8 text-blue-500 mb-2"
+						xmlns="http://www.w3.org/2000/svg"
+						fill="none"
+						viewBox="0 0 24 24"
+					>
+						<circle
+							class="opacity-25"
+							cx="12"
+							cy="12"
+							r="10"
+							stroke="currentColor"
+							stroke-width="4"
+						></circle>
+						<path
+							class="opacity-75"
+							fill="currentColor"
+							d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+						></path>
+					</svg>
+					<span class="text-gray-600">Загрузка...</span>
+				</div>
+			} @else {
+				<div class="flex flex-col items-center justify-center">
+					<svg
+						class="w-12 h-12 text-gray-400 mb-4"
+						fill="none"
+						stroke="currentColor"
+						viewBox="0 0 24 24"
+					>
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+						/>
+					</svg>
+					<p class="text-gray-600 mb-2">
+						<span class="text-blue-500 font-medium">Нажмите для выбора</span>
+						или перетащите файлы сюда
+					</p>
+					<p class="text-sm text-gray-500">
+						{{ multiple ? 'Можно выбрать несколько изображений' : 'Выберите одно изображение' }}
+					</p>
+				</div>
+			}
+			<input
+				#fileInput
+				type="file"
+				accept="image/*"
+				[multiple]="multiple"
+				(change)="onFileInputChange($event)"
+				[disabled]="disabled || uploading()"
+				class="hidden"
+			/>
+		</div>
+	}
+
+</div>
+

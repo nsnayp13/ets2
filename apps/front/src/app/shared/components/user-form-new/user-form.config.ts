@@ -6,6 +6,7 @@ import {
 	createNumberField,
 	createBooleanField,
 	createArrayField,
+	createPhotoUploadField,
 } from '../form-base/form-config.helper';
 import {
 	createHasuraConstraintField,
@@ -40,6 +41,12 @@ export function setApolloClient(client: ApolloClient, backend?: Apollo): void {
 export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 	id: createNumberField('ID', {
 		hidden: true,
+	}),
+	photoFileId: createPhotoUploadField('Фото', {
+		placeholder: 'Загрузите фото пользователя',
+		required: false,
+		multiple: false, // Одиночный файл
+		requiredAspectRatio: 'square', // Требуем квадратное изображение
 	}),
 	name: createStringField('Имя', {
 		placeholder: 'Введите имя пользователя',

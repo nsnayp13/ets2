@@ -18,6 +18,8 @@ import {
 import { appRoutes } from './app.routes';
 import { provideClientHydration } from '@angular/platform-browser';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import { PHOTO_UPLOAD_API_URL } from '@shared/components/photo-upload/photo-upload.service';
+import { environment } from '@environments/environment';
 import { provideStore } from '@ngrx/store';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
 import { DefaultDataServiceConfig, provideEntityData, withEffects } from '@ngrx/data';
@@ -103,6 +105,8 @@ export const appConfig: ApplicationConfig = {
 		{ provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
 		JwtHelperService,
 		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor, errorInterceptor])),
+		// Настройка API URL для photo upload
+		{ provide: PHOTO_UPLOAD_API_URL, useValue: `${environment.apiUrl}/files` },
 		// Основной Apollo клиент для NestJS GraphQL
 		provideApollo(() => {
 			const httpLink = inject(HttpLink);

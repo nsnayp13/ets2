@@ -26,6 +26,7 @@ export type UserCreateType = {
 	}[];
 	roles?: number[];
 	accessDepartments?: number[];
+	photoFileId?: number | null;
 };
 
 export type UserUpdateType = Partial<UserCreateType> & { id: UserID };

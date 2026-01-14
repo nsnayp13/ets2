@@ -807,6 +807,16 @@ type DiscountOutput {
   s: Int
 }
 
+type FileOutput {
+  createdAt: DateTime!
+  filename: String!
+  filepath: String!
+  id: Int!
+  mimeType: String!
+  saved: Boolean!
+  updatedAt: DateTime
+}
+
 """Поля для группировки отчетов"""
 enum GroupBy {
   AUTHOR
@@ -1792,6 +1802,7 @@ input UserCreateInput {
   name: String
   name1c: String
   phoneWork: String
+  photoFileId: Int
   position: String
   roles: [Int!]
   secondName: String
@@ -1846,6 +1857,8 @@ type UserOutput {
   name: String
   name1c: String
   phoneWork: String
+  photoFile: FileOutput
+  photoFileId: Int
   position: String
   roles: [RoleOutput!]
   secondName: String
@@ -1894,6 +1907,7 @@ input UserUpdateInput {
   name: String
   name1c: String
   phoneWork: String
+  photoFileId: Int
   position: String
   roles: [Int!]
   secondName: String

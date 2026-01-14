@@ -102,6 +102,8 @@ export class UserBackendService {
 			roles: data.roles,
 			// Передаем массив ID подразделений доступа
 			accessDepartments: data.accessDepartments,
+			// Передаем ID файла фото
+			photoFileId: data.photoFileId || null,
 		};
 
 		return this.apollo
@@ -175,6 +177,7 @@ export class UserBackendService {
 			userExts: backend.userExts || [],
 			roles: backend.roles?.map(role => role.id) || [], // Преобразуем объекты ролей в массив ID
 			accessDepartments: backend.accessDepartments?.map(dept => dept.id) || [], // Преобразуем объекты подразделений в массив ID
+			photoFileId: backend.photoFileId || null,
 		};
 	}
 
@@ -208,6 +211,7 @@ export class UserBackendService {
 				})),
 			roles: form.roles || [], // Передаем массив ID ролей
 			accessDepartments: form.accessDepartments || [], // Передаем массив ID подразделений доступа
+			photoFileId: form.photoFileId || null, // Передаем ID файла фото
 		};
 	}
 }

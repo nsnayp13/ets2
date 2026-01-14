@@ -31,6 +31,7 @@ export class EventController {
 		@InjectQueue(BULL_QUEUES.CALLS) private callsQueue: Queue,
 		@InjectQueue(BULL_QUEUES.MANGO) private mangoQueue: Queue,
 		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
+		@InjectQueue(BULL_QUEUES.Events) private eventQueue: Queue,
 	) {}
 
 	@EventSwagger.catch()
@@ -162,5 +163,12 @@ export class EventController {
 			this.logger.error('Error handling Bitrix deal webhook:', error);
 			return { success: false };
 		}
+	}
+
+	@Get('any')
+	@ApiOperation({ summary: 'Для тестов' })
+	@ApiResponse({ status: 200, description: 'Событие принято' })
+	async anyHandler(@Query() query: Record<string, string>) {
+		this.eventQueue.add('event', query);
 	}
 }

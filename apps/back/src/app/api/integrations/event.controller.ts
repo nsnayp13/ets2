@@ -188,17 +188,26 @@ export class EventController {
 
 				let client = null;
 
-				// Ищем клиента по customerId (ID клиента) или companyId (ID компании)
+				// Ищем клиента по customerId (ID аккаунта) или companyId (ID компании)
 				if (customerId) {
 					try {
-						const clientId = parseInt(customerId, 10);
-						if (!isNaN(clientId)) {
-							client = await this.clientService.findOne(clientId);
-							// Популируем связь company
-							await this.em.populate(client, ['company']);
+						const accountId = parseInt(customerId, 10);
+						if (!isNaN(accountId)) {
+							// Ищем клиента через accountId
+							const clients = await this.clientService.getRepo().filter({
+								accountIds: [accountId],
+							});
+							if (clients.length > 0) {
+								client = clients[0];
+								// Популируем связь company
+								await this.em.populate(client, ['company']);
+							}
 						}
 					} catch (error) {
-						this.logger.warn(`Клиент с ID ${customerId} не найден:`, error.message);
+						this.logger.warn(
+							`Клиент для аккаунта ${customerId} не найден:`,
+							error.message,
+						);
 					}
 				} else if (companyId) {
 					try {

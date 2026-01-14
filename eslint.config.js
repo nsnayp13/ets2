@@ -11,7 +11,7 @@ module.exports = [
 	...nx.configs['flat/typescript'],
 	...nx.configs['flat/javascript'],
 	{
-		ignores: ['**/dist'],
+		ignores: ['**/dist', '**/odata_ka/**/*', '**/odata_alfa/**/*'],
 	},
 	{
 		files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],

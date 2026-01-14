@@ -120,20 +120,25 @@ export class PriceListService {
 
 				// 2. Создаем в КА
 				try {
-					await this.em.populate(priceList, ['department.warehouse']);
+					await this.em.populate(priceList, [
+						'department.warehouse',
+						'type',
+						'contractor',
+					]);
 					const warehouse = priceList.department.warehouse;
 
 					const kaResult = await this.pricelistOdataService.createPricelistInKA(
 						priceList,
 						department,
+						warehouse,
 						refKey,
 					);
 
 					// После создания в КА обновляем через patch с Ref_Key из Альфа
 					// чтобы связать записи в обеих системах (используем refKey из Альфа)
-					if (warehouse) {
-						// Используем refKey из Альфа для обновления в КА
-						// patchPriceList1c использует priceList.onecId, который уже установлен
+					if (warehouse && kaResult) {
+						// Обновляем через patch, используя Ref_Key из Альфа как идентификатор
+						// patchPriceList1c использует priceList.onecId, который уже установлен из Альфа
 						await this.pricelistOdataService.patchPriceList1c(priceList, warehouse);
 					}
 
@@ -264,15 +269,43 @@ export class PriceListService {
 		this.em.persist(priceList);
 		await this.em.flush();
 
-		// Обновляем в 1С, если есть onecId и мы в production окружении (но это не должно влиять на БД)
-		if (priceList.onecId && this.coreConfig.env === Environments.PRODUCTION) {
+		// Обновляем или создаем в 1С, если мы в production окружении (но это не должно влиять на БД)
+		if (this.coreConfig.env === Environments.PRODUCTION) {
 			try {
-				await this.em.populate(priceList, ['department.warehouse', 'contractor']);
+				await this.em.populate(priceList, ['department.warehouse', 'contractor', 'type']);
 				const warehouse = priceList.department.warehouse;
-				await this.pricelistOdataService.patchPriceList1c(priceList, warehouse);
+
+				if (priceList.onecId) {
+					// Прайслист уже существует в КА - обновляем
+
+					try {
+						await this.pricelistOdataService.createPricelistInKA(
+							priceList,
+							priceList.department,
+							warehouse,
+							priceList.onecId,
+						);
+					} catch {
+						await this.pricelistOdataService.patchPriceList1c(priceList, warehouse);
+					}
+				} else {
+					// Пока убрал - не можем без гуида - нужно его из альфы брать
+					// Прайслиста нет в КА - создаем
+					// const kaRefKey = await this.pricelistOdataService.createPricelistInKA(
+					// 	priceList,
+					// 	priceList.department,
+					// 	warehouse,
+					// 	priceList.onecId,
+					// );
+					// // Сохраняем Ref_Key в onecId, если создание прошло успешно
+					// if (kaRefKey) {
+					// 	priceList.onecId = kaRefKey;
+					// 	await this.em.persistAndFlush(priceList);
+					// }
+				}
 			} catch (error) {
 				// Не бросаем ошибку, т.к. БД уже обновлена
-				console.error('Error updating 1C:', error);
+				console.error('Error updating/creating in 1C:', error);
 			}
 		}
 

@@ -20131,6 +20131,8 @@ export interface Catalog_ВидыЦен {
 	ЕТС_Склад_Key: string | null;
 	ЕТС_НазваниеССайта: string | null;
 	ЕТС_СоглашениеСПоставщиком_Key: string | null;
+	ЕТС_ДнейДоставки: string | null;
+	ЕТС_Контрагент_Key: string | null;
 	ВлияющиеВидыЦен: Array<Catalog_ВидыЦен_ВлияющиеВидыЦен_RowType>;
 	ЦеновыеГруппы: Array<Catalog_ВидыЦен_ЦеновыеГруппы_RowType>;
 	ПравилаОкругленияЦены: Array<Catalog_ВидыЦен_ПравилаОкругленияЦены_RowType>;
@@ -23378,7 +23380,7 @@ export interface Catalog_Контрагенты {
 	КодПоОКПО: string | null;
 	РегистрационныйНомер: string | null;
 	НалоговыйНомер: string | null;
-  КодАльфа:string | null;
+	КодАльфа: string | null;
 	НаименованиеМеждународное: string | null;
 	НаименованиеВТранскрипции: string | null;
 	КонтактнаяИнформация: Array<Catalog_Контрагенты_КонтактнаяИнформация_RowType>;
@@ -34705,7 +34707,7 @@ export interface Document_ЗаказКлиента {
 	ЕТС_ЗаказНаряд: boolean | null;
 	ЕТС_НомерЗаказаКлиентаНаСайте: string;
 	ЕТС_ДатаЗаказаНаСайте: string;
-	ЕТС_Email:string;
+	ЕТС_Email: string;
 	Товары: Array<Partial<Document_ЗаказКлиента_Товары_RowType>>;
 	ЭтапыГрафикаОплаты: Array<Document_ЗаказКлиента_ЭтапыГрафикаОплаты_RowType>;
 	СкидкиНаценки: Array<Document_ЗаказКлиента_СкидкиНаценки_RowType>;
@@ -95573,10 +95575,10 @@ export interface Document_ЗаказКлиента_Товары_RowType {
 	ЕТС_АвиаПеревозка: boolean | null;
 	ЕТС_ЗакупочнаяЦена: string | null;
 	ЕТС_Поставщик_Type: string | null;
-  ЕТС_IDСайта: string | null;
-  ЕТС_ПрайсВПути: string | null;
-  ЕТС_Guid_Перемещения : string | null;
-  ЕТС_СрокПоставки:number | string|null
+	ЕТС_IDСайта: string | null;
+	ЕТС_ПрайсВПути: string | null;
+	ЕТС_Guid_Перемещения: string | null;
+	ЕТС_СрокПоставки: number | string | null;
 }
 
 export interface Document_ЗаказКлиента_ЭтапыГрафикаОплаты_RowType {

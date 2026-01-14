@@ -91,7 +91,7 @@ type Any = any;
 										<a
 											*ngIf="formData?.onecId"
 											[href]="
-												'http://10.0.20.167/ka_test_perehod_www/#e1cib/data/Справочник.ВидыЦен?ref=' +
+												'http://10.0.20.167/ka_www/#e1cib/data/Справочник.ВидыЦен?ref=' +
 												(convertGuidFormat(
 													(formBase &&
 														formBase.form?.get('onecId')?.value) ||

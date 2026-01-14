@@ -6,7 +6,6 @@ import {
 	ODATA_REPO_ALFA,
 	OdataBuilderServiceKA,
 	ODATA_REPO_KA,
-	OdataBuilderServiceKATestPerehod,
 } from './odata-builder.service';
 import { Catalog_ПрайсЛистыКонтрагентов } from './odata_alfa/StandardOdataModel';
 import { Catalog_ВидыЦен } from './odata_ka/StandardOdataModel';
@@ -21,7 +20,6 @@ export class PricelistOdataService {
 	constructor(
 		private readonly alfa: OdataBuilderServiceALFA,
 		private readonly ka: OdataBuilderServiceKA,
-		private readonly kaTestPerehod: OdataBuilderServiceKATestPerehod,
 	) {}
 
 	/**
@@ -35,49 +33,76 @@ export class PricelistOdataService {
 	}
 
 	/**
-	 * Создает прайс-лист в КА с Ref_Key из Альфа
+	 * Создает прайс-лист в КА
 	 */
 	async createPricelistInKA(
 		priceList: PriceListEntity,
 		department: DepartmentEntity,
-		refKey: string,
+		warehouse: WarehouseEntity | null = null,
+		refKey: string | null = null,
 	): Promise<any> {
-		const kaData = this.createKAData(priceList, department, refKey);
-		return this.ka.getRepository<Catalog_ВидыЦен>(ODATA_REPO_KA.Catalog_ВидыЦен).create(kaData);
+		try {
+			const kaData = this.mapToKAData(priceList, department, warehouse, refKey);
+			const result = await this.ka
+				.getRepository<Catalog_ВидыЦен>(ODATA_REPO_KA.Catalog_ВидыЦен)
+				.create(kaData);
+
+			return result?.Ref_Key || null;
+		} catch (error) {
+			this.logger.error('Ошибка при создании прайс-листа в КА:', error);
+			throw error;
+		}
 	}
 
 	/**
-	 * Формирует данные для создания в КА
+	 * Общий метод маппинга данных прайслиста для КА (используется для создания и обновления)
+	 * @param refKey - Ref_Key из Альфа (опционально, используется только при создании для связи записей)
 	 */
-	private createKAData(
+	private mapToKAData(
 		priceList: PriceListEntity,
 		department: DepartmentEntity,
-		refKey: string,
+		warehouse: WarehouseEntity | null,
+		refKey?: string,
 	): Partial<Catalog_ВидыЦен> {
-		this.logger.log('Создание данных для КА:');
-		this.logger.log('priceList:', {
-			id: priceList.id,
-			name: priceList.name,
-		});
-		this.logger.log('refKey:', refKey);
-
 		// Получаем warehouse для department если нужно
 		const warehouseKey =
-			department.warehouse?.idref1c || '00000000-0000-0000-0000-000000000000';
+			warehouse?.idref1c ||
+			department.warehouse?.idref1c ||
+			'00000000-0000-0000-0000-000000000000';
 
-		return {
+		// Определяем статус: "Действует" если status === 'Wk', иначе "НеДействует"
+		const status = priceList.status === 'Wk' ? 'Действует' : 'НеДействует';
+
+		// Получаем guid контрагента, если он есть
+		const conatractorGuid = priceList.contractor?.uid1c || null;
+
+		const kaData: Partial<Catalog_ВидыЦен> = {
 			DeletionMark: false,
 			Description: priceList.id.toString(),
 			Идентификатор: priceList.id.toString(),
 			ЕТС_НазваниеССайта: priceList.name,
 			ЕТС_Склад_Key: warehouseKey,
-			ВалютаЦены_Key: '8a5394a1-8486-11e1-8169-002522796989', // RUB
+			ЕТС_ДнейДоставки: priceList.deliveryDays?.toString() || '0',
+			ЕТС_КодПрайса: priceList.priceCode1c,
+			Статус: status,
+			ЦенаВключаетНДС: true,
 			ИспользоватьПриОптовойПродаже: true,
-			ЦенаВключаетНДС: false,
-			// Используем Ref_Key из Альфа как идентификатор для связи
-			// Примечание: OData не позволяет напрямую задать Ref_Key при создании,
-			// поэтому после создания нужно будет обновить через patch с refKey из Альфа
+			ИспользоватьПриПродаже: true,
+			СпособЗаданияЦены: 'Вручную',
+			Назначение:
+				priceList.type?.id === 2 ? 'ИндивидуальныйДляСклада' : 'ИндивидуальныйДляПартнера',
+			ВалютаЦены_Key: '74e2f18f-ccb9-11ee-9457-00155d0a0c11', // Валюта с кодом 643
 		};
+
+		if (refKey) {
+			kaData.Ref_Key = refKey;
+		}
+		// Добавляем контрагента только если он есть
+		if (conatractorGuid) {
+			kaData.ЕТС_Контрагент_Key = conatractorGuid;
+		}
+
+		return kaData;
 	}
 
 	/** Обновляем данные по прайсам в обоих 1С, только название, подразделение */
@@ -92,31 +117,10 @@ export class PricelistOdataService {
 					_ЛВГ_НазваниеССайта: priceList.name,
 				});
 
-			// Определяем статус: "Действует" если status === 'Wk', иначе "НеДействует"
-			const status = priceList.status === 'Wk' ? 'Действует' : 'НеДействует';
+			// Используем общий метод маппинга для формирования данных КА
+			const kaPatchData = this.mapToKAData(priceList, priceList.department, warehouse);
 
-			// Получаем guid контрагента, если он есть
-			const conatractorGuid = priceList.contractor?.uid1c || null;
-
-			const kaPatchData: Partial<Catalog_ВидыЦен> & { ЕТС_Контрагент_Key?: string } = {
-				Description: priceList.id.toString(),
-				Идентификатор: priceList.id.toString(),
-				ЕТС_НазваниеССайта: priceList.name,
-				ЕТС_Склад_Key: warehouse.idref1c,
-				Статус: status,
-				ЦенаВключаетНДС: true,
-				ИспользоватьПриОптовойПродаже: true,
-				ИспользоватьПриПродаже: true,
-				СпособЗаданияЦены: 'Вручную',
-				Назначение: 'ИндивидуальныйДляСклада',
-			};
-
-			// Добавляем контрагента только если он есть
-			if (conatractorGuid) {
-				kaPatchData.ЕТС_Контрагент_Key = conatractorGuid;
-			}
-
-			await this.kaTestPerehod
+			await this.ka
 				.getRepository<Catalog_ВидыЦен>(ODATA_REPO_KA.Catalog_ВидыЦен)
 				.patch(priceList.onecId, kaPatchData);
 		}

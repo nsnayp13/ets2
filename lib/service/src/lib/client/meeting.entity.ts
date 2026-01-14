@@ -3,8 +3,9 @@ import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { UserEntity } from '../user/user.entity';
 import { ClientEntity } from '../entity/client.entity';
 import { AddressEntity } from '../entity/address.entity';
+import { MeetingRepository } from './meeting.repository';
 
-@Entity({ schema: 'cstmr', tableName: 'meeting' })
+@Entity({ schema: 'cstmr', tableName: 'meeting', repository: () => MeetingRepository })
 export class MeetingEntity {
 	@PrimaryKey()
 	id!: number;
@@ -47,4 +48,7 @@ export class MeetingEntity {
 
 	@Property({ nullable: true })
 	aggregate: number | null;
+
+	@Property({ type: 'integer[]', nullable: true, default: null })
+	fileIds: number[] | null;
 }

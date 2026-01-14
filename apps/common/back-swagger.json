@@ -798,6 +798,77 @@
         ]
       }
     },
+    "/api/files/upload": {
+      "post": {
+        "operationId": "FileController_uploadFile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadFileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Загрузить файл (изображение) в base64",
+        "tags": [
+          "Files"
+        ]
+      }
+    },
+    "/api/files/{id}": {
+      "get": {
+        "operationId": "FileController_getFile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Получить файл по ID",
+        "tags": [
+          "Files"
+        ]
+      },
+      "put": {
+        "operationId": "FileController_updateFile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Обновить файл (изображение) в base64",
+        "tags": [
+          "Files"
+        ]
+      }
+    },
     "/metrics": {
       "get": {
         "operationId": "MetricsController_getMetrics",
@@ -1147,6 +1218,28 @@
         "required": [
           "userIds",
           "content"
+        ]
+      },
+      "UploadFileDto": {
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string",
+            "description": "Имя файла"
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "MIME тип файла"
+          },
+          "base64": {
+            "type": "string",
+            "description": "Base64 содержимое файла"
+          }
+        },
+        "required": [
+          "filename",
+          "mimeType",
+          "base64"
         ]
       }
     }

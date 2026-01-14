@@ -720,7 +720,6 @@ export type ComplexReplaceProducts = {
 
 export type ComponentRightModel = {
   __typename?: 'ComponentRightModel';
-  fieldRights?: Maybe<Array<FieldRightModel>>;
   id: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
 };
@@ -851,10 +850,15 @@ export type DiscountOutput = {
   s?: Maybe<Scalars['Int']['output']>;
 };
 
-export type FieldRightModel = {
-  __typename?: 'FieldRightModel';
-  canEdit: Scalars['Boolean']['output'];
-  fieldName: Scalars['String']['output'];
+export type FileOutput = {
+  __typename?: 'FileOutput';
+  createdAt: Scalars['DateTime']['output'];
+  filename: Scalars['String']['output'];
+  filepath: Scalars['String']['output'];
+  id: Scalars['Int']['output'];
+  mimeType: Scalars['String']['output'];
+  saved: Scalars['Boolean']['output'];
+  updatedAt?: Maybe<Scalars['DateTime']['output']>;
 };
 
 /** Поля для группировки отчетов */
@@ -2254,6 +2258,7 @@ export type UserCreateInput = {
   name?: InputMaybe<Scalars['String']['input']>;
   name1c?: InputMaybe<Scalars['String']['input']>;
   phoneWork?: InputMaybe<Scalars['String']['input']>;
+  photoFileId?: InputMaybe<Scalars['Int']['input']>;
   position?: InputMaybe<Scalars['String']['input']>;
   roles?: InputMaybe<Array<Scalars['Int']['input']>>;
   secondName?: InputMaybe<Scalars['String']['input']>;
@@ -2307,6 +2312,8 @@ export type UserOutput = {
   name?: Maybe<Scalars['String']['output']>;
   name1c?: Maybe<Scalars['String']['output']>;
   phoneWork?: Maybe<Scalars['String']['output']>;
+  photoFile?: Maybe<FileOutput>;
+  photoFileId?: Maybe<Scalars['Int']['output']>;
   position?: Maybe<Scalars['String']['output']>;
   roles?: Maybe<Array<RoleOutput>>;
   secondName?: Maybe<Scalars['String']['output']>;
@@ -2356,6 +2363,7 @@ export type UserUpdateInput = {
   name?: InputMaybe<Scalars['String']['input']>;
   name1c?: InputMaybe<Scalars['String']['input']>;
   phoneWork?: InputMaybe<Scalars['String']['input']>;
+  photoFileId?: InputMaybe<Scalars['Int']['input']>;
   position?: InputMaybe<Scalars['String']['input']>;
   roles?: InputMaybe<Array<Scalars['Int']['input']>>;
   secondName?: InputMaybe<Scalars['String']['input']>;

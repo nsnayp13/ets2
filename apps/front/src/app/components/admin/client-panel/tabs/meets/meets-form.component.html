@@ -1,0 +1,168 @@
+<form [formGroup]="meetsForm" class="meets-form flex flex-col gap-4">
+	<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+		<!-- Адрес (select) -->
+		<lib-control-wrap label="Адрес" [errors]="addressErrors()" [editMode]="true">
+			<p-select
+				[options]="addressOptions()"
+				formControlName="addressId"
+				optionLabel="label"
+				optionValue="value"
+				[showClear]="true"
+				placeholder="Выберите адрес"
+				styleClass="w-full"
+        [appendTo]="'body'"
+				[invalid]="isAddressInvalid()"
+			></p-select>
+		</lib-control-wrap>
+
+		<!-- Дата встречи (date picker) -->
+		<lib-control-wrap label="Дата встречи" [errors]="dateErrors()" [editMode]="true">
+			<p-datepicker
+				formControlName="meetDate"
+				dateFormat="dd.mm.yy"
+				showIcon="true"
+				styleClass="w-full"
+				[invalid]="isDateInvalid()"
+			></p-datepicker>
+		</lib-control-wrap>
+
+		<!-- Агрегатчиков (select) -->
+		<lib-control-wrap label="Агрегатчиков" [errors]="aggregatorErrors()" [editMode]="true">
+			<p-select
+				[options]="aggregatorOptions()"
+				formControlName="aggregatorId"
+				optionLabel="label"
+				optionValue="value"
+				[showClear]="true"
+				placeholder="Выберите агрегатчика"
+				styleClass="w-full"
+				[invalid]="isAggregatorInvalid()"
+			></p-select>
+		</lib-control-wrap>
+
+		<!-- Кол-во (numeric) -->
+		<lib-control-wrap label="Кол-во" [errors]="quantityErrors()" [editMode]="true">
+			<p-inputNumber
+				formControlName="quantity"
+				inputStyleClass="w-full"
+				[invalid]="isQuantityInvalid()"
+				[min]="1"
+			></p-inputNumber>
+		</lib-control-wrap>
+
+		<!-- Потенциал (numeric only) -->
+		<lib-control-wrap label="Потенциал" [errors]="potentialErrors()" [editMode]="true">
+			<p-inputNumber
+				formControlName="potential"
+				inputStyleClass="w-full"
+				[invalid]="isPotentialInvalid()"
+				[min]="0"
+			></p-inputNumber>
+		</lib-control-wrap>
+	</div>
+
+	<!-- Текстовые поля -->
+	<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+		<lib-control-wrap label="Специализация" [errors]="specializationErrors()" [editMode]="true">
+			<textarea
+				pInputTextarea
+				formControlName="specialization"
+				rows="2"
+				class="w-full"
+				placeholder="Чем занимаются: марки, виды ремонта"
+				[invalid]="isSpecializationInvalid()"
+			></textarea>
+		</lib-control-wrap>
+
+		<lib-control-wrap
+			label="Точки роста продаж"
+			[errors]="growthPointsErrors()"
+			[editMode]="true"
+		>
+			<textarea
+				pInputTextarea
+				formControlName="growthPoints"
+				rows="2"
+				class="w-full"
+				placeholder="Что нужно сделать, чтобы работали с нами? Чтобы увеличть объем?"
+				[invalid]="isGrowthPointsInvalid()"
+			></textarea>
+		</lib-control-wrap>
+
+		<lib-control-wrap
+			label="Сумма продаж Wirksam за последние 3 месяца"
+			[errors]="wirksamSales3mErrors()"
+			[editMode]="true"
+		>
+			<textarea
+				pInputTextarea
+				formControlName="wirksamSales3m"
+				rows="2"
+				class="w-full"
+				[invalid]="isWirksamSales3mInvalid()"
+			></textarea>
+		</lib-control-wrap>
+
+		<lib-control-wrap label="Продажи Wirksam" [errors]="wirksamSalesErrors()" [editMode]="true">
+			<textarea
+				pInputTextarea
+				formControlName="wirksamSales"
+				rows="2"
+				class="w-full"
+				placeholder="Что нужно, чтобы увеличить объем?"
+				[invalid]="isWirksamSalesInvalid()"
+			></textarea>
+		</lib-control-wrap>
+	</div>
+
+	<!-- Описание встречи -->
+	<lib-control-wrap label="Описание встречи" [errors]="descriptionErrors()" [editMode]="true">
+		<textarea
+			pInputTextarea
+			formControlName="description"
+			rows="3"
+			class="w-full"
+			placeholder="Общая информация, как прошел диалог, какие вопросы поднимал клиент, что происходит с конкурентной средой, окружение клиента (его конкуренты) и т.п."
+			[invalid]="isDescriptionInvalid()"
+		></textarea>
+	</lib-control-wrap>
+
+	<!-- Картинки: добавление и список -->
+	<div class="field flex flex-col gap-2">
+		<label class="text-sm font-medium">Картинки</label>
+		<div class="flex items-center gap-2">
+			<input type="file" multiple (change)="onFilesSelected($event)" />
+		</div>
+
+		<div *ngIf="images().length > 0" class="flex flex-col gap-2">
+			<div class="text-sm text-gray-500">Выбранные файлы:</div>
+			<ul class="flex flex-col gap-1">
+				<li
+					*ngFor="let file of images(); let i = index"
+					class="flex items-center justify-between gap-2 border rounded px-2 py-1 text-sm"
+				>
+					<span class="truncate">{{ file.name }}</span>
+					<button
+						pButton
+						type="button"
+						icon="pi pi-times"
+						class="p-button-text p-button-danger p-button-sm"
+						(click)="removeImage(i)"
+					></button>
+				</li>
+			</ul>
+		</div>
+	</div>
+
+	<!-- Кнопка сохранить -->
+	<div class="flex justify-end pt-2">
+		<button
+			pButton
+			type="button"
+			label="Сохранить"
+			class="p-button-sm"
+			[disabled]="isFormInvalid()"
+			(click)="onSave()"
+		></button>
+	</div>
+</form>

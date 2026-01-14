@@ -2,7 +2,6 @@ import {
 	AfterViewInit,
 	ChangeDetectionStrategy,
 	Component,
-	ComponentRef,
 	computed,
 	effect,
 	inject,
@@ -12,25 +11,29 @@ import {
 	OnInit,
 	signal,
 	SimpleChanges,
-	ViewChild,
-	ViewContainerRef,
+	untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
-import { FormsModule } from '@angular/forms';
+import {
+	ReactiveFormsModule,
+	FormBuilder,
+	FormGroup,
+	FormArray,
+	Validators,
+	FormsModule,
+	AbstractControl,
+} from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { Apollo } from 'apollo-angular';
-import { map } from 'rxjs';
-import { BrandRewardItem, LevelPricesRowComponent } from './level-prices-row.component';
+import { map, Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
 import {
 	GET_ACCOUNT,
-	GET_BRANDS,
 	GET_DISCOUNT_BRANDS,
 	GET_DISCOUNTS,
 	GetAccountResponse,
 	GetAccountVariables,
-	GetBrandsResponse,
-	GetBrandsVariables,
 	GetDiscountBrandsResponse,
 	GetDiscountBrandsVariables,
 	GetDiscountsResponse,
@@ -41,22 +44,31 @@ import {
 	UpdateDiscountBrandsResponse,
 	UpdateDiscountBrandsVariables,
 } from './level_prices.graphql';
-import { BrandOutput, DiscountBrandOutput, DiscountOutput } from '@common/back-gql/graphql';
+import { DiscountBrandOutput, DiscountOutput } from '@common/back-gql/graphql';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { LoggerService } from '../../../../../core/services/logger.service';
 import { BrandsCacheService } from '../../../../../core/services/brands-cache.service';
+import { BrandLookupComponent } from './brand-lookup/brand-lookup.component';
 
 @Component({
 	selector: 'ets-level-prices',
 	standalone: true,
-	// LevelPricesRowComponent используется динамически через ViewContainerRef
-	imports: [CommonModule, ButtonModule, FormsModule, SelectModule],
+	imports: [
+		CommonModule,
+		ButtonModule,
+		ReactiveFormsModule,
+		FormsModule,
+		SelectModule,
+		ControlWrapComponent,
+		BrandLookupComponent,
+	],
 	templateUrl: './level_prices.component.html',
 	styleUrl: './level_prices.component.css',
 	changeDetection: ChangeDetectionStrategy.Default,
 })
 export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, OnChanges {
 	private _componentProps?: { id?: number };
+	private readonly fb = new FormBuilder();
 
 	@Input()
 	set componentProps(value: { id?: number } | undefined) {
@@ -72,10 +84,9 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 				// Перезагружаем данные при изменении ID
 				this.reloadDataForAccount(newId);
 			}
-		} else if (newId === oldId && newId !== undefined && this.itemsListRef) {
+		} else if (newId === oldId && newId !== undefined) {
 			// Если ID не изменился, но компонент был скрыт и снова показан (lazy loading),
 			// обновляем данные для получения актуальных значений
-			// Используем setTimeout чтобы убедиться, что ViewChild готов
 			setTimeout(() => {
 				if (this.componentProps?.id === newId) {
 					this.loadAccountData(newId);
@@ -90,63 +101,50 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 
 	// Храним предыдущий ID для отслеживания изменений
 	private previousAccountId: number | null = null;
-	@ViewChild('itemsList', { read: ViewContainerRef, static: false })
-	itemsListRef!: ViewContainerRef;
 
 	private readonly apollo = inject(Apollo);
 	private readonly notificationToastService = inject(NotificationToastService);
 	private readonly logger = inject(LoggerService);
 	private readonly brandsCacheService = inject(BrandsCacheService);
 
-	// Хранилище данных строк и ссылок на компоненты
-	private rowDataMap = new Map<string, BrandRewardItem>();
-	private rowComponentsMap = new Map<string, ComponentRef<LevelPricesRowComponent>>();
+	// Реактивная форма
+	form!: FormGroup;
 
-	// Счетчик для уникальных ID строк
-	private rowIdCounter = 0;
+	// Геттеры для удобного доступа к FormArray
+	get discountBrandsFormArray(): FormArray {
+		return this.form?.get('discountBrands') as FormArray;
+	}
 
-	// Количество строк и флаг наличия строк
-	rowsCount = signal<number>(0);
-	hasRows = computed(() => this.rowsCount() > 0);
+	// Проверка наличия строк в FormArray
+	hasRows(): boolean {
+		return !!this.discountBrandsFormArray && this.discountBrandsFormArray.length > 0;
+	}
 
 	// Данные для отображения общего процента
 	accountId = signal<number | null>(null);
 	accountDiscountId = signal<number | null>(null); // Сохраненная наценка из account
-	selectedBrandId = signal<number | null>(null);
-	selectedDiscountId = signal<number | null>(null);
-	selectedDiscountIdTouched = signal<boolean>(false);
-	// Флаг для предотвращения установки значения по умолчанию после явной очистки
-	selectedDiscountIdCleared = signal<boolean>(false);
 	discounts = signal<DiscountOutput[]>([]);
 	discountBrands = signal<DiscountBrandOutput[]>([]);
-	brands = signal<BrandOutput[]>([]);
 
 	// Используем глобальный кеш брендов из сервиса
 	allBrands = this.brandsCacheService.getBrandsSignal();
 	allBrandsLoaded = this.brandsCacheService.getLoadedSignal();
 
-	// Мемоизированные опции брендов для селектов
-	allBrandOptions = computed(() => {
-		return this.allBrands().map(brand => ({
-			label: brand.name || brand.code || String(brand.id),
-			value: brand.id,
-		}));
-	});
+	// Текущие опции брендов для селектов (обновляются через фильтрацию)
+	brandOptions = signal<Array<{ label: string; value: number }>>([]);
+
+	// Subject для debounce фильтрации
+	private brandFilterSubject = new Subject<string>();
+
+	// Инициализация опций брендов (не загружаем все сразу, только при фильтрации)
+	private initializeBrandOptions(): void {
+		// Не загружаем все бренды сразу - только пустой массив
+		// Пользователь должен ввести минимум 2 символа для поиска
+		this.brandOptions.set([]);
+	}
 
 	// Флаг для предотвращения перезагрузки данных сразу после сохранения
 	private isSaving = false;
-
-	// Уникальные brandId из discountBrands
-	brandIdsFromDiscountBrands = computed(() => {
-		const discountBrands = this.discountBrands();
-		const brandIds = new Set<number>();
-		discountBrands.forEach(db => {
-			if (db.brandId) {
-				brandIds.add(db.brandId);
-			}
-		});
-		return Array.from(brandIds);
-	});
 
 	// Опции для селекта "Общий процент по брендам" из DiscountOutput (общая наценка по аккаунту)
 	discountOptions = computed(() => {
@@ -167,105 +165,107 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 	});
 
 	// Computed signal для валидации поля выбора наценки
-	isSelectedDiscountInvalid = computed(
-		() => this.selectedDiscountIdTouched() && !this.selectedDiscountId(),
-	);
-
-	// Общий процент для выбранной общей наценки аккаунта (DiscountOutput)
-	// Приоритет: 1) selectedDiscountId (выбранная в селекте - актуальное значение), 2) accountDiscountId (сохраненная из account), 3) discountNewId из discountBrands
-	generalPercent = computed(() => {
-		const discounts = this.discounts();
-		if (discounts.length === 0) {
-			return null;
+	isSelectedDiscountInvalid = computed(() => {
+		if (!this.form) {
+			return false;
 		}
-
-		// 1. Проверяем выбранную наценку в селекте (selectedDiscountId) - приоритет для несохраненных изменений
-		const discountId = this.selectedDiscountId();
-		if (discountId) {
-			const discount = discounts.find(d => d.id === discountId);
-			if (discount?.coef) {
-				const percent = ((discount.coef - 1) * 100).toFixed(1);
-				return [percent];
-			}
+		const control = untracked(() => this.form.get('discountMain'));
+		if (!control) {
+			return false;
 		}
-
-		// 2. Проверяем сохраненную наценку из account (accountDiscountId) - если ничего не выбрано в селекте
-		const accountDiscountId = this.accountDiscountId();
-		if (accountDiscountId) {
-			const accountDiscount = discounts.find(d => d.id === accountDiscountId);
-			if (accountDiscount?.coef) {
-				const percent = ((accountDiscount.coef - 1) * 100).toFixed(1);
-				return [percent];
-			}
-		}
-
-		// 3. Проверяем discountNewId из сохраненных discountBrands (fallback)
-		const discountBrands = this.discountBrands();
-		if (discountBrands.length > 0) {
-			// Находим все уникальные discountNewId
-			const discountNewIds = discountBrands
-				.map(db => db.discountNewId)
-				.filter((id): id is number => id !== null && id !== undefined);
-
-			if (discountNewIds.length > 0) {
-				// Используем первый найденный discountNewId
-				const discountNewId = discountNewIds[0];
-				const discount = discounts.find(d => d.id === discountNewId);
-				if (discount?.coef) {
-					const percent = ((discount.coef - 1) * 100).toFixed(1);
-					return [percent];
-				}
-			}
-		}
-
-		return null;
+		// Используем untracked для чтения состояния, чтобы не создавать зависимости
+		const invalid = untracked(() => control.invalid);
+		const touched = untracked(() => control.touched);
+		const dirty = untracked(() => control.dirty);
+		return invalid && (touched || dirty);
 	});
 
+	// Computed для получения ошибок основного селекта
+	selectedDiscountErrors = computed(() => {
+		if (!this.form) {
+			return null;
+		}
+		return untracked(() => this.getFieldErrors('discountMain'));
+	});
+
+	private isSettingDefaultDiscount = false;
+
 	constructor() {
-		// Реактивно обновляем discounts во всех строках при изменении
-		effect(() => {
-			const discounts = this.discounts();
-			if (discounts.length > 0 && this.itemsListRef) {
-				this.updateDiscountsInRows();
-			}
-		});
+		// Настраиваем debounce для фильтрации брендов
+		this.brandFilterSubject
+			.pipe(debounceTime(300), distinctUntilChanged())
+			.subscribe(filterText => {
+				// Если фильтр меньше 2 символов, показываем пустой список
+				// Пользователь должен ввести минимум 2 символа для поиска
+				if (!filterText || filterText.length < 2) {
+					this.brandOptions.set([]);
+					return;
+				}
+
+				// Фильтруем через сервис кеша (только после 2-го символа)
+				const filteredBrands = this.brandsCacheService.filterBrands(filterText);
+				this.brandOptions.set(
+					filteredBrands.map(brand => ({
+						label: brand.name || brand.code || String(brand.id),
+						value: brand.id,
+					})),
+				);
+			});
+
+		// Не инициализируем опции автоматически - только при фильтрации
+		// Это предотвращает загрузку всех 2000+ брендов при открытии селекта
 
 		// Реактивно устанавливаем наценку по умолчанию при загрузке discounts и accountDiscountId
 		effect(() => {
-			// Не устанавливаем значение по умолчанию во время сохранения
-			if (this.isSaving) {
+			// Защита от бесконечных циклов
+			if (this.isSaving || this.isSettingDefaultDiscount || !this.form) {
 				return;
 			}
 
-			// Не устанавливаем значение по умолчанию, если пользователь явно очистил поле
-			if (this.selectedDiscountIdCleared()) {
+			const discounts = untracked(() => this.discounts());
+			const accountDiscountId = untracked(() => this.accountDiscountId());
+			const discountMainControl = untracked(() => this.form.get('discountMain'));
+
+			if (!discountMainControl) {
 				return;
 			}
 
-			const discounts = this.discounts();
-			const accountDiscountId = this.accountDiscountId();
+			// Используем untracked для чтения значения, чтобы не создать цикл
+			const currentValue = untracked(() => discountMainControl.value);
 
-			// Устанавливаем наценку только если discounts загружены и selectedDiscountId еще не установлен
-			if (discounts.length > 0 && this.selectedDiscountId() === null) {
-				// 1. Проверяем сохраненную наценку из account
-				if (accountDiscountId) {
-					const savedDiscount = discounts.find(d => d.id === accountDiscountId);
-					if (savedDiscount) {
-						this.selectedDiscountId.set(accountDiscountId);
-						return;
+			if (discounts.length > 0 && !currentValue) {
+				this.isSettingDefaultDiscount = true;
+				try {
+					// 1. Проверяем сохраненную наценку из account
+					if (accountDiscountId) {
+						const savedDiscount = discounts.find(d => d.id === accountDiscountId);
+						if (savedDiscount) {
+							discountMainControl.setValue(accountDiscountId, {
+								emitEvent: false,
+							});
+							return;
+						}
 					}
-				}
 
-				// 2. Ищем "ОПТ 0" по умолчанию
-				const optZero = discounts.find(d => d.name === 'ОПТ 0');
-				if (optZero) {
-					this.selectedDiscountId.set(optZero.id);
+					// 2. Ищем "ОПТ 0" по умолчанию
+					const optZero = discounts.find(d => d.name === 'ОПТ 0');
+					if (optZero) {
+						discountMainControl.setValue(optZero.id, { emitEvent: false });
+					}
+				} finally {
+					this.isSettingDefaultDiscount = false;
 				}
 			}
 		});
 	}
 
 	ngOnInit(): void {
+		// Инициализируем форму с новой структурой
+		this.form = this.fb.group({
+			discountMain: [null, Validators.required],
+			discountBrands: this.fb.array<FormGroup>([]),
+		});
+
 		// Очищаем предыдущие данные при инициализации
 		this.clearData();
 
@@ -345,10 +345,9 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 		// Ждем загрузки discountBrands и брендов перед добавлением строк
 		// Если discountBrands уже загружены и бренды загружены, заполняем форму
 		const discountBrands = this.discountBrands();
-		if (discountBrands.length > 0 && this.allBrandsLoaded() && this.itemsListRef) {
+		if (discountBrands.length > 0 && this.allBrandsLoaded()) {
 			this.populateFormFromDiscountBrands(discountBrands);
 		}
-		// Не добавляем пустую строку по умолчанию - пользователь может добавить её через кнопку "Добавить"
 	}
 
 	/**
@@ -358,22 +357,20 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 		// Очищаем сигналы
 		this.accountId.set(null);
 		this.accountDiscountId.set(null);
-		this.selectedBrandId.set(null);
-		this.selectedDiscountId.set(null);
-		this.selectedDiscountIdTouched.set(false);
-		this.selectedDiscountIdCleared.set(false);
 		this.discounts.set([]);
 		this.discountBrands.set([]);
-		this.brands.set([]);
 
-		// Очищаем компоненты строк
-		this.rowComponentsMap.forEach(componentRef => {
-			componentRef.destroy();
-		});
-		this.rowComponentsMap.clear();
-		this.rowDataMap.clear();
-		this.rowIdCounter = 0;
-		this.rowsCount.set(0);
+		// Очищаем опции брендов
+		this.brandOptions.set([]);
+
+		// Очищаем FormArray
+		if (this.form) {
+			const discountBrandsArray = this.discountBrandsFormArray;
+			while (discountBrandsArray.length > 0) {
+				discountBrandsArray.removeAt(0);
+			}
+			this.form.get('discountMain')?.setValue(null);
+		}
 	}
 
 	/**
@@ -394,16 +391,14 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 			.subscribe({
 				next: account => {
 					// Сохраняем discountId из account для последующей установки
-					// effect() автоматически установит наценку когда discounts загрузятся
 					if (account?.discountId) {
 						this.accountDiscountId.set(account.discountId);
-						// Обновляем selectedDiscountId на актуальное значение с сервера
-						// Это важно для отображения правильного значения после переключения вкладок
-						this.selectedDiscountId.set(account.discountId);
+						// Обновляем discountMain в форме
+						if (this.form) {
+							this.form.get('discountMain')?.setValue(account.discountId);
+						}
 					} else {
-						// Если discountId отсутствует, сбрасываем значения
 						this.accountDiscountId.set(null);
-						// Не сбрасываем selectedDiscountId, чтобы не потерять выбранное пользователем значение
 					}
 
 					// Загружаем discountBrands с network-only для получения актуальных данных
@@ -429,8 +424,6 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 				next: discounts => {
 					this.discounts.set(discounts);
 					// effect() автоматически установит наценку по умолчанию
-					// Обновляем discounts во всех существующих строках
-					this.updateDiscountsInRows();
 				},
 				error: error => {
 					this.logger.error('Ошибка загрузки discounts:', error);
@@ -448,14 +441,11 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 			this.logger.info('Brands cache is valid, using cached data', {
 				cacheSize: this.brandsCacheService.getBrands().length,
 			});
-			this.updateBrandsInRows();
+			// Инициализируем опции брендов
+			this.initializeBrandOptions();
 			// Если discountBrands уже загружены, но строки еще не созданы, создаем их
 			const discountBrands = this.discountBrands();
-			if (
-				discountBrands.length > 0 &&
-				this.itemsListRef &&
-				this.rowComponentsMap.size === 0
-			) {
+			if (discountBrands.length > 0 && this.discountBrandsFormArray.length === 0) {
 				this.populateFormFromDiscountBrands(discountBrands);
 			}
 			return;
@@ -471,132 +461,78 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 				this.logger.info('Brands loaded from service', {
 					brandsCount: allBrands.length,
 				});
-				// Обновляем бренды во всех существующих строках
-				this.updateBrandsInRows();
+				// Инициализируем опции брендов
+				this.initializeBrandOptions();
 				// Если discountBrands уже загружены, но строки еще не созданы, создаем их
 				const discountBrands = this.discountBrands();
-				if (
-					discountBrands.length > 0 &&
-					this.itemsListRef &&
-					this.rowComponentsMap.size === 0
-				) {
+				if (discountBrands.length > 0 && this.discountBrandsFormArray.length === 0) {
 					this.populateFormFromDiscountBrands(discountBrands);
 				}
 			},
 			error: error => {
 				this.logger.error('Ошибка загрузки всех брендов:', error);
-				// Даже при ошибке обновляем строки (может быть частичный кеш)
-				this.updateBrandsInRows();
 			},
 		});
 	}
 
 	/**
-	 * Обработчик изменения выбранного бренда (для строк)
+	 * Получение ошибок для поля формы
 	 */
-	onBrandChange(brandId: number | null): void {
-		this.selectedBrandId.set(brandId || null);
+	private getFieldErrors(fieldName: string): { message: string } | null {
+		const control = this.form?.get(fieldName);
+		if (!control || !control.errors || (!control.touched && !control.dirty)) {
+			return null;
+		}
+		if (control.hasError('required')) {
+			return { message: 'Поле обязательно для заполнения' };
+		}
+		return { message: 'Неверное значение' };
 	}
 
 	/**
-	 * Устанавливает наценку по умолчанию:
-	 * 1. Если есть сохраненная наценка из account - использует её
-	 * 2. Иначе ищет "ОПТ 0" и устанавливает его
+	 * Получение ошибок для строки в FormArray
 	 */
-	private setDefaultDiscount(): void {
-		// Не перезаписываем, если уже выбрана наценка пользователем
-		if (this.selectedDiscountId() !== null) {
-			return;
+	getRowFieldErrors(rowIndex: number, fieldName: string): { message: string } | null {
+		if (!this.form) {
+			return null;
 		}
-
-		// Не устанавливаем значение по умолчанию, если пользователь явно очистил поле
-		if (this.selectedDiscountIdCleared()) {
-			return;
+		const rowGroup = untracked(() => this.discountBrandsFormArray?.at(rowIndex)) as FormGroup;
+		if (!rowGroup) {
+			return null;
 		}
-
-		const discounts = this.discounts();
-		if (discounts.length === 0) {
-			return;
+		const control = untracked(() => rowGroup.get(fieldName));
+		if (!control) {
+			return null;
 		}
-
-		// 1. Проверяем сохраненную наценку из account
-		const accountDiscountId = this.accountDiscountId();
-		if (accountDiscountId) {
-			const savedDiscount = discounts.find(d => d.id === accountDiscountId);
-			if (savedDiscount) {
-				this.selectedDiscountId.set(accountDiscountId);
-				return;
-			}
+		// Используем untracked для чтения состояния
+		const errors = untracked(() => control.errors);
+		const touched = untracked(() => control.touched);
+		const dirty = untracked(() => control.dirty);
+		if (!errors || (!touched && !dirty)) {
+			return null;
 		}
-
-		// 2. Ищем "ОПТ 0" по умолчанию
-		const optZero = discounts.find(d => d.name === 'ОПТ 0');
-		if (optZero) {
-			this.selectedDiscountId.set(optZero.id);
+		if (control.hasError('required')) {
+			return { message: 'Поле обязательно для заполнения' };
 		}
+		return { message: 'Неверное значение' };
 	}
 
 	/**
-	 * Обработчик изменения общей наценки аккаунта (верхний селект)
+	 * Проверка валидности строки
 	 */
-	onDiscountChange(discountId: number | null): void {
-		this.selectedDiscountIdTouched.set(true);
-		this.selectedDiscountId.set(discountId || null);
-		// Если выбрано значение, сбрасываем флаг очистки
-		if (discountId !== null) {
-			this.selectedDiscountIdCleared.set(false);
+	isRowInvalid(rowIndex: number): boolean {
+		if (!this.form) {
+			return false;
 		}
-	}
-
-	onDiscountClear(): void {
-		// При очистке явно устанавливаем touched и null
-		// Устанавливаем флаг очистки, чтобы не устанавливалось значение по умолчанию
-		this.selectedDiscountIdCleared.set(true);
-		this.selectedDiscountId.set(null);
-		this.selectedDiscountIdTouched.set(true);
-
-		// Дополнительное обновление через requestAnimationFrame для гарантии срабатывания валидации
-		requestAnimationFrame(() => {
-			// Принудительно обновляем оба сигнала для гарантии, что computed пересчитается
-			this.selectedDiscountId.set(null);
-			this.selectedDiscountIdTouched.set(true);
-		});
-	}
-
-	onDiscountShow(): void {
-		// Помечаем как touched при открытии dropdown
-		if (!this.selectedDiscountIdTouched()) {
-			this.selectedDiscountIdTouched.set(true);
+		const rowGroup = untracked(() => this.discountBrandsFormArray?.at(rowIndex)) as FormGroup;
+		if (!rowGroup) {
+			return false;
 		}
-	}
-
-	/**
-	 * Загружает бренды по списку brandId
-	 */
-	private loadBrandsByIds(brandIds: number[]): void {
-		if (brandIds.length === 0) {
-			return;
-		}
-
-		// Загружаем бренды по ID через фильтр (если поддерживается) или по одному
-		// Пока загружаем все бренды и фильтруем на клиенте
-		this.apollo
-			.query<GetBrandsResponse, GetBrandsVariables>({
-				query: GET_BRANDS,
-				variables: {},
-				fetchPolicy: 'cache-first',
-			})
-			.pipe(map(result => result.data?.brands || []))
-			.subscribe({
-				next: allBrands => {
-					// Фильтруем только нужные бренды
-					const filteredBrands = allBrands.filter(brand => brandIds.includes(brand.id));
-					this.brands.set(filteredBrands);
-				},
-				error: error => {
-					this.logger.error('Ошибка загрузки брендов:', error);
-				},
-			});
+		// Используем untracked для чтения состояния
+		const invalid = untracked(() => rowGroup.invalid);
+		const touched = untracked(() => rowGroup.touched);
+		const dirty = untracked(() => rowGroup.dirty);
+		return invalid && (touched || dirty);
 	}
 
 	/**
@@ -614,64 +550,17 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 				next: discountBrands => {
 					this.discountBrands.set(discountBrands);
 
-					// НЕ перезаписываем selectedDiscountId во время сохранения
-					if (!this.isSaving) {
-						// Устанавливаем selectedDiscountId из discountNewId, если он есть и selectedDiscountId еще не установлен
-						// Используем наиболее частый discountNewId из всех discountBrands
-						// НЕ перезаписываем, если пользователь уже выбрал значение вручную
-						// НЕ перезаписываем, если значение уже сохранено в accountDiscountId
-						const currentSelected = this.selectedDiscountId();
-						const accountDiscountId = this.accountDiscountId();
-						// Устанавливаем только если selectedDiscountId не установлен И accountDiscountId тоже не установлен
-						if (
-							discountBrands.length > 0 &&
-							(currentSelected === null || currentSelected === undefined) &&
-							!accountDiscountId
-						) {
-							const discountNewIds = discountBrands
-								.map(db => db.discountNewId)
-								.filter((id): id is number => id !== null && id !== undefined);
-
-							if (discountNewIds.length > 0) {
-								// Находим наиболее частый discountNewId
-								const frequencyMap = new Map<number, number>();
-								discountNewIds.forEach(id => {
-									frequencyMap.set(id, (frequencyMap.get(id) || 0) + 1);
-								});
-
-								let mostFrequentId = discountNewIds[0];
-								let maxCount = frequencyMap.get(mostFrequentId) || 0;
-
-								frequencyMap.forEach((count, id) => {
-									if (count > maxCount) {
-										maxCount = count;
-										mostFrequentId = id;
-									}
-								});
-
-								this.selectedDiscountId.set(mostFrequentId);
+					// НЕ перезаписываем discountMain во время сохранения
+					if (!this.isSaving && this.form) {
+						// Заполняем форму существующими данными, если бренды уже загружены
+						if (this.allBrandsLoaded()) {
+							if (this.discountBrandsFormArray.length === 0) {
+								// Форма пустая - заполняем полностью
+								this.populateFormFromDiscountBrands(discountBrands);
+							} else {
+								// Форма уже заполнена - обновляем только данные в существующих строках
+								this.updateRowsFromDiscountBrands(discountBrands);
 							}
-						}
-					}
-
-					// Загружаем бренды для селекта
-					const brandIds = Array.from(
-						new Set(discountBrands.map(db => db.brandId).filter(Boolean)),
-					);
-					if (brandIds.length > 0) {
-						this.loadBrandsByIds(brandIds);
-					}
-
-					// Заполняем форму существующими данными, если ViewChild уже готов
-					// При первой загрузке или если форма пустая - заполняем полностью
-					// Но только если бренды уже загружены
-					if (this.itemsListRef && this.allBrandsLoaded()) {
-						if (this.rowComponentsMap.size === 0) {
-							// Форма пустая - заполняем полностью
-							this.populateFormFromDiscountBrands(discountBrands);
-						} else {
-							// Форма уже заполнена - обновляем только данные в существующих строках
-							this.updateRowsFromDiscountBrands(discountBrands);
 						}
 					}
 					// Если бренды еще не загружены, populateFormFromDiscountBrands будет вызван
@@ -687,7 +576,7 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 	 * Обновляет существующие строки данными из discountBrands без пересоздания
 	 */
 	private updateRowsFromDiscountBrands(discountBrands: DiscountBrandOutput[]): void {
-		if (!this.itemsListRef) {
+		if (!this.form) {
 			return;
 		}
 
@@ -698,61 +587,28 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 		});
 
 		// Обновляем существующие строки
-		this.rowDataMap.forEach((data, rowId) => {
-			if (data.brandId !== null) {
-				const discountBrand = discountBrandsMap.get(data.brandId);
+		this.discountBrandsFormArray.controls.forEach(rowGroup => {
+			const brandId = (rowGroup as FormGroup).get('brandId')?.value;
+			if (brandId) {
+				const discountBrand = discountBrandsMap.get(brandId);
 				if (discountBrand) {
-					// Обновляем данные строки
-					const updatedData: BrandRewardItem = {
+					(rowGroup as FormGroup).patchValue({
+						id: discountBrand.id,
 						brandId: discountBrand.brandId,
-						rewardPercent1: discountBrand.discountId,
-						rewardPercent2: discountBrand.discountNewId || null,
-					};
-					this.rowDataMap.set(rowId, updatedData);
-
-					// Обновляем компонент строки через сигналы
-					const componentRef = this.rowComponentsMap.get(rowId);
-					if (componentRef && componentRef.instance) {
-						// Обновляем данные через сигналы
-						componentRef.instance.brandId.set(updatedData.brandId);
-						componentRef.instance.rewardPercent1.set(updatedData.rewardPercent1);
-						componentRef.instance.rewardPercent2.set(updatedData.rewardPercent2);
-						// Обновляем initialData для будущих обновлений
-						componentRef.instance.initialData = updatedData;
-						// Обновляем бренды из кеша
-						componentRef.instance.allBrands = this.allBrands();
-					}
+						discountType: discountBrand.discountId,
+						discountNewId: discountBrand.discountNewId ?? null,
+					});
 				}
 			}
 		});
 
 		// Добавляем новые строки для discountBrands, которых еще нет в форме
 		discountBrands.forEach(discountBrand => {
-			const existingRow = Array.from(this.rowDataMap.values()).find(
-				data => data.brandId === discountBrand.brandId,
+			const existingIndex = this.discountBrandsFormArray.controls.findIndex(
+				rowGroup => (rowGroup as FormGroup).get('brandId')?.value === discountBrand.brandId,
 			);
-			if (!existingRow) {
-				const rowId = `row-${++this.rowIdCounter}`;
-				const initialData: BrandRewardItem = {
-					brandId: discountBrand.brandId,
-					rewardPercent1: discountBrand.discountId,
-					rewardPercent2: discountBrand.discountNewId || null,
-				};
-
-				const componentRef = this.itemsListRef.createComponent(LevelPricesRowComponent);
-				componentRef.instance.rowId = rowId;
-				componentRef.instance.initialData = initialData;
-				componentRef.instance.discounts = this.discounts();
-				componentRef.instance.allBrands = this.allBrands(); // Передаем все бренды из кеша
-				componentRef.instance.dataChange.subscribe(data =>
-					this.onRowDataChange(rowId, data),
-				);
-				componentRef.instance.remove.subscribe(id => this.onRemoveItem(id));
-
-				this.rowComponentsMap.set(rowId, componentRef);
-				this.rowDataMap.set(rowId, initialData);
-				// Обновляем счетчик строк
-				this.rowsCount.set(this.rowsCount() + 1);
+			if (existingIndex === -1) {
+				this.addBrandRow(discountBrand);
 			}
 		});
 	}
@@ -761,170 +617,70 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 	 * Заполняет форму данными из discountBrands
 	 */
 	private populateFormFromDiscountBrands(discountBrands: DiscountBrandOutput[]): void {
-		if (!this.itemsListRef) {
+		if (!this.form) {
 			return;
 		}
 
 		// Очищаем существующие строки
-		this.rowComponentsMap.forEach(componentRef => {
-			componentRef.destroy();
-		});
-		this.rowComponentsMap.clear();
-		this.rowDataMap.clear();
-		this.rowIdCounter = 0;
+		while (this.discountBrandsFormArray.length > 0) {
+			this.discountBrandsFormArray.removeAt(0);
+		}
 
 		// Создаем строки для каждого discountBrand
-		if (discountBrands.length > 0) {
-			discountBrands.forEach(discountBrand => {
-				const rowId = `row-${++this.rowIdCounter}`;
-				const initialData: BrandRewardItem = {
-					brandId: discountBrand.brandId,
-					rewardPercent1: discountBrand.discountId, // discountId -> rewardPercent1
-					rewardPercent2: discountBrand.discountNewId || null, // discountNewId -> rewardPercent2
-				};
-
-				// Создаем компонент строки
-				const componentRef = this.itemsListRef.createComponent(LevelPricesRowComponent);
-				componentRef.instance.rowId = rowId;
-				componentRef.instance.initialData = initialData;
-				componentRef.instance.discounts = this.discounts();
-				componentRef.instance.allBrands = this.allBrands(); // Передаем все бренды из кеша
-				componentRef.instance.dataChange.subscribe(data =>
-					this.onRowDataChange(rowId, data),
-				);
-				componentRef.instance.remove.subscribe(id => this.onRemoveItem(id));
-
-				// Сохраняем ссылки
-				this.rowComponentsMap.set(rowId, componentRef);
-				this.rowDataMap.set(rowId, initialData);
-			});
-			// Обновляем счетчик строк
-			this.rowsCount.set(this.rowComponentsMap.size);
-		} else {
-			this.rowsCount.set(0);
-		}
-		// Не добавляем пустую строку по умолчанию - пользователь может добавить её через кнопку "Добавить"
+		discountBrands.forEach(discountBrand => {
+			this.addBrandRow(discountBrand);
+		});
 	}
 
 	ngOnDestroy(): void {
-		// Удаляем все компоненты
-		this.rowComponentsMap.forEach(componentRef => {
-			componentRef.destroy();
-		});
-		this.rowComponentsMap.clear();
-		this.rowDataMap.clear();
-	}
-
-	onRowDataChange(rowId: string, data: BrandRewardItem): void {
-		this.rowDataMap.set(rowId, data);
-	}
-
-	onAddItem(): void {
-		this.addRow();
-	}
-
-	onRemoveItem(rowId: string): void {
-		this.logger.info('Removing row component', { rowId });
-		const componentRef = this.rowComponentsMap.get(rowId);
-		if (componentRef) {
-			componentRef.destroy();
-			this.rowComponentsMap.delete(rowId);
-			this.rowDataMap.delete(rowId);
-			// Обновляем счетчик строк
-			this.rowsCount.set(Math.max(0, this.rowsCount() - 1));
-			this.logger.info('Row component removed', {
-				rowId,
-				remainingRows: this.rowComponentsMap.size,
-			});
-		}
+		// Очищаем subject
+		this.brandFilterSubject.complete();
+		// Форма будет автоматически очищена при уничтожении компонента
 	}
 
 	/**
-	 * Добавляет новую строку через ViewContainerRef
+	 * Добавляет control в форму. Либо заполненную сразу из данных с бека если есть, либо добавляет пустой контрол без значений.
+	 * Добавляет элемент массива
 	 */
-	private addRow(): void {
-		if (!this.itemsListRef) {
+	addBrandRow(dataRow: DiscountBrandOutput | null = null): void {
+		if (!this.form) {
 			return;
 		}
 
-		const rowId = `row-${++this.rowIdCounter}`;
-		const initialData: BrandRewardItem = {
-			brandId: null,
-			rewardPercent1: null,
-			rewardPercent2: null,
-		};
+		const control = this.fb.group({
+			id: [dataRow?.id ?? null],
+			brandId: [dataRow?.brandId ?? null, Validators.required],
+			discountType: [dataRow?.discountId ?? null, Validators.required],
+			discountNewId: [dataRow?.discountNewId ?? null],
+		});
 
-		// Создаем компонент строки
-		const componentRef = this.itemsListRef.createComponent(LevelPricesRowComponent);
-		componentRef.instance.rowId = rowId;
-		componentRef.instance.initialData = initialData;
-		componentRef.instance.discounts = this.discounts();
-		componentRef.instance.allBrands = this.allBrands(); // Передаем все бренды из кеша
-		componentRef.instance.dataChange.subscribe(data => this.onRowDataChange(rowId, data));
-		componentRef.instance.remove.subscribe(id => this.onRemoveItem(id));
-
-		// Сохраняем ссылки
-		this.rowComponentsMap.set(rowId, componentRef);
-		this.rowDataMap.set(rowId, initialData);
-		// Обновляем счетчик строк
-		this.rowsCount.set(this.rowsCount() + 1);
+		this.discountBrandsFormArray.push(control);
 	}
 
 	/**
-	 * Обновляет discounts во всех существующих строках
+	 * Удаляет из формы контрол (элемент массива)
 	 */
-	private updateDiscountsInRows(): void {
-		if (this.rowComponentsMap.size === 0) {
-			return;
+	removeBrandRow(index: number): void {
+		if (index >= 0 && index < this.discountBrandsFormArray.length) {
+			this.discountBrandsFormArray.removeAt(index);
 		}
-		const discounts = this.discounts();
-		this.rowComponentsMap.forEach(componentRef => {
-			if (componentRef && componentRef.instance) {
-				componentRef.instance.discounts = discounts;
-			}
-		});
-	}
-
-	/**
-	 * Обновляет бренды во всех существующих строках
-	 */
-	private updateBrandsInRows(): void {
-		if (this.rowComponentsMap.size === 0) {
-			return;
-		}
-		// Получаем бренды из глобального кеша
-		const allBrands = this.brandsCacheService.getBrands();
-		this.rowComponentsMap.forEach(componentRef => {
-			if (componentRef && componentRef.instance) {
-				componentRef.instance.allBrands = allBrands;
-			}
-		});
 	}
 
 	onSave(): void {
 		const accountId = this.accountId();
-		if (!accountId) {
-			this.logger.error('Account ID не установлен');
+		if (!accountId || !this.form) {
+			this.logger.error('Account ID не установлен или форма не инициализирована');
 			return;
 		}
 
-		// Валидируем поле выбора основной наценки
-		this.selectedDiscountIdTouched.set(true);
-		const isDiscountValid = !!this.selectedDiscountId();
-
-		// Валидируем все строки перед сохранением
-		let allRowsValid = true;
-		this.rowComponentsMap.forEach(componentRef => {
-			if (componentRef && componentRef.instance) {
-				const isValid = componentRef.instance.validateAll();
-				if (!isValid) {
-					allRowsValid = false;
-				}
-			}
+		// Помечаем все поля как touched для отображения ошибок
+		this.form.markAllAsTouched();
+		this.discountBrandsFormArray.controls.forEach(rowGroup => {
+			rowGroup.markAllAsTouched();
 		});
 
-		// Если есть невалидные поля, не сохраняем и показываем сообщение
-		if (!isDiscountValid || !allRowsValid) {
+		// Проверяем валидность формы
+		if (this.form.invalid) {
 			this.notificationToastService.addToast(
 				'Пожалуйста, заполните все обязательные поля (помечены звездочкой *)',
 				'error',
@@ -935,21 +691,8 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 		// Устанавливаем флаг сохранения
 		this.isSaving = true;
 
-		// Сохраняем текущее значение selectedDiscountId перед сохранением
-		const savedSelectedDiscountId = this.selectedDiscountId();
-
-		// Сначала собираем актуальные данные из всех компонентов строк
-		// Это гарантирует, что мы получим последние изменения перед сохранением
-		this.rowComponentsMap.forEach((componentRef, rowId) => {
-			if (componentRef && componentRef.instance) {
-				const currentData: BrandRewardItem = {
-					brandId: componentRef.instance.brandId(),
-					rewardPercent1: componentRef.instance.rewardPercent1(),
-					rewardPercent2: componentRef.instance.rewardPercent2(),
-				};
-				this.rowDataMap.set(rowId, currentData);
-			}
-		});
+		// Сохраняем текущее значение discountMain перед сохранением
+		const savedDiscountMain = this.form.get('discountMain')?.value;
 
 		// Создаем мапу существующих discountBrands по brandId для получения id
 		const existingDiscountBrandsMap = new Map<number, DiscountBrandOutput>();
@@ -957,7 +700,7 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 			existingDiscountBrandsMap.set(db.brandId, db);
 		});
 
-		// Собираем данные из хранилища
+		// Собираем данные из FormArray
 		const items: Array<{
 			id?: number;
 			brandId: number;
@@ -966,13 +709,15 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 			discountNewId?: number | null;
 		}> = [];
 
-		this.rowDataMap.forEach(data => {
-			// rewardPercent1 - это discountId для первой наценки
-			// rewardPercent2 - это discountId для второй наценки (discountNewId)
-			if (data.brandId !== null && data.rewardPercent1 !== null) {
-				// Проверяем, есть ли существующая запись для этого brandId
-				const existing = existingDiscountBrandsMap.get(data.brandId);
+		this.discountBrandsFormArray.controls.forEach((rowGroup: AbstractControl) => {
+			const formGroup = rowGroup as FormGroup;
+			const formValue = formGroup.value;
+			const brandId = formValue.brandId;
+			const discountType = formValue.discountType;
+			const discountNewId = formValue.discountNewId;
+			const id = formValue.id;
 
+			if (brandId !== null && discountType !== null) {
 				// Формируем объект item с обязательными полями
 				const item: {
 					id?: number;
@@ -981,19 +726,19 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 					active: boolean;
 					discountNewId?: number | null;
 				} = {
-					brandId: Number(data.brandId),
-					discountId: Number(data.rewardPercent1), // rewardPercent1 содержит discountId
+					brandId: Number(brandId),
+					discountId: Number(discountType),
 					active: true,
 				};
 
 				// Добавляем id только если он существует
-				if (existing?.id) {
-					item.id = Number(existing.id);
+				if (id !== null && id !== undefined) {
+					item.id = Number(id);
 				}
 
 				// Добавляем discountNewId только если он задан
-				if (data.rewardPercent2 !== null && data.rewardPercent2 !== undefined) {
-					item.discountNewId = Number(data.rewardPercent2);
+				if (discountNewId !== null && discountNewId !== undefined) {
+					item.discountNewId = Number(discountNewId);
 				}
 
 				items.push(item);
@@ -1002,84 +747,20 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 
 		if (items.length === 0) {
 			this.logger.warn('Нет данных для сохранения');
+			this.isSaving = false;
 			return;
 		}
 
-		// Проверяем, что items является массивом и не пустой
-		if (!Array.isArray(items) || items.length === 0) {
-			this.logger.error('Items не является массивом или пустой:', items);
-			return;
-		}
-
-		// Тип для элемента массива items в GraphQL mutation
-		type DiscountBrandItem = {
-			id?: number;
-			brandId: number;
-			discountId: number;
-			active: boolean;
-			discountNewId?: number | null;
-		};
-
-		// Формируем массив items с правильной структурой
-		const itemsArray: DiscountBrandItem[] = [];
-
-		for (const item of items) {
-			const itemData: DiscountBrandItem = {
-				brandId: Number(item.brandId),
-				discountId: Number(item.discountId),
-				active: Boolean(item.active),
-			};
-
-			// Добавляем опциональные поля только если они определены
-			if (item.id !== undefined && item.id !== null) {
-				itemData.id = Number(item.id);
-			}
-
-			if (item.discountNewId !== undefined && item.discountNewId !== null) {
-				itemData.discountNewId = Number(item.discountNewId);
-			}
-
-			itemsArray.push(itemData);
-		}
-
-		// Проверяем, что itemsArray действительно массив
-		if (!Array.isArray(itemsArray)) {
-			this.logger.error('itemsArray не является массивом:', itemsArray);
-			return;
-		}
-
-		// Создаем финальный массив items с правильной структурой
-		const finalItems: DiscountBrandItem[] = [];
-		for (const item of itemsArray) {
-			const itemObj: DiscountBrandItem = {
-				brandId: item.brandId,
-				discountId: item.discountId,
-				active: item.active,
-			};
-
-			// Добавляем опциональные поля только если они определены
-			if (item.id !== undefined && item.id !== null) {
-				itemObj.id = item.id;
-			}
-
-			if (item.discountNewId !== undefined && item.discountNewId !== null) {
-				itemObj.discountNewId = item.discountNewId;
-			}
-
-			finalItems.push(itemObj);
-		}
-
-		// Создаем финальный объект переменных для GraphQL
-		// Используем простой объект без сложных типов
+		// Создаем объект переменных для GraphQL
 		const variables = {
 			input: {
 				accountId: Number(accountId),
-				items: finalItems,
+				items: items,
 			},
 		};
 
 		// Сохраняем общую наценку в account.discountId, если она выбрана
-		const selectedDiscountId = this.selectedDiscountId();
+		const discountMain = this.form.get('discountMain')?.value;
 
 		// Отправляем mutation для сохранения discountBrands
 		this.apollo
@@ -1093,7 +774,7 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 					if (result.data?.updateDiscountBrands) {
 						this.discountBrands.set(result.data.updateDiscountBrands);
 						// Немедленно обновляем строки с сохраненными данными
-						if (this.itemsListRef && this.rowComponentsMap.size > 0) {
+						if (this.discountBrandsFormArray.length > 0) {
 							this.updateRowsFromDiscountBrands(result.data.updateDiscountBrands);
 						}
 					}
@@ -1102,14 +783,14 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 					this.notificationToastService.addToast('Наценка на бренд обновлена', 'ok');
 
 					// Обновляем account.discountId, если выбрана общая наценка
-					if (selectedDiscountId !== null && accountId) {
+					if (discountMain !== null && accountId) {
 						this.apollo
 							.mutate<PatchAccountResponse, PatchAccountVariables>({
 								mutation: PATCH_ACCOUNT,
 								variables: {
 									input: {
 										id: accountId,
-										discountId: selectedDiscountId,
+										discountId: discountMain,
 									},
 								},
 							})
@@ -1123,13 +804,14 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 										this.accountDiscountId.set(newDiscountId);
 									}
 
-									// Убеждаемся, что selectedDiscountId установлен на сохраненное значение
+									// Убеждаемся, что discountMain установлен на сохраненное значение
 									// Это важно, чтобы значение не пропало после перезагрузки
 									if (
-										savedSelectedDiscountId !== null &&
-										savedSelectedDiscountId !== undefined
+										savedDiscountMain !== null &&
+										savedDiscountMain !== undefined &&
+										this.form
 									) {
-										this.selectedDiscountId.set(savedSelectedDiscountId);
+										this.form.get('discountMain')?.setValue(savedDiscountMain);
 									}
 
 									// Перезагружаем account данные с сервера для получения актуального значения
@@ -1146,17 +828,21 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 												// Обновляем accountDiscountId актуальным значением с сервера
 												if (account?.discountId) {
 													this.accountDiscountId.set(account.discountId);
-													// Устанавливаем selectedDiscountId на актуальное значение с сервера
-													this.selectedDiscountId.set(account.discountId);
+													// Устанавливаем discountMain на актуальное значение с сервера
+													if (this.form) {
+														this.form
+															.get('discountMain')
+															?.setValue(account.discountId);
+													}
 												} else if (
-													savedSelectedDiscountId !== null &&
-													savedSelectedDiscountId !== undefined
+													savedDiscountMain !== null &&
+													savedDiscountMain !== undefined &&
+													this.form
 												) {
 													// Если account.discountId null, но мы сохранили значение, используем его
-													// Это может произойти если сервер еще не обновил значение
-													this.selectedDiscountId.set(
-														savedSelectedDiscountId,
-													);
+													this.form
+														.get('discountMain')
+														?.setValue(savedDiscountMain);
 												}
 
 												// Перезагружаем discountBrands (это обновит данные в форме)
@@ -1172,12 +858,13 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 												);
 												// Восстанавливаем сохраненное значение при ошибке
 												if (
-													savedSelectedDiscountId !== null &&
-													savedSelectedDiscountId !== undefined
+													savedDiscountMain !== null &&
+													savedDiscountMain !== undefined &&
+													this.form
 												) {
-													this.selectedDiscountId.set(
-														savedSelectedDiscountId,
-													);
+													this.form
+														.get('discountMain')
+														?.setValue(savedDiscountMain);
 												}
 												// Все равно перезагружаем discountBrands
 												this.loadDiscountBrands(accountId);
@@ -1193,10 +880,11 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 									);
 									// Восстанавливаем сохраненное значение при ошибке
 									if (
-										savedSelectedDiscountId !== null &&
-										savedSelectedDiscountId !== undefined
+										savedDiscountMain !== null &&
+										savedDiscountMain !== undefined &&
+										this.form
 									) {
-										this.selectedDiscountId.set(savedSelectedDiscountId);
+										this.form.get('discountMain')?.setValue(savedDiscountMain);
 									}
 									// Все равно перезагружаем discountBrands
 									this.loadDiscountBrands(accountId);
@@ -1220,13 +908,20 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 										// Обновляем accountDiscountId актуальным значением с сервера
 										if (account?.discountId) {
 											this.accountDiscountId.set(account.discountId);
-											this.selectedDiscountId.set(account.discountId);
+											if (this.form) {
+												this.form
+													.get('discountMain')
+													?.setValue(account.discountId);
+											}
 										} else if (
-											savedSelectedDiscountId !== null &&
-											savedSelectedDiscountId !== undefined
+											savedDiscountMain !== null &&
+											savedDiscountMain !== undefined &&
+											this.form
 										) {
 											// Если account.discountId null, но мы сохранили значение, используем его
-											this.selectedDiscountId.set(savedSelectedDiscountId);
+											this.form
+												.get('discountMain')
+												?.setValue(savedDiscountMain);
 										}
 
 										// Перезагружаем discountBrands для получения актуальных данных
@@ -1242,10 +937,14 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 										);
 										// Восстанавливаем сохраненное значение при ошибке
 										if (
-											savedSelectedDiscountId !== null &&
-											savedSelectedDiscountId !== undefined
+											savedDiscountMain !== null &&
+											savedDiscountMain !== undefined
 										) {
-											this.selectedDiscountId.set(savedSelectedDiscountId);
+											if (this.form) {
+												this.form
+													.get('discountMain')
+													?.setValue(savedDiscountMain);
+											}
 										}
 										// Все равно перезагружаем discountBrands
 										this.loadDiscountBrands(accountId);
@@ -1259,8 +958,12 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 				error: error => {
 					this.logger.error('Ошибка сохранения данных:', error);
 					// Восстанавливаем сохраненное значение при ошибке
-					if (savedSelectedDiscountId !== null && savedSelectedDiscountId !== undefined) {
-						this.selectedDiscountId.set(savedSelectedDiscountId);
+					if (
+						savedDiscountMain !== null &&
+						savedDiscountMain !== undefined &&
+						this.form
+					) {
+						this.form.get('discountMain')?.setValue(savedDiscountMain);
 					}
 					// Снимаем флаг сохранения
 					this.isSaving = false;

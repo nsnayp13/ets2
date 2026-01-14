@@ -1,0 +1,13 @@
+.meets-form {
+	width: 100%;
+}
+
+.field textarea[invalid='true'],
+.field input[invalid='true'],
+.field .p-inputtext.p-invalid,
+.field .p-select.p-invalid,
+.field .p-calendar.p-invalid {
+	border-color: var(--p-red-500);
+}
+
+

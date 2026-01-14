@@ -78,6 +78,7 @@ import { HitOfferService } from './hit-offer';
 import { CallService } from './call';
 import { WinterraAIService } from './winterra-ai/winterra-ai.service';
 import { DadataService } from './dadata/dadata.service';
+import { MeetingService } from './client/meeting.service';
 
 @Module({
 	imports: [
@@ -135,6 +136,7 @@ import { DadataService } from './dadata/dadata.service';
 		UserTableFilterService,
 		WinterraAIService,
 		DadataService,
+		MeetingService,
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,
@@ -206,6 +208,7 @@ import { DadataService } from './dadata/dadata.service';
 		BitrixService,
 		WinterraAIService,
 		DadataService,
+		MeetingService,
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,

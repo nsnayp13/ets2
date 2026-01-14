@@ -1068,6 +1068,86 @@ type LoyaltyReportStatDto {
   statRealIds: StatRealIdsObjectDto!
 }
 
+input MeetingCreateInput {
+  addressId: String!
+  aggregate: Int
+  aggregateId: Int
+  clientId: Int!
+  date: String!
+  dateCreate: DateTime!
+  description: String
+  fileIds: [Int!]
+  potential: Int
+  text1: String
+  text2: String
+  text3: String
+  userId: Int!
+  wirksam: Int
+}
+
+input MeetingFilterInput {
+  """Filter by Address IDs"""
+  addressIds: [String!]
+
+  """Filter by Client IDs"""
+  clientIds: [Int!]
+
+  """Filter by date"""
+  date: String
+
+  """Filter by File IDs"""
+  fileIds: [Int!]
+
+  """Filter by Meeting IDs"""
+  ids: [Int!]
+
+  """Filter by dateCreate period [from, to]"""
+  period: [DateTime!]
+
+  """Filter by User IDs"""
+  userIds: [Int!]
+}
+
+type MeetingOutput {
+  address: AddressOutput
+  addressId: String!
+  aggregate: Int
+  aggregateId: Int
+  client: ClientOutput
+  clientId: Int!
+  date: String!
+  dateCreate: DateTime!
+  description: String
+  fileIds: [Int!]
+  files: [FileOutput!]
+  id: ID!
+  potential: Int
+  text1: String
+  text2: String
+  text3: String
+  user: UserOutput
+  userId: Int!
+  wirksam: Int
+}
+
+input MeetingUpdateInput {
+  addressId: String
+  aggregate: Int
+  aggregateId: Int
+  clientId: Int
+  date: String
+  dateCreate: DateTime
+  description: String
+  fileIds: [Int!]
+  id: ID!
+  potential: Int
+  text1: String
+  text2: String
+  text3: String
+  userId: Int
+  wirksam: Int
+}
+
 type MultiplicitySaleTemplateOutput {
   description: String
   id: Int!
@@ -1083,9 +1163,11 @@ type Mutation {
   createAddress(input: AddressCreateInput!): AddressOutput!
   createBasket(title: String!, visible: Boolean!): BasketModel!
   createContractor(input: ContractorCreateInput!): ContractorOutput!
+  createMeeting(input: MeetingCreateInput!): MeetingOutput!
   createPricelist(input: PricelistCreateInput!): PriceListOutput!
   createPricelistIn1C(id: Int!): PriceListOutput!
   createUser(input: UserCreateInput!): UserOutput!
+  deleteMeeting(id: Float!): Boolean!
   deleteTableState(id: Int!): Boolean!
   deleteUser(id: Int!): Boolean!
   invalidateSessions(sessionIds: [Int!]!): Boolean!
@@ -1095,6 +1177,7 @@ type Mutation {
   saveTableState(input: UserTableFilterCreateInput!): UserTableFilterOutput!
   updateAddress(input: AddressUpdateInput!): AddressOutput!
   updateDiscountBrands(input: DiscountBrandUpdateInput!): [DiscountBrandOutput!]!
+  updateMeeting(input: MeetingUpdateInput!): MeetingOutput!
   updatePricelist(input: PriceListUpdateInput!): PriceListOutput!
   updateUser(input: UserUpdateInput!): UserOutput!
 }
@@ -1602,6 +1685,8 @@ type Query {
   loyaltyProductsAccountCtx: [LoyaltyProductOutput!]!
   loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatDto!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!
+  meeting(id: Float!): MeetingOutput
+  meetings(filter: MeetingFilterInput): [MeetingOutput!]!
   offer(id: Int!): OfferOutput
   offers(filter: OfferFilterInput): [OfferOutput!]!
   offersCalculated(basketId: Float, hitId: Float!, inStock: Boolean, pricelistIds: [Float!], productId: Float!, productIdOnly: Float): [OfferCalculated!]!

@@ -19,6 +19,8 @@ import { EventSubject } from '../../../event/event-subject.enum';
 import { BULL_QUEUES, CALL_JOBS, Bitrix24Config } from '@ets/config';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
+import { ClientService, BitrixService } from '@ets/service';
+import { EntityManager } from '@mikro-orm/postgresql';
 
 @EventSwagger.controller()
 @Controller('event')
@@ -32,6 +34,9 @@ export class EventController {
 		@InjectQueue(BULL_QUEUES.MANGO) private mangoQueue: Queue,
 		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
 		@InjectQueue(BULL_QUEUES.Events) private eventQueue: Queue,
+		private readonly clientService: ClientService,
+		private readonly bitrixService: BitrixService,
+		private readonly em: EntityManager,
 	) {}
 
 	@EventSwagger.catch()
@@ -169,6 +174,91 @@ export class EventController {
 	@ApiOperation({ summary: 'Для тестов' })
 	@ApiResponse({ status: 200, description: 'Событие принято' })
 	async anyHandler(@Query() query: Record<string, string>) {
-		this.eventQueue.add('event', query);
+		try {
+			// Обработка события bitrixDeal14HasClientLink
+			if (query.type === 'bitrixDeal14HasClientLink') {
+				const dealId = query.id;
+				const customerId = query.customerId;
+				const companyId = query.companyId;
+
+				if (!dealId) {
+					this.logger.warn('bitrixDeal14HasClientLink: отсутствует id сделки');
+					return { success: false, message: 'Отсутствует id сделки' };
+				}
+
+				let client = null;
+
+				// Ищем клиента по customerId (ID клиента) или companyId (ID компании)
+				if (customerId) {
+					try {
+						const clientId = parseInt(customerId, 10);
+						if (!isNaN(clientId)) {
+							client = await this.clientService.findOne(clientId);
+							// Популируем связь company
+							await this.em.populate(client, ['company']);
+						}
+					} catch (error) {
+						this.logger.warn(`Клиент с ID ${customerId} не найден:`, error.message);
+					}
+				} else if (companyId) {
+					try {
+						const companyIdNum = parseInt(companyId, 10);
+						if (!isNaN(companyIdNum)) {
+							// Находим первого клиента для компании
+							const clients = await this.clientService.getRepo().filter({
+								companyIds: [companyIdNum],
+							});
+							if (clients.length > 0) {
+								client = clients[0];
+								// Популируем связь company
+								await this.em.populate(client, ['company']);
+							}
+						}
+					} catch (error) {
+						this.logger.warn(
+							`Клиенты для компании ${companyId} не найдены:`,
+							error.message,
+						);
+					}
+				}
+
+				if (!client) {
+					this.logger.warn(
+						`bitrixDeal14HasClientLink: клиент не найден (customerId: ${customerId}, companyId: ${companyId})`,
+					);
+					return { success: false, message: 'Клиент не найден' };
+				}
+
+				// Получаем название компании
+				const companyName = client.company?.name;
+
+				if (!companyName) {
+					this.logger.warn(
+						`bitrixDeal14HasClientLink: у компании ${client.company?.id} отсутствует название`,
+					);
+					return { success: false, message: 'У компании отсутствует название' };
+				}
+
+				// Обновляем сделку в Битриксе
+				await this.bitrixService.updateDeal(dealId, {
+					fields: {
+						TITLE: companyName,
+					},
+				});
+
+				this.logger.log(
+					`bitrixDeal14HasClientLink: сделка ${dealId} обновлена с названием "${companyName}"`,
+				);
+
+				return { success: true, message: 'Сделка обновлена', dealId, companyName };
+			}
+
+			// Для других типов событий отправляем в очередь
+			this.eventQueue.add('event', query);
+			return { success: true };
+		} catch (error) {
+			this.logger.error('Ошибка обработки события:', error);
+			return { success: false, message: error.message };
+		}
 	}
 }

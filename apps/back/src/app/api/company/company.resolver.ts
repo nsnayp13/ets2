@@ -1,4 +1,4 @@
-import { Query, Resolver, Args, Int, ResolveField, Parent } from '@nestjs/graphql';
+import { Query, Resolver, Args, Int, ResolveField, Parent, Float } from '@nestjs/graphql';
 import { CompanyRepository } from '@ets/service';
 import { CompanyOutput } from './model/company.output';
 import { CompanyFilterInput } from './model/company-filter.input';
@@ -10,6 +10,8 @@ import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
 import { CompanyHasAccountEnabledApiDataLoader } from './loaders/company-has-account-enabled-api.loader';
 import { CompanyHasAccountEnabledAccessDataLoader } from './loaders/company-has-account-enabled-access.loader';
+import { CompanyLoyaltyScopeDataLoader } from './loaders/company-loyalty-scope.loader';
+import { CompanyOzonScopeDataLoader } from './loaders/company-ozon-scope.loader';
 
 @Resolver(() => CompanyOutput)
 @UseGuards(AuthGuard)
@@ -21,6 +23,8 @@ export class CompanyResolver {
 		private readonly clientOutputMapper: ClientOutputMapper,
 		private readonly companyHasAccountEnabledApiDataLoader: CompanyHasAccountEnabledApiDataLoader,
 		private readonly companyHasAccountEnabledAccessDataLoader: CompanyHasAccountEnabledAccessDataLoader,
+		private readonly companyLoyaltyScopeDataLoader: CompanyLoyaltyScopeDataLoader,
+		private readonly companyOzonScopeDataLoader: CompanyOzonScopeDataLoader,
 	) {}
 
 	@Query(() => [CompanyOutput], {
@@ -64,5 +68,23 @@ export class CompanyResolver {
 		return this.companyHasAccountEnabledAccessDataLoader
 			.hasAccountEnabledAccess()
 			.load(company.id);
+	}
+
+	/**
+	 * Разрешение поля loyaltyScope - сумма доступных наград лояльности для компании
+	 */
+	@ResolveField(() => Float, { nullable: true })
+	async loyaltyScope(@Parent() company: CompanyOutput): Promise<number | null> {
+		const scope = await this.companyLoyaltyScopeDataLoader.loyaltyScope().load(company.id);
+		return scope > 0 ? scope : null;
+	}
+
+	/**
+	 * Разрешение поля ozonScope - сумма наград бонусных лиц для компании
+	 */
+	@ResolveField(() => Float, { nullable: true })
+	async ozonScope(@Parent() company: CompanyOutput): Promise<number | null> {
+		const scope = await this.companyOzonScopeDataLoader.ozonScope().load(company.id);
+		return scope > 0 ? scope : null;
 	}
 }

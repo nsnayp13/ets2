@@ -97,6 +97,8 @@ import { ClientResponsibleSubscriber } from './subscribers/client-responsible.su
 import { TypeServiceOutputMapper } from './api/client/mappers/type-service-output.mapper';
 import { CompanyHasAccountEnabledApiDataLoader } from './api/company/loaders/company-has-account-enabled-api.loader';
 import { CompanyHasAccountEnabledAccessDataLoader } from './api/company/loaders/company-has-account-enabled-access.loader';
+import { CompanyLoyaltyScopeDataLoader } from './api/company/loaders/company-loyalty-scope.loader';
+import { CompanyOzonScopeDataLoader } from './api/company/loaders/company-ozon-scope.loader';
 import { CompanyDataLoader } from './api/company/loaders/company.loader';
 import { AccountDataLoader } from './api/accounts/loaders/account.loader';
 import { ContractorDataLoader } from './api/contractor/loaders/contractor.loader';
@@ -416,6 +418,8 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		TypeServiceOutputMapper,
 		CompanyHasAccountEnabledApiDataLoader,
 		CompanyHasAccountEnabledAccessDataLoader,
+		CompanyLoyaltyScopeDataLoader,
+		CompanyOzonScopeDataLoader,
 		CompanyDataLoader,
 		AccountDataLoader,
 		CallDataLoader,

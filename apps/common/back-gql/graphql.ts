@@ -700,7 +700,9 @@ export type CompanyOutput = {
   hasAccountEnabledAccess: Scalars['Boolean']['output'];
   hasAccountEnabledApi: Scalars['Boolean']['output'];
   id: Scalars['Int']['output'];
+  loyaltyScope?: Maybe<Scalars['Float']['output']>;
   name?: Maybe<Scalars['String']['output']>;
+  ozonScope?: Maybe<Scalars['Float']['output']>;
 };
 
 export type ComplexProduct = {

@@ -1,4 +1,4 @@
-import { ObjectType, Field, Int } from '@nestjs/graphql';
+import { ObjectType, Field, Int, Float } from '@nestjs/graphql';
 
 @ObjectType()
 export class CompanyOutput {
@@ -16,4 +16,10 @@ export class CompanyOutput {
 
 	@Field({ nullable: true })
 	dateCreate?: Date;
+
+	@Field(() => Float, { nullable: true })
+	loyaltyScope?: number;
+
+	@Field(() => Float, { nullable: true })
+	ozonScope?: number;
 }

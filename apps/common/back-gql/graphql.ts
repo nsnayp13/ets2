@@ -354,6 +354,24 @@ export type Alternative = {
   stockType?: Maybe<StockType>;
 };
 
+export type BasketItemAddedOutput = {
+  __typename?: 'BasketItemAddedOutput';
+  accountId: Scalars['Int']['output'];
+  avia?: Maybe<Scalars['Boolean']['output']>;
+  basketId: Scalars['Int']['output'];
+  dateCreate?: Maybe<Scalars['DateTime']['output']>;
+  /** Идентификатор hit (пробоя) для товара в корзине */
+  hitId?: Maybe<Scalars['Float']['output']>;
+  id: Scalars['ID']['output'];
+  isActual?: Maybe<Scalars['Boolean']['output']>;
+  name?: Maybe<Scalars['String']['output']>;
+  offerId: Scalars['Int']['output'];
+  price?: Maybe<Scalars['Float']['output']>;
+  productId?: Maybe<Scalars['String']['output']>;
+  quantity: Scalars['Float']['output'];
+  sum?: Maybe<Scalars['Float']['output']>;
+};
+
 export type BasketModel = {
   __typename?: 'BasketModel';
   /** Признак активности корзины */
@@ -2505,9 +2523,15 @@ export enum StockType {
 
 export type Subscription = {
   __typename?: 'Subscription';
+  basketItemAdded: BasketItemAddedOutput;
   offerRequestEvent: OfferRequestEventOutput;
   offerRequestItemChanged: OfferRequestItemChangedOutput;
   offerRequestMessageAdded: OfferRequestMessageOutput;
+};
+
+
+export type SubscriptionBasketItemAddedArgs = {
+  basketId?: InputMaybe<Scalars['Int']['input']>;
 };
 
 

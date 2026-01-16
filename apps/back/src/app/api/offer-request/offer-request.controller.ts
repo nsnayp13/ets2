@@ -128,7 +128,6 @@ export class OfferRequestController {
 				offerRequestId: dto.offerRequestId,
 				accountId: account.id,
 				userMessage: userMessageEntity.content,
-				userMessageId: userMessageEntity.id,
 				imageAttachmentUrl:
 					userMessageEntity.attachmentType === 'image'
 						? userMessageEntity.attachmentUrl

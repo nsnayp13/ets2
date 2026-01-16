@@ -287,9 +287,12 @@ export class OfferRequestAIService {
 		// Публикуем событие для подписчиков (если PubSub доступен)
 		if (this.pubSub) {
 			this.logger.log(`Publishing user message ${userMessageEntity.id} to pubsub`);
+			// Получаем accountId из offerRequest для публикации
+			const accountId = userMessageEntity.offerRequest.account.id;
 			const messagePayload = {
 				id: userMessageEntity.id,
 				offerRequestId: userMessageEntity.offerRequest.id,
+				accountId, // Добавляем accountId для оптимизации фильтрации
 				role: userMessageEntity.role,
 				content: userMessageEntity.content,
 				attachmentType: userMessageEntity.attachmentType,
@@ -307,6 +310,7 @@ export class OfferRequestAIService {
 				offerRequestEvent: {
 					type: 'message',
 					offerRequestId: userMessageEntity.offerRequest.id,
+					accountId, // Добавляем accountId для оптимизации фильтрации
 					message: messagePayload,
 				},
 			});
@@ -326,6 +330,7 @@ export class OfferRequestAIService {
 	 */
 	private async publishStatus(
 		offerRequestId: number,
+		accountId: number,
 		status: 'typing' | 'analyzing' | 'processing' | 'searching' | 'thinking',
 		action: 'show' | 'hide',
 		message?: string,
@@ -339,6 +344,7 @@ export class OfferRequestAIService {
 				offerRequestEvent: {
 					type: 'status',
 					offerRequestId,
+					accountId,
 					status: {
 						offerRequestId,
 						status,
@@ -362,16 +368,9 @@ export class OfferRequestAIService {
 		offerRequestId: number;
 		accountId: number;
 		userMessage: string;
-		userMessageId?: number;
 		imageAttachmentUrl?: string;
 	}): Promise<void> {
-		const {
-			offerRequestId,
-			accountId,
-			userMessage,
-			userMessageId: _userMessageId,
-			imageAttachmentUrl,
-		} = input;
+		const { offerRequestId, accountId, userMessage, imageAttachmentUrl } = input;
 
 		try {
 			// Обработка изображения через Textract (если есть)
@@ -380,6 +379,7 @@ export class OfferRequestAIService {
 			if (imageAttachmentUrl) {
 				await this.publishStatus(
 					offerRequestId,
+					accountId,
 					'analyzing',
 					'show',
 					'Анализирую изображение...',
@@ -403,7 +403,7 @@ export class OfferRequestAIService {
 			}
 
 			// Отправляем статус "печатаю" в начале обработки
-			await this.publishStatus(offerRequestId, 'typing', 'show', 'Печатаю...');
+			await this.publishStatus(offerRequestId, accountId, 'typing', 'show', 'Печатаю...');
 			// Получаем последние 10 сообщений для GPT (отсортированы по ID DESC - новые первыми)
 			const messages = await this.offerRequestService.getMessagesForGPT(offerRequestId, 10);
 
@@ -506,6 +506,7 @@ export class OfferRequestAIService {
 				// Отправляем статус "анализирую" при обработке tool calls
 				await this.publishStatus(
 					offerRequestId,
+					accountId,
 					'analyzing',
 					'show',
 					'Анализирую запрос...',
@@ -526,6 +527,7 @@ export class OfferRequestAIService {
 						statusMessage = 'Ищу товары...';
 						await this.publishStatus(
 							offerRequestId,
+							accountId,
 							'searching',
 							'show',
 							statusMessage,
@@ -537,6 +539,7 @@ export class OfferRequestAIService {
 						statusMessage = 'Добавляю товар...';
 						await this.publishStatus(
 							offerRequestId,
+							accountId,
 							'processing',
 							'show',
 							statusMessage,
@@ -544,6 +547,7 @@ export class OfferRequestAIService {
 					} else {
 						await this.publishStatus(
 							offerRequestId,
+							accountId,
 							'processing',
 							'show',
 							statusMessage,
@@ -566,7 +570,7 @@ export class OfferRequestAIService {
 				}
 
 				// Отправляем статус "думаю" перед следующим запросом к GPT
-				await this.publishStatus(offerRequestId, 'thinking', 'show', 'Думаю...');
+				await this.publishStatus(offerRequestId, accountId, 'thinking', 'show', 'Думаю...');
 
 				// Запрашиваем следующий ответ от ChatGPT
 				assistantResponse = await this.chatGptService.sendMessageWithTools(
@@ -589,7 +593,7 @@ export class OfferRequestAIService {
 				assistantResponse.content || 'Не удалось получить ответ от ассистента';
 
 			// Скрываем статус перед отправкой финального ответа
-			await this.publishStatus(offerRequestId, 'typing', 'hide');
+			await this.publishStatus(offerRequestId, accountId, 'typing', 'hide');
 
 			// Сохраняем финальный ответ ассистента в БД
 			const assistantMessageEntity = await this.offerRequestService.addMessage({
@@ -603,9 +607,11 @@ export class OfferRequestAIService {
 				this.logger.log(
 					`Publishing assistant message ${assistantMessageEntity.id} to pubsub`,
 				);
+				const accountId = assistantMessageEntity.offerRequest.account.id;
 				const messagePayload = {
 					id: assistantMessageEntity.id,
 					offerRequestId: assistantMessageEntity.offerRequest.id,
+					accountId,
 					role: assistantMessageEntity.role,
 					content: assistantMessageEntity.content,
 					attachmentType: assistantMessageEntity.attachmentType,
@@ -623,6 +629,7 @@ export class OfferRequestAIService {
 					offerRequestEvent: {
 						type: 'message',
 						offerRequestId: assistantMessageEntity.offerRequest.id,
+						accountId,
 						message: messagePayload,
 					},
 				});
@@ -641,7 +648,7 @@ export class OfferRequestAIService {
 			);
 		} catch (error) {
 			// Скрываем статус при ошибке
-			await this.publishStatus(offerRequestId, 'typing', 'hide');
+			await this.publishStatus(offerRequestId, accountId, 'typing', 'hide');
 
 			this.logger.error(
 				`Error processing AI response for offer request ${offerRequestId}:`,
@@ -757,9 +764,11 @@ export class OfferRequestAIService {
 
 		// Публикуем событие для подписчиков (если PubSub доступен)
 		if (this.pubSub) {
+			const accountId = userMessageEntity.offerRequest.account.id;
 			const messagePayload = {
 				id: userMessageEntity.id,
 				offerRequestId: userMessageEntity.offerRequest.id,
+				accountId,
 				role: userMessageEntity.role,
 				content: userMessageEntity.content,
 				attachmentType: userMessageEntity.attachmentType,
@@ -777,6 +786,7 @@ export class OfferRequestAIService {
 				offerRequestEvent: {
 					type: 'message',
 					offerRequestId: userMessageEntity.offerRequest.id,
+					accountId,
 					message: messagePayload,
 				},
 			});
@@ -896,9 +906,11 @@ export class OfferRequestAIService {
 
 		// Публикуем событие для подписчиков (если PubSub доступен)
 		if (this.pubSub) {
+			const accountId = assistantMessageEntity.offerRequest.account.id;
 			const messagePayload = {
 				id: assistantMessageEntity.id,
 				offerRequestId: assistantMessageEntity.offerRequest.id,
+				accountId,
 				role: assistantMessageEntity.role,
 				content: assistantMessageEntity.content,
 				attachmentType: assistantMessageEntity.attachmentType,
@@ -916,6 +928,7 @@ export class OfferRequestAIService {
 				offerRequestEvent: {
 					type: 'message',
 					offerRequestId: assistantMessageEntity.offerRequest.id,
+					accountId,
 					message: messagePayload,
 				},
 			});
@@ -1119,17 +1132,30 @@ export class OfferRequestAIService {
 				quantity,
 			});
 
-			await this.em.populate(item, ['product', 'product.brand', 'hit', 'offerRequest']);
+			await this.em.populate(item, [
+				'product',
+				'product.brand',
+				'hit',
+				'offerRequest',
+				'offerRequest.account',
+			]);
 
 			// Публикуем событие для подписчиков (если PubSub доступен)
 			if (this.pubSub) {
 				// Маппим в формат, который запрашивает фронт (OFFER_REQUEST_ITEM_FRAGMENT)
 				const output = this.mapItemToPubSubFormat(item);
+				const accountId = item.offerRequest.account?.id;
+				if (typeof accountId !== 'number') {
+					this.logger.warn(
+						`OfferRequest ${offerRequestId} has no account for item ${item.id}`,
+					);
+				}
 
 				const itemChangedPayload = {
 					...output,
 					action: 'added' as const,
 					offerRequestId,
+					accountId,
 				};
 
 				// Публикуем в старую подписку для обратной совместимости
@@ -1142,6 +1168,7 @@ export class OfferRequestAIService {
 					offerRequestEvent: {
 						type: 'item',
 						offerRequestId,
+						accountId,
 						item: itemChangedPayload,
 					},
 				});
@@ -1179,11 +1206,19 @@ export class OfferRequestAIService {
 
 			// Публикуем событие для подписчиков (если PubSub доступен)
 			if (success && item && this.pubSub) {
+				await this.em.populate(item, ['offerRequest.account']);
+				const accountId = item.offerRequest.account?.id;
+				if (typeof accountId !== 'number') {
+					this.logger.warn(
+						`OfferRequest ${item.offerRequest.id} has no account for item ${itemId}`,
+					);
+				}
 				// Для удаления достаточно базовой информации
 				const itemChangedPayload = {
 					id: itemId,
 					action: 'removed' as const,
 					offerRequestId: item.offerRequest.id,
+					accountId,
 				};
 
 				// Публикуем в старую подписку для обратной совместимости
@@ -1196,6 +1231,7 @@ export class OfferRequestAIService {
 					offerRequestEvent: {
 						type: 'item',
 						offerRequestId: item.offerRequest.id,
+						accountId,
 						item: itemChangedPayload,
 					},
 				});
@@ -1308,17 +1344,30 @@ export class OfferRequestAIService {
 			}
 
 			const item = await this.offerRequestService.updateItem(itemId, updateData);
-			await this.em.populate(item, ['product', 'product.brand', 'hit', 'offerRequest']);
+			await this.em.populate(item, [
+				'product',
+				'product.brand',
+				'hit',
+				'offerRequest',
+				'offerRequest.account',
+			]);
 
 			// Публикуем событие для подписчиков (если PubSub доступен)
 			if (this.pubSub) {
 				// Маппим в формат, который запрашивает фронт (OFFER_REQUEST_ITEM_FRAGMENT)
 				const output = this.mapItemToPubSubFormat(item);
+				const accountId = item.offerRequest.account?.id;
+				if (typeof accountId !== 'number') {
+					this.logger.warn(
+						`OfferRequest ${item.offerRequest.id} has no account for item ${itemId}`,
+					);
+				}
 
 				const itemChangedPayload = {
 					...output,
 					action: 'updated' as const,
 					offerRequestId: item.offerRequest.id,
+					accountId,
 				};
 
 				// Публикуем в старую подписку для обратной совместимости
@@ -1331,6 +1380,7 @@ export class OfferRequestAIService {
 					offerRequestEvent: {
 						type: 'item',
 						offerRequestId: item.offerRequest.id,
+						accountId,
 						item: itemChangedPayload,
 					},
 				});

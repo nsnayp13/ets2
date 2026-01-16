@@ -334,6 +334,24 @@ type Alternative {
   stockType: StockType
 }
 
+type BasketItemAddedOutput {
+  accountId: Int!
+  avia: Boolean
+  basketId: Int!
+  dateCreate: DateTime
+
+  """Идентификатор hit (пробоя) для товара в корзине"""
+  hitId: Float
+  id: ID!
+  isActual: Boolean
+  name: String
+  offerId: Int!
+  price: Float
+  productId: String
+  quantity: Float!
+  sum: Float
+}
+
 type BasketModel {
   """Признак активности корзины"""
   active: Boolean
@@ -1964,6 +1982,7 @@ enum StockType {
 }
 
 type Subscription {
+  basketItemAdded(basketId: Int): BasketItemAddedOutput!
   offerRequestEvent(offerRequestId: Int!): OfferRequestEventOutput!
   offerRequestItemChanged(offerRequestId: Int!): OfferRequestItemChangedOutput!
   offerRequestMessageAdded(offerRequestId: Int!): OfferRequestMessageOutput!

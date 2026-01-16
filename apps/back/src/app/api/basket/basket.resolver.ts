@@ -1,4 +1,4 @@
-import { Args, Mutation, Query, Resolver, Int } from '@nestjs/graphql';
+import { Args, Mutation, Query, Resolver, Int, Subscription } from '@nestjs/graphql';
 import {
 	AccountEntity,
 	BasketService,
@@ -12,22 +12,47 @@ import {
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BasketModel } from './model/basket.model';
 import { ItemModel } from './model/item.model';
-import { UseGuards } from '@nestjs/common';
+import { UseGuards, Logger, Inject } from '@nestjs/common';
 import { AccountCtx, UserCtx } from '../../decorators/context.decorator';
 import { AuthGuard, Roles } from '../../guards/auth.guard';
 import { Role } from '../../enums';
 import { Order } from '../order/model/order.model';
 import { OrderItem } from '../order/model/order-item.model';
 import { CreateRequestContext } from '@mikro-orm/core';
+import { PUB_SUB } from '../../pubsub/pubsub.provider';
+import { PubSub } from 'graphql-subscriptions';
+import { BasketItemAddedOutput } from './model/basket-item-added.output';
+
+/**
+ * Типы для подписок корзины
+ */
+interface BasketSubscriptionPayload {
+	basketItemAdded?: BasketItemAddedOutput;
+}
+
+interface BasketSubscriptionVariables {
+	basketId?: number;
+}
+
+interface BasketSubscriptionContext {
+	req?: {
+		account?: AccountEntity;
+		user?: UserEntity;
+		headers?: Record<string, string>;
+	};
+}
 
 @Resolver(() => BasketModel)
 @UseGuards(AuthGuard)
 @Roles(Role.MANAGER, Role.CLIENT)
 export class BasketResolver {
+	private readonly logger = new Logger(BasketResolver.name);
+
 	constructor(
 		private readonly basketService: BasketService,
 		private readonly offerRequestService: OfferRequestService,
 		private readonly em: EntityManager,
+		@Inject(PUB_SUB) private readonly pubSub: PubSub,
 	) {}
 
 	@Query(() => [BasketModel])
@@ -91,7 +116,7 @@ export class BasketResolver {
 		@Args('avia', { nullable: true }) avia?: boolean,
 		@Args('ignoreMultyQty', { nullable: true, defaultValue: false }) ignoreMultyQty?: boolean,
 	): Promise<ItemModel> {
-		return this.basketService.addItemWithChecks(
+		const item = await this.basketService.addItemWithChecks(
 			account,
 			user,
 			basketId,
@@ -102,6 +127,26 @@ export class BasketResolver {
 			avia,
 			ignoreMultyQty,
 		);
+
+		// Публикуем событие для подписчиков
+		if (this.pubSub) {
+			const payload: BasketItemAddedOutput = {
+				...item,
+				basketId,
+				accountId: account.id,
+				offerId,
+			};
+
+			await this.pubSub.publish('basketItemAdded', {
+				basketItemAdded: payload,
+			});
+
+			this.logger.log(
+				`Published basket item added event: itemId=${item.id}, basketId=${basketId}, accountId=${account.id}`,
+			);
+		}
+
+		return item;
 	}
 
 	@Mutation(() => Boolean)
@@ -219,5 +264,61 @@ export class BasketResolver {
 			sum: basketItems.reduce((acc, item) => (acc += item.price * (item.qty || 0)), 0),
 			items,
 		};
+	}
+
+	/**
+	 * Подписка на добавление товара в корзину
+	 * Требует авторизации и проверяет права доступа к корзине
+	 */
+	@Subscription(() => BasketItemAddedOutput, {
+		filter: async (
+			payload: BasketSubscriptionPayload | undefined,
+			variables: BasketSubscriptionVariables | undefined,
+			context: BasketSubscriptionContext | undefined,
+		): Promise<boolean> => {
+			const accountId = context?.req?.account?.id;
+			if (typeof accountId !== 'number') {
+				return false;
+			}
+
+			const itemPayload = payload?.basketItemAdded;
+			if (!itemPayload || typeof itemPayload.basketId !== 'number') {
+				return false;
+			}
+
+			const requestedBasketId = variables?.basketId;
+			if (typeof requestedBasketId === 'number') {
+				if (itemPayload.basketId !== requestedBasketId) {
+					return false;
+				}
+			}
+
+			const payloadAccountId = itemPayload.accountId;
+			if (typeof payloadAccountId !== 'number') {
+				return false;
+			}
+
+			return payloadAccountId === accountId;
+		},
+		resolve: (payload: BasketSubscriptionPayload): BasketItemAddedOutput => {
+			const itemPayload = payload?.basketItemAdded;
+			if (!itemPayload || typeof itemPayload.basketId !== 'number') {
+				throw new Error('Invalid payload for basketItemAdded subscription');
+			}
+			return itemPayload;
+		},
+	})
+	@UseGuards(AuthGuard)
+	basketItemAdded(
+		@Args('basketId', { type: () => Int, nullable: true }) basketId: number | undefined,
+		@AccountCtx() account: AccountEntity,
+	): AsyncIterableIterator<{ basketItemAdded: BasketItemAddedOutput }> {
+		this.logger.log(
+			`[BasketResolver] Subscription created for basket items${basketId ? ` (basketId: ${basketId})` : ''} by account ${account.id}`,
+		);
+
+		return this.pubSub.asyncIterableIterator<{
+			basketItemAdded: BasketItemAddedOutput;
+		}>('basketItemAdded');
 	}
 }

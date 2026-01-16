@@ -1,19 +1,30 @@
 import { configModule, BULL_QUEUES, EnvConfigModule, CoreConfig } from '@ets/config';
 import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
-import { ModuleRef } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { BullModule } from '@nestjs/bullmq';
 import { MikroOrmMiddleware, MikroOrmModule } from '@mikro-orm/nestjs';
 import { ServiceModule } from '@ets/service';
-import { EventService } from '../event/event.service';
 import { ScheduleModule } from '@nestjs/schedule';
 import { CacheModule } from '@nestjs/cache-manager';
 import { HttpModule } from '@nestjs/axios';
+import { AuthGuard } from './guards/auth.guard';
+import { JwtModule } from '@nestjs/jwt';
+import { JwtConfig } from './jwt/jwt.config';
+import { JwtConfigModule } from './jwt/jwt.config.module';
+import { JwtService } from './jwt/jwt.service';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import { AuthService } from './jwt/auth.service';
 import { GraphQLJSON } from 'graphql-type-json';
 import { join } from 'path';
+import { AppGateway } from './app.gateway';
+import { GraphQLContextInterceptor } from './graphql-context.interceptor';
+import { RequestContextService } from './context/request-context.service';
+import { GraphQLSubscriptionAuthModule } from './graphql-subscription-auth.module';
+import { GraphQLSubscriptionAuthService } from './graphql-subscription-auth.service';
+import { EventService } from '../event/event.service';
+
 import { RealizationResolver } from './api/realization/realization.resolver';
 import { RealizationSummaryByClientDataLoader } from './api/realization/loaders/realization-summary-by-client.loader';
 import { DepartmentResolver } from './api/department/department.resolver';
@@ -32,15 +43,6 @@ import { AccountResolver } from './api/accounts/account.resolver';
 import { LegacyAccountResolver } from './api/accounts/legacy-account.resolver';
 import { AlternativeResolver } from './api/alternative/alternative.resolver';
 import { BasketResolver } from './api/basket/basket.resolver';
-import { AuthService } from './jwt/auth.service';
-import { JwtModule } from '@nestjs/jwt';
-import { JwtConfig } from './jwt/jwt.config';
-import { JwtConfigModule } from './jwt/jwt.config.module';
-import { JwtService } from './jwt/jwt.service';
-import { AppGateway } from './app.gateway';
-import { GraphQLContextInterceptor } from './graphql-context.interceptor';
-import { RequestContextService } from './context/request-context.service';
-
 import { LoyaltyResolver } from './api/loyalty/loyalty.resolver';
 import { LoyaltyProductOutputMapper } from './api/loyalty/mappers/loyalty-product-output.mapper';
 import { WarehouseOrderResolver } from './api/warehouse/warehouse-order.resolver';
@@ -195,29 +197,13 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		PrometheusModule,
 		GraphQLModule.forRootAsync<ApolloDriverConfig>({
 			driver: ApolloDriver,
-			imports: [EnvConfigModule, ServiceModule],
-			inject: [CoreConfig, ModuleRef],
-			useFactory: (_coreConfig: CoreConfig, _moduleRef: ModuleRef) => {
-				// Создаем функцию onConnect БЕЗ авторизации - просто разрешаем подключение
-				const onConnectHandler = async (context: any) => {
-					// Без авторизации - просто разрешаем подключение
+			imports: [EnvConfigModule, ServiceModule, GraphQLSubscriptionAuthModule],
+			inject: [CoreConfig, GraphQLSubscriptionAuthService],
+			useFactory: (_coreConfig: CoreConfig, authService: GraphQLSubscriptionAuthService) => {
+				// Создаем функцию onConnect с авторизацией через сервис
+				const onConnectHandler = async (context: any): Promise<Record<string, unknown>> => {
 					const { connectionParams } = context;
-
-					console.log('[GraphQL WS] onConnect called (no auth)', {
-						hasConnectionParams: !!connectionParams,
-					});
-
-					// Всегда разрешаем подключение без проверки авторизации
-					return {
-						req: {
-							headers: connectionParams?.Authorization
-								? {
-										authorization: connectionParams.Authorization,
-										'account-id': connectionParams['Account-Id'] || '',
-									}
-								: {},
-						},
-					};
+					return authService.authenticateConnection(connectionParams);
 				};
 
 				return {
@@ -335,6 +321,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		OfferRequestController,
 	],
 	providers: [
+		AuthGuard,
 		AuthService,
 		JwtService,
 		EventService,

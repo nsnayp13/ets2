@@ -40,6 +40,11 @@ import { BasketModel } from '../basket/model/basket.model';
 import { ProductOutput } from '../products/model/product.output';
 import { ProductOutputMapper } from '../products/mappers/product-output.mapper';
 import { FKDataLoader } from '../loaders/universal.loader';
+import {
+	SubscriptionPayload,
+	SubscriptionVariables,
+	SubscriptionContext,
+} from './types/subscription.types';
 
 /**
  * OfferRequest Resolver
@@ -201,6 +206,7 @@ export class OfferRequestResolver {
 				...output,
 				action: 'added' as const,
 				offerRequestId: input.offerRequestId,
+				accountId: account.id, // Добавляем accountId для оптимизации фильтрации
 			};
 
 			// Публикуем в старую подписку для обратной совместимости
@@ -213,6 +219,7 @@ export class OfferRequestResolver {
 				offerRequestEvent: {
 					type: 'item',
 					offerRequestId: input.offerRequestId,
+					accountId: account.id, // Добавляем accountId для оптимизации фильтрации
 					item: itemChangedPayload,
 				},
 			});
@@ -245,10 +252,15 @@ export class OfferRequestResolver {
 
 		// Публикуем событие для подписчиков
 		if (this.pubSub) {
+			// Получаем accountId из offerRequest для публикации
+			const offerRequest = await this.offerRequestService.getById(entity.offerRequest.id);
+			const accountId = offerRequest?.account.id;
+
 			const itemChangedPayload = {
 				...output,
 				action: 'updated' as const,
 				offerRequestId: entity.offerRequest.id,
+				accountId, // Добавляем accountId для оптимизации фильтрации
 			};
 
 			// Публикуем в старую подписку для обратной совместимости
@@ -261,6 +273,7 @@ export class OfferRequestResolver {
 				offerRequestEvent: {
 					type: 'item',
 					offerRequestId: entity.offerRequest.id,
+					accountId, // Добавляем accountId для оптимизации фильтрации
 					item: itemChangedPayload,
 				},
 			});
@@ -289,10 +302,15 @@ export class OfferRequestResolver {
 
 		// Публикуем событие для подписчиков
 		if (success && item && this.pubSub) {
+			// Получаем accountId из offerRequest для публикации
+			const offerRequest = await this.offerRequestService.getById(item.offerRequest.id);
+			const accountId = offerRequest?.account.id;
+
 			const itemChangedPayload = {
 				id,
 				action: 'removed' as const,
 				offerRequestId: item.offerRequest.id,
+				accountId, // Добавляем accountId для оптимизации фильтрации
 			};
 
 			// Публикуем в старую подписку для обратной совместимости
@@ -305,6 +323,7 @@ export class OfferRequestResolver {
 				offerRequestEvent: {
 					type: 'item',
 					offerRequestId: item.offerRequest.id,
+					accountId, // Добавляем accountId для оптимизации фильтрации
 					item: itemChangedPayload,
 				},
 			});
@@ -425,77 +444,176 @@ export class OfferRequestResolver {
 
 	/**
 	 * Подписка на новые сообщения в чате проценки
+	 * Требует авторизации и проверяет права доступа к проценке
 	 */
 	@Subscription(() => OfferRequestMessageOutput, {
-		filter: (payload, variables) => {
-			// Фильтруем только по ID проценки, без авторизации
-			const eventOfferRequestId = payload.offerRequestMessageAdded.offerRequestId;
-			const requestedOfferRequestId = variables.offerRequestId;
+		filter: async (
+			payload: SubscriptionPayload | undefined,
+			variables: SubscriptionVariables | undefined,
+			context: SubscriptionContext | undefined,
+		): Promise<boolean> => {
+			const accountId = context?.req?.account?.id;
+			if (typeof accountId !== 'number') {
+				return false;
+			}
 
-			return eventOfferRequestId === requestedOfferRequestId;
+			const messagePayload = payload?.offerRequestMessageAdded;
+			if (!messagePayload || typeof messagePayload.offerRequestId !== 'number') {
+				return false;
+			}
+
+			const requestedOfferRequestId = variables?.offerRequestId;
+			if (typeof requestedOfferRequestId !== 'number') {
+				return false;
+			}
+
+			if (messagePayload.offerRequestId !== requestedOfferRequestId) {
+				return false;
+			}
+
+			const payloadAccountId = messagePayload.accountId;
+			if (typeof payloadAccountId !== 'number') {
+				return false;
+			}
+			return payloadAccountId === accountId;
 		},
-		resolve: payload => payload.offerRequestMessageAdded,
+		resolve: (payload: SubscriptionPayload): OfferRequestMessageOutput => {
+			const messagePayload = payload?.offerRequestMessageAdded;
+			if (!messagePayload || typeof messagePayload.offerRequestId !== 'number') {
+				throw new Error('Invalid payload for offerRequestMessageAdded subscription');
+			}
+			return messagePayload;
+		},
 	})
+	@UseGuards(AuthGuard)
 	offerRequestMessageAdded(
 		@Args('offerRequestId', { type: () => Int }) offerRequestId: number,
-	): AsyncIterator<any> {
-		// Без авторизации - просто подписка по offerRequestId
+		@AccountCtx() account: AccountEntity,
+	): AsyncIterableIterator<{ offerRequestMessageAdded: OfferRequestMessageOutput }> {
 		this.logger.log(
-			`[OfferRequestResolver] Subscription created for offer request ${offerRequestId} (no auth)`,
+			`[OfferRequestResolver] Subscription created for offer request ${offerRequestId} by account ${account.id}`,
 		);
 
 		// Используем asyncIterableIterator из PubSub (для graphql-subscriptions 3.0.0+)
-		return (this.pubSub as any).asyncIterableIterator('offerRequestMessageAdded');
+		return this.pubSub.asyncIterableIterator<{
+			offerRequestMessageAdded: OfferRequestMessageOutput;
+		}>('offerRequestMessageAdded');
 	}
 
 	/**
 	 * Подписка на изменения товаров в проценке
+	 * Требует авторизации и проверяет права доступа к проценке
 	 */
 	@Subscription(() => OfferRequestItemChangedOutput, {
-		filter: (payload, variables) => {
-			// Фильтруем только по ID проценки, без авторизации
-			const eventOfferRequestId = payload.offerRequestItemChanged.offerRequestId;
-			const requestedOfferRequestId = variables.offerRequestId;
+		filter: async (
+			payload: SubscriptionPayload | undefined,
+			variables: SubscriptionVariables | undefined,
+			context: SubscriptionContext | undefined,
+		): Promise<boolean> => {
+			const accountId = context?.req?.account?.id;
+			if (typeof accountId !== 'number') {
+				return false;
+			}
 
-			return eventOfferRequestId === requestedOfferRequestId;
+			const itemPayload = payload?.offerRequestItemChanged;
+			if (!itemPayload || typeof itemPayload.offerRequestId !== 'number') {
+				return false;
+			}
+
+			const requestedOfferRequestId = variables?.offerRequestId;
+			if (typeof requestedOfferRequestId !== 'number') {
+				return false;
+			}
+
+			if (itemPayload.offerRequestId !== requestedOfferRequestId) {
+				return false;
+			}
+
+			const payloadAccountId = itemPayload.accountId;
+			if (typeof payloadAccountId !== 'number') {
+				return false;
+			}
+			return payloadAccountId === accountId;
 		},
-		resolve: payload => payload.offerRequestItemChanged,
+		resolve: (payload: SubscriptionPayload): OfferRequestItemChangedOutput => {
+			const itemPayload = payload?.offerRequestItemChanged;
+			if (!itemPayload || typeof itemPayload.offerRequestId !== 'number') {
+				throw new Error('Invalid payload for offerRequestItemChanged subscription');
+			}
+			return itemPayload;
+		},
 	})
+	@UseGuards(AuthGuard)
 	offerRequestItemChanged(
 		@Args('offerRequestId', { type: () => Int }) offerRequestId: number,
-	): AsyncIterator<any> {
-		// Без авторизации - просто подписка по offerRequestId
+		@AccountCtx() account: AccountEntity,
+	): AsyncIterableIterator<{ offerRequestItemChanged: OfferRequestItemChangedOutput }> {
 		this.logger.log(
-			`[OfferRequestResolver] Subscription created for items in offer request ${offerRequestId} (no auth)`,
+			`[OfferRequestResolver] Subscription created for items in offer request ${offerRequestId} by account ${account.id}`,
 		);
 
 		// Используем asyncIterableIterator из PubSub (для graphql-subscriptions 3.0.0+)
-		return (this.pubSub as any).asyncIterableIterator('offerRequestItemChanged');
+		return this.pubSub.asyncIterableIterator<{
+			offerRequestItemChanged: OfferRequestItemChangedOutput;
+		}>('offerRequestItemChanged');
 	}
 
 	/**
 	 * Объединенная подписка на события проценки (сообщения и товары)
+	 * Требует авторизации и проверяет права доступа к проценке
 	 */
 	@Subscription(() => OfferRequestEventOutput, {
-		filter: (payload, variables) => {
-			// Фильтруем только по ID проценки, без авторизации
-			const eventOfferRequestId = payload.offerRequestEvent.offerRequestId;
-			const requestedOfferRequestId = variables.offerRequestId;
+		filter: async (
+			payload: SubscriptionPayload | undefined,
+			variables: SubscriptionVariables | undefined,
+			context: SubscriptionContext | undefined,
+		): Promise<boolean> => {
+			const accountId = context?.req?.account?.id;
+			if (typeof accountId !== 'number') {
+				return false;
+			}
 
-			return eventOfferRequestId === requestedOfferRequestId;
+			const eventPayload = payload?.offerRequestEvent;
+			if (!eventPayload || typeof eventPayload.offerRequestId !== 'number') {
+				return false;
+			}
+
+			const requestedOfferRequestId = variables?.offerRequestId;
+			if (typeof requestedOfferRequestId !== 'number') {
+				return false;
+			}
+
+			if (eventPayload.offerRequestId !== requestedOfferRequestId) {
+				return false;
+			}
+
+			const payloadAccountId = eventPayload.accountId;
+			if (typeof payloadAccountId !== 'number') {
+				return false;
+			}
+			return payloadAccountId === accountId;
 		},
-		resolve: payload => payload.offerRequestEvent,
+		resolve: (payload: SubscriptionPayload): OfferRequestEventOutput => {
+			const eventPayload = payload?.offerRequestEvent;
+			if (!eventPayload || typeof eventPayload.offerRequestId !== 'number') {
+				throw new Error('Invalid payload for offerRequestEvent subscription');
+			}
+			return eventPayload;
+		},
 	})
+	@UseGuards(AuthGuard)
 	offerRequestEvent(
 		@Args('offerRequestId', { type: () => Int }) offerRequestId: number,
-	): AsyncIterator<any> {
-		// Без авторизации - просто подписка по offerRequestId
+		@AccountCtx() account: AccountEntity,
+	): AsyncIterableIterator<{ offerRequestEvent: OfferRequestEventOutput }> {
 		this.logger.log(
-			`[OfferRequestResolver] Unified subscription created for offer request ${offerRequestId} (no auth)`,
+			`[OfferRequestResolver] Unified subscription created for offer request ${offerRequestId} by account ${account.id}`,
 		);
 
 		// Используем asyncIterableIterator из PubSub (для graphql-subscriptions 3.0.0+)
-		return (this.pubSub as any).asyncIterableIterator('offerRequestEvent');
+		return this.pubSub.asyncIterableIterator<{
+			offerRequestEvent: OfferRequestEventOutput;
+		}>('offerRequestEvent');
 	}
 }
 

@@ -300,4 +300,151 @@ export class AuthGuard implements CanActivate {
 		}
 		return type === 'Bearer' ? token : undefined;
 	}
+
+	/**
+	 * Авторизация для WebSocket подключений (используется в onConnect)
+	 * @param headers - Заголовки из connectionParams
+	 * @returns Объект с req, содержащий account и user, или null если авторизация не удалась
+	 */
+	@CreateRequestContext()
+	async authenticateWebSocket(headers: Record<string, string>): Promise<{
+		req: { headers: Record<string, string>; account?: any; user?: any; role?: Role };
+	} | null> {
+		try {
+			const req = { headers };
+
+			const token = this.extractTokenFromHeader({ headers });
+			const accountId = this.extractAccountIdFromHeader({ headers });
+
+			if (!token) {
+				return null;
+			}
+
+			// === Проверка токена 1С ===
+			if (token === this.ka1cToken) {
+				req['1c'] = true;
+				req['role'] = Role.ALFAAUTO;
+				return { req };
+			}
+
+			if (token === this.evgenToken) {
+				req['evgen'] = true;
+				req['role'] = Role.EVGEN;
+				return { req };
+			}
+
+			// === Проверка токенов n8n/node ===
+			if (token === this.n8nToken || token === this.nodeToken) {
+				if (token === this.nodeToken) {
+					req['node'] = true;
+					req['role'] = Role.NODE;
+				} else if (token === this.n8nToken) {
+					req['role'] = Role.N8N;
+					req['n8n'] = true;
+				}
+
+				const accountOrigin = await this.accountRepo.findByIdWithClient(4225);
+
+				if (!accountOrigin) {
+					return null;
+				}
+				req['account'] = accountOrigin;
+
+				const user = await this.em.findOne(UserEntity, { account: accountOrigin.id });
+				if (!user) {
+					return null;
+				}
+				req['user'] = user;
+
+				if (accountId) {
+					if (!user.active) {
+						return null;
+					}
+					const account = await this.accountRepo.findByIdWithClient(Number(accountId));
+
+					if (!account) {
+						return null;
+					}
+					req['accountOrigin'] = accountOrigin;
+					req['account'] = account;
+				}
+
+				return { req };
+			}
+
+			// === Проверка старого токена (TokenEntity) ===
+			const oldToken = await this.em.findOne(
+				TokenEntity,
+				{ access: token },
+				{ populate: ['customer'] },
+			);
+			if (oldToken) {
+				let account = await this.accountRepo.findByIdWithClient(oldToken.customer.id);
+				const customerHeader = headers['customer'] ?? headers['Customer'];
+				if (customerHeader) {
+					const customerAccount = await this.accountRepo.findByIdWithClient(
+						Number(customerHeader),
+					);
+					if (!customerAccount) {
+						return null;
+					}
+					req['accountOrigin'] = account;
+					account = customerAccount;
+				}
+				if (!account) {
+					return null;
+				}
+				req['account'] = account;
+				const user = await this.em.findOne(UserEntity, { account: account.id });
+				if (user) {
+					req['user'] = user;
+					req['role'] = Role.MANAGER;
+					if (user.active === false) {
+						return null;
+					}
+				} else {
+					req['role'] = Role.CLIENT;
+				}
+				return { req };
+			}
+
+			// === Проверка JWT токена (новый способ) ===
+			const payload = await this.jwtService.verifyAsync(token, {
+				secret: this.jwtConfig.secret,
+			});
+
+			const accountOrigin = await this.accountRepo.findByIdWithClient(payload.id);
+
+			if (!accountOrigin) {
+				return null;
+			}
+
+			req['account'] = accountOrigin;
+
+			const user = await this.em.findOne(UserEntity, { account: accountOrigin.id });
+			if (!user) {
+				return null;
+			}
+			req['user'] = user;
+			req['role'] = Role.MANAGER;
+
+			if (accountId) {
+				if (!user.active) {
+					return null;
+				}
+				const account = await this.accountRepo.findByIdWithClient(Number(accountId));
+
+				if (!account) {
+					return null;
+				}
+				req['accountOrigin'] = accountOrigin;
+				req['account'] = account;
+			}
+
+			return { req };
+		} catch (error) {
+			console.error('[AuthGuard] WebSocket authentication error:', error);
+			return null;
+		}
+	}
 }

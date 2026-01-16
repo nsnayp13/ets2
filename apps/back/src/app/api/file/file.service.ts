@@ -17,6 +17,25 @@ export class FileService {
 		private readonly coreConfig: CoreConfig,
 	) {}
 
+	/**
+	 * Получает полный путь к файлу из относительного пути в БД
+	 * Поддерживает как относительные пути (uploads/files/...), так и старые полные пути
+	 */
+	private getFullFilePath(relativePath: string): string {
+		// Если путь уже абсолютный (старые записи), возвращаем как есть
+		if (pathIsAbsolute(relativePath)) {
+			return relativePath;
+		}
+
+		// Восстанавливаем полный путь из относительного
+		const baseFolder = this.coreConfig.folderNas;
+		const baseDir = pathIsAbsolute(baseFolder)
+			? baseFolder
+			: pathResolve(process.cwd(), baseFolder);
+
+		return pathJoin(baseDir, relativePath);
+	}
+
 	@CreateRequestContext()
 	async uploadFile(dto: UploadFileDto, userId: number): Promise<FileEntity> {
 		try {
@@ -44,16 +63,18 @@ export class FileService {
 			);
 
 			// 3. Создаем FileEntity
+			// В БД сохраняем только относительный путь: uploads/files/...
+			const relativePath = pathJoin('uploads', 'files', newFileName);
 			const fileEntity = new FileEntity();
 			fileEntity.filename = dto.filename;
-			fileEntity.filepath = filePath;
+			fileEntity.filepath = relativePath;
 			fileEntity.mimeType = dto.mimeType;
 			fileEntity.saved = false;
 
 			await this.em.persistAndFlush(fileEntity);
 
 			this.logger.log(
-				`[REST API] Created file entity: id=${fileEntity.id}, filename=${fileEntity.filename}`,
+				`[REST API] Created file entity: id=${fileEntity.id}, filename=${fileEntity.filename}, filepath=${fileEntity.filepath}`,
 			);
 
 			// 4. Возвращаем с previewUrl (base64 для отображения)
@@ -80,8 +101,10 @@ export class FileService {
 			}
 
 			// Читаем файл и создаем previewUrl
+			// Восстанавливаем полный путь из относительного для чтения с диска
 			try {
-				const fileBuffer = await fs.readFile(fileEntity.filepath);
+				const fullFilePath = this.getFullFilePath(fileEntity.filepath);
+				const fileBuffer = await fs.readFile(fullFilePath);
 				const base64 = fileBuffer.toString('base64');
 				const previewUrl = `data:${fileEntity.mimeType};base64,${base64}`;
 
@@ -114,8 +137,10 @@ export class FileService {
 				throw new Error(`File with id ${id} not found`);
 			}
 
+			// Восстанавливаем полный путь из относительного для записи на диск
+			const fullFilePath = this.getFullFilePath(fileEntity.filepath);
 			const buffer = Buffer.from(base64, 'base64');
-			await fs.writeFile(fileEntity.filepath, buffer);
+			await fs.writeFile(fullFilePath, buffer);
 
 			fileEntity.updatedAt = new Date();
 			await this.em.flush();

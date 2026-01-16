@@ -36,6 +36,17 @@ export class FileService {
 		return pathJoin(baseDir, relativePath);
 	}
 
+	/**
+	 * Получает файл как Buffer для прямого возврата в HTTP ответе
+	 * Используется для публичных эндпоинтов (например, userImg)
+	 */
+	@CreateRequestContext()
+	async getFileBuffer(fileEntity: FileEntity): Promise<{ buffer: Buffer; mimeType: string }> {
+		const fullFilePath = this.getFullFilePath(fileEntity.filepath);
+		const buffer = await fs.readFile(fullFilePath);
+		return { buffer, mimeType: fileEntity.mimeType };
+	}
+
 	@CreateRequestContext()
 	async uploadFile(dto: UploadFileDto, userId: number): Promise<FileEntity> {
 		try {

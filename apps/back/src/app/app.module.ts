@@ -54,6 +54,7 @@ import { PricelistFileController } from './api/pricelist/pricelist-file.controll
 import { PricelistFileService } from './api/pricelist/pricelist-file.service';
 import { FileController } from './api/file/file.controller';
 import { FileService } from './api/file/file.service';
+import { UserImgController } from './api/user-img/user-img.controller';
 import { PriceListUploadResolver } from './api/price-list-upload/price-list-upload.resolver';
 import { PriceListUploadDataLoader } from './api/pricelist/loaders/price-upload.loader';
 import { UserExtDataLoader } from './api/users/loaders/user-ext.loader';
@@ -344,6 +345,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		PricelistFileController,
 		FileController,
 		OfferRequestController,
+		UserImgController,
 	],
 	providers: [
 		AuthGuard,

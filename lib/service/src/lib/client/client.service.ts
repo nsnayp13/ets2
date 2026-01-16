@@ -161,7 +161,7 @@ export class ClientService {
 
 		return this.em.getRepository(ClientEntity).find({
 			id: { $in: clients.map(client => client.id) },
-			calls: { user, dateCreate: { $gte: period } },
+			calls: { user, dc: { $gte: period } },
 		});
 	}
 

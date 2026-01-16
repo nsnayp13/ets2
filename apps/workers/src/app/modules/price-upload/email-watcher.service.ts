@@ -253,6 +253,17 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 				return;
 			}
 
+			// Фильтруем уже обработанные UID (на случай если lastProcessedUid обновился между вызовами)
+			const unprocessedResults = results.filter(uid => uid > this.lastProcessedUid);
+
+			if (unprocessedResults.length === 0) {
+				this.logger.debug(
+					`All messages in batch already processed (lastProcessedUid=${this.lastProcessedUid}), skipping`,
+				);
+				this.isFetching = false;
+				return;
+			}
+
 			// Адаптивно ограничиваем количество сообщений в зависимости от предыдущих ошибок
 			let maxMessagesPerBatch = 100;
 			if (this.consecutiveOversizedErrors > 0) {
@@ -262,11 +273,17 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 				);
 			}
 
-			const messagesToProcess = results.slice(0, maxMessagesPerBatch);
+			const messagesToProcess = unprocessedResults.slice(0, maxMessagesPerBatch);
 
-			if (results.length > maxMessagesPerBatch) {
+			if (unprocessedResults.length > maxMessagesPerBatch) {
 				this.logger.warn(
-					`Too many messages in batch (${results.length}), processing only first ${maxMessagesPerBatch}`,
+					`Too many messages in batch (${unprocessedResults.length}), processing only first ${maxMessagesPerBatch}`,
+				);
+			}
+
+			if (results.length > unprocessedResults.length) {
+				this.logger.debug(
+					`Filtered out ${results.length - unprocessedResults.length} already processed messages`,
 				);
 			}
 
@@ -285,6 +302,19 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 				msg.on('attributes', attrs => {
 					// UID сообщения для явной установки флага \\Seen
 					uid = (attrs as any).uid as number | undefined;
+
+					// Проверяем, не обработано ли уже это письмо (защита от повторной обработки)
+					if (uid && uid <= this.lastProcessedUid) {
+						this.logger.debug(
+							`Skipping already processed message UID=${uid} (lastProcessedUid=${this.lastProcessedUid})`,
+						);
+						// Прекращаем обработку этого сообщения
+						msg.on('end', () => {
+							// Ничего не делаем, просто пропускаем
+						});
+						return;
+					}
+
 					this.logger.debug(`Processing message UID=${uid ?? 'unknown'}`);
 				});
 				const buffer: Buffer[] = [];
@@ -310,16 +340,56 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 				});
 				msg.on('end', async () => {
 					try {
+						// Проверяем еще раз, не обработано ли уже это письмо (на случай если UID установился после начала обработки)
+						if (uid && uid <= this.lastProcessedUid) {
+							this.logger.debug(
+								`Skipping already processed message UID=${uid} (lastProcessedUid=${this.lastProcessedUid})`,
+							);
+							return;
+						}
+
 						this.logger.debug(`Message UID=${uid ?? 'unknown'} bytes=${bytes}`);
 
 						// Пропускаем сообщения, превышающие лимит размера
 						if (isOversized || this.shouldSkipMessage(bytes, uid)) {
-							await this.safeUpdateLastProcessedUid(uid);
+							if (uid) {
+								await this.updateLastProcessedUid(uid);
+							}
 							return;
 						}
 
 						const parsed = await simpleParser(Buffer.concat(buffer));
 						const from = parsed.from?.text ?? '';
+
+						// ⚠️ ИЗМЕНЕНИЕ: Сначала извлекаем email и проверяем наличие прайс-листа
+						const emailAddress = this.extractEmailAddress(from);
+						this.logger.log(
+							`[EMAIL WATCHER] Extracted email: "${emailAddress}" from "${from}" for UID=${uid ?? 'unknown'}`,
+						);
+
+						// Ищем прайс-лист с autoLoadingEnabled=true для этого email
+						const priceList = await this.findPriceListForAutoLoading(emailAddress);
+
+						// Обновляем UID сразу после проверки прайс-листа, чтобы не обрабатывать письмо повторно
+						// Это важно, чтобы даже если произойдет ошибка дальше, письмо не обрабатывалось снова
+						if (uid) {
+							await this.updateLastProcessedUid(uid);
+						}
+
+						// Если прайс-лист не найден - пропускаем письмо
+						if (!priceList) {
+							this.logger.debug(
+								`[EMAIL WATCHER] No price list found with auto loading enabled for email: ${emailAddress}, skipping message UID=${uid ?? 'unknown'}`,
+							);
+							return;
+						}
+
+						// Прайс-лист найден - продолжаем обработку
+						this.logger.log(
+							`[EMAIL WATCHER] Found price list for auto loading: ${priceList.id} (${priceList.name}) for email: ${emailAddress}, processing attachments...`,
+						);
+
+						// Теперь фильтруем вложения (только если прайс-лист найден)
 						const bannedExt = [
 							'.jpg',
 							'.jpeg',
@@ -365,19 +435,23 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 							filtered.splice(this.MAX_ATTACHMENTS_PER_MESSAGE);
 						}
 
-						// Сохраняем вложения на NAS прямо в email_attachments через .part → rename и передаём в очередь только пути
+						// Если нет подходящих вложений - обновляем UID и выходим
+						if (filtered.length === 0) {
+							this.logger.debug(
+								`[EMAIL WATCHER] No valid attachments in UID=${uid ?? 'unknown'}; skipping`,
+							);
+							if (uid) {
+								await this.updateLastProcessedUid(uid);
+							}
+							return;
+						}
+
+						// Сохраняем вложения на NAS только если прайс-лист найден
 						const baseFolder = this.coreConfig.folderNas;
 						const baseDir = pathIsAbsolute(baseFolder)
 							? baseFolder
 							: pathResolve(process.cwd(), baseFolder);
 
-						// Идемпотентность: если job с таким UID уже есть в очереди — не сохраняем файлы повторно
-						// Проверяем, не обрабатывается ли уже это сообщение
-						// Теперь проверяем по отдельным файлам, а не по UID
-						if (uid) {
-							// Можно добавить проверку по отдельным файлам, но пока оставляем как есть
-							// для простоты
-						}
 						const relDir = pathJoin(this.coreConfig.emailAttachmentsDir);
 						const targetDir = pathJoin(baseDir, relDir);
 						await fs.mkdir(targetDir, { recursive: true });
@@ -416,71 +490,40 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 							`Parsed UID=${uid ?? 'unknown'} from="${from}" attachmentPaths=${attachmentPaths.length}`,
 						);
 
-						if (attachmentPaths.length > 0 && uid) {
-							try {
-								this.logger.log(
-									`[EMAIL WATCHER] Processing UID=${uid} with ${attachmentPaths.length} attachments`,
-								);
-
-								// Извлекаем email адрес для поиска прайс-листа
-								const emailAddress = this.extractEmailAddress(from);
-								this.logger.log(
-									`[EMAIL WATCHER] Extracted email: "${emailAddress}" from "${from}"`,
-								);
-
-								// Ищем прайс-лист с autoLoadingEnabled=true для этого email
-								const priceList =
-									await this.findPriceListForAutoLoading(emailAddress);
-
-								if (priceList) {
-									this.logger.log(
-										`[EMAIL WATCHER] Found price list for auto loading: ${priceList.id} (${priceList.name}) for email: ${emailAddress}`,
-									);
-
-									// Создаем отдельную задачу EMAIL_ATTACHMENT_SAVE для каждого файла
-									for (const attachmentPath of attachmentPaths) {
-										const filePath = pathJoin(
-											baseDir,
-											attachmentPath.relativePath,
-										);
-
-										const job = await this.eventsQueue.add(
-											BULL_JOBS_EVENTS.EMAIL_ATTACHMENT_SAVE,
-											{
-												filePath,
-												priceListId: priceList.id,
-												originalFilename: attachmentPath.originalFilename,
-												fromAddress: emailAddress,
-											},
-											{
-												jobId: `email-save-${uid}-${attachmentPath.originalFilename}`,
-											},
-										);
-
-										this.logger.log(
-											`[EMAIL WATCHER] Queued EMAIL_ATTACHMENT_SAVE job: ${job.id} for file: ${attachmentPath.originalFilename}`,
-										);
-									}
-								} else {
-									this.logger.debug(
-										`No price list found with auto loading enabled for email: ${emailAddress}`,
-									);
-								}
-
-								await this.updateLastProcessedUid(uid);
-							} catch (e) {
-								this.logger.error(
-									`Queue add failed (UID=${uid ?? 'unknown'}): ${(e as Error).message}`,
-									(e as Error).stack,
-								);
-							}
-						} else {
-							this.logger.debug(
-								`No attachments in UID=${uid ?? 'unknown'}; skipping enqueue`,
+						// Создаем отдельную задачу EMAIL_ATTACHMENT_SAVE для каждого файла
+						try {
+							this.logger.log(
+								`[EMAIL WATCHER] Processing UID=${uid} with ${attachmentPaths.length} attachments for priceList ${priceList.id}`,
 							);
-							if (uid) {
-								await this.updateLastProcessedUid(uid);
+
+							for (const attachmentPath of attachmentPaths) {
+								const filePath = pathJoin(baseDir, attachmentPath.relativePath);
+
+								const job = await this.eventsQueue.add(
+									BULL_JOBS_EVENTS.EMAIL_ATTACHMENT_SAVE,
+									{
+										filePath,
+										priceListId: priceList.id,
+										originalFilename: attachmentPath.originalFilename,
+										fromAddress: emailAddress,
+									},
+									{
+										jobId: `email-save-${uid}-${attachmentPath.originalFilename}`,
+									},
+								);
+
+								this.logger.log(
+									`[EMAIL WATCHER] Queued EMAIL_ATTACHMENT_SAVE job: ${job.id} for file: ${attachmentPath.originalFilename}`,
+								);
 							}
+
+							// UID уже обновлен выше, не обновляем повторно
+						} catch (e) {
+							this.logger.error(
+								`Queue add failed (UID=${uid ?? 'unknown'}): ${(e as Error).message}`,
+								(e as Error).stack,
+							);
+							// UID уже обновлен выше, не нужно обновлять повторно
 						}
 					} catch (e) {
 						const error = e as Error;

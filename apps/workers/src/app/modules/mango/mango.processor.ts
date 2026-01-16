@@ -4,7 +4,8 @@ import { Job, Queue } from 'bullmq';
 import { CALL_JOBS, BULL_QUEUES, BITRIX_JOBS } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import { CallEntity, AccountEntity } from '@ets/service';
+import { CallEntity, AccountEntity, BitrixService } from '@ets/service';
+import { BitrixMangoUtils } from '../bitrix/utils/bitrix-mango.utils';
 
 @Processor(BULL_QUEUES.MANGO)
 export class MangoProcessor extends WorkerHost {
@@ -12,6 +13,8 @@ export class MangoProcessor extends WorkerHost {
 
 	constructor(
 		private em: EntityManager,
+		private bitrixService: BitrixService,
+		private mangoUtils: BitrixMangoUtils,
 		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
 	) {
 		super();
@@ -29,7 +32,7 @@ export class MangoProcessor extends WorkerHost {
 
 	/**
 	 * Обрабатывает событие звонка от Mango
-	 * Ищет звонок в БД в диапазоне ±10 минут от dateEnd из события Mango (конвертируется из UTC в московское время)
+	 * Ищет звонок в БД по полю dateCreate в диапазоне ±10 минут от dateEnd/dateStart из события Mango
 	 * и сохраняет данные webhook в CallEntity.mango
 	 * Также ищет Account по телефону и сохраняет mango + отправляет сделку в Битрикс
 	 */
@@ -39,7 +42,6 @@ export class MangoProcessor extends WorkerHost {
 		job: Job,
 	): Promise<{ success: boolean; message: string }> {
 		await job.log(`[НАЧАЛО] Обработка события Mango call event`);
-		await job.log(`[ДАННЫЕ] Получены данные: ${JSON.stringify(data, null, 2)}`);
 
 		try {
 			const phoneRaw = data.callerNumber || data.number;
@@ -55,30 +57,30 @@ export class MangoProcessor extends WorkerHost {
 			await job.log(`[ТЕЛЕФОН] Обработка события для телефона: ${phoneRaw} → ${phone}`);
 			this.logger.log(`Processing Mango event for phone: ${phone}`);
 
-			// Получаем dateEnd из события Mango и конвертируем из UTC в московское время
-			let dateEndMsk: Date | null = null;
-			if (data.dateEnd) {
-				// dateEnd приходит в формате UTC: "2025-12-26T07:05:21.000Z"
-				const dateEndUtc = new Date(data.dateEnd);
-				// Конвертируем в московское время (UTC+3): добавляем 3 часа
-				dateEndMsk = new Date(dateEndUtc.getTime());
-				await job.log(
-					`[ДАТА] dateEnd из Mango (UTC): ${data.dateEnd} → Московское время: ${dateEndMsk.toISOString().replace('Z', '')}`,
-				);
+			// Получаем дату из события Mango (dateEnd или dateStart)
+			let searchDate: Date | null = null;
+			if (data.dateStart) {
+				searchDate = new Date(data.dateEnd);
+				await job.log(`[ДАТА] Используем dateStart из Mango: ${data.dateStart}`);
+			} else if (data.dateEnd) {
+				searchDate = new Date(data.dateEnd);
+				await job.log(`[ДАТА] Используем dateStart из Mango: ${data.dateEnd}`);
 			} else {
 				await job.log(
-					`[ПРЕДУПРЕЖДЕНИЕ] dateEnd отсутствует в данных, используем текущее время минус 10 минут`,
+					`[ПРЕДУПРЕЖДЕНИЕ] dateEnd и dateStart отсутствуют в данных, используем текущее время`,
 				);
-				this.logger.warn('dateEnd отсутствует в данных Mango, используем fallback логику');
+				this.logger.warn(
+					'dateEnd и dateStart отсутствуют в данных Mango, используем fallback логику',
+				);
+				searchDate = new Date();
 			}
 
-			// Определяем диапазон поиска: ±10 минут от dateEnd (или от текущего времени, если dateEnd нет)
-			const searchDate = dateEndMsk || new Date();
+			// Определяем диапазон поиска: ±10 минут от даты
 			const tenMinutesBefore = new Date(searchDate.getTime() - 10 * 60 * 1000);
 			const tenMinutesAfter = new Date(searchDate.getTime() + 10 * 60 * 1000);
 
 			await job.log(
-				`[БД] Поиск звонка в диапазоне от ${tenMinutesBefore.toISOString().replace('Z', '')} до ${tenMinutesAfter.toISOString().replace('Z', '')} (±10 минут от dateEnd)`,
+				`[БД] Поиск звонка по dateCreate в диапазоне от ${tenMinutesBefore.toISOString()} до ${tenMinutesAfter.toISOString()} (±10 минут)`,
 			);
 
 			const callEntity = await this.em.getRepository(CallEntity).findOne(
@@ -115,8 +117,16 @@ export class MangoProcessor extends WorkerHost {
 				this.logger.log(
 					`Successfully saved Mango data to CallEntity ${callEntity.id}. Mango callId: ${data.callId}`,
 				);
+
+				// Если есть dealId в bitrix, обновляем сделку (источник и UTM метки)
+				if (callEntity.bitrix?.dealId) {
+					await job.log(
+						`[BITRIX] Найдена сделка для звонка: dealId=${callEntity.bitrix.dealId}, обновляем источник и UTM метки...`,
+					);
+					await this.updateDealWithMangoData(callEntity.bitrix.dealId, callEntity, job);
+				}
 			} else {
-				const errorMessage = `Звонок НЕ найден для телефона ${phone} в диапазоне ±10 минут от dateEnd (${dateEndMsk?.toISOString() || 'не указано'}). Попытка ${job.attemptsMade || 0} из ${job.opts?.attempts || 10}`;
+				const errorMessage = `Звонок НЕ найден для телефона ${phone} в диапазоне ±10 минут от dateCreate (${searchDate?.toISOString() || 'не указано'}). Попытка ${job.attemptsMade || 0} из ${job.opts?.attempts || 10}`;
 				await job.log(`[ОШИБКА] ${errorMessage}`);
 				this.logger.warn(
 					`Call not found for phone ${phone}. Attempt ${job.attemptsMade || 0} of ${job.opts?.attempts || 10}`,
@@ -125,8 +135,8 @@ export class MangoProcessor extends WorkerHost {
 			}
 
 			// Ищем Account по телефону и сохраняем mango
-			await job.log(`[ACCOUNT] Поиск Account по телефону ${phone}...`);
-			await this.processMangoForAccount(phone, data, job);
+			//await job.log(`[ACCOUNT] Поиск Account по телефону ${phone}...`);
+			//await this.processMangoForAccount(phone, data, job);
 
 			const result = {
 				success: true,
@@ -197,5 +207,35 @@ export class MangoProcessor extends WorkerHost {
 		this.logger.log(
 			`Scheduled Bitrix deal creation for account ${accountEntity.id} with 10 min delay`,
 		);
+	}
+
+	/**
+	 * Обновляет сделку на основе данных Mango из callEntity.mango: источник и UTM метки
+	 */
+	private async updateDealWithMangoData(
+		dealId: string,
+		callEntity: CallEntity,
+		job: Job,
+	): Promise<void> {
+		try {
+			// Получаем все поля для обновления из callEntity.mango (источник + UTM метки)
+			const updateFields = this.mangoUtils.getDealUpdateFieldsFromMango(callEntity);
+			const callTypeValue = updateFields.UF_CRM_1765188062323 as number;
+
+			await job.log(
+				`[BITRIX] Обновление сделки ${dealId}: источник=${callTypeValue}, UTM полей=${Object.keys(updateFields).filter(k => k.startsWith('UTM_')).length}`,
+			);
+			await this.bitrixService.updateDeal(dealId, {
+				fields: updateFields,
+			});
+			await job.log(
+				`[BITRIX] ✓ Сделка ${dealId} обновлена: источник=${callTypeValue}, UTM метки=${updateFields.UTM_SOURCE || 'нет'}, ${updateFields.UTM_MEDIUM || 'нет'}, ${updateFields.UTM_CAMPAIGN || 'нет'}`,
+			);
+			this.logger.log(`Updated deal ${dealId} with source ${callTypeValue} and UTM tags`);
+		} catch (error) {
+			await job.log(`[BITRIX] ОШИБКА обновления сделки ${dealId}: ${error.message}`);
+			this.logger.error(`Error updating deal ${dealId}:`, error);
+			// Не бросаем ошибку, чтобы не прервать обработку
+		}
 	}
 }

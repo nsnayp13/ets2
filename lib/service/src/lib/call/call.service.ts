@@ -86,6 +86,7 @@ export class CallService {
 
 		const call = new CallEntity();
 		call.ext = payload.ext;
+		call.dc = callDate;
 		call.dateCreate = callDate;
 		call.duration = payload.duration;
 		call.phoneNumber = payload.phone;
@@ -126,10 +127,11 @@ export class CallService {
 
 		await this.em.persistAndFlush(call);
 
+		// ОТКЛЮЧЕНО: Отправка webhook временно отключена
 		// Отправляем webhook с информацией о звонке только если длительность от 15 до 300 секунд
-		if (call.linkRecord && call.phoneNumber && this.shouldSendWebhook(call.duration)) {
-			await this.sendCallWebhook(call.id, call.linkRecord, call.phoneNumber, call.user?.id);
-		}
+		// if (call.linkRecord && call.phoneNumber && this.shouldSendWebhook(call.duration)) {
+		// 	await this.sendCallWebhook(call.id, call.linkRecord, call.phoneNumber, call.user?.id);
+		// }
 
 		// ОТКЛЮЧЕНО: Отправка звонков в WinterraAI временно отключена
 		// if (call.linkRecord && call.phoneNumber && this.shouldSendToWinterraAI(call.duration)) {
@@ -268,7 +270,9 @@ export class CallService {
 
 		const call = new CallEntity();
 		call.ext = ext;
-		call.dateCreate = new Date(payload.calldate);
+		const callDate = new Date(payload.calldate);
+		call.dc = callDate;
+		call.dateCreate = callDate;
 		call.duration = statusId === 1 ? Number(payload.duration) : 0;
 		call.phoneNumber = phoneNumber;
 		call.incoming = incoming;
@@ -316,10 +320,11 @@ export class CallService {
 			`After persist: linkRecord=${call.linkRecord}, phoneNumber=${call.phoneNumber}, duration=${call.duration}`,
 		);
 
+		// ОТКЛЮЧЕНО: Отправка webhook временно отключена
 		// Отправляем webhook с информацией о звонке только если длительность от 15 до 300 секунд
-		if (call.linkRecord && call.phoneNumber && this.shouldSendWebhook(call.duration)) {
-			await this.sendCallWebhook(call.id, call.linkRecord, call.phoneNumber, call.user?.id);
-		}
+		// if (call.linkRecord && call.phoneNumber && this.shouldSendWebhook(call.duration)) {
+		// 	await this.sendCallWebhook(call.id, call.linkRecord, call.phoneNumber, call.user?.id);
+		// }
 
 		// ОТКЛЮЧЕНО: Отправка звонков в WinterraAI временно отключена
 		// if (call.linkRecord && call.phoneNumber && this.shouldSendToWinterraAI(call.duration)) {
@@ -556,8 +561,8 @@ export class CallService {
 				};
 
 				// Дополнительно фильтруем по времени для надежности
-				if (call.dateCreate) {
-					whereCondition.dateCreate = { $lt: call.dateCreate };
+				if (call.dc) {
+					whereCondition.dateCreate = { $lt: call.dc };
 				}
 
 				const previousCallsCount = await this.em
@@ -581,7 +586,7 @@ export class CallService {
 				audio_url: audioUrl,
 				task_type: 'transcription' as const,
 				language: 'ru',
-				call_date: call.dateCreate?.toISOString(),
+				call_date: call.dc?.toISOString(),
 				call_direction: call.incoming ? ('incoming' as const) : ('outgoing' as const),
 				call_duration: call.duration || undefined,
 				phone_number: call.phoneNumber || undefined,

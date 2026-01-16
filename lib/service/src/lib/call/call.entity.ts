@@ -22,6 +22,9 @@ export class CallEntity {
 	phoneNumber?: string;
 
 	@Property({ type: Date, length: 6, nullable: true, fieldName: 'dc' })
+	dc?: Date;
+
+	@Property({ type: 'timestamptz', nullable: true, fieldName: 'date_create' })
 	dateCreate?: Date;
 
 	@Property({ nullable: true })
@@ -74,6 +77,9 @@ export class CallEntity {
 
 	@Property({ columnType: 'jsonb', nullable: true })
 	winterra?: Record<string, unknown>;
+
+	@Property({ columnType: 'jsonb', nullable: true })
+	bitrix?: { callId?: string; contactId?: string; dealId?: string };
 
 	@ManyToOne({ entity: () => ClientEntity, nullable: true, fieldName: 'company_department_id' })
 	client: ClientEntity | null;

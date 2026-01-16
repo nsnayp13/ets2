@@ -11,7 +11,9 @@ import { BitrixDealCategory, BITRIX_ASSIGNED_BY_FALLBACK_ID } from '@ets/config'
 const STATUS_TO_STAGE_MAP: Record<string, string> = {
 	new: 'C18:NEW',
 	dead: 'C18:UC_QO207Z',
+	deleted: 'C18:UC_QO207Z', // deleted = dead
 	closed: 'C18:UC_ISBBPG',
+	ready_shipment: 'C18:UC_9FEMVN',
 };
 
 /**
@@ -165,6 +167,16 @@ export class BitrixOrderHandlerService {
 				UF_CRM_1765458042: assignedById, // Поле ответственного
 			};
 
+			// Если стадия C18:UC_ISBBPG, обновляем BEGINDATE из realization_dc
+			const isClosedStage = newStageId === STATUS_TO_STAGE_MAP.closed;
+			if (isClosedStage && order.realizationDc) {
+				const beginDate = order.realizationDc.toISOString().split('T')[0];
+				updateFields.BEGINDATE = beginDate;
+				await job.log(
+					`[BEGINDATE] Обновление BEGINDATE из realization_dc: ${beginDate} (стадия C18:UC_ISBBPG)`,
+				);
+			}
+
 			// Обновляем название, если оно изменилось
 			if (dealTitle) {
 				updateFields.TITLE = dealTitle;
@@ -196,8 +208,19 @@ export class BitrixOrderHandlerService {
 				`[СОЗДАНИЕ] Заказ ${order.id} (${order.number}), стадия: ${newStageId}, ответственный: ${assignedById}`,
 			);
 
-			// Форматируем дату заказа для поля BEGINDATE (формат YYYY-MM-DD)
-			const orderDate = order.dc.toISOString().split('T')[0];
+			// Форматируем дату для поля BEGINDATE (формат YYYY-MM-DD)
+			// Если стадия C18:UC_ISBBPG, используем realization_dc, иначе dc
+			const isClosedStage = newStageId === STATUS_TO_STAGE_MAP.closed;
+			const beginDate =
+				isClosedStage && order.realizationDc
+					? order.realizationDc.toISOString().split('T')[0]
+					: order.dc.toISOString().split('T')[0];
+
+			if (isClosedStage && order.realizationDc) {
+				await job.log(
+					`[BEGINDATE] Используется realization_dc: ${beginDate} (стадия C18:UC_ISBBPG)`,
+				);
+			}
 
 			const createFields: Record<string, unknown> = {
 				TITLE: dealTitle,
@@ -206,7 +229,7 @@ export class BitrixOrderHandlerService {
 				OPPORTUNITY: opportunity,
 				ASSIGNED_BY_ID: assignedById,
 				UF_CRM_1765458042: assignedById, // Поле ответственного
-				BEGINDATE: orderDate, // Дата заказа
+				BEGINDATE: beginDate, // Дата начала: realization_dc для C18:UC_ISBBPG, иначе dc
 				COMMENTS: `Автоматически создана из заказа 1С.\nНомер заказа: ${order.number}\nДата создания: ${order.dc.toISOString()}`,
 			};
 

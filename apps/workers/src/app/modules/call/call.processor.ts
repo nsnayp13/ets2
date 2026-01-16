@@ -2,7 +2,6 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import {
 	BULL_QUEUES,
-	BITRIX_JOBS,
 	WINTERRA_JOBS,
 	isExcludedPhoneNumber,
 	isInternalPhoneNumber,
@@ -22,6 +21,7 @@ import {
 } from '@ets/service';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
+import { BitrixCallHandlerService } from '../bitrix/services/bitrix-call-handler.service';
 
 @Processor(BULL_QUEUES.CALLS)
 export class CallProcessor extends WorkerHost {
@@ -31,7 +31,7 @@ export class CallProcessor extends WorkerHost {
 		private em: EntityManager,
 		private leadService: LeadService,
 		private callService: CallService,
-		@InjectQueue(BULL_QUEUES.BITRIX) private bitrixQueue: Queue,
+		private bitrixCallHandler: BitrixCallHandlerService,
 		@InjectQueue(BULL_QUEUES.WINTERRA) private winterraQueue: Queue,
 	) {
 		super();
@@ -54,12 +54,24 @@ export class CallProcessor extends WorkerHost {
 			await job.log(
 				`[MEGAFON] ✓ Звонок обработан: id=${result.id}, phone=${result.phoneNumber}`,
 			);
-			// Проверяем условия для создания сделки
-			await this.checkAndCreateDealForUnknownPhone(result, job);
 
+			// Пропускаем внутренние номера - не отправляем ни в Bitrix, ни как сделки
+			if (result.phoneNumber && isInternalPhoneNumber(result.phoneNumber)) {
+				await job.log(
+					`[MEGAFON] ПРОПУСК: номер ${result.phoneNumber} внутренний, пропускаем Bitrix`,
+				);
+			} else {
+				// Сначала проверяем условия и создаем сделку (если нужно)
+				const dealId = await this.checkAndCreateDealForUnknownPhone(result, job);
+
+				// Затем создаем звонок в Bitrix и привязываем к сделке (если есть)
+				await this.bitrixCallHandler.sendCallToBitrix(result.id, job, dealId);
+			}
+
+			// ОТКЛЮЧЕНО: Winterra транскрибация
 			// Перезагружаем call из БД, чтобы получить обновленный winterraTaskId
-			const call = await this.em.getRepository(CallEntity).findOne({ id: result.id });
-			await this.scheduleTranscriptFetch(call, job);
+			// const call = await this.em.getRepository(CallEntity).findOne({ id: result.id });
+			// await this.scheduleTranscriptFetch(call, job);
 			await job.log(`[ЗАВЕРШЕНО] ✓ Обработка звонка Megafon завершена`);
 			return result;
 		} else if (jobData.type === 'asterisk') {
@@ -69,57 +81,23 @@ export class CallProcessor extends WorkerHost {
 				`[ASTERISK] ✓ Звонок обработан: id=${result.id}, phone=${result.phoneNumber}, ext=${result.ext}`,
 			);
 
-			// Если звонок на ext 755 (заказ обратного звонка), отправляем в Bitrix
-			if (result && Number(result.ext) === 755 && result.phoneNumber) {
-				// Проверяем, что номер не внутренний (меньше 11 цифр)
-				if (isInternalPhoneNumber(result.phoneNumber)) {
-					await job.log(
-						`[CALLBACK] Пропуск: номер ${result.phoneNumber} внутренний, пропускаем Bitrix`,
-					);
-				} else if (!result.user) {
-					await job.log(
-						`[CALLBACK] Пропуск: у звонка нет пользователя, пропускаем Bitrix`,
-					);
-				} else {
-					// Проверяем роль менеджер
-					const hasManagerRole = await this.checkUserHasManagerRole(result.user.id);
-					if (!hasManagerRole) {
-						await job.log(
-							`[CALLBACK] Пропуск: пользователь ${result.user.id} не имеет роль менеджер`,
-						);
-					} else {
-						await job.log(
-							`[CALLBACK] ✓ Обнаружен звонок на ext 755, отправка в Bitrix: ${result.phoneNumber}`,
-						);
-						await this.bitrixQueue.add(
-							BITRIX_JOBS.CREATE_DEAL_FROM_CALLBACK_REQUEST,
-							{
-								phone: result.phoneNumber,
-								callId: result.id,
-								ext: result.ext,
-								incoming: result.incoming,
-								duration: result.duration,
-								dateCreate: result.dateCreate?.toISOString(),
-								payload: payload,
-							},
-							{
-								removeOnComplete: { count: 100 },
-								removeOnFail: { count: 50 },
-								attempts: 3,
-								backoff: { type: 'exponential', delay: 5000 },
-							},
-						);
-						await job.log(`[CALLBACK] ✓ Задача отправлена в очередь Bitrix`);
-					}
-				}
+			// Пропускаем внутренние номера - не отправляем ни в Bitrix, ни как сделки
+			if (result.phoneNumber && isInternalPhoneNumber(result.phoneNumber)) {
+				await job.log(
+					`[ASTERISK] ПРОПУСК: номер ${result.phoneNumber} внутренний, пропускаем Bitrix`,
+				);
+			} else {
+				// Сначала проверяем условия и создаем сделку (если нужно)
+				const dealId = await this.checkAndCreateDealForUnknownPhone(result, job);
+
+				// Затем создаем звонок в Bitrix и привязываем к сделке (если есть)
+				await this.bitrixCallHandler.sendCallToBitrix(result.id, job, dealId);
 			}
 
-			// Проверяем условия для создания сделки
-			await this.checkAndCreateDealForUnknownPhone(result, job);
-
+			// ОТКЛЮЧЕНО: Winterra транскрибация
 			// Перезагружаем call из БД, чтобы получить обновленный winterraTaskId
-			const call = await this.em.getRepository(CallEntity).findOne({ id: result.id });
-			await this.scheduleTranscriptFetch(call, job);
+			// const call = await this.em.getRepository(CallEntity).findOne({ id: result.id });
+			// await this.scheduleTranscriptFetch(call, job);
 			await job.log(`[ЗАВЕРШЕНО] ✓ Обработка звонка Asterisk завершена`);
 			return result;
 		}
@@ -166,10 +144,14 @@ export class CallProcessor extends WorkerHost {
 
 	/**
 	 * Проверяет условия и создает сделку для неизвестного номера
+	 * Возвращает dealId если сделка создана, иначе null
 	 */
-	private async checkAndCreateDealForUnknownPhone(result: CallEntity, job: Job): Promise<void> {
+	private async checkAndCreateDealForUnknownPhone(
+		result: CallEntity,
+		job: Job,
+	): Promise<string | null> {
 		if (!result || !result.phoneNumber) {
-			return;
+			return null;
 		}
 
 		await job.log(
@@ -179,7 +161,7 @@ export class CallProcessor extends WorkerHost {
 		// Проверка 0: У пользователя звонка должна быть роль "менеджер"
 		if (!result.user) {
 			await job.log(`[DEAL_CHECK] Пропуск: у звонка ${result.id} нет пользователя`);
-			return;
+			return null;
 		}
 
 		const hasManagerRole = await this.checkUserHasManagerRole(result.user.id);
@@ -187,7 +169,7 @@ export class CallProcessor extends WorkerHost {
 			await job.log(
 				`[DEAL_CHECK] Пропуск: пользователь ${result.user.id} не имеет роль менеджер`,
 			);
-			return;
+			return null;
 		}
 
 		// Проверка 1: Номер НЕ является внутренним (меньше 11 цифр)
@@ -195,13 +177,13 @@ export class CallProcessor extends WorkerHost {
 			await job.log(
 				`[DEAL_CHECK] Пропуск: номер ${result.phoneNumber} внутренний (меньше 11 цифр)`,
 			);
-			return;
+			return null;
 		}
 
 		// Проверка 2: Номер НЕ является одним из наших
 		if (isExcludedPhoneNumber(result.phoneNumber)) {
 			await job.log(`[DEAL_CHECK] Пропуск: номер ${result.phoneNumber} в списке исключений`);
-			return;
+			return null;
 		}
 
 		// Проверка 3: Номер НЕ связан с ContactPerson
@@ -213,7 +195,7 @@ export class CallProcessor extends WorkerHost {
 			await job.log(
 				`[DEAL_CHECK] Пропуск: номер ${result.phoneNumber} связан с ContactPerson`,
 			);
-			return;
+			return null;
 		}
 
 		// Проверка 4: Номер НЕ связан с Account
@@ -223,7 +205,7 @@ export class CallProcessor extends WorkerHost {
 
 		if (account) {
 			await job.log(`[DEAL_CHECK] Пропуск: номер ${result.phoneNumber} связан с Account`);
-			return;
+			return null;
 		}
 
 		// Проверка 5: Номер НЕ связан с User.phoneWork
@@ -235,27 +217,14 @@ export class CallProcessor extends WorkerHost {
 			await job.log(
 				`[DEAL_CHECK] Пропуск: номер ${result.phoneNumber} связан с User.phoneWork`,
 			);
-			return;
+			return null;
 		}
 
-		// Все условия совпали - отправляем в Bitrix
-		await job.log(
-			`[DEAL_CHECK] ✓ Все условия выполнены, отправка в Bitrix для создания сделки (задержка 10 минут)`,
-		);
+		// Все условия совпали - создаем сделку сразу (без очереди)
+		await job.log(`[DEAL_CHECK] ✓ Все условия выполнены, создаем сделку напрямую`);
 
-		await this.bitrixQueue.add(
-			BITRIX_JOBS.CREATE_DEAL_UNKNOWN_PHONE,
-			{ callId: result.id },
-			{
-				removeOnComplete: { count: 100 },
-				removeOnFail: { count: 50 },
-				attempts: 3,
-				backoff: { type: 'exponential', delay: 5000 },
-				delay: 10 * 60 * 1000, // 10 минут задержки
-			},
-		);
-
-		await job.log(`[DEAL_CHECK] ✓ Задача отправлена в очередь Bitrix`);
+		const dealId = await this.bitrixCallHandler.createDealIfNeeded(result.id, job);
+		return dealId;
 	}
 
 	/**

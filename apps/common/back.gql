@@ -739,6 +739,27 @@ type ContractorTypeOutput {
   id: Int!
 }
 
+input CreateOfferRequestInput {
+  accountId: Int!
+  title: String
+}
+
+input CreateOfferRequestItemInput {
+  hitId: BigInt!
+  offerRequestId: Int!
+  order: Int
+  productId: BigInt!
+  quantity: Int!
+}
+
+type CurrencyOutput {
+  code: String!
+  currencyCode: Float!
+  dt: DateTime!
+  name: String
+  rate: Float!
+}
+
 type CustomerModel {
   clientAccount: ClientAccountModel
   email: String
@@ -1159,9 +1180,14 @@ type Mutation {
   createAddress(input: AddressCreateInput!): AddressOutput!
   createBasket(title: String!, visible: Boolean!): BasketModel!
   createContractor(input: ContractorCreateInput!): ContractorOutput!
+  createMeeting(input: MeetingCreateInput!): MeetingOutput!
+  createOfferRequest(input: CreateOfferRequestInput!): OfferRequestOutput!
+  createOrder(basketId: Int!, comment: String, offerRequestId: Int): Order!
   createPricelist(input: PricelistCreateInput!): PriceListOutput!
   createPricelistIn1C(id: Int!): PriceListOutput!
   createUser(input: UserCreateInput!): UserOutput!
+  deleteMeeting(id: Float!): Boolean!
+  deleteOfferRequest(id: Int!): Boolean!
   deleteTableState(id: Int!): Boolean!
   deleteUser(id: Int!): Boolean!
   invalidateSessions(sessionIds: [Int!]!): Boolean!
@@ -1170,8 +1196,12 @@ type Mutation {
   patchClient(input: ClientPatchInput!): ClientOutput!
   removeOfferRequestItem(id: Int!): Boolean!
   saveTableState(input: UserTableFilterCreateInput!): UserTableFilterOutput!
-  updateAccount(input: AccountUpdateInput!): AccountOutput!
+  sendOfferRequestMessage(input: SendOfferRequestMessageInput!): String!
   updateAddress(input: AddressUpdateInput!): AddressOutput!
+  updateDiscountBrands(input: DiscountBrandUpdateInput!): [DiscountBrandOutput!]!
+  updateMeeting(input: MeetingUpdateInput!): MeetingOutput!
+  updateOfferRequest(id: Int!, input: UpdateOfferRequestInput!): OfferRequestOutput!
+  updateOfferRequestItem(id: Int!, input: UpdateOfferRequestItemInput!): OfferRequestItemOutput!
   updatePricelist(input: PriceListUpdateInput!): PriceListOutput!
   updateUser(input: UserUpdateInput!): UserOutput!
 }

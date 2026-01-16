@@ -19,6 +19,8 @@ export type Scalars = {
   DateTime: { input: any; output: any; }
   /** The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
   JSON: { input: any; output: any; }
+  /** The `Upload` scalar type represents a file upload. */
+  Upload: { input: any; output: any; }
 };
 
 export type AccountDetail = {
@@ -781,6 +783,19 @@ export type ContractorTypeOutput = {
   id: Scalars['Int']['output'];
 };
 
+export type CreateOfferRequestInput = {
+  accountId: Scalars['Int']['input'];
+  title?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type CreateOfferRequestItemInput = {
+  hitId: Scalars['BigInt']['input'];
+  offerRequestId: Scalars['Int']['input'];
+  order?: InputMaybe<Scalars['Int']['input']>;
+  productId: Scalars['BigInt']['input'];
+  quantity: Scalars['Int']['input'];
+};
+
 export type CurrencyOutput = {
   __typename?: 'CurrencyOutput';
   code: Scalars['String']['output'];
@@ -962,6 +977,8 @@ export type ItemModel = {
   __typename?: 'ItemModel';
   avia?: Maybe<Scalars['Boolean']['output']>;
   dateCreate?: Maybe<Scalars['DateTime']['output']>;
+  /** Идентификатор hit (пробоя) для товара в корзине */
+  hitId?: Maybe<Scalars['Float']['output']>;
   id: Scalars['ID']['output'];
   isActual?: Maybe<Scalars['Boolean']['output']>;
   name?: Maybe<Scalars['String']['output']>;
@@ -1184,6 +1201,7 @@ export type MultiplicitySaleTemplateOutput = {
 export type Mutation = {
   __typename?: 'Mutation';
   addItemToBasket: Scalars['Boolean']['output'];
+  addOfferRequestItem: OfferRequestItemOutput;
   basketAddItem: ItemModel;
   basketRemoveItem: Scalars['Boolean']['output'];
   basketUpdateItem: ItemModel;
@@ -1192,20 +1210,27 @@ export type Mutation = {
   createBasket: BasketModel;
   createContractor: ContractorOutput;
   createMeeting: MeetingOutput;
+  createOfferRequest: OfferRequestOutput;
+  createOrder: Order;
   createPricelist: PriceListOutput;
   createPricelistIn1C: PriceListOutput;
   createUser: UserOutput;
   deleteMeeting: Scalars['Boolean']['output'];
+  deleteOfferRequest: Scalars['Boolean']['output'];
   deleteTableState: Scalars['Boolean']['output'];
   deleteUser: Scalars['Boolean']['output'];
   invalidateSessions: Scalars['Boolean']['output'];
   orderCreate: Order;
   patchAccount: AccountOutput;
   patchClient: ClientOutput;
+  removeOfferRequestItem: Scalars['Boolean']['output'];
   saveTableState: UserTableFilterOutput;
+  sendOfferRequestMessage: Scalars['String']['output'];
   updateAddress: AddressOutput;
   updateDiscountBrands: Array<DiscountBrandOutput>;
   updateMeeting: MeetingOutput;
+  updateOfferRequest: OfferRequestOutput;
+  updateOfferRequestItem: OfferRequestItemOutput;
   updatePricelist: PriceListOutput;
   updateUser: UserOutput;
 };
@@ -1219,6 +1244,11 @@ export type MutationAddItemToBasketArgs = {
   offerId: Scalars['Float']['input'];
   price: Scalars['Float']['input'];
   qty: Scalars['Float']['input'];
+};
+
+
+export type MutationAddOfferRequestItemArgs = {
+  input: CreateOfferRequestItemInput;
 };
 
 
@@ -1273,6 +1303,18 @@ export type MutationCreateMeetingArgs = {
 };
 
 
+export type MutationCreateOfferRequestArgs = {
+  input: CreateOfferRequestInput;
+};
+
+
+export type MutationCreateOrderArgs = {
+  basketId: Scalars['Int']['input'];
+  comment?: InputMaybe<Scalars['String']['input']>;
+  offerRequestId?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
 export type MutationCreatePricelistArgs = {
   input: PricelistCreateInput;
 };
@@ -1290,6 +1332,11 @@ export type MutationCreateUserArgs = {
 
 export type MutationDeleteMeetingArgs = {
   id: Scalars['Float']['input'];
+};
+
+
+export type MutationDeleteOfferRequestArgs = {
+  id: Scalars['Int']['input'];
 };
 
 
@@ -1324,8 +1371,18 @@ export type MutationPatchClientArgs = {
 };
 
 
+export type MutationRemoveOfferRequestItemArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
 export type MutationSaveTableStateArgs = {
   input: UserTableFilterCreateInput;
+};
+
+
+export type MutationSendOfferRequestMessageArgs = {
+  input: SendOfferRequestMessageInput;
 };
 
 
@@ -1341,6 +1398,18 @@ export type MutationUpdateDiscountBrandsArgs = {
 
 export type MutationUpdateMeetingArgs = {
   input: MeetingUpdateInput;
+};
+
+
+export type MutationUpdateOfferRequestArgs = {
+  id: Scalars['Int']['input'];
+  input: UpdateOfferRequestInput;
+};
+
+
+export type MutationUpdateOfferRequestItemArgs = {
+  id: Scalars['Int']['input'];
+  input: UpdateOfferRequestItemInput;
 };
 
 
@@ -1461,6 +1530,86 @@ export type OfferOutput = {
   productId: Scalars['BigInt']['output'];
   rest: Scalars['Int']['output'];
   weight?: Maybe<Scalars['String']['output']>;
+};
+
+export type OfferRequestEventOutput = {
+  __typename?: 'OfferRequestEventOutput';
+  item?: Maybe<OfferRequestItemChangedOutput>;
+  message?: Maybe<OfferRequestMessageOutput>;
+  offerRequestId: Scalars['Int']['output'];
+  status?: Maybe<OfferRequestStatusOutput>;
+  type: Scalars['String']['output'];
+};
+
+export type OfferRequestFilterInput = {
+  accountId?: InputMaybe<Scalars['Int']['input']>;
+  basketId?: InputMaybe<Scalars['Int']['input']>;
+  id?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type OfferRequestItemChangedOutput = {
+  __typename?: 'OfferRequestItemChangedOutput';
+  action: Scalars['String']['output'];
+  dateCreate?: Maybe<Scalars['DateTime']['output']>;
+  hitId?: Maybe<Scalars['BigInt']['output']>;
+  id?: Maybe<Scalars['Int']['output']>;
+  offerRequestId?: Maybe<Scalars['Int']['output']>;
+  order?: Maybe<Scalars['Int']['output']>;
+  productId?: Maybe<Scalars['BigInt']['output']>;
+  quantity?: Maybe<Scalars['Int']['output']>;
+};
+
+export type OfferRequestItemOutput = {
+  __typename?: 'OfferRequestItemOutput';
+  dateCreate: Scalars['DateTime']['output'];
+  hitId: Scalars['BigInt']['output'];
+  id: Scalars['Int']['output'];
+  offerRequestId: Scalars['Int']['output'];
+  order: Scalars['Int']['output'];
+  product?: Maybe<ProductOutput>;
+  productId: Scalars['BigInt']['output'];
+  quantity: Scalars['Int']['output'];
+};
+
+export type OfferRequestMessageOutput = {
+  __typename?: 'OfferRequestMessageOutput';
+  attachmentType: Scalars['String']['output'];
+  attachmentUrl?: Maybe<Scalars['String']['output']>;
+  content: Scalars['String']['output'];
+  dateCreate: Scalars['DateTime']['output'];
+  id: Scalars['Int']['output'];
+  offerRequestId: Scalars['Int']['output'];
+  role: Scalars['String']['output'];
+};
+
+export type OfferRequestOutput = {
+  __typename?: 'OfferRequestOutput';
+  accountId: Scalars['Int']['output'];
+  basket?: Maybe<BasketModel>;
+  basketId: Scalars['Int']['output'];
+  dateCreate: Scalars['DateTime']['output'];
+  dateModified: Scalars['DateTime']['output'];
+  id: Scalars['Int']['output'];
+  items: Array<OfferRequestItemOutput>;
+  messages: Array<OfferRequestMessageOutput>;
+  orderId?: Maybe<Scalars['Int']['output']>;
+  status: Scalars['String']['output'];
+  title?: Maybe<Scalars['String']['output']>;
+  userId: Scalars['Int']['output'];
+};
+
+
+export type OfferRequestOutputMessagesArgs = {
+  limit?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type OfferRequestStatusOutput = {
+  __typename?: 'OfferRequestStatusOutput';
+  action: Scalars['String']['output'];
+  message?: Maybe<Scalars['String']['output']>;
+  offerRequestId: Scalars['Int']['output'];
+  status: Scalars['String']['output'];
 };
 
 export type Order = {
@@ -1860,6 +2009,8 @@ export type Query = {
   meeting?: Maybe<MeetingOutput>;
   meetings: Array<MeetingOutput>;
   offer?: Maybe<OfferOutput>;
+  offerRequest?: Maybe<OfferRequestOutput>;
+  offerRequests: Array<OfferRequestOutput>;
   offers: Array<OfferOutput>;
   offersCalculated: Array<OfferCalculated>;
   orders: Array<OrderOutput>;
@@ -2071,6 +2222,16 @@ export type QueryMeetingsArgs = {
 
 export type QueryOfferArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type QueryOfferRequestArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
+export type QueryOfferRequestsArgs = {
+  filter?: InputMaybe<OfferRequestFilterInput>;
 };
 
 
@@ -2296,6 +2457,13 @@ export type SectionOutput = {
   title?: Maybe<Scalars['String']['output']>;
 };
 
+export type SendOfferRequestMessageInput = {
+  audioFile?: InputMaybe<Scalars['Upload']['input']>;
+  imageFile?: InputMaybe<Scalars['Upload']['input']>;
+  offerRequestId: Scalars['Int']['input'];
+  text?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type SessionOutput = {
   __typename?: 'SessionOutput';
   accountId: Scalars['Int']['output'];
@@ -2335,11 +2503,43 @@ export enum StockType {
   ProductInStock = 'PRODUCT_IN_STOCK'
 }
 
+export type Subscription = {
+  __typename?: 'Subscription';
+  offerRequestEvent: OfferRequestEventOutput;
+  offerRequestItemChanged: OfferRequestItemChangedOutput;
+  offerRequestMessageAdded: OfferRequestMessageOutput;
+};
+
+
+export type SubscriptionOfferRequestEventArgs = {
+  offerRequestId: Scalars['Int']['input'];
+};
+
+
+export type SubscriptionOfferRequestItemChangedArgs = {
+  offerRequestId: Scalars['Int']['input'];
+};
+
+
+export type SubscriptionOfferRequestMessageAddedArgs = {
+  offerRequestId: Scalars['Int']['input'];
+};
+
 export type TypeServiceOutput = {
   __typename?: 'TypeServiceOutput';
   description?: Maybe<Scalars['String']['output']>;
   id: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
+};
+
+export type UpdateOfferRequestInput = {
+  status?: InputMaybe<Scalars['String']['input']>;
+  title?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type UpdateOfferRequestItemInput = {
+  order?: InputMaybe<Scalars['Int']['input']>;
+  quantity?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type UserBaseOutput = {

@@ -97,6 +97,11 @@ export class AuthService {
 			.findOne({ department }, { populate: ['company'] });
 
 		if (clientForDepartment) {
+			// Заполняем company_id из clientForDepartment.company.id
+			if (clientForDepartment.company?.id) {
+				account.companyId = clientForDepartment.company.id;
+			}
+
 			const clientAccountLink = this.em.create(ClientAccountEntity, {
 				client: clientForDepartment,
 				account,

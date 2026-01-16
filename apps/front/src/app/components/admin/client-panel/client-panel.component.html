@@ -13,7 +13,15 @@
 			<div  class="wh-full flex-col px-2 gap-4 py-2">
 				<div class="h-self">
 					<div class="text-xl font-bold">{{ company()?.name }}</div>
-					<div *ngIf="company()?.hasAccountEnabledApi">API</div>
+					<div class="flex gap-2 items-center">
+						<span *ngIf="company()?.hasAccountEnabledApi">API</span>
+						<span *ngIf="loyaltyScope()" class="text-sm">
+							Loyalty: {{ loyaltyScope() | number:'1.0-0' }}
+						</span>
+						<span *ngIf="ozonScope()" class="text-sm">
+							Ozon: {{ ozonScope() | number:'1.0-0' }}
+						</span>
+					</div>
 				</div>
 				
 				<ets-tree-company

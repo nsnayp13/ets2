@@ -69,15 +69,23 @@ export class UserService {
 			throw new Error('User department is required to create account');
 		}
 
-		const client = await this.clientRepo.findOne({
-			company: { id: 39402 },
-			department: { id: departmentId },
-		});
+		const client = await this.clientRepo.findOne(
+			{
+				company: { id: 39402 },
+				department: { id: departmentId },
+			},
+			{ populate: ['company'] },
+		);
 
 		if (!client) {
 			throw new Error(
 				`Client not found for company.id=39402 and department.id=${departmentId}`,
 			);
+		}
+
+		// Заполняем company_id из client.company.id
+		if (client.company?.id) {
+			account.companyId = client.company.id;
 		}
 
 		// Создаем связь между Account и существующим Client

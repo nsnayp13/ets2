@@ -17,9 +17,9 @@ export class CompanyOzonScopeDataLoader {
 					.select(['c.id as company_id', raw('COALESCE(SUM(bpr.value), 0) as total')])
 					.leftJoin('bpr.bonusPerson', 'bp')
 					.leftJoin('bp.contactPerson', 'cp')
-					.leftJoin('cp.clientContact', 'cc')
-					.leftJoin('cc.client', 'cl')
-					.leftJoin('cl.company', 'c')
+					.innerJoin('cp.clientContact', 'cc')
+					.innerJoin('cc.client', 'cl')
+					.innerJoin('cl.company', 'c')
 					.where({
 						'c.id': { $in: [...companyIds] },
 					})

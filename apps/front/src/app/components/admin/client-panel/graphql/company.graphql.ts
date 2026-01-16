@@ -10,6 +10,8 @@ export const GET_COMPANY_BY_ID = gql`
 			dateCreate
 			hasAccountEnabledAccess
 			hasAccountEnabledApi
+			loyaltyScope
+			ozonScope
 			clients {
 				department {
 					title

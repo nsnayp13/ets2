@@ -433,6 +433,17 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		}
 	});
 
+	// Геттеры для баллов (для правильной типизации в шаблоне)
+	readonly loyaltyScope = computed(() => {
+		const comp = this.company();
+		return comp?.loyaltyScope ?? null;
+	});
+
+	readonly ozonScope = computed(() => {
+		const comp = this.company();
+		return comp?.ozonScope ?? null;
+	});
+
 	readonly treeData: Signal<ClientTreeNode[]> = computed(() => {
 		const data = this.store.items();
 

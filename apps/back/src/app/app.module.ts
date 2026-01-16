@@ -206,6 +206,29 @@ import { PubSubModule } from './pubsub/pubsub.module';
 					return authService.authenticateConnection(connectionParams);
 				};
 
+				// Обработчик отключения клиента (после успешного подключения)
+				const onDisconnectHandler = (context: any, code: number, reason: string) => {
+					const accountId = context?.extra?.req?.account?.id;
+					const userId = context?.extra?.req?.user?.id;
+					console.log('[GraphQL WS] Client disconnected', {
+						accountId,
+						userId,
+						code,
+						reason,
+					});
+					// Здесь можно добавить очистку ресурсов, обновление статуса пользователя и т.д.
+				};
+
+				// Обработчик закрытия соединения (всегда вызывается, даже если onConnect не выполнился)
+				const onCloseHandler = (context: any, code: number, reason: string) => {
+					console.log('[GraphQL WS] Socket closed', {
+						code,
+						reason,
+						hasContext: !!context,
+					});
+					// Финальная очистка ресурсов
+				};
+
 				return {
 					autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
 					sortSchema: true,
@@ -245,6 +268,8 @@ import { PubSubModule } from './pubsub/pubsub.module';
 					subscriptions: {
 						'graphql-ws': {
 							onConnect: onConnectHandler,
+							onDisconnect: onDisconnectHandler,
+							onClose: onCloseHandler,
 						},
 						'subscriptions-transport-ws': false,
 					},

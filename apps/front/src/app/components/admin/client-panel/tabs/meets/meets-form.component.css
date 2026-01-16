@@ -9,3 +9,70 @@
 .field .p-calendar.p-invalid {
 	border-color: var(--p-red-500);
 }
+
+/* Фиксируем ширину p-select, чтобы текст не влиял на размер */
+.meets-form ::ng-deep .p-select {
+	width: 100%;
+	min-width: 0;
+}
+
+/* Textarea на всю ширину */
+.meets-form ::ng-deep lib-control {
+	width: 100%;
+	display: block;
+}
+
+.meets-form ::ng-deep lib-control > div {
+	width: 100%;
+	display: block;
+}
+
+.meets-form ::ng-deep textarea {
+	width: 100% !important;
+	max-width: 100% !important;
+	box-sizing: border-box;
+	display: block;
+}
+
+.meets-form ::ng-deep textarea.p-inputtextarea {
+	width: 100% !important;
+	max-width: 100% !important;
+	display: block;
+}
+
+.meets-form ::ng-deep .p-inputtextarea {
+	width: 100% !important;
+	max-width: 100% !important;
+}
+
+/* Стили для кнопки отмены рядом с полями */
+.meets-form ::ng-deep .flex.items-center.gap-2 {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	width: 100%;
+}
+
+.meets-form ::ng-deep .flex.items-center.gap-2 > *:first-child {
+	flex: 1;
+	min-width: 0;
+}
+
+.meets-form ::ng-deep .flex.items-center.gap-2 > button {
+	flex-shrink: 0;
+}
+
+/* Скрываем поле загрузки (drag-and-drop зону) в режиме просмотра для картинок */
+.meets-form ::ng-deep .photo-view-mode .photo-upload-container > div.border-dashed {
+	display: none !important;
+}
+
+/* Альтернативный селектор для drag-and-drop области */
+.meets-form ::ng-deep .photo-view-mode .photo-upload-container > div:has(.border-dashed) {
+	display: none !important;
+}
+
+/* Скрываем input для загрузки файлов в режиме просмотра */
+.meets-form ::ng-deep .photo-view-mode input[type='file'] {
+	display: none !important;
+}

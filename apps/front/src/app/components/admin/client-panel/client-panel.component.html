@@ -107,7 +107,9 @@
 									<!-- Контент для таба "Встречи" (value="1") - только для client -->
 									<ng-container *ngIf="tab.value === '1' && isClientType()">
 										<div class="p-4 flex flex-col gap-2">
-											<ets-meets-form></ets-meets-form>
+											<ets-meets-form
+												[componentProps]="clientFormProps()"
+											></ets-meets-form>
 										</div>
 									</ng-container>
 								</p-scrollpanel>

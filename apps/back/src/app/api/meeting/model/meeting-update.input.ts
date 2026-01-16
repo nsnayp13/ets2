@@ -14,6 +14,7 @@ import { Type } from 'class-transformer';
 export class MeetingUpdateInput implements MeetingUpdateType {
 	@Field(() => ID)
 	@IsInt()
+	@Type(() => Number)
 	id!: MeetingID;
 
 	@Field(() => Int, { nullable: true })

@@ -24,12 +24,12 @@ export class NasFilePreviewService {
 	constructor(private readonly coreConfig: CoreConfig) {}
 
 	// Главный публичный метод: принимает путь к файлу в NAS (абс./относит.),
-	// создаёт CSV с равномерно распределёнными 100 строками в <FOLDER_NAS>/pricelist_uploads/csv и возвращает абсолютный путь к результату
+	// создаёт CSV с равномерно распределёнными 100 строками в <FOLDER_NAS>/uploads/pricelist_uploads/csv и возвращает абсолютный путь к результату
 	async createPreviewCsv(inputPath: string, tag?: string): Promise<string> {
 		const baseDir = this.resolveNasBaseDir();
 		const effectiveInput = this.resolveInputPath(baseDir, inputPath);
 
-		const outputDir = pathJoin(baseDir, 'pricelist_uploads', 'csv');
+		const outputDir = pathJoin(baseDir, 'uploads', 'pricelist_uploads', 'csv');
 		await fs.mkdir(outputDir, { recursive: true });
 
 		const rows = await this.readRowsUnified(effectiveInput, 'all');

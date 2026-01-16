@@ -29,7 +29,7 @@ export class FileService {
 				? baseFolder
 				: pathResolve(process.cwd(), baseFolder);
 
-			const uploadDir = pathJoin(baseDir, 'uploads');
+			const uploadDir = pathJoin(baseDir, 'uploads', 'files');
 			await fs.mkdir(uploadDir, { recursive: true });
 
 			const timestamp = Date.now();

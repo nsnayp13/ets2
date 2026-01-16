@@ -392,12 +392,12 @@ export class FileProcessingService {
 				);
 			}
 
-			// Сохраняем JSON в <FOLDER_NAS>/pricelist_uploads/json/<original>.json
+			// Сохраняем JSON в <FOLDER_NAS>/uploads/pricelist_uploads/json/<original>.json
 			try {
 				const baseDir = pathIsAbsolute(process.env.FOLDER_NAS || '')
 					? process.env.FOLDER_NAS
 					: pathResolve(process.cwd(), process.env.FOLDER_NAS || '');
-				const jsonDir = pathJoin(baseDir, 'pricelist_uploads', 'json');
+				const jsonDir = pathJoin(baseDir, 'uploads', 'pricelist_uploads', 'json');
 				await fs.mkdir(jsonDir, { recursive: true });
 				const baseNoExt = finalName.slice(
 					0,

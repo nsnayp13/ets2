@@ -18,6 +18,22 @@ export const GET_CLIENT = gql`
 			infoFillPercent
 			companyHasRealization
 			info
+			addresses {
+				id
+				addressString
+				addressCustom
+				city
+				region
+				country
+				street
+				cityArea
+				settlement
+				house
+				flat
+				postalCode
+				geoLat
+				geoLon
+			}
 		}
 	}
 `;

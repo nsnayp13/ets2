@@ -34,6 +34,7 @@ import { ContactFormComponent } from './contact-form/contact-form.component';
 import { ContractorFormComponent } from './contractor-form/contractor-form.component';
 import { AddressFormComponent } from './address-form/address-form.component';
 import { ScrollPanel } from 'primeng/scrollpanel';
+import { MeetsFormComponent } from './tabs/meets/meets-form.component';
 import { Apollo } from 'apollo-angular';
 import { GET_CLIENT, GetClientResponse } from './client-form/client-form.graphql';
 import { map } from 'rxjs';
@@ -84,6 +85,7 @@ export interface TreeCompanyPanel extends TreeNode {
 		AddressFormComponent,
 		ScrollPanel,
 		LevelPricesComponent,
+		MeetsFormComponent,
 	],
 	templateUrl: './client-panel.component.html',
 	styleUrl: './client-panel.component.css',
@@ -177,6 +179,20 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 				this.previousTabsConfig = accountTabs;
 			}
 			return accountTabs;
+		}
+
+		// Для client-form всегда два таба: "Информация" и "Встречи"
+		if (this.isClientType() || nodeType === 'client') {
+			const clientTabs: TabConfig[] = [
+				{ value: '0', label: 'Информация' },
+				{ value: '1', label: 'Встречи' },
+			];
+			const nodeChanged = nodeId !== this.previousNodeId;
+			if (nodeChanged) {
+				this.previousNodeId = nodeId;
+				this.previousTabsConfig = clientTabs;
+			}
+			return clientTabs;
 		}
 
 		// Если узел изменился, сбрасываем предыдущую конфигурацию

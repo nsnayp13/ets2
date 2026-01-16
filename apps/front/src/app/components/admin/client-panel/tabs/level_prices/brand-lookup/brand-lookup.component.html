@@ -1,0 +1,24 @@
+<p-select
+	[options]="brandOptions()"
+	[ngModel]="_value"
+	(ngModelChange)="onChangeValue($event)"
+	(blur)="onBlur()"
+	(onFilter)="onFilter($event)"
+	(onShow)="onShow()"
+	optionLabel="label"
+	optionValue="value"
+	placeholder="Выберите бренд"
+	[showClear]="true"
+	[filter]="true"
+	[appendTo]="'body'"
+	filterPlaceholder="Введите минимум 2 символа для поиска..."
+	[disabled]="disabled"
+	size="small"
+	styleClass="w-full"
+>
+	<ng-template pTemplate="empty">
+		<div class="p-2 text-center text-sm text-color-secondary">
+			Введите минимум 2 символа для поиска бренда
+		</div>
+	</ng-template>
+</p-select>

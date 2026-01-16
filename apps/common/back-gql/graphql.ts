@@ -1099,6 +1099,81 @@ export type LoyaltyReportStatDto = {
   statRealIds: StatRealIdsObjectDto;
 };
 
+export type MeetingCreateInput = {
+  addressId: Scalars['String']['input'];
+  aggregate?: InputMaybe<Scalars['Int']['input']>;
+  aggregateId?: InputMaybe<Scalars['Int']['input']>;
+  clientId: Scalars['Int']['input'];
+  date: Scalars['String']['input'];
+  dateCreate: Scalars['DateTime']['input'];
+  description?: InputMaybe<Scalars['String']['input']>;
+  fileIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  potential?: InputMaybe<Scalars['Int']['input']>;
+  text1?: InputMaybe<Scalars['String']['input']>;
+  text2?: InputMaybe<Scalars['String']['input']>;
+  text3?: InputMaybe<Scalars['String']['input']>;
+  userId: Scalars['Int']['input'];
+  wirksam?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type MeetingFilterInput = {
+  /** Filter by Address IDs */
+  addressIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Filter by Client IDs */
+  clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by date */
+  date?: InputMaybe<Scalars['String']['input']>;
+  /** Filter by File IDs */
+  fileIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Meeting IDs */
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by dateCreate period [from, to] */
+  period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Filter by User IDs */
+  userIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+export type MeetingOutput = {
+  __typename?: 'MeetingOutput';
+  address?: Maybe<AddressOutput>;
+  addressId: Scalars['String']['output'];
+  aggregate?: Maybe<Scalars['Int']['output']>;
+  aggregateId?: Maybe<Scalars['Int']['output']>;
+  client?: Maybe<ClientOutput>;
+  clientId: Scalars['Int']['output'];
+  date: Scalars['String']['output'];
+  dateCreate: Scalars['DateTime']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  fileIds?: Maybe<Array<Scalars['Int']['output']>>;
+  files?: Maybe<Array<FileOutput>>;
+  id: Scalars['ID']['output'];
+  potential?: Maybe<Scalars['Int']['output']>;
+  text1?: Maybe<Scalars['String']['output']>;
+  text2?: Maybe<Scalars['String']['output']>;
+  text3?: Maybe<Scalars['String']['output']>;
+  user?: Maybe<UserOutput>;
+  userId: Scalars['Int']['output'];
+  wirksam?: Maybe<Scalars['Int']['output']>;
+};
+
+export type MeetingUpdateInput = {
+  addressId?: InputMaybe<Scalars['String']['input']>;
+  aggregate?: InputMaybe<Scalars['Int']['input']>;
+  aggregateId?: InputMaybe<Scalars['Int']['input']>;
+  clientId?: InputMaybe<Scalars['Int']['input']>;
+  date?: InputMaybe<Scalars['String']['input']>;
+  dateCreate?: InputMaybe<Scalars['DateTime']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  fileIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  id: Scalars['ID']['input'];
+  potential?: InputMaybe<Scalars['Int']['input']>;
+  text1?: InputMaybe<Scalars['String']['input']>;
+  text2?: InputMaybe<Scalars['String']['input']>;
+  text3?: InputMaybe<Scalars['String']['input']>;
+  userId?: InputMaybe<Scalars['Int']['input']>;
+  wirksam?: InputMaybe<Scalars['Int']['input']>;
+};
+
 export type MultiplicitySaleTemplateOutput = {
   __typename?: 'MultiplicitySaleTemplateOutput';
   description?: Maybe<Scalars['String']['output']>;
@@ -1116,9 +1191,11 @@ export type Mutation = {
   createAddress: AddressOutput;
   createBasket: BasketModel;
   createContractor: ContractorOutput;
+  createMeeting: MeetingOutput;
   createPricelist: PriceListOutput;
   createPricelistIn1C: PriceListOutput;
   createUser: UserOutput;
+  deleteMeeting: Scalars['Boolean']['output'];
   deleteTableState: Scalars['Boolean']['output'];
   deleteUser: Scalars['Boolean']['output'];
   invalidateSessions: Scalars['Boolean']['output'];
@@ -1128,6 +1205,7 @@ export type Mutation = {
   saveTableState: UserTableFilterOutput;
   updateAddress: AddressOutput;
   updateDiscountBrands: Array<DiscountBrandOutput>;
+  updateMeeting: MeetingOutput;
   updatePricelist: PriceListOutput;
   updateUser: UserOutput;
 };
@@ -1190,6 +1268,11 @@ export type MutationCreateContractorArgs = {
 };
 
 
+export type MutationCreateMeetingArgs = {
+  input: MeetingCreateInput;
+};
+
+
 export type MutationCreatePricelistArgs = {
   input: PricelistCreateInput;
 };
@@ -1202,6 +1285,11 @@ export type MutationCreatePricelistIn1CArgs = {
 
 export type MutationCreateUserArgs = {
   input: UserCreateInput;
+};
+
+
+export type MutationDeleteMeetingArgs = {
+  id: Scalars['Float']['input'];
 };
 
 
@@ -1248,6 +1336,11 @@ export type MutationUpdateAddressArgs = {
 
 export type MutationUpdateDiscountBrandsArgs = {
   input: DiscountBrandUpdateInput;
+};
+
+
+export type MutationUpdateMeetingArgs = {
+  input: MeetingUpdateInput;
 };
 
 
@@ -1764,6 +1857,8 @@ export type Query = {
   loyaltyProductsAccountCtx: Array<LoyaltyProductOutput>;
   loyaltyReportOrderStat: Array<LoyaltyOrderStatDto>;
   loyaltyReportStat: Array<LoyaltyReportStatDto>;
+  meeting?: Maybe<MeetingOutput>;
+  meetings: Array<MeetingOutput>;
   offer?: Maybe<OfferOutput>;
   offers: Array<OfferOutput>;
   offersCalculated: Array<OfferCalculated>;
@@ -1961,6 +2056,16 @@ export type QueryKitsArgs = {
 
 export type QueryLoyaltyReportOrderStatArgs = {
   period?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+
+export type QueryMeetingArgs = {
+  id: Scalars['Float']['input'];
+};
+
+
+export type QueryMeetingsArgs = {
+  filter?: InputMaybe<MeetingFilterInput>;
 };
 
 

@@ -1,3 +1,5 @@
+<span>{{ selectedNodeData()?.levelType }}</span>
+
 <p-splitter
 	[style]="{ height: '100%', border: 0, width: '100%' }"
 	class="mb-8"
@@ -99,6 +101,15 @@
 											<ets-level-prices
 												[componentProps]="accountFormProps()"
 											></ets-level-prices>
+										</div>
+									</ng-container>
+
+									<!-- Контент для таба "Встречи" (value="1") - только для client -->
+									<ng-container *ngIf="tab.value === '1' && isClientType()">
+										<div class="p-4 flex flex-col gap-2">
+											<ets-meets-form
+												[componentProps]="clientFormProps()"
+											></ets-meets-form>
 										</div>
 									</ng-container>
 								</p-scrollpanel>

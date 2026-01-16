@@ -6,49 +6,115 @@
 </div>
 
 <div class="level-prices-container" [hidden]="!allBrandsLoaded()">
-	<div class="general-discount">
-		<span class="label">Основная наценка:</span>
-		<p-select
-			[options]="discountOptions()"
-			[ngModel]="selectedDiscountId()"
-			(ngModelChange)="onDiscountChange($event)"
-			(onClear)="onDiscountClear()"
-			(onShow)="onDiscountShow()"
-			placeholder="Выберите наценку"
-			optionLabel="label"
-			optionValue="value"
-			[showClear]="true"
-			size="small"
-			styleClass="w-full"
-			[invalid]="isSelectedDiscountInvalid()"
-		></p-select>
-	</div>
+	<form [formGroup]="form" (ngSubmit)="onSave()" class="level-prices-form">
+		<!-- Основная наценка -->
+		<lib-control-wrap
+			label="Основная наценка"
+			[errors]="selectedDiscountErrors()"
+			[editMode]="true"
+		>
+			<p-select
+				[options]="discountOptions()"
+				formControlName="discountMain"
+				placeholder="Выберите наценку"
+				optionLabel="label"
+				optionValue="value"
+				[showClear]="true"
+				size="small"
+				styleClass="w-full"
+				[invalid]="isSelectedDiscountInvalid()"
+			></p-select>
+		</lib-control-wrap>
 
-	<div class="items-list" #itemsList>
-		<!-- Строки добавляются динамически через DOM -->
-	</div>
-	<div *ngIf="!hasRows()" class="empty-hint">Нет строк. Добавьте наценку для бренда.</div>
+		<!-- Список строк -->
+		<div formArrayName="discountBrands" class="items-list">
+			<div
+				*ngFor="let itemControl of discountBrandsFormArray.controls; let i = index"
+				[formGroupName]="i"
+				class="item-row"
+			>
+				<lib-control-wrap
+					label="Бренд"
+					[errors]="getRowFieldErrors(i, 'brandId')"
+					[editMode]="true"
+					class="item-field"
+				>
+					<ets-brand-lookup formControlName="brandId"></ets-brand-lookup>
+				</lib-control-wrap>
 
-	<div class="header">
-		<span>Добавление наценки на бренд</span>
+				<lib-control-wrap
+					label="Наценка 1"
+					[errors]="getRowFieldErrors(i, 'discountType')"
+					[editMode]="true"
+					class="item-field"
+				>
+					<p-select
+						[options]="discountOptions()"
+						formControlName="discountType"
+						placeholder="Выберите наценку *"
+						optionLabel="label"
+						optionValue="value"
+						[showClear]="true"
+						size="small"
+						styleClass="w-full"
+						[invalid]="
+							isRowInvalid(i) && $any(itemControl).get('discountType')?.invalid
+						"
+					></p-select>
+				</lib-control-wrap>
 
+				<lib-control-wrap
+					label="Наценка 2"
+					[errors]="getRowFieldErrors(i, 'discountNewId')"
+					[editMode]="true"
+					class="item-field"
+				>
+					<p-select
+						[options]="discountOptions()"
+						formControlName="discountNewId"
+						placeholder="Выберите наценку"
+						optionLabel="label"
+						optionValue="value"
+						[showClear]="true"
+						size="small"
+						styleClass="w-full"
+					></p-select>
+				</lib-control-wrap>
+
+				<lib-control-wrap label="Редактировать" class="item-field">
+					<div class="item-actions">
+						<button
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm p-button-danger"
+							title="Удалить"
+							(click)="removeBrandRow(i)"
+						></button>
+					</div>
+				</lib-control-wrap>
+			</div>
+		</div>
+
+		<div *ngIf="!hasRows()" class="empty-hint">Нет строк. Добавьте наценку для бренда.</div>
 		<button
 			pButton
 			type="button"
 			icon="pi pi-plus"
-			class="p-button-text p-button-sm pl-2"
-			(click)="onAddItem()"
-		></button>
-	</div>
+			class="p-button-text p-button-sm"
+			(click)="addBrandRow()"
+		>
+			Добавить
+		</button>
 
-	<div class="footer">
-		<button
-			pButton
-			type="button"
-			label="Сохранить"
-			class="p-button-primary"
-			(click)="onSave()"
-			[disabled]="!hasRows()"
-		></button>
-	</div>
+		<div class="footer">
+			<button
+				pButton
+				type="submit"
+				label="Сохранить"
+				class="p-button-primary"
+				[disabled]="!hasRows() || form.invalid"
+			></button>
+		</div>
+	</form>
 </div>

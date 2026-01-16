@@ -43,22 +43,58 @@
 .controlWrapBody {
 	transition: all 0.2s;
 	border-left: 2px solid transparent;
+	overflow: visible;
+	position: relative;
 }
 
 .controlWrapBody.error {
 	border-left: 2px solid red;
 }
 
+/* Убираем overflow: hidden с родительских контейнеров для выпадающих панелей */
+.controlWrap {
+	overflow: visible;
+}
+
+:host {
+	overflow: visible;
+}
+
+/* Стили для выпадающих панелей PrimeNG - чтобы они не наследовали opacity от анимации */
+.controlWrapBody ::ng-deep .p-datepicker-panel,
+.controlWrapBody ::ng-deep .p-select-panel,
+.controlWrapBody ::ng-deep .p-autocomplete-panel,
+.controlWrapBody ::ng-deep .p-multiselect-panel,
+.controlWrapBody ::ng-deep .p-dropdown-panel,
+.controlWrapBody ::ng-deep .p-overlaypanel {
+	opacity: 1 !important;
+	z-index: 1100 !important;
+	background-color: var(--surface-overlay, #ffffff) !important;
+	position: absolute !important;
+}
+
 .slideInDown {
-	width: 100%;
+	/* width: 100%;
 	float: left;
 	-webkit-animation-name: slideInDown;
 	animation-name: slideInDown;
 	-webkit-animation-duration: 0.3s;
 	animation-duration: 0.3s;
 	-webkit-animation-fill-mode: both;
-	animation-fill-mode: both;
+	animation-fill-mode: both; */
 }
+
+/* Исключаем выпадающие панели из анимации opacity */
+.slideInDown ::ng-deep .p-datepicker-panel,
+.slideInDown ::ng-deep .p-select-panel,
+.slideInDown ::ng-deep .p-autocomplete-panel,
+.slideInDown ::ng-deep .p-multiselect-panel,
+.slideInDown ::ng-deep .p-dropdown-panel,
+.slideInDown ::ng-deep .p-overlaypanel {
+	opacity: 1 !important;
+	animation: none !important;
+}
+
 @-webkit-keyframes slideInDown {
 	0% {
 		opacity: 0;

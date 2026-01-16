@@ -28,4 +28,10 @@ export class ItemModel {
 
 	@Field(() => Boolean, { nullable: true })
 	avia?: boolean;
+
+	@Field(() => Number, {
+		nullable: true,
+		description: 'Идентификатор hit (пробоя) для товара в корзине',
+	})
+	hitId?: number;
 }

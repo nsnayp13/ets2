@@ -101,6 +101,11 @@ export class CoreConfig {
 	@IsNotEmpty({ message: 'Set Env variable CHATGPT_TOKEN, example: string' })
 	chatgptToken: string = this.configService.get<string>('CHATGPT_TOKEN') ?? '';
 
+	// AWS Textract configuration (optional - only needed for image processing)
+	awsAccessKeyId: string = this.configService.get<string>('AWS_ACCESS_KEY_ID') ?? '';
+	awsSecretAccessKey: string = this.configService.get<string>('AWS_SECRET_ACCESS_KEY') ?? '';
+	awsRegion: string = this.configService.get<string>('AWS_REGION') ?? 'us-east-1';
+
 	// @IsNotEmpty()
 	// ONEC_ODATA_URL: string = this.configService.get<string>('ONEC_ODATA_URL') ?? '';
 

@@ -53,6 +53,7 @@ export class BasketService {
 			avia: item.avia,
 			isActual: true,
 			dateCreate: item.dateCreate,
+			hitId: item.hit?.id,
 		};
 	}
 
@@ -125,7 +126,7 @@ export class BasketService {
 				account,
 			},
 			{
-				populate: ['items', 'items.offer'],
+				populate: ['items', 'items.offer', 'items.hit'],
 			},
 		);
 

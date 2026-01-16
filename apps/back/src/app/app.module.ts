@@ -1,6 +1,7 @@
 import { configModule, BULL_QUEUES, EnvConfigModule, CoreConfig } from '@ets/config';
 import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { BullModule } from '@nestjs/bullmq';
 import { MikroOrmMiddleware, MikroOrmModule } from '@mikro-orm/nestjs';
@@ -152,6 +153,15 @@ import {
 	OrderByCompanyDataLoader,
 	OrderByClientDataLoader,
 } from './api/order';
+import {
+	OfferRequestResolver,
+	OfferRequestItemResolver,
+} from './api/offer-request/offer-request.resolver';
+import { OfferRequestController } from './api/offer-request/offer-request.controller';
+import { OfferRequestOutputMapper } from './api/offer-request/mappers/offer-request-output.mapper';
+import { OfferRequestItemOutputMapper } from './api/offer-request/mappers/offer-request-item-output.mapper';
+import { OfferRequestMessageOutputMapper } from './api/offer-request/mappers/offer-request-message-output.mapper';
+import { PubSubModule } from './pubsub/pubsub.module';
 
 @Module({
 	imports: [
@@ -180,26 +190,80 @@ import {
 			inject: [DatabaseConfig],
 			useFactory: (dbConfig: DatabaseConfig) => dbConfig.mikroOrmOptions(),
 		}),
+		PubSubModule,
 		ServiceModule,
 		PrometheusModule,
 		GraphQLModule.forRootAsync<ApolloDriverConfig>({
 			driver: ApolloDriver,
-			imports: [EnvConfigModule],
-			inject: [CoreConfig],
-			useFactory: (_coreConfig: CoreConfig) => ({
-				autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
-				sortSchema: true,
-				path: '/api/graphql',
-				resolvers: { JSON: GraphQLJSON },
-				context: ({ req, res }) => {
+			imports: [EnvConfigModule, ServiceModule],
+			inject: [CoreConfig, ModuleRef],
+			useFactory: (_coreConfig: CoreConfig, _moduleRef: ModuleRef) => {
+				// Создаем функцию onConnect БЕЗ авторизации - просто разрешаем подключение
+				const onConnectHandler = async (context: any) => {
+					// Без авторизации - просто разрешаем подключение
+					const { connectionParams } = context;
+
+					console.log('[GraphQL WS] onConnect called (no auth)', {
+						hasConnectionParams: !!connectionParams,
+					});
+
+					// Всегда разрешаем подключение без проверки авторизации
 					return {
-						req,
-						res,
+						req: {
+							headers: connectionParams?.Authorization
+								? {
+										authorization: connectionParams.Authorization,
+										'account-id': connectionParams['Account-Id'] || '',
+									}
+								: {},
+						},
 					};
-				},
-				playground: true, //coreConfig.env === Environments.DEVELOPMENT,
-				introspection: true, //coreConfig.env === Environments.DEVELOPMENT,
-			}),
+				};
+
+				return {
+					autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
+					sortSchema: true,
+					path: '/api/graphql',
+					resolvers: {
+						JSON: GraphQLJSON,
+					},
+					context: ({ req, res, connection, extra }) => {
+						// Для WebSocket subscriptions
+						if (connection) {
+							// Для graphql-ws контекст может быть в connection.context или extra
+							const subscriptionContext = connection.context || extra;
+
+							console.log('[GraphQL Context] Subscription context:', {
+								hasConnectionContext: !!connection.context,
+								hasExtra: !!extra,
+								hasReq: !!subscriptionContext?.req,
+								hasAccount: !!subscriptionContext?.req?.account,
+								hasUser: !!subscriptionContext?.req?.user,
+								extraKeys: extra ? Object.keys(extra) : [],
+								connectionContextKeys: connection.context
+									? Object.keys(connection.context)
+									: [],
+							});
+
+							// Возвращаем контекст подписки (connection.context или extra)
+							return subscriptionContext || { req: {} };
+						}
+						// Для обычных HTTP запросов
+						return {
+							req,
+							res,
+						};
+					},
+					playground: true, //coreConfig.env === Environments.DEVELOPMENT,
+					introspection: true, //coreConfig.env === Environments.DEVELOPMENT,
+					subscriptions: {
+						'graphql-ws': {
+							onConnect: onConnectHandler,
+						},
+						'subscriptions-transport-ws': false,
+					},
+				};
+			},
 		}),
 		JwtModule.registerAsync({
 			imports: [EnvConfigModule, JwtConfigModule],
@@ -268,6 +332,7 @@ import {
 		TelegramController,
 		PricelistFileController,
 		FileController,
+		OfferRequestController,
 	],
 	providers: [
 		AuthService,
@@ -356,6 +421,11 @@ import {
 		OfferResolver,
 		OfferOutputMapper,
 		BrandOutputMapper,
+		OfferRequestResolver,
+		OfferRequestItemResolver,
+		OfferRequestOutputMapper,
+		OfferRequestItemOutputMapper,
+		OfferRequestMessageOutputMapper,
 		ProductOutputMapper,
 		ProductImageOutputMapper,
 		ProductParamOutputMapper,

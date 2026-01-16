@@ -16,6 +16,21 @@ import { OfferService } from '../offer/offer.service';
 import { ProductStockService } from './stock/product-stock.service';
 import { ProductTypeEntity } from '../testEntity/product-type.entity';
 import { ProductParamEntity } from './product-param.entity';
+import { ProductQb } from './product.qb';
+import { HitEntity } from '../hit/hit.entity';
+import { StockType } from './stock/stock-type.enum';
+
+export interface ProductSearchResult {
+	id: number;
+	oem: string;
+	brand: string;
+	name: string;
+	stockType?: StockType;
+	hitId: number;
+	hitKey?: string;
+	total: number;
+	department?: number;
+}
 
 @Injectable()
 export class ProductService {
@@ -25,6 +40,7 @@ export class ProductService {
 		@InjectRepository(ProductTypeEntity)
 		private productTypeRepo: EntityRepository<ProductTypeEntity>,
 		private offerQb: OfferQb,
+		private productQb: ProductQb,
 		private basketService: BasketService,
 		private hitService: HitService,
 		private kitService: KitService,
@@ -252,6 +268,87 @@ export class ProductService {
 		// 		console.error('Error creating HitOffer:', error);
 		// 	}
 		// }, 0);
+
+		return result;
+	}
+
+	/**
+	 * Поиск товаров по артикулу с учетом stockTypes и других параметров
+	 *
+	 * @param departmentId - ID департамента для расчета stockTypes
+	 * @param query - Артикул для поиска
+	 * @param accountId - ID аккаунта для создания hit
+	 * @param brand - Код бренда (опционально)
+	 * @param type - Тип hit (опционально)
+	 * @returns Promise<ProductSearchResult[]> - Массив найденных товаров
+	 */
+	async searchProducts(
+		departmentId: number,
+		query: string,
+		accountId: number,
+		brand?: string,
+		type?: number,
+	): Promise<ProductSearchResult[]> {
+		// Получаем account для создания hit (без populate связей)
+		const account = await this.em.findOne(AccountEntity, accountId);
+		if (!account) {
+			throw new NotFoundException(`Account with id ${accountId} not found`);
+		}
+
+		// Используем ProductQb для правильного поиска
+		const qb = this.productQb
+			.create()
+			.withStockTypes(departmentId)
+			.withBrand()
+			.filterOem(query)
+			.filterActiveBrand();
+
+		if (brand) {
+			qb.filterBrand(brand);
+		}
+
+		const products = await qb.qb.getResult();
+
+		// Создаем Hit для поиска (один hit для всех продуктов в запросе)
+		const hit = this.em.create(HitEntity, {
+			account,
+			text: query,
+			dateCreate: new Date(),
+			type: type ?? 0,
+			product: null,
+			user: null,
+			inStock: false,
+			qtyBestOffer: null,
+			priceBestOffer: null,
+		});
+		await this.em.persistAndFlush(hit);
+
+		// Формируем результат с подсчетом количества offers для каждого продукта
+		const result: ProductSearchResult[] = [];
+
+		for await (const product of products.slice(0, 20)) {
+			// Подсчитываем количество offers для продукта
+			const total = await this.offerQb
+				.create()
+				.filter({
+					productIds: [product.id],
+					inSale: true,
+				})
+				.qb.select('id')
+				.count();
+
+			result.push({
+				id: product.id,
+				oem: product.oem || '',
+				brand: product.brand?.code || '',
+				name: product.name || '',
+				stockType: product.stockType as StockType | undefined,
+				hitId: hit.id,
+				hitKey: 'Qwe123',
+				total: total,
+				department: departmentId,
+			});
+		}
 
 		return result;
 	}

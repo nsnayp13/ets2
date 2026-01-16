@@ -43,4 +43,13 @@ export const adminRoutes: Route[] = [
 		loadComponent: () =>
 			import('./dashboard/dashboard.component').then(m => m.DashboardComponent),
 	},
+	{
+		path: 'procenki',
+		loadComponent: () =>
+			import('./procenki-list/procenki-list.component').then(m => m.ProcenkiListComponent),
+	},
+	{
+		path: 'procenki/:id',
+		loadComponent: () => import('./procenki/procenki.component').then(m => m.ProcenkiComponent),
+	},
 ];

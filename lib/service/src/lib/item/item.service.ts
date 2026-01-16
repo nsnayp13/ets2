@@ -25,7 +25,7 @@ export class ItemService {
 				offer: { id: { $in: offerIds } },
 				status: { code: 'B.' },
 			},
-			{ populate: ['offer'] },
+			{ populate: ['offer', 'hit'] },
 		);
 	}
 }

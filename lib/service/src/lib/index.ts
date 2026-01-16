@@ -359,6 +359,15 @@ export * from './entity/email-watcher-state.entity';
 export * from './chatgpt/chatgpt.service';
 export * from './chatgpt/chatgpt.interface';
 
+// AWS Textract module
+export * from './aws-textract/aws-textract.service';
+
+// OfferRequest module
+export * from './offer-request';
+
+// FileStorage module
+export * from './file-storage';
+
 export * from './section/section.repository';
 export * from './department/department.repository';
 export * from './department/department-map/department-map.repository';

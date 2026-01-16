@@ -1,0 +1,16 @@
+.procenki-list-container {
+	max-width: 1400px;
+	margin: 0 auto;
+}
+
+:host ::ng-deep {
+	.p-datatable .p-datatable-tbody > tr {
+		cursor: pointer;
+		transition: background-color 0.2s;
+
+		&:hover {
+			background-color: var(--surface-hover);
+		}
+	}
+}
+

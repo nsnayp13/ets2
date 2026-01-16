@@ -79,6 +79,10 @@ import { CallService } from './call';
 import { WinterraAIService } from './winterra-ai/winterra-ai.service';
 import { DadataService } from './dadata/dadata.service';
 import { MeetingService } from './client/meeting.service';
+import { OfferRequestService } from './offer-request/offer-request.service';
+import { OfferRequestAIService } from './offer-request/offer-request-ai.service';
+import { FileStorageService } from './file-storage/file-storage.service';
+import { AwsTextractService } from './aws-textract/aws-textract.service';
 
 @Module({
 	imports: [
@@ -136,6 +140,10 @@ import { MeetingService } from './client/meeting.service';
 		UserTableFilterService,
 		WinterraAIService,
 		DadataService,
+		OfferRequestService,
+		OfferRequestAIService,
+		FileStorageService,
+		AwsTextractService,
 		MeetingService,
 		// OData Services
 		OdataBuilderServiceKA,
@@ -208,6 +216,10 @@ import { MeetingService } from './client/meeting.service';
 		BitrixService,
 		WinterraAIService,
 		DadataService,
+		OfferRequestService,
+		OfferRequestAIService,
+		FileStorageService,
+		AwsTextractService,
 		MeetingService,
 		// OData Services
 		OdataBuilderServiceKA,

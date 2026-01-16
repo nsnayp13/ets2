@@ -12,6 +12,7 @@ import { AppModule } from './app/app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { writeFileSync } from 'fs';
 import { GraphQLContextInterceptor } from './app/graphql-context.interceptor';
+import * as path from 'path';
 
 process.env.TZ = 'Europe/Moscow';
 
@@ -26,6 +27,11 @@ async function bootstrap() {
 	// Увеличиваем лимиты для body parser
 	app.use(express.json({ limit: '5mb' }));
 	app.use(express.urlencoded({ limit: '5mb', extended: true }));
+
+	// Раздача статических файлов из nas/media
+	const mediaPath = path.join(process.cwd(), 'nas', 'media');
+	app.use('/media', express.static(mediaPath));
+	Logger.log(`📁 Static files from: ${mediaPath} → /media`);
 
 	const allowedOrigins = [
 		'https://etsgroup.ru',

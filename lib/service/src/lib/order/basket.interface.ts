@@ -10,6 +10,7 @@ export interface ItemInterface {
 	avia: boolean;
 	isActual: boolean;
 	dateCreate?: Date;
+	hitId?: number;
 }
 
 export interface BasketInterface {

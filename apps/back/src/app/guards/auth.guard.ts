@@ -38,13 +38,62 @@ export class AuthGuard implements CanActivate {
 	async canActivate(context: ExecutionContext): Promise<boolean> {
 		// Получаем контекст GraphQL
 		const gqlContext = GqlExecutionContext.create(context);
-		const { req } = gqlContext.getContext(); // Извлекаем объект запроса
+		const ctx = gqlContext.getContext();
+
+		// Для подписок context функция создает { req: { headers } } из extra
+		// Для HTTP запросов req приходит напрямую
+		const req = ctx.req || ctx;
+
+		// Логирование для диагностики (только для подписок)
+		const handler = context.getHandler();
+		const handlerName = handler?.name || 'unknown';
+		const isSubscription =
+			handlerName.includes('subscription') ||
+			handlerName.includes('Subscription') ||
+			handlerName.includes('offerRequestMessageAdded');
+
+		if (isSubscription) {
+			console.log('[AuthGuard] Subscription context:', {
+				handlerName,
+				ctxKeys: Object.keys(ctx),
+				hasReq: !!ctx.req,
+				reqKeys: req ? Object.keys(req) : [],
+				reqHeaders: req?.headers ? Object.keys(req.headers) : [],
+				hasAuthorization: !!(req?.headers?.authorization || req?.headers?.Authorization),
+				hasAccount: !!req?.account,
+			});
+
+			// Для подписок account уже установлен в req из onConnect
+			// Если account есть, используем его без повторной проверки токена
+			if (req?.account) {
+				console.log('[AuthGuard] Subscription: Using account from connection context:', {
+					accountId: req.account.id,
+				});
+				// Проверяем роли
+				const requiredRoles = this.reflector.getAllAndOverride<Role[]>(ROLES_KEY, [
+					context.getHandler(),
+					context.getClass(),
+				]);
+				this.checkRoles(req, requiredRoles);
+				return true;
+			}
+		}
 
 		const token = this.extractTokenFromHeader(req);
 		const accountId = this.extractAccountIdFromHeader(req);
-		const customerHeader = req.headers['customer'] ?? req.headers['Customer'];
+		const customerHeader = req?.headers?.['customer'] ?? req?.headers?.['Customer'];
 
 		if (!token) {
+			if (isSubscription) {
+				console.error('[AuthGuard] No token found in subscription request:', {
+					handlerName,
+					hasReq: !!req,
+					hasHeaders: !!req?.headers,
+					headersKeys: req?.headers ? Object.keys(req.headers) : [],
+					authorizationValue: req?.headers?.authorization || req?.headers?.Authorization,
+					hasAccount: !!req?.account,
+				});
+			}
 			throw new UnauthorizedException();
 		}
 
@@ -210,6 +259,11 @@ export class AuthGuard implements CanActivate {
 	private extractAccountIdFromHeader(request: {
 		headers: Record<string, string>;
 	}): string | undefined {
+		// Безопасная проверка на наличие headers
+		if (!request || !request.headers) {
+			return undefined;
+		}
+
 		const authHeader =
 			request.headers['account-id'] ??
 			request.headers['Account-id'] ??
@@ -224,10 +278,26 @@ export class AuthGuard implements CanActivate {
 	private extractTokenFromHeader(request: {
 		headers: Record<string, string>;
 	}): string | undefined {
-		const authHeader = request.headers.authorization;
-		if (!authHeader) return undefined;
+		// Безопасная проверка на наличие headers
+		if (!request || !request.headers) {
+			return undefined;
+		}
+
+		// Проверяем разные варианты регистра заголовка
+		const authHeader =
+			request.headers.authorization ||
+			request.headers.Authorization ||
+			request.headers['authorization'] ||
+			request.headers['Authorization'];
+
+		if (!authHeader || authHeader.trim() === '') {
+			return undefined;
+		}
 
 		const [type, token] = authHeader.split(' ');
+		if (!token || token.trim() === '') {
+			return undefined;
+		}
 		return type === 'Bearer' ? token : undefined;
 	}
 }

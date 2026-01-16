@@ -79,3 +79,24 @@ export const UPDATE_ITEM = gql`
 		}
 	}
 `;
+
+export const CREATE_ORDER = gql`
+	mutation CreateOrder($basketId: Int!, $comment: String, $offerRequestId: Int) {
+		createOrder(basketId: $basketId, comment: $comment, offerRequestId: $offerRequestId) {
+			id
+			dateCreate
+			comment
+			sum
+			items {
+				id
+				name
+				price
+				qty
+				productId
+				offerId
+				oem
+				brand
+			}
+		}
+	}
+`;

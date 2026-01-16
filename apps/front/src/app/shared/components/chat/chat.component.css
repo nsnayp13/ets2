@@ -1,0 +1,29 @@
+:host {
+	display: block;
+	height: 100%;
+	width: 100%;
+}
+
+:host ::ng-deep .chat-scrollpanel {
+	height: 100%;
+	width: 100%;
+	flex: 1 1 auto;
+}
+
+:host ::ng-deep .chat-scrollpanel .p-scrollpanel-wrapper {
+	height: 100%;
+}
+
+:host ::ng-deep .chat-scrollpanel .p-scrollpanel-content {
+	padding: 0;
+}
+
+/* Стили для textarea - белый фон */
+:host ::ng-deep .p-textarea {
+	background: white !important;
+}
+
+:host ::ng-deep .p-inputtextarea {
+	background: white !important;
+}
+

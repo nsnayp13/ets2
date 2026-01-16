@@ -1,5 +1,5 @@
 <div
-	class="offer-row flex flex-col sm:flex-row items-start sm:items-center w-full rounded p-2 hover:bg-gray-50 transition-colors duration-150 bg-gradient-to-r from-white to-green-50"
+	class="offer-row flex flex-col sm:flex-row items-start sm:items-center w-full rounded p-2 hover:bg-gray-50 "
 >
 	<div class="flex items-center w-full sm:w-auto">
 		<ng-container *ngIf="isListMode || isFirst; else emptyLogoBrand">
@@ -8,10 +8,13 @@
 				style="width: 110px; min-width: 110px; max-width: 110px"
 			>
 				<!-- 1. Логотип бренда -->
-				<div
-					class="flex items-center justify-center w-10 h-10 rounded-full border shrink-0"
-				>
-					<img [src]="'mock.svg'" [alt]="offer.brand || 'Бренд'" class="w-6 h-6" />
+				<div>
+					<img
+						[src]="'https://old.etsgroup.ru/img_serv/brands/' + (offer.brand || '') + '.png'"
+						[alt]="offer.brand || 'Бренд'"
+						style="max-width: 64px;" 
+						class="w-6 h-6"
+					/>
 				</div>
 				<!-- 2. Блок бренд / артикул -->
 				<div class="flex flex-col text-xs text-gray-500 w-36 ml-2">
@@ -132,6 +135,8 @@
 			[avia]="deliveryType() === 'avia'"
 			[control]="addBasketControl"
 			[readonly]="false"
+			[basketId]="basketId"
+			[hitId]="hitId"
 			(toggled)="addBasketControl === 'remove' ? onAddBasketToggled($event) : null"
 		></ets-add-basket>
 	</div>

@@ -1,4 +1,4 @@
-<div class="offers-list space-y-2">
+<div class="offers-list">
 	<!-- Loader при загрузке данных -->
 	<div *ngIf="isLoading()" class="flex justify-center items-center py-8">
 		<lib-loading-spinner [size]="'medium'"></lib-loading-spinner>
@@ -44,31 +44,6 @@
 		<ng-container
 			*ngFor="let group of visibleGroups(); trackBy: trackByGroup; let groupIndex = index"
 		>
-			<!-- Заголовок группы -->
-			<div class="group-header bg-gray-100 p-2 mb-2 rounded">
-				<div class="flex justify-between items-center">
-					<h3 class="text-sm font-semibold text-gray-700">
-						Группа товара ID: {{ group.productId }} ({{ group.offers.length }} из
-						{{ getTotalOffersInGroup(group.productId) }} предложений)
-					</h3>
-
-					<!-- Кнопка показать/скрыть для конкретной группы -->
-					<button
-						*ngIf="hasHiddenOffersInGroup(group.productId)"
-						class="text-blue-600 text-xs underline"
-						(click)="toggleGroupExpanded(group.productId)"
-					>
-						{{
-							group.isExpanded
-								? 'скрыть предложения'
-								: 'показать ещё ' +
-									getHiddenOffersCount(group.productId) +
-									' предложений'
-						}}
-					</button>
-				</div>
-			</div>
-
 			<!-- Предложения в группе -->
 			<div class="group-offers space-y-1">
 				<ng-container
@@ -82,16 +57,34 @@
 						[offer]="offer"
 						[isFirst]="offerIndex === 0"
 						[isListMode]="visibleGroups().length === 1"
+						[basketId]="basketId"
+						[hitId]="hitId"
 						class="border-b border-gray-200"
 					></ets-offer-item>
 				</ng-container>
 			</div>
 
+			<!-- Кнопка показать/скрыть для конкретной группы (под товарами) -->
+			<div *ngIf="hasHiddenOffersInGroup(group.productId)" class="full-width flex flex-row justify-end">
+				<button
+					class="text-blue-600 text-xs underline"
+					(click)="toggleGroupExpanded(group.productId)"
+				>
+					{{
+						group.isExpanded
+							? 'скрыть предложения'
+							: 'показать ещё ' +
+								getHiddenOffersCount(group.productId) +
+								' предложений'
+					}}
+				</button>
+			</div>
+
 			<!-- Разделитель между группами (кроме последней) -->
-			<div
+			<!-- <div
 				*ngIf="groupIndex < visibleGroups().length - 1"
 				class="my-4 border-t border-gray-200"
-			></div>
+			></div> -->
 		</ng-container>
 
 		<!-- Отладочная информация -->

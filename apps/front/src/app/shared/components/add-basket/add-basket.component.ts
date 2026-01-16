@@ -45,6 +45,19 @@ export class AddBasketComponent {
 	@Input() set forceIsAdded(v: boolean | null) {
 		this.addedOverride.set(v);
 	}
+	/**
+	 * Опциональный ID корзины для переопределения активной корзины при добавлении товаров.
+	 * Если не указан, используется активная корзина из session/localStorage.
+	 * Передается из OfferItemComponent для специальных случаев (например, компонент проценки).
+	 */
+	@Input() basketId?: number | null;
+
+	/**
+	 * Опциональный hitId для использования при добавлении товаров в корзину.
+	 * Если не указан, используется значение по умолчанию (0).
+	 * Передается из OfferItemComponent для корректной работы с корзиной.
+	 */
+	@Input() hitId?: number | null;
 
 	/** Событие для стратегии 'external': сообщает новое состояние и количество */
 	@Output() toggled = new EventEmitter<{ isAdded: boolean; quantity: number }>();
@@ -86,23 +99,33 @@ export class AddBasketComponent {
 
 		// Важно: вычисляем next только локально — НЕ вызываем глобальные фасадные проверки
 		const next = !(this.addedOverride() ?? hasBasketItem);
+		// Передаем basketId и hitId если они указаны, иначе используются значения по умолчанию
+		const basketIdParam = this.basketId ?? undefined;
+		const hitIdParam = this.hitId ?? undefined;
+
 		if (this.control === 'toggle') {
 			if (next) {
 				this.addedOverride.set(true);
 				this.quantityOverride.set(this.quantity);
-				this.offers.addItemToBasket(this.offer, this.quantity, this.avia);
+				this.offers.addItemToBasket(
+					this.offer,
+					this.quantity,
+					this.avia,
+					basketIdParam,
+					hitIdParam,
+				);
 			} else {
 				this.addedOverride.set(false);
 				this.quantityOverride.set(0);
 				this.quantity = 1;
-				this.offers.removeItemFromBasket(this.offer);
+				this.offers.removeItemFromBasket(this.offer, basketIdParam);
 			}
 		} else if (this.control === 'remove') {
 			if (this.isAdded()) {
 				this.addedOverride.set(false);
 				this.quantityOverride.set(0);
 				this.quantity = 1;
-				this.offers.removeItemFromBasket(this.offer);
+				this.offers.removeItemFromBasket(this.offer, basketIdParam);
 			}
 		}
 	}

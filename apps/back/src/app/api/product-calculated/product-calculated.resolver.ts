@@ -98,58 +98,30 @@ export class ProductCalculatedResolver {
 		@Args('brand', { nullable: true }) brand?: string,
 		@Args('type', { nullable: true }) type?: number,
 	): Promise<ProductSearch[]> {
-		const qb = this.productQb
-			.create()
-			.withStockTypes(account.client.department.id)
-			.withBrand()
-			.filterOem(query)
-			.filterActiveBrand();
-
-		if (brand) {
-			qb.filterBrand(brand);
+		const departmentId = account.client?.department?.id || account.branch?.id;
+		if (!departmentId) {
+			throw new Error('Account department not found');
 		}
 
-		// Загружаем параметры продуктов
-		//qb.qb.leftJoinAndSelect('product.params', 'params');
+		const results = await this.productService.searchProducts(
+			departmentId,
+			query,
+			account.id,
+			brand,
+			type,
+		);
 
-		const products = await qb.qb.getResult();
-
-		const hit = new HitEntity();
-		hit.account = account;
-		hit.text = query;
-		hit.dateCreate = new Date();
-		hit.type = type;
-		await this.em.persistAndFlush(hit);
-
-		const res: ProductSearch[] = [];
-
-		for await (const product of products) {
-			res.push({
-				brand: product.brand.code,
-				hitKey: 'Qwe123',
-				hitId: hit.id,
-				id: product.id,
-				name: product.name,
-				oem: product.oem,
-				stockType: product.stockType,
-				total: await this.offerQb
-					.create()
-					.filter({
-						productIds: [product.id],
-						inSale: true,
-					})
-					.qb.select('id')
-					.count(),
-				// params: product.params?.getItems().map(param => ({
-				// 	id: param.id,
-				// 	name: param.name,
-				// 	value: param.value,
-				// 	typeId: param.typeId,
-				// })),
-			});
-		}
-
-		return res;
+		return results.map(r => ({
+			brand: r.brand,
+			hitKey: r.hitKey,
+			hitId: r.hitId,
+			id: r.id,
+			name: r.name,
+			oem: r.oem,
+			stockType: r.stockType,
+			total: r.total,
+			department: r.department,
+		}));
 	}
 
 	@Query(() => ProductOffer)

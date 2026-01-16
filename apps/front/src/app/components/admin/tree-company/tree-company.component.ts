@@ -12,17 +12,15 @@ import { CommonModule } from '@angular/common';
 import { Tree } from 'primeng/tree';
 import type { TreeNode } from 'primeng/api';
 import { PrimeTemplate } from 'primeng/api';
-import { HeadlineComponent } from '@ui/components/typography/headline/headline.component';
 import { TreeNodeData, TreeNodeType } from '../client-panel/client-panel.component';
 
-interface ClientTreeNode extends TreeNode {
+export interface ClientTreeNode extends TreeNode {
+	data: TreeNodeData;
 	children: TreeNode<TreeNodeData>[];
 }
 
-export interface TreeCompanyPanel extends TreeNode {
-	data: TreeNodeData;
-	children: ClientTreeNode[];
-}
+// Оставляем для обратной совместимости, но теперь это просто алиас
+export type TreeCompanyPanel = ClientTreeNode;
 
 export interface TreeNodeClickEvent {
 	id?: number;
@@ -37,15 +35,14 @@ export interface TreeNodeClickEvent {
 @Component({
 	selector: 'ets-tree-company',
 	standalone: true,
-	imports: [CommonModule, Tree, PrimeTemplate, HeadlineComponent],
+	imports: [CommonModule, Tree, PrimeTemplate],
 	templateUrl: './tree-company.component.html',
 	styleUrl: './tree-company.component.css',
 	host: { class: 'text-xs' },
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TreeAdminComponent {
-	treeData = input<TreeCompanyPanel[]>([]); // Используем CustomTreeNode из сервиса
-	// treeData = input<TreeNode[]>([]); // Используем TreeNode без компании
+	treeData = input<ClientTreeNode[]>([]); // Массив клиентов (первый уровень)
 
 	@ViewChild(Tree) treeComponent!: Tree;
 
@@ -62,7 +59,7 @@ export class TreeAdminComponent {
 	private isFirstLoad = true;
 
 	// Внутренний сигнал для хранения данных дерева с обновленным состоянием expanded
-	internalTreeData = signal<TreeCompanyPanel[]>([]);
+	internalTreeData = signal<ClientTreeNode[]>([]);
 
 	// Эффект для обновления внутренних данных при изменении входных данных
 	private readonly updateTreeDataEffect = effect(() => {
@@ -93,6 +90,9 @@ export class TreeAdminComponent {
 	onNodeClick(node: TreeNode, event: MouseEvent) {
 		event.stopPropagation();
 		event.preventDefault();
+
+		// Сохраняем выбранный узел
+		this.selectedNode = node;
 
 		// console.log('Клик по узлу:', {
 		// 	label: node.label,
@@ -257,6 +257,7 @@ export class TreeAdminComponent {
 	onClientClick(node: TreeNode) {
 		// console.log('Клик по клиенту:', node.data?.name);
 		this.selectedClient = node.data;
+		this.selectedNode = node;
 		// Сохраняем состояние раскрытых узлов
 		if (this.treeComponent?.value) {
 			this.collectExpandedState(this.treeComponent.value);
@@ -293,7 +294,7 @@ export class TreeAdminComponent {
 		event.stopPropagation();
 		event.preventDefault();
 
-		// Общий обработчик
+		// Общий обработчик - сохраняем выбранный узел
 		this.selectedNode = node;
 
 		// Сохраняем состояние раскрытых узлов перед любыми изменениями
@@ -319,8 +320,31 @@ export class TreeAdminComponent {
 		}
 	}
 
+	/**
+	 * Проверяет, является ли узел выбранным
+	 */
+	isNodeSelected(node: TreeNode): boolean {
+		if (!this.selectedNode || !node) {
+			return false;
+		}
+		// Сравниваем по ключу или по данным
+		if (node.key && this.selectedNode.key) {
+			return node.key === this.selectedNode.key;
+		}
+		// Если нет ключей, сравниваем по данным
+		const nodeData = node.data as TreeNodeData;
+		const selectedData = this.selectedNode.data as TreeNodeData;
+		if (nodeData && selectedData) {
+			return nodeData.id === selectedData.id && nodeData.levelType === selectedData.levelType;
+		}
+		return false;
+	}
+
 	// Метод, который эмитит событие (вызывается PrimeNG Tree при выборе узла)
 	onNodeSelect(event: { node: TreeNode }) {
+		// Сохраняем выбранный узел
+		this.selectedNode = event.node;
+
 		// Сохраняем состояние раскрытых узлов
 		if (this.treeComponent?.value) {
 			this.collectExpandedState(this.treeComponent.value);

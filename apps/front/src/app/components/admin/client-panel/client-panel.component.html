@@ -1,4 +1,6 @@
-<span>{{ selectedNodeData()?.levelType }}</span>
+<!-- <span>{{ selectedNodeData()?.levelType }}</span>
+ -->
+
 
 <p-splitter
 	[style]="{ height: '100%', border: 0, width: '100%' }"
@@ -8,8 +10,14 @@
 >
 	<ng-template #panel>
 		<p-scrollpanel styleClass="custom-scrollpanel" [style]="{ width: '100%', height: '100%' }">
-			<div class="wh-full flex-col px-2">
+			<div  class="wh-full flex-col px-2 gap-4 py-2">
+				<div class="h-self">
+					<div class="text-xl font-bold">{{ company()?.name }}</div>
+					<div *ngIf="company()?.hasAccountEnabledApi">API</div>
+				</div>
+				
 				<ets-tree-company
+					class="h-fill"
 					[treeData]="treeData()"
 					(nodeClick)="onTreeNodeClick($event)"
 				></ets-tree-company>
@@ -121,3 +129,4 @@
 		</div>
 	</ng-template>
 </p-splitter>
+ 

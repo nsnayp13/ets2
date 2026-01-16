@@ -16,6 +16,8 @@ export const GET_COMPANY_BY_ID = gql`
 				}
 				responsible {
 					shortName
+					fullName
+					active
 				}
 				id
 				companyId
@@ -42,6 +44,7 @@ export const GET_COMPANY_BY_ID = gql`
 					secondName
 					lastName
 					enabled
+
 					phones {
 						id
 						phoneNumber
@@ -51,6 +54,7 @@ export const GET_COMPANY_BY_ID = gql`
 				accounts {
 					id
 					email
+					active
 				}
 				contractors {
 					id

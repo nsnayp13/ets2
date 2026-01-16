@@ -234,4 +234,19 @@
 	.node-wrapper.level {
 		width: 100%;
 	}
+
+	/* Стили для выбранного узла с голубым фоном */
+	
+
+	
+}
+
+.node-wrapper{
+	padding:6px 12px;
+}
+.node-wrapper:hover {
+	background-color: #eaf6ff !important;
+}
+.node-wrapper.selected {
+	background-color: #c6e6ff !important;
 }

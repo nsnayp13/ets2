@@ -16,7 +16,11 @@ import {
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
-import { TreeAdminComponent, TreeNodeClickEvent } from '../tree-company/tree-company.component';
+import {
+	TreeAdminComponent,
+	TreeNodeClickEvent,
+	ClientTreeNode,
+} from '../tree-company/tree-company.component';
 import { CompanyStore } from './services/company.signal-store';
 import { CompanyService } from './services/company.service';
 import {
@@ -58,14 +62,7 @@ export interface TreeNodeData {
 	[key: string]: unknown; // Для хранения оригинальных данных
 }
 
-interface ClientTreeNode extends TreeNode {
-	data: TreeNodeData;
-	children: TreeNode<TreeNodeData>[];
-}
-export interface TreeCompanyPanel extends TreeNode {
-	data: TreeNodeData;
-	children: ClientTreeNode[];
-}
+// ClientTreeNode импортируется из tree-company.component.ts
 @Component({
 	selector: 'ets-client-panel',
 	standalone: true,
@@ -417,7 +414,26 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		return Array.isArray(items) ? items.length > 0 : false;
 	});
 
-	readonly treeData: Signal<TreeCompanyPanel[]> = computed(() => {
+	// Полная модель компании/компаний для доступа в шаблоне
+	readonly company = computed<CompanyOutput | null>(() => {
+		const items = this.store.items();
+		let companiesArray: CompanyOutput[] = [];
+
+		if (Array.isArray(items)) {
+			companiesArray = items;
+		} else if (items && typeof items === 'object') {
+			companiesArray = [items];
+		}
+
+		// Если компания одна - возвращаем объект, если несколько - массив, если нет - null
+		if (companiesArray.length === 0) {
+			return null;
+		} else {
+			return companiesArray[0];
+		}
+	});
+
+	readonly treeData: Signal<ClientTreeNode[]> = computed(() => {
 		const data = this.store.items();
 
 		let companiesArray: CompanyOutput[] = [];
@@ -429,46 +445,61 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 			companiesArray = [data];
 		}
 
-		return companiesArray.map(company => {
-			const { id, ...rest } = company;
-			return {
-				key: `company_${id}`,
-				label: company.name ?? '',
-				data: {
-					id,
-					levelType: 'company' as TreeNodeType,
-					...rest,
-				},
-				children: this.buildClientNodes(company.clients || []),
-				type: 'company',
-			};
-		});
+		// Собираем всех клиентов из всех компаний в один массив
+		const allClients: ClientOutput[] = [];
+		for (const company of companiesArray) {
+			if (company.clients && Array.isArray(company.clients)) {
+				allClients.push(...company.clients);
+			}
+		}
+
+		// Возвращаем массив клиентов напрямую, без уровня company
+		return this.buildClientNodes(allClients);
 	});
 
 	private buildContractorNodes(contractors: ContractorOutput[]): TreeNode<TreeNodeData>[] {
-		return contractors
+		// Создаем копию массива и сортируем по title (без мутации исходного массива)
+		const sortedContractors = [...contractors]
 			.filter(contractor => contractor.id != null)
-			.map(contractor => {
-				const { id, ...rest } = contractor;
-				if (id == null) {
-					throw new Error('Contractor id is required');
-				}
-				return {
-					key: `contractor_${id}`,
-					data: {
-						id,
-						levelType: 'contractor' as TreeNodeType,
-						...rest,
-					},
-					label: contractor.title ?? '',
-					leaf: true,
-					type: 'contractor',
-				};
+			.sort((a, b) => {
+				const titleA = a.title?.toLowerCase() ?? '';
+				const titleB = b.title?.toLowerCase() ?? '';
+				return titleA.localeCompare(titleB);
 			});
+
+		return sortedContractors.map(contractor => {
+			const { id, ...rest } = contractor;
+			if (id == null) {
+				throw new Error('Contractor id is required');
+			}
+			// Формируем label: title + ИНН (если есть)
+			let label = contractor.title ?? '';
+			if (contractor.inn) {
+				label += label ? ` (ИНН: ${contractor.inn})` : `ИНН: ${contractor.inn}`;
+			}
+			return {
+				key: `contractor_${id}`,
+				data: {
+					id,
+					levelType: 'contractor' as TreeNodeType,
+					...rest,
+				},
+				label,
+				leaf: true,
+				type: 'contractor',
+			};
+		});
 	}
 
 	private buildAccountNodes(accounts: AccountOutput[]): TreeNode<TreeNodeData>[] {
-		return accounts.map(account => {
+		// Создаем копию массива и сортируем по email (без мутации исходного массива)
+		const sortedAccounts = [...accounts].sort((a, b) => {
+			const emailA = a.email?.toLowerCase() ?? '';
+			const emailB = b.email?.toLowerCase() ?? '';
+			return emailA.localeCompare(emailB);
+		});
+
+		return sortedAccounts.map(account => {
 			const { id, ...rest } = account;
 			return {
 				key: `account_${id}`,
@@ -478,7 +509,6 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 					...rest,
 				},
 				label: account.email ?? '',
-				icon: 'pi pi-user',
 				leaf: true,
 				type: 'account',
 			};
@@ -486,7 +516,25 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	}
 
 	private buildContactsNodes(contacts: ContactOutput[]): TreeNode<TreeNodeData>[] {
-		return contacts.map(contact => {
+		// Создаем копию массива и сортируем по полному имени (без мутации исходного массива)
+		const sortedContacts = [...contacts].sort((a, b) => {
+			// Формируем полное имя для сравнения
+			const namePartsA = [a.name, a.secondName, a.lastName].filter(Boolean);
+			const namePartsB = [b.name, b.secondName, b.lastName].filter(Boolean);
+
+			const fullNameA =
+				namePartsA.length > 0
+					? namePartsA.join(' ').toLowerCase()
+					: (a.phones?.[0]?.phoneNumber?.toLowerCase() ?? `контакт #${a.id}`);
+			const fullNameB =
+				namePartsB.length > 0
+					? namePartsB.join(' ').toLowerCase()
+					: (b.phones?.[0]?.phoneNumber?.toLowerCase() ?? `контакт #${b.id}`);
+
+			return fullNameA.localeCompare(fullNameB);
+		});
+
+		return sortedContacts.map(contact => {
 			const { id, ...rest } = contact;
 			// Формируем label: имя или телефон или ID
 			let label = '';
@@ -510,7 +558,7 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 					...rest,
 				},
 				label,
-				icon: 'pi pi-user',
+
 				leaf: true,
 				type: 'contact',
 			};
@@ -518,10 +566,24 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	}
 
 	private buildAddressesNodes(addresses: AddressOutput[]): TreeNode<TreeNodeData>[] {
-		return addresses.map(address => {
+		// Вспомогательная функция для получения текста адреса для сортировки и отображения
+		const getAddressText = (address: AddressOutput): string => {
+			return address.addressCustom ?? address.addressString ?? address.city ?? '';
+		};
+
+		// Создаем копию массива и сортируем по addressCustom/addressString/city (без мутации исходного массива)
+		const sortedAddresses = [...addresses].sort((a, b) => {
+			const textA = getAddressText(a).toLowerCase();
+			const textB = getAddressText(b).toLowerCase();
+			return textA.localeCompare(textB);
+		});
+
+		return sortedAddresses.map(address => {
 			const { id, ...rest } = address;
 			// AddressOutput.id это строка, преобразуем в число
 			const numericId = typeof id === 'string' ? parseInt(id, 10) : id;
+			// Используем addressCustom или addressString или city для label
+			const label = getAddressText(address);
 			return {
 				key: `address_${id}`,
 				data: {
@@ -529,8 +591,8 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 					levelType: 'address' as TreeNodeType,
 					...rest,
 				},
-				label: address.city ?? '',
-				icon: 'pi pi-user',
+				label,
+
 				leaf: true,
 				type: 'address',
 			};
@@ -548,8 +610,8 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 					levelType: 'client' as TreeNodeType,
 					...rest,
 				},
-				label: `${client.department?.title}, ${client.responsible?.shortName}`,
-				icon: 'pi pi-user',
+				label: `${client.department?.title}, ${client.responsible?.fullName}`,
+
 				leaf: false,
 				type: 'client',
 				children: [
@@ -648,20 +710,13 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	private selectClientInTree(clientId: number): void {
 		// Ищем клиента в дереве и выбираем его
 		const treeData = this.treeData();
-		for (const company of treeData) {
-			if (company.children) {
-				for (const clientNode of company.children) {
-					if (
-						clientNode.data?.id === clientId &&
-						clientNode.data?.levelType === 'client'
-					) {
-						this.selectedNodeData.set({
-							id: clientId,
-							levelType: 'client',
-						});
-						return;
-					}
-				}
+		for (const clientNode of treeData) {
+			if (clientNode.data?.id === clientId && clientNode.data?.levelType === 'client') {
+				this.selectedNodeData.set({
+					id: clientId,
+					levelType: 'client',
+				});
+				return;
 			}
 		}
 	}

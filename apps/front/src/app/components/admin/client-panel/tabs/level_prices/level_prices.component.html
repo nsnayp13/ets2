@@ -27,7 +27,7 @@
 		</lib-control-wrap>
 
 		<!-- Список строк -->
-		<div formArrayName="discountBrands" class="items-list">
+		<div formArrayName="discountBrands" class="items-list pt-2">
 			<div
 				*ngFor="let itemControl of discountBrandsFormArray.controls; let i = index"
 				[formGroupName]="i"
@@ -81,7 +81,7 @@
 					></p-select>
 				</lib-control-wrap>
 
-				<lib-control-wrap label="Редактировать" class="item-field">
+				<lib-control-wrap class="item-field">
 					<div class="item-actions">
 						<button
 							pButton
@@ -101,7 +101,7 @@
 			pButton
 			type="button"
 			icon="pi pi-plus"
-			class="p-button-text p-button-sm"
+			class="p-button-text p-button-sm mt-2"
 			(click)="addBrandRow()"
 		>
 			Добавить

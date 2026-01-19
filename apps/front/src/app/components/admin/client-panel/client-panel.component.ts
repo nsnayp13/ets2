@@ -34,12 +34,12 @@ import { ContactFormComponent } from './contact-form/contact-form.component';
 import { ContractorFormComponent } from './contractor-form/contractor-form.component';
 import { AddressFormComponent } from './address-form/address-form.component';
 import { ScrollPanel } from 'primeng/scrollpanel';
-import { MeetsFormComponent } from './tabs/meets/meets-form.component';
 import { Apollo } from 'apollo-angular';
 import { GET_CLIENT, GetClientResponse } from './client-form/client-form.graphql';
 import { map } from 'rxjs';
 import { TabbedComponent, TabConfig } from './tabs-config.interface';
 import { LevelPricesComponent } from './tabs/level_prices/level_prices.component';
+import { ClientMeetsComponent } from './tabs/meets/client-meets/client-meets.component';
 import { LoggerService } from '../../../core/services/logger.service';
 
 export type TreeNodeType =
@@ -85,7 +85,7 @@ export interface TreeCompanyPanel extends TreeNode {
 		AddressFormComponent,
 		ScrollPanel,
 		LevelPricesComponent,
-		MeetsFormComponent,
+		ClientMeetsComponent,
 	],
 	templateUrl: './client-panel.component.html',
 	styleUrl: './client-panel.component.css',

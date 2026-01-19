@@ -34,4 +34,9 @@
 	padding-bottom: 2rem !important;
 }
 
+.auto-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 

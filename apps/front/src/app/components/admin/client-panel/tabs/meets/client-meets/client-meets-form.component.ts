@@ -7,6 +7,8 @@ import {
 	OnChanges,
 	OnInit,
 	SimpleChanges,
+	AfterViewInit,
+	OnDestroy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -20,22 +22,32 @@ import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-w
 import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
 import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
 import { Apollo, gql } from 'apollo-angular';
+import { ApolloError } from '@apollo/client/core';
 import { map } from 'rxjs';
 import {
+	GET_MEETING,
 	GET_MEETINGS,
+	GetMeetingResponse,
+	GetMeetingVariables,
 	GetMeetingsResponse,
 	GetMeetingsVariables,
+	CREATE_MEETING,
+	CreateMeetingResponse,
+	CreateMeetingVariables,
 	UPDATE_MEETING,
 	UpdateMeetingResponse,
 	UpdateMeetingVariables,
-} from './meets-form.graphql';
-import { MeetingOutput, MeetingUpdateInput } from '@common/back-gql/graphql';
-import { GET_CLIENT, GetClientResponse } from '../../client-form/client-form.graphql';
+} from '../meets-form.graphql';
+import { MeetingOutput, MeetingCreateInput, MeetingUpdateInput } from '@common/back-gql/graphql';
+import { GET_CLIENT, GetClientResponse } from '../../../client-form/client-form.graphql';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
-import { LoggerService } from '../../../../../core/services/logger.service';
-import { UserSignalStore, UserState } from '../../../../../shared/signal-store/user.signal-store';
-import { PhotoUploadComponent } from '@ets/shared';
-import { TruncatePipe } from '../../../../../shared/pipes/truncate.pipe';
+import { LoggerService } from '../../../../../../core/services/logger.service';
+import { UserSignalStore } from '../../../../../../shared/signal-store/user.signal-store';
+import { PhotoUploadComponent, PhotoUploadService } from '@ets/shared';
+import { TruncatePipe } from '../../../../../../shared/pipes/truncate.pipe';
+import { Fancybox } from '@fancyapps/ui';
+import '@fancyapps/ui/dist/fancybox/fancybox.css';
+import { FileEntity } from '@ets/shared';
 
 // GraphQL запрос для получения пользователей
 const GET_USERS = gql`
@@ -55,7 +67,7 @@ interface SelectOption {
 }
 
 @Component({
-	selector: 'ets-meets-form',
+	selector: 'ets-client-meets-form',
 	standalone: true,
 	imports: [
 		CommonModule,
@@ -72,20 +84,28 @@ interface SelectOption {
 		PhotoUploadComponent,
 		TruncatePipe,
 	],
-	templateUrl: './meets-form.component.html',
-	styleUrl: './meets-form.component.css',
+	templateUrl: './client-meets-form.component.html',
+	styleUrl: './client-meets-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MeetsFormComponent implements OnInit, OnChanges {
+export class ClientMeetsFormComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
 	private readonly fb = new FormBuilder();
 	private readonly apollo = inject(Apollo);
 	private readonly notificationService = inject(NotificationToastService);
 	private readonly logger = inject(LoggerService);
 	private readonly userStore = inject(UserSignalStore);
+	private readonly photoUploadService = inject(PhotoUploadService);
 	public readonly cdr = inject(ChangeDetectorRef);
 
 	private _componentProps?: { id?: number };
-	private meetingId: string | null = null;
+
+	/**
+	 * ID встречи, выбранной во внешнем списке.
+	 * Если задан, форма загружает именно эту встречу (через GET_MEETING),
+	 * иначе – первую встречу клиента (через GET_MEETINGS).
+	 */
+	@Input() meetingId: string | null = null;
+
 	isLoading = false;
 	isEditMode = false;
 	// Отслеживание режима редактирования для каждого поля
@@ -96,9 +116,14 @@ export class MeetsFormComponent implements OnInit, OnChanges {
 	@Input()
 	set componentProps(value: { id?: number } | undefined) {
 		this._componentProps = value;
+		// Если есть clientId – загружаем только адреса.
+		// Загрузку конкретной встречи теперь контролирует внешний компонент через @Input() meetingId.
 		if (value?.id) {
-			this.loadMeetingData(value.id);
 			this.loadAddresses();
+		} else {
+			// Нет клиента – сбрасываем состояние формы и текущую встречу
+			this.meetingId = null;
+			this.resetForm();
 		}
 	}
 
@@ -112,6 +137,9 @@ export class MeetsFormComponent implements OnInit, OnChanges {
 
 	// Реактивная форма
 	meetsForm!: FormGroup;
+
+	// Файлы для отображения в режиме просмотра с fancybox
+	viewModeFiles: FileEntity[] = [];
 
 	// Проверка валидности полей (геттеры, работают поверх реактивной формы)
 	isAddressInvalid(): boolean {
@@ -251,7 +279,7 @@ export class MeetsFormComponent implements OnInit, OnChanges {
 			return null;
 		}
 		if (control.hasError('required')) {
-			return { message: 'Поле обязательно для заполнения' };
+			return { message: 'Обязательное поле' };
 		}
 		if (control.hasError('min')) {
 			const min = control.errors['min'].min;
@@ -273,9 +301,17 @@ export class MeetsFormComponent implements OnInit, OnChanges {
 	}
 
 	ngOnChanges(changes: SimpleChanges): void {
+		// При смене клиента – просто обновляем адреса
 		if (changes['componentProps'] && this.componentProps?.id) {
-			this.loadMeetingData(this.componentProps.id);
 			this.loadAddresses();
+		}
+
+		// При смене meetingId – грузим конкретную встречу
+		if (changes['meetingId'] && this.meetingId) {
+			const parsedId = Number(this.meetingId);
+			if (!Number.isNaN(parsedId)) {
+				this.loadMeetingById(parsedId);
+			}
 		}
 	}
 
@@ -308,7 +344,16 @@ export class MeetsFormComponent implements OnInit, OnChanges {
 	onCancel(): void {
 		// Если есть загруженная встреча – перезагружаем её данные
 		if (this.componentProps?.id) {
-			this.loadMeetingData(this.componentProps.id);
+			if (this.meetingId) {
+				const parsedId = Number(this.meetingId);
+				if (!Number.isNaN(parsedId)) {
+					this.loadMeetingById(parsedId);
+				} else {
+					this.loadMeetingDataByClient(this.componentProps.id);
+				}
+			} else {
+				this.loadMeetingDataByClient(this.componentProps.id);
+			}
 		} else if (this.meetsForm) {
 			// Иначе просто очищаем форму
 			this.meetsForm.reset();
@@ -379,9 +424,9 @@ export class MeetsFormComponent implements OnInit, OnChanges {
 	}
 
 	/**
-	 * Загрузка данных встречи по clientId
+	 * Загрузка данных первой встречи по clientId
 	 */
-	private loadMeetingData(clientId: number): void {
+	private loadMeetingDataByClient(clientId: number): void {
 		if (!clientId) {
 			return;
 		}
@@ -413,8 +458,50 @@ export class MeetsFormComponent implements OnInit, OnChanges {
 					this.isLoading = false;
 					this.cdr.markForCheck();
 				},
-				error: error => {
+				error: (error: ApolloError) => {
 					this.logger.error('Ошибка загрузки встречи', error);
+					this.notificationService.addToast(
+						'Не удалось загрузить данные встречи',
+						'error',
+					);
+					this.isLoading = false;
+					this.cdr.markForCheck();
+				},
+			});
+	}
+
+	/**
+	 * Загрузка конкретной встречи по meetingId
+	 */
+	private loadMeetingById(meetingId: number): void {
+		if (!meetingId) {
+			return;
+		}
+
+		this.isLoading = true;
+		this.cdr.markForCheck();
+
+		this.apollo
+			.query<GetMeetingResponse, GetMeetingVariables>({
+				query: GET_MEETING,
+				variables: { id: meetingId },
+				fetchPolicy: 'network-only',
+			})
+			.pipe(map(result => result.data.meeting))
+			.subscribe({
+				next: meeting => {
+					if (meeting) {
+						this.meetingId = meeting.id;
+						this.populateForm(meeting);
+					} else {
+						this.meetingId = null;
+						this.resetForm();
+					}
+					this.isLoading = false;
+					this.cdr.markForCheck();
+				},
+				error: (error: ApolloError) => {
+					this.logger.error('Ошибка загрузки встречи по ID', error);
 					this.notificationService.addToast(
 						'Не удалось загрузить данные встречи',
 						'error',
@@ -451,9 +538,11 @@ export class MeetsFormComponent implements OnInit, OnChanges {
 			fileIds: meeting.fileIds ?? null,
 		});
 
-		// Загружаем файлы, если есть
+		// Загружаем файлы для отображения в режиме просмотра
 		if (meeting.fileIds && meeting.fileIds.length > 0) {
-			// TODO: загрузить файлы по fileIds
+			this.loadViewModeFiles(meeting.fileIds);
+		} else {
+			this.viewModeFiles = [];
 		}
 	}
 
@@ -492,7 +581,7 @@ export class MeetsFormComponent implements OnInit, OnChanges {
 				next: options => {
 					this.addressOptions = options;
 				},
-				error: error => {
+				error: (error: ApolloError) => {
 					this.logger.error('Ошибка загрузки адресов', error);
 				},
 			});
@@ -542,10 +631,25 @@ export class MeetsFormComponent implements OnInit, OnChanges {
 				next: options => {
 					this.aggregatorOptions = options;
 				},
-				error: error => {
+				error: (error: ApolloError) => {
 					this.logger.error('Ошибка загрузки агрегаторов', error);
 				},
 			});
+	}
+
+	/**
+	 * Переход в режим создания новой встречи
+	 */
+	onCreate(): void {
+		// Переходим в режим редактирования
+		this.isEditMode = true;
+		// Сбрасываем форму для новой встречи
+		this.resetForm();
+		// Загружаем адреса, если они еще не загружены
+		if (this.addressOptions.length === 0 && this.componentProps?.id) {
+			this.loadAddresses();
+		}
+		this.cdr.markForCheck();
 	}
 
 	onSave(): void {
@@ -556,12 +660,23 @@ export class MeetsFormComponent implements OnInit, OnChanges {
 			});
 		}
 
-		if (!this.meetsForm || this.meetsForm.invalid || !this.componentProps?.id) {
+		if (!this.meetsForm || this.meetsForm.invalid) {
+			return;
+		}
+
+		// Если нет meetingId, создаем новую встречу
+		if (!this.meetingId) {
+			this.createMeeting();
+			return;
+		}
+
+		// Иначе обновляем существующую встречу
+		if (!this.componentProps?.id) {
 			return;
 		}
 
 		const formValue = this.meetsForm.value;
-		const currentUser: UserState['user'] = this.userStore.user();
+		const currentUser = this.userStore.user();
 
 		if (!currentUser) {
 			this.logger.error('Пользователь не найден в store');
@@ -581,17 +696,6 @@ export class MeetsFormComponent implements OnInit, OnChanges {
 		this.isLoading = true;
 
 		const meetingId = this.meetingId;
-
-		// Если встречи ещё нет, не создаём новую, а просим сначала создать её в другом месте
-		if (!meetingId) {
-			this.isLoading = false;
-			this.cdr.markForCheck();
-			this.notificationService.addToast(
-				'Нет существующей встречи для обновления (id не найден)',
-				'error',
-			);
-			return;
-		}
 
 		// Подготовка данных для GraphQL (только изменяемые поля для update)
 		// В MeetingUpdateInput все поля опциональны, кроме id
@@ -691,21 +795,222 @@ export class MeetsFormComponent implements OnInit, OnChanges {
 						this.notificationService.addToast('Встреча обновлена', 'ok');
 						// Возвращаем в режим просмотра после успешного сохранения
 						this.isEditMode = false;
+						// Сбрасываем режимы редактирования всех полей
+						this.fieldEditModes = {};
+						this.originalValues = {};
+						// Загружаем файлы для режима просмотра
+						if (meeting.fileIds && meeting.fileIds.length > 0) {
+							this.loadViewModeFiles(meeting.fileIds);
+						} else {
+							this.viewModeFiles = [];
+						}
 					}
 					this.isLoading = false;
 					this.cdr.markForCheck();
 				},
-				error: error => {
+				error: (error: ApolloError) => {
 					this.logger.error('Ошибка обновления встречи', error);
 					const errorMessage =
-						error.graphQLErrors?.[0]?.message ||
-						error.graphQLErrors?.[0]?.extensions?.message ||
-						error.networkError?.message ||
+						error.graphQLErrors?.[0]?.message ??
+						error.graphQLErrors?.[0]?.extensions?.['message'] ??
+						error.networkError?.['message'] ??
 						'Не удалось обновить встречу';
-					this.notificationService.addToast(errorMessage, 'error');
+					this.notificationService.addToast(String(errorMessage), 'error');
 					this.isLoading = false;
 					this.cdr.markForCheck();
 				},
 			});
+	}
+
+	/**
+	 * Создание новой встречи
+	 */
+	private createMeeting(): void {
+		if (!this.componentProps?.id) {
+			this.notificationService.addToast('ID клиента не найден', 'error');
+			return;
+		}
+
+		const formValue = this.meetsForm.value;
+		const currentUser = this.userStore.user();
+
+		if (!currentUser) {
+			this.logger.error('Пользователь не найден в store');
+			this.notificationService.addToast('Пользователь не авторизован', 'error');
+			return;
+		}
+
+		this.isLoading = true;
+
+		// Проверяем обязательные поля
+		if (!formValue.addressId || String(formValue.addressId).trim() === '') {
+			this.notificationService.addToast('Адрес обязателен для заполнения', 'error');
+			this.isLoading = false;
+			this.cdr.markForCheck();
+			return;
+		}
+
+		if (!formValue.meetDate) {
+			this.notificationService.addToast('Дата встречи обязательна для заполнения', 'error');
+			this.isLoading = false;
+			this.cdr.markForCheck();
+			return;
+		}
+
+		// Подготовка данных для создания встречи
+		// userId передаем из store (как было в рабочем варианте)
+		// Если userId нет в store, используем id (accountId) как fallback
+		const userId = currentUser.userId ?? currentUser.id;
+		if (!userId) {
+			this.logger.error('ID пользователя не найден', { currentUser });
+			this.notificationService.addToast('ID пользователя не найден', 'error');
+			this.isLoading = false;
+			this.cdr.markForCheck();
+			return;
+		}
+
+		const createData: MeetingCreateInput = {
+			clientId: this.componentProps.id,
+			userId: userId,
+			addressId: String(formValue.addressId).trim(),
+			date: new Date(formValue.meetDate).toISOString().split('T')[0],
+			dateCreate: new Date(), // Текущая дата и время создания
+		};
+		if (formValue.specialization && String(formValue.specialization).trim() !== '') {
+			createData.text1 = String(formValue.specialization).trim();
+		}
+		if (formValue.growthPoints && String(formValue.growthPoints).trim() !== '') {
+			createData.text2 = String(formValue.growthPoints).trim();
+		}
+		if (formValue.wirksamSales3m && String(formValue.wirksamSales3m).trim() !== '') {
+			createData.text3 = String(formValue.wirksamSales3m).trim();
+		}
+		if (formValue.description && String(formValue.description).trim() !== '') {
+			createData.description = String(formValue.description).trim();
+		}
+		if (
+			formValue.potential !== null &&
+			formValue.potential !== undefined &&
+			formValue.potential !== ''
+		) {
+			const potentialValue = Number(formValue.potential);
+			if (!isNaN(potentialValue)) {
+				createData.potential = potentialValue;
+			}
+		}
+		if (
+			formValue.wirksamSales !== null &&
+			formValue.wirksamSales !== undefined &&
+			formValue.wirksamSales !== ''
+		) {
+			const wirksamValue = parseInt(String(formValue.wirksamSales), 10);
+			if (!isNaN(wirksamValue)) {
+				createData.wirksam = wirksamValue;
+			}
+		}
+		if (
+			formValue.aggregatorId !== null &&
+			formValue.aggregatorId !== undefined &&
+			formValue.aggregatorId !== ''
+		) {
+			const aggregateIdValue = Number(formValue.aggregatorId);
+			if (!isNaN(aggregateIdValue)) {
+				createData.aggregateId = aggregateIdValue;
+			}
+		}
+		if (formValue.fileIds && Array.isArray(formValue.fileIds) && formValue.fileIds.length > 0) {
+			createData.fileIds = formValue.fileIds.map((id: number | string) => Number(id));
+		}
+
+		// Создание новой встречи
+		this.apollo
+			.mutate<CreateMeetingResponse, CreateMeetingVariables>({
+				mutation: CREATE_MEETING,
+				variables: {
+					input: createData,
+				},
+			})
+			.pipe(map(result => result.data?.createMeeting))
+			.subscribe({
+				next: meeting => {
+					if (meeting) {
+						this.meetingId = meeting.id;
+						this.notificationService.addToast('Встреча создана', 'ok');
+						// Возвращаем в режим просмотра после успешного создания
+						this.isEditMode = false;
+						// Сбрасываем режимы редактирования всех полей
+						this.fieldEditModes = {};
+						this.originalValues = {};
+						// Загружаем файлы для режима просмотра
+						if (meeting.fileIds && meeting.fileIds.length > 0) {
+							this.loadViewModeFiles(meeting.fileIds);
+						} else {
+							this.viewModeFiles = [];
+						}
+						// Обновляем форму с данными созданной встречи
+						this.populateForm(meeting);
+					}
+					this.isLoading = false;
+					this.cdr.markForCheck();
+				},
+				error: (error: ApolloError) => {
+					this.logger.error('Ошибка создания встречи', error);
+					const errorMessage =
+						error.graphQLErrors?.[0]?.message ??
+						error.graphQLErrors?.[0]?.extensions?.['message'] ??
+						error.networkError?.['message'] ??
+						'Не удалось создать встречу';
+					this.notificationService.addToast(String(errorMessage), 'error');
+					this.isLoading = false;
+					this.cdr.markForCheck();
+				},
+			});
+	}
+
+	/**
+	 * Загрузка файлов для отображения в режиме просмотра
+	 */
+	private async loadViewModeFiles(fileIds: number[]): Promise<void> {
+		try {
+			const filesPromises = fileIds.map(id => this.photoUploadService.getFileById(id));
+			const files = await Promise.all(filesPromises);
+			this.viewModeFiles = files.filter((f): f is FileEntity => f !== null);
+			this.cdr.markForCheck();
+			// Инициализируем Fancybox после загрузки файлов
+			setTimeout(() => {
+				Fancybox.bind("[data-fancybox='meets-gallery']");
+			}, 0);
+		} catch (error: unknown) {
+			this.logger.error('Ошибка загрузки файлов для просмотра', error);
+			this.viewModeFiles = [];
+		}
+	}
+
+	/**
+	 * Получение URL изображения для отображения
+	 */
+	getImageUrl(file: FileEntity): string {
+		if (file.previewUrl) {
+			return file.previewUrl;
+		}
+		// Placeholder если нет previewUrl
+		return 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2U1ZTdlYiIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM5Y2EzYWYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5ObyBJbWFnZTwvdGV4dD48L3N2Zz4=';
+	}
+
+	/**
+	 * TrackBy функция для оптимизации рендеринга списка файлов
+	 */
+	trackByFileId(_index: number, file: FileEntity): number {
+		return file.id;
+	}
+
+	ngAfterViewInit(): void {
+		// Инициализируем Fancybox для галереи встреч
+		Fancybox.bind("[data-fancybox='meets-gallery']");
+	}
+
+	ngOnDestroy(): void {
+		// Уничтожаем Fancybox при уничтожении компонента
+		Fancybox.destroy();
 	}
 }

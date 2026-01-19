@@ -1,0 +1,94 @@
+<div class="client-meets-container" *ngIf="clientId; else noClient">
+	<ng-container [ngSwitch]="viewMode">
+		<!-- Список встреч -->
+		<ng-container *ngSwitchCase="'list'">
+			<div class="flex items-center justify-between mb-4">
+				<h3 class="text-base font-semibold">Встречи клиента</h3>
+				<button
+					pButton
+					type="button"
+					label="Добавить встречу"
+					icon="pi pi-plus"
+					class="p-button-sm"
+					(click)="openCreate()"
+				></button>
+			</div>
+
+			<div *ngIf="isLoading" class="flex items-center justify-center p-4 gap-2">
+				<i class="pi pi-spin pi-spinner"></i>
+				<span>Загрузка встреч...</span>
+			</div>
+
+			<div *ngIf="!isLoading">
+				<div *ngIf="meetings.length > 0; else emptyList" class="flex flex-col gap-2">
+					<div
+						*ngFor="let meeting of meetings"
+						class="border border-gray-200 rounded-md p-3 hover:bg-gray-50 cursor-pointer transition-colors"
+						(click)="openView(meeting.id)"
+					>
+						<div class="flex justify-between items-center mb-1">
+							<div class="font-medium">
+								{{ getMeetingTitle(meeting) }}
+							</div>
+							<div class="text-xs text-gray-500" *ngIf="meeting.date">
+								{{ formatDate(meeting.date) }}
+							</div>
+						</div>
+						<div class="text-sm text-gray-700 line-clamp-2">
+							{{ meeting.description || 'Описание не указано' }}
+						</div>
+					</div>
+				</div>
+
+				<ng-template #emptyList>
+					<div class="text-sm text-gray-500 italic">
+						Встреч пока нет. Нажмите «Добавить встречу», чтобы создать первую.
+					</div>
+				</ng-template>
+			</div>
+		</ng-container>
+
+		<!-- Просмотр/редактирование выбранной встречи -->
+		<ng-container *ngSwitchCase="'view'">
+			<div class="mb-3 flex items-center justify-between">
+				<button
+					pButton
+					type="button"
+					label="Назад к списку"
+					icon="pi pi-arrow-left"
+					class="p-button-text p-button-sm"
+					(click)="backToList()"
+				></button>
+			</div>
+			<ets-create-form-view-meets
+				*ngIf="selectedMeetingId && clientId"
+				[clientId]="clientId"
+				[meetingId]="selectedMeetingId"
+			></ets-create-form-view-meets>
+		</ng-container>
+
+		<!-- Создание новой встречи -->
+		<ng-container *ngSwitchCase="'create'">
+			<div class="mb-3 flex items-center justify-between">
+				<button
+					pButton
+					type="button"
+					label="Назад к списку"
+					icon="pi pi-arrow-left"
+					class="p-button-text p-button-sm"
+					(click)="backToList()"
+				></button>
+			</div>
+			<ets-create-form-client-meets
+				*ngIf="clientId"
+				[clientId]="clientId"
+			></ets-create-form-client-meets>
+		</ng-container>
+	</ng-container>
+</div>
+
+<ng-template #noClient>
+	<div class="text-sm text-gray-500 italic">
+		Для отображения встреч выберите клиента в дереве слева.
+	</div>
+</ng-template>

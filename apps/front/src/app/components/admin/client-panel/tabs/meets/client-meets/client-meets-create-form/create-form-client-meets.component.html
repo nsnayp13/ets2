@@ -1,3 +1,5 @@
+<!-- <ets-client-meets-form [componentProps]="{ id: clientId }"></ets-client-meets-form> -->
+
 <div *ngIf="isLoading" class="flex items-center justify-center p-4">
 	<i class="pi pi-spin pi-spinner mr-2"></i>
 	<span>Загрузка данных...</span>
@@ -404,14 +406,37 @@
 						(click)="onFieldEditModeChange('fileIds', true)"
 					></button>
 				</div>
-				<!-- PhotoUploadComponent отображает только миниатюры в режиме просмотра -->
-				<div class="photo-view-mode">
-					<ets-photo-upload
-						formControlName="fileIds"
-						[multiple]="true"
-						class="w-full"
-						[disabled]="true"
-					></ets-photo-upload>
+				<!-- Галерея миниатюр с fancybox в режиме просмотра -->
+				<div class="photo-view-mode" *ngIf="viewModeFiles.length > 0">
+					<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+						<div
+							class="relative group"
+							*ngFor="let file of viewModeFiles; trackBy: trackByFileId"
+						>
+							<!-- Квадратный thumb -->
+							<div
+								class="aspect-square rounded-lg overflow-hidden bg-gray-100 border border-gray-200 cursor-pointer hover:opacity-90 transition-opacity"
+							>
+								<a [href]="getImageUrl(file)" data-fancybox="meets-gallery">
+									<img
+										[src]="getImageUrl(file)"
+										[alt]="file.filename"
+										class="w-full h-full object-cover"
+									/>
+								</a>
+							</div>
+							<!-- Иконка увеличения -->
+							<div
+								class="absolute top-2 right-2 p-1.5 bg-white bg-opacity-80 rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+								title="Увеличить"
+							>
+								<i class="pi pi-search-plus text-sm text-gray-700"></i>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div *ngIf="viewModeFiles.length === 0" class="text-gray-400 italic">
+					Нет загруженных изображений
 				</div>
 			</div>
 		</lib-control-view>
@@ -434,6 +459,21 @@
 			</div>
 		</lib-control>
 	</lib-control-wrap>
+
+	<!-- Кнопка добавить встречу (показывается только если нет встречи) -->
+	<div
+		class="flex justify-end pt-2 gap-2"
+		*ngIf="!meetingId && !isEditMode && !hasFieldsInEditMode()"
+	>
+		<button
+			pButton
+			type="button"
+			label="Добавить встречу"
+			icon="pi pi-plus"
+			class="p-button-sm"
+			(click)="onCreate()"
+		></button>
+	</div>
 
 	<!-- Кнопки сохранить / отменить -->
 	<div class="flex justify-end pt-2 gap-2" *ngIf="hasFieldsInEditMode() || isEditMode">

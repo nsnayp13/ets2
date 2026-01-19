@@ -183,9 +183,9 @@
 									<!-- Контент для таба "Встречи" (value="1") - только для client -->
 									<ng-container *ngIf="tab.value === '1' && isClientType()">
 										<div class="p-4 flex flex-col gap-2">
-											<ets-meets-form
+											<ets-client-meets
 												[componentProps]="clientFormProps()"
-											></ets-meets-form>
+											></ets-client-meets>
 										</div>
 									</ng-container>
 

@@ -1090,7 +1090,6 @@ input MeetingCreateInput {
   text1: String
   text2: String
   text3: String
-  userId: Int!
   wirksam: Int
 }
 
@@ -1153,7 +1152,6 @@ input MeetingUpdateInput {
   text1: String
   text2: String
   text3: String
-  userId: Int
   wirksam: Int
 }
 

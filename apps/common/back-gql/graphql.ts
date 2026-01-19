@@ -668,14 +668,6 @@ export type ClientStatFilterInput = {
   period?: InputMaybe<Array<Scalars['String']['input']>>;
 };
 
-export type CompanyDto = {
-  __typename?: 'CompanyDto';
-  departmentId?: Maybe<Scalars['Int']['output']>;
-  id?: Maybe<Scalars['Int']['output']>;
-  name?: Maybe<Scalars['String']['output']>;
-  responsibleId?: Maybe<Scalars['Int']['output']>;
-};
-
 export type CompanyFilterInput = {
   /** Filter by client IDs */
   clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
@@ -1048,15 +1040,31 @@ export type KitWithQnt = {
   stockType?: Maybe<StockType>;
 };
 
-export type LoyaltyOrderStatDto = {
-  __typename?: 'LoyaltyOrderStatDto';
-  company: CompanyDto;
+export type LoyaltyBrandRateOutput = {
+  __typename?: 'LoyaltyBrandRateOutput';
+  brandId: Scalars['Int']['output'];
+  id: Scalars['ID']['output'];
+  loyaltyId: Scalars['Int']['output'];
+  rate: Scalars['Float']['output'];
+};
+
+export type LoyaltyCreateInput = {
+  companyId: Scalars['Int']['input'];
+  enabled: Scalars['Boolean']['input'];
+};
+
+export type LoyaltyFilterInput = {
+  companyIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+export type LoyaltyOutput = {
+  __typename?: 'LoyaltyOutput';
+  brandRates?: Maybe<Array<LoyaltyBrandRateOutput>>;
+  companyId: Scalars['Int']['output'];
+  enabled: Scalars['Boolean']['output'];
   id: Scalars['Int']['output'];
-  loyaltyProductParam: LoyaltyProductParamDto;
-  order: OrderDto;
-  price: Scalars['Float']['output'];
-  qty: Scalars['Int']['output'];
-  type: Scalars['Int']['output'];
 };
 
 export type LoyaltyProductImageOutput = {
@@ -1077,29 +1085,6 @@ export type LoyaltyProductOfferOutput = {
   srok: Scalars['Int']['output'];
 };
 
-export type LoyaltyProductOutput = {
-  __typename?: 'LoyaltyProductOutput';
-  basketProgram: Scalars['Boolean']['output'];
-  basketProgramMinSum?: Maybe<Scalars['Float']['output']>;
-  description?: Maybe<Scalars['String']['output']>;
-  enabled: Scalars['Boolean']['output'];
-  id: Scalars['String']['output'];
-  images: Array<LoyaltyProductImageOutput>;
-  name: Scalars['String']['output'];
-  onOrder?: Maybe<Scalars['Boolean']['output']>;
-  price: Scalars['Float']['output'];
-  products: Array<LoyaltyProductParamOutput>;
-  selfmade: Scalars['Boolean']['output'];
-  typeId?: Maybe<Scalars['Int']['output']>;
-};
-
-export type LoyaltyProductParamDto = {
-  __typename?: 'LoyaltyProductParamDto';
-  id: Scalars['String']['output'];
-  name: Scalars['String']['output'];
-  param?: Maybe<Scalars['String']['output']>;
-};
-
 export type LoyaltyProductParamOutput = {
   __typename?: 'LoyaltyProductParamOutput';
   brand: Scalars['String']['output'];
@@ -1115,25 +1100,10 @@ export type LoyaltyProductParamOutput = {
   productId: Scalars['String']['output'];
 };
 
-export type LoyaltyReportStatDto = {
-  __typename?: 'LoyaltyReportStatDto';
-  article: Scalars['String']['output'];
-  brand: Scalars['String']['output'];
-  department_id: Scalars['Float']['output'];
-  enabled: Scalars['Boolean']['output'];
-  id: Scalars['String']['output'];
-  loayltyProductId: Scalars['String']['output'];
-  name: Scalars['String']['output'];
-  param: Scalars['String']['output'];
-  price: Scalars['Float']['output'];
-  priceWirksam?: Maybe<Scalars['Float']['output']>;
-  qtyReserve: Scalars['Float']['output'];
-  qtyReserveTransit: Scalars['Float']['output'];
-  qtyTransit: Scalars['Float']['output'];
-  rest: Scalars['Float']['output'];
-  selfmade: Scalars['Boolean']['output'];
-  stat: StatObjectDto;
-  statRealIds: StatRealIdsObjectDto;
+export type LoyaltyUpdateInput = {
+  companyId?: InputMaybe<Scalars['Int']['input']>;
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  id: Scalars['Int']['input'];
 };
 
 export type MeetingCreateInput = {
@@ -1229,14 +1199,22 @@ export type Mutation = {
   createAddress: AddressOutput;
   createBasket: BasketModel;
   createContractor: ContractorOutput;
+  createLoyalty: LoyaltyOutput;
   createMeeting: MeetingOutput;
   createOfferRequest: OfferRequestOutput;
   createOrder: Order;
+  createOzon: OzonOutput;
+  createOzonBrandRate: OzonBrandRateOutput;
+  createOzonDepartment: OzonDepartmentOutput;
   createPricelist: PriceListOutput;
   createPricelistIn1C: PriceListOutput;
   createUser: UserOutput;
+  deleteLoyalty: Scalars['Boolean']['output'];
   deleteMeeting: Scalars['Boolean']['output'];
   deleteOfferRequest: Scalars['Boolean']['output'];
+  deleteOzon: Scalars['Boolean']['output'];
+  deleteOzonBrandRate: Scalars['Boolean']['output'];
+  deleteOzonDepartment: Scalars['Boolean']['output'];
   deleteTableState: Scalars['Boolean']['output'];
   deleteUser: Scalars['Boolean']['output'];
   invalidateSessions: Scalars['Boolean']['output'];
@@ -1248,9 +1226,12 @@ export type Mutation = {
   sendOfferRequestMessage: Scalars['String']['output'];
   updateAddress: AddressOutput;
   updateDiscountBrands: Array<DiscountBrandOutput>;
+  updateLoyalty: LoyaltyOutput;
   updateMeeting: MeetingOutput;
   updateOfferRequest: OfferRequestOutput;
   updateOfferRequestItem: OfferRequestItemOutput;
+  updateOzon: OzonOutput;
+  updateOzonBrandRate: OzonBrandRateOutput;
   updatePricelist: PriceListOutput;
   updateUser: UserOutput;
 };
@@ -1318,6 +1299,11 @@ export type MutationCreateContractorArgs = {
 };
 
 
+export type MutationCreateLoyaltyArgs = {
+  input: LoyaltyCreateInput;
+};
+
+
 export type MutationCreateMeetingArgs = {
   input: MeetingCreateInput;
 };
@@ -1332,6 +1318,21 @@ export type MutationCreateOrderArgs = {
   basketId: Scalars['Int']['input'];
   comment?: InputMaybe<Scalars['String']['input']>;
   offerRequestId?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type MutationCreateOzonArgs = {
+  input: OzonCreateInput;
+};
+
+
+export type MutationCreateOzonBrandRateArgs = {
+  input: OzonBrandRateCreateInput;
+};
+
+
+export type MutationCreateOzonDepartmentArgs = {
+  input: OzonDepartmentCreateInput;
 };
 
 
@@ -1350,6 +1351,11 @@ export type MutationCreateUserArgs = {
 };
 
 
+export type MutationDeleteLoyaltyArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
 export type MutationDeleteMeetingArgs = {
   id: Scalars['Float']['input'];
 };
@@ -1357,6 +1363,21 @@ export type MutationDeleteMeetingArgs = {
 
 export type MutationDeleteOfferRequestArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type MutationDeleteOzonArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationDeleteOzonBrandRateArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationDeleteOzonDepartmentArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -1416,6 +1437,11 @@ export type MutationUpdateDiscountBrandsArgs = {
 };
 
 
+export type MutationUpdateLoyaltyArgs = {
+  input: LoyaltyUpdateInput;
+};
+
+
 export type MutationUpdateMeetingArgs = {
   input: MeetingUpdateInput;
 };
@@ -1430,6 +1456,16 @@ export type MutationUpdateOfferRequestArgs = {
 export type MutationUpdateOfferRequestItemArgs = {
   id: Scalars['Int']['input'];
   input: UpdateOfferRequestItemInput;
+};
+
+
+export type MutationUpdateOzonArgs = {
+  input: OzonUpdateInput;
+};
+
+
+export type MutationUpdateOzonBrandRateArgs = {
+  input: OzonBrandRateUpdateInput;
 };
 
 
@@ -1641,13 +1677,6 @@ export type Order = {
   sum?: Maybe<Scalars['Float']['output']>;
 };
 
-export type OrderDto = {
-  __typename?: 'OrderDto';
-  dateCreate: Scalars['DateTime']['output'];
-  id: Scalars['Int']['output'];
-  sumWirksam: Scalars['Float']['output'];
-};
-
 export type OrderFilterInput = {
   /** Filter by Account IDs */
   accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
@@ -1682,6 +1711,70 @@ export type OrderOutput = {
   items: Array<ItemOutput>;
   sum?: Maybe<Scalars['Float']['output']>;
   uuid: Scalars['String']['output'];
+};
+
+export type OzonBrandRateCreateInput = {
+  bonusPersonId: Scalars['ID']['input'];
+  brandId: Scalars['Int']['input'];
+  rate: Scalars['Float']['input'];
+};
+
+export type OzonBrandRateOutput = {
+  __typename?: 'OzonBrandRateOutput';
+  bonusPersonId: Scalars['ID']['output'];
+  brandId: Scalars['Int']['output'];
+  id: Scalars['ID']['output'];
+  rate: Scalars['Float']['output'];
+};
+
+export type OzonBrandRateUpdateInput = {
+  id: Scalars['ID']['input'];
+  rate?: InputMaybe<Scalars['Float']['input']>;
+};
+
+export type OzonCreateInput = {
+  approved?: InputMaybe<Scalars['Boolean']['input']>;
+  contactPersonId: Scalars['Int']['input'];
+  phoneId: Scalars['Int']['input'];
+};
+
+export type OzonDepartmentCreateInput = {
+  bonusPersonId: Scalars['ID']['input'];
+  departmentId: Scalars['Int']['input'];
+};
+
+export type OzonDepartmentOutput = {
+  __typename?: 'OzonDepartmentOutput';
+  bonusPersonId: Scalars['ID']['output'];
+  departmentId: Scalars['Int']['output'];
+  id: Scalars['ID']['output'];
+};
+
+export type OzonFilterInput = {
+  approved?: InputMaybe<Scalars['Boolean']['input']>;
+  contactPersonIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  phoneIds?: InputMaybe<Array<Scalars['Float']['input']>>;
+};
+
+export type OzonOutput = {
+  __typename?: 'OzonOutput';
+  approved: Scalars['Boolean']['output'];
+  brandRates?: Maybe<Array<OzonBrandRateOutput>>;
+  contactPerson?: Maybe<ContactOutput>;
+  contactPersonId: Scalars['Int']['output'];
+  dateCreate: Scalars['DateTime']['output'];
+  departments?: Maybe<Array<OzonDepartmentOutput>>;
+  id: Scalars['ID']['output'];
+  phone?: Maybe<ContactPhoneOutput>;
+  phoneId: Scalars['Int']['output'];
+};
+
+export type OzonUpdateInput = {
+  approved?: InputMaybe<Scalars['Boolean']['input']>;
+  contactPersonId?: InputMaybe<Scalars['Int']['input']>;
+  id: Scalars['ID']['input'];
+  phoneId?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type PartNumberSearchInput = {
@@ -2023,9 +2116,9 @@ export type Query = {
   hits: Array<HitOutput>;
   items: Array<ItemOutput>;
   kits: Array<Kit>;
-  loyaltyProductsAccountCtx: Array<LoyaltyProductOutput>;
-  loyaltyReportOrderStat: Array<LoyaltyOrderStatDto>;
-  loyaltyReportStat: Array<LoyaltyReportStatDto>;
+  /** Получение списка лояльностей с фильтрацией */
+  loyalties: Array<LoyaltyOutput>;
+  loyalty?: Maybe<LoyaltyOutput>;
   meeting?: Maybe<MeetingOutput>;
   meetings: Array<MeetingOutput>;
   offer?: Maybe<OfferOutput>;
@@ -2035,6 +2128,9 @@ export type Query = {
   offersCalculated: Array<OfferCalculated>;
   orders: Array<OrderOutput>;
   ordersAccountCtx: Array<Order>;
+  ozon?: Maybe<OzonOutput>;
+  /** Получение списка бонусных лиц (Ozon) с фильтрацией */
+  ozons: Array<OzonOutput>;
   /** Get price list uploads with optional filtering */
   priceListUploads: Array<PriceListUploadOutput>;
   priceType?: Maybe<PriceTypeOutput>;
@@ -2225,8 +2321,13 @@ export type QueryKitsArgs = {
 };
 
 
-export type QueryLoyaltyReportOrderStatArgs = {
-  period?: InputMaybe<Array<Scalars['String']['input']>>;
+export type QueryLoyaltiesArgs = {
+  filter?: InputMaybe<LoyaltyFilterInput>;
+};
+
+
+export type QueryLoyaltyArgs = {
+  id: Scalars['Int']['input'];
 };
 
 
@@ -2272,6 +2373,16 @@ export type QueryOffersCalculatedArgs = {
 
 export type QueryOrdersArgs = {
   filter?: InputMaybe<OrderFilterInput>;
+};
+
+
+export type QueryOzonArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryOzonsArgs = {
+  filter?: InputMaybe<OzonFilterInput>;
 };
 
 
@@ -2492,26 +2603,6 @@ export type SessionOutput = {
   id: Scalars['Int']['output'];
   ip?: Maybe<Scalars['String']['output']>;
   tokenIssuedAt?: Maybe<Scalars['DateTime']['output']>;
-};
-
-export type StatObjectDto = {
-  __typename?: 'StatObjectDto';
-  month1: Scalars['Int']['output'];
-  month2: Scalars['Int']['output'];
-  month3: Scalars['Int']['output'];
-  month4: Scalars['Int']['output'];
-  month5: Scalars['Int']['output'];
-  month6: Scalars['Int']['output'];
-};
-
-export type StatRealIdsObjectDto = {
-  __typename?: 'StatRealIdsObjectDto';
-  month1: Array<Scalars['Int']['output']>;
-  month2: Array<Scalars['Int']['output']>;
-  month3: Array<Scalars['Int']['output']>;
-  month4: Array<Scalars['Int']['output']>;
-  month5: Array<Scalars['Int']['output']>;
-  month6: Array<Scalars['Int']['output']>;
 };
 
 /** Тип наличия товара */

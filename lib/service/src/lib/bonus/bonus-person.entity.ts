@@ -11,8 +11,9 @@ import {
 import { ContactEntity } from '../entity/contact.entity';
 import { ContactPhoneEntity } from '../entity/contact-phone.entity';
 import { BonusPersonDepartmentEntity } from './bonus-person-department.entity';
+import { BonusPersonRepository } from './bonus-person.repository';
 
-@Entity({ schema: 'public', tableName: 'bonus_person' })
+@Entity({ schema: 'public', tableName: 'bonus_person', repository: () => BonusPersonRepository })
 export class BonusPersonEntity {
 	[OptionalProps]?: 'approved' | 'dateCreate';
 

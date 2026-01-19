@@ -1,21 +1,24 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { EntityManager, EntityRepository, raw } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { LoyaltyEntity } from './loyalty.entity';
-import { LoyaltyBrandRateEntity } from './loyalty-brand-rate.entity';
-import { LoyaltyProductParamEntity } from './loyalty-product-param.entity';
-import { LoyaltyProductOfferEntity } from './loyalty-product-offer.entity';
-import { LoyaltyRealizationEntity } from './loyalty-realization.entity';
+import { LoyaltyBrandRateEntity } from './brand-rate/loyalty-brand-rate.entity';
+import { LoyaltyProductParamEntity } from './product/loyalty-product-param.entity';
+import { LoyaltyProductOfferEntity } from './product/loyalty-product-offer.entity';
+import { LoyaltyRealizationEntity } from './realization/loyalty-realization.entity';
 import { DepartmentEntity } from '../department/department.entity';
 import { AccountEntity } from '../account/account.entity';
 import { BrandEntity } from '../testEntity/brand.entity';
 import { LoyaltyReportStatInterface } from './loyalty.interface';
 import { BonusPersonEntity } from '../bonus/bonus-person.entity';
-import { LoyaltyProductOrderEntity } from './loyalty-product-order.entity';
-import { LoyaltyProductEntity } from './loyalty-product.entity';
+import { LoyaltyProductOrderEntity } from './product/loyalty-product-order.entity';
+import { LoyaltyProductEntity } from './product/loyalty-product.entity';
 import { DepartmentMapEntity } from '../department/department-map/department-map.entity';
 import { LoyaltyOrderStatInterface } from './loyalty.interface';
 import { ItemEntity } from '../item/item.entity';
+import { CompanyEntity } from '../entity/company.entity';
+import { LoyaltyCreateType, LoyaltyUpdateType, LoyaltyID } from './loyalty.types';
+import { LoyaltyRepository } from './loyalty.repository';
 
 @Injectable()
 export class LoyaltyService {
@@ -24,6 +27,7 @@ export class LoyaltyService {
 		@InjectRepository(LoyaltyEntity) private loyaltyRepo: EntityRepository<LoyaltyEntity>,
 		@InjectRepository(LoyaltyBrandRateEntity)
 		private loyaltyBrandRateRepo: EntityRepository<LoyaltyBrandRateEntity>,
+		private readonly loyaltyRepository: LoyaltyRepository,
 	) {}
 
 	async findLoyaltyOrder(orderId: number): Promise<LoyaltyProductOrderEntity[]> {
@@ -467,5 +471,52 @@ export class LoyaltyService {
 				};
 			}),
 		}));
+	}
+
+	async create(dto: LoyaltyCreateType): Promise<LoyaltyEntity> {
+		const company = await this.em.findOne(CompanyEntity, dto.companyId);
+		if (!company) {
+			throw new NotFoundException(`Company with ID ${dto.companyId} not found`);
+		}
+
+		const loyalty = this.loyaltyRepository.create({
+			company,
+			enabled: dto.enabled,
+		});
+
+		await this.em.persistAndFlush(loyalty);
+		return loyalty;
+	}
+
+	async update(id: LoyaltyID, dto: LoyaltyUpdateType): Promise<LoyaltyEntity> {
+		const loyalty = await this.loyaltyRepository.findOne(id);
+		if (!loyalty) {
+			throw new NotFoundException(`Loyalty with ID ${id} not found`);
+		}
+
+		if (dto.companyId !== undefined) {
+			const company = await this.em.findOne(CompanyEntity, dto.companyId);
+			if (!company) {
+				throw new NotFoundException(`Company with ID ${dto.companyId} not found`);
+			}
+			loyalty.company = company;
+		}
+
+		if (dto.enabled !== undefined) {
+			loyalty.enabled = dto.enabled;
+		}
+
+		await this.em.persistAndFlush(loyalty);
+		return loyalty;
+	}
+
+	async delete(id: LoyaltyID): Promise<boolean> {
+		const loyalty = await this.loyaltyRepository.findOne(id);
+		if (!loyalty) {
+			throw new NotFoundException(`Loyalty with ID ${id} not found`);
+		}
+
+		await this.em.removeAndFlush(loyalty);
+		return true;
 	}
 }

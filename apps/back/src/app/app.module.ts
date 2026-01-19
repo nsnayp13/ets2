@@ -45,6 +45,15 @@ import { AlternativeResolver } from './api/alternative/alternative.resolver';
 import { BasketResolver } from './api/basket/basket.resolver';
 import { LoyaltyResolver } from './api/loyalty/loyalty.resolver';
 import { LoyaltyProductOutputMapper } from './api/loyalty/mappers/loyalty-product-output.mapper';
+import { LoyaltyOutputMapper } from './api/loyalty/mappers/loyalty-output.mapper';
+import { LoyaltyBrandRateOutputMapper } from './api/loyalty/mappers/loyalty-brand-rate-output.mapper';
+import { LoyaltyBrandRateDataLoader } from './api/loyalty/loaders/loyalty-brand-rate.loader';
+import { OzonResolver } from './api/ozon/ozon.resolver';
+import { OzonOutputMapper } from './api/ozon/mappers/ozon-output.mapper';
+import { OzonBrandRateOutputMapper } from './api/ozon/mappers/ozon-brand-rate-output.mapper';
+import { OzonDepartmentOutputMapper } from './api/ozon/mappers/ozon-department-output.mapper';
+import { OzonBrandRateDataLoader } from './api/ozon/loaders/ozon-brand-rate.loader';
+import { OzonDepartmentDataLoader } from './api/ozon/loaders/ozon-department.loader';
 import { WarehouseOrderResolver } from './api/warehouse/warehouse-order.resolver';
 import { RefundRequestResolver } from './api/refund-request/refund-request.resolver';
 import { ClientResolver } from './api/client/client.resolver';
@@ -145,6 +154,7 @@ import { ContactDataLoader } from './api/contact/loaders/contact.loader';
 import { ContactOutputMapper } from './api/contact/mappers/contact-output.mapper';
 import { ContactPhoneOutputMapper } from './api/contact/mappers/contact-phone-output.mapper';
 import { ContactResolver } from './api/contact/contact.resolver';
+import { ContactPhonesDataLoader } from './api/contact/loaders/contact-phones.loader';
 import { DiscountResolver } from './api/discount/discount.resolver';
 import { DiscountOutputMapper } from './api/discount/discount-output.mapper';
 import { DiscountBrandResolver } from './api/discount-brand/discount-brand.resolver';
@@ -378,6 +388,15 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		RealizationSummaryByClientDataLoader,
 		LoyaltyResolver,
 		LoyaltyProductOutputMapper,
+		LoyaltyOutputMapper,
+		LoyaltyBrandRateOutputMapper,
+		LoyaltyBrandRateDataLoader,
+		OzonResolver,
+		OzonOutputMapper,
+		OzonBrandRateOutputMapper,
+		OzonDepartmentOutputMapper,
+		OzonBrandRateDataLoader,
+		OzonDepartmentDataLoader,
 		WarehouseOrderResolver,
 		AppGateway,
 		GraphQLContextInterceptor,
@@ -473,6 +492,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		AddressResolver,
 		ContactResolver,
 		ContactDataLoader,
+		ContactPhonesDataLoader,
 		ContactOutputMapper,
 		ContactPhoneOutputMapper,
 		DiscountResolver,

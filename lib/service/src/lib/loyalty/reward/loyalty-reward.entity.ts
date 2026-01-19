@@ -1,6 +1,6 @@
 import { Entity, ManyToOne, OneToOne, OptionalProps, PrimaryKey, Property } from '@mikro-orm/core';
-import { LoyaltyEntity } from './loyalty.entity';
-import { RealizationEntity } from '../realization/realization.entity';
+import { LoyaltyEntity } from '../loyalty.entity';
+import { RealizationEntity } from '../../realization/realization.entity';
 import { LoyaltyRewardRepository } from './loyalty-reward.repository';
 
 @Entity({

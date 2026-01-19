@@ -57,10 +57,10 @@ import { ComplexReplaceProductEntity } from './complex/complex-replace-product.e
 import { ComplexReplaceImageEntity } from './complex/complex-replace-image.entity';
 import { AssociatedEntity } from './associated/associated';
 import { LoyaltyEntity } from './loyalty/loyalty.entity';
-import { LoyaltyBrandRateEntity } from './loyalty/loyalty-brand-rate.entity';
-import { LoyaltyProductEntity } from './loyalty/loyalty-product.entity';
-import { LoyaltyProductImagesEntity } from './loyalty/loyalty-product-images.entity';
-import { LoyaltyProductOrderEntity } from './loyalty/loyalty-product-order.entity';
+import { LoyaltyBrandRateEntity } from './loyalty/brand-rate/loyalty-brand-rate.entity';
+import { LoyaltyProductEntity } from './loyalty/product/loyalty-product.entity';
+import { LoyaltyProductImagesEntity } from './loyalty/product/loyalty-product-images.entity';
+import { LoyaltyProductOrderEntity } from './loyalty/product/loyalty-product-order.entity';
 import { SessionEntity } from './session/session.entity';
 import { ProductPriceEntity } from './product/price/product-price.entity';
 import { UserTgEntity } from './user/user-tg.entity';
@@ -81,7 +81,7 @@ import { RefundRequestProductsEntity } from './refund-request/refund-request-pro
 import { RefundRequestReasonEntity } from './refund-request/refund-request-reason.entity';
 import { RefundRequestStatusEntity } from './refund-request/refund-request-status.entity';
 import { OffersOutgoingEntity } from './offer/offers-outgoing.entity';
-import { LoyaltyRewardEntity } from './loyalty/loyalty-reward.entity';
+import { LoyaltyRewardEntity } from './loyalty/reward/loyalty-reward.entity';
 import { OutboxTaskEntity } from './outbox-task/domain/outbox-task.entity';
 import { WarehouseEntity } from './alfa-avto/warehouse.entity';
 import { PriceListEntity } from './pricelist/price-list.entity';

@@ -2,13 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { LoyaltyEntity } from '../loyalty/loyalty.entity';
 import { RealizationEntity } from '../realization/realization.entity';
-import { LoyaltyRewardEntity } from '../loyalty/loyalty-reward.entity';
+import { LoyaltyRewardEntity } from '../loyalty/reward/loyalty-reward.entity';
 import { BonusPersonEntity } from './bonus-person.entity';
 import { BonusPersonRewardEntity } from './bonus-person-reward.entity';
 import { BonusPersonBrandRateEntity } from './bonus-person-brand-rate.entity';
 import { BonusRewardTypeEntity } from './bonus-reward-type.entity';
 import { RealizationProductEntity } from '../realization-product/realization-product.entity';
-import { LoyaltyBrandRateEntity } from '../loyalty/loyalty-brand-rate.entity';
+import { LoyaltyBrandRateEntity } from '../loyalty/brand-rate/loyalty-brand-rate.entity';
 import { BonusPersonDepartmentEntity } from './bonus-person-department.entity';
 
 export class BonusCalculationError extends Error {

@@ -1119,7 +1119,6 @@ export type MeetingCreateInput = {
   text1?: InputMaybe<Scalars['String']['input']>;
   text2?: InputMaybe<Scalars['String']['input']>;
   text3?: InputMaybe<Scalars['String']['input']>;
-  userId: Scalars['Int']['input'];
   wirksam?: InputMaybe<Scalars['Int']['input']>;
 };
 
@@ -1177,7 +1176,6 @@ export type MeetingUpdateInput = {
   text1?: InputMaybe<Scalars['String']['input']>;
   text2?: InputMaybe<Scalars['String']['input']>;
   text3?: InputMaybe<Scalars['String']['input']>;
-  userId?: InputMaybe<Scalars['Int']['input']>;
   wirksam?: InputMaybe<Scalars['Int']['input']>;
 };
 

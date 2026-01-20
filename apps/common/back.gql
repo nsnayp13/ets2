@@ -633,6 +633,13 @@ input ClientStatFilterInput {
   period: [String!]
 }
 
+type CompanyDto {
+  departmentId: Int
+  id: Int
+  name: String
+  responsibleId: Int
+}
+
 input CompanyFilterInput {
   """Filter by client IDs"""
   clientIds: [Int!]
@@ -1034,6 +1041,16 @@ input LoyaltyFilterInput {
   ids: [Int!]
 }
 
+type LoyaltyOrderStatDto {
+  company: CompanyDto!
+  id: Int!
+  loyaltyProductParam: LoyaltyProductParamDto!
+  order: OrderDto!
+  price: Float!
+  qty: Int!
+  type: Int!
+}
+
 type LoyaltyOutput {
   brandRates: [LoyaltyBrandRateOutput!]
   companyId: Int!
@@ -1057,6 +1074,27 @@ type LoyaltyProductOfferOutput {
   srok: Int!
 }
 
+type LoyaltyProductOutput {
+  basketProgram: Boolean!
+  basketProgramMinSum: Float
+  description: String
+  enabled: Boolean!
+  id: String!
+  images: [LoyaltyProductImageOutput!]!
+  name: String!
+  onOrder: Boolean
+  price: Float!
+  products: [LoyaltyProductParamOutput!]!
+  selfmade: Boolean!
+  typeId: Int
+}
+
+type LoyaltyProductParamDto {
+  id: String!
+  name: String!
+  param: String
+}
+
 type LoyaltyProductParamOutput {
   brand: String!
   description: String
@@ -1069,6 +1107,26 @@ type LoyaltyProductParamOutput {
   param: String
   price: Float!
   productId: String!
+}
+
+type LoyaltyReportStatDto {
+  article: String!
+  brand: String!
+  department_id: Float!
+  enabled: Boolean!
+  id: String!
+  loayltyProductId: String!
+  name: String!
+  param: String!
+  price: Float!
+  priceWirksam: Float
+  qtyReserve: Float!
+  qtyReserveTransit: Float!
+  qtyTransit: Float!
+  rest: Float!
+  selfmade: Boolean!
+  stat: StatObjectDto!
+  statRealIds: StatRealIdsObjectDto!
 }
 
 input LoyaltyUpdateInput {
@@ -1415,6 +1473,12 @@ type Order {
   id: Int!
   items: [OrderItem!]
   sum: Float
+}
+
+type OrderDto {
+  dateCreate: DateTime!
+  id: Int!
+  sumWirksam: Float!
 }
 
 input OrderFilterInput {
@@ -1836,6 +1900,11 @@ type Query {
   """Получение списка лояльностей с фильтрацией"""
   loyalties(filter: LoyaltyFilterInput): [LoyaltyOutput!]!
   loyalty(id: Int!): LoyaltyOutput
+
+  """Получение продуктов лояльности для аккаунта"""
+  loyaltyProductsAccountCtx: [LoyaltyProductOutput!]!
+  loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatDto!]!
+  loyaltyReportStat: [LoyaltyReportStatDto!]!
   meeting(id: Float!): MeetingOutput
   meetings(filter: MeetingFilterInput): [MeetingOutput!]!
   offer(id: Int!): OfferOutput
@@ -1996,6 +2065,24 @@ type SessionOutput {
   id: Int!
   ip: String
   tokenIssuedAt: DateTime
+}
+
+type StatObjectDto {
+  month1: Int!
+  month2: Int!
+  month3: Int!
+  month4: Int!
+  month5: Int!
+  month6: Int!
+}
+
+type StatRealIdsObjectDto {
+  month1: [Int!]!
+  month2: [Int!]!
+  month3: [Int!]!
+  month4: [Int!]!
+  month5: [Int!]!
+  month6: [Int!]!
 }
 
 """Тип наличия товара"""

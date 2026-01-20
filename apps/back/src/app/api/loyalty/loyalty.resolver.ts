@@ -1,5 +1,12 @@
 import { Query, Resolver, Args, Int, Mutation, ResolveField, Parent } from '@nestjs/graphql';
-import { LoyaltyRepository, LoyaltyService } from '@ets/service';
+import {
+	LoyaltyRepository,
+	LoyaltyService,
+	AccountEntity,
+	LoyaltyProductEntity,
+	DepartmentMapEntity,
+	DepartmentEntity,
+} from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { LoyaltyOutput } from './model/loyalty.output';
 import { LoyaltyFilterInput } from './model/loyalty-filter.input';
@@ -9,8 +16,13 @@ import { LoyaltyOutputMapper } from './mappers/loyalty-output.mapper';
 import { LoyaltyBrandRateOutput } from './model/loyalty-brand-rate.output';
 import { LoyaltyBrandRateOutputMapper } from './mappers/loyalty-brand-rate-output.mapper';
 import { LoyaltyBrandRateDataLoader } from './loaders/loyalty-brand-rate.loader';
+import { LoyaltyProductOutput } from './model/loyalty-product.output';
+import { LoyaltyProductOutputMapper } from './mappers/loyalty-product-output.mapper';
+import { AccountCtx } from '../../decorators/context.decorator';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
+import { LoyaltyReportStatDto } from './dto/loyalty-report-stat.dto';
+import { LoyaltyOrderStatDto } from './dto/loyalty-order-stat.dto';
 
 @Resolver(() => LoyaltyOutput)
 @UseGuards(AuthGuard)
@@ -21,6 +33,7 @@ export class LoyaltyResolver {
 		private readonly loyaltyOutputMapper: LoyaltyOutputMapper,
 		private readonly loyaltyBrandRateOutputMapper: LoyaltyBrandRateOutputMapper,
 		private readonly loyaltyBrandRateDataLoader: LoyaltyBrandRateDataLoader,
+		private readonly loyaltyProductOutputMapper: LoyaltyProductOutputMapper,
 		private readonly em: EntityManager,
 	) {}
 
@@ -39,6 +52,97 @@ export class LoyaltyResolver {
 	@Query(() => LoyaltyOutput, { nullable: true })
 	async loyalty(@Args('id', { type: () => Int }) id: number): Promise<LoyaltyOutput | null> {
 		return (await this.loyalties({ ids: [id] }))[0] || null;
+	}
+
+	@Query(() => [LoyaltyProductOutput], {
+		name: 'loyaltyProductsAccountCtx',
+		description: 'Получение продуктов лояльности для аккаунта',
+	})
+	async loyaltyProductsAccountCtx(
+		@AccountCtx() account: AccountEntity,
+	): Promise<LoyaltyProductOutput[]> {
+		// Популируем account с client и department
+		const department = account.department;
+		if (!department) {
+			throw new Error('no department found for account');
+		}
+
+		// Получаем Москву (id = 1)
+		const moscowDepartment = await this.em.findOne(DepartmentEntity, { id: 1 });
+
+		// Получаем список департаментов: если есть warehouseCode, то все департаменты с таким же warehouseCode + Москва
+		let departments: DepartmentEntity[] = [];
+		if (department.warehouseCode) {
+			const departmentsByWarehouse = await this.em.find(DepartmentEntity, {
+				warehouseCode: department.warehouseCode,
+			});
+			departments = [...departmentsByWarehouse];
+		} else {
+			departments = [department];
+		}
+
+		// Добавляем Москву в список департаментов
+		if (moscowDepartment) {
+			departments.push(moscowDepartment);
+		}
+
+		const departmentIds = departments.map(d => d.id);
+
+		// Загружаем карту департаментов для вычисления сроков доставки
+		const departmentMap = await this.em.find(
+			DepartmentMapEntity,
+			{},
+			{ populate: ['from', 'to'] },
+		);
+
+		const srokFromMoscow = departmentMap.find(
+			d => d.from.id === 1 && d.to.id === department.id,
+		)?.srok;
+
+		// Загружаем продукты лояльности со всеми связями через populate
+		// Фильтруем по enabled = true (как в старой логике)
+		const products = await this.em
+			.createQueryBuilder(LoyaltyProductEntity)
+			.leftJoinAndSelect('images', 'images')
+			.leftJoinAndSelect('loyaltyProductParams', 'loyaltyProductParams')
+			.leftJoinAndSelect('loyaltyProductParams.product', 'product')
+			.leftJoinAndSelect('product.loyaltyOffers', 'offers')
+			.leftJoinAndSelect('offers.department', 'department')
+			.leftJoinAndSelect('product.brand', 'brand')
+			.where({ enabled: true })
+			.orderBy({ selfmade: 'DESC', price: 'DESC' })
+			.getResult();
+
+		// Преобразуем Entity в Output через маппер
+		return products.map(product =>
+			this.loyaltyProductOutputMapper.entityToOutput(
+				product,
+				srokFromMoscow,
+				department.id,
+				departmentIds,
+			),
+		);
+	}
+
+	@Query(() => [LoyaltyReportStatDto])
+	async loyaltyReportStat(
+		@AccountCtx() _account: AccountEntity,
+	): Promise<LoyaltyReportStatDto[]> {
+		return await this.loyaltyService.getReportStat();
+	}
+
+	@Query(() => [LoyaltyOrderStatDto])
+	async loyaltyReportOrderStat(
+		@AccountCtx() _account: AccountEntity,
+		@Args('period', { type: () => [String], nullable: true }) period?: [string, string],
+	): Promise<LoyaltyOrderStatDto[]> {
+		if (!period || !Array.isArray(period) || period.length !== 2 || !period[0] || !period[1]) {
+			throw new Error('Период должен быть массивом из двух дат!');
+		}
+		const periodFilter = {
+			period: [new Date(period[0]), new Date(period[1])] as [Date, Date],
+		};
+		return await this.loyaltyService.loyaltyReportOrderStat(periodFilter);
 	}
 
 	@Mutation(() => LoyaltyOutput)

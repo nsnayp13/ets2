@@ -668,6 +668,14 @@ export type ClientStatFilterInput = {
   period?: InputMaybe<Array<Scalars['String']['input']>>;
 };
 
+export type CompanyDto = {
+  __typename?: 'CompanyDto';
+  departmentId?: Maybe<Scalars['Int']['output']>;
+  id?: Maybe<Scalars['Int']['output']>;
+  name?: Maybe<Scalars['String']['output']>;
+  responsibleId?: Maybe<Scalars['Int']['output']>;
+};
+
 export type CompanyFilterInput = {
   /** Filter by client IDs */
   clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
@@ -1059,6 +1067,17 @@ export type LoyaltyFilterInput = {
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
 
+export type LoyaltyOrderStatDto = {
+  __typename?: 'LoyaltyOrderStatDto';
+  company: CompanyDto;
+  id: Scalars['Int']['output'];
+  loyaltyProductParam: LoyaltyProductParamDto;
+  order: OrderDto;
+  price: Scalars['Float']['output'];
+  qty: Scalars['Int']['output'];
+  type: Scalars['Int']['output'];
+};
+
 export type LoyaltyOutput = {
   __typename?: 'LoyaltyOutput';
   brandRates?: Maybe<Array<LoyaltyBrandRateOutput>>;
@@ -1085,6 +1104,29 @@ export type LoyaltyProductOfferOutput = {
   srok: Scalars['Int']['output'];
 };
 
+export type LoyaltyProductOutput = {
+  __typename?: 'LoyaltyProductOutput';
+  basketProgram: Scalars['Boolean']['output'];
+  basketProgramMinSum?: Maybe<Scalars['Float']['output']>;
+  description?: Maybe<Scalars['String']['output']>;
+  enabled: Scalars['Boolean']['output'];
+  id: Scalars['String']['output'];
+  images: Array<LoyaltyProductImageOutput>;
+  name: Scalars['String']['output'];
+  onOrder?: Maybe<Scalars['Boolean']['output']>;
+  price: Scalars['Float']['output'];
+  products: Array<LoyaltyProductParamOutput>;
+  selfmade: Scalars['Boolean']['output'];
+  typeId?: Maybe<Scalars['Int']['output']>;
+};
+
+export type LoyaltyProductParamDto = {
+  __typename?: 'LoyaltyProductParamDto';
+  id: Scalars['String']['output'];
+  name: Scalars['String']['output'];
+  param?: Maybe<Scalars['String']['output']>;
+};
+
 export type LoyaltyProductParamOutput = {
   __typename?: 'LoyaltyProductParamOutput';
   brand: Scalars['String']['output'];
@@ -1098,6 +1140,27 @@ export type LoyaltyProductParamOutput = {
   param?: Maybe<Scalars['String']['output']>;
   price: Scalars['Float']['output'];
   productId: Scalars['String']['output'];
+};
+
+export type LoyaltyReportStatDto = {
+  __typename?: 'LoyaltyReportStatDto';
+  article: Scalars['String']['output'];
+  brand: Scalars['String']['output'];
+  department_id: Scalars['Float']['output'];
+  enabled: Scalars['Boolean']['output'];
+  id: Scalars['String']['output'];
+  loayltyProductId: Scalars['String']['output'];
+  name: Scalars['String']['output'];
+  param: Scalars['String']['output'];
+  price: Scalars['Float']['output'];
+  priceWirksam?: Maybe<Scalars['Float']['output']>;
+  qtyReserve: Scalars['Float']['output'];
+  qtyReserveTransit: Scalars['Float']['output'];
+  qtyTransit: Scalars['Float']['output'];
+  rest: Scalars['Float']['output'];
+  selfmade: Scalars['Boolean']['output'];
+  stat: StatObjectDto;
+  statRealIds: StatRealIdsObjectDto;
 };
 
 export type LoyaltyUpdateInput = {
@@ -1675,6 +1738,13 @@ export type Order = {
   sum?: Maybe<Scalars['Float']['output']>;
 };
 
+export type OrderDto = {
+  __typename?: 'OrderDto';
+  dateCreate: Scalars['DateTime']['output'];
+  id: Scalars['Int']['output'];
+  sumWirksam: Scalars['Float']['output'];
+};
+
 export type OrderFilterInput = {
   /** Filter by Account IDs */
   accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
@@ -2117,6 +2187,10 @@ export type Query = {
   /** Получение списка лояльностей с фильтрацией */
   loyalties: Array<LoyaltyOutput>;
   loyalty?: Maybe<LoyaltyOutput>;
+  /** Получение продуктов лояльности для аккаунта */
+  loyaltyProductsAccountCtx: Array<LoyaltyProductOutput>;
+  loyaltyReportOrderStat: Array<LoyaltyOrderStatDto>;
+  loyaltyReportStat: Array<LoyaltyReportStatDto>;
   meeting?: Maybe<MeetingOutput>;
   meetings: Array<MeetingOutput>;
   offer?: Maybe<OfferOutput>;
@@ -2326,6 +2400,11 @@ export type QueryLoyaltiesArgs = {
 
 export type QueryLoyaltyArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type QueryLoyaltyReportOrderStatArgs = {
+  period?: InputMaybe<Array<Scalars['String']['input']>>;
 };
 
 
@@ -2601,6 +2680,26 @@ export type SessionOutput = {
   id: Scalars['Int']['output'];
   ip?: Maybe<Scalars['String']['output']>;
   tokenIssuedAt?: Maybe<Scalars['DateTime']['output']>;
+};
+
+export type StatObjectDto = {
+  __typename?: 'StatObjectDto';
+  month1: Scalars['Int']['output'];
+  month2: Scalars['Int']['output'];
+  month3: Scalars['Int']['output'];
+  month4: Scalars['Int']['output'];
+  month5: Scalars['Int']['output'];
+  month6: Scalars['Int']['output'];
+};
+
+export type StatRealIdsObjectDto = {
+  __typename?: 'StatRealIdsObjectDto';
+  month1: Array<Scalars['Int']['output']>;
+  month2: Array<Scalars['Int']['output']>;
+  month3: Array<Scalars['Int']['output']>;
+  month4: Array<Scalars['Int']['output']>;
+  month5: Array<Scalars['Int']['output']>;
+  month6: Array<Scalars['Int']['output']>;
 };
 
 /** Тип наличия товара */

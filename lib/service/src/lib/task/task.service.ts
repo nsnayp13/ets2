@@ -5,6 +5,8 @@ import { IsArray, IsOptional } from 'class-validator';
 
 import { TaskEntity } from './task.entity';
 import { TaskTypeEntity } from './task-type.entity';
+import { TaskRepository } from './task.repository';
+import { TaskCreateType, TaskUpdateType, TaskFilterType } from './task.types';
 import { HitEntity } from '../hit/hit.entity';
 import { UserEntity } from '../user/user.entity';
 import { ClientEntity } from '../entity/client.entity';
@@ -46,6 +48,7 @@ export class TaskService {
 
 	constructor(
 		private readonly em: EntityManager,
+		private readonly taskRepository: TaskRepository,
 		private hitService: HitService,
 		private clientService: ClientService,
 		private userRepo: UserRepository,
@@ -350,5 +353,209 @@ export class TaskService {
 		const now = new Date();
 		now.setHours(now.getHours() + hours);
 		return now;
+	}
+
+	/**
+	 * Создание новой задачи (для GraphQL API)
+	 *
+	 * @param data - Данные для создания задачи
+	 * @returns Promise<TaskEntity> - Созданная задача
+	 */
+	async createTask(data: TaskCreateType): Promise<TaskEntity> {
+		const user = await this.em.findOneOrFail(UserEntity, { id: data.userId });
+
+		const task = new TaskEntity();
+		task.user = user;
+		task.title = data.title;
+		task.typeId = data.typeId;
+		task.dateStart = data.dateStart;
+		task.dateWaitEnd = data.dateWaitEnd;
+		task.dateCreate = new Date();
+
+		if (data.ownerId !== undefined && data.ownerId !== null) {
+			task.owner = await this.em.findOneOrFail(UserEntity, { id: data.ownerId });
+		}
+
+		if (data.entityTypeId !== undefined && data.entityTypeId !== null) {
+			task.entityType = await this.em.findOneOrFail(TaskTypeEntity, {
+				id: data.entityTypeId,
+			});
+		}
+
+		if (data.entityId !== undefined && data.entityId !== null) {
+			task.entityId = data.entityId;
+		}
+
+		if (data.shortDescription !== undefined) {
+			task.shortDescription = data.shortDescription;
+		}
+
+		if (data.content !== undefined) {
+			task.content = data.content;
+		}
+
+		if (data.dateDeadline !== undefined) {
+			task.dateDeadline = data.dateDeadline;
+		}
+
+		if (data.dateClose !== undefined) {
+			task.dateClose = data.dateClose;
+		}
+
+		if (data.groupId !== undefined) {
+			task.groupId = data.groupId;
+		}
+
+		if (data.priorityId !== undefined) {
+			task.priorityId = data.priorityId;
+		}
+
+		if (data.forEveryClient !== undefined) {
+			task.forEveryClient = data.forEveryClient;
+		}
+
+		if (data.type !== undefined) {
+			task.type = data.type;
+		}
+
+		await this.em.persistAndFlush(task);
+		return task;
+	}
+
+	/**
+	 * Фильтрация задач с валидацией (для GraphQL API)
+	 *
+	 * @param filter - Фильтр типа TaskFilterType
+	 * @returns Promise<TaskEntity[]> - Массив Entity
+	 * @throws Error если фильтр пустой или не содержит критериев
+	 */
+	async filter(filter: TaskFilterType): Promise<TaskEntity[]> {
+		// Защита от загрузки всех записей: требуем хотя бы один критерий фильтрации
+		const hasFilter = !!(
+			filter.ids?.length ||
+			filter.userIds?.length ||
+			filter.ownerIds?.length ||
+			filter.entityTypeIds?.length ||
+			filter.entityIds?.length ||
+			filter.typeIds?.length ||
+			filter.priorityIds?.length ||
+			filter.dateStart ||
+			filter.dateDeadline ||
+			filter.dateClose ||
+			filter.period
+		);
+
+		if (!hasFilter) {
+			throw new Error(
+				'Фильтр обязателен для запроса задач. Укажите хотя бы один критерий фильтрации (ids, userIds, period и т.д.)',
+			);
+		}
+
+		return this.taskRepository.filter(filter);
+	}
+
+	/**
+	 * Обновление задачи (для GraphQL API)
+	 *
+	 * @param data - Данные для обновления задачи
+	 * @returns Promise<TaskEntity> - Обновленная задача
+	 */
+	async updateTask(data: TaskUpdateType): Promise<TaskEntity> {
+		const task = await this.taskRepository.findById(data.id);
+		if (!task) {
+			throw new Error(`Task with id ${data.id} not found`);
+		}
+
+		if (data.userId !== undefined) {
+			task.user = await this.em.findOneOrFail(UserEntity, { id: data.userId });
+		}
+
+		if (data.ownerId !== undefined) {
+			if (data.ownerId === null) {
+				task.owner = undefined;
+			} else {
+				task.owner = await this.em.findOneOrFail(UserEntity, { id: data.ownerId });
+			}
+		}
+
+		if (data.entityTypeId !== undefined) {
+			if (data.entityTypeId === null) {
+				task.entityType = undefined;
+			} else {
+				task.entityType = await this.em.findOneOrFail(TaskTypeEntity, {
+					id: data.entityTypeId,
+				});
+			}
+		}
+
+		if (data.entityId !== undefined) {
+			task.entityId = data.entityId;
+		}
+
+		if (data.title !== undefined) {
+			task.title = data.title;
+		}
+
+		if (data.shortDescription !== undefined) {
+			task.shortDescription = data.shortDescription;
+		}
+
+		if (data.content !== undefined) {
+			task.content = data.content;
+		}
+
+		if (data.typeId !== undefined) {
+			task.typeId = data.typeId;
+		}
+
+		if (data.dateStart !== undefined) {
+			task.dateStart = data.dateStart;
+		}
+
+		if (data.dateDeadline !== undefined) {
+			task.dateDeadline = data.dateDeadline;
+		}
+
+		if (data.dateClose !== undefined) {
+			task.dateClose = data.dateClose;
+		}
+
+		if (data.dateWaitEnd !== undefined) {
+			task.dateWaitEnd = data.dateWaitEnd;
+		}
+
+		if (data.groupId !== undefined) {
+			task.groupId = data.groupId;
+		}
+
+		if (data.priorityId !== undefined) {
+			task.priorityId = data.priorityId;
+		}
+
+		if (data.forEveryClient !== undefined) {
+			task.forEveryClient = data.forEveryClient;
+		}
+
+		if (data.type !== undefined) {
+			task.type = data.type;
+		}
+
+		await this.em.persistAndFlush(task);
+		return task;
+	}
+
+	/**
+	 * Удаление задачи (для GraphQL API)
+	 *
+	 * @param id - ID задачи
+	 * @returns Promise<void>
+	 */
+	async deleteTask(id: string): Promise<void> {
+		const task = await this.taskRepository.findById(id);
+		if (!task) {
+			throw new Error(`Task with id ${id} not found`);
+		}
+
+		await this.em.removeAndFlush(task);
 	}
 }

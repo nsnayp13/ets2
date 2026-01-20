@@ -1238,6 +1238,7 @@ type Mutation {
   createOzonDepartment(input: OzonDepartmentCreateInput!): OzonDepartmentOutput!
   createPricelist(input: PricelistCreateInput!): PriceListOutput!
   createPricelistIn1C(id: Int!): PriceListOutput!
+  createTask(input: TaskCreateInput!): TaskOutput!
   createUser(input: UserCreateInput!): UserOutput!
   deleteLoyalty(id: Int!): Boolean!
   deleteMeeting(id: Float!): Boolean!
@@ -1246,6 +1247,7 @@ type Mutation {
   deleteOzonBrandRate(id: ID!): Boolean!
   deleteOzonDepartment(id: ID!): Boolean!
   deleteTableState(id: Int!): Boolean!
+  deleteTask(id: String!): Boolean!
   deleteUser(id: Int!): Boolean!
   invalidateSessions(sessionIds: [Int!]!): Boolean!
   orderCreate(basketId: Float!, comment: String): Order!
@@ -1263,6 +1265,7 @@ type Mutation {
   updateOzon(input: OzonUpdateInput!): OzonOutput!
   updateOzonBrandRate(input: OzonBrandRateUpdateInput!): OzonBrandRateOutput!
   updatePricelist(input: PriceListUpdateInput!): PriceListOutput!
+  updateTask(input: TaskUpdateInput!): TaskOutput!
   updateUser(input: UserUpdateInput!): UserOutput!
 }
 
@@ -1942,6 +1945,8 @@ type Query {
   sections: [SectionOutput!]!
   summary(filter: RealizationSummaryFilterInput!): [SaleSummary!]!
   tableStates(filter: UserTableFilterFilterInput!): [UserTableFilterOutput!]!
+  task(id: String!): TaskOutput
+  tasks(filter: TaskFilterInput): [TaskOutput!]!
   user(id: Int!): UserOutput
   users(filter: UserFilterInput): [UserOutput!]!
 }
@@ -2099,6 +2104,103 @@ type Subscription {
   offerRequestEvent(offerRequestId: Int!): OfferRequestEventOutput!
   offerRequestItemChanged(offerRequestId: Int!): OfferRequestItemChangedOutput!
   offerRequestMessageAdded(offerRequestId: Int!): OfferRequestMessageOutput!
+}
+
+input TaskCreateInput {
+  content: String
+  dateClose: DateTime
+  dateDeadline: DateTime
+  dateStart: DateTime!
+  dateWaitEnd: DateTime!
+  entityId: String
+  entityTypeId: Int
+  forEveryClient: Boolean
+  groupId: String
+  ownerId: Int
+  priorityId: Int
+  shortDescription: String
+  title: String!
+  type: String
+  typeId: Int!
+}
+
+input TaskFilterInput {
+  """Filter by dateClose"""
+  dateClose: DateTime
+
+  """Filter by dateDeadline"""
+  dateDeadline: DateTime
+
+  """Filter by dateStart"""
+  dateStart: DateTime
+
+  """Filter by Entity IDs"""
+  entityIds: [String!]
+
+  """Filter by Entity Type IDs"""
+  entityTypeIds: [Int!]
+
+  """Filter by Task IDs"""
+  ids: [String!]
+
+  """Filter by Owner IDs"""
+  ownerIds: [Int!]
+
+  """Filter by dateCreate period [from, to]"""
+  period: [DateTime!]
+
+  """Filter by Priority IDs"""
+  priorityIds: [Int!]
+
+  """Filter by Type IDs"""
+  typeIds: [Int!]
+
+  """Filter by User IDs"""
+  userIds: [Int!]
+}
+
+type TaskOutput {
+  content: String
+  dateClose: DateTime
+  dateCreate: DateTime!
+  dateCreateTz: DateTime
+  dateDeadline: DateTime
+  dateDeadlineTz: DateTime
+  dateStart: DateTime!
+  dateWaitEnd: DateTime!
+  entityId: String
+  entityTypeId: Int
+  forEveryClient: Boolean
+  groupId: String
+  id: ID!
+  owner: UserOutput
+  ownerId: Int
+  priorityId: Int
+  shortDescription: String
+  title: String!
+  type: String
+  typeId: Int!
+  user: UserOutput!
+  userId: Int!
+}
+
+input TaskUpdateInput {
+  content: String
+  dateClose: DateTime
+  dateDeadline: DateTime
+  dateStart: DateTime
+  dateWaitEnd: DateTime
+  entityId: String
+  entityTypeId: Int
+  forEveryClient: Boolean
+  groupId: String
+  id: ID!
+  ownerId: Int
+  priorityId: Int
+  shortDescription: String
+  title: String
+  type: String
+  typeId: Int
 }
 
 type TypeServiceOutput {

@@ -284,7 +284,9 @@ export * from './bonus/bonus-calculation.service';
 // Task module
 export * from './task/task.entity';
 export * from './task/task-type.entity';
+export * from './task/task.repository';
 export * from './task/task.service';
+export * from './task/task.types';
 export * from './task/task.qb';
 
 // User module

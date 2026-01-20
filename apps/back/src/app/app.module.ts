@@ -150,6 +150,8 @@ import { AddressOutputMapper } from './api/address/mappers/address-output.mapper
 import { AddressResolver } from './api/address/address.resolver';
 import { MeetingResolver } from './api/meeting/meeting.resolver';
 import { MeetingOutputMapper } from './api/meeting/mappers/meeting-output.mapper';
+import { TaskResolver } from './api/task/task.resolver';
+import { TaskOutputMapper } from './api/task/mappers/task-output.mapper';
 import { ContactDataLoader } from './api/contact/loaders/contact.loader';
 import { ContactOutputMapper } from './api/contact/mappers/contact-output.mapper';
 import { ContactPhoneOutputMapper } from './api/contact/mappers/contact-phone-output.mapper';
@@ -502,6 +504,8 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		BrandResolver,
 		MeetingResolver,
 		MeetingOutputMapper,
+		TaskResolver,
+		TaskOutputMapper,
 	],
 })
 export class AppModule implements NestModule {

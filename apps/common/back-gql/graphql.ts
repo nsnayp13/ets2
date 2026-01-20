@@ -1269,6 +1269,7 @@ export type Mutation = {
   createOzonDepartment: OzonDepartmentOutput;
   createPricelist: PriceListOutput;
   createPricelistIn1C: PriceListOutput;
+  createTask: TaskOutput;
   createUser: UserOutput;
   deleteLoyalty: Scalars['Boolean']['output'];
   deleteMeeting: Scalars['Boolean']['output'];
@@ -1277,6 +1278,7 @@ export type Mutation = {
   deleteOzonBrandRate: Scalars['Boolean']['output'];
   deleteOzonDepartment: Scalars['Boolean']['output'];
   deleteTableState: Scalars['Boolean']['output'];
+  deleteTask: Scalars['Boolean']['output'];
   deleteUser: Scalars['Boolean']['output'];
   invalidateSessions: Scalars['Boolean']['output'];
   orderCreate: Order;
@@ -1294,6 +1296,7 @@ export type Mutation = {
   updateOzon: OzonOutput;
   updateOzonBrandRate: OzonBrandRateOutput;
   updatePricelist: PriceListOutput;
+  updateTask: TaskOutput;
   updateUser: UserOutput;
 };
 
@@ -1407,6 +1410,11 @@ export type MutationCreatePricelistIn1CArgs = {
 };
 
 
+export type MutationCreateTaskArgs = {
+  input: TaskCreateInput;
+};
+
+
 export type MutationCreateUserArgs = {
   input: UserCreateInput;
 };
@@ -1444,6 +1452,11 @@ export type MutationDeleteOzonDepartmentArgs = {
 
 export type MutationDeleteTableStateArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type MutationDeleteTaskArgs = {
+  id: Scalars['String']['input'];
 };
 
 
@@ -1532,6 +1545,11 @@ export type MutationUpdateOzonBrandRateArgs = {
 
 export type MutationUpdatePricelistArgs = {
   input: PriceListUpdateInput;
+};
+
+
+export type MutationUpdateTaskArgs = {
+  input: TaskUpdateInput;
 };
 
 
@@ -2225,6 +2243,8 @@ export type Query = {
   sections: Array<SectionOutput>;
   summary: Array<SaleSummary>;
   tableStates: Array<UserTableFilterOutput>;
+  task?: Maybe<TaskOutput>;
+  tasks: Array<TaskOutput>;
   user?: Maybe<UserOutput>;
   users: Array<UserOutput>;
 };
@@ -2543,6 +2563,16 @@ export type QueryTableStatesArgs = {
 };
 
 
+export type QueryTaskArgs = {
+  id: Scalars['String']['input'];
+};
+
+
+export type QueryTasksArgs = {
+  filter?: InputMaybe<TaskFilterInput>;
+};
+
+
 export type QueryUserArgs = {
   id: Scalars['Int']['input'];
 };
@@ -2737,6 +2767,94 @@ export type SubscriptionOfferRequestItemChangedArgs = {
 
 export type SubscriptionOfferRequestMessageAddedArgs = {
   offerRequestId: Scalars['Int']['input'];
+};
+
+export type TaskCreateInput = {
+  content?: InputMaybe<Scalars['String']['input']>;
+  dateClose?: InputMaybe<Scalars['DateTime']['input']>;
+  dateDeadline?: InputMaybe<Scalars['DateTime']['input']>;
+  dateStart: Scalars['DateTime']['input'];
+  dateWaitEnd: Scalars['DateTime']['input'];
+  entityId?: InputMaybe<Scalars['String']['input']>;
+  entityTypeId?: InputMaybe<Scalars['Int']['input']>;
+  forEveryClient?: InputMaybe<Scalars['Boolean']['input']>;
+  groupId?: InputMaybe<Scalars['String']['input']>;
+  ownerId?: InputMaybe<Scalars['Int']['input']>;
+  priorityId?: InputMaybe<Scalars['Int']['input']>;
+  shortDescription?: InputMaybe<Scalars['String']['input']>;
+  title: Scalars['String']['input'];
+  type?: InputMaybe<Scalars['String']['input']>;
+  typeId: Scalars['Int']['input'];
+};
+
+export type TaskFilterInput = {
+  /** Filter by dateClose */
+  dateClose?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter by dateDeadline */
+  dateDeadline?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter by dateStart */
+  dateStart?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter by Entity IDs */
+  entityIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Filter by Entity Type IDs */
+  entityTypeIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Task IDs */
+  ids?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Filter by Owner IDs */
+  ownerIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by dateCreate period [from, to] */
+  period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Filter by Priority IDs */
+  priorityIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Type IDs */
+  typeIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by User IDs */
+  userIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+export type TaskOutput = {
+  __typename?: 'TaskOutput';
+  content?: Maybe<Scalars['String']['output']>;
+  dateClose?: Maybe<Scalars['DateTime']['output']>;
+  dateCreate: Scalars['DateTime']['output'];
+  dateCreateTz?: Maybe<Scalars['DateTime']['output']>;
+  dateDeadline?: Maybe<Scalars['DateTime']['output']>;
+  dateDeadlineTz?: Maybe<Scalars['DateTime']['output']>;
+  dateStart: Scalars['DateTime']['output'];
+  dateWaitEnd: Scalars['DateTime']['output'];
+  entityId?: Maybe<Scalars['String']['output']>;
+  entityTypeId?: Maybe<Scalars['Int']['output']>;
+  forEveryClient?: Maybe<Scalars['Boolean']['output']>;
+  groupId?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  owner?: Maybe<UserOutput>;
+  ownerId?: Maybe<Scalars['Int']['output']>;
+  priorityId?: Maybe<Scalars['Int']['output']>;
+  shortDescription?: Maybe<Scalars['String']['output']>;
+  title: Scalars['String']['output'];
+  type?: Maybe<Scalars['String']['output']>;
+  typeId: Scalars['Int']['output'];
+  user: UserOutput;
+  userId: Scalars['Int']['output'];
+};
+
+export type TaskUpdateInput = {
+  content?: InputMaybe<Scalars['String']['input']>;
+  dateClose?: InputMaybe<Scalars['DateTime']['input']>;
+  dateDeadline?: InputMaybe<Scalars['DateTime']['input']>;
+  dateStart?: InputMaybe<Scalars['DateTime']['input']>;
+  dateWaitEnd?: InputMaybe<Scalars['DateTime']['input']>;
+  entityId?: InputMaybe<Scalars['String']['input']>;
+  entityTypeId?: InputMaybe<Scalars['Int']['input']>;
+  forEveryClient?: InputMaybe<Scalars['Boolean']['input']>;
+  groupId?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  ownerId?: InputMaybe<Scalars['Int']['input']>;
+  priorityId?: InputMaybe<Scalars['Int']['input']>;
+  shortDescription?: InputMaybe<Scalars['String']['input']>;
+  title?: InputMaybe<Scalars['String']['input']>;
+  type?: InputMaybe<Scalars['String']['input']>;
+  typeId?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type TypeServiceOutput = {

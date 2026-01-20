@@ -860,18 +860,17 @@ export class ClientMeetsFormComponent implements OnInit, OnChanges, AfterViewIni
 		// Подготовка данных для создания встречи
 		// userId передаем из store (как было в рабочем варианте)
 		// Если userId нет в store, используем id (accountId) как fallback
-		const userId = currentUser.userId ?? currentUser.id;
-		if (!userId) {
-			this.logger.error('ID пользователя не найден', { currentUser });
-			this.notificationService.addToast('ID пользователя не найден', 'error');
-			this.isLoading = false;
-			this.cdr.markForCheck();
-			return;
-		}
+		// const userId = currentUser.userId ?? currentUser.id;
+		// if (!userId) {
+		// 	this.logger.error('ID пользователя не найден', { currentUser });
+		// 	this.notificationService.addToast('ID пользователя не найден', 'error');
+		// 	this.isLoading = false;
+		// 	this.cdr.markForCheck();
+		// 	return;
+		// }
 
 		const createData: MeetingCreateInput = {
 			clientId: this.componentProps.id,
-			userId: userId,
 			addressId: String(formValue.addressId).trim(),
 			date: new Date(formValue.meetDate).toISOString().split('T')[0],
 			dateCreate: new Date(), // Текущая дата и время создания

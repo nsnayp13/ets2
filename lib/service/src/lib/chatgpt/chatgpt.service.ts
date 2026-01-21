@@ -381,7 +381,10 @@ export class ChatGptService {
 				`GPT-5 request: ${JSON.stringify({ model: request.model, max_completion_tokens: request.max_completion_tokens }, null, 2)}`,
 			);
 
-			const response = await this.http.post<ChatGptResponse>('/chat/completions', request);
+			// GPT-5 может обрабатывать запросы очень долго, используем увеличенный таймаут
+			const response = await this.http.post<ChatGptResponse>('/chat/completions', request, {
+				timeout: 600_000, // 10 минут специально для GPT-5
+			});
 
 			const content = response.data?.choices?.[0]?.message?.content ?? '';
 			this.logger.debug(`Received response from GPT-5: ${content.length} characters`);

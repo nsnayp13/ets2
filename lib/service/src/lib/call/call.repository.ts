@@ -34,6 +34,10 @@ export class CallRepository extends EntityRepository<CallEntity> {
 			}
 		}
 
+		if (filter?.durationMin !== undefined) {
+			where.duration = { $gte: filter.durationMin };
+		}
+
 		return this.find(where);
 	}
 	/**

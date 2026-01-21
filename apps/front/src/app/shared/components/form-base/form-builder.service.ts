@@ -106,6 +106,8 @@ export class FormBuilderService {
 				return null;
 			case 'constraint':
 				return null;
+			case 'constraint-array':
+				return [];
 			case 'array':
 				return [];
 			case 'string-array':
@@ -177,10 +179,10 @@ export class FormBuilderService {
 	// Удален неиспользуемый метод getDisplayValue - логика перенесена в FormBaseComponent
 
 	/**
-	 * Получает опции для constraint поля
+	 * Получает опции для constraint и constraint-array полей
 	 */
 	getOptions(fieldConfig: FormFieldConfig): { value: string | number; label: string }[] {
-		if (fieldConfig.datatype !== 'constraint') {
+		if (fieldConfig.datatype !== 'constraint' && fieldConfig.datatype !== 'constraint-array') {
 			return [];
 		}
 

@@ -3,17 +3,62 @@
 	styleClass="clickable-tree"
 	(onNodeSelect)="onNodeSelect($event)"
 >
+	<!-- clientTmpl -->
+	<ng-template let-node pTemplate="before">
+		<div class="flex flex-col gap-1">
+		<div class="flex flex-row gap-1 justify-start w-full flex-wrap">
+			<div class="bg-gray-100 px-2 py-1 rounded flex items-center justify-center whitespace-nowrap cursor-pointer" pTooltip="Потенциал" tooltipPosition="top">
+				Потенциал {{ node.data?.potential != null ? formatNumber(node.data.potential) : '—' }}
+			</div>
+			<div [class]="getCallDurationClasses(node.data?.callDurationLast30Days) + ' px-2 py-1 rounded flex  items-center justify-center whitespace-nowrap cursor-pointer'" pTooltip="Длительность разговоров последние 30 дней с клиентом" tooltipPosition="top">
+				{{ (node.data?.callDurationLast30Days ?? 0) + ' мин' }} за 30 дней
+			</div>
+			<div [class]="getCallLastDateClasses(node.data?.callLastDate) + ' px-2 py-1 rounded flex  items-center justify-center whitespace-nowrap cursor-pointer'" pTooltip="Последний звонок длительностью более 10 секунд" tooltipPosition="top">
+				{{ formatCallDate(node.data?.callLastDate) }}
+			</div>
+			<div [class]="getMonthsWithoutPurchaseClasses(node.data?.monthsWithoutPurchase) + ' px-2 py-1 rounded flex  items-center justify-center whitespace-nowrap cursor-pointer'" pTooltip="Количество месяцев, которое клиент не покупал" tooltipPosition="top">
+				{{ node.data?.monthsWithoutPurchase != null ? (node.data.monthsWithoutPurchase === 0 ? 'Купил в этом месяце' : (node.data.monthsWithoutPurchase + ' месяц' + (node.data.monthsWithoutPurchase > 1 ? (node.data.monthsWithoutPurchase < 5 ? 'а' : 'ев') : ''))) : '—' }}
+			</div>
+			<div class="bg-gray-100 px-2 py-1 rounded flex  items-center justify-center whitespace-nowrap cursor-pointer" pTooltip="Периодичность покупок по месяцам (количество месяцев с продажами за период существования клиента)" tooltipPosition="top">
+				{{ formatPurchaseFrequency(node.data?.purchaseFrequency, node.data?.monthsSinceCreation) }}
+			</div>
+		</div>
+	</div>	
+	</ng-template>
 
+	<ng-template let-node pTemplate="after">
+		<div>
+			
+		</div>
+	</ng-template>
 
 	<!-- clientTmpl -->
 	<ng-template let-node pTemplate="client">
 		<div
-			class="node-wrapper client uppercase font-bold text-blue-900"
+			class="node-wrapper client uppercase font-bold text-blue-900 flex flex-col gap-1"
 			[class.selected]="isNodeSelected(node)"
 			(click)="handleClick('client', node, $event)"
 		>
-			<!-- <i class="pi pi-user"></i> -->
-			<span class="node-label">{{ node.label }}</span>
+			<div class="flex items-center gap-2">
+				<img
+					*ngIf="node.data?.responsible?.photoFile?.filepath"
+					[src]="'https://api.etsgroup.ru/' + node.data.responsible.photoFile.filepath"
+					[alt]="node.data?.responsible?.fullName || 'Менеджер'"
+					class="w-8 h-8 rounded-full object-cover shrink-0"
+					onerror="this.style.display='none'"
+				/>
+				<!-- <i class="pi pi-user"></i> -->
+				 <div>
+					<span class="node-label">{{ node.label }}</span>
+					<div class="text-xs font-normal text-gray-400 normal-case" *ngIf="node.data?.responsibleAssignedDate">
+						ответственный с {{ formatDate(node.data.responsibleAssignedDate) }}
+					</div>
+				 </div>
+			
+
+			</div>
+
+			
 		</div>
 	</ng-template>
 
@@ -38,8 +83,8 @@
 		>
 			<!-- <i class="pi pi-id-card"></i> -->
 			<span class="node-label">{{ node.label }}</span>
-			<span class="node-badge" *ngIf="node.data?.phones && node.data.phones.length > 0">
-				{{ node.data.phones[0]?.phoneNumber || '' }}
+			<span class="node-badge text-gray-400" *ngIf="node.data?.phones && node.data.phones.length > 0">
+				{{ node.data.phones[0]?.phoneNumber | phoneFormat }}
 			</span>
 		</div>
 	</ng-template>
@@ -54,7 +99,9 @@
 			<!-- <i class="pi pi-envelope"></i> -->
 			 <div class="w-2 h-2 rounded-full" [class.bg-red-600]="!node.data?.active" [class.bg-green-600]="node.data?.active" ></div>
 			<span class="node-label">{{ node.label }}</span>
-
+			<span *ngIf="node.data?.apiEnabled" class="px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-white">
+				API
+			</span>
 		</div>
 	</ng-template>
 
@@ -98,4 +145,7 @@
 			{{ node.label }}
 		</div>
 	</ng-template>
+
+
+	
 </p-tree>

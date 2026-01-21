@@ -24,9 +24,9 @@ async function bootstrap() {
 
 	const coreConfig = app.get<CoreConfig>(CoreConfig);
 
-	// Увеличиваем лимиты для body parser
-	app.use(express.json({ limit: '5mb' }));
-	app.use(express.urlencoded({ limit: '5mb', extended: true }));
+	// Увеличиваем лимиты для body parser до 50MB для загрузки прайслистов
+	app.use(express.json({ limit: '50mb' }));
+	app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 	// Раздача статических файлов из nas/media
 	const mediaPath = path.join(process.cwd(), 'nas', 'media');

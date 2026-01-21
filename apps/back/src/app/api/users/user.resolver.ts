@@ -467,3 +467,36 @@ export class UserResolver {
 		return this.userService.delete(id);
 	}
 }
+
+/**
+ * UserBaseOutput Resolver - Резолвер для базовой модели пользователя
+ *
+ * @description GraphQL резолвер для UserBaseOutput. Добавляет ResolveField методы для связей.
+ * Используется для разрешения полей в UserBaseOutput, который используется в разных местах (например, в PriceListUploadOutput).
+ */
+@Resolver(() => UserBaseOutput)
+export class UserBaseOutputResolver {
+	constructor(
+		private readonly fkDataLoader: FKDataLoader,
+		private readonly fileOutputMapper: FileOutputMapper,
+	) {}
+
+	/**
+	 * Разрешение связи с файлом фото пользователя для UserBaseOutput
+	 *
+	 * @description ResolveField для получения файла фото пользователя. Parent имеет тип UserBaseOutput.
+	 * Использует FKDataLoader для батчинга запросов и оптимизации производительности (избегает N+1 проблему).
+	 *
+	 * @param user - Parent объект типа UserBaseOutput
+	 * @returns Promise<FileOutput | null> - Связанный Output тип файла или null
+	 */
+	@ResolveField(() => FileOutput, { nullable: true })
+	async photoFile(@Parent() user: UserBaseOutput): Promise<FileOutput | null> {
+		const photoFileId = user.photoFileId;
+		if (!photoFileId) {
+			return null;
+		}
+		const entity = await this.fkDataLoader.create(FileEntity).load(photoFileId);
+		return entity ? this.fileOutputMapper.entityToOutput(entity) : null;
+	}
+}

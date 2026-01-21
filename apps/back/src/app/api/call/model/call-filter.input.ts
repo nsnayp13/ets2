@@ -37,6 +37,11 @@ export class CallFilterInput implements CallFilterType {
 	@Type(() => Date)
 	@IsDate({ each: true })
 	period?: [Date, Date];
+
+	@Field(() => Int, { nullable: true, description: 'Filter by minimum duration in seconds' })
+	@IsOptional()
+	@IsNumber()
+	durationMin?: number;
 }
 
 /**

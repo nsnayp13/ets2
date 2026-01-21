@@ -90,6 +90,7 @@ export * from './company/company.qb';
 
 // Company module
 export * from './company/company.repository';
+export * from './company/company.service';
 export * from './company/company.interface';
 
 // Complex module

@@ -1,4 +1,4 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal, computed, inject } from '@angular/core';
 import { FormGroup, AbstractControl } from '@angular/forms';
 import { FieldState, FieldComputedData, FieldValue, ConstraintOption } from '../types/field.types';
 import { FormFieldConfig, TypedFormConfig } from '../form-builder.interface';
@@ -7,6 +7,7 @@ import { CustomValidatorErrorMessages } from '../validators/custom-validators';
 
 @Injectable()
 export class FieldStateService {
+	private readonly formBuilderService = inject(FormBuilderService);
 	private fieldStatesSignal = signal<Record<string, FieldState>>({});
 	private fieldComputedDataSignal = signal<Record<string, FieldComputedData>>({});
 	private formErrorsSignal = signal<Record<string, string>>({});
@@ -20,8 +21,6 @@ export class FieldStateService {
 	public readonly isAnyFieldLoading = computed(() =>
 		Object.values(this.fieldStates()).some(state => state.isLoading),
 	);
-
-	constructor(private readonly formBuilderService: FormBuilderService) {}
 
 	/**
 	 * Инициализация состояний полей
@@ -347,7 +346,13 @@ export class FieldStateService {
 	 * Получение типизированного значения
 	 */
 	private getTypedValue(fieldConfig: FormFieldConfig | undefined, value: unknown): FieldValue {
-		if (value === null || value === undefined) return null;
+		if (value === null || value === undefined) {
+			// Для constraint-array полей возвращаем пустой массив вместо null
+			if (fieldConfig?.datatype === 'constraint-array') {
+				return [];
+			}
+			return null;
+		}
 		if (!fieldConfig) return value as FieldValue;
 
 		switch (fieldConfig.datatype) {
@@ -355,6 +360,9 @@ export class FieldStateService {
 				return Number(value);
 			case 'boolean':
 				return Boolean(value);
+			case 'constraint-array':
+				// Убеждаемся, что значение - это массив
+				return Array.isArray(value) ? value : [];
 			default:
 				return value as FieldValue;
 		}
@@ -369,6 +377,32 @@ export class FieldStateService {
 		fieldConfig: FormFieldConfig | undefined,
 	): string {
 		if (typedValue === null || typedValue === undefined) return '';
+
+		// Обработка constraint-array полей (multiselect)
+		if (this.isConstraintArrayFieldConfig(fieldConfig)) {
+			// Получаем актуальные опции из состояния
+			const currentState = this.fieldStates();
+			const options = currentState[fieldName]?.options || [];
+
+			if (!Array.isArray(typedValue) || typedValue.length === 0) {
+				return '';
+			}
+
+			// Получаем метки для выбранных значений
+			const selectedOptions = options.filter(opt => {
+				return typedValue.includes(opt.value);
+			});
+
+			if (selectedOptions.length === 0) {
+				return '';
+			}
+
+			const count = selectedOptions.length;
+			const labels = selectedOptions.map(opt => opt.label);
+
+			// Отображаем все элементы с количеством в начале
+			return `(${count}) ${labels.join(', ')}`;
+		}
 
 		if (this.isConstraintFieldConfig(fieldConfig)) {
 			// Получаем актуальные опции из состояния
@@ -405,6 +439,13 @@ export class FieldStateService {
 	 */
 	private isConstraintFieldConfig(fieldConfig: FormFieldConfig | undefined): boolean {
 		return fieldConfig?.datatype === 'constraint';
+	}
+
+	/**
+	 * Проверка, является ли поле constraint-array полем
+	 */
+	private isConstraintArrayFieldConfig(fieldConfig: FormFieldConfig | undefined): boolean {
+		return fieldConfig?.datatype === 'constraint-array';
 	}
 
 	/**

@@ -8,6 +8,9 @@ import {
 	ClientStatDayEntity,
 	RealizationService,
 	RealizationSummaryFilterType,
+	ClientHistoryEntity,
+	ClientHistoryRepository,
+	ClientService,
 } from '@ets/service';
 import { GroupBy } from '@ets/types/ts';
 import {
@@ -73,14 +76,26 @@ const normalizeStoredSnapshot = (
 		stageId: bitrix.stageId ?? bitrix.stage ?? null,
 	};
 
-	// Для воронки 12 включаем monthsWithSales и opportunity
+	// Для воронки 12 включаем monthsWithSales, opportunity, responsibleMonths и lastSuccessfulCallDate
+	// ВАЖНО: Если поля отсутствуют в исходных данных (undefined), не добавляем их в snapshot
+	// Это нужно для корректного определения изменений в старых записях
 	if (base.categoryId === 12) {
-		return {
+		const result: Partial<BitrixClientDealSnapshotFunnel12> = {
 			...base,
 			categoryId: 12,
 			monthsWithSales: bitrix.monthsWithSales ?? 0,
 			opportunity: bitrix.opportunity ?? 0,
-		} as Partial<BitrixClientDealSnapshotFunnel12>;
+		};
+
+		// Добавляем новые поля только если они были в исходных данных
+		if (bitrix.responsibleMonths !== undefined) {
+			result.responsibleMonths = bitrix.responsibleMonths ?? 0;
+		}
+		if (bitrix.lastSuccessfulCallDate !== undefined) {
+			result.lastSuccessfulCallDate = bitrix.lastSuccessfulCallDate ?? null;
+		}
+
+		return result;
 	}
 
 	// Для воронки 16 не включаем эти поля
@@ -105,6 +120,24 @@ const isSameSnapshotFunnel12 = (
 	if (!a) return false;
 	const aCategoryId = a.categoryId ?? 12;
 
+	// Проверяем, были ли поля responsibleMonths и lastSuccessfulCallDate в исходном snapshot
+	// Обрабатываем их независимо - каждое поле проверяется отдельно
+	const hasResponsibleMonths = 'responsibleMonths' in a;
+	const hasLastSuccessfulCallDate = 'lastSuccessfulCallDate' in a;
+
+	// Если хотя бы одно поле отсутствует в старом snapshot, считаем snapshot разными
+	// Это гарантирует, что все старые записи будут обновлены при первом запуске после добавления полей
+	// Поля обрабатываются независимо: если responsibleMonths отсутствует - обновим его,
+	// если lastSuccessfulCallDate отсутствует - обновим его, если оба отсутствуют - обновим оба
+	if (!hasResponsibleMonths || !hasLastSuccessfulCallDate) {
+		return false;
+	}
+
+	// Если оба поля есть, сравниваем их значения независимо
+	// Каждое поле сравнивается отдельно, не влияя на другое
+	const responsibleMonthsMatch = a.responsibleMonths === b.responsibleMonths;
+	const lastSuccessfulCallDateMatch = a.lastSuccessfulCallDate === b.lastSuccessfulCallDate;
+
 	return (
 		a.dealId === b.dealId &&
 		aCategoryId === b.categoryId &&
@@ -114,6 +147,8 @@ const isSameSnapshotFunnel12 = (
 		(a.potential ?? 0) === b.potential &&
 		(a.monthsWithSales ?? 0) === b.monthsWithSales &&
 		(a.opportunity ?? 0) === b.opportunity &&
+		responsibleMonthsMatch &&
+		lastSuccessfulCallDateMatch &&
 		(a.stageId ?? null) === b.stageId
 	);
 };
@@ -186,6 +221,12 @@ const diffSnapshotFunnel12 = (
 	pushIf('potential', stored.potential ?? 0, next.potential);
 	pushIf('monthsWithSales', stored.monthsWithSales ?? 0, next.monthsWithSales);
 	pushIf('opportunity', stored.opportunity ?? 0, next.opportunity);
+	pushIf('responsibleMonths', stored.responsibleMonths ?? 0, next.responsibleMonths);
+	pushIf(
+		'lastSuccessfulCallDate',
+		stored.lastSuccessfulCallDate ?? null,
+		next.lastSuccessfulCallDate,
+	);
 	pushIf('stageId', stored.stageId ?? null, next.stageId);
 
 	return diffs;
@@ -217,7 +258,7 @@ const diffSnapshotFunnel16 = (
 	);
 	pushIf('clientTypeValue', stored.clientTypeValue ?? null, next.clientTypeValue);
 	pushIf('potential', stored.potential ?? 0, next.potential);
-	// НЕ отслеживаем monthsWithSales и opportunity для воронки 16
+	// НЕ отслеживаем monthsWithSales, opportunity, responsibleMonths и lastSuccessfulCallDate для воронки 16
 	pushIf('stageId', stored.stageId ?? null, next.stageId);
 
 	return diffs;
@@ -261,12 +302,73 @@ export class BitrixLoyalClientsService {
 		private readonly em: EntityManager,
 		private readonly bitrixService: BitrixService,
 		private readonly realizationService: RealizationService,
+		private readonly clientService: ClientService,
 	) {}
 
 	private getClientLink(client: ClientEntity): string {
 		return client.company?.id
 			? `https://etsgroup.ru/admin/layout/Client?fullScreen=true&companyId=${client.company.id}`
 			: '';
+	}
+
+	/**
+	 * Вычисляет количество месяцев ответственности менеджера за клиента
+	 * Берет информацию из ClientHistoryEntity и считает месяцы по 30 дней
+	 *
+	 * @param client - Клиент для которого вычисляется период ответственности
+	 * @returns Количество месяцев (по 30 дней) с момента назначения текущего ответственного
+	 */
+	private async calculateResponsibleMonths(client: ClientEntity): Promise<number> {
+		const historyRepo = this.em.getRepository(ClientHistoryEntity) as ClientHistoryRepository;
+
+		// Получаем историю для данного клиента и текущего ответственного
+		const historyRecords = await historyRepo.filter({
+			clientIds: [client.id],
+			responsibleIds: [client.responsible.id],
+		});
+
+		if (historyRecords.length === 0) {
+			// Если истории нет, возвращаем 0
+			return 0;
+		}
+
+		// Находим самую последнюю запись назначения текущего ответственного (когда он был назначен в последний раз)
+		// Записи уже отсортированы по dateCreate DESC, поэтому берем первую (самую новую)
+		const latestRecord = historyRecords[0];
+		const startDate = latestRecord.dateCreate;
+		const now = new Date();
+
+		// Вычисляем разницу в днях
+		const diffTime = now.getTime() - startDate.getTime();
+		const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+		// Вычисляем месяцы по 30 дней
+		const months = Math.floor(diffDays / 30);
+
+		return Math.max(0, months); // Возвращаем минимум 0
+	}
+
+	/**
+	 * Находит дату последнего успешного звонка для клиента
+	 * Использует ClientService для получения последнего успешного звонка
+	 *
+	 * @param client - Клиент для поиска звонков
+	 * @returns Дата последнего успешного звонка в формате YYYY-MM-DD или null
+	 */
+	private async findLastSuccessfulCallDate(client: ClientEntity): Promise<string | null> {
+		const lastCall = await this.clientService.findLastSuccessfulCall(client.id);
+
+		if (!lastCall || !lastCall.dateCreate) {
+			return null;
+		}
+
+		// Форматируем дату в формат YYYY-MM-DD (только дата, без времени)
+		const callDate = lastCall.dateCreate;
+		const year = callDate.getFullYear();
+		const month = String(callDate.getMonth() + 1).padStart(2, '0');
+		const day = String(callDate.getDate()).padStart(2, '0');
+
+		return `${year}-${month}-${day}`;
 	}
 
 	/**
@@ -294,10 +396,13 @@ export class BitrixLoyalClientsService {
 		};
 
 		if (isFunnel12(snapshot)) {
+			const funnel12Snapshot = snapshot as BitrixClientDealSnapshotFunnel12;
 			client.bitrix = {
 				...base,
-				monthsWithSales: snapshot.monthsWithSales,
-				opportunity: snapshot.opportunity,
+				monthsWithSales: funnel12Snapshot.monthsWithSales,
+				opportunity: funnel12Snapshot.opportunity,
+				responsibleMonths: funnel12Snapshot.responsibleMonths,
+				lastSuccessfulCallDate: funnel12Snapshot.lastSuccessfulCallDate,
 			};
 		} else {
 			client.bitrix = base;
@@ -904,6 +1009,12 @@ export class BitrixLoyalClientsService {
 			);
 		}
 
+		// Вычисляем количество месяцев ответственности менеджера
+		const responsibleMonths = await this.calculateResponsibleMonths(client);
+
+		// Находим дату последнего успешного звонка
+		const lastSuccessfulCallDate = await this.findLastSuccessfulCallDate(client);
+
 		return {
 			dealId: client.bitrix?.dealId ?? '',
 			categoryId: 12,
@@ -913,6 +1024,8 @@ export class BitrixLoyalClientsService {
 			potential: Number(additional.UF_CRM_1765267879936 ?? 0),
 			monthsWithSales: Number(additional.UF_CRM_1765266809503 ?? 0),
 			opportunity: Number(additional.OPPORTUNITY ?? 0),
+			responsibleMonths,
+			lastSuccessfulCallDate,
 			stageId,
 		};
 	}
@@ -949,7 +1062,7 @@ export class BitrixLoyalClientsService {
 			clientTypeValue,
 			potential: client.potential ?? 0,
 			stageId,
-			// НЕ включаем monthsWithSales и opportunity для воронки 16
+			// НЕ включаем monthsWithSales, opportunity, responsibleMonths и lastSuccessfulCallDate для воронки 16
 		};
 	}
 
@@ -1006,11 +1119,15 @@ export class BitrixLoyalClientsService {
 			baseFields.CATEGORY_ID = snapshot.categoryId;
 		}
 
-		// Для воронки 12 добавляем monthsWithSales и opportunity
+		// Для воронки 12 добавляем monthsWithSales, opportunity, responsibleMonths и lastSuccessfulCallDate
 		if (isFunnel12(snapshot as BitrixClientDealSnapshot)) {
 			const funnel12Snapshot = snapshot as BitrixClientDealSnapshotFunnel12;
 			baseFields.UF_CRM_1765266809503 = funnel12Snapshot.monthsWithSales;
 			baseFields.OPPORTUNITY = funnel12Snapshot.opportunity;
+			baseFields.UF_CRM_1768397406921 = funnel12Snapshot.responsibleMonths;
+			if (funnel12Snapshot.lastSuccessfulCallDate != null) {
+				baseFields.UF_CRM_1768824090700 = funnel12Snapshot.lastSuccessfulCallDate;
+			}
 		}
 		// Для воронки 16 эти поля не включаем
 

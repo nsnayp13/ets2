@@ -24,6 +24,12 @@ export class PriceListUploadEntity {
 	@Property({ columnType: 'varchar(500)', nullable: false })
 	filename: string;
 
+	@Property({ columnType: 'varchar(1000)', nullable: true })
+	filepath: string | null;
+
+	@Property({ columnType: 'text', nullable: true })
+	errorMessage: string | null;
+
 	@Property({
 		columnType: 'price_list_upload_status',
 		nullable: false,

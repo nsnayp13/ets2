@@ -6,7 +6,9 @@ import {
 	DepartmentEntity,
 	CompanyEntity,
 	ClientService,
+	TypeServiceEntity,
 } from '@ets/service';
+import { EntityManager } from '@mikro-orm/postgresql';
 import { ClientOutput } from './model/client.output';
 import { OrderOutput } from '../order/model/order.output';
 import { OrderOutputMapper } from '../order/mappers/order-output.mapper';
@@ -39,6 +41,8 @@ import { ClientStatDayOutput } from './model/client-stat-day.output';
 import { ClientStatDayOutputMapper } from './mappers/client-stat-day-output.mapper';
 import { ClientAccountFirstDateDataLoader } from './loaders/client-account-first-date.loader';
 import { ClientCallFirstDateDataLoader } from './loaders/client-call-first-date.loader';
+import { ClientCallLastDateDataLoader } from './loaders/client-call-last-date.loader';
+import { ClientCallSuccessLastDateDataLoader } from './loaders/client-call-success-last-date.loader';
 import { ClientInfoDataLoader } from './loaders/client-info.loader';
 import { ClientCompanyHasRealizationDataLoader } from './loaders/client-company-has-realization.loader';
 import { ClientMeetingLastDateDataLoader } from './loaders/client-meeting-last-date.loader';
@@ -59,6 +63,11 @@ import { ClientPatchInput } from './model/client-patch.input';
 import { SaleSummary } from '../realization/model/realization-filter.output';
 import { RealizationSummaryFilterInputClientCtx } from '../realization/model/realization-summary-filter.input';
 import { RealizationSummaryByClientDataLoader } from '../realization/loaders/realization-summary-by-client.loader';
+import { ClientCallDurationLast30DaysDataLoader } from './loaders/client-call-duration-last-30-days.loader';
+import { ClientMonthsWithoutPurchaseDataLoader } from './loaders/client-months-without-purchase.loader';
+import { ClientSalesDynamicsDataLoader } from './loaders/client-sales-dynamics.loader';
+import { ClientResponsibleAssignedDateDataLoader } from './loaders/client-responsible-assigned-date.loader';
+import { ClientPurchaseFrequencyDataLoader } from './loaders/client-purchase-frequency.loader';
 
 /**
  * Client Resolver - Резолвер для работы с клиентами
@@ -75,6 +84,7 @@ import { RealizationSummaryByClientDataLoader } from '../realization/loaders/rea
 @UseGuards(AuthGuard)
 export class ClientResolver {
 	constructor(
+		private readonly em: EntityManager,
 		private readonly clientRepository: ClientRepository,
 		private readonly clientService: ClientService,
 		private readonly accountDataLoader: AccountDataLoader,
@@ -90,6 +100,8 @@ export class ClientResolver {
 		private readonly clientStatDayOutputMapper: ClientStatDayOutputMapper,
 		private readonly clientAccountFirstDateDataLoader: ClientAccountFirstDateDataLoader,
 		private readonly clientCallFirstDateDataLoader: ClientCallFirstDateDataLoader,
+		private readonly clientCallLastDateDataLoader: ClientCallLastDateDataLoader,
+		private readonly clientCallSuccessLastDateDataLoader: ClientCallSuccessLastDateDataLoader,
 		private readonly clientInfoDataLoader: ClientInfoDataLoader,
 		private readonly clientCompanyHasRealizationDataLoader: ClientCompanyHasRealizationDataLoader,
 		private readonly clientHasAccountEnabledDataLoader: ClientHasAccountEnabledDataLoader,
@@ -107,6 +119,11 @@ export class ClientResolver {
 		private readonly contactDataLoader: ContactDataLoader,
 		private readonly contactOutputMapper: ContactOutputMapper,
 		private readonly realizationSummaryByClientDataLoader: RealizationSummaryByClientDataLoader,
+		private readonly clientCallDurationLast30DaysDataLoader: ClientCallDurationLast30DaysDataLoader,
+		private readonly clientMonthsWithoutPurchaseDataLoader: ClientMonthsWithoutPurchaseDataLoader,
+		private readonly clientSalesDynamicsDataLoader: ClientSalesDynamicsDataLoader,
+		private readonly clientResponsibleAssignedDateDataLoader: ClientResponsibleAssignedDateDataLoader,
+		private readonly clientPurchaseFrequencyDataLoader: ClientPurchaseFrequencyDataLoader,
 	) {}
 
 	/**
@@ -170,6 +187,33 @@ export class ClientResolver {
 	@Query(() => ClientOutput, { nullable: true })
 	async client(@Args('id', { type: () => Int }) id: number): Promise<ClientOutput | null> {
 		return (await this.clients({ ids: [id] }))[0];
+	}
+
+	/**
+	 * Получение списка всех типов сервисов
+	 *
+	 * @description Query для получения всех типов сервисов из таблицы company_type_service
+	 *
+	 * @returns Promise<TypeServiceOutput[]> - Массив Output моделей типов сервисов
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   typeServices {
+	 *     id
+	 *     name
+	 *     description
+	 *   }
+	 * }
+	 * ```
+	 */
+	@Query(() => [TypeServiceOutput], {
+		name: 'typeServices',
+		description: 'Получение списка всех типов сервисов',
+	})
+	async typeServices(): Promise<TypeServiceOutput[]> {
+		const entities = await this.em.find(TypeServiceEntity, {}, { orderBy: { id: 'asc' } });
+		return entities.map(entity => this.typeServiceOutputMapper.entityToOutput(entity));
 	}
 
 	/**
@@ -322,6 +366,25 @@ export class ClientResolver {
 	 *
 	 * @description ResolveField для получения связанных звонков клиента. Использует специализированный
 	 * DataLoader с контекстным фильтром без поля clientIds.
+	 * Поддерживает фильтрацию по period (массив [from, to]) и durationMin (минимальная длительность в секундах).
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @param filter - Опциональный фильтр типа CallFilterInputClientCtx для фильтрации звонков
+	 * @returns Promise<CallOutput[]> - Массив связанных Output типов звонков
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     calls(filter: { period: ["2024-01-01", "2024-12-31"], durationMin: 10 }) {
+	 *       id
+	 *       dateCreate
+	 *       duration
+	 *     }
+	 *   }
+	 * }
+	 * ```
 	 */
 	@ResolveField(() => [CallOutput], { nullable: true })
 	async calls(
@@ -545,6 +608,56 @@ export class ClientResolver {
 	@ResolveField(() => Date, { nullable: true })
 	async callFirstDate(@Parent() client: ClientOutput): Promise<Date | null> {
 		return this.clientCallFirstDateDataLoader.callFirstDateCreate().load(client.id);
+	}
+
+	/**
+	 * Разрешение поля callLastDate - дата последнего звонка клиента (duration > 10 секунд)
+	 *
+	 * @description ResolveField для получения даты последнего звонка клиента с длительностью более 10 секунд.
+	 * Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Использует DataLoader для батчинга запросов и оптимизации производительности.
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<Date | null> - Дата последнего звонка с duration > 10 секунд или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     callLastDate
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => Date, { nullable: true })
+	async callLastDate(@Parent() client: ClientOutput): Promise<Date | null> {
+		return this.clientCallLastDateDataLoader.callLastDate().load(client.id);
+	}
+
+	/**
+	 * Разрешение поля callSuccessLastDate - дата последнего успешного звонка клиента (duration > 10 секунд, statusCode = 200)
+	 *
+	 * @description ResolveField для получения даты последнего успешного звонка клиента с длительностью более 10 секунд.
+	 * Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Использует DataLoader для батчинга запросов и оптимизации производительности.
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<Date | null> - Дата последнего успешного звонка с duration > 10 секунд и statusCode = 200 или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     callSuccessLastDate
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => Date, { nullable: true })
+	async callSuccessLastDate(@Parent() client: ClientOutput): Promise<Date | null> {
+		return this.clientCallSuccessLastDateDataLoader.callSuccessLastDate().load(client.id);
 	}
 
 	/**
@@ -831,5 +944,198 @@ export class ClientResolver {
 	async patchClient(@Args('input') input: ClientPatchInput): Promise<ClientOutput> {
 		const entity = await this.clientService.patch(input.id, input);
 		return this.clientOutputMapper.entityToOutput(entity);
+	}
+
+	/**
+	 * Разрешение поля callDurationLast30Days - сумма длительности звонков за последние 30 дней
+	 *
+	 * @description ResolveField для получения суммы длительности звонков за последние 30 дней (в минутах).
+	 * Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Использует DataLoader для батчинга запросов и оптимизации производительности.
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<number | null> - Сумма длительности звонков в минутах или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     callDurationLast30Days
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => Int, { nullable: true })
+	async callDurationLast30Days(@Parent() client: ClientOutput): Promise<number | null> {
+		return this.clientCallDurationLast30DaysDataLoader.callDurationLast30Days().load(client.id);
+	}
+
+	/**
+	 * Разрешение поля monthsWithoutPurchase - количество месяцев без покупок
+	 *
+	 * @description ResolveField для получения количества месяцев с момента последней покупки до текущего момента.
+	 * Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Использует DataLoader для батчинга запросов и оптимизации производительности.
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<number | null> - Количество месяцев без покупок или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     monthsWithoutPurchase
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => Int, { nullable: true })
+	async monthsWithoutPurchase(@Parent() client: ClientOutput): Promise<number | null> {
+		return this.clientMonthsWithoutPurchaseDataLoader.monthsWithoutPurchase().load(client.id);
+	}
+
+	/**
+	 * Разрешение поля salesDynamics - динамика продаж (6 и 3 месяца)
+	 *
+	 * @description ResolveField для получения динамики продаж: процент изменения суммы продаж за последние 3 месяца относительно предыдущих 3 месяцев (6 месяцев назад).
+	 * Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Использует DataLoader для батчинга запросов и оптимизации производительности.
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<number | null> - Динамика продаж в процентах или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     salesDynamics
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => Number, { nullable: true })
+	async salesDynamics(@Parent() client: ClientOutput): Promise<number | null> {
+		return this.clientSalesDynamicsDataLoader.salesDynamics().load(client.id);
+	}
+
+	/**
+	 * Разрешение поля departmentCreatedDate - дата создания подразделения
+	 *
+	 * @description ResolveField для получения даты создания подразделения (createdAt клиента).
+	 * Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Просто возвращает createdAt клиента без дополнительных запросов к БД.
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Date | null - Дата создания подразделения (createdAt клиента) или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     departmentCreatedDate
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => Date, { nullable: true })
+	departmentCreatedDate(@Parent() client: ClientOutput): Date | null {
+		return client.createdAt || null;
+	}
+
+	/**
+	 * Разрешение поля responsibleAssignedDate - дата назначения ответственного
+	 *
+	 * @description ResolveField для получения даты, когда менеджер стал ответственным за клиента.
+	 * Находит первую запись в ClientHistoryEntity где responsible_id совпадает с текущим responsibleId клиента.
+	 * Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Использует DataLoader для батчинга запросов и оптимизации производительности.
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<Date | null> - Дата назначения ответственного или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     responsibleAssignedDate
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => Date, { nullable: true })
+	async responsibleAssignedDate(@Parent() client: ClientOutput): Promise<Date | null> {
+		return this.clientResponsibleAssignedDateDataLoader
+			.responsibleAssignedDate()
+			.load(client.id);
+	}
+
+	/**
+	 * Разрешение поля purchaseFrequency - периодичность покупок по месяцам
+	 *
+	 * @description ResolveField для получения периодичности покупок: количество месяцев с продажами за последний год (12 месяцев).
+	 * Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Использует DataLoader для батчинга запросов и оптимизации производительности.
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns Promise<number | null> - Количество месяцев с продажами за год (от 0 до 12) или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     purchaseFrequency
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => Int, { nullable: true })
+	async purchaseFrequency(@Parent() client: ClientOutput): Promise<number | null> {
+		return this.clientPurchaseFrequencyDataLoader.purchaseFrequency().load(client.id);
+	}
+
+	/**
+	 * Разрешение поля monthsSinceCreation - количество месяцев с момента создания клиента
+	 *
+	 * @description ResolveField для получения количества месяцев с момента создания клиента.
+	 * Считает количество вхождений в месяцы (не полные месяцы), включая месяц создания и текущий месяц.
+	 * Возвращает минимум из вычисленного значения и 12 (максимум 12 месяцев).
+	 * Parent всегда имеет тип основной модели Output (ClientOutput).
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @returns number - Количество месяцев с момента создания (от 1 до 12) или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     monthsSinceCreation
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => Int, { nullable: true })
+	monthsSinceCreation(@Parent() client: ClientOutput): number | null {
+		if (!client.createdAt) {
+			return null;
+		}
+
+		const now = new Date();
+		const createdAt = new Date(client.createdAt);
+
+		// Считаем количество вхождений в месяцы (включая месяц создания и текущий месяц)
+		// Например: ноябрь 2025 -> декабрь 2025 -> январь 2026 = 3 месяца
+		const yearsDiff = now.getFullYear() - createdAt.getFullYear();
+		const monthsDiff = now.getMonth() - createdAt.getMonth();
+		const totalMonths = yearsDiff * 12 + monthsDiff + 1; // +1 чтобы включить оба месяца (создания и текущий)
+
+		// Возвращаем минимум из вычисленного значения и 12
+		return Math.min(12, totalMonths);
 	}
 }

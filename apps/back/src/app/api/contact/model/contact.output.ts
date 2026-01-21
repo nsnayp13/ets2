@@ -20,6 +20,9 @@ export class ContactOutput {
 	@Field(() => String, { nullable: true })
 	lastName?: string | null;
 
+	@Field(() => String, { nullable: true })
+	position?: string | null;
+
 	@Field(() => Boolean)
 	enabled: boolean;
 

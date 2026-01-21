@@ -125,7 +125,6 @@ import { FormBaseComponent, FormBaseConfig, FormSubmitData } from '../../form-ba
 
 			.placeholder-text {
 				color: var(--text-muted, #6c757d);
-				font-style: italic;
 			}
 		`,
 	],

@@ -20,6 +20,10 @@ export class UserBaseOutputMapper {
 			output.shortName = undefined;
 		}
 
+		output.active = entity.active ?? true;
+		output.email = entity.email || undefined;
+		output.photoFileId = entity.photoFile?.id || null;
+
 		return output;
 	}
 }

@@ -111,6 +111,8 @@ export class CoreConfig {
 
 	// Константы для директорий
 	readonly emailAttachmentsDir = 'uploads/pricelist_uploads/email_attachments';
+	readonly csvDir = 'uploads/pricelist_uploads/scv';
+	readonly jsonDir = 'uploads/pricelist_uploads/json';
 
 	@IsNotEmpty()
 	ONEC_ODATA_URL_KA: string = this.configService.get<string>('ONEC_ODATA_URL_KA') ?? '';

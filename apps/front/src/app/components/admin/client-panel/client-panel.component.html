@@ -12,7 +12,57 @@
 		<p-scrollpanel styleClass="custom-scrollpanel" [style]="{ width: '100%', height: '100%' }">
 			<div  class="wh-full flex-col px-2 gap-4 py-2">
 				<div class="h-self">
-					<div class="text-xl font-bold">{{ company()?.name }}</div>
+					<div class="flex items-center gap-2">
+						<div *ngIf="!isEditingCompanyName()" class="flex items-center gap-2">
+							<div class="text-xl font-bold">{{ company()?.name || '—' }}</div>
+							<p-button
+								icon="pi pi-pencil"
+								[rounded]="true"
+								severity="secondary"
+								[text]="true"
+								(onClick)="startEditingCompanyName()"
+								pTooltip="Редактировать название"
+								tooltipPosition="right"
+							></p-button>
+						</div>
+						<div *ngIf="isEditingCompanyName()" class="flex items-center gap-2 flex-1">
+							<div class="flex-1 flex flex-col">
+								<input
+									[(ngModel)]="editingCompanyNameValue"
+									(keyup.enter)="saveCompanyName()"
+									(keyup.escape)="cancelEditingCompanyName()"
+									class="flex-1 px-2 py-1 border rounded text-xl font-bold"
+									[class.border-red-500]="!isCompanyNameValid() && editingCompanyNameValue.length > 0"
+									[class.border-gray-300]="isCompanyNameValid() || editingCompanyNameValue.length === 0"
+									[disabled]="isSavingCompanyName()"
+									#companyNameInput
+								/>
+								<small *ngIf="!isCompanyNameValid() && editingCompanyNameValue.length > 0" class="text-red-500 text-xs mt-1">
+									Минимум 3 символа (без пробелов)
+								</small>
+							</div>
+							<p-button
+								icon="pi pi-check"
+								[rounded]="true"
+								severity="success"
+								[text]="true"
+								(onClick)="saveCompanyName()"
+								[disabled]="isSavingCompanyName() || !isCompanyNameValid()"
+								pTooltip="{{ isCompanyNameValid() ? 'Сохранить' : 'Минимум 3 символа (без пробелов)' }}"
+								tooltipPosition="right"
+							></p-button>
+							<p-button
+								icon="pi pi-times"
+								[rounded]="true"
+								severity="danger"
+								[text]="true"
+								(onClick)="cancelEditingCompanyName()"
+								[disabled]="isSavingCompanyName()"
+								pTooltip="Отмена"
+								tooltipPosition="right"
+							></p-button>
+						</div>
+					</div>
 					<div class="flex gap-2 items-center">
 						<span *ngIf="company()?.hasAccountEnabledApi">API</span>
 						<span *ngIf="loyaltyScope()" class="text-sm">
@@ -81,13 +131,23 @@
 											[isEditMode]="false"
 											[componentProps]="accountFormProps()"
 										></ets-account-form>
-										<ets-client-form
-											#clientFormRef
-											*ngIf="isClientType()"
-											class="wh-full"
-											[isEditMode]="false"
-											[componentProps]="clientFormProps()"
-										></ets-client-form>
+										<ng-container *ngIf="isClientType()" >
+											<div style="max-width: 550px;" class="flex flex-col gap-3 p-3">
+											<div class="widgets-container" *ngIf="salesSummaryProps()">
+												<!-- <div class="flex flex-row gap-0 items-stretch mb-2">
+													<ets-call-duration-widget class="flex-1" [componentProps]="salesSummaryProps()!"></ets-call-duration-widget>
+													<ets-call-last-date-widget class="flex-1" [componentProps]="salesSummaryProps()!"></ets-call-last-date-widget>
+												</div> -->
+												<ets-sales-summary-widget [componentProps]="salesSummaryProps()!"></ets-sales-summary-widget>
+											</div>
+											<ets-client-form
+												#clientFormRef
+												class="h-full"
+												[isEditMode]="false"
+												[componentProps]="clientFormProps()"
+											></ets-client-form>
+											</div>
+										</ng-container>
 										<ets-contact-form
 											#contactFormRef
 											*ngIf="isContactType()"
@@ -126,6 +186,15 @@
 											<ets-meets-form
 												[componentProps]="clientFormProps()"
 											></ets-meets-form>
+										</div>
+									</ng-container>
+
+									<!-- Контент для таба "История" (value="2") - только для client -->
+									<ng-container *ngIf="tab.value === '2' && isClientType()">
+										<div class="p-4 flex flex-col gap-2">
+											<ets-client-history
+												[componentProps]="clientFormProps()"
+											></ets-client-history>
 										</div>
 									</ng-container>
 								</p-scrollpanel>

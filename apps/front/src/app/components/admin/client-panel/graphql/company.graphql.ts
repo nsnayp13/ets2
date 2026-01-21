@@ -20,10 +20,24 @@ export const GET_COMPANY_BY_ID = gql`
 					shortName
 					fullName
 					active
+					accountId
+					photoFile {
+						filename
+						filepath
+					}
 				}
 				id
 				companyId
 				departmentId
+				potential
+				callDurationLast30Days
+				callLastDate
+				monthsWithoutPurchase
+				salesDynamics
+				departmentCreatedDate
+				responsibleAssignedDate
+				purchaseFrequency
+				monthsSinceCreation
 				addresses {
 					id
 					addressString
@@ -57,6 +71,7 @@ export const GET_COMPANY_BY_ID = gql`
 					id
 					email
 					active
+					apiEnabled
 				}
 				contractors {
 					id

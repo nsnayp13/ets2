@@ -80,7 +80,6 @@ import { FieldComputedData, ConstraintOption, FieldValue } from '../../types/fie
 
 			.placeholder-text {
 				color: var(--text-muted, #6c757d);
-				font-style: italic;
 			}
 
 			.flex {

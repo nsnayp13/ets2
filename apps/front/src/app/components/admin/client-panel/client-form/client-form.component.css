@@ -1,0 +1,21 @@
+.widgets-container {
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+}
+
+.widgets-row {
+	display: flex;
+	flex-direction: row;
+	gap: 0;
+	flex-wrap: wrap;
+}
+
+.widgets-row > * {
+	flex: 1;
+	min-width: 300px;
+}
+
+
+
+hr{color:#eee}

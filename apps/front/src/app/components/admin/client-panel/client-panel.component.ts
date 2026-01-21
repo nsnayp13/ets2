@@ -14,8 +14,11 @@ import {
 	ViewChild,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
+import { TooltipModule } from 'primeng/tooltip';
+import { ButtonModule } from 'primeng/button';
 import {
 	TreeAdminComponent,
 	TreeNodeClickEvent,
@@ -39,12 +42,16 @@ import { ContractorFormComponent } from './contractor-form/contractor-form.compo
 import { AddressFormComponent } from './address-form/address-form.component';
 import { ScrollPanel } from 'primeng/scrollpanel';
 import { MeetsFormComponent } from './tabs/meets/meets-form.component';
-import { Apollo } from 'apollo-angular';
+import { Apollo, gql } from 'apollo-angular';
 import { GET_CLIENT, GetClientResponse } from './client-form/client-form.graphql';
 import { map } from 'rxjs';
 import { TabbedComponent, TabConfig } from './tabs-config.interface';
 import { LevelPricesComponent } from './tabs/level_prices/level_prices.component';
 import { LoggerService } from '../../../core/services/logger.service';
+import { SalesSummaryWidgetComponent } from './sales-summary-widget/sales-summary-widget.component';
+import { CallDurationWidgetComponent } from './call-duration-widget/call-duration-widget.component';
+import { CallLastDateWidgetComponent } from './call-last-date-widget/call-last-date-widget.component';
+import { ClientHistoryComponent } from './tabs/client-history/client-history.component';
 
 export type TreeNodeType =
 	| 'account'
@@ -68,6 +75,7 @@ export interface TreeNodeData {
 	standalone: true,
 	imports: [
 		CommonModule,
+		FormsModule,
 		Splitter,
 		Tabs,
 		TabList,
@@ -83,6 +91,12 @@ export interface TreeNodeData {
 		ScrollPanel,
 		LevelPricesComponent,
 		MeetsFormComponent,
+		SalesSummaryWidgetComponent,
+		CallDurationWidgetComponent,
+		CallLastDateWidgetComponent,
+		ClientHistoryComponent,
+		TooltipModule,
+		ButtonModule,
 	],
 	templateUrl: './client-panel.component.html',
 	styleUrl: './client-panel.component.css',
@@ -183,6 +197,7 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 			const clientTabs: TabConfig[] = [
 				{ value: '0', label: 'Информация' },
 				{ value: '1', label: 'Встречи' },
+				{ value: '2', label: 'История' },
 			];
 			const nodeChanged = nodeId !== this.previousNodeId;
 			if (nodeChanged) {
@@ -362,6 +377,18 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		return this.createFormProps(this.selectedNodeData());
 	});
 
+	// Геттер для безопасного доступа к componentProps для sales-summary-widget
+	salesSummaryProps = computed<{ id: number; clientId: number } | null>(() => {
+		const props = this.clientFormProps();
+		if (!props?.id) {
+			return null;
+		}
+		return {
+			id: props.id,
+			clientId: props.id,
+		};
+	});
+
 	// Проверка, является ли выбранный узел типом 'account'
 	isAccountType = computed(() => {
 		const nodeData = this.selectedNodeData();
@@ -405,6 +432,20 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	private readonly store = inject(CompanyStore);
 	private readonly service = inject(CompanyService);
 	private readonly apollo = inject(Apollo);
+
+	// Редактирование названия компании
+	isEditingCompanyName = signal<boolean>(false);
+	editingCompanyNameValue = '';
+	isSavingCompanyName = signal<boolean>(false);
+
+	/**
+	 * Проверяет валидность названия компании
+	 * Минимум 3 символа без учета пробелов
+	 */
+	isCompanyNameValid = computed(() => {
+		const trimmed = this.editingCompanyNameValue.trim();
+		return trimmed.length >= 3;
+	});
 
 	readonly companies = this.store.items(); // Signal<CompanyOutput[]>
 	readonly dataCompany = this.store;
@@ -627,6 +668,17 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 				type: 'client',
 				children: [
 					{
+						key: `${clientKey}_level_before`,
+						label: 'before',
+						children: [],
+						type: 'before',
+						data: {
+							id: 0,
+							levelType: 'level' as TreeNodeType,
+							...rest, // Передаем все данные клиента в узел before
+						},
+					},
+					{
 						key: `${clientKey}_level_accounts`,
 						label: 'Регистрации',
 						children: this.buildAccountNodes(client.accounts || []),
@@ -661,6 +713,16 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 						label: 'Контрагенты',
 						children: this.buildContractorNodes(client.contractors || []),
 						type: 'level',
+						data: {
+							id: 0,
+							levelType: 'level' as TreeNodeType,
+						},
+					},
+					{
+						key: `${clientKey}_level_after`,
+						label: 'after',
+						children: [],
+						type: 'after',
 						data: {
 							id: 0,
 							levelType: 'level' as TreeNodeType,
@@ -797,5 +859,81 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 				}
 			}, 0);
 		}
+	}
+
+	@ViewChild('companyNameInput', { static: false }) companyNameInput?: {
+		nativeElement: HTMLInputElement;
+	};
+
+	// Методы для редактирования названия компании
+	startEditingCompanyName(): void {
+		const comp = this.company();
+		this.editingCompanyNameValue = comp?.name || '';
+		this.isEditingCompanyName.set(true);
+		// Автофокус на input после следующего тика
+		setTimeout(() => {
+			this.companyNameInput?.nativeElement.focus();
+			this.companyNameInput?.nativeElement.select();
+		}, 0);
+	}
+
+	cancelEditingCompanyName(): void {
+		this.isEditingCompanyName.set(false);
+		this.editingCompanyNameValue = '';
+	}
+
+	saveCompanyName(): void {
+		const comp = this.company();
+		if (!comp || !comp.id) {
+			return;
+		}
+
+		// Проверяем валидность перед сохранением
+		if (!this.isCompanyNameValid()) {
+			return;
+		}
+
+		const newName = this.editingCompanyNameValue.trim();
+		if (newName === comp.name) {
+			this.cancelEditingCompanyName();
+			return;
+		}
+
+		this.isSavingCompanyName.set(true);
+
+		const PATCH_COMPANY = gql`
+			mutation PatchCompany($input: CompanyPatchInput!) {
+				patchCompany(input: $input) {
+					id
+					name
+				}
+			}
+		`;
+
+		this.apollo
+			.mutate<{ patchCompany: CompanyOutput }>({
+				mutation: PATCH_COMPANY,
+				variables: {
+					input: {
+						id: comp.id,
+						name: newName,
+					},
+				},
+			})
+			.subscribe({
+				next: result => {
+					if (result.data?.patchCompany) {
+						// Обновляем данные в сторе через refetch
+						this.service.refetch();
+						this.isEditingCompanyName.set(false);
+						this.editingCompanyNameValue = '';
+					}
+					this.isSavingCompanyName.set(false);
+				},
+				error: error => {
+					this.logger.error('[ClientPanel] Error updating company name:', error);
+					this.isSavingCompanyName.set(false);
+				},
+			});
 	}
 }

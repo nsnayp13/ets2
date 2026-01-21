@@ -33,7 +33,7 @@ import { CurrencyOutputMapper } from './api/currency/mappers/currency-output.map
 import { PriceTypeResolver } from './api/price-type/price-type.resolver';
 import { SectionResolver } from './api/section/section.resolver';
 import { RoleResolver } from './api/roles/role.resolver';
-import { UserResolver } from './api/users/user.resolver';
+import { UserResolver, UserBaseOutputResolver } from './api/users/user.resolver';
 import { ProductCalculatedResolver } from './api/product-calculated/product-calculated.resolver';
 import { SessionResolver } from './api/sessions/session.resolver';
 import { ProfileResolver } from './api/profile/profile.resolver';
@@ -88,7 +88,14 @@ import { ClientDataLoader } from './api/client/loaders/client.loader';
 import { ClientStatDataLoader } from './api/client/loaders/client-stat.loader';
 import { ClientAccountFirstDateDataLoader } from './api/client/loaders/client-account-first-date.loader';
 import { ClientCallFirstDateDataLoader } from './api/client/loaders/client-call-first-date.loader';
+import { ClientCallLastDateDataLoader } from './api/client/loaders/client-call-last-date.loader';
+import { ClientCallSuccessLastDateDataLoader } from './api/client/loaders/client-call-success-last-date.loader';
 import { ClientInfoDataLoader } from './api/client/loaders/client-info.loader';
+import { ClientCallDurationLast30DaysDataLoader } from './api/client/loaders/client-call-duration-last-30-days.loader';
+import { ClientMonthsWithoutPurchaseDataLoader } from './api/client/loaders/client-months-without-purchase.loader';
+import { ClientSalesDynamicsDataLoader } from './api/client/loaders/client-sales-dynamics.loader';
+import { ClientResponsibleAssignedDateDataLoader } from './api/client/loaders/client-responsible-assigned-date.loader';
+import { ClientPurchaseFrequencyDataLoader } from './api/client/loaders/client-purchase-frequency.loader';
 import { ClientCompanyHasRealizationDataLoader } from './api/client/loaders/client-company-has-realization.loader';
 import { ClientMeetingLastDateDataLoader } from './api/client/loaders/client-meeting-last-date.loader';
 import { ClientHasAccountEnabledDataLoader } from './api/client/loaders/client-has-account-enabled.loader';
@@ -363,6 +370,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		SectionResolver,
 		RoleResolver,
 		UserResolver,
+		UserBaseOutputResolver,
 		SessionResolver,
 		// RealizationQB,
 		OrderResolver,
@@ -411,7 +419,14 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		ClientStatDataLoader,
 		ClientAccountFirstDateDataLoader,
 		ClientCallFirstDateDataLoader,
+		ClientCallLastDateDataLoader,
+		ClientCallSuccessLastDateDataLoader,
 		ClientInfoDataLoader,
+		ClientCallDurationLast30DaysDataLoader,
+		ClientMonthsWithoutPurchaseDataLoader,
+		ClientSalesDynamicsDataLoader,
+		ClientResponsibleAssignedDateDataLoader,
+		ClientPurchaseFrequencyDataLoader,
 		ClientCompanyHasRealizationDataLoader,
 		ClientMeetingLastDateDataLoader,
 		ClientHasAccountEnabledDataLoader,

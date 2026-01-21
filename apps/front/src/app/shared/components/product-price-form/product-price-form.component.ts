@@ -5,6 +5,7 @@ import {
 	Output,
 	TemplateRef,
 	OnInit,
+	OnDestroy,
 	ViewChild,
 	ChangeDetectorRef,
 	inject,
@@ -28,7 +29,11 @@ import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { TabsModule } from 'primeng/tabs';
 import { AccordionModule } from 'primeng/accordion';
 import { PriceListUploadTableComponent } from '../price-list-upload-table/price-list-upload-table.component';
+import { DxDataGridExtendedComponent } from '../dx-datagrid-extended/dx-data-grid-extended.component';
 import { convertGuidFormat } from '@ets/shared';
+import { gql } from 'apollo-angular';
+import { Subject, takeUntil } from 'rxjs';
+import { OfferOutput } from '@common/back-gql/graphql';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -45,6 +50,7 @@ type Any = any;
 		TabsModule,
 		AccordionModule,
 		PriceListUploadTableComponent,
+		DxDataGridExtendedComponent,
 	],
 	styles: [
 		`
@@ -288,13 +294,12 @@ type Any = any;
 						style="display: flex; flex-direction: column; height: 100%"
 					>
 						<p-tablist style="overflow: visible !important; flex: 0 0 auto">
-							<p-tab value="0">Header I</p-tab>
-							<p-tab value="1">Header II</p-tab>
-							<p-tab value="2">Header III</p-tab>
+							<p-tab value="0">Загрузка прайслиста</p-tab>
+							<p-tab value="1">Предложения</p-tab>
 						</p-tablist>
 						<p-tabpanels
 							class="h-full"
-							style="flex: 1 1 auto; min-height: 0; overflow: hidden"
+							style="flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0 !important;"
 						>
 							<p-tabpanel value="0">
 								<ets-price-list-upload-table
@@ -314,64 +319,32 @@ type Any = any;
 								</div>
 							</p-tabpanel>
 							<p-tabpanel value="1">
-								<ng-template #content>2</ng-template>
+								<ets-dx-data-grid-extended
+									*ngIf="formData?.id"
+									[showCalendar]="false"
+									[showStateManager]="true"
+									[tableName]="'pricelist-offers-table'"
+									[keyExpr]="'id'"
+									[loading]="offersLoading"
+									(dgInstance)="onOffersTableReady($event)"
+								></ets-dx-data-grid-extended>
+								<div
+									*ngIf="!formData?.id"
+									class="flex align-items-center justify-content-center p-4"
+								>
+									<div class="text-center">
+										<i class="pi pi-info-circle text-4xl text-400 mb-3"></i>
+										<p class="text-500 m-0">
+											Сохраните прайс-лист для просмотра предложений
+										</p>
+									</div>
+								</div>
 							</p-tabpanel>
 							<p-tabpanel value="2">
 								<ng-template #content>3</ng-template>
 							</p-tabpanel>
 						</p-tabpanels>
 					</p-tabs>
-
-					<!--					<p-tabs value="0">-->
-					<!--						<p-tablist>-->
-					<!--							<p-tab value="0">Загрузка файлов</p-tab>-->
-					<!--							<p-tab value="1">Header II</p-tab>-->
-					<!--							<p-tab value="2">Header III</p-tab>-->
-					<!--						</p-tablist>-->
-					<!--						<p-tabpanels>-->
-					<!--							<p-tabpanel value="0">-->
-					<!--								<ets-price-list-upload-table-->
-					<!--									*ngIf="formData?.id"-->
-					<!--									[priceListId]="formData!.id!"-->
-					<!--								></ets-price-list-upload-table>-->
-					<!--								<div-->
-					<!--									*ngIf="!formData?.id"-->
-					<!--									class="flex align-items-center justify-content-center p-4"-->
-					<!--								>-->
-					<!--									<div class="text-center">-->
-					<!--										<i class="pi pi-info-circle text-4xl text-400 mb-3"></i>-->
-					<!--										<p class="text-500 m-0">-->
-					<!--											Сохраните прайс-лист для просмотра истории загрузок-->
-					<!--										</p>-->
-					<!--									</div>-->
-					<!--								</div>-->
-					<!--							</p-tabpanel>-->
-					<!--							<p-tabpanel value="1">-->
-					<!--								<p class="m-0">-->
-					<!--									Sed ut perspiciatis unde omnis iste natus error sit voluptatem-->
-					<!--									accusantium doloremque laudantium, totam rem aperiam, eaque ipsa-->
-					<!--									quae ab illo inventore veritatis et quasi architecto beatae-->
-					<!--									vitae dicta sunt explicabo. Nemo enim ipsam voluptatem quia-->
-					<!--									voluptas sit aspernatur aut odit aut fugit, sed quia-->
-					<!--									consequuntur magni dolores eos qui ratione voluptatem sequi-->
-					<!--									nesciunt. Consectetur, adipisci velit, sed quia non numquam eius-->
-					<!--									modi.-->
-					<!--								</p>-->
-					<!--							</p-tabpanel>-->
-					<!--							<p-tabpanel value="2">-->
-					<!--								<p class="m-0">-->
-					<!--									At vero eos et accusamus et iusto odio dignissimos ducimus qui-->
-					<!--									blanditiis praesentium voluptatum deleniti atque corrupti quos-->
-					<!--									dolores et quas molestias excepturi sint occaecati cupiditate-->
-					<!--									non provident, similique sunt in culpa qui officia deserunt-->
-					<!--									mollitia animi, id est laborum et dolorum fuga. Et harum quidem-->
-					<!--									rerum facilis est et expedita distinctio. Nam libero tempore,-->
-					<!--									cum soluta nobis est eligendi optio cumque nihil impedit quo-->
-					<!--									minus.-->
-					<!--								</p>-->
-					<!--							</p-tabpanel>-->
-					<!--						</p-tabpanels>-->
-					<!--					</p-tabs>-->
 				</ng-template>
 			</p-splitter>
 		</div>
@@ -384,7 +357,7 @@ type Any = any;
 		</ng-template>
 	`,
 })
-export class ProductPriceFormComponent implements OnInit {
+export class ProductPriceFormComponent implements OnInit, OnDestroy {
 	@Input() isEditMode = false;
 	@Input() loading = false;
 	@Input() initialData: ProductPriceFormData | null = null;
@@ -430,6 +403,7 @@ export class ProductPriceFormComponent implements OnInit {
 	private readonly backApollo = inject(Apollo);
 	private readonly cdr = inject(ChangeDetectorRef);
 	private readonly pricelistBackendService = inject(PricelistBackendService);
+	private readonly destroy$ = new Subject<void>();
 
 	get apolloClient(): ApolloClient {
 		return this.hasuraApollo;
@@ -441,6 +415,127 @@ export class ProductPriceFormComponent implements OnInit {
 	 */
 	convertGuidFormat(value: string | null | undefined): string | null {
 		return convertGuidFormat(value);
+	}
+
+	// GraphQL запрос для получения offers по прайс-листу
+	private readonly GET_OFFERS_BY_PRICELIST = gql`
+		query GetOffersByPricelist($filter: OfferFilterInput) {
+			offers(filter: $filter) {
+				id
+				productId
+				price
+				rest
+				product {
+					id
+					name
+					oem
+					brand {
+						code
+					}
+				}
+			}
+		}
+	`;
+
+	// Данные для таблицы offers
+	public offersData: Any[] = [];
+	public offersLoading = false;
+	private offersDxInstance: Any = null;
+
+	// Конфигурация колонок для таблицы offers
+	public offersColumns: Any[] = [
+		{
+			caption: 'ID товара',
+			dataType: 'number',
+			dataField: 'product.id',
+			visible: true,
+		},
+		{
+			caption: 'Название товара',
+			dataType: 'string',
+			dataField: 'product.name',
+			visible: true,
+		},
+		{
+			caption: 'OEM',
+			dataType: 'string',
+			dataField: 'product.oem',
+			visible: true,
+		},
+		{
+			caption: 'Код бренда',
+			dataType: 'string',
+			dataField: 'product.brand.code',
+			visible: true,
+		},
+		{
+			caption: 'Цена (ОПТ 0)',
+			dataType: 'number',
+			dataField: 'price',
+			format: '#,##0.00',
+			visible: true,
+		},
+		{
+			caption: 'Количество',
+			dataType: 'number',
+			dataField: 'rest',
+			visible: true,
+		},
+	];
+
+	// Обработчик готовности таблицы
+	onOffersTableReady(event: CustomEvent): void {
+		this.offersDxInstance = event.detail.component;
+		if (this.offersDxInstance && this.formData?.id) {
+			this.offersDxInstance.option('columns', this.offersColumns);
+			this.loadOffersData();
+		}
+	}
+
+	// Загрузка данных offers
+	private loadOffersData(): void {
+		if (!this.formData?.id || !this.offersDxInstance) {
+			return;
+		}
+
+		this.offersLoading = true;
+		this.cdr.detectChanges();
+
+		this.backApollo
+			.watchQuery<{ offers: OfferOutput[] }>({
+				query: this.GET_OFFERS_BY_PRICELIST,
+				variables: {
+					filter: {
+						priceListIds: [this.formData.id],
+						active: true,
+					},
+				},
+				errorPolicy: 'all',
+				fetchPolicy: 'cache-and-network',
+			})
+			.valueChanges.pipe(takeUntil(this.destroy$))
+			.subscribe({
+				next: result => {
+					const offers = result.data?.offers || [];
+					// Преобразуем данные для удобного отображения
+					this.offersData = offers.map(offer => ({
+						...offer,
+						'product.id': offer.product?.id,
+						'product.name': offer.product?.name,
+						'product.oem': offer.product?.oem,
+						'product.brand.code': offer.product?.brand?.code,
+					}));
+					if (this.offersDxInstance) {
+						this.offersDxInstance.option('dataSource', this.offersData);
+					}
+					this.offersLoading = false;
+					this.cdr.detectChanges();
+				},
+				error: () => {
+					this.offersLoading = false;
+					this.cdr.detectChanges();
+				},
+			});
 	}
 
 	ngOnInit(): void {
@@ -475,6 +570,10 @@ export class ProductPriceFormComponent implements OnInit {
 				this.isFormReady = true;
 				this.isLoading = false;
 				this.cdr.detectChanges();
+				// Если таблица уже инициализирована, загружаем offers
+				if (this.offersDxInstance) {
+					this.loadOffersData();
+				}
 			},
 			error: _error => {
 				this.isFormReady = true;
@@ -572,5 +671,10 @@ export class ProductPriceFormComponent implements OnInit {
 				//console.error('1C creation error:', error);
 			},
 		});
+	}
+
+	ngOnDestroy(): void {
+		this.destroy$.next();
+		this.destroy$.complete();
 	}
 }

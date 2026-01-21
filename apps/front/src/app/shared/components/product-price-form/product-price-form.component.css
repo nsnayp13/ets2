@@ -56,7 +56,6 @@
 
 .product-price-form .form .form-field .field-view .placeholder-text {
 	color: var(--color-text-muted, #6b7280);
-	font-style: italic;
 }
 
 .product-price-form .form .form-field .field-label {

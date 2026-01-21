@@ -12,7 +12,9 @@ import { CommonModule } from '@angular/common';
 import { Tree } from 'primeng/tree';
 import type { TreeNode } from 'primeng/api';
 import { PrimeTemplate } from 'primeng/api';
+import { TooltipModule } from 'primeng/tooltip';
 import { TreeNodeData, TreeNodeType } from '../client-panel/client-panel.component';
+import { PhoneFormatPipe } from '../../../shared/pipes/phone-format.pipe';
 
 export interface ClientTreeNode extends TreeNode {
 	data: TreeNodeData;
@@ -35,7 +37,7 @@ export interface TreeNodeClickEvent {
 @Component({
 	selector: 'ets-tree-company',
 	standalone: true,
-	imports: [CommonModule, Tree, PrimeTemplate],
+	imports: [CommonModule, Tree, PrimeTemplate, TooltipModule, PhoneFormatPipe],
 	templateUrl: './tree-company.component.html',
 	styleUrl: './tree-company.component.css',
 	host: { class: 'text-xs' },
@@ -408,5 +410,246 @@ export class TreeAdminComponent {
 			isCreate: true,
 			clientId,
 		});
+	}
+
+	/**
+	 * Форматирование даты для отображения
+	 */
+	formatDate(date: string | Date | null | undefined): string {
+		if (!date) {
+			return '—';
+		}
+
+		const dateObj = typeof date === 'string' ? new Date(date) : date;
+		if (isNaN(dateObj.getTime())) {
+			return '—';
+		}
+
+		const now = new Date();
+		const diffMs = now.getTime() - dateObj.getTime();
+		const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+		// Сегодня
+		if (diffDays === 0) {
+			return 'Сегодня';
+		}
+
+		// Вчера
+		if (diffDays === 1) {
+			return 'Вчера';
+		}
+
+		// Старше - форматируем как "15 окт 2024"
+		return dateObj.toLocaleDateString('ru-RU', {
+			day: 'numeric',
+			month: 'short',
+			year: 'numeric',
+		});
+	}
+
+	/**
+	 * Форматирование даты последнего звонка с префиксом "Созвон"
+	 */
+	formatCallDate(date: string | Date | null | undefined): string {
+		if (!date) {
+			return '—';
+		}
+
+		const dateObj = typeof date === 'string' ? new Date(date) : date;
+		if (isNaN(dateObj.getTime())) {
+			return '—';
+		}
+
+		const now = new Date();
+		const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+		const callDate = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+		const diffMs = callDate.getTime() - today.getTime();
+		const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+		// Сегодня
+		if (diffDays === 0) {
+			return 'Последний созвон сегодня';
+		}
+
+		// Завтра
+		if (diffDays === 1) {
+			return 'Последний созвон завтра';
+		}
+
+		// Вчера
+		if (diffDays === -1) {
+			return 'Последний созвон вчера';
+		}
+
+		// Позавчера
+		if (diffDays === -2) {
+			return 'Последний созвон позавчера';
+		}
+
+		// Будущие даты (больше завтра)
+		if (diffDays > 1) {
+			return `Последний созвон ${dateObj.toLocaleDateString('ru-RU', {
+				day: 'numeric',
+				month: 'short',
+			})}`;
+		}
+
+		// Прошлые даты (больше позавчера) - форматируем как "Созвон X дней назад"
+		const daysAgo = Math.abs(diffDays);
+		const daysWord = this.getDaysWord(daysAgo);
+		return `Последний созвон ${daysAgo} ${daysWord} назад`;
+	}
+
+	/**
+	 * Получить правильное склонение слова "день" в зависимости от числа
+	 */
+	private getDaysWord(days: number): string {
+		const lastDigit = days % 10;
+		const lastTwoDigits = days % 100;
+
+		// Исключения для 11-14
+		if (lastTwoDigits >= 11 && lastTwoDigits <= 14) {
+			return 'дней';
+		}
+
+		// 1, 21, 31 и т.д. - "день"
+		if (lastDigit === 1) {
+			return 'день';
+		}
+
+		// 2, 3, 4, 22, 23, 24 и т.д. - "дня"
+		if (lastDigit >= 2 && lastDigit <= 4) {
+			return 'дня';
+		}
+
+		// Остальные - "дней"
+		return 'дней';
+	}
+
+	/**
+	 * Форматирование числа с пробелами для разделения тысяч
+	 */
+	formatNumber(value: number | null | undefined): string {
+		if (value == null) {
+			return '—';
+		}
+		return value.toLocaleString('ru-RU');
+	}
+
+	/**
+	 * Получить классы для индикации длительности звонков
+	 * 0 - красный, до 5 мин - красный, 5-10 - желтый, 10+ - зеленый
+	 */
+	getCallDurationClasses(minutes: number | null | undefined): string {
+		const minutesValue = minutes ?? 0;
+		if (minutesValue === 0) {
+			return 'bg-red-50 text-red-700';
+		}
+		if (minutesValue < 5) {
+			return 'bg-red-50 text-red-700';
+		}
+		if (minutesValue < 10) {
+			return 'bg-yellow-50 text-yellow-700';
+		}
+		return 'bg-green-50 text-green-700';
+	}
+
+	/**
+	 * Получить классы для индикации даты последнего звонка
+	 * сегодня - 1 неделя - зеленый, 1-3 недели - желтый, более 3 недель - красный
+	 */
+	getCallLastDateClasses(date: string | Date | null | undefined): string {
+		if (!date) {
+			return 'bg-gray-100';
+		}
+
+		const dateObj = typeof date === 'string' ? new Date(date) : date;
+		if (isNaN(dateObj.getTime())) {
+			return 'bg-gray-100';
+		}
+
+		const now = new Date();
+		const diffMs = now.getTime() - dateObj.getTime();
+		const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+		const diffWeeks = Math.floor(diffDays / 7);
+
+		if (diffDays <= 7) {
+			return 'bg-green-50 text-green-700';
+		}
+		if (diffWeeks <= 3) {
+			return 'bg-yellow-50 text-yellow-700';
+		}
+		return 'bg-red-50 text-red-700';
+	}
+
+	/**
+	 * Получить классы для индикации месяцев без продаж
+	 * 0-2 - зеленый, 2-4 - желтый, 4+ - красный
+	 */
+	getMonthsWithoutPurchaseClasses(months: number | null | undefined): string {
+		if (months == null) {
+			return 'bg-gray-100';
+		}
+		if (months < 2) {
+			return 'bg-green-50 text-green-700';
+		}
+		if (months < 4) {
+			return 'bg-yellow-50 text-yellow-700';
+		}
+		return 'bg-red-50 text-red-700';
+	}
+
+	/**
+	 * Получить классы для индикации потенциала
+	 * меньше 150к - красный, 150-500к - желтый, 500к+ - зеленый
+	 */
+	getPotentialClasses(potential: number | null | undefined): string {
+		if (potential == null) {
+			return 'bg-gray-100';
+		}
+		if (potential < 150000) {
+			return 'bg-red-50 text-red-700';
+		}
+		if (potential < 500000) {
+			return 'bg-yellow-50 text-yellow-700';
+		}
+		return 'bg-green-50 text-green-700';
+	}
+
+	/**
+	 * Получить классы для индикации динамики продаж
+	 * -2% и меньше - красный, от -2% до +2% - желтый, +2% и больше - зеленый
+	 */
+	getSalesDynamicsClasses(dynamics: number | null | undefined): string {
+		if (dynamics == null) {
+			return 'bg-gray-100';
+		}
+		if (dynamics <= -2) {
+			return 'bg-gray-100 text-red-700';
+		}
+		if (dynamics < 2) {
+			return 'bg-gray-100 text-yellow-700';
+		}
+		return 'bg-gray-100 text-green-700';
+	}
+
+	/**
+	 * Форматирование периодичности покупок
+	 * Показывает "X из Y", где Y - количество месяцев с момента создания клиента (но не более 12)
+	 * Обе цифры приходят с бэкенда
+	 */
+	formatPurchaseFrequency(
+		frequency: number | null | undefined,
+		monthsSinceCreation: number | null | undefined,
+	): string {
+		if (frequency == null) {
+			return '—';
+		}
+
+		if (monthsSinceCreation == null) {
+			return `${frequency} из 12`;
+		}
+
+		return `${frequency} из ${monthsSinceCreation}`;
 	}
 }

@@ -9,6 +9,15 @@ export const GET_CLIENT = gql`
 			companyId
 			departmentId
 			responsibleId
+			statusId
+			statusBrakComment
+			completless
+			description
+			typeService {
+				id
+				name
+				description
+			}
 			accountFirstDateCreate
 			meetingLastDateCreate
 			callFirstDate
@@ -46,6 +55,15 @@ export const PATCH_CLIENT = gql`
 			companyId
 			departmentId
 			responsibleId
+			statusId
+			statusBrakComment
+			completless
+			description
+			typeService {
+				id
+				name
+				description
+			}
 			accountFirstDateCreate
 			meetingLastDateCreate
 			callFirstDate
@@ -54,6 +72,7 @@ export const PATCH_CLIENT = gql`
 			createdAt
 			infoFillPercent
 			companyHasRealization
+			info
 		}
 	}
 `;

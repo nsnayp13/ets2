@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, TemplateRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BaseGqlFormComponent } from '../../../../shared/components/base-gql-form/base-gql-form.component';
 import { FormBaseComponent } from '../../../../shared/components/form-base/form-base.component';
@@ -13,6 +13,8 @@ import {
 	createNumberField,
 	createStringField,
 	createCallbackConstraintField,
+	createConstraintField,
+	createBooleanField,
 } from '../../../../shared/components/form-base/form-config.helper';
 import { TypedFormConfig } from '../../../../shared/components/form-base/form-builder.interface';
 import {
@@ -20,13 +22,14 @@ import {
 	setBackendApolloClient,
 	createDepartmentConstraintField,
 } from '../../../../shared/components/form-base/form-hasura.helper';
+import { createConstraintArrayField } from '../../../../shared/components/form-base/form-config.helper';
+import { FieldController } from '../../../../shared/components/form-base/field-controller';
 import {
 	GET_CLIENT,
 	PATCH_CLIENT,
 	GetClientResponse,
 	PatchClientResponse,
 } from './client-form.graphql';
-import { SalesSummaryWidgetComponent } from '../sales-summary-widget/sales-summary-widget.component';
 import { TabbedComponent, TabConfig } from '../tabs-config.interface';
 import { UserSignalStore } from '../../../../shared/signal-store/user.signal-store';
 
@@ -36,16 +39,26 @@ export interface ClientFormData {
 	potential?: number | null;
 	departmentId?: number | null;
 	responsibleId?: number | null;
-	param1?: string | null;
+	typeServiceIds?: number[];
+	statusId?: number | null;
+	statusBrakComment?: string | null;
+	completless?: boolean | null;
+	description?: string | null;
+	param1?: number[] | null; // Специализация тип (массив ID)
 	param2?: string | null;
 	param3?: string | null;
 	param4?: string | null;
 	param5?: string | null;
 	param6?: string | null;
-	param7?: string | null;
+	param7?: number | null; // КПП/месяц (ID из списка)
 	param8?: string | null;
-	param9?: string | null;
-	param10?: string | null;
+	param9?: number | null;
+	param10?: number | null; // ДВС/месяц (ID из списка)
+	param11?: boolean | null; // Сами закупают запчасти?
+	param14?: boolean | null; // Сами ремонтируют КПП?
+	param30?: number[] | null; // Специализация (Европа, Отечественные, Китай, Америка)
+	site?: string | null;
+	automodelId?: number[] | null; // Марки автомобилей (массив ID)
 }
 
 // GraphQL запросы для поиска пользователей (через основной GraphQL API)
@@ -64,7 +77,7 @@ const SEARCH_USERS = gql`
 @Component({
 	selector: 'ets-client-form',
 	standalone: true,
-	imports: [CommonModule, FormBaseComponent, SalesSummaryWidgetComponent],
+	imports: [CommonModule, FormBaseComponent],
 	templateUrl: './client-form.component.html',
 	styleUrl: './client-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,6 +90,65 @@ export class ClientFormComponent
 	private readonly mainApollo = inject(Apollo);
 	private readonly userStore = inject(UserSignalStore);
 
+	// Шаблон для кастомного расположения полей
+	public template: TemplateRef<unknown> | null = null;
+
+	/**
+	 * Управление видимостью полей на основе типа сервиса
+	 * @param controller - FieldController для управления полями
+	 * @param typeServiceIds - Массив ID типов сервисов
+	 * @param formData - Данные формы (опционально, для проверки текущих значений полей)
+	 */
+	private updateFieldsVisibilityByTypeService(
+		controller: FieldController<ClientFormData>,
+		typeServiceIds: number[],
+		formData?: ClientFormData,
+	): void {
+		// Проверяем наличие типов сервисов
+		const isSTO = typeServiceIds.includes(3) || typeServiceIds.includes(4); // СТО общего назначения или СТО агрегатная мастерская
+		const isAutopark = typeServiceIds.includes(12); // Автопарк
+
+		// Управление видимостью полей для СТО
+		if (isSTO) {
+			controller.show('param1'); // Специализация тип
+			controller.show('param30'); // Специализация (Европа/Отечественные/Китай/Америка)
+
+			// Если передан formData, проверяем текущие значения для param7 и param10
+			if (formData) {
+				const param1Value = formData.param1 || [];
+				if (param1Value.includes(1)) {
+					controller.show('param7'); // КПП/месяц
+				}
+				if (param1Value.includes(4)) {
+					controller.show('param10'); // ДВС/месяц
+				}
+			}
+			// Если formData не передан, param7 и param10 управляются через param1 (onValueChange)
+		} else {
+			controller.hide('param1');
+			controller.hide('param7');
+			controller.hide('param10');
+			controller.hide('param30');
+		}
+
+		// Управление видимостью полей для Автопарка
+		if (isAutopark) {
+			controller.show('param9'); // Количество единиц техники
+			controller.show('param14'); // Сами ремонтируют КПП?
+			controller.show('automodelId'); // Марки автомобилей
+
+			// Если передан formData, проверяем текущее значение для param11
+			if (formData && formData.param14 === false) {
+				controller.show('param11'); // Сами закупают запчасти?
+			}
+		} else {
+			controller.hide('param9');
+			controller.hide('param14');
+			controller.hide('param11');
+			controller.hide('automodelId');
+		}
+	}
+
 	constructor() {
 		super();
 		setHasuraApolloClient(this.hasuraApollo);
@@ -88,19 +160,17 @@ export class ClientFormComponent
 	}
 
 	getTabsConfig(): TabConfig[] | null {
-		// По умолчанию только один таб "Информация"
-		return null;
+		// Табы для формы клиента: Информация, Встречи, История
+		return [
+			{ value: '0', label: 'Информация' },
+			{ value: '1', label: 'Встречи' },
+			{ value: '2', label: 'История' },
+		];
 	}
 
-	// Геттер для безопасного доступа к componentProps для sales-summary-widget
-	get salesSummaryProps(): { id: number; clientId: number } | null {
-		if (!this.componentProps?.id) {
-			return null;
-		}
-		return {
-			id: this.componentProps.id,
-			clientId: this.componentProps.id,
-		};
+	// Обработчик инициализации шаблона полей
+	public onTemplateInit(template: TemplateRef<unknown>): void {
+		this.template = template;
 	}
 
 	/**
@@ -288,50 +358,255 @@ export class ClientFormComponent
 					minSearchLength: 0,
 				},
 			),
-			potential: createNumberField('Потенциал', {
-				placeholder: 'Введите потенциал',
+			typeServiceIds: createConstraintArrayField(
+				'Тип',
+				[
+					{ value: 1, label: 'Магазин / Перекуп' },
+					{ value: 3, label: 'СТО общего назначения' },
+					{ value: 4, label: 'СТО агрегатная мастерская' },
+					{ value: 10, label: 'Спецтехника' },
+					{ value: 12, label: 'Автопарк' },
+				],
+				{
+					placeholder: 'Выберите типы сервисов',
+					required: true,
+					onValueChange: ({ value, controller }) => {
+						const ctrl = controller as FieldController<ClientFormData>;
+						const typeServiceIds = (value as number[]) || [];
+						this.updateFieldsVisibilityByTypeService(ctrl, typeServiceIds);
+					},
+				},
+			),
+			completless: createBooleanField('Доборщик', {
+				placeholder: 'Доборщик',
 				required: false,
 			}),
-			param1: createStringField('Параметр 1', {
-				placeholder: 'Введите параметр 1',
+			statusId: createConstraintField(
+				'Статус',
+				[
+					{ value: 1, label: 'Действующий' },
+					{ value: 9, label: 'Разовый' },
+					{ value: 2, label: 'Забракованный' },
+					{ value: 7, label: 'Нет контактов' },
+					{ value: 4, label: 'Архивный' },
+				],
+				{
+					placeholder: 'Выберите статус',
+					required: true,
+					onValueChange: ({ value, controller }) => {
+						const ctrl = controller as FieldController<ClientFormData>;
+						const statusId = value as number | null;
+
+						// Показываем поле "Причина бракования" только если статус = 2 (Забракованный)
+						if (statusId === 2) {
+							ctrl.show('statusBrakComment');
+							ctrl.setRequired('statusBrakComment', true); // Делаем обязательным
+						} else {
+							ctrl.hide('statusBrakComment');
+							ctrl.setRequired('statusBrakComment', false); // Делаем необязательным
+						}
+					},
+				},
+			),
+			statusBrakComment: createStringField('Причина бракования', {
+				placeholder: 'Укажите причину бракования',
+				required: false,
+				hidden: true, // Скрыто по умолчанию, показывается только при статусе = 2
+			}),
+			potential: createNumberField(
+				'Потенциал (предполагаемая максимальная ежемесячная сумма заказов)',
+				{
+					placeholder: 'Введите потенциал',
+					required: true,
+				},
+			),
+			description: createStringField(
+				'Особенности взаимодействия с клиентом (лояльность, проблемные моменты и т.д.)',
+				{
+					placeholder: 'Не указано',
+					required: false,
+					textarea: true,
+					textareaRows: 4,
+					textareaAutoResize: true,
+				},
+			),
+			param1: createConstraintArrayField(
+				'Специализация тип',
+				[
+					{ value: 1, label: 'КПП' },
+					{ value: 2, label: 'Редукторы' },
+					{ value: 3, label: 'Сцепление' },
+					{ value: 4, label: 'Моторка' },
+				],
+				{
+					placeholder: 'Выберите специализацию',
+					required: false,
+					hidden: true, // Скрыто по умолчанию, показывается только для СТО
+					onValueChange: ({ value, controller }) => {
+						const ctrl = controller as FieldController<ClientFormData>;
+						const specializationIds = (value as number[]) || [];
+
+						// Показываем поле "КПП/месяц" только если выбрана специализация "КПП" (id=1)
+						if (specializationIds.includes(1)) {
+							ctrl.show('param7');
+						} else {
+							ctrl.hide('param7');
+						}
+
+						// Показываем поле "ДВС/месяц" только если выбрана специализация "Моторка" (id=4)
+						if (specializationIds.includes(4)) {
+							ctrl.show('param10');
+						} else {
+							ctrl.hide('param10');
+						}
+					},
+				},
+			),
+			param2: createStringField('Наличие и описание склада', {
+				placeholder: 'Да/нет; Описание',
+				required: false,
+				minLength: 2,
+				textarea: true,
+				textareaRows: 4,
+				textareaAutoResize: true,
+			}),
+			param3: createStringField('Описание работы с конкурентами', {
+				placeholder: 'Не указано',
 				required: false,
 			}),
-			param2: createStringField('Параметр 2', {
-				placeholder: 'Введите параметр 2',
+			param4: createStringField('Точки роста продаж', {
+				placeholder:
+					'Что сделать, чтобы клиент работал с нами? Что сделать для увелечения оборота?',
+				required: false,
+				minLength: 2,
+				textarea: true,
+				textareaRows: 4,
+				textareaAutoResize: true,
+			}),
+			param5: createStringField('ЛПР', {
+				placeholder:
+					'Как принимаются решения в компании по работе с поставщиком, лицо принимающее решение',
+				required: false,
+				minLength: 2,
+				textarea: true,
+				textareaRows: 4,
+				textareaAutoResize: true,
+			}),
+			param6: createStringField('Количество постов', {
+				placeholder: 'Не указано',
 				required: false,
 			}),
-			param3: createStringField('Параметр 3', {
-				placeholder: 'Введите параметр 3',
+			param7: createConstraintField(
+				'КПП/месяц',
+				[
+					{ value: 1, label: '1' },
+					{ value: 2, label: '2' },
+					{ value: 3, label: '3' },
+					{ value: 4, label: '4' },
+					{ value: 5, label: '5' },
+					{ value: 6, label: '6' },
+					{ value: 7, label: '7' },
+					{ value: 8, label: '8' },
+					{ value: 9, label: '9' },
+					{ value: 10, label: '10' },
+					{ value: 11, label: 'более 10' },
+					{ value: 100, label: 'Нет информации' },
+				],
+				{
+					placeholder: 'Выберите количество',
+					required: false,
+					hidden: true, // Скрыто по умолчанию, показывается только для СТО
+				},
+			),
+			param8: createStringField('Агрегатчики', {
+				placeholder: 'Не указано',
 				required: false,
 			}),
-			param4: createStringField('Параметр 4', {
-				placeholder: 'Введите параметр 4',
+			param9: createNumberField('Количество единиц техники', {
+				placeholder: 'Не указано',
+				required: false,
+				hidden: true, // Скрыто по умолчанию, показывается только для Автопарка
+			}),
+			param10: createConstraintField(
+				'ДВС/месяц',
+				[
+					{ value: 1, label: '1' },
+					{ value: 2, label: '2' },
+					{ value: 3, label: '3' },
+					{ value: 4, label: '4' },
+					{ value: 5, label: '5' },
+					{ value: 6, label: '6' },
+					{ value: 7, label: '7' },
+					{ value: 8, label: '8' },
+					{ value: 9, label: '9' },
+					{ value: 10, label: '10' },
+					{ value: 11, label: 'более 10' },
+					{ value: 100, label: 'Нет информации' },
+				],
+				{
+					placeholder: 'Выберите количество',
+					required: false,
+					hidden: true, // Скрыто по умолчанию, показывается только для СТО
+				},
+			),
+			param11: createBooleanField('Сами закупают запчасти?', {
+				placeholder: 'Сами закупают запчасти',
+				required: false,
+				hidden: true, // Скрыто по умолчанию, показывается только для Автопарка при param14 === false
+			}),
+			param14: createBooleanField('Сами ремонтируют КПП?', {
+				placeholder: 'Сами ремонтируют КПП',
+				required: false,
+				hidden: true, // Скрыто по умолчанию, показывается только для Автопарка
+				onValueChange: ({ value, controller }) => {
+					const ctrl = controller as FieldController<ClientFormData>;
+					const param14Value = value as boolean | null;
+
+					// Показываем поле "Сами закупают запчасти?" только если param14 === false
+					if (param14Value === false) {
+						ctrl.show('param11');
+					} else {
+						ctrl.hide('param11');
+					}
+				},
+			}),
+			param30: createConstraintArrayField(
+				'Специализация',
+				[
+					{ value: 1, label: 'Европа' },
+					{ value: 2, label: 'Отечественные' },
+					{ value: 3, label: 'Китай' },
+					{ value: 4, label: 'Америка' },
+				],
+				{
+					placeholder: 'Выберите специализацию',
+					required: false,
+					hidden: true, // Скрыто по умолчанию, показывается только для СТО
+				},
+			),
+			site: createStringField('Сайт', {
+				placeholder: 'Не указан',
 				required: false,
 			}),
-			param5: createStringField('Параметр 5', {
-				placeholder: 'Введите параметр 5',
-				required: false,
-			}),
-			param6: createStringField('Параметр 6', {
-				placeholder: 'Введите параметр 6',
-				required: false,
-			}),
-			param7: createStringField('Параметр 7', {
-				placeholder: 'Введите параметр 7',
-				required: false,
-			}),
-			param8: createStringField('Параметр 8', {
-				placeholder: 'Введите параметр 8',
-				required: false,
-			}),
-			param9: createStringField('Параметр 9', {
-				placeholder: 'Введите параметр 9',
-				required: false,
-			}),
-			param10: createStringField('Параметр 10', {
-				placeholder: 'Введите параметр 10',
-				required: false,
-			}),
+			automodelId: createConstraintArrayField(
+				'Марки автомобилей',
+				[
+					{ value: 1, label: 'Iveco' },
+					{ value: 2, label: 'Man' },
+					{ value: 3, label: 'Volvo' },
+					{ value: 5, label: 'Renault' },
+					{ value: 6, label: 'Mercedes' },
+					{ value: 7, label: 'Kamaz' },
+					{ value: 8, label: 'Daf' },
+					{ value: 9, label: 'Scania' },
+					{ value: 0, label: 'Другие' },
+				],
+				{
+					placeholder: 'Выберите марки автомобилей',
+					required: false,
+					hidden: true, // Скрыто по умолчанию, показывается только для Автопарка
+				},
+			),
 		});
 
 		// Полная конфигурация формы с GQL запросами и мапперами
@@ -345,21 +620,47 @@ export class ClientFormComponent
 				backendToForm: (backend: ClientOutput): ClientFormData => {
 					// Извлекаем param1-param10 из info JSON объекта
 					const info = backend.info as Record<string, unknown> | null | undefined;
+					// Извлекаем typeServiceIds из массива typeService
+					const typeServiceIds =
+						backend.typeService &&
+						Array.isArray(backend.typeService) &&
+						backend.typeService.length > 0
+							? backend.typeService.map(ts => ts.id)
+							: [];
 					return {
 						id: backend.id,
 						potential: backend.potential ?? null,
 						departmentId: backend.departmentId ?? null,
 						responsibleId: backend.responsibleId ?? null,
-						param1: (info?.['param1'] as string) ?? null,
+						typeServiceIds,
+						// Новые поля из бэкенда (как в Symfony проекте)
+						statusId: backend.statusId ?? null,
+						statusBrakComment: backend.statusBrakComment ?? null,
+						completless: backend.completless ?? null,
+						description: backend.description ?? null,
+						param1: Array.isArray(info?.['specialization_id'])
+							? (info?.['specialization_id'] as number[])
+							: info?.['param1']
+								? [info?.['param1'] as number]
+								: null,
 						param2: (info?.['param2'] as string) ?? null,
 						param3: (info?.['param3'] as string) ?? null,
 						param4: (info?.['param4'] as string) ?? null,
 						param5: (info?.['param5'] as string) ?? null,
 						param6: (info?.['param6'] as string) ?? null,
-						param7: (info?.['param7'] as string) ?? null,
+						param7: (info?.['param7'] as number) ?? null,
 						param8: (info?.['param8'] as string) ?? null,
-						param9: (info?.['param9'] as string) ?? null,
-						param10: (info?.['param10'] as string) ?? null,
+						param9: (info?.['param9'] as number) ?? null,
+						param10: (info?.['param10'] as number) ?? null,
+						param11: (info?.['param11'] as boolean) ?? null,
+						param14: (info?.['param14'] as boolean) ?? null,
+						param30: Array.isArray(info?.['param30'])
+							? (info?.['param30'] as number[])
+							: null,
+						site: (info?.['site'] as string) ?? null,
+						automodelId: Array.isArray(info?.['automodel_id'])
+							? (info?.['automodel_id'] as number[])
+							: null,
 					};
 				},
 				formToUpdateInput: (form: ClientFormData): ClientPatchInput => {
@@ -367,9 +668,10 @@ export class ClientFormComponent
 						throw new Error('ID клиента обязателен для обновления');
 					}
 					// Собираем param1-param10 обратно в info JSON объект
-					const info: Record<string, string | null> = {};
+					const info: Record<string, string | number | boolean | number[] | null> = {};
+					// Параметры
 					if (form.param1 !== null && form.param1 !== undefined)
-						info['param1'] = form.param1;
+						info['specialization_id'] = form.param1; // В старом проекте это specialization_id
 					if (form.param2 !== null && form.param2 !== undefined)
 						info['param2'] = form.param2;
 					if (form.param3 !== null && form.param3 !== undefined)
@@ -388,11 +690,28 @@ export class ClientFormComponent
 						info['param9'] = form.param9;
 					if (form.param10 !== null && form.param10 !== undefined)
 						info['param10'] = form.param10;
+					if (form.param11 !== null && form.param11 !== undefined)
+						info['param11'] = form.param11;
+					if (form.param14 !== null && form.param14 !== undefined)
+						info['param14'] = form.param14;
+					if (form.param30 !== null && form.param30 !== undefined)
+						info['param30'] = form.param30;
+					if (form.site !== null && form.site !== undefined) info['site'] = form.site;
+					if (form.automodelId !== null && form.automodelId !== undefined)
+						info['automodel_id'] = form.automodelId; // В старом проекте это automodel_id
 					return {
 						id: form.id,
 						potential: form.potential ?? undefined,
 						departmentId: form.departmentId ?? undefined,
 						responsibleId: form.responsibleId ?? undefined,
+						typeServiceIds:
+							form.typeServiceIds && form.typeServiceIds.length > 0
+								? form.typeServiceIds
+								: undefined,
+						statusId: form.statusId ?? undefined,
+						statusBrakComment: form.statusBrakComment ?? undefined,
+						completless: form.completless ?? undefined,
+						description: form.description ?? undefined,
 						info: Object.keys(info).length > 0 ? info : undefined,
 					};
 				},
@@ -413,6 +732,11 @@ export class ClientFormComponent
 					potential: null,
 					departmentId: null,
 					responsibleId: null,
+					typeServiceIds: [],
+					statusId: null,
+					statusBrakComment: null,
+					completless: null,
+					description: null,
 					param1: null,
 					param2: null,
 					param3: null,
@@ -423,6 +747,11 @@ export class ClientFormComponent
 					param8: null,
 					param9: null,
 					param10: null,
+					param11: null,
+					param14: null,
+					param30: null,
+					site: null,
+					automodelId: null,
 				}),
 			},
 			hooks: {
@@ -446,6 +775,40 @@ export class ClientFormComponent
 						if (control && control.disabled) {
 							control.enable();
 						}
+					}
+
+					// Инициализируем состояние полей на основе загруженных данных
+					if (this.formBase?.form && this.formBase.config) {
+						const statusId = formData.statusId;
+						const typeServiceIds = formData.typeServiceIds || [];
+
+						// Получаем FieldStateService из FormBaseComponent через публичный метод
+						const fieldStateService = this.formBase.getFieldStateService();
+
+						// Создаем FieldController для управления полями
+						const controller = new FieldController<ClientFormData>(
+							this.formBase.form,
+							this.formBase.config.formConfig,
+							fieldStateService,
+						);
+
+						// Инициализируем состояние поля "Причина бракования" на основе загруженного статуса
+						if (statusId === 2) {
+							// Статус "Забракованный" - показываем поле и делаем обязательным
+							controller.show('statusBrakComment');
+							controller.setRequired('statusBrakComment', true);
+						} else {
+							// Другой статус - скрываем поле и делаем необязательным
+							controller.hide('statusBrakComment');
+							controller.setRequired('statusBrakComment', false);
+						}
+
+						// Инициализируем состояние полей для СТО на основе загруженного типа сервиса
+						this.updateFieldsVisibilityByTypeService(
+							controller,
+							typeServiceIds,
+							formData,
+						);
 					}
 				},
 			},

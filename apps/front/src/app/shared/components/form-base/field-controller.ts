@@ -80,20 +80,43 @@ export class FieldController<T = Record<string, unknown>> {
 		// Обновляем конфиг
 		this.updateFieldConfigProperty(fieldName, 'required', required);
 
-		// Обновляем валидаторы
-		const currentValidators = control.validator;
+		// Получаем конфигурацию поля для пересборки валидаторов
+		const fieldConfig = this.formConfig[fieldName];
+		if (!fieldConfig) return;
+
+		// Пересобираем валидаторы на основе обновленной конфигурации
+		const validators: ValidatorFn[] = [];
+
+		// Добавляем required валидатор если нужно
 		if (required) {
-			const validators = [Validators.required, currentValidators].filter(
-				(v): v is ValidatorFn => v !== null && v !== undefined,
-			);
-			control.setValidators(validators.length > 0 ? validators : null);
-		} else {
-			// Удаляем required валидатор, но оставляем остальные
-			control.clearValidators();
-			if (currentValidators) {
-				control.setValidators(currentValidators);
-			}
+			validators.push(Validators.required);
 		}
+
+		// Добавляем остальные валидаторы из конфига
+		if (fieldConfig.minLength !== undefined) {
+			validators.push(Validators.minLength(fieldConfig.minLength));
+		}
+		if (fieldConfig.maxLength !== undefined) {
+			validators.push(Validators.maxLength(fieldConfig.maxLength));
+		}
+		if (fieldConfig.min !== undefined) {
+			validators.push(Validators.min(fieldConfig.min));
+		}
+		if (fieldConfig.max !== undefined) {
+			validators.push(Validators.max(fieldConfig.max));
+		}
+		if (fieldConfig.pattern) {
+			validators.push(Validators.pattern(fieldConfig.pattern));
+		}
+		if (fieldConfig.datatype === 'email') {
+			validators.push(Validators.email);
+		}
+		if (fieldConfig.validators && fieldConfig.validators.length > 0) {
+			validators.push(...fieldConfig.validators);
+		}
+
+		// Устанавливаем валидаторы
+		control.setValidators(validators.length > 0 ? validators : null);
 		control.updateValueAndValidity();
 	}
 

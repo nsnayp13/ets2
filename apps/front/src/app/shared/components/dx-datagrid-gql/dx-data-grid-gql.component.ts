@@ -850,8 +850,12 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 
 		const variablesString = variablesList.length > 0 ? `(${variablesList.join(', ')})` : '';
 
+		// Проверяем, есть ли фильтр для основного запроса (переменная с именем "filter")
+		const hasMainFilter = fields.variables.has('filter');
+		const filterString = hasMainFilter ? '(filter: $filter)' : '';
+
 		const queryString = `query ${this.gqlQuery}${variablesString} {
-			${this.gqlName} {
+			${this.gqlName}${filterString} {
 				${allFields}
 			}
 		}`;
@@ -1146,6 +1150,18 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 									relationKey = fieldMatch[1];
 								}
 							}
+						}
+
+						// Специальная обработка для фильтра основного запроса (переменная "filter")
+						// Фильтр всегда добавляется, даже если колонка скрыта
+						if (varName === 'filter') {
+							const varValue: Any = { ...gqlConfig.defaultValue };
+							variables[varName] = varValue;
+							// Рекурсивно обрабатываем дочерние колонки
+							if (col.columns && Array.isArray(col.columns)) {
+								processColumns(col.columns);
+							}
+							return;
 						}
 
 						// Проверяем, видима ли колонка (связь должна быть в requiredFields.relations)

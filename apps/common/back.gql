@@ -409,6 +409,9 @@ input CallFilterInput {
   """Filter by Client IDs"""
   clientIds: [Int!]
 
+  """Filter by minimum duration in seconds"""
+  durationMin: Int
+
   """Filter by Call IDs"""
   ids: [Int!]
 
@@ -420,6 +423,9 @@ input CallFilterInput {
 }
 
 input CallFilterInputClientCtx {
+  """Filter by minimum duration in seconds"""
+  durationMin: Int
+
   """Filter by Call IDs"""
   ids: [Int!]
 
@@ -551,17 +557,23 @@ type ClientOutput {
   accountFirstDateCreate: DateTime
   accounts(filter: AccountFilterInputClientCtx): [AccountOutput!]
   addresses: [AddressOutput!]
+  callDurationLast30Days: Int
   callFirstDate: DateTime
+  callLastDate: DateTime
+  callSuccessLastDate: DateTime
   calls(filter: CallFilterInputClientCtx): [CallOutput!]
   clientStatDay(filter: ClientStatFilterInput!): ClientStatDayOutput
   company: CompanyOutput
   companyHasRealization: Boolean!
   companyId: Int!
+  completless: Boolean
   contacts: [ContactOutput!]
   contractors: [ContractorOutput!]
   createdAt: DateTime!
   department: DepartmentOutput
+  departmentCreatedDate: DateTime
   departmentId: Int!
+  description: String
   hasAccountEnabledAccess: Boolean!
   hasAccountEnabledApi: Boolean!
   hitsSum(filter: HitFilterInputClientCtx): Float!
@@ -570,22 +582,34 @@ type ClientOutput {
   infoFillPercent: Int
   isHasAccountEnabled: Boolean!
   meetingLastDateCreate: DateTime
+  monthsSinceCreation: Int
+  monthsWithoutPurchase: Int
   orders: [OrderOutput!]
   pontentialLabel: String
   potential: Int
+  purchaseFrequency: Int
   responsible: UserOutput
+  responsibleAssignedDate: DateTime
   responsibleId: Int!
+  salesDynamics: Float
+  statusBrakComment: String
+  statusId: Int
   summary(filter: RealizationSummaryFilterInputClientCtx): [SaleSummary!]
   typeService: [TypeServiceOutput!]
 }
 
 input ClientPatchInput {
   companyId: Int
+  completless: Boolean
   departmentId: Int
+  description: String
   id: Int!
   info: JSON
   potential: Int
   responsibleId: Int
+  statusBrakComment: String
+  statusId: Int
+  typeServiceIds: [Int!]
 }
 
 type ClientStatDayOutput {
@@ -669,6 +693,13 @@ type CompanyOutput {
   ozonScope: Float
 }
 
+input CompanyPatchInput {
+  active: Boolean
+  code1c: String
+  id: Int!
+  name: String
+}
+
 type ComplexProduct {
   brand: String
   groupId: Float
@@ -711,6 +742,7 @@ type ContactOutput {
   lastName: String
   name: String
   phones: [ContactPhoneOutput!]
+  position: String
   secondName: String
 }
 
@@ -1214,6 +1246,7 @@ type Mutation {
   orderCreate(basketId: Float!, comment: String): Order!
   patchAccount(input: AccountPatchInput!): AccountOutput!
   patchClient(input: ClientPatchInput!): ClientOutput!
+  patchCompany(input: CompanyPatchInput!): CompanyOutput!
   removeOfferRequestItem(id: Int!): Boolean!
   saveTableState(input: UserTableFilterCreateInput!): UserTableFilterOutput!
   sendOfferRequestMessage(input: SendOfferRequestMessageInput!): String!
@@ -1349,7 +1382,7 @@ type OfferOutput {
   minPrice: Float
   multQtySale: Int!
   name: String
-  price: Float!
+  price: Float
   priceList: PriceListOutput
   priceListId: Int
   product: ProductOutput
@@ -1593,7 +1626,9 @@ type PriceListUploadOutput {
   chatgptAttempts: Int
   dateCreate: DateTime!
   dateUpdate: DateTime!
+  errorMessage: String
   filename: String!
+  filepath: String
   fromAddress: String
   id: Int!
   jobId: String
@@ -1831,6 +1866,9 @@ type Query {
   sections: [SectionOutput!]!
   summary(filter: RealizationSummaryFilterInput!): [SaleSummary!]!
   tableStates(filter: UserTableFilterFilterInput!): [UserTableFilterOutput!]!
+
+  """Получение списка всех типов сервисов"""
+  typeServices: [TypeServiceOutput!]!
   user(id: Int!): UserOutput
   users(filter: UserFilterInput): [UserOutput!]!
 }
@@ -2015,6 +2053,8 @@ type UserBaseOutput {
   id: Int!
   lastName: String
   name: String
+  photoFile: FileOutput
+  photoFileId: Int
   shortName: String
 }
 

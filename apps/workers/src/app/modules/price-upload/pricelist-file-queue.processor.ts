@@ -1,13 +1,18 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { InjectQueue } from '@nestjs/bullmq';
-import { BULL_JOBS_EVENTS, BULL_QUEUES } from '@ets/config';
+import { BULL_JOBS_EVENTS, BULL_QUEUES, CoreConfig } from '@ets/config';
 import { Job, Queue } from 'bullmq';
 import { Logger } from '@nestjs/common';
 import { FileProcessingService, FileProcessingOptions } from './file-processing.service';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { PriceListUploadEntity, PriceListUploadStatus, PriceListEntity } from '@ets/service';
-import { basename as pathBasename } from 'path';
+import {
+	basename as pathBasename,
+	join as pathJoin,
+	resolve as pathResolve,
+	isAbsolute as pathIsAbsolute,
+} from 'path';
 
 @Processor(BULL_QUEUES.PRICELIST_UPLOADS)
 export class PricelistFileQueueProcessor extends WorkerHost {
@@ -16,6 +21,7 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 	constructor(
 		private readonly fileProcessingService: FileProcessingService,
 		private readonly em: EntityManager,
+		private readonly coreConfig: CoreConfig,
 		@InjectQueue(BULL_QUEUES.PRICELIST_UPLOADS) private readonly queue: Queue,
 	) {
 		super();
@@ -60,6 +66,7 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 	private async handleEmailAttachmentSave(
 		data: {
 			filePath: string;
+			dbFilePath?: string; // Относительный путь для БД
 			priceListId: number;
 			originalFilename?: string;
 			fromAddress?: string;
@@ -83,6 +90,7 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 			// Создаем запись в price_list_upload
 			const upload = new PriceListUploadEntity();
 			upload.filename = data.originalFilename || pathBasename(data.filePath);
+			upload.filepath = data.dbFilePath || null;
 			upload.fromAddress = data.fromAddress || null;
 			upload.originalRowNumber = 0; // Будет обновлено при обработке файла
 			upload.validRows = null;
@@ -164,7 +172,20 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 			);
 
 			// Проверяем, что есть путь к файлу
-			const filePath = data.filePath;
+			// Если filePath не передан, пытаемся получить из upload.filepath
+			let filePath = data.filePath;
+			if (!filePath && upload.filepath) {
+				// Если передан относительный путь из БД, нужно восстановить полный путь
+				const baseFolder = this.coreConfig.folderNas;
+				const baseDir = pathIsAbsolute(baseFolder)
+					? baseFolder
+					: pathResolve(process.cwd(), baseFolder);
+				// Убираем ведущий слеш из upload.filepath
+				const relativePath = upload.filepath.startsWith('/')
+					? upload.filepath.slice(1)
+					: upload.filepath;
+				filePath = pathJoin(baseDir, relativePath);
+			}
 			if (!filePath) {
 				throw new Error(`File path not provided for upload ${data.uploadId}`);
 			}
@@ -190,12 +211,61 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 				`\x1b[42m\x1b[30m\x1b[1m result: ${result.success ? 'SUCCESS' : 'FAILED'} \x1b[0m\n`,
 			);
 
+			// Если обработка завершилась неудачно (success: false), обновляем статус и errorMessage
+			if (!result.success) {
+				const errorMessage = result.message || 'Failed to process pricelist file';
+				this.logger.warn(
+					`[PROCESS_PRICELIST_FILE] Processing failed for upload ${upload.id}: ${errorMessage}`,
+				);
+
+				try {
+					const truncatedError =
+						errorMessage.length > 5000 ? errorMessage.slice(0, 5000) : errorMessage;
+					await this.em.nativeUpdate(
+						PriceListUploadEntity,
+						{ id: upload.id },
+						{
+							status: PriceListUploadStatus.FAILED,
+							errorMessage: truncatedError,
+						},
+					);
+					this.logger.log(
+						`[PROCESS_PRICELIST_FILE] Updated status to FAILED for upload ${upload.id}`,
+					);
+				} catch (updateErr) {
+					this.logger.error(
+						`[PROCESS_PRICELIST_FILE] Failed to update error status: ${(updateErr as Error).message}`,
+					);
+				}
+			}
+
 			return result;
 		} catch (error) {
+			const errorMessage = (error as Error).message || String(error);
 			this.logger.error(
-				`[PROCESS_PRICELIST_FILE] Failed for upload ${data.uploadId}: ${(error as Error).message}`,
+				`[PROCESS_PRICELIST_FILE] Failed for upload ${data.uploadId}: ${errorMessage}`,
 				(error as Error).stack,
 			);
+
+			// Обновляем статус на FAILED и сохраняем ошибку в БД
+			try {
+				const upload = await this.em.findOne(PriceListUploadEntity, { id: data.uploadId });
+				if (upload) {
+					const truncatedError =
+						errorMessage.length > 5000 ? errorMessage.slice(0, 5000) : errorMessage;
+					await this.em.nativeUpdate(
+						PriceListUploadEntity,
+						{ id: data.uploadId },
+						{
+							status: PriceListUploadStatus.FAILED,
+							errorMessage: truncatedError,
+						},
+					);
+				}
+			} catch (updateErr) {
+				this.logger.error(`Failed to update error status: ${(updateErr as Error).message}`);
+			}
+
 			throw error;
 		}
 	}

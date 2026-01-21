@@ -1,6 +1,9 @@
 :host{
   display: flex;
 }
+.control-view {
+    font-size: 14px;
+}
 .control-view:hover {
     text-decoration: underline;
     cursor: pointer;

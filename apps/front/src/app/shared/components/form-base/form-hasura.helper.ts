@@ -27,6 +27,10 @@ import {
 	SectionsResponse,
 	SectionByIdResponse,
 } from '../../graphql/sections/sections.query';
+import {
+	GET_TYPE_SERVICES_QUERY,
+	TypeServicesResponse,
+} from '../../graphql/type-services/type-services.query';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -877,6 +881,93 @@ export function createRoleConstraintArrayField(
 				}));
 		} catch {
 			// console.error('Error getting roles by IDs:', error);
+			return [];
+		}
+	};
+
+	return createFieldConfig({
+		datatype: 'constraint-array',
+		label,
+		placeholder: fieldConfig.placeholder || `Выберите ${label.toLowerCase()}`,
+		required: fieldConfig.required || false,
+		dynamicData: {
+			type: 'callback',
+			search: false, // Без поиска, предзагрузка всех данных
+			callbackConfig: {
+				type: 'callback',
+				searchCallback: loadDataCallback,
+				getByIdCallback,
+				minSearchLength: 0,
+				loadingText: 'Загрузка...',
+				emptyText: 'Нет данных',
+			},
+		},
+		...fieldConfig,
+	});
+}
+
+/**
+ * Создает constraint-array поле для TypeService (типы сервисов) используя бекенд GraphQL API
+ * Предзагружает все данные без поиска
+ */
+export function createTypeServiceConstraintArrayField(
+	label: string,
+	fieldConfig: Partial<FormFieldConfig> = {},
+): FormFieldConfig {
+	const loadDataCallback = async () => {
+		if (!backendApollo) {
+			// console.warn('Backend Apollo client not set for TypeService helper');
+			return [];
+		}
+
+		try {
+			const result = await backendApollo
+				.query<TypeServicesResponse>({
+					query: GET_TYPE_SERVICES_QUERY,
+					fetchPolicy: 'cache-first',
+				})
+				.toPromise();
+
+			const typeServices = result?.data?.typeServices || [];
+			return typeServices
+				.map(typeService => ({
+					value: typeService.id,
+					label: typeService.name || '',
+				}))
+				.sort((a, b) => a.label.localeCompare(b.label, 'ru'));
+		} catch {
+			// console.error('Error loading type services:', error);
+			return [];
+		}
+	};
+
+	const getByIdCallback = async (ids: string | number | number[]) => {
+		if (!backendApollo) {
+			// console.warn('Backend Apollo client not set for TypeService helper');
+			return [];
+		}
+
+		const idArray = Array.isArray(ids) ? ids : [ids];
+		const numericIds = idArray.map(id => (typeof id === 'string' ? parseInt(id, 10) : id));
+
+		try {
+			// Загружаем все typeServices и фильтруем по ID
+			const result = await backendApollo
+				.query<TypeServicesResponse>({
+					query: GET_TYPE_SERVICES_QUERY,
+					fetchPolicy: 'network-only',
+				})
+				.toPromise();
+
+			const typeServices = result?.data?.typeServices || [];
+			return typeServices
+				.filter(typeService => numericIds.includes(typeService.id))
+				.map(typeService => ({
+					value: typeService.id,
+					label: typeService.name || '',
+				}));
+		} catch {
+			// console.error('Error getting type services by IDs:', error);
 			return [];
 		}
 	};

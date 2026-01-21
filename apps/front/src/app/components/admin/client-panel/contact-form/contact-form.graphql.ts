@@ -8,6 +8,7 @@ export const GET_CONTACT = gql`
 			name
 			secondName
 			lastName
+			position
 			enabled
 			phones {
 				id

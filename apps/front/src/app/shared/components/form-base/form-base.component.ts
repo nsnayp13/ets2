@@ -351,6 +351,11 @@ export class FormBaseComponent<T = Record<string, unknown>>
 				// markForCheck не нужен, так как используется OnPush с сигналами
 			}
 		}
+
+		// Эмитим событие templateInit при изменении config
+		if (changes['config']) {
+			this.emitTemplateInitIfReady();
+		}
 	}
 
 	async ngOnInit(): Promise<void> {
@@ -363,6 +368,8 @@ export class FormBaseComponent<T = Record<string, unknown>>
 		this.initializeFieldComputedData();
 		this.saveInitialFormValue();
 		this.setupSearchSubscriptions();
+		// Эмитим событие templateInit после инициализации формы
+		this.emitTemplateInitIfReady();
 	}
 
 	private setupSearchSubscriptions(): void {
@@ -395,8 +402,22 @@ export class FormBaseComponent<T = Record<string, unknown>>
 	}
 
 	ngAfterViewInit(): void {
-		if (this.fieldTemplate) {
-			this.templateInit.emit(this.fieldTemplate);
+		// Эмитим событие сразу, если шаблон уже доступен
+		this.emitTemplateInitIfReady();
+	}
+
+	/**
+	 * Эмитит событие templateInit, если форма и шаблон готовы
+	 */
+	private emitTemplateInitIfReady(): void {
+		if (this.fieldTemplate && this.form) {
+			// Используем setTimeout для гарантии, что Angular успел обработать изменения
+			setTimeout(() => {
+				if (this.fieldTemplate) {
+					this.templateInit.emit(this.fieldTemplate);
+					this.cdr.detectChanges();
+				}
+			}, 0);
 		}
 	}
 
@@ -538,6 +559,10 @@ export class FormBaseComponent<T = Record<string, unknown>>
 
 	public getFieldConfig(fieldName: string): FormFieldConfig | undefined {
 		return this.config.formConfig[fieldName as keyof T];
+	}
+
+	public getFieldStateService(): FieldStateService {
+		return this.fieldStateService;
 	}
 
 	public getFieldValue(fieldName: string): FieldValue {

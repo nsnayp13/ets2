@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, OnDestroy } from '@angular/core';
+import { Component, Input, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpHeaders } from '@angular/common/http';
 import { Apollo } from 'apollo-angular';
@@ -22,6 +22,8 @@ const GET_PRICELIST_UPLOADS = gql`
 			dateCreate
 			dateUpdate
 			filename
+			filepath
+			errorMessage
 			status
 			originalRowNumber
 			validRows
@@ -32,6 +34,12 @@ const GET_PRICELIST_UPLOADS = gql`
 				id
 				name
 				lastName
+				photoFile {
+					id
+					filepath
+					filename
+					mimeType
+				}
 			}
 		}
 	}
@@ -102,7 +110,7 @@ const GET_PRICELIST_UPLOADS = gql`
 						<th>Пользователь</th>
 						<th>Статус</th>
 						<th>Строк в файле</th>
-						<th>Валидных строк</th>
+						<th>Загружено строк</th>
 					</tr>
 				</ng-template>
 
@@ -120,7 +128,7 @@ const GET_PRICELIST_UPLOADS = gql`
 								[rounded]="true"
 								[title]="'Скачать файл'"
 								severity="secondary"
-								pTooltip="Скачать файл: {{ upload.filename }}"
+								pTooltip="Скачать загруженный файл"
 								(onClick)="downloadFile(upload)"
 							></p-button>
 						</td>
@@ -129,16 +137,31 @@ const GET_PRICELIST_UPLOADS = gql`
 						</td>
 						<td>
 							<div class="flex flex-column gap-1">
-								<div class="bg-red-500 text-xs rounded text-white">
-									{{ upload.status + ' ' + getLoadingPercentage(upload) + '%' }}
+								<div
+									class="text-xs rounded text-white text-nowrap px-2 py-1  {{
+										statusMap.get(upload.status)?.class
+									}}"
+									[pTooltip]="upload.errorMessage || undefined"
+									[tooltipDisabled]="!upload.errorMessage"
+									[tooltipPosition]="'top'"
+									[showDelay]="300"
+									[hideDelay]="0"
+									[style.cursor]="upload.errorMessage ? 'help' : 'default'"
+								>
+									<span>{{ statusMap.get(upload.status)?.label }}</span>
+									<i
+										*ngIf="upload.errorMessage"
+										class="pi pi-exclamation-triangle ml-1"
+										style="font-size: 0.75rem;"
+									></i>
 								</div>
 							</div>
 						</td>
 						<td>
-							<span class="text-sm">{{ upload.originalRowNumber || 0 }}</span>
+							<span class="text-sm">{{ upload.originalRowNumber | number }}</span>
 						</td>
 						<td>
-							<span class="text-sm">{{ upload.validRows || 0 }}</span>
+							<span class="text-sm">{{ upload.validRows | number }}</span>
 						</td>
 					</tr>
 				</ng-template>
@@ -171,32 +194,6 @@ const GET_PRICELIST_UPLOADS = gql`
 				padding: 0.75rem 0.5rem;
 				font-weight: 600;
 			}
-
-			/* Кастомные цвета для тегов статусов */
-			:host ::ng-deep .p-tag.p-tag-success {
-				background-color: #10b981 !important;
-				color: white !important;
-			}
-
-			:host ::ng-deep .p-tag.p-tag-info {
-				background-color: #3b82f6 !important;
-				color: white !important;
-			}
-
-			:host ::ng-deep .p-tag.p-tag-warn {
-				background-color: #f59e0b !important;
-				color: white !important;
-			}
-
-			:host ::ng-deep .p-tag.p-tag-danger {
-				background-color: #ef4444 !important;
-				color: white !important;
-			}
-
-			:host ::ng-deep .p-tag.p-tag-secondary {
-				background-color: #6b7280 !important;
-				color: white !important;
-			}
 		`,
 	],
 })
@@ -208,11 +205,15 @@ export class PriceListUploadTableComponent implements OnInit, OnDestroy {
 	uploadUrl = '';
 	uploadHeaders: HttpHeaders = new HttpHeaders();
 	private destroy$ = new Subject<void>();
+	private readonly apollo = inject(Apollo);
+	private readonly messageService = inject(MessageService);
 
-	constructor(
-		private apollo: Apollo,
-		private messageService: MessageService,
-	) {}
+	// Map для статусов загрузки прайслистов
+	statusMap = new Map<string, { label: string; class: string }>([
+		['SUCCESS', { label: 'Успешно', class: 'bg-green-600' }],
+		['PROCESSING', { label: 'Загружается', class: 'bg-blue-600' }],
+		['FAILED', { label: 'Ошибка', class: 'bg-red-600' }],
+	]);
 
 	ngOnInit(): void {
 		// Формируем URL для загрузки с учетом priceListId
@@ -257,7 +258,14 @@ export class PriceListUploadTableComponent implements OnInit, OnDestroy {
 			.valueChanges.pipe(takeUntil(this.destroy$))
 			.subscribe({
 				next: result => {
-					this.uploadData = result.data?.priceListUploads || [];
+					const uploads = result.data?.priceListUploads || [];
+					// Создаем копию массива перед сортировкой (GraphQL возвращает readonly массив)
+					// Сортируем по дате создания (новые сверху)
+					this.uploadData = [...uploads].sort((a, b) => {
+						const dateA = new Date(a.dateCreate).getTime();
+						const dateB = new Date(b.dateCreate).getTime();
+						return dateB - dateA; // DESC - новые сверху
+					});
 					this.loading = false;
 				},
 				error: _error => {
@@ -283,14 +291,6 @@ export class PriceListUploadTableComponent implements OnInit, OnDestroy {
 		return user ? `${user.lastName || ''} ${user.name[0]}.` : 'Робот';
 	}
 
-	getStatusSeverity(status: 'success' | 'processing'): 'success' | 'info' {
-		const severityMap: { [key: string]: 'success' | 'info' } = {
-			success: 'success',
-			processing: 'info',
-		};
-		return severityMap[status] || 'secondary';
-	}
-
 	getLoadingPercentage(upload: PriceListUploadOutput): number {
 		if (!upload.originalRowNumber || upload.originalRowNumber === 0) {
 			return 0;
@@ -299,9 +299,22 @@ export class PriceListUploadTableComponent implements OnInit, OnDestroy {
 		return Math.round(percentage);
 	}
 
-	downloadFile(_upload: PriceListUploadOutput): void {
-		// TODO: Реализовать скачивание файла
-		//console.log('Скачивание файла:', upload.filename);
+	downloadFile(upload: PriceListUploadOutput): void {
+		if (!upload.filepath) {
+			this.messageService.add({
+				severity: 'warn',
+				summary: 'Предупреждение',
+				detail: 'Путь к файлу не указан',
+				life: 3000,
+			});
+			return;
+		}
+
+		const baseUrl = environment.host;
+		const fileUrl = `${baseUrl}${upload.filepath}`;
+
+		// Открываем ссылку в новом окне для скачивания
+		window.open(fileUrl, '_blank');
 	}
 
 	onBeforeUpload(event: { formData: FormData }): void {

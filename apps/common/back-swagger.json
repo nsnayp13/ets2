@@ -925,6 +925,20 @@
         ]
       }
     },
+    "/api/userImg/{id}": {
+      "get": {
+        "operationId": "UserImgController_",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "UserImg"
+        ]
+      }
+    },
     "/metrics": {
       "get": {
         "operationId": "MetricsController_getMetrics",

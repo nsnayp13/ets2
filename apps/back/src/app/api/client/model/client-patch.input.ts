@@ -1,7 +1,7 @@
 import { Field, Int, InputType } from '@nestjs/graphql';
 import { GraphQLJSON } from 'graphql-type-json';
 import { ClientPatchType, ClientID } from '@ets/service';
-import { IsInt, IsOptional, IsNumber } from 'class-validator';
+import { IsInt, IsOptional, IsNumber, IsArray, IsString, IsBoolean } from 'class-validator';
 
 @InputType()
 export class ClientPatchInput implements ClientPatchType {
@@ -32,4 +32,30 @@ export class ClientPatchInput implements ClientPatchType {
 	@Field(() => GraphQLJSON, { nullable: true })
 	@IsOptional()
 	info?: unknown;
+
+	@Field(() => [Int], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	@IsInt({ each: true })
+	typeServiceIds?: number[];
+
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsInt()
+	statusId?: number | null;
+
+	@Field(() => String, { nullable: true })
+	@IsOptional()
+	@IsString()
+	statusBrakComment?: string | null;
+
+	@Field(() => Boolean, { nullable: true })
+	@IsOptional()
+	@IsBoolean()
+	completless?: boolean | null;
+
+	@Field(() => String, { nullable: true })
+	@IsOptional()
+	@IsString()
+	description?: string | null;
 }

@@ -116,16 +116,24 @@ export const UPDATE_USER = gql`
 		updateUser(input: $input) {
 			id
 			name
+			name1c
 			secondName
 			lastName
 			active
 			sectionId
 			accountId
 			departmentId
+			section {
+				id
+				title
+			}
 			email
 			phoneWork
+			position
 			showInListManager
 			showInMonitor
+			showInContacts
+			isFake
 			userExts {
 				id
 				ext

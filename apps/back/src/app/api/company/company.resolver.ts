@@ -1,7 +1,8 @@
-import { Query, Resolver, Args, Int, ResolveField, Parent, Float } from '@nestjs/graphql';
-import { CompanyRepository } from '@ets/service';
+import { Query, Resolver, Args, Int, ResolveField, Parent, Float, Mutation } from '@nestjs/graphql';
+import { CompanyRepository, CompanyService } from '@ets/service';
 import { CompanyOutput } from './model/company.output';
 import { CompanyFilterInput } from './model/company-filter.input';
+import { CompanyPatchInput } from './model/company-patch.input';
 import { ClientOutput } from '../client/model/client.output';
 import { ClientDataLoader } from '../client/loaders/client.loader';
 import { CompanyOutputMapper } from './mappers/company-output.mapper';
@@ -18,6 +19,7 @@ import { CompanyOzonScopeDataLoader } from './loaders/company-ozon-scope.loader'
 export class CompanyResolver {
 	constructor(
 		private readonly companyRepository: CompanyRepository,
+		private readonly companyService: CompanyService,
 		private readonly clientDataLoader: ClientDataLoader,
 		private readonly companyOutputMapper: CompanyOutputMapper,
 		private readonly clientOutputMapper: ClientOutputMapper,
@@ -86,5 +88,19 @@ export class CompanyResolver {
 	async ozonScope(@Parent() company: CompanyOutput): Promise<number | null> {
 		const scope = await this.companyOzonScopeDataLoader.ozonScope().load(company.id);
 		return scope > 0 ? scope : null;
+	}
+
+	/**
+	 * PATCH мутация для обновления компании
+	 *
+	 * @description Мутация для частичного обновления компании. Принимает опциональные поля.
+	 *
+	 * @param input - Input модель CompanyPatchInput с опциональными полями для обновления
+	 * @returns Promise<CompanyOutput> - Output модель обновленной компании
+	 */
+	@Mutation(() => CompanyOutput)
+	async patchCompany(@Args('input') input: CompanyPatchInput): Promise<CompanyOutput> {
+		const entity = await this.companyService.patch(input.id, input);
+		return this.companyOutputMapper.entityToOutput(entity);
 	}
 }

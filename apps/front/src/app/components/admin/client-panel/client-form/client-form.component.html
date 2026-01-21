@@ -1,11 +1,6 @@
-<ets-sales-summary-widget
-	*ngIf="salesSummaryProps"
-	[componentProps]="salesSummaryProps"
-></ets-sales-summary-widget>
-
 <div *ngIf="isFormReady(); else loadingTemplate" class="wh-full">
 	<ets-form-base
-		[autoRenderFields]="true"
+		[autoRenderFields]="false"
 		class="wh-full flex-col px-2 pb-4"
 		[config]="formConfig()"
 		[isEditMode]="isEditMode"
@@ -13,8 +8,145 @@
 		[apolloClient]="apolloClient"
 		(formSubmit)="onFormSubmit($event)"
 		(formCancel)="onFormCancel()"
-		(formReset)="onFormReset()"
-	></ets-form-base>
+		(formReset)="onFormReset()" 
+		(templateInit)="onTemplateInit($event)"
+	>
+		<div *ngIf="template" class="flex-col">
+			<!-- Первая строка: Ответственный и Подразделение -->
+			<div class="flex flex-row gap-2 mb-2">
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'responsibleId' }"
+				></ng-container>
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'departmentId' }"
+				></ng-container>
+			</div>
+
+			<!-- Вторая строка: Тип и Доборщик -->
+			<div class="flex flex-row gap-2 mb-2">
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'typeServiceIds' }"
+				></ng-container>
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'completless' }"
+				></ng-container>
+			</div>
+
+			<!-- Разделитель -->
+			<hr class="my-3" />
+
+			<!-- Статус -->
+			<div class="mb-2">
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'statusId' }"
+				></ng-container>
+			</div>
+
+			<!-- Причина бракования (показывается условно при статусе = 2) -->
+			<div class="mb-2">
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'statusBrakComment' }"
+				></ng-container>
+			</div>
+
+			<!-- Разделитель -->
+			<hr class="my-3" />
+
+			<!-- Потенциал -->
+			<div class="mb-2">
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'potential' }"
+				></ng-container>
+			</div>
+
+			<!-- Разделитель -->
+			<hr class="my-3" />
+
+			<!-- Особенности взаимодействия с клиентом -->
+			<div class="mb-2">
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'description' }"
+				></ng-container>
+			</div>
+
+			<!-- Разделитель перед блоком info -->
+			<hr class="my-3" />
+
+			<!-- Общие поля (аналог блока info из старого проекта) -->
+			<!-- Наличие и описание склада -->
+			<div class="mb-2">
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'param2' }"
+				></ng-container>
+			</div>
+
+			<!-- ЛПР -->
+			<div class="mb-2">
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'param5' }"
+				></ng-container>
+			</div>
+
+			<!-- Точки роста продаж -->
+			<div class="mb-2">
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'param4' }"
+				></ng-container>
+			</div>
+
+			<!-- Поля для СТО (показываются условно через логику в typeServiceIds) -->
+			<!-- Специализация (для СТО) -->
+			<div class="mb-2">
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'param1' }"
+				></ng-container>
+			</div>
+
+			<!-- КПП/месяц (для СТО) -->
+			<div class="mb-2">
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'param7' }"
+				></ng-container>
+			</div>
+
+			<!-- ДВС/месяц (для СТО) -->
+			<div class="mb-2">
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'param10' }"
+				></ng-container>
+			</div>
+
+			<!-- Поля для Автопарка (показываются условно через логику в typeServiceIds) -->
+			<!-- Количество единиц техники (для Автопарка) -->
+			<div class="mb-2">
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'param9' }"
+				></ng-container>
+			</div>
+
+			<!-- Общие поля (идут после условных) -->
+			<!-- Описание работы с конкурентами -->
+			<div class="mb-2">
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'param3' }"
+				></ng-container>
+			</div>
+
+			<!-- Количество постов -->
+			<div class="mb-2">
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'param6' }"
+				></ng-container>
+			</div>
+
+			<!-- Агрегатчики -->
+			<div class="mb-2">
+				<ng-container
+					*ngTemplateOutlet="template; context: { $implicit: 'param8' }"
+				></ng-container>
+			</div>
+		</div>
+	</ets-form-base>
 </div>
 
 <ng-template #loadingTemplate>

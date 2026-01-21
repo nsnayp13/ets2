@@ -50,7 +50,6 @@ import { FieldComputedData } from '../../types/field.types';
 
 			.placeholder-text {
 				color: var(--text-muted, #6c757d);
-				font-style: italic;
 			}
 
 			.field-input.p-invalid {

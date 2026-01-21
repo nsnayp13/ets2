@@ -20,6 +20,12 @@ export class PriceListUploadOutput {
 	@Field()
 	filename: string;
 
+	@Field({ nullable: true })
+	filepath?: string | null;
+
+	@Field({ nullable: true })
+	errorMessage?: string | null;
+
 	@Field(() => PriceListUploadStatus)
 	status: PriceListUploadStatus;
 

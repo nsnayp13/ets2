@@ -1,5 +1,6 @@
 export const environment = {
 	production: true,
+	host: 'https://api.etsgroup.ru',
 	apiUrl: 'https://api.etsgroup.ru/api',
 	apiUrlSsr: 'http://ets-back-service:3000/api', // Внутренний адрес для SSR в k3s (короткое имя, оба сервиса в default namespace)
 	apiUrlImages: 'https://siteapi.etsgroup.ru',

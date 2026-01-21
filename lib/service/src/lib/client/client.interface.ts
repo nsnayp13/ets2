@@ -58,6 +58,11 @@ export type ClientPatchType = {
 	responsibleId?: number;
 	potential?: number | null;
 	info?: unknown;
+	typeServiceIds?: number[];
+	statusId?: number | null;
+	statusBrakComment?: string | null;
+	completless?: boolean | null;
+	description?: string | null;
 };
 
 export interface UpdateClientResponsibleInterface {

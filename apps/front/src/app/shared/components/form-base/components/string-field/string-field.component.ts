@@ -2,6 +2,7 @@ import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
+import { TextareaModule } from 'primeng/textarea';
 import { InputMaskModule } from 'primeng/inputmask';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { BaseFieldComponent } from '../base-field/base-field.component';
@@ -19,6 +20,7 @@ import { FieldComputedData, FieldValue } from '../../types/field.types';
 		CommonModule,
 		ReactiveFormsModule,
 		InputTextModule,
+		TextareaModule,
 		InputMaskModule,
 		InputNumberModule,
 		BaseFieldComponent,
@@ -39,18 +41,32 @@ import { FieldComputedData, FieldValue } from '../../types/field.types';
 
 			<!-- Control режим -->
 			<div slot="control">
+				<!-- Textarea - для многострочного текста -->
+				<textarea
+					*ngIf="useTextarea"
+					pTextarea
+					[formControl]="control"
+					[attr.placeholder]="placeholder"
+					[rows]="textareaRows"
+					[autoResize]="textareaAutoResize ? true : undefined"
+					class="field-input w-full p-inputtext-sm"
+					[class.p-invalid]="hasError"
+					#focusOnOpen
+				></textarea>
+
 				<!-- Input Number - для числовых полей с форматированием -->
 				<!-- Примечание: min/max валидация обрабатывается на уровне FormControl -->
 				<p-inputNumber
-					*ngIf="useInputNumber"
+					*ngIf="!useTextarea && useInputNumber"
 					[formControl]="control"
 					[placeholder]="placeholder"
 					[minFractionDigits]="minFractionDigits"
 					[maxFractionDigits]="maxFractionDigits"
 					[useGrouping]="useGrouping"
 					[showButtons]="false"
-					inputStyleClass="field-input"
+					inputStyleClass="field-input p-inputtext-sm"
 					styleClass="w-full"
+					size="small"
 					[class.p-invalid]="hasError"
 					#focusOnOpen
 				></p-inputNumber>
@@ -58,7 +74,7 @@ import { FieldComputedData, FieldValue } from '../../types/field.types';
 				<!-- Input поля с маской -->
 				<p-inputMask
 					pSize="small"
-					*ngIf="!useInputNumber && hasMask"
+					*ngIf="!useTextarea && !useInputNumber && hasMask"
 					[formControl]="control"
 					[mask]="mask"
 					[slotChar]="slotChar"
@@ -73,7 +89,7 @@ import { FieldComputedData, FieldValue } from '../../types/field.types';
 				<input
 					pSize="small"
 					pInputText
-					*ngIf="!useInputNumber && !hasMask"
+					*ngIf="!useTextarea && !useInputNumber && !hasMask"
 					[formControl]="control"
 					[attr.placeholder]="placeholder"
 					[attr.type]="inputType"
@@ -95,9 +111,12 @@ import { FieldComputedData, FieldValue } from '../../types/field.types';
 				border-color: var(--danger-color, #dc3545);
 			}
 
+			textarea.field-input {
+				min-height: 120px;
+			}
+
 			.placeholder-text {
 				color: var(--text-muted, #6c757d);
-				font-style: italic;
 			}
 		`,
 	],
@@ -218,5 +237,26 @@ export class StringFieldComponent {
 	 */
 	get useGrouping(): boolean {
 		return this.fieldData?.config?.useGrouping ?? false;
+	}
+
+	/**
+	 * Использовать textarea вместо input
+	 */
+	get useTextarea(): boolean {
+		return this.fieldData?.config?.textarea === true;
+	}
+
+	/**
+	 * Количество строк для textarea
+	 */
+	get textareaRows(): number {
+		return this.fieldData?.config?.textareaRows ?? 3;
+	}
+
+	/**
+	 * Автоматическое изменение размера textarea
+	 */
+	get textareaAutoResize(): boolean {
+		return this.fieldData?.config?.textareaAutoResize === true;
 	}
 }

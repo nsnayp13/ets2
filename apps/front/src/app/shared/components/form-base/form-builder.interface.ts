@@ -106,6 +106,10 @@ export interface FormFieldConfig {
 	minFractionDigits?: number; // Минимальное количество десятичных знаков (для InputNumber)
 	maxFractionDigits?: number; // Максимальное количество десятичных знаков (для InputNumber)
 	useGrouping?: boolean; // Использовать разделители тысяч (по умолчанию false)
+	// Поддержка textarea для строковых полей
+	textarea?: boolean; // Использовать textarea вместо input (по умолчанию false)
+	textareaRows?: number; // Количество строк для textarea (по умолчанию 3)
+	textareaAutoResize?: boolean; // Автоматическое изменение размера textarea (по умолчанию false)
 	// Кастомные валидаторы Angular
 	validators?: ValidatorFn[]; // Синхронные валидаторы
 	asyncValidators?: AsyncValidatorFn[]; // Асинхронные валидаторы

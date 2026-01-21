@@ -19,4 +19,7 @@ export class UserBaseOutput {
 
 	@Field({ nullable: true })
 	email?: string;
+
+	@Field(() => Int, { nullable: true })
+	photoFileId?: number | null;
 }

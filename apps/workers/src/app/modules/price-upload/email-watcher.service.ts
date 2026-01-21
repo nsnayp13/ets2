@@ -498,11 +498,14 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 
 							for (const attachmentPath of attachmentPaths) {
 								const filePath = pathJoin(baseDir, attachmentPath.relativePath);
+								// Формируем относительный путь для БД: /uploads/pricelist_uploads/email_attachments/filename
+								const dbFilePath = `/${attachmentPath.relativePath.replace(/\\/g, '/')}`;
 
 								const job = await this.eventsQueue.add(
 									BULL_JOBS_EVENTS.EMAIL_ATTACHMENT_SAVE,
 									{
 										filePath,
+										dbFilePath, // Относительный путь для сохранения в БД
 										priceListId: priceList.id,
 										originalFilename: attachmentPath.originalFilename,
 										fromAddress: emailAddress,

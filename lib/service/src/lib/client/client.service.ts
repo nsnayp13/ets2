@@ -22,6 +22,9 @@ import { ClientInfoEntity } from './client-info.entity';
 import { AccountEntity } from '../account/account.entity';
 import { DepartmentEntity } from '../department/department.entity';
 import { CompanyEntity } from '../entity/company.entity';
+import { ClientTypeServiceEntity } from './client-type-service.entity';
+import { TypeServiceEntity } from './type-service.entity';
+import { CompanyStatusEntity } from '../company/company-status.entity';
 
 @Injectable()
 export class ClientService {
@@ -344,6 +347,30 @@ export class ClientService {
 			client.potential = dto.potential;
 		}
 
+		if (dto.statusId !== undefined) {
+			if (dto.statusId === null) {
+				client.status = undefined;
+			} else {
+				const status = await this.em.findOne(CompanyStatusEntity, dto.statusId);
+				if (!status) {
+					throw new NotFoundException(`CompanyStatus with ID ${dto.statusId} not found`);
+				}
+				client.status = status;
+			}
+		}
+
+		if (dto.statusBrakComment !== undefined) {
+			client.statusBrakComment = dto.statusBrakComment;
+		}
+
+		if (dto.completless !== undefined) {
+			client.completless = dto.completless;
+		}
+
+		if (dto.description !== undefined) {
+			client.description = dto.description;
+		}
+
 		// Обновление info через ClientInfoEntity
 		if (dto.info !== undefined) {
 			let clientInfo = await this.em.findOne(ClientInfoEntity, { client });
@@ -362,8 +389,63 @@ export class ClientService {
 			await this.em.persist(clientInfo);
 		}
 
+		// Обновление типов сервисов
+		if (dto.typeServiceIds !== undefined) {
+			// Удаляем старые связи
+			const oldTypeServices = await this.em.find(ClientTypeServiceEntity, {
+				client: { id },
+			});
+			if (oldTypeServices.length > 0) {
+				await this.em.removeAndFlush(oldTypeServices);
+			}
+
+			// Создаем новые связи
+			if (dto.typeServiceIds.length > 0) {
+				const typeServiceEntities = await this.em.find(TypeServiceEntity, {
+					id: { $in: dto.typeServiceIds },
+				});
+
+				if (typeServiceEntities.length !== dto.typeServiceIds.length) {
+					const foundIds = typeServiceEntities.map(ts => ts.id);
+					const missingIds = dto.typeServiceIds.filter(id => !foundIds.includes(id));
+					throw new NotFoundException(
+						`TypeService entities with IDs [${missingIds.join(', ')}] not found`,
+					);
+				}
+
+				const newTypeServices = typeServiceEntities.map(typeService =>
+					this.em.create(ClientTypeServiceEntity, {
+						client,
+						typeService,
+					}),
+				);
+
+				await this.em.persist(newTypeServices);
+			}
+		}
+
 		await this.em.persistAndFlush(client);
 		return client;
+	}
+
+	/**
+	 * Находит последний успешный звонок для клиента
+	 * Успешный звонок определяется как duration > 5
+	 *
+	 * @param clientId - ID клиента
+	 * @returns Последний успешный звонок или null
+	 */
+	async findLastSuccessfulCall(clientId: number): Promise<CallEntity | null> {
+		return await this.em.findOne(
+			CallEntity,
+			{
+				client: { id: clientId },
+				duration: { $gt: 5 },
+			},
+			{
+				orderBy: { dateCreate: 'DESC' },
+			},
+		);
 	}
 
 	// async delete(id: ClientID): Promise<boolean> {

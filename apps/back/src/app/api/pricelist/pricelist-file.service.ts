@@ -45,6 +45,9 @@ export class PricelistFileService {
 
 			await fs.writeFile(filePath, file.buffer);
 
+			// Формируем относительный путь для БД: /uploads/pricelist_uploads/email_attachments/filename
+			const dbFilePath = `/${relDir.replace(/\\/g, '/')}/${newFileName}`;
+
 			this.logger.log(
 				`[REST API] File saved: ${newFileName} for user ${userId}, priceList ${priceListId}`,
 			);
@@ -63,6 +66,7 @@ export class PricelistFileService {
 			// 3. Создаем запись в price_list_upload
 			const upload = new PriceListUploadEntity();
 			upload.filename = file.originalname;
+			upload.filepath = dbFilePath;
 			upload.fromAddress = `Manual upload by user ${userId}`;
 			upload.originalRowNumber = 0; // Будет обновлено при обработке
 			upload.validRows = null;
@@ -98,7 +102,7 @@ export class PricelistFileService {
 				filename: newFileName,
 				uploadId: upload.id,
 				jobId: job.id,
-				filePath: pathJoin(baseFolder, relDir, newFileName),
+				filePath: dbFilePath,
 			};
 		} catch (error) {
 			this.logger.error(

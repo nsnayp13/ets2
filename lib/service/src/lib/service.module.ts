@@ -83,6 +83,7 @@ import { OfferRequestService } from './offer-request/offer-request.service';
 import { OfferRequestAIService } from './offer-request/offer-request-ai.service';
 import { FileStorageService } from './file-storage/file-storage.service';
 import { AwsTextractService } from './aws-textract/aws-textract.service';
+import { CompanyService } from './company/company.service';
 
 @Module({
 	imports: [
@@ -145,6 +146,7 @@ import { AwsTextractService } from './aws-textract/aws-textract.service';
 		FileStorageService,
 		AwsTextractService,
 		MeetingService,
+		CompanyService,
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,
@@ -221,6 +223,7 @@ import { AwsTextractService } from './aws-textract/aws-textract.service';
 		FileStorageService,
 		AwsTextractService,
 		MeetingService,
+		CompanyService,
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceALFA,

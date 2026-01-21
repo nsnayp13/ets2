@@ -1,38 +1,83 @@
-<p-card class="m-2">
+<div class="p-4 bg-neutral-100 rounded-2xl" >
 	<div class="sales-summary-widget">
-		<div class="header">
-			<div class="title-container flex-col">
-				<span class="title">Продажи</span>
-				<p-select
-					[options]="periodOptions"
-					[(ngModel)]="selectedPeriod"
-					optionLabel="label"
-					optionValue="value"
-					[style]="{ width: '180px' }"
-					placeholder="Выберите период"
-					size="small"
-					aria-labelledby="period"
-					class="mt-2"
-				/>
-			</div>
+		<!-- <div class="w-full flex justify-center">
+		
 			<p-selectbutton
 				[options]="stateOptions"
 				[(ngModel)]="value"
 				optionLabel="label"
 				optionValue="value"
 				aria-labelledby="brand"
+				[size]="'small'"
 			/>
-		</div>
+		</div> -->
 
-		<div class="value-row">
-			<div class="sum">{{ totalSum() | number: '1.0-0' : 'ru-RU' }}&nbsp;₽</div>
-			<div class="month-sum" *ngIf="selectedPeriod() === 'year'">
-				{{ currentMonthSum() | number: '1.0-0' : 'ru-RU' }}&nbsp;₽ за текущий месяц
+<div class="flex flex-row justify-between items-center">
+
+		<div class="flex flex-col">
+			<div class="sum">{{ currentMonthSum() | number: '1.0-0' : 'ru-RU' }} ₽</div>
+			<div class="text-xs text-gray-500">
+				{{ yearSum() | number: '1.0-0' : 'ru-RU' }} ₽ за год
 			</div>
 		</div>
 
-		<div class="chart-container">
-			<div echarts [options]="chartOptions" class="chart"></div>
+		<div class="chart-container" *ngIf="mappedMonthData() && mappedMonthData().length > 0; else loadingTpl">
+			<div
+				style="
+					display: flex;
+					flex-direction: row;
+					flex: 1;
+					gap: 4px;
+					align-items: end;
+					justify-content: end;
+					padding-bottom: 4px;
+					height: 80px;
+				"
+			>
+				<div
+					*ngFor="let column of mappedMonthData(); let index = index"
+					[attr.id]="'graphColumn_' + (column?.isMax ? 'max' : index)"
+					class="graphColumnWrap"
+					style="height: 100%; display: flex; align-items: flex-end"
+					[pTooltip]="getTooltipText(column)"
+					tooltipPosition="top"
+				>
+					<div
+						class="graphColumnFix"
+						[attr.id]="'target_graphColumn_' + (column?.isMax ? 'max' : index)"
+						[ngStyle]="{ height: column.height + '%' }"
+						style="display: flex; align-self: flex-end; width: 15px"
+					>
+						<div
+							name="graphColumn"
+							class="graphColumn"
+							[ngClass]="{ red: column.sum === 0, isMax: column?.isMax }"
+							[ngStyle]="{ height: '100%' }"
+							style="position: relative"
+						></div>
+					</div>
+				</div>
+			</div>
 		</div>
 	</div>
-</p-card>
+		<!-- Закомментированный график -->
+		<!-- <div class="chart-container">
+			<div echarts [options]="chartOptions" class="chart"></div>
+		</div> -->
+
+		<ng-template #loadingTpl>
+			<div
+				style="
+					color: #999;
+					display: flex;
+					align-self: center;
+					justify-self: center;
+					padding: 20px;
+				"
+			>
+				Загрузка виджета
+			</div>
+		</ng-template>
+
+	</div>
+</div>

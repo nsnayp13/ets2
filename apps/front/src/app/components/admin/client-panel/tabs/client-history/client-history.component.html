@@ -1,0 +1,73 @@
+<div class="client-history-container">
+	<div *ngIf="isLoading()" class="flex items-center justify-center p-8">
+		<div class="text-gray-500">Загрузка истории звонков...</div>
+	</div>
+
+	<div *ngIf="!isLoading() && calls().length === 0" class="flex items-center justify-center p-8">
+		<div class="text-gray-500">Звонков не найдено</div>
+	</div>
+
+	<div *ngIf="!isLoading() && calls().length > 0" class="flex flex-col gap-2">
+		<div
+			*ngFor="let call of calls()"
+			class="call-item p-3 bg-white rounded-lg border border-gray-200 hover:border-gray-300 transition-colors"
+		>
+			<div class="flex items-start justify-between gap-4">
+				<div class="flex-1">
+					<div class="flex items-center gap-2 mb-2">
+						<img
+							*ngIf="call.user?.photoFile?.filepath"
+							[src]="'https://api.etsgroup.ru/' + (call.user?.photoFile?.filepath || '')"
+							[alt]="call.user?.fullName || 'Пользователь'"
+							class="w-8 h-8 rounded-full object-cover shrink-0"
+							onerror="this.style.display='none'"
+						/>
+						<span
+							class="px-2 py-1 rounded text-xs font-medium"
+							[class.bg-blue-50]="call.incoming"
+							[class.text-blue-700]="call.incoming"
+							[class.bg-green-50]="!call.incoming"
+							[class.text-green-700]="!call.incoming"
+						>
+							{{ call.incoming ? 'Входящий' : 'Исходящий' }}
+						</span>
+						<span class="text-sm text-gray-600">{{ call.dateCreate | relativeTime }}</span>
+						<span *ngIf="call.user?.fullName" class="text-sm font-medium text-gray-700">
+							{{ call.user?.fullName }}
+						</span>
+					</div>
+
+					<div class="text-sm text-gray-700 mb-1">
+						<span class="font-medium">Телефон:</span> {{ call.phoneNumber || '—' }}
+					</div>
+
+					<div class="text-sm text-gray-700 mb-1">
+						<span class="font-medium">Длительность:</span> {{ formatDuration(call.duration) }}
+					</div>
+
+					<div *ngIf="call.transcribe" class="text-sm text-gray-600 mt-2 italic">
+						{{ call.transcribe }}
+					</div>
+				</div>
+
+				<div class="flex items-center gap-2">
+					<button
+						*ngIf="call.linkRecord"
+						(click)="onPlayClick(call.id, call.linkRecord)"
+						class="p-2 rounded-full transition-colors"
+						[class.bg-blue-100]="isPlaying(call.id)"
+						[class.text-blue-600]="isPlaying(call.id)"
+						[class.bg-gray-100]="!isPlaying(call.id)"
+						[class.text-gray-600]="!isPlaying(call.id)"
+						[class.hover:bg-blue-200]="!isPlaying(call.id)"
+						pTooltip="{{ isPlaying(call.id) ? 'Остановить' : 'Прослушать' }}"
+						tooltipPosition="left"
+					>
+						<span [class]="isPlaying(call.id) ? 'pi pi-pause' : 'pi pi-play'"></span>
+					</button>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+

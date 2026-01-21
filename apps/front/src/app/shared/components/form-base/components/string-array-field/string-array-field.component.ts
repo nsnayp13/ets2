@@ -128,7 +128,6 @@ import { StringArrayFieldConfig } from '../../form-builder.interface';
 
 			.placeholder-text {
 				color: var(--text-muted, #6c757d);
-				font-style: italic;
 			}
 
 			.p-invalid {

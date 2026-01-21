@@ -48,6 +48,15 @@ export class ClientEntity {
 	@Property({ columnType: 'int8', nullable: true })
 	potential: number | null;
 
+	@Property({ columnType: 'text', nullable: true, fieldName: 'status_brak_comment' })
+	statusBrakComment?: string | null;
+
+	@Property({ columnType: 'boolean', nullable: false, default: false })
+	completless = false;
+
+	@Property({ columnType: 'text', nullable: true })
+	description?: string | null;
+
 	@Property({ columnType: 'jsonb', nullable: true })
 	bitrix: {
 		/** ID сделки в Bitrix */
@@ -66,6 +75,10 @@ export class ClientEntity {
 		monthsWithSales?: number | null;
 		/** Сумма продаж в текущем месяце (OPPORTUNITY) */
 		opportunity?: number | null;
+		/** Количество месяцев ответственности менеджера (UF_CRM_1768397406921) */
+		responsibleMonths?: number | null;
+		/** Дата последнего успешного звонка (UF_CRM_1768824090700) */
+		lastSuccessfulCallDate?: string | null;
 		/** Этап сделки (STAGE_ID) */
 		stageId?: string | null;
 		/** ID воронки сделки (CATEGORY_ID), формат: "16|12" для отслеживания изменений */

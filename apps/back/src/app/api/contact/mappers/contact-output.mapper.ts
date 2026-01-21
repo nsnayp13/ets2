@@ -28,6 +28,7 @@ export class ContactOutputMapper {
 		output.name = entity.name ?? null;
 		output.secondName = entity.secondName ?? null;
 		output.lastName = entity.lastName ?? null;
+		output.position = entity.position ?? null;
 		output.enabled = entity.enabled ?? true;
 
 		// Маппим телефоны, если они загружены

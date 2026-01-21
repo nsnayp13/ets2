@@ -15,8 +15,8 @@ export class OfferOutput {
 	@Field(() => Int, { nullable: true })
 	priceListId?: number;
 
-	@Field(() => Float)
-	price!: number;
+	@Field(() => Float, { nullable: true })
+	price?: number | null;
 
 	@Field(() => String, { nullable: true })
 	cost?: string;

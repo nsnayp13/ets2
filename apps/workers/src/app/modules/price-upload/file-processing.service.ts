@@ -10,6 +10,7 @@ import {
 } from 'path';
 
 import { PriceListUploadStatus, PriceListUploadEntity, parseQuantity } from '@ets/service';
+import { CoreConfig } from '@ets/config';
 import { NasFilePreviewService } from './nas-file-preview.service';
 import { ChatGptColumnDetectorService, ColumnIndexes } from './chatgpt-column-detector.service';
 
@@ -43,6 +44,7 @@ export class FileProcessingService {
 		private readonly nasFilePreviewService: NasFilePreviewService,
 		private readonly chatGptColumnDetectorService: ChatGptColumnDetectorService,
 		private readonly em: EntityManager,
+		private readonly coreConfig: CoreConfig,
 	) {}
 
 	private normalizeBrand(value: unknown): string {
@@ -189,9 +191,32 @@ export class FileProcessingService {
 			}
 
 			if (!csvPath) {
+				const errorMessage = 'Failed to create CSV preview';
+				// Обновляем статус на FAILED и сохраняем ошибку в БД
+				if (uploadEntity) {
+					try {
+						const truncatedError =
+							errorMessage.length > 5000 ? errorMessage.slice(0, 5000) : errorMessage;
+						await this.em.nativeUpdate(
+							PriceListUploadEntity,
+							{ id: uploadEntity.id },
+							{
+								status: PriceListUploadStatus.FAILED,
+								errorMessage: truncatedError,
+							},
+						);
+						this.logger.log(
+							`Updated status to FAILED for uploadEntity id: ${uploadEntity.id} - ${errorMessage}`,
+						);
+					} catch (updateErr) {
+						this.logger.error(
+							`Failed to update error status: ${(updateErr as Error).message}`,
+						);
+					}
+				}
 				return {
 					success: false,
-					message: 'Failed to create CSV preview',
+					message: errorMessage,
 					originalRows: 0,
 					jsonRows: 0,
 					matchedRows: 0,
@@ -394,10 +419,10 @@ export class FileProcessingService {
 
 			// Сохраняем JSON в <FOLDER_NAS>/uploads/pricelist_uploads/json/<original>.json
 			try {
-				const baseDir = pathIsAbsolute(process.env.FOLDER_NAS || '')
-					? process.env.FOLDER_NAS
-					: pathResolve(process.cwd(), process.env.FOLDER_NAS || '');
-				const jsonDir = pathJoin(baseDir, 'uploads', 'pricelist_uploads', 'json');
+				const baseDir = pathIsAbsolute(this.coreConfig.folderNas)
+					? this.coreConfig.folderNas
+					: pathResolve(process.cwd(), this.coreConfig.folderNas);
+				const jsonDir = pathJoin(baseDir, this.coreConfig.jsonDir);
 				await fs.mkdir(jsonDir, { recursive: true });
 				const baseNoExt = finalName.slice(
 					0,
@@ -648,9 +673,8 @@ export class FileProcessingService {
 					columnIndexes: indexes,
 				};
 			} catch (saveErr) {
-				this.logger.error(
-					`Save email upload failed for ${finalName}: ${(saveErr as Error).message}`,
-				);
+				const errorMessage = (saveErr as Error).message || String(saveErr);
+				this.logger.error(`Save email upload failed for ${finalName}: ${errorMessage}`);
 
 				// Обновляем статус на FAILED при ошибке
 				if (uploadEntity) {
@@ -663,7 +687,13 @@ export class FileProcessingService {
 						const updateResult = await this.em.nativeUpdate(
 							PriceListUploadEntity,
 							{ id: uploadEntity.id },
-							{ status: PriceListUploadStatus.FAILED },
+							{
+								status: PriceListUploadStatus.FAILED,
+								errorMessage:
+									errorMessage.length > 5000
+										? errorMessage.slice(0, 5000)
+										: errorMessage,
+							},
 						);
 
 						this.logger.log(
@@ -693,6 +723,26 @@ export class FileProcessingService {
 			this.logger.debug?.(
 				`Processing failed for ${finalName}: ${msg.length > 500 ? msg.slice(0, 500) + '…' : msg}`,
 			);
+
+			// Обновляем статус на FAILED и сохраняем ошибку в БД
+			if (passedUploadEntity) {
+				try {
+					const errorMessage = msg.length > 5000 ? msg.slice(0, 5000) : msg;
+					await this.em.nativeUpdate(
+						PriceListUploadEntity,
+						{ id: passedUploadEntity.id },
+						{
+							status: PriceListUploadStatus.FAILED,
+							errorMessage,
+						},
+					);
+				} catch (updateErr) {
+					this.logger.error(
+						`Failed to update error status: ${(updateErr as Error).message}`,
+					);
+				}
+			}
+
 			return {
 				success: false,
 				message: `Processing failed: ${msg}`,

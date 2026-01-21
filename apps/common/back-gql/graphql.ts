@@ -420,6 +420,8 @@ export type BrandOutput = {
 export type CallFilterInput = {
   /** Filter by Client IDs */
   clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by minimum duration in seconds */
+  durationMin?: InputMaybe<Scalars['Int']['input']>;
   /** Filter by Call IDs */
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by dateCreate period [from, to] */
@@ -429,6 +431,8 @@ export type CallFilterInput = {
 };
 
 export type CallFilterInputClientCtx = {
+  /** Filter by minimum duration in seconds */
+  durationMin?: InputMaybe<Scalars['Int']['input']>;
   /** Filter by Call IDs */
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by dateCreate period [from, to] */
@@ -560,17 +564,23 @@ export type ClientOutput = {
   accountFirstDateCreate?: Maybe<Scalars['DateTime']['output']>;
   accounts?: Maybe<Array<AccountOutput>>;
   addresses?: Maybe<Array<AddressOutput>>;
+  callDurationLast30Days?: Maybe<Scalars['Int']['output']>;
   callFirstDate?: Maybe<Scalars['DateTime']['output']>;
+  callLastDate?: Maybe<Scalars['DateTime']['output']>;
+  callSuccessLastDate?: Maybe<Scalars['DateTime']['output']>;
   calls?: Maybe<Array<CallOutput>>;
   clientStatDay?: Maybe<ClientStatDayOutput>;
   company?: Maybe<CompanyOutput>;
   companyHasRealization: Scalars['Boolean']['output'];
   companyId: Scalars['Int']['output'];
+  completless?: Maybe<Scalars['Boolean']['output']>;
   contacts?: Maybe<Array<ContactOutput>>;
   contractors?: Maybe<Array<ContractorOutput>>;
   createdAt: Scalars['DateTime']['output'];
   department?: Maybe<DepartmentOutput>;
+  departmentCreatedDate?: Maybe<Scalars['DateTime']['output']>;
   departmentId: Scalars['Int']['output'];
+  description?: Maybe<Scalars['String']['output']>;
   hasAccountEnabledAccess: Scalars['Boolean']['output'];
   hasAccountEnabledApi: Scalars['Boolean']['output'];
   hitsSum: Scalars['Float']['output'];
@@ -579,11 +589,18 @@ export type ClientOutput = {
   infoFillPercent?: Maybe<Scalars['Int']['output']>;
   isHasAccountEnabled: Scalars['Boolean']['output'];
   meetingLastDateCreate?: Maybe<Scalars['DateTime']['output']>;
+  monthsSinceCreation?: Maybe<Scalars['Int']['output']>;
+  monthsWithoutPurchase?: Maybe<Scalars['Int']['output']>;
   orders?: Maybe<Array<OrderOutput>>;
   pontentialLabel?: Maybe<Scalars['String']['output']>;
   potential?: Maybe<Scalars['Int']['output']>;
+  purchaseFrequency?: Maybe<Scalars['Int']['output']>;
   responsible?: Maybe<UserOutput>;
+  responsibleAssignedDate?: Maybe<Scalars['DateTime']['output']>;
   responsibleId: Scalars['Int']['output'];
+  salesDynamics?: Maybe<Scalars['Float']['output']>;
+  statusBrakComment?: Maybe<Scalars['String']['output']>;
+  statusId?: Maybe<Scalars['Int']['output']>;
   summary?: Maybe<Array<SaleSummary>>;
   typeService?: Maybe<Array<TypeServiceOutput>>;
 };
@@ -615,11 +632,16 @@ export type ClientOutputSummaryArgs = {
 
 export type ClientPatchInput = {
   companyId?: InputMaybe<Scalars['Int']['input']>;
+  completless?: InputMaybe<Scalars['Boolean']['input']>;
   departmentId?: InputMaybe<Scalars['Int']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
   id: Scalars['Int']['input'];
   info?: InputMaybe<Scalars['JSON']['input']>;
   potential?: InputMaybe<Scalars['Int']['input']>;
   responsibleId?: InputMaybe<Scalars['Int']['input']>;
+  statusBrakComment?: InputMaybe<Scalars['String']['input']>;
+  statusId?: InputMaybe<Scalars['Int']['input']>;
+  typeServiceIds?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
 
 export type ClientStatDayOutput = {
@@ -705,6 +727,13 @@ export type CompanyOutput = {
   ozonScope?: Maybe<Scalars['Float']['output']>;
 };
 
+export type CompanyPatchInput = {
+  active?: InputMaybe<Scalars['Boolean']['input']>;
+  code1c?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['Int']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type ComplexProduct = {
   __typename?: 'ComplexProduct';
   brand?: Maybe<Scalars['String']['output']>;
@@ -753,6 +782,7 @@ export type ContactOutput = {
   lastName?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
   phones?: Maybe<Array<ContactPhoneOutput>>;
+  position?: Maybe<Scalars['String']['output']>;
   secondName?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1243,6 +1273,7 @@ export type Mutation = {
   orderCreate: Order;
   patchAccount: AccountOutput;
   patchClient: ClientOutput;
+  patchCompany: CompanyOutput;
   removeOfferRequestItem: Scalars['Boolean']['output'];
   saveTableState: UserTableFilterOutput;
   sendOfferRequestMessage: Scalars['String']['output'];
@@ -1388,6 +1419,11 @@ export type MutationPatchAccountArgs = {
 
 export type MutationPatchClientArgs = {
   input: ClientPatchInput;
+};
+
+
+export type MutationPatchCompanyArgs = {
+  input: CompanyPatchInput;
 };
 
 
@@ -1543,7 +1579,7 @@ export type OfferOutput = {
   minPrice?: Maybe<Scalars['Float']['output']>;
   multQtySale: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
-  price: Scalars['Float']['output'];
+  price?: Maybe<Scalars['Float']['output']>;
   priceList?: Maybe<PriceListOutput>;
   priceListId?: Maybe<Scalars['Int']['output']>;
   product?: Maybe<ProductOutput>;
@@ -1804,7 +1840,9 @@ export type PriceListUploadOutput = {
   chatgptAttempts?: Maybe<Scalars['Int']['output']>;
   dateCreate: Scalars['DateTime']['output'];
   dateUpdate: Scalars['DateTime']['output'];
+  errorMessage?: Maybe<Scalars['String']['output']>;
   filename: Scalars['String']['output'];
+  filepath?: Maybe<Scalars['String']['output']>;
   fromAddress?: Maybe<Scalars['String']['output']>;
   id: Scalars['Int']['output'];
   jobId?: Maybe<Scalars['String']['output']>;
@@ -2057,6 +2095,8 @@ export type Query = {
   sections: Array<SectionOutput>;
   summary: Array<SaleSummary>;
   tableStates: Array<UserTableFilterOutput>;
+  /** Получение списка всех типов сервисов */
+  typeServices: Array<TypeServiceOutput>;
   user?: Maybe<UserOutput>;
   users: Array<UserOutput>;
 };
@@ -2575,6 +2615,8 @@ export type UserBaseOutput = {
   id: Scalars['Int']['output'];
   lastName?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
+  photoFile?: Maybe<FileOutput>;
+  photoFileId?: Maybe<Scalars['Int']['output']>;
   shortName?: Maybe<Scalars['String']['output']>;
 };
 

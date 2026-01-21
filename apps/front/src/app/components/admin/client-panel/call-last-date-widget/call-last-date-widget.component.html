@@ -1,0 +1,20 @@
+<p-card class="m-2 call-last-date-card h-full">
+	<div class="flex flex-col gap-2 h-full">
+		<div class="flex flex-col gap-1 text-sm text-gray-500">
+			<span class="font-semibold text-green-700">Последний раз говорили</span>
+		</div>
+		<div class="flex justify-between items-baseline" *ngIf="!isLoading()">
+			<div class="text-xl font-semibold text-green-500" *ngIf="relativeDate(); else noDate">
+				{{ relativeDate() }}
+			</div>
+			<ng-template #noDate>
+				<div class="text-xl font-normal text-gray-400">Нет данных</div>
+			</ng-template>
+		</div>
+		<div class="flex justify-between items-baseline" *ngIf="isLoading()">
+			<div class="text-xl font-semibold text-green-500">—</div>
+		</div>
+	</div>
+</p-card>
+
+ 

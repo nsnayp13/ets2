@@ -69,6 +69,53 @@ export function createConstraintField(
 	});
 }
 
+/**
+ * Утилитарная функция для создания constraint-array поля (multiselect)
+ */
+export function createConstraintArrayField(
+	label: string,
+	options: { value: string | number; label: string }[] = [],
+	config: Partial<FormFieldConfig> & {
+		sortBy?: 'label' | 'value'; // Поле для сортировки опций (по умолчанию 'label')
+	} = {},
+): FormFieldConfig {
+	// Объединяем опции из параметра и из config (если есть)
+	const allOptions = config.options || options;
+
+	// Определяем поле для сортировки (по умолчанию 'label')
+	const sortBy = config.sortBy || 'label';
+
+	// Всегда сортируем опции по выбранному полю
+	const sortedOptions =
+		allOptions.length > 0
+			? [...allOptions].sort((a, b) => {
+					if (sortBy === 'value') {
+						// Сортировка по value (числовая или строковая)
+						if (typeof a.value === 'number' && typeof b.value === 'number') {
+							return a.value - b.value;
+						}
+						return String(a.value).localeCompare(String(b.value), 'ru');
+					} else {
+						// Сортировка по label (по умолчанию)
+						return a.label.localeCompare(b.label, 'ru');
+					}
+				})
+			: [];
+
+	// Удаляем sortBy из config, чтобы не передавать его в FormFieldConfig
+	const { sortBy: _, ...restConfig } = config;
+
+	return createFieldConfig({
+		datatype: 'constraint-array',
+		label,
+		displayKey: 'label',
+		valueKey: 'value',
+		...restConfig,
+		// Перезаписываем options отсортированными, чтобы они не были перезаписаны из config
+		options: sortedOptions,
+	});
+}
+
 // Удален неиспользуемый createGqlConstraintField - заменен на createHasuraConstraintField
 
 // Удален неиспользуемый createServiceConstraintField

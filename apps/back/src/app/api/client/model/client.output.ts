@@ -30,6 +30,18 @@ export class ClientOutput {
 	@Field(() => Int)
 	responsibleId: number;
 
+	@Field(() => Int, { nullable: true })
+	statusId?: number | null;
+
+	@Field(() => String, { nullable: true })
+	statusBrakComment?: string | null;
+
+	@Field(() => Boolean, { nullable: true })
+	completless?: boolean | null;
+
+	@Field(() => String, { nullable: true })
+	description?: string | null;
+
 	@Field(() => Date, { nullable: true })
 	accountFirstDateCreate?: Date | null;
 
@@ -38,6 +50,12 @@ export class ClientOutput {
 
 	@Field(() => Date, { nullable: true })
 	callFirstDate?: Date | null;
+
+	@Field(() => Date, { nullable: true })
+	callLastDate?: Date | null;
+
+	@Field(() => Date, { nullable: true })
+	callSuccessLastDate?: Date | null;
 
 	@Field(() => Boolean)
 	isHasAccountEnabled?: boolean;
@@ -53,4 +71,25 @@ export class ClientOutput {
 
 	@Field(() => Boolean)
 	companyHasRealization?: boolean;
+
+	@Field(() => Int, { nullable: true })
+	callDurationLast30Days?: number | null;
+
+	@Field(() => Int, { nullable: true })
+	monthsWithoutPurchase?: number | null;
+
+	@Field(() => Number, { nullable: true })
+	salesDynamics?: number | null;
+
+	@Field(() => Date, { nullable: true })
+	departmentCreatedDate?: Date | null;
+
+	@Field(() => Date, { nullable: true })
+	responsibleAssignedDate?: Date | null;
+
+	@Field(() => Int, { nullable: true })
+	purchaseFrequency?: number | null;
+
+	@Field(() => Int, { nullable: true })
+	monthsSinceCreation?: number | null;
 }

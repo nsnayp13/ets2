@@ -25,9 +25,10 @@ export class ContactEntity {
 
 	// @ManyToOne({ entity: () => CompanyEntity, nullable: true, index: 'contactPersonCompanyIdx' })
 	// company?: Ref<CompanyEntity>;
-	//
-	// @Property({ length: 150, nullable: true })
-	// position?: string;
+
+	@Property({ length: 150, nullable: true })
+	position?: string | null;
+
 	//
 	// /**@deprecated */
 	// @Property({ nullable: true })

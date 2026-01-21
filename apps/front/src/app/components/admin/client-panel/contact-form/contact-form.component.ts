@@ -14,6 +14,7 @@ import {
 import { TypedFormConfig } from '../../../../shared/components/form-base/form-builder.interface';
 import { GET_CONTACT, GetContactResponse } from './contact-form.graphql';
 import { TabbedComponent, TabConfig } from '../tabs-config.interface';
+import { PhoneFormatPipe } from '../../../../shared/pipes/phone-format.pipe';
 
 // Интерфейс для телефонов контакта
 export interface ContactPhoneData {
@@ -28,6 +29,7 @@ export interface ContactFormData {
 	name?: string | null;
 	secondName?: string | null;
 	lastName?: string | null;
+	position?: string | null;
 	enabled?: boolean | null;
 	phones?: ContactPhoneData[];
 }
@@ -51,6 +53,11 @@ const ContactFormFieldsConfig: TypedFormConfig<ContactFormData> = createFormConf
 		placeholder: 'Введите фамилию',
 		required: false,
 		maxLength: 100,
+	}),
+	position: createStringField('Должность', {
+		placeholder: 'Введите должность',
+		required: false,
+		maxLength: 150,
 	}),
 	enabled: createBooleanField('Активен', {
 		placeholder: 'Контакт активен',
@@ -76,8 +83,13 @@ const ContactFormFieldsConfig: TypedFormConfig<ContactFormData> = createFormConf
 			}),
 		},
 		{
-			displayItemCallback: (item: ContactPhoneData) =>
-				`${item.phoneNumber || 'Без номера'}${item.ext ? ` (${item.ext})` : ''}`,
+			displayItemCallback: (item: ContactPhoneData) => {
+				const phonePipe = new PhoneFormatPipe();
+				const formattedPhone = item.phoneNumber
+					? phonePipe.transform(item.phoneNumber)
+					: 'Без номера';
+				return `${formattedPhone}${item.ext ? ` (${item.ext})` : ''}`;
+			},
 		},
 	),
 });
@@ -100,6 +112,7 @@ const ContactFormFullConfig: GqlFormConfig<
 			name: backend.name ?? null,
 			secondName: backend.secondName ?? null,
 			lastName: backend.lastName ?? null,
+			position: backend.position ?? null,
 			enabled: backend.enabled ?? true,
 			phones:
 				backend.phones?.map(phone => ({
@@ -129,6 +142,7 @@ const ContactFormFullConfig: GqlFormConfig<
 			name: null,
 			secondName: null,
 			lastName: null,
+			position: null,
 			enabled: true,
 			phones: [],
 		}),

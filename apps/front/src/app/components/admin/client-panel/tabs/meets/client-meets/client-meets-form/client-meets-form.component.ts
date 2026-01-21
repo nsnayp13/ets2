@@ -199,9 +199,12 @@ export abstract class AbstractClientMeetsForm
 	// Методы для получения отображаемых значений (для view режима)
 	getAddressDisplayValue(): string {
 		const value = this.meetsForm?.get('addressId')?.value;
-		if (!value) return '';
-		const option = this.addressOptions.find(opt => opt.value === value);
-		return option?.label || '';
+		// 0 здесь не используется, поэтому достаточно проверки на null/undefined/пустую строку
+		if (value === null || value === undefined || value === '') return '';
+		// адрес может приходить числом или строкой, поэтому сравниваем по строке
+		const option = this.addressOptions.find(opt => String(opt.value) === String(value));
+		// если не нашли в справочнике (например, адрес уже не в списке) — показываем ID
+		return option?.label || `Адрес ID: ${value}`;
 	}
 
 	getDateDisplayValue(): string {
@@ -217,9 +220,12 @@ export abstract class AbstractClientMeetsForm
 
 	getAggregatorDisplayValue(): string {
 		const value = this.meetsForm?.get('aggregatorId')?.value;
-		if (!value) return '';
-		const option = this.aggregatorOptions.find(opt => opt.value === value);
-		return option?.label || '';
+		// 0 — валидное значение ("Не занимаются"), поэтому проверяем только null/undefined
+		if (value === null || value === undefined) return '';
+		// p-select может хранить value как строку, а options.value — числом, поэтому сравниваем по строковому представлению
+		const option = this.aggregatorOptions.find(opt => String(opt.value) === String(value));
+		// если по какой-то причине не нашли — хотя бы покажем значение
+		return option?.label || `ID: ${value}`;
 	}
 
 	getPotentialDisplayValue(): string {
@@ -521,16 +527,26 @@ export abstract class AbstractClientMeetsForm
 		// aggregateId -> aggregatorId
 
 		this.meetsForm.patchValue({
-			addressId: meeting.addressId || null,
+			// addressId в GraphQL может быть строкой, а в форме мы храним number (id адреса)
+			addressId:
+				meeting.addressId !== null && meeting.addressId !== undefined
+					? Number(meeting.addressId)
+					: null,
 			meetDate: meeting.date ? new Date(meeting.date) : null,
-			aggregatorId: meeting.aggregateId || null,
-			aggregate: meeting.aggregate || null,
-			potential: meeting.potential || null,
-			specialization: meeting.text1 || '',
-			growthPoints: meeting.text2 || '',
-			wirksamSales3m: meeting.text3 || '',
-			wirksamSales: meeting.wirksam?.toString() || '',
-			description: meeting.description || '',
+			// aggregateId (aggregatorId в форме) тоже может прийти строкой → приводим к number
+			aggregatorId:
+				meeting.aggregateId !== null && meeting.aggregateId !== undefined
+					? Number(meeting.aggregateId)
+					: null,
+			// остальные числовые поля – через ??, чтобы не терять 0
+			aggregate: meeting.aggregate ?? null,
+			potential: meeting.potential ?? null,
+			// текстовые поля
+			specialization: meeting.text1 ?? '',
+			growthPoints: meeting.text2 ?? '',
+			wirksamSales3m: meeting.text3 ?? '',
+			wirksamSales: meeting.wirksam != null ? String(meeting.wirksam) : '',
+			description: meeting.description ?? '',
 			fileIds: meeting.fileIds ?? null,
 		});
 
@@ -834,18 +850,6 @@ export abstract class AbstractClientMeetsForm
 			this.cdr.markForCheck();
 			return;
 		}
-
-		// Подготовка данных для создания встречи
-		// userId передаем из store (как было в рабочем варианте)
-		// Если userId нет в store, используем id (accountId) как fallback
-		// const userId = currentUser.userId ?? currentUser.id;
-		// if (!userId) {
-		// 	this.logger.error('ID пользователя не найден', { currentUser });
-		// 	this.notificationService.addToast('ID пользователя не найден', 'error');
-		// 	this.isLoading = false;
-		// 	this.cdr.markForCheck();
-		// 	return;
-		// }
 
 		const createData: MeetingCreateInput = {
 			clientId: this.componentProps.id,

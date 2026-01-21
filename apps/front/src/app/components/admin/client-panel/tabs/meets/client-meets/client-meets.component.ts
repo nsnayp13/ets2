@@ -21,7 +21,7 @@ import { ClientMeetsFormComponent } from './client-meets-form/client-meets-form.
 	standalone: true,
 	imports: [CommonModule, ButtonModule, ClientMeetsFormComponent],
 	templateUrl: './client-meets.component.html',
-	styleUrl: './client-meets.component.css',
+	styleUrls: ['./client-meets.component.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClientMeetsComponent implements OnInit, OnChanges {

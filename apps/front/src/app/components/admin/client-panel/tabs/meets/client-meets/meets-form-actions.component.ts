@@ -7,12 +7,11 @@ import { ButtonModule } from 'primeng/button';
 	standalone: true,
 	imports: [CommonModule, ButtonModule],
 	template: `
-		<div class="flex justify-end pt-2 gap-2">
+		<div *ngIf="showActions" class="flex justify-end pt-2 gap-2">
 			<button
 				*ngIf="hasFieldsInEditMode"
 				pButton
 				type="button"
-				[label]="cancelAllLabel"
 				icon="pi pi-times"
 				class="p-button-text p-button-sm"
 				(click)="onCancelAllClick()"
@@ -23,7 +22,6 @@ import { ButtonModule } from 'primeng/button';
 				*ngIf="isEditMode || hasFieldsInEditMode"
 				pButton
 				type="button"
-				[label]="cancelEditLabel"
 				class="p-button-text p-button-sm"
 				(click)="onCancelClick()"
 			>
@@ -32,7 +30,6 @@ import { ButtonModule } from 'primeng/button';
 			<button
 				pButton
 				type="button"
-				[label]="saveLabel"
 				icon="pi pi-check"
 				class="p-button-sm"
 				[disabled]="disableSave"

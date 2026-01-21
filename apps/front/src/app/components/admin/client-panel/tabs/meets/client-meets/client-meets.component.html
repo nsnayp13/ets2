@@ -7,7 +7,6 @@
 				<button
 					pButton
 					type="button"
-					label="Добавить встречу"
 					icon="pi pi-plus"
 					class="p-button-sm"
 					(click)="openCreate()"
@@ -16,12 +15,7 @@
 				</button>
 			</div>
 
-			<div *ngIf="isLoading" class="flex items-center justify-center p-4 gap-2">
-				<i class="pi pi-spin pi-spinner"></i>
-				<span>Загрузка встреч...</span>
-			</div>
-
-			<div *ngIf="!isLoading">
+			<div>
 				<div *ngIf="meetings.length > 0; else emptyList" class="flex flex-col gap-2">
 					<div
 						*ngFor="let meeting of meetings"
@@ -56,7 +50,6 @@
 				<button
 					pButton
 					type="button"
-					label="Назад к списку"
 					icon="pi pi-arrow-left"
 					class="p-button-text p-button-sm"
 					(click)="backToList()"
@@ -64,11 +57,11 @@
 					Назад к списку
 				</button>
 			</div>
-		<ets-client-meets-form
+			<ets-client-meets-form
 				*ngIf="selectedMeetingId && clientId"
-			[clientId]="clientId"
-			[meetingId]="selectedMeetingId"
-		></ets-client-meets-form>
+				[clientId]="clientId"
+				[meetingId]="selectedMeetingId"
+			></ets-client-meets-form>
 		</ng-container>
 
 		<!-- Создание новой встречи -->
@@ -77,7 +70,6 @@
 				<button
 					pButton
 					type="button"
-					label="Назад к списку"
 					icon="pi pi-arrow-left"
 					class="p-button-text p-button-sm"
 					(click)="backToList()"

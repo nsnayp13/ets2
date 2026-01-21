@@ -164,6 +164,10 @@ import { MeetingResolver } from './api/meeting/meeting.resolver';
 import { MeetingOutputMapper } from './api/meeting/mappers/meeting-output.mapper';
 import { TaskResolver } from './api/task/task.resolver';
 import { TaskOutputMapper } from './api/task/mappers/task-output.mapper';
+import { ClientPotentialQueryResolver } from './api/client-potential-query/client-potential-query.resolver';
+import { ClientPotentialQueryOutputMapper } from './api/client-potential-query/mappers/client-potential-query-output.mapper';
+import { ClientAnalysResolver } from './api/client-analys/client-analys.resolver';
+import { ClientAnalysOutputMapper } from './api/client-analys/mappers/client-analys-output.mapper';
 import { ContactDataLoader } from './api/contact/loaders/contact.loader';
 import { ContactOutputMapper } from './api/contact/mappers/contact-output.mapper';
 import { ContactPhoneOutputMapper } from './api/contact/mappers/contact-phone-output.mapper';
@@ -357,6 +361,9 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		BullModule.registerQueue({
 			name: BULL_QUEUES.BITRIX,
 		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.CLIENT_ANALYS,
+		}),
 		CacheModule.register(),
 		Bitrix24Module,
 	],
@@ -529,6 +536,10 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		MeetingOutputMapper,
 		TaskResolver,
 		TaskOutputMapper,
+		ClientPotentialQueryResolver,
+		ClientPotentialQueryOutputMapper,
+		ClientAnalysResolver,
+		ClientAnalysOutputMapper,
 	],
 })
 export class AppModule implements NestModule {

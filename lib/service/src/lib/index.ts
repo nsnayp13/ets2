@@ -50,6 +50,11 @@ export * from './utils/price-calculation.utils';
 
 // Client module
 // export * from './client/client.controller';
+export * from './client-analys/client-analys.entity';
+export { ClientAnalysStatus } from './client-analys/client-analys.entity';
+export * from './client-analys/client-analys.service';
+export * from './client-analys/client-analys.repository';
+export * from './client-analys/client-analys.types';
 export * from './client/client-info.entity';
 export * from './client/type-service.entity';
 export * from './client/client-type-service.entity';
@@ -289,6 +294,12 @@ export * from './task/task.repository';
 export * from './task/task.service';
 export * from './task/task.types';
 export * from './task/task.qb';
+
+// ClientPotentialQuery module
+export * from './client-potential-query/client-potential-query.entity';
+export * from './client-potential-query/client-potential-query.repository';
+export * from './client-potential-query/client-potential-query.service';
+export * from './client-potential-query/client-potential-query.types';
 
 // User module
 export * from './user/manager.service';

@@ -24,6 +24,7 @@ import { CallModule } from './modules/call/call.module';
 import { MangoModule } from './modules/mango/mango.module';
 import { WinterraModule } from './modules/winterra/winterra.module';
 import { RealizationModule } from './modules/realization/realization.module';
+import { ClientAnalysModule } from './modules/client-analys/client-analys.module';
 import { PriceUploadModule } from './modules/price-upload/price-upload.module';
 import { TelegramModule } from './modules/telegram/telegram.module';
 import { Worker1cModule } from './modules/worker-1c/worker-1c.module';
@@ -93,6 +94,10 @@ export class AppModule {
 			[MODULE_NAMES.REALIZATION]: {
 				class: RealizationModule,
 				queues: [BULL_QUEUES.REALIZATIONS],
+			},
+			[MODULE_NAMES.CLIENT_ANALYS]: {
+				class: ClientAnalysModule,
+				queues: [BULL_QUEUES.CLIENT_ANALYS],
 			},
 			[MODULE_NAMES.PRICE_UPLOAD]: {
 				class: PriceUploadModule,

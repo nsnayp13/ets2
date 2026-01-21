@@ -10,6 +10,7 @@ import {
 	ChatGptServiceOptions,
 	ChatGptTool,
 	ChatGptToolCall,
+	ChatGpt5Request,
 } from './chatgpt.interface';
 import FormData from 'form-data';
 
@@ -17,9 +18,11 @@ import FormData from 'form-data';
 export class ChatGptService {
 	private readonly logger = new Logger(ChatGptService.name);
 	private http: AxiosInstance;
+	private httpGpt5: AxiosInstance; // Отдельный клиент для GPT-5 с увеличенными таймаутами
 
 	constructor(private readonly coreConfig: CoreConfig) {
 		const agent = this.buildProxyAgent(this.coreConfig.proxyAddress);
+		const agentGpt5 = this.buildProxyAgentForLongRequests(this.coreConfig.proxyAddress);
 
 		if (this.coreConfig.proxyAddress) {
 			this.logger.log(
@@ -37,6 +40,18 @@ export class ChatGptService {
 			},
 			timeout: 120_000, // Увеличен до 120 секунд для SOCKS5 прокси
 		});
+
+		// Отдельный HTTP клиент для GPT-5 с увеличенными таймаутами
+		this.httpGpt5 = axios.create({
+			baseURL: 'https://api.openai.com/v1',
+			httpsAgent: agentGpt5,
+			proxy: false,
+			headers: {
+				Authorization: `Bearer ${this.coreConfig.chatgptToken}`,
+				'Content-Type': 'application/json',
+			},
+			timeout: 600_000, // 10 минут для GPT-5 запросов
+		});
 	}
 
 	private buildProxyAgent(address: string | undefined) {
@@ -51,6 +66,24 @@ export class ChatGptService {
 		// http:// или https://
 		return new HttpsProxyAgent(address, {
 			timeout: 60000,
+		});
+	}
+
+	/**
+	 * Создает прокси-агент с увеличенными таймаутами для длительных запросов (GPT-5)
+	 */
+	private buildProxyAgentForLongRequests(address: string | undefined) {
+		if (!address) return undefined;
+		const lower = address.toLowerCase();
+		if (lower.startsWith('socks5://') || lower.startsWith('socks://')) {
+			// Увеличенный таймаут для SOCKS5 прокси для GPT-5 (10 минут)
+			return new SocksProxyAgent(address, {
+				timeout: 600_000, // 10 минут для установки соединения через SOCKS5
+			});
+		}
+		// http:// или https://
+		return new HttpsProxyAgent(address, {
+			timeout: 600_000, // 10 минут для HTTP прокси
 		});
 	}
 
@@ -351,6 +384,57 @@ export class ChatGptService {
 			const errorMsg = `Image analysis failed: ${(error as Error).message}`;
 			this.logger.error(errorMsg);
 			throw new Error(errorMsg);
+		}
+	}
+
+	/**
+	 * Отправляет запрос к GPT-5 (специальный метод для GPT-5 API)
+	 * Использует правильный формат запроса для GPT-5 моделей (как в learnKa)
+	 * @param messages Массив сообщений для отправки
+	 * @param options Опции для запроса GPT-5
+	 * @returns Ответ от GPT-5
+	 */
+	async sendMessageGpt5(
+		messages: ChatGptMessage[],
+		options: Partial<ChatGpt5Request> = {},
+	): Promise<string> {
+		// GPT-5 использует простой формат без reasoning/verbosity (как в learnKa)
+		const request: ChatGpt5Request = {
+			model: options.model || 'gpt-5',
+			messages,
+			response_format: options.response_format,
+			max_completion_tokens: options.max_completion_tokens,
+			// temperature не указываем для GPT-5 (используется значение по умолчанию 1)
+		};
+
+		try {
+			this.logger.debug(`Sending request to GPT-5 with ${messages.length} messages`);
+			this.logger.debug(
+				`GPT-5 request: ${JSON.stringify({ model: request.model, max_completion_tokens: request.max_completion_tokens }, null, 2)}`,
+			);
+
+			// Используем отдельный HTTP клиент с увеличенными таймаутами для прокси и запроса
+			const response = await this.httpGpt5.post<ChatGptResponse>(
+				'/chat/completions',
+				request,
+			);
+
+			const content = response.data?.choices?.[0]?.message?.content ?? '';
+			this.logger.debug(`Received response from GPT-5: ${content.length} characters`);
+
+			return content;
+		} catch (error: any) {
+			const errorMessage =
+				error?.response?.data?.message || error?.message || 'Unknown error';
+			const errorCode = error?.response?.data?.code || error?.response?.status || 'N/A';
+			const errorType = error?.response?.data?.type || 'N/A';
+			const fullErrorData = error?.response?.data || {};
+
+			this.logger.error(`GPT-5 request failed: ${errorMessage}`);
+			this.logger.error(`Error code: ${errorCode}, Type: ${errorType}`);
+			this.logger.error(`Full error data: ${JSON.stringify(fullErrorData, null, 2)}`);
+
+			throw new Error(`GPT-5 request failed: ${errorMessage}`);
 		}
 	}
 }

@@ -41,6 +41,7 @@ import { ContactFormComponent } from './contact-form/contact-form.component';
 import { ContractorFormComponent } from './contractor-form/contractor-form.component';
 import { AddressFormComponent } from './address-form/address-form.component';
 import { ScrollPanel } from 'primeng/scrollpanel';
+import { ClientMeetsComponent } from './tabs/meets/client-meets/client-meets.component';
 import { Apollo, gql } from 'apollo-angular';
 import { GET_CLIENT, GetClientResponse } from './client-form/client-form.graphql';
 import { map } from 'rxjs';
@@ -51,7 +52,7 @@ import { SalesSummaryWidgetComponent } from './sales-summary-widget/sales-summar
 import { CallDurationWidgetComponent } from './call-duration-widget/call-duration-widget.component';
 import { CallLastDateWidgetComponent } from './call-last-date-widget/call-last-date-widget.component';
 import { ClientHistoryComponent } from './tabs/client-history/client-history.component';
-import { ClientMeetsComponent } from './tabs/meets/client-meets/client-meets.component';
+import { ClientAnalysWidgetComponent } from './client-analys-widget/client-analys-widget.component';
 
 export type TreeNodeType =
 	| 'account'
@@ -95,6 +96,7 @@ export interface TreeNodeData {
 		CallDurationWidgetComponent,
 		CallLastDateWidgetComponent,
 		ClientHistoryComponent,
+		ClientAnalysWidgetComponent,
 		TooltipModule,
 		ButtonModule,
 	],

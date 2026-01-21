@@ -7,11 +7,11 @@ import { Type } from 'class-transformer';
  * Meeting Update Input - GraphQL InputType для обновления встречи
  *
  * @description Input модель для мутации обновления встречи.
- * Имплементирует MeetingUpdateType из lib/service для type-safety.
+ * userId берется из контекста (@UserCtx()) и не передается клиентом.
  * Все поля опциональны, кроме id.
  */
 @InputType()
-export class MeetingUpdateInput implements MeetingUpdateType {
+export class MeetingUpdateInput implements Omit<MeetingUpdateType, 'userId'> {
 	@Field(() => ID)
 	@IsInt()
 	@Type(() => Number)
@@ -26,11 +26,6 @@ export class MeetingUpdateInput implements MeetingUpdateType {
 	@IsOptional()
 	@IsString()
 	addressId?: string;
-
-	@Field(() => Int, { nullable: true })
-	@IsOptional()
-	@IsInt()
-	userId?: number;
 
 	@Field({ nullable: true })
 	@IsOptional()

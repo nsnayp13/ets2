@@ -7,10 +7,10 @@ import { Type } from 'class-transformer';
  * Meeting Create Input - GraphQL InputType для создания встречи
  *
  * @description Input модель для мутации создания встречи.
- * Имплементирует MeetingCreateType из lib/service для type-safety.
+ * userId берется из контекста (@UserCtx()) и не передается клиентом.
  */
 @InputType()
-export class MeetingCreateInput implements MeetingCreateType {
+export class MeetingCreateInput implements Omit<MeetingCreateType, 'userId'> {
 	@Field(() => Int)
 	@IsInt()
 	clientId!: number;
@@ -18,10 +18,6 @@ export class MeetingCreateInput implements MeetingCreateType {
 	@Field()
 	@IsString()
 	addressId!: string;
-
-	@Field(() => Int)
-	@IsInt()
-	userId!: number;
 
 	@Field({ nullable: true })
 	@IsOptional()

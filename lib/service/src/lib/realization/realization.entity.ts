@@ -13,7 +13,7 @@ import { RealizationProductEntity } from '../realization-product/realization-pro
 import { DepartmentEntity } from '../department/department.entity';
 import { ContractorEntity } from '../entity/contractor.entity';
 import { ClientEntity } from '../entity/client.entity';
-import { LoyaltyRewardEntity } from '../loyalty/loyalty-reward.entity';
+import { LoyaltyRewardEntity } from '../loyalty/reward/loyalty-reward.entity';
 import { BonusPersonRewardEntity } from '../bonus/bonus-person-reward.entity';
 import { UserEntity } from '../user/user.entity';
 import { RealizationRepository } from './realization.repository';

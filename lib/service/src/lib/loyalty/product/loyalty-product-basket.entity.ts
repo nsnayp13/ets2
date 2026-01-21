@@ -1,5 +1,5 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
-import { BasketEntity } from '../order/basket.entity';
+import { BasketEntity } from '../../order/basket.entity';
 import { LoyaltyProductOfferEntity } from './loyalty-product-offer.entity';
 import { LoyaltyProductBasketRepository } from './loyalty-product-basket.repository';
 

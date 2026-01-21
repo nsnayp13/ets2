@@ -1,7 +1,7 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { LoyaltyProductParamEntity } from './loyalty-product-param.entity';
-import { OrderEntity } from '../order/order.entity';
-import { LoyaltyEntity } from './loyalty.entity';
+import { OrderEntity } from '../../order/order.entity';
+import { LoyaltyEntity } from '../loyalty.entity';
 import { LoyaltyProductOrderRepository } from './loyalty-product-order.repository';
 
 @Entity({

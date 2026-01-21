@@ -150,21 +150,23 @@ export * from './kit/kit.qb';
 export * from './kit/kit.interface';
 
 // Loyalty module
-export * from './loyalty/loyalty-brand-rate.entity';
 export * from './loyalty/loyalty.entity';
-export * from './loyalty/loyalty-param.entity';
-export * from './loyalty/loyalty-param-value.entity';
-export * from './loyalty/loyalty-product-basket.entity';
-export * from './loyalty/loyalty-product-param-value.entity';
-export * from './loyalty/loyalty-product.entity';
-export * from './loyalty/loyalty-product-param.entity';
-export * from './loyalty/loyalty-product-images.entity';
-export * from './loyalty/loyalty-product-offer.entity';
-export * from './loyalty/loyalty-product-order.entity';
-export * from './loyalty/loyalty-realization.entity';
-export * from './loyalty/loyalty-reward.entity';
 export * from './loyalty/loyalty.service';
 export * from './loyalty/loyalty.interface';
+export * from './loyalty/loyalty.types';
+export * from './loyalty/loyalty.repository';
+export * from './loyalty/brand-rate/loyalty-brand-rate.entity';
+export * from './loyalty/param/loyalty-param.entity';
+export * from './loyalty/param/loyalty-param-value.entity';
+export * from './loyalty/product/loyalty-product-basket.entity';
+export * from './loyalty/product/loyalty-product-param-value.entity';
+export * from './loyalty/product/loyalty-product.entity';
+export * from './loyalty/product/loyalty-product-param.entity';
+export * from './loyalty/product/loyalty-product-images.entity';
+export * from './loyalty/product/loyalty-product-offer.entity';
+export * from './loyalty/product/loyalty-product-order.entity';
+export * from './loyalty/realization/loyalty-realization.entity';
+export * from './loyalty/reward/loyalty-reward.entity';
 
 // Offer module
 // export * from './offer/offer-calculated.resolver';
@@ -272,6 +274,9 @@ export * from './bonus/bonus-person.entity';
 export * from './bonus/bonus-person-brand-rate.entity';
 export * from './bonus/bonus-person-department.entity';
 export * from './bonus/bonus-person-reward.entity';
+export * from './bonus/bonus-person.types';
+export * from './bonus/bonus-person.repository';
+export * from './bonus/bonus-person.service';
 export * from './bonus/bonus-promocode.entity';
 export * from './bonus/bonus-reward-type.entity';
 export * from './bonus/bonus-withdraw.entity';
@@ -280,7 +285,9 @@ export * from './bonus/bonus-calculation.service';
 // Task module
 export * from './task/task.entity';
 export * from './task/task-type.entity';
+export * from './task/task.repository';
 export * from './task/task.service';
+export * from './task/task.types';
 export * from './task/task.qb';
 
 // User module

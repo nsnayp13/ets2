@@ -1,6 +1,6 @@
 import { Entity, ManyToOne, PrimaryKey, Property, Unique } from '@mikro-orm/core';
-import { DepartmentEntity } from '../department/department.entity';
-import { ProductEntity } from '../product/product.entity';
+import { DepartmentEntity } from '../../department/department.entity';
+import { ProductEntity } from '../../product/product.entity';
 import { LoyaltyProductOfferRepository } from './loyalty-product-offer.repository';
 
 @Entity({

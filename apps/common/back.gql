@@ -1055,6 +1055,24 @@ type KitWithQnt {
   stockType: StockType
 }
 
+type LoyaltyBrandRateOutput {
+  brandId: Int!
+  id: ID!
+  loyaltyId: Int!
+  rate: Float!
+}
+
+input LoyaltyCreateInput {
+  companyId: Int!
+  enabled: Boolean!
+}
+
+input LoyaltyFilterInput {
+  companyIds: [Int!]
+  enabled: Boolean
+  ids: [Int!]
+}
+
 type LoyaltyOrderStatDto {
   company: CompanyDto!
   id: Int!
@@ -1063,6 +1081,13 @@ type LoyaltyOrderStatDto {
   price: Float!
   qty: Int!
   type: Int!
+}
+
+type LoyaltyOutput {
+  brandRates: [LoyaltyBrandRateOutput!]
+  companyId: Int!
+  enabled: Boolean!
+  id: Int!
 }
 
 type LoyaltyProductImageOutput {
@@ -1136,6 +1161,12 @@ type LoyaltyReportStatDto {
   statRealIds: StatRealIdsObjectDto!
 }
 
+input LoyaltyUpdateInput {
+  companyId: Int
+  enabled: Boolean
+  id: Int!
+}
+
 input MeetingCreateInput {
   addressId: String!
   aggregate: Int
@@ -1149,7 +1180,6 @@ input MeetingCreateInput {
   text1: String
   text2: String
   text3: String
-  userId: Int!
   wirksam: Int
 }
 
@@ -1212,7 +1242,6 @@ input MeetingUpdateInput {
   text1: String
   text2: String
   text3: String
-  userId: Int
   wirksam: Int
 }
 
@@ -1232,15 +1261,25 @@ type Mutation {
   createAddress(input: AddressCreateInput!): AddressOutput!
   createBasket(title: String!, visible: Boolean!): BasketModel!
   createContractor(input: ContractorCreateInput!): ContractorOutput!
+  createLoyalty(input: LoyaltyCreateInput!): LoyaltyOutput!
   createMeeting(input: MeetingCreateInput!): MeetingOutput!
   createOfferRequest(input: CreateOfferRequestInput!): OfferRequestOutput!
   createOrder(basketId: Int!, comment: String, offerRequestId: Int): Order!
+  createOzon(input: OzonCreateInput!): OzonOutput!
+  createOzonBrandRate(input: OzonBrandRateCreateInput!): OzonBrandRateOutput!
+  createOzonDepartment(input: OzonDepartmentCreateInput!): OzonDepartmentOutput!
   createPricelist(input: PricelistCreateInput!): PriceListOutput!
   createPricelistIn1C(id: Int!): PriceListOutput!
+  createTask(input: TaskCreateInput!): TaskOutput!
   createUser(input: UserCreateInput!): UserOutput!
+  deleteLoyalty(id: Int!): Boolean!
   deleteMeeting(id: Float!): Boolean!
   deleteOfferRequest(id: Int!): Boolean!
+  deleteOzon(id: ID!): Boolean!
+  deleteOzonBrandRate(id: ID!): Boolean!
+  deleteOzonDepartment(id: ID!): Boolean!
   deleteTableState(id: Int!): Boolean!
+  deleteTask(id: String!): Boolean!
   deleteUser(id: Int!): Boolean!
   invalidateSessions(sessionIds: [Int!]!): Boolean!
   orderCreate(basketId: Float!, comment: String): Order!
@@ -1252,10 +1291,14 @@ type Mutation {
   sendOfferRequestMessage(input: SendOfferRequestMessageInput!): String!
   updateAddress(input: AddressUpdateInput!): AddressOutput!
   updateDiscountBrands(input: DiscountBrandUpdateInput!): [DiscountBrandOutput!]!
+  updateLoyalty(input: LoyaltyUpdateInput!): LoyaltyOutput!
   updateMeeting(input: MeetingUpdateInput!): MeetingOutput!
   updateOfferRequest(id: Int!, input: UpdateOfferRequestInput!): OfferRequestOutput!
   updateOfferRequestItem(id: Int!, input: UpdateOfferRequestItemInput!): OfferRequestItemOutput!
+  updateOzon(input: OzonUpdateInput!): OzonOutput!
+  updateOzonBrandRate(input: OzonBrandRateUpdateInput!): OzonBrandRateOutput!
   updatePricelist(input: PriceListUpdateInput!): PriceListOutput!
+  updateTask(input: TaskUpdateInput!): TaskOutput!
   updateUser(input: UserUpdateInput!): UserOutput!
 }
 
@@ -1509,6 +1552,67 @@ type OrderOutput {
   items: [ItemOutput!]!
   sum: Float
   uuid: String!
+}
+
+input OzonBrandRateCreateInput {
+  bonusPersonId: ID!
+  brandId: Int!
+  rate: Float!
+}
+
+type OzonBrandRateOutput {
+  bonusPersonId: ID!
+  brandId: Int!
+  id: ID!
+  rate: Float!
+}
+
+input OzonBrandRateUpdateInput {
+  id: ID!
+  rate: Float
+}
+
+input OzonCreateInput {
+  approved: Boolean
+  contactPersonId: Int!
+  phoneId: Int!
+}
+
+input OzonDepartmentCreateInput {
+  bonusPersonId: ID!
+  departmentId: Int!
+}
+
+type OzonDepartmentOutput {
+  bonusPersonId: ID!
+  departmentId: Int!
+  id: ID!
+}
+
+input OzonFilterInput {
+  approved: Boolean
+  contactPersonIds: [Float!]
+  ids: [ID!]
+  phoneIds: [Float!]
+}
+
+type OzonOutput {
+  approved: Boolean!
+  brandRates: [OzonBrandRateOutput!]
+  contactPerson: ContactOutput
+  contactPersonId: Int!
+  dateCreate: DateTime!
+  departments: [OzonDepartmentOutput!]
+  id: ID!
+  phone: ContactPhoneOutput
+  phoneId: Int!
+}
+
+input OzonUpdateInput {
+  approved: Boolean
+  contactPersonId: Int
+  id: ID!
+  phoneId: Int
 }
 
 input PartNumberSearchInput {
@@ -1830,6 +1934,12 @@ type Query {
   hits(filter: HitFilterInput): [HitOutput!]!
   items(filter: ItemFilterInput): [ItemOutput!]!
   kits(productId: Float!): [Kit!]!
+
+  """Получение списка лояльностей с фильтрацией"""
+  loyalties(filter: LoyaltyFilterInput): [LoyaltyOutput!]!
+  loyalty(id: Int!): LoyaltyOutput
+
+  """Получение продуктов лояльности для аккаунта"""
   loyaltyProductsAccountCtx: [LoyaltyProductOutput!]!
   loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatDto!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!
@@ -1842,6 +1952,10 @@ type Query {
   offersCalculated(basketId: Float, hitId: Float!, inStock: Boolean, pricelistIds: [Float!], productId: Float!, productIdOnly: Float): [OfferCalculated!]!
   orders(filter: OrderFilterInput): [OrderOutput!]!
   ordersAccountCtx: [Order!]!
+  ozon(id: ID!): OzonOutput
+
+  """Получение списка бонусных лиц (Ozon) с фильтрацией"""
+  ozons(filter: OzonFilterInput): [OzonOutput!]!
 
   """Get price list uploads with optional filtering"""
   priceListUploads(filter: PriceListUploadFilterInput): [PriceListUploadOutput!]!
@@ -1869,6 +1983,8 @@ type Query {
 
   """Получение списка всех типов сервисов"""
   typeServices: [TypeServiceOutput!]!
+  task(id: String!): TaskOutput
+  tasks(filter: TaskFilterInput): [TaskOutput!]!
   user(id: Int!): UserOutput
   users(filter: UserFilterInput): [UserOutput!]!
 }
@@ -2026,6 +2142,103 @@ type Subscription {
   offerRequestEvent(offerRequestId: Int!): OfferRequestEventOutput!
   offerRequestItemChanged(offerRequestId: Int!): OfferRequestItemChangedOutput!
   offerRequestMessageAdded(offerRequestId: Int!): OfferRequestMessageOutput!
+}
+
+input TaskCreateInput {
+  content: String
+  dateClose: DateTime
+  dateDeadline: DateTime
+  dateStart: DateTime!
+  dateWaitEnd: DateTime!
+  entityId: String
+  entityTypeId: Int
+  forEveryClient: Boolean
+  groupId: String
+  ownerId: Int
+  priorityId: Int
+  shortDescription: String
+  title: String!
+  type: String
+  typeId: Int!
+}
+
+input TaskFilterInput {
+  """Filter by dateClose"""
+  dateClose: DateTime
+
+  """Filter by dateDeadline"""
+  dateDeadline: DateTime
+
+  """Filter by dateStart"""
+  dateStart: DateTime
+
+  """Filter by Entity IDs"""
+  entityIds: [String!]
+
+  """Filter by Entity Type IDs"""
+  entityTypeIds: [Int!]
+
+  """Filter by Task IDs"""
+  ids: [String!]
+
+  """Filter by Owner IDs"""
+  ownerIds: [Int!]
+
+  """Filter by dateCreate period [from, to]"""
+  period: [DateTime!]
+
+  """Filter by Priority IDs"""
+  priorityIds: [Int!]
+
+  """Filter by Type IDs"""
+  typeIds: [Int!]
+
+  """Filter by User IDs"""
+  userIds: [Int!]
+}
+
+type TaskOutput {
+  content: String
+  dateClose: DateTime
+  dateCreate: DateTime!
+  dateCreateTz: DateTime
+  dateDeadline: DateTime
+  dateDeadlineTz: DateTime
+  dateStart: DateTime!
+  dateWaitEnd: DateTime!
+  entityId: String
+  entityTypeId: Int
+  forEveryClient: Boolean
+  groupId: String
+  id: ID!
+  owner: UserOutput
+  ownerId: Int
+  priorityId: Int
+  shortDescription: String
+  title: String!
+  type: String
+  typeId: Int!
+  user: UserOutput!
+  userId: Int!
+}
+
+input TaskUpdateInput {
+  content: String
+  dateClose: DateTime
+  dateDeadline: DateTime
+  dateStart: DateTime
+  dateWaitEnd: DateTime
+  entityId: String
+  entityTypeId: Int
+  forEveryClient: Boolean
+  groupId: String
+  id: ID!
+  ownerId: Int
+  priorityId: Int
+  shortDescription: String
+  title: String
+  type: String
+  typeId: Int
 }
 
 type TypeServiceOutput {

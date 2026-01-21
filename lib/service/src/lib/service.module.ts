@@ -34,6 +34,7 @@ import { AssociatedService } from './associated/associated.service';
 import { ProductStockService } from './product/stock/product-stock.service';
 import { LoyaltyService } from './loyalty/loyalty.service';
 import { BonusCalculationService } from './bonus/bonus-calculation.service';
+import { BonusPersonService } from './bonus/bonus-person.service';
 import { YadirectService } from './ya-direct/yadirect.service';
 import { BitrixService } from './bitrix/bitrix.service';
 import { ProductService } from './product/product.service';
@@ -121,6 +122,7 @@ import { CompanyService } from './company/company.service';
 		ProductStockService,
 		LoyaltyService,
 		BonusCalculationService,
+		BonusPersonService,
 		YadirectService,
 		BitrixService,
 		ProductService,
@@ -198,6 +200,7 @@ import { CompanyService } from './company/company.service';
 		ProductStockService,
 		LoyaltyService,
 		BonusCalculationService,
+		BonusPersonService,
 		ProductService,
 		PeriodService,
 		OfferCalculationService,

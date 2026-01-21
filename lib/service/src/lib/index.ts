@@ -50,6 +50,11 @@ export * from './utils/price-calculation.utils';
 
 // Client module
 // export * from './client/client.controller';
+export * from './client-analys/client-analys.entity';
+export { ClientAnalysStatus } from './client-analys/client-analys.entity';
+export * from './client-analys/client-analys.service';
+export * from './client-analys/client-analys.repository';
+export * from './client-analys/client-analys.types';
 export * from './client/client-info.entity';
 export * from './client/type-service.entity';
 export * from './client/client-type-service.entity';

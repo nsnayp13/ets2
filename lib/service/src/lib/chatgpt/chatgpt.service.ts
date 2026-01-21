@@ -10,6 +10,7 @@ import {
 	ChatGptServiceOptions,
 	ChatGptTool,
 	ChatGptToolCall,
+	ChatGpt5Request,
 } from './chatgpt.interface';
 import FormData from 'form-data';
 
@@ -351,6 +352,53 @@ export class ChatGptService {
 			const errorMsg = `Image analysis failed: ${(error as Error).message}`;
 			this.logger.error(errorMsg);
 			throw new Error(errorMsg);
+		}
+	}
+
+	/**
+	 * Отправляет запрос к GPT-5 (специальный метод для GPT-5 API)
+	 * Использует правильный формат запроса для GPT-5 моделей (как в learnKa)
+	 * @param messages Массив сообщений для отправки
+	 * @param options Опции для запроса GPT-5
+	 * @returns Ответ от GPT-5
+	 */
+	async sendMessageGpt5(
+		messages: ChatGptMessage[],
+		options: Partial<ChatGpt5Request> = {},
+	): Promise<string> {
+		// GPT-5 использует простой формат без reasoning/verbosity (как в learnKa)
+		const request: ChatGpt5Request = {
+			model: options.model || 'gpt-5',
+			messages,
+			response_format: options.response_format,
+			max_completion_tokens: options.max_completion_tokens,
+			// temperature не указываем для GPT-5 (используется значение по умолчанию 1)
+		};
+
+		try {
+			this.logger.debug(`Sending request to GPT-5 with ${messages.length} messages`);
+			this.logger.debug(
+				`GPT-5 request: ${JSON.stringify({ model: request.model, max_completion_tokens: request.max_completion_tokens }, null, 2)}`,
+			);
+
+			const response = await this.http.post<ChatGptResponse>('/chat/completions', request);
+
+			const content = response.data?.choices?.[0]?.message?.content ?? '';
+			this.logger.debug(`Received response from GPT-5: ${content.length} characters`);
+
+			return content;
+		} catch (error: any) {
+			const errorMessage =
+				error?.response?.data?.message || error?.message || 'Unknown error';
+			const errorCode = error?.response?.data?.code || error?.response?.status || 'N/A';
+			const errorType = error?.response?.data?.type || 'N/A';
+			const fullErrorData = error?.response?.data || {};
+
+			this.logger.error(`GPT-5 request failed: ${errorMessage}`);
+			this.logger.error(`Error code: ${errorCode}, Type: ${errorType}`);
+			this.logger.error(`Full error data: ${JSON.stringify(fullErrorData, null, 2)}`);
+
+			throw new Error(`GPT-5 request failed: ${errorMessage}`);
 		}
 	}
 }

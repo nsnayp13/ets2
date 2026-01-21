@@ -1,0 +1,80 @@
+<div class="p-4 bg-neutral-100 rounded-2xl">
+	<div class="client-analys-widget">
+		<div class="flex flex-col gap-3">
+			<div class="flex items-center justify-between">
+				<h3 class="text-lg font-semibold">ИИ оценка взаимодействия с клиентом</h3>
+				<p-button
+					label="Оценить"
+					icon="pi pi-star"
+					[loading]="isCreating()"
+					[disabled]="isCreating()"
+					(onClick)="onCreateClick()"
+					size="small"
+				></p-button>
+			</div>
+
+			<div *ngIf="isLoading()" class="text-sm text-gray-500">Загрузка...</div>
+
+			<div *ngIf="!isLoading() && analyses().length === 0" class="text-sm text-gray-500">
+				Оценок пока нет
+			</div>
+
+			<div *ngIf="!isLoading() && analyses().length > 0" class="flex flex-col gap-2">
+				<div class="text-sm font-semibold text-gray-700">Последние оценки:</div>
+				<p-accordion>
+					<p-accordion-panel *ngFor="let analysis of analyses()" [value]="analysis.id.toString()">
+						<p-accordion-header>
+							<div class="flex items-center justify-between w-full pr-4">
+								<div class="flex items-center gap-2">
+									<span class="text-xs text-gray-500">
+										{{ analysis.createdAt | date: 'dd.MM.yyyy HH:mm' }}
+									</span>
+									<span
+										class="text-xs px-2 py-1 rounded"
+										[ngClass]="{
+											'bg-yellow-100 text-yellow-800': analysis.status === 'pending',
+											'bg-blue-100 text-blue-800': analysis.status === 'processing',
+											'bg-green-100 text-green-800': analysis.status === 'completed',
+											'bg-red-100 text-red-800': analysis.status === 'failed'
+										}"
+									>
+										{{ getStatusLabel(analysis.status) }}
+									</span>
+									<span
+										*ngIf="isCompleted(analysis) && analysis.scope"
+										class="text-sm font-bold"
+									>
+										Оценка: {{ analysis.scope }}/12
+									</span>
+								</div>
+								<div
+									*ngIf="isCompleted(analysis) && analysis.result && analysis.result.analysis"
+									class="text-xs text-gray-500 line-clamp-1 flex-1 ml-4"
+								>
+									{{ getAnalysisPreview(analysis.result.analysis) }}
+								</div>
+							</div>
+						</p-accordion-header>
+						<p-accordion-content>
+							<div class="p-3 bg-white rounded-lg">
+								<div
+									*ngIf="isCompleted(analysis) && analysis.result && analysis.result.analysis"
+									class="text-sm text-gray-700 whitespace-pre-wrap"
+								>
+									{{ analysis.result.analysis }}
+								</div>
+								<div
+									*ngIf="!isCompleted(analysis)"
+									class="text-sm text-gray-500 italic"
+								>
+									Анализ еще не завершен...
+								</div>
+							</div>
+						</p-accordion-content>
+					</p-accordion-panel>
+				</p-accordion>
+			</div>
+		</div>
+	</div>
+</div>
+

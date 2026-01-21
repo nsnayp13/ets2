@@ -46,6 +46,18 @@ export interface ChatGptRequest {
 	max_tokens?: number;
 	tools?: ChatGptTool[]; // Для function calling
 	tool_choice?: 'auto' | 'none' | { type: 'function'; function: { name: string } };
+	reasoning?: {
+		effort: 'none' | 'low' | 'medium' | 'high';
+	};
+	verbosity?: 'low' | 'medium' | 'high';
 }
 
 export type ChatGptServiceOptions = Partial<ChatGptRequest>;
+
+export interface ChatGpt5Request {
+	model: 'gpt-5' | 'gpt-5.1' | 'gpt-5.1-mini' | 'gpt-5.1-nano';
+	messages: ChatGptMessage[];
+	response_format?: { type: 'json_object' };
+	max_completion_tokens?: number; // Для GPT-5 используется max_completion_tokens вместо max_tokens
+	temperature?: number; // GPT-5 не поддерживает temperature (только значение по умолчанию 1), но оставляем для совместимости
+}

@@ -108,6 +108,7 @@ import { FileEntity } from './file/file.entity';
 import { OfferRequestEntity } from './offer-request/offer-request.entity';
 import { OfferRequestItemEntity } from './offer-request/offer-request-item.entity';
 import { OfferRequestMessageEntity } from './offer-request/offer-request-message.entity';
+import { ClientAnalysEntity } from './client-analys/client-analys.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -220,4 +221,5 @@ export const ALL_ENTITIES = [
 	OfferRequestEntity,
 	OfferRequestItemEntity,
 	OfferRequestMessageEntity,
+	ClientAnalysEntity,
 ];

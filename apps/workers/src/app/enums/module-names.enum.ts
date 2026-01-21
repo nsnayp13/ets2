@@ -17,4 +17,5 @@ export enum MODULE_NAMES {
 	REALIZATION = 'realization',
 	CRON = 'cron',
 	PRICE_UPLOAD = 'price-upload',
+	CLIENT_ANALYS = 'client-analys',
 }

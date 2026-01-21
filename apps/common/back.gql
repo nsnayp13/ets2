@@ -1359,8 +1359,6 @@ type Mutation {
   createOfferRequest(input: CreateOfferRequestInput!): OfferRequestOutput!
   createOrder(basketId: Int!, comment: String, offerRequestId: Int): Order!
   createOzon(input: OzonCreateInput!): OzonOutput!
-  createOzonBrandRate(input: OzonBrandRateCreateInput!): OzonBrandRateOutput!
-  createOzonDepartment(input: OzonDepartmentCreateInput!): OzonDepartmentOutput!
   createPricelist(input: PricelistCreateInput!): PriceListOutput!
   createPricelistIn1C(id: Int!): PriceListOutput!
   createTask(input: TaskCreateInput!): TaskOutput!
@@ -1392,6 +1390,7 @@ type Mutation {
   updateOfferRequestItem(id: Int!, input: UpdateOfferRequestItemInput!): OfferRequestItemOutput!
   updateOzon(input: OzonUpdateInput!): OzonOutput!
   updateOzonBrandRate(input: OzonBrandRateUpdateInput!): OzonBrandRateOutput!
+  updateOzonDepartment(input: OzonDepartmentUpdateInput!): OzonDepartmentOutput!
   updatePricelist(input: PriceListUpdateInput!): PriceListOutput!
   updateTask(input: TaskUpdateInput!): TaskOutput!
   updateUser(input: UserUpdateInput!): UserOutput!
@@ -1649,12 +1648,6 @@ type OrderOutput {
   uuid: String!
 }
 
-input OzonBrandRateCreateInput {
-  bonusPersonId: ID!
-  brandId: Int!
-  rate: Float!
-}
-
 input OzonBrandRateCreateNestedInput {
   brandId: Int!
   rate: Float!
@@ -1676,22 +1669,18 @@ input OzonCreateInput {
   approved: Boolean
   brandRates: [OzonBrandRateCreateNestedInput!]
   contactPersonId: Int!
-  departments: [OzonDepartmentCreateNestedInput!]
+  departmentIds: [Int!]
   phoneId: Int!
-}
-
-input OzonDepartmentCreateInput {
-  bonusPersonId: ID!
-  departmentId: Int!
-}
-
-input OzonDepartmentCreateNestedInput {
-  departmentId: Int!
 }
 
 type OzonDepartmentOutput {
   bonusPersonId: ID!
   departmentId: Int!
+  id: ID!
+}
+
+input OzonDepartmentUpdateInput {
+  departmentId: Int
   id: ID!
 }
 

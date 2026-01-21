@@ -63,6 +63,10 @@ import { ClientPatchInput } from './model/client-patch.input';
 import { SaleSummary } from '../realization/model/realization-filter.output';
 import { RealizationSummaryFilterInputClientCtx } from '../realization/model/realization-summary-filter.input';
 import { RealizationSummaryByClientDataLoader } from '../realization/loaders/realization-summary-by-client.loader';
+import { RealizationByClientDataLoader } from '../realization/loaders/realization-by-client.loader';
+import { RealizationOutput } from '../realization/model/realization.output';
+import { RealizationOutputMapper } from '../realization/mappers/realization-output.mapper';
+import { RealizationFilterInputClientCtx } from '../realization/model/realization-filter.input';
 import { ClientCallDurationLast30DaysDataLoader } from './loaders/client-call-duration-last-30-days.loader';
 import { ClientMonthsWithoutPurchaseDataLoader } from './loaders/client-months-without-purchase.loader';
 import { ClientSalesDynamicsDataLoader } from './loaders/client-sales-dynamics.loader';
@@ -119,6 +123,8 @@ export class ClientResolver {
 		private readonly contactDataLoader: ContactDataLoader,
 		private readonly contactOutputMapper: ContactOutputMapper,
 		private readonly realizationSummaryByClientDataLoader: RealizationSummaryByClientDataLoader,
+		private readonly realizationByClientDataLoader: RealizationByClientDataLoader,
+		private readonly realizationOutputMapper: RealizationOutputMapper,
 		private readonly clientCallDurationLast30DaysDataLoader: ClientCallDurationLast30DaysDataLoader,
 		private readonly clientMonthsWithoutPurchaseDataLoader: ClientMonthsWithoutPurchaseDataLoader,
 		private readonly clientSalesDynamicsDataLoader: ClientSalesDynamicsDataLoader,
@@ -912,6 +918,48 @@ export class ClientResolver {
 			.load({ clientId: client.id, filter });
 
 		return summaries;
+	}
+
+	/**
+	 * Разрешение связи с реализациями клиента
+	 *
+	 * @description ResolveField для получения связанных реализаций клиента. Parent всегда имеет тип основной модели Output (ClientOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит их в связанный Output (RealizationOutput[]).
+	 * Поддерживает фильтрацию реализаций через RealizationFilterInputClientCtx (без поля clientIds).
+	 *
+	 * @param client - Parent объект типа ClientOutput (основная модель)
+	 * @param filter - Опциональный фильтр типа RealizationFilterInputClientCtx для фильтрации реализаций
+	 * @returns Promise<RealizationOutput[]> - Массив связанных Output типов реализаций
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients {
+	 *     id
+	 *     realizations(filter: { period: ["2024-01-01", "2024-12-31"] }) {
+	 *       id
+	 *       period
+	 *       debit
+	 *       isPaid
+	 *       docName
+	 *     }
+	 *   }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => [RealizationOutput], { nullable: true })
+	async realizations(
+		@Parent() client: ClientOutput,
+		@Args('filter', { type: () => RealizationFilterInputClientCtx, nullable: true })
+		filter?: RealizationFilterInputClientCtx,
+	): Promise<RealizationOutput[]> {
+		const realizationEntities = await this.realizationByClientDataLoader
+			.realizationsByClient()
+			.load({ clientId: client.id, filter });
+
+		return realizationEntities.map(entity =>
+			this.realizationOutputMapper.entityToOutput(entity),
+		);
 	}
 
 	/**

@@ -25,8 +25,13 @@ import { GraphQLSubscriptionAuthModule } from './graphql-subscription-auth.modul
 import { GraphQLSubscriptionAuthService } from './graphql-subscription-auth.service';
 import { EventService } from '../event/event.service';
 
-import { RealizationResolver } from './api/realization/realization.resolver';
+import {
+	RealizationResolver,
+	RealizationOutputResolver,
+} from './api/realization/realization.resolver';
 import { RealizationSummaryByClientDataLoader } from './api/realization/loaders/realization-summary-by-client.loader';
+import { RealizationByClientDataLoader } from './api/realization/loaders/realization-by-client.loader';
+import { RealizationOutputMapper } from './api/realization/mappers/realization-output.mapper';
 import { DepartmentResolver } from './api/department/department.resolver';
 import { CurrencyResolver } from './api/currency/currency.resolver';
 import { CurrencyOutputMapper } from './api/currency/mappers/currency-output.mapper';
@@ -395,7 +400,10 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		AlternativeResolver,
 		BasketResolver,
 		RealizationResolver,
+		RealizationOutputResolver,
 		RealizationSummaryByClientDataLoader,
+		RealizationByClientDataLoader,
+		RealizationOutputMapper,
 		LoyaltyResolver,
 		LoyaltyProductOutputMapper,
 		LoyaltyOutputMapper,

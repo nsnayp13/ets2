@@ -588,6 +588,7 @@ type ClientOutput {
   pontentialLabel: String
   potential: Int
   purchaseFrequency: Int
+  realizations(filter: RealizationFilterInputClientCtx): [RealizationOutput!]
   responsible: UserOutput
   responsibleAssignedDate: DateTime
   responsibleId: Int!
@@ -1987,6 +1988,58 @@ type Query {
   typeServices: [TypeServiceOutput!]!
   user(id: Int!): UserOutput
   users(filter: UserFilterInput): [UserOutput!]!
+}
+
+input RealizationFilterInputClientCtx {
+  """Filter by Author IDs"""
+  authorIds: [Int!]
+
+  """Filter by Brand IDs"""
+  brandIds: [Int!]
+
+  """Filter by Department IDs"""
+  departmentIds: [Int!]
+
+  """Filter by document name"""
+  docName: String
+
+  """Exclude Company IDs"""
+  excludeCompanyIds: [Int!]
+
+  """Exclude Contractor IDs"""
+  excludeContractorIds: [Int!]
+
+  """Filter by Group IDs"""
+  groupIds: [Int!]
+
+  """Filter by Realization ID"""
+  id: Int
+
+  """Filter only work days"""
+  onlyWorkDays: Boolean
+
+  """Filter by period [from, to]"""
+  period: [DateTime!]
+
+  """Filter by Product IDs"""
+  productIds: [BigInt!]
+
+  """Filter by Section IDs"""
+  sectionIds: [Int!]
+}
+
+type RealizationOutput {
+  author: UserOutput
+  authorId: Int
+  clientId: Int
+  contractorId: Int!
+  datePayment: DateTime
+  debit: Float!
+  departmentId: Int!
+  docName: String
+  id: BigInt!
+  isPaid: Boolean!
+  period: DateTime!
 }
 
 input RealizationSummaryFilterInput {

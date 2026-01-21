@@ -1,70 +1,125 @@
 <div class="client-history-container">
 	<div *ngIf="isLoading()" class="flex items-center justify-center p-8">
-		<div class="text-gray-500">Загрузка истории звонков...</div>
+		<div class="text-gray-500">Загрузка истории...</div>
 	</div>
 
-	<div *ngIf="!isLoading() && calls().length === 0" class="flex items-center justify-center p-8">
-		<div class="text-gray-500">Звонков не найдено</div>
+	<div *ngIf="!isLoading() && historyItems().length === 0" class="flex items-center justify-center p-8">
+		<div class="text-gray-500">История пуста</div>
 	</div>
 
-	<div *ngIf="!isLoading() && calls().length > 0" class="flex flex-col gap-2">
+	<div *ngIf="!isLoading() && historyItems().length > 0" class="flex flex-col gap-2">
+		<!-- Звонок -->
 		<div
-			*ngFor="let call of calls()"
-			class="call-item p-3 bg-white rounded-lg border border-gray-200 hover:border-gray-300 transition-colors"
+			*ngFor="let item of historyItems()"
+			class="history-item p-3 bg-white rounded-lg border border-gray-200 hover:border-gray-300 transition-colors"
 		>
-			<div class="flex items-start justify-between gap-4">
+			<!-- Звонок -->
+			<div *ngIf="item.type === 'call' && item.call" class="flex items-start justify-between gap-4">
 				<div class="flex-1">
 					<div class="flex items-center gap-2 mb-2">
 						<img
-							*ngIf="call.user?.photoFile?.filepath"
-							[src]="'https://api.etsgroup.ru/' + (call.user?.photoFile?.filepath || '')"
-							[alt]="call.user?.fullName || 'Пользователь'"
+							*ngIf="item.call.user?.photoFile?.filepath"
+							[src]="'https://api.etsgroup.ru/' + (item.call.user?.photoFile?.filepath || '')"
+							[alt]="item.call.user?.fullName || 'Пользователь'"
 							class="w-8 h-8 rounded-full object-cover shrink-0"
 							onerror="this.style.display='none'"
 						/>
 						<span
 							class="px-2 py-1 rounded text-xs font-medium"
-							[class.bg-blue-50]="call.incoming"
-							[class.text-blue-700]="call.incoming"
-							[class.bg-green-50]="!call.incoming"
-							[class.text-green-700]="!call.incoming"
+							[class.bg-blue-50]="item.call.incoming"
+							[class.text-blue-700]="item.call.incoming"
+							[class.bg-green-50]="!item.call.incoming"
+							[class.text-green-700]="!item.call.incoming"
 						>
-							{{ call.incoming ? 'Входящий' : 'Исходящий' }}
+							{{ item.call.incoming ? 'Входящий' : 'Исходящий' }}
 						</span>
-						<span class="text-sm text-gray-600">{{ call.dateCreate | relativeTime }}</span>
-						<span *ngIf="call.user?.fullName" class="text-sm font-medium text-gray-700">
-							{{ call.user?.fullName }}
+						<span class="text-sm text-gray-600">{{ item.date | relativeTime }}</span>
+						<span *ngIf="item.call.user?.fullName" class="text-sm font-medium text-gray-700">
+							{{ item.call.user?.fullName }}
 						</span>
 					</div>
 
 					<div class="text-sm text-gray-700 mb-1">
-						<span class="font-medium">Телефон:</span> {{ call.phoneNumber || '—' }}
+						<span class="font-medium">Телефон:</span> {{ item.call.phoneNumber || '—' }}
 					</div>
 
 					<div class="text-sm text-gray-700 mb-1">
-						<span class="font-medium">Длительность:</span> {{ formatDuration(call.duration) }}
+						<span class="font-medium">Длительность:</span> {{ formatDuration(item.call.duration) }}
 					</div>
 
-					<div *ngIf="call.transcribe" class="text-sm text-gray-600 mt-2 italic">
-						{{ call.transcribe }}
+					<div *ngIf="item.call.transcribe" class="text-sm text-gray-600 mt-2 italic">
+						{{ item.call.transcribe }}
 					</div>
 				</div>
 
 				<div class="flex items-center gap-2">
 					<button
-						*ngIf="call.linkRecord"
-						(click)="onPlayClick(call.id, call.linkRecord)"
+						*ngIf="item.call.linkRecord"
+						(click)="onPlayClick(item.call.id, item.call.linkRecord)"
 						class="p-2 rounded-full transition-colors"
-						[class.bg-blue-100]="isPlaying(call.id)"
-						[class.text-blue-600]="isPlaying(call.id)"
-						[class.bg-gray-100]="!isPlaying(call.id)"
-						[class.text-gray-600]="!isPlaying(call.id)"
-						[class.hover:bg-blue-200]="!isPlaying(call.id)"
-						pTooltip="{{ isPlaying(call.id) ? 'Остановить' : 'Прослушать' }}"
+						[class.bg-blue-100]="isPlaying(item.call.id)"
+						[class.text-blue-600]="isPlaying(item.call.id)"
+						[class.bg-gray-100]="!isPlaying(item.call.id)"
+						[class.text-gray-600]="!isPlaying(item.call.id)"
+						[class.hover:bg-blue-200]="!isPlaying(item.call.id)"
+						pTooltip="{{ isPlaying(item.call.id) ? 'Остановить' : 'Прослушать' }}"
 						tooltipPosition="left"
 					>
-						<span [class]="isPlaying(call.id) ? 'pi pi-pause' : 'pi pi-play'"></span>
+						<span [class]="isPlaying(item.call.id) ? 'pi pi-pause' : 'pi pi-play'"></span>
 					</button>
+				</div>
+			</div>
+
+			<!-- Реализация -->
+			<div *ngIf="item.type === 'realization' && item.realization" class="flex items-start justify-between gap-4">
+				<div class="flex-1">
+					<div class="flex items-center gap-2 mb-2">
+						<img
+							*ngIf="item.realization.author?.photoFile?.filepath"
+							[src]="'https://api.etsgroup.ru/' + (item.realization.author?.photoFile?.filepath || '')"
+							[alt]="item.realization.author?.fullName || 'Автор'"
+							class="w-8 h-8 rounded-full object-cover shrink-0"
+							onerror="this.style.display='none'"
+						/>
+						<span
+							class="px-2 py-1 rounded text-xs font-medium bg-purple-50 text-purple-700"
+						>
+							Реализация
+						</span>
+						<span class="text-sm text-gray-600">{{ item.date | relativeTime }}</span>
+						<span *ngIf="item.realization.author?.fullName" class="text-sm font-medium text-gray-700">
+							{{ item.realization.author?.fullName }}
+						</span>
+					</div>
+
+					<div class="text-sm text-gray-700 mb-1">
+						<span class="font-medium">Сумма:</span>
+						<span class="font-semibold text-green-600 ml-1">
+							{{ formatAmount(item.realization.debit) }}
+						</span>
+					</div>
+
+					<div class="text-sm text-gray-700 mb-1">
+						<span class="font-medium">Статус оплаты:</span>
+						<span
+							class="ml-1 px-2 py-0.5 rounded text-xs"
+							[class.bg-green-100]="item.realization.isPaid"
+							[class.text-green-700]="item.realization.isPaid"
+							[class.bg-yellow-100]="!item.realization.isPaid"
+							[class.text-yellow-700]="!item.realization.isPaid"
+						>
+							{{ item.realization.isPaid ? 'Оплачено' : 'Не оплачено' }}
+						</span>
+					</div>
+
+					<div *ngIf="item.realization.docName" class="text-sm text-gray-700 mb-1">
+						<span class="font-medium">Документ:</span> {{ item.realization.docName }}
+					</div>
+
+					<div *ngIf="item.realization.datePayment" class="text-sm text-gray-600">
+						<span class="font-medium">Дата оплаты:</span>
+						{{ item.realization.datePayment | date: 'dd.MM.yyyy' }}
+					</div>
 				</div>
 			</div>
 		</div>

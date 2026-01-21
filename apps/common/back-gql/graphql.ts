@@ -595,6 +595,7 @@ export type ClientOutput = {
   pontentialLabel?: Maybe<Scalars['String']['output']>;
   potential?: Maybe<Scalars['Int']['output']>;
   purchaseFrequency?: Maybe<Scalars['Int']['output']>;
+  realizations?: Maybe<Array<RealizationOutput>>;
   responsible?: Maybe<UserOutput>;
   responsibleAssignedDate?: Maybe<Scalars['DateTime']['output']>;
   responsibleId: Scalars['Int']['output'];
@@ -623,6 +624,11 @@ export type ClientOutputClientStatDayArgs = {
 
 export type ClientOutputHitsSumArgs = {
   filter?: InputMaybe<HitFilterInputClientCtx>;
+};
+
+
+export type ClientOutputRealizationsArgs = {
+  filter?: InputMaybe<RealizationFilterInputClientCtx>;
 };
 
 
@@ -2620,6 +2626,48 @@ export type QueryUserArgs = {
 
 export type QueryUsersArgs = {
   filter?: InputMaybe<UserFilterInput>;
+};
+
+export type RealizationFilterInputClientCtx = {
+  /** Filter by Author IDs */
+  authorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Brand IDs */
+  brandIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Department IDs */
+  departmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by document name */
+  docName?: InputMaybe<Scalars['String']['input']>;
+  /** Exclude Company IDs */
+  excludeCompanyIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Exclude Contractor IDs */
+  excludeContractorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Group IDs */
+  groupIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Realization ID */
+  id?: InputMaybe<Scalars['Int']['input']>;
+  /** Filter only work days */
+  onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter by period [from, to] */
+  period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Filter by Product IDs */
+  productIds?: InputMaybe<Array<Scalars['BigInt']['input']>>;
+  /** Filter by Section IDs */
+  sectionIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+export type RealizationOutput = {
+  __typename?: 'RealizationOutput';
+  author?: Maybe<UserOutput>;
+  authorId?: Maybe<Scalars['Int']['output']>;
+  clientId?: Maybe<Scalars['Int']['output']>;
+  contractorId: Scalars['Int']['output'];
+  datePayment?: Maybe<Scalars['DateTime']['output']>;
+  debit: Scalars['Float']['output'];
+  departmentId: Scalars['Int']['output'];
+  docName?: Maybe<Scalars['String']['output']>;
+  id: Scalars['BigInt']['output'];
+  isPaid: Scalars['Boolean']['output'];
+  period: Scalars['DateTime']['output'];
 };
 
 export type RealizationSummaryFilterInput = {

@@ -11,6 +11,7 @@ import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
 import { RealizationSummaryFilterInput } from './model/realization-summary-filter.input';
 import { SaleSummary } from './model/realization-filter.output';
+import { RealizationOutput } from './model/realization.output';
 import { FKDataLoader } from '../loaders/universal.loader';
 import { UserOutputMapper } from '../users/mappers/user-output.mapper';
 import { UserOutput } from '../users/model/user.output';
@@ -100,5 +101,40 @@ export class RealizationResolver {
 		const client = await clientLoader.load(saleSummary.clientId);
 
 		return client ? this.clientOutputMapper.entityToOutput(client) : null;
+	}
+}
+
+/**
+ * Realization Output Resolver
+ *
+ * @description Резолвер для RealizationOutput с ResolveField методами для разрешения связей.
+ */
+@Resolver(() => RealizationOutput)
+@UseGuards(AuthGuard)
+export class RealizationOutputResolver {
+	constructor(
+		private readonly fkDataLoader: FKDataLoader,
+		private readonly userOutputMapper: UserOutputMapper,
+	) {}
+
+	/**
+	 * Разрешение связи с автором реализации
+	 *
+	 * @description ResolveField для получения автора реализации. Parent всегда имеет тип основной модели Output (RealizationOutput).
+	 * Запрашивает даталоадер, который ищет entity, и обязательно мапит в связанный Output (UserOutput).
+	 *
+	 * @param realization - Parent объект типа RealizationOutput (основная модель)
+	 * @returns Promise<UserOutput | null> - Связанный Output тип пользователя или null
+	 */
+	@ResolveField(() => UserOutput, { nullable: true })
+	async author(@Parent() realization: RealizationOutput): Promise<UserOutput | null> {
+		if (!realization.authorId) {
+			return null;
+		}
+
+		const userLoader = this.fkDataLoader.create(UserEntity);
+		const user = await userLoader.load(realization.authorId);
+
+		return user ? this.userOutputMapper.entityToOutput(user) : null;
 	}
 }

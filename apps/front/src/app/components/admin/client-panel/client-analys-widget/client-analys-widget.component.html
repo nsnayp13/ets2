@@ -40,12 +40,45 @@
 									>
 										{{ getStatusLabel(analysis.status) }}
 									</span>
-									<span
+									<div
 										*ngIf="isCompleted(analysis) && analysis.scope"
-										class="text-sm font-bold"
+										class="relative inline-flex items-center justify-center"
 									>
-										Оценка: {{ analysis.scope }}/12
-									</span>
+										<!-- Круговой индикатор прогресса (маленький для заголовка) -->
+										<svg class="transform -rotate-90 w-12 h-12">
+											<!-- Фоновый круг -->
+											<circle
+												cx="24"
+												cy="24"
+												r="18"
+												fill="none"
+												stroke="#e5e7eb"
+												stroke-width="4"
+											></circle>
+											<!-- Прогресс круг -->
+											<circle
+												cx="24"
+												cy="24"
+												r="18"
+												fill="none"
+												[attr.stroke]="getScoreColor(analysis.scope!)"
+												stroke-width="4"
+												stroke-linecap="round"
+												[attr.stroke-dasharray]="2 * Math.PI * 18"
+												[attr.stroke-dashoffset]="2 * Math.PI * 18 * (1 - (analysis.scope! / 12))"
+												class="transition-all duration-500"
+											></circle>
+										</svg>
+										<!-- Текст в центре -->
+										<div class="absolute inset-0 flex items-center justify-center">
+											<div class="text-center">
+												<div class="text-sm font-bold" [style.color]="getScoreColor(analysis.scope!)">
+													{{ analysis.scope }}
+												</div>
+												<div class="text-[8px] text-gray-500 leading-none">/12</div>
+											</div>
+										</div>
+									</div>
 								</div>
 								<div
 									*ngIf="isCompleted(analysis) && analysis.result && analysis.result.analysis"
@@ -56,13 +89,111 @@
 							</div>
 						</p-accordion-header>
 						<p-accordion-content>
-							<div class="p-3 bg-white rounded-lg">
+							<div class="p-3 bg-white rounded-lg flex flex-col gap-4">
+								<!-- Итоговая оценка -->
+								<div
+									*ngIf="isCompleted(analysis) && analysis.scope"
+									class="flex items-center justify-center gap-4 p-4 bg-blue-50 rounded-lg border border-blue-200"
+								>
+									<span class="text-lg font-bold text-blue-700">Итоговая оценка:</span>
+									<div class="relative inline-flex items-center justify-center">
+										<!-- Круговой индикатор прогресса -->
+										<svg class="transform -rotate-90 w-24 h-24">
+											<!-- Фоновый круг -->
+											<circle
+												cx="48"
+												cy="48"
+												r="40"
+												fill="none"
+												stroke="#e5e7eb"
+												stroke-width="8"
+											></circle>
+											<!-- Прогресс круг -->
+											<circle
+												cx="48"
+												cy="48"
+												r="40"
+												fill="none"
+												[attr.stroke]="getScoreColor(analysis.scope!)"
+												stroke-width="8"
+												stroke-linecap="round"
+												[attr.stroke-dasharray]="2 * Math.PI * 40"
+												[attr.stroke-dashoffset]="2 * Math.PI * 40 * (1 - (analysis.scope! / 12))"
+												class="transition-all duration-500"
+											></circle>
+										</svg>
+										<!-- Текст в центре -->
+										<div class="absolute inset-0 flex items-center justify-center">
+											<div class="text-center">
+												<div class="text-2xl font-bold" [style.color]="getScoreColor(analysis.scope!)">
+													{{ analysis.scope }}
+												</div>
+												<div class="text-xs text-gray-500">/12</div>
+											</div>
+										</div>
+									</div>
+								</div>
+
+								<!-- Детальный анализ -->
 								<div
 									*ngIf="isCompleted(analysis) && analysis.result && analysis.result.analysis"
-									class="text-sm text-gray-700 whitespace-pre-wrap"
+									class="flex flex-col gap-2"
 								>
-									{{ analysis.result.analysis }}
+									<h4 class="text-sm font-semibold text-gray-800">Детальный анализ:</h4>
+									<div class="text-sm text-gray-700 whitespace-pre-wrap bg-gray-50 p-3 rounded">
+										{{ analysis.result.analysis }}
+									</div>
 								</div>
+
+								<!-- Что сделано хорошо -->
+								<div
+									*ngIf="isCompleted(analysis) && analysis.result && analysis.result.goodPoints && analysis.result.goodPoints.length > 0"
+									class="flex flex-col gap-2"
+								>
+									<h4 class="text-sm font-semibold text-green-800">Что сделано хорошо:</h4>
+									<ul class="list-disc list-inside text-sm text-gray-700 space-y-1 bg-green-50 p-3 rounded">
+										<li *ngFor="let point of analysis.result.goodPoints">{{ point }}</li>
+									</ul>
+								</div>
+
+								<!-- Что сделано плохо -->
+								<div
+									*ngIf="isCompleted(analysis) && analysis.result && analysis.result.badPoints && analysis.result.badPoints.length > 0"
+									class="flex flex-col gap-2"
+								>
+									<h4 class="text-sm font-semibold text-red-800">Что сделано плохо:</h4>
+									<ul class="list-disc list-inside text-sm text-gray-700 space-y-1 bg-red-50 p-3 rounded">
+										<li *ngFor="let point of analysis.result.badPoints">{{ point }}</li>
+									</ul>
+								</div>
+
+								<!-- Задачи для менеджера -->
+								<div
+									*ngIf="isCompleted(analysis) && analysis.result && analysis.result.tasks && analysis.result.tasks.length > 0"
+									class="flex flex-col gap-2"
+								>
+									<h4 class="text-sm font-semibold text-orange-800">Задачи для менеджера:</h4>
+									<ul class="list-disc list-inside text-sm text-gray-700 space-y-1 bg-orange-50 p-3 rounded">
+										<li *ngFor="let task of analysis.result.tasks">{{ task }}</li>
+									</ul>
+								</div>
+
+								<!-- Статистика -->
+								<div
+									*ngIf="isCompleted(analysis) && analysis.result"
+									class="flex gap-4 text-xs text-gray-500 pt-2 border-t border-gray-200"
+								>
+									<span *ngIf="analysis.result.callsCount !== undefined">
+										Звонков: {{ analysis.result.callsCount }}
+									</span>
+									<span *ngIf="analysis.result.realizationsCount !== undefined">
+										Реализаций: {{ analysis.result.realizationsCount }}
+									</span>
+									<span *ngIf="analysis.result.eventsCount !== undefined">
+										Событий: {{ analysis.result.eventsCount }}
+									</span>
+								</div>
+
 								<div
 									*ngIf="!isCompleted(analysis)"
 									class="text-sm text-gray-500 italic"

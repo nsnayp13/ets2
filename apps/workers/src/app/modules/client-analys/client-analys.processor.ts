@@ -177,7 +177,7 @@ export class ClientAnalysProcessor extends WorkerHost {
 					{
 						role: 'system',
 						content:
-							'Ты эксперт по анализу взаимодействия менеджеров с клиентами. Твоя задача - проанализировать историю взаимодействия и дать оценку по 12-балльной шкале.',
+							'Ты эксперт по анализу взаимодействия менеджеров с клиентами. Твоя задача - проанализировать историю взаимодействия и дать оценку по 12-балльной шкале. ВАЖНО: Верни ответ ТОЛЬКО в формате JSON без дополнительных комментариев.',
 					},
 					{
 						role: 'user',
@@ -187,20 +187,43 @@ export class ClientAnalysProcessor extends WorkerHost {
 				{
 					model: 'gpt-5',
 					max_completion_tokens: 5000, // Увеличено для детального анализа
+					response_format: { type: 'json_object' }, // Требуем JSON формат
 					// temperature не указываем для GPT-5 (используется значение по умолчанию 1)
 				},
 			);
 
-			// Парсим результат и извлекаем оценку
-			const scopeMatch = analysisResult.match(/оценка[:\s]+(\d+)/i);
-			const scope = scopeMatch ? parseInt(scopeMatch[1], 10) : null;
+			// Парсим JSON результат
+			let parsedResult: {
+				analysis?: string;
+				scope?: number;
+				goodPoints?: string[];
+				badPoints?: string[];
+				tasks?: string[];
+			} = {};
+			let scope: number | null = null;
+
+			try {
+				parsedResult = JSON.parse(analysisResult);
+				scope = parsedResult.scope ?? null;
+			} catch (parseError) {
+				this.logger.warn(
+					`Failed to parse GPT-5 JSON response, trying to extract scope from text: ${parseError}`,
+				);
+				// Fallback: пытаемся извлечь оценку из текста, если JSON невалидный
+				const scopeMatch = analysisResult.match(/оценка[:\s]+(\d+)/i);
+				scope = scopeMatch ? parseInt(scopeMatch[1], 10) : null;
+				parsedResult.analysis = analysisResult;
+			}
 
 			// Шаг 6: Сохраняем результат
 			await this.clientAnalysService.update({
 				id: clientAnalysId,
 				status: ClientAnalysStatus.COMPLETED,
 				result: {
-					analysis: analysisResult,
+					analysis: parsedResult.analysis || analysisResult,
+					goodPoints: parsedResult.goodPoints || [],
+					badPoints: parsedResult.badPoints || [],
+					tasks: parsedResult.tasks || [],
 					eventsCount: events.length,
 					callsCount: allCalls.length,
 					realizationsCount: realizations.length,
@@ -237,8 +260,15 @@ export class ClientAnalysProcessor extends WorkerHost {
 	 * Формирует промпт для анализа взаимодействия
 	 */
 	private buildAnalysisPrompt(events: Array<{ type: string; date: Date; data: any }>): string {
-		let prompt = `Проанализируй взаимодействие менеджера с клиентом и верни анализ по пунктам и оценку по 12-балльной шкале.\n\n`;
-		prompt += `Что плохо сделал менеджер, что хорошо, какие задачи нужно поставить менеджеру.\n\n`;
+		let prompt = `Проанализируй взаимодействие менеджера с клиентом и верни результат в формате JSON.\n\n`;
+		prompt += `Структура JSON ответа:\n`;
+		prompt += `{\n`;
+		prompt += `  "analysis": "Детальный анализ взаимодействия менеджера с клиентом по пунктам",\n`;
+		prompt += `  "scope": число от 1 до 12, // Итоговая оценка по 12-балльной шкале\n`;
+		prompt += `  "goodPoints": ["что сделал хорошо 1", "что сделал хорошо 2", ...], // Массив положительных моментов\n`;
+		prompt += `  "badPoints": ["что сделал плохо 1", "что сделал плохо 2", ...], // Массив отрицательных моментов\n`;
+		prompt += `  "tasks": ["задача 1 для менеджера", "задача 2 для менеджера", ...] // Массив задач для менеджера\n`;
+		prompt += `}\n\n`;
 		prompt += `Хронология взаимодействия:\n\n`;
 
 		for (const event of events) {
@@ -264,7 +294,7 @@ export class ClientAnalysProcessor extends WorkerHost {
 			}
 		}
 
-		prompt += `\nПроанализируй взаимодействие и дай оценку по 12-балльной шкале.`;
+		prompt += `\nПроанализируй взаимодействие и верни результат в указанном JSON формате. Оценка должна быть от 1 до 12.`;
 
 		return prompt;
 	}

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, signal } fro
 import { CommonModule } from '@angular/common';
 import { Apollo, gql } from 'apollo-angular';
 import { Button } from 'primeng/button';
-import { Card } from 'primeng/card';
 import { AccordionModule } from 'primeng/accordion';
 import { LoggerService } from '../../../../core/services/logger.service';
 
@@ -12,6 +11,9 @@ interface ClientAnalys {
 	status: string;
 	result?: {
 		analysis?: string;
+		goodPoints?: string[];
+		badPoints?: string[];
+		tasks?: string[];
 		eventsCount?: number;
 		callsCount?: number;
 		realizationsCount?: number;
@@ -32,7 +34,7 @@ interface CreateClientAnalysResponse {
 @Component({
 	selector: 'ets-client-analys-widget',
 	standalone: true,
-	imports: [CommonModule, Button, Card, AccordionModule],
+	imports: [CommonModule, Button, AccordionModule],
 	templateUrl: './client-analys-widget.component.html',
 	styleUrls: ['./client-analys-widget.component.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -149,6 +151,23 @@ export class ClientAnalysWidgetComponent {
 		const preview = analysis.substring(0, 100);
 		return preview.length < analysis.length ? preview + '...' : preview;
 	}
+
+	/**
+	 * Получает цвет для оценки в зависимости от значения
+	 * @param score Оценка от 1 до 12
+	 * @returns Цвет в формате hex
+	 */
+	getScoreColor(score: number): string {
+		if (score >= 10) return '#10b981'; // Зеленый для высоких оценок
+		if (score >= 7) return '#3b82f6'; // Синий для средних оценок
+		if (score >= 4) return '#f59e0b'; // Оранжевый для низких оценок
+		return '#ef4444'; // Красный для очень низких оценок
+	}
+
+	/**
+	 * Доступ к Math для использования в шаблоне
+	 */
+	Math = Math;
 }
 
 const GET_CLIENT_ANALYSES = gql`

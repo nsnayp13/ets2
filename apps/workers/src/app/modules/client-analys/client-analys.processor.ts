@@ -51,6 +51,27 @@ export class ClientAnalysProcessor extends WorkerHost {
 
 			const clientId = clientAnalys.client.id;
 
+			// Получаем полную информацию о клиенте с account, potential и контрагентами
+			await this.em.populate(clientAnalys, [
+				'client',
+				'client.clientAccounts',
+				'client.clientAccounts.account',
+				'client.clientContractors',
+				'client.clientContractors.contractor',
+			]);
+			const client = clientAnalys.client;
+			// Берем первый активный account или первый доступный
+			const account = client.clientAccounts?.getItems()?.[0]?.account;
+			const accountActive = account?.active ?? null;
+			const clientPotential = client.potential ?? null;
+			// Контрагенты клиента (наличие карточки клиента)
+			const contractors = client.clientContractors?.getItems() || [];
+			const hasContractors = contractors.length > 0;
+			const contractorsInfo = contractors.map(cc => ({
+				title: cc.contractor?.title || 'Без названия',
+				inn: cc.contractor?.inn || null,
+			}));
+
 			// Шаг 1: Получаем все звонки без транскрибации
 			const callsWithoutTranscription = await this.callRepo.find({
 				client: { id: clientId },
@@ -170,7 +191,14 @@ export class ClientAnalysProcessor extends WorkerHost {
 
 			// Шаг 4: Формируем промпт для GPT-5
 			const currentDate = new Date();
-			const prompt = this.buildAnalysisPrompt(events, currentDate);
+			const prompt = this.buildAnalysisPrompt(
+				events,
+				currentDate,
+				accountActive,
+				clientPotential,
+				hasContractors,
+				contractorsInfo,
+			);
 
 			// Шаг 5: Отправляем запрос к GPT-5
 			const analysisResult = await this.chatGptService.sendMessageGpt5(
@@ -260,6 +288,10 @@ export class ClientAnalysProcessor extends WorkerHost {
 	private buildAnalysisPrompt(
 		events: Array<{ type: string; date: Date; data: any }>,
 		currentDate: Date,
+		accountActive: boolean | null,
+		clientPotential: number | null,
+		hasContractors: boolean,
+		contractorsInfo: Array<{ title: string; inn: string | null }>,
 	): string {
 		// Читаем регламент из файла
 		const regulations = this.getRegulations();
@@ -267,6 +299,18 @@ export class ClientAnalysProcessor extends WorkerHost {
 		let prompt = `Проанализируй взаимодействие менеджера с клиентом на основе регламента работы менеджера по продажам и верни результат в формате JSON.\n\n`;
 
 		prompt += `ТЕКУЩАЯ ДАТА: ${currentDate.toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' })}\n\n`;
+
+		prompt += `ИНФОРМАЦИЯ О КЛИЕНТЕ:\n`;
+		prompt += `- Активная регистрация (account.active): ${accountActive === null ? 'неизвестно' : accountActive ? 'да' : 'нет'}\n`;
+		prompt += `- Потенциал клиента (проставлен менеджером по итогам квалификации): ${clientPotential === null ? 'не проставлен' : `${clientPotential} руб/мес`}\n`;
+		prompt += `- Наличие карточки клиента (связанные контрагенты): ${hasContractors ? 'есть' : 'нет'}\n`;
+		if (hasContractors && contractorsInfo.length > 0) {
+			prompt += `  Контрагенты:\n`;
+			contractorsInfo.forEach((contractor, index) => {
+				prompt += `    ${index + 1}. ${contractor.title}${contractor.inn ? ` (ИНН: ${contractor.inn})` : ''}\n`;
+			});
+		}
+		prompt += `\n`;
 
 		prompt += `РЕГЛАМЕНТ ВЗАИМОДЕЙСТВИЯ МЕНЕДЖЕРА ПО ПРОДАЖАМ:\n\n${regulations}\n\n`;
 
@@ -280,17 +324,23 @@ export class ClientAnalysProcessor extends WorkerHost {
 		prompt += `  ],\n`;
 		prompt += `  "scope": число от 1 до 12 // Итоговая оценка по 12-балльной шкале\n`;
 		prompt += `}\n\n`;
-		prompt += `ВАЖНО для nextSteps:\n`;
+		prompt += `ВАЖНО для nextSteps (задачи "Что сделать"):\n`;
+		prompt += `- Задачи должны описывать ЛОГИКУ КОММУНИКАЦИИ - что нужно сделать менеджеру и ДЛЯ ЧЕГО\n`;
+		prompt += `- НЕ указывай технические детали (как именно отправить, через какую систему и т.д.)\n`;
+		prompt += `- Указывай СУТЬ КОММУНИКАЦИИ - что сказать клиенту, какую информацию получить, какую цель преследовать\n`;
 		prompt += `- Задачи должны быть направлены на переход к следующему этапу из регламента\n`;
-		prompt += `- Задачи должны быть конкретными и выполнимыми\n`;
+		prompt += `- Задачи должны быть АКТУАЛЬНЫМИ - основанными на:\n`;
+		prompt += `  * Что менеджер не сделал (пропущенные шаги, невыполненные действия из регламента)\n`;
+		prompt += `  * Что предполагают последние события (на основе хронологии взаимодействия)\n`;
+		prompt += `  * Что нужно сделать для перехода на следующий этап взаимодействия\n`;
 		prompt += `- Даты должны быть реалистичными и учитывать текущую ситуацию клиента\n`;
-		prompt += `- Примеры задач:\n`;
-		prompt += `  * "Связаться с клиентом для оценки потенциала и занесения в CRM" (для перехода Этап 1→2)\n`;
-		prompt += `  * "Отправить договор клиенту и договориться о подписании до [дата]" (для перехода Этап 2→3)\n`;
-		prompt += `  * "Согласовать детали первого заказа и оформить заказ" (для перехода Этап 3→4)\n`;
-		prompt += `  * "Получить обратную связь по первому заказу" (для перехода Этап 4→5)\n`;
-		prompt += `  * "Инициировать диалог с клиентом на основе данных о его потребностях" (для перехода Этап 5→6)\n`;
-		prompt += `  * "Предложить клиенту второй заказ на основе истории взаимодействия" (для перехода Этап 6→7)\n\n`;
+		prompt += `- Примеры задач (логика коммуникации, а не технические детали):\n`;
+		prompt += `  * "Выяснить у клиента объем закупок и тип бизнеса, чтобы оценить потенциал и перейти к этапу квалификации" (для перехода Этап 1→2)\n`;
+		prompt += `  * "Обсудить с клиентом условия договора и заинтересовать подписанием, чтобы зафиксировать намерение работать" (для перехода Этап 2→3)\n`;
+		prompt += `  * "Выяснить потребность клиента в запчастях и предложить комплексное решение, чтобы довести до первого заказа" (для перехода Этап 3→4)\n`;
+		prompt += `  * "Узнать у клиента впечатления от первого заказа и качество товара, чтобы получить обратную связь и укрепить доверие" (для перехода Этап 4→5)\n`;
+		prompt += `  * "Напомнить клиенту о себе и предложить помощь в подборе запчастей, чтобы инициировать диалог на основе его потребностей" (для перехода Этап 5→6)\n`;
+		prompt += `  * "Предложить клиенту второй заказ на основе истории взаимодействия, подчеркнув преимущества работы с нами, чтобы закрепить сотрудничество" (для перехода Этап 6→7)\n\n`;
 
 		prompt += `ВАЖНО:\n`;
 		prompt += `- Оценивай работу менеджера строго на основе регламента\n`;
@@ -301,7 +351,10 @@ export class ClientAnalysProcessor extends WorkerHost {
 		prompt += `ОПРЕДЕЛЕНИЕ ЭТАПА КЛИЕНТА И СЛЕДУЮЩИХ ШАГОВ:\n`;
 		prompt += `1. Проанализируй историю взаимодействия и определи текущий этап клиента (Этап 1-7 из регламента)\n`;
 		prompt += `2. Определи, какой следующий этап должен быть достигнут\n`;
-		prompt += `3. Предложи 2 самых важных следующих шага, которые направлены на переход к следующему этапу\n`;
+		prompt += `3. Предложи 2 самых важных следующих шага, которые направлены на переход к следующему этапу:\n`;
+		prompt += `   - Шаги должны описывать ЛОГИКУ КОММУНИКАЦИИ (что сказать клиенту, какую информацию получить, какую цель преследовать)\n`;
+		prompt += `   - Шаги должны быть АКТУАЛЬНЫМИ - основанными на том, что менеджер не сделал и что предполагают последние события\n`;
+		prompt += `   - НЕ указывай технические детали (как отправить, через какую систему), только суть коммуникации\n`;
 		prompt += `4. Установи адекватные сроки для каждого шага:\n`;
 		prompt += `   - Учитывай текущую дату и актуальную ситуацию\n`;
 		prompt += `   - Учитывай типичные сроки для каждого этапа:\n`;

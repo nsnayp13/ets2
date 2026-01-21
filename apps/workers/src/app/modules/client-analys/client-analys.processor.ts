@@ -51,19 +51,25 @@ export class ClientAnalysProcessor extends WorkerHost {
 
 			const clientId = clientAnalys.client.id;
 
-			// Получаем полную информацию о клиенте с account, potential и контрагентами
+			// Получаем полную информацию о клиенте с account, potential, контрагентами и менеджером
 			await this.em.populate(clientAnalys, [
 				'client',
 				'client.clientAccounts',
 				'client.clientAccounts.account',
 				'client.clientContractors',
 				'client.clientContractors.contractor',
+				'client.responsible',
 			]);
 			const client = clientAnalys.client;
 			// Берем первый активный account или первый доступный
 			const account = client.clientAccounts?.getItems()?.[0]?.account;
 			const accountActive = account?.active ?? null;
 			const clientPotential = client.potential ?? null;
+			// Менеджер клиента
+			const responsible = client.responsible;
+			const managerName = responsible
+				? `${responsible.name || ''} ${responsible.lastName || ''}`.trim() || 'Не указано'
+				: 'Не назначен';
 			// Контрагенты клиента (наличие карточки клиента)
 			const contractors = client.clientContractors?.getItems() || [];
 			const hasContractors = contractors.length > 0;
@@ -198,6 +204,7 @@ export class ClientAnalysProcessor extends WorkerHost {
 				clientPotential,
 				hasContractors,
 				contractorsInfo,
+				managerName,
 			);
 
 			// Шаг 5: Отправляем запрос к GPT-5
@@ -220,6 +227,11 @@ export class ClientAnalysProcessor extends WorkerHost {
 					// temperature не указываем для GPT-5 (используется значение по умолчанию 1)
 				},
 			);
+
+			// Проверяем, что ответ не пустой
+			if (!analysisResult || analysisResult.trim().length === 0) {
+				throw new Error('GPT-5 вернул пустой ответ');
+			}
 
 			// Парсим JSON результат
 			let parsedResult: {
@@ -292,6 +304,7 @@ export class ClientAnalysProcessor extends WorkerHost {
 		clientPotential: number | null,
 		hasContractors: boolean,
 		contractorsInfo: Array<{ title: string; inn: string | null }>,
+		managerName: string,
 	): string {
 		// Читаем регламент из файла
 		const regulations = this.getRegulations();
@@ -301,6 +314,7 @@ export class ClientAnalysProcessor extends WorkerHost {
 		prompt += `ТЕКУЩАЯ ДАТА: ${currentDate.toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' })}\n\n`;
 
 		prompt += `ИНФОРМАЦИЯ О КЛИЕНТЕ:\n`;
+		prompt += `- Текущий менеджер клиента: ${managerName}\n`;
 		prompt += `- Активная регистрация (account.active): ${accountActive === null ? 'неизвестно' : accountActive ? 'да' : 'нет'}\n`;
 		prompt += `- Потенциал клиента (проставлен менеджером по итогам квалификации): ${clientPotential === null ? 'не проставлен' : `${clientPotential} руб/мес`}\n`;
 		prompt += `- Наличие карточки клиента (связанные контрагенты): ${hasContractors ? 'есть' : 'нет'}\n`;

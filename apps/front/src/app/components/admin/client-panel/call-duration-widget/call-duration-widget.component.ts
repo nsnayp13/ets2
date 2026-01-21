@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Apollo, gql } from 'apollo-angular';
-import { Card } from 'primeng/card';
 import { LoggerService } from '../../../../core/services/logger.service';
 
 interface CallsResponse {
@@ -15,7 +14,7 @@ interface CallsResponse {
 @Component({
 	selector: 'ets-call-duration-widget',
 	standalone: true,
-	imports: [CommonModule, Card],
+	imports: [CommonModule],
 	templateUrl: './call-duration-widget.component.html',
 	styleUrls: ['./call-duration-widget.component.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,

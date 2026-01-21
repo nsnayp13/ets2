@@ -484,7 +484,7 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 			return null;
 		}
 		if (control.hasError('required')) {
-			return { message: 'Поле обязательно для заполнения' };
+			return { message: 'Обязательное поле' };
 		}
 		return { message: 'Неверное значение' };
 	}
@@ -512,7 +512,7 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 			return null;
 		}
 		if (control.hasError('required')) {
-			return { message: 'Поле обязательно для заполнения' };
+			return { message: 'Обязательное поле' };
 		}
 		return { message: 'Неверное значение' };
 	}

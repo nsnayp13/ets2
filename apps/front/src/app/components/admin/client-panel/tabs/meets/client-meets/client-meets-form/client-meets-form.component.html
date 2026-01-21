@@ -3,136 +3,187 @@
 	<span>Загрузка данных...</span>
 </div>
 
-<form [formGroup]="meetsForm" class="meets-form flex flex-col gap-4" [hidden]="isLoading">
-	<div class="grid grid-cols-1 gap-2">
-		<!-- Адрес (select) -->
-		<lib-control-wrap
-			label="Адрес"
-			[errors]="addressErrors()"
-			[editMode]="isFieldInEditMode('addressId')"
-			(editModeChange)="onFieldEditModeChange('addressId', $event)"
-		>
-			<lib-control-view>
-				<div #clickToEdit>
-					<span *ngIf="getAddressDisplayValue(); else addressPlaceholder">
-						{{ getAddressDisplayValue() | truncate: 50 }}
-					</span>
-					<ng-template #addressPlaceholder>
-						<span style="color: #6c757d; font-style: italic">Выберите адрес</span>
-					</ng-template>
-				</div>
-			</lib-control-view>
-			<lib-control>
-				<div class="flex items-center gap-2">
-					<p-select
-						#focusOnOpen
-						[options]="addressOptions"
-						formControlName="addressId"
-						optionLabel="label"
-						optionValue="value"
-						[showClear]="true"
-						placeholder="Выберите адрес"
-						styleClass="w-full"
-						[appendTo]="'body'"
-						[invalid]="isAddressInvalid()"
-					></p-select>
-					<button
-						*ngIf="isFieldInEditMode('addressId')"
-						pButton
-						type="button"
-						icon="pi pi-times"
-						class="p-button-text p-button-sm"
-						(click)="onFieldCancel('addressId')"
-						title="Отмена"
-					></button>
-				</div>
-			</lib-control>
-		</lib-control-wrap>
+<form [formGroup]="meetsForm" class="meets-form flex flex-col gap-4 w-full" [hidden]="isLoading">
+	<div class="grid grid-cols-1 gap-4 w-full">
+		<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+			<!-- Адрес (select) -->
+			<lib-control-wrap
+				label="Адрес"
+				[errors]="addressErrors()"
+				[editMode]="isFieldInEditMode('addressId')"
+				(editModeChange)="onFieldEditModeChange('addressId', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>
+						<span *ngIf="getAddressDisplayValue(); else addressPlaceholder">
+							{{ getAddressDisplayValue() | truncate: 50 }}
+						</span>
+						<ng-template #addressPlaceholder>
+							<span style="color: #6c757d; font-style: italic">Выберите адрес</span>
+						</ng-template>
+					</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<p-select
+							#focusOnOpen
+							[options]="addressOptions"
+							formControlName="addressId"
+							optionLabel="label"
+							optionValue="value"
+							[showClear]="true"
+							placeholder="Выберите адрес"
+							styleClass="w-full"
+							[appendTo]="'body'"
+							[invalid]="isAddressInvalid()"
+						></p-select>
+						<button
+							*ngIf="isFieldInEditMode('addressId')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('addressId')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
 
-		<!-- Дата встречи (date picker) -->
-		<lib-control-wrap
-			label="Дата встречи"
-			[errors]="dateErrors()"
-			[editMode]="isFieldInEditMode('meetDate')"
-			(editModeChange)="onFieldEditModeChange('meetDate', $event)"
-		>
-			<lib-control-view>
-				<div #clickToEdit>
-					<span *ngIf="getDateDisplayValue(); else datePlaceholder">
-						{{ getDateDisplayValue() }}
-					</span>
-					<ng-template #datePlaceholder>
-						<span style="color: #6c757d; font-style: italic">Выберите дату</span>
-					</ng-template>
-				</div>
-			</lib-control-view>
-			<lib-control>
-				<div class="flex items-center gap-2">
-					<p-datepicker
-						#focusOnOpen
-						formControlName="meetDate"
-						dateFormat="dd.mm.yy"
-						showIcon="true"
-						styleClass="w-full"
-						[invalid]="isDateInvalid()"
-					></p-datepicker>
-					<button
-						*ngIf="isFieldInEditMode('meetDate')"
-						pButton
-						type="button"
-						icon="pi pi-times"
-						class="p-button-text p-button-sm"
-						(click)="onFieldCancel('meetDate')"
-						title="Отмена"
-					></button>
-				</div>
-			</lib-control>
-		</lib-control-wrap>
+			<!-- Дата встречи (date picker) -->
+			<lib-control-wrap
+				label="Дата встречи"
+				[errors]="dateErrors()"
+				[editMode]="isFieldInEditMode('meetDate')"
+				(editModeChange)="onFieldEditModeChange('meetDate', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>
+						<span *ngIf="getDateDisplayValue(); else datePlaceholder">
+							{{ getDateDisplayValue() }}
+						</span>
+						<ng-template #datePlaceholder>
+							<span style="color: #6c757d; font-style: italic">Выберите дату</span>
+						</ng-template>
+					</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<p-datepicker
+							#focusOnOpen
+							formControlName="meetDate"
+							dateFormat="dd.mm.yy"
+							showIcon="true"
+							styleClass="w-full"
+							[invalid]="isDateInvalid()"
+						></p-datepicker>
+						<button
+							*ngIf="isFieldInEditMode('meetDate')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('meetDate')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+		</div>
 
-		<!-- Агрегатчиков (select) -->
-		<lib-control-wrap
-			label="Агрегатчиков"
-			[errors]="aggregatorErrors()"
-			[editMode]="isFieldInEditMode('aggregatorId')"
-			(editModeChange)="onFieldEditModeChange('aggregatorId', $event)"
-		>
-			<lib-control-view>
-				<div #clickToEdit>
-					<span *ngIf="getAggregatorDisplayValue(); else aggregatorPlaceholder">
-						{{ getAggregatorDisplayValue() | truncate: 50 }}
-					</span>
-					<ng-template #aggregatorPlaceholder>
-						<span style="color: #6c757d; font-style: italic">Выберите агрегатчика</span>
-					</ng-template>
-				</div>
-			</lib-control-view>
-			<lib-control>
-				<div class="flex items-center gap-2">
-					<p-select
-						#focusOnOpen
-						[options]="aggregatorOptions"
-						formControlName="aggregatorId"
-						optionLabel="label"
-						optionValue="value"
-						[showClear]="true"
-						placeholder="Выберите агрегатчика"
-						styleClass="w-full"
-						[appendTo]="'body'"
-						[invalid]="isAggregatorInvalid()"
-					></p-select>
-					<button
-						*ngIf="isFieldInEditMode('aggregatorId')"
-						pButton
-						type="button"
-						icon="pi pi-times"
-						class="p-button-text p-button-sm"
-						(click)="onFieldCancel('aggregatorId')"
-						title="Отмена"
-					></button>
-				</div>
-			</lib-control>
-		</lib-control-wrap>
+		<div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+			<!-- Агрегатчиков (select) -->
+			<lib-control-wrap
+				label="Агрегатчиков"
+				[errors]="aggregatorErrors()"
+				[editMode]="isFieldInEditMode('aggregatorId')"
+				(editModeChange)="onFieldEditModeChange('aggregatorId', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>
+						<span *ngIf="getAggregatorDisplayValue(); else aggregatorPlaceholder">
+							{{ getAggregatorDisplayValue() | truncate: 50 }}
+						</span>
+						<ng-template #aggregatorPlaceholder>
+							<span style="color: #6c757d; font-style: italic">
+								Выберите агрегатчика
+							</span>
+						</ng-template>
+					</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<p-select
+							#focusOnOpen
+							[options]="aggregatorOptions"
+							formControlName="aggregatorId"
+							optionLabel="label"
+							optionValue="value"
+							[showClear]="true"
+							placeholder="Выберите агрегатчика"
+							styleClass="w-full"
+							[appendTo]="'body'"
+							[invalid]="isAggregatorInvalid()"
+						></p-select>
+						<button
+							*ngIf="isFieldInEditMode('aggregatorId')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('aggregatorId')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
 
+			<!-- Количество (для типа агрегатчика 'Свой') -->
+			<lib-control-wrap
+				*ngIf="meetsForm?.get('aggregatorId')?.value === 1"
+				label="Количество"
+				[errors]="aggregateErrors()"
+				[editMode]="isFieldInEditMode('aggregate')"
+				(editModeChange)="onFieldEditModeChange('aggregate', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>
+						<span *ngIf="getAggregateDisplayValue(); else aggregatePlaceholder">
+							{{ getAggregateDisplayValue() }}
+						</span>
+						<ng-template #aggregatePlaceholder>
+							<span style="color: #6c757d; font-style: italic">
+								Укажите количество
+							</span>
+						</ng-template>
+					</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<p-inputNumber
+							#focusOnOpen
+							formControlName="aggregate"
+							inputStyleClass="w-full"
+							[invalid]="isAggregateInvalid()"
+							[min]="0"
+						></p-inputNumber>
+						<button
+							*ngIf="isFieldInEditMode('aggregate')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('aggregate')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+		</div>
+	</div>
+
+	<!-- Текстовые поля -->
+	<div class="grid grid-cols-1 gap-4">
 		<!-- Потенциал (numeric only) -->
 		<lib-control-wrap
 			label="Потенциал"
@@ -171,10 +222,7 @@
 				</div>
 			</lib-control>
 		</lib-control-wrap>
-	</div>
 
-	<!-- Текстовые поля -->
-	<div class="grid grid-cols-1 gap-2">
 		<lib-control-wrap
 			label="Специализация"
 			[errors]="specializationErrors()"
@@ -404,14 +452,37 @@
 						(click)="onFieldEditModeChange('fileIds', true)"
 					></button>
 				</div>
-				<!-- PhotoUploadComponent отображает только миниатюры в режиме просмотра -->
-				<div class="photo-view-mode">
-					<ets-photo-upload
-						formControlName="fileIds"
-						[multiple]="true"
-						class="w-full"
-						[disabled]="true"
-					></ets-photo-upload>
+				<!-- Галерея миниатюр с fancybox в режиме просмотра -->
+				<div class="photo-view-mode" *ngIf="viewModeFiles.length > 0">
+					<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+						<div
+							class="relative group"
+							*ngFor="let file of viewModeFiles; trackBy: trackByFileId"
+						>
+							<!-- Квадратный thumb -->
+							<div
+								class="aspect-square rounded-lg overflow-hidden bg-gray-100 border border-gray-200 cursor-pointer hover:opacity-90 transition-opacity"
+							>
+								<a [href]="getImageUrl(file)" data-fancybox="meets-gallery">
+									<img
+										[src]="getImageUrl(file)"
+										[alt]="file.filename"
+										class="w-full h-full object-cover"
+									/>
+								</a>
+							</div>
+							<!-- Иконка увеличения -->
+							<div
+								class="absolute top-2 right-2 p-1.5 bg-white bg-opacity-80 rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+								title="Увеличить"
+							>
+								<i class="pi pi-search-plus text-sm text-gray-700"></i>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div *ngIf="viewModeFiles.length === 0" class="text-gray-400 italic">
+					Нет загруженных изображений
 				</div>
 			</div>
 		</lib-control-view>
@@ -435,33 +506,32 @@
 		</lib-control>
 	</lib-control-wrap>
 
-	<!-- Кнопки сохранить / отменить -->
-	<div class="flex justify-end pt-2 gap-2" *ngIf="hasFieldsInEditMode() || isEditMode">
-		<button
-			*ngIf="hasFieldsInEditMode()"
-			pButton
-			type="button"
-			label="Отмена"
-			icon="pi pi-times"
-			class="p-button-text p-button-sm"
-			(click)="onCancelAllFields()"
-		></button>
-		<button
-			*ngIf="isEditMode"
-			pButton
-			type="button"
-			label="Отменить"
-			class="p-button-text p-button-sm"
-			(click)="onCancel()"
-		></button>
+	<!-- Кнопка добавить встречу (показывается только если нет встречи) -->
+	<div
+		class="flex justify-end pt-2 gap-2"
+		*ngIf="!meetingId && !isEditMode && !hasFieldsInEditMode()"
+	>
 		<button
 			pButton
 			type="button"
-			label="Сохранить"
-			icon="pi pi-check"
+			label="Добавить встречу"
+			icon="pi pi-plus"
 			class="p-button-sm"
-			[disabled]="meetsForm?.invalid || isLoading"
-			(click)="onSave()"
+			(click)="onCreate()"
 		></button>
 	</div>
+
+	<ets-meets-form-actions
+		[showActions]="hasFieldsInEditMode() || isEditMode"
+		[hasFieldsInEditMode]="hasFieldsInEditMode()"
+		[isEditMode]="isEditMode"
+		[disableSave]="
+			createMode
+				? !!meetsForm?.invalid || isLoading
+				: isLoading || (!meetingId && !!meetsForm?.invalid)
+		"
+		(cancelAll)="onCancelAllFields()"
+		(cancelEdit)="onCancel()"
+		(save)="onSave()"
+	></ets-meets-form-actions>
 </form>

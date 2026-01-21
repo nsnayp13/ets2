@@ -41,7 +41,7 @@ import { ContactFormComponent } from './contact-form/contact-form.component';
 import { ContractorFormComponent } from './contractor-form/contractor-form.component';
 import { AddressFormComponent } from './address-form/address-form.component';
 import { ScrollPanel } from 'primeng/scrollpanel';
-import { MeetsFormComponent } from './tabs/meets/meets-form.component';
+import { ClientMeetsComponent } from './tabs/meets/client-meets/client-meets.component';
 import { Apollo, gql } from 'apollo-angular';
 import { GET_CLIENT, GetClientResponse } from './client-form/client-form.graphql';
 import { map } from 'rxjs';
@@ -91,7 +91,7 @@ export interface TreeNodeData {
 		AddressFormComponent,
 		ScrollPanel,
 		LevelPricesComponent,
-		MeetsFormComponent,
+		ClientMeetsComponent,
 		SalesSummaryWidgetComponent,
 		CallDurationWidgetComponent,
 		CallLastDateWidgetComponent,

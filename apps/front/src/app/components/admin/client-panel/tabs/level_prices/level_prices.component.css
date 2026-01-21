@@ -61,6 +61,11 @@
 	justify-content: center;
 }
 
+.items-list ::ng-deep .item-actions-wrap {
+	flex: 0 0 auto;
+	min-width: auto;
+}
+
 .loading-overlay {
 	position: absolute;
 	top: 0;

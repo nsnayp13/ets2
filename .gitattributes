@@ -1,1 +1,5 @@
-text=auto
+* text=auto eol=lf
+
+# Можно добавить бинарные/особые файлы при необходимости, например:
+# *.png binary
+# *.jpg binary

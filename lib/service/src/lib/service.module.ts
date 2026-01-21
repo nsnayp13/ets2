@@ -85,6 +85,7 @@ import { OfferRequestAIService } from './offer-request/offer-request-ai.service'
 import { FileStorageService } from './file-storage/file-storage.service';
 import { AwsTextractService } from './aws-textract/aws-textract.service';
 import { CompanyService } from './company/company.service';
+import { ClientPotentialQueryService } from './client-potential-query/client-potential-query.service';
 import { ClientAnalysService } from './client-analys/client-analys.service';
 
 @Module({
@@ -150,6 +151,7 @@ import { ClientAnalysService } from './client-analys/client-analys.service';
 		AwsTextractService,
 		MeetingService,
 		CompanyService,
+		ClientPotentialQueryService,
 		ClientAnalysService,
 		// OData Services
 		OdataBuilderServiceKA,
@@ -229,6 +231,7 @@ import { ClientAnalysService } from './client-analys/client-analys.service';
 		AwsTextractService,
 		MeetingService,
 		CompanyService,
+		ClientPotentialQueryService,
 		ClientAnalysService,
 		// OData Services
 		OdataBuilderServiceKA,

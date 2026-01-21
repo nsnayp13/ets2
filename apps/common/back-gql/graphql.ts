@@ -19,6 +19,8 @@ export type Scalars = {
   DateTime: { input: any; output: any; }
   /** The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
   JSON: { input: any; output: any; }
+  /** The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
+  JSONObject: { input: any; output: any; }
   /** The `Upload` scalar type represents a file upload. */
   Upload: { input: any; output: any; }
 };
@@ -532,6 +534,30 @@ export type ClientAccountModel = {
   __typename?: 'ClientAccountModel';
   client?: Maybe<ClientModel>;
   id: Scalars['String']['output'];
+};
+
+export type ClientAnalysCreateInput = {
+  clientId: Scalars['Int']['input'];
+};
+
+export type ClientAnalysFilterInput = {
+  /** Filter by Client IDs */
+  clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by ClientAnalys IDs */
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by status */
+  status?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type ClientAnalysOutput = {
+  __typename?: 'ClientAnalysOutput';
+  clientId: Scalars['Int']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['Int']['output'];
+  result?: Maybe<Scalars['JSONObject']['output']>;
+  scope?: Maybe<Scalars['Int']['output']>;
+  status: Scalars['String']['output'];
+  updatedAt?: Maybe<Scalars['DateTime']['output']>;
 };
 
 export type ClientFilterInput = {
@@ -1295,6 +1321,7 @@ export type Mutation = {
   callUpdate: CallOutput;
   createAddress: AddressOutput;
   createBasket: BasketModel;
+  createClientAnalys: ClientAnalysOutput;
   createContractor: ContractorOutput;
   createLoyalty: LoyaltyOutput;
   createMeeting: MeetingOutput;
@@ -1392,6 +1419,11 @@ export type MutationCreateAddressArgs = {
 export type MutationCreateBasketArgs = {
   title: Scalars['String']['input'];
   visible: Scalars['Boolean']['input'];
+};
+
+
+export type MutationCreateClientAnalysArgs = {
+  input: ClientAnalysCreateInput;
 };
 
 
@@ -2225,6 +2257,7 @@ export type Query = {
   catalogLevels: Array<CatalogLevelOutput>;
   catalogProducts: Array<CatalogProductOutput>;
   client?: Maybe<ClientOutput>;
+  clientAnalyses: Array<ClientAnalysOutput>;
   /** Получение списка клиентов с фильтрацией */
   clients: Array<ClientOutput>;
   /** Получение списка компаний с фильтрацией */
@@ -2377,6 +2410,11 @@ export type QueryCatalogProductsArgs = {
 
 export type QueryClientArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type QueryClientAnalysesArgs = {
+  filter?: InputMaybe<ClientAnalysFilterInput>;
 };
 
 

@@ -295,6 +295,12 @@ export * from './task/task.service';
 export * from './task/task.types';
 export * from './task/task.qb';
 
+// ClientPotentialQuery module
+export * from './client-potential-query/client-potential-query.entity';
+export * from './client-potential-query/client-potential-query.repository';
+export * from './client-potential-query/client-potential-query.service';
+export * from './client-potential-query/client-potential-query.types';
+
 // User module
 export * from './user/manager.service';
 export * from './user/user.entity';

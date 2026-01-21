@@ -14,6 +14,7 @@ interface ClientAnalys {
 		goodPoints?: string[];
 		badPoints?: string[];
 		tasks?: string[];
+		nextSteps?: Array<{ task: string; date: string }>;
 		eventsCount?: number;
 		callsCount?: number;
 		realizationsCount?: number;

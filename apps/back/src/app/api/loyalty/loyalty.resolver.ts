@@ -147,13 +147,34 @@ export class LoyaltyResolver {
 
 	@Mutation(() => LoyaltyOutput)
 	async createLoyalty(@Args('input') input: LoyaltyCreateInput): Promise<LoyaltyOutput> {
-		const entity = await this.loyaltyService.create(input);
+		// Преобразуем GraphQL Input в тип для сервиса
+		const createData = {
+			companyId: input.companyId,
+			enabled: input.enabled,
+			brandRates: input.brandRates?.map(br => ({
+				brandId: br.brandId,
+				rate: br.rate,
+			})),
+		};
+
+		const entity = await this.loyaltyService.create(createData);
 		return this.loyaltyOutputMapper.entityToOutput(entity);
 	}
 
 	@Mutation(() => LoyaltyOutput)
 	async updateLoyalty(@Args('input') input: LoyaltyUpdateInput): Promise<LoyaltyOutput> {
-		const entity = await this.loyaltyService.update(input.id, input);
+		// Преобразуем GraphQL Input в тип для сервиса
+		const updateData = {
+			id: input.id,
+			companyId: input.companyId,
+			enabled: input.enabled,
+			brandRates: input.brandRates?.map(br => ({
+				brandId: br.brandId,
+				rate: br.rate,
+			})),
+		};
+
+		const entity = await this.loyaltyService.update(updateData.id, updateData);
 		return this.loyaltyOutputMapper.entityToOutput(entity);
 	}
 

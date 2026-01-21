@@ -484,7 +484,29 @@ export class LoyaltyService {
 			enabled: dto.enabled,
 		});
 
-		await this.em.persistAndFlush(loyalty);
+		await this.em.persist(loyalty);
+
+		// Создаем связанные brandRates, если они переданы
+		if (dto.brandRates && dto.brandRates.length > 0) {
+			for (const brandRateInput of dto.brandRates) {
+				const brand = await this.em.findOne(BrandEntity, brandRateInput.brandId);
+				if (!brand) {
+					throw new NotFoundException(
+						`Brand with ID ${brandRateInput.brandId} not found`,
+					);
+				}
+
+				const brandRate = this.em.create(LoyaltyBrandRateEntity, {
+					loyalty,
+					brand,
+					rate: brandRateInput.rate,
+				});
+				await this.em.persist(brandRate);
+			}
+		}
+
+		// Сохраняем все изменения одним flush
+		await this.em.flush();
 		return loyalty;
 	}
 
@@ -504,6 +526,36 @@ export class LoyaltyService {
 
 		if (dto.enabled !== undefined) {
 			loyalty.enabled = dto.enabled;
+		}
+
+		// Обновление brandRates
+		if (dto.brandRates !== undefined) {
+			// Удаляем старые связи
+			const oldBrandRates = await this.em.find(LoyaltyBrandRateEntity, {
+				loyalty: { id },
+			});
+			if (oldBrandRates.length > 0) {
+				await this.em.removeAndFlush(oldBrandRates);
+			}
+
+			// Создаем новые связи
+			if (dto.brandRates.length > 0) {
+				for (const brandRateInput of dto.brandRates) {
+					const brand = await this.em.findOne(BrandEntity, brandRateInput.brandId);
+					if (!brand) {
+						throw new NotFoundException(
+							`Brand with ID ${brandRateInput.brandId} not found`,
+						);
+					}
+
+					const brandRate = this.em.create(LoyaltyBrandRateEntity, {
+						loyalty,
+						brand,
+						rate: brandRateInput.rate,
+					});
+					await this.em.persist(brandRate);
+				}
+			}
 		}
 
 		await this.em.persistAndFlush(loyalty);

@@ -91,7 +91,24 @@ export class OzonResolver {
 
 	@Mutation(() => OzonOutput)
 	async updateOzon(@Args('input') input: OzonUpdateInput): Promise<OzonOutput> {
-		const entity = await this.bonusPersonService.update(input.id, input);
+		// Преобразуем GraphQL Input в тип для сервиса
+		const updateData = {
+			id: input.id,
+			contactPersonId: input.contactPersonId,
+			phoneId: input.phoneId,
+			approved: input.approved,
+			brandRates: input.brandRates?.map(br => ({
+				brandId: br.brandId,
+				rate: br.rate,
+			})),
+			departmentIds: input.departmentIds,
+		};
+
+		const entity = await this.bonusPersonService.update(updateData.id, updateData);
+
+		// Популируем связи для mapper'а
+		await this.em.populate(entity, ['contactPerson', 'phone']);
+
 		return this.ozonOutputMapper.entityToOutput(entity);
 	}
 

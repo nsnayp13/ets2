@@ -8,9 +8,15 @@ export type LoyaltyFilterType = {
 	enabled?: boolean;
 };
 
+export type LoyaltyBrandRateCreateType = {
+	brandId: number;
+	rate: number;
+};
+
 export type LoyaltyCreateType = {
 	companyId: number;
 	enabled: boolean;
+	brandRates?: LoyaltyBrandRateCreateType[];
 };
 
 export type LoyaltyUpdateType = Partial<LoyaltyCreateType> & { id: LoyaltyID };

@@ -1,6 +1,7 @@
 import { Field, Int, InputType } from '@nestjs/graphql';
 import { LoyaltyUpdateType, LoyaltyID } from '@ets/service';
-import { IsInt, IsOptional, IsBoolean } from 'class-validator';
+import { IsInt, IsOptional, IsBoolean, IsArray } from 'class-validator';
+import { LoyaltyBrandRateCreateNestedInput } from './loyalty-brand-rate-create-nested.input';
 
 @InputType()
 export class LoyaltyUpdateInput implements LoyaltyUpdateType {
@@ -17,4 +18,9 @@ export class LoyaltyUpdateInput implements LoyaltyUpdateType {
 	@IsOptional()
 	@IsBoolean()
 	enabled?: boolean;
+
+	@Field(() => [LoyaltyBrandRateCreateNestedInput], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	brandRates?: LoyaltyBrandRateCreateNestedInput[];
 }

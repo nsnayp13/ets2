@@ -1655,6 +1655,11 @@ input OzonBrandRateCreateInput {
   rate: Float!
 }
 
+input OzonBrandRateCreateNestedInput {
+  brandId: Int!
+  rate: Float!
+}
+
 type OzonBrandRateOutput {
   bonusPersonId: ID!
   brandId: Int!
@@ -1669,12 +1674,18 @@ input OzonBrandRateUpdateInput {
 
 input OzonCreateInput {
   approved: Boolean
+  brandRates: [OzonBrandRateCreateNestedInput!]
   contactPersonId: Int!
+  departments: [OzonDepartmentCreateNestedInput!]
   phoneId: Int!
 }
 
 input OzonDepartmentCreateInput {
   bonusPersonId: ID!
+  departmentId: Int!
+}
+
+input OzonDepartmentCreateNestedInput {
   departmentId: Int!
 }
 

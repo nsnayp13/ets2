@@ -31,8 +31,6 @@ import { FKDataLoader } from '../loaders/universal.loader';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
 import { NotFoundException } from '@nestjs/common';
-import { OzonBrandRateDataLoader } from './loaders/ozon-brand-rate.loader';
-import { OzonDepartmentDataLoader } from './loaders/ozon-department.loader';
 import { ContactPhonesDataLoader } from '../contact/loaders/contact-phones.loader';
 
 @Resolver(() => OzonOutput)
@@ -47,8 +45,6 @@ export class OzonResolver {
 		private readonly contactOutputMapper: ContactOutputMapper,
 		private readonly contactPhoneOutputMapper: ContactPhoneOutputMapper,
 		private readonly fkDataLoader: FKDataLoader,
-		private readonly ozonBrandRateDataLoader: OzonBrandRateDataLoader,
-		private readonly ozonDepartmentDataLoader: OzonDepartmentDataLoader,
 		private readonly contactPhonesDataLoader: ContactPhonesDataLoader,
 		private readonly em: EntityManager,
 	) {}
@@ -76,7 +72,25 @@ export class OzonResolver {
 
 	@Mutation(() => OzonOutput)
 	async createOzon(@Args('input') input: OzonCreateInput): Promise<OzonOutput> {
-		const entity = await this.bonusPersonService.create(input);
+		// Преобразуем GraphQL Input в тип для сервиса
+		const createData = {
+			contactPersonId: input.contactPersonId,
+			phoneId: input.phoneId,
+			approved: input.approved,
+			brandRates: input.brandRates?.map(br => ({
+				brandId: br.brandId,
+				rate: br.rate,
+			})),
+			departments: input.departments?.map(d => ({
+				departmentId: d.departmentId,
+			})),
+		};
+
+		const entity = await this.bonusPersonService.create(createData);
+
+		// Популируем связи для mapper'а
+		await this.em.populate(entity, ['contactPerson', 'phone']);
+
 		return this.ozonOutputMapper.entityToOutput(entity);
 	}
 
@@ -89,28 +103,6 @@ export class OzonResolver {
 	@Mutation(() => Boolean)
 	async deleteOzon(@Args('id', { type: () => ID }) id: string): Promise<boolean> {
 		return this.bonusPersonService.delete(id);
-	}
-
-	@ResolveField(() => [OzonBrandRateOutput], { nullable: true })
-	async brandRates(@Parent() ozon: OzonOutput): Promise<OzonBrandRateOutput[]> {
-		const brandRateEntities = await this.ozonBrandRateDataLoader
-			.brandRatesByBonusPerson()
-			.load(ozon.id);
-		// Передаем bonusPersonId из ключа, чтобы избежать запроса к БД через Reference
-		return brandRateEntities.map(entity =>
-			this.ozonBrandRateOutputMapper.entityToOutput(entity, ozon.id),
-		);
-	}
-
-	@ResolveField(() => [OzonDepartmentOutput], { nullable: true })
-	async departments(@Parent() ozon: OzonOutput): Promise<OzonDepartmentOutput[]> {
-		const departmentEntities = await this.ozonDepartmentDataLoader
-			.departmentsByBonusPerson()
-			.load(ozon.id);
-		// Передаем bonusPersonId из ключа, чтобы избежать запроса к БД через Reference
-		return departmentEntities.map(entity =>
-			this.ozonDepartmentOutputMapper.entityToOutput(entity, ozon.id),
-		);
 	}
 
 	@ResolveField(() => ContactOutput, { nullable: true })

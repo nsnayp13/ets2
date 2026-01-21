@@ -1,6 +1,8 @@
 import { Field, Int, InputType } from '@nestjs/graphql';
 import { BonusPersonCreateType } from '@ets/service';
-import { IsInt, IsOptional, IsBoolean } from 'class-validator';
+import { IsInt, IsOptional, IsBoolean, IsArray } from 'class-validator';
+import { OzonBrandRateCreateNestedInput } from './ozon-brand-rate-create-nested.input';
+import { OzonDepartmentCreateNestedInput } from './ozon-department-create-nested.input';
 
 @InputType()
 export class OzonCreateInput implements BonusPersonCreateType {
@@ -16,4 +18,14 @@ export class OzonCreateInput implements BonusPersonCreateType {
 	@IsOptional()
 	@IsBoolean()
 	approved?: boolean;
+
+	@Field(() => [OzonBrandRateCreateNestedInput], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	brandRates?: OzonBrandRateCreateNestedInput[];
+
+	@Field(() => [OzonDepartmentCreateNestedInput], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	departments?: OzonDepartmentCreateNestedInput[];
 }

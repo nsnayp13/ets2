@@ -676,6 +676,59 @@ export type ClientPatchInput = {
   typeServiceIds?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
 
+export type ClientPotentialQueryCreateInput = {
+  accepted?: InputMaybe<Scalars['Boolean']['input']>;
+  acceptedDate?: InputMaybe<Scalars['DateTime']['input']>;
+  acceptedUserId?: InputMaybe<Scalars['Int']['input']>;
+  companyDepartmentId: Scalars['Int']['input'];
+  value: Scalars['Int']['input'];
+};
+
+export type ClientPotentialQueryFilterInput = {
+  /** Filter by accepted status */
+  accepted?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter by acceptedDate */
+  acceptedDate?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter by acceptedDate period [from, to] */
+  acceptedPeriod?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Filter by Accepted User IDs */
+  acceptedUserIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Company Department IDs */
+  companyDepartmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by dateCreate */
+  dateCreate?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter by ClientPotentialQuery IDs */
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by dateCreate period [from, to] */
+  period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Filter by User IDs */
+  userIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+export type ClientPotentialQueryOutput = {
+  __typename?: 'ClientPotentialQueryOutput';
+  accepted?: Maybe<Scalars['Boolean']['output']>;
+  acceptedDate?: Maybe<Scalars['DateTime']['output']>;
+  acceptedUser?: Maybe<UserOutput>;
+  acceptedUserId?: Maybe<Scalars['Int']['output']>;
+  companyDepartment?: Maybe<ClientOutput>;
+  companyDepartmentId: Scalars['Int']['output'];
+  dateCreate: Scalars['DateTime']['output'];
+  id: Scalars['Int']['output'];
+  user?: Maybe<UserOutput>;
+  userId: Scalars['Int']['output'];
+  value: Scalars['Int']['output'];
+};
+
+export type ClientPotentialQueryUpdateInput = {
+  accepted?: InputMaybe<Scalars['Boolean']['input']>;
+  acceptedDate?: InputMaybe<Scalars['DateTime']['input']>;
+  acceptedUserId?: InputMaybe<Scalars['Int']['input']>;
+  companyDepartmentId?: InputMaybe<Scalars['Int']['input']>;
+  id: Scalars['Int']['input'];
+  value?: InputMaybe<Scalars['Int']['input']>;
+};
+
 export type ClientStatDayOutput = {
   __typename?: 'ClientStatDayOutput';
   accountsReceivable?: Maybe<Scalars['Float']['output']>;
@@ -1322,6 +1375,7 @@ export type Mutation = {
   createAddress: AddressOutput;
   createBasket: BasketModel;
   createClientAnalys: ClientAnalysOutput;
+  createClientPotentialQuery: ClientPotentialQueryOutput;
   createContractor: ContractorOutput;
   createLoyalty: LoyaltyOutput;
   createMeeting: MeetingOutput;
@@ -1334,6 +1388,7 @@ export type Mutation = {
   createPricelistIn1C: PriceListOutput;
   createTask: TaskOutput;
   createUser: UserOutput;
+  deleteClientPotentialQuery: Scalars['Boolean']['output'];
   deleteLoyalty: Scalars['Boolean']['output'];
   deleteMeeting: Scalars['Boolean']['output'];
   deleteOfferRequest: Scalars['Boolean']['output'];
@@ -1352,6 +1407,7 @@ export type Mutation = {
   saveTableState: UserTableFilterOutput;
   sendOfferRequestMessage: Scalars['String']['output'];
   updateAddress: AddressOutput;
+  updateClientPotentialQuery: ClientPotentialQueryOutput;
   updateDiscountBrands: Array<DiscountBrandOutput>;
   updateLoyalty: LoyaltyOutput;
   updateMeeting: MeetingOutput;
@@ -1427,6 +1483,11 @@ export type MutationCreateClientAnalysArgs = {
 };
 
 
+export type MutationCreateClientPotentialQueryArgs = {
+  input: ClientPotentialQueryCreateInput;
+};
+
+
 export type MutationCreateContractorArgs = {
   input: ContractorCreateInput;
 };
@@ -1486,6 +1547,11 @@ export type MutationCreateTaskArgs = {
 
 export type MutationCreateUserArgs = {
   input: UserCreateInput;
+};
+
+
+export type MutationDeleteClientPotentialQueryArgs = {
+  id: Scalars['Float']['input'];
 };
 
 
@@ -1577,6 +1643,11 @@ export type MutationSendOfferRequestMessageArgs = {
 
 export type MutationUpdateAddressArgs = {
   input: AddressUpdateInput;
+};
+
+
+export type MutationUpdateClientPotentialQueryArgs = {
+  input: ClientPotentialQueryUpdateInput;
 };
 
 
@@ -1879,6 +1950,11 @@ export type OzonBrandRateCreateInput = {
   rate: Scalars['Float']['input'];
 };
 
+export type OzonBrandRateCreateNestedInput = {
+  brandId: Scalars['Int']['input'];
+  rate: Scalars['Float']['input'];
+};
+
 export type OzonBrandRateOutput = {
   __typename?: 'OzonBrandRateOutput';
   bonusPersonId: Scalars['ID']['output'];
@@ -1894,12 +1970,18 @@ export type OzonBrandRateUpdateInput = {
 
 export type OzonCreateInput = {
   approved?: InputMaybe<Scalars['Boolean']['input']>;
+  brandRates?: InputMaybe<Array<OzonBrandRateCreateNestedInput>>;
   contactPersonId: Scalars['Int']['input'];
+  departments?: InputMaybe<Array<OzonDepartmentCreateNestedInput>>;
   phoneId: Scalars['Int']['input'];
 };
 
 export type OzonDepartmentCreateInput = {
   bonusPersonId: Scalars['ID']['input'];
+  departmentId: Scalars['Int']['input'];
+};
+
+export type OzonDepartmentCreateNestedInput = {
   departmentId: Scalars['Int']['input'];
 };
 
@@ -2258,6 +2340,8 @@ export type Query = {
   catalogProducts: Array<CatalogProductOutput>;
   client?: Maybe<ClientOutput>;
   clientAnalyses: Array<ClientAnalysOutput>;
+  clientPotentialQueries: Array<ClientPotentialQueryOutput>;
+  clientPotentialQuery?: Maybe<ClientPotentialQueryOutput>;
   /** Получение списка клиентов с фильтрацией */
   clients: Array<ClientOutput>;
   /** Получение списка компаний с фильтрацией */
@@ -2415,6 +2499,16 @@ export type QueryClientArgs = {
 
 export type QueryClientAnalysesArgs = {
   filter?: InputMaybe<ClientAnalysFilterInput>;
+};
+
+
+export type QueryClientPotentialQueriesArgs = {
+  filter?: InputMaybe<ClientPotentialQueryFilterInput>;
+};
+
+
+export type QueryClientPotentialQueryArgs = {
+  id: Scalars['Float']['input'];
 };
 
 

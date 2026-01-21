@@ -1980,11 +1980,11 @@ type Query {
   sections: [SectionOutput!]!
   summary(filter: RealizationSummaryFilterInput!): [SaleSummary!]!
   tableStates(filter: UserTableFilterFilterInput!): [UserTableFilterOutput!]!
+  task(id: String!): TaskOutput
+  tasks(filter: TaskFilterInput): [TaskOutput!]!
 
   """Получение списка всех типов сервисов"""
   typeServices: [TypeServiceOutput!]!
-  task(id: String!): TaskOutput
-  tasks(filter: TaskFilterInput): [TaskOutput!]!
   user(id: Int!): UserOutput
   users(filter: UserFilterInput): [UserOutput!]!
 }

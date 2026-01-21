@@ -2281,10 +2281,10 @@ export type Query = {
   sections: Array<SectionOutput>;
   summary: Array<SaleSummary>;
   tableStates: Array<UserTableFilterOutput>;
-  /** Получение списка всех типов сервисов */
-  typeServices: Array<TypeServiceOutput>;
   task?: Maybe<TaskOutput>;
   tasks: Array<TaskOutput>;
+  /** Получение списка всех типов сервисов */
+  typeServices: Array<TypeServiceOutput>;
   user?: Maybe<UserOutput>;
   users: Array<UserOutput>;
 };

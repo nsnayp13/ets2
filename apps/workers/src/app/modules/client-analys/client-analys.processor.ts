@@ -230,8 +230,15 @@ export class ClientAnalysProcessor extends WorkerHost {
 
 			// Проверяем, что ответ не пустой
 			if (!analysisResult || analysisResult.trim().length === 0) {
-				throw new Error('GPT-5 вернул пустой ответ');
+				this.logger.error(
+					`GPT-5 вернул пустой ответ для clientAnalysId=${clientAnalysId}. Ожидался JSON объект.`,
+				);
+				throw new Error('GPT-5 вернул пустой ответ. Ожидался JSON объект.');
 			}
+
+			this.logger.debug(
+				`GPT-5 response length: ${analysisResult.length} characters for clientAnalysId=${clientAnalysId}`,
+			);
 
 			// Парсим JSON результат
 			let parsedResult: {
@@ -245,13 +252,23 @@ export class ClientAnalysProcessor extends WorkerHost {
 			try {
 				parsedResult = JSON.parse(analysisResult);
 				scope = parsedResult.scope ?? null;
+				this.logger.debug(
+					`Successfully parsed JSON response. Scope: ${scope}, goodPoints: ${parsedResult.goodPoints?.length || 0}, badPoints: ${parsedResult.badPoints?.length || 0}, nextSteps: ${parsedResult.nextSteps?.length || 0}`,
+				);
 			} catch (parseError) {
-				this.logger.warn(
-					`Failed to parse GPT-5 JSON response, trying to extract scope from text: ${parseError}`,
+				this.logger.error(
+					`Failed to parse GPT-5 JSON response for clientAnalysId=${clientAnalysId}. Response: ${analysisResult.substring(0, 200)}... Error: ${parseError}`,
 				);
 				// Fallback: пытаемся извлечь оценку из текста, если JSON невалидный
 				const scopeMatch = analysisResult.match(/оценка[:\s]+(\d+)/i);
 				scope = scopeMatch ? parseInt(scopeMatch[1], 10) : null;
+
+				// Если не удалось извлечь оценку и JSON невалидный - это критическая ошибка
+				if (scope === null) {
+					throw new Error(
+						`Не удалось распарсить JSON ответ от GPT-5 и извлечь оценку. Ответ: ${analysisResult.substring(0, 500)}`,
+					);
+				}
 			}
 
 			// Шаг 6: Сохраняем результат

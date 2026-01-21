@@ -2,11 +2,11 @@ import {
 	ChangeDetectionStrategy,
 	ChangeDetectorRef,
 	Component,
+	inject,
 	Input,
 	OnChanges,
 	OnInit,
 	SimpleChanges,
-	inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Apollo } from 'apollo-angular';
@@ -14,18 +14,12 @@ import { map } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { GET_MEETINGS, GetMeetingsResponse, GetMeetingsVariables } from '../meets-form.graphql';
 import { MeetingOutput } from '@common/back-gql/graphql';
-import { CreateFormClientMeetsComponent } from './client-meets-create-form/create-form-client-meets.component';
-import { CreateFormViewMeetsComponent } from './client-meets-view-form/create-form-view-meets.component';
+import { ClientMeetsFormComponent } from './client-meets-form/client-meets-form.component';
 
 @Component({
 	selector: 'ets-client-meets',
 	standalone: true,
-	imports: [
-		CommonModule,
-		ButtonModule,
-		CreateFormClientMeetsComponent,
-		CreateFormViewMeetsComponent,
-	],
+	imports: [CommonModule, ButtonModule, ClientMeetsFormComponent],
 	templateUrl: './client-meets.component.html',
 	styleUrl: './client-meets.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,

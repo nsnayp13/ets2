@@ -11,7 +11,9 @@
 					icon="pi pi-plus"
 					class="p-button-sm"
 					(click)="openCreate()"
-				></button>
+				>
+					Добавить встречу
+				</button>
 			</div>
 
 			<div *ngIf="isLoading" class="flex items-center justify-center p-4 gap-2">
@@ -58,13 +60,15 @@
 					icon="pi pi-arrow-left"
 					class="p-button-text p-button-sm"
 					(click)="backToList()"
-				></button>
+				>
+					Назад к списку
+				</button>
 			</div>
-			<ets-create-form-view-meets
+		<ets-client-meets-form
 				*ngIf="selectedMeetingId && clientId"
-				[clientId]="clientId"
-				[meetingId]="selectedMeetingId"
-			></ets-create-form-view-meets>
+			[clientId]="clientId"
+			[meetingId]="selectedMeetingId"
+		></ets-client-meets-form>
 		</ng-container>
 
 		<!-- Создание новой встречи -->
@@ -77,12 +81,15 @@
 					icon="pi pi-arrow-left"
 					class="p-button-text p-button-sm"
 					(click)="backToList()"
-				></button>
+				>
+					Назад к списку
+				</button>
 			</div>
-			<ets-create-form-client-meets
+			<ets-client-meets-form
 				*ngIf="clientId"
 				[clientId]="clientId"
-			></ets-create-form-client-meets>
+				[createMode]="true"
+			></ets-client-meets-form>
 		</ng-container>
 	</ng-container>
 </div>

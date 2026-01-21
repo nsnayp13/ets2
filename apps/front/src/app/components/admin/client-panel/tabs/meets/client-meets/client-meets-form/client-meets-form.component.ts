@@ -1,17 +1,45 @@
 import {
+	AfterViewInit,
 	ChangeDetectionStrategy,
 	ChangeDetectorRef,
 	Component,
+	Directive,
+	HostListener,
 	inject,
 	Input,
 	OnChanges,
+	OnDestroy,
 	OnInit,
 	SimpleChanges,
-	AfterViewInit,
-	OnDestroy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Apollo } from 'apollo-angular';
+import { ApolloError } from '@apollo/client/core';
+import { map } from 'rxjs';
+import {
+	CREATE_MEETING,
+	CreateMeetingResponse,
+	CreateMeetingVariables,
+	GET_MEETING,
+	GET_MEETINGS,
+	GetMeetingResponse,
+	GetMeetingsResponse,
+	GetMeetingsVariables,
+	GetMeetingVariables,
+	UPDATE_MEETING,
+	UpdateMeetingResponse,
+	UpdateMeetingVariables,
+} from '../../meets-form.graphql';
+import { MeetingCreateInput, MeetingOutput, MeetingUpdateInput } from '@common/back-gql/graphql';
+import { GET_CLIENT, GetClientResponse } from '../../../../client-form/client-form.graphql';
+import { NotificationToastService } from '@shared/services/notification-toast.service';
+import { LoggerService } from '../../../../../../../core/services/logger.service';
+import { UserSignalStore } from '../../../../../../../shared/signal-store/user.signal-store';
+import { FileEntity, PhotoUploadComponent, PhotoUploadService } from '@ets/shared';
+import { TruncatePipe } from '../../../../../../../shared/pipes/truncate.pipe';
+import { Fancybox } from '@fancyapps/ui';
+import '@fancyapps/ui/dist/fancybox/fancybox.css';
 import { SelectModule } from 'primeng/select';
 import { DatePicker } from 'primeng/datepicker';
 import { InputTextModule } from 'primeng/inputtext';
@@ -21,74 +49,17 @@ import { Textarea } from 'primeng/textarea';
 import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
 import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
 import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
-import { Apollo, gql } from 'apollo-angular';
-import { ApolloError } from '@apollo/client/core';
-import { map } from 'rxjs';
-import {
-	GET_MEETING,
-	GET_MEETINGS,
-	GetMeetingResponse,
-	GetMeetingVariables,
-	GetMeetingsResponse,
-	GetMeetingsVariables,
-	CREATE_MEETING,
-	CreateMeetingResponse,
-	CreateMeetingVariables,
-	UPDATE_MEETING,
-	UpdateMeetingResponse,
-	UpdateMeetingVariables,
-} from '../meets-form.graphql';
-import { MeetingOutput, MeetingCreateInput, MeetingUpdateInput } from '@common/back-gql/graphql';
-import { GET_CLIENT, GetClientResponse } from '../../../client-form/client-form.graphql';
-import { NotificationToastService } from '@shared/services/notification-toast.service';
-import { LoggerService } from '../../../../../../core/services/logger.service';
-import { UserSignalStore } from '../../../../../../shared/signal-store/user.signal-store';
-import { PhotoUploadComponent, PhotoUploadService } from '@ets/shared';
-import { TruncatePipe } from '../../../../../../shared/pipes/truncate.pipe';
-import { Fancybox } from '@fancyapps/ui';
-import '@fancyapps/ui/dist/fancybox/fancybox.css';
-import { FileEntity } from '@ets/shared';
-
-// GraphQL запрос для получения пользователей
-const GET_USERS = gql`
-	query GetUsers($filter: UserFilterInput) {
-		users(filter: $filter) {
-			id
-			name
-			secondName
-			lastName
-		}
-	}
-`;
+import { MeetsFormActionsComponent } from '../meets-form-actions.component';
 
 interface SelectOption {
 	label: string;
 	value: number | string;
 }
 
-@Component({
-	selector: 'ets-client-meets-form',
-	standalone: true,
-	imports: [
-		CommonModule,
-		ReactiveFormsModule,
-		SelectModule,
-		DatePicker,
-		InputTextModule,
-		InputNumberModule,
-		ButtonModule,
-		Textarea,
-		ControlWrapComponent,
-		ControlViewComponent,
-		ControlComponent,
-		PhotoUploadComponent,
-		TruncatePipe,
-	],
-	templateUrl: './client-meets-form.component.html',
-	styleUrl: './client-meets-form.component.css',
-	changeDetection: ChangeDetectionStrategy.OnPush,
-})
-export class ClientMeetsFormComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
+@Directive()
+export abstract class AbstractClientMeetsForm
+	implements OnInit, OnChanges, AfterViewInit, OnDestroy
+{
 	private readonly fb = new FormBuilder();
 	private readonly apollo = inject(Apollo);
 	private readonly notificationService = inject(NotificationToastService);
@@ -129,6 +100,15 @@ export class ClientMeetsFormComponent implements OnInit, OnChanges, AfterViewIni
 
 	get componentProps(): { id?: number } | undefined {
 		return this._componentProps;
+	}
+
+	@HostListener('window:beforeunload', ['$event'])
+	handleBeforeUnload(event: BeforeUnloadEvent): void {
+		if (this.isEditMode || this.hasFieldsInEditMode()) {
+			// Стандартное предупреждение браузера при попытке покинуть страницу
+			event.preventDefault();
+			event.returnValue = '';
+		}
 	}
 
 	// Опции для селектов
@@ -292,6 +272,20 @@ export class ClientMeetsFormComponent implements OnInit, OnChanges, AfterViewIni
 		return { message: 'Неверное значение' };
 	}
 
+	isAggregateInvalid(): boolean {
+		const control = this.meetsForm?.get('aggregate');
+		return !!(control && control.invalid && (control.touched || control.dirty));
+	}
+
+	aggregateErrors() {
+		return this.getFieldErrors('aggregate');
+	}
+
+	getAggregateDisplayValue(): string {
+		const value = this.meetsForm?.get('aggregate')?.value;
+		return value !== null && value !== undefined ? String(value) : '';
+	}
+
 	ngOnInit(): void {
 		this.initForm();
 		if (this.componentProps?.id) {
@@ -320,6 +314,7 @@ export class ClientMeetsFormComponent implements OnInit, OnChanges, AfterViewIni
 			addressId: [null, Validators.required],
 			meetDate: [null, Validators.required],
 			aggregatorId: [null, Validators.required],
+			aggregate: [null, [Validators.min(0)]],
 			potential: [null, [Validators.required, Validators.min(0)]],
 			specialization: ['', [Validators.required, Validators.minLength(1)]],
 			growthPoints: ['', [Validators.required, Validators.minLength(1)]],
@@ -529,6 +524,7 @@ export class ClientMeetsFormComponent implements OnInit, OnChanges, AfterViewIni
 			addressId: meeting.addressId || null,
 			meetDate: meeting.date ? new Date(meeting.date) : null,
 			aggregatorId: meeting.aggregateId || null,
+			aggregate: meeting.aggregate || null,
 			potential: meeting.potential || null,
 			specialization: meeting.text1 || '',
 			growthPoints: meeting.text2 || '',
@@ -591,50 +587,14 @@ export class ClientMeetsFormComponent implements OnInit, OnChanges, AfterViewIni
 	 * Загрузка агрегаторов (пользователей)
 	 */
 	private loadAggregators(): void {
-		this.apollo
-			.query<{
-				users: Array<{
-					id: number;
-					name?: string | null;
-					secondName?: string | null;
-					lastName?: string | null;
-				}>;
-			}>({
-				query: GET_USERS,
-				variables: {
-					filter: {
-						active: true,
-						showInContacts: true,
-					},
-				},
-				fetchPolicy: 'cache-first',
-			})
-			.pipe(
-				map(result => result.data?.users || []),
-				map(users =>
-					users.map(user => {
-						const name = user.name || '';
-						const secondName = user.secondName || '';
-						const lastName = user.lastName || '';
-						const fullName = [name, secondName, lastName]
-							.filter(Boolean)
-							.join(' ')
-							.trim();
-						return {
-							label: fullName || `ID: ${user.id}`,
-							value: user.id,
-						};
-					}),
-				),
-			)
-			.subscribe({
-				next: options => {
-					this.aggregatorOptions = options;
-				},
-				error: (error: ApolloError) => {
-					this.logger.error('Ошибка загрузки агрегаторов', error);
-				},
-			});
+		// Статический список вариантов агрегатчиков
+		this.aggregatorOptions = [
+			{ label: 'Не занимаются', value: 0 },
+			{ label: 'Свой', value: 1 },
+			{ label: 'Наемный', value: 2 },
+			{ label: 'Возят в другие сервисы', value: 3 },
+			{ label: 'Другое', value: 4 },
+		];
 	}
 
 	/**
@@ -745,6 +705,17 @@ export class ClientMeetsFormComponent implements OnInit, OnChanges, AfterViewIni
 				updateData.potential = potentialValue;
 			}
 		}
+		// aggregate должен быть числом (Int в GraphQL схеме)
+		if (
+			formValue.aggregate !== null &&
+			formValue.aggregate !== undefined &&
+			formValue.aggregate !== ''
+		) {
+			const aggregateValue = Number(formValue.aggregate);
+			if (!isNaN(aggregateValue)) {
+				updateData.aggregate = aggregateValue;
+			}
+		}
 		// wirksam должен быть числом (Int в GraphQL схеме)
 		if (
 			formValue.wirksamSales !== null &&
@@ -767,8 +738,15 @@ export class ClientMeetsFormComponent implements OnInit, OnChanges, AfterViewIni
 				updateData.aggregateId = aggregateIdValue;
 			}
 		}
+
+		// fileIds: при наличии значений отправляем массив ID,
+		// при явном очищении (control dirty и значение пустое) отправляем [] чтобы удалить файлы на бэке
+		const fileIdsControl = this.meetsForm.get('fileIds');
 		if (formValue.fileIds && Array.isArray(formValue.fileIds) && formValue.fileIds.length > 0) {
 			updateData.fileIds = formValue.fileIds.map((id: number | string) => Number(id));
+		} else if (fileIdsControl?.dirty) {
+			// Пользователь явно очистил файлы
+			updateData.fileIds = [];
 		}
 
 		// Удаляем все undefined значения из updateData
@@ -898,6 +876,16 @@ export class ClientMeetsFormComponent implements OnInit, OnChanges, AfterViewIni
 			}
 		}
 		if (
+			formValue.aggregate !== null &&
+			formValue.aggregate !== undefined &&
+			formValue.aggregate !== ''
+		) {
+			const aggregateValue = Number(formValue.aggregate);
+			if (!isNaN(aggregateValue)) {
+				createData.aggregate = aggregateValue;
+			}
+		}
+		if (
 			formValue.wirksamSales !== null &&
 			formValue.wirksamSales !== undefined &&
 			formValue.wirksamSales !== ''
@@ -1009,7 +997,66 @@ export class ClientMeetsFormComponent implements OnInit, OnChanges, AfterViewIni
 	}
 
 	ngOnDestroy(): void {
-		// Уничтожаем Fancybox при уничтожении компонента
 		Fancybox.destroy();
+	}
+}
+
+@Component({
+	selector: 'ets-client-meets-form',
+	standalone: true,
+	imports: [
+		CommonModule,
+		ReactiveFormsModule,
+		SelectModule,
+		DatePicker,
+		InputTextModule,
+		InputNumberModule,
+		ButtonModule,
+		Textarea,
+		ControlWrapComponent,
+		ControlViewComponent,
+		ControlComponent,
+		PhotoUploadComponent,
+		TruncatePipe,
+		MeetsFormActionsComponent,
+	],
+	templateUrl: './client-meets-form.component.html',
+	styleUrls: ['./client-meets-form.component.css'],
+	changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ClientMeetsFormComponent extends AbstractClientMeetsForm implements OnInit, OnChanges {
+	@Input() clientId!: number;
+	@Input() override meetingId: string | null = null;
+
+	/**
+	 * Режим создания новой встречи:
+	 * - форма очищается
+	 * - сразу открывается в режиме редактирования
+	 */
+	@Input() createMode = false;
+
+	override ngOnInit(): void {
+		if (this.clientId) {
+			this.componentProps = { id: this.clientId };
+		}
+		super.ngOnInit();
+
+		// Для режима создания сразу открываем форму в режиме редактирования
+		if (this.createMode) {
+			if (this.meetsForm) {
+				this.meetsForm.reset();
+			}
+			this.meetingId = null;
+			this.isEditMode = true;
+			this.fieldEditModes = {};
+		}
+	}
+
+	override ngOnChanges(changes: SimpleChanges): void {
+		if (changes['clientId'] && this.clientId) {
+			this.componentProps = { id: this.clientId };
+		}
+		// meetingId обрабатывается базовым классом через @Input() meetingId
+		super.ngOnChanges(changes);
 	}
 }

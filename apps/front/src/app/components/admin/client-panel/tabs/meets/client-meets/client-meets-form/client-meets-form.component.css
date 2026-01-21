@@ -2,6 +2,7 @@
 	width: 100%;
 }
 
+/* Валидатор ошибок для полей */
 .field textarea[invalid='true'],
 .field input[invalid='true'],
 .field .p-inputtext.p-invalid,
@@ -16,7 +17,7 @@
 	min-width: 0;
 }
 
-/* Textarea на всю ширину */
+/* Textarea и control на всю ширину */
 .meets-form ::ng-deep lib-control {
 	width: 100%;
 	display: block;

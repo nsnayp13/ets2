@@ -11,6 +11,7 @@ export type BonusPersonFilterType = {
  * Тип для создания связанного BrandRate при создании BonusPerson
  */
 export type BonusPersonBrandRateCreateType = {
+	id?: string;
 	brandId: number;
 	rate: number;
 };

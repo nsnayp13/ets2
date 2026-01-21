@@ -9,6 +9,7 @@ export type LoyaltyFilterType = {
 };
 
 export type LoyaltyBrandRateCreateType = {
+	id?: string;
 	brandId: number;
 	rate: number;
 };

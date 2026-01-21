@@ -75,6 +75,7 @@ export class OzonResolver {
 			phoneId: input.phoneId,
 			approved: input.approved,
 			brandRates: input.brandRates?.map(br => ({
+				id: br.id,
 				brandId: br.brandId,
 				rate: br.rate,
 			})),
@@ -98,6 +99,7 @@ export class OzonResolver {
 			phoneId: input.phoneId,
 			approved: input.approved,
 			brandRates: input.brandRates?.map(br => ({
+				id: br.id,
 				brandId: br.brandId,
 				rate: br.rate,
 			})),

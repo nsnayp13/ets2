@@ -152,6 +152,7 @@ export class LoyaltyResolver {
 			companyId: input.companyId,
 			enabled: input.enabled,
 			brandRates: input.brandRates?.map(br => ({
+				id: br.id,
 				brandId: br.brandId,
 				rate: br.rate,
 			})),
@@ -169,6 +170,7 @@ export class LoyaltyResolver {
 			companyId: input.companyId,
 			enabled: input.enabled,
 			brandRates: input.brandRates?.map(br => ({
+				id: br.id,
 				brandId: br.brandId,
 				rate: br.rate,
 			})),

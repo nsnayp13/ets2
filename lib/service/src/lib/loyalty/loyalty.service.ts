@@ -530,24 +530,43 @@ export class LoyaltyService {
 
 		// Обновление brandRates
 		if (dto.brandRates !== undefined) {
-			// Удаляем старые связи
-			const oldBrandRates = await this.em.find(LoyaltyBrandRateEntity, {
+			// Получаем все существующие brandRates
+			const existingBrandRates = await this.em.find(LoyaltyBrandRateEntity, {
 				loyalty: { id },
 			});
-			if (oldBrandRates.length > 0) {
-				await this.em.removeAndFlush(oldBrandRates);
+			const existingBrandRatesMap = new Map(existingBrandRates.map(br => [br.id, br]));
+
+			// Собираем ID brandRates, которые нужно обновить или создать
+			const providedIds = new Set(
+				dto.brandRates.filter(br => br.id !== undefined).map(br => br.id as string),
+			);
+
+			// Удаляем те, которых нет в новом списке
+			for (const existingBrandRate of existingBrandRates) {
+				if (!providedIds.has(existingBrandRate.id)) {
+					await this.em.remove(existingBrandRate);
+				}
 			}
 
-			// Создаем новые связи
-			if (dto.brandRates.length > 0) {
-				for (const brandRateInput of dto.brandRates) {
-					const brand = await this.em.findOne(BrandEntity, brandRateInput.brandId);
-					if (!brand) {
-						throw new NotFoundException(
-							`Brand with ID ${brandRateInput.brandId} not found`,
-						);
-					}
+			// Обновляем существующие или создаем новые
+			for (const brandRateInput of dto.brandRates) {
+				const brand = await this.em.findOne(BrandEntity, brandRateInput.brandId);
+				if (!brand) {
+					throw new NotFoundException(
+						`Brand with ID ${brandRateInput.brandId} not found`,
+					);
+				}
 
+				if (brandRateInput.id && existingBrandRatesMap.has(brandRateInput.id)) {
+					// Обновляем существующий
+					const existingBrandRate = existingBrandRatesMap.get(brandRateInput.id);
+					if (existingBrandRate) {
+						existingBrandRate.brand = brand;
+						existingBrandRate.rate = brandRateInput.rate;
+						await this.em.persist(existingBrandRate);
+					}
+				} else {
+					// Создаем новый
 					const brandRate = this.em.create(LoyaltyBrandRateEntity, {
 						loyalty,
 						brand,

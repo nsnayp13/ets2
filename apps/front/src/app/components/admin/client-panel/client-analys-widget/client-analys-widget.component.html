@@ -134,23 +134,12 @@
 									</div>
 								</div>
 
-								<!-- Детальный анализ -->
-								<div
-									*ngIf="isCompleted(analysis) && analysis.result && analysis.result.analysis"
-									class="flex flex-col gap-2"
-								>
-									<h4 class="text-sm font-semibold text-gray-800">Детальный анализ:</h4>
-									<div class="text-sm text-gray-700 whitespace-pre-wrap bg-gray-50 p-3 rounded">
-										{{ analysis.result.analysis }}
-									</div>
-								</div>
-
 								<!-- Что сделано хорошо -->
 								<div
 									*ngIf="isCompleted(analysis) && analysis.result && analysis.result.goodPoints && analysis.result.goodPoints.length > 0"
 									class="flex flex-col gap-2"
 								>
-									<h4 class="text-sm font-semibold text-green-800">Что сделано хорошо:</h4>
+									<h4 class="text-sm font-semibold text-green-800">Хорошо:</h4>
 									<ul class="list-disc list-inside text-sm text-gray-700 space-y-1 bg-green-50 p-3 rounded">
 										<li *ngFor="let point of analysis.result.goodPoints">{{ point }}</li>
 									</ul>
@@ -161,20 +150,23 @@
 									*ngIf="isCompleted(analysis) && analysis.result && analysis.result.badPoints && analysis.result.badPoints.length > 0"
 									class="flex flex-col gap-2"
 								>
-									<h4 class="text-sm font-semibold text-red-800">Что сделано плохо:</h4>
+									<h4 class="text-sm font-semibold text-red-800">Плохо:</h4>
 									<ul class="list-disc list-inside text-sm text-gray-700 space-y-1 bg-red-50 p-3 rounded">
 										<li *ngFor="let point of analysis.result.badPoints">{{ point }}</li>
 									</ul>
 								</div>
 
-								<!-- Задачи для менеджера -->
+								<!-- Что сделать -->
 								<div
-									*ngIf="isCompleted(analysis) && analysis.result && analysis.result.tasks && analysis.result.tasks.length > 0"
+									*ngIf="isCompleted(analysis) && analysis.result && analysis.result.nextSteps && analysis.result.nextSteps.length > 0"
 									class="flex flex-col gap-2"
 								>
-									<h4 class="text-sm font-semibold text-orange-800">Задачи для менеджера:</h4>
+									<h4 class="text-sm font-semibold text-orange-800">Что сделать:</h4>
 									<ul class="list-disc list-inside text-sm text-gray-700 space-y-1 bg-orange-50 p-3 rounded">
-										<li *ngFor="let task of analysis.result.tasks">{{ task }}</li>
+										<li *ngFor="let step of analysis.result.nextSteps">
+											<strong>{{ step.task }}</strong>
+											<span *ngIf="step.date" class="text-orange-600"> (до {{ step.date }})</span>
+										</li>
 									</ul>
 								</div>
 

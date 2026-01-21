@@ -18,9 +18,11 @@ import FormData from 'form-data';
 export class ChatGptService {
 	private readonly logger = new Logger(ChatGptService.name);
 	private http: AxiosInstance;
+	private httpGpt5: AxiosInstance; // Отдельный клиент для GPT-5 с увеличенными таймаутами
 
 	constructor(private readonly coreConfig: CoreConfig) {
 		const agent = this.buildProxyAgent(this.coreConfig.proxyAddress);
+		const agentGpt5 = this.buildProxyAgentForLongRequests(this.coreConfig.proxyAddress);
 
 		if (this.coreConfig.proxyAddress) {
 			this.logger.log(
@@ -38,6 +40,18 @@ export class ChatGptService {
 			},
 			timeout: 120_000, // Увеличен до 120 секунд для SOCKS5 прокси
 		});
+
+		// Отдельный HTTP клиент для GPT-5 с увеличенными таймаутами
+		this.httpGpt5 = axios.create({
+			baseURL: 'https://api.openai.com/v1',
+			httpsAgent: agentGpt5,
+			proxy: false,
+			headers: {
+				Authorization: `Bearer ${this.coreConfig.chatgptToken}`,
+				'Content-Type': 'application/json',
+			},
+			timeout: 600_000, // 10 минут для GPT-5 запросов
+		});
 	}
 
 	private buildProxyAgent(address: string | undefined) {
@@ -52,6 +66,24 @@ export class ChatGptService {
 		// http:// или https://
 		return new HttpsProxyAgent(address, {
 			timeout: 60000,
+		});
+	}
+
+	/**
+	 * Создает прокси-агент с увеличенными таймаутами для длительных запросов (GPT-5)
+	 */
+	private buildProxyAgentForLongRequests(address: string | undefined) {
+		if (!address) return undefined;
+		const lower = address.toLowerCase();
+		if (lower.startsWith('socks5://') || lower.startsWith('socks://')) {
+			// Увеличенный таймаут для SOCKS5 прокси для GPT-5 (10 минут)
+			return new SocksProxyAgent(address, {
+				timeout: 600_000, // 10 минут для установки соединения через SOCKS5
+			});
+		}
+		// http:// или https://
+		return new HttpsProxyAgent(address, {
+			timeout: 600_000, // 10 минут для HTTP прокси
 		});
 	}
 
@@ -381,10 +413,11 @@ export class ChatGptService {
 				`GPT-5 request: ${JSON.stringify({ model: request.model, max_completion_tokens: request.max_completion_tokens }, null, 2)}`,
 			);
 
-			// GPT-5 может обрабатывать запросы очень долго, используем увеличенный таймаут
-			const response = await this.http.post<ChatGptResponse>('/chat/completions', request, {
-				timeout: 600_000, // 10 минут специально для GPT-5
-			});
+			// Используем отдельный HTTP клиент с увеличенными таймаутами для прокси и запроса
+			const response = await this.httpGpt5.post<ChatGptResponse>(
+				'/chat/completions',
+				request,
+			);
 
 			const content = response.data?.choices?.[0]?.message?.content ?? '';
 			this.logger.debug(`Received response from GPT-5: ${content.length} characters`);

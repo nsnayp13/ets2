@@ -4,8 +4,6 @@ import {
 	BonusPersonService,
 	BonusPersonBrandRateEntity,
 	BonusPersonDepartmentEntity,
-	BrandEntity,
-	DepartmentEntity,
 	ContactEntity,
 	ContactPhoneEntity,
 } from '@ets/service';
@@ -17,11 +15,10 @@ import { OzonCreateInput } from './model/ozon-create.input';
 import { OzonUpdateInput } from './model/ozon-update.input';
 import { OzonOutputMapper } from './mappers/ozon-output.mapper';
 import { OzonBrandRateOutput } from './model/ozon-brand-rate.output';
-import { OzonBrandRateCreateInput } from './model/ozon-brand-rate-create.input';
 import { OzonBrandRateUpdateInput } from './model/ozon-brand-rate-update.input';
 import { OzonBrandRateOutputMapper } from './mappers/ozon-brand-rate-output.mapper';
 import { OzonDepartmentOutput } from './model/ozon-department.output';
-import { OzonDepartmentCreateInput } from './model/ozon-department-create.input';
+import { OzonDepartmentUpdateInput } from './model/ozon-department-update.input';
 import { OzonDepartmentOutputMapper } from './mappers/ozon-department-output.mapper';
 import { ContactOutput } from '../contact/model/contact.output';
 import { ContactOutputMapper } from '../contact/mappers/contact-output.mapper';
@@ -81,9 +78,7 @@ export class OzonResolver {
 				brandId: br.brandId,
 				rate: br.rate,
 			})),
-			departments: input.departments?.map(d => ({
-				departmentId: d.departmentId,
-			})),
+			departmentIds: input.departmentIds,
 		};
 
 		const entity = await this.bonusPersonService.create(createData);
@@ -135,47 +130,13 @@ export class OzonResolver {
 	}
 
 	@Mutation(() => OzonBrandRateOutput)
-	async createOzonBrandRate(
-		@Args('input') input: OzonBrandRateCreateInput,
-	): Promise<OzonBrandRateOutput> {
-		const bonusPerson = await this.bonusPersonRepository.findOne(input.bonusPersonId);
-		if (!bonusPerson) {
-			throw new NotFoundException(`BonusPerson with ID ${input.bonusPersonId} not found`);
-		}
-
-		const brand = await this.em.findOne(BrandEntity, input.brandId);
-		if (!brand) {
-			throw new NotFoundException(`Brand with ID ${input.brandId} not found`);
-		}
-
-		const brandRate = this.em.create(BonusPersonBrandRateEntity, {
-			bonusPerson,
-			brand,
-			rate: input.rate,
-		});
-
-		await this.em.persistAndFlush(brandRate);
-		await this.em.populate(brandRate, ['bonusPerson', 'brand']);
-
-		return this.ozonBrandRateOutputMapper.entityToOutput(brandRate);
-	}
-
-	@Mutation(() => OzonBrandRateOutput)
 	async updateOzonBrandRate(
 		@Args('input') input: OzonBrandRateUpdateInput,
 	): Promise<OzonBrandRateOutput> {
-		const brandRate = await this.em.findOne(BonusPersonBrandRateEntity, input.id);
-		if (!brandRate) {
-			throw new NotFoundException(`BrandRate with ID ${input.id} not found`);
-		}
-
-		if (input.rate !== undefined) {
-			brandRate.rate = input.rate;
-		}
-
-		await this.em.persistAndFlush(brandRate);
-		await this.em.populate(brandRate, ['bonusPerson', 'brand']);
-
+		const brandRate = await this.bonusPersonService.updateBrandRate({
+			id: input.id,
+			rate: input.rate,
+		});
 		return this.ozonBrandRateOutputMapper.entityToOutput(brandRate);
 	}
 
@@ -191,27 +152,13 @@ export class OzonResolver {
 	}
 
 	@Mutation(() => OzonDepartmentOutput)
-	async createOzonDepartment(
-		@Args('input') input: OzonDepartmentCreateInput,
+	async updateOzonDepartment(
+		@Args('input') input: OzonDepartmentUpdateInput,
 	): Promise<OzonDepartmentOutput> {
-		const bonusPerson = await this.bonusPersonRepository.findOne(input.bonusPersonId);
-		if (!bonusPerson) {
-			throw new NotFoundException(`BonusPerson with ID ${input.bonusPersonId} not found`);
-		}
-
-		const department = await this.em.findOne(DepartmentEntity, input.departmentId);
-		if (!department) {
-			throw new NotFoundException(`Department with ID ${input.departmentId} not found`);
-		}
-
-		const ozonDepartment = this.em.create(BonusPersonDepartmentEntity, {
-			bonusPerson,
-			department,
+		const ozonDepartment = await this.bonusPersonService.updateDepartment({
+			id: input.id,
+			departmentId: input.departmentId,
 		});
-
-		await this.em.persistAndFlush(ozonDepartment);
-		await this.em.populate(ozonDepartment, ['bonusPerson', 'department']);
-
 		return this.ozonDepartmentOutputMapper.entityToOutput(ozonDepartment);
 	}
 

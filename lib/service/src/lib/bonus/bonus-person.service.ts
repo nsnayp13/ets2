@@ -2,7 +2,13 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BonusPersonRepository } from './bonus-person.repository';
 import { BonusPersonEntity } from './bonus-person.entity';
-import { BonusPersonCreateType, BonusPersonUpdateType, BonusPersonID } from './bonus-person.types';
+import {
+	BonusPersonCreateType,
+	BonusPersonUpdateType,
+	BonusPersonID,
+	BonusPersonBrandRateUpdateType,
+	BonusPersonDepartmentUpdateType,
+} from './bonus-person.types';
 import { ContactEntity } from '../entity/contact.entity';
 import { ContactPhoneEntity } from '../entity/contact-phone.entity';
 import { BonusPersonBrandRateEntity } from './bonus-person-brand-rate.entity';
@@ -56,16 +62,11 @@ export class BonusPersonService {
 		}
 
 		// Создаем связанные departments, если они переданы
-		if (dto.departments && dto.departments.length > 0) {
-			for (const departmentInput of dto.departments) {
-				const department = await this.em.findOne(
-					DepartmentEntity,
-					departmentInput.departmentId,
-				);
+		if (dto.departmentIds && dto.departmentIds.length > 0) {
+			for (const departmentId of dto.departmentIds) {
+				const department = await this.em.findOne(DepartmentEntity, departmentId);
 				if (!department) {
-					throw new NotFoundException(
-						`Department with ID ${departmentInput.departmentId} not found`,
-					);
+					throw new NotFoundException(`Department with ID ${departmentId} not found`);
 				}
 
 				const ozonDepartment = this.em.create(BonusPersonDepartmentEntity, {
@@ -119,5 +120,43 @@ export class BonusPersonService {
 
 		await this.em.removeAndFlush(bonusPerson);
 		return true;
+	}
+
+	async updateBrandRate(
+		dto: BonusPersonBrandRateUpdateType,
+	): Promise<BonusPersonBrandRateEntity> {
+		const brandRate = await this.em.findOne(BonusPersonBrandRateEntity, dto.id);
+		if (!brandRate) {
+			throw new NotFoundException(`BrandRate with ID ${dto.id} not found`);
+		}
+
+		if (dto.rate !== undefined) {
+			brandRate.rate = dto.rate;
+		}
+
+		await this.em.persistAndFlush(brandRate);
+		await this.em.populate(brandRate, ['bonusPerson', 'brand']);
+		return brandRate;
+	}
+
+	async updateDepartment(
+		dto: BonusPersonDepartmentUpdateType,
+	): Promise<BonusPersonDepartmentEntity> {
+		const ozonDepartment = await this.em.findOne(BonusPersonDepartmentEntity, dto.id);
+		if (!ozonDepartment) {
+			throw new NotFoundException(`OzonDepartment with ID ${dto.id} not found`);
+		}
+
+		if (dto.departmentId !== undefined) {
+			const department = await this.em.findOne(DepartmentEntity, dto.departmentId);
+			if (!department) {
+				throw new NotFoundException(`Department with ID ${dto.departmentId} not found`);
+			}
+			ozonDepartment.department = department;
+		}
+
+		await this.em.persistAndFlush(ozonDepartment);
+		await this.em.populate(ozonDepartment, ['bonusPerson', 'department']);
+		return ozonDepartment;
 	}
 }

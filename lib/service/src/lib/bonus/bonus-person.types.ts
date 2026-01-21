@@ -15,11 +15,14 @@ export type BonusPersonBrandRateCreateType = {
 	rate: number;
 };
 
-/**
- * Тип для создания связанного Department при создании BonusPerson
- */
-export type BonusPersonDepartmentCreateType = {
-	departmentId: number;
+export type BonusPersonBrandRateUpdateType = {
+	id: string;
+	rate?: number;
+};
+
+export type BonusPersonDepartmentUpdateType = {
+	id: string;
+	departmentId?: number;
 };
 
 export type BonusPersonCreateType = {
@@ -27,7 +30,7 @@ export type BonusPersonCreateType = {
 	phoneId: number;
 	approved?: boolean;
 	brandRates?: BonusPersonBrandRateCreateType[];
-	departments?: BonusPersonDepartmentCreateType[];
+	departmentIds?: number[];
 };
 
 export type BonusPersonUpdateType = Partial<BonusPersonCreateType> & { id: BonusPersonID };

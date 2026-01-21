@@ -108,6 +108,63 @@ export class BonusPersonService {
 			bonusPerson.approved = dto.approved;
 		}
 
+		// Обновление brandRates
+		if (dto.brandRates !== undefined) {
+			// Удаляем старые связи
+			const oldBrandRates = await this.em.find(BonusPersonBrandRateEntity, {
+				bonusPerson: { id },
+			});
+			if (oldBrandRates.length > 0) {
+				await this.em.removeAndFlush(oldBrandRates);
+			}
+
+			// Создаем новые связи
+			if (dto.brandRates.length > 0) {
+				for (const brandRateInput of dto.brandRates) {
+					const brand = await this.em.findOne(BrandEntity, brandRateInput.brandId);
+					if (!brand) {
+						throw new NotFoundException(
+							`Brand with ID ${brandRateInput.brandId} not found`,
+						);
+					}
+
+					const brandRate = this.em.create(BonusPersonBrandRateEntity, {
+						bonusPerson,
+						brand,
+						rate: brandRateInput.rate,
+					});
+					await this.em.persist(brandRate);
+				}
+			}
+		}
+
+		// Обновление departments
+		if (dto.departmentIds !== undefined) {
+			// Удаляем старые связи
+			const oldDepartments = await this.em.find(BonusPersonDepartmentEntity, {
+				bonusPerson: { id },
+			});
+			if (oldDepartments.length > 0) {
+				await this.em.removeAndFlush(oldDepartments);
+			}
+
+			// Создаем новые связи
+			if (dto.departmentIds.length > 0) {
+				for (const departmentId of dto.departmentIds) {
+					const department = await this.em.findOne(DepartmentEntity, departmentId);
+					if (!department) {
+						throw new NotFoundException(`Department with ID ${departmentId} not found`);
+					}
+
+					const ozonDepartment = this.em.create(BonusPersonDepartmentEntity, {
+						bonusPerson,
+						department,
+					});
+					await this.em.persist(ozonDepartment);
+				}
+			}
+		}
+
 		await this.em.persistAndFlush(bonusPerson);
 		return bonusPerson;
 	}

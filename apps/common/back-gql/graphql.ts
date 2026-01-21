@@ -1163,6 +1163,11 @@ export type KitWithQnt = {
   stockType?: Maybe<StockType>;
 };
 
+export type LoyaltyBrandRateCreateNestedInput = {
+  brandId: Scalars['Int']['input'];
+  rate: Scalars['Float']['input'];
+};
+
 export type LoyaltyBrandRateOutput = {
   __typename?: 'LoyaltyBrandRateOutput';
   brandId: Scalars['Int']['output'];
@@ -1172,6 +1177,7 @@ export type LoyaltyBrandRateOutput = {
 };
 
 export type LoyaltyCreateInput = {
+  brandRates?: InputMaybe<Array<LoyaltyBrandRateCreateNestedInput>>;
   companyId: Scalars['Int']['input'];
   enabled: Scalars['Boolean']['input'];
 };
@@ -1279,6 +1285,7 @@ export type LoyaltyReportStatDto = {
 };
 
 export type LoyaltyUpdateInput = {
+  brandRates?: InputMaybe<Array<LoyaltyBrandRateCreateNestedInput>>;
   companyId?: InputMaybe<Scalars['Int']['input']>;
   enabled?: InputMaybe<Scalars['Boolean']['input']>;
   id: Scalars['Int']['input'];
@@ -1382,8 +1389,6 @@ export type Mutation = {
   createOfferRequest: OfferRequestOutput;
   createOrder: Order;
   createOzon: OzonOutput;
-  createOzonBrandRate: OzonBrandRateOutput;
-  createOzonDepartment: OzonDepartmentOutput;
   createPricelist: PriceListOutput;
   createPricelistIn1C: PriceListOutput;
   createTask: TaskOutput;
@@ -1415,6 +1420,7 @@ export type Mutation = {
   updateOfferRequestItem: OfferRequestItemOutput;
   updateOzon: OzonOutput;
   updateOzonBrandRate: OzonBrandRateOutput;
+  updateOzonDepartment: OzonDepartmentOutput;
   updatePricelist: PriceListOutput;
   updateTask: TaskOutput;
   updateUser: UserOutput;
@@ -1517,16 +1523,6 @@ export type MutationCreateOrderArgs = {
 
 export type MutationCreateOzonArgs = {
   input: OzonCreateInput;
-};
-
-
-export type MutationCreateOzonBrandRateArgs = {
-  input: OzonBrandRateCreateInput;
-};
-
-
-export type MutationCreateOzonDepartmentArgs = {
-  input: OzonDepartmentCreateInput;
 };
 
 
@@ -1685,6 +1681,11 @@ export type MutationUpdateOzonArgs = {
 
 export type MutationUpdateOzonBrandRateArgs = {
   input: OzonBrandRateUpdateInput;
+};
+
+
+export type MutationUpdateOzonDepartmentArgs = {
+  input: OzonDepartmentUpdateInput;
 };
 
 
@@ -1944,12 +1945,6 @@ export type OrderOutput = {
   uuid: Scalars['String']['output'];
 };
 
-export type OzonBrandRateCreateInput = {
-  bonusPersonId: Scalars['ID']['input'];
-  brandId: Scalars['Int']['input'];
-  rate: Scalars['Float']['input'];
-};
-
 export type OzonBrandRateCreateNestedInput = {
   brandId: Scalars['Int']['input'];
   rate: Scalars['Float']['input'];
@@ -1972,17 +1967,8 @@ export type OzonCreateInput = {
   approved?: InputMaybe<Scalars['Boolean']['input']>;
   brandRates?: InputMaybe<Array<OzonBrandRateCreateNestedInput>>;
   contactPersonId: Scalars['Int']['input'];
-  departments?: InputMaybe<Array<OzonDepartmentCreateNestedInput>>;
+  departmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   phoneId: Scalars['Int']['input'];
-};
-
-export type OzonDepartmentCreateInput = {
-  bonusPersonId: Scalars['ID']['input'];
-  departmentId: Scalars['Int']['input'];
-};
-
-export type OzonDepartmentCreateNestedInput = {
-  departmentId: Scalars['Int']['input'];
 };
 
 export type OzonDepartmentOutput = {
@@ -1990,6 +1976,11 @@ export type OzonDepartmentOutput = {
   bonusPersonId: Scalars['ID']['output'];
   departmentId: Scalars['Int']['output'];
   id: Scalars['ID']['output'];
+};
+
+export type OzonDepartmentUpdateInput = {
+  departmentId?: InputMaybe<Scalars['Int']['input']>;
+  id: Scalars['ID']['input'];
 };
 
 export type OzonFilterInput = {
@@ -2014,7 +2005,9 @@ export type OzonOutput = {
 
 export type OzonUpdateInput = {
   approved?: InputMaybe<Scalars['Boolean']['input']>;
+  brandRates?: InputMaybe<Array<OzonBrandRateCreateNestedInput>>;
   contactPersonId?: InputMaybe<Scalars['Int']['input']>;
+  departmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   id: Scalars['ID']['input'];
   phoneId?: InputMaybe<Scalars['Int']['input']>;
 };

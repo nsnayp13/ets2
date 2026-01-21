@@ -1146,6 +1146,11 @@ type KitWithQnt {
   stockType: StockType
 }
 
+input LoyaltyBrandRateCreateNestedInput {
+  brandId: Int!
+  rate: Float!
+}
+
 type LoyaltyBrandRateOutput {
   brandId: Int!
   id: ID!
@@ -1154,6 +1159,7 @@ type LoyaltyBrandRateOutput {
 }
 
 input LoyaltyCreateInput {
+  brandRates: [LoyaltyBrandRateCreateNestedInput!]
   companyId: Int!
   enabled: Boolean!
 }
@@ -1253,6 +1259,7 @@ type LoyaltyReportStatDto {
 }
 
 input LoyaltyUpdateInput {
+  brandRates: [LoyaltyBrandRateCreateNestedInput!]
   companyId: Int
   enabled: Boolean
   id: Int!
@@ -1705,7 +1712,9 @@ type OzonOutput {
 
 input OzonUpdateInput {
   approved: Boolean
+  brandRates: [OzonBrandRateCreateNestedInput!]
   contactPersonId: Int
+  departmentIds: [Int!]
   id: ID!
   phoneId: Int
 }

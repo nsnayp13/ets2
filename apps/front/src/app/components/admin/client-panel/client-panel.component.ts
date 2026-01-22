@@ -53,6 +53,7 @@ import { CallDurationWidgetComponent } from './call-duration-widget/call-duratio
 import { CallLastDateWidgetComponent } from './call-last-date-widget/call-last-date-widget.component';
 import { ClientHistoryComponent } from './tabs/client-history/client-history.component';
 import { ClientAnalysWidgetComponent } from './client-analys-widget/client-analys-widget.component';
+import { BonusProgramComponent } from './tabs/bonus-program/bonus-program.component';
 
 export type TreeNodeType =
 	| 'account'
@@ -99,6 +100,7 @@ export interface TreeNodeData {
 		ClientAnalysWidgetComponent,
 		TooltipModule,
 		ButtonModule,
+		BonusProgramComponent,
 	],
 	templateUrl: './client-panel.component.html',
 	styleUrl: './client-panel.component.css',
@@ -200,6 +202,7 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 				{ value: '0', label: 'Информация' },
 				{ value: '1', label: 'Встречи' },
 				{ value: '2', label: 'История' },
+				{ value: '3', label: 'Бонусы' },
 			];
 			const nodeChanged = nodeId !== this.previousNodeId;
 			if (nodeChanged) {

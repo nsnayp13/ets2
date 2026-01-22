@@ -1,0 +1,94 @@
+<!-- Форма настроек бонусной программы по компании -->
+<div class="company-bonus-container">
+	<!-- Доступ к программе -->
+	<div class="program-access" [formGroup]="form">
+		<span class="label">Доступ к программе</span>
+		<label class="toggle">
+			<input type="checkbox" formControlName="programEnabled" />
+			<span class="slider"></span>
+		</label>
+		<span
+			class="status"
+			[class.enabled]="isProgramEnabled()"
+			[class.disabled]="!isProgramEnabled()"
+		>
+			{{ isProgramEnabled() ? 'Включен' : 'Выключен' }}
+		</span>
+	</div>
+
+	<form [formGroup]="form" class="bonus-form" (ngSubmit)="onSave()">
+		<section class="card" *ngIf="isProgramEnabled()">
+			<div class="card-header">
+				<h3>Настройки вознаграждений по брендам</h3>
+				<button
+					pButton
+					type="button"
+					icon="pi pi-plus"
+					class="p-button-text p-button-sm"
+					(click)="addGeneralRewardRow()"
+				></button>
+			</div>
+
+			<div class="items-list" formArrayName="generalRewards">
+				<div
+					class="item-row"
+					*ngFor="let row of generalRewardsArray.controls; let i = index"
+					[formGroupName]="i"
+				>
+					<lib-control-wrap
+						class="item-field"
+						label="Бренд"
+						[errors]="getFieldErrors(row, 'brandId')"
+						[editMode]="true"
+					>
+						<ets-brand-lookup formControlName="brandId"></ets-brand-lookup>
+					</lib-control-wrap>
+
+					<lib-control-wrap
+						class="item-field"
+						label="Вознаграждение"
+						[errors]="getFieldErrors(row, 'percent')"
+						[editMode]="true"
+					>
+						<p-select
+							formControlName="percent"
+							[options]="percentOptions"
+							optionLabel="label"
+							optionValue="value"
+							placeholder="1%"
+							styleClass="w-full"
+							[invalid]="isControlInvalid(row, 'percent')"
+						></p-select>
+					</lib-control-wrap>
+
+					<lib-control-wrap class="item-field item-actions-wrap" label="&nbsp;">
+						<div class="item-actions">
+							<button
+								pButton
+								type="button"
+								icon="pi pi-times"
+								class="p-button-text p-button-sm p-button-danger"
+								title="Удалить"
+								(click)="removeGeneralRewardRow(i)"
+							></button>
+						</div>
+					</lib-control-wrap>
+				</div>
+			</div>
+
+			<div *ngIf="!hasGeneralRows()" class="empty-hint">
+				Нет настроек. Добавьте вознаграждение по бренду.
+			</div>
+		</section>
+
+		<div class="footer">
+			<button
+				pButton
+				type="submit"
+				label="Сохранить"
+				class="p-button-primary"
+				[disabled]="form.invalid"
+			></button>
+		</div>
+	</form>
+</div>

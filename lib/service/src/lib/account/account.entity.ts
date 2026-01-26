@@ -185,6 +185,12 @@ export class AccountEntity {
 
 	@Property({ columnType: 'jsonb', nullable: true })
 	mango?: Record<string, unknown>;
+
+	@Property({ columnType: 'jsonb', nullable: true, fieldName: 'mango_utm' })
+	mangoUtm?: Record<string, unknown> | null;
+
+	@Property({ columnType: 'jsonb', nullable: true, fieldName: 'bitrix_info' })
+	bitrixInfo?: Record<string, unknown> | null;
 	//
 	@Property({ fieldName: 'min_order_sum_id', nullable: true })
 	minOrderSum?: number;

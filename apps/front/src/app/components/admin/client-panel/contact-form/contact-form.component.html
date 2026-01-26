@@ -1,15 +1,17 @@
 <div *ngIf="isFormReady(); else loadingTemplate" class="wh-full">
-  <ets-form-base
-    [autoRenderFields]="true"
-    class="wh-full flex-col px-4 pb-4"
-    [config]="formConfig()"
-    [isEditMode]="isEditMode"
-    [loading]="loading"
-    [apolloClient]="apolloClient"
-    (formSubmit)="onFormSubmit($event)"
-    (formCancel)="onFormCancel()"
-    (formReset)="onFormReset()"
-  ></ets-form-base>
+  <div class="form-container">
+    <ets-form-base
+      [autoRenderFields]="true"
+      class="wh-full flex-col"
+      [config]="formConfig()"
+      [isEditMode]="isEditMode"
+      [loading]="loading"
+      [apolloClient]="apolloClient"
+      (formSubmit)="onFormSubmit($event)"
+      (formCancel)="onFormCancel()"
+      (formReset)="onFormReset()"
+    ></ets-form-base>
+  </div>
 </div>
 
 <ng-template #loadingTemplate>

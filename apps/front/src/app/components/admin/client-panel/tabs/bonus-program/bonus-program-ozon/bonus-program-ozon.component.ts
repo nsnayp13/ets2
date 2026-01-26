@@ -426,6 +426,50 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 		return contact?.phones ?? [];
 	}
 
+	/**
+	 * Получить доступные подразделения для конкретного участника
+	 * Исключает подразделения, выбранные другими участниками
+	 */
+	getAvailableDepartments(participantIndex: number): Array<{ id: number; title: string | null }> {
+		// Получаем все подразделения
+		const allDepartments = this.departments();
+
+		// Собираем ID подразделений, выбранных другими участниками
+		const selectedByOthers = new Set<number>();
+		this.participantsArray.controls.forEach((participantGroup, index) => {
+			if (index !== participantIndex) {
+				const departments = (participantGroup as FormGroup).get('departments')?.value as
+					| number[]
+					| null
+					| undefined;
+				if (Array.isArray(departments)) {
+					departments.forEach(deptId => {
+						if (deptId !== null && deptId !== undefined) {
+							selectedByOthers.add(deptId);
+						}
+					});
+				}
+			}
+		});
+
+		// Получаем подразделения, выбранные текущим участником (чтобы они оставались видимыми)
+		const currentParticipantGroup = this.participantsArray.at(participantIndex) as
+			| FormGroup
+			| undefined;
+		const currentSelected =
+			(currentParticipantGroup?.get('departments')?.value as number[] | null | undefined) ||
+			[];
+		const currentSelectedSet = new Set<number>(
+			Array.isArray(currentSelected) ? currentSelected : [],
+		);
+
+		// Фильтруем: оставляем только те подразделения, которые либо не выбраны другими,
+		// либо уже выбраны текущим участником
+		return allDepartments.filter(
+			dept => !selectedByOthers.has(dept.id) || currentSelectedSet.has(dept.id),
+		);
+	}
+
 	// Обработчик изменения контакта
 	onContactChange(participantIndex: number, contactId: number | null): void {
 		const participantGroup = this.participantsArray.at(participantIndex) as FormGroup;
@@ -452,6 +496,13 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 		}
 
 		this.cdr.markForCheck();
+	}
+
+	// Обработчик изменения подразделений
+	onDepartmentsChange(): void {
+		// При изменении подразделений у одного участника,
+		// нужно обновить список доступных подразделений для всех участников
+		this.cdr.detectChanges();
 	}
 
 	// Обработчик изменения телефона

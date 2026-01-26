@@ -1,7 +1,6 @@
 <!-- <span>{{ selectedNodeData()?.levelType }}</span>
  -->
 
-
 <p-splitter
 	[style]="{ height: '100%', border: 0, width: '100%' }"
 	class="mb-8"
@@ -10,7 +9,7 @@
 >
 	<ng-template #panel>
 		<p-scrollpanel styleClass="custom-scrollpanel" [style]="{ width: '100%', height: '100%' }">
-			<div  class="wh-full flex-col px-2 gap-4 py-2">
+			<div class="wh-full flex-col px-2 gap-4 py-2">
 				<div class="h-self">
 					<div class="flex items-center gap-2">
 						<div *ngIf="!isEditingCompanyName()" class="flex items-center gap-2">
@@ -32,12 +31,21 @@
 									(keyup.enter)="saveCompanyName()"
 									(keyup.escape)="cancelEditingCompanyName()"
 									class="flex-1 px-2 py-1 border rounded text-xl font-bold"
-									[class.border-red-500]="!isCompanyNameValid() && editingCompanyNameValue.length > 0"
-									[class.border-gray-300]="isCompanyNameValid() || editingCompanyNameValue.length === 0"
+									[class.border-red-500]="
+										!isCompanyNameValid() && editingCompanyNameValue.length > 0
+									"
+									[class.border-gray-300]="
+										isCompanyNameValid() || editingCompanyNameValue.length === 0
+									"
 									[disabled]="isSavingCompanyName()"
 									#companyNameInput
 								/>
-								<small *ngIf="!isCompanyNameValid() && editingCompanyNameValue.length > 0" class="text-red-500 text-xs mt-1">
+								<small
+									*ngIf="
+										!isCompanyNameValid() && editingCompanyNameValue.length > 0
+									"
+									class="text-red-500 text-xs mt-1"
+								>
 									Минимум 3 символа (без пробелов)
 								</small>
 							</div>
@@ -48,7 +56,11 @@
 								[text]="true"
 								(onClick)="saveCompanyName()"
 								[disabled]="isSavingCompanyName() || !isCompanyNameValid()"
-								pTooltip="{{ isCompanyNameValid() ? 'Сохранить' : 'Минимум 3 символа (без пробелов)' }}"
+								pTooltip="{{
+									isCompanyNameValid()
+										? 'Сохранить'
+										: 'Минимум 3 символа (без пробелов)'
+								}}"
 								tooltipPosition="right"
 							></p-button>
 							<p-button
@@ -66,10 +78,10 @@
 					<div class="flex gap-2 items-center">
 						<span *ngIf="company()?.hasAccountEnabledApi">API</span>
 						<span *ngIf="loyaltyScope()" class="text-sm">
-							Loyalty: {{ loyaltyScope() | number:'1.0-0' }}
+							Loyalty: {{ loyaltyScope() | number: '1.0-0' }}
 						</span>
 						<span *ngIf="ozonScope()" class="text-sm">
-							Ozon: {{ ozonScope() | number:'1.0-0' }}
+							Ozon: {{ ozonScope() | number: '1.0-0' }}
 						</span>
 					</div>
 				</div>
@@ -124,57 +136,66 @@
 								>
 									<!-- Контент для таба "Информация" (value="0") -->
 									<ng-container *ngIf="tab.value === '0'">
-										<ets-account-form
-											#accountFormRef
-											*ngIf="isAccountType()"
-											class="wh-full"
-											[isEditMode]="false"
-											[componentProps]="accountFormProps()"
-										></ets-account-form>
-										<ng-container *ngIf="isClientType()" >
-											<div style="max-width: 550px;" class="flex flex-col gap-3 p-3">
-											<div class="widgets-container flex flex-col gap-3 " *ngIf="salesSummaryProps()">
-												<ets-client-analys-widget [componentProps]="salesSummaryProps()!"></ets-client-analys-widget>
-												<!-- <div class="flex flex-row gap-0 items-stretch mb-2">
-													<ets-call-duration-widget class="flex-1" [componentProps]="salesSummaryProps()!"></ets-call-duration-widget>
-													<ets-call-last-date-widget class="flex-1" [componentProps]="salesSummaryProps()!"></ets-call-last-date-widget>
-												</div> -->
-												<ets-sales-summary-widget [componentProps]="salesSummaryProps()!"></ets-sales-summary-widget>
-											</div>
-											<ets-client-form
-												#clientFormRef
-												class="h-full"
+										<div class="form-container">
+											<ets-account-form
+												#accountFormRef
+												*ngIf="isAccountType()"
+												class="wh-full"
 												[isEditMode]="false"
-												[componentProps]="clientFormProps()"
-											></ets-client-form>
-											</div>
-										</ng-container>
-										<ets-contact-form
-											#contactFormRef
-											*ngIf="isContactType()"
-											class="wh-full"
-											[isEditMode]="false"
-											[componentProps]="contactFormProps()"
-										></ets-contact-form>
-										<ets-contractor-form
-											#contractorFormRef
-											*ngIf="isContractorType()"
-											class="wh-full"
-											[isEditMode]="false"
-											[componentProps]="contractorFormProps()"
-										></ets-contractor-form>
-										<ets-address-form
-											#addressFormRef
-											*ngIf="isAddressType()"
-											class="wh-full"
-											[isEditMode]="false"
-											[componentProps]="addressFormProps()"
-										></ets-address-form>
+												[componentProps]="accountFormProps()"
+											></ets-account-form>
+											<ng-container *ngIf="isClientType()">
+												<div class="flex flex-col gap-3">
+													<div
+														class="widgets-container flex flex-col gap-3"
+														*ngIf="salesSummaryProps()"
+													>
+														<ets-client-analys-widget
+															[componentProps]="salesSummaryProps()!"
+														></ets-client-analys-widget>
+														<!-- <div class="flex flex-row gap-0 items-stretch mb-2">
+															<ets-call-duration-widget class="flex-1" [componentProps]="salesSummaryProps()!"></ets-call-duration-widget>
+															<ets-call-last-date-widget class="flex-1" [componentProps]="salesSummaryProps()!"></ets-call-last-date-widget>
+														</div> -->
+														<ets-sales-summary-widget
+															[componentProps]="salesSummaryProps()!"
+														></ets-sales-summary-widget>
+													</div>
+													<ets-client-form
+														#clientFormRef
+														class="h-full"
+														[isEditMode]="false"
+														[componentProps]="clientFormProps()"
+													></ets-client-form>
+												</div>
+											</ng-container>
+											<ets-contact-form
+												#contactFormRef
+												*ngIf="isContactType()"
+												class="wh-full"
+												[isEditMode]="false"
+												[componentProps]="contactFormProps()"
+											></ets-contact-form>
+											<ets-contractor-form
+												#contractorFormRef
+												*ngIf="isContractorType()"
+												class="wh-full"
+												[isEditMode]="false"
+												[componentProps]="contractorFormProps()"
+											></ets-contractor-form>
+											<ets-address-form
+												#addressFormRef
+												*ngIf="isAddressType()"
+												class="wh-full"
+												[isEditMode]="false"
+												[componentProps]="addressFormProps()"
+											></ets-address-form>
+										</div>
 									</ng-container>
 
 									<!-- Контент для таба "Уровень цен" (value="1") - только для account-form -->
 									<ng-container *ngIf="tab.value === '1' && isAccountType()">
-										<div>
+										<div class="form-container">
 											<ets-level-prices
 												[componentProps]="accountFormProps()"
 											></ets-level-prices>
@@ -183,7 +204,7 @@
 
 									<!-- Контент для таба "Встречи" (value="1") - только для client -->
 									<ng-container *ngIf="tab.value === '1' && isClientType()">
-										<div class="p-4 flex flex-col gap-2">
+										<div class="form-container flex flex-col gap-2">
 											<ets-client-meets
 												[componentProps]="clientFormProps()"
 											></ets-client-meets>
@@ -192,7 +213,7 @@
 
 									<!-- Контент для таба "История" (value="2") - только для client -->
 									<ng-container *ngIf="tab.value === '2' && isClientType()">
-										<div class="p-4 flex flex-col gap-2">
+										<div class="form-container flex flex-col gap-2">
 											<ets-client-history
 												[componentProps]="clientFormProps()"
 											></ets-client-history>
@@ -201,7 +222,7 @@
 
 									<!-- Контент для таба "Бонусы" (value="3") - только для client -->
 									<ng-container *ngIf="tab.value === '3' && isClientType()">
-										<div class="p-4 flex flex-col gap-2">
+										<div class="form-container flex flex-col gap-2">
 											<ets-bonus-program
 												[companyId]="company()?.id ?? null"
 												[clientId]="selectedNodeData()?.id ?? null"

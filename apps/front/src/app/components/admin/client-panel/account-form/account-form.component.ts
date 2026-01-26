@@ -26,6 +26,7 @@ import {
 	UpdateAccountResponse,
 } from './account-form.graphql';
 import { TabbedComponent, TabConfig } from '../tabs-config.interface';
+import { Card } from 'primeng/card';
 
 // Интерфейс данных формы аккаунта
 export interface AccountFormData {
@@ -212,7 +213,7 @@ const AccountFormFullConfig: GqlFormConfig<
 @Component({
 	selector: 'ets-account-form',
 	standalone: true,
-	imports: [CommonModule, FormBaseComponent],
+	imports: [CommonModule, FormBaseComponent, Card],
 	templateUrl: './account-form.component.html',
 	styleUrl: './account-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,

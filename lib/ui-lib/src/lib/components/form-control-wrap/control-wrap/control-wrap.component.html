@@ -13,6 +13,18 @@
 				>
 					<a href="javascript:void(0)">?</a>
 				</span>
+
+				<span
+					*ngIf="labelTooltip"
+					class="text-blue-500 cursor-help inline-flex items-center justify-center w-4 h-4 ml-1"
+					[pTooltip]="labelTooltip"
+					[tooltipPosition]="labelTooltipPosition"
+					[tooltipOptions]="{ appendTo: 'body', tooltipZIndex: '2000' }"
+				>
+					?
+				</span>
+
+				<ng-content select="[labelSuffix]"></ng-content>
 			</label>
 
 			<span class="historyParam" *ngIf="history">{{ historyText }}</span>

@@ -21,6 +21,14 @@
 	font: 12px / 14px Helvetica Neue, Helvetica, Arial, sans-serif;
 	font-weight: normal;
 	margin-bottom: 3px;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	flex-wrap: wrap;
+}
+
+.headerControl label [labelSuffix] {
+	flex-shrink: 0;
 }
 
 .controlWrap:hover .headerControl label {
@@ -77,6 +85,22 @@
 	z-index: 1100 !important;
 	background-color: var(--surface-overlay, #ffffff) !important;
 	position: absolute !important;
+}
+
+/* Стили для tooltip PrimeNG */
+::ng-deep .p-tooltip {
+	z-index: 1200 !important;
+}
+
+.headerControl label [labelSuffix] {
+	flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 16px;
+	min-height: 16px;
+	line-height: 1;
+	cursor: help;
 }
 
 .slideInDown {

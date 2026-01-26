@@ -1,6 +1,7 @@
 import {
 	ChangeDetectionStrategy,
 	Component,
+	effect,
 	forwardRef,
 	inject,
 	OnDestroy,
@@ -69,6 +70,16 @@ export class BrandLookupComponent implements ControlValueAccessor, OnDestroy {
 
 		// Инициализируем пустые опции (показываем только при фильтрации)
 		this.brandOptions.set([]);
+
+		// Реакция на изменения списка брендов:
+		// когда кеш брендов загрузится после установки значения контрола,
+		// мы пересчитаем опции, чтобы выбранный бренд появился в выпадающем списке.
+		effect(() => {
+			// Читаем allBrands(), чтобы effect подписался на изменения
+			void this.allBrands();
+			// Пересчитываем опции с текущим фильтром и значением
+			this.updateOptions(this.filterText());
+		});
 	}
 
 	ngOnDestroy(): void {

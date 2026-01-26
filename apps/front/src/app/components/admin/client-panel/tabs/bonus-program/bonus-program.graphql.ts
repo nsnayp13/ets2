@@ -1,5 +1,11 @@
 import { gql } from 'apollo-angular';
-import { OzonOutput, OzonFilterInput } from '@common/back-gql/graphql';
+import {
+	OzonOutput,
+	OzonFilterInput,
+	OzonCreateInput,
+	OzonUpdateInput,
+	DepartmentOutput,
+} from '@common/back-gql/graphql';
 
 export const GET_OZONS = gql`
 	query GetOzons($filter: OzonFilterInput) {
@@ -18,6 +24,17 @@ export const GET_OZONS = gql`
 				id
 				phoneNumber
 				ext
+			}
+			brandRates {
+				id
+				brandId
+				rate
+				bonusPersonId
+			}
+			departments {
+				id
+				departmentId
+				bonusPersonId
 			}
 		}
 	}
@@ -49,6 +66,17 @@ export const CREATE_OZON = gql`
 				phoneNumber
 				ext
 			}
+			brandRates {
+				id
+				brandId
+				rate
+				bonusPersonId
+			}
+			departments {
+				id
+				departmentId
+				bonusPersonId
+			}
 		}
 	}
 `;
@@ -58,11 +86,7 @@ export interface CreateOzonResponse {
 }
 
 export interface CreateOzonVariables {
-	input: {
-		approved?: boolean;
-		contactPersonId: number;
-		phoneId: number;
-	};
+	input: OzonCreateInput;
 }
 
 export const UPDATE_OZON = gql`
@@ -83,6 +107,17 @@ export const UPDATE_OZON = gql`
 				phoneNumber
 				ext
 			}
+			brandRates {
+				id
+				brandId
+				rate
+				bonusPersonId
+			}
+			departments {
+				id
+				departmentId
+				bonusPersonId
+			}
 		}
 	}
 `;
@@ -92,10 +127,122 @@ export interface UpdateOzonResponse {
 }
 
 export interface UpdateOzonVariables {
-	input: {
-		id: string;
-		approved?: boolean;
-		contactPersonId?: number;
-		phoneId?: number;
-	};
+	input: OzonUpdateInput;
+}
+
+export const DELETE_OZON = gql`
+	mutation DeleteOzon($id: ID!) {
+		deleteOzon(id: $id)
+	}
+`;
+
+export interface DeleteOzonResponse {
+	deleteOzon: boolean;
+}
+
+export interface DeleteOzonVariables {
+	id: string;
+}
+
+export const GET_CLIENT_CONTACTS = gql`
+	query GetClientContacts($id: Int!) {
+		client(id: $id) {
+			id
+			contacts {
+				id
+				name
+				secondName
+				lastName
+				enabled
+				phones {
+					id
+					phoneNumber
+					ext
+				}
+			}
+		}
+	}
+`;
+
+export interface GetClientContactsResponse {
+	client: {
+		id: number;
+		contacts: Array<{
+			id: number;
+			name: string | null;
+			secondName: string | null;
+			lastName: string | null;
+			enabled: boolean;
+			phones: Array<{
+				id: number;
+				phoneNumber: string;
+				ext: string | null;
+			}>;
+		}> | null;
+	} | null;
+}
+
+export interface GetClientContactsVariables {
+	id: number;
+}
+
+export const GET_COMPANY_CONTACTS = gql`
+	query GetCompanyContacts($id: Int!) {
+		company(id: $id) {
+			id
+			clients {
+				id
+				contacts {
+					id
+					name
+					secondName
+					lastName
+					enabled
+					phones {
+						id
+						phoneNumber
+						ext
+					}
+				}
+			}
+		}
+	}
+`;
+
+export interface GetCompanyContactsResponse {
+	company: {
+		id: number;
+		clients: Array<{
+			id: number;
+			contacts: Array<{
+				id: number;
+				name: string | null;
+				secondName: string | null;
+				lastName: string | null;
+				enabled: boolean;
+				phones: Array<{
+					id: number;
+					phoneNumber: string;
+					ext: string | null;
+				}>;
+			}> | null;
+		}> | null;
+	} | null;
+}
+
+export interface GetCompanyContactsVariables {
+	id: number;
+}
+
+export const GET_DEPARTMENTS = gql`
+	query GetDepartments {
+		departments {
+			id
+			title
+		}
+	}
+`;
+
+export interface GetDepartmentsResponse {
+	departments: DepartmentOutput[];
 }

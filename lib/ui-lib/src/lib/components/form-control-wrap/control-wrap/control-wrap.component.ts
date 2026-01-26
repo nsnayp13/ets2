@@ -18,12 +18,16 @@ import { ControlComponent } from '../control/control.component';
 import { ControlInterface, ControlViewInterface, CONTROL_TEMPLATE } from '../interfaces';
 import { CommonModule, KeyValuePipe, NgClass } from '@angular/common';
 import { SafeHtmlPipe } from '../../../../../../shared/src/lib/pipes/safe-html.pipe';
+import { TooltipModule } from 'primeng/tooltip';
+
+// Сохраняем ссылку на CONTROL_TEMPLATE для использования в декораторе
+const CONTROL_TEMPLATE_TOKEN = CONTROL_TEMPLATE;
 
 @Component({
 	selector: 'lib-control-wrap',
 	templateUrl: './control-wrap.component.html',
 	styleUrls: ['./control-wrap.component.css'],
-	imports: [CommonModule, KeyValuePipe, NgClass, SafeHtmlPipe],
+	imports: [CommonModule, KeyValuePipe, NgClass, SafeHtmlPipe, TooltipModule],
 	standalone: true,
 })
 export class ControlWrapComponent implements OnInit, AfterContentInit, OnChanges, OnDestroy {
@@ -35,6 +39,8 @@ export class ControlWrapComponent implements OnInit, AfterContentInit, OnChanges
 	@Input() description!: string;
 	@Output() editModeChange = new EventEmitter<boolean>();
 	@Input() infoText!: string;
+	@Input() labelTooltip?: string;
+	@Input() labelTooltipPosition: 'top' | 'bottom' | 'left' | 'right' = 'right';
 
 	@Input() history!: {
 		entityName: string;
@@ -51,7 +57,7 @@ export class ControlWrapComponent implements OnInit, AfterContentInit, OnChanges
 
 	$unsubscribe = new Subject<void>();
 
-	@ContentChildren(CONTROL_TEMPLATE as any)
+	@ContentChildren(CONTROL_TEMPLATE_TOKEN, { descendants: true })
 	controls!: QueryList<ControlInterface | ControlViewInterface>;
 
 	// @ViewChild('container', { read: ViewContainerRef })

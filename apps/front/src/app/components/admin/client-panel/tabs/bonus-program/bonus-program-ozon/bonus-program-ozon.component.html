@@ -1,0 +1,173 @@
+<div class="ozon-bonus-container" [formGroup]="form">
+	<section class="card participants-card">
+		<div class="participants-header">
+			<h3>Участники бонусной программы (Ozon)</h3>
+			<button
+				pButton
+				type="button"
+				icon="pi pi-plus"
+				class="p-button-text p-button-sm"
+				(click)="addParticipant()"
+			>
+				Добавить участника
+			</button>
+		</div>
+
+		<div class="participants-list" formArrayName="participants">
+			<div
+				class="participant"
+				*ngFor="let participantGroup of participantsArray.controls; let pi = index"
+				[formGroupName]="pi"
+			>
+				<div class="participant-header">
+					<div class="participant-title">
+						<span class="points" *ngIf="participantGroup.get('points')?.value !== null">
+							баллов:
+							{{ participantGroup.get('points')?.value }}
+						</span>
+					</div>
+
+					<div class="participant-actions">
+						<button
+							pButton
+							type="button"
+							label="История баллов"
+							class="p-button-text p-button-sm"
+							icon="pi pi-clock"
+						></button>
+						<button
+							pButton
+							type="button"
+							label="Удалить участника"
+							class="p-button-text p-button-sm p-button-danger"
+							icon="pi pi-trash"
+							(click)="removeParticipant(pi)"
+						></button>
+					</div>
+				</div>
+
+				<div class="participant-body">
+					<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+						<lib-control-wrap
+							label="Контактное лицо"
+							[errors]="getFieldErrors(participantGroup, 'contactPersonId')"
+							[editMode]="true"
+						>
+							<p-select
+								[options]="clientContacts()"
+								optionLabel="displayName"
+								optionValue="id"
+								formControlName="contactPersonId"
+								placeholder="Выберите контактное лицо"
+								styleClass="w-full"
+								[invalid]="isControlInvalid(participantGroup, 'contactPersonId')"
+								(onChange)="onContactChange(pi, $event.value)"
+							></p-select>
+						</lib-control-wrap>
+
+						<lib-control-wrap
+							label="Номер телефона"
+							[errors]="getFieldErrors(participantGroup, 'phoneId')"
+							[editMode]="true"
+						>
+							<p-select
+								[options]="
+									getContactPhones(participantGroup.get('contactPersonId')?.value)
+								"
+								optionLabel="phoneNumber"
+								optionValue="id"
+								formControlName="phoneId"
+								placeholder="Выберите телефон"
+								styleClass="w-full"
+								[invalid]="isControlInvalid(participantGroup, 'phoneId')"
+								[disabled]="!participantGroup.get('contactPersonId')?.value"
+								(onChange)="onPhoneChange(pi, $event.value)"
+							></p-select>
+						</lib-control-wrap>
+					</div>
+
+					<div class="grid grid-cols-1 gap-3">
+						<lib-control-wrap
+							label="Подразделения"
+							[editMode]="true"
+							[labelTooltip]="
+								'Этот человек будет получать бонусы за реализации из выбранных подразделений.'
+							"
+							[labelTooltipPosition]="'right'"
+						>
+							<div class="flex items-center gap-2">
+								<p-multiselect
+									[options]="departments()"
+									optionLabel="title"
+									optionValue="id"
+									formControlName="departments"
+									placeholder="Выберите подразделения"
+									styleClass="w-full flex-1"
+									[showClear]="true"
+									display="chip"
+									[maxSelectedLabels]="3"
+								></p-multiselect>
+							</div>
+						</lib-control-wrap>
+					</div>
+
+					<div class="confirm-status">
+						<span class="label">Доступ к бонусной программе подтвержден</span>
+						<label class="toggle">
+							<input type="checkbox" formControlName="approved" />
+							<span class="slider"></span>
+						</label>
+						<span
+							class="status"
+							[class.confirmed]="participantGroup.get('approved')?.value"
+							[class.not-confirmed]="!participantGroup.get('approved')?.value"
+						>
+							{{
+								participantGroup.get('approved')?.value
+									? 'Подтвержден'
+									: 'Не подтвержден'
+							}}
+						</span>
+					</div>
+
+					<div class="participant-rewards">
+						<div class="card-subheader">
+							<span>Вознаграждения по брендам (участник)</span>
+							<button
+								pButton
+								type="button"
+								icon="pi pi-plus"
+								class="p-button-text p-button-sm"
+								(click)="addParticipantRewardRow(pi)"
+							></button>
+						</div>
+
+						<ets-brand-rewards
+							*ngIf="getParticipantRewardsArray(pi) as rewardsArray"
+							[rewardsArray]="rewardsArray"
+							[onRemove]="getRemoveRewardHandler(pi)"
+						></ets-brand-rewards>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="footer" *ngIf="isFormDirty()">
+			<button
+				pButton
+				type="button"
+				[label]="saveButtonLabel()"
+				class="p-button-primary mr-2"
+				(click)="onSave()"
+				[disabled]="form.invalid"
+			></button>
+			<button
+				pButton
+				type="button"
+				label="Отменить"
+				class="p-button-secondary"
+				(click)="onCancel()"
+			></button>
+		</div>
+	</section>
+</div>

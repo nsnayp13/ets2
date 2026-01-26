@@ -1,0 +1,54 @@
+<div class="brand-rewards-container">
+	<div class="items-list" *ngIf="rewardsArray">
+		<ng-container
+			*ngFor="let row of rewardsArray.controls; let i = index; trackBy: trackByIndex"
+		>
+			<div class="item-row" *ngIf="getFormGroup(row) as formGroup" [formGroup]="formGroup">
+				<lib-control-wrap
+					class="item-field"
+					label="Бренд"
+					[errors]="getFieldErrors(formGroup, 'brandId')"
+					[editMode]="true"
+				>
+					<ets-brand-lookup formControlName="brandId"></ets-brand-lookup>
+				</lib-control-wrap>
+
+				<lib-control-wrap
+					class="item-field"
+					label="Вознаграждение"
+					[errors]="getFieldErrors(formGroup, 'percent')"
+					[editMode]="true"
+				>
+					<p-select
+						formControlName="percent"
+						[options]="percentOptions"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="1%"
+						size="small"
+						styleClass="w-full"
+						[invalid]="isControlInvalid(formGroup, 'percent')"
+					></p-select>
+				</lib-control-wrap>
+
+				<lib-control-wrap class="item-field item-actions-wrap" label="&nbsp;">
+					<div class="item-actions">
+						<button
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm p-button-danger"
+							title="Удалить"
+							[disabled]="disabled"
+							(click)="removeRewardRow(i)"
+						></button>
+					</div>
+				</lib-control-wrap>
+			</div>
+		</ng-container>
+	</div>
+
+	<div *ngIf="!hasRows()" class="empty-hint">
+		Нет настроек. Добавьте вознаграждение по бренду.
+	</div>
+</div>

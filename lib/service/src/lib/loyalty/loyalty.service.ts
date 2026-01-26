@@ -534,45 +534,87 @@ export class LoyaltyService {
 			const existingBrandRates = await this.em.find(LoyaltyBrandRateEntity, {
 				loyalty: { id },
 			});
-			const existingBrandRatesMap = new Map(existingBrandRates.map(br => [br.id, br]));
-
-			// Собираем ID brandRates, которые нужно обновить или создать
-			const providedIds = new Set(
-				dto.brandRates.filter(br => br.id !== undefined).map(br => br.id as string),
+			const existingBrandRatesMapById = new Map(existingBrandRates.map(br => [br.id, br]));
+			const existingBrandRatesMapByBrandId = new Map(
+				existingBrandRates.map(br => [br.brand.id, br]),
 			);
 
-			// Удаляем те, которых нет в новом списке
-			for (const existingBrandRate of existingBrandRates) {
-				if (!providedIds.has(existingBrandRate.id)) {
+			// Проверяем, есть ли хотя бы один id в входных данных
+			const hasProvidedIds = dto.brandRates.some(br => br.id !== undefined && br.id !== null);
+
+			if (!hasProvidedIds) {
+				// Если все id равны undefined/null - это означает полную пересборку
+				// Удаляем все существующие brandRates
+				for (const existingBrandRate of existingBrandRates) {
 					await this.em.remove(existingBrandRate);
 				}
-			}
 
-			// Обновляем существующие или создаем новые
-			for (const brandRateInput of dto.brandRates) {
-				const brand = await this.em.findOne(BrandEntity, brandRateInput.brandId);
-				if (!brand) {
-					throw new NotFoundException(
-						`Brand with ID ${brandRateInput.brandId} not found`,
-					);
-				}
-
-				if (brandRateInput.id && existingBrandRatesMap.has(brandRateInput.id)) {
-					// Обновляем существующий
-					const existingBrandRate = existingBrandRatesMap.get(brandRateInput.id);
-					if (existingBrandRate) {
-						existingBrandRate.brand = brand;
-						existingBrandRate.rate = brandRateInput.rate;
-						await this.em.persist(existingBrandRate);
+				// Создаем новые brandRates из входных данных
+				for (const brandRateInput of dto.brandRates) {
+					const brand = await this.em.findOne(BrandEntity, brandRateInput.brandId);
+					if (!brand) {
+						throw new NotFoundException(
+							`Brand with ID ${brandRateInput.brandId} not found`,
+						);
 					}
-				} else {
-					// Создаем новый
+
 					const brandRate = this.em.create(LoyaltyBrandRateEntity, {
 						loyalty,
 						brand,
 						rate: brandRateInput.rate,
 					});
 					await this.em.persist(brandRate);
+				}
+			} else {
+				// Если есть id в входных данных - используем логику обновления по id
+				const providedIds = new Set(
+					dto.brandRates
+						.filter(br => br.id !== undefined && br.id !== null)
+						.map(br => br.id as string),
+				);
+
+				// Удаляем те, которых нет в новом списке
+				for (const existingBrandRate of existingBrandRates) {
+					if (!providedIds.has(existingBrandRate.id)) {
+						await this.em.remove(existingBrandRate);
+					}
+				}
+
+				// Обновляем существующие или создаем новые
+				for (const brandRateInput of dto.brandRates) {
+					const brand = await this.em.findOne(BrandEntity, brandRateInput.brandId);
+					if (!brand) {
+						throw new NotFoundException(
+							`Brand with ID ${brandRateInput.brandId} not found`,
+						);
+					}
+
+					if (brandRateInput.id && existingBrandRatesMapById.has(brandRateInput.id)) {
+						// Обновляем существующий по id
+						const existingBrandRate = existingBrandRatesMapById.get(brandRateInput.id);
+						if (existingBrandRate) {
+							existingBrandRate.brand = brand;
+							existingBrandRate.rate = brandRateInput.rate;
+							await this.em.persist(existingBrandRate);
+						}
+					} else if (existingBrandRatesMapByBrandId.has(brandRateInput.brandId)) {
+						// Обновляем существующий по brandId (если id не указан, но brandId совпадает)
+						const existingBrandRate = existingBrandRatesMapByBrandId.get(
+							brandRateInput.brandId,
+						);
+						if (existingBrandRate) {
+							existingBrandRate.rate = brandRateInput.rate;
+							await this.em.persist(existingBrandRate);
+						}
+					} else {
+						// Создаем новый
+						const brandRate = this.em.create(LoyaltyBrandRateEntity, {
+							loyalty,
+							brand,
+							rate: brandRateInput.rate,
+						});
+						await this.em.persist(brandRate);
+					}
 				}
 			}
 		}

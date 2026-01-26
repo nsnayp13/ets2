@@ -1,0 +1,123 @@
+.company-bonus-container {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.program-access .label {
+	font-weight: 500;
+}
+
+.program-access .status {
+	font-size: 0.9rem;
+}
+
+.program-access .status.enabled {
+	color: #16a34a;
+}
+
+.program-access .status.disabled {
+	color: #6b7280;
+}
+
+.bonus-form {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.card {
+	border: 1px solid var(--surface-border, #e5e7eb);
+	border-radius: 0.5rem;
+	padding: 0.75rem;
+	background-color: var(--surface-card, #ffffff);
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.card-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.card-header h3 {
+	margin: 0;
+	font-size: 0.95rem;
+	font-weight: 500;
+}
+
+.items-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.item-row {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: nowrap;
+	gap: 0.5rem;
+	align-items: flex-start;
+}
+
+.item-field {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.item-field:first-child {
+	flex: 2 1 0;
+}
+
+.item-actions-wrap {
+	flex: 0 0 auto;
+	min-width: auto;
+}
+
+.item-actions {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.empty-hint {
+	font-size: 0.85rem;
+	color: #6b7280;
+	font-style: italic;
+}
+
+.footer {
+	display: flex;
+	justify-content: flex-start;
+	padding-top: 0.5rem;
+}
+
+.toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.toggle input[type='checkbox'] {
+	accent-color: #16a34a;
+}
+
+.invalid {
+	border-color: #ef4444 !important;
+}
+
+@media (max-width: 768px) {
+	.item-row {
+		flex-wrap: wrap;
+	}
+
+	.item-field,
+	.item-field:first-child {
+		flex: 1 1 100%;
+	}
+}
+
+

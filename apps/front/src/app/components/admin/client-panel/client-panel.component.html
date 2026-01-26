@@ -198,6 +198,16 @@
 											></ets-client-history>
 										</div>
 									</ng-container>
+
+									<!-- Контент для таба "Бонусы" (value="3") - только для client -->
+									<ng-container *ngIf="tab.value === '3' && isClientType()">
+										<div class="p-4 flex flex-col gap-2">
+											<ets-bonus-program
+												[companyId]="company()?.id ?? null"
+												[clientId]="selectedNodeData()?.id ?? null"
+											></ets-bonus-program>
+										</div>
+									</ng-container>
 								</p-scrollpanel>
 							</p-tabpanel>
 						</ng-container>

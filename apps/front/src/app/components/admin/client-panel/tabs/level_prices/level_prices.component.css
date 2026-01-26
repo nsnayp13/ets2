@@ -3,10 +3,19 @@
 	flex-direction: column;
 	height: 100%;
 	min-height: 400px;
-	padding: 0.5rem;
+	width: 100%;
+	max-width: 800px;
 	gap: 0.5rem;
 	overflow: visible;
 	position: relative;
+}
+
+/* На мобильных устройствах контейнер занимает всю ширину */
+@media (max-width: 768px) {
+	.level-prices-container {
+		max-width: 100%;
+		padding: 0.75rem;
+	}
 }
 
 .general-discount {

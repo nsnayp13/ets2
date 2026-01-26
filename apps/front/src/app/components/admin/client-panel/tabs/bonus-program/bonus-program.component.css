@@ -3,6 +3,16 @@
 	flex-direction: column;
 	height: 100%;
 	gap: 0.75rem;
+	width: 100%;
+	max-width: 800px;
+}
+
+/* На мобильных устройствах контейнер занимает всю ширину */
+@media (max-width: 768px) {
+	.bonus-program-container {
+		max-width: 100%;
+		padding: 0.75rem;
+	}
 }
 
 .title {

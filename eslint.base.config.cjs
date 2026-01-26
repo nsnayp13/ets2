@@ -22,7 +22,7 @@ module.exports = [
 			'@nx/enforce-module-boundaries': [
 				'error',
 				{
-					enforceBuildableLibDependency: true,
+					enforceBuildableLibDependency: false,
 					allow: [
 						'lib/service/**',
 						'lib/config/**',

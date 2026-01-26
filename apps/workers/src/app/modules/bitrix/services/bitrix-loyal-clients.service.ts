@@ -76,7 +76,7 @@ const normalizeStoredSnapshot = (
 		stageId: bitrix.stageId ?? bitrix.stage ?? null,
 	};
 
-	// Для воронки 12 включаем monthsWithSales, opportunity, responsibleMonths и lastSuccessfulCallDate
+	// Для воронки 12 включаем monthsWithSales, opportunity, responsibleMonths, lastSuccessfulCallDate, monthsWithoutPurchaseSinceResponsible и monthsWithoutPurchase
 	// ВАЖНО: Если поля отсутствуют в исходных данных (undefined), не добавляем их в snapshot
 	// Это нужно для корректного определения изменений в старых записях
 	if (base.categoryId === 12) {
@@ -93,6 +93,13 @@ const normalizeStoredSnapshot = (
 		}
 		if (bitrix.lastSuccessfulCallDate !== undefined) {
 			result.lastSuccessfulCallDate = bitrix.lastSuccessfulCallDate ?? null;
+		}
+		if (bitrix.monthsWithoutPurchaseSinceResponsible !== undefined) {
+			result.monthsWithoutPurchaseSinceResponsible =
+				bitrix.monthsWithoutPurchaseSinceResponsible ?? 0;
+		}
+		if (bitrix.monthsWithoutPurchase !== undefined) {
+			result.monthsWithoutPurchase = bitrix.monthsWithoutPurchase ?? 0;
 		}
 
 		return result;
@@ -120,23 +127,28 @@ const isSameSnapshotFunnel12 = (
 	if (!a) return false;
 	const aCategoryId = a.categoryId ?? 12;
 
-	// Проверяем, были ли поля responsibleMonths и lastSuccessfulCallDate в исходном snapshot
+	// Проверяем, были ли поля responsibleMonths, lastSuccessfulCallDate и monthsWithoutPurchaseSinceResponsible в исходном snapshot
 	// Обрабатываем их независимо - каждое поле проверяется отдельно
 	const hasResponsibleMonths = 'responsibleMonths' in a;
 	const hasLastSuccessfulCallDate = 'lastSuccessfulCallDate' in a;
+	const hasMonthsWithoutPurchaseSinceResponsible = 'monthsWithoutPurchaseSinceResponsible' in a;
 
 	// Если хотя бы одно поле отсутствует в старом snapshot, считаем snapshot разными
 	// Это гарантирует, что все старые записи будут обновлены при первом запуске после добавления полей
-	// Поля обрабатываются независимо: если responsibleMonths отсутствует - обновим его,
-	// если lastSuccessfulCallDate отсутствует - обновим его, если оба отсутствуют - обновим оба
-	if (!hasResponsibleMonths || !hasLastSuccessfulCallDate) {
+	if (
+		!hasResponsibleMonths ||
+		!hasLastSuccessfulCallDate ||
+		!hasMonthsWithoutPurchaseSinceResponsible
+	) {
 		return false;
 	}
 
-	// Если оба поля есть, сравниваем их значения независимо
+	// Если все поля есть, сравниваем их значения независимо
 	// Каждое поле сравнивается отдельно, не влияя на другое
 	const responsibleMonthsMatch = a.responsibleMonths === b.responsibleMonths;
 	const lastSuccessfulCallDateMatch = a.lastSuccessfulCallDate === b.lastSuccessfulCallDate;
+	const monthsWithoutPurchaseSinceResponsibleMatch =
+		(a.monthsWithoutPurchaseSinceResponsible ?? 0) === b.monthsWithoutPurchaseSinceResponsible;
 
 	return (
 		a.dealId === b.dealId &&
@@ -149,6 +161,7 @@ const isSameSnapshotFunnel12 = (
 		(a.opportunity ?? 0) === b.opportunity &&
 		responsibleMonthsMatch &&
 		lastSuccessfulCallDateMatch &&
+		monthsWithoutPurchaseSinceResponsibleMatch &&
 		(a.stageId ?? null) === b.stageId
 	);
 };
@@ -226,6 +239,11 @@ const diffSnapshotFunnel12 = (
 		'lastSuccessfulCallDate',
 		stored.lastSuccessfulCallDate ?? null,
 		next.lastSuccessfulCallDate,
+	);
+	pushIf(
+		'monthsWithoutPurchaseSinceResponsible',
+		stored.monthsWithoutPurchaseSinceResponsible ?? 0,
+		next.monthsWithoutPurchaseSinceResponsible,
 	);
 	pushIf('stageId', stored.stageId ?? null, next.stageId);
 
@@ -313,10 +331,10 @@ export class BitrixLoyalClientsService {
 
 	/**
 	 * Вычисляет количество месяцев ответственности менеджера за клиента
-	 * Берет информацию из ClientHistoryEntity и считает месяцы по 30 дней
+	 * Использует календарные месяцы (как в определении стадий через getMonthsDifference)
 	 *
 	 * @param client - Клиент для которого вычисляется период ответственности
-	 * @returns Количество месяцев (по 30 дней) с момента назначения текущего ответственного
+	 * @returns Количество календарных месяцев с момента назначения текущего ответственного
 	 */
 	private async calculateResponsibleMonths(client: ClientEntity): Promise<number> {
 		const historyRepo = this.em.getRepository(ClientHistoryEntity) as ClientHistoryRepository;
@@ -338,12 +356,11 @@ export class BitrixLoyalClientsService {
 		const startDate = latestRecord.dateCreate;
 		const now = new Date();
 
-		// Вычисляем разницу в днях
-		const diffTime = now.getTime() - startDate.getTime();
-		const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+		// Берем начало месяца назначения (как в determineStageByCreatedAt)
+		const startMonthStart = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
 
-		// Вычисляем месяцы по 30 дней
-		const months = Math.floor(diffDays / 30);
+		// Вычисляем разницу в календарных месяцах (как в определении стадий)
+		const months = this.getMonthsDifference(startMonthStart, now);
 
 		return Math.max(0, months); // Возвращаем минимум 0
 	}
@@ -369,6 +386,83 @@ export class BitrixLoyalClientsService {
 		const day = String(callDate.getDate()).padStart(2, '0');
 
 		return `${year}-${month}-${day}`;
+	}
+
+	/**
+	 * Вычисляет количество месяцев без покупок с момента назначения ответственного менеджера
+	 * Считает месяцы по 30 дней, аналогично calculateResponsibleMonths
+	 *
+	 * @param client - Клиент для которого вычисляется период
+	 * @returns Количество месяцев (по 30 дней) без покупок с момента назначения ответственного
+	 */
+	/**
+	 * Вычисляет общее количество месяцев без покупок клиента
+	 * Использует ту же логику что в determineStage (getMonthsDifference)
+	 * Не отправляется в Bitrix, только сохраняется в БД
+	 *
+	 * @param client - Клиент для которого вычисляется период
+	 * @param sales - Статистика продаж клиента (уже есть)
+	 * @returns Количество месяцев без покупок
+	 */
+	private calculateMonthsWithoutPurchase(client: ClientEntity, sales: SaleSummary[]): number {
+		const now = new Date();
+
+		// Фильтруем продажи с суммой > 0 и сортируем по месяцам (от новых к старым)
+		// Используем ту же логику что в determineStage
+		const sortedSales = sales
+			.filter(s => {
+				if (!s.month || (s.sum ?? 0) <= 0) {
+					return false;
+				}
+				return this.parseMonth(s.month) != null;
+			})
+			.sort((a, b) => {
+				const dateA = this.parseMonth(a.month);
+				const dateB = this.parseMonth(b.month);
+				if (!dateA || !dateB) return 0;
+				return dateB.getTime() - dateA.getTime();
+			});
+
+		if (sortedSales.length === 0) {
+			// Если нет продаж вообще, считаем с момента создания клиента
+			const createdAt = client.createdAt;
+			if (createdAt) {
+				const createdAtMonthStart = new Date(
+					createdAt.getFullYear(),
+					createdAt.getMonth(),
+					1,
+				);
+				return this.getMonthsDifference(createdAtMonthStart, now);
+			}
+			return 0;
+		}
+
+		// Есть продажи - находим последний месяц с продажами
+		const lastSaleMonth = this.parseMonth(sortedSales[0].month);
+		if (lastSaleMonth) {
+			// Вычисляем разницу в месяцах между последней продажей и текущим месяцем
+			return this.getMonthsDifference(lastSaleMonth, now);
+		}
+
+		return 0;
+	}
+
+	/**
+	 * Вычисляет количество месяцев без покупок с момента назначения ответственного менеджера
+	 * Возвращает минимум из двух значений:
+	 * - responsibleMonths (сколько месяцев менеджер ответственен)
+	 * - monthsWithoutPurchase (сколько месяцев клиент не покупал вообще)
+	 *
+	 * @param responsibleMonths - Количество месяцев ответственности менеджера (уже вычислено)
+	 * @param monthsWithoutPurchase - Количество месяцев без покупок (уже вычислено)
+	 * @returns Количество месяцев без покупок с момента назначения ответственного
+	 */
+	private calculateMonthsWithoutPurchaseSinceResponsible(
+		responsibleMonths: number,
+		monthsWithoutPurchase: number,
+	): number {
+		// Возвращаем минимум из двух значений
+		return Math.min(responsibleMonths, monthsWithoutPurchase);
 	}
 
 	/**
@@ -403,6 +497,9 @@ export class BitrixLoyalClientsService {
 				opportunity: funnel12Snapshot.opportunity,
 				responsibleMonths: funnel12Snapshot.responsibleMonths,
 				lastSuccessfulCallDate: funnel12Snapshot.lastSuccessfulCallDate,
+				monthsWithoutPurchaseSinceResponsible:
+					funnel12Snapshot.monthsWithoutPurchaseSinceResponsible,
+				monthsWithoutPurchase: funnel12Snapshot.monthsWithoutPurchase,
 			};
 		} else {
 			client.bitrix = base;
@@ -1015,6 +1112,16 @@ export class BitrixLoyalClientsService {
 		// Находим дату последнего успешного звонка
 		const lastSuccessfulCallDate = await this.findLastSuccessfulCallDate(client);
 
+		// Вычисляем общее количество месяцев без покупок (не отправляется в Bitrix, только для БД)
+		const monthsWithoutPurchase = this.calculateMonthsWithoutPurchase(client, sales);
+
+		// Вычисляем количество месяцев без покупок с момента назначения ответственного (отправляется в Bitrix)
+		const monthsWithoutPurchaseSinceResponsible =
+			this.calculateMonthsWithoutPurchaseSinceResponsible(
+				responsibleMonths,
+				monthsWithoutPurchase,
+			);
+
 		return {
 			dealId: client.bitrix?.dealId ?? '',
 			categoryId: 12,
@@ -1026,6 +1133,8 @@ export class BitrixLoyalClientsService {
 			opportunity: Number(additional.OPPORTUNITY ?? 0),
 			responsibleMonths,
 			lastSuccessfulCallDate,
+			monthsWithoutPurchaseSinceResponsible,
+			monthsWithoutPurchase,
 			stageId,
 		};
 	}
@@ -1119,7 +1228,7 @@ export class BitrixLoyalClientsService {
 			baseFields.CATEGORY_ID = snapshot.categoryId;
 		}
 
-		// Для воронки 12 добавляем monthsWithSales, opportunity, responsibleMonths и lastSuccessfulCallDate
+		// Для воронки 12 добавляем monthsWithSales, opportunity, responsibleMonths, lastSuccessfulCallDate и monthsWithoutPurchaseSinceResponsible
 		if (isFunnel12(snapshot as BitrixClientDealSnapshot)) {
 			const funnel12Snapshot = snapshot as BitrixClientDealSnapshotFunnel12;
 			baseFields.UF_CRM_1765266809503 = funnel12Snapshot.monthsWithSales;
@@ -1128,6 +1237,8 @@ export class BitrixLoyalClientsService {
 			if (funnel12Snapshot.lastSuccessfulCallDate != null) {
 				baseFields.UF_CRM_1768824090700 = funnel12Snapshot.lastSuccessfulCallDate;
 			}
+			baseFields.UF_CRM_1769434491152 =
+				funnel12Snapshot.monthsWithoutPurchaseSinceResponsible;
 		}
 		// Для воронки 16 эти поля не включаем
 

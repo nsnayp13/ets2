@@ -16,6 +16,8 @@ export type BitrixClientDealSnapshotFunnel12 = BaseSnapshot & {
 	opportunity: number;
 	responsibleMonths: number; // Количество месяцев ответственности менеджера
 	lastSuccessfulCallDate: string | null; // Дата последнего успешного звонка (YYYY-MM-DD)
+	monthsWithoutPurchaseSinceResponsible: number; // Количество месяцев без покупок с момента назначения ответственного (UF_CRM_1769434491152)
+	monthsWithoutPurchase: number; // Общее количество месяцев без покупок (не отправляется в Bitrix, только для БД)
 };
 
 // Snapshot для воронки 16 - НЕ включает monthsWithSales и opportunity

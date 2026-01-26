@@ -79,6 +79,10 @@ export class ClientEntity {
 		responsibleMonths?: number | null;
 		/** Дата последнего успешного звонка (UF_CRM_1768824090700) */
 		lastSuccessfulCallDate?: string | null;
+		/** Количество месяцев без покупок с момента назначения ответственного (UF_CRM_1769434491152) */
+		monthsWithoutPurchaseSinceResponsible?: number | null;
+		/** Количество месяцев без покупок (не отправляется в Bitrix, только для БД) */
+		monthsWithoutPurchase?: number | null;
 		/** Этап сделки (STAGE_ID) */
 		stageId?: string | null;
 		/** ID воронки сделки (CATEGORY_ID), формат: "16|12" для отслеживания изменений */

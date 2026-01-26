@@ -135,8 +135,8 @@ export class MangoProcessor extends WorkerHost {
 			}
 
 			// Ищем Account по телефону и сохраняем mango
-			//await job.log(`[ACCOUNT] Поиск Account по телефону ${phone}...`);
-			//await this.processMangoForAccount(phone, data, job);
+			await job.log(`[ACCOUNT] Поиск Account по телефону ${phone}...`);
+			await this.processMangoForAccount(phone, data, job);
 
 			const result = {
 				success: true,
@@ -153,7 +153,8 @@ export class MangoProcessor extends WorkerHost {
 
 	/**
 	 * Обрабатывает событие Mango для Account
-	 * Сохраняет данные в Account.mango и отправляет задачу на создание сделки в Битрикс
+	 * Сохраняет данные в Account.mango и mangoUtm
+	 * Если есть сделка в Bitrix, обновляет UTM-теги в сделке
 	 */
 	private async processMangoForAccount(
 		phone: string,
@@ -175,6 +176,24 @@ export class MangoProcessor extends WorkerHost {
 
 		// Сохраняем данные Mango в поле mango
 		accountEntity.mango = data as unknown as Record<string, unknown>;
+
+		// Извлекаем UTM-теги и сохраняем в mangoUtm
+		const utmData: Record<string, unknown> = {};
+		if (data.utmSource) {
+			utmData.utmSource = data.utmSource;
+		}
+		if (data.utmMedium) {
+			utmData.utmMedium = data.utmMedium;
+		}
+		if (data.utmCampaign) {
+			utmData.utmCampaign = data.utmCampaign;
+		}
+
+		if (Object.keys(utmData).length > 0) {
+			accountEntity.mangoUtm = utmData;
+			await job.log(`[ACCOUNT] Сохранение UTM-тегов в AccountEntity.mangoUtm...`);
+		}
+
 		await job.log(`[ACCOUNT] Сохранение данных Mango в AccountEntity.mango...`);
 		await this.em.persistAndFlush(accountEntity);
 
@@ -185,28 +204,40 @@ export class MangoProcessor extends WorkerHost {
 			`Successfully saved Mango data to AccountEntity ${accountEntity.id}. Mango callId: ${data.callId}`,
 		);
 
-		// Отправляем задачу на создание сделки в Битрикс с задержкой 10 минут
-		await job.log(
-			`[BITRIX] Отправка задачи на создание сделки в Битрикс (задержка 10 минут)...`,
-		);
-		await this.bitrixQueue.add(
-			BITRIX_JOBS.CREATE_DEAL_FROM_MANGO_ACCOUNT,
-			{ accountId: accountEntity.id },
-			{
-				removeOnComplete: { count: 100 },
-				removeOnFail: { count: 50 },
-				attempts: 3,
-				backoff: { type: 'exponential', delay: 5000 },
-				delay: 10 * 60 * 1000, // 10 минут задержки
-			},
-		);
+		// Если для Account уже есть сделка в Bitrix, обновляем UTM-теги
+		if (accountEntity.bitrixInfo?.dealId) {
+			await job.log(
+				`[BITRIX] Найдена сделка для Account: dealId=${accountEntity.bitrixInfo.dealId}, обновляем UTM-теги...`,
+			);
+			await this.updateDealWithAccountMangoData(
+				accountEntity.bitrixInfo.dealId,
+				accountEntity,
+				job,
+			);
+		} else {
+			// Если сделки еще нет, отправляем задачу на создание сделки в Битрикс с задержкой 10 минут
+			await job.log(
+				`[BITRIX] Сделка для Account не найдена, отправка задачи на создание сделки в Битрикс (задержка 10 минут)...`,
+			);
+			await this.bitrixQueue.add(
+				BITRIX_JOBS.CREATE_DEAL_FROM_MANGO_ACCOUNT,
+				{ accountId: accountEntity.id },
+				{
+					removeOnComplete: { count: 100 },
+					removeOnFail: { count: 50 },
+					attempts: 3,
+					backoff: { type: 'exponential', delay: 5000 },
+					delay: 10 * 60 * 1000, // 10 минут задержки
+				},
+			);
 
-		await job.log(
-			`[BITRIX] ✓ Задача на создание сделки отправлена для Account ${accountEntity.id} (задержка 10 минут)`,
-		);
-		this.logger.log(
-			`Scheduled Bitrix deal creation for account ${accountEntity.id} with 10 min delay`,
-		);
+			await job.log(
+				`[BITRIX] ✓ Задача на создание сделки отправлена для Account ${accountEntity.id} (задержка 10 минут)`,
+			);
+			this.logger.log(
+				`Scheduled Bitrix deal creation for account ${accountEntity.id} with 10 min delay`,
+			);
+		}
 	}
 
 	/**
@@ -232,6 +263,52 @@ export class MangoProcessor extends WorkerHost {
 				`[BITRIX] ✓ Сделка ${dealId} обновлена: источник=${callTypeValue}, UTM метки=${updateFields.UTM_SOURCE || 'нет'}, ${updateFields.UTM_MEDIUM || 'нет'}, ${updateFields.UTM_CAMPAIGN || 'нет'}`,
 			);
 			this.logger.log(`Updated deal ${dealId} with source ${callTypeValue} and UTM tags`);
+		} catch (error) {
+			await job.log(`[BITRIX] ОШИБКА обновления сделки ${dealId}: ${error.message}`);
+			this.logger.error(`Error updating deal ${dealId}:`, error);
+			// Не бросаем ошибку, чтобы не прервать обработку
+		}
+	}
+
+	/**
+	 * Обновляет сделку на основе данных Mango из Account.mangoUtm: UTM метки
+	 */
+	private async updateDealWithAccountMangoData(
+		dealId: string,
+		accountEntity: AccountEntity,
+		job: Job,
+	): Promise<void> {
+		try {
+			const utmFields: Record<string, string> = {};
+			const mangoUtm = accountEntity.mangoUtm as Record<string, string> | null | undefined;
+
+			if (mangoUtm) {
+				if (mangoUtm.utmSource) {
+					utmFields.UTM_SOURCE = mangoUtm.utmSource;
+				}
+				if (mangoUtm.utmMedium) {
+					utmFields.UTM_MEDIUM = mangoUtm.utmMedium;
+				}
+				if (mangoUtm.utmCampaign) {
+					utmFields.UTM_CAMPAIGN = mangoUtm.utmCampaign;
+				}
+			}
+
+			if (Object.keys(utmFields).length === 0) {
+				await job.log(`[BITRIX] Нет UTM-тегов для обновления сделки ${dealId}`);
+				return;
+			}
+
+			await job.log(
+				`[BITRIX] Обновление сделки ${dealId} с UTM-тегами: ${Object.keys(utmFields).join(', ')}`,
+			);
+			await this.bitrixService.updateDeal(dealId, {
+				fields: utmFields,
+			});
+			await job.log(
+				`[BITRIX] ✓ Сделка ${dealId} обновлена с UTM-тегами: ${utmFields.UTM_SOURCE || 'нет'}, ${utmFields.UTM_MEDIUM || 'нет'}, ${utmFields.UTM_CAMPAIGN || 'нет'}`,
+			);
+			this.logger.log(`Updated deal ${dealId} with UTM tags from Account`);
 		} catch (error) {
 			await job.log(`[BITRIX] ОШИБКА обновления сделки ${dealId}: ${error.message}`);
 			this.logger.error(`Error updating deal ${dealId}:`, error);

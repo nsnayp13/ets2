@@ -1,3 +1,16 @@
+.client-meets-container {
+	width: 100%;
+	max-width: 800px;
+}
+
+/* На мобильных устройствах контейнер занимает всю ширину */
+@media (max-width: 768px) {
+	.client-meets-container {
+		max-width: 100%;
+		padding: 0.75rem;
+	}
+}
+
 .meets-form {
 	width: 100%;
 }

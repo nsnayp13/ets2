@@ -431,7 +431,7 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	private readonly platformId = inject(PLATFORM_ID);
 	readonly isBrowser = isPlatformBrowser(this.platformId);
 
-	private readonly panelSizesInput = signal<number[]>([30, 70]);
+	private readonly panelSizesInput = signal<number[]>([20, 80]);
 	readonly panelSizesValue = computed(() => this.panelSizesInput());
 
 	private readonly store = inject(CompanyStore);

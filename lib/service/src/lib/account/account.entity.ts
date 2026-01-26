@@ -190,7 +190,7 @@ export class AccountEntity {
 	mangoUtm?: Record<string, unknown> | null;
 
 	@Property({ columnType: 'jsonb', nullable: true, fieldName: 'bitrix_info' })
-	bitrixInfo?: Record<string, unknown> | null;
+	bitrixInfo?: { dealId?: string; assignedById?: number | null } | null;
 	//
 	@Property({ fieldName: 'min_order_sum_id', nullable: true })
 	minOrderSum?: number;

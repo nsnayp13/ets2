@@ -857,9 +857,17 @@ export class BitrixCallHandlerService {
 	 * Звонок уже привязан к контакту, теперь привязываем и к сделке
 	 * В Bitrix24: OWNER_TYPE_ID: 1=Lead, 2=Deal, 3=Contact, 4=Company
 	 */
-	private async attachCallToDeal(bitrixCallId: string, dealId: string, job: Job): Promise<void> {
+	async attachCallToDeal(bitrixCallId: string, dealId: string, job?: Job): Promise<void> {
 		try {
-			await job.log(
+			const logMessage = (message: string) => {
+				if (job) {
+					job.log(message);
+				} else {
+					this.logger.log(message);
+				}
+			};
+
+			await logMessage(
 				`[BITRIX] Привязка звонка к сделке: callId=${bitrixCallId}, dealId=${dealId}`,
 			);
 
@@ -881,7 +889,7 @@ export class BitrixCallHandlerService {
 			});
 
 			if (!activityList?.result || activityList.result.length === 0) {
-				await job.log(
+				await logMessage(
 					`[BITRIX] Не найдена активность для звонка ${bitrixCallId}, пропускаем привязку к сделке`,
 				);
 				this.logger.warn(`Activity not found for call ${bitrixCallId}`);
@@ -910,10 +918,13 @@ export class BitrixCallHandlerService {
 				},
 			});
 
-			await job.log(`[BITRIX] ✓ Звонок привязан к сделке ${dealId}`);
+			await logMessage(`[BITRIX] ✓ Звонок привязан к сделке ${dealId}`);
 			this.logger.log(`Call ${bitrixCallId} attached to deal ${dealId}`);
 		} catch (error) {
-			await job.log(`[BITRIX] Ошибка привязки звонка к сделке: ${error.message}`);
+			const errorMessage = error instanceof Error ? error.message : String(error);
+			if (job) {
+				await job.log(`[BITRIX] Ошибка привязки звонка к сделке: ${errorMessage}`);
+			}
 			this.logger.warn(`Failed to attach call to deal: ${error}`);
 			// Не прерываем процесс, так как звонок уже привязан к контакту
 		}

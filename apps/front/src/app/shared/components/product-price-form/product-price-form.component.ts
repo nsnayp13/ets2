@@ -119,7 +119,7 @@ type Any = any;
 
 						<ets-form-base
 							[autoRenderFields]="autoRenderFields"
-							class="wh-full flex-col px-4 pb-4"
+							class="wh-full flex-col"
 							[config]="formConfig"
 							[isEditMode]="isEditMode"
 							[loading]="loading"

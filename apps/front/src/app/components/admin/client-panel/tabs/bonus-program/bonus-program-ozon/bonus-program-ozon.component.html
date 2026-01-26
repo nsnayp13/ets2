@@ -2,15 +2,6 @@
 	<section class="card participants-card">
 		<div class="participants-header">
 			<h3>Участники бонусной программы (Ozon)</h3>
-			<button
-				pButton
-				type="button"
-				icon="pi pi-plus"
-				class="p-button-text p-button-sm"
-				(click)="addParticipant()"
-			>
-				Добавить участника
-			</button>
 		</div>
 
 		<div class="participants-list" formArrayName="participants">
@@ -97,7 +88,7 @@
 						>
 							<div class="flex items-center gap-2">
 								<p-multiselect
-									[options]="departments()"
+									[options]="getAvailableDepartments(pi)"
 									optionLabel="title"
 									optionValue="id"
 									formControlName="departments"
@@ -106,6 +97,7 @@
 									[showClear]="true"
 									display="chip"
 									[maxSelectedLabels]="3"
+									(onChange)="onDepartmentsChange()"
 								></p-multiselect>
 							</div>
 						</lib-control-wrap>
@@ -150,6 +142,18 @@
 					</div>
 				</div>
 			</div>
+		</div>
+
+		<div>
+			<button
+				pButton
+				type="button"
+				icon="pi pi-plus"
+				class="p-button-text p-button-sm"
+				(click)="addParticipant()"
+			>
+				Добавить участника
+			</button>
 		</div>
 
 		<div class="footer" *ngIf="isFormDirty()">

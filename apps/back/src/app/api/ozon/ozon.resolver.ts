@@ -1,15 +1,20 @@
-import { Query, Resolver, Args, ID, Mutation, ResolveField, Parent } from '@nestjs/graphql';
+import { Query, Resolver, Args, ID, Mutation, ResolveField, Parent, Int } from '@nestjs/graphql';
 import {
 	BonusPersonRepository,
 	BonusPersonService,
 	BonusPersonBrandRateEntity,
 	BonusPersonDepartmentEntity,
+	BonusPersonRewardEntity,
+	BonusRewardTypeEntity,
+	BonusPersonEntity,
 	ContactEntity,
 	ContactPhoneEntity,
+	UserEntity,
 } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Collection } from '@mikro-orm/core';
 import { OzonOutput } from './model/ozon.output';
+import { OzonBonusHistoryOutput } from './model/ozon-bonus-history.output';
 import { OzonFilterInput } from './model/ozon-filter.input';
 import { OzonCreateInput } from './model/ozon-create.input';
 import { OzonUpdateInput } from './model/ozon-update.input';
@@ -170,6 +175,100 @@ export class OzonResolver {
 		return departmentEntities.map(entity =>
 			this.ozonDepartmentOutputMapper.entityToOutput(entity, ozon.id),
 		);
+	}
+
+	@ResolveField(() => [OzonBonusHistoryOutput], {
+		nullable: 'items',
+		description: 'История бонусных операций по участнику (bonus_person_reward)',
+	})
+	async bonusHistory(@Parent() ozon: OzonOutput): Promise<OzonBonusHistoryOutput[]> {
+		const rewards = await this.em.find(
+			BonusPersonRewardEntity,
+			{ bonusPerson: ozon.id },
+			{
+				populate: ['user', 'type'],
+				orderBy: { dateCreate: 'DESC' },
+			},
+		);
+
+		return rewards.map(reward => {
+			const user = reward.user as UserEntity | undefined;
+			const type = reward.type as BonusRewardTypeEntity | undefined;
+
+			const userParts = [
+				user?.lastName ?? null,
+				user?.name ?? null,
+				user?.secondName ?? null,
+			].filter((p): p is string => !!p && p.trim().length > 0);
+
+			return {
+				id: reward.id,
+				title: reward.title,
+				userName: userParts.length > 0 ? userParts.join(' ') : null,
+				type: type?.title ?? null,
+				subtype: reward.realization ? 'Реализация' : null,
+				date: reward.dateCreate,
+				points: reward.value,
+			};
+		});
+	}
+
+	@Mutation(() => OzonBonusHistoryOutput, {
+		description: 'Создать ручную бонусную операцию для участника (bonus_person_reward)',
+	})
+	async createOzonBonus(
+		@Args('bonusPersonId', { type: () => ID }) bonusPersonId: string,
+		@Args('points', { type: () => Int }) points: number,
+		@Args('reason') reason: string,
+		@Args('notifyBySms', { type: () => Boolean, nullable: true }) _notifyBySms?: boolean,
+	): Promise<OzonBonusHistoryOutput> {
+		const bonusPerson = await this.em.findOne(BonusPersonEntity, bonusPersonId);
+		if (!bonusPerson) {
+			throw new NotFoundException(`BonusPerson with ID ${bonusPersonId} not found`);
+		}
+
+		// Для ручных операций используем тип с title = "Ручное начисление"
+		let rewardType = await this.em.findOne(BonusRewardTypeEntity, {
+			title: 'Ручное начисление',
+		});
+		// Если такого типа ещё нет — создаём его один раз
+		if (!rewardType) {
+			rewardType = this.em.create(BonusRewardTypeEntity, {
+				title: 'Ручное начисление',
+			});
+			await this.em.persistAndFlush(rewardType);
+		}
+
+		const reward = this.em.create(BonusPersonRewardEntity, {
+			bonusPerson,
+			value: points,
+			type: rewardType,
+			title: reason || 'Пополнение баллов',
+			description: reason || null,
+			// user и realization оставляем пустыми – это ручная операция
+		});
+
+		await this.em.persistAndFlush(reward);
+		await this.em.populate(reward, ['user', 'type']);
+
+		const user = reward.user as UserEntity | undefined;
+		const type = reward.type as BonusRewardTypeEntity | undefined;
+
+		const userParts = [
+			user?.lastName ?? null,
+			user?.name ?? null,
+			user?.secondName ?? null,
+		].filter((p): p is string => !!p && p.trim().length > 0);
+
+		return {
+			id: reward.id,
+			title: reward.title,
+			userName: userParts.length > 0 ? userParts.join(' ') : null,
+			type: type?.title ?? null,
+			subtype: reward.realization ? 'Реализация' : null,
+			date: reward.dateCreate,
+			points: reward.value,
+		};
 	}
 
 	@Mutation(() => OzonBrandRateOutput)

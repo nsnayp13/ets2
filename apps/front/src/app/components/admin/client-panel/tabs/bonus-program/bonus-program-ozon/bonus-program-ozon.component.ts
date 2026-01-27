@@ -23,6 +23,8 @@ import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { InputTextModule } from 'primeng/inputtext';
+import { CheckboxModule } from 'primeng/checkbox';
+import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
 import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
 import { BrandRewardsComponent } from '../brand-rewards/brand-rewards.component';
@@ -48,6 +50,16 @@ import {
 } from '../bonus-program.graphql';
 import { DepartmentOutput, OzonCreateInput, OzonOutput } from '@common/back-gql/graphql';
 import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import {
+	CREATE_OZON_BONUS,
+	CreateOzonBonusResponse,
+	CreateOzonBonusVariables,
+} from './ozon-bonus-history.graphql';
+import {
+	GET_OZON_HISTORY,
+	GetOzonHistoryResponse,
+	GetOzonHistoryVariables,
+} from './ozon-bonus-history.graphql';
 import { BrandsCacheService } from '../../../../../../core/services/brands-cache.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { LoggerService } from '../../../../../../core/services/logger.service';
@@ -75,6 +87,18 @@ type SaveResult =
 	| { success: true; index: number; type: 'create'; ozon: OzonOutput }
 	| { success: false; index: number; type: 'update' | 'create'; error?: unknown };
 
+type ViewMode = 'participants' | 'history';
+
+interface BonusHistoryRecord {
+	id: number;
+	name: string;
+	user: string;
+	type: string;
+	subtype: string;
+	date: Date;
+	points: number;
+}
+
 @Component({
 	selector: 'ets-bonus-program-ozon',
 	standalone: true,
@@ -85,6 +109,8 @@ type SaveResult =
 		SelectModule,
 		MultiSelectModule,
 		InputTextModule,
+		CheckboxModule,
+		TableModule,
 		TooltipModule,
 		ControlWrapComponent,
 		BrandRewardsComponent,
@@ -172,6 +198,161 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 		// Загружаем подразделения
 		this.loadDepartments();
 	}
+
+	// --- Обработчики для истории баллов ---
+
+	openHistory(participantIndex: number): void {
+		// Определяем выбранного участника и его bonusPersonId (ozonId)
+		const group = this.participantsArray.at(participantIndex) as FormGroup | null;
+		const ozonId = group?.get('ozonId')?.value;
+
+		this.logger.info('[BonusProgramOzon] Открытие истории баллов', {
+			participantIndex,
+			bonusPersonId: ozonId ?? null,
+		});
+
+		this.selectedHistoryParticipantIndex.set(participantIndex);
+
+		if (!ozonId) {
+			// Если участник еще не сохранен, истории нет
+			this.bonusHistory.set([]);
+			this.viewMode.set('history');
+			return;
+		}
+
+		this.apollo
+			.query<GetOzonHistoryResponse, GetOzonHistoryVariables>({
+				query: GET_OZON_HISTORY,
+				variables: { id: ozonId },
+				fetchPolicy: 'network-only',
+			})
+			.subscribe({
+				next: result => {
+					const history = result.data.ozon?.bonusHistory ?? [];
+
+					this.logger.info('[BonusProgramOzon] Загружена история баллов', {
+						records: history.length,
+						bonusPersonId: ozonId,
+					});
+
+					this.bonusHistory.set(
+						history.map(item => ({
+							id: Number(item.id),
+							name: item.title,
+							user: item.userName ?? '—',
+							// меняем местами тип и подтип
+							type: item.subtype ?? '',
+							subtype: item.type ?? '',
+							date: new Date(item.date),
+							points: item.points,
+						})),
+					);
+
+					this.viewMode.set('history');
+					this.cdr.markForCheck();
+				},
+				error: error => {
+					this.logger.error('[BonusProgramOzon] Ошибка загрузки истории баллов', error);
+					this.bonusHistory.set([]);
+					this.viewMode.set('history');
+					this.cdr.markForCheck();
+				},
+			});
+	}
+
+	backToParticipants(): void {
+		this.viewMode.set('participants');
+	}
+
+	toggleAddHistoryForm(): void {
+		this.historyFormVisible.set(!this.historyFormVisible());
+		if (this.historyFormVisible()) {
+			this.historyForm.reset({
+				points: null,
+				reason: '',
+				notifyBySms: false,
+			});
+		}
+	}
+
+	cancelHistoryForm(): void {
+		this.historyFormVisible.set(false);
+	}
+
+	saveHistoryRecord(): void {
+		if (this.historyForm.invalid) {
+			this.historyForm.markAllAsTouched();
+			return;
+		}
+
+		const formValue = this.historyForm.value;
+		const participantIndex = this.selectedHistoryParticipantIndex();
+		if (participantIndex === null) {
+			return;
+		}
+
+		const group = this.participantsArray.at(participantIndex) as FormGroup | null;
+		const ozonId = (group?.get('ozonId')?.value as string | null) ?? null;
+		if (!ozonId) {
+			// участник ещё не сохранён, нет bonusPersonId
+			return;
+		}
+
+		this.apollo
+			.mutate<CreateOzonBonusResponse, CreateOzonBonusVariables>({
+				mutation: CREATE_OZON_BONUS,
+				variables: {
+					bonusPersonId: ozonId,
+					points: formValue.points ?? 0,
+					reason: formValue.reason || 'Пополнение баллов',
+					notifyBySms: formValue.notifyBySms ?? false,
+				},
+			})
+			.subscribe({
+				next: () => {
+					// после успешного сохранения перезагружаем историю с бэка
+					this.openHistory(participantIndex);
+					this.historyFormVisible.set(false);
+				},
+				error: error => {
+					this.logger.error(
+						'[BonusProgramOzon] Ошибка создания бонусной операции',
+						error,
+					);
+				},
+			});
+	}
+
+	// --- Режим просмотра: участники / история ---
+	viewMode = signal<ViewMode>('participants');
+	selectedHistoryParticipantIndex = signal<number | null>(null);
+
+	// История баллов (пока локальная, можно будет заменить данными с бэка)
+	bonusHistory = signal<BonusHistoryRecord[]>([]);
+
+	// Форма добавления записи в историю
+	historyForm: FormGroup = this.fb.group({
+		points: [null, Validators.required],
+		reason: ['', Validators.required],
+		notifyBySms: [false],
+	});
+
+	pointsOptions = [
+		{ label: '100', value: 100 },
+		{ label: '200', value: 200 },
+		{ label: '500', value: 500 },
+		{ label: '1000', value: 1000 },
+	];
+
+	historyFormVisible = signal(false);
+
+	totalPoints = computed(() =>
+		this.bonusHistory().reduce((sum, row) => sum + (row.points || 0), 0),
+	);
+
+	availablePoints = computed(() => this.totalPoints());
+
+	blockedPoints = computed(() => 0);
 
 	private loadDepartments(): void {
 		this.apollo

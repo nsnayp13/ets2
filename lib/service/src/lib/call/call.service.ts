@@ -367,18 +367,25 @@ export class CallService {
 
 	/**
 	 * Ищет клиента по номеру телефона
+	 * Приоритет: сначала контактные лица, затем аккаунты
 	 */
 	private async findClientByPhone(phone: string): Promise<ClientEntity | null> {
-		// Поиск через контакты клиентов
-		const clientContact = await this.em.findOne(ContactPhoneEntity, { phoneNumber: phone });
-		if (clientContact) {
-			return await this.clientRepo.findOne({
-				clientContacts: { contact: { phones: { phoneNumber: phone } } },
-			});
+		// 1. Поиск через контактные лица (Contact person) - приоритет
+		const contactPhone = await this.em.findOne(
+			ContactPhoneEntity,
+			{ phoneNumber: phone },
+			{ populate: ['contact', 'contact.clientContact', 'contact.clientContact.client'] },
+		);
+
+		if (contactPhone?.contact?.clientContact?.client) {
+			return contactPhone.contact.clientContact.client;
 		}
 
-		// Поиск через аккаунты (телефон хранится как строка 7XXXXXXXXXX)
-		const account = await this.accountRepo.findOne({ phone });
+		// 2. Поиск через аккаунты (Accounts) - если не нашли в контактах
+		const account = await this.accountRepo.findOne(
+			{ phone },
+			{ populate: ['clientAccount.client'] },
+		);
 		if (account?.client) {
 			return account.client;
 		}

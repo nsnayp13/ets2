@@ -52,4 +52,11 @@ export const adminRoutes: Route[] = [
 		path: 'procenki/:id',
 		loadComponent: () => import('./procenki/procenki.component').then(m => m.ProcenkiComponent),
 	},
+	{
+		path: 'delivery-timeframes',
+		loadComponent: () =>
+			import('./delivery-timeframes/delivery-timeframes.component').then(
+				m => m.DeliveryTimeframesComponent,
+			),
+	},
 ];

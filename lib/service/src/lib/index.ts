@@ -252,6 +252,8 @@ export * from './testEntity/discount.repository';
 export * from './testEntity/multiplicity-sale-template.entity';
 export * from './testEntity/multiplicity-sale-template.interface';
 export * from './department/department-map/department-map.entity';
+export * from './department/department-map/department-map.repository';
+export * from './department/department-map/department-map.types';
 export * from './testEntity/product-type.entity';
 export * from './pricelist/price-list.entity';
 export * from './pricelist/price-list.repository';

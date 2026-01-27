@@ -1,0 +1,153 @@
+<div class="container mx-auto p-6 ">
+	<h1 class="text-2xl font-bold mb-6">Настройки сроков доставок</h1>
+
+	@if (loading()) {
+		<div class="flex justify-center items-center py-8">
+			<p-progressSpinner></p-progressSpinner>
+		</div>
+	} @else {
+		<p-card>
+			<form [formGroup]="form" (ngSubmit)="onSave()">
+				<!-- Выбор подразделения отправления -->
+				<div class="mb-6">
+					<label class="block text-sm font-medium mb-2">
+						Подразделение отправления <span class="text-red-500">*</span>
+					</label>
+					<p-select
+						formControlName="fromId"
+						[options]="departments()"
+						optionLabel="title"
+						optionValue="id"
+						placeholder="Выберите подразделение"
+						[style]="{ width: '100%', 'max-width': '400px' }"
+						(onChange)="onFromDepartmentChange($event.value)"
+					></p-select>
+				</div>
+
+				<!-- Сообщения об ошибках и успехе -->
+				@if (error()) {
+					<div class="mb-4">
+						<p-message severity="error" [text]="error()!"></p-message>
+					</div>
+				}
+				@if (success()) {
+					<div class="mb-4">
+						<p-message severity="success" [text]="success()!"></p-message>
+					</div>
+				}
+
+				<!-- Форма направлений -->
+				@if (selectedFromId() && directions.length > 0) {
+					<div class="mb-6">
+						<h2 class="text-xl font-semibold mb-4">
+							Направления от подразделения {{ getDepartmentName(selectedFromId()!) }}
+						</h2>
+
+						<div class="space-y-2">
+							@for (direction of directions.controls; track direction.value.toId) {
+								<div class="flex items-center gap-3 rounded" [class.opacity-60]="isSelfDirection(direction)">
+									<!-- To - название подразделения (просто текст) -->
+									<div class="min-w-[150px]">
+										<span class="text-sm font-medium text-gray-700">
+											{{ getDepartmentName(direction.value.toId) }}
+										</span>
+									</div>
+
+									<!-- Основные параметры доставки - все в одну строку -->
+									<div class="flex-1 flex items-center gap-3 flex-wrap">
+										<!-- Срок доставки -->
+										<div class="flex items-center gap-2">
+											<label class="text-xs text-gray-600 whitespace-nowrap">
+												Срок <span class="text-red-500">*</span>:
+											</label>
+											<p-inputNumber
+												[formControl]="getFormControl(direction, 'srok')"
+												[showButtons]="true"
+												[min]="0"
+												[size]="'small'"
+												[disabled]="isSelfDirection(direction)"
+											></p-inputNumber>
+										</div>
+
+										<!-- Коэффициент -->
+										<div class="flex items-center gap-2">
+											<label class="text-xs text-gray-600 whitespace-nowrap">
+												Коэф. <span class="text-red-500">*</span>:
+											</label>
+											<p-inputNumber
+												[formControl]="getFormControl(direction, 'coef')"
+												[showButtons]="true"
+												[step]="0.05"
+												[min]="1"
+												[size]="'small'"
+												[disabled]="isSelfDirection(direction)"
+												[useGrouping]="false"
+												[minFractionDigits]="0"
+												[maxFractionDigits]="3"
+												[locale]="'ru-RU'"
+												placeholder="1,075"
+											></p-inputNumber>
+										</div>
+
+										<!-- Авиа активно - переключатель -->
+										@if (!isSelfDirection(direction)) {
+											<div class="flex items-center gap-2">
+												<label class="text-xs text-gray-600 whitespace-nowrap">Авиа:</label>
+												<p-toggleSwitch
+													[formControl]="getFormControl(direction, 'airActive')"
+												></p-toggleSwitch>
+											</div>
+
+											<!-- Срок авиа доставки - показывается только если авиа активно -->
+											@if (isAirActive(direction)) {
+												<div class="flex items-center gap-2">
+													<label class="text-xs text-gray-600 whitespace-nowrap">Авиа срок:</label>
+													<p-inputNumber
+														[formControl]="getFormControl(direction, 'airTimeframe')"
+														[size]="'small'"
+														[showButtons]="true"
+														[min]="0"
+													></p-inputNumber>
+												</div>
+
+												<!-- Цена авиа доставки - показывается только если авиа активно -->
+												<div class="flex items-center gap-2">
+													<label class="text-xs text-gray-600 whitespace-nowrap">Авиа цена:</label>
+													<p-inputNumber
+														[formControl]="getFormControl(direction, 'airPrice')"
+														[size]="'small'"
+														[showButtons]="true"
+														[min]="0"
+													></p-inputNumber>
+												</div>
+											}
+										}
+									</div>
+								</div>
+							}
+						</div>
+
+						<!-- Кнопка сохранения внизу слева -->
+						<div class="mt-6 flex justify-start">
+							<p-button
+								type="submit"
+								label="Сохранить"
+								icon="pi pi-save"
+								[loading]="saving()"
+								[disabled]="form.invalid || saving()"
+							></p-button>
+						</div>
+					</div>
+				} @else if (selectedFromId()) {
+					<div class="text-center py-8 text-gray-500">
+						Нет доступных подразделений для направления
+					</div>
+				} @else {
+					<div class="text-center py-8 text-gray-400">
+						Выберите подразделение отправления для настройки направлений
+					</div>
+				}
+			</form>
+		</p-card>
+	}
+</div>

@@ -29,7 +29,7 @@ import {
 	ComponentRightModel,
 	ProductHitHistory,
 	ProductSearch,
-} from '@common/back-gql/graphql';
+} from '../../../../../../common/back-gql/graphql';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-history/search-input-history.component';
 import { ProfileGraphqlService } from '../../graphql/profile/profile.graphql';
@@ -240,7 +240,6 @@ export class HeaderComponent implements OnInit {
 		{ label: 'Контакты', link: '/contacts' },
 		{ label: 'Ремонт КПП', link: '/remont' },
 		{ label: 'Партнерам', link: '/provider' },
-		{ label: 'Админ панель', link: '/admin' },
 	];
 	// submenu: [] для 2-го уровня
 

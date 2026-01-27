@@ -947,6 +947,44 @@ export type CustomerModel = {
   id: Scalars['String']['output'];
 };
 
+export type DepartmentMapDirectionInput = {
+  active?: InputMaybe<Scalars['Boolean']['input']>;
+  airActive?: InputMaybe<Scalars['Boolean']['input']>;
+  airPrice?: InputMaybe<Scalars['Int']['input']>;
+  airTimeframe?: InputMaybe<Scalars['Int']['input']>;
+  coef?: InputMaybe<Scalars['Float']['input']>;
+  srok: Scalars['Int']['input'];
+  toId: Scalars['Int']['input'];
+};
+
+export type DepartmentMapFilterInput = {
+  active?: InputMaybe<Scalars['Boolean']['input']>;
+  airActive?: InputMaybe<Scalars['Boolean']['input']>;
+  fromId?: InputMaybe<Scalars['Int']['input']>;
+  fromIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  toId?: InputMaybe<Scalars['Int']['input']>;
+  toIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+export type DepartmentMapOutput = {
+  __typename?: 'DepartmentMapOutput';
+  active: Scalars['Boolean']['output'];
+  airActive: Scalars['Boolean']['output'];
+  airPrice?: Maybe<Scalars['Int']['output']>;
+  airTimeframe?: Maybe<Scalars['Int']['output']>;
+  coef: Scalars['Float']['output'];
+  fromId: Scalars['Int']['output'];
+  id: Scalars['Int']['output'];
+  srok: Scalars['Int']['output'];
+  toId: Scalars['Int']['output'];
+};
+
+export type DepartmentMapSaveDirectionsInput = {
+  directions: Array<DepartmentMapDirectionInput>;
+  fromId: Scalars['Int']['input'];
+};
+
 export type DepartmentModel = {
   __typename?: 'DepartmentModel';
   id: Scalars['String']['output'];
@@ -1165,6 +1203,7 @@ export type KitWithQnt = {
 
 export type LoyaltyBrandRateCreateNestedInput = {
   brandId: Scalars['Int']['input'];
+  id?: InputMaybe<Scalars['ID']['input']>;
   rate: Scalars['Float']['input'];
 };
 
@@ -1409,6 +1448,7 @@ export type Mutation = {
   patchClient: ClientOutput;
   patchCompany: CompanyOutput;
   removeOfferRequestItem: Scalars['Boolean']['output'];
+  saveDepartmentMapDirections: Array<DepartmentMapOutput>;
   saveTableState: UserTableFilterOutput;
   sendOfferRequestMessage: Scalars['String']['output'];
   updateAddress: AddressOutput;
@@ -1624,6 +1664,11 @@ export type MutationPatchCompanyArgs = {
 
 export type MutationRemoveOfferRequestItemArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type MutationSaveDepartmentMapDirectionsArgs = {
+  input: DepartmentMapSaveDirectionsInput;
 };
 
 
@@ -1947,6 +1992,7 @@ export type OrderOutput = {
 
 export type OzonBrandRateCreateNestedInput = {
   brandId: Scalars['Int']['input'];
+  id?: InputMaybe<Scalars['ID']['input']>;
   rate: Scalars['Float']['input'];
 };
 
@@ -2345,6 +2391,7 @@ export type Query = {
   contractor?: Maybe<ContractorOutput>;
   currencies: Array<CurrencyOutput>;
   department: DepartmentOutput;
+  departmentMaps: Array<DepartmentMapOutput>;
   departments: Array<DepartmentOutput>;
   discountBrands: Array<DiscountBrandOutput>;
   discounts: Array<DiscountOutput>;
@@ -2537,6 +2584,11 @@ export type QueryContractorArgs = {
 
 export type QueryDepartmentArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type QueryDepartmentMapsArgs = {
+  filter?: InputMaybe<DepartmentMapFilterInput>;
 };
 
 

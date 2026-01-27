@@ -65,7 +65,21 @@ export class FullLayoutsComponent implements OnInit {
 		// { label: 'Деловая активность', link: '/admin/business-activity' },
 		// { label: 'Прайс-листы', link: '/admin/pricelists' },
 		// { label: 'Пользователи', link: '/admin/users' },
-		{ label: 'Проценки', link: '/admin/offer-request' },
+		{
+			label: 'Админ',
+			icon: 'pi pi-palette',
+			items: [
+				[
+					{
+						label: 'Настойки',
+						items: [
+							{ label: 'Проценки', routerLink: '/admin/procenki' },
+							{ label: 'Сроки', routerLink: '/admin/delivery-timeframes' },
+						],
+					},
+				],
+			],
+		},
 	];
 
 	public showMenu = true;

@@ -33,6 +33,8 @@ import { RealizationSummaryByClientDataLoader } from './api/realization/loaders/
 import { RealizationByClientDataLoader } from './api/realization/loaders/realization-by-client.loader';
 import { RealizationOutputMapper } from './api/realization/mappers/realization-output.mapper';
 import { DepartmentResolver } from './api/department/department.resolver';
+import { DepartmentMapResolver } from './api/department-map/department-map.resolver';
+import { DepartmentMapOutputMapper } from './api/department-map/mappers/department-map-output.mapper';
 import { CurrencyResolver } from './api/currency/currency.resolver';
 import { CurrencyOutputMapper } from './api/currency/mappers/currency-output.mapper';
 import { PriceTypeResolver } from './api/price-type/price-type.resolver';
@@ -388,6 +390,8 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		RequestContextService,
 		ClientResponsibleSubscriber,
 		DepartmentResolver,
+		DepartmentMapResolver,
+		DepartmentMapOutputMapper,
 		CurrencyResolver,
 		CurrencyOutputMapper,
 		PriceTypeResolver,

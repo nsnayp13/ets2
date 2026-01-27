@@ -1,0 +1,49 @@
+{
+  "name": "mcp-gql",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/mcp-gql/src",
+  "projectType": "application",
+  "tags": ["mcp"],
+  "targets": {
+    "build": {
+      "executor": "@nx/webpack:webpack",
+      "outputs": ["{options.outputPath}"],
+      "defaultConfiguration": "production",
+      "options": {
+        "target": "node",
+        "compiler": "tsc",
+        "outputPath": "dist/apps/mcp-gql",
+        "main": "apps/mcp-gql/src/main.ts",
+        "tsConfig": "apps/mcp-gql/tsconfig.app.json",
+        "webpackConfig": "apps/mcp-gql/webpack.config.js"
+      },
+      "configurations": {
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "inspect": false
+        },
+        "production": {
+          "optimization": true,
+          "extractLicenses": true,
+          "inspect": false
+        }
+      }
+    },
+    "serve": {
+      "executor": "@nx/js:node",
+      "defaultConfiguration": "development",
+      "options": {
+        "buildTarget": "mcp-gql:build"
+      },
+      "configurations": {
+        "development": {
+          "buildTarget": "mcp-gql:build:development"
+        },
+        "production": {
+          "buildTarget": "mcp-gql:build:production"
+        }
+      }
+    }
+  }
+}

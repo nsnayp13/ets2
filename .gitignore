@@ -75,3 +75,4 @@ apps/web-components/dev-extreme/node_modules
 
 nas
 _scripts/
+.vscode/extensions.json

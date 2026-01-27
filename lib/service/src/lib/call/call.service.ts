@@ -90,6 +90,7 @@ export class CallService {
 		call.dateCreate = callDate;
 		call.duration = payload.duration;
 		call.phoneNumber = payload.phone;
+		call.phoneEts = payload.telnum;
 		call.incoming = payload.type === 'in';
 		call.providerId = providerId;
 		if (userEntity) call.user = userEntity;

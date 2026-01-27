@@ -4347,6 +4347,34 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@ets/mcp-gql@workspace:apps/mcp-gql":
+  version: 0.0.0-use.local
+  resolution: "@ets/mcp-gql@workspace:apps/mcp-gql"
+  dependencies:
+    "@modelcontextprotocol/sdk": "npm:^1.0.1"
+    "@nestjs/common": "npm:^10.0.2"
+    "@nestjs/core": "npm:^10.0.2"
+    "@nestjs/platform-express": "npm:^10.0.2"
+    "@nestjs/schematics": "npm:^10.0.1"
+    "@nestjs/testing": "npm:^10.0.2"
+    "@nx/nest": "npm:20.3.2"
+    "@types/express": "npm:^5.0.3"
+    "@types/jest": "npm:^29.5.12"
+    "@types/node": "npm:22.10.10"
+    "@types/uuid": "npm:^9.0.8"
+    axios: "npm:^1.6.0"
+    jest: "npm:^29.7.0"
+    jest-environment-node: "npm:^29.7.0"
+    reflect-metadata: "npm:^0.1.13"
+    rxjs: "npm:^7.8.0"
+    ts-jest: "npm:^29.1.0"
+    ts-node: "npm:10.9.1"
+    typescript: "npm:^5.6.1-rc"
+    uuid: "npm:^9.0.1"
+    zod: "npm:^3.22.4"
+  languageName: unknown
+  linkType: soft
+
 "@ets/source@workspace:.":
   version: 0.0.0-use.local
   resolution: "@ets/source@workspace:."
@@ -4356,18 +4384,28 @@ __metadata:
     "@fancyapps/ui": "npm:^6.1.2"
     "@html-eslint/eslint-plugin": "npm:^0.33.0"
     "@html-eslint/parser": "npm:^0.33.0"
+    "@nestjs/common": "npm:^10.0.2"
+    "@nestjs/core": "npm:^10.0.2"
+    "@nestjs/platform-express": "npm:^10.0.2"
+    "@nestjs/schematics": "npm:^10.0.1"
+    "@nestjs/testing": "npm:^10.0.2"
     "@nx/devkit": "npm:19.8.4"
     "@nx/eslint": "npm:20.3.2"
     "@nx/eslint-plugin": "npm:20.3.2"
     "@nx/jest": "npm:20.3.2"
     "@nx/js": "npm:20.3.2"
+    "@nx/nest": "npm:20.3.2"
+    "@nx/node": "npm:20.3.2"
     "@nx/plugin": "npm:20.3.2"
+    "@nx/web": "npm:20.3.2"
     "@nx/webpack": "npm:20.3.2"
     "@nx/workspace": "npm:20.3.2"
     "@swc-node/register": "npm:~1.9.1"
     "@swc/cli": "npm:~0.3.12"
     "@swc/core": "npm:~1.5.7"
     "@swc/helpers": "npm:~0.5.11"
+    "@types/jest": "npm:^29.5.12"
+    "@types/node": "npm:~18.16.9"
     "@typescript-eslint/eslint-plugin": "npm:^8.22.0"
     "@typescript-eslint/parser": "npm:^8.22.0"
     "@typescript-eslint/utils": "npm:^8.21.0"
@@ -4389,14 +4427,20 @@ __metadata:
     install: "npm:^0.13.0"
     jest: "npm:^29.7.0"
     jest-environment-jsdom: "npm:^29.7.0"
+    jest-environment-node: "npm:^29.7.0"
     lint-staged: "npm:^16.1.2"
     nx: "npm:20.3.2"
     pm2: "npm:^5.4.2"
     prettier: "npm:^3.5.3"
+    reflect-metadata: "npm:^0.1.13"
+    rxjs: "npm:^7.8.0"
     tailwindcss: "npm:^4.1.17"
+    ts-jest: "npm:^29.1.0"
+    ts-node: "npm:10.9.1"
     tslib: "npm:^2.3.0"
     typescript: "npm:~5.8.0"
     typescript-eslint: "npm:^8.13.0"
+    webpack-cli: "npm:^5.1.4"
   languageName: unknown
   linkType: soft
 
@@ -5324,6 +5368,15 @@ __metadata:
   dependencies:
     "@hapi/hoek": "npm:^9.0.0"
   checksum: 10c0/b16b06d9357947149e032bdf10151eb71aea8057c79c4046bf32393cb89d0d0f7ca501c40c0f7534a5ceca078de0700d2257ac855c15e59fe4e00bba2f25c86f
+  languageName: node
+  linkType: hard
+
+"@hono/node-server@npm:^1.19.9":
+  version: 1.19.9
+  resolution: "@hono/node-server@npm:1.19.9"
+  peerDependencies:
+    hono: ^4
+  checksum: 10c0/de18c06b6b266dc45fe55fb82053bd1da8fe84939c49b6fbab4d2448b679d54ab5affbf8b15de9bead26f29b1755284d770aafb5ad14a8e4b3cfb4f79334554e
   languageName: node
   linkType: hard
 
@@ -6456,6 +6509,38 @@ __metadata:
     zod: "npm:^3.23.8"
     zod-to-json-schema: "npm:^3.24.1"
   checksum: 10c0/23df0949724279eaa620f2780e3c731dcf746311f3175e3cba602643aacf9ee6dbcf99daeab3fa848296fe9ac971456fc031c79c1b55870dd019baf0263fd080
+  languageName: node
+  linkType: hard
+
+"@modelcontextprotocol/sdk@npm:^1.0.1":
+  version: 1.25.3
+  resolution: "@modelcontextprotocol/sdk@npm:1.25.3"
+  dependencies:
+    "@hono/node-server": "npm:^1.19.9"
+    ajv: "npm:^8.17.1"
+    ajv-formats: "npm:^3.0.1"
+    content-type: "npm:^1.0.5"
+    cors: "npm:^2.8.5"
+    cross-spawn: "npm:^7.0.5"
+    eventsource: "npm:^3.0.2"
+    eventsource-parser: "npm:^3.0.0"
+    express: "npm:^5.0.1"
+    express-rate-limit: "npm:^7.5.0"
+    jose: "npm:^6.1.1"
+    json-schema-typed: "npm:^8.0.2"
+    pkce-challenge: "npm:^5.0.0"
+    raw-body: "npm:^3.0.0"
+    zod: "npm:^3.25 || ^4.0"
+    zod-to-json-schema: "npm:^3.25.0"
+  peerDependencies:
+    "@cfworker/json-schema": ^4.1.1
+    zod: ^3.25 || ^4.0
+  peerDependenciesMeta:
+    "@cfworker/json-schema":
+      optional: true
+    zod:
+      optional: false
+  checksum: 10c0/0d2943450cab4c352376e5c0d888afe6129fcbf13d7b3b0c86c02094143e30b5f3f9380a27ecaa8f7007364793f9907494d8675bb0671727cf67eefa4e63c2df
   languageName: node
   linkType: hard
 
@@ -12041,6 +12126,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/node@npm:~18.16.9":
+  version: 18.16.20
+  resolution: "@types/node@npm:18.16.20"
+  checksum: 10c0/329f7d4291b364d7831d8e253ae35514f02815b49bb83fea11877f687899a4899dc3c42fd9222e9286bb3ac9775c6b0858aac27fcb39e389415afd64e541f238
+  languageName: node
+  linkType: hard
+
 "@types/normalize-package-data@npm:^2.4.0":
   version: 2.4.4
   resolution: "@types/normalize-package-data@npm:2.4.4"
@@ -12241,7 +12333,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/uuid@npm:^9.0.1":
+"@types/uuid@npm:^9.0.1, @types/uuid@npm:^9.0.8":
   version: 9.0.8
   resolution: "@types/uuid@npm:9.0.8"
   checksum: 10c0/b411b93054cb1d4361919579ef3508a1f12bf15b5fdd97337d3d351bece6c921b52b6daeef89b62340fd73fd60da407878432a1af777f40648cbe53a01723489
@@ -13115,7 +13207,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ajv-formats@npm:3.0.1, ajv-formats@npm:~3.0.1":
+"ajv-formats@npm:3.0.1, ajv-formats@npm:^3.0.1, ajv-formats@npm:~3.0.1":
   version: 3.0.1
   resolution: "ajv-formats@npm:3.0.1"
   dependencies:
@@ -13161,7 +13253,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ajv@npm:8.17.1, ajv@npm:^8.0.0, ajv@npm:^8.12.0, ajv@npm:^8.9.0":
+"ajv@npm:8.17.1, ajv@npm:^8.0.0, ajv@npm:^8.12.0, ajv@npm:^8.17.1, ajv@npm:^8.9.0":
   version: 8.17.1
   resolution: "ajv@npm:8.17.1"
   dependencies:
@@ -22392,6 +22484,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"jose@npm:^6.1.1":
+  version: 6.1.3
+  resolution: "jose@npm:6.1.3"
+  checksum: 10c0/b9577b4a7a5e84131011c23823db9f5951eae3ba796771a6a2401ae5dd50daf71104febc8ded9c38146aa5ebe94a92ac09c725e699e613ef26949b9f5a8bc30f
+  languageName: node
+  linkType: hard
+
 "js-beautify@npm:^1.6.14":
   version: 1.15.4
   resolution: "js-beautify@npm:1.15.4"
@@ -22577,6 +22676,13 @@ __metadata:
   version: 1.0.0
   resolution: "json-schema-traverse@npm:1.0.0"
   checksum: 10c0/71e30015d7f3d6dc1c316d6298047c8ef98a06d31ad064919976583eb61e1018a60a0067338f0f79cabc00d84af3fcc489bd48ce8a46ea165d9541ba17fb30c6
+  languageName: node
+  linkType: hard
+
+"json-schema-typed@npm:^8.0.2":
+  version: 8.0.2
+  resolution: "json-schema-typed@npm:8.0.2"
+  checksum: 10c0/89f5e2fb1495483b705c027203c07277ee6bf2665165ad25a9cb55de5af7f72570326d13d32565180781e4083ad5c9688102f222baed7b353c2f39c1e02b0428
   languageName: node
   linkType: hard
 
@@ -33321,10 +33427,26 @@ __metadata:
   languageName: node
   linkType: hard
 
-"zod@npm:3.25.76, zod@npm:^3.23.8":
+"zod-to-json-schema@npm:^3.25.0":
+  version: 3.25.1
+  resolution: "zod-to-json-schema@npm:3.25.1"
+  peerDependencies:
+    zod: ^3.25 || ^4
+  checksum: 10c0/711b30e34d1f1211f1afe64bf457f0d799234199dc005cca720b236ea808804c03164039c232f5df33c46f462023874015a8a0b3aab1585eca14124c324db7e2
+  languageName: node
+  linkType: hard
+
+"zod@npm:3.25.76, zod@npm:^3.22.4, zod@npm:^3.23.8":
   version: 3.25.76
   resolution: "zod@npm:3.25.76"
   checksum: 10c0/5718ec35e3c40b600316c5b4c5e4976f7fee68151bc8f8d90ec18a469be9571f072e1bbaace10f1e85cf8892ea12d90821b200e980ab46916a6166a4260a983c
+  languageName: node
+  linkType: hard
+
+"zod@npm:^3.25 || ^4.0":
+  version: 4.3.6
+  resolution: "zod@npm:4.3.6"
+  checksum: 10c0/860d25a81ab41d33aa25f8d0d07b091a04acb426e605f396227a796e9e800c44723ed96d0f53a512b57be3d1520f45bf69c0cb3b378a232a00787a2609625307
   languageName: node
   linkType: hard
 

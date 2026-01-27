@@ -21,6 +21,9 @@ export class CallEntity {
 	@Property({ columnType: 'int8', nullable: true })
 	phoneNumber?: string;
 
+	@Property({ columnType: 'int8', nullable: true, fieldName: 'phone_number_ets' })
+	phoneEts?: string;
+
 	@Property({ type: Date, length: 6, nullable: true, fieldName: 'dc' })
 	dc?: Date;
 

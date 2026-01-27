@@ -1428,6 +1428,8 @@ export type Mutation = {
   createOfferRequest: OfferRequestOutput;
   createOrder: Order;
   createOzon: OzonOutput;
+  /** Создать ручную бонусную операцию для участника (bonus_person_reward) */
+  createOzonBonus: OzonBonusHistory;
   createPricelist: PriceListOutput;
   createPricelistIn1C: PriceListOutput;
   createTask: TaskOutput;
@@ -1563,6 +1565,14 @@ export type MutationCreateOrderArgs = {
 
 export type MutationCreateOzonArgs = {
   input: OzonCreateInput;
+};
+
+
+export type MutationCreateOzonBonusArgs = {
+  bonusPersonId: Scalars['ID']['input'];
+  notifyBySms?: InputMaybe<Scalars['Boolean']['input']>;
+  points: Scalars['Int']['input'];
+  reason: Scalars['String']['input'];
 };
 
 
@@ -1990,6 +2000,17 @@ export type OrderOutput = {
   uuid: Scalars['String']['output'];
 };
 
+export type OzonBonusHistory = {
+  __typename?: 'OzonBonusHistory';
+  date: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  points: Scalars['Int']['output'];
+  subtype?: Maybe<Scalars['String']['output']>;
+  title: Scalars['String']['output'];
+  type?: Maybe<Scalars['String']['output']>;
+  userName?: Maybe<Scalars['String']['output']>;
+};
+
 export type OzonBrandRateCreateNestedInput = {
   brandId: Scalars['Int']['input'];
   id?: InputMaybe<Scalars['ID']['input']>;
@@ -2039,6 +2060,8 @@ export type OzonFilterInput = {
 export type OzonOutput = {
   __typename?: 'OzonOutput';
   approved: Scalars['Boolean']['output'];
+  /** История бонусных операций по участнику (bonus_person_reward) */
+  bonusHistory: Array<Maybe<OzonBonusHistory>>;
   brandRates?: Maybe<Array<OzonBrandRateOutput>>;
   contactPerson?: Maybe<ContactOutput>;
   contactPersonId: Scalars['Int']['output'];

@@ -1,5 +1,6 @@
 <div class="ozon-bonus-container" [formGroup]="form">
-	<section class="card participants-card">
+	<!-- Режим 1: настройка участников программы -->
+	<section class="card participants-card" *ngIf="viewMode() === 'participants'">
 		<div class="participants-header">
 			<h3>Участники бонусной программы (Ozon)</h3>
 		</div>
@@ -25,6 +26,7 @@
 							label="История баллов"
 							class="p-button-text p-button-sm"
 							icon="pi pi-clock"
+							(click)="openHistory(pi)"
 						></button>
 						<button
 							pButton
@@ -172,6 +174,139 @@
 				class="p-button-secondary"
 				(click)="onCancel()"
 			></button>
+		</div>
+	</section>
+
+	<!-- Режим 2: история баллов выбранного участника -->
+	<section class="card participants-card" *ngIf="viewMode() === 'history'">
+		<div class="participants-header">
+			<div class="flex flex-col gap-1">
+				<h3>История баллов (Ozon)</h3>
+				<div class="text-sm text-color-secondary">
+					<span>Всего баллов: {{ totalPoints() }}</span>
+					,
+					<span class="ml-1">Доступно баллов: {{ availablePoints() }}</span>
+					,
+					<span class="ml-1">Заблокировано до 15 числа: {{ blockedPoints() }}</span>
+				</div>
+			</div>
+			<div class="flex gap-2">
+				<button
+					pButton
+					type="button"
+					label="Назад к участникам"
+					class="p-button-text p-button-sm"
+					icon="pi pi-arrow-left"
+					(click)="backToParticipants()"
+				></button>
+				<button
+					pButton
+					type="button"
+					label="Добавить баллы"
+					class="p-button-sm"
+					icon="pi pi-plus"
+					(click)="toggleAddHistoryForm()"
+				></button>
+			</div>
+		</div>
+
+		<!-- Форма добавления баллов -->
+		<div class="mt-3" *ngIf="historyFormVisible()">
+			<form [formGroup]="historyForm" class="flex flex-col gap-3">
+				<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+					<div class="flex flex-col gap-1">
+						<label class="text-sm font-semibold">Количество баллов</label>
+						<p-select
+							formControlName="points"
+							[options]="pointsOptions"
+							optionLabel="label"
+							optionValue="value"
+							placeholder="Выберите количество"
+							class="w-full"
+						></p-select>
+						<small class="text-red-500" *ngIf="historyForm.get('points')?.invalid">
+							обязательное поле
+						</small>
+					</div>
+				</div>
+
+				<div class="flex flex-col gap-1">
+					<label class="text-sm font-semibold">Основание</label>
+					<textarea
+						rows="3"
+						class="w-full p-inputtext"
+						placeholder="Основание, например 'День рождения'"
+						formControlName="reason"
+					></textarea>
+					<small class="text-red-500" *ngIf="historyForm.get('reason')?.invalid">
+						обязательное поле
+					</small>
+				</div>
+
+				<div class="flex items-center gap-2">
+					<p-checkbox
+						inputId="notifySms"
+						formControlName="notifyBySms"
+						[binary]="true"
+					></p-checkbox>
+					<label for="notifySms" class="text-sm">Оповестить по SMS?</label>
+				</div>
+
+				<div class="flex justify-end gap-2 mt-2">
+					<button
+						pButton
+						type="button"
+						label="Отменить"
+						class="p-button-text"
+						(click)="cancelHistoryForm()"
+					></button>
+					<button
+						pButton
+						type="button"
+						label="Сохранить"
+						class="p-button-primary"
+						[disabled]="historyForm.invalid"
+						(click)="saveHistoryRecord()"
+					></button>
+				</div>
+			</form>
+		</div>
+
+		<!-- Таблица истории -->
+		<div class="mt-4">
+			<p-table
+				[value]="bonusHistory()"
+				*ngIf="bonusHistory().length > 0; else emptyHistory"
+				[paginator]="true"
+				[rows]="10"
+				[responsiveLayout]="'scroll'"
+			>
+				<ng-template pTemplate="header">
+					<tr>
+						<th>Название</th>
+						<th>Пользователь</th>
+						<th>Тип</th>
+						<th>Подтип</th>
+						<th>Дата</th>
+						<th>Баллы</th>
+					</tr>
+				</ng-template>
+				<ng-template pTemplate="body" let-row>
+					<tr>
+						<td>{{ row.name }}</td>
+						<td>{{ row.user }}</td>
+						<td>{{ row.type }}</td>
+						<td>{{ row.subtype }}</td>
+						<td>{{ row.date | date: 'yyyy-MM-dd' }}</td>
+						<td>{{ row.points }}</td>
+					</tr>
+				</ng-template>
+			</p-table>
+			<ng-template #emptyHistory>
+				<div class="text-sm text-color-secondary">
+					История по этому участнику пока пуста.
+				</div>
+			</ng-template>
 		</div>
 	</section>
 </div>

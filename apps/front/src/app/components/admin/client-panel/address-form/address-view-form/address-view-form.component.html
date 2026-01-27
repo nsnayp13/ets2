@@ -86,35 +86,17 @@
 				></p-select>
 			</div>
 
-			<!-- Select от PrimeNG с выбором городов (через autocomplete с dropdown) -->
+			<!-- Поле для ввода города вручную -->
 			<div class="py-2 bg-surface-0 rounded">
 				<label class="block mb-2 font-semibold text-color">Город</label>
-				<p-autoComplete
-					[ngModel]="selectedCitySelect()"
-					(ngModelChange)="selectedCitySelect.set($event)"
-					[suggestions]="filteredCities()"
-					(completeMethod)="filterCities($event)"
-					(onSelect)="onCitySelectFromSelect($event)"
-					(onClear)="selectedCitySelect.set(null)"
-					placeholder="Выберите город"
-					optionLabel="name"
+				<input
+					pInputText
+					type="text"
 					class="w-full"
-					[showEmptyMessage]="false"
-					[forceSelection]="true"
-				>
-					<ng-template let-city pTemplate="selectedItem">
-						<div class="flex align-items-center gap-2" *ngIf="city">
-							<i class="pi pi-map-marker text-primary"></i>
-							<span>{{ city.name }}</span>
-						</div>
-					</ng-template>
-					<ng-template let-city pTemplate="item">
-						<div class="flex align-items-center gap-2">
-							<i class="pi pi-map-marker text-primary"></i>
-							<span>{{ city.name }}</span>
-						</div>
-					</ng-template>
-				</p-autoComplete>
+					placeholder="Введите город"
+					[ngModel]="cityInputText()"
+					(ngModelChange)="cityInputText.set($event)"
+				/>
 			</div>
 
 			<!-- Кнопки действий -->

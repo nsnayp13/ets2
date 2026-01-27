@@ -109,7 +109,7 @@ export class AvitoService implements OnApplicationBootstrap {
 		const BATCH_SIZE = 100;
 		const locations = await this.locationsRepo.find(1000);
 
-		const fileName = `nas/avito0.csv`;
+		const fileName = `nas/uploads/avito0.csv`;
 
 		try {
 			await fs.promises.unlink(fileName);
@@ -138,7 +138,7 @@ export class AvitoService implements OnApplicationBootstrap {
 			totalProcessed,
 			totalProducts,
 		);
-		await this.loadFile();
+		//await this.loadFile();
 		return totalProcessed;
 	}
 

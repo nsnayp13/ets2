@@ -909,6 +909,43 @@ A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date
 """
 scalar DateTime
 
+input DepartmentMapDirectionInput {
+  active: Boolean
+  airActive: Boolean
+  airPrice: Int
+  airTimeframe: Int
+  coef: Float
+  srok: Int!
+  toId: Int!
+}
+
+input DepartmentMapFilterInput {
+  active: Boolean
+  airActive: Boolean
+  fromId: Int
+  fromIds: [Int!]
+  ids: [Int!]
+  toId: Int
+  toIds: [Int!]
+}
+
+type DepartmentMapOutput {
+  active: Boolean!
+  airActive: Boolean!
+  airPrice: Int
+  airTimeframe: Int
+  coef: Float!
+  fromId: Int!
+  id: Int!
+  srok: Int!
+  toId: Int!
+}
+
+input DepartmentMapSaveDirectionsInput {
+  directions: [DepartmentMapDirectionInput!]!
+  fromId: Int!
+}
+
 type DepartmentModel {
   id: String!
   title: String
@@ -1387,6 +1424,7 @@ type Mutation {
   patchClient(input: ClientPatchInput!): ClientOutput!
   patchCompany(input: CompanyPatchInput!): CompanyOutput!
   removeOfferRequestItem(id: Int!): Boolean!
+  saveDepartmentMapDirections(input: DepartmentMapSaveDirectionsInput!): [DepartmentMapOutput!]!
   saveTableState(input: UserTableFilterCreateInput!): UserTableFilterOutput!
   sendOfferRequestMessage(input: SendOfferRequestMessageInput!): String!
   updateAddress(input: AddressUpdateInput!): AddressOutput!
@@ -2032,6 +2070,7 @@ type Query {
   contractor(id: Int!): ContractorOutput
   currencies: [CurrencyOutput!]!
   department(id: Int!): DepartmentOutput!
+  departmentMaps(filter: DepartmentMapFilterInput): [DepartmentMapOutput!]!
   departments: [DepartmentOutput!]!
   discountBrands(accountId: Int!): [DiscountBrandOutput!]!
   discounts: [DiscountOutput!]!

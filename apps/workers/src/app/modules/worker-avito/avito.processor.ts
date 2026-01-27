@@ -18,7 +18,7 @@ export class AvitoProcessor extends WorkerHost implements OnApplicationBootstrap
 		super();
 	}
 
-	@Cron(CronExpression.EVERY_DAY_AT_9AM)
+	@Cron(CronExpression.EVERY_DAY_AT_8AM)
 	addJob() {
 		this.avitoQ.add('makeFile', {});
 	}
@@ -39,8 +39,8 @@ export class AvitoProcessor extends WorkerHost implements OnApplicationBootstrap
 
 		const result = await this.avitoService.makeFile();
 		this.logger.log(`Файл создан. `);
-		this.logger.log('Просим Avito загрузить файл');
-		await this.avitoService.loadFile();
+		// this.logger.log('Просим Avito загрузить файл');
+		//await this.avitoService.loadFile();
 
 		this.logger.log(`Обработка завершена. `);
 

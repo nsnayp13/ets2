@@ -279,6 +279,7 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 	protected readonly addressStringSignal = signal<string>('');
 	protected readonly selectedCityAutocomplete = signal<City | null>(null);
 	protected readonly selectedCitySelect = signal<City | null>(null);
+	protected readonly cityInputText = signal<string>('');
 	protected readonly selectedRegion = signal<string>('');
 	protected readonly filteredCities = signal<City[]>([]);
 	protected readonly mapInitialized = signal(false);
@@ -323,6 +324,7 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 			this.addressStringSignal.set('');
 			this.selectedCityAutocomplete.set(null);
 			this.selectedCitySelect.set(null);
+			this.cityInputText.set('');
 			this.selectedRegion.set('');
 			this.street.set('');
 			this.country.set('');
@@ -1089,6 +1091,7 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 		}
 
 		const city = this.selectedCityAutocomplete();
+		const cityText = (this.cityInputText() || '').trim();
 		const region = this.selectedRegion();
 		const manualAddress = (this.addressCustom() || '').trim();
 		const fullAddressFromCity = (this.addressStringSignal() || '').trim();
@@ -1098,7 +1101,7 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 			id: String(props.id),
 			addressCustom: manualAddress || undefined,
 			addressString: fullAddressFromCity || undefined,
-			city: city?.name || undefined,
+			city: cityText || city?.name || undefined,
 			region: region || undefined,
 			country: this.country() || undefined,
 			street: this.street() || undefined,
@@ -1223,6 +1226,9 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 			}
 
 			if (address.city) {
+				// Устанавливаем текстовое значение города
+				this.cityInputText.set(address.city);
+
 				const lat = address.geoLat ? Number(address.geoLat) : 0;
 				const lon = address.geoLon ? Number(address.geoLon) : 0;
 				const city: City = {

@@ -80,6 +80,11 @@ export class AccountRepository extends EntityRepository<AccountEntity> {
 			qb.andWhere({ email: { $like: `%${filter.email}%` } });
 		}
 
+		// Фильтр по email (точное совпадение)
+		if (filter.emailExact) {
+			qb.andWhere({ email: filter.emailExact });
+		}
+
 		return await qb.getResult();
 	}
 }

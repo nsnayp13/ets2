@@ -1,10 +1,14 @@
-import { Query, Resolver, Args, Int } from '@nestjs/graphql';
+import { Query, Resolver, Args, Int, ResolveField, Parent } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
-import { ContactRepository } from '@ets/service';
+import { ContactRepository, ContactPhoneRepository } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { AuthGuard } from '../../guards/auth.guard';
 import { ContactOutput } from './model/contact.output';
 import { ContactOutputMapper } from './mappers/contact-output.mapper';
+import { ContactFilterInput } from './model/contact-filter.input';
+import { ClientOutput } from '../client/model/client.output';
+import { ClientDataLoader } from '../client/loaders/client.loader';
+import { ClientOutputMapper } from '../client/mappers/client-output.mapper';
 
 /**
  * Contact Resolver - GraphQL resolver для контактов
@@ -17,8 +21,11 @@ import { ContactOutputMapper } from './mappers/contact-output.mapper';
 export class ContactResolver {
 	constructor(
 		private readonly contactRepository: ContactRepository,
+		private readonly contactPhoneRepository: ContactPhoneRepository,
 		private readonly em: EntityManager,
 		private readonly contactOutputMapper: ContactOutputMapper,
+		private readonly clientDataLoader: ClientDataLoader,
+		private readonly clientOutputMapper: ClientOutputMapper,
 	) {}
 
 	/**
@@ -51,7 +58,35 @@ export class ContactResolver {
 	@Query(() => [ContactOutput])
 	async contacts(
 		@Args('ids', { type: () => [Int], nullable: true }) ids?: number[],
+		@Args('filter', { type: () => ContactFilterInput, nullable: true })
+		filter?: ContactFilterInput,
 	): Promise<ContactOutput[]> {
+		// Если передан filter с phone, ищем через ContactPhoneEntity
+		if (filter?.phone) {
+			const phoneEntities = await this.contactPhoneRepository.find(
+				{ phoneNumber: filter.phone },
+				{ populate: ['contact', 'contact.phones'] },
+			);
+
+			// Получаем уникальные контакты
+			const contactIds = new Set<number>();
+			phoneEntities.forEach(phone => {
+				if (phone.contact?.id) {
+					contactIds.add(phone.contact.id);
+				}
+			});
+
+			if (contactIds.size > 0) {
+				const entities = await this.contactRepository.find(
+					{ id: { $in: Array.from(contactIds) } },
+					{ populate: ['phones'] },
+				);
+				return entities.map(entity => this.contactOutputMapper.entityToOutput(entity));
+			}
+			return [];
+		}
+
+		// Обычный поиск по IDs
 		const where = ids && ids.length > 0 ? { id: { $in: ids } } : {};
 		const entities = await this.contactRepository.find(where);
 		// Популируем телефоны для всех контактов
@@ -65,5 +100,20 @@ export class ContactResolver {
 	async contact(@Args('id', { type: () => Int }) id: number): Promise<ContactOutput | null> {
 		const entities = await this.contacts([id]);
 		return entities[0] || null;
+	}
+
+	@ResolveField(() => ClientOutput, { nullable: true })
+	async client(@Parent() contact: ContactOutput): Promise<ClientOutput | null> {
+		// Получаем client через ContactDataLoader или напрямую через репозиторий
+		const contactEntity = await this.contactRepository.findOne(
+			{ id: contact.id },
+			{ populate: ['clientContact', 'clientContact.client'] },
+		);
+
+		if (contactEntity?.clientContact?.client) {
+			return this.clientOutputMapper.entityToOutput(contactEntity.clientContact.client);
+		}
+
+		return null;
 	}
 }

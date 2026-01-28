@@ -6,6 +6,13 @@ export const adminRoutes: Route[] = [
 		loadComponent: () => import('./clients/clients.component').then(m => m.ClientsComponent),
 	},
 	{
+		path: 'clients/:id',
+		loadComponent: () =>
+			import('./client-form-page/client-form-page.component').then(
+				m => m.ClientFormPageComponent,
+			),
+	},
+	{
 		path: 'pricelists',
 		loadComponent: () =>
 			import('./pricelist-layout/pricelist-layout.component').then(

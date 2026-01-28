@@ -45,6 +45,8 @@ export type AccountFilterInput = {
   companyIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Фильтр по email (частичное совпадение) */
   email?: InputMaybe<Scalars['String']['input']>;
+  /** Фильтр по email (точное совпадение) */
+  emailExact?: InputMaybe<Scalars['String']['input']>;
   /** Фильтр по ID аккаунтов */
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
@@ -54,6 +56,8 @@ export type AccountFilterInputClientCtx = {
   active?: InputMaybe<Scalars['Boolean']['input']>;
   /** Фильтр по email (частичное совпадение) */
   email?: InputMaybe<Scalars['String']['input']>;
+  /** Фильтр по email (точное совпадение) */
+  emailExact?: InputMaybe<Scalars['String']['input']>;
   /** Фильтр по ID аккаунтов */
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
@@ -420,12 +424,16 @@ export type BrandOutput = {
 };
 
 export type CallFilterInput = {
+  /** Filter by calls without client (clientId is null) */
+  clientIdNull?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by Client IDs */
   clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by minimum duration in seconds */
   durationMin?: InputMaybe<Scalars['Int']['input']>;
   /** Filter by Call IDs */
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Limit number of results */
+  limit?: InputMaybe<Scalars['Int']['input']>;
   /** Filter by dateCreate period [from, to] */
   period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
   /** Filter by User IDs */
@@ -433,10 +441,14 @@ export type CallFilterInput = {
 };
 
 export type CallFilterInputClientCtx = {
+  /** Filter by calls without client (clientId is null) */
+  clientIdNull?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by minimum duration in seconds */
   durationMin?: InputMaybe<Scalars['Int']['input']>;
   /** Filter by Call IDs */
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Limit number of results */
+  limit?: InputMaybe<Scalars['Int']['input']>;
   /** Filter by dateCreate period [from, to] */
   period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
   /** Filter by User IDs */
@@ -819,6 +831,22 @@ export type CompanyPatchInput = {
   name?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type CompanyWizardCreateInput = {
+  clientType?: InputMaybe<Scalars['String']['input']>;
+  companyName: Scalars['String']['input'];
+  contactName?: InputMaybe<Scalars['String']['input']>;
+  contractorFirstName?: InputMaybe<Scalars['String']['input']>;
+  contractorLastName?: InputMaybe<Scalars['String']['input']>;
+  departmentId?: InputMaybe<Scalars['Int']['input']>;
+  email?: InputMaybe<Scalars['String']['input']>;
+  openSite?: InputMaybe<Scalars['Boolean']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+  responsibleId?: InputMaybe<Scalars['Int']['input']>;
+  selectedContractor?: InputMaybe<ContractorWizardInput>;
+  sourceId?: InputMaybe<Scalars['Int']['input']>;
+  typeServiceIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
 export type ComplexProduct = {
   __typename?: 'ComplexProduct';
   brand?: Maybe<Scalars['String']['output']>;
@@ -860,8 +888,16 @@ export type ComponentRightModel = {
   name?: Maybe<Scalars['String']['output']>;
 };
 
+export type ContactFilterInput = {
+  /** Фильтр по ID контактов */
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Фильтр по номеру телефона (точное совпадение) */
+  phone?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type ContactOutput = {
   __typename?: 'ContactOutput';
+  client?: Maybe<ClientOutput>;
   enabled: Scalars['Boolean']['output'];
   id: Scalars['Int']['output'];
   lastName?: Maybe<Scalars['String']['output']>;
@@ -909,6 +945,8 @@ export type ContractorOutput = {
 export type ContractorSearchFilterInput = {
   /** Использовать поиск через dadata API если ничего не найдено в БД */
   dadata?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Лимит количества результатов */
+  limit?: InputMaybe<Scalars['Int']['input']>;
   /** Поисковый запрос (ИНН или название) */
   searchQuery?: InputMaybe<Scalars['String']['input']>;
 };
@@ -916,6 +954,25 @@ export type ContractorSearchFilterInput = {
 export type ContractorTypeOutput = {
   __typename?: 'ContractorTypeOutput';
   id: Scalars['Int']['output'];
+};
+
+export type ContractorWizardInput = {
+  fullName?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['Int']['input']>;
+  inn?: InputMaybe<Scalars['String']['input']>;
+  kpp?: InputMaybe<Scalars['String']['input']>;
+  title?: InputMaybe<Scalars['String']['input']>;
+  typeId?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type ContractorWizardOutput = {
+  __typename?: 'ContractorWizardOutput';
+  fullName?: Maybe<Scalars['String']['output']>;
+  id?: Maybe<Scalars['Int']['output']>;
+  inn?: Maybe<Scalars['String']['output']>;
+  kpp?: Maybe<Scalars['String']['output']>;
+  title?: Maybe<Scalars['String']['output']>;
+  typeId?: Maybe<Scalars['Int']['output']>;
 };
 
 export type CreateOfferRequestInput = {
@@ -1428,6 +1485,7 @@ export type Mutation = {
   basketRemoveItem: Scalars['Boolean']['output'];
   basketUpdateItem: ItemModel;
   callUpdate: CallOutput;
+  companyWizardCreate: CompanyOutput;
   createAddress: AddressOutput;
   createBasket: BasketModel;
   createClientAnalys: ClientAnalysOutput;
@@ -1523,6 +1581,11 @@ export type MutationBasketUpdateItemArgs = {
 
 export type MutationCallUpdateArgs = {
   input: CallUpdateInput;
+};
+
+
+export type MutationCompanyWizardCreateArgs = {
+  input: CompanyWizardCreateInput;
 };
 
 
@@ -2452,6 +2515,7 @@ export type Query = {
   loyaltyReportStat: Array<LoyaltyReportStatDto>;
   meeting?: Maybe<MeetingOutput>;
   meetings: Array<MeetingOutput>;
+  myRecentCallsWithoutClient: Array<CallOutput>;
   offer?: Maybe<OfferOutput>;
   offerRequest?: Maybe<OfferRequestOutput>;
   offerRequests: Array<OfferRequestOutput>;
@@ -2613,6 +2677,7 @@ export type QueryContactArgs = {
 
 
 export type QueryContactsArgs = {
+  filter?: InputMaybe<ContactFilterInput>;
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
 
@@ -3234,6 +3299,8 @@ export type UserFilterInput = {
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by fake status */
   isFake?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter by role IDs */
+  roleIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by show in contacts status */
   showInContacts?: InputMaybe<Scalars['Boolean']['input']>;
 };

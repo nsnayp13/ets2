@@ -1,5 +1,5 @@
-import { InputType, Field } from '@nestjs/graphql';
-import { IsOptional, IsString, IsBoolean } from 'class-validator';
+import { InputType, Field, Int } from '@nestjs/graphql';
+import { IsOptional, IsString, IsBoolean, IsNumber } from 'class-validator';
 
 /**
  * Contractor Search Filter Input - GraphQL Input для поиска контрагентов
@@ -21,4 +21,12 @@ export class ContractorSearchFilterInput {
 	@IsOptional()
 	@IsBoolean()
 	dadata?: boolean;
+
+	@Field(() => Int, {
+		nullable: true,
+		description: 'Лимит количества результатов',
+	})
+	@IsOptional()
+	@IsNumber()
+	limit?: number;
 }

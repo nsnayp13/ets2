@@ -45,8 +45,12 @@ export class AccountEntity {
 	// @ManyToOne({entity: () => CompanyEntity, nullable: true, index: 'customer_idx', ref: true})
 	// company?: Ref<CompanyEntity>;
 
+	/**@deprecated */
 	@Property({ nullable: true, fieldName: 'company_id' })
 	companyId?: number | null;
+
+	@Property({ nullable: true, fieldName: 'source_id' })
+	sourceId?: number | null;
 
 	@Property({ length: 150, nullable: true })
 	name?: string;

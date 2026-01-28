@@ -51,11 +51,12 @@ export class UserOutputMapper {
 		}
 
 		// Формирование fullName с проверками на пустые значения
-		if (entity.lastName && entity.name) {
-			output.fullName = `${entity.lastName} ${entity.name}`;
-		} else {
-			output.fullName = undefined;
-		}
+		// Порядок: lastName, name, secondName
+		const parts: string[] = [];
+		if (entity.lastName) parts.push(entity.lastName);
+		if (entity.name) parts.push(entity.name);
+		if (entity.secondName) parts.push(entity.secondName);
+		output.fullName = parts.length > 0 ? parts.join(' ') : undefined;
 
 		output.position = entity.position || undefined;
 		output.photoFileId = entity.photoFile?.id || null;

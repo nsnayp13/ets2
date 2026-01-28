@@ -108,6 +108,11 @@ export class AuthGuard implements CanActivate {
 			req['1c'] = true;
 			req['role'] = Role.ALFAAUTO;
 			this.checkRoles(req, requiredRoles);
+			console.log('[AuthGuard] Final state:', {
+				accountId: req['account']?.id || null,
+				userId: req['user']?.id || null,
+				role: req['role'] || null,
+			});
 			return true;
 		}
 
@@ -115,6 +120,11 @@ export class AuthGuard implements CanActivate {
 			req['evgen'] = true;
 			req['role'] = Role.EVGEN;
 			this.checkRoles(req, requiredRoles);
+			console.log('[AuthGuard] Final state:', {
+				accountId: req['account']?.id || null,
+				userId: req['user']?.id || null,
+				role: req['role'] || null,
+			});
 			return true;
 		}
 
@@ -157,6 +167,11 @@ export class AuthGuard implements CanActivate {
 			}
 
 			this.checkRoles(req, requiredRoles);
+			console.log('[AuthGuard] Final state:', {
+				accountId: req['account']?.id || null,
+				userId: req['user']?.id || null,
+				role: req['role'] || null,
+			});
 			return true;
 		}
 
@@ -194,6 +209,11 @@ export class AuthGuard implements CanActivate {
 				req['role'] = Role.CLIENT;
 			}
 			this.checkRoles(req, requiredRoles);
+			console.log('[AuthGuard] Final state:', {
+				accountId: req['account']?.id || null,
+				userId: req['user']?.id || null,
+				role: req['role'] || null,
+			});
 			return true;
 		}
 
@@ -232,6 +252,17 @@ export class AuthGuard implements CanActivate {
 		}
 
 		this.checkRoles(req, requiredRoles);
+
+		// Логирование для отладки
+		const finalAccountId = req['account']?.id || null;
+		const finalUserId = req['user']?.id || null;
+		const finalRole = req['role'] || null;
+		console.log('[AuthGuard] Final state:', {
+			accountId: finalAccountId,
+			userId: finalUserId,
+			role: finalRole,
+		});
+
 		return true;
 	}
 

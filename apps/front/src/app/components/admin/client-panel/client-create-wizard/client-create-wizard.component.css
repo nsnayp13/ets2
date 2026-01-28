@@ -1,0 +1,135 @@
+.client-create-wizard-container {
+	width: 100%;
+	height: 100vh;
+	max-width: 100%;
+	margin: 0;
+	padding: 2rem;
+	display: flex;
+	flex-direction: column;
+}
+
+.wizard-header {
+	text-align: center;
+}
+
+.wizard-content {
+	min-height: 300px;
+}
+
+.step-content {
+	padding: 1.5rem 0;
+}
+
+.client-type-card {
+	border: 2px solid var(--surface-border);
+	background: var(--surface-ground);
+	transition: all 0.2s ease;
+}
+
+.client-type-card:hover {
+	border-color: var(--primary-color);
+	background: var(--primary-50);
+}
+
+.client-type-card.selected {
+	border-color: var(--primary-color);
+	background: var(--primary-50);
+}
+
+.radio-indicator {
+	width: 20px;
+	height: 20px;
+	border: 2px solid var(--surface-border);
+	background: var(--surface-ground);
+	transition: all 0.2s ease;
+}
+
+.radio-indicator.selected {
+	border-color: var(--primary-color);
+	background: var(--primary-color);
+	box-shadow: 0 0 0 3px var(--primary-100);
+}
+
+.field {
+	margin-bottom: 1rem;
+}
+
+.wizard-actions {
+	border-top: 1px solid var(--surface-border);
+}
+
+/* Стили для пройденных шагов - белый фон, зеленый border круга и зеленый текст */
+/* Используем ::ng-deep для проникновения в стили PrimeNG компонента */
+:host ::ng-deep .p-steps.completed-1 .p-steps-item:nth-child(-n + 1):not(.p-steps-item-active) .p-steps-item-link .p-steps-item-number,
+:host ::ng-deep .p-steps.completed-2 .p-steps-item:nth-child(-n + 2):not(.p-steps-item-active) .p-steps-item-link .p-steps-item-number,
+:host ::ng-deep .p-steps.completed-3 .p-steps-item:nth-child(-n + 3):not(.p-steps-item-active) .p-steps-item-link .p-steps-item-number,
+:host ::ng-deep .p-steps.completed-4 .p-steps-item:nth-child(-n + 4):not(.p-steps-item-active) .p-steps-item-link .p-steps-item-number,
+:host ::ng-deep .p-steps.completed-5 .p-steps-item:nth-child(-n + 5):not(.p-steps-item-active) .p-steps-item-link .p-steps-item-number {
+	background: white !important;
+	border: 2px solid #22c55e !important;
+	color: #22c55e !important;
+}
+
+/* Зеленый текст для пройденных шагов */
+:host ::ng-deep .p-steps.completed-1 .p-steps-item:nth-child(-n + 1):not(.p-steps-item-active) .p-steps-item-link .p-steps-item-label,
+:host ::ng-deep .p-steps.completed-2 .p-steps-item:nth-child(-n + 2):not(.p-steps-item-active) .p-steps-item-link .p-steps-item-label,
+:host ::ng-deep .p-steps.completed-3 .p-steps-item:nth-child(-n + 3):not(.p-steps-item-active) .p-steps-item-link .p-steps-item-label,
+:host ::ng-deep .p-steps.completed-4 .p-steps-item:nth-child(-n + 4):not(.p-steps-item-active) .p-steps-item-link .p-steps-item-label,
+:host ::ng-deep .p-steps.completed-5 .p-steps-item:nth-child(-n + 5):not(.p-steps-item-active) .p-steps-item-link .p-steps-item-label {
+	color: #22c55e !important;
+}
+
+/* Зеленая полоска между пройденными шагами */
+:host ::ng-deep .p-steps.completed-1 .p-steps-item:nth-child(-n + 1)::after,
+:host ::ng-deep .p-steps.completed-2 .p-steps-item:nth-child(-n + 2)::after,
+:host ::ng-deep .p-steps.completed-3 .p-steps-item:nth-child(-n + 3)::after,
+:host ::ng-deep .p-steps.completed-4 .p-steps-item:nth-child(-n + 4)::after,
+:host ::ng-deep .p-steps.completed-5 .p-steps-item:nth-child(-n + 5)::after {
+	background: #22c55e !important;
+}
+
+/* Для активного шага - белый фон, зеленый border 3px, зеленый текст и легкий зеленый ореол */
+/* Используем правильный класс p-steps-item-active */
+:host ::ng-deep .p-steps.completed-0 .p-steps-item.p-steps-item-active .p-steps-item-link .p-steps-item-number,
+:host ::ng-deep .p-steps.completed-1 .p-steps-item.p-steps-item-active .p-steps-item-link .p-steps-item-number,
+:host ::ng-deep .p-steps.completed-2 .p-steps-item.p-steps-item-active .p-steps-item-link .p-steps-item-number,
+:host ::ng-deep .p-steps.completed-3 .p-steps-item.p-steps-item-active .p-steps-item-link .p-steps-item-number,
+:host ::ng-deep .p-steps.completed-4 .p-steps-item.p-steps-item-active .p-steps-item-link .p-steps-item-number,
+:host ::ng-deep .p-steps.completed-5 .p-steps-item.p-steps-item-active .p-steps-item-link .p-steps-item-number,
+:host ::ng-deep .p-steps .p-steps-item.p-steps-item-active .p-steps-item-link .p-steps-item-number {
+	background: white !important;
+	border: 3px solid #22c55e !important;
+	color: #22c55e !important;
+	/* box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.2) !important; */
+}
+
+/* Зеленый текст для активного шага */
+:host ::ng-deep .p-steps.completed-0 .p-steps-item.p-steps-item-active .p-steps-item-link .p-steps-item-label,
+:host ::ng-deep .p-steps.completed-1 .p-steps-item.p-steps-item-active .p-steps-item-link .p-steps-item-label,
+:host ::ng-deep .p-steps.completed-2 .p-steps-item.p-steps-item-active .p-steps-item-link .p-steps-item-label,
+:host ::ng-deep .p-steps.completed-3 .p-steps-item.p-steps-item-active .p-steps-item-link .p-steps-item-label,
+:host ::ng-deep .p-steps.completed-4 .p-steps-item.p-steps-item-active .p-steps-item-link .p-steps-item-label,
+:host ::ng-deep .p-steps.completed-5 .p-steps-item.p-steps-item-active .p-steps-item-link .p-steps-item-label,
+:host ::ng-deep .p-steps .p-steps-item.p-steps-item-active .p-steps-item-link .p-steps-item-label {
+	color: #22c55e !important;
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+	.client-create-wizard-container {
+		padding: 1rem;
+	}
+
+	.wizard-actions {
+		flex-direction: column;
+		gap: 1rem;
+	}
+
+	.wizard-actions > div {
+		width: 100%;
+	}
+
+	.wizard-actions p-button {
+		width: 100%;
+	}
+}

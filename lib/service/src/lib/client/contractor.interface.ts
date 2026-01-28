@@ -10,6 +10,7 @@ export interface ContractorFilterInterface extends ClientWithSaleFilterInterface
 export interface ContractorSearchType {
 	searchQuery?: string;
 	dadata?: boolean;
+	limit?: number;
 }
 
 export interface ContractorSearchResult {

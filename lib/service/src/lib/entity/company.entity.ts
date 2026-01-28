@@ -1,8 +1,17 @@
-import { Collection, Entity, OneToMany, OneToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import {
+	Collection,
+	Entity,
+	ManyToOne,
+	OneToMany,
+	OneToOne,
+	PrimaryKey,
+	Property,
+} from '@mikro-orm/core';
 
 import { ClientEntity } from './client.entity';
 import { LoyaltyEntity } from '../loyalty/loyalty.entity';
 import { CompanyRepository } from '../company/company.repository';
+import { CompanyStatusEntity } from '../company/company-status.entity';
 //import {UserEntity} from "../user/user.entity";
 
 @Entity({ schema: 'cstmr', tableName: 'company', repository: () => CompanyRepository })
@@ -72,14 +81,13 @@ export class CompanyEntity {
 	@OneToOne(() => LoyaltyEntity, loyalty => loyalty.company, { nullable: true })
 	loyalty?: LoyaltyEntity;
 
-	// @ManyToOne({
-	//   entity: () => CompanyStatus,
-	//
-	//
-	//   defaultRaw: '3',
-	//   ref: true,
-	// })
-	// companyStatus!: Ref<CompanyStatus>;
+	/**@deprecated */
+	@ManyToOne({
+		entity: () => CompanyStatusEntity,
+		nullable: true,
+		fieldName: 'company_status_id',
+	})
+	status?: CompanyStatusEntity;
 
 	// @Property({columnType: 'text', nullable: true})
 	// comment?: string;

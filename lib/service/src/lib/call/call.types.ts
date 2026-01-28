@@ -28,6 +28,8 @@ export type CallFilterType = {
 	ids?: CallID[];
 	userIds?: UserID[];
 	clientIds?: ClientID[];
+	clientIdNull?: boolean; // Фильтр для звонков без привязанного клиента
 	period?: [Date, Date];
 	durationMin?: number;
+	limit?: number; // Лимит количества результатов
 };

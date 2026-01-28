@@ -3,12 +3,14 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { CompanyRepository } from './company.repository';
 import { CompanyEntity } from '../entity/company.entity';
 import { CompanyUpdateType, CompanyID } from './company.interface';
+import { CompanyWizardService } from './company-wizard/company-wizard.service';
 
 @Injectable()
 export class CompanyService {
 	constructor(
 		private readonly em: EntityManager,
 		private readonly companyRepo: CompanyRepository,
+		private readonly companyWizardService: CompanyWizardService,
 	) {}
 
 	/**

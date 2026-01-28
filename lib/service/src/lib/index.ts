@@ -97,6 +97,7 @@ export * from './company/company.qb';
 export * from './company/company.repository';
 export * from './company/company.service';
 export * from './company/company.interface';
+export * from './company/company-wizard/index';
 
 // Complex module
 export * from './complex/complex-replace.entity';
@@ -136,6 +137,7 @@ export * from './entity/company.entity';
 export * from './entity/contact.entity';
 export * from './entity/contact.repository';
 export * from './entity/contact-phone.entity';
+export * from './entity/contact-phone.repository';
 export * from './refund-request';
 export * from './refund-request/refund-request-products.entity';
 export * from './refund-request/refund-request-reason.entity';

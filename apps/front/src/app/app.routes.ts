@@ -51,6 +51,13 @@ export const appRoutes: Route[] = [
 					),
 			},
 			{
+				path: 'admin/client/new',
+				loadComponent: () =>
+					import('./pages/admin/client-create-page/client-create-page.component').then(
+						m => m.ClientCreatePageComponent,
+					),
+			},
+			{
 				path: 'admin/client/:id',
 				loadComponent: () =>
 					import('./pages/admin/client-form-page/client-form-page.component').then(

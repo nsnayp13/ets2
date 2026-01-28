@@ -1,5 +1,6 @@
 import { ObjectType, Field, Int } from '@nestjs/graphql';
 import { ContactPhoneOutput } from './contact-phone.output';
+import { ClientOutput } from '../../client/model/client.output';
 
 /**
  * Contact Output - GraphQL модель контакта
@@ -28,4 +29,7 @@ export class ContactOutput {
 
 	@Field(() => [ContactPhoneOutput], { nullable: true })
 	phones?: ContactPhoneOutput[] | null;
+
+	@Field(() => ClientOutput, { nullable: true })
+	client?: ClientOutput | null;
 }

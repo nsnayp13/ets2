@@ -29,14 +29,23 @@ import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { GET_HIT_OFFERS, GET_HITS, GET_ITEMS, UPDATE_CLIENT_POTENTIAL } from './client.graphql';
 import { Period } from '@ets/types/ts';
-import { ClientOutput, HitOutput, HitOfferOutput, ItemOutput } from '@common/back-gql/graphql';
+import {
+	ClientOutput,
+	HitOutput,
+	HitOfferOutput,
+	ItemOutput,
+} from '../../../../../../common/back-gql/graphql';
 import { CatalogTreeComponent } from '../../../shared/modules/catalog-tree/catalog-tree.component';
 import { CatalogFacade } from '../../../shared/facades/catalog.facade';
 import { CatalogProductsStore } from '../../../shared/signal-store/catalog-products.signal-store';
 import { LoggerService } from '../../../core/services/logger.service';
 import type { TreeNode } from 'primeng/api';
 import { ClientPanelComponent } from '../../../components/admin/client-panel/client-panel.component';
-import { CatalogLevelOutput, CatalogProductOutput } from '@common/back-gql/graphql';
+import { ClientCreateWizardComponent } from '../../../components/admin/client-panel/client-create-wizard/client-create-wizard.component';
+import {
+	CatalogLevelOutput,
+	CatalogProductOutput,
+} from '../../../../../../common/back-gql/graphql';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -203,6 +212,34 @@ export class ClientLayoutComponent implements OnInit {
 			},
 			{ companyId },
 		);
+	}
+
+	/**
+	 * Открывает форму для создания нового клиента
+	 */
+	addClientPopup() {
+		this.popupDynamicLayoutService.addPopup(
+			ClientCreateWizardComponent,
+			{
+				hideOnOutsideClick: false,
+				resizeEnabled: true,
+				shading: false,
+				width: '900px',
+				height: '90vh',
+			},
+			{},
+			() => this.refreshTable(),
+		);
+	}
+
+	/**
+	 * Конфигурация кнопки "Создать" для таблицы
+	 */
+	get createButtonConfig() {
+		return {
+			label: 'Добавить клиента',
+			callback: () => this.addClientPopup(),
+		};
 	}
 
 	private readonly catalogTreeLimit = 1000;

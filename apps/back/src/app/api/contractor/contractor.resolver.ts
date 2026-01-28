@@ -89,6 +89,7 @@ export class ContractorResolver {
 		const searchResult = await this.contractorService.search({
 			searchQuery: filter.searchQuery,
 			dadata: filter.dadata,
+			limit: filter.limit,
 		});
 
 		const dbResults = searchResult.dbContractors.map(contractor =>

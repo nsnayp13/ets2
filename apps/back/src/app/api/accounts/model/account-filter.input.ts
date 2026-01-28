@@ -42,6 +42,11 @@ export class AccountFilterInput implements AccountFilterInterface {
 	@IsOptional()
 	@IsString()
 	email?: string;
+
+	@Field({ nullable: true, description: 'Фильтр по email (точное совпадение)' })
+	@IsOptional()
+	@IsString()
+	emailExact?: string;
 }
 
 /**

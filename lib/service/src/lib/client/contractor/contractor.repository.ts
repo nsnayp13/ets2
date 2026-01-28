@@ -108,21 +108,29 @@ export class ContractorRepository extends EntityRepository<ContractorEntity> {
 	 * Поиск контрагентов по ИНН, названию или полному имени
 	 *
 	 * @param searchQuery - Поисковый запрос (ИНН, название или полное имя)
+	 * @param limit - Лимит количества результатов
 	 * @returns Массив найденных контрагентов
 	 */
-	async searchByInnAndTitle(searchQuery: string): Promise<ContractorEntity[]> {
+	async searchByInnAndTitle(searchQuery: string, limit?: number): Promise<ContractorEntity[]> {
 		if (!searchQuery || searchQuery.trim().length === 0) {
 			return [];
 		}
 
 		const query = searchQuery.trim();
+		const options: any = {};
+		if (limit) {
+			options.limit = limit;
+		}
 
-		return this.find({
-			$or: [
-				{ inn: { $ilike: `%${query}%` } },
-				{ title: { $ilike: `%${query}%` } },
-				{ fullName: { $ilike: `%${query}%` } },
-			],
-		});
+		return this.find(
+			{
+				$or: [
+					{ inn: { $ilike: `%${query}%` } },
+					{ title: { $ilike: `%${query}%` } },
+					{ fullName: { $ilike: `%${query}%` } },
+				],
+			},
+			options,
+		);
 	}
 }

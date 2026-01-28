@@ -95,6 +95,10 @@ export class ContractorEntity {
 	//
 	@Property({ nullable: true })
 	fullName?: string;
+
+	/**@deprecated */
+	@Property({ nullable: true, fieldName: 'company_id' })
+	companyId?: number | null;
 	//
 	// @Property({length: 10, nullable: true})
 	// okpo ?: string;

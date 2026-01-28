@@ -65,6 +65,7 @@ import { WarehouseOrderResolver } from './api/warehouse/warehouse-order.resolver
 import { RefundRequestResolver } from './api/refund-request/refund-request.resolver';
 import { ClientResolver } from './api/client/client.resolver';
 import { CompanyResolver } from './api/company/company.resolver';
+
 import { PricelistResolver } from './api/pricelist/pricelist.resolver';
 import { PricelistFileController } from './api/pricelist/pricelist-file.controller';
 import { PricelistFileService } from './api/pricelist/pricelist-file.service';

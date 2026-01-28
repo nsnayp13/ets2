@@ -1,8 +1,9 @@
 import { Query, Resolver, Args, Int, ResolveField, Parent, Float, Mutation } from '@nestjs/graphql';
-import { CompanyRepository, CompanyService } from '@ets/service';
+import { CompanyRepository, CompanyService, CompanyWizardService } from '@ets/service';
 import { CompanyOutput } from './model/company.output';
 import { CompanyFilterInput } from './model/company-filter.input';
 import { CompanyPatchInput } from './model/company-patch.input';
+import { CompanyWizardCreateInput } from './model/company-wizard-create.input';
 import { ClientOutput } from '../client/model/client.output';
 import { ClientDataLoader } from '../client/loaders/client.loader';
 import { CompanyOutputMapper } from './mappers/company-output.mapper';
@@ -20,6 +21,7 @@ export class CompanyResolver {
 	constructor(
 		private readonly companyRepository: CompanyRepository,
 		private readonly companyService: CompanyService,
+		private readonly companyWizardService: CompanyWizardService,
 		private readonly clientDataLoader: ClientDataLoader,
 		private readonly companyOutputMapper: CompanyOutputMapper,
 		private readonly clientOutputMapper: ClientOutputMapper,
@@ -102,5 +104,24 @@ export class CompanyResolver {
 	async patchCompany(@Args('input') input: CompanyPatchInput): Promise<CompanyOutput> {
 		const entity = await this.companyService.patch(input.id, input);
 		return this.companyOutputMapper.entityToOutput(entity);
+	}
+
+	/**
+	 * Мутация для создания компании через wizard
+	 *
+	 * @description Принимает все данные из wizard формы, создает Account, Contractor, Company, Client и все связи
+	 *
+	 * @param input - Input модель CompanyWizardCreateInput со всеми полями всех форм
+	 * @returns Promise<CompanyOutput> - Созданная компания
+	 */
+	@Mutation(() => CompanyOutput, { name: 'companyWizardCreate' })
+	async companyWizardCreate(
+		@Args('input', { type: () => CompanyWizardCreateInput }) input: CompanyWizardCreateInput,
+	): Promise<CompanyOutput> {
+		// Input реализует CompanyWizardData, поэтому можно передать напрямую
+		const company = await this.companyWizardService.createWizard(input);
+
+		// Возвращаем CompanyOutput
+		return this.companyOutputMapper.entityToOutput(company);
 	}
 }

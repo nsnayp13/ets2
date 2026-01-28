@@ -51,6 +51,7 @@
 					[showCalendar]="true"
 					[showStateManager]="true"
 					[loading]="(loading | async) ?? false"
+					[createButtonConfig]="createButtonConfig"
 					(dgInstance)="dgInstance($event)" 
 					(periodChange)="onClientPeriodChange($event)"
 					(data$)="onDataChange($event)"

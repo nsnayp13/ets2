@@ -25,7 +25,7 @@ export class UserRepository extends EntityRepository<UserEntity> {
 		}
 
 		if (filter.roleIds && filter.roleIds.length > 0) {
-			q.roles = { $in: filter.roleIds, module: 5 };
+			q.roles = { id: { $in: filter.roleIds }, module: { id: 5 } };
 		}
 
 		// Фильтр по показу в контактах

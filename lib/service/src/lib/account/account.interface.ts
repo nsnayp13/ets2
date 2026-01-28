@@ -51,5 +51,6 @@ export interface AccountFilterInterface {
 	companyIds?: number[];
 	clientIds?: number[];
 	active?: boolean;
-	email?: string;
+	email?: string; // Частичное совпадение
+	emailExact?: string; // Точное совпадение
 }

@@ -1,0 +1,475 @@
+<div class="client-create-wizard-container">
+	<div class="wizard-header mb-4">
+		<h2 class="text-2xl font-bold m-0">Создание нового клиента</h2>
+		<p class="text-color-secondary mt-2">
+			Заполните форму пошагово для создания нового клиента
+		</p>
+	</div>
+
+	<!-- Stepper -->
+	<p-steps 
+		[model]="items()" 
+		[activeIndex]="activeIndex()" 
+		[readonly]="true"
+		[styleClass]="'completed-' + activeIndex()"
+	/>
+
+	<!-- Контент шагов -->
+	<div class="wizard-content px-5 py-4">
+			<!-- Шаг 1: Контакты -->
+			<form *ngIf="activeIndex() === 0" [formGroup]="step1Form" class="step-content">
+				<h3 class="text-xl font-semibold mb-4">Введите контактные данные</h3>
+				<div class="flex flex-col gap-3">
+					<div class="field">
+						<label for="contactName" class="block mb-2 font-medium">
+							Имя <span class="text-red-500">*</span>
+						</label>
+						<input
+							pInputText
+							id="contactName"
+							formControlName="contactName"
+							placeholder="Введите имя"
+							class="w-full"
+							[class.p-invalid]="step1Form.get('contactName')?.invalid && (step1Form.get('contactName')?.touched || step1Form.get('contactName')?.dirty)"
+						/>
+						<small
+							*ngIf="step1Form.get('contactName')?.invalid && (step1Form.get('contactName')?.touched || step1Form.get('contactName')?.dirty)"
+							class="text-red-500 mt-1 block"
+						>
+							Имя обязательно для заполнения
+						</small>
+					</div>
+					<div class="field">
+						<label for="sourceId" class="block mb-2 font-medium">
+							Источник <span class="text-red-500">*</span>
+						</label>
+						<p-select
+							id="sourceId"
+							[formControl]="sourceIdControl"
+							[options]="sourceOptions"
+							optionLabel="label"
+							optionValue="value"
+							placeholder="Выберите источник"
+							class="w-full"
+							[class.p-invalid]="step1Form.get('sourceId')?.invalid && (step1Form.get('sourceId')?.touched || step1Form.get('sourceId')?.dirty)"
+						></p-select>
+						<small
+							*ngIf="step1Form.get('sourceId')?.invalid && (step1Form.get('sourceId')?.touched || step1Form.get('sourceId')?.dirty)"
+							class="text-red-500 mt-1 block"
+						>
+							Источник обязателен для заполнения
+						</small>
+					</div>
+					<div class="field">
+						<label for="email" class="block mb-2 font-medium">Email</label>
+						<input
+							pInputText
+							id="email"
+							type="email"
+							formControlName="email"
+							placeholder="example@mail.com"
+							class="w-full"
+							[class.p-invalid]="step1Form.get('email')?.invalid && (step1Form.get('email')?.touched || step1Form.get('email')?.dirty)"
+						/>
+						<small
+							*ngIf="step1Form.get('email')?.pending"
+							class="text-color-secondary mt-1 block"
+						>
+							<i class="pi pi-spin pi-spinner mr-1"></i> Проверка...
+						</small>
+						<small
+							*ngIf="step1Form.get('email')?.invalid && (step1Form.get('email')?.touched || step1Form.get('email')?.dirty) && !step1Form.get('email')?.pending"
+							class="text-red-500 mt-1 block"
+						>
+							<span *ngIf="step1Form.get('email')?.errors?.['email']">Неверный формат email</span>
+							<span *ngIf="step1Form.get('email')?.errors?.['emailExists']">
+								{{ emailValidationState().message }}
+								<span *ngIf="emailValidationState().clientId">
+									<span *ngIf="emailValidationState().companyName || emailValidationState().departmentTitle || emailValidationState().responsibleShortName">
+										<span *ngIf="emailValidationState().companyName">{{ emailValidationState().companyName }}</span>
+										<span *ngIf="emailValidationState().departmentTitle">
+											<span *ngIf="emailValidationState().companyName">, </span>{{ emailValidationState().departmentTitle }}
+										</span>
+										<span *ngIf="emailValidationState().responsibleShortName">
+											<span *ngIf="emailValidationState().companyName || emailValidationState().departmentTitle">, </span>{{ emailValidationState().responsibleShortName }}
+										</span>
+									</span>
+									.
+									<a
+										[href]="'https://api.etsgroup.ru/admin/client/' + emailValidationState().clientId"
+										target="_blank"
+										class="ml-1 text-blue-600 hover:text-blue-800 underline"
+									>
+										Ссылка на карточку клиента
+									</a>
+								</span>
+							</span>
+						</small>
+					</div>
+					<div class="field" *ngIf="step1Form.get('email')?.valid && step1Form.get('email')?.value">
+						<div class="flex align-items-center gap-2">
+							<p-checkbox
+								[formControl]="openSiteControl"
+								inputId="openSite"
+								[binary]="true"
+							></p-checkbox>
+							<label for="openSite" class="font-medium cursor-pointer">Открыть доступ на сайт</label>
+						</div>
+					</div>
+					<div class="field">
+						<label for="phone" class="block mb-2 font-medium">Укажите телефон или выберите номер из последних звонков</label>
+						<div class="flex gap-2">
+							<p-inputMask
+								id="phone"
+								[formControl]="phoneControl"
+								mask="+7 (999) 999-99-99"
+								placeholder="+7 (___) ___-__-__"
+								class="flex-1"
+								[class.p-invalid]="step1Form.get('phone')?.invalid && (step1Form.get('phone')?.touched || step1Form.get('phone')?.dirty)"
+							></p-inputMask>
+							<div class="flex-1">
+								
+								<p-select
+									id="recentCalls"
+									[options]="recentCalls()"
+									optionLabel="label"
+									optionValue="value"
+									placeholder="Последние звонки"
+									[loading]="isLoadingCalls()"
+									class="w-full"
+									[showClear]="true"
+									[disabled]="recentCalls().length === 0"
+									(onChange)="onCallSelect($event)"
+								>
+								<ng-template let-call pTemplate="item">
+									<div class="flex items-center gap-2 text-sm">
+										<span *ngIf="call.dateCreate && getDate(call.dateCreate)" class="text-gray-600">
+											{{ getDate(call.dateCreate) | relativeTime }}
+										</span>
+										<span *ngIf="call.incoming === true" class="text-green-600 font-bold">↓</span>
+										<span *ngIf="call.incoming === false" class="text-blue-600 font-bold">↑</span>
+										<span *ngIf="call.duration" class="text-gray-700">
+											{{ getDurationFormatted(call.duration) }}
+										</span>
+										<span class="font-medium">{{ call.phoneNumber | phoneFormat }}</span>
+									</div>
+								</ng-template>
+								<ng-template let-call pTemplate="selectedItem">
+									<div class="flex items-center gap-2 text-sm">
+										<span *ngIf="call.dateCreate && getDate(call.dateCreate)" class="text-gray-600">
+											{{ getDate(call.dateCreate) | relativeTime }}
+										</span>
+										<span *ngIf="call.incoming === true" class="text-green-600 font-bold">↓</span>
+										<span *ngIf="call.incoming === false" class="text-blue-600 font-bold">↑</span>
+										<span *ngIf="call.duration" class="text-gray-700">
+											{{ getDurationFormatted(call.duration) }}
+										</span>
+										<span class="font-medium">{{ call.phoneNumber | phoneFormat }}</span>
+									</div>
+								</ng-template>
+							</p-select>
+							</div>
+						</div>
+						<small
+							*ngIf="step1Form.get('phone')?.pending"
+							class="text-color-secondary mt-1 block"
+						>
+							<i class="pi pi-spin pi-spinner mr-1"></i> Проверка...
+						</small>
+						<small
+							*ngIf="step1Form.get('phone')?.invalid && (step1Form.get('phone')?.touched || step1Form.get('phone')?.dirty) && !step1Form.get('phone')?.pending"
+							class="text-red-500 mt-1 block"
+						>
+							<span *ngIf="step1Form.get('phone')?.errors?.['phoneExists']">
+								{{ phoneValidationState().message }}
+								<span *ngIf="phoneValidationState().clientId">
+									<span *ngIf="phoneValidationState().companyName || phoneValidationState().departmentTitle || phoneValidationState().responsibleShortName">
+										<span *ngIf="phoneValidationState().companyName">{{ phoneValidationState().companyName }}</span>
+										<span *ngIf="phoneValidationState().departmentTitle">
+											<span *ngIf="phoneValidationState().companyName">, </span>{{ phoneValidationState().departmentTitle }}
+										</span>
+										<span *ngIf="phoneValidationState().responsibleShortName">
+											<span *ngIf="phoneValidationState().companyName || phoneValidationState().departmentTitle">, </span>{{ phoneValidationState().responsibleShortName }}
+										</span>
+									</span>
+									.
+									<a
+										[href]="'https://api.etsgroup.ru/admin/client/' + phoneValidationState().clientId"
+										target="_blank"
+										class="ml-1 text-blue-600 hover:text-blue-800 underline"
+									>
+										Ссылка на карточку клиента
+									</a>
+								</span>
+							</span>
+						</small>
+					</div>
+					
+					<small
+						*ngIf="step1Form.errors?.['atLeastOneContact'] && (step1Form.touched || step1Form.dirty)"
+						class="text-red-500 mt-1 block"
+					>
+						Необходимо указать хотя бы один контакт: email или телефон
+					</small>
+				</div>
+			</form>
+
+			<!-- Шаг 2: Выбор типа клиента -->
+			<form *ngIf="activeIndex() === 1" [formGroup]="step2Form" class="step-content">
+				<h3 class="text-xl font-semibold mb-4">Выберите тип клиента</h3>
+				<div class="flex flex-col gap-4">
+					<div class="field">
+						<label for="clientType" class="block mb-2 font-medium">
+							Тип контрагента <span class="text-red-500">*</span>
+						</label>
+						<p-selectbutton
+							id="clientType"
+							[formControl]="clientTypeControl"
+							[options]="clientTypes"
+							optionLabel="label"
+							optionValue="value"
+							class="w-full"
+							[class.p-invalid]="step2Form.get('clientType')?.invalid && (step2Form.get('clientType')?.touched || step2Form.get('clientType')?.dirty)"
+						></p-selectbutton>
+						<small
+							*ngIf="step2Form.get('clientType')?.invalid && (step2Form.get('clientType')?.touched || step2Form.get('clientType')?.dirty)"
+							class="text-red-500 mt-1 block"
+						>
+							Тип клиента обязателен для заполнения
+						</small>
+					</div>
+					<div class="field">
+						<label for="typeServiceIds" class="block mb-2 font-medium">
+							Тип клиента <span class="text-red-500">*</span>
+						</label>
+						<p-multiSelect
+							id="typeServiceIds"
+							[formControl]="typeServiceIdsControl"
+							[options]="typeServiceOptions"
+							optionLabel="label"
+							optionValue="value"
+							placeholder="Выберите типы клиента"
+							class="w-full"
+							[class.p-invalid]="step2Form.get('typeServiceIds')?.invalid && (step2Form.get('typeServiceIds')?.touched || step2Form.get('typeServiceIds')?.dirty)"
+						></p-multiSelect>
+						<small
+							*ngIf="step2Form.get('typeServiceIds')?.invalid && (step2Form.get('typeServiceIds')?.touched || step2Form.get('typeServiceIds')?.dirty)"
+							class="text-red-500 mt-1 block"
+						>
+							Необходимо выбрать хотя бы один тип клиента
+						</small>
+					</div>
+				</div>
+			</form>
+
+			<!-- Шаг 3: Данные клиента -->
+			<form *ngIf="activeIndex() === 2" [formGroup]="step3Form" class="step-content">
+				<h3 class="text-xl font-semibold mb-4">Введите данные клиента</h3>
+
+				<!-- Для частного лица -->
+				<div *ngIf="step2Form.get('clientType')?.value === 'private'" class="flex flex-col gap-3">
+					<div class="field">
+						<label for="contractorFirstName" class="block mb-2 font-medium">
+							Имя <span class="text-red-500">*</span>
+						</label>
+						<input
+							pInputText
+							id="contractorFirstName"
+							formControlName="contractorFirstName"
+							placeholder="Введите имя"
+							class="w-full"
+							[class.p-invalid]="step3Form.get('contractorFirstName')?.invalid && (step3Form.get('contractorFirstName')?.touched || step3Form.get('contractorFirstName')?.dirty)"
+						/>
+					</div>
+					<div class="field">
+						<label for="contractorLastName" class="block mb-2 font-medium">
+							Фамилия <span class="text-red-500">*</span>
+						</label>
+						<input
+							pInputText
+							id="contractorLastName"
+							formControlName="contractorLastName"
+							placeholder="Введите фамилию"
+							class="w-full"
+							[class.p-invalid]="step3Form.get('contractorLastName')?.invalid && (step3Form.get('contractorLastName')?.touched || step3Form.get('contractorLastName')?.dirty)"
+						/>
+					</div>
+					<small
+						*ngIf="step3Form.errors?.['privatePersonRequired'] && (step3Form.touched || step3Form.dirty)"
+						class="text-red-500 mt-1 block"
+					>
+						Для частного лица необходимо указать имя и фамилию
+					</small>
+				</div>
+
+				<!-- Для юридического лица -->
+				<div *ngIf="step2Form.get('clientType')?.value === 'legal'" class="flex flex-col gap-3">
+					<div class="field">
+						<label for="contractor" class="block mb-2 font-medium">
+							Компания <span class="text-red-500">*</span>
+						</label>
+						<p-autoComplete
+							id="contractor"
+							[formControl]="selectedContractorControl"
+							[suggestions]="contractorSearchResults()"
+							(completeMethod)="searchContractors($event)"
+							[showClear]="true"
+							[dropdown]="true"
+							[forceSelection]="true"
+							placeholder="Введите минимум 5 символов для поиска по ИНН или названию"
+							class="w-full"
+							[class.p-invalid]="step3Form.get('selectedContractor')?.invalid && (step3Form.get('selectedContractor')?.touched || step3Form.get('selectedContractor')?.dirty)"
+							(onSelect)="onContractorSelect($event)"
+							(onClear)="onContractorClear()"
+							optionLabel="title"
+						>
+							<ng-template pTemplate="header" *ngIf="isSearchingContractors()">
+								<div class="flex align-items-center justify-content-center p-2">
+									<i class="pi pi-spin pi-spinner mr-2"></i>
+									<span>Поиск...</span>
+								</div>
+							</ng-template>
+							<ng-template let-contractor pTemplate="item">
+								<div class="flex flex-col gap-1">
+									<span class="font-medium">{{ contractor.title || contractor.fullName || 'Без названия' }}</span>
+									<span *ngIf="contractor.inn" class="text-sm text-gray-600">ИНН: {{ contractor.inn }}</span>
+									<span *ngIf="contractor.id" class="text-xs text-green-600">✓ Компания уже существует в базе</span>
+								</div>
+							</ng-template>
+						</p-autoComplete>
+						<small class="text-color-secondary mt-2 block">
+							Введите минимум 5 символов для поиска существующей компании по ИНН или названию
+						</small>
+						<small
+							*ngIf="step3Form.get('selectedContractor')?.invalid && (step3Form.get('selectedContractor')?.touched || step3Form.get('selectedContractor')?.dirty)"
+							class="text-red-500 mt-1 block"
+						>
+							{{ step3Form.get('selectedContractor')?.errors?.['contractorAlreadyExists'] ? 'Компания уже существует в базе' : 'Необходимо выбрать компанию' }}
+						</small>
+					</div>
+					<small
+						*ngIf="step3Form.errors?.['legalPersonRequired'] && (step3Form.touched || step3Form.dirty)"
+						class="text-red-500 mt-1 block"
+					>
+						Для юридического лица необходимо выбрать компанию
+					</small>
+				</div>
+			</form>
+
+			<!-- Шаг 4: Ответственный и отделы -->
+			<form *ngIf="activeIndex() === 3" [formGroup]="step4Form" class="step-content">
+				<h3 class="text-xl font-semibold mb-4">Выберите ответственного и подразделение</h3>
+				<div class="flex flex-col gap-3">
+					<div class="field">
+						<label for="responsibleId" class="block mb-2 font-medium">
+							Ответственный <span class="text-red-500">*</span>
+						</label>
+						<p-select
+							id="responsibleId"
+							[formControl]="responsibleIdControl"
+							[options]="users()"
+							optionLabel="label"
+							optionValue="value"
+							placeholder="Выберите ответственного"
+							[loading]="isSearchingUsers()"
+							class="w-full"
+							[showClear]="true"
+							[filter]="true"
+							[filterBy]="'label'"
+							[appendTo]="'body'"
+						></p-select>
+					</div>
+					<div class="field">
+						<label for="departmentId" class="block mb-2 font-medium">
+							Подразделение <span class="text-red-500">*</span>
+						</label>
+						<p-select
+							id="departmentId"
+							[formControl]="departmentIdControl"
+							[options]="departments()"
+							optionLabel="label"
+							optionValue="value"
+							placeholder="Выберите отдел"
+							[loading]="isLoadingDepartments()"
+							class="w-full"
+							[filter]="true"
+							[filterBy]="'label'"
+							[appendTo]="'body'"
+						></p-select>
+					</div>
+					<div class="field">
+						<label for="companyName" class="block mb-2 font-medium">
+							Название компании <span class="text-red-500">*</span>
+						</label>
+						<input
+							pInputText
+							id="companyName"
+							[formControl]="companyNameControl"
+							placeholder="Введите название компании"
+							class="w-full"
+							[class.p-invalid]="companyNameControl.invalid && (companyNameControl.touched || companyNameControl.dirty)"
+						/>
+						<small
+							*ngIf="companyNameControl.invalid && (companyNameControl.touched || companyNameControl.dirty)"
+							class="text-red-500 mt-1 block"
+						>
+							Название компании обязательно для заполнения
+						</small>
+					</div>
+				</div>
+			</form>
+
+			<!-- Шаг 5: Успешное завершение -->
+			<div *ngIf="activeIndex() === 4" class="step-content">
+				<div class="flex flex-col items-center justify-center gap-4 py-8">
+					<h3 class="text-2xl font-semibold text-center">Компания успешно создана!</h3>
+					<div class="text-center text-color-secondary max-w-md">
+						<p class="mb-2">
+							Компания и клиент были успешно созданы в системе.
+						</p>
+						<p class="font-medium text-orange-600 mb-4">
+							Не забудьте заполнить дополнительную информацию о контрагенте в Альфа Авто и КА.
+						</p>
+						<div *ngIf="createdCompanyId()" class="mt-4">
+							<p class="mb-2 font-medium">Для просмотра карточки клиента перейдите по ссылке:</p>
+							<a
+								[href]="'https://etsgroup.ru/companyForm?fullScreen=true&companyId=' + createdCompanyId()"
+								target="_blank"
+								class="text-blue-600 hover:text-blue-800 underline break-all"
+							>
+								https://etsgroup.ru/companyForm?fullScreen=true&companyId={{ createdCompanyId() }}
+							</a>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Кнопки навигации (скрыты на шаге 5) -->
+		<div *ngIf="activeIndex() !== 4" class="wizard-actions flex justify-content-between gap-3  pt-4 px-5 border-top-1">
+			<p-button
+				label="Назад"
+				icon="pi pi-arrow-left"
+				[disabled]="!canGoBack()"
+				(onClick)="prev()"
+				severity="secondary"
+			></p-button>
+			<div class="flex gap-2">
+				<p-button
+					*ngIf="!isLastStep()"
+					label="Далее"
+					icon="pi pi-arrow-right"
+					iconPos="right"
+					[disabled]="!canProceed"
+					(onClick)="next()"
+				></p-button>
+				<p-button
+					*ngIf="isLastStep()"
+					label="Завершить"
+					icon="pi pi-check"
+					[disabled]="!canProceed"
+					(onClick)="finish()"
+				></p-button>
+			</div>
+		</div>
+</div>

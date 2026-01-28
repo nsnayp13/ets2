@@ -23,6 +23,10 @@ export class CallRepository extends EntityRepository<CallEntity> {
 			where.client = { id: { $in: filter.clientIds } };
 		}
 
+		if (filter?.clientIdNull === true) {
+			where.client = { $eq: null };
+		}
+
 		if (filter?.period && filter.period.length === 2) {
 			const [from, to] = filter.period;
 			if (from && to) {
@@ -38,7 +42,16 @@ export class CallRepository extends EntityRepository<CallEntity> {
 			where.duration = { $gte: filter.durationMin };
 		}
 
-		return this.find(where);
+		const options: any = {
+			orderBy: { dateCreate: 'DESC' }, // Сортировка по дате создания (новые сначала)
+		};
+
+		// Если нужен лимит (например, последние 10)
+		if (filter?.limit) {
+			options.limit = filter.limit;
+		}
+
+		return this.find(where, options);
 	}
 	/**
 	 * Поиск звонка по ID

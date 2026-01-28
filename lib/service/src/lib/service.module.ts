@@ -87,6 +87,7 @@ import { AwsTextractService } from './aws-textract/aws-textract.service';
 import { CompanyService } from './company/company.service';
 import { ClientPotentialQueryService } from './client-potential-query/client-potential-query.service';
 import { ClientAnalysService } from './client-analys/client-analys.service';
+import { CompanyWizardService } from './company';
 
 @Module({
 	imports: [
@@ -172,6 +173,7 @@ import { ClientAnalysService } from './client-analys/client-analys.service';
 		OfferFacade,
 		DataPreloaderService,
 		HitOfferService,
+		CompanyWizardService,
 	],
 	exports: [
 		MikroOrmModule,
@@ -253,6 +255,7 @@ import { ClientAnalysService } from './client-analys/client-analys.service';
 
 		DataPreloaderService,
 		HitOfferService,
+		CompanyWizardService,
 	],
 })
 export class ServiceModule {}

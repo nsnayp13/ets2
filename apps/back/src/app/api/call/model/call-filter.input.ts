@@ -42,6 +42,18 @@ export class CallFilterInput implements CallFilterType {
 	@IsOptional()
 	@IsNumber()
 	durationMin?: number;
+
+	@Field(() => Boolean, {
+		nullable: true,
+		description: 'Filter by calls without client (clientId is null)',
+	})
+	@IsOptional()
+	clientIdNull?: boolean;
+
+	@Field(() => Int, { nullable: true, description: 'Limit number of results' })
+	@IsOptional()
+	@IsNumber()
+	limit?: number;
 }
 
 /**

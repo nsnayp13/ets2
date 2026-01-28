@@ -1,4 +1,5 @@
 import { Query, Resolver, Args, ResolveField, Parent, Mutation } from '@nestjs/graphql';
+import { UseGuards } from '@nestjs/common';
 import { CallRepository, CallService, ClientEntity, UserEntity } from '@ets/service';
 import { CallOutput } from './model/call.output';
 import { CallFilterInput } from './model/call-filter.input';
@@ -9,6 +10,8 @@ import { UserOutputMapper } from '../users/mappers/user-output.mapper';
 import { ClientOutput } from '../client/model/client.output';
 import { ClientOutputMapper } from '../client/mappers/client-output.mapper';
 import { CallUpdateInput } from './model/call-update.input';
+import { UserCtx } from '../../decorators/context.decorator';
+import { AuthGuard } from '../../guards/auth.guard';
 
 /**
  * Call Resolver - Резолвер для работы с Call
@@ -21,6 +24,7 @@ import { CallUpdateInput } from './model/call-update.input';
  * - Все Input должны иметь валидаторы и иметь соответствующий тип в lib/service
  */
 @Resolver(() => CallOutput)
+@UseGuards(AuthGuard)
 export class CallResolver {
 	constructor(
 		private readonly callService: CallService,
@@ -41,6 +45,27 @@ export class CallResolver {
 	async calls(
 		@Args('filter', { type: () => CallFilterInput, nullable: true }) filter?: CallFilterInput,
 	): Promise<CallOutput[]> {
+		const entities = await this.callRepo.filter(filter);
+		return entities.map(entity => this.callOutputMapper.entityToOutput(entity));
+	}
+
+	/**
+	 * Получение последних 10 звонков пользователя без привязанного клиента
+	 *
+	 * @param user - Текущий пользователь из контекста
+	 * @returns Promise<CallOutput[]> - Массив последних 10 звонков
+	 */
+	@Query(() => [CallOutput])
+	async myRecentCallsWithoutClient(@UserCtx() user: UserEntity | null): Promise<CallOutput[]> {
+		if (!user || !user.id) {
+			return [];
+		}
+
+		const filter: CallFilterInput = {
+			userIds: [user.id],
+			clientIdNull: true,
+			limit: 10,
+		};
 		const entities = await this.callRepo.filter(filter);
 		return entities.map(entity => this.callOutputMapper.entityToOutput(entity));
 	}

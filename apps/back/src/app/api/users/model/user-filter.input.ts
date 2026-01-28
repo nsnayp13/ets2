@@ -24,4 +24,10 @@ export class UserFilterInput implements UserFilterType {
 	@IsOptional()
 	@IsBoolean()
 	showInContacts?: boolean;
+
+	@Field(() => [Int], { nullable: true, description: 'Filter by role IDs' })
+	@IsOptional()
+	@IsArray()
+	@IsNumber({}, { each: true })
+	roleIds?: number[];
 }

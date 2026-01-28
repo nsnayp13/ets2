@@ -1469,6 +1469,9 @@ type Mutation {
   createOfferRequest(input: CreateOfferRequestInput!): OfferRequestOutput!
   createOrder(basketId: Int!, comment: String, offerRequestId: Int): Order!
   createOzon(input: OzonCreateInput!): OzonOutput!
+
+  """Создать ручную бонусную операцию для участника (bonus_person_reward)"""
+  createOzonBonus(bonusPersonId: ID!, notifyBySms: Boolean, points: Int!, reason: String!): OzonBonusHistory!
   createPricelist(input: PricelistCreateInput!): PriceListOutput!
   createPricelistIn1C(id: Int!): PriceListOutput!
   createTask(input: TaskCreateInput!): TaskOutput!
@@ -1759,6 +1762,16 @@ type OrderOutput {
   uuid: String!
 }
 
+type OzonBonusHistory {
+  date: DateTime!
+  id: ID!
+  points: Int!
+  subtype: String
+  title: String!
+  type: String
+  userName: String
+}
+
 input OzonBrandRateCreateNestedInput {
   brandId: Int!
   id: ID
@@ -1805,6 +1818,9 @@ input OzonFilterInput {
 
 type OzonOutput {
   approved: Boolean!
+
+  """История бонусных операций по участнику (bonus_person_reward)"""
+  bonusHistory: [OzonBonusHistory]!
   brandRates: [OzonBrandRateOutput!]
   contactPerson: ContactOutput
   contactPersonId: Int!

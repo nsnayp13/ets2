@@ -254,6 +254,7 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 	protected readonly selectedCity = signal<City | null>(null);
 	protected readonly selectedCityAutocomplete = signal<City | null>(null);
 	protected readonly selectedCitySelect = signal<City | null>(null);
+	protected readonly cityInputText = signal<string>('');
 	protected readonly selectedRegion = signal<string>('');
 	protected readonly filteredCities = signal<City[]>([]);
 	protected readonly mapInitialized = signal(false);
@@ -678,8 +679,9 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 		const cityFromAutocomplete = this.selectedCityAutocomplete();
 		const cityFromSelect = this.selectedCitySelect();
 		const city = cityFromAutocomplete || cityFromSelect || this.selectedCity();
+		const cityText = (this.cityInputText() || '').trim();
 
-		if (!customAddress && !manualAddress && !city) {
+		if (!customAddress && !manualAddress && !city && !cityText) {
 			return null;
 		}
 
@@ -689,8 +691,9 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 
 		const input: AddressCreateInput & { clientId: number } = {
 			addressCustom: customAddress || undefined,
-			addressString: fullAddressFromCity || manualAddress || city?.name || undefined,
-			city: city?.name || undefined,
+			addressString:
+				fullAddressFromCity || manualAddress || cityText || city?.name || undefined,
+			city: cityText || city?.name || undefined,
 			region: region || undefined,
 			geoLat: city && typeof city.lat === 'number' ? String(city.lat) : undefined,
 			geoLon: city && typeof city.lon === 'number' ? String(city.lon) : undefined,
@@ -747,5 +750,6 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 		this.addressString.set('');
 		this.selectedCity.set(null);
 		this.onCityClear();
+		this.cityInputText.set('');
 	}
 }

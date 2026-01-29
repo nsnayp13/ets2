@@ -1147,6 +1147,56 @@ export class BitrixService {
 	}
 
 	/**
+	 * Создает задачу в Битрикс24
+	 * @param params - Параметры задачи
+	 * @returns ID созданной задачи или null при ошибке
+	 */
+	async createTask(params: {
+		title: string;
+		responsibleId: number;
+		createdBy: number;
+		auditors?: number[];
+		deadline?: string;
+		description?: string;
+		ufCrmTask?: string[];
+	}): Promise<number | null> {
+		try {
+			const fields: Record<string, unknown> = {
+				TITLE: params.title,
+				RESPONSIBLE_ID: params.responsibleId,
+				CREATED_BY: params.createdBy,
+			};
+
+			if (params.auditors?.length) {
+				fields.AUDITORS = params.auditors;
+			}
+			if (params.deadline) {
+				fields.DEADLINE = params.deadline;
+			}
+			if (params.description) {
+				fields.DESCRIPTION = params.description;
+			}
+			if (params.ufCrmTask?.length) {
+				fields.UF_CRM_TASK = params.ufCrmTask;
+			}
+
+			const result = await this.restCall<{ task: { id: string } }>('tasks.task.add', {
+				fields,
+			});
+
+			if (result?.task?.id) {
+				this.logger.log(`Задача создана в Битрикс24, ID: ${result.task.id}`);
+				return Number(result.task.id);
+			}
+
+			return null;
+		} catch (error) {
+			this.logger.error('Ошибка создания задачи в Битрикс24:', error);
+			return null;
+		}
+	}
+
+	/**
 	 * Проверяет подключение к Битрикс24
 	 */
 	async testConnection(): Promise<boolean> {

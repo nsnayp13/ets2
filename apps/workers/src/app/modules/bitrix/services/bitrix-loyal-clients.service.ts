@@ -19,6 +19,7 @@ import {
 	getBitrixClientTypeValueFromTypeServiceIds,
 	getBitrixDepartmentValueByTitle,
 	BITRIX_ASSIGNED_BY_FALLBACK_ID,
+	Bitrix24Config,
 } from '@ets/config';
 import { MAX_DIFF_LOGS_PER_BATCH } from '../constants/bitrix-loyal-clients.constants';
 import type {
@@ -321,12 +322,80 @@ export class BitrixLoyalClientsService {
 		private readonly bitrixService: BitrixService,
 		private readonly realizationService: RealizationService,
 		private readonly clientService: ClientService,
+		private readonly bitrix24Config: Bitrix24Config,
 	) {}
 
 	private getClientLink(client: ClientEntity): string {
 		return client.company?.id
 			? `https://etsgroup.ru/admin/layout/Client?fullScreen=true&companyId=${client.company.id}`
 			: '';
+	}
+
+	/**
+	 * Создает задачу в Битрикс для клиента, который не покупал 3 или 6 месяцев
+	 * @param client - Клиент
+	 * @param months - Количество месяцев без покупок (3 или 6)
+	 * @param dealId - ID сделки для привязки
+	 */
+	private async createTaskForInactiveClient(
+		client: ClientEntity,
+		months: 3 | 6,
+		dealId: string,
+	): Promise<void> {
+		const supervisorBitrixId = this.bitrix24Config.taskSupervisorBitrixId;
+		if (!supervisorBitrixId) {
+			this.logger.warn(
+				`[LOYAL_CLIENTS] BITRIX_TASK_SUPERVISOR_ID не настроен, задача для клиента ${client.id} не создана`,
+			);
+			return;
+		}
+
+		const responsibleBitrixId = client.responsible?.bitrixId;
+		if (!responsibleBitrixId) {
+			this.logger.warn(
+				`[LOYAL_CLIENTS] У клиента ${client.id} нет bitrixId ответственного, задача не создана`,
+			);
+			return;
+		}
+
+		// Получаем bitrixId непосредственного руководителя
+		const headUserBitrixId = client.responsible?.section?.userHead?.bitrixId;
+
+		// Формируем список наблюдателей: постановщик + руководитель (если есть и отличается)
+		const auditors: number[] = [supervisorBitrixId];
+		if (headUserBitrixId && headUserBitrixId !== supervisorBitrixId) {
+			auditors.push(headUserBitrixId);
+		}
+
+		const clientName = client.company?.name || `Клиент ${client.id}`;
+		const title = `Клиент не покупал ${months} месяцев`;
+		const description = `Клиент "${clientName}" не совершал покупок ${months} месяцев с момента назначения ответственного.`;
+
+		try {
+			const taskId = await this.bitrixService.createTask({
+				title,
+				responsibleId: responsibleBitrixId,
+				createdBy: supervisorBitrixId,
+				auditors,
+				description,
+				ufCrmTask: [`D_${dealId}`],
+			});
+
+			if (taskId) {
+				this.logger.log(
+					`[LOYAL_CLIENTS] Создана задача ${taskId} для клиента ${client.id}: "${title}"`,
+				);
+			} else {
+				this.logger.warn(
+					`[LOYAL_CLIENTS] Не удалось создать задачу для клиента ${client.id}`,
+				);
+			}
+		} catch (error) {
+			this.logger.error(
+				`[LOYAL_CLIENTS] Ошибка создания задачи для клиента ${client.id}:`,
+				error,
+			);
+		}
 	}
 
 	/**
@@ -571,6 +640,7 @@ export class BitrixLoyalClientsService {
 			await this.em.populate(allClients, [
 				'company',
 				'responsible',
+				'responsible.section.userHead',
 				'department',
 				'clientTypeServices.typeService',
 				'status',
@@ -1530,6 +1600,25 @@ export class BitrixLoyalClientsService {
 				const { client, snapshot } = clientSnapshot;
 
 				if (success === true) {
+					// Проверяем изменение monthsWithoutPurchaseSinceResponsible для воронки 12
+					// и создаем задачу если значение изменилось на 3 или 6
+					if (isFunnel12(snapshot)) {
+						const stored = normalizeStoredSnapshot(client.bitrix);
+						const oldValue =
+							(stored as Partial<BitrixClientDealSnapshotFunnel12>)
+								?.monthsWithoutPurchaseSinceResponsible ?? 0;
+						const newValue = snapshot.monthsWithoutPurchaseSinceResponsible;
+
+						// Создаем задачу только если значение ИЗМЕНИЛОСЬ и стало 3 или 6
+						if (oldValue !== newValue && (newValue === 3 || newValue === 6)) {
+							await this.createTaskForInactiveClient(
+								client,
+								newValue as 3 | 6,
+								dealId,
+							);
+						}
+					}
+
 					this.saveBitrixSnapshot(client, snapshot, dealId);
 					clientsToPersistBatch.push(client);
 				} else {

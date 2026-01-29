@@ -56,9 +56,9 @@ export class CompanyWizardService {
 		if (!responsible) {
 			throw new NotFoundException(`User with ID ${data.responsibleId} not found`);
 		}
-		const companyStatus = await this.em.findOne(CompanyStatusEntity, 3);
+		const companyStatus = await this.em.findOne(CompanyStatusEntity, 1);
 		if (!companyStatus) {
-			throw new NotFoundException('CompanyStatus with ID 3 not found');
+			throw new NotFoundException('CompanyStatus with ID 1 not found');
 		}
 
 		// 1. Создаем Company отдельно с названием из data

@@ -2,7 +2,6 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
-	effect,
 	inject,
 	Input,
 	OnChanges,
@@ -34,7 +33,7 @@ import {
 	ContactOutput,
 	ContractorOutput,
 } from '@common/back-gql/graphql';
-import { TreeNode } from 'primeng/api';
+import { PrimeTemplate, TreeNode } from 'primeng/api';
 import { AccountFormComponent } from './account-form/account-form.component';
 import { ClientFormComponent } from './client-form/client-form.component';
 import { ContactFormComponent } from './contact-form/contact-form.component';
@@ -45,7 +44,6 @@ import { ClientMeetsComponent } from './tabs/meets/client-meets/client-meets.com
 import { Apollo, gql } from 'apollo-angular';
 import { GET_CLIENT, GetClientResponse } from './client-form/client-form.graphql';
 import { map } from 'rxjs';
-import { TabbedComponent, TabConfig } from './tabs-config.interface';
 import { LevelPricesComponent } from './tabs/level_prices/level_prices.component';
 import { LoggerService } from '../../../core/services/logger.service';
 import { SalesSummaryWidgetComponent } from './sales-summary-widget/sales-summary-widget.component';
@@ -64,12 +62,46 @@ export type TreeNodeType =
 	| 'company'
 	| 'level';
 
+/** Единый тип экрана: панель + таб (один вариант на всё). UPPER_SNAKE_CASE по принятому стилю. */
+export enum PANEL_COMPONENT_NAME {
+	TAB_ACCOUNT_INFO = 'tabAccountInfo',
+	TAB_ACCOUNT_PRICES = 'tabAccountPrices',
+	TAB_CLIENT_INFO = 'tabClientInfo',
+	TAB_CLIENT_MEETS = 'tabClientMeets',
+	TAB_CLIENT_HISTORY = 'tabClientHistory',
+	TAB_CLIENT_BONUSES = 'tabClientBonuses',
+	CONTACT_FORM = 'contactForm',
+	CONTRACTOR_FORM = 'contractorForm',
+	ADDRESS_FORM = 'addressForm',
+}
+
+/** Параметры открытого компонента: какой экран показать */
+export interface ComponentParams {
+	name: PANEL_COMPONENT_NAME;
+	/** Опционально: данные сущности из дерева (client, account и т.д.) */
+	data?: Record<string, unknown>;
+}
+
 export interface TreeNodeData {
 	id: number;
 	levelType: TreeNodeType;
-	clientId?: number; // Для создания адреса нужен clientId
-	[key: string]: unknown; // Для хранения оригинальных данных
+	/** Задаётся при клике: какой компонент открыть и активный таб */
+	componentParams?: ComponentParams;
+	clientId?: number;
+	[key: string]: unknown;
 }
+
+/** Стандартный экран для каждого типа узла (при клике подставляется в selectedNodeData) */
+const DEFAULT_COMPONENT_PARAMS: Record<
+	'account' | 'client' | 'contact' | 'contractor' | 'address',
+	ComponentParams
+> = {
+	account: { name: PANEL_COMPONENT_NAME.TAB_ACCOUNT_INFO },
+	client: { name: PANEL_COMPONENT_NAME.TAB_CLIENT_INFO },
+	contact: { name: PANEL_COMPONENT_NAME.CONTACT_FORM },
+	contractor: { name: PANEL_COMPONENT_NAME.CONTRACTOR_FORM },
+	address: { name: PANEL_COMPONENT_NAME.ADDRESS_FORM },
+};
 
 // ClientTreeNode импортируется из tree-company.component.ts
 @Component({
@@ -84,6 +116,7 @@ export interface TreeNodeData {
 		Tab,
 		TabPanels,
 		TabPanel,
+		PrimeTemplate,
 		TreeAdminComponent,
 		AccountFormComponent,
 		ClientFormComponent,
@@ -114,185 +147,32 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 
 	selectedNodeData = signal<TreeNodeData | null>(null);
 
-	// ViewChild для дочерних компонентов через template reference variables
-	@ViewChild('accountFormRef', { static: false })
-	accountFormComponent?: AccountFormComponent;
-	@ViewChild('clientFormRef', { static: false })
-	clientFormComponent?: ClientFormComponent;
-	@ViewChild('contactFormRef', { static: false })
-	contactFormComponent?: ContactFormComponent;
-	@ViewChild('contractorFormRef', { static: false })
-	contractorFormComponent?: ContractorFormComponent;
-	@ViewChild('addressFormRef', { static: false })
-	addressFormComponent?: AddressFormComponent;
+	/** Для шаблона: сравнение по экрану без опечаток */
+	readonly panelNames = PANEL_COMPONENT_NAME;
 
-	// Кэш предыдущей конфигурации табов для предотвращения исчезновения табов
-	private previousTabsConfig: TabConfig[] = [{ value: '0', label: 'Информация' }];
+	/** Текущий экран (панель + таб), задаётся при клике по узлу и при смене таба */
+	panelName = computed<PANEL_COMPONENT_NAME | null>(
+		() => this.selectedNodeData()?.componentParams?.name ?? null,
+	);
 
-	// Предыдущий ID узла для отслеживания изменений
-	private previousNodeId: number | undefined = undefined;
+	/** Показывать блок табов аккаунта (Информация / Уровень цен) */
+	isAccountPanel = computed(
+		() =>
+			this.panelName() === PANEL_COMPONENT_NAME.TAB_ACCOUNT_INFO ||
+			this.panelName() === PANEL_COMPONENT_NAME.TAB_ACCOUNT_PRICES,
+	);
 
-	// Вычисляемый сигнал для получения активного компонента с табами
-	private activeTabbedComponent = computed<TabbedComponent | null>(() => {
-		const nodeData = this.selectedNodeData();
-		if (!nodeData) {
-			return null;
-		}
+	/** Показывать блок табов клиента (Информация / Встречи / История / Бонусы) */
+	isClientPanel = computed(
+		() =>
+			this.panelName() === PANEL_COMPONENT_NAME.TAB_CLIENT_INFO ||
+			this.panelName() === PANEL_COMPONENT_NAME.TAB_CLIENT_MEETS ||
+			this.panelName() === PANEL_COMPONENT_NAME.TAB_CLIENT_HISTORY ||
+			this.panelName() === PANEL_COMPONENT_NAME.TAB_CLIENT_BONUSES,
+	);
 
-		// Получаем компонент на основе типа узла
-		// Компоненты рендерятся только в активном табе, поэтому ViewChild должен их находить
-		if (this.isAccountType()) {
-			const component = this.accountFormComponent;
-			if (component && typeof component.getTabsConfig === 'function') {
-				return component;
-			}
-		} else if (this.isClientType()) {
-			const component = this.clientFormComponent;
-			if (component && 'getTabsConfig' in component) {
-				return component;
-			}
-		} else if (this.isContactType()) {
-			const component = this.contactFormComponent;
-			if (component && 'getTabsConfig' in component) {
-				return component;
-			}
-		} else if (this.isContractorType()) {
-			const component = this.contractorFormComponent;
-			if (component && 'getTabsConfig' in component) {
-				return component;
-			}
-		} else if (this.isAddressType()) {
-			const component = this.addressFormComponent;
-			if (component && 'getTabsConfig' in component) {
-				return component;
-			}
-		}
-		return null;
-	});
-
-	// Вычисляемый сигнал для конфигурации табов
-	tabsConfig = computed<TabConfig[]>(() => {
-		const nodeData = this.selectedNodeData();
-		const nodeId = nodeData?.id;
-		const nodeType = nodeData?.levelType;
-		const defaultTabs: TabConfig[] = [{ value: '0', label: 'Информация' }];
-
-		// Определяем табы на основе типа узла напрямую (без зависимости от ViewChild)
-		// Это гарантирует, что табы будут определены даже до инициализации компонента
-		// Проверяем это ПЕРВЫМ, чтобы не зависеть от состояния компонента
-		// Проверяем как через isAccountType(), так и напрямую через nodeType для надежности
-		if (this.isAccountType() || nodeType === 'account') {
-			// Для account-form всегда два таба: "Информация" и "Уровень цен"
-			const accountTabs: TabConfig[] = [
-				{ value: '0', label: 'Информация' },
-				{ value: '1', label: 'Уровень цен' },
-			];
-			// Обновляем previousTabsConfig только если узел изменился
-			const nodeChanged = nodeId !== this.previousNodeId;
-			if (nodeChanged) {
-				this.previousNodeId = nodeId;
-				this.previousTabsConfig = accountTabs;
-			}
-			return accountTabs;
-		}
-
-		// Для client-form всегда два таба: "Информация" и "Встречи"
-		if (this.isClientType() || nodeType === 'client') {
-			const clientTabs: TabConfig[] = [
-				{ value: '0', label: 'Информация' },
-				{ value: '1', label: 'Встречи' },
-				{ value: '2', label: 'История' },
-				{ value: '3', label: 'Бонусы' },
-			];
-			const nodeChanged = nodeId !== this.previousNodeId;
-			if (nodeChanged) {
-				this.previousNodeId = nodeId;
-				this.previousTabsConfig = clientTabs;
-			}
-			return clientTabs;
-		}
-
-		// Если узел изменился, сбрасываем предыдущую конфигурацию
-		const nodeChanged = nodeId !== this.previousNodeId;
-		if (nodeChanged) {
-			this.previousNodeId = nodeId;
-			// Сбрасываем previousTabsConfig только если узел действительно изменился
-			// Это предотвратит отображение старых табов для нового узла
-			this.previousTabsConfig = defaultTabs;
-		}
-
-		// Для остальных типов узлов пытаемся получить конфигурацию от компонента
-		// или используем дефолтные табы
-		const component = this.activeTabbedComponent();
-		if (component && typeof component.getTabsConfig === 'function') {
-			try {
-				const config = component.getTabsConfig();
-				// Если компонент вернул null, используем дефолтные табы
-				if (config === null) {
-					const result = defaultTabs;
-					this.previousTabsConfig = result;
-					return result;
-				}
-				// Фильтруем пустые табы (без label или value)
-				const validConfig = config.filter(
-					tab => tab && tab.value && tab.label && tab.label.trim() !== '',
-				);
-				// Если после фильтрации не осталось табов, используем дефолтные
-				if (validConfig.length === 0) {
-					const result = defaultTabs;
-					this.previousTabsConfig = result;
-					return result;
-				}
-				// Сохраняем новую конфигурацию
-				this.previousTabsConfig = validConfig;
-				return validConfig;
-			} catch (error) {
-				// Если произошла ошибка, возвращаем предыдущую конфигурацию
-				// но только если узел не изменился
-				this.logger.warn('Error getting tabs config:', error);
-				if (!nodeChanged && this.previousTabsConfig.length > 0) {
-					return this.previousTabsConfig;
-				}
-				return defaultTabs;
-			}
-		}
-
-		// Если компонент еще не готов, возвращаем предыдущую конфигурацию
-		// но только если узел не изменился
-		if (!nodeChanged && this.previousTabsConfig.length > 0) {
-			return this.previousTabsConfig;
-		}
-
-		// По умолчанию один таб "Информация"
-		const result = defaultTabs;
-		this.previousTabsConfig = result;
-		return result;
-	});
-
-	// Функция для trackBy в *ngFor для табов
-	trackByTabValue(_index: number, tab: TabConfig): string {
-		return tab.value;
-	}
-
-	// Отдельный эффект для обновления выбранного таба при изменении конфигурации
-	private readonly updateSelectedTabEffect = effect(() => {
-		const tabs = this.tabsConfig();
-		const currentTab = this.selectedTab();
-
-		if (tabs.length > 0) {
-			// Проверяем, существует ли текущая вкладка в новой конфигурации
-			const tabExists = tabs.some(tab => tab.value === currentTab);
-
-			if (!tabExists) {
-				// Если текущей вкладки нет в новой конфигурации, переключаемся на первую
-				const firstTabValue = tabs[0].value;
-				this.selectedTab.set(firstTabValue);
-			}
-		}
-	});
-
-	// Выбранный таб
-	selectedTab = signal<string>('0');
+	/** Есть ли у выбранного узла форма (есть componentParams.name) */
+	hasFormType = computed(() => !!this.panelName());
 
 	// Кэш для formProps, чтобы избежать создания нового объекта при каждом вызове
 	private _cachedFormProps: { id?: number; clientId?: number } | undefined = undefined;
@@ -341,39 +221,29 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		return finalResult;
 	}
 
-	// 2. Вычисляемые сигналы для каждого типа формы (вычисляются только когда нужны)
+	// Вычисляемые пропсы для форм (по текущему экрану)
 	accountFormProps = computed<{ id?: number; clientId?: number } | undefined>(() => {
-		if (!this.isAccountType()) {
-			return undefined;
-		}
+		if (!this.isAccountPanel()) return undefined;
 		return this.createFormProps(this.selectedNodeData());
 	});
 
 	clientFormProps = computed<{ id?: number; clientId?: number } | undefined>(() => {
-		if (!this.isClientType()) {
-			return undefined;
-		}
+		if (!this.isClientPanel()) return undefined;
 		return this.createFormProps(this.selectedNodeData());
 	});
 
 	contactFormProps = computed<{ id?: number; clientId?: number } | undefined>(() => {
-		if (!this.isContactType()) {
-			return undefined;
-		}
+		if (this.panelName() !== PANEL_COMPONENT_NAME.CONTACT_FORM) return undefined;
 		return this.createFormProps(this.selectedNodeData());
 	});
 
 	contractorFormProps = computed<{ id?: number; clientId?: number } | undefined>(() => {
-		if (!this.isContractorType()) {
-			return undefined;
-		}
+		if (this.panelName() !== PANEL_COMPONENT_NAME.CONTRACTOR_FORM) return undefined;
 		return this.createFormProps(this.selectedNodeData());
 	});
 
 	addressFormProps = computed<{ id?: number; clientId?: number } | undefined>(() => {
-		if (!this.isAddressType()) {
-			return undefined;
-		}
+		if (this.panelName() !== PANEL_COMPONENT_NAME.ADDRESS_FORM) return undefined;
 		return this.createFormProps(this.selectedNodeData());
 	});
 
@@ -394,35 +264,12 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		};
 	});
 
-	// Проверка, является ли выбранный узел типом 'account'
-	isAccountType = computed(() => {
-		const nodeData = this.selectedNodeData();
-		return nodeData?.levelType === 'account';
-	});
-
-	// Проверка, является ли выбранный узел типом 'client'
-	isClientType = computed(() => {
-		const nodeData = this.selectedNodeData();
-		return nodeData?.levelType === 'client';
-	});
-
-	// Проверка, является ли выбранный узел типом 'contact'
-	isContactType = computed(() => {
-		const nodeData = this.selectedNodeData();
-		return nodeData?.levelType === 'contact';
-	});
-
-	// Проверка, является ли выбранный узел типом 'contractor'
-	isContractorType = computed(() => {
-		const nodeData = this.selectedNodeData();
-		return nodeData?.levelType === 'contractor';
-	});
-
-	// Проверка, является ли выбранный узел типом 'address'
-	isAddressType = computed(() => {
-		const nodeData = this.selectedNodeData();
-		return nodeData?.levelType === 'address';
-	});
+	// Проверки по экрану (для шаблона и виджетов)
+	isAccountType = computed(() => this.isAccountPanel());
+	isClientType = computed(() => this.isClientPanel());
+	isContactType = computed(() => this.panelName() === PANEL_COMPONENT_NAME.CONTACT_FORM);
+	isContractorType = computed(() => this.panelName() === PANEL_COMPONENT_NAME.CONTRACTOR_FORM);
+	isAddressType = computed(() => this.panelName() === PANEL_COMPONENT_NAME.ADDRESS_FORM);
 
 	@Input() componentProps!: { companyId?: number; clientId?: number };
 	companyIdSignal = signal<number | null>(null);
@@ -786,13 +633,13 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	}
 
 	private selectClientInTree(clientId: number): void {
-		// Ищем клиента в дереве и выбираем его
 		const treeData = this.treeData();
 		for (const clientNode of treeData) {
 			if (clientNode.data?.id === clientId && clientNode.data?.levelType === 'client') {
 				this.selectedNodeData.set({
 					id: clientId,
 					levelType: 'client',
+					componentParams: DEFAULT_COMPONENT_PARAMS.client,
 				});
 				return;
 			}
@@ -806,63 +653,40 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		}
 	}
 
-	onTabChange(value: string | number | undefined): void {
-		if (value !== undefined) {
-			const tabValue = String(value);
-			this.selectedTab.set(tabValue);
-			// Если активирован таб "Уровень цен" для account-form, инициализируем его
-			if (tabValue === '1' && this.isAccountType() && this.accountFormComponent) {
-				this.accountFormComponent.initPriceLevelTab();
-			}
-		}
-	}
-
-	onPriceLevelContent(event: { accountId?: number }): void {
-		// Обработка события от account-form для таба "Уровень цен"
-		// Здесь можно загрузить данные уровня цен для accountId
-		this.logger.info('Уровень цен для accountId', event.accountId);
+	/** Переключает экран (смена таба или панели) */
+	setPanelView(value: string | number | undefined): void {
+		if (value === undefined) return;
+		const name = String(value) as PANEL_COMPONENT_NAME;
+		const prev = this.selectedNodeData();
+		if (!prev?.componentParams) return;
+		this.selectedNodeData.set({
+			...prev,
+			componentParams: { ...prev.componentParams, name },
+		});
 	}
 
 	onTreeNodeClick(event: TreeNodeClickEvent) {
-		// Сохраняем предыдущий тип узла для проверки изменения
-		const previousLevelType = this.selectedNodeData()?.levelType;
+		const levelType = event.levelType;
+		const defaultParams =
+			levelType in DEFAULT_COMPONENT_PARAMS
+				? DEFAULT_COMPONENT_PARAMS[levelType as keyof typeof DEFAULT_COMPONENT_PARAMS]
+				: undefined;
 
-		// Если это событие создания новой сущности, устанавливаем id как undefined
 		if (event.isCreate) {
 			this.selectedNodeData.set({
-				id: 0, // Используем 0 для режима создания (форма поймет, что это новый объект)
-				levelType: event.levelType,
-				// Для создания адреса нам нужен clientId, чтобы связать новый адрес с клиентом
+				id: 0,
+				levelType,
 				clientId: event.clientId,
+				componentParams: defaultParams,
 			});
 		} else {
-			// Проверяем, что id существует
 			if (event.id !== undefined) {
 				this.selectedNodeData.set({
 					id: event.id,
-					levelType: event.levelType,
+					levelType,
+					componentParams: defaultParams,
 				});
 			}
-		}
-
-		// Если тип узла изменился, проверяем и переключаемся на первую вкладку, если нужно
-		if (previousLevelType !== event.levelType) {
-			// Используем setTimeout, чтобы дать время computed сигналу tabsConfig обновиться
-			setTimeout(() => {
-				const tabs = this.tabsConfig();
-				const currentTab = this.selectedTab();
-
-				if (tabs.length > 0) {
-					// Проверяем, существует ли текущая вкладка в новой конфигурации
-					const tabExists = tabs.some(tab => tab.value === currentTab);
-
-					if (!tabExists) {
-						// Если текущей вкладки нет в новой конфигурации, переключаемся на первую
-						const firstTabValue = tabs[0].value;
-						this.selectedTab.set(firstTabValue);
-					}
-				}
-			}, 0);
 		}
 	}
 

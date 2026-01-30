@@ -1,7 +1,6 @@
 import {
 	ChangeDetectionStrategy,
 	Component,
-	effect,
 	forwardRef,
 	inject,
 	OnDestroy,
@@ -10,9 +9,30 @@ import {
 import { CommonModule } from '@angular/common';
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
+import { Apollo } from 'apollo-angular';
 import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
-import { BrandsCacheService } from '../../../../../../core/services/brands-cache.service';
+import {
+	GET_BRAND,
+	GET_BRANDS,
+	GetBrandResponse,
+	GetBrandVariables,
+	GetBrandsResponse,
+	GetBrandsVariables,
+} from '../level_prices.graphql';
 
+/** Опция для выпадающего списка: только id и отображаемый label (code). */
+export interface BrandOption {
+	label: string;
+	value: number;
+}
+
+/**
+ * Умный реактивный контрол выбора бренда.
+ * - value: только id (number | null) — на вход и на выход.
+ * - Сам запрашивает бренд по id для отображения code.
+ * - Поиск: при вводе от 2 символов — запрос на бэк (поиск по code).
+ * - Все запросы выполняются внутри компонента.
+ */
 @Component({
 	selector: 'ets-brand-lookup',
 	standalone: true,
@@ -29,57 +49,31 @@ import { BrandsCacheService } from '../../../../../../core/services/brands-cache
 	],
 })
 export class BrandLookupComponent implements ControlValueAccessor, OnDestroy {
-	private brandsCacheService = inject(BrandsCacheService);
-	private destroy$ = new Subject<void>();
+	private readonly apollo = inject(Apollo);
+	private readonly destroy$ = new Subject<void>();
 
-	// Значение контрола (публичное для шаблона)
+	/** Текущее значение контрола — только id. */
 	_value: number | null = null;
 
-	// Опции для селекта
-	brandOptions = signal<Array<{ label: string; value: number }>>([]);
+	/** Опции для селекта: выбранный бренд (по id) + результаты поиска. */
+	brandOptions = signal<BrandOption[]>([]);
 
-	// Текст фильтра
-	private filterText = signal<string>('');
+	/** Идёт загрузка бренда по id (для отображения). */
+	loadingById = signal(false);
+
+	/** Идёт поиск по строке. */
+	searching = signal(false);
+
 	private filterSubject = new Subject<string>();
 
-	// Все бренды из кеша
-	allBrands = this.brandsCacheService.getBrandsSignal();
-
-	// Callbacks для ControlValueAccessor (инициализируем no-op реализациями)
-	private onChange: (value: number | null) => void = value => {
-		// помечаем параметр как использованный, чтобы не ругался линтер
-		void value;
-	};
-
-	private onTouched: () => void = () => {
-		// no-op по умолчанию, переопределяется Angular формами
-		return;
-	};
-
-	// Состояние disabled
+	private onChange: (value: number | null) => void = () => {};
+	private onTouched: () => void = () => {};
 	disabled = false;
 
 	constructor() {
-		// Настраиваем debounce для фильтрации (уменьшен до 150мс для более быстрой реакции)
 		this.filterSubject
-			.pipe(debounceTime(150), distinctUntilChanged(), takeUntil(this.destroy$))
-			.subscribe(filterText => {
-				this.filterText.set(filterText);
-				this.updateOptions(filterText);
-			});
-
-		// Инициализируем пустые опции (показываем только при фильтрации)
-		this.brandOptions.set([]);
-
-		// Реакция на изменения списка брендов:
-		// когда кеш брендов загрузится после установки значения контрола,
-		// мы пересчитаем опции, чтобы выбранный бренд появился в выпадающем списке.
-		effect(() => {
-			// Читаем allBrands(), чтобы effect подписался на изменения
-			void this.allBrands();
-			// Пересчитываем опции с текущим фильтром и значением
-			this.updateOptions(this.filterText());
-		});
+			.pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroy$))
+			.subscribe(text => this.searchBrands(text));
 	}
 
 	ngOnDestroy(): void {
@@ -88,95 +82,108 @@ export class BrandLookupComponent implements ControlValueAccessor, OnDestroy {
 	}
 
 	/**
-	 * Обновляет опции на основе фильтра
+	 * Восстановление данных по id: запрос на бэк, подстановка code в опции.
 	 */
-	private updateOptions(filterText: string): void {
-		const allBrands = this.allBrands();
-		const currentValue = this._value;
+	private loadBrandById(id: number): void {
+		this.loadingById.set(true);
+		this.apollo
+			.query<GetBrandResponse, GetBrandVariables>({
+				query: GET_BRAND,
+				variables: { id },
+				fetchPolicy: 'network-only',
+			})
+			.pipe(takeUntil(this.destroy$))
+			.subscribe({
+				next: res => {
+					const brand = res.data?.brand;
+					const label = brand ? (brand.code ?? brand.name ?? String(brand.id)) : String(id);
+					this.brandOptions.set([{ label, value: id }]);
+					this.loadingById.set(false);
+				},
+				error: () => {
+					this.brandOptions.set([{ label: String(id), value: id }]);
+					this.loadingById.set(false);
+				},
+			});
+	}
 
-		// Если есть выбранное значение, добавляем его в опции
-		const options: Array<{ label: string; value: number }> = [];
-
-		if (currentValue !== null && currentValue !== undefined) {
-			const selectedBrand = allBrands.find(b => b.id === currentValue);
-			if (selectedBrand) {
-				options.push({
-					label: selectedBrand.code || selectedBrand.name || String(selectedBrand.id),
-					value: selectedBrand.id,
-				});
+	/**
+	 * Поиск брендов на бэке при вводе от 2 символов.
+	 */
+	private searchBrands(searchText: string): void {
+		const trimmed = (searchText ?? '').trim();
+		if (trimmed.length < 2) {
+			// Показываем только выбранный бренд, если есть
+			if (this._value != null) {
+				this.loadBrandById(this._value);
+			} else {
+				this.brandOptions.set([]);
 			}
-		}
-
-		// Если фильтр пустой или меньше 2 символов, показываем только выбранный бренд (если есть)
-		if (!filterText || filterText.length < 2) {
-			this.brandOptions.set(options);
+			this.searching.set(false);
 			return;
 		}
 
-		// Фильтруем бренды напрямую (минимум 2 символа для предотвращения зависаний)
-		const lowerSearch = filterText.toLowerCase();
-		const filteredBrands = allBrands.filter(brand => {
-			const name = (brand.name || '').toLowerCase();
-			const code = (brand.code || '').toLowerCase();
-			return name.includes(lowerSearch) || code.includes(lowerSearch);
-		});
-
-		const filteredOptions = filteredBrands.map(brand => ({
-			label: brand.code || brand.name || String(brand.id),
-			value: brand.id,
-		}));
-
-		// Объединяем выбранный бренд с отфильтрованными (убираем дубликаты)
-		const existingValues = new Set(options.map(opt => opt.value));
-		const newOptions = [
-			...options,
-			...filteredOptions.filter(opt => !existingValues.has(opt.value)),
-		];
-
-		this.brandOptions.set(newOptions);
+		this.searching.set(true);
+		this.apollo
+			.query<GetBrandsResponse, GetBrandsVariables>({
+				query: GET_BRANDS,
+				variables: { filter: { code: trimmed } },
+				fetchPolicy: 'network-only',
+			})
+			.pipe(takeUntil(this.destroy$))
+			.subscribe({
+				next: res => {
+					const brands = res.data?.brands ?? [];
+					const options: BrandOption[] = brands.map(b => ({
+						label: b.code ?? b.name ?? String(b.id),
+						value: b.id,
+					}));
+					this.brandOptions.set(options);
+					this.searching.set(false);
+				},
+				error: () => {
+					this.brandOptions.set([]);
+					this.searching.set(false);
+				},
+			});
 	}
 
-	/**
-	 * Обработчик фильтрации
-	 */
 	onFilter(event: { filter: string | null }): void {
-		const filterText = (event.filter || '').trim();
-		// Обновляем опции сразу (без debounce для более быстрой реакции)
-		// но используем debounce для оптимизации
-		this.filterSubject.next(filterText);
+		this.filterSubject.next((event.filter ?? '').trim());
 	}
 
-	/**
-	 * Обработчик открытия селекта
-	 */
 	onShow(): void {
-		// При открытии обновляем опции, чтобы выбранный бренд был виден
-		// Если фильтр пустой, показываем только выбранный бренд (если есть)
-		const currentFilter = this.filterText();
-		this.updateOptions(currentFilter);
+		// При открытии: если есть value — подгружаем отображение по id; иначе пустой список
+		if (this._value != null) {
+			this.loadBrandById(this._value);
+		} else {
+			this.brandOptions.set([]);
+		}
 	}
 
-	/**
-	 * Обработчик изменения значения
-	 */
 	onChangeValue(value: number | null): void {
 		this._value = value;
 		this.onChange(value);
-		this.updateOptions(this.filterText());
+		if (value != null) {
+			this.loadBrandById(value);
+		} else {
+			this.brandOptions.set([]);
+		}
 	}
 
-	/**
-	 * Обработчик blur
-	 */
 	onBlur(): void {
 		this.onTouched();
 	}
 
-	// ControlValueAccessor implementation
+	// --- ControlValueAccessor: только id на вход и выход ---
+
 	writeValue(value: number | null): void {
 		this._value = value;
-		// Обновляем опции, чтобы выбранный бренд был виден
-		this.updateOptions(this.filterText());
+		if (value != null) {
+			this.loadBrandById(value);
+		} else {
+			this.brandOptions.set([]);
+		}
 	}
 
 	registerOnChange(fn: (value: number | null) => void): void {

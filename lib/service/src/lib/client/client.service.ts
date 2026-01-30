@@ -371,22 +371,20 @@ export class ClientService {
 			client.description = dto.description;
 		}
 
-		// Обновление info через ClientInfoEntity
+		// Обновление info через ClientInfoEntity: удаляем все строки по клиенту и создаём одну новую (избегаем дубликатов)
 		if (dto.info !== undefined) {
-			let clientInfo = await this.em.findOne(ClientInfoEntity, { client });
-
-			if (!clientInfo) {
-				clientInfo = this.em.create(ClientInfoEntity, {
-					client,
-					info: typeof dto.info === 'string' ? dto.info : JSON.stringify(dto.info),
-					percent: 0, // TODO: calculate percent if needed
-				});
-			} else {
-				clientInfo.info =
-					typeof dto.info === 'string' ? dto.info : JSON.stringify(dto.info);
+			const infoStr =
+				typeof dto.info === 'string' ? dto.info : JSON.stringify(dto.info);
+			const oldInfos = await this.em.find(ClientInfoEntity, { client: { id } });
+			if (oldInfos.length > 0) {
+				await this.em.removeAndFlush(oldInfos);
 			}
-
-			await this.em.persist(clientInfo);
+			const clientInfo = this.em.create(ClientInfoEntity, {
+				client,
+				info: infoStr,
+				percent: 0, // TODO: calculate percent if needed
+			});
+			await this.em.persistAndFlush(clientInfo);
 		}
 
 		// Обновление типов сервисов

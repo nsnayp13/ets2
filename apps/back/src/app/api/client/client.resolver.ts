@@ -824,7 +824,6 @@ export class ClientResolver {
 		if (!clientInfo || !clientInfo.info) {
 			return null;
 		}
-		// Если info уже объект, возвращаем как есть, иначе парсим JSON строку
 		if (typeof clientInfo.info === 'string') {
 			try {
 				return JSON.parse(clientInfo.info);
@@ -990,7 +989,11 @@ export class ClientResolver {
 	 */
 	@Mutation(() => ClientOutput)
 	async patchClient(@Args('input') input: ClientPatchInput): Promise<ClientOutput> {
+		this.clientTypeServiceDataLoader.typeServicesByClient().clear(input.id);
+		this.clientInfoDataLoader.infoByClient().clear(input.id);
 		const entity = await this.clientService.patch(input.id, input);
+		this.clientTypeServiceDataLoader.typeServicesByClient().clear(input.id);
+		this.clientInfoDataLoader.infoByClient().clear(input.id);
 		return this.clientOutputMapper.entityToOutput(entity);
 	}
 

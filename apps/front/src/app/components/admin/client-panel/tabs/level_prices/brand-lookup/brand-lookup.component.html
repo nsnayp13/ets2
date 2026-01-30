@@ -13,6 +13,7 @@
 	[appendTo]="'body'"
 	filterPlaceholder="Введите минимум 2 символа для поиска..."
 	[disabled]="disabled"
+	[loading]="loadingById() || searching()"
 	size="small"
 	styleClass="w-full"
 >

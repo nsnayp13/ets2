@@ -1,157 +1,513 @@
-<div *ngIf="isFormReady(); else loadingTemplate" class="wh-full">
-	<ets-form-base
-		[autoRenderFields]="false"
-		class="wh-full flex-col pb-4"
-		[config]="formConfig()"
-		[isEditMode]="isEditMode"
-		[loading]="loading"
-		[apolloClient]="apolloClient"
-		(formSubmit)="onFormSubmit($event)"
-		(formCancel)="onFormCancel()"
-		(formReset)="onFormReset()"
-		(templateInit)="onTemplateInit($event)"
-	>
-		<div *ngIf="template" class="flex-col">
-			<!-- Первая строка: Ответственный и Подразделение -->
-			<div class="flex flex-row gap-2 mb-2">
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'responsibleId' }"
-				></ng-container>
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'departmentId' }"
-				></ng-container>
-			</div>
-
-			<!-- Вторая строка: Тип и Доборщик -->
-			<div class="flex flex-row gap-2 mb-2">
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'typeServiceIds' }"
-				></ng-container>
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'completless' }"
-				></ng-container>
-			</div>
-
-			<!-- Разделитель -->
-			<hr class="my-3" />
-
-			<!-- Статус -->
-			<div class="mb-2">
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'statusId' }"
-				></ng-container>
-			</div>
-
-			<!-- Причина бракования (показывается условно при статусе = 2) -->
-			<div class="mb-2">
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'statusBrakComment' }"
-				></ng-container>
-			</div>
-
-			<!-- Разделитель -->
-			<hr class="my-3" />
-
-			<!-- Потенциал -->
-			<div class="mb-2">
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'potential' }"
-				></ng-container>
-			</div>
-
-			<!-- Разделитель -->
-			<hr class="my-3" />
-
-			<!-- Особенности взаимодействия с клиентом -->
-			<div class="mb-2">
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'description' }"
-				></ng-container>
-			</div>
-
-			<!-- Разделитель перед блоком info -->
-			<hr class="my-3" />
-
-			<!-- Общие поля (аналог блока info из старого проекта) -->
-			<!-- Наличие и описание склада -->
-			<div class="mb-2">
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'param2' }"
-				></ng-container>
-			</div>
-
-			<!-- ЛПР -->
-			<div class="mb-2">
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'param5' }"
-				></ng-container>
-			</div>
-
-			<!-- Точки роста продаж -->
-			<div class="mb-2">
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'param4' }"
-				></ng-container>
-			</div>
-
-			<!-- Поля для СТО (показываются условно через логику в typeServiceIds) -->
-			<!-- Специализация (для СТО) -->
-			<div class="mb-2">
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'param1' }"
-				></ng-container>
-			</div>
-
-			<!-- КПП/месяц (для СТО) -->
-			<div class="mb-2">
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'param7' }"
-				></ng-container>
-			</div>
-
-			<!-- ДВС/месяц (для СТО) -->
-			<div class="mb-2">
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'param10' }"
-				></ng-container>
-			</div>
-
-			<!-- Поля для Автопарка (показываются условно через логику в typeServiceIds) -->
-			<!-- Количество единиц техники (для Автопарка) -->
-			<div class="mb-2">
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'param9' }"
-				></ng-container>
-			</div>
-
-			<!-- Общие поля (идут после условных) -->
-			<!-- Описание работы с конкурентами -->
-			<div class="mb-2">
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'param3' }"
-				></ng-container>
-			</div>
-
-			<!-- Количество постов -->
-			<div class="mb-2">
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'param6' }"
-				></ng-container>
-			</div>
-
-			<!-- Агрегатчики -->
-			<div class="mb-2">
-				<ng-container
-					*ngTemplateOutlet="template; context: { $implicit: 'param8' }"
-				></ng-container>
-			</div>
-		</div>
-	</ets-form-base>
+<div *ngIf="isLoading" class="flex align-items-center justify-center p-4">
+	<i class="pi pi-spin pi-spinner mr-2"></i>
+	<span>{{ loadingMessage() }}</span>
 </div>
 
-<ng-template #loadingTemplate>
-	<div class="flex align-items-center justify-content-center p-4">
-		<i class="pi pi-spin pi-spinner mr-2"></i>
-		<span>{{ loadingMessage() }}</span>
+<form [formGroup]="clientForm" class="flex flex-col gap-4 w-full wh-full pb-4" [hidden]="isLoading">
+	<div class="flex flex-col gap-1">
+		<!-- Ответственный и Подразделение -->
+		<div class="flex flex-row gap-2 mb-2 w-full">
+			<lib-control-wrap
+				label="Ответственный"
+				[errors]="responsibleIdErrors()"
+				[editMode]="isFieldInEditMode('responsibleId')"
+				(editModeChange)="onFieldEditModeChange('responsibleId', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>
+						<span *ngIf="getResponsibleIdDisplayValue(); else respPlaceholder">
+							{{ getResponsibleIdDisplayValue() }}
+						</span>
+						<ng-template #respPlaceholder>
+							<span class="text-neutral-500 italic">Выберите ответственного</span>
+						</ng-template>
+					</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<p-select
+							size="small"
+							[options]="userOptions"
+							formControlName="responsibleId"
+							optionLabel="label"
+							optionValue="value"
+							[showClear]="true"
+							placeholder="Выберите ответственного"
+							styleClass="w-full"
+							[appendTo]="'body'"
+							[invalid]="isResponsibleIdInvalid()"
+						></p-select>
+						<button
+							*ngIf="isFieldInEditMode('responsibleId')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('responsibleId')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+			<lib-control-wrap
+				label="Подразделение"
+				[errors]="departmentIdErrors()"
+				[editMode]="isFieldInEditMode('departmentId')"
+				(editModeChange)="onFieldEditModeChange('departmentId', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>
+						<span *ngIf="getDepartmentIdDisplayValue(); else deptPlaceholder">
+							{{ getDepartmentIdDisplayValue() }}
+						</span>
+						<ng-template #deptPlaceholder>
+							<span class="text-neutral-500 italic">Выберите подразделение</span>
+						</ng-template>
+					</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<p-select
+							size="small"
+							[options]="departmentOptions"
+							formControlName="departmentId"
+							optionLabel="label"
+							optionValue="value"
+							[showClear]="true"
+							placeholder="Выберите подразделение"
+							styleClass="w-full"
+							[appendTo]="'body'"
+							[invalid]="isDepartmentIdInvalid()"
+						></p-select>
+						<button
+							*ngIf="isFieldInEditMode('departmentId')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('departmentId')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+		</div>
+
+		<!-- Тип и Доборщик -->
+		<div class="flex flex-row gap-2 mb-2  w-full">
+			<lib-control-wrap
+
+				label="Тип"
+				[errors]="typeServiceIdsErrors()"
+				[editMode]="isFieldInEditMode('typeServiceIds')"
+				(editModeChange)="onFieldEditModeChange('typeServiceIds', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>
+						
+						<span *ngIf="getTypeServiceIdsDisplayValue(); else typePlaceholder">
+							{{ getTypeServiceIdsDisplayValue() }}
+						</span>
+						<ng-template #typePlaceholder>
+							<span class="text-neutral-500 italic">Выберите типы</span>
+						</ng-template>
+					</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<p-multiSelect
+							size="small"
+							[options]="typeServiceOptions"
+							formControlName="typeServiceIds"
+							optionLabel="label"
+							optionValue="value"
+							placeholder="Выберите типы сервисов"
+							styleClass="w-full"
+							[appendTo]="'body'"
+							[invalid]="isTypeServiceIdsInvalid()"
+						></p-multiSelect>
+						<button
+							*ngIf="isFieldInEditMode('typeServiceIds')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('typeServiceIds')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+			<lib-control-wrap
+				label="Доборщик"
+				[errors]="paramErrors('completless')"
+				[editMode]="isFieldInEditMode('completless')"
+				(editModeChange)="onFieldEditModeChange('completless', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>{{ getParamDisplayValue('completless') || 'Не указано' }}</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<p-checkbox formControlName="completless" [binary]="true" inputId="completless"></p-checkbox>
+						<button
+							*ngIf="isFieldInEditMode('completless')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('completless')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+		</div>
+
+		<hr class="my-3" />
+
+		<!-- Потенциал -->
+		<div class="mb-2">
+			<lib-control-wrap
+				label="Потенциал (предполагаемая максимальная ежемесячная сумма заказов)"
+				[errors]="potentialErrors()"
+				[editMode]="isFieldInEditMode('potential')"
+				(editModeChange)="onFieldEditModeChange('potential', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>
+						<span *ngIf="getPotentialDisplayValue(); else potPlaceholder">
+							{{ getPotentialDisplayValue() }}
+						</span>
+						<ng-template #potPlaceholder>
+							<span class="text-neutral-500 italic">Введите потенциал</span>
+						</ng-template>
+					</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<p-inputNumber
+							size="small"
+							formControlName="potential"
+							[min]="0"
+							mode="decimal"
+							[locale]="'ru-RU'"
+							[useGrouping]="true"
+							placeholder="Введите потенциал"
+							styleClass="w-full"
+							[invalid]="isPotentialInvalid()"
+						></p-inputNumber>
+						<button
+							*ngIf="isFieldInEditMode('potential')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('potential')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+		</div>
+		<div class="mb-2">
+			<ets-client-potential-widget
+				[controlsOnly]="true"
+				[componentProps]="{
+					id: clientForm?.get('id')?.value ?? undefined,
+					clientId: clientForm?.get('id')?.value ?? undefined
+				}"
+				(potentialChange)="onPotentialChange($event)"
+			></ets-client-potential-widget>
+		</div>
+
+		<!-- Статус -->
+		<div class="mb-2">
+			<lib-control-wrap
+				label="Статус"
+				[errors]="statusIdErrors()"
+				[editMode]="isFieldInEditMode('statusId')"
+				(editModeChange)="onFieldEditModeChange('statusId', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>
+						<span *ngIf="getStatusIdDisplayValue(); else statusPlaceholder">
+							{{ getStatusIdDisplayValue() }}
+						</span>
+						<ng-template #statusPlaceholder>
+							<span class="text-neutral-500 italic">Выберите статус</span>
+						</ng-template>
+					</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<p-select
+							size="small"
+							[options]="statusOptions"
+							formControlName="statusId"
+							optionLabel="label"
+							optionValue="value"
+							[showClear]="true"
+							placeholder="Выберите статус"
+							styleClass="w-full"
+							[appendTo]="'body'"
+							[invalid]="isStatusIdInvalid()"
+						></p-select>
+						<button
+							*ngIf="isFieldInEditMode('statusId')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('statusId')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+		</div>
+
+		<!-- Причина бракования (при статусе = 2) -->
+		<div *ngIf="clientForm?.get('statusId')?.value === 2" class="mb-2">
+			<lib-control-wrap
+				label="Причина бракования"
+				[errors]="statusBrakCommentErrors()"
+				[editMode]="isFieldInEditMode('statusBrakComment')"
+				(editModeChange)="onFieldEditModeChange('statusBrakComment', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>{{ getStatusBrakCommentDisplayValue() || 'Не указано' }}</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<input pInputText formControlName="statusBrakComment" class="w-full p-inputtext-sm" placeholder="Укажите причину" />
+						<button
+							*ngIf="isFieldInEditMode('statusBrakComment')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('statusBrakComment')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+		</div>
+
+		<hr class="my-3" />
+
+		<!-- Описание -->
+		<div class="mb-2">
+			<lib-control-wrap
+				label="Особенности взаимодействия с клиентом"
+				[errors]="descriptionErrors()"
+				[editMode]="isFieldInEditMode('description')"
+				(editModeChange)="onFieldEditModeChange('description', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>{{ getDescriptionDisplayValue() || 'Не указано' }}</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<textarea
+							pInputTextarea
+							formControlName="description"
+							rows="4"
+							class="w-full p-inputtext-sm"
+							placeholder="Не указано"
+							[invalid]="isDescriptionInvalid()"
+						></textarea>
+						<button
+							*ngIf="isFieldInEditMode('description')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('description')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+		</div>
+
+		<hr class="my-3" />
+
+		<!-- param2, param5, param4 -->
+		<div class="mb-2">
+			<lib-control-wrap
+				label="Наличие и описание склада"
+				[errors]="paramErrors('param2')"
+				[editMode]="isFieldInEditMode('param2')"
+				(editModeChange)="onFieldEditModeChange('param2', $event)"
+			>
+				<lib-control-view><div #clickToEdit>{{ getParamDisplayValue('param2') || 'Не указано' }}</div></lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<textarea pInputTextarea formControlName="param2" rows="4" class="w-full p-inputtext-sm" placeholder="Да/нет; Описание"></textarea>
+						<button *ngIf="isFieldInEditMode('param2')" pButton type="button" icon="pi pi-times" class="p-button-text p-button-sm" (click)="onFieldCancel('param2')" title="Отмена"></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+		</div>
+		<div class="mb-2">
+			<lib-control-wrap label="ЛПР" [errors]="paramErrors('param5')" [editMode]="isFieldInEditMode('param5')" (editModeChange)="onFieldEditModeChange('param5', $event)">
+				<lib-control-view><div #clickToEdit>{{ getParamDisplayValue('param5') || 'Не указано' }}</div></lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<textarea pInputTextarea formControlName="param5" rows="4" class="w-full p-inputtext-sm" placeholder="Лицо принимающее решение"></textarea>
+						<button *ngIf="isFieldInEditMode('param5')" pButton type="button" icon="pi pi-times" class="p-button-text p-button-sm" (click)="onFieldCancel('param5')" title="Отмена"></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+		</div>
+		<div class="mb-2">
+			<lib-control-wrap label="Точки роста продаж" [errors]="paramErrors('param4')" [editMode]="isFieldInEditMode('param4')" (editModeChange)="onFieldEditModeChange('param4', $event)">
+				<lib-control-view><div #clickToEdit>{{ getParamDisplayValue('param4') || 'Не указано' }}</div></lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<textarea pInputTextarea formControlName="param4" rows="4" class="w-full p-inputtext-sm" placeholder="Что сделать для увеличения оборота?"></textarea>
+						<button *ngIf="isFieldInEditMode('param4')" pButton type="button" icon="pi pi-times" class="p-button-text p-button-sm" (click)="onFieldCancel('param4')" title="Отмена"></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+		</div>
+
+		<!-- СТО: specialization_id, param7, param10, param30 (как в etsgroup9) -->
+		<ng-container *ngIf="isSTO()">
+			<div class="mb-2">
+				<lib-control-wrap label="Специализация тип" [errors]="paramErrors('specialization_id')" [editMode]="isFieldInEditMode('specialization_id')" (editModeChange)="onFieldEditModeChange('specialization_id', $event)">
+					<lib-control-view><div #clickToEdit>{{ getParamDisplayValue('specialization_id') || 'Не указано' }}</div></lib-control-view>
+					<lib-control>
+						<div class="flex items-center gap-2">
+							<p-multiSelect size="small" [options]="specializationOptions" formControlName="specialization_id" optionLabel="label" optionValue="value" placeholder="Выберите" styleClass="w-full" [appendTo]="'body'"></p-multiSelect>
+							<button *ngIf="isFieldInEditMode('specialization_id')" pButton type="button" icon="pi pi-times" class="p-button-text p-button-sm" (click)="onFieldCancel('specialization_id')" title="Отмена"></button>
+						</div>
+					</lib-control>
+				</lib-control-wrap>
+			</div>
+			<div *ngIf="showParam7()" class="mb-2">
+				<lib-control-wrap label="КПП/месяц" [errors]="paramErrors('param7')" [editMode]="isFieldInEditMode('param7')" (editModeChange)="onFieldEditModeChange('param7', $event)">
+					<lib-control-view><div #clickToEdit>{{ getParamDisplayValue('param7') || 'Не указано' }}</div></lib-control-view>
+					<lib-control>
+						<div class="flex items-center gap-2">
+							<p-select size="small" [options]="param7Options" formControlName="param7" optionLabel="label" optionValue="value" [showClear]="true" placeholder="Выберите" styleClass="w-full" [appendTo]="'body'"></p-select>
+							<button *ngIf="isFieldInEditMode('param7')" pButton type="button" icon="pi pi-times" class="p-button-text p-button-sm" (click)="onFieldCancel('param7')" title="Отмена"></button>
+						</div>
+					</lib-control>
+				</lib-control-wrap>
+			</div>
+			<div *ngIf="showParam10()" class="mb-2">
+				<lib-control-wrap label="ДВС/месяц" [errors]="paramErrors('param10')" [editMode]="isFieldInEditMode('param10')" (editModeChange)="onFieldEditModeChange('param10', $event)">
+					<lib-control-view><div #clickToEdit>{{ getParamDisplayValue('param10') || 'Не указано' }}</div></lib-control-view>
+					<lib-control>
+						<div class="flex items-center gap-2">
+							<p-select size="small" [options]="param7Options" formControlName="param10" optionLabel="label" optionValue="value" [showClear]="true" placeholder="Выберите" styleClass="w-full" [appendTo]="'body'"></p-select>
+							<button *ngIf="isFieldInEditMode('param10')" pButton type="button" icon="pi pi-times" class="p-button-text p-button-sm" (click)="onFieldCancel('param10')" title="Отмена"></button>
+						</div>
+					</lib-control>
+				</lib-control-wrap>
+			</div>
+			<div class="mb-2">
+				<lib-control-wrap label="Специализация (Европа/Отечественные/Китай/Америка)" [errors]="paramErrors('param30')" [editMode]="isFieldInEditMode('param30')" (editModeChange)="onFieldEditModeChange('param30', $event)">
+					<lib-control-view><div #clickToEdit>{{ getParamDisplayValue('param30') || 'Не указано' }}</div></lib-control-view>
+					<lib-control>
+						<div class="flex items-center gap-2">
+							<p-multiSelect size="small" [options]="param30Options" formControlName="param30" optionLabel="label" optionValue="value" placeholder="Выберите" styleClass="w-full" [appendTo]="'body'"></p-multiSelect>
+							<button *ngIf="isFieldInEditMode('param30')" pButton type="button" icon="pi pi-times" class="p-button-text p-button-sm" (click)="onFieldCancel('param30')" title="Отмена"></button>
+						</div>
+					</lib-control>
+				</lib-control-wrap>
+			</div>
+		</ng-container>
+
+		<!-- Автопарк: param9, param14, param11, automodelId -->
+		<ng-container *ngIf="isAutopark()">
+			<div class="mb-2">
+				<lib-control-wrap label="Количество единиц техники" [errors]="paramErrors('param9')" [editMode]="isFieldInEditMode('param9')" (editModeChange)="onFieldEditModeChange('param9', $event)">
+					<lib-control-view><div #clickToEdit>{{ getParamDisplayValue('param9') || 'Не указано' }}</div></lib-control-view>
+					<lib-control>
+						<div class="flex items-center gap-2">
+							<p-inputNumber size="small" formControlName="param9" [min]="0" styleClass="w-full"></p-inputNumber>
+							<button *ngIf="isFieldInEditMode('param9')" pButton type="button" icon="pi pi-times" class="p-button-text p-button-sm" (click)="onFieldCancel('param9')" title="Отмена"></button>
+						</div>
+					</lib-control>
+				</lib-control-wrap>
+			</div>
+			<div class="mb-2">
+				<lib-control-wrap label="Сами ремонтируют КПП?" [errors]="paramErrors('param14')" [editMode]="isFieldInEditMode('param14')" (editModeChange)="onFieldEditModeChange('param14', $event)">
+					<lib-control-view><div #clickToEdit>{{ getParamDisplayValue('param14') || 'Не указано' }}</div></lib-control-view>
+					<lib-control>
+						<div class="flex items-center gap-2">
+							<p-checkbox formControlName="param14" [binary]="true" inputId="param14"></p-checkbox>
+							<button *ngIf="isFieldInEditMode('param14')" pButton type="button" icon="pi pi-times" class="p-button-text p-button-sm" (click)="onFieldCancel('param14')" title="Отмена"></button>
+						</div>
+					</lib-control>
+				</lib-control-wrap>
+			</div>
+			<div *ngIf="showParam11()" class="mb-2">
+				<lib-control-wrap label="Сами закупают запчасти?" [errors]="paramErrors('param11')" [editMode]="isFieldInEditMode('param11')" (editModeChange)="onFieldEditModeChange('param11', $event)">
+					<lib-control-view><div #clickToEdit>{{ getParamDisplayValue('param11') || 'Не указано' }}</div></lib-control-view>
+					<lib-control>
+						<div class="flex items-center gap-2">
+							<p-checkbox formControlName="param11" [binary]="true" inputId="param11"></p-checkbox>
+							<button *ngIf="isFieldInEditMode('param11')" pButton type="button" icon="pi pi-times" class="p-button-text p-button-sm" (click)="onFieldCancel('param11')" title="Отмена"></button>
+						</div>
+					</lib-control>
+				</lib-control-wrap>
+			</div>
+			<div class="mb-2">
+				<lib-control-wrap label="Марки автомобилей" [errors]="paramErrors('automodelId')" [editMode]="isFieldInEditMode('automodelId')" (editModeChange)="onFieldEditModeChange('automodelId', $event)">
+					<lib-control-view><div #clickToEdit>{{ getParamDisplayValue('automodelId') || 'Не указано' }}</div></lib-control-view>
+					<lib-control>
+						<div class="flex items-center gap-2">
+							<p-multiSelect size="small" [options]="automodelOptions" formControlName="automodelId" optionLabel="label" optionValue="value" placeholder="Выберите" styleClass="w-full" [appendTo]="'body'"></p-multiSelect>
+							<button *ngIf="isFieldInEditMode('automodelId')" pButton type="button" icon="pi pi-times" class="p-button-text p-button-sm" (click)="onFieldCancel('automodelId')" title="Отмена"></button>
+						</div>
+					</lib-control>
+				</lib-control-wrap>
+			</div>
+		</ng-container>
+
+		<!-- param3, param6, param8 -->
+		<div class="mb-2">
+			<lib-control-wrap label="Описание работы с конкурентами" [errors]="paramErrors('param3')" [editMode]="isFieldInEditMode('param3')" (editModeChange)="onFieldEditModeChange('param3', $event)">
+				<lib-control-view><div #clickToEdit>{{ getParamDisplayValue('param3') || 'Не указано' }}</div></lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<input pInputText formControlName="param3" class="w-full p-inputtext-sm" placeholder="Не указано" />
+						<button *ngIf="isFieldInEditMode('param3')" pButton type="button" icon="pi pi-times" class="p-button-text p-button-sm" (click)="onFieldCancel('param3')" title="Отмена"></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+		</div>
+		<div class="mb-2">
+			<lib-control-wrap label="Количество постов" [errors]="paramErrors('param6')" [editMode]="isFieldInEditMode('param6')" (editModeChange)="onFieldEditModeChange('param6', $event)">
+				<lib-control-view><div #clickToEdit>{{ getParamDisplayValue('param6') || 'Не указано' }}</div></lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<input pInputText formControlName="param6" class="w-full p-inputtext-sm" placeholder="Не указано" />
+						<button *ngIf="isFieldInEditMode('param6')" pButton type="button" icon="pi pi-times" class="p-button-text p-button-sm" (click)="onFieldCancel('param6')" title="Отмена"></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+		</div>
+		<div class="mb-2">
+			<lib-control-wrap label="Агрегатчики" [errors]="paramErrors('param8')" [editMode]="isFieldInEditMode('param8')" (editModeChange)="onFieldEditModeChange('param8', $event)">
+				<lib-control-view><div #clickToEdit>{{ getParamDisplayValue('param8') || 'Не указано' }}</div></lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<input pInputText formControlName="param8" class="w-full p-inputtext-sm" placeholder="Не указано" />
+						<button *ngIf="isFieldInEditMode('param8')" pButton type="button" icon="pi pi-times" class="p-button-text p-button-sm" (click)="onFieldCancel('param8')" title="Отмена"></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+		</div>
 	</div>
-</ng-template>
+
+	<!-- Кнопка сохранения (неактивна при невалидной форме или загрузке) -->
+	<div class="flex justify-end pt-2">
+		<button pButton type="button" icon="pi pi-check" label="Сохранить" class="p-button-sm" [disabled]="clientForm?.invalid || isLoading" (click)="onSave()"></button>
+	</div>
+</form>

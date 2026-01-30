@@ -22,31 +22,30 @@ export class ClientInfoDataLoader {
 	private clientInfoLoader: DataLoader<number, ClientInfoEntity | null>;
 
 	constructor(private em: EntityManager) {
-		// Загрузка ClientInfoEntity по clientId (FK: company_department_id)
 		this.clientInfoLoader = new DataLoader<number, ClientInfoEntity | null>(
 			async (clientIds: readonly number[]) => {
 				if (!clientIds.length) return [];
 
-				// Загружаем ClientInfoEntity по FK company_department_id
-				const clientInfos = await this.em.find(ClientInfoEntity, {
+				const em = this.em.fork();
+				const clientInfos = await em.find(ClientInfoEntity, {
 					client: { id: { $in: [...clientIds] } },
 				});
 
-				// Популируем связь client для получения clientId
 				if (clientInfos.length > 0) {
-					await this.em.populate(clientInfos, ['client']);
+					await em.populate(clientInfos, ['client']);
 				}
 
-				// Создаем Map: clientId -> ClientInfoEntity
 				const infoMap = new Map<number, ClientInfoEntity | null>();
 				for (const info of clientInfos) {
 					const clientId = info.client?.id;
 					if (clientId) {
-						infoMap.set(clientId, info);
+						const existing = infoMap.get(clientId);
+						if (!existing || info.id < existing.id) {
+							infoMap.set(clientId, info);
+						}
 					}
 				}
 
-				// Возвращаем результаты в том же порядке, что и входные ключи
 				return clientIds.map(clientId => infoMap.get(clientId) || null);
 			},
 		);

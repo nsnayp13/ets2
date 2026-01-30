@@ -27,7 +27,7 @@
 	"prettier.requireConfig": true,
 	"prettier.useEditorConfig": false,
 	"nxConsole.generateAiAgentRules": true,
-	"editor.fontSize": 14,
+	"editor.fontSize": 12,
 	"terminal.integrated.fontSize": 14,
 	"debug.console.fontSize": 14,
 	"workbench.tree.indent": 14,
@@ -36,5 +36,6 @@
 	"workbench.tree.stickyScrollMaxItemCount": 7,
 	"editor.peekWidgetDefaultFocus": "tree",
 	"scm.inputFontSize": 14,
-	"vsicons.presets.nestjs": true
+	"vsicons.presets.nestjs": true,
+	"editor.scrollbar.verticalScrollbarSize": 12
 }

@@ -12,7 +12,6 @@ import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
 import { BrandLookupComponent } from '../level_prices/brand-lookup/brand-lookup.component';
-import { BrandsCacheService } from '../../../../../core/services/brands-cache.service';
 
 @Component({
 	selector: 'ets-bonus-program-company',
@@ -31,7 +30,6 @@ import { BrandsCacheService } from '../../../../../core/services/brands-cache.se
 })
 export class BonusProgramCompanyComponent {
 	private readonly fb = new FormBuilder();
-	private readonly brandsCacheService = inject(BrandsCacheService);
 
 	@Input() companyId: number | null = null;
 
@@ -58,8 +56,6 @@ export class BonusProgramCompanyComponent {
 	}
 
 	constructor() {
-		// Загружаем бренды в кеш, чтобы ets-brand-lookup мог искать
-		this.brandsCacheService.loadBrands(false).subscribe();
 		// Стартовая строка настроек по бренду
 		this.addGeneralRewardRow();
 	}

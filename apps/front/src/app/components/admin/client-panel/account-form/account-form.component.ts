@@ -6,6 +6,8 @@ import {
 	setHasuraApolloClient,
 	setBackendApolloClient,
 	createDepartmentConstraintField,
+	createAccountContractorsConstraintField,
+	setCurrentAccountIdForContractors,
 } from '../../../../shared/components/form-base/form-hasura.helper';
 import { HASURA_APOLLO_CLIENT } from '../../../../app.config';
 import { AccountOutput, AccountPatchInput } from '@common/back-gql/graphql';
@@ -112,10 +114,13 @@ const AccountFormFieldsConfig: TypedFormConfig<AccountFormData> = createFormConf
 		placeholder: 'Выберите подразделение',
 		required: false,
 	}),
-	contractorDefaultId: createDepartmentConstraintField('Контрагент для заказов по умолчанию', {
-		placeholder: 'Выберите контрагента',
-		required: false,
-	}),
+	contractorDefaultId: createAccountContractorsConstraintField(
+		'Контрагент для заказов по умолчанию',
+		{
+			placeholder: 'Выберите контрагента',
+			required: false,
+		},
+	),
 	dateCreate: createStringField('Дата создания', {
 		placeholder: 'Дата создания аккаунта',
 		required: false,
@@ -136,7 +141,9 @@ const AccountFormFullConfig: GqlFormConfig<
 		update: UPDATE_ACCOUNT,
 	},
 	mapper: {
-		backendToForm: (backend: AccountOutput): AccountFormData => ({
+		backendToForm: (backend: AccountOutput): AccountFormData => {
+			setCurrentAccountIdForContractors(backend.id ?? undefined);
+			return {
 			id: backend.id,
 			email: backend.email ?? null,
 			phone: backend.phone ? String(backend.phone) : null,
@@ -159,7 +166,8 @@ const AccountFormFullConfig: GqlFormConfig<
 						? backend.dateCreate.toLocaleString('ru-RU')
 						: String(backend.dateCreate)
 				: null,
-		}),
+		};
+		},
 		formToUpdateInput: (form: AccountFormData): AccountPatchInput => {
 			if (!form.id) {
 				throw new Error('ID аккаунта обязателен для обновления');

@@ -5,6 +5,7 @@ import { IsOptional, IsString, IsBoolean, IsNumber } from 'class-validator';
  * Contractor Search Filter Input - GraphQL Input для поиска контрагентов
  *
  * @description Input модель для поиска контрагентов в БД и/или через dadata API.
+ * При указании accountId возвращаются только контрагенты, входящие в состав клиента этого аккаунта.
  */
 @InputType()
 export class ContractorSearchFilterInput {
@@ -12,6 +13,14 @@ export class ContractorSearchFilterInput {
 	@IsOptional()
 	@IsString()
 	searchQuery?: string;
+
+	@Field(() => Int, {
+		nullable: true,
+		description: 'ID аккаунта: возвращать только контрагентов клиента этого аккаунта',
+	})
+	@IsOptional()
+	@IsNumber()
+	accountId?: number;
 
 	@Field(() => Boolean, {
 		nullable: true,

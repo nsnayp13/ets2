@@ -1,67 +1,47 @@
-import { ChangeDetectionStrategy, Component, inject, TemplateRef } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	ChangeDetectorRef,
+	Component,
+	HostListener,
+	inject,
+	Input,
+	OnChanges,
+	OnInit,
+	SimpleChanges,
+	signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { BaseGqlFormComponent } from '../../../../shared/components/base-gql-form/base-gql-form.component';
-import { FormBaseComponent } from '../../../../shared/components/form-base/form-base.component';
-import { HASURA_APOLLO_CLIENT } from '../../../../app.config';
-import { ClientOutput, ClientPatchInput } from '@common/back-gql/graphql';
-import { ApolloClient, gql } from '@apollo/client';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, ValidatorFn } from '@angular/forms';
 import { Apollo } from 'apollo-angular';
+import { ApolloError } from '@apollo/client/core';
+import { map } from 'rxjs';
 import { firstValueFrom } from 'rxjs';
-import { GqlFormConfig } from '../../../../shared/components/base-gql-form/base-gql-form.config';
-import {
-	createFormConfig,
-	createNumberField,
-	createStringField,
-	createCallbackConstraintField,
-	createConstraintField,
-	createBooleanField,
-} from '../../../../shared/components/form-base/form-config.helper';
-import { TypedFormConfig } from '../../../../shared/components/form-base/form-builder.interface';
-import {
-	setHasuraApolloClient,
-	setBackendApolloClient,
-	createDepartmentConstraintField,
-} from '../../../../shared/components/form-base/form-hasura.helper';
-import { createConstraintArrayField } from '../../../../shared/components/form-base/form-config.helper';
-import { FieldController } from '../../../../shared/components/form-base/field-controller';
+import { gql } from '@apollo/client';
 import {
 	GET_CLIENT,
 	PATCH_CLIENT,
 	GetClientResponse,
 	PatchClientResponse,
 } from './client-form.graphql';
-import { TabbedComponent, TabConfig } from '../tabs-config.interface';
+import { ClientOutput, ClientPatchInput } from '@common/back-gql/graphql';
+import { NotificationToastService } from '@shared/services/notification-toast.service';
+import { LoggerService } from '../../../../core/services/logger.service';
 import { UserSignalStore } from '../../../../shared/signal-store/user.signal-store';
+import { GET_DEPARTMENTS_QUERY, DepartmentsResponse } from '../../../../shared/graphql/departments/departments.query';
+import { SelectModule } from 'primeng/select';
+import { MultiSelectModule } from 'primeng/multiselect';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
+import { ButtonModule } from 'primeng/button';
+import { Textarea } from 'primeng/textarea';
+import { CheckboxModule } from 'primeng/checkbox';
+import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
+import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
+import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
+import { ClientPotentialWidgetComponent } from '../client-potential-widget/client-potential-widget.component';
+import { TabbedComponent, TabConfig } from '../tabs-config.interface';
+import { CustomValidatorErrorMessages } from '../../../../shared/components/form-base/validators/custom-validators';
 
-// Интерфейс данных формы клиента
-export interface ClientFormData {
-	id?: number | null;
-	potential?: number | null;
-	departmentId?: number | null;
-	responsibleId?: number | null;
-	typeServiceIds?: number[];
-	statusId?: number | null;
-	statusBrakComment?: string | null;
-	completless?: boolean | null;
-	description?: string | null;
-	param1?: number[] | null; // Специализация тип (массив ID)
-	param2?: string | null;
-	param3?: string | null;
-	param4?: string | null;
-	param5?: string | null;
-	param6?: string | null;
-	param7?: number | null; // КПП/месяц (ID из списка)
-	param8?: string | null;
-	param9?: number | null;
-	param10?: number | null; // ДВС/месяц (ID из списка)
-	param11?: boolean | null; // Сами закупают запчасти?
-	param14?: boolean | null; // Сами ремонтируют КПП?
-	param30?: number[] | null; // Специализация (Европа, Отечественные, Китай, Америка)
-	site?: string | null;
-	automodelId?: number[] | null; // Марки автомобилей (массив ID)
-}
-
-// GraphQL запросы для поиска пользователей (через основной GraphQL API)
 const SEARCH_USERS = gql`
 	query SearchUsers($filter: UserFilterInput) {
 		users(filter: $filter) {
@@ -74,93 +54,125 @@ const SEARCH_USERS = gql`
 	}
 `;
 
+interface SelectOption {
+	label: string;
+	value: number | string | boolean;
+}
+
 @Component({
 	selector: 'ets-client-form',
 	standalone: true,
-	imports: [CommonModule, FormBaseComponent],
+	imports: [
+		CommonModule,
+		ReactiveFormsModule,
+		SelectModule,
+		MultiSelectModule,
+		InputNumberModule,
+		InputTextModule,
+		ButtonModule,
+		Textarea,
+		CheckboxModule,
+		ControlWrapComponent,
+		ControlViewComponent,
+		ControlComponent,
+		ClientPotentialWidgetComponent,
+	],
 	templateUrl: './client-form.component.html',
 	styleUrl: './client-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ClientFormComponent
-	extends BaseGqlFormComponent<ClientFormData, ClientOutput, never, ClientPatchInput>
-	implements TabbedComponent
-{
-	private readonly hasuraApollo = inject(HASURA_APOLLO_CLIENT);
-	private readonly mainApollo = inject(Apollo);
+export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
+	private readonly fb = new FormBuilder();
+	private readonly apollo = inject(Apollo);
+	private readonly notificationService = inject(NotificationToastService);
+	private readonly logger = inject(LoggerService);
 	private readonly userStore = inject(UserSignalStore);
+	readonly cdr = inject(ChangeDetectorRef);
 
-	// Шаблон для кастомного расположения полей
-	public template: TemplateRef<unknown> | null = null;
+	@Input() componentProps: { id?: number; clientId?: number } | undefined;
 
-	/**
-	 * Управление видимостью полей на основе типа сервиса
-	 * @param controller - FieldController для управления полями
-	 * @param typeServiceIds - Массив ID типов сервисов
-	 * @param formData - Данные формы (опционально, для проверки текущих значений полей)
-	 */
-	private updateFieldsVisibilityByTypeService(
-		controller: FieldController<ClientFormData>,
-		typeServiceIds: number[],
-		formData?: ClientFormData,
-	): void {
-		// Проверяем наличие типов сервисов
-		const isSTO = typeServiceIds.includes(3) || typeServiceIds.includes(4); // СТО общего назначения или СТО агрегатная мастерская
-		const isAutopark = typeServiceIds.includes(12); // Автопарк
+	/** Для совместимости с client-panel; новая форма управляет режимом по полям (fieldEditModes) */
+	@Input() isEditMode = false;
 
-		// Управление видимостью полей для СТО
-		if (isSTO) {
-			controller.show('param1'); // Специализация тип
-			controller.show('param30'); // Специализация (Европа/Отечественные/Китай/Америка)
+	isLoading = false;
+	fieldEditModes: Record<string, boolean> = {};
+	private originalValues: Record<string, unknown> = {};
 
-			// Если передан formData, проверяем текущие значения для param7 и param10
-			if (formData) {
-				const param1Value = formData.param1 || [];
-				if (param1Value.includes(1)) {
-					controller.show('param7'); // КПП/месяц
-				}
-				if (param1Value.includes(4)) {
-					controller.show('param10'); // ДВС/месяц
-				}
-			}
-			// Если formData не передан, param7 и param10 управляются через param1 (onValueChange)
-		} else {
-			controller.hide('param1');
-			controller.hide('param7');
-			controller.hide('param10');
-			controller.hide('param30');
+	clientForm!: FormGroup;
+
+	departmentOptions: SelectOption[] = [];
+	userOptions: SelectOption[] = [];
+
+	readonly typeServiceOptions: SelectOption[] = [
+		{ label: 'Магазин / Перекуп', value: 1 },
+		{ label: 'СТО общего назначения', value: 3 },
+		{ label: 'СТО агрегатная мастерская', value: 4 },
+		{ label: 'Спецтехника', value: 10 },
+		{ label: 'Автопарк', value: 12 },
+	];
+
+	readonly statusOptions: SelectOption[] = [
+		{ label: 'Действующий', value: 1 },
+		{ label: 'Разовый', value: 9 },
+		{ label: 'Забракованный', value: 2 },
+		{ label: 'Нет контактов', value: 7 },
+		{ label: 'Архивный', value: 4 },
+	];
+
+	/** Опции для «Специализация тип» (info.specialization_id) */
+	readonly specializationOptions: SelectOption[] = [
+		{ label: 'КПП', value: 1 },
+		{ label: 'Редукторы', value: 2 },
+		{ label: 'Сцепление', value: 3 },
+		{ label: 'Моторка', value: 4 },
+	];
+
+	readonly param7Options: SelectOption[] = [
+		{ label: '1', value: 1 },
+		{ label: '2', value: 2 },
+		{ label: '3', value: 3 },
+		{ label: '4', value: 4 },
+		{ label: '5', value: 5 },
+		{ label: '6', value: 6 },
+		{ label: '7', value: 7 },
+		{ label: '8', value: 8 },
+		{ label: '9', value: 9 },
+		{ label: '10', value: 10 },
+		{ label: 'более 10', value: 11 },
+		{ label: 'Нет информации', value: 100 },
+	];
+
+	readonly param30Options: SelectOption[] = [
+		{ label: 'Европа', value: 1 },
+		{ label: 'Отечественные', value: 2 },
+		{ label: 'Китай', value: 3 },
+		{ label: 'Америка', value: 4 },
+	];
+
+	readonly automodelOptions: SelectOption[] = [
+		{ label: 'Iveco', value: 1 },
+		{ label: 'Man', value: 2 },
+		{ label: 'Volvo', value: 3 },
+		{ label: 'Renault', value: 5 },
+		{ label: 'Mercedes', value: 6 },
+		{ label: 'Kamaz', value: 7 },
+		{ label: 'Daf', value: 8 },
+		{ label: 'Scania', value: 9 },
+		{ label: 'Другие', value: 0 },
+	];
+
+	/** Зафиксированный минимум потенциала: без права potential_edit нельзя ставить меньше */
+	readonly fixedPotentialForValidation = signal<number | null>(null);
+
+	@HostListener('window:beforeunload', ['$event'])
+	handleBeforeUnload(event: BeforeUnloadEvent): void {
+		if (this.hasFieldsInEditMode()) {
+			event.preventDefault();
+			event.returnValue = '';
 		}
-
-		// Управление видимостью полей для Автопарка
-		if (isAutopark) {
-			controller.show('param9'); // Количество единиц техники
-			controller.show('param14'); // Сами ремонтируют КПП?
-			controller.show('automodelId'); // Марки автомобилей
-
-			// Если передан formData, проверяем текущее значение для param11
-			if (formData && formData.param14 === false) {
-				controller.show('param11'); // Сами закупают запчасти?
-			}
-		} else {
-			controller.hide('param9');
-			controller.hide('param14');
-			controller.hide('param11');
-			controller.hide('automodelId');
-		}
-	}
-
-	constructor() {
-		super();
-		setHasuraApolloClient(this.hasuraApollo);
-		setBackendApolloClient(this.mainApollo);
-	}
-
-	override get apolloClient(): ApolloClient {
-		return this.hasuraApollo;
 	}
 
 	getTabsConfig(): TabConfig[] | null {
-		// Табы для формы клиента: Информация, Встречи, История
 		return [
 			{ value: '0', label: 'Информация' },
 			{ value: '1', label: 'Встречи' },
@@ -168,650 +180,536 @@ export class ClientFormComponent
 		];
 	}
 
-	// Обработчик инициализации шаблона полей
-	public onTemplateInit(template: TemplateRef<unknown>): void {
-		this.template = template;
+	hasPotentialEditRight(): boolean {
+		const rights = this.userStore.user()?.componentRights;
+		return !!rights?.some(c => c.name === 'potential_edit');
 	}
 
-	/**
-	 * Проверяет, может ли пользователь редактировать поле responsibleId.
-	 *
-	 * Логика (как в старом проекте):
-	 * 1. Если ответственный = текущий пользователь → можно редактировать (взять на себя)
-	 * 2. Если ответственного нет (null) → можно взять на себя
-	 * 3. Если ответственный != текущий пользователь → проверяем наличие компонента 'changeResponsible' в componentRights
-	 *
-	 * componentRights - это список компонентов, к которым у пользователя есть доступ.
-	 * Если компонент есть в массиве - есть право, если нет - нет права.
-	 *
-	 * @param fieldName - имя поля (например, "responsibleId")
-	 * @param currentValue - текущее значение поля в форме
-	 * @returns true если можно редактировать, false иначе
-	 */
-	/**
-	 * Проверяет, может ли пользователь редактировать поле responsibleId.
-	 *
-	 * Логика (как в старом проекте):
-	 * 1. Проверяем права пользователя на компонент 'changeResponsible'
-	 *    Если есть право → можно редактировать
-	 * 2. Если прав нет, проверяем можно ли сменить с фейкового на реального
-	 *    Если текущий ответственный фейковый (isFake === true) → можно сменить
-	 * 3. Иначе → нельзя редактировать
-	 *
-	 * componentRights - это список компонентов, к которым у пользователя есть доступ.
-	 * Если компонент есть в массиве - есть право, если нет - нет права.
-	 *
-	 * @param currentValue - текущее значение поля responsibleId в форме
-	 * @returns Promise<boolean> - true если можно редактировать, false иначе
-	 */
-	private async canEditResponsibleField(currentValue?: number | null): Promise<boolean> {
-		const user = this.userStore.user();
-
-		// 1. Проверяем права пользователя на компонент 'changeResponsible'
-		if (user?.componentRights) {
-			const hasChangeResponsibleRight = user.componentRights.some(
-				component => component.name === 'changeResponsible',
-			);
-			if (hasChangeResponsibleRight) {
-				return true;
-			}
-		}
-
-		// 2. Если прав нет, проверяем можно ли сменить с фейкового на реального
-		// Проверяем исходное значение из модели, а не текущее значение формы
-		if (currentValue) {
-			try {
-				// Получаем информацию о текущем ответственном из apollo cache
-				// Все пользователи уже загружены в apollo при старте приложения
-				// Используем cache-first, чтобы сначала проверить кэш, если нет - сделаем запрос
-				const result = await firstValueFrom(
-					this.mainApollo.query<{
-						users?: Array<{ id: number; isFake?: boolean | null }>;
-					}>({
-						query: SEARCH_USERS,
-						variables: {
-							filter: { ids: [currentValue] },
-						},
-						fetchPolicy: 'cache-first', // Сначала проверяем кэш, если нет - делаем запрос
-					}),
-				);
-
-				if (result.data?.users) {
-					const currentManager = result.data.users.find(u => u.id === currentValue);
-					// Если текущий выбранный менеджер фейковый, можно сменить
-					if (currentManager && currentManager.isFake === true) {
-						return true;
-					}
-				}
-			} catch {
-				// Если не удалось получить информацию о пользователе, запрещаем редактирование
-				return false;
-			}
-		}
-
-		// 3. Иначе → нельзя редактировать
-		return false;
-	}
-
-	protected getConfig(): GqlFormConfig<ClientFormData, ClientOutput, never, ClientPatchInput> {
-		// Создаем конфигурацию внутри компонента, чтобы иметь доступ к Apollo Client
-		const mainApollo = this.mainApollo;
-
-		// Конфигурация полей формы
-		const ClientFormFieldsConfig: TypedFormConfig<ClientFormData> = createFormConfig({
-			id: createNumberField('ID', {
-				hidden: true,
-			}),
-			departmentId: createDepartmentConstraintField('Подразделение', {
-				placeholder: 'Выберите подразделение',
-				required: true,
-			}),
-			responsibleId: createCallbackConstraintField(
-				'Ответственный',
-				async (searchTerm: string) => {
-					interface UserSearchResult {
-						id: number;
-						name?: string | null;
-						secondName?: string | null;
-						lastName?: string | null;
-					}
-					try {
-						const result = await firstValueFrom(
-							mainApollo.query({
-								query: SEARCH_USERS,
-								variables: {
-									filter: searchTerm ? {} : {},
-								},
-								fetchPolicy: 'network-only',
-							}),
-						);
-						const users = ((result.data as { users?: UserSearchResult[] })?.users ||
-							[]) as UserSearchResult[];
-						return users
-							.filter((user: UserSearchResult) =>
-								searchTerm
-									? user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-										user.secondName
-											?.toLowerCase()
-											.includes(searchTerm.toLowerCase()) ||
-										user.lastName
-											?.toLowerCase()
-											.includes(searchTerm.toLowerCase())
-									: true,
-							)
-							.map((user: UserSearchResult) => {
-								const name = user.name || '';
-								const secondName = user.secondName || '';
-								const lastName = user.lastName || '';
-								const fullName = [name, secondName, lastName]
-									.filter(Boolean)
-									.join(' ')
-									.trim();
-								return {
-									value: user.id,
-									label: fullName || `ID: ${user.id}`,
-								};
-							});
-					} catch {
-						return [];
-					}
-				},
-				async (id: string | number) => {
-					try {
-						const result = await firstValueFrom(
-							mainApollo.query({
-								query: SEARCH_USERS,
-								variables: {
-									filter: { ids: [Number(id)] },
-								},
-								fetchPolicy: 'network-only',
-							}),
-						);
-						interface UserSearchResult {
-							id: number;
-							name?: string | null;
-							secondName?: string | null;
-							lastName?: string | null;
-						}
-						const users = ((result.data as { users?: UserSearchResult[] })?.users ||
-							[]) as UserSearchResult[];
-						return users.map((user: UserSearchResult) => {
-							const name = user.name || '';
-							const secondName = user.secondName || '';
-							const lastName = user.lastName || '';
-							const fullName = [name, secondName, lastName]
-								.filter(Boolean)
-								.join(' ')
-								.trim();
-							return {
-								value: user.id,
-								label: fullName || `ID: ${user.id}`,
-							};
-						});
-					} catch {
-						return [];
-					}
-				},
-				{
-					placeholder: 'Введите имя пользователя для поиска',
-					required: true,
-					minSearchLength: 0,
-				},
-			),
-			typeServiceIds: createConstraintArrayField(
-				'Тип',
-				[
-					{ value: 1, label: 'Магазин / Перекуп' },
-					{ value: 3, label: 'СТО общего назначения' },
-					{ value: 4, label: 'СТО агрегатная мастерская' },
-					{ value: 10, label: 'Спецтехника' },
-					{ value: 12, label: 'Автопарк' },
-				],
-				{
-					placeholder: 'Выберите типы сервисов',
-					required: true,
-					onValueChange: ({ value, controller }) => {
-						const ctrl = controller as FieldController<ClientFormData>;
-						const typeServiceIds = (value as number[]) || [];
-						this.updateFieldsVisibilityByTypeService(ctrl, typeServiceIds);
-					},
-				},
-			),
-			completless: createBooleanField('Доборщик', {
-				placeholder: 'Доборщик',
-				required: false,
-			}),
-			statusId: createConstraintField(
-				'Статус',
-				[
-					{ value: 1, label: 'Действующий' },
-					{ value: 9, label: 'Разовый' },
-					{ value: 2, label: 'Забракованный' },
-					{ value: 7, label: 'Нет контактов' },
-					{ value: 4, label: 'Архивный' },
-				],
-				{
-					placeholder: 'Выберите статус',
-					required: true,
-					onValueChange: ({ value, controller }) => {
-						const ctrl = controller as FieldController<ClientFormData>;
-						const statusId = value as number | null;
-
-						// Показываем поле "Причина бракования" только если статус = 2 (Забракованный)
-						if (statusId === 2) {
-							ctrl.show('statusBrakComment');
-							ctrl.setRequired('statusBrakComment', true); // Делаем обязательным
-						} else {
-							ctrl.hide('statusBrakComment');
-							ctrl.setRequired('statusBrakComment', false); // Делаем необязательным
-						}
-					},
-				},
-			),
-			statusBrakComment: createStringField('Причина бракования', {
-				placeholder: 'Укажите причину бракования',
-				required: false,
-				hidden: true, // Скрыто по умолчанию, показывается только при статусе = 2
-			}),
-			potential: createNumberField(
-				'Потенциал (предполагаемая максимальная ежемесячная сумма заказов)',
-				{
-					placeholder: 'Введите потенциал',
-					required: true,
-				},
-			),
-			description: createStringField(
-				'Особенности взаимодействия с клиентом (лояльность, проблемные моменты и т.д.)',
-				{
-					placeholder: 'Не указано',
-					required: false,
-					textarea: true,
-					textareaRows: 4,
-					textareaAutoResize: true,
-				},
-			),
-			param1: createConstraintArrayField(
-				'Специализация тип',
-				[
-					{ value: 1, label: 'КПП' },
-					{ value: 2, label: 'Редукторы' },
-					{ value: 3, label: 'Сцепление' },
-					{ value: 4, label: 'Моторка' },
-				],
-				{
-					placeholder: 'Выберите специализацию',
-					required: false,
-					hidden: true, // Скрыто по умолчанию, показывается только для СТО
-					onValueChange: ({ value, controller }) => {
-						const ctrl = controller as FieldController<ClientFormData>;
-						const specializationIds = (value as number[]) || [];
-
-						// Показываем поле "КПП/месяц" только если выбрана специализация "КПП" (id=1)
-						if (specializationIds.includes(1)) {
-							ctrl.show('param7');
-						} else {
-							ctrl.hide('param7');
-						}
-
-						// Показываем поле "ДВС/месяц" только если выбрана специализация "Моторка" (id=4)
-						if (specializationIds.includes(4)) {
-							ctrl.show('param10');
-						} else {
-							ctrl.hide('param10');
-						}
-					},
-				},
-			),
-			param2: createStringField('Наличие и описание склада', {
-				placeholder: 'Да/нет; Описание',
-				required: false,
-				minLength: 2,
-				textarea: true,
-				textareaRows: 4,
-				textareaAutoResize: true,
-			}),
-			param3: createStringField('Описание работы с конкурентами', {
-				placeholder: 'Не указано',
-				required: false,
-			}),
-			param4: createStringField('Точки роста продаж', {
-				placeholder:
-					'Что сделать, чтобы клиент работал с нами? Что сделать для увелечения оборота?',
-				required: false,
-				minLength: 2,
-				textarea: true,
-				textareaRows: 4,
-				textareaAutoResize: true,
-			}),
-			param5: createStringField('ЛПР', {
-				placeholder:
-					'Как принимаются решения в компании по работе с поставщиком, лицо принимающее решение',
-				required: false,
-				minLength: 2,
-				textarea: true,
-				textareaRows: 4,
-				textareaAutoResize: true,
-			}),
-			param6: createStringField('Количество постов', {
-				placeholder: 'Не указано',
-				required: false,
-			}),
-			param7: createConstraintField(
-				'КПП/месяц',
-				[
-					{ value: 1, label: '1' },
-					{ value: 2, label: '2' },
-					{ value: 3, label: '3' },
-					{ value: 4, label: '4' },
-					{ value: 5, label: '5' },
-					{ value: 6, label: '6' },
-					{ value: 7, label: '7' },
-					{ value: 8, label: '8' },
-					{ value: 9, label: '9' },
-					{ value: 10, label: '10' },
-					{ value: 11, label: 'более 10' },
-					{ value: 100, label: 'Нет информации' },
-				],
-				{
-					placeholder: 'Выберите количество',
-					required: false,
-					hidden: true, // Скрыто по умолчанию, показывается только для СТО
-				},
-			),
-			param8: createStringField('Агрегатчики', {
-				placeholder: 'Не указано',
-				required: false,
-			}),
-			param9: createNumberField('Количество единиц техники', {
-				placeholder: 'Не указано',
-				required: false,
-				hidden: true, // Скрыто по умолчанию, показывается только для Автопарка
-			}),
-			param10: createConstraintField(
-				'ДВС/месяц',
-				[
-					{ value: 1, label: '1' },
-					{ value: 2, label: '2' },
-					{ value: 3, label: '3' },
-					{ value: 4, label: '4' },
-					{ value: 5, label: '5' },
-					{ value: 6, label: '6' },
-					{ value: 7, label: '7' },
-					{ value: 8, label: '8' },
-					{ value: 9, label: '9' },
-					{ value: 10, label: '10' },
-					{ value: 11, label: 'более 10' },
-					{ value: 100, label: 'Нет информации' },
-				],
-				{
-					placeholder: 'Выберите количество',
-					required: false,
-					hidden: true, // Скрыто по умолчанию, показывается только для СТО
-				},
-			),
-			param11: createBooleanField('Сами закупают запчасти?', {
-				placeholder: 'Сами закупают запчасти',
-				required: false,
-				hidden: true, // Скрыто по умолчанию, показывается только для Автопарка при param14 === false
-			}),
-			param14: createBooleanField('Сами ремонтируют КПП?', {
-				placeholder: 'Сами ремонтируют КПП',
-				required: false,
-				hidden: true, // Скрыто по умолчанию, показывается только для Автопарка
-				onValueChange: ({ value, controller }) => {
-					const ctrl = controller as FieldController<ClientFormData>;
-					const param14Value = value as boolean | null;
-
-					// Показываем поле "Сами закупают запчасти?" только если param14 === false
-					if (param14Value === false) {
-						ctrl.show('param11');
-					} else {
-						ctrl.hide('param11');
-					}
-				},
-			}),
-			param30: createConstraintArrayField(
-				'Специализация',
-				[
-					{ value: 1, label: 'Европа' },
-					{ value: 2, label: 'Отечественные' },
-					{ value: 3, label: 'Китай' },
-					{ value: 4, label: 'Америка' },
-				],
-				{
-					placeholder: 'Выберите специализацию',
-					required: false,
-					hidden: true, // Скрыто по умолчанию, показывается только для СТО
-				},
-			),
-			site: createStringField('Сайт', {
-				placeholder: 'Не указан',
-				required: false,
-			}),
-			automodelId: createConstraintArrayField(
-				'Марки автомобилей',
-				[
-					{ value: 1, label: 'Iveco' },
-					{ value: 2, label: 'Man' },
-					{ value: 3, label: 'Volvo' },
-					{ value: 5, label: 'Renault' },
-					{ value: 6, label: 'Mercedes' },
-					{ value: 7, label: 'Kamaz' },
-					{ value: 8, label: 'Daf' },
-					{ value: 9, label: 'Scania' },
-					{ value: 0, label: 'Другие' },
-				],
-				{
-					placeholder: 'Выберите марки автомобилей',
-					required: false,
-					hidden: true, // Скрыто по умолчанию, показывается только для Автопарка
-				},
-			),
-		});
-
-		// Полная конфигурация формы с GQL запросами и мапперами
-		return {
-			formConfig: ClientFormFieldsConfig,
-			gql: {
-				get: GET_CLIENT,
-				update: PATCH_CLIENT,
-			},
-			mapper: {
-				backendToForm: (backend: ClientOutput): ClientFormData => {
-					// Извлекаем param1-param10 из info JSON объекта
-					const info = backend.info as Record<string, unknown> | null | undefined;
-					// Извлекаем typeServiceIds из массива typeService
-					const typeServiceIds =
-						backend.typeService &&
-						Array.isArray(backend.typeService) &&
-						backend.typeService.length > 0
-							? backend.typeService.map(ts => ts.id)
-							: [];
-					return {
-						id: backend.id,
-						potential: backend.potential ?? null,
-						departmentId: backend.departmentId ?? null,
-						responsibleId: backend.responsibleId ?? null,
-						typeServiceIds,
-						// Новые поля из бэкенда (как в Symfony проекте)
-						statusId: backend.statusId ?? null,
-						statusBrakComment: backend.statusBrakComment ?? null,
-						completless: backend.completless ?? null,
-						description: backend.description ?? null,
-						param1: Array.isArray(info?.['specialization_id'])
-							? (info?.['specialization_id'] as number[])
-							: info?.['param1']
-								? [info?.['param1'] as number]
-								: null,
-						param2: (info?.['param2'] as string) ?? null,
-						param3: (info?.['param3'] as string) ?? null,
-						param4: (info?.['param4'] as string) ?? null,
-						param5: (info?.['param5'] as string) ?? null,
-						param6: (info?.['param6'] as string) ?? null,
-						param7: (info?.['param7'] as number) ?? null,
-						param8: (info?.['param8'] as string) ?? null,
-						param9: (info?.['param9'] as number) ?? null,
-						param10: (info?.['param10'] as number) ?? null,
-						param11: (info?.['param11'] as boolean) ?? null,
-						param14: (info?.['param14'] as boolean) ?? null,
-						param30: Array.isArray(info?.['param30'])
-							? (info?.['param30'] as number[])
-							: null,
-						site: (info?.['site'] as string) ?? null,
-						automodelId: Array.isArray(info?.['automodel_id'])
-							? (info?.['automodel_id'] as number[])
-							: null,
-					};
-				},
-				formToUpdateInput: (form: ClientFormData): ClientPatchInput => {
-					if (!form.id) {
-						throw new Error('ID клиента обязателен для обновления');
-					}
-					// Собираем param1-param10 обратно в info JSON объект
-					const info: Record<string, string | number | boolean | number[] | null> = {};
-					// Параметры
-					if (form.param1 !== null && form.param1 !== undefined)
-						info['specialization_id'] = form.param1; // В старом проекте это specialization_id
-					if (form.param2 !== null && form.param2 !== undefined)
-						info['param2'] = form.param2;
-					if (form.param3 !== null && form.param3 !== undefined)
-						info['param3'] = form.param3;
-					if (form.param4 !== null && form.param4 !== undefined)
-						info['param4'] = form.param4;
-					if (form.param5 !== null && form.param5 !== undefined)
-						info['param5'] = form.param5;
-					if (form.param6 !== null && form.param6 !== undefined)
-						info['param6'] = form.param6;
-					if (form.param7 !== null && form.param7 !== undefined)
-						info['param7'] = form.param7;
-					if (form.param8 !== null && form.param8 !== undefined)
-						info['param8'] = form.param8;
-					if (form.param9 !== null && form.param9 !== undefined)
-						info['param9'] = form.param9;
-					if (form.param10 !== null && form.param10 !== undefined)
-						info['param10'] = form.param10;
-					if (form.param11 !== null && form.param11 !== undefined)
-						info['param11'] = form.param11;
-					if (form.param14 !== null && form.param14 !== undefined)
-						info['param14'] = form.param14;
-					if (form.param30 !== null && form.param30 !== undefined)
-						info['param30'] = form.param30;
-					if (form.site !== null && form.site !== undefined) info['site'] = form.site;
-					if (form.automodelId !== null && form.automodelId !== undefined)
-						info['automodel_id'] = form.automodelId; // В старом проекте это automodel_id
-					return {
-						id: form.id,
-						potential: form.potential ?? undefined,
-						departmentId: form.departmentId ?? undefined,
-						responsibleId: form.responsibleId ?? undefined,
-						typeServiceIds:
-							form.typeServiceIds && form.typeServiceIds.length > 0
-								? form.typeServiceIds
-								: undefined,
-						statusId: form.statusId ?? undefined,
-						statusBrakComment: form.statusBrakComment ?? undefined,
-						completless: form.completless ?? undefined,
-						description: form.description ?? undefined,
-						info: Object.keys(info).length > 0 ? info : undefined,
-					};
-				},
-				extractGetResponse: (response: GetClientResponse): ClientOutput => {
-					if (!response.client) {
-						throw new Error('Клиент не найден');
-					}
-					return response.client;
-				},
-				extractUpdateResponse: (response: PatchClientResponse): ClientOutput =>
-					response.patchClient,
-			},
-			meta: {
-				entityName: 'клиент',
-				loadingMessage: 'Загрузка данных клиента...',
-				canCreate: false,
-				emptyFormData: (): ClientFormData => ({
-					potential: null,
-					departmentId: null,
-					responsibleId: null,
-					typeServiceIds: [],
-					statusId: null,
-					statusBrakComment: null,
-					completless: null,
-					description: null,
-					param1: null,
-					param2: null,
-					param3: null,
-					param4: null,
-					param5: null,
-					param6: null,
-					param7: null,
-					param8: null,
-					param9: null,
-					param10: null,
-					param11: null,
-					param14: null,
-					param30: null,
-					site: null,
-					automodelId: null,
-				}),
-			},
-			hooks: {
-				onAfterLoad: async (formData: ClientFormData) => {
-					// После загрузки данных проверяем права на редактирование поля "Ответственный"
-					// Логика (как в старом проекте):
-					// 1. Если есть право 'changeResponsible' → можно редактировать
-					// 2. Если нет права, но текущий ответственный фейковый → можно сменить
-					// 3. Иначе → нельзя редактировать
-					const canEditResponsible = await this.canEditResponsibleField(
-						formData.responsibleId,
-					);
-
-					if (!canEditResponsible && this.formBase?.form) {
-						const control = this.formBase.form.get('responsibleId');
-						if (control && control.enabled) {
-							control.disable();
-						}
-					} else if (canEditResponsible && this.formBase?.form) {
-						const control = this.formBase.form.get('responsibleId');
-						if (control && control.disabled) {
-							control.enable();
-						}
-					}
-
-					// Инициализируем состояние полей на основе загруженных данных
-					if (this.formBase?.form && this.formBase.config) {
-						const statusId = formData.statusId;
-						const typeServiceIds = formData.typeServiceIds || [];
-
-						// Получаем FieldStateService из FormBaseComponent через публичный метод
-						const fieldStateService = this.formBase.getFieldStateService();
-
-						// Создаем FieldController для управления полями
-						const controller = new FieldController<ClientFormData>(
-							this.formBase.form,
-							this.formBase.config.formConfig,
-							fieldStateService,
-						);
-
-						// Инициализируем состояние поля "Причина бракования" на основе загруженного статуса
-						if (statusId === 2) {
-							// Статус "Забракованный" - показываем поле и делаем обязательным
-							controller.show('statusBrakComment');
-							controller.setRequired('statusBrakComment', true);
-						} else {
-							// Другой статус - скрываем поле и делаем необязательным
-							controller.hide('statusBrakComment');
-							controller.setRequired('statusBrakComment', false);
-						}
-
-						// Инициализируем состояние полей для СТО на основе загруженного типа сервиса
-						this.updateFieldsVisibilityByTypeService(
-							controller,
-							typeServiceIds,
-							formData,
-						);
-					}
-				},
-			},
+	potentialMinValidator(): ValidatorFn {
+		return control => {
+			if (this.hasPotentialEditRight()) return null;
+			const minAllowed = this.fixedPotentialForValidation();
+			if (minAllowed == null) return null;
+			const v = control.value;
+			if (v == null || v === '') return null;
+			const num = Number(v);
+			if (isNaN(num)) return null;
+			if (num < minAllowed) return { potentialMin: { minAllowed, actual: num } };
+			return null;
 		};
+	}
+
+	onPotentialChange(value: number | null): void {
+		this.clientForm?.get('potential')?.patchValue(value);
+		this.fixedPotentialForValidation.set(value);
+		this.cdr.markForCheck();
+	}
+
+	ngOnInit(): void {
+		this.initForm();
+		this.loadDepartments();
+		this.loadUsers();
+		this.setupStatusBrakValidators();
+		this.setupTypeServiceVisibility();
+	}
+
+	ngOnChanges(changes: SimpleChanges): void {
+		if (changes['componentProps']) {
+			const id = this.componentProps?.id ?? this.componentProps?.clientId;
+			if (id != null) {
+				this.loadClient(id);
+			} else {
+				this.clientForm?.reset();
+				this.fixedPotentialForValidation.set(null);
+				this.fieldEditModes = {};
+				this.cdr.markForCheck();
+			}
+		}
+	}
+
+	private initForm(): void {
+		this.clientForm = this.fb.group({
+			id: [null],
+			departmentId: [null, Validators.required],
+			responsibleId: [null, Validators.required],
+			typeServiceIds: [[], Validators.required],
+			completless: [null],
+			potential: [null, [Validators.required, Validators.min(0), this.potentialMinValidator()]],
+			statusId: [null, Validators.required],
+			statusBrakComment: [null],
+			description: [null],
+			specialization_id: [null],
+			param2: [null],
+			param3: [null],
+			param4: [null],
+			param5: [null],
+			param6: [null],
+			param7: [null],
+			param8: [null],
+			param9: [null],
+			param10: [null],
+			param11: [null],
+			param14: [null],
+			param30: [null],
+			site: [null],
+			automodelId: [null],
+		});
+	}
+
+	private setupStatusBrakValidators(): void {
+		this.clientForm?.get('statusId')?.valueChanges.subscribe(statusId => {
+			const ctrl = this.clientForm?.get('statusBrakComment');
+			if (!ctrl) return;
+			if (statusId === 2) {
+				ctrl.setValidators(Validators.required);
+			} else {
+				ctrl.clearValidators();
+			}
+			ctrl.updateValueAndValidity();
+			this.cdr.markForCheck();
+		});
+	}
+
+	/** Подписки на изменение типа сервиса и связанных полей — чтобы *ngIf (СТО/Автопарк, param7/param10/param11) обновлялись при OnPush */
+	private setupTypeServiceVisibility(): void {
+		const typeServiceIds$ = this.clientForm?.get('typeServiceIds')?.valueChanges;
+		const specializationId$ = this.clientForm?.get('specialization_id')?.valueChanges;
+		const param14$ = this.clientForm?.get('param14')?.valueChanges;
+		if (typeServiceIds$) typeServiceIds$.subscribe(() => this.cdr.markForCheck());
+		if (specializationId$) specializationId$.subscribe(() => this.cdr.markForCheck());
+		if (param14$) param14$.subscribe(() => this.cdr.markForCheck());
+	}
+
+	private loadDepartments(): void {
+		this.apollo
+			.query<DepartmentsResponse>({
+				query: GET_DEPARTMENTS_QUERY,
+				fetchPolicy: 'network-only',
+			})
+			.pipe(map(result => result.data?.departments ?? []))
+			.subscribe({
+				next: deps => {
+					this.departmentOptions = deps.map(d => ({
+						label: d.title ?? `ID: ${d.id}`,
+						value: d.id,
+					}));
+					this.cdr.markForCheck();
+				},
+				error: err => this.logger.error('[ClientForm] loadDepartments', err),
+			});
+	}
+
+	private loadUsers(): void {
+		this.apollo
+			.query<{ users?: Array<{ id: number; name?: string | null; secondName?: string | null; lastName?: string | null }> }>({
+				query: SEARCH_USERS,
+				variables: { filter: {} },
+				fetchPolicy: 'network-only',
+			})
+			.pipe(map(result => result.data?.users ?? []))
+			.subscribe({
+				next: users => {
+					this.userOptions = users.map(u => {
+						const name = [u.lastName, u.name, u.secondName].filter(Boolean).join(' ') || `ID: ${u.id}`;
+						return { label: name, value: u.id };
+					});
+					this.cdr.markForCheck();
+				},
+				error: err => this.logger.error('[ClientForm] loadUsers', err),
+			});
+	}
+
+	private loadClient(id: number): void {
+		this.isLoading = true;
+		this.cdr.markForCheck();
+		this.apollo
+			.query<GetClientResponse>({
+				query: GET_CLIENT,
+				variables: { id },
+				fetchPolicy: 'network-only',
+			})
+			.pipe(map(result => result.data?.client))
+			.subscribe({
+				next: client => {
+					if (client) {
+						this.populateForm(client);
+						this.fixedPotentialForValidation.set(client.potential ?? null);
+						this.applyResponsibleEditState(client.responsibleId ?? null);
+					} else {
+						this.clientForm?.reset();
+					}
+					this.isLoading = false;
+					this.cdr.markForCheck();
+				},
+				error: (err: ApolloError) => {
+					this.logger.error('[ClientForm] loadClient', err);
+					this.notificationService.addToast('Не удалось загрузить данные клиента', 'error');
+					this.isLoading = false;
+					this.cdr.markForCheck();
+				},
+			});
+	}
+
+	private populateForm(backend: ClientOutput): void {
+		if (!this.clientForm) return;
+		const info = (backend.info as Record<string, unknown>) ?? {};
+		const typeServiceIds =
+			backend.typeService && Array.isArray(backend.typeService) && backend.typeService.length > 0
+				? backend.typeService.map(ts => ts.id)
+				: [];
+		this.clientForm.patchValue({
+			id: backend.id,
+			potential: backend.potential ?? null,
+			departmentId: backend.departmentId ?? null,
+			responsibleId: backend.responsibleId ?? null,
+			typeServiceIds,
+			statusId: backend.statusId ?? null,
+			statusBrakComment: backend.statusBrakComment ?? null,
+			completless: backend.completless ?? null,
+			description: backend.description ?? null,
+			specialization_id: Array.isArray(info['specialization_id'])
+				? (info['specialization_id'] as number[])
+				: null,
+			param2: (info['param2'] as string) ?? null,
+			param3: (info['param3'] as string) ?? null,
+			param4: (info['param4'] as string) ?? null,
+			param5: (info['param5'] as string) ?? null,
+			param6: (info['param6'] as string) ?? null,
+			param7: (info['param7'] as number) ?? null,
+			param8: (info['param8'] as string) ?? null,
+			param9: (info['param9'] as number) ?? null,
+			param10: (info['param10'] as number) ?? null,
+			param11: (info['param11'] as boolean) ?? null,
+			param14: (info['param14'] as boolean) ?? null,
+			param30: Array.isArray(info['param30']) ? (info['param30'] as number[]) : null,
+			site: (info['site'] as string) ?? null,
+			automodelId: Array.isArray(info['automodel_id']) ? (info['automodel_id'] as number[]) : null,
+		});
+		// statusBrak validators
+		const statusId = backend.statusId ?? null;
+		const ctrl = this.clientForm.get('statusBrakComment');
+		if (ctrl) {
+			if (statusId === 2) ctrl.setValidators(Validators.required);
+			else ctrl.clearValidators();
+			ctrl.updateValueAndValidity();
+		}
+	}
+
+	private async applyResponsibleEditState(currentResponsibleId: number | null): Promise<void> {
+		const canEdit = await this.canEditResponsibleField(currentResponsibleId);
+		const control = this.clientForm?.get('responsibleId');
+		if (!control) return;
+		if (canEdit) control.enable();
+		else control.disable();
+		this.cdr.markForCheck();
+	}
+
+	private async canEditResponsibleField(currentValue?: number | null): Promise<boolean> {
+		if (this.userStore.user()?.componentRights?.some(c => c.name === 'changeResponsible'))
+			return true;
+		if (!currentValue) return false;
+		try {
+			const result = await firstValueFrom(
+				this.apollo.query<{ users?: Array<{ id: number; isFake?: boolean | null }> }>({
+					query: SEARCH_USERS,
+					variables: { filter: { ids: [currentValue] } },
+					fetchPolicy: 'cache-first',
+				}),
+			);
+			const user = result.data?.users?.find(u => u.id === currentValue);
+			return user?.isFake === true;
+		} catch {
+			return false;
+		}
+	}
+
+	private getFieldErrors(fieldName: string): { message: string } | null {
+		const control = this.clientForm?.get(fieldName);
+		if (!control || !control.errors || (!control.touched && !control.dirty)) return null;
+		if (control.hasError('required')) return { message: 'Обязательное поле' };
+		if (control.hasError('min')) {
+			const min = control.errors['min'].min;
+			return { message: `Минимальное значение: ${min}` };
+		}
+		if (control.hasError('minlength')) {
+			const len = control.errors['minlength'].requiredLength;
+			return { message: `Минимальная длина: ${len} символов` };
+		}
+		if (control.hasError('potentialMin')) {
+			const err = control.errors['potentialMin'];
+			return {
+				message: CustomValidatorErrorMessages.getErrorMessage('potentialMin', err),
+			};
+		}
+		return { message: 'Неверное значение' };
+	}
+
+	isFieldInEditMode(fieldName: string): boolean {
+		return !!this.fieldEditModes[fieldName];
+	}
+
+	hasFieldsInEditMode(): boolean {
+		return Object.values(this.fieldEditModes).some(v => v === true);
+	}
+
+	onFieldEditModeChange(fieldName: string, isEdit: boolean): void {
+		if (isEdit) {
+			const control = this.clientForm?.get(fieldName);
+			if (control) this.originalValues[fieldName] = control.value;
+		}
+		this.fieldEditModes[fieldName] = isEdit;
+		this.cdr.markForCheck();
+	}
+
+	onFieldCancel(fieldName: string): void {
+		const control = this.clientForm?.get(fieldName);
+		if (control && this.originalValues[fieldName] !== undefined) {
+			control.setValue(this.originalValues[fieldName], { emitEvent: false });
+			control.markAsPristine();
+			control.markAsUntouched();
+		}
+		this.fieldEditModes[fieldName] = false;
+		delete this.originalValues[fieldName];
+		this.cdr.markForCheck();
+	}
+
+	onCancel(): void {
+		const id = this.componentProps?.id ?? this.componentProps?.clientId;
+		if (id != null) this.loadClient(id);
+		else this.clientForm?.reset();
+		this.fieldEditModes = {};
+		this.originalValues = {};
+		this.cdr.markForCheck();
+	}
+
+	onSave(): void {
+		if (!this.clientForm) return;
+		Object.keys(this.clientForm.controls).forEach(key => {
+			this.clientForm.get(key)?.markAsTouched();
+		});
+		if (this.clientForm.invalid) return;
+
+		const id = this.clientForm.get('id')?.value;
+		if (id == null) {
+			this.notificationService.addToast('ID клиента не найден', 'error');
+			return;
+		}
+
+		const form = this.clientForm.value;
+		const info: Record<string, string | number | boolean | number[] | null> = {};
+		if (form.specialization_id != null) info['specialization_id'] = form.specialization_id;
+		if (form.param2 != null) info['param2'] = form.param2;
+		if (form.param3 != null) info['param3'] = form.param3;
+		if (form.param4 != null) info['param4'] = form.param4;
+		if (form.param5 != null) info['param5'] = form.param5;
+		if (form.param6 != null) info['param6'] = form.param6;
+		if (form.param7 != null) info['param7'] = form.param7;
+		if (form.param8 != null) info['param8'] = form.param8;
+		if (form.param9 != null) info['param9'] = form.param9;
+		if (form.param10 != null) info['param10'] = form.param10;
+		if (form.param11 != null) info['param11'] = form.param11;
+		if (form.param14 != null) info['param14'] = form.param14;
+		if (form.param30 != null) info['param30'] = form.param30;
+		if (form.site != null) info['site'] = form.site;
+		if (form.automodelId != null) info['automodel_id'] = form.automodelId;
+
+		const input: ClientPatchInput = {
+			id,
+			potential: form.potential ?? undefined,
+			departmentId: form.departmentId ?? undefined,
+			responsibleId: form.responsibleId ?? undefined,
+			typeServiceIds:
+				form.typeServiceIds && form.typeServiceIds.length > 0 ? form.typeServiceIds : undefined,
+			statusId: form.statusId ?? undefined,
+			statusBrakComment: form.statusBrakComment ?? undefined,
+			completless: form.completless ?? undefined,
+			description: form.description ?? undefined,
+			info: Object.keys(info).length > 0 ? info : undefined,
+		};
+
+		this.isLoading = true;
+		this.cdr.markForCheck();
+		this.apollo
+			.mutate<PatchClientResponse>({
+				mutation: PATCH_CLIENT,
+				variables: { input },
+				refetchQueries: [{ query: GET_CLIENT, variables: { id } }],
+				fetchPolicy: 'network-only',
+			})
+			.pipe(map(result => result.data?.patchClient))
+			.subscribe({
+				next: () => {
+					this.notificationService.addToast('Данные клиента сохранены', 'ok');
+					this.fieldEditModes = {};
+					this.originalValues = {};
+					this.fixedPotentialForValidation.set(this.clientForm.get('potential')?.value ?? null);
+					// Перезагрузка клиента с сервера, чтобы форма получила актуальные данные (info, typeService и т.д.)
+					this.loadClient(id);
+					this.cdr.markForCheck();
+				},
+				error: (err: ApolloError) => {
+					this.logger.error('[ClientForm] onSave', err);
+					this.notificationService.addToast(
+						err.graphQLErrors?.[0]?.message ?? 'Не удалось сохранить',
+						'error',
+					);
+					this.isLoading = false;
+					this.cdr.markForCheck();
+				},
+			});
+	}
+
+	// ——— helpers for template: invalid + errors + display value ———
+	isResponsibleIdInvalid(): boolean {
+		const c = this.clientForm?.get('responsibleId');
+		return !!(c && c.invalid && (c.touched || c.dirty));
+	}
+	responsibleIdErrors() {
+		return this.getFieldErrors('responsibleId');
+	}
+	getResponsibleIdDisplayValue(): string {
+		const v = this.clientForm?.get('responsibleId')?.value;
+		if (v == null) return '';
+		const opt = this.userOptions.find(o => String(o.value) === String(v));
+		return opt?.label ?? `ID: ${v}`;
+	}
+
+	isDepartmentIdInvalid(): boolean {
+		const c = this.clientForm?.get('departmentId');
+		return !!(c && c.invalid && (c.touched || c.dirty));
+	}
+	departmentIdErrors() {
+		return this.getFieldErrors('departmentId');
+	}
+	getDepartmentIdDisplayValue(): string {
+		const v = this.clientForm?.get('departmentId')?.value;
+		if (v == null) return '';
+		const opt = this.departmentOptions.find(o => String(o.value) === String(v));
+		return opt?.label ?? `ID: ${v}`;
+	}
+
+	isTypeServiceIdsInvalid(): boolean {
+		const c = this.clientForm?.get('typeServiceIds');
+		return !!(c && c.invalid && (c.touched || c.dirty));
+	}
+	typeServiceIdsErrors() {
+		return this.getFieldErrors('typeServiceIds');
+	}
+	getTypeServiceIdsDisplayValue(): string {
+		const v = this.clientForm?.get('typeServiceIds')?.value as number[] | null;
+		if (!v || !Array.isArray(v) || v.length === 0) return '';
+		return v
+			.map(id => this.typeServiceOptions.find(o => o.value === id)?.label ?? id)
+			.join(', ');
+	}
+
+	isPotentialInvalid(): boolean {
+		const c = this.clientForm?.get('potential');
+		return !!(c && c.invalid && (c.touched || c.dirty));
+	}
+	potentialErrors() {
+		return this.getFieldErrors('potential');
+	}
+	getPotentialDisplayValue(): string {
+		const v = this.clientForm?.get('potential')?.value;
+		return v != null ? Number(v).toLocaleString('ru-RU') + ' ₽' : '';
+	}
+
+	isStatusIdInvalid(): boolean {
+		const c = this.clientForm?.get('statusId');
+		return !!(c && c.invalid && (c.touched || c.dirty));
+	}
+	statusIdErrors() {
+		return this.getFieldErrors('statusId');
+	}
+	getStatusIdDisplayValue(): string {
+		const v = this.clientForm?.get('statusId')?.value;
+		if (v == null) return '';
+		const opt = this.statusOptions.find(o => o.value === v);
+		return opt?.label ?? String(v);
+	}
+
+	isStatusBrakCommentInvalid(): boolean {
+		const c = this.clientForm?.get('statusBrakComment');
+		return !!(c && c.invalid && (c.touched || c.dirty));
+	}
+	statusBrakCommentErrors() {
+		return this.getFieldErrors('statusBrakComment');
+	}
+	getStatusBrakCommentDisplayValue(): string {
+		return this.clientForm?.get('statusBrakComment')?.value ?? '';
+	}
+
+	getDescriptionDisplayValue(): string {
+		return this.clientForm?.get('description')?.value ?? '';
+	}
+	descriptionErrors() {
+		return this.getFieldErrors('description');
+	}
+	isDescriptionInvalid(): boolean {
+		const c = this.clientForm?.get('description');
+		return !!(c && c.invalid && (c.touched || c.dirty));
+	}
+
+	getParamDisplayValue(name: string): string {
+		const v = this.clientForm?.get(name)?.value;
+		if (v == null || v === '') return '';
+		if (typeof v === 'boolean') return v ? 'Да' : 'Нет';
+		if (Array.isArray(v)) {
+			if (name === 'typeServiceIds')
+				return v.map(id => this.typeServiceOptions.find(o => o.value === id)?.label ?? id).join(', ');
+			if (name === 'specialization_id')
+				return v.map(id => this.specializationOptions.find(o => o.value === id)?.label ?? id).join(', ');
+			if (name === 'param30')
+				return v.map(id => this.param30Options.find(o => o.value === id)?.label ?? id).join(', ');
+			if (name === 'automodelId')
+				return v.map(id => this.automodelOptions.find(o => o.value === id)?.label ?? id).join(', ');
+			return v.join(', ');
+		}
+		if (name === 'param7' || name === 'param10') {
+			const opts = this.param7Options;
+			const opt = opts.find(o => o.value === v);
+			return opt?.label ?? String(v);
+		}
+		return String(v);
+	}
+
+	paramErrors(name: string) {
+		return this.getFieldErrors(name);
+	}
+	isParamInvalid(name: string): boolean {
+		const c = this.clientForm?.get(name);
+		return !!(c && c.invalid && (c.touched || c.dirty));
+	}
+
+	loadingMessage(): string {
+		return 'Загрузка данных клиента...';
+	}
+
+	/** СТО: typeServiceIds включает 3 или 4 */
+	isSTO(): boolean {
+		const v = this.clientForm?.get('typeServiceIds')?.value as number[] | null;
+		return !!v && (v.includes(3) || v.includes(4));
+	}
+	/** Автопарк: typeServiceIds включает 12 */
+	isAutopark(): boolean {
+		const v = this.clientForm?.get('typeServiceIds')?.value as number[] | null;
+		return !!v && v.includes(12);
+	}
+	/** Показывать param11 (Сами закупают запчасти?) только при param14 === false */
+	showParam11(): boolean {
+		return this.isAutopark() && this.clientForm?.get('param14')?.value === false;
+	}
+	/** Показывать param7 только для СТО и при выборе КПП (1) в specialization_id */
+	showParam7(): boolean {
+		if (!this.isSTO()) return false;
+		const spec = this.clientForm?.get('specialization_id')?.value as number[] | null;
+		return !!spec && spec.includes(1);
+	}
+	/** Показывать param10 только для СТО и при выборе Моторка (4) в specialization_id */
+	showParam10(): boolean {
+		if (!this.isSTO()) return false;
+		const spec = this.clientForm?.get('specialization_id')?.value as number[] | null;
+		return !!spec && spec.includes(4);
 	}
 }

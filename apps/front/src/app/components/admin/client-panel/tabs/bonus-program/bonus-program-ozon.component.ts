@@ -26,7 +26,6 @@ import {
 	UPDATE_OZON,
 } from './bonus-program.graphql';
 import { map } from 'rxjs';
-import { BrandsCacheService } from '../../../../../core/services/brands-cache.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { LoggerService } from '../../../../../core/services/logger.service';
 
@@ -65,7 +64,6 @@ interface ParticipantForm {
 export class BonusProgramOzonComponent {
 	private readonly fb = new FormBuilder();
 	private readonly apollo = inject(Apollo);
-	private readonly brandsCacheService = inject(BrandsCacheService);
 	private readonly notificationService = inject(NotificationToastService);
 	private readonly logger = inject(LoggerService);
 
@@ -103,9 +101,6 @@ export class BonusProgramOzonComponent {
 	});
 
 	constructor() {
-		// Загружаем бренды в кеш для ets-brand-lookup
-		this.brandsCacheService.loadBrands(false).subscribe();
-
 		// Инициализируем участника Ozon
 		this.addParticipant({
 			ozonId: null,

@@ -31,10 +31,22 @@ export class ClientPurchaseFrequencyDataLoader {
 			async (clientIds: readonly number[]) => {
 				if (!clientIds.length) return [];
 
-				// Вычисляем период: последний год (12 месяцев)
+				// Вычисляем период: 12 месяцев включая текущий (как в виджете графика продаж)
 				const now = new Date();
-				const periodStart = new Date(now.getFullYear(), now.getMonth() - 12, 1);
-				const periodEnd = now;
+				const periodStart = new Date(
+					now.getFullYear(),
+					now.getMonth() - (12 - 1), // -11: 12 месяцев включая текущий
+					1,
+				);
+				const periodEnd = new Date(
+					now.getFullYear(),
+					now.getMonth() + 1,
+					0,
+					23,
+					59,
+					59,
+					999,
+				);
 
 				// Получаем summary с группировкой по клиенту и месяцу
 				const summaries = await this.realizationService.summary({

@@ -7,6 +7,16 @@ import {
 	AccountOutput,
 } from '@common/back-gql/graphql';
 
+export const GET_BRAND = gql`
+	query GetBrand($id: Int!) {
+		brand(id: $id) {
+			id
+			name
+			code
+		}
+	}
+`;
+
 export const GET_BRANDS = gql`
 	query GetBrands($filter: BrandFilterInput) {
 		brands(filter: $filter) {
@@ -53,6 +63,14 @@ export const GET_DISCOUNTS = gql`
 		}
 	}
 `;
+
+export interface GetBrandResponse {
+	brand: BrandOutput | null;
+}
+
+export interface GetBrandVariables {
+	id: number;
+}
 
 export interface GetBrandsResponse {
 	brands: BrandOutput[];

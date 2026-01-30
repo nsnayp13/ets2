@@ -909,6 +909,9 @@ type ContractorOutput {
 }
 
 input ContractorSearchFilterInput {
+  """ID аккаунта: возвращать только контрагентов клиента этого аккаунта"""
+  accountId: Int
+
   """Использовать поиск через dadata API если ничего не найдено в БД"""
   dadata: Boolean = false
 
@@ -2216,7 +2219,9 @@ type Query {
   role(id: Int!): RoleOutput
   roles(moduleId: Int): [RoleOutput!]!
 
-  """Поиск контрагентов в БД и/или через dadata API"""
+  """
+  Поиск контрагентов в БД и/или через dadata API. При accountId — только контрагенты клиента этого аккаунта.
+  """
   searchContractors(filter: ContractorSearchFilterInput!): [ContractorOutput!]!
   section(id: Int!): SectionOutput
   sections: [SectionOutput!]!

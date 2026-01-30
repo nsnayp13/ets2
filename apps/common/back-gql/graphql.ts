@@ -943,6 +943,8 @@ export type ContractorOutput = {
 };
 
 export type ContractorSearchFilterInput = {
+  /** ID аккаунта: возвращать только контрагентов клиента этого аккаунта */
+  accountId?: InputMaybe<Scalars['Int']['input']>;
   /** Использовать поиск через dadata API если ничего не найдено в БД */
   dadata?: InputMaybe<Scalars['Boolean']['input']>;
   /** Лимит количества результатов */

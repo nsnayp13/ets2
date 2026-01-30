@@ -20,7 +20,6 @@ import {
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { BrandRewardsComponent } from '../brand-rewards/brand-rewards.component';
-import { BrandsCacheService } from '../../../../../../core/services/brands-cache.service';
 import { Apollo } from 'apollo-angular';
 import { map, catchError, of, Observable, forkJoin } from 'rxjs';
 import {
@@ -68,7 +67,6 @@ interface NormalizedReward {
 })
 export class BonusProgramCompanyComponent implements OnInit, OnChanges {
 	private readonly fb = new FormBuilder();
-	private readonly brandsCacheService = inject(BrandsCacheService);
 	private readonly apollo = inject(Apollo);
 	private readonly notificationService = inject(NotificationToastService);
 	private readonly logger = inject(LoggerService);
@@ -107,10 +105,7 @@ export class BonusProgramCompanyComponent implements OnInit, OnChanges {
 		return 'Сохранить';
 	}
 
-	constructor() {
-		// Загружаем бренды в кеш, чтобы ets-brand-lookup мог искать
-		this.brandsCacheService.loadBrands(false).subscribe();
-	}
+	constructor() {}
 
 	ngOnInit(): void {
 		this.logger.info('BonusProgramCompanyComponent: ngOnInit вызван', {

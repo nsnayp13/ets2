@@ -7,12 +7,15 @@ import { ContractorOutputMapper } from './mappers/contractor-output.mapper';
 import { ContractorCreateInput } from './model/contractor-create.input';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
+import { ClientDataLoader } from '../client/loaders/client.loader';
+import { ContractorDataLoader } from './loaders/contractor.loader';
 
 /**
  * Contractor Resolver - Резолвер для работы с контрагентами
  *
  * @description GraphQL резолвер для управления контрагентами.
  * Поддерживает поиск контрагентов в БД и через dadata API.
+ * При фильтре по accountId возвращаются только контрагенты клиента этого аккаунта.
  */
 @Resolver(() => ContractorOutput)
 @UseGuards(AuthGuard)
@@ -22,6 +25,8 @@ export class ContractorResolver {
 	constructor(
 		private readonly contractorService: ContractorService,
 		private readonly contractorOutputMapper: ContractorOutputMapper,
+		private readonly clientDataLoader: ClientDataLoader,
+		private readonly contractorDataLoader: ContractorDataLoader,
 	) {}
 
 	/**
@@ -80,12 +85,36 @@ export class ContractorResolver {
 	 */
 	@Query(() => [ContractorOutput], {
 		name: 'searchContractors',
-		description: 'Поиск контрагентов в БД и/или через dadata API',
+		description: 'Поиск контрагентов в БД и/или через dadata API. При accountId — только контрагенты клиента этого аккаунта.',
 	})
 	async searchContractors(
 		@Args('filter', { type: () => ContractorSearchFilterInput })
 		filter: ContractorSearchFilterInput,
 	): Promise<ContractorOutput[]> {
+		// Фильтр по аккаунту: контрагенты клиента этого аккаунта
+		if (filter.accountId != null) {
+			const client = await this.clientDataLoader.clientByAccount().load(filter.accountId);
+			if (!client?.id) {
+				return [];
+			}
+			const contractors = await this.contractorDataLoader.contractorsByClient().load(client.id);
+			let list = contractors.map(entity => this.contractorOutputMapper.entityToOutput(entity));
+			// Опциональная фильтрация по поисковому запросу (название/ИНН)
+			if (filter.searchQuery?.trim()) {
+				const q = filter.searchQuery.trim().toLowerCase();
+				list = list.filter(
+					c =>
+						(c.title?.toLowerCase().includes(q) ?? false) ||
+						(c.inn?.includes(q) ?? false) ||
+						(c.fullName?.toLowerCase().includes(q) ?? false),
+				);
+			}
+			if (filter.limit != null && filter.limit > 0) {
+				list = list.slice(0, filter.limit);
+			}
+			return list;
+		}
+
 		const searchResult = await this.contractorService.search({
 			searchQuery: filter.searchQuery,
 			dadata: filter.dadata,

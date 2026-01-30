@@ -338,6 +338,7 @@ export class FieldStateService {
 			'percentage',
 			'coefficient',
 			'minSum',
+			'potentialMin',
 		];
 		return customErrors.includes(errorKey);
 	}

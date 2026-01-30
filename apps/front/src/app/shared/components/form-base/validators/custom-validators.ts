@@ -194,6 +194,10 @@ export class CustomValidatorErrorMessages {
 				return 'Коэффициент должен быть от 0 до 10';
 			case 'minSum':
 				return 'Введите корректную сумму (например: 100.50)';
+			case 'potentialMin': {
+				const minErr = errorValue as { minAllowed: number };
+				return `Нельзя поставить меньше зафиксированного ${minErr.minAllowed?.toLocaleString?.('ru-RU') ?? minErr.minAllowed} ₽`;
+			}
 			case 'photoAspectRatio': {
 				const aspectError = errorValue as {
 					required: string;

@@ -1,0 +1,156 @@
+<div *ngIf="clientId != null && !isLoading()" class="p-4 bg-neutral-50 rounded-2xl mb-3">
+	<!-- Заголовок и блок «текущее значение + редактирование» — только когда не controlsOnly (поле в форме) -->
+	<ng-container *ngIf="!controlsOnly()">
+		<div class="text-sm font-medium text-neutral-600 mb-2">
+			Потенциал (предполагаемая максимальная ежемесячная сумма заказов)
+		</div>
+		<div class="flex flex-wrap items-center gap-2 mb-3 w-full">
+			<ng-container *ngIf="!isEditing()">
+				<span class="text-lg font-semibold">{{ formatPotential(potential()) }}</span>
+				<button
+					pButton
+					type="button"
+					icon="pi pi-pencil"
+					class="p-button-text p-button-sm"
+					pTooltip="Изменить"
+					tooltipPosition="top"
+					(click)="startEdit()"
+				></button>
+				<span *ngIf="showRequestChangeLink" class="text-neutral-500 text-sm">·</span>
+				<button
+					*ngIf="showRequestChangeLink"
+					pButton
+					type="button"
+					label="Запросить изменение"
+					class="p-button-text p-button-sm"
+					(click)="showRequest()"
+				></button>
+			</ng-container>
+			<ng-container *ngIf="isEditing()">
+				<div class="flex flex-1 flex-wrap items-center gap-3 min-w-0 w-full">
+					<div class="flex-1 min-w-[120px] max-w-[200px]">
+						<p-inputNumber
+							size="small"
+							[ngModel]="editValue()"
+							(ngModelChange)="editValue.set($event)"
+							[min]="0"
+							mode="decimal"
+							[locale]="'ru-RU'"
+							[useGrouping]="true"
+							placeholder="Введите сумму"
+							styleClass="w-full"
+						></p-inputNumber>
+					</div>
+					<div class="flex items-center gap-2 shrink-0">
+						<button
+							pButton
+							type="button"
+							label="Сохранить"
+							icon="pi pi-check"
+							class="p-button-sm"
+							[loading]="isSaving()"
+							[disabled]="editValue() == null || (editValue() ?? 0) < 0"
+							(click)="savePotential()"
+						></button>
+						<button
+							pButton
+							type="button"
+							label="Отмена"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							[disabled]="isSaving()"
+							(click)="cancelEdit()"
+						></button>
+					</div>
+				</div>
+			</ng-container>
+			<small *ngIf="potentialError()" class="text-red-600 text-sm mt-1 block w-full">
+				{{ potentialError() }}
+			</small>
+		</div>
+	</ng-container>
+	<!-- В режиме controlsOnly: только кнопка «Запросить изменение» (для пользователей без potential_edit) -->
+	<div *ngIf="controlsOnly() && showRequestChangeLink" class="mb-2">
+		<button
+			pButton
+			type="button"
+			label="Запросить изменение"
+			class="p-button-text p-button-sm"
+			(click)="showRequest()"
+		></button>
+	</div>
+
+	<!-- Форма "Запросить изменение" -->
+	<div
+		*ngIf="showRequestForm()"
+		class="flex flex-wrap w-full items-center gap-2 p-2 bg-white rounded border border-neutral-200 mb-3 justify-between"
+	>
+		<p-inputNumber
+			size="small"
+			[ngModel]="requestValue()"
+			(ngModelChange)="requestValue.set($event)"
+			[min]="0"
+			mode="decimal"
+			[locale]="'ru-RU'"
+			[useGrouping]="true"
+			placeholder="Сумма"
+			styleClass="w-40"
+		></p-inputNumber>
+		<button
+			pButton
+			type="button"
+			label="Отправить запрос"
+			class="p-button-sm"
+			[loading]="isSubmittingRequest()"
+			[disabled]="requestValue() == null || (requestValue() ?? 0) < 0"
+			(click)="submitRequest()"
+		></button>
+		<button
+			pButton
+			type="button"
+			label="Отмена"
+			class="p-button-text p-button-sm"
+			[disabled]="isSubmittingRequest()"
+			(click)="cancelRequest()"
+		></button>
+	</div>
+
+	<!-- История запросов на изменение -->
+	<div *ngIf="queries().length > 0" >
+	
+		<div class="flex flex-col gap-1">
+			<div
+				*ngFor="let item of queries()"
+				class="flex flex-row justify-between items-center py-1 rounded text-sm"
+				
+			>
+				<span class="text-neutral-700">
+					{{ item.dateCreate | relativeTime }}
+					{{ formatUserName(item.user) }}
+					—
+					<strong>{{ formatPotential(item.value) }}</strong>
+				</span>
+				<div class="flex gap-1" *ngIf="item.accepted == null">
+					<button
+						*ngIf="canAcceptQuery"
+						pButton
+						type="button"
+						label="Применить"
+						class="p-button-text p-button-sm p-button-success"
+						[disabled]="isSaving()"
+						(click)="acceptQuery(item)"
+					></button>
+					<button
+						*ngIf="canDeleteQuery(item)"
+						pButton
+						type="button"
+						label="Удалить"
+						class="p-button-text p-button-sm p-button-danger"
+						[disabled]="isSaving()"
+						(click)="deleteQuery(item)"
+					></button>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>

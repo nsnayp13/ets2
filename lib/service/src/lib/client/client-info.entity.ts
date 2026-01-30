@@ -6,8 +6,8 @@ export class ClientInfoEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: number;
 
-	@Property({ columnType: 'json' })
-	info: any;
+	@Property({ columnType: 'string' })
+	info: string;
 
 	@OneToOne({ entity: () => ClientEntity, fieldName: 'company_department_id' })
 	client: ClientEntity;

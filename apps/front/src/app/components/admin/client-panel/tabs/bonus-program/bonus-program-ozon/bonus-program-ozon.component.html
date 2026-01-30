@@ -73,7 +73,6 @@
 								placeholder="Выберите телефон"
 								styleClass="w-full"
 								[invalid]="isControlInvalid(participantGroup, 'phoneId')"
-								[disabled]="!participantGroup.get('contactPersonId')?.value"
 								(onChange)="onPhoneChange(pi, $event.value)"
 							></p-select>
 						</lib-control-wrap>

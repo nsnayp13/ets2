@@ -26,7 +26,7 @@ import {
 } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { Apollo } from 'apollo-angular';
-import { map, Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { map } from 'rxjs';
 import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
 import {
 	GET_ACCOUNT,
@@ -47,7 +47,6 @@ import {
 import { DiscountBrandOutput, DiscountOutput } from '@common/back-gql/graphql';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { LoggerService } from '../../../../../core/services/logger.service';
-import { BrandsCacheService } from '../../../../../core/services/brands-cache.service';
 import { BrandLookupComponent } from './brand-lookup/brand-lookup.component';
 
 @Component({
@@ -105,7 +104,6 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 	private readonly apollo = inject(Apollo);
 	private readonly notificationToastService = inject(NotificationToastService);
 	private readonly logger = inject(LoggerService);
-	private readonly brandsCacheService = inject(BrandsCacheService);
 
 	// Реактивная форма
 	form!: FormGroup;
@@ -126,22 +124,8 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 	discounts = signal<DiscountOutput[]>([]);
 	discountBrands = signal<DiscountBrandOutput[]>([]);
 
-	// Используем глобальный кеш брендов из сервиса
-	allBrands = this.brandsCacheService.getBrandsSignal();
-	allBrandsLoaded = this.brandsCacheService.getLoadedSignal();
-
-	// Текущие опции брендов для селектов (обновляются через фильтрацию)
-	brandOptions = signal<Array<{ label: string; value: number }>>([]);
-
-	// Subject для debounce фильтрации
-	private brandFilterSubject = new Subject<string>();
-
-	// Инициализация опций брендов (не загружаем все сразу, только при фильтрации)
-	private initializeBrandOptions(): void {
-		// Не загружаем все бренды сразу - только пустой массив
-		// Пользователь должен ввести минимум 2 символа для поиска
-		this.brandOptions.set([]);
-	}
+	/** Форма готова к отображению (загружены discounts для селектов). Бренды подгружаются ets-brand-lookup по мере необходимости. */
+	formReady = computed(() => this.discounts().length > 0);
 
 	// Флаг для предотвращения перезагрузки данных сразу после сохранения
 	private isSaving = false;
@@ -191,30 +175,6 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 	private isSettingDefaultDiscount = false;
 
 	constructor() {
-		// Настраиваем debounce для фильтрации брендов
-		this.brandFilterSubject
-			.pipe(debounceTime(300), distinctUntilChanged())
-			.subscribe(filterText => {
-				// Если фильтр меньше 2 символов, показываем пустой список
-				// Пользователь должен ввести минимум 2 символа для поиска
-				if (!filterText || filterText.length < 2) {
-					this.brandOptions.set([]);
-					return;
-				}
-
-				// Фильтруем через сервис кеша (только после 2-го символа)
-				const filteredBrands = this.brandsCacheService.filterBrands(filterText);
-				this.brandOptions.set(
-					filteredBrands.map(brand => ({
-						label: brand.name || brand.code || String(brand.id),
-						value: brand.id,
-					})),
-				);
-			});
-
-		// Не инициализируем опции автоматически - только при фильтрации
-		// Это предотвращает загрузку всех 2000+ брендов при открытии селекта
-
 		// Реактивно устанавливаем наценку по умолчанию при загрузке discounts и accountDiscountId
 		effect(() => {
 			// Защита от бесконечных циклов
@@ -271,9 +231,6 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 
 		// Загружаем все discounts
 		this.loadDiscounts();
-
-		// Загружаем все бренды один раз для кеширования
-		this.loadAllBrands();
 
 		// Загружаем данные account и discount
 		if (this.componentProps?.id) {
@@ -342,10 +299,9 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 			}
 		}
 
-		// Ждем загрузки discountBrands и брендов перед добавлением строк
-		// Если discountBrands уже загружены и бренды загружены, заполняем форму
+		// Если discountBrands уже загружены, заполняем форму (бренды подгружает ets-brand-lookup по id)
 		const discountBrands = this.discountBrands();
-		if (discountBrands.length > 0 && this.allBrandsLoaded()) {
+		if (discountBrands.length > 0) {
 			this.populateFormFromDiscountBrands(discountBrands);
 		}
 	}
@@ -359,9 +315,6 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 		this.accountDiscountId.set(null);
 		this.discounts.set([]);
 		this.discountBrands.set([]);
-
-		// Очищаем опции брендов
-		this.brandOptions.set([]);
 
 		// Очищаем FormArray
 		if (this.form) {
@@ -429,50 +382,6 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 					this.logger.error('Ошибка загрузки discounts:', error);
 				},
 			});
-	}
-
-	/**
-	 * Загружает все бренды через глобальный сервис кеширования
-	 */
-	private loadAllBrands(): void {
-		// Используем глобальный сервис кеширования
-		// Если кеш актуален и загружен, данные уже будут доступны через signal
-		if (this.brandsCacheService.isValid() && this.brandsCacheService.isLoaded()) {
-			this.logger.info('Brands cache is valid, using cached data', {
-				cacheSize: this.brandsCacheService.getBrands().length,
-			});
-			// Инициализируем опции брендов
-			this.initializeBrandOptions();
-			// Если discountBrands уже загружены, но строки еще не созданы, создаем их
-			const discountBrands = this.discountBrands();
-			if (discountBrands.length > 0 && this.discountBrandsFormArray.length === 0) {
-				this.populateFormFromDiscountBrands(discountBrands);
-			}
-			return;
-		}
-
-		// Загружаем бренды через сервис (с автоматическим кешированием)
-		this.logger.info('Loading brands from service', {
-			isValid: this.brandsCacheService.isValid(),
-			isLoaded: this.brandsCacheService.isLoaded(),
-		});
-		this.brandsCacheService.loadBrands(false).subscribe({
-			next: allBrands => {
-				this.logger.info('Brands loaded from service', {
-					brandsCount: allBrands.length,
-				});
-				// Инициализируем опции брендов
-				this.initializeBrandOptions();
-				// Если discountBrands уже загружены, но строки еще не созданы, создаем их
-				const discountBrands = this.discountBrands();
-				if (discountBrands.length > 0 && this.discountBrandsFormArray.length === 0) {
-					this.populateFormFromDiscountBrands(discountBrands);
-				}
-			},
-			error: error => {
-				this.logger.error('Ошибка загрузки всех брендов:', error);
-			},
-		});
 	}
 
 	/**
@@ -552,19 +461,12 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 
 					// НЕ перезаписываем discountMain во время сохранения
 					if (!this.isSaving && this.form) {
-						// Заполняем форму существующими данными, если бренды уже загружены
-						if (this.allBrandsLoaded()) {
-							if (this.discountBrandsFormArray.length === 0) {
-								// Форма пустая - заполняем полностью
-								this.populateFormFromDiscountBrands(discountBrands);
-							} else {
-								// Форма уже заполнена - обновляем только данные в существующих строках
-								this.updateRowsFromDiscountBrands(discountBrands);
-							}
+						if (this.discountBrandsFormArray.length === 0) {
+							this.populateFormFromDiscountBrands(discountBrands);
+						} else {
+							this.updateRowsFromDiscountBrands(discountBrands);
 						}
 					}
-					// Если бренды еще не загружены, populateFormFromDiscountBrands будет вызван
-					// после загрузки брендов в loadAllBrands
 				},
 				error: error => {
 					this.logger.error('Ошибка загрузки discountBrands:', error);
@@ -633,8 +535,6 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 	}
 
 	ngOnDestroy(): void {
-		// Очищаем subject
-		this.brandFilterSubject.complete();
 		// Форма будет автоматически очищена при уничтожении компонента
 	}
 

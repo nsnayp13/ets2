@@ -49,7 +49,7 @@ import {
 	GetOzonsVariables,
 } from '../bonus-program.graphql';
 import { DepartmentOutput, OzonCreateInput, OzonOutput } from '@common/back-gql/graphql';
-import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, Subscription, switchMap } from 'rxjs';
 import {
 	CREATE_OZON_BONUS,
 	CreateOzonBonusResponse,
@@ -60,7 +60,6 @@ import {
 	GetOzonHistoryResponse,
 	GetOzonHistoryVariables,
 } from './ozon-bonus-history.graphql';
-import { BrandsCacheService } from '../../../../../../core/services/brands-cache.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { LoggerService } from '../../../../../../core/services/logger.service';
 
@@ -122,7 +121,6 @@ interface BonusHistoryRecord {
 export class BonusProgramOzonComponent implements OnInit, OnChanges {
 	private readonly fb = new FormBuilder();
 	private readonly apollo = inject(Apollo);
-	private readonly brandsCacheService = inject(BrandsCacheService);
 	private readonly notificationService = inject(NotificationToastService);
 	private readonly logger = inject(LoggerService);
 	private readonly cdr = inject(ChangeDetectorRef);
@@ -193,8 +191,6 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 	>([]);
 
 	constructor() {
-		// Загружаем бренды в кеш для ets-brand-lookup
-		this.brandsCacheService.loadBrands(false).subscribe();
 		// Загружаем подразделения
 		this.loadDepartments();
 	}
@@ -872,7 +868,7 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 			}
 		}
 
-		return this.fb.group({
+		const group = this.fb.group({
 			ozonId: [data?.ozonId ?? null],
 			contactPersonId: [data?.contactPersonId ?? null, Validators.required],
 			phoneId: [data?.phoneId ?? null, Validators.required],
@@ -883,6 +879,24 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 			departments: [data?.departments ?? []],
 			rewards: rewardsArray,
 		});
+
+		// Управляем disabled для phoneId через FormControl, а не [disabled] в шаблоне (избегаем "changed after checked")
+		const contactPersonIdCtrl = group.get('contactPersonId');
+		const phoneIdCtrl = group.get('phoneId');
+		const updatePhoneIdState = (): void => {
+			const hasContact = !!contactPersonIdCtrl?.value;
+			if (hasContact) {
+				phoneIdCtrl?.enable();
+			} else {
+				phoneIdCtrl?.disable({ emitEvent: false });
+				group.patchValue({ phoneId: null }, { emitEvent: false });
+			}
+		};
+		updatePhoneIdState();
+		const sub = contactPersonIdCtrl?.valueChanges.subscribe(updatePhoneIdState);
+		(group as FormGroup & { _phoneIdSub?: Subscription })._phoneIdSub = sub ?? undefined;
+
+		return group;
 	}
 
 	addParticipant(data?: ParticipantForm): void {
@@ -893,7 +907,9 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 	}
 
 	removeParticipant(index: number): void {
-		const participant = this.participantsArray.at(index) as FormGroup | undefined;
+		const participant = this.participantsArray.at(index) as
+			| (FormGroup & { _phoneIdSub?: Subscription })
+			| undefined;
 		if (!participant) {
 			return;
 		}
@@ -904,6 +920,7 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 		);
 
 		if (confirmed && index >= 0 && index < this.participantsArray.length) {
+			participant._phoneIdSub?.unsubscribe();
 			this.participantsArray.removeAt(index);
 			// Отмечаем форму как измененную при удалении участника
 			this.form.markAsDirty();

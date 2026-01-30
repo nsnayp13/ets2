@@ -41,6 +41,17 @@ let apolloClient: ApolloClient | null = null;
 // Глобальный Apollo Client для бекенда
 let backendApollo: Apollo | null = null;
 
+/** Текущий accountId для constraint контрагентов по аккаунту (форма аккаунта задаёт при загрузке) */
+let currentAccountIdForContractors: number | undefined;
+
+/**
+ * Устанавливает текущий accountId для загрузки контрагентов клиента этого аккаунта.
+ * Вызывается из формы аккаунта при backendToForm.
+ */
+export function setCurrentAccountIdForContractors(accountId: number | undefined): void {
+	currentAccountIdForContractors = accountId;
+}
+
 /**
  * Устанавливает Apollo Client для использования в Hasura хелперах
  */
@@ -502,6 +513,97 @@ export function createDepartmentConstraintField(
 				minSearchLength: 0,
 				loadingText: 'Загрузка...',
 				emptyText: 'Нет данных',
+			},
+		},
+		...fieldConfig,
+	});
+}
+
+const GET_CONTRACTORS_BY_ACCOUNT = gql`
+	query SearchContractorsByAccount($filter: ContractorSearchFilterInput!) {
+		searchContractors(filter: $filter) {
+			id
+			title
+		}
+	}
+`;
+
+interface ContractorsByAccountResponse {
+	searchContractors: Array<{ id?: number | null; title?: string | null }>;
+}
+
+/**
+ * Создаёт constraint поле для контрагентов клиента аккаунта (account.client.contractors).
+ * Использует searchContractors с фильтром accountId. Перед загрузкой формы аккаунта
+ * необходимо вызвать setCurrentAccountIdForContractors(backend.id) в backendToForm.
+ */
+export function createAccountContractorsConstraintField(
+	label: string,
+	fieldConfig: Partial<FormFieldConfig> = {},
+): FormFieldConfig {
+	const loadDataCallback = async () => {
+		if (!backendApollo || currentAccountIdForContractors == null) {
+			return [];
+		}
+		try {
+			const result = await backendApollo
+				.query<ContractorsByAccountResponse>({
+					query: GET_CONTRACTORS_BY_ACCOUNT,
+					variables: { filter: { accountId: currentAccountIdForContractors } },
+					fetchPolicy: 'network-only',
+				})
+				.toPromise();
+			const contractors = result?.data?.searchContractors ?? [];
+			return contractors
+				.filter(c => c.id != null)
+				.map(c => ({
+					value: c.id as number,
+					label: c.title ?? String(c.id),
+				}))
+				.sort((a, b) => a.label.localeCompare(b.label, 'ru'));
+		} catch {
+			return [];
+		}
+	};
+
+	const getByIdCallback = async (id: string | number) => {
+		if (!backendApollo || currentAccountIdForContractors == null) {
+			return [];
+		}
+		const numericId = typeof id === 'string' ? parseInt(id, 10) : id;
+		try {
+			const result = await backendApollo
+				.query<ContractorsByAccountResponse>({
+					query: GET_CONTRACTORS_BY_ACCOUNT,
+					variables: { filter: { accountId: currentAccountIdForContractors } },
+					fetchPolicy: 'network-only',
+				})
+				.toPromise();
+			const contractors = result?.data?.searchContractors ?? [];
+			const found = contractors.find(c => c.id === numericId);
+			return found
+				? [{ value: found.id as number, label: found.title ?? String(found.id) }]
+				: [];
+		} catch {
+			return [];
+		}
+	};
+
+	return createFieldConfig({
+		datatype: 'constraint',
+		label,
+		placeholder: fieldConfig.placeholder || `Выберите ${label.toLowerCase()}`,
+		required: fieldConfig.required ?? false,
+		dynamicData: {
+			type: 'callback',
+			search: false,
+			callbackConfig: {
+				type: 'callback',
+				searchCallback: loadDataCallback,
+				getByIdCallback,
+				minSearchLength: 0,
+				loadingText: 'Загрузка контрагентов...',
+				emptyText: 'Нет контрагентов у клиента',
 			},
 		},
 		...fieldConfig,

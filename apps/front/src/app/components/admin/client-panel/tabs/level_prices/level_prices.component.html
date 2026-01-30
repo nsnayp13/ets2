@@ -1,11 +1,11 @@
-<div class="loading-overlay" *ngIf="!allBrandsLoaded()">
+<div class="loading-overlay" *ngIf="!formReady()">
 	<div class="loading-container">
 		<i class="pi pi-spin pi-spinner mr-2"></i>
-		<span>Загрузка брендов...</span>
+		<span>Загрузка...</span>
 	</div>
 </div>
 
-<div class="level-prices-container" [hidden]="!allBrandsLoaded()">
+<div class="level-prices-container" [hidden]="!formReady()">
 	<form [formGroup]="form" (ngSubmit)="onSave()" class="level-prices-form">
 		<!-- Основная наценка -->
 		<lib-control-wrap

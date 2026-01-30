@@ -13,9 +13,7 @@
 				<div class="h-self">
 					<div class="flex items-center gap-2">
 						<div *ngIf="!isEditingCompanyName()" class="flex items-center gap-2">
-							<div class="text-xl font-bold">
-								{{ company()?.name || '—' }}
-							</div>
+							<div class="text-xl font-bold">{{ company()?.name || '—' }}</div>
 							<p-button
 								icon="pi pi-pencil"
 								[rounded]="true"
@@ -89,280 +87,217 @@
 				</div>
 
 				<ets-tree-company
-					class="h-fill w-full"
+					class="h-fill"
 					[treeData]="treeData()"
-					[showIds]="showIdsInTree()"
 					(nodeClick)="onTreeNodeClick($event)"
-					(menuAction)="onTreeMenuAction($event)"
 				></ets-tree-company>
-
-				<div class="mt-0 flex items-center gap-2 justify-start">
-					<button
-						pButton
-						type="button"
-						label="Копировать ссылку"
-						icon="pi pi-copy"
-						class="p-button-sm"
-						(click)="copyCompanyLink()"
-						[disabled]="!company()?.id"
-					></button>
-
-					<button
-						pButton
-						type="button"
-						label="Показывать ID"
-						class="p-button-sm p-button-outlined"
-						(click)="toggleShowIds()"
-						[severity]="showIdsInTree() ? 'secondary' : 'secondary'"
-					></button>
-				</div>
 			</div>
 		</p-scrollpanel>
 	</ng-template>
 
 	<ng-template #panel>
 		<div class="flex h-full w-full">
-			<!-- Когда активен режим переноса контрагента, показываем только форму переноса -->
-			<div class="w-full h-full" *ngIf="!moveContractorContext(); else moveContractorPanel">
+			<div class="w-full h-full flex flex-col">
+				<div
+					*ngIf="!selectedNodeData()"
+					class="flex items-center justify-center h-full text-gray-500"
+				>
+					Выберите узел в дереве
+				</div>
+				<div
+					*ngIf="selectedNodeData() && !hasFormType()"
+					class="flex items-center justify-center h-full text-gray-500"
+				>
+					Выберите клиента, аккаунт, контакт, адрес или контрагента
+				</div>
+
 				<p-tabs
-					lazy
-					[value]="selectedTab()"
-					(valueChange)="onTabChange($event)"
+					*ngIf="isAccountPanel()"
+					[lazy]="true"
+					[value]="panelName() ?? panelNames.TAB_ACCOUNT_INFO"
+					(valueChange)="setPanelView($event)"
 					class="h-full"
 					[style.--p-tabs-tab-padding]="'8px 12px'"
 					style="display: flex; flex-direction: column; height: 100%"
 				>
 					<p-tablist style="overflow: visible !important; flex: 0 0 auto">
-						<ng-container *ngFor="let tab of tabsConfig(); trackBy: trackByTabValue">
-							<p-tab
-								*ngIf="tab?.label && tab.label.trim() !== ''"
-								[value]="tab.value"
-							>
-								{{ tab.label }}
-							</p-tab>
-						</ng-container>
+						<p-tab [value]="panelNames.TAB_ACCOUNT_INFO">Информация</p-tab>
+						<p-tab [value]="panelNames.TAB_ACCOUNT_PRICES">Уровень цен</p-tab>
 					</p-tablist>
 					<p-tabpanels
 						class="h-full"
-						style="
-							padding: 0 !important;
-							flex: 1 1 auto;
-							min-height: 0;
-							overflow: hidden;
-						"
+						style="padding: 0 !important; flex: 1 1 auto; min-height: 0; overflow: hidden"
 					>
-						<ng-container *ngFor="let tab of tabsConfig(); trackBy: trackByTabValue">
-							<p-tabpanel
-								*ngIf="tab?.value && tab?.label && tab.label.trim() !== ''"
-								[value]="tab.value"
-							>
+						<p-tabpanel [value]="panelNames.TAB_ACCOUNT_INFO" [lazy]="true">
+							<ng-container *ngIf="panelName() === panelNames.TAB_ACCOUNT_INFO">
 								<p-scrollpanel
 									styleClass="custom-scrollpanel"
 									[style]="{ width: '100%', height: '100%' }"
 								>
-									<!-- Контент для таба "Информация" (value="0") -->
-									<ng-container *ngIf="tab.value === '0'">
-										<div class="form-container">
-											<ets-account-form
-												#accountFormRef
-												*ngIf="isAccountType()"
-												class="wh-full"
-												[isEditMode]="false"
-												[componentProps]="accountFormProps()"
-											></ets-account-form>
-											<ng-container *ngIf="isClientType()">
-												<div class="flex flex-col gap-3">
-													<div
-														class="widgets-container flex flex-col gap-3"
-														*ngIf="salesSummaryProps()"
-													>
-														<ets-client-analys-widget
-															[componentProps]="salesSummaryProps()!"
-														></ets-client-analys-widget>
-														<!-- <div class="flex flex-row gap-0 items-stretch mb-2">
-															<ets-call-duration-widget class="flex-1" [componentProps]="salesSummaryProps()!"></ets-call-duration-widget>
-															<ets-call-last-date-widget class="flex-1" [componentProps]="salesSummaryProps()!"></ets-call-last-date-widget>
-														</div> -->
-														<ets-sales-summary-widget
-															[componentProps]="salesSummaryProps()!"
-														></ets-sales-summary-widget>
-													</div>
-													<ets-client-form
-														#clientFormRef
-														class="h-full"
-														[isEditMode]="false"
-														[componentProps]="clientFormProps()"
-													></ets-client-form>
-												</div>
-											</ng-container>
-											<ets-contact-form
-												#contactFormRef
-												*ngIf="isContactType()"
-												class="wh-full"
-												[isEditMode]="false"
-												[componentProps]="contactFormProps()"
-											></ets-contact-form>
-											<ets-contractor-form
-												#contractorFormRef
-												*ngIf="isContractorType()"
-												class="wh-full"
-												[isEditMode]="false"
-												[componentProps]="contractorFormProps()"
-											></ets-contractor-form>
-											<ets-address-form
-												#addressFormRef
-												*ngIf="isAddressType()"
-												class="wh-full"
-												[isEditMode]="false"
-												[componentProps]="addressFormProps()"
-											></ets-address-form>
-										</div>
-									</ng-container>
-
-									<!-- Контент для таба "Уровень цен" (value="1") - только для account-form -->
-									<ng-container *ngIf="tab.value === '1' && isAccountType()">
-										<div class="form-container">
-											<ets-level-prices
-												[componentProps]="accountFormProps()"
-											></ets-level-prices>
-										</div>
-									</ng-container>
-
-									<!-- Контент для таба "Встречи" (value="1") - только для client -->
-									<ng-container *ngIf="tab.value === '1' && isClientType()">
-										<div class="form-container flex flex-col gap-2">
-											<ets-client-meets
-												[componentProps]="clientFormProps()"
-											></ets-client-meets>
-										</div>
-									</ng-container>
-
-									<!-- Контент для таба "История" (value="2") - только для client -->
-									<ng-container *ngIf="tab.value === '2' && isClientType()">
-										<div class="form-container flex flex-col gap-2">
-											<ets-client-history
-												[componentProps]="clientFormProps()"
-											></ets-client-history>
-										</div>
-									</ng-container>
-
-									<!-- Контент для таба "Бонусы" (value="3") - только для client -->
-									<ng-container *ngIf="tab.value === '3' && isClientType()">
-										<div class="form-container flex flex-col gap-2">
-											<ets-bonus-program
-												[companyId]="company()?.id ?? null"
-												[clientId]="selectedNodeData()?.id ?? null"
-											></ets-bonus-program>
-										</div>
-									</ng-container>
-
-									<!-- Контент для таба "Оценки" (value="4") - только для client -->
-									<ng-container *ngIf="tab.value === '4' && isClientType()">
-										@if (false) {
-											<div class="form-container flex flex-col gap-2">
-												<ets-client-rating></ets-client-rating>
-											</div>
-										}
-									</ng-container>
+									<div class="form-container">
+										<ets-account-form
+											class="wh-full"
+											[isEditMode]="false"
+											[componentProps]="accountFormProps()"
+										></ets-account-form>
+									</div>
 								</p-scrollpanel>
-							</p-tabpanel>
-						</ng-container>
+							</ng-container>
+						</p-tabpanel>
+						<p-tabpanel [value]="panelNames.TAB_ACCOUNT_PRICES" [lazy]="true">
+							<ng-container *ngIf="panelName() === panelNames.TAB_ACCOUNT_PRICES">
+								<p-scrollpanel
+									styleClass="custom-scrollpanel"
+									[style]="{ width: '100%', height: '100%' }"
+								>
+									<div class="form-container">
+										<ets-level-prices
+											[componentProps]="accountFormProps()"
+										></ets-level-prices>
+									</div>
+								</p-scrollpanel>
+							</ng-container>
+						</p-tabpanel>
 					</p-tabpanels>
 				</p-tabs>
-			</div>
-		</div>
-	</ng-template>
 
-	<!-- Отдельная панель для формы переноса контрагента -->
-	<ng-template #moveContractorPanel>
-		<div class="w-full h-full">
-			<p-scrollpanel
-				styleClass="custom-scrollpanel"
-				[style]="{ width: '100%', height: '100%' }"
-			>
-				<div *ngIf="moveContractorContext() as ctx" class="p-4 flex flex-col gap-4">
-					<div class="flex items-center justify-between gap-2">
-						<div>
-							<div class="text-base font-semibold">
-								Перенос контрагента в другую компанию
-							</div>
-							<div class="text-xs text-gray-500 mt-1" *ngIf="ctx.label">
-								Контрагент: {{ ctx.label }}
-							</div>
+				<p-tabs
+					*ngIf="isClientPanel()"
+					[lazy]="true"
+					[value]="panelName() ?? panelNames.TAB_CLIENT_INFO"
+					(valueChange)="setPanelView($event)"
+					class="h-full"
+					[style.--p-tabs-tab-padding]="'8px 12px'"
+					style="display: flex; flex-direction: column; height: 100%"
+				>
+					<p-tablist style="overflow: visible !important; flex: 0 0 auto">
+						<p-tab [value]="panelNames.TAB_CLIENT_INFO">Информация</p-tab>
+						<p-tab [value]="panelNames.TAB_CLIENT_MEETS">Встречи</p-tab>
+						<p-tab [value]="panelNames.TAB_CLIENT_HISTORY">История</p-tab>
+						<p-tab [value]="panelNames.TAB_CLIENT_BONUSES">Бонусы</p-tab>
+					</p-tablist>
+					<p-tabpanels
+						class="h-full"
+						style="padding: 0 !important; flex: 1 1 auto; min-height: 0; overflow: hidden"
+					>
+						<p-tabpanel [value]="panelNames.TAB_CLIENT_INFO" [lazy]="true">
+							<ng-container *ngIf="panelName() === panelNames.TAB_CLIENT_INFO">
+								<p-scrollpanel
+									styleClass="custom-scrollpanel"
+									[style]="{ width: '100%', height: '100%' }"
+								>
+									<div class="flex flex-col gap-3">
+										<div
+											class="widgets-container flex flex-col gap-3"
+											*ngIf="salesSummaryProps()"
+										>
+											<ets-client-analys-widget
+												[componentProps]="salesSummaryProps()!"
+											></ets-client-analys-widget>
+											<ets-sales-summary-widget
+												[componentProps]="salesSummaryProps()!"
+											></ets-sales-summary-widget>
+										</div>
+										<ets-client-form
+											class="h-full"
+											[isEditMode]="false"
+											[componentProps]="clientFormProps()"
+										></ets-client-form>
+									</div>
+								</p-scrollpanel>
+							</ng-container>
+						</p-tabpanel>
+						<p-tabpanel [value]="panelNames.TAB_CLIENT_MEETS" [lazy]="true">
+							<ng-container *ngIf="panelName() === panelNames.TAB_CLIENT_MEETS">
+								<p-scrollpanel
+									styleClass="custom-scrollpanel"
+									[style]="{ width: '100%', height: '100%' }"
+								>
+									<div class="form-container flex flex-col gap-2">
+										<ets-client-meets
+											[componentProps]="clientFormProps()"
+										></ets-client-meets>
+									</div>
+								</p-scrollpanel>
+							</ng-container>
+						</p-tabpanel>
+						<p-tabpanel [value]="panelNames.TAB_CLIENT_HISTORY" [lazy]="true">
+							<ng-container *ngIf="panelName() === panelNames.TAB_CLIENT_HISTORY">
+								<p-scrollpanel
+									styleClass="custom-scrollpanel"
+									[style]="{ width: '100%', height: '100%' }"
+								>
+									<div class="form-container flex flex-col gap-2">
+										<ets-client-history
+											[componentProps]="clientFormProps()"
+										></ets-client-history>
+									</div>
+								</p-scrollpanel>
+							</ng-container>
+						</p-tabpanel>
+						<p-tabpanel [value]="panelNames.TAB_CLIENT_BONUSES" [lazy]="true">
+							<ng-container *ngIf="panelName() === panelNames.TAB_CLIENT_BONUSES">
+								<p-scrollpanel
+									styleClass="custom-scrollpanel"
+									[style]="{ width: '100%', height: '100%' }"
+								>
+									<div class="form-container flex flex-col gap-2">
+										<ets-bonus-program
+											[companyId]="company()?.id ?? null"
+											[clientId]="selectedNodeData()?.id ?? null"
+										></ets-bonus-program>
+									</div>
+								</p-scrollpanel>
+							</ng-container>
+						</p-tabpanel>
+					</p-tabpanels>
+				</p-tabs>
+
+				<div *ngIf="panelName() === panelNames.CONTACT_FORM" class="h-full">
+					<p-scrollpanel
+						styleClass="custom-scrollpanel"
+						[style]="{ width: '100%', height: '100%' }"
+					>
+						<div class="form-container">
+							<ets-contact-form
+								class="wh-full"
+								[isEditMode]="false"
+								[componentProps]="contactFormProps()"
+							></ets-contact-form>
 						</div>
-						<button
-							pButton
-							type="button"
-							icon="pi pi-times"
-							class="p-button-text p-button-sm"
-							(click)="moveContractorContext.set(null); moveContractorLink = ''"
-						></button>
-					</div>
-
-					<p class="text-xs text-gray-600">
-						<span class="font-semibold">Инструкция.</span>
-						Чтобы точно определить компанию в которую вы хотите перенести данные,
-						найдите её, откройте её карточку и скопируйте ссылку (иконка со стрелкой в
-						нижнем левом углу карточки).
-					</p>
-
-					<div class="flex flex-col gap-2">
-						<label class="text-xs font-semibold">Ссылка на карточку клиента</label>
-						<input
-							type="text"
-							class="w-full text-xs p-inputtext"
-							placeholder="https://etsgroup.ru/admin/layout/Client?fullScreen=true&companyId=..."
-							[(ngModel)]="moveContractorLink"
-							(ngModelChange)="onMoveContractorLinkChange()"
-							[disabled]="isLoadingCompany()"
-						/>
-						<small *ngIf="isLoadingCompany()" class="text-xs text-gray-500">
-							Загрузка данных...
-						</small>
-					</div>
-
-					<ng-container *ngIf="selectedTargetCompany()">
-						<div class="flex flex-col gap-2">
-							<label class="text-xs font-semibold">Выбранная компания</label>
-							<input
-								type="text"
-								class="w-full text-xs p-inputtext"
-								[value]="selectedTargetCompany()?.name"
-								readonly
-								disabled
-							/>
-						</div>
-
-						<div class="flex flex-col gap-1">
-							<label class="text-xs font-semibold">Подразделение</label>
-							<p-select
-								[options]="availableDepartments()"
-								optionLabel="title"
-								optionValue="id"
-								placeholder="Выберите подразделение"
-								class="w-full text-xs"
-								[ngModel]="selectedTargetDepartment()"
-								(ngModelChange)="onDepartmentSelect($event)"
-								[disabled]="isSavingMove()"
-							></p-select>
-							<small class="text-xs text-red-500">обязательное поле</small>
-						</div>
-
-						<div class="mt-2">
-							<button
-								pButton
-								type="button"
-								class="p-button-sm"
-								[disabled]="!selectedTargetDepartment() || isSavingMove()"
-								(click)="saveMoveContractor()"
-							>
-								<span *ngIf="isSavingMove()">Сохранение...</span>
-								<span *ngIf="!isSavingMove()">Сохранить</span>
-							</button>
-						</div>
-					</ng-container>
+					</p-scrollpanel>
 				</div>
-			</p-scrollpanel>
+
+				<div *ngIf="panelName() === panelNames.CONTRACTOR_FORM" class="h-full">
+					<p-scrollpanel
+						styleClass="custom-scrollpanel"
+						[style]="{ width: '100%', height: '100%' }"
+					>
+						<div class="form-container">
+							<ets-contractor-form
+								class="wh-full"
+								[isEditMode]="false"
+								[componentProps]="contractorFormProps()"
+							></ets-contractor-form>
+						</div>
+					</p-scrollpanel>
+				</div>
+
+				<div *ngIf="panelName() === panelNames.ADDRESS_FORM" class="h-full">
+					<p-scrollpanel
+						styleClass="custom-scrollpanel"
+						[style]="{ width: '100%', height: '100%' }"
+					>
+						<div class="form-container">
+							<ets-address-form
+								class="wh-full"
+								[isEditMode]="false"
+								[componentProps]="addressFormProps()"
+							></ets-address-form>
+						</div>
+					</p-scrollpanel>
+				</div>
+			</div>
 		</div>
 	</ng-template>
 </p-splitter>

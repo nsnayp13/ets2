@@ -11,14 +11,70 @@
 		<p-scrollpanel styleClass="custom-scrollpanel" [style]="{ width: '100%', height: '100%' }">
 			<div class="wh-full flex-col px-2 gap-4 py-2">
 				<div class="h-self">
-					<ets-company-name-editor
-						[companyId]="company()?.id ?? null"
-						[name]="company()?.name ?? ''"
-						[isEditing]="isEditingCompanyName()"
-						(startEdit)="startEditingCompanyName()"
-						(save)="onCompanyNameSaved($event)"
-						(cancel)="cancelEditingCompanyName()"
-					></ets-company-name-editor>
+					<div class="flex items-center gap-2">
+						<div *ngIf="!isEditingCompanyName()" class="flex items-center gap-2">
+							<div class="text-xl font-bold">{{ company()?.name || '—' }}</div>
+							<p-button
+								icon="pi pi-pencil"
+								[rounded]="true"
+								severity="secondary"
+								[text]="true"
+								(onClick)="startEditingCompanyName()"
+								pTooltip="Редактировать название"
+								tooltipPosition="right"
+							></p-button>
+						</div>
+						<div *ngIf="isEditingCompanyName()" class="flex items-center gap-2 flex-1">
+							<div class="flex-1 flex flex-col">
+								<input
+									[(ngModel)]="editingCompanyNameValue"
+									(keyup.enter)="saveCompanyName()"
+									(keyup.escape)="cancelEditingCompanyName()"
+									class="flex-1 px-2 py-1 border rounded text-xl font-bold"
+									[class.border-red-500]="
+										!isCompanyNameValid() && editingCompanyNameValue.length > 0
+									"
+									[class.border-gray-300]="
+										isCompanyNameValid() || editingCompanyNameValue.length === 0
+									"
+									[disabled]="isSavingCompanyName()"
+									#companyNameInput
+								/>
+								<small
+									*ngIf="
+										!isCompanyNameValid() && editingCompanyNameValue.length > 0
+									"
+									class="text-red-500 text-xs mt-1"
+								>
+									Минимум 3 символа (без пробелов)
+								</small>
+							</div>
+							<p-button
+								icon="pi pi-check"
+								[rounded]="true"
+								severity="success"
+								[text]="true"
+								(onClick)="saveCompanyName()"
+								[disabled]="isSavingCompanyName() || !isCompanyNameValid()"
+								pTooltip="{{
+									isCompanyNameValid()
+										? 'Сохранить'
+										: 'Минимум 3 символа (без пробелов)'
+								}}"
+								tooltipPosition="right"
+							></p-button>
+							<p-button
+								icon="pi pi-times"
+								[rounded]="true"
+								severity="danger"
+								[text]="true"
+								(onClick)="cancelEditingCompanyName()"
+								[disabled]="isSavingCompanyName()"
+								pTooltip="Отмена"
+								tooltipPosition="right"
+							></p-button>
+						</div>
+					</div>
 					<div class="flex gap-2 items-center">
 						<span *ngIf="company()?.hasAccountEnabledApi">API</span>
 						<span *ngIf="loyaltyScope()" class="text-sm">
@@ -31,33 +87,10 @@
 				</div>
 
 				<ets-tree-company
-					class="h-fill w-full"
+					class="h-fill"
 					[treeData]="treeData()"
-					[showIds]="showIdsInTree()"
 					(nodeClick)="onTreeNodeClick($event)"
-					(menuAction)="onTreeMenuAction($event)"
 				></ets-tree-company>
-
-				<div class="mt-0 flex items-center gap-2 justify-start">
-					<button
-						pButton
-						type="button"
-						label="Копировать ссылку"
-						icon="pi pi-copy"
-						class="p-button-sm"
-						(click)="copyCompanyLink()"
-						[disabled]="!company()?.id"
-					></button>
-
-					<button
-						pButton
-						type="button"
-						label="Показывать ID"
-						class="p-button-sm p-button-outlined"
-						(click)="toggleShowIds()"
-						[severity]="showIdsInTree() ? 'secondary' : 'secondary'"
-					></button>
-				</div>
 			</div>
 		</p-scrollpanel>
 	</ng-template>
@@ -66,13 +99,13 @@
 		<div class="flex h-full w-full">
 			<div class="w-full h-full flex flex-col">
 				<div
-					*ngIf="!layoutState()"
+					*ngIf="!selectedNodeData()"
 					class="flex items-center justify-center h-full text-gray-500"
 				>
 					Выберите узел в дереве
 				</div>
 				<div
-					*ngIf="layoutState() && !activeComponent()"
+					*ngIf="selectedNodeData() && !hasFormType()"
 					class="flex items-center justify-center h-full text-gray-500"
 				>
 					Выберите клиента, аккаунт, контакт, адрес или контрагента
@@ -81,7 +114,7 @@
 				<p-tabs
 					*ngIf="isAccountPanel()"
 					[lazy]="true"
-					[value]="activeComponent() ?? panelNames.TAB_ACCOUNT_INFO"
+					[value]="panelName() ?? panelNames.TAB_ACCOUNT_INFO"
 					(valueChange)="setPanelView($event)"
 					class="h-full"
 					[style.--p-tabs-tab-padding]="'8px 12px'"
@@ -96,7 +129,7 @@
 						style="padding: 0 !important; flex: 1 1 auto; min-height: 0; overflow: hidden"
 					>
 						<p-tabpanel [value]="panelNames.TAB_ACCOUNT_INFO" [lazy]="true">
-							<ng-container *ngIf="activeComponent() === panelNames.TAB_ACCOUNT_INFO">
+							<ng-container *ngIf="panelName() === panelNames.TAB_ACCOUNT_INFO">
 								<p-scrollpanel
 									styleClass="custom-scrollpanel"
 									[style]="{ width: '100%', height: '100%' }"
@@ -105,21 +138,21 @@
 										<ets-account-form
 											class="wh-full"
 											[isEditMode]="false"
-											[componentProps]="componentProps()"
+											[componentProps]="accountFormProps()"
 										></ets-account-form>
 									</div>
 								</p-scrollpanel>
 							</ng-container>
 						</p-tabpanel>
 						<p-tabpanel [value]="panelNames.TAB_ACCOUNT_PRICES" [lazy]="true">
-							<ng-container *ngIf="activeComponent() === panelNames.TAB_ACCOUNT_PRICES">
+							<ng-container *ngIf="panelName() === panelNames.TAB_ACCOUNT_PRICES">
 								<p-scrollpanel
 									styleClass="custom-scrollpanel"
 									[style]="{ width: '100%', height: '100%' }"
 								>
 									<div class="form-container">
 										<ets-level-prices
-											[componentProps]="componentProps()"
+											[componentProps]="accountFormProps()"
 										></ets-level-prices>
 									</div>
 								</p-scrollpanel>
@@ -131,7 +164,7 @@
 				<p-tabs
 					*ngIf="isClientPanel()"
 					[lazy]="true"
-					[value]="activeComponent() ?? panelNames.TAB_CLIENT_INFO"
+					[value]="panelName() ?? panelNames.TAB_CLIENT_INFO"
 					(valueChange)="setPanelView($event)"
 					class="h-full"
 					[style.--p-tabs-tab-padding]="'8px 12px'"
@@ -142,19 +175,18 @@
 						<p-tab [value]="panelNames.TAB_CLIENT_MEETS">Встречи</p-tab>
 						<p-tab [value]="panelNames.TAB_CLIENT_HISTORY">История</p-tab>
 						<p-tab [value]="panelNames.TAB_CLIENT_BONUSES">Бонусы</p-tab>
-						<p-tab [value]="panelNames.TAB_CLIENT_RATING">Оценка</p-tab>
 					</p-tablist>
 					<p-tabpanels
 						class="h-full"
 						style="padding: 0 !important; flex: 1 1 auto; min-height: 0; overflow: hidden"
 					>
 						<p-tabpanel [value]="panelNames.TAB_CLIENT_INFO" [lazy]="true">
-							<ng-container *ngIf="activeComponent() === panelNames.TAB_CLIENT_INFO">
+							<ng-container *ngIf="panelName() === panelNames.TAB_CLIENT_INFO">
 								<p-scrollpanel
 									styleClass="custom-scrollpanel"
 									[style]="{ width: '100%', height: '100%' }"
 								>
-									<div class="flex flex-col gap-3 p-4 max-w-[550px]">
+									<div class="flex flex-col gap-3">
 										<div
 											class="widgets-container flex flex-col gap-3"
 											*ngIf="salesSummaryProps()"
@@ -169,42 +201,42 @@
 										<ets-client-form
 											class="h-full"
 											[isEditMode]="false"
-											[componentProps]="componentProps()"
+											[componentProps]="clientFormProps()"
 										></ets-client-form>
 									</div>
 								</p-scrollpanel>
 							</ng-container>
 						</p-tabpanel>
 						<p-tabpanel [value]="panelNames.TAB_CLIENT_MEETS" [lazy]="true">
-							<ng-container *ngIf="activeComponent() === panelNames.TAB_CLIENT_MEETS">
+							<ng-container *ngIf="panelName() === panelNames.TAB_CLIENT_MEETS">
 								<p-scrollpanel
 									styleClass="custom-scrollpanel"
 									[style]="{ width: '100%', height: '100%' }"
 								>
 									<div class="form-container flex flex-col gap-2">
 										<ets-client-meets
-											[componentProps]="componentProps()"
+											[componentProps]="clientFormProps()"
 										></ets-client-meets>
 									</div>
 								</p-scrollpanel>
 							</ng-container>
 						</p-tabpanel>
 						<p-tabpanel [value]="panelNames.TAB_CLIENT_HISTORY" [lazy]="true">
-							<ng-container *ngIf="activeComponent() === panelNames.TAB_CLIENT_HISTORY">
+							<ng-container *ngIf="panelName() === panelNames.TAB_CLIENT_HISTORY">
 								<p-scrollpanel
 									styleClass="custom-scrollpanel"
 									[style]="{ width: '100%', height: '100%' }"
 								>
 									<div class="form-container flex flex-col gap-2">
 										<ets-client-history
-											[componentProps]="componentProps()"
+											[componentProps]="clientFormProps()"
 										></ets-client-history>
 									</div>
 								</p-scrollpanel>
 							</ng-container>
 						</p-tabpanel>
 						<p-tabpanel [value]="panelNames.TAB_CLIENT_BONUSES" [lazy]="true">
-							<ng-container *ngIf="activeComponent() === panelNames.TAB_CLIENT_BONUSES">
+							<ng-container *ngIf="panelName() === panelNames.TAB_CLIENT_BONUSES">
 								<p-scrollpanel
 									styleClass="custom-scrollpanel"
 									[style]="{ width: '100%', height: '100%' }"
@@ -212,20 +244,8 @@
 									<div class="form-container flex flex-col gap-2">
 										<ets-bonus-program
 											[companyId]="company()?.id ?? null"
-											[clientId]="componentProps()?.id ?? null"
+											[clientId]="selectedNodeData()?.id ?? null"
 										></ets-bonus-program>
-									</div>
-								</p-scrollpanel>
-							</ng-container>
-						</p-tabpanel>
-						<p-tabpanel [value]="panelNames.TAB_CLIENT_RATING" [lazy]="true">
-							<ng-container *ngIf="activeComponent() === panelNames.TAB_CLIENT_RATING">
-								<p-scrollpanel
-									styleClass="custom-scrollpanel"
-									[style]="{ width: '100%', height: '100%' }"
-								>
-									<div class="form-container flex flex-col gap-2">
-										<ets-client-rating></ets-client-rating>
 									</div>
 								</p-scrollpanel>
 							</ng-container>
@@ -233,7 +253,7 @@
 					</p-tabpanels>
 				</p-tabs>
 
-				<div *ngIf="activeComponent() === panelNames.CONTACT_FORM" class="h-full">
+				<div *ngIf="panelName() === panelNames.CONTACT_FORM" class="h-full">
 					<p-scrollpanel
 						styleClass="custom-scrollpanel"
 						[style]="{ width: '100%', height: '100%' }"
@@ -242,13 +262,13 @@
 							<ets-contact-form
 								class="wh-full"
 								[isEditMode]="false"
-								[componentProps]="componentProps()"
+								[componentProps]="contactFormProps()"
 							></ets-contact-form>
 						</div>
 					</p-scrollpanel>
 				</div>
 
-				<div *ngIf="activeComponent() === panelNames.CONTRACTOR_FORM" class="h-full">
+				<div *ngIf="panelName() === panelNames.CONTRACTOR_FORM" class="h-full">
 					<p-scrollpanel
 						styleClass="custom-scrollpanel"
 						[style]="{ width: '100%', height: '100%' }"
@@ -257,13 +277,13 @@
 							<ets-contractor-form
 								class="wh-full"
 								[isEditMode]="false"
-								[componentProps]="componentProps()"
+								[componentProps]="contractorFormProps()"
 							></ets-contractor-form>
 						</div>
 					</p-scrollpanel>
 				</div>
 
-				<div *ngIf="activeComponent() === panelNames.ADDRESS_FORM" class="h-full">
+				<div *ngIf="panelName() === panelNames.ADDRESS_FORM" class="h-full">
 					<p-scrollpanel
 						styleClass="custom-scrollpanel"
 						[style]="{ width: '100%', height: '100%' }"
@@ -272,20 +292,10 @@
 							<ets-address-form
 								class="wh-full"
 								[isEditMode]="false"
-								[componentProps]="componentProps()"
+								[componentProps]="addressFormProps()"
 							></ets-address-form>
 						</div>
 					</p-scrollpanel>
-				</div>
-
-				<div *ngIf="activeComponent() === panelNames.MOVE_CONTRACTOR" class="h-full">
-					<ets-move-contractor-form
-						[contractorId]="componentProps()?.id ?? 0"
-						[contractorLabel]="undefined"
-						[currentCompanyId]="companyIdSignal()"
-						(closed)="onMoveContractorFormClosed()"
-						(saved)="onMoveContractorFormClosed()"
-					></ets-move-contractor-form>
 				</div>
 			</div>
 		</div>

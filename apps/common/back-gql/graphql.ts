@@ -1403,6 +1403,16 @@ export type MeetingUpdateInput = {
   wirksam?: InputMaybe<Scalars['Int']['input']>;
 };
 
+export type MoveContractorToClientOutput = {
+  __typename?: 'MoveContractorToClientOutput';
+  /** ID клиента */
+  clientId: Scalars['Int']['output'];
+  /** ID контрагента */
+  contractorId: Scalars['Int']['output'];
+  /** ID связи контрагента с клиентом */
+  id: Scalars['Int']['output'];
+};
+
 export type MultiplicitySaleTemplateOutput = {
   __typename?: 'MultiplicitySaleTemplateOutput';
   description?: Maybe<Scalars['String']['output']>;
@@ -1445,6 +1455,7 @@ export type Mutation = {
   deleteTask: Scalars['Boolean']['output'];
   deleteUser: Scalars['Boolean']['output'];
   invalidateSessions: Scalars['Boolean']['output'];
+  moveContractorToClient: MoveContractorToClientOutput;
   orderCreate: Order;
   patchAccount: AccountOutput;
   patchClient: ClientOutput;
@@ -1648,6 +1659,12 @@ export type MutationDeleteUserArgs = {
 
 export type MutationInvalidateSessionsArgs = {
   sessionIds: Array<Scalars['Int']['input']>;
+};
+
+
+export type MutationMoveContractorToClientArgs = {
+  clientId: Scalars['Int']['input'];
+  contractorId: Scalars['Int']['input'];
 };
 
 

@@ -25,6 +25,8 @@ import { CompanyEntity } from '../entity/company.entity';
 import { ClientTypeServiceEntity } from './client-type-service.entity';
 import { TypeServiceEntity } from './type-service.entity';
 import { CompanyStatusEntity } from '../company/company-status.entity';
+import { ClientContractorEntity } from '../entity/client-contractor.entity';
+import { ContractorEntity } from '../entity/contractor.entity';
 
 @Injectable()
 export class ClientService {
@@ -456,4 +458,72 @@ export class ClientService {
 	// 	await this.em.removeAndFlush(client);
 	// 	return true;
 	// }
+
+	/**
+	 * Перепривязка контрагента к клиенту
+	 *
+	 * @description Создает или обновляет связь между контрагентом и клиентом.
+	 * Если связь уже существует, обновляет её. Если нет - создает новую.
+	 *
+	 * @param contractorId - ID контрагента
+	 * @param clientId - ID клиента
+	 * @returns Promise<{ id: number; contractorId: number; clientId: number }> - Созданная или обновленная связь
+	 * @throws NotFoundException если контрагент или клиент не найдены
+	 */
+	async moveContractorToClient(
+		contractorId: number,
+		clientId: number,
+	): Promise<{ id: number; contractorId: number; clientId: number }> {
+		// Проверяем существование контрагента
+		const contractor = await this.em.findOne(ContractorEntity, { id: contractorId });
+		if (!contractor) {
+			throw new NotFoundException(`Contractor with ID ${contractorId} not found`);
+		}
+
+		// Проверяем существование клиента
+		const client = await this.findOne(clientId);
+
+		// Ищем существующую связь по контрагенту (может быть только одна связь на контрагента)
+		const existingLink = await this.em.findOne(
+			ClientContractorEntity,
+			{
+				contractor: { id: contractorId },
+			},
+			{
+				populate: ['client', 'contractor'],
+			},
+		);
+
+		if (existingLink) {
+			// Обновляем существующую связь на нового клиента
+			existingLink.client = client;
+			await this.em.persistAndFlush(existingLink);
+
+			// Проверяем, что связь обновилась
+			await this.em.refresh(existingLink);
+
+			return {
+				id: existingLink.id,
+				contractorId: contractorId,
+				clientId: clientId,
+			};
+		} else {
+			// Создаем новую связь
+			const newLink = this.em.create(ClientContractorEntity, {
+				contractor,
+				client,
+			});
+
+			await this.em.persistAndFlush(newLink);
+
+			// Проверяем, что связь создалась
+			await this.em.refresh(newLink, { populate: ['contractor', 'client'] });
+
+			return {
+				id: newLink.id,
+				contractorId: contractorId,
+				clientId: clientId,
+			};
+		}
+	}
 }

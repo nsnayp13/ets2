@@ -13,7 +13,9 @@
 				<div class="h-self">
 					<div class="flex items-center gap-2">
 						<div *ngIf="!isEditingCompanyName()" class="flex items-center gap-2">
-							<div class="text-xl font-bold">{{ company()?.name || '—' }}</div>
+							<div class="text-xl font-bold">
+								{{ company()?.name || '—' }}
+							</div>
 							<p-button
 								icon="pi pi-pencil"
 								[rounded]="true"
@@ -87,17 +89,41 @@
 				</div>
 
 				<ets-tree-company
-					class="h-fill"
+					class="h-fill w-full"
 					[treeData]="treeData()"
+					[showIds]="showIdsInTree()"
 					(nodeClick)="onTreeNodeClick($event)"
+					(menuAction)="onTreeMenuAction($event)"
 				></ets-tree-company>
+
+				<div class="mt-0 flex items-center gap-2 justify-start">
+					<button
+						pButton
+						type="button"
+						label="Копировать ссылку"
+						icon="pi pi-copy"
+						class="p-button-sm"
+						(click)="copyCompanyLink()"
+						[disabled]="!company()?.id"
+					></button>
+
+					<button
+						pButton
+						type="button"
+						label="Показывать ID"
+						class="p-button-sm p-button-outlined"
+						(click)="toggleShowIds()"
+						[severity]="showIdsInTree() ? 'secondary' : 'secondary'"
+					></button>
+				</div>
 			</div>
 		</p-scrollpanel>
 	</ng-template>
 
 	<ng-template #panel>
 		<div class="flex h-full w-full">
-			<div class="w-full h-full">
+			<!-- Когда активен режим переноса контрагента, показываем только форму переноса -->
+			<div class="w-full h-full" *ngIf="!moveContractorContext(); else moveContractorPanel">
 				<p-tabs
 					lazy
 					[value]="selectedTab()"
@@ -229,12 +255,114 @@
 											></ets-bonus-program>
 										</div>
 									</ng-container>
+
+									<!-- Контент для таба "Оценки" (value="4") - только для client -->
+									<ng-container *ngIf="tab.value === '4' && isClientType()">
+										@if (false) {
+											<div class="form-container flex flex-col gap-2">
+												<ets-client-rating></ets-client-rating>
+											</div>
+										}
+									</ng-container>
 								</p-scrollpanel>
 							</p-tabpanel>
 						</ng-container>
 					</p-tabpanels>
 				</p-tabs>
 			</div>
+		</div>
+	</ng-template>
+
+	<!-- Отдельная панель для формы переноса контрагента -->
+	<ng-template #moveContractorPanel>
+		<div class="w-full h-full">
+			<p-scrollpanel
+				styleClass="custom-scrollpanel"
+				[style]="{ width: '100%', height: '100%' }"
+			>
+				<div *ngIf="moveContractorContext() as ctx" class="p-4 flex flex-col gap-4">
+					<div class="flex items-center justify-between gap-2">
+						<div>
+							<div class="text-base font-semibold">
+								Перенос контрагента в другую компанию
+							</div>
+							<div class="text-xs text-gray-500 mt-1" *ngIf="ctx.label">
+								Контрагент: {{ ctx.label }}
+							</div>
+						</div>
+						<button
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="moveContractorContext.set(null); moveContractorLink = ''"
+						></button>
+					</div>
+
+					<p class="text-xs text-gray-600">
+						<span class="font-semibold">Инструкция.</span>
+						Чтобы точно определить компанию в которую вы хотите перенести данные,
+						найдите её, откройте её карточку и скопируйте ссылку (иконка со стрелкой в
+						нижнем левом углу карточки).
+					</p>
+
+					<div class="flex flex-col gap-2">
+						<label class="text-xs font-semibold">Ссылка на карточку клиента</label>
+						<input
+							type="text"
+							class="w-full text-xs p-inputtext"
+							placeholder="https://etsgroup.ru/admin/layout/Client?fullScreen=true&companyId=..."
+							[(ngModel)]="moveContractorLink"
+							(ngModelChange)="onMoveContractorLinkChange()"
+							[disabled]="isLoadingCompany()"
+						/>
+						<small *ngIf="isLoadingCompany()" class="text-xs text-gray-500">
+							Загрузка данных...
+						</small>
+					</div>
+
+					<ng-container *ngIf="selectedTargetCompany()">
+						<div class="flex flex-col gap-2">
+							<label class="text-xs font-semibold">Выбранная компания</label>
+							<input
+								type="text"
+								class="w-full text-xs p-inputtext"
+								[value]="selectedTargetCompany()?.name"
+								readonly
+								disabled
+							/>
+						</div>
+
+						<div class="flex flex-col gap-1">
+							<label class="text-xs font-semibold">Подразделение</label>
+							<p-select
+								[options]="availableDepartments()"
+								optionLabel="title"
+								optionValue="id"
+								placeholder="Выберите подразделение"
+								class="w-full text-xs"
+								[ngModel]="selectedTargetDepartment()"
+								(ngModelChange)="onDepartmentSelect($event)"
+								[disabled]="isSavingMove()"
+							></p-select>
+							<small class="text-xs text-red-500">обязательное поле</small>
+						</div>
+
+						<div class="mt-2">
+							<button
+								pButton
+								type="button"
+								class="p-button-sm"
+								[disabled]="!selectedTargetDepartment() || isSavingMove()"
+								(click)="saveMoveContractor()"
+							>
+								<span *ngIf="isSavingMove()">Сохранение...</span>
+								<span *ngIf="!isSavingMove()">Сохранить</span>
+							</button>
+						</div>
+					</ng-container>
+				</div>
+			</p-scrollpanel>
 		</div>
 	</ng-template>
 </p-splitter>

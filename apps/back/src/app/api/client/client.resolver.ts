@@ -7,6 +7,7 @@ import {
 	CompanyEntity,
 	ClientService,
 	TypeServiceEntity,
+	ClientContractorEntity,
 } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ClientOutput } from './model/client.output';
@@ -72,6 +73,7 @@ import { ClientMonthsWithoutPurchaseDataLoader } from './loaders/client-months-w
 import { ClientSalesDynamicsDataLoader } from './loaders/client-sales-dynamics.loader';
 import { ClientResponsibleAssignedDateDataLoader } from './loaders/client-responsible-assigned-date.loader';
 import { ClientPurchaseFrequencyDataLoader } from './loaders/client-purchase-frequency.loader';
+import { MoveContractorToClientOutput } from './model/move-contractor.output';
 
 /**
  * Client Resolver - Резолвер для работы с клиентами
@@ -1185,5 +1187,60 @@ export class ClientResolver {
 
 		// Возвращаем минимум из вычисленного значения и 12
 		return Math.min(12, totalMonths);
+	}
+
+	/**
+	 * Перепривязка контрагента к клиенту
+	 *
+	 * @description Mutation для переноса контрагента к другому клиенту.
+	 * Если связь уже существует, обновляет её. Если нет - создает новую.
+	 * После успешной мутации очищает кэш DataLoader для обоих клиентов (старого и нового).
+	 *
+	 * @param contractorId - ID контрагента
+	 * @param clientId - ID клиента
+	 * @returns Promise<MoveContractorToClientOutput> - Результат перепривязки
+	 *
+	 * @example
+	 * ```graphql
+	 * mutation {
+	 *   moveContractorToClient(contractorId: 1, clientId: 2) {
+	 *     id
+	 *     contractorId
+	 *     clientId
+	 *   }
+	 * }
+	 * ```
+	 */
+	@Mutation(() => MoveContractorToClientOutput)
+	async moveContractorToClient(
+		@Args('contractorId', { type: () => Int }) contractorId: number,
+		@Args('clientId', { type: () => Int }) clientId: number,
+	): Promise<MoveContractorToClientOutput> {
+		// Получаем старый clientId перед переносом (если связь существует)
+		const existingLink = await this.em.findOne(
+			ClientContractorEntity,
+			{
+				contractor: { id: contractorId },
+			},
+			{
+				populate: ['client'],
+			},
+		);
+		const oldClientId = existingLink?.client?.id;
+
+		const result = await this.clientService.moveContractorToClient(contractorId, clientId);
+
+		// Очищаем кэш DataLoader для обоих клиентов (старого и нового)
+		// Это необходимо, чтобы следующие запросы получили актуальные данные
+		if (oldClientId && oldClientId !== clientId) {
+			this.contractorDataLoader.contractorsByClient().clear(oldClientId);
+		}
+		this.contractorDataLoader.contractorsByClient().clear(clientId);
+
+		return {
+			id: result.id,
+			contractorId: result.contractorId,
+			clientId: result.clientId,
+		};
 	}
 }

@@ -1448,6 +1448,17 @@ input MeetingUpdateInput {
   wirksam: Int
 }
 
+type MoveContractorToClientOutput {
+  """ID клиента"""
+  clientId: Int!
+
+  """ID контрагента"""
+  contractorId: Int!
+
+  """ID связи контрагента с клиентом"""
+  id: Int!
+}
+
 type MultiplicitySaleTemplateOutput {
   description: String
   id: Int!
@@ -1490,6 +1501,7 @@ type Mutation {
   deleteTask(id: String!): Boolean!
   deleteUser(id: Int!): Boolean!
   invalidateSessions(sessionIds: [Int!]!): Boolean!
+  moveContractorToClient(clientId: Int!, contractorId: Int!): MoveContractorToClientOutput!
   orderCreate(basketId: Float!, comment: String): Order!
   patchAccount(input: AccountPatchInput!): AccountOutput!
   patchClient(input: ClientPatchInput!): ClientOutput!

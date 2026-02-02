@@ -3,10 +3,11 @@
 
   .full-layout {
     .p-megamenu-overlay {
-      z-index: 3!important;
+      // Делаем оверлей мегаменю поверх таблиц и диалогов
+      z-index: 1100 !important;
     }
 
-    .p-megamenu  {
+    .p-megamenu {
       background: theme('colors.blue.900') !important;
 
       span {
@@ -23,9 +24,8 @@
       background: theme('colors.blue.700') !important;
     }
 
-    .p-megamenu-item-active > .p-megamenu-item-content
-    {
-      background: theme('colors.blue.400') !important;;
+    .p-megamenu-item-active > .p-megamenu-item-content {
+      background: theme('colors.blue.400') !important;
     }
 
     .p-megamenu-overlay {
@@ -36,9 +36,9 @@
       }
 
       .p-megamenu-item:not(.p-disabled) > .p-megamenu-item-content:hover {
-         background: theme('colors.blue.700') !important;
+        background: theme('colors.blue.700') !important;
 
-         span {
+        span {
           color: theme('colors.white') !important;
         }
       }
@@ -57,7 +57,11 @@
         color: theme('colors.white') !important;
       }
     }
-
   }
+}
 
+/* Дополнительно гарантируем z-index для оверлея мегаменю
+   во всех контекстах, даже вне .full-layout */
+.p-megamenu-overlay {
+  z-index: 1100 !important;
 }

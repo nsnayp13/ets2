@@ -1,0 +1,14 @@
+.rating-card {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
+.rating-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+}
+
+

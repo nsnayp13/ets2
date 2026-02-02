@@ -1,0 +1,108 @@
+<section class="card rating-card">
+	<div class="rating-header">
+		<div class="flex flex-col gap-1">
+			<h3>Оценки клиента</h3>
+		</div>
+		<div class="flex gap-2">
+			<button
+				pButton
+				type="button"
+				label="Добавить оценку"
+				class="p-button-sm"
+				icon="pi pi-plus"
+				(click)="toggleAddHistoryForm()"
+			></button>
+		</div>
+	</div>
+
+	<!-- Форма добавления оценки -->
+	<div class="mt-3" *ngIf="historyFormVisible()">
+		<form [formGroup]="historyForm" class="flex flex-col gap-4">
+			<div class="flex flex-col gap-4">
+				<div *ngFor="let c of criteria" class="flex flex-col gap-1">
+					<label class="text-sm font-semibold">{{ c.label }}</label>
+					<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+						<div class="flex flex-col gap-1">
+							<p-select
+								[formControlName]="c.scoreControl"
+								[options]="scoreOptions"
+								optionLabel="label"
+								optionValue="value"
+								placeholder="Выберите оценку"
+								class="w-full"
+							></p-select>
+							<small class="text-red-500" *ngIf="hasError(c.scoreControl)">
+								обязательное поле
+							</small>
+						</div>
+
+						<div class="flex flex-col gap-1">
+							<textarea
+								rows="3"
+								class="w-full p-inputtext"
+								placeholder="Добавьте комментарий"
+								[formControlName]="c.commentControl"
+							></textarea>
+							<small class="text-red-500" *ngIf="hasError(c.commentControl)">
+								обязательное поле
+							</small>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="flex justify-end gap-2 mt-2">
+				<button
+					pButton
+					type="button"
+					label="Отменить"
+					class="p-button-text"
+					(click)="cancelHistoryForm()"
+				></button>
+				<button
+					pButton
+					type="button"
+					label="Сохранить"
+					class="p-button-primary"
+					[disabled]="historyForm.invalid"
+					(click)="saveHistoryRecord()"
+				></button>
+			</div>
+		</form>
+	</div>
+
+	<!-- Таблица оценок -->
+	<div class="mt-4">
+		<p-table
+			[value]="ratings()"
+			*ngIf="ratings().length > 0; else emptyRatings"
+			[paginator]="true"
+			[rows]="10"
+			[responsiveLayout]="'scroll'"
+		>
+			<ng-template pTemplate="header">
+				<tr>
+					<th>Дата</th>
+					<th>Оценка</th>
+					<th>Автор</th>
+					<th>Ответственный за клиента</th>
+				</tr>
+			</ng-template>
+			<ng-template pTemplate="body" let-row>
+				<tr>
+					<td>{{ row.date | date: 'dd.MM.yyyy, HH:mm' }}</td>
+					<td>{{ row.score }}</td>
+					<td>{{ row.author }}</td>
+					<td>{{ row.responsible }}</td>
+				</tr>
+			</ng-template>
+		</p-table>
+		<ng-template #emptyRatings>
+			<div class="text-sm text-color-secondary">
+				Оценок пока нет. Нажмите «Добавить оценку», чтобы создать первую.
+			</div>
+		</ng-template>
+	</div>
+</section>
+
+

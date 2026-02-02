@@ -15,6 +15,10 @@ import { PrimeTemplate } from 'primeng/api';
 import { TooltipModule } from 'primeng/tooltip';
 import { TreeNodeData, TreeNodeType } from '../client-panel/client-panel.component';
 import { PhoneFormatPipe } from '../../../shared/pipes/phone-format.pipe';
+import {
+	TreeNodeContextMenuComponent,
+	ContextMenuAction,
+} from './tree-node-context-menu/tree-node-context-menu.component';
 
 export interface ClientTreeNode extends TreeNode {
 	data: TreeNodeData;
@@ -37,7 +41,14 @@ export interface TreeNodeClickEvent {
 @Component({
 	selector: 'ets-tree-company',
 	standalone: true,
-	imports: [CommonModule, Tree, PrimeTemplate, TooltipModule, PhoneFormatPipe],
+	imports: [
+		CommonModule,
+		Tree,
+		PrimeTemplate,
+		TooltipModule,
+		PhoneFormatPipe,
+		TreeNodeContextMenuComponent,
+	],
 	templateUrl: './tree-company.component.html',
 	styleUrl: './tree-company.component.css',
 	host: { class: 'text-xs' },
@@ -46,10 +57,16 @@ export interface TreeNodeClickEvent {
 export class TreeAdminComponent {
 	treeData = input<ClientTreeNode[]>([]); // Массив клиентов (первый уровень)
 
+	// Отображать ли ID элементов рядом с их названием
+	showIds = input<boolean>(false);
+
 	@ViewChild(Tree) treeComponent!: Tree;
 
 	selectedNode: TreeNode | null = null;
 	selectedClient: unknown = null;
+
+	// Текущее открытое контекстное меню (по ключу узла)
+	private contextMenuKey: string | null = null;
 
 	// Сохраняем состояние раскрытых узлов по их ключам
 	private expandedKeys: Set<string> = new Set();
@@ -87,6 +104,63 @@ export class TreeAdminComponent {
 	// Инициализируйте onDefaultClick правильно
 	onDefaultClick() {
 		// console.log('Default click:', node.label);
+	}
+
+	/**
+	 * Открывает/закрывает контекстное меню для произвольного узла (кроме level)
+	 */
+	toggleContextMenu(node: TreeNode, event: MouseEvent): void {
+		event.stopPropagation();
+		event.preventDefault();
+
+		const key =
+			node.key ??
+			JSON.stringify({
+				id: (node.data as TreeNodeData | undefined)?.id,
+				type: node.type,
+				label: node.label,
+			});
+
+		this.contextMenuKey = this.contextMenuKey === key ? null : key;
+	}
+
+	/**
+	 * Проверяет, открыто ли контекстное меню для указанного узла
+	 */
+	isContextMenuOpen(node: TreeNode): boolean {
+		const key =
+			node.key ??
+			JSON.stringify({
+				id: (node.data as TreeNodeData | undefined)?.id,
+				type: node.type,
+				label: node.label,
+			});
+		return this.contextMenuKey === key;
+	}
+
+	// Доп. событие для действий контекстного меню (отправляем в client-panel)
+	@Output() menuAction = new EventEmitter<{
+		action: string;
+		nodeData: TreeNodeData;
+	}>();
+
+	/**
+	 * Обработчик пунктов контекстного меню
+	 */
+	onNodeMenuAction(action: string, node: TreeNode, event: MouseEvent): void {
+		event.stopPropagation();
+		event.preventDefault();
+		this.contextMenuKey = null;
+
+		const nodeData = node.data as TreeNodeData | undefined;
+		if (!nodeData) {
+			return;
+		}
+
+		this.menuAction.emit({
+			action,
+			nodeData,
+		});
 	}
 
 	onNodeClick(node: TreeNode, event: MouseEvent) {
@@ -651,5 +725,31 @@ export class TreeAdminComponent {
 		}
 
 		return `${frequency} из ${monthsSinceCreation}`;
+	}
+
+	/**
+	 * Получить действия контекстного меню для узла
+	 */
+	getContextMenuActions(node: TreeNode): ContextMenuAction[] {
+		const nodeType = node.type || (node.data as TreeNodeData)?.levelType;
+
+		switch (nodeType) {
+			case 'client':
+				return [
+					{ label: 'Открыть клиента', action: 'open-client' },
+					{ label: 'Оценка клиента', action: 'rating' },
+					{ label: 'Копировать ссылку', action: 'copy-client-link' },
+				];
+			case 'address':
+				return [{ label: 'Открыть адрес', action: 'open-address' }];
+			case 'contact':
+				return [{ label: 'Открыть контакт', action: 'open-contact' }];
+			case 'account':
+				return [{ label: 'Открыть регистрацию', action: 'open-account' }];
+			case 'contractor':
+				return [{ label: 'Перенести в другую компанию', action: 'move-contractor' }];
+			default:
+				return [];
+		}
 	}
 }

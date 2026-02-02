@@ -9,7 +9,7 @@ import { CommonModule } from '@angular/common';
 	imports: [CommonModule, ClientPanelComponent],
 	template: `
 		<div class="h-screen w-full">
-			<ets-client-panel [componentProps]="{ clientId: clientId }"></ets-client-panel>
+			<ets-client-panel [initProps]="{ clientId: clientId }"></ets-client-panel>
 		</div>
 	`,
 	styles: [

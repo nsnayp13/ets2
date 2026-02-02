@@ -13,7 +13,13 @@ import { Tree } from 'primeng/tree';
 import type { TreeNode } from 'primeng/api';
 import { PrimeTemplate } from 'primeng/api';
 import { TooltipModule } from 'primeng/tooltip';
-import { TreeNodeData, TreeNodeType } from '../client-panel/client-panel.component';
+import {
+	TreeNodeData,
+	TreeNodeType,
+	TreeClickEvent,
+	PANEL_COMPONENT_NAME,
+	TreeNodeContextMenuAction,
+} from '../client-panel/client-panel.types';
 import { PhoneFormatPipe } from '../../../shared/pipes/phone-format.pipe';
 import {
 	TreeNodeContextMenuComponent,
@@ -28,15 +34,30 @@ export interface ClientTreeNode extends TreeNode {
 // Оставляем для обратной совместимости, но теперь это просто алиас
 export type TreeCompanyPanel = ClientTreeNode;
 
-export interface TreeNodeClickEvent {
-	id?: number;
-	levelType: TreeNodeType;
-	isCreate?: boolean; // Флаг для создания новой сущности
-	/**
-	 * ID клиента, к которому относится действие (используется, например, при создании адреса)
-	 */
-	clientId?: number;
-}
+// Локальная конфигурация контекстного меню для каждого типа узла
+type NodeLevelType = 'account' | 'client' | 'contact' | 'contractor' | 'address';
+
+const NODE_TYPE_CONTEXT_MENU_CONFIG: Record<
+	NodeLevelType,
+	TreeNodeContextMenuAction[]
+> = {
+	client: [
+		{ label: 'Открыть клиента', action: PANEL_COMPONENT_NAME.TAB_CLIENT_INFO },
+		{ label: 'Оценка клиента', action: PANEL_COMPONENT_NAME.TAB_CLIENT_RATING },
+		{ label: 'Копировать ссылку', action: PANEL_COMPONENT_NAME.COPY_CLIENT_LINK },
+	],
+	address: [{ label: 'Открыть адрес', action: PANEL_COMPONENT_NAME.ADDRESS_FORM }],
+	contact: [{ label: 'Открыть контакт', action: PANEL_COMPONENT_NAME.CONTACT_FORM }],
+	account: [
+		{ label: 'Открыть регистрацию', action: PANEL_COMPONENT_NAME.TAB_ACCOUNT_INFO },
+	],
+	contractor: [
+		{
+			label: 'Перенести в другую компанию',
+			action: PANEL_COMPONENT_NAME.MOVE_CONTRACTOR,
+		},
+	],
+};
 
 @Component({
 	selector: 'ets-tree-company',
@@ -71,8 +92,8 @@ export class TreeAdminComponent {
 	// Сохраняем состояние раскрытых узлов по их ключам
 	private expandedKeys: Set<string> = new Set();
 
-	// Добавьте EventEmitter если нужно
-	@Output() nodeClick = new EventEmitter<TreeNodeClickEvent>();
+	// Эмитит упрощенное событие клика - ClientPanel формирует из него LayoutState
+	@Output() nodeClick = new EventEmitter<TreeClickEvent>();
 
 	// Флаг для отслеживания первой загрузки
 	private isFirstLoad = true;
@@ -157,6 +178,15 @@ export class TreeAdminComponent {
 			return;
 		}
 
+		// Эмитим упрощенное событие через nodeClick
+		this.nodeClick.emit({
+			nodeId: nodeData.id,
+			levelType: nodeData.levelType,
+			action: 'contextMenu',
+			menuActionName: action as PANEL_COMPONENT_NAME,
+		});
+
+		// Старый формат для обратной совместимости (можно удалить позже)
 		this.menuAction.emit({
 			action,
 			nodeData,
@@ -202,8 +232,9 @@ export class TreeAdminComponent {
 				this._lastEmittedId = nodeData.id;
 				this._lastEmittedLevelType = nodeData.levelType;
 				this.nodeClick.emit({
-					id: nodeData.id,
+					nodeId: nodeData.id,
 					levelType: nodeData.levelType,
+					action: 'click',
 				});
 			}
 		}
@@ -389,8 +420,9 @@ export class TreeAdminComponent {
 				this._lastEmittedId = nodeData.id;
 				this._lastEmittedLevelType = nodeData.levelType;
 				this.nodeClick.emit({
-					id: nodeData.id,
+					nodeId: nodeData.id,
 					levelType: nodeData.levelType,
+					action: 'click',
 				});
 			}
 		}
@@ -437,8 +469,9 @@ export class TreeAdminComponent {
 				this._lastEmittedId = nodeData.id;
 				this._lastEmittedLevelType = nodeData.levelType;
 				this.nodeClick.emit({
-					id: nodeData.id,
+					nodeId: nodeData.id,
 					levelType: nodeData.levelType,
+					action: 'click',
 				});
 			}
 		}
@@ -463,26 +496,28 @@ export class TreeAdminComponent {
 			levelType = 'account';
 		}
 
-		let clientId: number | undefined;
+		const additionalData: Record<string, unknown> = {};
+		
+		// Для создания адреса берем id клиента из родительского узла уровня "Адреса"
+		// Структура: client -> level("Адреса") -> [address...]
 		if (levelType === 'address') {
-			// Для создания адреса берем id клиента из родительского узла уровня "Адреса"
-			// Структура: client -> level("Адреса") -> [address...]
 			const clientNode = node.parent;
 			const clientData = clientNode?.data as TreeNodeData | undefined;
 			if (clientData && typeof clientData.id === 'number') {
-				clientId = clientData.id;
+				additionalData['clientId'] = clientData.id;
 			}
 		}
 
-		// Сбрасываем флаги для событий создания (так как id = 0)
+		// Сбрасываем флаги для событий создания (так как id = undefined)
 		this._lastEmittedId = undefined;
 		this._lastEmittedLevelType = undefined;
 
-		// Эмитим событие создания без id, но с clientId (для адресов)
+		// Эмитим событие создания без nodeId (undefined означает создание)
 		this.nodeClick.emit({
+			nodeId: undefined,
 			levelType,
-			isCreate: true,
-			clientId,
+			action: 'create',
+			additionalData,
 		});
 	}
 
@@ -728,28 +763,16 @@ export class TreeAdminComponent {
 	}
 
 	/**
-	 * Получить действия контекстного меню для узла
+	 * Получить действия контекстного меню для узла (из локальной конфигурации)
 	 */
 	getContextMenuActions(node: TreeNode): ContextMenuAction[] {
-		const nodeType = node.type || (node.data as TreeNodeData)?.levelType;
-
-		switch (nodeType) {
-			case 'client':
-				return [
-					{ label: 'Открыть клиента', action: 'open-client' },
-					{ label: 'Оценка клиента', action: 'rating' },
-					{ label: 'Копировать ссылку', action: 'copy-client-link' },
-				];
-			case 'address':
-				return [{ label: 'Открыть адрес', action: 'open-address' }];
-			case 'contact':
-				return [{ label: 'Открыть контакт', action: 'open-contact' }];
-			case 'account':
-				return [{ label: 'Открыть регистрацию', action: 'open-account' }];
-			case 'contractor':
-				return [{ label: 'Перенести в другую компанию', action: 'move-contractor' }];
-			default:
-				return [];
-		}
+		const nodeData = node.data as TreeNodeData | undefined;
+		if (!nodeData?.levelType) return [];
+		
+		const levelType = nodeData.levelType as NodeLevelType;
+		const actions = NODE_TYPE_CONTEXT_MENU_CONFIG[levelType];
+		if (!actions?.length) return [];
+		
+		return actions.map(a => ({ label: a.label, action: a.action }));
 	}
 }

@@ -10,7 +10,6 @@ import {
 	Signal,
 	signal,
 	SimpleChanges,
-	ViewChild,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -18,11 +17,7 @@ import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { TooltipModule } from 'primeng/tooltip';
 import { ButtonModule } from 'primeng/button';
-import {
-	TreeAdminComponent,
-	TreeNodeClickEvent,
-	ClientTreeNode,
-} from '../tree-company/tree-company.component';
+import { TreeAdminComponent, ClientTreeNode } from '../tree-company/tree-company.component';
 import { CompanyStore } from './services/company.signal-store';
 import { CompanyService } from './services/company.service';
 import {
@@ -33,7 +28,7 @@ import {
 	ContactOutput,
 	ContractorOutput,
 } from '@common/back-gql/graphql';
-import { PrimeTemplate, TreeNode } from 'primeng/api';
+import { TreeNode } from 'primeng/api';
 import { AccountFormComponent } from './account-form/account-form.component';
 import { ClientFormComponent } from './client-form/client-form.component';
 import { ContactFormComponent } from './contact-form/contact-form.component';
@@ -42,78 +37,57 @@ import { AddressFormComponent } from './address-form/address-form.component';
 import { ScrollPanel } from 'primeng/scrollpanel';
 import { SelectModule } from 'primeng/select';
 import { ClientMeetsComponent } from './tabs/meets/client-meets/client-meets.component';
-import { Apollo, gql } from 'apollo-angular';
+import { Apollo } from 'apollo-angular';
 import { GET_CLIENT, GetClientResponse } from './client-form/client-form.graphql';
 import { map } from 'rxjs';
 import { LevelPricesComponent } from './tabs/level_prices/level_prices.component';
 import { LoggerService } from '../../../core/services/logger.service';
 import { SalesSummaryWidgetComponent } from './sales-summary-widget/sales-summary-widget.component';
-import { CallDurationWidgetComponent } from './call-duration-widget/call-duration-widget.component';
-import { CallLastDateWidgetComponent } from './call-last-date-widget/call-last-date-widget.component';
 import { ClientHistoryComponent } from './tabs/client-history/client-history.component';
 import { ClientAnalysWidgetComponent } from './client-analys-widget/client-analys-widget.component';
 import { BonusProgramComponent } from './tabs/bonus-program/bonus-program.component';
 import { ClientRatingComponent } from './tabs/rating/client-rating/client-rating.component';
+import { CompanyNameEditorComponent } from './company-name-editor/company-name-editor.component';
+import { MoveContractorFormComponent } from './move-contractor-form/move-contractor-form.component';
 import {
-	GET_CLIENT_WITH_COMPANY,
-	GET_COMPANY_WITH_DEPARTMENTS,
-	MOVE_CONTRACTOR_TO_CLIENT,
-	GetClientWithCompanyResponse,
-	GetCompanyWithDepartmentsResponse,
-	MoveContractorToClientResponse,
-	MoveContractorToClientVariables,
-} from './graphql/move-contractor.graphql';
-import { GET_COMPANY_BY_ID } from './graphql/company.graphql';
-import { DepartmentOutput } from '@common/back-gql/graphql';
+	TreeNodeType,
+	PANEL_COMPONENT_NAME,
+	TreeNodeData,
+	LayoutState,
+	TreeClickEvent,
+	ComponentProps,
+} from './client-panel.types';
 
-export type TreeNodeType =
-	| 'account'
-	| 'client'
-	| 'address'
-	| 'contact'
-	| 'contractor'
-	| 'company'
-	| 'level';
+type NodeLevelType = 'account' | 'client' | 'contact' | 'contractor' | 'address';
 
-/** Единый тип экрана: панель + таб (один вариант на всё). UPPER_SNAKE_CASE по принятому стилю. */
-export enum PANEL_COMPONENT_NAME {
-	TAB_ACCOUNT_INFO = 'tabAccountInfo',
-	TAB_ACCOUNT_PRICES = 'tabAccountPrices',
-	TAB_CLIENT_INFO = 'tabClientInfo',
-	TAB_CLIENT_MEETS = 'tabClientMeets',
-	TAB_CLIENT_HISTORY = 'tabClientHistory',
-	TAB_CLIENT_BONUSES = 'tabClientBonuses',
-	CONTACT_FORM = 'contactForm',
-	CONTRACTOR_FORM = 'contractorForm',
-	ADDRESS_FORM = 'addressForm',
-}
+/** Конфиг по типу узла: экран по умолчанию при клике */
+const NODE_TYPE_PANEL_CONFIG: Record<NodeLevelType, { defaultClick: PANEL_COMPONENT_NAME }> = {
+	client: {
+		defaultClick: PANEL_COMPONENT_NAME.TAB_CLIENT_INFO,
+	},
+	address: {
+		defaultClick: PANEL_COMPONENT_NAME.ADDRESS_FORM,
+	},
+	contact: {
+		defaultClick: PANEL_COMPONENT_NAME.CONTACT_FORM,
+	},
+	account: {
+		defaultClick: PANEL_COMPONENT_NAME.TAB_ACCOUNT_INFO,
+	},
+	contractor: {
+		defaultClick: PANEL_COMPONENT_NAME.CONTRACTOR_FORM,
+	},
+};
 
-/** Параметры открытого компонента: какой экран показать */
-export interface ComponentParams {
-	name: PANEL_COMPONENT_NAME;
-	/** Опционально: данные сущности из дерева (client, account и т.д.) */
-	data?: Record<string, unknown>;
-}
-
-export interface TreeNodeData {
-	id: number;
-	levelType: TreeNodeType;
-	/** Задаётся при клике: какой компонент открыть и активный таб */
-	componentParams?: ComponentParams;
-	clientId?: number;
-	[key: string]: unknown;
-}
-
-/** Стандартный экран для каждого типа узла (при клике подставляется в selectedNodeData) */
-const DEFAULT_COMPONENT_PARAMS: Record<
-	'account' | 'client' | 'contact' | 'contractor' | 'address',
-	ComponentParams
-> = {
-	account: { name: PANEL_COMPONENT_NAME.TAB_ACCOUNT_INFO },
-	client: { name: PANEL_COMPONENT_NAME.TAB_CLIENT_INFO },
-	contact: { name: PANEL_COMPONENT_NAME.CONTACT_FORM },
-	contractor: { name: PANEL_COMPONENT_NAME.CONTRACTOR_FORM },
-	address: { name: PANEL_COMPONENT_NAME.ADDRESS_FORM },
+/** Группа экрана: для отображения блока табов аккаунта или клиента */
+const PANEL_GROUP: Partial<Record<PANEL_COMPONENT_NAME, 'account' | 'client'>> = {
+	[PANEL_COMPONENT_NAME.TAB_ACCOUNT_INFO]: 'account',
+	[PANEL_COMPONENT_NAME.TAB_ACCOUNT_PRICES]: 'account',
+	[PANEL_COMPONENT_NAME.TAB_CLIENT_INFO]: 'client',
+	[PANEL_COMPONENT_NAME.TAB_CLIENT_MEETS]: 'client',
+	[PANEL_COMPONENT_NAME.TAB_CLIENT_HISTORY]: 'client',
+	[PANEL_COMPONENT_NAME.TAB_CLIENT_BONUSES]: 'client',
+	[PANEL_COMPONENT_NAME.TAB_CLIENT_RATING]: 'client',
 };
 
 // ClientTreeNode импортируется из tree-company.component.ts
@@ -129,7 +103,6 @@ const DEFAULT_COMPONENT_PARAMS: Record<
 		Tab,
 		TabPanels,
 		TabPanel,
-		PrimeTemplate,
 		TreeAdminComponent,
 		AccountFormComponent,
 		ClientFormComponent,
@@ -141,14 +114,14 @@ const DEFAULT_COMPONENT_PARAMS: Record<
 		LevelPricesComponent,
 		ClientMeetsComponent,
 		SalesSummaryWidgetComponent,
-		CallDurationWidgetComponent,
-		CallLastDateWidgetComponent,
 		ClientHistoryComponent,
 		ClientAnalysWidgetComponent,
 		TooltipModule,
 		ButtonModule,
 		BonusProgramComponent,
 		ClientRatingComponent,
+		CompanyNameEditorComponent,
+		MoveContractorFormComponent,
 	],
 	templateUrl: './client-panel.component.html',
 	styleUrl: './client-panel.component.css',
@@ -160,133 +133,88 @@ const DEFAULT_COMPONENT_PARAMS: Record<
 export class ClientPanelComponent implements OnInit, OnChanges {
 	private logger = inject(LoggerService);
 
-	selectedNodeData = signal<TreeNodeData | null>(null);
+	/**
+	 * АРХИТЕКТУРА LAYOUTSTATE:
+	 * 
+	 * LayoutState - это единый источник правды для состояния UI панели клиента.
+	 * Он контролирует ДВА аспекта одновременно:
+	 * 
+	 * 1. component: Что показать СПРАВА (какую форму/таб + данные для неё)
+	 *    - name: имя компонента (например, TAB_CLIENT_INFO, CONTACT_FORM)
+	 *    - props: данные для компонента (id, clientId, companyId, etc.)
+	 * 
+	 * 2. highlightedNode?: Что подсветить СЛЕВА в дереве (опционально)
+	 *    - id: идентификатор узла дерева
+	 *    - levelType: тип узла (client, contact, address, etc.)
+	 * 
+	 * ПОТОК ДАННЫХ:
+	 * TreeComponent эмитит TreeClickEvent
+	 *   → ClientPanel.buildLayoutState() формирует LayoutState из события
+	 *   → layoutState.set() обновляет состояние
+	 *   → computed свойства автоматически реагируют
+	 *   → компоненты получают данные через componentProps()
+	 * 
+	 * ПРЕИМУЩЕСТВА:
+	 * - Нет дублирования данных (было: selectedNodeData + componentParams + formProps)
+	 * - Легко открыть форму независимо от дерева (highlightedNode опциональный)
+	 * - Все computed свойства пересчитываются автоматически при изменении
+	 */
+	layoutState = signal<LayoutState | null>(null);
 
 	/** Для шаблона: сравнение по экрану без опечаток */
 	readonly panelNames = PANEL_COMPONENT_NAME;
 
-	/** Текущий экран (панель + таб), задаётся при клике по узлу и при смене таба */
-	panelName = computed<PANEL_COMPONENT_NAME | null>(
-		() => this.selectedNodeData()?.componentParams?.name ?? null,
+	/**
+	 * Имя текущего активного компонента справа
+	 * Computed от layoutState.component.name
+	 */
+	activeComponent = computed<PANEL_COMPONENT_NAME | null>(
+		() => this.layoutState()?.component.name ?? null,
 	);
+
+	/**
+	 * Пропсы для текущего компонента (id, clientId, companyId)
+	 * Передаются напрямую в формы через [componentProps]="componentProps()"
+	 */
+	componentProps = computed<ComponentProps | undefined>(
+		() => this.layoutState()?.component.props,
+	);
+
+	/**
+	 * Группа панели (account/client) для определения какой блок табов показать
+	 */
+	panelGroup = computed<'account' | 'client' | null>(() => {
+		const name = this.activeComponent();
+		if (!name) return null;
+		return PANEL_GROUP[name] ?? null;
+	});
 
 	/** Показывать блок табов аккаунта (Информация / Уровень цен) */
-	isAccountPanel = computed(
-		() =>
-			this.panelName() === PANEL_COMPONENT_NAME.TAB_ACCOUNT_INFO ||
-			this.panelName() === PANEL_COMPONENT_NAME.TAB_ACCOUNT_PRICES,
-	);
+	isAccountPanel = computed(() => this.panelGroup() === 'account');
 
-	/** Показывать блок табов клиента (Информация / Встречи / История / Бонусы) */
-	isClientPanel = computed(
-		() =>
-			this.panelName() === PANEL_COMPONENT_NAME.TAB_CLIENT_INFO ||
-			this.panelName() === PANEL_COMPONENT_NAME.TAB_CLIENT_MEETS ||
-			this.panelName() === PANEL_COMPONENT_NAME.TAB_CLIENT_HISTORY ||
-			this.panelName() === PANEL_COMPONENT_NAME.TAB_CLIENT_BONUSES,
-	);
+	/** Показывать блок табов клиента (Информация / Встречи / История / Бонусы / Оценка) */
+	isClientPanel = computed(() => this.panelGroup() === 'client');
 
-	/** Есть ли у выбранного узла форма (есть componentParams.name) */
-	hasFormType = computed(() => !!this.panelName());
+	/** Есть ли активный компонент */
+	hasFormType = computed(() => !!this.activeComponent());
 
-	// Кэш для formProps, чтобы избежать создания нового объекта при каждом вызове
-	private _cachedFormProps: { id?: number; clientId?: number } | undefined = undefined;
-	private _cachedFormPropsId: number | undefined = undefined;
-	private _cachedFormPropsClientId: number | undefined = undefined;
-	private _cachedFormPropsKey = '';
-
-	// Вспомогательная функция для создания formProps
-	private createFormProps(
-		nodeData: TreeNodeData | null,
-	): { id?: number; clientId?: number } | undefined {
-		if (!nodeData) {
-			return undefined;
-		}
-
-		// Если id === 0, это режим создания - не передаем id в форму
-		const id = nodeData.id === 0 ? undefined : nodeData.id;
-
-		// clientId может приехать, например, при создании адреса
-		const clientId = (nodeData as TreeNodeData & { clientId?: number }).clientId;
-
-		// Создаем уникальный ключ для сравнения
-		const currentKey = `${id ?? 'undefined'}_${clientId ?? 'undefined'}`;
-
-		// Если ключ не изменился, возвращаем кэшированный объект
-		if (currentKey === this._cachedFormPropsKey && this._cachedFormProps !== undefined) {
-			return this._cachedFormProps;
-		}
-
-		// Создаем новый объект только если значения изменились
-		const result: { id?: number; clientId?: number } = {};
-		if (id !== undefined) {
-			result.id = id;
-		}
-		if (typeof clientId === 'number') {
-			result.clientId = clientId;
-		}
-
-		// Обновляем кэш
-		const finalResult = Object.keys(result).length > 0 ? result : undefined;
-		this._cachedFormProps = finalResult;
-		this._cachedFormPropsId = id;
-		this._cachedFormPropsClientId = clientId;
-		this._cachedFormPropsKey = currentKey;
-
-		return finalResult;
-	}
-
-	// Вычисляемые пропсы для форм (по текущему экрану)
-	accountFormProps = computed<{ id?: number; clientId?: number } | undefined>(() => {
-		if (!this.isAccountPanel()) return undefined;
-		return this.createFormProps(this.selectedNodeData());
-	});
-
-	clientFormProps = computed<{ id?: number; clientId?: number } | undefined>(() => {
-		if (!this.isClientPanel()) return undefined;
-		return this.createFormProps(this.selectedNodeData());
-	});
-
-	contactFormProps = computed<{ id?: number; clientId?: number } | undefined>(() => {
-		if (this.panelName() !== PANEL_COMPONENT_NAME.CONTACT_FORM) return undefined;
-		return this.createFormProps(this.selectedNodeData());
-	});
-
-	contractorFormProps = computed<{ id?: number; clientId?: number } | undefined>(() => {
-		if (this.panelName() !== PANEL_COMPONENT_NAME.CONTRACTOR_FORM) return undefined;
-		return this.createFormProps(this.selectedNodeData());
-	});
-
-	addressFormProps = computed<{ id?: number; clientId?: number } | undefined>(() => {
-		if (this.panelName() !== PANEL_COMPONENT_NAME.ADDRESS_FORM) return undefined;
-		return this.createFormProps(this.selectedNodeData());
-	});
-
-	// Обратная совместимость (для других мест, где используется formProps)
-	formProps = computed<{ id?: number; clientId?: number } | undefined>(() => {
-		return this.createFormProps(this.selectedNodeData());
-	});
-
-	// Геттер для безопасного доступа к componentProps для sales-summary-widget
+	/**
+	 * Специальные пропсы для виджетов суммаризации продаж
+	 * Преобразует id → { id, clientId } для обратной совместимости
+	 */
 	salesSummaryProps = computed<{ id: number; clientId: number } | null>(() => {
-		const props = this.clientFormProps();
-		if (!props?.id) {
+		const props = this.componentProps();
+		const id = props?.id;
+		if (!id) {
 			return null;
 		}
 		return {
-			id: props.id,
-			clientId: props.id,
+			id: id,
+			clientId: id,
 		};
 	});
 
-	// Проверки по экрану (для шаблона и виджетов)
-	isAccountType = computed(() => this.isAccountPanel());
-	isClientType = computed(() => this.isClientPanel());
-	isContactType = computed(() => this.panelName() === PANEL_COMPONENT_NAME.CONTACT_FORM);
-	isContractorType = computed(() => this.panelName() === PANEL_COMPONENT_NAME.CONTRACTOR_FORM);
-	isAddressType = computed(() => this.panelName() === PANEL_COMPONENT_NAME.ADDRESS_FORM);
-
-	@Input() componentProps!: { companyId?: number; clientId?: number };
+	@Input() initProps!: { companyId?: number; clientId?: number };
 	companyIdSignal = signal<number | null>(null);
 	clientIdSignal = signal<number | null>(null);
 
@@ -300,19 +228,8 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	private readonly service = inject(CompanyService);
 	private readonly apollo = inject(Apollo);
 
-	// Редактирование названия компании
+	// Редактирование названия компании (состояние для CompanyNameEditorComponent)
 	isEditingCompanyName = signal<boolean>(false);
-	editingCompanyNameValue = '';
-	isSavingCompanyName = signal<boolean>(false);
-
-	/**
-	 * Проверяет валидность названия компании
-	 * Минимум 3 символа без учета пробелов
-	 */
-	isCompanyNameValid = computed(() => {
-		const trimmed = this.editingCompanyNameValue.trim();
-		return trimmed.length >= 3;
-	});
 
 	readonly companies = this.store.items(); // Signal<CompanyOutput[]>
 	readonly dataCompany = this.store;
@@ -439,512 +356,55 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		});
 	}
 
-	// ====== Перенос контрагента в другую компанию ======
-	moveContractorContext = signal<{ contractorId: number; label?: string } | null>(null);
-	moveContractorLink = '';
-	selectedTargetCompany = signal<{ id: number; name: string } | null>(null);
-	selectedTargetDepartment = signal<number | null>(null);
-	availableDepartments = signal<DepartmentOutput[]>([]);
-	isLoadingCompany = signal<boolean>(false);
-	isSavingMove = signal<boolean>(false);
-	selectedTargetClientId = signal<number | null>(null);
-
 	/**
-	 * Парсит ссылку и извлекает clientId или companyId
+	 * Формирует LayoutState из события клика по дереву
+	 * 
+	 * Это ключевой метод архитектуры: он преобразует простое событие от дерева
+	 * в полноценное состояние UI, определяя:
+	 * - Какой компонент открыть (на основе конфигурации NODE_TYPE_PANEL_CONFIG)
+	 * - Какие данные передать компоненту (id, clientId, и т.д.)
+	 * - Какой узел подсветить в дереве
+	 * 
+	 * @param event - Событие клика от TreeComponent
+	 * @returns Полноценный LayoutState для обновления UI
 	 */
-	parseLinkInfo(link: string): { clientId: number | null; companyId: number | null } {
-		if (!link || !link.trim()) {
-			return { clientId: null, companyId: null };
+	private buildLayoutState(event: TreeClickEvent): LayoutState {
+		const config = NODE_TYPE_PANEL_CONFIG[event.levelType as NodeLevelType];
+		const componentName = event.menuActionName ?? config?.defaultClick;
+
+		if (!componentName) {
+			throw new Error(`No component configured for levelType: ${event.levelType}`);
 		}
 
-		let clientId: number | null = null;
-		let companyId: number | null = null;
+		const props: ComponentProps = {};
 
-		try {
-			const url = new URL(link);
-
-			// Парсим clientId из пути /admin/client/{id}
-			const pathMatch = url.pathname.match(/\/admin\/client\/(\d+)/i);
-			if (pathMatch && pathMatch[1]) {
-				const id = parseInt(pathMatch[1], 10);
-				if (!isNaN(id)) {
-					clientId = id;
-				}
-			}
-
-			// Парсим companyId из query параметров
-			const companyIdParam = url.searchParams.get('companyId');
-			if (companyIdParam) {
-				const id = parseInt(companyIdParam, 10);
-				if (!isNaN(id)) {
-					companyId = id;
-				}
-			}
-		} catch {
-			// Если не удалось распарсить как URL, пробуем найти в строке
-			// Ищем clientId в пути
-			const clientMatch = link.match(/\/admin\/client\/(\d+)/i);
-			if (clientMatch && clientMatch[1]) {
-				const id = parseInt(clientMatch[1], 10);
-				if (!isNaN(id)) {
-					clientId = id;
-				}
-			}
-
-			// Ищем companyId в query или в строке
-			const companyMatch = link.match(/companyId[=:](\d+)/i);
-			if (companyMatch && companyMatch[1]) {
-				const id = parseInt(companyMatch[1], 10);
-				if (!isNaN(id)) {
-					companyId = id;
-				}
-			}
+		// id = undefined для создания новой сущности
+		if (event.action !== 'create' && event.nodeId !== undefined) {
+			props.id = event.nodeId;
 		}
 
-		return { clientId, companyId };
-	}
-
-	/**
-	 * Загружает компанию и подразделения по ссылке
-	 */
-	async loadCompanyFromLink(): Promise<void> {
-		const link = this.moveContractorLink?.trim();
-		if (!link) {
-			this.selectedTargetCompany.set(null);
-			this.availableDepartments.set([]);
-			this.selectedTargetDepartment.set(null);
-			this.selectedTargetClientId.set(null);
-			return;
+		// Дополнительные данные (например, clientId при создании адреса)
+		if (event.additionalData) {
+			Object.assign(props, event.additionalData);
 		}
 
-		const { clientId, companyId } = this.parseLinkInfo(link);
-
-		// Если есть clientId, загружаем клиента и получаем companyId и departmentId
-		if (clientId) {
-			this.isLoadingCompany.set(true);
-
-			try {
-				const clientResult = await this.apollo
-					.query<GetClientWithCompanyResponse>({
-						query: GET_CLIENT_WITH_COMPANY,
-						variables: { id: clientId },
-						fetchPolicy: 'network-only',
-					})
-					.toPromise();
-
-				if (clientResult?.data?.client) {
-					const client = clientResult.data.client;
-					const clientCompanyId = client.companyId;
-					const clientDepartmentId = client.departmentId;
-
-					// Сохраняем clientId
-					this.selectedTargetClientId.set(client.id);
-
-					// Загружаем компанию с подразделениями
-					if (clientCompanyId) {
-						const companyResult = await this.apollo
-							.query<GetCompanyWithDepartmentsResponse>({
-								query: GET_COMPANY_WITH_DEPARTMENTS,
-								variables: { id: clientCompanyId },
-								fetchPolicy: 'network-only',
-							})
-							.toPromise();
-
-						if (companyResult?.data?.company) {
-							const company = companyResult.data.company;
-							this.selectedTargetCompany.set({
-								id: company.id,
-								name: company.name ?? '',
-							});
-
-							// Извлекаем уникальные подразделения из клиентов
-							const departmentsMap = new Map<number, DepartmentOutput>();
-							if (company.clients) {
-								for (const c of company.clients) {
-									if (c.department && c.department.id) {
-										departmentsMap.set(c.department.id, {
-											id: c.department.id,
-											title: c.department.title ?? '',
-										});
-									}
-								}
-							}
-
-							this.availableDepartments.set(Array.from(departmentsMap.values()));
-
-							// Автоматически выбираем подразделение из клиента
-							if (clientDepartmentId) {
-								this.selectedTargetDepartment.set(clientDepartmentId);
-							}
-						}
-					}
-				} else {
-					this.logger.warn('[ClientPanel] Client not found:', clientId);
-					this.selectedTargetCompany.set(null);
-					this.availableDepartments.set([]);
-					this.selectedTargetDepartment.set(null);
-					this.selectedTargetClientId.set(null);
-				}
-			} catch (error) {
-				this.logger.error('[ClientPanel] Error loading client:', error);
-				this.selectedTargetCompany.set(null);
-				this.availableDepartments.set([]);
-				this.selectedTargetDepartment.set(null);
-				this.selectedTargetClientId.set(null);
-			} finally {
-				this.isLoadingCompany.set(false);
-			}
-			return;
-		}
-
-		// Если есть только companyId, загружаем компанию
-		if (companyId) {
-			this.isLoadingCompany.set(true);
-
-			try {
-				const result = await this.apollo
-					.query<GetCompanyWithDepartmentsResponse>({
-						query: GET_COMPANY_WITH_DEPARTMENTS,
-						variables: { id: companyId },
-						fetchPolicy: 'network-only',
-					})
-					.toPromise();
-
-				if (result?.data?.company) {
-					const company = result.data.company;
-					this.selectedTargetCompany.set({
-						id: company.id,
-						name: company.name ?? '',
-					});
-
-					// Извлекаем уникальные подразделения из клиентов
-					const departmentsMap = new Map<number, DepartmentOutput>();
-					if (company.clients) {
-						for (const client of company.clients) {
-							if (client.department && client.department.id) {
-								departmentsMap.set(client.department.id, {
-									id: client.department.id,
-									title: client.department.title ?? '',
-								});
-							}
-						}
-					}
-
-					this.availableDepartments.set(Array.from(departmentsMap.values()));
-				} else {
-					this.selectedTargetCompany.set(null);
-					this.availableDepartments.set([]);
-				}
-			} catch (error) {
-				this.logger.error('[ClientPanel] Error loading company:', error);
-				this.selectedTargetCompany.set(null);
-				this.availableDepartments.set([]);
-			} finally {
-				this.isLoadingCompany.set(false);
-			}
-			return;
-		}
-
-		// Если ничего не найдено
-		this.logger.warn('[ClientPanel] Could not parse clientId or companyId from link:', link);
-		this.selectedTargetCompany.set(null);
-		this.availableDepartments.set([]);
-		this.selectedTargetDepartment.set(null);
-		this.selectedTargetClientId.set(null);
-	}
-
-	/**
-	 * Сохраняет перенос контрагента к клиенту
-	 */
-	async saveMoveContractor(): Promise<void> {
-		const ctx = this.moveContractorContext();
-		if (!ctx) {
-			this.logger.warn('[ClientPanel] No move contractor context');
-			return;
-		}
-
-		const clientId = this.selectedTargetClientId();
-		if (!clientId) {
-			this.logger.warn('[ClientPanel] Client ID is required for moving contractor');
-			return;
-		}
-
-		const targetCompanyId = this.selectedTargetCompany()?.id;
-		const currentCompanyId = this.companyIdSignal();
-
-		this.logger.info('[ClientPanel] Starting contractor move:', {
-			contractorId: ctx.contractorId,
-			contractorLabel: ctx.label,
-			fromCompanyId: currentCompanyId,
-			toCompanyId: targetCompanyId,
-			toClientId: clientId,
-		});
-
-		// Проверяем состояние стора ДО переноса
-		const storeBefore = this.store.items();
-		const contractorBefore = this.findContractorInStore(ctx.contractorId);
-		this.logger.info('[ClientPanel] Store state BEFORE move:', {
-			companiesCount: storeBefore.length,
-			contractorLocation: contractorBefore,
-		});
-
-		this.isSavingMove.set(true);
-
-		try {
-			this.logger.info('[ClientPanel] Sending mutation:', {
-				contractorId: ctx.contractorId,
-				clientId,
-			});
-
-			const result = await this.apollo
-				.mutate<MoveContractorToClientResponse, MoveContractorToClientVariables>({
-					mutation: MOVE_CONTRACTOR_TO_CLIENT,
-					variables: {
-						contractorId: ctx.contractorId,
-						clientId,
-					},
-					fetchPolicy: 'network-only',
-					// Перезапрашиваем данные для обеих компаний после мутации
-					refetchQueries: [
-						// Запрос для целевой компании (куда перенесли)
-						...(targetCompanyId
-							? [
-									{
-										query: GET_COMPANY_BY_ID,
-										variables: { id: targetCompanyId },
-										fetchPolicy: 'network-only' as const,
-									},
-								]
-							: []),
-						// Запрос для текущей компании (откуда перенесли)
-						...(currentCompanyId
-							? [
-									{
-										query: GET_COMPANY_BY_ID,
-										variables: { id: currentCompanyId },
-										fetchPolicy: 'network-only' as const,
-									},
-								]
-							: []),
-					],
-					// Ждем завершения перезапроса перед возвратом результата
-					awaitRefetchQueries: true,
-				})
-				.toPromise();
-
-			this.logger.info('[ClientPanel] Mutation response:', result?.data);
-
-			if (result?.data?.moveContractorToClient) {
-				// Успешно перенесено
-				const moveResult = result.data.moveContractorToClient;
-				this.logger.info(
-					'[ClientPanel] Contractor moved successfully on backend:',
-					moveResult,
-				);
-
-				// Закрываем форму
-				this.moveContractorContext.set(null);
-				this.moveContractorLink = '';
-				this.selectedTargetCompany.set(null);
-				this.selectedTargetDepartment.set(null);
-				this.availableDepartments.set([]);
-				this.selectedTargetClientId.set(null);
-
-				// Данные уже обновлены через refetchQueries в мутации
-				// Обновляем стор для текущей компании, если она открыта
-				if (currentCompanyId) {
-					this.logger.info('[ClientPanel] Refetching current company for store update:', {
-						companyId: currentCompanyId,
-					});
-					await this.service.refetch();
-					this.logger.info('[ClientPanel] Current company refetched and store updated');
-				}
-
-				// Проверяем состояние стора ПОСЛЕ обновления
-				const storeAfter = this.store.items();
-				const contractorAfter = this.findContractorInStore(ctx.contractorId);
-				this.logger.info('[ClientPanel] Store state AFTER move:', {
-					companiesCount: storeAfter.length,
-					contractorLocation: contractorAfter,
-				});
-
-				// Если целевая компания открыта, переключаемся на неё
-				if (targetCompanyId && this.componentProps?.companyId !== targetCompanyId) {
-					this.logger.info(
-						`[ClientPanel] Contractor moved to company ${targetCompanyId}. Consider switching to that company to see the result.`,
-					);
-				}
-			} else {
-				this.logger.warn('[ClientPanel] Mutation succeeded but no data returned');
-			}
-		} catch (error) {
-			this.logger.error('[ClientPanel] Error moving contractor:', error);
-		} finally {
-			this.isSavingMove.set(false);
-		}
-	}
-
-	/**
-	 * Находит контрагента в сторе и возвращает информацию о его местоположении
-	 */
-	private findContractorInStore(contractorId: number): {
-		companyId: number | null;
-		clientId: number | null;
-		found: boolean;
-	} {
-		const companies = this.store.items();
-		for (const company of companies) {
-			if (!company.clients) {
-				continue;
-			}
-			for (const client of company.clients) {
-				const contractors = client.contractors ?? [];
-				const found = contractors.some(c => {
-					const cId = typeof c.id === 'string' ? parseInt(c.id, 10) : c.id;
-					return cId === contractorId;
-				});
-				if (found) {
-					const companyId =
-						typeof company.id === 'string' ? parseInt(company.id, 10) : company.id;
-					const clientId =
-						typeof client.id === 'string' ? parseInt(client.id, 10) : client.id;
-					return {
-						companyId,
-						clientId,
-						found: true,
-					};
-				}
-			}
-		}
 		return {
-			companyId: null,
-			clientId: null,
-			found: false,
+			component: {
+				name: componentName,
+				props,
+			},
+			highlightedNode: {
+				id: event.nodeId,
+				levelType: event.levelType,
+			},
 		};
 	}
 
-	/**
-	 * Обработчик изменения ссылки
-	 */
-	onMoveContractorLinkChange(): void {
-		this.loadCompanyFromLink();
-	}
-
-	/**
-	 * Обработчик выбора подразделения
-	 */
-	onDepartmentSelect(departmentId: number | null): void {
-		this.selectedTargetDepartment.set(departmentId);
-
-		// Если clientId уже установлен (из ссылки), не меняем его
-		if (this.selectedTargetClientId() && departmentId) {
-			// Проверяем, что выбранное подразделение соответствует текущему клиенту
-			// Если нет, ищем другого клиента
-			const company = this.selectedTargetCompany();
-			if (!company) {
-				this.selectedTargetClientId.set(null);
-				return;
-			}
-
-			// Загружаем клиента с этим подразделением
-			this.apollo
-				.query<GetCompanyWithDepartmentsResponse>({
-					query: GET_COMPANY_WITH_DEPARTMENTS,
-					variables: { id: company.id },
-					fetchPolicy: 'cache-first',
-				})
-				.subscribe({
-					next: result => {
-						if (result?.data?.company?.clients) {
-							const client = result.data.company.clients.find(
-								c => c.departmentId === departmentId,
-							);
-							if (client) {
-								this.selectedTargetClientId.set(client.id);
-							} else {
-								// Если клиента с таким подразделением нет, сбрасываем clientId
-								this.selectedTargetClientId.set(null);
-							}
-						}
-					},
-					error: error => {
-						this.logger.error(
-							'[ClientPanel] Error loading client for department:',
-							error,
-						);
-						this.selectedTargetClientId.set(null);
-					},
-				});
-		} else if (!departmentId) {
-			this.selectedTargetClientId.set(null);
-		} else {
-			// Если clientId не установлен, ищем клиента с выбранным подразделением
-			const company = this.selectedTargetCompany();
-			if (!company) {
-				this.selectedTargetClientId.set(null);
-				return;
-			}
-
-			// Загружаем клиента с этим подразделением
-			this.apollo
-				.query<GetCompanyWithDepartmentsResponse>({
-					query: GET_COMPANY_WITH_DEPARTMENTS,
-					variables: { id: company.id },
-					fetchPolicy: 'cache-first',
-				})
-				.subscribe({
-					next: result => {
-						if (result?.data?.company?.clients) {
-							const client = result.data.company.clients.find(
-								c => c.departmentId === departmentId,
-							);
-							if (client) {
-								this.selectedTargetClientId.set(client.id);
-							} else {
-								this.selectedTargetClientId.set(null);
-							}
-						}
-					},
-					error: error => {
-						this.logger.error(
-							'[ClientPanel] Error loading client for department:',
-							error,
-						);
-						this.selectedTargetClientId.set(null);
-					},
-				});
-		}
-	}
-
 	onTreeMenuAction(event: { action: string; nodeData: TreeNodeData }): void {
-		if (event.action === 'move-contractor') {
-			const contractorId = event.nodeData.id;
-			const contractorLabel =
-				'title' in event.nodeData
-					? (event.nodeData['title'] as string | undefined)
-					: undefined;
+		const action = event.action as PANEL_COMPONENT_NAME;
 
-			this.logger.info('[ClientPanel] Opening move contractor form:', {
-				contractorId,
-				contractorLabel,
-				currentCompanyId: this.companyIdSignal(),
-			});
-
-			this.moveContractorContext.set({
-				contractorId,
-				label: contractorLabel,
-			});
-			// Сбрасываем состояние формы
-			this.moveContractorLink = '';
-			this.selectedTargetCompany.set(null);
-			this.selectedTargetDepartment.set(null);
-			this.availableDepartments.set([]);
-			// Переключаемся на вкладку "Информация", чтобы форма была видна справа
-			this.selectedTab.set('0');
-			return;
-		}
-
-		if (event.action === 'copy-client-link') {
+		// Специальные действия, не открывающие панель
+		if (action === PANEL_COMPONENT_NAME.COPY_CLIENT_LINK) {
 			const clientId = event.nodeData.id;
 			if (!clientId || !this.isBrowser) {
 				return;
@@ -962,10 +422,19 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 			}
 			return;
 		}
+
+		// Для остальных действий формируем TreeClickEvent и обрабатываем через onTreeNodeClick
+		const clickEvent: TreeClickEvent = {
+			nodeId: event.nodeData.id,
+			levelType: event.nodeData.levelType,
+			action: 'contextMenu',
+			menuActionName: action,
+		};
+
+		this.onTreeNodeClick(clickEvent);
 	}
 
 	private buildAccountNodes(accounts: AccountOutput[]): TreeNode<TreeNodeData>[] {
-		// Создаем копию массива и сортируем по email (без мутации исходного массива)
 		const sortedAccounts = [...accounts].sort((a, b) => {
 			const emailA = a.email?.toLowerCase() ?? '';
 			const emailB = b.email?.toLowerCase() ?? '';
@@ -1166,13 +635,13 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 
 	private initCompany(): void {
 		// Если передан clientId, сначала загружаем данные клиента
-		if (this.componentProps?.clientId) {
-			this.clientIdSignal.set(this.componentProps.clientId);
-			this.loadClientAndInitCompany(this.componentProps.clientId);
-		} else if (this.componentProps?.companyId) {
+		if (this.initProps?.clientId) {
+			this.clientIdSignal.set(this.initProps.clientId);
+			this.loadClientAndInitCompany(this.initProps.clientId);
+		} else if (this.initProps?.companyId) {
 			// Если передан companyId напрямую
-			this.companyIdSignal.set(this.componentProps.companyId);
-			this.service.initQuery(this.componentProps.companyId);
+			this.companyIdSignal.set(this.initProps.companyId);
+			this.service.initQuery(this.initProps.companyId);
 		}
 	}
 
@@ -1205,10 +674,16 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		const treeData = this.treeData();
 		for (const clientNode of treeData) {
 			if (clientNode.data?.id === clientId && clientNode.data?.levelType === 'client') {
-				this.selectedNodeData.set({
-					id: clientId,
-					levelType: 'client',
-					componentParams: DEFAULT_COMPONENT_PARAMS.client,
+				const props: ComponentProps = { id: clientId };
+				this.layoutState.set({
+					component: {
+						name: NODE_TYPE_PANEL_CONFIG.client.defaultClick,
+						props,
+					},
+					highlightedNode: {
+						id: clientId,
+						levelType: 'client',
+					},
 				});
 				return;
 			}
@@ -1216,122 +691,96 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	}
 
 	ngOnChanges(changes: SimpleChanges): void {
-		// Обрабатываем изменения componentProps после загрузки данных клиента
-		if (changes['componentProps']) {
+		// Обрабатываем изменения initProps после загрузки данных клиента
+		if (changes['initProps']) {
 			this.initCompany();
 		}
 	}
 
-	/** Переключает экран (смена таба или панели) */
+	/**
+	 * Переключает таб внутри группы табов (Account или Client)
+	 * Обновляет только component.name, сохраняя props и highlightedNode
+	 * 
+	 * @param value - Новое имя таба из PANEL_COMPONENT_NAME
+	 */
 	setPanelView(value: string | number | undefined): void {
 		if (value === undefined) return;
 		const name = String(value) as PANEL_COMPONENT_NAME;
-		const prev = this.selectedNodeData();
-		if (!prev?.componentParams) return;
-		this.selectedNodeData.set({
-			...prev,
-			componentParams: { ...prev.componentParams, name },
+		const current = this.layoutState();
+		if (!current) return;
+
+		// Обновляем только имя компонента, сохраняя пропсы и highlightedNode
+		this.layoutState.set({
+			...current,
+			component: {
+				...current.component,
+				name,
+			},
 		});
 	}
 
-	onTreeNodeClick(event: TreeNodeClickEvent) {
-		const levelType = event.levelType;
-		const defaultParams =
-			levelType in DEFAULT_COMPONENT_PARAMS
-				? DEFAULT_COMPONENT_PARAMS[levelType as keyof typeof DEFAULT_COMPONENT_PARAMS]
-				: undefined;
+	/**
+	 * Единая точка открытия панели из любого места (кнопки, программно)
+	 * Создает новый LayoutState с указанными параметрами
+	 * 
+	 * @param params - Параметры для создания LayoutState
+	 */
+	openPanel(params: {
+		name: PANEL_COMPONENT_NAME;
+		id?: number;
+		levelType: TreeNodeType;
+		clientId?: number;
+	}): void {
+		const props: ComponentProps = {
+			id: params.id,
+			clientId: params.clientId,
+		};
 
-		if (event.isCreate) {
-			this.selectedNodeData.set({
-				id: 0,
-				levelType,
-				clientId: event.clientId,
-				componentParams: defaultParams,
-			});
-		} else {
-			if (event.id !== undefined) {
-				this.selectedNodeData.set({
-					id: event.id,
-					levelType,
-					componentParams: defaultParams,
-				});
-			}
-		}
+		this.layoutState.set({
+			component: {
+				name: params.name,
+				props,
+			},
+			highlightedNode: {
+				id: params.id,
+				levelType: params.levelType,
+			},
+		});
 	}
 
-	@ViewChild('companyNameInput', { static: false }) companyNameInput?: {
-		nativeElement: HTMLInputElement;
-	};
+	/**
+	 * Обработчик кликов по дереву - главная точка входа от TreeComponent
+	 * Преобразует событие клика в LayoutState и обновляет UI
+	 * 
+	 * @param event - TreeClickEvent от tree-company компонента
+	 */
+	onTreeNodeClick(event: TreeClickEvent): void {
+		const layoutState = this.buildLayoutState(event);
 
-	// Методы для редактирования названия компании
+		this.logger.info('[ClientPanel] Tree node click:', {
+			event,
+			layoutState,
+		});
+
+		this.layoutState.set(layoutState);
+	}
+
+	// Методы для редактирования названия компании (состояние для CompanyNameEditorComponent)
 	startEditingCompanyName(): void {
-		const comp = this.company();
-		this.editingCompanyNameValue = comp?.name || '';
 		this.isEditingCompanyName.set(true);
-		// Автофокус на input после следующего тика
-		setTimeout(() => {
-			this.companyNameInput?.nativeElement.focus();
-			this.companyNameInput?.nativeElement.select();
-		}, 0);
 	}
 
 	cancelEditingCompanyName(): void {
 		this.isEditingCompanyName.set(false);
-		this.editingCompanyNameValue = '';
 	}
 
-	saveCompanyName(): void {
-		const comp = this.company();
-		if (!comp || !comp.id) {
-			return;
-		}
+	onCompanyNameSaved(_newName: string): void {
+		this.service.refetch();
+		this.isEditingCompanyName.set(false);
+	}
 
-		// Проверяем валидность перед сохранением
-		if (!this.isCompanyNameValid()) {
-			return;
-		}
-
-		const newName = this.editingCompanyNameValue.trim();
-		if (newName === comp.name) {
-			this.cancelEditingCompanyName();
-			return;
-		}
-
-		this.isSavingCompanyName.set(true);
-
-		const PATCH_COMPANY = gql`
-			mutation PatchCompany($input: CompanyPatchInput!) {
-				patchCompany(input: $input) {
-					id
-					name
-				}
-			}
-		`;
-
-		this.apollo
-			.mutate<{ patchCompany: CompanyOutput }>({
-				mutation: PATCH_COMPANY,
-				variables: {
-					input: {
-						id: comp.id,
-						name: newName,
-					},
-				},
-			})
-			.subscribe({
-				next: result => {
-					if (result.data?.patchCompany) {
-						// Обновляем данные в сторе через refetch
-						this.service.refetch();
-						this.isEditingCompanyName.set(false);
-						this.editingCompanyNameValue = '';
-					}
-					this.isSavingCompanyName.set(false);
-				},
-				error: error => {
-					this.logger.error('[ClientPanel] Error updating company name:', error);
-					this.isSavingCompanyName.set(false);
-				},
-			});
+	onMoveContractorFormClosed(): void {
+		// Закрываем форму переноса контрагента - очищаем layoutState
+		this.layoutState.set(null);
 	}
 }

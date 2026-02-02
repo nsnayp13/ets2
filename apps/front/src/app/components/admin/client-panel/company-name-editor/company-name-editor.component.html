@@ -1,0 +1,54 @@
+<div class="flex items-center gap-2">
+	<div *ngIf="!isEditing" class="flex items-center gap-2">
+		<div class="text-xl font-bold">{{ name || '—' }}</div>
+		<p-button
+			icon="pi pi-pencil"
+			[rounded]="true"
+			severity="secondary"
+			[text]="true"
+			(onClick)="startEdit.emit()"
+			pTooltip="Редактировать название"
+			tooltipPosition="right"
+		></p-button>
+	</div>
+	<div *ngIf="isEditing" class="flex items-center gap-2 flex-1">
+		<div class="flex-1 flex flex-col">
+			<input
+				[(ngModel)]="editingValue"
+				(keyup.enter)="onSave()"
+				(keyup.escape)="onCancel()"
+				class="flex-1 px-2 py-1 border rounded text-xl font-bold"
+				[class.border-red-500]="!isNameValid && editingValue.length > 0"
+				[class.border-gray-300]="isNameValid || editingValue.length === 0"
+				[disabled]="isSaving()"
+				#nameInput
+			/>
+			<small
+				*ngIf="!isNameValid && editingValue.length > 0"
+				class="text-red-500 text-xs mt-1"
+			>
+				Минимум 3 символа (без пробелов)
+			</small>
+		</div>
+		<p-button
+			icon="pi pi-check"
+			[rounded]="true"
+			severity="success"
+			[text]="true"
+			(onClick)="onSave()"
+			[disabled]="isSaving() || !isNameValid"
+			[pTooltip]="isNameValid ? 'Сохранить' : 'Минимум 3 символа (без пробелов)'"
+			tooltipPosition="right"
+		></p-button>
+		<p-button
+			icon="pi pi-times"
+			[rounded]="true"
+			severity="danger"
+			[text]="true"
+			(onClick)="onCancel()"
+			[disabled]="isSaving()"
+			pTooltip="Отмена"
+			tooltipPosition="right"
+		></p-button>
+	</div>
+</div>

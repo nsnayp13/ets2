@@ -40,6 +40,11 @@ class ContractorWizardInput {
 	@IsString()
 	fullName?: string | null;
 
+	@Field({ nullable: true, description: 'Адрес контрагента (передаётся в 1С при создании через SOAP)' })
+	@IsOptional()
+	@IsString()
+	address?: string | null;
+
 	@Field(() => Int, { nullable: true })
 	@IsOptional()
 	@IsNumber()

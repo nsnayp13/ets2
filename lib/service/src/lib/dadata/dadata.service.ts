@@ -138,8 +138,11 @@ export class DadataService {
 	 * @returns Данные контрагента
 	 */
 	private mapDadataToContractor(item: DadataSuggestion): DadataContractorData {
+		// Как в siteapi: address = unrestricted_value || source || ''
 		const address =
-			item.data?.address?.data?.source || item.data?.address?.unrestricted_value || '';
+			item.data?.address?.unrestricted_value ||
+			item.data?.address?.data?.source ||
+			'';
 
 		return {
 			id: null,

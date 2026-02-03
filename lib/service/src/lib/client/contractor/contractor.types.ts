@@ -22,6 +22,7 @@ type ContractorFieldsType = {
 	secondName?: string | null;
 	lastName?: string | null;
 	fullName?: string | null;
+	address?: string | null;
 };
 
 /**
@@ -38,6 +39,7 @@ export type ContractorFields = {
 	secondName?: string | null;
 	lastName?: string | null;
 	fullName?: string | null;
+	address?: string | null;
 };
 
 /**

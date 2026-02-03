@@ -883,6 +883,8 @@ type ContactPhoneOutput {
 }
 
 input ContractorCreateInput {
+  """Адрес (передаётся в 1С при создании через SOAP)"""
+  address: String
   firstName: String
   fullName: String
   inn: String
@@ -895,6 +897,8 @@ input ContractorCreateInput {
 }
 
 type ContractorOutput {
+  """Адрес (из dadata или БД)"""
+  address: String
   code1c: String
   firstName: String
   fullName: String
@@ -928,6 +932,8 @@ type ContractorTypeOutput {
 }
 
 input ContractorWizardInput {
+  """Адрес контрагента (передаётся в 1С при создании через SOAP)"""
+  address: String
   fullName: String
   id: Int
   inn: String
@@ -937,6 +943,8 @@ input ContractorWizardInput {
 }
 
 type ContractorWizardOutput {
+  """Адрес контрагента (передаётся в 1С при создании через SOAP)"""
+  address: String
   fullName: String
   id: Int
   inn: String

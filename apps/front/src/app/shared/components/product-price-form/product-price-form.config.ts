@@ -48,6 +48,7 @@ const SEARCH_CONTRACTORS = gql`
 			title
 			inn
 			fullName
+			address
 		}
 	}
 `;

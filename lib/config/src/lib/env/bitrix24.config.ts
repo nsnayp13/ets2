@@ -21,11 +21,15 @@ export class Bitrix24Config {
 	@IsString()
 	webhookToken: string = this.configService.get<string>('BITRIX24_WEBHOOK_TOKEN') ?? '';
 
-	// Bitrix ID постановщика/наблюдателя для задач о клиентах без покупок
+	// Bitrix ID постановщика/наблюдателя для задач о клиентах без покупок (из .env приходит строка)
 	@IsOptional()
 	@IsNumber()
-	taskSupervisorBitrixId: number | null =
-		this.configService.get<number>('BITRIX_TASK_SUPERVISOR_ID') ?? null;
+	taskSupervisorBitrixId: number | null = (() => {
+		const raw = this.configService.get<string>('BITRIX_TASK_SUPERVISOR_ID');
+		if (raw === undefined || raw === null || raw === '') return null;
+		const n = Number(raw);
+		return Number.isNaN(n) ? null : n;
+	})();
 
 	constructor(private configService: ConfigService<any, true>) {
 		configValidationUtility.validateConfig(this);

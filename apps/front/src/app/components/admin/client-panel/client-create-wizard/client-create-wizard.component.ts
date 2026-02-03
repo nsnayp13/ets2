@@ -1368,12 +1368,16 @@ export class ClientCreateWizardComponent {
 			contractorLastName: formData.contractorLastName,
 			selectedContractor: formData.selectedContractor
 				? {
-						id: formData.selectedContractor.id,
-						title: formData.selectedContractor.title,
-						inn: formData.selectedContractor.inn,
-						kpp: formData.selectedContractor.kpp,
-						fullName: formData.selectedContractor.fullName,
-						typeId: formData.selectedContractor.type?.id || null,
+						id: formData.selectedContractor.id ?? undefined,
+						title: formData.selectedContractor.title ?? undefined,
+						inn: formData.selectedContractor.inn ?? undefined,
+						kpp: formData.selectedContractor.kpp ?? undefined,
+						fullName: formData.selectedContractor.fullName ?? undefined,
+						address: formData.selectedContractor.address ?? undefined,
+						typeId:
+							formData.selectedContractor.type?.id ??
+							formData.selectedContractor.typeId ??
+							undefined,
 					}
 				: null,
 			// Шаг 4: Ответственный и отделы

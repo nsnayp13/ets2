@@ -19,25 +19,31 @@ export class ContractorOutputMapper {
 		output.secondName = entity.secondName || undefined;
 		output.lastName = entity.lastName || undefined;
 		output.fullName = entity.fullName || undefined;
+		output.address = entity.address ?? undefined;
 		output.typeId = entity.type.id;
 		output.type = this.typeEntityToOutput(entity.type);
 
 		return output;
 	}
 
+	/**
+	 * Маппинг из dadata в ContractorOutput — как в siteapi findContractor (поля output не меняем).
+	 * title = value, full_name → fullName, inn, kpp ('' при отсутствии), requisite_type_id → typeId.
+	 */
 	dadataToOutput(data: DadataContractorData): ContractorOutput {
 		const output = new ContractorOutput();
 
 		output.id = null;
-		output.title = data.title || undefined;
-		output.inn = data.inn || undefined;
-		output.kpp = data.kpp || undefined;
+		output.title = data.title ?? '';
+		output.inn = data.inn ?? undefined;
+		output.kpp = data.kpp ?? '';
 		output.code1c = undefined;
 		output.uid1c = null;
 		output.firstName = undefined;
 		output.secondName = undefined;
 		output.lastName = undefined;
-		output.fullName = data.fullName || undefined;
+		output.fullName = data.fullName ?? '';
+		output.address = data.address ?? '';
 		output.typeId = data.typeId;
 		output.type = this.typeIdToOutput(data.typeId);
 

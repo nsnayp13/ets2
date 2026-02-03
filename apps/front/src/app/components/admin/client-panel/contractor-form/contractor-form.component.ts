@@ -16,6 +16,7 @@ export interface ContractorFormData {
 	secondName?: string | null;
 	lastName?: string | null;
 	fullName?: string | null;
+	address?: string | null;
 	typeId?: number | null;
 }
 

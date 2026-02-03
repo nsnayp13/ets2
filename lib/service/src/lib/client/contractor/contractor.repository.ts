@@ -33,6 +33,7 @@ export class ContractorRepository extends EntityRepository<ContractorEntity> {
 		contractor.secondName = input.secondName ?? null;
 		contractor.lastName = input.lastName ?? null;
 		contractor.fullName = input.fullName ?? null;
+		contractor.address = input.address ?? null;
 
 		// Загружаем тип контрагента если передан typeId
 		if (input.typeId) {

@@ -62,4 +62,10 @@ export class ContractorCreateInput implements ContractorCreateType {
 	@IsOptional()
 	@IsString()
 	fullName?: string | null;
+
+	@Field({ nullable: true, description: 'Адрес (передаётся в 1С при создании через SOAP)' })
+	@IsOptional()
+	@IsString()
+	@Length(0, 255)
+	address?: string | null;
 }

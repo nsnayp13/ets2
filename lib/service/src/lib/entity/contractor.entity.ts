@@ -73,11 +73,9 @@ export class ContractorEntity {
 	// @Property({nullable: true})
 	// region ?: string;
 	//
-	// /**
-	//  * @deprecated
-	//  */
-	// @Property({nullable: true})
-	// address ?: string;
+	/** Адрес (колонка address в cstmr.requisite, как в siteapi Requisite) */
+	@Property({ length: 255, nullable: true })
+	address?: string;
 	//
 	// @Property({default: false})
 	// isArchivePdz

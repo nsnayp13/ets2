@@ -24,6 +24,7 @@ export type CompanyWizardData = {
 		inn?: string | null;
 		kpp?: string | null;
 		fullName?: string | null;
+		address?: string | null;
 		typeId?: number | null;
 	} | null;
 

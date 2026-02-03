@@ -14,6 +14,7 @@ export const GET_CONTRACTOR = gql`
 			secondName
 			lastName
 			fullName
+			address
 			typeId
 			type {
 				id
@@ -35,6 +36,7 @@ export const CREATE_CONTRACTOR = gql`
 			secondName
 			lastName
 			fullName
+			address
 			typeId
 			type {
 				id
@@ -60,6 +62,7 @@ export const SEARCH_CONTRACTORS = gql`
 			secondName
 			lastName
 			fullName
+			address
 			typeId
 			type {
 				id

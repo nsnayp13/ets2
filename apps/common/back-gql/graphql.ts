@@ -600,7 +600,6 @@ export type ClientModel = {
 export type ClientOutput = {
   __typename?: 'ClientOutput';
   accountFirstDateCreate?: Maybe<Scalars['DateTime']['output']>;
-  firstAccountSourceId?: Maybe<Scalars['Int']['output']>;
   accounts?: Maybe<Array<AccountOutput>>;
   addresses?: Maybe<Array<AddressOutput>>;
   callDurationLast30Days?: Maybe<Scalars['Int']['output']>;
@@ -620,6 +619,7 @@ export type ClientOutput = {
   departmentCreatedDate?: Maybe<Scalars['DateTime']['output']>;
   departmentId: Scalars['Int']['output'];
   description?: Maybe<Scalars['String']['output']>;
+  firstAccountSourceId?: Maybe<Scalars['Int']['output']>;
   hasAccountEnabledAccess: Scalars['Boolean']['output'];
   hasAccountEnabledApi: Scalars['Boolean']['output'];
   hitsSum: Scalars['Float']['output'];
@@ -916,6 +916,8 @@ export type ContactPhoneOutput = {
 };
 
 export type ContractorCreateInput = {
+  /** Адрес (передаётся в 1С при создании через SOAP) */
+  address?: InputMaybe<Scalars['String']['input']>;
   firstName?: InputMaybe<Scalars['String']['input']>;
   fullName?: InputMaybe<Scalars['String']['input']>;
   inn?: InputMaybe<Scalars['String']['input']>;
@@ -929,6 +931,8 @@ export type ContractorCreateInput = {
 
 export type ContractorOutput = {
   __typename?: 'ContractorOutput';
+  /** Адрес (из dadata или БД) */
+  address?: Maybe<Scalars['String']['output']>;
   code1c?: Maybe<Scalars['String']['output']>;
   firstName?: Maybe<Scalars['String']['output']>;
   fullName?: Maybe<Scalars['String']['output']>;
@@ -960,6 +964,8 @@ export type ContractorTypeOutput = {
 };
 
 export type ContractorWizardInput = {
+  /** Адрес контрагента (передаётся в 1С при создании через SOAP) */
+  address?: InputMaybe<Scalars['String']['input']>;
   fullName?: InputMaybe<Scalars['String']['input']>;
   id?: InputMaybe<Scalars['Int']['input']>;
   inn?: InputMaybe<Scalars['String']['input']>;
@@ -970,6 +976,7 @@ export type ContractorWizardInput = {
 
 export type ContractorWizardOutput = {
   __typename?: 'ContractorWizardOutput';
+  address?: Maybe<Scalars['String']['output']>;
   fullName?: Maybe<Scalars['String']['output']>;
   id?: Maybe<Scalars['Int']['output']>;
   inn?: Maybe<Scalars['String']['output']>;
@@ -2545,7 +2552,7 @@ export type Query = {
   profile: ProfileModel;
   role?: Maybe<RoleOutput>;
   roles: Array<RoleOutput>;
-  /** Поиск контрагентов в БД и/или через dadata API */
+  /** Поиск контрагентов в БД и/или через dadata API. При accountId — только контрагенты клиента этого аккаунта. */
   searchContractors: Array<ContractorOutput>;
   section?: Maybe<SectionOutput>;
   sections: Array<SectionOutput>;

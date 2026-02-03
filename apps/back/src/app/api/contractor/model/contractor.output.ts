@@ -47,6 +47,9 @@ export class ContractorOutput {
 	@Field({ nullable: true })
 	fullName?: string;
 
+	@Field({ nullable: true, description: 'Адрес (из dadata или БД)' })
+	address?: string;
+
 	@Field(() => Int, { nullable: true })
 	typeId?: number;
 

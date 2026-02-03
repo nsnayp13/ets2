@@ -1,0 +1,13 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"type": "npm",
+			"script": "build:b",
+			"group": "build",
+			"problemMatcher": [],
+			"label": "npm: build:b",
+			"detail": "nx build back"
+		}
+	]
+}

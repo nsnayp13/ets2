@@ -85,10 +85,20 @@ const LegalEntityFormFullConfig: GqlFormConfig<
 		backendToForm: (backend: ContractorOutput): ContractorFormData => ({
 			id: backend.id ?? null,
 			inn: backend.inn ?? null,
+			title: backend.title ?? null,
+			kpp: backend.kpp ?? null,
+			fullName: backend.fullName ?? null,
+			address: backend.address ?? null,
+			typeId: backend.typeId ?? null,
 		}),
 
 		formToCreateInput: (form: ContractorFormData): ContractorCreateInput => ({
 			inn: form.inn ?? undefined,
+			title: form.title ?? undefined,
+			kpp: form.kpp ?? undefined,
+			fullName: form.fullName ?? undefined,
+			address: form.address ?? undefined,
+			typeId: form.typeId ?? undefined,
 		}),
 
 		extractGetResponse: (response: GetContractorResponse): ContractorOutput => {
@@ -112,6 +122,11 @@ const LegalEntityFormFullConfig: GqlFormConfig<
 		canDelete: false,
 		emptyFormData: (): ContractorFormData => ({
 			inn: null,
+			title: null,
+			kpp: null,
+			fullName: null,
+			address: null,
+			typeId: null,
 		}),
 	},
 };
@@ -251,6 +266,16 @@ export class ContractorCreateFormComponent extends BaseGqlFormSignalsComponent<
 	onContractorSelectFromSearch(contractor: ContractorOutput): void {
 		this.selectedContractor.set(contractor);
 		this.searchInn.set(contractor.inn || contractor.title || '');
+		// Синхронизируем данные выбранного контрагента в форму (для отправки при создании)
+		this.formData.set({
+			...this.formData(),
+			inn: contractor.inn ?? null,
+			title: contractor.title ?? null,
+			kpp: contractor.kpp ?? null,
+			fullName: contractor.fullName ?? null,
+			address: contractor.address ?? null,
+			typeId: contractor.typeId ?? contractor.type?.id ?? null,
+		});
 	}
 
 	// Обработка очистки поля поиска

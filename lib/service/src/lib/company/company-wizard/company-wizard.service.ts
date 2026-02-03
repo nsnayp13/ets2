@@ -149,6 +149,7 @@ export class CompanyWizardService {
 				inn: data.selectedContractor.inn || null,
 				kpp: data.selectedContractor.kpp || null,
 				fullName: data.selectedContractor.fullName || null,
+				address: data.selectedContractor.address ?? null,
 			};
 		} else {
 			throw new BadRequestException('Необходимо указать тип клиента');

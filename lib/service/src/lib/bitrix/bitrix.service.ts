@@ -1159,6 +1159,8 @@ export class BitrixService {
 		deadline?: string;
 		description?: string;
 		ufCrmTask?: string[];
+		/** Включить контроль: постановщик должен принять результат после завершения задачи (TASK_CONTROL) */
+		taskControl?: boolean;
 	}): Promise<number | null> {
 		try {
 			const fields: Record<string, unknown> = {
@@ -1178,6 +1180,9 @@ export class BitrixService {
 			}
 			if (params.ufCrmTask?.length) {
 				fields.UF_CRM_TASK = params.ufCrmTask;
+			}
+			if (params.taskControl === true) {
+				fields.TASK_CONTROL = 'Y';
 			}
 
 			const result = await this.restCall<{ task: { id: string } }>('tasks.task.add', {

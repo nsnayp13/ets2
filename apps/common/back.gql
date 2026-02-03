@@ -617,6 +617,7 @@ type ClientOutput {
   departmentCreatedDate: DateTime
   departmentId: Int!
   description: String
+  firstAccountSourceId: Int
   hasAccountEnabledAccess: Boolean!
   hasAccountEnabledApi: Boolean!
   hitsSum(filter: HitFilterInputClientCtx): Float!

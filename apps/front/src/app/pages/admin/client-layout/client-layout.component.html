@@ -11,6 +11,10 @@
 	</div>
 </ng-template>
 
+<ng-template #sourceIdTpl let-data>
+	{{ getSourceLabel(data.firstAccountSourceId) }}
+</ng-template>
+
 <ng-template #catalogLevelNameTpl let-data>
 	<div class="flex items-center gap-2">
 		<a

@@ -40,6 +40,7 @@ import { CatalogFacade } from '../../../shared/facades/catalog.facade';
 import { CatalogProductsStore } from '../../../shared/signal-store/catalog-products.signal-store';
 import { LoggerService } from '../../../core/services/logger.service';
 import type { TreeNode } from 'primeng/api';
+import { getAccountSourceLabel } from '../../../shared/constants/account-source.constants';
 import { ClientPanelComponent } from '../../../components/admin/client-panel/client-panel.component';
 import { ClientCreateWizardComponent } from '../../../components/admin/client-panel/client-create-wizard/client-create-wizard.component';
 import {
@@ -78,7 +79,11 @@ type Any = any;
 export class ClientLayoutComponent implements OnInit {
 	@ViewChild('idTpl', { static: true }) idTpl!: TemplateRef<Any>;
 	@ViewChild('catalogLevelNameTpl', { static: true }) catalogLevelNameTpl!: TemplateRef<Any>;
+	@ViewChild('sourceIdTpl', { static: true }) sourceIdTpl!: TemplateRef<Any>;
 	@ViewChild('dataGrid') dataGrid!: DxDataGridGqlComponent;
+
+	/** Название источника по firstAccountSourceId для ячейки таблицы */
+	getSourceLabel = getAccountSourceLabel;
 
 	private readonly catalog = inject(CatalogFacade);
 	private readonly logger = inject(LoggerService);
@@ -424,6 +429,12 @@ export class ClientLayoutComponent implements OnInit {
 				visible: false,
 			},
 			{
+				caption: 'source_id',
+				dataType: 'string',
+				dataField: 'firstAccountSourceId',
+				cellTpl: this.sourceIdTpl,
+			},
+			{
 				caption: 'Дата последней встречи',
 				dataType: 'datetime',
 				dataField: 'meetingLastDateCreate',
@@ -477,7 +488,7 @@ export class ClientLayoutComponent implements OnInit {
 					valueRaw: '$filterJune',
 					typeRaw: 'ClientStatFilterInput!',
 					defaultValue: {
-						period: [new Date('2025-06-01'), new Date('2025-06-30')],
+						period: [new Date('2026-01-01'), new Date('2025-02-20')],
 					},
 					usePeriod: false,
 				},

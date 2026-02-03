@@ -816,9 +816,8 @@ export class BitrixCallHandlerService {
 		// Определяем ответственного: используем user.bitrixId если есть, иначе BITRIX_ASSIGNED_BY_FALLBACK_ID
 		const assignedById = callEntity.user?.bitrixId || BITRIX_ASSIGNED_BY_FALLBACK_ID;
 
-		// Определяем значение поля UF_CRM_1765188062323 (тип звонка/источник) из callEntity.mango
-		const callTypeValue = this.mangoUtils.getCallSourceFromMango(callEntity);
-		await job.log(`[ТИП ЗВОНКА] Определен источник: ${callTypeValue}`);
+		// Источник (UF_CRM_1765188062323) при создании не ставим — заполняется при обновлении из Mango (470/472/544)
+		await job.log(`[BITRIX] Источник при создании не задаём`);
 
 		// Формируем поля сделки: маппинг + обязательные поля
 		const dealFields: Record<string, unknown> = {
@@ -828,13 +827,11 @@ export class BitrixCallHandlerService {
 			STAGE_ID: stageId,
 			CONTACT_ID: contactId,
 			ASSIGNED_BY_ID: assignedById, // Заполняем ответственного напрямую
-			UF_CRM_1765188062323: callTypeValue, // Тип звонка/источник
 		};
 
 		await job.log(
 			`[BITRIX] Поля сделки (с маппингом): ${JSON.stringify(Object.keys(dealFields))}`,
 		);
-		await job.log(`[BITRIX] Поле источника (UF_CRM_1765188062323): ${callTypeValue}`);
 
 		const createDealResult = await this.bitrixService.createDeal({
 			fields: dealFields,

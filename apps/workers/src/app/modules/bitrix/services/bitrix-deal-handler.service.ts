@@ -212,39 +212,27 @@ export class BitrixDealHandlerService {
 
 	/**
 	 * Определяет тип звонка/источник для поля UF_CRM_1765188062323
-	 * 470 = "Звонок манго (Авито)" (number: 74996382499)
-	 * 472 = "Звонок манго (Директ)" (number: 74952152355)
-	 * 474 = "Звонок манго (Qwep)" (number: 74953748141)
-	 * 464 = "Звонок манго" (если есть данные mango, но номер не один из трех)
+	 * Только для обновления из Mango: 470 = Авито, 472 = Директ, 544 = иначе. При создании сделки источник не ставим.
 	 */
 	private async determineMangoCallType(
 		mangoData: Record<string, string | unknown> | undefined,
 		job: Job,
 	): Promise<number> {
 		if (!mangoData || Object.keys(mangoData).length === 0) {
-			await job.log(`[ТИП ЗВОНКА] Данные Mango отсутствуют, тип не определен`);
-			return 464; // По умолчанию "Звонок манго"
+			await job.log(`[ТИП ЗВОНКА] Данные Mango отсутствуют → 544`);
+			return 544;
 		}
-
 		const mangoNumber = mangoData.number ? String(mangoData.number) : undefined;
-
 		if (mangoNumber === '74952152355') {
-			// 7 (495) 215-23-55 - Я.Директ
-			await job.log(`[ТИП ЗВОНКА] Определен как "Звонок манго (Директ)" (472)`);
+			await job.log(`[ТИП ЗВОНКА] Директ (472)`);
 			return 472;
-		} else if (mangoNumber === '74953748141') {
-			// 7 (495) 374-81-41 - Реклама.Qwep
-			await job.log(`[ТИП ЗВОНКА] Определен как "Звонок манго (Qwep)" (474)`);
-			return 474;
-		} else if (mangoNumber === '74996382499') {
-			// 7 (499) 638-24-99 - Авито
-			await job.log(`[ТИП ЗВОНКА] Определен как "Звонок манго (Авито)" (470)`);
-			return 470;
-		} else {
-			// Есть данные mango, но номер отсутствует или не один из трех
-			await job.log(`[ТИП ЗВОНКА] Определен как "Звонок манго" (464)`);
-			return 464;
 		}
+		if (mangoNumber === '74996382499') {
+			await job.log(`[ТИП ЗВОНКА] Авито (470)`);
+			return 470;
+		}
+		await job.log(`[ТИП ЗВОНКА] Иначе (544)`);
+		return 544;
 	}
 
 	/**
@@ -265,16 +253,13 @@ export class BitrixDealHandlerService {
 		);
 		await job.log(`[МАППИНГ] ✓ Замапплено полей: ${Object.keys(mappedFields).length}`);
 
-		// Определяем тип звонка Mango
-		const callTypeValue = await this.determineMangoCallType(data, job);
-
+		// Источник при создании не ставим — заполняется при обновлении из Mango (470/472/544)
 		const dealFields: any = {
 			...mappedFields,
 			STAGE_ID: 'NEW',
 			COMMENTS: `Звонок манго\n\n${JSON.stringify(data, null, 2)}`,
 			CONTACT_ID: contactId,
 			ASSIGNED_BY_ID: BITRIX_ASSIGNED_BY_FALLBACK_ID,
-			UF_CRM_1765188062323: callTypeValue, // Тип звонка/источник
 		};
 
 		// Передаем user.bitrixId в кастомное поле только если он существует
@@ -499,10 +484,7 @@ export class BitrixDealHandlerService {
 				await job.log(`[МАППИНГ] ✓ Замапплено полей: ${Object.keys(mappedFields).length}`);
 			}
 
-			// Определяем тип звонка Mango
-			const callTypeValue = await this.determineMangoCallType(mangoData, job);
-
-			// Формируем поля сделки
+			// Источник при создании не ставим — заполняется при обновлении из Mango (470/472/544)
 			const dealFields: Record<string, unknown> = {
 				...mappedFields,
 				TITLE: `Звонок манго (Account) - ${formattedPhone}`,
@@ -512,7 +494,6 @@ export class BitrixDealHandlerService {
 				PHONE: [{ VALUE: formattedPhone, VALUE_TYPE: 'WORK' }],
 				CONTACT_ID: contactId,
 				ASSIGNED_BY_ID: BITRIX_ASSIGNED_BY_FALLBACK_ID,
-				UF_CRM_1765188062323: callTypeValue, // Тип звонка/источник
 			};
 
 			await job.log(`[BITRIX] Создание сделки...`);

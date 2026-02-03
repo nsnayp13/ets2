@@ -379,6 +379,7 @@ export class BitrixLoyalClientsService {
 				auditors,
 				description,
 				ufCrmTask: [`D_${dealId}`],
+				taskControl: true, // постановщик должен принять результат после завершения
 			});
 
 			if (taskId) {

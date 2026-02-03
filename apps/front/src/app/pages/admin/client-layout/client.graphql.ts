@@ -10,6 +10,7 @@ export const GET_CLIENTS = gql`
 			departmentId
 			responsibleId
 			accountFirstDateCreate
+			firstAccountSourceId
 			meetingLastDateCreate
 			isHasAccountEnabled
 			company {

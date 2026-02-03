@@ -45,6 +45,10 @@ export class ClientOutput {
 	@Field(() => Date, { nullable: true })
 	accountFirstDateCreate?: Date | null;
 
+	/** source_id из первой по dateCreate регистрации (аккаунта), где source_id заполнен */
+	@Field(() => Int, { nullable: true })
+	firstAccountSourceId?: number | null;
+
 	@Field(() => Date, { nullable: true })
 	meetingLastDateCreate?: Date | null;
 

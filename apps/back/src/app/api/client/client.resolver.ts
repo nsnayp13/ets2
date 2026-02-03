@@ -561,6 +561,14 @@ export class ClientResolver {
 	}
 
 	/**
+	 * Разрешение поля firstAccountSourceId — source_id из первой по dateCreate регистрации (аккаунта), где source_id заполнен
+	 */
+	@ResolveField(() => Int, { nullable: true })
+	async firstAccountSourceId(@Parent() client: ClientOutput): Promise<number | null> {
+		return this.clientAccountFirstDateDataLoader.firstAccountSourceId().load(client.id);
+	}
+
+	/**
 	 * Разрешение поля isHasAccountEnabled - проверка наличия активных аккаунтов у клиента
 	 *
 	 * @description ResolveField для проверки наличия хотя бы одного активного аккаунта у клиента.

@@ -600,6 +600,7 @@ export type ClientModel = {
 export type ClientOutput = {
   __typename?: 'ClientOutput';
   accountFirstDateCreate?: Maybe<Scalars['DateTime']['output']>;
+  firstAccountSourceId?: Maybe<Scalars['Int']['output']>;
   accounts?: Maybe<Array<AccountOutput>>;
   addresses?: Maybe<Array<AddressOutput>>;
   callDurationLast30Days?: Maybe<Scalars['Int']['output']>;

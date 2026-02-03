@@ -20,6 +20,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 @Injectable()
 export class ClientAccountFirstDateDataLoader {
 	private accountFirstDateLoader: DataLoader<number, Date | null>;
+	private firstAccountSourceIdLoader: DataLoader<number, number | null>;
 
 	constructor(
 		private em: EntityManager,
@@ -56,6 +57,45 @@ export class ClientAccountFirstDateDataLoader {
 				return clientIds.map(clientId => dateMap.get(clientId) || null);
 			},
 		);
+
+		// source_id из первой регистрации (аккаунта по dateCreate), где source_id заполнен
+		this.firstAccountSourceIdLoader = new DataLoader<number, number | null>(
+			async (clientIds: readonly number[]) => {
+				if (!clientIds.length) return [];
+
+				const accounts = await this.accountRepository.filter({
+					clientIds: [...clientIds],
+				});
+
+				if (accounts.length > 0) {
+					await this.em.populate(accounts, ['clientAccount', 'clientAccount.client']);
+				}
+
+				// Для каждого clientId — первый по dateCreate аккаунт с непустым sourceId
+				const byClient = new Map<number, { dateCreate: Date; sourceId: number }[]>();
+				for (const account of accounts) {
+					const clientId = account.clientAccount?.client?.id;
+					if (
+						clientId != null &&
+						account.sourceId != null &&
+						account.dateCreate != null
+					) {
+						let list = byClient.get(clientId);
+						if (!list) {
+							list = [];
+							byClient.set(clientId, list);
+						}
+						list.push({ dateCreate: account.dateCreate, sourceId: account.sourceId });
+					}
+				}
+				const resultMap = new Map<number, number | null>();
+				for (const [clientId, list] of byClient) {
+					list.sort((a, b) => a.dateCreate.getTime() - b.dateCreate.getTime());
+					resultMap.set(clientId, list[0].sourceId);
+				}
+				return clientIds.map(clientId => resultMap.get(clientId) ?? null);
+			},
+		);
 	}
 
 	/**
@@ -65,5 +105,12 @@ export class ClientAccountFirstDateDataLoader {
 	 */
 	accountFirstDateCreate() {
 		return this.accountFirstDateLoader;
+	}
+
+	/**
+	 * source_id из первой по dateCreate регистрации (аккаунта), где source_id заполнен
+	 */
+	firstAccountSourceId() {
+		return this.firstAccountSourceIdLoader;
 	}
 }

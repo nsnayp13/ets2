@@ -38,6 +38,10 @@ import {
 } from '../../../../shared/graphql/departments/departments.query';
 import { SEARCH_CONTRACTORS } from '../contractor-form/contractor-form.graphql';
 import { MenuItemCommandEvent } from 'primeng/api';
+import {
+	ACCOUNT_SOURCE_OPTIONS,
+	type AccountSourceOption,
+} from '../../../../shared/constants/account-source.constants';
 
 // GraphQL запрос для поиска пользователей
 const SEARCH_USERS = gql`
@@ -232,20 +236,8 @@ export class ClientCreateWizardComponent {
 	readonly contractorSearchResults = signal<ContractorOutput[]>([]);
 	readonly isSearchingContractors = signal<boolean>(false);
 
-	// Список источников клиента
-	readonly sourceOptions: Array<{ label: string; value: number | null }> = [
-		{ label: 'Не указан', value: null },
-		{ label: 'Нас нашли - неизвестно как', value: 3 },
-		{ label: 'Нас нашли - Авито', value: 4 },
-		{ label: 'Нас нашли - Яндекс.Директ', value: 5 },
-		{ label: 'От аггрегатчика', value: 6 },
-		{ label: 'Мы нашли - уже был в базе', value: 1 },
-		{ label: 'Мы нашли - Яндекс', value: 7 },
-		{ label: 'Мы нашли - Авито', value: 8 },
-		{ label: 'Мы нашли - Сбис', value: 9 },
-		{ label: 'Мы нашли - HeadHunter', value: 10 },
-		{ label: 'Мы нашли - прочее', value: 2 },
-	];
+	/** Список источников регистрации (source_id) — копия общей константы (PrimeNG ожидает mutable массив) */
+	readonly sourceOptions: AccountSourceOption[] = [...ACCOUNT_SOURCE_OPTIONS];
 
 	// Проверка, можно ли перейти на следующий шаг (просто проверяем валидность текущей формы)
 	get canProceed(): boolean {

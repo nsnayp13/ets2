@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { HitRepository, HitFilterType } from '@ets/service';
@@ -16,7 +16,7 @@ type HitSumKey = {
  * Подсчитывает сумму цен bestoffers (priceBestOffer) для клиента с учетом фильтра.
  * Используется в ResolveField методах резолверов для эффективного подсчета.
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class HitSumDataLoader {
 	private hitSumLoader: DataLoader<HitSumKey, number>;
 

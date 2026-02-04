@@ -38,6 +38,7 @@ export const GET_COMPANY_BY_ID = gql`
 				responsibleAssignedDate
 				purchaseFrequency
 				monthsSinceCreation
+				hitManagerPercent
 				addresses {
 					id
 					addressString

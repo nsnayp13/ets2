@@ -1,9 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { ClientTypeServiceEntity, TypeServiceEntity } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
 
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ClientTypeServiceDataLoader {
 	private typeServiceByClientLoader: DataLoader<number, TypeServiceEntity[]>;
 

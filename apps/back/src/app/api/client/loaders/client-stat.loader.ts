@@ -1,10 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { ClientStatDayRepository, ClientStatFilterInterface } from '@ets/service';
 
 type StatAggKey = { clientId: number; filter: ClientStatFilterInterface };
 
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ClientStatDataLoader {
 	private statAggLoader: DataLoader<StatAggKey, any, string>;
 

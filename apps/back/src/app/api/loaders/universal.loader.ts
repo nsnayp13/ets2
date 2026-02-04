@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { EntityName } from '@mikro-orm/core';
@@ -17,7 +17,7 @@ import { EntityName } from '@mikro-orm/core';
  * - Поддерживает nullable связи (возвращает null при отсутствии FK)
  * - Автоматически кэширует результаты по ID
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class FKDataLoader {
 	private loaders = new Map<string, DataLoader<any, any>>();
 

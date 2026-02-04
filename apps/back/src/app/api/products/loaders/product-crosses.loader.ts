@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ProductEntity, ProductRepository, CatalogProductRepository } from '@ets/service';
@@ -9,7 +9,7 @@ type ProductCrossesKey = {
 	filter?: ProductCrossesFilterInput | null;
 };
 
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ProductCrossesDataLoader {
 	private crossesLoader: DataLoader<ProductCrossesKey, ProductEntity[], string>;
 

@@ -1,9 +1,10 @@
 import { InputType, Field, Int, OmitType } from '@nestjs/graphql';
-import { IsArray, IsBoolean, IsOptional, IsEnum, IsDate } from 'class-validator';
+import { IsArray, IsBoolean, IsOptional, IsEnum, IsDate, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RealizationSummaryFilterType } from '@ets/service';
 import { GroupBy } from '@ets/types/ts';
 import { BigIntScalar } from '../../../scalars/bigint.scalar';
+import { UserFilterInput } from '../../users/model/user-filter.input';
 
 @InputType()
 export class RealizationSummaryFilterInput implements RealizationSummaryFilterType {
@@ -69,6 +70,12 @@ export class RealizationSummaryFilterInput implements RealizationSummaryFilterTy
 	@IsOptional()
 	@IsArray()
 	excludeCompanyIds?: number[];
+
+	@Field(() => UserFilterInput, { nullable: true, description: 'Filter by authors (resolved to authorIds before query)' })
+	@IsOptional()
+	@ValidateNested()
+	@Type(() => UserFilterInput)
+	user?: UserFilterInput;
 }
 
 /**

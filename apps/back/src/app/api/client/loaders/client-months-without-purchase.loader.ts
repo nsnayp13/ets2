@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { ClientEntity, RealizationService } from '@ets/service';
 import { GroupBy } from '@ets/types/ts';
@@ -18,7 +18,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
  * - Использует realizationService.summary() с группировкой по месяцам за последние 7 месяцев
  * - Подсчитывает количество месяцев без продаж только после createdAt клиента
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ClientMonthsWithoutPurchaseDataLoader {
 	private monthsWithoutPurchaseLoader: DataLoader<number, number | null>;
 

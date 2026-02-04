@@ -73,6 +73,7 @@ import { ClientMonthsWithoutPurchaseDataLoader } from './loaders/client-months-w
 import { ClientSalesDynamicsDataLoader } from './loaders/client-sales-dynamics.loader';
 import { ClientResponsibleAssignedDateDataLoader } from './loaders/client-responsible-assigned-date.loader';
 import { ClientPurchaseFrequencyDataLoader } from './loaders/client-purchase-frequency.loader';
+import { ClientHitManagerPercentDataLoader } from './loaders/client-hit-manager-percent.loader';
 import { MoveContractorToClientOutput } from './model/move-contractor.output';
 
 /**
@@ -132,6 +133,7 @@ export class ClientResolver {
 		private readonly clientSalesDynamicsDataLoader: ClientSalesDynamicsDataLoader,
 		private readonly clientResponsibleAssignedDateDataLoader: ClientResponsibleAssignedDateDataLoader,
 		private readonly clientPurchaseFrequencyDataLoader: ClientPurchaseFrequencyDataLoader,
+		private readonly clientHitManagerPercentDataLoader: ClientHitManagerPercentDataLoader,
 	) {}
 
 	/**
@@ -1158,6 +1160,27 @@ export class ClientResolver {
 	@ResolveField(() => Int, { nullable: true })
 	async purchaseFrequency(@Parent() client: ClientOutput): Promise<number | null> {
 		return this.clientPurchaseFrequencyDataLoader.purchaseFrequency().load(client.id);
+	}
+
+	/**
+	 * Разрешение поля hitManagerPercent — процент пробоев (hit с text) по клиенту, совершённых менеджером за последние 90 дней
+	 *
+	 * @description Считаются все hit аккаунтов клиента за последние 90 дней с text IS NOT NULL;
+	 * из них — с manager_id IS NOT NULL. Возвращается доля в процентах (0–100) или null при отсутствии пробоев.
+	 *
+	 * @param client - Parent объект типа ClientOutput
+	 * @returns Promise<number | null> - Процент (0–100) или null
+	 *
+	 * @example
+	 * ```graphql
+	 * query {
+	 *   clients { id hitManagerPercent }
+	 * }
+	 * ```
+	 */
+	@ResolveField(() => Number, { nullable: true })
+	async hitManagerPercent(@Parent() client: ClientOutput): Promise<number | null> {
+		return this.clientHitManagerPercentDataLoader.hitManagerPercent().load(client.id);
 	}
 
 	/**

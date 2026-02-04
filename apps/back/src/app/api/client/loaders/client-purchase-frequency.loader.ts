@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { RealizationService } from '@ets/service';
 import { GroupBy } from '@ets/types/ts';
@@ -18,7 +18,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
  * - Используется для разрешения связей в GraphQL через ResolveField
  * - Подсчитывает количество месяцев с продажами за последний год (12 месяцев)
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ClientPurchaseFrequencyDataLoader {
 	private purchaseFrequencyLoader: DataLoader<number, number | null>;
 

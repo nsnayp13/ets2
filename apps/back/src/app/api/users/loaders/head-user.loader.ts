@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { UserEntity, UserRepository } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
@@ -16,7 +16,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
  * const headUser = await this.headUserDataLoader.headUser().load(user.id);
  * ```
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class HeadUserDataLoader {
 	private headUserLoader: DataLoader<number, UserEntity | null>;
 

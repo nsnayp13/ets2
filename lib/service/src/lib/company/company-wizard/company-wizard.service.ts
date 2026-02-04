@@ -330,9 +330,11 @@ export class CompanyWizardService {
 		client: ClientEntity,
 		responsible: UserEntity,
 	): Promise<void> {
+		// user_id в БД NOT NULL; user = ответственный из формы (responsibleId) — тот, кто создал запись
 		const history = this.em.create(ClientHistoryEntity, {
 			client: client,
 			responsible: responsible,
+			user: responsible,
 			comment: 'Создан через wizard',
 		});
 		await this.em.persist(history);

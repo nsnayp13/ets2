@@ -113,6 +113,7 @@ import { ClientMonthsWithoutPurchaseDataLoader } from './api/client/loaders/clie
 import { ClientSalesDynamicsDataLoader } from './api/client/loaders/client-sales-dynamics.loader';
 import { ClientResponsibleAssignedDateDataLoader } from './api/client/loaders/client-responsible-assigned-date.loader';
 import { ClientPurchaseFrequencyDataLoader } from './api/client/loaders/client-purchase-frequency.loader';
+import { ClientHitManagerPercentDataLoader } from './api/client/loaders/client-hit-manager-percent.loader';
 import { ClientCompanyHasRealizationDataLoader } from './api/client/loaders/client-company-has-realization.loader';
 import { ClientMeetingLastDateDataLoader } from './api/client/loaders/client-meeting-last-date.loader';
 import { ClientHasAccountEnabledDataLoader } from './api/client/loaders/client-has-account-enabled.loader';
@@ -468,6 +469,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		ClientSalesDynamicsDataLoader,
 		ClientResponsibleAssignedDateDataLoader,
 		ClientPurchaseFrequencyDataLoader,
+		ClientHitManagerPercentDataLoader,
 		ClientCompanyHasRealizationDataLoader,
 		ClientMeetingLastDateDataLoader,
 		ClientHasAccountEnabledDataLoader,

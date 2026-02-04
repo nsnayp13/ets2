@@ -559,7 +559,10 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 				children: [
 					{
 						key: `${clientKey}_level_before`,
-						label: 'before',
+						label:
+							client.hitManagerPercent != null
+								? `before (${client.hitManagerPercent}%)`
+								: 'before',
 						children: [],
 						type: 'before',
 						data: {

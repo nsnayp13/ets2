@@ -16,6 +16,18 @@
 					{{ node.data?.potential != null ? formatNumber(node.data.potential) : '—' }}
 				</div>
 				<div
+					class="bg-gray-100 px-2 py-1 rounded flex items-center justify-center whitespace-nowrap cursor-pointer"
+					pTooltip="Процент пробоев менеджером (последние 30 дней)"
+					tooltipPosition="top"
+				>
+					Пробои менеджера
+					{{
+						node.data?.hitManagerPercent != null
+							? node.data.hitManagerPercent + '%'
+							: '—'
+					}}
+				</div>
+				<div
 					[class]="
 						getCallDurationClasses(node.data?.callDurationLast30Days) +
 						' px-2 py-1 rounded flex  items-center justify-center whitespace-nowrap cursor-pointer'

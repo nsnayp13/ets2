@@ -1,9 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { EntityManager, raw } from '@mikro-orm/postgresql';
 import { BonusPersonRewardEntity } from '@ets/service';
 
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class CompanyOzonScopeDataLoader {
 	private ozonScopeLoader: DataLoader<number, number>;
 

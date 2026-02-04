@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import DataLoader from 'dataloader';
 import { LoyaltyBrandRateEntity } from '@ets/service';
@@ -9,7 +9,7 @@ import { LoyaltyBrandRateEntity } from '@ets/service';
  * @description DataLoader для эффективной загрузки ставок вознаграждения по брендам для программ лояльности.
  * Решает проблему N+1 запросов при загрузке ставок для множества программ лояльности.
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class LoyaltyBrandRateDataLoader {
 	private brandRatesLoader: DataLoader<number, LoyaltyBrandRateEntity[]>;
 

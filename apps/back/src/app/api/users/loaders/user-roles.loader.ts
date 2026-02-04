@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import DataLoader from 'dataloader';
 import { RoleEntity } from '@ets/service';
@@ -9,7 +9,7 @@ import { RoleEntity } from '@ets/service';
  * @description DataLoader для эффективной загрузки ролей пользователей.
  * Решает проблему N+1 запросов при загрузке ролей для множества пользователей.
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class UserRolesDataLoader {
 	constructor(private readonly em: EntityManager) {}
 

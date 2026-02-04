@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { ClientEntity, ClientRepository } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
@@ -16,7 +16,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
  * - Возвращает результаты в том же порядке, что и запросы
  * - Используется для разрешения связей в GraphQL через ResolveField
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ClientDataLoader {
 	private clientLoader: DataLoader<number, ClientEntity | null>;
 	private clientByAccountLoader: DataLoader<number, ClientEntity | null>;

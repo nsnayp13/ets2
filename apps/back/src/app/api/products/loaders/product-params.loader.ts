@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ProductParamEntity } from '@ets/service';
@@ -8,7 +8,7 @@ import { ProductParamEntity } from '@ets/service';
  *
  * Батчит загрузку параметров продуктов (ProductParamEntity[]) по productId.
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ProductParamsDataLoader {
 	private byProductLoader: DataLoader<number, ProductParamEntity[]>;
 

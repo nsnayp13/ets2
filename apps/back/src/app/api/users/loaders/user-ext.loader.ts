@@ -1,9 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { UserExtEntity } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
 
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class UserExtDataLoader {
 	private userExtsLoader: DataLoader<number, UserExtEntity[]>;
 

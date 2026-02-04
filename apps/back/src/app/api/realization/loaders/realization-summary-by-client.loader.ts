@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { RealizationService, RealizationSummaryFilterType } from '@ets/service';
 import { RealizationSummaryFilterInputClientCtx } from '../model/realization-summary-filter.input';
@@ -26,7 +26,7 @@ type SummaryByClientKey = {
  * - Поддерживает составные ключи с фильтрами
  * - Всегда использует groupBy: [CLIENT] для группировки по клиентам
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class RealizationSummaryByClientDataLoader {
 	private summaryByClientLoader: DataLoader<SummaryByClientKey, SaleSummary[]>;
 

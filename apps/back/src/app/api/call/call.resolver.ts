@@ -1,6 +1,6 @@
 import { Query, Resolver, Args, ResolveField, Parent, Mutation } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
-import { CallRepository, CallService, ClientEntity, UserEntity } from '@ets/service';
+import { CallRepository, CallService, ClientEntity, UserEntity, UserRepository } from '@ets/service';
 import { CallOutput } from './model/call.output';
 import { CallFilterInput } from './model/call-filter.input';
 import { CallOutputMapper } from './mappers/call-output.mapper';
@@ -29,6 +29,7 @@ export class CallResolver {
 	constructor(
 		private readonly callService: CallService,
 		private readonly callRepo: CallRepository,
+		private readonly userRepository: UserRepository,
 		private readonly callOutputMapper: CallOutputMapper,
 		private readonly fkDataLoader: FKDataLoader,
 		private readonly userOutputMapper: UserOutputMapper,
@@ -45,7 +46,15 @@ export class CallResolver {
 	async calls(
 		@Args('filter', { type: () => CallFilterInput, nullable: true }) filter?: CallFilterInput,
 	): Promise<CallOutput[]> {
-		const entities = await this.callRepo.filter(filter);
+		const { user, ...rest } = filter ?? {};
+		let serviceFilter = { ...rest };
+		if (user) {
+			const users = await this.userRepository.filter(user);
+			const resolvedIds = users.map(u => u.id);
+			serviceFilter.userIds =
+				rest.userIds?.length ? [...new Set([...rest.userIds, ...resolvedIds])] : resolvedIds;
+		}
+		const entities = await this.callRepo.filter(serviceFilter);
 		return entities.map(entity => this.callOutputMapper.entityToOutput(entity));
 	}
 

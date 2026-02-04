@@ -24,6 +24,7 @@ export enum PANEL_COMPONENT_NAME {
 	CONTACT_FORM = 'contactForm',
 	CONTRACTOR_FORM = 'contractorForm',
 	ADDRESS_FORM = 'addressForm',
+	DEPARTMENT_FORM = 'departmentForm',
 	COPY_CLIENT_LINK = 'copyClientLink',
 	MOVE_CONTRACTOR = 'moveContractor',
 }
@@ -66,6 +67,8 @@ export interface ComponentProps {
 	clientId?: number;
 	/** ID компании (для связи с компанией) */
 	companyId?: number;
+	/** ID подразделения (для создания клиента по подразделению) */
+	departmentId?: number;
 	/** Любые другие дополнительные данные */
 	[key: string]: unknown;
 }

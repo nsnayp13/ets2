@@ -31,33 +31,59 @@ export class CompanyService {
 		});
 
 		// Используем distinctUntilChanged для предотвращения повторных обновлений
+		// Но только для автоматических обновлений, не для refetch
 		this.queryRef.valueChanges
 			.pipe(
 				distinctUntilChanged((prev, curr) => {
 					// Сравниваем данные, чтобы избежать обновлений при одинаковых данных
+					// Но пропускаем обновления если это результат refetch (который мы обрабатываем отдельно)
 					return JSON.stringify(prev.data) === JSON.stringify(curr.data);
 				}),
 			)
 			.subscribe(result => {
 				if (result.data?.company) {
-					this.store.setData(result.data.company);
+					// Для автоматических обновлений не принуждаем обновление
+					this.store.setData(result.data.company, false);
 				}
 				this.store.setLoading(false);
 			});
 	}
 
-	async refetch() {
+	async refetch(forceUpdate = false) {
 		if (!this.queryRef) {
+			logger.warn('[CompanyService] refetch called but queryRef is not initialized');
 			return;
 		}
+
+		const companyId = this.queryRef.variables?.id ?? 0;
+		if (!companyId) {
+			logger.warn('[CompanyService] refetch called but companyId is not available');
+			return;
+		}
+
 		try {
+			logger.info(
+				`[CompanyService] refetching company data: companyId=${companyId}, forceUpdate=${forceUpdate}`,
+			);
+
+			// Используем queryRef.refetch() чтобы обновить valueChanges и кэш
+			// Это гарантирует, что подписчики valueChanges получат обновление
 			const result = await this.queryRef.refetch();
+
 			// Обновляем стор с новыми данными после refetch
-			if (result.data?.company) {
-				this.store.setData(result.data.company);
+			if (result?.data?.company) {
+				const clientsCount = result.data.company[0]?.clients?.length ?? 0;
+				logger.info(
+					`[CompanyService] refetch successful: companyId=${companyId}, clientsCount=${clientsCount}`,
+				);
+				// Принудительно обновляем стор, если forceUpdate = true
+				// Это гарантирует обновление даже если valueChanges не сработал из-за distinctUntilChanged
+				this.store.setData(result.data.company, forceUpdate);
+			} else {
+				logger.warn(`[CompanyService] refetch returned no data: companyId=${companyId}`);
 			}
 		} catch (error) {
-			logger.error(error);
+			logger.error(`[CompanyService] refetch error: ${error}`);
 		}
 	}
 

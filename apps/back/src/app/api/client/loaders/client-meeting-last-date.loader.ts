@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { MeetingEntity } from '@ets/service';
@@ -8,7 +8,7 @@ import { MeetingEntity } from '@ets/service';
  *
  * @description Батчит clientIds и возвращает максимальную `dateCreate` встречи по каждому клиенту.
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ClientMeetingLastDateDataLoader {
 	private meetingLastDateLoader: DataLoader<number, Date | null>;
 

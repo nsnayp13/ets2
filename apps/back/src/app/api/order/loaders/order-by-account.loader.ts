@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { OrderEntity, OrderRepository } from '@ets/service';
 
@@ -7,7 +7,7 @@ import { OrderEntity, OrderRepository } from '@ets/service';
  *
  * Батчит загрузку заказов по accountId.
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class OrderByAccountDataLoader {
 	private byAccountLoader: DataLoader<number, OrderEntity[]>;
 

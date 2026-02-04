@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { OfferEntity, PriceListUploadEntity, ItemEntity } from '@ets/service';
 import { EntityManager, raw } from '@mikro-orm/postgresql';
@@ -23,7 +23,7 @@ type OrderSumKey = {
 	priceListId: number;
 };
 
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class PriceListUploadDataLoader {
 	private lastUploadLoader: DataLoader<LastUploadKey, PriceListUploadEntity | null>;
 	private uploadsLoader: DataLoader<UploadsKey, PriceListUploadEntity[]>;

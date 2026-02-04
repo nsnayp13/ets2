@@ -1,9 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { AccountRepository } from '@ets/service';
 
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class CompanyHasAccountEnabledAccessDataLoader {
 	private hasAccountEnabledAccessLoader: DataLoader<number, boolean>;
 

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { ClientEntity } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
@@ -17,7 +17,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
  * - Используется для разрешения связей в GraphQL через ResolveField
  * - Проверяет наличие Realization у контрагентов компании (не только клиента)
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ClientCompanyHasRealizationDataLoader {
 	private companyHasRealizationLoader: DataLoader<number, boolean>;
 

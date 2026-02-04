@@ -20,6 +20,7 @@ export const GET_COMPANY_BY_ID = gql`
 				id
 				companyId
 				departmentId
+				hitManagerPercent
 				addresses {
 					id
 					city

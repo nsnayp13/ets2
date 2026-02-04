@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ProductImageEntity } from '@ets/service';
@@ -8,7 +8,7 @@ import { ProductImageEntity } from '@ets/service';
  *
  * Батчит загрузку изображений продуктов (ProductImageEntity[]) по productId.
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ProductImagesDataLoader {
 	private byProductLoader: DataLoader<number, ProductImageEntity[]>;
 

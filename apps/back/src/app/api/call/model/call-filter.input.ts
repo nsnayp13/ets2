@@ -1,7 +1,8 @@
 import { CallFilterType, CallID } from '@ets/service';
 import { InputType, Field, Int, OmitType } from '@nestjs/graphql';
-import { IsNumber, IsOptional, IsArray, IsDate } from 'class-validator';
+import { IsNumber, IsOptional, IsArray, IsDate, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
+import { UserFilterInput } from '../../users/model/user-filter.input';
 
 /**
  * Call Filter Input
@@ -54,6 +55,15 @@ export class CallFilterInput implements CallFilterType {
 	@IsOptional()
 	@IsNumber()
 	limit?: number;
+
+	@Field(() => UserFilterInput, {
+		nullable: true,
+		description: 'Filter by users (resolved to userIds before query)',
+	})
+	@IsOptional()
+	@ValidateNested()
+	@Type(() => UserFilterInput)
+	user?: UserFilterInput;
 }
 
 /**

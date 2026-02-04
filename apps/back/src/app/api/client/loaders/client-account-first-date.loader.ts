@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { AccountRepository } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
@@ -17,7 +17,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
  * - Используется для разрешения связей в GraphQL через ResolveField
  * - Находит самый ранний account по dateCreate для каждого client
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ClientAccountFirstDateDataLoader {
 	private accountFirstDateLoader: DataLoader<number, Date | null>;
 	private firstAccountSourceIdLoader: DataLoader<number, number | null>;

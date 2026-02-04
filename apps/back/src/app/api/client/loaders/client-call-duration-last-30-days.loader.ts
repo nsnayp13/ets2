@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { CallRepository } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
@@ -17,7 +17,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
  * - Используется для разрешения связей в GraphQL через ResolveField
  * - Суммирует duration всех звонков за последние 30 дней для каждого client (в минутах)
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ClientCallDurationLast30DaysDataLoader {
 	private callDurationLoader: DataLoader<number, number | null>;
 

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { RealizationService } from '@ets/service';
 import { GroupBy } from '@ets/types/ts';
@@ -18,7 +18,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
  * - Используется для разрешения связей в GraphQL через ResolveField
  * - Вычисляет динамику продаж: процент отношения средних значений продаж за 3 месяца и за 6 месяцев (исключая текущий месяц)
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ClientSalesDynamicsDataLoader {
 	private salesDynamicsLoader: DataLoader<number, number | null>;
 

@@ -96,4 +96,8 @@ export class ClientOutput {
 
 	@Field(() => Int, { nullable: true })
 	monthsSinceCreation?: number | null;
+
+	/** Процент пробоев (hit с text) по клиенту, совершённых менеджером (manager_id заполнен) за последние 90 дней (0–100 или null) */
+	@Field(() => Number, { nullable: true })
+	hitManagerPercent?: number | null;
 }

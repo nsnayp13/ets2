@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { EntityManager } from '@mikro-orm/core';
 import { RealizationEntity, RealizationService, RealizationFilterType } from '@ets/service';
@@ -16,7 +16,7 @@ type RealizationsByClientKey = {
  * Батчит запросы для нескольких клиентов одновременно.
  * Поддерживает контекстную фильтрацию без поля clientIds.
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class RealizationByClientDataLoader {
 	private realizationsByClientLoader: DataLoader<RealizationsByClientKey, RealizationEntity[]>;
 

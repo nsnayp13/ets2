@@ -1,5 +1,5 @@
 import { IDString } from '../base-types';
-import { UserID } from '../user/user.interface';
+import { UserID, UserFilterType } from '../user/user.interface';
 import { ClientID } from '../client/client.interface';
 
 export type CallID = IDString;
@@ -32,4 +32,6 @@ export type CallFilterType = {
 	period?: [Date, Date];
 	durationMin?: number;
 	limit?: number; // Лимит количества результатов
+	/** Фильтр по пользователям через логику UserRepository.filter; перед запросом разрешается в userIds */
+	userFilter?: UserFilterType;
 };

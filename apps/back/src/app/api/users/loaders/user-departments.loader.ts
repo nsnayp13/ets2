@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import DataLoader from 'dataloader';
 import { DepartmentEntity, UserAccessDepartmentEntity } from '@ets/service';
@@ -9,7 +9,7 @@ import { DepartmentEntity, UserAccessDepartmentEntity } from '@ets/service';
  * @description DataLoader для эффективной загрузки подразделений доступа пользователей.
  * Решает проблему N+1 запросов при загрузке подразделений для множества пользователей.
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class UserDepartmentsDataLoader {
 	constructor(private readonly em: EntityManager) {}
 

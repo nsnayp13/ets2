@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import DataLoader from 'dataloader';
 import { BonusPersonDepartmentEntity } from '@ets/service';
@@ -9,7 +9,7 @@ import { BonusPersonDepartmentEntity } from '@ets/service';
  * @description DataLoader для эффективной загрузки подразделений для бонусных лиц.
  * Решает проблему N+1 запросов при загрузке подразделений для множества бонусных лиц.
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class OzonDepartmentDataLoader {
 	private departmentsLoader: DataLoader<string, BonusPersonDepartmentEntity[]>;
 

@@ -59,7 +59,6 @@ export class OfferRequestResolver {
 	constructor(
 		private readonly offerRequestService: OfferRequestService,
 		private readonly offerRequestAIService: OfferRequestAIService,
-		private readonly fkDataLoader: FKDataLoader,
 		private readonly productOutputMapper: ProductOutputMapper,
 		private readonly offerRequestItemRepo: OfferRequestItemRepository,
 		private readonly em: EntityManager,

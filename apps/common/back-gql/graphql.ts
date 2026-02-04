@@ -622,6 +622,7 @@ export type ClientOutput = {
   firstAccountSourceId?: Maybe<Scalars['Int']['output']>;
   hasAccountEnabledAccess: Scalars['Boolean']['output'];
   hasAccountEnabledApi: Scalars['Boolean']['output'];
+  hitManagerPercent?: Maybe<Scalars['Float']['output']>;
   hitsSum: Scalars['Float']['output'];
   id: Scalars['Int']['output'];
   info?: Maybe<Scalars['JSON']['output']>;

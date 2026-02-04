@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ItemEntity } from '@ets/service';
@@ -17,7 +17,7 @@ import { ItemEntity } from '@ets/service';
  * - Используется для разрешения связей в GraphQL через ResolveField
  * - Проверяет наличие ItemEntity по hitId с условием на orderId
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class HitItemStatusDataLoader {
 	private isInBasketLoader: DataLoader<number, boolean>;
 	private isInOrderLoader: DataLoader<number, boolean>;

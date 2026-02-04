@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { ContactEntity, ClientContactEntity } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
@@ -10,7 +10,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
  * Вместо N отдельных запросов для каждого контакта, группирует их в один запрос.
  * Используется в ResolveField методах резолверов для эффективного разрешения связей.
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ContactDataLoader {
 	private contactsByClientLoader: DataLoader<number, ContactEntity[]>;
 

@@ -311,7 +311,7 @@ export class ContractorService {
 		};
 		partnerTitle = departmentMapping[partnerTitle] || partnerTitle;
 
-		// Загружаем тип контрагента
+		// Загружаем тип контрагента (как на старом сайте: RequisiteType::find()->getTitle())
 		const contractorType = await this.em.findOne(ContractorTypeEntity, {
 			id: input.typeId || 1,
 		});
@@ -319,11 +319,10 @@ export class ContractorService {
 			throw new NotFoundException(`ContractorType with id ${input.typeId || 1} not found`);
 		}
 
-		// Определяем название типа контрагента (в старом коде было getTitle(), но в новой структуре нет)
-		// Используем id для определения типа: 1 - Юридическое лицо, 2 - ИП, 3 - Частное лицо
+		// ТипКлиента для 1С: из БД (title), как на старом сайте; fallback — захардкоженные значения 1С
 		const typeTitleMap: Record<number, string> = {
 			1: 'Юридическое лицо',
-			2: 'Индивидуальный предприниматель',
+			2: 'Частный предприниматель',
 			3: 'Частное лицо',
 		};
 		const titleRTI = typeTitleMap[contractorType.id] || 'Юридическое лицо';
@@ -369,10 +368,11 @@ export class ContractorService {
 			);
 		}
 
-		// Формируем параметры для создания контрагента в 1С
+		// В 1С: Название — короткое (title), НазваниеПолное — полное (fullName), при отсутствии — title
+		const fullNameFor1C = input.fullName?.trim() || contractorTitle;
 		const params: Record<string, string> = {
 			Название: contractorTitle,
-			НазваниеПолное: contractorTitle,
+			НазваниеПолное: fullNameFor1C,
 			ТипКлиента: titleRTI,
 			ВидОтношений: 'Покупатель',
 			ИНН: input.inn || '',

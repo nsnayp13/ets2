@@ -8,6 +8,7 @@ import { PeriodService } from '../utils/period.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository } from '@mikro-orm/core';
 import { RealizationProductEntity } from '../realization-product/realization-product.entity';
+import { UserRepository } from '../user/user.repository';
 
 @Injectable()
 export class RealizationService {
@@ -15,6 +16,7 @@ export class RealizationService {
 		private em: EntityManager,
 		private periodService: PeriodService,
 		@InjectRepository(RealizationEntity) private repo: EntityRepository<RealizationEntity>,
+		private userRepo: UserRepository,
 	) {}
 
 	getRepo() {
@@ -246,6 +248,23 @@ export class RealizationService {
 	}
 
 	async summary(filter: RealizationSummaryFilterType) {
+		// Если передан userFilter — находим id пользователей и подставляем в authorIds (переиспользование логики UserRepository.filter)
+		let effectiveFilter = filter;
+		let appliedUserFilter = false;
+		if (filter.userFilter) {
+			appliedUserFilter = true;
+			const users = await this.userRepo.filter(filter.userFilter);
+			const userIds = users.map(u => u.id);
+			const { userFilter: _, ...rest } = filter;
+			effectiveFilter = {
+				...rest,
+				authorIds:
+					filter.authorIds && filter.authorIds.length > 0
+						? filter.authorIds.filter(id => userIds.includes(id))
+						: userIds,
+			};
+		}
+
 		const qb = this.em.createQueryBuilder(RealizationEntity, 'real');
 
 		qb.leftJoin('real.department', 'department')
@@ -258,46 +277,46 @@ export class RealizationService {
 
 		const groupBy = [];
 
-		if (filter?.groupBy) {
-			if (filter.groupBy.includes(GroupBy.AUTHOR)) {
+		if (effectiveFilter?.groupBy) {
+			if (effectiveFilter.groupBy.includes(GroupBy.AUTHOR)) {
 				qb.addSelect('author.id as authorId');
 				groupBy.push('author.id');
 			}
-			if (filter.groupBy.includes(GroupBy.BRAND)) {
+			if (effectiveFilter.groupBy.includes(GroupBy.BRAND)) {
 				qb.addSelect('brand.id as brandId');
 				groupBy.push('brand.id');
 			}
-			if (filter.groupBy.includes(GroupBy.PRODUCT)) {
+			if (effectiveFilter.groupBy.includes(GroupBy.PRODUCT)) {
 				qb.addSelect('product.id as productId');
 				groupBy.push('product.id');
 			}
-			if (filter.groupBy.includes(GroupBy.DEPARTMENT)) {
+			if (effectiveFilter.groupBy.includes(GroupBy.DEPARTMENT)) {
 				qb.addSelect('department.id as departmentId');
 				groupBy.push('department.id');
 			}
-			if (filter.groupBy.includes(GroupBy.SECTION)) {
+			if (effectiveFilter.groupBy.includes(GroupBy.SECTION)) {
 				qb.addSelect('section.id as sectionId');
 				groupBy.push('section.id');
 			}
-			if (filter.groupBy.includes(GroupBy.CLIENT)) {
+			if (effectiveFilter.groupBy.includes(GroupBy.CLIENT)) {
 				qb.addSelect('client.id as clientId');
 				groupBy.push('client.id');
 			}
-			if (filter.groupBy.includes(GroupBy.GROUP)) {
+			if (effectiveFilter.groupBy.includes(GroupBy.GROUP)) {
 				qb.addSelect('product.product_group_id as groupId');
 				groupBy.push('product.product_group_id');
 			}
-			if (filter.groupBy.includes(GroupBy.DAY)) {
+			if (effectiveFilter.groupBy.includes(GroupBy.DAY)) {
 				qb.addSelect(raw(`real.period::date as day`));
 				groupBy.push(raw('real.period::date'));
 				//.orderBy(raw('0 asc'));
 			}
-			if (filter.groupBy.includes(GroupBy.MONTH)) {
+			if (effectiveFilter.groupBy.includes(GroupBy.MONTH)) {
 				qb.addSelect(raw(`date_trunc('month',real.period)::date as month`));
 				groupBy.push(raw(`date_trunc('month',real.period)::date`));
 				//.orderBy(raw('0 asc'));
 			}
-			if (filter.groupBy.includes(GroupBy.YEAR)) {
+			if (effectiveFilter.groupBy.includes(GroupBy.YEAR)) {
 				qb.addSelect(raw(`date_trunc('year',real.period)::date as year`));
 				groupBy.push(raw(`date_trunc('year',real.period)::date`));
 				//.orderBy(raw('0 asc'));
@@ -309,15 +328,15 @@ export class RealizationService {
 
 		// Применяем фильтры напрямую через QueryBuilder для корректной работы с join'ами
 		// Фильтр по clientIds применяем напрямую через join'нутую таблицу
-		if (filter.clientIds && filter.clientIds.length > 0) {
-			qb.andWhere('client.id IN (?)', [filter.clientIds]);
+		if (effectiveFilter.clientIds && effectiveFilter.clientIds.length > 0) {
+			qb.andWhere('client.id IN (?)', [effectiveFilter.clientIds]);
 		}
 
 		// Фильтр по period
-		if (filter.period) {
-			if (filter.onlyWorkDays) {
+		if (effectiveFilter.period) {
+			if (effectiveFilter.onlyWorkDays) {
 				// Получаем массив рабочих дней за период
-				const workDays = this.periodService.getWorkDays(filter.period[0], filter.period[1]);
+				const workDays = this.periodService.getWorkDays(effectiveFilter.period[0], effectiveFilter.period[1]);
 				if (workDays.length > 0) {
 					const orConditions = workDays.map(date => {
 						const start = new Date(
@@ -344,49 +363,52 @@ export class RealizationService {
 				}
 			} else {
 				qb.andWhere('real.period >= ? AND real.period <= ?', [
-					filter.period[0],
-					filter.period[1],
+					effectiveFilter.period[0],
+					effectiveFilter.period[1],
 				]);
 			}
 		}
 
 		// Фильтр по brandIds
-		if (filter.brandIds && filter.brandIds.length > 0) {
-			qb.andWhere('brand.id IN (?)', [filter.brandIds]);
+		if (effectiveFilter.brandIds && effectiveFilter.brandIds.length > 0) {
+			qb.andWhere('brand.id IN (?)', [effectiveFilter.brandIds]);
 		}
 
 		// Фильтр по departmentIds
-		if (filter.departmentIds && filter.departmentIds.length > 0) {
-			qb.andWhere('department.id IN (?)', [filter.departmentIds]);
+		if (effectiveFilter.departmentIds && effectiveFilter.departmentIds.length > 0) {
+			qb.andWhere('department.id IN (?)', [effectiveFilter.departmentIds]);
 		}
 
-		// Фильтр по authorIds
-		if (filter.authorIds && filter.authorIds.length > 0) {
-			qb.andWhere('author.id IN (?)', [filter.authorIds]);
+		// Фильтр по authorIds (в т.ч. подставленные из userFilter)
+		if (effectiveFilter.authorIds && effectiveFilter.authorIds.length > 0) {
+			qb.andWhere('author.id IN (?)', [effectiveFilter.authorIds]);
+		} else if (appliedUserFilter && effectiveFilter.authorIds?.length === 0) {
+			// userFilter был передан и вернул 0 пользователей — не возвращаем ни одной строки
+			qb.andWhere(raw('1 = 0'));
 		}
 
 		// Фильтр по sectionIds
-		if (filter.sectionIds && filter.sectionIds.length > 0) {
-			qb.andWhere('section.id IN (?)', [filter.sectionIds]);
+		if (effectiveFilter.sectionIds && effectiveFilter.sectionIds.length > 0) {
+			qb.andWhere('section.id IN (?)', [effectiveFilter.sectionIds]);
 		}
 
 		// Фильтр по productIds
-		if (filter.productIds && filter.productIds.length > 0) {
-			qb.andWhere('product.id IN (?)', [filter.productIds]);
+		if (effectiveFilter.productIds && effectiveFilter.productIds.length > 0) {
+			qb.andWhere('product.id IN (?)', [effectiveFilter.productIds]);
 		}
 
 		// Фильтр по groupIds
-		if (filter.groupIds && filter.groupIds.length > 0) {
-			qb.andWhere('product.product_group_id IN (?)', [filter.groupIds]);
+		if (effectiveFilter.groupIds && effectiveFilter.groupIds.length > 0) {
+			qb.andWhere('product.product_group_id IN (?)', [effectiveFilter.groupIds]);
 		}
 
 		// Фильтр исключения контрагентов
-		if (filter.excludeContractorIds && filter.excludeContractorIds.length > 0) {
-			qb.andWhere('real.contractor_id NOT IN (?)', [filter.excludeContractorIds]);
+		if (effectiveFilter.excludeContractorIds && effectiveFilter.excludeContractorIds.length > 0) {
+			qb.andWhere('real.contractor_id NOT IN (?)', [effectiveFilter.excludeContractorIds]);
 		}
 
 		// Фильтр исключения компаний (через подзапрос)
-		if (filter.excludeCompanyIds && filter.excludeCompanyIds.length > 0) {
+		if (effectiveFilter.excludeCompanyIds && effectiveFilter.excludeCompanyIds.length > 0) {
 			qb.andWhere(
 				raw(
 					`NOT EXISTS (
@@ -394,9 +416,9 @@ export class RealizationService {
 					JOIN cstmr.company_department cd ON cc.company_department_id = cd.id
 					JOIN cstmr.company c ON cd.company_id = c.id
 					WHERE cc.contractor_id = real.contractor_id
-					AND c.id IN (${filter.excludeCompanyIds.map(() => '?').join(',')})
+					AND c.id IN (${effectiveFilter.excludeCompanyIds.map(() => '?').join(',')})
 				)`,
-					filter.excludeCompanyIds,
+					effectiveFilter.excludeCompanyIds,
 				),
 			);
 		}

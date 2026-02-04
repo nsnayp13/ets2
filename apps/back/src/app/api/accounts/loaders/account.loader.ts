@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { AccountEntity, AccountRepository, AccountFilterInterface } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
@@ -24,7 +24,7 @@ type AccountsByClientKey = {
  * - Используется для разрешения связей в GraphQL через ResolveField
  * - Поддерживает составные ключи с фильтрами
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class AccountDataLoader {
 	private accountLoader: DataLoader<number, AccountEntity | null>;
 	private accountsByClientLoader: DataLoader<AccountsByClientKey, AccountEntity[]>;

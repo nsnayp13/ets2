@@ -430,6 +430,9 @@ input CallFilterInput {
   """Filter by dateCreate period [from, to]"""
   period: [DateTime!]
 
+  """Filter by users (resolved to userIds before query)"""
+  user: UserFilterInput
+
   """Filter by User IDs"""
   userIds: [Int!]
 }
@@ -449,6 +452,9 @@ input CallFilterInputClientCtx {
 
   """Filter by dateCreate period [from, to]"""
   period: [DateTime!]
+
+  """Filter by users (resolved to userIds before query)"""
+  user: UserFilterInput
 
   """Filter by User IDs"""
   userIds: [Int!]
@@ -620,6 +626,7 @@ type ClientOutput {
   firstAccountSourceId: Int
   hasAccountEnabledAccess: Boolean!
   hasAccountEnabledApi: Boolean!
+  hitManagerPercent: Float
   hitsSum(filter: HitFilterInputClientCtx): Float!
   id: Int!
   info: JSON
@@ -2310,6 +2317,9 @@ input RealizationSummaryFilterInput {
   period: [DateTime!]
   productIds: [BigInt!]
   sectionIds: [Int!]
+
+  """Filter by authors (resolved to authorIds before query)"""
+  user: UserFilterInput
 }
 
 input RealizationSummaryFilterInputClientCtx {
@@ -2324,6 +2334,9 @@ input RealizationSummaryFilterInputClientCtx {
   period: [DateTime!]
   productIds: [BigInt!]
   sectionIds: [Int!]
+
+  """Filter by authors (resolved to authorIds before query)"""
+  user: UserFilterInput
 }
 
 type RefundRequestModel {

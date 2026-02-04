@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { ClientHistoryRepository, ClientEntity } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
@@ -17,7 +17,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
  * - Используется для разрешения связей в GraphQL через ResolveField
  * - Находит первую запись в ClientHistoryEntity где responsible_id совпадает с текущим responsibleId клиента
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ClientResponsibleAssignedDateDataLoader {
 	private responsibleAssignedDateLoader: DataLoader<number, Date | null>;
 

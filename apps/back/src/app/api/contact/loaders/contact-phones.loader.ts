@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import DataLoader from 'dataloader';
 import { ContactPhoneEntity } from '@ets/service';
@@ -9,7 +9,7 @@ import { ContactPhoneEntity } from '@ets/service';
  * @description DataLoader для эффективной загрузки телефонов для контактов.
  * Решает проблему N+1 запросов при загрузке телефонов для множества контактов.
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ContactPhonesDataLoader {
 	private phonesLoader: DataLoader<number, ContactPhoneEntity[]>;
 

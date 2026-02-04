@@ -1,16 +1,7 @@
 <div class="shrink-0 ml-auto">
 	<div class="relative shrink-0" (click)="$event.stopPropagation()">
-		<button
-			type="button"
-			class="bg-gray-200 cursor-pointer hover:bg-gray-300 h-4 w-4 flex justify-center items-center rounded-full text-gray-700 text-[10px]"
-			(click)="onToggle($event)"
-		>
-			&#8942;
-		</button>
-		<div
-			*ngIf="isOpen"
-			class="absolute right-0 top-5 z-20 bg-white border border-gray-200 rounded shadow-md min-w-[140px] text-xs py-1"
-		>
+		<button type="button" [class]="triggerClasses" (click)="onToggle($event)">&#8942;</button>
+		<div *ngIf="isOpen" [class]="menuClasses">
 			<button
 				*ngFor="let menuAction of actions"
 				type="button"

@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { DataBaseModule, DatabaseConfig } from '@ets/db-config';
-import { EnvConfigModule } from '@ets/config';
+import { configModule, EnvConfigModule } from '@ets/config';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 import { ServiceModule } from '@ets/service';
@@ -9,6 +9,7 @@ import { McpService } from './mcp.service';
 
 @Module({
   imports: [
+    configModule,
     EnvConfigModule,
     MikroOrmModule.forRootAsync({
       driver: PostgreSqlDriver,

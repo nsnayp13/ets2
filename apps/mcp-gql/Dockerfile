@@ -30,8 +30,11 @@ RUN yarn workspaces focus @ets/source @ets/mcp-gql --production && \
     yarn cache clean
 
 # Копирование уже собранного приложения из локальной папки dist
-# (Предполагается, что сборка выполняется снаружи Docker перед билдом образа)
+# (Сборка: yarn nx build mcp-gql --configuration=production)
 COPY dist/apps/mcp-gql/ ./dist/
+
+# Копирование конфигурационных файлов для runtime (как back/workers)
+COPY .env.production ./
 
 # Установка переменной окружения для production
 ENV NODE_ENV=production
@@ -42,3 +45,9 @@ EXPOSE 3031
 
 # Команда запуска
 CMD ["node", "dist/main.js"]
+
+# Сборка и публикация:
+# 1. yarn nx build mcp-gql --configuration=production
+# 2. docker build -f apps/mcp-gql/Dockerfile -t ets-mcp-gql:latest .
+# 3. docker tag ets-mcp-gql:latest registry.gitlab.com/nikaglichev/ets/ets-mcp-gql:latest
+# 4. docker push registry.gitlab.com/nikaglichev/ets/ets-mcp-gql:latest

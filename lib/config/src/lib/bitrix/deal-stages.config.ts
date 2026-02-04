@@ -15,6 +15,8 @@ export enum BitrixDealCategory {
 	LOYAL_CLIENTS = 12,
 	/** Воронка сделок (заказы из 1С) */
 	ORDERS = 18,
+	/** Воронка перемещений товаров (dash_ora_product_move) */
+	MOVES = 24,
 }
 
 /**

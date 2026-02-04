@@ -9,6 +9,7 @@ import { BitrixUserSyncService } from './services/bitrix-user-sync.service';
 import { BitrixLeadHandlerService } from './services/bitrix-lead-handler.service';
 import { BitrixLoyalClientsService } from './services/bitrix-loyal-clients.service';
 import { BitrixOrderHandlerService } from './services/bitrix-order-handler.service';
+import { BitrixMoveHandlerService } from './services/bitrix-move-handler.service';
 import { BitrixPhoneUtils } from './utils/bitrix-phone.utils';
 import { BitrixMappingUtils } from './utils/bitrix-mapping.utils';
 import { BitrixFileUtils } from './utils/bitrix-file.utils';
@@ -45,6 +46,7 @@ import { BitrixMangoUtils } from './utils/bitrix-mango.utils';
 		BitrixLeadHandlerService,
 		BitrixLoyalClientsService,
 		BitrixOrderHandlerService,
+		BitrixMoveHandlerService,
 
 		// Utilities
 		BitrixPhoneUtils,
@@ -60,6 +62,7 @@ import { BitrixMangoUtils } from './utils/bitrix-mango.utils';
 		BitrixLeadHandlerService,
 		BitrixLoyalClientsService,
 		BitrixOrderHandlerService,
+		BitrixMoveHandlerService,
 		BitrixMangoUtils,
 	],
 })

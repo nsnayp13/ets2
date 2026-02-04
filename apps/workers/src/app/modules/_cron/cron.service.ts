@@ -129,6 +129,26 @@ export class CronService implements OnApplicationBootstrap {
 	}
 
 	@Cron(CronExpression.EVERY_10_MINUTES)
+	async processMoves() {
+		try {
+			this.logger.log('Добавление задачи обработки перемещений в очередь');
+			await this.bitrixQueue.add(
+				BITRIX_JOBS.PROCESS_MOVES,
+				{},
+				{
+					removeOnComplete: { count: 10 },
+				},
+			);
+			this.logger.log('Задача обработки перемещений добавлена в очередь');
+		} catch (error) {
+			this.logger.error(
+				'Ошибка при добавлении задачи обработки перемещений:',
+				error,
+			);
+		}
+	}
+
+	@Cron(CronExpression.EVERY_10_MINUTES)
 	@CreateRequestContext()
 	async attachClientsToRecentCalls() {
 		try {

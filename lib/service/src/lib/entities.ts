@@ -110,6 +110,8 @@ import { OfferRequestItemEntity } from './offer-request/offer-request-item.entit
 import { OfferRequestMessageEntity } from './offer-request/offer-request-message.entity';
 import { ClientPotentialQueryEntity } from './client-potential-query/client-potential-query.entity';
 import { ClientAnalysEntity } from './client-analys/client-analys.entity';
+import { DashOraProductMoveStatusEntity } from './dash-ora-product-move/dash-ora-product-move-status.entity';
+import { DashOraProductMoveEntity } from './dash-ora-product-move/dash-ora-product-move.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
 export const ALL_ENTITIES = [
@@ -224,4 +226,6 @@ export const ALL_ENTITIES = [
 	OfferRequestMessageEntity,
 	ClientPotentialQueryEntity,
 	ClientAnalysEntity,
+	DashOraProductMoveStatusEntity,
+	DashOraProductMoveEntity,
 ];

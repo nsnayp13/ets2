@@ -8,6 +8,7 @@ import { BitrixUserSyncService } from './services/bitrix-user-sync.service';
 import { BitrixLeadHandlerService } from './services/bitrix-lead-handler.service';
 import { BitrixLoyalClientsService } from './services/bitrix-loyal-clients.service';
 import { BitrixOrderHandlerService } from './services/bitrix-order-handler.service';
+import { BitrixMoveHandlerService } from './services/bitrix-move-handler.service';
 
 @Processor(BULL_QUEUES.BITRIX, {
 	limiter: {
@@ -25,6 +26,7 @@ export class BitrixProcessor extends WorkerHost {
 		private readonly leadHandler: BitrixLeadHandlerService,
 		private readonly loyalClientsService: BitrixLoyalClientsService,
 		private readonly orderHandler: BitrixOrderHandlerService,
+		private readonly moveHandler: BitrixMoveHandlerService,
 	) {
 		super();
 	}
@@ -76,6 +78,14 @@ export class BitrixProcessor extends WorkerHost {
 				const result = await this.orderHandler.processOrders(job);
 				this.logger.log(
 					`Обработка заказов завершена. Обработано: ${result.totalProcessed}, создано: ${result.totalCreated}, обновлено: ${result.totalUpdated}`,
+				);
+				return result;
+			}
+
+			case BITRIX_JOBS.PROCESS_MOVES: {
+				const result = await this.moveHandler.processMoves(job);
+				this.logger.log(
+					`Обработка перемещений завершена. Обработано: ${result.totalProcessed}, создано: ${result.totalCreated}, обновлено: ${result.totalUpdated}`,
 				);
 				return result;
 			}

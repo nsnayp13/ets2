@@ -23,6 +23,8 @@ export enum BITRIX_JOBS {
 	DEAL_WEBHOOK_EVENT = 'DEAL_WEBHOOK_EVENT',
 	/** Обработка заказов из order_onec_status для создания/обновления сделок в воронке 18 */
 	PROCESS_ORDERS = 'PROCESS_ORDERS',
+	/** Обработка перемещений из dash_ora_product_move для создания/обновления сделок в воронке 24 */
+	PROCESS_MOVES = 'PROCESS_MOVES',
 }
 
 export enum CALL_JOBS {

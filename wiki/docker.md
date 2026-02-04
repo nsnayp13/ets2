@@ -7,3 +7,5 @@ docker-compose up -d
 
 yarn nx create migrations
 yarn nx up migrations
+
+

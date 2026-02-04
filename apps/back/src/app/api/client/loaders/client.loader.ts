@@ -123,4 +123,14 @@ export class ClientDataLoader {
 	clientsByCompany() {
 		return this.clientsByCompanyLoader;
 	}
+
+	/**
+	 * Очистка кэша DataLoader для клиентов компании
+	 * Используется после создания/удаления клиента, чтобы обновить кэш
+	 *
+	 * @param companyId - ID компании, для которой нужно очистить кэш
+	 */
+	clearClientsByCompanyCache(companyId: number): void {
+		this.clientsByCompanyLoader.clear(companyId);
+	}
 }

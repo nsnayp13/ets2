@@ -1049,6 +1049,12 @@ type DepartmentOutput {
   workTime: String
 }
 
+input DepartmentResponsibleCreateInput {
+  companyId: Int!
+  departmentId: Int!
+  responsibleId: Int!
+}
+
 input DiscountBrandItemInput {
   active: Boolean!
   brandId: Int!
@@ -1494,6 +1500,7 @@ type Mutation {
   createClientAnalys(input: ClientAnalysCreateInput!): ClientAnalysOutput!
   createClientPotentialQuery(input: ClientPotentialQueryCreateInput!): ClientPotentialQueryOutput!
   createContractor(input: ContractorCreateInput!): ContractorOutput!
+  createDepartmentWithResponsible(input: DepartmentResponsibleCreateInput!): Boolean!
   createLoyalty(input: LoyaltyCreateInput!): LoyaltyOutput!
   createMeeting(input: MeetingCreateInput!): MeetingOutput!
   createOfferRequest(input: CreateOfferRequestInput!): OfferRequestOutput!

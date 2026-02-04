@@ -3,6 +3,7 @@ import {
 	Component,
 	effect,
 	EventEmitter,
+	HostListener,
 	input,
 	Output,
 	signal,
@@ -37,20 +38,16 @@ export type TreeCompanyPanel = ClientTreeNode;
 // Локальная конфигурация контекстного меню для каждого типа узла
 type NodeLevelType = 'account' | 'client' | 'contact' | 'contractor' | 'address';
 
-const NODE_TYPE_CONTEXT_MENU_CONFIG: Record<
-	NodeLevelType,
-	TreeNodeContextMenuAction[]
-> = {
+const NODE_TYPE_CONTEXT_MENU_CONFIG: Record<NodeLevelType, TreeNodeContextMenuAction[]> = {
 	client: [
 		{ label: 'Открыть клиента', action: PANEL_COMPONENT_NAME.TAB_CLIENT_INFO },
 		{ label: 'Оценка клиента', action: PANEL_COMPONENT_NAME.TAB_CLIENT_RATING },
 		{ label: 'Копировать ссылку', action: PANEL_COMPONENT_NAME.COPY_CLIENT_LINK },
+		// Создание подразделения перенесено в верхнее меню компании
 	],
 	address: [{ label: 'Открыть адрес', action: PANEL_COMPONENT_NAME.ADDRESS_FORM }],
 	contact: [{ label: 'Открыть контакт', action: PANEL_COMPONENT_NAME.CONTACT_FORM }],
-	account: [
-		{ label: 'Открыть регистрацию', action: PANEL_COMPONENT_NAME.TAB_ACCOUNT_INFO },
-	],
+	account: [{ label: 'Открыть регистрацию', action: PANEL_COMPONENT_NAME.TAB_ACCOUNT_INFO }],
 	contractor: [
 		{
 			label: 'Перенести в другую компанию',
@@ -121,6 +118,16 @@ export class TreeAdminComponent {
 			this.internalTreeData.set([]);
 		}
 	});
+
+	/**
+	 * Закрываем контекстное меню при клике вне дерева
+	 */
+	@HostListener('document:click')
+	onDocumentClick(): void {
+		if (this.contextMenuKey !== null) {
+			this.contextMenuKey = null;
+		}
+	}
 
 	// Инициализируйте onDefaultClick правильно
 	onDefaultClick() {
@@ -497,7 +504,7 @@ export class TreeAdminComponent {
 		}
 
 		const additionalData: Record<string, unknown> = {};
-		
+
 		// Для создания адреса берем id клиента из родительского узла уровня "Адреса"
 		// Структура: client -> level("Адреса") -> [address...]
 		if (levelType === 'address') {
@@ -768,11 +775,11 @@ export class TreeAdminComponent {
 	getContextMenuActions(node: TreeNode): ContextMenuAction[] {
 		const nodeData = node.data as TreeNodeData | undefined;
 		if (!nodeData?.levelType) return [];
-		
+
 		const levelType = nodeData.levelType as NodeLevelType;
 		const actions = NODE_TYPE_CONTEXT_MENU_CONFIG[levelType];
 		if (!actions?.length) return [];
-		
+
 		return actions.map(a => ({ label: a.label, action: a.action }));
 	}
 }

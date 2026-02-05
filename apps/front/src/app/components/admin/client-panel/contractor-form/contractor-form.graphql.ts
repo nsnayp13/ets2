@@ -67,6 +67,10 @@ export const SEARCH_CONTRACTORS = gql`
 			type {
 				id
 			}
+			linkedClients {
+				id
+				companyName
+			}
 		}
 	}
 `;

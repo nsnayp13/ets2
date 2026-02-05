@@ -147,8 +147,13 @@ export class ContractorService {
 				search.limit,
 			);
 
-			// Популируем связи для контрагентов из БД
-			await this.em.populate(dbContractors, ['type']);
+			// Популируем связи для контрагентов из БД (type + связи с клиентами для отображения в поиске)
+			await this.em.populate(dbContractors, [
+				'type',
+				'clientContractors',
+				'clientContractors.client',
+				'clientContractors.client.company',
+			]);
 
 			result.dbContractors = dbContractors;
 		}

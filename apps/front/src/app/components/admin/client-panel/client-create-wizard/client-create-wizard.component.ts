@@ -9,6 +9,7 @@ import {
 import { RelativeTimePipe } from '../../../../shared/pipes/relative-time.pipe';
 import { PhoneFormatPipe } from '../../../../shared/pipes/phone-format.pipe';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import {
 	ReactiveFormsModule,
 	FormBuilder,
@@ -104,6 +105,7 @@ interface StepItem {
 	standalone: true,
 	imports: [
 		CommonModule,
+		RouterLink,
 		ReactiveFormsModule,
 		StepsModule,
 		ButtonModule,
@@ -400,18 +402,7 @@ export class ClientCreateWizardComponent {
 		this.step3Form = this.fb.group({
 			contractorFirstName: [null],
 			contractorLastName: [null],
-			selectedContractor: [
-				null,
-				(control: AbstractControl): ValidationErrors | null => {
-					const contractor = control.value as ContractorOutput | null;
-					if (!contractor) return null; // required проверяется в form-level validator
-					// Компания уже в базе — не разрешаем выбирать
-					if (contractor.id != null) {
-						return { contractorAlreadyExists: true };
-					}
-					return null;
-				},
-			],
+			selectedContractor: [null],
 		});
 
 		// Добавляем валидатор после создания step2Form
@@ -746,6 +737,11 @@ export class ClientCreateWizardComponent {
 	getContractorDisplay(contractor: ContractorOutput | null): string {
 		if (!contractor) return '';
 		return contractor.title || contractor.fullName || contractor.inn || '';
+	}
+
+	/** trackBy для списка связанных клиентов контрагента */
+	linkedClientTrackById(_index: number, lc: { id: number }): number {
+		return lc.id;
 	}
 
 	/**

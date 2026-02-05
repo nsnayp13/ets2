@@ -2,6 +2,19 @@ import { ObjectType, Field, Int } from '@nestjs/graphql';
 import { ContractorTypeOutput } from './contractor-type.output';
 
 /**
+ * Краткая информация о клиенте, с которым связан контрагент (для поиска контрагентов).
+ * Пустой массив у контрагентов из dadata (не в БД).
+ */
+@ObjectType('ContractorLinkedClientOutput')
+export class ContractorLinkedClientOutput {
+	@Field(() => Int, { description: 'ID клиента' })
+	id!: number;
+
+	@Field({ nullable: true, description: 'Название компании клиента' })
+	companyName?: string | null;
+}
+
+/**
  * Contractor Output - GraphQL модель контрагента
  *
  * @description Output модель для GraphQL API. Содержит только простые данные (ID и скалярные поля).
@@ -55,4 +68,8 @@ export class ContractorOutput {
 
 	@Field(() => ContractorTypeOutput, { nullable: true })
 	type?: ContractorTypeOutput;
+
+	/** Связи контрагента с клиентами (только для контрагентов из БД; у dadata — пусто) */
+	@Field(() => [ContractorLinkedClientOutput], { nullable: true })
+	linkedClients?: ContractorLinkedClientOutput[] | null;
 }

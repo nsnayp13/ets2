@@ -1,5 +1,15 @@
 <div class="p-4 flex flex-col gap-4 task-detail-scroll" *ngIf="task(); else notFound">
-	<div class="flex items-center justify-between">
+	<div class="flex gap-2 mt-3">
+		<button
+			pButton
+			type="button"
+			class="p-button-secondary p-button-sm"
+			routerLink="/admin/tasks"
+		>
+			Назад к списку
+		</button>
+	</div>
+  <div class="flex items-center justify-between">
 		<div>
 			<div class="text-xl font-semibold text-gray-900">
 				{{ task()?.title }}
@@ -158,13 +168,11 @@
 			<ng-template #editPriority>
 				<p-select
 					class="w-full"
-					[options]="
-						[
-							{ label: 'Высокий', value: 'high' },
-							{ label: 'Средний', value: 'medium' },
-							{ label: 'Низкий', value: 'low' }
-						]
-					"
+					[options]="[
+						{ label: 'Высокий', value: 'high' },
+						{ label: 'Средний', value: 'medium' },
+						{ label: 'Низкий', value: 'low' },
+					]"
 					optionLabel="label"
 					optionValue="value"
 					formControlName="priority"
@@ -250,16 +258,7 @@
 		</div>
 	</div>
 
-	<div class="flex gap-2 mt-3">
-		<button
-			pButton
-			type="button"
-			class="p-button-secondary p-button-sm"
-			routerLink="/admin/tasks"
-		>
-			Назад к списку
-		</button>
-	</div>
+	
 </div>
 
 <ng-template #notFound>

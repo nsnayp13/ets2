@@ -105,6 +105,33 @@ export class EventController {
 		}
 	}
 
+	@Post('request-mango')
+	@ApiOperation({ summary: 'Webhook handler для request-событий от Mango' })
+	@ApiResponse({ status: 200, description: 'Событие принято' })
+	async handleMangoRequest(
+		@Body() body: Record<string, unknown>,
+		@Query() query: Record<string, string>,
+	): Promise<{ success: boolean }> {
+		try {
+			// Всё, что пришло (query + body), уходит в задачу MANGO_REQUEST_EVENT
+			const payload = { ...query, ...(body || {}) };
+			this.logger.log('Received request from Mango:', JSON.stringify(payload, null, 2));
+
+			await this.mangoQueue.add(CALL_JOBS.MANGO_REQUEST_EVENT, payload, {
+				removeOnComplete: { count: 100 },
+				removeOnFail: { count: 50 },
+				attempts: 10,
+				backoff: { type: 'fixed', delay: 60 * 1000 },
+			});
+
+			this.logger.log('Mango request event sent to MANGO queue');
+			return { success: true };
+		} catch (error) {
+			this.logger.error('Error handling Mango request webhook:', error);
+			return { success: false };
+		}
+	}
+
 	@Post('winterra')
 	@ApiOperation({ summary: 'Webhook handler для событий от WinterraAI' })
 	@ApiResponse({ status: 200, description: 'Событие принято' })

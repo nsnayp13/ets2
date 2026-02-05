@@ -28,6 +28,24 @@ export class MangoProcessor extends WorkerHost {
 		if (job.name === CALL_JOBS.MANGO_CALL_EVENT) {
 			return await this.processMangoCallEvent(job.data, job);
 		}
+		if (job.name === CALL_JOBS.MANGO_REQUEST_EVENT) {
+			return await this.processMangoRequestEvent(job.data, job);
+		}
+	}
+
+	/**
+	 * Обрабатывает request-событие от Mango (все данные из webhook /event/request-mango).
+	 */
+	@CreateRequestContext()
+	private async processMangoRequestEvent(
+		data: Record<string, unknown>,
+		job: Job,
+	): Promise<{ success: boolean }> {
+		await job.log(`[НАЧАЛО] Обработка MANGO_REQUEST_EVENT`);
+		this.logger.log('Processing Mango request event:', JSON.stringify(data, null, 2));
+		await job.log(`[ДАННЫЕ] ${JSON.stringify(data)}`);
+		await job.log(`[ЗАВЕРШЕНО] MANGO_REQUEST_EVENT обработан`);
+		return { success: true };
 	}
 
 	/**

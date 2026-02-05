@@ -106,13 +106,13 @@ export class UserLayoutComponent implements OnInit {
 				caption: 'ФИО',
 				dataType: 'string',
 				dataField: 'fullName',
-				visible: false,
+				visible: true,
 			},
 			{
 				caption: 'Имя 1С',
 				dataType: 'string',
 				dataField: 'name1c',
-				visible: false,
+				visible: true,
 			},
 			{
 				caption: 'Добавочные номера',
@@ -122,7 +122,7 @@ export class UserLayoutComponent implements OnInit {
 				customizeText: (cellInfo: Any) => {
 					return this.formatExts(cellInfo.value);
 				},
-				visible: false,
+				visible: true,
 			},
 			{
 				caption: 'Роли',
@@ -142,7 +142,7 @@ export class UserLayoutComponent implements OnInit {
 				customizeText: (cellInfo: Any) => {
 					return this.formatAccessDepartments(cellInfo.value);
 				},
-				visible: false,
+				visible: true,
 			},
 			{
 				caption: 'Email',
@@ -154,7 +154,7 @@ export class UserLayoutComponent implements OnInit {
 				caption: 'Рабочий телефон',
 				dataType: 'string',
 				dataField: 'phoneWork',
-				visible: false,
+				visible: true,
 			},
 			{
 				caption: 'Отдел',

@@ -70,41 +70,46 @@ export class UserBackendService {
 	}
 
 	/**
-	 * Обновление существующего пользователя
+	 * Обновление существующего пользователя.
+	 * В input попадают только поля, переданные в data (реально изменённые) — тогда бэкенд не перезатирает остальные.
 	 */
 	updateUser(data: UserFormData): Observable<UserFormData> {
-		const input = {
-			id: data.id,
-			name: data.name,
-			name1c: data.name1c,
-			secondName: data.secondName,
-			lastName: data.lastName,
-			active: data.active,
-			departmentId: data.departmentId,
-			sectionId: data.sectionId,
-			accountId: data.accountId,
-			email: data.email,
-			phoneWork: data.phoneWork,
-			position: data.position,
-			showInListManager: data.showInListManager,
-			showInMonitor: data.showInMonitor,
-			showInContacts: data.showInContacts,
-			isFake: data.isFake,
-			// Фильтруем userExts: передаем только заполненные элементы (с providerId)
-			userExts: data.userExts
-				?.filter(ext => ext.providerId !== null && ext.providerId !== undefined)
-				.map(ext => ({
-					id: ext.id || undefined, // Передаем id только если он есть
-					ext: ext.ext || '',
-					providerId: ext.providerId,
-				})),
-			// Передаем массив ID ролей
-			roles: data.roles,
-			// Передаем массив ID подразделений доступа
-			accessDepartments: data.accessDepartments,
-			// Передаем ID файла фото
-			photoFileId: data.photoFileId || null,
-		};
+		const input: Record<string, unknown> = { id: data.id };
+		const optionalKeys: (keyof UserFormData)[] = [
+			'name',
+			'name1c',
+			'secondName',
+			'lastName',
+			'active',
+			'departmentId',
+			'sectionId',
+			'accountId',
+			'email',
+			'phoneWork',
+			'position',
+			'showInListManager',
+			'showInMonitor',
+			'showInContacts',
+			'isFake',
+			'userExts',
+			'roles',
+			'accessDepartments',
+			'photoFileId',
+		];
+		for (const key of optionalKeys) {
+			if (data[key] === undefined) continue;
+			if (key === 'userExts') {
+				input[key] = data.userExts
+					?.filter(ext => ext.providerId !== null && ext.providerId !== undefined)
+					.map(ext => ({
+						id: ext.id || undefined,
+						ext: ext.ext || '',
+						providerId: ext.providerId,
+					}));
+			} else {
+				input[key] = key === 'photoFileId' ? data.photoFileId ?? null : data[key];
+			}
+		}
 
 		return this.apollo
 			.mutate<UpdateUserResponse>({

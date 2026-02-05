@@ -240,9 +240,14 @@ export class BitrixCallHandlerService {
 	 * Возвращает dealId или null
 	 * @param callId - ID звонка
 	 * @param job - Job объект для логирования
+	 * @param sourceFields - опциональные поля источника (UF_CRM_1765188062323, UF_CRM_1759840409223) при связи по номеру
 	 */
 	@CreateRequestContext()
-	async createDealIfNeeded(callId: string, job: Job): Promise<string | null> {
+	async createDealIfNeeded(
+		callId: string,
+		job: Job,
+		sourceFields?: Record<string, unknown>,
+	): Promise<string | null> {
 		try {
 			await job.log(`[DEAL_CREATE] Создание сделки для звонка: callId=${callId}`);
 			this.logger.log(`Creating deal for call: ${callId}`);
@@ -297,6 +302,7 @@ export class BitrixCallHandlerService {
 				callEntity.mango as Record<string, string> | undefined,
 				callEntity,
 				job,
+				sourceFields,
 			);
 
 			if (dealId) {
@@ -781,6 +787,7 @@ export class BitrixCallHandlerService {
 	/**
 	 * Создает сделку для номера телефона в воронке 14
 	 * Вызывается только если для номера еще нет сделки
+	 * @param sourceFields - при связи по номеру (account/contact): UF_CRM_1765188062323=540 и UF_CRM_1759840409223=ссылка на форму
 	 */
 	private async createDealForPhone(
 		contactId: string,
@@ -790,6 +797,7 @@ export class BitrixCallHandlerService {
 		webhookData: Record<string, string> | undefined,
 		callEntity: CallEntity,
 		job: Job,
+		sourceFields?: Record<string, unknown>,
 	): Promise<string | null> {
 		const funnelId = 14; // Воронка 14 для звонков
 		await job.log(`[BITRIX] Создание сделки в воронке ${funnelId}...`);
@@ -816,12 +824,19 @@ export class BitrixCallHandlerService {
 		// Определяем ответственного: используем user.bitrixId если есть, иначе BITRIX_ASSIGNED_BY_FALLBACK_ID
 		const assignedById = callEntity.user?.bitrixId || BITRIX_ASSIGNED_BY_FALLBACK_ID;
 
-		// Источник (UF_CRM_1765188062323) при создании не ставим — заполняется при обновлении из Mango (470/472/544)
-		await job.log(`[BITRIX] Источник при создании не задаём`);
+		// Источник при создании: если переданы sourceFields (связь по номеру) — ставим 540 и ссылку, иначе не задаём
+		if (sourceFields && Object.keys(sourceFields).length > 0) {
+			await job.log(
+				`[BITRIX] Источник при создании: UF_CRM_1765188062323 и UF_CRM_1759840409223 из связи по номеру`,
+			);
+		} else {
+			await job.log(`[BITRIX] Источник при создании не задаём`);
+		}
 
-		// Формируем поля сделки: маппинг + обязательные поля
+		// Формируем поля сделки: маппинг + обязательные поля + опционально источник и ссылка при связи
 		const dealFields: Record<string, unknown> = {
 			...mappedFields,
+			...(sourceFields || {}),
 			TITLE: UNLINKED_CALL_DEAL_TITLE,
 			CATEGORY_ID: funnelId,
 			STAGE_ID: stageId,

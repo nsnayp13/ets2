@@ -1,0 +1,96 @@
+.p-4 {
+	min-height: 200px;
+}
+
+.filters {
+	margin-bottom: 8px;
+}
+
+.filters-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: flex-end;
+}
+
+.filter-item {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 160px;
+}
+
+.filter-item--grow {
+	flex: 1 1 220px;
+}
+
+.filter-item--actions {
+	margin-left: auto;
+}
+
+.filter-label {
+	font-size: 11px;
+	font-weight: 600;
+	color: #6b7280;
+}
+
+.task-table .p-dropdown {
+	min-width: 160px;
+}
+
+.task-table .actions {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	justify-content: flex-start;
+	white-space: nowrap;
+}
+
+.task-table .actions .p-button {
+	padding: 6px 10px;
+	font-size: 12px;
+}
+
+.task-table th,
+.task-table td {
+	vertical-align: middle;
+}
+
+.task-title-btn {
+	background: transparent;
+	border: none;
+	padding: 0;
+	cursor: pointer;
+}
+
+.filter-select {
+	border-radius: 6px;
+	border: 1px solid #e5e7eb;
+	padding: 4px 8px;
+	font-size: 13px;
+}
+
+.dialog-form {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.dialog-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 10px;
+}
+
+.dialog-row {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.dialog-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 8px;
+}

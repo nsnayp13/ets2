@@ -1,0 +1,25 @@
+.p-4 {
+	min-height: 200px;
+}
+
+.label {
+	font-size: 12px;
+	font-weight: 600;
+	color: #6b7280;
+}
+
+.value {
+	font-size: 14px;
+	color: #111827;
+}
+
+.w-full {
+	width: 100%;
+}
+
+.task-detail-scroll {
+	max-height: calc(100vh - 160px);
+	overflow-y: auto;
+}
+
+

@@ -236,6 +236,7 @@ export class CallProcessor extends WorkerHost {
 		sourceFields?: Record<string, unknown>;
 	}> {
 		const statusIdsNoDeal = [1, 9]; // при status in (1,9) и не isFake — не создаём
+		const excludedCompanyId = 39402; // при companyId === 39402 не создаём сделку
 
 		const account = await this.em.getRepository(AccountEntity).findOne(
 			{ phone: phoneNumber },
@@ -265,27 +266,28 @@ export class CallProcessor extends WorkerHost {
 					},
 				};
 			}
+			const companyIdForExclude = client.company?.id ?? null;
+			// Создаём только если: companyId !== 39402 И responsible.isFake И (нет статуса ИЛИ status.id не в (1, 9))
 			const qualify =
-				client.responsible?.isFake === true ||
-				!client.status ||
-				!statusIdsNoDeal.includes(client.status.id);
+				companyIdForExclude !== excludedCompanyId &&
+				client.responsible?.isFake === true &&
+				(!client.status || !statusIdsNoDeal.includes(client.status.id));
 			if (qualify) {
 				await job.log(
 					`[DEAL_CHECK] Номер связан с Account → Client (id=${client.id}), условие выполнено — создаём сделку`,
 				);
-				const companyId = client.company?.id ?? null;
 				return {
 					shouldCreate: true,
 					sourceFields: {
 						UF_CRM_1765188062323: BITRIX_DEAL_SOURCE_FUNNEL14_LINK,
-						UF_CRM_1759840409223: companyId
-							? `${COMPANY_FORM_BASE_URL}&companyId=${companyId}`
+						UF_CRM_1759840409223: companyIdForExclude
+							? `${COMPANY_FORM_BASE_URL}&companyId=${companyIdForExclude}`
 							: `${COMPANY_FORM_BASE_URL}&customerId=${account.id}`,
 					},
 				};
 			}
 			await job.log(
-				`[DEAL_CHECK] Номер связан с Account → Client (id=${client.id}), status=${client.status?.id}, isFake=${client.responsible?.isFake} — не создаём`,
+				`[DEAL_CHECK] Номер связан с Account → Client (id=${client.id}), status=${client.status?.id}, isFake=${client.responsible?.isFake}, companyId=${companyIdForExclude} — не создаём`,
 			);
 			return { shouldCreate: false };
 		}
@@ -313,16 +315,17 @@ export class CallProcessor extends WorkerHost {
 				);
 				return { shouldCreate: true };
 			}
-			const qualify =
-				client.responsible?.isFake === true ||
-				!client.status ||
-				!statusIdsNoDeal.includes(client.status.id);
-			if (qualify) {
+			// У client всегда есть company (связь обязательная)
+			const companyId = client.company?.id ?? null;
+			// Создаём только если: companyId !== 39402 И responsible.isFake И (нет статуса ИЛИ status.id не в (1, 9))
+			const qualifyContact =
+				companyId !== excludedCompanyId &&
+				client.responsible?.isFake === true &&
+				(!client.status || !statusIdsNoDeal.includes(client.status.id));
+			if (qualifyContact) {
 				await job.log(
 					`[DEAL_CHECK] Номер связан с ContactPerson → Client (id=${client.id}) — создаём сделку`,
 				);
-				// У client всегда есть company (связь обязательная)
-				const companyId = client.company?.id ?? null;
 				const linkUrl = companyId
 					? `${COMPANY_FORM_BASE_URL}&companyId=${companyId}`
 					: `${COMPANY_FORM_BASE_URL}&customerId=`;
@@ -335,7 +338,7 @@ export class CallProcessor extends WorkerHost {
 				};
 			}
 			await job.log(
-				`[DEAL_CHECK] Номер связан с ContactPerson → Client (id=${client.id}), status=${client.status?.id} — не создаём`,
+				`[DEAL_CHECK] Номер связан с ContactPerson → Client (id=${client.id}), status=${client.status?.id}, companyId=${companyId} — не создаём`,
 			);
 			return { shouldCreate: false };
 		}

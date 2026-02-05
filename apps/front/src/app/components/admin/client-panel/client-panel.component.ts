@@ -2,6 +2,7 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	HostListener,
 	inject,
 	Input,
 	OnChanges,
@@ -49,6 +50,7 @@ import { BonusProgramComponent } from './tabs/bonus-program/bonus-program.compon
 import { ClientRatingComponent } from './tabs/rating/client-rating/client-rating.component';
 import { CompanyNameEditorComponent } from './company-name-editor/company-name-editor.component';
 import { MoveContractorFormComponent } from './move-contractor-form/move-contractor-form.component';
+import { DepartmentFormComponent } from './department-form/department-form.component';
 import {
 	TreeNodeType,
 	PANEL_COMPONENT_NAME,
@@ -57,6 +59,7 @@ import {
 	TreeClickEvent,
 	ComponentProps,
 } from './client-panel.types';
+import { TreeNodeContextMenuComponent } from '../tree-company/tree-node-context-menu/tree-node-context-menu.component';
 
 type NodeLevelType = 'account' | 'client' | 'contact' | 'contractor' | 'address';
 
@@ -122,6 +125,8 @@ const PANEL_GROUP: Partial<Record<PANEL_COMPONENT_NAME, 'account' | 'client'>> =
 		ClientRatingComponent,
 		CompanyNameEditorComponent,
 		MoveContractorFormComponent,
+		DepartmentFormComponent,
+		TreeNodeContextMenuComponent,
 	],
 	templateUrl: './client-panel.component.html',
 	styleUrl: './client-panel.component.css',
@@ -135,25 +140,25 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 
 	/**
 	 * АРХИТЕКТУРА LAYOUTSTATE:
-	 * 
+	 *
 	 * LayoutState - это единый источник правды для состояния UI панели клиента.
 	 * Он контролирует ДВА аспекта одновременно:
-	 * 
+	 *
 	 * 1. component: Что показать СПРАВА (какую форму/таб + данные для неё)
 	 *    - name: имя компонента (например, TAB_CLIENT_INFO, CONTACT_FORM)
 	 *    - props: данные для компонента (id, clientId, companyId, etc.)
-	 * 
+	 *
 	 * 2. highlightedNode?: Что подсветить СЛЕВА в дереве (опционально)
 	 *    - id: идентификатор узла дерева
 	 *    - levelType: тип узла (client, contact, address, etc.)
-	 * 
+	 *
 	 * ПОТОК ДАННЫХ:
 	 * TreeComponent эмитит TreeClickEvent
 	 *   → ClientPanel.buildLayoutState() формирует LayoutState из события
 	 *   → layoutState.set() обновляет состояние
 	 *   → computed свойства автоматически реагируют
 	 *   → компоненты получают данные через componentProps()
-	 * 
+	 *
 	 * ПРЕИМУЩЕСТВА:
 	 * - Нет дублирования данных (было: selectedNodeData + componentParams + formProps)
 	 * - Легко открыть форму независимо от дерева (highlightedNode опциональный)
@@ -230,6 +235,9 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 
 	// Редактирование названия компании (состояние для CompanyNameEditorComponent)
 	isEditingCompanyName = signal<boolean>(false);
+
+	// Контекстное меню для компании (рядом с названием)
+	isCompanyMenuOpen = signal<boolean>(false);
 
 	readonly companies = this.store.items(); // Signal<CompanyOutput[]>
 	readonly dataCompany = this.store;
@@ -358,13 +366,13 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 
 	/**
 	 * Формирует LayoutState из события клика по дереву
-	 * 
+	 *
 	 * Это ключевой метод архитектуры: он преобразует простое событие от дерева
 	 * в полноценное состояние UI, определяя:
 	 * - Какой компонент открыть (на основе конфигурации NODE_TYPE_PANEL_CONFIG)
 	 * - Какие данные передать компоненту (id, clientId, и т.д.)
 	 * - Какой узел подсветить в дереве
-	 * 
+	 *
 	 * @param event - Событие клика от TreeComponent
 	 * @returns Полноценный LayoutState для обновления UI
 	 */
@@ -703,7 +711,7 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	/**
 	 * Переключает таб внутри группы табов (Account или Client)
 	 * Обновляет только component.name, сохраняя props и highlightedNode
-	 * 
+	 *
 	 * @param value - Новое имя таба из PANEL_COMPONENT_NAME
 	 */
 	setPanelView(value: string | number | undefined): void {
@@ -725,7 +733,7 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	/**
 	 * Единая точка открытия панели из любого места (кнопки, программно)
 	 * Создает новый LayoutState с указанными параметрами
-	 * 
+	 *
 	 * @param params - Параметры для создания LayoutState
 	 */
 	openPanel(params: {
@@ -754,7 +762,7 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	/**
 	 * Обработчик кликов по дереву - главная точка входа от TreeComponent
 	 * Преобразует событие клика в LayoutState и обновляет UI
-	 * 
+	 *
 	 * @param event - TreeClickEvent от tree-company компонента
 	 */
 	onTreeNodeClick(event: TreeClickEvent): void {
@@ -780,6 +788,69 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	onCompanyNameSaved(_newName: string): void {
 		this.service.refetch();
 		this.isEditingCompanyName.set(false);
+	}
+
+	/**
+	 * Открытие/закрытие контекстного меню компании (рядом с названием)
+	 */
+	toggleCompanyMenu(event: MouseEvent): void {
+		event.stopPropagation();
+		event.preventDefault();
+		this.isCompanyMenuOpen.update(v => !v);
+	}
+
+	// Адаптер для TreeNodeContextMenuComponent (получает { node, event })
+	toggleCompanyMenuFromMenu(payload: { node: TreeNode | null; event: MouseEvent }): void {
+		this.toggleCompanyMenu(payload.event);
+	}
+
+	/**
+	 * Открыть форму создания подразделения для текущей компании из верхнего меню
+	 */
+	openCreateDepartmentFromCompany(event: MouseEvent): void {
+		event.stopPropagation();
+		event.preventDefault();
+
+		const currentCompanyId = this.company()?.id ?? this.companyIdSignal();
+		if (!currentCompanyId) {
+			return;
+		}
+
+		this.layoutState.set({
+			component: {
+				name: PANEL_COMPONENT_NAME.DEPARTMENT_FORM,
+				props: {
+					companyId: currentCompanyId,
+				},
+			},
+			highlightedNode: {
+				id: currentCompanyId,
+				levelType: 'company',
+			},
+		});
+
+		this.isCompanyMenuOpen.set(false);
+	}
+
+	// Адаптер для TreeNodeContextMenuComponent (получает { action, node, event })
+	onCompanyMenuAction(payload: {
+		action: string;
+		node: TreeNode | null;
+		event: MouseEvent;
+	}): void {
+		if (payload.action === PANEL_COMPONENT_NAME.DEPARTMENT_FORM) {
+			this.openCreateDepartmentFromCompany(payload.event);
+		}
+	}
+
+	/**
+	 * Закрываем контекстное меню компании по клику вне
+	 */
+	@HostListener('document:click')
+	onDocumentClick(): void {
+		if (this.isCompanyMenuOpen()) {
+			this.isCompanyMenuOpen.set(false);
+		}
 	}
 
 	onMoveContractorFormClosed(): void {

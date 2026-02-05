@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ContractorEntity, ContractorTypeEntity } from '@ets/service';
-import { ContractorOutput } from '../model/contractor.output';
+import { ContractorOutput, ContractorLinkedClientOutput } from '../model/contractor.output';
 import { ContractorTypeOutput } from '../model/contractor-type.output';
 import { DadataContractorData } from '@ets/service';
 
@@ -22,6 +22,16 @@ export class ContractorOutputMapper {
 		output.address = entity.address ?? undefined;
 		output.typeId = entity.type.id;
 		output.type = this.typeEntityToOutput(entity.type);
+
+		// Связи с клиентами (только для контрагентов из БД при поиске)
+		if (entity.clientContractors?.isInitialized?.()) {
+			output.linkedClients = entity.clientContractors.getItems().map(cc => {
+				const item = new ContractorLinkedClientOutput();
+				item.id = cc.client.id;
+				item.companyName = cc.client.company?.name ?? null;
+				return item;
+			});
+		}
 
 		return output;
 	}
@@ -46,6 +56,8 @@ export class ContractorOutputMapper {
 		output.address = data.address ?? '';
 		output.typeId = data.typeId;
 		output.type = this.typeIdToOutput(data.typeId);
+		// У контрагентов из dadata связей с клиентами нет
+		output.linkedClients = null;
 
 		return output;
 	}

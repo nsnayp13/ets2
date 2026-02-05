@@ -903,6 +903,14 @@ input ContractorCreateInput {
   uid1c: String
 }
 
+type ContractorLinkedClientOutput {
+  """Название компании клиента"""
+  companyName: String
+
+  """ID клиента"""
+  id: Int!
+}
+
 type ContractorOutput {
   """Адрес (из dadata или БД)"""
   address: String
@@ -913,6 +921,7 @@ type ContractorOutput {
   inn: String
   kpp: String
   lastName: String
+  linkedClients: [ContractorLinkedClientOutput!]
   secondName: String
   title: String
   type: ContractorTypeOutput

@@ -5,6 +5,8 @@ import {
 	WINTERRA_JOBS,
 	isExcludedPhoneNumber,
 	isInternalPhoneNumber,
+	BITRIX_DEAL_SOURCE_FUNNEL14_LINK,
+	COMPANY_FORM_BASE_URL,
 } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
@@ -186,29 +188,7 @@ export class CallProcessor extends WorkerHost {
 			return null;
 		}
 
-		// Проверка 3: Номер НЕ связан с ContactPerson
-		const contactPhone = await this.em.getRepository(ContactPhoneEntity).findOne({
-			phoneNumber: result.phoneNumber,
-		});
-
-		if (contactPhone) {
-			await job.log(
-				`[DEAL_CHECK] Пропуск: номер ${result.phoneNumber} связан с ContactPerson`,
-			);
-			return null;
-		}
-
-		// Проверка 4: Номер НЕ связан с Account
-		const account = await this.em.getRepository(AccountEntity).findOne({
-			phone: result.phoneNumber,
-		});
-
-		if (account) {
-			await job.log(`[DEAL_CHECK] Пропуск: номер ${result.phoneNumber} связан с Account`);
-			return null;
-		}
-
-		// Проверка 5: Номер НЕ связан с User.phoneWork
+		// Проверка 3: Номер НЕ связан с User.phoneWork
 		const user = await this.em.getRepository(UserEntity).findOne({
 			phoneWork: result.phoneNumber,
 		});
@@ -220,11 +200,149 @@ export class CallProcessor extends WorkerHost {
 			return null;
 		}
 
-		// Все условия совпали - создаем сделку сразу (без очереди)
-		await job.log(`[DEAL_CHECK] ✓ Все условия выполнены, создаем сделку напрямую`);
+		// Решение о создании сделки в воронке 14:
+		// Создаём если: (1) номер ни с кем не связан, (2) связан с account без client,
+		// (3) связан с account или contact, у которого client с responsible.isFake или status.id не в (1,9)
+		const decision = await this.getFunnel14CreateDealDecision(result.phoneNumber, job);
+		if (!decision.shouldCreate) {
+			await job.log(
+				`[DEAL_CHECK] Пропуск: номер ${result.phoneNumber} не подходит под условия воронки 14`,
+			);
+			return null;
+		}
 
-		const dealId = await this.bitrixCallHandler.createDealIfNeeded(result.id, job);
+		// Все условия совпали - создаем сделку сразу (без очереди)
+		await job.log(`[DEAL_CHECK] ✓ Условия воронки 14 выполнены, создаем сделку`);
+
+		const dealId = await this.bitrixCallHandler.createDealIfNeeded(
+			result.id,
+			job,
+			decision.sourceFields,
+		);
 		return dealId;
+	}
+
+	/**
+	 * Решение о создании сделки в воронке 14 по номеру телефона.
+	 * Создаём если: номер не связан; или связан с account без client;
+	 * или связан с account/contact, у которого client с responsible.isFake или status.id не в (1,9).
+	 * При наличии связи заполняем источник 540 и ссылку на форму.
+	 */
+	private async getFunnel14CreateDealDecision(
+		phoneNumber: string,
+		job: Job,
+	): Promise<{
+		shouldCreate: boolean;
+		sourceFields?: Record<string, unknown>;
+	}> {
+		const statusIdsNoDeal = [1, 9]; // при status in (1,9) и не isFake — не создаём
+
+		const account = await this.em.getRepository(AccountEntity).findOne(
+			{ phone: phoneNumber },
+			{
+				populate: [
+					'clientAccount',
+					'clientAccount.client',
+					'clientAccount.client.responsible',
+					'clientAccount.client.status',
+					'clientAccount.client.company',
+				],
+			},
+		);
+
+		// Связь по account: без client — создаём с customerId; с client — по условию
+		if (account) {
+			const client = account.client ?? null;
+			if (!client) {
+				await job.log(
+					`[DEAL_CHECK] Номер связан с Account (id=${account.id}) без Client — создаём сделку`,
+				);
+				return {
+					shouldCreate: true,
+					sourceFields: {
+						UF_CRM_1765188062323: BITRIX_DEAL_SOURCE_FUNNEL14_LINK,
+						UF_CRM_1759840409223: `${COMPANY_FORM_BASE_URL}&customerId=${account.id}`,
+					},
+				};
+			}
+			const qualify =
+				client.responsible?.isFake === true ||
+				!client.status ||
+				!statusIdsNoDeal.includes(client.status.id);
+			if (qualify) {
+				await job.log(
+					`[DEAL_CHECK] Номер связан с Account → Client (id=${client.id}), условие выполнено — создаём сделку`,
+				);
+				const companyId = client.company?.id ?? null;
+				return {
+					shouldCreate: true,
+					sourceFields: {
+						UF_CRM_1765188062323: BITRIX_DEAL_SOURCE_FUNNEL14_LINK,
+						UF_CRM_1759840409223: companyId
+							? `${COMPANY_FORM_BASE_URL}&companyId=${companyId}`
+							: `${COMPANY_FORM_BASE_URL}&customerId=${account.id}`,
+					},
+				};
+			}
+			await job.log(
+				`[DEAL_CHECK] Номер связан с Account → Client (id=${client.id}), status=${client.status?.id}, isFake=${client.responsible?.isFake} — не создаём`,
+			);
+			return { shouldCreate: false };
+		}
+
+		const contactPhone = await this.em.getRepository(ContactPhoneEntity).findOne(
+			{ phoneNumber },
+			{
+				populate: [
+					'contact',
+					'contact.clientContact',
+					'contact.clientContact.client',
+					'contact.clientContact.client.responsible',
+					'contact.clientContact.client.status',
+					'contact.clientContact.client.company',
+				],
+			},
+		);
+
+		if (contactPhone) {
+			const clientContact = contactPhone.contact?.clientContact;
+			const client = clientContact?.client ?? null;
+			if (!client) {
+				await job.log(
+					`[DEAL_CHECK] Номер связан с ContactPerson без Client — создаём сделку`,
+				);
+				return { shouldCreate: true };
+			}
+			const qualify =
+				client.responsible?.isFake === true ||
+				!client.status ||
+				!statusIdsNoDeal.includes(client.status.id);
+			if (qualify) {
+				await job.log(
+					`[DEAL_CHECK] Номер связан с ContactPerson → Client (id=${client.id}) — создаём сделку`,
+				);
+				// У client всегда есть company (связь обязательная)
+				const companyId = client.company?.id ?? null;
+				const linkUrl = companyId
+					? `${COMPANY_FORM_BASE_URL}&companyId=${companyId}`
+					: `${COMPANY_FORM_BASE_URL}&customerId=`;
+				return {
+					shouldCreate: true,
+					sourceFields: {
+						UF_CRM_1765188062323: BITRIX_DEAL_SOURCE_FUNNEL14_LINK,
+						UF_CRM_1759840409223: linkUrl,
+					},
+				};
+			}
+			await job.log(
+				`[DEAL_CHECK] Номер связан с ContactPerson → Client (id=${client.id}), status=${client.status?.id} — не создаём`,
+			);
+			return { shouldCreate: false };
+		}
+
+		// Номер ни с кем не связан
+		await job.log(`[DEAL_CHECK] Номер не связан ни с Account, ни с ContactPerson — создаём сделку`);
+		return { shouldCreate: true };
 	}
 
 	/**

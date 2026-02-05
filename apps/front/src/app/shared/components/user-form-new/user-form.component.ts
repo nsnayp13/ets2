@@ -112,7 +112,7 @@ export class UserFormComponent implements OnInit {
 			this.formData = this.initialData;
 			this.isFormReady = true;
 		} else {
-			// Если нет данных, создаем пустую форму
+			// Если нет данных, создаем пустую форму (все поля как в UserFormData для корректного биндинга)
 			this.formData = {
 				name: '',
 				name1c: null,
@@ -131,6 +131,7 @@ export class UserFormComponent implements OnInit {
 				isFake: false,
 				userExts: [],
 				roles: [],
+				accessDepartments: [],
 				photoFileId: null,
 			};
 			this.isFormReady = true;

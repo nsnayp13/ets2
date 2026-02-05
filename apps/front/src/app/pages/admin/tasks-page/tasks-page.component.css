@@ -1,0 +1,16 @@
+.p-4 {
+	height: 100%;
+	box-sizing: border-box;
+}
+
+.task-table :deep(.p-datatable-tbody) > tr > td {
+	vertical-align: middle;
+	padding: 0.75rem 0.5rem;
+}
+
+.task-table :deep(.p-datatable-thead) > tr > th {
+	padding: 0.75rem 0.5rem;
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+

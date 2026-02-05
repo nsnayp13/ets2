@@ -1,0 +1,291 @@
+<div class="p-4 flex flex-col gap-4">
+	<div>
+		<h1 class="text-xl font-semibold mb-1">Задачи</h1>
+	</div>
+
+	<!-- Фильтры и кнопка добавления -->
+	<div class="filters" [formGroup]="filtersForm">
+		<div class="filters-row">
+			<div class="filter-item filter-item--grow">
+				<label class="filter-label">Поиск</label>
+				<input
+					pInputText
+					type="text"
+					placeholder="Название, клиент или почта"
+					formControlName="search"
+				/>
+			</div>
+			<div class="filter-item">
+				<label class="filter-label">Статус</label>
+				<p-select
+					[options]="statusFilterOptions"
+					optionLabel="label"
+					optionValue="value"
+					formControlName="status"
+					[showClear]="false"
+					class="w-full"
+				></p-select>
+			</div>
+			<div class="filter-item">
+				<label class="filter-label">Ответственный</label>
+				<p-select
+					[options]="responsibleFilterOptions"
+					optionLabel="label"
+					optionValue="value"
+					formControlName="responsible"
+					[showClear]="false"
+					class="w-full"
+				></p-select>
+			</div>
+			<div class="filter-item filter-item--actions">
+				<div class="flex gap-2">
+					<button
+						pButton
+						type="button"
+						label="Сбросить"
+						icon="pi pi-replay"
+						class="p-button-text p-button-sm"
+						(click)="resetFilters()"
+					></button>
+					<button
+						pButton
+						type="button"
+						label="Добавить задачу"
+						icon="pi pi-plus"
+						class="p-button-sm"
+						(click)="showAddDialog()"
+					></button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Таблица задач (PrimeNG) -->
+	<p-table
+		[value]="filteredTasks()"
+		selectionMode="single"
+		dataKey="id"
+		[(selection)]="selectedTaskModel"
+		(onRowSelect)="onRowSelect($event)"
+		class="task-table"
+	>
+		<ng-template pTemplate="header">
+			<tr>
+				<th style="width: 90px">ID</th>
+				<th>Задача</th>
+				<th>Клиент</th>
+				<th>Почта</th>
+				<th>Клиент</th>
+				<th>Приоритет</th>
+				<th>Вес</th>
+				<th>Подзадач</th>
+				<th>Ответственный</th>
+				<th>Постановщик</th>
+				<th>Поставлена</th>
+				<th>Дедлайн</th>
+				<th>Статус</th>
+				<th style="width: 220px">Действия</th>
+			</tr>
+		</ng-template>
+		<ng-template pTemplate="body" let-task>
+			<tr [pSelectableRow]="task">
+				<td class="text-xs text-gray-700 font-semibold whitespace-nowrap">{{ task.id }}</td>
+				<td>
+					<button
+						type="button"
+						class="task-title-btn text-sm font-semibold text-indigo-700 hover:underline"
+						(click)="openTask(task.id); $event.stopPropagation()"
+					>
+						{{ task.title }}
+					</button>
+				</td>
+				<td>{{ task.clientName }}</td>
+				<td>{{ task.clientEmail }}</td>
+				<td>
+					<a
+						[class]="'text-xs text-indigo-600 hover:underline'"
+						[routerLink]="['/admin/client', task.clientId]"
+						(click)="$event.stopPropagation()"
+					>
+						client/{{ task.clientId }}
+					</a>
+				</td>
+				<td>
+					<p-tag
+						[value]="
+							task.priority === 'high'
+								? 'Высокий'
+								: task.priority === 'medium'
+									? 'Средний'
+									: 'Низкий'
+						"
+						[severity]="
+							task.priority === 'high'
+								? 'danger'
+								: task.priority === 'medium'
+									? 'warn'
+									: 'success'
+						"
+					></p-tag>
+				</td>
+				<td class="text-center text-xs font-semibold">
+					{{ task.weight }}
+				</td>
+				<td class="text-center text-xs">
+					{{ task.subtasksCount }}
+				</td>
+				<td>
+					<!-- <p-select
+						[options]="responsibleOptions"
+						[(ngModel)]="task.responsible"
+						(onChange)="changeResponsible(task.id, $event.value)"
+						[style]="{ width: '100%' }"
+						[scrollHeight]="'180px'"
+						placeholder="Ответственный"
+						optionLabel="label"
+						optionValue="value"
+					></p-select> -->
+					{{ task.responsible }}
+				</td>
+				<td>{{ task.assignee }}</td>
+				<td>{{ task.createdAt }}</td>
+				<td>{{ task.dueDate }}</td>
+				<td>
+					<p-tag
+						[value]="
+							task.status === 'done'
+								? 'Завершена'
+								: task.status === 'in_progress'
+									? 'В работе'
+									: 'Открыта'
+						"
+						[severity]="
+							task.status === 'done'
+								? 'success'
+								: task.status === 'in_progress'
+									? 'info'
+									: 'warn'
+						"
+					></p-tag>
+				</td>
+				<td>
+					<div class="actions">
+						<button
+							pButton
+							type="button"
+							label="Ред."
+							icon="pi pi-pencil"
+							class="p-button-secondary p-button-sm"
+							(click)="editTask(task.id)"
+						></button>
+						<button
+							pButton
+							type="button"
+							[label]="task.status === 'done' ? 'Готово' : 'Завершить'"
+							[icon]="task.status === 'done' ? 'pi pi-check-circle' : 'pi pi-check'"
+							class="p-button-sm"
+							(click)="markDone(task.id)"
+						></button>
+					</div>
+				</td>
+			</tr>
+		</ng-template>
+	</p-table>
+
+	<!-- Диалог добавления задачи -->
+	<p-dialog
+		header="Новая задача"
+		[(visible)]="isAddDialogVisible"
+		[modal]="true"
+		[style]="{ width: '480px' }"
+		[draggable]="false"
+		[resizable]="false"
+	>
+		<form [formGroup]="addTaskForm" class="dialog-form">
+			<div class="dialog-row">
+				<label class="filter-label">Название задачи</label>
+				<input
+					pInputText
+					type="text"
+					formControlName="title"
+					placeholder="Например: Позвонить клиенту по счету"
+				/>
+			</div>
+			<div class="dialog-grid">
+				<div class="dialog-row">
+					<label class="filter-label">Имя клиента</label>
+					<input pInputText type="text" formControlName="clientName" />
+				</div>
+				<div class="dialog-row">
+					<label class="filter-label">Почта клиента</label>
+					<input pInputText type="email" formControlName="clientEmail" />
+				</div>
+			</div>
+			<div class="dialog-grid">
+				<div class="dialog-row">
+					<label class="filter-label">Ответственный</label>
+					<p-select
+						[options]="responsibleOptions"
+						optionLabel="label"
+						optionValue="value"
+						formControlName="responsible"
+						[showClear]="false"
+						class="w-full"
+					></p-select>
+				</div>
+				<div class="dialog-row">
+					<label class="filter-label">Постановщик</label>
+					<input
+						pInputText
+						type="text"
+						formControlName="assignee"
+						placeholder="Кто поставил задачу"
+					/>
+				</div>
+			</div>
+			<div class="dialog-grid">
+				<div class="dialog-row">
+					<label class="filter-label">Приоритет</label>
+					<p-select
+						[options]="priorityOptions"
+						optionLabel="label"
+						optionValue="value"
+						formControlName="priority"
+						[showClear]="false"
+						class="w-full"
+					></p-select>
+				</div>
+				<div class="dialog-row">
+					<label class="filter-label">Вес</label>
+					<input pInputText type="number" min="1" formControlName="weight" />
+				</div>
+			</div>
+			<div class="dialog-row">
+				<label class="filter-label">Количество подзадач</label>
+				<input pInputText type="number" min="0" formControlName="subtasksCount" />
+			</div>
+			<div class="dialog-row">
+				<label class="filter-label">Выполнить до (ГГГГ-ММ-ДД)</label>
+				<input pInputText type="date" formControlName="dueDate" />
+			</div>
+
+			<div class="dialog-actions">
+				<button
+					pButton
+					type="button"
+					label="Отмена"
+					class="p-button-text p-button-sm"
+					(click)="hideAddDialog()"
+				></button>
+				<button
+					pButton
+					type="button"
+					label="Создать"
+					class="p-button-sm"
+					[disabled]="addTaskForm.invalid"
+					(click)="addTask()"
+				></button>
+			</div>
+		</form>
+	</p-dialog>
+</div>

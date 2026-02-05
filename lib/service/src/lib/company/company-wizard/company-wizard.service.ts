@@ -200,23 +200,34 @@ export class CompanyWizardService {
 	}
 
 	/**
-	 * Создание Contractor и связывание с Client
+	 * Создание Contractor и связывание с Client.
+	 * Если передан selectedContractor с id (контрагент уже в БД) — только создаём связь Client–Contractor.
 	 */
 	private async createAndLinkContractor(
 		client: ClientEntity,
 		data: CompanyWizardData,
 	): Promise<ContractorEntity> {
-		// Создаем Contractor через SOAP
-		const contractor = await this.createContractor(data);
+		let contractor: ContractorEntity;
 
-		// Устанавливаем companyId контрагента
-
-		await this.em.persist(contractor);
+		if (data.clientType === 'legal' && data.selectedContractor?.id) {
+			const existingContractor = await this.contractorService.findOne({
+				id: data.selectedContractor.id,
+			});
+			if (!existingContractor) {
+				throw new NotFoundException(
+					`Contractor with ID ${data.selectedContractor.id} not found`,
+				);
+			}
+			contractor = existingContractor;
+		} else {
+			contractor = await this.createContractor(data);
+			await this.em.persist(contractor);
+		}
 
 		// Создаем связь ClientContractor
 		const clientContractor = this.em.create(ClientContractorEntity, {
-			client: client,
-			contractor: contractor,
+			client,
+			contractor,
 		});
 		await this.em.persist(clientContractor);
 

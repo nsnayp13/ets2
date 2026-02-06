@@ -11,6 +11,9 @@
 					class="bg-gray-100 px-2 py-1 rounded flex items-center justify-center whitespace-nowrap cursor-pointer"
 					pTooltip="Потенциал"
 					tooltipPosition="top"
+					appendTo="body" 
+					tooltipZIndex="2000"
+					
 				>
 					Потенциал
 					{{ node.data?.potential != null ? formatNumber(node.data.potential) : '—' }}
@@ -19,6 +22,8 @@
 					class="bg-gray-100 px-2 py-1 rounded flex items-center justify-center whitespace-nowrap cursor-pointer"
 					pTooltip="Процент пробоев менеджером (последние 30 дней)"
 					tooltipPosition="top"
+					appendTo="body" 
+					tooltipZIndex="2000"
 				>
 					Пробои менеджера
 					{{
@@ -34,6 +39,8 @@
 					"
 					pTooltip="Длительность разговоров последние 30 дней с клиентом"
 					tooltipPosition="top"
+					appendTo="body" 
+					tooltipZIndex="2000"
 				>
 					{{ (node.data?.callDurationLast30Days ?? 0) + ' мин' }} за 30 дней
 				</div>
@@ -44,6 +51,8 @@
 					"
 					pTooltip="Последний звонок длительностью более 10 секунд"
 					tooltipPosition="top"
+					appendTo="body" 
+					tooltipZIndex="2000"
 				>
 					{{ formatCallDate(node.data?.callLastDate) }}
 				</div>
@@ -54,6 +63,8 @@
 					"
 					pTooltip="Количество месяцев, которое клиент не покупал"
 					tooltipPosition="top"
+					appendTo="body" 
+					tooltipZIndex="2000"
 				>
 					{{
 						node.data?.monthsWithoutPurchase != null
@@ -73,6 +84,8 @@
 					class="bg-gray-100 px-2 py-1 rounded flex items-center justify-center whitespace-nowrap cursor-pointer"
 					pTooltip="Периодичность покупок по месяцам (количество месяцев с продажами за период существования клиента)"
 					tooltipPosition="top"
+					appendTo="body" 
+					tooltipZIndex="2000"
 				>
 					{{
 						formatPurchaseFrequency(
@@ -109,7 +122,7 @@
 					/>
 					<!-- <i class="pi pi-user"></i> -->
 					<div class="flex-1 min-w-0">
-						<span class="node-label block truncate">
+						<span class="node-label block ">
 							<span *ngIf="showIds() && node.data?.id" class="text-gray-400 mr-1">
 								#{{ node.data.id }}
 							</span>
@@ -146,7 +159,7 @@
 		>
 			<div class="flex items-center justify-between w-full gap-2">
 				<!-- <i class="pi pi-map-marker"></i> -->
-				<span class="node-label flex-1 truncate">
+				<span class="node-label flex-1 ">
 					<span *ngIf="showIds() && node.data?.id" class="text-gray-400 mr-1">
 						#{{ node.data.id }}
 					</span>
@@ -175,7 +188,7 @@
 			<div class="flex items-center w-full gap-2" style="justify-content: space-between">
 				<!-- <i class="pi pi-id-card"></i> -->
 				<div class="flex flex-col flex-1 min-w-0">
-					<span class="node-label truncate">
+					<span class="node-label ">
 						<span *ngIf="showIds() && node.data?.id" class="text-gray-400 mr-1">
 							#{{ node.data.id }}
 						</span>
@@ -215,7 +228,7 @@
 					[class.bg-red-600]="!node.data?.active"
 					[class.bg-green-600]="node.data?.active"
 				></div>
-				<span class="node-label flex-1 truncate">
+				<span class="node-label flex-1 ">
 					<span *ngIf="showIds() && node.data?.id" class="text-gray-400 mr-1">
 						#{{ node.data.id }}
 					</span>
@@ -249,7 +262,7 @@
 		>
 			<div class="flex items-center justify-between w-full gap-2">
 				<!-- <i class="pi pi-briefcase"></i> -->
-				<span class="node-label flex-1 min-w-0 truncate">
+				<span class="node-label flex-1 min-w-0 ">
 					<span *ngIf="showIds() && node.data?.id" class="text-gray-400 mr-1">
 						#{{ node.data.id }}
 					</span>

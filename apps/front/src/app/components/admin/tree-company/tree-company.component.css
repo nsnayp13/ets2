@@ -301,7 +301,8 @@
 	background-color: #eaf6ff !important;
 }
 .node-wrapper.selected {
-	background-color: #c6e6ff !important;
+	background-color: #e8f5ff !important;
+	border-radius: 6px;
 }
 .node-wrapper.client > div:first-child {
 	width: 100% !important;

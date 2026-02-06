@@ -3,15 +3,15 @@
 
 <p-splitter
 	[style]="{ height: '100%', border: 0, width: '100%' }"
-	class="mb-8"
+
 	[panelSizes]="panelSizesValue()"
-	[minSizes]="[0, 70]"
+	[minSizes]="[30, 30]"
 	*ngIf="true"
 >
 	<ng-template #panel>
-		<p-scrollpanel styleClass="custom-scrollpanel" [style]="{ width: '100%', height: '100%' }">
-			<div class="wh-full flex-col px-2 gap-4 py-2">
-				<div class="h-self">
+		
+			<div class="wh-full flex-col">
+				<div class="h-self px-6">
 					<div class="flex items-center gap-2 w-full">
 						<ets-company-name-editor
 							[companyId]="company()?.id ?? null"
@@ -24,7 +24,7 @@
 
 						<!-- Контекстное меню для компании (создание подразделения) -->
 						<div
-							class="shrink-0 ml-auto flex items-center justify-center"
+							class="shrink-0 ml-auto flex items-center justify-center relative"
 							*ngIf="company()?.id"
 						>
 							<ets-tree-node-context-menu
@@ -53,15 +53,16 @@
 						</span>
 					</div>
 				</div>
+				<p-scrollpanel styleClass="custom-scrollpanel h-fill" [style]="{ width: '100%', height: '100%' }">
 				<ets-tree-company
-					class="h-fill w-full"
+					class=" w-full px-4"
 					[treeData]="treeData()"
 					[showIds]="showIdsInTree()"
 					(nodeClick)="onTreeNodeClick($event)"
 					(menuAction)="onTreeMenuAction($event)"
 				></ets-tree-company>
-
-				<div class="mt-0 flex items-center gap-2 justify-start">
+			</p-scrollpanel>
+				<div class=" px-6 py-3 flex items-center gap-2 justify-start h-self">
 					<button
 						pButton
 						type="button"
@@ -82,7 +83,7 @@
 					></button>
 				</div>
 			</div>
-		</p-scrollpanel>
+	
 	</ng-template>
 
 	<ng-template #panel>

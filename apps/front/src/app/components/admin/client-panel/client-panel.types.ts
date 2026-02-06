@@ -67,8 +67,6 @@ export interface ComponentProps {
 	clientId?: number;
 	/** ID компании (для связи с компанией) */
 	companyId?: number;
-	/** ID подразделения (для создания клиента по подразделению) */
-	departmentId?: number;
 	/** Любые другие дополнительные данные */
 	[key: string]: unknown;
 }

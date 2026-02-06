@@ -427,8 +427,14 @@ input CallFilterInput {
   """Limit number of results"""
   limit: Int
 
+  """Minimum call duration in seconds"""
+  minDuration: Int
+
   """Filter by dateCreate period [from, to]"""
   period: [DateTime!]
+
+  """Filter by phone number (exact or normalized match)"""
+  phoneNumber: String
 
   """Filter by users (resolved to userIds before query)"""
   user: UserFilterInput
@@ -450,8 +456,14 @@ input CallFilterInputClientCtx {
   """Limit number of results"""
   limit: Int
 
+  """Minimum call duration in seconds"""
+  minDuration: Int
+
   """Filter by dateCreate period [from, to]"""
   period: [DateTime!]
+
+  """Filter by phone number (exact or normalized match)"""
+  phoneNumber: String
 
   """Filter by users (resolved to userIds before query)"""
   user: UserFilterInput
@@ -578,6 +590,11 @@ input ClientFilterInput {
 
   """Filter by company IDs"""
   companyIds: [Int!]
+
+  """
+  Search by company name (partial, case-insensitive). Min 3 chars for lookup.
+  """
+  companyName: String
 
   """Filter by createdAt period [from, to]"""
   createdAt: [DateTime!]
@@ -2646,6 +2663,9 @@ type UserExtOutput {
 input UserFilterInput {
   """Filter by active status"""
   active: Boolean
+
+  """Filter by department IDs"""
+  departmentIds: [Int!]
 
   """Filter by user IDs"""
   ids: [Int!]

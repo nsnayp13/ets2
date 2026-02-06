@@ -35,6 +35,12 @@ export class ClientRepository extends EntityRepository<ClientEntity> {
 			qb.andWhere({ company: { id: { $in: filter.companyIds } } });
 		}
 
+		// Поиск по названию компании (ILIKE)
+		if (filter.companyName != null && filter.companyName.trim() !== '') {
+			const term = filter.companyName.trim();
+			qb.andWhere({ company: { name: { $ilike: `%${term}%` } } });
+		}
+
 		// Фильтр по отделам
 		if (filter.departmentIds?.length) {
 			qb.andWhere({ department: { id: { $in: filter.departmentIds } } });

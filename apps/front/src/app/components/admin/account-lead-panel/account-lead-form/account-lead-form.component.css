@@ -1,0 +1,8 @@
+.account-lead-form {
+	padding: 0.5rem 0;
+	max-width: 520px;
+}
+
+.account-lead-form .field label {
+	color: var(--p-text-color);
+}

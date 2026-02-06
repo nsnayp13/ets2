@@ -3,7 +3,9 @@ import {
 	ChangeDetectorRef,
 	Component,
 	computed,
+	effect,
 	inject,
+	input,
 	signal,
 } from '@angular/core';
 import { RelativeTimePipe } from '../../../../shared/pipes/relative-time.pipe';
@@ -70,6 +72,7 @@ export type ClientType = 'private' | 'legal';
 // Интерфейс данных формы
 export interface ClientCreateWizardData {
 	// Шаг 1: Контакты (теперь первый)
+	accountId?: number | null; // Если задан — email/phone только для отображения, без валидации
 	email?: string | null;
 	phone?: string | null;
 	contactName?: string | null; // Имя контакта
@@ -129,6 +132,9 @@ export class ClientCreateWizardComponent {
 	private readonly fb = inject(FormBuilder);
 	private readonly cdr = inject(ChangeDetectorRef);
 
+	/** Опциональные начальные данные формы (например, из формы лида: email, phone и др.) */
+	readonly initialData = input<Partial<ClientCreateWizardData> | null | undefined>(undefined);
+
 	// Текущий активный шаг (0-based)
 	readonly activeIndex = signal<number>(0);
 	private readonly _createdCompanyId = signal<number | null>(null);
@@ -140,8 +146,12 @@ export class ClientCreateWizardComponent {
 	readonly step3Form: FormGroup; // Данные клиента
 	readonly step4Form: FormGroup; // Ответственный и отделы
 
+	/** Если задан (из initialData), email и телефон только для отображения, без валидации */
+	readonly accountId = signal<number | null>(null);
+
 	// Данные формы
 	private readonly _formData = signal<ClientCreateWizardData>({
+		accountId: null,
 		email: null,
 		phone: null,
 		contactName: null,
@@ -370,8 +380,9 @@ export class ClientCreateWizardComponent {
 			},
 			{
 				validators: [
-					// Кастомный валидатор: хотя бы email или телефон должны быть заполнены
+					// Кастомный валидатор: хотя бы email или телефон (если нет accountId)
 					(control: AbstractControl): ValidationErrors | null => {
+						if (this.accountId() != null) return null;
 						const email = control.get('email')?.value?.trim();
 						const phone = control.get('phone')?.value?.trim();
 						if (!email && !phone) {
@@ -441,15 +452,16 @@ export class ClientCreateWizardComponent {
 		// Инициализация ответственного будет происходить после загрузки пользователей
 		// на основе совпадения accountId
 
-		// Синхронизация всех форм с _formData
-		this.step1Form.valueChanges.subscribe(value => {
+		// Синхронизация всех форм с _formData (getRawValue — чтобы учитывать disabled email/phone при accountId)
+		this.step1Form.valueChanges.subscribe(() => {
+			const value = this.step1Form.getRawValue();
 			this._formData.update(data => ({
 				...data,
 				contactName: value.contactName,
 				sourceId: value.sourceId,
 				email: value.email,
 				phone: value.phone,
-				openSite: value.openSite ?? true, // По умолчанию true
+				openSite: value.openSite ?? true,
 			}));
 		});
 
@@ -524,6 +536,85 @@ export class ClientCreateWizardComponent {
 		this.loadDepartments();
 		// Загрузка последних звонков пользователя
 		this.loadRecentCalls();
+
+		// Применение initialData к формам при передаче снаружи (например, из формы лида)
+		effect(() => {
+			const data = this.initialData();
+			if (!data || typeof data !== 'object') return;
+			const hasAccountId = data.accountId != null;
+			if (hasAccountId) this.accountId.set(data.accountId ?? null);
+			else this.accountId.set(null);
+			if ('email' in data || 'phone' in data || 'contactName' in data || 'sourceId' in data || 'openSite' in data) {
+				this.step1Form.patchValue(
+					{
+						...(data.email !== undefined && { email: data.email ?? null }),
+						...(data.phone !== undefined && { phone: data.phone != null ? String(data.phone) : null }),
+						...(data.contactName !== undefined && { contactName: data.contactName ?? null }),
+						...(data.sourceId !== undefined && { sourceId: data.sourceId ?? null }),
+						...(data.openSite !== undefined && { openSite: data.openSite ?? true }),
+					},
+					{ emitEvent: false },
+				);
+			}
+			this.updateEmailPhoneState();
+			if ('clientType' in data || 'typeServiceIds' in data) {
+				this.step2Form.patchValue(
+					{
+						...(data.clientType !== undefined && { clientType: data.clientType ?? null }),
+						...(data.typeServiceIds !== undefined && { typeServiceIds: data.typeServiceIds ?? [] }),
+					},
+					{ emitEvent: false },
+				);
+			}
+			if ('contractorFirstName' in data || 'contractorLastName' in data || 'selectedContractor' in data) {
+				this.step3Form.patchValue(
+					{
+						...(data.contractorFirstName !== undefined && { contractorFirstName: data.contractorFirstName ?? null }),
+						...(data.contractorLastName !== undefined && { contractorLastName: data.contractorLastName ?? null }),
+						...(data.selectedContractor !== undefined && { selectedContractor: data.selectedContractor ?? null }),
+					},
+					{ emitEvent: false },
+				);
+			}
+			if ('responsibleId' in data || 'departmentId' in data || 'companyName' in data) {
+				this.step4Form.patchValue(
+					{
+						...(data.responsibleId !== undefined && { responsibleId: data.responsibleId ?? null }),
+						...(data.departmentId !== undefined && { departmentId: data.departmentId ?? null }),
+						...(data.companyName !== undefined && { companyName: data.companyName ?? '' }),
+					},
+					{ emitEvent: false },
+				);
+			}
+		});
+	}
+
+	/**
+	 * При accountId заполнен — отключаем email/phone и снимаем валидацию email (и async).
+	 * Иначе — включаем контролы и восстанавливаем валидаторы.
+	 */
+	private updateEmailPhoneState(): void {
+		const emailControl = this.step1Form.get('email');
+		const phoneControl = this.step1Form.get('phone');
+		if (!emailControl || !phoneControl) return;
+		const hasAccount = this.accountId() != null;
+		if (hasAccount) {
+			emailControl.disable({ emitEvent: false });
+			phoneControl.disable({ emitEvent: false });
+			emailControl.clearValidators();
+			emailControl.clearAsyncValidators();
+			phoneControl.clearValidators();
+			phoneControl.clearAsyncValidators();
+		} else {
+			emailControl.enable({ emitEvent: false });
+			phoneControl.enable({ emitEvent: false });
+			emailControl.setValidators([Validators.email]);
+			emailControl.setAsyncValidators([this.emailAsyncValidator.bind(this)]);
+			phoneControl.setAsyncValidators([this.phoneAsyncValidator.bind(this)]);
+		}
+		emailControl.updateValueAndValidity({ emitEvent: false });
+		phoneControl.updateValueAndValidity({ emitEvent: false });
+		this.step1Form.updateValueAndValidity({ emitEvent: false });
 	}
 
 	/**

@@ -31,7 +31,11 @@ export type CallFilterType = {
 	clientIdNull?: boolean; // Фильтр для звонков без привязанного клиента
 	period?: [Date, Date];
 	durationMin?: number;
+	/** Минимальная длительность звонка в секундах (альтернатива durationMin) */
+	minDuration?: number;
 	limit?: number; // Лимит количества результатов
+	/** Фильтр по номеру телефона */
+	phoneNumber?: string;
 	/** Фильтр по пользователям через логику UserRepository.filter; перед запросом разрешается в userIds */
 	userFilter?: UserFilterType;
 };

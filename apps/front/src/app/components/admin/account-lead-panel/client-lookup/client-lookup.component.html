@@ -1,0 +1,25 @@
+<p-select
+	[options]="clientOptions()"
+	[ngModel]="_value"
+	(ngModelChange)="onChangeValue($event)"
+	(blur)="onBlur()"
+	(onFilter)="onFilter($event)"
+	(onShow)="onShow()"
+	optionLabel="label"
+	optionValue="value"
+	placeholder="Выберите клиента"
+	[showClear]="true"
+	[filter]="true"
+	[appendTo]="'body'"
+	filterPlaceholder="Введите минимум 3 символа для поиска по названию компании..."
+	[disabled]="disabled"
+	[loading]="loadingById() || searching()"
+	size="small"
+	styleClass="w-full"
+>
+	<ng-template pTemplate="empty">
+		<div class="p-2 text-center text-sm text-color-secondary">
+			Введите минимум 3 символа для поиска по названию компании
+		</div>
+	</ng-template>
+</p-select>

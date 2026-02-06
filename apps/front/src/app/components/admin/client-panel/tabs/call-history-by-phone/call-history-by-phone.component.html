@@ -1,0 +1,76 @@
+<div class="client-history-container">
+	<div *ngIf="isLoading()" class="flex items-center justify-center p-8">
+		<div class="text-gray-500">Загрузка истории звонков...</div>
+	</div>
+
+	<div *ngIf="!normalizedPhone() && !isLoading()" class="flex items-center justify-center p-8">
+		<div class="text-gray-500">Укажите номер телефона в форме слева</div>
+	</div>
+
+	<div *ngIf="!isLoading() && historyItems().length === 0 && normalizedPhone()" class="flex items-center justify-center p-8">
+		<div class="text-gray-500">Нет звонков по этому номеру</div>
+	</div>
+
+	<div *ngIf="!isLoading() && historyItems().length > 0" class="flex flex-col gap-2">
+		<div
+			*ngFor="let item of historyItems()"
+			class="history-item p-3 bg-white rounded-lg border border-gray-200 hover:border-gray-300 transition-colors"
+		>
+			<div *ngIf="item.type === 'call' && item.call" class="flex items-start justify-between gap-4">
+				<div class="flex-1">
+					<div class="flex items-center gap-2 mb-2">
+						<img
+							*ngIf="item.call.user?.photoFile?.filepath"
+							[src]="'https://api.etsgroup.ru/' + (item.call.user?.photoFile?.filepath || '')"
+							[alt]="item.call.user?.fullName || 'Пользователь'"
+							class="w-8 h-8 rounded-full object-cover shrink-0"
+							onerror="this.style.display='none'"
+						/>
+						<span
+							class="px-2 py-1 rounded text-xs font-medium"
+							[class.bg-blue-50]="item.call.incoming"
+							[class.text-blue-700]="item.call.incoming"
+							[class.bg-green-50]="!item.call.incoming"
+							[class.text-green-700]="!item.call.incoming"
+						>
+							{{ item.call.incoming ? 'Входящий' : 'Исходящий' }}
+						</span>
+						<span class="text-sm text-gray-600">{{ item.date | relativeTime }}</span>
+						<span *ngIf="item.call.user?.fullName" class="text-sm font-medium text-gray-700">
+							{{ item.call.user?.fullName }}
+						</span>
+					</div>
+
+					<div class="text-sm text-gray-700 mb-1">
+						<span class="font-medium">Телефон:</span> {{ item.call.phoneNumber || '—' }}
+					</div>
+
+					<div class="text-sm text-gray-700 mb-1">
+						<span class="font-medium">Длительность:</span> {{ formatDuration(item.call.duration) }}
+					</div>
+
+					<div *ngIf="item.call.transcribe" class="text-sm text-gray-600 mt-2 italic">
+						{{ item.call.transcribe }}
+					</div>
+				</div>
+
+				<div class="flex items-center gap-2">
+					<button
+						*ngIf="item.call.linkRecord"
+						(click)="onPlayClick(item.call.id, item.call.linkRecord)"
+						class="p-2 rounded-full transition-colors"
+						[class.bg-blue-100]="isPlaying(item.call.id)"
+						[class.text-blue-600]="isPlaying(item.call.id)"
+						[class.bg-gray-100]="!isPlaying(item.call.id)"
+						[class.text-gray-600]="!isPlaying(item.call.id)"
+						[class.hover:bg-blue-200]="!isPlaying(item.call.id)"
+						pTooltip="{{ isPlaying(item.call.id) ? 'Остановить' : 'Прослушать' }}"
+						tooltipPosition="left"
+					>
+						<span [class]="isPlaying(item.call.id) ? 'pi pi-pause' : 'pi pi-play'"></span>
+					</button>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>

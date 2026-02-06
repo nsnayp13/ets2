@@ -20,6 +20,12 @@ export class UserFilterInput implements UserFilterType {
 	@IsNumber({}, { each: true })
 	ids?: UserID[];
 
+	@Field(() => [Int], { nullable: true, description: 'Filter by department IDs' })
+	@IsOptional()
+	@IsArray()
+	@IsNumber({}, { each: true })
+	departmentIds?: number[];
+
 	@Field(() => Boolean, { nullable: true, description: 'Filter by show in contacts status' })
 	@IsOptional()
 	@IsBoolean()

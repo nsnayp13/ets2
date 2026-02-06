@@ -36,6 +36,7 @@ export type UserFilterType = {
 	isFake?: boolean;
 	ids?: UserID[];
 	roleIds?: number[];
+	departmentIds?: number[];
 	bitrixId?: number;
 	email?: string;
 	showInContacts?: boolean;

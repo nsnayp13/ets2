@@ -15,6 +15,9 @@ export const GET_ACCOUNT = gql`
 			maxHitCount
 			minOrderSum
 			branchId
+			client {
+				id
+			}
 			contractorDefaultId
 			dateCreate
 			name

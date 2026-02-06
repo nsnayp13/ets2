@@ -27,6 +27,8 @@ export interface ClientFilterWithSaleInterface extends ClientWithSaleFilterInter
 export interface ClientFilterInterface {
 	ids?: ClientID[];
 	companyIds?: number[];
+	/** Поиск по названию компании (ILIKE %companyName%) */
+	companyName?: string;
 	departmentIds?: number[];
 	responsibleIds?: number[];
 	accountIds?: number[];

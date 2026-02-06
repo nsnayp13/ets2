@@ -38,8 +38,25 @@ export class CallRepository extends EntityRepository<CallEntity> {
 			}
 		}
 
-		if (filter?.durationMin !== undefined) {
-			where.duration = { $gte: filter.durationMin };
+		const minDurationSec = filter?.minDuration ?? filter?.durationMin;
+		if (minDurationSec !== undefined) {
+			where.duration = { $gte: minDurationSec };
+		}
+
+		if (filter?.phoneNumber != null && String(filter.phoneNumber).trim() !== '') {
+			const normalized = String(filter.phoneNumber).replace(/\D/g, '');
+			const withSeven = normalized.startsWith('8') && normalized.length >= 10
+				? '7' + normalized.slice(1, 11)
+				: normalized.length === 10
+					? '7' + normalized
+					: normalized.startsWith('7') && normalized.length === 11
+						? normalized.slice(0, 11)
+						: normalized;
+			where.$or = [
+				{ phoneNumber: withSeven },
+				{ phoneNumber: normalized },
+				{ phoneNumber: filter.phoneNumber.trim() },
+			];
 		}
 
 		const options: any = {

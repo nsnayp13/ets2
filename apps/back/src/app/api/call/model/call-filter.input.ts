@@ -1,6 +1,6 @@
 import { CallFilterType, CallID } from '@ets/service';
 import { InputType, Field, Int, OmitType } from '@nestjs/graphql';
-import { IsNumber, IsOptional, IsArray, IsDate, ValidateNested } from 'class-validator';
+import { IsNumber, IsOptional, IsArray, IsDate, IsString, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { UserFilterInput } from '../../users/model/user-filter.input';
 
@@ -44,6 +44,11 @@ export class CallFilterInput implements CallFilterType {
 	@IsNumber()
 	durationMin?: number;
 
+	@Field(() => Int, { nullable: true, description: 'Minimum call duration in seconds' })
+	@IsOptional()
+	@IsNumber()
+	minDuration?: number;
+
 	@Field(() => Boolean, {
 		nullable: true,
 		description: 'Filter by calls without client (clientId is null)',
@@ -55,6 +60,14 @@ export class CallFilterInput implements CallFilterType {
 	@IsOptional()
 	@IsNumber()
 	limit?: number;
+
+	@Field(() => String, {
+		nullable: true,
+		description: 'Filter by phone number (exact or normalized match)',
+	})
+	@IsOptional()
+	@IsString()
+	phoneNumber?: string;
 
 	@Field(() => UserFilterInput, {
 		nullable: true,

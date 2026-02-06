@@ -434,8 +434,12 @@ export type CallFilterInput = {
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Limit number of results */
   limit?: InputMaybe<Scalars['Int']['input']>;
+  /** Minimum call duration in seconds */
+  minDuration?: InputMaybe<Scalars['Int']['input']>;
   /** Filter by dateCreate period [from, to] */
   period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Filter by phone number (exact or normalized match) */
+  phoneNumber?: InputMaybe<Scalars['String']['input']>;
   /** Filter by User IDs */
   userIds?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
@@ -449,8 +453,12 @@ export type CallFilterInputClientCtx = {
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Limit number of results */
   limit?: InputMaybe<Scalars['Int']['input']>;
+  /** Minimum call duration in seconds */
+  minDuration?: InputMaybe<Scalars['Int']['input']>;
   /** Filter by dateCreate period [from, to] */
   period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Filter by phone number (exact or normalized match) */
+  phoneNumber?: InputMaybe<Scalars['String']['input']>;
   /** Filter by User IDs */
   userIds?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
@@ -577,6 +585,8 @@ export type ClientFilterInput = {
   accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by company IDs */
   companyIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Search by company name (partial, case-insensitive) */
+  companyName?: InputMaybe<Scalars['String']['input']>;
   /** Filter by createdAt period [from, to] */
   createdAt?: InputMaybe<Array<Scalars['DateTime']['input']>>;
   /** Filter by department IDs */
@@ -3306,6 +3316,8 @@ export type UserExtOutput = {
 export type UserFilterInput = {
   /** Filter by active status */
   active?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter by department IDs */
+  departmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by user IDs */
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by fake status */

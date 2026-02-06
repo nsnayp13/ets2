@@ -64,6 +64,13 @@ export const appRoutes: Route[] = [
 						m => m.ClientFormPageComponent,
 					),
 			},
+			{
+				path: 'admin/account-lead/:id',
+				loadComponent: () =>
+					import('./pages/admin/account-lead-page/account-lead-page.component').then(
+						m => m.AccountLeadPageComponent,
+					),
+			},
 		],
 	},
 	{

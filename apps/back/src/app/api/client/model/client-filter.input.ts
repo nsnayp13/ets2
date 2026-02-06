@@ -1,6 +1,6 @@
 import { InputType, Field, Int, OmitType } from '@nestjs/graphql';
 import { ClientFilterType, ClientID } from '@ets/service';
-import { IsOptional, IsArray, IsNumber, IsDate } from 'class-validator';
+import { IsOptional, IsArray, IsNumber, IsDate, IsString, MinLength } from 'class-validator';
 import { Type } from 'class-transformer';
 
 @InputType()
@@ -16,6 +16,15 @@ export class ClientFilterInput implements ClientFilterType {
 	@IsArray()
 	@IsNumber({}, { each: true })
 	companyIds?: number[];
+
+	@Field(() => String, {
+		nullable: true,
+		description: 'Search by company name (partial, case-insensitive). Min 3 chars for lookup.',
+	})
+	@IsOptional()
+	@IsString()
+	@MinLength(3, { message: 'companyName must be at least 3 characters' })
+	companyName?: string;
 
 	@Field(() => [Int], { nullable: true, description: 'Filter by department IDs' })
 	@IsOptional()

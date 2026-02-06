@@ -1,0 +1,83 @@
+<section class="account-lead-form">
+	<!-- Display only: not form controls -->
+	<div class="account-lead-display mb-4 flex flex-col gap-3">
+		<div class="field">
+			<span class="text-sm text-color-secondary">Телефон</span>
+			<p class="font-medium mt-0.5">{{ getDisplayPhone() }}</p>
+		</div>
+		<div class="field">
+			<span class="text-sm text-color-secondary">Email</span>
+			<p class="font-medium mt-0.5">{{ model?.email || '—' }}</p>
+		</div>
+		<div class="field">
+			<span class="text-sm text-color-secondary">Подразделение</span>
+			<p class="font-medium mt-0.5">{{ getDepartmentTitle() }}</p>
+		</div>
+	</div>
+
+	<!-- Form starts from the first question -->
+	<form [formGroup]="form" (ngSubmit)="onSubmit()">
+		<div class="flex flex-col gap-4">
+			<!-- Первый вопрос: Это клиент? -->
+			<div class="field">
+				<label for="is_client" class="block text-sm font-medium mb-1">Это клиент?</label>
+				<p-selectbutton
+					id="is_client"
+					formControlName="is_client"
+					[options]="isClientOptions"
+					optionLabel="label"
+					optionValue="value"
+					styleClass="w-full"
+				></p-selectbutton>
+			</div>
+
+			<!-- Если Нет — показываем статус -->
+			<div class="field" *ngIf="isClientChoice() === false">
+				<label class="block text-sm font-medium mb-1">Статус</label>
+				<p-select
+					formControlName="status_customer_id"
+					[options]="statusList"
+					optionLabel="title"
+					optionValue="id"
+					placeholder="Не указан"
+					[showClear]="true"
+					styleClass="w-full"
+				></p-select>
+				<small class="text-gray-500 block mt-1">
+					Успех — наш клиент. Брак — не наш. Отказ — клиент отказался. Перенос — работаем с компанией, новая учётка.
+				</small>
+			</div>
+
+			<!-- Если Да — кнопка "Создать" и контрол выбора клиента (без второго вопроса) -->
+			<div class="field flex flex-col gap-3" *ngIf="isClientChoice() === true">
+				<button
+					type="button"
+					pButton
+					label="Создать нового клиента"
+					class="p-button-sm"
+					icon="pi pi-plus"
+					(click)="onCreateClient()"
+				></button>
+				<div class="field">
+					<label class="block text-sm font-medium mb-1">Связать с существующим клиентом</label>
+					<ets-client-lookup formControlName="client_id"></ets-client-lookup>
+					<small class="text-gray-500 block mt-1">
+						Поиск только по названию компании, минимум 3 символа.
+					</small>
+				</div>
+			</div>
+
+			<div class="mt-4">
+				<button
+					pButton
+					type="submit"
+					label="Сохранить"
+					class="p-button-sm"
+					[loading]="loadingSave"
+					[disabled]="form.invalid || form.pending || loadingSave"
+				></button>
+			</div>
+		</div>
+	</form>
+</section>
+

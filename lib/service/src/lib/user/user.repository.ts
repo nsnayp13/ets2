@@ -28,6 +28,10 @@ export class UserRepository extends EntityRepository<UserEntity> {
 			q.roles = { id: { $in: filter.roleIds }, module: { id: 5 } };
 		}
 
+		if (filter.departmentIds && filter.departmentIds.length > 0) {
+			q.department = { id: { $in: filter.departmentIds } };
+		}
+
 		// Фильтр по показу в контактах
 		if (filter.showInContacts !== undefined) {
 			q.showInContacts = filter.showInContacts;

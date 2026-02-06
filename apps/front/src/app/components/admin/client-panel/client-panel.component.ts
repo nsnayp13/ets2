@@ -157,7 +157,7 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	 *   → ClientPanel.buildLayoutState() формирует LayoutState из события
 	 *   → layoutState.set() обновляет состояние
 	 *   → computed свойства автоматически реагируют
-	 *   → компоненты получают данные через componentProps()
+	 *   → компоненты получают данные через panelProps()
 	 *
 	 * ПРЕИМУЩЕСТВА:
 	 * - Нет дублирования данных (было: selectedNodeData + componentParams + formProps)
@@ -179,9 +179,9 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 
 	/**
 	 * Пропсы для текущего компонента (id, clientId, companyId)
-	 * Передаются напрямую в формы через [componentProps]="componentProps()"
+	 * Передаются напрямую в формы через [componentProps]="panelProps()"
 	 */
-	componentProps = computed<ComponentProps | undefined>(
+	panelProps = computed<ComponentProps | undefined>(
 		() => this.layoutState()?.component.props,
 	);
 
@@ -208,7 +208,7 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	 * Преобразует id → { id, clientId } для обратной совместимости
 	 */
 	salesSummaryProps = computed<{ id: number; clientId: number } | null>(() => {
-		const props = this.componentProps();
+		const props = this.panelProps();
 		const id = props?.id;
 		if (!id) {
 			return null;
@@ -219,7 +219,7 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		};
 	});
 
-	@Input() initProps!: { companyId?: number; clientId?: number };
+	@Input() componentProps!: { companyId?: number; clientId?: number };
 	companyIdSignal = signal<number | null>(null);
 	clientIdSignal = signal<number | null>(null);
 
@@ -646,13 +646,13 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 
 	private initCompany(): void {
 		// Если передан clientId, сначала загружаем данные клиента
-		if (this.initProps?.clientId) {
-			this.clientIdSignal.set(this.initProps.clientId);
-			this.loadClientAndInitCompany(this.initProps.clientId);
-		} else if (this.initProps?.companyId) {
+		if (this.componentProps?.clientId) {
+			this.clientIdSignal.set(this.componentProps.clientId);
+			this.loadClientAndInitCompany(this.componentProps.clientId);
+		} else if (this.componentProps?.companyId) {
 			// Если передан companyId напрямую
-			this.companyIdSignal.set(this.initProps.companyId);
-			this.service.initQuery(this.initProps.companyId);
+			this.companyIdSignal.set(this.componentProps.companyId);
+			this.service.initQuery(this.componentProps.companyId);
 		}
 	}
 
@@ -702,8 +702,8 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	}
 
 	ngOnChanges(changes: SimpleChanges): void {
-		// Обрабатываем изменения initProps после загрузки данных клиента
-		if (changes['initProps']) {
+		// Обрабатываем изменения componentProps после загрузки данных клиента
+		if (changes['componentProps']) {
 			this.initCompany();
 		}
 	}

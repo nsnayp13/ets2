@@ -133,7 +133,7 @@
 										<ets-account-form
 											class="wh-full"
 											[isEditMode]="false"
-											[componentProps]="componentProps()"
+											[componentProps]="panelProps()"
 										></ets-account-form>
 									</div>
 								</p-scrollpanel>
@@ -149,7 +149,7 @@
 								>
 									<div class="form-container">
 										<ets-level-prices
-											[componentProps]="componentProps()"
+											[componentProps]="panelProps()"
 										></ets-level-prices>
 									</div>
 								</p-scrollpanel>
@@ -204,7 +204,7 @@
 										<ets-client-form
 											class="h-full"
 											[isEditMode]="false"
-											[componentProps]="componentProps()"
+											[componentProps]="panelProps()"
 										></ets-client-form>
 									</div>
 								</p-scrollpanel>
@@ -218,7 +218,7 @@
 								>
 									<div class="form-container flex flex-col gap-2">
 										<ets-client-meets
-											[componentProps]="componentProps()"
+											[componentProps]="panelProps()"
 										></ets-client-meets>
 									</div>
 								</p-scrollpanel>
@@ -234,7 +234,7 @@
 								>
 									<div class="form-container flex flex-col gap-2">
 										<ets-client-history
-											[componentProps]="componentProps()"
+											[componentProps]="panelProps()"
 										></ets-client-history>
 									</div>
 								</p-scrollpanel>
@@ -251,7 +251,7 @@
 									<div class="form-container flex flex-col gap-2">
 										<ets-bonus-program
 											[companyId]="company()?.id ?? null"
-											[clientId]="componentProps()?.id ?? null"
+											[clientId]="panelProps()?.id ?? null"
 										></ets-bonus-program>
 									</div>
 								</p-scrollpanel>
@@ -283,7 +283,7 @@
 							<ets-contact-form
 								class="wh-full"
 								[isEditMode]="false"
-								[componentProps]="componentProps()"
+								[componentProps]="panelProps()"
 							></ets-contact-form>
 						</div>
 					</p-scrollpanel>
@@ -298,7 +298,7 @@
 							<ets-contractor-form
 								class="wh-full"
 								[isEditMode]="false"
-								[componentProps]="componentProps()"
+								[componentProps]="panelProps()"
 							></ets-contractor-form>
 						</div>
 					</p-scrollpanel>
@@ -313,7 +313,7 @@
 							<ets-address-form
 								class="wh-full"
 								[isEditMode]="false"
-								[componentProps]="componentProps()"
+								[componentProps]="panelProps()"
 							></ets-address-form>
 						</div>
 					</p-scrollpanel>
@@ -321,7 +321,7 @@
 
 				<div *ngIf="activeComponent() === panelNames.MOVE_CONTRACTOR" class="h-full">
 					<ets-move-contractor-form
-						[contractorId]="componentProps()?.id ?? 0"
+						[contractorId]="panelProps()?.id ?? 0"
 						[contractorLabel]="undefined"
 						[currentCompanyId]="companyIdSignal()"
 						(closed)="onMoveContractorFormClosed()"
@@ -332,7 +332,7 @@
 				<div *ngIf="activeComponent() === panelNames.DEPARTMENT_FORM" class="h-full">
 					<ets-department-form
 						[companyId]="
-							componentProps()?.companyId ??
+							panelProps()?.companyId ??
 							companyIdSignal() ??
 							company()?.id ??
 							null

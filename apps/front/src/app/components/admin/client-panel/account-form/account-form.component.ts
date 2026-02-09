@@ -23,8 +23,10 @@ import {
 import { TypedFormConfig } from '../../../../shared/components/form-base/form-builder.interface';
 import {
 	GET_ACCOUNT,
+	CREATE_ACCOUNT,
 	UPDATE_ACCOUNT,
 	GetAccountResponse,
+	CreateAccountResponse,
 	UpdateAccountResponse,
 } from './account-form.graphql';
 import { TabbedComponent, TabConfig } from '../tabs-config.interface';
@@ -33,6 +35,8 @@ import { Card } from 'primeng/card';
 // Интерфейс данных формы аккаунта
 export interface AccountFormData {
 	id?: number | null;
+	/** Передаётся из дерева при создании аккаунта для клиента */
+	clientId?: number | null;
 	email?: string | null;
 	phone?: string | null;
 	name?: string | null;
@@ -53,6 +57,9 @@ export interface AccountFormData {
 // Конфигурация полей формы
 const AccountFormFieldsConfig: TypedFormConfig<AccountFormData> = createFormConfig({
 	id: createNumberField('ID', {
+		hidden: true,
+	}),
+	clientId: createNumberField('Client ID', {
 		hidden: true,
 	}),
 	email: createStringField('Email', {
@@ -132,12 +139,13 @@ const AccountFormFieldsConfig: TypedFormConfig<AccountFormData> = createFormConf
 const AccountFormFullConfig: GqlFormConfig<
 	AccountFormData,
 	AccountOutput,
-	never, // Create не поддерживается
+	{ clientId: number; email?: string | null; phone?: string | null; name?: string | null; secondName?: string | null; lastName?: string | null; active?: boolean | null; apiEnabled?: boolean | null; complexEnabled?: boolean | null; hideCheap?: boolean | null; hideCheapValue?: number | null; maxHitCount?: number | null; minOrderSum?: number | null; branchId?: number | null; contractorDefaultId?: number | null },
 	AccountPatchInput
 > = {
 	formConfig: AccountFormFieldsConfig,
 	gql: {
 		get: GET_ACCOUNT,
+		create: CREATE_ACCOUNT,
 		update: UPDATE_ACCOUNT,
 	},
 	mapper: {
@@ -168,6 +176,28 @@ const AccountFormFullConfig: GqlFormConfig<
 				: null,
 		};
 		},
+		formToCreateInput: (form: AccountFormData) => {
+			if (form.clientId == null) {
+				throw new Error('clientId обязателен для создания аккаунта');
+			}
+			return {
+				clientId: form.clientId,
+				email: form.email ?? undefined,
+				phone: form.phone ?? undefined,
+				name: form.name ?? undefined,
+				secondName: form.secondName ?? undefined,
+				lastName: form.lastName ?? undefined,
+				active: form.active ?? undefined,
+				apiEnabled: form.apiEnabled ?? undefined,
+				complexEnabled: form.complexEnabled ?? undefined,
+				hideCheap: form.hideCheap ?? undefined,
+				hideCheapValue: form.hideCheapValue ?? undefined,
+				maxHitCount: form.maxHitCount ?? undefined,
+				minOrderSum: form.minOrderSum ?? undefined,
+				branchId: form.branchId ?? undefined,
+				contractorDefaultId: form.contractorDefaultId ?? undefined,
+			};
+		},
 		formToUpdateInput: (form: AccountFormData): AccountPatchInput => {
 			if (!form.id) {
 				throw new Error('ID аккаунта обязателен для обновления');
@@ -191,14 +221,17 @@ const AccountFormFullConfig: GqlFormConfig<
 			};
 		},
 		extractGetResponse: (response: GetAccountResponse): AccountOutput => response.account,
+		extractCreateResponse: (response: CreateAccountResponse): AccountOutput =>
+			response.createAccount,
 		extractUpdateResponse: (response: UpdateAccountResponse): AccountOutput =>
 			response.patchAccount,
 	},
 	meta: {
 		entityName: 'аккаунт',
 		loadingMessage: 'Загрузка данных аккаунта...',
-		canCreate: false,
+		canCreate: true,
 		emptyFormData: (): AccountFormData => ({
+			clientId: null,
 			email: null,
 			phone: null,
 			name: null,
@@ -227,7 +260,12 @@ const AccountFormFullConfig: GqlFormConfig<
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountFormComponent
-	extends BaseGqlFormComponent<AccountFormData, AccountOutput, never, AccountPatchInput>
+	extends BaseGqlFormComponent<
+		AccountFormData,
+		AccountOutput,
+		{ clientId: number; email?: string | null; phone?: string | null; name?: string | null; secondName?: string | null; lastName?: string | null; active?: boolean | null; apiEnabled?: boolean | null; complexEnabled?: boolean | null; hideCheap?: boolean | null; hideCheapValue?: number | null; maxHitCount?: number | null; minOrderSum?: number | null; branchId?: number | null; contractorDefaultId?: number | null },
+		AccountPatchInput
+	>
 	implements TabbedComponent
 {
 	private readonly hasuraApollo = inject(HASURA_APOLLO_CLIENT);
@@ -237,6 +275,15 @@ export class AccountFormComponent
 		super();
 		setHasuraApolloClient(this.hasuraApollo);
 		setBackendApolloClient(this.backendApollo);
+	}
+
+	override ngOnInit(): void {
+		super.ngOnInit();
+		// При открытии формы создания аккаунта (clientId из дерева, id нет) подставляем clientId в форму
+		const props = this.componentProps as { id?: number; clientId?: number } | undefined;
+		if (props?.clientId != null && props?.id == null) {
+			this.formData.update(d => (d ? { ...d, clientId: props.clientId! } : d));
+		}
 	}
 
 	override get apolloClient(): ApolloClient {

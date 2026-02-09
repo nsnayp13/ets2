@@ -20,6 +20,7 @@ import { ClientContactEntity } from '../../entity/client-contact.entity';
 import { ClientHistoryEntity } from '../../client/client-history.entity';
 import { CompanyWizardData } from './company-wizard-data.type';
 import { ContractorCreateType } from '../../client/contractor/contractor.types';
+import { AccountEntity } from '../../account/account.entity';
 
 @Injectable()
 export class CompanyWizardService {
@@ -75,8 +76,10 @@ export class CompanyWizardService {
 		// 6. Создаем Contractor и связываем с Client
 		const contractor = await this.createAndLinkContractor(client, data);
 
-		// 7. Создаем Account и связываем с Client (если есть email)
-		if (data.email) {
+		// 7. Account: либо связываем существующий (accountId), либо создаём новый (email)
+		if (data.accountId) {
+			await this.linkExistingAccountToClient(client, company, data);
+		} else if (data.email) {
 			await this.createAccountAndLinkToClient(client, company, data);
 		}
 
@@ -98,6 +101,51 @@ export class CompanyWizardService {
 		await this.em.flush();
 
 		return com;
+	}
+
+	/**
+	 * Связывание существующего account с созданным client (без создания нового account)
+	 */
+	private async linkExistingAccountToClient(
+		client: ClientEntity,
+		company: CompanyEntity,
+		data: CompanyWizardData,
+	): Promise<void> {
+		const accountId = data.accountId;
+		if (!accountId) {
+			throw new BadRequestException('accountId обязателен для связывания существующего аккаунта');
+		}
+
+		const account = await this.accountRepo.findOne(
+			{ id: accountId },
+			{ populate: ['clientAccount'] },
+		);
+		if (!account) {
+			throw new NotFoundException(`Account with ID ${accountId} not found`);
+		}
+
+		// Аккаунт из лида ожидается "сиротский" (без clientAccount).
+		if (account.clientAccount) {
+			throw new BadRequestException('Аккаунт уже привязан к клиенту');
+		}
+
+		// Переносим account под созданную компанию и при необходимости обновляем настройки
+		account.companyId = company.id;
+
+		// openSite влияет на active/maxHitCount так же, как при создании нового аккаунта
+		const openSite = data.openSite ?? true;
+		account.active = openSite;
+		account.maxHitCount = openSite ? 100 : null;
+
+		if (data.sourceId != null) account.sourceId = data.sourceId;
+		if (data.contactName) account.name = data.contactName;
+
+		// Создаем связь ClientAccount
+		const clientAccount = this.em.create(ClientAccountEntity, {
+			client,
+			account: account as AccountEntity,
+		});
+		await this.em.persist(clientAccount);
 	}
 
 	/**

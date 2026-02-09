@@ -5,6 +5,8 @@
  */
 export type CompanyWizardData = {
 	// Шаг 1: Контакты
+	/** Если задан — используем существующий account и НЕ создаём новый */
+	accountId?: number | null;
 	email?: string | null;
 	phone?: string | null;
 	contactName?: string | null;

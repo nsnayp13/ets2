@@ -15,12 +15,16 @@ export type TreeNodeType =
 /** Единый тип экрана: панель + таб или действие из дерева. UPPER_SNAKE_CASE по принятому стилю. */
 export enum PANEL_COMPONENT_NAME {
 	TAB_ACCOUNT_INFO = 'tabAccountInfo',
+	/** Создание аккаунта для выбранного клиента (clientId в props, id нет) */
+	ACCOUNT_CREATE = 'accountCreate',
 	TAB_ACCOUNT_PRICES = 'tabAccountPrices',
 	TAB_CLIENT_INFO = 'tabClientInfo',
 	TAB_CLIENT_MEETS = 'tabClientMeets',
 	TAB_CLIENT_HISTORY = 'tabClientHistory',
 	TAB_CLIENT_BONUSES = 'tabClientBonuses',
 	TAB_CLIENT_RATING = 'tabClientRating',
+	/** Создание контакта для выбранного клиента (clientId в props, id нет) */
+	CONTACT_CREATE = 'contactCreate',
 	CONTACT_FORM = 'contactForm',
 	CONTRACTOR_FORM = 'contractorForm',
 	ADDRESS_FORM = 'addressForm',

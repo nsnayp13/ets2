@@ -41,12 +41,16 @@ type NodeLevelType = 'account' | 'client' | 'contact' | 'contractor' | 'address'
 const NODE_TYPE_CONTEXT_MENU_CONFIG: Record<NodeLevelType, TreeNodeContextMenuAction[]> = {
 	client: [
 		{ label: 'Открыть клиента', action: PANEL_COMPONENT_NAME.TAB_CLIENT_INFO },
+		{ label: 'Добавить аккаунт', action: PANEL_COMPONENT_NAME.ACCOUNT_CREATE },
+		{ label: 'Добавить контакт', action: PANEL_COMPONENT_NAME.CONTACT_CREATE },
 		{ label: 'Оценка клиента', action: PANEL_COMPONENT_NAME.TAB_CLIENT_RATING },
 		{ label: 'Копировать ссылку', action: PANEL_COMPONENT_NAME.COPY_CLIENT_LINK },
 		// Создание подразделения перенесено в верхнее меню компании
 	],
 	address: [{ label: 'Открыть адрес', action: PANEL_COMPONENT_NAME.ADDRESS_FORM }],
-	contact: [{ label: 'Открыть контакт', action: PANEL_COMPONENT_NAME.CONTACT_FORM }],
+	contact: [
+		{ label: 'Открыть контакт', action: PANEL_COMPONENT_NAME.CONTACT_FORM },
+	],
 	account: [{ label: 'Открыть регистрацию', action: PANEL_COMPONENT_NAME.TAB_ACCOUNT_INFO }],
 	contractor: [
 		{
@@ -503,17 +507,11 @@ export class TreeAdminComponent {
 			levelType = 'account';
 		}
 
-		const additionalData: Record<string, unknown> = {};
-
-		// Для создания адреса берем id клиента из родительского узла уровня "Адреса"
-		// Структура: client -> level("Адреса") -> [address...]
-		if (levelType === 'address') {
-			const clientNode = node.parent;
-			const clientData = clientNode?.data as TreeNodeData | undefined;
-			if (clientData && typeof clientData.id === 'number') {
-				additionalData['clientId'] = clientData.id;
-			}
-		}
+		// clientId, companyId заданы в данных узла при построении дерева (client-panel)
+		const nodeData = node.data as TreeNodeData | undefined;
+		const additionalData: Record<string, unknown> = nodeData
+			? { ...nodeData }
+			: {};
 
 		// Сбрасываем флаги для событий создания (так как id = undefined)
 		this._lastEmittedId = undefined;

@@ -378,7 +378,23 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	 */
 	private buildLayoutState(event: TreeClickEvent): LayoutState {
 		const config = NODE_TYPE_PANEL_CONFIG[event.levelType as NodeLevelType];
-		const componentName = event.menuActionName ?? config?.defaultClick;
+		// Кнопка «+» у «Регистрации»: открываем форму создания аккаунта с clientId из additionalData
+		const isCreateAccount =
+			event.action === 'create' &&
+			event.levelType === 'account' &&
+			event.additionalData?.['clientId'] != null;
+		// Кнопка «+» у «Контакты»: открываем форму создания контакта с clientId из additionalData
+		const isCreateContact =
+			event.action === 'create' &&
+			event.levelType === 'contact' &&
+			event.additionalData?.['clientId'] != null;
+		const componentName =
+			event.menuActionName ??
+			(isCreateAccount
+				? PANEL_COMPONENT_NAME.ACCOUNT_CREATE
+				: isCreateContact
+					? PANEL_COMPONENT_NAME.CONTACT_CREATE
+					: config?.defaultClick);
 
 		if (!componentName) {
 			throw new Error(`No component configured for levelType: ${event.levelType}`);
@@ -386,14 +402,20 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 
 		const props: ComponentProps = {};
 
-		// id = undefined для создания новой сущности
-		if (event.action !== 'create' && event.nodeId !== undefined) {
-			props.id = event.nodeId;
-		}
-
-		// Дополнительные данные (например, clientId при создании адреса)
-		if (event.additionalData) {
-			Object.assign(props, event.additionalData);
+		// Создание аккаунта: clientId из additionalData (кнопка «+») или из nodeId (контекстное меню по клиенту)
+		if (componentName === PANEL_COMPONENT_NAME.ACCOUNT_CREATE) {
+			props.clientId =
+				(event.additionalData?.['clientId'] as number) ?? event.nodeId ?? undefined;
+		} else if (componentName === PANEL_COMPONENT_NAME.CONTACT_CREATE) {
+			props.clientId =
+				(event.additionalData?.['clientId'] as number) ?? event.nodeId ?? undefined;
+		} else {
+			if (event.action !== 'create' && event.nodeId !== undefined) {
+				props.id = event.nodeId;
+			}
+			if (event.additionalData) {
+				Object.assign(props, event.additionalData);
+			}
 		}
 
 		return {
@@ -587,6 +609,8 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 						data: {
 							id: 0,
 							levelType: 'level' as TreeNodeType,
+							clientId: id,
+							companyId: client.company?.id ?? undefined,
 						},
 					},
 					{
@@ -597,6 +621,8 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 						data: {
 							id: 0,
 							levelType: 'level' as TreeNodeType,
+							clientId: id,
+							companyId: client.company?.id ?? undefined,
 						},
 					},
 					{
@@ -607,6 +633,8 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 						data: {
 							id: 0,
 							levelType: 'level' as TreeNodeType,
+							clientId: id,
+							companyId: client.company?.id ?? undefined,
 						},
 					},
 					{
@@ -617,6 +645,8 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 						data: {
 							id: 0,
 							levelType: 'level' as TreeNodeType,
+							clientId: id,
+							companyId: client.company?.id ?? undefined,
 						},
 					},
 					{
@@ -788,6 +818,11 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	onCompanyNameSaved(_newName: string): void {
 		this.service.refetch();
 		this.isEditingCompanyName.set(false);
+	}
+
+	/** Callback после сохранения/создания аккаунта — обновить дерево */
+	onAccountFormCallback(): () => void {
+		return () => this.service.refetch();
 	}
 
 	/**

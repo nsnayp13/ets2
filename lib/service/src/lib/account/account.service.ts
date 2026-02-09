@@ -1,7 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { AccountRepository } from './account.repository';
-import { AccountUpdateType, AccountPatchType, AccountID } from './account.interface';
+import {
+	AccountUpdateType,
+	AccountPatchType,
+	AccountCreateWithClientType,
+	AccountID,
+} from './account.interface';
 import { AccountEntity } from './account.entity';
 import { UserEntity } from '../user/user.entity';
 import { UserRepository } from '../user/user.repository';
@@ -9,12 +14,16 @@ import { SectionRepository } from '../section/section.repository';
 import { DepartmentEntity } from '../department/department.entity';
 import { ContractorEntity } from '../entity/contractor.entity';
 import { DiscountEntity } from '../testEntity/discount.entity';
+import { ClientAccountEntity } from '../entity/client-account.entity';
+import { ClientRepository } from '../client/client.repository';
+import { ClientEntity } from '../entity/client.entity';
 
 @Injectable()
 export class AccountService {
 	constructor(
 		private readonly em: EntityManager,
 		private readonly accountRepo: AccountRepository,
+		private readonly clientRepo: ClientRepository,
 		private readonly sectionRepository: SectionRepository,
 		private readonly userRepo: UserRepository,
 	) {}
@@ -129,5 +138,47 @@ export class AccountService {
 
 		await this.em.persistAndFlush(accountEntity);
 		return accountEntity;
+	}
+
+	/**
+	 * Создание аккаунта с привязкой к существующему клиенту (clientId обязателен).
+	 */
+	async create(dto: AccountCreateWithClientType): Promise<AccountEntity> {
+		const { clientId, branchId, contractorDefaultId, ...rest } = dto;
+		const client = await this.clientRepo.findOne(
+			{ id: clientId },
+			{ populate: ['company'] },
+		);
+		if (!client) {
+			throw new NotFoundException(`Client with id ${clientId} not found`);
+		}
+		const companyId = (client as ClientEntity).company?.id;
+		if (companyId == null) {
+			throw new BadRequestException('У клиента должна быть компания');
+		}
+
+		const account = this.accountRepo.create({
+			...rest,
+			email: rest.email ?? null,
+			phone: rest.phone ?? null,
+			companyId,
+		});
+		if (branchId != null) {
+			account.branch = this.em.getReference(DepartmentEntity, branchId);
+		}
+		if (contractorDefaultId != null) {
+			account.contractorDefault = this.em.getReference(ContractorEntity, contractorDefaultId);
+		}
+		await this.em.persist(account);
+		await this.em.flush();
+
+		const clientAccount = this.em.create(ClientAccountEntity, {
+			client: this.em.getReference(ClientEntity, clientId),
+			account,
+		});
+		await this.em.persist(clientAccount);
+		await this.em.flush();
+
+		return account;
 	}
 }

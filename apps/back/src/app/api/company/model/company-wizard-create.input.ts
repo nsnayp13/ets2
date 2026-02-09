@@ -55,6 +55,11 @@ class ContractorWizardInput {
 @ObjectType('CompanyWizardCreateOutput')
 export class CompanyWizardCreateInput implements CompanyWizardData {
 	// Шаг 1: Контакты
+	@Field(() => Int, { nullable: true })
+	@IsOptional()
+	@IsNumber()
+	accountId?: number | null;
+
 	@Field({ nullable: true })
 	@IsOptional()
 	@IsString()

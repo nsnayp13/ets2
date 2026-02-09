@@ -1441,6 +1441,7 @@ export class ClientCreateWizardComponent {
 
 		// Формируем данные для mutation
 		const input = {
+			accountId: this.accountId(),
 			// Шаг 1: Контакты
 			email: formData.email,
 			phone: formattedPhone,

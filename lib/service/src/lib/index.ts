@@ -93,6 +93,10 @@ export * from './client/lead/entities/lead.entity';
 export * from './client/client.qb';
 export * from './company/company.qb';
 
+// Contact module
+export * from './contact/contact.interface';
+export * from './contact/contact.service';
+
 // Company module
 export * from './company/company.repository';
 export * from './company/company.service';

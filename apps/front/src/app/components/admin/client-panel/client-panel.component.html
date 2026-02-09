@@ -102,6 +102,20 @@
 					Выберите клиента, аккаунт, контакт, адрес или контрагента
 				</div>
 
+				<p-scrollpanel  *ngIf="activeComponent() === panelNames.ACCOUNT_CREATE"
+					styleClass="custom-scrollpanel"
+					[style]="{ width: '100%', height: '100%' }"
+				>
+					<div class="form-container">
+						<ets-account-form
+							class="wh-full"
+							[isEditMode]="false"
+							[componentProps]="panelProps()"
+							[callback]="onAccountFormCallback()"
+						></ets-account-form>
+					</div>
+				</p-scrollpanel>
+
 				<p-tabs
 					*ngIf="isAccountPanel()"
 					[lazy]="true"
@@ -135,6 +149,7 @@
 											class="wh-full"
 											[isEditMode]="false"
 											[componentProps]="panelProps()"
+											[callback]="onAccountFormCallback()"
 										></ets-account-form>
 									</div>
 								</p-scrollpanel>
@@ -275,7 +290,13 @@
 					</p-tabpanels>
 				</p-tabs>
 
-				<div *ngIf="activeComponent() === panelNames.CONTACT_FORM" class="h-full">
+				<div
+					*ngIf="
+						activeComponent() === panelNames.CONTACT_FORM ||
+						activeComponent() === panelNames.CONTACT_CREATE
+					"
+					class="h-full"
+				>
 					<p-scrollpanel
 						styleClass="custom-scrollpanel"
 						[style]="{ width: '100%', height: '100%' }"

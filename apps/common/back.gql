@@ -2,6 +2,24 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+input AccountCreateInput {
+  active: Boolean
+  apiEnabled: Boolean
+  branchId: Int
+  clientId: Int!
+  complexEnabled: Boolean
+  contractorDefaultId: Int
+  email: String
+  hideCheap: Boolean
+  hideCheapValue: Int
+  lastName: String
+  maxHitCount: Int
+  minOrderSum: Int
+  name: String
+  phone: String
+  secondName: String
+}
+
 type AccountDetail {
   active: Boolean!
   apiEnabled: Boolean!
@@ -830,6 +848,7 @@ input CompanyPatchInput {
 }
 
 input CompanyWizardCreateInput {
+  accountId: Int
   clientType: String
   companyName: String!
   contactName: String
@@ -879,6 +898,21 @@ type ComplexReplaceProducts {
 type ComponentRightModel {
   id: Int!
   name: String
+}
+
+input ContactCreateInput {
+  clientId: Int!
+  enabled: Boolean
+  lastName: String
+  name: String
+  phones: [ContactCreatePhoneInput!]
+  position: String
+  secondName: String
+}
+
+input ContactCreatePhoneInput {
+  ext: String
+  phoneNumber: String
 }
 
 input ContactFilterInput {
@@ -1521,10 +1555,12 @@ type Mutation {
   basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): ItemModel!
   callUpdate(input: CallUpdateInput!): CallOutput!
   companyWizardCreate(input: CompanyWizardCreateInput!): CompanyOutput!
+  createAccount(input: AccountCreateInput!): AccountOutput!
   createAddress(input: AddressCreateInput!): AddressOutput!
   createBasket(title: String!, visible: Boolean!): BasketModel!
   createClientAnalys(input: ClientAnalysCreateInput!): ClientAnalysOutput!
   createClientPotentialQuery(input: ClientPotentialQueryCreateInput!): ClientPotentialQueryOutput!
+  createContact(input: ContactCreateInput!): ContactOutput!
   createContractor(input: ContractorCreateInput!): ContractorOutput!
   createDepartmentWithResponsible(input: DepartmentResponsibleCreateInput!): Boolean!
   createLoyalty(input: LoyaltyCreateInput!): LoyaltyOutput!

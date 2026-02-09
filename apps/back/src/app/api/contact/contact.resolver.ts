@@ -1,11 +1,12 @@
-import { Query, Resolver, Args, Int, ResolveField, Parent } from '@nestjs/graphql';
+import { Query, Resolver, Args, Int, ResolveField, Parent, Mutation } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
-import { ContactRepository, ContactPhoneRepository } from '@ets/service';
+import { ContactRepository, ContactPhoneRepository, ContactService } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { AuthGuard } from '../../guards/auth.guard';
 import { ContactOutput } from './model/contact.output';
 import { ContactOutputMapper } from './mappers/contact-output.mapper';
 import { ContactFilterInput } from './model/contact-filter.input';
+import { ContactCreateInput } from './model/contact-create.input';
 import { ClientOutput } from '../client/model/client.output';
 import { ClientDataLoader } from '../client/loaders/client.loader';
 import { ClientOutputMapper } from '../client/mappers/client-output.mapper';
@@ -22,6 +23,7 @@ export class ContactResolver {
 	constructor(
 		private readonly contactRepository: ContactRepository,
 		private readonly contactPhoneRepository: ContactPhoneRepository,
+		private readonly contactService: ContactService,
 		private readonly em: EntityManager,
 		private readonly contactOutputMapper: ContactOutputMapper,
 		private readonly clientDataLoader: ClientDataLoader,
@@ -115,5 +117,12 @@ export class ContactResolver {
 		}
 
 		return null;
+	}
+
+	@Mutation(() => ContactOutput)
+	async createContact(@Args('input') input: ContactCreateInput): Promise<ContactOutput> {
+		const entity = await this.contactService.create(input);
+		await this.em.populate(entity, ['phones']);
+		return this.contactOutputMapper.entityToOutput(entity);
 	}
 }

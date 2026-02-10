@@ -128,7 +128,7 @@ export class CronService implements OnApplicationBootstrap {
 		}
 	}
 
-	@Cron(CronExpression.EVERY_10_MINUTES)
+	@Cron(CronExpression.EVERY_MINUTE)
 	async processMoves() {
 		try {
 			this.logger.log('Добавление задачи обработки перемещений в очередь');

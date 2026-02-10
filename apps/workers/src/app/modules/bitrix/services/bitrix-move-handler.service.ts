@@ -128,10 +128,8 @@ export class BitrixMoveHandlerService {
 			});
 			targetDepartmentTitle = department?.title ?? '';
 		}
-		const dateStr = info.dateDoc
-			? new Date(info.dateDoc).toISOString().split('T')[0]
-			: '';
-		const dealTitle = [info.numberDoc, dateStr, targetDepartmentTitle]
+	
+		const dealTitle = [info.numberDoc, targetDepartmentTitle]
 			.filter(Boolean)
 			.join(', ');
 		const opportunity = Number(info.sumDoc) || 0;

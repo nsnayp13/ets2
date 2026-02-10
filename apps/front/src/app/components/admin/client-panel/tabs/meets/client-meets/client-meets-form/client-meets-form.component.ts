@@ -13,7 +13,13 @@ import {
 	SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+	FormBuilder,
+	FormControl,
+	FormGroup,
+	ReactiveFormsModule,
+	Validators,
+} from '@angular/forms';
 import { Apollo } from 'apollo-angular';
 import { ApolloError } from '@apollo/client/core';
 import { map } from 'rxjs';
@@ -36,7 +42,7 @@ import { GET_CLIENT, GetClientResponse } from '../../../../client-form/client-fo
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { LoggerService } from '../../../../../../../core/services/logger.service';
 import { UserSignalStore } from '../../../../../../../shared/signal-store/user.signal-store';
-import { FileEntity, PhotoUploadComponent, PhotoUploadService } from '@ets/shared';
+import { FileEntity, PhotoUploadService } from '@ets/shared';
 import { TruncatePipe } from '../../../../../../../shared/pipes/truncate.pipe';
 import { Fancybox } from '@fancyapps/ui';
 import '@fancyapps/ui/dist/fancybox/fancybox.css';
@@ -50,6 +56,7 @@ import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-w
 import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
 import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
 import { MeetsFormActionsComponent } from '../meets-form-actions.component';
+import { PhotoGalleryFieldComponent } from '../../../../../../../shared/components/photo-gallery-field/photo-gallery-field.component';
 
 interface SelectOption {
 	label: string;
@@ -257,6 +264,10 @@ export abstract class AbstractClientMeetsForm
 		const value = this.meetsForm?.get('fileIds')?.value;
 		if (!value || !Array.isArray(value) || value.length === 0) return '';
 		return `Загружено файлов: ${value.length}`;
+	}
+
+	get fileIdsControl(): FormControl {
+		return this.meetsForm.get('fileIds') as FormControl;
 	}
 
 	private getFieldErrors(fieldName: string): { message: string } | null {
@@ -1020,9 +1031,9 @@ export abstract class AbstractClientMeetsForm
 		ControlWrapComponent,
 		ControlViewComponent,
 		ControlComponent,
-		PhotoUploadComponent,
 		TruncatePipe,
 		MeetsFormActionsComponent,
+		PhotoGalleryFieldComponent,
 	],
 	templateUrl: './client-meets-form.component.html',
 	styleUrls: ['./client-meets-form.component.css'],

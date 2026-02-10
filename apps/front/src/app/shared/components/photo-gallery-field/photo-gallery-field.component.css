@@ -1,0 +1,148 @@
+/* Стили для галереи изображений */
+.photo-view-mode {
+	margin-top: 0.5rem;
+}
+
+.grid {
+	display: grid;
+}
+
+.grid-cols-2 {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.gap-4 {
+	gap: 1rem;
+}
+
+@media (min-width: 768px) {
+	.md\:grid-cols-4 {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+.aspect-square {
+	aspect-ratio: 1 / 1;
+}
+
+.rounded-lg {
+	border-radius: 0.5rem;
+}
+
+.overflow-hidden {
+	overflow: hidden;
+}
+
+.bg-gray-100 {
+	background-color: #f3f4f6;
+}
+
+.border {
+	border-width: 1px;
+}
+
+.border-gray-200 {
+	border-color: #e5e7eb;
+}
+
+.cursor-pointer {
+	cursor: pointer;
+}
+
+.hover\:opacity-90:hover {
+	opacity: 0.9;
+}
+
+.transition-opacity {
+	transition-property: opacity;
+	transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+	transition-duration: 150ms;
+}
+
+.relative {
+	position: relative;
+}
+
+.group:hover .group-hover\:opacity-100 {
+	opacity: 1;
+}
+
+.absolute {
+	position: absolute;
+}
+
+.top-2 {
+	top: 0.5rem;
+}
+
+.right-2 {
+	right: 0.5rem;
+}
+
+.p-1\.5 {
+	padding: 0.375rem;
+}
+
+.bg-white {
+	background-color: #fff;
+}
+
+.bg-opacity-80 {
+	background-color: rgba(255, 255, 255, 0.8);
+}
+
+.rounded-full {
+	border-radius: 9999px;
+}
+
+.flex {
+	display: flex;
+}
+
+.items-center {
+	align-items: center;
+}
+
+.justify-center {
+	justify-content: center;
+}
+
+.shadow-lg {
+	box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+.opacity-0 {
+	opacity: 0;
+}
+
+.transition-opacity {
+	transition-property: opacity;
+	transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+	transition-duration: 150ms;
+}
+
+.w-full {
+	width: 100%;
+}
+
+.h-full {
+	height: 100%;
+}
+
+.object-cover {
+	object-fit: cover;
+}
+
+.text-gray-400 {
+	color: #9ca3af;
+}
+
+.italic {
+	font-style: italic;
+}
+
+.mb-2 {
+	margin-bottom: 0.5rem;
+}
+
+

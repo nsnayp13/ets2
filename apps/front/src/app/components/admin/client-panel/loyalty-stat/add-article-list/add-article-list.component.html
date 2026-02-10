@@ -1,0 +1,66 @@
+<div class="article-list">
+	<div class="card-subheader">
+		<span>Артикулы</span>
+		<button
+			pButton
+			type="button"
+			icon="pi pi-plus"
+			class="p-button-text p-button-sm"
+			(click)="onAddArticle()"
+		></button>
+	</div>
+
+	<div *ngIf="articlesArray" class="articles-container">
+		<div
+			*ngFor="let article of getArticleControls(); let i = index; trackBy: trackByFn"
+			class="article-item"
+		>
+			<div [formGroup]="article" class="article-row">
+				<div class="article-field">
+					<label>Артикул *</label>
+					<p-select
+						[options]="articleOptions"
+						formControlName="article"
+						optionLabel="name"
+						[showClear]="true"
+						placeholder="Выберите артикул"
+						[checkmark]="true"
+						class="w-full"
+					></p-select>
+					<small
+						*ngIf="article.get('article')?.invalid && article.get('article')?.touched"
+						class="p-error"
+					>
+						Выберите артикул
+					</small>
+				</div>
+
+				<div class="article-field">
+					<label>Параметр</label>
+					<input
+						pInputText
+						formControlName="parameter"
+						placeholder="Введите параметр"
+						class="w-full"
+					/>
+				</div>
+
+				<div class="article-actions">
+					<div>
+						<button
+							pButton
+							type="button"
+							icon="pi pi-trash"
+							class="p-button-danger p-button-outlined p-button-sm"
+							(click)="onRemoveArticle(i)"
+						></button>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div *ngIf="!articlesArray || articlesArray.length === 0" class="no-articles">
+		<p class="text-muted">Артикулы не добавлены. Нажмите "+" чтобы добавить артикул.</p>
+	</div>
+</div>

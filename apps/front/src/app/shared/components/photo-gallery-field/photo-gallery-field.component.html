@@ -1,0 +1,69 @@
+<div class="photo-gallery-field">
+	<!-- Режим просмотра -->
+	<div *ngIf="!editMode">
+		<!-- Кнопка редактирования изображений -->
+		<div class="mb-2" *ngIf="label">
+			<label class="block mb-1">{{ label }}</label>
+		</div>
+		<div class="mb-2">
+			<button
+				pButton
+				type="button"
+				[label]="editButtonLabel"
+				icon="pi pi-pencil"
+				class="p-button-sm p-button-text"
+				(click)="onEditModeChange(true)"
+			></button>
+		</div>
+		<!-- Галерея миниатюр с fancybox в режиме просмотра -->
+		<div class="photo-view-mode" *ngIf="viewModeFiles.length > 0">
+			<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+				<div
+					class="relative group"
+					*ngFor="let file of viewModeFiles; trackBy: trackByFileId"
+				>
+					<!-- Квадратный thumb -->
+					<div
+						class="aspect-square rounded-lg overflow-hidden bg-gray-100 border border-gray-200 cursor-pointer hover:opacity-90 transition-opacity"
+					>
+						<a [href]="getImageUrl(file)" [attr.data-fancybox]="galleryId">
+							<img
+								[src]="getImageUrl(file)"
+								[alt]="file.filename"
+								class="w-full h-full object-cover"
+							/>
+						</a>
+					</div>
+					<!-- Иконка увеличения -->
+					<div
+						class="absolute top-2 right-2 p-1.5 bg-white bg-opacity-80 rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+						title="Увеличить"
+					>
+						<i class="pi pi-search-plus text-sm text-gray-700"></i>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div *ngIf="viewModeFiles.length === 0" class="text-gray-400 italic">
+			Нет загруженных изображений
+		</div>
+	</div>
+
+	<!-- Режим редактирования -->
+	<div *ngIf="editMode" class="flex items-center gap-2">
+		<ets-photo-upload
+			*ngIf="currentControl"
+			[formControl]="currentControl"
+			[multiple]="true"
+			class="w-full"
+		></ets-photo-upload>
+		<button
+			pButton
+			type="button"
+			icon="pi pi-times"
+			class="p-button-text p-button-sm"
+			(click)="onCancel()"
+			title="Отмена"
+		></button>
+	</div>
+</div>

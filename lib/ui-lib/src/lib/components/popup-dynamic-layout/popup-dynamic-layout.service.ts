@@ -55,7 +55,7 @@ export class PopupDynamicLayoutService {
 		componentProps?: any,
 		callback?: () => void,
 	): ComponentRef<PopupDynamicComponent> {
-		if (dxPopupProps) dxPopupProps.title = 'Окошечко ) редактирования';
+		if (!dxPopupProps) dxPopupProps!.title = 'Окно редактирования';
 
 		const order = this.popups.length;
 		const popupRef = this.createComponent<PopupDynamicComponent>(
@@ -65,7 +65,15 @@ export class PopupDynamicLayoutService {
 		);
 
 		popupRef.instance.viewInitialized.subscribe(() => {
-			setTimeout(() => {
+			// Ждем, пока dxPopupInstance будет установлен
+			const checkAndSetup = () => {
+				if (!popupRef.instance.dxPopupInstance) {
+					// Если еще не установлен, повторяем попытку через небольшой интервал
+					setTimeout(checkAndSetup, 50);
+					return;
+				}
+
+				// Теперь dxPopupInstance доступен, настраиваем popup
 				popupRef.instance.dxPopupInstance.option('onHidden', () => {
 					if (callback) {
 						callback();
@@ -108,7 +116,10 @@ export class PopupDynamicLayoutService {
 						}
 					}, 0);
 				}
-			}, 100);
+			};
+
+			// Начинаем проверку с небольшой задержкой
+			setTimeout(checkAndSetup, 100);
 		});
 
 		const popup: PopupProps = {

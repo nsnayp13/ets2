@@ -10,16 +10,17 @@ import {
 } from '@ets/service';
 import { BitrixDealCategory, BITRIX_ASSIGNED_BY_FALLBACK_ID } from '@ets/config';
 
-/**
- * Маппинг status.id (dash_ora_product_move_status) на стадии Bitrix воронки MOVES (24)
- */
+/** Маппинг status.id (dash_ora_product_move_status) → стадия Bitrix воронки MOVES (24) */
 const STATUS_ID_TO_STAGE_MAP: Record<number, string> = {
-	1: 'C24:NEW',
-	2: 'C24:PREPARATION',
-	3: 'C24:PREPAYMENT_INVOIC',
-	4: 'C24:EXECUTING',
-	5: 'C24:FINAL_INVOICE',
-	6: 'C24:UC_D4NWLU',
+	1: 'C24:NEW', // Заявка на перемещение
+	2: 'C24:PREPARATION', // Сборка на складе-отправителя
+	3: 'C24:UC_CRMJCJ', // Транспортировка
+	4: 'C24:PREPAYMENT_INVOIC', // Приемка на складе-получателя
+	5: 'C24:EXECUTING', // В продаже до 30 дней
+	6: 'C24:FINAL_INVOICE', // В продаже от 30 до 60 дней
+	7: 'C24:UC_D4NWLU', // Архив в продаже выше 60 дней
+	8: 'C24:UC_CJUUUK', // Отправка в ТК
+	9: 'C24:UC_7Y37C2', // Получен на склад (от ТК)
 };
 
 /**

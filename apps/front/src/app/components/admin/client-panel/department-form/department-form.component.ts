@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, Input, OnInit, inject } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	Input,
+	OnChanges,
+	OnInit,
+	SimpleChanges,
+	inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
 	FormBuilder,
@@ -49,7 +57,7 @@ interface DepartmentFormModel {
 	styleUrl: './department-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DepartmentFormComponent implements OnInit {
+export class DepartmentFormComponent implements OnInit, OnChanges {
 	@Input() companyId: number | null = null;
 	private readonly fb = new FormBuilder();
 	private readonly apollo = inject(Apollo);
@@ -69,12 +77,23 @@ export class DepartmentFormComponent implements OnInit {
 
 	ngOnInit(): void {
 		this.initForm();
-		this.loadUsedDepartments();
-		this.loadDepartments();
+		// Сначала загружаем занятые подразделения компании (сеть для актуальных данных),
+		// затем строим список только из незанятых — создание возможно только если подразделения ещё нет в company
+		this.loadUsedDepartments(true).then(() => this.loadDepartments());
 
 		this.form
 			.get('departmentId')
 			?.valueChanges.subscribe(departmentId => this.onDepartmentChange(departmentId));
+	}
+
+	ngOnChanges(changes: SimpleChanges): void {
+		if (changes['companyId'] && !changes['companyId'].firstChange && this.form) {
+			// При смене компании перезагружаем занятые подразделения и список доступных
+			this.loadUsedDepartments(true).then(() => this.loadDepartments());
+			this.form.get('departmentId')?.setValue(null);
+			this.form.get('responsibleId')?.setValue(null);
+			this.responsibles = [];
+		}
 	}
 
 	private initForm(): void {

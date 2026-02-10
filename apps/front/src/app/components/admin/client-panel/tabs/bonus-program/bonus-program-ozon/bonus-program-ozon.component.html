@@ -29,6 +29,7 @@
 							(click)="openHistory(pi)"
 						></button>
 						<button
+							*ngIf="canEdit"
 							pButton
 							type="button"
 							label="Удалить участника"
@@ -131,6 +132,7 @@
 								type="button"
 								icon="pi pi-plus"
 								class="p-button-text p-button-sm"
+								[disabled]="!canEdit"
 								(click)="addParticipantRewardRow(pi)"
 							></button>
 						</div>
@@ -139,6 +141,7 @@
 							*ngIf="getParticipantRewardsArray(pi) as rewardsArray"
 							[rewardsArray]="rewardsArray"
 							[onRemove]="getRemoveRewardHandler(pi)"
+							[disabled]="!canEdit"
 						></ets-brand-rewards>
 					</div>
 				</div>
@@ -151,13 +154,14 @@
 				type="button"
 				icon="pi pi-plus"
 				class="p-button-text p-button-sm"
+				[disabled]="!canEdit"
 				(click)="addParticipant()"
 			>
 				Добавить участника?
 			</button>
 		</div>
 
-		<div class="footer" *ngIf="isFormDirty()">
+		<div class="footer" *ngIf="canEdit && isFormDirty()">
 			<button
 				pButton
 				type="button"
@@ -199,6 +203,7 @@
 					(click)="backToParticipants()"
 				></button>
 				<button
+					*ngIf="canEdit"
 					pButton
 					type="button"
 					label="Добавить баллы"

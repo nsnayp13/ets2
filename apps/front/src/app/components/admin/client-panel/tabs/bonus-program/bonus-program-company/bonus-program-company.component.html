@@ -5,7 +5,7 @@
 		<span class="label">Доступ к программе</span>
 		<div class="inline pl-2">
       <label class="toggle">
-        <input type="checkbox" formControlName="programEnabled" />
+        <input type="checkbox" formControlName="programEnabled" [disabled]="!canEdit" />
       </label>
       <span
         class="status"
@@ -26,6 +26,7 @@
 					type="button"
 					icon="pi pi-plus"
 					class="p-button-text p-button-sm"
+					[disabled]="!canEdit"
 					(click)="addGeneralRewardRow()"
 				></button>
 			</div>
@@ -33,10 +34,11 @@
 			<ets-brand-rewards
 				[rewardsArray]="generalRewardsArray"
 				[onRemove]="removeGeneralRewardRow"
+				[disabled]="!canEdit"
 			></ets-brand-rewards>
 		</section>
 
-		<div class="footer" *ngIf="isFormDirty()">
+		<div class="footer" *ngIf="canEdit && isFormDirty()">
 			<button
 				pButton
 				type="submit"

@@ -95,3 +95,17 @@ export interface UpdateAccountResponse {
 export interface DeleteAccountResponse {
 	deleteAccount: boolean;
 }
+
+/** Контрагенты аккаунта для выбора контрагента по умолчанию */
+export const SEARCH_CONTRACTORS_BY_ACCOUNT = gql`
+	query SearchContractorsByAccount($filter: ContractorSearchFilterInput!) {
+		searchContractors(filter: $filter) {
+			id
+			title
+		}
+	}
+`;
+
+export interface SearchContractorsByAccountResponse {
+	searchContractors: Array<{ id?: number | null; title?: string | null }>;
+}

@@ -62,6 +62,10 @@ import {
 } from './ozon-bonus-history.graphql';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { LoggerService } from '../../../../../../core/services/logger.service';
+import {
+	DEFAULT_BRAND_RATES,
+	DEFAULT_RATE,
+} from '../bonus-program-defaults';
 
 interface BrandRewardForm {
 	id: number | null;
@@ -127,6 +131,7 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 
 	@Input() companyId: number | null = null;
 	@Input() clientId: number | null = null;
+	@Input() canEdit = true;
 
 	private previousCompanyId: number | null = null;
 	private previousClientId: number | null = null;
@@ -138,12 +143,13 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 	// Начальные значения формы для отслеживания изменений
 	private initialFormValue: Record<string, unknown> = {};
 
+	// value = rate для API (в БД rate 10 = 1%)
 	percentOptions = [
-		{ label: '0.5%', value: 0.5 },
-		{ label: '1%', value: 1 },
-		{ label: '1.5%', value: 1.5 },
-		{ label: '2%', value: 2 },
-		{ label: '3%', value: 3 },
+		{ label: '0.5%', value: 5 },
+		{ label: '1%', value: 10 },
+		{ label: '1.5%', value: 15 },
+		{ label: '2%', value: 20 },
+		{ label: '3%', value: 30 },
 	];
 
 	get participantsArray(): FormArray {
@@ -392,6 +398,7 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 	ngOnInit(): void {
 		// Инициализация при первом запуске
 		this.loadData();
+		this.applyCanEditState();
 	}
 
 	ngOnChanges(changes: SimpleChanges): void {
@@ -426,6 +433,20 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 			// Перезагружаем данные
 			this.loadData();
 		}
+
+		if (changes['canEdit']) {
+			this.applyCanEditState();
+		}
+	}
+
+	/** Без прав — только просмотр: форма отключена. С правами — редактирование. */
+	private applyCanEditState(): void {
+		if (this.canEdit) {
+			this.form.enable({ emitEvent: false });
+		} else {
+			this.form.disable({ emitEvent: false });
+		}
+		this.cdr.markForCheck();
 	}
 
 	private loadData(): void {
@@ -741,6 +762,7 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 								rewards: [],
 							});
 						}
+						this.applyCanEditState();
 						return;
 					}
 
@@ -804,7 +826,7 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 									this.fb.group({
 										id: [brandRate.id ?? null],
 										brandId: [brandRate.brandId ?? null, Validators.required],
-										percent: [brandRate.rate ?? 1, Validators.required],
+										percent: [brandRate.rate ?? DEFAULT_RATE, Validators.required],
 									}),
 								);
 							}
@@ -832,6 +854,7 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 
 					// Обновляем представление после обработки всех участников
 					this.saveInitialFormValue();
+					this.applyCanEditState();
 					this.cdr.markForCheck();
 				},
 				error: () => {
@@ -849,6 +872,7 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 							rewards: [],
 						});
 					}
+					this.applyCanEditState();
 				},
 			});
 	}
@@ -862,7 +886,18 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 					this.fb.group({
 						id: [reward.id ?? null],
 						brandId: [reward.brandId ?? null, Validators.required],
-						percent: [reward.percent ?? 1, Validators.required],
+						percent: [reward.percent ?? DEFAULT_RATE, Validators.required],
+					}),
+				);
+			}
+		} else {
+			// Дефолтные бренды и rate по образцу etsgroup9 при создании нового участника
+			for (const item of DEFAULT_BRAND_RATES) {
+				rewardsArray.push(
+					this.fb.group({
+						id: [null],
+						brandId: [item.brandId, Validators.required],
+						percent: [item.rate, Validators.required],
 					}),
 				);
 			}
@@ -945,7 +980,7 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 			this.fb.group({
 				id: [null],
 				brandId: [null, Validators.required],
-				percent: [1, Validators.required],
+				percent: [DEFAULT_RATE, Validators.required],
 			}),
 		);
 		// Отмечаем форму как измененную
@@ -1155,7 +1190,7 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 				const rewardGroup = this.fb.group({
 					id: [brandRate.id ?? null],
 					brandId: [brandRate.brandId ?? null, Validators.required],
-					percent: [brandRate.rate ?? 1, Validators.required],
+					percent: [brandRate.rate ?? DEFAULT_RATE, Validators.required],
 				});
 				rewardGroup.markAsPristine();
 				rewardsArray.push(rewardGroup);

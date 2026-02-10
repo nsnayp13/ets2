@@ -47,7 +47,6 @@ import { SalesSummaryWidgetComponent } from './sales-summary-widget/sales-summar
 import { ClientHistoryComponent } from './tabs/client-history/client-history.component';
 import { ClientAnalysWidgetComponent } from './client-analys-widget/client-analys-widget.component';
 import { BonusProgramComponent } from './tabs/bonus-program/bonus-program.component';
-import { ClientRatingComponent } from './tabs/rating/client-rating/client-rating.component';
 import { CompanyNameEditorComponent } from './company-name-editor/company-name-editor.component';
 import { MoveContractorFormComponent } from './move-contractor-form/move-contractor-form.component';
 import { DepartmentFormComponent } from './department-form/department-form.component';
@@ -90,6 +89,7 @@ const PANEL_GROUP: Partial<Record<PANEL_COMPONENT_NAME, 'account' | 'client'>> =
 	[PANEL_COMPONENT_NAME.TAB_CLIENT_MEETS]: 'client',
 	[PANEL_COMPONENT_NAME.TAB_CLIENT_HISTORY]: 'client',
 	[PANEL_COMPONENT_NAME.TAB_CLIENT_BONUSES]: 'client',
+	/** Оставлено для обратной совместиости (редирект на TAB_CLIENT_INFO в activeComponent) */
 	[PANEL_COMPONENT_NAME.TAB_CLIENT_RATING]: 'client',
 };
 
@@ -122,7 +122,6 @@ const PANEL_GROUP: Partial<Record<PANEL_COMPONENT_NAME, 'account' | 'client'>> =
 		TooltipModule,
 		ButtonModule,
 		BonusProgramComponent,
-		ClientRatingComponent,
 		CompanyNameEditorComponent,
 		MoveContractorFormComponent,
 		DepartmentFormComponent,
@@ -171,11 +170,15 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 
 	/**
 	 * Имя текущего активного компонента справа
-	 * Computed от layoutState.component.name
+	 * Computed от layoutState.component.name.
+	 * TAB_CLIENT_RATING перенаправляется на TAB_CLIENT_INFO (вкладка «Оценка» удалена).
 	 */
-	activeComponent = computed<PANEL_COMPONENT_NAME | null>(
-		() => this.layoutState()?.component.name ?? null,
-	);
+	activeComponent = computed<PANEL_COMPONENT_NAME | null>(() => {
+		const name = this.layoutState()?.component.name ?? null;
+		return name === PANEL_COMPONENT_NAME.TAB_CLIENT_RATING
+			? PANEL_COMPONENT_NAME.TAB_CLIENT_INFO
+			: name;
+	});
 
 	/**
 	 * Пропсы для текущего компонента (id, clientId, companyId)
@@ -197,7 +200,7 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	/** Показывать блок табов аккаунта (Информация / Уровень цен) */
 	isAccountPanel = computed(() => this.panelGroup() === 'account');
 
-	/** Показывать блок табов клиента (Информация / Встречи / История / Бонусы / Оценка) */
+	/** Показывать блок табов клиента (Информация / Встречи / История / Бонусы) */
 	isClientPanel = computed(() => this.panelGroup() === 'client');
 
 	/** Есть ли активный компонент */
@@ -412,6 +415,9 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		} else {
 			if (event.action !== 'create' && event.nodeId !== undefined) {
 				props.id = event.nodeId;
+			}
+			if (componentName === PANEL_COMPONENT_NAME.MOVE_CONTRACTOR && event.levelType) {
+				props['levelType'] = event.levelType;
 			}
 			if (event.additionalData) {
 				Object.assign(props, event.additionalData);
@@ -886,6 +892,20 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		if (this.isCompanyMenuOpen()) {
 			this.isCompanyMenuOpen.set(false);
 		}
+	}
+
+	/** ID переносимой сущности для формы переноса по типу узла (доступ к levelType через индекс) */
+	getMoveFormIdByType(type: 'account' | 'contractor' | 'address' | 'contact'): number | null {
+		const props = this.panelProps();
+		if (!props?.id) return null;
+		const levelType = props['levelType'];
+		return levelType === type ? (props.id as number) : null;
+	}
+
+	/** Подпись переносимой сущности для формы переноса (из данных узла дерева) */
+	getMoveFormEntityLabel(): string | undefined {
+		const label = this.panelProps()?.['label'];
+		return typeof label === 'string' ? label : undefined;
 	}
 
 	onMoveContractorFormClosed(): void {

@@ -1,322 +1,582 @@
-import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	ChangeDetectorRef,
+	Component,
+	HostListener,
+	inject,
+	Input,
+	OnChanges,
+	OnInit,
+	SimpleChanges,
+	output,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { BaseGqlFormComponent } from '../../../../shared/components/base-gql-form/base-gql-form.component';
-import { FormBaseComponent } from '../../../../shared/components/form-base/form-base.component';
-import {
-	setHasuraApolloClient,
-	setBackendApolloClient,
-	createDepartmentConstraintField,
-	createAccountContractorsConstraintField,
-	setCurrentAccountIdForContractors,
-} from '../../../../shared/components/form-base/form-hasura.helper';
-import { HASURA_APOLLO_CLIENT } from '../../../../app.config';
-import { AccountOutput, AccountPatchInput } from '@common/back-gql/graphql';
-import { ApolloClient } from '@apollo/client';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, AsyncValidatorFn } from '@angular/forms';
 import { Apollo } from 'apollo-angular';
-import { GqlFormConfig } from '../../../../shared/components/base-gql-form/base-gql-form.config';
-import {
-	createBooleanField,
-	createFormConfig,
-	createNumberField,
-	createStringField,
-} from '../../../../shared/components/form-base/form-config.helper';
-import { TypedFormConfig } from '../../../../shared/components/form-base/form-builder.interface';
+import { ApolloError } from '@apollo/client/core';
+import { map } from 'rxjs';
 import {
 	GET_ACCOUNT,
 	CREATE_ACCOUNT,
 	UPDATE_ACCOUNT,
+	SEARCH_CONTRACTORS_BY_ACCOUNT,
 	GetAccountResponse,
 	CreateAccountResponse,
 	UpdateAccountResponse,
+	SearchContractorsByAccountResponse,
 } from './account-form.graphql';
+import { AccountOutput, AccountPatchInput } from '@common/back-gql/graphql';
+import { NotificationToastService } from '@shared/services/notification-toast.service';
+import { LoggerService } from '../../../../core/services/logger.service';
+import { UserSignalStore } from '../../../../shared/signal-store/user.signal-store';
+import { SelectModule } from 'primeng/select';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
+import { InputMaskModule } from 'primeng/inputmask';
+import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
+import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
+import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
+import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
 import { TabbedComponent, TabConfig } from '../tabs-config.interface';
-import { Card } from 'primeng/card';
+import { PhoneEmailValidationService } from '../services/phone-email-validation.service';
+import { PhoneFormatPipe } from '../../../../shared/pipes/phone-format.pipe';
 
-// Интерфейс данных формы аккаунта
-export interface AccountFormData {
-	id?: number | null;
-	/** Передаётся из дерева при создании аккаунта для клиента */
-	clientId?: number | null;
-	email?: string | null;
-	phone?: string | null;
-	name?: string | null;
-	secondName?: string | null;
-	lastName?: string | null;
-	active?: boolean | null;
-	apiEnabled?: boolean | null;
-	complexEnabled?: boolean | null;
-	hideCheap?: boolean | null;
-	hideCheapValue?: number | null;
-	maxHitCount?: number | null;
-	minOrderSum?: number | null;
-	branchId?: number | null;
-	contractorDefaultId?: number | null;
-	dateCreate?: string | null;
+interface SelectOption {
+	label: string;
+	value: number | string | boolean;
 }
-
-// Конфигурация полей формы
-const AccountFormFieldsConfig: TypedFormConfig<AccountFormData> = createFormConfig({
-	id: createNumberField('ID', {
-		hidden: true,
-	}),
-	clientId: createNumberField('Client ID', {
-		hidden: true,
-	}),
-	email: createStringField('Email', {
-		placeholder: 'Введите Email аккаунта',
-		required: true,
-		minLength: 2,
-		maxLength: 150,
-		pattern: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$',
-	}),
-	phone: createStringField('Телефон при регистрации', {
-		placeholder: 'Введите телефон',
-		required: false,
-		maxLength: 20,
-	}),
-	name: createStringField('Имя', {
-		placeholder: 'Введите имя',
-		required: false,
-		maxLength: 150,
-	}),
-	secondName: createStringField('Отчество', {
-		placeholder: 'Введите отчество',
-		required: false,
-		maxLength: 150,
-	}),
-	lastName: createStringField('Фамилия', {
-		placeholder: 'Введите фамилию',
-		required: false,
-		maxLength: 150,
-	}),
-	active: createBooleanField('Доступ на сайт', {
-		placeholder: 'Аккаунт активен',
-		required: false,
-	}),
-	apiEnabled: createBooleanField('Доступ к API', {
-		placeholder: 'Доступ к API включен',
-		required: false,
-	}),
-	complexEnabled: createBooleanField('Доступ к комплексным заменам', {
-		placeholder: 'Доступ к комплексным заменам включен',
-		required: false,
-	}),
-	hideCheap: createBooleanField('Скрывать дешевые товары', {
-		placeholder: 'Скрывать дешевые товары',
-		required: false,
-	}),
-	hideCheapValue: createNumberField('Порог скрытия дешевых товаров', {
-		placeholder: 'Введите сумму',
-		required: false,
-	}),
-	maxHitCount: createNumberField('Максимальное количество запросов', {
-		placeholder: 'Введите количество',
-		required: false,
-	}),
-	minOrderSum: createNumberField('Минимальная сумма заказа', {
-		placeholder: 'Введите сумму',
-		required: false,
-	}),
-	branchId: createDepartmentConstraintField('Подразделение', {
-		placeholder: 'Выберите подразделение',
-		required: false,
-	}),
-	contractorDefaultId: createAccountContractorsConstraintField(
-		'Контрагент для заказов по умолчанию',
-		{
-			placeholder: 'Выберите контрагента',
-			required: false,
-		},
-	),
-	dateCreate: createStringField('Дата создания', {
-		placeholder: 'Дата создания аккаунта',
-		required: false,
-		readonly: true,
-	}),
-});
-
-// Полная конфигурация формы с GQL запросами и мапперами
-const AccountFormFullConfig: GqlFormConfig<
-	AccountFormData,
-	AccountOutput,
-	{ clientId: number; email?: string | null; phone?: string | null; name?: string | null; secondName?: string | null; lastName?: string | null; active?: boolean | null; apiEnabled?: boolean | null; complexEnabled?: boolean | null; hideCheap?: boolean | null; hideCheapValue?: number | null; maxHitCount?: number | null; minOrderSum?: number | null; branchId?: number | null; contractorDefaultId?: number | null },
-	AccountPatchInput
-> = {
-	formConfig: AccountFormFieldsConfig,
-	gql: {
-		get: GET_ACCOUNT,
-		create: CREATE_ACCOUNT,
-		update: UPDATE_ACCOUNT,
-	},
-	mapper: {
-		backendToForm: (backend: AccountOutput): AccountFormData => {
-			setCurrentAccountIdForContractors(backend.id ?? undefined);
-			return {
-			id: backend.id,
-			email: backend.email ?? null,
-			phone: backend.phone ? String(backend.phone) : null,
-			name: backend.name ?? null,
-			secondName: backend.secondName ?? null,
-			lastName: backend.lastName ?? null,
-			active: backend.active ?? null,
-			apiEnabled: backend.apiEnabled ?? null,
-			complexEnabled: backend.complexEnabled ?? null,
-			hideCheap: backend.hideCheap ?? null,
-			hideCheapValue: backend.hideCheapValue ?? null,
-			maxHitCount: backend.maxHitCount ?? null,
-			minOrderSum: backend.minOrderSum ?? null,
-			branchId: backend.branchId ?? null,
-			contractorDefaultId: backend.contractorDefaultId ?? null,
-			dateCreate: backend.dateCreate
-				? typeof backend.dateCreate === 'string'
-					? backend.dateCreate
-					: backend.dateCreate instanceof Date
-						? backend.dateCreate.toLocaleString('ru-RU')
-						: String(backend.dateCreate)
-				: null,
-		};
-		},
-		formToCreateInput: (form: AccountFormData) => {
-			if (form.clientId == null) {
-				throw new Error('clientId обязателен для создания аккаунта');
-			}
-			return {
-				clientId: form.clientId,
-				email: form.email ?? undefined,
-				phone: form.phone ?? undefined,
-				name: form.name ?? undefined,
-				secondName: form.secondName ?? undefined,
-				lastName: form.lastName ?? undefined,
-				active: form.active ?? undefined,
-				apiEnabled: form.apiEnabled ?? undefined,
-				complexEnabled: form.complexEnabled ?? undefined,
-				hideCheap: form.hideCheap ?? undefined,
-				hideCheapValue: form.hideCheapValue ?? undefined,
-				maxHitCount: form.maxHitCount ?? undefined,
-				minOrderSum: form.minOrderSum ?? undefined,
-				branchId: form.branchId ?? undefined,
-				contractorDefaultId: form.contractorDefaultId ?? undefined,
-			};
-		},
-		formToUpdateInput: (form: AccountFormData): AccountPatchInput => {
-			if (!form.id) {
-				throw new Error('ID аккаунта обязателен для обновления');
-			}
-			return {
-				id: form.id,
-				email: form.email ?? undefined,
-				phone: form.phone ?? undefined,
-				name: form.name ?? undefined,
-				secondName: form.secondName ?? undefined,
-				lastName: form.lastName ?? undefined,
-				active: form.active ?? undefined,
-				apiEnabled: form.apiEnabled ?? undefined,
-				complexEnabled: form.complexEnabled ?? undefined,
-				hideCheap: form.hideCheap ?? undefined,
-				hideCheapValue: form.hideCheapValue ?? undefined,
-				maxHitCount: form.maxHitCount ?? undefined,
-				minOrderSum: form.minOrderSum ?? undefined,
-				branchId: form.branchId ?? undefined,
-				contractorDefaultId: form.contractorDefaultId ?? undefined,
-			};
-		},
-		extractGetResponse: (response: GetAccountResponse): AccountOutput => response.account,
-		extractCreateResponse: (response: CreateAccountResponse): AccountOutput =>
-			response.createAccount,
-		extractUpdateResponse: (response: UpdateAccountResponse): AccountOutput =>
-			response.patchAccount,
-	},
-	meta: {
-		entityName: 'аккаунт',
-		loadingMessage: 'Загрузка данных аккаунта...',
-		canCreate: true,
-		emptyFormData: (): AccountFormData => ({
-			clientId: null,
-			email: null,
-			phone: null,
-			name: null,
-			secondName: null,
-			lastName: null,
-			active: true,
-			apiEnabled: null,
-			complexEnabled: null,
-			hideCheap: null,
-			hideCheapValue: null,
-			maxHitCount: null,
-			minOrderSum: null,
-			branchId: null,
-			contractorDefaultId: null,
-			dateCreate: null,
-		}),
-	},
-};
 
 @Component({
 	selector: 'ets-account-form',
 	standalone: true,
-	imports: [CommonModule, FormBaseComponent, Card],
+	imports: [
+		CommonModule,
+		ReactiveFormsModule,
+		SelectModule,
+		InputNumberModule,
+		InputTextModule,
+		InputMaskModule,
+		ButtonModule,
+		CheckboxModule,
+		ControlWrapComponent,
+		ControlViewComponent,
+		ControlComponent,
+		PhoneFormatPipe,
+	],
 	templateUrl: './account-form.component.html',
 	styleUrl: './account-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AccountFormComponent
-	extends BaseGqlFormComponent<
-		AccountFormData,
-		AccountOutput,
-		{ clientId: number; email?: string | null; phone?: string | null; name?: string | null; secondName?: string | null; lastName?: string | null; active?: boolean | null; apiEnabled?: boolean | null; complexEnabled?: boolean | null; hideCheap?: boolean | null; hideCheapValue?: number | null; maxHitCount?: number | null; minOrderSum?: number | null; branchId?: number | null; contractorDefaultId?: number | null },
-		AccountPatchInput
-	>
-	implements TabbedComponent
-{
-	private readonly hasuraApollo = inject(HASURA_APOLLO_CLIENT);
-	private readonly backendApollo = inject(Apollo);
+export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges {
+	private readonly fb = new FormBuilder();
+	private readonly apollo = inject(Apollo);
+	private readonly notificationService = inject(NotificationToastService);
+	private readonly logger = inject(LoggerService);
+	private readonly userStore = inject(UserSignalStore);
+	private readonly phoneEmailValidation = inject(PhoneEmailValidationService);
+	readonly cdr = inject(ChangeDetectorRef);
 
-	constructor() {
-		super();
-		setHasuraApolloClient(this.hasuraApollo);
-		setBackendApolloClient(this.backendApollo);
-	}
+	/** Исходный телефон при редактировании — чтобы не считать «занятым» тот же номер. */
+	private originalPhone: string | null = null;
 
-	override ngOnInit(): void {
-		super.ngOnInit();
-		// При открытии формы создания аккаунта (clientId из дерева, id нет) подставляем clientId в форму
-		const props = this.componentProps as { id?: number; clientId?: number } | undefined;
-		if (props?.clientId != null && props?.id == null) {
-			this.formData.update(d => (d ? { ...d, clientId: props.clientId! } : d));
+	@Input() componentProps: { id?: number; clientId?: number } | undefined;
+	@Input() isEditMode = false;
+	/** Вызывается после успешного сохранения/создания (например, обновить дерево) */
+	@Input() callback?: () => void;
+
+	priceLevelContent = output<{ accountId?: number }>();
+
+	isLoading = false;
+	fieldEditModes: Record<string, boolean> = {};
+	private originalValues: Record<string, unknown> = {};
+
+	accountForm!: FormGroup;
+
+	contractorOptions: SelectOption[] = [];
+
+	@HostListener('window:beforeunload', ['$event'])
+	handleBeforeUnload(event: BeforeUnloadEvent): void {
+		if (this.hasFieldsInEditMode()) {
+			event.preventDefault();
+			event.returnValue = '';
 		}
 	}
 
-	override get apolloClient(): ApolloClient {
-		return this.hasuraApollo;
-	}
-
-	protected getConfig() {
-		return AccountFormFullConfig;
-	}
-
-	/**
-	 * Output для передачи контента таба "Уровень цен" родительскому компоненту
-	 */
-	priceLevelContent = output<{ accountId?: number }>();
-
-	/**
-	 * Возвращает конфигурацию табов для компонента аккаунта
-	 */
-	getTabsConfig(): TabConfig[] {
+	getTabsConfig(): TabConfig[] | null {
 		return [
 			{ value: '0', label: 'Информация' },
 			{ value: '1', label: 'Уровень цен' },
 		];
 	}
 
-	/**
-	 * Метод для инициализации контента таба "Уровень цен"
-	 * Вызывается родительским компонентом при активации таба
-	 */
 	initPriceLevelTab(): void {
-		const accountId = this.formData()?.id;
+		const accountId = this.accountForm?.get('id')?.value;
 		if (accountId) {
 			this.priceLevelContent.emit({ accountId });
 		}
+	}
+
+	userCan(right: string): boolean {
+		return !!this.userStore.user()?.componentRights?.some(c => c.name === right);
+	}
+
+	/** Редактируемо ли поле с учётом прав (для отображения view/edit) */
+	isFieldEditable(fieldName: string): boolean {
+		const id = this.accountForm?.get('id')?.value;
+		switch (fieldName) {
+			case 'email':
+				return !id || this.userCan('account_email_edit');
+			case 'apiEnabled':
+				return this.userCan('api_edit');
+			case 'complexEnabled':
+				return this.userCan('complex_enabled');
+			default:
+				return true;
+		}
+	}
+
+	ngOnInit(): void {
+		this.initForm();
+	}
+
+	ngOnChanges(changes: SimpleChanges): void {
+		if (changes['componentProps']) {
+			const id = this.componentProps?.id;
+			const clientId = this.componentProps?.clientId;
+			if (id != null) {
+				this.loadAccount(id);
+			} else if (clientId != null) {
+				// Режим создания: подставляем clientId, сбрасываем форму к пустой
+				this.originalPhone = null;
+				this.accountForm?.patchValue({
+					id: null,
+					clientId,
+					email: null,
+					phone: null,
+					name: null,
+					secondName: null,
+					lastName: null,
+					active: true,
+					apiEnabled: false,
+					complexEnabled: false,
+					hideCheap: false,
+					hideCheapValue: null,
+					maxHitCount: null,
+					minOrderSum: null,
+					branchId: null,
+					contractorDefaultId: null,
+				});
+				this.contractorOptions = [];
+				this.fieldEditModes = {};
+				this.originalValues = {};
+				this.cdr.markForCheck();
+			} else {
+				this.accountForm?.reset();
+				this.contractorOptions = [];
+				this.fieldEditModes = {};
+				this.originalValues = {};
+				this.cdr.markForCheck();
+			}
+		}
+	}
+
+	private initForm(): void {
+		const emailValidators: (AsyncValidatorFn | null)[] = [
+			this.phoneEmailValidation.emailTakenValidator(() => this.accountForm?.get('id')?.value ?? null),
+		];
+		const phoneValidators: (AsyncValidatorFn | null)[] = [
+			this.phoneEmailValidation.phoneTakenValidator(
+				undefined,
+				() => this.originalPhone,
+			),
+		];
+		this.accountForm = this.fb.group(
+			{
+				id: [null],
+				clientId: [null],
+				email: [
+					null,
+					{
+						validators: [Validators.required, Validators.email],
+						asyncValidators: emailValidators.filter(Boolean) as AsyncValidatorFn[],
+						updateOn: 'blur',
+					},
+				],
+				phone: [
+					null,
+					{
+						validators: [],
+						asyncValidators: phoneValidators.filter(Boolean) as AsyncValidatorFn[],
+						updateOn: 'blur',
+					},
+				],
+				name: [null],
+				secondName: [null],
+				lastName: [null],
+				active: [true],
+				apiEnabled: [false],
+				complexEnabled: [false],
+				hideCheap: [false],
+				hideCheapValue: [null],
+				maxHitCount: [null],
+				minOrderSum: [null],
+				branchId: [null],
+				contractorDefaultId: [null],
+				dateCreate: [null],
+			},
+		);
+		// Показывать maxHitCount только при active — подписка для *ngIf
+		this.accountForm.get('active')?.valueChanges.subscribe(() => this.cdr.markForCheck());
+	}
+
+	private loadContractors(accountId: number): void {
+		this.apollo
+			.query<SearchContractorsByAccountResponse>({
+				query: SEARCH_CONTRACTORS_BY_ACCOUNT,
+				variables: { filter: { accountId } },
+				fetchPolicy: 'network-only',
+			})
+			.pipe(map(result => result.data?.searchContractors ?? []))
+			.subscribe({
+				next: list => {
+					this.contractorOptions = list
+						.filter(c => c.id != null)
+						.map(c => ({ label: c.title ?? String(c.id), value: c.id as number }))
+						.sort((a, b) => a.label.localeCompare(b.label, 'ru'));
+					this.cdr.markForCheck();
+				},
+				error: err => this.logger.error('[AccountForm] loadContractors', err),
+			});
+	}
+
+	private loadAccount(id: number): void {
+		this.isLoading = true;
+		this.cdr.markForCheck();
+		this.apollo
+			.query<GetAccountResponse>({
+				query: GET_ACCOUNT,
+				variables: { id },
+				fetchPolicy: 'network-only',
+			})
+			.pipe(map(result => result.data?.account))
+			.subscribe({
+				next: account => {
+					if (account) {
+						this.populateForm(account);
+						if (account.id != null) {
+							this.loadContractors(account.id);
+						}
+					} else {
+						this.accountForm?.reset();
+					}
+					this.isLoading = false;
+					this.cdr.markForCheck();
+				},
+				error: (err: ApolloError) => {
+					this.logger.error('[AccountForm] loadAccount', err);
+					this.notificationService.addToast('Не удалось загрузить данные аккаунта', 'error');
+					this.isLoading = false;
+					this.cdr.markForCheck();
+				},
+			});
+	}
+
+	/**
+	 * Нормализация номера для маски +7 (999) 999-99-99: 10 цифр без ведущей 7.
+	 */
+	private normalizePhoneForMask(phone: string | number | null | undefined): string | null {
+		if (phone == null || phone === '') return null;
+		const digits = String(phone).replace(/\D/g, '');
+		if (!digits.length) return null;
+		let clean = digits.startsWith('8') ? '7' + digits.slice(1) : digits;
+		if (!clean.startsWith('7')) clean = '7' + clean;
+		if (clean.length >= 11) clean = clean.slice(0, 11);
+		if (clean.length === 11 && clean.startsWith('7')) return clean.slice(1);
+		if (clean.length === 10) return clean;
+		return null;
+	}
+
+	private populateForm(backend: AccountOutput): void {
+		if (!this.accountForm) return;
+		const rawPhone = backend.phone;
+		this.originalPhone =
+			rawPhone != null && String(rawPhone).trim() !== '' ? String(rawPhone) : null;
+		const phoneForMask = this.normalizePhoneForMask(rawPhone);
+		this.accountForm.patchValue({
+			id: backend.id ?? null,
+			email: backend.email ?? null,
+			phone: phoneForMask ?? (backend.phone != null ? String(backend.phone) : null),
+			name: backend.name ?? null,
+			secondName: backend.secondName ?? null,
+			lastName: backend.lastName ?? null,
+			active: backend.active ?? true,
+			apiEnabled: backend.apiEnabled ?? false,
+			complexEnabled: backend.complexEnabled ?? false,
+			hideCheap: backend.hideCheap ?? false,
+			hideCheapValue: backend.hideCheapValue ?? null,
+			maxHitCount: backend.maxHitCount ?? null,
+			minOrderSum: backend.minOrderSum ?? null,
+			branchId: backend.branchId ?? null,
+			contractorDefaultId: backend.contractorDefaultId ?? null,
+			dateCreate:
+				backend.dateCreate != null
+					? typeof backend.dateCreate === 'string'
+						? backend.dateCreate
+						: backend.dateCreate instanceof Date
+							? backend.dateCreate.toLocaleString('ru-RU')
+							: String(backend.dateCreate)
+					: null,
+		});
+	}
+
+	private getFieldErrors(fieldName: string): { message: string } | null {
+		const control = this.accountForm?.get(fieldName);
+		if (!control || !control.errors || (!control.touched && !control.dirty)) return null;
+		if (control.hasError('required')) return { message: 'Обязательное поле' };
+		if (control.hasError('email')) return { message: 'Некорректный email' };
+		const emailExists = control.getError('emailExists');
+		if (emailExists?.message) return { message: emailExists.message };
+		const phoneExists = control.getError('phoneExists');
+		if (phoneExists?.message) return { message: phoneExists.message };
+		if (control.hasError('min')) {
+			const min = control.errors['min']?.min;
+			return { message: min != null ? `Минимальное значение: ${min}` : 'Неверное значение' };
+		}
+		if (control.hasError('minlength')) {
+			const len = control.errors['minlength']?.requiredLength;
+			return { message: len != null ? `Минимальная длина: ${len} символов` : 'Неверное значение' };
+		}
+		return { message: 'Неверное значение' };
+	}
+
+	isFieldInEditMode(fieldName: string): boolean {
+		return !!this.fieldEditModes[fieldName];
+	}
+
+	hasFieldsInEditMode(): boolean {
+		return Object.values(this.fieldEditModes).some(v => v === true);
+	}
+
+	onFieldEditModeChange(fieldName: string, isEdit: boolean): void {
+		if (!this.isFieldEditable(fieldName)) return;
+		if (isEdit) {
+			const control = this.accountForm?.get(fieldName);
+			if (control) this.originalValues[fieldName] = control.value;
+		}
+		this.fieldEditModes[fieldName] = isEdit;
+		this.cdr.markForCheck();
+	}
+
+	onFieldCancel(fieldName: string): void {
+		const control = this.accountForm?.get(fieldName);
+		if (control && this.originalValues[fieldName] !== undefined) {
+			control.setValue(this.originalValues[fieldName], { emitEvent: false });
+			control.markAsPristine();
+			control.markAsUntouched();
+		}
+		this.fieldEditModes[fieldName] = false;
+		delete this.originalValues[fieldName];
+		this.cdr.markForCheck();
+	}
+
+	onCancel(): void {
+		const id = this.componentProps?.id;
+		if (id != null) this.loadAccount(id);
+		else {
+			const clientId = this.componentProps?.clientId;
+			this.accountForm?.patchValue({
+				id: null,
+				clientId: clientId ?? null,
+				email: null,
+				phone: null,
+				name: null,
+				secondName: null,
+				lastName: null,
+				active: true,
+				apiEnabled: false,
+				complexEnabled: false,
+				hideCheap: false,
+				hideCheapValue: null,
+				maxHitCount: null,
+				minOrderSum: null,
+				branchId: null,
+				contractorDefaultId: null,
+			});
+		}
+		this.fieldEditModes = {};
+		this.originalValues = {};
+		this.cdr.markForCheck();
+	}
+
+	onSave(): void {
+		if (!this.accountForm) return;
+		Object.keys(this.accountForm.controls).forEach(key => {
+			this.accountForm.get(key)?.markAsTouched();
+		});
+		if (this.accountForm.invalid) return;
+
+		const id = this.accountForm.get('id')?.value;
+		const clientId = this.accountForm.get('clientId')?.value;
+		const form = this.accountForm.value;
+
+		if (id != null) {
+			const phoneForBackend = form.phone
+				? this.phoneEmailValidation.normalizePhone(form.phone)
+				: undefined;
+			const input: AccountPatchInput = {
+				id,
+				email: form.email ?? undefined,
+				phone: phoneForBackend ?? undefined,
+				name: form.name ?? undefined,
+				secondName: form.secondName ?? undefined,
+				lastName: form.lastName ?? undefined,
+				active: form.active ?? undefined,
+				apiEnabled: form.apiEnabled ?? undefined,
+				complexEnabled: form.complexEnabled ?? undefined,
+				hideCheap: form.hideCheap ?? undefined,
+				hideCheapValue: form.hideCheapValue ?? undefined,
+				maxHitCount: form.maxHitCount ?? undefined,
+				minOrderSum: form.minOrderSum ?? undefined,
+				branchId: form.branchId ?? undefined,
+				contractorDefaultId: form.contractorDefaultId ?? undefined,
+			};
+			this.isLoading = true;
+			this.cdr.markForCheck();
+			this.apollo
+				.mutate<UpdateAccountResponse>({
+					mutation: UPDATE_ACCOUNT,
+					variables: { input },
+					refetchQueries: [{ query: GET_ACCOUNT, variables: { id } }],
+					fetchPolicy: 'network-only',
+				})
+				.pipe(map(result => result.data?.patchAccount))
+				.subscribe({
+					next: updated => {
+						if (updated) this.populateForm(updated);
+						this.notificationService.addToast('Данные аккаунта сохранены', 'ok');
+						this.fieldEditModes = {};
+						this.originalValues = {};
+						this.callback?.();
+						this.isLoading = false;
+						this.cdr.markForCheck();
+					},
+					error: (err: ApolloError) => {
+						this.logger.error('[AccountForm] onSave update', err);
+						this.notificationService.addToast(
+							err.graphQLErrors?.[0]?.message ?? 'Не удалось сохранить',
+							'error',
+						);
+						this.isLoading = false;
+						this.cdr.markForCheck();
+					},
+				});
+		} else if (clientId != null) {
+			this.isLoading = true;
+			this.cdr.markForCheck();
+			const phoneForBackend = form.phone
+				? this.phoneEmailValidation.normalizePhone(form.phone)
+				: undefined;
+			this.apollo
+				.mutate<CreateAccountResponse>({
+					mutation: CREATE_ACCOUNT,
+					variables: {
+						input: {
+							clientId,
+							email: form.email ?? undefined,
+							phone: phoneForBackend ?? undefined,
+							name: form.name ?? undefined,
+							secondName: form.secondName ?? undefined,
+							lastName: form.lastName ?? undefined,
+							active: form.active ?? undefined,
+							apiEnabled: form.apiEnabled ?? undefined,
+							complexEnabled: form.complexEnabled ?? undefined,
+							hideCheap: form.hideCheap ?? undefined,
+							hideCheapValue: form.hideCheapValue ?? undefined,
+							maxHitCount: form.maxHitCount ?? undefined,
+							minOrderSum: form.minOrderSum ?? undefined,
+							branchId: form.branchId ?? undefined,
+							contractorDefaultId: form.contractorDefaultId ?? undefined,
+						},
+					},
+					fetchPolicy: 'network-only',
+				})
+				.pipe(map(result => result.data?.createAccount))
+				.subscribe({
+					next: created => {
+						if (created?.id) {
+							this.populateForm(created);
+							this.loadContractors(created.id);
+							this.callback?.();
+						}
+						this.notificationService.addToast('Аккаунт создан', 'ok');
+						this.fieldEditModes = {};
+						this.originalValues = {};
+						this.isLoading = false;
+						this.cdr.markForCheck();
+					},
+					error: (err: ApolloError) => {
+						this.logger.error('[AccountForm] onCreate', err);
+						this.notificationService.addToast(
+							err.graphQLErrors?.[0]?.message ?? 'Не удалось создать аккаунт',
+							'error',
+						);
+						this.isLoading = false;
+						this.cdr.markForCheck();
+					},
+				});
+		} else {
+			this.notificationService.addToast('Укажите клиента для создания аккаунта', 'error');
+		}
+	}
+
+	// ——— helpers for template ———
+	fieldErrors(fieldName: string) {
+		return this.getFieldErrors(fieldName);
+	}
+
+	isFieldInvalid(fieldName: string): boolean {
+		const c = this.accountForm?.get(fieldName);
+		return !!(c && c.invalid && (c.touched || c.dirty));
+	}
+
+	getEmailDisplayValue(): string {
+		return this.accountForm?.get('email')?.value ?? '';
+	}
+	getPhoneDisplayValue(): string {
+		const v = this.accountForm?.get('phone')?.value;
+		return v != null && v !== '' ? String(v) : '';
+	}
+	getNameDisplayValue(): string {
+		return this.accountForm?.get('name')?.value ?? '';
+	}
+	getLastNameDisplayValue(): string {
+		return this.accountForm?.get('lastName')?.value ?? '';
+	}
+	getActiveDisplayValue(): string {
+		return this.accountForm?.get('active')?.value ? 'Включен' : 'Выключен';
+	}
+	getApiEnabledDisplayValue(): string {
+		return this.accountForm?.get('apiEnabled')?.value ? 'Включен' : 'Выключен';
+	}
+	getComplexEnabledDisplayValue(): string {
+		return this.accountForm?.get('complexEnabled')?.value ? 'Включен' : 'Выключен';
+	}
+	getHideCheapDisplayValue(): string {
+		return this.accountForm?.get('hideCheap')?.value ? 'Включено' : 'Выключено';
+	}
+	getNumberDisplayValue(fieldName: string): string {
+		const v = this.accountForm?.get(fieldName)?.value;
+		return v != null && v !== '' ? String(v) : '';
+	}
+	getContractorDisplayValue(): string {
+		const v = this.accountForm?.get('contractorDefaultId')?.value;
+		if (v == null) return '';
+		const opt = this.contractorOptions.find(o => o.value === v);
+		return opt?.label ?? `ID: ${v}`;
+	}
+
+	loadingMessage(): string {
+		return 'Загрузка данных аккаунта...';
 	}
 }

@@ -43,15 +43,21 @@ const NODE_TYPE_CONTEXT_MENU_CONFIG: Record<NodeLevelType, TreeNodeContextMenuAc
 		{ label: 'Открыть клиента', action: PANEL_COMPONENT_NAME.TAB_CLIENT_INFO },
 		{ label: 'Добавить аккаунт', action: PANEL_COMPONENT_NAME.ACCOUNT_CREATE },
 		{ label: 'Добавить контакт', action: PANEL_COMPONENT_NAME.CONTACT_CREATE },
-		{ label: 'Оценка клиента', action: PANEL_COMPONENT_NAME.TAB_CLIENT_RATING },
 		{ label: 'Копировать ссылку', action: PANEL_COMPONENT_NAME.COPY_CLIENT_LINK },
 		// Создание подразделения перенесено в верхнее меню компании
 	],
-	address: [{ label: 'Открыть адрес', action: PANEL_COMPONENT_NAME.ADDRESS_FORM }],
+	address: [
+		{ label: 'Открыть адрес', action: PANEL_COMPONENT_NAME.ADDRESS_FORM },
+		{ label: 'Перенести в другую компанию', action: PANEL_COMPONENT_NAME.MOVE_CONTRACTOR },
+	],
 	contact: [
 		{ label: 'Открыть контакт', action: PANEL_COMPONENT_NAME.CONTACT_FORM },
+		{ label: 'Перенести в другую компанию', action: PANEL_COMPONENT_NAME.MOVE_CONTRACTOR },
 	],
-	account: [{ label: 'Открыть регистрацию', action: PANEL_COMPONENT_NAME.TAB_ACCOUNT_INFO }],
+	account: [
+		{ label: 'Открыть регистрацию', action: PANEL_COMPONENT_NAME.TAB_ACCOUNT_INFO },
+		{ label: 'Перенести в другую компанию', action: PANEL_COMPONENT_NAME.MOVE_CONTRACTOR },
+	],
 	contractor: [
 		{
 			label: 'Перенести в другую компанию',

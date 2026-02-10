@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BaseGqlFormComponent } from '../../../../shared/components/base-gql-form/base-gql-form.component';
+import { PhoneEmailValidationService } from '../services/phone-email-validation.service';
 import { FormBaseComponent } from '../../../../shared/components/form-base/form-base.component';
 import { ContactOutput } from '@common/back-gql/graphql';
 import { GqlFormConfig } from '../../../../shared/components/base-gql-form/base-gql-form.config';
@@ -12,7 +13,12 @@ import {
 	createStringField,
 } from '../../../../shared/components/form-base/form-config.helper';
 import { TypedFormConfig } from '../../../../shared/components/form-base/form-builder.interface';
-import { GET_CONTACT, GetContactResponse } from './contact-form.graphql';
+import {
+	GET_CONTACT,
+	CREATE_CONTACT,
+	GetContactResponse,
+	CreateContactResponse,
+} from './contact-form.graphql';
 import { TabbedComponent, TabConfig } from '../tabs-config.interface';
 import { PhoneFormatPipe } from '../../../../shared/pipes/phone-format.pipe';
 
@@ -26,6 +32,8 @@ export interface ContactPhoneData {
 // Интерфейс данных формы контакта
 export interface ContactFormData {
 	id?: number | null;
+	/** Передаётся из дерева при создании контакта для клиента */
+	clientId?: number | null;
 	name?: string | null;
 	secondName?: string | null;
 	lastName?: string | null;
@@ -37,6 +45,9 @@ export interface ContactFormData {
 // Конфигурация полей формы
 const ContactFormFieldsConfig: TypedFormConfig<ContactFormData> = createFormConfig({
 	id: createNumberField('ID', {
+		hidden: true,
+	}),
+	clientId: createNumberField('Client ID', {
 		hidden: true,
 	}),
 	name: createStringField('Имя', {
@@ -94,17 +105,28 @@ const ContactFormFieldsConfig: TypedFormConfig<ContactFormData> = createFormConf
 	),
 });
 
+/** Input для создания контакта (совпадает с формой + clientId) */
+type ContactCreateInput = {
+	clientId: number;
+	name?: string | null;
+	secondName?: string | null;
+	lastName?: string | null;
+	position?: string | null;
+	enabled?: boolean | null;
+	phones?: { phoneNumber?: string | null; ext?: string | null }[];
+};
+
 // Полная конфигурация формы с GQL запросами и мапперами
 const ContactFormFullConfig: GqlFormConfig<
 	ContactFormData,
 	ContactOutput,
-	never, // Create не поддерживается
+	ContactCreateInput,
 	never // Update не поддерживается (пока)
 > = {
 	formConfig: ContactFormFieldsConfig,
 	gql: {
 		get: GET_CONTACT,
-		// update: UPDATE_CONTACT, // Пока не создаем мутацию
+		create: CREATE_CONTACT,
 	},
 	mapper: {
 		backendToForm: (backend: ContactOutput): ContactFormData => ({
@@ -121,6 +143,24 @@ const ContactFormFullConfig: GqlFormConfig<
 					ext: phone.ext ?? null,
 				})) ?? [],
 		}),
+		formToCreateInput: (form: ContactFormData): ContactCreateInput => {
+			if (form.clientId == null) {
+				throw new Error('clientId обязателен для создания контакта');
+			}
+			return {
+				clientId: form.clientId,
+				name: form.name ?? undefined,
+				secondName: form.secondName ?? undefined,
+				lastName: form.lastName ?? undefined,
+				position: form.position ?? undefined,
+				enabled: form.enabled ?? undefined,
+				phones:
+					form.phones?.map(p => ({
+						phoneNumber: p.phoneNumber ?? undefined,
+						ext: p.ext ?? undefined,
+					})) ?? [],
+			};
+		},
 		formToUpdateInput: (_form: ContactFormData): never => {
 			throw new Error('Обновление контакта пока не поддерживается');
 		},
@@ -130,6 +170,8 @@ const ContactFormFullConfig: GqlFormConfig<
 			}
 			return response.contact;
 		},
+		extractCreateResponse: (response: CreateContactResponse): ContactOutput =>
+			response.createContact,
 		extractUpdateResponse: (): never => {
 			throw new Error('Обновление контакта пока не поддерживается');
 		},
@@ -137,8 +179,9 @@ const ContactFormFullConfig: GqlFormConfig<
 	meta: {
 		entityName: 'контакт',
 		loadingMessage: 'Загрузка данных контакта...',
-		canCreate: false,
+		canCreate: true,
 		emptyFormData: (): ContactFormData => ({
+			clientId: null,
 			name: null,
 			secondName: null,
 			lastName: null,
@@ -158,11 +201,22 @@ const ContactFormFullConfig: GqlFormConfig<
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContactFormComponent
-	extends BaseGqlFormComponent<ContactFormData, ContactOutput, never, never>
-	implements TabbedComponent
+	extends BaseGqlFormComponent<ContactFormData, ContactOutput, ContactCreateInput, never>
+	implements TabbedComponent, OnInit
 {
+	private readonly phoneEmailValidation = inject(PhoneEmailValidationService);
+
 	constructor() {
 		super();
+	}
+
+	override ngOnInit(): void {
+		super.ngOnInit();
+		// При открытии формы создания контакта (clientId из дерева, id нет) подставляем clientId в форму
+		const props = this.componentProps as { id?: number; clientId?: number } | undefined;
+		if (props?.clientId != null && props?.id == null) {
+			this.formData.update(d => (d ? { ...d, clientId: props.clientId! } : d));
+		}
 	}
 
 	getTabsConfig(): TabConfig[] | null {
@@ -170,7 +224,53 @@ export class ContactFormComponent
 		return null;
 	}
 
-	protected getConfig() {
-		return ContactFormFullConfig;
+	protected override getConfig(): GqlFormConfig<
+		ContactFormData,
+		ContactOutput,
+		ContactCreateInput,
+		never
+	> {
+		const base = ContactFormFullConfig;
+		const phonesField = base.formConfig['phones'];
+		if (!phonesField) {
+			return base;
+		}
+		const arrayConfig = phonesField.arrayConfig;
+		if (!arrayConfig || !('itemFormConfig' in arrayConfig)) {
+			return base;
+		}
+		const itemFormConfig = arrayConfig.itemFormConfig;
+		const phoneNumberField = itemFormConfig['phoneNumber'];
+		if (!phoneNumberField) {
+			return base;
+		}
+		return {
+			...base,
+			formConfig: {
+				...base.formConfig,
+				phones: {
+					...phonesField,
+					arrayConfig: {
+						...arrayConfig,
+						itemFormConfig: {
+							...itemFormConfig,
+							phoneNumber: {
+								...phoneNumberField,
+								asyncValidators: [
+									this.phoneEmailValidation.phoneTakenValidator(
+										() => this.formData()?.id ?? null,
+									),
+								],
+							},
+						},
+					},
+				},
+			},
+		} as GqlFormConfig<
+			ContactFormData,
+			ContactOutput,
+			ContactCreateInput,
+			never
+		>;
 	}
 }

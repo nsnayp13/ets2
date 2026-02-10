@@ -206,6 +206,11 @@ export class CustomValidatorErrorMessages {
 				};
 				return aspectError.message || 'Изображение должно быть квадратным';
 			}
+			case 'emailExists':
+			case 'phoneExists': {
+				const takenError = errorValue as { message?: string };
+				return takenError?.message ?? 'Значение уже используется';
+			}
 			default:
 				return 'Некорректное значение';
 		}

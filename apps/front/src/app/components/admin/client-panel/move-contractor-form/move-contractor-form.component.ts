@@ -27,6 +27,9 @@ import {
 } from '../graphql/move-contractor.graphql';
 import { GET_COMPANY_BY_ID } from '../graphql/company.graphql';
 
+/** Тип переносимой сущности (узла дерева) */
+export type MoveEntityType = 'account' | 'contractor' | 'address' | 'contact';
+
 @Component({
 	selector: 'ets-move-contractor-form',
 	standalone: true,
@@ -36,8 +39,12 @@ import { GET_COMPANY_BY_ID } from '../graphql/company.graphql';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MoveContractorFormComponent {
-	@Input() contractorId!: number;
-	@Input() contractorLabel?: string;
+	/** Передаётся ровно один из идентификаторов в зависимости от типа узла */
+	@Input() accountId: number | null = null;
+	@Input() contractorId: number | null = null;
+	@Input() addressId: number | null = null;
+	@Input() contactId: number | null = null;
+	@Input() entityLabel?: string;
 	@Input() currentCompanyId: number | null = null;
 
 	@Output() closed = new EventEmitter<void>();
@@ -54,6 +61,41 @@ export class MoveContractorFormComponent {
 	isLoadingCompany = signal(false);
 	isSavingMove = signal(false);
 	selectedTargetClientId = signal<number | null>(null);
+
+	/** Тип переносимой сущности по переданным ID */
+	get entityType(): MoveEntityType | null {
+		if (this.contractorId != null) return 'contractor';
+		if (this.accountId != null) return 'account';
+		if (this.addressId != null) return 'address';
+		if (this.contactId != null) return 'contact';
+		return null;
+	}
+
+	/** Есть ли хотя бы один переданный ID */
+	get hasEntityId(): boolean {
+		return this.entityType != null;
+	}
+
+	/** Поддерживается ли сохранение переноса на бэкенде (пока только контрагент) */
+	get canSaveMove(): boolean {
+		return this.contractorId != null;
+	}
+
+	/** Заголовок типа сущности для отображения */
+	get entityTypeTitle(): string {
+		switch (this.entityType) {
+			case 'account':
+				return 'Регистрация';
+			case 'contractor':
+				return 'Контрагент';
+			case 'address':
+				return 'Адрес';
+			case 'contact':
+				return 'Контакт';
+			default:
+				return 'Сущность';
+		}
+	}
 
 	parseLinkInfo(link: string): { clientId: number | null; companyId: number | null } {
 		if (!link?.trim()) return { clientId: null, companyId: null };
@@ -273,14 +315,19 @@ export class MoveContractorFormComponent {
 	}
 
 	async saveMoveContractor(): Promise<void> {
+		if (!this.canSaveMove) {
+			this.logger.warn('[MoveContractorForm] Save is only supported for contractor move');
+			return;
+		}
 		const clientId = this.selectedTargetClientId();
 		if (!clientId) {
 			this.logger.warn('[MoveContractorForm] Client ID is required');
 			return;
 		}
 		const targetCompanyId = this.selectedTargetCompany()?.id;
+		const contractorId = this.contractorId!;
 		this.logger.info('[MoveContractorForm] Starting contractor move:', {
-			contractorId: this.contractorId,
+			contractorId,
 			toClientId: clientId,
 			fromCompanyId: this.currentCompanyId,
 			toCompanyId: targetCompanyId,
@@ -290,7 +337,7 @@ export class MoveContractorFormComponent {
 			const result = await this.apollo
 				.mutate<MoveContractorToClientResponse, MoveContractorToClientVariables>({
 					mutation: MOVE_CONTRACTOR_TO_CLIENT,
-					variables: { contractorId: this.contractorId, clientId },
+					variables: { contractorId, clientId },
 					fetchPolicy: 'network-only',
 					refetchQueries: [
 						...(targetCompanyId

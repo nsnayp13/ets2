@@ -27,6 +27,29 @@ export const GET_ACCOUNT = gql`
 	}
 `;
 
+export const CREATE_ACCOUNT = gql`
+	mutation CreateAccount($input: AccountCreateInput!) {
+		createAccount(input: $input) {
+			id
+			email
+			phone
+			name
+			secondName
+			lastName
+			active
+			apiEnabled
+			complexEnabled
+			hideCheap
+			hideCheapValue
+			maxHitCount
+			minOrderSum
+			branchId
+			contractorDefaultId
+			dateCreate
+		}
+	}
+`;
+
 export const UPDATE_ACCOUNT = gql`
 	mutation UpdateAccount($input: AccountPatchInput!) {
 		patchAccount(input: $input) {
@@ -50,10 +73,6 @@ export const UPDATE_ACCOUNT = gql`
 	}
 `;
 
-// Примечание: Мутация createAccount отсутствует в GraphQL схеме
-// Создание аккаунтов происходит через другой механизм (например, signup)
-// export const CREATE_ACCOUNT = gql`...`;
-
 // GraphQL мутация для удаления аккаунта
 export const DELETE_ACCOUNT = gql`
 	mutation DeleteAccount($id: Int!) {
@@ -65,9 +84,9 @@ export interface GetAccountResponse {
 	account: AccountOutput;
 }
 
-// export interface CreateAccountResponse {
-// 	createAccount: AccountOutput;
-// }
+export interface CreateAccountResponse {
+	createAccount: AccountOutput;
+}
 
 export interface UpdateAccountResponse {
 	patchAccount: AccountOutput;
@@ -75,4 +94,18 @@ export interface UpdateAccountResponse {
 
 export interface DeleteAccountResponse {
 	deleteAccount: boolean;
+}
+
+/** Контрагенты аккаунта для выбора контрагента по умолчанию */
+export const SEARCH_CONTRACTORS_BY_ACCOUNT = gql`
+	query SearchContractorsByAccount($filter: ContractorSearchFilterInput!) {
+		searchContractors(filter: $filter) {
+			id
+			title
+		}
+	}
+`;
+
+export interface SearchContractorsByAccountResponse {
+	searchContractors: Array<{ id?: number | null; title?: string | null }>;
 }

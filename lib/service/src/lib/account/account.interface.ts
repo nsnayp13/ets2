@@ -46,6 +46,11 @@ export type AccountPatchType = {
 	discountId?: number | null;
 };
 
+/** Вход для создания аккаунта с привязкой к клиенту (clientId обязателен) */
+export type AccountCreateWithClientType = {
+	clientId: number;
+} & Omit<AccountCreateType, 'id'>;
+
 export interface AccountFilterInterface {
 	ids?: number[];
 	companyIds?: number[];

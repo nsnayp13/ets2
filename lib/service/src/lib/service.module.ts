@@ -28,6 +28,7 @@ import { RightsService } from './rights/rights.service';
 import { BasketService } from './order/basket.service';
 import { KitService } from './kit/kit.service';
 import { AccountService } from './account/account.service';
+import { ContactService } from './contact/contact.service';
 import { AlternativeService } from './alternative/alternative.service';
 import { ComplexReplaceService } from './complex/complex-replace.service';
 import { AssociatedService } from './associated/associated.service';
@@ -119,6 +120,7 @@ import { CompanyWizardService } from './company';
 		BasketService,
 		KitService,
 		AccountService,
+		ContactService,
 		AlternativeService,
 		ComplexReplaceService,
 		AssociatedService,
@@ -200,6 +202,7 @@ import { CompanyWizardService } from './company';
 		BasketService,
 		KitService,
 		AccountService,
+		ContactService,
 		AlternativeService,
 		ComplexReplaceService,
 		AssociatedService,

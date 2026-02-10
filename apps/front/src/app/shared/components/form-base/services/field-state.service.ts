@@ -339,6 +339,8 @@ export class FieldStateService {
 			'coefficient',
 			'minSum',
 			'potentialMin',
+			'emailExists',
+			'phoneExists',
 		];
 		return customErrors.includes(errorKey);
 	}

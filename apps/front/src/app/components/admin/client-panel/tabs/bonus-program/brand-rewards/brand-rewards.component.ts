@@ -51,13 +51,13 @@ export class BrandRewardsComponent implements OnChanges, OnDestroy {
 	// Сигнал для отслеживания изменений длины массива
 	private arrayLengthSignal = signal<number>(0);
 
-	// Список опций процентов (1%, 1.5%, 2% и т.п.)
+	// value = rate для API (в БД rate 10 = 1%)
 	percentOptions = [
-		{ label: '0.5%', value: 0.5 },
-		{ label: '1%', value: 1 },
-		{ label: '1.5%', value: 1.5 },
-		{ label: '2%', value: 2 },
-		{ label: '3%', value: 3 },
+		{ label: '0.5%', value: 5 },
+		{ label: '1%', value: 10 },
+		{ label: '1.5%', value: 15 },
+		{ label: '2%', value: 20 },
+		{ label: '3%', value: 30 },
 	];
 
 	/**

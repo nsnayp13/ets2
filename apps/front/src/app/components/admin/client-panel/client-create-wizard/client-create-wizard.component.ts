@@ -45,6 +45,7 @@ import {
 	ACCOUNT_SOURCE_OPTIONS,
 	type AccountSourceOption,
 } from '../../../../shared/constants/account-source.constants';
+import { PhoneEmailValidationService } from '../services/phone-email-validation.service';
 
 // GraphQL запрос для поиска пользователей
 const SEARCH_USERS = gql`
@@ -129,6 +130,7 @@ interface StepItem {
 export class ClientCreateWizardComponent {
 	private readonly apollo = inject(Apollo);
 	private readonly userStore = inject(UserSignalStore);
+	private readonly phoneEmailValidation = inject(PhoneEmailValidationService);
 	private readonly fb = inject(FormBuilder);
 	private readonly cdr = inject(ChangeDetectorRef);
 
@@ -860,7 +862,7 @@ export class ClientCreateWizardComponent {
 	}
 
 	/**
-	 * Валидация email control
+	 * Валидация email control (использует общий сервис проверки занятости).
 	 */
 	private async validateEmailControl(emailValue: string | null): Promise<{
 		message: string;
@@ -883,7 +885,6 @@ export class ClientCreateWizardComponent {
 			return null;
 		}
 
-		// Базовая валидация формата email
 		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 		if (!emailRegex.test(trimmedEmail)) {
 			this.emailValidationState.set({
@@ -909,86 +910,30 @@ export class ClientCreateWizardComponent {
 		});
 
 		try {
-			const result = await firstValueFrom(
-				this.apollo.query<{
-					accounts?: Array<{
-						id: number;
-						email?: string | null;
-						client?: {
-							id: number;
-							company?: { name?: string | null } | null;
-							responsible?: { shortName?: string | null } | null;
-							department?: { title?: string | null } | null;
-						} | null;
-					}>;
-				}>({
-					query: gql`
-						query CheckEmailExists($filter: AccountFilterInput!) {
-							accounts(filter: $filter) {
-								id
-								email
-								client {
-									id
-									company {
-										name
-									}
-									responsible {
-										shortName
-									}
-									department {
-										title
-									}
-								}
-							}
-						}
-					`,
-					variables: {
-						filter: {
-							emailExact: trimmedEmail,
-						},
-					},
-					fetchPolicy: 'network-only',
-				}),
-			);
-
-			const accounts = result.data?.accounts || [];
-			if (accounts.length > 0) {
-				const account = accounts[0];
-				const client = account.client;
-				const clientId = client?.id ?? null;
-				const companyName = client?.company?.name ?? null;
-				const responsibleShortName = client?.responsible?.shortName ?? null;
-				const departmentTitle = client?.department?.title ?? null;
+			const result = await this.phoneEmailValidation.checkEmailTaken(trimmedEmail, null);
+			if (result) {
 				this.emailValidationState.set({
 					isValidating: false,
 					isValid: false,
-					message: 'Email уже используется',
-					clientId: clientId,
-					companyName,
-					responsibleShortName,
-					departmentTitle,
+					message: result.message,
+					clientId: result.clientId,
+					companyName: result.companyName,
+					responsibleShortName: result.responsibleShortName,
+					departmentTitle: result.departmentTitle,
 				});
-				return {
-					message: 'Email уже используется',
-					clientId,
-					companyName,
-					responsibleShortName,
-					departmentTitle,
-				};
-			} else {
-				this.emailValidationState.set({
-					isValidating: false,
-					isValid: true,
-					message: null,
-					clientId: null,
-					companyName: null,
-					responsibleShortName: null,
-					departmentTitle: null,
-				});
-				return null;
+				return result;
 			}
+			this.emailValidationState.set({
+				isValidating: false,
+				isValid: true,
+				message: null,
+				clientId: null,
+				companyName: null,
+				responsibleShortName: null,
+				departmentTitle: null,
+			});
+			return null;
 		} catch {
-			// Ошибка при проверке email
 			this.emailValidationState.set({
 				isValidating: false,
 				isValid: null,
@@ -1003,7 +948,7 @@ export class ClientCreateWizardComponent {
 	}
 
 	/**
-	 * Валидация phone control
+	 * Валидация phone control (использует общий сервис проверки занятости).
 	 */
 	private async validatePhoneControl(phoneValue: string | null): Promise<{
 		message: string;
@@ -1028,21 +973,8 @@ export class ClientCreateWizardComponent {
 			return null;
 		}
 
-		// Очищаем телефон от форматирования (оставляем только цифры)
-		let cleanPhone = trimmedPhone.replace(/\D/g, '');
-
-		// Если номер начинается с 8, заменяем на 7
-		if (cleanPhone.startsWith('8')) {
-			cleanPhone = '7' + cleanPhone.substring(1);
-		}
-
-		// Если номер не начинается с 7, добавляем 7 в начало
-		if (!cleanPhone.startsWith('7')) {
-			cleanPhone = '7' + cleanPhone;
-		}
-
-		// Проверка длины: должно быть 11 цифр (7 + 10 цифр номера)
-		if (cleanPhone.length !== 11) {
+		const cleanPhone = this.phoneEmailValidation.normalizePhone(trimmedPhone);
+		if (!cleanPhone || cleanPhone.length !== 11) {
 			this.phoneValidationState.set({
 				isValidating: false,
 				isValid: false,
@@ -1068,92 +1000,32 @@ export class ClientCreateWizardComponent {
 		});
 
 		try {
-			const result = await firstValueFrom(
-				this.apollo.query<{
-					contacts?: Array<{
-						id: number;
-						phones?: Array<{ phoneNumber?: string | null }>;
-						client?: {
-							id: number;
-							company?: { name?: string | null } | null;
-							responsible?: { shortName?: string | null } | null;
-							department?: { title?: string | null } | null;
-						} | null;
-					}>;
-				}>({
-					query: gql`
-						query CheckPhoneExists($ids: [Int!], $filter: ContactFilterInput) {
-							contacts(ids: $ids, filter: $filter) {
-								id
-								phones {
-									phoneNumber
-								}
-								client {
-									id
-									company {
-										name
-									}
-									responsible {
-										shortName
-									}
-									department {
-										title
-									}
-								}
-							}
-						}
-					`,
-					variables: {
-						filter: {
-							phone: cleanPhone,
-						},
-					},
-					fetchPolicy: 'network-only',
-				}),
-			);
-
-			const contacts = result.data?.contacts || [];
-			if (contacts.length > 0) {
-				const contact = contacts[0];
-				const contactId = contact.id;
-				const client = contact.client;
-				const clientId = client?.id ?? null;
-				const companyName = client?.company?.name ?? null;
-				const responsibleShortName = client?.responsible?.shortName ?? null;
-				const departmentTitle = client?.department?.title ?? null;
+			const result = await this.phoneEmailValidation.checkPhoneTaken(trimmedPhone, null);
+			if (result) {
 				this.phoneValidationState.set({
 					isValidating: false,
 					isValid: false,
-					message: 'Телефон уже используется',
-					contactId,
-					clientId,
-					companyName,
-					responsibleShortName,
-					departmentTitle,
+					message: result.message,
+					contactId: result.contactId,
+					clientId: result.clientId,
+					companyName: result.companyName,
+					responsibleShortName: result.responsibleShortName,
+					departmentTitle: result.departmentTitle,
 				});
-				return {
-					message: 'Телефон уже используется',
-					contactId,
-					clientId,
-					companyName,
-					responsibleShortName,
-					departmentTitle,
-				};
-			} else {
-				this.phoneValidationState.set({
-					isValidating: false,
-					isValid: true,
-					message: null,
-					contactId: null,
-					clientId: null,
-					companyName: null,
-					responsibleShortName: null,
-					departmentTitle: null,
-				});
-				return null;
+				return result;
 			}
+			this.phoneValidationState.set({
+				isValidating: false,
+				isValid: true,
+				message: null,
+				contactId: null,
+				clientId: null,
+				companyName: null,
+				responsibleShortName: null,
+				departmentTitle: null,
+			});
+			return null;
 		} catch {
-			// Ошибка при проверке телефона
 			this.phoneValidationState.set({
 				isValidating: false,
 				isValid: null,
@@ -1441,6 +1313,7 @@ export class ClientCreateWizardComponent {
 
 		// Формируем данные для mutation
 		const input = {
+			accountId: this.accountId(),
 			// Шаг 1: Контакты
 			email: formData.email,
 			phone: formattedPhone,

@@ -1,22 +1,416 @@
-<div *ngIf="isFormReady(); else loadingTemplate" class="wh-full">
-	<div class="form-container">
-		<ets-form-base
-			[autoRenderFields]="true"
-			class="wh-full flex-col pb-4"
-			[config]="formConfig()"
-			[isEditMode]="isEditMode"
-			[loading]="loading"
-			[apolloClient]="apolloClient"
-			(formSubmit)="onFormSubmit($event)"
-			(formCancel)="onFormCancel()"
-			(formReset)="onFormReset()"
-		></ets-form-base>
-	</div>
+<div *ngIf="isLoading" class="flex align-items-center justify-center p-4">
+	<i class="pi pi-spin pi-spinner mr-2"></i>
+	<span>{{ loadingMessage() }}</span>
 </div>
 
-<ng-template #loadingTemplate>
-	<div class="flex align-items-center justify-content-center p-4">
-		<i class="pi pi-spin pi-spinner mr-2"></i>
-		<span>{{ loadingMessage() }}</span>
-	</div>
-</ng-template>
+<section *ngIf="!isLoading" style="background-color: #fff; padding: 20px 0">
+	<form [formGroup]="accountForm" class="flex flex-col gap-4 w-full wh-full pb-4" (ngSubmit)="onSave()">
+		<lib-control-wrap
+			label="Email"
+			infoText="Уникальный идентификатор пользователя. Изменить можно если допущена ошибка. Во всех остальных случаях необходимо регистрировать новый аккаунт на сайте."
+			[errors]="fieldErrors('email')"
+			[editMode]="isFieldInEditMode('email')"
+			(editModeChange)="onFieldEditModeChange('email', $event)"
+			[rules]="{ edit: isFieldEditable('email') }"
+		>
+			<lib-control-view>
+				<div #clickToEdit>
+					<span *ngIf="getEmailDisplayValue(); else emailPlaceholder">{{ getEmailDisplayValue() }}</span>
+					<ng-template #emailPlaceholder>
+						<span class="text-neutral-500 italic">Не указано</span>
+					</ng-template>
+				</div>
+			</lib-control-view>
+			<lib-control>
+				<div class="flex items-center gap-2">
+					<input
+						pInputText
+						formControlName="email"
+						type="text"
+						placeholder="Email"
+						class="w-full"
+						[invalid]="isFieldInvalid('email')"
+					/>
+					<button
+						*ngIf="isFieldInEditMode('email')"
+						pButton
+						type="button"
+						icon="pi pi-times"
+						class="p-button-text p-button-sm"
+						(click)="onFieldCancel('email')"
+						title="Отмена"
+					></button>
+				</div>
+			</lib-control>
+		</lib-control-wrap>
+
+		<lib-control-wrap
+			label="Телефон при регистрации"
+			infoText="Номер телефона при регистрации. Необходимо указать в контактном лице!"
+			[errors]="fieldErrors('phone')"
+			[editMode]="isFieldInEditMode('phone')"
+			(editModeChange)="onFieldEditModeChange('phone', $event)"
+		>
+			<lib-control-view>
+				<div #clickToEdit>
+					<span *ngIf="getPhoneDisplayValue(); else phonePlaceholder">{{ getPhoneDisplayValue() | phoneFormat }}</span>
+					<ng-template #phonePlaceholder>
+						<span class="text-neutral-500 italic">Не указан</span>
+					</ng-template>
+				</div>
+			</lib-control-view>
+			<lib-control>
+				<div class="flex items-center gap-2">
+					<p-inputMask
+						formControlName="phone"
+						mask="+7 (999) 999-99-99"
+						placeholder="+7 (___) ___-__-__"
+						class="w-full"
+						[invalid]="isFieldInvalid('phone')"
+					></p-inputMask>
+					<button
+						*ngIf="isFieldInEditMode('phone')"
+						pButton
+						type="button"
+						icon="pi pi-times"
+						class="p-button-text p-button-sm"
+						(click)="onFieldCancel('phone')"
+						title="Отмена"
+					></button>
+				</div>
+			</lib-control>
+		</lib-control-wrap>
+
+		<div class="flex flex-row gap-2 mb-2 w-full">
+			<lib-control-wrap
+				label="Имя"
+				[errors]="fieldErrors('name')"
+				[editMode]="isFieldInEditMode('name')"
+				(editModeChange)="onFieldEditModeChange('name', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>{{ getNameDisplayValue() || 'Не указано' }}</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<input
+							pInputText
+							formControlName="name"
+							type="text"
+							placeholder="Имя"
+							class="w-full"
+							[invalid]="isFieldInvalid('name')"
+						/>
+						<button
+							*ngIf="isFieldInEditMode('name')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('name')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+			<lib-control-wrap
+				label="Фамилия"
+				[errors]="fieldErrors('lastName')"
+				[editMode]="isFieldInEditMode('lastName')"
+				(editModeChange)="onFieldEditModeChange('lastName', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>{{ getLastNameDisplayValue() || 'Не указано' }}</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<input
+							pInputText
+							formControlName="lastName"
+							type="text"
+							placeholder="Фамилия"
+							class="w-full"
+							[invalid]="isFieldInvalid('lastName')"
+						/>
+						<button
+							*ngIf="isFieldInEditMode('lastName')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('lastName')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+		</div>
+
+		<hr class="my-3" />
+
+		<lib-control-wrap
+			label="Доступ на сайт"
+			infoText="Дает право видеть предложения по артикулу"
+			[errors]="fieldErrors('active')"
+			[editMode]="isFieldInEditMode('active')"
+			(editModeChange)="onFieldEditModeChange('active', $event)"
+		>
+			<lib-control-view>
+				<div #clickToEdit>{{ getActiveDisplayValue() }}</div>
+			</lib-control-view>
+			<lib-control>
+				<div class="flex items-center gap-2">
+					<p-checkbox formControlName="active" [binary]="true" inputId="active"></p-checkbox>
+					<button
+						*ngIf="isFieldInEditMode('active')"
+						pButton
+						type="button"
+						icon="pi pi-times"
+						class="p-button-text p-button-sm"
+						(click)="onFieldCancel('active')"
+						title="Отмена"
+					></button>
+				</div>
+			</lib-control>
+		</lib-control-wrap>
+
+		<lib-control-wrap
+			*ngIf="accountForm.get('active')?.value"
+			label="Макс. кол-во запросов за день"
+			[errors]="fieldErrors('maxHitCount')"
+			[editMode]="isFieldInEditMode('maxHitCount')"
+			(editModeChange)="onFieldEditModeChange('maxHitCount', $event)"
+		>
+			<lib-control-view>
+				<div #clickToEdit>{{ getNumberDisplayValue('maxHitCount') || 'Не указано' }}</div>
+			</lib-control-view>
+			<lib-control>
+				<div class="flex items-center gap-2">
+					<p-inputNumber
+						formControlName="maxHitCount"
+						[min]="0"
+						mode="decimal"
+						placeholder="Не указано"
+						styleClass="w-full"
+						[invalid]="isFieldInvalid('maxHitCount')"
+					></p-inputNumber>
+					<button
+						*ngIf="isFieldInEditMode('maxHitCount')"
+						pButton
+						type="button"
+						icon="pi pi-times"
+						class="p-button-text p-button-sm"
+						(click)="onFieldCancel('maxHitCount')"
+						title="Отмена"
+					></button>
+				</div>
+			</lib-control>
+		</lib-control-wrap>
+
+		<hr class="my-3" />
+
+		<lib-control-wrap
+			label="Доступ к API"
+			infoText="Чтобы дать клиенту доступ по API, необходимо согласовать у Станислава. Доступ действует на регистрацию."
+			[errors]="fieldErrors('apiEnabled')"
+			[editMode]="isFieldInEditMode('apiEnabled')"
+			(editModeChange)="onFieldEditModeChange('apiEnabled', $event)"
+			[rules]="{ edit: isFieldEditable('apiEnabled') }"
+		>
+			<lib-control-view>
+				<div #clickToEdit>{{ getApiEnabledDisplayValue() }}</div>
+			</lib-control-view>
+			<lib-control>
+				<div class="flex items-center gap-2">
+					<p-checkbox formControlName="apiEnabled" [binary]="true" inputId="apiEnabled"></p-checkbox>
+					<button
+						*ngIf="isFieldInEditMode('apiEnabled')"
+						pButton
+						type="button"
+						icon="pi pi-times"
+						class="p-button-text p-button-sm"
+						(click)="onFieldCancel('apiEnabled')"
+						title="Отмена"
+					></button>
+				</div>
+			</lib-control>
+		</lib-control-wrap>
+
+		<lib-control-wrap
+			label="Доступ к комплексным заменам"
+			infoText="Позволяет клиенту видеть на сайте комплексные замены при пробое номера"
+			[errors]="fieldErrors('complexEnabled')"
+			[editMode]="isFieldInEditMode('complexEnabled')"
+			(editModeChange)="onFieldEditModeChange('complexEnabled', $event)"
+			[rules]="{ edit: isFieldEditable('complexEnabled') }"
+		>
+			<lib-control-view>
+				<div #clickToEdit>{{ getComplexEnabledDisplayValue() }}</div>
+			</lib-control-view>
+			<lib-control>
+				<div class="flex items-center gap-2">
+					<p-checkbox formControlName="complexEnabled" [binary]="true" inputId="complexEnabled"></p-checkbox>
+					<button
+						*ngIf="isFieldInEditMode('complexEnabled')"
+						pButton
+						type="button"
+						icon="pi pi-times"
+						class="p-button-text p-button-sm"
+						(click)="onFieldCancel('complexEnabled')"
+						title="Отмена"
+					></button>
+				</div>
+			</lib-control>
+		</lib-control-wrap>
+
+		<div class="flex flex-row gap-2 mb-2 w-full">
+			<lib-control-wrap
+				label="Скрывать наличие"
+				infoText="Скрывает из предложений позиции по нашим складам менее цены указанной в поле «Скрывать дешевле цены»"
+				[errors]="fieldErrors('hideCheap')"
+				[editMode]="isFieldInEditMode('hideCheap')"
+				(editModeChange)="onFieldEditModeChange('hideCheap', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>{{ getHideCheapDisplayValue() }}</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<p-checkbox formControlName="hideCheap" [binary]="true" inputId="hideCheap"></p-checkbox>
+						<button
+							*ngIf="isFieldInEditMode('hideCheap')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('hideCheap')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+			<lib-control-wrap
+				label="Скрывать дешевле цены"
+				[errors]="fieldErrors('hideCheapValue')"
+				[editMode]="isFieldInEditMode('hideCheapValue')"
+				(editModeChange)="onFieldEditModeChange('hideCheapValue', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>{{ getNumberDisplayValue('hideCheapValue') || 'Не указано' }}</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="flex items-center gap-2">
+						<p-inputNumber
+							formControlName="hideCheapValue"
+							[min]="0"
+							mode="decimal"
+							placeholder="Не указано"
+							styleClass="w-full"
+							[invalid]="isFieldInvalid('hideCheapValue')"
+						></p-inputNumber>
+						<button
+							*ngIf="isFieldInEditMode('hideCheapValue')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('hideCheapValue')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+		</div>
+
+		<lib-control-wrap
+			label="Минимальная сумма заказа"
+			infoText="Запрещает клиенту оформлять заказы дешевле выбранной суммой"
+			[errors]="fieldErrors('minOrderSum')"
+			[editMode]="isFieldInEditMode('minOrderSum')"
+			(editModeChange)="onFieldEditModeChange('minOrderSum', $event)"
+		>
+			<lib-control-view>
+				<div #clickToEdit>
+					{{ getNumberDisplayValue('minOrderSum') ? getNumberDisplayValue('minOrderSum') + ' ₽' : 'Не ограничено' }}
+				</div>
+			</lib-control-view>
+			<lib-control>
+				<div class="flex items-center gap-2">
+					<p-inputNumber
+						formControlName="minOrderSum"
+						[min]="0"
+						mode="decimal"
+						[locale]="'ru-RU'"
+						[useGrouping]="true"
+						placeholder="Не ограничено"
+						styleClass="w-full"
+						[invalid]="isFieldInvalid('minOrderSum')"
+					></p-inputNumber>
+					<button
+						*ngIf="isFieldInEditMode('minOrderSum')"
+						pButton
+						type="button"
+						icon="pi pi-times"
+						class="p-button-text p-button-sm"
+						(click)="onFieldCancel('minOrderSum')"
+						title="Отмена"
+					></button>
+				</div>
+			</lib-control>
+		</lib-control-wrap>
+
+		<lib-control-wrap
+			*ngIf="contractorOptions.length > 0"
+			label="Контрагент для заказов по умолчанию"
+			[errors]="fieldErrors('contractorDefaultId')"
+			[editMode]="isFieldInEditMode('contractorDefaultId')"
+			(editModeChange)="onFieldEditModeChange('contractorDefaultId', $event)"
+		>
+			<lib-control-view>
+				<div #clickToEdit>
+					<span *ngIf="getContractorDisplayValue(); else contractorPlaceholder">{{
+						getContractorDisplayValue()
+					}}</span>
+					<ng-template #contractorPlaceholder>
+						<span class="text-neutral-500 italic">Не выбран</span>
+					</ng-template>
+				</div>
+			</lib-control-view>
+			<lib-control>
+				<div class="flex items-center gap-2">
+					<p-select
+						[options]="contractorOptions"
+						formControlName="contractorDefaultId"
+						optionLabel="label"
+						optionValue="value"
+						[showClear]="true"
+						placeholder="Выберите контрагента"
+						styleClass="w-full"
+						[appendTo]="'body'"
+						[invalid]="isFieldInvalid('contractorDefaultId')"
+					></p-select>
+					<button
+						*ngIf="isFieldInEditMode('contractorDefaultId')"
+						pButton
+						type="button"
+						icon="pi pi-times"
+						class="p-button-text p-button-sm"
+						(click)="onFieldCancel('contractorDefaultId')"
+						title="Отмена"
+					></button>
+				</div>
+			</lib-control>
+		</lib-control-wrap>
+
+		<div class="flex gap-2 mt-4">
+			<button
+				pButton
+				type="submit"
+				label="Сохранить"
+				class="p-button-primary"
+				[disabled]="accountForm.invalid || accountForm.pristine"
+			></button>
+			<button pButton type="button" label="Отмена" class="p-button-text" (click)="onCancel()"></button>
+		</div>
+	</form>
+</section>

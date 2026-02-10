@@ -5,20 +5,22 @@ import { CreateRequestContext } from '@mikro-orm/core';
 import {
 	DashOraProductMoveEntity,
 	UserEntity,
+	DepartmentEntity,
 	BitrixService,
 } from '@ets/service';
 import { BitrixDealCategory, BITRIX_ASSIGNED_BY_FALLBACK_ID } from '@ets/config';
 
-/**
- * Маппинг status.id (dash_ora_product_move_status) на стадии Bitrix воронки MOVES (24)
- */
+/** Маппинг status.id (dash_ora_product_move_status) → стадия Bitrix воронки MOVES (24) */
 const STATUS_ID_TO_STAGE_MAP: Record<number, string> = {
-	1: 'C24:NEW',
-	2: 'C24:PREPARATION',
-	3: 'C24:PREPAYMENT_INVOIC',
-	4: 'C24:EXECUTING',
-	5: 'C24:FINAL_INVOICE',
-	6: 'C24:UC_D4NWLU',
+	1: 'C24:NEW', // Заявка на перемещение
+	2: 'C24:PREPARATION', // Сборка на складе-отправителя
+	3: 'C24:UC_CRMJCJ', // Транспортировка
+	4: 'C24:PREPAYMENT_INVOIC', // Приемка на складе-получателя
+	5: 'C24:EXECUTING', // В продаже до 30 дней
+	6: 'C24:FINAL_INVOICE', // В продаже от 30 до 60 дней
+	7: 'C24:UC_D4NWLU', // Архив в продаже выше 60 дней
+	8: 'C24:UC_CJUUUK', // Отправка в ТК
+	9: 'C24:UC_7Y37C2', // Получен на склад (от ТК)
 };
 
 /**
@@ -55,9 +57,10 @@ export class BitrixMoveHandlerService {
 					),
 				)
 				.orderBy({ documentId: 'ASC' })
+				.limit(100)
 				.getResultList();
 
-			await job.log(`[БД] К обработке (bitrix пусто или status изменился): ${moves.length}`);
+			await job.log(`[БД] К обработке: ${moves.length} записей (макс. 300)`);
 
 			let totalProcessed = 0;
 			let totalCreated = 0;
@@ -119,7 +122,17 @@ export class BitrixMoveHandlerService {
 		const user = await this.em.findOne(UserEntity, { id: info.responsibleId });
 		const assignedById = user?.bitrixId ?? this.DEFAULT_ASSIGNED_BY_ID;
 
-		const dealTitle = `${info.numberDoc}, ${info.warehouseSource} — ${info.warehouseTarget}`;
+		let targetDepartmentTitle = '';
+		if (info.targetDepartmentId != null) {
+			const department = await this.em.findOne(DepartmentEntity, {
+				id: info.targetDepartmentId,
+			});
+			targetDepartmentTitle = department?.title ?? '';
+		}
+	
+		const dealTitle = [info.numberDoc, targetDepartmentTitle]
+			.filter(Boolean)
+			.join(', ');
 		const opportunity = Number(info.sumDoc) || 0;
 
 		if (existingDealId) {

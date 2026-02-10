@@ -1,9 +1,13 @@
 <div class="bonus-program-container">
 	<h2 class="title">Бонусная программа</h2>
 
-	<ets-bonus-program-company [companyId]="companyId"></ets-bonus-program-company>
+	<ets-bonus-program-company [companyId]="companyId" [canEdit]="canEdit"></ets-bonus-program-company>
 
 	<hr class="divider" />
 
-	<ets-bonus-program-ozon [companyId]="companyId" [clientId]="clientId"></ets-bonus-program-ozon>
+	<ets-bonus-program-ozon
+		[companyId]="companyId"
+		[clientId]="clientId"
+		[canEdit]="canEdit"
+	></ets-bonus-program-ozon>
 </div>

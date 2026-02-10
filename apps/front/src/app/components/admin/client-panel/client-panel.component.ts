@@ -47,7 +47,6 @@ import { SalesSummaryWidgetComponent } from './sales-summary-widget/sales-summar
 import { ClientHistoryComponent } from './tabs/client-history/client-history.component';
 import { ClientAnalysWidgetComponent } from './client-analys-widget/client-analys-widget.component';
 import { BonusProgramComponent } from './tabs/bonus-program/bonus-program.component';
-import { ClientRatingComponent } from './tabs/rating/client-rating/client-rating.component';
 import { CompanyNameEditorComponent } from './company-name-editor/company-name-editor.component';
 import { MoveContractorFormComponent } from './move-contractor-form/move-contractor-form.component';
 import { DepartmentFormComponent } from './department-form/department-form.component';
@@ -90,6 +89,7 @@ const PANEL_GROUP: Partial<Record<PANEL_COMPONENT_NAME, 'account' | 'client'>> =
 	[PANEL_COMPONENT_NAME.TAB_CLIENT_MEETS]: 'client',
 	[PANEL_COMPONENT_NAME.TAB_CLIENT_HISTORY]: 'client',
 	[PANEL_COMPONENT_NAME.TAB_CLIENT_BONUSES]: 'client',
+	/** Оставлено для обратной совместиости (редирект на TAB_CLIENT_INFO в activeComponent) */
 	[PANEL_COMPONENT_NAME.TAB_CLIENT_RATING]: 'client',
 };
 
@@ -122,7 +122,6 @@ const PANEL_GROUP: Partial<Record<PANEL_COMPONENT_NAME, 'account' | 'client'>> =
 		TooltipModule,
 		ButtonModule,
 		BonusProgramComponent,
-		ClientRatingComponent,
 		CompanyNameEditorComponent,
 		MoveContractorFormComponent,
 		DepartmentFormComponent,
@@ -171,11 +170,15 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 
 	/**
 	 * Имя текущего активного компонента справа
-	 * Computed от layoutState.component.name
+	 * Computed от layoutState.component.name.
+	 * TAB_CLIENT_RATING перенаправляется на TAB_CLIENT_INFO (вкладка «Оценка» удалена).
 	 */
-	activeComponent = computed<PANEL_COMPONENT_NAME | null>(
-		() => this.layoutState()?.component.name ?? null,
-	);
+	activeComponent = computed<PANEL_COMPONENT_NAME | null>(() => {
+		const name = this.layoutState()?.component.name ?? null;
+		return name === PANEL_COMPONENT_NAME.TAB_CLIENT_RATING
+			? PANEL_COMPONENT_NAME.TAB_CLIENT_INFO
+			: name;
+	});
 
 	/**
 	 * Пропсы для текущего компонента (id, clientId, companyId)
@@ -197,7 +200,7 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	/** Показывать блок табов аккаунта (Информация / Уровень цен) */
 	isAccountPanel = computed(() => this.panelGroup() === 'account');
 
-	/** Показывать блок табов клиента (Информация / Встречи / История / Бонусы / Оценка) */
+	/** Показывать блок табов клиента (Информация / Встречи / История / Бонусы) */
 	isClientPanel = computed(() => this.panelGroup() === 'client');
 
 	/** Есть ли активный компонент */
@@ -378,7 +381,23 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	 */
 	private buildLayoutState(event: TreeClickEvent): LayoutState {
 		const config = NODE_TYPE_PANEL_CONFIG[event.levelType as NodeLevelType];
-		const componentName = event.menuActionName ?? config?.defaultClick;
+		// Кнопка «+» у «Регистрации»: открываем форму создания аккаунта с clientId из additionalData
+		const isCreateAccount =
+			event.action === 'create' &&
+			event.levelType === 'account' &&
+			event.additionalData?.['clientId'] != null;
+		// Кнопка «+» у «Контакты»: открываем форму создания контакта с clientId из additionalData
+		const isCreateContact =
+			event.action === 'create' &&
+			event.levelType === 'contact' &&
+			event.additionalData?.['clientId'] != null;
+		const componentName =
+			event.menuActionName ??
+			(isCreateAccount
+				? PANEL_COMPONENT_NAME.ACCOUNT_CREATE
+				: isCreateContact
+					? PANEL_COMPONENT_NAME.CONTACT_CREATE
+					: config?.defaultClick);
 
 		if (!componentName) {
 			throw new Error(`No component configured for levelType: ${event.levelType}`);
@@ -386,14 +405,23 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 
 		const props: ComponentProps = {};
 
-		// id = undefined для создания новой сущности
-		if (event.action !== 'create' && event.nodeId !== undefined) {
-			props.id = event.nodeId;
-		}
-
-		// Дополнительные данные (например, clientId при создании адреса)
-		if (event.additionalData) {
-			Object.assign(props, event.additionalData);
+		// Создание аккаунта: clientId из additionalData (кнопка «+») или из nodeId (контекстное меню по клиенту)
+		if (componentName === PANEL_COMPONENT_NAME.ACCOUNT_CREATE) {
+			props.clientId =
+				(event.additionalData?.['clientId'] as number) ?? event.nodeId ?? undefined;
+		} else if (componentName === PANEL_COMPONENT_NAME.CONTACT_CREATE) {
+			props.clientId =
+				(event.additionalData?.['clientId'] as number) ?? event.nodeId ?? undefined;
+		} else {
+			if (event.action !== 'create' && event.nodeId !== undefined) {
+				props.id = event.nodeId;
+			}
+			if (componentName === PANEL_COMPONENT_NAME.MOVE_CONTRACTOR && event.levelType) {
+				props['levelType'] = event.levelType;
+			}
+			if (event.additionalData) {
+				Object.assign(props, event.additionalData);
+			}
 		}
 
 		return {
@@ -587,6 +615,8 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 						data: {
 							id: 0,
 							levelType: 'level' as TreeNodeType,
+							clientId: id,
+							companyId: client.company?.id ?? undefined,
 						},
 					},
 					{
@@ -597,6 +627,8 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 						data: {
 							id: 0,
 							levelType: 'level' as TreeNodeType,
+							clientId: id,
+							companyId: client.company?.id ?? undefined,
 						},
 					},
 					{
@@ -607,6 +639,8 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 						data: {
 							id: 0,
 							levelType: 'level' as TreeNodeType,
+							clientId: id,
+							companyId: client.company?.id ?? undefined,
 						},
 					},
 					{
@@ -617,6 +651,8 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 						data: {
 							id: 0,
 							levelType: 'level' as TreeNodeType,
+							clientId: id,
+							companyId: client.company?.id ?? undefined,
 						},
 					},
 					{
@@ -790,6 +826,11 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		this.isEditingCompanyName.set(false);
 	}
 
+	/** Callback после сохранения/создания аккаунта — обновить дерево */
+	onAccountFormCallback(): () => void {
+		return () => this.service.refetch();
+	}
+
 	/**
 	 * Открытие/закрытие контекстного меню компании (рядом с названием)
 	 */
@@ -851,6 +892,20 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		if (this.isCompanyMenuOpen()) {
 			this.isCompanyMenuOpen.set(false);
 		}
+	}
+
+	/** ID переносимой сущности для формы переноса по типу узла (доступ к levelType через индекс) */
+	getMoveFormIdByType(type: 'account' | 'contractor' | 'address' | 'contact'): number | null {
+		const props = this.panelProps();
+		if (!props?.id) return null;
+		const levelType = props['levelType'];
+		return levelType === type ? (props.id as number) : null;
+	}
+
+	/** Подпись переносимой сущности для формы переноса (из данных узла дерева) */
+	getMoveFormEntityLabel(): string | undefined {
+		const label = this.panelProps()?.['label'];
+		return typeof label === 'string' ? label : undefined;
 	}
 
 	onMoveContractorFormClosed(): void {

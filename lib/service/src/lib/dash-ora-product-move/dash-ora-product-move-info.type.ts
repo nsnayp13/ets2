@@ -26,4 +26,8 @@ export interface DashOraProductMoveInfo {
 	warehouseSourceId: number;
 	/** ID склада получателя */
 	warehouseTargetId: number;
+	/** ID подразделения-отправителя */
+	sourceDepartmentId?: number;
+	/** ID подразделения-получателя */
+	targetDepartmentId?: number;
 }

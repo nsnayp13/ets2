@@ -28,6 +28,9 @@
 				<small *ngIf="isLoadingDepartments" class="text-xs text-gray-500">
 					Загрузка списка подразделений...
 				</small>
+				<small *ngIf="!isLoadingDepartments && companyId" class="text-xs text-gray-500">
+					Показаны только подразделения, не занятые в этой компании.
+				</small>
 				<small
 					*ngIf="form.get('departmentId')?.invalid && form.get('departmentId')?.touched"
 					class="text-xs text-red-500"

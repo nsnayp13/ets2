@@ -40,6 +40,10 @@ import {
 } from '@common/back-gql/graphql';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { LoggerService } from '../../../../../../core/services/logger.service';
+import {
+	DEFAULT_BRAND_RATES,
+	DEFAULT_RATE,
+} from '../bonus-program-defaults';
 
 interface GeneralRewardFormValue {
 	id: number | null;
@@ -73,6 +77,7 @@ export class BonusProgramCompanyComponent implements OnInit, OnChanges {
 	private readonly cdr = inject(ChangeDetectorRef);
 
 	@Input() companyId: number | null = null;
+	@Input() canEdit = true;
 
 	private previousCompanyId: number | null = null;
 	private loyaltyId: number | null = null;
@@ -83,13 +88,13 @@ export class BonusProgramCompanyComponent implements OnInit, OnChanges {
 		generalRewards: this.fb.array<FormGroup>([]),
 	});
 
-	// Список опций процентов (1%, 1.5%, 2% и т.п.)
+	// value = rate для API (в БД rate 10 = 1%)
 	percentOptions = [
-		{ label: '0.5%', value: 0.5 },
-		{ label: '1%', value: 1 },
-		{ label: '1.5%', value: 1.5 },
-		{ label: '2%', value: 2 },
-		{ label: '3%', value: 3 },
+		{ label: '0.5%', value: 5 },
+		{ label: '1%', value: 10 },
+		{ label: '1.5%', value: 15 },
+		{ label: '2%', value: 20 },
+		{ label: '3%', value: 30 },
 	];
 
 	get generalRewardsArray(): FormArray {
@@ -112,6 +117,7 @@ export class BonusProgramCompanyComponent implements OnInit, OnChanges {
 			companyId: this.companyId,
 		});
 		this.loadData();
+		this.applyCanEditState();
 		// Подписываемся на изменения формы для отслеживания dirty state
 		this.form.valueChanges.subscribe(() => {
 			this.cdr.markForCheck();
@@ -175,6 +181,20 @@ export class BonusProgramCompanyComponent implements OnInit, OnChanges {
 			this.clearData();
 			this.loadData();
 		}
+
+		if (changes['canEdit']) {
+			this.applyCanEditState();
+		}
+	}
+
+	/** Без прав — только просмотр: форма отключена. С правами — редактирование. */
+	private applyCanEditState(): void {
+		if (this.canEdit) {
+			this.form.enable({ emitEvent: false });
+		} else {
+			this.form.disable({ emitEvent: false });
+		}
+		this.cdr.markForCheck();
 	}
 
 	private clearData(): void {
@@ -189,11 +209,12 @@ export class BonusProgramCompanyComponent implements OnInit, OnChanges {
 
 	private loadData(): void {
 		if (!this.companyId) {
-			// Если нет companyId, создаем пустую строку
+			// Если нет companyId, создаем дефолтные строки по образцу etsgroup9
 			if (this.generalRewardsArray.length === 0) {
-				this.addGeneralRewardRow();
+				this.addDefaultBrandRatesRows();
 			}
 			this.saveInitialFormValue();
+			this.applyCanEditState();
 			return;
 		}
 
@@ -218,11 +239,12 @@ export class BonusProgramCompanyComponent implements OnInit, OnChanges {
 					});
 
 					if (loyalties.length === 0) {
-						// Если нет данных, создаем пустую строку
+						// Если нет данных, создаем дефолтные строки по образцу etsgroup9
 						if (this.generalRewardsArray.length === 0) {
-							this.addGeneralRewardRow();
+							this.addDefaultBrandRatesRows();
 						}
 						this.saveInitialFormValue();
+						this.applyCanEditState();
 						this.cdr.markForCheck();
 						return;
 					}
@@ -252,7 +274,7 @@ export class BonusProgramCompanyComponent implements OnInit, OnChanges {
 							const rewardGroup = this.fb.group({
 								id: [brandRate.id ?? null],
 								brandId: [brandRate.brandId ?? null, Validators.required],
-								percent: [brandRate.rate ?? 1, Validators.required],
+								percent: [brandRate.rate ?? DEFAULT_RATE, Validators.required],
 							});
 							rewardGroup.markAsPristine();
 
@@ -262,20 +284,22 @@ export class BonusProgramCompanyComponent implements OnInit, OnChanges {
 							this.generalRewardsArray.push(rewardGroup);
 						}
 					} else {
-						// Если нет brandRates, создаем пустую строку
-						this.addGeneralRewardRow();
+						// Если нет brandRates, создаем дефолтные строки по образцу etsgroup9
+						this.addDefaultBrandRatesRows();
 					}
 
 					this.saveInitialFormValue();
+					this.applyCanEditState();
 					this.cdr.markForCheck();
 				},
 				error: error => {
 					this.logger.error('Ошибка загрузки данных Loyalty:', error);
-					// При ошибке создаем пустую строку
+					// При ошибке создаем дефолтные строки по образцу etsgroup9
 					if (this.generalRewardsArray.length === 0) {
-						this.addGeneralRewardRow();
+						this.addDefaultBrandRatesRows();
 					}
 					this.saveInitialFormValue();
+					this.applyCanEditState();
 					this.cdr.markForCheck();
 				},
 			});
@@ -332,7 +356,7 @@ export class BonusProgramCompanyComponent implements OnInit, OnChanges {
 				const rewardGroup = this.fb.group({
 					id: [reward.id ?? null],
 					brandId: [reward.brandId ?? null, Validators.required],
-					percent: [reward.percent ?? 1, Validators.required],
+					percent: [reward.percent ?? DEFAULT_RATE, Validators.required],
 				});
 				rewardGroup.markAsPristine();
 				this.setupRewardGroupTracking(rewardGroup);
@@ -352,11 +376,26 @@ export class BonusProgramCompanyComponent implements OnInit, OnChanges {
 		this.cdr.markForCheck();
 	}
 
+	/** Добавляет строки вознаграждений по дефолтным брендам (как в etsgroup9). */
+	private addDefaultBrandRatesRows(): void {
+		for (const item of DEFAULT_BRAND_RATES) {
+			const group = this.fb.group({
+				id: [null],
+				brandId: [item.brandId, Validators.required],
+				percent: [item.rate, Validators.required],
+			});
+			this.generalRewardsArray.push(group);
+			this.setupRewardGroupTracking(group);
+		}
+		this.form.markAsDirty();
+		this.cdr.detectChanges();
+	}
+
 	addGeneralRewardRow(): void {
 		const group = this.fb.group({
 			id: [null],
 			brandId: [null, Validators.required],
-			percent: [1, Validators.required],
+			percent: [DEFAULT_RATE, Validators.required],
 		});
 		this.generalRewardsArray.push(group);
 
@@ -674,7 +713,7 @@ export class BonusProgramCompanyComponent implements OnInit, OnChanges {
 				const rewardGroup = this.fb.group({
 					id: [brandRate.id ?? null],
 					brandId: [brandRate.brandId ?? null, Validators.required],
-					percent: [brandRate.rate ?? 1, Validators.required],
+					percent: [brandRate.rate ?? DEFAULT_RATE, Validators.required],
 				});
 				rewardGroup.markAsPristine();
 

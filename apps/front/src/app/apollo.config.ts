@@ -90,8 +90,36 @@ export function createApollo(
 			return;
 		}
 
+		// Обработка networkError (например, когда сервер не отвечает или возвращает ошибку без сообщения)
+		if (networkError && isBrowser) {
+			const networkErrorMessage = networkError.message || String(networkError);
+			// Если ошибка связана с авторизацией или это ошибка без сообщения при восстановлении
+			if (
+				networkErrorMessage.includes('401') ||
+				networkErrorMessage.includes('Unauthorized') ||
+				(networkErrorMessage.includes('Error message not found') &&
+					operationName === 'GetProfile')
+			) {
+				// Для ошибок при восстановлении авторизации не показываем уведомление
+				if (
+					!(
+						networkErrorMessage.includes('Error message not found') &&
+						operationName === 'GetProfile'
+					)
+				) {
+					notificationToastService.addToast(
+						Notifications.APOLLO_UNAUTHENTICATED_TEXT || 'UNAUTHENTICATED',
+						'warning',
+					);
+				}
+				authService.logout();
+			}
+		}
+
 		if (graphQLErrors) {
 			for (const err of graphQLErrors) {
+				// Обрабатываем случаи, когда сообщение об ошибке отсутствует
+				const errorMessage = err.message || 'Unknown error';
 				const extensions = err.extensions as Record<string, string | number> | undefined;
 				const status = extensions?.['status'] || extensions?.['code'];
 
@@ -99,21 +127,37 @@ export function createApollo(
 				if (
 					status === 'UNAUTHENTICATED' ||
 					status === 'jwt expired' ||
-					err.message === 'jwt expired' ||
-					err.message === 'Unauthorized'
+					errorMessage === 'jwt expired' ||
+					errorMessage === 'Unauthorized' ||
+					errorMessage === 'Error message not found' // Обрабатываем ошибку без сообщения как возможную ошибку авторизации
 				) {
 					if (isBrowser) {
-						notificationToastService.addToast(
-							Notifications.APOLLO_UNAUTHENTICATED_TEXT || 'UNAUTHENTICATED',
-							'warning',
-						);
-						authService.logout();
+						// Для ошибок без сообщения при восстановлении авторизации не показываем уведомление
+						if (
+							errorMessage !== 'Error message not found' ||
+							operationName !== 'GetProfile'
+						) {
+							notificationToastService.addToast(
+								Notifications.APOLLO_UNAUTHENTICATED_TEXT || 'UNAUTHENTICATED',
+								'warning',
+							);
+						}
+						// Для ошибок без сообщения при восстановлении авторизации просто очищаем токен
+						if (
+							errorMessage === 'Error message not found' &&
+							operationName === 'GetProfile'
+						) {
+							// Тихо очищаем авторизацию без показа уведомления
+							authService.logout();
+						} else {
+							authService.logout();
+						}
 					}
 				}
 				// Обработка ошибки non-nullable field
 				if (
-					err.message &&
-					err.message.includes('Cannot return null for non-nullable field')
+					errorMessage &&
+					errorMessage.includes('Cannot return null for non-nullable field')
 				) {
 					if (isBrowser) {
 						notificationToastService.addToast(

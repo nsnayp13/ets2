@@ -1,0 +1,116 @@
+.article-list {
+  margin-bottom: 25px;
+}
+
+.card-subheader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 0 5px;
+}
+
+.card-subheader span {
+  font-weight: 600;
+  color: #34495e;
+  font-size: 1.1rem;
+}
+
+.articles-container {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.article-item {
+  padding: 18px;
+  border: 1px solid #e1e4e8;
+  border-radius: 8px;
+  background-color: #fafbfc;
+  transition: all 0.2s ease;
+}
+
+.article-item:hover {
+  border-color: #c8d1dc;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.article-row {
+  display: flex;
+  gap: 20px;
+  /* align-items: flex-end; */
+}
+
+@media (max-width: 768px) {
+  .article-row {
+    flex-direction: column;
+    gap: 15px;
+  }
+}
+
+.article-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.article-field label {
+  font-size: 0.9rem;
+  margin-bottom: 10px;
+  color: #5a6c7d;
+  font-weight: 500;
+}
+
+.article-actions {
+  display: flex;
+  align-items: end;
+}
+
+.article-actions button {
+  min-width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.no-articles {
+  text-align: center;
+  padding: 30px 20px;
+  color: #95a5a6;
+  font-style: italic;
+  background-color: #f9fafb;
+  border-radius: 6px;
+  border: 1px dashed #dee2e6;
+}
+
+.text-muted {
+  color: #95a5a6 !important;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+small.p-error {
+  color: #e74c3c;
+  font-size: 0.85rem;
+  margin-top: 6px;
+  display: block;
+}
+
+/* Глобальные стили PrimeNG через ::ng-deep */
+::ng-deep .w-full {
+  width: 100% !important;
+}
+
+::ng-deep .p-button-sm {
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+
+::ng-deep .p-button-text {
+  color: #3b82f6;
+}
+
+::ng-deep .p-button-text:hover {
+  background-color: rgba(59, 130, 246, 0.04);
+}

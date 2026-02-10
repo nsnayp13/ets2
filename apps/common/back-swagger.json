@@ -608,6 +608,21 @@
         ]
       }
     },
+    "/api/event/request-mango": {
+      "post": {
+        "operationId": "EventController_handleMangoRequest",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Событие принято"
+          }
+        },
+        "summary": "Webhook handler для request-событий от Mango",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/event/winterra": {
       "post": {
         "operationId": "EventController_handleWinterraWebhook",

@@ -78,4 +78,11 @@ export const adminRoutes: Route[] = [
 				m => m.DeliveryTimeframesComponent,
 			),
 	},
+	{
+		path: 'loyalty-stat',
+		loadComponent: () =>
+			import('./loyalty-stat-page/loyalty-stat-page.component').then(
+				m => m.LoyaltyStatPageComponent,
+			),
+	},
 ];

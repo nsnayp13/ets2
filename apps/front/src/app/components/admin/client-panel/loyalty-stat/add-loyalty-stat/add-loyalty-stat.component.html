@@ -1,0 +1,194 @@
+<div class="container">
+	<form [formGroup]="productForm">
+		<div>
+			<!-- Основные поля -->
+			<div class="field">
+				<label for="name">Название товара *</label>
+				<input
+					pInputText
+					id="name"
+					formControlName="name"
+					placeholder="Введите название"
+					[class]="{
+						'ng-invalid ng-dirty':
+							productForm.get('name')?.invalid && productForm.get('name')?.touched,
+					}"
+				/>
+				<small
+					*ngIf="productForm.get('name')?.invalid && productForm.get('name')?.touched"
+					class="p-error"
+				>
+					Название обязательно
+				</small>
+			</div>
+
+			<div class="field-checkbox">
+				<p-checkbox
+					formControlName="ownProduction"
+					inputId="ownProduction"
+					binary="true"
+				></p-checkbox>
+				<label for="ownProduction">Собственное производство</label>
+			</div>
+
+			<div class="settings">
+				<!-- Блок бонусной программы -->
+				<p-card header="Настройки для бонусной программы" class="section-card">
+					<div class="field-checkbox">
+						<p-checkbox
+							formControlName="inBonusProgram"
+							inputId="inBonusProgram"
+							binary="true"
+						></p-checkbox>
+						<label for="inBonusProgram">Участвует в бонусной программе</label>
+					</div>
+
+					<div class="field-checkbox">
+						<p-checkbox
+							formControlName="onOrder"
+							inputId="onOrder"
+							binary="true"
+							[disabled]="productForm.get('inBonusProgram')?.value"
+						></p-checkbox>
+						<label for="onOrder">Под заказ (не может участвовать в другой акции)</label>
+					</div>
+
+					<div class="field">
+						<label for="priceInPoints">Цена в баллах</label>
+						<p-inputNumber
+							id="priceInPoints"
+							formControlName="priceInPoints"
+							mode="decimal"
+							[min]="0"
+							[showButtons]="true"
+							placeholder="Введите цену"
+						></p-inputNumber>
+						<small
+							*ngIf="
+								productForm.get('priceInPoints')?.hasError('min') &&
+								productForm.get('priceInPoints')?.touched
+							"
+							class="p-error"
+						>
+							Значение не может быть меньше 0
+						</small>
+					</div>
+				</p-card>
+
+				<!-- Блок акции от суммы -->
+				<p-card header="Настройки для акции от суммы W" class="section-card">
+					<div class="field-checkbox">
+						<p-checkbox
+							formControlName="inSumPromotion"
+							inputId="inSumPromotion"
+							binary="true"
+						></p-checkbox>
+						<label for="inSumPromotion">Участвует в акции</label>
+					</div>
+
+					<div class="field">
+						<label for="minSumInCart">Мин. сумма W в корзине</label>
+						<p-inputNumber
+							id="minSumInCart"
+							formControlName="minSumInCart"
+							mode="decimal"
+							[min]="0"
+							[showButtons]="true"
+							placeholder="Введите минимальную сумму"
+						></p-inputNumber>
+						<small
+							*ngIf="
+								productForm.get('minSumInCart')?.hasError('min') &&
+								productForm.get('minSumInCart')?.touched
+							"
+							class="p-error"
+						>
+							Значение не может быть меньше 0
+						</small>
+					</div>
+				</p-card>
+			</div>
+
+			<!-- Дополнительные поля -->
+			<div class="field">
+				<label for="description">Описание</label>
+				<textarea
+					pInputTextarea
+					id="description"
+					formControlName="description"
+					rows="5"
+					placeholder="Введите описание товара"
+				></textarea>
+			</div>
+
+			<div class="field">
+				<label for="maxQuantity">Максимальное количество</label>
+				<p-inputNumber
+					id="maxQuantity"
+					formControlName="maxQuantity"
+					mode="decimal"
+					[min]="1"
+					[showButtons]="true"
+					placeholder="Введите максимальное количество"
+				></p-inputNumber>
+				<small
+					*ngIf="
+						productForm.get('maxQuantity')?.hasError('min') &&
+						productForm.get('maxQuantity')?.touched
+					"
+					class="p-error"
+				>
+					Минимальное значение — 1
+				</small>
+			</div>
+
+			<div class="field">
+				<label for="type">Тип товара *</label>
+				<p-select
+					id="type"
+					formControlName="type"
+					[options]="productTypes"
+					optionLabel="name"
+					placeholder="Выберите тип"
+				></p-select>
+				<small
+					*ngIf="productForm.get('type')?.invalid && productForm.get('type')?.touched"
+					class="p-error"
+				>
+					Тип товара обязателен
+				</small>
+			</div>
+
+			<div class="field">
+				<!-- Компонент артикулов -->
+				<ets-add-article-list
+					[articlesArray]="articlesArray"
+					[articleOptions]="articleOptions"
+					[parameterOptions]="parameterOptions"
+					(addArticle)="onAddArticle()"
+					(removeArticle)="onRemoveArticle($event)"
+				></ets-add-article-list>
+			</div>
+
+			<!-- Картинки: загрузка через PhotoGalleryFieldComponent -->
+			<div class="field">
+				<label for="fileIds">Добавить изображение</label>
+				<ets-photo-gallery-field
+					formControlName="fileIds"
+					label=""
+					editButtonLabel="Редактировать изображение"
+					galleryId="loyalty-stat-gallery"
+				></ets-photo-gallery-field>
+			</div>
+
+			<!-- Кнопки сохранения / отмены -->
+			<div class="p-2">
+				<ets-loyalty-stat-form-actions
+					[disableSave]="productForm.invalid"
+					(cancelClick)="onCancel()"
+					(saveClick)="onSubmit()"
+				></ets-loyalty-stat-form-actions>
+			</div>
+		</div>
+	</form>
+</div>

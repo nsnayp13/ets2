@@ -219,8 +219,23 @@ export class AuthenticationService {
 				role: profile.role as unknown as IUser['role'],
 			});
 		} catch (error) {
-			// Ошибка при восстановлении - возможно токен истек
-			this.loggerService.error('Ошибка при восстановлении авторизации', error);
+			// Ошибка при восстановлении - возможно токен истек или сервер вернул ошибку без сообщения
+			const errorMessage = error instanceof Error ? error.message : String(error);
+
+			// Если ошибка "Error message not found" - это обычно означает проблему с авторизацией
+			if (
+				errorMessage.includes('Error message not found') ||
+				errorMessage.includes('ApolloError')
+			) {
+				this.loggerService.warn(
+					'Ошибка при восстановлении авторизации: сервер вернул ошибку без сообщения. Возможно, токен невалидный.',
+					error,
+				);
+			} else {
+				this.loggerService.error('Ошибка при восстановлении авторизации', error);
+			}
+
+			// Очищаем токен и пользователя при любой ошибке восстановления
 			this.userSubject.next(null);
 		}
 	}

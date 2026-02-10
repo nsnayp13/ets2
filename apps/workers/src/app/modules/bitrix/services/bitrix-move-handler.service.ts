@@ -5,6 +5,7 @@ import { CreateRequestContext } from '@mikro-orm/core';
 import {
 	DashOraProductMoveEntity,
 	UserEntity,
+	DepartmentEntity,
 	BitrixService,
 } from '@ets/service';
 import { BitrixDealCategory, BITRIX_ASSIGNED_BY_FALLBACK_ID } from '@ets/config';
@@ -55,9 +56,10 @@ export class BitrixMoveHandlerService {
 					),
 				)
 				.orderBy({ documentId: 'ASC' })
+				.limit(100)
 				.getResultList();
 
-			await job.log(`[БД] К обработке (bitrix пусто или status изменился): ${moves.length}`);
+			await job.log(`[БД] К обработке: ${moves.length} записей (макс. 300)`);
 
 			let totalProcessed = 0;
 			let totalCreated = 0;
@@ -119,7 +121,19 @@ export class BitrixMoveHandlerService {
 		const user = await this.em.findOne(UserEntity, { id: info.responsibleId });
 		const assignedById = user?.bitrixId ?? this.DEFAULT_ASSIGNED_BY_ID;
 
-		const dealTitle = `${info.numberDoc}, ${info.warehouseSource} — ${info.warehouseTarget}`;
+		let targetDepartmentTitle = '';
+		if (info.targetDepartmentId != null) {
+			const department = await this.em.findOne(DepartmentEntity, {
+				id: info.targetDepartmentId,
+			});
+			targetDepartmentTitle = department?.title ?? '';
+		}
+		const dateStr = info.dateDoc
+			? new Date(info.dateDoc).toISOString().split('T')[0]
+			: '';
+		const dealTitle = [info.numberDoc, dateStr, targetDepartmentTitle]
+			.filter(Boolean)
+			.join(', ');
 		const opportunity = Number(info.sumDoc) || 0;
 
 		if (existingDealId) {

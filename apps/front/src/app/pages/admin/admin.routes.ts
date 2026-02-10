@@ -78,4 +78,5 @@ export const adminRoutes: Route[] = [
 				m => m.DeliveryTimeframesComponent,
 			),
 	},
+	
 ];

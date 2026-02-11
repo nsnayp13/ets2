@@ -78,6 +78,7 @@ export const adminRoutes: Route[] = [
 				m => m.DeliveryTimeframesComponent,
 			),
 	},
+	
 	{
 		path: 'loyalty-stat',
 		loadComponent: () =>

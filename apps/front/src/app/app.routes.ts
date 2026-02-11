@@ -71,6 +71,13 @@ export const appRoutes: Route[] = [
 						m => m.AccountLeadPageComponent,
 					),
 			},
+			{
+				path: 'admin/promotions',
+				loadComponent: () =>
+					import('./pages/admin/promotions-layout/promotions-layout.component').then(
+						m => m.PromotionsLayoutComponent,
+					),
+			},
 		],
 	},
 	{

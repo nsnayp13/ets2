@@ -148,6 +148,19 @@ export class CronService implements OnApplicationBootstrap {
 		}
 	}
 
+	/** Обновление материализованного представления наличия: 10:00 и 16:00 */
+	@Cron('0 10,16 * * *')
+	@CreateRequestContext()
+	async refreshOfferStockMv3() {
+		try {
+			this.logger.log('Refreshing materialized view offer_stock_mv_3...');
+			await this.em.getConnection().execute('REFRESH MATERIALIZED VIEW public.offer_stock_mv_3');
+			this.logger.log('offer_stock_mv_3 refreshed');
+		} catch (error) {
+			this.logger.error('Error refreshing offer_stock_mv_3:', error);
+		}
+	}
+
 	@Cron(CronExpression.EVERY_10_MINUTES)
 	@CreateRequestContext()
 	async attachClientsToRecentCalls() {

@@ -1,0 +1,33 @@
+:host {
+	display: flex;
+	width: 100%;
+	height: 100%;
+}
+
+:host .select-box {
+	width: 200px;
+}
+
+/* Фиксация ширины столбцов для виртуального скролла */
+:host ::ng-deep .p-datatable {
+	table-layout: fixed !important;
+}
+
+:host ::ng-deep .p-datatable .p-datatable-thead > tr > th,
+:host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	word-wrap: break-word;
+}
+
+/* Стили для DX DataGrid */
+:host ::ng-deep .dx-datagrid {
+	height: 100%;
+}
+
+:host ::ng-deep .dx-datagrid-headers,
+:host ::ng-deep .dx-datagrid-rowsview {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}

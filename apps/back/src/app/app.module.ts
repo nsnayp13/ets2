@@ -195,6 +195,7 @@ import {
 	OfferRequestItemResolver,
 } from './api/offer-request/offer-request.resolver';
 import { OfferRequestController } from './api/offer-request/offer-request.controller';
+import { ProductReportController } from './api/products/product-report.controller';
 import { OfferRequestOutputMapper } from './api/offer-request/mappers/offer-request-output.mapper';
 import { OfferRequestItemOutputMapper } from './api/offer-request/mappers/offer-request-item-output.mapper';
 import { OfferRequestMessageOutputMapper } from './api/offer-request/mappers/offer-request-message-output.mapper';
@@ -383,6 +384,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		FileController,
 		OfferRequestController,
 		UserImgController,
+		ProductReportController,
 	],
 	providers: [
 		AuthGuard,

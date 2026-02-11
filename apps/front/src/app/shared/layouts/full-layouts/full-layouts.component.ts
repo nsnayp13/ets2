@@ -60,6 +60,18 @@ export class FullLayoutsComponent implements OnInit {
 				],
 			],
 		},
+		{
+			label: 'Товары',
+			icon: 'pi pi-box',
+			items: [
+				[
+					{
+						label: 'Товары',
+						items: [{ label: 'Наличие', routerLink: '/admin/offer-stock' }],
+					},
+				],
+			],
+		},
 
 		// { label: 'Клиенты', link: '/admin/clients' },
 		// { label: 'Деловая активность', link: '/admin/business-activity' },

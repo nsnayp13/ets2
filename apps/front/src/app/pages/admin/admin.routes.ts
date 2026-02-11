@@ -86,4 +86,11 @@ export const adminRoutes: Route[] = [
 				m => m.LoyaltyStatPageComponent,
 			),
 	},
+	{
+		path: 'offer-stock',
+		loadComponent: () =>
+			import('./offer-stock-page/offer-stock-page.component').then(
+				m => m.OfferStockPageComponent,
+			),
+	},
 ];

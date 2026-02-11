@@ -335,3 +335,153 @@ export const MyStore = signalStore(
 
 
 safeItems - это computed свойство (вычисляемое свойство) в Store, которое гарантированно возвращает массив, даже если исходные данные имеют другой формат.
+
+## Apollo кэш vs Signal Store для lookup компонентов
+
+### Когда использовать Apollo кэш:
+- ✅ Элементы по ID (cache-first) - Apollo автоматически кэширует
+- ✅ Стабильные запросы без фильтров
+- ✅ Данные, которые редко меняются
+
+### Когда использовать Signal Store:
+- ✅ Поисковые запросы с разными фильтрами (слишком вариативно для Apollo)
+- ✅ Преобразованные данные (LookupOption: label, value) - не сырые GraphQL данные
+- ✅ Нужен контроль над кэшем (очистка, TTL, ручное управление)
+- ✅ Быстрый доступ без GraphQL запросов
+
+### Пример из проекта: UniSelectLookupStore
+
+**Структура стора для кэширования lookup:**
+```typescript
+// apps/front/src/app/shared/components/uni-select-lookup/uni-select-lookup.store.ts
+interface LookupCacheState {
+  cacheById: Record<string, Record<number, LookupOption>>;
+  cacheBySearch: Record<string, Record<string, LookupOption[]>>;
+}
+
+export const UniSelectLookupStore = signalStore(
+  { providedIn: 'root' },
+  withState<LookupCacheState>({
+    cacheById: {},
+    cacheBySearch: {},
+  }),
+  withMethods(store => ({
+    getCachedOption(entityType: string, id: number): LookupOption | null {
+      return store.cacheById()[entityType]?.[id] ?? null;
+    },
+    setCachedOption(entityType: string, id: number, option: LookupOption): void {
+      patchState(store, {
+        cacheById: {
+          ...store.cacheById(),
+          [entityType]: {
+            ...(store.cacheById()[entityType] ?? {}),
+            [id]: option,
+          },
+        },
+      });
+    },
+    // Аналогично для поиска
+    getCachedSearch(entityType: string, searchKey: string): LookupOption[] | null {
+      return store.cacheBySearch()[entityType]?.[searchKey] ?? null;
+    },
+  }))
+);
+```
+
+**Использование в компоненте:**
+```typescript
+// apps/front/src/app/shared/components/uni-select-lookup/uni-select-lookup.component.ts
+
+// Загрузка элемента по ID - проверяем стор, затем Apollo
+private loadItemById(id: number): void {
+  // 1. Проверяем Signal Store (быстро, без запроса)
+  const cached = this.store.getCachedOption(this.entityType, id);
+  if (cached) {
+    this.options.set([cached]);
+    return;
+  }
+
+  // 2. Если нет в сторе - запрашиваем через Apollo
+  this.facade.getById(query).subscribe({
+    next: item => {
+      const option: LookupOption = { 
+        label: this.config.labelFn(item), 
+        value: id 
+      };
+      // 3. Сохраняем в стор для следующего раза
+      this.store.setCachedOption(this.entityType, id, option);
+    }
+  });
+}
+
+// Поиск - используем только Signal Store (Apollo не подходит)
+private searchItems(searchText: string): void {
+  const searchKey = this.getSearchKey(trimmed);
+  
+  // 1. Проверяем Signal Store
+  const cached = this.store.getCachedSearch(this.entityType, searchKey);
+  if (cached) {
+    this.options.set(cached);
+    return;
+  }
+
+  // 2. Запрашиваем через Apollo
+  this.facade.search(query).subscribe({
+    next: items => {
+      const options = items.map(item => ({
+        label: this.config.labelFn(item),
+        value: this.config.idFn(item),
+      }));
+      // 3. Сохраняем в стор
+      this.store.setCachedSearch(this.entityType, searchKey, options);
+    }
+  });
+}
+```
+
+**Фасад с Apollo (network-only для поиска):**
+```typescript
+// apps/front/src/app/shared/components/uni-select-lookup/uni-select-lookup.facade.ts
+
+// Элементы по ID - можно использовать cache-first
+getById(query: GetItemQuery<TItem>): Observable<TItem | null> {
+  return this.apollo.query({
+    query: query.query,
+    variables: query.variables,
+    fetchPolicy: 'network-only', // Можно заменить на 'cache-first'
+  });
+}
+
+// Поиск - всегда network-only (слишком вариативно)
+search(query: GetItemsQuery<TItem, TFilter>): Observable<TItem[]> {
+  return this.apollo.query({
+    query: query.query,
+    variables: query.variables,
+    fetchPolicy: 'network-only', // ✅ Всегда свежие данные
+  });
+}
+```
+
+### Гибридный подход для lookup:
+```typescript
+// ✅ Элементы по ID - можно использовать Apollo кэш
+getById() {
+  fetchPolicy: 'cache-first' // Apollo кэширует автоматически
+}
+
+// ✅ Поиск - используем Signal Store
+search() {
+  // Проверяем стор для поисковых запросов
+  // Apollo кэш не подходит для вариативных фильтров
+  fetchPolicy: 'network-only' // Всегда свежие данные
+}
+```
+
+### Вывод:
+Для lookup компонентов **стоит использовать Signal Store** для поиска, так как:
+- Поисковые запросы слишком вариативны для Apollo кэша (разные фильтры = разные ключи)
+- Нужны преобразованные данные (LookupOption: `{ label, value }`), а не сырые GraphQL данные
+- Нужен контроль над жизненным циклом кэша (очистка, TTL)
+- Быстрый доступ без GraphQL запросов
+
+**Apollo кэш лучше для элементов по ID** - можно использовать `cache-first` вместо стора для элементов по ID, но стор все равно полезен для преобразованных данных (LookupOption).

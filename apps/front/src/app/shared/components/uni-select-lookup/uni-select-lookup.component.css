@@ -1,0 +1,12 @@
+/* Стили для универсального lookup компонента */
+:host {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+}
+
+/* Уважаем внешние ограничения ширины */
+:host[class*='max-w-'],
+:host[style*='max-width'] {
+	max-width: inherit;
+}

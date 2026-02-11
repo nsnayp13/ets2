@@ -11,7 +11,13 @@ import {
 	signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, ValidatorFn } from '@angular/forms';
+import {
+	FormBuilder,
+	FormGroup,
+	ReactiveFormsModule,
+	Validators,
+	ValidatorFn,
+} from '@angular/forms';
 import { Apollo } from 'apollo-angular';
 import { ApolloError } from '@apollo/client/core';
 import { map } from 'rxjs';
@@ -27,7 +33,10 @@ import { ClientOutput, ClientPatchInput } from '@common/back-gql/graphql';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { LoggerService } from '../../../../core/services/logger.service';
 import { UserSignalStore } from '../../../../shared/signal-store/user.signal-store';
-import { GET_DEPARTMENTS_QUERY, DepartmentsResponse } from '../../../../shared/graphql/departments/departments.query';
+import {
+	GET_DEPARTMENTS_QUERY,
+	DepartmentsResponse,
+} from '../../../../shared/graphql/departments/departments.query';
 import { SelectModule } from 'primeng/select';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -41,6 +50,13 @@ import { ControlComponent } from '@ui/components/form-control-wrap/control/contr
 import { ClientPotentialWidgetComponent } from '../client-potential-widget/client-potential-widget.component';
 import { TabbedComponent, TabConfig } from '../tabs-config.interface';
 import { CustomValidatorErrorMessages } from '../../../../shared/components/form-base/validators/custom-validators';
+import { UniSelectLookupComponent } from '../../../../shared/components/uni-select-lookup';
+import {
+	createUserLookupConfig,
+	createGetUserQuery,
+	createGetUsersQuery,
+} from '../../../../shared/components/uni-select-lookup/user-select-lookup.example';
+import { UserFilterInput } from '@common/back-gql/graphql';
 
 const SEARCH_USERS = gql`
 	query SearchUsers($filter: UserFilterInput) {
@@ -76,6 +92,7 @@ interface SelectOption {
 		ControlViewComponent,
 		ControlComponent,
 		ClientPotentialWidgetComponent,
+		UniSelectLookupComponent,
 	],
 	templateUrl: './client-form.component.html',
 	styleUrl: './client-form.component.css',
@@ -101,7 +118,16 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 	clientForm!: FormGroup;
 
 	departmentOptions: SelectOption[] = [];
-	userOptions: SelectOption[] = [];
+	userOptions: SelectOption[] = []; // TODO: Удалить после миграции на uni-select-lookup
+
+	// Конфигурация для uni-select-lookup пользователей
+	userLookupConfig = createUserLookupConfig({
+		placeholder: 'Выберите ответственного',
+		filterPlaceholder: 'Введите минимум 3 символа для поиска...',
+		baseFilter: { active: true } as UserFilterInput,
+	});
+	getUserQuery = createGetUserQuery();
+	getUsersQuery = createGetUsersQuery({ active: true } as UserFilterInput);
 
 	readonly typeServiceOptions: SelectOption[] = [
 		{ label: 'Магазин / Перекуп', value: 1 },
@@ -234,7 +260,10 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 			responsibleId: [null, Validators.required],
 			typeServiceIds: [[], Validators.required],
 			completless: [null],
-			potential: [null, [Validators.required, Validators.min(0), this.potentialMinValidator()]],
+			potential: [
+				null,
+				[Validators.required, Validators.min(0), this.potentialMinValidator()],
+			],
 			statusId: [null, Validators.required],
 			statusBrakComment: [null],
 			description: [null],
@@ -301,7 +330,14 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 
 	private loadUsers(): void {
 		this.apollo
-			.query<{ users?: Array<{ id: number; name?: string | null; secondName?: string | null; lastName?: string | null }> }>({
+			.query<{
+				users?: Array<{
+					id: number;
+					name?: string | null;
+					secondName?: string | null;
+					lastName?: string | null;
+				}>;
+			}>({
 				query: SEARCH_USERS,
 				variables: { filter: {} },
 				fetchPolicy: 'network-only',
@@ -310,7 +346,9 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 			.subscribe({
 				next: users => {
 					this.userOptions = users.map(u => {
-						const name = [u.lastName, u.name, u.secondName].filter(Boolean).join(' ') || `ID: ${u.id}`;
+						const name =
+							[u.lastName, u.name, u.secondName].filter(Boolean).join(' ') ||
+							`ID: ${u.id}`;
 						return { label: name, value: u.id };
 					});
 					this.cdr.markForCheck();
@@ -343,7 +381,10 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 				},
 				error: (err: ApolloError) => {
 					this.logger.error('[ClientForm] loadClient', err);
-					this.notificationService.addToast('Не удалось загрузить данные клиента', 'error');
+					this.notificationService.addToast(
+						'Не удалось загрузить данные клиента',
+						'error',
+					);
 					this.isLoading = false;
 					this.cdr.markForCheck();
 				},
@@ -354,7 +395,9 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 		if (!this.clientForm) return;
 		const info = (backend.info as Record<string, unknown>) ?? {};
 		const typeServiceIds =
-			backend.typeService && Array.isArray(backend.typeService) && backend.typeService.length > 0
+			backend.typeService &&
+			Array.isArray(backend.typeService) &&
+			backend.typeService.length > 0
 				? backend.typeService.map(ts => ts.id)
 				: [];
 		this.clientForm.patchValue({
@@ -383,7 +426,9 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 			param14: (info['param14'] as boolean) ?? null,
 			param30: Array.isArray(info['param30']) ? (info['param30'] as number[]) : null,
 			site: (info['site'] as string) ?? null,
-			automodelId: Array.isArray(info['automodel_id']) ? (info['automodel_id'] as number[]) : null,
+			automodelId: Array.isArray(info['automodel_id'])
+				? (info['automodel_id'] as number[])
+				: null,
 		});
 		// statusBrak validators
 		const statusId = backend.statusId ?? null;
@@ -455,7 +500,20 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 	onFieldEditModeChange(fieldName: string, isEdit: boolean): void {
 		if (isEdit) {
 			const control = this.clientForm?.get(fieldName);
-			if (control) this.originalValues[fieldName] = control.value;
+			if (control) {
+				this.originalValues[fieldName] = control.value;
+				// При входе в режим редактирования активируем поле
+				// Для responsibleId проверяем права отдельно
+				if (fieldName === 'responsibleId') {
+					// Асинхронно проверяем права и активируем поле
+					this.applyResponsibleEditState(control.value).then(() => {
+						this.cdr.markForCheck();
+					});
+				} else {
+					// Для других полей просто активируем
+					control.enable();
+				}
+			}
 		}
 		this.fieldEditModes[fieldName] = isEdit;
 		this.cdr.markForCheck();
@@ -519,7 +577,9 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 			departmentId: form.departmentId ?? undefined,
 			responsibleId: form.responsibleId ?? undefined,
 			typeServiceIds:
-				form.typeServiceIds && form.typeServiceIds.length > 0 ? form.typeServiceIds : undefined,
+				form.typeServiceIds && form.typeServiceIds.length > 0
+					? form.typeServiceIds
+					: undefined,
 			statusId: form.statusId ?? undefined,
 			statusBrakComment: form.statusBrakComment ?? undefined,
 			completless: form.completless ?? undefined,
@@ -542,7 +602,9 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 					this.notificationService.addToast('Данные клиента сохранены', 'ok');
 					this.fieldEditModes = {};
 					this.originalValues = {};
-					this.fixedPotentialForValidation.set(this.clientForm.get('potential')?.value ?? null);
+					this.fixedPotentialForValidation.set(
+						this.clientForm.get('potential')?.value ?? null,
+					);
 					// Перезагрузка клиента с сервера, чтобы форма получила актуальные данные (info, typeService и т.д.)
 					this.loadClient(id);
 					this.cdr.markForCheck();
@@ -657,13 +719,21 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 		if (typeof v === 'boolean') return v ? 'Да' : 'Нет';
 		if (Array.isArray(v)) {
 			if (name === 'typeServiceIds')
-				return v.map(id => this.typeServiceOptions.find(o => o.value === id)?.label ?? id).join(', ');
+				return v
+					.map(id => this.typeServiceOptions.find(o => o.value === id)?.label ?? id)
+					.join(', ');
 			if (name === 'specialization_id')
-				return v.map(id => this.specializationOptions.find(o => o.value === id)?.label ?? id).join(', ');
+				return v
+					.map(id => this.specializationOptions.find(o => o.value === id)?.label ?? id)
+					.join(', ');
 			if (name === 'param30')
-				return v.map(id => this.param30Options.find(o => o.value === id)?.label ?? id).join(', ');
+				return v
+					.map(id => this.param30Options.find(o => o.value === id)?.label ?? id)
+					.join(', ');
 			if (name === 'automodelId')
-				return v.map(id => this.automodelOptions.find(o => o.value === id)?.label ?? id).join(', ');
+				return v
+					.map(id => this.automodelOptions.find(o => o.value === id)?.label ?? id)
+					.join(', ');
 			return v.join(', ');
 		}
 		if (name === 'param7' || name === 'param10') {

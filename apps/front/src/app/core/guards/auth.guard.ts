@@ -24,9 +24,9 @@ export class AuthGuard implements CanActivate {
 			return of(true); // На сервере всегда разрешаем, чтобы избежать редиректа
 		}
 
-		// Ждем инициализации сервиса
-		return this.authenticationService.initialized$.pipe(
-			filter(isInitialized => isInitialized),
+		// Ждем завершения restoreAuth() — иначе guard может сработать до загрузки пользователя
+		return this.authenticationService.authRestored.pipe(
+			filter(restored => restored),
 			take(1),
 			map(() => {
 				// Проверяем stores напрямую (основной источник данных)

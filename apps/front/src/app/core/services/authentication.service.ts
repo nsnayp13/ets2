@@ -21,6 +21,8 @@ import { ProfileModel } from '@common/back-gql/graphql';
 export class AuthenticationService {
 	private isAuthenticated$ = new BehaviorSubject<boolean>(false);
 	private isInitialized$ = new BehaviorSubject<boolean>(false);
+	/** Emits true when restoreAuth() has finished (user loaded or confirmed absent). Guard must wait for this. */
+	private authRestored$ = new BehaviorSubject<boolean>(false);
 
 	private readonly ACCESS_TOKEN_KEY = 'access_token';
 	private readonly REFRESH_TOKEN_KEY = 'refresh_token';
@@ -78,6 +80,7 @@ export class AuthenticationService {
 		if (!accessToken) {
 			// Нет токена - пользователь не авторизован, никаких запросов не делаем
 			this.userSubject.next(null);
+			this.authRestored$.next(true);
 			return;
 		}
 
@@ -85,6 +88,7 @@ export class AuthenticationService {
 		if (!this.profileService || !this.userStore || !this.accountStore) {
 			this.loggerService.warn('Зависимости для восстановления авторизации не доступны');
 			this.userSubject.next(null);
+			this.authRestored$.next(true);
 			return;
 		}
 
@@ -105,6 +109,7 @@ export class AuthenticationService {
 			if (!profile) {
 				// Нет профиля - токен невалидный или пользователь удален
 				this.userSubject.next(null);
+				this.authRestored$.next(true);
 				return;
 			}
 
@@ -218,6 +223,7 @@ export class AuthenticationService {
 				email: profile.email,
 				role: profile.role as unknown as IUser['role'],
 			});
+			this.authRestored$.next(true);
 		} catch (error) {
 			// Ошибка при восстановлении - возможно токен истек или сервер вернул ошибку без сообщения
 			const errorMessage = error instanceof Error ? error.message : String(error);
@@ -237,11 +243,13 @@ export class AuthenticationService {
 
 			// Очищаем токен и пользователя при любой ошибке восстановления
 			this.userSubject.next(null);
+			this.authRestored$.next(true);
 		}
 	}
 
 	public user$: Observable<IUser | null> = this.userSubject.asObservable();
 	public initialized$: Observable<boolean> = this.isInitialized$.asObservable();
+	public authRestored: Observable<boolean> = this.authRestored$.asObservable();
 
 	private refreshTokenTimeout: number | undefined;
 

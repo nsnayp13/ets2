@@ -1,0 +1,252 @@
+@if (label) {
+	<lib-control-wrap
+		[label]="label"
+		[errors]="errors"
+		[editMode]="editMode"
+		(editModeChange)="onEditModeChange($event)"
+	>
+		<lib-control-view>
+			<div #clickToEdit class="w-full">
+				<span *ngIf="getDisplayValue(); else placeholder">
+					{{ getDisplayValue() }}
+				</span>
+				<ng-template #placeholder>
+					<span class="text-neutral-500 italic">
+						{{ config.placeholder || 'Выберите значение' }}
+					</span>
+				</ng-template>
+			</div>
+		</lib-control-view>
+		<lib-control>
+			<div class="flex items-center gap-2 w-full max-w-[500px]">
+				<p-select
+					[options]="options()"
+					[ngModel]="_value"
+					(ngModelChange)="onChangeValue($event)"
+					(blur)="onBlur()"
+					(onFilter)="onFilter($event)"
+					(onShow)="onShow()"
+					optionLabel="label"
+					optionValue="value"
+					[placeholder]="config.placeholder || 'Выберите значение'"
+					[showClear]="true"
+					[filter]="true"
+					[appendTo]="'body'"
+					[filterPlaceholder]="
+						config.filterPlaceholder ||
+						`Введите минимум ${config.minSearchLength || 2} символа для поиска...`
+					"
+					[loading]="loadingById() || searching()"
+					[size]="selectSize()"
+					styleClass="w-full"
+				>
+					<!-- Кастомный шаблон для отображения опции в списке -->
+					<ng-template pTemplate="item" let-option>
+						<div class="flex items-center gap-2">
+							<!-- Индикатор активности -->
+							<span
+								class="inline-block w-2 h-2 rounded-full shrink-0"
+								[ngClass]="{
+									'bg-green-500': option.active !== false,
+									'bg-red-500': option.active === false,
+								}"
+								[title]="option.active === false ? 'Неактивен' : 'Активен'"
+							></span>
+							<!-- Фото -->
+							@if (option.photo) {
+								<img
+									[src]="option.photo"
+									alt=""
+									class="w-6 h-6 rounded-full object-cover shrink-0"
+									onerror="this.style.display='none'"
+								/>
+							} @else {
+								<span
+									class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-300 text-xs font-medium text-gray-600 shrink-0"
+								>
+									{{ getInitials(option.label) }}
+								</span>
+							}
+							<!-- Текст -->
+							<span class="flex-1 truncate" [title]="option.label">
+								{{ truncateLabel(option.label) }}
+							</span>
+						</div>
+					</ng-template>
+
+					<!-- Кастомный шаблон для выбранного значения -->
+					<ng-template pTemplate="selectedItem" let-option>
+						@if (getSelectedOption(); as selectedOption) {
+							<div class="flex items-center gap-2">
+								<!-- Индикатор активности -->
+								<span
+									class="inline-block w-2 h-2 rounded-full shrink-0"
+									[ngClass]="{
+										'bg-green-500': selectedOption.active !== false,
+										'bg-red-500': selectedOption.active === false,
+									}"
+									[title]="
+										selectedOption.active === false ? 'Неактивен' : 'Активен'
+									"
+								></span>
+								<!-- Фото -->
+								@if (selectedOption.photo) {
+									<img
+										[src]="selectedOption.photo"
+										alt=""
+										class="w-6 h-6 rounded-full object-cover shrink-0"
+										onerror="this.style.display='none'"
+									/>
+								} @else {
+									<span
+										class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-300 text-xs font-medium text-gray-600 shrink-0"
+									>
+										{{ getInitials(selectedOption.label) }}
+									</span>
+								}
+								<!-- Текст -->
+								<span class="flex-1 truncate" [title]="selectedOption.label">
+									{{ truncateLabel(selectedOption.label) }}
+								</span>
+							</div>
+						} @else if (loadingById()) {
+							<span class="flex items-center gap-2">
+								<i class="pi pi-spin pi-spinner text-xs"></i>
+								<span>Загрузка...</span>
+							</span>
+						} @else {
+							<span>{{ _value }}</span>
+						}
+					</ng-template>
+
+					<ng-template pTemplate="empty">
+						<div class="p-2 text-center text-sm text-color-secondary">
+							{{
+								config.filterPlaceholder ||
+									`Введите минимум ${config.minSearchLength || 2} символа для поиска`
+							}}
+						</div>
+					</ng-template>
+				</p-select>
+				<button
+					*ngIf="editMode"
+					pButton
+					type="button"
+					icon="pi pi-times"
+					class="p-button-text p-button-sm"
+					(click)="onCancel()"
+					title="Отмена"
+				></button>
+			</div>
+		</lib-control>
+	</lib-control-wrap>
+} @else {
+	<p-select
+		[options]="options()"
+		[ngModel]="_value"
+		(ngModelChange)="onChangeValue($event)"
+		(blur)="onBlur()"
+		(onFilter)="onFilter($event)"
+		(onShow)="onShow()"
+		optionLabel="label"
+		optionValue="value"
+		[placeholder]="config.placeholder || 'Выберите значение'"
+		[showClear]="true"
+		[filter]="true"
+		[appendTo]="'body'"
+		[filterPlaceholder]="
+			config.filterPlaceholder ||
+			`Введите минимум ${config.minSearchLength || 2} символа для поиска...`
+		"
+		[disabled]="disabled"
+		[loading]="loadingById() || searching()"
+		[size]="selectSize()"
+		styleClass="w-full"
+	>
+		<!-- Кастомный шаблон для отображения опции в списке -->
+		<ng-template pTemplate="item" let-option>
+			<div class="flex items-center gap-2">
+				<!-- Индикатор активности -->
+				<span
+					class="inline-block w-2 h-2 rounded-full shrink-0"
+					[ngClass]="{
+						'bg-green-500': option.active !== false,
+						'bg-red-500': option.active === false,
+					}"
+					[title]="option.active === false ? 'Неактивен' : 'Активен'"
+				></span>
+				<!-- Фото -->
+				@if (option.photo) {
+					<img
+						[src]="option.photo"
+						alt=""
+						class="w-6 h-6 rounded-full object-cover shrink-0"
+						onerror="this.style.display='none'"
+					/>
+				} @else {
+					<span
+						class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-300 text-xs font-medium text-gray-600 shrink-0"
+					>
+						{{ getInitials(option.label) }}
+					</span>
+				}
+				<!-- Текст -->
+				<span class="flex-1 truncate" [title]="option.label">
+					{{ truncateLabel(option.label) }}
+				</span>
+			</div>
+		</ng-template>
+
+		<!-- Кастомный шаблон для выбранного значения -->
+		<ng-template pTemplate="selectedItem" let-option>
+			@if (getSelectedOption(); as selectedOption) {
+				<div class="flex items-center gap-2">
+					<!-- Индикатор активности -->
+					<span
+						class="inline-block w-2 h-2 rounded-full shrink-0"
+						[ngClass]="{
+							'bg-green-500': selectedOption.active !== false,
+							'bg-red-500': selectedOption.active === false,
+						}"
+						[title]="selectedOption.active === false ? 'Неактивен' : 'Активен'"
+					></span>
+					<!-- Фото -->
+					@if (selectedOption.photo) {
+						<img
+							[src]="selectedOption.photo"
+							alt=""
+							class="w-6 h-6 rounded-full object-cover shrink-0"
+							onerror="this.style.display='none'"
+						/>
+					} @else {
+						<span
+							class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-300 text-xs font-medium text-gray-600 shrink-0"
+						>
+							{{ getInitials(selectedOption.label) }}
+						</span>
+					}
+					<!-- Текст -->
+					<span class="flex-1 truncate" [title]="selectedOption.label">
+						{{ truncateLabel(selectedOption.label) }}
+					</span>
+				</div>
+			} @else if (loadingById()) {
+				<span class="flex items-center gap-2">
+					<i class="pi pi-spin pi-spinner text-xs"></i>
+					<span>Загрузка...</span>
+				</span>
+			} @else {
+				<span>{{ _value }}</span>
+			}
+		</ng-template>
+
+		<ng-template pTemplate="empty">
+			<div class="p-2 text-center text-sm text-color-secondary">
+				{{
+					config.filterPlaceholder ||
+						`Введите минимум ${config.minSearchLength || 2} символа для поиска`
+				}}
+			</div>
+		</ng-template>
+	</p-select>
+}

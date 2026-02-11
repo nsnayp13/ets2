@@ -22,6 +22,7 @@ const DEFAULT_DX_SETTINGS = {
 	columnFixing: { enabled: true },
 	columnChooser: { enabled: true, mode: 'select' },
 	export: { enabled: true },
+
 	headerFilter: { visible: true, allowSearch: true },
 	filterRow: { visible: true, applyFilter: 'auto' },
 	groupPanel: { visible: true },

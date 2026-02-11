@@ -1,11 +1,12 @@
+import '../locale-setup';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   EventEmitter,
   Input,
-  Output, ViewChild,
-
+  Output,
+  ViewChild,
 } from '@angular/core';
 import {
   DxDataGridModule,
@@ -13,8 +14,11 @@ import {
   DxPopupModule,
   DxScrollViewModule,
   DxSelectBoxModule,
-  DxTemplateModule
+  DxTemplateModule,
 } from 'devextreme-angular';
+import { exportDataGrid } from 'devextreme/excel_exporter';
+import { Workbook } from 'devextreme-exceljs-fork';
+import { saveAs } from 'file-saver';
 
 @Component({
 	selector: 'app-dev-extreme',
@@ -25,7 +29,7 @@ import {
 		}
 
 		@if (type == 'Grid') {
-			<dx-data-grid (onInitialized)="onInstance($event)"></dx-data-grid>
+			<dx-data-grid (onInitialized)="onInstance($event)" (onExporting)="onExporting($event)"></dx-data-grid>
 		}
 
 		@if (type == 'Popup') {
@@ -53,6 +57,17 @@ export class DevExtremeComponent implements AfterViewInit  {
   @Output() popupInstance = new EventEmitter<string>();
   @Output() popupComponent = new EventEmitter<DxPopupComponent>();
   @ViewChild('popup', { static: false }) popup!: DxPopupComponent;
+
+	onExporting(e: any) {
+		e.cancel = true;
+		const workbook = new Workbook();
+		const worksheet = workbook.addWorksheet('Data');
+		exportDataGrid({ component: e.component, worksheet, autoFilterEnabled: true }).then(() => {
+			workbook.xlsx.writeBuffer().then((buffer: BlobPart) => {
+				saveAs(new Blob([buffer], { type: 'application/octet-stream' }), 'Data.xlsx');
+			});
+		});
+	}
 
 	onInstance($event: any) {
 		if (this.type === 'Grid') {

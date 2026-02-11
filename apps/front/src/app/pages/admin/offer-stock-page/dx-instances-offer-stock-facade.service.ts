@@ -21,6 +21,8 @@ export class DxInstancesOfferStockFacadeService {
 			keyExpr: 'id',
 			allowColumnResizing: true,
 			repaintChangesOnly: true,
+			export: { enabled: true },
+			
 			searchPanel: {
 				visible: true,
 				highlightCaseSensitive: false,
@@ -88,6 +90,7 @@ export class DxInstancesOfferStockFacadeService {
 				tap(data => {
 					if (data) {
 						this.instance.option('dataSource', data);
+						this.instance.repaint()
 					}
 				}),
 			)

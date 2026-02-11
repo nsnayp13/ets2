@@ -28,6 +28,7 @@
 		"analysis-bundle": "esbuild-visualizer --metadata dist\\apps\\front\\stats.json",
 		"pwa:front": "http-server dist/apps/front/browser",
 		"start:web-comp:dxgrid": "cd apps/web-components/dev-extreme/ && ng serve",
+		"build:dx": "nx build dev-extreme && node -e \"const fs=require('fs');const path=require('path');const src=path.join('apps/web-components/dev-extreme/dist/ets-dex-table/browser');const dst=path.join('apps/front/src/assets/web-components/dev-extreme/browser');['main.js','styles.css'].forEach(f=>{const a=path.join(src,f);const b=path.join(dst,f);if(fs.existsSync(a)){fs.copyFileSync(a,b);console.log('Copied',f);}});const mediaSrc=path.join(src,'media');const mediaDst=path.join(dst,'media');if(fs.existsSync(mediaSrc)){fs.mkdirSync(mediaDst,{recursive:true});fs.readdirSync(mediaSrc).forEach(f=>fs.copyFileSync(path.join(mediaSrc,f),path.join(mediaDst,f)));console.log('Copied media');}\"",
 		"start:story": "nx storybook front",
 		"playwright:install": "playwright install chromium",
 		"test:e2e": "nx e2e front",

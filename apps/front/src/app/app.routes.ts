@@ -42,6 +42,7 @@ export const appRoutes: Route[] = [
 	{
 		path: '',
 		component: EmptyLayoutComponent,
+		canActivate: [AuthGuard],
 		children: [
 			{
 				path: 'admin/pricelists/:id',
@@ -83,7 +84,7 @@ export const appRoutes: Route[] = [
 	{
 		path: '',
 		component: FullLayoutsComponent,
-		// canActivate: [AuthGuard],
+		canActivate: [AuthGuard],
 		children: [
 			{
 				path: 'admin',

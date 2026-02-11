@@ -20,7 +20,7 @@ export const WIRKSAM_SLOWMOVER_PRODUCT_IDS: number[] = [
 ];
 
 /** ID компаний: А.П.Р., ТракМоторс, ТракДрайв — исключаются из акции feb 2026 */
-export const WIRKSAM_SLOWMOVER_EXCLUDE_COMPANY_IDS = [40606, 27421, 1391];
+export const WIRKSAM_SLOWMOVER_EXCLUDE_COMPANY_IDS = [40606, 27421, 1391,27587];
 
 /** Список productId для акции "Объемные slowmover" (фев 2026) */
 export const WIRKSAM_SLOWMOVER_FEB2026_PRODUCT_IDS: number[] = [
@@ -34,7 +34,7 @@ export function getPromotionsConfig(): Promotion[] {
 	return [
 		{
 			id: 1,
-			name: 'Максимум Сцепления (ноя 2025)',
+			name: 'Максимум Сцепления',
 			dateFrom: new Date('2025-11-01'),
 			dateTo: new Date('2025-11-30 23:59:59'),
 			type: 'single_prizes',
@@ -43,9 +43,59 @@ export function getPromotionsConfig(): Promotion[] {
 				{ place: 2, label: '2 место', reward: 'доп. приз' },
 				{ place: 3, label: '3 место', reward: 'доп. приз' },
 			],
-			description: `Условия: участвуют менеджеры и руководители подразделений, продавшие сцепления Wirksam на сумму от 100 000 ₽.<br>
-Минимальный порог: 100 000 ₽ = гарантированные 2 000 ₽. Каждые +100 000 ₽ сверх порога = +2 000 ₽ к бонусу.<br>
-Пример: 500 000 ₽ → 10 000 ₽; 1 500 000 ₽ → 30 000 ₽. Топ-3 лидеров получат дополнительные призы.`,
+			description: `Условия:<br>
+Участвуют менеджеры и руководители подразделений, продавшие сцепления Wirksam на сумму от 100 000 ₽.<br><br>
+Минимальный порог: 100 000 ₽ = гарантированные 2 000 ₽.<br>
+Каждые +100 000 ₽ сверх порога = +2 000 ₽ к бонусу.<br><br>
+Пример расчета:<br>
+500 000 ₽ → 10 000 ₽<br>
+1 500 000 ₽ → 30 000 ₽ 🏆<br><br>
+Важное:<br>
+Учитываются только сцепления Wirksam.<br>
+Суммы округляются до ближайших 100 000 ₽.<br>
+Топ-3 лидеров получат дополнительные призы — сувенирную продукцию! 🎁<br><br>
+Действуйте!<br>
+Добейтесь максимальных продаж — ваша награда зависит только от ваших усилий.<br>
+Покажите ваш профессионализм — ваши усилия будут вознаграждены! 💪`,
+			settings: {
+				tableColumns: [
+					{ field: 'authorName', header: 'Сотрудник', type: 'string', visible: true },
+					{ field: 'sum', header: 'Сумма Wirksam', type: 'number', visible: true },
+					{ field: 'sumWin', header: 'Бонус', type: 'number', visible: true },
+				],
+				filter: {
+					groupBy: [GroupBy.Author],
+					brandIds: [WIRKSAM_BRAND_ID],
+					groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
+				},
+				mapper: 'wirksamClutchBonus',
+			},
+		},
+		{
+			id: 5,
+			name: 'Максимум Сцепления (фев 2026)',
+			dateFrom: new Date('2026-02-01'),
+			dateTo: new Date('2026-02-28 23:59:59'),
+			type: 'single_prizes',
+			places: [
+				{ place: 1, label: '1 место', reward: 'доп. приз' },
+				{ place: 2, label: '2 место', reward: 'доп. приз' },
+				{ place: 3, label: '3 место', reward: 'доп. приз' },
+			],
+			description: `Условия:<br>
+Участвуют менеджеры и руководители подразделений, продавшие сцепления Wirksam на сумму от 100 000 ₽.<br><br>
+Минимальный порог: 100 000 ₽ = гарантированные 2 000 ₽.<br>
+Каждые +100 000 ₽ сверх порога = +2 000 ₽ к бонусу.<br><br>
+Пример расчета:<br>
+500 000 ₽ → 10 000 ₽<br>
+1 500 000 ₽ → 30 000 ₽ 🏆<br><br>
+Важное:<br>
+Учитываются только сцепления Wirksam.<br>
+Суммы округляются до ближайших 100 000 ₽.<br>
+Топ-3 лидеров получат дополнительные призы — сувенирную продукцию! 🎁<br><br>
+Действуйте!<br>
+Добейтесь максимальных продаж — ваша награда зависит только от ваших усилий.<br>
+Покажите ваш профессионализм — ваши усилия будут вознаграждены! 💪`,
 			settings: {
 				tableColumns: [
 					{ field: 'authorName', header: 'Сотрудник', type: 'string', visible: true },
@@ -98,7 +148,7 @@ export function getPromotionsConfig(): Promotion[] {
 Общий результат 6,5 млн = 60 т.р. + (1,5 млн × 4%) = призовой фонд 120 т.р.<br>
 При личном результате в 500 т.р. (7,9% от общих 9,5 млн) выплата составляет = 9 231 руб.<br><br>
 Важно: в приложенном файле нет ориентира, на запчасти направления трансмиссия и сцепления предлагается делать базовую скидку 5–10% от оптовой цены, по моторной группе 10–20%. Если продажа указанного ассортимента будет совершена ниже себестоимости — не следует её переносить (в основной мотивации эти минуса в марже уберём, а сумму оставим). Реализации в А.П.Р., ТракМоторс и ТракДрайв, Форум в зачёт акции не идут.<br><br>
-Список товаров: <a href="https://siteapi.etsgroup.ru/media/images/challenge5.xlsx" target="_blank" rel="noopener noreferrer">challenge5.xlsx</a>`,
+Список товаров: <a href="https://siteapi.etsgroup.ru/media/images/challenge6.xlsx" target="_blank" rel="noopener noreferrer">challenge6.xlsx</a>`,
 			settings: {
 				tableColumns: [
 					{ field: 'authorName', header: 'Сотрудник', type: 'string', visible: true },

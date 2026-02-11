@@ -54,15 +54,15 @@ export class OrderProcessor extends WorkerHost {
 			return;
 		}
 
-		await this.order1cQueue.add(
-			ORDER_1C_JOBS.ORDER_1C_CREATE,
-			{ id: job.data.payload.id },
-			{
-				removeOnComplete: 100,
-				attempts: 3,
-				backoff: { type: 'fixed', delay: 1000 * 60 },
-			},
-		);
+		// await this.order1cQueue.add(
+		// 	ORDER_1C_JOBS.ORDER_1C_CREATE,
+		// 	{ id: job.data.payload.id },
+		// 	{
+		// 		removeOnComplete: 100,
+		// 		attempts: 3,
+		// 		backoff: { type: 'fixed', delay: 1000 * 60 },
+		// 	},
+		// );
 
 		await this.order1cQueue.add(
 			ORDER_1C_JOBS.ORDER_1C_PEREHOD_CREATE,

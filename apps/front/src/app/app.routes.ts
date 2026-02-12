@@ -10,43 +10,29 @@ import { AdminLayoutComponent } from './layout/admin-layout';
 import { requiredAuthGuard } from './layout/guards';
 
 export const appRoutes: Route[] = [
-	// ── Layout: SiteLayout (Main Page) ───────────────────
+	// ── SiteLayout: один экземпляр для всех публичных страниц ─
 	{
-		path: 'layout/main',
+		path: 'layout',
 		component: SiteLayoutComponent,
 		children: [
 			{
-				path: '',
+				path: 'main',
 				loadComponent: () =>
 					import('./layout/site-layout/pages/main-page/main-page.component').then(
 						m => m.MainPageComponent,
 					),
 			},
-		],
-	},
-	// ── Layout: SiteLayout (Offer Page) ──────────────────
-	{
-		path: 'layout/offers/:brand/:article',
-		component: SiteLayoutComponent,
-		canActivate: [requiredAuthGuard],
-		children: [
 			{
-				path: '',
+				path: 'offers/:brand/:article',
+				canActivate: [requiredAuthGuard],
 				loadComponent: () =>
 					import('./layout/site-layout/pages/offer-page/offer-page.component').then(
 						m => m.OfferPageComponent,
 					),
 			},
-		],
-	},
-	// ── Layout: SiteLayout (Baskets Page) ────────────────
-	{
-		path: 'layout/baskets',
-		component: SiteLayoutComponent,
-		canActivate: [requiredAuthGuard],
-		children: [
 			{
-				path: '',
+				path: 'baskets',
+				canActivate: [requiredAuthGuard],
 				loadComponent: () =>
 					import('./layout/site-layout/pages/baskets-page/baskets-page.component').then(
 						m => m.BasketsPageComponent,
@@ -54,7 +40,7 @@ export const appRoutes: Route[] = [
 			},
 		],
 	},
-	// ── Layout: AdminLayout (Admin Page) ─────────────────
+	// ── AdminLayout ──────────────────────────────────────
 	{
 		path: 'layout/admin',
 		component: AdminLayoutComponent,

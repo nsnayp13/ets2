@@ -4,120 +4,114 @@ import { BasketModel } from '@common/back-gql/graphql';
 import { AccountStore, BasketStore } from '../..';
 
 /**
- * Baskets Page — список корзин текущего аккаунта.
- *
- * - Требует валидный Auth
- * - Контент зависит от выбранного account
- * - Показывает все корзины с кнопкой «Сделать активной»
+ * Baskets Page — список корзин + содержимое активной корзины.
  */
 @Component({
   selector: 'app-baskets-page',
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="baskets-page">
-      <h1>Корзины</h1>
+    <div class="max-w-5xl mx-auto">
+      <h1 class="text-2xl font-semibold mb-4">Корзины</h1>
 
       @if (loading()) {
-        <p>Загрузка корзин...</p>
+        <p class="text-gray-500">Загрузка корзин...</p>
       } @else if (baskets().length === 0) {
-        <p>Нет корзин для текущего аккаунта.</p>
+        <p class="text-gray-500">Нет корзин для текущего аккаунта.</p>
       } @else {
-        <p>Аккаунт: <strong>{{ accountName() }}</strong></p>
-        <p>Активная корзина: <strong>{{ activeBasketTitle() }}</strong></p>
+        <p class="text-sm text-gray-500 mb-4">
+          Аккаунт: <strong class="text-gray-800">{{ accountName() }}</strong>
+        </p>
 
-        <ul class="baskets-list">
+        <!-- Список корзин -->
+        <div class="flex flex-col gap-2 mb-8">
           @for (basket of baskets(); track basket.id) {
-            <li class="baskets-list__item" [class.baskets-list__item--active]="basket.id === activeBasketId()">
-              <div class="baskets-list__info">
-                <span class="baskets-list__title">{{ basket.title ?? 'Без названия' }}</span>
-                <span class="baskets-list__meta">
-                  ID: {{ basket.id }} | Сумма: {{ basket.sum ?? 0 | number:'1.2-2' }}
+            <div
+              class="flex items-center justify-between px-4 py-3 rounded-lg border bg-white transition-colors"
+              [class.border-blue-500]="basket.id === activeBasketId()"
+              [class.bg-blue-50]="basket.id === activeBasketId()"
+              [class.border-gray-200]="basket.id !== activeBasketId()"
+            >
+              <div class="flex flex-col gap-0.5">
+                <span class="text-[15px] font-medium">{{ basket.title ?? 'Без названия' }}</span>
+                <span class="text-xs text-gray-500">
+                  {{ basket.offers?.length ?? 0 }} позиций · {{ basket.sum ?? 0 | number:'1.2-2' }} ₽
                 </span>
               </div>
-              <div class="baskets-list__actions">
+              <div>
                 @if (basket.id === activeBasketId()) {
-                  <span class="baskets-list__badge">Активная</span>
+                  <span class="text-sm text-blue-600 font-medium">Активная</span>
                 } @else {
-                  <button class="baskets-list__btn" (click)="onMakeActive(basket)">
+                  <button
+                    class="px-3 py-1.5 text-sm border border-blue-500 text-blue-600 rounded hover:bg-blue-50 transition-colors cursor-pointer"
+                    (click)="onMakeActive(basket)"
+                  >
                     Сделать активной
                   </button>
                 }
               </div>
-            </li>
+            </div>
           }
-        </ul>
+        </div>
+
+        <!-- Содержимое активной корзины -->
+        @if (activeBasket()) {
+          <h2 class="text-xl font-semibold mb-3">
+            Содержимое: {{ activeBasket()!.title }}
+            <span class="text-base font-normal text-gray-500">({{ activeOffers().length }} позиций)</span>
+          </h2>
+
+          @if (activeOffers().length === 0) {
+            <p class="text-gray-500">Корзина пуста.</p>
+          } @else {
+            <!-- Шапка таблицы -->
+            <div class="grid grid-cols-[1fr_100px_80px_80px_100px_80px] gap-2 px-4 py-2 bg-gray-100 rounded-t-lg text-xs font-medium text-gray-600 uppercase tracking-wide">
+              <span>Товар</span>
+              <span>Прайс</span>
+              <span class="text-right">Цена</span>
+              <span class="text-right">Кол-во</span>
+              <span class="text-right">Сумма</span>
+              <span class="text-right">Срок</span>
+            </div>
+
+            <!-- Строки -->
+            @for (offer of activeOffers(); track offer.id) {
+              <div class="grid grid-cols-[1fr_100px_80px_80px_100px_80px] gap-2 px-4 py-3 border-b border-gray-100 text-sm items-center">
+                <div class="flex flex-col gap-0.5 min-w-0">
+                  <span class="font-medium truncate">{{ offer.brand }} {{ offer.oem }}</span>
+                  <span class="text-xs text-gray-500 truncate">{{ offer.name }}</span>
+                </div>
+                <span class="text-xs text-gray-600 truncate">{{ offer.pricelist.shortName }}</span>
+                <span class="text-right font-medium">{{ offer.prices.price | number:'1.2-2' }}</span>
+                <span class="text-right">
+                  @if (offer.basketItem) {
+                    {{ offer.basketItem.quantity }}
+                  } @else {
+                    —
+                  }
+                </span>
+                <span class="text-right font-medium">
+                  @if (offer.basketItem?.sum; as sum) {
+                    {{ sum | number:'1.2-2' }}
+                  } @else {
+                    —
+                  }
+                </span>
+                <span class="text-right text-xs text-gray-500">{{ offer.delivery.srok }} дн.</span>
+              </div>
+            }
+
+            <!-- Итого -->
+            <div class="flex justify-end px-4 py-3 bg-gray-50 rounded-b-lg">
+              <span class="text-sm font-semibold">
+                Итого: {{ activeBasket()!.sum ?? 0 | number:'1.2-2' }} ₽
+              </span>
+            </div>
+          }
+        }
       }
     </div>
   `,
-  styles: [
-    `
-      .baskets-page {
-        max-width: 960px;
-        margin: 0 auto;
-      }
-
-      .baskets-list {
-        list-style: none;
-        padding: 0;
-        margin: 16px 0;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-
-      .baskets-list__item {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 12px 16px;
-        border: 1px solid #e0e0e0;
-        border-radius: 8px;
-        background: #fff;
-      }
-
-      .baskets-list__item--active {
-        border-color: #1976d2;
-        background: #e3f2fd;
-      }
-
-      .baskets-list__info {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-
-      .baskets-list__title {
-        font-size: 15px;
-        font-weight: 500;
-      }
-
-      .baskets-list__meta {
-        font-size: 13px;
-        color: #666;
-      }
-
-      .baskets-list__badge {
-        font-size: 13px;
-        color: #1976d2;
-        font-weight: 500;
-      }
-
-      .baskets-list__btn {
-        padding: 6px 14px;
-        border: 1px solid #1976d2;
-        border-radius: 4px;
-        background: transparent;
-        color: #1976d2;
-        cursor: pointer;
-        font-size: 13px;
-      }
-
-      .baskets-list__btn:hover {
-        background: #e3f2fd;
-      }
-    `,
-  ],
 })
 export class BasketsPageComponent {
   private readonly accountStore = inject(AccountStore);
@@ -127,7 +121,10 @@ export class BasketsPageComponent {
   readonly baskets = this.basketStore.baskets;
   readonly activeBasketId = this.basketStore.activeBasketId;
   readonly activeBasketTitle = this.basketStore.activeBasketTitle;
+  readonly activeBasket = this.basketStore.activeBasket;
   readonly accountName = computed(() => this.accountStore.clientName() ?? '—');
+
+  readonly activeOffers = computed(() => this.activeBasket()?.offers ?? []);
 
   onMakeActive(basket: BasketModel): void {
     console.log('[NEW] BasketsPage — making active:', basket.id, basket.title);

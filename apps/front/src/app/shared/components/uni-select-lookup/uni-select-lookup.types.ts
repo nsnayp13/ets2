@@ -13,6 +13,9 @@ export interface LookupOption {
 	active?: boolean | null;
 }
 
+/** Функция для проверки прав на редактирование */
+export type CanEditFn = (currentValue: number | null) => Promise<boolean> | boolean;
+
 /** Конфигурация для lookup компонента */
 export interface LookupConfig<TItem = unknown, TFilter = Record<string, unknown>> {
 	/** Минимальная длина поиска */
@@ -33,6 +36,8 @@ export interface LookupConfig<TItem = unknown, TFilter = Record<string, unknown>
 	baseFilter?: TFilter;
 	/** Размер селекта */
 	size?: 'small' | 'large';
+	/** Функция для проверки прав на редактирование (опционально) */
+	canEditFn?: CanEditFn;
 }
 
 /** Интерфейс для фасада lookup (опциональный, для документации) */

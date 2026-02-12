@@ -26,7 +26,7 @@ export const appRoutes: Route[] = [
 	},
 	// ── Layout: SiteLayout (Offer Page) ──────────────────
 	{
-		path: 'layout/offers',
+		path: 'layout/offers/:brand/:article',
 		component: SiteLayoutComponent,
 		canActivate: [requiredAuthGuard],
 		children: [

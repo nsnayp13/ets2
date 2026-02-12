@@ -7,7 +7,7 @@ import { BasketModel } from '@common/back-gql/graphql';
 import { AccountKey } from '../../models';
 import { AccountStore } from './account.store';
 import { AccountPersistenceService } from '../services';
-import { GET_BASKETS } from '../graphql';
+import { GET_BASKETS, CREATE_BASKET } from '../graphql';
 
 /**
  * BasketStore — уровень SiteLayout.
@@ -97,6 +97,39 @@ export class BasketStore {
     this._activeBasket.set(basket);
     this.persistence.setBasketIdForAccount(accountKey, String(basket.id));
     console.log('[NEW] BasketStore — manually selected basket:', basket.id, basket.title);
+  }
+
+  /**
+   * Создаёт новую корзину, перезагружает список и делает её активной.
+   */
+  async createBasket(title: string): Promise<void> {
+    const accountKey = this.accountStore.accountKey();
+    if (!accountKey) return;
+
+    console.log('[NEW] BasketStore — creating basket:', title);
+
+    const result$ = this.apollo
+      .mutate<{ createBasket: BasketModel }>({
+        mutation: CREATE_BASKET,
+        variables: { title, visible: true },
+      })
+      .pipe(map((result) => result.data?.createBasket ?? null));
+
+    const created = await firstValueFrom(result$);
+    if (!created) return;
+
+    console.log('[NEW] BasketStore — created basket:', created.id, created.title);
+
+    // Перезагружаем все корзины с бека
+    const baskets = await this.fetchBaskets();
+    this._baskets.set(baskets);
+
+    // Делаем новую активной
+    const newActive = baskets.find((b) => String(b.id) === String(created.id)) ?? created;
+    this._activeBasket.set(newActive);
+    this.persistence.setBasketIdForAccount(accountKey, String(newActive.id));
+
+    console.log('[NEW] BasketStore — new basket active:', newActive.id, newActive.title);
   }
 
   // ── Private ────────────────────────────────────────────

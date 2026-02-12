@@ -70,6 +70,7 @@ import {
 import { provideApollo } from 'apollo-angular';
 import { createApollo, createHasuraApollo } from './apollo.config';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
+import { accountIdInterceptor } from './layout';
 import { HttpLink } from 'apollo-angular/http';
 import { NGX_ECHARTS_CONFIG } from 'ngx-echarts';
 import { AuthenticationService } from './core/services/authentication.service';
@@ -104,7 +105,7 @@ export const appConfig: ApplicationConfig = {
 		{ provide: DefaultDataServiceConfig, useValue: defaultDataServiceConfig },
 		{ provide: JWT_OPTIONS, useValue: JWT_OPTIONS },
 		JwtHelperService,
-		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor, errorInterceptor])),
+		provideHttpClient(withFetch(), withInterceptors([jwtInterceptor, errorInterceptor, accountIdInterceptor])),
 		// Настройка API URL для photo upload
 		{ provide: PHOTO_UPLOAD_API_URL, useValue: `${environment.apiUrl}/files` },
 		// Основной Apollo клиент для NestJS GraphQL

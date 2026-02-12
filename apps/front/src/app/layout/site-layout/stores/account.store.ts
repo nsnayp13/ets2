@@ -8,6 +8,7 @@ import { AccountDetail } from '@common/back-gql/graphql';
 import { AccountKey, buildAccountKey } from '../../models';
 import { AuthStore } from '../../stores';
 import { AccountPersistenceService } from '../services';
+import { LayoutAccountContext } from '../../services/layout-account-context.service';
 import { ACCOUNT_DETAIL_QUERY } from '../graphql';
 
 /**
@@ -30,6 +31,7 @@ import { ACCOUNT_DETAIL_QUERY } from '../graphql';
 export class AccountStore {
   private readonly authStore = inject(AuthStore);
   private readonly persistence = inject(AccountPersistenceService);
+  private readonly accountContext = inject(LayoutAccountContext);
   private readonly apollo = inject(Apollo);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -165,6 +167,7 @@ export class AccountStore {
     this._loading.set(false);
     this._error.set(null);
     this.persistence.clearHash();
+    this.accountContext.setAccountId(null);
   }
 
   // ── Private ────────────────────────────────────────────
@@ -174,6 +177,7 @@ export class AccountStore {
    */
   private applyAccount(detail: AccountDetail): void {
     this._accountDetail.set(detail);
+    this.accountContext.setAccountId(detail.id);
 
     const defaultId = this.authStore.defaultAccountId();
     if (defaultId !== null) {

@@ -8,6 +8,7 @@ import { map } from 'rxjs/operators';
 import { BasketModel, ProductSearch } from '@common/back-gql/graphql';
 import { AuthStore } from '../../../stores';
 import { AccountStore, BasketStore } from '../../stores';
+import { BasketDropdownComponent } from '../basket-dropdown/basket-dropdown.component';
 import { GET_PRODUCT_SEARCH } from '../../graphql';
 
 /**
@@ -22,7 +23,7 @@ import { GET_PRODUCT_SEARCH } from '../../graphql';
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, BasketDropdownComponent],
   template: `
     <header class="app-header">
       <div class="app-header__brand">
@@ -82,35 +83,8 @@ import { GET_PRODUCT_SEARCH } from '../../graphql';
         }
       </div>
 
-      <!-- Корзина: двойная кнопка -->
-      <div class="basket-split" *ngIf="isAuthenticated() && hasActiveBasket()">
-        <a class="basket-split__main" routerLink="/layout/baskets">
-          <span class="basket-split__icon">🛒</span>
-          <span class="basket-split__title">{{ activeBasketTitle() }}</span>
-          <span class="basket-split__count">({{ totalItems() }})</span>
-        </a>
-        <button class="basket-split__arrow" (click)="toggleBasketDropdown()">
-          <span class="basket-split__caret">{{ basketDropdownOpen() ? '▲' : '▼' }}</span>
-        </button> 
-
-        @if (basketDropdownOpen()) {
-          <div class="basket-split__dropdown">
-            @for (basket of baskets(); track basket.id) {
-              <div
-                class="basket-split__item"
-                [class.basket-split__item--active]="basket.id === activeBasketId()"
-                (click)="onSelectBasket(basket)"
-              >
-                <span class="basket-split__item-title">{{ basket.title }}</span>
-                <span class="basket-split__item-meta">{{ basket.offers?.length ?? 0 }} шт. · {{ basket.sum | number:'1.0-0' }} ₽</span>
-                @if (basket.id === activeBasketId()) {
-                  <span class="basket-split__item-check">✓</span>
-                }
-              </div>
-            }
-          </div>
-        }
-      </div>
+      <!-- Корзина -->
+      <app-basket-dropdown *ngIf="isAuthenticated() && hasActiveBasket()" />
 
       <div class="app-header__actions">
         @if (isAuthenticated()) {
@@ -233,129 +207,6 @@ import { GET_PRODUCT_SEARCH } from '../../graphql';
         align-items: center;
       }
 
-      /* ── Basket split button ─────────────── */
-      .basket-split {
-        position: relative;
-        display: flex;
-        align-items: stretch;
-        border: 1px solid #e0e0e0;
-        border-radius: 6px;
-        overflow: visible;
-        background: #fff;
-      }
-
-      .basket-split__main {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 10px;
-        text-decoration: none;
-        color: inherit;
-        cursor: pointer;
-        font-size: 13px;
-        white-space: nowrap;
-        border-right: 1px solid #e0e0e0;
-      }
-
-      .basket-split__main:hover {
-        background: #f5f5f5;
-      }
-
-      .basket-split__icon {
-        font-size: 16px;
-      }
-
-      .basket-split__title {
-        font-weight: 500;
-        max-width: 120px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-
-      .basket-split__count {
-        color: #666;
-        font-size: 12px;
-      }
-
-      .basket-split__arrow {
-        display: flex;
-        align-items: center;
-        padding: 6px 8px;
-        border: none;
-        background: transparent;
-        cursor: pointer;
-        font-size: 10px;
-        color: #666;
-      }
-
-      .basket-split__arrow:hover {
-        background: #f5f5f5;
-      }
-
-      .basket-split__caret {
-        line-height: 1;
-      }
-
-      .basket-split__dropdown {
-        position: absolute;
-        top: 100%;
-        right: 0;
-        margin-top: 4px;
-        min-width: 260px;
-        background: #fff;
-        border: 1px solid #e0e0e0;
-        border-radius: 6px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        z-index: 100;
-        max-height: 300px;
-        overflow-y: auto;
-      }
-
-      .basket-split__item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 10px 12px;
-        cursor: pointer;
-        font-size: 13px;
-        border-bottom: 1px solid #f5f5f5;
-      }
-
-      .basket-split__item:last-child {
-        border-bottom: none;
-      }
-
-      .basket-split__item:hover {
-        background: #f5f5f5;
-      }
-
-      .basket-split__item--active {
-        background: #e3f2fd;
-      }
-
-      .basket-split__item--active:hover {
-        background: #bbdefb;
-      }
-
-      .basket-split__item-title {
-        font-weight: 500;
-        flex: 1;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .basket-split__item-meta {
-        color: #666;
-        font-size: 12px;
-        white-space: nowrap;
-      }
-
-      .basket-split__item-check {
-        color: #1976d2;
-        font-weight: 600;
-      }
-
       .app-header__actions {
         display: flex;
         align-items: center;
@@ -434,11 +285,6 @@ export class HeaderComponent {
 
   // ── Basket selectors ───────────────────────────────────
   readonly hasActiveBasket = this.basketStore.hasActiveBasket;
-  readonly activeBasketTitle = this.basketStore.activeBasketTitle;
-  readonly activeBasketId = this.basketStore.activeBasketId;
-  readonly totalItems = this.basketStore.totalItems;
-  readonly baskets = this.basketStore.baskets;
-  readonly basketDropdownOpen = signal(false);
 
   // ── Search state ───────────────────────────────────────
   readonly searchQuery = signal('');
@@ -484,17 +330,6 @@ export class HeaderComponent {
       { state: { hitId: item.hitId, productId: item.id } },
       
     );
-  }
-
-  // ── Basket handlers ────────────────────────────────────
-
-  toggleBasketDropdown(): void {
-    this.basketDropdownOpen.update((v) => !v);
-  }
-
-  onSelectBasket(basket: BasketModel): void {
-    this.basketStore.selectBasket(basket);
-    this.basketDropdownOpen.set(false);
   }
 
   // ── Account handlers ───────────────────────────────────

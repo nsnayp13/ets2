@@ -8,6 +8,10 @@ export { AccountStore, BasketStore } from './site-layout';
 
 // ── Services ─────────────────────────────────────────────
 export { AccountPersistenceService } from './site-layout';
+export { LayoutAccountContext } from './services';
+
+// ── Interceptors ─────────────────────────────────────────
+export { accountIdInterceptor } from './interceptors';
 
 // ── Components ───────────────────────────────────────────
 export { HeaderComponent } from './site-layout';

@@ -1,13 +1,11 @@
-import { Component, signal, PLATFORM_ID, inject } from '@angular/core';
-import { Router, RouterModule } from '@angular/router';
+import { Component, signal, inject } from '@angular/core';
+import { RouterModule } from '@angular/router';
 import { NotificationToastComponent } from '@ui/components/notification-toast/notification-toast.component';
 import { SearchPopupComponent } from '@ui/components/search-popup/search-popup.component';
-import { SessionService } from './core/services/session.service';
-import { HashRoutingService } from './core/services/hash-routing-service.service';
 import { PreloadComponent } from './shared/components/preload/preload.component';
 import { NgIf } from '@angular/common';
-import { PrimarySessionFacade } from './core/facades/primary-session.facade';
 import { AuthenticationService } from './core/services/authentication.service';
+import { BootstrapService } from './core/services/bootstrap.service';
 
 @Component({
 	standalone: true,
@@ -24,55 +22,23 @@ import { AuthenticationService } from './core/services/authentication.service';
 })
 export class AppComponent {
 	title = 'front';
-
 	loading = signal(false);
-	private isHydrating = true;
 
-	private router = inject(Router);
-	private session = inject(SessionService);
-	private hashRoutingService = inject(HashRoutingService);
-	private primarySessionFacade = inject(PrimarySessionFacade);
 	private authService = inject(AuthenticationService);
-	private platformId = inject(PLATFORM_ID);
+	private bootstrapService = inject(BootstrapService);
 
 	constructor() {
-		// После первой навигации считаем гидратацию завершенной
-		// this.router.events.subscribe(event => {
-		// 	if (event instanceof NavigationEnd && this.isHydrating) {
-		// 		// Первая навигация после SSR - гидратация завершена
-		// 		setTimeout(() => {
-		// 			this.isHydrating = false;
-		// 		}, 100);
-		// 	}
-
-		// 	if (event instanceof RouteConfigLoadStart) {
-		// 		// Игнорируем события lazy loading во время гидратации
-		// 		if (!this.isHydrating && isPlatformBrowser(this.platformId)) {
-		// 			this.loading.set(true);
-		// 		}
-		// 	} else if (
-		// 		event instanceof RouteConfigLoadEnd ||
-		// 		event instanceof NavigationEnd ||
-		// 		event instanceof NavigationError ||
-		// 		event instanceof NavigationCancel
-		// 	) {
-		// 		this.loading.set(false);
-		// 	}
-		// });
-
 		if (typeof window !== 'undefined') {
-			this.session.loadSessionFromHash();
-			window.addEventListener('hashchange', () => {
-				this.session.loadSessionFromHash();
-			});
+			// Единая точка входа: проверка токена → bootstrap (profile → account → baskets → ready)
+			this.authService.restoreAuth().then(async () => {
+				const accessToken = this.authService.getAccessToken();
+				if (!accessToken) {
+					// Нет токена — не авторизован, bootstrap не нужен
+					return;
+				}
 
-			// Восстанавливаем авторизацию если есть ключи (accessToken)
-			// restoreAuth() всегда вызывает getProfile если есть токен
-			// и восстанавливает accountDetail из localStorage если есть sid
-			this.authService.restoreAuth().then(() => {
 				// НЕ восстанавливаем sid для /admin роутов
 				if (window.location.pathname.startsWith('/admin')) {
-					// Убираем sid из URL если он есть при переходе на /admin
 					if (window.location.hash.includes('sid=')) {
 						const newHash = window.location.hash
 							.replace(/sid=[^&]+&?/, '')
@@ -80,16 +46,24 @@ export class AppComponent {
 							.replace(/^#$/, '');
 						window.location.hash = newHash;
 					}
-					return;
 				}
 
-				// Восстанавливаем primary-session ТОЛЬКО если sid уже есть в URL
-				// Если sid нет - не восстанавливаем автоматически (только при явном выборе клиента)
-				if (window.location.hash.includes('sid=')) {
-					// Если sid есть в URL - восстанавливаем сессию тихо (без изменения URL)
-					this.primarySessionFacade.restorePrimarySessionSilently();
+				// Полная инициализация: profile → account → baskets → ready
+				const profile = await this.bootstrapService.bootstrap();
+				if (profile) {
+					this.authService.markAuthRestored({
+						id: profile.accountId,
+						email: profile.email,
+						role: profile.role as unknown,
+					});
+				} else {
+					this.authService.markAuthRestored();
 				}
-				// Если sid нет - ничего не делаем, пользователь работает под основной сессией
+			});
+
+			// hashchange — менеджер переключил вкладку/сессию
+			window.addEventListener('hashchange', () => {
+				this.bootstrapService.onHashChange();
 			});
 		}
 	}

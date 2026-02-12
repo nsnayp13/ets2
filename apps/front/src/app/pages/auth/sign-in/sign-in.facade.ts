@@ -8,11 +8,10 @@ import { Apollo } from 'apollo-angular';
 import { GET_BASKETS } from '../../../components/cart/baskets.query';
 import { BasketModel } from '@common/back-gql/graphql';
 import { take, Observable } from 'rxjs';
-import { CartStore } from '../../site/cart-page/store/cart.store';
 import { Notifications } from '../../../core/constants/notifications.constants';
 import { Router } from '@angular/router';
-import { SessionService } from '../../../core/services/session.service';
 import { AccountSignalStore } from '../../../shared/signal-store/account.signal-store';
+import { BasketStore } from '../../../shared/store/basket-store.store';
 
 @Injectable({ providedIn: 'root' })
 export class SignInFacade {
@@ -22,9 +21,8 @@ export class SignInFacade {
 	private localStorageSyncService = inject(LocalStorageSyncService);
 	private logger = inject(LoggerService);
 	private apollo = inject(Apollo);
-	private cartStore = inject(CartStore);
 	private router = inject(Router);
-	private sessionService = inject(SessionService);
+	private basketStore = inject(BasketStore);
 
 	login(email: string, password: string): Observable<void> {
 		return new Observable<void>(observer => {
@@ -69,14 +67,7 @@ export class SignInFacade {
 										const baskets = data?.baskets || [];
 										if (baskets.length > 0) {
 											const firstId = Number(baskets[0].id);
-											// Ставим активную корзину в сигнал (локально для вкладки)
-											this.localStorageSyncService.setBasketActiveId(firstId);
-											// Обновляем basketActiveId в текущей сессии (sid)
-											this.sessionService.updateCurrentUserBasketActiveId(
-												firstId,
-											);
-											// --- Получаем сумму для первой корзины ---
-											this.cartStore.loadOffersByBasketId(firstId);
+											this.basketStore.setBasketActiveId(firstId);
 										}
 										observer.next();
 										observer.complete();

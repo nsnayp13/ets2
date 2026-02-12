@@ -1,8 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { OfferCalculated } from '@common/back-gql/graphql';
 import { BasketFacade } from './basket.facade';
-import { LocalStorageSyncService } from '../../core/services/local-storage-sync.service';
-import { SessionService } from '../../core/services/session.service';
+import { BasketStore } from '../store/basket-store.store';
 import { LoggerService } from '../../core/services/logger.service';
 
 export interface LocalBasketState {
@@ -25,8 +24,7 @@ export interface LocalBasketItem {
 @Injectable({ providedIn: 'root' })
 export class OffersFacade {
 	private readonly basketFacade = inject(BasketFacade);
-	private readonly localStorageSyncService = inject(LocalStorageSyncService);
-	private readonly sessionService = inject(SessionService);
+	private readonly basketStore = inject(BasketStore);
 	private readonly logger = inject(LoggerService);
 
 	// Сигнал для локального состояния корзины (для мгновенного обновления UI)
@@ -181,18 +179,12 @@ export class OffersFacade {
 	): void {
 		if (!offer?.id) return;
 
-		// Если basketId передан явно - используем его, иначе берем из session/localStorage
-		// Это позволяет переопределить активную корзину для конкретного компонента
-		const activeBasketId =
-			basketId ??
-			this.sessionService.getSession()?.basketActiveId ??
-			this.localStorageSyncService.basketActiveId();
+		const activeBasketId = basketId ?? this.basketStore.basketActiveId();
 		if (!activeBasketId) {
 			this.logger.warn('Нет активной корзины');
 			return;
 		}
 
-		// Мгновенно обновляем локальное состояние для UI
 		const newState: LocalBasketState = {
 			isInCart: true,
 			quantity: quantity,
@@ -252,18 +244,12 @@ export class OffersFacade {
 	removeItemFromBasket(offer: OfferCalculated, basketId?: number): void {
 		if (!offer?.id) return;
 
-		// Если basketId передан явно - используем его, иначе берем из session/localStorage
-		// Это позволяет переопределить активную корзину для конкретного компонента
-		const activeBasketId =
-			basketId ??
-			this.sessionService.getSession()?.basketActiveId ??
-			this.localStorageSyncService.basketActiveId();
+		const activeBasketId = basketId ?? this.basketStore.basketActiveId();
 		if (!activeBasketId) {
 			this.logger.warn('Нет активной корзины');
 			return;
 		}
 
-		// Мгновенно обновляем локальное состояние для UI
 		const newState: LocalBasketState = {
 			isInCart: false,
 			quantity: 0,

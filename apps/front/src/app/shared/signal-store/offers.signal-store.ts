@@ -3,7 +3,9 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { ProductOffer, ProductSearch } from '@common/back-gql/graphql';
 import { updateState, withDevtools } from '@angular-architects/ngrx-toolkit';
 import { OffersService } from '../../pages/site/offers-page/services/offers.service';
-import { LocalStorageSyncService } from '../../core/services/local-storage-sync.service';
+import { BasketStore } from '../store/basket-store.store';
+import { BootstrapService } from '../../core/services/bootstrap.service';
+import { AccountSignalStore } from '../signal-store/account.signal-store';
 import { catchError, concatMap } from 'rxjs/operators';
 import { of } from 'rxjs';
 
@@ -62,12 +64,22 @@ export const OffersStore = signalStore(
 
 	withMethods(store => {
 		const offersService = inject(OffersService);
-		const localStorageSyncService = inject(LocalStorageSyncService);
+		const basketStore = inject(BasketStore);
+		const bootstrapService = inject(BootstrapService);
+		const accountStore = inject(AccountSignalStore);
 
 		return {
-			// Поиск по OEM коду
 			searchByOem(oem: string, type = 0) {
-				const resolvedBasketId = localStorageSyncService.basketActiveId();
+				// Не делаем запрос пока приложение не готово
+				if (!bootstrapService.ready() || !accountStore.accountDetail()) {
+					updateState(store, '[Offers] Search By OEM Error', {
+						error: 'Данные ещё загружаются',
+						loading: false,
+					});
+					return;
+				}
+
+				const resolvedBasketId = basketStore.basketActiveId();
 				if (!resolvedBasketId || resolvedBasketId.toString().trim() === '') {
 					updateState(store, '[Offers] Search By OEM Error', {
 						error: 'Не выбрана корзина',
@@ -132,9 +144,17 @@ export const OffersStore = signalStore(
 					});
 			},
 
-			// Загрузка по ID
 			loadByIds(productId: string, hitId: string, basketId?: string) {
-				const resolvedBasketId = localStorageSyncService.basketActiveId();
+				// Не делаем запрос пока приложение не готово
+				if (!bootstrapService.ready() || !accountStore.accountDetail()) {
+					updateState(store, '[Offers] Load By IDs Error', {
+						error: 'Данные ещё загружаются',
+						loading: false,
+					});
+					return;
+				}
+
+				const resolvedBasketId = basketStore.basketActiveId();
 				if (!resolvedBasketId || resolvedBasketId.toString().trim() === '') {
 					updateState(store, '[Offers] Load By IDs Error', {
 						error: 'Не выбрана корзина',

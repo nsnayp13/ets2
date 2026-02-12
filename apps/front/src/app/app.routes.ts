@@ -5,8 +5,70 @@ import { EmptyLayoutComponent } from './shared/layouts/empty-layout/empty-layout
 import { AuthGuard } from './core/guards/auth.guard';
 import { NoAuthGuard } from './core/guards/no-auth.guard';
 import { ProductResolver } from './pages/site/product-page/product.resolver';
+import { SiteLayoutComponent } from './layout/site-layout';
+import { AdminLayoutComponent } from './layout/admin-layout';
+import { requiredAuthGuard } from './layout/guards';
 
 export const appRoutes: Route[] = [
+	// ── Layout: SiteLayout (Main Page) ───────────────────
+	{
+		path: 'layout/main',
+		component: SiteLayoutComponent,
+		children: [
+			{
+				path: '',
+				loadComponent: () =>
+					import('./layout/site-layout/pages/main-page/main-page.component').then(
+						m => m.MainPageComponent,
+					),
+			},
+		],
+	},
+	// ── Layout: SiteLayout (Offer Page) ──────────────────
+	{
+		path: 'layout/offers',
+		component: SiteLayoutComponent,
+		canActivate: [requiredAuthGuard],
+		children: [
+			{
+				path: '',
+				loadComponent: () =>
+					import('./layout/site-layout/pages/offer-page/offer-page.component').then(
+						m => m.OfferPageComponent,
+					),
+			},
+		],
+	},
+	// ── Layout: SiteLayout (Baskets Page) ────────────────
+	{
+		path: 'layout/baskets',
+		component: SiteLayoutComponent,
+		canActivate: [requiredAuthGuard],
+		children: [
+			{
+				path: '',
+				loadComponent: () =>
+					import('./layout/site-layout/pages/baskets-page/baskets-page.component').then(
+						m => m.BasketsPageComponent,
+					),
+			},
+		],
+	},
+	// ── Layout: AdminLayout (Admin Page) ─────────────────
+	{
+		path: 'layout/admin',
+		component: AdminLayoutComponent,
+		canActivate: [requiredAuthGuard],
+		children: [
+			{
+				path: '',
+				loadComponent: () =>
+					import('./layout/admin-layout/pages/admin-page/admin-page.component').then(
+						m => m.AdminPageComponent,
+					),
+			},
+		],
+	},
 	{
 		path: 'auth',
 		canActivate: [NoAuthGuard],

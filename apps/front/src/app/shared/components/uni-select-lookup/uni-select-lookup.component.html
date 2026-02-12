@@ -7,18 +7,48 @@
 	>
 		<lib-control-view>
 			<div #clickToEdit class="w-full">
-				<span *ngIf="getDisplayValue(); else placeholder">
-					{{ getDisplayValue() }}
-				</span>
-				<ng-template #placeholder>
+				@if (getSelectedOption(); as selectedOption) {
+					<div class="flex items-center gap-2 w-full">
+						<!-- Индикатор активности -->
+						<span
+							class="inline-block w-2 h-2 rounded-full shrink-0"
+							[ngClass]="{
+								'bg-green-500': selectedOption.active !== false,
+								'bg-red-500': selectedOption.active === false,
+							}"
+							[title]="
+								selectedOption.active === false ? 'Неактивен' : 'Активен'
+							"
+						></span>
+						<!-- Фото -->
+						@if (selectedOption.photo) {
+							<img
+								[src]="selectedOption.photo"
+								alt=""
+								class="w-6 h-6 rounded-full object-cover shrink-0"
+								onerror="this.style.display='none'"
+							/>
+						} @else {
+							<span
+								class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-300 text-xs font-medium text-gray-600 shrink-0"
+							>
+								{{ getInitials(selectedOption.label) }}
+							</span>
+						}
+						<!-- Текст -->
+						<span class="flex-1 truncate" [title]="selectedOption.label">
+							{{ truncateLabel(selectedOption.label) }}
+						</span>
+					</div>
+				} @else {
 					<span class="text-neutral-500 italic">
 						{{ config.placeholder || 'Выберите значение' }}
 					</span>
-				</ng-template>
+				}
 			</div>
 		</lib-control-view>
 		<lib-control>
-			<div class="flex items-center gap-2 w-full max-w-[500px]">
+			<div class="flex items-center gap-2 w-full">
 				<p-select
 					[options]="options()"
 					[ngModel]="_value"
@@ -38,6 +68,7 @@
 					"
 					[loading]="loadingById() || searching()"
 					[size]="selectSize()"
+					[disabled]="isDisabled"
 					styleClass="w-full"
 				>
 					<!-- Кастомный шаблон для отображения опции в списке -->
@@ -158,7 +189,7 @@
 			config.filterPlaceholder ||
 			`Введите минимум ${config.minSearchLength || 2} символа для поиска...`
 		"
-		[disabled]="disabled"
+		[disabled]="isDisabled"
 		[loading]="loadingById() || searching()"
 		[size]="selectSize()"
 		styleClass="w-full"

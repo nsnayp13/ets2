@@ -6,13 +6,11 @@
 <form [formGroup]="clientForm" class="flex flex-col gap-4 w-full wh-full pb-4" [hidden]="isLoading">
 	<div class="flex flex-col gap-1">
 		<!-- Ответственный и Подразделение -->
-		<div class="flex flex-row gap-2 mb-2 w-[50%]">
+		<div class="mb-2 w-[100%]">
 			<!-- Новый компонент uni-select-lookup -->
-			<div class="">
 				<ets-uni-select-lookup
 					entityType="user"
 					[label]="'Ответственный'"
-					[maxLabelLength]="8"
 					[config]="userLookupConfig"
 					[getItemQuery]="getUserQuery"
 					[getItemsQuery]="getUsersQuery"
@@ -22,10 +20,8 @@
 					(canceled)="onFieldCancel('responsibleId')"
 					formControlName="responsibleId"
 				></ets-uni-select-lookup>
-			</div>
-
-			<!--
-			<lib-control-wrap
+				
+			<!-- <lib-control-wrap
 				label="Ответственный"
 				[errors]="responsibleIdErrors()"
 				[editMode]="isFieldInEditMode('responsibleId')"
@@ -66,8 +62,10 @@
 						></button>
 					</div>
 				</lib-control>
-			</lib-control-wrap>
-			-->
+			</lib-control-wrap> -->
+		</div>
+
+		<div>
 			<lib-control-wrap
 				label="Подразделение"
 				[errors]="departmentIdErrors()"

@@ -1,15 +1,14 @@
 import {
 	ChangeDetectionStrategy,
+	ChangeDetectorRef,
 	Component,
 	EventEmitter,
 	forwardRef,
 	inject,
 	Input,
-	OnChanges,
 	OnDestroy,
 	OnInit,
 	Output,
-	SimpleChanges,
 	signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -19,7 +18,7 @@ import { ButtonModule } from 'primeng/button';
 import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
 import { UniSelectLookupFacade } from './uni-select-lookup.facade';
 import { UniSelectLookupStore } from './uni-select-lookup.store';
-import { LookupConfig, LookupOption, GetItemQuery, GetItemsQuery } from './uni-select-lookup.types';
+import { LookupConfig, LookupOption, GetItemQuery, GetItemsQuery, CanEditFn } from './uni-select-lookup.types';
 import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
 import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
 import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
@@ -69,10 +68,11 @@ import { ControlComponent } from '@ui/components/form-control-wrap/control/contr
 	],
 })
 export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, unknown>>
-	implements ControlValueAccessor, OnInit, OnChanges, OnDestroy
+	implements ControlValueAccessor, OnInit, OnDestroy
 {
 	private readonly facade = inject(UniSelectLookupFacade);
 	private readonly store = inject(UniSelectLookupStore);
+	private readonly cdr = inject(ChangeDetectorRef);
 	private readonly destroy$ = new Subject<void>();
 
 	/** Тип сущности для кэширования (например, 'user', 'client', 'brand') */
@@ -96,19 +96,10 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 	/** Метка поля (опциональный, для использования с lib-control-wrap) */
 	@Input() label?: string;
 
-	/** Максимальная длина отображаемого текста (по умолчанию 15) */
-	@Input() set maxLabelLength(value: number | string | undefined) {
-		// Преобразуем в число, если строка
-		const numValue = typeof value === 'string' ? Number(value) : value;
-		// Проверка на пустоту и валидность
-		const newValue = numValue != null && !isNaN(numValue) && numValue > 0 ? numValue : 15;
-		this._maxLabelLength.set(newValue);
-	}
-	get maxLabelLength(): number {
-		return this._maxLabelLength();
-	}
+	/** Максимальная длина отображаемого текста (если не указано, строка не обрезается) */
+	@Input() maxLabelLength: number | string | undefined;
 
-	private _maxLabelLength = signal<number>(15);
+	private _maxLabelLength: number | null = null;
 
 	/** Событие изменения режима редактирования */
 	@Output() editModeChange = new EventEmitter<boolean>();
@@ -141,22 +132,32 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 	private onChange: (value: number | null) => void = () => {};
 	// eslint-disable-next-line @typescript-eslint/no-empty-function
 	private onTouched: () => void = () => {};
-	disabled = false;
 
-	ngOnChanges(changes: SimpleChanges): void {
-		// Обновляем signal при изменении maxLabelLength через @Input()
-		if (changes['maxLabelLength']) {
-			const newValue = changes['maxLabelLength'].currentValue;
-			const numValue = typeof newValue === 'string' ? Number(newValue) : newValue;
-			const finalValue = numValue != null && !isNaN(numValue) && numValue > 0 ? numValue : 15;
-			this._maxLabelLength.set(finalValue);
+	/** Состояние disabled (можно передать напрямую или через formControl) */
+	@Input() disabled: boolean | undefined = undefined;
+
+	/** Внутреннее состояние disabled из FormControl (через setDisabledState) */
+	private _disabledFromControl = false;
+
+	/** Внутреннее состояние disabled из проверки прав */
+	private _disabledFromPermissionCheck = false;
+
+	/** Вычисляемое состояние disabled (объединяет Input, FormControl и проверку прав) */
+	get isDisabled(): boolean {
+		// Если Input disabled установлен явно, используем его
+		if (this.disabled !== undefined) {
+			return this.disabled;
 		}
+		// Объединяем состояние из FormControl и проверки прав
+		return this._disabledFromControl || this._disabledFromPermissionCheck;
 	}
 
 	ngOnInit(): void {
-		// Инициализируем signal из @Input() maxLabelLength при первой загрузке
-		const initialValue = this.maxLabelLength > 0 ? this.maxLabelLength : 15;
-		this._maxLabelLength.set(initialValue);
+		// Инициализируем maxLabelLength один раз при старте
+		// Преобразуем в число, если строка
+		const numValue = typeof this.maxLabelLength === 'string' ? Number(this.maxLabelLength) : this.maxLabelLength;
+		// Если значение не передано или невалидно, устанавливаем null (без ограничения)
+		this._maxLabelLength = numValue != null && !isNaN(numValue) && numValue > 0 ? numValue : null;
 
 		// Настройка дебаунса для поиска
 		const debounce = this.config.debounceTime ?? 300;
@@ -414,6 +415,8 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 		if (isEdit) {
 			// Сохраняем исходное значение при входе в режим редактирования
 			this.originalValue = this._value;
+			// Проверяем права на редактирование при входе в режим редактирования
+			this.checkEditPermissions(this._value);
 		}
 		this.editMode = isEdit;
 		this.editModeChange.emit(isEdit);
@@ -451,14 +454,14 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 
 	/**
 	 * Обрезать текст до указанной длины с многоточием
-	 * Использует maxLabelLength из signal
+	 * Если maxLabelLength не установлен (null), возвращает полную строку
 	 */
 	truncateLabel(label: string): string {
 		if (!label) return '';
-		// Используем maxLabelLength из signal
-		const maxLength = this._maxLabelLength();
-		if (label.length <= maxLength) return label;
-		return label.substring(0, maxLength) + '...';
+		// Если maxLength не установлен (null), возвращаем полную строку
+		if (this._maxLabelLength == null) return label;
+		if (label.length <= this._maxLabelLength) return label;
+		return label.substring(0, this._maxLabelLength) + '...';
 	}
 
 	// --- ControlValueAccessor ---
@@ -479,8 +482,12 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 				// Если нет в кэше, загружаем
 				this.loadItemById(value);
 			}
+			// Проверяем права на редактирование при установке значения
+			this.checkEditPermissions(value);
 		} else {
 			this.options.set([]);
+			// Если значение null, разрешаем редактирование (если нет других ограничений)
+			this._disabledFromPermissionCheck = false;
 		}
 	}
 
@@ -493,6 +500,30 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 	}
 
 	setDisabledState(isDisabled: boolean): void {
-		this.disabled = isDisabled;
+		this._disabledFromControl = isDisabled;
+	}
+
+	/**
+	 * Проверка прав на редактирование
+	 */
+	private async checkEditPermissions(currentValue: number | null): Promise<void> {
+		const canEditFn = this.config.canEditFn;
+		if (!canEditFn) {
+			// Если функция проверки прав не задана, разрешаем редактирование
+			this._disabledFromPermissionCheck = false;
+			this.cdr.markForCheck();
+			return;
+		}
+
+		try {
+			const canEdit = await Promise.resolve(canEditFn(currentValue));
+			// Если canEdit = true, то разрешаем редактирование (disabled = false)
+			// Если canEdit = false, то блокируем редактирование (disabled = true)
+			this._disabledFromPermissionCheck = !canEdit;
+		} catch {
+			// В случае ошибки блокируем редактирование
+			this._disabledFromPermissionCheck = true;
+		}
+		this.cdr.markForCheck();
 	}
 }

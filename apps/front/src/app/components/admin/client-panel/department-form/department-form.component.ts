@@ -20,6 +20,13 @@ import { ApolloError } from '@apollo/client/core';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { ScrollPanel } from 'primeng/scrollpanel';
+import { UniSelectLookupComponent } from '../../../../shared/components/uni-select-lookup';
+import {
+	createUserLookupConfig,
+	createGetUserQuery,
+	createGetUsersQuery,
+} from '../../../../shared/components/uni-select-lookup/user-select-lookup.example';
+import { UserFilterInput } from '@common/back-gql/graphql';
 import { LoggerService } from '../../../../core/services/logger.service';
 import {
 	GET_DEPARTMENTS_QUERY,
@@ -52,7 +59,14 @@ interface DepartmentFormModel {
 @Component({
 	selector: 'ets-department-form',
 	standalone: true,
-	imports: [CommonModule, ReactiveFormsModule, ScrollPanel, ButtonModule, SelectModule],
+	imports: [
+		CommonModule,
+		ReactiveFormsModule,
+		ScrollPanel,
+		ButtonModule,
+		SelectModule,
+		UniSelectLookupComponent,
+	],
 	templateUrl: './department-form.component.html',
 	styleUrl: './department-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -74,6 +88,15 @@ export class DepartmentFormComponent implements OnInit, OnChanges {
 	isLoadingDepartments = false;
 	isLoadingResponsibles = false;
 	isSaving = false;
+
+	// Конфигурация для uni-select-lookup пользователей
+	userLookupConfig = createUserLookupConfig({
+		placeholder: 'Выберите ответственного',
+		filterPlaceholder: 'Введите минимум 3 символа для поиска...',
+		baseFilter: { active: true } as UserFilterInput,
+	});
+	getUserQuery = createGetUserQuery();
+	getUsersQuery = createGetUsersQuery({ active: true } as UserFilterInput);
 
 	ngOnInit(): void {
 		this.initForm();

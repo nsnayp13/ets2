@@ -149,7 +149,9 @@ export const brandLookupConfig: LookupConfig<BrandFilterInput> = {
 | `getItemsQuery` | `GetItemsQuery<TItem, TFilter>` | ✅       | GraphQL запрос для получения списка элементов                      |
 | `editMode`      | `boolean`                       | ❌       | Режим редактирования (для использования с lib-control-wrap)        |
 | `errors`        | `any`                           | ❌       | Ошибки валидации (для использования с lib-control-wrap)            |
-| `label`         | `string`                        | ❌       | Метка поля (если указана, используется lib-control-wrap)           |
+| `label`         | `string`                        | ❌       | Метка поля. **Если указана** - компонент работает с режимом просмотра/редактирования через `lib-control-wrap`. **Если не указана** - компонент работает в простом режиме (сразу показывается селект для ввода данных, без режима просмотра) |
+| `size`          | `'small' \| 'large'`            | ❌       | Размер селекта. **Приоритет над `config.size`**. Если не указан, используется `config.size`, иначе `'small'` по умолчанию |
+| `inputStyleClass` | `string`                      | ❌       | Дополнительные CSS классы для input элемента PrimeNG Select. Позволяет использовать стандартные классы PrimeNG (например, `p-inputtext-sm`, `p-inputtext-lg`) |
 
 ### Outputs
 
@@ -170,7 +172,7 @@ interface LookupConfig<TFilter> {
 	idFn: (item: any) => number; // Функция для получения ID из данных
 	createFilterFromSearch?: (searchText: string) => TFilter; // Создание фильтра из поискового текста
 	baseFilter?: TFilter; // Базовый фильтр, который всегда применяется
-	size?: 'small' | 'large'; // Размер селекта (PrimeNG Select поддерживает только small/large)
+	size?: 'small' | 'large'; // Размер селекта (PrimeNG Select поддерживает только small/large). **Примечание:** Размер можно также задать через `@Input() size`, который имеет приоритет над `config.size`
 }
 ```
 
@@ -207,9 +209,15 @@ store.clearAllCache();
 2. Создайте конфигурацию lookup (аналогично `user-select-lookup.example.ts`)
 3. Используйте компонент в шаблоне
 
-## Режим чтения/редактирования
+## Режимы работы
 
-Компонент поддерживает режим чтения/редактирования через `lib-control-wrap` (как в `client-form`):
+Компонент поддерживает два режима работы в зависимости от наличия параметра `label`:
+
+### Режим с просмотром/редактированием (с `label`)
+
+Если указан параметр `[label]`, компонент работает с режимом просмотра/редактирования через `lib-control-wrap`. В режиме просмотра показывается только текст, в режиме редактирования - селект. Подходит для форм редактирования, где нужно показывать данные в режиме просмотра.
+
+**Пример использования:**
 
 ```typescript
 @Component({
@@ -259,7 +267,26 @@ export class MyComponent {
 }
 ```
 
-**Без режима редактирования** (просто селект):
+### Простой режим (без `label`)
+
+Если параметр `[label]` **не указан**, компонент работает в простом режиме - сразу показывается селект для ввода данных, без режима просмотра/редактирования. Подходит для форм создания (wizard), где нужно сразу выбирать значение.
+
+**Пример использования:**
+
+```html
+<label for="responsibleId" class="block mb-2 font-medium">
+	Ответственный <span class="text-red-500">*</span>
+</label>
+<ets-uni-select-lookup
+	entityType="user"
+	[config]="userLookupConfig"
+	[getItemQuery]="getUserQuery"
+	[getItemsQuery]="getUsersQuery"
+	formControlName="responsibleId"
+></ets-uni-select-lookup>
+```
+
+**Или с `[formControl]`:**
 
 ```html
 <ets-uni-select-lookup
@@ -267,8 +294,263 @@ export class MyComponent {
 	[config]="userLookupConfig"
 	[getItemQuery]="getUserQuery"
 	[getItemsQuery]="getUsersQuery"
-	[(ngModel)]="selectedUserId"
+	[formControl]="responsibleIdControl"
 ></ets-uni-select-lookup>
+```
+
+**Важно:** В простом режиме не используются параметры `editMode`, `errors`, `editModeChange`, `canceled` - они работают только при наличии `label`.
+
+## Настройка размера
+
+Компонент поддерживает настройку размера через несколько способов:
+
+### 1. Через input параметр `size` (приоритет)
+
+```html
+<ets-uni-select-lookup
+	entityType="user"
+	[config]="userLookupConfig"
+	[getItemQuery]="getUserQuery"
+	[getItemsQuery]="getUsersQuery"
+	[size]="'large'"
+	formControlName="responsibleId"
+></ets-uni-select-lookup>
+```
+
+### 2. Через `config.size`
+
+```typescript
+userLookupConfig = createUserLookupConfig({
+	placeholder: 'Выберите пользователя',
+	size: 'large', // Размер через конфигурацию
+});
+```
+
+### 3. Через стандартные классы PrimeNG (`inputStyleClass`)
+
+```html
+<ets-uni-select-lookup
+	entityType="user"
+	[config]="userLookupConfig"
+	[getItemQuery]="getUserQuery"
+	[getItemsQuery]="getUsersQuery"
+	inputStyleClass="p-inputtext-sm"
+	formControlName="responsibleId"
+></ets-uni-select-lookup>
+```
+
+**Приоритет размера:**
+1. `@Input() size` (наивысший приоритет)
+2. `config.size`
+3. `'small'` (по умолчанию)
+
+**Доступные размеры:**
+- `'small'` - маленький размер
+- `'large'` - большой размер
+
+**Стандартные классы PrimeNG для размера:**
+- `p-inputtext-sm` - маленький размер
+- `p-inputtext-lg` - большой размер
+- И другие классы PrimeNG для кастомизации
+
+## Валидация
+
+Компонент полностью интегрирован с Angular Forms и поддерживает валидацию через `FormControl` и `FormGroup`. Валидация работает в обоих режимах (с `label` и без него).
+
+### Интеграция с Angular Forms
+
+Компонент реализует `ControlValueAccessor`, что позволяет использовать его с:
+- `formControlName` (в `FormGroup`)
+- `[formControl]` (прямая привязка к `FormControl`)
+- `[(ngModel)]` (Template-driven forms)
+
+```typescript
+// Reactive Forms
+this.myForm = this.fb.group({
+  responsibleId: [null, Validators.required],
+});
+
+// В шаблоне
+<ets-uni-select-lookup
+  entityType="user"
+  [config]="userLookupConfig"
+  [getItemQuery]="getUserQuery"
+  [getItemsQuery]="getUsersQuery"
+  formControlName="responsibleId"
+></ets-uni-select-lookup>
+```
+
+### Отображение ошибок валидации
+
+#### Режим с `label` (через `lib-control-wrap`)
+
+Когда указан параметр `[label]`, компонент использует `lib-control-wrap` для отображения ошибок. Ошибки передаются через параметр `[errors]`:
+
+```typescript
+@Component({
+  template: `
+    <ets-uni-select-lookup
+      entityType="user"
+      [config]="userLookupConfig"
+      [getItemQuery]="getUserQuery"
+      [getItemsQuery]="getUsersQuery"
+      [formControl]="responsibleIdControl"
+      label="Ответственный"
+      [errors]="getResponsibleIdErrors()"
+    ></ets-uni-select-lookup>
+  `,
+})
+export class MyComponent {
+  responsibleIdControl = new FormControl(null, Validators.required);
+
+  getResponsibleIdErrors() {
+    const control = this.responsibleIdControl;
+    if (!control.errors || (!control.touched && !control.dirty)) {
+      return null;
+    }
+    if (control.hasError('required')) {
+      return { message: 'Ответственный обязателен для заполнения' };
+    }
+    return null;
+  }
+}
+```
+
+**Формат ошибок:**
+- `null` - ошибок нет
+- `{ message: string }` - одна ошибка
+- `{ message: string }[]` - несколько ошибок
+- `string[]` - массив сообщений об ошибках
+
+#### Режим без `label` (простой режим)
+
+В простом режиме компонент также поддерживает отображение ошибок через параметр `[errors]`. При наличии ошибок компонент автоматически добавляет класс `p-invalid` к внутреннему `p-select`, что подсвечивает поле красным.
+
+```typescript
+@Component({
+  template: `
+    <label for="responsibleId" class="block mb-2 font-medium">
+      Ответственный <span class="text-red-500">*</span>
+    </label>
+    <ets-uni-select-lookup
+      entityType="user"
+      [config]="userLookupConfig"
+      [getItemQuery]="getUserQuery"
+      [getItemsQuery]="getUsersQuery"
+      [formControl]="responsibleIdControl"
+      [errors]="isRequiredFieldInvalid(responsibleIdControl) ? { message: 'Ответственный обязателен для заполнения' } : null"
+    ></ets-uni-select-lookup>
+    <small
+      *ngIf="isRequiredFieldInvalid(responsibleIdControl)"
+      class="text-red-500 mt-1 block"
+    >
+      Ответственный обязателен для заполнения
+    </small>
+  `,
+})
+export class MyComponent {
+  responsibleIdControl = new FormControl(null, Validators.required);
+
+  /**
+   * Проверяет, является ли поле обязательным, пустым и dirty
+   */
+  isRequiredFieldInvalid(control: AbstractControl | null): boolean {
+    if (!control) return false;
+    if (!control.dirty) return false;
+    if (!control.hasError('required')) return false;
+    
+    const value = control.value;
+    if (value === null || value === undefined) return true;
+    if (typeof value === 'string' && value.trim() === '') return true;
+    if (Array.isArray(value) && value.length === 0) return true;
+    
+    return false;
+  }
+}
+```
+
+### Визуальная индикация ошибок
+
+Компонент автоматически применяет класс `p-invalid` к внутреннему `p-select` когда:
+- Передан параметр `[errors]` с непустым значением (`errors !== null`)
+
+Это обеспечивает визуальную подсветку поля красным цветом при наличии ошибок валидации.
+
+### Рекомендации по валидации
+
+1. **Для обязательных полей** используйте `Validators.required` в `FormControl`
+2. **Проверяйте состояние поля** перед отображением ошибок: `control.touched || control.dirty`
+3. **Используйте вспомогательные методы** для проверки обязательных полей (как в примере выше)
+4. **В режиме с `label`** ошибки отображаются автоматически через `lib-control-wrap`
+5. **В простом режиме** добавьте `<small>` элемент для отображения сообщений об ошибках
+
+### Пример полной валидации
+
+```typescript
+@Component({
+  template: `
+    <form [formGroup]="myForm">
+      <!-- Режим с label (для форм редактирования) -->
+      <ets-uni-select-lookup
+        entityType="user"
+        [config]="userLookupConfig"
+        [getItemQuery]="getUserQuery"
+        [getItemsQuery]="getUsersQuery"
+        formControlName="responsibleId"
+        label="Ответственный"
+        [errors]="getFieldErrors('responsibleId')"
+      ></ets-uni-select-lookup>
+
+      <!-- Простой режим (для форм создания) -->
+      <div class="field">
+        <label for="departmentId" class="block mb-2 font-medium">
+          Подразделение <span class="text-red-500">*</span>
+        </label>
+        <ets-uni-select-lookup
+          entityType="department"
+          [config]="departmentLookupConfig"
+          [getItemQuery]="getDepartmentQuery"
+          [getItemsQuery]="getDepartmentsQuery"
+          formControlName="departmentId"
+          [errors]="isRequiredFieldInvalid(myForm.get('departmentId')) ? { message: 'Подразделение обязательно для заполнения' } : null"
+        ></ets-uni-select-lookup>
+        <small
+          *ngIf="isRequiredFieldInvalid(myForm.get('departmentId'))"
+          class="text-red-500 mt-1 block"
+        >
+          Подразделение обязательно для заполнения
+        </small>
+      </div>
+    </form>
+  `,
+})
+export class MyComponent {
+  myForm = this.fb.group({
+    responsibleId: [null, Validators.required],
+    departmentId: [null, Validators.required],
+  });
+
+  getFieldErrors(fieldName: string) {
+    const control = this.myForm.get(fieldName);
+    if (!control || !control.errors || (!control.touched && !control.dirty)) {
+      return null;
+    }
+    if (control.hasError('required')) {
+      return { message: `${fieldName} обязателен для заполнения` };
+    }
+    return null;
+  }
+
+  isRequiredFieldInvalid(control: AbstractControl | null): boolean {
+    if (!control) return false;
+    if (!control.dirty) return false;
+    if (!control.hasError('required')) return false;
+    const value = control.value;
+    return value === null || value === undefined || 
+           (typeof value === 'string' && value.trim() === '') ||
+           (Array.isArray(value) && value.length === 0);
+  }
+}
 ```
 
 ## Примеры

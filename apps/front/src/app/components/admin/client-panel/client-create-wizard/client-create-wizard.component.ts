@@ -46,6 +46,13 @@ import {
 	type AccountSourceOption,
 } from '../../../../shared/constants/account-source.constants';
 import { PhoneEmailValidationService } from '../services/phone-email-validation.service';
+import { UniSelectLookupComponent } from '../../../../shared/components/uni-select-lookup';
+import {
+	createUserLookupConfig,
+	createGetUserQuery,
+	createGetUsersQuery,
+} from '../../../../shared/components/uni-select-lookup/user-select-lookup.example';
+import { UserFilterInput } from '@common/back-gql/graphql';
 
 // GraphQL запрос для поиска пользователей
 const SEARCH_USERS = gql`
@@ -122,6 +129,7 @@ interface StepItem {
 		CheckboxModule,
 		RelativeTimePipe,
 		PhoneFormatPipe,
+		UniSelectLookupComponent,
 	],
 	templateUrl: './client-create-wizard.component.html',
 	styleUrl: './client-create-wizard.component.css',
@@ -223,6 +231,15 @@ export class ClientCreateWizardComponent {
 		}>
 	>([]);
 	readonly isSearchingUsers = signal<boolean>(false);
+
+	// Конфигурация для uni-select-lookup пользователей
+	userLookupConfig = createUserLookupConfig({
+		placeholder: 'Выберите ответственного',
+		filterPlaceholder: 'Введите минимум 3 символа для поиска...',
+		baseFilter: { active: true } as UserFilterInput,
+	});
+	getUserQuery = createGetUserQuery();
+	getUsersQuery = createGetUsersQuery({ active: true } as UserFilterInput);
 
 	// Опции для типов услуг
 	readonly typeServiceOptions = [
@@ -354,6 +371,27 @@ export class ClientCreateWizardComponent {
 
 	get companyNameControl(): FormControl {
 		return this.step4Form.get('companyName') as FormControl;
+	}
+
+	/**
+	 * Проверяет, является ли поле обязательным, пустым и dirty (для подсветки красным)
+	 */
+	isRequiredFieldInvalid(control: AbstractControl | null): boolean {
+		if (!control) return false;
+		
+		// Проверяем, что поле dirty (было изменено)
+		if (!control.dirty) return false;
+		
+		// Проверяем, что поле имеет ошибку required
+		if (!control.hasError('required')) return false;
+		
+		// Проверяем, что поле пустое
+		const value = control.value;
+		if (value === null || value === undefined) return true;
+		if (typeof value === 'string' && value.trim() === '') return true;
+		if (Array.isArray(value) && value.length === 0) return true;
+		
+		return false;
 	}
 
 	constructor() {

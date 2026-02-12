@@ -67,9 +67,14 @@
 						`Введите минимум ${config.minSearchLength || 2} символа для поиска...`
 					"
 					[loading]="loadingById() || searching()"
-					[size]="selectSize()"
+					[size]="selectSize"
 					[disabled]="isDisabled"
-					styleClass="w-full"
+					[styleClass]="getSelectStyleClass"
+					[ngClass]="{
+						'p-inputtext-sm': selectSize === 'small',
+						'p-inputtext-lg': selectSize === 'large'
+					}"
+					[class.p-invalid]="!!errors"
 				>
 					<!-- Кастомный шаблон для отображения опции в списке -->
 					<ng-template pTemplate="item" let-option>
@@ -191,8 +196,13 @@
 		"
 		[disabled]="isDisabled"
 		[loading]="loadingById() || searching()"
-		[size]="selectSize()"
-		styleClass="w-full"
+		[size]="selectSize"
+		[styleClass]="getSelectStyleClass"
+		[ngClass]="{
+			'p-inputtext-sm': selectSize === 'small',
+			'p-inputtext-lg': selectSize === 'large'
+		}"
+		[class.p-invalid]="!!errors"
 	>
 		<!-- Кастомный шаблон для отображения опции в списке -->
 		<ng-template pTemplate="item" let-option>

@@ -101,6 +101,12 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 
 	private _maxLabelLength: number | null = null;
 
+	/** Размер селекта (приоритет над config.size) */
+	@Input() size?: 'small' | 'large';
+
+	/** Дополнительные CSS классы для input элемента PrimeNG Select */
+	@Input() inputStyleClass?: string;
+
 	/** Событие изменения режима редактирования */
 	@Output() editModeChange = new EventEmitter<boolean>();
 
@@ -122,9 +128,34 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 	/** Идёт поиск */
 	searching = signal(false);
 
-	/** Размер селекта (только small или large для PrimeNG) */
-	selectSize(): 'small' | 'large' {
+	/** Размер селекта (приоритет: @Input() size > config.size > 'small') */
+	get selectSize(): 'small' | 'large' {
+		// Приоритет: input параметр > config.size > 'small' по умолчанию
+		if (this.size !== undefined) {
+			return this.size;
+		}
 		return this.config.size === 'large' ? 'large' : 'small';
+	}
+
+	/** Получить styleClass для p-select с учетом inputStyleClass и размера */
+	get getSelectStyleClass(): string {
+		const baseClass = 'w-full';
+		const classes: string[] = [baseClass];
+		
+		// Всегда добавляем класс размера для CSS селекторов
+		const currentSize = this.selectSize;
+		if (currentSize === 'small') {
+			classes.push('p-inputtext-sm', 'ets-select-small');
+		} else if (currentSize === 'large') {
+			classes.push('p-inputtext-lg', 'ets-select-large');
+		}
+		
+		// Добавляем пользовательские классы (имеют приоритет)
+		if (this.inputStyleClass) {
+			classes.push(this.inputStyleClass);
+		}
+		
+		return classes.join(' ');
 	}
 
 	private filterSubject = new Subject<string>();
@@ -355,11 +386,75 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 	 * Обработчик открытия селекта
 	 */
 	onShow(): void {
+		// Загружаем выбранный элемент, если есть
 		if (this._value != null) {
 			this.loadItemById(this._value);
-		} else {
-			this.options.set([]);
 		}
+		
+		// Загружаем начальный список с базовым фильтром
+		this.loadInitialList();
+	}
+
+	/**
+	 * Загрузка начального списка при открытии селекта
+	 */
+	private loadInitialList(): void {
+		// Используем пустой поисковый ключ для начального списка
+		const searchKey = this.getSearchKey('');
+		const cached = this.store.getCachedSearch(this.entityType, searchKey);
+		if (cached) {
+			this.options.set(this.ensureUnique(cached));
+			return;
+		}
+
+		this.searching.set(true);
+
+		// Создаём фильтр только с базовым фильтром (без поискового текста)
+		const baseFilter = this.config.baseFilter ?? {};
+		const filter = baseFilter as TFilter;
+
+		// Обновляем запрос с фильтром
+		const query: GetItemsQuery<TItem, TFilter> = {
+			...this.getItemsQuery,
+			variables: { ...this.getItemsQuery.variables, filter },
+		};
+
+		this.facade
+			.search<TItem, TFilter>(query)
+			.pipe(takeUntil(this.destroy$))
+			.subscribe({
+				next: items => {
+					const options: LookupOption[] = items.map(item => {
+						// Формируем URL для фото
+						const photoFile = (item as TItem & { photoFile?: { filepath?: string } })
+							.photoFile;
+						const photoUrl = photoFile?.filepath
+							? `https://api.etsgroup.ru/${photoFile.filepath}`
+							: null;
+
+						return {
+							label: this.config.labelFn(item),
+							value: this.config.idFn(item),
+							photo: photoUrl,
+							active: (item as TItem & { active?: boolean | null }).active ?? null,
+						};
+					});
+					// Убеждаемся, что значения уникальны
+					const uniqueOptions = this.ensureUnique(options);
+					
+					// Объединяем с существующими опциями (например, с выбранным элементом)
+					const currentOptions = this.options();
+					const mergedOptions = this.ensureUnique([...currentOptions, ...uniqueOptions]);
+					this.options.set(mergedOptions);
+					
+					// Сохраняем в кэш
+					this.store.setCachedSearch(this.entityType, searchKey, uniqueOptions);
+					this.searching.set(false);
+				},
+				error: () => {
+					this.searching.set(false);
+				},
+			});
 	}
 
 	/**

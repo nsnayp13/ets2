@@ -1,270 +1,127 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { BasketModel, ProductSearch } from '@common/back-gql/graphql';
+import { ProductSearch } from '@common/back-gql/graphql';
 import { AuthStore } from '../../../stores';
 import { AccountStore, BasketStore } from '../../stores';
 import { BasketDropdownComponent } from '../basket-dropdown/basket-dropdown.component';
+import { HeaderUserMenuComponent } from '../header-user-menu/header-user-menu.component';
 import { GET_PRODUCT_SEARCH } from '../../graphql';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { Popover } from 'primeng/popover';
 
 /**
  * Header — компонент шапки публичной зоны.
  *
  * Содержит:
  * - поиск товаров (productSearch) с навигацией на OfferPage
- * - текущий аккаунт + смена (для MANAGER)
  * - корзина
- * - logout
+ * - кнопка пользователя (почта) → popover с меню (поиск аккаунта, выход)
  */
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, BasketDropdownComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    BasketDropdownComponent,
+    HeaderUserMenuComponent,
+    ButtonModule,
+    InputTextModule,
+    Popover,
+  ],
   template: `
-    <header class="app-header ">
-      <div class="max-w-7xl mx-auto flex flex-row w-full items-center">
-      <div class="app-header__brand">
-        <a routerLink="/">Приложение</a>
-      </div>
+    <header
+      class="flex items-center gap-4 px-6 py-3 bg-white border-b border-gray-200 min-h-14"
+    >
+      <div class="max-w-7xl mx-auto flex flex-row w-full items-center gap-4 justify-between">
+        <div class="font-semibold text-lg">
+          <a routerLink="/" class="no-underline text-gray-900 whitespace-nowrap">
+            <img src="https://siteapi.etsgroup.ru/logo.png" alt="Logo" class="h-12" />
+          </a>
+        </div>
 
-      <!-- Поиск товаров -->
-      <div class="app-header__search" *ngIf="isAuthenticated()">
-        <input
-          class="app-header__search-input"
-          type="text"
-          placeholder="Поиск товара..."
-          [ngModel]="searchQuery()"
-          (ngModelChange)="searchQuery.set($event)"
-          (keydown.enter)="onSearch()"
-        />
-        <button class="app-header__btn app-header__btn--search" (click)="onSearch()" [disabled]="searchLoading()">
-          {{ searchLoading() ? '...' : 'Найти' }}
-        </button>
+        @if (isAuthenticated()) {
+          <div class="relative flex items-center gap-1.5 flex-1 max-w-md">
+            <input
+              pInputText
+              type="text"
+              placeholder="Поиск товара..."
+              class="flex-1 w-full"
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)"
+              (keydown.enter)="onSearch()"
+            />
+            <button
+              pButton
+              type="button"
+              label="Найти"
+              class="p-button-primary"
+              [loading]="searchLoading()"
+              [disabled]="searchLoading()"
+              (click)="onSearch()"
+            ></button>
 
-        <!-- Результаты поиска (dropdown) -->
-        @if (searchResults().length > 0) {
-          <div class="app-header__search-dropdown">
-            @for (item of searchResults(); track item.hitId) {
-              <div class="app-header__search-item" (click)="onSelectProduct(item)">
-                <span class="app-header__search-brand">{{ item.brand }}</span>
-                <span class="app-header__search-oem">{{ item.oem }}</span>
-                <span class="app-header__search-name">{{ item.name }}</span>
+            @if (searchResults().length > 0) {
+              <div
+                class="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-100 max-h-80 overflow-y-auto"
+              >
+                @for (item of searchResults(); track item.hitId) {
+                  <div
+                    class="flex items-center gap-2 px-3 py-2.5 cursor-pointer text-sm border-b border-gray-100 last:border-b-0 hover:bg-gray-100"
+                    (click)="onSelectProduct(item)"
+                  >
+                    <span class="font-semibold text-gray-900 min-w-[60px]">{{
+                      item.brand
+                    }}</span>
+                    <span class="text-blue-600 min-w-[80px]">{{ item.oem }}</span>
+                    <span class="text-gray-500 truncate">{{ item.name }}</span>
+                  </div>
+                }
               </div>
             }
           </div>
         }
-      </div>
 
-      <div class="app-header__account" *ngIf="isAuthenticated()">
-        <span class="app-header__account-label">Аккаунт:</span>
-        @if (accountLoading()) {
-          <span class="app-header__account-loading">Загрузка...</span>
-        } @else if (accountDetail()) {
-          <span class="app-header__account-name">
-            {{ clientName() }}
-            @if (isOwnAccount()) { (мой) }
-          </span>
-        }
-      </div>
+        <div class='flex flex-row gap-2'>
 
-      <!-- Смена аккаунта (только MANAGER) -->
-      <div class="app-header__switch" *ngIf="isAuthenticated() && isManager() && !accountLoading()">
-        @if (isOwnAccount()) {
-          <button class="app-header__btn app-header__btn--switch" (click)="onSwitchToClient()">
-            Войти под 12100
-          </button>
-        } @else {
-          <button class="app-header__btn app-header__btn--back" (click)="onSwitchToOwn()">
-            Войти под собой
-          </button>
-        }
-      </div>
+          <app-basket-dropdown *ngIf="isAuthenticated() && hasActiveBasket()" />
 
-      <!-- Корзина -->
-      <app-basket-dropdown *ngIf="isAuthenticated() && hasActiveBasket()" />
-
-      <div class="app-header__actions">
-        @if (isAuthenticated()) {
-          <span class="app-header__user">{{ userName() }}</span>
-          <button class="app-header__btn app-header__btn--logout" (click)="onLogout()">Выйти</button>
-        } @else {
-          <a routerLink="/auth/sign-in" class="app-header__login">Войти</a>
-        }
-      </div>
+          <div class="flex items-center">
+            @if (isAuthenticated()) {
+              <button
+                #userPopoverTrigger
+                pButton
+                type="button"
+                [label]="userName()"
+                (click)="toggleUserPopover($event)"
+              ></button>
+              <p-popover
+                #userPopover
+                [appendTo]="'body'"
+                styleClass="user-popover min-w-[720px] bg-white rounded-lg shadow-lg border border-gray-200 p-4"
+              >
+                <app-header-user-menu (closePopover)="userPopover.hide()" />
+              </p-popover>
+            } @else {
+              <a
+                pButton
+                routerLink="/auth/sign-in"
+                label="Войти"
+                class="p-button-text p-button-sm"
+              ></a>
+            }
+          </div>
+        </div>
       </div>
     </header>
   `,
-  styles: [
-    `
-      .app-header {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        padding: 12px 24px;
-        background: #fff;
-        border-bottom: 1px solid #e0e0e0;
-        min-height: 56px;
-      }
-
-      .app-header__brand a {
-        font-weight: 600;
-        font-size: 18px;
-        text-decoration: none;
-        color: #1a1a1a;
-        white-space: nowrap;
-      }
-
-      /* ── Search ──────────────────────────── */
-      .app-header__search {
-        position: relative;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        flex: 1;
-        max-width: 400px;
-      }
-
-      .app-header__search-input {
-        flex: 1;
-        padding: 6px 10px;
-        border: 1px solid #ccc;
-        border-radius: 4px;
-        font-size: 14px;
-      }
-
-      .app-header__search-dropdown {
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        margin-top: 4px;
-        background: #fff;
-        border: 1px solid #e0e0e0;
-        border-radius: 6px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        z-index: 100;
-        max-height: 320px;
-        overflow-y: auto;
-      }
-
-      .app-header__search-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 10px 12px;
-        cursor: pointer;
-        font-size: 13px;
-        border-bottom: 1px solid #f5f5f5;
-      }
-
-      .app-header__search-item:last-child {
-        border-bottom: none;
-      }
-
-      .app-header__search-item:hover {
-        background: #f5f5f5;
-      }
-
-      .app-header__search-brand {
-        font-weight: 600;
-        color: #1a1a1a;
-        min-width: 60px;
-      }
-
-      .app-header__search-oem {
-        color: #1976d2;
-        min-width: 80px;
-      }
-
-      .app-header__search-name {
-        color: #666;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      /* ── Account / Basket / Actions ──────── */
-      .app-header__account {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-
-      .app-header__account-label {
-        font-size: 13px;
-        color: #666;
-      }
-
-      .app-header__account-name {
-        font-size: 14px;
-        font-weight: 500;
-      }
-
-      .app-header__switch {
-        display: flex;
-        align-items: center;
-      }
-
-      .app-header__actions {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin-left: auto;
-      }
-
-      .app-header__user {
-        font-size: 14px;
-        color: #333;
-      }
-
-      .app-header__btn {
-        padding: 6px 12px;
-        border: 1px solid #ccc;
-        border-radius: 4px;
-        background: transparent;
-        cursor: pointer;
-        font-size: 13px;
-        white-space: nowrap;
-      }
-
-      .app-header__btn:hover {
-        background: #f5f5f5;
-      }
-
-      .app-header__btn--search {
-        border-color: #1976d2;
-        color: #1976d2;
-      }
-
-      .app-header__btn--switch {
-        border-color: #1976d2;
-        color: #1976d2;
-      }
-
-      .app-header__btn--switch:hover {
-        background: #e3f2fd;
-      }
-
-      .app-header__btn--back {
-        border-color: #7b1fa2;
-        color: #7b1fa2;
-      }
-
-      .app-header__btn--back:hover {
-        background: #f3e5f5;
-      }
-
-      .app-header__login {
-        text-decoration: none;
-        color: #1976d2;
-        font-size: 14px;
-      }
-    `,
-  ],
 })
 export class HeaderComponent {
   private readonly authStore = inject(AuthStore);
@@ -275,18 +132,19 @@ export class HeaderComponent {
 
   // ── Auth selectors ─────────────────────────────────────
   readonly isAuthenticated = this.authStore.isAuthenticated;
-  readonly isManager = computed(() => this.authStore.role() === 'MANAGER');
   readonly userName = computed(() => this.accountStore.accountDetail()?.email ?? '');
-
-  // ── Account selectors ──────────────────────────────────
-  readonly accountDetail = this.accountStore.accountDetail;
-  readonly clientName = this.accountStore.clientName;
-  readonly isOwnAccount = this.accountStore.isOwnAccount;
-  readonly accountLoading = this.accountStore.loading;
-  private readonly defaultAccountId = this.authStore.defaultAccountId;
 
   // ── Basket selectors ───────────────────────────────────
   readonly hasActiveBasket = this.basketStore.hasActiveBasket;
+
+  @ViewChild('userPopover', { static: false }) userPopover!: Popover;
+  @ViewChild('userPopoverTrigger', { static: false }) userPopoverTrigger!: ElementRef<HTMLButtonElement>;
+
+  toggleUserPopover(event: Event): void {
+    if (!this.userPopover || !this.userPopoverTrigger) return;
+    this.userPopover.target = this.userPopoverTrigger.nativeElement;
+    this.userPopover.toggle(event);
+  }
 
   // ── Search state ───────────────────────────────────────
   readonly searchQuery = signal('');
@@ -332,25 +190,6 @@ export class HeaderComponent {
       { state: { hitId: item.hitId, productId: item.id } },
       
     );
-  }
-
-  // ── Account handlers ───────────────────────────────────
-
-  onSwitchToClient(): void {
-    console.log('[NEW] Header — switching to account 12100');
-    this.accountStore.switchAccount(12100);
-  }
-
-  onSwitchToOwn(): void {
-    const ownId = this.defaultAccountId();
-    if (ownId !== null) {
-      console.log('[NEW] Header — switching back to own account:', ownId);
-      this.accountStore.switchAccount(ownId);
-    }
-  }
-
-  onLogout(): void {
-    this.authStore.logout();
   }
 
   // ── Private ────────────────────────────────────────────

@@ -11,104 +11,105 @@ import { AccountStore, BasketStore } from '../..';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="max-w-5xl mx-auto">
-      <h1 class="text-2xl font-semibold mb-4">Корзины</h1>
+    <div class="max-w-7xl mx-auto">
+      <div class="mb-4">
+        <h1 class="text-2xl font-semibold">Корзины</h1>
+        <p class="text-sm text-gray-500 mt-1">Аккаунт: <strong class="text-gray-800">{{ accountName() }}</strong></p>
+      </div>
 
       @if (loading()) {
-        <p class="text-gray-500">Загрузка корзин...</p>
+        <p class="text-gray-500 py-8">Загрузка корзин...</p>
       } @else if (baskets().length === 0) {
-        <p class="text-gray-500">Нет корзин для текущего аккаунта.</p>
+        <p class="text-gray-500 py-8">Нет корзин для текущего аккаунта.</p>
       } @else {
-        <p class="text-sm text-gray-500 mb-4">
-          Аккаунт: <strong class="text-gray-800">{{ accountName() }}</strong>
-        </p>
-
-        <!-- Список корзин -->
-        <div class="flex flex-col gap-2 mb-8">
-          @for (basket of baskets(); track basket.id) {
-            <div
-              class="flex items-center justify-between px-4 py-3 rounded-lg border bg-white transition-colors"
-              [class.border-blue-500]="basket.id === activeBasketId()"
-              [class.bg-blue-50]="basket.id === activeBasketId()"
-              [class.border-gray-200]="basket.id !== activeBasketId()"
-            >
-              <div class="flex flex-col gap-0.5">
-                <span class="text-[15px] font-medium">{{ basket.title ?? 'Без названия' }}</span>
-                <span class="text-xs text-gray-500">
-                  {{ basket.offers?.length ?? 0 }} позиций · {{ basket.sum ?? 0 | number:'1.2-2' }} ₽
-                </span>
-              </div>
-              <div>
-                @if (basket.id === activeBasketId()) {
-                  <span class="text-sm text-blue-600 font-medium">Активная</span>
-                } @else {
-                  <button
-                    class="px-3 py-1.5 text-sm border border-blue-500 text-blue-600 rounded hover:bg-blue-50 transition-colors cursor-pointer"
-                    (click)="onMakeActive(basket)"
-                  >
-                    Сделать активной
-                  </button>
-                }
-              </div>
+        <!-- Layout: список корзин слева, содержимое справа -->
+        <div class="flex gap-6">
+          <!-- Левая панель: выбор корзины -->
+          <div class="w-64 shrink-0">
+            <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wide mb-3">Корзины</h3>
+            <div class="flex flex-col gap-1">
+              @for (basket of baskets(); track basket.id) {
+                <button
+                  class="w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors cursor-pointer"
+                  [class.bg-blue-50]="basket.id === activeBasketId()"
+                  [class.text-blue-700]="basket.id === activeBasketId()"
+                  [class.font-medium]="basket.id === activeBasketId()"
+                  [class.hover:bg-gray-50]="basket.id !== activeBasketId()"
+                  (click)="onMakeActive(basket)"
+                >
+                  <div class="truncate">{{ basket.title ?? 'Без названия' }}</div>
+                  <div class="text-xs text-gray-500 mt-0.5">
+                    {{ basket.offers.length }} позиций · {{ basket.sum ?? 0 | number:'1.2-2' }} ₽
+                  </div>
+                </button>
+              }
             </div>
-          }
-        </div>
+          </div>
 
-        <!-- Содержимое активной корзины -->
-        @if (activeBasket()) {
-          <h2 class="text-xl font-semibold mb-3">
-            Содержимое: {{ activeBasket()!.title }}
-            <span class="text-base font-normal text-gray-500">({{ activeOffers().length }} позиций)</span>
-          </h2>
-
-          @if (activeOffers().length === 0) {
-            <p class="text-gray-500">Корзина пуста.</p>
-          } @else {
-            <!-- Шапка таблицы -->
-            <div class="grid grid-cols-[1fr_100px_80px_80px_100px_80px] gap-2 px-4 py-2 bg-gray-100 rounded-t-lg text-xs font-medium text-gray-600 uppercase tracking-wide">
-              <span>Товар</span>
-              <span>Прайс</span>
-              <span class="text-right">Цена</span>
-              <span class="text-right">Кол-во</span>
-              <span class="text-right">Сумма</span>
-              <span class="text-right">Срок</span>
-            </div>
-
-            <!-- Строки -->
-            @for (offer of activeOffers(); track offer.id) {
-              <div class="grid grid-cols-[1fr_100px_80px_80px_100px_80px] gap-2 px-4 py-3 border-b border-gray-100 text-sm items-center">
-                <div class="flex flex-col gap-0.5 min-w-0">
-                  <span class="font-medium truncate">{{ offer.brand }} {{ offer.oem }}</span>
-                  <span class="text-xs text-gray-500 truncate">{{ offer.name }}</span>
+          <!-- Правая панель: содержимое активной корзины -->
+          <div class="flex-1 min-w-0 flex flex-col gap-0">
+            <div class="flex-1 min-w-0 bg-white rounded-2xl p-4 shadow-xl min-h-[400px]">
+              @if (activeBasket()) {
+                <div class="flex flex-col mb-3">
+                  <span class="text-lg font-semibold">{{ activeBasket()!.title ?? 'Без названия' }}</span>
+                  <span class="text-sm text-gray-400">
+                    {{ activeOffers().length }} позиций
+                  </span>
                 </div>
-                <span class="text-xs text-gray-600 truncate">{{ offer.pricelist.shortName }}</span>
-                <span class="text-right font-medium">{{ offer.prices.price | number:'1.2-2' }}</span>
-                <span class="text-right">
-                  @if (offer.basketItem) {
-                    {{ offer.basketItem.quantity }}
-                  } @else {
-                    —
-                  }
-                </span>
-                <span class="text-right font-medium">
-                  @if (offer.basketItem?.sum; as sum) {
-                    {{ sum | number:'1.2-2' }}
-                  } @else {
-                    —
-                  }
-                </span>
-                <span class="text-right text-xs text-gray-500">{{ offer.delivery.srok }} дн.</span>
-              </div>
-            }
 
-            <!-- Итого -->
-            <div class="flex justify-end px-4 py-3 bg-gray-50 rounded-b-lg">
-              <span class="text-sm font-semibold">
-                Итого: {{ activeBasket()!.sum ?? 0 | number:'1.2-2' }} ₽
-              </span>
+                @if (activeOffers().length === 0) {
+                  <p class="text-gray-500">Корзина пуста.</p>
+                } @else {
+                  <!-- Шапка таблицы -->
+                  <div class="grid grid-cols-[1fr_100px_80px_80px_100px_80px] gap-2 px-4 py-2 bg-gray-100 rounded-t-lg text-xs font-medium text-gray-600 uppercase tracking-wide">
+                    <span>Товар</span>
+                    <span>Прайс</span>
+                    <span class="text-right">Цена</span>
+                    <span class="text-right">Кол-во</span>
+                    <span class="text-right">Сумма</span>
+                    <span class="text-right">Срок</span>
+                  </div>
+
+                  <!-- Строки -->
+                  @for (offer of activeOffers(); track offer.id) {
+                    <div class="grid grid-cols-[1fr_100px_80px_80px_100px_80px] gap-2 px-4 py-3 border-b border-gray-100 text-sm items-center">
+                      <div class="flex flex-col gap-0.5 min-w-0">
+                        <span class="font-medium truncate">{{ offer.brand }} {{ offer.oem }}</span>
+                        <span class="text-xs text-gray-500 truncate">{{ offer.name }}</span>
+                      </div>
+                      <span class="text-xs text-gray-600 truncate">{{ offer.pricelist.shortName }}</span>
+                      <span class="text-right font-medium">{{ offer.prices.price | number:'1.2-2' }}</span>
+                      <span class="text-right">
+                        @if (offer.basketItem) {
+                          {{ offer.basketItem.quantity }}
+                        } @else {
+                          —
+                        }
+                      </span>
+                      <span class="text-right font-medium">
+                        @if (offer.basketItem?.sum; as sum) {
+                          {{ sum | number:'1.2-2' }}
+                        } @else {
+                          —
+                        }
+                      </span>
+                      <span class="text-right text-xs text-gray-500">{{ offer.delivery.srok }} дн.</span>
+                    </div>
+                  }
+
+                  <!-- Итого -->
+                  <div class="flex justify-end px-4 py-3 bg-gray-50 rounded-b-lg mt-1">
+                    <span class="text-sm font-semibold">
+                      Итого: {{ activeBasket()!.sum ?? 0 | number:'1.2-2' }} ₽
+                    </span>
+                  </div>
+                }
+              } @else {
+                <p class="text-gray-500">Выберите корзину слева.</p>
+              }
             </div>
-          }
-        }
+          </div>
+        </div>
       }
     </div>
   `,

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, DestroyRef, computed } from '@angular/core';
+import { Component, OnInit, inject, DestroyRef, computed, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -43,24 +43,41 @@ import { OfferKitsPanelComponent } from './offer-kits-panel/offer-kits-panel.com
           </div>
         </div>
 
-        <!-- Фото -->
-        @if (store.images().length > 0) {
-          <div class="flex gap-2 mb-6">
-            @for (img of store.images(); track img.id) {
-              <img
-                [src]="'https://api.etsgroup.ru/productImages'+img.path"
-                [alt]="store.product()?.name"
-                class="max-w-[120px] max-h-[120px] rounded border border-gray-200 object-cover"
-              />
-            }
-          </div>
-        }
-
-        <!-- Основной layout: kits слева, offers справа -->
+        <!-- Основной layout: слева фото + комплекты, справа offers -->
         <div class="flex gap-6">
+          <!-- Левая колонка: фото над комплектами -->
+          <div class="w-64 shrink-0 flex flex-col gap-4">
+            @if (store.images().length > 0) {
+              <div class="flex flex-col gap-2">
+                <!-- Главное фото -->
+                <img
+                  [src]="'https://api.etsgroup.ru/productImages' + (store.images()[selectedImageIndex()]?.path ?? '')"
+                  [alt]="store.product()?.name"
+                  class="w-full aspect-square rounded-xl border border-gray-200 object-cover bg-gray-50"
+                />
+                <!-- Миниатюры -->
+                <div class="flex flex-wrap gap-1.5">
+                  @for (img of store.images(); track img.id; let i = $index) {
+                    <button
+                      type="button"
+                      class="shrink-0 w-12 h-12 rounded-lg border-2 overflow-hidden transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400"
+                      [class.border-blue-500]="selectedImageIndex() === i"
+                      [class.border-gray-200]="selectedImageIndex() !== i"
+                      (click)="selectedImageIndex.set(i)"
+                    >
+                      <img
+                        [src]="'https://api.etsgroup.ru/productImages' + img.path"
+                        [alt]="store.product()?.name"
+                        class="w-full h-full object-cover"
+                      />
+                    </button>
+                  }
+                </div>
+              </div>
+            }
 
-          @if (store.kits().length > 0) {
-            <app-offer-kits-panel
+            @if (store.kits().length > 0) {
+              <app-offer-kits-panel
               [kits]="store.kits()"
               [mainProduct]="{ brand: store.product()?.brand ?? null, oem: store.product()?.oem ?? null }"
               [selectedKit]="store.selectedKit()"
@@ -70,7 +87,9 @@ import { OfferKitsPanelComponent } from './offer-kits-panel/offer-kits-panel.com
               (selectKitItem)="onSelectKitItem($event)"
               (resetToMainProduct)="store.resetToMainProduct()"
             />
-          }
+            }
+
+          </div>
 
           <!-- Правая панель: offers + альтернативы -->
           <div class="flex-1 min-w-0 flex flex-col gap-0">
@@ -114,6 +133,19 @@ export class OfferPageComponent implements OnInit {
 
   readonly accountName = this.accountStore.clientName;
   readonly basketTitle = this.basketStore.activeBasketTitle;
+
+  /** Индекс выбранного фото для главного отображения. */
+  readonly selectedImageIndex = signal(0);
+
+  constructor() {
+    effect(() => {
+      const images = this.store.images();
+      const idx = this.selectedImageIndex();
+      if (images.length > 0 && idx >= images.length) {
+        this.selectedImageIndex.set(0);
+      }
+    });
+  }
 
   /** Заголовок панели офферов: «Предложения» или «Предложения из комплекта Brand OEM». */
   readonly offersPanelTitle = computed(() => {

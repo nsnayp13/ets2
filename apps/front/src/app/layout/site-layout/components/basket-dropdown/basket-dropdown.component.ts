@@ -6,6 +6,7 @@ import { BasketModel } from '@common/back-gql/graphql';
 import { BasketStore } from '../../stores';
 import { Popover } from 'primeng/popover';
 import { ScrollPanel } from 'primeng/scrollpanel';
+import { ButtonModule } from 'primeng/button';
 
 /**
  * BasketDropdown — двойная кнопка корзины в header.
@@ -17,26 +18,34 @@ import { ScrollPanel } from 'primeng/scrollpanel';
 @Component({
   selector: 'app-basket-dropdown',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, Popover, ScrollPanel],
+  imports: [CommonModule, FormsModule, RouterLink, Popover, ScrollPanel, ButtonModule],
   template: `
     <div class="relative flex items-stretch">
       <!-- Левая часть: название + клик → страница корзин -->
-      <a
-        routerLink="/layout/baskets"
-        class="flex items-center gap-1.5 px-3 py-1.5 text-sm no-underline text-gray-800 border border-gray-300 rounded-l-md border-r-0 hover:bg-gray-50 transition-colors"
+
+      <button
+        pButton
+        #triggerBtn
+        type="button"
+        class="p-button-primary"
+         routerLink="/layout/baskets"
+        [attr.aria-expanded]="popoverOpen()"
+        style='border-radius: 6px 0 0 6px'
       >
         <span class="text-base">🛒</span>
         <span class="font-medium max-w-[120px] truncate">{{ basketStore.activeBasketTitle() }}</span>
         <span class="text-xs text-gray-500">({{ basketStore.totalItems() }})</span>
-      </a>
+</button>
 
       <!-- Правая часть: стрелка → popover -->
       <button
+        pButton
         #triggerBtn
         type="button"
-        class="flex items-center px-2 border border-gray-300 rounded-r-md bg-white hover:bg-gray-50 transition-colors cursor-pointer"
+        class="p-button-primary"
         (click)="togglePopover($event)"
         [attr.aria-expanded]="popoverOpen()"
+         style='border-radius: 0 6px 6px 0'
       >
         <span class="text-[10px] text-gray-500 leading-none">{{ popoverOpen() ? '▲' : '▼' }}</span>
       </button>

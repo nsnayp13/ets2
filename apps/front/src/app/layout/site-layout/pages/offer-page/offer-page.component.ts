@@ -1,183 +1,157 @@
-import { Component, OnInit, inject, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, DestroyRef, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Kit, KitWithQnt } from '@common/back-gql/graphql';
 import { ProductOfferStore } from './stores/product-offer.store';
 import { AccountStore, BasketStore } from '../..';
+import { OfferOffersPanelComponent } from './offer-offers-panel/offer-offers-panel.component';
 
 /**
  * Offer Page — страница товара с офферами.
  *
- * Роут: /layout/offers/:brand/:article
+ * Layout:
+ * - Сверху: фото + информация о товаре
+ * - Слева: комплекты (kits)
+ * - Справа: предложения (offers)
  *
- * Потоки входа:
- * 1. Прямой URL → productSearch(brand, article) → productOffer
- * 2. Из Header поиска → navigate с state { hitId, productId } → productOffer (без поиска)
- *
- * Реактивность:
- * - Смена account → BasketStore → ProductOfferStore перезапрашивает офферы
- * - Смена URL params → перезапуск load()
+ * При клике на kit — offers перезагружаются по kit.id (offersCalculated).
  */
 @Component({
   selector: 'app-offer-page',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, OfferOffersPanelComponent],
   providers: [ProductOfferStore],
   template: `
-    <div class="offer-page">
+    <div class="max-w-7xl mx-auto">
       @if (store.loading()) {
-        <p>Загрузка...</p>
+        <p class="text-gray-500 py-8">Загрузка...</p>
       } @else if (store.error()) {
-        <div class="offer-page__error">
-          <p>{{ store.error() }}</p>
+        <div class="px-4 py-3 bg-red-50 rounded-lg text-red-800 mb-4">
+          {{ store.error() }}
         </div>
       } @else if (store.isReady()) {
-        <div class="offer-page__product">
-          <h1>{{ store.product()?.brand }} {{ store.product()?.oem }}</h1>
-          <p class="offer-page__name">{{ store.product()?.name }}</p>
+
+        <!-- Заголовок товара -->
+        <div class="mb-4">
+          <h1 class="text-2xl font-semibold">{{ store.product()?.brand }} {{ store.product()?.oem }}</h1>
+          <p class="text-gray-500 mt-1">{{ store.product()?.name }}</p>
+          <div class="flex gap-6 mt-2 text-sm text-gray-500">
+            <span>Аккаунт: <strong class="text-gray-800">{{ accountName() }}</strong></span>
+            <span>Корзина: <strong class="text-gray-800">{{ basketTitle() }}</strong></span>
+          </div>
         </div>
 
-        <div class="offer-page__meta">
-          <span>Аккаунт: <strong>{{ accountName() }}</strong></span>
-          <span>Корзина: <strong>{{ basketTitle() }}</strong></span>
-        </div>
-
+        <!-- Фото -->
         @if (store.images().length > 0) {
-          <div class="offer-page__images">
+          <div class="flex gap-2 mb-6">
             @for (img of store.images(); track img.id) {
-              <img [src]="img.path" [alt]="store.product()?.name" class="offer-page__img" />
+              <img
+                [src]="'https://api.etsgroup.ru/productImages'+img.path"
+                [alt]="store.product()?.name"
+                class="max-w-[120px] max-h-[120px] rounded border border-gray-200 object-cover"
+              />
             }
           </div>
         }
 
-        <h2>Предложения ({{ store.offers().length }})</h2>
-        <div class="offer-page__offers">
-          @for (offer of store.offers(); track offer.id) {
-            <div class="offer-card">
-              <div class="offer-card__main">
-                <span class="offer-card__pricelist">{{ offer.pricelist.shortName }}</span>
-                <span class="offer-card__price">{{ offer.prices.price | number:'1.2-2' }} ₽</span>
-                @if (offer.prices.specialPrice) {
-                  <span class="offer-card__special">{{ offer.prices.specialPrice | number:'1.2-2' }} ₽</span>
-                }
-              </div>
-              <div class="offer-card__info">
-                <span>Остаток: {{ offer.rest }}</span>
-                <span>Срок: {{ offer.delivery.srok }} дн.</span>
-                @if (offer.basketItem) {
-                  <span class="offer-card__in-basket">В корзине: {{ offer.basketItem.quantity }} шт.</span>
-                }
-              </div>
+        <!-- Основной layout: kits слева, offers справа -->
+        <div class="flex gap-6">
+
+          <!-- Левая панель: kits -->
+          @if (store.kits().length > 0) {
+            <div class="w-64 shrink-0">
+              <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wide mb-3">Комплекты</h3>
+
+              <!-- Кнопка «Основной товар» -->
+              <button
+                class="w-full text-left px-3 py-2.5 rounded-lg text-sm mb-1 transition-colors cursor-pointer"
+                [class.bg-blue-50]="store.isMainProduct()"
+                [class.text-blue-700]="store.isMainProduct()"
+                [class.font-medium]="store.isMainProduct()"
+                [class.hover:bg-gray-50]="!store.isMainProduct()"
+                (click)="store.resetToMainProduct()"
+              >
+                {{ store.product()?.brand }} {{ store.product()?.oem }}
+                <span class="text-xs text-gray-400 ml-1">(основной)</span>
+              </button>
+
+              <!-- Kit list -->
+              @for (kit of store.kits(); track kit.id) {
+                <div class="mb-2">
+                  <!-- Kit header -->
+                  <button
+                    class="w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors cursor-pointer"
+                    [class.bg-blue-50]="store.selectedKit()?.id === kit.id && !store.selectedKitItem()"
+                    [class.text-blue-700]="store.selectedKit()?.id === kit.id && !store.selectedKitItem()"
+                    [class.font-medium]="store.selectedKit()?.id === kit.id && !store.selectedKitItem()"
+                    [class.hover:bg-gray-50]="!(store.selectedKit()?.id === kit.id && !store.selectedKitItem())"
+                    (click)="onSelectKit(kit)"
+                  >
+                    <div class="truncate">{{ kit.brand }} {{ kit.oem }}</div>
+                    @if (kit.name) {
+                      <div class="text-xs text-gray-400 truncate mt-0.5">{{ kit.name }}</div>
+                    }
+                  </button>
+
+                  <!-- Kit items (содержимое комплекта) -->
+                  @if (kit.items?.length) {
+                    <div class="ml-3 mt-1 border-l-2 border-gray-200 pl-2">
+                      @for (item of kit.items; track item.id) {
+                        <button
+                          class="w-full text-left px-2 py-1.5 rounded text-xs transition-colors cursor-pointer"
+                          [class.bg-blue-50]="store.selectedKitItem()?.id === item.id"
+                          [class.text-blue-700]="store.selectedKitItem()?.id === item.id"
+                          [class.font-medium]="store.selectedKitItem()?.id === item.id"
+                          [class.hover:bg-gray-50]="store.selectedKitItem()?.id !== item.id"
+                          (click)="onSelectKitItem(item)"
+                        >
+                          <div class="truncate">{{ item.brand }} {{ item.oem }}</div>
+                          <div class="flex items-center gap-2 mt-0.5">
+                            @if (item.name) {
+                              <span class="text-gray-400 truncate">{{ item.name }}</span>
+                            }
+                            <span class="text-gray-300 shrink-0">×{{ item.qty }}</span>
+                          </div>
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+              }
             </div>
           }
+
+          <!-- Правая панель: offers + альтернативы -->
+          <div class="flex-1 min-w-0 flex flex-col gap-0">
+            <app-offer-offers-panel
+              [offers]="store.offers()"
+              [offersLoading]="store.offersLoading()"
+              [headerTitle]="offersPanelTitle()"
+              [showBackButton]="!store.isMainProduct()"
+              (back)="store.resetToMainProduct()"
+            />
+            @if (store.alternatives().length) {
+              <div class="bg-white rounded-2xl p-4 shadow-xl mt-4">
+                <h3 class="text-base font-semibold mb-3">Альтернативы ({{ store.alternatives().length }})</h3>
+                <div class="flex flex-col gap-1">
+                  @for (alt of store.alternatives(); track alt.id) {
+                    <div class="text-sm text-gray-700 px-3 py-2 rounded hover:bg-gray-50">
+                      <span class="font-medium">{{ alt.brand }} {{ alt.oem }}</span>
+                      <span class="text-gray-400 ml-2">{{ alt.name }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
         </div>
 
-        @if (store.alternatives()?.length) {
-          <h2>Альтернативы ({{ store.alternatives()!.length }})</h2>
-          <ul>
-            @for (alt of store.alternatives()!; track alt.id) {
-              <li>{{ alt.brand }} {{ alt.oem }} — {{ alt.name }}</li>
-            }
-          </ul>
-        }
       } @else {
-        <p>Ожидание загрузки данных...</p>
+        <p class="text-gray-400 py-8">Ожидание загрузки данных...</p>
       }
     </div>
   `,
-  styles: [
-    `
-      .offer-page {
-        max-width: 960px;
-        margin: 0 auto;
-      }
-
-      .offer-page__name {
-        color: #666;
-        margin-top: 4px;
-      }
-
-      .offer-page__meta {
-        display: flex;
-        gap: 24px;
-        margin: 12px 0 20px;
-        font-size: 14px;
-        color: #555;
-      }
-
-      .offer-page__error {
-        padding: 16px;
-        background: #fce4ec;
-        border-radius: 8px;
-        color: #c62828;
-      }
-
-      .offer-page__images {
-        display: flex;
-        gap: 8px;
-        margin: 16px 0;
-      }
-
-      .offer-page__img {
-        max-width: 120px;
-        max-height: 120px;
-        border-radius: 4px;
-        border: 1px solid #e0e0e0;
-      }
-
-      .offer-page__offers {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin: 12px 0;
-      }
-
-      .offer-card {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 12px 16px;
-        border: 1px solid #e0e0e0;
-        border-radius: 8px;
-        background: #fff;
-      }
-
-      .offer-card__main {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-
-      .offer-card__pricelist {
-        font-size: 13px;
-        color: #666;
-        min-width: 80px;
-      }
-
-      .offer-card__price {
-        font-size: 16px;
-        font-weight: 600;
-      }
-
-      .offer-card__special {
-        font-size: 14px;
-        color: #e65100;
-        font-weight: 500;
-      }
-
-      .offer-card__info {
-        display: flex;
-        gap: 16px;
-        font-size: 13px;
-        color: #666;
-      }
-
-      .offer-card__in-basket {
-        color: #1976d2;
-        font-weight: 500;
-      }
-    `,
-  ],
 })
 export class OfferPageComponent implements OnInit {
   readonly store = inject(ProductOfferStore);
@@ -189,6 +163,19 @@ export class OfferPageComponent implements OnInit {
   readonly accountName = this.accountStore.clientName;
   readonly basketTitle = this.basketStore.activeBasketTitle;
 
+  /** Заголовок панели офферов: «Предложения» или «Предложения из комплекта Brand OEM». */
+  readonly offersPanelTitle = computed(() => {
+    const item = this.store.selectedKitItem();
+    if (item) {
+      return `Предложения из комплекта ${item.brand ?? ''} ${item.oem ?? ''}`.trim();
+    }
+    const kit = this.store.selectedKit();
+    if (kit) {
+      return `Предложения из комплекта ${kit.brand ?? ''} ${kit.oem ?? ''}`.trim();
+    }
+    return 'Предложения';
+  });
+
   ngOnInit(): void {
     this.route.params
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -197,11 +184,7 @@ export class OfferPageComponent implements OnInit {
         const article = params['article'];
 
         if (brand && article) {
-          // history.state содержит данные текущей навигации
-          // Из Header: { navigationId, hitId, productId }
-          // Прямой URL: { navigationId } (без hitId/productId)
           const state = history.state as { hitId?: number; productId?: number } | undefined;
-
           console.log('[NEW] OfferPage — params:', brand, article, '| state:', state);
 
           this.store.load({
@@ -212,5 +195,13 @@ export class OfferPageComponent implements OnInit {
           });
         }
       });
+  }
+
+  onSelectKit(kit: Kit): void {
+    this.store.selectKit(kit);
+  }
+
+  onSelectKitItem(item: KitWithQnt): void {
+    this.store.selectKitItem(item);
   }
 }

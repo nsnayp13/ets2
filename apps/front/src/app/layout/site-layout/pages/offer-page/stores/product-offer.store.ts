@@ -3,9 +3,9 @@ import { isPlatformBrowser } from '@angular/common';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { ProductSearch, ProductOffer } from '@common/back-gql/graphql';
+import { ProductSearch, ProductOffer, OfferCalculated, Kit, KitWithQnt } from '@common/back-gql/graphql';
 import { BasketStore } from '../../../stores';
-import { GET_PRODUCT_SEARCH, GET_PRODUCT_OFFER } from '../../../graphql';
+import { GET_PRODUCT_SEARCH, GET_PRODUCT_OFFER, GET_OFFERS_CALCULATED } from '../../../graphql';
 
 export interface OfferPageParams {
   brand: string;
@@ -27,7 +27,14 @@ export interface OfferPageParams {
  *      a) если hitId/productId есть (из Header) → сразу productOffer
  *      b) если нет → productSearch(article, brand) → productOffer
  *
- * 3. При смене корзины → effect перезапускается → перезапрос
+ * 3. При смене корзины → effect принудительно сбрасывает все данные
+ *    и перезапрашивает с новой корзиной.
+ *
+ * 4. selectKit / selectKitItem → лёгкий запрос offersCalculated,
+ *    заменяет только offers, остальное не трогает.
+ *
+ * 5. Race condition: _requestId инкрементируется при каждом запросе.
+ *    Если к моменту ответа id устарел — результат отбрасывается.
  *
  * Ничего не вызывается пока нет basket.
  */
@@ -44,20 +51,39 @@ export class ProductOfferStore {
   private readonly _productOffer = signal<ProductOffer | null>(null);
   private readonly _searchResult = signal<ProductSearch | null>(null);
   private readonly _loading = signal(false);
+  private readonly _offersLoading = signal(false);
   private readonly _error = signal<string | null>(null);
+
+  /** Offers могут быть перезаписаны при клике на kit/kitItem. */
+  private readonly _offers = signal<OfferCalculated[]>([]);
+
+  /** Выбранный kit (null = не выбран). */
+  private readonly _selectedKit = signal<Kit | null>(null);
+
+  /** Выбранный элемент комплекта (null = не выбран). */
+  private readonly _selectedKitItem = signal<KitWithQnt | null>(null);
+
+  /** Счётчик запросов для отброса устаревших ответов (race condition). */
+  private _requestId = 0;
 
   // ── Selectors ──────────────────────────────────────────
   readonly productOffer = this._productOffer.asReadonly();
   readonly searchResult = this._searchResult.asReadonly();
   readonly loading = this._loading.asReadonly();
+  readonly offersLoading = this._offersLoading.asReadonly();
   readonly error = this._error.asReadonly();
 
   readonly product = computed(() => this._productOffer()?.product ?? null);
-  readonly offers = computed(() => this._productOffer()?.offers ?? []);
+  readonly offers = this._offers.asReadonly();
   readonly images = computed(() => this._productOffer()?.images ?? []);
   readonly alternatives = computed(() => this._productOffer()?.alternatives ?? []);
   readonly kits = computed(() => this._productOffer()?.kits ?? []);
+  readonly selectedKit = this._selectedKit.asReadonly();
+  readonly selectedKitItem = this._selectedKitItem.asReadonly();
   readonly isReady = computed(() => !!this._productOffer() && !this._loading());
+
+  /** true если смотрим offers основного товара (не kit и не kit item). */
+  readonly isMainProduct = computed(() => this._selectedKit() === null && this._selectedKitItem() === null);
 
   constructor() {
     if (this.isBrowser) {
@@ -72,6 +98,10 @@ export class ProductOfferStore {
           '| basketId:', basketId,
           '| hitId:', params.hitId, '| productId:', params.productId);
 
+        // Принудительный сброс всех данных при каждом вызове effect
+        // (смена корзины, смена params)
+        this.resetState();
+
         this.execute(params, Number(basketId));
       });
     }
@@ -84,25 +114,65 @@ export class ProductOfferStore {
    * Effect среагирует и запустит цепочку когда basket будет готов.
    */
   load(params: OfferPageParams): void {
-    this._productOffer.set(null);
-    this._searchResult.set(null);
-    this._error.set(null);
     this._loading.set(true);
-
     // Записываем → effect сработает
     this._params.set({ ...params });
   }
 
+  /**
+   * Клик по kit: перезапрашивает только offers по productId кита.
+   * Остальное (product, images, kits, alternatives) остаётся.
+   */
+  selectKit(kit: Kit): void {
+    this._selectedKit.set(kit);
+    this._selectedKitItem.set(null);
+    this.fetchSubProductOffers(kit.id, `kit ${kit.brand} ${kit.oem}`);
+  }
+
+  /**
+   * Клик по элементу комплекта (KitWithQnt).
+   * Загружает offers для конкретного item внутри kit.
+   */
+  selectKitItem(item: KitWithQnt): void {
+    this._selectedKit.set(null);
+    this._selectedKitItem.set(item);
+    this.fetchSubProductOffers(item.id, `kitItem ${item.brand} ${item.oem}`);
+  }
+
+  /**
+   * Возврат к основному товару: восстанавливает offers из productOffer.
+   */
+  resetToMainProduct(): void {
+    this._selectedKit.set(null);
+    this._selectedKitItem.set(null);
+    this._offers.set(this._productOffer()?.offers ?? []);
+    this._error.set(null);
+    console.log('[NEW] ProductOfferStore — reset to main product offers');
+  }
+
   // ── Private ────────────────────────────────────────────
+
+  /**
+   * Принудительный сброс всех данных.
+   * Вызывается из effect при любом изменении (смена корзины, смена params).
+   */
+  private resetState(): void {
+    this._productOffer.set(null);
+    this._searchResult.set(null);
+    this._offers.set([]);
+    this._selectedKit.set(null);
+    this._selectedKitItem.set(null);
+    this._error.set(null);
+    this._offersLoading.set(false);
+  }
 
   /**
    * Полный цикл: productSearch (если нужен) → productOffer.
    * Вызывается только из effect, только когда basket готов.
    */
   private async execute(params: OfferPageParams, basketId: number): Promise<void> {
+    const requestId = ++this._requestId;
     this._loading.set(true);
-    this._error.set(null);
-    this._productOffer.set(null);
 
     try {
       let hitId = params.hitId ?? null;
@@ -112,6 +182,8 @@ export class ProductOfferStore {
       if (!hitId || !productId) {
         console.log('[NEW] ProductOfferStore — productSearch:', params.article, params.brand);
         const searchResults = await this.fetchProductSearch(params.article, params.brand);
+
+        if (this._requestId !== requestId) return; // устарел
 
         if (searchResults.length === 0) {
           this._error.set('Товар не найден');
@@ -129,15 +201,65 @@ export class ProductOfferStore {
       }
 
       // productOffer — всегда с basketId
-      await this.fetchProductOffer(productId, hitId, basketId);
+      const productOffer = await this.fetchProductOffer(productId, hitId, basketId);
+
+      if (this._requestId !== requestId) return; // устарел
+
+      this._productOffer.set(productOffer);
+      this._offers.set(productOffer?.offers ?? []);
+
+      if (productOffer) {
+        console.log('[NEW] ProductOfferStore — loaded:', productOffer.product?.brand, productOffer.product?.oem, '| offers:', productOffer.offers?.length);
+      }
 
     } catch (err) {
+      if (this._requestId !== requestId) return;
       console.error('[NEW] ProductOfferStore — error:', err);
       this._error.set(err instanceof Error ? err.message : 'Ошибка загрузки товара');
     } finally {
-      this._loading.set(false);
+      if (this._requestId === requestId) {
+        this._loading.set(false);
+      }
     }
   }
+
+  /**
+   * Общий метод для selectKit и selectKitItem.
+   * Загружает offersCalculated по productId и заменяет _offers.
+   */
+  private async fetchSubProductOffers(productId: number, label: string): Promise<void> {
+    const basketId = this.basketStore.activeBasketId();
+    if (!basketId) return;
+
+    const po = this._productOffer();
+    if (!po) return;
+
+    const hitId = this._searchResult()?.hitId ?? po.offers?.[0]?.hitId ?? 0;
+    const requestId = ++this._requestId;
+
+    this._offersLoading.set(true);
+    this._error.set(null);
+
+    try {
+      console.log('[NEW] ProductOfferStore — fetchSubProductOffers:', label, '| productId:', productId);
+      const offers = await this.fetchOffersCalculated(productId, hitId, Number(basketId));
+
+      if (this._requestId !== requestId) return; // устарел
+
+      this._offers.set(offers);
+      console.log('[NEW] ProductOfferStore — sub-product offers loaded:', offers.length);
+    } catch (err) {
+      if (this._requestId !== requestId) return;
+      console.error('[NEW] ProductOfferStore — fetchSubProductOffers error:', err);
+      this._error.set(err instanceof Error ? err.message : 'Ошибка загрузки предложений');
+    } finally {
+      if (this._requestId === requestId) {
+        this._offersLoading.set(false);
+      }
+    }
+  }
+
+  // ── GraphQL queries (one-shot через apollo.query) ─────
 
   private async fetchProductSearch(query: string, brand?: string): Promise<ProductSearch[]> {
     const variables: Record<string, unknown> = { query };
@@ -145,41 +267,53 @@ export class ProductOfferStore {
       variables['brand'] = brand;
     }
 
-    const result$ = this.apollo
-      .watchQuery<{ productSearch: ProductSearch[] }>({
+    const result = await firstValueFrom(
+      this.apollo.query<{ productSearch: ProductSearch[] }>({
         query: GET_PRODUCT_SEARCH,
         variables,
         fetchPolicy: 'network-only',
-      })
-      .valueChanges.pipe(
-        map((result) => result.data?.productSearch ?? []),
-      );
+      }),
+    );
 
-    return firstValueFrom(result$);
+    return result.data?.productSearch ?? [];
   }
 
   private async fetchProductOffer(
     productId: number,
     hitId: number,
     basketId: number,
-  ): Promise<void> {
+  ): Promise<ProductOffer | null> {
     console.log('[NEW] ProductOfferStore — fetchProductOffer: productId=', productId, ', hitId=', hitId, ', basketId=', basketId);
 
-    const result$ = this.apollo
-      .watchQuery<{ productOffer: ProductOffer }>({
+    const result = await firstValueFrom(
+      this.apollo.query<{ productOffer: ProductOffer }>({
         query: GET_PRODUCT_OFFER,
         variables: { productId, hitId, basketId },
         fetchPolicy: 'network-only',
-      })
-      .valueChanges.pipe(
-        map((result) => result.data?.productOffer ?? null),
-      );
+      }),
+    );
 
-    const productOffer = await firstValueFrom(result$);
-    this._productOffer.set(productOffer);
+    return result.data?.productOffer ?? null;
+  }
 
-    if (productOffer) {
-      console.log('[NEW] ProductOfferStore — loaded:', productOffer.product?.brand, productOffer.product?.oem, '| offers:', productOffer.offers?.length);
-    }
+  /**
+   * offersCalculated — лёгкий запрос, только offers.
+   */
+  private async fetchOffersCalculated(
+    productId: number,
+    hitId: number,
+    basketId: number,
+  ): Promise<OfferCalculated[]> {
+    console.log('[NEW] ProductOfferStore — fetchOffersCalculated: productId=', productId, ', hitId=', hitId, ', basketId=', basketId);
+
+    const result = await firstValueFrom(
+      this.apollo.query<{ offersCalculated: OfferCalculated[] }>({
+        query: GET_OFFERS_CALCULATED,
+        variables: { productId, hitId, basketId },
+        fetchPolicy: 'network-only',
+      }),
+    );
+
+    return result.data?.offersCalculated ?? [];
   }
 }

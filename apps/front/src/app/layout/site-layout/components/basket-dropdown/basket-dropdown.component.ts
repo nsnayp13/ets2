@@ -1,21 +1,23 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { BasketModel } from '@common/back-gql/graphql';
 import { BasketStore } from '../../stores';
+import { Popover } from 'primeng/popover';
+import { ScrollPanel } from 'primeng/scrollpanel';
 
 /**
  * BasketDropdown — двойная кнопка корзины в header.
  *
  * Левая часть: название активной корзины + кол-во → клик = переход на /layout/baskets
- * Правая часть: стрелка → открывает dropdown со списком корзин
- * Внизу dropdown: кнопка "Добавить корзину" → input + сохранить
+ * Правая часть: стрелка → открывает popover со списком корзин (PrimeNG p-popover)
+ * Внизу popover: кнопка "Добавить корзину" → input + сохранить
  */
 @Component({
   selector: 'app-basket-dropdown',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, Popover, ScrollPanel],
   template: `
     <div class="relative flex items-stretch">
       <!-- Левая часть: название + клик → страница корзин -->
@@ -28,97 +30,125 @@ import { BasketStore } from '../../stores';
         <span class="text-xs text-gray-500">({{ basketStore.totalItems() }})</span>
       </a>
 
-      <!-- Правая часть: стрелка → dropdown -->
+      <!-- Правая часть: стрелка → popover -->
       <button
+        #triggerBtn
+        type="button"
         class="flex items-center px-2 border border-gray-300 rounded-r-md bg-white hover:bg-gray-50 transition-colors cursor-pointer"
-        (click)="toggleDropdown()"
+        (click)="togglePopover($event)"
+        [attr.aria-expanded]="popoverOpen()"
       >
-        <span class="text-[10px] text-gray-500 leading-none">{{ open() ? '▲' : '▼' }}</span>
+        <span class="text-[10px] text-gray-500 leading-none">{{ popoverOpen() ? '▲' : '▼' }}</span>
       </button>
 
-      <!-- Dropdown -->
-      @if (open()) {
-        <div class="absolute top-full right-0 mt-1 min-w-[280px] bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-[360px] overflow-y-auto">
-
-          <!-- Список корзин -->
-          @for (basket of basketStore.baskets(); track basket.id) {
-            <div
-              class="flex items-center gap-2 px-3 py-2.5 text-sm cursor-pointer border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors"
-              [class.bg-blue-50]="basket.id === basketStore.activeBasketId()"
-              [class.hover:bg-blue-100]="basket.id === basketStore.activeBasketId()"
-              (click)="onSelect(basket)"
+      <p-popover
+        #basketPopover
+        [appendTo]="'body'"
+        styleClass="basket-dropdown-popover min-w-[280px] bg-white rounded-lg shadow-lg p-0 border border-gray-200"
+        (onShow)="onPopoverShow()"
+        (onHide)="onPopoverHide()"
+        
+      >
+        <div class="flex flex-col max-h-[360px] min-h-0 ">
+          <div class="h-fill min-h-0 overflow-hidden">
+            <p-scrollpanel
+              styleClass="basket-dropdown-scroll border-0"
+              [style]="{ width: '100%', }"
             >
-              <span class="font-medium flex-1 truncate">{{ basket.title }}</span>
-              <span class="text-xs text-gray-500 whitespace-nowrap">{{ basket.offers?.length ?? 0 }} шт. · {{ basket.sum | number:'1.0-0' }} ₽</span>
-              @if (basket.id === basketStore.activeBasketId()) {
-                <span class="text-blue-600 font-semibold text-sm">✓</span>
+              <!-- Список корзин -->
+              @for (basket of basketStore.baskets(); track basket.id) {
+                <div
+                  class="flex items-center gap-2 px-3 py-2.5 text-sm cursor-pointer border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors"
+                  [class.bg-blue-50]="basket.id === basketStore.activeBasketId()"
+                  [class.hover:bg-blue-100]="basket.id === basketStore.activeBasketId()"
+                  (click)="onSelect(basket)"
+                >
+                  <span class="font-medium flex-1 truncate">{{ basket.title }}</span>
+                  <span class="text-xs text-gray-500 whitespace-nowrap">{{ basket.offers.length }} шт. · {{ basket.sum | number:'1.0-0' }} ₽</span>
+                  @if (basket.id === basketStore.activeBasketId()) {
+                    <span class="text-blue-600 font-semibold text-sm">✓</span>
+                  }
+                </div>
               }
-            </div>
-          }
-
-          <!-- Разделитель -->
-          <div class="border-t border-gray-200"></div>
+            </p-scrollpanel>
+          </div>
 
           <!-- Добавить корзину -->
-          @if (!creating()) {
-            <button
-              class="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
-              (click)="startCreating()"
-            >
-              <span class="text-base leading-none">+</span>
-              <span>Добавить корзину</span>
-            </button>
-          } @else {
-            <div class="flex items-center gap-2 px-3 py-2">
-              <input
-                class="flex-1 px-2 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:border-blue-500"
-                type="text"
-                placeholder="Название..."
-                [ngModel]="newTitle()"
-                (ngModelChange)="newTitle.set($event)"
-                (keydown.enter)="onCreate()"
-                (keydown.escape)="cancelCreating()"
-                #newInput
-              />
+          <div class="h-self border-t border-gray-200">
+            @if (!creating()) {
               <button
-                class="flex items-center justify-center w-8 h-8 rounded bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                [disabled]="saving() || !newTitle().trim()"
-                (click)="onCreate()"
-                title="Сохранить"
+                type="button"
+                class="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+                (click)="startCreating()"
               >
-                @if (saving()) {
-                  <span class="text-xs">…</span>
-                } @else {
-                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                  </svg>
-                }
+                <span class="text-base leading-none">+</span>
+                <span>Добавить корзину</span>
               </button>
-            </div>
-          }
+            } @else {
+              <div class="flex items-center gap-2 px-3 py-2">
+                <input
+                  class="flex-1 px-2 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+                  type="text"
+                  placeholder="Название..."
+                  [ngModel]="newTitle()"
+                  (ngModelChange)="newTitle.set($event)"
+                  (keydown.enter)="onCreate()"
+                  (keydown.escape)="cancelCreating()"
+                  #newInput
+                />
+                <button
+                  type="button"
+                  class="flex items-center justify-center w-8 h-8 rounded bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  [disabled]="saving() || !newTitle().trim()"
+                  (click)="onCreate()"
+                  title="Сохранить"
+                >
+                  @if (saving()) {
+                    <span class="text-xs">…</span>
+                  } @else {
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                      <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                    </svg>
+                  }
+                </button>
+              </div>
+            }
+          </div>
         </div>
-      }
+      </p-popover>
     </div>
   `,
 })
 export class BasketDropdownComponent {
   readonly basketStore = inject(BasketStore);
 
-  readonly open = signal(false);
+  @ViewChild('basketPopover', { static: false }) popover?: Popover;
+  @ViewChild('triggerBtn', { static: false }) triggerBtn?: ElementRef<HTMLButtonElement>;
+
+  /** Состояние popover для стрелки и aria-expanded (синхронизируется через onShow/onHide). */
+  readonly popoverOpen = signal(false);
   readonly creating = signal(false);
   readonly newTitle = signal('');
   readonly saving = signal(false);
 
-  toggleDropdown(): void {
-    this.open.update((v) => !v);
-    if (!this.open()) {
-      this.cancelCreating();
-    }
+  togglePopover(event: Event): void {
+    if (!this.popover || !this.triggerBtn) return;
+    this.popover.target = this.triggerBtn.nativeElement;
+    this.popover.toggle(event);
+  }
+
+  onPopoverShow(): void {
+    this.popoverOpen.set(true);
+  }
+
+  onPopoverHide(): void {
+    this.popoverOpen.set(false);
+    this.cancelCreating();
   }
 
   onSelect(basket: BasketModel): void {
     this.basketStore.selectBasket(basket);
-    this.open.set(false);
+    this.popover?.hide();
     this.cancelCreating();
   }
 
@@ -142,7 +172,7 @@ export class BasketDropdownComponent {
       await this.basketStore.createBasket(title);
       this.creating.set(false);
       this.newTitle.set('');
-      this.open.set(false);
+      this.popover?.hide();
     } catch (err) {
       console.error('[NEW] BasketDropdown — create error:', err);
     } finally {

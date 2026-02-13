@@ -180,7 +180,9 @@ export class ProductService {
 		const [basket, hit, product] = await Promise.all([
 			basketId ? this.basketService.getRepo().findOne({ id: basketId, account }) : null,
 			this.hitService.getRepo().findOne({ id: hitId, account }),
-			this.productRepo.findOne(productId, { populate: ['brand'] }),
+			this.productRepo.findOne(productId, {
+				populate: ['brand', ...(withKits ? (['crossGroup'] as const) : [])],
+			}),
 		]);
 
 		// if (!basket) {

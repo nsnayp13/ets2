@@ -32,8 +32,11 @@ import { AuthStore } from '../stores';
   providers: [AccountStore, BasketStore, AccountPersistenceService],
   template: `
     <div class="site-layout">
-      <app-header />
+      <app-header />   
       <main class="site-layout__content">
+      <div class="max-w-7xl mx-auto flex flex-row w-full items-center">
+        <img class='w-full' src='https://siteapi.etsgroup.ru/media/images/site/%D0%91%D0%B0%D0%BD%D0%B5%D1%80_%D0%B1%D0%BE%D0%BD%D1%83%D1%81%D0%BD%D0%B0%D1%8F%2030.jpg'>
+</div>
         <router-outlet />
       </main>
     </div>

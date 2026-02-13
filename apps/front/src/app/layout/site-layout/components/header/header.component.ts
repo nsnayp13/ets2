@@ -25,7 +25,8 @@ import { GET_PRODUCT_SEARCH } from '../../graphql';
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, BasketDropdownComponent],
   template: `
-    <header class="app-header">
+    <header class="app-header ">
+      <div class="max-w-7xl mx-auto flex flex-row w-full items-center">
       <div class="app-header__brand">
         <a routerLink="/">Приложение</a>
       </div>
@@ -93,6 +94,7 @@ import { GET_PRODUCT_SEARCH } from '../../graphql';
         } @else {
           <a routerLink="/auth/sign-in" class="app-header__login">Войти</a>
         }
+      </div>
       </div>
     </header>
   `,

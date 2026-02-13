@@ -7,7 +7,7 @@ import { BasketModel } from '@common/back-gql/graphql';
 import { AccountKey } from '../../models';
 import { AccountStore } from './account.store';
 import { AccountPersistenceService } from '../services';
-import { GET_BASKETS, CREATE_BASKET } from '../graphql';
+import { GET_BASKETS, CREATE_BASKET, ADD_ITEM_TO_BASKET, REMOVE_ITEM_FROM_BASKET } from '../graphql';
 
 /**
  * BasketStore — уровень SiteLayout.
@@ -130,6 +130,84 @@ export class BasketStore {
     this.persistence.setBasketIdForAccount(accountKey, String(newActive.id));
 
     console.log('[NEW] BasketStore — new basket active:', newActive.id, newActive.title);
+  }
+
+  /**
+   * Добавляет позицию в активную корзину. После успеха перезагружает список корзин.
+   */
+  async addItemToBasket(params: {
+    offerId: number;
+    hitId: number;
+    qty: number;
+    price: number;
+    avia?: boolean;
+  }): Promise<boolean> {
+    const basketId = this._activeBasket()?.id;
+    if (!basketId) {
+      console.warn('[NEW] BasketStore — addItemToBasket: нет активной корзины');
+      return false;
+    }
+
+    try {
+      const result$ = this.apollo.mutate<{ basketAddItem: { id: string } }>({
+        mutation: ADD_ITEM_TO_BASKET,
+        variables: {
+          basketId: Number(basketId),
+          offerId: params.offerId,
+          hitId: params.hitId,
+          qty: params.qty,
+          price: params.price,
+          avia: params.avia ?? false,
+        },
+        fetchPolicy: 'network-only',
+      }).pipe(map((res) => !!res.data?.basketAddItem?.id));
+
+      const success = await firstValueFrom(result$);
+      if (success) await this.refreshBaskets();
+      return success;
+    } catch (err) {
+      console.error('[NEW] BasketStore — addItemToBasket error:', err);
+      return false;
+    }
+  }
+
+  /**
+   * Удаляет позицию из активной корзины по offerId. После успеха перезагружает список корзин.
+   */
+  async removeItemFromBasket(offerId: number): Promise<boolean> {
+    const basketId = this._activeBasket()?.id;
+    if (!basketId) return false;
+
+    try {
+      const result$ = this.apollo.mutate<{ basketRemoveItem: boolean }>({
+        mutation: REMOVE_ITEM_FROM_BASKET,
+        variables: { basketId: Number(basketId), offerId },
+        fetchPolicy: 'network-only',
+      }).pipe(map((res) => res.data?.basketRemoveItem === true));
+
+      const success = await firstValueFrom(result$);
+      if (success) await this.refreshBaskets();
+      return success;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Перезагружает список корзин с сервера и обновляет активную корзину (по текущему id).
+   */
+  async refreshBaskets(): Promise<void> {
+    const accountKey = this.accountStore.accountKey();
+    const activeId = this._activeBasket()?.id;
+    if (!accountKey || activeId == null) return;
+
+    const baskets = await this.fetchBaskets();
+    this._baskets.set(baskets);
+    const next = baskets.find((b) => String(b.id) === String(activeId)) ?? baskets[0] ?? null;
+    if (next) {
+      this._activeBasket.set(next);
+      this.persistence.setBasketIdForAccount(accountKey, String(next.id));
+    }
   }
 
   // ── Private ────────────────────────────────────────────

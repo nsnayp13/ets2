@@ -5,11 +5,12 @@ import { OfferCalculated } from '@common/back-gql/graphql';
 import { ButtonModule } from 'primeng/button';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { SelectButtonModule } from 'primeng/selectbutton';
+import { AddToBasketButtonComponent } from '../../../components/add-to-basket-button/add-to-basket-button.component';
 
 export type OfferViewMode = 'list' | 'groupedByBrand';
 
 export interface BrandGroup {
-  brand: string;
+  brand: string; 
   offers: OfferCalculated[];
 }
 
@@ -23,7 +24,7 @@ export interface BrandGroup {
 @Component({
   selector: 'app-offer-offers-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, ToggleSwitchModule, SelectButtonModule],
+  imports: [CommonModule, FormsModule, ButtonModule, ToggleSwitchModule, SelectButtonModule, AddToBasketButtonComponent],
   template: `
     <div class="flex-1 min-w-0 bg-white rounded-2xl p-4 shadow-xl min-h-[600px]">
       <!-- Заголовок: кнопка «Назад» и заголовок на одном уровне -->
@@ -45,9 +46,7 @@ export interface BrandGroup {
           @if (onlyInStock() && offers().length > filteredOffers().length) {
             , {{ offers().length - filteredOffers().length }} скрыто фильтрами
           }
-        </span>
-        </div>
-
+        </span>             </div>   
        
         <div class="flex items-center gap-3 ml-auto">
           <label class="flex items-center gap-2 cursor-pointer">
@@ -96,9 +95,14 @@ export interface BrandGroup {
               <div class="flex items-center gap-4 text-xs text-gray-500">
                 <span>Остаток: {{ offer.rest }}</span>
                 <span>{{ offer.delivery.srok }} дн.</span>
-                @if (offer.basketItem) {
-                  <span class="text-blue-600 font-medium">В корзине: {{ offer.basketItem.quantity }} шт.</span>
-                }
+                <app-add-to-basket-button
+                  [isInCart]="!!offer.basketItem"
+                  [quantityInCart]="offer.basketItem?.quantity ?? 0"
+                  [multiplicity]="offer.multyQty ?? 1"
+                  [rest]="offer.rest"
+                  (addToBasket)="handleAddToBasket(offer, $event)"
+                  (removeFromBasket)="handleRemoveFromBasket(offer)"
+                />
               </div>
             </div>
           }
@@ -132,9 +136,14 @@ export interface BrandGroup {
                   <div class="flex items-center gap-4 text-xs text-gray-500">
                     <span>Остаток: {{ offer.rest }}</span>
                     <span>{{ offer.delivery.srok }} дн.</span>
-                    @if (offer.basketItem) {
-                      <span class="text-blue-600 font-medium">В корзине: {{ offer.basketItem.quantity }} шт.</span>
-                    }
+                    <app-add-to-basket-button
+                      [isInCart]="!!offer.basketItem"
+                      [quantityInCart]="offer.basketItem?.quantity ?? 0"
+                      [multiplicity]="offer.multyQty ?? 1"
+                      [rest]="offer.rest"
+                      (addToBasket)="handleAddToBasket(offer, $event)"
+                      (removeFromBasket)="handleRemoveFromBasket(offer)"
+                    />
                   </div>
                 </div>
               }
@@ -161,6 +170,9 @@ export class OfferOffersPanelComponent {
   readonly showBackButton = input<boolean>(false);
 
   readonly back = output<void>();
+  /** quantity — выбранное пользователем количество при добавлении */
+  readonly addToBasket = output<{ offer: OfferCalculated; quantity: number }>();
+  readonly removeFromBasket = output<OfferCalculated>();
 
   readonly onlyInStock = signal(false);
   readonly viewMode = signal<OfferViewMode>('groupedByBrand');
@@ -256,5 +268,14 @@ export class OfferOffersPanelComponent {
 
   onViewModeChange(value: OfferViewMode): void {
     this.viewMode.set(value);
+  }
+
+  handleAddToBasket(offer: OfferCalculated, quantity: number): void {
+    this.addToBasket.emit({ offer, quantity });
+  }
+
+  handleRemoveFromBasket(offer: OfferCalculated): void {
+    console.log('[NEW] OfferOffersPanel — Удалить клик, offerId:', offer?.id);
+    this.removeFromBasket.emit(offer);
   }
 }

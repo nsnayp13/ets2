@@ -7,9 +7,9 @@
 	</div>
 
 	<!-- Stepper -->
-	<p-steps 
-		[model]="items()" 
-		[activeIndex]="activeIndex()" 
+	<p-steps
+		[model]="items()"
+		[activeIndex]="activeIndex()"
 		[readonly]="true"
 		[styleClass]="'completed-' + activeIndex()"
 	/>
@@ -128,7 +128,7 @@
 								[class.p-invalid]="step1Form.get('phone')?.invalid && (step1Form.get('phone')?.touched || step1Form.get('phone')?.dirty)"
 							></p-inputMask>
 							<div class="flex-1">
-								
+
 								<p-select
 									id="recentCalls"
 									[options]="recentCalls()"
@@ -204,7 +204,7 @@
 							</span>
 						</small>
 					</div>
-					
+
 					<small
 						*ngIf="step1Form.errors?.['atLeastOneContact'] && (step1Form.touched || step1Form.dirty)"
 						class="text-red-500 mt-1 block"
@@ -390,7 +390,6 @@
 					<div class="field">
 						<ets-uni-select-lookup
 							entityType="user"
-							[size]="'large'"
 							[config]="userLookupConfig"
 							[getItemQuery]="getUserQuery"
 							[getItemsQuery]="getUsersQuery"

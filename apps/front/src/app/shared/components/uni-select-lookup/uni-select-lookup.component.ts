@@ -18,10 +18,11 @@ import { ButtonModule } from 'primeng/button';
 import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
 import { UniSelectLookupFacade } from './uni-select-lookup.facade';
 import { UniSelectLookupStore } from './uni-select-lookup.store';
-import { LookupConfig, LookupOption, GetItemQuery, GetItemsQuery, CanEditFn } from './uni-select-lookup.types';
+import { LookupConfig, LookupOption, GetItemQuery, GetItemsQuery } from './uni-select-lookup.types';
 import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
 import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
 import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
+import { environment } from '../../../../environments/environment';
 
 /**
  * Универсальный lookup компонент для выбора сущностей
@@ -107,6 +108,12 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 	/** Дополнительные CSS классы для input элемента PrimeNG Select */
 	@Input() inputStyleClass?: string;
 
+	/** Показывать ли фото (по умолчанию true) */
+	@Input() showPhoto = true;
+
+	/** CSS класс для шрифта текста (например, 'text-sm', 'text-lg') */
+	@Input() textFontClass?: string;
+
 	/** Событие изменения режима редактирования */
 	@Output() editModeChange = new EventEmitter<boolean>();
 
@@ -128,34 +135,60 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 	/** Идёт поиск */
 	searching = signal(false);
 
-	/** Размер селекта (приоритет: @Input() size > config.size > 'small') */
-	get selectSize(): 'small' | 'large' {
-		// Приоритет: input параметр > config.size > 'small' по умолчанию
-		if (this.size !== undefined) {
+	/** Размер селекта (приоритет: @Input() size > config.size, если не указан - undefined) */
+	get selectSize(): 'small' | 'large' | undefined {
+		// Приоритет: input параметр > config.size
+		// Если ни один не указан, возвращаем undefined (дефолтный размер PrimeNG)
+		if (this.size !== undefined && this.size !== null) {
 			return this.size;
 		}
-		return this.config.size === 'large' ? 'large' : 'small';
+		if (this.config.size !== undefined && this.config.size !== null) {
+			return this.config.size;
+		}
+		return undefined;
 	}
 
-	/** Получить styleClass для p-select с учетом inputStyleClass и размера */
-	get getSelectStyleClass(): string {
-		const baseClass = 'w-full';
-		const classes: string[] = [baseClass];
-		
-		// Всегда добавляем класс размера для CSS селекторов
-		const currentSize = this.selectSize;
-		if (currentSize === 'small') {
-			classes.push('p-inputtext-sm', 'ets-select-small');
-		} else if (currentSize === 'large') {
-			classes.push('p-inputtext-lg', 'ets-select-large');
+	/**
+	 * Формирует URL для фото из filepath
+	 * @param filepath - путь к файлу (может содержать обратные слеши для Windows)
+	 * @returns полный URL для доступа к изображению
+	 */
+	private buildPhotoUrl(filepath: string | null | undefined): string | null {
+		if (!filepath) {
+			return null;
 		}
-		
-		// Добавляем пользовательские классы (имеют приоритет)
-		if (this.inputStyleClass) {
-			classes.push(this.inputStyleClass);
+
+		// Нормализуем путь: заменяем обратные слеши на прямые и убираем лишние пробелы
+		const normalizedPath = filepath
+			.trim()
+			.replace(/\\/g, '/') // Заменяем обратные слеши на прямые
+			.replace(/\/+/g, '/') // Убираем двойные слеши
+			.replace(/^\/+/, ''); // Убираем ведущие слеши
+
+		if (!normalizedPath) {
+			return null;
 		}
-		
-		return classes.join(' ');
+
+		// Для локальной разработки используем бэкенд (http://localhost:3000)
+		// Для продакшена используем apiUrlImages или apiUrl
+		let baseUrl: string;
+		if (!environment.production) {
+			// Локальная разработка: используем бэкенд сервер (файлы раздаются через /uploads)
+			// Извлекаем базовый URL из apiUrl, убирая /api
+			const backendUrl = environment.apiUrl.replace(/\/api\/?$/, '');
+			baseUrl = backendUrl || 'http://localhost:3000';
+		} else {
+			// Продакшен: используем apiUrlImages для изображений, иначе apiUrl (убираем /api)
+			const prodApiUrl =
+				environment.apiUrlImages || environment.apiUrl.replace(/\/api\/?$/, '');
+			baseUrl = prodApiUrl || 'https://api.etsgroup.ru';
+		}
+
+		// Убираем завершающий слеш из baseUrl, если есть
+		const cleanBaseUrl = baseUrl.replace(/\/$/, '');
+
+		// Формируем полный URL
+		return `${cleanBaseUrl}/${normalizedPath}`;
 	}
 
 	private filterSubject = new Subject<string>();
@@ -186,9 +219,13 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 	ngOnInit(): void {
 		// Инициализируем maxLabelLength один раз при старте
 		// Преобразуем в число, если строка
-		const numValue = typeof this.maxLabelLength === 'string' ? Number(this.maxLabelLength) : this.maxLabelLength;
+		const numValue =
+			typeof this.maxLabelLength === 'string'
+				? Number(this.maxLabelLength)
+				: this.maxLabelLength;
 		// Если значение не передано или невалидно, устанавливаем null (без ограничения)
-		this._maxLabelLength = numValue != null && !isNaN(numValue) && numValue > 0 ? numValue : null;
+		this._maxLabelLength =
+			numValue != null && !isNaN(numValue) && numValue > 0 ? numValue : null;
 
 		// Настройка дебаунса для поиска
 		const debounce = this.config.debounceTime ?? 300;
@@ -237,9 +274,7 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 						// Формируем URL для фото
 						const photoFile = (item as TItem & { photoFile?: { filepath?: string } })
 							.photoFile;
-						const photoUrl = photoFile?.filepath
-							? `https://api.etsgroup.ru/${photoFile.filepath}`
-							: null;
+						const photoUrl = this.buildPhotoUrl(photoFile?.filepath);
 
 						const option: LookupOption = {
 							label,
@@ -328,9 +363,7 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 						// Формируем URL для фото
 						const photoFile = (item as TItem & { photoFile?: { filepath?: string } })
 							.photoFile;
-						const photoUrl = photoFile?.filepath
-							? `https://api.etsgroup.ru/${photoFile.filepath}`
-							: null;
+						const photoUrl = this.buildPhotoUrl(photoFile?.filepath);
 
 						return {
 							label: this.config.labelFn(item),
@@ -390,7 +423,7 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 		if (this._value != null) {
 			this.loadItemById(this._value);
 		}
-		
+
 		// Загружаем начальный список с базовым фильтром
 		this.loadInitialList();
 	}
@@ -428,9 +461,7 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 						// Формируем URL для фото
 						const photoFile = (item as TItem & { photoFile?: { filepath?: string } })
 							.photoFile;
-						const photoUrl = photoFile?.filepath
-							? `https://api.etsgroup.ru/${photoFile.filepath}`
-							: null;
+						const photoUrl = this.buildPhotoUrl(photoFile?.filepath);
 
 						return {
 							label: this.config.labelFn(item),
@@ -441,12 +472,12 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 					});
 					// Убеждаемся, что значения уникальны
 					const uniqueOptions = this.ensureUnique(options);
-					
+
 					// Объединяем с существующими опциями (например, с выбранным элементом)
 					const currentOptions = this.options();
 					const mergedOptions = this.ensureUnique([...currentOptions, ...uniqueOptions]);
 					this.options.set(mergedOptions);
-					
+
 					// Сохраняем в кэш
 					this.store.setCachedSearch(this.entityType, searchKey, uniqueOptions);
 					this.searching.set(false);

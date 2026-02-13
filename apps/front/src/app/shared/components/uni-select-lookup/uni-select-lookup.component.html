@@ -1,3 +1,49 @@
+<!-- Общий шаблон для отображения опции -->
+<ng-template #optionTemplate let-option>
+	<div class="flex items-center gap-2">
+		<!-- Индикатор активности -->
+		<span
+			class="inline-block w-2 h-2 rounded-full shrink-0"
+			[ngClass]="{
+				'bg-green-500': option.active !== false,
+				'bg-red-500': option.active === false,
+			}"
+			[title]="option.active === false ? 'Неактивен' : 'Активен'"
+		></span>
+		<!-- Фото -->
+		@if (showPhoto) {
+			@if (option.photo) {
+				<img
+					[src]="option.photo"
+					alt=""
+					class="w-6 h-6 rounded-full object-cover shrink-0"
+					onerror="this.style.display='none'"
+				/>
+			} @else {
+				<span
+					class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-300 text-xs font-medium text-gray-600 shrink-0"
+				>
+					{{ getInitials(option.label) }}
+				</span>
+			}
+		}
+		<!-- Текст -->
+		<span class="flex-1 truncate" [title]="option.label" [ngClass]="textFontClass">
+			{{ truncateLabel(option.label) }}
+		</span>
+	</div>
+</ng-template>
+
+<!-- Общий шаблон для выбранного значения -->
+<ng-template #selectedItemTemplate let-option>
+	@if (option) {
+		<!-- Используем общий шаблон для отображения опции -->
+		<ng-container
+			*ngTemplateOutlet="optionTemplate; context: { $implicit: option }"
+		></ng-container>
+	}
+</ng-template>
+
 @if (label) {
 	<lib-control-wrap
 		[label]="label"
@@ -8,38 +54,12 @@
 		<lib-control-view>
 			<div #clickToEdit class="w-full">
 				@if (getSelectedOption(); as selectedOption) {
-					<div class="flex items-center gap-2 w-full">
-						<!-- Индикатор активности -->
-						<span
-							class="inline-block w-2 h-2 rounded-full shrink-0"
-							[ngClass]="{
-								'bg-green-500': selectedOption.active !== false,
-								'bg-red-500': selectedOption.active === false,
-							}"
-							[title]="
-								selectedOption.active === false ? 'Неактивен' : 'Активен'
-							"
-						></span>
-						<!-- Фото -->
-						@if (selectedOption.photo) {
-							<img
-								[src]="selectedOption.photo"
-								alt=""
-								class="w-6 h-6 rounded-full object-cover shrink-0"
-								onerror="this.style.display='none'"
-							/>
-						} @else {
-							<span
-								class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-300 text-xs font-medium text-gray-600 shrink-0"
-							>
-								{{ getInitials(selectedOption.label) }}
-							</span>
-						}
-						<!-- Текст -->
-						<span class="flex-1 truncate" [title]="selectedOption.label">
-							{{ truncateLabel(selectedOption.label) }}
-						</span>
-					</div>
+					<ng-container
+						*ngTemplateOutlet="
+							selectedItemTemplate;
+							context: { $implicit: selectedOption }
+						"
+					></ng-container>
 				} @else {
 					<span class="text-neutral-500 italic">
 						{{ config.placeholder || 'Выберите значение' }}
@@ -48,8 +68,9 @@
 			</div>
 		</lib-control-view>
 		<lib-control>
-			<div class="flex items-center gap-2 w-full">
+			<div class="flex items-center gap-2 w-full min-w-0">
 				<p-select
+					class="flex-1 min-w-0"
 					[options]="options()"
 					[ngModel]="_value"
 					(ngModelChange)="onChangeValue($event)"
@@ -69,89 +90,31 @@
 					[loading]="loadingById() || searching()"
 					[size]="selectSize"
 					[disabled]="isDisabled"
-					[styleClass]="getSelectStyleClass"
-					[ngClass]="{
-						'p-inputtext-sm': selectSize === 'small',
-						'p-inputtext-lg': selectSize === 'large'
-					}"
 					[class.p-invalid]="!!errors"
 				>
-					<!-- Кастомный шаблон для отображения опции в списке -->
+					<!-- Используем общий шаблон для опций -->
 					<ng-template pTemplate="item" let-option>
-						<div class="flex items-center gap-2">
-							<!-- Индикатор активности -->
-							<span
-								class="inline-block w-2 h-2 rounded-full shrink-0"
-								[ngClass]="{
-									'bg-green-500': option.active !== false,
-									'bg-red-500': option.active === false,
-								}"
-								[title]="option.active === false ? 'Неактивен' : 'Активен'"
-							></span>
-							<!-- Фото -->
-							@if (option.photo) {
-								<img
-									[src]="option.photo"
-									alt=""
-									class="w-6 h-6 rounded-full object-cover shrink-0"
-									onerror="this.style.display='none'"
-								/>
-							} @else {
-								<span
-									class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-300 text-xs font-medium text-gray-600 shrink-0"
-								>
-									{{ getInitials(option.label) }}
-								</span>
-							}
-							<!-- Текст -->
-							<span class="flex-1 truncate" [title]="option.label">
-								{{ truncateLabel(option.label) }}
-							</span>
-						</div>
+						<ng-container
+							*ngTemplateOutlet="optionTemplate; context: { $implicit: option }"
+						></ng-container>
 					</ng-template>
 
-					<!-- Кастомный шаблон для выбранного значения -->
+					<!-- Используем общий шаблон для выбранного значения -->
 					<ng-template pTemplate="selectedItem" let-option>
 						@if (getSelectedOption(); as selectedOption) {
-							<div class="flex items-center gap-2">
-								<!-- Индикатор активности -->
-								<span
-									class="inline-block w-2 h-2 rounded-full shrink-0"
-									[ngClass]="{
-										'bg-green-500': selectedOption.active !== false,
-										'bg-red-500': selectedOption.active === false,
-									}"
-									[title]="
-										selectedOption.active === false ? 'Неактивен' : 'Активен'
-									"
-								></span>
-								<!-- Фото -->
-								@if (selectedOption.photo) {
-									<img
-										[src]="selectedOption.photo"
-										alt=""
-										class="w-6 h-6 rounded-full object-cover shrink-0"
-										onerror="this.style.display='none'"
-									/>
-								} @else {
-									<span
-										class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-300 text-xs font-medium text-gray-600 shrink-0"
-									>
-										{{ getInitials(selectedOption.label) }}
-									</span>
-								}
-								<!-- Текст -->
-								<span class="flex-1 truncate" [title]="selectedOption.label">
-									{{ truncateLabel(selectedOption.label) }}
-								</span>
-							</div>
+							<ng-container
+								*ngTemplateOutlet="
+									selectedItemTemplate;
+									context: { $implicit: selectedOption }
+								"
+							></ng-container>
 						} @else if (loadingById()) {
 							<span class="flex items-center gap-2">
 								<i class="pi pi-spin pi-spinner text-xs"></i>
 								<span>Загрузка...</span>
 							</span>
 						} @else {
-							<span>{{ _value }}</span>
+							<span [ngClass]="textFontClass">{{ _value }}</span>
 						}
 					</ng-template>
 
@@ -169,7 +132,7 @@
 					pButton
 					type="button"
 					icon="pi pi-times"
-					class="p-button-text p-button-sm"
+					class="p-button-text p-button-sm shrink-0"
 					(click)="onCancel()"
 					title="Отмена"
 				></button>
@@ -197,87 +160,28 @@
 		[disabled]="isDisabled"
 		[loading]="loadingById() || searching()"
 		[size]="selectSize"
-		[styleClass]="getSelectStyleClass"
-		[ngClass]="{
-			'p-inputtext-sm': selectSize === 'small',
-			'p-inputtext-lg': selectSize === 'large'
-		}"
 		[class.p-invalid]="!!errors"
 	>
-		<!-- Кастомный шаблон для отображения опции в списке -->
+		<!-- Используем общий шаблон для опций -->
 		<ng-template pTemplate="item" let-option>
-			<div class="flex items-center gap-2">
-				<!-- Индикатор активности -->
-				<span
-					class="inline-block w-2 h-2 rounded-full shrink-0"
-					[ngClass]="{
-						'bg-green-500': option.active !== false,
-						'bg-red-500': option.active === false,
-					}"
-					[title]="option.active === false ? 'Неактивен' : 'Активен'"
-				></span>
-				<!-- Фото -->
-				@if (option.photo) {
-					<img
-						[src]="option.photo"
-						alt=""
-						class="w-6 h-6 rounded-full object-cover shrink-0"
-						onerror="this.style.display='none'"
-					/>
-				} @else {
-					<span
-						class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-300 text-xs font-medium text-gray-600 shrink-0"
-					>
-						{{ getInitials(option.label) }}
-					</span>
-				}
-				<!-- Текст -->
-				<span class="flex-1 truncate" [title]="option.label">
-					{{ truncateLabel(option.label) }}
-				</span>
-			</div>
+			<ng-container
+				*ngTemplateOutlet="optionTemplate; context: { $implicit: option }"
+			></ng-container>
 		</ng-template>
 
-		<!-- Кастомный шаблон для выбранного значения -->
+		<!-- Используем общий шаблон для выбранного значения -->
 		<ng-template pTemplate="selectedItem" let-option>
 			@if (getSelectedOption(); as selectedOption) {
-				<div class="flex items-center gap-2">
-					<!-- Индикатор активности -->
-					<span
-						class="inline-block w-2 h-2 rounded-full shrink-0"
-						[ngClass]="{
-							'bg-green-500': selectedOption.active !== false,
-							'bg-red-500': selectedOption.active === false,
-						}"
-						[title]="selectedOption.active === false ? 'Неактивен' : 'Активен'"
-					></span>
-					<!-- Фото -->
-					@if (selectedOption.photo) {
-						<img
-							[src]="selectedOption.photo"
-							alt=""
-							class="w-6 h-6 rounded-full object-cover shrink-0"
-							onerror="this.style.display='none'"
-						/>
-					} @else {
-						<span
-							class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-300 text-xs font-medium text-gray-600 shrink-0"
-						>
-							{{ getInitials(selectedOption.label) }}
-						</span>
-					}
-					<!-- Текст -->
-					<span class="flex-1 truncate" [title]="selectedOption.label">
-						{{ truncateLabel(selectedOption.label) }}
-					</span>
-				</div>
+				<ng-container
+					*ngTemplateOutlet="selectedItemTemplate; context: { $implicit: selectedOption }"
+				></ng-container>
 			} @else if (loadingById()) {
 				<span class="flex items-center gap-2">
 					<i class="pi pi-spin pi-spinner text-xs"></i>
 					<span>Загрузка...</span>
 				</span>
 			} @else {
-				<span>{{ _value }}</span>
+				<span [ngClass]="textFontClass">{{ _value }}</span>
 			}
 		</ng-template>
 

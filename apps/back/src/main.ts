@@ -33,6 +33,10 @@ async function bootstrap() {
 	app.use('/media', express.static(mediaPath));
 	Logger.log(`📁 Static files from: ${mediaPath} → /media`);
 
+	// Раздача статических файлов из nas/uploads
+	const uploadsPath = path.join(process.cwd(), 'nas', 'uploads');
+	app.use('/uploads', express.static(uploadsPath));
+
 	const allowedOrigins = [
 		'https://etsgroup.ru',
 		'http://localhost:5000',

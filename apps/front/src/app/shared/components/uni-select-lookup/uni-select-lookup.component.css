@@ -1,0 +1,39 @@
+/* Стили для универсального lookup компонента */
+:host {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+}
+
+/* Уважаем внешние ограничения ширины */
+:host[class*='max-w-'],
+:host[style*='max-width'] {
+	max-width: inherit;
+}
+
+/* Стили для жирного label и errors */
+::ng-deep .headerControl label {
+	font-weight: 500 !important;
+	color: black !important;
+	font-size: 14px;
+}
+
+::ng-deep .messages {
+	font-weight: 600 !important;
+}
+
+/* Стили для размера селекта - используем кастомные классы для надежности */
+
+/* Обеспечиваем правильную работу flex для p-select */
+::ng-deep .flex-1 p-select,
+::ng-deep .flex-1 .p-select {
+	width: 100%;
+	min-width: 0;
+}
+
+::ng-deep .flex-1 .p-select .p-select-label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

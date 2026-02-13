@@ -7,9 +7,9 @@
 	</div>
 
 	<!-- Stepper -->
-	<p-steps 
-		[model]="items()" 
-		[activeIndex]="activeIndex()" 
+	<p-steps
+		[model]="items()"
+		[activeIndex]="activeIndex()"
 		[readonly]="true"
 		[styleClass]="'completed-' + activeIndex()"
 	/>
@@ -30,7 +30,7 @@
 							formControlName="contactName"
 							placeholder="Введите имя"
 							class="w-full"
-							[class.p-invalid]="step1Form.get('contactName')?.invalid && (step1Form.get('contactName')?.touched || step1Form.get('contactName')?.dirty)"
+							[class.p-invalid]="isRequiredFieldInvalid(step1Form.get('contactName')) || (step1Form.get('contactName')?.invalid && (step1Form.get('contactName')?.touched || step1Form.get('contactName')?.dirty))"
 						/>
 						<small
 							*ngIf="step1Form.get('contactName')?.invalid && (step1Form.get('contactName')?.touched || step1Form.get('contactName')?.dirty)"
@@ -51,7 +51,7 @@
 							optionValue="value"
 							placeholder="Выберите источник"
 							class="w-full"
-							[class.p-invalid]="step1Form.get('sourceId')?.invalid && (step1Form.get('sourceId')?.touched || step1Form.get('sourceId')?.dirty)"
+							[class.p-invalid]="isRequiredFieldInvalid(step1Form.get('sourceId')) || (step1Form.get('sourceId')?.invalid && (step1Form.get('sourceId')?.touched || step1Form.get('sourceId')?.dirty))"
 						></p-select>
 						<small
 							*ngIf="step1Form.get('sourceId')?.invalid && (step1Form.get('sourceId')?.touched || step1Form.get('sourceId')?.dirty)"
@@ -128,7 +128,7 @@
 								[class.p-invalid]="step1Form.get('phone')?.invalid && (step1Form.get('phone')?.touched || step1Form.get('phone')?.dirty)"
 							></p-inputMask>
 							<div class="flex-1">
-								
+
 								<p-select
 									id="recentCalls"
 									[options]="recentCalls()"
@@ -204,7 +204,7 @@
 							</span>
 						</small>
 					</div>
-					
+
 					<small
 						*ngIf="step1Form.errors?.['atLeastOneContact'] && (step1Form.touched || step1Form.dirty)"
 						class="text-red-500 mt-1 block"
@@ -229,7 +229,7 @@
 							optionLabel="label"
 							optionValue="value"
 							class="w-full"
-							[class.p-invalid]="step2Form.get('clientType')?.invalid && (step2Form.get('clientType')?.touched || step2Form.get('clientType')?.dirty)"
+							[class.p-invalid]="isRequiredFieldInvalid(step2Form.get('clientType')) || (step2Form.get('clientType')?.invalid && (step2Form.get('clientType')?.touched || step2Form.get('clientType')?.dirty))"
 						></p-selectbutton>
 						<small
 							*ngIf="step2Form.get('clientType')?.invalid && (step2Form.get('clientType')?.touched || step2Form.get('clientType')?.dirty)"
@@ -250,7 +250,7 @@
 							optionValue="value"
 							placeholder="Выберите типы клиента"
 							class="w-full"
-							[class.p-invalid]="step2Form.get('typeServiceIds')?.invalid && (step2Form.get('typeServiceIds')?.touched || step2Form.get('typeServiceIds')?.dirty)"
+							[class.p-invalid]="isRequiredFieldInvalid(step2Form.get('typeServiceIds')) || (step2Form.get('typeServiceIds')?.invalid && (step2Form.get('typeServiceIds')?.touched || step2Form.get('typeServiceIds')?.dirty))"
 						></p-multiSelect>
 						<small
 							*ngIf="step2Form.get('typeServiceIds')?.invalid && (step2Form.get('typeServiceIds')?.touched || step2Form.get('typeServiceIds')?.dirty)"
@@ -278,8 +278,14 @@
 							formControlName="contractorFirstName"
 							placeholder="Введите имя"
 							class="w-full"
-							[class.p-invalid]="step3Form.get('contractorFirstName')?.invalid && (step3Form.get('contractorFirstName')?.touched || step3Form.get('contractorFirstName')?.dirty)"
+							[class.p-invalid]="isRequiredFieldInvalid(step3Form.get('contractorFirstName')) || (step3Form.get('contractorFirstName')?.invalid && (step3Form.get('contractorFirstName')?.touched || step3Form.get('contractorFirstName')?.dirty))"
 						/>
+						<small
+							*ngIf="isRequiredFieldInvalid(step3Form.get('contractorFirstName')) || (step3Form.get('contractorFirstName')?.invalid && (step3Form.get('contractorFirstName')?.touched || step3Form.get('contractorFirstName')?.dirty))"
+							class="text-red-500 mt-1 block"
+						>
+							Имя обязательно для заполнения
+						</small>
 					</div>
 					<div class="field">
 						<label for="contractorLastName" class="block mb-2 font-medium">
@@ -291,8 +297,14 @@
 							formControlName="contractorLastName"
 							placeholder="Введите фамилию"
 							class="w-full"
-							[class.p-invalid]="step3Form.get('contractorLastName')?.invalid && (step3Form.get('contractorLastName')?.touched || step3Form.get('contractorLastName')?.dirty)"
+							[class.p-invalid]="isRequiredFieldInvalid(step3Form.get('contractorLastName')) || (step3Form.get('contractorLastName')?.invalid && (step3Form.get('contractorLastName')?.touched || step3Form.get('contractorLastName')?.dirty))"
 						/>
+						<small
+							*ngIf="isRequiredFieldInvalid(step3Form.get('contractorLastName')) || (step3Form.get('contractorLastName')?.invalid && (step3Form.get('contractorLastName')?.touched || step3Form.get('contractorLastName')?.dirty))"
+							class="text-red-500 mt-1 block"
+						>
+							Фамилия обязательна для заполнения
+						</small>
 					</div>
 					<small
 						*ngIf="step3Form.errors?.['privatePersonRequired'] && (step3Form.touched || step3Form.dirty)"
@@ -318,7 +330,7 @@
 							[forceSelection]="true"
 							placeholder="Введите минимум 5 символов для поиска по ИНН или названию"
 							class="w-full"
-							[class.p-invalid]="step3Form.get('selectedContractor')?.invalid && (step3Form.get('selectedContractor')?.touched || step3Form.get('selectedContractor')?.dirty)"
+							[class.p-invalid]="isRequiredFieldInvalid(step3Form.get('selectedContractor')) || (step3Form.get('selectedContractor')?.invalid && (step3Form.get('selectedContractor')?.touched || step3Form.get('selectedContractor')?.dirty))"
 							(onSelect)="onContractorSelect($event)"
 							(onClear)="onContractorClear()"
 							optionLabel="title"
@@ -376,7 +388,18 @@
 				<h3 class="text-xl font-semibold mb-4">Выберите ответственного и подразделение</h3>
 				<div class="flex flex-col gap-3">
 					<div class="field">
-						<label for="responsibleId" class="block mb-2 font-medium">
+						<ets-uni-select-lookup
+							entityType="user"
+							[config]="userLookupConfig"
+							[getItemQuery]="getUserQuery"
+							[getItemsQuery]="getUsersQuery"
+							[formControl]="responsibleIdControl"
+							label="Ответственный"
+							[errors]="(isRequiredFieldInvalid(responsibleIdControl) || (responsibleIdControl.invalid && responsibleIdControl.hasError('required') && (responsibleIdControl.touched || responsibleIdControl.dirty))) ? { message: 'Ответственный обязателен для заполнения' } : null"
+						></ets-uni-select-lookup>
+
+						<!-- Старый компонент (закомментирован для справки) -->
+						<!-- <label for="responsibleId" class="block mb-2 font-medium">
 							Ответственный <span class="text-red-500">*</span>
 						</label>
 						<p-select
@@ -392,7 +415,7 @@
 							[filter]="true"
 							[filterBy]="'label'"
 							[appendTo]="'body'"
-						></p-select>
+						></p-select> -->
 					</div>
 					<div class="field">
 						<label for="departmentId" class="block mb-2 font-medium">
@@ -410,7 +433,14 @@
 							[filter]="true"
 							[filterBy]="'label'"
 							[appendTo]="'body'"
+							[class.p-invalid]="isRequiredFieldInvalid(step4Form.get('departmentId')) || (step4Form.get('departmentId')?.invalid && (step4Form.get('departmentId')?.touched || step4Form.get('departmentId')?.dirty))"
 						></p-select>
+						<small
+							*ngIf="isRequiredFieldInvalid(step4Form.get('departmentId')) || (step4Form.get('departmentId')?.invalid && (step4Form.get('departmentId')?.touched || step4Form.get('departmentId')?.dirty))"
+							class="text-red-500 mt-1 block"
+						>
+							Подразделение обязательно для заполнения
+						</small>
 					</div>
 					<div class="field">
 						<label for="companyName" class="block mb-2 font-medium">
@@ -422,7 +452,7 @@
 							[formControl]="companyNameControl"
 							placeholder="Введите название компании"
 							class="w-full"
-							[class.p-invalid]="companyNameControl.invalid && (companyNameControl.touched || companyNameControl.dirty)"
+							[class.p-invalid]="isRequiredFieldInvalid(companyNameControl) || (companyNameControl.invalid && (companyNameControl.touched || companyNameControl.dirty))"
 						/>
 						<small
 							*ngIf="companyNameControl.invalid && (companyNameControl.touched || companyNameControl.dirty)"

@@ -189,16 +189,20 @@ export class OfferPageComponent implements OnInit {
     this.store.selectKitItem(item);
   }
 
-  onAddToBasket(event: { offer: OfferCalculated; quantity: number }): void {
-    const { offer, quantity } = event;
-    this.store.patchOfferBasketItem(offer.id, { quantity, price: offer.prices.price });
+  onAddToBasket(event: { offer: OfferCalculated; quantity: number; avia: boolean }): void {
+    const { offer, quantity, avia } = event;
+    const price = avia && offer.delivery?.aviaPrice != null
+      ? offer.prices.price + (offer.delivery.aviaPrice as number)
+      : offer.prices.price;
+    this.store.patchOfferBasketItem(offer.id, { quantity, price });
     this.basketStore
       .addItemToBasket({
         offerId: offer.id,
         hitId: offer.hitId ?? 0,
         qty: quantity,
-        price: offer.prices.price,
-        avia: false,
+        price,
+        avia: avia ?? false,
+        offer,
       })
       .then((success) => {
         if (!success) {

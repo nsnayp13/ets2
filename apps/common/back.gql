@@ -1154,6 +1154,14 @@ type FileOutput {
   updatedAt: DateTime
 }
 
+type GetCreditOutput {
+  """Только реализации (Реализация товаров) — дебиторская задолженность"""
+  credits: [SettlementRowOutput!]!
+
+  """Все операции (взаиморасчёты) по компании"""
+  settlements: [SettlementRowOutput!]!
+}
+
 """Поля для группировки отчетов"""
 enum GroupBy {
   AUTHOR
@@ -1552,7 +1560,7 @@ type Mutation {
   addOfferRequestItem(input: CreateOfferRequestItemInput!): OfferRequestItemOutput!
   basketAddItem(avia: Boolean, basketId: Float!, hitId: Float!, ignoreMultyQty: Boolean = false, offerId: Float!, price: Float!, qty: Float!): ItemModel!
   basketRemoveItem(basketId: Float!, offerId: Float!): Boolean!
-  basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): ItemModel!
+  basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): ItemModel
   callUpdate(input: CallUpdateInput!): CallOutput!
   companyWizardCreate(input: CompanyWizardCreateInput!): CompanyOutput!
   createAccount(input: AccountCreateInput!): AccountOutput!
@@ -2255,6 +2263,7 @@ type Query {
   departments: [DepartmentOutput!]!
   discountBrands(accountId: Int!): [DiscountBrandOutput!]!
   discounts: [DiscountOutput!]!
+  getCredit: GetCreditOutput!
   getRefundRequestProducts: [RefundRequestProductModel!]!
   getWarehouseOrderReport(endDate: String!, groupBy: String, onlyWorkDays: Boolean, startDate: String!, warehouseIds: [String!]): [WarehouseOrderReportFlatModel!]!
   hit(id: Int!): HitOutput
@@ -2498,6 +2507,32 @@ type SessionOutput {
   id: Int!
   ip: String
   tokenIssuedAt: DateTime
+}
+
+type SettlementRowOutput {
+  """Остаток на начало"""
+  balance_beg: Float
+
+  """Остаток на конец"""
+  balance_end: Float
+
+  """Контрагент"""
+  company_name: String
+
+  """Приход"""
+  credit1: Float
+
+  """Расход"""
+  debit: Float
+
+  """Хоз. операция"""
+  doc: String
+
+  """Договор"""
+  dog_name: String
+
+  """Дата операции"""
+  period: DateTime
 }
 
 type StatObjectDto {

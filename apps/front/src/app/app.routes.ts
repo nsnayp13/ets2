@@ -38,6 +38,22 @@ export const appRoutes: Route[] = [
 						m => m.BasketsPageComponent,
 					),
 			},
+			{
+				path: 'settlements',
+				canActivate: [requiredAuthGuard],
+				loadComponent: () =>
+					import('./layout/site-layout/pages/settlements-page/settlements-page.component').then(
+						m => m.SettlementsPageComponent,
+					),
+			},
+			{
+				path: 'orders',
+				canActivate: [requiredAuthGuard],
+				loadComponent: () =>
+					import('./layout/site-layout/pages/orders-page/orders-page.component').then(
+						m => m.OrdersPageComponent,
+					),
+			},
 		],
 	},
 	// ── AdminLayout ──────────────────────────────────────

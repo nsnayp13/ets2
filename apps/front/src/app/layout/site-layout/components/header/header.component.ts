@@ -9,6 +9,7 @@ import { ProductSearch } from '@common/back-gql/graphql';
 import { AuthStore } from '../../../stores';
 import { AccountStore, BasketStore } from '../../stores';
 import { BasketDropdownComponent } from '../basket-dropdown/basket-dropdown.component';
+import { HeaderSearchHistoryComponent } from '../header-search-history/header-search-history.component';
 import { HeaderUserMenuComponent } from '../header-user-menu/header-user-menu.component';
 import { GET_PRODUCT_SEARCH } from '../../graphql';
 import { ButtonModule } from 'primeng/button';
@@ -31,6 +32,7 @@ import { Popover } from 'primeng/popover';
     FormsModule,
     RouterLink,
     BasketDropdownComponent,
+    HeaderSearchHistoryComponent,
     HeaderUserMenuComponent,
     ButtonModule,
     InputTextModule,
@@ -49,15 +51,20 @@ import { Popover } from 'primeng/popover';
 
         @if (isAuthenticated()) {
           <div class="relative flex items-center gap-1.5 flex-1 max-w-md">
-            <input
-              pInputText
-              type="text"
-              placeholder="Поиск товара..."
-              class="flex-1 w-full"
-              [ngModel]="searchQuery()"
-              (ngModelChange)="searchQuery.set($event)"
-              (keydown.enter)="onSearch()"
-            />
+            <div class="relative flex-1 flex items-center">
+              <input
+                pInputText
+                type="text"
+                placeholder="Поиск товара..."
+                class="flex-1 w-full pr-11"
+                [ngModel]="searchQuery()"
+                (ngModelChange)="searchQuery.set($event)"
+                (keydown.enter)="onSearch()"
+              />
+              <div class="absolute right-1 top-1/2 -translate-y-1/2 pointer-events-auto">
+                <app-header-search-history />
+              </div>
+            </div>
             <button
               pButton
               type="button"
@@ -90,7 +97,6 @@ import { Popover } from 'primeng/popover';
         }
 
         <div class='flex flex-row gap-2'>
-
           <app-basket-dropdown *ngIf="isAuthenticated() && hasActiveBasket()" />
 
           <div class="flex items-center">

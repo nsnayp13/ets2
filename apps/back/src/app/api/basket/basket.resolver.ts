@@ -158,10 +158,9 @@ export class BasketResolver {
 		return this.basketService.removeItemFromBasket(account, basketId, offerId);
 	}
 
-	@Mutation(() => ItemModel)
+	@Mutation(() => ItemModel, { nullable: true })
 	async basketUpdateItem(
 		@AccountCtx() account: AccountEntity,
-		// @UserCtx() user: UserEntity,
 		@Args('itemId') itemId: number,
 		@Args('price') price: number,
 		@Args('qty') qty: number,

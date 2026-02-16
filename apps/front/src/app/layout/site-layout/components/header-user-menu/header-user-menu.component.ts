@@ -1,6 +1,7 @@
 import { Component, inject, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -22,7 +23,7 @@ import { GET_ACCOUNT_SEARCH } from '../../graphql';
 @Component({
   selector: 'app-header-user-menu',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, InputTextModule],
+  imports: [CommonModule, FormsModule, RouterLink, ButtonModule, InputTextModule],
   template: `
     <div class="flex flex-col gap-4 w-[280px]">
       <div class="text-sm font-medium text-gray-700 truncate" [title]="userName()">
@@ -69,6 +70,25 @@ import { GET_ACCOUNT_SEARCH } from '../../graphql';
           }
         </div>
       }
+
+      <a
+        routerLink="/layout/orders"
+        pButton
+        type="button"
+        label="Мои заказы"
+        icon="pi pi-shopping-cart"
+        class="p-button-text p-button-sm w-full justify-start"
+        (click)="closePopover.emit()"
+      ></a>
+      <a
+        routerLink="/layout/settlements"
+        pButton
+        type="button"
+        label="Взаиморасчёты"
+        icon="pi pi-list"
+        class="p-button-text p-button-sm w-full justify-start"
+        (click)="closePopover.emit()"
+      ></a>
 
       <button
         pButton

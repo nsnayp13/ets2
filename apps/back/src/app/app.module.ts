@@ -172,6 +172,8 @@ import { ClientPotentialQueryResolver } from './api/client-potential-query/clien
 import { ClientPotentialQueryOutputMapper } from './api/client-potential-query/mappers/client-potential-query-output.mapper';
 import { ClientAnalysResolver } from './api/client-analys/client-analys.resolver';
 import { ClientAnalysOutputMapper } from './api/client-analys/mappers/client-analys-output.mapper';
+import { CreditResolver } from './api/credit/credit.resolver';
+import { CreditRepository } from './api/credit/credit.repository';
 import { ContactDataLoader } from './api/contact/loaders/contact.loader';
 import { ContactOutputMapper } from './api/contact/mappers/contact-output.mapper';
 import { ContactPhoneOutputMapper } from './api/contact/mappers/contact-phone-output.mapper';
@@ -549,6 +551,8 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		ClientPotentialQueryOutputMapper,
 		ClientAnalysResolver,
 		ClientAnalysOutputMapper,
+		CreditResolver,
+		CreditRepository,
 	],
 })
 export class AppModule implements NestModule {

@@ -178,11 +178,13 @@ export class AddToBasketButtonComponent {
   /** Максимальное значение = остаток */
   readonly maxQuantity = computed(() => Math.max(1, this.rest()));
 
-  /** Значение по умолчанию: кратность (или 1), но не больше остатка */
+  /** Значение по умолчанию: кратность (или 1), но не больше остатка. Логика как в etsgroup9. */
   readonly defaultQuantity = computed(() => {
-    const min = this.minQuantity();
+    const mult = this.multiplicity();
     const max = this.maxQuantity();
-    return Math.min(Math.max(min, 1), max);
+    const min = this.minQuantity();
+    const base = Math.max(mult, 1);
+    return Math.min(Math.max(base, min), max);
   });
 
   /** Текущее значение в поле ввода (для режима «не в корзине») */
@@ -196,19 +198,36 @@ export class AddToBasketButtonComponent {
     });
   }
 
+  /**
+   * Нормализация количества по кратности и остатку (логика из etsgroup9 offer-item):
+   * - значение должно быть кратно multiplicity;
+   * - не больше остатка (rest);
+   * - не меньше multiplicity (или 1).
+   */
+  private normalizeQuantity(value: number): number {
+    const mult = this.multiplicity();
+    const max = this.maxQuantity();
+    const min = this.minQuantity();
+    if (!Number.isFinite(value) || value <= 0) return min;
+    let normalized: number;
+    if (mult > 1) {
+      const ost = value % mult;
+      normalized = ost > 0 ? value + (mult - ost) : value; // округление вверх до кратного
+    } else {
+      normalized = value;
+    }
+    return Math.min(Math.max(normalized, min), max);
+  }
+
   onQuantityChange(value: number | string): void {
     const n = typeof value === 'string' ? parseInt(value, 10) : value;
     if (!Number.isFinite(n)) return;
-    const min = this.minQuantity();
-    const max = this.maxQuantity();
-    this.inputQuantity = Math.min(Math.max(n, min), max);
+    this.inputQuantity = this.normalizeQuantity(n);
   }
 
   onAddClick(): void {
-    const qty = Math.min(
-      Math.max(this.inputQuantity, this.minQuantity()),
-      this.maxQuantity()
-    );
+    const qty = this.normalizeQuantity(this.inputQuantity);
+    this.inputQuantity = qty;
     this.addToBasket.emit(qty);
   }
 }

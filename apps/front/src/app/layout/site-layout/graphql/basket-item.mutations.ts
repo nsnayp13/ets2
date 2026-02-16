@@ -38,3 +38,22 @@ export const REMOVE_ITEM_FROM_BASKET = gql`
     basketRemoveItem(basketId: $basketId, offerId: $offerId)
   }
 `;
+
+/** Обновление позиции в корзине (количество, цена, авиа). qty=0 — удаление позиции. */
+export const UPDATE_BASKET_ITEM = gql`
+  mutation LayoutBasketUpdateItem(
+    $itemId: Float!
+    $price: Float!
+    $qty: Float!
+    $avia: Boolean
+  ) {
+    basketUpdateItem(itemId: $itemId, price: $price, qty: $qty, avia: $avia) {
+      id
+      quantity
+      price
+      avia
+      name
+      sum
+    }
+  }
+`;

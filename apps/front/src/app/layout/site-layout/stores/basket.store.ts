@@ -3,11 +3,22 @@ import { isPlatformBrowser } from '@angular/common';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { BasketModel } from '@common/back-gql/graphql';
+import { BasketModel, OfferCalculated } from '@common/back-gql/graphql';
 import { AccountKey } from '../../models';
 import { AccountStore } from './account.store';
 import { AccountPersistenceService } from '../services';
-import { GET_BASKETS, CREATE_BASKET, ADD_ITEM_TO_BASKET, REMOVE_ITEM_FROM_BASKET } from '../graphql';
+import { GET_BASKETS, CREATE_BASKET, ADD_ITEM_TO_BASKET, REMOVE_ITEM_FROM_BASKET, UPDATE_BASKET_ITEM } from '../graphql';
+
+const WIRKSAM_BRAND_CODE = 'wirksam';
+
+/** Выбор сувенира Wirksam для корзины (только в сторе, без сохранения на бэк). */
+export interface SouvenirSelection {
+  loyaltyProductName: string;
+  paramId: string;
+  paramValue: string | null;
+  basketProgramMinSum: number;
+  imagePath: string | null;
+}
 
 /**
  * BasketStore — уровень SiteLayout.
@@ -16,6 +27,7 @@ import { GET_BASKETS, CREATE_BASKET, ADD_ITEM_TO_BASKET, REMOVE_ITEM_FROM_BASKET
  * - активная корзина текущего account
  * - статус загрузки корзины
  * - производные данные (сумма, кол-во товаров)
+ * - выбор сувенира Wirksam по корзине (только в сторе + localStorage), с проверкой по сумме Wirksam
  *
  * Ключевая модель:
  * - реактивно подписан на AccountStore
@@ -37,6 +49,8 @@ export class BasketStore {
   private readonly _activeBasket = signal<BasketModel | null>(null);
   private readonly _loading = signal(false);
   private readonly _error = signal<string | null>(null);
+  /** Выбор сувенира по id корзины (ключ — String(basketId)). */
+  private readonly _souvenirByBasketId = signal<Record<string, SouvenirSelection>>({});
 
   // ── Selectors ──────────────────────────────────────────
   readonly baskets = this._baskets.asReadonly();
@@ -55,6 +69,26 @@ export class BasketStore {
 
   /** Сумма активной корзины (из BasketModel.sum). */
   readonly activeBasketSum = computed(() => this._activeBasket()?.sum ?? 0);
+
+  /** Сумма по товарам бренда Wirksam в активной корзине. */
+  readonly sumWirksamForActiveBasket = computed(() => {
+    const basket = this._activeBasket();
+    if (!basket?.offers?.length) return 0;
+    return basket.offers
+      .filter((o) => (o.brand ?? '').toLowerCase() === WIRKSAM_BRAND_CODE)
+      .reduce((acc, o) => acc + (Number(o.basketItem?.sum) || 0), 0);
+  });
+
+  /** Выбранный сувенир для активной корзины; null, если не выбран или сумма Wirksam уже не подходит. */
+  readonly selectedSouvenirForActiveBasket = computed(() => {
+    const basketId = this._activeBasket()?.id;
+    if (basketId == null) return null;
+    const sumWirksam = this.sumWirksamForActiveBasket();
+    const selection = this._souvenirByBasketId()[String(basketId)];
+    if (!selection) return null;
+    if (sumWirksam < selection.basketProgramMinSum) return null;
+    return selection;
+  });
 
   /** Количество офферов (товаров) в активной корзине. */
   readonly totalItems = computed(() => {
@@ -81,6 +115,19 @@ export class BasketStore {
           this.clear();
         }
       });
+
+      // Сброс выбора сувенира, если сумма Wirksam в активной корзине перестала подходить
+      effect(() => {
+        const basketId = this._activeBasket()?.id;
+        const sumWirksam = this.sumWirksamForActiveBasket();
+        const byBasket = this._souvenirByBasketId();
+        if (basketId == null) return;
+        const selection = byBasket[String(basketId)];
+        if (!selection || sumWirksam >= selection.basketProgramMinSum) return;
+        const next = { ...byBasket };
+        delete next[String(basketId)];
+        this._souvenirByBasketId.set(next);
+      });
     }
   }
 
@@ -88,7 +135,7 @@ export class BasketStore {
 
   /**
    * Выбирает активную корзину вручную (например, из UI).
-   * Записывает выбор в localStorage.
+   * Записывает выбор в localStorage и восстанавливает выбор сувенира для этой корзины.
    */
   selectBasket(basket: BasketModel): void {
     const accountKey = this.accountStore.accountKey();
@@ -97,6 +144,30 @@ export class BasketStore {
     this._activeBasket.set(basket);
     this.persistence.setBasketIdForAccount(accountKey, String(basket.id));
     console.log('[NEW] BasketStore — manually selected basket:', basket.id, basket.title);
+  }
+
+  /**
+   * Устанавливает выбранный сувенир для активной корзины (только в памяти, до перезагрузки).
+   */
+  setSouvenirSelection(selection: SouvenirSelection | null): void {
+    const basketId = this._activeBasket()?.id;
+    if (basketId == null) return;
+
+    const key = String(basketId);
+    const next = { ...this._souvenirByBasketId() };
+    if (selection == null) {
+      delete next[key];
+    } else {
+      next[key] = selection;
+    }
+    this._souvenirByBasketId.set(next);
+  }
+
+  /**
+   * Снимает выбор сувенира для активной корзины.
+   */
+  clearSouvenirSelection(): void {
+    this.setSouvenirSelection(null);
   }
 
   /**
@@ -133,7 +204,8 @@ export class BasketStore {
   }
 
   /**
-   * Добавляет позицию в активную корзину. После успеха перезагружает список корзин.
+   * Добавляет позицию в активную корзину.
+   * Оптимистичное добавление: при передаче offer сразу показываем в корзине, при ошибке — откат.
    */
   async addItemToBasket(params: {
     offerId: number;
@@ -141,11 +213,61 @@ export class BasketStore {
     qty: number;
     price: number;
     avia?: boolean;
+    /** Оффер для оптимистичного отображения (со страницы офферов). */
+    offer?: OfferCalculated;
   }): Promise<boolean> {
     const basketId = this._activeBasket()?.id;
     if (!basketId) {
       console.warn('[NEW] BasketStore — addItemToBasket: нет активной корзины');
       return false;
+    }
+
+    const prevBaskets = this._baskets();
+    const prevActive = this._activeBasket();
+
+    if (params.offer) {
+      const addToBasket = (basket: BasketModel): BasketModel => {
+        const offers = basket.offers ?? [];
+        const existingIdx = offers.findIndex((o) => o.id === params.offerId);
+        const newItemSum = params.price * params.qty;
+        let nextOffers: OfferCalculated[];
+        if (existingIdx >= 0) {
+          const existing = offers[existingIdx];
+          const prevQty = existing.basketItem?.quantity ?? 0;
+          const prevSum = Number(existing.basketItem?.sum) ?? 0;
+          nextOffers = offers.map((o, i) =>
+            i !== existingIdx
+              ? o
+              : ({
+                  ...o,
+                  basketItem: {
+                    ...o.basketItem,
+                    id: o.basketItem?.id ?? ('temp-' + Date.now()),
+                    quantity: prevQty + params.qty,
+                    price: params.price,
+                    sum: prevSum + newItemSum,
+                    avia: params.avia ?? o.basketItem?.avia ?? false,
+                  },
+                } as OfferCalculated)
+          );
+        } else {
+          const newItem = {
+            ...params.offer,
+            basketItem: {
+              id: 'temp-' + Date.now(),
+              quantity: params.qty,
+              price: params.price,
+              sum: newItemSum,
+              avia: params.avia ?? false,
+            },
+          } as OfferCalculated;
+          nextOffers = [...offers, newItem];
+        }
+        const sum = nextOffers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
+        return { ...basket, offers: nextOffers, sum };
+      };
+      this._activeBasket.set(prevActive ? addToBasket(prevActive) : null);
+      this._baskets.set(prevBaskets.map((b) => (String(b.id) === String(basketId) ? addToBasket(b) : b)));
     }
 
     try {
@@ -163,34 +285,146 @@ export class BasketStore {
       }).pipe(map((res) => !!res.data?.basketAddItem?.id));
 
       const success = await firstValueFrom(result$);
-      if (success) await this.refreshBaskets();
-      return success;
+      if (success) {
+        await this.refreshBaskets();
+        return true;
+      }
     } catch (err) {
       console.error('[NEW] BasketStore — addItemToBasket error:', err);
-      return false;
     }
+    if (params.offer) {
+      this._baskets.set(prevBaskets);
+      this._activeBasket.set(prevActive);
+    }
+    return false;
   }
 
   /**
-   * Удаляет позицию из активной корзины по offerId. После успеха перезагружает список корзин.
+   * Обновляет позицию в корзине по basket item id (количество, цена, авиа).
+   * При qty <= 0 бэкенд удаляет позицию (возвращает null).
+   * Оптимистичное обновление: сразу меняем UI, при ошибке — откат.
    */
-  async removeItemFromBasket(offerId: number): Promise<boolean> {
+  async updateBasketItem(params: {
+    itemId: number;
+    price: number;
+    qty: number;
+    avia?: boolean;
+  }): Promise<boolean> {
     const basketId = this._activeBasket()?.id;
     if (!basketId) return false;
+
+    const prevBaskets = this._baskets();
+    const prevActive = this._activeBasket();
+
+    const applyUpdate = (basket: BasketModel): BasketModel => {
+      const idStr = String(params.itemId);
+      const offers = basket.offers ?? [];
+      if (params.qty <= 0) {
+        const nextOffers = offers.filter((o) => String(o.basketItem?.id) !== idStr);
+        const sum = nextOffers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
+        return { ...basket, offers: nextOffers, sum };
+      }
+      const newSum = params.price * params.qty;
+      const nextOffers = offers.map((o) => {
+        if (String(o.basketItem?.id) !== idStr) return o;
+        return {
+          ...o,
+          basketItem: {
+            ...o.basketItem,
+            id: o.basketItem!.id,
+            quantity: params.qty,
+            price: params.price,
+            sum: newSum,
+            avia: params.avia ?? o.basketItem?.avia ?? false,
+          },
+        } as typeof o;
+      });
+      const sum = nextOffers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
+      return { ...basket, offers: nextOffers, sum };
+    };
+
+    this._activeBasket.set(prevActive ? applyUpdate(prevActive) : null);
+    this._baskets.set(prevBaskets.map((b) => (String(b.id) === String(basketId) ? applyUpdate(b) : b)));
+
+    try {
+      const result$ = this.apollo
+        .mutate<{ basketUpdateItem: { id: number } | null }>({
+          mutation: UPDATE_BASKET_ITEM,
+          variables: {
+            itemId: params.itemId,
+            price: params.price,
+            qty: params.qty,
+            avia: params.avia,
+          },
+          fetchPolicy: 'network-only',
+        })
+        .pipe(map((res) => res.data?.basketUpdateItem !== undefined));
+
+      const success = await firstValueFrom(result$);
+      if (success) {
+        await this.refreshBaskets();
+        return true;
+      }
+    } catch (err) {
+      console.error('[NEW] BasketStore — updateBasketItem error:', err);
+    }
+    this._baskets.set(prevBaskets);
+    this._activeBasket.set(prevActive);
+    return false;
+  }
+
+  /**
+   * Удаляет позицию из активной корзины по offerId (или по офферу).
+   * Позитивное (оптимистичное) удаление: сразу убираем из UI, затем запрос на бэк; при ошибке — откат.
+   */
+  async removeItemFromBasket(offerIdOrOffer: number | OfferCalculated): Promise<boolean> {
+    const offerIdNum =
+      typeof offerIdOrOffer === 'number'
+        ? Number(offerIdOrOffer)
+        : Number((offerIdOrOffer as OfferCalculated)?.id ?? (offerIdOrOffer as Record<string, unknown>)?.['id']);
+
+    const basketId = this._activeBasket()?.id;
+    if (!basketId) return false;
+    if (!Number.isFinite(offerIdNum)) {
+      console.warn('[BasketStore] removeItemFromBasket: неверный offerId', offerIdOrOffer);
+      return false;
+    }
+
+    const prevBaskets = this._baskets();
+    const prevActive = this._activeBasket();
+
+    // Оптимистичное обновление: убираем позицию из активной корзины и из списка корзин
+    const removeFromBasket = (basket: BasketModel): BasketModel => ({
+      ...basket,
+      offers: (basket.offers ?? []).filter((o) => Number(o.id) !== offerIdNum),
+    });
+    this._activeBasket.set(prevActive ? removeFromBasket(prevActive) : null);
+    this._baskets.set(
+      prevBaskets.map((b) => (String(b.id) === String(basketId) ? removeFromBasket(b) : b))
+    );
 
     try {
       const result$ = this.apollo.mutate<{ basketRemoveItem: boolean }>({
         mutation: REMOVE_ITEM_FROM_BASKET,
-        variables: { basketId: Number(basketId), offerId },
+        variables: { basketId: Number(basketId), offerId: offerIdNum },
         fetchPolicy: 'network-only',
       }).pipe(map((res) => res.data?.basketRemoveItem === true));
 
       const success = await firstValueFrom(result$);
-      if (success) await this.refreshBaskets();
-      return success;
-    } catch {
+      if (success) {
+        await this.refreshBaskets();
+        return true;
+      }
+    } catch (err) {
+      console.error('[BasketStore] removeItemFromBasket error:', err);
+      this._baskets.set(prevBaskets);
+      this._activeBasket.set(prevActive);
       return false;
     }
+
+    this._baskets.set(prevBaskets);
+    this._activeBasket.set(prevActive);
+    return false;
   }
 
   /**
@@ -269,6 +503,7 @@ export class BasketStore {
   private clear(): void {
     this._baskets.set([]);
     this._activeBasket.set(null);
+    this._souvenirByBasketId.set({});
     this._loading.set(false);
     this._error.set(null);
   }

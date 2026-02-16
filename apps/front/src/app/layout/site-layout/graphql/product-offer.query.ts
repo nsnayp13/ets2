@@ -64,6 +64,7 @@ export const GET_PRODUCT_OFFER = gql`
         oem
         name
         groupId
+        stockType
         items {
           id
           brand
@@ -71,6 +72,7 @@ export const GET_PRODUCT_OFFER = gql`
           name
           groupId
           qty
+          stockType
         }
       }
       images {

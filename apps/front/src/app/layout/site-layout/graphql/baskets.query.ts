@@ -10,6 +10,7 @@ export const GET_BASKETS = gql`
       id
       title
       sum
+      dc
       offers {
         id
         productId

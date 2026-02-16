@@ -5,12 +5,16 @@ import { OfferCalculated } from '@common/back-gql/graphql';
 import { ButtonModule } from 'primeng/button';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { SelectButtonModule } from 'primeng/selectbutton';
+import { PrimeTemplate } from 'primeng/api';
 import { AddToBasketButtonComponent } from '../../../components/add-to-basket-button/add-to-basket-button.component';
 
 export type OfferViewMode = 'list' | 'groupedByBrand';
 
+/** Группа офферов по productId (один товар = бренд + артикул). */
 export interface BrandGroup {
-  brand: string; 
+  productId: number;
+  brand: string;
+  oem: string;
   offers: OfferCalculated[];
 }
 
@@ -24,7 +28,7 @@ export interface BrandGroup {
 @Component({
   selector: 'app-offer-offers-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, ToggleSwitchModule, SelectButtonModule, AddToBasketButtonComponent],
+  imports: [CommonModule, FormsModule, ButtonModule, ToggleSwitchModule, SelectButtonModule, PrimeTemplate, AddToBasketButtonComponent],
   template: `
     <div class="flex-1 min-w-0 bg-white rounded-2xl p-4 shadow-xl min-h-[600px]">
       <!-- Заголовок: кнопка «Назад» и заголовок на одном уровне -->
@@ -69,32 +73,58 @@ export interface BrandGroup {
       } @else if (filteredOffers().length === 0) {
         <p class="text-gray-400 text-sm">Нет предложений</p>
       } @else if (viewMode() === 'list') {
-        <div class="flex flex-col gap-1.5">
+        <div class="flex flex-col">
           @for (offer of filteredOffers(); track offer.id) {
-            <div class="flex items-center justify-between px-4 py-3 border border-gray-200 rounded-lg bg-white">
-              <div class="flex items-center gap-3">
-                <div>
-                  <img
-                    [src]="'https://old.etsgroup.ru/img_serv/brands/' + offer.brand + '.png'"
-                    [alt]="offer.brand"
-                    class="w-[30px] grayscale opacity-80"
-                  />
-                </div>
-                <div class="flex flex-col">
-                  <span class="text-sm">{{ offer.brand }}</span>
-                  <span class="text-sm font-semibold">{{ offer.oem }}</span>
+            <div class="flex items-center w-full gap-4 py-3">
+              <div class="flex items-center gap-3 min-w-0 flex-[0_0_38%] shrink-0">
+                <img
+                  [src]="'https://old.etsgroup.ru/img_serv/brands/' + offer.brand + '.png'"
+                  [alt]="offer.brand"
+                  class="w-[30px] h-[30px] shrink-0 grayscale opacity-80 object-contain"
+                />
+                <div class="flex flex-col min-w-0">
+                  <span class="text-sm truncate">{{ offer.brand }} <span class="font-semibold">{{ offer.oem }}</span></span>
+                  <span class="text-xs text-gray-500 truncate">{{ offer.name }}</span>
+                  @if (offer.weight) {
+                    <span class="text-xs text-gray-400">Вес: {{ offer.weight }}</span>
+                  }
                 </div>
               </div>
-              <div class="flex items-center gap-3">
-                <span class="text-xs text-gray-500 min-w-[80px]">{{ offer.pricelist.shortName }}</span>
-                <span class="font-semibold">{{ offer.prices.price | number:'1.2-2' }} ₽</span>
+              <div class="flex items-center gap-3 flex-[0_0_18%] shrink-0 text-xs">
+                <span class="text-gray-500 truncate">{{ offer.pricelist.shortName }}</span>
+              </div>
+              <div class="flex items-center gap-4 text-xs text-gray-500 min-w-0 flex-[1_1_0]">
+                <span>Остаток: {{ offer.rest }}</span>
+              </div>
+              <div class="flex items-center justify-end shrink-0 w-[5.5rem] text-right text-xs">
                 @if (offer.prices.specialPrice) {
-                  <span class="text-sm text-orange-600 font-medium">{{ offer.prices.specialPrice | number:'1.2-2' }} ₽</span>
+                  <span class="text-orange-600 font-medium whitespace-nowrap">{{ offer.prices.specialPrice | number:'1.2-2' }} ₽</span>
+                } @else {
+                  <span class="font-semibold whitespace-nowrap">{{ offer.prices.price | number:'1.2-2' }} ₽</span>
                 }
               </div>
-              <div class="flex items-center gap-4 text-xs text-gray-500">
-                <span>Остаток: {{ offer.rest }}</span>
-                <span>{{ offer.delivery.srok }} дн.</span>
+              <div class="flex items-center justify-end shrink-0 w-[6rem]">
+                @if (showDeliverySwitcher(offer)) {
+                  <p-selectButton
+                    [options]="getDeliverySwitcherOptions(offer)"
+                    [ngModel]="getDeliveryAvia(offer)"
+                    (ngModelChange)="setDeliveryAvia(offer.id, $event)"
+                    optionLabel="term"
+                    optionValue="value"
+                    class="delivery-switcher"
+                  >
+                    <ng-template pTemplate="item" let-option>
+                      <i [class]="option.icon" class="mr-1"></i>
+                      <span>{{ option.term }}</span>
+                    </ng-template>
+                  </p-selectButton>
+                } @else if (isInStock(offer)) {
+                  <span class="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">В наличии</span>
+                } @else {
+                  <span class="text-xs text-gray-500">{{ getAutoTerm(offer) }}</span>
+                }
+              </div>
+              <div class="flex items-center justify-end shrink-0 w-[8rem]">
                 <app-add-to-basket-button
                   [isInCart]="!!offer.basketItem"
                   [quantityInCart]="offer.basketItem?.quantity ?? 0"
@@ -109,33 +139,67 @@ export interface BrandGroup {
         </div>
       } @else {
         <div class="flex flex-col gap-3">
-          @for (group of groupedByBrand(); track group.brand) {
-            <div class="flex flex-col gap-1.5">
-              <div class="text-sm font-semibold text-gray-600 px-1 flex items-center gap-2">
-                <img
-                  [src]="'https://old.etsgroup.ru/img_serv/brands/' + group.brand + '.png'"
-                  [alt]="group.brand"
-                  class="w-5 h-5 grayscale opacity-80"
-                />
-                {{ group.brand }}
+          @for (item of groupsWithVisible(); track item.index) {
+            <div class="border border-gray-200 rounded-lg bg-white overflow-hidden">
+              <div class="flex items-center justify-between px-4 py-2 text-sm font-semibold text-gray-600">
+                <div class="flex items-center gap-2">
+                  <img
+                    [src]="'https://old.etsgroup.ru/img_serv/brands/' + item.group.brand + '.png'"
+                    [alt]="item.group.brand"
+                    class="w-7 h-7 grayscale opacity-80"
+                  />
+                  {{ item.group.brand }}<br>{{ item.group.oem }}
+                </div> 
+                @if (item.hiddenCount > 0) {
+                  <button
+                    type="button"
+                    class="p-button p-button-text p-button-sm" 
+                    (click)="toggleGroupExpanded(item.index)"
+                  >
+                    {{ item.isExpanded ? 'Скрыть' : 'Показать ещё ' + item.hiddenCount }}
+                  </button>
+                }
               </div>
-              @for (offer of getVisibleOffersForGroup(group); track offer.id) {
-                <div class="flex items-center justify-between px-4 py-3 border border-gray-200 rounded-lg bg-white">
-                  <div class="flex items-center gap-3">
-                    <div class="flex flex-col">
-                      <span class="text-sm font-semibold">{{ offer.oem }}</span>
-                    </div>
+              @for (offer of item.visibleOffers; track offer.id) {
+                <div class="flex items-center w-full gap-4 px-4 py-3">
+                  <div class="flex items-center flex-[0_0_14%] shrink-0 text-xs">
+                    <span class="text-gray-500 truncate">{{ offer.pricelist.shortName }}</span>
                   </div>
-                  <div class="flex items-center gap-3">
-                    <span class="text-xs text-gray-500 min-w-[80px]">{{ offer.pricelist.shortName }}</span>
-                    <span class="font-semibold">{{ offer.prices.price | number:'1.2-2' }} ₽</span>
-                    @if (offer.prices.specialPrice) {
-                      <span class="text-sm text-orange-600 font-medium">{{ offer.prices.specialPrice | number:'1.2-2' }} ₽</span>
+                  <div class="flex flex-col min-w-0 flex-[1_1_0] shrink-0">
+                    <span class="text-sm text-gray-700 truncate">{{ offer.name }}</span>
+                    @if (offer.weight) {
+                      <span class="text-xs text-gray-400">Вес: {{ offer.weight }}</span>
                     }
                   </div>
-                  <div class="flex items-center gap-4 text-xs text-gray-500">
-                    <span>Остаток: {{ offer.rest }}</span>
-                    <span>{{ offer.delivery.srok }} дн.</span>
+                  <div class="flex items-center justify-end shrink-0 w-[6rem]">
+                    @if (showDeliverySwitcher(offer)) {
+                      <p-selectButton
+                        [options]="getDeliverySwitcherOptions(offer)"
+                        [ngModel]="getDeliveryAvia(offer)"
+                        (ngModelChange)="setDeliveryAvia(offer.id, $event)"
+                        optionLabel="term"
+                        optionValue="value"
+                        class="delivery-switcher"
+                      >
+                        <ng-template pTemplate="item" let-option>
+                          <i [class]="option.icon" class="mr-1"></i>
+                          <span>{{ option.term }}</span>
+                        </ng-template>
+                      </p-selectButton>
+                    } @else if (isInStock(offer)) {
+                      <span class="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">В наличии</span>
+                    } @else {
+                      <span class="text-xs text-gray-500">{{ getAutoTerm(offer) }}</span>
+                    }
+                  </div>
+                  <div class="flex items-center justify-end shrink-0 w-[5.5rem] text-right text-xs">
+                    @if (offer.prices.specialPrice) {
+                      <span class="text-orange-600 font-medium whitespace-nowrap">{{ offer.prices.specialPrice | number:'1.2-2' }} ₽</span>
+                    } @else {
+                      <span class="font-semibold whitespace-nowrap">{{ offer.prices.price | number:'1.2-2' }} ₽</span>
+                    }
+                  </div>
+                  <div class="flex items-center justify-end shrink-0 w-[8rem]">
                     <app-add-to-basket-button
                       [isInCart]="!!offer.basketItem"
                       [quantityInCart]="offer.basketItem?.quantity ?? 0"
@@ -147,18 +211,12 @@ export interface BrandGroup {
                   </div>
                 </div>
               }
-              @if (getHiddenCount(group) > 0) {
-                <button
-                  pButton
-                  type="button"
-                  [label]="isGroupExpanded(group.brand) ? 'Скрыть' : 'Показать ещё ' + getHiddenCount(group)"
-                  class="p-button-text p-button-sm self-end"
-                  (click)="toggleGroupExpanded(group.brand)"
-                ></button>
-              }
             </div>
           }
         </div>
+      }
+      @if (!offersLoading() && filteredOffers().length > 0 && onlyInStock() && offers().length > filteredOffers().length) {
+        <p class="text-sm text-gray-500 mt-3">{{ offers().length - filteredOffers().length }} предложений скрыто фильтрами</p>
       }
     </div>
   `,
@@ -170,14 +228,16 @@ export class OfferOffersPanelComponent {
   readonly showBackButton = input<boolean>(false);
 
   readonly back = output<void>();
-  /** quantity — выбранное пользователем количество при добавлении */
-  readonly addToBasket = output<{ offer: OfferCalculated; quantity: number }>();
+  /** quantity — выбранное пользователем количество при добавлении; avia — тип доставки (true = авиа). */
+  readonly addToBasket = output<{ offer: OfferCalculated; quantity: number; avia: boolean }>();
   readonly removeFromBasket = output<OfferCalculated>();
 
   readonly onlyInStock = signal(false);
   readonly viewMode = signal<OfferViewMode>('groupedByBrand');
-  /** Развёрнутые группы по бренду (показать все офферы в группе). */
-  readonly expandedGroups = signal<Map<string, boolean>>(new Map());
+  /** Развёрнутые группы по индексу: expandedByIndex[i] === true — группа i развёрнута. */
+  readonly expandedByIndex = signal<boolean[]>([]);
+  /** Выбор доставки по offerId: true = авиа, false = авто. По умолчанию авто. */
+  readonly deliveryChoiceByOfferId = signal<Map<number, boolean>>(new Map());
 
   /** Для двустороннего связывания с p-toggleSwitch (нужна мутабельная переменная). */
   onlyInStockValue = false;
@@ -197,14 +257,14 @@ export class OfferOffersPanelComponent {
     return list.filter(o => (o.delivery?.srok ?? -1) === 0);
   });
 
-  /** Группировка по бренду (как в offers-list по productId): группы сортируются по лучшему офферу, внутри группы — по сроку и цене. */
+  /** Группировка по productId (бренд + артикул): группы сортируются по лучшему офферу, внутри группы — по сроку и цене. */
   readonly groupedByBrand = computed((): BrandGroup[] => {
     const list = this.filteredOffers();
-    const groups: Record<string, OfferCalculated[]> = {};
+    const groups: Record<number, OfferCalculated[]> = {};
     list.forEach(offer => {
-      const brand = offer.brand ?? '';
-      if (!groups[brand]) groups[brand] = [];
-      groups[brand].push(offer);
+      const pid = offer.productId;
+      if (!groups[pid]) groups[pid] = [];
+      groups[pid].push(offer);
     });
 
     const sortOffers = (a: OfferCalculated, b: OfferCalculated) => {
@@ -218,7 +278,11 @@ export class OfferOffersPanelComponent {
 
     Object.values(groups).forEach(offers => offers.sort(sortOffers));
 
-    const result: BrandGroup[] = Object.entries(groups).map(([brand, offers]) => ({ brand, offers }));
+    const result: BrandGroup[] = Object.entries(groups).map(([productIdStr, offers]) => {
+      const productId = Number(productIdStr);
+      const first = offers[0];
+      return { productId, brand: first?.brand ?? '', oem: first?.oem ?? '', offers };
+    });
 
     result.sort((a, b) => {
       const bestA = a.offers[0];
@@ -227,6 +291,18 @@ export class OfferOffersPanelComponent {
     });
 
     return result;
+  });
+
+  /** Группы с видимыми офферами и флагом развёрнутости (ключ по индексу — каждая группа независима). */
+  readonly groupsWithVisible = computed(() => {
+    const groups = this.groupedByBrand();
+    const expandedArr = this.expandedByIndex();
+    return groups.map((group, index) => {
+      const isExpanded = expandedArr[index] === true;
+      const visibleOffers = isExpanded ? group.offers : this.getTopOffers(group);
+      const hiddenCount = group.offers.length - this.getTopOffers(group).length;
+      return { group, index, visibleOffers, isExpanded, hiddenCount };
+    });
   });
 
   /** В каждой группе: самое быстрое (мин. срок) и самое дешёвое (мин. цена); если один и тот же оффер — один. */
@@ -243,12 +319,13 @@ export class OfferOffersPanelComponent {
     return [fastest, cheapest];
   }
 
-  isGroupExpanded(brand: string): boolean {
-    return this.expandedGroups().get(brand) ?? false;
+  /** Используется только вне grouped-режима; в grouped-режиме состояние берётся из groupsWithVisible (по индексу). */
+  isGroupExpanded(_group: BrandGroup): boolean {
+    return false;
   }
 
   getVisibleOffersForGroup(group: BrandGroup): OfferCalculated[] {
-    if (this.isGroupExpanded(group.brand)) return group.offers;
+    if (this.isGroupExpanded(group)) return group.offers;
     return this.getTopOffers(group);
   }
 
@@ -256,10 +333,13 @@ export class OfferOffersPanelComponent {
     return group.offers.length - this.getTopOffers(group).length;
   }
 
-  toggleGroupExpanded(brand: string): void {
-    const next = new Map(this.expandedGroups());
-    next.set(brand, !(next.get(brand) ?? false));
-    this.expandedGroups.set(next);
+  toggleGroupExpanded(index: number): void {
+    this.expandedByIndex.update(arr => {
+      const next = arr.slice();
+      while (next.length <= index) next.push(false);
+      next[index] = !next[index];
+      return next;
+    });
   }
 
   onOnlyInStockChange(value: boolean): void {
@@ -270,8 +350,66 @@ export class OfferOffersPanelComponent {
     this.viewMode.set(value);
   }
 
+  /** Есть ли у оффера авиа-доставка (aviaSrok=0 считаем «авиа нет»). */
+  hasAvia(offer: OfferCalculated): boolean {
+    const d = offer.delivery;
+    return (d?.aviaSrok != null && (d.aviaSrok as number) > 0) || (d?.aviaPrice != null && (d.aviaPrice as number) > 0);
+  }
+
+  /** Показывать переключатель авто/авиа: только если есть авиа и авто не 0 дней (не «в наличии»). */
+  showDeliverySwitcher(offer: OfferCalculated): boolean {
+    const srok = offer.delivery?.srok ?? -1;
+    return this.hasAvia(offer) && srok !== 0;
+  }
+
+  /** Текущий выбор доставки: из корзины или из локального выбора (по умолчанию авто). */
+  getDeliveryAvia(offer: OfferCalculated): boolean {
+    if (offer.basketItem?.avia != null) return !!offer.basketItem.avia;
+    return this.deliveryChoiceByOfferId().get(offer.id) ?? false;
+  }
+
+  setDeliveryAvia(offerId: number, avia: boolean): void {
+    const next = new Map(this.deliveryChoiceByOfferId());
+    next.set(offerId, avia);
+    this.deliveryChoiceByOfferId.set(next);
+  }
+
+  /** Текст срока: при srok === 0 — «в наличии», иначе «X дн.» (с учётом выбора авиа/авто). */
+  getDeliveryTerm(offer: OfferCalculated): string {
+    const useAvia = this.getDeliveryAvia(offer);
+    const d = offer.delivery;
+    const srok = useAvia && d?.aviaSrok != null ? (d.aviaSrok as number) : (d?.srok ?? -1);
+    return srok === 0 ? 'в наличии' : `${srok} дн.`;
+  }
+
+  /** Оффер в наличии (срок авто = 0). */
+  isInStock(offer: OfferCalculated): boolean {
+    return (offer.delivery?.srok ?? -1) === 0;
+  }
+
+  /** Срок для авто (для отображения в switcher). */
+  getAutoTerm(offer: OfferCalculated): string {
+    const srok = offer.delivery?.srok ?? -1;
+    return srok === 0 ? 'в наличии' : `${srok} дн.`;
+  }
+
+  /** Срок для авиа (для отображения в switcher). */
+  getAviaTerm(offer: OfferCalculated): string {
+    const s = offer.delivery?.aviaSrok;
+    if (s == null) return '—';
+    return s === 0 ? 'в наличии' : `${s} дн.`;
+  }
+
+  /** Опции переключателя доставки: иконка + срок для авто и авиа. */
+  getDeliverySwitcherOptions(offer: OfferCalculated): { value: boolean; icon: string; term: string }[] {
+    return [
+      { value: false, icon: 'pi pi-truck', term: this.getAutoTerm(offer) },
+      { value: true, icon: 'pi pi-send', term: this.getAviaTerm(offer) },
+    ];
+  }
+
   handleAddToBasket(offer: OfferCalculated, quantity: number): void {
-    this.addToBasket.emit({ offer, quantity });
+    this.addToBasket.emit({ offer, quantity, avia: this.getDeliveryAvia(offer) });
   }
 
   handleRemoveFromBasket(offer: OfferCalculated): void {

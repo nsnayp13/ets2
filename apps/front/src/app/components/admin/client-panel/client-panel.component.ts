@@ -2,6 +2,7 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	ElementRef,
 	HostListener,
 	inject,
 	Input,
@@ -11,6 +12,7 @@ import {
 	Signal,
 	signal,
 	SimpleChanges,
+	ViewChild,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -18,6 +20,7 @@ import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { TooltipModule } from 'primeng/tooltip';
 import { ButtonModule } from 'primeng/button';
+import { Popover } from 'primeng/popover';
 import { TreeAdminComponent, ClientTreeNode } from '../tree-company/tree-company.component';
 import { CompanyStore } from './services/company.signal-store';
 import { CompanyService } from './services/company.service';
@@ -121,6 +124,7 @@ const PANEL_GROUP: Partial<Record<PANEL_COMPONENT_NAME, 'account' | 'client'>> =
 		ClientAnalysWidgetComponent,
 		TooltipModule,
 		ButtonModule,
+		Popover,
 		BonusProgramComponent,
 		CompanyNameEditorComponent,
 		MoveContractorFormComponent,
@@ -136,6 +140,10 @@ const PANEL_GROUP: Partial<Record<PANEL_COMPONENT_NAME, 'account' | 'client'>> =
 })
 export class ClientPanelComponent implements OnInit, OnChanges {
 	private logger = inject(LoggerService);
+
+	@ViewChild('companyPopover', { static: false }) companyPopover!: Popover;
+	@ViewChild('companyPopoverButton', { static: false })
+	companyPopoverButton!: ElementRef<HTMLElement>;
 
 	/**
 	 * АРХИТЕКТУРА LAYOUTSTATE:
@@ -184,9 +192,7 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	 * Пропсы для текущего компонента (id, clientId, companyId)
 	 * Передаются напрямую в формы через [componentProps]="panelProps()"
 	 */
-	panelProps = computed<ComponentProps | undefined>(
-		() => this.layoutState()?.component.props,
-	);
+	panelProps = computed<ComponentProps | undefined>(() => this.layoutState()?.component.props);
 
 	/**
 	 * Группа панели (account/client) для определения какой блок табов показать
@@ -840,6 +846,25 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		this.isCompanyMenuOpen.update(v => !v);
 	}
 
+	/**
+	 * Переключение popover для меню компании
+	 */
+	toggleCompanyPopover(event: MouseEvent): void {
+		event.stopPropagation();
+		event.preventDefault();
+		if (this.companyPopover && this.companyPopoverButton) {
+			// Устанавливаем target для popover (кнопка)
+			const buttonElement =
+				this.companyPopoverButton.nativeElement ||
+				(this.companyPopoverButton as unknown as { el?: { nativeElement?: HTMLElement } })
+					?.el?.nativeElement;
+			if (buttonElement) {
+				this.companyPopover.target = buttonElement;
+			}
+			this.companyPopover.toggle(event);
+		}
+	}
+
 	// Адаптер для TreeNodeContextMenuComponent (получает { node, event })
 	toggleCompanyMenuFromMenu(payload: { node: TreeNode | null; event: MouseEvent }): void {
 		this.toggleCompanyMenu(payload.event);
@@ -871,6 +896,9 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		});
 
 		this.isCompanyMenuOpen.set(false);
+		if (this.companyPopover) {
+			this.companyPopover.hide();
+		}
 	}
 
 	// Адаптер для TreeNodeContextMenuComponent (получает { action, node, event })

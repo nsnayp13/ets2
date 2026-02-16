@@ -462,8 +462,8 @@
 		[isEditMode]="isEditMode"
 		[disableSave]="
 			createMode
-				? !!meetsForm?.invalid || isLoading
-				: isLoading || (!meetingId && !!meetsForm?.invalid)
+				? !!meetsForm.invalid || isLoading
+				: isLoading || (!meetingId && !!meetsForm.invalid)
 		"
 		(cancelAll)="onCancelAllFields()"
 		(cancelEdit)="onCancel()"

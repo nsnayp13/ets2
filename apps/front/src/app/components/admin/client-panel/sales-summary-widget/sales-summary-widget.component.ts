@@ -20,9 +20,7 @@ import {
 	type RealizationSummaryFilterInput,
 	type SaleSummary,
 } from '@common/back-gql/graphql';
-import { Card } from 'primeng/card';
 import { SelectButtonModule } from 'primeng/selectbutton';
-import { Select } from 'primeng/select';
 import { TooltipModule } from 'primeng/tooltip';
 import { LoggerService } from '../../../../core/services/logger.service';
 
@@ -46,7 +44,7 @@ interface MappedMonthData {
 @Component({
 	selector: 'ets-sales-summary-widget',
 	standalone: true,
-	imports: [CommonModule, FormsModule, Card, SelectButtonModule, Select, TooltipModule], // Убран NgxEchartsModule
+	imports: [CommonModule, FormsModule, SelectButtonModule, TooltipModule], // Убран NgxEchartsModule
 	templateUrl: './sales-summary-widget.component.html',
 	styleUrls: ['./sales-summary-widget.component.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,

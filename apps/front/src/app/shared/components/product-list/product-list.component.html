@@ -76,7 +76,7 @@
 								<!-- Первая строка: артикул, бренд, наименование, статус, количество, кнопка редактирования -->
 								<div class="flex items-center gap-1 flex-1 min-w-0">
 									<span class="text-sm text-blue-600 whitespace-nowrap flex-shrink-0">{{ selectedProduct.oem || 'Без артикула' }}</span>
-									<span class="text-sm text-blue-600 whitespace-nowrap flex-shrink-0">{{ selectedProduct.brand?.name || 'Без бренда' }}</span>
+									<span class="text-sm text-blue-600 whitespace-nowrap flex-shrink-0">{{ selectedProduct.brand.name || 'Без бренда' }}</span>
 									<span class="flex-1 text-sm text-gray-400 font-normal whitespace-nowrap overflow-hidden text-ellipsis min-w-0">{{ selectedProduct.name || '' }}</span>
 									<span *ngIf="getProductStockType(selectedProduct)" class="flex-shrink-0">
 										<lib-circle-status

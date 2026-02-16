@@ -11,7 +11,6 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Apollo } from 'apollo-angular';
-import { Card } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { TooltipModule } from 'primeng/tooltip';
@@ -49,7 +48,6 @@ interface GetClientPotentialResponse {
 	imports: [
 		CommonModule,
 		FormsModule,
-		Card,
 		ButtonModule,
 		InputNumberModule,
 		TooltipModule,
@@ -162,11 +160,7 @@ export class ClientPotentialWidgetComponent {
 	canDeleteQuery(item: ClientPotentialQueryItem): boolean {
 		const uid = this.currentUserId;
 		if (uid == null) return false;
-		return (
-			this.hasPotentialEditRight ||
-			this.isResponsibleForClient ||
-			item.userId === uid
-		);
+		return this.hasPotentialEditRight || this.isResponsibleForClient || item.userId === uid;
 	}
 
 	/** Показывать «Запросить изменение» — только если нет права potential_edit (иначе редактируют напрямую) */
@@ -298,7 +292,10 @@ export class ClientPotentialWidgetComponent {
 								this.loadData(cid);
 							},
 							error: err => {
-								this.logger.error('[ClientPotentialWidget] Patch after accept error', err);
+								this.logger.error(
+									'[ClientPotentialWidget] Patch after accept error',
+									err,
+								);
 								this.isSaving.set(false);
 							},
 						});

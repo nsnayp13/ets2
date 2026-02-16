@@ -11,9 +11,8 @@
 					class="bg-gray-100 px-2 py-1 rounded flex items-center justify-center whitespace-nowrap cursor-pointer"
 					pTooltip="Потенциал"
 					tooltipPosition="top"
-					appendTo="body" 
+					appendTo="body"
 					tooltipZIndex="2000"
-					
 				>
 					Потенциал
 					{{ node.data?.potential != null ? formatNumber(node.data.potential) : '—' }}
@@ -22,7 +21,7 @@
 					class="bg-gray-100 px-2 py-1 rounded flex items-center justify-center whitespace-nowrap cursor-pointer"
 					pTooltip="Процент пробоев менеджером (последние 30 дней)"
 					tooltipPosition="top"
-					appendTo="body" 
+					appendTo="body"
 					tooltipZIndex="2000"
 				>
 					Пробои менеджера
@@ -39,7 +38,7 @@
 					"
 					pTooltip="Длительность разговоров последние 30 дней с клиентом"
 					tooltipPosition="top"
-					appendTo="body" 
+					appendTo="body"
 					tooltipZIndex="2000"
 				>
 					{{ (node.data?.callDurationLast30Days ?? 0) + ' мин' }} за 30 дней
@@ -51,7 +50,7 @@
 					"
 					pTooltip="Последний звонок длительностью более 10 секунд"
 					tooltipPosition="top"
-					appendTo="body" 
+					appendTo="body"
 					tooltipZIndex="2000"
 				>
 					{{ formatCallDate(node.data?.callLastDate) }}
@@ -63,7 +62,7 @@
 					"
 					pTooltip="Количество месяцев, которое клиент не покупал"
 					tooltipPosition="top"
-					appendTo="body" 
+					appendTo="body"
 					tooltipZIndex="2000"
 				>
 					{{
@@ -84,7 +83,7 @@
 					class="bg-gray-100 px-2 py-1 rounded flex items-center justify-center whitespace-nowrap cursor-pointer"
 					pTooltip="Периодичность покупок по месяцам (количество месяцев с продажами за период существования клиента)"
 					tooltipPosition="top"
-					appendTo="body" 
+					appendTo="body"
 					tooltipZIndex="2000"
 				>
 					{{
@@ -117,12 +116,12 @@
 							'https://api.etsgroup.ru/' + node.data.responsible.photoFile.filepath
 						"
 						[alt]="node.data?.responsible?.fullName || 'Менеджер'"
-						class="w-8 h-8 rounded-full object-cover shrink-0"
+						class="w-6 h-6 rounded-full object-cover shrink-0"
 						onerror="this.style.display='none'"
 					/>
 					<!-- <i class="pi pi-user"></i> -->
 					<div class="flex-1 min-w-0">
-						<span class="node-label block ">
+						<span class="node-label block">
 							<span *ngIf="showIds() && node.data?.id" class="text-gray-400 mr-1">
 								#{{ node.data.id }}
 							</span>
@@ -138,14 +137,34 @@
 				</div>
 
 				<!-- Контекстное меню для клиента -->
-				<ets-tree-node-context-menu
-					[node]="node"
-					[actions]="getContextMenuActions(node)"
-					[isOpen]="isContextMenuOpen(node)"
-					(menuToggle)="toggleContextMenu($event.node, $event.event)"
-					(action)="onNodeMenuAction($event.action, $event.node, $event.event)"
-					style="margin-left: auto; flex-shrink: 0"
-				></ets-tree-node-context-menu>
+				<div class="flex justify-center" style="margin-left: auto; flex-shrink: 0">
+					<p-button
+						#menuButton
+						type="button"
+						icon="pi pi-ellipsis-v"
+						[text]="true"
+						[rounded]="true"
+						(click)="toggleContextMenu(node, $event, menuButton, nodePopover)"
+						styleClass="min-w-8"
+					></p-button>
+					<p-popover
+						#nodePopover
+						[appendTo]="'body'"
+						[autoZIndex]="true"
+						[baseZIndex]="10000"
+						(click)="$event.stopPropagation()"
+					>
+						<div class="flex flex-col gap-1">
+							<div
+								*ngFor="let action of getContextMenuActions(node)"
+								class="px-3 py-2 text-sm cursor-pointer text-blue-600 hover:bg-blue-50 hover:text-blue-700 rounded text-left w-full transition-colors"
+								(click)="onNodeMenuAction(action.action, node, $event, nodePopover)"
+							>
+								{{ action.label }}
+							</div>
+						</div>
+					</p-popover>
+				</div>
 			</div>
 		</div>
 	</ng-template>
@@ -159,21 +178,41 @@
 		>
 			<div class="flex items-center justify-between w-full gap-2">
 				<!-- <i class="pi pi-map-marker"></i> -->
-				<span class="node-label flex-1 ">
+				<span class="node-label flex-1">
 					<span *ngIf="showIds() && node.data?.id" class="text-gray-400 mr-1">
 						#{{ node.data.id }}
 					</span>
 					{{ node.label }}
 				</span>
 
-				<ets-tree-node-context-menu
-					[node]="node"
-					[actions]="getContextMenuActions(node)"
-					[isOpen]="isContextMenuOpen(node)"
-					(menuToggle)="toggleContextMenu($event.node, $event.event)"
-					(action)="onNodeMenuAction($event.action, $event.node, $event.event)"
-					style="margin-left: auto; flex-shrink: 0"
-				></ets-tree-node-context-menu>
+				<div class="flex justify-center" style="margin-left: auto; flex-shrink: 0">
+					<p-button
+						#menuButton
+						type="button"
+						icon="pi pi-ellipsis-v"
+						[text]="true"
+						[rounded]="true"
+						(click)="toggleContextMenu(node, $event, menuButton, nodePopover)"
+						styleClass="min-w-8"
+					></p-button>
+					<p-popover
+						#nodePopover
+						[appendTo]="'body'"
+						[autoZIndex]="true"
+						[baseZIndex]="10000"
+						(click)="$event.stopPropagation()"
+					>
+						<div class="flex flex-col gap-1">
+							<div
+								*ngFor="let action of getContextMenuActions(node)"
+								class="px-3 py-2 text-sm cursor-pointer text-blue-600 hover:bg-blue-50 hover:text-blue-700 rounded text-left w-full transition-colors"
+								(click)="onNodeMenuAction(action.action, node, $event, nodePopover)"
+							>
+								{{ action.label }}
+							</div>
+						</div>
+					</p-popover>
+				</div>
 			</div>
 		</div>
 	</ng-template>
@@ -188,7 +227,7 @@
 			<div class="flex items-center w-full gap-2" style="justify-content: space-between">
 				<!-- <i class="pi pi-id-card"></i> -->
 				<div class="flex flex-col flex-1 min-w-0">
-					<span class="node-label ">
+					<span class="node-label">
 						<span *ngIf="showIds() && node.data?.id" class="text-gray-400 mr-1">
 							#{{ node.data.id }}
 						</span>
@@ -202,14 +241,34 @@
 					</span>
 				</div>
 
-				<ets-tree-node-context-menu
-					[node]="node"
-					[actions]="getContextMenuActions(node)"
-					[isOpen]="isContextMenuOpen(node)"
-					(menuToggle)="toggleContextMenu($event.node, $event.event)"
-					(action)="onNodeMenuAction($event.action, $event.node, $event.event)"
-					style="margin-left: auto; flex-shrink: 0"
-				></ets-tree-node-context-menu>
+				<div class="flex justify-center" style="margin-left: auto; flex-shrink: 0">
+					<p-button
+						#menuButton
+						type="button"
+						icon="pi pi-ellipsis-v"
+						[text]="true"
+						[rounded]="true"
+						(click)="toggleContextMenu(node, $event, menuButton, nodePopover)"
+						styleClass="min-w-8"
+					></p-button>
+					<p-popover
+						#nodePopover
+						[appendTo]="'body'"
+						[autoZIndex]="true"
+						[baseZIndex]="10000"
+						(click)="$event.stopPropagation()"
+					>
+						<div class="flex flex-col gap-1">
+							<div
+								*ngFor="let action of getContextMenuActions(node)"
+								class="px-3 py-2 text-sm cursor-pointer text-blue-600 hover:bg-blue-50 hover:text-blue-700 rounded text-left w-full transition-colors"
+								(click)="onNodeMenuAction(action.action, node, $event, nodePopover)"
+							>
+								{{ action.label }}
+							</div>
+						</div>
+					</p-popover>
+				</div>
 			</div>
 		</div>
 	</ng-template>
@@ -228,7 +287,7 @@
 					[class.bg-red-600]="!node.data?.active"
 					[class.bg-green-600]="node.data?.active"
 				></div>
-				<span class="node-label flex-1 ">
+				<span class="node-label flex-1">
 					<span *ngIf="showIds() && node.data?.id" class="text-gray-400 mr-1">
 						#{{ node.data.id }}
 					</span>
@@ -242,14 +301,34 @@
 				</span>
 			</div>
 
-			<ets-tree-node-context-menu
-				[node]="node"
-				[actions]="getContextMenuActions(node)"
-				[isOpen]="isContextMenuOpen(node)"
-				(menuToggle)="toggleContextMenu($event.node, $event.event)"
-				(action)="onNodeMenuAction($event.action, $event.node, $event.event)"
-				style="margin-left: auto; flex-shrink: 0"
-			></ets-tree-node-context-menu>
+			<div class="flex justify-center" style="margin-left: auto; flex-shrink: 0">
+				<p-button
+					#menuButton
+					type="button"
+					icon="pi pi-ellipsis-v"
+					[text]="true"
+					[rounded]="true"
+					(click)="toggleContextMenu(node, $event, menuButton, nodePopover)"
+					styleClass="min-w-8"
+				></p-button>
+				<p-popover
+					#nodePopover
+					[appendTo]="'body'"
+					[autoZIndex]="true"
+					[baseZIndex]="10000"
+					(click)="$event.stopPropagation()"
+				>
+					<div class="flex flex-col gap-1">
+						<div
+							*ngFor="let action of getContextMenuActions(node)"
+							class="px-3 py-2 text-sm cursor-pointer text-blue-600 hover:bg-blue-50 hover:text-blue-700 rounded text-left w-full transition-colors"
+							(click)="onNodeMenuAction(action.action, node, $event, nodePopover)"
+						>
+							{{ action.label }}
+						</div>
+					</div>
+				</p-popover>
+			</div>
 		</div>
 	</ng-template>
 
@@ -262,21 +341,41 @@
 		>
 			<div class="flex items-center justify-between w-full gap-2">
 				<!-- <i class="pi pi-briefcase"></i> -->
-				<span class="node-label flex-1 min-w-0 ">
+				<span class="node-label flex-1 min-w-0">
 					<span *ngIf="showIds() && node.data?.id" class="text-gray-400 mr-1">
 						#{{ node.data.id }}
 					</span>
 					{{ node.label }}
 				</span>
 
-				<ets-tree-node-context-menu
-					[node]="node"
-					[actions]="getContextMenuActions(node)"
-					[isOpen]="isContextMenuOpen(node)"
-					(menuToggle)="toggleContextMenu($event.node, $event.event)"
-					(action)="onNodeMenuAction($event.action, $event.node, $event.event)"
-					style="margin-left: auto; flex-shrink: 0"
-				></ets-tree-node-context-menu>
+				<div class="flex justify-center" style="margin-left: auto; flex-shrink: 0">
+					<p-button
+						#menuButton
+						type="button"
+						icon="pi pi-ellipsis-v"
+						[text]="true"
+						[rounded]="true"
+						(click)="toggleContextMenu(node, $event, menuButton, nodePopover)"
+						styleClass="min-w-8"
+					></p-button>
+					<p-popover
+						#nodePopover
+						[appendTo]="'body'"
+						[autoZIndex]="true"
+						[baseZIndex]="10000"
+						(click)="$event.stopPropagation()"
+					>
+						<div class="flex flex-col gap-1">
+							<div
+								*ngFor="let action of getContextMenuActions(node)"
+								class="px-3 py-2 text-sm cursor-pointer text-blue-600 hover:bg-blue-50 hover:text-blue-700 rounded text-left w-full transition-colors"
+								(click)="onNodeMenuAction(action.action, node, $event, nodePopover)"
+							>
+								{{ action.label }}
+							</div>
+						</div>
+					</p-popover>
+				</div>
 			</div>
 		</div>
 	</ng-template>

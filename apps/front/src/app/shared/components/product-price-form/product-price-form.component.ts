@@ -100,11 +100,11 @@ type Any = any;
 												'http://10.0.20.167/ka_www/#e1cib/data/Справочник.ВидыЦен?ref=' +
 												(convertGuidFormat(
 													(formBase &&
-														formBase.form?.get('onecId')?.value) ||
+														formBase.form.get('onecId')?.value) ||
 														formData?.onecId
 												) ||
 													(formBase &&
-														formBase.form?.get('onecId')?.value) ||
+														formBase.form.get('onecId')?.value) ||
 													formData?.onecId)
 											"
 											target="_blank"

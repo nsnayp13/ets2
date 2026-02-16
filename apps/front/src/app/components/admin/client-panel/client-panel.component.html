@@ -3,102 +3,120 @@
 
 <p-splitter
 	[style]="{ height: '100%', border: 0, width: '100%' }"
-
 	[panelSizes]="panelSizesValue()"
 	[minSizes]="[30, 30]"
 	*ngIf="true"
 >
 	<ng-template #panel>
-		
-			<div class="wh-full flex-col">
-				<div class="h-self px-6">
-					<div class="flex items-center gap-2 w-full">
-						<ets-company-name-editor
-							[companyId]="company()?.id ?? null"
-							[name]="company()?.name ?? ''"
-							[isEditing]="isEditingCompanyName()"
-							(startEdit)="startEditingCompanyName()"
-							(save)="onCompanyNameSaved($event)"
-							(cancel)="cancelEditingCompanyName()"
-						></ets-company-name-editor>
+		<div class="wh-full flex-col">
+			<div class="h-self px-6">
+				<div class="flex items-center gap-2 w-full">
+					<ets-company-name-editor
+						[companyId]="company()?.id ?? null"
+						[name]="company()?.name ?? ''"
+						[isEditing]="isEditingCompanyName()"
+						(startEdit)="startEditingCompanyName()"
+						(save)="onCompanyNameSaved($event)"
+						(cancel)="cancelEditingCompanyName()"
+					></ets-company-name-editor>
 
-						<!-- Контекстное меню для компании (создание подразделения) -->
-						<div
-							class="shrink-0 ml-auto flex items-center justify-center relative"
-							*ngIf="company()?.id"
-						>
-							<ets-tree-node-context-menu
-								[node]="null"
-								[actions]="[
-									{
-										label: 'Создать подразделение',
-										action: panelNames.DEPARTMENT_FORM,
-									},
-								]"
-								[isOpen]="isCompanyMenuOpen()"
-								(menuToggle)="toggleCompanyMenuFromMenu($event)"
-								(action)="onCompanyMenuAction($event)"
-								size="xl"
-							></ets-tree-node-context-menu>
+					<!-- Контекстное меню для компании (создание подразделения) -->
+					<div
+						class="shrink-0 ml-auto flex items-center justify-center relative"
+						*ngIf="company()?.id"
+					>
+						<div class="flex justify-center">
+							<p-button
+								#companyPopoverButton
+								type="button"
+								icon="pi pi-ellipsis-v"
+								[text]="true"
+								[rounded]="true"
+								(click)="toggleCompanyPopover($event)"
+								styleClass="min-w-8"
+							></p-button>
+							<p-popover
+								#companyPopover
+								[appendTo]="'body'"
+								[autoZIndex]="true"
+								[baseZIndex]="10000"
+								(click)="$event.stopPropagation()"
+							>
+								<div class="flex flex-col gap-1">
+									<div
+										class="px-3 py-2 text-sm cursor-pointer text-blue-600 hover:bg-blue-50 hover:text-blue-700 rounded text-left w-full transition-colors"
+										(click)="
+											openCreateDepartmentFromCompany($event);
+											companyPopover.hide()
+										"
+									>
+										Создать подразделение
+									</div>
+								</div>
+							</p-popover>
 						</div>
 					</div>
-
-					<div class="flex gap-2 items-center mt-2">
-						<span *ngIf="company()?.hasAccountEnabledApi">API</span>
-						<span *ngIf="loyaltyScope()" class="text-sm">
-							Loyalty: {{ loyaltyScope() | number: '1.0-0' }}
-						</span>
-						<span *ngIf="ozonScope()" class="text-sm">
-							Ozon: {{ ozonScope() | number: '1.0-0' }}
-						</span>
-					</div>
 				</div>
-				<p-scrollpanel styleClass="custom-scrollpanel h-fill" [style]="{ width: '100%', height: '100%' }">
+
+				<div class="flex gap-2 items-center mt-2">
+					<span *ngIf="company()?.hasAccountEnabledApi">API</span>
+					<span *ngIf="loyaltyScope()" class="text-sm">
+						Loyalty: {{ loyaltyScope() | number: '1.0-0' }}
+					</span>
+					<span *ngIf="ozonScope()" class="text-sm">
+						Ozon: {{ ozonScope() | number: '1.0-0' }}
+					</span>
+				</div>
+			</div>
+			<p-scrollpanel
+				styleClass="custom-scrollpanel h-fill"
+				[style]="{ width: '100%', height: '100%' }"
+			>
 				<ets-tree-company
-					class=" w-full px-4"
+					class="w-full px-4"
 					[treeData]="treeData()"
 					[showIds]="showIdsInTree()"
 					(nodeClick)="onTreeNodeClick($event)"
 					(menuAction)="onTreeMenuAction($event)"
 				></ets-tree-company>
 			</p-scrollpanel>
-				<div class=" px-6 py-3 flex items-center gap-2 justify-start h-self">
-					<button
-						pButton
-						type="button"
-						label="Копировать ссылку"
-						icon="pi pi-copy"
-						class="p-button-sm"
-						(click)="copyCompanyLink()"
-						[disabled]="!company()?.id"
-					></button>
-					
+			<div class="px-6 py-3 flex items-center gap-2 justify-start h-self">
+				<button
+					pButton
+					type="button"
+					label="Копировать ссылку"
+					icon="pi pi-copy"
+					class="p-button-sm"
+					(click)="copyCompanyLink()"
+					[disabled]="!company()?.id"
+				></button>
 
-					<button
-						pButton
-						type="button"
-						label="Показывать ID"
-						class="p-button-sm p-button-outlined"
-						(click)="toggleShowIds()"
-						[severity]="showIdsInTree() ? 'secondary' : 'secondary'"
-					></button>
-				</div>
-				<div class=" px-6 py-3 flex items-center gap-2 justify-start h-self">
-				<a
-						[href]="'https://etsgroup.ru/companyForm?fullScreen=true&companyId=' + (company()?.id ?? companyIdSignal())"
-						target="_blank"
-						rel="noopener noreferrer"
-						class="p-button p-button-sm"
-						[class.p-disabled]="!(company()?.id ?? companyIdSignal())"
-						[attr.aria-disabled]="!(company()?.id ?? companyIdSignal())"
-						
-					>
-						<i class="pi pi-external-link mr-2"></i>
-						Перейти на старую карточку
-					</a>
-					</div>
+				<button
+					pButton
+					type="button"
+					label="Показывать ID"
+					class="p-button-sm p-button-outlined"
+					(click)="toggleShowIds()"
+					[severity]="showIdsInTree() ? 'secondary' : 'secondary'"
+				></button>
 			</div>
-	
+			<div class="px-6 py-3 flex items-center gap-2 justify-start h-self">
+				<a
+					[href]="
+						'https://etsgroup.ru/companyForm?fullScreen=true&companyId=' +
+						(company()?.id ?? companyIdSignal())
+					"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="p-button p-button-sm"
+					[class.p-disabled]="!(company()?.id ?? companyIdSignal())"
+					[attr.aria-disabled]="!(company()?.id ?? companyIdSignal())"
+				>
+					<i class="pi pi-external-link mr-2"></i>
+					Перейти на старую карточку
+				</a>
+			</div>
+		</div>
 	</ng-template>
 
 	<ng-template #panel>
@@ -117,7 +135,8 @@
 					Выберите клиента, аккаунт, контакт, адрес или контрагента
 				</div>
 
-				<p-scrollpanel  *ngIf="activeComponent() === panelNames.ACCOUNT_CREATE"
+				<p-scrollpanel
+					*ngIf="activeComponent() === panelNames.ACCOUNT_CREATE"
 					styleClass="custom-scrollpanel"
 					[style]="{ width: '100%', height: '100%' }"
 				>
@@ -357,10 +376,7 @@
 				<div *ngIf="activeComponent() === panelNames.DEPARTMENT_FORM" class="h-full">
 					<ets-department-form
 						[companyId]="
-							panelProps()?.companyId ??
-							companyIdSignal() ??
-							company()?.id ??
-							null
+							panelProps()?.companyId ?? companyIdSignal() ?? company()?.id ?? null
 						"
 					></ets-department-form>
 				</div>

@@ -237,8 +237,8 @@
 			<ets-client-potential-widget
 				[controlsOnly]="true"
 				[componentProps]="{
-					id: clientForm?.get('id')?.value ?? undefined,
-					clientId: clientForm?.get('id')?.value ?? undefined,
+					id: clientForm.get('id')?.value ?? undefined,
+					clientId: clientForm.get('id')?.value ?? undefined,
 				}"
 				(potentialChange)="onPotentialChange($event)"
 			></ets-client-potential-widget>
@@ -852,7 +852,7 @@
 			icon="pi pi-check"
 			label="Сохранить"
 			class="p-button-sm"
-			[disabled]="clientForm?.invalid || isLoading"
+			[disabled]="clientForm.invalid || isLoading"
 			(click)="onSave()"
 		></button>
 	</div>

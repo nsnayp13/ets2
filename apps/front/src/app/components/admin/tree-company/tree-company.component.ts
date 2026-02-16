@@ -2,6 +2,7 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	effect,
+	ElementRef,
 	EventEmitter,
 	HostListener,
 	input,
@@ -14,6 +15,8 @@ import { Tree } from 'primeng/tree';
 import type { TreeNode } from 'primeng/api';
 import { PrimeTemplate } from 'primeng/api';
 import { TooltipModule } from 'primeng/tooltip';
+import { ButtonModule } from 'primeng/button';
+import { Popover } from 'primeng/popover';
 import {
 	TreeNodeData,
 	TreeNodeType,
@@ -22,10 +25,6 @@ import {
 	TreeNodeContextMenuAction,
 } from '../client-panel/client-panel.types';
 import { PhoneFormatPipe } from '../../../shared/pipes/phone-format.pipe';
-import {
-	TreeNodeContextMenuComponent,
-	ContextMenuAction,
-} from './tree-node-context-menu/tree-node-context-menu.component';
 
 export interface ClientTreeNode extends TreeNode {
 	data: TreeNodeData;
@@ -74,8 +73,9 @@ const NODE_TYPE_CONTEXT_MENU_CONFIG: Record<NodeLevelType, TreeNodeContextMenuAc
 		Tree,
 		PrimeTemplate,
 		TooltipModule,
+		ButtonModule,
+		Popover,
 		PhoneFormatPipe,
-		TreeNodeContextMenuComponent,
 	],
 	templateUrl: './tree-company.component.html',
 	styleUrl: './tree-company.component.css',
@@ -95,6 +95,9 @@ export class TreeAdminComponent {
 
 	// Текущее открытое контекстное меню (по ключу узла)
 	private contextMenuKey: string | null = null;
+
+	// Текущий узел для popover
+	private currentPopoverNode: TreeNode | null = null;
 
 	// Сохраняем состояние раскрытых узлов по их ключам
 	private expandedKeys: Set<string> = new Set();
@@ -147,7 +150,12 @@ export class TreeAdminComponent {
 	/**
 	 * Открывает/закрывает контекстное меню для произвольного узла (кроме level)
 	 */
-	toggleContextMenu(node: TreeNode, event: MouseEvent): void {
+	toggleContextMenu(
+		node: TreeNode,
+		event: MouseEvent,
+		buttonRef: HTMLElement | ElementRef<HTMLElement> | { el?: ElementRef<HTMLElement> },
+		popoverRef: Popover,
+	): void {
 		event.stopPropagation();
 		event.preventDefault();
 
@@ -159,6 +167,28 @@ export class TreeAdminComponent {
 				label: node.label,
 			});
 
+		if (!popoverRef) {
+			return;
+		}
+
+		// Устанавливаем target для popover
+		// Поддерживаем разные типы: HTMLElement, ElementRef, или PrimeNG Button компонент
+		let buttonElement: HTMLElement | null = null;
+		if (buttonRef instanceof HTMLElement) {
+			buttonElement = buttonRef;
+		} else if (buttonRef instanceof ElementRef) {
+			buttonElement = buttonRef.nativeElement;
+		} else if (buttonRef && typeof buttonRef === 'object' && 'el' in buttonRef) {
+			// PrimeNG Button компонент имеет свойство el типа ElementRef
+			buttonElement = buttonRef.el?.nativeElement || null;
+		}
+
+		if (buttonElement) {
+			popoverRef.target = buttonElement;
+		}
+
+		this.currentPopoverNode = node;
+		popoverRef.toggle(event);
 		this.contextMenuKey = this.contextMenuKey === key ? null : key;
 	}
 
@@ -185,10 +215,21 @@ export class TreeAdminComponent {
 	/**
 	 * Обработчик пунктов контекстного меню
 	 */
-	onNodeMenuAction(action: string, node: TreeNode, event: MouseEvent): void {
+	onNodeMenuAction(
+		action: string,
+		node: TreeNode,
+		event: MouseEvent,
+		popoverRef?: Popover,
+	): void {
 		event.stopPropagation();
 		event.preventDefault();
 		this.contextMenuKey = null;
+		this.currentPopoverNode = null;
+
+		// Закрываем popover
+		if (popoverRef) {
+			popoverRef.hide();
+		}
 
 		const nodeData = node.data as TreeNodeData | undefined;
 		if (!nodeData) {
@@ -515,9 +556,7 @@ export class TreeAdminComponent {
 
 		// clientId, companyId заданы в данных узла при построении дерева (client-panel)
 		const nodeData = node.data as TreeNodeData | undefined;
-		const additionalData: Record<string, unknown> = nodeData
-			? { ...nodeData }
-			: {};
+		const additionalData: Record<string, unknown> = nodeData ? { ...nodeData } : {};
 
 		// Сбрасываем флаги для событий создания (так как id = undefined)
 		this._lastEmittedId = undefined;
@@ -776,7 +815,7 @@ export class TreeAdminComponent {
 	/**
 	 * Получить действия контекстного меню для узла (из локальной конфигурации)
 	 */
-	getContextMenuActions(node: TreeNode): ContextMenuAction[] {
+	getContextMenuActions(node: TreeNode): TreeNodeContextMenuAction[] {
 		const nodeData = node.data as TreeNodeData | undefined;
 		if (!nodeData?.levelType) return [];
 
@@ -784,6 +823,6 @@ export class TreeAdminComponent {
 		const actions = NODE_TYPE_CONTEXT_MENU_CONFIG[levelType];
 		if (!actions?.length) return [];
 
-		return actions.map(a => ({ label: a.label, action: a.action }));
+		return actions;
 	}
 }

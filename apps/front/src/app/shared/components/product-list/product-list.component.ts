@@ -14,7 +14,6 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
-import { Accordion, AccordionPanel, AccordionHeader, AccordionContent } from 'primeng/accordion';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageService } from 'primeng/api';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, takeUntil, map } from 'rxjs';
@@ -66,10 +65,6 @@ export interface ProductSelectedEvent {
 		FormsModule,
 		Select,
 		ButtonModule,
-		Accordion,
-		AccordionPanel,
-		AccordionHeader,
-		AccordionContent,
 		InputNumberModule,
 		CircleStatusComponent,
 	],

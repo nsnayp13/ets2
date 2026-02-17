@@ -25,6 +25,24 @@ export type Scalars = {
   Upload: { input: any; output: any; }
 };
 
+export type AccountCreateInput = {
+  active?: InputMaybe<Scalars['Boolean']['input']>;
+  apiEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  branchId?: InputMaybe<Scalars['Int']['input']>;
+  clientId: Scalars['Int']['input'];
+  complexEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  contractorDefaultId?: InputMaybe<Scalars['Int']['input']>;
+  email?: InputMaybe<Scalars['String']['input']>;
+  hideCheap?: InputMaybe<Scalars['Boolean']['input']>;
+  hideCheapValue?: InputMaybe<Scalars['Int']['input']>;
+  lastName?: InputMaybe<Scalars['String']['input']>;
+  maxHitCount?: InputMaybe<Scalars['Int']['input']>;
+  minOrderSum?: InputMaybe<Scalars['Int']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+  secondName?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type AccountDetail = {
   __typename?: 'AccountDetail';
   active: Scalars['Boolean']['output'];
@@ -363,19 +381,24 @@ export type Alternative = {
 export type BasketItemAddedOutput = {
   __typename?: 'BasketItemAddedOutput';
   accountId: Scalars['Int']['output'];
-  avia?: Maybe<Scalars['Boolean']['output']>;
   basketId: Scalars['Int']['output'];
-  dateCreate?: Maybe<Scalars['DateTime']['output']>;
-  /** Идентификатор hit (пробоя) для товара в корзине */
-  hitId?: Maybe<Scalars['Float']['output']>;
-  id: Scalars['ID']['output'];
-  isActual?: Maybe<Scalars['Boolean']['output']>;
-  name?: Maybe<Scalars['String']['output']>;
-  offerId: Scalars['Int']['output'];
-  price?: Maybe<Scalars['Float']['output']>;
-  productId?: Maybe<Scalars['String']['output']>;
-  quantity: Scalars['Float']['output'];
-  sum?: Maybe<Scalars['Float']['output']>;
+  offer: OfferCalculated;
+};
+
+export type BasketItemRemovedOutput = {
+  __typename?: 'BasketItemRemovedOutput';
+  accountId: Scalars['Int']['output'];
+  basketId: Scalars['Int']['output'];
+  /** ID элемента корзины (basketItem) */
+  basketItemId: Scalars['BigInt']['output'];
+  offerId: Scalars['BigInt']['output'];
+};
+
+export type BasketItemUpdatedOutput = {
+  __typename?: 'BasketItemUpdatedOutput';
+  accountId: Scalars['Int']['output'];
+  basketId: Scalars['Int']['output'];
+  offer: OfferCalculated;
 };
 
 export type BasketModel = {
@@ -440,6 +463,8 @@ export type CallFilterInput = {
   period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
   /** Filter by phone number (exact or normalized match) */
   phoneNumber?: InputMaybe<Scalars['String']['input']>;
+  /** Filter by users (resolved to userIds before query) */
+  user?: InputMaybe<UserFilterInput>;
   /** Filter by User IDs */
   userIds?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
@@ -459,6 +484,8 @@ export type CallFilterInputClientCtx = {
   period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
   /** Filter by phone number (exact or normalized match) */
   phoneNumber?: InputMaybe<Scalars['String']['input']>;
+  /** Filter by users (resolved to userIds before query) */
+  user?: InputMaybe<UserFilterInput>;
   /** Filter by User IDs */
   userIds?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
@@ -585,7 +612,7 @@ export type ClientFilterInput = {
   accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by company IDs */
   companyIds?: InputMaybe<Array<Scalars['Int']['input']>>;
-  /** Search by company name (partial, case-insensitive) */
+  /** Search by company name (partial, case-insensitive). Min 3 chars for lookup. */
   companyName?: InputMaybe<Scalars['String']['input']>;
   /** Filter by createdAt period [from, to] */
   createdAt?: InputMaybe<Array<Scalars['DateTime']['input']>>;
@@ -844,6 +871,7 @@ export type CompanyPatchInput = {
 };
 
 export type CompanyWizardCreateInput = {
+  accountId?: InputMaybe<Scalars['Int']['input']>;
   clientType?: InputMaybe<Scalars['String']['input']>;
   companyName: Scalars['String']['input'];
   contactName?: InputMaybe<Scalars['String']['input']>;
@@ -900,6 +928,21 @@ export type ComponentRightModel = {
   name?: Maybe<Scalars['String']['output']>;
 };
 
+export type ContactCreateInput = {
+  clientId: Scalars['Int']['input'];
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  lastName?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  phones?: InputMaybe<Array<ContactCreatePhoneInput>>;
+  position?: InputMaybe<Scalars['String']['input']>;
+  secondName?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type ContactCreatePhoneInput = {
+  ext?: InputMaybe<Scalars['String']['input']>;
+  phoneNumber?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type ContactFilterInput = {
   /** Фильтр по ID контактов */
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
@@ -940,6 +983,14 @@ export type ContractorCreateInput = {
   uid1c?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type ContractorLinkedClientOutput = {
+  __typename?: 'ContractorLinkedClientOutput';
+  /** Название компании клиента */
+  companyName?: Maybe<Scalars['String']['output']>;
+  /** ID клиента */
+  id: Scalars['Int']['output'];
+};
+
 export type ContractorOutput = {
   __typename?: 'ContractorOutput';
   /** Адрес (из dadata или БД) */
@@ -951,6 +1002,7 @@ export type ContractorOutput = {
   inn?: Maybe<Scalars['String']['output']>;
   kpp?: Maybe<Scalars['String']['output']>;
   lastName?: Maybe<Scalars['String']['output']>;
+  linkedClients?: Maybe<Array<ContractorLinkedClientOutput>>;
   secondName?: Maybe<Scalars['String']['output']>;
   title?: Maybe<Scalars['String']['output']>;
   type?: Maybe<ContractorTypeOutput>;
@@ -987,6 +1039,7 @@ export type ContractorWizardInput = {
 
 export type ContractorWizardOutput = {
   __typename?: 'ContractorWizardOutput';
+  /** Адрес контрагента (передаётся в 1С при создании через SOAP) */
   address?: Maybe<Scalars['String']['output']>;
   fullName?: Maybe<Scalars['String']['output']>;
   id?: Maybe<Scalars['Int']['output']>;
@@ -1085,6 +1138,12 @@ export type DepartmentOutput = {
   workTime?: Maybe<Scalars['String']['output']>;
 };
 
+export type DepartmentResponsibleCreateInput = {
+  companyId: Scalars['Int']['input'];
+  departmentId: Scalars['Int']['input'];
+  responsibleId: Scalars['Int']['input'];
+};
+
 export type DiscountBrandItemInput = {
   active: Scalars['Boolean']['input'];
   brandId: Scalars['Int']['input'];
@@ -1125,6 +1184,14 @@ export type FileOutput = {
   mimeType: Scalars['String']['output'];
   saved: Scalars['Boolean']['output'];
   updatedAt?: Maybe<Scalars['DateTime']['output']>;
+};
+
+export type GetCreditOutput = {
+  __typename?: 'GetCreditOutput';
+  /** Только реализации (Реализация товаров) — дебиторская задолженность */
+  credits: Array<SettlementRowOutput>;
+  /** Все операции (взаиморасчёты) по компании */
+  settlements: Array<SettlementRowOutput>;
 };
 
 /** Поля для группировки отчетов */
@@ -1230,11 +1297,13 @@ export type ItemModel = {
   dateCreate?: Maybe<Scalars['DateTime']['output']>;
   /** Идентификатор hit (пробоя) для товара в корзине */
   hitId?: Maybe<Scalars['Float']['output']>;
-  id: Scalars['ID']['output'];
+  /** ID элемента корзины */
+  id: Scalars['BigInt']['output'];
   isActual?: Maybe<Scalars['Boolean']['output']>;
   name?: Maybe<Scalars['String']['output']>;
   price?: Maybe<Scalars['Float']['output']>;
-  productId?: Maybe<Scalars['String']['output']>;
+  /** ID продукта (offer/product) */
+  productId?: Maybe<Scalars['BigInt']['output']>;
   quantity: Scalars['Float']['output'];
   sum?: Maybe<Scalars['Float']['output']>;
 };
@@ -1504,14 +1573,17 @@ export type Mutation = {
   addOfferRequestItem: OfferRequestItemOutput;
   basketAddItem: ItemModel;
   basketRemoveItem: Scalars['Boolean']['output'];
-  basketUpdateItem: ItemModel;
+  basketUpdateItem?: Maybe<ItemModel>;
   callUpdate: CallOutput;
   companyWizardCreate: CompanyOutput;
+  createAccount: AccountOutput;
   createAddress: AddressOutput;
   createBasket: BasketModel;
   createClientAnalys: ClientAnalysOutput;
   createClientPotentialQuery: ClientPotentialQueryOutput;
+  createContact: ContactOutput;
   createContractor: ContractorOutput;
+  createDepartmentWithResponsible: Scalars['Boolean']['output'];
   createLoyalty: LoyaltyOutput;
   createMeeting: MeetingOutput;
   createOfferRequest: OfferRequestOutput;
@@ -1610,6 +1682,11 @@ export type MutationCompanyWizardCreateArgs = {
 };
 
 
+export type MutationCreateAccountArgs = {
+  input: AccountCreateInput;
+};
+
+
 export type MutationCreateAddressArgs = {
   input: AddressCreateInput;
 };
@@ -1631,8 +1708,18 @@ export type MutationCreateClientPotentialQueryArgs = {
 };
 
 
+export type MutationCreateContactArgs = {
+  input: ContactCreateInput;
+};
+
+
 export type MutationCreateContractorArgs = {
   input: ContractorCreateInput;
+};
+
+
+export type MutationCreateDepartmentWithResponsibleArgs = {
+  input: DepartmentResponsibleCreateInput;
 };
 
 
@@ -2519,6 +2606,7 @@ export type Query = {
   departments: Array<DepartmentOutput>;
   discountBrands: Array<DiscountBrandOutput>;
   discounts: Array<DiscountOutput>;
+  getCredit: GetCreditOutput;
   getRefundRequestProducts: Array<RefundRequestProductModel>;
   getWarehouseOrderReport: Array<WarehouseOrderReportFlatModel>;
   hit?: Maybe<HitOutput>;
@@ -2986,6 +3074,8 @@ export type RealizationSummaryFilterInput = {
   period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
   productIds?: InputMaybe<Array<Scalars['BigInt']['input']>>;
   sectionIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by authors (resolved to authorIds before query) */
+  user?: InputMaybe<UserFilterInput>;
 };
 
 export type RealizationSummaryFilterInputClientCtx = {
@@ -3000,6 +3090,8 @@ export type RealizationSummaryFilterInputClientCtx = {
   period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
   productIds?: InputMaybe<Array<Scalars['BigInt']['input']>>;
   sectionIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by authors (resolved to authorIds before query) */
+  user?: InputMaybe<UserFilterInput>;
 };
 
 export type RefundRequestModel = {
@@ -3103,6 +3195,26 @@ export type SessionOutput = {
   tokenIssuedAt?: Maybe<Scalars['DateTime']['output']>;
 };
 
+export type SettlementRowOutput = {
+  __typename?: 'SettlementRowOutput';
+  /** Остаток на начало */
+  balance_beg?: Maybe<Scalars['Float']['output']>;
+  /** Остаток на конец */
+  balance_end?: Maybe<Scalars['Float']['output']>;
+  /** Контрагент */
+  company_name?: Maybe<Scalars['String']['output']>;
+  /** Приход */
+  credit1?: Maybe<Scalars['Float']['output']>;
+  /** Расход */
+  debit?: Maybe<Scalars['Float']['output']>;
+  /** Хоз. операция */
+  doc?: Maybe<Scalars['String']['output']>;
+  /** Договор */
+  dog_name?: Maybe<Scalars['String']['output']>;
+  /** Дата операции */
+  period?: Maybe<Scalars['DateTime']['output']>;
+};
+
 export type StatObjectDto = {
   __typename?: 'StatObjectDto';
   month1: Scalars['Int']['output'];
@@ -3135,6 +3247,8 @@ export enum StockType {
 export type Subscription = {
   __typename?: 'Subscription';
   basketItemAdded: BasketItemAddedOutput;
+  basketItemRemoved: BasketItemRemovedOutput;
+  basketItemUpdated: BasketItemUpdatedOutput;
   offerRequestEvent: OfferRequestEventOutput;
   offerRequestItemChanged: OfferRequestItemChangedOutput;
   offerRequestMessageAdded: OfferRequestMessageOutput;
@@ -3142,6 +3256,16 @@ export type Subscription = {
 
 
 export type SubscriptionBasketItemAddedArgs = {
+  basketId?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type SubscriptionBasketItemRemovedArgs = {
+  basketId?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type SubscriptionBasketItemUpdatedArgs = {
   basketId?: InputMaybe<Scalars['Int']['input']>;
 };
 

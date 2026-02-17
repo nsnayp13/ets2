@@ -40,9 +40,33 @@ export class AuthGuard implements CanActivate {
 		const gqlContext = GqlExecutionContext.create(context);
 		const ctx = gqlContext.getContext();
 
-		// Для подписок context функция создает { req: { headers } } из extra
-		// Для HTTP запросов req приходит напрямую
-		const req = ctx.req || ctx;
+		// Для подписок context может быть в разных местах (context передаёт _wsConnection, _wsExtra)
+		type ReqLike = { headers?: Record<string, string>; account?: { id: number }; user?: { id: number }; [k: string]: unknown };
+		const conn = (ctx._wsConnection ?? ctx.connection) as Record<string, unknown> | undefined;
+		const ext = (ctx._wsExtra ?? ctx.extra) as { req?: ReqLike } | undefined;
+
+		let req: ReqLike =
+			(ctx.req as ReqLike) ??
+			ext?.req ??
+			(conn?.context as { req?: ReqLike })?.req ??
+			(conn?.extra as { req?: ReqLike })?.req ??
+			(ctx as ReqLike);
+		// Fallback: строим req из connectionParams если headers отсутствуют
+		if (req && (!req.headers?.['authorization'] && !req.headers?.['Authorization'])) {
+			const params =
+				(conn?.context as { connectionParams?: Record<string, string> })?.connectionParams ??
+				(conn?.connectionParams as Record<string, string>);
+			if (params?.Authorization || params?.authorization) {
+				req = {
+					...req,
+					headers: {
+						...(req.headers ?? {}),
+						authorization: params.Authorization ?? params.authorization ?? '',
+						'account-id': params['Account-Id'] ?? params['account-id'] ?? '',
+					},
+				};
+			}
+		}
 
 		// Логирование для диагностики (только для подписок)
 		const handler = context.getHandler();
@@ -288,7 +312,7 @@ export class AuthGuard implements CanActivate {
 	}
 
 	private extractAccountIdFromHeader(request: {
-		headers: Record<string, string>;
+		headers?: Record<string, string>;
 	}): string | undefined {
 		// Безопасная проверка на наличие headers
 		if (!request || !request.headers) {
@@ -307,7 +331,7 @@ export class AuthGuard implements CanActivate {
 	}
 
 	private extractTokenFromHeader(request: {
-		headers: Record<string, string>;
+		headers?: Record<string, string>;
 	}): string | undefined {
 		// Безопасная проверка на наличие headers
 		if (!request || !request.headers) {

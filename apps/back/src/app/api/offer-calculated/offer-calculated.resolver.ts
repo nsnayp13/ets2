@@ -33,8 +33,9 @@ export class OfferCalculatedResolver {
 			throw new HttpException(`Account has no access`, 405);
 		}
 
-		const [basket, hit, product] = await Promise.all([
-			basketId ? this.basketService.getRepo().findOne({ id: basketId, account }) : null,
+		// Временно закомментировано: basketItem приходит через overlay из BasketStore на фронте — не загружаем basket
+		const [hit, product] = await Promise.all([
+			// basketId ? this.basketService.getRepo().findOne({ id: basketId, account }) : null,
 			this.hitService.getRepo().findOne({ id: hitId, account }),
 			this.productService.getRepo().findOne(productId),
 		]);
@@ -55,7 +56,8 @@ export class OfferCalculatedResolver {
 		return this.offerService.getCalculatedOffers({
 			product,
 			account,
-			basket,
+			// basket, // Временно закомментировано: basketItem через overlay на фронте
+			basket: undefined,
 			pricelistIds,
 			inStock,
 			productIdOnly,

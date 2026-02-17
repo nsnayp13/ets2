@@ -1,6 +1,6 @@
 import { Injectable, signal, computed, DestroyRef, inject } from '@angular/core';
 import { OffersService } from './services/offers.service';
-import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
+import { BasketStore } from '../../../shared/store/basket-store.store';
 import { ProductOffer, ProductSearch } from '@common/back-gql/graphql';
 import { concatMap, catchError, switchMap } from 'rxjs/operators';
 import { of, EMPTY } from 'rxjs';
@@ -31,14 +31,13 @@ export class OffersFacade {
 
 	constructor(
 		private readonly offersService: OffersService,
-		private readonly localStorageSyncService: LocalStorageSyncService,
+		private readonly basketStore: BasketStore,
 	) {
-		// Stream обработки actionSig с авто-отменой
 		toObservable(this.actionSig)
 			.pipe(
 				switchMap(action => {
 					if (!action) return EMPTY;
-					const resolvedBasketId = this.localStorageSyncService.basketActiveId();
+					const resolvedBasketId = this.basketStore.basketActiveId();
 					if (!resolvedBasketId || resolvedBasketId.toString().trim() === '') {
 						this.errorSig.set('Не выбрана корзина');
 						return EMPTY;
@@ -118,7 +117,7 @@ export class OffersFacade {
 				switchMap(() => {
 					if (!this.lastRequest) return EMPTY;
 					const { productId, hitId, basketId } = this.lastRequest;
-					const resolvedBasketId = this.localStorageSyncService.basketActiveId();
+					const resolvedBasketId = this.basketStore.basketActiveId();
 					const effectiveBasketId = String(resolvedBasketId ?? basketId);
 					this.lastRequest = { productId, hitId, basketId: effectiveBasketId };
 					return this.offersService

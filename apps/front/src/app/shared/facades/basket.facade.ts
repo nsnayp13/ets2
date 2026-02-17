@@ -10,7 +10,7 @@ import {
 	UPDATE_ITEM,
 } from '../graphql/basket/basket.mutations';
 import { BasketModel } from '@common/back-gql/graphql';
-import { BasketSignalStore } from '../signal-store/basket.signal-store';
+import { BasketStore } from '../store/basket-store.store';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { GET_BASKETS } from '../../components/cart/baskets.query';
 
@@ -50,23 +50,17 @@ export interface UpdateItemInput {
 @Injectable({ providedIn: 'root' })
 export class BasketFacade {
 	private readonly apollo = inject(Apollo);
-	private readonly basketSignalStore = inject(BasketSignalStore);
+	private readonly basketStore = inject(BasketStore);
 	private readonly notificationService = inject(NotificationToastService);
 
-	// Сигнал для реактивного обновления корзины
 	public basketUpdated = signal(0);
 
-	// Геттеры для доступа к состоянию
 	get basketActiveId() {
-		return this.basketSignalStore.basketActiveId;
+		return this.basketStore.basketActiveId;
 	}
 
 	get sum() {
-		return this.basketSignalStore.sum;
-	}
-
-	get totalCartQuantity() {
-		return this.basketSignalStore.totalCartQuantity;
+		return this.basketStore.sum;
 	}
 
 	/**
@@ -95,7 +89,7 @@ export class BasketFacade {
 						}
 
 						// Устанавливаем новую корзину как активную
-						this.basketSignalStore.setBasketActiveId(Number(data.createBasket.id));
+						this.basketStore.setBasketActiveId(Number(data.createBasket.id));
 					}
 				},
 			})
@@ -240,13 +234,10 @@ export class BasketFacade {
 	 * Установка активной корзины
 	 */
 	setActiveBasket(basketId: number): void {
-		this.basketSignalStore.setBasketActiveId(basketId);
+		this.basketStore.setBasketActiveId(basketId);
 	}
 
-	/**
-	 * Получение активной корзины
-	 */
 	getActiveBasketId(): number | null {
-		return this.basketSignalStore.basketActiveId();
+		return this.basketStore.basketActiveId();
 	}
 }

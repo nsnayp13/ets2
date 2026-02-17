@@ -12,13 +12,15 @@ import { onError } from '@apollo/client/link/error';
 import { setContext } from '@apollo/client/link/context';
 import { getMainDefinition } from '@apollo/client/utilities';
 import { GraphQLWsLink } from '@apollo/client/link/subscriptions';
-import { createClient } from 'graphql-ws';
+import { Client } from 'graphql-ws';
 import { isPlatformBrowser } from '@angular/common';
 import { AuthenticationService } from './core/services/authentication.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { Notifications } from './core/constants/notifications.constants';
 import { environment } from '@environments/environment';
 import { AccountSignalStore } from './shared/signal-store/account.signal-store';
+import { LayoutAccountContext } from './layout/services/layout-account-context.service';
+import { WebSocketControllerService } from './core/services/websocket-controller.service';
 import { APOLLO_STATE } from './core/services/apollo-state.service';
 
 // Основной Apollo клиент для NestJS GraphQL
@@ -240,75 +242,76 @@ export function createApollo(
 		// WebSocket URL (заменяем http на ws)
 		const wsUrl = environment.apiUrl.replace(/^http/, 'ws') + '/graphql';
 
-		const wsLink = new GraphQLWsLink(
-			createClient({
-				url: wsUrl,
-				connectionParams: () => {
-					// Lazy injection - получаем сервисы только при установке соединения
-					const authService = injector.get(AuthenticationService);
-					const accountStore = injector.get(AccountSignalStore);
-					const token = authService.getAccessToken();
-					const accountId = accountStore.accountDetail()?.id ?? null;
+		const wsController = injector.get(WebSocketControllerService);
+		wsController.setOptions({
+			url: wsUrl,
+			connectionParams: () => {
+				const authService = injector.get(AuthenticationService);
+				const layoutContext = injector.get(LayoutAccountContext, { optional: true });
+				const accountSignalStore = injector.get(AccountSignalStore, { optional: true });
+				const token = authService.getAccessToken();
+				const accountId =
+					layoutContext?.accountId() ?? accountSignalStore?.accountDetail()?.id ?? null;
 
-					// Проверяем наличие токена перед подключением
-					if (!token && !environment.production) {
-						// eslint-disable-next-line no-console
-						console.warn(
-							'[GraphQL WS] No access token available, connection will be rejected',
-						);
-					}
+				// eslint-disable-next-line no-console
+				console.log('[GraphQL WS] connectionParams', {
+					hasToken: !!token,
+					accountId,
+					source: layoutContext?.accountId() != null ? 'LayoutAccountContext' : 'AccountSignalStore',
+				});
 
-					return {
-						Authorization: token ? `Bearer ${token}` : '',
-						'Account-Id': accountId ? String(accountId) : '',
-					};
+				if (!token) {
+					// eslint-disable-next-line no-console
+					console.warn('[GraphQL WS] No access token available, connection will be rejected');
+				}
+
+				return {
+					Authorization: token ? `Bearer ${token}` : '',
+					'Account-Id': accountId ? String(accountId) : '',
+				};
+			},
+			on: {
+				error: (error: unknown) => {
+					// eslint-disable-next-line no-console
+					console.error('[GraphQL WS] Connection error:', error);
 				},
-				// Обработка ошибок соединения
-				on: {
-					error: (error: unknown) => {
-						if (!environment.production) {
-							// eslint-disable-next-line no-console
-							console.error('[GraphQL WS] Connection error:', error);
-						}
-					},
-					closed: (event: unknown) => {
-						if (!environment.production) {
-							const closeEvent = event as CloseEvent;
-							// eslint-disable-next-line no-console
-							console.log('[GraphQL WS] Connection closed', {
-								code: closeEvent?.code,
-								reason: closeEvent?.reason,
-								wasClean: closeEvent?.wasClean,
-							});
-						}
-					},
-					opened: (socket: unknown) => {
-						if (!environment.production) {
-							const ws = socket as WebSocket;
-							// eslint-disable-next-line no-console
-							console.log('[GraphQL WS] Connection opened', {
-								readyState: ws?.readyState,
-								protocol: ws?.protocol,
-								url: ws?.url,
-							});
-						}
-					},
-					connecting: () => {
-						if (!environment.production) {
-							// eslint-disable-next-line no-console
-							console.log('[GraphQL WS] Connecting...');
-						}
-					},
+				closed: (event: unknown) => {
+					const closeEvent = event as CloseEvent;
+					// eslint-disable-next-line no-console
+					console.log('[GraphQL WS] Connection closed', {
+						code: closeEvent?.code,
+						reason: closeEvent?.reason,
+						wasClean: closeEvent?.wasClean,
+					});
 				},
-				// Переподключение при ошибках
-				shouldRetry: () => true,
-				retryAttempts: 5,
-				retryWait: async () => {
-					// Ждем 1 секунду перед переподключением
-					await new Promise(resolve => setTimeout(resolve, 1000));
+				opened: (socket: unknown) => {
+					const ws = socket as WebSocket;
+					// eslint-disable-next-line no-console
+					console.log('[GraphQL WS] Connection opened', {
+						readyState: ws?.readyState,
+						protocol: ws?.protocol,
+						url: ws?.url,
+					});
 				},
-			}),
-		);
+				connecting: () => {
+					// eslint-disable-next-line no-console
+					console.log('[GraphQL WS] Connecting...');
+				},
+			},
+			shouldRetry: () => true,
+			retryAttempts: 5,
+			retryWait: async () => {
+				await new Promise(resolve => setTimeout(resolve, 1000));
+			},
+		});
+
+		// Proxy: при каждом subscribe получаем актуальный client (после disconnect — новый)
+		const clientProxy = {
+			subscribe: (args: Parameters<Client['subscribe']>[0], sinks: Parameters<Client['subscribe']>[1]) =>
+				wsController.getClient().subscribe(args, sinks),
+			dispose: () => wsController.disconnect(),
+		} as Client;
+		const wsLink = new GraphQLWsLink(clientProxy);
 
 		// Используем split для разделения запросов: subscriptions через WS, остальное через HTTP
 		const splitLink = split(

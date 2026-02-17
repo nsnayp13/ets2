@@ -27,8 +27,9 @@ import {
 	LocalStorageSyncService,
 	ProductOfferData,
 } from '../../../core/services/local-storage-sync.service';
+import { BasketStore } from '../../../shared/store/basket-store.store';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
-import { PrimarySessionFacade } from '../../../core/facades/primary-session.facade';
+import { BootstrapService } from '../../../core/services/bootstrap.service';
 import { GetDataFromUrlService } from '../../../shared/components/header/services/get-data-from-url.service';
 import type { TreeNode } from 'primeng/api';
 import { NodeService } from './services/node.service';
@@ -68,10 +69,11 @@ export class OffersPageComponent implements OnInit {
 	private readonly offersOnlyStore = inject(OffersOnlyStore);
 	private readonly tabsService = inject(TabsService);
 	private readonly localStorageSyncService = inject(LocalStorageSyncService);
+	private readonly basketStore = inject(BasketStore);
 	private readonly notificationToastService = inject(NotificationToastService);
 	private readonly getDataFromUrlService = inject(GetDataFromUrlService);
 	private readonly catalog = inject(CatalogFacade);
-	private readonly primarySessionFacade = inject(PrimarySessionFacade);
+	private readonly bootstrapService = inject(BootstrapService);
 	private readonly nodeService = inject(NodeService);
 	private readonly offersService = inject(OffersService);
 
@@ -239,24 +241,27 @@ export class OffersPageComponent implements OnInit {
 		// Операции с localStorage только в браузере
 		if (isPlatformBrowser(this.platformId)) {
 			this.onCatalogNodeClick();
-			// TODO: не работает функционал восстановления вкладки
-			// Восстанавливаем активную корзину при перезагрузке
-			const restoredBasketId = this.primarySessionFacade.getPrimaryActiveBasketId?.()
-				? this.primarySessionFacade.getPrimaryActiveBasketId()
-				: null;
-			if (restoredBasketId) {
-				this.localStorageSyncService.setBasketActiveId(restoredBasketId);
-			}
 
 			// Загружаем дерево файлов (моки) для p-tree независимо от наличия OEM
 			this.nodeService.getFiles().then(data => (this.files = data));
 		}
 
-		// GraphQL запросы выполняются и на SSR и в браузере
+		// Загрузка offers только когда bootstrap готов (account + basket доступны)
 		const oemCode = this.getDataFromUrlService.extractFromUrl(/\/offers\/[^/]+\/([^/#?]+)/, 1);
 		if (oemCode) {
-			this.offersStore.searchByOem(oemCode);
-			this.offersOnlyStore.searchByOem(oemCode);
+			if (this.bootstrapService.ready()) {
+				// Данные уже готовы — грузим сразу
+				this.offersStore.searchByOem(oemCode);
+				this.offersOnlyStore.searchByOem(oemCode);
+			} else {
+				// Ждём ready — используем effect
+				effect(() => {
+					if (this.bootstrapService.ready()) {
+						this.offersStore.searchByOem(oemCode);
+						this.offersOnlyStore.searchByOem(oemCode);
+					}
+				});
+			}
 			return;
 		}
 

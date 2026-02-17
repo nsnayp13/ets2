@@ -172,6 +172,8 @@ import { ClientPotentialQueryResolver } from './api/client-potential-query/clien
 import { ClientPotentialQueryOutputMapper } from './api/client-potential-query/mappers/client-potential-query-output.mapper';
 import { ClientAnalysResolver } from './api/client-analys/client-analys.resolver';
 import { ClientAnalysOutputMapper } from './api/client-analys/mappers/client-analys-output.mapper';
+import { CreditResolver } from './api/credit/credit.resolver';
+import { CreditRepository } from './api/credit/credit.repository';
 import { ContactDataLoader } from './api/contact/loaders/contact.loader';
 import { ContactOutputMapper } from './api/contact/mappers/contact-output.mapper';
 import { ContactPhoneOutputMapper } from './api/contact/mappers/contact-phone-output.mapper';
@@ -239,7 +241,11 @@ import { PubSubModule } from './pubsub/pubsub.module';
 				// Создаем функцию onConnect с авторизацией через сервис
 				const onConnectHandler = async (context: any): Promise<Record<string, unknown>> => {
 					const { connectionParams } = context;
-					return authService.authenticateConnection(connectionParams);
+					const authResult = await authService.authenticateConnection(connectionParams);
+					// Мутируем context.extra — graphql-ws использует его при subscribe
+					if (context.extra === undefined) context.extra = {};
+					Object.assign(context.extra, authResult);
+					return authResult;
 				};
 
 				// Обработчик отключения клиента (после успешного подключения)
@@ -272,32 +278,43 @@ import { PubSubModule } from './pubsub/pubsub.module';
 					resolvers: {
 						JSON: GraphQLJSON,
 					},
-					context: ({ req, res, connection, extra }) => {
-						// Для WebSocket subscriptions
-						if (connection) {
-							// Для graphql-ws контекст может быть в connection.context или extra
-							const subscriptionContext = connection.context || extra;
+					context: (opts: {
+						req?: unknown;
+						res?: unknown;
+						connection?: unknown;
+						extra?: unknown;
+						connectionParams?: Record<string, string>;
+					}) => {
+						const { req, res, connection, extra } = opts;
+						// graphql-ws: opts = Context с extra, connectionParams (без connection)
+						// Apollo: opts = { connection, extra }
+						const wsExtra = (extra ?? (connection as Record<string, unknown>)?.extra) as
+							| { req?: { headers?: Record<string, string>; account?: unknown } }
+							| undefined;
+						const connectionParams =
+							(opts.connectionParams ?? (connection as Record<string, unknown>)?.connectionParams) as
+								| Record<string, string>
+								| undefined;
 
-							console.log('[GraphQL Context] Subscription context:', {
-								hasConnectionContext: !!connection.context,
-								hasExtra: !!extra,
-								hasReq: !!subscriptionContext?.req,
-								hasAccount: !!subscriptionContext?.req?.account,
-								hasUser: !!subscriptionContext?.req?.user,
-								extraKeys: extra ? Object.keys(extra) : [],
-								connectionContextKeys: connection.context
-									? Object.keys(connection.context)
-									: [],
+						if (wsExtra || connectionParams) {
+							let reqForCtx = wsExtra?.req;
+							if (!reqForCtx?.headers && connectionParams) {
+								reqForCtx = {
+									headers: {
+										authorization: connectionParams.Authorization ?? connectionParams.authorization ?? '',
+										'account-id': connectionParams['Account-Id'] ?? connectionParams['account-id'] ?? '',
+									},
+								};
+							}
+							console.log('[GraphQL Context] WS subscription:', {
+								hasExtra: !!wsExtra,
+								hasReq: !!reqForCtx,
+								hasAccount: !!reqForCtx?.account,
+								hasHeaders: !!reqForCtx?.headers,
 							});
-
-							// Возвращаем контекст подписки (connection.context или extra)
-							return subscriptionContext || { req: {} };
+							return { req: reqForCtx || {} };
 						}
-						// Для обычных HTTP запросов
-						return {
-							req,
-							res,
-						};
+						return { req, res };
 					},
 					playground: true, //coreConfig.env === Environments.DEVELOPMENT,
 					introspection: true, //coreConfig.env === Environments.DEVELOPMENT,
@@ -549,6 +566,8 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		ClientPotentialQueryOutputMapper,
 		ClientAnalysResolver,
 		ClientAnalysOutputMapper,
+		CreditResolver,
+		CreditRepository,
 	],
 })
 export class AppModule implements NestModule {

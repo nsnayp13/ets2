@@ -360,20 +360,23 @@ type Alternative {
 
 type BasketItemAddedOutput {
   accountId: Int!
-  avia: Boolean
   basketId: Int!
-  dateCreate: DateTime
+  offer: OfferCalculated!
+}
 
-  """Идентификатор hit (пробоя) для товара в корзине"""
-  hitId: Float
-  id: ID!
-  isActual: Boolean
-  name: String
-  offerId: Int!
-  price: Float
-  productId: String
-  quantity: Float!
-  sum: Float
+type BasketItemRemovedOutput {
+  accountId: Int!
+  basketId: Int!
+
+  """ID элемента корзины (basketItem)"""
+  basketItemId: BigInt!
+  offerId: BigInt!
+}
+
+type BasketItemUpdatedOutput {
+  accountId: Int!
+  basketId: Int!
+  offer: OfferCalculated!
 }
 
 type BasketModel {
@@ -1154,6 +1157,14 @@ type FileOutput {
   updatedAt: DateTime
 }
 
+type GetCreditOutput {
+  """Только реализации (Реализация товаров) — дебиторская задолженность"""
+  credits: [SettlementRowOutput!]!
+
+  """Все операции (взаиморасчёты) по компании"""
+  settlements: [SettlementRowOutput!]!
+}
+
 """Поля для группировки отчетов"""
 enum GroupBy {
   AUTHOR
@@ -1276,11 +1287,15 @@ type ItemModel {
 
   """Идентификатор hit (пробоя) для товара в корзине"""
   hitId: Float
-  id: ID!
+
+  """ID элемента корзины"""
+  id: BigInt!
   isActual: Boolean
   name: String
   price: Float
-  productId: String
+
+  """ID продукта (offer/product)"""
+  productId: BigInt
   quantity: Float!
   sum: Float
 }
@@ -1552,7 +1567,7 @@ type Mutation {
   addOfferRequestItem(input: CreateOfferRequestItemInput!): OfferRequestItemOutput!
   basketAddItem(avia: Boolean, basketId: Float!, hitId: Float!, ignoreMultyQty: Boolean = false, offerId: Float!, price: Float!, qty: Float!): ItemModel!
   basketRemoveItem(basketId: Float!, offerId: Float!): Boolean!
-  basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): ItemModel!
+  basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): ItemModel
   callUpdate(input: CallUpdateInput!): CallOutput!
   companyWizardCreate(input: CompanyWizardCreateInput!): CompanyOutput!
   createAccount(input: AccountCreateInput!): AccountOutput!
@@ -2255,6 +2270,7 @@ type Query {
   departments: [DepartmentOutput!]!
   discountBrands(accountId: Int!): [DiscountBrandOutput!]!
   discounts: [DiscountOutput!]!
+  getCredit: GetCreditOutput!
   getRefundRequestProducts: [RefundRequestProductModel!]!
   getWarehouseOrderReport(endDate: String!, groupBy: String, onlyWorkDays: Boolean, startDate: String!, warehouseIds: [String!]): [WarehouseOrderReportFlatModel!]!
   hit(id: Int!): HitOutput
@@ -2500,6 +2516,32 @@ type SessionOutput {
   tokenIssuedAt: DateTime
 }
 
+type SettlementRowOutput {
+  """Остаток на начало"""
+  balance_beg: Float
+
+  """Остаток на конец"""
+  balance_end: Float
+
+  """Контрагент"""
+  company_name: String
+
+  """Приход"""
+  credit1: Float
+
+  """Расход"""
+  debit: Float
+
+  """Хоз. операция"""
+  doc: String
+
+  """Договор"""
+  dog_name: String
+
+  """Дата операции"""
+  period: DateTime
+}
+
 type StatObjectDto {
   month1: Int!
   month2: Int!
@@ -2529,6 +2571,8 @@ enum StockType {
 
 type Subscription {
   basketItemAdded(basketId: Int): BasketItemAddedOutput!
+  basketItemRemoved(basketId: Int): BasketItemRemovedOutput!
+  basketItemUpdated(basketId: Int): BasketItemUpdatedOutput!
   offerRequestEvent(offerRequestId: Int!): OfferRequestEventOutput!
   offerRequestItemChanged(offerRequestId: Int!): OfferRequestItemChangedOutput!
   offerRequestMessageAdded(offerRequestId: Int!): OfferRequestMessageOutput!

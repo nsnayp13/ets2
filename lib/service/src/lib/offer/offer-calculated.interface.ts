@@ -8,6 +8,7 @@ export interface OfferCalculatedInterface {
 	crossGroupId?: number;
 	rest: number;
 	inSale: boolean;
+	isActual?: boolean;
 	basketItem?: ItemInterface;
 	loyaltyScope?: number;
 	delivery: {

@@ -32,7 +32,6 @@ import {
 } from '../../../../../../common/back-gql/graphql';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-history/search-input-history.component';
-import { ProfileGraphqlService } from '../../graphql/profile/profile.graphql';
 import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
@@ -43,10 +42,10 @@ import { map, take } from 'rxjs/operators';
 import { AuthenticationService } from '../../../core/services/authentication.service';
 import { computed } from '@angular/core';
 import { LoggerService } from '../../../core/services/logger.service';
-import { BasketSignalStore } from '../../../shared/signal-store/basket.signal-store';
+import { BasketStore } from '../../../shared/store/basket-store.store';
 import { CartPageFacade } from '../../../pages/site/cart-page/cart-page.facade';
 import { OffersStore } from '../../signal-store/offers.signal-store';
-import { PrimarySessionFacade } from '../../../core/facades/primary-session.facade';
+import { BootstrapService } from '../../../core/services/bootstrap.service';
 import { UserSignalStore } from '../../signal-store/user.signal-store';
 import { AccountSignalStore } from '../../signal-store/account.signal-store';
 import { HashRoutingService } from '../../../core/services/hash-routing-service.service';
@@ -125,14 +124,13 @@ export class HeaderComponent implements OnInit {
 	isScrolled = false;
 
 	store = inject(SearchHeaderService);
-	storeProfile = inject(ProfileGraphqlService);
 	localStorageSyncService = inject(LocalStorageSyncService);
-	basketSignalStore = inject(BasketSignalStore);
+	basketStore = inject(BasketStore);
 	cartPageFacade = inject(CartPageFacade);
 	offersStore = inject(OffersStore);
 	headerFacade = inject(HeaderFacade);
 	authSessionService = inject(AuthSessionService);
-	primarySessionFacade = inject(PrimarySessionFacade);
+	bootstrapService = inject(BootstrapService);
 	userStore = inject(UserSignalStore);
 	accountStore = inject(AccountSignalStore);
 	hashRoutingService = inject(HashRoutingService);
@@ -143,7 +141,7 @@ export class HeaderComponent implements OnInit {
 	}
 
 	// Используем signals вместо геттеров для OnPush стратегии
-	price = computed(() => this.basketSignalStore.sum());
+	price = computed(() => this.basketStore.sum());
 	totalCartQuantity = computed(() => this.cartPageFacade.offers().length);
 
 	// Используем user из store вместо localStorage
@@ -422,115 +420,80 @@ export class HeaderComponent implements OnInit {
 		};
 	}
 
-	selectClient(
+	async selectClient(
 		item: LoggedIn | { id: string | number; email: string; name?: string; clientname?: string },
 	) {
 		const clientWithId = this.convertToClientWithId(item);
 		const clientId = Number(clientWithId.id);
 
-		// Получаем accountDetail по id клиента
-		this.storeProfile.getAccountDetailByUserId(clientId).subscribe({
-			next: accountDetail => {
-				if (!accountDetail) {
-					this.logger.error('Не удалось получить accountDetail для клиента', clientId);
-					this.notificationToastService.addToast(
-						'Не удалось получить данные клиента',
-						'error',
-					);
-					return;
-				}
+		// Устанавливаем sid для входа под клиентом (ставит hash)
+		const sid = this.authSession.loginAsUser(
+			clientWithId.id,
+			clientWithId.email,
+			clientWithId.name,
+		);
 
-				// Перезаписываем accountDetail в store
-				this.accountStore.setAccountDetail(accountDetail);
-				this.selectedAccountDetail = accountDetail;
+		// Обновляем историю последних выбранных клиентов (максимум 5)
+		const clientStorage: Client | null = this.localStorage.getItem('client');
+		const loggedIn = clientStorage?.logged_in ?? [];
+		const filteredLoggedIn = loggedIn.filter(
+			(entry: LoggedIn) => entry.id !== clientWithId.id,
+		);
+		const newEntry: LoggedIn = {
+			id: clientWithId.id,
+			email: clientWithId.email,
+			name: clientWithId.name,
+			clientName: clientWithId.clientName,
+		};
+		const updatedLoggedIn = [newEntry, ...filteredLoggedIn].slice(0, 5);
 
-				// Устанавливаем sid для входа под клиентом
-				const sid = this.authSession.loginAsUser(
-					clientWithId.id,
-					clientWithId.email,
-					clientWithId.name,
-				);
-
-				// Сохраняем accountDetail в localStorage для восстановления при наличии sid
-				if (sid) {
-					this.localStorage.setItem(
-						`accountDetail_${sid}`,
-						JSON.stringify(accountDetail),
-					);
-				}
-
-				// Обновляем историю последних выбранных клиентов (максимум 5)
-				const clientStorage: Client | null = this.localStorage.getItem('client');
-				const loggedIn = clientStorage?.logged_in ?? [];
-				// Удаляем текущего клиента из списка если он там есть, затем добавляем в начало
-				const filteredLoggedIn = loggedIn.filter(
-					(entry: LoggedIn) => entry.id !== clientWithId.id,
-				);
-				const newEntry: LoggedIn = {
+		if (clientStorage) {
+			const updatedClient: Client = {
+				...clientStorage,
+				logged_in: updatedLoggedIn,
+				logged_in_as: {
 					id: clientWithId.id,
 					email: clientWithId.email,
-					name: clientWithId.name,
-					clientName: clientWithId.clientName,
-				};
-				// Добавляем новый элемент в начало и ограничиваем до 5 элементов
-				const updatedLoggedIn = [newEntry, ...filteredLoggedIn].slice(0, 5);
+				},
+			};
+			this.localStorage.setItem('client', updatedClient);
+			this.lastlogedIn$.next(updatedLoggedIn);
+		} else {
+			const newClient: Client = {
+				accountId: undefined,
+				email: '',
+				role: undefined,
+				logged_in: updatedLoggedIn,
+				logged_in_as: {
+					id: clientWithId.id,
+					email: clientWithId.email,
+				},
+			};
+			this.localStorage.setItem('client', newClient);
+			this.lastlogedIn$.next(updatedLoggedIn);
+		}
 
-				if (clientStorage) {
-					const updatedClient: Client = {
-						...clientStorage,
-						logged_in: updatedLoggedIn,
-						logged_in_as: {
-							id: clientWithId.id,
-							email: clientWithId.email,
-						},
-					};
-					this.localStorage.setItem('client', updatedClient);
-					this.lastlogedIn$.next(updatedLoggedIn);
-				} else {
-					// Если clientStorage не существует, создаем новый объект
-					const newClient: Client = {
-						accountId: undefined,
-						email: '',
-						role: undefined,
-						logged_in: updatedLoggedIn,
-						logged_in_as: {
-							id: clientWithId.id,
-							email: clientWithId.email,
-						},
-					};
-					this.localStorage.setItem('client', newClient);
-					this.lastlogedIn$.next(updatedLoggedIn);
-				}
+		// Полная инициализация: account → baskets → ready через BootstrapService
+		await this.bootstrapService.switchAccount(clientId);
 
-				this.notificationToastService.addToast(
-					`Вход выполнен под клиентом ${clientWithId.clientName || clientWithId.email}`,
-					'ok',
-				);
-			},
-			error: error => {
-				this.logger.error('Ошибка при получении accountDetail', error);
-				this.notificationToastService.addToast(
-					'Ошибка при получении данных клиента',
-					'error',
-				);
-			},
-		});
+		this.selectedAccountDetail = this.accountStore.accountDetail();
 
-		// Ждем обновления контекста пользователя, затем выполняем поиск
-		const checkUserContext = () => {
-			const session = this.sessionService.getSession();
-			if (session?.user?.email === clientWithId.email) {
-				// Контекст обновился - выполняем поиск
-				this.offersStore.onAccountChange();
-				this.headerFacade.searchFromUrl();
-			} else {
-				// Контекст еще не обновился - проверяем через 50ms
-				setTimeout(checkUserContext, 50);
+		// Если есть sid — сохраняем accountDetail в localStorage
+		if (sid) {
+			const accountDetail = this.accountStore.accountDetail();
+			if (accountDetail) {
+				this.localStorage.setItem(`accountDetail_${sid}`, JSON.stringify(accountDetail));
 			}
-		};
+		}
 
-		// Запускаем проверку с небольшой задержкой
-		setTimeout(checkUserContext, 100);
+		// Обновляем offers если мы на странице товаров
+		this.offersStore.onAccountChange();
+		this.headerFacade.searchFromUrl();
+
+		this.notificationToastService.addToast(
+			`Вход выполнен под клиентом ${clientWithId.clientName || clientWithId.email}`,
+			'ok',
+		);
 
 		this.isPopupOpen = false;
 		if (this.menuPopover) {
@@ -540,78 +503,40 @@ export class HeaderComponent implements OnInit {
 
 	/**
 	 * Вход под собой (возврат к основной сессии менеджера).
-	 * Восстанавливает accountDetail по user.accountId без запроса profile.
 	 */
-	loginAsSelf(): void {
-		// Получаем accountId из user store (user.accountId или user.id)
-		const user = this.userStore.user();
-		const userAccountId = user?.accountId ?? user?.id ?? null;
-
-		if (!userAccountId) {
-			this.logger.error('Не удалось получить accountId для входа под собой');
-			this.notificationToastService.addToast(
-				'Не удалось получить данные пользователя',
-				'error',
-			);
-			return;
+	async loginAsSelf(): Promise<void> {
+		// Убираем sid из URL (возврат к основной сессии)
+		if (typeof window !== 'undefined' && window.location.hash.includes('sid=')) {
+			const newHash = window.location.hash
+				.replace(/sid=[^&]+&?/, '')
+				.replace(/^#&/, '#')
+				.replace(/&$/, '');
+			window.location.hash = newHash === '#' ? '' : newHash;
 		}
 
-		// Получаем accountDetail по user.accountId (без запроса profile)
-		this.storeProfile.getAccountDetailByUserId(userAccountId).subscribe({
-			next: accountDetail => {
-				if (!accountDetail) {
-					this.logger.error('Не удалось получить accountDetail для менеджера');
-					this.notificationToastService.addToast(
-						'Не удалось получить данные аккаунта',
-						'error',
-					);
-					return;
-				}
+		// Очищаем logged_in_as из clientStorage
+		const clientStorage: Client | null = this.localStorage.getItem('client');
+		if (clientStorage) {
+			delete clientStorage.logged_in_as;
+			this.localStorage.setItem('client', clientStorage);
+		}
 
-				// Перезаписываем accountDetail в store
-				this.accountStore.setAccountDetail(accountDetail);
-				this.selectedAccountDetail = accountDetail;
+		// Очищаем сохраненный sid
+		this.hashRoutingService.clearPreservedSid();
 
-				// Убираем sid из URL (возврат к основной сессии)
-				if (typeof window !== 'undefined' && window.location.hash.includes('sid=')) {
-					const newHash = window.location.hash
-						.replace(/sid=[^&]+&?/, '')
-						.replace(/^#&/, '#')
-						.replace(/&$/, '');
-					window.location.hash = newHash === '#' ? '' : newHash;
-				}
+		// Восстанавливаем базовую тему
+		this.localStorageSyncService.setTheme(Theme.base);
 
-				// Очищаем logged_in_as из clientStorage, чтобы HashRoutingService не добавлял sid обратно
-				const clientStorage: Client | null = this.localStorage.getItem('client');
-				if (clientStorage) {
-					delete clientStorage.logged_in_as;
-					this.localStorage.setItem('client', clientStorage);
-				}
+		// Полный bootstrap: profile → account (свой) → baskets → ready
+		await this.bootstrapService.bootstrap();
 
-				// Очищаем сохраненный sid в HashRoutingService, чтобы он не восстанавливался при навигации
-				this.hashRoutingService.clearPreservedSid();
+		this.selectedAccountDetail = this.accountStore.accountDetail();
 
-				// Восстанавливаем базовую тему (убираем purple индикатор)
-				this.localStorageSyncService.setTheme(Theme.base);
-
-				// Перезагружаем сессию из hash (или primary session)
-				this.sessionService.loadSessionFromHash();
-				this.primarySessionFacade.restorePrimarySessionSilently();
-
-				this.isPopupOpen = false;
-				if (this.menuPopover) {
-					this.menuPopover.hide();
-				}
-				this.notificationToastService.addToast('Вход выполнен под собой', 'ok');
-			},
-			error: error => {
-				this.logger.error('Ошибка при получении accountDetail для менеджера', error);
-				this.notificationToastService.addToast(
-					'Ошибка при получении данных аккаунта',
-					'error',
-				);
-			},
-		});
+		this.isPopupOpen = false;
+		if (this.menuPopover) {
+			this.menuPopover.hide();
+		}
+		this.notificationToastService.addToast('Вход выполнен под собой', 'ok');
 	}
 
 	onSelectMenuItem(_event: MouseEvent) {
@@ -673,9 +598,8 @@ export class HeaderComponent implements OnInit {
 				});
 			});
 
-			// После уничтожения гостевой сессии восстанавливаем primary-сессию и контекст корзины
-			// this.primarySessionFacade.restorePrimarySessionIfExists();
-			this.primarySessionFacade.restorePrimarySessionSilently();
+			// После уничтожения гостевой сессии восстанавливаем primary-сессию через bootstrap
+			this.bootstrapService.bootstrap();
 
 			this.notificationToastService.addToast(
 				`Сессия с пользователем ${email} завершена`,
@@ -762,34 +686,13 @@ export class HeaderComponent implements OnInit {
 		event.preventDefault();
 		event.stopPropagation();
 
-		// Возникает ошибка на сервере с получение продукта
-		window.location.hash = `sid=${sid}`;
-
 		if (this.isSameUser(email) && this.isSameSidInHash(sid)) {
 			this.notificationToastService.addToast('Сессия уже активна', 'warning');
 			return;
 		}
 
-		this.localStorageSyncService.setTheme(Theme.purple);
-
-		// Используем setTimeout для проверки смены пользователя
-		const checkUserChange = () => {
-			const session = this.sessionService.getSession();
-			if (session?.user?.email === email) {
-				const basketId = Number(
-					this.sessionService.getSession()?.basketActiveId ??
-						this.localStorageSyncService.basketActiveId(),
-				);
-				this.cartPageFacade.loadOffersByBasketId(Number.isNaN(basketId) ? null : basketId);
-				this.headerFacade.searchFromUrl();
-			} else {
-				// Если пользователь еще не сменился, проверяем через 100ms
-				setTimeout(checkUserChange, 100);
-			}
-		};
-
-		// Запускаем проверку с небольшой задержкой
-		setTimeout(checkUserChange, 100);
+		// Меняем hash → hashchange listener в AppComponent вызовет bootstrapService.onHashChange()
+		window.location.hash = `sid=${sid}`;
 
 		this.gotoSession(email);
 	}

@@ -1,15 +1,16 @@
-import { Field, ID, ObjectType } from '@nestjs/graphql';
+import { Field, ObjectType } from '@nestjs/graphql';
+import { BigIntScalar } from '../../../scalars/bigint.scalar';
 
 @ObjectType()
 export class ItemModel {
-	@Field(() => ID)
+	@Field(() => BigIntScalar, { description: 'ID элемента корзины' })
 	id: number;
 
 	@Field(() => Number)
 	quantity: number;
 
-	@Field(() => String, { nullable: true })
-	productId?: string;
+	@Field(() => BigIntScalar, { nullable: true, description: 'ID продукта (offer/product)' })
+	productId?: number;
 
 	@Field(() => String, { nullable: true })
 	name?: string;

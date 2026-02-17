@@ -1,0 +1,642 @@
+# Архитектура приложения (Angular, Signals-based)
+
+Документ описывает реализованную архитектуру приложения с разделением ответственности между Layout, Store и страницами.
+
+Документ предназначен для:
+
+* разработчиков
+* архитекторов
+* нейросетей, которые будут генерировать код
+
+Все зависимости и реакции реализованы реактивно (через Angular Signals).
+
+---
+
+# 1. Типы страниц
+
+В приложении существует 4 зоны:
+
+## 1. Main Page (публичная)
+
+* Роут: `/layout/main`
+* Авторизация опциональна
+* Контент НЕ зависит от account и корзины
+* Использует Header (через SiteLayout)
+
+## 2. Offer Page (публичная, защищённая)
+
+* Роут: `/layout/offers/:brand/:article`
+* Требует валидный Auth (requiredAuthGuard)
+* Контент зависит от выбранного account
+* Контент зависит от активной корзины
+* Использует Header (через SiteLayout)
+
+## 3. Baskets Page (публичная, защищённая)
+
+* Роут: `/layout/baskets`
+* Требует валидный Auth (requiredAuthGuard)
+* Список корзин текущего account с выбором активной
+* Использует Header (через SiteLayout)
+
+## 4. Admin Pages (админка)
+
+* Роут: `/layout/admin`
+* Требует валидный Auth (requiredAuthGuard)
+* Не использует Header
+* Не использует Account и Basket
+
+---
+
+# 2. Layout-архитектура
+
+Используется 2 layout-компонента.
+
+## 2.1 SiteLayout (публичная зона)
+
+Файл: `site-layout/site-layout.component.ts`
+
+Используется для:
+
+* Main Page
+* Offer Page
+* Baskets Page
+
+Содержит:
+
+* `<app-header>`
+* `<router-outlet>`
+
+На этом уровне создаются (providers):
+
+* AccountStore
+* BasketStore
+* AccountPersistenceService
+
+Инициализация (ngOnInit, только в браузере):
+
+1. `authStore.init()` (идемпотентен — если guard уже вызвал, вернёт готовый промис)
+2. `accountStore.init()`
+
+SiteLayout = контекст публичной пользовательской сессии.
+
+---
+
+## 2.2 AdminLayout
+
+Файл: `admin-layout/admin-layout.component.ts`
+
+Используется для:
+
+* всех admin страниц
+
+Содержит:
+
+* `<router-outlet>`
+
+Не содержит:
+
+* Header
+* AccountStore
+* BasketStore
+
+Admin полностью изолирован от публичной части.
+
+---
+
+# 3. Бизнес-понятия
+
+## 3.0 URL/LocalStorage привязка контекста (Account ↔ Basket)
+
+В приложении выбранный account и активная корзина переживают перезагрузку страницы и шарятся через URL.
+
+Принципы:
+
+* В URL используется **hash-якорь** вида `#account_<id>`.
+* Активная корзина запоминается в `localStorage` как соответствие **accountKey → basketId**.
+* Корзина всегда выбирается **внутри конкретного account** (basketId не глобален).
+
+Термины:
+
+* `accountKey`:
+  * для своего аккаунта: `my_account`
+  * для чужого аккаунта: `account_<id>`
+* `storageValue`: `basketId` (ид активной корзины для этого account)
+
+Итог:
+
+* если account мой → в localStorage хранится `my_account: basketId`
+* если account не мой → хранится `account_<id>: basketId`
+
+---
+
+## 3.1 Auth
+
+Auth — это техническая авторизация:
+
+* access_token в localStorage (JSON, поле `access_token`)
+* запрос профиля через GraphQL `profile` query
+* хранение ProfileModel (accountId, email, role, componentRights)
+
+Свойства:
+
+* либо валиден (есть токен + профиль загружен)
+* либо logout (токены и профиль очищены)
+* не переключается между пользователями
+* init() идемпотентен — вызывается из guard и SiteLayout без дублирования
+
+Auth отвечает только за доступ.
+
+---
+
+## 3.2 Account
+
+Account — это выбранный бизнес-контекст работы.
+
+Пример:
+
+* пользователь работает под собой (accountId из профиля)
+* пользователь работает под клиентом (например, ID 12100)
+
+Account можно переключать в Header (только для роли MANAGER).
+
+ВАЖНО:
+
+* смена Account НЕ равна logout
+* смена Account НЕ влияет на Auth
+* корзина привязана к Account
+* данные account загружаются через GraphQL `accountDetail(id)` query
+
+---
+
+# 4. Store-архитектура
+
+## 4.1 AuthStore (root)
+
+Файл: `stores/auth.store.ts`
+
+Уровень: глобальный singleton (`providedIn: 'root'`).
+
+Ответственность:
+
+* чтение access_token из localStorage (с SSR-проверкой через isPlatformBrowser)
+* загрузка профиля через Apollo (GET_PROFILE из `graphql/profile.query.ts`)
+* хранение ProfileModel в сигнале
+* computed-селекторы: isAuthenticated, role, defaultAccountId, email
+* идемпотентный init() через _initPromise
+* logout (очистка токенов и состояния)
+
+Не знает про Account и Basket.
+
+SSR-совместимость:
+
+* getAccessToken() и removeAccessToken() проверяют isPlatformBrowser
+* На сервере — init() не находит токен, isAuthenticated = false
+
+---
+
+## 4.2 AccountStore (уровень SiteLayout)
+
+Файл: `site-layout/stores/account.store.ts`
+
+Уровень: публичная зона (provider в SiteLayout).
+
+Ответственность:
+
+* хранение AccountDetail (из GraphQL `accountDetail(id)`)
+* переключение account (switchAccount)
+* установка account по умолчанию (из AuthStore.defaultAccountId)
+* синхронизация выбранного account с URL hash через AccountPersistenceService
+
+Computed-селекторы:
+
+* accountDetail, hasAccount, accountKey, clientName, isOwnAccount, loading, error
+
+Правила:
+
+* существует только при валидном Auth
+* при logout — effect очищает состояние (только в браузере)
+* может меняться runtime без смены route
+
+### Восстановление account при перезагрузке (init)
+
+1. **Если в URL есть hash** вида `#account_<id>`:
+   * берётся ID из hash
+   * загружается accountDetail через GraphQL
+
+2. **Если hash отсутствует**:
+   * берётся defaultAccountId из AuthStore
+   * загружается accountDetail через GraphQL
+
+AccountStore — источник правды для BasketStore.
+
+---
+
+## 4.2.1 AccountPersistenceService
+
+Файл: `site-layout/services/account-persistence.service.ts`
+
+Отдельный сервис для работы с browser API:
+
+* чтение/запись URL hash (`window.location.hash`, `history.replaceState`)
+* чтение/запись `localStorage` ключей `my_account` / `account_<id>` → basketId
+
+Все методы защищены isPlatformBrowser для SSR-совместимости.
+
+AccountStore принимает решения, AccountPersistenceService отвечает за "как читать/писать".
+
+---
+
+## 4.3 BasketStore (уровень SiteLayout)
+
+Файл: `site-layout/stores/basket.store.ts`
+
+Уровень: публичная зона (provider в SiteLayout).
+
+Ответственность:
+
+* загрузка списка корзин через Apollo (GET_BASKETS из `site-layout/graphql/baskets.query.ts`)
+* хранение BasketModel[] и activeBasket
+* активная корзина текущего account
+* статус загрузки корзины
+* производные данные: activeBasketId, activeBasketTitle, activeBasketSum, totalItems
+
+GET_BASKETS загружает полное содержимое корзин включая offers (все поля).
+
+Ключевая модель:
+
+* BasketStore реактивно подписан на AccountStore через effect (только в браузере)
+* загрузка корзин происходит ТОЛЬКО когда установлен account (accountDetail + accountKey)
+* при смене account:
+  * старая корзина сбрасывается
+  * загружается список корзин нового account
+  * выбирается активная корзина по правилам восстановления
+* если account отсутствует — корзина очищается
+
+### Выбор активной корзины
+
+1. Пытается восстановить из localStorage по accountKey (через AccountPersistenceService)
+2. Если найдена в списке — делается активной
+3. Если не найдена — выбирается первая корзина, localStorage обновляется
+
+### Ручной выбор корзины
+
+selectBasket(basket) — выбор из UI (например, из BasketsPage), обновляет localStorage.
+
+BasketStore не зависит от страниц.
+
+---
+
+## 4.4 ProductOfferStore (уровень OfferPage)
+
+Файл: `site-layout/pages/offer-page/stores/product-offer.store.ts`
+
+Уровень: страница Offer (provider в OfferPageComponent).
+
+Ответственность:
+
+* поиск товара (productSearch) при прямом заходе по URL
+* загрузка офферов (productOffer) по hitId + basketId
+* реактивная перезагрузка офферов при смене корзины
+
+### Поток данных
+
+1. OfferPage вызывает `load(brand, article, hitId?, productId?)` — только setter, ноль запросов.
+2. Единственный `effect` следит за тройкой: `_params` + `basketStore.activeBasketId()`
+   * Пока нет params или нет basketId — ничего не делает
+   * Оба готовы → вызывает `execute(params, basketId)`
+3. `execute()`:
+   * Если hitId/productId есть (из Header) → сразу productOffer
+   * Если нет (прямой URL) → productSearch(article, brand) → productOffer
+4. При смене корзины → effect стреляет → execute с новым basketId
+
+**Ничего не вызывается пока нет basket.**
+
+### Два потока входа на OfferPage
+
+**Прямой URL** (`/layout/offers/ZF/1315202039`):
+* history.state не содержит hitId/productId
+* load(brand, article) → effect → productSearch(article, brand) → productOffer(hitId, basketId)
+
+**Из Header поиска**:
+* Header выполняет productSearch по пользовательскому вводу (только query, без brand)
+* При клике на результат: `router.navigate(['/layout/offers', brand, article], { state: { hitId, productId } })`
+* OfferPage читает `history.state` при получении route params
+* load(brand, article, hitId, productId) → effect → productOffer(hitId, basketId) — productSearch пропущен
+
+### GraphQL-запросы
+
+* `GET_PRODUCT_SEARCH` (`site-layout/graphql/product-search.query.ts`):
+  * Параметры: query (обязательный), brand (опциональный), type (опциональный)
+  * При прямом URL: query = article, brand = brand (точный поиск)
+  * Из Header: query = пользовательский ввод, brand не передаётся
+
+* `GET_PRODUCT_OFFER` (`site-layout/graphql/product-offer.query.ts`):
+  * Параметры: productId, hitId, basketId
+  * Возвращает: product, offers, kits, images, alternatives, complexReplaces, associated
+
+---
+
+# 5. Поведение страниц
+
+## 5.1 Main Page
+
+Файл: `site-layout/pages/main-page/main-page.component.ts`
+
+* Не зависит от Account
+* Не зависит от Basket
+* Header может зависеть от Account и Basket
+* Контент страницы не ждёт загрузки корзины
+
+---
+
+## 5.2 Offer Page
+
+Файл: `site-layout/pages/offer-page/offer-page.component.ts`
+
+Требования:
+
+1. Auth валиден (requiredAuthGuard)
+2. Account выбран (через SiteLayout init)
+3. Basket загружен (effect в ProductOfferStore ждёт activeBasketId)
+
+Компонент:
+
+* Предоставляет ProductOfferStore через providers
+* Подписывается на route.params (brand, article)
+* Читает history.state для hitId/productId при навигации из Header
+* Передаёт всё в store.load() — чистый setter
+* Отображает: product info, offers list, images, alternatives
+* Показывает текущий account (clientName) и basket (activeBasketTitle)
+
+Если account меняется:
+
+* BasketStore перезагружается (effect на accountDetail)
+* ProductOfferStore автоматически перезагружается (effect на activeBasketId)
+* UI обновляется через signals
+
+---
+
+## 5.3 Baskets Page
+
+Файл: `site-layout/pages/baskets-page/baskets-page.component.ts`
+
+* Список всех корзин текущего account из BasketStore
+* Отображает: название, сумму, количество офферов
+* Подсвечивает активную корзину
+* Кнопка "Сделать активной" → basketStore.selectBasket(basket)
+
+---
+
+## 5.4 Admin Pages
+
+Файл: `admin-layout/pages/admin-page/admin-page.component.ts`
+
+* Зависят только от Auth
+* Не используют Account
+* Не используют Basket
+* Изолированы от публичного состояния
+
+---
+
+# 6. Header
+
+Файл: `site-layout/components/header/header.component.ts`
+
+Содержит:
+
+* **Поиск товаров**: input + кнопка → productSearch(query) через Apollo → dropdown результатов
+  * Клик по результату: searchNav → router.navigate с state {hitId, productId}
+* **Аккаунт**: отображение clientName, метка "(мой)" для собственного
+* **Смена аккаунта** (только MANAGER): кнопки "Войти под 12100" / "Войти под собой"
+  * accountStore.switchAccount(id)
+* **Корзина**: ссылка на `/layout/baskets`, показывает количество товаров
+* **Logout**: authStore.logout()
+
+---
+
+# 7. Guards
+
+## RequiredAuthGuard
+
+Файл: `guards/required-auth.guard.ts`
+
+* CanActivateFn (async)
+* SSR: возвращает true (пропускает на сервере)
+* Браузер: await authStore.init() → проверяет isAuthenticated()
+* Если не авторизован → redirect на /auth/sign-in
+* Используется для: Offer, Baskets, Admin
+
+---
+
+# 8. SSR-совместимость
+
+Все обращения к browser API защищены `isPlatformBrowser(platformId)`:
+
+* **AuthStore**: getAccessToken(), removeAccessToken()
+* **AccountPersistenceService**: все методы (hash, localStorage)
+* **AccountStore**: effect очистки при logout
+* **BasketStore**: effect подписки на accountDetail
+* **ProductOfferStore**: effect подписки на params + activeBasketId
+* **RequiredAuthGuard**: возвращает true на сервере
+* **SiteLayoutComponent**: ngOnInit пропускает инициализацию на сервере
+
+---
+
+# 9. Поток данных
+
+```
+AuthStore (root, providedIn: 'root')
+  ├── access_token → profile → isAuthenticated, role, defaultAccountId
+  │
+  ├── RequiredAuthGuard (await init())
+  │
+  └── SiteLayout (providers: AccountStore, BasketStore, AccountPersistenceService)
+        │
+        ├── AccountStore
+        │     ├── init() → hash || defaultAccountId → fetchAccountDetail()
+        │     └── switchAccount(id) → fetchAccountDetail() + updateHash()
+        │
+        ├── BasketStore
+        │     ├── effect(accountDetail) → fetchBaskets() → selectActive(localStorage)
+        │     └── selectBasket(basket) → update localStorage
+        │
+        ├── Header
+        │     ├── search → productSearch(query) → navigate with state
+        │     ├── account switch (MANAGER) → accountStore.switchAccount()
+        │     ├── basket link → /layout/baskets
+        │     └── logout → authStore.logout()
+        │
+        ├── OfferPage (providers: ProductOfferStore)
+        │     ├── route.params → history.state → store.load()
+        │     └── ProductOfferStore
+        │           └── effect(_params + activeBasketId)
+        │                 → [productSearch] → productOffer
+        │
+        ├── BasketsPage
+        │     └── basketStore.baskets → selectBasket()
+        │
+        └── MainPage (no dependencies)
+
+AdminLayout
+  └── AdminPages (AuthStore only)
+```
+
+---
+
+# 10. Файловая структура
+
+```
+apps/front/src/app/layout/
+├── arch.txt                              # Этот файл
+├── layout.routes.ts                      # Маршруты layout-зоны
+├── index.ts                              # Barrel export
+│
+├── models/
+│   ├── auth.models.ts                    # re-export ProfileModel
+│   ├── account.models.ts                 # re-export AccountDetail, AccountKey, buildAccountKey
+│   ├── basket.models.ts                  # re-export BasketModel
+│   └── index.ts
+│
+├── graphql/
+│   ├── profile.query.ts                  # GET_PROFILE (profile → ProfileModel)
+│   └── index.ts
+│
+├── guards/
+│   ├── required-auth.guard.ts            # requiredAuthGuard (CanActivateFn)
+│   ├── account-required.guard.ts         # accountRequiredGuard (опционально)
+│   ├── basket-ready.guard.ts             # basketReadyGuard (опционально)
+│   └── index.ts
+│
+├── stores/
+│   ├── auth.store.ts                     # AuthStore (root singleton)
+│   └── index.ts
+│
+├── site-layout/
+│   ├── site-layout.component.ts          # SiteLayout (Header + router-outlet)
+│   ├── index.ts
+│   │
+│   ├── graphql/
+│   │   ├── account-detail.query.ts       # ACCOUNT_DETAIL_QUERY
+│   │   ├── baskets.query.ts              # GET_BASKETS (с offers)
+│   │   ├── product-search.query.ts       # GET_PRODUCT_SEARCH (query, brand?, type?)
+│   │   ├── product-offer.query.ts        # GET_PRODUCT_OFFER (productId, hitId, basketId)
+│   │   └── index.ts
+│   │
+│   ├── services/
+│   │   ├── account-persistence.service.ts # AccountPersistenceService (hash, localStorage)
+│   │   └── index.ts
+│   │
+│   ├── stores/
+│   │   ├── account.store.ts              # AccountStore
+│   │   ├── basket.store.ts               # BasketStore
+│   │   └── index.ts
+│   │
+│   ├── components/
+│   │   ├── header/
+│   │   │   ├── header.component.ts       # Header (search, account, basket, logout)
+│   │   │   └── index.ts
+│   │   └── index.ts
+│   │
+│   └── pages/
+│       ├── main-page/
+│       │   └── main-page.component.ts    # MainPage (placeholder)
+│       ├── offer-page/
+│       │   ├── offer-page.component.ts   # OfferPage (params → store.load)
+│       │   └── stores/
+│       │       └── product-offer.store.ts # ProductOfferStore (effect-driven)
+│       └── baskets-page/
+│           └── baskets-page.component.ts # BasketsPage (list + select active)
+│
+└── admin-layout/
+    ├── admin-layout.component.ts          # AdminLayout (router-outlet only)
+    ├── index.ts
+    └── pages/
+        └── admin-page/
+            └── admin-page.component.ts   # AdminPage (placeholder)
+```
+
+---
+
+# 11. Ownership и зоны ответственности
+
+## 11.1 Кто управляет чем
+
+### AuthStore
+
+* Управляет состоянием авторизации (tokens, profile).
+* Идемпотентный init() через _initPromise.
+* Может инициировать logout (очистка localStorage + signals).
+* НЕ управляет account.
+* НЕ управляет basketId.
+
+### AccountStore
+
+* Единственный источник правды о текущем account.
+* Управляет URL hash (`#account_<id>`) через AccountPersistenceService.
+* Определяет `accountKey` (`my_account` или `account_<id>`).
+* НЕ управляет активной корзиной напрямую.
+* НЕ записывает basketId в localStorage.
+
+### BasketStore
+
+* Единственный источник правды об активной корзине.
+* Загружает список корзин (с полным содержимым offers) для текущего account.
+* Выбирает активную корзину.
+* Читает `localStorage[accountKey]` как подсказку.
+* Записывает `localStorage[accountKey] = basketId` при выборе активной корзины.
+
+### ProductOfferStore
+
+* Единственный источник данных о товаре и офферах на OfferPage.
+* Управляется effect'ом: params + activeBasketId → execute.
+* НЕ вызывает запросы пока basket не готов.
+* НЕ управляет навигацией.
+
+Header и страницы НЕ управляют basketId напрямую.
+
+---
+
+## 11.2 Приоритеты источников состояния
+
+1. URL hash → определяет account.
+2. AccountStore → источник текущего account.
+3. Backend → источник списка корзин и accountDetail.
+4. localStorage → подсказка для выбора basketId внутри account.
+5. BasketStore → финально определяет activeBasket и синхронизирует localStorage.
+6. Router state → передаёт hitId/productId из Header в OfferPage.
+
+Hash НИКОГДА не управляет basketId.
+localStorage НИКОГДА не определяет account.
+
+---
+
+## 11.3 Поток при смене account через Header
+
+1. Header инициирует смену через `accountStore.switchAccount(id)`.
+2. AccountStore обновляет состояние и синхронизирует URL hash.
+3. BasketStore реагирует на смену account (effect):
+   * сбрасывает текущую корзину
+   * загружает корзины нового account
+   * восстанавливает basketId из localStorage (если есть)
+   * при необходимости выбирает новую активную корзину
+   * обновляет localStorage
+4. ProductOfferStore автоматически реагирует на изменение activeBasketId (effect).
+
+---
+
+# 12. Архитектурные принципы
+
+1. Layout отвечает только за структуру UI и DI-контекст (providers).
+2. Auth отвечает только за авторизацию. Init идемпотентен.
+3. Account отвечает за бизнес-контекст.
+4. Basket зависит от Account (effect-подписка).
+5. ProductOffer зависит от Basket (effect-подписка). Ничего не делает без basket.
+6. Страницы не владеют глобальным состоянием — только page-level stores.
+7. Runtime-смена account обрабатывается реактивно через signals/effect, а не через роутинг.
+8. Admin полностью изолирован от публичной пользовательской сессии.
+9. URL hash (`#account_<id>`) — единственный внешний источник выбора account.
+10. localStorage хранит соответствие `accountKey → basketId`.
+11. Router state — стандартный механизм передачи данных между Header и OfferPage.
+12. Все обращения к browser API (localStorage, history, window) защищены isPlatformBrowser для SSR.
+13. GraphQL-запросы дублированы внутри layout/ (не зависят от внешних сервисов проекта).
+14. Типы (ProfileModel, AccountDetail, BasketModel) реэкспортируются из @common/back-gql/graphql.

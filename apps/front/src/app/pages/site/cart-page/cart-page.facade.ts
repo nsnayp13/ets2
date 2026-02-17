@@ -1,33 +1,25 @@
 import { Injectable, effect, inject, computed } from '@angular/core';
-import { CartStore } from './store/cart.store';
-import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
-import { SessionService } from '../../../core/services/session.service';
 import { BasketStore } from '../../../shared/store/basket-store.store';
 import { BasketFacade } from '../../../shared/facades/basket.facade';
 import { tap } from 'rxjs/operators';
 
 @Injectable({ providedIn: 'root' })
 export class CartPageFacade {
-	private readonly cartStore = inject(CartStore);
-	private readonly localStorageSyncService = inject(LocalStorageSyncService);
-	private readonly sessionService = inject(SessionService);
 	private readonly basketStore = inject(BasketStore);
 	private readonly basketFacade = inject(BasketFacade);
 
-	readonly basketActiveId = this.localStorageSyncService.basketActiveId;
+	readonly basketActiveId = this.basketStore.basketActiveId;
 
 	get offers() {
-		return this.cartStore.offers;
+		return this.basketStore.offers;
 	}
 
-	// Сортировка для корзины: сначала по delivery.srok (0 — первые, затем по возрастанию),
-	// затем по цене (возрастание). В качестве последнего tie-breaker — дата добавления.
+	// Сортировка для корзины
 	readonly sortedOffers = computed(() => {
 		const offers = this.offers();
 		if (!offers || offers.length === 0) return [];
 
 		return [...offers].sort((a, b) => {
-			// 1) delivery.srok: 0 всегда впереди, null/undefined — в конец
 			const rawSrokA = a.delivery?.srok;
 			const rawSrokB = b.delivery?.srok;
 			if (rawSrokA === 0 && rawSrokB !== 0) return -1;
@@ -36,12 +28,10 @@ export class CartPageFacade {
 			const srokB = rawSrokB ?? Number.MAX_SAFE_INTEGER;
 			if (srokA !== srokB) return srokA - srokB;
 
-			// 2) price: меньше — лучше
 			const priceA = a.prices?.price ?? Number.MAX_SAFE_INTEGER;
 			const priceB = b.prices?.price ?? Number.MAX_SAFE_INTEGER;
 			if (priceA !== priceB) return priceA - priceB;
 
-			// 3) tie-breaker: дата добавления (старее — выше)
 			const dateA = a.basketItem?.dateCreate
 				? new Date(a.basketItem.dateCreate).getTime()
 				: 0;
@@ -58,45 +48,39 @@ export class CartPageFacade {
 
 	createBasket(title: string, visible: boolean) {
 		return this.basketFacade.createBasket({ title, visible }).pipe(
-			tap(basket => {
+			tap(async basket => {
 				const id = Number(basket.id);
+				await this.basketStore.reloadBaskets();
 				if (!Number.isNaN(id)) {
-					this.localStorageSyncService.setBasketActiveId(id);
-					this.sessionService.updateCurrentUserBasketActiveId(id);
-					this.cartStore.loadOffersByBasketId(id);
+					this.basketStore.setBasketActiveId(id);
 				}
-				this.basketStore.loadBaskets();
 			}),
 		);
 	}
 
 	constructor() {
+		// При изменении корзины (add/remove) — перезагружаем корзины
 		effect(() => {
-			this.sessionService.getSession();
-			const rawId = this.sessionService.getSession()?.basketActiveId ?? this.basketActiveId();
-			const basketId = Number(rawId);
-			this.cartStore.loadOffersByBasketId(Number.isNaN(basketId) ? null : basketId);
-		});
-
-		effect(() => {
-			this.basketFacade.basketUpdated(); // Listen to basket updates
-			const rawId = this.sessionService.getSession()?.basketActiveId ?? this.basketActiveId();
-			const basketId = Number(rawId);
-			this.cartStore.loadOffersByBasketId(Number.isNaN(basketId) ? null : basketId);
+			const updated = this.basketFacade.basketUpdated();
+			if (updated > 0) {
+				this.basketStore.reloadBaskets();
+			}
 		});
 	}
 
+	/** Перезагружает корзины */
 	refreshOffers(): void {
-		const basketId = Number(this.basketActiveId());
-		this.cartStore.loadOffersByBasketId(Number.isNaN(basketId) ? null : basketId);
+		this.basketStore.reloadBaskets();
 	}
 
 	loadOffersByBasketId(basketId: number | null): void {
-		const id = Number(basketId);
-		this.cartStore.loadOffersByBasketId(Number.isNaN(id) ? null : id);
+		if (basketId !== null && basketId !== undefined) {
+			const id = Number(basketId);
+			if (!Number.isNaN(id)) {
+				this.basketStore.setBasketActiveId(id);
+			}
+		}
 	}
 
-	destroy() {
-		this.cartStore.destroy();
-	}
+	destroy(): void {}
 }

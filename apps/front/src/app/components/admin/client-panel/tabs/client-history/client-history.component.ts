@@ -1,21 +1,31 @@
 import {
+	AfterViewInit,
 	ChangeDetectionStrategy,
 	Component,
+	ElementRef,
 	inject,
 	Input,
 	OnChanges,
+	OnDestroy,
 	OnInit,
+	QueryList,
 	SimpleChanges,
 	signal,
+	ViewChild,
+	ViewChildren,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Apollo, gql } from 'apollo-angular';
-import { map } from 'rxjs';
+import { map, Subscription } from 'rxjs';
 import { CallOutput } from '@common/back-gql/graphql';
 import { LoggerService } from '../../../../../core/services/logger.service';
 import { TooltipModule } from 'primeng/tooltip';
 import { RelativeTimePipe } from '../../../../../shared/pipes/relative-time.pipe';
 import { environment } from '../../../../../../environments/environment';
+import {
+	HtmlAudioPlayerComponent,
+	CallInfo,
+} from '../../../../../shared/components/html-audio-player/html-audio-player.component';
 
 const GET_CLIENT_HISTORY = gql`
 	query GetClientHistory($clientId: Int!) {
@@ -103,12 +113,12 @@ type HistoryItem = {
 @Component({
 	selector: 'ets-client-history',
 	standalone: true,
-	imports: [CommonModule, TooltipModule, RelativeTimePipe],
+	imports: [CommonModule, TooltipModule, RelativeTimePipe, HtmlAudioPlayerComponent],
 	templateUrl: './client-history.component.html',
 	styleUrl: './client-history.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ClientHistoryComponent implements OnInit, OnChanges {
+export class ClientHistoryComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
 	private readonly apollo = inject(Apollo);
 	private readonly logger = inject(LoggerService);
 
@@ -116,7 +126,24 @@ export class ClientHistoryComponent implements OnInit, OnChanges {
 	historyItems = signal<HistoryItem[]>([]);
 	isLoading = signal<boolean>(false);
 	currentPlayingId = signal<string | null>(null);
-	private currentAudio: HTMLAudioElement | null = null;
+	currentAudioUrl = signal<string | null>(null);
+	currentCallInfo = signal<CallInfo | null>(null);
+	playerStyle = signal<{ left?: string; width?: string; maxWidth?: string }>({
+		left: '0px',
+		width: '100%',
+		maxWidth: '800px',
+	});
+	private audioPlayersChangesSubscription?: Subscription;
+	private playerSubscriptions: Subscription[] = [];
+	private resizeObserver?: ResizeObserver;
+	private parentResizeObserver?: ResizeObserver;
+	private updatePlayerPositionBound = this.updatePlayerPosition.bind(this);
+	private updatePositionAttempts = 0;
+	private readonly MAX_UPDATE_ATTEMPTS = 10;
+
+	@ViewChild('container', { static: true }) containerRef!: ElementRef<HTMLDivElement>;
+	@ViewChild(HtmlAudioPlayerComponent) fixedPlayer!: HtmlAudioPlayerComponent;
+	@ViewChildren(HtmlAudioPlayerComponent) audioPlayers!: QueryList<HtmlAudioPlayerComponent>;
 
 	@Input()
 	set componentProps(value: { id?: number } | undefined) {
@@ -133,6 +160,207 @@ export class ClientHistoryComponent implements OnInit, OnChanges {
 	ngOnInit(): void {
 		if (this._componentProps?.id) {
 			this.loadHistory(this._componentProps.id);
+		}
+	}
+
+	ngAfterViewInit(): void {
+		// Подписываемся на изменения списка плееров
+		this.audioPlayersChangesSubscription = this.audioPlayers.changes.subscribe(() => {
+			this.setupAudioPlayerListeners();
+		});
+		this.setupAudioPlayerListeners();
+
+		// Вычисляем позицию и ширину контейнера для плеера с задержкой
+		// чтобы убедиться, что DOM полностью отрендерился
+		setTimeout(() => {
+			this.updatePlayerPosition();
+
+			// Подписываемся на изменения размера контейнера
+			if (this.containerRef?.nativeElement) {
+				this.resizeObserver = new ResizeObserver(() => {
+					this.updatePlayerPosition();
+				});
+				this.resizeObserver.observe(this.containerRef.nativeElement);
+
+				// Также отслеживаем изменения позиции при скролле
+				window.addEventListener('scroll', this.updatePlayerPositionBound, true);
+				window.addEventListener('resize', this.updatePlayerPositionBound);
+
+				// Отслеживаем изменения размера splitter через наблюдение за родительскими элементами
+				this.observeParentResize();
+			}
+		}, 0);
+
+		// Подписываемся на события фиксированного плеера
+		// Используем setTimeout чтобы убедиться, что ViewChild инициализирован
+		setTimeout(() => {
+			if (this.fixedPlayer) {
+				const subscription = this.fixedPlayer.playStarted.subscribe(() => {
+					// При начале воспроизведения в фиксированном плеере
+					// останавливаем все остальные плееры
+					this.onPlayerPlayStarted(this.fixedPlayer);
+				});
+				this.playerSubscriptions.push(subscription);
+			}
+		}, 0);
+	}
+
+	private updatePlayerPosition(): void {
+		if (!this.containerRef?.nativeElement) {
+			// Если контейнер еще не готов, пробуем через requestAnimationFrame
+			// но не более MAX_UPDATE_ATTEMPTS раз
+			if (this.updatePositionAttempts < this.MAX_UPDATE_ATTEMPTS) {
+				this.updatePositionAttempts++;
+				requestAnimationFrame(() => {
+					this.updatePlayerPosition();
+				});
+			}
+			return;
+		}
+
+		const container = this.containerRef.nativeElement;
+		const rect = container.getBoundingClientRect();
+
+		// Проверяем, что контейнер имеет размеры
+		if (rect.width === 0 || rect.height === 0) {
+			// Если размеры еще не готовы, пробуем через requestAnimationFrame
+			// но не более MAX_UPDATE_ATTEMPTS раз
+			if (this.updatePositionAttempts < this.MAX_UPDATE_ATTEMPTS) {
+				this.updatePositionAttempts++;
+				requestAnimationFrame(() => {
+					this.updatePlayerPosition();
+				});
+			}
+			return;
+		}
+
+		// Сбрасываем счетчик при успешном обновлении
+		this.updatePositionAttempts = 0;
+
+		// Вычисляем позицию и ширину контейнера
+		this.playerStyle.set({
+			left: `${rect.left}px`,
+			width: `${rect.width}px`,
+			maxWidth: `${rect.width}px`,
+		});
+	}
+
+	/**
+	 * Отслеживает изменения размера родительских элементов (splitter)
+	 */
+	private observeParentResize(): void {
+		if (!this.containerRef?.nativeElement) {
+			return;
+		}
+
+		// Находим все родительские элементы до splitter
+		let parent: HTMLElement | null = this.containerRef.nativeElement.parentElement;
+		const parentsToObserve: HTMLElement[] = [];
+
+		// Собираем родительские элементы до splitter (обычно это p-splitter-panel)
+		while (parent && parent !== document.body) {
+			parentsToObserve.push(parent);
+			// Останавливаемся, если нашли splitter
+			if (
+				parent.classList.contains('p-splitter-panel') ||
+				parent.querySelector('.p-splitter')
+			) {
+				break;
+			}
+			parent = parent.parentElement;
+		}
+
+		// Создаем ResizeObserver для всех родительских элементов
+		this.parentResizeObserver = new ResizeObserver(() => {
+			// Используем requestAnimationFrame для плавного обновления
+			requestAnimationFrame(() => {
+				this.updatePlayerPosition();
+			});
+		});
+
+		// Наблюдаем за всеми родительскими элементами
+		parentsToObserve.forEach(p => {
+			this.parentResizeObserver?.observe(p);
+		});
+	}
+
+	private setupAudioPlayerListeners(): void {
+		// Отписываемся от предыдущих подписок
+		this.playerSubscriptions.forEach(sub => sub.unsubscribe());
+		this.playerSubscriptions = [];
+
+		// Проверяем, что плееры доступны
+		if (!this.audioPlayers || this.audioPlayers.length === 0) {
+			return;
+		}
+
+		// Подписываемся на события всех плееров
+		this.audioPlayers.forEach(player => {
+			const subscription = player.playStarted.subscribe(playingPlayer => {
+				this.onPlayerPlayStarted(playingPlayer);
+			});
+			this.playerSubscriptions.push(subscription);
+		});
+	}
+
+	ngOnDestroy(): void {
+		// Отписываемся от всех подписок
+		this.audioPlayersChangesSubscription?.unsubscribe();
+		this.playerSubscriptions.forEach(sub => sub.unsubscribe());
+		this.playerSubscriptions = [];
+
+		// Отписываемся от ResizeObserver
+		this.resizeObserver?.disconnect();
+		this.parentResizeObserver?.disconnect();
+
+		// Отписываемся от событий window
+		window.removeEventListener('scroll', this.updatePlayerPositionBound, true);
+		window.removeEventListener('resize', this.updatePlayerPositionBound);
+	}
+
+	/**
+	 * Обработчик начала воспроизведения в любом плеере
+	 */
+	private onPlayerPlayStarted(playingPlayer: HtmlAudioPlayerComponent): void {
+		// Останавливаем все остальные плееры
+		if (!this.audioPlayers || this.audioPlayers.length === 0) {
+			return;
+		}
+
+		const playingAudioElement = playingPlayer.getAudioElement();
+
+		// Останавливаем все audio элементы напрямую для надежности
+		this.audioPlayers.forEach((player, index) => {
+			if (player !== playingPlayer) {
+				// Останавливаем все плееры кроме текущего
+				try {
+					// Сначала останавливаем через метод компонента
+					player.stop();
+
+					// Затем останавливаем напрямую через native element для гарантии
+					const audioElement = player.getAudioElement();
+					if (audioElement && audioElement !== playingAudioElement) {
+						if (!audioElement.paused) {
+							audioElement.pause();
+						}
+						audioElement.currentTime = 0;
+					}
+				} catch (error) {
+					this.logger.warn(`[ClientHistory] Error stopping player ${index}:`, error);
+				}
+			}
+		});
+
+		// Дополнительно: останавливаем все audio элементы на странице, кроме текущего
+		// Это гарантирует остановку даже если подписки не сработали
+		if (playingAudioElement) {
+			const allAudioElements = document.querySelectorAll('audio');
+			allAudioElements.forEach(audio => {
+				if (audio !== playingAudioElement && !audio.paused) {
+					audio.pause();
+					audio.currentTime = 0;
+				}
+			});
 		}
 	}
 
@@ -163,13 +391,15 @@ export class ClientHistoryComponent implements OnInit, OnChanges {
 					// Добавляем звонки
 					if (client.calls) {
 						for (const call of client.calls) {
-							if (call.dateCreate) {
-								items.push({
-									type: 'call',
-									date: new Date(call.dateCreate),
-									call,
-								});
-							}
+							// Используем dateCreate если есть, иначе используем текущую дату для сортировки
+							const callDate = call.dateCreate
+								? new Date(call.dateCreate)
+								: new Date();
+							items.push({
+								type: 'call',
+								date: callDate,
+								call,
+							});
 						}
 					}
 
@@ -196,6 +426,13 @@ export class ClientHistoryComponent implements OnInit, OnChanges {
 				next: items => {
 					this.historyItems.set(items);
 					this.isLoading.set(false);
+					// Переустанавливаем подписки после загрузки данных
+					// Используем requestAnimationFrame чтобы убедиться, что view обновлен
+					requestAnimationFrame(() => {
+						requestAnimationFrame(() => {
+							this.setupAudioPlayerListeners();
+						});
+					});
 				},
 				error: error => {
 					this.logger.error('[ClientHistory] Error loading history:', error);
@@ -239,57 +476,299 @@ export class ClientHistoryComponent implements OnInit, OnChanges {
 			return;
 		}
 
-		// Если уже играет этот звонок, останавливаем
-		if (this.currentPlayingId() === callId && this.currentAudio) {
-			this.currentAudio.pause();
-			this.currentAudio = null;
-			this.currentPlayingId.set(null);
-			return;
-		}
-
-		// Останавливаем предыдущий звонок, если играет другой
-		if (this.currentAudio) {
-			this.currentAudio.pause();
-			this.currentAudio = null;
-		}
-
 		const audioUrl = this.getAudioUrl(linkRecord);
 		if (!audioUrl) {
 			return;
 		}
 
-		// Устанавливаем текущий играющий звонок
-		this.currentPlayingId.set(callId);
+		// Находим информацию о звонке для передачи в плеер
+		// Приводим ID к строке для сравнения
+		const callItem = this.historyItems().find(
+			item => item.type === 'call' && String(item.call?.id) === String(callId),
+		);
+		const call = callItem?.call;
 
-		// Создаем аудио элемент и воспроизводим
-		const audio = new Audio(audioUrl);
-		this.currentAudio = audio;
+		// Если уже выбран этот звонок
+		if (String(this.currentPlayingId()) === String(callId)) {
+			// Если играет, останавливаем
+			if (this.fixedPlayer?.isPlaying()) {
+				this.fixedPlayer.stop();
+				this.currentPlayingId.set(null);
+				this.currentAudioUrl.set(null);
+				this.currentCallInfo.set(null);
+			} else {
+				// Если на паузе, возобновляем воспроизведение
+				this.fixedPlayer?.togglePlay();
+			}
+			return;
+		}
 
-		audio.play().catch(error => {
-			this.logger.error('[ClientHistory] Error playing audio:', error);
-			this.currentAudio = null;
-			this.currentPlayingId.set(null);
-		});
+		// Останавливаем предыдущий звонок, если играет другой
+		if (this.fixedPlayer?.isPlaying()) {
+			this.fixedPlayer.stop();
+		}
 
-		// Останавливаем при завершении воспроизведения
-		audio.addEventListener('ended', () => {
-			this.currentAudio = null;
-			this.currentPlayingId.set(null);
-		});
+		// Устанавливаем текущий играющий звонок (приводим к строке)
+		this.currentPlayingId.set(String(callId));
 
-		// Останавливаем при ошибке
-		audio.addEventListener('error', () => {
-			this.logger.error('[ClientHistory] Audio playback error');
-			this.currentAudio = null;
-			this.currentPlayingId.set(null);
-		});
+		// Формируем информацию о звонке для плеера
+		const callInfo: CallInfo = {
+			phoneNumber: call?.phoneNumber || undefined,
+			userName: call?.user?.fullName || call?.user?.shortName || undefined,
+			userPhoto: call?.user?.photoFile?.filepath
+				? `https://api.etsgroup.ru/${call.user.photoFile.filepath}`
+				: undefined,
+			date: call?.dateCreate || undefined,
+			duration: call?.duration ?? undefined,
+			transcribe: call?.transcribe || undefined,
+		};
+
+		// Устанавливаем данные для плеера
+		this.currentAudioUrl.set(audioUrl);
+		this.currentCallInfo.set(callInfo);
+
+		// Обновляем позицию плеера перед отображением
+		this.updatePlayerPosition();
+
+		// Запускаем воспроизведение через плеер
+		// Используем setTimeout чтобы дать время на обновление сигналов
+		setTimeout(() => {
+			// Еще раз обновляем позицию на случай изменения layout
+			this.updatePlayerPosition();
+			if (this.fixedPlayer) {
+				this.fixedPlayer.togglePlay();
+			}
+		}, 0);
 	}
 
 	/**
-	 * Проверяет, играет ли сейчас звонок
+	 * Проверяет, играет ли сейчас звонок или он выбран для воспроизведения
 	 */
 	isPlaying(callId: string): boolean {
-		return this.currentPlayingId() === callId;
+		// Если это текущий выбранный звонок, проверяем реальное состояние воспроизведения
+		// Приводим ID к строке для сравнения
+		const isCurrentCall = String(this.currentPlayingId()) === String(callId);
+		if (!isCurrentCall) {
+			return false;
+		}
+		// Если это текущий звонок, проверяем реальное состояние воспроизведения в фиксированном плеере
+		return this.fixedPlayer?.isPlaying() ?? false;
+	}
+
+	/**
+	 * Получает значение left для плеера
+	 */
+	getPlayerLeft(): number {
+		const style = this.playerStyle();
+		if (style.left) {
+			return parseFloat(style.left.replace('px', ''));
+		}
+		return 0;
+	}
+
+	/**
+	 * Получает значение width для плеера
+	 */
+	getPlayerWidth(): number {
+		const style = this.playerStyle();
+		if (style.width) {
+			return parseFloat(style.width.replace('px', ''));
+		}
+		// Fallback: используем ширину контейнера если доступна
+		if (this.containerRef?.nativeElement) {
+			return this.containerRef.nativeElement.getBoundingClientRect().width || 800;
+		}
+		return 800; // Fallback значение
+	}
+
+	/**
+	 * Получает значение maxWidth для плеера
+	 */
+	getPlayerMaxWidth(): number {
+		const style = this.playerStyle();
+		if (style.maxWidth) {
+			return parseFloat(style.maxWidth.replace('px', ''));
+		}
+		// Fallback: используем ширину контейнера если доступна
+		if (this.containerRef?.nativeElement) {
+			return this.containerRef.nativeElement.getBoundingClientRect().width || 800;
+		}
+		return 800; // Fallback значение
+	}
+
+	/**
+	 * Получает название текущего звонка для отображения в плеере
+	 */
+	getCurrentCallTitle(): string {
+		const callId = this.currentPlayingId();
+		if (!callId) {
+			return '';
+		}
+
+		// Приводим ID к строке для сравнения
+		const callItem = this.historyItems().find(
+			item => item.type === 'call' && String(item.call?.id) === String(callId),
+		);
+		const call = callItem?.call;
+
+		if (!call) {
+			return '';
+		}
+
+		// Приоритет: телефон, затем имя пользователя
+		if (call.phoneNumber) {
+			return call.phoneNumber;
+		}
+		if (call.user?.fullName) {
+			return call.user.fullName;
+		}
+		if (call.user?.shortName) {
+			return call.user.shortName;
+		}
+
+		return 'Звонок';
+	}
+
+	/**
+	 * Скроллит к карточке звонка по его ID
+	 */
+	scrollToCall(event: Event, callId: string | null): void {
+		event.preventDefault();
+
+		if (!callId) {
+			return;
+		}
+
+		const elementId = `call-${callId}`;
+		const element = document.getElementById(elementId);
+
+		if (element) {
+			// Плавный скролл к элементу
+			element.scrollIntoView({
+				behavior: 'smooth',
+				block: 'center',
+			});
+
+			// Подсвечиваем элемент на короткое время
+			const originalBg = element.style.backgroundColor;
+			element.style.backgroundColor = 'rgba(59, 130, 246, 0.1)';
+			element.style.transition = 'background-color 0.3s ease';
+
+			setTimeout(() => {
+				element.style.backgroundColor = originalBg;
+				setTimeout(() => {
+					element.style.transition = '';
+				}, 300);
+			}, 1000);
+		}
+	}
+
+	/**
+	 * Проверяет, есть ли предыдущий звонок с записью
+	 */
+	hasPreviousCall(): boolean {
+		const callId = this.currentPlayingId();
+		if (!callId) {
+			return false;
+		}
+
+		// Фильтруем только звонки с записями
+		const callItems = this.historyItems().filter(
+			item => item.type === 'call' && item.call && item.call.linkRecord,
+		);
+		// Приводим ID к строке для сравнения
+		const currentIndex = callItems.findIndex(item => String(item.call?.id) === String(callId));
+		return currentIndex > 0;
+	}
+
+	/**
+	 * Проверяет, есть ли следующий звонок с записью
+	 */
+	hasNextCall(): boolean {
+		const callId = this.currentPlayingId();
+		if (!callId) {
+			return false;
+		}
+
+		// Фильтруем только звонки с записями
+		const callItems = this.historyItems().filter(
+			item => item.type === 'call' && item.call && item.call.linkRecord,
+		);
+		// Приводим ID к строке для сравнения
+		const currentIndex = callItems.findIndex(item => String(item.call?.id) === String(callId));
+		return currentIndex >= 0 && currentIndex < callItems.length - 1;
+	}
+
+	/**
+	 * Переход к предыдущему звонку с записью
+	 */
+	navigateToPreviousCall = (): void => {
+		const callId = this.currentPlayingId();
+		if (!callId) {
+			this.logger.warn('[ClientHistory] No current call ID for navigation');
+			return;
+		}
+
+		// Фильтруем только звонки с записями
+		const callItems = this.historyItems().filter(
+			item => item.type === 'call' && item.call && item.call.linkRecord,
+		);
+		// Приводим ID к строке для сравнения
+		const currentIndex = callItems.findIndex(item => String(item.call?.id) === String(callId));
+
+		if (currentIndex > 0) {
+			const previousCall = callItems[currentIndex - 1].call;
+			if (previousCall?.linkRecord) {
+				// Приводим ID к строке при передаче
+				this.onPlayClick(String(previousCall.id), previousCall.linkRecord);
+			} else {
+				this.logger.warn('[ClientHistory] Previous call has no linkRecord');
+			}
+		} else {
+			this.logger.warn('[ClientHistory] No previous call available');
+		}
+	};
+
+	/**
+	 * Переход к следующему звонку с записью
+	 */
+	navigateToNextCall = (): void => {
+		const callId = this.currentPlayingId();
+		if (!callId) {
+			this.logger.warn('[ClientHistory] No current call ID for navigation');
+			return;
+		}
+
+		// Фильтруем только звонки с записями
+		const callItems = this.historyItems().filter(
+			item => item.type === 'call' && item.call && item.call.linkRecord,
+		);
+		// Приводим ID к строке для сравнения
+		const currentIndex = callItems.findIndex(item => String(item.call?.id) === String(callId));
+
+		if (currentIndex >= 0 && currentIndex < callItems.length - 1) {
+			const nextCall = callItems[currentIndex + 1].call;
+			if (nextCall?.linkRecord) {
+				// Приводим ID к строке при передаче
+				this.onPlayClick(String(nextCall.id), nextCall.linkRecord);
+			} else {
+				this.logger.warn('[ClientHistory] Next call has no linkRecord');
+			}
+		} else {
+			this.logger.warn('[ClientHistory] No next call available');
+		}
+	};
+
+	/**
+	 * Обработчик остановки воспроизведения в плеере
+	 */
+	onPlayerStopped(): void {
+		// Сбрасываем только текущий играющий звонок, чтобы кнопка изменилась
+		// Плеер не скрываем, оставляем currentAudioUrl и currentCallInfo
+		this.currentPlayingId.set(null);
+		// Также очищаем данные плеера, чтобы кнопка в списке обновилась
+		this.currentAudioUrl.set(null);
+		this.currentCallInfo.set(null);
 	}
 
 	/**

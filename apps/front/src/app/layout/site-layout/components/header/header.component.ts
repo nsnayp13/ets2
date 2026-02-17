@@ -174,6 +174,10 @@ export class HeaderComponent {
       const results = await this.fetchProductSearch(query);
       this.searchResults.set(results);
       console.log('[NEW] Header search — found', results.length, 'results');
+
+      if (results.length === 1) {
+        this.navigateToOffer(results[0]);
+      }
     } catch (err) {
       console.error('[NEW] Header search — error:', err);
     } finally {
@@ -186,15 +190,21 @@ export class HeaderComponent {
    * Передаём hitId и productId через router state, чтобы OfferPage не делал повторный productSearch.
    */
   onSelectProduct(item: ProductSearch): void {
+    this.navigateToOffer(item);
+  }
+
+  /**
+   * Навигация на страницу оффера по ссылке со state (hitId, productId).
+   */
+  private navigateToOffer(item: ProductSearch): void {
     console.log('[NEW] Header — navigating to offer:', item.brand, item.oem, '| hitId:', item.hitId, '| productId:', item.id);
 
-    this.searchResults.set([]); 
+    this.searchResults.set([]);
     this.searchQuery.set('');
 
     this.router.navigate(
       ['/layout/offers', item.brand, item.oem],
       { state: { hitId: item.hitId, productId: item.id } },
-      
     );
   }
 

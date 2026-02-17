@@ -1,17 +1,17 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
-import { ItemModel } from './item.model';
+import { OfferCalculated } from '../../offer-calculated/offer-calculated.model';
 
 /**
- * Payload для subscription добавления товара в корзину
+ * Payload подписки добавления товара в корзину: полная модель оффера с basketItem.
  */
 @ObjectType()
-export class BasketItemAddedOutput extends ItemModel {
+export class BasketItemAddedOutput {
 	@Field(() => Int)
 	basketId: number;
 
 	@Field(() => Int)
 	accountId: number;
 
-	@Field(() => Int)
-	offerId: number;
+	@Field(() => OfferCalculated)
+	offer: OfferCalculated;
 }

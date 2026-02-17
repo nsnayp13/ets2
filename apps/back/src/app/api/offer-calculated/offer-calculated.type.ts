@@ -8,6 +8,7 @@ export type OfferCalculatedType = {
 	crossGroupId?: number;
 	rest: number;
 	inSale: boolean;
+	isActual?: boolean;
 	basketItem?: ItemModel;
 	loyaltyScope?: number;
 	delivery: {

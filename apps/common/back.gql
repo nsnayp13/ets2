@@ -360,20 +360,23 @@ type Alternative {
 
 type BasketItemAddedOutput {
   accountId: Int!
-  avia: Boolean
   basketId: Int!
-  dateCreate: DateTime
+  offer: OfferCalculated!
+}
 
-  """Идентификатор hit (пробоя) для товара в корзине"""
-  hitId: Float
-  id: ID!
-  isActual: Boolean
-  name: String
-  offerId: Int!
-  price: Float
-  productId: String
-  quantity: Float!
-  sum: Float
+type BasketItemRemovedOutput {
+  accountId: Int!
+  basketId: Int!
+
+  """ID элемента корзины (basketItem)"""
+  basketItemId: BigInt!
+  offerId: BigInt!
+}
+
+type BasketItemUpdatedOutput {
+  accountId: Int!
+  basketId: Int!
+  offer: OfferCalculated!
 }
 
 type BasketModel {
@@ -1284,11 +1287,15 @@ type ItemModel {
 
   """Идентификатор hit (пробоя) для товара в корзине"""
   hitId: Float
-  id: ID!
+
+  """ID элемента корзины"""
+  id: BigInt!
   isActual: Boolean
   name: String
   price: Float
-  productId: String
+
+  """ID продукта (offer/product)"""
+  productId: BigInt
   quantity: Float!
   sum: Float
 }
@@ -2564,6 +2571,8 @@ enum StockType {
 
 type Subscription {
   basketItemAdded(basketId: Int): BasketItemAddedOutput!
+  basketItemRemoved(basketId: Int): BasketItemRemovedOutput!
+  basketItemUpdated(basketId: Int): BasketItemUpdatedOutput!
   offerRequestEvent(offerRequestId: Int!): OfferRequestEventOutput!
   offerRequestItemChanged(offerRequestId: Int!): OfferRequestItemChangedOutput!
   offerRequestMessageAdded(offerRequestId: Int!): OfferRequestMessageOutput!

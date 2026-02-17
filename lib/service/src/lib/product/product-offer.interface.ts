@@ -15,6 +15,7 @@ export interface ProductOfferInterface {
 	images: {
 		id: number;
 		path: string;
+		productId: number;
 	}[];
 	kits?: KitInterface[];
 	alternatives?: AlternativeInterface[];

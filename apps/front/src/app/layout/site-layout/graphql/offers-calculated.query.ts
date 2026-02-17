@@ -55,15 +55,16 @@ export const GET_OFFERS_CALCULATED = gql`
         aviaSrok
         aviaPrice
       }
-      basketItem {
-        id
-        quantity
-        price
-        sum
-        avia
-        name
-        isActual
-      }
+      # Временно закомментировано: basketItem приходит через overlay из BasketStore на фронте (single source of truth + WebSocket)
+      # basketItem {
+      #   id
+      #   quantity
+      #   price
+      #   sum
+      #   avia
+      #   name
+      #   isActual
+      # }
     }
   }
 `;

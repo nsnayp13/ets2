@@ -48,15 +48,16 @@ export const GET_PRODUCT_OFFER = gql`
           aviaSrok
           aviaPrice
         }
-        basketItem {
-          id
-          quantity
-          price
-          sum
-          avia
-          name
-          isActual
-        }
+        # Временно закомментировано: basketItem приходит через overlay из BasketStore на фронте (single source of truth + WebSocket)
+        # basketItem {
+        #   id
+        #   quantity
+        #   price
+        #   sum
+        #   avia
+        #   name
+        #   isActual
+        # }
       }
       kits {
         id

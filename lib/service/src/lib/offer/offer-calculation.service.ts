@@ -234,12 +234,13 @@ export class OfferCalculationService {
 						o.price > 0,
 					isActual: o.isActual,
 					loyaltyScope,
+					// basketItem только для GET_BASKETS (когда basket передан). Для каталога (productOffer/offersCalculated) — overlay на фронте
 					basketItem:
-						basketItem && finalQty > 0
+						basket && basketItem && finalQty > 0
 							? {
 									id: basketItem.id,
 									quantity: finalQty,
-									productId: basketItem.offer.product.id.toString(),
+									productId: basketItem.offer.product.id,
 									name: basketItem.offer.name,
 									price: basketPrice,
 									sum: basketPrice * finalQty,
@@ -248,7 +249,7 @@ export class OfferCalculationService {
 									avia: basketItem.avia,
 									hitId: basketItem.hit?.id,
 								}
-							: null,
+							: undefined,
 					oem: o.product.oem,
 					weight: o.product.weight ?? o.weight,
 					hitId,

@@ -6,7 +6,12 @@ import { BasketEntity } from './basket.entity';
 import { AccountEntity } from '../account/account.entity';
 // Basket and Item models moved to apps/back, using interfaces instead
 import { ItemEntity } from '../item/item.entity';
-import { BasketInterface, ItemInterface } from './basket.interface';
+import {
+	BasketInterface,
+	ItemInterface,
+	RemoveItemFromBasketResult,
+	UpdateBasketItemResult,
+} from './basket.interface';
 import { OfferCalculationService } from '../offer/offer-calculation.service';
 import { OfferEntity } from '../offer/offer.entity';
 import { NotFoundException } from '@nestjs/common';
@@ -46,7 +51,7 @@ export class BasketService {
 		return {
 			id: item.id,
 			quantity: item.qty || 0,
-			productId: item.offer?.id?.toString(),
+			productId: item.offer?.id,
 			name: item.offer?.name,
 			price: item.price,
 			sum: item.price * (item.qty || 0),
@@ -315,26 +320,23 @@ export class BasketService {
 	}
 
 	/**
-	 * Удаляет товар из корзины по offerId и basketId
+	 * Удаляет товар из корзины по offerId и basketId. Возвращает basketItemId для подписки.
 	 */
 	async removeItemFromBasket(
 		account: AccountEntity,
 		basketId: number,
 		offerId: number,
-	): Promise<boolean> {
-		// Проверяем существование корзины
+	): Promise<RemoveItemFromBasketResult> {
 		const basket = await this.basketRepo.findOne({ id: basketId, account });
 		if (!basket) {
 			throw new NotFoundException(`Корзина с id ${basketId} не найдена`);
 		}
 
-		// Проверяем существование оффера
 		const offer = await this.offerRepo.findOne(offerId);
 		if (!offer) {
 			throw new NotFoundException(`Товар с id ${offerId} не найден`);
 		}
 
-		// Находим все товары в корзине с данным offerId и статусом 'B.' (в корзине)
 		const items = await this.itemRepo.find(
 			{
 				basket,
@@ -348,10 +350,10 @@ export class BasketService {
 			throw new NotFoundException(`Товар с id ${offerId} не найден в корзине ${basketId}`);
 		}
 
-		// Удаляем все найденные товары
+		const basketItemId = items[0].id;
 		await this.em.removeAndFlush(items);
 
-		return true;
+		return { removed: true, basketItemId };
 	}
 
 	/**
@@ -364,7 +366,7 @@ export class BasketService {
 		price: number,
 		qty: number,
 		avia?: boolean,
-	): Promise<ItemInterface | null> {
+	): Promise<UpdateBasketItemResult> {
 		// Находим товар в корзине по itemId
 		const item = await this.itemRepo.findOne(
 			{
@@ -379,6 +381,9 @@ export class BasketService {
 		if (!item) {
 			throw new NotFoundException(`Товар с id ${itemId} не найден в корзине`);
 		}
+
+		const basketId = item.basket?.id ?? 0;
+		const offerId = item.offer?.id ?? 0;
 
 		// Получаем оффер (для передачи в calculatedOffers)
 		const offers = await this.offerFacade.filter({ ids: [item.offer.id] });
@@ -402,8 +407,9 @@ export class BasketService {
 
 		// Если количество 0, удаляем товар из корзины
 		if (qty <= 0) {
+			const basketItemId = item.id;
 			await this.em.removeAndFlush(item);
-			return null;
+			return { item: null, basketId, offerId, basketItemId };
 		}
 
 		// Обновляем количество, цену и флаг авиа
@@ -414,6 +420,6 @@ export class BasketService {
 		}
 
 		await this.em.flush();
-		return this.mapItemToModel(item);
+		return { item: this.mapItemToModel(item), basketId, offerId };
 	}
 }

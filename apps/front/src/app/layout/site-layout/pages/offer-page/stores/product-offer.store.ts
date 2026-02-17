@@ -63,7 +63,10 @@ export class ProductOfferStore {
   /** Выбранный элемент комплекта (null = не выбран). */
   private readonly _selectedKitItem = signal<KitWithQnt | null>(null);
 
-  /** Кэш офферов по контексту (main / kit-{id} / kitItem-{id}) для восстановления при «Назад» с учётом локального basketItem. */
+  /** Выбранный связанный товар (альтернатива / сопутствующий / из комплексной замены). По клику загружаем его офферы, как у комплектов. */
+  private readonly _selectedRelatedProduct = signal<{ productId: number; label: string } | null>(null);
+
+  /** Кэш офферов каталога по контексту (main / kit-{id} / kitItem-{id} / related-{id}) для восстановления при «Назад». basketItem приходит через overlay из BasketStore. */
   private readonly _offersCache = new Map<string, OfferCalculated[]>();
 
   /** Счётчик запросов для отброса устаревших ответов (race condition). */
@@ -77,16 +80,47 @@ export class ProductOfferStore {
   readonly error = this._error.asReadonly();
 
   readonly product = computed(() => this._productOffer()?.product ?? null);
-  readonly offers = this._offers.asReadonly();
+
+  /**
+   * Офферы с overlay basketItem из BasketStore.
+   * BasketStore — единственный источник правды о содержимом корзины (включая WebSocket).
+   * Каталог (_offers) + данные корзины объединяются при отображении.
+   */
+  readonly offers = computed(() => {
+    const catalogOffers = this._offers();
+    const basketOffers = this.basketStore.activeBasket()?.offers ?? [];
+    const byOfferId = new Map(
+      basketOffers
+        .filter((o) => o.basketItem != null)
+        .map((o) => [o.id, o.basketItem])
+    );
+
+    return catalogOffers.map((offer) => {
+      const basketItem = byOfferId.get(offer.id) ?? undefined;
+      return {
+        ...offer,
+        basketItem,
+      };
+    });
+  });
+
   readonly images = computed(() => this._productOffer()?.images ?? []);
   readonly alternatives = computed(() => this._productOffer()?.alternatives ?? []);
+  readonly associated = computed(() => this._productOffer()?.associated ?? []);
+  readonly complexReplaces = computed(() => this._productOffer()?.complexReplaces ?? []);
   readonly kits = computed(() => this._productOffer()?.kits ?? []);
   readonly selectedKit = this._selectedKit.asReadonly();
   readonly selectedKitItem = this._selectedKitItem.asReadonly();
+  readonly selectedRelatedProduct = this._selectedRelatedProduct.asReadonly();
   readonly isReady = computed(() => !!this._productOffer() && !this._loading());
 
-  /** true если смотрим offers основного товара (не kit и не kit item). */
-  readonly isMainProduct = computed(() => this._selectedKit() === null && this._selectedKitItem() === null);
+  /** true если смотрим offers основного товара (не kit, не kit item, не связанный товар). */
+  readonly isMainProduct = computed(
+    () =>
+      this._selectedKit() === null &&
+      this._selectedKitItem() === null &&
+      this._selectedRelatedProduct() === null,
+  );
 
   constructor() {
     if (this.isBrowser) {
@@ -129,6 +163,7 @@ export class ProductOfferStore {
     this.saveOffersToCache();
     this._selectedKit.set(kit);
     this._selectedKitItem.set(null);
+    this._selectedRelatedProduct.set(null);
     this.fetchSubProductOffers(kit.id, `kit-${kit.id}`, `kit ${kit.brand} ${kit.oem}`);
   }
 
@@ -140,37 +175,34 @@ export class ProductOfferStore {
     this.saveOffersToCache();
     this._selectedKit.set(null);
     this._selectedKitItem.set(item);
+    this._selectedRelatedProduct.set(null);
     this.fetchSubProductOffers(item.id, `kitItem-${item.id}`, `kitItem ${item.brand} ${item.oem}`);
   }
 
   /**
-   * Возврат к основному товару: восстанавливает offers из кэша (с учётом локального basketItem) или из productOffer.
+   * Клик по связанному товару (альтернатива, сопутствующий, из комплексной замены).
+   * Загружает offers для этого productId на той же странице, без перехода по роуту.
+   */
+  selectRelatedProduct(productId: number, label: string): void {
+    this.saveOffersToCache();
+    this._selectedKit.set(null);
+    this._selectedKitItem.set(null);
+    this._selectedRelatedProduct.set({ productId, label });
+    this.fetchSubProductOffers(productId, `related-${productId}`, label);
+  }
+
+  /**
+   * Возврат к основному товару: восстанавливает offers из кэша или из productOffer.
+   * basketItem для отображения приходит через overlay из BasketStore.
    */
   resetToMainProduct(): void {
     this._selectedKit.set(null);
     this._selectedKitItem.set(null);
+    this._selectedRelatedProduct.set(null);
     const cached = this._offersCache.get('main');
     this._offers.set(cached ?? this._productOffer()?.offers ?? []);
     this._error.set(null);
     console.log('[NEW] ProductOfferStore — reset to main product offers');
-  }
-
-  /**
-   * Обновляет basketItem у оффера в текущем списке (фиктивный basketItem без id после добавления в корзину).
-   * Сохраняет результат в кэш текущего контекста.
-   */
-  patchOfferBasketItem(
-    offerId: number,
-    basketItem: { quantity: number; price: number } | null,
-  ): void {
-    const list = this._offers();
-    const next = list.map((o) =>
-      o.id === offerId
-        ? { ...o, basketItem: basketItem ? ({ quantity: basketItem.quantity, price: basketItem.price } as OfferCalculated['basketItem']) : undefined }
-        : o,
-    );
-    this._offers.set(next);
-    this.saveOffersToCache();
   }
 
   // ── Private ────────────────────────────────────────────
@@ -185,12 +217,15 @@ export class ProductOfferStore {
     this._offers.set([]);
     this._selectedKit.set(null);
     this._selectedKitItem.set(null);
+    this._selectedRelatedProduct.set(null);
     this._offersCache.clear();
     this._error.set(null);
     this._offersLoading.set(false);
   }
 
   private getCurrentOffersCacheKey(): string {
+    const related = this._selectedRelatedProduct();
+    if (related) return `related-${related.productId}`;
     const item = this._selectedKitItem();
     if (item) return `kitItem-${item.id}`;
     const kit = this._selectedKit();

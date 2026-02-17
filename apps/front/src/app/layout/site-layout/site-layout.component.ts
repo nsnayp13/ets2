@@ -2,7 +2,7 @@ import { Component, OnInit, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { AccountStore, BasketStore } from './stores';
-import { AccountPersistenceService } from './services';
+import { AccountPersistenceService, AccountSubscriptionService } from './services';
 import { HeaderComponent } from './components';
 import { AuthStore } from '../stores';
 
@@ -29,7 +29,12 @@ import { AuthStore } from '../stores';
   selector: 'app-site-layout',
   standalone: true,
   imports: [RouterOutlet, HeaderComponent],
-  providers: [AccountStore, BasketStore, AccountPersistenceService],
+  providers: [
+    AccountStore,
+    BasketStore,
+    AccountPersistenceService,
+    AccountSubscriptionService,
+  ],
   template: `
     <div class="site-layout">
       <app-header />   
@@ -59,6 +64,7 @@ import { AuthStore } from '../stores';
 export class SiteLayoutComponent implements OnInit {
   private readonly authStore = inject(AuthStore);
   private readonly accountStore = inject(AccountStore);
+  private readonly accountSubscription = inject(AccountSubscriptionService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   async ngOnInit(): Promise<void> {
@@ -71,6 +77,9 @@ export class SiteLayoutComponent implements OnInit {
 
     console.log('[NEW] SiteLayout.ngOnInit() — starting account init...');
     await this.accountStore.init();
+
+    // Подключаем WS и подписки явно после init — effect мог отработать с null до init
+    this.accountSubscription.connectIfReady();
 
     console.log('[NEW] SiteLayout.ngOnInit() — all done');
   }

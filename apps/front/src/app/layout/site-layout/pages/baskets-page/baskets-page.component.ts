@@ -153,7 +153,7 @@ function parseWeight(value: string | null | undefined): number | null {
                           —
                         }
                       </span>
-                      <span class="flex items-center justify-end min-w-0">
+                      <div class="flex items-center justify-end shrink-0 min-w-0">
                         @if (showDeliverySwitcher(offer)) {
                           <p-selectButton
                             [options]="getDeliverySwitcherOptions(offer)"
@@ -168,12 +168,12 @@ function parseWeight(value: string | null | undefined): number | null {
                               <span>{{ option.term }}</span>
                             </ng-template>
                           </p-selectButton>
-                        } @else if (getDeliveryTerm(offer) === 'в наличии') {
+                        } @else if (isInStockByTerm(offer)) {
                           <span class="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">В наличии</span>
                         } @else {
                           <span class="text-xs text-gray-500">{{ getDeliveryTerm(offer) }}</span>
                         }
-                      </span>
+                      </div>
                       <span class="flex justify-end">
                         <button
                           pButton
@@ -399,12 +399,18 @@ export class BasketsPageComponent {
     ];
   }
 
-  /** Текст срока: при srok === 0 — «в наличии», иначе «X дн.» (с учётом выбора авиа/авто). Та же логика, что в offer-offers-panel. */
+  /** Текст срока: при srok === 0 — «в наличии», иначе «X дн.» или «—» при отсутствии. Как в offer-offers-panel. */
   getDeliveryTerm(offer: OfferCalculated): string {
     const useAvia = !!offer.basketItem?.avia;
     const d = offer.delivery;
     const srok = useAvia && d?.aviaSrok != null ? (d.aviaSrok as number) : (d?.srok ?? -1);
+    if (srok < 0) return '—';
     return srok === 0 ? 'в наличии' : `${srok} дн.`;
+  }
+
+  /** Оффер в наличии по выбранному типу доставки (для отображения бейджа как на offer-page). */
+  isInStockByTerm(offer: OfferCalculated): boolean {
+    return this.getDeliveryTerm(offer) === 'в наличии';
   }
 
   /** Срок для авто (как в offer-offers-panel). */

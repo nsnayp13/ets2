@@ -7,6 +7,10 @@ import { ProductOfferStore } from './stores/product-offer.store';
 import { AccountStore, BasketStore } from '../..';
 import { OfferOffersPanelComponent } from './offer-offers-panel/offer-offers-panel.component';
 import { OfferKitsPanelComponent } from './offer-kits-panel/offer-kits-panel.component';
+import { OfferAssociatedPanelComponent } from './offer-associated-panel/offer-associated-panel.component';
+import { OfferComplexReplacesPanelComponent } from './offer-complex-replaces-panel/offer-complex-replaces-panel.component';
+import { OfferAlternativesPanelComponent } from './offer-alternatives-panel/offer-alternatives-panel.component';
+import type { ProductClickPayload } from './offer-associated-panel/offer-associated-panel.component';
 
 /**
  * Offer Page — страница товара с офферами.
@@ -21,7 +25,14 @@ import { OfferKitsPanelComponent } from './offer-kits-panel/offer-kits-panel.com
 @Component({
   selector: 'app-offer-page',
   standalone: true,
-  imports: [CommonModule, OfferOffersPanelComponent, OfferKitsPanelComponent],
+  imports: [
+    CommonModule,
+    OfferOffersPanelComponent,
+    OfferKitsPanelComponent,
+    OfferAssociatedPanelComponent,
+    OfferComplexReplacesPanelComponent,
+    OfferAlternativesPanelComponent,
+  ],
   providers: [ProductOfferStore],
   template: `
     <div class="max-w-7xl mx-auto">
@@ -89,32 +100,41 @@ import { OfferKitsPanelComponent } from './offer-kits-panel/offer-kits-panel.com
             />
             }
 
+            @if (store.associated().length > 0) {
+              <app-offer-associated-panel
+                [items]="store.associated()"
+                (productClick)="onProductClick($event)"
+              />
+            }
+
+            @if (store.complexReplaces().length > 0) {
+              <app-offer-complex-replaces-panel
+                [items]="store.complexReplaces()"
+                (productClick)="onProductClick($event)"
+              />
+            }
+
+            @if (store.alternatives().length > 0) {
+              <app-offer-alternatives-panel
+                [items]="store.alternatives()"
+                (productClick)="onProductClick($event)"
+              />
+            }
+
           </div>
 
-          <!-- Правая панель: offers + альтернативы -->
+          <!-- Правая панель: offers -->
           <div class="flex-1 min-w-0 flex flex-col gap-0">
             <app-offer-offers-panel
               [offers]="store.offers()"
               [offersLoading]="store.offersLoading()"
               [headerTitle]="offersPanelTitle()"
               [showBackButton]="!store.isMainProduct()"
+              [productImages]="store.images()"
               (back)="store.resetToMainProduct()"
               (addToBasket)="onAddToBasket($event)"
               (removeFromBasket)="onRemoveFromBasket($event)"
             />
-            @if (store.alternatives().length) {
-              <div class="bg-white rounded-2xl p-4 shadow-xl mt-4">
-                <h3 class="text-base font-semibold mb-3">Альтернативы ({{ store.alternatives().length }})</h3>
-                <div class="flex flex-col gap-1">
-                  @for (alt of store.alternatives(); track alt.id) {
-                    <div class="text-sm text-gray-700 px-3 py-2 rounded hover:bg-gray-50">
-                      <span class="font-medium">{{ alt.brand }} {{ alt.oem }}</span>
-                      <span class="text-gray-400 ml-2">{{ alt.name }}</span>
-                    </div>
-                  }
-                </div>
-              </div>
-            }
           </div>
         </div>
 
@@ -147,8 +167,10 @@ export class OfferPageComponent implements OnInit {
     });
   }
 
-  /** Заголовок панели офферов: «Предложения» или «Предложения из комплекта Brand OEM». */
+  /** Заголовок панели офферов: «Предложения» или «Предложения из комплекта / альтернативы …». */
   readonly offersPanelTitle = computed(() => {
+    const related = this.store.selectedRelatedProduct();
+    if (related) return related.label;
     const item = this.store.selectedKitItem();
     if (item) {
       return `Предложения из комплекта ${item.brand ?? ''} ${item.oem ?? ''}`.trim();
@@ -189,47 +211,32 @@ export class OfferPageComponent implements OnInit {
     this.store.selectKitItem(item);
   }
 
+  onProductClick(payload: ProductClickPayload): void {
+    if (payload.productId != null) {
+      const suffix = [payload.brand, payload.oem].filter(Boolean).join(' ').trim() || 'Товар';
+      const title = payload.offersPanelTitlePrefix
+        ? `${payload.offersPanelTitlePrefix} ${suffix}`.trim()
+        : suffix;
+      this.store.selectRelatedProduct(payload.productId, title);
+    }
+  }
+
   onAddToBasket(event: { offer: OfferCalculated; quantity: number; avia: boolean }): void {
     const { offer, quantity, avia } = event;
     const price = avia && offer.delivery?.aviaPrice != null
       ? offer.prices.price + (offer.delivery.aviaPrice as number)
       : offer.prices.price;
-    this.store.patchOfferBasketItem(offer.id, { quantity, price });
-    this.basketStore
-      .addItemToBasket({
-        offerId: offer.id,
-        hitId: offer.hitId ?? 0,
-        qty: quantity,
-        price,
-        avia: avia ?? false,
-        offer,
-      })
-      .then((success) => {
-        if (!success) {
-          this.store.patchOfferBasketItem(offer.id, null);
-        }
-      })
-      .catch(() => {
-        this.store.patchOfferBasketItem(offer.id, null);
-      });
+    void this.basketStore.addItemToBasket({
+      offerId: offer.id,
+      hitId: offer.hitId ?? 0,
+      qty: quantity,
+      price,
+      avia: avia ?? false,
+      offer,
+    });
   }
 
   onRemoveFromBasket(offer: OfferCalculated): void {
-    const previous = offer.basketItem
-      ? { quantity: offer.basketItem.quantity, price: offer.basketItem.price ?? offer.prices.price }
-      : null;
-    this.store.patchOfferBasketItem(offer.id, null);
-    this.basketStore
-      .removeItemFromBasket(offer.id)
-      .then((success) => {
-        if (!success && previous) {
-          this.store.patchOfferBasketItem(offer.id, previous);
-        }
-      })
-      .catch(() => {
-        if (previous) {
-          this.store.patchOfferBasketItem(offer.id, previous);
-        }
-      });
+    void this.basketStore.removeItemFromBasket(offer.id);
   }
 }

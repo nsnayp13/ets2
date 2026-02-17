@@ -6,6 +6,7 @@ import { AccountEntity } from '../account/account.entity';
 import { OfferQb } from '../offer/offer.qb';
 import { ProductImageEntity } from './image/product-image.entity';
 import { ProductOfferInterface } from './product-offer.interface';
+import { BasketEntity } from '../order/basket.entity';
 import { BasketService } from '../order/basket.service';
 import { HitService } from '../hit/hit.service';
 import { KitService } from '../kit/kit.service';
@@ -77,7 +78,10 @@ export class ProductService {
 	async getImages(product: ProductEntity): Promise<ProductImageEntity[]> {
 		return this.em
 			.getRepository(ProductImageEntity)
-			.find({ product: { crossGroup: product.crossGroup } });
+			.find(
+				{ product: { crossGroup: product.crossGroup } },
+				{ populate: ['product'] },
+			);
 	}
 
 	async offersActualByProduct(product: ProductEntity) {
@@ -177,8 +181,10 @@ export class ProductService {
 			throw new HttpException('Account department not found', 400);
 		}
 
+		// Временно закомментировано: basketItem приходит через overlay из BasketStore на фронте — не загружаем basket
 		const [basket, hit, product] = await Promise.all([
-			basketId ? this.basketService.getRepo().findOne({ id: basketId, account }) : null,
+			// basketId ? this.basketService.getRepo().findOne({ id: basketId, account }) : null,
+			Promise.resolve(null) as Promise<BasketEntity | null>, // заглушка вместо загрузки basket
 			this.hitService.getRepo().findOne({ id: hitId, account }),
 			this.productRepo.findOne(productId, {
 				populate: ['brand', ...(withKits ? (['crossGroup'] as const) : [])],
@@ -208,7 +214,8 @@ export class ProductService {
 				this.offerService.getCalculatedOffers({
 					product,
 					account,
-					basket,
+					// basket, // Временно закомментировано: basketItem через overlay на фронте
+					basket: undefined,
 					hitId,
 				}),
 				this.getImages(product),
@@ -246,6 +253,7 @@ export class ProductService {
 			images: imageEntities.map(image => ({
 				id: image.id,
 				path: image.path,
+				productId: image.product.id,
 			})),
 			kits: kits.map(kit => this.kitService.mapKitMainToKit(kit)),
 			alternatives: alternatives.map(alt =>

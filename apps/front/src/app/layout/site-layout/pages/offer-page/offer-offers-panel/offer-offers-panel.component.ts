@@ -18,6 +18,14 @@ export interface BrandGroup {
   offers: OfferCalculated[];
 }
 
+/** Миниатюра фото товара для отображения в заголовке группы (productId — для фильтра по группе). */
+export interface ProductImageThumb {
+  id: number;
+  path: string;
+  /** Совпадает с productId группы; может быть null из GraphQL (Maybe). */
+  productId?: number | null;
+}
+
 /**
  * Панель предложений (offers). Не знает о комплектах и контексте — только отображает
  * переданные offers, заголовок и опциональную кнопку «Назад».
@@ -142,13 +150,27 @@ export interface BrandGroup {
           @for (item of groupsWithVisible(); track item.index) {
             <div class="border border-gray-200 rounded-lg bg-white overflow-hidden">
               <div class="flex items-center justify-between px-4 py-2 text-sm font-semibold text-gray-600">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-3 min-w-0">
                   <img
                     [src]="'https://old.etsgroup.ru/img_serv/brands/' + item.group.brand + '.png'"
                     [alt]="item.group.brand"
-                    class="w-7 h-7 grayscale opacity-80"
+                    class="w-7 h-7 shrink-0 grayscale opacity-80"
                   />
-                  {{ item.group.brand }}<br>{{ item.group.oem }}
+                  <div class="min-w-0">
+                    <span class="block">{{ item.group.brand }}</span>
+                    <span class="block text-gray-500 font-normal">{{ item.group.oem }}</span>
+                  </div>
+                  @if (getImagesForGroup(item.group.productId).length > 0) {
+                    <div class="flex items-center gap-1.5 shrink-0 ml-1">
+                      @for (img of getImagesForGroup(item.group.productId); track img.id) {
+                        <img
+                          [src]="'https://api.etsgroup.ru/productImages' + img.path"
+                          [alt]="item.group.brand + ' ' + item.group.oem"
+                          class="w-9 h-9 rounded border border-gray-200 object-cover bg-gray-50"
+                        />
+                      }
+                    </div>
+                  }
                 </div> 
                 @if (item.hiddenCount > 0) {
                   <button
@@ -226,6 +248,8 @@ export class OfferOffersPanelComponent {
   readonly offersLoading = input<boolean>(false);
   readonly headerTitle = input<string>('Предложения');
   readonly showBackButton = input<boolean>(false);
+  /** Фото товара — миниатюры выводятся в заголовке группы (режим «По бренду»). */
+  readonly productImages = input<ProductImageThumb[]>([]);
 
   readonly back = output<void>();
   /** quantity — выбранное пользователем количество при добавлении; avia — тип доставки (true = авиа). */
@@ -317,6 +341,11 @@ export class OfferOffersPanelComponent {
     );
     if (fastest.id === cheapest.id) return [fastest];
     return [fastest, cheapest];
+  }
+
+  /** Изображения для группы: только с совпадающим productId. */
+  getImagesForGroup(productId: number): ProductImageThumb[] {
+    return this.productImages().filter(img => img.productId === productId);
   }
 
   /** Используется только вне grouped-режима; в grouped-режиме состояние берётся из groupsWithVisible (по индексу). */

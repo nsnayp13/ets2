@@ -3,7 +3,13 @@ import { isPlatformBrowser } from '@angular/common';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { BasketModel, OfferCalculated } from '@common/back-gql/graphql';
+import {
+  BasketModel,
+  BasketItemAddedOutput,
+  BasketItemRemovedOutput,
+  BasketItemUpdatedOutput,
+  OfferCalculated,
+} from '@common/back-gql/graphql';
 import { AccountKey } from '../../models';
 import { AccountStore } from './account.store';
 import { AccountPersistenceService } from '../services';
@@ -242,32 +248,35 @@ export class BasketStore {
                   ...o,
                   basketItem: {
                     ...o.basketItem,
-                    id: o.basketItem?.id ?? ('temp-' + Date.now()),
+                    id: o.basketItem?.id ?? 0,
                     quantity: prevQty + params.qty,
                     price: params.price,
                     sum: prevSum + newItemSum,
                     avia: params.avia ?? o.basketItem?.avia ?? false,
                   },
-                } as OfferCalculated)
+                })
           );
         } else {
-          const newItem = {
-            ...params.offer,
-            basketItem: {
-              id: 'temp-' + Date.now(),
-              quantity: params.qty,
-              price: params.price,
-              sum: newItemSum,
-              avia: params.avia ?? false,
-            },
-          } as OfferCalculated;
-          nextOffers = [...offers, newItem];
+          const offer = params.offer;
+          nextOffers = [
+            ...offers,
+            {
+              ...offer,
+              basketItem: {
+                id: 0,
+                quantity: params.qty,
+                price: params.price,
+                sum: newItemSum,
+                avia: params.avia ?? false,
+              },
+            } as OfferCalculated,
+          ];
         }
         const sum = nextOffers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
         return { ...basket, offers: nextOffers, sum };
       };
       this._activeBasket.set(prevActive ? addToBasket(prevActive) : null);
-      this._baskets.set(prevBaskets.map((b) => (String(b.id) === String(basketId) ? addToBasket(b) : b)));
+      this._baskets.set(prevBaskets.map((b) => (b.id === basketId ? addToBasket(b) : b)));
     }
 
     try {
@@ -286,7 +295,6 @@ export class BasketStore {
 
       const success = await firstValueFrom(result$);
       if (success) {
-        await this.refreshBaskets();
         return true;
       }
     } catch (err) {
@@ -317,34 +325,33 @@ export class BasketStore {
     const prevActive = this._activeBasket();
 
     const applyUpdate = (basket: BasketModel): BasketModel => {
-      const idStr = String(params.itemId);
       const offers = basket.offers ?? [];
       if (params.qty <= 0) {
-        const nextOffers = offers.filter((o) => String(o.basketItem?.id) !== idStr);
+        const nextOffers = offers.filter((o) => o.basketItem?.id !== params.itemId);
         const sum = nextOffers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
         return { ...basket, offers: nextOffers, sum };
       }
       const newSum = params.price * params.qty;
       const nextOffers = offers.map((o) => {
-        if (String(o.basketItem?.id) !== idStr) return o;
+        if (o.basketItem?.id !== params.itemId) return o;
         return {
           ...o,
           basketItem: {
             ...o.basketItem,
-            id: o.basketItem!.id,
+            id: o.basketItem.id,
             quantity: params.qty,
             price: params.price,
             sum: newSum,
             avia: params.avia ?? o.basketItem?.avia ?? false,
           },
-        } as typeof o;
+        };
       });
       const sum = nextOffers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
       return { ...basket, offers: nextOffers, sum };
     };
 
     this._activeBasket.set(prevActive ? applyUpdate(prevActive) : null);
-    this._baskets.set(prevBaskets.map((b) => (String(b.id) === String(basketId) ? applyUpdate(b) : b)));
+    this._baskets.set(prevBaskets.map((b) => (b.id === basketId ? applyUpdate(b) : b)));
 
     try {
       const result$ = this.apollo
@@ -362,7 +369,6 @@ export class BasketStore {
 
       const success = await firstValueFrom(result$);
       if (success) {
-        await this.refreshBaskets();
         return true;
       }
     } catch (err) {
@@ -379,9 +385,7 @@ export class BasketStore {
    */
   async removeItemFromBasket(offerIdOrOffer: number | OfferCalculated): Promise<boolean> {
     const offerIdNum =
-      typeof offerIdOrOffer === 'number'
-        ? Number(offerIdOrOffer)
-        : Number((offerIdOrOffer as OfferCalculated)?.id ?? (offerIdOrOffer as Record<string, unknown>)?.['id']);
+      typeof offerIdOrOffer === 'number' ? offerIdOrOffer : offerIdOrOffer.id;
 
     const basketId = this._activeBasket()?.id;
     if (!basketId) return false;
@@ -393,14 +397,15 @@ export class BasketStore {
     const prevBaskets = this._baskets();
     const prevActive = this._activeBasket();
 
-    // Оптимистичное обновление: убираем позицию из активной корзины и из списка корзин
-    const removeFromBasket = (basket: BasketModel): BasketModel => ({
-      ...basket,
-      offers: (basket.offers ?? []).filter((o) => Number(o.id) !== offerIdNum),
-    });
+    // Оптимистичное обновление: убираем позицию и пересчитываем сумму
+    const removeFromBasket = (basket: BasketModel): BasketModel => {
+      const nextOffers = (basket.offers ?? []).filter((o) => Number(o.id) !== offerIdNum);
+      const sum = nextOffers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
+      return { ...basket, offers: nextOffers, sum };
+    };
     this._activeBasket.set(prevActive ? removeFromBasket(prevActive) : null);
     this._baskets.set(
-      prevBaskets.map((b) => (String(b.id) === String(basketId) ? removeFromBasket(b) : b))
+      prevBaskets.map((b) => (Number(b.id) === Number(basketId) ? removeFromBasket(b) : b))
     );
 
     try {
@@ -412,7 +417,6 @@ export class BasketStore {
 
       const success = await firstValueFrom(result$);
       if (success) {
-        await this.refreshBaskets();
         return true;
       }
     } catch (err) {
@@ -428,6 +432,80 @@ export class BasketStore {
   }
 
   /**
+   * Применяет событие добавления товара из подписки. Единственный источник правды — payload.offer.
+   * Если оффер уже есть (оптимистичное добавление) — заменяем его на полный offer из payload.
+   * Если нет — добавляем payload.offer в список. Без refetch.
+   */
+  applyBasketItemAdded(payload: BasketItemAddedOutput): void {
+    const prevBaskets = this._baskets();
+    const prevActive = this._activeBasket();
+    const basket = prevBaskets.find((b) => Number(b.id) === payload.basketId);
+    if (!basket) return;
+
+    const offers = basket.offers ?? [];
+    const offerId = Number(payload.offer.id);
+    const existingIdx = offers.findIndex((o) => Number(o.id) === offerId);
+    const nextOffers =
+      existingIdx >= 0
+        ? offers.map((o, i) => (i === existingIdx ? payload.offer : o))
+        : [...offers, payload.offer];
+    const sum = nextOffers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
+    const updatedBasket = { ...basket, offers: nextOffers, sum };
+    this._baskets.set(
+      prevBaskets.map((b) => (Number(b.id) === payload.basketId ? updatedBasket : b))
+    );
+    if (prevActive && Number(prevActive.id) === payload.basketId) {
+      this._activeBasket.set(updatedBasket);
+    }
+  }
+
+  /**
+   * Применяет событие удаления товара из подписки. Используем basketId и offerId из payload.
+   */
+  applyBasketItemRemoved(payload: BasketItemRemovedOutput): void {
+    const prevBaskets = this._baskets();
+    const prevActive = this._activeBasket();
+    const removeFromBasket = (basket: BasketModel): BasketModel => ({
+      ...basket,
+      offers: (basket.offers ?? []).filter((o) => Number(o.id) !== Number(payload.offerId)),
+    });
+    const updateSum = (basket: BasketModel): BasketModel => {
+      const offers = basket.offers ?? [];
+      const sum = offers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
+      return { ...basket, sum };
+    };
+    const updated = prevBaskets.map((b) =>
+      Number(b.id) === payload.basketId ? updateSum(removeFromBasket(b)) : b
+    );
+    this._baskets.set(updated);
+    if (prevActive && Number(prevActive.id) === payload.basketId) {
+      this._activeBasket.set(updated.find((b) => Number(b.id) === payload.basketId) ?? null);
+    }
+  }
+
+  /**
+   * Применяет событие обновления товара из подписки. Заменяем оффер на payload.offer.
+   */
+  applyBasketItemUpdated(payload: BasketItemUpdatedOutput): void {
+    const prevBaskets = this._baskets();
+    const prevActive = this._activeBasket();
+    const basket = prevBaskets.find((b) => Number(b.id) === payload.basketId);
+    if (!basket) return;
+
+    const offers = basket.offers ?? [];
+    const offerId = Number(payload.offer.id);
+    const nextOffers = offers.map((o) => (Number(o.id) === offerId ? payload.offer : o));
+    const sum = nextOffers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
+    const updatedBasket = { ...basket, offers: nextOffers, sum };
+    this._baskets.set(
+      prevBaskets.map((b) => (Number(b.id) === payload.basketId ? updatedBasket : b))
+    );
+    if (prevActive && Number(prevActive.id) === payload.basketId) {
+      this._activeBasket.set(updatedBasket);
+    }
+  }
+
+  /**
    * Перезагружает список корзин с сервера и обновляет активную корзину (по текущему id).
    */
   async refreshBaskets(): Promise<void> {
@@ -437,7 +515,7 @@ export class BasketStore {
 
     const baskets = await this.fetchBaskets();
     this._baskets.set(baskets);
-    const next = baskets.find((b) => String(b.id) === String(activeId)) ?? baskets[0] ?? null;
+    const next = baskets.find((b) => Number(b.id) === Number(activeId)) ?? baskets[0] ?? null;
     if (next) {
       this._activeBasket.set(next);
       this.persistence.setBasketIdForAccount(accountKey, String(next.id));

@@ -954,6 +954,21 @@
         ]
       }
     },
+    "/api/product/reportOfferStock": {
+      "get": {
+        "operationId": "ProductReportController_reportOfferStock",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Отчёт по наличию (offer_stock_mv)",
+        "tags": [
+          "product"
+        ]
+      }
+    },
     "/metrics": {
       "get": {
         "operationId": "MetricsController_getMetrics",

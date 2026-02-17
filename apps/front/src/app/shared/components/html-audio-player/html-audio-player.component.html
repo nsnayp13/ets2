@@ -1,0 +1,87 @@
+<div class="player">
+	<audio #audioPlayer [src]="audioUrl || ''"></audio>
+
+	<div class="player-container">
+		<!-- Player controls - full width -->
+		<div class="player-controls">
+			<!-- Top row: Progress bar and volume icon -->
+			<div class="progress-row">
+				<!-- Ссылка на звонок -->
+				<a
+					*ngIf="callId && callTitle"
+					[href]="'#call-' + callId"
+					(click)="onCallLinkClick($event)"
+					class="call-link-button"
+					[pTooltip]="'Перейти к записи: ' + callTitle"
+					tooltipPosition="top"
+				>
+					<i class="pi pi-link text-xs mr-1"></i>
+					{{ getShortCallTitle() }}
+				</a>
+
+				<div class="progress-container">
+					<span class="time current">{{ formatTime(currentTime()) }}</span>
+					<p-slider
+						[(ngModel)]="currentTimeValue"
+						[min]="0"
+						[max]="duration()"
+						[step]="0.01"
+						class="progress-bar"
+						(ngModelChange)="seekTo($event)"
+					/>
+					<span class="time duration">{{ formatTime(duration()) }}</span>
+				</div>
+				<div class="volume-icon-wrapper">
+					<button
+						#volumeButton
+						class="volume-icon-button"
+						(click)="toggleVolumeControl($event)"
+					>
+						<i [class]="volume() > 0 ? 'pi pi-volume-up' : 'pi pi-volume-off'"></i>
+					</button>
+					<div
+						#volumePopup
+						class="volume-control-popup"
+						*ngIf="showVolumeControl()"
+						(click)="$event.stopPropagation()"
+					>
+						<p-slider
+							[(ngModel)]="volumeValue"
+							[min]="0"
+							[max]="1"
+							[step]="0.01"
+							orientation="vertical"
+							class="volume-slider-popup"
+							(ngModelChange)="onVolumeChange($event)"
+						/>
+					</div>
+				</div>
+			</div>
+
+			<!-- Bottom row: Playback controls -->
+			<div class="main-controls">
+				<button
+					class="control-button rewind"
+					(click)="rewind()"
+					[pTooltip]="hasPrevious ? 'Предыдущий звонок' : 'Назад на 10 сек'"
+					tooltipPosition="top"
+					[disabled]="!hasPrevious && !getAudioElement()"
+				>
+					<i class="pi pi-step-backward"></i>
+				</button>
+				<button class="control-button play-pause" (click)="togglePlay()">
+					<i [class]="isPlaying() ? 'pi pi-pause' : 'pi pi-play'"></i>
+				</button>
+				<button
+					class="control-button forward"
+					(click)="forward()"
+					[pTooltip]="hasNext ? 'Следующий звонок' : 'Вперед на 10 сек'"
+					tooltipPosition="top"
+					[disabled]="!hasNext"
+				>
+					<i class="pi pi-step-forward"></i>
+				</button>
+			</div>
+		</div>
+	</div>
+</div>

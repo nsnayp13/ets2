@@ -1,25 +1,35 @@
-<div class="client-history-container">
+<div #container class="client-history-container relative">
 	<div *ngIf="isLoading()" class="flex items-center justify-center p-8">
 		<div class="text-gray-500">Загрузка истории...</div>
 	</div>
 
-	<div *ngIf="!isLoading() && historyItems().length === 0" class="flex items-center justify-center p-8">
+	<div
+		*ngIf="!isLoading() && historyItems().length === 0"
+		class="flex items-center justify-center p-8"
+	>
 		<div class="text-gray-500">История пуста</div>
 	</div>
 
-	<div *ngIf="!isLoading() && historyItems().length > 0" class="flex flex-col gap-2">
+	<div *ngIf="!isLoading() && historyItems().length > 0" class="flex flex-col gap-2 pb-32">
 		<!-- Звонок -->
 		<div
 			*ngFor="let item of historyItems()"
+			[id]="item.type === 'call' && item.call ? 'call-' + item.call.id : null"
 			class="history-item p-3 bg-white rounded-lg border border-gray-200 hover:border-gray-300 transition-colors"
 		>
 			<!-- Звонок -->
-			<div *ngIf="item.type === 'call' && item.call" class="flex items-start justify-between gap-4">
+			<div
+				*ngIf="item.type === 'call' && item.call"
+				class="flex items-start justify-between gap-4"
+			>
 				<div class="flex-1">
 					<div class="flex items-center gap-2 mb-2">
 						<img
 							*ngIf="item.call.user?.photoFile?.filepath"
-							[src]="'https://api.etsgroup.ru/' + (item.call.user?.photoFile?.filepath || '')"
+							[src]="
+								'https://api.etsgroup.ru/' +
+								(item.call.user?.photoFile?.filepath || '')
+							"
 							[alt]="item.call.user?.fullName || 'Пользователь'"
 							class="w-8 h-8 rounded-full object-cover shrink-0"
 							onerror="this.style.display='none'"
@@ -33,18 +43,25 @@
 						>
 							{{ item.call.incoming ? 'Входящий' : 'Исходящий' }}
 						</span>
-						<span class="text-sm text-gray-600">{{ item.date | relativeTime }}</span>
-						<span *ngIf="item.call.user?.fullName" class="text-sm font-medium text-gray-700">
+						<span *ngIf="item.call.dateCreate" class="text-sm text-gray-600">
+							{{ item.call.dateCreate | relativeTime }}
+						</span>
+						<span
+							*ngIf="item.call.user?.fullName"
+							class="text-sm font-medium text-gray-700"
+						>
 							{{ item.call.user?.fullName }}
 						</span>
 					</div>
 
 					<div class="text-sm text-gray-700 mb-1">
-						<span class="font-medium">Телефон:</span> {{ item.call.phoneNumber || '—' }}
+						<span class="font-medium">Телефон:</span>
+						{{ item.call.phoneNumber || '—' }}
 					</div>
 
 					<div class="text-sm text-gray-700 mb-1">
-						<span class="font-medium">Длительность:</span> {{ formatDuration(item.call.duration) }}
+						<span class="font-medium">Длительность:</span>
+						{{ formatDuration(item.call.duration) }}
 					</div>
 
 					<div *ngIf="item.call.transcribe" class="text-sm text-gray-600 mt-2 italic">
@@ -65,18 +82,25 @@
 						pTooltip="{{ isPlaying(item.call.id) ? 'Остановить' : 'Прослушать' }}"
 						tooltipPosition="left"
 					>
-						<span [class]="isPlaying(item.call.id) ? 'pi pi-pause' : 'pi pi-play'"></span>
+						<span
+							[class]="isPlaying(item.call.id) ? 'pi pi-pause' : 'pi pi-play'"
+						></span>
 					</button>
 				</div>
 			</div>
-
 			<!-- Реализация -->
-			<div *ngIf="item.type === 'realization' && item.realization" class="flex items-start justify-between gap-4">
+			<div
+				*ngIf="item.type === 'realization' && item.realization"
+				class="flex items-start justify-between gap-4"
+			>
 				<div class="flex-1">
 					<div class="flex items-center gap-2 mb-2">
 						<img
 							*ngIf="item.realization.author?.photoFile?.filepath"
-							[src]="'https://api.etsgroup.ru/' + (item.realization.author?.photoFile?.filepath || '')"
+							[src]="
+								'https://api.etsgroup.ru/' +
+								(item.realization.author?.photoFile?.filepath || '')
+							"
 							[alt]="item.realization.author?.fullName || 'Автор'"
 							class="w-8 h-8 rounded-full object-cover shrink-0"
 							onerror="this.style.display='none'"
@@ -86,8 +110,13 @@
 						>
 							Реализация
 						</span>
-						<span class="text-sm text-gray-600">{{ item.date | relativeTime }}</span>
-						<span *ngIf="item.realization.author?.fullName" class="text-sm font-medium text-gray-700">
+						<span class="text-sm text-gray-600">
+							{{ item.date | relativeTime }} 12312
+						</span>
+						<span
+							*ngIf="item.realization.author?.fullName"
+							class="text-sm font-medium text-gray-700"
+						>
 							{{ item.realization.author?.fullName }}
 						</span>
 					</div>
@@ -113,7 +142,8 @@
 					</div>
 
 					<div *ngIf="item.realization.docName" class="text-sm text-gray-700 mb-1">
-						<span class="font-medium">Документ:</span> {{ item.realization.docName }}
+						<span class="font-medium">Документ:</span>
+						{{ item.realization.docName }}
 					</div>
 
 					<div *ngIf="item.realization.datePayment" class="text-sm text-gray-600">
@@ -124,5 +154,26 @@
 			</div>
 		</div>
 	</div>
-</div>
 
+	<div
+		class="player fixed bottom-4 z-50"
+		*ngIf="currentAudioUrl()"
+		[ngStyle]="{
+			width: playerStyle().width || '100%',
+			'max-width': playerStyle().maxWidth || '800px',
+		}"
+	>
+		<ets-html-audio-player
+			[audioUrl]="currentAudioUrl()"
+			[callInfo]="currentCallInfo()"
+			[callId]="currentPlayingId()"
+			[callTitle]="getCurrentCallTitle()"
+			[scrollToCallFn]="scrollToCall"
+			[navigateToPreviousFn]="navigateToPreviousCall"
+			[navigateToNextFn]="navigateToNextCall"
+			[hasPrevious]="hasPreviousCall()"
+			[hasNext]="hasNextCall()"
+			(playStopped)="onPlayerStopped()"
+		></ets-html-audio-player>
+	</div>
+</div>

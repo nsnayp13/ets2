@@ -2,10 +2,11 @@ import { Component, OnInit, inject, DestroyRef, computed, signal, effect } from 
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Kit, KitWithQnt, OfferCalculated } from '@common/back-gql/graphql';
+import { Kit, KitWithQnt, OfferCalculated, StockType } from '@common/back-gql/graphql';
+import { DialogModule } from 'primeng/dialog';
 import { ProductOfferStore } from './stores/product-offer.store';
 import { AccountStore, BasketStore } from '../..';
-import { OfferOffersPanelComponent } from './offer-offers-panel/offer-offers-panel.component';
+import { OfferOffersPanelComponent, type KitBadgeFlags } from './offer-offers-panel/offer-offers-panel.component';
 import { OfferKitsPanelComponent } from './offer-kits-panel/offer-kits-panel.component';
 import { OfferAssociatedPanelComponent } from './offer-associated-panel/offer-associated-panel.component';
 import { OfferComplexReplacesPanelComponent } from './offer-complex-replaces-panel/offer-complex-replaces-panel.component';
@@ -27,6 +28,7 @@ import type { ProductClickPayload } from './offer-associated-panel/offer-associa
   standalone: true,
   imports: [
     CommonModule,
+    DialogModule,
     OfferOffersPanelComponent,
     OfferKitsPanelComponent,
     OfferAssociatedPanelComponent,
@@ -131,12 +133,69 @@ import type { ProductClickPayload } from './offer-associated-panel/offer-associa
               [headerTitle]="offersPanelTitle()"
               [showBackButton]="!store.isMainProduct()"
               [productImages]="store.images()"
+              [kitBadgeByProductId]="kitBadgeByProductId()"
               (back)="store.resetToMainProduct()"
+              (badgeClick)="openKitBadgeModal($event)"
               (addToBasket)="onAddToBasket($event)"
               (removeFromBasket)="onRemoveFromBasket($event)"
             />
-          </div>
+          </div> 
         </div>
+
+        <!-- Модалка: комплекты, отфильтрованные по productId (комплект или входит в комплект) -->
+        <p-dialog
+          [header]="kitBadgeModalTitle()"
+          [visible]="kitBadgeModalPayload() !== null"
+          [modal]="true"
+          [dismissableMask]="true"
+          [style]="{ width: '42rem' }"
+          (visibleChange)="onKitBadgeModalVisibleChange($event)"
+        >
+          <div class="flex flex-col gap-3">
+            @for (kit of filteredKitsForModal(); track kit.id) {
+              <div class="border border-gray-200 rounded-lg p-3">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <i
+                    class="fas fa-circle text-[10px] shrink-0"
+                    [ngClass]="isKitInStock(kit.stockType) ? 'text-green-500' : 'text-red-500'"
+                    [attr.title]="isKitInStock(kit.stockType) ? 'В наличии' : 'Нет в наличии'"
+                  ></i>
+                  <span
+                    class="font-medium text-sm text-gray-800 whitespace-nowrap"
+                    [class.bg-yellow-200]="kitBadgeModalPayload() === kit.id"
+                  >{{ kit.brand }} {{ kit.oem }}</span>
+                  @if (isProductIdInKitItems(kitBadgeModalPayload(), kit)) {
+                    <span class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 whitespace-nowrap">
+                      Входит в состав
+                    </span>
+                  }
+                </div>
+                @if (kit.name) {
+                  <div class="text-xs text-gray-500 mt-0.5">{{ kit.name }}</div>
+                }
+                @if (kit.items?.length) {
+                  <ul class="mt-2 space-y-1 text-xs text-gray-600">
+                    @for (item of kit.items; track item.id) {
+                      <li class="flex items-center gap-2">
+                        <i
+                          class="fas fa-circle text-[8px] shrink-0"
+                          [ngClass]="isKitInStock(item.stockType) ? 'text-green-500' : 'text-red-500'"
+                          [attr.title]="isKitInStock(item.stockType) ? 'В наличии' : 'Нет в наличии'"
+                        ></i>
+                        <span
+                          class="whitespace-nowrap"
+                          [class.bg-yellow-200]="kitBadgeModalPayload() === item.id"
+                        >{{ item.brand }} {{ item.oem }}</span>
+                        @if (item.name) { <span class="text-gray-400">— {{ item.name }}</span> }
+                        <span class="text-gray-400 shrink-0">×{{ item.qty }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+          </div>
+        </p-dialog>
 
       } @else {
         <p class="text-gray-400 py-8">Ожидание загрузки данных...</p>
@@ -166,6 +225,52 @@ export class OfferPageComponent implements OnInit {
       }
     });
   }
+
+  /** По productId — флаги «Комплект» и «В комплекте». Товар может быть и тем и другим одновременно. */
+  readonly kitBadgeByProductId = computed((): Record<number, KitBadgeFlags> => {
+    const map: Record<number, KitBadgeFlags> = {};
+    const kits = this.store.kits();
+    for (const kit of kits) {
+      if (!map[kit.id]) map[kit.id] = { isKit: false, isInKit: false };
+      map[kit.id].isKit = true;
+      for (const item of kit.items ?? []) {
+        if (!map[item.id]) map[item.id] = { isKit: false, isInKit: false };
+        map[item.id].isInKit = true;
+      }
+    }
+    return map;
+  });
+
+  /** productId, для которого открыта модалка комплектов (null — модалка закрыта). */
+  readonly kitBadgeModalPayload = signal<number | null>(null);
+
+  /** Заголовок модалки: «Комплект», «Входит в комплект» или «Комплект и входит в комплект». */
+  readonly kitBadgeModalTitle = computed(() => {
+    const productId = this.kitBadgeModalPayload();
+    const flags = productId != null ? this.kitBadgeByProductId()[productId] : null;
+    if (!flags) return '';
+    if (flags.isKit && flags.isInKit) return 'Комплект и входит в комплект';
+    if (flags.isKit) return 'Комплект';
+    return 'Входит в комплект';
+  });
+
+  /** Комплекты для модалки: где этот товар является комплектом ИЛИ входит в состав (объединение). */
+  readonly filteredKitsForModal = computed((): Kit[] => {
+    const productId = this.kitBadgeModalPayload();
+    const kits = this.store.kits();
+    if (productId == null) return [];
+    const asKit = kits.filter(k => k.id === productId);
+    const asItem = kits.filter(k => k.items?.some(it => it.id === productId) ?? false);
+    const seen = new Set<number>();
+    const result: Kit[] = [];
+    for (const k of [...asKit, ...asItem]) {
+      if (!seen.has(k.id)) {
+        seen.add(k.id);
+        result.push(k);
+      }
+    }
+    return result;
+  });
 
   /** Заголовок панели офферов: «Предложения» или «Предложения из комплекта / альтернативы …». */
   readonly offersPanelTitle = computed(() => {
@@ -209,6 +314,25 @@ export class OfferPageComponent implements OnInit {
 
   onSelectKitItem(item: KitWithQnt): void {
     this.store.selectKitItem(item);
+  }
+
+  /** Признак «в наличии» по stockType (как в панели комплектов). */
+  isKitInStock(stockType: StockType | null | undefined): boolean {
+    return stockType === StockType.ProductInStock || stockType === StockType.CrossInStock;
+  }
+
+  /** true, если productId входит в состав комплекта (и не является самим комплектом). */
+  isProductIdInKitItems(productId: number | null, kit: Kit): boolean {
+    if (productId == null || productId === kit.id) return false;
+    return kit.items?.some(it => it.id === productId) ?? false;
+  }
+
+  openKitBadgeModal(payload: { productId: number }): void {
+    this.kitBadgeModalPayload.set(payload.productId);
+  }
+
+  onKitBadgeModalVisibleChange(visible: boolean): void {
+    if (!visible) this.kitBadgeModalPayload.set(null);
   }
 
   onProductClick(payload: ProductClickPayload): void {

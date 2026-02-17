@@ -18,6 +18,12 @@ export interface BrandGroup {
   offers: OfferCalculated[];
 }
 
+/** Признаки комплекта для товара: может быть и комплектом, и входить в комплект одновременно. */
+export interface KitBadgeFlags {
+  isKit: boolean;
+  isInKit: boolean;
+}
+
 /** Миниатюра фото товара для отображения в заголовке группы (productId — для фильтра по группе). */
 export interface ProductImageThumb {
   id: number;
@@ -169,6 +175,53 @@ export interface ProductImageThumb {
                           class="w-9 h-9 rounded border border-gray-200 object-cover bg-gray-50"
                         />
                       }
+                      @if (getKitBadge(item.group.productId); as flags) {
+                        <div class="shrink-0 flex items-center gap-1">
+                          @if (flags.isKit) {
+                            <button
+                              type="button"
+                              class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium cursor-pointer border-0 bg-blue-100 text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                              title="Является комплектом"
+                              (click)="$event.stopPropagation(); badgeClick.emit({ productId: item.group.productId })"
+                            >
+                              Комплект
+                            </button>
+                          }
+                          @if (flags.isInKit) {
+                            <button
+                              type="button"
+                              class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium cursor-pointer border-0 bg-amber-100 text-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                              title="Входит в комплект"
+                              (click)="$event.stopPropagation(); badgeClick.emit({ productId: item.group.productId })"
+                            >
+                              В комплекте
+                            </button>
+                          }
+                        </div>
+                      }
+                    </div>
+                  } @else if (getKitBadge(item.group.productId); as flags) {
+                    <div class="shrink-0 flex items-center gap-1 ml-1">
+                      @if (flags.isKit) {
+                        <button
+                          type="button"
+                          class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium cursor-pointer border-0 bg-blue-100 text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                          title="Является комплектом"
+                          (click)="$event.stopPropagation(); badgeClick.emit({ productId: item.group.productId })"
+                        >
+                          Комплект
+                        </button>
+                      }
+                      @if (flags.isInKit) {
+                        <button
+                          type="button"
+                          class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium cursor-pointer border-0 bg-amber-100 text-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                          title="Входит в комплект"
+                          (click)="$event.stopPropagation(); badgeClick.emit({ productId: item.group.productId })"
+                        >
+                          В комплекте
+                        </button>
+                      }
                     </div>
                   }
                 </div> 
@@ -250,8 +303,12 @@ export class OfferOffersPanelComponent {
   readonly showBackButton = input<boolean>(false);
   /** Фото товара — миниатюры выводятся в заголовке группы (режим «По бренду»). */
   readonly productImages = input<ProductImageThumb[]>([]);
+  /** По productId — флаги «Комплект» / «В комплекте» (режим группировки). Товар может быть и тем и другим. */
+  readonly kitBadgeByProductId = input<Record<number, KitBadgeFlags>>({});
 
   readonly back = output<void>();
+  /** Клик по бейджу «Комплект» / «В комплекте» — открыть модалку с отфильтрованными комплектами. */
+  readonly badgeClick = output<{ productId: number }>();
   /** quantity — выбранное пользователем количество при добавлении; avia — тип доставки (true = авиа). */
   readonly addToBasket = output<{ offer: OfferCalculated; quantity: number; avia: boolean }>();
   readonly removeFromBasket = output<OfferCalculated>();
@@ -346,6 +403,13 @@ export class OfferOffersPanelComponent {
   /** Изображения для группы: только с совпадающим productId. */
   getImagesForGroup(productId: number): ProductImageThumb[] {
     return this.productImages().filter(img => img.productId === productId);
+  }
+
+  /** Флаги комплекта для productId в режиме группировки (оба могут быть true). */
+  getKitBadge(productId: number): KitBadgeFlags | undefined {
+    const flags = this.kitBadgeByProductId()[productId];
+    if (!flags || (!flags.isKit && !flags.isInKit)) return undefined;
+    return flags;
   }
 
   /** Используется только вне grouped-режима; в grouped-режиме состояние берётся из groupsWithVisible (по индексу). */

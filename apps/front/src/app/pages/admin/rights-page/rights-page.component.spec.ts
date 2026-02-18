@@ -39,13 +39,17 @@ describe('RightsPageComponent - Roles', () => {
 		fixture = TestBed.createComponent(RightsPageComponent);
 		component = fixture.componentInstance;
 
+		// Мокируем методы загрузки данных, чтобы они не выполнялись в тестах
+		jest.spyOn(component, 'loadUserRights').mockImplementation(jest.fn());
+		jest.spyOn(component, 'loadUserRoles').mockImplementation(jest.fn());
+
 		// Инициализируем роли для тестирования
 		component.roles.set(mockRoles);
 
 		// Устанавливаем selectedUserId в тестовое значение, чтобы эффект не очищал roleIds
-		// Используем 0 как тестовое значение (не null)
-		component.selectedUserId.set(0);
-		component.form.patchValue({ userId: 0 });
+		// Используем 1 как тестовое значение (не null)
+		component.selectedUserId.set(1);
+		component.form.patchValue({ userId: 1 });
 
 		// Сначала запускаем detectChanges, чтобы эффекты выполнились
 		fixture.detectChanges();

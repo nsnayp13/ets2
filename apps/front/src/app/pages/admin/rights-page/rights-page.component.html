@@ -11,7 +11,8 @@
 				<!-- Выбор пользователя -->
 				<div class="mb-6">
 					<label class="block text-sm font-medium mb-2">
-						Пользователь <span class="text-red-500">*</span>
+						Пользователь
+						<span class="text-red-500">*</span>
 					</label>
 
 					<ets-uni-select-lookup
@@ -39,7 +40,10 @@
 										(ngModelChange)="toggleAllRoles()"
 										[ngModelOptions]="{ standalone: true }"
 									></p-checkbox>
-									<label class="text-sm font-medium text-gray-700 cursor-pointer" (click)="toggleAllRoles()">
+									<label
+										class="text-sm font-medium text-gray-700 cursor-pointer"
+										(click)="toggleAllRoles()"
+									>
 										Выбрать все
 									</label>
 								</div>
@@ -47,13 +51,22 @@
 
 							<!-- Список ролей -->
 							<div class="space-y-2">
-								@for (roleControl of roleIds.controls; track $index; let i = $index) {
-									<div class="flex items-center gap-2 p-2 rounded hover:bg-gray-100">
+								@for (
+									roleControl of roleIds.controls;
+									track $index;
+									let i = $index
+								) {
+									<div
+										class="flex items-center gap-2 p-2 rounded hover:bg-gray-100"
+									>
 										<p-checkbox
 											[binary]="true"
 											[formControl]="$any(roleControl)"
 										></p-checkbox>
-										<label class="text-sm text-gray-700 cursor-pointer flex-1" (click)="toggleRole(i)">
+										<label
+											class="text-sm text-gray-700 cursor-pointer flex-1"
+											(click)="toggleRole(i)"
+										>
 											{{ getRoleName(roles()[i]) }}
 										</label>
 									</div>
@@ -70,13 +83,16 @@
 							<div class="flex items-center gap-3">
 								<h2 class="text-xl font-semibold">Права на компоненты</h2>
 								<span class="text-sm text-gray-500">
-									(Показано: {{ filteredComponentRights().length }} из {{ componentRights.length }})
+									(Показано: {{ filteredComponentRights().length }} из
+									{{ componentRights.length }})
 								</span>
 							</div>
 							<!-- Поиск и фильтр по правам -->
 							<div class="flex items-center gap-4 flex-wrap">
 								<div class="flex items-center gap-2">
-									<label class="text-sm text-gray-600 whitespace-nowrap">Поиск:</label>
+									<label class="text-sm text-gray-600 whitespace-nowrap">
+										Поиск:
+									</label>
 									<input
 										type="text"
 										pInputText
@@ -88,7 +104,9 @@
 									/>
 								</div>
 								<div class="flex items-center gap-2">
-									<label class="text-sm text-gray-600 whitespace-nowrap">Фильтр:</label>
+									<label class="text-sm text-gray-600 whitespace-nowrap">
+										Фильтр:
+									</label>
 									<p-select
 										[options]="rightsFilterOptions"
 										[(ngModel)]="rightsFilter"
@@ -104,8 +122,13 @@
 
 						@if (filteredComponentRights().length > 0) {
 							<div class="space-y-3">
-								@for (right of filteredComponentRights(); track right.value.componentId) {
-									<div class="flex items-center gap-4 p-3 rounded border border-gray-300">
+								@for (
+									right of filteredComponentRights();
+									track right.value.componentId
+								) {
+									<div
+										class="flex items-center gap-4 p-3 rounded border border-gray-300"
+									>
 										<!-- Название компонента -->
 										<div class="flex-1 min-w-[300px]">
 											<span class="text-sm font-medium text-gray-700">
@@ -117,7 +140,11 @@
 										<div class="flex items-center gap-4">
 											<!-- Право на чтение -->
 											<div class="flex items-center gap-2">
-												<label class="text-xs text-gray-600 whitespace-nowrap">Чтение:</label>
+												<label
+													class="text-xs text-gray-600 whitespace-nowrap"
+												>
+													Чтение:
+												</label>
 												<p-toggleSwitch
 													[formControl]="getFormControl(right, 'read')"
 												></p-toggleSwitch>
@@ -125,7 +152,11 @@
 
 											<!-- Право на запись -->
 											<div class="flex items-center gap-2">
-												<label class="text-xs text-gray-600 whitespace-nowrap">Запись:</label>
+												<label
+													class="text-xs text-gray-600 whitespace-nowrap"
+												>
+													Запись:
+												</label>
 												<p-toggleSwitch
 													[formControl]="getFormControl(right, 'write')"
 												></p-toggleSwitch>
@@ -135,7 +166,9 @@
 								}
 							</div>
 						} @else {
-							<div class="text-center py-8 text-gray-500 border border-gray-300 rounded">
+							<div
+								class="text-center py-8 text-gray-500 border border-gray-300 rounded"
+							>
 								Нет компонентов, соответствующих выбранному фильтру
 							</div>
 						}

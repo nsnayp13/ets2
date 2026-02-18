@@ -16,8 +16,8 @@ export class RightsService {
 	 * Получить компоненты, к которым у пользователя есть доступ
 	 *
 	 * Логика:
-	 * 1. Получаем компоненты через роли пользователя (component_role)
-	 * 2. Получаем компоненты напрямую назначенные пользователю (component_user)
+	 * 1. Получаем компоненты через роли пользователя (component_role) где read=true или write=true
+	 * 2. Получаем компоненты напрямую назначенные пользователю (component_user) где read=true или write=true
 	 * 3. Объединяем результаты, исключая дубликаты
 	 */
 	async getComponentsByUser(user: UserEntity): Promise<ComponentEntity[]> {
@@ -32,8 +32,8 @@ export class RightsService {
 				.filter(role => role.module?.id === MODULE_ID)
 				.map(role => role.id) || [];
 
-		// 1. Получаем компоненты через роли (component_role) с populate компонента
-		const roleComponents =
+		// 1. Получаем компоненты через роли (component_role) где read=true или write=true
+		const allRoleComponents =
 			roleIds.length > 0
 				? await this.em.getRepository(ComponentRoleEntity).find(
 						{
@@ -44,11 +44,16 @@ export class RightsService {
 					)
 				: [];
 
+		// Фильтруем только те, где read=true или write=true
+		const roleComponents = allRoleComponents.filter(
+			rc => rc.read === true || rc.write === true,
+		);
+
 		const roleComponentIds = roleComponents.map(rc => rc.component.id);
 
 		// 2. Получаем компоненты напрямую назначенные пользователю (component_user)
-		// Исключаем те, которые уже получены через роли
-		const userComponents = await this.em.getRepository(ComponentUserEntity).find(
+		// где read=true или write=true, исключаем те, которые уже получены через роли
+		const allUserComponents = await this.em.getRepository(ComponentUserEntity).find(
 			{
 				user: user.id,
 				component: {
@@ -57,6 +62,11 @@ export class RightsService {
 				},
 			},
 			{ populate: ['component'] },
+		);
+
+		// Фильтруем только те, где read=true или write=true
+		const userComponents = allUserComponents.filter(
+			uc => uc.read === true || uc.write === true,
 		);
 
 		// 3. Объединяем компоненты из ролей и пользователя

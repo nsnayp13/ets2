@@ -2,8 +2,9 @@ import { Collection, Entity, ManyToOne, OneToMany, PrimaryKey, Property } from '
 import { ModuleEntity } from './module.entity';
 import { ComponentRoleEntity } from './component-role.entity';
 import { ComponentUserEntity } from './component-user.entity';
+import { ComponentRepository } from './component.repository';
 
-@Entity({ schema: 'membership', tableName: 'component' })
+@Entity({ schema: 'membership', tableName: 'component', repository: () => ComponentRepository })
 export class ComponentEntity {
 	@PrimaryKey()
 	id!: number;
@@ -26,3 +27,6 @@ export class ComponentEntity {
 	@OneToMany(() => ComponentUserEntity, product => product.component)
 	userComponents = new Collection<ComponentUserEntity>(this);
 }
+
+// Экспортируем тип для использования в других местах
+export type { ComponentFilterType } from './component.types';

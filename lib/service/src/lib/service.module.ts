@@ -25,6 +25,7 @@ import { PlanReportService } from './report/plan-report.service';
 import { OrderService } from './order/order.service';
 import { HitService } from './hit/hit.service';
 import { RightsService } from './rights/rights.service';
+import { ComponentService } from './rights/component.service';
 import { BasketService } from './order/basket.service';
 import { KitService } from './kit/kit.service';
 import { AccountService } from './account/account.service';
@@ -117,6 +118,7 @@ import { CompanyWizardService } from './company';
 		OrderService,
 		HitService,
 		RightsService,
+		ComponentService,
 		BasketService,
 		KitService,
 		AccountService,
@@ -199,6 +201,7 @@ import { CompanyWizardService } from './company';
 		OrderService,
 		HitService,
 		RightsService,
+		ComponentService,
 		BasketService,
 		KitService,
 		AccountService,

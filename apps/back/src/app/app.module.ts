@@ -35,6 +35,8 @@ import { RealizationOutputMapper } from './api/realization/mappers/realization-o
 import { DepartmentResolver } from './api/department/department.resolver';
 import { DepartmentMapResolver } from './api/department-map/department-map.resolver';
 import { DepartmentMapOutputMapper } from './api/department-map/mappers/department-map-output.mapper';
+import { ComponentResolver } from './api/component/component.resolver';
+import { ComponentOutputMapper } from './api/component/mappers/component-output.mapper';
 import { CurrencyResolver } from './api/currency/currency.resolver';
 import { CurrencyOutputMapper } from './api/currency/mappers/currency-output.mapper';
 import { PriceTypeResolver } from './api/price-type/price-type.resolver';
@@ -413,6 +415,8 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		DepartmentResolver,
 		DepartmentMapResolver,
 		DepartmentMapOutputMapper,
+		ComponentResolver,
+		ComponentOutputMapper,
 		CurrencyResolver,
 		CurrencyOutputMapper,
 		PriceTypeResolver,

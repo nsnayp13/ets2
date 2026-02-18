@@ -48,7 +48,6 @@ import { LevelPricesComponent } from './tabs/level_prices/level_prices.component
 import { LoggerService } from '../../../core/services/logger.service';
 import { SalesSummaryWidgetComponent } from './sales-summary-widget/sales-summary-widget.component';
 import { ClientHistoryComponent } from './tabs/client-history/client-history.component';
-import { ClientAnalysWidgetComponent } from './client-analys-widget/client-analys-widget.component';
 import { BonusProgramComponent } from './tabs/bonus-program/bonus-program.component';
 import { CompanyNameEditorComponent } from './company-name-editor/company-name-editor.component';
 import { MoveContractorFormComponent } from './move-contractor-form/move-contractor-form.component';
@@ -61,7 +60,6 @@ import {
 	TreeClickEvent,
 	ComponentProps,
 } from './client-panel.types';
-import { TreeNodeContextMenuComponent } from '../tree-company/tree-node-context-menu/tree-node-context-menu.component';
 
 type NodeLevelType = 'account' | 'client' | 'contact' | 'contractor' | 'address';
 
@@ -121,7 +119,6 @@ const PANEL_GROUP: Partial<Record<PANEL_COMPONENT_NAME, 'account' | 'client'>> =
 		ClientMeetsComponent,
 		SalesSummaryWidgetComponent,
 		ClientHistoryComponent,
-		ClientAnalysWidgetComponent,
 		TooltipModule,
 		ButtonModule,
 		Popover,
@@ -129,7 +126,6 @@ const PANEL_GROUP: Partial<Record<PANEL_COMPONENT_NAME, 'account' | 'client'>> =
 		CompanyNameEditorComponent,
 		MoveContractorFormComponent,
 		DepartmentFormComponent,
-		TreeNodeContextMenuComponent,
 	],
 	templateUrl: './client-panel.component.html',
 	styleUrl: './client-panel.component.css',

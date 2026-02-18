@@ -78,7 +78,6 @@ export const adminRoutes: Route[] = [
 				m => m.DeliveryTimeframesComponent,
 			),
 	},
-	
 	{
 		path: 'loyalty-stat',
 		loadComponent: () =>
@@ -92,5 +91,10 @@ export const adminRoutes: Route[] = [
 			import('./offer-stock-page/offer-stock-page.component').then(
 				m => m.OfferStockPageComponent,
 			),
+	},
+	{
+		path: 'rights',
+		loadComponent: () =>
+			import('./rights-page/rights-page.component').then(m => m.RightsPageComponent),
 	},
 ];

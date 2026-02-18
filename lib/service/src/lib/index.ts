@@ -244,6 +244,9 @@ export * from './report/plan-report.service';
 
 // Rights module
 export * from './rights/component.entity';
+export * from './rights/component.repository';
+export * from './rights/component.service';
+export * from './rights/component.types';
 export * from './rights/component-role.entity';
 export * from './rights/component-user.entity';
 export * from './rights/module.entity';

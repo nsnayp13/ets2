@@ -1,0 +1,166 @@
+<div class="container mx-auto p-6">
+	<h1 class="text-2xl font-bold mb-6">Настройка прав пользователей</h1>
+
+	@if (loading()) {
+		<div class="flex justify-center items-center py-8">
+			<p-progressSpinner></p-progressSpinner>
+		</div>
+	} @else {
+		<p-card>
+			<form [formGroup]="form" (ngSubmit)="onSave()">
+				<!-- Выбор пользователя -->
+				<div class="mb-6">
+					<label class="block text-sm font-medium mb-2">
+						Пользователь <span class="text-red-500">*</span>
+					</label>
+
+					<ets-uni-select-lookup
+						entityType="user"
+						[config]="userLookupConfig"
+						[getItemQuery]="getUserQuery"
+						[getItemsQuery]="getUsersQuery"
+						[(ngModel)]="selectedUserId"
+						(ngModelChange)="onUserChange($event)"
+						[ngModelOptions]="{ standalone: true }"
+					></ets-uni-select-lookup>
+				</div>
+
+				<!-- Форма выбора ролей -->
+				@if (selectedUserId() && roles().length > 0) {
+					<div class="mb-6">
+						<h2 class="text-xl font-semibold mb-4">Роли</h2>
+						<div class="border border-gray-300 rounded p-4 bg-gray-50">
+							<!-- Чекбокс "Выбрать все" -->
+							<div class="mb-3 pb-3 border-b border-gray-300">
+								<div class="flex items-center gap-2">
+									<p-checkbox
+										[binary]="true"
+										[ngModel]="isAllRolesSelected()"
+										(ngModelChange)="toggleAllRoles()"
+										[ngModelOptions]="{ standalone: true }"
+									></p-checkbox>
+									<label class="text-sm font-medium text-gray-700 cursor-pointer" (click)="toggleAllRoles()">
+										Выбрать все
+									</label>
+								</div>
+							</div>
+
+							<!-- Список ролей -->
+							<div class="space-y-2">
+								@for (roleControl of roleIds.controls; track $index; let i = $index) {
+									<div class="flex items-center gap-2 p-2 rounded hover:bg-gray-100">
+										<p-checkbox
+											[binary]="true"
+											[formControl]="$any(roleControl)"
+										></p-checkbox>
+										<label class="text-sm text-gray-700 cursor-pointer flex-1" (click)="toggleRole(i)">
+											{{ getRoleName(roles()[i]) }}
+										</label>
+									</div>
+								}
+							</div>
+						</div>
+					</div>
+				}
+
+				<!-- Форма прав на компоненты -->
+				@if (selectedUserId() && componentRights.length > 0) {
+					<div class="mb-6">
+						<div class="flex items-center justify-between mb-4">
+							<div class="flex items-center gap-3">
+								<h2 class="text-xl font-semibold">Права на компоненты</h2>
+								<span class="text-sm text-gray-500">
+									(Показано: {{ filteredComponentRights().length }} из {{ componentRights.length }})
+								</span>
+							</div>
+							<!-- Поиск и фильтр по правам -->
+							<div class="flex items-center gap-4 flex-wrap">
+								<div class="flex items-center gap-2">
+									<label class="text-sm text-gray-600 whitespace-nowrap">Поиск:</label>
+									<input
+										type="text"
+										pInputText
+										[ngModel]="rightsSearchQuery()"
+										(ngModelChange)="rightsSearchQuery.set($event)"
+										[ngModelOptions]="{ standalone: true }"
+										placeholder="Название или описание компонента"
+										class="w-64"
+									/>
+								</div>
+								<div class="flex items-center gap-2">
+									<label class="text-sm text-gray-600 whitespace-nowrap">Фильтр:</label>
+									<p-select
+										[options]="rightsFilterOptions"
+										[(ngModel)]="rightsFilter"
+										optionLabel="label"
+										optionValue="value"
+										[ngModelOptions]="{ standalone: true }"
+										styleClass="w-64"
+										[showClear]="false"
+									></p-select>
+								</div>
+							</div>
+						</div>
+
+						@if (filteredComponentRights().length > 0) {
+							<div class="space-y-3">
+								@for (right of filteredComponentRights(); track right.value.componentId) {
+									<div class="flex items-center gap-4 p-3 rounded border border-gray-300">
+										<!-- Название компонента -->
+										<div class="flex-1 min-w-[300px]">
+											<span class="text-sm font-medium text-gray-700">
+												{{ getComponentName(right.value.componentId) }}
+											</span>
+										</div>
+
+										<!-- Переключатели прав -->
+										<div class="flex items-center gap-4">
+											<!-- Право на чтение -->
+											<div class="flex items-center gap-2">
+												<label class="text-xs text-gray-600 whitespace-nowrap">Чтение:</label>
+												<p-toggleSwitch
+													[formControl]="getFormControl(right, 'read')"
+												></p-toggleSwitch>
+											</div>
+
+											<!-- Право на запись -->
+											<div class="flex items-center gap-2">
+												<label class="text-xs text-gray-600 whitespace-nowrap">Запись:</label>
+												<p-toggleSwitch
+													[formControl]="getFormControl(right, 'write')"
+												></p-toggleSwitch>
+											</div>
+										</div>
+									</div>
+								}
+							</div>
+						} @else {
+							<div class="text-center py-8 text-gray-500 border border-gray-300 rounded">
+								Нет компонентов, соответствующих выбранному фильтру
+							</div>
+						}
+
+						<!-- Кнопка сохранения внизу слева -->
+						<div class="mt-6 flex justify-start">
+							<p-button
+								type="submit"
+								label="Сохранить"
+								icon="pi pi-save"
+								[loading]="saving()"
+								[disabled]="form.invalid || saving() || !hasChanges()"
+							></p-button>
+						</div>
+					</div>
+				} @else if (selectedUserId()) {
+					<div class="text-center py-8 text-gray-500">
+						Нет доступных компонентов для настройки прав
+					</div>
+				} @else {
+					<div class="text-center py-8 text-gray-400">
+						Выберите пользователя для настройки прав
+					</div>
+				}
+			</form>
+		</p-card>
+	}
+</div>

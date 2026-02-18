@@ -61,6 +61,9 @@ import { PeriodService } from './utils/period.service';
 import { BasketItemActualityService } from './order/basket-item-actuality.service';
 import { OfferFacade } from './offer/offer.facade';
 import { RefundRequestService } from './refund-request/refund-request.service';
+import { RefundBrandResponsibleService } from './refund/refund-brand-responsible.service';
+import { RefundDocumentService } from './refund/refund-document.service';
+import { RefundBrandDocumentService } from './refund/refund-brand-document.service';
 import { PriceListService } from './pricelist/price-list.service';
 import { PricelistOdataService } from './odata/pricelist-odata.service';
 import { CatalogLevelService } from './catalog/catalog-level.service';
@@ -140,6 +143,9 @@ import { CompanyWizardService } from './company';
 		TaskService,
 		WarehouseOrderService,
 		RefundRequestService,
+		RefundBrandResponsibleService,
+		RefundDocumentService,
+		RefundBrandDocumentService,
 		OdataService,
 		OutboxTaskService,
 		PriceListService,
@@ -221,6 +227,9 @@ import { CompanyWizardService } from './company';
 		TaskService,
 		WarehouseOrderService,
 		RefundRequestService,
+		RefundBrandResponsibleService,
+		RefundDocumentService,
+		RefundBrandDocumentService,
 		PriceListService,
 		PricelistOdataService,
 		OdataService,

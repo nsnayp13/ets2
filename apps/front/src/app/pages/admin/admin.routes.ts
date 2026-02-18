@@ -97,4 +97,11 @@ export const adminRoutes: Route[] = [
 		loadComponent: () =>
 			import('./rights-page/rights-page.component').then(m => m.RightsPageComponent),
 	},
+	{
+		path: 'refund-brand-responsibles',
+		loadComponent: () =>
+			import(
+				'./refund-brand-responsibles-page/refund-brand-responsibles-page.component'
+			).then(m => m.RefundBrandResponsiblesPageComponent),
+	},
 ];

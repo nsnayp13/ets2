@@ -29,7 +29,7 @@ import {
 	ComponentRightModel,
 	ProductHitHistory,
 	ProductSearch,
-} from '../../../../../../common/back-gql/graphql';
+} from '@common/back-gql/graphql';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { SearchInputHistoryComponent } from '@ui/components/inputs/search-input-history/search-input-history.component';
 import { LocalStorageSyncService } from '../../../core/services/local-storage-sync.service';
@@ -284,6 +284,12 @@ export class HeaderComponent implements OnInit {
 		{ url: '/sale', label: 'Модель продаж', icon: 'line-chart' },
 		{ url: '/woki', label: 'База Знаний', icon: 'book' },
 		{ url: '/task', label: 'Задачи', icon: 'list' },
+		{
+			url: '/admin/refund-brand-responsibles',
+			label: 'Ответственные за возвраты',
+			icon: 'user-check',
+			role: 'MANAGER',
+		},
 	];
 
 	// Фильтрованные элементы меню в зависимости от роли
@@ -436,9 +442,7 @@ export class HeaderComponent implements OnInit {
 		// Обновляем историю последних выбранных клиентов (максимум 5)
 		const clientStorage: Client | null = this.localStorage.getItem('client');
 		const loggedIn = clientStorage?.logged_in ?? [];
-		const filteredLoggedIn = loggedIn.filter(
-			(entry: LoggedIn) => entry.id !== clientWithId.id,
-		);
+		const filteredLoggedIn = loggedIn.filter((entry: LoggedIn) => entry.id !== clientWithId.id);
 		const newEntry: LoggedIn = {
 			id: clientWithId.id,
 			email: clientWithId.email,

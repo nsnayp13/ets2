@@ -1,0 +1,220 @@
+<div class="refund-responsibles-page">
+	<h1 class="text-2xl font-bold mb-6">Ответственные за возвраты по брендам</h1>
+
+	@if (loading()) {
+		<div class="flex justify-center items-center py-8">
+			<p-progressSpinner></p-progressSpinner>
+		</div>
+	} @else {
+		<div class="flex gap-6">
+			<!-- Левая колонка: Таблица привязок -->
+			<div class="flex-1 min-w-0">
+				<p-card>
+					<div class="flex justify-between items-center mb-4">
+						<h2 class="text-xl font-semibold">Привязки пользователей к брендам</h2>
+						<p-button label="Добавить" icon="pi pi-plus" (click)="onAdd()"></p-button>
+					</div>
+
+					<p-table
+						[value]="responsibles()"
+						[paginator]="true"
+						[rows]="10"
+						[showCurrentPageReport]="true"
+						styleClass="p-datatable-striped"
+					>
+						<ng-template pTemplate="header">
+							<tr>
+								<th>#</th>
+								<th>Сотрудник</th>
+								<th>Бренд</th>
+								<th>Действия</th>
+							</tr>
+						</ng-template>
+						<ng-template pTemplate="body" let-responsible let-i="rowIndex">
+							<tr
+								class="cursor-pointer select-row"
+								[class.selected]="selectedResponsibleIdForDocuments() === responsible.id"
+								(click)="onResponsibleRowClick(responsible)"
+							>
+								<td>{{ i + 1 }}</td>
+								<td>{{ getUserName(responsible.user) }}</td>
+								<td>
+									@if (editingId() === responsible.id) {
+										<ets-brand-lookup
+											[ngModel]="responsible.brandId"
+											(ngModelChange)="onBrandChange($event)"
+											[ngModelOptions]="{ standalone: true }"
+											(click)="$event.stopPropagation()"
+										></ets-brand-lookup>
+									} @else {
+										@if (responsible.brand) {
+											{{ getBrandName(responsible.brand) }}
+										} @else {
+											<span class="text-gray-400">
+												Не указан (ID: {{ responsible.brandId }})
+											</span>
+										}
+									}
+								</td>
+								<td (click)="$event.stopPropagation()">
+									@if (editingId() === responsible.id) {
+										<div class="flex gap-2">
+											<p-button
+												label="Сохранить"
+												icon="pi pi-check"
+												size="small"
+												(click)="onSave()"
+												[loading]="saving()"
+											></p-button>
+											<p-button
+												label="Отменить"
+												icon="pi pi-times"
+												size="small"
+												severity="secondary"
+												(click)="onCancel()"
+											></p-button>
+										</div>
+									} @else {
+										<p-button
+											label="Редактировать"
+											icon="pi pi-pencil"
+											size="small"
+											(click)="onEdit(responsible)"
+										></p-button>
+									}
+								</td>
+							</tr>
+						</ng-template>
+					</p-table>
+				</p-card>
+			</div>
+
+			<!-- Правая колонка: Файлы -->
+			<div class="w-96 flex-shrink-0">
+				<p-card>
+					<h2 class="text-xl font-semibold mb-4">Файлы</h2>
+					<p class="text-sm text-gray-600 mb-4">
+						Кликните по строке в таблице слева или выберите привязку ниже:
+					</p>
+					<div class="mb-4">
+						<select
+							class="w-full p-2 border border-gray-300 rounded"
+							[ngModel]="selectedResponsibleIdForDocuments()"
+							(ngModelChange)="onResponsibleChangeForDocuments($event)"
+							[ngModelOptions]="{ standalone: true }"
+						>
+							<option [ngValue]="null">Привязка (сотрудник — бренд)</option>
+							@for (opt of responsibleDocumentOptions(); track opt.value) {
+								<option [ngValue]="opt.value">{{ opt.label }}</option>
+							}
+						</select>
+					</div>
+
+					<!-- Загрузка файлов -->
+					@if (selectedResponsibleIdForDocuments()) {
+						<div class="mb-4">
+							<p-fileUpload
+								mode="basic"
+								[multiple]="true"
+								accept=".pdf,.doc,.docx"
+								[maxFileSize]="10000000"
+								chooseLabel="Выбрать файлы"
+								(onSelect)="onFileSelect($event)"
+								(onUpload)="onFileUpload($event, selectedResponsibleIdForDocuments())"
+								[auto]="false"
+								[showUploadButton]="true"
+								[showCancelButton]="false"
+							></p-fileUpload>
+						</div>
+					}
+
+					<!-- Список файлов -->
+					<div class="space-y-2">
+						@for (document of filteredDocuments(); track document.id) {
+							<div
+								class="flex items-center justify-between p-2 border border-gray-300 rounded"
+							>
+								<div class="flex-1 min-w-0">
+									<div class="text-sm font-medium truncate" title="{{ document.fileName || '' }}">
+										{{ document.fileName || 'Без имени' }}
+									</div>
+									<div class="text-xs text-gray-500 mt-0.5">
+										{{ getFileTypeLabel(document.fileName) }}
+									</div>
+								</div>
+								<button
+									type="button"
+									class="ml-2 text-red-500 hover:text-red-700"
+									(click)="onFileRemove(document.id)"
+									title="Удалить"
+								>
+									<i class="pi pi-times"></i>
+								</button>
+							</div>
+						} @empty {
+							<div class="text-center py-4 text-gray-500">
+								@if (selectedResponsibleIdForDocuments()) {
+									Нет файлов для выбранной привязки
+								} @else {
+									Выберите привязку для просмотра файлов
+								}
+							</div>
+						}
+					</div>
+				</p-card>
+			</div>
+		</div>
+	}
+
+	<!-- Диалог добавления/редактирования -->
+	<p-dialog
+		[header]="editingId() ? 'Редактировать привязку' : 'Добавить привязку'"
+		[(visible)]="showAddDialog"
+		[modal]="true"
+		[style]="{ width: '500px' }"
+		(onHide)="onCancel()"
+	>
+		<form [formGroup]="form" (ngSubmit)="onSave()">
+			<div class="flex flex-col gap-4">
+				<!-- Выбор пользователя -->
+				<div>
+					<label class="block text-sm font-medium mb-2">
+						Пользователь
+						<span class="text-red-500">*</span>
+					</label>
+					<ets-uni-select-lookup
+						entityType="user"
+						[config]="userLookupConfig"
+						[getItemQuery]="getUserQuery"
+						[getItemsQuery]="getUsersQuery"
+						[(ngModel)]="selectedUserId"
+						(ngModelChange)="onUserChange($event)"
+						[ngModelOptions]="{ standalone: true }"
+					></ets-uni-select-lookup>
+				</div>
+
+				<!-- Выбор бренда -->
+				<div>
+					<label class="block text-sm font-medium mb-2">
+						Бренд
+						<span class="text-red-500">*</span>
+					</label>
+					<ets-brand-lookup formControlName="brandId"></ets-brand-lookup>
+				</div>
+
+				<!-- Кнопки -->
+				<div class="flex justify-end gap-2">
+					<p-button label="Отменить" severity="secondary" (click)="onCancel()"></p-button>
+					<p-button
+						type="submit"
+						label="Сохранить"
+						[loading]="saving()"
+						[disabled]="form.invalid"
+					></p-button>
+				</div>
+			</div>
+		</form>
+	</p-dialog>
+</div>
+
+<p-toast></p-toast>

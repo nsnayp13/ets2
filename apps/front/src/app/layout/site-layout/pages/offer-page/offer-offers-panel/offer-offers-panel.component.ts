@@ -44,29 +44,31 @@ export interface ProductImageThumb {
   standalone: true,
   imports: [CommonModule, FormsModule, ButtonModule, ToggleSwitchModule, SelectButtonModule, PrimeTemplate, AddToBasketButtonComponent],
   template: `
-    <div class="flex-1 min-w-0 bg-white rounded-2xl p-4 shadow-xl min-h-[600px]">
-      <!-- Заголовок: кнопка «Назад» и заголовок на одном уровне -->
-      <div class="flex items-center gap-3 mb-3 flex-wrap">
-        @if (showBackButton()) {
-          <button
-            pButton
-            type="button"
-            icon="pi pi-arrow-left"
-            label="Назад"
-            class="p-button-secondary p-button-sm"
-            (click)="back.emit()"
-          ></button>
-        }
-        <div class='flex flex-col'>
-        <span class="text-lg font-semibold">{{ headerTitle() }}</span>
-        <span class="text-sm text-gray-400">
-          Найдено {{ offers().length }} предложений
-          @if (onlyInStock() && offers().length > filteredOffers().length) {
-            , {{ offers().length - filteredOffers().length }} скрыто фильтрами
+    <div class="flex-1 min-w-0 bg-white rounded-2xl px-0 py-4 md:p-4 shadow-xl min-h-[600px]">
+      <!-- Заголовок: на мобилке 2 строки — заголовок, затем фильтры -->
+      <div class="flex flex-col md:flex-row md:items-center gap-3 mb-3">
+        <div class="flex items-center gap-3 min-w-0">
+          @if (showBackButton()) {
+            <button
+              pButton
+              type="button"
+              icon="pi pi-arrow-left"
+              label="Назад"
+              class="p-button-secondary p-button-sm"
+              (click)="back.emit()"
+            ></button>
           }
-        </span>             </div>   
-       
-        <div class="flex items-center gap-3 ml-auto">
+          <div class="flex flex-col min-w-0">
+            <span class="text-lg font-semibold">{{ headerTitle() }}</span>
+            <span class="text-sm text-gray-400">
+              Найдено {{ offers().length }} предложений
+              @if (onlyInStock() && offers().length > filteredOffers().length) {
+                , {{ offers().length - filteredOffers().length }} скрыто фильтрами
+              }
+            </span>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 w-full md:w-auto md:ml-auto">
           <label class="flex items-center gap-2 cursor-pointer">
             <p-toggleSwitch [(ngModel)]="onlyInStockValue" (ngModelChange)="onOnlyInStockChange($event)"></p-toggleSwitch>
             <span class="text-sm whitespace-nowrap">Только в наличии</span>
@@ -100,7 +102,7 @@ export interface ProductImageThumb {
                   <span class="text-sm truncate">{{ offer.brand }} <span class="font-semibold">{{ offer.oem }}</span></span>
                   <span class="text-xs text-gray-500 truncate">{{ offer.name }}</span>
                   @if (offer.weight) {
-                    <span class="text-xs text-gray-400">Вес: {{ offer.weight }}</span>
+                    <span class="text-xs text-gray-400 max-md:hidden">Вес: {{ offer.weight }}</span>
                   }
                 </div>
               </div>
@@ -110,23 +112,23 @@ export interface ProductImageThumb {
               <div class="flex items-center gap-4 text-xs text-gray-500 min-w-0 flex-[1_1_0]">
                 <span>Остаток: {{ offer.rest }}</span>
               </div>
-              <div class="flex items-center justify-end shrink-0 w-[5.5rem] text-right text-xs">
+              <div class="flex items-center justify-end shrink-0 w-[5.5rem] text-right">
                 @if (offer.prices.specialPrice) {
-                  <span class="text-orange-600 font-medium whitespace-nowrap">{{ offer.prices.specialPrice | number:'1.2-2' }} ₽</span>
+                  <span class="text-orange-600 font-medium whitespace-nowrap">{{ offer.prices.specialPrice | number:'1.0-0' }} ₽</span>
                 } @else {
-                  <span class="font-semibold whitespace-nowrap">{{ offer.prices.price | number:'1.2-2' }} ₽</span>
+                  <span class="font-semibold whitespace-nowrap">{{ offer.prices.price | number:'1.0-0' }} ₽</span>
                 }
               </div>
               <div class="flex items-center justify-end shrink-0 w-[6rem]">
                 @if (showDeliverySwitcher(offer)) {
-                  <p-selectButton
+                  <p-selectButton 
                     [options]="getDeliverySwitcherOptions(offer)"
                     [ngModel]="getDeliveryAvia(offer)"
                     (ngModelChange)="setDeliveryAvia(offer.id, $event)"
                     optionLabel="term"
                     optionValue="value"
-                    class="delivery-switcher"
-                  >
+                    styleClass="whitespace-nowrap inline-flex flex-nowrap shrink-0 text-xs" 
+                  > 
                     <ng-template pTemplate="item" let-option>
                       <i [class]="option.icon" class="mr-1"></i>
                       <span>{{ option.term }}</span>
@@ -154,9 +156,10 @@ export interface ProductImageThumb {
       } @else {
         <div class="flex flex-col gap-3">
           @for (item of groupsWithVisible(); track item.index) {
-            <div class="border border-gray-200 rounded-lg bg-white overflow-hidden">
-              <div class="flex items-center justify-between px-4 py-2 text-sm font-semibold text-gray-600">
-                <div class="flex items-center gap-3 min-w-0">
+            <div class="relative border border-gray-200 rounded-lg bg-white overflow-visible px-2 md:px-0">
+              <div class="flex items-center justify-between gap-2 px-0 py-2 md:px-4 text-sm font-semibold text-gray-600">
+                <!-- Слева: бренд и артикул (на мобилке только они) -->
+                <div class="flex items-center gap-3 min-w-0 shrink">
                   <img
                     [src]="'https://old.etsgroup.ru/img_serv/brands/' + item.group.brand + '.png'"
                     [alt]="item.group.brand"
@@ -166,8 +169,11 @@ export interface ProductImageThumb {
                     <span class="block">{{ item.group.brand }}</span>
                     <span class="block text-gray-500 font-normal">{{ item.group.oem }}</span>
                   </div>
+                </div>
+                <!-- Справа: миниатюры и бейджи «Комплект» / «В комплекте» -->
+                <div class="flex items-center gap-1.5 shrink-0">
                   @if (getImagesForGroup(item.group.productId).length > 0) {
-                    <div class="flex items-center gap-1.5 shrink-0 ml-1">
+                    <div class="flex items-center gap-1.5">
                       @for (img of getImagesForGroup(item.group.productId); track img.id) {
                         <img
                           [src]="'https://api.etsgroup.ru/productImages' + img.path"
@@ -175,37 +181,19 @@ export interface ProductImageThumb {
                           class="w-9 h-9 rounded border border-gray-200 object-cover bg-gray-50"
                         />
                       }
-                      @if (getKitBadge(item.group.productId); as flags) {
-                        <div class="shrink-0 flex items-center gap-1">
-                          @if (flags.isKit) {
-                            <button
-                              type="button"
-                              class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium cursor-pointer border-0 bg-blue-100 text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-400"
-                              title="Является комплектом"
-                              (click)="$event.stopPropagation(); badgeClick.emit({ productId: item.group.productId })"
-                            >
-                              Комплект
-                            </button>
-                          }
-                          @if (flags.isInKit) {
-                            <button
-                              type="button"
-                              class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium cursor-pointer border-0 bg-amber-100 text-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
-                              title="Входит в комплект"
-                              (click)="$event.stopPropagation(); badgeClick.emit({ productId: item.group.productId })"
-                            >
-                              В комплекте
-                            </button>
-                          }
-                        </div>
-                      }
                     </div>
-                  } @else if (getKitBadge(item.group.productId); as flags) {
-                    <div class="shrink-0 flex items-center gap-1 ml-1">
+                  }
+                  @if (item.group.offers[0]?.weight) {
+                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-700 shrink-0">
+                      Вес: {{ item.group.offers[0].weight }}
+                    </span>
+                  }
+                  @if (getKitBadge(item.group.productId); as flags) {
+                    <div class="flex items-center gap-1">
                       @if (flags.isKit) {
                         <button
                           type="button"
-                          class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium cursor-pointer border-0 bg-blue-100 text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                          class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium cursor-pointer border-0 bg-gray-100 text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-400"
                           title="Является комплектом"
                           (click)="$event.stopPropagation(); badgeClick.emit({ productId: item.group.productId })"
                         >
@@ -215,7 +203,7 @@ export interface ProductImageThumb {
                       @if (flags.isInKit) {
                         <button
                           type="button"
-                          class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium cursor-pointer border-0 bg-amber-100 text-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                          class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium cursor-pointer border-0 bg-gray-100 text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-400"
                           title="Входит в комплект"
                           (click)="$event.stopPropagation(); badgeClick.emit({ productId: item.group.productId })"
                         >
@@ -224,57 +212,49 @@ export interface ProductImageThumb {
                       }
                     </div>
                   }
-                </div> 
-                @if (item.hiddenCount > 0) {
-                  <button
-                    type="button"
-                    class="p-button p-button-text p-button-sm" 
-                    (click)="toggleGroupExpanded(item.index)"
-                  >
-                    {{ item.isExpanded ? 'Скрыть' : 'Показать ещё ' + item.hiddenCount }}
-                  </button>
-                }
+                </div>
               </div>
               @for (offer of item.visibleOffers; track offer.id) {
-                <div class="flex items-center w-full gap-4 px-4 py-3">
-                  <div class="flex items-center flex-[0_0_14%] shrink-0 text-xs">
-                    <span class="text-gray-500 truncate">{{ offer.pricelist.shortName }}</span>
+                <div class="flex items-center w-full gap-2 px-0 py-3 md:gap-4 md:px-4">
+                  <!-- На мобильном: три равных блока (flex-1); на десктопе — пять колонок через md:contents -->
+                  <div class="flex flex-col gap-0.5 flex-1 min-w-0 md:contents md:flex-initial">
+                    <span class="text-gray-500 truncate text-xs md:flex-[0_0_14%]">{{ offer.pricelist.shortName }}</span>
+                    <div class="flex flex-col min-w-0 flex-[1_1_0] shrink-0 max-md:hidden">
+                      <span class="text-sm text-gray-700 truncate">{{ offer.name }}</span>
+                      @if (offer.weight) {
+                        <span class="text-xs text-gray-400">Вес: {{ offer.weight }}</span>
+                      }
+                    </div>
+                    <div class="flex items-center justify-start md:justify-end shrink-0 w-full md:w-[6rem]">
+                      @if (showDeliverySwitcher(offer)) {
+                        <p-selectButton
+                          [options]="getDeliverySwitcherOptions(offer)"
+                          [ngModel]="getDeliveryAvia(offer)"
+                          (ngModelChange)="setDeliveryAvia(offer.id, $event)"
+                          optionLabel="term"
+                          optionValue="value"
+                          styleClass="whitespace-nowrap inline-flex flex-nowrap shrink-0 text-xs p-1"  
+                        >
+                          <ng-template pTemplate="item" let-option>
+                            <i [class]="option.icon"></i>
+                            <span>{{ option.term }}</span>
+                          </ng-template>
+                        </p-selectButton>
+                      } @else if (isInStock(offer)) {
+                        <span class="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">В наличии</span>
+                      } @else {
+                        <span class="text-xs text-gray-500">{{ getAutoTerm(offer) }}</span>
+                      }
+                    </div>
                   </div>
-                  <div class="flex flex-col min-w-0 flex-[1_1_0] shrink-0">
-                    <span class="text-sm text-gray-700 truncate">{{ offer.name }}</span>
-                    @if (offer.weight) {
-                      <span class="text-xs text-gray-400">Вес: {{ offer.weight }}</span>
-                    }
-                  </div>
-                  <div class="flex items-center justify-end shrink-0 w-[6rem]">
-                    @if (showDeliverySwitcher(offer)) {
-                      <p-selectButton
-                        [options]="getDeliverySwitcherOptions(offer)"
-                        [ngModel]="getDeliveryAvia(offer)"
-                        (ngModelChange)="setDeliveryAvia(offer.id, $event)"
-                        optionLabel="term"
-                        optionValue="value"
-                        class="delivery-switcher"
-                      >
-                        <ng-template pTemplate="item" let-option>
-                          <i [class]="option.icon" class="mr-1"></i>
-                          <span>{{ option.term }}</span>
-                        </ng-template>
-                      </p-selectButton>
-                    } @else if (isInStock(offer)) {
-                      <span class="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">В наличии</span>
-                    } @else {
-                      <span class="text-xs text-gray-500">{{ getAutoTerm(offer) }}</span>
-                    }
-                  </div>
-                  <div class="flex items-center justify-end shrink-0 w-[5.5rem] text-right text-xs">
+                  <div class="flex flex-1 min-w-0 items-center justify-end shrink-0 text-right md:flex-none md:w-[5.5rem]">
                     @if (offer.prices.specialPrice) {
-                      <span class="text-orange-600 font-medium whitespace-nowrap">{{ offer.prices.specialPrice | number:'1.2-2' }} ₽</span>
+                      <span class="text-orange-600 font-medium whitespace-nowrap">{{ offer.prices.specialPrice | number:'1.0-0' }} ₽</span>
                     } @else {
-                      <span class="font-semibold whitespace-nowrap">{{ offer.prices.price | number:'1.2-2' }} ₽</span>
+                      <span class="font-semibold whitespace-nowrap">{{ offer.prices.price | number:'1.0-0' }} ₽</span>
                     }
                   </div>
-                  <div class="flex items-center justify-end shrink-0 w-[8rem]">
+                  <div class="flex flex-1 min-w-0 items-center justify-end shrink-0 md:flex-none md:w-[8rem]">
                     <app-add-to-basket-button
                       [isInCart]="!!offer.basketItem"
                       [quantityInCart]="offer.basketItem?.quantity ?? 0"
@@ -284,6 +264,17 @@ export interface ProductImageThumb {
                       (removeFromBasket)="handleRemoveFromBasket(offer)"
                     />
                   </div>
+                </div>
+              }
+              @if (item.hiddenCount > 0) {
+                <div class="absolute left-auto bottom-[-16px] right-2.5 z-10 pointer-events-auto -mb-px  bg-white">
+                  <button
+                    type="button"
+                    class="p-button p-button-text p-button-sm"
+                    (click)="toggleGroupExpanded(item.index)"
+                  >
+                    {{ item.isExpanded ? 'Скрыть' : 'Показать ещё ' + item.hiddenCount }}
+                  </button>
                 </div>
               }
             </div>

@@ -20,45 +20,61 @@ import { ButtonModule } from 'primeng/button';
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, Popover, ScrollPanel, ButtonModule],
   template: `
-    <div class="relative flex items-stretch">
-      <!-- Левая часть: название + клик → страница корзин -->
-
+    <div class="relative flex items-center gap-2">
+      <!-- Мобильная: одна круглая иконка корзины -->
       <button
         pButton
-        #triggerBtn
         type="button"
-        class="p-button-primary"
-         routerLink="/layout/baskets"
-        [attr.aria-expanded]="popoverOpen()"
-        style='border-radius: 6px 0 0 6px'
-      >
-        <span class="text-base">🛒</span>
-        <span class="font-medium max-w-[120px] truncate">{{ basketStore.activeBasketTitle() }}</span>
-        <span class="text-xs text-gray-500">({{ basketStore.totalItems() }})</span>
-</button>
-
-      <!-- Правая часть: стрелка → popover -->
-      <button
-        pButton
-        #triggerBtn
-        type="button"
-        class="p-button-primary"
+        class="p-button-primary p-button-rounded w-10! h-10! p-0! md:hidden!"
+        icon="pi pi-shopping-cart"
         (click)="togglePopover($event)"
         [attr.aria-expanded]="popoverOpen()"
-         style='border-radius: 0 6px 6px 0'
-      >
-        <span class="text-[10px] text-gray-500 leading-none">{{ popoverOpen() ? '▲' : '▼' }}</span>
-      </button>
+      ></button>
+
+      <!-- Десктоп: название корзины + стрелка -->
+      <div class="hidden md:flex items-stretch">
+        <button
+          pButton
+          #desktopTriggerBtn
+          type="button"
+          class="p-button-primary"
+          routerLink="/layout/baskets"
+          [attr.aria-expanded]="popoverOpen()"
+          style="border-radius: 6px 0 0 6px"
+        >
+          <span class="text-base">🛒</span>
+          <span class="font-medium max-w-[120px] truncate">{{ basketStore.activeBasketTitle() }}</span>
+          <span class="text-xs text-gray-500">({{ basketStore.totalItems() }})</span>
+        </button>
+        <button
+          pButton
+          type="button"
+          class="p-button-primary"
+          (click)="togglePopover($event)"
+          [attr.aria-expanded]="popoverOpen()"
+          style="border-radius: 0 6px 6px 0"
+        >
+          <span class="text-[10px] text-gray-500 leading-none">{{ popoverOpen() ? '▲' : '▼' }}</span>
+        </button>
+      </div>
 
       <p-popover
         #basketPopover
         [appendTo]="'body'"
-        styleClass="basket-dropdown-popover min-w-[280px] bg-white rounded-lg shadow-lg p-0 border border-gray-200"
+        styleClass="basket-dropdown-popover !w-screen md:!w-auto md:!min-w-[280px] bg-white rounded-lg shadow-lg p-0 border border-gray-200"
         (onShow)="onPopoverShow()"
         (onHide)="onPopoverHide()"
         
       >
-        <div class="flex flex-col max-h-[360px] min-h-0 ">
+        <div class="flex flex-col max-h-[360px] min-h-0">
+          <a
+            routerLink="/layout/baskets"
+            (click)="popover?.hide()"
+            class="flex items-center justify-center gap-2 w-full px-3 py-2.5 text-sm font-medium text-blue-600 hover:bg-blue-50 transition-colors border-b border-gray-100 no-underline"
+          >
+            <span class="pi pi-shopping-cart"></span>
+            <span>Перейти в корзину</span>
+          </a>
           <div class="h-fill min-h-0 overflow-hidden">
             <p-scrollpanel
               styleClass="basket-dropdown-scroll border-0"
@@ -132,7 +148,7 @@ export class BasketDropdownComponent {
   readonly basketStore = inject(BasketStore);
 
   @ViewChild('basketPopover', { static: false }) popover?: Popover;
-  @ViewChild('triggerBtn', { static: false }) triggerBtn?: ElementRef<HTMLButtonElement>;
+  @ViewChild('desktopTriggerBtn', { static: false }) desktopTriggerBtn?: ElementRef<HTMLButtonElement>;
 
   /** Состояние popover для стрелки и aria-expanded (синхронизируется через onShow/onHide). */
   readonly popoverOpen = signal(false);
@@ -141,8 +157,8 @@ export class BasketDropdownComponent {
   readonly saving = signal(false);
 
   togglePopover(event: Event): void {
-    if (!this.popover || !this.triggerBtn) return;
-    this.popover.target = this.triggerBtn.nativeElement;
+    if (!this.popover) return;
+    this.popover.target = (event.currentTarget as HTMLElement) ?? this.desktopTriggerBtn?.nativeElement;
     this.popover.toggle(event);
   }
 

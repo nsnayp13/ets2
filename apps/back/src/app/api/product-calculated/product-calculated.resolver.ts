@@ -12,7 +12,7 @@ import { ProductSearch } from './models/product-search.model';
 import { ProductHitHistory } from './models/product-hit-history.model';
 import { ProductOffer } from './models/product-offer.model';
 import { UseGuards } from '@nestjs/common';
-import { Field, InputType, ObjectType } from '@nestjs/graphql';
+import { Field, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { AccountCtx, ResolveFields } from '../../decorators/context.decorator';
 import { AuthGuard } from '../../guards/auth.guard';
 
@@ -128,9 +128,9 @@ export class ProductCalculatedResolver {
 	async productOffer(
 		@AccountCtx() account: AccountEntity,
 		@Args('productId') productId: number,
-		@Args('hitId') hitId: number,
 		@ResolveFields() fields: string[],
 		@Args('basketId', { nullable: true }) basketId?: number,
+		@Args('hitId', { type: () => Int, nullable: true }) hitId?: number,
 	): Promise<ProductOffer> {
 		// Типизированная функция для проверки наличия поля
 		const hasField = (field: keyof ProductOffer) => fields.includes(field);
@@ -170,7 +170,9 @@ export class ProductCalculatedResolver {
 				.withStockTypes(department.id)
 				.withBrand()
 				.filterOem(item.part_number)
-				.filterActiveBrand();
+				.filterActiveBrand()
+				.filterMainBrandOnly()
+				.filterProductNotMakeDel();
 
 			if (item.brand) {
 				qb.filterBrand(item.brand);

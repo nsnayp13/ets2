@@ -2312,7 +2312,7 @@ type Query {
   product(id: Int!): ProductOutput
   productHitHistory: [ProductHitHistory!]!
   productHitHistoryByUser: [ProductHitHistory!]!
-  productOffer(basketId: Float, hitId: Float!, productId: Float!): ProductOffer!
+  productOffer(basketId: Float, hitId: Int, productId: Float!): ProductOffer!
   productSearch(brand: String, query: String!, type: Float): [ProductSearch!]!
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!, type: Float): [PartNumberSearchResult!]!
   products(filter: ProductFilterInput): [ProductOutput!]!
@@ -2529,14 +2529,32 @@ type SettlementRowOutput {
   """Приход"""
   credit1: Float
 
-  """Расход"""
+  """Дней просрочено"""
+  days_past_due: Int
+
+  """Расход / Сумма реализации"""
   debit: Float
 
-  """Хоз. операция"""
+  """Отсрочка (дней)"""
+  debt_payment_term: Int
+
+  """Хоз. операция / Реализация"""
   doc: String
 
   """Договор"""
   dog_name: String
+
+  """Срок оплаты"""
+  due_date: DateTime
+
+  """ГДЗ — грядущая дебиторская задолженность"""
+  gdz: Float
+
+  """ОДЗ — общая дебиторская задолженность"""
+  odz: Float
+
+  """ПДЗ — просроченная дебиторская задолженность"""
+  pdz: Float
 
   """Дата операции"""
   period: DateTime

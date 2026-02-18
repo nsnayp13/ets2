@@ -7,7 +7,7 @@ import { of } from 'rxjs';
 import { AccountDetail } from '@common/back-gql/graphql';
 import { AccountKey, buildAccountKey } from '../../models';
 import { AuthStore } from '../../stores';
-import { AccountPersistenceService } from '../services';
+import { AccountPersistenceService, AccountRecentService } from '../services';
 import { LayoutAccountContext } from '../../services/layout-account-context.service';
 import { ACCOUNT_DETAIL_QUERY } from '../graphql';
 
@@ -31,6 +31,7 @@ import { ACCOUNT_DETAIL_QUERY } from '../graphql';
 export class AccountStore {
   private readonly authStore = inject(AuthStore);
   private readonly persistence = inject(AccountPersistenceService);
+  private readonly recentService = inject(AccountRecentService);
   private readonly accountContext = inject(LayoutAccountContext);
   private readonly apollo = inject(Apollo);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -92,8 +93,10 @@ export class AccountStore {
   /**
    * Инициализация при входе в SiteLayout.
    *
-   * 1. Если в URL есть hash `#account_<id>` → загружаем AccountDetail по этому id
-   * 2. Если hash отсутствует → загружаем AccountDetail по defaultAccountId из профиля
+   * - Hash в URL разрешён только для role=MANAGER. Иначе очищаем hash и берём аккаунт из профиля.
+   * - Если MANAGER и в URL есть hash `#account_<id>` → загружаем AccountDetail по этому id.
+   * - Если hash отсутствует или не MANAGER → загружаем по defaultAccountId из профиля.
+   * - Если аккаунт из hash не найден → fallback на default из профиля.
    */
   async init(): Promise<void> {
     if (this._loading()) return;
@@ -103,16 +106,26 @@ export class AccountStore {
 
     try {
       const defaultAccountId = this.authStore.defaultAccountId();
-      console.log('[NEW] AccountStore.init() — defaultAccountId from profile:', defaultAccountId);
+      const isManager = this.authStore.role() === 'MANAGER';
+      console.log('[NEW] AccountStore.init() — defaultAccountId from profile:', defaultAccountId, 'role:', this.authStore.role());
 
       if (defaultAccountId === null) {
         throw new Error('Нет defaultAccountId в профиле');
       }
 
-      // Определяем accountId: из hash или default
-      const accountIdFromHash = this.persistence.getAccountIdFromHash();
-      const targetAccountId = accountIdFromHash ?? defaultAccountId;
-      console.log('[NEW] AccountStore.init() — accountIdFromHash:', accountIdFromHash, '→ targetAccountId:', targetAccountId);
+      let targetAccountId: number;
+
+      if (!isManager) {
+        // Hash доступен только для MANAGER — убираем из URL и берём свой аккаунт
+        this.persistence.clearHash();
+        targetAccountId = defaultAccountId;
+        console.log('[NEW] AccountStore.init() — not MANAGER, using defaultAccountId only');
+      } else {
+        // MANAGER: из hash или default
+        const accountIdFromHash = this.persistence.getAccountIdFromHash();
+        targetAccountId = accountIdFromHash ?? defaultAccountId;
+        console.log('[NEW] AccountStore.init() — accountIdFromHash:', accountIdFromHash, '→ targetAccountId:', targetAccountId);
+      }
 
       // Загружаем AccountDetail через GraphQL
       const detail = await this.fetchAccountDetail(targetAccountId);
@@ -121,9 +134,9 @@ export class AccountStore {
       if (detail) {
         this.applyAccount(detail);
       } else {
-        // Аккаунт из hash не найден — fallback на default
-        if (accountIdFromHash && accountIdFromHash !== defaultAccountId) {
-          console.log('[NEW] AccountStore.init() — hash account not found, fallback to default:', defaultAccountId);
+        // Аккаунт из hash не найден — fallback на default из профиля
+        if (targetAccountId !== defaultAccountId) {
+          console.log('[NEW] AccountStore.init() — account not found, fallback to default:', defaultAccountId);
           const fallback = await this.fetchAccountDetail(defaultAccountId);
           if (fallback) {
             this.applyAccount(fallback);
@@ -137,6 +150,14 @@ export class AccountStore {
       this._loading.set(false);
       console.log('[NEW] AccountStore.init() — done, hasAccount:', this.hasAccount(), ', accountKey:', this.accountKey());
     }
+  }
+
+  /**
+   * Установка аккаунта из уже загруженного AccountDetail (например, из списка недавних).
+   * Не выполняет запрос к API.
+   */
+  setAccountFromDetail(detail: AccountDetail): void {
+    this.applyAccount(detail);
   }
 
   /**
@@ -183,6 +204,10 @@ export class AccountStore {
     if (defaultId !== null) {
       const key = buildAccountKey(detail.id, defaultId);
       this.persistence.setHash(key);
+      // В «Недавние» сохраняем только чужие аккаунты, свой не храним
+      if (detail.id !== defaultId) {
+        this.recentService.addRecent(detail);
+      }
     }
   }
 

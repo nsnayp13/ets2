@@ -224,7 +224,7 @@ export class OfferCalculationService {
 						isEts: isOurSklad,
 						probability: o.priceList.deliveryProb,
 						name: o.priceList.name,
-						shortName: isOurSklad ? 'ЕТС' : 'ПС', // Можно расширить по бизнес-логике
+						shortName: isOurSklad ? ('ЕТС '+o.priceList.department?.title) : 'Партнерская сеть',
 					},
 					rest: o.rest,
 					inSale:

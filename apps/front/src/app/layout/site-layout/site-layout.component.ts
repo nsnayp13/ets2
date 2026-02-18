@@ -2,7 +2,12 @@ import { Component, OnInit, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { AccountStore, BasketStore } from './stores';
-import { AccountPersistenceService, AccountSubscriptionService } from './services';
+import {
+  AccountHashRoutingService,
+  AccountPersistenceService,
+  AccountRecentService,
+  AccountSubscriptionService,
+} from './services';
 import { HeaderComponent } from './components';
 import { AuthStore } from '../stores';
 
@@ -33,12 +38,14 @@ import { AuthStore } from '../stores';
     AccountStore,
     BasketStore,
     AccountPersistenceService,
+    AccountRecentService,
     AccountSubscriptionService,
+    AccountHashRoutingService,
   ],
   template: `
     <div class="site-layout">
       <app-header />   
-      <main class="site-layout__content">
+      <main class="site-layout__content pt-14 px-0 py-4 md:px-6 md:py-6">
       <div class="max-w-7xl mx-auto flex flex-col w-full gap-4">
         <img class="w-full" src="https://siteapi.etsgroup.ru/media/images/site/%D0%91%D0%B0%D0%BD%D0%B5%D1%80_%D0%B1%D0%BE%D0%BD%D1%83%D1%81%D0%BD%D0%B0%D1%8F%2030.jpg" alt="" />
         <router-outlet />
@@ -56,7 +63,6 @@ import { AuthStore } from '../stores';
 
       .site-layout__content {
         flex: 1;
-        padding: 24px;
       }
     `,
   ],
@@ -65,6 +71,7 @@ export class SiteLayoutComponent implements OnInit {
   private readonly authStore = inject(AuthStore);
   private readonly accountStore = inject(AccountStore);
   private readonly accountSubscription = inject(AccountSubscriptionService);
+  private readonly accountHashRouting = inject(AccountHashRoutingService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   async ngOnInit(): Promise<void> {

@@ -1,13 +1,14 @@
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, inject, OnInit, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { AccountSearch } from '@common/back-gql/graphql';
+import { AccountDetail, AccountSearch } from '@common/back-gql/graphql';
 import { AuthStore } from '../../../stores';
 import { AccountStore } from '../../stores';
+import { AccountRecentService } from '../../services';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { GET_ACCOUNT_SEARCH } from '../../graphql';
@@ -52,6 +53,26 @@ import { GET_ACCOUNT_SEARCH } from '../../graphql';
             (click)="onAccountSearch()"
           ></button>
 
+          @if (recentAccounts().length > 0) {
+            <div class="flex flex-col gap-1">
+              <span class="text-xs text-gray-500">Недавние</span>
+              <div
+                class="border border-gray-200 rounded-md divide-y divide-gray-100 max-h-40 overflow-y-auto"
+              >
+                @for (acc of recentAccounts(); track acc.id) {
+                  <button
+                    type="button"
+                    class="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 transition-colors flex flex-col gap-0.5"
+                    (click)="onSelectRecentAccount(acc)"
+                  >
+                    <span class="font-medium text-gray-900">{{ acc.clientName || acc.email }}</span>
+                    <span class="text-xs text-gray-500">{{ acc.email }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
           @if (accountSearchResults().length > 0) {
             <div
               class="border border-gray-200 rounded-md divide-y divide-gray-100 max-h-48 overflow-y-auto"
@@ -67,6 +88,18 @@ import { GET_ACCOUNT_SEARCH } from '../../graphql';
                 </button>
               }
             </div>
+          }
+
+          @if (isNotOwnAccount()) {
+            <button
+              pButton
+              type="button"
+              label="Войти под собой"
+              icon="pi pi-user"
+              class="p-button-outlined p-button-sm w-full"
+              [loading]="accountStore.loading()"
+              (click)="onSwitchToOwnAccount()"
+            ></button>
           }
         </div>
       }
@@ -101,20 +134,35 @@ import { GET_ACCOUNT_SEARCH } from '../../graphql';
     </div>
   `,
 })
-export class HeaderUserMenuComponent {
+export class HeaderUserMenuComponent implements OnInit {
   private readonly authStore = inject(AuthStore);
-  private readonly accountStore = inject(AccountStore);
+  readonly accountStore = inject(AccountStore);
   private readonly apollo = inject(Apollo);
+  private readonly recentService = inject(AccountRecentService);
 
   /** Родитель должен закрыть popover при emit. */
   closePopover = output<void>();
 
   readonly isManager = () => this.authStore.role() === 'MANAGER';
+  readonly isNotOwnAccount = () => this.accountStore.hasAccount() && !this.accountStore.isOwnAccount();
   readonly userName = () => this.accountStore.accountDetail()?.email ?? '';
 
   readonly accountSearchQuery = signal('');
   readonly accountSearchResults = signal<AccountSearch[]>([]);
   readonly accountSearchLoading = signal(false);
+  /** Недавние аккаунты (без текущего). */
+  readonly recentAccounts = signal<AccountDetail[]>([]);
+
+  ngOnInit(): void {
+    this.refreshRecentAccounts();
+  }
+
+  private refreshRecentAccounts(): void {
+    const all = this.recentService.getRecent();
+    const currentId = this.accountStore.accountId();
+    const filtered = currentId != null ? all.filter((a) => a.id !== currentId) : all;
+    this.recentAccounts.set(filtered);
+  }
 
   onAccountSearch(): void {
     const query = this.accountSearchQuery().trim();
@@ -141,6 +189,22 @@ export class HeaderUserMenuComponent {
     await this.accountStore.switchAccount(account.id);
     this.accountSearchQuery.set('');
     this.accountSearchResults.set([]);
+    this.refreshRecentAccounts();
+    this.closePopover.emit();
+  }
+
+  onSelectRecentAccount(detail: AccountDetail): void {
+    this.accountStore.setAccountFromDetail(detail);
+    this.accountSearchQuery.set('');
+    this.accountSearchResults.set([]);
+    this.refreshRecentAccounts();
+    this.closePopover.emit();
+  }
+
+  async onSwitchToOwnAccount(): Promise<void> {
+    const defaultId = this.authStore.defaultAccountId();
+    if (defaultId == null) return;
+    await this.accountStore.switchAccount(defaultId);
     this.closePopover.emit();
   }
 

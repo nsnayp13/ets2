@@ -39,7 +39,7 @@ import { GET_PRODUCT_HIT_HISTORY } from '../../graphql';
     <p-popover
       #historyPopover
       [appendTo]="'body'"
-      styleClass="header-search-history-popover min-w-[320px] max-w-[90vw] bg-white rounded-lg shadow-lg border border-gray-200 p-0"
+      styleClass="header-search-history-popover !w-screen md:!w-auto md:!min-w-[320px] bg-white rounded-lg shadow-lg border border-gray-200 p-0"
       (onShow)="onPopoverShow()"
       (onHide)="onPopoverHide()"
     >

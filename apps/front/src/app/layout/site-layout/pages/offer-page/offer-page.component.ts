@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Kit, KitWithQnt, OfferCalculated, StockType } from '@common/back-gql/graphql';
-import { DialogModule } from 'primeng/dialog';
+import { DrawerModule } from 'primeng/drawer';
 import { ProductOfferStore } from './stores/product-offer.store';
 import { AccountStore, BasketStore } from '../..';
 import { OfferOffersPanelComponent, type KitBadgeFlags } from './offer-offers-panel/offer-offers-panel.component';
@@ -28,7 +28,7 @@ import type { ProductClickPayload } from './offer-associated-panel/offer-associa
   standalone: true,
   imports: [
     CommonModule,
-    DialogModule,
+    DrawerModule,
     OfferOffersPanelComponent,
     OfferKitsPanelComponent,
     OfferAssociatedPanelComponent,
@@ -56,10 +56,10 @@ import type { ProductClickPayload } from './offer-associated-panel/offer-associa
           </div>
         </div>
 
-        <!-- Основной layout: слева фото + комплекты, справа offers -->
-        <div class="flex gap-6">
-          <!-- Левая колонка: фото над комплектами -->
-          <div class="w-64 shrink-0 flex flex-col gap-4">
+        <!-- Основной layout: слева фото + комплекты (скрыто на мобильной), справа offers на всю ширину -->
+        <div class="flex flex-col md:flex-row gap-6">
+          <!-- Левая колонка: фото над комплектами — скрыта на мобильной -->
+          <div class="hidden md:flex w-64 shrink-0 flex-col gap-4">
             @if (store.images().length > 0) {
               <div class="flex flex-col gap-2">
                 <!-- Главное фото -->
@@ -132,7 +132,7 @@ import type { ProductClickPayload } from './offer-associated-panel/offer-associa
               [offersLoading]="store.offersLoading()"
               [headerTitle]="offersPanelTitle()"
               [showBackButton]="!store.isMainProduct()"
-              [productImages]="store.images()"
+              [productImages]="store.offersPanelImages()"
               [kitBadgeByProductId]="kitBadgeByProductId()"
               (back)="store.resetToMainProduct()"
               (badgeClick)="openKitBadgeModal($event)"
@@ -142,13 +142,12 @@ import type { ProductClickPayload } from './offer-associated-panel/offer-associa
           </div> 
         </div>
 
-        <!-- Модалка: комплекты, отфильтрованные по productId (комплект или входит в комплект) -->
-        <p-dialog
+        <!-- Drawer: комплекты, отфильтрованные по productId (комплект или входит в комплект) -->
+        <p-drawer
           [header]="kitBadgeModalTitle()"
           [visible]="kitBadgeModalPayload() !== null"
-          [modal]="true"
-          [dismissableMask]="true"
-          [style]="{ width: '42rem' }"
+          position="left"
+          styleClass="!w-full md:!w-[42rem]"
           (visibleChange)="onKitBadgeModalVisibleChange($event)"
         >
           <div class="flex flex-col gap-3">
@@ -195,7 +194,7 @@ import type { ProductClickPayload } from './offer-associated-panel/offer-associa
               </div>
             }
           </div>
-        </p-dialog>
+        </p-drawer>
 
       } @else {
         <p class="text-gray-400 py-8">Ожидание загрузки данных...</p>
@@ -226,10 +225,10 @@ export class OfferPageComponent implements OnInit {
     });
   }
 
-  /** По productId — флаги «Комплект» и «В комплекте». Товар может быть и тем и другим одновременно. */
+  /** По productId — флаги «Комплект» и «В комплекте». Товар может быть и тем и другим одновременно. Для правой панели — из offersPanelKits. */
   readonly kitBadgeByProductId = computed((): Record<number, KitBadgeFlags> => {
     const map: Record<number, KitBadgeFlags> = {};
-    const kits = this.store.kits();
+    const kits = this.store.offersPanelKits();
     for (const kit of kits) {
       if (!map[kit.id]) map[kit.id] = { isKit: false, isInKit: false };
       map[kit.id].isKit = true;
@@ -254,10 +253,10 @@ export class OfferPageComponent implements OnInit {
     return 'Входит в комплект';
   });
 
-  /** Комплекты для модалки: где этот товар является комплектом ИЛИ входит в состав (объединение). */
+  /** Комплекты для модалки: где этот товар является комплектом ИЛИ входит в состав (объединение). Из offersPanelKits. */
   readonly filteredKitsForModal = computed((): Kit[] => {
     const productId = this.kitBadgeModalPayload();
-    const kits = this.store.kits();
+    const kits = this.store.offersPanelKits();
     if (productId == null) return [];
     const asKit = kits.filter(k => k.id === productId);
     const asItem = kits.filter(k => k.items?.some(it => it.id === productId) ?? false);

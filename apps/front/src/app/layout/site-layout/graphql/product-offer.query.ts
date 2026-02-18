@@ -2,10 +2,10 @@ import { gql } from 'apollo-angular';
 
 /**
  * GraphQL-запрос для получения полной информации о товаре и его офферах.
- * Параметры: productId, hitId, basketId (опционально).
+ * Параметры: productId, hitId (опционально — при отсутствии hit создаётся по клику), basketId (опционально).
  */
 export const GET_PRODUCT_OFFER = gql`
-  query NEW_ProductOffer($productId: Float!, $hitId: Float!, $basketId: Float) {
+  query NEW_ProductOffer($productId: Float!, $hitId: Int, $basketId: Float) {
     productOffer(productId: $productId, hitId: $hitId, basketId: $basketId) {
       product {
         id

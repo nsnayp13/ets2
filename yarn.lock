@@ -4308,7 +4308,7 @@ __metadata:
     "@odata2ts/odata-query-builder": "npm:^0.18.0"
     "@odata2ts/odata2ts": "npm:^0.38.1"
     "@playwright/test": "npm:^1.56.1"
-    "@primeng/themes": "npm:^20.2.0"
+    "@primeng/themes": "npm:^20.4.0"
     "@schematics/angular": "npm:~20.3.0"
     "@storybook/addon-essentials": "npm:^8.4.6"
     "@storybook/addon-interactions": "npm:^8.4.6"
@@ -4335,7 +4335,7 @@ __metadata:
     playwright: "npm:^1.56.1"
     postcss: "npm:^8.5.6"
     primeicons: "npm:^7.0.0"
-    primeng: "npm:^20.2.0"
+    primeng: "npm:^20.4.0"
     rxjs: "npm:^7.8.0"
     socket.io-client: "npm:^4.8.1"
     storybook: "npm:^8.4.6"
@@ -4352,9 +4352,16 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@ets/mcp-gql@workspace:apps/mcp-gql"
   dependencies:
+    "@mikro-orm/core": "npm:^6.3.7"
+    "@mikro-orm/migrations": "npm:^6.3.7"
+    "@mikro-orm/nestjs": "npm:^6.0.2"
+    "@mikro-orm/postgresql": "npm:^6.3.7"
     "@modelcontextprotocol/sdk": "npm:^1.0.1"
+    "@nestjs/axios": "npm:^3.0.3"
     "@nestjs/common": "npm:^10.0.2"
+    "@nestjs/config": "npm:^4.0.2"
     "@nestjs/core": "npm:^10.0.2"
+    "@nestjs/graphql": "npm:^13.1.0"
     "@nestjs/platform-express": "npm:^10.0.2"
     "@nestjs/schematics": "npm:^10.0.1"
     "@nestjs/testing": "npm:^10.0.2"
@@ -4364,6 +4371,10 @@ __metadata:
     "@types/node": "npm:22.10.10"
     "@types/uuid": "npm:^9.0.8"
     axios: "npm:^1.6.0"
+    class-transformer: "npm:^0.5.1"
+    class-validator: "npm:^0.14.1"
+    dataloader: "npm:^2.2.2"
+    graphql: "npm:^16.10.0"
     jest: "npm:^29.7.0"
     jest-environment-node: "npm:^29.7.0"
     reflect-metadata: "npm:^0.1.13"
@@ -9138,17 +9149,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@primeng/themes@npm:^20.2.0":
-  version: 20.2.0
-  resolution: "@primeng/themes@npm:20.2.0"
+"@primeng/themes@npm:^20.4.0":
+  version: 20.4.0
+  resolution: "@primeng/themes@npm:20.4.0"
   dependencies:
-    "@primeuix/styled": "npm:^0.7.3"
-    "@primeuix/themes": "npm:^1.2.4"
-  checksum: 10c0/19b9763a1c3e7b7f9be7f4704ae0c6ccba27f931bf89637239b6f248864e86764b2d218221836b9ce4b1062856baed0948fe64416572c194c1d691ed4ce30a1e
+    "@primeuix/styled": "npm:^0.7.4"
+    "@primeuix/themes": "npm:^1.2.5"
+  checksum: 10c0/3c01846388ef26f71908948f61b2d8b5e2cb98ce4882d4a279a3502d873e3d31eb03d10c0593cc68d1747551e6258f1c3a8a79c2ec7f53b0957c1b6e124e0237
   languageName: node
   linkType: hard
 
-"@primeuix/styled@npm:^0.7.3":
+"@primeuix/styled@npm:^0.7.3, @primeuix/styled@npm:^0.7.4":
   version: 0.7.4
   resolution: "@primeuix/styled@npm:0.7.4"
   dependencies:
@@ -9157,7 +9168,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@primeuix/styles@npm:^1.2.4":
+"@primeuix/styles@npm:^1.2.5":
   version: 1.2.5
   resolution: "@primeuix/styles@npm:1.2.5"
   dependencies:
@@ -9166,7 +9177,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@primeuix/themes@npm:^1.2.4":
+"@primeuix/themes@npm:^1.2.5":
   version: 1.2.5
   resolution: "@primeuix/themes@npm:1.2.5"
   dependencies:
@@ -9179,6 +9190,13 @@ __metadata:
   version: 0.6.1
   resolution: "@primeuix/utils@npm:0.6.1"
   checksum: 10c0/41e2f544eb58e6bba39a47eb174590565501a711af610a6e189db371be82126ba23eebbf18da78287129a34e663d9486b6f3f46770f93c3dd612048e7c1a3ce6
+  languageName: node
+  linkType: hard
+
+"@primeuix/utils@npm:^0.6.2":
+  version: 0.6.4
+  resolution: "@primeuix/utils@npm:0.6.4"
+  checksum: 10c0/ee5f284c1cd3a5070c5eed6c45d803313574e0db95c45b6fc822ddb76416bbeb86986105ec4912a9d9964cb9bf7736e4b5f316c5406ec3fc16ba8012ba91a9fe
   languageName: node
   linkType: hard
 
@@ -16528,7 +16546,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dataloader@npm:2.2.3, dataloader@npm:^2.2.3":
+"dataloader@npm:2.2.3, dataloader@npm:^2.2.2, dataloader@npm:^2.2.3":
   version: 2.2.3
   resolution: "dataloader@npm:2.2.3"
   checksum: 10c0/9b9a056fbc863ca86da87d59e053e871e263b4966aa4d55e40d61a65e96815fae5530ca220629064ca5f8e3000c0c4ec93292e170c38ff393fb34256b4d7c1aa
@@ -27871,13 +27889,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"primeng@npm:^20.2.0":
-  version: 20.2.0
-  resolution: "primeng@npm:20.2.0"
+"primeng@npm:^20.4.0":
+  version: 20.4.0
+  resolution: "primeng@npm:20.4.0"
   dependencies:
-    "@primeuix/styled": "npm:^0.7.3"
-    "@primeuix/styles": "npm:^1.2.4"
-    "@primeuix/utils": "npm:^0.6.1"
+    "@primeuix/styled": "npm:^0.7.4"
+    "@primeuix/styles": "npm:^1.2.5"
+    "@primeuix/utils": "npm:^0.6.2"
     tslib: "npm:^2.3.0"
   peerDependencies:
     "@angular/animations": ^20.0.4
@@ -27888,7 +27906,7 @@ __metadata:
     "@angular/platform-browser": ^20.0.4
     "@angular/router": ^20.0.4
     rxjs: ^6.0.0 || ^7.8.1
-  checksum: 10c0/953535cd9b257363072954e0611b1caa379355f3d587286a411a0e8d5d3d0688773465d7ca36a9e6714df9e3cc67fa48a44f33e04e66c449704d549a0afbdfbd
+  checksum: 10c0/1663928177a772c5f4fe31842733e98aa220f2c42a6fff4550db0c61f5441abbc4fc8780394f59117dbf367242e2b6d5120a8c3efb0a4a368fc405e54765ad37
   languageName: node
   linkType: hard
 

@@ -44,6 +44,18 @@ export class ProductQb {
 		return this;
 	}
 
+	/** Как в siteapi findByOem: только бренды, у которых id = main_id (основной бренд, не подбренд). Вызывать после withBrand(). */
+	filterMainBrandOnly(): ProductQb {
+		this.qb.andWhere(raw('brand.main_id = brand.id'));
+		return this;
+	}
+
+	/** Как в siteapi findByOem: товары не помечены на удаление (product.makeDel = false). */
+	filterProductNotMakeDel(): ProductQb {
+		this.qb.andWhere(raw(`${this.alias}.make_del = false`));
+		return this;
+	}
+
 	filterBrand(brandCode: string): ProductQb {
 		this.qb.andWhere({
 			brand: { code: brandCode },

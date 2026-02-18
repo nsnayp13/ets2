@@ -164,7 +164,7 @@ export class ProductService {
 	async productOffer(
 		account: AccountEntity,
 		productId: number,
-		hitId: number,
+		hitId: number | undefined,
 		basketId?: number,
 		withKits = false,
 		withAlternatives = false,
@@ -181,24 +181,35 @@ export class ProductService {
 			throw new HttpException('Account department not found', 400);
 		}
 
-		// Временно закомментировано: basketItem приходит через overlay из BasketStore на фронте — не загружаем basket
-		const [basket, hit, product] = await Promise.all([
-			// basketId ? this.basketService.getRepo().findOne({ id: basketId, account }) : null,
-			Promise.resolve(null) as Promise<BasketEntity | null>, // заглушка вместо загрузки basket
-			this.hitService.getRepo().findOne({ id: hitId, account }),
-			this.productRepo.findOne(productId, {
-				populate: ['brand', ...(withKits ? (['crossGroup'] as const) : [])],
-			}),
-		]);
-
-		// if (!basket) {
-		// 	throw new NotFoundException(`Basket with id ${basketId} not found`);
-		// }
-		if (!hit) {
-			throw new NotFoundException(`Hit with id ${hitId} not found`);
-		}
+		const product = await this.productRepo.findOne(productId, {
+			populate: ['brand', ...(withKits ? (['crossGroup'] as const) : [])],
+		});
 		if (!product) {
 			throw new NotFoundException(`Product with id ${productId} not found`);
+		}
+
+		let effectiveHitId: number;
+		if (hitId != null && hitId !== undefined) {
+			const hit = await this.hitService.getRepo().findOne({ id: hitId, account });
+			if (!hit) {
+				throw new NotFoundException(`Hit with id ${hitId} not found`);
+			}
+			effectiveHitId = hitId;
+		} else {
+			// По клику на комплект/связанный: hit создаётся по клику, без привязки к поиску
+			const hit = this.em.create(HitEntity, {
+				account,
+				text: [product.brand?.code, product.oem].filter(Boolean).join(' ').trim() || String(productId),
+				dateCreate: new Date(),
+				type: 0,
+				product: null,
+				user: null,
+				inStock: false,
+				qtyBestOffer: null,
+				priceBestOffer: null,
+			});
+			await this.em.persistAndFlush(hit);
+			effectiveHitId = hit.id;
 		}
 
 		const canHit = await this.hitService.checkHitLimit(account);
@@ -216,7 +227,7 @@ export class ProductService {
 					account,
 					// basket, // Временно закомментировано: basketItem через overlay на фронте
 					basket: undefined,
-					hitId,
+					hitId: effectiveHitId,
 				}),
 				this.getImages(product),
 				withKits ? this.kitService.getKitsByProduct(product, true) : Promise.resolve([]),
@@ -302,13 +313,15 @@ export class ProductService {
 			throw new NotFoundException(`Account with id ${accountId} not found`);
 		}
 
-		// Используем ProductQb для правильного поиска
+		// Используем ProductQb с фильтрацией как в siteapi findByOem
 		const qb = this.productQb
 			.create()
 			.withStockTypes(departmentId)
 			.withBrand()
 			.filterOem(query)
-			.filterActiveBrand();
+			.filterActiveBrand()
+			.filterMainBrandOnly()
+			.filterProductNotMakeDel();
 
 		if (brand) {
 			qb.filterBrand(brand);

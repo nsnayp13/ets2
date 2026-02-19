@@ -2,13 +2,13 @@ import { Args, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	AccountEntity,
-	CatalogProductRepository,
 	HitService,
 	OfferQb,
 	HitEntity,
 	ProductService,
 	ProductQb,
 } from '@ets/service';
+import { ProductInCatalogsDataLoader } from '../offer-calculated/loaders/product-in-catalogs.loader';
 import { ProductSearch } from './models/product-search.model';
 import { ProductHitHistory } from './models/product-hit-history.model';
 import { ProductOffer } from './models/product-offer.model';
@@ -224,15 +224,12 @@ export class ProductCalculatedResolver {
 @Resolver(() => ProductOffer)
 @UseGuards(AuthGuard)
 export class ProductOfferResolver {
-	constructor(private readonly catalogProductRepository: CatalogProductRepository) {}
+	constructor(private readonly productInCatalogsLoader: ProductInCatalogsDataLoader) {}
 
 	@ResolveField(() => Boolean, { nullable: true })
 	async inCatalogs(@Parent() productOffer: ProductOffer): Promise<boolean> {
 		const productId = productOffer.product?.id;
 		if (productId == null) return false;
-		const list = await this.catalogProductRepository.filter({
-			productIds: [productId],
-		});
-		return list.length > 0;
+		return this.productInCatalogsLoader.inCatalogs().load(productId);
 	}
 }

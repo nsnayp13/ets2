@@ -23,6 +23,7 @@ export const GET_PRODUCT_OFFER = gql`
         crossGroupId
         rest
         inSale
+        inCatalogs
         isActual
         loyaltyScope
         multyQty

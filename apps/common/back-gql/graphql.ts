@@ -1999,6 +1999,7 @@ export type OfferCalculated = {
   hitId?: Maybe<Scalars['Float']['output']>;
   /** Идентификатор оффера (предложения) */
   id: Scalars['Float']['output'];
+  inCatalogs?: Maybe<Scalars['Boolean']['output']>;
   /** Признак, что товар доступен к продаже (актуален, есть в наличии, склад активен) */
   inSale: Scalars['Boolean']['output'];
   /** Признак актуальности цены товара */

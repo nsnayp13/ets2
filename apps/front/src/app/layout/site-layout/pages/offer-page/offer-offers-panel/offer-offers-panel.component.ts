@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { OfferCalculated } from '@common/back-gql/graphql';
 import { ButtonModule } from 'primeng/button';
+import { TooltipModule } from 'primeng/tooltip';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { PrimeTemplate } from 'primeng/api';
@@ -42,7 +43,7 @@ export interface ProductImageThumb {
 @Component({
   selector: 'app-offer-offers-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, ToggleSwitchModule, SelectButtonModule, PrimeTemplate, AddToBasketButtonComponent],
+  imports: [CommonModule, FormsModule, ButtonModule, TooltipModule, ToggleSwitchModule, SelectButtonModule, PrimeTemplate, AddToBasketButtonComponent],
   template: `
     <div class="flex-1 min-w-0 bg-white rounded-2xl px-0 py-4 md:p-4 shadow-xl min-h-[600px]">
       <!-- Заголовок: на мобилке 2 строки — заголовок, затем фильтры -->
@@ -188,6 +189,16 @@ export interface ProductImageThumb {
                       Вес: {{ item.group.offers[0].weight }}
                     </span>
                   }
+                  @if (isGroupInCatalogs(item.group)) {
+                    <button
+                      pButton
+                      type="button"
+                      icon="pi pi-book"
+                      class="p-button-rounded p-button-text p-button-sm shrink-0"
+                      pTooltip="Каталоги"
+                      (click)="openCatalog.emit(item.group.productId); $event.stopPropagation()"
+                    ></button>
+                  }
                   @if (getKitBadge(item.group.productId); as flags) {
                     <div class="flex items-center gap-1">
                       @if (flags.isKit) {
@@ -300,6 +311,8 @@ export class OfferOffersPanelComponent {
   readonly back = output<void>();
   /** Клик по бейджу «Комплект» / «В комплекте» — открыть модалку с отфильтрованными комплектами. */
   readonly badgeClick = output<{ productId: number }>();
+  /** Открыть модалку каталогов для товара (productId). Только в режиме группировки при inCatalogs. */
+  readonly openCatalog = output<number>();
   /** quantity — выбранное пользователем количество при добавлении; avia — тип доставки (true = авиа). */
   readonly addToBasket = output<{ offer: OfferCalculated; quantity: number; avia: boolean }>();
   readonly removeFromBasket = output<OfferCalculated>();
@@ -432,6 +445,11 @@ export class OfferOffersPanelComponent {
 
   onViewModeChange(value: OfferViewMode): void {
     this.viewMode.set(value);
+  }
+
+  /** Есть ли у группы товар в каталогах (по любому офферу группы). */
+  isGroupInCatalogs(group: BrandGroup): boolean {
+    return group.offers.some(o => o.inCatalogs === true);
   }
 
   /** Есть ли у оффера авиа-доставка (aviaSrok=0 считаем «авиа нет»). */

@@ -131,4 +131,8 @@ export class OfferCalculated implements OfferCalculatedType {
 
 	@Field(() => Number, { nullable: true, description: 'Идентификатор пробоя если есть' })
 	hitId?: number;
+
+	/** Признак наличия товара (productId) в каталогах (catalog). Резолвится через FieldResolver. */
+	@Field(() => Boolean, { nullable: true })
+	inCatalogs?: boolean;
 }

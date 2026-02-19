@@ -156,6 +156,7 @@ import { CatalogProductsStore } from '../../../../shared/signal-store/catalog-pr
               [kitBadgeByProductId]="kitBadgeByProductId()"
               (back)="store.resetToMainProduct()"
               (badgeClick)="openKitBadgeModal($event)"
+              (openCatalog)="openCatalogModalForProduct($event)"
               (addToBasket)="onAddToBasket($event)"
               (removeFromBasket)="onRemoveFromBasket($event)"
             />
@@ -429,6 +430,11 @@ export class OfferPageComponent implements OnInit {
   openCatalogModal(): void {
     const productId = this.store.product()?.id;
     if (productId == null) return;
+    this.openCatalogModalForProduct(productId);
+  }
+
+  /** Открыть модалку каталогов для указанного productId (из заголовка страницы или из группы в панели офферов). */
+  openCatalogModalForProduct(productId: number): void {
     this.catalogFacade.setTreeParams({ productId: String(productId) });
     this.catalogFacade.loadTree({ productId: String(productId), limit: 1000 });
     this.catalogModalVisible.set(true);

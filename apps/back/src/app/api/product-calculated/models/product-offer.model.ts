@@ -44,4 +44,8 @@ export class ProductOffer {
 
 	@Field(() => [ProductParam], { nullable: true })
 	params?: ProductParam[];
+
+	/** Признак наличия товара (product) в каталогах (catalog) */
+	@Field(() => Boolean, { nullable: true })
+	inCatalogs?: boolean;
 }

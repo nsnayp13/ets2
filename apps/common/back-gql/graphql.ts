@@ -922,10 +922,43 @@ export type ComplexReplaceProducts = {
   productsTo: Array<ComplexProduct>;
 };
 
+export type ComponentFilterInput = {
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  moduleId?: InputMaybe<Scalars['Int']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type ComponentOutput = {
+  __typename?: 'ComponentOutput';
+  desc?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  moduleId: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
+  title?: Maybe<Scalars['String']['output']>;
+};
+
 export type ComponentRightModel = {
   __typename?: 'ComponentRightModel';
   id: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
+};
+
+export type ComponentUserRightInput = {
+  componentId: Scalars['Int']['input'];
+  read: Scalars['Boolean']['input'];
+  write: Scalars['Boolean']['input'];
+};
+
+export type ComponentUserRightOutput = {
+  __typename?: 'ComponentUserRightOutput';
+  componentId: Scalars['Int']['output'];
+  read: Scalars['Boolean']['output'];
+  write: Scalars['Boolean']['output'];
+};
+
+export type ComponentUserRightsSaveInput = {
+  componentRights: Array<ComponentUserRightInput>;
+  userId: Scalars['Int']['input'];
 };
 
 export type ContactCreateInput = {
@@ -1614,6 +1647,7 @@ export type Mutation = {
   removeOfferRequestItem: Scalars['Boolean']['output'];
   saveDepartmentMapDirections: Array<DepartmentMapOutput>;
   saveTableState: UserTableFilterOutput;
+  saveUserComponentRights: Array<ComponentUserRightOutput>;
   sendOfferRequestMessage: Scalars['String']['output'];
   updateAddress: AddressOutput;
   updateClientPotentialQuery: ClientPotentialQueryOutput;
@@ -1872,6 +1906,11 @@ export type MutationSaveDepartmentMapDirectionsArgs = {
 
 export type MutationSaveTableStateArgs = {
   input: UserTableFilterCreateInput;
+};
+
+
+export type MutationSaveUserComponentRightsArgs = {
+  input: ComponentUserRightsSaveInput;
 };
 
 
@@ -2492,6 +2531,7 @@ export type ProductOffer = {
   associated?: Maybe<Array<ProductStockModel>>;
   complexReplaces?: Maybe<Array<ComplexReplace>>;
   images: Array<ProductImage>;
+  inCatalogs?: Maybe<Scalars['Boolean']['output']>;
   kits?: Maybe<Array<Kit>>;
   offers: Array<OfferCalculated>;
   params?: Maybe<Array<ProductParam>>;
@@ -2599,6 +2639,7 @@ export type Query = {
   /** Получение списка компаний с фильтрацией */
   companies: Array<CompanyOutput>;
   company?: Maybe<CompanyOutput>;
+  components: Array<ComponentOutput>;
   contact?: Maybe<ContactOutput>;
   contacts: Array<ContactOutput>;
   contractor?: Maybe<ContractorOutput>;
@@ -2664,6 +2705,7 @@ export type Query = {
   /** Получение списка всех типов сервисов */
   typeServices: Array<TypeServiceOutput>;
   user?: Maybe<UserOutput>;
+  userComponentRights: Array<ComponentUserRightOutput>;
   users: Array<UserOutput>;
 };
 
@@ -2779,6 +2821,11 @@ export type QueryCompaniesArgs = {
 
 export type QueryCompanyArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type QueryComponentsArgs = {
+  filter?: InputMaybe<ComponentFilterInput>;
 };
 
 
@@ -2949,7 +2996,7 @@ export type QueryProductArgs = {
 
 export type QueryProductOfferArgs = {
   basketId?: InputMaybe<Scalars['Float']['input']>;
-  hitId: Scalars['Float']['input'];
+  hitId?: InputMaybe<Scalars['Int']['input']>;
   productId: Scalars['Float']['input'];
 };
 
@@ -3014,6 +3061,11 @@ export type QueryTasksArgs = {
 
 export type QueryUserArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type QueryUserComponentRightsArgs = {
+  userId: Scalars['Int']['input'];
 };
 
 
@@ -3207,12 +3259,24 @@ export type SettlementRowOutput = {
   company_name?: Maybe<Scalars['String']['output']>;
   /** Приход */
   credit1?: Maybe<Scalars['Float']['output']>;
-  /** Расход */
+  /** Дней просрочено */
+  days_past_due?: Maybe<Scalars['Int']['output']>;
+  /** Расход / Сумма реализации */
   debit?: Maybe<Scalars['Float']['output']>;
-  /** Хоз. операция */
+  /** Отсрочка (дней) */
+  debt_payment_term?: Maybe<Scalars['Int']['output']>;
+  /** Хоз. операция / Реализация */
   doc?: Maybe<Scalars['String']['output']>;
   /** Договор */
   dog_name?: Maybe<Scalars['String']['output']>;
+  /** Срок оплаты */
+  due_date?: Maybe<Scalars['DateTime']['output']>;
+  /** ГДЗ — грядущая дебиторская задолженность */
+  gdz?: Maybe<Scalars['Float']['output']>;
+  /** ОДЗ — общая дебиторская задолженность */
+  odz?: Maybe<Scalars['Float']['output']>;
+  /** ПДЗ — просроченная дебиторская задолженность */
+  pdz?: Maybe<Scalars['Float']['output']>;
   /** Дата операции */
   period?: Maybe<Scalars['DateTime']['output']>;
 };

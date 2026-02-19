@@ -4,6 +4,8 @@ import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Kit, KitWithQnt, OfferCalculated, StockType } from '@common/back-gql/graphql';
 import { DrawerModule } from 'primeng/drawer';
+import { DialogModule } from 'primeng/dialog';
+import { ButtonModule } from 'primeng/button';
 import { ProductOfferStore } from './stores/product-offer.store';
 import { AccountStore, BasketStore } from '../..';
 import { OfferOffersPanelComponent, type KitBadgeFlags } from './offer-offers-panel/offer-offers-panel.component';
@@ -12,6 +14,9 @@ import { OfferAssociatedPanelComponent } from './offer-associated-panel/offer-as
 import { OfferComplexReplacesPanelComponent } from './offer-complex-replaces-panel/offer-complex-replaces-panel.component';
 import { OfferAlternativesPanelComponent } from './offer-alternatives-panel/offer-alternatives-panel.component';
 import type { ProductClickPayload } from './offer-associated-panel/offer-associated-panel.component';
+import { CatalogTreeComponent } from '../../../../shared/modules/catalog-tree/catalog-tree.component';
+import { CatalogFacade } from '../../../../shared/facades/catalog.facade';
+import { CatalogProductsStore } from '../../../../shared/signal-store/catalog-products.signal-store';
 
 /**
  * Offer Page — страница товара с офферами.
@@ -29,11 +34,14 @@ import type { ProductClickPayload } from './offer-associated-panel/offer-associa
   imports: [
     CommonModule,
     DrawerModule,
+    DialogModule,
+    ButtonModule,
     OfferOffersPanelComponent,
     OfferKitsPanelComponent,
     OfferAssociatedPanelComponent,
     OfferComplexReplacesPanelComponent,
     OfferAlternativesPanelComponent,
+    CatalogTreeComponent,
   ],
   providers: [ProductOfferStore],
   template: `
@@ -50,9 +58,21 @@ import type { ProductClickPayload } from './offer-associated-panel/offer-associa
         <div class="mb-4">
           <h1 class="text-2xl font-semibold">{{ store.product()?.brand }} {{ store.product()?.oem }}</h1>
           <p class="text-gray-500 mt-1">{{ store.product()?.name }}</p>
-          <div class="flex gap-6 mt-2 text-sm text-gray-500">
-            <span>Аккаунт: <strong class="text-gray-800">{{ accountName() }}</strong></span>
-            <span>Корзина: <strong class="text-gray-800">{{ basketTitle() }}</strong></span>
+          <div class="flex flex-wrap items-center gap-4 mt-2">
+            <div class="flex gap-6 text-sm text-gray-500">
+              <span>Аккаунт: <strong class="text-gray-800">{{ accountName() }}</strong></span>
+              <span>Корзина: <strong class="text-gray-800">{{ basketTitle() }}</strong></span>
+            </div>
+            @if (store.inCatalogs()) {
+              <button
+                pButton
+                type="button"
+                label="Каталоги"
+                icon="pi pi-book"
+                class="p-button-outlined p-button-sm"
+                (click)="openCatalogModal()"
+              ></button>
+            }
           </div>
         </div>
 
@@ -196,6 +216,39 @@ import type { ProductClickPayload } from './offer-associated-panel/offer-associa
           </div>
         </p-drawer>
 
+        <!-- Модальное окно: каталоги товара -->
+        <p-dialog
+          header="Каталоги"
+          [visible]="catalogModalVisible()"
+          [modal]="true"
+          [style]="{ width: '90vw', maxWidth: '1200px' }"
+          [contentStyle]="{ overflow: 'auto', maxHeight: '85vh' }"
+          [draggable]="false"
+          [resizable]="true"
+          (visibleChange)="onCatalogModalVisibleChange($event)"
+        >
+          <div class="catalog-modal-content min-h-[500px]">
+            @if (catalogLoading()) {
+              <p class="text-gray-500 py-4">Загрузка дерева каталога...</p>
+            } @else if (catalogError()) {
+              <p class="text-red-600 py-4">{{ catalogError() }}</p>
+            } @else {
+              <ets-catalog-tree
+                [panelSizes]="[20, 25, 55]"
+                [catalogLevels]="catalogLevels()"
+                [products]="catalogProductsList()"
+                [activeId]="catalogActiveCardId()"
+                [menuOpenId]="catalogMenuOpenId()"
+                [analogueVisible]="false"
+                (nodeClick)="onCatalogNodeClick($event)"
+                (activeToggle)="catalogActiveCardId.set($event)"
+                (menuToggle)="onCatalogMenuToggle($event)"
+                (menuClose)="catalogMenuOpenId.set(null)"
+              ></ets-catalog-tree>
+            }
+          </div>
+        </p-dialog>
+
       } @else {
         <p class="text-gray-400 py-8">Ожидание загрузки данных...</p>
       }
@@ -208,9 +261,20 @@ export class OfferPageComponent implements OnInit {
   private readonly accountStore = inject(AccountStore);
   private readonly basketStore = inject(BasketStore);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly catalogFacade = inject(CatalogFacade);
+  private readonly catalogProductsStore = inject(CatalogProductsStore);
 
   readonly accountName = this.accountStore.clientName;
   readonly basketTitle = this.basketStore.activeBasketTitle;
+
+  /** Модальное окно каталогов */
+  readonly catalogModalVisible = signal(false);
+  readonly catalogLevels = this.catalogFacade.levels;
+  readonly catalogLoading = this.catalogFacade.loading;
+  readonly catalogError = this.catalogFacade.error;
+  readonly catalogProductsList = this.catalogProductsStore.products;
+  readonly catalogActiveCardId = signal<number | null>(null);
+  readonly catalogMenuOpenId = signal<number | null>(null);
 
   /** Индекс выбранного фото для главного отображения. */
   readonly selectedImageIndex = signal(0);
@@ -360,5 +424,33 @@ export class OfferPageComponent implements OnInit {
 
   onRemoveFromBasket(offer: OfferCalculated): void {
     void this.basketStore.removeItemFromBasket(offer.id);
+  }
+
+  openCatalogModal(): void {
+    const productId = this.store.product()?.id;
+    if (productId == null) return;
+    this.catalogFacade.setTreeParams({ productId: String(productId) });
+    this.catalogFacade.loadTree({ productId: String(productId), limit: 1000 });
+    this.catalogModalVisible.set(true);
+  }
+
+  onCatalogModalVisibleChange(visible: boolean): void {
+    this.catalogModalVisible.set(visible);
+    if (!visible) {
+      this.catalogActiveCardId.set(null);
+      this.catalogMenuOpenId.set(null);
+    }
+  }
+
+  onCatalogNodeClick(id: string | number | null): void {
+    if (id === null || id === undefined) return;
+    const numericId = typeof id === 'string' ? Number(id) : (id as number);
+    if (!Number.isFinite(numericId)) return;
+    this.catalogProductsStore.loadFor(numericId, { hitId: null, networkOnly: false });
+  }
+
+  onCatalogMenuToggle(id: number | string): void {
+    const num = typeof id === 'string' ? Number(id) : id;
+    this.catalogMenuOpenId.set(this.catalogMenuOpenId() === num ? null : num);
   }
 }

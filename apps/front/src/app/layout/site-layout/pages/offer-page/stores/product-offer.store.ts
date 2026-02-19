@@ -112,6 +112,7 @@ export class ProductOfferStore {
     });
   });
 
+  readonly inCatalogs = computed(() => this._productOffer()?.inCatalogs ?? false);
   readonly images = computed(() => this._productOffer()?.images ?? []);
   readonly alternatives = computed(() => this._productOffer()?.alternatives ?? []);
   readonly associated = computed(() => this._productOffer()?.associated ?? []);

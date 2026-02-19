@@ -43,7 +43,10 @@ import { PriceTypeResolver } from './api/price-type/price-type.resolver';
 import { SectionResolver } from './api/section/section.resolver';
 import { RoleResolver } from './api/roles/role.resolver';
 import { UserResolver, UserBaseOutputResolver } from './api/users/user.resolver';
-import { ProductCalculatedResolver } from './api/product-calculated/product-calculated.resolver';
+import {
+	ProductCalculatedResolver,
+	ProductOfferResolver,
+} from './api/product-calculated/product-calculated.resolver';
 import { SessionResolver } from './api/sessions/session.resolver';
 import { ProfileResolver } from './api/profile/profile.resolver';
 import { OfferCalculatedResolver } from './api/offer-calculated/offer-calculated.resolver';
@@ -428,6 +431,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		// RealizationQB,
 		OrderResolver,
 		ProductCalculatedResolver,
+		ProductOfferResolver,
 		ProfileResolver,
 		OfferCalculatedResolver,
 		KitResolver,

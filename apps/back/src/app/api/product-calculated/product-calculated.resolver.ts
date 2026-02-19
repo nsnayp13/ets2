@@ -1,7 +1,8 @@
-import { Args, Query, Resolver } from '@nestjs/graphql';
+import { Args, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	AccountEntity,
+	CatalogProductRepository,
 	HitService,
 	OfferQb,
 	HitEntity,
@@ -217,5 +218,21 @@ export class ProductCalculatedResolver {
 		}
 
 		return results;
+	}
+}
+
+@Resolver(() => ProductOffer)
+@UseGuards(AuthGuard)
+export class ProductOfferResolver {
+	constructor(private readonly catalogProductRepository: CatalogProductRepository) {}
+
+	@ResolveField(() => Boolean, { nullable: true })
+	async inCatalogs(@Parent() productOffer: ProductOffer): Promise<boolean> {
+		const productId = productOffer.product?.id;
+		if (productId == null) return false;
+		const list = await this.catalogProductRepository.filter({
+			productIds: [productId],
+		});
+		return list.length > 0;
 	}
 }

@@ -1996,6 +1996,8 @@ export type OfferCalculatedDelivery = {
 
 export type OfferCalculatedPricelist = {
   __typename?: 'OfferCalculatedPricelist';
+  /** ID направления (department/партнёр склада) для группировки авиа по направлениям */
+  departmentId?: Maybe<Scalars['Float']['output']>;
   /** Идентификатор прайс-листа (склада) */
   id: Scalars['Float']['output'];
   /** Признак, что это наш (ЕТС) склад */

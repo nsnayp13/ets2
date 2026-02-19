@@ -221,6 +221,7 @@ export class OfferCalculationService {
 					},
 					pricelist: {
 						id: o.priceList.id,
+						departmentId: o.priceList.department?.id ?? null,
 						isEts: isOurSklad,
 						probability: o.priceList.deliveryProb,
 						name: o.priceList.name,

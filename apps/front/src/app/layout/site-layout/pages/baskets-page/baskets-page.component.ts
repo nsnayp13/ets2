@@ -224,15 +224,27 @@ function parseWeight(value: string | null | undefined): number | null {
                     </div>
                   }
 
-                  <!-- Итого -->
-                  <div class="flex justify-end gap-4 px-4 py-3 bg-gray-50 rounded-b-lg mt-1 flex-wrap">
-                    <span class="text-sm font-semibold">
-                      Итого: {{ activeBasket()!.sum ?? 0 | number:'1.2-2' }} ₽
-                    </span>
-                    @if (basketTotalWeight() > 0) {
-                      <span class="text-sm font-semibold text-gray-600">
-                        Вес: {{ basketTotalWeight() | number:'1.2-2' }} кг
+                  <!-- Итого и информация о доставке -->
+                  <div class="flex flex-col gap-1 px-4 py-3 bg-gray-50 rounded-b-lg mt-1">
+                    <div class="flex justify-end gap-4 flex-wrap">
+                      @if (aviaTotal() > 0) {
+                        <span class="text-sm font-semibold text-gray-700">
+                          Авиа доставка: {{ aviaTotal() | number:'1.2-2' }} ₽
+                        </span>
+                      }
+                      <span class="text-sm font-semibold">
+                        Итого: {{ activeBasket()!.sum ?? 0 | number:'1.2-2' }} ₽
                       </span>
+                      @if (basketTotalWeight() > 0) {
+                        <span class="text-sm font-semibold text-gray-600">
+                          Вес: {{ basketTotalWeight() | number:'1.2-2' }} кг
+                        </span>
+                      }
+                    </div>
+                    @if (aviaTotal() > 0) {
+                      <p class="text-xs text-gray-500 text-right mt-0.5">
+                        В условия стандартной доставки не входит авиадоставка. При выборе авиа доставки её стоимость указана выше.
+                      </p>
                     }
                   </div>
                 }
@@ -304,6 +316,20 @@ export class BasketsPageComponent {
       if (w != null && qty > 0) total += w * qty;
     }
     return total;
+  });
+
+  /** Сумма доплаты за авиа по направлениям (одна цена на department). */
+  readonly aviaTotal = computed(() => {
+    const offers = this.activeOffers();
+    const byKey = new Map<number, number>();
+    for (const o of offers) {
+      if (o.basketItem?.avia !== true) continue;
+      const aviaPrice = o.delivery?.aviaPrice;
+      if (aviaPrice == null || Number(aviaPrice) <= 0) continue;
+      const key = o.pricelist?.departmentId ?? o.pricelist?.id;
+      if (key != null && !byKey.has(key)) byKey.set(key, Number(aviaPrice));
+    }
+    return [...byKey.values()].reduce((a, b) => a + b, 0);
   });
 
   onMakeActive(basket: BasketModel): void {
@@ -426,16 +452,14 @@ export class BasketsPageComponent {
     return s === 0 ? 'в наличии' : `${s} дн.`;
   }
 
-  /** Переключение авиа в корзине (обновление на беке). */
+  /** Переключение авиа в корзине (обновление на беке). Цена — только базовая; авиа по направлениям учитывается в сумме корзины. */
   onAviaChange(offer: OfferCalculated, avia: boolean): void {
     const item = offer.basketItem;
     if (!item) return;
     const basePrice = offer.prices?.price ?? 0;
-    const aviaPrice = (offer.delivery?.aviaPrice as number) ?? 0;
-    const newPrice = avia ? basePrice + aviaPrice : basePrice;
     this.basketStore.updateBasketItem({
       itemId: Number(item.id),
-      price: newPrice,
+      price: basePrice,
       qty: item.quantity ?? 0,
       avia,
     });

@@ -18,6 +18,7 @@ export interface OfferCalculatedInterface {
 	};
 	pricelist: {
 		id: number;
+		departmentId?: number | null;
 		isEts: boolean;
 		probability: number;
 		name: string;

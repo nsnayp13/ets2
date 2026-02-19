@@ -90,12 +90,27 @@ export class BasketService {
 		};
 	}
 
+	/**
+	 * Сумма корзины: позиции по базовой цене + авиа по направлениям (одна доплата на department).
+	 */
 	private calculateBasketSum(offers: OfferCalculatedInterface[]): number {
-		return offers.reduce((acc, offer) => {
+		const itemsSum = offers.reduce((acc, offer) => {
 			const qty = offer.basketItem?.quantity ?? 0;
-			const price = offer.prices?.price ?? 0;
+			const price = offer.basketItem?.price ?? offer.prices?.price ?? 0;
 			return acc + price * qty;
 		}, 0);
+		const aviaByDepartment = new Map<number, number>();
+		for (const offer of offers) {
+			if (offer.basketItem?.avia !== true) continue;
+			const aviaPrice = offer.delivery?.aviaPrice;
+			if (aviaPrice == null || Number(aviaPrice) <= 0) continue;
+			const deptId = offer.pricelist?.departmentId ?? offer.pricelist?.id;
+			if (deptId != null && !aviaByDepartment.has(deptId)) {
+				aviaByDepartment.set(deptId, Number(aviaPrice));
+			}
+		}
+		const aviaTotal = [...aviaByDepartment.values()].reduce((a, b) => a + b, 0);
+		return itemsSum + aviaTotal;
 	}
 
 	async findAllForAccount(account: AccountEntity): Promise<BasketInterface[]> {

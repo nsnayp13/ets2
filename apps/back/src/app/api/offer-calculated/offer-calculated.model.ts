@@ -14,6 +14,11 @@ export class OfferCalculatedDelivery {
 
 @ObjectType()
 export class OfferCalculatedPricelist {
+	@Field(() => Number, {
+		nullable: true,
+		description: 'ID направления (department/партнёр склада) для группировки авиа по направлениям',
+	})
+	departmentId?: number | null;
 	@Field(() => Number, { description: 'Идентификатор прайс-листа (склада)' })
 	id: number;
 	@Field(() => Boolean, { description: 'Признак, что это наш (ЕТС) склад' })

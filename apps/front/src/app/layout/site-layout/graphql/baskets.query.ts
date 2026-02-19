@@ -35,6 +35,7 @@ export const GET_BASKETS = gql`
         }
         pricelist {
           id
+          departmentId
           isEts
           name
           shortName

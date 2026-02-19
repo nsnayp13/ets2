@@ -346,9 +346,8 @@ export class OfferPageComponent implements OnInit {
 
   onAddToBasket(event: { offer: OfferCalculated; quantity: number; avia: boolean }): void {
     const { offer, quantity, avia } = event;
-    const price = avia && offer.delivery?.aviaPrice != null
-      ? offer.prices.price + (offer.delivery.aviaPrice as number)
-      : offer.prices.price;
+    // Базовая цена без авиа; авиа учитывается на уровне корзины по направлениям.
+    const price = offer.prices.price;
     void this.basketStore.addItemToBasket({
       offerId: offer.id,
       hitId: offer.hitId ?? 0,

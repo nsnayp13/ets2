@@ -274,11 +274,11 @@ export interface ProductImageThumb {
             optionLabel="term"
             optionValue="value"
             [size]="grouped ? 'small' : undefined"
-            [styleClass]="grouped ? 'whitespace-nowrap [&_.p-button]:!bg-cyan-500 !p-0 [&_.p-button]:!py-0.5 [&_.p-button]:!gap-0 [&_.p-button]:!px-0 [&_.p-button]:!text-xs [&_.p-button]:!font-normal  [&_.p-button_.p-button-icon]:!text-[10px]' : 'whitespace-nowrap inline-flex flex-nowrap shrink-0 text-xs'"
+            [styleClass]="grouped ? 'whitespace-nowrap [&_.p-togglebutton-content]:!px-1 [&_.p-togglebutton-content]:!gap-0.5 [&_.p-button]:!bg-cyan-500 !p-0.5 [&_.p-button]:!py-0.5 [&_.p-button]:!gap-0 [&_.p-button]:!px-0 [&_.p-button]:!text-xs [&_.p-button]:!font-normal  [&_.p-button_.p-button-icon]:!text-[10px]' : 'whitespace-nowrap inline-flex flex-nowrap shrink-0 text-xs'"
             [allowEmpty]="false"
           >
             <ng-template pTemplate="item" let-option>
-              <i [class]="option.icon" class="mr-0"></i>
+              <i [class]="option.icon" class="mr-0 " style='font-size:14px;'></i>
               <span class='font-normal'>{{ option.term }}</span>
             </ng-template>
           </p-selectButton>

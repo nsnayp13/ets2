@@ -163,7 +163,7 @@ import { CatalogProductsStore } from '../../../../shared/signal-store/catalog-pr
           </div> 
         </div>
 
-        <!-- Drawer: комплекты, отфильтрованные по productId (комплект или входит в комплект) -->
+        <!-- Drawer: тот же компонент комплектов, что и в левой панели; по клику — запрос и обновление офферов -->
         <p-drawer
           [header]="kitBadgeModalTitle()"
           [visible]="kitBadgeModalPayload() !== null"
@@ -171,50 +171,19 @@ import { CatalogProductsStore } from '../../../../shared/signal-store/catalog-pr
           styleClass="!w-full md:!w-[42rem]"
           (visibleChange)="onKitBadgeModalVisibleChange($event)"
         >
-          <div class="flex flex-col gap-3">
-            @for (kit of filteredKitsForModal(); track kit.id) {
-              <div class="border border-gray-200 rounded-lg p-3">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <i
-                    class="fas fa-circle text-[10px] shrink-0"
-                    [ngClass]="isKitInStock(kit.stockType) ? 'text-green-500' : 'text-red-500'"
-                    [attr.title]="isKitInStock(kit.stockType) ? 'В наличии' : 'Нет в наличии'"
-                  ></i>
-                  <span
-                    class="font-medium text-sm text-gray-800 whitespace-nowrap"
-                    [class.bg-yellow-200]="kitBadgeModalPayload() === kit.id"
-                  >{{ kit.brand }} {{ kit.oem }}</span>
-                  @if (isProductIdInKitItems(kitBadgeModalPayload(), kit)) {
-                    <span class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 whitespace-nowrap">
-                      Входит в состав
-                    </span>
-                  }
-                </div>
-                @if (kit.name) {
-                  <div class="text-xs text-gray-500 mt-0.5">{{ kit.name }}</div>
-                }
-                @if (kit.items?.length) {
-                  <ul class="mt-2 space-y-1 text-xs text-gray-600">
-                    @for (item of kit.items; track item.id) {
-                      <li class="flex items-center gap-2">
-                        <i
-                          class="fas fa-circle text-[8px] shrink-0"
-                          [ngClass]="isKitInStock(item.stockType) ? 'text-green-500' : 'text-red-500'"
-                          [attr.title]="isKitInStock(item.stockType) ? 'В наличии' : 'Нет в наличии'"
-                        ></i>
-                        <span
-                          class="whitespace-nowrap"
-                          [class.bg-yellow-200]="kitBadgeModalPayload() === item.id"
-                        >{{ item.brand }} {{ item.oem }}</span>
-                        @if (item.name) { <span class="text-gray-400">— {{ item.name }}</span> }
-                        <span class="text-gray-400 shrink-0">×{{ item.qty }}</span>
-                      </li>
-                    }
-                  </ul>
-                }
-              </div>
-            }
-          </div>
+          <app-offer-kits-panel
+            [kits]="filteredKitsForModal()"
+            [mainProduct]="{ brand: store.product()?.brand ?? null, oem: store.product()?.oem ?? null }"
+            [selectedKit]="store.selectedKit()"
+            [selectedKitItem]="store.selectedKitItem()"
+            [isMainProduct]="store.isMainProduct()"
+            [highlightProductId]="kitBadgeModalPayload()"
+            [showTitle]="false"
+            [fullWidth]="true"
+            (selectKit)="onSelectKitFromDrawer($event)"
+            (selectKitItem)="onSelectKitItemFromDrawer($event)"
+            (resetToMainProduct)="onResetToMainProductFromDrawer()"
+          />
         </p-drawer>
 
         <!-- Модальное окно: каталоги товара -->
@@ -359,7 +328,10 @@ export class OfferPageComponent implements OnInit {
         const article = params['article'];
 
         if (brand && article) {
-          const state = history.state as { hitId?: number; productId?: number } | undefined;
+          const state =
+            typeof history !== 'undefined'
+              ? (history.state as { hitId?: number; productId?: number } | undefined)
+              : undefined;
           console.log('[NEW] OfferPage — params:', brand, article, '| state:', state);
 
           this.store.load({
@@ -378,6 +350,24 @@ export class OfferPageComponent implements OnInit {
 
   onSelectKitItem(item: KitWithQnt): void {
     this.store.selectKitItem(item);
+  }
+
+  /** Выбор комплекта из drawer — тот же запрос, затем закрытие drawer. */
+  onSelectKitFromDrawer(kit: Kit): void {
+    this.store.selectKit(kit);
+    this.kitBadgeModalPayload.set(null);
+  }
+
+  /** Выбор элемента комплекта из drawer — тот же запрос, затем закрытие drawer. */
+  onSelectKitItemFromDrawer(item: KitWithQnt): void {
+    this.store.selectKitItem(item);
+    this.kitBadgeModalPayload.set(null);
+  }
+
+  /** Сброс на основной товар из drawer — закрытие drawer. */
+  onResetToMainProductFromDrawer(): void {
+    this.store.resetToMainProduct();
+    this.kitBadgeModalPayload.set(null);
   }
 
   /** Признак «в наличии» по stockType (как в панели комплектов). */

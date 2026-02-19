@@ -7,9 +7,10 @@
 /* Tailwind CSS импортируется глобально здесь */
 /* Для использования @apply в этом файле нужна ссылка на тему Tailwind */
 @import "tailwindcss";
+@import "./styles/colors.css";
 /* primeng-tailwind-theme.css подключен глобально через project.json */
 
-
+ 
 /* Спец класс, чтобы занимать 100% высоты и не больше */
 .wh-full{
   @apply flex h-full w-full flex-col;

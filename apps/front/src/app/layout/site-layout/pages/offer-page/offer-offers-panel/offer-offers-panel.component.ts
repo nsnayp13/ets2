@@ -45,7 +45,7 @@ export interface ProductImageThumb {
   standalone: true,
   imports: [CommonModule, FormsModule, ButtonModule, TooltipModule, ToggleSwitchModule, SelectButtonModule, PrimeTemplate, AddToBasketButtonComponent],
   template: `
-    <div class="flex-1 min-w-0 bg-white rounded-2xl px-0 py-4 md:p-4 shadow-xl min-h-[600px]">
+    <div class="flex-1 min-w-0 bg-white rounded-2xl px-0 py-4 md:p-4 shadow-xl min-h-[600px] !pb-15">
       <!-- Заголовок: на мобилке 2 строки — заголовок, затем фильтры -->
       <div class="flex flex-col md:flex-row md:items-center gap-3 mb-3">
         <div class="flex items-center gap-3 min-w-0">
@@ -121,25 +121,7 @@ export interface ProductImageThumb {
                 }
               </div>
               <div class="flex items-center justify-end shrink-0 w-[6rem]">
-                @if (showDeliverySwitcher(offer)) {
-                  <p-selectButton 
-                    [options]="getDeliverySwitcherOptions(offer)"
-                    [ngModel]="getDeliveryAvia(offer)"
-                    (ngModelChange)="setDeliveryAvia(offer.id, $event)"
-                    optionLabel="term"
-                    optionValue="value"
-                    styleClass="whitespace-nowrap inline-flex flex-nowrap shrink-0 text-xs" 
-                  > 
-                    <ng-template pTemplate="item" let-option>
-                      <i [class]="option.icon" class="mr-1"></i>
-                      <span>{{ option.term }}</span>
-                    </ng-template>
-                  </p-selectButton>
-                } @else if (isInStock(offer)) {
-                  <span class="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">В наличии</span>
-                } @else {
-                  <span class="text-xs text-gray-500">{{ getAutoTerm(offer) }}</span>
-                }
+                <ng-container [ngTemplateOutlet]="deliveryToggle" [ngTemplateOutletContext]="{ $implicit: offer, grouped: false }"></ng-container>
               </div>
               <div class="flex items-center justify-end shrink-0 w-[8rem]">
                 <app-add-to-basket-button
@@ -155,107 +137,90 @@ export interface ProductImageThumb {
           }
         </div>
       } @else {
-        <div class="flex flex-col gap-3">
+        <div class="flex flex-col gap-0">
           @for (item of groupsWithVisible(); track item.index) {
-            <div class="relative border border-gray-200 rounded-lg bg-white overflow-visible px-2 md:px-0">
-              <div class="flex items-center justify-between gap-2 px-0 py-2 md:px-4 text-sm font-semibold text-gray-600">
-                <!-- Слева: бренд и артикул (на мобилке только они) -->
-                <div class="flex items-center gap-3 min-w-0 shrink">
+            <div class="relative border-b border-gray-200  bg-white overflow-visible px-2 md:px-0 pb-4">
+              <!-- Заголовок группы: две колонки (изображение | бренд+артикул), затем кнопки — сетка как в строках предложений -->
+              <div class="flex items-center gap-2 md:gap-4 px-0 py-4 md:px-4 text-sm rounded-t-lg" style="background: linear-gradient(180deg, #f8fafdd1, transparent);">
+                <div class="shrink-0 flex items-center justify-center md:w-10">
                   <img
                     [src]="'https://old.etsgroup.ru/img_serv/brands/' + item.group.brand + '.png'"
                     [alt]="item.group.brand"
-                    class="w-7 h-7 shrink-0 grayscale opacity-80"
+                    class="w-7 h-7 shrink-0 grayscale-60 opacity-80"
                   />
-                  <div class="min-w-0">
-                    <span class="block">{{ item.group.brand }}</span>
-                    <span class="block text-gray-500 font-normal">{{ item.group.oem }}</span>
-                  </div>
                 </div>
-                <!-- Справа: миниатюры и бейджи «Комплект» / «В комплекте» -->
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="min-w-0 shrink truncate md:flex-[0_0_14%] md:shrink-0" style="line-height:16px;">
+                  <span class="block font-semibold truncate">{{ item.group.brand }}</span>
+                  <span class="block truncate">{{ item.group.oem }}</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0 flex-wrap max-md:ml-auto">
                   @if (getImagesForGroup(item.group.productId).length > 0) {
-                    <div class="flex items-center gap-1.5">
-                      @for (img of getImagesForGroup(item.group.productId); track img.id) {
-                        <img
-                          [src]="'https://api.etsgroup.ru/productImages' + img.path"
-                          [alt]="item.group.brand + ' ' + item.group.oem"
-                          class="w-9 h-9 rounded border border-gray-200 object-cover bg-gray-50"
-                        />
-                      }
-                    </div>
-                  }
-                  @if (item.group.offers[0]?.weight) {
-                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-700 shrink-0">
-                      Вес: {{ item.group.offers[0].weight }}
-                    </span>
+                    <button
+                      pButton
+                      type="button"
+                      icon="pi pi-image"
+                      pTooltip="Фото товара"
+                      class="p-button-rounded p-button-secondary p-button-sm shrink-0"
+                    ></button>
                   }
                   @if (isGroupInCatalogs(item.group)) {
                     <button
                       pButton
                       type="button"
                       icon="pi pi-book"
-                      class="p-button-rounded p-button-text p-button-sm shrink-0"
                       pTooltip="Каталоги"
+                      class="p-button-rounded p-button-secondary p-button-sm shrink-0"
                       (click)="openCatalog.emit(item.group.productId); $event.stopPropagation()"
                     ></button>
                   }
                   @if (getKitBadge(item.group.productId); as flags) {
-                    <div class="flex items-center gap-1">
-                      @if (flags.isKit) {
-                        <button
-                          type="button"
-                          class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium cursor-pointer border-0 bg-gray-100 text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-400"
-                          title="Является комплектом"
-                          (click)="$event.stopPropagation(); badgeClick.emit({ productId: item.group.productId })"
-                        >
-                          Комплект
-                        </button>
-                      }
-                      @if (flags.isInKit) {
-                        <button
-                          type="button"
-                          class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium cursor-pointer border-0 bg-gray-100 text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-400"
-                          title="Входит в комплект"
-                          (click)="$event.stopPropagation(); badgeClick.emit({ productId: item.group.productId })"
-                        >
-                          В комплекте
-                        </button>
-                      }
-                    </div>
+                    @if (flags.isKit) {
+                      <button
+                        pButton
+                        type="button"
+                        icon="pi pi-box"
+                        pTooltip="Является комплектом"
+                        class="p-button-rounded p-button-secondary p-button-sm shrink-0"
+                        (click)="$event.stopPropagation(); badgeClick.emit({ productId: item.group.productId })"
+                      ></button>
+                    }
+                    @if (flags.isInKit) {
+                      <button
+                        pButton
+                        type="button"
+                        icon="pi pi-link"
+                        pTooltip="Входит в комплект"
+                        class="p-button-rounded p-button-secondary p-button-sm shrink-0"
+                        (click)="$event.stopPropagation(); badgeClick.emit({ productId: item.group.productId })"
+                      ></button>
+                    }
+                  }
+                  @if (item.group.offers[0]?.weight) {
+                    <button
+                      pButton
+                      type="button"
+                      [pTooltip]="'Вес: ' + item.group.offers[0].weight"
+                      class="p-button-text p-button-secondary p-button-sm shrink-0 font-normal! text-sm"
+                    >{{ roundWeight(item.group.offers[0].weight) }}кг</button>
                   }
                 </div>
               </div>
               @for (offer of item.visibleOffers; track offer.id) {
-                <div class="flex items-center w-full gap-2 px-0 py-3 md:gap-4 md:px-4">
+                <div class="flex items-center w-full gap-2 px-0 py-1 md:gap-4 md:px-4">
+                  <!-- Пустой блок той же ширины, что и блок с изображением в заголовке — выравнивание и отступ (скрыт на мобилке) -->
+                  <div class="hidden md:block w-10 shrink-0"></div>
                   <!-- На мобильном: три равных блока (flex-1); на десктопе — пять колонок через md:contents -->
                   <div class="flex flex-col gap-0.5 flex-1 min-w-0 md:contents md:flex-initial">
-                    <span class="text-gray-500 truncate text-xs md:flex-[0_0_14%]">{{ offer.pricelist.shortName }}</span>
+                    <span class=" truncate text-sm md:flex-[0_0_14%]" [class.text-green-800]="offer.pricelist.isEts" [class.text-gray-500]="!offer.pricelist.isEts">{{ offer.pricelist.shortName }}</span>
+                    <span class="text-sm text-gray-700 truncate max-md:hidden">{{ offer.name }}</span>
                     <div class="flex flex-col min-w-0 flex-[1_1_0] shrink-0 max-md:hidden">
-                      <span class="text-sm text-gray-700 truncate">{{ offer.name }}</span>
-                      @if (offer.weight) {
+                      
+                      <!-- @if (offer.weight) {
                         <span class="text-xs text-gray-400">Вес: {{ offer.weight }}</span>
-                      }
+                      } -->
                     </div>
                     <div class="flex items-center justify-start md:justify-end shrink-0 w-full md:w-[6rem]">
-                      @if (showDeliverySwitcher(offer)) {
-                        <p-selectButton
-                          [options]="getDeliverySwitcherOptions(offer)"
-                          [ngModel]="getDeliveryAvia(offer)"
-                          (ngModelChange)="setDeliveryAvia(offer.id, $event)"
-                          optionLabel="term"
-                          optionValue="value"
-                          styleClass="whitespace-nowrap inline-flex flex-nowrap shrink-0 text-xs p-1"  
-                        >
-                          <ng-template pTemplate="item" let-option>
-                            <i [class]="option.icon"></i>
-                            <span>{{ option.term }}</span>
-                          </ng-template>
-                        </p-selectButton>
-                      } @else if (isInStock(offer)) {
-                        <span class="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">В наличии</span>
-                      } @else {
-                        <span class="text-xs text-gray-500">{{ getAutoTerm(offer) }}</span>
-                      }
+                      <ng-container [ngTemplateOutlet]="deliveryToggle" [ngTemplateOutletContext]="{ $implicit: offer, grouped: true }"></ng-container>
                     </div>
                   </div>
                   <div class="flex flex-1 min-w-0 items-center justify-end shrink-0 text-right md:flex-none md:w-[5.5rem]">
@@ -278,10 +243,10 @@ export interface ProductImageThumb {
                 </div>
               }
               @if (item.hiddenCount > 0) {
-                <div class="absolute left-auto bottom-[-16px] right-2.5 z-10 pointer-events-auto -mb-px  bg-white">
+                <div class="absolute left-auto bottom-[-10px] right-2.5 z-10 pointer-events-auto -mb-px">
                   <button
                     type="button"
-                    class="p-button p-button-text p-button-sm"
+                    class="text-black bg-white text-sm px-1 rounded text-ets-red hover:underline cursor-pointer"
                     (click)="toggleGroupExpanded(item.index)"
                   >
                     {{ item.isExpanded ? 'Скрыть' : 'Показать ещё ' + item.hiddenCount }}
@@ -295,6 +260,30 @@ export interface ProductImageThumb {
       @if (!offersLoading() && filteredOffers().length > 0 && onlyInStock() && offers().length > filteredOffers().length) {
         <p class="text-sm text-gray-500 mt-3">{{ offers().length - filteredOffers().length }} предложений скрыто фильтрами</p>
       }
+
+      <ng-template #deliveryToggle let-offer="$implicit" let-grouped="grouped">
+        @if (isInStock(offer)) {
+          <span class="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-sm font-medium text-green-800">
+              В наличии
+            </span>
+        } @else {
+          <p-selectButton
+            [options]="getDeliverySwitcherOptions(offer)"
+            [ngModel]="getDeliveryAvia(offer)"
+            (ngModelChange)="setDeliveryAvia(offer.id, $event)"
+            optionLabel="term"
+            optionValue="value"
+            [size]="grouped ? 'small' : undefined"
+            [styleClass]="grouped ? 'whitespace-nowrap [&_.p-button]:!bg-cyan-500 !p-0 [&_.p-button]:!py-0.5 [&_.p-button]:!gap-0 [&_.p-button]:!px-0 [&_.p-button]:!text-xs [&_.p-button]:!font-normal  [&_.p-button_.p-button-icon]:!text-[10px]' : 'whitespace-nowrap inline-flex flex-nowrap shrink-0 text-xs'"
+            [allowEmpty]="false"
+          >
+            <ng-template pTemplate="item" let-option>
+              <i [class]="option.icon" class="mr-0"></i>
+              <span class='font-normal'>{{ option.term }}</span>
+            </ng-template>
+          </p-selectButton>
+        }
+      </ng-template>
     </div>
   `,
 })
@@ -399,9 +388,16 @@ export class OfferOffersPanelComponent {
     );
     const cheapest = offers.reduce((best, o) =>
       (o.prices?.price ?? 999) < (best.prices?.price ?? 999) ? o : best
-    );
+    ); 
     if (fastest.id === cheapest.id) return [fastest];
     return [fastest, cheapest];
+  }
+
+  /** Вес для отображения в бейдже: округлённое число, если значение числовое; иначе как есть. */
+  roundWeight(weight: string | null | undefined): string {
+    if (weight == null || weight === '') return '';
+    const n = Number(weight);
+    return Number.isFinite(n) ? String(n) : weight;
   }
 
   /** Изображения для группы: только с совпадающим productId. */
@@ -458,12 +454,6 @@ export class OfferOffersPanelComponent {
     return (d?.aviaSrok != null && (d.aviaSrok as number) > 0) || (d?.aviaPrice != null && (d.aviaPrice as number) > 0);
   }
 
-  /** Показывать переключатель авто/авиа: только если есть авиа и авто не 0 дней (не «в наличии»). */
-  showDeliverySwitcher(offer: OfferCalculated): boolean {
-    const srok = offer.delivery?.srok ?? -1;
-    return this.hasAvia(offer) && srok !== 0;
-  }
-
   /** Текущий выбор доставки: из корзины или из локального выбора (по умолчанию авто). */
   getDeliveryAvia(offer: OfferCalculated): boolean {
     if (offer.basketItem?.avia != null) return !!offer.basketItem.avia;
@@ -502,12 +492,12 @@ export class OfferOffersPanelComponent {
     return s === 0 ? 'в наличии' : `${s} дн.`;
   }
 
-  /** Опции переключателя доставки: иконка + срок для авто и авиа. */
+  /** Опции для toggle доставки: один вариант (только авто) или два (авиа первая, затем авто). По умолчанию выбрана машинка (value: false). */
   getDeliverySwitcherOptions(offer: OfferCalculated): { value: boolean; icon: string; term: string }[] {
-    return [
-      { value: false, icon: 'pi pi-truck', term: this.getAutoTerm(offer) },
-      { value: true, icon: 'pi pi-send', term: this.getAviaTerm(offer) },
-    ];
+    const auto = { value: false, icon: 'pi pi-truck', term: this.getAutoTerm(offer) };
+    if (!this.hasAvia(offer)) return [auto];
+    const avia = { value: true, icon: 'pi pi-send', term: this.getAviaTerm(offer) };
+    return [avia, auto];
   }
 
   handleAddToBasket(offer: OfferCalculated, quantity: number): void {

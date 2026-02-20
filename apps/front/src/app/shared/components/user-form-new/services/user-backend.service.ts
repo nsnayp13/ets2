@@ -95,6 +95,7 @@ export class UserBackendService {
 			'roles',
 			'accessDepartments',
 			'photoFileId',
+			'phonesLinked',
 		];
 		for (const key of optionalKeys) {
 			if (data[key] === undefined) continue;
@@ -106,8 +107,10 @@ export class UserBackendService {
 						ext: ext.ext || '',
 						providerId: ext.providerId,
 					}));
+			} else if (key === 'phonesLinked') {
+				input[key] = this.phonesLinkedStringsToNumbers(data.phonesLinked);
 			} else {
-				input[key] = key === 'photoFileId' ? data.photoFileId ?? null : data[key];
+				input[key] = key === 'photoFileId' ? (data.photoFileId ?? null) : data[key];
 			}
 		}
 
@@ -183,13 +186,30 @@ export class UserBackendService {
 			roles: backend.roles?.map(role => role.id) || [], // Преобразуем объекты ролей в массив ID
 			accessDepartments: backend.accessDepartments?.map(dept => dept.id) || [], // Преобразуем объекты подразделений в массив ID
 			photoFileId: backend.photoFileId || null,
+			phonesLinked: (backend.phonesLinked ?? []).map(n => String(n)), // Номера телефонов для отображения в форме
 		};
 	}
 
 	/**
-	 * Преобразование данных формы в Input для создания/обновления
+	 * Преобразует номера телефонов из формы (строки) в массив чисел для API (только цифры).
 	 */
-	private transformFormToInput(form: UserFormData): Omit<UserFormData, 'id'> {
+	private phonesLinkedStringsToNumbers(
+		phones: string[] | null | undefined,
+	): number[] | undefined {
+		if (!Array.isArray(phones)) return undefined;
+		return phones
+			.map(s => (typeof s === 'string' ? s.replace(/\D/g, '') : ''))
+			.filter(digits => digits.length > 0)
+			.map(digits => Number(digits))
+			.filter((n): n is number => !Number.isNaN(n));
+	}
+
+	/**
+	 * Данные формы, преобразованные в формат API (phonesLinked — числа для бэка).
+	 */
+	private transformFormToInput(
+		form: UserFormData,
+	): Omit<UserFormData, 'id' | 'phonesLinked'> & { phonesLinked?: number[] | null } {
 		return {
 			name: form.name,
 			name1c: form.name1c || undefined,
@@ -217,6 +237,7 @@ export class UserBackendService {
 			roles: form.roles || [], // Передаем массив ID ролей
 			accessDepartments: form.accessDepartments || [], // Передаем массив ID подразделений доступа
 			photoFileId: form.photoFileId || null, // Передаем ID файла фото
+			phonesLinked: this.phonesLinkedStringsToNumbers(form.phonesLinked),
 		};
 	}
 }

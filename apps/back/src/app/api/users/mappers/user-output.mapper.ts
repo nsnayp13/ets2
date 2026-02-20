@@ -60,6 +60,7 @@ export class UserOutputMapper {
 
 		output.position = entity.position || undefined;
 		output.photoFileId = entity.photoFile?.id || null;
+		output.phonesLinked = entity.phonesLinked ?? null;
 
 		return output;
 	}

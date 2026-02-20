@@ -1,5 +1,6 @@
 import { UserID } from '@ets/service';
 import { Field, Int, ObjectType } from '@nestjs/graphql';
+import { BigIntScalar } from '../../../scalars/bigint.scalar';
 import { UserBaseOutput } from './user-base.output';
 
 @ObjectType()
@@ -63,6 +64,9 @@ export class UserOutput {
 
 	@Field(() => Int, { nullable: true })
 	photoFileId?: number | null;
+
+	@Field(() => [BigIntScalar], { nullable: true })
+	phonesLinked?: number[] | null;
 
 	@Field(() => UserBaseOutput, { nullable: true })
 	headUser?: UserBaseOutput;

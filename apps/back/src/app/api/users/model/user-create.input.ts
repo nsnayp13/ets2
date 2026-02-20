@@ -1,7 +1,16 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
 import { UserCreateType } from '@ets/service';
+import { BigIntScalar } from '../../../scalars/bigint.scalar';
 import { UserExtInput } from './user-ext.input';
-import { IsString, IsInt, IsBoolean, IsOptional, ValidateNested, IsArray } from 'class-validator';
+import {
+	IsString,
+	IsInt,
+	IsBoolean,
+	IsOptional,
+	ValidateNested,
+	IsArray,
+	IsNumber,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 @InputType()
@@ -104,4 +113,10 @@ export class UserCreateInput implements UserCreateType {
 	@IsOptional()
 	@IsInt()
 	photoFileId?: number | null;
+
+	@Field(() => [BigIntScalar], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	@IsNumber({}, { each: true })
+	phonesLinked?: number[] | null;
 }

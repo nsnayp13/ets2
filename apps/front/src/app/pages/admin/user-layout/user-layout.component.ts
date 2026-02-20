@@ -157,6 +157,13 @@ export class UserLayoutComponent implements OnInit {
 				visible: true,
 			},
 			{
+				caption: 'Связанные телефоны',
+				dataType: 'string',
+				dataField: 'phonesLinked',
+				customizeText: (cellInfo: Any) => this.formatPhonesLinked(cellInfo.value),
+				visible: true,
+			},
+			{
 				caption: 'Отдел',
 				dataType: 'string',
 				dataField: 'department.title',
@@ -212,6 +219,14 @@ export class UserLayoutComponent implements OnInit {
 				dataField: 'active',
 			},
 		];
+	}
+
+	/**
+	 * Форматирование связанных телефонов (массив чисел → строка)
+	 */
+	formatPhonesLinked(phonesLinked?: number[] | null): string {
+		if (!phonesLinked || phonesLinked.length === 0) return '-';
+		return phonesLinked.map(n => String(n)).join(', ');
 	}
 
 	/**

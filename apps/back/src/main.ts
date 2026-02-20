@@ -42,7 +42,6 @@ async function bootstrap() {
 		'http://localhost:5000',
 		'http://localhost:4200',
 		'https://api.etsgroup.ru',
-		'http://192.168.77.248:5000'
 	];
 
 	app.enableCors({
@@ -114,11 +113,10 @@ async function bootstrap() {
 	SwaggerModule.setup('swagger', app, document, { useGlobalPrefix: true });
 
 	const port = coreConfig.portBack;
-	const host = process.env.HOST ?? 'localhost';
 
-	await app.listen(port, host);
+	await app.listen(port);
 	Logger.log(
-		`🚀 ${coreConfig.env} Application is running on: http://${host}:${port}/${globalPrefix}`,
+		`🚀 ${coreConfig.env} Application is running on: http://localhost:${port}/${globalPrefix}`,
 	);
 }
 
